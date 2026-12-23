@@ -186,8 +186,9 @@ def stakes(content: dict[str, Any]) -> str:
     table = table_scenarios(content)
     if table:
         parts.append(table)
-    if ctx.get("derby"):
-        parts.append("Es un derbi (misma ciudad): la historia emocional no cambia las probabilidades.")
+    rivalry = ctx.get("rivalry") or {}  # IA-531: the ones with a name (``fbi.competitions.rivalries``), never two grounds of one city
+    if rivalry.get("es"):
+        parts.append(f"Es {rivalry['es']}: la historia del cruce no cambia las probabilidades.")
     if ctx.get("friendly"):
         parts.append("Es un amistoso: rotaciones probables y poco en juego.")
     return " ".join(parts) or NO_DATA

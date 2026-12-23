@@ -650,6 +650,26 @@ describe("labels", () => {
     expect(absenceReason("Suspended")).toBe("suspension");
     expect(absenceReason("Yellow Cards")).toBe("suspension");
     expect(absenceReason("Illness")).toBe("illness");
+    // UX-410: «Achilles» holds «ill»: it was told as an illness
+    expect(absenceReason("Achilles Tendon Injury")).toBe("injury");
+    expect(absenceReason("Achilles Tendon Problems")).toBe("injury");
+    for (const hurt of [
+      "Knee Injury - ACL",
+      "Broken Collarbone",
+      "Dead Leg",
+      "Gashed Leg",
+      "Wound",
+      "Contusion",
+      "Operation",
+      "Hernia",
+      "Tendonitis",
+    ])
+      expect(absenceReason(hurt)).toBe("injury");
+    for (const ill of ["Virus", "Appendicitis", "Tonsillitis", "Stomach Disorder"])
+      expect(absenceReason(ill)).toBe("illness");
+    expect(absenceReason("Doping")).toBe("suspension");
+    for (const other of ["Loan Agreement", "Rest", "Coach's Decision", "International duty"])
+      expect(absenceReason(other)).toBe("other");
     expect(absenceReason(null)).toBe("other");
   });
 

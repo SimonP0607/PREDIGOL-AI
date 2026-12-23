@@ -1,0 +1,417 @@
+# The matches a professional calls by a name: derbies and clásicos of men's clubs (IA-531). Written by hand after reading each source.
+#
+# Until 23-dec-2026 the packet said «derbi» of any two clubs whose grounds are in the same city: of the 17 chronicles of a week with that
+# mark, 14 were of clubs that only share Cairo or London, and Real Madrid - Barcelona had none. And two chronicles called a derby what no
+# datum said was one. Now a match is a derby or a clásico when, and only when, it is in this list.
+#
+# READ BY fbi.competitions.rivalries. A match belongs to the FIRST entry that has its two clubs, so a pair with a name of its own goes
+# before the entry of several clubs it is also part of («el derbi del norte de Londres» before «un derbi londinense»).
+#
+#   clubs   the provider's ids. Two: that match. More: any two of them.
+#   who     their names, in the same order, for the person who reads this file (a read-only script holds them to the database)
+#   es, en  the name of the match, with its article: it follows «Es…» / "It is…" and opens a sentence as well. The name the press uses in
+#           each language; the match's own when it has no other («Old Firm», «Fla-Flu»). «un derbi…» for one of several of its kind
+#   kind    derby (neighbours, or a name that says derby) or classic (a rivalry that is not of neighbours, or a name that says clásico)
+#   source  where it was read: items of Wikidata (CC0), or one of the pages below
+#
+# National teams, women's and reserve sides are not here yet. A name is not evidence of anything: no model and no probability reads it.
+schema: rivalries/1
+checked_at: 2026-12-23
+pages:
+  uk: https://en.wikipedia.org/wiki/List_of_association_football_rivalries_in_the_United_Kingdom
+  belgium: https://en.wikipedia.org/wiki/Football_rivalries_in_Belgium
+  asia: https://en.wikipedia.org/wiki/List_of_association_football_club_rivalries_in_Asia_and_Oceania
+  melbourne: https://en.wikipedia.org/wiki/Melbourne_Derby_(A-Leagues)
+
+rivalries:
+  # ── Spain ──
+  - {clubs: [541, 529], who: "Real Madrid, Barcelona", kind: classic, es: el clásico del fútbol español, en: El Clásico, source: [Q484736]}
+  - {clubs: [541, 530], who: "Real Madrid, Atletico Madrid", kind: derby, es: el derbi madrileño, en: the Madrid derby, source: [Q856247]}
+  - {clubs: [536, 543], who: "Sevilla, Real Betis", kind: derby, es: el derbi sevillano, en: the Seville derby, source: [Q599195]}
+  - {clubs: [531, 548], who: "Athletic Club, Real Sociedad", kind: derby, es: el derbi vasco, en: the Basque derby, source: [Q3023610]}
+  - {clubs: [538, 544], who: "Celta Vigo, Deportivo La Coruna", kind: derby, es: el derbi gallego, en: the Galician derby, source: [Q3023659]}
+  - {clubs: [529, 540], who: "Barcelona, Espanyol", kind: derby, es: el derbi barcelonés, en: the Barcelona derby, source: [Q1988996]}
+  - {clubs: [532, 539], who: "Valencia, Levante", kind: derby, es: el derbi valenciano, en: the Valencia derby, source: [Q10885488]}
+  - {clubs: [534, 719], who: "Las Palmas, Tenerife", kind: derby, es: el derbi canario, en: the Canary Islands derby, source: [Q3023666]}
+  - {clubs: [718, 731], who: "Oviedo, Sporting Gijon", kind: derby, es: el derbi asturiano, en: the Asturian derby, source: [Q8354926]}
+  - {clubs: [726, 732], who: "Huesca, Zaragoza", kind: derby, es: el derbi aragonés, en: the Aragonese derby, source: [Q25619936]}
+  - {clubs: [546, 537], who: "Getafe, Leganes", kind: derby, es: el derbi del sur de Madrid, en: the South Madrid derby, source: [Q47791584]}
+  - {clubs: [541, 728], who: "Real Madrid, Rayo Vallecano", kind: derby, es: un derbi madrileño, en: a Madrid derby, source: [Q139596780]}
+  - {clubs: [530, 728], who: "Atletico Madrid, Rayo Vallecano", kind: derby, es: un derbi madrileño, en: a Madrid derby, source: [Q142684245]}
+  - {clubs: [727, 732], who: "Osasuna, Zaragoza", kind: derby, es: el derbi navarro-aragonés, en: the Navarre-Aragon derby, source: [Q22093308]}
+  - {clubs: [541, 531], who: "Real Madrid, Athletic Club", kind: classic, es: el viejo clásico del fútbol español, en: El Viejo Clásico, source: [Q30909028]}
+  - {clubs: [541, 157], who: "Real Madrid, Bayern München", kind: classic, es: el clásico europeo, en: the European Clásico, source: [Q8772935]}
+
+  # ── England and Wales ──
+  - {clubs: [42, 47], who: "Arsenal, Tottenham", kind: derby, es: el derbi del norte de Londres, en: the North London derby, source: [Q2333687]}
+  - {clubs: [33, 50], who: "Manchester United, Manchester City", kind: derby, es: el derbi de Mánchester, en: the Manchester derby, source: [Q670390]}
+  - {clubs: [40, 45], who: "Liverpool, Everton", kind: derby, es: el derbi de Merseyside, en: the Merseyside derby, source: [Q726186]}
+  - {clubs: [33, 40], who: "Manchester United, Liverpool", kind: derby, es: el derbi del noroeste de Inglaterra, en: the North West derby, source: [Q543576]}
+  - {clubs: [33, 63], who: "Manchester United, Leeds", kind: derby, es: el derbi de las Rosas, en: the Roses derby, source: [Q7368671, uk]}
+  - {clubs: [34, 746], who: "Newcastle, Sunderland", kind: derby, es: el derbi de Tyne y Wear, en: the Tyne-Wear derby, source: [Q1343264]}
+  - {clubs: [70, 746], who: "Middlesbrough, Sunderland", kind: derby, es: el derbi de Tees y Wear, en: the Tees-Wear derby, source: [Q7694595, uk]}
+  - {clubs: [34, 70], who: "Newcastle, Middlesbrough", kind: derby, es: el derbi de Tyne y Tees, en: the Tyne-Tees derby, source: [Q7860546, uk]}
+  - {clubs: [66, 54], who: "Aston Villa, Birmingham", kind: derby, es: el derbi de Birmingham, en: the Second City derby, source: [Q2566213, uk]}
+  - {clubs: [60, 39, 1342], who: "West Brom, Wolves, Walsall", kind: derby, es: el derbi del Black Country, en: the Black Country derby, source: [Q3023677]}
+  - {clubs: [62, 74], who: "Sheffield Utd, Sheffield Wednesday", kind: derby, es: el derbi de Sheffield, en: the Steel City derby, source: [Q3082344, uk]}
+  - {clubs: [65, 69], who: "Nottingham Forest, Derby", kind: derby, es: el derbi de las Midlands del Este, en: the East Midlands derby, source: [Q5328994]}
+  - {clubs: [65, 69, 46], who: "Nottingham Forest, Derby, Leicester", kind: derby, es: un derbi de las Midlands del Este, en: an East Midlands derby, source: [Q6519164, Q5261451, uk]}
+  - {clubs: [65, 1376], who: "Nottingham Forest, Notts County", kind: derby, es: el derbi de Nottingham, en: the Nottingham derby, source: [Q3023633, uk]}
+  - {clubs: [1376, 1374], who: "Notts County, Mansfield Town", kind: derby, es: el derbi de Nottinghamshire, en: the Nottinghamshire derby, source: [Q130244131, uk]}
+  - {clubs: [41, 1355], who: "Southampton, Portsmouth", kind: derby, es: el derbi de la costa sur, en: the South Coast derby, source: [Q3023644, uk]}
+  - {clubs: [35, 41], who: "Bournemouth, Southampton", kind: derby, es: el derbi de New Forest, en: the New Forest derby, source: [uk]}
+  - {clubs: [56, 1334], who: "Bristol City, Bristol Rovers", kind: derby, es: el derbi de Bristol, en: the Bristol derby, source: [Q2925668]}
+  - {clubs: [43, 76], who: "Cardiff, Swansea", kind: derby, es: el derbi del sur de Gales, en: the South Wales derby, source: [Q3023623]}
+  - {clubs: [43, 56], who: "Cardiff, Bristol City", kind: derby, es: el derbi del Severnside, en: the Severnside derby, source: [Q7457976]}
+  - {clubs: [43, 1334], who: "Cardiff, Bristol Rovers", kind: derby, es: un derbi del Severnside, en: a Severnside derby, source: [Q7457976]}
+  - {clubs: [1367, 1334], who: "Newport County, Bristol Rovers", kind: derby, es: un derbi del Severnside, en: a Severnside derby, source: [Q7457976]}
+  - {clubs: [1820, 1837], who: "Chester, Wrexham", kind: derby, es: el derbi fronterizo, en: the cross-border derby, source: [Q5188115]}
+  - {clubs: [57, 71], who: "Ipswich, Norwich", kind: derby, es: el derbi de Anglia Oriental, en: the East Anglian derby, source: [Q1764719]}
+  - {clubs: [67, 44], who: "Blackburn, Burnley", kind: derby, es: el derbi del este de Lancashire, en: the East Lancashire derby, source: [Q3046515]}
+  - {clubs: [59, 1356], who: "Preston, Blackpool", kind: derby, es: el derbi del oeste de Lancashire, en: the West Lancashire derby, source: [Q4019080]}
+  - {clubs: [1356, 1336], who: "Blackpool, Fleetwood Town", kind: derby, es: el derbi de la costa de Fylde, en: the Fylde Coast derby, source: [Q104851550]}
+  - {clubs: [75, 1351], who: "Stoke City, Port Vale", kind: derby, es: el derbi de Stoke-on-Trent, en: the Potteries derby, source: [Q3400123, uk]}
+  - {clubs: [58, 48], who: "Millwall, West Ham", kind: derby, es: el derbi de los Dockers, en: the Dockers derby, source: [Q2616173]}
+  - {clubs: [52, 51], who: "Crystal Palace, Brighton", kind: derby, es: el derbi de la M23, en: the M23 derby, source: [Q6713698, uk]}
+  - {clubs: [46, 1346], who: "Leicester, Coventry", kind: derby, es: el derbi de la M69, en: the M69 derby, source: [Q16844171]}
+  - {clubs: [38, 1359], who: "Watford, Luton", kind: derby, es: el derbi de la M1, en: the M1 derby, source: [Q9419, uk]}
+  - {clubs: [1338, 1353], who: "Oxford United, Swindon Town", kind: derby, es: el derbi de la A420, en: the A420 derby, source: [Q125867382]}
+  - {clubs: [1338, 53], who: "Oxford United, Reading", kind: derby, es: el derbi del valle del Támesis, en: the Thames Valley derby, source: [uk]}
+  - {clubs: [1348, 1358], who: "Milton Keynes Dons, Wycombe", kind: derby, es: el derbi de Buckinghamshire, en: the Buckinghamshire derby, source: [uk]}
+  - {clubs: [1350, 1337], who: "Peterborough, Northampton", kind: derby, es: el derbi del río Nene, en: the Nene derby, source: [Q97403656]}
+  - {clubs: [1350, 1370], who: "Peterborough, Cambridge United", kind: derby, es: el derbi de Cambridgeshire, en: the Cambridgeshire derby, source: [Q85750231]}
+  - {clubs: [1361, 1341], who: "Colchester, Southend", kind: derby, es: el derbi de Essex, en: the Essex derby, source: [Q5399852]}
+  - {clubs: [1364, 1357, 1827], who: "Exeter City, Plymouth, Torquay", kind: derby, es: el derbi de Devon, en: the Devon derby, source: [uk]}
+  - {clubs: [1365, 64, 1340], who: "Grimsby, Hull City, Scunthorpe", kind: derby, es: el derbi del Humber, en: the Humber derby, source: [Q5939848, uk]}
+  - {clubs: [63, 37, 1343, 1841], who: "Leeds, Huddersfield, Bradford, FC Halifax Town", kind: derby, es: un derbi de Yorkshire Occidental, en: a West Yorkshire derby, source: [Q7987049, uk]}
+  - {clubs: [48, 1373], who: "West Ham, Leyton Orient", kind: derby, es: el derbi del este de Londres, en: the East London derby, source: [Q16838555, uk]}
+  - {clubs: [49, 36, 55, 72], who: "Chelsea, Fulham, Brentford, QPR", kind: derby, es: un derbi del oeste de Londres, en: a West London derby, source: [Q968636]}
+  - {clubs: [52, 58, 1335, 1333, 1832], who: "Crystal Palace, Millwall, Charlton, AFC Wimbledon, Bromley", kind: derby, es: un derbi del sur de Londres, en: a South London derby, source: [Q16850467]}
+  - {clubs: [42, 47, 49, 36, 55, 72, 48, 58, 52, 1335, 1333, 1373, 1832, 1369], who: "Arsenal, Tottenham, Chelsea, Fulham, Brentford, QPR, West Ham, Millwall, Crystal Palace, Charlton, AFC Wimbledon, Leyton Orient, Bromley, Barnet", kind: derby, es: un derbi londinense, en: a London derby, source: [Q2354483]}
+
+  # ── Scotland ──
+  - {clubs: [247, 257], who: "Celtic, Rangers", kind: derby, es: el Old Firm, en: the Old Firm, source: [Q643817]}
+  - {clubs: [249, 254], who: "Hibernian, Heart of Midlothian", kind: derby, es: el derbi de Edimburgo, en: the Edinburgh derby, source: [Q82548]}
+  - {clubs: [253, 1386], who: "Dundee, Dundee Utd", kind: derby, es: el derbi de Dundee, en: the Dundee derby, source: [Q3023621, uk]}
+  - {clubs: [252, 1386], who: "Aberdeen, Dundee Utd", kind: derby, es: el New Firm, en: the New Firm, source: [Q960511]}
+  - {clubs: [250, 1387], who: "Kilmarnock, Ayr Utd", kind: derby, es: el derbi de Ayrshire, en: the Ayrshire derby, source: [Q4831690]}
+  - {clubs: [251, 1383], who: "St Mirren, Morton", kind: derby, es: el derbi de Renfrewshire, en: the Renfrewshire derby, source: [Q7313187]}
+  - {clubs: [902, 903], who: "Ross County, Inverness CT", kind: derby, es: el derbi de las Tierras Altas, en: the Highland derby, source: [Q5759271]}
+  - {clubs: [258, 253], who: "St Johnstone, Dundee", kind: derby, es: un derbi de Tayside, en: a Tayside derby, source: [uk]}
+  - {clubs: [258, 1386], who: "St Johnstone, Dundee Utd", kind: derby, es: un derbi de Tayside, en: a Tayside derby, source: [uk]}
+  - {clubs: [1388, 1385, 6764, 6773], who: "Dunfermline, Raith Rovers, East Fife, Kelty Hearts", kind: derby, es: un derbi de Fife, en: a Fife derby, source: [Q5447386]}
+  - {clubs: [4251, 4249], who: "Montrose, Arbroath", kind: derby, es: el derbi de Angus, en: the Angus derby, source: [Q96417693]}
+  - {clubs: [256, 248, 4668], who: "Motherwell, Hamilton Academical, Airdrieonians", kind: derby, es: un derbi de Lanarkshire, en: a Lanarkshire derby, source: [uk]}
+  - {clubs: [247, 257, 901, 6778], who: "Celtic, Rangers, Partick, Queen's Park", kind: derby, es: un derbi de Glasgow, en: a Glasgow derby, source: [Q104810941, uk]}
+
+  # ── Italy ──
+  - {clubs: [505, 489], who: "Inter, AC Milan", kind: derby, es: el derbi de Milán, en: the Milan derby, source: [Q862108]}
+  - {clubs: [496, 503], who: "Juventus, Torino", kind: derby, es: el derbi de Turín, en: the Turin derby, source: [Q137523]}
+  - {clubs: [497, 487], who: "AS Roma, Lazio", kind: derby, es: el derbi de Roma, en: the Rome derby, source: [Q19390]}
+  - {clubs: [495, 498], who: "Genoa, Sampdoria", kind: derby, es: el derbi de Génova, en: the Genoa derby, source: [Q137241]}
+  - {clubs: [505, 496], who: "Inter, Juventus", kind: derby, es: el derbi de Italia, en: the Derby d'Italia, source: [Q853350]}
+  - {clubs: [492, 497], who: "Napoli, AS Roma", kind: derby, es: el derbi del Sol, en: the Derby del Sole, source: [Q2533484]}
+  - {clubs: [500, 502], who: "Bologna, Fiorentina", kind: derby, es: el derbi de los Apeninos, en: the Derby dell'Appennino, source: [Q3705826]}
+  - {clubs: [523, 880], who: "Parma, Reggiana", kind: derby, es: el derbi del Enza, en: the Derby dell'Enza, source: [Q5261532]}
+  - {clubs: [490, 522], who: "Cagliari, Palermo", kind: derby, es: el derbi de las Islas, en: the Derby delle Isole, source: [Q5261533]}
+  - {clubs: [496, 489], who: "Juventus, AC Milan", kind: classic, es: un clásico del fútbol italiano, en: a classic of Italian football, source: [Q3190605]}
+  - {clubs: [496, 492], who: "Juventus, Napoli", kind: classic, es: un clásico del fútbol italiano, en: a classic of Italian football, source: [Q55615486]}
+  - {clubs: [496, 502], who: "Juventus, Fiorentina", kind: classic, es: un clásico del fútbol italiano, en: a classic of Italian football, source: [Q55602924]}
+
+  # ── Germany ──
+  - {clubs: [157, 165], who: "Bayern München, Borussia Dortmund", kind: classic, es: el clásico del fútbol alemán, en: Der Klassiker, source: [Q2911367]}
+  - {clubs: [165, 174], who: "Borussia Dortmund, FC Schalke 04", kind: derby, es: el derbi del Ruhr, en: the Revierderby, source: [Q659619]}
+  - {clubs: [175, 186], who: "Hamburger SV, FC St. Pauli", kind: derby, es: el derbi de Hamburgo, en: the Hamburg derby, source: [Q1573149]}
+  - {clubs: [175, 162], who: "Hamburger SV, Werder Bremen", kind: derby, es: el derbi del norte de Alemania, en: the Nordderby, source: [Q40616]}
+  - {clubs: [163, 192], who: "Borussia Mönchengladbach, 1. FC Köln", kind: derby, es: el derbi de Renania, en: the Rhine derby, source: [Q1682884]}
+  - {clubs: [159, 182], who: "Hertha BSC, Union Berlin", kind: derby, es: el derbi de Berlín, en: the Berlin derby, source: [Q80121991]}
+  - {clubs: [171, 178], who: "1. FC Nürnberg, SpVgg Greuther Fürth", kind: derby, es: el derbi de Franconia, en: the Franconian derby, source: [Q50531094]}
+  - {clubs: [157, 786], who: "Bayern München, TSV 1860 München", kind: derby, es: el derbi de Múnich, en: the Munich derby, source: [Q509265]}
+  - {clubs: [157, 172], who: "Bayern München, VfB Stuttgart", kind: derby, es: el derbi del sur de Alemania, en: the Südderby, source: [Q16637328]}
+  - {clubs: [166, 744], who: "Hannover 96, Eintracht Braunschweig", kind: derby, es: el derbi de Baja Sajonia, en: the Lower Saxony derby, source: [Q30039184]}
+  - {clubs: [183, 179], who: "Dynamo Dresden, 1. FC Magdeburg", kind: classic, es: el clásico del Elba, en: the Elb-Clásico, source: [Q90023123]}
+  - {clubs: [172, 785], who: "VfB Stuttgart, Karlsruher SC", kind: derby, es: el derbi de Baden-Wurtemberg, en: the Baden-Württemberg derby, source: [Q133892465]}
+
+  # ── France ──
+  - {clubs: [85, 81], who: "Paris Saint Germain, Marseille", kind: classic, es: el clásico del fútbol francés, en: Le Classique, source: [Q3044363]}
+  - {clubs: [80, 81], who: "Lyon, Marseille", kind: classic, es: el Choc des Olympiques, en: the Choc des Olympiques, source: [Q619446]}
+  - {clubs: [80, 1063], who: "Lyon, Saint Etienne", kind: derby, es: el derbi del Ródano, en: the Derby du Rhône, source: [Q171345]}
+  - {clubs: [79, 116], who: "Lille, Lens", kind: derby, es: el derbi del norte de Francia, en: the Derby du Nord, source: [Q2720266]}
+  - {clubs: [84, 91], who: "Nice, Monaco", kind: derby, es: el derbi de la Costa Azul, en: the Côte d'Azur derby, source: [Q3023649]}
+  - {clubs: [85, 114], who: "Paris Saint Germain, Paris FC", kind: derby, es: el derbi de París, en: the Paris derby, source: [Q136409031]}
+  - {clubs: [112, 102], who: "Metz, Nancy", kind: derby, es: el derbi de Lorena, en: the Lorraine derby, source: [Q19952320]}
+  - {clubs: [94, 83], who: "Rennes, Nantes", kind: derby, es: el derbi bretón, en: the Breton derby, source: [Q5261419]}
+  - {clubs: [94, 83, 97, 90, 106], who: "Rennes, Nantes, Lorient, Guingamp, Stade Brestois 29", kind: derby, es: un derbi bretón, en: a Breton derby, source: [Q5261419]}
+  - {clubs: [84, 1305], who: "Nice, Bastia", kind: derby, es: el derbi del Mediterráneo, en: the Mediterranean derby, source: [Q5261529]}
+
+  # ── Portugal ──
+  - {clubs: [211, 228], who: "Benfica, Sporting CP", kind: derby, es: el derbi de Lisboa, en: the Lisbon derby, source: [Q2652448]}
+  - {clubs: [211, 212], who: "Benfica, FC Porto", kind: classic, es: el clásico del fútbol portugués, en: O Clássico, source: [Q2759172]}
+  - {clubs: [212, 228], who: "FC Porto, Sporting CP", kind: classic, es: un clásico del fútbol portugués, en: a classic of Portuguese football, source: [Q3063139]}
+  - {clubs: [217, 224], who: "SC Braga, Vitória SC", kind: derby, es: el derbi del Miño, en: the Minho derby, source: [Q10366473]}
+  - {clubs: [214, 225], who: "Maritimo, Nacional", kind: derby, es: el derbi de Madeira, en: the Madeira derby, source: [Q16258982]}
+
+  # ── Netherlands ──
+  - {clubs: [194, 209], who: "Ajax, Feyenoord", kind: classic, es: el clásico del fútbol neerlandés, en: De Klassieker, source: [Q1180663]}
+  - {clubs: [194, 197], who: "Ajax, PSV Eindhoven", kind: classic, es: un clásico del fútbol neerlandés, en: De Topper, source: [Q16835594]}
+  - {clubs: [209, 426], who: "Feyenoord, Sparta Rotterdam", kind: derby, es: el derbi de Róterdam, en: the Rotterdam derby, source: [Q964741]}
+  - {clubs: [209, 426, 196], who: "Feyenoord, Sparta Rotterdam, Excelsior", kind: derby, es: un derbi de Róterdam, en: a Rotterdam derby, source: [Q964741]}
+  - {clubs: [202, 210], who: "Groningen, Heerenveen", kind: derby, es: el derbi del norte de los Países Bajos, en: the Derby of the North, source: [Q15734013]}
+  - {clubs: [210, 420], who: "Heerenveen, Cambuur", kind: derby, es: el derbi de Frisia, en: the Frisian derby, source: [Q2346191]}
+  - {clubs: [193, 410], who: "PEC Zwolle, Go Ahead Eagles", kind: derby, es: el derbi del IJssel, en: the IJssel derby, source: [Q2627841]}
+  - {clubs: [415, 206], who: "Twente, Heracles", kind: derby, es: el derbi de Twente, en: the Twente derby, source: [Q2293393]}
+  - {clubs: [200, 413], who: "Vitesse, NEC Nijmegen", kind: derby, es: el derbi de Güeldres, en: the Gelderland derby, source: [Q27863488]}
+
+  # ── Belgium ──
+  - {clubs: [554, 569], who: "Anderlecht, Club Brugge KV", kind: classic, es: un clásico del fútbol belga, en: a classic of Belgian football, source: [Q3063076, belgium]}
+  - {clubs: [554, 733], who: "Anderlecht, Standard Liege", kind: classic, es: un clásico del fútbol belga, en: a classic of Belgian football, source: [belgium]}
+  - {clubs: [569, 741], who: "Club Brugge KV, Cercle Brugge", kind: derby, es: el derbi de Brujas, en: the Bruges derby, source: [Q2499877, belgium]}
+  - {clubs: [569, 631], who: "Club Brugge KV, Gent", kind: derby, es: la batalla de Flandes, en: the Battle of Flanders, source: [belgium]}
+  - {clubs: [733, 736], who: "Standard Liege, Charleroi", kind: derby, es: el derbi valón, en: the Walloon derby, source: [belgium]}
+  - {clubs: [740, 263], who: "Antwerp, Beerschot VA", kind: derby, es: el derbi de Amberes, en: the Antwerp derby, source: [belgium]}
+  - {clubs: [1393, 6224], who: "Union St. Gilloise, RWDM", kind: derby, es: el derbi Zwanze, en: the Zwanze derby, source: [Q106858069, belgium]}
+  - {clubs: [554, 1393, 6224], who: "Anderlecht, Union St. Gilloise, RWDM", kind: derby, es: un derbi de Bruselas, en: a Brussels derby, source: [belgium]}
+  - {clubs: [742, 735], who: "Genk, St. Truiden", kind: derby, es: el derbi de Limburgo, en: the Limburg derby, source: [belgium]}
+  - {clubs: [600, 734], who: "Zulte Waregem, Kortrijk", kind: derby, es: el derbi de Flandes Occidental, en: the West Flanders derby, source: [belgium]}
+  - {clubs: [736, 6221], who: "Charleroi, Olympic Charleroi", kind: derby, es: el derbi de Charleroi, en: the Charleroi derby, source: [belgium]}
+  - {clubs: [6220, 733], who: "Liège, Standard Liege", kind: derby, es: el derbi de Lieja, en: the Liège derby, source: [belgium]}
+  - {clubs: [6219, 266], who: "K. Lierse S.K., KV Mechelen", kind: derby, es: el derbi de la provincia de Amberes, en: the Antwerp Province derby, source: [belgium]}
+  - {clubs: [266, 260], who: "KV Mechelen, OH Leuven", kind: derby, es: el derbi del Dijle, en: the Dijle derby, source: [belgium]}
+  - {clubs: [736, 5902], who: "Charleroi, RAAL La Louvière", kind: derby, es: el derbi de Henao, en: the Hainaut derby, source: [belgium]}
+
+  # ── Turkey ──
+  - {clubs: [645, 611], who: "Galatasaray, Fenerbahçe", kind: classic, es: el clásico del fútbol turco, en: the Intercontinental Derby, source: [Q912417]}
+  - {clubs: [549, 645], who: "Beşiktaş, Galatasaray", kind: derby, es: un derbi de Estambul, en: an Istanbul derby, source: [Q2900591]}
+  - {clubs: [549, 611], who: "Beşiktaş, Fenerbahçe", kind: derby, es: un derbi de Estambul, en: an Istanbul derby, source: [Q4900445]}
+  - {clubs: [645, 998], who: "Galatasaray, Trabzonspor", kind: classic, es: un clásico del fútbol turco, en: a classic of Turkish football, source: [Q6104285]}
+  - {clubs: [611, 998], who: "Fenerbahçe, Trabzonspor", kind: classic, es: un clásico del fútbol turco, en: a classic of Turkish football, source: [Q20472372]}
+  - {clubs: [998, 1007], who: "Trabzonspor, Rizespor", kind: derby, es: el derbi del mar Negro, en: the Black Sea derby, source: [Q109390337]}
+  - {clubs: [1002, 1001], who: "Sivasspor, Kayserispor", kind: derby, es: el derbi de Anatolia Central, en: the Central Anatolia derby, source: [Q21541517]}
+
+  # ── Greece and Cyprus ──
+  - {clubs: [553, 617], who: "Olympiakos Piraeus, Panathinaikos", kind: derby, es: el derbi de los eternos enemigos, en: the derby of the eternal enemies, source: [Q2724203]}
+  - {clubs: [575, 617], who: "AEK Athens FC, Panathinaikos", kind: derby, es: el derbi de Atenas, en: the Athens derby, source: [Q4651315]}
+  - {clubs: [575, 619], who: "AEK Athens FC, PAOK", kind: derby, es: el derbi de las águilas bicéfalas, en: the double-headed eagles derby, source: [Q5299598]}
+  - {clubs: [619, 1123], who: "PAOK, Aris Thessalonikis", kind: derby, es: el derbi de Salónica, en: the Thessaloniki derby, source: [Q12881960]}
+  - {clubs: [619, 1123, 17991], who: "PAOK, Aris Thessalonikis, Iraklis 1908", kind: derby, es: un derbi de Salónica, en: a Thessaloniki derby, source: [Q135563689, Q138474340]}
+  - {clubs: [553, 575], who: "Olympiakos Piraeus, AEK Athens FC", kind: classic, es: un clásico del fútbol griego, en: a classic of Greek football, source: [Q6587073]}
+  - {clubs: [553, 619], who: "Olympiakos Piraeus, PAOK", kind: classic, es: un clásico del fútbol griego, en: a classic of Greek football, source: [Q3351646]}
+  - {clubs: [617, 619], who: "Panathinaikos, PAOK", kind: classic, es: un clásico del fútbol griego, en: a classic of Greek football, source: [Q24210428]}
+  - {clubs: [2247, 3402], who: "Apoel Nicosia, Omonia Nicosia", kind: derby, es: el derbi de Nicosia, en: the Nicosia derby, source: [Q24915283]}
+  - {clubs: [3396, 602, 3408], who: "AEL, Apollon Limassol, Aris", kind: derby, es: un derbi de Limasol, en: a Limassol derby, source: [Q20949612]}
+  - {clubs: [2269, 3401], who: "Anorthosis, Nea Salamis", kind: derby, es: el derbi de Famagusta, en: the Famagusta derby, source: [Q12881945]}
+
+  # ── the Balkans, Romania and Hungary ──
+  - {clubs: [598, 573], who: "FK Crvena Zvezda, FK Partizan", kind: derby, es: el derbi eterno de Belgrado, en: the eternal derby of Belgrade, source: [Q2657120]}
+  - {clubs: [620, 608], who: "Dinamo Zagreb, HNK Hajduk Split", kind: derby, es: el derbi eterno de Croacia, en: the eternal derby of Croatia, source: [Q3023710]}
+  - {clubs: [608, 561], who: "HNK Hajduk Split, HNK Rijeka", kind: derby, es: el derbi del Adriático, en: the Adriatic derby, source: [Q564934]}
+  - {clubs: [853, 646], who: "CSKA Sofia, Levski Sofia", kind: derby, es: el derbi eterno de Bulgaria, en: the eternal derby of Bulgaria, source: [Q2404495]}
+  - {clubs: [634, 858], who: "Botev Plovdiv, Lokomotiv Plovdiv", kind: derby, es: el derbi de Plovdiv, en: the Plovdiv derby, source: [Q12290863]}
+  - {clubs: [857, 634], who: "Beroe, Botev Plovdiv", kind: derby, es: el derbi de Tracia, en: the Thrace derby, source: [Q65224550]}
+  - {clubs: [1416, 858], who: "Lokomotiv Sofia, Lokomotiv Plovdiv", kind: derby, es: el derbi de los ferroviarios, en: the railway workers' derby, source: [Q85795666]}
+  - {clubs: [559, 635], who: "FCSB, Dinamo Bucuresti", kind: classic, es: el clásico del fútbol rumano, en: the eternal derby of Romania, source: [Q43955]}
+  - {clubs: [559, 6231], who: "FCSB, Rapid", kind: derby, es: un derbi de Bucarest, en: a Bucharest derby, source: [Q65052900]}
+  - {clubs: [635, 6231], who: "Dinamo Bucuresti, Rapid", kind: derby, es: un derbi de Bucarest, en: a Bucharest derby, source: [Q128407536]}
+  - {clubs: [2246, 2599], who: "CFR 1907 Cluj, Universitatea Cluj", kind: derby, es: el derbi de Cluj, en: the Cluj derby, source: [Q16744042]}
+  - {clubs: [651, 2255], who: "Ferencvarosi TC, Ujpest", kind: derby, es: el derbi de Budapest, en: the Budapest derby, source: [Q1000493, Q4984072]}
+  - {clubs: [651, 2396], who: "Ferencvarosi TC, MTK Budapest", kind: derby, es: el derbi eterno de Budapest, en: the eternal derby of Budapest, source: [Q24969446]}
+  - {clubs: [651, 2255, 2396, 576, 675], who: "Ferencvarosi TC, Ujpest, MTK Budapest, Budapest Honved, Vasas", kind: derby, es: un derbi de Budapest, en: a Budapest derby, source: [Q4984072]}
+
+  # ── Central and Eastern Europe ──
+  - {clubs: [601, 781], who: "Austria Vienna, Rapid Vienna", kind: derby, es: el derbi de Viena, en: the Vienna derby, source: [Q688512]}
+  - {clubs: [637, 4256], who: "Sturm Graz, Grazer AK", kind: derby, es: el derbi de Graz, en: the Graz derby, source: [Q1544097]}
+  - {clubs: [1013, 783], who: "Grasshoppers, FC Zurich", kind: derby, es: el derbi de Zúrich, en: the Zürich derby, source: [Q248435]}
+  - {clubs: [628, 560], who: "Sparta Praha, Slavia Praha", kind: derby, es: el derbi de Praga, en: the Prague derby, source: [Q3023635]}
+  - {clubs: [560, 3714], who: "Slavia Praha, Bohemians 1905", kind: derby, es: el derbi de Vršovice, en: the Vršovice derby, source: [Q132049638]}
+  - {clubs: [3723, 3724], who: "Hradec Králové, Pardubice", kind: derby, es: el derbi de Bohemia Oriental, en: the East Bohemian derby, source: [Q138654859]}
+  - {clubs: [656, 1120], who: "Slovan Bratislava, Spartak Trnava", kind: derby, es: el derbi tradicional del fútbol eslovaco, en: the traditional derby of Slovak football, source: [Q670285]}
+  - {clubs: [10550, 10534], who: "Tatran Prešov, FK Košice", kind: derby, es: el derbi del este de Eslovaquia, en: the Eastern Slovak derby, source: [Q138545429]}
+  - {clubs: [338, 350], who: "Wisla Krakow, Cracovia Krakow", kind: derby, es: el derbi de Cracovia, en: the Kraków derby, source: [Q28866]}
+  - {clubs: [344, 343], who: "Arka Gdynia, Lechia Gdansk", kind: derby, es: el derbi de la Triciudad, en: the Tricity derby, source: [Q9206260]}
+  - {clubs: [339, 341], who: "Legia Warszawa, Wisla Plock", kind: derby, es: el derbi de Mazovia, en: the Masovia derby, source: [Q131404601]}
+  - {clubs: [550, 572], who: "Shakhtar Donetsk, Dynamo Kyiv", kind: derby, es: el derbi de Ucrania, en: the Ukrainian derby, source: [Q2986347]}
+  - {clubs: [558, 555], who: "Spartak Moscow, CSKA Moscow", kind: derby, es: el gran derbi de Moscú, en: the main Moscow derby, source: [Q627201]}
+  - {clubs: [558, 555, 1088, 597], who: "Spartak Moscow, CSKA Moscow, Dynamo, Lokomotiv", kind: derby, es: un derbi de Moscú, en: a Moscow derby, source: [Q173178, Q18401098, Q56314960]}
+  - {clubs: [558, 596], who: "Spartak Moscow, Zenit", kind: classic, es: un clásico del fútbol ruso, en: a classic of Russian football, source: [Q4428907]}
+
+  # ── the Nordic countries ──
+  - {clubs: [400, 407], who: "FC Copenhagen, Brondby", kind: derby, es: el derbi de Copenhague, en: the Copenhagen derby, source: [Q3524717]}
+  - {clubs: [402, 406], who: "Aalborg, Aarhus", kind: derby, es: la batalla de Jutlandia, en: the Battle of Jutland, source: [Q28225900]}
+  - {clubs: [377, 364], who: "AIK Stockholm, Djurgardens IF", kind: derby, es: el derbi de los gemelos, en: the Twin derby, source: [Q1778595]}
+  - {clubs: [364, 363], who: "Djurgardens IF, Hammarby FF", kind: derby, es: un derbi de Estocolmo, en: a Stockholm derby, source: [Q16838374]}
+  - {clubs: [377, 363], who: "AIK Stockholm, Hammarby FF", kind: derby, es: un derbi de Estocolmo, en: a Stockholm derby, source: [Q25143614]}
+  - {clubs: [366, 2170, 2166, 367], who: "IFK Goteborg, Gais, Orgryte IS, BK Hacken", kind: derby, es: un derbi de Gotemburgo, en: a Gothenburg derby, source: [Q48835714]}
+  - {clubs: [325, 327], who: "Tromso, Bodo/Glimt", kind: derby, es: la batalla del norte de Noruega, en: the Battle of Northern Norway, source: [Q3962681]}
+  - {clubs: [2149, 333], who: "Fredrikstad, Sarpsborg 08 FF", kind: derby, es: el derbi de Østfold, en: the Østfold derby, source: [Q17773935]}
+  - {clubs: [1164, 1168], who: "Inter Turku, Turku PS", kind: derby, es: el derbi de Turku, en: the Turku derby, source: [Q136514073]}
+
+  # ── Argentina ──
+  - {clubs: [435, 451], who: "River Plate, Boca Juniors", kind: classic, es: el superclásico del fútbol argentino, en: the Superclásico, source: [Q523991]}
+  - {clubs: [453, 436], who: "Independiente, Racing Club", kind: classic, es: el clásico de Avellaneda, en: the Avellaneda derby, source: [Q1066456]}
+  - {clubs: [437, 457], who: "Rosario Central, Newells Old Boys", kind: classic, es: el clásico rosarino, en: the Rosario derby, source: [Q845164]}
+  - {clubs: [450, 434], who: "Estudiantes L.P., Gimnasia L.P.", kind: classic, es: el clásico platense, en: the La Plata derby, source: [Q426885]}
+  - {clubs: [448, 441], who: "Colon Santa Fe, Union Santa Fe", kind: classic, es: el clásico santafesino, en: the Santa Fe derby, source: [Q8347251]}
+  - {clubs: [445, 460], who: "Huracan, San Lorenzo", kind: classic, es: el clásico porteño, en: the Huracán-San Lorenzo derby, source: [Q8347250]}
+  - {clubs: [449, 446], who: "Banfield, Lanus", kind: classic, es: el clásico del Sur, en: the Clásico del Sur, source: [Q2980475]}
+  - {clubs: [456, 440], who: "Talleres Cordoba, Belgrano Cordoba", kind: classic, es: el clásico cordobés, en: the Córdoba derby, source: [Q8347246]}
+  - {clubs: [440, 478], who: "Belgrano Cordoba, Instituto Cordoba", kind: classic, es: un clásico cordobés, en: a Córdoba derby, source: [Q16490982]}
+  - {clubs: [455, 485], who: "Atletico Tucuman, San Martin Tucuman", kind: classic, es: el clásico tucumano, en: the Tucumán derby, source: [Q5775359]}
+  - {clubs: [1064, 452], who: "Platense, Tigre", kind: classic, es: el clásico de la zona norte, en: the Clásico de la Zona Norte, source: [Q8347256]}
+  - {clubs: [8375, 469], who: "Almirante Brown, Deportivo Moron", kind: classic, es: el clásico de la zona oeste, en: the Clásico de la Zona Oeste, source: [Q8347257]}
+  - {clubs: [438, 470], who: "Velez Sarsfield, Ferro Carril Oeste", kind: classic, es: el clásico del Oeste, en: the Clásico del Oeste, source: [Q8347260]}
+  - {clubs: [1948, 447], who: "Atlanta, Chacarita Juniors", kind: classic, es: el clásico de Villa Crespo, en: the Villa Crespo derby, source: [Q8347255]}
+  - {clubs: [473, 1066], who: "Independ. Rivadavia, Gimnasia M.", kind: classic, es: el clásico mendocino, en: the Mendoza derby, source: [Q5775334]}
+  - {clubs: [439, 461], who: "Godoy Cruz, San Martin S.J.", kind: classic, es: el clásico de Cuyo, en: the Cuyo derby, source: [Q5836568]}
+  - {clubs: [1065, 466], who: "Central Cordoba de Santiago, Atletico Mitre", kind: classic, es: el clásico santiagueño, en: the Santiago del Estero derby, source: [Q131445519]}
+  - {clubs: [483, 454], who: "Los Andes, Temperley", kind: classic, es: el clásico de Lomas, en: the Lomas derby, source: [Q5775328]}
+  - {clubs: [464, 484], who: "All Boys, Nueva Chicago", kind: classic, es: el superclásico del ascenso argentino, en: the All Boys-Nueva Chicago derby, source: [Q8347242]}
+  - {clubs: [435, 453], who: "River Plate, Independiente", kind: classic, es: un clásico del fútbol argentino, en: a classic of Argentine football, source: [Q132908847]}
+  - {clubs: [435, 436], who: "River Plate, Racing Club", kind: classic, es: un clásico del fútbol argentino, en: a classic of Argentine football, source: [Q28791146]}
+  - {clubs: [435, 460], who: "River Plate, San Lorenzo", kind: classic, es: un clásico del fútbol argentino, en: a classic of Argentine football, source: [Q140771669]}
+  - {clubs: [451, 453], who: "Boca Juniors, Independiente", kind: classic, es: un clásico del fútbol argentino, en: a classic of Argentine football, source: [Q125230927]}
+  - {clubs: [451, 460], who: "Boca Juniors, San Lorenzo", kind: classic, es: un clásico del fútbol argentino, en: a classic of Argentine football, source: [Q124807494]}
+  - {clubs: [453, 460], who: "Independiente, San Lorenzo", kind: classic, es: un clásico del fútbol argentino, en: a classic of Argentine football, source: [Q140771668]}
+  - {clubs: [436, 460], who: "Racing Club, San Lorenzo", kind: classic, es: un clásico del fútbol argentino, en: a classic of Argentine football, source: [Q124539865]}
+
+  # ── Brazil ──
+  - {clubs: [127, 124], who: "Flamengo, Fluminense", kind: classic, es: el Fla-Flu, en: the Fla-Flu, source: [Q959657]}
+  - {clubs: [127, 133], who: "Flamengo, Vasco da Gama", kind: classic, es: el clásico de los Millones, en: the Clássico dos Milhões, source: [Q2980483]}
+  - {clubs: [120, 127], who: "Botafogo, Flamengo", kind: classic, es: el clásico de la Rivalidad, en: the Clássico da Rivalidade, source: [Q18469495]}
+  - {clubs: [120, 124], who: "Botafogo, Fluminense", kind: classic, es: el clásico Vovô, en: the Clássico Vovô, source: [Q1939608]}
+  - {clubs: [124, 133], who: "Fluminense, Vasco da Gama", kind: classic, es: el clásico de los Gigantes, en: the Clássico dos Gigantes, source: [Q2427408]}
+  - {clubs: [120, 133], who: "Botafogo, Vasco da Gama", kind: classic, es: el clásico de la Amistad, en: the Clássico da Amizade, source: [Q18479712]}
+  - {clubs: [131, 121], who: "Corinthians, Palmeiras", kind: derby, es: el derbi paulista, en: the Derby Paulista, source: [Q2629138]}
+  - {clubs: [131, 126], who: "Corinthians, Sao Paulo", kind: classic, es: el clásico Majestoso, en: the Clássico Majestoso, source: [Q3280490]}
+  - {clubs: [121, 126], who: "Palmeiras, Sao Paulo", kind: classic, es: el Choque-Rei, en: the Choque-Rei, source: [Q2964479]}
+  - {clubs: [131, 128], who: "Corinthians, Santos", kind: classic, es: el clásico Alvinegro, en: the Clássico Alvinegro, source: [Q9783564]}
+  - {clubs: [121, 128], who: "Palmeiras, Santos", kind: classic, es: el clásico de la Saudade, en: the Clássico da Saudade, source: [Q18469500]}
+  - {clubs: [128, 126], who: "Santos, Sao Paulo", kind: classic, es: el San-São, en: the San-São, source: [Q10367360]}
+  - {clubs: [130, 119], who: "Gremio, Internacional", kind: classic, es: el Gre-Nal, en: the Gre-Nal, source: [Q1028163]}
+  - {clubs: [135, 1062], who: "Cruzeiro, Atletico-MG", kind: classic, es: el clásico mineiro, en: the Clássico Mineiro, source: [Q3657308]}
+  - {clubs: [134, 147], who: "Athletico Paranaense, Coritiba", kind: classic, es: el Atletiba, en: the Athletiba, source: [Q2098504]}
+  - {clubs: [118, 136], who: "Bahia, Vitoria", kind: classic, es: el Ba-Vi, en: the Ba-Vi, source: [Q2877607]}
+  - {clubs: [154, 129], who: "Fortaleza EC, Ceara", kind: classic, es: el Clássico-Rei, en: the Clássico-Rei, source: [Q18469792]}
+  - {clubs: [755, 123], who: "Nautico Recife, Sport Recife", kind: classic, es: el clásico de los Clásicos, en: the Clássico dos Clássicos, source: [Q3657347]}
+  - {clubs: [151, 142], who: "Goias, Vila Nova", kind: derby, es: el derbi del Cerrado, en: the Derby do Cerrado, source: [Q18466602]}
+  - {clubs: [138, 139], who: "Guarani Campinas, Ponte Preta", kind: derby, es: el derbi de Campinas, en: the Derby Campineiro, source: [Q5261420]}
+  - {clubs: [118, 123], who: "Bahia, Sport Recife", kind: classic, es: el superclásico del Nordeste, en: the Superclássico do Nordeste, source: [Q61001568]}
+
+  # ── Colombia ──
+  - {clubs: [1125, 1139], who: "Millonarios, Santa Fe", kind: classic, es: el clásico capitalino, en: the Bogotá derby, source: [Q2980471]}
+  - {clubs: [1137, 1128], who: "Atlético Nacional, Independiente Medellín", kind: classic, es: el clásico paisa, en: the Medellín derby, source: [Q2980478]}
+  - {clubs: [1138, 1127], who: "América de Cali, Deportivo Cali", kind: classic, es: el clásico vallecaucano, en: the Cali derby, source: [Q2980477]}
+  - {clubs: [1125, 1137], who: "Millonarios, Atlético Nacional", kind: classic, es: el superclásico del fútbol colombiano, en: the Colombian Superclásico, source: [Q16625560]}
+  - {clubs: [1137, 1127], who: "Atlético Nacional, Deportivo Cali", kind: classic, es: el clásico de verdes, en: the Clásico de Verdes, source: [Q138755046]}
+  - {clubs: [1125, 1127], who: "Millonarios, Deportivo Cali", kind: classic, es: el clásico añejo, en: the Clásico Añejo, source: [Q5775308]}
+  - {clubs: [1139, 1138], who: "Santa Fe, América de Cali", kind: classic, es: el clásico de rojos, en: the Clásico de Rojos, source: [Q137369567]}
+  - {clubs: [1137, 1139], who: "Atlético Nacional, Santa Fe", kind: classic, es: el clásico rojiverde, en: the Clásico Rojiverde, source: [Q137195793]}
+  - {clubs: [1138, 1125], who: "América de Cali, Millonarios", kind: classic, es: el clásico de las Estrellas, en: the Clásico de las Estrellas, source: [Q6109219]}
+  - {clubs: [1135, 1465], who: "Junior, Unión Magdalena", kind: classic, es: el clásico costeño, en: the Colombian Caribbean derby, source: [Q10862507]}
+  - {clubs: [1131, 1470], who: "Bucaramanga, Cúcuta Deportivo", kind: classic, es: el clásico del Oriente colombiano, en: the eastern Colombia derby, source: [Q5775402]}
+  - {clubs: [1136, 1462, 1461], who: "Once Caldas, Deportivo Pereira, Deportes Quindío", kind: classic, es: el clásico cafetero, en: the Colombian coffee region derby, source: [Q108683358]}
+  - {clubs: [1132, 1140], who: "Boyacá Chicó, Patriotas", kind: classic, es: el clásico boyacense, en: the Boyacá derby, source: [Q97183236]}
+
+  # ── the rest of South America ──
+  - {clubs: [2348, 2356], who: "Penarol, Club Nacional", kind: classic, es: el clásico del fútbol uruguayo, en: the Uruguayan Clásico, source: [Q1712383]}
+  - {clubs: [2352, 2350], who: "Danubio, Defensor Sporting", kind: classic, es: el clásico de los medianos, en: the Clásico de los Medianos, source: [Q15993898]}
+  - {clubs: [2360, 2351], who: "Wanderers, CA River Plate", kind: classic, es: el clásico del Prado, en: the Clásico del Prado, source: [Q20014104]}
+  - {clubs: [1182, 1176], who: "Olimpia, Cerro Porteno", kind: classic, es: el superclásico del fútbol paraguayo, en: the Paraguayan Superclásico, source: [Q2980462]}
+  - {clubs: [1182, 1179], who: "Olimpia, Libertad Asuncion", kind: classic, es: el clásico blanco y negro, en: the Clásico Blanco y Negro, source: [Q115799821]}
+  - {clubs: [1176, 1175], who: "Cerro Porteno, Nacional Asuncion", kind: classic, es: el clásico de Barrio Obrero, en: the Barrio Obrero derby, source: [Q116751739]}
+  - {clubs: [2315, 2323], who: "Colo Colo, Universidad de Chile", kind: classic, es: el superclásico del fútbol chileno, en: the Chilean Superclásico, source: [Q3504372]}
+  - {clubs: [2994, 2323], who: "U. Catolica, Universidad de Chile", kind: classic, es: el clásico universitario del fútbol chileno, en: the Chilean Clásico Universitario, source: [Q2980479]}
+  - {clubs: [2315, 2994], who: "Colo Colo, U. Catolica", kind: classic, es: un clásico del fútbol chileno, en: a classic of Chilean football, source: [Q8347244]}
+  - {clubs: [2315, 2332], who: "Colo Colo, Cobreloa", kind: classic, es: un clásico del fútbol chileno, en: a classic of Chilean football, source: [Q16941656]}
+  - {clubs: [2994, 2321], who: "U. Catolica, Union Espanola", kind: classic, es: el clásico de Independencia, en: the Clásico de Independencia, source: [Q114835859]}
+  - {clubs: [2330, 2341], who: "Coquimbo Unido, D. La Serena", kind: classic, es: el clásico de la Región de Coquimbo, en: the Coquimbo Region derby, source: [Q20679560]}
+  - {clubs: [2333, 2325], who: "Santiago Wanderers, Everton de Vina", kind: classic, es: el clásico porteño del fútbol chileno, en: the Chilean Clásico Porteño, source: [Q11680775]}
+  - {clubs: [2344, 2316], who: "Rangers de Talca, Curico Unido", kind: classic, es: el clásico del Maule, en: the Maule derby, source: [Q20994034]}
+  - {clubs: [2553, 2540], who: "Alianza Lima, Universitario", kind: classic, es: el clásico del fútbol peruano, en: the Peruvian Clásico, source: [Q3504376]}
+  - {clubs: [2540, 2546], who: "Universitario, Sporting Cristal", kind: classic, es: el clásico moderno del fútbol peruano, en: Peru's Clásico Moderno, source: [Q196542]}
+  - {clubs: [2554, 2562], who: "FBC Melgar, Cienciano", kind: classic, es: el clásico del sur peruano, en: the southern Peru derby, source: [Q5775405]}
+  - {clubs: [2562, 20960], who: "Cienciano, Deportivo Garcilaso", kind: classic, es: el clásico cusqueño, en: the Cusco derby, source: [Q6413346]}
+  - {clubs: [1152, 1148], who: "Barcelona SC, Emelec", kind: classic, es: el clásico del Astillero, en: the Clásico del Astillero, source: [Q1765904]}
+  - {clubs: [1158, 1156], who: "LDU de Quito, Aucas", kind: classic, es: el superclásico de Quito, en: the Quito Superclásico, source: [Q2884622]}
+  - {clubs: [1150, 1158], who: "El Nacional, LDU de Quito", kind: classic, es: el clásico quiteño, en: the Clásico Quiteño, source: [Q5775346]}
+  - {clubs: [1158, 1157], who: "LDU de Quito, Universidad Catolica", kind: classic, es: el clásico universitario del fútbol ecuatoriano, en: the Ecuadorian Clásico Universitario, source: [Q5775362]}
+  - {clubs: [1155, 1151], who: "Macara, Tecnico Universitario", kind: classic, es: el clásico ambateño, en: the Ambato derby, source: [Q106369923]}
+  - {clubs: [1152, 1158], who: "Barcelona SC, LDU de Quito", kind: classic, es: un clásico del fútbol ecuatoriano, en: a classic of Ecuadorian football, source: [Q137465370]}
+  - {clubs: [1148, 1158], who: "Emelec, LDU de Quito", kind: classic, es: un clásico del fútbol ecuatoriano, en: a classic of Ecuadorian football, source: [Q137476054]}
+  - {clubs: [1152, 1150], who: "Barcelona SC, El Nacional", kind: classic, es: un clásico del fútbol ecuatoriano, en: a classic of Ecuadorian football, source: [Q136734169]}
+  - {clubs: [3702, 3711], who: "Bolívar, The Strongest", kind: classic, es: el clásico paceño, en: the La Paz derby, source: [Q2980460]}
+  - {clubs: [3707, 3701], who: "Oriente Petrolero, Blooming", kind: classic, es: el clásico cruceño, en: the Santa Cruz derby, source: [Q5137222]}
+  - {clubs: [3705, 3637], who: "Jorge Wilstermann, Aurora", kind: classic, es: el clásico cochabambino, en: the Cochabamba derby, source: [Q5775368]}
+  - {clubs: [3708, 3706], who: "Real Potosí, Nacional Potosí", kind: classic, es: el clásico potosino, en: the Potosí derby, source: [Q85626682]}
+  - {clubs: [2808, 2807], who: "Caracas FC, Deportivo Tachira FC", kind: classic, es: el clásico del fútbol venezolano, en: the Venezuelan Clásico, source: [Q5407540]}
+  - {clubs: [2818, 2814], who: "Estudiantes de Merida FC, Portuguesa FC", kind: classic, es: el clásico añejo del fútbol venezolano, en: the old clásico of Venezuelan football, source: [Q20857034]}
+
+  # ── Mexico, the United States and Canada ──
+  - {clubs: [2287, 2278], who: "Club America, Guadalajara Chivas", kind: classic, es: el clásico nacional del fútbol mexicano, en: Mexico's Clásico Nacional, source: [Q2980480]}
+  - {clubs: [2287, 2295], who: "Club America, Cruz Azul", kind: classic, es: el clásico joven, en: the Clásico Joven, source: [Q2980458]}
+  - {clubs: [2287, 2286], who: "Club America, U.N.A.M. - Pumas", kind: classic, es: el clásico capitalino, en: the Clásico Capitalino, source: [Q935023]}
+  - {clubs: [2282, 2279], who: "Monterrey, Tigres UANL", kind: classic, es: el clásico regiomontano, en: the Clásico Regiomontano, source: [Q2884014]}
+  - {clubs: [2278, 2283], who: "Guadalajara Chivas, Atlas", kind: classic, es: el clásico tapatío, en: the Clásico Tapatío, source: [Q972249]}
+  - {clubs: [2295, 2286], who: "Cruz Azul, U.N.A.M. - Pumas", kind: classic, es: un clásico de la Ciudad de México, en: a Mexico City derby, source: [Q1103786]}
+  - {clubs: [1595, 1617, 1603], who: "Seattle Sounders, Portland Timbers, Vancouver Whitecaps", kind: derby, es: un derbi de Cascadia, en: a Cascadia derby, source: [Q2756863, Q1530140]}
+  - {clubs: [1600, 1597], who: "Houston Dynamo, FC Dallas", kind: derby, es: el derbi de Texas, en: the Texas Derby, source: [Q3023688]}
+  - {clubs: [1613, 2242], who: "Columbus Crew, FC Cincinnati", kind: derby, es: el derbi Hell Is Real, en: the Hell Is Real derby, source: [Q66462009]}
+  - {clubs: [1605, 1616], who: "Los Angeles Galaxy, Los Angeles FC", kind: derby, es: El Tráfico, en: El Tráfico, source: [Q51196228]}
+  - {clubs: [1602, 1604], who: "New York Red Bulls, New York City FC", kind: derby, es: el derbi del río Hudson, en: the Hudson River Derby, source: [Q20826381]}
+  - {clubs: [1605, 1596], who: "Los Angeles Galaxy, San Jose Earthquakes", kind: classic, es: el clásico de California, en: the California Clásico, source: [Q2976607]}
+  - {clubs: [1598, 9568], who: "Orlando City SC, Inter Miami", kind: classic, es: el clásico de Florida, en: the Florida derby, source: [Q137739140]}
+  - {clubs: [1614, 1601], who: "CF Montreal, Toronto FC", kind: derby, es: el derbi de la 401, en: the 401 Derby, source: [Q3149169]}
+  - {clubs: [2623, 3830], who: "Inter Toronto FC, Forge", kind: derby, es: el derbi de la 905, en: the 905 Derby, source: [Q63721058]}
+
+  # ── the Middle East and Africa ──
+  - {clubs: [2932, 2939], who: "Al-Hilal Saudi FC, Al-Nassr", kind: derby, es: el derbi de Riad, en: the Riyadh derby, source: [Q20420449]}
+  - {clubs: [2932, 2938], who: "Al-Hilal Saudi FC, Al-Ittihad FC", kind: classic, es: el clásico del fútbol saudí, en: the Saudi Clásico, source: [Q3023602]}
+  - {clubs: [2929, 2938], who: "Al-Ahli Jeddah, Al-Ittihad FC", kind: derby, es: el derbi de Yeda, en: the Jeddah derby, source: [Q4702568]}
+  - {clubs: [2934, 2933], who: "Al-Ettifaq, Al-Qadisiyah FC", kind: derby, es: el derbi de la Provincia Oriental, en: the Eastern Province derby, source: [Q12212426]}
+  - {clubs: [2936, 2935], who: "Al Taawon, Al-Raed", kind: derby, es: el derbi de Buraida, en: the Buraidah derby, source: [Q109256665]}
+  - {clubs: [2931, 2948], who: "Al-Fateh, Hajer", kind: derby, es: el derbi de Al-Ahsa, en: the Al-Ahsa derby, source: [Q123336257]}
+  - {clubs: [2929, 2932], who: "Al-Ahli Jeddah, Al-Hilal Saudi FC", kind: classic, es: un clásico del fútbol saudí, en: a classic of Saudi football, source: [Q125498674]}
+  - {clubs: [2929, 2939], who: "Al-Ahli Jeddah, Al-Nassr", kind: classic, es: un clásico del fútbol saudí, en: a classic of Saudi football, source: [Q125497650]}
+  - {clubs: [2938, 2939], who: "Al-Ittihad FC, Al-Nassr", kind: classic, es: un clásico del fútbol saudí, en: a classic of Saudi football, source: [asia]}
+  - {clubs: [2895, 2897], who: "Al Sadd, Al-Rayyan SC", kind: classic, es: el clásico del fútbol catarí, en: the Qatar Clásico, source: [Q141430207]}
+  - {clubs: [2875, 2871], who: "Al Wahda FC, Al-Jazira", kind: derby, es: el derbi de Abu Dabi, en: the Abu Dhabi derby, source: [Q39055414]}
+  - {clubs: [2872, 10155], who: "Al-Wasl FC, Al Nasr", kind: derby, es: el derbi de Bur Dubái, en: the Bur Dubai derby, source: [Q60753646]}
+  - {clubs: [604, 4501], who: "Maccabi Tel Aviv, Hapoel Tel Aviv", kind: derby, es: el derbi de Tel Aviv, en: the Tel Aviv derby, source: [Q12406444]}
+  - {clubs: [4195, 2253], who: "Maccabi Haifa, Hapoel Haifa", kind: derby, es: el derbi de Haifa, en: the Haifa derby, source: [Q2899232]}
+  - {clubs: [657, 4486], who: "Beitar Jerusalem, Hapoel Jerusalem", kind: derby, es: el derbi de Jerusalén, en: the Jerusalem derby, source: [Q31197955]}
+  - {clubs: [4495, 4488], who: "Maccabi Petah Tikva, Hapoel Petah Tikva", kind: derby, es: el derbi de Petah Tikva, en: the Petah Tikva derby, source: [Q6985849]}
+  - {clubs: [1577, 1040], who: "Al Ahly, Zamalek SC", kind: derby, es: el derbi de El Cairo, en: the Cairo derby, source: [Q3023672]}
+  - {clubs: [2691, 2700], who: "Kaizer Chiefs, Orlando Pirates", kind: derby, es: el derbi de Soweto, en: the Soweto derby, source: [Q3023641]}
+
+  # ── Asia and Oceania ──
+  - {clubs: [293, 291], who: "Gamba Osaka, Cerezo Osaka", kind: derby, es: el derbi de Osaka, en: the Osaka derby, source: [Q3023612, asia]}
+  - {clubs: [292, 306], who: "FC Tokyo, Tokyo Verdy", kind: derby, es: el derbi de Tokio, en: the Tokyo derby, source: [Q11524226]}
+  - {clubs: [292, 294], who: "FC Tokyo, Kawasaki Frontale", kind: classic, es: el clásico del Tamagawa, en: the Tamagawa Clásico, source: [Q11430730]}
+  - {clubs: [296, 307], who: "Yokohama F. Marinos, Yokohama FC", kind: derby, es: el derbi de Yokohama, en: the Yokohama derby, source: [Q11542863]}
+  - {clubs: [283, 280], who: "Shimizu S-pulse, Jubilo Iwata", kind: derby, es: el derbi de Shizuoka, en: the Shizuoka derby, source: [Q3023636]}
+  - {clubs: [287, 313], who: "Urawa, Omiya Ardija", kind: derby, es: el derbi de Saitama, en: the Saitama derby, source: [Q3023629]}
+  - {clubs: [301, 281], who: "JEF United Chiba, Kashiwa Reysol", kind: derby, es: el derbi de Chiba, en: the Chiba derby, source: [Q11405874]}
+  - {clubs: [290, 305], who: "Kashima, Mito Hollyhock", kind: derby, es: el derbi de Ibaraki, en: the Ibaraki derby, source: [Q11617277]}
+  - {clubs: [283, 308], who: "Shimizu S-pulse, Ventforet Kofu", kind: derby, es: el derbi del monte Fuji, en: the Mount Fuji derby, source: [Q11455986]}
+  - {clubs: [286, 312], who: "Vegalta Sendai, Montedio Yamagata", kind: derby, es: el derbi de Michinoku, en: the Michinoku derby, source: [Q11278977]}
+  - {clubs: [316, 805], who: "Avispa Fukuoka, Kitakyushu", kind: derby, es: el derbi de Fukuoka, en: the Fukuoka derby, source: [Q11592145]}
+  - {clubs: [299, 289], who: "Tokushima Vortis, Vissel Kobe", kind: derby, es: el derbi del estrecho de Naruto, en: the Naruto Strait derby, source: [Q17239674]}
+  - {clubs: [310, 317], who: "Fagiano Okayama, Kamatamare Sanuki", kind: derby, es: el derbi del gran puente de Seto, en: the Great Seto Bridge derby, source: [Q17995103]}
+  - {clubs: [304, 4323], who: "Matsumoto Yamaga, Parceiro Nagano", kind: derby, es: el derbi de Shinshu, en: the Shinshu derby, source: [Q11386079]}
+  - {clubs: [2766, 2765], who: "FC Seoul, Suwon Bluewings", kind: classic, es: el Super Match del fútbol surcoreano, en: the Super Match, source: [Q7642586]}
+  - {clubs: [2767, 2764], who: "Ulsan HD, Pohang Steelers", kind: derby, es: el derbi de Donghae, en: the Donghaean derby, source: [Q5295913]}
+  - {clubs: [2767, 2762], who: "Ulsan HD, Jeonbuk Motors", kind: derby, es: el derbi de Hyundai, en: the Hyundai derby, source: [Q109453366]}
+  - {clubs: [2766, 2763], who: "FC Seoul, Incheon United", kind: derby, es: el derbi de Gyeongin, en: the Gyeongin derby, source: [Q17564462]}
+  - {clubs: [2765, 2756], who: "Suwon Bluewings, Suwon City FC", kind: derby, es: el derbi de Suwon, en: the Suwon derby, source: [Q27074445]}
+  - {clubs: [830, 833], who: "Beijing Guoan, Shanghai Shenhua", kind: classic, es: un clásico del fútbol chino, en: a classic of Chinese football, source: [Q2893988]}
+  - {clubs: [2780, 2786], who: "Buriram United, Muangthong United", kind: classic, es: un clásico del fútbol tailandés, en: a classic of Thai football, source: [Q28449519]}
+  - {clubs: [15516, 21137], who: "Mohun Bagan Super Giant, East Bengal", kind: derby, es: el derbi de Calcuta, en: the Kolkata derby, source: [Q3023607]}
+  - {clubs: [15516, 21137, 15585], who: "Mohun Bagan Super Giant, East Bengal, Mohammedan", kind: derby, es: un derbi de Calcuta, en: a Kolkata derby, source: [asia]}
+  - {clubs: [3472, 3473, 3477], who: "Bengaluru, Chennaiyin, Kerala Blasters", kind: derby, es: un derbi del sur de la India, en: a South Indian derby, source: [Q104879070, asia]}
+  - {clubs: [944, 945], who: "Melbourne Victory, Melbourne City", kind: derby, es: el derbi de Melbourne, en: the Melbourne derby, source: [melbourne]}
+  - {clubs: [943, 939], who: "Sydney, Western Sydney Wanderers", kind: derby, es: el derbi de Sídney, en: the Sydney derby, source: [asia]}
+  - {clubs: [944, 943], who: "Melbourne Victory, Sydney", kind: derby, es: el derbi de Australia, en: the Big Blue, source: [Q742976]}
+  - {clubs: [946, 941], who: "Newcastle Jets, Central Coast Mariners", kind: derby, es: el derbi de la F3, en: the F3 derby, source: [Q15285598]}
+  - {clubs: [944, 948], who: "Melbourne Victory, Adelaide United", kind: classic, es: un clásico del fútbol australiano, en: the Original Rivalry, source: [Q25377118, asia]}
+  - {clubs: [939, 15550], who: "Western Sydney Wanderers, Macarthur", kind: derby, es: la batalla del oeste de Sídney, en: the Battle of the West, source: [asia]}
+  - {clubs: [942, 24608], who: "Wellington Phoenix, Auckland", kind: derby, es: el derbi de Nueva Zelanda, en: the New Zealand derby, source: [Q131174634, asia]}
+  - {clubs: [942, 940], who: "Wellington Phoenix, Perth Glory", kind: derby, es: el derbi de la distancia, en: the Distance Derby, source: [Q124207443]}

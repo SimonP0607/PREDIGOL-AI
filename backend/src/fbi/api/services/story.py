@@ -27,12 +27,12 @@ import hashlib
 import json
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Final
 
 from fbi.ai import context as ctx
-from fbi.ai import match_stakes
+from fbi.ai import match_stakes, table_form
 from fbi.api.repositories import Conn, fetch_all
 from fbi.api.services import reading as reading_service
 from fbi.competitions import stages
@@ -128,7 +128,18 @@ class Story:
     richness: Mapping[str, int]
     news: tuple[NewsKey, ...]
     thin: bool
-    """The match lacks the last results of a side: nothing is written."""
+    """The match lacks the last results of a side: no model writes it."""
+    brief: Mapping[str, int] = field(default_factory=dict)
+    """IA-532: the paragraphs of the BRIEF chronicle of a thin story - the code's own, the third level - when something of the match can
+    be checked (``BRIEF_PROOF``): what it is, what is known of each side and what is not. Empty: not a thin story, or one with nothing to
+    check - the explicit state of «información insuficiente» (``insufficient``)."""
+
+    @property
+    def insufficient(self) -> str | None:
+        """IA-532: why a thin story has no chronicle of any level, as a code for the record; None when it has one to write."""
+        if not self.thin or self.brief:
+            return None
+        return "no_match_intro" if not any(f.code == "match_intro" for f in self.facts) else "nothing_to_check"
 
     @property
     def hash(self) -> str:
@@ -406,8 +417,25 @@ FORMATION_CODE: Final = "tactics_formation"
 """IA-521: a side's last match sheet has another formation than the one it uses most (``formation_facts``)."""
 RECORD_CODE: Final = "table_record"
 """IA-521: what a side has done against the clubs of the third of the table its rival is in (``record_facts``)."""
+FACED_CODE: Final = "rivals_faced"
+"""IA-534: where the rivals of a side's last matches of the stage are in the table today, and what it took from them (``form_facts``)."""
+STANDOUT_CODE: Final = "stat_standout"
+"""IA-534: the figure in which a side is alone at an end of its table (``form_facts``)."""
+UNKNOWN_CODE: Final = "results_unknown"
+"""IA-532: a side of a thin story whose last results PrediGol does not have (``known``: the ones it has, fewer than ``MIN_RESULTS``). Only of a
+thin story, which no model is sent: the brief chronicle says it in the code's words (``fbi.narrative.basic``)."""
+BRIEF_PROOF: Final = frozenset({"result", "first_leg", "h2h_meeting", RANK_CODE, STAKE_CODE, "stakes_zone", "stakes_pressure"})
+"""IA-532: what makes a thin story worth a brief chronicle - a fact a reader can check about the match or about a side: a result, the first
+leg, a meeting of the two, a place in a table, what the match decides. With none of them there is only the fixture list to repeat."""
+GAPS_CODE: Final = "not_known"
+"""IA-533: what PrediGol does not have of the match (``gaps``, in the order of ``GAPS``) - one fact, in the risks, that only the code tells."""
+GAPS: Final = ("news", "absences", "h2h", "table", "stats")
+"""IA-533: ``news`` - no news item of the match a reader may be told; ``absences`` - no absence report from the provider (the packet has none, says
+the provider's was never read for the season - ``absences.checked`` - or the provider says it gives none in the competition - ``coverage``); ``h2h`` - no
+meeting of the two sides in PrediGol's data; ``table`` - a match day with no table of its stage; ``stats`` - no statistics of the sides' matches."""
 CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE, ENOUGH_CODE, RIVALS_CODE, GAMES_CODE, PLAYED_CODE, LEFT_CODE,
-                              STAKE_CODE, *CALENDAR_CODES, FORMATION_CODE, RECORD_CODE})
+                              STAKE_CODE, *CALENDAR_CODES, FORMATION_CODE, RECORD_CODE, UNKNOWN_CODE, GAPS_CODE, FACED_CODE,
+                              STANDOUT_CODE})
 """The facts of the story that only the code tells: no model is sent them, and a chronicle whose model tells the table itself
 (``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
 its code writes them, as the readers' does."""
@@ -1065,6 +1093,62 @@ def record_facts(content: Mapping[str, Any]) -> list[Fact]:
     return out
 
 
+STANDOUT_ENDS: Final = ("most", "least")
+STANDOUT_GOALS: Final = ("goals_for", "goals_against")
+STANDOUT_STATS: Final = ("corners", "sot_for", "sot_against")
+
+
+def _figure(x: Any) -> float | None:
+    """A figure a match of the packet: a number that is not negative, never a flag."""
+    return float(x) if isinstance(x, int | float) and not isinstance(x, bool) and x >= 0 else None
+
+
+def form_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-534 (the owner's third axis, level A of the chronicle: «rivales enfrentados y dificultad de esos partidos», «estadísticas que
+    realmente merecen atención»): two facts of each side for sentences the code writes in its paragraph (``fbi.narrative.job.side_told``);
+    no model is sent them. From the packet's ``table_form`` (``fbi.ai.table_form``):
+
+    ``FACED_CODE`` - the places its rivals of the last matches of the stage hold in the table today, and the points it took from them
+    (three a win and one a draw, which the packet has checked the table counts). The places, never a reading of them: no «calendario
+    fácil», no «rivales de entidad».
+
+    ``STANDOUT_CODE`` - the one figure in which the side is alone at an end of its table, with the matches it comes from. Only a
+    figure that is what it says: beyond the side next to it, of as many matches as the packet asks for (``table_form.STANDOUT_MIN``),
+    and for the goals a total that is the figure a match.
+
+    A block that is not what the packet writes tells nothing."""
+    block, fixture = _obj(content.get("table_form")), _obj(content.get("fixture"))
+    names = {side: _obj(fixture.get(side)).get("name") for side in SIDES}
+    if not all(isinstance(n, str) and n.strip() for n in names.values()):
+        return []
+    out: list[Fact] = []
+    for side in SIDES:
+        mine = _obj(block.get(side))
+        faced = _obj(mine.get("faced"))
+        n, teams, wins, draws, losses = (_int(faced.get(k)) for k in ("n", "teams", "wins", "draws", "losses"))
+        ranks = faced.get("ranks")
+        if n is not None and teams is not None and wins is not None and draws is not None and losses is not None \
+                and n == table_form.FACED_N and min(wins, draws, losses) >= 0 and wins + draws + losses == n \
+                and isinstance(ranks, list) and len(ranks) == n and all(isinstance(r, int) and not isinstance(r, bool) for r in ranks) \
+                and ranks == sorted(ranks) and ranks[0] >= 1 and ranks[-1] <= teams and teams >= table_form.TEAMS_MIN:
+            out.append(Fact(f"P:table_form.{side}.faced", side, FACED_CODE, {
+                "side": side, "team": str(names[side]), "n": n, "ranks": list(ranks), "teams": teams, "wins": wins, "draws": draws,
+                "losses": losses, "points": 3 * wins + draws}))
+        best = _obj(mine.get("standout"))
+        metric, end = best.get("metric"), best.get("end")
+        value, other = _figure(best.get("value")), _figure(best.get("next"))
+        total, of, among = (_int(best.get(k)) for k in ("total", "n", "teams"))
+        if metric not in (*STANDOUT_GOALS, *STANDOUT_STATS) or end not in STANDOUT_ENDS or value is None or other is None \
+                or total is None or of is None or among is None or total < 0 or of < table_form.STANDOUT_MIN \
+                or among < table_form.TEAMS_MIN or not (value > other if end == "most" else value < other) \
+                or abs(total / of - value) > 0.006:
+            continue
+        out.append(Fact(f"P:table_form.{side}.standout", side, STANDOUT_CODE, {
+            "side": side, "team": str(names[side]), "metric": metric, "end": end, "value": value, "total": total, "n": of,
+            "next": other, "teams": among}))
+    return out
+
+
 STAGE_WORDS: Final = frozenset({"next", "direct", "playoff"})
 """IA-517: the words of the engine's claims that are of the places of a competition's own next phase - what IA-376 and IA-389 tell from
 the provider's table."""
@@ -1134,6 +1218,27 @@ def _proved_too(move: Fact, claim: Fact) -> bool:
     return False
 
 
+def gap_facts(content: Mapping[str, Any], news: Sequence[NewsKey], facts: Sequence[Fact]) -> list[Fact]:
+    """IA-533 (the owner's third axis: «qué información falta»): what PrediGol does not have of the match, from what its packet says it lacks
+    (``missing``, which the reading puts in the content it hands over) and from the story itself. Nothing for a content that does not say
+    what its packet lacks: a gap is told only where it is known to be one."""
+    if not isinstance(content.get("missing"), list):
+        return []
+    missing = {str(m) for m in content["missing"]}
+    h2h = _obj(content.get("h2h"))
+    met = _int(_obj(h2h.get("record")).get("n")) or _int(h2h.get("n")) or 0
+    day = any(f.code == "match_intro" and f.params.get("match_day") for f in facts)
+    found = {"news": not any(n.status in NEWS_STATUSES for n in news),
+             "absences": ("absences" in missing or _obj(content.get("absences")).get("checked") is False
+                          or _obj(content.get("coverage")).get("injuries") is False)
+                         and not any(f.code in ("absence", "key_absences") for f in facts),
+             "h2h": not met and not any(f.code == "h2h_meeting" for f in facts),
+             "table": day and "standings" in missing and not any(f.code == RANK_CODE for f in facts),
+             "stats": "stats" in missing}
+    gaps = [g for g in GAPS if found[g]]
+    return [Fact("P:missing", "risks", GAPS_CODE, {"gaps": gaps})] if gaps else []
+
+
 def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Sequence[NewsKey]) -> Story:
     """The story of a match from its packet's blocks, the results settled by its moment and its news keys. Pure."""
     proved = stakes_facts(content)
@@ -1144,11 +1249,21 @@ def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Seq
     facts = [*reading_facts(content), *rank_facts(content), *games_facts(content), *moves, *rival_facts(content),
              *played_facts(content), *last_facts(content), *left_facts(content),
              *(f for f in (*secured_facts(content), *enough_facts(content)) if f.section not in told), *proved,
-             *calendar_facts(content), *formation_facts(content), *record_facts(content), *result_facts(results),
+             *calendar_facts(content), *formation_facts(content), *record_facts(content), *form_facts(content), *result_facts(results),
              *absence_facts(content),
              *meeting_facts(content)]
+    facts += gap_facts(content, news, facts)  # IA-533
     have = {s: sum(1 for r in results if r.side == s) for s in SIDES}
     thin = any(have[s] < MIN_RESULTS for s in SIDES)
+    brief: dict[str, int] = {}
+    if thin:  # IA-532: what is not known is a fact of the story too, and what little is known may be told
+        teams = _obj(content.get("fixture"))
+        facts += [Fact(f"P:results.{s}", s, UNKNOWN_CODE, {"side": s, "team": str(_obj(teams.get(s)).get("name") or ""), "known": have[s]})
+                  for s in SIDES if have[s] < MIN_RESULTS]
+        if any(f.code == "match_intro" for f in facts) and any(f.code in BRIEF_PROOF for f in facts):
+            brief = {"summary": LEAD_CAP, **dict.fromkeys(SIDES, SIDE_BASE + 1)}
+            if any(f.code == "h2h_meeting" for f in facts):
+                brief["h2h"] = H2H_CAP
     richness = {s: _richness(s, facts, news) for s in SIDES}
     caps: dict[str, int] = {}
     if not thin:
@@ -1161,7 +1276,7 @@ def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Seq
             caps["risks"] = RISKS_CAP
     order = {s: i for i, s in enumerate(SECTIONS)}
     ordered = {s: caps[s] for s in sorted(caps, key=lambda k: order[k])}
-    return Story(tuple(facts), ordered, richness, tuple(news), thin)
+    return Story(tuple(facts), ordered, richness, tuple(news), thin, brief)
 
 
 # ── the API's side: the identity of the story as it stands now ────────────────────────────────────────────────────────

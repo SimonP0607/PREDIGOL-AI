@@ -5,7 +5,8 @@ What goes: the reader's first and last name and mobile (tramo 1, UX-027), the pa
 their preferences and favourites (A13), their survey answers and «¿Te sirvió?» (B6), what they saved (picks and parlays), their sessions, their second factor and
 recovery codes, and every link of theirs that could still work. The account's row stays - its address masked
 (``deleted-<id>@deleted.invalid``, which the e-mail queue never sends to), its name replaced, a random password hash
-nobody knows, status ``deleted`` - and so does the address typed in the sign-in trail, masked the same way. What
+nobody knows, status ``deleted`` - and so does the address typed in the sign-in trail, masked the same way; the IP addresses and
+the browsers of that trail go in the night's maintenance (``scripts.db_maintenance``: the application cannot change that table). What
 stays linked to the row, as the law asks: the consents (the proof of what was accepted, and when) and the privacy
 requests with their thread (the proof that the request was answered) and the support tickets with theirs (A14: the
 open ones are closed - nobody is left to answer). Messages still queued for the reader are not sent. Nothing about an anonymised account changes afterwards; no account of the owner's (SUPER_ADMIN) is anonymised.

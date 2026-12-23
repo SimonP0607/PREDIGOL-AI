@@ -12,8 +12,8 @@ describes the people and the situation, beyond the score-based form the packet a
     referee      the person (``fbi.people``) and his matches in the 400 days before - under any spelling the provider used
                  for him: cards (yellow + red) and fouls per match, penalties per match, how the cards split between home
                  and away sides
-    context      a derby (same city), a cup or knockout round, a final, a friendly, the second leg of a tie and its first
-                 result - and, from the packet's own stakes block, what each side plays for. The round is read by the one
+    context      a derby or a clásico (the ones with a name: ``fbi.competitions.rivalries``), a cup or knockout round, a final, a
+                 friendly, the second leg of a tie and its first result - and, from the packet's own stakes block, what each side plays for. The round is read by the one
                  classifier of round labels (``fbi.competitions.stages``) and the second leg from the legs of its tie
                  already recorded at the packet's moment (``fbi.competitions.context``)
     h2h          how much the head-to-head is worth: its size (and its effective size, once the meetings are weighed), its age
@@ -43,6 +43,7 @@ from psycopg.rows import dict_row
 
 from fbi.ai.absences import absences_as_of
 from fbi.competitions import context as phase_context
+from fbi.competitions import rivalries
 from fbi.intel import national, tactics
 from fbi.intel.h2h import NOTE_HIGH, NOTE_LOW, HeadToHead
 
@@ -66,7 +67,11 @@ the packet's moment (None for a match of clubs).
 v2 (plan F2): ``context.knockout`` / ``context.final`` come from the one classifier of round labels (a qualifying round is
 a knockout round here too, as it already was in the packet's ``fixture.stage``) and ``context.second_leg`` from the tie the match
 belongs to, not from a search for the last meeting of the two sides in the 60 days before (which read any earlier match of
-the pair in the season - a group-stage meeting, a first leg played earlier than that - as a first leg)."""
+the pair in the season - a group-stage meeting, a first leg played earlier than that - as a first leg).
+
+IA-531 (the version is what it was: only the matches of the list, and the ones that lost the mark, change): ``context.derby`` is a match the
+list of derbies and clásicos calls so (``fbi.competitions.rivalries``), with its name in ``context.rivalry``; before, any two clubs whose
+grounds are in the same city."""
 N = 10
 LOAD_WINDOW = timedelta(days=14)
 REFEREE_WINDOW = timedelta(days=400)
@@ -392,7 +397,9 @@ def referee_profile(conn: psycopg.Connection[Any], referee: str | None, *, kicko
 
 def context_profile(conn: psycopg.Connection[Any], fx: dict[str, Any], *, at: datetime) -> dict[str, Any]:
     """Derby, cup, knockout, final, friendly, second leg. The round by the one classifier of round labels, the second leg by the
-    legs of its tie already recorded at ``at`` - never by anything that came out of the tie."""
+    legs of its tie already recorded at ``at`` - never by anything that came out of the tie. IA-531: a derby or a clásico by the list
+    of the ones that have a name (``fbi.competitions.rivalries``, with its words: ``rivalry``), never because the two grounds are in
+    the same city."""
     name = str(fx.get("competition") or "")
     kind = str(fx.get("competition_kind") or fx.get("competition_type") or "")
     rnd = str(fx.get("round") or "")
@@ -401,9 +408,11 @@ def context_profile(conn: psycopg.Connection[Any], fx: dict[str, Any], *, at: da
     cup = "cup" in kind.lower() or "copa" in name.lower() or "cup" in name.lower() or "pokal" in name.lower()
     knockout = reading is not None and reading.kind in ("knockout", "qualifying")
     final = reading is not None and reading.role == "final"
-    derby = bool(fx.get("home_base_city")) and fx.get("home_base_city") == fx.get("away_base_city")
-    out: dict[str, Any] = {"derby": derby, "friendly": friendly, "cup": cup, "knockout": knockout, "final": final,
-                           "round": rnd or None}
+    named = rivalries.between(fx.get("home_provider_id"), fx.get("away_provider_id"))
+    out: dict[str, Any] = {"derby": named is not None and named.kind == "derby", "friendly": friendly, "cup": cup, "knockout": knockout,
+                           "final": final, "round": rnd or None}
+    if named is not None:
+        out["rivalry"] = {"kind": named.kind, "es": named.es, "en": named.en}
     phase = phase_context.phase_as_of(conn, int(fx["id"]), at=at) if fx.get("id") is not None else None
     tie = None if phase is None else phase.tie
     if tie is not None and tie.format == "two_legged" and tie.leg >= 2 and tie.aggregate is not None and tie.previous:

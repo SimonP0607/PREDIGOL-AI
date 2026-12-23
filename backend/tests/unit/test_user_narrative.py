@@ -365,7 +365,10 @@ def test_the_prompt_explains_every_code_of_the_story_and_the_schema_has_no_bound
                           story.STAKE_CODE,  # IA-517: what the match decides for each side, proved by the scenarios engine
                           *story.CALENDAR_CODES,  # IA-520: each side's rest, its matches of the week, its run and its next match
                           # IA-521: the formation of its last match sheet and what it has done against its rival's third of the table
-                          story.FORMATION_CODE, story.RECORD_CODE}
+                          story.FORMATION_CODE, story.RECORD_CODE,
+                          story.UNKNOWN_CODE,  # IA-532: that a side's last results are not known, of a story no model is sent
+                          story.GAPS_CODE,  # IA-533: what PrediGol does not have of the match
+                          story.FACED_CODE, story.STANDOUT_CODE}  # IA-534: where a side's last rivals are in the table, and the figure it is alone in
     # - no model is sent them, no prompt explains them
     assert never_sent <= un.NOT_SENT and never_sent <= un.TABLE_CODES and not never_sent & set(un.GLOSSARY)
     assert all(un.GLOSSARY[code] == un.TABLE_NOT_SENT for code in un.TABLE_CODES - never_sent), \

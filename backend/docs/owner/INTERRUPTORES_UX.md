@@ -7,6 +7,9 @@ que una variable de esta tabla falte en la plantilla o desaparezca del código.*
 
 ## Cómo se cambia uno
 
+Si está en `deploy/vps/switches.conf`, con una orden (SEG-034): `sudo predigolctl switch set FBI_MY_BOOKS=1 --why El motivo`, y `switch off FBI_MY_BOOKS --why El motivo`
+para volver atrás. Hace los dos primeros pasos de esta lista y, si algo no queda bien, los deshace. Los demás, a mano:
+
 1. Editar la línea en `/etc/predigol/app.env` (con la copia fechada y el candado de siempre).
 2. Recrear lo que la lee, según la columna «Lo lee»: `predigolctl up` recrea lo que cambió. Cada guía dice qué contenedores.
 3. Comprobar en la app (con la cuenta del dueño) que se ve lo que debe y anotarlo en el estado del plan.
@@ -76,7 +79,7 @@ Los secretos (claves de Resend, de Sentry, VAPID, tokens) se escriben en el serv
 
 | Variable | Valor si falta | Qué controla |
 | --- | --- | --- |
-| `FBI_EVENTS_PURGE` | `dry` | Contar sin borrar; `on` borra a los 90 días (eventos) y 13 meses (totales), también feedback, avisos y estados |
+| `FBI_EVENTS_PURGE` | `dry` | Contar sin borrar; `on` borra a los 90 días (eventos) y 13 meses (totales), también feedback, avisos y estados; y del historial de accesos, lo de más de 12 meses y la dirección IP de las cuentas borradas (SEG-036) |
 | `FBI_LINKS_PURGE` | `dry` | Los enlaces de un solo uso ya vencidos |
 | `FBI_EMAIL_DAILY_CAP` | 90 | Correos por día (Resend gratis envía 100) |
 | `FBI_DIGEST_DAILY_CAP` | 30 | Resúmenes por día |

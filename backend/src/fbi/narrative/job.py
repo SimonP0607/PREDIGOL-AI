@@ -82,6 +82,7 @@ switching it on); ``on`` - readers see it.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import re
@@ -116,7 +117,7 @@ from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
 from fbi.api.services.news import TITLE_MIN, reads_as_spanish
 from fbi.api.services.story import Fact
-from fbi.competitions import round_words, side_division, tie_rules
+from fbi.competitions import rivalries, round_words, side_division, tie_rules
 from fbi.competitions.confederation import EUROPEAN, confederation
 from fbi.competitions.stages import match_day_of
 from fbi.competitions.stake_words import OUT_OF, STAKE_WORDS, TARGET_WORDS
@@ -206,6 +207,37 @@ class NarrativeOut(BaseModel):
     news: list[NewsOut] = []
 
 
+EXTRA_KEYS: Final = "IA-532"
+"""IA-532 (14 days of readers' chronicles to 23-dic-2026): 11 of 2.138 calls ended with no chronicle after three answers, each refused whole
+for a key the contract does not have - «news.0.claim_es», «en.en_placeholder», «news.2.headline_en_check», the answer's own «es» again inside
+«en» - beside everything it asks for. The first such answer is still asked again, told its shape (IA-314: what is misplaced may be what is
+missing). When the answer to that comes with a key too many as well, and nothing else is wrong with its shape, the keys nobody reads are
+dropped and the answer is judged by what it has (``without_extra_keys``): every sentence and every translation is checked one by one, as
+always; an answer that lacks what the contract asks for is still invalid."""
+
+
+def without_extra_keys[OutT: BaseModel](model: type[OutT], data: Any, exc: ValidationError) -> OutT | None:
+    """IA-532 (``EXTRA_KEYS``): the answer without the keys its contract does not have, when those are all that is wrong with its shape;
+    None otherwise. Pure: ``data`` is not touched."""
+    errors = exc.errors()
+    if not errors or any(e["type"] != "extra_forbidden" for e in errors):
+        return None
+    clean = copy.deepcopy(data)
+    for e in sorted(errors, key=lambda e: len(e["loc"]), reverse=True):  # the deepest first: a key inside a key that goes too
+        node: Any = clean
+        *path, last = e["loc"]
+        try:
+            for key in path:
+                node = node[key]
+            del node[last]
+        except (KeyError, IndexError, TypeError):
+            continue  # already gone with the key that held it
+    try:
+        return model.model_validate(clean)
+    except ValidationError:
+        return None
+
+
 def _sentence_schema() -> dict[str, Any]:
     return {"type": "object", "additionalProperties": False, "required": ["text", "refs"],
             "properties": {"text": {"type": "string"}, "refs": {"type": "array", "items": {"type": "string"}}}}
@@ -267,8 +299,10 @@ GLOSSARY: Final[dict[str, str]] = {
                     "does not tell what it decides: never write that it decides the title, a promotion or a relegation unless a "
                     "stakes fact says so"),
     "match_kind": ("a final, the second leg of a tie, a knockout (the loser of the TIE goes out - «eliminatoria»; the word does not "
-                   "say that one match settles it: only the lead's [tie_es] / [tie_en] say how it is settled), a derby or a friendly "
-                   "[kind]"),
+                   "say that one match settles it: only the lead's [tie_es] / [tie_en] say how it is settled), a friendly, a derby or a "
+                   "clásico [kind]. [rivalry_es] / [rivalry_en] is the NAME of this match: the lead calls it so, once, in exactly those "
+                   "words, and tells nothing else of it (no story, no record, no weight). A match without them has no such name: never "
+                   "call it a derby, a clásico nor a classic"),
     "stakes_zone": TABLE_NOT_SENT,
     "stakes_gap_up": TABLE_NOT_SENT,
     "stakes_gap_down": TABLE_NOT_SENT,
@@ -320,8 +354,8 @@ SYSTEM_TABLE_BY_MODEL: Final = (
     "into English.\n\n"
     "SECTIONS, in this order, only the keys of limits; any other is an empty list. Write as many sentences as the facts of the "
     "section support and never more than its limit; never pad. A section with little to say takes one or two sentences.\n"
-    "- summary: the lead, in 1 or 2 sentences: what the match is (the competition, the round, a derby, the second leg of a "
-    "tie) and what each side plays for.\n"
+    "- summary: the lead, in 1 or 2 sentences: what the match is (the competition, the round, the name of a derby or a "
+    "clásico, the second leg of a tie) and what each side plays for.\n"
     "- home: ONE flowing paragraph on the home side: how it arrives (its latest results with the score and the opponent, its "
     "run, its goals), who is out or in doubt, what it plays for, a player's goals in its latest matches, its record at home, what "
     "the news say.\n"
@@ -499,6 +533,9 @@ class NarrativeInput:
     story_unranked: str = ""
     """IA-352: the hash of the same story without each side's position (``fbi.api.services.story.Story.unranked``): the story a
     chronicle may have been written from before the position was a fact of it (``carry``). Not part of the hash."""
+    insufficient: str | None = None
+    """IA-532: why a thin story has no chronicle of any level (``fbi.api.services.story.Story.insufficient``); None for a story with
+    one to write. Only an input built for the code's own chronicle carries it (``build_input(brief=True)``). Not part of the hash."""
     league_itself: bool = False
     """IA-515: the match day belongs to the competition itself - by its rules, the one league whose first place is the champion
     (``fbi.competitions.round_words.league_itself``) - so the provider's «Regular Season» is told as «la liga», not as «la fase regular»
@@ -567,6 +604,8 @@ class NarrativeInput:
         for f in self.facts:
             for key in NAME_KEYS:
                 out.update(_names(f.params.get(key)))
+            for key in RIVALRY_KEYS:  # IA-531: «el derbi de la M23» is a name, and its 23 no figure
+                out.update(rivalries.headless(n) for n in _names(f.params.get(key)))
         for n in self.news:
             if n.source:
                 out.update(outlet_names(n.source))
@@ -963,9 +1002,11 @@ def _tie_by_rules(conn: psycopg.Connection[Any], fixture: Mapping[str, Any], lab
     return out
 
 
-def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime) -> NarrativeInput | str:
+def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime, brief: bool = False) -> NarrativeInput | str:
     """The call's input for a match at ``at``, or why there is none (a code for the run's counts): the readers do not see the
-    reading, the match has no packet yet or no story to tell (a side without its last results)."""
+    reading, the match has no packet yet or no story to tell (a side without its last results). ``brief`` (IA-532, the code's own
+    chronicle): a thin story has an input too - with the paragraphs of its brief chronicle, or with none and the reason
+    (``NarrativeInput.insufficient``)."""
     if not reading_service.users_may_see():
         return "reading_off"
     basis = reading_service.reading_basis(conn, fixture_id, at=at)
@@ -974,7 +1015,7 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime)
     told = story_service.story_of(conn, content=basis.content, home_id=int(basis.fixture["home_team_id"]),
                                   away_id=int(basis.fixture["away_team_id"]), kickoff=basis.fixture["kickoff_at"],
                                   data_at=basis.data_at)
-    if told.thin or not told.caps:
+    if (told.thin or not told.caps) and not (brief and told.thin):
         return "thin"
     fx = _obj(basis.content.get("fixture"))
     home = str(_obj(fx.get("home")).get("name") or basis.fixture["home_name"])
@@ -998,7 +1039,8 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime)
         del tie["kind"]  # the rules give the tie two legs: the other one is not in the provider's calendar yet
     return NarrativeInput(fixture_id=fixture_id, packet_id=basis.packet_id, data_at=basis.data_at, story_hash=told.hash,
                           home=home, away=away, competition=str(fx.get("competition") or basis.fixture["competition"]),
-                          facts=told.facts, news=news, caps=dict(told.caps), validated=validated,
+                          facts=told.facts, news=news, caps=dict(told.brief if told.thin else told.caps), validated=validated,
+                          insufficient=told.insufficient,
                           country=(str(fx["competition_country"]) if fx.get("competition_country") else None), places=places,
                           tie=tie, story_unranked=told.unranked,
                           league_itself=round_words.league_itself(basis.fixture.get("league_id"), basis.fixture.get("season"), fx.get("round"),
@@ -1189,6 +1231,8 @@ SPELLED: Final[dict[str, dict[str, int]]] = {
 }
 """Quantities written in words are checked like digits (not «dos»/«two» - «los dos equipos» - nor «once», the starting eleven)."""
 NAME_KEYS: Final = ("team", "home", "away", "player", "players", "competition", "opponent", "referee", "coach")
+RIVALRY_KEYS: Final = ("rivalry_es", "rivalry_en")
+"""IA-531: the parameters of ``match_kind`` that hold the match's own name (``fbi.competitions.rivalries``)."""
 QUANTITY_NOUNS: Final = (r"minutes?|matches|games|goals|points|players|days|weeks|months|years|wins|victories|defeats|losses|draws|times|"
                          r"seconds|shots|corners|cards|meetings|rounds|fixtures|starts|appearances")
 LINEUP: Final[dict[str, re.Pattern[str]]] = {
@@ -2630,14 +2674,44 @@ SIDE_CAP: Final = 3
 """IA-521: the most sentences the code adds to a side's paragraph. With more to tell, the ones kept are, in this order, its next match,
 what its line-ups say of a short rest, what it has done against the clubs of its rival's third of the table, its matches of the
 week, the formation of its last match and its run (``_SIDE_KEPT``). IA-524: after its line-ups, how far from its own ground it plays and
-how far it has just played."""
-_SIDE_CODES: Final = (story_service.RECORD_CODE, story_service.CALENDAR_TRIP_CODE, story_service.CALENDAR_CAME_CODE,
-                      story_service.CALENDAR_BUSY_CODE, story_service.CALENDAR_ROTATION_CODE, story_service.FORMATION_CODE,
-                      story_service.CALENDAR_RUN_CODE, story_service.CALENDAR_NEXT_CODE)
+how far it has just played. IA-534: where the rivals of its last matches are in the table is ONE MORE, when there is one
+(``side_told``) - it takes the place of no sentence there was; the figure in which the side is alone in its table is one of the three,
+kept after its line-ups."""
+_SIDE_CODES: Final = (story_service.FACED_CODE, story_service.STANDOUT_CODE, story_service.RECORD_CODE, story_service.CALENDAR_TRIP_CODE,
+                      story_service.CALENDAR_CAME_CODE, story_service.CALENDAR_BUSY_CODE, story_service.CALENDAR_ROTATION_CODE,
+                      story_service.FORMATION_CODE, story_service.CALENDAR_RUN_CODE, story_service.CALENDAR_NEXT_CODE)
 """IA-521: what is of one side, in the order it is written in that side's paragraph."""
-_SIDE_KEPT: Final = (story_service.CALENDAR_NEXT_CODE, story_service.CALENDAR_ROTATION_CODE, story_service.CALENDAR_TRIP_CODE,
-                     story_service.CALENDAR_CAME_CODE, story_service.RECORD_CODE, story_service.CALENDAR_BUSY_CODE,
-                     story_service.FORMATION_CODE, story_service.CALENDAR_RUN_CODE)
+_SIDE_KEPT: Final = (story_service.FACED_CODE, story_service.CALENDAR_NEXT_CODE, story_service.CALENDAR_ROTATION_CODE,
+                     story_service.STANDOUT_CODE, story_service.CALENDAR_TRIP_CODE, story_service.CALENDAR_CAME_CODE,
+                     story_service.RECORD_CODE, story_service.CALENDAR_BUSY_CODE, story_service.FORMATION_CODE,
+                     story_service.CALENDAR_RUN_CODE)
+FORM_BY_CODE: Final = "IA-534"
+"""IA-534 (23-dic-2026, the owner's third axis, level A of the chronicle: «rivales enfrentados y dificultad de esos partidos»,
+«estadísticas que realmente merecen atención»): WHO A SIDE'S RESULTS WERE AGAINST, AND THE FIGURE IN WHICH IT IS ALONE IN ITS TABLE.
+The chronicle told a side's last results with the rival's name and nothing of where that rival stands: five matches against the
+last five of the table read like five against the first five. And of a side's figures it told the ones its model chose, with no
+word of how they compare. Two sentences the code writes in each side's paragraph, from the packet's ``table_form``
+(``fbi.ai.table_form``, ``fbi.api.services.story.form_facts``):
+
+  «En sus últimos 5 partidos de este torneo, Arsenal ha sumado 10 puntos de 15 posibles ante rivales que hoy son 4.º, 9.º, 13.º,
+   17.º y 20.º de la tabla.»
+  «Ningún equipo de la tabla marca más goles que Arsenal: 2,41 por partido (41 en 17 partidos).»
+
+The places, never «un calendario fácil»; the figure and the matches it comes from, never what it will do to this match. Only a
+figure in which the side is ALONE at an end of its table, and one a side at most: a chronicle that calls every figure remarkable
+has told the reader nothing."""
+_STANDOUT_WORDS: Final[dict[tuple[str, str], tuple[str, str]]] = {
+    ("goals_for", "most"): ("marca más goles que", "scores more goals than"),
+    ("goals_for", "least"): ("marca menos goles que", "scores fewer goals than"),
+    ("goals_against", "most"): ("recibe más goles que", "concedes more goals than"),
+    ("goals_against", "least"): ("recibe menos goles que", "concedes fewer goals than"),
+    ("corners", "most"): ("saca más córners que", "takes more corners than"),
+    ("corners", "least"): ("saca menos córners que", "takes fewer corners than"),
+    ("sot_for", "most"): ("hace más tiros a puerta que", "has more shots on target than"),
+    ("sot_for", "least"): ("hace menos tiros a puerta que", "has fewer shots on target than"),
+    ("sot_against", "most"): ("recibe más tiros a puerta que", "faces more shots on target than"),
+    ("sot_against", "least"): ("recibe menos tiros a puerta que", "faces fewer shots on target than"),
+}
 TRIPS_BY_CODE: Final = "IA-524"
 """IA-524 (23-dic-2026, the owner's second axis, 5.2: «viajes y congestión del calendario cuando existan datos»; the stadiums' coordinates
 on his yes of that day): HOW FAR FROM ITS OWN GROUND A SIDE PLAYS, from a thousand kilometres on (``story.TRIP_KM``), and how far it played
@@ -2803,6 +2877,37 @@ def _record(p: Mapping[str, Any]) -> tuple[str, str] | None:
             f"{_joined(parts_en, 'and')}.")
 
 
+def _faced(p: Mapping[str, Any]) -> tuple[str, str] | None:
+    """IA-534: where the rivals of a side's last matches of the stage are in the table today, and what it took from them:
+
+      «En sus últimos 5 partidos de este torneo, Arsenal ha sumado 10 puntos de 15 posibles ante rivales que hoy son 4.º, 9.º, 13.º,
+       17.º y 20.º de la tabla.»"""
+    team, ranks = p.get("team"), p.get("ranks")
+    n, points = _whole(p.get("n")), _whole(p.get("points"))
+    if not isinstance(team, str) or not team or n is None or points is None or not isinstance(ranks, Sequence) or len(ranks) != n \
+            or n < 2 or points > 3 * n or any(_whole(r) is None or r < 1 for r in ranks):
+        return None
+    pts_es, pts_en = _points(points)
+    return (f"En sus últimos {n} partidos de este torneo, {team} ha sumado {pts_es} de {3 * n} posibles ante rivales que hoy son "
+            f"{_joined([f'{r}.º' for r in ranks], 'y')} de la tabla.",
+            f"In their last {n} matches of this competition, {team} have taken {pts_en} of a possible {3 * n}, against sides that are now "
+            f"{_joined([ordinal_en(r) for r in ranks], 'and')} in the table.")
+
+
+def _standout(p: Mapping[str, Any]) -> tuple[str, str] | None:
+    """IA-534: the figure in which a side is alone at an end of its table, with the matches it comes from:
+
+      «Ningún equipo de la tabla marca más goles que Arsenal: 2,41 por partido (41 en 17 partidos).»"""
+    team, value = p.get("team"), p.get("value")
+    words = _STANDOUT_WORDS.get((str(p.get("metric")), str(p.get("end"))))
+    total, n = _whole(p.get("total")), _whole(p.get("n"))
+    if not isinstance(team, str) or not team or words is None or total is None or n is None or n < 1 \
+            or not isinstance(value, (int, float)) or isinstance(value, bool):
+        return None
+    return (f"Ningún equipo de la tabla {words[0]} {team}: {f'{value:.2f}'.replace('.', ',')} por partido ({total} en {n} partidos).",
+            f"No side in the table {words[1]} {team}: {value:.2f} a match ({total} in {n} matches).")
+
+
 def _calendar_busy(facts: Sequence[story_service.Fact], *, apart: bool = False) -> list[tuple[str, str, list[str]]]:
     """«Es el tercer partido de Blackpool en una semana.» - one sentence for the two sides when both are on the same count, unless each
     is told in its own paragraph (``apart``)."""
@@ -2839,7 +2944,8 @@ def _calendar_run(facts: Sequence[story_service.Fact], *, apart: bool = False) -
 def _calendar_written(facts: Sequence[Fact], *, apart: bool = False) -> dict[str, list[tuple[str, str, list[str]]]]:
     """Every sentence the facts of the calendar and of the formation give - {the fact's code: (Spanish, English, references)}."""
     by: dict[str, list[Fact]] = {code: [f for f in facts if f.code == code]
-                                 for code in (*story_service.CALENDAR_CODES, story_service.FORMATION_CODE, story_service.RECORD_CODE)}
+                                 for code in (*story_service.CALENDAR_CODES, story_service.FORMATION_CODE, story_service.RECORD_CODE,
+                                              story_service.FACED_CODE, story_service.STANDOUT_CODE)}
 
     def each(code: str, words: Callable[[Mapping[str, Any]], tuple[str, str] | None], most: int | None = None) -> list[tuple[str, str, list[str]]]:
         return [(*text, [f.ref]) for f in by[code][:most] if (text := words(f.params)) is not None]
@@ -2852,7 +2958,9 @@ def _calendar_written(facts: Sequence[Fact], *, apart: bool = False) -> dict[str
             story_service.FORMATION_CODE: each(story_service.FORMATION_CODE, _formation),
             story_service.CALENDAR_RUN_CODE: _calendar_run(by[story_service.CALENDAR_RUN_CODE], apart=apart),
             story_service.CALENDAR_NEXT_CODE: each(story_service.CALENDAR_NEXT_CODE, _calendar_next),
-            story_service.RECORD_CODE: each(story_service.RECORD_CODE, _record)}
+            story_service.RECORD_CODE: each(story_service.RECORD_CODE, _record),
+            story_service.FACED_CODE: each(story_service.FACED_CODE, _faced, 1),
+            story_service.STANDOUT_CODE: each(story_service.STANDOUT_CODE, _standout, 1)}
 
 
 def _kept(written: Mapping[str, Sequence[tuple[str, str, list[str]]]], order: Sequence[str], kept: Sequence[str], cap: int
@@ -2886,11 +2994,14 @@ def calendar_told(inp: NarrativeInput, *, sides_apart: bool = False) -> dict[str
 def side_told(inp: NarrativeInput) -> dict[str, dict[str, list[dict[str, Any]]]]:
     """IA-521: what the code writes at the end of each side's paragraph - {side: {lang: the sentences}}: how far from its own ground it
     plays and has just played (IA-524), its matches of the week, what its line-ups say of a short rest, the formation of its last match,
-    its run at home or away and its next match, ``SIDE_CAP`` at most. Nothing for a version whose model tells the table itself."""
+    its run at home or away and its next match, ``SIDE_CAP`` at most. IA-534: before them, where the rivals of its last matches are in
+    the table - one more than ``SIDE_CAP`` - and the figure in which it is alone in its table. Nothing for a version whose model tells
+    the table itself."""
     out: dict[str, dict[str, list[dict[str, Any]]]] = {}
     for side in ("home", "away"):
         mine = [f for f in inp.facts if f.params.get("side") == side and f.code in _SIDE_CODES] if inp.table_by_code else []
-        out[side] = _kept(_calendar_written(mine, apart=True), _SIDE_CODES, _SIDE_KEPT, SIDE_CAP)
+        written = _calendar_written(mine, apart=True)
+        out[side] = _kept(written, _SIDE_CODES, _SIDE_KEPT, SIDE_CAP + min(1, len(written[story_service.FACED_CODE])))
     return out
 
 
@@ -3273,6 +3384,129 @@ def divisions_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
     (es_h, es_a), (en_h, en_a) = ((TIERS[lang][found[0] - 1], TIERS[lang][found[1] - 1]) for lang in ("es", "en"))
     return _by_code(inp, f"{inp.home} juega en la {es_h} categoría y {inp.away}, en la {es_a}",
                     f"{inp.home} plays in the {en_h} tier and {inp.away} in the {en_a}")
+
+
+GAPS_BY_CODE: Final = "IA-533"
+"""IA-533 (the owner's third axis, 23-dic-2026: «qué información falta, qué no puede concluirse con fiabilidad», of every level): WHAT IS NOT
+KNOWN, SAID. A chronicle told what it had and was silent about what it had not: one written from results alone read like one written with the
+press, the absences and the history of the two - in 14 days, 45 % of the model's chronicles cited no news and 83 % no absence of the
+provider's. Now the story carries what PrediGol does not have of the match (``fbi.api.services.story.gap_facts``) and the code says it in one
+sentence at the end of the risks - a paragraph of its own when the chronicle has none: «De este partido PrediGol no tiene noticias
+verificadas, parte de bajas de su proveedor de datos ni enfrentamientos anteriores entre los dos equipos: no puede saberse quién falta en cada
+equipo.»
+In every chronicle a reader is shown: the model's, the code's (``fbi.narrative.basic``) and the paragraph one. No model is sent the fact."""
+GAP_WORDS: Final[dict[str, tuple[str, str]]] = {
+    "news": ("noticias verificadas", "verified news"),
+    "absences": ("parte de bajas de su proveedor de datos", "absence report from its data provider"),
+    "h2h": ("enfrentamientos anteriores entre los dos equipos", "earlier meeting of the two sides"),
+    "table": ("la tabla de esta fase", "table of this stage"),
+    "stats": ("estadísticas de juego de sus últimos partidos", "match statistics of their latest matches"),
+}
+WHO_IS_OUT: Final = (": no puede saberse quién falta en cada equipo", ": who is missing from each side cannot be known")
+"""… and what cannot be concluded when neither the provider nor the press says who is out."""
+RISKS: Final = "risks"
+
+
+def gaps_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
+    """IA-533: what PrediGol does not have of the match, as the code says it - {lang: sentence} - or None when the story names no gap."""
+    f = next((x for x in inp.facts if x.code == story_service.GAPS_CODE), None)
+    gaps = [] if f is None else [g for g in f.params.get("gaps") or [] if g in GAP_WORDS]
+    if f is None or not gaps:
+        return None
+    out = WHO_IS_OUT if {"news", "absences"} <= set(gaps) else ("", "")
+    es = f"De este partido PrediGol no tiene {_joined([GAP_WORDS[g][0] for g in gaps], 'ni')}{out[0]}."
+    en = f"For this match PrediGol has {_joined([f'no {GAP_WORDS[g][1]}' for g in gaps], 'and')}{out[1]}."
+    return {lang: {"text": text, "refs": [f.ref], "by": BY_CODE} for lang, text in (("es", es), ("en", en))}
+
+
+def _with_gaps(content: dict[str, Any], gaps: Mapping[str, Mapping[str, Any]], sections: Sequence[str]) -> None:
+    """The sentence of what is not known, at the end of the risks; a chronicle with no such paragraph gets it, in its place."""
+    for lang in ("es", "en"):
+        risks = next((sec for sec in content[lang] if sec["key"] == RISKS), None)
+        if risks is None:
+            risks = {"key": RISKS, "sentences": []}
+            after = sections[sections.index(RISKS) + 1:] if RISKS in sections else ()
+            at = next((i for i, sec in enumerate(content[lang]) if sec["key"] in after), len(content[lang]))
+            content[lang].insert(at, risks)
+        risks["sentences"].append(dict(gaps[lang]))
+
+
+RIVALRY_BY_CODE: Final = "IA-531"
+"""IA-531 (the owner's third axis, 23-dic-2026): THE NAME OF THE MATCH. A derby or a clásico is one when the written list says so
+(``fbi.competitions.rivalries``) and the chronicle calls it by its name: the model is given the name with the match's kind and writes it into
+the lead («El derbi sevillano llega con…»); when no sentence of its lead has it, in one language or in both, the code says it, right after
+them («Es el derbi sevillano.» / "It is the Seville derby."). A sentence that calls a derby or a clásico a match that is not in the list is not
+shown, unless a piece of news it cites calls it so; nor one that gives the match the name of another (``_rivalry_problem``). Before, the mark
+was two grounds in the same city: 14 of the 17 chronicles of a week that had it were of clubs that only share Cairo or London, Real Madrid -
+Barcelona had none, and two chronicles called a derby what no fact did."""
+RIVALRY_SAID: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?P<derb>(?:super ?)?derb(?:i|is|y|ys|ies))\b|\b(?P<super>superclasicos?)\b"
+                     r"|(?:^|\b(?:el|al|del|un|este|ese|aquel|su|los|unos|estos|sus|otro|otros|ultim[oa]s?|proxim[oa]s?|gran|grandes|nuevo|primer"
+                     r"|segundo|viejo|historico|eterno|autentico|verdadero|cada|dos|tres|de) )(?P<clasic>clasicos?)\b"),
+    "en": re.compile(r"\b(?P<derb>derb(?:y|ies))\b|\b(?P<super>superclasicos?)\b|\b(?P<clasic>clasicos?|classicos?|klassiker"
+                     r"|classic(?= (?:of|between|fixture|rivalry|match|matchup|match-up|meeting|clash|encounter)\b))\b"),
+}
+"""The words that call a match a derby or a clásico, on the folded sentence without its names («Derby» the club is a name). «Un 4-4-2 clásico» is
+no match."""
+RIVALRY_NOUN: Final[dict[str, dict[str, str]]] = {"es": {"derby": "derbi", "classic": "clásico"}, "en": {"derby": "derby", "classic": "clásico"}}
+
+
+def _own_name(inp: NarrativeInput) -> tuple[Fact, dict[str, str]] | None:
+    """The name of the match in each language, and the fact that gives it; None for a match with no name of its own."""
+    f = next((x for x in inp.facts if x.code == "match_kind" and x.params.get("rivalry") in rivalries.KINDS), None)
+    if f is None or not all(isinstance(f.params.get(k), str) for k in RIVALRY_KEYS):
+        return None
+    return f, {"es": str(f.params["rivalry_es"]), "en": str(f.params["rivalry_en"])}
+
+
+def _unnamed(text: str, lang: str, inp: NarrativeInput) -> str:
+    """The sentence with «derbi» where it calls the match by its name: «el derbi de Roma» says nothing of AS Roma, «el derbi de la M23» has no
+    figure and «the Dundee derby» is not Dundee's."""
+    own = _own_name(inp)
+    if own is None:
+        return text
+    f, names = own
+    return re.sub(rf"\b{re.escape(rivalries.headless(names[lang]))}\b", RIVALRY_NOUN[lang][str(f.params["rivalry"])], text, flags=re.IGNORECASE)
+
+
+ONE_OF_THEM: Final = re.compile(r"\b(?:un|una|otro|otra|an?|another) $")
+"""«Un derbi madrileño», "a Madrid derby": one of several, not the name of the one Real Madrid and Atlético play."""
+
+
+def _rivalry_problem(folded: str, lang: str, cited_news: Sequence[NewsItem], inp: NarrativeInput) -> str | None:
+    """IA-531: a derby or a clásico that no fact says the match is, or the name of another one. ``folded``: the sentence without the names of the
+    facts nor the match's own (``_unnamed``). Of a match that has a name, «derbi» and «clásico» are told freely but for two things: in Spanish,
+    «derbi» of a clásico whose names do not say derby («el derbi» of Real Madrid - Barcelona; in English any such match is called a derby), and
+    «superclásico» of one that is not called so."""
+    m = RIVALRY_SAID[lang].search(folded)
+    if m is None or any(RIVALRY_SAID["es"].search(c) or RIVALRY_SAID["en"].search(c) for c in (fold(n.claim) for n in cited_news)):
+        return None
+    own = _own_name(inp)
+    if own is None:
+        return f"calls the match a derby or a clásico ({m.group(0).strip()!r}), and no fact does"
+    f, names = own
+    said, mine = m.lastgroup, fold(" ".join(names.values()))
+    if lang == "es" and said == "derb" and f.params["rivalry"] != "derby" and "derb" not in mine:
+        return f"calls a derby ({m.group(0).strip()!r}) a match that is {names[lang]!r}"
+    if said == "super" and "superclasic" not in mine:
+        return f"calls {m.group(0).strip()!r} a match that is {names[lang]!r}"
+    for other in rivalries.proper_names("es" if lang == "es" else "en"):
+        at = folded.find(other)
+        if at >= 0 and ONE_OF_THEM.search(folded[:at]) is None:
+            return f"calls the match {other!r}, and it is {names[lang]!r}"
+    return None
+
+
+def rivalry_told(inp: NarrativeInput, lead: Mapping[str, Sequence[str]]) -> dict[str, dict[str, Any]]:
+    """IA-531: the name of the match, in the languages whose ``lead`` (the model's own sentences) does not say it: {lang: sentence}, empty for
+    a match with no name."""
+    own = _own_name(inp)
+    if own is None:
+        return {}
+    f, names = own
+    said = {"es": f"Es {names['es']}.", "en": f"It is {names['en']}."}
+    return {lang: {"text": said[lang], "refs": [f.ref], "by": BY_CODE} for lang in ("es", "en")
+            if not any(fold(rivalries.headless(names[lang])) in fold(text) for text in lead.get(lang, ()))}
 
 
 def code_told(inp: NarrativeInput, *, sides_apart: bool = False) -> dict[str, list[dict[str, Any]]]:
@@ -7614,6 +7848,7 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
     blocks = [r for r in refs if r.startswith(EXACT_REFS) and r not in given]
     if blocks:
         return f"cites a block where the fact's own reference is needed: {', '.join(blocks)}"
+    text = _unnamed(text, lang, inp)  # IA-531: the match's own name is the match's, not a side's, a place's or a figure's
     bare = _strip_names(text, inp.names)  # a name is never a code, a forbidden word or a number («DC United», «Ligue 1»)
     if (m := SYSTEM_TOKENS.search(bare)) is not None:
         return f"says something only the system says: {m.group(0)!r}"
@@ -7640,6 +7875,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
         if any(f.params.get("status") == "doubtful" for f in absences) and DOUBT_WORDS[lang].search(folded) is None:
             return "a player in doubt told as a certain absence"
     cited_news = [news[r] for r in refs if r in news]
+    if (why := _rivalry_problem(folded, lang, cited_news, inp)) is not None:
+        return why  # IA-531
     if (why := _player_place_problem(fold(text), lang, cited, cited_news, inp, text)) is not None:
         return why  # IA-437
     if (why := _absence_problem(fold(text), lang, cited, cited_news, inp)) is not None:
@@ -8012,6 +8249,8 @@ def validate(out: Any, inp: NarrativeInput, *, sections: Sequence[str] = SECTION
     apart = sides_apart(inp, sections)
     own = code_told(inp, sides_apart=apart)  # IA-351, IA-339: each side's place in the table and what each result of a second leg is
     # worth, written by the code at the end of the lead; IA-521: and what is of one side, at the end of that side's paragraph
+    for lang, named in rivalry_told(inp, {x: [s.text for s in getattr(getattr(out, x), sections[0])] for x in ("es", "en")}).items():
+        own[lang].insert(0, named)  # IA-531: the name of the match, when the lead does not say it
     theirs = side_told(inp) if apart else {}
     for lang in ("es", "en"):
         body = getattr(out, lang)
@@ -8086,6 +8325,8 @@ def validate(out: Any, inp: NarrativeInput, *, sections: Sequence[str] = SECTION
             for sec in content[lang]:  # IA-521: what is of one side ends that side's paragraph - never a paragraph of the code alone
                 if sec["key"] in theirs and sec["sentences"]:
                     sec["sentences"].extend(dict(x) for x in theirs[sec["key"]][lang])
+        if (gaps := gaps_told(inp)) is not None:
+            _with_gaps(content, gaps, sections)  # IA-533: what is not known of the match, at the end of the risks
     return Verdict(content, problems, translations, dropped)
 
 
@@ -8167,7 +8408,7 @@ def _owner_of(x: Any, inp: NarrativeInput) -> str | None:
 
 def _sides_marked(x: Any, lang: str, inp: NarrativeInput) -> list[tuple[int, str]]:
     """IA-417: where sentence ``x`` names a side (by its name, or as «el local», "the visitors"...): (start, side)."""
-    raw = _clean(x.text)
+    raw = _unnamed(_clean(x.text), lang, inp)  # IA-531: «el derbi de Dundee» names no side
     whole = fold(raw)
     marks = [(a, str(key)) for a, _, key in _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw) if key in ("home", "away")]
     marks += [(m.start(), side) for side, rx in SIDE_WORDS[lang].items() for m in rx.finditer(whole)]
@@ -8784,7 +9025,14 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
                 continue
             break
         try:
-            parsed = spec.model.model_validate(call.result.data)
+            try:
+                parsed = spec.model.model_validate(call.result.data)
+            except ValidationError as shape:
+                # IA-532: asked again for its shape already, and all that is wrong with this answer is a key nobody reads
+                kept = without_extra_keys(spec.model, call.result.data, shape) if shape_retry == 1 or not spec.retry_invalid else None
+                if kept is None:
+                    raise
+                parsed = kept
             if spec.normalize is not None:
                 parsed = spec.normalize(parsed)
             parsed = fact_names(parsed, inp)  # IA-474

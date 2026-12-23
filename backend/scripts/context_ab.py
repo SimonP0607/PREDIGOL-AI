@@ -94,7 +94,7 @@ def content_of(conn: psycopg.Connection[Any], builder: packet.PacketBuilder, f: 
     schedule["calendar"] = {"complete": True, "home": {"complete": True}, "away": {"complete": True}}
     schedule["flags"] = ctx.rest_flags(schedule["home"]["rest_days"], schedule["away"]["rest_days"])
     content["schedule"], content["calendar_notes"] = schedule, notes
-    standings, stakes, _effect, moves, _certain, _least, games, record = builder._standings(f, kickoff, [], [])
+    standings, stakes, _effect, moves, _certain, _least, games, record, _lately = builder._standings(f, kickoff, [], [])
     content["standings"], content["stakes"] = standings, stakes
     for key, block in (("table_moves", moves), ("table_games", games), ("table_record", record)):
         if block is not None:

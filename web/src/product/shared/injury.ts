@@ -112,6 +112,7 @@ const WORDS: Record<string, string> = {
   tendonitis: "tendonitis",
   "tendon irritation": "tendon",
   surgery: "surgery",
+  operation: "surgery",
   illness: "illness",
   sick: "illness",
   virus: "virus",
@@ -161,7 +162,12 @@ export type InjuryReading =
 export function readInjury(raw: string | null | undefined): InjuryReading | null {
   const text = (raw ?? "").trim();
   if (!text) return null;
-  const low = text.toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ");
+  const low = text
+    .toLowerCase()
+    .replace(/[’`]/g, "'")
+    .replace(/\s+/g, " ")
+    // the ligament after the part or before it: «Knee Injury - ACL» is «ACL Knee Injury» (UX-410)
+    .replace(/^(.+ injury) - ([a-z]+)$/, "$2 $1");
   const word = WORDS[low];
   if (word) return { kind: "word", key: word };
   for (const [re, shape] of SHAPES) {
@@ -236,8 +242,8 @@ export function currentAbsence(
     .sort((a, b) => (b.start ?? "").localeCompare(a.start ?? ""));
 
   if (next) {
-    const same = (s: PlayerSidelined) =>
-      (s.type ?? "").trim().toLowerCase() === (next.reason ?? "").trim().toLowerCase();
+    // the same reason in the reader's words: the two lists do not always write it alike («Knee Injury - ACL», «ACL Knee Injury»)
+    const same = (s: PlayerSidelined) => injuryLabel(s.type) === injuryLabel(next.reason);
     const period = standing.find(same);
     return {
       state: /question|doubt/i.test(next.type ?? "") ? "doubt" : "out",

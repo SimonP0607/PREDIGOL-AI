@@ -977,17 +977,20 @@ export function absenceKind(a: Pick<Absence, "type">): AbsenceKind {
   return "other";
 }
 
+/**
+ * What sort of reason it is, for the places that only say «Lesión», «Sanción» or «Enfermedad» (a followed player on Inicio, the console).
+ * Whole words where a piece of one says something else: «Achilles» holds «ill», and an Achilles injury was told as an illness (UX-410).
+ */
+const SUSPENDED = /suspen|\bcards?\b|\bban(?:ned)?\b|doping/;
+const ILL = /\b(?:ill|illness|sick|sickness|virus|flu|covid|appendicitis|tonsillitis|stomach)\b/;
+const HURT =
+  /injur|knock|strain|sprain|fractur|broken|bruise|contusion|wound|gashed|dead leg|\btear\b|ligament|muscle|surgery|operation|hamstring|knee|ankle|calf|groin|thigh|\bfoot\b|\bback\b|shoulder|concussion|achilles|\bhip\b|hernia|tendon/;
+
 export function absenceReason(reason: string | null): AbsenceReason {
   const v = (reason ?? "").toLowerCase();
-  if (/suspen|card|ban/.test(v)) return "suspension";
-  if (/ill|sick|virus|flu|covid/.test(v)) return "illness";
-  if (
-    /injur|knock|strain|sprain|fractur|broken|tear|ligament|muscle|surgery|hamstring|knee|ankle|calf|groin|thigh|foot|back|shoulder|concussion|achilles|hip/.test(
-      v,
-    )
-  )
-    return "injury";
-  return "other";
+  if (SUSPENDED.test(v)) return "suspension";
+  if (ILL.test(v)) return "illness";
+  return HURT.test(v) ? "injury" : "other";
 }
 
 // ── Labels ──────────────────────────────────────────────────────────────────

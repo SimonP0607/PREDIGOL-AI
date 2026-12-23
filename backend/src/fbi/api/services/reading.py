@@ -59,7 +59,7 @@ from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services import forecast as forecast_service
 from fbi.api.switches import ON, user_switch
-from fbi.competitions import stages
+from fbi.competitions import rivalries, stages
 from fbi.competitions.confederation import names_europe_wrongly
 from fbi.core.clock import now
 from fbi.core.env import environment
@@ -212,13 +212,22 @@ def _line(m: ForecastMarket) -> str | None:
 
 # ── the sections ──────────────────────────────────────────────────────────────────────────────────────────────────
 
+def rivalry(content: Mapping[str, Any]) -> dict[str, str]:
+    """IA-531: the derby or the clásico the match is, as the list of the ones that have a name calls it (``fbi.competitions.rivalries``):
+    ``rivalry`` (``derby`` or ``classic``) and its name with its article, ``rivalry_es`` («el derbi sevillano») and ``rivalry_en`` ("the
+    Seville derby"); empty for any other match, and for a packet of before the list, whose mark only said the two grounds share a city."""
+    named = _obj(_obj(_obj(content.get("dossier")).get("context")).get("rivalry"))
+    if named.get("kind") not in rivalries.KINDS or not named.get("es") or not named.get("en"):
+        return {}
+    return {"rivalry": str(named["kind"]), "rivalry_es": str(named["es"]), "rivalry_en": str(named["en"])}
+
+
 def match_kind(content: Mapping[str, Any]) -> str | None:
-    """What sort of match the dossier says it is: a final, the second leg of a tie, a knockout, a derby or a friendly (the first
-    that applies, in that order); None for an ordinary league match."""
+    """What sort of match the dossier says it is: a final, the second leg of a tie, a knockout, a friendly, a derby or a clásico (the
+    first that applies, in that order); None for an ordinary league match."""
     ctx = _obj(_obj(content.get("dossier")).get("context"))
     return ("final" if ctx.get("final") else "second_leg" if ctx.get("second_leg") else
-            "knockout" if ctx.get("knockout") else "derby" if ctx.get("derby") else
-            "friendly" if ctx.get("friendly") else None)
+            "knockout" if ctx.get("knockout") else "friendly" if ctx.get("friendly") else rivalry(content).get("rivalry"))
 
 
 GENERIC_STAGES: Final = frozenset({"regular season", "league stage", "league phase", "group stage"})
@@ -252,7 +261,7 @@ def summary(r: Reading, content: Mapping[str, Any], markets: Sequence[ForecastMa
               neutral=bool(fixture.get("neutral")) or None)
     kind = match_kind(content)
     if kind is not None:
-        r.add("summary", "match_kind", "packet:dossier.context", kind=kind)
+        r.add("summary", "match_kind", "packet:dossier.context", kind=kind, **rivalry(content))
     result = next((m for m in markets if m.market == "1X2"), None)
     likely = _likely(result) if result is not None else None
     if result is not None and likely is not None:
@@ -627,13 +636,17 @@ def build(content: Mapping[str, Any], missing: Sequence[str], markets: Sequence[
     return r
 
 
+HEADLINE_KINDS: Final = frozenset({"final", "second_leg", "knockout", "derby", "friendly"})
+"""The kinds of match the web has a line for in a list. IA-531: a clásico is not one yet, and until it is, the list tells what is at stake."""
+
+
 def headline(content: Mapping[str, Any]) -> Fact | None:
     """One line of the reading for a list of matches (Home, plan section 24): what the match is about - a final, a second leg,
     a knockout, what a side is fighting for - or nothing when the packet says none of it."""
     r = Reading()
     summary(r, content, [], None)
     kind = next((f for f in r.sections["summary"] if f.code == "match_kind"), None)
-    if kind is not None:
+    if kind is not None and kind.params["kind"] in HEADLINE_KINDS:
         return kind
     context(r, content)
     return next((f for f in r.sections["context"] if f.code == "stakes_pressure" and f.params.get("pressure") != "settled"),
@@ -653,7 +666,7 @@ class Glance:
     headline: Fact | None
     context: list[Fact]
     kind: str | None = None
-    """``match_kind``: a final, a second leg, a knockout, a derby, a friendly (None: an ordinary match)."""
+    """``match_kind``: a final, a second leg, a knockout, a friendly, a derby, a clásico (None: an ordinary match)."""
 
 
 def glance(content: Mapping[str, Any]) -> Glance:
@@ -667,25 +680,29 @@ def glance(content: Mapping[str, Any]) -> Glance:
 
 FIXTURE_SQL = """
 SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, th.name AS home_name, ta.name AS away_name,
-       c.name AS competition, c.provider_league_id AS league_id, c.type AS competition_type, c.competition_type AS competition_kind, cs.season
+       c.name AS competition, c.provider_league_id AS league_id, c.type AS competition_type, c.competition_type AS competition_kind, cs.season,
+       lc.injuries AS covers_injuries
   FROM core.fixtures f
   JOIN core.teams th ON th.id = f.home_team_id
   JOIN core.teams ta ON ta.id = f.away_team_id
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
   JOIN core.competitions c ON c.id = cs.competition_id
+  LEFT JOIN raw.league_coverage lc ON lc.provider = 'api_football' AND lc.provider_league_id = c.provider_league_id
+                                  AND lc.season = cs.season
  WHERE f.id = %(f)s
 """
 
 PACKET_BLOCKS: Final = ("fixture", "phase", "stakes", "standings", "scenarios", "table_moves", "table_secured", "table_enough", "table_games",
-                        "table_record", "match_stakes", "form", "as_ended", "schedule", "calendar_notes", "h2h", "absences", "lineups",
-                        "market", "quality")
+                        "table_record", "table_form", "match_stakes", "form", "as_ended", "schedule", "calendar_notes", "h2h", "absences",
+                        "lineups", "market", "quality")
 """The blocks of the packet a reading is built from. IA-352: ``standings`` too - each side's row of its table (``not_started`` reads
 its matches played and its points). IA-354: ``table_moves``, which no fact of the reading comes from - the chronicle's story reads it
 (``fbi.api.services.story.move_facts``), and the API tells the story's identity. IA-376: ``table_secured`` the same way
 (``fbi.api.services.story.secured_facts``), IA-389 ``table_enough`` (``fbi.api.services.story.enough_facts``), IA-515 ``table_games``
 (``fbi.api.services.story.games_facts``), IA-517 ``match_stakes`` (``fbi.api.services.story.stakes_facts``), IA-520
 ``calendar_notes`` (``fbi.api.services.story.calendar_facts``) and IA-521 ``table_record`` (``fbi.api.services.story.record_facts``).
-IA-529: ``as_ended``, the form, the record at a ground and the runs as the matches ended (``data``)."""
+IA-529: ``as_ended``, the form, the record at a ground and the runs as the matches ended (``data``). IA-534: ``table_form``
+(``fbi.api.services.story.form_facts``)."""
 PACKET_SQL = (
     "SELECT p.id AS packet_id, p.as_of, p.missing, "
     + ", ".join(f"p.content->'{b}' AS {b}" for b in PACKET_BLOCKS)
@@ -950,6 +967,10 @@ def reading_basis(conn: Conn, fixture_id: int, *, at: datetime | None = None,
     if row is not None:
         content = {b: row[b] for b in (*PACKET_BLOCKS, "dossier", "stats", "evidence") if row.get(b) is not None}
         missing = [str(m) for m in row.get("missing") or []]
+        # IA-533: what the packet says it lacks and whether the provider gives absences in this competition (its own flag of the season;
+        # None: not known), for the story (``story.gap_facts``)
+        content["missing"] = sorted(missing)
+        content["coverage"] = {"injuries": fixture.get("covers_injuries")}
     # the names a reader knows, even without a packet
     fx = dict(_obj(content.get("fixture")))
     fx.setdefault("competition", fixture["competition"])
@@ -1017,7 +1038,7 @@ def story_hash(conn: Conn, basis: Basis) -> str | None:
     told = story.story_of(conn, content=basis.content, home_id=int(basis.fixture["home_team_id"]),
                           away_id=int(basis.fixture["away_team_id"]), kickoff=basis.fixture["kickoff_at"],
                           data_at=basis.data_at)
-    return None if told.thin or not told.caps else told.hash
+    return told.hash if told.caps or told.brief else None  # IA-532: a thin story with a brief chronicle has an identity too
 
 
 def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrative | None:
@@ -1113,8 +1134,9 @@ NarrativeState = Literal["written", "pending", "insufficient"]
 
 def narrative_state(conn: Conn, basis: Basis, narrative: ReadingNarrative | None, *, preview: bool) -> NarrativeState | None:
     """IA-366: whether the match's chronicle can be shown (``MatchReading.narrative_state``). ``written`` with ``narrative``;
-    ``insufficient`` when the match has no story to tell - a side lacks its last results (``story.Story.thin``), so neither the
-    model's chronicle nor the code's (IA-343) is written; ``pending`` for any other match with a packet. None while the readers'
+    ``insufficient`` when the match has no story to tell - a side lacks its last results and nothing else of it can be checked
+    (``story.Story.insufficient``; IA-532: with something to check it gets the code's brief chronicle), so neither the model's
+    chronicle nor the code's (IA-343) is written; ``pending`` for any other match with a packet. None while the readers'
     chronicle is off, and for a match with no packet yet: PrediGol has not gathered its context, which says nothing of its data.
     The story is read again only for a match with no chronicle to show."""
     if not (preview or narrative_mode() == "on"):
@@ -1127,7 +1149,7 @@ def narrative_state(conn: Conn, basis: Basis, narrative: ReadingNarrative | None
 
     told = story.story_of(conn, content=basis.content, home_id=int(basis.fixture["home_team_id"]),
                           away_id=int(basis.fixture["away_team_id"]), kickoff=basis.fixture["kickoff_at"], data_at=basis.data_at)
-    return "insufficient" if told.thin else "pending"
+    return "insufficient" if told.insufficient is not None else "pending"  # IA-532: a thin story may have its brief chronicle to come
 
 
 def match_reading(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | None = None

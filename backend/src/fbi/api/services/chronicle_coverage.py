@@ -1,4 +1,4 @@
-"""THE COVERAGE OF THE READERS' CHRONICLE, DAY BY DAY - ``chronicle-coverage-v1`` (second audit, C-11; master plan of 10-dic-2026, front 3:
+"""THE COVERAGE OF THE READERS' CHRONICLE, DAY BY DAY - ``chronicle-coverage-v2`` (second audit, C-11; master plan of 10-dic-2026, front 3:
 «cero partidos elegibles sin una lectura prepartido útil», measured and never rounded up).
 
 Until now the figure was counted by hand, with a query run from a terminal. This is the same count, by code, for the matches of tracked
@@ -15,6 +15,11 @@ competitions that kicked off on a Bogotá day (not postponed, cancelled or aband
         no_story      never tried: a side with fewer than ``MIN_RESULTS`` results settled before kick-off has no story to tell -
                       the explicit state of «información insuficiente», which is never counted as a chronicle
         never_tried   never tried, with a story to tell: the job did not reach it (no pass, the day's money spent, its turn never came)
+    levels         IA-532, the owner's three levels, one for each match: ``advanced`` - a chronicle of the model's that cites the press;
+                   ``contextual`` - one that cites none; ``basic`` - the one the code writes (IA-343), for a match with no chronicle of the
+                   model's; ``insufficient`` - no story to tell and no chronicle of any level; ``none`` - a story and no chronicle
+    ready          IA-532, how long before kick-off the first chronicle of a match was there: ``model_median_hours`` and ``model_under_3h``
+                   for the model's; ``any_24h``, the matches that had one of any level a day before
     cost_usd       what the readers' AI spent on those matches (``ai.user_usage``), and ``cost_per_told``
     worst          the competitions with most matches not told
 
@@ -37,7 +42,7 @@ from fbi.ai.calendar import DAY_TZ, day_bounds, local_day
 from fbi.api.services.reading import BASIC_NARRATIVE_VERSION, NARRATIVE_VERSION
 from fbi.api.services.story import MIN_RESULTS
 
-VERSION: Final = "chronicle-coverage-v1"
+VERSION: Final = "chronicle-coverage-v2"
 CAUSES: Final = ("no_packet", "taken_back", "refused", "invalid", "no_story", "never_tried")
 WORST: Final = 5
 DAYS: Final = 7
@@ -76,12 +81,19 @@ WITH m AS (
            EXISTS (SELECT 1 FROM ai.user_narratives x WHERE x.fixture_id = m.id AND x.version = %(version)s
                     AND x.status IN ('invalid_output', 'failed') AND x.created_at <= m.kickoff_at) AS invalid,
            EXISTS (SELECT 1 FROM ai.user_narratives x WHERE x.fixture_id = m.id AND x.version = %(basic)s
-                    AND x.status = 'ok' AND x.created_at <= m.kickoff_at) AS basic
+                    AND x.status = 'ok' AND x.created_at <= m.kickoff_at) AS basic,
+           (SELECT (x.content->'es')::text LIKE '%%"E:%%' FROM ai.user_narratives x
+             WHERE x.fixture_id = m.id AND x.version = %(version)s AND x.status = 'ok' AND x.created_at <= m.kickoff_at
+             ORDER BY x.created_at DESC, x.id DESC LIMIT 1) AS press,
+           (SELECT extract(epoch FROM m.kickoff_at - min(x.created_at)) / 3600 FROM ai.user_narratives x
+             WHERE x.fixture_id = m.id AND x.version = %(version)s AND x.status = 'ok' AND x.created_at <= m.kickoff_at)::float8 AS model_hours,
+           (SELECT extract(epoch FROM m.kickoff_at - min(x.created_at)) / 3600 FROM ai.user_narratives x
+             WHERE x.fixture_id = m.id AND x.version IN (%(version)s, %(basic)s) AND x.status = 'ok' AND x.created_at <= m.kickoff_at)::float8 AS any_hours
       FROM m
 )
 SELECT m.id, m.day, m.competition, m.country,
        EXISTS (SELECT 1 FROM ai.match_packets p WHERE p.fixture_id = m.id AND p.as_of <= m.kickoff_at) AS packet,
-       n.told, n.refused, n.invalid, n.basic,
+       n.told, n.refused, n.invalid, n.basic, n.press, n.model_hours, n.any_hours,
        CASE WHEN n.told IS NULL AND NOT n.refused AND NOT n.invalid
             THEN least({RESULTS.format(team="m.home_team_id")}, {RESULTS.format(team="m.away_team_id")}) END AS results,
        coalesce(s.cost_usd, 0) AS cost_usd
@@ -89,7 +101,22 @@ SELECT m.id, m.day, m.competition, m.country,
  ORDER BY m.day, m.id
 """
 """One row per match. A side's results are counted only for a match never tried (what tells «no story» from «never tried»).
-``basic`` (IA-343): the match had the chronicle the code writes from its facts (``fbi.narrative.basic``) before kick-off."""
+``basic`` (IA-343): the match had the chronicle the code writes from its facts (``fbi.narrative.basic``) before kick-off. IA-532:
+``press`` - the chronicle of the model's a reader had at kick-off cites a news item; ``model_hours`` and ``any_hours`` - how long before
+kick-off the first chronicle of the model's, and the first of any level, was accepted."""
+LEVELS: Final = ("advanced", "contextual", "basic", "insufficient", "none")
+EARLY_HOURS: Final = 24.0
+LATE_HOURS: Final = 3.0
+
+
+def level(row: dict[str, Any]) -> str:
+    """IA-532: the level of the chronicle a match had before kick-off (``LEVELS``). Pure."""
+    why = cause(row)
+    if why is None:
+        return "advanced" if row.get("press") else "contextual"
+    if row.get("basic"):
+        return "basic"
+    return "insufficient" if why == "no_story" else "none"
 
 
 def cause(row: dict[str, Any]) -> str | None:
@@ -122,11 +149,17 @@ def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
         seen[1] += 0 if c is None else 1
     worst = sorted(((name, n, missing) for name, (n, missing) in by_competition.items() if missing), key=lambda x: (-x[2], -x[1], x[0]))
     basic = sum(1 for r, c in zip(rows, causes, strict=True) if c is not None and r.get("basic"))
+    levels = [level(r) for r in rows]
+    hours = sorted(float(r["model_hours"]) for r, c in zip(rows, causes, strict=True) if c is None and r.get("model_hours") is not None)
+    ready = {"model_median_hours": round(hours[len(hours) // 2], 1) if hours else None,
+             "model_under_3h": sum(1 for h in hours if h < LATE_HOURS),
+             "any_24h": sum(1 for r in rows if r.get("any_hours") is not None and float(r["any_hours"]) >= EARLY_HOURS)}
     return {
         "eligible": len(rows), "with_facts": sum(1 for r in rows if r["packet"]), "told": told,
         "share": round(told / len(rows), 4) if rows else None,
         "told_basic": basic, "share_with_basic": round((told + basic) / len(rows), 4) if rows else None,
         "not_told": {name: sum(1 for c in causes if c == name) for name in CAUSES},
+        "levels": {name: levels.count(name) for name in LEVELS}, "ready": ready,
         "cost_usd": cost, "cost_per_told": round(cost / told, 4) if told else None,
         "worst": [{"competition": name, "eligible": n, "not_told": missing} for name, n, missing in worst[:WORST]],
     }
@@ -162,8 +195,14 @@ def line(c: dict[str, Any]) -> str:
     missing = ", ".join(f"{LABELS[name]} {n}" for name, n in c["not_told"].items() if n) or "ninguno"
     cost = "" if c["cost_per_told"] is None else f" Coste US${c['cost_usd']:.2f} (US${c['cost_per_told']:.4f} por partido con crónica)."
     basic = f" De ellos, {c['told_basic']} con la crónica básica ({c['share_with_basic']:.0%} con una u otra)." if c.get("told_basic") else ""
+    lv, ready = c.get("levels") or {}, c.get("ready") or {}
+    levels = (f" Por nivel: avanzada {lv['advanced']}, contextual {lv['contextual']}, básica {lv['basic']}, información insuficiente "
+              f"{lv['insufficient']}, sin crónica {lv['none']}." if lv else "")
+    early = ("" if ready.get("model_median_hours") is None else
+             f" La del modelo, {ready['model_median_hours']:g} h antes (mediana), {ready['model_under_3h']} con menos de {LATE_HOURS:g} h; "
+             f"con alguna crónica {EARLY_HOURS:g} h antes, {ready['any_24h']}.")
     return (f"{c['told']} de {c['eligible']} partidos con crónica aceptada antes del pitido ({c['share']:.0%}); con la lectura de datos "
-            f"{c['with_facts']}. Sin crónica: {missing}.{basic}{cost}")
+            f"{c['with_facts']}. Sin crónica: {missing}.{basic}{levels}{early}{cost}")
 
 
 def main(argv: list[str]) -> int:
@@ -183,4 +222,4 @@ def main(argv: list[str]) -> int:
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))
 
-__all__ = ["CAUSES", "DAYS", "LABELS", "VERSION", "cause", "line", "of_days", "summary"]
+__all__ = ["CAUSES", "DAYS", "LABELS", "LEVELS", "VERSION", "cause", "level", "line", "of_days", "summary"]

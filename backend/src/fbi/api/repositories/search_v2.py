@@ -158,8 +158,10 @@ SELECT e.matched_name, public.similarity(e.name_key, %(key)s) AS score
 """
 
 
-INDEXED_AT_SQL = "SELECT e.indexed_at FROM core.search_entries e LIMIT 1"
-"""Read only once the view is populated: an unpopulated one refuses even a plan that would never scan it."""
+INDEXED_AT_SQL = "SELECT s.last_analyze AS indexed_at FROM pg_stat_all_tables s WHERE s.schemaname = 'core' AND s.relname = 'search_entries'"
+"""IA-530: when the index was last refreshed. A refresh ends with an ANALYZE of the view (``scripts.search_index``), and nothing else analyses it by
+name (``last_autoanalyze`` is another column). None after a crash of the server loses its statistics, until the night's refresh. A column of the rows said
+it before, and every row was written again every night to change it."""
 
 
 def index_state(conn: Conn) -> Row | None:
