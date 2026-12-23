@@ -170,7 +170,10 @@ cmd_status() {
   if id "$WHO" > /dev/null 2>&1; then log "user: $(id "$WHO")"; else log "user: does not exist"; fi
   if [[ -s "$R$KEYS" ]]; then log "key: $(ssh-keygen -lf "$R$KEYS" 2> /dev/null | awk '{ print $2, $3 }')"; else log "key: none, nobody can come in"; fi
   if role_exists; then log "database login: $(admin -At -c "SELECT CASE WHEN rolcanlogin THEN 'open' ELSE 'closed' END FROM pg_roles WHERE rolname = '$ROLE'" < /dev/null)"; else log "database login: does not exist"; fi
-  log "socket: $(systemctl is-active predigol-diag-pg.socket 2> /dev/null || true); snapshots: $(systemctl is-active predigol-diag-snapshot.timer 2> /dev/null || true), the last one $(( ($(date +%s) - $(stat -c %Y "$R$HOME_DIR/snapshots/status.txt" 2> /dev/null || date +%s)) / 60 )) min ago"
+  local last
+  last="$(stat -c %Y "$R$HOME_DIR/snapshots/status.txt" 2> /dev/null || true)"
+  if [[ -n "$last" ]]; then last="the last one $(( ($(date +%s) - last) / 60 )) min ago"; else last="none yet"; fi
+  log "socket: $(systemctl is-active predigol-diag-pg.socket 2> /dev/null || true); snapshots: $(systemctl is-active predigol-diag-snapshot.timer 2> /dev/null || true), $last"
   log "measurements: $(systemctl is-active predigol-diag-measure.socket 2> /dev/null || true), $(measurements | wc -l) running"
 }
 
