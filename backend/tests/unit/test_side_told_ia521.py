@@ -318,7 +318,8 @@ def texts(sentences: list[dict[str, Any]]) -> list[str]:
 
 def test_each_side_is_told_its_own_three_at_most_and_the_lead_keeps_the_rest_of_the_two() -> None:
     assert un.SIDE_CAP == 3 and set(un._SIDE_KEPT) == set(un._SIDE_CODES)
-    assert set(un._SIDE_CODES) == {*story.CALENDAR_CODES, story.FORMATION_CODE, story.RECORD_CODE} - {story.CALENDAR_REST_CODE}
+    assert set(un._SIDE_CODES) == {*story.CALENDAR_CODES, story.FORMATION_CODE, story.RECORD_CODE, story.FACED_CODE,
+                                   story.STANDOUT_CODE} - {story.CALENDAR_REST_CODE}  # IA-534: the last two
     of = inp(home=HOME, away=AWAY, facts=the_facts(everything()))
     told = un.side_told(of)
     assert texts(told["home"]["es"]) == [RECORD_HOME, ROTATION, NEXT], "the next match, the rotation and the record are kept first"
