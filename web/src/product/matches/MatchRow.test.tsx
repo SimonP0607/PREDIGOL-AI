@@ -164,6 +164,49 @@ describe("what the match is for, under its teams (UX-397, lámina P18)", () => {
   });
 });
 
+describe("the name of a derby or a clásico, under its teams (UX-412)", () => {
+  const derby = (group: MatchItem["group"] = "scheduled", over: Partial<MatchSummary> = {}) => {
+    const it = item(6, group);
+    const rivalry = { kind: "derby", es: "el derbi sevillano", en: "the Seville derby" } as const;
+    return { ...it, match: { ...it.match, rivalry, ...over } };
+  };
+  const row = async (it: MatchItem): Promise<string> =>
+    /<a\b[^>]*data-testid="match-row"[^>]*>[\s\S]*?<\/a>/.exec(
+      await html(<MatchRow item={it} />),
+    )?.[0] ?? "";
+  const name = (link: string): string | null =>
+    /data-testid="match-rivalry"[^>]*>([^<]*)</.exec(link)?.[1] ?? null;
+
+  test("inside the row's link, before the match and once it is over", async () => {
+    setLocale("es");
+    expect(name(await row(derby()))).toBe("Derbi sevillano");
+    expect(name(await row(derby("finished")))).toBe("Derbi sevillano");
+    expect(name(await row(derby("postponed")))).toBe("Derbi sevillano");
+    setLocale("en");
+    expect(name(await row(derby()))).toBe("Seville derby");
+    setLocale("es");
+  });
+
+  test("after what the match is for", async () => {
+    const final = {
+      es: "Final",
+      en: "Final",
+      decides_es: null,
+      decides_en: null,
+      decides: "title",
+    } as const;
+    const link = await row(derby("scheduled", { round_name: final }));
+    expect(link.indexOf("Por el título")).toBeGreaterThan(0);
+    expect(link.indexOf("Derbi sevillano")).toBeGreaterThan(link.indexOf("Por el título"));
+  });
+
+  test("nothing for an ordinary match, nor for one that is off", async () => {
+    expect(name(await row(item(6)))).toBeNull();
+    expect(name(await row(derby("scheduled", { rivalry: null })))).toBeNull();
+    expect(name(await row(derby("cancelled")))).toBeNull();
+  });
+});
+
 describe("the filters on", () => {
   test("a chip with «×» each, and «Limpiar»", () => {
     setLocale("es");

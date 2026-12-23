@@ -11,6 +11,7 @@ import { Card } from "@/product/shared/States";
 import { FollowStar } from "@/product/favorites/FollowStar";
 import { MatchBell } from "@/product/push/MatchBell";
 import { MatchCoverageChip } from "./MatchCoverageChip";
+import { rivalryLine } from "@/product/shared/rivalry";
 import { venueFacts, venuePlace } from "@/product/shared/venue";
 import type { MatchCtx } from "./context";
 import { decidesText, tieView, UNDER_SCORE } from "./tie";
@@ -301,6 +302,18 @@ export function RoundLine({
   );
 }
 
+/** A line of its own under the round: the match's name (UX-412), what its tie decides (UX-397). */
+export function UnderRound({ testId, children }: { testId: string; children: string }) {
+  return (
+    <p
+      className="relative break-words px-4 pt-1 text-caption font-medium text-foreground sm:px-5"
+      data-testid={testId}
+    >
+      {children}
+    </p>
+  );
+}
+
 export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
   const { match: m, venue, phase, live, score } = ctx;
   const round = matchRound(m, m.competition.name);
@@ -316,6 +329,8 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
   // then nobody knows whether it still decides.
   const decides =
     phase === "finished" && ctx.center.loading ? null : decidesText(m, phase, center?.tie);
+  // UX-412: «El derbi sevillano», for a match that has a name of its own, whatever its competition and its state.
+  const rivalry = rivalryLine(m);
   const played = phase === "live" || phase === "finished" || phase === "awaiting";
   const events = played && center?.events.status === "ok" ? center.events.data : [];
   const goals = scorers(events, score);
@@ -337,14 +352,8 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
       <h1 className="sr-only">{t("match.title", { home: m.home.name, away: m.away.name })}</h1>
       <RoundLine competition={m.competition} round={round} place={tie?.place ?? null} />
 
-      {decides ? (
-        <p
-          className="relative break-words px-4 pt-1 text-caption font-medium text-foreground sm:px-5"
-          data-testid="match-decides"
-        >
-          {decides}
-        </p>
-      ) : null}
+      {rivalry ? <UnderRound testId="match-rivalry">{rivalry}</UnderRound> : null}
+      {decides ? <UnderRound testId="match-decides">{decides}</UnderRound> : null}
 
       {/* Plan PM, lámina I04 (UX-243): the level C-16 gives the competition - draws nothing while its switches are off */}
       <MatchCoverageChip competitionId={m.competition.id} />

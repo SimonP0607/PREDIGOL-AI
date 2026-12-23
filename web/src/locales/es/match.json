@@ -1146,7 +1146,8 @@
       "final": "Es una final.",
       "second_leg": "Es el partido de vuelta de una eliminatoria.",
       "knockout": "Es una eliminatoria.",
-      "derby": "Es un derbi: la historia del clásico no cambia las probabilidades.",
+      "named": "Es {name}: la historia del cruce no cambia las probabilidades.",
+      "also": "Además, es {name}.",
       "friendly": "Es un amistoso: rotaciones probables y poco en juego."
     },
     "expected_result": "PrediGol ve como resultado más probable {outcome} ({pct}{uncal}).",

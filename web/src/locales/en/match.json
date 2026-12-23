@@ -1146,7 +1146,8 @@
       "final": "It is a final.",
       "second_leg": "It is the second leg of a tie.",
       "knockout": "It is a knockout match.",
-      "derby": "It is a derby: the history of the fixture does not change the probabilities.",
+      "named": "It is {name}: the history of the fixture does not change the probabilities.",
+      "also": "It is also {name}.",
       "friendly": "It is a friendly: likely rotations and little at stake."
     },
     "expected_result": "PrediGol sees {outcome} as the likeliest result ({pct}{uncal}).",

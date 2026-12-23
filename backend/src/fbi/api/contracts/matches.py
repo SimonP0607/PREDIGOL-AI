@@ -12,6 +12,7 @@ from fbi.api.contracts.common import (
     Lineage,
     MatchPhase,
     ResultWaitCode,
+    RivalryName,
     RoundName,
     Score,
     StatusGroup,
@@ -60,6 +61,8 @@ class MatchSummary(Contract):
         default=None, description="The round by its competition's rules, when ``round`` (the provider's label) is not its name: shown instead of "
                                   "it (IA-504); and the final whose label is its name, with the code of what it decides (IA-526). Null: the label "
                                   "says it.")
+    rivalry: RivalryName | None = Field(
+        default=None, description="The derby or the clásico the match is, by its name (UX-412). Null: an ordinary match.")
     awaiting_result: bool = Field(
         description="Kicked off and the row has not moved on: still scheduled 15 minutes after kick-off, "
                     "or still live 3.5 hours after it. A match being played is live, not awaiting."

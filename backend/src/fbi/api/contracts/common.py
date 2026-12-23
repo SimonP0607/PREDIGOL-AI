@@ -51,6 +51,16 @@ class RoundName(Contract):
                                   "the way. Null: nobody says what the tie is, or it is no tie.")
 
 
+class RivalryName(Contract):
+    """The name of a match that has one (UX-412; IA-531): a derby or a clásico of the list a person wrote with its sources
+    (``fbi.competitions.rivalries``), by its two clubs and in whatever competition they meet. A name and nothing else: no probability, no pick
+    and no order of a list reads it."""
+
+    kind: Literal["derby", "classic"] = Field(description="derby: neighbours, or a name that says derbi; classic: any other rivalry with a name.")
+    es: str = Field(description="With its article, as it goes after «Es…»: «el derbi sevillano», «un clásico del fútbol portugués», «El Tráfico».")
+    en: str = Field(description="The same in English: \"the Seville derby\", \"El Clásico\".")
+
+
 class CompetitionRef(Contract):
     id: int
     name: str
