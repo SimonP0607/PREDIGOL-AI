@@ -6,6 +6,7 @@ uses the indexes; going back drops what was added. Run on a scratch database, th
 from __future__ import annotations
 
 import os
+import time
 from collections.abc import Iterator
 from typing import Any
 
@@ -262,7 +263,16 @@ def test_0198_a_refresh_writes_only_what_changed_and_a_short_query_reads_the_ind
             assert state is not None and state["populated"] and state["indexed_at"] is not None, "its ANALYZE is when"
             assert service.build(c, "sa").freshness.stale is False
 
-            # two letters: from the index, without the table
+            # two letters: from the index, without the table. A VACUUM marks a page only when no open snapshot of this database is older than
+            # its rows, and an autovacuum's ANALYZE of another table holds one for a moment: it is asked again until it has marked them
+            c.commit()
+            c.autocommit = True
+            for _ in range(40):
+                if c.execute("SELECT relallvisible = relpages FROM pg_class WHERE oid = 'core.search_entries'::regclass").fetchone() == (True,):
+                    break
+                time.sleep(0.25)
+                c.execute("VACUUM core.search_entries")
+            c.autocommit = False
             c.execute("SET LOCAL enable_seqscan = off")
             c.execute("SET LOCAL enable_bitmapscan = off")
             plan = "\n".join(r[0] for r in c.execute("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) " + repo.ENTITIES_SQL, {
