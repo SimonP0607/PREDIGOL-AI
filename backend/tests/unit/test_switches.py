@@ -54,9 +54,12 @@ def test_the_list_holds_nothing_that_is_not_a_switch_of_the_sessions() -> None:
     # words that wait for a decision of the owner, or for a protocol that is not over
     for name, word in {
         "FBI_AI_MODE": "enforce", "FBI_PICK_DISPLAY_PROB": "on", "FBI_SHARED_ELIGIBILITY": "on", "FBI_PLAYER_MARKETS": "on", "FBI_DECISION_GROUPS": "propose",
-        "FBI_CHRONICLE_V4": "on", "FBI_USER_NARRATIVE_VERSION": "v4", "FBI_REVIEW_V2": "off",
+        "FBI_CHRONICLE_V4": "on", "FBI_USER_NARRATIVE_VERSION": "v4", "FBI_REVIEW_V2": "off", "FBI_MATRIX_ODDS": "on",
     }.items():  # fmt: skip
         assert not KNOWN[name].takes(word), f"{name}={word}"
+    # pages that wait for the owner: their line comes with his decision
+    waiting = {"FBI_CALENDAR_FEED", "FBI_MATCH_INTELLIGENCE", "FBI_NEWS_V2", "FBI_PROB_BY_COMPETITION", "FBI_READER_ODDS", "FBI_STAKES", "FBI_TREND_BUILDER", "FBI_WELLBEING"}
+    assert not waiting & set(KNOWN)
 
 
 def test_money_goes_as_far_as_the_owner_said() -> None:
@@ -69,9 +72,9 @@ def test_off_goes_to_off_and_never_to_something_that_only_a_set_may_do() -> None
     for name, switch in KNOWN.items():
         if isinstance(switch.may, range):
             continue
-        assert "on" not in switch.back or name == "FBI_REVIEW_V2", name
-        if "off" in switch.may:
-            assert switch.back[0] == "off", name
+        assert not {"on", "1"} & set(switch.back) or name == "FBI_REVIEW_V2", name
+        for closed in {"off", "0"} & set(switch.may):
+            assert switch.back[0] == closed, name
 
 
 @pytest.mark.parametrize("line", [
