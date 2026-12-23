@@ -203,6 +203,7 @@ reiniciar nada: reiniciar la base corta a todos.
 3. `predigolctl pitr restore --time "2026-10-26 14:05:00+00"` levanta **otra** base, aparte, en
    `127.0.0.1:55432`, sin tocar la viva. Entras con `docker exec -it -u postgres predigol-pitr-restore psql -d fbi`.
    Al terminar: `docker rm -f predigol-pitr-restore && docker volume rm predigol-pitr-restore-data`.
+   Ocupa en el disco lo mismo que la base. Si no cabe, lo dice y no empieza: libera espacio con la Guía 3.
 4. Daño pequeño (unas filas): pide al asistente del plan que las copie desde esa base con una transacción revisada; no
    escribas SQL a mano en la base viva. Daño grande: `predigolctl pitr recover --confirm --time "…"` (A.2).
 5. **[S8]** Vuelve a aplicar el registro de borrados, para que no reaparezcan las cuentas que pidieron su supresión.
