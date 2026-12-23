@@ -9,7 +9,8 @@ owner of the database (``docker compose run --rm ops python -m scripts.search_in
 the owner of a materialized view may refresh it. It refuses between 03:50 and 05:00 UTC and while a ``fixtures_sync`` run is
 open (the moment the plan reserves for the night's jobs), unless ``--force``. The first fill locks the empty view for its
 duration (about 8 s on a copy of production's names, 17-nov-2026); every later refresh is CONCURRENTLY: readers keep the
-previous rows until the new ones are ready (about 17 s on the same copy). Nothing is written anywhere else.
+previous rows until the new ones are ready, and only the rows that changed are written (IA-530). It ends with a VACUUM and an
+ANALYZE of the view, whose moment is when it was refreshed. Nothing is written anywhere else.
 """
 
 from __future__ import annotations
@@ -81,8 +82,8 @@ def state(conn: psycopg.Connection[Any]) -> dict[str, Any]:
     out: dict[str, Any] = {"exists": True, "populated": bool(populated), "rows_estimate": int(rows),
                            "total_mb": round(total / 2**20, 1), "table_mb": round(table / 2**20, 1)}
     if populated:
-        found = conn.execute("SELECT indexed_at, count(*) FROM core.search_entries GROUP BY indexed_at").fetchall()
-        out["indexed_at"] = found[0][0] if found else None
+        found = conn.execute("SELECT last_analyze FROM pg_stat_all_tables WHERE schemaname = 'core' AND relname = 'search_entries'").fetchone()
+        out["indexed_at"] = found[0] if found else None
         out["by_kind"] = dict(conn.execute("SELECT kind, count(*) FROM core.search_entries GROUP BY kind ORDER BY kind")
                               .fetchall())
     return out
@@ -111,8 +112,11 @@ def refresh(conn: psycopg.Connection[Any], *, apply: bool, force: bool) -> int:
            else "REFRESH MATERIALIZED VIEW core.search_entries")
     conn.execute(sql)
     conn.commit()
-    conn.execute("ANALYZE core.search_entries")
-    conn.commit()
+    # IA-530: a short query reads the index alone where every row of the page is known to be in force, which is what a VACUUM says; and the
+    # ANALYZE is when the index was refreshed (``fbi.api.repositories.search_v2.INDEXED_AT_SQL``). A VACUUM is no part of a transaction.
+    conn.autocommit = True
+    conn.execute("VACUUM (ANALYZE) core.search_entries")
+    conn.autocommit = False
     _print(plan | {"done": True, "seconds": round(time.perf_counter() - started, 1), "after": state(conn)})
     return 0
 

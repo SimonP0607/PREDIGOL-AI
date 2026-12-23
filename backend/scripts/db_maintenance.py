@@ -9,7 +9,7 @@ what the least-privileged worker may not do, and the retention of operational le
 
 SEARCH refreshes the index the search box reads (``scripts.search_index``): only the owner of a materialized view may do it. Without it
 a player, a club or a referee that arrives, and a name that is corrected, are not found: on 22-dec-2026 the index was of 24-nov and 33,000
-names were missing (IA-502). About three minutes; readers keep the previous rows until the new ones are ready.
+names were missing (IA-502). Readers keep the previous rows until the new ones are ready; since IA-530 only the rows that changed are written.
 
 RETENTION removes ONLY operational leftovers that nothing reads and that are not history (FASE 10):
 

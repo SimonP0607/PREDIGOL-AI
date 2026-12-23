@@ -217,6 +217,70 @@ def test_0145_builds_nothing_then_the_search_finds_by_three_passes_and_goes_back
     command.upgrade(_cfg(), "head")
 
 
+COLUMNS = "kind, entity_id, label, sublabel, popularity, matched_name, name_key, alias_type, alias_rank"
+
+
+def test_0198_a_refresh_writes_only_what_changed_and_a_short_query_reads_the_index_alone(scratch: str) -> None:
+    """IA-530: ``indexed_at`` was in every row, so every night wrote again a million of them, in no order."""
+    from scripts import search_index
+
+    command.downgrade(_cfg(), "0197")
+    with psycopg.connect(scratch, autocommit=True) as c:
+        if c.execute("SELECT count(*) FROM core.teams WHERE provider_team_id = 9201").fetchone() == (0,):
+            _seed(c)
+        c.execute("DROP ROLE IF EXISTS search_reader_ia530")
+        c.execute("CREATE ROLE search_reader_ia530")
+        c.execute("GRANT SELECT ON core.search_entries TO search_reader_ia530")
+        c.execute("REFRESH MATERIALIZED VIEW core.search_entries")
+        before = c.execute(f"SELECT {COLUMNS} FROM core.search_entries ORDER BY 1, 2, 7").fetchall()
+        old = c.execute("SELECT ctid, kind, entity_id, name_key FROM core.search_entries").fetchall()
+        c.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY core.search_entries")
+        assert not set(old) & set(c.execute("SELECT ctid, kind, entity_id, name_key FROM core.search_entries").fetchall()), "every row was another one"
+    command.upgrade(_cfg(), "0198")
+    try:
+        with psycopg.connect(scratch, autocommit=True) as c:
+            assert before and c.execute(f"SELECT {COLUMNS} FROM core.search_entries ORDER BY 1, 2, 7").fetchall() == before, "the same rows"
+            columns = [r[0] for r in c.execute("SELECT attname FROM pg_attribute WHERE attrelid = 'core.search_entries'::regclass AND attnum > 0 "
+                                               "ORDER BY attnum")]
+            assert columns == [x.strip() for x in COLUMNS.split(",")]
+            assert c.execute("SELECT has_table_privilege('search_reader_ia530', 'core.search_entries', 'SELECT')").fetchone() == (True,)
+            assert {r[0] for r in c.execute("SELECT indexname FROM pg_indexes WHERE tablename = 'search_entries'")} == {
+                "search_entries_key", "search_entries_prefix", "search_entries_words", "search_entries_trgm"}
+            assert c.execute("SELECT count(*) FROM pg_class WHERE relname LIKE 'search_entries%%_next'").fetchone() == (0,)
+            keys = [r[0] for r in c.execute("SELECT name_key FROM core.search_entries ORDER BY ctid")]
+            assert keys == sorted(keys), "in the order of the names"
+
+            # a night with one new name: one row more, and the others are where they were
+            rows = set(c.execute("SELECT ctid, kind, entity_id, name_key FROM core.search_entries").fetchall())
+            c.execute("INSERT INTO core.players (provider_player_id, name) VALUES (9499, 'Saturnino Nuevo')")
+        with psycopg.connect(scratch) as c:
+            assert search_index.refresh(c, apply=True, force=True) == 0
+            now = set(c.execute("SELECT ctid, kind, entity_id, name_key FROM core.search_entries").fetchall())
+            assert rows < now and {r[3] for r in now - rows} == {"saturnino nuevo"}
+            state = repo.index_state(c)
+            assert state is not None and state["populated"] and state["indexed_at"] is not None, "its ANALYZE is when"
+            assert service.build(c, "sa").freshness.stale is False
+
+            # two letters: from the index, without the table
+            c.execute("SET LOCAL enable_seqscan = off")
+            c.execute("SET LOCAL enable_bitmapscan = off")
+            plan = "\n".join(r[0] for r in c.execute("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) " + repo.ENTITIES_SQL, {
+                "key": "sa", "prefix": repo.like_prefix("sa"), "words": False, "trigrams": False, "threshold": 0.6, "per_group": 8,
+                "pop_weight": repo.POPULARITY_WEIGHT, "leagues": [], "names": [], "official": []}).fetchall())
+            assert "Index Only Scan using search_entries_prefix" in plan and "Heap Fetches: 0" in plan, plan
+            assert _groups(service.build(c, "sa"))["players"] == ["Saturnino Nuevo"]
+            c.rollback()
+        command.downgrade(_cfg(), "0197")
+        with psycopg.connect(scratch, autocommit=True) as c:
+            assert c.execute("SELECT count(DISTINCT indexed_at), count(*) > 0 FROM core.search_entries").fetchone() == (1, True)
+            assert c.execute("SELECT has_table_privilege('search_reader_ia530', 'core.search_entries', 'SELECT')").fetchone() == (True,)
+    finally:
+        command.upgrade(_cfg(), "head")
+        with psycopg.connect(scratch, autocommit=True) as c:
+            c.execute("DROP OWNED BY search_reader_ia530")
+            c.execute("DROP ROLE search_reader_ia530")
+
+
 def test_the_routes_answer_c10_public_and_private(scratch: str) -> None:
     from fbi.api.app import create_app
     from fbi.api.deps import get_db
