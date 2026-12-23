@@ -284,3 +284,17 @@ def test_every_document_read_is_listed_once() -> None:
         assert len(urls) == len(set(urls)) == len({s.url for s in coded.rules.sources}), league
         assert all(d.title and d.publisher and d.read_on for d in f.documents)
     assert len(served(102).documents) >= 5 and served(268).documents == []  # the Emperor's Cup; Uruguay has no regulation read
+
+
+def test_a_round_is_called_as_the_header_of_its_matches_calls_it() -> None:
+    """IA-504: a league files its promotion play-off as «Final», and the National League its first round as «Quarter-finals»."""
+    names = {league: {r: n and n.es for t in served(league).tournaments for s in t.steps if s.kind == "knockout"
+                      for r, n in zip(s.rounds, s.names, strict=True)} for league in (40, 43, UCL, PRIMERA_A)}
+    assert names[40]["Promotion Play-offs - Final"] == "Final del playoff de ascenso"
+    assert names[43]["Quarter-finals"] == "Ronda previa del playoff de ascenso"
+    assert names[UCL]["Knockout Round Play-offs"] == "Playoff de acceso a octavos de final" and names[UCL]["Round of 16"] is None
+    assert set(names[PRIMERA_A].values()) == {None}  # its labels say it
+    for league in CODED:
+        for t in served(league).tournaments:
+            for s in t.steps:
+                assert len(s.names) == (len(s.rounds) if s.kind == "knockout" else 0), league

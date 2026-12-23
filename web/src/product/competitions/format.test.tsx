@@ -61,6 +61,7 @@ const table = (rounds: string[], over: Partial<FormatStep> = {}): FormatStep => 
   kind: "league",
   stake: null,
   rounds,
+  names: [],
   teams: 20,
   groups: null,
   group_size: null,
@@ -91,6 +92,7 @@ const tie = (
   table(rounds, {
     kind: "knockout",
     stake,
+    names: rounds.map(() => null),
     teams: null,
     matches: null,
     twice: false,
@@ -959,6 +961,56 @@ describe("the fine print of the tables", () => {
         note: "El reglamento leído no dice cómo se decide.",
       },
     ]);
+  });
+});
+
+describe("a round as the header of its matches calls it (IA-504)", () => {
+  const called = (es: string) => ({ es, en: es });
+  const lines = (f: CompetitionFormat) =>
+    formatBlocks(f).map((b) => [b.title, ...b.lines.map((l) => l.name)]);
+
+  test("the name the rules give, unless it only adds what the title of the block says", () => {
+    const f = format([
+      table(["Regular Season"]),
+      {
+        ...tie(["Quarter-finals"], 1, "promotion"),
+        names: [called("Ronda previa del playoff de ascenso")],
+      },
+      {
+        ...tie(["Semi-finals"], 1, "promotion"),
+        names: [called("Semifinales del playoff de ascenso")],
+      },
+      { ...tie(["Final"], 1, "promotion"), names: [called("Final del playoff de ascenso")] },
+    ]);
+    expect(lines(f)[1]).toEqual([
+      "Play-offs de ascenso",
+      "Ronda previa del playoff de ascenso",
+      "Semifinales",
+      "Final",
+    ]);
+  });
+
+  test("two labels of the same round have one name; a line of several rounds keeps its own", () => {
+    const cup = format([
+      {
+        ...tie(["Play-offs", "Preliminary Round"], 2),
+        names: [called("Fase 1B"), called("Fase 1B")],
+      },
+      { ...tie(["Round of 16", "Quarter-finals"], 2), names: [called("Otra cosa"), null] },
+      { ...tie(["Final"], 1), names: [called("Gran Final")] },
+    ]);
+    expect(lines(cup)[0]).toEqual([null, "Fase 1B", "Octavos y cuartos", "Gran Final"]);
+    setLocale("en");
+    const en = format([{ ...tie(["Final"], 1), names: [{ es: "Gran Final", en: "Grand Final" }] }]);
+    expect(lines(en)[0]).toEqual([null, "Grand Final"]);
+  });
+
+  test("a tie alone in its block stays a tie: the title of the block says what it is", () => {
+    const f = format([
+      table(["Regular Season"]),
+      { ...tie(["Promotion Play-offs"], 2, "promotion"), names: [called("Playoff de ascenso")] },
+    ]);
+    expect(lines(f)[1]).toEqual(["Play-offs de ascenso", "Eliminatoria"]);
   });
 });
 

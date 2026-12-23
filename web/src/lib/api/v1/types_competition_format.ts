@@ -41,6 +41,11 @@ export interface FormatStep {
   stake: FormatStake | null;
   /** The provider's names of its rounds, without the matchday. */
   rounds: string[];
+  /**
+   * Of a knock-out phase, for each of `rounds`: what the competition's rules call it where the provider's label is not its name, as the
+   * header of its matches says it (IA-504); null where the label says it.
+   */
+  names: Array<{ es: string; en: string } | null>;
   teams: number | null;
   groups: number | null;
   group_size: number | null;

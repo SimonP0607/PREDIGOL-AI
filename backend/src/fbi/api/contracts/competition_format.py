@@ -40,6 +40,11 @@ class FormatPlace(Contract):
     to: FormatCompetition | None = Field(description="The followed competition the places lead to, when the regulation names it.")
 
 
+class FormatName(Contract):
+    es: str
+    en: str
+
+
 class FormatVenue(Contract):
     name: str
     city: str | None
@@ -55,6 +60,10 @@ class FormatStep(Contract):
     kind: Literal["league", "groups", "league_phase", "knockout"]
     stake: Stake | None = Field(description="Of a knock-out phase: what it is played for. Null when the regulation read does not tell it.")
     rounds: list[str] = Field(description="The provider's name of its rounds, without the matchday: `Apertura`, `Quarter-finals`.")
+    names: list[FormatName | None] = Field(
+        description="Of a knock-out phase, for each of `rounds`: what the competition's rules call it where the provider's label is not its "
+                    "name - a league files its promotion play-off as «Final» -, as the header of its matches says it (IA-504). Null where "
+                    "the label says it.")
     teams: int | None
     groups: int | None
     group_size: int | None

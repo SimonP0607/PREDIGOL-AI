@@ -32,6 +32,7 @@ from fbi.api.contracts.competition_format import (
     FormatChange,
     FormatCompetition,
     FormatLink,
+    FormatName,
     FormatPlace,
     FormatPoints,
     FormatSource,
@@ -47,6 +48,7 @@ from fbi.api.contracts.competition_format import (
 from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
+from fbi.api.services.round_names import LEAGUE, NO_NAME, round_name
 from fbi.competitions import rules as rl
 from fbi.competitions import sheet as sh
 
@@ -207,6 +209,22 @@ def stake_of(t: rl.Tournament, p: rl.Phase, rules: rl.CompetitionRules, division
     return "promotion" if division is not None and division > 1 else None
 
 
+def called(p: rl.Phase, rules: rl.CompetitionRules, season: int, entry: sh.CompetitionEntry | None) -> list[FormatName | None]:
+    """What each round of a knock-out phase is called (``FormatStep.names``): the name the header of its matches carries (IA-504,
+    ``fbi.api.services.round_names.round_name``), so that the tab and the match say the same. None for a round whose label says it, and for one
+    nobody named."""
+    if p.format != "knockout":
+        return []
+    kind = LEAGUE if entry is not None and entry.kind == "league" else None
+    told = [round_name(rules.league_id, season, label, kind) for label in rounds_of(p)]
+    return [None if n is None or n == NO_NAME else FormatName(es=n.es, en=n.en) for n in told]
+
+
+def rounds_of(p: rl.Phase) -> list[str]:
+    """The provider's names of a phase's rounds, without the matchday (``FormatStep.rounds``)."""
+    return [p.stage_called] if p.stage_called else round_names(p.rounds)
+
+
 def head_to_head(r: rl.Ranking | None) -> tuple[Literal["all_played", "equal_played"] | None, int | None]:
     """When the matches between level teams count, and among how many (``FormatStep.h2h``, ``h2h_up_to``); nothing of a list that looks at
     none of them. Pure."""
@@ -217,12 +235,12 @@ def head_to_head(r: rl.Ranking | None) -> tuple[Literal["all_played", "equal_pla
 
 
 def _step(t: rl.Tournament, p: rl.Phase, rules: rl.CompetitionRules, entry: sh.CompetitionEntry | None,
-          followed: Mapping[int, FormatCompetition], calendar: Mapping[str, Round], now: datetime) -> FormatStep:
+          followed: Mapping[int, FormatCompetition], calendar: Mapping[str, Round], now: datetime, season: int) -> FormatStep:
     ranking, ko, country = p.ranking, p.knockout, None if entry is None else entry.country
     (first, last, on), (h2h, up_to) = when(p, calendar, now), head_to_head(ranking)
     return FormatStep(
         kind=p.format, stake=stake_of(t, p, rules, None if entry is None else entry.division),
-        rounds=[p.stage_called] if p.stage_called else round_names(p.rounds), teams=p.teams, groups=p.groups, group_size=p.group_size,
+        rounds=rounds_of(p), names=called(p, rules, season, entry), teams=p.teams, groups=p.groups, group_size=p.group_size,
         matches=p.matches_per_team, twice=p.schedule == "double_round_robin", carries=bool(p.carries), halved=p.halved is not None,
         places=[_place(z, country, followed) for z in p.zones],
         ties=[] if ranking is None else [_criterion(t) for t in ranking.tiebreakers],
@@ -302,9 +320,9 @@ def named_leagues(entry: sh.CompetitionEntry | None, rules: rl.CompetitionRules 
 
 
 def _tournament(t: rl.Tournament, rules: rl.CompetitionRules, entry: sh.CompetitionEntry | None,
-                followed: Mapping[int, FormatCompetition], calendar: Mapping[str, Round], now: datetime) -> FormatTournament:
+                followed: Mapping[int, FormatCompetition], calendar: Mapping[str, Round], now: datetime, season: int) -> FormatTournament:
     final = next((x for x in rules.tables if x.key == t.titled_by), None)
-    return FormatTournament(name=t.name, steps=[_step(t, p, rules, entry, followed, calendar, now) for p in t.phases],
+    return FormatTournament(name=t.name, steps=[_step(t, p, rules, entry, followed, calendar, now, season) for p in t.phases],
                             table=None if final is None else _table("final", final, rules, None if entry is None else entry.country, followed))
 
 
@@ -358,7 +376,8 @@ def format_of(competition_id: int, current: int | None, entry: sh.CompetitionEnt
         reserves=None if entry is None or entry.reserves == "none_playing" else entry.reserves,
         points=None if rules is None else FormatPoints(win=rules.points.win, draw=rules.points.draw, loss=rules.points.loss,
                                                        shootout=rules.points.shootout),
-        tournaments=[] if rules is None else [_tournament(t, rules, entry, followed, calendar, now) for t in rules.tournaments],
+        tournaments=[] if rules is None or season is None else [_tournament(t, rules, entry, followed, calendar, now, season)
+                                                                for t in rules.tournaments],
         tables=[] if rules is None else tables_of(rules, country, followed),
         links=links, changes=[FormatChange(season=c.season, text=c.what, official=c.official, url=c.source)
                               for c in sorted(changes, key=lambda c: c.season)], source=source,

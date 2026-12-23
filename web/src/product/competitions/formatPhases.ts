@@ -3,6 +3,7 @@
  * «Cuadrangulares», «De 1/64 de final a semifinales». Pure.
  */
 import type { FormatStep } from "@/lib/api/v1/types_competition_format";
+import { getLocale } from "@/lib/i18n";
 import { stageLabel } from "@/product/shared/rounds";
 import { t } from "./text";
 
@@ -153,12 +154,23 @@ const everyPair = (s: FormatStep) => {
   return !s.matches || rivals < 1 || s.matches % rivals === 0;
 };
 
+/** What the competition's rules call a knock-out line, when they give all its rounds one name (IA-504). */
+function given(step: Phase): string | null {
+  const names = step.parts.flatMap((p) => p.names);
+  const said = new Set(names.map((n) => (n === null ? null : getLocale() === "en" ? n.en : n.es)));
+  const [only] = said;
+  return said.size === 1 && only ? only : null;
+}
+
 export function nameOf(step: Phase, c: PhaseContext): string {
   if (isKnockout(step)) {
     const said = step.parts.flatMap((p) => roundsOf(p, c));
     // a tie on its own that decides no title is not «la final», whatever the provider calls it
     const single = said.every((l) => PLAY_OFF.test(l) || (c.alone && l === "Final"));
-    return step.stake !== "title" && single ? say("tie") : together(said);
+    const plain = step.stake !== "title" && single ? say("tie") : together(said);
+    // as the header of its matches calls it; the shorter name stays when that one only adds what the title of the block says
+    const name = c.alone ? null : given(step);
+    return name && !name.toLowerCase().startsWith(plain.toLowerCase()) ? name : plain;
   }
   const labels = [...new Set(step.rounds.map((r) => own(r, c.lead)))];
   const [first = ""] = labels;
