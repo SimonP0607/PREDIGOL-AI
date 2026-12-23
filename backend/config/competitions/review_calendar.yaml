@@ -184,6 +184,13 @@ reviews:
     read: "Cuando el proveedor abra la temporada: las rondas de la fase regular, de los play-offs y del cuadrangular frente a las que espera el reglamento, si archiva aquí la Copa Intermedia y las zonas de la tabla."
     known: "El reglamento de 2027 está escrito y activo (LigaPro, edición v. 2027): 30 fechas, play-offs del 1.º al 12.º y cuadrangular por la permanencia del 13.º al 16.º."
     where: ["https://ligapro.ec/wp-content/uploads/2024/07/Reglamento-Competiciones-ed.-2027.pdf"]
+  - id: lo-que-se-juega-resto-2027
+    since: 2027-02-01
+    before: 2027-03-01
+    leagues: [39, 140, 135, 78, 61, 119, 218, 179, 239]
+    title: "Lo que se juega: cupos, playoffs y grupos"
+    read: "Segundo eje, lo que quedó del paso 4 (IA-517, IA-518): que la crónica diga, demostrado, (1) el cupo internacional que la tabla sola decide; (2) el playoff suelto de ascenso o de permanencia como objetivo; (3) los otros grupos de las ligas que se parten (permanencia, ascenso), con la palabra de su reglamento; y (4) la letra del grupo de un cuadrangular, del sorteo. Con repetición sobre temporadas cerradas antes de que el lector vea una frase."
+    known: "Hoy el motor demuestra título, ascenso directo, permanencia y pase de fase. De las 43 plazas internacionales de los reglamentos, 37 dependen de algo de fuera de la tabla (el campeón de copa, el coeficiente) y no se afirman; de un grupo que no es el del título no se dice nada. Dinamarca, Austria y Eslovaquia se parten a principios de marzo. Escrito el 23-dic-2026."
   - id: norteamerica-2027
     since: 2027-02-05
     before: 2027-02-12
@@ -221,7 +228,7 @@ reviews:
     before: 2027-06-01
     leagues: [6, 185, 7, 1132]
     title: "Mejores terceros y segundos entre grupos"
-    read: "Segundo eje, paso 10 (IA-504): que el motor de escenarios ordene a los terceros o segundos de grupos distintos con la regla de cada torneo y demuestre también para ellos «clasificado», «eliminado» y «le basta». Leer esa regla en cada reglamento (Copa de África 2027, cuando la CAF lo publique; League Cup de Escocia, 4.13 a 4.15; Copa Asiática, 7.4 y 9.5.1; AFC Challenge League, 8.4 y 8.5.1), escribirla y repetir el motor sobre torneos ya cerrados antes de que el lector vea una frase."
+    read: "Segundo eje, paso 10 (IA-504): que el motor de escenarios ordene a los terceros o segundos de grupos distintos con la regla de cada torneo y demuestre también para ellos «clasificado», «eliminado» y «le basta». Leer esa regla en cada reglamento (Copa de África 2027, cuando la CAF lo publique; League Cup de Escocia, 4.13 a 4.15; Copa Asiática, 7.4 y 9.5.1; AFC Challenge League, 8.4 y 8.5.1), escribirla y repetir el motor sobre torneos ya cerrados antes de que el lector vea una frase. Y que lea el punto de más por ganar la tanda (League Cup de Escocia y EFL Trophy), que hoy no cuenta."
     known: "Hoy esas plazas van como condicionales: la crónica dice el puesto y nunca que alguien se clasifica como mejor tercero. Ningún torneo seguido lo necesita antes del 19 de junio de 2027: Copa de África del 19 de junio al 17 de julio de 2027 (CAF); la fase de grupos de la League Cup de Escocia 2026-27 se jugó del 11 al 26 de julio de 2026 y la de 2027-28 no tiene fechas; Copa Asiática del 23 de diciembre de 2027 al 21 de enero de 2028 (AFC, 3-nov-2026); la AFC Challenge League 2026-27 ya pasó sus grupos (AFC, 24-oct-2026). Escrito el 23-dic-2026."
   - id: nordicos-2027
     since: 2027-03-08
