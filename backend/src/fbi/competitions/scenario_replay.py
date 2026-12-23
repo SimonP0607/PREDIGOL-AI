@@ -8,7 +8,12 @@ regulation applied to every result otherwise. A false claim is a defect: the clo
 
 It also reports how early each objective was decided (days before the last one), whether a decided objective ever changed (it must
 not), how many rows used the safe bound instead of the exact enumeration, and what is still open after the last match (a tie the
-regulation leaves to lots or a play-off). Pure: the season in, the report out.
+regulation leaves to lots or a play-off).
+
+IA-517: WHAT A MATCH DECIDES is held too. On each day the matches of the next match day are read one result at a time; what the engine
+proved of the result each of them then had («with a win it is through», «with a defeat it is out») is checked against the same final
+places, and so is every objective it said was in a team's own hands (``en_su_mano`` = ``de_si_mismo``) when the team went on to win every
+match it had left. The closing criterion is the same: zero false. Pure: the season in, the report out.
 """
 
 from __future__ import annotations
@@ -87,11 +92,46 @@ def replay(answer: Answer, matches: Sequence[Match], *, final: Mapping[str, Sequ
     state: dict[tuple[str, int, str, int], str] = {}
     flips = 0
     inexact = 0
+    by_day: dict[date, list[Match]] = {}
+    for m in matches:
+        by_day.setdefault(m.kickoff_at.astimezone(UTC).date(), []).append(m)
+    final_points = {(t["key"], int(row["team"])): int(row["puntos"]) for t in end["tables"] for row in t["teams"]}
+    told = {"match_claims_checked": 0, "match_false_claims": 0, "hands_checked": 0, "hands_false": 0}
+    told_false: list[dict[str, Any]] = []
     for i, d in enumerate(days):
         if step > 1 and i % step and i != len(days) - 1:
             continue
         at = _end_of(d)
-        reading = sc.evaluate(answer, cut(matches, at), at=at, provider=hint)
+        coming = {m.fixture.id: m.fixture for m in (by_day[days[i + 1]] if i + 1 < len(days) else []) if m.fixture.played}
+        reading = sc.evaluate(answer, cut(matches, at), at=at, provider=hint, focus=sorted(coming))
+        for t in reading["tables"]:
+            ok = not any(str(f).startswith("calendario_excede") for f in t["flags"])
+            for fid, sides in t["matches"].items():
+                f = coming[int(fid)]
+                assert f.home_goals is not None and f.away_goals is not None
+                for side, mine in sides.items():
+                    seen = truth.get((t["key"], int(mine["team"])))
+                    scored, conceded = (f.home_goals, f.away_goals) if side == "home" else (f.away_goals, f.home_goals)
+                    word = "victoria" if scored > conceded else "empate" if scored == conceded else "derrota"
+                    row = next(r for r in t["teams"] if r["team"] == mine["team"])
+                    for o in mine["objetivos"]:
+                        if seen is None or o["condicional"] or not ok:
+                            continue
+                        within, after = int(o["terminar_entre_los"]), o[word]["estado"]
+                        if after != "abierto":
+                            told["match_claims_checked"] += 1
+                            if not (seen[0] <= within if after == "conseguido" else seen[0] > within):
+                                told["match_false_claims"] += 1
+                                told_false.append({"day": d.isoformat(), "table": t["key"], "match": int(fid), "team": int(mine["team"]),
+                                                   "objetivo": o["objetivo"], "terminar_entre_los": within, "con": word, "estado": after,
+                                                   "final": seen[0]})
+                        if o.get("en_su_mano") == "de_si_mismo" and final_points.get((t["key"], int(mine["team"]))) == row["puntos_maximos"]:
+                            told["hands_checked"] += 1  # it won every match it had left: the place had to be its own
+                            if seen[0] > within:
+                                told["hands_false"] += 1
+                                told_false.append({"day": d.isoformat(), "table": t["key"], "match": int(fid), "team": int(mine["team"]),
+                                                   "objetivo": o["objetivo"], "terminar_entre_los": within, "en_su_mano": "de_si_mismo",
+                                                   "final": seen[0]})
         for t in reading["tables"]:
             for row in t["teams"]:
                 for o in row["objetivos"]:
@@ -118,7 +158,7 @@ def replay(answer: Answer, matches: Sequence[Match], *, final: Mapping[str, Sequ
     return {"version": VERSION, "engine": sc.VERSION, "status": "ok", "league_id": answer.league_id, "season": answer.season,
             "days": len(days), "step": step, "season_closed": closed, "tables": sorted({k[0] for k in truth}), "teams": len({k[1] for k in truth}),
             "sources": sorted({v[1] for v in truth.values()}), "claims_checked": claims, "false_claims": len(false),
-            "examples": false[:10], "objectives_decided": len(first),
+            "examples": false[:10], **told, "match_examples": told_false[:10], "objectives_decided": len(first),
             "days_before_end_median": leads[len(leads) // 2] if leads else None, "flips": flips, "inexact_rows": inexact,
             "open_after_last_match": still_open, "skipped": [s["reason"] for s in end["skipped"]]}
 

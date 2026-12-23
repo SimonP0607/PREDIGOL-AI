@@ -175,7 +175,8 @@ def cmd_replay(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     if not matches:
         return {"error": "season not in the database"}, CANNOT
     report = rp.replay(answer, matches, final=final)
-    return report, NO if report.get("false_claims") else OK
+    false = sum(int(report.get(k) or 0) for k in ("false_claims", "match_false_claims", "hands_false"))  # IA-517: of a match's results too
+    return report, NO if false else OK
 
 
 def cmd_run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:

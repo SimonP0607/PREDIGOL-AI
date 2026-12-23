@@ -32,6 +32,7 @@ from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
 from fbi.ai import context as ctx
+from fbi.ai import match_stakes, match_stakes_store
 from fbi.ai.absences import absences_as_of, checked_at_as_of
 from fbi.ai.calendar import local_day
 from fbi.ai.evidence import STALE_AFTER
@@ -639,6 +640,11 @@ class PacketBuilder:
         if games is not None:  # IA-515: the matches played by each side and by the clubs its distances are measured to
             content["table_games"] = games
             sources.append({"block": "table_games", "derived_from": ["standings"], "as_of": _ts(at), "version": TABLE_GAMES})
+        proved = self._match_stakes(f, fixture_id, at)
+        if proved is not None:  # IA-517: what each result of the match decides for each side, proved by the scenarios engine
+            content["match_stakes"] = proved
+            sources.append({"block": "match_stakes", "table": "intel.scenario_readings", "as_of": proved["computed_at"],
+                            "reading": proved["reading"], "version": match_stakes.VERSION})
         block = scenarios.scenarios_block(table_effect, scenarios.tie_reading(tie), status=stands[factors.SCENARIOS].status)
         if block is not None:
             content["scenarios"] = block
@@ -777,6 +783,17 @@ class PacketBuilder:
         sources.append({"block": "phase", "tables": list(phase_context.TABLES), "as_of": _ts(at),
                         "version": phase_context.VERSION})
         return phase.as_json(), phase.tie
+
+    def _match_stakes(self, f: dict[str, Any], fixture_id: int, at: datetime) -> dict[str, Any] | None:
+        """IA-517: the engine's proofs for this match (``fbi.ai.match_stakes_store``), or None. It never stops a packet: what cannot be read is
+        not told."""
+        try:
+            with self.conn.transaction():
+                return match_stakes_store.block(self.conn, fixture_id, int(f["home_team_id"]), int(f["away_team_id"]),
+                                                league=f["provider_league_id"], season=f["season"],
+                                                competition_season_id=int(f["season_id"]), at=at)
+        except (psycopg.Error, ValueError, KeyError, TypeError):
+            return None
 
     def _standings(self, f: dict[str, Any], at: datetime, sources: list[dict[str, Any]], missing: list[str]
                    ) -> tuple[dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None,

@@ -15,8 +15,9 @@ know (no result in the window) leaves the table without a simulation, said so - 
 row is written to ``models``.
 
 IN SHADOW. ``FBI_SCENARIOS`` is ``off`` by default (and anything unknown means off): the worker's job does nothing. With ``shadow``
-it writes, every few hours, one reading per live coded competition season (not computed when nothing changed since the newest one). No
-reader of the product reads the table; the private view and AD-F01 will, behind their own switches.
+it writes, every hour, one reading per live coded competition season (not computed when nothing changed since the newest one). Since
+IA-517 the readers' chronicle is told what a reading proved of a match (``fbi.ai.match_stakes_store``), and only from a reading made from
+the season as it stands (``proofs``); the private view and AD-F01 read the table behind their own switches.
 """
 
 from __future__ import annotations
@@ -43,7 +44,13 @@ from fbi.models.goals import GoalModel, GoalObs, InvalidCorrectionError, fit_goa
 
 SWITCH: Final = "FBI_SCENARIOS"
 MODES: Final = ("off", "shadow")
-EVERY_MINUTES: Final = 360
+EVERY_MINUTES: Final = 60
+"""IA-517: every hour (it was every six). The chronicle tells what the engine proved only from a reading made from the season as it
+stands (``proofs``), so a reading must follow a result closely. A run in which nothing changed costs eight seconds (109 seasons read on
+23-dic-2026: 104 unchanged); a season that changed is computed once, whatever the cadence."""
+READING: Final = 2
+"""The shape of a reading. 2 (IA-517): ``certified_from``, each table's ``matches_per_team`` and, for each match read one by one,
+``en_su_mano``. It is part of ``input_hash``, so the first run after it changes writes every live season again."""
 FOCUS_AHEAD: Final = timedelta(days=7)
 """The matches whose three results are read one by one: those that kick off in the next week."""
 RESULT_AVAILABLE_AFTER: Final = timedelta(hours=3)
@@ -297,12 +304,26 @@ def input_hash(answer: rl.Answer, fixtures: Sequence[sc.Fixture], provider: Mapp
                model: Mapping[str, Any], *, sims: int, seed: int, focus: Sequence[int],
                docked: Mapping[str, Mapping[int, int]] | None = None) -> str:
     """What a reading was computed from: a reading with the same inputs is the same reading (and is not written again)."""
-    doc = {"engine": sc.VERSION, "rules": answer.as_json(), "sims": sims, "seed": seed, "focus": sorted(focus),
+    doc = {"engine": sc.VERSION, "reading": READING, "rules": answer.as_json(), "sims": sims, "seed": seed, "focus": sorted(focus),
            "fixtures": [(f.id, f.round, f.home, f.away, f.home_goals, f.away_goals) for f in sorted(fixtures, key=lambda x: x.id)],
            "provider": {k: sorted((r.team, r.points, r.played) for r in v) for k, v in sorted(provider.items())},
            "model": {k: v for k, v in model.items() if k in ("model", "spec", "n_train", "train_hash")}}
     if docked:
         doc["sanctions"] = {k: sorted(v.items()) for k, v in sorted(docked.items())}
+    return hashlib.sha256(json.dumps(doc, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def proofs(answer: rl.Answer, fixtures: Sequence[sc.Fixture], provider: Mapping[str, Sequence[sc.ProviderRow]],
+           docked: Mapping[str, Mapping[int, int]] | None = None) -> str:
+    """IA-517: what the PROOFS of a reading are made from - the rules, every match of the season with the result known, the provider's
+    points and the sanctions - and nothing of what only the simulation or the window of matches read one by one depends on (the model,
+    its training results, the seed, which matches kick off this week). Two moments with the same ``proofs`` have the same things proved:
+    a reader of the store (``fbi.ai.match_stakes``) takes a reading only when its ``certified_from`` is the ``proofs`` of the season as
+    it stands, so nothing proved before a result is told after it."""
+    doc = {"engine": sc.VERSION, "reading": READING, "rules": answer.as_json(),
+           "fixtures": [(f.id, f.round, f.home, f.away, f.home_goals, f.away_goals) for f in sorted(fixtures, key=lambda x: x.id)],
+           "provider": {k: sorted((r.team, r.points, r.played) for r in v) for k, v in sorted(provider.items())},
+           "sanctions": {k: sorted(v.items()) for k, v in sorted((docked or {}).items())}}
     return hashlib.sha256(json.dumps(doc, sort_keys=True, default=str).encode()).hexdigest()
 
 
@@ -327,6 +348,11 @@ class Prepared:
     sims: int
     seed: int
     hash: str
+
+    @property
+    def proofs(self) -> str:
+        """What its proofs are made from (``proofs``)."""
+        return proofs(self.answer, self.inputs.fixtures, self.inputs.provider, self.docked)
 
 
 def prepare(conn: psycopg.Connection[Any], league_id: int, season: int, *, at: datetime, sims: int = sc.DEFAULT_SIMS,
@@ -369,6 +395,7 @@ def compute(p: Prepared) -> dict[str, Any]:
     reading["seed"] = p.seed
     reading["model"] = model
     reading["input_hash"] = p.hash
+    reading["certified_from"] = p.proofs  # IA-517
     return reading
 
 

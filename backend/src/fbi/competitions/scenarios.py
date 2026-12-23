@@ -600,6 +600,43 @@ def contested(board: Board, team: int) -> list[int]:
                   key=lambda u: (-board.points[u], u))
 
 
+Hands = Literal["de_si_mismo", "de_otros"]
+
+
+def in_own_hands(board: Board, team: int, n: int) -> Hands | None:
+    """IA-517: whether finishing within the first ``n`` places is in ``team``'s own hands - PROVED one way or the other, or None.
+
+    * ``de_si_mismo``: once ``team`` has won every match it has left, no result of the other matches leaves ``n`` other teams level
+      with it on points or above. Ties go against the claim, as in ``certify``: no tie-breaker is needed for it to hold.
+    * ``de_otros``: once it has won them all, SOME result of the other matches leaves at least ``n`` other teams with strictly more
+      points. That is a real outcome (the count is enumerated, never the bound, and no team has a match that is not on the calendar),
+      so winning everything is not enough on its own: the team also needs somebody else to drop points.
+    * None: neither is proved - winning everything can leave it level on points with another team for the place (the regulation's
+      criteria would decide, and they are not read here), a bound was used, or a match is missing from the calendar.
+
+    A team with no match left has nothing in its hands: None (what is decided is ``certify``'s to say)."""
+    mine = [(h, a) for h, a in board.pending if team in (h, a)]
+    if not mine and not board.phantom.get(team, 0):
+        return None
+    won = board
+    for h, a in mine:
+        won = won.fixed(h, a, "home" if h == team else "away")
+    if board.phantom.get(team, 0):  # matches not on the calendar yet: won too, against whoever they are played
+        won = Board({**won.points, team: won.points[team] + board.scheme.win * board.phantom[team]}, won.members, won.pending,
+                    {t: k for t, k in won.phantom.items() if t != team}, won.scheme)
+    reach = won.points[team]
+    if n >= len(board.members):
+        return "de_si_mismo"
+    if n <= 0:
+        return None
+    if rivals_level_or_above(won, team, reach)[0] <= n - 1:
+        return "de_si_mismo"
+    above, exact = rivals_level_or_above(won, team, reach + 1)
+    if exact and above >= n and not any(won.phantom.values()):
+        return "de_otros"
+    return None
+
+
 # ── the reading ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -873,11 +910,14 @@ def read_table(spec: TableSpec, points: Points, *, scores: Mapping[int, NDArray[
                     after = _agree([certify(b.fixed(f.home, f.away, outcome), t, o.within) for b in boards])
                     mask = None if fid not in sim.outcomes else sim.outcomes[fid] == k
                     row[_outcome_name(side, outcome)] = {"estado": after.state, "probabilidad": sim.share(t, o.within, mask)}
+                hands = {in_own_hands(b, t, o.within) for b in boards}  # IA-517: proved on every version of the points, or not said
+                row["en_su_mano"] = next(iter(hands)) if len(hands) == 1 and decided_ok and not o.conditional else None
                 per.append(row)
             sides[side] = {"team": t, "objetivos": per}
         matches[str(fid)] = sides
     return {
         "key": spec.key, "name": spec.name, "kind": spec.kind, "group": spec.group, "size": spec.size,
+        "matches_per_team": spec.matches_per_team,  # IA-517: None - the calendar is trusted as it is listed, with nothing to check it against
         "played": sum(1 for f in spec.fixtures if f.played), "pending": len(pending_by_id),
         "phantom": dict(sorted((str(k), v) for k, v in board.phantom.items())), "complete": not pending_by_id and not any(board.phantom.values()),
         "flags": flags, "provider_differences": differences,

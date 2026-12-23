@@ -32,6 +32,7 @@ from datetime import datetime
 from typing import Any, Final
 
 from fbi.ai import context as ctx
+from fbi.ai import match_stakes
 from fbi.api.repositories import Conn, fetch_all
 from fbi.api.services import reading as reading_service
 from fbi.competitions import stages
@@ -341,7 +342,9 @@ RIVALS_CODE: Final = "table_rivals"
 GAMES_CODE: Final = "table_games"
 PLAYED_CODE: Final = "table_played"
 LEFT_CODE: Final = "stage_matches_left"
-CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE, ENOUGH_CODE, RIVALS_CODE, GAMES_CODE, PLAYED_CODE, LEFT_CODE})
+STAKE_CODE: Final = "match_stake"
+CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE, ENOUGH_CODE, RIVALS_CODE, GAMES_CODE, PLAYED_CODE, LEFT_CODE,
+                              STAKE_CODE})
 """The facts of the story that only the code tells: no model is sent them, and a chronicle whose model tells the table itself
 (``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
 its code writes them, as the readers' does."""
@@ -686,10 +689,66 @@ def enough_facts(content: Mapping[str, Any]) -> list[Fact]:
     return out
 
 
+STAGE_WORDS: Final = frozenset({"next", "direct", "playoff"})
+"""IA-517: the words of the engine's claims that are of the places of a competition's own next phase - what IA-376 and IA-389 tell from
+the provider's table."""
+
+
+def stakes_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-517: WHAT THE MATCH DECIDES FOR EACH SIDE, PROVED - facts of the story for sentences the code writes
+    (``fbi.narrative.job.stakes_told``); no model is sent them. From the packet's ``match_stakes`` (``fbi.ai.match_stakes``: the scenarios
+    engine's certificates, taken only from a reading made from the season as it stands): what a side has already reached or lost, what
+    a result of this match reaches or loses whatever the others do, the points that are enough and whether its place is in its own
+    hands (``match_stakes.claims``, three a side at most). One fact a claim, with the reference of its side's block and its line of the
+    table (``P:match_stakes.<side>.<claim>.<places>``).
+
+    A CALENDAR THAT MAY NOT BE WHOLE PROVES NOTHING: of a table whose regulation does not say how many matches each club plays and whose
+    calendar nobody read whole (``calendar`` other than ``fixed`` or ``schedule``), a side is told only when the packet's own check
+    says its stage is whole (IA-347: ``table_games.<side>.matches`` is known only then)."""
+    block, fixture = _obj(content.get("match_stakes")), _obj(content.get("fixture"))
+    pending, games = _int(block.get("pending")), _obj(content.get("table_games"))
+    out: list[Fact] = []
+    for side in SIDES:
+        mine, team = _obj(block.get(side)), _obj(fixture.get(side)).get("name")
+        if not mine or not team or pending is None:
+            continue
+        if block.get("calendar") not in ("fixed", "schedule") and _int(_obj(games.get(side)).get("matches")) is None:
+            continue
+        for claim in match_stakes.claims(mine, pending):
+            out.append(Fact(f"P:match_stakes.{side}.{claim['type']}.{claim['within']}", side, STAKE_CODE,
+                            {"side": side, "team": str(team), **claim}))
+    return out
+
+
+_ZONE_OF: Final[dict[str, str]] = {"champion": "title", "promotion": "promotion", "promotion_direct": "promotion", "next": "playoff",
+                                   "direct": "playoff", "playoff": "playoff"}
+"""IA-517: the zone of the stakes (``move_facts``) each objective of the engine's claims is told of; staying up is the zone a side leaves."""
+
+
+def _proved_too(move: Fact, claim: Fact) -> bool:
+    """IA-517: whether what the match alone would move in the table (``move_facts``) is what the engine has PROVED of the same side and
+    the same line of the table: «with the others on today's points it would move into the next phase's places with a win» says less than
+    «with a win it goes through, whatever the others do», and is not told beside it."""
+    if move.section != claim.section:
+        return False
+    words, down = str(claim.params.get("words")), str(claim.params.get("words")).startswith("relegation")
+    if move.params.get("kind") == "up" and claim.params.get("type") == "enough":
+        return move.params.get("zone_now") == "relegation" if down else move.params.get("zone") == _ZONE_OF.get(words)
+    if move.params.get("kind") == "down" and claim.params.get("type") == "fail":
+        return move.params.get("zone") == "relegation" if down else move.params.get("zone_now") == _ZONE_OF.get(words)
+    return False
+
+
 def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Sequence[NewsKey]) -> Story:
     """The story of a match from its packet's blocks, the results settled by its moment and its news keys. Pure."""
-    facts = [*reading_facts(content), *rank_facts(content), *games_facts(content), *move_facts(content), *rival_facts(content),
-             *played_facts(content), *last_facts(content), *left_facts(content), *secured_facts(content), *enough_facts(content),
+    proved = stakes_facts(content)
+    # IA-517: a side the engine tells of the next phase's places is not told of them again from the provider's table (IA-376, IA-389),
+    # nor what the match alone would move in the table when the engine has proved more of the same line
+    told = {f.section for f in proved if f.params.get("words") in STAGE_WORDS}
+    moves = [m for m in move_facts(content) if not any(_proved_too(m, c) for c in proved)]
+    facts = [*reading_facts(content), *rank_facts(content), *games_facts(content), *moves, *rival_facts(content),
+             *played_facts(content), *last_facts(content), *left_facts(content),
+             *(f for f in (*secured_facts(content), *enough_facts(content)) if f.section not in told), *proved,
              *result_facts(results), *absence_facts(content), *meeting_facts(content)]
     have = {s: sum(1 for r in results if r.side == s) for s in SIDES}
     thin = any(have[s] < MIN_RESULTS for s in SIDES)
