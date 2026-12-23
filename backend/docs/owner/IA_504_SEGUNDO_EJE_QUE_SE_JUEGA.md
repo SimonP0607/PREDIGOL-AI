@@ -1,12 +1,12 @@
-# IA-504, IA-505, IA-515, IA-517, IA-518, IA-519 e IA-520 · Segundo eje: qué se juega en cada partido
+# IA-504, IA-505, IA-515, IA-517, IA-518, IA-519, IA-520 e IA-521 · Segundo eje: qué se juega en cada partido
 
-**Estado (23-dic-2026): los pasos 1 a 3 del orden que aprobó el dueño, desplegados; el paso 4 (IA-517 e IA-518), fusionado (#1011); los pasos 5 y 6 (IA-519 e IA-520), en un solo PR. Sin interruptor, sin migración y sin gasto de Claude: todo lo escribe el código.**
+**Estado (23-dic-2026): los pasos 1 a 6 del orden que aprobó el dueño, desplegados y vistos en producción (el 4, el 23-dic a la 1:51 a. m. en Colombia, #1011; el 5 y el 6, a las 2:11 a. m., #1013); los pasos 7, 8 y 9 (IA-521), en un solo PR. Sin interruptor, sin migración y sin gasto de Claude: todo lo escribe el código.**
 
 El dueño pidió el 22-dic que la crónica explique con precisión qué se juega cada partido, y que solo publique lo que esté comprobado: «Quiero que Intelligence haga las matemáticas internamente y después traduzca esas conclusiones a lenguaje futbolístico comprensible». Esta guía se amplía con cada paso del eje.
 
 ## Qué dice ya la crónica
 
-Las frases de abajo van al final de la entradilla. Las escribe el código, no el modelo: el modelo no recibe esos hechos y no puede cambiarlos.
+Las frases de abajo las escribe el código, no el modelo: el modelo no recibe esos hechos y no puede cambiarlos. Las que son del partido van al final de la entradilla; las que son de un solo equipo (pasos 7 a 9 y, desde IA-521, la carga, la racha y el próximo partido del paso 6), al final del párrafo de ese equipo.
 
 | Paso | Qué dice | Ejemplo |
 |---|---|---|
@@ -31,6 +31,10 @@ Las frases de abajo van al final de la entradilla. Las escribe el código, no el
 | 6 (IA-520) | La carga de partidos | «Es el tercer partido de Blackpool en una semana.» |
 | 6 (IA-520) | Una racha de partidos como local o como visitante | «Es el tercer partido seguido de Folkestone Invicta como local y de Dover como visitante.» |
 | 6 (IA-520) | El próximo partido, si es de otra competición y a 4 días o menos | «X vuelve a jugar 3 días después, como visitante ante Y (UEFA Champions League).» |
+| 7 (IA-521) | Lo que hicieron sus alineaciones con poco descanso, sin decir que rotará | «Leyton Orient juega con 4 días de descanso: en los últimos seis meses, las 15 veces que tuvo 4 días o menos repitió de media 4,8 de los 11 titulares del partido anterior; con más descanso, 8,0.» |
+| 7 (IA-521) | Una formación distinta de la habitual en su último partido | «En su último partido con formación registrada, Sunderland salió con un 3-4-2-1; en 7 de los 8 anteriores usó el 4-2-3-1.» |
+| 8 (IA-521) | Lo que ha hecho ante los equipos que hoy están donde está su rival en la tabla | «Ante los equipos que hoy ocupan los 6 primeros puestos, como Union St. Gilloise, Standard Liege ha sumado 3 puntos en 5 partidos: 1 victoria y 4 derrotas.» |
+| 9 (IA-521) | La ronda del próximo partido, como la llama su reglamento | «X vuelve a jugar 3 días después, como visitante ante Y (UEFA Champions League, octavos de final).» |
 
 Los ejemplos con X, y el de Bucaramanga (el del propio encargo, que no es un hecho deportivo confirmado), son ilustrativos. Los demás salen de lo medido en producción.
 
@@ -178,6 +182,7 @@ Los ejemplos con X, y el de Bucaramanga (el del propio encargo, que no es un hec
 - **Hechos, no lecturas.** Días y partidos, contados de saque a saque y en días enteros (4,7 días son «5»). Nunca «llega cansado» ni «rotará». «Como local» y «como visitante» son las palabras de la lista de partidos: una final en campo neutral también tiene un local.
 - **No es una ventaja.** Ningún modelo recibe estos hechos, y no entran en ningún pronóstico ni pick. El encargo lo dice así: «No conviertas estas circunstancias automáticamente en una ventaja predictiva: mide si realmente aportan información». Medirlo es el paso 11.
 - **Cuáles se quedan cuando hay más de tres.** Por este orden: el próximo partido en otra competición, el descanso, la carga y las rachas. Se escriben en el orden natural: descanso, carga, racha, próximo partido.
+- **Desde IA-521, cada frase en su sitio.** En la crónica que ven los lectores, el descanso de los dos se queda en la entradilla, y la carga, la racha y el próximo partido van al final del párrafo de su equipo, con las frases de los pasos 7 a 9 (tres por equipo como mucho). El límite de tres en la entradilla vale ya solo para la crónica por párrafos (v4).
 - **Medido en producción (23-dic, solo lectura, con el código de este paso sobre los calendarios reales; los 204 partidos de seis días con un paquete de su fecha, 394 de 408 calendarios completos).** 42 partidos llevarían alguna frase, 10 de ellos dos: 15 de descanso, 14 equipos en su tercer partido de la semana y 26 en racha de local o de visitante (la más larga, el quinto seguido). Ninguno tenía otra competición a 4 días o menos: es la semana de Navidad; la anterior, la tenían 119 equipos. Las frases se leyeron una por una; la lectura encontró un «el tercer de» que no es español, corregido («el tercero de»). De los 26 partidos que el paquete marca por descanso, 11 no se cuentan: en todos, el que menos descansa tiene cinco días o más, y en nueve, una semana («7 días contra 10» no es noticia).
 - **Los viajes: no se cuentan.** La tabla de coordenadas de los estadios (`core.venue_geo`) sigue vacía. Cargarla es la tarea PM-07-02 del Plan PM, que espera la decisión DM-09; sin distancias no hay nada comprobado que decir.
 
@@ -187,7 +192,7 @@ Los ejemplos con X, y el de Bucaramanga (el del propio encargo, que no es un hec
 
 | Qué | Dónde |
 |---|---|
-| El bloque que solo lee el código (`calendar_notes`, `calendar-notes-v1`): la racha y el próximo partido con su rival | `fbi/ai/packet.py` (`CALENDAR_NOTES`, `_calendar_notes`, `_schedule`), `fbi/ai/views.py` (`CODE_BLOCKS`), `fbi/api/services/reading.py` (`PACKET_BLOCKS`) |
+| El bloque que solo lee el código (`calendar_notes`, `calendar-notes-v1`; `v2` desde IA-521): la racha y el próximo partido con su rival | `fbi/ai/packet.py` (`CALENDAR_NOTES`, `_calendar_notes`, `_schedule`), `fbi/ai/views.py` (`CODE_BLOCKS`), `fbi/api/services/reading.py` (`PACKET_BLOCKS`) |
 | Los hechos | `fbi/api/services/story.py` (`calendar_facts`, `CALENDAR_CODES`, `REST_TOLD_BELOW`, `NEXT_WITHIN`, `BUSY_WEEK`, `BUSY_FORTNIGHT`, `RUN_MIN`) |
 | Las frases | `fbi/narrative/job.py` (`calendar_told`, `CALENDAR_CAP`) |
 | Un paquete de otra fecha no se lee | `fbi/api/services/reading.py` (`built_for_another_date`, `MOVED`, `reading_basis`, `glances`) |
@@ -197,6 +202,51 @@ Los ejemplos con X, y el de Bucaramanga (el del propio encargo, que no es un hec
 
 Ni los avisos de descanso de la ficha, ni ningún paquete que lea un modelo: el bloque nuevo no llega a ninguno, así que no compra ninguna revisión ni reescribe ninguna crónica con el modelo. Las frases llegan a una crónica ya escrita sin volver a pedirla. La ficha solo cambia para un partido aplazado cuyo paquete es de otra fecha: deja de contar la de antes.
 
+## Pasos 7, 8 y 9 · Rotaciones y planteamiento, rivales parecidos e importancia (IA-521)
+
+- **Qué faltaba.** El encargo pide (5.2) «rendimiento frente a equipos de características similares», «cambios de entrenador o planteamiento», «posibles rotaciones, sin afirmarlas como confirmadas» e «importancia relativa de cada competición». Nada de eso llegaba a la crónica: el corte por fuerza del rival existía solo como estadística interna, y las rotaciones y la formación, como hechos privados apagados.
+- **Qué dice ahora**, al final del párrafo de cada equipo, tres frases como mucho:
+
+  | Qué | Cuándo | Frase |
+  |---|---|---|
+  | Lo que ha hecho ante los equipos del nivel de su rival | Liga con tabla de 9 equipos o más, los dos en la misma tabla, y 5 partidos o más ante los equipos que hoy están en el tercio de la tabla donde está el rival | «Ante los equipos que hoy ocupan los 6 primeros puestos, como Union St. Gilloise, Standard Liege ha sumado 3 puntos en 5 partidos: 1 victoria y 4 derrotas.» · «Ante los otros equipos que hoy van del 9.º al 16.º puesto, como Woking, Aldershot Town ha sumado 8 puntos en 7 partidos: 2 victorias, 2 empates y 3 derrotas.» |
+  | Lo que hicieron sus alineaciones con poco descanso | Llega con 4 días o menos; en seis meses jugó 5 veces o más con ese descanso y 5 o más con uno mayor, y con poco descanso repitió de media un titular y medio menos | «Leyton Orient juega con 4 días de descanso: en los últimos seis meses, las 15 veces que tuvo 4 días o menos repitió de media 4,8 de los 11 titulares del partido anterior; con más descanso, 8,0.» |
+  | Una formación distinta de la habitual | De sus últimos diez partidos, 6 o más tienen formación en el acta; una formación llena el 70 % o más, y la del último es otra | «En su último partido con formación registrada, Sunderland salió con un 3-4-2-1; en 7 de los 8 anteriores usó el 4-2-3-1.» |
+  | La ronda del próximo partido | La frase del próximo partido del paso 6, con la ronda como la llama el reglamento de esa competición | «X vuelve a jugar 3 días después, como visitante ante Y (UEFA Champions League, octavos de final).» (ilustrativo: esa semana no hubo ninguno) |
+
+- **Dónde va cada frase (cambia el paso 6).** Lo que es del partido se queda en la entradilla: la tabla, lo que decide, el rival directo y el descanso de los dos. Lo que es de un solo equipo va al final de su párrafo, en este orden: rivales parecidos, carga, rotación, formación, racha y próximo partido. Cuando hay más de tres se quedan, por este orden, el próximo partido, la rotación, los rivales parecidos, la carga, la formación y la racha. La crónica por párrafos (v4, que los lectores aún no ven) no tiene un párrafo por equipo: allí el calendario sigue en la entradilla, como en el paso 6, y los rivales parecidos no se cuentan.
+- **Rivales parecidos (paso 8).** La tabla se parte en tres por puestos enteros: el primer tercio, el último y los de en medio (en una liga de 20, los 6 primeros, del 7.º al 14.º y los 6 últimos). «Parecidos» son los equipos que HOY están en el tercio del rival, y la frase lo dice con esos puestos. Cuenta los partidos de esta fase, el del propio rival incluido si ya se jugó. Solo se cuenta cuando los resultados guardados del equipo son, victoria por victoria, los partidos que cuenta su fila de la tabla: si falta un resultado o sobra uno de otra fase, no se suma nada. Partidos y cómo terminaron; nunca «se le dan bien» ni «sufre ante».
+- **Rotaciones (paso 7).** Lo que hicieron las alineaciones del propio equipo en los últimos seis meses, con cuántas veces: una regularidad de su historial, no una alineación anunciada. Ninguna frase dice que vaya a rotar. El hecho privado del plan pedía 3 veces; al lector se le cuenta desde 5. El paquete guarda números enteros (veces y titulares repetidos) y la media se redondea una sola vez.
+- **Planteamiento (paso 7).** Lo que dicen las actas del proveedor: la formación del último partido que la tiene y la que más usó en los anteriores. Nunca por qué cambió. Un acta sin formación (una de cada tres) cuenta como «sin formación», no como una formación.
+- **Cambio de entrenador (paso 7): no lo escribe el código.** El entrenador sale del acta de cada partido, y las actas dicen que el proveedor cambió el nombre, no cuándo cambió el entrenador. Medido el 23-dic sobre 550 equipos de una semana: 79 con un posible cambio reciente, 22 con las condiciones más estrictas. Comprobado en la web: en Huddersfield, Martin Drury dirige al equipo desde marzo de 2026 ([club](https://www.weareterriers.com/p/martin-drury-announced-as-new-huddersfield), [BBC](https://www.bbc.com/sport/football/articles/cq1mm02pdjr7o)), y las actas nombraron a Liam Manning hasta el 3 de octubre y a Drury solo desde el 26 de noviembre; en Arouca, Vítor Severino sucedió a Vasco Seabra a primeros de octubre ([A Bola](https://www.abola.pt/noticias/oficial-vasco-seabra-termina-ligacao-ao-arouca-2026100409055325071), [RTP](https://www.rtp.pt/noticias/futebol-nacional/vitor-severino-sucede-a-vasco-seabra-no-comando-tecnico-do-arouca_d1769525)) y las actas lo nombran en solo 2 de los partidos jugados desde entonces. Una frase «tiene entrenador nuevo desde hace N partidos» sería falsa en los dos. Un cambio de entrenador se cuenta como noticia, con su fuente, cuando la investigación lo encuentra; que las actas disparen esa búsqueda es del quinto eje (noticias y fuentes).
+- **Importancia: la regla escrita (paso 9).**
+  1. La crónica nunca dice que un partido o una competición «importa más» o «menos», ni que un equipo «prioriza» una. Eso es una opinión y nadie la ha medido.
+  2. Dice, y solo cuando está comprobado, aquello por lo que un partido pesa: lo que decide, demostrado por el motor (paso 4); la ronda y lo que decide el cruce, según el reglamento (paso 1); si es a partido único o a ida y vuelta y qué pasa si empatan (paso 2); lo que queda de la fase (pasos 3 y 4); la división de cada equipo, en una copa (paso 2); y lo que le espera a cada equipo en otra competición a 4 días o menos: rival, competición y ronda (pasos 6 y 9).
+  3. La ronda del próximo partido se llama como la llama el reglamento de su competición. El «Final» de una liga solo se nombra cuando el reglamento dice qué final es (el playoff de ascenso no es «la final»), y en una competición de la que no se sabe si es liga o copa no se nombra. Si nadie puede llamarla por su nombre, se dice solo la competición.
+  4. Si una competición pesa más que otra para un equipo es algo que se mide (paso 11); no se afirma.
+- **No es una ventaja.** Ningún modelo recibe estos hechos y no entran en ningún pronóstico ni pick. Medir si aportan información es el paso 11.
+- **Medido en producción (23-dic, 2:12 a. m. en Colombia, solo lectura, con el código de este paso: los 204 partidos de seis días, cada uno con el paquete que se haría en ese momento; 98 segundos en total).**
+  - *Rivales parecidos.* 174 partidos tienen tabla, y en los 348 equipos los resultados guardados cuadran con su fila. 262 equipos llevan frase (5 partidos o más ante el tercio del rival) y 86 no (4 o menos). Una comprobada a mano contra la tabla y los 15 partidos del equipo: Standard Liège ante los seis primeros de la liga belga perdió con Gent, Charleroi, Genk y Anderlecht y ganó al Club Brugge: 3 puntos en 5 partidos.
+  - *Rotaciones.* 38 equipos llegan con 4 días o menos; 36 tienen historial de alineaciones; 5 llevan frase (Olympiakos, Leyton Orient, Wycombe, Mansfield Town y Barnet).
+  - *Formación.* 23 equipos salieron en su último partido con una formación distinta de la habitual.
+  - *Ronda del próximo partido.* Ningún equipo tiene esa semana otra competición a 4 días o menos (es la semana de Navidad): la frase se probó con las etiquetas reales de las rondas («Round of 16», «League Stage - 6», «Promotion Play-offs - Final»…).
+  - *En total.* 155 de los 204 partidos llevarían alguna frase del calendario o de este paso. Por equipo: 242 con una frase, 35 con dos y 6 con tres. Las frases se leyeron; la lectura cambió la de la formación («en 7 de los 9 últimos» incluía el propio último partido: ahora «en 7 de los 8 anteriores»).
+
+### Dónde está
+
+| Qué | Dónde |
+|---|---|
+| El bloque que solo lee el código (`table_record`, `table-record-v1`): el tercio del rival y los partidos ante sus equipos | `fbi/ai/packet.py` (`TABLE_RECORD`, `table_third`, `record_against`, `_table_record`, `RECORD_SQL`), `fbi/ai/views.py` (`CODE_BLOCKS`), `fbi/api/services/reading.py` (`PACKET_BLOCKS`) |
+| El historial de alineaciones y la ronda del próximo partido (`calendar_notes`, ahora `calendar-notes-v2`) | `fbi/ai/packet.py` (`_rotation`, `_calendar_notes`), `fbi/ai/minutes_facts.py` (`rotation_pairs`) |
+| Las formaciones, que la lectura de la API ya recibe | `fbi/api/services/reading.py` (`PACKET_SQL`: `dossier.tactics.<lado>.formations`) |
+| Los hechos | `fbi/api/services/story.py` (`record_facts`, `formation_facts`, `calendar_facts`; `RECORD_MIN`, `ROTATION_PAIRS`, `ROTATION_DROP`, `ROTATION_REST`, `FORMATION_MIN`, `FORMATION_SHARE`) |
+| Las frases y dónde va cada una | `fbi/narrative/job.py` (`side_told`, `sides_apart`, `_record`, `_calendar_rotation`, `_formation`, `_next_round`, `SIDE_CAP`; `calendar_told`, `code_told`, `validate`) |
+| Pruebas | `tests/unit/test_side_told_ia521.py`, `tests/integration/test_side_told_ia521.py`, `tests/unit/test_calendar_told_ia520.py`, `tests/integration/test_calendar_notes_ia520.py` |
+
+### Qué no cambia
+
+Ningún paquete que lea un modelo: los bloques nuevos no llegan a ninguno, así que no compran ninguna revisión ni reescriben ninguna crónica con el modelo. Las frases llegan a una crónica ya escrita sin volver a pedirla, y las frases del modelo no se tocan: las del código van detrás, marcadas como suyas. La ficha del partido no cambia.
+
 ## Lo que falta del eje
 
-Lo que queda del paso 4, los viajes del paso 6 (sin coordenadas de estadios) y los pasos 7 a 11: entrenador, planteamiento y rotaciones probables; rendimiento ante rivales parecidos; importancia del partido y de cada competición; mejores terceros; y la medición de qué aporta cada circunstancia. El detalle, en el documento del proyecto `claude/REVISION_EJE_2_QUE_SE_JUEGA_20261222.md`.
+Lo que queda del paso 4, los viajes del paso 6 (sin coordenadas de estadios), el cambio de entrenador como noticia con fuente (quinto eje) y los pasos 10 y 11: mejores terceros, y la medición de qué aporta cada circunstancia. El detalle, en el documento del proyecto `claude/REVISION_EJE_2_QUE_SE_JUEGA_20261222.md`.

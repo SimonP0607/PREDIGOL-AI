@@ -148,16 +148,23 @@ def minutes_fact(games: Sequence[Game], kickoff: datetime, name: str) -> Derived
     return Derived("schedule", "SCHEDULE", "minutes", claim[:MAX_CLAIM], calculation)
 
 
-def rotation_fact(games: Sequence[Game], kickoff: datetime, rest_days: float | None, name: str) -> Derived | None:
-    """A probable rotation, or None: the rest before the match is 4 days or less and the team's own history shows the pattern (see the module)."""
-    if rest_days is None or rest_days > SHORT_REST.total_seconds() / 86400:
-        return None
+def rotation_pairs(games: Sequence[Game], kickoff: datetime) -> tuple[list[int], list[int]]:
+    """The starters a team repeated from one match to the next, for every two matches in a row with a full line-up before ``kickoff``:
+    those played 4 days or less after the previous one, and the others. Pure."""
     full = [g for g in games if g.full and g.kickoff_at < kickoff]
     short: list[int] = []
     longer: list[int] = []
     for prev, cur in pairwise(full):
         repeated = len(prev.starters & cur.starters)
         (short if cur.kickoff_at - prev.kickoff_at <= SHORT_REST else longer).append(repeated)
+    return short, longer
+
+
+def rotation_fact(games: Sequence[Game], kickoff: datetime, rest_days: float | None, name: str) -> Derived | None:
+    """A probable rotation, or None: the rest before the match is 4 days or less and the team's own history shows the pattern (see the module)."""
+    if rest_days is None or rest_days > SHORT_REST.total_seconds() / 86400:
+        return None
+    short, longer = rotation_pairs(games, kickoff)
     if len(short) < MIN_PAIRS or len(longer) < MIN_PAIRS:
         return None
     mean_short, mean_long = sum(short) / len(short), sum(longer) / len(longer)
@@ -178,4 +185,4 @@ def facts_of(games: Sequence[Game], kickoff: datetime, rest_days: float | None, 
 
 
 __all__ = ["APPEARANCES_SQL", "SOURCE_NAME", "TABLES", "VERSION", "Derived", "Game", "facts_of", "games_of", "load", "minutes_fact", "rotation_fact",
-           "usual_starters"]
+           "rotation_pairs", "usual_starters"]

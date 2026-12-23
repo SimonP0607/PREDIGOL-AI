@@ -677,19 +677,23 @@ SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, th.na
 """
 
 PACKET_BLOCKS: Final = ("fixture", "phase", "stakes", "standings", "scenarios", "table_moves", "table_secured", "table_enough", "table_games",
-                        "match_stakes", "form", "schedule", "calendar_notes", "h2h", "absences", "lineups", "market", "quality")
+                        "table_record", "match_stakes", "form", "schedule", "calendar_notes", "h2h", "absences", "lineups", "market",
+                        "quality")
 """The blocks of the packet a reading is built from. IA-352: ``standings`` too - each side's row of its table (``not_started`` reads
 its matches played and its points). IA-354: ``table_moves``, which no fact of the reading comes from - the chronicle's story reads it
 (``fbi.api.services.story.move_facts``), and the API tells the story's identity. IA-376: ``table_secured`` the same way
 (``fbi.api.services.story.secured_facts``), IA-389 ``table_enough`` (``fbi.api.services.story.enough_facts``), IA-515 ``table_games``
-(``fbi.api.services.story.games_facts``), IA-517 ``match_stakes`` (``fbi.api.services.story.stakes_facts``) and IA-520
-``calendar_notes`` (``fbi.api.services.story.calendar_facts``)."""
+(``fbi.api.services.story.games_facts``), IA-517 ``match_stakes`` (``fbi.api.services.story.stakes_facts``), IA-520
+``calendar_notes`` (``fbi.api.services.story.calendar_facts``) and IA-521 ``table_record`` (``fbi.api.services.story.record_facts``)."""
 PACKET_SQL = (
     "SELECT p.id AS packet_id, p.as_of, p.missing, "
     + ", ".join(f"p.content->'{b}' AS {b}" for b in PACKET_BLOCKS)
     + """,
        jsonb_build_object('teams', p.content->'dossier'->'teams', 'players', p.content->'dossier'->'players',
-                          'context', p.content->'dossier'->'context') AS dossier,
+                          'context', p.content->'dossier'->'context',
+                          'tactics', jsonb_build_object(
+                              'home', jsonb_build_object('formations', p.content->'dossier'->'tactics'->'home'->'formations'),
+                              'away', jsonb_build_object('formations', p.content->'dossier'->'tactics'->'away'->'formations'))) AS dossier,
        jsonb_build_object('home', jsonb_build_object('n', p.content->'stats'->'home'->'n', 'n_xg', p.content->'stats'->'home'->'n_xg'),
                           'away', jsonb_build_object('n', p.content->'stats'->'away'->'n', 'n_xg', p.content->'stats'->'away'->'n_xg'))
          AS stats,
@@ -706,7 +710,8 @@ PACKET_SQL = (
 """The newest packet of the match, only the blocks a reading uses: of the outside evidence, its status, its id, its kind, its
 side, its origin and the md5 of its claim (what tells one item from another) and nothing else - no claim, no source, no link
 reaches this process. IA-416: of ``stats``, only how many of each side's last ten matches have statistics (``n``) and expected goals
-(``n_xg``)."""
+(``n_xg``). IA-521: of the dossier's ``tactics``, only each side's formations - no fact of the reading comes from them; the
+chronicle's story reads them (``fbi.api.services.story.formation_facts``)."""
 
 
 MOVED: Final = timedelta(hours=24)

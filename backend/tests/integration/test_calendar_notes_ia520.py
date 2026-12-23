@@ -53,10 +53,10 @@ def test_the_block_the_facts_and_the_sentences(db: psycopg.Connection[Any], seed
     read(db, seed, w.away, [own_followed(w, "away", 3.9)], FRESH)
     content = built(db, w)
     notes = content["calendar_notes"]
-    assert notes["version"] == packet_module.CALENDAR_NOTES == "calendar-notes-v1"
+    assert notes["version"] == packet_module.CALENDAR_NOTES == "calendar-notes-v2"
     assert notes["home"] == {"whole": True, "run": {"home": True, "before": 2, "bounded": True},
                              "next": {"days": 3.0, "competition": "Champions League", "type": None, "home": True,
-                                      "opponent": "Other FC", "other": True}}
+                                      "opponent": "Other FC", "other": True, "round": "Round of 16", "league": 2, "season": 2026}}
     assert notes["away"] == {"whole": True, "run": {"home": False, "before": 1, "bounded": False}, "next": None}, \
         "its one match of the window was away: the run is not known to end there"
     assert content["schedule"]["flags"] == ["home_short_rest"] and content["schedule"]["home"]["rest_days"] == 2.0
@@ -68,10 +68,10 @@ def test_the_block_the_facts_and_the_sentences(db: psycopg.Connection[Any], seed
     told = un.calendar_told(inp(home="Home FC", away="Away FC", facts=tuple(facts)))
     assert [x["text"] for x in told["es"]] == ["Home FC llega con 2 días de descanso y Away FC, con 4.",
                                                "Es el tercer partido seguido de Home FC como local.",
-                                               "Home FC vuelve a jugar 3 días después, como local ante Other FC (Champions League)."]
+                                               "Home FC vuelve a jugar 3 días después, como local ante Other FC (Champions League, octavos de final)."]
     assert [x["text"] for x in told["en"]] == ["Home FC come into the match on 2 days' rest and Away FC on 4.",
                                                "It is the third match in a row as the home side for Home FC.",
-                                               "Home FC play again 3 days later, at home to Other FC (Champions League)."]
+                                               "Home FC play again 3 days later, at home to Other FC (Champions League, round of 16)."]
 
 
 def test_a_calendar_that_was_never_read_tells_nothing(db: psycopg.Connection[Any], seed: Seed) -> None:
