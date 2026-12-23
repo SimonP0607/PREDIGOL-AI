@@ -149,6 +149,8 @@ def test_the_chain_does_not_take_the_word_of_the_step(tmp_path: Path) -> None:
     (("src/fbi/x.py", "migrations/versions/0197_x.py"), ["migrations/versions/0197_x.py"]),
     (("migrations/versions/0001_a.py",), ["migrations/versions/0001_a.py"]),  # one already applied that somebody touches
     (("deploy/vps/db/grants.sql", "deploy/vps/postgres/Dockerfile"), ["deploy/vps/db/grants.sql", "deploy/vps/postgres/Dockerfile"]),
+    (("src/fbi/x.py", "deploy/vps/switches.conf", "deploy/vps/tasks.conf"), []),  # OPS-032: a word more in a closed list
+    (("deploy/vps/secrets.conf", "deploy/vps/postgres/tasks.conf", "deploy/vps/tasks.conf"), ["deploy/vps/postgres/tasks.conf", "deploy/vps/secrets.conf"]),
 ])
 def test_what_a_release_changes_besides_code(tmp_path: Path, changed: tuple[str, ...], listed: list[str]) -> None:
     def git(*args: str) -> str:

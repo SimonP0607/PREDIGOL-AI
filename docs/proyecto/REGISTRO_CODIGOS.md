@@ -1168,6 +1168,7 @@ Estados: `abierto` · `en curso` · `hecho` · `desplegado` · `descartado`.
 | OPS-029 | Un despliegue deja de dar errores a quien está usando la página. La API falta unos 15 segundos en cada uno, y hay varios al día; quien pedía algo en ese rato recibía un error. Ahora la petición espera a la API o a la web nuevas, 30 segundos como mucho (`lb_try_duration` en el `Caddyfile`; 45 desde #999, porque el 23-dic una esperó 26,5). Medido cambiando los dos contenedores bajo carga: fallaban 36 de 160 llamadas a la API y 6 de 160 páginas; ahora, ninguna. `/health` sigue sin esperar | desplegado (22-dic-2026) | #1004 | SEG-022, OPS-028 |
 | OPS-030 | Un aviso al dueño que Telegram no contesta deja de perderse. Cada aviso se intentaba una sola vez: si en ese instante no había respuesta quedaba como fallido y nadie lo volvía a leer. Pasó tres veces, y dos eran el resumen de clientes de la mañana (27-nov y 23-dic). Ahora espera en la cola y se intenta en cada pasada, cada diez minutos, durante un día; mientras Telegram no contesta no se prueban los demás, y uno que no sale nunca no frena a los nuevos. Un rechazo (un texto o una clave que no valen) sigue siendo un fallo a la primera. La conexión se reintenta además dos veces en el acto, también para los informes semanales y los comunicados | desplegado (23-dic-2026) | #999 | SEG-023 |
 | OPS-031 | Los avisos que el servidor dice una sola vez (una copia que falló, el resumen semanal, la puerta de root) se intentan tres veces, con 10 y 30 segundos de espera, si Telegram no contesta. Los de la lista de alertas ya volvían solos cada cinco minutos | en curso | este PR | OPS-030, SEG-016 |
+| OPS-032 | Dos esperas de los despliegues que no protegen nada. **El informe de almacenamiento** tarda entre 12 y 46 segundos y solo mide, pero cuatro veces al día cerraba la puerta los 40 minutos anteriores: los 38 intentos que en diciembre se pararon en el servidor por un trabajo a punto de empezar son suyos. Ya no cuenta, como la salud y la copia de RAW; tampoco el resumen semanal, que es un mensaje. La copia diaria, el PITR, el mantenimiento y las restauraciones siguen contando, y cualquier temporizador nuevo también. **Una palabra más en las dos listas cerradas** (`switches.conf` y `tasks.conf`) pedía una copia completa de la base, 80 minutos, por estar en `deploy/vps`: son palabras que alguien pide después, y ninguna entrega las ejecuta. `secrets.conf` y todo lo demás de esa carpeta siguen pidiéndola (`tests/unit/test_release_waits_ops032.py`) | en curso | este PR | OPS-028, SEG-034, SEG-035 |
 
 Todavía sin códigos asignados en el resto. Lo anterior al 3-nov-2026 se identifica por su fase: F11 (familias), S1 a S4 (seguridad), UX A1 y siguientes.
 
@@ -1183,7 +1184,7 @@ BE-136
 
 FE-011
 
-OPS-032
+OPS-033
 
 DOC-018
 
