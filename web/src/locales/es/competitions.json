@@ -19,6 +19,7 @@
     "table": "Tablas",
     "calendar": "Partidos",
     "leaders": "Líderes",
+    "format": "Formato",
     "coverage": "Cobertura"
   },
   "notOffered": {
@@ -147,6 +148,267 @@
     "unnamed_one": "A {count} gol el proveedor de datos no le pone autor.",
     "unnamed_other": "A {count} goles el proveedor de datos no les pone autor.",
     "allPlayers": "Más líderes en Jugadores: tiros, pases clave, regates y valoración"
+  },
+  "format": {
+    "title": "Cómo se juega",
+    "general": {
+      "league": "Todos contra todos",
+      "league_then_split": "Todos contra todos; después, la tabla se parte en grupos",
+      "league_then_playoffs": "Todos contra todos y fase final",
+      "split_season": "Varios torneos en la temporada, cada uno con su campeón",
+      "groups_then_knockout": "Grupos y eliminatorias",
+      "ties_then_groups": "Eliminatorias y, después, grupos",
+      "league_phase_then_knockout": "Fase liga y eliminatorias",
+      "knockout": "Eliminatorias",
+      "single_match": "Un solo partido"
+    },
+    "legsGeneral": {
+      "single": "A partido único",
+      "two_legged": "A ida y vuelta",
+      "mixed": "Unas eliminatorias a partido único y otras a ida y vuelta"
+    },
+    "everyone": "Todos contra todos",
+    "tie": "Eliminatoria",
+    "and": "{list} y {last}",
+    "teams": "{count} equipos",
+    "groups": "{groups} grupos de {size}",
+    "matches": "{count} partidos cada uno",
+    "matchOne": "1 partido cada uno",
+    "carries": "Se mantienen los puntos",
+    "halved": "Empiezan con la mitad de los puntos",
+    "legs": {
+      "1": "Partido único",
+      "2": "Ida y vuelta",
+      "3": "Al mejor de tres partidos"
+    },
+    "place": "{places}: {gives}",
+    "places": {
+      "one": "{a}.º",
+      "two": "{a}.º y {b}.º",
+      "many": "{a}.º a {b}.º",
+      "last": "Los {n} últimos",
+      "lastOne": "El último",
+      "ofEach": "{places} de cada grupo"
+    },
+    "gives": {
+      "champion": {
+        "one": "campeón",
+        "many": "campeones"
+      },
+      "next_phase": {
+        "one": "clasifica",
+        "many": "clasifican"
+      },
+      "playoff_place": {
+        "one": "play-offs",
+        "many": "play-offs"
+      },
+      "continental": {
+        "one": "plaza internacional",
+        "many": "plaza internacional"
+      },
+      "relegation": {
+        "one": "desciende",
+        "many": "descienden"
+      },
+      "relegation_playoff": {
+        "one": "play-offs por la permanencia",
+        "many": "play-offs por la permanencia"
+      },
+      "promotion": {
+        "one": "asciende",
+        "many": "ascienden"
+      },
+      "eliminated": {
+        "one": "eliminado",
+        "many": "eliminados"
+      },
+      "title_playoff": {
+        "one": "desempate por el título",
+        "many": "desempate por el título"
+      },
+      "stays": "juega en la división la próxima temporada"
+    },
+    "stake": {
+      "promotion": "Play-offs de ascenso",
+      "stay_up": "Play-offs por la permanencia",
+      "continental": "Play-offs por una plaza internacional"
+    },
+    "wins": {
+      "promotion": "El ganador asciende",
+      "stay_up": "El ganador juega en la división la próxima temporada",
+      "continental": "El ganador se lleva la plaza"
+    },
+    "ties": {
+      "title": "Si hay empate",
+      "table": "En la tabla, con los mismos puntos",
+      "tie": "En una eliminatoria",
+      "ofTwo": "Entre dos equipos",
+      "ofMore": "Entre tres o más",
+      "same": "Los mismos criterios de la tabla",
+      "sameEarlier": "Los mismos criterios de la tabla, en la fase anterior",
+      "live": "Mientras se juega la fase",
+      "atTheEnd": "Al terminar la fase",
+      "unread": "El reglamento leído no dice cómo se decide.",
+      "inTable": {
+        "final": "En la tabla final",
+        "year": "En la tabla del año",
+        "average": "En el promedio"
+      },
+      "over": {
+        "season": "Con los partidos de esta temporada",
+        "seasons": "Con las temporadas que los dos han contado"
+      }
+    },
+    "criterion": {
+      "points": "Puntos",
+      "goal_difference": "Diferencia de gol",
+      "goals_for": "Goles a favor",
+      "goals_against_fewer": "Menos goles en contra",
+      "wins": "Más victorias",
+      "away_goals_for": "Goles de visitante",
+      "away_goals_against_fewer": "Menos goles en contra de visitante",
+      "away_goal_difference": "Diferencia de gol de visitante",
+      "away_wins": "Más victorias de visitante",
+      "home_goal_difference": "Diferencia de gol de local",
+      "home_goals_for": "Goles de local",
+      "points_lost_fewer": "Menos puntos perdidos",
+      "exact_points": "Puntos antes de redondear la mitad",
+      "h2h_points": "Puntos entre los empatados",
+      "h2h_goal_difference": "Diferencia de gol entre ellos",
+      "h2h_goals_for": "Goles entre ellos",
+      "h2h_away_goals_for": "Goles de visitante entre ellos",
+      "h2h_wins": "Victorias entre ellos",
+      "opponents_points": "Puntos de sus rivales",
+      "opponents_goal_difference": "Diferencia de gol de sus rivales",
+      "opponents_goals_for": "Goles de sus rivales",
+      "fair_play": "Juego limpio",
+      "disciplinary_points": "Menos puntos por tarjetas",
+      "red_cards_fewer": "Menos rojas",
+      "yellow_cards_fewer": "Menos amarillas",
+      "club_coefficient": "Coeficiente del club",
+      "coefficient_table": "Puesto en el ranking",
+      "prior_phase_rank": "Mejor puesto en la fase anterior",
+      "seed_priority": "Ser cabeza de grupo: 1.º o 2.º de la fase anterior",
+      "lots": "Sorteo",
+      "playoff": "Partido de desempate",
+      "official_decision": "Lo decide la organización"
+    },
+    "criterionWhen": {
+      "earlier": "{what}, en la fase anterior",
+      "decisive": "{what}, si decide algo",
+      "own": "{what}, en esta fase",
+      "complete": "{what}, al terminar la fase",
+      "h2h_complete": "{what}, cuando ya han jugado entre sí todos sus partidos"
+    },
+    "decides": {
+      "points_over_legs": "Puntos de los dos partidos",
+      "aggregate": "Marcador global",
+      "away_goals": "Goles de visitante",
+      "extra_time": "Prórroga",
+      "penalties": "Penaltis",
+      "penaltiesOnly": "Penaltis, sin prórroga",
+      "better_league_position": "Pasa el mejor clasificado",
+      "replay": "Se repite el partido"
+    },
+    "links": {
+      "title": "Qué da",
+      "winner": "Su campeón juega",
+      "qualification": "Clasifica para",
+      "promotion": "Se asciende a",
+      "relegation": "Se desciende a"
+    },
+    "aggregate": {
+      "annual_table": "También cuenta la tabla del año.",
+      "averages": "También cuenta el promedio de varias temporadas.",
+      "annual_and_averages": "También cuentan la tabla del año y el promedio de varias temporadas."
+    },
+    "changes": {
+      "next": "Qué cambia en {season}",
+      "now": "Qué cambió en {season}",
+      "press": "Según la prensa"
+    },
+    "source": {
+      "read": "Según su reglamento de {season}, leído el {date}.",
+      "older": "Según su reglamento de {season}, leído el {date}: el de {current} todavía no se ha leído.",
+      "open": "Ver el reglamento",
+      "documents": "Otros {count} documentos leídos",
+      "documentsOne": "Otro documento leído",
+      "readOn": "leído el {date}"
+    },
+    "toTheFinal": "Las rondas hasta la final",
+    "notRead": "Cómo se juega no se ha leído todavía",
+    "conditional": "{gives}, con condiciones",
+    "rounds": {
+      "qualifying": {
+        "two": "Rondas previas {from} y {to}",
+        "many": "Rondas previas {from} a {to}"
+      },
+      "preliminary": {
+        "two": "Rondas preliminares {from} y {to}",
+        "many": "Rondas preliminares {from} a {to}"
+      },
+      "round": {
+        "two": "Rondas {from} y {to}",
+        "many": "Rondas {from} a {to}"
+      },
+      "from": "De {from} a {to}",
+      "before": "Rondas previas"
+    },
+    "table": {
+      "final": "Tabla final",
+      "finalOf": "Suma todas las fases",
+      "year": "Tabla del año",
+      "average": "Promedio de {seasons} temporadas",
+      "perMatch": "Puntos por partido",
+      "halves": "Cada grupo conserva sus puestos",
+      "since": "Promedio solo desde {season}: {clubs}",
+      "adds": {
+        "everything": "Suma todos los partidos, también los de las eliminatorias",
+        "tables": "Suma los partidos de las tablas, no los de las eliminatorias",
+        "first": "Solo cuenta la primera fase de cada torneo"
+      }
+    },
+    "takers": {
+      "champion": "campeón del {of}",
+      "winner": "ganador del {of}",
+      "cup": "campeón de {cup}",
+      "best": {
+        "one": "el mejor sin plaza",
+        "many": "los {count} mejores sin plaza"
+      },
+      "continental": "Plazas internacionales",
+      "promotion": "Ascienden"
+    },
+    "notes": {
+      "conditional": "Con condiciones: depende de otros resultados o de requisitos del reglamento.",
+      "continental": "Las plazas internacionales pueden moverse de puesto: dependen también de otros resultados y de los requisitos de cada club.",
+      "shootout": "Si un partido de la tabla acaba empatado, ganar los penaltis da un punto más.",
+      "points": "La victoria da {win} puntos y el empate, {draw}."
+    },
+    "h2h": {
+      "all_played": "Los partidos entre los empatados cuentan cuando ya se han jugado todos.",
+      "equal_played": "Los partidos entre los empatados cuentan cuando todos han jugado entre sí las mismas veces.",
+      "upTo": "Los partidos entre los empatados solo cuentan si empatan {count} equipos como mucho."
+    },
+    "when": {
+      "range": "{from} – {to}",
+      "now": "Se juega ahora"
+    },
+    "sheet": {
+      "title": "La competición",
+      "official": "Nombre oficial",
+      "aka": "Otros nombres",
+      "organiser": "Organiza",
+      "confederation": "Confederación",
+      "division": "Nivel",
+      "divisionOf": "{n}.ª división",
+      "reservesLabel": "Filiales",
+      "reserves": {
+        "allowed": "Pueden jugarla",
+        "barred": "No pueden jugarla"
+      }
+    }
   },
   "coverage": {
     "title": "Qué datos tiene PrediGol",

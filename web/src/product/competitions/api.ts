@@ -5,6 +5,7 @@
 import { getJson } from "@/lib/api/v1/client";
 import type { Envelope } from "@/lib/api/v1/types";
 import type { Availability } from "@/lib/api/v1/types_availability";
+import type { CompetitionFormat } from "@/lib/api/v1/types_competition_format";
 import type { SeasonTables } from "@/lib/api/v1/types_season_tables";
 
 const MINUTE = 60_000;
@@ -28,5 +29,11 @@ export const competitionApi = {
     queryFn: () =>
       getJson<Envelope<SeasonTables | null>>(`/competitions/${id}/season-tables`, { season }),
     staleTime: 5 * MINUTE,
+  }),
+  /** UX-392: how it is played; null for a competition nobody has read about. Kept 10 min by the API, and it changes with a deploy only. */
+  format: (id: string) => ({
+    queryKey: ["v1", "competition-format", id],
+    queryFn: () => getJson<Envelope<CompetitionFormat | null>>(`/competitions/${id}/format`),
+    staleTime: 60 * MINUTE,
   }),
 };

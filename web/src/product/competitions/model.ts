@@ -10,8 +10,9 @@ import type {
   CoverageLevel,
   SeasonAvailability,
 } from "@/lib/api/v1/types_availability";
+import type { CompetitionFormat } from "@/lib/api/v1/types_competition_format";
 
-export const COMPETITION_TABS = ["table", "calendar", "leaders", "coverage"] as const;
+export const COMPETITION_TABS = ["table", "calendar", "leaders", "format", "coverage"] as const;
 export type CompetitionTab = (typeof COMPETITION_TABS)[number];
 
 export interface CompetitionModules {
@@ -45,6 +46,8 @@ export function competitionModules(
     leaders: boolean;
     /** The leaders are still on their way: nothing is said of them yet. */
     leadersPending?: boolean;
+    /** How it is played (UX-392): there is something to say, or it is still on its way - almost every competition has it. */
+    format?: boolean;
   },
 ): CompetitionModules {
   const base = familyLevel(c, "base");
@@ -56,8 +59,14 @@ export function competitionModules(
   tabs.push("calendar");
   if (has.leaders) tabs.push("leaders");
   else if (limited && !has.leadersPending) notOffered.push("leaders");
+  if (has.format) tabs.push("format");
   if (c) tabs.push("coverage");
   return { tabs, notOffered, level: c ? c.summary : null, label: c ? c.summary_label : null };
+}
+
+/** How a competition is played has something to say: not of the friendlies, nor of one with neither sheet nor regulation. */
+export function hasFormat(f: CompetitionFormat | null | undefined): boolean {
+  return !!f && f.format !== "friendlies" && (f.tournaments.length > 0 || f.format !== null);
 }
 
 /** The tab asked in the address when the page offers it; else the first one (the table, or the calendar). */
