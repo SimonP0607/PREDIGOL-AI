@@ -12,7 +12,7 @@ import { blockUnavailable } from "@/product/shared/availabilityState";
 import { UnavailableNotes } from "@/product/shared/Unavailable";
 import type { MatchCtx } from "../context";
 import { FormBlock, StandingsBlock } from "../ContextBlocks";
-import { eventKind, goalCredit, isScoring, type Goals, type StatRow } from "../model";
+import { eventKind, goalCredit, inPlay, isScoring, type Goals, type StatRow } from "../model";
 import { Block, StatBars, TeamsLegend } from "../ui";
 import { blockAllows, type MatchBlockKey } from "./coverage";
 import { t } from "./matchvizText";
@@ -41,7 +41,7 @@ export function actFacts(
     else if (kind === "red" || kind === "secondYellow") tally.red[e.side] += 1;
     else if (kind === "sub") tally.subs[e.side] += 1;
   }
-  const play = events.filter((e) => !(e.comments ?? "").toLowerCase().includes("shootout"));
+  const play = inPlay(events);
   const { credit, reliable } = goalCredit(play, score);
   let goals: Goals | null = score;
   if (reliable) {

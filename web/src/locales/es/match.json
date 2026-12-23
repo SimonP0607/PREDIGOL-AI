@@ -132,6 +132,10 @@
     "first": "Ida {score}",
     "global": "Global {score}",
     "advances": "Pasa {team}",
+    "champion": "Campeón: {team}",
+    "decides": "Decide {what}",
+    "decided": "Decidía {what}",
+    "theTitle": "el título",
     "by": {
       "extraTime": "tras tiempo extra",
       "penalties": "en penaltis",
@@ -346,6 +350,7 @@
     "divider": {
       "ht": "Descanso",
       "et": "Tiempo extra",
+      "pens": "Tanda de penaltis",
       "ft": "Final"
     },
     "comment": {
@@ -387,6 +392,8 @@
       "penalty": "Gol de penalti de {name}",
       "ownGoal": "Autogol de {name}",
       "missedPenalty": "Penalti fallado por {name}",
+      "kickScored": "Anota {name}",
+      "kickMissed": "Falla {name}",
       "yellow": "Amarilla a {name}",
       "red": "Roja a {name}",
       "secondYellow": "Doble amarilla a {name}",
@@ -632,7 +639,7 @@
     "askedNothing_other": "Se pidió al proveedor {count} veces y no devolvió predicción para este partido."
   },
   "venue": {
-    "capacity": "{n} espectadores",
+    "capacity": "aforo {n}",
     "surface": {
       "grass": "césped",
       "artificial_turf": "césped artificial",

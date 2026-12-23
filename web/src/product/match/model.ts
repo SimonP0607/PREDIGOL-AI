@@ -102,7 +102,6 @@ export function normalizeStatus(status: string): string {
 
 export const FINISHED_CODES: ReadonlySet<string> = new Set(["FT", "AET", "PEN"]);
 const AFTER_HALF_TIME = new Set(["HT", "2H", "ET", "BT", "P", "FT", "AET", "PEN"]);
-const EXTRA_TIME = new Set(["ET", "BT", "P", "AET", "PEN"]);
 
 // ── Live state ──────────────────────────────────────────────────────────────
 
@@ -183,13 +182,19 @@ export function reachedHalfTime(phase: Phase, status: string | null): boolean {
   return status !== null && AFTER_HALF_TIME.has(status);
 }
 
-export function reachedExtraTime(
+/**
+ * Was extra time played, as far as the match itself says so (UX-398): it ended after it, it is being played, or the score has a goal
+ * of it. A shoot-out alone does not say it: some cups go to it straight from the 90 minutes, and the provider fills a 0-0 for an
+ * extra time that was never played. The list of events then says «Tiempo extra» only where an event of the match is past the
+ * 90th minute (`timeline`).
+ */
+export function playedExtraTime(
   m: Pick<MatchSummary, "score" | "status_short">,
   status: string | null,
 ): boolean {
-  if (m.score && (m.score.et_home !== null || m.score.pen_home !== null)) return true;
-  if (EXTRA_TIME.has(m.status_short)) return true;
-  return status !== null && EXTRA_TIME.has(status);
+  const now = status ?? m.status_short;
+  if (m.status_short === "AET" || now === "AET" || now === "ET" || now === "BT") return true;
+  return m.score !== null && (m.score.et_home ?? 0) + (m.score.et_away ?? 0) > 0;
 }
 
 // ── Prices across bookmakers ────────────────────────────────────────────────
@@ -477,6 +482,25 @@ export function isScoring(kind: EventKind): boolean {
   return kind === "goal" || kind === "ownGoal" || kind === "penalty";
 }
 
+/**
+ * A kick of the shoot-out (UX-398). The provider files each one as a goal - «Penalty» or «Missed Penalty» - of the 120th minute, with
+ * «Penalty Shootout» as its comment and the round of the shoot-out as its added time (120+1', 120+2'...). It is no goal of the match:
+ * the header listed four penalties for a 1-0, the players of the line-ups got a goal each, and the running score no longer added up.
+ */
+export function isShootout(e: Pick<MatchEvent, "comments">): boolean {
+  return (e.comments ?? "").toLowerCase().includes("shootout");
+}
+
+/** The events of the match itself: everything but the kicks of the shoot-out. */
+export function inPlay<T extends Pick<MatchEvent, "comments">>(events: readonly T[]): T[] {
+  return events.filter((e) => !isShootout(e));
+}
+
+/** Did a kick of the shoot-out go in. */
+export function kickScored(e: Pick<MatchEvent, "type" | "detail">): boolean {
+  return eventKind(e) === "penalty";
+}
+
 function eventOrder(e: MatchEvent): number {
   return e.minute * 100 + (e.extra_minute ?? 0);
 }
@@ -490,12 +514,15 @@ export const other = (side: Side): Side => (side === "home" ? "away" : "home");
 /**
  * Which side each goal counts for. The provider files an own goal under one of the
  * two teams; which one is checked against the score. `reliable`: the goals add up to it.
+ * A kick of the shoot-out is not a goal and is never credited.
  */
 export function goalCredit(
   events: readonly MatchEvent[],
   score: Goals | null,
 ): { credit: Map<number, Side>; reliable: boolean } {
-  const scoring = chronological(events).filter((e) => e.side !== null && isScoring(eventKind(e)));
+  const scoring = chronological(inPlay(events)).filter(
+    (e) => e.side !== null && isScoring(eventKind(e)),
+  );
   const attempt = (ownGoalForOther: boolean) => {
     const credit = new Map<number, Side>();
     const tally: Goals = { home: 0, away: 0 };
@@ -537,17 +564,26 @@ export function subDirection(
 
 export type TimelineItem =
   | { kind: "event"; event: MatchEvent; running: Goals | null }
-  | { kind: "divider"; label: "ht" | "et" | "ft"; score: Goals | null };
+  /** A kick of the shoot-out, with the shoot-out's own count after it. */
+  | { kind: "kick"; event: MatchEvent; scored: boolean; running: Goals }
+  | { kind: "divider"; label: "ht" | "et" | "pens" | "ft"; score: Goals | null };
 
 /**
  * Events in order with the half-time, extra-time and full-time marks between them.
  * The running score is only attached when the goals add up to the known score.
+ *
+ * The shoot-out is told apart (UX-398): after the match's own events, a mark that opens it - with its result, the official one when
+ * the score has it and the count of its kicks while it is being taken - and then each kick, with who took it and the count after
+ * it. Its kicks open no extra time: «Tiempo extra» is said by an event of the match played after the 90th minute, or by whoever
+ * calls (`reachedExtraTime`, from `playedExtraTime`).
  */
 export function timeline(
   events: readonly MatchEvent[],
   opts: {
     score: Goals | null;
     halfTime: Goals | null;
+    /** The result of the shoot-out, once the score has it. */
+    shootout?: Goals | null;
     reachedHalfTime: boolean;
     reachedExtraTime: boolean;
     finished: boolean;
@@ -560,7 +596,7 @@ export function timeline(
   let htDone = false;
   let etDone = false;
   const ht = (): TimelineItem => ({ kind: "divider", label: "ht", score: opts.halfTime });
-  for (const e of chronological(events)) {
+  for (const e of chronological(inPlay(events))) {
     if (!htDone && e.minute > 45) {
       items.push(ht());
       htDone = true;
@@ -579,6 +615,16 @@ export function timeline(
   }
   if (!htDone && opts.reachedHalfTime) items.push(ht());
   if (!etDone && opts.reachedExtraTime) items.push({ kind: "divider", label: "et", score: null });
+  const kicks = chronological(events.filter(isShootout));
+  if (kicks.length > 0) {
+    const taken: Goals = { home: 0, away: 0 };
+    const rows: TimelineItem[] = kicks.map((e) => {
+      const scored = kickScored(e);
+      if (scored && e.side) taken[e.side] += 1;
+      return { kind: "kick", event: e, scored, running: { ...taken } };
+    });
+    items.push({ kind: "divider", label: "pens", score: opts.shootout ?? { ...taken } }, ...rows);
+  }
   if (opts.finished) items.push({ kind: "divider", label: "ft", score: opts.score });
   return opts.newestFirst ? items.reverse() : items;
 }

@@ -6,17 +6,22 @@
  * aggregate. A live match adds its own goals to what came before it; a finished one uses the API's aggregate; and who went
  * through is said only when the match is over and the API says the tie is decided - the page of a match not yet played never
  * carries it.
+ *
+ * UX-397 (the owner's yes of 23-dec-2026): in a final its winner is the champion («Campeón: Once Caldas · en penaltis»), never one who
+ * «pasa»; and under the round goes what the tie decides, when the competition's rules say it (`round_name`, IA-504 and IA-519).
  */
 import { t } from "@/lib/i18n";
+import type { MatchSummary, RoundDecides } from "@/lib/api/v1/types";
 import type { MatchTie, TieDecidedBy } from "@/lib/api/v1/types_center";
-import type { Goals, Phase } from "./model";
+import { roundDecides } from "@/product/shared/rounds";
+import { notPlayed, type Goals, type Phase } from "./model";
 
 export interface TieView {
   /** Where the match sits in its tie: "Ida", "Vuelta", "Repetición", "Partido 2 de la serie". */
   place: string | null;
   /** "Ida 0–1" before the match, "Global 1–2" while it is played and once it is over. */
   score: string | null;
-  /** Who went through, only for a match that is over and a tie that is decided. */
+  /** Who went through - the champion, in a final -, only for a match that is over and a tie that is decided. */
   outcome: string | null;
 }
 
@@ -81,13 +86,39 @@ function outcomeOf(
   tie: MatchTie,
   phase: Phase,
   names: { home: string; away: string },
+  stake: RoundDecides | null,
 ): string | null {
-  // A single match says who won by its own score and its penalties line; the tie matters where it takes several matches.
-  if (phase !== "finished" || tie.format === "single" || !tie.outcome) return null;
+  if (phase !== "finished" || !tie.outcome) return null;
+  const champion = stake === "title";
+  // A single match says who won by its own score and its penalties line; the tie matters where it takes several matches. A final
+  // names its champion either way.
+  if (tie.format === "single" && !champion) return null;
+  // `contradicted`: what came after disagrees with the winner on the pitch (an administrative decision). Nobody is called champion on it.
+  if (champion && tie.outcome.contradicted) return null;
   const team = names[tie.outcome.winner];
   const how = howOf(tie.outcome.decided_by);
-  const advances = t("match.tie.advances", { team });
-  return how ? `${advances} · ${how}` : advances;
+  const said = t(champion ? "match.tie.champion" : "match.tie.advances", { team });
+  return how ? `${said} · ${how}` : said;
+}
+
+/** Is the tie of a finished match over: decided, or with every match it plans already played. */
+function settled(tie: MatchTie | null | undefined): boolean {
+  return !tie || tie.state === "decided" || tie.played >= tie.legs;
+}
+
+/**
+ * «Decide quién juega los octavos de final», under the round of the header; «Decidía…» once the tie is over (the first leg of an open
+ * tie is over and still decides nothing). Nothing for a match that will not be played as it was, nor where the rules do not say it.
+ */
+export function decidesText(
+  m: Pick<MatchSummary, "round_name">,
+  phase: Phase,
+  tie: MatchTie | null | undefined,
+): string | null {
+  const what = roundDecides(m);
+  if (!what || (notPlayed(phase) && phase !== "postponed")) return null;
+  const over = phase === "finished" && settled(tie);
+  return t(over ? "match.tie.decided" : "match.tie.decides", { what });
 }
 
 export function tieView(
@@ -95,12 +126,14 @@ export function tieView(
   phase: Phase,
   live: Goals | null,
   names: { home: string; away: string },
+  /** What the tie is for (`round_name.decides`): a final names its champion. */
+  stake: RoundDecides | null = null,
 ): TieView | null {
   if (!tie) return null;
   const view: TieView = {
     place: placeOf(tie),
     score: scoreOf(tie, phase, live),
-    outcome: outcomeOf(tie, phase, names),
+    outcome: outcomeOf(tie, phase, names, stake),
   };
   return view.place || view.score || view.outcome ? view : null;
 }
