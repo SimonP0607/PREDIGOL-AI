@@ -70,6 +70,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: [extra_time, penalties]
           seeding: "3rd v 6th and 4th v 5th, at the ground of the 3rd and of the 4th (art. 10.7/1)"
         note: "The provider lists no play-off round yet; the labels are the ones expected. A draw goes to 30 minutes of extra time, then penalties (art. 10.8)."
@@ -80,6 +82,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: higher_seed
           level: [extra_time, penalties]
           seeding: "the two first-round winners, at the ground of the higher placed in the league table (art. 10.7/2); the winner is the third club promoted (art. 10.7/3)"
         note: "The provider lists no play-off round yet; the labels are the ones expected. Same tie rule as the first round (art. 10.8)."

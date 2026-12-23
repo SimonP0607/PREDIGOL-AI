@@ -76,6 +76,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: neutral
           level: [penalties]
           seeding: "QF1 1st v 8th, QF2 4th v 5th, QF3 2nd v 7th, QF4 3rd v 6th of the first stage; grounds to be set by the league (schedule)."
         note: "20-21 March 2027. No extra time. Label expected, not yet used by the provider."
@@ -87,6 +89,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
+          home: neutral
           level: [penalties]
           seeding: "Winner of QF1 v winner of QF2, winner of QF3 v winner of QF4; grounds to be set by the league (schedule)."
         note: "One match each, 25 March 2027. No extra time in any knock-out round. Label expected, not yet used by the provider."
@@ -98,6 +102,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [penalties]
           seeding: "The two semi-final winners; ground to be set by the league (schedule)."
         note: "One match, 29 March 2027. No extra time in any knock-out round. Label expected, not yet used by the provider."

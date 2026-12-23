@@ -45,6 +45,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: draw
+          home: higher_seed
           level: [aggregate, away_goals, extra_time, penalties]
           seeding: "11 matchups drawn (R1-1 to R1-11); the 11 best placed in Concacaf's Club Rankings before the draw host the second leg (12.5)"
         note: "12.10.3: aggregate, then away goals scored in regulation time, then two periods of 15 minutes (away goals count no more), then penalties. The provider labelled Round One 'Round of 32' in 2026 and has no 2027 season yet: all labels of this file are the ones expected from its 2026 season. 2-25 February 2027 (art. 2)."
@@ -56,6 +58,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: bracket
+          home: higher_seed
           level: [aggregate, away_goals, extra_time, penalties]
           seeding: "the 5 clubs with a bye and the winners of the 3 Round One matchups of the top 3 seeds host the second leg; the other Round One winners host the first (12.6)"
         note: "9-18 March 2027 (art. 2). Label expected."
@@ -67,6 +71,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          home: higher_seed
           level: [aggregate, away_goals, extra_time, penalties]
           seeding: "the best four by the ranking of art. 12.11 over the round of 16 (Round One not counted) host the second leg (12.7)"
         note: "6-15 April 2027 (art. 2). Label expected."
@@ -78,6 +83,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          home: higher_seed
           level: [aggregate, away_goals, extra_time, penalties]
           seeding: "the best two by the ranking of art. 12.11 over the round of 16 and the quarterfinals host the second leg (12.8)"
         note: "27 April to 6 May 2027 (art. 2). Label expected."
@@ -89,6 +95,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: higher_seed
           level: [extra_time, penalties]
           seeding: "hosted by the better club by the ranking of art. 12.11 over the round of 16, quarterfinals and semifinals; Concacaf may choose a neutral venue (12.9)"
         note: "12.10.4: no away goals; two periods of 15 minutes, then penalties. Saturday 5 June 2027 (art. 2). Label expected."

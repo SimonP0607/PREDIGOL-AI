@@ -96,6 +96,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_seed
           level: [aggregate, extra_time, penalties]
           seeding: "7th v 10th and 8th v 9th of the regular phase; the higher placed club at home in the second leg (Příloha II)"
         note: "Rozpis 2.5.2: extra time of 2 x 15 minutes in the second leg. The losers finish 9th and 10th by regular-phase place (3.3). Label as the provider used it in 2025/26 (4 matches, 2-10 May 2026)."
@@ -107,6 +109,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          home: higher_seed
           level: [aggregate, extra_time, penalties]
           seeding: "the two semi-final winners; the club higher in the regular phase at home in the second leg (Příloha II)"
         note: "Rozpis 2.5.2, 3.4: the winner finishes 7th, the loser 8th. Label as the provider used it in 2025/26 (2 matches, 16-23 May 2026)."
@@ -118,6 +121,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: fixed
           level: [aggregate, extra_time, penalties]
           seeding: "14th v 3rd of the Chance Národní Liga (second leg at the 14th) and 15th v 2nd (second leg at the 2nd of the Chance Národní Liga) (Příloha II)"
         note: "Rozpis 2.6, 3.7: extra time of 2 x 15 minutes in the second leg; the winners play in the 1. liga. 3 and 6 June 2027 (framework calendar, Příloha VII). A club that gives up its place is not replaced (3.8); B teams are left out of the second division's order, with exceptions (3.16-3.17). Label as the provider used it in 2025/26 (4 matches, 26-31 May 2026)."

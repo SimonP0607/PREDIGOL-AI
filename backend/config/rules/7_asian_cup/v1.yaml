@@ -85,6 +85,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
           level: [extra_time, penalties]
           seeding: "fixed (9.8): 2A v 2C, 1D v 3B/E/F, 1B v 3A/C/D, 1F v 2E, 1C v 3A/B/F, 1E v 2D, 1A v 3C/D/E, 2B v 2F (R16-1 to R16-8); which third meets which winner depends on the four groups they come from (table of 9.9)"
         note: "10.1: two periods of 15 minutes, then penalties. Label expected, not yet used by the provider for season 2027."
@@ -96,6 +97,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
           level: [extra_time, penalties]
           seeding: "fixed: winners R16-1 v R16-2, R16-3 v R16-4, R16-5 v R16-6, R16-7 v R16-8 (9.10)"
         note: "Label expected, not yet used by the provider for season 2027."
@@ -107,6 +109,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
           level: [extra_time, penalties]
           seeding: "fixed: winner QF1 v winner QF2, winner QF3 v winner QF4 (9.11)"
         note: "Label expected, not yet used by the provider for season 2027."

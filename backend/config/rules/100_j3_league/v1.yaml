@@ -77,6 +77,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: [better_league_position]
           seeding: "Semi-finals 3rd v 6th and 4th v 5th, then a final; every match at the higher-placed J3 club (art. 3(1))."
         note: "Labels expected, not yet used by the provider for this season. 90 minutes, no extra time: a draw goes to the higher-placed J3 club (art. 6). Fewer eligible clubs: byes as in art. 3(2)-(4); if neither top-two club holds a licence, both semi-final winners go up (art. 3(5))."
@@ -87,6 +89,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_division
           level: [points_over_legs, aggregate, extra_time, penalties]
           seeding: "J3 club (20th or 19th) v JFL runner-up; first leg at the JFL club, second at the J3 club (art. 3)."
         note: "Labels expected; the provider may not list these matches under J3 at all. Art. 7 counts wins over the two legs (equivalent to points over two legs), then goal difference over both, then 30 minutes extra time and penalties after the second leg."

@@ -47,6 +47,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "113 clubs enter: 42 of the district and regional associations, 52 of the Campeonato de Portugal, 19 of the Liga 3; 19 of the 113 get a bye by lot (art. 15.2); ten geographical series, the club drawn first at home (CO 72, points 3-5)"
         note: "94 clubs, 47 ties (the schema's team count stops at 80). Art. 13.2-13.3: two periods of 15 minutes, then penalties."
@@ -58,6 +60,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: lower_division
           level: [extra_time, penalties]
           seeding: "the 47 winners, the 19 clubs with a bye and the 14 II Liga clubs not in UEFA competitions, who all play away (CO 72, points 6-7; art. 15.3)"
         note: "Art. 13.2-13.3. The provider's label says 128; the round has 80 clubs."
@@ -69,6 +72,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: lower_division
           level: [extra_time, penalties]
           seeding: "the 40 winners and the 14 I Liga clubs not in UEFA competitions, who all play away (CO 72, points 8-9; art. 15.4)"
         note: "Art. 13.2-13.3. The provider's label says 64; the round has 54 clubs."
@@ -80,6 +84,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "the 27 winners and the 5 clubs in UEFA competitions (4 of the I Liga, 1 of the II Liga); the I Liga ones cannot meet (CO 72, points 10-11; art. 15.5)"
         note: "Art. 13.2-13.3."
@@ -91,6 +96,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "the 16 winners, drawn (CO 72, point 12)"
         note: "Art. 13.2-13.3."
@@ -102,6 +108,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "the 8 winners; ties 1 to 4 drawn on 21-12-2026"
         note: "Art. 13.2-13.3. Label expected, not yet used by the provider. 2-4 February 2027."
@@ -113,6 +120,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
+          home: neutral
           level: [extra_time, penalties]
           seeding: "neutral ground; drawn on 21-12-2026: winner of quarter-final 3 v winner of 1, winner of 2 v winner of 4"
         note: "One match: CO 72 counts 2 games for the 4 clubs, and the FPF page of 21-12-2026 says single match on neutral ground. Art. 13.2-13.3. Label expected, not yet used by the provider. 22-23 May 2027."

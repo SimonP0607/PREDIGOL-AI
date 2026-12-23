@@ -58,6 +58,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_seed
           level: [aggregate, extra_time, penalties]
           seeding: "9th v 4th of League Two (9th at home in the 2nd leg) and 2nd v 3rd of League Two (2nd at home in the 2nd leg), C32.1-C32.2"
         note: "C32.5: extra time is 30 minutes, after the second leg. The play-offs start on 4 May 2027 (SPFL key dates). Label as the provider used it in 2025/26 (4 matches, 5-9 May 2026)."
@@ -69,6 +71,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          home: higher_seed
           level: [aggregate, extra_time, penalties]
           seeding: "the two semi-final winners; the club higher in the League is at home in the 2nd leg (C32.4)"
         note: "C32.5, as the semi-finals. The winner plays in League One next season, the losers of all the ties in League Two (C32.6-C32.7). Label as the provider used it in 2025/26 (2 matches, 12-15 May 2026)."

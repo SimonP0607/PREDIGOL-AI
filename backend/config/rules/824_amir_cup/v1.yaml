@@ -61,6 +61,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
           level: [penalties]
           seeding: "Fixed by the final second-division table of 2025/26: 1st v 8th, 2nd v 7th, 3rd v 6th, 4th v 5th. Lusail v Al Bidda, Al Kharaitiyat v Al Waab, Al Markhiya v Al Khor, Muaither v Mesaimeer."
         note: "4 ties, 1 and 2 January 2027: the provider's label says 32, the round has 8 clubs. Notice of 16 December 2026: level at the end of normal time, penalties straight away."

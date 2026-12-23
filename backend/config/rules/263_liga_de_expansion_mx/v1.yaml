@@ -45,7 +45,7 @@ tournaments:
         format: knockout
         rounds: ["Apertura - Quarter-finals", "Apertura - Semi-finals"]
         schedule: ties
-        knockout: {legs: 2, level: [aggregate, better_league_position], seeding: "1v8, 2v7, 3v6, 4v5 by the Tabla General de Calificación; semi-finals re-seeded by it, 1v4 and 2v3 (arts. 30-31)"}
+        knockout: {legs: 2, pairing: by_rank, level: [aggregate, better_league_position], seeding: "1v8, 2v7, 3v6, 4v5 by the Tabla General de Calificación; semi-finals re-seeded by it, 1v4 and 2v3 (arts. 30-31)"}
       - key: final
         name: Gran Final
         format: knockout
@@ -72,7 +72,7 @@ tournaments:
         format: knockout
         rounds: ["Clausura - Quarter-finals", "Clausura - Semi-finals"]
         schedule: ties
-        knockout: {legs: 2, level: [aggregate, better_league_position], seeding: "as in the Apertura (arts. 30-31)"}
+        knockout: {legs: 2, pairing: by_rank, level: [aggregate, better_league_position], seeding: "as in the Apertura (arts. 30-31)"}
         note: "Labels expected, as the provider's Apertura ones: it lists only the 15 matchdays of the Clausura so far."
       - key: final
         name: Gran Final

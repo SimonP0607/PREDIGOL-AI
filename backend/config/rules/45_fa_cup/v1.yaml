@@ -54,6 +54,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [replay]
           seeding: "Geographical draw (rules 42.2, 47): the 136 Preliminary Round winners and the 88 clubs exempt to this round; club drawn first at home."
         note: "112 ties, 224 clubs. Rule 86: a draw is replayed, with no extra time in the first match."
@@ -74,6 +76,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [replay]
           seeding: "Geographical draw (rules 42.2, 47): the 112 winners of the round before and the 48 clubs exempt to this round; club drawn first at home."
         note: "80 ties, 160 clubs. Rule 86: a draw is replayed, with no extra time in the first match."
@@ -95,6 +99,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [replay]
           seeding: "Geographical draw (rules 42.2, 47) of the 80 winners of the round before; club drawn first at home."
         note: "40 ties. Rule 86: a draw is replayed, with no extra time in the first match."
@@ -116,6 +122,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [replay]
           seeding: "Geographical draw (rules 42.2, 47): the 40 winners of the round before and the 24 clubs exempt to this round; club drawn first at home."
         note: "32 ties, the last round with replays (rule 86). Its 32 winners go to the Competition Proper (rule 44.2)."
@@ -137,6 +145,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "Draw (rule 47): the 32 qualifiers and the 48 exempt clubs of League One and League Two; club drawn first at home."
         note: "40 ties. Rules 86-87: no replays from this round on."
@@ -148,6 +158,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "Draw of the 40 winners (rule 47); club drawn first at home."
         note: "20 ties: the provider's label says 128, the round has 40 clubs."
@@ -159,6 +171,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "Draw (rule 47): the 20 winners and the 44 exempt clubs of the Premier League and the Championship; club drawn first at home."
         note: "32 ties."
@@ -170,6 +184,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "Draw of the 32 winners (rule 47); club drawn first at home."
         note: "Label expected, not yet used by the provider (13 February 2027)."
@@ -181,6 +197,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "Draw of the 16 winners (rule 47); club drawn first at home."
         note: "Label expected, not yet used by the provider (6 March 2027)."
@@ -192,6 +210,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: draw
           level: [extra_time, penalties]
           seeding: "Draw of the 8 winners (rule 47); club drawn first at home."
         note: "Label expected, not yet used by the provider (3 April 2027)."
@@ -203,6 +223,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: neutral
           level: [extra_time, penalties]
           seeding: "Draw (rule 47); venues selected by the FA (rule 72)."
         note: "Label expected, not yet used by the provider (24 April 2027)."
@@ -214,6 +236,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "The two semi-final winners; venue selected by the FA (rule 72)."
         note: "Label expected, not yet used by the provider (22 May 2027)."

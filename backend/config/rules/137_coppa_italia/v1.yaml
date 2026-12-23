@@ -53,6 +53,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
+          home: higher_seed
           level: [penalties]
           seeding: "21.3.1-21.3.2: positions 37-40 (promoted to Serie B) at home against 41-44 (the Serie C clubs); pairings fixed by the bracket."
         note: "4 ties: the provider's label says 128, the round has 8 clubs. No extra time."
@@ -64,6 +66,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
+          home: higher_seed
           level: [penalties]
           seeding: "21.3.1, 21.3.3: positions 9-24 at home against 25-36 and the 4 preliminary winners; pairings fixed by the bracket."
         note: "16 ties: the provider's label says 64, the round has 32 clubs. No extra time."
@@ -75,6 +79,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
+          home: higher_seed
           level: [penalties]
           seeding: "21.3.4: the 16 winners, paired by the bracket; the lower number at home."
         note: "8 ties: the provider's label says 32, the round has 16 clubs. No extra time."
@@ -86,6 +92,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
+          home: higher_seed
           level: [penalties]
           seeding: "21.3.1, 21.3.5: the 8 seeds (1 the cup holder, 2 the Serie A champion or the runner-up if it is the same club, then by league place), who cannot meet each other here, at home against the 8 winners; pairings fixed by the bracket."
         note: "8 ties. No extra time."
@@ -97,6 +105,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: bracket
+          home: higher_seed
           level: [penalties]
           seeding: "21.3.6: paired by the bracket; the lower number at home."
         note: "4 ties, 3 and 10 February 2027. No extra time."
@@ -108,6 +118,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: bracket
+          home: higher_seed
           level: [aggregate, extra_time, penalties]
           seeding: "21.3.7: paired by the bracket; the lower number at home in the second leg."
         note: "Total goals over the two matches, then two periods of 15 minutes, then penalties; no away-goals criterion. Label expected, not yet used by the provider (3 March and 21 April 2027)."
@@ -119,6 +131,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "21.3.8: in principle at the Stadio Olimpico in Rome, or where the League Council decides; the nominal home side is drawn."
         note: "Two periods of 15 minutes, then penalties. Label expected, not yet used by the provider (19 May 2027)."

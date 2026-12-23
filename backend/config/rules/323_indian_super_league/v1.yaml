@@ -52,7 +52,7 @@ tournaments:
         rounds: ["Qualifying Finals", "Knockout*", "Knock-out*", "Quarter-finals"]
         teams: 4
         schedule: ties
-        knockout: {legs: 1, level: [], seeding: "3rd v 6th and 4th v 5th, at the better placed club"}
+        knockout: {legs: 1, pairing: by_rank, home: higher_seed, level: [], seeding: "3rd v 6th and 4th v 5th, at the better placed club"}
         note: "24 and 25 April 2027. The provider's label in 2023/24 and 2024/25: «Qualifying Finals»."
       - key: semi_finals
         name: Semi-finals

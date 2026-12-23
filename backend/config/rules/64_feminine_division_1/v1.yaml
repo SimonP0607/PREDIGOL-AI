@@ -56,6 +56,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: [extra_time, penalties]
           seeding: "1st v 4th and 2nd v 3rd, at the better placed club of the regular season (305.1.2)"
         note: "Labels expected: the provider lists only the regular season so far. Week-end of 15-05-2027."
@@ -66,6 +68,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: higher_seed
           level: [extra_time, penalties]
           seeding: "the two semi-final winners, at the better placed club of the regular season (305.1.2)"
         note: "Labels expected: the provider lists only the regular season so far. Week-end of 05-06-2027. The winner is the champion and takes UEFA place 1 (305.1.3)."

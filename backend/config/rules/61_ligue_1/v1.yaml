@@ -47,6 +47,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
           level: [aggregate]
           seeding: "16th of Ligue 1 v winner of the Ligue 2 play-offs (3rd-5th), art. 519"
         note: "The provider labels these matches 'Final'. What decides a level aggregate is in art. 519 ter, not read: only the aggregate is coded."

@@ -39,6 +39,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "the 10 winners of the preliminary rounds, 18 Highland League clubs and 32 Lowland League clubs (16 East, 16 West); open draw (rules 8.2, 9.2)"
         note: "Rule 21.1: two periods of 15 minutes, then penalties. 30 ties, 3 October 2026."
@@ -50,6 +51,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "the 30 winners and the 10 League Two clubs; open draw (rules 8.3, 9.3)"
         note: "Rule 21.1. The provider's label says 128; the round has 40 clubs. 24 October 2026."
@@ -61,6 +63,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "the 20 winners, the 10 League One clubs and the 10 Championship clubs; open draw (rules 8.4, 9.4)"
         note: "Rule 21.1. The provider's label says 64; the round has 40 clubs. 28 November 2026."
@@ -72,6 +75,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "the 20 winners and the 12 Premiership clubs; open draw (rule 9.5)"
         note: "Rule 21.1. 16 January 2027."
@@ -83,6 +87,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "open draw (rule 9.5)"
         note: "Rule 21.1. Label expected, not yet used by the provider. 6 February 2027."
@@ -94,6 +99,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
           level: [extra_time, penalties]
           seeding: "open draw (rule 9.5)"
         note: "Rule 21.1. Label expected, not yet used by the provider. 6 March 2027."
@@ -105,6 +111,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: draw
+          home: neutral
           level: [extra_time, penalties]
           seeding: "open draw (rule 9.5); venues set by the Scottish FA Board (10.2)"
         note: "Rule 21.2. Label expected, not yet used by the provider. 17-18 April 2027."
@@ -116,6 +124,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          home: neutral
           level: [extra_time, penalties]
           seeding: "the winner of the semi-final drawn first is the home club (19.5); venue set by the Scottish FA Board (10.2)"
         note: "Rule 21.3. Label expected, not yet used by the provider. 22 May 2027."

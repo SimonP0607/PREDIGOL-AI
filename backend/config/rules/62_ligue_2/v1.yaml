@@ -52,6 +52,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: higher_seed
           level: [penalties]
           seeding: "Round 1: 4th v 5th at the 4th; round 2: that winner at the 3rd. Single matches; level after normal time goes straight to penalties (art. 519 ter 1)"
         note: "The provider does not list these rounds yet; the labels are the ones expected. The winner plays the Ligue 1 barrage, which the provider files under Ligue 1."
@@ -62,6 +64,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
+          home: higher_division
           level: [aggregate, extra_time, penalties]
           seeding: "16th of Ligue 2 v winner of the Ligue 3 accession play-off; first leg at the Ligue 3 club, return at the Ligue 2 club (arts. 519 bis, 519 ter 2)"
         note: "The provider does not list these matches yet; the labels are the ones expected. Extra time is two periods of 15 minutes in the return leg."

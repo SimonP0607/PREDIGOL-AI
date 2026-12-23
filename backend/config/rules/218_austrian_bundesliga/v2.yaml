@@ -97,6 +97,8 @@ tournaments:
         schedule: ties
         knockout:
           legs: 1
+          pairing: by_rank
+          home: fixed
           level: [extra_time, penalties]
           seeding: "1st of the Qualifikationsgruppe at home v 4th of the Meistergruppe, or v its 5th if the ÖFB Cup winner finishes 1st-4th there; if the 1st of the Qualifikationsgruppe is the cup winner, its 2nd plays, at home, v the 4th (BL1 § 3c (4)-(5))"
         note: "BL1 § 3c (1)-(2): extra time is 2 x 15 minutes. On 25 May 2027 in the Rahmenterminplan. Label as the provider used it in 2025/26 (1 match, 19 May 2026)."
@@ -108,6 +110,7 @@ tournaments:
         schedule: ties
         knockout:
           legs: 2
+          pairing: by_rank
           level: [aggregate, extra_time, penalties]
           seeding: "3rd of the Meistergruppe, or its 4th if the ÖFB Cup winner finishes 1st-3rd there, v the winner of the semi-final (BL1 § 3c (4)-(5)); the 3rd says who is at home in the first leg (§ 3c (4) b))"
         note: "BL1 § 3c (3): extra time is 2 x 15 minutes, in the second leg. On 28 and 31 May 2027 in the Rahmenterminplan. Label as the provider used it in 2025/26 (2 matches, 22-25 May 2026)."
