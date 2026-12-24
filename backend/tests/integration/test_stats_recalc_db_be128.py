@@ -66,9 +66,14 @@ def test_only_the_seasons_with_a_finished_match_that_brought_something_new(db: p
     _match(cur, seed, live, 5, S - timedelta(minutes=50), result_at=None, player_at=after)
     long_ago = _season(cur, 6)
     _match(cur, seed, long_ago, 6, S - recalc.LOOKBACK - timedelta(days=1), result_at=before, player_at=after)
+    turned, turned_before = _season(cur, 7), _season(cur, 8)   # their lists were found to be the other way round (BE-136)
+    for n, (cs, at) in enumerate(((turned, after), (turned_before, before)), start=7):
+        cur.execute("INSERT INTO core.side_corrections (fixture_id, source, block, reason, men, apart, known_from, version, built_at) "
+                    "VALUES (%s, 'api-football', 'statistics', 'matches', 22, 22, %s, 'sides-v2', %s)",
+                    (_match(cur, seed, cs, n, S - timedelta(hours=5), result_at=before, player_at=before), S - timedelta(hours=5), at))
     found = recalc.seasons_since(db, S, S + timedelta(minutes=40))
-    mine = {players, team, result, old, live, long_ago}
-    assert found & mine == {players, team, result}, "a match in play, a match with nothing new and one too old do not count"
+    mine = {players, team, result, old, live, long_ago, turned, turned_before}
+    assert found & mine == {players, team, result, turned}, "a match in play, a match with nothing new and one too old do not count"
 
 
 def test_a_season_too_big_for_a_short_pass_waits_for_the_night(db: psycopg.Connection[Any], seed: Seed,

@@ -81,10 +81,11 @@ class PickWhy(Contract):
 
     verdict: Literal["explicable", "en_conflicto", "sin_respaldo"] | None = Field(
         description="The verdict of the kept explanation; null when none was kept for this pick yet.")
-    es: str | None = Field(default=None, description="At most two sentences: the football fact in favour and what weighs against.")
+    es: str | None = Field(default=None, description=(
+        "IA-541: one sentence - the football fact of most weight in the pick's favour. What weighs against is told in `full`."))
     en: str | None = Field(default=None)
     facts: list[str] = Field(default_factory=list, description="The plan's fact ids the sentences rest on.")
-    against: bool = Field(default=False, description="Whether a contrary fact is told.")
+    against: bool = Field(default=False, description="Whether the plan holds a contrary fact (told in `full`, not on the card).")
     no_statistics: bool = Field(default=False, description=(
         "IA-296: the explanation had no usable statistic of the two teams (a document after the cut-off, too few matches, no league "
         "reference). With «sin_respaldo» it means the data are not enough to judge - not that nothing backs the pick - and the rule "

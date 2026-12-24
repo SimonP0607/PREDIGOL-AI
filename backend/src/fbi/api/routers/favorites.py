@@ -80,7 +80,7 @@ SELECT p.id, p.name, p.position, latest.team
   FROM core.players p
   LEFT JOIN LATERAL (
         SELECT t.name AS team
-          FROM core.fixture_lineup_players lp
+          FROM core.fixture_lineup_players_sided lp
           JOIN core.fixtures f ON f.id = lp.fixture_id
           JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
           JOIN core.competitions c ON c.id = cs.competition_id
@@ -103,7 +103,7 @@ SELECT c.id, c.name, c.position, latest.team
   FROM cand c
   CROSS JOIN LATERAL (
         SELECT t.name AS team
-          FROM core.fixture_lineup_players lp
+          FROM core.fixture_lineup_players_sided lp
           JOIN core.fixtures f ON f.id = lp.fixture_id
           JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
           JOIN core.competitions co ON co.id = cs.competition_id
@@ -144,7 +144,7 @@ valid AS (
       FROM ranked r
       CROSS JOIN LATERAL (
             SELECT CASE lp.team_side WHEN 'home' THEN rc.home_team_id ELSE rc.away_team_id END AS team_id
-              FROM core.fixture_lineup_players lp
+              FROM core.fixture_lineup_players_sided lp
               JOIN recent rc ON rc.id = lp.fixture_id
              WHERE lp.provider_player_id = r.provider_player_id
              ORDER BY rc.kickoff_at DESC LIMIT 1) latest

@@ -699,7 +699,7 @@ its shared hash table in dynamic shared memory - /dev/shm, which is 64 MB in a D
 ``shm_size``. From 6 Oct 2026 19:44 UTC the tables outgrew it and every sweep failed with DiskFull ("could not
 resize shared memory segment ... No space left on device"), so Data Quality stopped being refreshed. A serial plan
 needs no such segment. Measured on the machine that day: the parallel sweep failed after 5 s, the serial one
-finished in 8.9 s. (deploy/primary/docker-compose.yml gives the server 512 MB of /dev/shm all the same.)"""
+finished in 8.9 s. (deploy/vps/docker-compose.yml gives the server 512 MB of /dev/shm all the same.)"""
 
 
 def sweep_connection(url: str) -> psycopg.Connection:

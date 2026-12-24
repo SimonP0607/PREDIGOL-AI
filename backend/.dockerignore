@@ -19,3 +19,8 @@ data/archive
 data/backups
 **/.env
 deploy
+# Nothing the image runs reads the tests or the documents: 46 MB on 24-dec-2026 (OPS-033). Except the provider's catalogues of bets, which
+# scripts.load_bet_catalogue loads from inside the container. tests/unit/test_image_context_ops033.py holds this.
+tests
+docs/*
+!docs/api-football

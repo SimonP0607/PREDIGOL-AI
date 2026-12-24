@@ -30,7 +30,7 @@ describe("C-16 types", () => {
 
   test("1.1.0: a season carries its phases and a match the phase that graded it (PM-02-07)", () => {
     const comp = competitionExample as unknown as Availability;
-    expect(comp.contract_version).toBe("1.2.0");
+    expect(comp.contract_version).toBe("1.3.0");
     const phases = comp.competitions[0]?.seasons[0]?.phases ?? [];
     expect(phases.map((p) => p.phase)).toEqual(["previa", "liga_o_grupos"]);
     expect(phases[0]?.data.find((c) => c.key === "corners")?.level).toBe("C");

@@ -13,6 +13,7 @@ import pytest
 
 from fbi.people import caps as cp
 from fbi.people import player_history as ph
+from fbi.people import side_corrections, sides
 from fbi.people import spells as sp
 from tests.integration.conftest import Seed
 from tests.integration.helpers import scalar
@@ -483,7 +484,7 @@ def test_the_counts_of_recent_caps_say_how_many_have_a_club_and_the_audit_only_l
 
     world.db.execute("DELETE FROM core.player_spells WHERE provider_player_id = %s", (with_club,))
     found = ph.audit(world.db)
-    assert found["pass_would_write"] == {"spells": 1, "spells_deleted": 0, "caps": 0, "caps_deleted": 0} and found["phantoms"] == 1
+    assert found["pass_would_write"] == NOTHING | {"spells": 1} and found["phantoms"] == 1
     assert world.spells(with_club) == [], "the audit only looks"
 
 
@@ -536,7 +537,7 @@ def test_when_the_squad_sheet_and_the_statistics_disagree_about_the_side_the_sta
     report = ph.build(world.db, apply=True, players=[p, p])
     assert [(row[1], row[6]) for row in world.spells(p)] == [(world.provider(b), 1)], "(measured: they are right in 97.7 % of the disagreements)"
     assert report.players == 1, "a player asked for twice is looked at once"
-    assert (report.sheets_crossed, report.sheets_doubtful) == (0, 1), "one man apart in a sheet of one man: in doubt, not crossed"
+    assert turned(report) == ({}, 1), "one man apart in a sheet of one man: in doubt, not the other way round"
 
 
 def test_two_moves_to_different_clubs_on_one_day_leave_a_streak_of_no_days_that_is_counted_and_not_written(world: World) -> None:
@@ -657,7 +658,13 @@ def test_a_person_at_the_console_waits_for_the_lock_and_gives_up_after_a_while(
     assert not ph.build(world.db, apply=True, wait=True, players=[1]).skipped_locked, "nobody holds it any more"
 
 
-# ── which side a man was on: the statistics win, and a pair of squad sheets the provider crossed is turned round ───────────
+# ── which side a man was on: the statistics win, and a list the provider gave the other way round is read as it should be ──────────
+#    (how those lists are found and kept is in test_side_corrections.py)
+
+
+def turned(report: ph.BuildReport) -> tuple[dict[str, int], int]:
+    """(the lists that are the other way round, the matches in doubt) a pass found."""
+    return dict(report.sides.turned), report.sides.doubtful
 
 
 def crossed_match(world: World, home: int, away: int, day: int, *, home_men: list[int], away_men: list[int], home_bench: int | None = None,
@@ -686,9 +693,10 @@ def test_a_match_whose_squad_sheets_the_provider_crossed_is_read_the_right_way_r
     everyone = [*ours, *theirs, our_bench, their_bench]
 
     dry = ph.build(world.db, players=everyone)
-    assert (dry.sheets_crossed, dry.sheets_doubtful, dry.men_nowhere) == (2, 0, 0), "both sheets of the match, and only those"
+    assert (*turned(dry), dry.men_nowhere) == ({sides.LINEUPS: 1}, 0, 0), "the sheets of that match, and only those"
+    assert (dry.sides.looked_at, dry.sides.written) == (3, 1) and side_corrections.never_built(world.db), "(a dry run writes nothing)"
     report = ph.build(world.db, apply=True, players=everyone)
-    assert report.sheets_crossed == 2 and report.spells_written == len(everyone)
+    assert turned(report) == ({sides.LINEUPS: 1}, 0) and report.spells_written == len(everyone)
     for p in ours:
         assert [(row[1], row[3], row[4], row[6]) for row in world.spells(p)] == [(world.provider(a), d(1), None, 3)]
     for p in theirs:
@@ -696,17 +704,17 @@ def test_a_match_whose_squad_sheets_the_provider_crossed_is_read_the_right_way_r
     assert [(row[1], row[6]) for row in world.spells(our_bench)] == [(world.provider(a), 3)], "a bench the statistics never name follows its sheet"
     assert [(row[1], row[6]) for row in world.spells(their_bench)] == [(world.provider(b), 3)]
     quiet = ph.build(world.db, apply=True, players=everyone)
-    assert not quiet.changed and quiet.sheets_crossed == 2, "a second pass writes nothing"
-    assert ph.build(world.db, apply=True, players=[ours[0]]).sheets_crossed == 2, "the matches of the players asked for are looked at whole"
+    assert not quiet.changed and turned(quiet) == ({sides.LINEUPS: 1}, 0), "a second pass writes nothing"
+    assert turned(ph.build(world.db, apply=True, players=[ours[0]])) == ({sides.LINEUPS: 1}, 0), "the matches of the players asked for are looked at whole"
 
 
 def test_a_sheet_with_too_few_men_in_the_statistics_is_not_turned_round_on_so_little(world: World) -> None:
     a, b = world.team("Alpha FC", False), world.team("Beta FC", False)
-    ours, theirs = [world.player() for _ in range(4)], [world.player() for _ in range(4)]
+    ours, theirs = [world.player() for _ in range(2)], [world.player() for _ in range(2)]
     our_bench, their_bench = world.player(), world.player()
     crossed_match(world, a, b, 5, home_men=ours, away_men=theirs, home_bench=our_bench, away_bench=their_bench)
     report = ph.build(world.db, apply=True, players=[*ours, *theirs, our_bench, their_bench])
-    assert (report.sheets_crossed, report.sheets_doubtful) == (0, 2), "four men are too few: both sheets are in doubt"
+    assert turned(report) == ({}, 1), "four men in both lists of the match are too few: it is in doubt"
     # the men the statistics name are where the statistics say; the benches, of whom nothing else is known, follow their sheets
     assert all([(row[1], row[6]) for row in world.spells(p)] == [(world.provider(a), 1)] for p in ours)
     assert all([(row[1], row[6]) for row in world.spells(p)] == [(world.provider(b), 1)] for p in theirs)
@@ -724,7 +732,7 @@ def test_a_sheet_that_half_agrees_with_the_statistics_is_not_turned_round(world:
     bench = world.player()
     world.lineup(fid, "home", [(bench, False)])
     report = ph.build(world.db, apply=True, players=[*men, bench])
-    assert (report.sheets_crossed, report.sheets_doubtful) == (0, 1)
+    assert turned(report) == ({}, 1)
     assert [(row[1]) for row in world.spells(men[0])] == [world.provider(a)] and [(row[1]) for row in world.spells(men[9])] == [world.provider(b)]
     assert [(row[1]) for row in world.spells(bench)] == [world.provider(a)], "a sheet in doubt is left as the provider gave it"
 
@@ -736,7 +744,7 @@ def test_a_match_with_no_statistics_keeps_its_squad_sheets_as_they_are(world: Wo
     world.lineup(fid, "home", [(p, True) for p in ours])
     world.lineup(fid, "away", [(p, True) for p in theirs])
     report = ph.build(world.db, apply=True, players=[*ours, *theirs])
-    assert (report.sheets_crossed, report.sheets_doubtful) == (0, 0)
+    assert turned(report) == ({}, 0), "nothing is known of these men but this match"
     assert all(world.spells(p)[0][1] == world.provider(a) for p in ours) and all(world.spells(p)[0][1] == world.provider(b) for p in theirs)
 
 
@@ -752,26 +760,7 @@ def test_a_man_in_both_squad_sheets_is_where_the_statistics_say_and_nowhere_if_t
     assert world.spells(unnamed) == [], "nothing says which club he was playing for"
     assert [(row[1], row[6]) for row in world.spells(plain)] == [(world.provider(a), 1)]
     assert report.men_nowhere == 1
-    assert (report.sheets_crossed, report.sheets_doubtful) == (0, 1), "the sheet that carries the man on the wrong side is in doubt, not turned"
-
-
-def test_the_sheets_the_statistics_cross_are_read_for_a_scope_and_a_scope_is_one_thing(world: World) -> None:
-    a, b = world.team("Alpha FC", False), world.team("Beta FC", False)
-    ours, theirs, bystander = [world.player() for _ in range(6)], [world.player() for _ in range(6)], world.player()
-    fid = crossed_match(world, a, b, 4, home_men=ours, away_men=theirs)
-    fine = world.fixture(a, b, 9)
-    world.lineup(fine, "home", [(bystander, True)])
-    world.stats(fine, "home", [(bystander, 90, False)])
-    want = {(fid, "home"), (fid, "away")}
-    everywhere = ph.read_sheets(world.db)
-    assert want <= everywhere.crossed and (fine, "home") not in everywhere.crossed
-    assert ph.read_sheets(world.db, players=[ours[0]]).crossed == want, "the matches of the players asked for"
-    assert ph.read_sheets(world.db, players=[bystander]).crossed == set()
-    assert ph.read_sheets(world.db, fixtures=[fid, fine]).crossed == want
-    assert ph.read_sheets(world.db, fixtures=[fine]).crossed == set()
-    assert ph.read_sheets(world.db, players=[]).crossed == set() and ph.read_sheets(world.db, fixtures=[]).crossed == set()
-    with pytest.raises(ValueError, match="not both"):
-        ph.read_sheets(world.db, players=[1], fixtures=[2])
+    assert turned(report) == ({}, 1), "one man on the wrong side leaves the match in doubt, not turned"
 
 
 def test_the_pass_of_everyone_and_the_pass_of_a_few_read_the_crossed_matches_alike(world: World) -> None:
@@ -795,7 +784,7 @@ def test_the_caps_of_a_match_whose_squad_sheets_were_crossed_go_to_the_right_nat
     fid = crossed_match(world, spain, italy, 3, home_men=spaniards, away_men=italians, home_bench=spanish_bench, away_bench=italian_bench,
                         national=True)
     report = ph.build(world.db, apply=True, sweep=True, now=T0 + timedelta(days=10))
-    assert report.sheets_crossed >= 2
+    assert set(side_corrections.stored(world.db, [fid])) == {(fid, sides.LINEUPS)} and report.sides.looked_at is None
     expected: dict[int, tuple[int, bool, bool | None, int | None]] = {
         **dict.fromkeys(spaniards, (spain, True, True, 90)), **dict.fromkeys(italians, (italy, True, True, 90)),
         spanish_bench: (spain, False, False, None), italian_bench: (italy, False, False, None)}
@@ -811,7 +800,7 @@ def test_a_cap_goes_to_the_side_the_statistics_say_even_when_a_sheet_disagrees_a
     fid = world.fixture(spain, italy, 3, national=True)
     world.lineup(fid, "home", [(p, True), (q, True)])
     world.stats(fid, "home", [(q, 90, False)])
-    world.stats(fid, "away", [(p, 80, False)])     # a lone disagreement: the sheet is not crossed, the man is where the statistics say
+    world.stats(fid, "away", [(p, 80, False)])     # a lone disagreement: the sheet stays as it is, the man is where the statistics say
     ph.build(world.db, apply=True, sweep=True, now=T0 + timedelta(days=10))
     assert world.caps(fid) == {p: (italy, True, True, 80), q: (spain, True, True, 90)}
 
@@ -827,17 +816,18 @@ def test_a_man_in_both_squad_sheets_of_a_national_match_has_a_cap_only_if_the_st
     assert world.caps(fid) == {named: (italy, False, True, 25)}
 
 
-def test_a_direct_call_for_caps_reads_the_crossed_sheets_of_its_own_matches_unless_it_is_given_them(world: World) -> None:
+def test_the_caps_of_a_match_are_read_with_the_corrections_that_are_kept(world: World) -> None:
     spain, italy = world.team("Spain", True), world.team("Italy", True)
     spaniards, italians = [world.player() for _ in range(5)], [world.player() for _ in range(5)]
     spanish_bench = world.player()
     fid = crossed_match(world, spain, italy, 3, home_men=spaniards, away_men=italians, home_bench=spanish_bench, national=True)
     senior = {spain, italy}
-    reads_its_own = {r[0]: r[2] for r in ph.wanted_caps(world.db, [fid], senior)}
-    assert reads_its_own == {**dict.fromkeys(spaniards, spain), **dict.fromkeys(italians, italy), spanish_bench: spain}
-    told_none = {r[0]: r[2] for r in ph.wanted_caps(world.db, [fid], senior, frozenset())}
-    assert told_none == {**dict.fromkeys(spaniards, spain), **dict.fromkeys(italians, italy), spanish_bench: italy}, \
-        "told that no sheet is crossed, the statistics still place the men they name, and only the bench follows its sheet"
+    before = {r[0]: r[2] for r in ph.wanted_caps(world.db, [fid], senior)}
+    assert before == {**dict.fromkeys(spaniards, spain), **dict.fromkeys(italians, italy), spanish_bench: italy}, \
+        "with no correction kept the statistics still place the men they name, and only the bench follows its sheet"
+    side_corrections.refresh(world.db, fixtures=[fid], apply=True)
+    after = {r[0]: r[2] for r in ph.wanted_caps(world.db, [fid], senior)}
+    assert after == {**dict.fromkeys(spaniards, spain), **dict.fromkeys(italians, italy), spanish_bench: spain}
     assert ph.wanted_caps(world.db, [], senior) == []
 
 
@@ -880,7 +870,7 @@ def test_a_new_version_does_not_rewrite_the_streaks_it_does_not_change(world: Wo
 # ── the figures of the audit about the sides ─────────────────────────────────────────────────────────────────────────────
 
 
-def test_the_audit_counts_the_crossed_sheets_the_matches_with_no_statistics_and_the_lone_stints(world: World) -> None:
+def test_the_audit_counts_the_lists_turned_the_matches_with_no_statistics_and_the_lone_stints(world: World) -> None:
     a, b, c = world.team("Alpha FC", False), world.team("Beta FC", False), world.team("Gamma FC", False)
     before = ph.audit(world.db)
     ours, theirs = [world.player() for _ in range(6)], [world.player() for _ in range(6)]
@@ -892,7 +882,7 @@ def test_the_audit_counts_the_crossed_sheets_the_matches_with_no_statistics_and_
     world.lineup(world.fixture(a, c, 30), "home", [(lone, True)])
     ph.build(world.db, apply=True, sweep=True, now=T0 + timedelta(days=40))
     after = ph.audit(world.db)
-    assert after["sheets_crossed"] - before["sheets_crossed"] == 2
+    assert before["lists_turned"] == {} and after["lists_turned"] == {"lineups.statistics": 1} and after["sheets_doubtful"] == before["sheets_doubtful"]
     assert after["fixtures_with_sheets_only"] - before["fixtures_with_sheets_only"] == 3
     assert after["lone_stints"] - before["lone_stints"] == 1
     assert after["men_nowhere"] == before["men_nowhere"] and ph.broken_invariants(after) == []
@@ -923,12 +913,12 @@ def test_the_providers_player_zero_makes_no_streak_and_no_cap_and_does_not_stop_
     assert [(row[1], row[6]) for row in world.spells(p)] == [(world.provider(a), 1)]
     asked = ph.build(world.db, apply=True, players=[0, p, -3])
     assert asked.players == 1, "a man without an identity is not asked for either"
-    assert ph.audit(world.db)["pass_would_write"] == {"spells": 0, "spells_deleted": 0, "caps": 0, "caps_deleted": 0}
+    assert ph.audit(world.db)["pass_would_write"] == NOTHING
 
 
 # ── a database that is written to while the pass runs ────────────────────────────────────────────────────────────────────
 
-NOTHING = {"spells": 0, "spells_deleted": 0, "caps": 0, "caps_deleted": 0}
+NOTHING = {"spells": 0, "spells_deleted": 0, "caps": 0, "caps_deleted": 0, "sides": 0, "sides_deleted": 0}
 NO_NEWS = {"players": 0, "spells": 0}
 
 
@@ -973,7 +963,7 @@ def test_a_match_that_arrives_late_is_still_a_pass_that_would_write(world: World
     club, rival, man = a_man_with_three_matches(world)
     world.lineup(world.fixture(club, rival, 5), "home", [(man, True)])
     found = ph.audit(world.db, now=T0 + timedelta(days=30))
-    assert found["pass_would_write"] == {"spells": 1, "spells_deleted": 1, "caps": 0, "caps_deleted": 0}
+    assert found["pass_would_write"] == NOTHING | {"spells": 1, "spells_deleted": 1}
     assert found["pass_would_write_news"] == NO_NEWS
 
 
@@ -983,7 +973,7 @@ def test_a_move_to_another_club_is_not_news_even_when_it_happened_today(world: W
     world.transfer(man, 27, world.provider(new_club), world.provider(club), "€ 5M", names=("Beta FC", "Alpha FC"), listed=28)
     world.lineup(world.fixture(rival, new_club, 28), "away", [(man, True)])
     found = ph.audit(world.db, now=T0 + timedelta(days=28, hours=6))
-    assert found["pass_would_write"] == {"spells": 2, "spells_deleted": 1, "caps": 0, "caps_deleted": 0}
+    assert found["pass_would_write"] == NOTHING | {"spells": 2, "spells_deleted": 1}
     assert found["pass_would_write_news"] == NO_NEWS
 
 
@@ -1000,7 +990,7 @@ def test_a_squad_list_read_again_is_news_for_the_audit(world: World) -> None:
     assert found["pass_would_write"] == NOTHING and found["pass_would_write_news"] == {"players": 1, "spells": 1}
     # ... and the same list read again a week earlier than the audit is no longer news of the day
     stale = ph.audit(world.db, now=T0 + timedelta(days=38))
-    assert stale["pass_would_write"] == {"spells": 1, "spells_deleted": 1, "caps": 0, "caps_deleted": 0}
+    assert stale["pass_would_write"] == NOTHING | {"spells": 1, "spells_deleted": 1}
     assert stale["pass_would_write_news"] == NO_NEWS
 
 

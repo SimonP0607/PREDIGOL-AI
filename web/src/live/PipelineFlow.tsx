@@ -229,7 +229,7 @@ export function PipelineDiagram({
       viewBox="0 0 960 420"
       role="group"
       aria-label={t("pipeline.diagram")}
-      className="hidden h-auto w-full md:block"
+      className="hidden h-auto w-full xl:block"
       data-testid="flow-diagram"
     >
       <defs>
@@ -266,7 +266,11 @@ export function PipelineList({
   onOpen: (stage: Stage) => void;
 }) {
   return (
-    <ol className="space-y-2 md:hidden" aria-label={t("pipeline.list")} data-testid="flow-list">
+    <ol
+      className="grid gap-2 md:grid-cols-2 xl:hidden"
+      aria-label={t("pipeline.list")}
+      data-testid="flow-list"
+    >
       {figures.map((n, i) => (
         <li key={n.stage}>
           <a

@@ -11,12 +11,16 @@ from typing import Any
 
 import psycopg
 import pytest
+import structlog
 from scripts import player_history as cli
 
-from fbi.people import coach_links, player_history
+from fbi.ingestion import player_history as job
+from fbi.people import coach_links, player_history, side_corrections, sides
 from fbi.people import spells as sp
 from tests.integration.test_player_history_job import ledger_runs, small_world  # noqa: F401  (the fixture and the data)
 from tests.integration.test_player_history_store import T0, World, d, world  # noqa: F401  (the fixture and the data)
+from tests.integration.test_side_corrections import MATCH, pair  # noqa: F401  (the fixture and the data)
+from tests.integration.test_side_corrections import Pair as TwoClubs
 
 pytestmark = pytest.mark.integration
 
@@ -189,6 +193,57 @@ def test_coach_prints_the_person_and_the_career_with_the_links(world: World, cap
     out = said(capsys)
     assert f"coach {ids['coach']}: person " in out and "Ann Coach" in out and "career as the provider last listed it (1 rows):" in out
     assert "Alpha FC" in out and "-> team " in out and "now" in out
+
+
+def test_sides_lists_the_matches_kept_and_check_asks_the_rule_again(pair: TwoClubs, capsys: pytest.CaptureFixture[str]) -> None:  # noqa: F811
+    db, both = pair.world.db, {sides.STATISTICS, sides.LINEUPS}
+    fid, fine = pair.play(pair.home, pair.away, MATCH, turned=both), pair.play(pair.away, pair.home, MATCH + 2)
+    assert run(db, "sides") == 0
+    out = said(capsys)
+    assert "the ones kept" in out and "0 / 0" in out and "Home Club" not in out
+    assert run(db, "sides", "--check") == 0
+    out = said(capsys)
+    assert f"match {fid}" in out and "League: Home Club - Away Club" in out and "statistics (matches: 22 of 22, known from 2026-03-21" in out
+    assert "lineups (statistics: 22 of 22" in out and "1 / 2" in out and side_corrections.never_built(db), "it only asks"
+    assert out.rstrip().splitlines()[-1].endswith(" 2"), "two rows to write"
+    assert cli.sides_command(db, cli.build_parser().parse_args(["sides", "--apply"])) == 0
+    out = said(capsys)
+    assert "APPLIED: 2 rows written, 0 removed" in out and f"match {fid}" in out and set(side_corrections.stored(db)) == {(fid, b) for b in both}
+    assert run(db, "sides", "--check", "--fixture", str(fid)) == 0
+    assert said(capsys).rstrip().splitlines()[-1].endswith(" 0"), "what is kept is what the rule says"
+    assert run(db, "sides", "--fixture", str(fine)) == 0
+    assert "0 / 0" in said(capsys)
+    db.execute("UPDATE core.side_corrections SET men = 21, apart = 21 WHERE block = 'lineups'")
+    db.execute("INSERT INTO core.side_corrections (fixture_id, source, block, reason, men, apart, known_from, version) "
+               "VALUES (%s, 'api-football', 'goals', 'lists', 6, 6, now(), 'sides-v2')", (fine,))
+    assert run(db, "sides", "--check", "--limit", "0") == 0
+    out = said(capsys)
+    assert f"match {fid}" not in out and out.rstrip().splitlines()[-1].endswith(" 2"), "one row changes and another goes"
+
+
+def test_a_build_says_which_lists_are_the_other_way_round(pair: TwoClubs, capsys: pytest.CaptureFixture[str]) -> None:  # noqa: F811
+    pair.play(pair.home, pair.away, MATCH, turned={sides.STATISTICS})
+    assert run(pair.world.db, "build") == 0
+    line = next(x for x in said(capsys).splitlines() if "lists the other way round" in x)
+    assert "statistics 1" in line and "to write: 1" in line and "matches looked at: all" in line
+    assert run(pair.world.db, "build", "--apply") == 0
+    assert "written: 1" in said(capsys)
+    assert run(pair.world.db, "audit") == 0
+    out = said(capsys)
+    assert "statistics.matches 1" in out and "'sides': 0, 'sides_deleted': 0" in out and "matches whose men contradict the score" in out
+
+
+def test_a_match_whose_men_contradict_the_score_is_named_and_not_turned(pair: TwoClubs, capsys: pytest.CaptureFixture[str]) -> None:  # noqa: F811
+    db, everything = pair.world.db, set(sides.BLOCKS) - {sides.STATISTICS}
+    fid = pair.play(pair.home, pair.away, MATCH, turned=everything)
+    pair.event(fid, 90, "home", pair.men[pair.away][6])
+    db.execute("INSERT INTO core.fixture_results (fixture_id, goals_home, goals_away) VALUES (%s, 2, 1)", (fid,))
+    assert run(db, "sides", "--check") == 0
+    out = said(capsys)
+    assert "0 / 0" in out and next(x for x in out.splitlines() if "contradict the score" in x).endswith(str(fid))
+    with structlog.testing.capture_logs() as logs:
+        job.run_job(db, commit=False)
+    assert [x["fixtures"] for x in logs if x["event"] == "player_history.against_the_score"] == [[fid]] and side_corrections.never_built(db)
 
 
 def test_main_runs_on_its_own_connection_and_a_pass_that_finds_the_lock_taken_says_so(

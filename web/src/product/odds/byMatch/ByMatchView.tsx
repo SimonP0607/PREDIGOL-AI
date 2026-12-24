@@ -415,14 +415,14 @@ function Board({
         {groups.map((g) => (
           <section key={g.key} aria-label={g.competition?.name ?? t("odds.byMatch.all")}>
             {g.competition ? (
-              <h3 className="flex items-center gap-2 border-b border-border/70 bg-foreground/[0.02] px-4 py-2 text-sm font-semibold">
+              <h2 className="flex items-center gap-2 border-b border-border/70 bg-foreground/[0.02] px-4 py-2 text-sm font-semibold">
                 <CompetitionTag
                   name={g.competition.name}
                   logo={g.competition.logo_url}
                   flag={g.competition.flag_url}
                   country={g.competition.country}
                 />
-              </h3>
+              </h2>
             ) : null}
             <ul className="divide-y divide-border/70">
               {g.lines.map((l) => (
@@ -449,7 +449,7 @@ function Board({
             aria-label={g.competition?.name ?? t("odds.byMatch.all")}
           >
             {g.competition ? (
-              <h3 className="px-1 text-sm font-semibold">{g.competition.name}</h3>
+              <h2 className="px-1 text-sm font-semibold">{g.competition.name}</h2>
             ) : null}
             {g.lines.map((l) => (
               <MatchCard
@@ -572,9 +572,9 @@ function MatchCard({
     >
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h4 className="break-words font-display text-base font-semibold leading-snug">
+          <h3 className="break-words font-display text-base font-semibold leading-snug">
             {matchName(line)}
-          </h4>
+          </h3>
           <p className="text-caption text-muted-foreground">
             {competition ? `${competition.name} · ` : ""}
             <span className="numeric">{formatTime(line.kickoff_at)}</span>
@@ -681,7 +681,8 @@ function CompactPrice({
           : value
             ? "border-primary/70 bg-primary/[0.06]"
             : "border-border bg-elevated/40",
-        (cell.row.state === "stale" || sel.outlier) && !inSlip && "opacity-60",
+        // at 60 % the bookmaker's name read at 3.2:1 (UX-438)
+        (cell.row.state === "stale" || sel.outlier) && !inSlip && "opacity-80",
       )}
     >
       {labelled ? (

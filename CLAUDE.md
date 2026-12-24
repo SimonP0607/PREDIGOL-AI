@@ -25,7 +25,7 @@ make schema     # python -m scripts.schema_status
 - Un solo modo de ejecución local a la vez: host (`make dev-up` / `dev-down` / `status`) **o** compose (`make up` / `down`). `make up` se niega si el modo host está activo.
 - `make fresh` BORRA el volumen de la base de datos: no lo ejecutes sin que el usuario lo pida (`CONFIRM=wipe`).
 - Migraciones: no edites las ya aplicadas en `migrations/versions/`; crea una nueva con `make revision`.
-- Despliegue: `deploy/release.sh` y `deploy/RUNBOOK.md`. No lo lances sin que lo pidan. El árbol de trabajo debe estar limpio.
+- Despliegue: automático al fusionar en `main`; el servidor se explica en `deploy/vps/README.md`. No lances nada a mano sin que lo pidan. El árbol de trabajo debe estar limpio.
 - Config y secretos en `.env` (ignorado por git; plantilla en `.env.example`). Nunca los edites ni los muestres.
 
 ## Web (`web/`)

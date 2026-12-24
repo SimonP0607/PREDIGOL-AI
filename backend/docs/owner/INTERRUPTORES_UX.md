@@ -68,6 +68,7 @@ Los secretos (claves de Resend, de Sentry, VAPID, tokens) se escriben en el serv
 | `FBI_SYNTHETIC_BASE_URL`, `FBI_SYNTHETIC_EMAIL`, `FBI_SYNTHETIC_PASSWORD` | A2 | Worker | El recorrido de un lector de prueba cada 15 minutos | Una cuenta de lector dedicada, creada por el dueño |
 | `FBI_TELEGRAM_BOT_TOKEN`, `FBI_TELEGRAM_CHAT_ID` | S3 | API y worker | Los avisos de la app al dueño | P14: primero `FBI_NOTIFY_PICKS=off` (siguiente fila), después el token y el chat |
 | `FBI_NOTIFY_PICKS` | UX-023 | Worker | `off` deja fuera de tu chat los avisos de picks en sombra y de liquidación; los de tickets, vencimientos y operación siguen. Encendido por defecto | Ponlo en `off` **antes** de dar el token (P14). Lo ya apuntado sobre picks queda en cola sin tocarse; volver a `on` los enviaría |
+| `FBI_CHANNEL_DAILY` | BE-140 (PM-11-10) | Worker | El mensaje de cada mañana en el canal de Telegram: partidos de hoy y resultados de ayer, sin cuotas ni picks. Nace apagado | El canal en `FBI_TELEGRAM_CHANNEL_ID`, con el bot como administrador: `PM_11_10_RESUMEN_DIARIO_TELEGRAM.md` |
 
 ## Los que nacen encendidos (se apagan con `=0`, sin desplegar)
 

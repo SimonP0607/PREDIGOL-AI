@@ -23,6 +23,7 @@ from fbi.api.contracts.intelligence.availability import (
     CompetitionAvailabilityPrivate,
     Discrepancy,
     FamilyLevel,
+    HalvesFill,
     LevelCellPrivate,
     LevelChange,
     MarketAvailabilityPrivate,
@@ -80,6 +81,14 @@ SELECT competition_season_id, market_key, level, measured_level, missed, provisi
        median_books, settle_share, catalogue_state, measured_at
   FROM analytics.market_availability WHERE competition_season_id = ANY(%(ids)s)
 """
+HALVES_SQL: Final = """
+SELECT cs.competition_id, count(*) AS asked, count(*) FILTER (WHERE a.outcome = 'with_halves') AS with_halves
+  FROM core.fixture_period_asks a
+  JOIN core.fixtures f ON f.id = a.fixture_id
+  JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+ GROUP BY 1
+"""
+"""The success of the halves by competition, as ``scripts.period_backfill report`` counts it (PM-05-02)."""
 CHANGES_SQL: Final = """
 SELECT competition_season_id, phase_key, kind, subject, old_level, new_level, reason, n_finished, changed_at
   FROM analytics.coverage_changes WHERE changed_at >= %(since)s ORDER BY changed_at DESC, id DESC LIMIT 2000
@@ -140,7 +149,12 @@ def _season(sid: int, season: int, data: list[LevelCellPrivate], markets: list[M
                 for p in CUP_PHASES if (cells := (phases or {}).get(p))])
 
 
-def _competitions(conn: Conn, competition_id: int | None, *, with_seasons: bool) -> list[CompetitionAvailabilityPrivate]:
+def _halves(conn: Conn) -> dict[int, HalvesFill]:
+    return {int(r["competition_id"]): HalvesFill(asked=r["asked"], with_halves=r["with_halves"], pct=round(100.0 * r["with_halves"] / r["asked"], 1))
+            for r in fetch_all(conn, HALVES_SQL)}
+
+
+def _competitions(conn: Conn, competition_id: int | None, *, with_seasons: bool, with_halves: bool = False) -> list[CompetitionAvailabilityPrivate]:
     comps = fetch_all(conn, COMPETITIONS_SQL, {"id": competition_id})
     if not comps:
         return []
@@ -162,6 +176,7 @@ def _competitions(conn: Conn, competition_id: int | None, *, with_seasons: bool)
             phases[r["competition_season_id"]][r["phase_key"]].append(_cell(r))
     out: list[CompetitionAvailabilityPrivate] = []
     prio = depth.priorities()
+    halves = _halves(conn) if with_halves else {}
     for c in comps:
         graded = [_season(s["id"], s["season"], cells[s["id"]], markets[s["id"]], phases.get(s["id"], {}))
                   for s in per_comp.get(c["id"], [])]
@@ -173,7 +188,7 @@ def _competitions(conn: Conn, competition_id: int | None, *, with_seasons: bool)
             tier=_NO_DATA if c["tier"] is None else int(c["tier"]),
             priority=prio.get(int(c["provider_league_id"]), _NO_DATA) if c.get("provider_league_id") is not None else _NO_DATA,
             summary=head.summary, summary_label=head.summary_label,
-            families=head.families, seasons=graded if with_seasons else []))
+            families=head.families, seasons=graded if with_seasons else [], halves=halves.get(int(c["id"]))))
     return out
 
 
@@ -238,7 +253,7 @@ def build(conn: Conn, scope: str, *, competition_id: int | None = None, fixture_
     competitions: list[CompetitionAvailabilityPrivate] = []
     match: MatchAvailabilityPrivate | Missing = _NO_DATA
     if scope in ("directorio", "matriz"):
-        competitions = _competitions(conn, None, with_seasons=scope == "matriz")
+        competitions = _competitions(conn, None, with_seasons=scope == "matriz", with_halves=scope == "matriz")
     elif scope == "competicion":
         competitions = _competitions(conn, competition_id, with_seasons=True)
         if not competitions:

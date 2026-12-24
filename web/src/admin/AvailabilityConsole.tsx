@@ -274,7 +274,7 @@ function CellRows({
   );
 }
 
-function CompetitionDetail({ competition }: { competition: PrivateCompetition | null }) {
+export function CompetitionDetail({ competition }: { competition: PrivateCompetition | null }) {
   const row = competition ? matrixRow(competition) : null;
   const season = row?.season ?? null;
   if (!competition || !season) {
@@ -320,6 +320,18 @@ function CompetitionDetail({ competition }: { competition: PrivateCompetition | 
           <CellRows kind="market" cells={season.markets} />
         </tbody>
       </TableShell>
+      <p
+        className="border-t border-border/70 px-4 py-3 text-small text-foreground"
+        data-testid="availability-halves"
+      >
+        {competition.halves
+          ? t("availability.console.detail.halves", {
+              pct: localFixed(competition.halves.pct, 1),
+              n: int(competition.halves.with_halves),
+              asked: int(competition.halves.asked),
+            })
+          : t("availability.console.detail.halvesNone")}
+      </p>
       <p className="border-t border-border/70 px-4 py-3 text-caption text-muted-foreground">
         {t("availability.console.detail.note")}
       </p>

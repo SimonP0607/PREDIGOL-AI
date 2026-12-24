@@ -36,14 +36,14 @@ WITH m AS (
     SELECT e.fixture_id, e.team_side, e.detail,
            row_number() OVER (PARTITION BY e.fixture_id
                               ORDER BY e.minute, COALESCE(e.extra_minute, 0), e.seq) AS k
-      FROM core.fixture_events e
+      FROM core.fixture_events_sided e
      WHERE e.fixture_id IN (SELECT id FROM m) AND e.event_type = 'Goal'
        AND e.detail <> 'Missed Penalty' AND COALESCE(e.comments, '') <> 'Penalty Shootout'
 ), pens AS (
     SELECT e.fixture_id, e.team_side,
            count(*) FILTER (WHERE e.detail = 'Penalty') AS scored,
            count(*) FILTER (WHERE e.detail = 'Missed Penalty') AS missed
-      FROM core.fixture_events e
+      FROM core.fixture_events_sided e
      WHERE e.fixture_id IN (SELECT id FROM m) AND e.event_type = 'Goal'
        AND COALESCE(e.comments, '') <> 'Penalty Shootout'
      GROUP BY e.fixture_id, e.team_side

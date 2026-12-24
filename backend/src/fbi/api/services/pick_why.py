@@ -20,6 +20,7 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Iterable, Mapping
+from datetime import datetime
 from decimal import Decimal
 from typing import Any, Final, Literal
 
@@ -28,7 +29,7 @@ from fbi.ai.gates import typed_visible
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services.news import own_summary
 from fbi.picks import news_link
-from fbi.picks.why import CODES, SIN_RESPALDO, why_short_of
+from fbi.picks.why import CODES, SIN_RESPALDO, full_of, why_short_of
 
 SWITCH: Final = "FBI_PICK_WHY"
 VERSION: Final = "pick-why-v1"
@@ -37,11 +38,12 @@ Mode = Literal["off", "shadow", "on"]
 EXISTS_SQL: Final = "SELECT to_regclass('ai.pick_explanations') IS NOT NULL AS ok"
 KEPT_SQL: Final = """
 SELECT DISTINCT ON (q.fixture_id, q.market_key, q.selection, q.line) q.fixture_id, q.market_key, q.selection, q.line, e.pick_id, e.verdict,
-       e.explanation,
+       e.explanation, e.built_at, th.name AS home, ta.name AS away,
        (SELECT coalesce(sum(CASE WHEN d.value->>'facts' ~ '^[0-9]+$' THEN (d.value->>'facts')::int ELSE 0 END), 0)
           FROM jsonb_each(CASE WHEN jsonb_typeof(e.notes->'documents') = 'object' THEN e.notes->'documents' ELSE '{}'::jsonb END) d)
          AS statistics
   FROM ai.pick_explanations e JOIN picks.picks q ON q.id = e.pick_id
+  JOIN core.fixtures f ON f.id = q.fixture_id JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
  WHERE q.fixture_id = ANY(%(fixtures)s)
  ORDER BY q.fixture_id, q.market_key, q.selection, q.line, (e.pick_id = ANY(%(ids)s)) DESC, e.built_at DESC
 """
@@ -71,9 +73,26 @@ Card = tuple[int, int, str, str, Any]
 """(pick id, match, market, selection, line) of a card."""
 
 
+def data_at(explanation: Mapping[str, Any], built_at: Any) -> datetime | None:
+    """The moment of the data a kept explanation was written with: the pick's data cut-off as the explanation's audit states it, else
+    when the pick was decided, else when the explanation was built. Pure."""
+    parts = {str(p.get("code")): p for p in explanation.get("parts") or [] if isinstance(p, Mapping)}
+    chosen = next((s for s in (parts.get("auditoria") or {}).get("statements") or [] if s.get("code") == "elegido"), None)
+    raw = (chosen or {}).get("params")
+    params: Mapping[str, Any] = raw if isinstance(raw, Mapping) else {}
+    for key in ("data_cutoff", "decided_at"):
+        try:
+            return datetime.fromisoformat(str(params[key]))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return built_at if isinstance(built_at, datetime) else None
+
+
 def kept(conn: Conn, cards: Iterable[Card]) -> dict[int, dict[str, Any]]:
     """For each card whose selection has an explanation kept before its match: ``{verdict, es, en, facts, against}`` (es/en None without
-    a why), by the card's pick id."""
+    a why), by the card's pick id. IA-541: with a why, also ``full`` - the whole justification of the pick as its match draws it
+    (``fbi.picks.why.full_of``, UX-431's ``PickWhy.full``): the same explanation told in full, with the names the plan was built with
+    and the moment of its data (``data_at``). ``told`` puts it in the answer of one match and leaves a list its mark."""
     wanted = list(cards)
     if not wanted:
         return {}
@@ -87,10 +106,15 @@ def kept(conn: Conn, cards: Iterable[Card]) -> dict[int, dict[str, Any]]:
         r = by_key.get((int(fixture), str(market), str(selection), Decimal(line)))
         if r is None:
             continue
-        why = why_short_of(r["explanation"] or {})
+        explanation = r["explanation"] or {}
+        why = why_short_of(explanation)
         out[int(pick_id)] = {"verdict": r["verdict"], "es": None if why is None else why["es"], "en": None if why is None else why["en"],
                              "facts": [] if why is None else why["facts"], "against": False if why is None else why["against"],
                              "no_statistics": int(r.get("statistics") or 0) == 0}
+        sentences = None if why is None else full_of(explanation, market_key=str(market), selection=str(selection), line=float(line),
+                                                     home=str(r["home"]), away=str(r["away"]))
+        if sentences:
+            out[int(pick_id)]["full"] = {"data_at": data_at(explanation, r.get("built_at")), "sentences": sentences}
     return out
 
 

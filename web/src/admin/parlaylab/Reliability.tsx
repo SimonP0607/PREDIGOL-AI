@@ -5,11 +5,11 @@
  */
 import { t } from "./labText";
 import { fmtPct } from "@/lib/i18n/format";
+import { useBoxWidth } from "@/lib/useBoxWidth";
 import type { LabBin } from "@/lib/api/v1/types_parlaylab";
 
-const W = 320;
 const H = 300;
-const PAD = { l: 44, r: 12, t: 12, b: 40 };
+const PAD = { l: 60, r: 20, t: 12, b: 42 };
 
 /** The axis' top: a round figure above every value drawn (never beyond 1). */
 export function axisMax(bins: LabBin[]): number {
@@ -24,6 +24,7 @@ export function axisMax(bins: LabBin[]): number {
 }
 
 export function Reliability({ bins, maxOptimismPp }: { bins: LabBin[]; maxOptimismPp: number }) {
+  const [box, W] = useBoxWidth<HTMLElement>(320);
   const max = axisMax(bins);
   const x = (v: number) => PAD.l + (v / max) * (W - PAD.l - PAD.r);
   const y = (v: number) => H - PAD.b - (v / max) * (H - PAD.t - PAD.b);
@@ -31,12 +32,14 @@ export function Reliability({ bins, maxOptimismPp }: { bins: LabBin[]; maxOptimi
   const band = maxOptimismPp / 100;
   const ticks = [0, max / 2, max];
   return (
-    <figure className="space-y-2" data-testid="lab-reliability">
+    <figure ref={box} className="mx-auto max-w-sm space-y-2" data-testid="lab-reliability">
       <svg
         viewBox={`0 0 ${W} ${H}`}
+        width="100%"
+        height={H}
         role="img"
         aria-label={t("parlaylab.calibration.chartAlt")}
-        className="mx-auto h-auto w-full max-w-sm"
+        className="block"
       >
         <polygon
           points={`${x(0)},${y(0)} ${x(max)},${y(max)} ${x(max)},${y(Math.max(0, max - band))} ${x(band)},${y(0)}`}
@@ -62,17 +65,17 @@ export function Reliability({ bins, maxOptimismPp }: { bins: LabBin[]; maxOptimi
             />
             <text
               x={PAD.l - 6}
-              y={y(v) + 3}
+              y={y(v) + 4}
               textAnchor="end"
-              className="fill-muted-foreground text-[9px]"
+              className="fill-muted-foreground text-[12px]"
             >
               {fmtPct(v, 0)}
             </text>
             <text
               x={x(v)}
-              y={H - PAD.b + 14}
+              y={H - PAD.b + 16}
               textAnchor="middle"
-              className="fill-muted-foreground text-[9px]"
+              className="fill-muted-foreground text-[12px]"
             >
               {fmtPct(v, 0)}
             </text>
@@ -102,14 +105,14 @@ export function Reliability({ bins, maxOptimismPp }: { bins: LabBin[]; maxOptimi
           x={(W + PAD.l - PAD.r) / 2}
           y={H - 6}
           textAnchor="middle"
-          className="fill-muted-foreground text-[10px]"
+          className="fill-muted-foreground text-[12px]"
         >
           {t("parlaylab.calibration.axisX")}
         </text>
         <text
-          transform={`translate(11 ${(H - PAD.b + PAD.t) / 2}) rotate(-90)`}
+          transform={`translate(12 ${(H - PAD.b + PAD.t) / 2}) rotate(-90)`}
           textAnchor="middle"
-          className="fill-muted-foreground text-[10px]"
+          className="fill-muted-foreground text-[12px]"
         >
           {t("parlaylab.calibration.axisY")}
         </text>

@@ -625,7 +625,7 @@ function DivisionsTable({
   if (rows.length === 0) return null;
   return (
     <Card className="space-y-3 p-4 sm:p-5" data-testid="sheet-divisions">
-      <h3 className="text-subheading">{t("playerprofile.sheet.divisions")}</h3>
+      <h2 className="text-subheading">{t("playerprofile.sheet.divisions")}</h2>
       <div className="-mx-1 overflow-x-auto px-1">
         <table className="w-full min-w-[20rem] text-sm">
           <thead>
@@ -707,7 +707,7 @@ function Families({
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="sheet-families">
       {families.map(({ f, cells }) => (
         <Card key={f.key} className="space-y-2 p-4" data-testid={`sheet-family-${f.key}`}>
-          <h3 className="text-subheading">{t(`playerprofile.sheet.family.${f.key}`)}</h3>
+          <h2 className="text-subheading">{t(`playerprofile.sheet.family.${f.key}`)}</h2>
           <dl className="divide-y divide-border">
             {cells.map((v) => {
               const under = cellUnder(v);
