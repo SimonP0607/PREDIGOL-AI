@@ -2035,13 +2035,12 @@
     "version": "pick-explanation-v2",
     "why_short": {
       "against": true,
-      "en": "The chosen side, Getafe, won 13 of its 18 matches this season, more often than its league's average (45 in 100). Against it: the chosen side, Getafe, lost 3 of its 5 most recent matches, more often than its league's average (29 in 100).",
-      "es": "El equipo elegido, Getafe, ganó 13 de sus 18 partidos esta temporada, más que la media de su liga (45 de cada 100). En contra: el equipo elegido, Getafe, perdió 3 de sus 5 partidos más recientes, más que la media de su liga (29 de cada 100).",
+      "en": "Getafe has won 13 of its 18 matches this season, above what is usual in its league (45 in 100).",
+      "es": "Getafe ha ganado 13 de sus 18 partidos esta temporada, por encima de lo habitual en su liga (45 de cada 100).",
       "facts": [
-        "S:11:win:season:all",
-        "S:11:loss:u5:all"
+        "S:11:win:season:all"
       ],
-      "version": "why-short-v2"
+      "version": "why-short-v3"
     }
   },
   "label": "SINTÉTICO: datos inventados para el lienzo de diseño; no es un pick, un partido ni una cifra reales. SYNTHETIC: invented data for the design canvas; not a real pick, match or figure.",

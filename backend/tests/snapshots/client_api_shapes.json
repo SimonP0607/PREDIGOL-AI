@@ -147,6 +147,10 @@
   {
    "date": "2026-12-24",
    "reason": "UX-431: PickWhy.full y has_full, y StartedPick.why (aditivos, ausentes sin justificación completa): el porqué completo de un pick en la ficha de su partido"
+  },
+  {
+   "date": "2026-12-24",
+   "reason": "IA-541: PickWhy.es es una sola frase (el argumento de más peso) y lo que pesa en contra va en full; solo cambian las descripciones de es y against"
   }
  ],
  "routes": {
@@ -1439,7 +1443,7 @@
      "properties": {
       "against": {
        "default": false,
-       "description": "Whether a contrary fact is told.",
+       "description": "Whether the plan holds a contrary fact (told in `full`, not on the card).",
        "title": "Against",
        "type": "boolean"
       },
@@ -1463,7 +1467,7 @@
          "type": "null"
         }
        ],
-       "description": "At most two sentences: the football fact in favour and what weighs against.",
+       "description": "IA-541: one sentence - the football fact of most weight in the pick's favour. What weighs against is told in `full`.",
        "title": "Es"
       },
       "facts": {
@@ -8505,7 +8509,7 @@
      "properties": {
       "against": {
        "default": false,
-       "description": "Whether a contrary fact is told.",
+       "description": "Whether the plan holds a contrary fact (told in `full`, not on the card).",
        "title": "Against",
        "type": "boolean"
       },
@@ -8529,7 +8533,7 @@
          "type": "null"
         }
        ],
-       "description": "At most two sentences: the football fact in favour and what weighs against.",
+       "description": "IA-541: one sentence - the football fact of most weight in the pick's favour. What weighs against is told in `full`.",
        "title": "Es"
       },
       "facts": {
