@@ -2,6 +2,15 @@
   "_comment": "Novedades (plan UX, B6 and B8): the entries of web/src/product/updates/updates.ts with their titles as the web's catalogues say them (updates.items.<key>.title, ES and EN), newest first - what the weekly summary by e-mail names (fbi.messaging.digest). A test of the web checks that both say the same; an entry is added in both in the same change.",
   "entries": [
     {
+      "id": "2026-12-24-la-cronica",
+      "key": "chronicle",
+      "kind": "improvement",
+      "title": {
+        "es": "La crónica, más fácil de leer",
+        "en": "The chronicle, easier to read"
+      }
+    },
+    {
       "id": "2026-12-24-jugadores",
       "key": "players",
       "kind": "new",

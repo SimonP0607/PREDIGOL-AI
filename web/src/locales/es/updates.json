@@ -1,5 +1,9 @@
 {
   "items": {
+    "chronicle": {
+      "title": "La crónica, más fácil de leer",
+      "body": "Contada con palabras de fútbol y en párrafos cortos. Cada equipo va en su tarjeta, con su escudo; en el computador, los dos salen lado a lado."
+    },
     "players": {
       "title": "Jugadores, junto a Equipos",
       "body": "Los líderes en total y por 90 minutos, los mejor valorados de la última jornada y un buscador con filtros. En la ficha de cada jugador, su foto y, si es baja, por qué."
