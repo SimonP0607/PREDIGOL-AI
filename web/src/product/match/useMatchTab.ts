@@ -125,10 +125,10 @@ export function tabsFor(noPrices = false): TabKey[] {
 }
 
 /**
- * The tabs that ARE a price or a pick (plan PM, PM-14-07): Mercados (every price of the match) and Análisis (the value of the
- * selections against them). A reader in «solo fútbol» or a pause does not get them; the rest of the match is football.
+ * The tab that IS prices (plan PM, PM-14-07): Mercados. A reader in «solo fútbol» or a pause does not get it. Análisis stays: since
+ * UX-275 it is the chronicle and the table, and it leaves out its own markets and picks (UX-456).
  */
-export const PRICE_TABS: readonly TabKey[] = ["markets", "analysis"];
+export const PRICE_TABS: readonly TabKey[] = ["markets"];
 
 /** What the page may show: the tabs (the six, or the ones the coverage leaves) and, for the owner, the research view behind its button. */
 export function sectionsFor(admin: boolean, tabs: readonly TabKey[] = BASE_TABS): TabKey[] {

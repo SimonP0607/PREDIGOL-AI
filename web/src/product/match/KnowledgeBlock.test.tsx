@@ -7,6 +7,7 @@
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { AuthContextForTests } from "@/lib/auth/AuthProvider";
 import { setLocale } from "@/lib/i18n";
 import enMatch from "@/locales/en/match.json";
 import esMatch from "@/locales/es/match.json";
@@ -345,6 +346,20 @@ describe("what a user sees once the owner lets users see the summary", () => {
     expect(html).toContain('data-preview="false"');
     expect(words).toContain("Postpartido");
     expect(words).toContain("Son hechos, no una recomendación");
+  });
+
+  test("in «solo fútbol», without what the market gave (UX-456)", () => {
+    const user = { wellbeing: { available: true, active: true } };
+    const mine = renderToStaticMarkup(
+      <AuthContextForTests.Provider value={{ user } as never}>
+        <KnowledgeView load={loaded(golden())} home={HOME} away={AWAY} preview={false} />
+      </AuthContextForTests.Provider>,
+    );
+    expect(html).toContain('data-testid="knowledge-markets"');
+    expect(mine).not.toContain('data-testid="knowledge-markets"');
+    for (const part of ["story", "players", "lineups", "quality"])
+      expect(mine).toContain(`data-testid="knowledge-${part}"`);
+    expect(plain(mine)).not.toMatch(/mercado|casas? de apuestas|cuota/i);
   });
 
   test("the parts come in order: the story, the market, the best of the match, the formations, the trust", () => {

@@ -8,14 +8,17 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { QueryClient } from "@tanstack/react-query";
+import type { MatchReading } from "@/lib/api/v1/types_reading";
 import { setPricesOff } from "@/lib/display";
 import { setLocale, t } from "@/lib/i18n";
+import { AnalysisTab } from "@/product/match/AnalysisTab";
 import type { ForecastLoad } from "@/product/match/forecast";
 import { ForecastView } from "@/product/match/ForecastBlock";
 import { phaseCtx, renderPage } from "@/product/match/phaseFixtures";
 import { SummaryTab } from "@/product/match/SummaryTab";
 import type { MatchItem } from "@/product/matches/model";
 import { RowMarks } from "@/product/matches/RowMarks";
+import { factText } from "@/product/reading/text";
 import { t as tw } from "./wellbeingText";
 
 setLocale("es");
@@ -34,36 +37,37 @@ const NOTE = t("match.forecast.subtitle");
 const MONEY = /cuotas?\b|\bprecios?\b|\bparlay|\bpicks?\b|casas de apuestas/i;
 
 const shares = { Home: 0.52, Draw: 0.26, Away: 0.22 };
-const forecastLoad = {
-  status: "success",
-  envelope: {
-    status: "ok",
-    data: {
-      fixture_id: 1,
-      status_group: "scheduled",
-      forecast: {
-        status: "ok",
-        reason: null,
-        data: [
-          {
-            market: "1X2",
-            line: "0.00",
-            family: "RESULT",
-            calibration: "CALIBRATED",
-            basis: "champion",
-            known_at: "2026-12-24T09:00:00Z",
-            outcomes: Object.entries(shares).map(([selection, p]) => ({
-              selection,
-              probability: p.toFixed(4),
-              low: null,
-              high: null,
-              likely: selection === "Home",
-            })),
-          },
-        ],
-      },
+const forecastEnvelope = {
+  status: "ok",
+  data: {
+    fixture_id: 1,
+    status_group: "scheduled",
+    forecast: {
+      status: "ok",
+      reason: null,
+      data: [
+        {
+          market: "1X2",
+          line: "0.00",
+          family: "RESULT",
+          calibration: "CALIBRATED",
+          basis: "champion",
+          known_at: "2026-12-24T09:00:00Z",
+          outcomes: Object.entries(shares).map(([selection, p]) => ({
+            selection,
+            probability: p.toFixed(4),
+            low: null,
+            high: null,
+            likely: selection === "Home",
+          })),
+        },
+      ],
     },
   },
+};
+const forecastLoad = {
+  status: "success",
+  envelope: forecastEnvelope,
 } as unknown as ForecastLoad;
 const rowWithPick = {
   group: "scheduled",
@@ -90,6 +94,138 @@ describe("the Resumen of a match", () => {
       expect(mine).not.toContain(TITLES[phase]);
       expect(mine).not.toMatch(MONEY);
     });
+});
+
+describe("the Análisis of a match (UX-456)", () => {
+  const say = (text: string, ...refs: string[]) => ({ text, refs });
+  const fact = (
+    code: string,
+    params: MatchReading["sections"][number]["facts"][number]["params"],
+  ) => ({
+    code,
+    params,
+    ref: "packet:x",
+  });
+  const chronicle = [
+    { key: "summary" as const, sentences: [say("Cordillera recibe a Altiplano.", "P:fixture")] },
+    { key: "home" as const, sentences: [say("Cordillera no pierde en casa.", "P:form.home")] },
+    { key: "away" as const, sentences: [say("Altiplano ganó dos.", "P:form.away")] },
+    {
+      key: "markets" as const,
+      sentences: [say("En sus partidos hubo más de 2,5 goles siete veces.", "P:markets.OU")],
+    },
+    {
+      key: "outlook" as const,
+      sentences: [say("Lo más probable es que gane Cordillera: 5 de cada 10.", "P:forecast.1X2")],
+    },
+    { key: "risks" as const, sentences: [say("Su portero es duda.", "E:12")] },
+  ];
+  const likely = fact("likely", {
+    market: "1X2",
+    outcome: "home",
+    team: "Cordillera",
+    probability: 0.52,
+    calibrated: true,
+  });
+  const reading = (narrative: boolean): MatchReading => ({
+    fixture_id: 9001,
+    version: "reading-v1",
+    complete: true,
+    data_at: "2026-10-12T10:30:00Z",
+    forecast_at: "2026-10-12T09:00:00Z",
+    sections: [
+      { key: "summary", facts: [fact("match_intro", { competition: "Liga de prueba" })] },
+      { key: "market", facts: [fact("market_unpriced", {})] },
+      {
+        key: "risks",
+        facts: [
+          fact("not_checked", { blocks: ["market", "absences"] }),
+          fact("lineups_unconfirmed", {}),
+        ],
+      },
+      { key: "conclusion", facts: [likely] },
+    ],
+    narrative: narrative
+      ? {
+          version: "user-narrative-v4",
+          written_at: "2026-10-12T10:40:00Z",
+          data_at: "2026-10-12T10:30:00Z",
+          es: chronicle,
+          en: chronicle,
+          sources: [],
+        }
+      : null,
+  });
+  const envelope = (data: unknown) => ({ status: "ok", data, reason: null, meta: {} });
+  const seeded = (narrative: boolean, mode: boolean) => (client: QueryClient) => {
+    if (mode) inTheMode(client);
+    client.setQueryData(["v1", "match-reading", "9001", "user"], envelope(reading(narrative)));
+    client.setQueryData(["v1", "match-forecast", "9001", "user"], forecastEnvelope);
+    client.setQueryData(
+      ["v1", "match-postmatch", "9001", "user"],
+      envelope({ published: [], saved: [] }),
+    );
+  };
+
+  for (const phase of ["scheduled", "live", "finished", "postponed"] as const)
+    test(`${phase}: the whole chronicle and the forecast in words, without its markets or a word on the picks`, async () => {
+      const page = <AnalysisTab ctx={phaseCtx(phase)} />;
+      const theirs = words(await renderPage(page, seeded(true, false)));
+      expect(theirs).toContain("Mercados a mirar");
+      expect(theirs).toMatch(MONEY);
+      const html = await renderPage(page, seeded(true, true));
+      const mine = words(html);
+      for (const kept of [
+        "Cordillera recibe a Altiplano.",
+        "Cordillera no pierde en casa.",
+        "Altiplano ganó dos.",
+        "Lo más probable es que gane Cordillera: 5 de cada 10",
+        "Su portero es duda.",
+        "Conclusión de PrediGol",
+        "Es una probabilidad, no una recomendación.",
+      ])
+        expect(mine).toContain(kept);
+      expect(mine).not.toContain("Mercados a mirar");
+      expect(mine).not.toMatch(MONEY);
+      expect(mine).not.toMatch(/\bmercados?\b/i);
+      expect(html).not.toContain('data-testid="reading-section-market"');
+      expect(html).not.toContain('data-testid="analysis-block"');
+    });
+
+  test("without a chronicle, the facts lose the odds and keep the rest of their sentence", async () => {
+    const page = <AnalysisTab ctx={phaseCtx("scheduled")} />;
+    const theirs = words(await renderPage(page, seeded(false, false)));
+    expect(theirs).toContain("Todavía no hay cuotas para este partido.");
+    expect(theirs).toContain("No pudimos comprobar: las cuotas y las bajas.");
+    const mine = words(await renderPage(page, seeded(false, true)));
+    expect(mine).toContain("No pudimos comprobar: las bajas.");
+    expect(mine).toContain("Las alineaciones aún no están confirmadas.");
+    expect(mine).not.toMatch(MONEY);
+    // and what is left of a sentence only about the odds is nothing
+    expect(factText(fact("not_checked", { blocks: [] }))).toBeNull();
+  });
+
+  test("after the match: what happened and the forecast against it, in one column; no pick, saved or published", async () => {
+    const page = <AnalysisTab ctx={phaseCtx("finished")} />;
+    const theirs = await renderPage(page, seeded(true, false));
+    for (const block of ["reasons", "after", "mine"])
+      expect(theirs).toContain(`data-block="${block}"`);
+    const mine = await renderPage(page, seeded(true, true));
+    expect([...mine.matchAll(/data-block="(\w+)"/g)].map((m) => m[1])).toEqual([
+      "knowledge",
+      "forecast",
+      "news",
+    ]);
+    expect(mine).toContain('data-testid="forecast-vs-result"');
+    expect(mine.slice(mine.indexOf('data-testid="postmatch"'))).not.toContain("<aside");
+    expect(words(mine)).toContain("El pronóstico no se reescribe con el resultado.");
+  });
+
+  test("the Resumen offers the way to it again", async () => {
+    const mine = await renderPage(<SummaryTab ctx={phaseCtx("scheduled")} />, seeded(true, true));
+    expect(mine).toContain('data-testid="reading-see-all"');
+    expect(words(mine)).toContain("Ver la crónica completa");
+  });
 });
 
 describe("the forecast and the rows of Partidos", () => {
@@ -129,7 +265,7 @@ describe("the ways into a page of prices", () => {
   const SRC = join(import.meta.dir, "..", "..");
   /** The pages that ARE prices (the frame says so instead of them), the console, and what is not drawn while the mode is on. */
   const CLOSED =
-    /^(product\/(odds|picks|parlays|records|transparency|shared|wellbeing)\/|product\/match\/(MarketsTab|PostmatchTab)|routes?\/|routeTree|live\/|mock\/|admin\/)/;
+    /^(product\/(odds|picks|parlays|records|transparency|shared|wellbeing)\/|product\/match\/MarketsTab|routes?\/|routeTree|live\/|mock\/|admin\/)/;
   /** Words that explain PrediGol, the same for everyone: a link of theirs opens the page that says the mode is on. */
   const EXPLAINS =
     /^(product\/(help|guides|updates|welcome|membership)\/|lib\/|components\/layout\/nav\.ts$)/;

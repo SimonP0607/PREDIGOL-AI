@@ -34,6 +34,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Loading } from "@/components/system/Loading";
+import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { getLocale, t } from "@/lib/i18n";
 import { formatDateTime, formatTime, relativeDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -342,9 +343,7 @@ function Closing({ sections }: { sections: readonly ReadingSection[] }) {
             {s.key === "market" && s.facts.some((f) => f.code !== "market_unpriced") ? (
               <Note>{t("match.readingBlock.marketNote")}</Note>
             ) : null}
-            {s.key === "conclusion" ? (
-              <Note testId="reading-caveat">{t("match.readingBlock.caveat")}</Note>
-            ) : null}
+            {s.key === "conclusion" ? <Caveat /> : null}
           </div>
         </Part>
       ))}
@@ -594,6 +593,7 @@ export function NarrativeBody({
   // UX-447: a chronicle that closes with the forecast in words cannot say that the forecast is told apart
   const forecast = sections.some((s) => s.key === "outlook" && s.sentences.length > 0);
   const apart = narrative.level === "basic" ? "apartBasic" : "apart";
+  const notes = useNoPrices() ? "football" : "narrative";
   const said = CHRONICLE_KEYS.flatMap(
     (key) => sections.find((s) => s.key === key && s.sentences.length > 0) ?? [],
   );
@@ -615,10 +615,16 @@ export function NarrativeBody({
         </Note>
       ) : null}
       <Note testId="narrative-apart">
-        {t(`match.readingBlock.narrative.${apart}${forecast ? "Outlook" : ""}`)}
+        {t(`match.readingBlock.${notes}.${apart}${forecast ? "Outlook" : ""}`)}
       </Note>
     </div>
   );
+}
+
+/** What a probability is not; for who sees no picks, without speaking of them (UX-456). */
+function Caveat() {
+  const notes = useNoPrices() ? "football.caveat" : "caveat";
+  return <Note testId="reading-caveat">{t(`match.readingBlock.${notes}`)}</Note>;
 }
 
 function Note({ children, testId }: { children: ReactNode; testId?: string }) {
@@ -1021,9 +1027,7 @@ export function ReadingLeadView({
           />
         </div>
       ))}
-      {!compact && paragraphs.some((p) => p.key === "conclusion") ? (
-        <Note testId="reading-caveat">{t("match.readingBlock.caveat")}</Note>
-      ) : null}
+      {!compact && paragraphs.some((p) => p.key === "conclusion") ? <Caveat /> : null}
       {when ? <Note testId="reading-data-at">{dataAt(when)}</Note> : null}
     </div>
   );

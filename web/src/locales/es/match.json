@@ -1133,6 +1133,13 @@
       "apartOutlook": "La crónica cuenta el contexto del partido y dice en palabras el pronóstico de PrediGol. Las cuotas y los picks van aparte, con sus propios datos.",
       "apartBasic": "El resumen cuenta lo que dicen los datos del partido. El pronóstico, el mercado y los picks de PrediGol van aparte, con sus propios datos.",
       "apartBasicOutlook": "El resumen cuenta lo que dicen los datos del partido y dice en palabras el pronóstico de PrediGol. Las cuotas y los picks van aparte, con sus propios datos."
+    },
+    "football": {
+      "caveat": "Es una probabilidad, no una recomendación.",
+      "apart": "La crónica cuenta el contexto del partido. El pronóstico de PrediGol va aparte, con sus propios datos.",
+      "apartOutlook": "La crónica cuenta el contexto del partido y dice en palabras el pronóstico de PrediGol.",
+      "apartBasic": "El resumen cuenta lo que dicen los datos del partido. El pronóstico de PrediGol va aparte, con sus propios datos.",
+      "apartBasicOutlook": "El resumen cuenta lo que dicen los datos del partido y dice en palabras el pronóstico de PrediGol."
     }
   },
   "understand": {
@@ -1852,6 +1859,7 @@
     "duringBody": "PrediGol no publica una lectura nueva mientras se juega. Los hechos confirmados —eventos y estadísticas— están en el Resumen, aparte del pronóstico original.",
     "duringAction": "Ver el Resumen",
     "afterIntro": "Lo que pasó, frente a lo que PrediGol dijo antes del pitido. El pronóstico y los picks no se reescriben con el resultado.",
+    "afterIntroFootball": "Lo que pasó, frente a lo que PrediGol dijo antes del pitido. El pronóstico no se reescribe con el resultado.",
     "pickWhyTitle": "Cada pick y por qué terminó así",
     "pickWhyNone": "PrediGol no publicó picks antes del inicio de este partido.",
     "limits": "Los motivos salen de hechos del propio partido; si no hay ninguno fuera de lo normal, se dice así. El pronóstico y los picks originales no cambian.",
