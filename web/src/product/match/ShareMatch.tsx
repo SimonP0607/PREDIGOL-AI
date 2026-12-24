@@ -1,20 +1,16 @@
 /**
  * «Compartir» (PM-14-09; FE-013): the link of the match, for a chat, whose preview is the match's picture. The installed app has no address bar
- * to copy it from. On a phone it opens the system's own sheet; with a mouse it copies the link. The link carries the match and nothing
- * else: not the section the reader was in, nor a pick. Nothing is drawn while FBI_SHARE_CARD is off.
+ * to copy it from. On a phone it opens the system's own sheet; with a mouse, or where the sheet does not open, it copies the link, and says the
+ * link when it cannot be copied. The link carries the match and nothing else: not the section the reader was in, nor a pick. Nothing is
+ * drawn while FBI_SHARE_CARD is off.
  */
 import { useEffect, useState } from "react";
 import { Check, Share2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { usePmReaderSwitches } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
-
-/** The system's sheet where a finger holds the screen; a desktop browser that has one opens a window for it. */
-function hasSheet(): boolean {
-  return (
-    typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches === true
-  );
-}
+import { hasSheet, inSheet } from "@/lib/share/sheet";
 
 export function ShareMatch({ id, name }: { id: number; name: string }) {
   const { shareCard } = usePmReaderSwitches();
@@ -28,14 +24,12 @@ export function ShareMatch({ id, name }: { id: number; name: string }) {
 
   async function share() {
     const url = `${window.location.origin}/matches/${id}`;
+    if (hasSheet() && (await inSheet({ title: name, url }))) return;
     try {
-      if (hasSheet()) await navigator.share({ title: name, url });
-      else {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-      }
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
     } catch {
-      // the reader closed the sheet, or the browser gives no clipboard: nothing was shared, and nothing says it was
+      toast.error(t("match.share.failed", { link: url.replace(/^https?:\/\//, "") }));
     }
   }
 

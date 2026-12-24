@@ -42,13 +42,16 @@ SOFT: Final[Colour] = (197, 206, 201)
 GREEN: Final[Colour] = (63, 224, 127)
 GOLD: Final[Colour] = (226, 179, 84)
 WHITE: Final[Colour] = (255, 255, 255)
-SIDES: Final = (256, 944)
+SIDES: Final = (240, 960)
 """Where the middle of each team is."""
 MIDDLE: Final = (600, 306)
 RING: Final = 175.0
 SHIELD: Final = 168
 SHIELD_TOP: Final = 190
-NAME_WIDTH: Final = 404
+NAME_WIDTH: Final = 364
+"""A name stays out of the circle: at its height the ring is 140 pixels to each side of the middle."""
+LINE_END: Final = 536
+"""Where the line of halves ends: the day and the round are written under it."""
 
 
 # ── the letters ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -172,10 +175,13 @@ def write(picture: Pixels, text: str, style: Style, size: int, x: float, y: int,
 # ── a team without its crest, as the page draws it ─────────────────────────────────────────────────────────────────
 
 _SKIP: Final = re.compile(r"^(fc|cf|sc|ac|cd|ud|club|de|the|y|and)$", re.IGNORECASE)
+_YOUTH: Final = re.compile(r"\s+(?:sub|u)[\s-]?\d{2}$", re.IGNORECASE)
 
 
 def code_of(name: str) -> str:
-    """``crestCode``: one word gives its first three letters; several, the first of the first and the first two of the last."""
+    """``crestCode``: one word gives its first three letters; several, the first of the first and the first two of the last. A youth side has the letters
+    of its country («URU», not «U20»)."""
+    name = _YOUTH.sub("", name)
     words = [w for w in re.sub(r"[^\w\s]|_", " ", name).split() if not _SKIP.match(w)] or name.split()
     if not words:
         return "?"
@@ -252,14 +258,14 @@ def _pitch() -> Pixels:
     _lay(picture, np.clip(1 - np.hypot((x - cx) / 540, (y - 50) / 470), 0, 1) * 0.5, 0, 0, (46, 125, 78))
     _lay(picture, np.clip(1 - away / 210, 0, 1) * 0.36, 0, 0, (190, 158, 66))
     ring = np.clip(2 - np.abs(away - RING), 0, 1)
-    halves = np.clip(2 - np.abs(x - cx), 0, 1) * (away > RING)
+    halves = np.clip(2 - np.abs(x - cx), 0, 1) * (away > RING) * np.clip((LINE_END - y) / 40, 0, 1)
     _lay(picture, np.maximum(ring, halves) * 0.16, 0, 0, (170, 240, 200))
     with np.load(LETTERS, allow_pickle=False) as file:
         mark = file["mark"].astype(np.float32)
     _lay(picture, mark[..., 3] / 255, 52, 40, mark[..., :3])
     write(picture, "Predi", "wide", 36, 130, 84, INK)
     write(picture, "Gol", "wide", 36, 130 + width("Predi", "wide", 36), 84, GOLD)
-    write(picture, "predigolai.com", "text", 30, WIDTH - 56, 584, GREEN, anchor="right")
+    write(picture, "predigolai.com", "text", 34, WIDTH - 56, 584, GREEN, anchor="right")
     return picture
 
 
@@ -277,15 +283,15 @@ def png(picture: Pixels) -> bytes:
 def draw(card: Card) -> bytes:
     """The picture as a PNG."""
     picture = _pitch().copy()
-    said, size = fit(card.competition, "text", 32, 700, floor=22)
+    said, size = fit(card.competition, "text", 36, 640, floor=26)
     write(picture, said, "text", size, WIDTH - 56, 84, SOFT, anchor="right")
     for x, name in zip(SIDES, (card.home, card.away), strict=True):
         _team(picture, x, name)
     said, size = fit(card.big, "wide", 96, 284, floor=48)
     write(picture, said, "wide", size, MIDDLE[0], 300 + round(size * 0.35), INK, anchor="middle")
-    said, size = fit(card.small, "text", 30, 292, floor=20)
+    said, size = fit(card.small, "text", 32, 292, floor=24)
     write(picture, said, "text", size, MIDDLE[0], 390, SOFT, anchor="middle")
-    said, size = fit(card.foot, "text", 30, 780, floor=22)
+    said, size = fit(card.foot, "text", 34, 800, floor=26)
     write(picture, said, "text", size, 56, 584, SOFT)
     return png(picture)
 

@@ -3,6 +3,7 @@
   "share": {
     "button": "Share",
     "copied": "Link copied",
+    "failed": "It could not be copied. The match's link is {link}",
     "aria": "Share this match"
   },
   "title": "{home} vs {away}",

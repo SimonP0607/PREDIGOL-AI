@@ -5,10 +5,11 @@
  */
 import { describe, expect, test } from "bun:test";
 import type { QueryClient } from "@tanstack/react-query";
-import { setLocale } from "@/lib/i18n";
+import { setLocale, t } from "@/lib/i18n";
 import { renderPage } from "@/product/match/phaseFixtures";
 import { ShareMatch } from "@/product/match/ShareMatch";
 import { matchHead, needsPreview, shareOf, type MatchShare } from "./matchShare";
+import { inSheet } from "./sheet";
 
 setLocale("es");
 
@@ -79,5 +80,27 @@ describe("FE-013 · «Compartir»", () => {
     const html = await renderPage(<ShareMatch id={7} name="A – B" />, me({ share_card: true }));
     expect(html).toContain('data-testid="match-share"');
     expect(html).toContain('aria-label="Compartir este partido"');
+  });
+
+  test("a sheet the reader closes was opened; one that fails leaves the link to be copied", async () => {
+    const had = Object.getOwnPropertyDescriptor(navigator, "share");
+    const answers = async (error: string | null) => {
+      const value = async () => {
+        if (error) throw new DOMException("", error);
+      };
+      Object.defineProperty(navigator, "share", { value, configurable: true });
+      return inSheet({ title: "A – B", url: "https://predigolai.com/matches/7" });
+    };
+    try {
+      expect(await answers(null)).toBe(true);
+      expect(await answers("AbortError")).toBe(true);
+      expect(await answers("NotAllowedError")).toBe(false);
+    } finally {
+      if (had) Object.defineProperty(navigator, "share", had);
+      else delete (navigator as { share?: unknown }).share;
+    }
+    expect(t("match.share.failed", { link: "predigolai.com/matches/7" })).toBe(
+      "No se pudo copiar. El enlace del partido es predigolai.com/matches/7",
+    );
   });
 });
