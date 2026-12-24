@@ -38,12 +38,19 @@ export function SampleCard({
     >
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-title">{t("parlaylab.sample.title")}</h3>
-        <StatusBadge tone={insufficient ? "warning" : "neutral"}>
+        {/* a sentence, not a word: on a phone it takes the lines it needs */}
+        <StatusBadge
+          tone={insufficient ? "warning" : "neutral"}
+          className="h-auto min-h-6 whitespace-normal rounded-xl py-1"
+        >
           {effective
             ? t(`parlaylab.sample.status.${effective.status}`)
             : insufficient
               ? t("parlaylab.sample.insufficient")
-              : t("parlaylab.sample.enough", { settled: settledCombos, min })}
+              : t("parlaylab.sample.enough", {
+                  settled: localInt(settledCombos),
+                  min: localInt(min),
+                })}
         </StatusBadge>
       </div>
       <Note>{sample?.note ?? t("parlaylab.sample.hint")}</Note>

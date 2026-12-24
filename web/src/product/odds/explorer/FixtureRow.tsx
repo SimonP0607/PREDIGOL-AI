@@ -298,7 +298,8 @@ export function FixtureRow({
             "min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1",
             // a long market keeps its width while its search finds nothing
             long && "lg:w-[35.5rem]",
-            fresh.stale && "opacity-60",
+            // quieter than a price in force, and still 4.5:1 for its small words (UX-438; at 60 % they read at 3.2:1)
+            fresh.stale && "opacity-80",
           )}
         >
           {long && (all || find) ? (

@@ -40,7 +40,7 @@ export function StatusBar({
         onClick={() => onPause(!paused)}
         data-testid="explorer-pause"
         className={cn(
-          "tap-y relative inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors max-sm:w-8 max-sm:justify-center max-sm:px-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "tap relative inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors max-sm:w-8 max-sm:justify-center max-sm:px-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           paused
             ? "border-warning/40 bg-warning-soft text-warning"
             : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground",
