@@ -448,8 +448,8 @@ def test_two_sides_at_the_same_end_are_told_with_the_figures_of_that_market_ia53
     (g, b) = story.market_facts(dossier(block, other))
     assert {k: v for k, v in g.params.items() if k in goals} == goals
     assert {k: v for k, v in b.params.items() if k in scored} == {"home_scored": 8, "home_conceded": 7, "away_scored": 9, "away_conceded": 6}
-    assert story._total(1.57, 7) == 11 and story._total(0.0, 10) == 0 and story._total(2.4, 10) == 24
-    assert story._total(1.55, 7) is None and story._total(None, 10) is None and story._total(True, 10) is None and story._total(-1.0, 10) is None
+    assert story.total_of(1.57, 7) == 11 and story.total_of(0.0, 10) == 0 and story.total_of(2.4, 10) == 24
+    assert story.total_of(1.55, 7) is None and story.total_of(None, 10) is None and story.total_of(True, 10) is None and story.total_of(-1.0, 10) is None
     (g, b) = story.market_facts(dossier({**block, "goals_for": 2.44}, {**other, "clean_sheets": 11}))
     assert not set(g.params) & set(goals) and not set(b.params) & set(scored), "a figure that is not one: nothing behind the count"
     with_them = told(dossier(block, other), results=RESULTS)

@@ -89,6 +89,10 @@ is absent. IA-538: the owner approved the paragraph on 23-dic-2026 - with seven 
 line is in ``deploy/vps/switches.conf`` since."""
 MARKETS_KEY: Final = "markets"
 """IA-535: the key of that paragraph in a chronicle (``contracts.reading.NarrativeKey``)."""
+VOICE_SWITCH: Final = "FBI_NARRATIVE_VOICE"
+"""IA-540 (the owner's fourth axis, 23-dic-2026): whether the readers' chronicle is written in the voice - the words football is told
+with (``fbi.narrative.job.VOICE``). Off while the line is absent: it has no line in ``deploy/vps/switches.conf`` until the owner has
+read its laboratory sample and said yes."""
 
 SectionKey = Literal["summary", "context", "data", "market", "risks", "conclusion"]
 SECTIONS: Final[tuple[SectionKey, ...]] = ("summary", "context", "data", "market", "risks", "conclusion")
@@ -1023,6 +1027,12 @@ def markets_mode() -> Literal["off", "on"]:
     """``FBI_NARRATIVE_MARKETS`` (IA-535): ``on`` - the chronicles written from then on, and the ones a reader is shown once they are
     judged again, carry the paragraph of the markets to watch; anything else, the line absent included - off: nothing of it is written."""
     return "on" if (environment().get(MARKETS_SWITCH) or "").strip().lower() in ON else "off"
+
+
+def voice_mode() -> Literal["off", "on"]:
+    """``FBI_NARRATIVE_VOICE`` (IA-540): ``on`` - the chronicles written from then on are written in the voice; anything else, the
+    line absent included - off: they are written as before."""
+    return "on" if (environment().get(VOICE_SWITCH) or "").strip().lower() in ON else "off"
 
 
 NARRATIVE_SQL = """
