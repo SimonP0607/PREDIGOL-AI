@@ -282,6 +282,24 @@ describe("the chronicle (A11, UX-025)", () => {
     expect(html).toContain(COUNT);
   });
 
+  test("each market has its paragraph, and the note that closes them its own (UX-418, IA-538)", () => {
+    const say = (text: string, ref: string) => ({ text, refs: [ref] });
+    const sentences = [
+      say("Más de 2,5 goles: pasó en 7 de los últimos 10.", "P:markets.goals"),
+      say("Cuando llegaban así pasó en 62 de cada 100.", "P:markets.goals"),
+      say("Marcan los dos equipos: pasó en 6 de los últimos 10.", "P:markets.btts"),
+      say("Son recuentos de partidos ya jugados.", "P:markets"),
+    ];
+    const es = [...NARRATIVE.es, { key: "markets" as const, sentences }];
+    const html = renderToStaticMarkup(
+      <ReadingView load={ok({ ...READING, narrative: { ...NARRATIVE, es } })} teams={TEAMS} />,
+    );
+    const from = html.indexOf('data-testid="narrative-section-markets"');
+    const block = html.slice(from, html.indexOf("</section>", from));
+    expect(block.match(/<p /g)).toHaveLength(3);
+    expect(block.indexOf("62 de cada 100")).toBeLessThan(block.indexOf("</p>"));
+  });
+
   test("a paragraph that only says what PrediGol does not have is not called a risk (UX-417)", () => {
     const GAPS = {
       text: "De este partido PrediGol no tiene noticias verificadas todavía.",
