@@ -7,7 +7,8 @@ import { WarningBanner } from "@/components/primitives/Panel";
 import { useLiveQuery } from "@/components/system/dataSourcesContext";
 import { live } from "@/lib/api/v1/queries";
 import { localInt } from "@/lib/i18n/format";
-import { formatDateTime } from "@/lib/time";
+import { formatDateTime, formatDay } from "@/lib/time";
+import { useBoxWidth } from "@/lib/useBoxWidth";
 import { Fact, Note, SubTitle } from "@/live/AiBits";
 import { LabPanel, LabQuery } from "./LabShell";
 import { t } from "./labText";
@@ -20,17 +21,19 @@ type Point = NonNullable<LabLearning["history"]>[number];
 export function Evolution({ points }: { points: Point[] }) {
   const ordered = [...points].sort((a, b) => a.day.localeCompare(b.day));
   const max = Math.max(1, ...ordered.map((p) => p.totals.combinations));
-  const W = 320;
+  const [box, W] = useBoxWidth<HTMLElement>(320);
   const H = 150;
   const slot = (W - 30) / Math.max(1, ordered.length);
   const bar = Math.min(18, slot / 2.4);
   return (
-    <figure className="space-y-2" data-testid="lab-evolution">
+    <figure ref={box} className="max-w-xl space-y-2" data-testid="lab-evolution">
       <svg
         viewBox={`0 0 ${W} ${H}`}
+        width="100%"
+        height={H}
         role="img"
         aria-label={t("parlaylab.learning.chartAlt")}
-        className="h-auto w-full max-w-xl"
+        className="block"
       >
         <line x1={24} x2={W - 4} y1={H - 24} y2={H - 24} className="stroke-border" />
         {ordered.map((p, i) => {
@@ -58,15 +61,15 @@ export function Evolution({ points }: { points: Point[] }) {
                   x={cx}
                   y={H - 8}
                   textAnchor="middle"
-                  className="fill-muted-foreground text-[8px]"
+                  className="fill-muted-foreground text-[12px]"
                 >
-                  {p.day.slice(5)}
+                  {formatDay(`${p.day}T12:00:00Z`)}
                 </text>
               ) : null}
             </g>
           );
         })}
-        <text x={24} y={12} className="fill-muted-foreground text-[9px]">
+        <text x={24} y={12} className="fill-muted-foreground text-[12px]">
           {localInt(max)}
         </text>
       </svg>

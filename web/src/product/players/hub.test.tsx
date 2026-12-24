@@ -429,6 +429,9 @@ describe("«Explorar»: every player of the season", () => {
     const heads = [...markup.matchAll(/data-testid="hub-sort-(\w+)"/g)].map((m) => m[1]);
     expect(heads.slice(0, 4)).toEqual(["shots_on_target", "matches", "minutes", "goals"]);
     expect(heads.filter((c) => c === "shots_on_target")).toHaveLength(1);
+    // on a phone the position is short, as lámina J01 has it, and no name is cut with «…» (UX-438)
+    expect(markup).toContain('<abbr title="Delantero" class="no-underline">Del.</abbr>');
+    expect(markup).not.toContain("truncate");
     const last = await html(
       <ExploreTable rows={[row(1)]} total={1} sort="goals" onSort={() => {}} minMinutes={450} />,
     );

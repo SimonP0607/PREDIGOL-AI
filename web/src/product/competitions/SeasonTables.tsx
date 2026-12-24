@@ -304,7 +304,7 @@ export function SeasonTablesBlock({
       </h2>
       {note}
       {views.length > 1 ? (
-        <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
+        <div className="-mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
           <Segmented<string>
             full={false}
             className="min-w-max"

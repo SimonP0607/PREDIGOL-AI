@@ -6,6 +6,7 @@
 import { t } from "@/lib/i18n";
 import { isMissing } from "@/lib/api/v1/types_intelligence";
 import type { Pulse } from "@/lib/api/v1/types_stats";
+import { useBoxWidth } from "@/lib/useBoxWidth";
 import { num } from "./format";
 
 export interface PulseSeries {
@@ -15,12 +16,12 @@ export interface PulseSeries {
   band?: boolean;
 }
 
-const W = 340;
-const H = 120;
-const PAD = { left: 30, right: 6, top: 8, bottom: 18 };
+const PHONE = 340;
+/** «90+», centred on the last bin, ends inside. */
+const PAD = { left: 30, right: 10, top: 8, bottom: 18 };
 
 /** x of each of the 20 bins: the 18 regular ones share the width, 45+ and 90+ take half a bin each. */
-function xs(): number[] {
+function xs(W: number): number[] {
   const units = [...Array(9).fill(1), 0.5, ...Array(9).fill(1), 0.5] as number[];
   const total = units.reduce((a, b) => a + b, 0);
   const inner = W - PAD.left - PAD.right;
@@ -43,7 +44,9 @@ export function PulseChart({
   label: string;
   testId?: string;
 }) {
-  const x = xs();
+  const [box, W] = useBoxWidth<HTMLElement>(PHONE);
+  const H = W < 480 ? 120 : 170;
+  const x = xs(W);
   const values = series.flatMap((s) =>
     s.pulse.bins.flatMap((b) => [b.index, b.high].filter((v): v is number => !isMissing(v))),
   );
@@ -59,8 +62,15 @@ export function PulseChart({
       }, [])
       .join(" ");
   return (
-    <figure className="m-0" data-testid={testId}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={label}>
+    <figure ref={box} className="m-0" data-testid={testId}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        width="100%"
+        height={H}
+        className="block"
+        role="img"
+        aria-label={label}
+      >
         {[0, 100, top].map((v) => (
           <g key={v}>
             <line

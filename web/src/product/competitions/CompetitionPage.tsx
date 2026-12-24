@@ -103,7 +103,7 @@ export function ProviderTables({
   return (
     <div className="space-y-3" data-testid="provider-tables">
       {sections.length > 1 ? (
-        <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
+        <div className="-mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
           <Segmented<string>
             full={false}
             className="min-w-max"
@@ -419,7 +419,7 @@ export function LeadersTab({ reference }: { reference: CompetitionReference }) {
     >
       <LastSeasonNote of={shown.season} current={reference.season} what="leaders" />
       {kinds.length > 1 ? (
-        <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
+        <div className="-mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
           <Segmented<LeaderListName>
             full={false}
             className="min-w-max"
@@ -453,7 +453,7 @@ export function LeadersTab({ reference }: { reference: CompetitionReference }) {
                 <Link
                   to="/players/$playerId"
                   params={{ playerId: String(r.player_id) }}
-                  className="flex min-w-0 flex-1 items-center hover:text-primary"
+                  className="tap-y relative flex min-w-0 flex-1 items-center hover:text-primary"
                 >
                   {who}
                 </Link>
@@ -608,7 +608,7 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
           <CoverageChip level={modules.level} label={modules.label ?? undefined} />
         </div>
       ) : null}
-      <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
+      <div className="-mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
         <Segmented<CompetitionTab>
           full={false}
           className="min-w-max"

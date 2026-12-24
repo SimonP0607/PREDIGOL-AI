@@ -229,14 +229,14 @@ function EloChart({ points, width, height }: { points: TeamAnalytics["elo"] } & 
       <XAxis
         dataKey="at"
         stroke="var(--color-border-strong)"
-        tick={{ fill: "var(--color-subtle-foreground)", fontSize: 10 }}
+        tick={{ fill: "var(--color-subtle-foreground)", fontSize: 12 }}
         tickLine={false}
         minTickGap={40}
       />
       <YAxis
         domain={["dataMin - 20", "dataMax + 20"]}
         stroke="var(--color-border-strong)"
-        tick={{ fill: "var(--color-subtle-foreground)", fontSize: 10 }}
+        tick={{ fill: "var(--color-subtle-foreground)", fontSize: 12 }}
         tickLine={false}
         width={52}
       />
@@ -245,7 +245,7 @@ function EloChart({ points, width, height }: { points: TeamAnalytics["elo"] } & 
           background: "var(--color-card)",
           border: "1px solid var(--color-border-strong)",
           borderRadius: 6,
-          fontSize: 11,
+          fontSize: 12,
         }}
       />
       <Line

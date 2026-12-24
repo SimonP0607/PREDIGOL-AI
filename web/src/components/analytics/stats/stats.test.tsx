@@ -15,6 +15,7 @@ import { lineWindow } from "@/product/match/stats/lines";
 import { FigurePairs } from "./FigurePairs";
 import { PercentileBars } from "./PercentileBars";
 import { PulseChart } from "./PulseChart";
+import { numberFrom, roundTicks } from "./axes";
 import { MirrorBins } from "./MirrorBins";
 import { SurvivalCurve } from "./SurvivalCurve";
 import { TrendMatrix, WilsonRow } from "./Trends";
@@ -86,6 +87,21 @@ describe("C-13 drawn", () => {
     expect(html).toContain("<polygon");
     expect(html).toContain("<table");
     expect(html).toContain("90+");
+  });
+
+  test("the line of xG counts by round numbers: its axis cut «2,85» (UX-436)", () => {
+    expect(roundTicks([3.8, 1.2])).toEqual([0, 1, 2, 3, 4]);
+    expect(roundTicks([1.9, null, 0.4])).toEqual([0, 0.5, 1, 1.5, 2]);
+    expect(roundTicks([0.3])).toEqual([0, 0.5, 1]);
+    expect(roundTicks([5.3])).toEqual([0, 2, 4, 6]);
+    expect(roundTicks([null])).toEqual([0, 0.5, 1]);
+  });
+
+  test("a bar's number goes past the league's mark that would strike it through, and only then", () => {
+    expect(numberFrom(24, 31)).toBe(31);
+    expect(numberFrom(0, 7)).toBe(7);
+    expect(numberFrom(24, 40)).toBe(24); // the mark is over the number already
+    expect(numberFrom(24, 10)).toBe(24); // the mark is inside the bar
   });
 
   test("goals by interval, survival, states and trends", () => {
