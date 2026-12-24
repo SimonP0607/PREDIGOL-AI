@@ -2482,7 +2482,7 @@ def rivals_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
     down = p.get("zone") == "relegation"
     if gap == 0:
         first, second = (other, mine) if down else (mine, other)  # the side ahead in the table first
-        es = (f"{first} y {second} están igualados a puntos: {mine} está en {zone.es} y {other}, fuera de {zone.it}.")
+        es = (f"{_joint(first, second)} están igualados a puntos: {mine} está en {zone.es} y {other}, fuera de {zone.it}.")
         en = f"{first} and {second} are level on points: {mine} are in {zone.en} and {other} are outside {zone.it_en}."
     elif down:
         pts_es, pts_en = _points(gap)

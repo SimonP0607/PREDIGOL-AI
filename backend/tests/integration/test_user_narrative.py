@@ -1392,6 +1392,59 @@ def test_a_basic_chronicle_already_shown_is_written_again_with_the_words_of_toda
     assert after.counts["basic_again"] == 0 and len(basic_rows(db, fid)) == 2, "it says what the code writes: nothing more to change"
 
 
+def test_the_basic_chronicle_takes_the_voice_when_its_switch_is_turned_on_ia548(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-548: the code's chronicle is told in the voice while ``FBI_NARRATIVE_VOICE`` is on. The switch is read when the worker starts,
+    so the first look of the worker that starts with it writes the chronicle a reader is shown again, in the voice (IA-537: no call,
+    nothing paid, the moment and the data of the one it replaces); once it says so there is nothing more to change, and a worker that
+    starts with the switch off writes it as before."""
+    fid, packet, ids = match(db, world, seed)
+    monkeypatch.setenv(reading_service.BASIC_SWITCH, "on")
+    monkeypatch.delenv(reading_service.VOICE_SWITCH, raising=False)
+    bad = refused_by_the_model(ids)
+    assert run(db, Model(bad, copy.deepcopy(bad))).counts["basic"] == 1
+
+    def side(lang: str = "es", key: str = "home") -> list[str]:
+        shown = narrative(db, monkeypatch, fid, mode="on")
+        assert shown is not None and shown["level"] == "basic"
+        return [str(x["text"]) for sec in shown[lang] if sec["key"] == key for x in sec["sentences"]]
+
+    def worker(minutes: int) -> dict[str, int]:  # a worker that has just started: it has told nothing yet
+        monkeypatch.setattr(basic, "_TOLD", {})
+        monkeypatch.setattr(basic, "_FAR", {})
+        return dict(basic.sweep(db, at=RUN_AT + timedelta(minutes=minutes), memo={}))
+
+    before, was, spent = side(), narrative(db, monkeypatch, fid, mode="on"), count(db, "ai.user_usage")
+    assert before[:2] == ["Manchester United suma 3 victorias, 1 empate y 1 derrota en sus últimos 5 partidos.",
+                          "Su último partido fue una victoria 2-1 en casa ante Mainz."] and len(before) == 5, "a list: five sentences, three with its name"
+    assert worker(10) == {}, "the same words: nothing to change"
+    monkeypatch.setenv(reading_service.VOICE_SWITCH, "on")  # the owner's yes: the worker starts again with the switch on
+    assert worker(20) == {"basic_again": 1} and count(db, "ai.user_usage") == spent, "written again: no call, nothing paid"
+    voiced, shown = side(), narrative(db, monkeypatch, fid, mode="on")
+    assert voiced[0] == "Manchester United viene de vencer 2-1 a Mainz en casa y lleva 5 partidos sin perder."
+    # its counts are said in one of two ways, by the match and the side (the match's number is the database's)
+    assert voiced[1] in ("Suma 3 victorias, 1 empate y 1 derrota en sus últimos 5 partidos, con 9 goles a favor y 5 en contra.",
+                         "Su balance en los últimos 5 partidos es de 3 victorias, 1 empate y 1 derrota, con 9 goles a favor y 5 en contra.")
+    assert voiced[2] in ("En sus últimos 4 partidos en casa tiene 3 victorias y 1 empate.", "En casa, sus últimos 4 partidos dejan 3 victorias y 1 empate.")
+    assert voiced[3:] == [
+        "No cuenta con Lisandro Martínez, baja por una lesión de isquiotibiales.",
+        "Bruno Fernandes ha marcado 4 goles en 9 partidos recientes.",
+        "Manchester United genera más de lo que concede: crea ocasiones para 1,71 goles por partido y permite a sus rivales ocasiones para 1,02, "
+        "en 9 partidos recientes."], "the same facts in fewer sentences: his goals fit, and what the side creates ends the paragraph"
+    away = side(key="away")
+    assert away[0] == "Liverpool viene de golear 3-0 a Chelsea como visitante."
+    assert away[1].startswith("Suma ") != voiced[1].startswith("Suma "), "the two paragraphs of a chronicle do not say their count the same way"
+    assert side("en")[0] == "Manchester United comes off a 2-1 win over Mainz at home and is unbeaten in 5 matches."
+    assert was is not None and shown is not None and (shown["written_at"], shown["data_at"]) == (was["written_at"], was["data_at"])
+    old, new = basic_rows(db, fid)
+    assert (new[1], new[2], new[8]) == ("ok", "template", Decimal("0")) and new[3:6] == old[3:6] and new[4] == packet
+    assert new[6]["basic"] == {"v": "basic-narrative-v1", "voice": "IA-548"} and old[6]["basic"] == {"v": "basic-narrative-v1"}
+    assert new[6]["rechecked"]["of"] == old[0]
+    assert worker(30) == {} and len(basic_rows(db, fid)) == 2, "it says what the code writes: nothing more to change"
+    monkeypatch.delenv(reading_service.VOICE_SWITCH)  # turned off: the next worker writes it as before
+    assert worker(40) == {"basic_again": 1} and side() == before and len(basic_rows(db, fid)) == 3
+
+
 def test_a_worker_tells_each_story_once_in_its_life_ia537(
         db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
     """IA-537: what the code writes of a story changes only when the worker starts (a release, or a switch read at its start), so a
