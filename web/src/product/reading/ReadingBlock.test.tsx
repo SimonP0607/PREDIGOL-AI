@@ -136,14 +136,18 @@ describe("the reading's states", () => {
     const html = renderToStaticMarkup(
       <ReadingView
         load={ok(reading)}
-        teams={{ home: "Nacional", away: "Millonarios", homeLogo: "https://x.test/n.png" }}
+        teams={{
+          home: "Nacional",
+          away: "Millonarios",
+          homeLogo: "https://media.api-sports.io/football/teams/7.png",
+        }}
       />,
     );
     const home = html.indexOf('data-testid="reading-side-home"');
     const away = html.indexOf('data-testid="reading-side-away"');
     expect(home).toBeGreaterThan(-1);
     expect(away).toBeGreaterThan(home);
-    expect(html).toContain("https://x.test/n.png");
+    expect(html).toContain('src="/media/football/teams/7.png"');
     // the fact that names no team is above the side cards
     expect(html.indexOf('data-code="lineups_unconfirmed"')).toBeLessThan(home);
     expect(html).toContain("border-warning/30"); // «Riesgos» in its own box
