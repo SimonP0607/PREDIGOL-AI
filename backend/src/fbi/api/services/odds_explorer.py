@@ -258,14 +258,6 @@ class BoardQuery:
     limit: int = 20
 
 
-def _like(text: str | None) -> str | None:
-    """A substring pattern for ILIKE with the wildcards of the reader's text taken literally."""
-    if text is None or not text.strip():
-        return None
-    escaped = text.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
-
-
 def sort_key(row: Mapping[str, Any], sort: str) -> tuple[Any, ...]:
     """The order of the board: kick-off; the owner's competition priority (comp-priority-v1) then name; or the widest
     difference with the fair price first. The match id breaks every tie."""
@@ -307,7 +299,7 @@ def _board_params(query: BoardQuery, market: Market, definitions: Mapping[int, i
     defs = [definitions[s.bet_id] for s in market.specs_of(query.period) if s.bet_id in definitions]
     line = query.line if market.has_line else None
     return {**Window(query.hours, query.country, query.competition, query.day).params(moment), "defs": defs, "fixtures": fixtures,
-            "q": _like(query.q), "line": None if line is None else format_number(line), "odds_min": query.odds_min,
+            "q": (query.q or "").strip() or None, "line": None if line is None else format_number(line), "odds_min": query.odds_min,
             "odds_max": query.odds_max, "fair_only": query.fair_only,
             "bookmaker": None if query.bookmaker is None else str(query.bookmaker), "min_books": query.min_books}
 

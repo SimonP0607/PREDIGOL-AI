@@ -39,6 +39,7 @@ from fbi.api.contracts.favorites import (
 from fbi.api.contracts.product import CompetitionBadge, TeamBadge
 from fbi.api.deps import get_db
 from fbi.api.errors import ApiError
+from fbi.api.repositories.names import begins, holds
 from fbi.api.security import App, same_site_only
 from fbi.api.services.catalog_keys import catalog_key_ok
 from fbi.api.switches import my_books_on
@@ -61,16 +62,15 @@ SELECT id, name, country, logo_url, flag_url FROM core.competitions
 
 TEAMS_SQL = "SELECT id, name, logo_url FROM core.teams WHERE id = ANY(%s)"
 
-SEARCH_SQL = """
+SEARCH_SQL = f"""
 SELECT t.id, t.name, t.logo_url, played.has_matches FROM core.teams t
  CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM core.fixtures f
                                       JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
                                       JOIN core.competitions c ON c.id = cs.competition_id
                                      WHERE c.is_tracked AND (f.home_team_id = t.id OR f.away_team_id = t.id)
                                        AND f.kickoff_at > now() - make_interval(days => %(days)s)) AS has_matches) played
- WHERE translate(lower(t.name), %(src)s, %(dst)s) LIKE %(pattern)s
- ORDER BY played.has_matches DESC, translate(lower(t.name), %(src)s, %(dst)s) LIKE %(prefix)s DESC,
-          t.is_national DESC, t.name
+ WHERE {holds("t.name", "raw")}
+ ORDER BY played.has_matches DESC, {begins("t.name", "raw")} DESC, t.is_national DESC, t.name
  LIMIT %(limit)s
 """
 
@@ -309,7 +309,7 @@ def favorite_options(conn: Db, principal: App, q: Search = None) -> FavoriteOpti
     players: list[PlayerBadge] = []
     if len(folded) >= 2:
         escaped = folded.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        search = {"src": favorites.ACCENTS[0], "dst": favorites.ACCENTS[1], "pattern": f"%{escaped}%",
+        search = {"raw": (q or "").strip(), "src": favorites.ACCENTS[0], "dst": favorites.ACCENTS[1], "pattern": f"%{escaped}%",
                   "prefix": f"{escaped}%", "days": favorites.TEAM_WINDOW_DAYS, "limit": favorites.SEARCH_LIMIT}
         rows = conn.execute(SEARCH_SQL, search).fetchall()
         teams = [TeamBadge(id=int(r[0]), name=r[1], logo_url=r[2]) for r in rows]
