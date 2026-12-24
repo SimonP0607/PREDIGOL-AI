@@ -34,7 +34,7 @@ from typing import Any, Final
 from fbi.ai import context as ctx
 from fbi.ai import market_form, match_stakes, table_form
 from fbi.api.repositories import Conn, fetch_all
-from fbi.api.services import market_patterns
+from fbi.api.services import absence_words, market_patterns
 from fbi.api.services import reading as reading_service
 from fbi.competitions import stages
 from fbi.core.match_state import extra_time_sql
@@ -230,9 +230,19 @@ def reading_facts(content: Mapping[str, Any]) -> list[Fact]:
     return out
 
 
+INJURY_REASONS: Final = ("injur", "knock", "strain", "sprain", "fracture", "ligament", "tendon", "wound", "bruise", "broken", "concussion")
+"""The words of an injury in a reason ``absence_words`` does not read (a part of the body it has no name for: «Broken Kneecap»)."""
+
+
 def _reason_kind(reason: str) -> str:
+    """What the provider's reason is. IA-543: as ``absence_words`` reads it - the page's own reading of the same text -, so «Wound»,
+    «Jumpers Knee», «Muscle Bruise», «Broken Leg» and «Concussion» are the injuries they are: 110 of the 941 named absences of
+    thirteen days of packets (24-dic-2026) were read as ``other``, and a chronicle that called one what it is lost the sentence. A
+    reason it does not read falls to the words below, as before."""
+    if (read := absence_words.kind(reason)) is not None:
+        return read
     low = reason.lower()
-    if any(w in low for w in ("injur", "knock", "strain", "sprain", "fracture", "ligament", "tendon")):
+    if any(w in low for w in INJURY_REASONS):
         return "injury"
     if any(w in low for w in ("card", "suspend", "ban")):
         return "suspension"
@@ -253,7 +263,7 @@ def absence_facts(content: Mapping[str, Any]) -> list[Fact]:
         team = _obj(fixture.get(side)).get("name")
         listed = [p for p in _obj(block.get(side)).get("players") or [] if isinstance(p, Mapping) and p.get("name")]
         for i, p in enumerate(listed[:ABSENCES_PER_SIDE], start=1):
-            reason = re.sub(r"[^A-Za-z .'-]", "", str(p.get("reason") or "")).strip()[:40]
+            reason = re.sub(r"[^A-Za-z .'/-]", "", str(p.get("reason") or "")).strip()[:40]  # IA-543: «Hip/Thigh Injury» keeps its bar
             doubtful = str(p.get("type") or "").startswith("Quest")
             out.append(Fact(f"P:absences.{side}.{i}", side, "absence", {
                 "side": side, "team": str(team) if team else None, "player": reading_service.spelled(p["name"]),

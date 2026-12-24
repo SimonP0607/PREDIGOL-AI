@@ -113,7 +113,7 @@ from fbi.ai.gates import typed_visible
 from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json
 from fbi.ai.views import validated_factors
-from fbi.api.services import market_patterns
+from fbi.api.services import absence_words, market_patterns
 from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
 from fbi.api.services.news import TITLE_MIN, reads_as_spanish
@@ -331,7 +331,8 @@ GLOSSARY: Final[dict[str, str]] = {
               "was settled: ALWAYS tell it with the score, in those words",
     "absence": "a player of the team who is not available: [player], [status out|doubtful], the provider's [reason] (may be "
                "absent) and its [kind injury|suspension|illness|fitness|other]; [key] true when he is a regular starter or a "
-               "main contributor",
+               "main contributor. [cause_es] / [cause_en], when given, are that reason as a sentence tells it, preposition "
+               "included («por una lesión de tobillo», «with an ankle injury»): the words the match page shows",
     "h2h_meeting": "one of the last meetings between the two, 1 being the latest, [months_ago] months ago in [competition]: "
                    "[home]'s side scored [goals_home] and [away]'s side [goals_away]; [won_by] is the team that won it ([winner] away "
                    "means [away] won it, NOT that it was won away) and [played_at] whose ground it was played at ([home_was]: where "
@@ -398,8 +399,10 @@ SYSTEM_TABLE_BY_MODEL: Final = (
     "- An absence: say the player, whether he is out (baja) or in doubt (duda) and the cause ONLY as its kind and reason give "
     "it: kind injury with a reason such as Hamstring Injury is an injury of that kind (translate the reason: lesión en el "
     "isquiotibial); kind suspension is a suspension (por acumulación de tarjetas when the reason says cards); kind other, or no "
-    "reason, is just that he is out or in doubt - never guess a cause, never call an injury what the reason does not say. A "
-    "player in doubt (status doubtful) is told as a doubt (es duda, podría perderse), never as a certain absence.\n"
+    "reason, is just that he is out or in doubt - never guess a cause, never call an injury what the reason does not say. When "
+    "the fact gives [cause_es] / [cause_en], the cause is told in those words and in no others: never your own translation of "
+    "[reason], never the provider's English in a Spanish sentence. A player in doubt (status doubtful) is told as a doubt (es "
+    "duda, podría perderse), never as a certain absence.\n"
     "- Never certainty or guarantees (seguro, fijo, garantizado, sin duda, asegurar, sure, certain, guaranteed, definitely, "
     "will win), never a prediction of who wins, never a forecast, a probability, a price or a recommendation, never a betting "
     "word (apuesta, apostar, valor, pick, stake, bet, value, profit): PrediGol shows its forecast and any pick apart from your "
@@ -781,6 +784,9 @@ def spelled_out(f: Fact, home: str, away: str, tie: Mapping[str, Any] | None = N
     venue_record  where       «at home» for the home side, «away» for the away side
     top_scorer    said_es, said_en  his goals in the words to tell them with («4 goles en 8 partidos recientes»);  never  what they
                   are not (``SCORER_NEVER``, IA-349)
+    absence       cause_es, cause_en  IA-543: the provider's reason as a sentence tells it, in the words the match page shows
+                  (``absence_words.said``: «por una tendinitis rotuliana») - a model had no Spanish for «Jumpers Knee», which came
+                  out as «una lesión en el rótula (jumpers knee)»; nothing for a reason that names no cause or is not read
     first_leg     played_at   today's away side's ground;     won_by, score_that_day  as above
     match_intro   round_es, round_en  the name of its round (IA-344: ``round_named``);  tie_es, tie_en  how the round is settled, as
                   the packet's phase knows it and in the words to tell it with (``TIE_SAID``), or that it is not known;  tie_never
@@ -835,6 +841,9 @@ def spelled_out(f: Fact, home: str, away: str, tie: Mapping[str, Any] | None = N
     if f.code == "top_scorer":
         said = scorer_said(p)
         return {"never": SCORER_NEVER} if said is None else {"said_es": said[0], "said_en": said[1], "never": SCORER_NEVER}
+    if f.code == "absence":
+        cause = absence_words.said(p.get("reason"))
+        return {} if cause is None else {"cause_es": cause[0], "cause_en": cause[1]}
     if f.code == "first_leg":
         hg, ag = p.get("home_goals"), p.get("away_goals")
         if isinstance(hg, int) and isinstance(ag, int):
@@ -1211,6 +1220,19 @@ INJURY_WORDS: Final[dict[str, re.Pattern[str]]] = {
                   r"\btendon\w*", r"\bsprain\w*", r"\bstrain\w*", r"\bknock\w*", r"\bcalf\b", r"\bgroin\b"]),
 }
 """A sentence about an absence whose provider's reason is not an injury never calls it one."""
+
+
+def reason_untranslated(folded: str, absences: Sequence[Fact]) -> str | None:
+    """IA-543: the provider's reason of an absence the sentence cites, left in English in a Spanish sentence - «C. Ogilvie está de
+    baja por un problema de jumpers knee», shown to nobody but written by the model in the laboratory of 23-dic-2026 -, or None. A
+    reason that is the same word in Spanish («Hernia», «Virus», a bare «Pelvis») is no English: the fact's own Spanish has it."""
+    for f in absences:
+        reason = " ".join(fold(str(f.params.get("reason") or "")).split())
+        told = absence_words.said(f.params.get("reason"))
+        if len(reason) >= 4 and reason not in fold(told[0] if told is not None else "") \
+                and re.search(rf"(?<![a-z]){re.escape(reason)}(?![a-z])", folded) is not None:
+            return reason
+    return None
 DOUBT_WORDS: Final[dict[str, re.Pattern[str]]] = {
     "es": _words([r"\bduda\b", r"\bdudos\w*", r"\bincierto\w*", r"\bpodria\w*", r"\bno esta claro\b",
                   r"\bsin confirmar\b", r"\bsujet\w* a\b", r"\bpendiente\b"]),
@@ -8257,6 +8279,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
             return "calls an injury what the provider's reason does not"
         if any(f.params.get("status") == "doubtful" for f in absences) and DOUBT_WORDS[lang].search(folded) is None:
             return "a player in doubt told as a certain absence"
+        if lang == "es" and (raw := reason_untranslated(folded, absences)) is not None:
+            return f"tells an absence's reason in the provider's English ({raw!r})"  # IA-543
     cited_news = [news[r] for r in refs if r in news]
     if (why := _rivalry_problem(folded, lang, cited_news, inp)) is not None:
         return why  # IA-531
