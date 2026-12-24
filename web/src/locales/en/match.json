@@ -925,8 +925,8 @@
       "corrected": "Result corrected"
     },
     "lead": {
-      "ahead": "leading by {n}",
-      "behind": "trailing by {n}",
+      "ahead": "leading by\u00a0{n}",
+      "behind": "trailing by\u00a0{n}",
       "level": "level"
     },
     "minutes": {
@@ -1139,6 +1139,13 @@
       "apartOutlook": "The chronicle tells the context of the match and puts PrediGol's forecast in words. The odds and the picks are shown apart, with their own data.",
       "apartBasic": "The summary tells what the match's data say. PrediGol's forecast, the market and its picks are shown apart, with their own data.",
       "apartBasicOutlook": "The summary tells what the match's data say and puts PrediGol's forecast in words. The odds and the picks are shown apart, with their own data."
+    },
+    "football": {
+      "caveat": "A probability, not a recommendation.",
+      "apart": "The chronicle tells the context of the match. PrediGol's forecast is shown apart, with its own data.",
+      "apartOutlook": "The chronicle tells the context of the match and puts PrediGol's forecast in words.",
+      "apartBasic": "The summary tells what the match's data say. PrediGol's forecast is shown apart, with its own data.",
+      "apartBasicOutlook": "The summary tells what the match's data say and puts PrediGol's forecast in words."
     }
   },
   "understand": {
@@ -1858,6 +1865,7 @@
     "duringBody": "PrediGol does not publish a new reading while the match is played. The confirmed facts - events and statistics - are in the Summary, apart from the original forecast.",
     "duringAction": "See the Summary",
     "afterIntro": "What happened, against what PrediGol said before kick-off. The forecast and the picks are not rewritten with the result.",
+    "afterIntroFootball": "What happened, against what PrediGol said before kick-off. The forecast is not rewritten with the result.",
     "pickWhyTitle": "Each pick and why it ended as it did",
     "pickWhyNone": "PrediGol published no picks before this match started.",
     "limits": "The reasons come from the match's own facts; if nothing out of the ordinary happened, it says so. The original forecast and picks do not change.",

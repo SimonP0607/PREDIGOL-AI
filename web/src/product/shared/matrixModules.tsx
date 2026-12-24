@@ -21,6 +21,7 @@ import type {
   BlockAvailability,
   MarketAvailability,
   MatchAvailability,
+  ModuleReason,
 } from "@/lib/api/v1/types_availability";
 import type { MatrixMode, MatrixModule } from "@/lib/api/v1/types_auth";
 import { present } from "@/lib/api/v1/types_intelligence";
@@ -45,15 +46,21 @@ export const VERDICT_OF: Record<MatrixModule, AvailabilityModule | null> = {
 export const NEWS_BLOCKS = ["lineups", "referee"] as const;
 
 /**
- * What a module's «no» of one market means on screen, or null when the module takes it (or C-16 holds no verdict of it, which says
- * nothing). Cuotas fails at the price (state 3); Mi parlay and Picks at the rules of the module (state 7).
+ * A «no» that says nothing of the market: the match has started, or it is a selection Mi parlay does not take (its own row says it).
+ * Read as «not offered», the Premier League had «Esta competición no ofrece córners, goles…» over its own prices (UX-460).
+ */
+const NOT_OF_THE_MARKET: readonly ModuleReason[] = ["started", "invalid_selection", "quarter_line"];
+
+/**
+ * What a module's «no» of one market means on screen, or null when the module takes it (or C-16 holds no verdict of it, or one that is
+ * not of the market, which say nothing). Cuotas fails at the price (state 3); Mi parlay and Picks at the rules of the module (state 7).
  */
 export function verdictState(
   market: MarketAvailability,
   module: AvailabilityModule,
 ): Unavailable | null {
   const verdict = market.modules.find((m) => m.module === module);
-  if (!verdict || verdict.ok) return null;
+  if (!verdict || verdict.ok || NOT_OF_THE_MARKET.includes(verdict.reason)) return null;
   return {
     kind: moduleKind(verdict.reason),
     step: module === "cuotas" ? "cuota" : "reglas",

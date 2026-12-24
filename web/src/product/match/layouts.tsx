@@ -1,7 +1,8 @@
 /**
  * The two-column frame of the Match Center's Resumen and Análisis (plan maestro UX/UI 2026, sheets P09-P11; UX-275): two
  * columns at a desk and one on a phone, where each block takes the place its `order` gives it. The columns are `contents` on a
- * phone, so every block is a direct child of the flex column and sits where `order` says; flex columns at a desk.
+ * phone, so every block is a direct child of the flex column and sits where `order` says; flex columns at a desk. With nothing for
+ * the side, one column everywhere.
  */
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -51,11 +52,14 @@ export function OrderedColumns({
   );
   return (
     <div
-      className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start"
+      className={cn(
+        "flex flex-col gap-4",
+        side.length > 0 && "lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start",
+      )}
       data-testid={testId}
     >
       <div className={COLUMN}>{main.map(cell)}</div>
-      <aside className={COLUMN}>{side.map(cell)}</aside>
+      {side.length > 0 ? <aside className={COLUMN}>{side.map(cell)}</aside> : null}
     </div>
   );
 }

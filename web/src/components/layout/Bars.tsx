@@ -159,7 +159,8 @@ export function BottomBar({
       aria-label={t("nav.mainNavigation")}
       className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-foreground/[0.07] bg-background-deep/90 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur-lg lg:hidden"
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-5 short:max-w-3xl">
+      {/* as many columns as cells: in «solo fútbol» there may be fewer (UX-455) */}
+      <ul className="mx-auto grid max-w-lg auto-cols-fr grid-flow-col short:max-w-3xl">
         {barNav(flags).map((item) => {
           const active = holds(item, pathname);
           const Icon = item.icon;

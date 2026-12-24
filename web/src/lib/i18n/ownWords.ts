@@ -37,6 +37,8 @@ const CONSOLE: readonly Rule[] = [
   [/\bHaiku\b/g, ...LEVEL["haiku"]!],
   [/\bSonnet\b/g, ...LEVEL["sonnet"]!],
   [/\bOpus\b/g, ...LEVEL["opus"]!],
+  // the version of the instructions of the council's second round, the only code of ours with a model's name in it
+  [/\bcouncil-opus(?=-v\d)/g, "council-alta-calidad", "council-high-quality"],
   [/\bClaude(?= (?:del?|en|of|in|LAB|·)(?: |\b))/g, "IA", "AI"],
   [/\banthropic\b(?!"\s*:)/gi, "IA", "AI"],
   [/\bopenai\b(?!"\s*:)/gi, "IA alternativa", "alternative AI"],

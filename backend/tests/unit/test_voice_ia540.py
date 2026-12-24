@@ -39,14 +39,17 @@ def test_the_voice_is_the_readers_instruction_but_for_its_style_and_the_facts_it
     assert voice[:voice.index("STYLE. ")] == head[:head.index("STYLE. ")], "the input, the sections and their order: the same"
     tail_now, tail_voice = now[now.index("RUNS AND MOTIVES."):], voice[voice.index("RUNS AND MOTIVES."):]
     changed = [(a, b) for a, b in zip(tail_now.split("\n"), tail_voice.split("\n"), strict=True) if a != b]
-    assert [a.partition(":")[0] for a, _ in changed] == [f"- {code}" for code in ("form", "venue_record", "xg", "h2h")], \
-        "every rule after the style is the readers' own; four codes are explained in the voice's words"
-    assert set(un.VOICE_GLOSSARY) == {"form", "xg", "h2h", "venue_record"} and "(not sent)" in un.VOICE_GLOSSARY["xg"]
+    assert sorted(a.partition(":")[0] for a, _ in changed) == sorted(f"- {code}" for code in un.VOICE_GLOSSARY), \
+        "every rule after the style is the readers' own; these codes are explained in the voice's words"
+    assert set(un.VOICE_GLOSSARY) == {"form", "xg", "h2h", "venue_record", *un.VOICE_COMPETITION} and "(not sent)" in un.VOICE_GLOSSARY["xg"]
+    assert set(un.VOICE_COMPETITION) == {"match_intro", "result", "h2h_meeting"}, "IA-551: and the name a competition is told by"
     for word in ("compromiso", "encuentro", "conjunto", "tantos", "encajar", "se impuso", "cayó", "firmó tablas", "Por su parte"):
         assert word in un.VOICE_STYLE, word
     for never in ("goles esperados", "xG", "puntos por partido"):
         assert f"«{never}»" in un.VOICE_STYLE, never
-    assert replace(un.V3, system=un.SYSTEM_VOICE, extra=un.voice_check) == un.V3_VOICE, "the same version, schema, paragraphs and checks"
+    assert replace(un.V3, system=un.SYSTEM_VOICE, extra=un.voice_written, normalize=un.normalize_voice,
+                   kept_with=un.voice_check) == un.V3_VOICE, \
+        "the same version, schema, paragraphs and checks (IA-551: the name of its competition, and its connectors in their place)"
     assert un.V3_VOICE.version == un.VERSION and v4.SYSTEM.count("WORDS OF FOOTBALL") == 0, "the paragraph chronicle is not touched"
 
 
@@ -96,7 +99,10 @@ def test_the_model_is_given_three_results_a_side_and_is_not_sent_the_expected_go
 def test_the_lead_is_one_sentence_opened_as_the_match_says_and_the_risks_only_what_no_other_paragraph_tells() -> None:
     assert un.voiced(inp()).caps == {**inp().caps, "summary": 1}, "the test story has news that are only probable and a rumour: risks stay"
     derby = F("P:dossier.context", "summary", "match_kind", kind="derby")
-    assert un.voiced(inp(facts=(*FACTS, derby))).caps["summary"] == 2, "the name of a derby is the lead's to tell"
+    assert un.voiced(inp(facts=(*FACTS, derby))).caps["summary"] == 1, "IA-551: the name of a derby goes in the one sentence"
+    first_leg = F("P:tie.first_leg", "summary", "first_leg", home_goals=1, away_goals=2)
+    assert un.voiced(inp(facts=(*FACTS, derby, first_leg))).caps["summary"] == 2 and {"first_leg"} == un._VOICE_LEAD_MORE, \
+        "the first leg's score is the lead's second sentence, and nothing else is"
     quiet = inp(news=(), facts=tuple(f for f in FACTS if f.code != "absence"))
     assert "risks" in quiet.caps and "risks" not in un.voiced(quiet).caps, "a run is told in its side's paragraph, once"
     out = inp(news=(), facts=tuple(f for f in FACTS if f.params.get("status") != "doubtful"))

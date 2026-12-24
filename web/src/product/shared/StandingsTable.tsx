@@ -123,7 +123,7 @@ function FullTableBody({
               )}
             </td>
             <td className="py-1 pr-2">
-              <TeamName name={row.team} logo={row.team_logo} size={16} wrap />
+              <TeamName name={row.team} logo={row.team_logo} size={16} wrap yields />
             </td>
             <td className="numeric py-1 text-right text-muted-foreground">{f.played}</td>
             <td className="numeric py-1 text-right">{fmtLine(f.goalDiff, true)}</td>

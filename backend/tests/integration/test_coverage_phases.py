@@ -13,6 +13,7 @@ import pytest
 
 import fbi.coverage.job as job
 import fbi.coverage.resolve as resolve
+from fbi.competitions import cup_phases as phases
 from fbi.coverage import levels
 from fbi.odds.quote_taxonomy import sync_definitions
 from tests.integration.test_coverage_job import NOW, competition, match, one, payload, season
@@ -74,17 +75,17 @@ def test_the_league_phase_of_a_cup_has_its_own_level(conn: psycopg.Connection) -
     report = job.run_pass(c, now=NOW, full=True)
     corners = _cells(c, cs, "corners")
     assert corners["todas"] == ("C", 52, 36), "36 of 52: 69 %, the qualifying rounds pull the season down"
-    assert corners[job.PHASE_LEAGUE] == ("A", 36, 36), "the league phase measured on its own"
-    assert corners[job.PHASE_PRE] == ("D", 16, 0)
-    assert job.PHASE_KNOCKOUT not in corners, "no knock-out match played yet: no cell"
-    assert _cells(c, cs, "events")[job.PHASE_LEAGUE][0] == "A"
+    assert corners[phases.PHASE_LEAGUE] == ("A", 36, 36), "the league phase measured on its own"
+    assert corners[phases.PHASE_PRE] == ("D", 16, 0)
+    assert phases.PHASE_KNOCKOUT not in corners, "no knock-out match played yet: no cell"
+    assert _cells(c, cs, "events")[phases.PHASE_LEAGUE][0] == "A"
     assert report.phase_cells == 2 * len(levels.DATA)
     markets = c.execute("SELECT count(*) FROM analytics.market_availability WHERE competition_season_id = %s", (cs,)).fetchone()
     assert markets is not None and markets[0] == len(levels.MARKETS), "the markets stay on todas"
     changes = c.execute("SELECT phase_key, count(*) FROM analytics.coverage_changes WHERE competition_season_id = %s GROUP BY 1",
                         (cs,)).fetchall()
-    assert dict(changes) == {"todas": len(levels.DATA) + len(levels.MARKETS), job.PHASE_PRE: len(levels.DATA),
-                             job.PHASE_LEAGUE: len(levels.DATA)}, "the first measure of every phase cell is in the history"
+    assert dict(changes) == {"todas": len(levels.DATA) + len(levels.MARKETS), phases.PHASE_PRE: len(levels.DATA),
+                             phases.PHASE_LEAGUE: len(levels.DATA)}, "the first measure of every phase cell is in the history"
     # idempotent: a second pass over the same data writes no change
     job.run_pass(c, now=NOW + timedelta(minutes=5), full=True)
     again = c.execute("SELECT count(*) FROM analytics.coverage_changes WHERE competition_season_id = %s", (cs,)).fetchone()
@@ -118,9 +119,9 @@ def test_a_cup_match_reads_its_phase_only_when_asked(conn: psycopg.Connection) -
     early = resolve.load(c, pre[0], at=at, rules=parlay_rules(), by_phase=True)
     assert off is not None and on is not None and early is not None
     assert off.phase == "todas" and off.cells["corners"].level == "C"
-    assert on.phase == job.PHASE_LEAGUE and on.cells["corners"].level == "A"
-    assert early.phase == job.PHASE_PRE and early.cells["corners"].level == "D"
-    assert resolve.resolve(on).phase == job.PHASE_LEAGUE
+    assert on.phase == phases.PHASE_LEAGUE and on.cells["corners"].level == "A"
+    assert early.phase == phases.PHASE_PRE and early.cells["corners"].level == "D"
+    assert resolve.resolve(on).phase == phases.PHASE_LEAGUE
     assert resolve.resolve(on).blocks["team_stats"].level != resolve.resolve(off).blocks["team_stats"].level
     c.rollback()
     one(c, "SELECT 1")

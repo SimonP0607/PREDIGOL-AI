@@ -960,7 +960,8 @@ export function MarketsTab({ ctx }: { ctx: MatchCtx }) {
   return (
     <div className="space-y-8">
       {note}
-      <MatrixNotes module="parlay" fixtureId={ctx.fixtureId} />
+      {/* what Mi parlay does not take yet: once the match starts it takes nothing (UX-460) */}
+      {ctx.phase === "scheduled" ? <MatrixNotes module="parlay" fixtureId={ctx.fixtureId} /> : null}
       {ctx.phase === "live" ? (
         <LiveGroup ctx={ctx} sides={sides} first={first} onConsult={consult} />
       ) : null}

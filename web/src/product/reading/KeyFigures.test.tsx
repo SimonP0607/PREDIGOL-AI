@@ -172,6 +172,23 @@ describe("the key figures read from the facts", () => {
     expect(heads[3]).toContain(away);
   });
 
+  test("under 390 px each result is a line and its two sides under it, and still a table to a screen reader (UX-463)", () => {
+    const { reading, home, away } = match(4);
+    const html = renderToStaticMarkup(<KeyFiguresView reading={reading} teams={{ home, away }} />);
+    const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
+    // three columns left the away side past the edge of a 360 px phone
+    expect(table).not.toContain("min-w-[20rem]");
+    const rows = [...table.matchAll(/<tr [^>]*class="([^"]*)"/g)].map((m) => m[1]!.split(" "));
+    expect(rows).toHaveLength(4);
+    for (const r of rows) expect(r).toContain("max-[389px]:grid-cols-2");
+    const heads = [...table.matchAll(/<th role="rowheader"[^>]*class="([^"]*)"/g)].map((m) => m[1]);
+    expect(heads).toHaveLength(3);
+    for (const h of heads) expect(h).toContain("max-[389px]:col-span-2");
+    // a box that is not a table's loses its meaning in some browsers: it is said by hand
+    expect(table.match(/role="cell"/g)).toHaveLength(6);
+    expect(table.match(/role="columnheader"/g)).toHaveLength(3);
+  });
+
   test("a result says its points and its place, and the spot only when the whole range is it (UX-451, lámina P04)", () => {
     const { reading, home, away } = match(4);
     const cells = (at: (rank: number) => string | null) => {

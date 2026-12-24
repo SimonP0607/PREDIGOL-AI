@@ -221,14 +221,11 @@ def _carried() -> Counter[str]:
     return Counter(name for name, _ in names)
 
 
-def told(name: str | None, country: str | None) -> tuple[str, str]:
-    """The name a sentence tells a competition by, in Spanish and in English: the page's own or the provider's and, when another
-    country's competition followed goes by the same name and this is not the one the name alone means (``ALONE``), with its country -
-    «Premier League de Egipto», "Premier League (Egypt)". A name that already says its country («Copa de Egipto») is left as it is. What
-    the page writes after «·» is said in words: «Eliminatorias al Mundial de Europa», «Primera División de Paraguay (Apertura)»."""
+def _named(name: str | None, country: str | None, *, placed: bool) -> tuple[str, str]:
+    """``told``; ``placed=False``, without the country a name shared by several goes with."""
     es, en = _plain(name, country)
     (es, tail_es), (en, tail_en) = _split(es), _split(en)
-    where = country_told(country)
+    where = country_told(country) if placed else None
     shared = _carried()[es] > 1 and ALONE.get((name or "").strip()) != (country or "").strip()
     if where is not None and shared and where[0].casefold() not in es.casefold():
         said_es, said_en = COUNTRY_SAID.get(where[0], where)
@@ -240,13 +237,36 @@ def told(name: str | None, country: str | None) -> tuple[str, str]:
     return es, en
 
 
+def told(name: str | None, country: str | None) -> tuple[str, str]:
+    """The name a sentence tells a competition by, in Spanish and in English: the page's own or the provider's and, when another
+    country's competition followed goes by the same name and this is not the one the name alone means (``ALONE``), with its country -
+    «Premier League de Egipto», "Premier League (Egypt)". A name that already says its country («Copa de Egipto») is left as it is. What
+    the page writes after «·» is said in words: «Eliminatorias al Mundial de Europa», «Primera División de Paraguay (Apertura)»."""
+    return _named(name, country, placed=True)
+
+
+def _with_article(es: str) -> str:
+    first = es.split(" ", 1)[0]
+    if not es or BARE.search(es) is not None:
+        return es
+    if first in PLURAL:
+        return f"{PLURAL[first]} {es}"
+    return f"{'el' if MASCULINE.search(es) is not None else 'la'} {es}"
+
+
 def said(name: str | None, country: str | None) -> tuple[str, str]:
     """``told`` as a Spanish sentence says it after «de» or «en»: with its article - «la Premier League de Egipto», «el EFL Trophy»,
     «los Amistosos de clubes», «LaLiga» -, and the English as it is."""
     es, en = told(name, country)
-    first = es.split(" ", 1)[0]
-    if not es or BARE.search(es) is not None:
-        return es, en
-    if first in PLURAL:
-        return f"{PLURAL[first]} {es}", en
-    return f"{'el' if MASCULINE.search(es) is not None else 'la'} {es}", en
+    return _with_article(es), en
+
+
+def called(name: str | None, country: str | None) -> tuple[str, str] | None:
+    """IA-551: the page's OWN name of a competition as a Spanish sentence says it - with its article, and without the country ``told``
+    adds: «la Copa de Escocia» of Scotland's «FA Cup», «la Segunda División» of the Emirates' «Division 1», «la UEFA Conference League»
+    - and the English; None for one that keeps the name the provider gives it. With no country, a tournament's only (``TOURNAMENT``):
+    what can be said of a competition whose country nobody gave."""
+    if own(name, country) is None:
+        return None
+    es, en = _named(name, country, placed=False)
+    return _with_article(es), en

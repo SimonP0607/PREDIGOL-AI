@@ -25,7 +25,8 @@ import type {
 import type { MatchMarkets } from "@/lib/api/v1/types_profile";
 import type { MatchCtx } from "./context";
 import { CapturesStrip } from "./CapturesStrip";
-import { CategoryPanel, PrematchMarkets } from "./MarketsTab";
+import { CategoryPanel, MarketsTab, PrematchMarkets } from "./MarketsTab";
+import { phaseCtx, renderPage } from "./phaseFixtures";
 
 setLocale("es");
 afterEach(() => setLocale("es"));
@@ -508,5 +509,61 @@ describe("«Seguir» in a market of the catalogue (CUOTAS, BE-025)", () => {
     expect(usual.indexOf("catalog:corners_over_under.FT.match")).toBeLessThan(
       usual.indexOf("catalog:corners_1x2.FT.match"),
     );
+  });
+});
+
+describe("what Mi parlay does not take is never «esta competición no ofrece…» (UX-460)", () => {
+  /** C-16 as production gives it (24-dic-2026): the first half's corners are not for Mi parlay, and a match that started takes nothing. */
+  const said = (reason: string, key = "cards_over_under.FT.match") => ({
+    key,
+    matrix_market: key.split("_")[0]!,
+    exists: true,
+    coverage_ok: true,
+    level: "A",
+    price_in_force: true,
+    prob_computed: false,
+    prob_authorised: false,
+    settleable: true,
+    reason: "ninguno",
+    modules: [{ module: "mi_parlay", ok: false, reason }],
+  });
+  const page = (phase: MatchCtx["phase"], markets: ReturnType<typeof said>[]) => {
+    const ctx = phaseCtx(phase);
+    return renderPage(<MarketsTab ctx={ctx} />, (client) => {
+      const matrix_modules = { odds: "off", picks: "off", news: "off", parlay: "on" };
+      client.setQueryData(["auth", "me"], {
+        id: 1,
+        role: "USER",
+        availability: true,
+        matrix_modules,
+      });
+      client.setQueryData(["v1", "match-availability", ctx.fixtureId], {
+        data: { match: { fixture_id: 1, blocks: [], markets } },
+      });
+    });
+  };
+
+  test("before the match, a selection it does not take says nothing at the top", async () => {
+    const html = await page("scheduled", [
+      said("invalid_selection"),
+      said("quarter_line", "goals_over_under.FT.match"),
+    ]);
+    expect(html).not.toContain("no ofrece");
+    expect(html).not.toContain("matrix-note-parlay");
+    // what is still to come is said, as always
+    expect(await page("scheduled", [said("market_not_priced")])).toContain(
+      "Aún no disponible: tarjetas.",
+    );
+  });
+
+  test("once it starts, nothing at all: neither «no ofrece» nor «aún no disponible»", async () => {
+    for (const phase of ["live", "finished"] as const) {
+      const html = await page(phase, [
+        said("started"),
+        said("market_not_priced", "cards_over_under.FT.match"),
+      ]);
+      expect(html).not.toContain("no ofrece");
+      expect(html).not.toContain("matrix-note-parlay");
+    }
   });
 });

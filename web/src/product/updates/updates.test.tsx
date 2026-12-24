@@ -56,7 +56,7 @@ describe("the entries", () => {
       /^\/my-picks$/,
       /^\/matches$/,
       /^\/picks$/,
-      /^\/profile(#football)?$/,
+      /^\/profile(#football|#wellbeing)?$/,
       /^\/help$/,
       /^\/home$/,
       /^\/help\/how-it-works$/,
@@ -175,11 +175,13 @@ describe("the page", () => {
     expect(ids).toEqual(UPDATES.slice(0, UPDATES_SHOWN).map((e) => e.id));
     expect(out).toContain("Ver novedades anteriores");
     expect(out).toContain("Novedades");
-    expect(out).toContain(entryText("updates.items.players.title"));
-    // a way in with its tab, and one with its anchor
-    expect(out).toContain('href="/teams?tab=players"');
-    expect(out).toContain('href="/profile#football"');
+    expect(out).toContain(entryText(`updates.items.${UPDATES[0]!.key}.title`));
     expect(out).toContain('data-testid="updates-suggest-open"');
+    // a way in with its tab, and one with its anchor, whatever their place in the list
+    const ways = UPDATES.filter((e) => /[?#]/.test(e.to ?? "")).slice(0, UPDATES_SHOWN);
+    const placed = await html(<UpdatesView entries={ways} />);
+    expect(placed).toContain('href="/teams?tab=players"');
+    expect(placed).toContain('href="/profile#football"');
   });
 
   test("with few entries they are all in sight and there is no button", async () => {

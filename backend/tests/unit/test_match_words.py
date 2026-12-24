@@ -65,12 +65,12 @@ def row(**kw: Any) -> list[Any]:
 
 
 def test_the_calendar_is_in_spanish() -> None:
-    lines = ics.vevent(ics.event_of(row()), at=datetime(2026, 12, 24, tzinfo=UTC))
+    lines = ics.vevent(ics.event_of(row()), at=datetime(2026, 12, 24, tzinfo=UTC), site="https://predigolai.com")
     assert "SUMMARY:España vs Brasil" in lines and "DESCRIPTION:Premier League · Jornada 18" in lines
-    unnamed = ics.vevent(ics.event_of(row(round="R60310")), at=datetime(2026, 12, 24, tzinfo=UTC))
+    unnamed = ics.vevent(ics.event_of(row(round="R60310")), at=datetime(2026, 12, 24, tzinfo=UTC), site="https://predigolai.com")
     assert "DESCRIPTION:Premier League" in unnamed
 
 
 def test_an_hour_still_to_be_set_is_told_in_the_summary() -> None:
-    lines = ics.vevent(ics.event_of(row(status_short="TBD")), at=datetime(2026, 12, 24, tzinfo=UTC))
+    lines = ics.vevent(ics.event_of(row(status_short="TBD")), at=datetime(2026, 12, 24, tzinfo=UTC), site="https://predigolai.com")
     assert "SUMMARY:España vs Brasil (hora por confirmar)" in lines and "STATUS:TENTATIVE" in lines

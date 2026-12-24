@@ -125,14 +125,21 @@ export function tabsFor(noPrices = false): TabKey[] {
 }
 
 /**
- * The tabs that ARE a price or a pick (plan PM, PM-14-07): Mercados (every price of the match) and Análisis (the value of the
- * selections against them). A reader in «solo fútbol» or a pause does not get them; the rest of the match is football.
+ * The tab that IS prices (plan PM, PM-14-07): Mercados. A reader in «solo fútbol» or a pause does not get it. Análisis stays: since
+ * UX-275 it is the chronicle and the table, and it leaves out its own markets and picks (UX-456).
  */
-export const PRICE_TABS: readonly TabKey[] = ["markets", "analysis"];
+export const PRICE_TABS: readonly TabKey[] = ["markets"];
 
 /** What the page may show: the tabs (the six, or the ones the coverage leaves) and, for the owner, the research view behind its button. */
 export function sectionsFor(admin: boolean, tabs: readonly TabKey[] = BASE_TABS): TabKey[] {
   return admin ? [...tabs, "advanced"] : [...tabs];
+}
+
+/** PrediGol computed no probability for the match result, in a competition C-16 grades C or D for it. */
+export function withoutForecast(availability: Pick<MatchAvailability, "markets"> | null): boolean {
+  const result = availability?.markets.find((m) => m.key === "1X2" || m.matrix_market === "1X2");
+  const level = result ? present(result.level) : null;
+  return result !== undefined && !result.prob_computed && (level === "C" || level === "D");
 }
 
 /**
@@ -142,7 +149,8 @@ export function sectionsFor(admin: boolean, tabs: readonly TabKey[] = BASE_TABS)
  *    C-16 grades the line-ups D (the competition does not deliver them; C still shows the line-up alone).
  *  - Mercados: gone when no market exists for the match in C-16 and the page holds no price for it either.
  *  - Análisis: gone when PrediGol computed no probability for the match result and C-16 grades that market C or D (lámina I04:
- *    «sin probabilidad de PrediGol» in C and D); a market C-16 does not list leaves it.
+ *    «sin probabilidad de PrediGol» in C and D), unless the match has its chronicle, which is read whole there (UX-459); a market
+ *    C-16 does not list leaves it.
  * Resumen, Estadísticas and Noticias always stay: the result, the events and the table are in every level.
  * Without C-16 (off, or not answered) the six, as always.
  */
@@ -153,6 +161,8 @@ export function tabsForCoverage(
     noPrices?: boolean;
     /** The match was played (finished, awaiting its result or abandoned): its line-up is known to exist or not. */
     played?: boolean;
+    /** The match has its chronicle written. */
+    chronicle?: boolean;
   },
 ): TabKey[] {
   const noPrices = opts.noPrices === true;
@@ -160,10 +170,7 @@ export function tabsForCoverage(
   const lineups = availability.blocks.find((b) => b.key === "lineups");
   const lineupsLevel = lineups && lineups.reason !== "sin_medir" ? present(lineups.level) : null;
   const anyMarket = availability.markets.some((m) => m.exists);
-  const result = availability.markets.find((m) => m.key === "1X2" || m.matrix_market === "1X2");
-  const resultLevel = result ? present(result.level) : null;
-  const noReading =
-    result !== undefined && !result.prob_computed && (resultLevel === "C" || resultLevel === "D");
+  const noReading = withoutForecast(availability) && opts.chronicle !== true;
   return BASE_TABS.filter((tab) => {
     if (noPrices && PRICE_TABS.includes(tab)) return false;
     if (tab === "lineups") {

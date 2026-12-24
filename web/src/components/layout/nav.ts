@@ -53,6 +53,9 @@ const MATCHES_ALSO: readonly string[] = ["/live", "/competitions"];
 /** «Equipos y jugadores» holds their pages: a national team's, a player's and the comparisons (UX-445). */
 const TEAMS_ALSO: readonly string[] = ["/nations", "/players", "/compare"];
 
+/** «Equipos y jugadores»: a pill of the desk and a row of «Más». */
+const TEAMS_NAV: NavItem = { to: "/teams", label: "nav.teams", icon: Shield, also: TEAMS_ALSO };
+
 /** The four addresses of the bar, before «Más». */
 export const userNav: NavItem[] = [
   { to: "/home", label: "nav.home", icon: House },
@@ -119,8 +122,13 @@ function barNavOf(f: NavFlags): NavItem[] {
     { to: "/home", label: "nav.home", icon: House },
     { to: "/matches", label: "nav.matches", icon: CalendarDays, also: MATCHES_ALSO },
     { to: "/news", label: "nav.news", icon: Newspaper },
-    { to: "/picks", label: "nav.picks", icon: Target },
+    teamsInBar(f) ? TEAMS_NAV : { to: "/picks", label: "nav.picks", icon: Target },
   ];
+}
+
+/** In «solo fútbol» Equipos takes the place Picks leaves in the bar, on the phone too, so it is no longer in «Más» (UX-455). */
+function teamsInBar(f: NavFlags): boolean {
+  return f.noPrices === true && f.profiles;
 }
 
 /** Where a desk pill starts to fit: from 1024 px (lg), 1280 px (xl) or 1600 px (a wide screen, decision D-02). */
@@ -162,11 +170,7 @@ function deskExtrasOf(f: NavFlags): DeskExtra[] {
       from: "xl" as const,
     })).filter((x) => x.item !== undefined);
   const out: DeskExtra[] = [];
-  if (f.profiles)
-    out.push({
-      item: { to: "/teams", label: "nav.teams", icon: Shield, also: TEAMS_ALSO },
-      from: "lg",
-    });
+  if (f.profiles && !teamsInBar(f)) out.push({ item: TEAMS_NAV, from: "lg" });
   out.push({ item: { to: "/my-picks", label: "nav.myPicks", icon: Bookmark }, from: "xl" });
   out.push({ item: moreNav.find((m) => m.to === "/parlays")!, from: "xl" });
   out.push({ item: moreNav.find((m) => m.to === "/odds")!, from: "wide" });
@@ -257,12 +261,9 @@ const MY_PICKS_MORE: MoreItem = {
   testId: "more-my-picks",
 };
 const TEAMS_MORE: MoreItem = {
-  to: "/teams",
-  label: "nav.teams",
+  ...TEAMS_NAV,
   hint: "nav.moreHint.teams",
-  icon: Shield,
   testId: "more-teams",
-  also: TEAMS_ALSO,
 };
 
 /** The items of «Más» this reader sees. */
@@ -279,7 +280,7 @@ export function moreItems(
   return withoutPrices(
     [
       MY_PICKS_MORE,
-      ...(f.profiles ? [TEAMS_MORE] : []),
+      ...(f.profiles && !teamsInBar(f) ? [TEAMS_MORE] : []),
       ...base.filter((item) => item.to !== "/news"),
     ],
     f,

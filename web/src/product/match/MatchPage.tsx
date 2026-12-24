@@ -26,7 +26,8 @@ import { liveSnapshot, matchPhase, shownScore } from "./model";
 import { SummaryTab } from "./SummaryTab";
 import { useNews } from "@/product/news/useNews";
 import { useMatchAvailability } from "./stats/coverage";
-import { sectionsFor, tabsFor, tabsForCoverage, useMatchTab } from "./useMatchTab";
+import { useHasChronicle } from "@/product/reading/useReading";
+import { sectionsFor, tabsFor, tabsForCoverage, useMatchTab, withoutForecast } from "./useMatchTab";
 import { originOf, track } from "@/lib/track";
 import { openedFromList } from "@/product/matches/backToList";
 import { GuideButton } from "@/product/guides/GuideButton";
@@ -289,8 +290,10 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
   const noPrices = useNoPrices();
   const played =
     knownPhase === "finished" || knownPhase === "awaiting" || knownPhase === "abandoned";
+  // a match without PrediGol's forecast keeps Análisis when it has its chronicle: it is read whole there (UX-459)
+  const chronicle = useHasChronicle(fixtureId, valid && coverage && withoutForecast(availability));
   const tabs = coverage
-    ? tabsForCoverage(availability, { pricesShown, noPrices, played })
+    ? tabsForCoverage(availability, { pricesShown, noPrices, played, chronicle })
     : tabsFor(noPrices);
   const [tab, setTab] = useMatchTab(fixtureId, sectionsFor(auth.showAdmin, tabs), knownPhase);
   // the section a link opens on comes with the match's data, not after it
@@ -347,6 +350,7 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
     },
     showAdmin: auth.showAdmin,
     goTo: openSection,
+    tabs,
   };
 
   const Section = SECTIONS[tab];
