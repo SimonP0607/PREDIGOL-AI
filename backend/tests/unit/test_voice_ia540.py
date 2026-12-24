@@ -232,7 +232,9 @@ def test_a_stadium_told_by_its_name_is_refused_and_a_club_or_a_ground_without_a_
 
 # ── the switch ───────────────────────────────────────────────────────────────
 
-def test_off_without_its_word_and_without_a_line_until_the_owner_has_read_the_sample(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_off_without_its_word_and_its_line_says_the_owners_yes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """IA-547: the owner read the sample on 24-dic-2026 and said yes («sí apruebo ese nuevo formato»). Until then the switch had no
+    line - a word that is not approved yet is no line of the list -; now it has its two words and says who decided, and when."""
     monkeypatch.delenv(reading.VOICE_SWITCH, raising=False)
     assert reading.VOICE_SWITCH == "FBI_NARRATIVE_VOICE" and reading.voice_mode() == "off"
     for word in ("off", "shadow", "", "0", "lab"):
@@ -241,7 +243,8 @@ def test_off_without_its_word_and_without_a_line_until_the_owner_has_read_the_sa
     monkeypatch.setenv(reading.VOICE_SWITCH, "on")
     assert reading.voice_mode() == "on"
     listed = (Path(__file__).resolve().parents[2] / "deploy" / "vps" / "switches.conf").read_text(encoding="utf-8")
-    assert reading.VOICE_SWITCH not in listed, "a word that is not approved yet is no line of the list: the owner reads the sample first"
+    (line,) = [x for x in listed.splitlines() if x.startswith(reading.VOICE_SWITCH)]
+    assert line.split()[1:3] == ["off,on", "off"] and "the owner" in line and "24-dec-2026" in line, "the owner's yes, with its day"
 
 
 def test_a_chronicle_written_in_the_voice_is_judged_again_as_what_it_is() -> None:
