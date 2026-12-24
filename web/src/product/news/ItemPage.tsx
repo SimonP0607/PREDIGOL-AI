@@ -449,6 +449,7 @@ export function ItemPage({ fixtureId, itemId }: { fixtureId: string; itemId: str
   );
   const none = (
     <EmptyState
+      page
       icon={<Newspaper aria-hidden className="h-6 w-6" />}
       title={t("newsitem.notFound.title")}
       body={t("newsitem.notFound.body")}

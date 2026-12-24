@@ -96,7 +96,12 @@ export function ResultsBlock({ query, now }: { query: HomeQuery; now: number }) 
   let body;
   if (query.isPending) {
     body = (
-      <div aria-busy="true" aria-label={t("common.loading")} className="mt-3 space-y-px">
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label={t("common.loading")}
+        className="mt-3 space-y-px"
+      >
         {[0, 1].map((i) => (
           <SkeletonBlock
             key={i}

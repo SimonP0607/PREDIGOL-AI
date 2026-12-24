@@ -220,7 +220,12 @@ function Objective({ o }: { o: CombinationObjective }) {
   if (!chosen) return null;
   const ends = endsOn(chosen);
   return (
-    <section aria-labelledby={`${id}-t`} className="space-y-3" data-testid="needs-objective">
+    <div
+      role="group"
+      aria-labelledby={`${id}-t`}
+      className="space-y-3"
+      data-testid="needs-objective"
+    >
       <h3 id={`${id}-t`} className="text-sm font-semibold leading-snug">
         {headed(getLocale() === "en" ? o.en : o.es)}
       </h3>
@@ -269,7 +274,7 @@ function Objective({ o }: { o: CombinationObjective }) {
         </p>
         {chosen.rivals.length > 0 ? <Rivals key={chosen.result} rivals={chosen.rivals} /> : null}
       </div>
-    </section>
+    </div>
   );
 }
 

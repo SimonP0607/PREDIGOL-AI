@@ -116,7 +116,6 @@ export function DailyItemCard({
         />
         <div className="pointer-events-none relative flex flex-wrap items-center gap-2">
           <span
-            aria-label={`#${item.rank}`}
             className={cn(
               "numeric flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold",
               gold || item.rank === 1
@@ -124,6 +123,7 @@ export function DailyItemCard({
                 : "bg-elevated text-muted-foreground",
             )}
           >
+            <span className="sr-only">#</span>
             {item.rank}
           </span>
           <UserStatusBadge state={item} pendingNote={false} />

@@ -151,6 +151,7 @@ function LiveNow({ query }: { query: HomeQuery }) {
       ) : (
         // As the live tiles lay out: a sliding row on a phone, a grid from the tablet up.
         <div
+          role="status"
           aria-busy="true"
           aria-label={t("common.loading")}
           className="-mx-4 mt-3 flex gap-2.5 overflow-hidden px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:px-0 @5xl:grid-cols-3"

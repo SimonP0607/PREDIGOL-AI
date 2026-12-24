@@ -102,9 +102,6 @@ export function SquadTable({
               <button
                 type="button"
                 onClick={() => setCol(c)}
-                aria-label={t("teamtable.squad.sortBy", {
-                  col: t(`teamtable.squad.long.${c}`),
-                })}
                 data-testid={`squad-sort-${c}`}
                 className={cn(
                   "inline-flex min-h-9 w-full items-center justify-end gap-0.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11",
@@ -114,6 +111,10 @@ export function SquadTable({
                 {col === c ? <ArrowDown aria-hidden className="h-3 w-3 shrink-0" /> : null}
                 <span className="sm:hidden">{t(`teamtable.squad.${c}`)}</span>
                 <span className="hidden sm:inline">{t(`teamtable.squad.wide.${c}`)}</span>
+                <span className="sr-only">
+                  {". "}
+                  {t("teamtable.squad.sortBy", { col: t(`teamtable.squad.long.${c}`) })}
+                </span>
               </button>
             </th>
           ))}

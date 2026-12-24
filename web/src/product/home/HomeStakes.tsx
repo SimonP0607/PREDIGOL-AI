@@ -253,13 +253,14 @@ export function AtStakeBlock({
       </div>
       <Card className="mt-3 hidden overflow-hidden @2xl:block" data-testid="at-stake-table">
         <div
-          role="row"
+          // for the eye: each row is a link that says all of it
+          aria-hidden
           className="grid grid-cols-[4.5rem_minmax(10rem,1.2fr)_minmax(9rem,1fr)_minmax(10rem,1.3fr)] gap-x-4 border-b border-border px-4 py-2.5 text-label text-subtle-foreground"
         >
-          <span role="columnheader">{t("home.atStake.time")}</span>
-          <span role="columnheader">{t("home.atStake.match")}</span>
-          <span role="columnheader">{t("home.atStake.forecast")}</span>
-          <span role="columnheader">{t("home.atStake.stakes")}</span>
+          <span>{t("home.atStake.time")}</span>
+          <span>{t("home.atStake.match")}</span>
+          <span>{t("home.atStake.forecast")}</span>
+          <span>{t("home.atStake.stakes")}</span>
         </div>
         <ul className="divide-y divide-border/70">
           {rows.map((x) => {

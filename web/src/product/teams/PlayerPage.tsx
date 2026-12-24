@@ -28,6 +28,7 @@ import { PlayerPhoto, TeamLogo } from "@/components/football/Logos";
 import { countryFromEnglish } from "@/product/matches/country";
 import { RatingBadge } from "@/product/match/ui";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
+import { MissingPage } from "@/product/shared/MissingPage";
 import { currentAbsence, injuryHistory, injuryLabel } from "@/product/shared/injury";
 import { t as ts } from "@/product/shared/matchSheetsText";
 import { PlayerNextMatch } from "./PlayerNextMatch";
@@ -973,27 +974,23 @@ export function PlayerPage({ playerId }: { playerId: string }) {
   if (!open)
     return (
       <Card className="p-4">
-        <EmptyState title={t("profiles.closed")} />
+        <EmptyState page title={t("profiles.closed")} />
       </Card>
     );
   if (q.isPending) return <SkeletonCards count={3} />;
+  const none = (
+    <MissingPage title={t("profiles.player.missing")} to="/teams" list={t("nav.teams")} />
+  );
   if (q.isError)
-    return (
-      <Card className={missing(q.error) ? "p-4" : undefined}>
-        {missing(q.error) ? (
-          <EmptyState title={t("profiles.player.missing")} />
-        ) : (
-          <ErrorState error={q.error} onRetry={() => void q.refetch()} />
-        )}
+    return missing(q.error) ? (
+      none
+    ) : (
+      <Card>
+        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       </Card>
     );
   const d = q.data.data;
-  if (!d)
-    return (
-      <Card className="p-4">
-        <EmptyState title={t("profiles.player.missing")} />
-      </Card>
-    );
+  if (!d) return none;
   const go = (v: PlayerTab) =>
     void navigate({
       to: ".",

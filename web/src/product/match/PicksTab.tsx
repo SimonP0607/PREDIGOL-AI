@@ -90,7 +90,12 @@ export function UpcomingPicksView({
   const { told, several, below, onView } = useToldPick(picks, focused);
   if (load.status === "pending") {
     return (
-      <div aria-busy="true" aria-label={t("common.loading")} data-testid="match-picks-loading">
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label={t("common.loading")}
+        data-testid="match-picks-loading"
+      >
         <SkeletonBlock className="h-24" />
       </div>
     );

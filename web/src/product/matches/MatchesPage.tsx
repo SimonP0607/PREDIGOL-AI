@@ -138,7 +138,7 @@ function LiveBoardLink() {
 
 function ListSkeleton() {
   return (
-    <div className="space-y-3" aria-busy="true" aria-label={t("common.loading")}>
+    <div role="status" className="space-y-3" aria-busy="true" aria-label={t("common.loading")}>
       {[4, 3, 5].map((rows, i) => (
         <div key={i} className="rounded-xl border border-border bg-card">
           <div className="flex items-center gap-2 border-b border-border/70 px-3 py-3">

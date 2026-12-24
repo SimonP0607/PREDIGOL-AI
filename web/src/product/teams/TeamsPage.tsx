@@ -254,7 +254,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
   if (!open)
     return (
       <Card className="p-4">
-        <EmptyState title={t("profiles.closed")} />
+        <EmptyState page title={t("profiles.closed")} />
       </Card>
     );
   const mine = favorites.data && !favorites.data.suggested ? favorites.data.teams : [];

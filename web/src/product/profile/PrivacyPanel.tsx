@@ -31,7 +31,7 @@ const BUTTON =
 const KINDS: readonly PrivacyRequestKind[] = ["privacy_query", "privacy_claim", "privacy_deletion"];
 
 function Subtitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="mb-2 mt-1 text-sm font-semibold">{children}</h3>;
+  return <h2 className="mb-2 mt-1 text-sm font-semibold">{children}</h2>;
 }
 
 export function ConsentRow({

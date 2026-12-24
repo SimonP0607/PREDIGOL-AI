@@ -395,16 +395,16 @@ function Board({
       {/* The table of a desk (C06), from a 64 rem container. */}
       <Card as="div" className="hidden overflow-hidden @[46rem]:block" data-testid="by-match-table">
         <div
-          role="row"
+          // for the eye: each price says its market, its selection and its match
+          aria-hidden
           className="grid grid-cols-[4.25rem_minmax(6.75rem,1fr)_repeat(7,4.25rem)] items-center gap-x-1.5 border-b border-border px-4 py-2.5 text-label text-subtle-foreground"
         >
-          <span role="columnheader">{t("odds.byMatch.time")}</span>
-          <span role="columnheader">{t("odds.byMatch.match")}</span>
+          <span>{t("odds.byMatch.time")}</span>
+          <span>{t("odds.byMatch.match")}</span>
           {BY_MATCH_MARKETS.flatMap((m) =>
             m.selections.map((_, i) => (
               <span
                 key={`${m.key}-${i}`}
-                role="columnheader"
                 className="whitespace-nowrap text-center text-[0.6875rem] tracking-normal"
               >
                 {columnLabel(m.key, i)}
@@ -652,11 +652,9 @@ function CompactPrice({
   const parlay = useParlayLeg(leg, null, { outlier: sel?.outlier });
   if (!cell || !sel) {
     return (
-      <span
-        aria-label={t("odds.byMatch.noPrice")}
-        className="flex h-[3.25rem] items-center justify-center text-sm text-subtle-foreground"
-      >
-        —
+      <span className="flex h-[3.25rem] items-center justify-center text-sm text-subtle-foreground">
+        <span className="sr-only">{t("odds.byMatch.noPrice")}</span>
+        <span aria-hidden>—</span>
       </span>
     );
   }

@@ -240,9 +240,9 @@ export function PickDetailPage({ pickId }: { pickId: string }) {
         {t("nav.picks")}
       </Link>
       {missing ? (
-        <EmptyState title={t("picks.detail.missing")} body={t("picks.detail.missingBody")} />
+        <EmptyState page title={t("picks.detail.missing")} body={t("picks.detail.missingBody")} />
       ) : q.isPending ? (
-        <div aria-busy="true" aria-label={t("common.loading")} className="space-y-3">
+        <div role="status" aria-busy="true" aria-label={t("common.loading")} className="space-y-3">
           <SkeletonBlock className="h-40" />
           <SkeletonBlock className="h-24" />
           <SkeletonBlock className="h-40" />

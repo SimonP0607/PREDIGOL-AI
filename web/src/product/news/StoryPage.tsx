@@ -278,6 +278,7 @@ export function StoryPage({ storyKey }: { storyKey: string }) {
       {back}
       {!open ? (
         <EmptyState
+          page
           icon={<Newspaper aria-hidden className="h-6 w-6" />}
           title={t("stories.story.closed")}
         />
@@ -286,6 +287,7 @@ export function StoryPage({ storyKey }: { storyKey: string }) {
       ) : q.isError ? (
         q.error instanceof LiveApiError && q.error.status === 404 ? (
           <EmptyState
+            page
             icon={<Newspaper aria-hidden className="h-6 w-6" />}
             title={t("stories.story.notFound")}
           />
@@ -308,6 +310,7 @@ export function StoryResult({
   if (!data) {
     return (
       <EmptyState
+        page
         icon={<Newspaper aria-hidden className="h-6 w-6" />}
         title={t("stories.story.notFound")}
       />
@@ -317,6 +320,7 @@ export function StoryResult({
     return (
       <div data-testid="story-hidden">
         <EmptyState
+          page
           icon={<Newspaper aria-hidden className="h-6 w-6" />}
           title={t(
             data.missing_reason === "retirado_por_derechos"

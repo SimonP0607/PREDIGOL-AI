@@ -685,7 +685,12 @@ export function CategoryPanel({
   );
   if (q.isPending) {
     return (
-      <div className="space-y-3" aria-busy="true" aria-label={t("match.catalog.loading")}>
+      <div
+        role="status"
+        className="space-y-3"
+        aria-busy="true"
+        aria-label={t("match.catalog.loading")}
+      >
         <SkeletonBlock className="h-14" />
         <SkeletonBlock className="h-14" />
       </div>

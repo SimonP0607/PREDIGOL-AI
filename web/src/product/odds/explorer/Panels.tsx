@@ -158,7 +158,12 @@ export function ComparePanel({
   let body;
   if (book.isPending) {
     body = (
-      <div className="mt-3 space-y-2" aria-busy="true" aria-label={t("common.loading")}>
+      <div
+        role="status"
+        className="mt-3 space-y-2"
+        aria-busy="true"
+        aria-label={t("common.loading")}
+      >
         {[0, 1, 2].map((i) => (
           <Bone key={i} className="h-7" />
         ))}
