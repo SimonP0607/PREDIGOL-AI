@@ -267,4 +267,4 @@ def test_judging_a_payload_fetched_after_kickoff() -> None:
 def test_the_extraction_taxonomy_registry_is_consistent() -> None:
     reg = registry()
     assert set(reg.extract) <= reg.known
-    assert len(reg.extract) == 55 and len(reg.known) == 338
+    assert len(reg.extract) == 56 and len(reg.known) == 338
