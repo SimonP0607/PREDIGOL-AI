@@ -2,6 +2,8 @@
 
 **Estado (23-dic-2026): hecho y probado, APAGADO. No lo ve ningún lector hasta que el dueño apruebe la muestra. Sin migración.**
 
+> **Cambiado por IA-538 el mismo día.** El dueño aprobó el párrafo con tres cambios: sale en todos los partidos, la cifra es la de la liga y la regla queda en 7 de 10. Lo vigente está en `IA_538_MERCADOS_A_MIRAR_POR_LIGA.md`. Esta guía queda como registro de la primera versión.
+
 Es el paso 5 del tercer eje. Del nivel A de la crónica: «mercados que podrían ser interesantes».
 
 ## Qué hace

@@ -3446,86 +3446,166 @@ def _with_gaps(content: dict[str, Any], gaps: Mapping[str, Mapping[str, Any]], s
 
 
 MARKETS_BY_CODE: Final = "IA-535"
-"""IA-535 (23-dic-2026, the owner's third axis, level A of the chronicle: «mercados que podrían ser interesantes»; level B: «mercados
-con cobertura»): THE MARKETS TO WATCH, as a paragraph of its own the code writes (``reading_service.MARKETS_KEY``), before the risks.
-When the two sides' last ten matches have the same thing in common (``fbi.api.services.story.market_facts``), the count, and what
-matches like this one went on to be (``fbi.api.services.market_patterns``):
+"""IA-535, IA-538 (the owner's third axis, level A of the chronicle: «mercados que podrían ser interesantes»; level B: «mercados con
+cobertura»): THE MARKETS TO WATCH, a paragraph of its own the code writes (``reading_service.MARKETS_KEY``), before the risks.
 
-  «En 8 de los últimos 10 partidos de Arsenal y en 7 de los últimos 10 de Chelsea hubo más de 2,5 goles. Desde julio de 2024, en los
-   partidos cuyos dos equipos llegaban así, hubo más de 2,5 goles 62 de cada 100 veces (6.550 partidos); en un partido cualquiera, 52
-   de cada 100. Son recuentos de partidos ya jugados, de cualquier competición y a los 90 minutos: no son un pronóstico de PrediGol ni
-   dicen que una cuota tenga valor.»
+IA-538 (the owner, 23-dic-2026, on the sample of IA-535: yes, with seven of ten; «debe salir en todos los partidos»; «la idea es
+más específicamente a la liga… más cerrada a los equipos»). It is in EVERY chronicle whose packet says what is usual in its
+competition (``fbi.api.services.story.market_facts``), and it tells, of each market - more than 2.5 goals, both sides scoring:
 
-Eight of ten reads like eighty in a hundred, and it has been sixty-two: the count is never told without what it has meant, and a
-market whose count is too old or too thin to say it (``market_patterns.told``) is not told at all. No probability of PrediGol's, no
-price, no pick; the last sentence says so in every paragraph. Only with ``FBI_NARRATIVE_MARKETS`` on, which has no word but off
-until the owner approves the sample of the paragraph."""
-_MARKET_SEEN: Final[dict[tuple[str, str], tuple[str, str]]] = {
-    ("goals", "many"): ("En {h} de los últimos {n} partidos de {home} y en {a} de los últimos {n} de {away} hubo más de 2,5 goles.",
-                        "{h} of the last {n} matches of {home} and {a} of the last {n} of {away} had more than 2.5 goals."),
-    ("goals", "few"): ("En {h} de los últimos {n} partidos de {home} y en {a} de los últimos {n} de {away} hubo menos de 2,5 goles.",
-                       "{h} of the last {n} matches of {home} and {a} of the last {n} of {away} had fewer than 2.5 goals."),
-    ("btts", "many"): ("Los dos equipos marcaron en {h} de los últimos {n} partidos de {home} y en {a} de los últimos {n} de {away}.",
-                       "Both sides scored in {h} of the last {n} matches of {home} and in {a} of the last {n} of {away}."),
-    ("btts", "few"): ("Al menos uno de los dos equipos se quedó sin marcar en {h} de los últimos {n} partidos de {home} y en {a} de los "
-                      "últimos {n} de {away}.",
-                      "At least one of the two sides failed to score in {h} of the last {n} matches of {home} and in {a} of the last {n} "
-                      "of {away}."),
+  1. in how many of each side's last matches it happened, and in how many of a hundred matches of this competition in the last year;
+  2. only when the two sides are at the same end (seven of their last ten or more, or three or fewer): what the matches whose sides
+     came like that went on to be IN COMPETITIONS WHERE IT IS AS FREQUENT AS IN THIS ONE, next to all the matches of those
+     competitions (``fbi.api.services.market_patterns``) - or that there are too few of them to tell;
+  3. when they are at the same end in neither, that they are not; and, last, that none of it is a forecast.
+
+  «Más de 2,5 goles: pasó en 9 de los últimos 10 partidos de Club Brugge y en 7 de los últimos 10 de Charleroi; en esta competición,
+   en 57 de cada 100 partidos de los últimos 12 meses. En competiciones donde eso es igual de frecuente, cuando los dos
+   equipos de un partido llegaban así pasó en 62 de cada 100 partidos (1.878 partidos desde julio de 2024), frente a 57 de cada 100
+   en el conjunto de sus partidos. Marcan los dos equipos: pasó en 6 de los últimos 10 partidos de Club Brugge y en 5 de los últimos
+   10 de Charleroi; en esta competición, en 54 de cada 100. Son recuentos de partidos ya jugados, a los 90 minutos: no son un
+   pronóstico de PrediGol ni dicen que una cuota tenga valor.»
+
+Nine of ten reads like ninety in a hundred, and against its own league it has been five matches in a hundred more than usual: the
+count is never told without what is usual where the match is played, nor an end without what it has meant there. No probability of
+PrediGol's, no price, no pick; the last sentence says so in every paragraph. Only with ``FBI_NARRATIVE_MARKETS`` on."""
+_MARKET_NAMED: Final[dict[tuple[str, bool], tuple[str, str]]] = {
+    ("goals", True): ("Más de 2,5 goles", "Over 2.5 goals"),
+    ("goals", False): ("Menos de 2,5 goles", "Under 2.5 goals"),
+    ("btts", True): ("Marcan los dos equipos", "Both teams to score"),
+    ("btts", False): ("Al menos uno se queda sin marcar", "At least one side fails to score"),
 }
-"""What the two sides' matches have in common - ``h`` and ``a`` are the matches that went THAT way (of a «few», the ones that did not
-have more than 2.5 goals, or in which a side did not score)."""
-_MARKET_WENT: Final[dict[tuple[str, str], tuple[str, str]]] = {
-    ("goals", "many"): ("hubo más de 2,5 goles", "there were more than 2.5 goals"),
-    ("goals", "few"): ("hubo menos de 2,5 goles", "there were fewer than 2.5 goals"),
-    ("btts", "many"): ("marcaron los dos equipos", "both sides scored"),
-    ("btts", "few"): ("al menos uno de los dos se quedó sin marcar", "at least one of the two failed to score"),
+"""A market by its name - and, for two sides that are both at the low end of it (``few``), by the name of its other side: then every
+count of the sentence is of the matches that went THAT way."""
+_MARKET_SEEN: Final = ("{market}: pasó en {h} de los últimos {hn} partidos de {home} y en {a} de los últimos {an} de {away}",
+                       "{market}: it happened in {h} of the last {hn} matches of {home} and in {a} of the last {an} of {away}")
+_MARKET_USUAL: Final[dict[tuple[bool, bool], tuple[str, str]]] = {
+    (False, True): ("; en esta competición, en {u} de cada 100 partidos de los últimos 12 meses",
+                    "; in this competition, in {u} of every 100 matches of the last 12 months"),
+    (False, False): ("; en esta competición, en {u} de cada 100", "; in this competition, in {u} of every 100"),
+    (True, True): ("; en los amistosos, en {u} de cada 100 partidos de los últimos 12 meses",
+                   "; in friendlies, in {u} of every 100 matches of the last 12 months"),
+    (True, False): ("; en los amistosos, en {u} de cada 100", "; in friendlies, in {u} of every 100"),
 }
+"""What is usual where the match is played, by whether it is a friendly and whether it is the first time the paragraph says it (then
+with the time it is counted over). Of fifty matches or more (``market_form.MIN_MATCHES``), and never how many: that count moves with
+every match of the competition, and the story with it (``story.market_facts``)."""
+_MARKET_WENT: Final = (
+    "En competiciones donde eso es igual de frecuente, cuando los dos equipos de un partido llegaban así pasó en {x} de cada 100 "
+    "partidos ({n} partidos desde {month} de {year}), {versus}.",
+    "In competitions where that is just as frequent, when the two sides of a match came like that it happened in {x} of every 100 "
+    "matches ({n} matches since {month} {year}), {versus}.")
+_MARKET_VERSUS: Final[dict[bool, tuple[str, str]]] = {
+    False: ("frente a {y} de cada 100 en el conjunto de sus partidos", "against {y} of every 100 across all their matches"),
+    True: ("lo mismo que en el conjunto de sus partidos", "the same as across all their matches"),
+}
+_MARKET_TOO_FEW: Final[dict[bool, tuple[str, str]]] = {
+    True: ("Los dos equipos coinciden en eso, pero en competiciones donde es igual de frecuente hay pocos partidos así para decir qué "
+           "pasó después.",
+           "The two sides have that in common, but in competitions where it is just as frequent there are too few such matches to say "
+           "what followed."),
+    False: ("Los dos equipos coinciden en eso, pero PrediGol tiene pocos partidos de esta competición para decir qué es lo normal en ella.",
+            "The two sides have that in common, but PrediGol has too few matches of this competition to say what is usual in it."),
+}
+"""Two sides at the same end with nothing to tell of what followed: by whether the competition has a level."""
+_MARKET_STALE: Final = ("Los dos equipos coinciden en eso; PrediGol no tiene un recuento reciente de qué pasó después en partidos así.",
+                        "The two sides have that in common; PrediGol has no recent count of what followed in such matches.")
+"""… and when what followed was counted too long ago to be told (``market_patterns.MAX_AGE_DAYS``): it is counted again, not repeated."""
+MARKETS_NO_END: Final[dict[bool, tuple[str, str]]] = {
+    True: ("En ninguno de los dos mercados llegan los dos equipos a 7 de sus últimos 10 partidos, ni se quedan los dos en 3 o menos.",
+           "In neither market do both sides reach 7 of their last 10 matches, nor do both stay at 3 or fewer."),
+    False: ("En ese mercado no llegan los dos equipos a 7 de sus últimos 10 partidos, ni se quedan los dos en 3 o menos.",
+            "In that market the two sides do not both reach 7 of their last 10 matches, nor do both stay at 3 or fewer."),
+}
+"""No market in which the two sides are at the same end, by whether the paragraph tells both markets: the rule, said as it is."""
+MARKETS_FEWER: Final = ("PrediGol tiene menos de 10 partidos recientes de {teams}: no alcanzan para decir si los dos equipos coinciden.",
+                        "PrediGol has fewer than 10 recent matches of {teams}: not enough to say whether the two sides have it in common.")
+MARKETS_SHORT: Final = ("PrediGol no tiene bastantes partidos recientes de {teams} para contar los mercados de este partido.",
+                        "PrediGol does not have enough recent matches of {teams} to count the markets of this match.")
 _MONTHS: Final = (("enero", "January"), ("febrero", "February"), ("marzo", "March"), ("abril", "April"), ("mayo", "May"),
                   ("junio", "June"), ("julio", "July"), ("agosto", "August"), ("septiembre", "September"), ("octubre", "October"),
                   ("noviembre", "November"), ("diciembre", "December"))
 MARKETS_NOT_A_FORECAST: Final = (
-    "Son recuentos de partidos ya jugados, de cualquier competición y a los 90 minutos: no son un pronóstico de PrediGol ni dicen que "
-    "una cuota tenga valor.",
-    "These are counts of matches already played, in any competition and at 90 minutes: they are not a forecast by PrediGol and do not "
-    "say that a price has value.")
+    "Son recuentos de partidos ya jugados, a los 90 minutos: no son un pronóstico de PrediGol ni dicen que una cuota tenga valor.",
+    "These are counts of matches already played, at 90 minutes: they are not a forecast by PrediGol and do not say that a price has value.")
+
+
+def _thousands(n: int, lang: str) -> str:
+    return f"{n:,}".replace(",", ".") if lang == "es" else f"{n:,}"
+
+
+def _either(names: Sequence[str], lang: str) -> str:
+    """«X ni de Y» / "X or of Y": the sides a sentence says PrediGol lacks matches of."""
+    return (" ni de " if lang == "es" else " or of ").join(names)
+
+
+def _market_sentences(f: Fact, *, friendly: bool, first: bool, on: Any) -> tuple[list[str], list[str]] | None:
+    """One market's sentences (es, en) from its fact: the two sides' counts with what is usual where the match is played and, of two
+    sides at the same end, what followed. None when the fact is not one a sentence can be written from."""
+    market, way = str(f.params.get("market")), f.params.get("way")
+    home, away, hn, an = (_whole(f.params.get(k)) for k in ("home", "away", "home_n", "away_n"))
+    names = (f.params.get("home_team"), f.params.get("away_team"))
+    if (market, True) not in _MARKET_NAMED or home is None or away is None or not hn or not an or home > hn or away > an \
+            or not all(isinstance(x, str) and x for x in names) or way not in (None, *market_patterns.WAYS):
+        return None
+    over = way != "few"  # two sides at the low end are told by the market's other side: «menos de 2,5 goles en 8 de 10»
+    h, a = (home, away) if over else (hn - home, an - away)
+    usual, level = (_whole(f.params.get(k)) for k in ("usual", "level"))
+    known = usual is not None and level is not None and 0 <= usual <= 100
+    out: tuple[list[str], list[str]] = ([], [])
+    counted = market_patterns.told(market, str(way), level, on=on) if way is not None and known else None
+    for i, lang in enumerate(("es", "en")):
+        seen = _MARKET_SEEN[i].format(market=_MARKET_NAMED[(market, over)][i], h=h, hn=hn, a=a, an=an, home=names[0], away=names[1])
+        if known and usual is not None:
+            seen += _MARKET_USUAL[(friendly, first)][i].format(u=usual if over else 100 - usual)
+        out[i].append(seen + ".")
+        if way is None:
+            continue
+        if counted is None:
+            out[i].append((_MARKET_STALE if known and not market_patterns.fresh(on) else _MARKET_TOO_FEW[known])[i])
+            continue
+        versus = _MARKET_VERSUS[counted.of_100 == counted.usual_of_100][i].format(y=counted.usual_of_100)
+        out[i].append(_MARKET_WENT[i].format(x=counted.of_100, n=_thousands(counted.matches, lang),
+                                             month=_MONTHS[counted.since.month - 1][i], year=counted.since.year, versus=versus))
+    return out
 
 
 def markets_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
-    """IA-535: the paragraph of the markets to watch as the code writes it - {lang: its sentences} - or None: the switch is off, the
-    story has no such fact, or none of them has a count of what such matches went on to be that may be told on the day of the data."""
+    """IA-535, IA-538: the paragraph of the markets to watch as the code writes it - {lang: its sentences} - or None: the switch is
+    off, or the story has no fact of it (a packet built before it said what is usual in its competition)."""
     if reading_service.markets_mode() != "on":
         return None
     out: dict[str, list[dict[str, Any]]] = {"es": [], "en": []}
-    refs: list[str] = []
+    short = next((f for f in inp.facts if f.code == story_service.MARKET_SHORT_CODE), None)
+    if short is not None:
+        teams = [str(t) for t in short.params.get("teams") or [] if isinstance(t, str) and t]
+        if not teams:
+            return None
+        for i, lang in enumerate(("es", "en")):
+            out[lang].append({"text": MARKETS_SHORT[i].format(teams=_either(teams, lang)), "refs": [short.ref], "by": BY_CODE})
+        return out
+    friendly = any(f.code == "match_kind" and f.params.get("kind") == "friendly" for f in inp.facts)
+    told: list[Fact] = []
     for f in inp.facts:
         if f.code != story_service.MARKET_CODE:
             continue
-        key = (str(f.params.get("market")), str(f.params.get("way")))
-        home, away, n = (_whole(f.params.get(k)) for k in ("home", "away", "n"))
-        names = (f.params.get("home_team"), f.params.get("away_team"))
-        seen, went = _MARKET_SEEN.get(key), _MARKET_WENT.get(key)
-        if seen is None or went is None or home is None or away is None or not n or max(home, away) > n \
-                or not all(isinstance(x, str) and x for x in names):
+        said = _market_sentences(f, friendly=friendly, first=not told, on=inp.data_at.date())
+        if said is None:
             continue
-        counted = market_patterns.told(key[0], key[1], on=inp.data_at.date())
-        if counted is None:
-            continue  # never the count alone: ten matches read as more than they are
-        h, a = (home, away) if key[1] == "many" else (n - home, n - away)
-        month = _MONTHS[counted.since.month - 1]
-        texts = (
-            (seen[0].format(h=h, a=a, n=n, home=names[0], away=names[1]),
-             f"Desde {month[0]} de {counted.since.year}, en los partidos cuyos dos equipos llegaban así, {went[0]} {counted.of_100} de cada "
-             f"100 veces ({f'{counted.matches:,}'.replace(',', '.')} partidos); en un partido cualquiera, {counted.usual_of_100} de cada 100."),
-            (seen[1].format(h=h, a=a, n=n, home=names[0], away=names[1]),
-             f"Since {month[1]} {counted.since.year}, in matches whose two sides came like that, {went[1]} {counted.of_100} times in 100 "
-             f"({counted.matches:,} matches); in any match, {counted.usual_of_100} in 100."))
-        for lang, pair in zip(("es", "en"), texts, strict=True):
-            out[lang].extend({"text": text, "refs": [f.ref], "by": BY_CODE} for text in pair)
-        refs.append(f.ref)
-    if not refs:
+        for i, lang in enumerate(("es", "en")):
+            out[lang].extend({"text": text, "refs": [f.ref], "by": BY_CODE} for text in said[i])
+        told.append(f)
+    if not told:
         return None
-    for lang, text in zip(("es", "en"), MARKETS_NOT_A_FORECAST, strict=True):
-        out[lang].append({"text": text, "refs": list(refs), "by": BY_CODE})
+    refs = [f.ref for f in told]
+    if not any(f.params.get("way") for f in told):  # the rule, said as it is: nothing is left for a reader to guess
+        fewer = [str(f.params[f"{side}_team"]) for f in told[:1] for side in ("home", "away")
+                 if (_whole(f.params.get(f"{side}_n")) or 0) < market_patterns.N]
+        for i, lang in enumerate(("es", "en")):
+            text = MARKETS_FEWER[i].format(teams=_either(fewer, lang)) if fewer else MARKETS_NO_END[len(told) > 1][i]
+            out[lang].append({"text": text, "refs": list(refs), "by": BY_CODE})
+    for i, lang in enumerate(("es", "en")):
+        out[lang].append({"text": MARKETS_NOT_A_FORECAST[i], "refs": list(refs), "by": BY_CODE})
     return out
 
 

@@ -1,4 +1,5 @@
-"""What matches whose two sides came alike went on to be (IA-535, ``config/chronicle/market_patterns.yaml``). Read only; 0 provider requests.
+"""What matches whose two sides came alike went on to be, by the level of their competition (IA-535, IA-538;
+``config/chronicle/market_patterns.yaml``). Read only; 0 provider requests.
 
     python -m scripts.market_patterns measure                    # counts it again and prints the file's body, with each half apart
     python -m scripts.market_patterns measure --since 2024-07-01
@@ -19,43 +20,60 @@ from typing import Any
 import psycopg
 from psycopg.rows import dict_row
 
+from fbi.ai import market_form
 from fbi.api.services import market_patterns as mp
 from fbi.core.config import settings
 
 SINCE = date(2024, 7, 1)
+KEYS = ("every", *mp.WAYS)
 
 
-def counted(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, dict[str, int]]]:
-    """The rows of ``MEASURE_SQL`` as {market: {every | many | few: {matches, yes}}}, the two halves added up. Pure."""
-    out: dict[str, dict[str, dict[str, int]]] = {m: {w: {"matches": 0, "positive": 0} for w in ("every", *mp.WAYS)} for m in mp.MARKETS}
+def counted(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[int, dict[str, dict[str, int]]]]:
+    """The rows of ``MEASURE_SQL`` as {market: {level: {every | many | few: {matches, positive}}}}, the two halves added up. A match
+    of a competition with no level (too few matches of its own in the year before) is in no level. Pure."""
+    out: dict[str, dict[int, dict[str, dict[str, int]]]] = {
+        m: {level: {key: {"matches": 0, "positive": 0} for key in KEYS} for level in market_form.LEVELS} for m in mp.MARKETS}
     for r in rows:
-        market, way = str(r["market"]), str(r["way"])
+        if r["level"] is None:
+            continue
+        market, level, way = str(r["market"]), int(r["level"]), str(r["way"])
         for key in ("every", way) if way in mp.WAYS else ("every",):
-            out[market][key]["matches"] += int(r["matches"])
-            out[market][key]["positive"] += int(r["yes"])
+            out[market][level][key]["matches"] += int(r["matches"])
+            out[market][level][key]["positive"] += int(r["yes"])
     return out
 
 
+def _share(rows: Sequence[Mapping[str, Any]]) -> str:
+    n, yes = sum(int(r["matches"]) for r in rows), sum(int(r["yes"]) for r in rows)
+    return f"{100 * yes / n:.1f} % of {n}" if n else "no matches"
+
+
 def halves(rows: Sequence[Mapping[str, Any]]) -> list[str]:
-    """Each pattern in each half of the time counted: matches, and of a hundred how many were a yes. Pure."""
+    """Each pattern at each level, in each half of the time counted, next to every match of that level: matches, and of a hundred how
+    many were a yes. Pure."""
     lines = []
     for market in mp.MARKETS:
-        for way in ("many", "few", "rest"):
+        for level in (*market_form.LEVELS, None):
+            mine = [r for r in rows if r["market"] == market and r["level"] == level]
+            if not mine:
+                continue
             parts = []
-            for later in (False, True):
-                mine = [r for r in rows if r["market"] == market and r["way"] == way and bool(r["later"]) is later]
-                n, yes = sum(int(r["matches"]) for r in mine), sum(int(r["yes"]) for r in mine)
-                parts.append(f"{'later' if later else 'earlier'} half {n} matches, {100 * yes / n:.1f} % yes" if n else "no matches")
-            lines.append(f"# {market} {way}: " + "; ".join(parts))
+            for way in (*mp.WAYS, None):
+                both = [_share([r for r in mine if (way is None or r["way"] == way) and bool(r["later"]) is later]) for later in (False, True)]
+                parts.append(f"{way or 'every'} {both[0]} and {both[1]}")
+            lines.append(f"#   {market} at {'no level' if level is None else level}: " + "; ".join(parts))
     return lines
 
 
-def body(found: Mapping[str, Mapping[str, Mapping[str, int]]], *, since: date, on: date) -> str:
-    lines = [f"version: {mp.VERSION}", f"measured_on: {on.isoformat()}", f"since: {since.isoformat()}"]
+def body(found: Mapping[str, Mapping[int, Mapping[str, Mapping[str, int]]]], *, since: date, on: date) -> str:
+    lines = [f"version: {mp.VERSION}", f"measured_on: {on.isoformat()}", f"since: {since.isoformat()}", f"days: {market_form.DAYS}",
+             f"league_min: {market_form.MIN_MATCHES}"]
     for market in mp.MARKETS:
         lines.append(f"{market}:")
-        for key in ("every", *mp.WAYS):
-            lines.append(f"  {key}: {{matches: {found[market][key]['matches']}, positive: {found[market][key]['positive']}}}")
+        for level in market_form.LEVELS:
+            cells = ", ".join(f"{key}: {{matches: {found[market][level][key]['matches']}, positive: {found[market][level][key]['positive']}}}"
+                              for key in KEYS)
+            lines.append(f"  - {{level: {level}, {cells}}}")
     return "\n".join(lines)
 
 
@@ -78,16 +96,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         said = 0
         for market in mp.MARKETS:
             for way in mp.WAYS:
-                got = mp.told(market, way, on=today, file=file)
-                said += got is not None
-                print(f"  {market} {way}: " + ("not told" if got is None else
-                                              f"{got.of_100} of 100 over {got.matches} matches; usual {got.usual_of_100} of 100"))
+                for level in market_form.LEVELS:
+                    got = mp.told(market, way, level, on=today, file=file)
+                    said += got is not None
+                    print(f"  {market} {way} at {level}: " + ("not told" if got is None else
+                                                             f"{got.of_100} of 100 over {got.matches} matches; usual {got.usual_of_100} of 100"))
         return 0 if said else 1
     since: date = args.since
     half = datetime.combine(since + (today - since) / 2, time(), tzinfo=UTC)
     with psycopg.connect(settings.database.psycopg_url, row_factory=dict_row, options="-c default_transaction_read_only=on") as conn:
-        rows = conn.execute(mp.MEASURE_SQL, {"since": since, "until": datetime.now(UTC), "half": half, "n": mp.N, "many": mp.MANY,
-                                             "few": mp.FEW}).fetchall()
+        rows = conn.execute(mp.MEASURE_SQL, {
+            "since": since, "until": datetime.now(UTC), "half": half, "n": mp.N, "many": mp.MANY, "few": mp.FEW,
+            "days": market_form.DAYS, "league_min": market_form.MIN_MATCHES, "band": market_form.BAND,
+            "lowest": market_form.LOWEST, "highest": market_form.HIGHEST}).fetchall()
+    print("# each half of the time counted apart (earlier and later):")
     print("\n".join(halves(rows)))
     print(body(counted(rows), since=since, on=today))
     return 0

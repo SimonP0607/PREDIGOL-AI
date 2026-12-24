@@ -32,7 +32,7 @@ from datetime import datetime
 from typing import Any, Final
 
 from fbi.ai import context as ctx
-from fbi.ai import match_stakes, table_form
+from fbi.ai import market_form, match_stakes, table_form
 from fbi.api.repositories import Conn, fetch_all
 from fbi.api.services import market_patterns
 from fbi.api.services import reading as reading_service
@@ -423,7 +423,10 @@ FACED_CODE: Final = "rivals_faced"
 STANDOUT_CODE: Final = "stat_standout"
 """IA-534: the figure in which a side is alone at an end of its table (``form_facts``)."""
 MARKET_CODE: Final = "market_seen"
-"""IA-535: what the two sides' last ten matches have in common in a market's own terms (``market_facts``)."""
+"""IA-535, IA-538: in how many of each side's last matches a market went one way, and what is usual in the match's competition
+(``market_facts``)."""
+MARKET_SHORT_CODE: Final = "market_short"
+"""IA-538: the sides PrediGol has too few recent matches of to count a market (``market_facts``)."""
 UNKNOWN_CODE: Final = "results_unknown"
 """IA-532: a side of a thin story whose last results PrediGol does not have (``known``: the ones it has, fewer than ``MIN_RESULTS``). Only of a
 thin story, which no model is sent: the brief chronicle says it in the code's words (``fbi.narrative.basic``)."""
@@ -438,7 +441,7 @@ the provider's was never read for the season - ``absences.checked`` - or the pro
 meeting of the two sides in PrediGol's data; ``table`` - a match day with no table of its stage; ``stats`` - no statistics of the sides' matches."""
 CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE, ENOUGH_CODE, RIVALS_CODE, GAMES_CODE, PLAYED_CODE, LEFT_CODE,
                               STAKE_CODE, *CALENDAR_CODES, FORMATION_CODE, RECORD_CODE, UNKNOWN_CODE, GAPS_CODE, FACED_CODE,
-                              STANDOUT_CODE, MARKET_CODE})
+                              STANDOUT_CODE, MARKET_CODE, MARKET_SHORT_CODE})
 """The facts of the story that only the code tells: no model is sent them, and a chronicle whose model tells the table itself
 (``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
 its code writes them, as the readers' does."""
@@ -1152,39 +1155,55 @@ def form_facts(content: Mapping[str, Any]) -> list[Fact]:
     return out
 
 
-MARKET_COUNTS: Final = (("goals", "over_2_5"), ("btts", "btts"))
-"""IA-535: the markets a count is told of, with the key of the dossier's count: the matches with more than 2.5 goals, and the ones in
-which both sides scored (``fbi.intel.dossier.team_profile``: goals at 90 minutes, as those markets settle)."""
-
-
 def market_facts(content: Mapping[str, Any]) -> list[Fact]:
-    """IA-535 (the owner's third axis, level A of the chronicle: «mercados que podrían ser interesantes»; level B: «mercados con
-    cobertura»): WHAT THE TWO SIDES' LAST TEN MATCHES HAVE IN COMMON, IN A MARKET'S OWN TERMS - a fact for a paragraph the code writes
-    (``fbi.narrative.job.markets_told``); no model is sent it. From the dossier's count of each side's last ten matches of any
-    competition (``all``): how many had more than 2.5 goals, and in how many both sides scored.
+    """IA-535, IA-538 (the owner's third axis, level A of the chronicle: «mercados que podrían ser interesantes»; level B: «mercados
+    con cobertura»): EACH SIDE'S LAST MATCHES IN A MARKET'S OWN TERMS, AND WHAT IS USUAL IN THE MATCH'S COMPETITION - facts for a
+    paragraph the code writes (``fbi.narrative.job.markets_told``); no model is sent them. From the dossier's count of each side's last
+    ten matches of any competition (``all``) and the packet's ``market_form`` (``fbi.ai.market_form``).
 
-    Only when BOTH sides have their ten and BOTH are at the same end - ``market_patterns.MANY`` of ten or more, or ``FEW`` or fewer:
-    one side alone says nothing of a match between two, and a rule fixed beforehand is the only one whose matches can be counted
-    afterwards (``fbi.api.services.market_patterns``). ``way``: ``many`` or ``few``; ``home`` and ``away``: each side's count of the ten.
+    IA-538 (the owner, 23-dic-2026: «debe salir en todos los partidos», «más específicamente a la liga»): one fact for each market
+    (``market_patterns.MARKETS``) of EVERY match whose two sides have ``market_patterns.SOME`` matches or more - ``home`` and ``away``,
+    the matches with more than 2.5 goals or with both sides scoring among each side's last ``home_n`` and ``away_n``; ``usual``, of a
+    hundred matches of the competition in the last year how many went that way, and ``level``, the band that puts the competition in,
+    when it has enough of them (``market_form.level``). ``way`` only when both sides have their ten and are at the same end
+    (``market_patterns.way_of``: seven of ten or more, or three or fewer): one side alone says nothing of a match between two. A side
+    with fewer than ``SOME`` matches leaves one fact that says so and no count.
 
-    A count of matches played. Never a probability, a price nor a pick: the paragraph tells it with what such matches went on to be,
-    and says it is no forecast."""
+    What is usual is kept as a reader is told it - so many of a hundred - and never as the competition's count of matches: that
+    moves with every match played in it, and a story that changed with each (in the friendlies, several times an hour) would leave
+    its reader without the chronicle until the job's next run, for a figure that reads the same.
+
+    Nothing from a packet built before the block was: what is usual in the competition is half of what there is to tell, and the
+    paragraph waits for the next packet. A count of matches played. Never a probability, a price nor a pick: the paragraph tells it
+    next to what is usual and what such matches went on to be, and says it is no forecast."""
+    form = _obj(content.get("market_form"))
+    if form.get("v") != market_form.VERSION:
+        return []
     teams, fixture = _obj(_obj(content.get("dossier")).get("teams")), _obj(content.get("fixture"))
     names = {side: _obj(fixture.get(side)).get("name") for side in SIDES}
-    blocks = {side: _obj(_obj(teams.get(side)).get("all")) for side in SIDES}
-    if not all(isinstance(n, str) and n.strip() for n in names.values()) \
-            or any(_int(blocks[side].get("n")) != market_patterns.N for side in SIDES):
+    if not all(isinstance(n, str) and n.strip() for n in names.values()):
         return []
+    blocks = {side: _obj(_obj(teams.get(side)).get("all")) for side in SIDES}
+    have = {side: _int(blocks[side].get("n")) or 0 for side in SIDES}
+    short = [side for side in SIDES if not market_patterns.SOME <= have[side] <= market_patterns.N]
+    if short:
+        return [Fact("P:markets.short", "markets", MARKET_SHORT_CODE, {
+            "sides": short, "teams": [str(names[side]) for side in short], "have": [have[side] for side in short]})]
+    league = _obj(form.get("league"))
     out: list[Fact] = []
-    for market, key in MARKET_COUNTS:
+    for market in market_patterns.MARKETS:
+        key = market_patterns.COUNT_OF[market]
         home, away = (_int(blocks[side].get(key)) for side in SIDES)
-        if home is None or away is None or not 0 <= home <= market_patterns.N or not 0 <= away <= market_patterns.N:
+        if home is None or away is None or not 0 <= home <= have["home"] or not 0 <= away <= have["away"]:
             continue
-        way = ("many" if min(home, away) >= market_patterns.MANY else "few" if max(home, away) <= market_patterns.FEW else None)
-        if way is not None:
-            out.append(Fact(f"P:markets.{market}", "markets", MARKET_CODE, {
-                "market": market, "way": way, "home": home, "away": away, "n": market_patterns.N, "home_team": str(names["home"]),
-                "away_team": str(names["away"])}))
+        params: dict[str, Any] = {"market": market, "home": home, "away": away, "home_n": have["home"], "away_n": have["away"],
+                                  "home_team": str(names["home"]), "away_team": str(names["away"])}
+        if have["home"] == have["away"] == market_patterns.N and (way := market_patterns.way_of(home, away)) is not None:
+            params["way"] = way
+        usual, among = _int(league.get(key)), _int(league.get("n"))
+        if usual is not None and among is not None and (level := market_form.level(usual, among)) is not None:
+            params |= {"usual": market_patterns.of_100(usual, among), "level": level}
+        out.append(Fact(f"P:markets.{market}", "markets", MARKET_CODE, params))
     return out
 
 

@@ -14,9 +14,10 @@ from fbi.api.contracts.common import Contract, TeamRef
 
 SectionKey = Literal["summary", "context", "data", "market", "risks", "conclusion"]
 NarrativeKey = Literal["summary", "home", "away", "h2h", "markets", "risks"]
-"""The sections of the chronicle (narrative v2): the lead, a paragraph for each side, the head-to-head and the risks. IA-535:
-``markets`` - what the two sides' last matches have in common in a market's own terms, written by the code; only with
-FBI_NARRATIVE_MARKETS on, which waits for the owner's yes."""
+"""The sections of the chronicle (narrative v2): the lead, a paragraph for each side, the head-to-head and the risks. IA-535,
+IA-538: ``markets`` - the markets to watch: in how many of each side's last matches there were more than 2.5 goals and both sides
+scored, what is usual in the match's competition and, of two sides at the same end, what such matches went on to be; written by the
+code, in every chronicle; only with FBI_NARRATIVE_MARKETS on (the owner's yes of 23-dic-2026)."""
 ReadingSectionKey = Literal["summary", "context", "data", "market", "risks", "conclusion", "key_points", "value", "factors"]
 
 
@@ -55,9 +56,10 @@ class ReadingNarrative(Contract):
     written_at: datetime = Field(description="When PrediGol's AI wrote it.")
     data_at: datetime = Field(description="The moment of the data it was written from: «Escrito con datos de las 12:30».")
     es: list[NarrativeSection] = Field(description="The sections in Spanish, in order: summary, home, away, h2h, markets, risks - "
-                                                   "each only when the match has something to say there. markets (IA-535): counts "
-                                                   "of the two sides' last ten matches, with what such matches went on to be; no "
-                                                   "forecast and no price; only with FBI_NARRATIVE_MARKETS on.")
+                                                   "each only when the match has something to say there. markets (IA-535, IA-538): "
+                                                   "counts of each side's last matches next to what is usual in the competition, and "
+                                                   "what such matches went on to be; no forecast and no price; only with "
+                                                   "FBI_NARRATIVE_MARKETS on.")
     en: list[NarrativeSection] = Field(description="The same sections in English: the same sentences, references and numbers.")
     sources: list[NarrativeSource] = Field(default_factory=list, description=(
         "The outlets of the news the chronicle tells (none when it tells none): «Fuentes» under the text."))
