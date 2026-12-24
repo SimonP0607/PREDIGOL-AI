@@ -93,6 +93,13 @@ VOICE_SWITCH: Final = "FBI_NARRATIVE_VOICE"
 """IA-540 (the owner's fourth axis, 23-dic-2026): whether the readers' chronicle is written in the voice - the words football is told
 with (``fbi.narrative.job.VOICE``). Off while the line is absent: it has no line in ``deploy/vps/switches.conf`` until the owner has
 read its laboratory sample and said yes."""
+OUTLOOK_SWITCH: Final = "FBI_NARRATIVE_OUTLOOK"
+"""IA-546 (the owner's fourth axis, point 7.2: «Expectativa: qué escenario es razonable considerar, con su incertidumbre»): whether a
+chronicle closes with what may be expected (``fbi.narrative.job.outlook_told``) - the forecast the page already shows, said in
+words. Off while the line is absent: it has no line in ``deploy/vps/switches.conf`` until the owner has read its sample and said
+yes, and the web draws the paragraph."""
+OUTLOOK_KEY: Final = "outlook"
+"""IA-546: the key of that paragraph in a chronicle (``contracts.reading.NarrativeKey``)."""
 
 SectionKey = Literal["summary", "context", "data", "market", "risks", "conclusion"]
 SECTIONS: Final[tuple[SectionKey, ...]] = ("summary", "context", "data", "market", "risks", "conclusion")
@@ -1027,6 +1034,12 @@ def markets_mode() -> Literal["off", "on"]:
     """``FBI_NARRATIVE_MARKETS`` (IA-535): ``on`` - the chronicles written from then on, and the ones a reader is shown once they are
     judged again, carry the paragraph of the markets to watch; anything else, the line absent included - off: nothing of it is written."""
     return "on" if (environment().get(MARKETS_SWITCH) or "").strip().lower() in ON else "off"
+
+
+def outlook_mode() -> Literal["off", "on"]:
+    """``FBI_NARRATIVE_OUTLOOK`` (IA-546): ``on`` - the chronicles written from then on, and the ones a reader is shown once they are
+    judged again, close with what may be expected; anything else, the line absent included - off: nothing of it is written."""
+    return "on" if (environment().get(OUTLOOK_SWITCH) or "").strip().lower() in ON else "off"
 
 
 def voice_mode() -> Literal["off", "on"]:
