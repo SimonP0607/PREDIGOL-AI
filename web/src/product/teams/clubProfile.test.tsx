@@ -60,7 +60,12 @@ describe("lámina 11 · perfil de club (UX-307)", () => {
     expect(html).toContain("Estadio Alfonso López");
     const form = html.indexOf('data-testid="profile-form-block"');
     expect(form).toBeGreaterThan(-1);
-    expect(html.indexOf('data-testid="profile-form"', form)).toBeGreaterThan(form);
+    const strip = html.indexOf('data-testid="profile-form"', form);
+    expect(strip).toBeGreaterThan(form);
+    // UX-438: the squares are a drawing; the way to each match is its row, a finger tall
+    expect(html.slice(strip, html.indexOf("</ol>", strip))).not.toContain("<a ");
+    const rows = html.indexOf('data-testid="profile-form-rows"');
+    expect(html.slice(rows, html.indexOf("</ol>", rows))).toContain('href="/matches/');
   });
 });
 

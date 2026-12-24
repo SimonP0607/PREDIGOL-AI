@@ -548,13 +548,13 @@ function CalibrationView({ model }: { model: ModelVersionSummary }) {
                 domain={[0, 1]}
                 tickFormatter={(v: number) => `${Math.round(v * 100)}%`}
                 stroke="var(--subtle-foreground)"
-                fontSize={11}
+                fontSize={12}
                 label={{
                   value: t("research.models.calibration.axis"),
                   position: "insideBottom",
                   offset: -12,
                   fill: "var(--subtle-foreground)",
-                  fontSize: 11,
+                  fontSize: 12,
                 }}
               />
               <YAxis
@@ -563,7 +563,7 @@ function CalibrationView({ model }: { model: ModelVersionSummary }) {
                 domain={[0, 1]}
                 tickFormatter={(v: number) => `${Math.round(v * 100)}%`}
                 stroke="var(--subtle-foreground)"
-                fontSize={11}
+                fontSize={12}
               />
               <Tooltip
                 cursor={{ stroke: "var(--border-strong)" }}
@@ -686,10 +686,10 @@ function MonthlyView({ model }: { model: ModelVersionSummary }) {
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 12, bottom: 8, left: 4 }}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" />
-            <XAxis dataKey="month" stroke="var(--subtle-foreground)" fontSize={11} />
+            <XAxis dataKey="month" stroke="var(--subtle-foreground)" fontSize={12} />
             <YAxis
               stroke="var(--subtle-foreground)"
-              fontSize={11}
+              fontSize={12}
               tickFormatter={(v: number) => localFixed(v, 2)}
             />
             <ReferenceLine y={0} stroke="var(--border-strong)" strokeDasharray="4 4" />
