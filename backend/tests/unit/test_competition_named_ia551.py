@@ -70,6 +70,10 @@ def test_the_lead_is_given_the_name_only_where_it_is_not_the_providers() -> None
     for name, country in (("Premier League", "England"), ("Championship", "England"), ("Serie A", "Italy"), ("Thai League 1", "Thailand"),
                           ("Premier League", None), ("", EGYPT)):
         assert un.competition_named(intro(name), name, country) == {}, (name, country)
+    for friendly in ("Friendlies", "Friendlies Clubs"):
+        assert words.told(friendly, "World")[0].startswith("Amistosos") and un.competition_named(intro(friendly), friendly, "World") == {}, \
+            "a friendly is no competition to name: «juegan un amistoso», not «en los Amistosos de clubes»"
+        assert un.competition_named(result(friendly), "Premier League", "England") == {} == un.competition_named(result(friendly), friendly, "World")
 
 
 def test_a_past_match_is_given_the_pages_name_of_todays_competition_or_of_a_tournament_of_no_country() -> None:

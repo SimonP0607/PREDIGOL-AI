@@ -30,6 +30,7 @@ IA-549 dio a la crónica del código los nombres de la página. La crónica del 
 - El dato del partido ni su identidad. Un partido cuya competición ya se decía con el nombre del catálogo («la Championship», «la Serie A») recibe lo mismo que recibía: su crónica no se pide de nuevo.
 - Las crónicas que ya están a la vista. Se quedan como están y pasan al nombre nuevo cuando su partido cambia y se escriben otra vez. Si se les quitara la entradilla, quedarían solo las frases de la tabla.
 - Un resultado en otra competición del mismo país (la copa, en un partido de liga). El dato no dice de qué país es, y un club puede jugar la copa de otro: se queda con el nombre del catálogo.
+- Los amistosos. No son una competición que nombrar: se sigue diciendo «un amistoso», no «los Amistosos de clubes».
 - La crónica del código y la web.
 
 ## Medido en laboratorio (24-dic-2026)

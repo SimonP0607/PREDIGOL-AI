@@ -793,6 +793,11 @@ COMPETITION_OF: Final = frozenset({"result", "h2h_meeting"})
 """The facts of a past match that say which competition it was of (``competition``)."""
 
 
+def _friendly(competition: str) -> bool:
+    """The provider's «Friendlies» and «Friendlies Clubs»: matches of no competition."""
+    return competition_words.name_key(competition).startswith("friendlies")
+
+
 def competition_named(f: Fact, competition: str, country: str | None) -> dict[str, str]:
     """IA-551: THE NAME A SENTENCE TELLS A FACT'S COMPETITION BY, WHERE IT IS NOT THE PROVIDER'S - ``competition_es``, ``competition_en``,
     added to what the voice's model is sent (never part of the story nor of its hash). IA-549 gave the code's chronicle the names of
@@ -806,15 +811,16 @@ def competition_named(f: Fact, competition: str, country: str | None) -> dict[st
                   page's own name, without a country (``competition_words.called``: «la Copa de Escocia», «la UEFA Conference League»).
                   Any other competition has no country in the fact, and is left as the provider names it.
 
-    Nothing when the name is the provider's own: the model reads what it read (``told`` is the same, and a chronicle is carried)."""
+    Nothing when the name is the provider's own: the model reads what it read (``told`` is the same, and a chronicle is carried). Nor
+    of a friendly, which is no competition to name: a sentence says «un amistoso», not «los Amistosos de clubes» (``_friendly``)."""
     if f.code == "match_intro":
         es, en = competition_words.told(competition, country)
-        if not competition or fold(es) == fold(en) == fold(competition):
+        if not competition or _friendly(competition) or fold(es) == fold(en) == fold(competition):
             return {}
         said = competition_words.said(competition, country)
         return {"competition_es": said[0], "competition_en": said[1]}
     name = f.params.get("competition")
-    if f.code not in COMPETITION_OF or not isinstance(name, str) or not name:
+    if f.code not in COMPETITION_OF or not isinstance(name, str) or not name or _friendly(name):
         return {}
     called = competition_words.called(name, country if name == competition else None)
     return {} if called is None else {"competition_es": called[0], "competition_en": called[1]}
