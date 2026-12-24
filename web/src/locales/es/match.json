@@ -310,6 +310,8 @@
       "other": "Otro motivo"
     },
     "seasonLine": "{apps} PJ · {starts} de titular",
+    "seasonApps_one": "{count} PJ",
+    "seasonApps_other": "{count} PJ",
     "seasonShare": "Titular en {starts} de {team} partidos",
     "idle": {
       "since_one": "Sin jugar desde el {day} ({count} partido)",

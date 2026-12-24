@@ -310,6 +310,8 @@
       "other": "Other reason"
     },
     "seasonLine": "{apps} apps · {starts} starts",
+    "seasonApps_one": "{count} app",
+    "seasonApps_other": "{count} apps",
     "seasonShare": "Started {starts} of {team} matches",
     "idle": {
       "since_one": "Has not played since {day} ({count} match)",

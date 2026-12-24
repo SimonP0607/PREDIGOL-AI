@@ -342,4 +342,24 @@ describe("how long an absent player has not played for the team (BE-141)", () =>
     expect(before).not.toContain("absence-idle");
     expect(before).not.toContain("contado en los partidos de su equipo");
   });
+
+  test("as in P07 and P13: the tag beside his name, and the reason and the rest under it", async () => {
+    const out = await html(
+      <AbsencesBlock
+        ctx={page([
+          absence("Ana", {
+            type: "Missing Fixture",
+            reason: "Muscle Injury",
+            importance: ["starter"],
+            idle: idle("2026-11-03T18:00:00Z", 4),
+          }),
+        ])}
+      />,
+    );
+    const at = ["Ana<", ">Baja<", "Lesión muscular", "Titular habitual", "Sin jugar desde"].map(
+      (x) => out.indexOf(x),
+    );
+    expect(at.every((x) => x >= 0)).toBe(true);
+    expect(at).toEqual([...at].sort((x, y) => x - y));
+  });
 });
