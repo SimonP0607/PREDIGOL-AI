@@ -231,6 +231,7 @@ const CHRONICLE_KEYS: readonly NarrativeSectionKey[] = [
   "away",
   "h2h",
   "markets",
+  "outlook",
   "risks",
 ];
 
@@ -267,7 +268,10 @@ function Paragraph({ sentences }: { sentences: readonly NarrativeSentence[] }) {
   );
 }
 
-/** The markets to watch are some 120 words (IA-538): a paragraph a market, by what its sentences rest on, and the note that closes them. */
+/**
+ * The markets to watch are some 120 words (IA-538) and what may be expected some 90 (IA-546): a paragraph a market, by what its
+ * sentences rest on, and the note that closes them.
+ */
 function byMarket(sentences: readonly NarrativeSentence[]): NarrativeSentence[][] {
   const groups: NarrativeSentence[][] = [];
   let last: string | null = null;
@@ -322,7 +326,7 @@ function ChronicleSection({
       >
         {chronicleTitle(section, teams)}
       </h3>
-      {section.key === "markets" ? (
+      {section.key === "markets" || section.key === "outlook" ? (
         <div className="space-y-2.5">
           {byMarket(section.sentences).map((group, i) => (
             <Paragraph key={i} sentences={group} />
@@ -348,6 +352,9 @@ export function NarrativeBody({
 }) {
   const sections = getLocale() === "es" ? narrative.es : narrative.en;
   const outlets = (narrative.sources ?? []).map((o) => o.name).filter(Boolean);
+  // UX-447: a chronicle that closes with the forecast in words cannot say that the forecast is told apart
+  const forecast = sections.some((s) => s.key === "outlook" && s.sentences.length > 0);
+  const apart = narrative.level === "basic" ? "apartBasic" : "apart";
   return (
     <div className="space-y-4" data-testid="reading-narrative" data-version={narrative.version}>
       {CHRONICLE_KEYS.flatMap((key) => {
@@ -362,11 +369,7 @@ export function NarrativeBody({
         </Note>
       ) : null}
       <Note testId="narrative-apart">
-        {t(
-          narrative.level === "basic"
-            ? "match.readingBlock.narrative.apartBasic"
-            : "match.readingBlock.narrative.apart",
-        )}
+        {t(`match.readingBlock.narrative.${apart}${forecast ? "Outlook" : ""}`)}
       </Note>
     </div>
   );

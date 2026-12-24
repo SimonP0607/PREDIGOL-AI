@@ -1114,11 +1114,14 @@
       "away": "Away side",
       "h2h": "Head to head",
       "markets": "Markets to watch",
+      "outlook": "What may be expected",
       "risks": "What could go wrong",
       "unknown": "What is still unknown",
       "sources": "Sources: {names}.",
       "apart": "The chronicle tells the context of the match. PrediGol's forecast, the market and its picks are shown apart, with their own data.",
-      "apartBasic": "The summary tells what the match's data say. PrediGol's forecast, the market and its picks are shown apart, with their own data."
+      "apartOutlook": "The chronicle tells the context of the match and puts PrediGol's forecast in words. The odds and the picks are shown apart, with their own data.",
+      "apartBasic": "The summary tells what the match's data say. PrediGol's forecast, the market and its picks are shown apart, with their own data.",
+      "apartBasicOutlook": "The summary tells what the match's data say and puts PrediGol's forecast in words. The odds and the picks are shown apart, with their own data."
     }
   },
   "understand": {

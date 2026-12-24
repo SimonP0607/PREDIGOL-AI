@@ -1114,11 +1114,14 @@
       "away": "Visitante",
       "h2h": "Historial directo",
       "markets": "Mercados a mirar",
+      "outlook": "Qué puede esperarse",
       "risks": "Qué puede salir mal",
       "unknown": "Lo que falta por saber",
       "sources": "Fuentes: {names}.",
       "apart": "La crónica cuenta el contexto del partido. El pronóstico, el mercado y los picks de PrediGol van aparte, con sus propios datos.",
-      "apartBasic": "El resumen cuenta lo que dicen los datos del partido. El pronóstico, el mercado y los picks de PrediGol van aparte, con sus propios datos."
+      "apartOutlook": "La crónica cuenta el contexto del partido y dice en palabras el pronóstico de PrediGol. Las cuotas y los picks van aparte, con sus propios datos.",
+      "apartBasic": "El resumen cuenta lo que dicen los datos del partido. El pronóstico, el mercado y los picks de PrediGol van aparte, con sus propios datos.",
+      "apartBasicOutlook": "El resumen cuenta lo que dicen los datos del partido y dice en palabras el pronóstico de PrediGol. Las cuotas y los picks van aparte, con sus propios datos."
     }
   },
   "understand": {

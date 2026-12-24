@@ -305,6 +305,43 @@ describe("the chronicle (A11, UX-025)", () => {
     expect(block.indexOf("62 de cada 100")).toBeLessThan(block.indexOf("</p>"));
   });
 
+  test("what may be expected goes between the markets and the risks, a paragraph a market, and the note does not deny it (UX-447)", () => {
+    const say = (text: string, ...refs: string[]) => ({ text, refs });
+    const [RESULT, GOALS] = ["P:forecast.1X2", "P:forecast.OU"];
+    const outlook = {
+      key: "outlook" as const,
+      sentences: [
+        say("El desenlace más probable se da algo más de 4 de cada 10 veces.", RESULT),
+        say("En goles no se decanta.", GOALS),
+        say("Es una expectativa con los datos de hoy, no una promesa.", RESULT, GOALS),
+      ],
+    };
+    const markets = { key: "markets" as const, sentences: [say("Pasó en 7 de 10.", "P:m")] };
+    const page = (es: typeof NARRATIVE.es, level?: "basic") =>
+      renderToStaticMarkup(
+        <ReadingView
+          load={ok({ ...READING, narrative: { ...NARRATIVE, es, ...(level ? { level } : {}) } })}
+          teams={TEAMS}
+        />,
+      );
+    const html = page([...NARRATIVE.es, outlook, markets]);
+    const at = (k: string) => html.indexOf(`data-testid="narrative-section-${k}"`);
+    expect(at("markets")).toBeLessThan(at("outlook"));
+    expect(at("outlook")).toBeLessThan(at("risks"));
+    expect(html).toContain(">Qué puede esperarse</h3>");
+    const block = html.slice(at("outlook"), html.indexOf("</section>", at("outlook")));
+    expect(block.match(/<p /g)).toHaveLength(3);
+    expect(html).toContain("dice en palabras el pronóstico de PrediGol");
+    expect(html).not.toContain("El pronóstico, el mercado y los picks de PrediGol van aparte");
+    expect(page([...NARRATIVE.es, outlook], "basic")).toContain(
+      "El resumen cuenta lo que dicen los datos del partido y dice en palabras el pronóstico",
+    );
+    // without it, the note of always
+    expect(page([...NARRATIVE.es, markets])).toContain(
+      "El pronóstico, el mercado y los picks de PrediGol van aparte",
+    );
+  });
+
   test("a paragraph that only says what PrediGol does not have is not called a risk (UX-417)", () => {
     const GAPS = {
       text: "De este partido PrediGol no tiene noticias verificadas todavía.",
