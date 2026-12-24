@@ -84,13 +84,13 @@ export interface PickArguments {
   sentences: PickArgument[];
 }
 
-/** IA-270 (C-01, C-18): the pick's short why, from its explanation kept before the match: at most two sentences, never the distance to the market. */
+/** IA-270 (C-01, C-18) and IA-541: the pick's short why, from its explanation kept before the match: one sentence, the fact of most weight in its favour; never the distance to the market. */
 export interface PickWhy {
   verdict: "explicable" | "en_conflicto" | "sin_respaldo" | null;
   es?: string | null;
   en?: string | null;
   facts?: string[];
-  /** Whether a contrary fact is told. */
+  /** Whether the plan holds a contrary fact (IA-541: told in `full`, not on the card). */
   against?: boolean;
   /** IA-296: no usable statistics behind it (the pick stays; its why says so). */
   no_statistics?: boolean;
