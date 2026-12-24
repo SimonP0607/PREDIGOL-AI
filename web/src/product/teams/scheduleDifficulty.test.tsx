@@ -217,6 +217,9 @@ describe("UX-332: the block", () => {
     expect(out).toContain("Mean strength of the rivals, as the team faces them");
     expect(out).toContain("Rivals rated above their league&#x27;s average: +50 points.");
     expect(out).toContain("Rating 1,648 · +65 away");
+    // the note the API writes in Spanish (UX-426)
+    expect(out).toContain("It is how strong the rivals are rated, not a forecast of results.");
+    expect(out).not.toContain(NOTE);
     expect(out).toContain("How it is computed");
     setLocale("es");
   });

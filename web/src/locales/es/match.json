@@ -780,7 +780,9 @@
         "doubtful": "duda",
         "questionable": "duda",
         "suspended": "sancionado",
-        "injured": "lesionado"
+        "injured": "lesionado",
+        "returns": "vuelve",
+        "starts": "titular"
       },
       "changes": "Cambios recientes",
       "byModel": "Escrito por {model} (L1)",
@@ -1111,7 +1113,9 @@
       "home": "Local",
       "away": "Visitante",
       "h2h": "Historial directo",
+      "markets": "Mercados a mirar",
       "risks": "Qué puede salir mal",
+      "unknown": "Lo que falta por saber",
       "sources": "Fuentes: {names}.",
       "apart": "La crónica cuenta el contexto del partido. El pronóstico, el mercado y los picks de PrediGol van aparte, con sus propios datos.",
       "apartBasic": "El resumen cuenta lo que dicen los datos del partido. El pronóstico, el mercado y los picks de PrediGol van aparte, con sus propios datos."

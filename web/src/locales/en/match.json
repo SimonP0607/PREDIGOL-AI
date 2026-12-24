@@ -780,7 +780,9 @@
         "doubtful": "doubtful",
         "questionable": "doubtful",
         "suspended": "suspended",
-        "injured": "injured"
+        "injured": "injured",
+        "returns": "back",
+        "starts": "starting"
       },
       "changes": "Recent changes",
       "byModel": "Written by {model} (L1)",
@@ -1111,7 +1113,9 @@
       "home": "Home side",
       "away": "Away side",
       "h2h": "Head to head",
+      "markets": "Markets to watch",
       "risks": "What could go wrong",
+      "unknown": "What is still unknown",
       "sources": "Sources: {names}.",
       "apart": "The chronicle tells the context of the match. PrediGol's forecast, the market and its picks are shown apart, with their own data.",
       "apartBasic": "The summary tells what the match's data say. PrediGol's forecast, the market and its picks are shown apart, with their own data."

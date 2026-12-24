@@ -265,6 +265,42 @@ describe("the chronicle (A11, UX-025)", () => {
     expect(html).toContain("Qué puede salir mal");
   });
 
+  test("the markets to watch go before the risks, under their own heading (UX-418)", () => {
+    const COUNT =
+      "En 9 de los últimos 10 partidos de Nacional y en 7 de los últimos 10 de Millonarios hubo más de 2,5 goles.";
+    const es = [
+      ...NARRATIVE.es,
+      { key: "markets" as const, sentences: [{ text: COUNT, refs: ["P:markets.goals"] }] },
+    ];
+    const html = renderToStaticMarkup(
+      <ReadingView load={ok({ ...READING, narrative: { ...NARRATIVE, es } })} teams={TEAMS} />,
+    );
+    const at = (k: string) => html.indexOf(`data-testid="narrative-section-${k}"`);
+    expect(at("away")).toBeLessThan(at("markets"));
+    expect(at("markets")).toBeLessThan(at("risks"));
+    expect(html).toContain(">Mercados a mirar</h3>");
+    expect(html).toContain(COUNT);
+  });
+
+  test("a paragraph that only says what PrediGol does not have is not called a risk (UX-417)", () => {
+    const GAPS = {
+      text: "De este partido PrediGol no tiene noticias verificadas todavía.",
+      refs: ["P:missing"],
+    };
+    const RUMOUR = { text: "Hay un rumor sin confirmar.", refs: ["E:12"] };
+    const page = (sentences: Array<{ text: string; refs: string[] }>) => {
+      const es = [...NARRATIVE.es.slice(0, 3), { key: "risks" as const, sentences }];
+      const narrative = { ...NARRATIVE, level: "basic" as const, es };
+      return renderToStaticMarkup(
+        <ReadingView load={ok({ ...READING, narrative })} teams={TEAMS} />,
+      );
+    };
+    expect(page([GAPS])).toContain(">Lo que falta por saber</h3>");
+    expect(page([GAPS])).not.toContain("Qué puede salir mal</h3>");
+    expect(page([RUMOUR, GAPS])).toContain(">Qué puede salir mal</h3>");
+    expect(page([RUMOUR, GAPS])).not.toContain("Lo que falta por saber");
+  });
+
   test("without the teams' names the two sides are still told apart", () => {
     const html = renderToStaticMarkup(
       <ReadingView load={ok({ ...READING, narrative: NARRATIVE })} />,

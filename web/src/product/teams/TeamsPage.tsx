@@ -392,8 +392,9 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
             if (!allNations && i >= NATIONS_SHOWN) return null;
             const label = countryName(en) ?? en;
             const team = nationOf(nationQueries[i]?.data?.data ?? [], en);
+            // «Netherlands» is whole in a third of a 360 px phone (UX-427)
             const card =
-              "card-surface flex h-full min-h-[5.5rem] flex-col items-center justify-center gap-1.5 rounded-card p-3 text-center hover:bg-elevated";
+              "card-surface flex h-full min-h-[5.5rem] flex-col items-center justify-center gap-1.5 rounded-card px-2 py-3 text-center hover:bg-elevated";
             return (
               <li key={en} className="min-w-0">
                 {team ? (

@@ -137,7 +137,8 @@ describe("EvidenceChart", () => {
     expect(id).toBeTruthy();
     expect(html).toContain(`aria-describedby="${id}"`);
     expect(html).toContain('data-review="completa"');
-    expect(html).toContain("8 de 10 partidos (80\u00a0%)");
+    // each figure in one piece (UX-421, UX-427)
+    expect(html).toContain('8 de 10 partidos (<span class="whitespace-nowrap">80\u00a0%</span>)');
   });
 
   test("a thin sample shows E0 even when the piece claims more", () => {

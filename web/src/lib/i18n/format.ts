@@ -186,6 +186,14 @@ const RUMOUR = /\b(?:rumou?rs?|rumou?red|rumores?|rumorea(?:n|ron)?)\b/i;
  */
 const POINT_DECIMAL = /(?<![\w.,])(\d{1,3})\.(\d{1,4})(?![\w]|\.\d|,\d)/g;
 
+/** The decimals of a text as this reader writes them: Spanish «47,8 %» for «47.8 %»; English is left as it is. */
+export function readerDecimals(text: string): string {
+  if (getLocale() === "en") return text;
+  return text.replace(POINT_DECIMAL, (m, whole: string, frac: string) =>
+    frac.length === 3 && whole !== "0" ? m : `${whole},${frac}`,
+  );
+}
+
 /**
  * A text the server wrote for a reader (a pick's reason, a risk, a note), made safe for this screen (AP-T02):
  *   - null when it is a rumour or is written in a script the reader does not read: it is not drawn, the structured
@@ -197,10 +205,7 @@ export function localizeServerText(text: string | null | undefined): string | nu
   const raw = (text ?? "").trim();
   if (!raw) return null;
   if (FOREIGN_SCRIPT.test(raw) || RUMOUR.test(raw)) return null;
-  if (getLocale() === "en") return raw;
-  return raw.replace(POINT_DECIMAL, (m, whole: string, frac: string) =>
-    frac.length === 3 && whole !== "0" ? m : `${whole},${frac}`,
-  );
+  return readerDecimals(raw);
 }
 
 /** The server's lines for a reader, each through `localizeServerText`; the ones that must not be drawn are left out. */

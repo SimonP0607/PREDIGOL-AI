@@ -44,6 +44,7 @@ import { TeamLogo } from "@/components/football/Logos";
 import { factText } from "./text";
 import { KeyFiguresView } from "./KeyFigures";
 import { spotMapOfMatch, type SpotMap } from "./spots";
+import { isUnknown } from "./unknown";
 import { useReading, type ReadingLoad } from "./useReading";
 
 /** The six sections of the structured reading: the ones the full analysis shows. */
@@ -222,7 +223,14 @@ function SectionView({
 }
 
 /** The chronicle's sections in the order they are read. */
-const CHRONICLE_KEYS: readonly NarrativeSectionKey[] = ["summary", "home", "away", "h2h", "risks"];
+const CHRONICLE_KEYS: readonly NarrativeSectionKey[] = [
+  "summary",
+  "home",
+  "away",
+  "h2h",
+  "markets",
+  "risks",
+];
 
 /** The teams' names for the headings of the two sides' paragraphs (without them: «Local» and «Visitante»). */
 export interface ChronicleTeams {
@@ -257,10 +265,14 @@ function Paragraph({ section }: { section: NarrativeSection }) {
   );
 }
 
-function chronicleTitle(key: NarrativeSectionKey, teams: ChronicleTeams | undefined): string {
+function chronicleTitle(section: NarrativeSection, teams: ChronicleTeams | undefined): string {
+  const { key } = section;
   if (key === "home" || key === "away") {
     return teams?.[key] || t(`match.readingBlock.narrative.${key}`);
   }
+  // UX-417: with no risk to tell, the paragraph only says what PrediGol does not have of the match (IA-533)
+  if (key === "risks" && section.sentences.every(isUnknown))
+    return t("match.readingBlock.narrative.unknown");
   return key === "summary"
     ? t("match.readingBlock.sections.summary")
     : t(`match.readingBlock.narrative.${key}`);
@@ -293,7 +305,7 @@ function ChronicleSection({
             : "min-w-0 break-words text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground"
         }
       >
-        {chronicleTitle(section.key, teams)}
+        {chronicleTitle(section, teams)}
       </h3>
       <Paragraph section={section} />
     </section>

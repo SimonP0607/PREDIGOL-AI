@@ -123,6 +123,10 @@ describe("UX-333: the table", () => {
     const out = renderToStaticMarkup(<ExpectedTableView data={table()} />);
     expect(out).toContain("Expected points from the xG of each match");
     expect(out).toContain("169 matches with both teams&#x27; xG; 1 without xG is left out");
+    // the label and the note the API writes in Spanish (UX-426)
+    expect(out).toContain(">xG of each match<");
+    expect(out).toContain("not a forecast nor a sign of value.");
+    expect(out).not.toContain(NOTE);
     expect(out).toContain("How it is computed");
     setLocale("es");
   });

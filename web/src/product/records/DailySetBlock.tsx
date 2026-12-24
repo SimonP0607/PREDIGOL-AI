@@ -125,6 +125,8 @@ function DailySetBlockBody({
   const items = orderDaily(raw, variant === "page" ? order : "best");
   const evaluation = board?.evaluation_mode ?? false;
   const reason = board?.reason ?? (evaluation ? "no_shadow_picks" : "no_qualified_picks");
+  // a day gone by is not told as today: «Ese día no hubo picks de PrediGol» (UX-424)
+  const past = !!nav && nav.day < nav.today;
 
   let body: ReactNode;
   if (query.isPending) {
@@ -151,7 +153,11 @@ function DailySetBlockBody({
       <Card>
         <EmptyState
           icon={<Trophy aria-hidden className="h-6 w-6" />}
-          title={t(`records.daily.reason.${reason}`)}
+          title={t(
+            past && reason === "no_qualified_picks"
+              ? "records.daily.reason.no_qualified_picks_past"
+              : `records.daily.reason.${reason}`,
+          )}
           body={t("records.daily.emptyBody")}
         />
       </Card>
@@ -213,7 +219,9 @@ function DailySetBlockBody({
         </div>
         {items.length < 5 ? (
           <p className="text-caption text-muted-foreground">
-            {t("records.daily.partial", { count: items.length })}
+            {t(past ? "records.daily.partialPast" : "records.daily.partial", {
+              count: items.length,
+            })}
           </p>
         ) : null}
       </>

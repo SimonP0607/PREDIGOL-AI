@@ -173,6 +173,13 @@
       "promotion": "{team} pelea el ascenso"
     },
     "pressurePlace": "{team} pelea por {place}",
+    "pressureBoth": {
+      "title": "{teams} pelean el título",
+      "europe": "{teams} pelean plazas internacionales",
+      "relegation": "{teams} pelean por no descender",
+      "promotion": "{teams} pelean el ascenso"
+    },
+    "pressurePlaceBoth": "{teams} pelean por {place}",
     "state": {
       "ahead": "y ahora gana",
       "level": "y ahora empata",

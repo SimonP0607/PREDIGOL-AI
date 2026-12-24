@@ -11,6 +11,7 @@ import { useId, type ReactNode } from "react";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import type { TermKey } from "@/lib/glossary";
 import { StatusBadge, type BadgeTone } from "@/components/primitives/StatusBadge";
+import { whole } from "@/product/shared/whole";
 import { ChartCard } from "./stats/ChartCard";
 import {
   cappedLevel,
@@ -117,7 +118,7 @@ export function EvidenceChart({
         className="space-y-3"
       >
         <p id={id} className="text-small text-foreground-soft">
-          {sentence}
+          {whole(sentence)}
         </p>
         <figure aria-describedby={id}>{children}</figure>
         {axes ? <p className="text-small text-subtle-foreground">{axes}</p> : null}

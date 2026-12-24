@@ -99,7 +99,7 @@ function rows(h: SideFigures, a: SideFigures, spots: SpotMap = NO_SPOTS): Row[] 
   add("gap", t("match.keyFigures.gap"), gap(h), gap(a));
   const form = (s: SideFigures) =>
     s.form ? (
-      <span className="flex flex-col items-center gap-0.5">
+      <span className="inline-flex flex-col items-center gap-0.5">
         <FormChips letters={s.form.letters} />
         <span className="text-micro font-normal text-subtle-foreground">
           {t("match.keyFigures.formLast", { count: s.form.matches })}
@@ -194,10 +194,12 @@ export function KeyFiguresView({
                   data-testid={`key-figure-${r.key}`}
                   className={cn(
                     "grid min-h-11 items-center gap-x-2 border-t border-border/60 py-1.5",
-                    // the form's marks take what they need on each side; its name, the middle
+                    // the form's marks take what they need on each side; its name, the middle - or a line of its own on the
+                    // narrowest phones, where the marks leave it no room (UX-427)
                     r.key === "form"
-                      ? "grid-cols-[auto_minmax(0,1fr)_auto]"
-                      : "grid-cols-[1fr_minmax(0,1.1fr)_1fr]",
+                      ? "grid-cols-[auto_minmax(0,1fr)_auto] max-[339px]:grid-cols-2 max-[339px]:gap-y-1 max-[339px]:[&>dt]:order-first max-[339px]:[&>dt]:col-span-2"
+                      : // a side is never narrower than its longest word: «internacionales» went past the card at 360 px (UX-427)
+                        "grid-cols-[minmax(min-content,1fr)_minmax(0,1.1fr)_minmax(min-content,1fr)]",
                   )}
                 >
                   <dd className="numeric min-w-0 break-words text-sm font-semibold">{r.home}</dd>

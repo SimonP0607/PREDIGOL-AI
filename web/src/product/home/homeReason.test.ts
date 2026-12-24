@@ -57,6 +57,38 @@ describe("reasonText", () => {
     ).toBe("Reds pelea el título y Blues pelea plazas internacionales.");
   });
 
+  test("both sides for the same: said once, with «e» before an i (UX-425)", () => {
+    const both = (other: string, pressure: string, over: HomeReason["params"] = {}) =>
+      reasonText(
+        r("stakes", {
+          team: "Pattani",
+          pressure,
+          other_team: other,
+          other_pressure: pressure,
+          ...over,
+        }),
+      );
+    expect(both("Chonburi FC", "relegation")).toBe(
+      "Pattani y Chonburi FC pelean por no descender.",
+    );
+    expect(both("Independiente", "title")).toBe("Pattani e Independiente pelean el título.");
+    expect(both("Leverkusen", "europe", { place: "ucl", other_place: "ucl" })).toBe(
+      "Pattani y Leverkusen pelean por los puestos de Champions League.",
+    );
+    // each for a place of its own: two sentences, as before
+    expect(both("Leverkusen", "europe", { place: "ucl", other_place: "uel" })).toBe(
+      "Pattani pelea por los puestos de Champions League y Leverkusen pelea por los puestos de Europa League.",
+    );
+    setLocale("en");
+    try {
+      expect(both("Chonburi FC", "relegation")).toBe(
+        "Pattani and Chonburi FC are fighting to avoid relegation.",
+      );
+    } finally {
+      setLocale("es");
+    }
+  });
+
   test("a comeback, with its goal count in the singular and the plural", () => {
     expect(
       reasonText(r("comeback", { team: "Blues", side: "home", down_by: 1, state: "level" })),

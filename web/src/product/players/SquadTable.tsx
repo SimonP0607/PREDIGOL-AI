@@ -140,7 +140,13 @@ export function SquadTable({
                     params={{ playerId: String(p.id) }}
                     className="flex min-h-9 min-w-0 items-center gap-2 rounded-md hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:gap-3"
                   >
-                    <PlayerPhoto src={p.photo_url ?? null} name={p.name} size={28} />
+                    {/* on the narrowest phones the name needs the face's room (UX-427) */}
+                    <PlayerPhoto
+                      src={p.photo_url ?? null}
+                      name={p.name}
+                      size={28}
+                      className="max-[339px]:hidden"
+                    />
                     <span className="min-w-0">
                       <span className="block break-words font-semibold leading-tight">
                         {p.name}

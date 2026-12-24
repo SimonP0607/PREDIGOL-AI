@@ -21,6 +21,7 @@ import type { SeasonSort } from "@/lib/api/v1/types_seasonplayers";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import { countryFromEnglish, countryLabel } from "@/product/matches/country";
+import { ApiText } from "@/product/shared/ApiText";
 import { Card, ErrorState, SkeletonCards } from "@/product/shared/States";
 import { t as tp } from "@/product/teams/profileText";
 import type { PositionKey } from "@/product/teams/playerTabs";
@@ -216,15 +217,11 @@ function Season({ competitionId, filters }: { competitionId: number; filters: Hu
           className="rounded-card border border-border px-4 py-3 text-[0.8125rem] leading-relaxed text-muted-foreground"
           data-testid="hub-note"
         >
-          {[
-            t("playershub.updated"),
-            out.played !== undefined && out.matches < out.played
-              ? t("playershub.leaders.partly")
-              : null,
-            out.rule,
-          ]
-            .filter(Boolean)
-            .join(" ")}
+          {t("playershub.updated")}{" "}
+          {out.played !== undefined && out.matches < out.played
+            ? `${t("playershub.leaders.partly")} `
+            : null}
+          <ApiText said={out.rule} />
         </p>
       ) : null}
     </>
