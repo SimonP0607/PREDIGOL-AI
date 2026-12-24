@@ -119,6 +119,7 @@ cmd_deploy() {
   done
   apply_grants || { log "GRANTS FAILED - the running services were not touched"; notify "despliegue $new_be: los permisos de la base FALLARON"; exit 1; }
   ops python -m scripts.db_maintenance partitions > /dev/null
+  media_folder
   compose up -d --remove-orphans
   if ! wait_healthy "api web caddy" 300; then
     log "deploy: not healthy - roll back with: predigolctl rollback"

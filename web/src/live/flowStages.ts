@@ -45,6 +45,7 @@ export const STAGE_JOBS: Readonly<Record<Stage, readonly string[]>> = {
     "odds_book_refresh",
     "stats_documents",
     "stats_recalc",
+    "image_mirror",
     "player_history",
     "referee_identity",
     "competition_structure",

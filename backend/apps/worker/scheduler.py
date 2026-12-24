@@ -106,6 +106,9 @@ at worst, and a duplicated tick costs nothing at all.
   * ``stats_recalc``  at :10 and :40 of every hour, only while ``FBI_STATS_AGG`` is ``on`` and ``FBI_STATS_RECALC`` is on (off by default):
     ONLY starts the short pass of those documents (``scripts.stats_recalc``, ``fbi.stats.recalc``, BE-128) in a process of its own, for
     the seasons with a match that ended since the last pass; never from 07:05 to 08:20 UTC nor in the first 50 minutes of a worker.
+  * ``image_mirror``  every 30 min, only while ``FBI_IMAGE_MIRROR`` is on (off by default) and there is a folder for them (``FBI_MEDIA_DIR``): ONLY starts
+    the pass that brings the crests, the flags and the photos of the site (``scripts.image_mirror``, ``fbi.images``, SEG-039) in a process of its own:
+    two images a second, 27 minutes at most, the new ones and the ones that are due. Images do not count for the provider's quota.
   * ``availability_refresh``  once a night at 08:00 UTC (attempts again at 08:40 and 11:20 when the first found no room), only while
     ``FBI_AVAILABILITY_REFRESH`` is on (the default; ``0`` turns it off): ONLY starts the recalculation of the availability matrix
     (``scripts.availability_refresh``, ``fbi.coverage.job``, PM-02-03) in a process of its own with a 512 MiB cap, and only when the
@@ -1852,6 +1855,38 @@ async def _stats_recalc() -> None:
     await asyncio.to_thread(_stats_recalc_now)
 
 
+IMAGE_MIRROR_TIMEOUT = 29 * 60.0
+"""The most a pass of the images may take, process included: it stops asking at 27 minutes (``fbi.images.mirror.MAX_SECONDS``) and the next one starts at 30."""
+IMAGE_MIRROR_MEMORY_MIB = 384
+IMAGE_MIRROR_HEADROOM_MIB = 160
+"""The room the container must have before a pass starts; its measured peak is under half of it."""
+
+
+def _image_mirror_now() -> None:
+    """SEG-039: START one pass of the images of the site in a process of its own (``scripts.image_mirror``), never here (PM-13-05). Only while ``FBI_IMAGE_MIRROR`` is on,
+    where there is a folder for them and when the container has the room; without it nothing is written down: an image can wait half an hour. The process writes its own ledger
+    row, only when it asked for something. Never raises."""
+    from fbi.images import mirror
+
+    if not mirror.on() or mirror.folder() is None:
+        return
+    try:
+        if _no_room(mirror.JOB, False, IMAGE_MIRROR_HEADROOM_MIB, record=False):
+            return
+        done = subprocess.run([sys.executable, "-m", "scripts.image_mirror", "run", "--max-memory-mib", str(IMAGE_MIRROR_MEMORY_MIB)], cwd=APP_DIR, capture_output=True, text=True,
+                              timeout=IMAGE_MIRROR_TIMEOUT, check=False, env={**os.environ, **LEAN_ENV})
+        log.info("image_mirror.run", exit=done.returncode, last=_tail(done))
+    except subprocess.TimeoutExpired:
+        log.error("image_mirror.timeout", seconds=IMAGE_MIRROR_TIMEOUT)
+    except Exception as exc:
+        log.error("image_mirror.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _image_mirror() -> None:
+    new_run_id()
+    await asyncio.to_thread(_image_mirror_now)
+
+
 PERIOD_FILL_TIMEOUT = 5 * 3600.0
 """The night's fill stops by itself at 03:25 UTC (``scripts.period_backfill``): this is the most the worker waits for the process."""
 PERIOD_FILL_MEMORY_MIB = 384
@@ -2575,7 +2610,7 @@ WORKER_JOB_TYPES = frozenset({
     "competition_structure", "referee_identity", "player_history", "match_knowledge", "family_forecasts",
     "synthetic_journey", "user_narrative", "odds_book_build", "odds_book_refresh", "chronicle_review",
     "lineup_watch", "lifecycle_shadow", "scenarios_shadow", "signals_ingest", "decision_v2_shadow", "lineup_estimate_shadow",
-    "player_forecast_shadow", "stats_documents", "stats_recalc", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
+    "player_forecast_shadow", "stats_documents", "stats_recalc", "image_mirror", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
     "news_stories", "chronicle_v4", "eval_cycle_shadow", "eval_cycle_e3", "selection_settle_shadow", "parlay_v6_shadow", "selection_eval_shadow",
     "chronicle_update", "chronicle_review_v2", "council_reduced_shadow", "source_credibility_shadow", "ladder_shadow",
     "context_facts", "analysis_v1", "pick_explanations", "parlay_explanations", "parlay_lab", "eve_research",
@@ -3274,6 +3309,14 @@ async def main() -> None:
             log.info("worker.stats_recalc_off", hint="FBI_STATS_RECALC is not on: the statistics documents move once a night (BE-128)")
     else:
         log.info("worker.stats_documents_off", hint="FBI_STATS_AGG is not on: no statistics documents are computed (plan EA)")
+    from fbi.images import mirror as image_mirror
+
+    if image_mirror.on() and image_mirror.folder() is not None:
+        # SEG-039: five minutes after a start, which comes with every release, it goes on from the last image.
+        scheduler.add_job(_deadline("image_mirror", "image_mirror", _image_mirror), "interval", minutes=image_mirror.EVERY_MINUTES, id="image_mirror", max_instances=1,
+                          coalesce=True, misfire_grace_time=image_mirror.EVERY_MINUTES * 60, next_run_time=moment + timedelta(minutes=5))
+    else:
+        log.info("worker.image_mirror_off", hint="FBI_IMAGE_MIRROR is not on: no image of the site is brought (what is on the disk is still given out)")
     from fbi.coverage import job as cov_job
 
     if cov_job.mode() == "on":
