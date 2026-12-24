@@ -28,6 +28,7 @@ import {
   type NodeState,
   type Stage,
 } from "./flowStages";
+import { jobLabel } from "./labels";
 import { t } from "./pipelineText";
 
 const REFRESH_MS = 60_000;
@@ -382,7 +383,7 @@ export function PipelineFlow() {
           <PipelineList figures={figures} onOpen={open} />
           {strays.length ? (
             <p className="text-caption text-muted-foreground" data-testid="flow-unmapped">
-              {t("pipeline.unmapped", { jobs: strays.join(", ") })}
+              {t("pipeline.unmapped", { jobs: strays.map(jobLabel).join(", ") })}
             </p>
           ) : null}
           <p className="text-caption text-muted-foreground">

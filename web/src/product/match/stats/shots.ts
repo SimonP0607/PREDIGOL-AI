@@ -130,13 +130,6 @@ export function xgPerShot(xg: number | null, shots: number): number | null {
   return xg !== null && shots > 0 ? xg / shots : null;
 }
 
-/** Who gave the figures: API-Football, or football-data.co.uk when it is the only source. */
-export function statSource(lines: readonly TeamStatLine[]): "api_football" | "football_data" {
-  return lines.some((l) => (l.source ?? "").includes("football-data"))
-    ? "football_data"
-    : "api_football";
-}
-
 /** The hand review of the 14 checks (PM-10-06) for both cards: static, keyboard only for the table's toggle. */
 export const SHOT_FUNNEL_REVIEW: ChartReview = {
   checks: {

@@ -150,7 +150,7 @@ describe("Sombra con brazos", () => {
     ]) {
       expect(t).toContain(name);
     }
-    expect(t).toContain("Multiagente ma-v1-h".replace("Multiagente ", "Multiagente + Haiku "));
+    expect(t).toContain("Multiagente + modelo rápido ma-v1-h");
     // approved 6 of 10 is 60 %
     expect(t).toContain("60");
     // the cost of a LAB arm, and a dash for an arm that is not the LAB's

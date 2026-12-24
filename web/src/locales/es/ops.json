@@ -41,8 +41,8 @@
     },
     "health": {
       "title": "Salud del sistema",
-      "subtitle": "Desde /health: nunca consume cuota del proveedor",
-      "provider": "Proveedor de datos de fútbol"
+      "subtitle": "Desde /health: nunca consume el cupo de peticiones",
+      "provider": "Fuente de datos de fútbol"
     },
     "worker": {
       "subtitle": "Actividad según su latido, que se escribe en cada ciclo",
@@ -67,12 +67,12 @@
       }
     },
     "provider": {
-      "title": "Proveedor y cuota",
+      "title": "Fuente de datos y cupo",
       "subtitle": "Nuestro presupuesto, contado en la base de datos antes de cada petición",
       "requestsToday": "Peticiones hoy",
       "requestsHint": "{remaining} restantes · el plan {plan} permite {limit}/día",
-      "lastError": "Último error del proveedor",
-      "noError": "Ninguna ejecución ha registrado un error del proveedor."
+      "lastError": "Último error al pedir datos",
+      "noError": "Ninguna ejecución ha registrado un error al pedir datos."
     },
     "database": {
       "title": "Base de datos",
@@ -203,7 +203,7 @@
     },
     "settlement": {
       "title": "Liquidación: cuánto esperó cada partido",
-      "subtitle": "Desde que vimos el final hasta que sus picks quedaron liquidados (primera liquidación de cada partido, últimos 7 días). El proveedor no publica la hora exacta del final: está entre el último estado en juego y el primero terminado.",
+      "subtitle": "Desde que vimos el final hasta que sus picks quedaron liquidados (primera liquidación de cada partido, últimos 7 días). La hora exacta del final no se publica: está entre el último estado en juego y el primero terminado.",
       "matches": "Partidos liquidados",
       "median": "Espera mediana",
       "mean": "Espera media",

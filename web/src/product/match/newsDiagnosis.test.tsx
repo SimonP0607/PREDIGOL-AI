@@ -132,7 +132,7 @@ describe("the verdict in words", () => {
       "Fuera de la cobertura garantizada y sin plaza entre las búsquedas del día: no se buscó. Próxima pasada: previa, a las 10:00.",
     );
     expect(verdictText({ code: "exa_spent", exa_reason: "month_spent" }, NOW)).toBe(
-      "Sobre de Exa agotado (gastado el del mes): no se hacen búsquedas nuevas.",
+      "Presupuesto de búsquedas agotado (gastado el del mes): no se hacen búsquedas nuevas.",
     );
     for (const code of [
       "not_tracked",

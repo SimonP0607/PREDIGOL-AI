@@ -686,7 +686,7 @@ export const performance: PerformanceSummary = {
 
 export const systemHealth: SystemHealth[] = [
   {
-    component: "API-Football",
+    component: "Fuente principal",
     state: "healthy",
     detail: "Provider responding, no throttling",
     value: "operational",
