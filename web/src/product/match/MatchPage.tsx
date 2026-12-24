@@ -37,7 +37,7 @@ const AdvancedTab = lazy(() => import("./AdvancedTab").then((m) => ({ default: m
 /** What a section shows while its code comes, the first time it is opened. */
 function SectionSkeleton() {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label={t("common.loading")}>
+    <div role="status" className="space-y-4" aria-busy="true" aria-label={t("common.loading")}>
       <SkeletonBlock className="h-40" />
       <SkeletonBlock className="h-64" />
     </div>
@@ -91,7 +91,7 @@ function BackLink() {
 
 function PageSkeleton() {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label={t("common.loading")}>
+    <div role="status" className="space-y-4" aria-busy="true" aria-label={t("common.loading")}>
       <SkeletonBlock className="h-5 w-24" />
       <Card className="px-4 py-5 sm:px-6">
         <SkeletonBlock className="h-3 w-44" />
@@ -120,6 +120,7 @@ function NotFound() {
       <BackLink />
       <Card>
         <EmptyState
+          page
           icon={<SearchX aria-hidden className="h-7 w-7" />}
           title={t("match.notFound.title")}
           body={t("match.notFound.body")}

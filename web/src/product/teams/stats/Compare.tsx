@@ -287,7 +287,7 @@ export function ComparePage({
   if (!open)
     return (
       <Card className="p-4">
-        <EmptyState title={t("stats.closed")} />
+        <EmptyState page title={t("stats.closed")} />
       </Card>
     );
   return (

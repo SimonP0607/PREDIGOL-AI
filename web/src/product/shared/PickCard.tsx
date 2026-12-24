@@ -147,10 +147,8 @@ function PickCardBody({
         <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5 px-4 pt-4">
           <div className="flex min-w-0 items-start gap-2">
             {rank ? (
-              <span
-                aria-label={`#${rank}`}
-                className="numeric flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold text-xs font-extrabold leading-none text-gold-foreground"
-              >
+              <span className="numeric flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold text-xs font-extrabold leading-none text-gold-foreground">
+                <span className="sr-only">#</span>
                 {rank}
               </span>
             ) : null}

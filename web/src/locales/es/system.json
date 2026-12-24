@@ -1,9 +1,9 @@
 {
   "metrics": {
     "worker": "Worker",
-    "apiFootball": "API-Football hoy",
+    "apiFootball": "Peticiones de datos hoy",
     "quotaHint": "{left} restantes bajo nuestro límite · plan {plan}/día",
-    "provider": "Proveedor",
+    "provider": "Fuente de datos",
     "database": "Base de datos",
     "schemaHint": "esquema {rev}"
   },
@@ -76,7 +76,7 @@
   },
   "backfill": {
     "title": "Migración del histórico",
-    "subtitle": "Tareas de backfill precargadas, por tipo. Cada tarea es una petición al proveedor; nunca se vuelve a pedir lo que ya está en el almacén de datos crudos.",
+    "subtitle": "Tareas de backfill precargadas, por tipo. Cada tarea es una petición de datos; nunca se vuelve a pedir lo que ya está en el almacén de datos crudos.",
     "progress": "{done} de {total} tareas completadas",
     "complete": "completado",
     "running": "en curso",
@@ -141,11 +141,11 @@
       },
       "fixturesWithOdds": {
         "label": "Partidos con cuotas",
-        "hint": "{priced} el proveedor los cotiza · {unpriced} sin precio del proveedor"
+        "hint": "{priced} con precio en la fuente · {unpriced} sin precio en la fuente"
       },
       "oddsCoverage": {
         "label": "Cobertura de cuotas",
-        "hint": "De los que el proveedor cotiza · {all} sobre todos los previstos"
+        "hint": "De los que tienen precio en la fuente · {all} sobre todos los previstos"
       },
       "captureWindows": {
         "label": "Ventanas de captura (24 h)",
@@ -169,7 +169,7 @@
       },
       "awaitingResult": {
         "label": "Pendientes de resultado",
-        "hint": "{provider} los tiene el proveedor sin cerrar (su retraso) · {n} pasados con marcador"
+        "hint": "{provider} siguen sin cerrar en la fuente (su retraso) · {n} pasados con marcador"
       },
       "partialJobs": {
         "label": "Tareas parciales (24 h)",
@@ -180,8 +180,8 @@
         "hint": "Errores y nada guardado. Las detenidas por su tope no cuentan aquí"
       },
       "providerErrors": {
-        "label": "Errores del proveedor (24 h)",
-        "hint": "Rechazos y fallos de las ejecuciones que llamaron al proveedor"
+        "label": "Errores al pedir datos (24 h)",
+        "hint": "Rechazos y fallos de las ejecuciones que pidieron datos"
       },
       "requestsToday": {
         "label": "Peticiones hoy",
@@ -197,7 +197,7 @@
       },
       "finalPrematch": {
         "label": "Último precio pre-partido (7 d)",
-        "hint": "{priced} de {finished} terminados · {empty} sin precio del proveedor · {refused} rechazados (sello tras el inicio) · mediana {minutes} min antes del inicio"
+        "hint": "{priced} de {finished} terminados · {empty} sin precio en la fuente · {refused} rechazados (sello tras el inicio) · mediana {minutes} min antes del inicio"
       }
     },
     "issues": {
@@ -234,18 +234,18 @@
     },
     "states": {
       "title": "Estado de los datos por dataset",
-      "subtitle": "Seis respuestas por dataset: qué es válido, qué está atrasado, qué no pedimos, qué no tiene el proveedor, qué pedimos y falló y qué tenemos pero no se pudo normalizar.",
+      "subtitle": "Seis respuestas por dataset: qué es válido, qué está atrasado, qué no pedimos, qué no tiene la fuente, qué pedimos y falló y qué tenemos pero no se pudo normalizar.",
       "dataset": "Dataset",
       "empty": "No hay registro de datasets todavía.",
       "headers": {
         "VALID": "Válido",
         "STALE": "Atrasado",
         "NOT_REQUESTED": "No solicitado",
-        "PROVIDER_HAS_NO_DATA": "El proveedor no lo tiene",
+        "PROVIDER_HAS_NO_DATA": "La fuente no lo tiene",
         "REQUEST_FAILED": "Petición fallida (24 h)",
         "NORMALIZATION_FAILED": "Normalización fallida"
       },
-      "legend": "Válido, atrasado, no solicitado y sin datos del proveedor cuentan entidades (partidos, equipos, jugadores...). Petición fallida cuenta ejecuciones fallidas o parciales de las últimas 24 h. Normalización fallida cuenta incidencias abiertas: filas rechazadas, entidades del proveedor desconocidas y resultados sin resolver. El retraso o la ausencia del proveedor no es un fallo nuestro."
+      "legend": "Válido, atrasado, no solicitado y sin datos en la fuente cuentan entidades (partidos, equipos, jugadores...). Petición fallida cuenta ejecuciones fallidas o parciales de las últimas 24 h. Normalización fallida cuenta incidencias abiertas: filas rechazadas, entidades de la fuente desconocidas y resultados sin resolver. El retraso o la ausencia de la fuente no es un fallo nuestro."
     },
     "issueText": {
       "awaiting_result": {
@@ -253,8 +253,8 @@
         "detail": "Siguen como programados o en juego después del inicio y no se han vuelto a pedir desde que el partido debió terminar: results_repair va atrasado."
       },
       "awaiting_result_provider": {
-        "title": "Partidos que el proveedor aún no ha cerrado",
-        "detail": "Se volvieron a pedir después de la hora de fin; el proveedor sigue sin darlos por jugados. En algunas competiciones un resultado tarda hasta 48 h; no hay nada que arreglar de nuestro lado."
+        "title": "Partidos que la fuente aún no ha cerrado",
+        "detail": "Se volvieron a pedir después de la hora de fin; la fuente sigue sin darlos por jugados. En algunas competiciones un resultado tarda hasta 48 h; no hay nada que arreglar de nuestro lado."
       },
       "stale_running_jobs": {
         "title": "Ejecuciones atascadas en «running»",
@@ -278,7 +278,7 @@
       },
       "missed_fixtures": {
         "title": "Partidos con precio que pasaron una ventana de captura sin precio",
-        "detail": "El proveedor los marca con cuotas, se cerró una ventana y no se pidió /odds: la próxima captura los recupera mientras sigan por jugarse."
+        "detail": "La fuente los marca con cuotas, se cerró una ventana y no se pidió /odds: la próxima captura los recupera mientras sigan por jugarse."
       },
       "fixtures_without_lineage": {
         "title": "Partidos sin trazabilidad de payload",
@@ -290,7 +290,7 @@
       },
       "budget_exhausted": {
         "title": "Presupuesto diario de peticiones agotado",
-        "detail": "No se hará ninguna petición al proveedor hasta que cambie el día UTC."
+        "detail": "No se hará ninguna petición de datos hasta que cambie el día UTC."
       }
     }
   },
@@ -316,7 +316,7 @@
     "ledger_ok": "sin latido (¿worker antiguo?); según el registro: última ejecución hace {minutes} min",
     "provider_ok": "{spent} de {budget} peticiones hoy (nuestro límite)",
     "provider_budget_exhausted": "presupuesto diario agotado ({spent} de {budget})",
-    "provider_recent_error": "error del proveedor en la última hora"
+    "provider_recent_error": "error al pedir datos en la última hora"
   },
   "synthetic": {
     "title": "Recorrido sintético",
@@ -330,12 +330,12 @@
   },
   "observability": {
     "title": "Pruebas de observabilidad",
-    "subtitle": "Un error provocado a propósito en la API y otro en el navegador: búscalos en Sentry por su referencia",
+    "subtitle": "Un error provocado a propósito en la API y otro en el navegador: búscalos en el registro de errores por su referencia",
     "apiTest": "Error de prueba en la API",
     "webTest": "Error de prueba en la web",
-    "apiSent": "Provocado: referencia {id}. Búscala en Sentry.",
+    "apiSent": "Provocado: referencia {id}. Búscala en el registro de errores.",
     "webSent": "Enviado desde el navegador.",
-    "webOff": "La web no informa errores: el servidor no tiene el proyecto web de Sentry.",
+    "webOff": "La web no informa errores: su registro de errores no está configurado en el servidor.",
     "unexpected": "La API no devolvió el error esperado.",
     "failed": "No se pudo provocar: {error}"
   }

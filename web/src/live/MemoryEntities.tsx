@@ -59,7 +59,7 @@ function Evidence({ row }: { row: IntelMemoryRow }) {
                   key={id}
                   to="/matches/$fixtureId"
                   params={{ fixtureId: String(id) }}
-                  className="text-primary hover:underline"
+                  className="text-primary hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center"
                 >
                   #{id}
                 </Link>
@@ -85,7 +85,7 @@ function EntityRow({ m }: { m: IntelMemoryRow }) {
         </div>
       </TD>
       <TD>{aspectLabel(m.aspect)}</TD>
-      <TD>
+      <TD className="whitespace-nowrap">
         {m.as_of_day}
         <div className="text-caption text-subtle-foreground">{m.version}</div>
       </TD>
@@ -177,7 +177,7 @@ export function EntityMemory() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-8 w-48 min-h-11 rounded-md border border-border bg-card px-2 text-xs sm:min-h-8"
+            className="h-8 w-48 rounded-md border border-border bg-card px-2 text-xs pointer-coarse:h-11"
           />
         </label>
       </div>

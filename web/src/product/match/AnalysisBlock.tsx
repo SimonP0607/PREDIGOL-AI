@@ -274,7 +274,7 @@ function ReviewLine({ ai }: { ai: CardAi }) {
 }
 
 const PARLAY_BUTTON =
-  "inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto";
+  "inline-flex min-h-10 pointer-coarse:min-h-11 w-full items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto";
 
 /**
  * "Agregar a mi parlay +" for a priced selection on a non-quarter line before kick-off; "En mi parlay ✓"

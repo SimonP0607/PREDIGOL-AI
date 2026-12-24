@@ -31,10 +31,10 @@ export function DigestView({
   const on = latest?.granted === true;
   return (
     <section className="space-y-2" data-testid="digest">
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
+      <h2 className="flex items-center gap-2 text-sm font-semibold">
         <Newspaper aria-hidden className="h-4 w-4 text-primary" />
         {t("profile.notifications.digest.title")}
-      </h3>
+      </h2>
       <button
         type="button"
         role="switch"

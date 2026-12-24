@@ -1,6 +1,6 @@
 {
   "title": "Verdad de datos",
-  "description": "Lo que el proveedor dice hoy frente a lo que guardamos: cada diferencia con los dos valores, qué tan al día está cada dataset y si un modelo puede usarlo.",
+  "description": "Lo que la fuente dice hoy frente a lo que guardamos: cada diferencia con los dos valores, qué tan al día está cada dataset y si un modelo puede usarlo.",
   "breadcrumb": "Verdad de datos",
   "tabs": {
     "matrix": "Matriz",
@@ -18,7 +18,7 @@
   },
   "cards": {
     "lastAudit": "Última auditoría",
-    "lastAuditHint": "#{id} · {requests} peticiones al proveedor",
+    "lastAuditHint": "#{id} · {requests} peticiones de datos",
     "serious": "Hallazgos críticos y altos",
     "seriousHint": "abiertos en el registro de evidencias · la última auditoría de muestra halló {sample}",
     "fresh": "Datasets al día",
@@ -29,7 +29,7 @@
   "noAudit": "Aún no se ha ejecutado ninguna auditoría de verdad (python -m scripts.truth_audit).",
   "matrix": {
     "title": "Matriz API frente a BD",
-    "subtitle": "Auditoría #{id}, {date}. API: lo que mostró el proveedor; BD: lo que teníamos para el mismo alcance.",
+    "subtitle": "Auditoría #{id}, {date}. API: lo que mostró la fuente; BD: lo que teníamos para el mismo alcance.",
     "dataset": "Dataset",
     "api": "API",
     "db": "BD",
@@ -44,7 +44,7 @@
     "REQUIRED": "Requerido",
     "OPTIONAL": "Opcional",
     "NOT_USED": "No usado",
-    "UNAVAILABLE_BY_PROVIDER": "No disponible en el proveedor"
+    "UNAVAILABLE_BY_PROVIDER": "No disponible en la fuente"
   },
   "safe": {
     "yes": "SÍ",
@@ -79,7 +79,7 @@
     "live": "En vivo",
     "match_detail": "Detalle del partido",
     "odds_prematch": "Cuotas pre-partido",
-    "coverage": "Cobertura del proveedor"
+    "coverage": "Cobertura de la fuente"
   },
   "kinds": {
     "mismatch": "discrepancia",
@@ -87,9 +87,9 @@
     "missing_in_api": "falta en API",
     "not_stored": "no se guarda",
     "stale": "desactualizado",
-    "provider_lag": "retraso del proveedor",
+    "provider_lag": "retraso de la fuente",
     "inconsistent": "incoherente",
-    "provider_contradiction": "el proveedor se contradice"
+    "provider_contradiction": "la fuente se contradice"
   },
   "state": {
     "FRESH": "Al día",
@@ -127,7 +127,7 @@
   },
   "freshness": {
     "title": "Frescura por dataset",
-    "subtitle": "Medida ahora, contra el nivel de servicio de cada dataset (derivado de la cadencia real de API-Football).",
+    "subtitle": "Medida ahora, contra el nivel de servicio de cada dataset (derivado de la cadencia real de la fuente).",
     "measured": "Medido {ago}",
     "dataset": "Dataset",
     "status": "Estado",
@@ -143,14 +143,14 @@
       "person": "personas"
     },
     "sla": {
-      "fixtures": "La lista de partidos de cada temporada actual se leyó en las últimas 14 h (sincronización cada 6 h; el proveedor actualiza cada 15 s).",
-      "results": "Un partido 3 h después del inicio tiene estado final; si lo releímos y el proveedor sigue en NS, es su retraso.",
+      "fixtures": "La lista de partidos de cada temporada actual se leyó en las últimas 14 h (sincronización cada 6 h; la fuente actualiza cada 15 s).",
+      "results": "Un partido 3 h después del inicio tiene estado final; si lo releímos y la fuente sigue en NS, es su retraso.",
       "live": "Un partido en juego se leyó en los últimos 3 minutos (seguimiento cada 60 s).",
-      "standings": "La tabla se leyó después de que terminara el último partido de la temporada (el proveedor actualiza cada hora); preguntada después y sin cambios = retraso del proveedor.",
-      "injuries": "Una temporada con partidos en las próximas 48 h leyó su lista en las últimas 6 h (el proveedor actualiza cada 4 h).",
+      "standings": "La tabla se leyó después de que terminara el último partido de la temporada (la fuente actualiza cada hora); preguntada después y sin cambios = retraso de la fuente.",
+      "injuries": "Una temporada con partidos en las próximas 48 h leyó su lista en las últimas 6 h (la fuente actualiza cada 4 h).",
       "lineups": "Un partido jugado en los últimos 7 días tiene sus alineaciones.",
       "match_detail": "Un partido jugado en los últimos 7 días tiene eventos y estadísticas leídos después de terminar.",
-      "odds_prematch": "Un partido de las próximas 72 h tiene precio de la última ventana de captura alcanzada (T-72/48/24/12/6/3 h, alineadas con la actualización cada 3 h del proveedor).",
+      "odds_prematch": "Un partido de las próximas 72 h tiene precio de la última ventana de captura alcanzada (T-72/48/24/12/6/3 h, alineadas con la actualización cada 3 h de la fuente).",
       "elo": "Cada partido terminado en los últimos 30 días tiene rating tras el siguiente recálculo (cada 6 h); un partido sin marcador guardado no puede tener rating.",
       "teams": "La identidad (país, estadio, escudo) se leyó en los últimos 120 días.",
       "players": "El perfil de cada jugador que figuró en una alineación en los últimos 365 días se leyó en los últimos 45 días (barrido mensual de /players/profiles).",
@@ -175,11 +175,11 @@
     "no": "no",
     "skipped": "{n} omitidas (equipo desconocido)",
     "reasons": {
-      "not_covered": "El proveedor no publica tabla para esta temporada.",
+      "not_covered": "La fuente no publica tabla para esta temporada.",
       "no_table": "No hay tabla guardada.",
       "no_match_yet": "Aún no se ha jugado ningún partido.",
       "reflects_last_match": "La tabla refleja el último partido jugado.",
-      "provider_not_updated": "Consultada después del último partido; el proveedor todavía no la había actualizado.",
+      "provider_not_updated": "Consultada después del último partido; la fuente todavía no la había actualizado.",
       "not_asked_since": "No se ha vuelto a consultar desde que terminó el último partido."
     }
   },
@@ -204,7 +204,7 @@
     "states": {
       "ok": "ok",
       "missing": "falta",
-      "UNAVAILABLE_BY_PROVIDER": "no disponible en el proveedor"
+      "UNAVAILABLE_BY_PROVIDER": "no disponible en la fuente"
     }
   },
   "findings": {
@@ -234,7 +234,7 @@
     "reason": "Motivo",
     "rules": {
       "status_spelling": "Ortografía del estado",
-      "fixture_sides": "Equipos corregidos por el proveedor"
+      "fixture_sides": "Equipos corregidos por la fuente"
     }
   },
   "runs": {
@@ -250,7 +250,7 @@
     "title": "Cobertura de cuotas",
     "subtitle": "Partidos jugados de los últimos {days} días ({since} - {until}): quién los cotizó, qué capturamos antes del inicio y por qué faltó el resto.",
     "cards": {
-      "provider": "Cotizados por el proveedor",
+      "provider": "Con precio en la fuente",
       "providerHint": "{priced} de los {asked} partidos consultados; {recovered} solo después del partido",
       "capture": "Capturados antes del inicio",
       "captureHint": "{captured} de {fixtures} partidos jugados: los únicos precios que un pick puede usar",
@@ -260,17 +260,17 @@
       "downtimeHint": "de la ventana, sin ningún trabajo iniciado (el equipo estaba apagado)"
     },
     "critical": "Brechas nuestras",
-    "noCritical": "Ninguna brecha nuestra: cada falta se explica por el equipo apagado, un partido anunciado después de su última ventana o una hora que el proveedor cambió.",
+    "noCritical": "Ninguna brecha nuestra: cada falta se explica por el equipo apagado, un partido anunciado después de su última ventana o una hora que la fuente cambió.",
     "bookmakers": "Casas de apuestas",
-    "bookmakersSubtitle": "Cada casa que lista API-Football y cuántos de nuestros partidos jugados cotizó.",
+    "bookmakersSubtitle": "Cada casa que lista la fuente y cuántos de nuestros partidos jugados cotizó.",
     "competitions": "Competiciones",
-    "competitionsSubtitle": "La cobertura del proveedor se juzga sobre los partidos consultados; la captura, sobre cada partido jugado.",
+    "competitionsSubtitle": "La cobertura de la fuente se juzga sobre los partidos consultados; la captura, sobre cada partido jugado.",
     "markets": "Mercados",
     "countries": "Países",
     "local": "Operadores autorizados en Colombia",
-    "localSubtitle": "Las {n} marcas autorizadas por Coljuegos (lista del {asOf}) frente a las casas que cotiza API-Football. Que coincida la marca no confirma que sea la casa colombiana.",
+    "localSubtitle": "Las {n} marcas autorizadas por Coljuegos (lista del {asOf}) frente a las casas que cotiza la fuente. Que coincida la marca no confirma que sea la casa colombiana.",
     "sources": "Fuentes de cuotas evaluadas",
-    "sourcesSubtitle": "Investigación del 3-4 oct 2026 (docs/research/ODDS_PROVIDER_GAP_ANALYSIS_2026.md). Nada se contrata sin el dueño.",
+    "sourcesSubtitle": "Investigación del 3 y 4 de octubre de 2026. Nada se contrata sin el dueño.",
     "col": {
       "bookmaker": "Casa",
       "state": "Estado",
@@ -292,7 +292,7 @@
       "market": "Mercado",
       "country": "País",
       "brand": "Marca",
-      "providerBook": "Casa del proveedor",
+      "providerBook": "Casa en la fuente",
       "note": "Nota",
       "source": "Fuente",
       "access": "Acceso",
@@ -311,27 +311,27 @@
     },
     "reasons": {
       "NOT_ASKED": "{fixtures} partidos jugados, ninguno consultado antes ni después del inicio.",
-      "NOT_COVERED": "El indicador de cobertura del proveedor dice que no hay cuotas, y no las tuvo.",
+      "NOT_COVERED": "El indicador de cobertura de la fuente dice que no hay cuotas, y no las tuvo.",
       "UNPRICED_BY_PROVIDER": "Se consultaron {asked} de {fixtures}; no volvió ningún precio.",
       "THIN": "El partido típico tuvo {books} casa(s).",
-      "PARTIAL": "El proveedor cotizó {priced} de los {asked} partidos consultados.",
-      "COVERED": "El proveedor cotizó {priced} de {asked} consultados, normalmente con {books} casas."
+      "PARTIAL": "La fuente cotizó {priced} de los {asked} partidos consultados.",
+      "COVERED": "La fuente cotizó {priced} de {asked} consultados, normalmente con {books} casas."
     },
     "bookStates": {
       "ACTIVE": "Activa",
       "DORMANT": "Inactiva",
       "CATALOGUE_ONLY": "Solo listada"
     },
-    "noName": "sin nombre en el catálogo del proveedor",
+    "noName": "sin nombre en el catálogo de la fuente",
     "localStates": {
-      "PRICED_BY_PROVIDER_BRAND": "Marca cotizada por el proveedor",
+      "PRICED_BY_PROVIDER_BRAND": "Marca con precio en la fuente",
       "CATALOGUE_ONLY": "Listada, nunca cotizó",
-      "NOT_IN_PROVIDER": "No está en API-Football"
+      "NOT_IN_PROVIDER": "No está en la fuente"
     },
     "localNotes": {
-      "PRICED_BY_PROVIDER_BRAND": "El feed de esta marca en el proveedor cotiza nuestros partidos; no está confirmado que sea la casa colombiana (mismos precios, mismos mercados).",
-      "CATALOGUE_ONLY": "El proveedor la lista, pero nunca cotizó un partido nuestro.",
-      "NOT_IN_PROVIDER": "API-Football no la ofrece."
+      "PRICED_BY_PROVIDER_BRAND": "El feed de esta marca en la fuente cotiza nuestros partidos; no está confirmado que sea la casa colombiana (mismos precios, mismos mercados).",
+      "CATALOGUE_ONLY": "La fuente la lista, pero nunca cotizó un partido nuestro.",
+      "NOT_IN_PROVIDER": "La fuente no la ofrece."
     },
     "misses": {
       "worker_down": "worker apagado",
@@ -422,7 +422,7 @@
     },
     "rules": "Reglas incumplidas",
     "ruleNames": {
-      "provider_duplicate": "Duplicado del proveedor (mismo cruce en 36 h)",
+      "provider_duplicate": "Duplicado de la fuente (mismo cruce en 36 h)",
       "halftime_exceeds_score": "Más goles al descanso que a los 90 minutos",
       "no_regulation_score": "Resultado con prórroga sin su marcador a los 90 minutos",
       "finished_in_future": "Terminado con el inicio aún por llegar",
@@ -487,7 +487,7 @@
     },
     "runs": {
       "title": "Últimas corridas por auditoría",
-      "subtitle": "Cada respuesta del proveedor queda como payload RAW nuevo; nada en core cambia.",
+      "subtitle": "Cada respuesta de la fuente queda como payload RAW nuevo; nada en core cambia.",
       "kind": "Auditoría",
       "when": "Cuándo",
       "status": "Estado",
@@ -532,7 +532,7 @@
     },
     "fault": {
       "predigol": "PrediGol",
-      "provider": "Proveedor",
+      "provider": "Fuente",
       "none": "Nadie",
       "undetermined": "Sin determinar"
     },
@@ -569,9 +569,9 @@
     "blockers": "Bloqueos",
     "captured": "captura",
     "written": "escritura",
-    "gap": "el proveedor no tiene {share}",
+    "gap": "la fuente no tiene {share}",
     "badRuns": "{n} ejecuciones fallidas o parciales",
-    "legend": "FRESH: al día. STALE: el proveedor tiene datos más nuevos y pedirlos era nuestro trabajo. INCOMPLETE: un 5 % o más nunca se leyó. INVALID: hay un hallazgo crítico o alto abierto atribuible a PrediGol. UNKNOWN: nada que medir ahora. Lo que el proveedor no tiene no cuenta contra nosotros. Un modelo solo puede usar un dataset FRESH dentro de una versión de datos MODEL_READY.",
+    "legend": "FRESH: al día. STALE: la fuente tiene datos más nuevos y pedirlos era nuestro trabajo. INCOMPLETE: un 5 % o más nunca se leyó. INVALID: hay un hallazgo crítico o alto abierto atribuible a PrediGol. UNKNOWN: nada que medir ahora. Lo que la fuente no tiene no cuenta contra nosotros. Un modelo solo puede usar un dataset FRESH dentro de una versión de datos MODEL_READY.",
     "classes": {
       "FRESH": "al día",
       "STALE": "desactualizado",
@@ -586,27 +586,27 @@
     }
   },
   "sla": {
-    "fixtures": "El calendario de cada temporada en curso, leído en las últimas 14 h (sincronización cada 6 h; el proveedor actualiza cada 15 s).",
-    "results": "Un partido 3 h después del inicio tiene estado final (terminado, cancelado, aplazado); si lo volvemos a leer y el proveedor sigue diciendo NS, el retraso es suyo.",
+    "fixtures": "El calendario de cada temporada en curso, leído en las últimas 14 h (sincronización cada 6 h; la fuente actualiza cada 15 s).",
+    "results": "Un partido 3 h después del inicio tiene estado final (terminado, cancelado, aplazado); si lo volvemos a leer y la fuente sigue diciendo NS, el retraso es suyo.",
     "live": "Un partido en juego leído en los últimos 3 minutos (seguimiento cada 60 s).",
-    "standings": "La tabla se leyó después de que terminara el último partido de la temporada (el proveedor actualiza cada hora); pedida después y sin cambios = retraso del proveedor.",
-    "injuries": "Una temporada que juega en las próximas 48 h tiene su lista leída en las últimas 6 h (el proveedor actualiza cada 4 h).",
+    "standings": "La tabla se leyó después de que terminara el último partido de la temporada (la fuente actualiza cada hora); pedida después y sin cambios = retraso de la fuente.",
+    "injuries": "Una temporada que juega en las próximas 48 h tiene su lista leída en las últimas 6 h (la fuente actualiza cada 4 h).",
     "lineups": "Un partido jugado en los últimos 7 días tiene sus alineaciones.",
     "match_detail": "Un partido jugado en los últimos 7 días tiene sus eventos y estadísticas leídos después de terminar.",
-    "odds_prematch": "Un partido de las próximas 72 h tiene precio en la última ventana de captura alcanzada (T-72/48/24/12/6/3 h, alineadas con la actualización cada 3 h del proveedor).",
+    "odds_prematch": "Un partido de las próximas 72 h tiene precio en la última ventana de captura alcanzada (T-72/48/24/12/6/3 h, alineadas con la actualización cada 3 h de la fuente).",
     "elo": "Todo partido terminado en los últimos 30 días tiene rating tras el siguiente recálculo de 6 h; un partido sin marcador guardado no se puede valorar.",
     "teams": "Identidad (país, estadio, escudo) leída en los últimos 120 días.",
     "players": "El perfil de todos los que aparecieron en una alineación en los últimos 365 días se leyó en los últimos 45 días (barrido mensual de /players/profiles).",
     "squads": "Cada equipo de una temporada en curso tiene su plantilla leída en los últimos 8 días (ronda semanal de /players/squads).",
     "coaches": "Existe un perfil (fecha de nacimiento o nacionalidad; /coachs semanal por equipo seguido) para cada entrenador que apareció en una alineación en los últimos 365 días.",
-    "coverage": "Las marcas de cobertura del proveedor para cada temporada en curso, leídas en los últimos 8 días."
+    "coverage": "Las marcas de cobertura de la fuente para cada temporada en curso, leídas en los últimos 8 días."
   },
   "oddsHealth": {
     "subtitle": "El libro vigente del explorador de Cuotas y lo que lo alimenta: antigüedad de los precios según lo que falta para el inicio, retraso del extractor, cupo y tamaño de las series. Solo lectura; la API lo mide y lo guarda un minuto.",
     "cards": {
       "quota": "Cupo de hoy",
-      "quotaHint": "{share} de nuestro tope diario de {limit} (el plan pide quedarse por debajo del 45 %). El proveedor dice que quedan {remaining}.",
-      "quotaHintNoProvider": "{share} de nuestro tope diario de {limit} (el plan pide quedarse por debajo del 45 %). El proveedor aún no ha dicho hoy cuántas quedan.",
+      "quotaHint": "{share} de nuestro tope diario de {limit} (el plan pide quedarse por debajo del 45 %). La fuente dice que quedan {remaining}.",
+      "quotaHintNoProvider": "{share} de nuestro tope diario de {limit} (el plan pide quedarse por debajo del 45 %). La fuente aún no ha dicho hoy cuántas quedan.",
       "lag": "Retraso del extractor",
       "lagCaughtUp": "Al día",
       "lagHint": "Antigüedad de la respuesta de /odds más antigua del último día que el extractor aún no ha leído.",

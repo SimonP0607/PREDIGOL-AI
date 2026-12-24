@@ -25,7 +25,12 @@ import { useSlip } from "./slipContext";
 
 function Coming() {
   return (
-    <div className="flex-1 space-y-3 p-5" aria-busy="true" aria-label={t("common.loading")}>
+    <div
+      role="status"
+      className="flex-1 space-y-3 p-5"
+      aria-busy="true"
+      aria-label={t("common.loading")}
+    >
       <SkeletonBlock className="h-24" />
       <SkeletonBlock className="h-24" />
       <SkeletonBlock className="h-48" />

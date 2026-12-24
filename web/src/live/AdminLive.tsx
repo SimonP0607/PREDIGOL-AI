@@ -241,7 +241,7 @@ export function AdminLive() {
                               {bytes(b.bytes)}
                             </Numeric>
                           </TD>
-                          <TD className="text-xs text-muted-foreground">
+                          <TD className="whitespace-nowrap text-xs text-muted-foreground">
                             {utcDateTime(b.modified_at)} · {relative(b.modified_at)}
                           </TD>
                         </TRow>

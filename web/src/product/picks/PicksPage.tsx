@@ -343,6 +343,7 @@ function BlockHeader({
 function CardsSkeleton({ count, tall = false }: { count: number; tall?: boolean }) {
   return (
     <div
+      role="status"
       aria-busy="true"
       aria-label={t("common.loading")}
       className="grid grid-cols-1 gap-3 sm:grid-cols-2 @5xl:grid-cols-3"

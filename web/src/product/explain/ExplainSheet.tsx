@@ -244,7 +244,7 @@ function Answer({
         {questionText(entity, intent)}
       </h3>
       {q.isPending && q.fetchStatus !== "idle" ? (
-        <div aria-busy="true" aria-label={t("explain.loading")} className="space-y-3">
+        <div role="status" aria-busy="true" aria-label={t("explain.loading")} className="space-y-3">
           <SkeletonBlock className="h-16" />
           <SkeletonBlock className="h-24" />
         </div>

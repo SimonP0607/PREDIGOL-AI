@@ -231,6 +231,7 @@ export function ShadowBadge({
 }) {
   return (
     <span
+      role="img"
       title={t("common.source.shadowPreview")}
       aria-label={t("common.source.shadowPreview")}
       className={cn(

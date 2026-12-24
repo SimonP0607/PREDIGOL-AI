@@ -140,7 +140,7 @@ export const issues: DataIssue[] = [
     id: "iss-07",
     type: "Provider error",
     severity: "medium",
-    entity: "API-Football",
+    entity: "Fuente principal",
     detectedAt: at("11:02"),
     status: "monitoring",
     detail: "4 rate-limit responses in the last hour. Backoff active.",
@@ -150,7 +150,7 @@ export const issues: DataIssue[] = [
 export const lineage: LineageNode[] = [
   {
     id: "provider",
-    label: "API-Football",
+    label: "Fuente principal",
     description: "Upstream provider",
     state: "warning",
     detail: "Responding · 4 rate-limit errors in the last hour",

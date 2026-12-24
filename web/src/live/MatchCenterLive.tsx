@@ -590,7 +590,7 @@ function LineageTab({ d }: { d: MatchDetail }) {
   const steps: AuditStep[] = [
     {
       id: "provider",
-      label: t("center.lineage.provider", { provider: l.provider }),
+      label: t("center.lineage.provider"),
       detail: t("center.lineage.providerDetail", { id: l.provider_fixture_id }),
       reference: t("center.lineage.providerRef", { id: l.provider_fixture_id }),
       at: l.first_seen_at,

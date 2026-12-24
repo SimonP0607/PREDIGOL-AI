@@ -244,7 +244,7 @@ function PasswordForm() {
 function Subsection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-3 border-t border-border/70 pt-4 first:border-0 first:pt-0">
-      <h3 className="font-display text-sm font-semibold">{title}</h3>
+      <h2 className="font-display text-sm font-semibold">{title}</h2>
       {children}
     </section>
   );

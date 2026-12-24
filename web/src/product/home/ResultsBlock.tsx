@@ -15,6 +15,7 @@ import type { Envelope } from "@/lib/api/v1/types";
 import type { Home, HomeResult } from "@/lib/api/v1/types_product";
 import { formatDate, formatTime, relativeDay } from "@/lib/time";
 import { Card, ErrorState, SectionHeader, SkeletonBlock, StaleNote } from "@/product/shared/States";
+import { whole } from "@/product/shared/whole";
 import { useFold } from "./fold";
 
 export type HomeQuery = UseQueryResult<Envelope<Home>>;
@@ -79,7 +80,7 @@ function ResultRow({ r, now }: { r: HomeResult; now: number }) {
         </div>
         {r.highlight ? (
           <p className="text-sm leading-snug text-muted-foreground" data-testid="result-highlight">
-            {r.highlight}
+            {whole(r.highlight)}
           </p>
         ) : null}
       </div>
@@ -95,7 +96,12 @@ export function ResultsBlock({ query, now }: { query: HomeQuery; now: number }) 
   let body;
   if (query.isPending) {
     body = (
-      <div aria-busy="true" aria-label={t("common.loading")} className="mt-3 space-y-px">
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label={t("common.loading")}
+        className="mt-3 space-y-px"
+      >
         {[0, 1].map((i) => (
           <SkeletonBlock
             key={i}

@@ -1,8 +1,5 @@
 {
-  "source": {
-    "api_football": "match statistics",
-    "football_data": "match statistics"
-  },
+  "source": "match statistics",
   "table": {
     "show": "Show as a table",
     "datum": "Figure"

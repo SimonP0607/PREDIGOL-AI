@@ -126,10 +126,10 @@ export function NotificationsView({
           </span>
         </div>
       ) : null}
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
+      <h2 className="flex items-center gap-2 text-sm font-semibold">
         <Mail aria-hidden className="h-4 w-4 text-primary" />
         {t("profile.notifications.email")}
-      </h3>
+      </h2>
       <ul className="divide-y divide-border">
         {prefs.email.map((item) => (
           <CategoryRow

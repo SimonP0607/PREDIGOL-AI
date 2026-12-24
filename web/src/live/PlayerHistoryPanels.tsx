@@ -52,7 +52,9 @@ export function PlayerHistoryPanels({ d }: { d: PlayerDetail }) {
                       <TD align="right" className="text-xs tabular-nums">
                         {localInt(s.matches)}
                       </TD>
-                      <TD className="text-xs text-muted-foreground">{utcDate(s.last_evidence)}</TD>
+                      <TD className="whitespace-nowrap text-xs text-muted-foreground">
+                        {utcDate(s.last_evidence)}
+                      </TD>
                     </TRow>
                   ))}
                 </tbody>
@@ -96,7 +98,9 @@ export function PlayerHistoryPanels({ d }: { d: PlayerDetail }) {
                     <tbody data-testid="player-national-caps">
                       {rows.map((c) => (
                         <TRow key={c.fixture_id}>
-                          <TD className="text-xs text-muted-foreground">{utcDate(c.kickoff_at)}</TD>
+                          <TD className="whitespace-nowrap text-xs text-muted-foreground">
+                            {utcDate(c.kickoff_at)}
+                          </TD>
                           <TD className="text-sm">{c.team}</TD>
                           <TD className="text-sm">
                             <Link

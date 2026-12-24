@@ -93,7 +93,7 @@ describe("the console's queue", () => {
     setLocale("es");
     const off = renderToStaticMarkup(<QueueState summary={summary} />);
     expect(off).toContain("Envío apagado");
-    expect(off).toContain("Falta la clave o el remitente de Resend.");
+    expect(off).toContain("Falta la clave o el remitente del correo.");
     expect(off).toContain("0 de 90");
     const on = renderToStaticMarkup(
       <QueueState summary={{ ...summary, sending: true, provider: true }} />,

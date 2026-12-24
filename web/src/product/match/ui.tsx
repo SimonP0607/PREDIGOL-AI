@@ -42,7 +42,7 @@ export function Block({
   const Heading = level === 3 ? "h3" : "h2";
   return (
     <Card className={cn("min-w-0", className)} premium={premium}>
-      <div className="flex min-h-11 items-center justify-between gap-3 px-4 pt-3">
+      <div className="flex min-h-11 items-center justify-between gap-3 px-4 pt-3 max-[339px]:flex-wrap max-[339px]:gap-y-0.5">
         <Heading className="flex min-w-0 items-center gap-2 font-display text-[0.95rem] font-semibold tracking-tight">
           {icon ? (
             <span aria-hidden className="shrink-0 text-muted-foreground [&>svg]:h-4 [&>svg]:w-4">

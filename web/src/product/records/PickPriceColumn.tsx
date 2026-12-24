@@ -52,6 +52,7 @@ export function PickPriceColumn({
               <>
                 {" · "}
                 <span
+                  role="img"
                   aria-label={t(price.delta > 0 ? "records.card.up" : "records.card.down", {
                     delta: localFixed(Math.abs(price.delta), 2),
                   })}

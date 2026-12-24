@@ -99,16 +99,19 @@ export function ExploreTable({
                       onSort(c);
                       if (!tablet) e.currentTarget.closest("table")?.parentElement?.scrollTo(0, 0);
                     }}
-                    aria-label={t("playershub.explore.sortBy", {
-                      col: t(`playershub.explore.name.${c}`),
-                    })}
                     data-testid={`hub-sort-${c}`}
+                    // relative: its hidden words stay inside the box that scrolls, or they would widen the page
                     className={cn(
-                      "inline-flex min-h-11 min-w-6 cursor-pointer items-center justify-end gap-0.5 whitespace-nowrap rounded-md px-1 text-xs font-semibold hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "relative inline-flex min-h-11 min-w-6 cursor-pointer items-center justify-end gap-0.5 whitespace-nowrap rounded-md px-1 text-xs font-semibold hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       sort === c && "text-primary hover:text-primary",
                     )}
                   >
                     {head(c)}
+                    {/* the letters that are seen stay in its name: whoever speaks to the page says «PJ» (WCAG 2.5.3) */}
+                    <span className="sr-only">
+                      {". "}
+                      {t("playershub.explore.sortBy", { col: t(`playershub.explore.name.${c}`) })}
+                    </span>
                     {sort === c ? <ArrowDown aria-hidden className="h-3 w-3" /> : null}
                   </button>
                 </th>

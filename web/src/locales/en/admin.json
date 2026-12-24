@@ -90,7 +90,7 @@
     },
     "system": {
       "title": "System",
-      "description": "Worker, provider quota, captures, errors, backups and versions."
+      "description": "Worker, request quota, captures, errors, backups and versions."
     },
     "migration": {
       "title": "Migration",
@@ -220,7 +220,7 @@
   "messages": {
     "sendingOn": "Sending on",
     "sendingOff": "Sending off: messages wait in the queue (FBI_EMAIL_SEND)",
-    "providerMissing": "Resend's key or sender is missing.",
+    "providerMissing": "The mail key or the sender is missing.",
     "today": "Today (UTC): {sent} of {cap} sent",
     "filter": "Filter by status",
     "all": "All",
@@ -611,7 +611,9 @@
     "truth_audit": "Data truth audit",
     "capacity_probe": "Capacity probe",
     "raw_backfill_season_stats": "Season stats from RAW",
-    "synthetic_journey": "Synthetic journey"
+    "synthetic_journey": "Synthetic journey",
+    "exa_cut_check": "Search spend check",
+    "exa_day_report": "Daily search report"
   },
   "labels": {
     "marketAverage": "Market average",

@@ -684,9 +684,9 @@ describe("research v1 against v2", () => {
 
   test("the spend in Exa of each research and the calls of the extractor, by how they ended, the good ones first", () => {
     const html = render(quiet());
-    expect(html).toContain("Gasto en Exa de v1");
+    expect(html).toContain("Gasto en búsquedas de v1");
     expect(html).toContain("20 búsquedas");
-    expect(html).toContain("Gasto en Exa de v2");
+    expect(html).toContain("Gasto en búsquedas de v2");
     expect(html).toContain("12 búsquedas");
     expect(html).toContain("Llamadas del extractor 11");
     expect(html).toContain("ok 10 · invalid_output 1");
@@ -717,7 +717,7 @@ describe("research v1 against v2", () => {
     expect(html).toContain(
       "Ningún pase de la ventana ejecutó la investigación v2 junto a v1: todavía no hay nada que comparar.",
     );
-    expect(html).not.toContain("Gasto en Exa de v1");
+    expect(html).not.toContain("Gasto en búsquedas de v1");
     expect(html).not.toContain("Hechos de v1 que v2 no encontró");
     expect(html).toContain("Frescura por tema");
   });
@@ -925,7 +925,7 @@ describe("the claims", () => {
   test("the classes of source that wrote nothing are named, since that is a finding", () => {
     const html = render(quiet());
     expect(html).toContain("Clases de fuente sin ninguna afirmación en la ventana:");
-    expect(html).toContain("Proveedor de datos, Periodista");
+    expect(html).toContain("Fuente de datos, Periodista");
     expect(html).not.toContain("Clases de fuente sin ninguna afirmación en la ventana: Oficial");
   });
 
@@ -986,8 +986,8 @@ describe("the days of the cycle", () => {
       "Compartidas",
       "Reutilizadas",
       "Reutilización",
-      "Exa v1",
-      "Exa v2",
+      "Búsquedas v1",
+      "Búsquedas v2",
     ]) {
       expect(html).toContain(word);
     }

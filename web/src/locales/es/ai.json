@@ -56,7 +56,7 @@
       "deterministic": "Hoy: monitor determinista",
       "body": "Cada 30 minutos la capa de decisión arma el paquete de contexto de cada partido próximo (con la fuente de cada dato), revisa las selecciones que pasan el filtro de valor y guarda un análisis por partido. Cada día, tras los resultados, escribe post-mortems y memoria, y propone hipótesis solo con evidencia suficiente.",
       "never": "Ningún resultado cambia una regla, un umbral, un modelo o un pick por sí mismo. Mientras la puerta shadow de la IA no se supere (y tú no actives el modo enforce), sus revisiones no filtran nada de lo que ven los usuarios.",
-      "futureTitle": "Arquitectura futura (no implementada: requiere tu aprobación y una cuenta de proveedor)",
+      "futureTitle": "Arquitectura futura (no implementada: requiere tu aprobación y una cuenta nueva)",
       "future": {
         "f1": "OBSERVAR: resultados, precios, cierres y datos nuevos.",
         "f2": "MEDIR: métricas frente al mercado (log loss, Brier, CLV) con intervalos.",
@@ -286,7 +286,7 @@
     },
     "noModel": "Ningún modelo de lenguaje configurado: trabaja solo el revisor de reglas (sin costo). Falta: {missing}.",
     "notConfigured": "sin configurar",
-    "keyMissing": "falta la clave del proveedor",
+    "keyMissing": "falta la clave",
     "search": "Búsqueda web",
     "tier": {
       "bulk": "Nivel masivo",
@@ -344,7 +344,7 @@
       "rules": "Reglas",
       "llm": "Modelo de lenguaje",
       "ma-v1": "Multiagente (sombra)",
-      "ma-v1-h": "Multiagente + Council Haiku (sombra)",
+      "ma-v1-h": "Multiagente + Council rápido (sombra)",
       "cs-v1": "Council solo (sombra)"
     },
     "decision": {
@@ -436,7 +436,7 @@
       "official": "Oficial",
       "competition": "Competición",
       "club": "Club",
-      "provider": "Proveedor de datos",
+      "provider": "Fuente de datos",
       "journalist": "Periodista",
       "media": "Medio",
       "aggregator": "Agregador",
@@ -459,7 +459,7 @@
         "30d": "30 días",
         "month": "Este mes"
       },
-      "simulation": "Simulación por proveedor",
+      "simulation": "Simulación por modelo",
       "simulationHelp": "Con el volumen real de PrediGol (partidos, candidatos, tokens por paquete) y los precios verificados. Peor caso: todos los topes cada día.",
       "profile": "Perfil",
       "day": "Por día",
@@ -474,14 +474,14 @@
       "failed": "Fallidas"
     },
     "profile": {
-      "economico": "Económico (Anthropic)",
-      "economico_openai": "Económico (OpenAI)",
-      "equilibrado": "Equilibrado (Anthropic)",
+      "economico": "Económico",
+      "economico_openai": "Económico (alternativo)",
+      "equilibrado": "Equilibrado",
       "equilibrado_gemini": "Equilibrado (Gemini)",
       "maxima_calidad": "Máxima calidad",
-      "equilibrado_openai": "Equilibrado (OpenAI)",
+      "equilibrado_openai": "Equilibrado (alternativo)",
       "equilibrado_deepseek": "Equilibrado (DeepSeek)",
-      "alta_calidad": "Alta calidad (Anthropic)"
+      "alta_calidad": "Alta calidad"
     },
     "shadow": {
       "empty": "Aún no hay evaluación shadow: se calcula cada día con los partidos terminados.",
@@ -642,12 +642,12 @@
     },
     "envelopes": {
       "title": "Las tres bolsas de gasto",
-      "subtitle": "Claude de producción, Claude del LAB y Exa se miden por separado, cada una contra la suya; Claude en total no pasa del tope conjunto.",
+      "subtitle": "La IA de producción, la IA del LAB y las búsquedas web se miden por separado, cada una contra la suya; la IA en total no pasa del tope conjunto.",
       "empty": "El servidor aún no envía las bolsas (versión anterior, o no pudo calcularlas).",
-      "production": "Claude · producción",
-      "lab": "Claude · LAB (experimentos)",
-      "exa": "Exa · búsquedas web",
-      "joint": "Claude en total",
+      "production": "IA · producción",
+      "lab": "IA · LAB (experimentos)",
+      "exa": "Búsquedas web",
+      "joint": "IA en total",
       "workspace": "Espacio de trabajo {name}",
       "spent": "Gastado este mes",
       "spentHint": "{share} de {budget}",
@@ -663,11 +663,11 @@
       "ceiling": "Tope conjunto",
       "searches": "Búsquedas",
       "bar": "Gasto del mes de {name}",
-      "limit": "El proveedor dijo que el límite está agotado: sin llamadas hasta {time}.",
+      "limit": "El servicio dijo que el límite está agotado: sin llamadas hasta {time}.",
       "labReason": {
         "ok": "Corre hoy",
         "no_envelope": "Sin bolsa: el LAB no llama",
-        "api_limit": "Límite del proveedor agotado",
+        "api_limit": "Límite del servicio agotado",
         "yields_to_production": "Cede ante producción",
         "allocation_spent": "Su asignación del mes está gastada"
       },
@@ -959,7 +959,7 @@
       "evidenceCount_one": "{n} evidencia",
       "evidenceCount_other": "{n} evidencias",
       "searches": "Búsquedas",
-      "noSearches": "Sin búsquedas web para este partido: solo datos del proveedor.",
+      "noSearches": "Sin búsquedas web para este partido: solo los datos de siempre.",
       "evidence": "Evidencias",
       "noEvidence": "Sin evidencias registradas.",
       "searchStatus": {
@@ -972,7 +972,7 @@
       "seen_one": "vista {n} vez",
       "seen_other": "vista {n} veces",
       "origin": {
-        "provider": "Proveedor",
+        "provider": "Fuente de datos",
         "web": "Web",
         "owner": "Dueño"
       },
@@ -1103,7 +1103,7 @@
     "experiments": "Experimentos: {started} empezados, {finished} terminados, {running} en curso al cierre · {waiting} hipótesis esperando al dueño.",
     "costsAndOps": "Costos y operación",
     "aiCost": "IA (US$)",
-    "apiRequests": "Peticiones API-Football",
+    "apiRequests": "Peticiones de datos",
     "settlementMedian": "Liquidación (mediana)",
     "settlementMax": "máximo {max}",
     "settledMatches": "Partidos liquidados",
@@ -1232,7 +1232,7 @@
         "matches": "Partidos",
         "blocked": "Con algo que bloquea a un agente",
         "blockedHint": "Una clase de competición o una validación en cuarentena",
-        "flagged": "Con texto de proveedor marcado",
+        "flagged": "Con texto externo marcado",
         "flaggedHint": "Texto que parecía una instrucción",
         "build": "Tiempo de armado",
         "cycles": "Ciclos del job",
@@ -1378,7 +1378,7 @@
         "packet": "Paquete de datos",
         "elapsed": "Tiempo de armado",
         "blocking": "Bloquea a los agentes",
-        "flags": "Texto de proveedor marcado",
+        "flags": "Texto externo marcado",
         "agents": "Agentes previstos",
         "contradictions": "Contradicciones",
         "candidates": "Candidatos",
@@ -1591,8 +1591,8 @@
         "playersHint": "Solo los hechos sobre jugadores y entrenadores",
         "perMatch": "Hechos por partido (v1 · v2)",
         "perMatchHint": "Sobre {n} partidos con hechos de v1",
-        "exaV1": "Gasto en Exa de v1",
-        "exaV2": "Gasto en Exa de v2",
+        "exaV1": "Gasto en búsquedas de v1",
+        "exaV2": "Gasto en búsquedas de v2",
         "exaSearches": "{n} búsquedas",
         "extractor": "Llamadas del extractor",
         "invalid": "Salidas inválidas del extractor",
@@ -1660,7 +1660,7 @@
         "official": "Oficial",
         "competition": "Competición",
         "club": "Club",
-        "provider": "Proveedor",
+        "provider": "Fuente de datos",
         "journalist": "Periodista",
         "media": "Medio",
         "aggregator": "Agregador",
@@ -1695,11 +1695,11 @@
         "OUTDATED": "Desactualizadas"
       },
       "byClass": "Por clase de fuente",
-      "byClassHint": "De la que cierra un hecho (oficial, proveedor) a la que no cierra ninguno (red social, desconocida).",
+      "byClassHint": "De la que cierra un hecho (oficial, fuente de datos) a la que no cierra ninguno (red social, desconocida).",
       "byType": "Por tipo de afirmación",
       "class": {
         "OFFICIAL": "Oficial",
-        "PROVIDER": "Proveedor de datos",
+        "PROVIDER": "Fuente de datos",
         "JOURNALIST": "Periodista",
         "RELIABLE_MEDIA": "Medio fiable",
         "LOCAL_MEDIA": "Medio local",
@@ -1747,8 +1747,8 @@
         "reuse": "Reutilización",
         "pages": "Páginas",
         "claims": "Afirmaciones",
-        "exaV1": "Exa v1",
-        "exaV2": "Exa v2"
+        "exaV1": "Búsquedas v1",
+        "exaV2": "Búsquedas v2"
       }
     },
     "pages": {
@@ -1909,7 +1909,7 @@
       "llm": "IA actual",
       "council_solo": "Council solo",
       "ma-v1": "Multiagente ma-v1",
-      "ma-v1-h": "Multiagente + Haiku ma-v1-h"
+      "ma-v1-h": "Multiagente + modelo rápido ma-v1-h"
     },
     "kind": {
       "derived": "Derivado",
@@ -2075,7 +2075,7 @@
   },
   "agentRuns": {
     "title": "Ejecuciones de los agentes",
-    "subtitle": "Las llamadas recientes del Orquestador, con lo que costaron y la regla que las mandó a Opus.",
+    "subtitle": "Las llamadas recientes del Orquestador, con lo que costaron y la regla que las mandó al modelo de alta calidad.",
     "agent": {
       "match": "Agente de partido",
       "council": "Council"
@@ -2103,12 +2103,12 @@
       "all": "Todos"
     },
     "opus": {
-      "title": "Opus del día {day}",
-      "hint": "Las escaladas a Opus del día contra el tope. Al llegar al tope, la siguiente conserva el veredicto de la primera ronda.",
-      "calls": "Llamadas a Opus",
+      "title": "Modelo de alta calidad, {day}",
+      "hint": "Las escaladas del día al modelo de alta calidad contra el tope. Al llegar al tope, la siguiente conserva el veredicto de la primera ronda.",
+      "calls": "Llamadas",
       "remaining": "Quedan",
       "skipped": "Escaladas omitidas",
-      "cost": "Costo de Opus",
+      "cost": "Costo",
       "level": {
         "free": "Con margen",
         "last": "Queda una",
@@ -2130,7 +2130,7 @@
       "cost": "Costo",
       "latency": "Latencia",
       "rule": "Regla",
-      "ruleHint": "La regla de router-v1 (E1 a E7) que mandó la tarea a Opus"
+      "ruleHint": "La regla de router-v1 (E1 a E7) que mandó la tarea al modelo de alta calidad"
     }
   },
   "shadowFile": {

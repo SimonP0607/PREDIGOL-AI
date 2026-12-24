@@ -41,8 +41,8 @@
     },
     "health": {
       "title": "System health",
-      "subtitle": "From /health: never spends provider quota",
-      "provider": "Football provider"
+      "subtitle": "From /health: never spends the request quota",
+      "provider": "Football data source"
     },
     "worker": {
       "subtitle": "Liveness from its heartbeat, written on every tick",
@@ -67,12 +67,12 @@
       }
     },
     "provider": {
-      "title": "Provider & quota",
+      "title": "Data source & quota",
       "subtitle": "Our budget, counted in the database before each request",
       "requestsToday": "Requests today",
       "requestsHint": "{remaining} remaining · plan {plan} allows {limit}/day",
-      "lastError": "Last provider error",
-      "noError": "No run has recorded a provider error."
+      "lastError": "Last error asking for data",
+      "noError": "No run has recorded an error asking for data."
     },
     "database": {
       "title": "Database",
@@ -203,7 +203,7 @@
     },
     "settlement": {
       "title": "Settlement: how long each match waited",
-      "subtitle": "From the moment we saw it end until its picks were settled (first settlement per match, last 7 days). The provider publishes no exact end time: it lies between the last state seen in play and the first seen ended.",
+      "subtitle": "From the moment we saw it end until its picks were settled (first settlement per match, last 7 days). No exact end time is published: it lies between the last state seen in play and the first seen ended.",
       "matches": "Matches settled",
       "median": "Median wait",
       "mean": "Mean wait",

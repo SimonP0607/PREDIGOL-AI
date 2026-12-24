@@ -67,6 +67,7 @@ export function NoPickState({
     return (
       <Card>
         <div
+          role="status"
           aria-busy="true"
           aria-label={t("common.loading")}
           className="space-y-2 px-4 py-4 sm:px-5"

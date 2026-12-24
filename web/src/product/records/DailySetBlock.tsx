@@ -65,6 +65,7 @@ export function EvaluationNote() {
 function Skeleton({ count, home = false }: { count: number; home?: boolean }) {
   return (
     <div
+      role="status"
       aria-busy="true"
       aria-label={t("common.loading")}
       className={

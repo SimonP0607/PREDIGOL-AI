@@ -6,6 +6,7 @@
  * monogram of its teams or a graphic of PrediGol.
  */
 import { SECTION_TITLE } from "@/product/shared/pageTitle";
+import { whole } from "@/product/shared/whole";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, ExternalLink, Search, X } from "lucide-react";
@@ -229,7 +230,7 @@ export function Banner({ entry, now }: { entry: Entry; now: number }) {
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className="text-sm font-semibold leading-snug">
           <span className="text-primary">{t("newsfront.breaking.label")}</span> ·{" "}
-          {headline(entry.item)}
+          {whole(headline(entry.item))}
         </p>
         <p className="text-caption text-muted-foreground">
           {formatRelative(entry.item.published_at ?? entry.item.seen_at, now)}
@@ -277,12 +278,12 @@ export function LeadCard({ entry, now }: { entry: Entry; now: number }) {
             {...itemLink(entry)}
             className="hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
-            {headline(item)}
+            {whole(headline(item))}
           </Link>
         </h2>
         {claim ? (
           <p className="text-sm leading-relaxed text-foreground/90" lang="es">
-            {summary(item, claim)}
+            {whole(summary(item, claim))}
           </p>
         ) : null}
         <p className="text-caption text-muted-foreground">
@@ -371,7 +372,9 @@ export function TimelineRow({ entry, now }: { entry: Entry; now: number }) {
           {clockOf(entry, now)}
         </time>
         <span className="min-w-0 flex-1 space-y-1">
-          <span className="block text-sm font-semibold leading-snug">{headline(entry.item)}</span>
+          <span className="block text-sm font-semibold leading-snug">
+            {whole(headline(entry.item))}
+          </span>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
             <StatusChip status={entry.item.status} bare />
             <span className="flex min-w-0 flex-wrap items-center gap-x-1">
@@ -416,7 +419,7 @@ export function TeamRow({ entry, now }: { entry: Entry; now: number }) {
           <span className="block truncate text-caption text-muted-foreground">
             {line} · {formatKickoff(match.kickoff_at, undefined, now)}
           </span>
-          <span className="block text-sm font-semibold leading-snug">{headline(item)}</span>
+          <span className="block text-sm font-semibold leading-snug">{whole(headline(item))}</span>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
             <StatusChip status={item.status} bare />
             <span>
@@ -446,7 +449,9 @@ export function Legend() {
             <dt className="w-36 shrink-0">
               <StatusChip status={s} bare />
             </dt>
-            <dd className="min-w-0 flex-1 text-sm text-muted-foreground">{statusHelp(s)}</dd>
+            <dd className="min-w-0 flex-1 text-sm text-muted-foreground max-[339px]:basis-full">
+              {statusHelp(s)}
+            </dd>
           </div>
         ))}
       </dl>

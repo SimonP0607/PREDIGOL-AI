@@ -199,9 +199,9 @@
   },
   "lineage": {
     "title": "Linaje",
-    "subtitle": "De los bytes del proveedor a la fila en pantalla",
-    "provider": "Proveedor: {provider}",
-    "providerDetail": "Partido {id} según lo identifica el proveedor.",
+    "subtitle": "De los bytes recibidos a la fila en pantalla",
+    "provider": "Fuente de datos",
+    "providerDetail": "Partido {id} según lo identifica la fuente.",
     "providerRef": "partido {id}",
     "payload": "Payload en bruto",
     "payloadDetail": "{endpoint} {params}, guardado comprimido con gzip e indexado por su hash.",
@@ -340,7 +340,7 @@
   },
   "audit": {
     "title": "Auditoría",
-    "subtitle": "Proveedor → payload en bruto → filas normalizadas → variables → modelo → predicción → mercado → pick → liquidación, solo a partir de hashes e identificadores guardados",
+    "subtitle": "Fuente → payload en bruto → filas normalizadas → variables → modelo → predicción → mercado → pick → liquidación, solo a partir de hashes e identificadores guardados",
     "complete": "Cadena completa: no falta nada de lo esperado",
     "gaps_one": "{count} paso incompleto: {steps}. El motivo se indica más abajo.",
     "gaps_other": "{count} pasos incompletos: {steps}. Cada uno indica el motivo más abajo.",

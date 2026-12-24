@@ -663,14 +663,14 @@ describe("the engines of a review (plan IA, phase 3)", () => {
     setLocale("es");
     expect(SHADOW.map(engineLabel)).toEqual([
       "Multiagente (sombra)",
-      "Multiagente + Council Haiku (sombra)",
+      "Multiagente + Council rápido (sombra)",
       "Council solo (sombra)",
     ]);
     expect(PRODUCTION.map(engineLabel)).toEqual(["Reglas", "Modelo de lenguaje", "Combinada"]);
     setLocale("en");
     expect(SHADOW.map(engineLabel)).toEqual([
       "Multi-agent (shadow)",
-      "Multi-agent + Haiku Council (shadow)",
+      "Multi-agent + fast Council (shadow)",
       "Council only (shadow)",
     ]);
     expect(PRODUCTION.map(engineLabel)).toEqual(["Rules", "Language model", "Combined"]);

@@ -442,7 +442,7 @@ export function ReadingView({
   if (load.status === "pending") {
     return (
       <Frame titleId={titleId}>
-        <div aria-busy="true" aria-label={t("common.loading")} className="space-y-3">
+        <div role="status" aria-busy="true" aria-label={t("common.loading")} className="space-y-3">
           <SkeletonBlock className="h-4 w-3/4" />
           <SkeletonBlock className="h-4 w-2/3" />
           <SkeletonBlock className="h-24" />
@@ -701,6 +701,7 @@ export function ReadingLeadView({
   if (load.status === "pending") {
     return (
       <div
+        role="status"
         aria-busy="true"
         aria-label={t("common.loading")}
         className="space-y-2"
