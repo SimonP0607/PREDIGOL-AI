@@ -241,9 +241,21 @@ function PasswordForm() {
   );
 }
 
-function Subsection({ title, children }: { title: string; children: React.ReactNode }) {
+/** ``id``: the place an address names inside its section (/profile#sessions; centre.ts, PLACES). */
+function Subsection({
+  id,
+  title,
+  children,
+}: {
+  id?: string;
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="space-y-3 border-t border-border/70 pt-4 first:border-0 first:pt-0">
+    <section
+      id={id}
+      className="scroll-mt-20 space-y-3 border-t border-border/70 pt-4 first:border-0 first:pt-0"
+    >
       <h2 className="font-display text-sm font-semibold">{title}</h2>
       {children}
     </section>
@@ -256,7 +268,7 @@ function RegionPanel() {
   const { locale } = useI18n();
   return (
     <div className="space-y-4" data-testid="region-panel">
-      <Subsection title={t("profile.language")}>
+      <Subsection id="language" title={t("profile.language")}>
         <p className="text-xs text-muted-foreground">{t("profile.languageHelp")}</p>
         {/* sheet U03: each language as a card that says what changes with it, in its own language */}
         <RadioCards<Locale>
@@ -272,7 +284,7 @@ function RegionPanel() {
           }))}
         />
       </Subsection>
-      <Subsection title={t("profile.timezone")}>
+      <Subsection id="timezone" title={t("profile.timezone")}>
         <p className="text-xs text-muted-foreground">{t("profile.timezoneHelp")}</p>
         <TimeZonePicker />
       </Subsection>
@@ -281,7 +293,7 @@ function RegionPanel() {
       </Subsection>
       {/* «Solo fútbol» and the voluntary pause (PM-14-07; FBI_WELLBEING): nothing while the owner has not opened it */}
       {wellbeing.available ? (
-        <Subsection title={wellbeingText("wellbeing.title")}>
+        <Subsection id="wellbeing" title={wellbeingText("wellbeing.title")}>
           <WellbeingSettings />
         </Subsection>
       ) : null}
@@ -292,13 +304,13 @@ function RegionPanel() {
 function SecurityPanel({ user }: { user: Me }) {
   return (
     <div className="space-y-4" data-testid="security-panel">
-      <Subsection title={t("profile.centre.password")}>
+      <Subsection id="password" title={t("profile.centre.password")}>
         <PasswordForm />
       </Subsection>
-      <Subsection title={t("profile.securityPanel.mfaTitle")}>
+      <Subsection id="mfa" title={t("profile.securityPanel.mfaTitle")}>
         <TwoFactorPanel user={user} />
       </Subsection>
-      <Subsection title={t("profile.securityPanel.sessionsTitle")}>
+      <Subsection id="sessions" title={t("profile.securityPanel.sessionsTitle")}>
         <SessionsPanel />
       </Subsection>
       <Subsection title={t("profile.securityPanel.accessTitle")}>

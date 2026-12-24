@@ -1,5 +1,13 @@
 {
   "items": {
+    "footballOnly": {
+      "title": "Solo fútbol, o una pausa",
+      "body": "En Perfil puedes seguir el fútbol sin cuotas, picks ni parlays: hasta que lo apagues, o por 1, 7 o 30 días. Una pausa en marcha no se acorta."
+    },
+    "outlook": {
+      "title": "Qué puede esperarse",
+      "body": "La crónica dice en palabras el pronóstico de PrediGol: qué ve más probable y cuántas veces de cada 10 se da. Es una expectativa, no una promesa."
+    },
     "chronicle": {
       "title": "La crónica, más fácil de leer",
       "body": "Contada con palabras de fútbol y en párrafos cortos. Cada equipo va en su tarjeta, con su escudo; en el computador, los dos salen lado a lado."
@@ -130,6 +138,7 @@
     "matches": "Ver los partidos",
     "picks": "Ver los picks",
     "profile": "Ir a tu fútbol",
+    "wellbeing": "Ir a tu perfil",
     "help": "Ir a Ayuda",
     "home": "Ir a Inicio",
     "howItWorks": "Ver cómo funciona",

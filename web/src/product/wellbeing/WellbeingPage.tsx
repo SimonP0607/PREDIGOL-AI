@@ -21,7 +21,13 @@ export function WellbeingPage() {
             <CalendarDays aria-hidden className="h-4 w-4 text-primary" />
             {t("wellbeing.toMatches")}
           </Link>
-          <Link to="/profile" className={item} data-testid="wellbeing-profile">
+          <Link
+            to="/profile/$section"
+            params={{ section: "region" }}
+            hash="wellbeing"
+            className={item}
+            data-testid="wellbeing-profile"
+          >
             <UserRound aria-hidden className="h-4 w-4 text-primary" />
             {t("wellbeing.toChoice")}
           </Link>

@@ -109,7 +109,8 @@ describe("what is drawn", () => {
     const html = await drawn(<WellbeingPage />);
     expect(html).toContain('data-testid="wellbeing-page"');
     expect(html).toContain('href="/matches"');
-    expect(html).toContain('href="/profile"');
+    // to the choice itself, not to the index of the profile (UX-461)
+    expect(html).toContain('href="/profile/region#wellbeing"');
     expect(html.replace(/<[^>]+>/g, " ")).toContain("solo fútbol");
   });
 });

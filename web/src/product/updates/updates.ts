@@ -35,6 +35,20 @@ export interface UpdateEntry {
 /** Newest first. */
 export const UPDATES: readonly UpdateEntry[] = [
   {
+    id: "2026-12-24-solo-futbol",
+    key: "footballOnly",
+    kind: "new",
+    to: "/profile#wellbeing",
+    go: "wellbeing",
+  },
+  {
+    id: "2026-12-24-que-puede-esperarse",
+    key: "outlook",
+    kind: "new",
+    to: "/matches",
+    go: "matches",
+  },
+  {
     id: "2026-12-24-la-cronica",
     key: "chronicle",
     kind: "improvement",
