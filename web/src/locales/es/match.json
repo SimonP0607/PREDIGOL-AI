@@ -310,7 +310,18 @@
       "other": "Otro motivo"
     },
     "seasonLine": "{apps} PJ · {starts} de titular",
+    "seasonApps_one": "{count} PJ",
+    "seasonApps_other": "{count} PJ",
     "seasonShare": "Titular en {starts} de {team} partidos",
+    "idle": {
+      "since_one": "Sin jugar desde el {day} ({count} partido)",
+      "since_other": "Sin jugar desde el {day} ({count} partidos)",
+      "last": "Jugó el partido anterior del equipo, el {day}",
+      "known": "Último partido que consta: {day}",
+      "none_one": "No jugó el partido anterior del equipo",
+      "none_other": "No jugó ninguno de los {count} partidos anteriores del equipo",
+      "source": "Desde cuándo no juega cada uno, contado en los partidos de su equipo."
+    },
     "source": "Parte de bajas actualizado {when}.",
     "sourceNoTime": "Según el último parte de bajas."
   },

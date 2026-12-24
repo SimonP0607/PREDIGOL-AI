@@ -136,6 +136,16 @@ export interface MatchFacts {
   normalizer_version: string;
 }
 
+/** BE-141: how long he had not played for this team at the kick-off, counted in its matches. It says nothing of his health. */
+export interface IdleSpell {
+  /** The last match he played for the team before this one; null when none of the ones counted. */
+  last_played_at: Iso | null;
+  /** The team's matches since then without him, in a row; 0 when he played the last one. */
+  missed: number;
+  /** The team's matches since then that do not tell whether he played. */
+  unknown: number;
+}
+
 export interface Absence {
   side: Side | null;
   player: string | null;
@@ -152,6 +162,8 @@ export interface Absence {
   season?: MatchPlayerSeason | null;
   /** IA-275: how much the absence weighs, judged on the server (`keeper`, `scorer`, `starter`, in that order; empty when none). Absent before that release. */
   importance?: Array<"keeper" | "scorer" | "starter"> | null;
+  /** BE-141: how long he had not played for the team; null when nothing tells it. Absent before that release. */
+  idle?: IdleSpell | null;
 }
 
 export interface StandingLine {

@@ -134,9 +134,11 @@ describe("his season, in the card and under the name of an absent man", () => {
   const under = (s: MatchPlayerSeason) => text(renderToStaticMarkup(<SeasonLine season={s} />));
 
   test("one goal is «1 gol»; how many he played is left out where it is not known", () => {
-    expect(under(season())).toBe("3 PJ · 2 de titular · 1 gol · Titular en 2 de 5 partidos");
+    expect(under(season())).toBe("3 PJ · 1 gol · Titular en 2 de 5 partidos");
     expect(under(unknown)).toBe("17 goles");
-    expect(under(season({ goals: null }))).toBe("3 PJ · 2 de titular · Titular en 2 de 5 partidos");
+    expect(under(season({ goals: null }))).toBe("3 PJ · Titular en 2 de 5 partidos");
+    // his starts, said once: with no count of the team's matches, beside the matches he played
+    expect(under(season({ team_matches: null }))).toBe("3 PJ · 2 de titular · 1 gol");
     expect(renderToStaticMarkup(<SeasonLine season={season({ ...unknown, goals: null })} />)).toBe(
       "",
     );

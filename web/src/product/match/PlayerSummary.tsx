@@ -162,17 +162,20 @@ function seasonShare(season: MatchPlayerSeason): string | null {
     : null;
 }
 
-/** "3 PJ · 2 de titular · 1 gol" under an absent player's name; null without a season. */
+/** «3 PJ · 1 gol · Titular en 2 de 5 partidos» under an absent player's name (his starts once, not twice); null without a season. */
 export function SeasonLine({ season }: { season: MatchPlayerSeason | null | undefined }) {
   if (!season) return null;
+  const share = seasonShare(season);
   const parts = [
-    season.appearances !== null
-      ? t("match.absences.seasonLine", { apps: season.appearances, starts: season.lineups ?? 0 })
-      : null,
+    season.appearances === null
+      ? null
+      : share
+        ? t("match.absences.seasonApps", { count: season.appearances })
+        : t("match.absences.seasonLine", { apps: season.appearances, starts: season.lineups ?? 0 }),
     season.goals !== null
       ? `${localInt(season.goals)} ${ts("matchsheets.playerCard.fig.goals", { count: season.goals })}`
       : null,
-    seasonShare(season),
+    share,
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return (
