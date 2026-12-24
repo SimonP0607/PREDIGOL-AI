@@ -119,7 +119,7 @@ def test_the_sweep_audits_and_logs_what_is_off(world: World, ledger_runs: list[d
     levels = [(level, event) for level, event, _ in log.said]
     assert levels == [("info", "player_history.audit")]
     fields = log.said[0][2]
-    assert fields["problems"] == [] and fields["history_pass_would_write"] == {"spells": 0, "spells_deleted": 0, "caps": 0, "caps_deleted": 0}
+    assert fields["problems"] == [] and fields["history_pass_would_write"] == {"spells": 0, "spells_deleted": 0, "caps": 0, "caps_deleted": 0, "sides": 0, "sides_deleted": 0}
     assert fields["coaches_pass_would_write"] == {"persons": 0, "coach_links": 0, "team_links": 0}
     assert fields["history_pass_would_write_news"] == {"players": 0, "spells": 0}
     assert "pass_would_write" not in fields["history"] and "pass_would_write_news" not in fields["history"]
@@ -154,7 +154,7 @@ def test_a_match_played_while_the_sweep_ran_is_logged_as_news_and_not_as_a_probl
     (level, event, fields), *rest = log.said
     assert (level, event) == ("info", "player_history.audit") and not rest
     assert fields["problems"] == [] and job.problems_of(result) == []
-    assert fields["history_pass_would_write"] == {"spells": 0, "spells_deleted": 0, "caps": 0, "caps_deleted": 0}
+    assert fields["history_pass_would_write"] == {"spells": 0, "spells_deleted": 0, "caps": 0, "caps_deleted": 0, "sides": 0, "sides_deleted": 0}
     assert fields["history_pass_would_write_news"] == {"players": 1, "spells": 1}
     assert result["history"]["pass_would_write_news"] == {"players": 1, "spells": 1}
 

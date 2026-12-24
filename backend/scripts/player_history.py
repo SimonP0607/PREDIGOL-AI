@@ -5,19 +5,21 @@
     python -m scripts.player_history build --apply                  # a pass over everyone (the first one builds the whole history)
     python -m scripts.player_history build --recent --apply         # what the worker's pass does: the players of the last days
     python -m scripts.player_history build --player 123 --apply     # only these players' streaks (repeatable; no caps, no coaches)
-    python -m scripts.player_history audit                          # the invariants, the crossed sheets and a simulated pass over all
+    python -m scripts.player_history audit                          # the invariants, the lists turned round and a simulated pass over all
     python -m scripts.player_history show 123                       # one player: his streaks, his caps
     python -m scripts.player_history show 123 --at 2026-03-20       # ... and where he was that day, his record before it
     python -m scripts.player_history coach 456                      # one coach: the person, his career with the links
+    python -m scripts.player_history sides                          # the lists of a match that are the other way round, the newest first
+    python -m scripts.player_history sides --check --fixture 36777  # ... what the rule says now of one match (repeatable; without it, of all)
+    python -m scripts.player_history sides --apply                  # ... and keeps it (the pass itself looks at the last weeks once it has looked at all)
 
 ``build`` reads what the provider already gave us - the transfers (``core.player_transfers``), the squad sheets and the statistics of the
 matches, the squad lists - and folds it (``fbi.people.spells`` / ``fbi.people.caps``) into ``core.player_spells`` (one row per streak at a
 club) and ``core.player_national_caps`` (one row per match of a senior national side whose squad sheet carries him), then ties the
 careers of the coaches to the person and the club (``fbi.people.coach_links``). A pass is idempotent; a second one writes nothing. The
 worker runs it every few hours (``FBI_PLAYER_HISTORY``) and sweeps once a day; this is the same pass by hand. Which side of a match a
-man was on is read with ``fbi.people.sides``: the statistics win over the squad sheet, and a sheet the provider crossed (each team given
-the other's) is read the other way round; ``build`` reports the sheets it turned and ``audit`` counts them, and the matches whose sheet
-has no statistics to check it.
+man was on is decided by ``fbi.people.sides``: a pass first finds the lists the provider gave the other way round (each team the players of the
+other) and keeps them in ``core.side_corrections``; ``build`` reports them, ``audit`` counts them and ``sides`` lists them.
 
 Everything that changes something is a DRY RUN unless ``--apply`` is given. ``status`` only counts; ``audit`` also simulates a pass over
 everyone (it reads all the facts: minutes on the production database) and exits 1 when an invariant fails: streaks out of order, a cap of
@@ -40,7 +42,7 @@ from fbi.core.config import settings
 from fbi.core.logging import configure as configure_logging
 from fbi.ingestion import player_history as job
 from fbi.people import caps as cp
-from fbi.people import coach_links, player_history
+from fbi.people import coach_links, player_history, side_corrections
 from fbi.people import spells as sp
 
 LAST_RUNS_SQL = """
@@ -79,7 +81,9 @@ def print_history(report: player_history.BuildReport) -> None:
     _line(f"players whose streaks change ({verb})", _n(report.players_changed))
     _line(f"streak rows {verb} / removed", f"{_n(report.spells_written)} / {_n(report.spells_deleted)}")
     _line("streaks of no days (left out)", _n(report.phantoms))
-    _line("squad sheets turned round (crossed)", f"{_n(report.sheets_crossed)}   (doubtful, left as they are: {_n(report.sheets_doubtful)}; "
+    turned = ", ".join(f"{block} {_n(n)}" for block, n in sorted(report.sides.turned.items())) or "none"
+    _line("lists the other way round", f"{turned}   ({verb}: {_n(report.sides.written)}, removed: {_n(report.sides.deleted)}; matches looked at: "
+          f"{'all' if report.sides.looked_at is None else _n(report.sides.looked_at)}; in doubt, left as they are: {_n(report.sides.doubtful)}; "
           f"men put nowhere: {_n(report.men_nowhere)})")
     _line("matches looked at for caps", _n(report.fixtures))
     _line("caps the facts give", f"{_n(report.caps)}   (waiting for the statistics: {_n(report.caps_open)})")
@@ -167,8 +171,9 @@ def audit_command(conn: psycopg.Connection[Any], args: argparse.Namespace) -> in
     news = history["pass_would_write_news"]
     _line("  and only news of today or yesterday", f"{_n(news['players'])} players, {_n(news['spells'])} streaks  (a match played while it ran; the next pass folds it in)")
     _line("streaks of no days the facts leave out", _n(history["phantoms"]))
-    _line("squad sheets turned round (crossed)", _n(history["sheets_crossed"]))
-    _line("squad sheets in doubt, left as they are", _n(history["sheets_doubtful"]))
+    _line("lists the other way round", ", ".join(f"{k} {_n(v)}" for k, v in history["lists_turned"].items()) or "none")
+    _line("matches with a man in doubt, left as they are", _n(history["sheets_doubtful"]))
+    _line("matches whose men contradict the score", ", ".join(map(str, history["against_the_score"])) or "none")
     _line("men put nowhere (in both sheets)", _n(history["men_nowhere"]))
     _line("finished matches with sheets and no statistics", _n(history["fixtures_with_sheets_only"]))
     crossed = history["sheets_look_crossed"]
@@ -237,6 +242,38 @@ def coach_command(conn: psycopg.Connection[Any], args: argparse.Namespace) -> in
     return 0
 
 
+SIDES_SQL = """
+SELECT f.id, (f.kickoff_at AT TIME ZONE 'UTC')::date, c.name, h.name, a.name FROM core.fixtures f
+  JOIN core.competition_seasons cs ON cs.id = f.competition_season_id JOIN core.competitions c ON c.id = cs.competition_id
+  JOIN core.teams h ON h.id = f.home_team_id JOIN core.teams a ON a.id = f.away_team_id
+ WHERE f.id = ANY(%s) ORDER BY f.kickoff_at DESC, f.id
+"""
+
+
+def sides_command(conn: psycopg.Connection[Any], args: argparse.Namespace) -> int:
+    if args.apply:
+        done = player_history.correct_sides(conn, fixtures=args.fixture)
+        print(f"APPLIED: {_n(done.written)} rows written, {_n(done.deleted)} removed ({done.seconds:.0f} s)")
+    kept = side_corrections.stored(conn, args.fixture)
+    report = side_corrections.Report()
+    found = side_corrections.wanted(conn, args.fixture, report, kept={f for f, _ in kept}) if args.check else kept
+    by_match: dict[int, list[side_corrections.Correction]] = {}
+    for c in found.values():
+        by_match.setdefault(c.fixture_id, []).append(c)
+    print(f"lists of a match that are the other way round ({side_corrections.VERSION}) - " + ("what the rule says now" if args.check else "the ones kept"))
+    for fixture, day, competition, home, away in conn.execute(SIDES_SQL, (list(by_match),)).fetchall()[: args.limit]:
+        told = "; ".join(f"{c.block} ({c.reason}: {c.apart} of {c.men}, known from {_when(c.known_from)})" for c in sorted(by_match[fixture]))
+        print(f"  {day}  match {fixture:<9} {competition}: {home} - {away}\n              {told}")
+    _line("matches / lists", f"{_n(len(by_match))} / {_n(len(found))}")
+    if not args.check:
+        return 0
+    _line("matches asked", _n(report.suspects))
+    _line("matches whose men contradict the score", ", ".join(map(str, report.against_the_score)) or "none")
+    pending = len(found.keys() ^ kept.keys()) + sum(kept[k] != c for k, c in found.items() if k in kept)
+    _line("rows a pass would write or remove", _n(pending))
+    return 0
+
+
 # ── the command line ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -261,10 +298,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     c = sub.add_parser("coach", help="one coach: the person and his career with the links")
     c.add_argument("coach", type=int, help="provider coach id")
+
+    d = sub.add_parser("sides", help="the lists of a match (statistics, sheets, coaches, kinds of events) that are the other way round")
+    d.add_argument("--check", action="store_true", help="ask the rule again instead of listing the rows kept (of every match: some minutes)")
+    d.add_argument("--apply", action="store_true", help="keep what the rule says now")
+    d.add_argument("--fixture", type=int, action="append", help="only this match, by our id (repeatable)")
+    d.add_argument("--limit", type=int, default=40, help="how many matches to list")
     return ap
 
 
-READ_ONLY = {"status": status_command, "audit": audit_command, "show": show_command, "coach": coach_command}
+READ_ONLY = {"status": status_command, "audit": audit_command, "show": show_command, "coach": coach_command, "sides": sides_command}
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -277,6 +320,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if not args.apply:
                     conn.rollback()
                 return code
+            if args.command == "sides" and args.apply:
+                return sides_command(conn, args)
             code = READ_ONLY[args.command](conn, args)
             conn.rollback()  # read only (the audit simulates a pass: nothing of it is kept)
             return code

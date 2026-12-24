@@ -36,15 +36,16 @@ LOCK_KEY: Final = "fbi.coach_current"
 SHEETS_SQL: Final = """
 SELECT s.team_id, s.fixture_id, s.kickoff_at, NULLIF(s.provider_coach_id, 0) AS provider_coach_id, s.coach_id, s.coach_name
   FROM (SELECT f.home_team_id AS team_id, f.id AS fixture_id, f.kickoff_at, l.provider_coach_id, l.coach_id, l.coach_name
-          FROM core.fixtures f JOIN core.fixture_lineups l ON l.fixture_id = f.id AND l.team_side = 'home'
+          FROM core.fixtures f JOIN core.fixture_lineups_sided l ON l.fixture_id = f.id AND l.team_side = 'home'
          WHERE f.kickoff_at > %(now)s - make_interval(days => %(days)s) AND f.kickoff_at <= %(now)s
            AND f.status_group IN ('finished', 'live') {home}
         UNION ALL
         SELECT f.away_team_id, f.id, f.kickoff_at, l.provider_coach_id, l.coach_id, l.coach_name
-          FROM core.fixtures f JOIN core.fixture_lineups l ON l.fixture_id = f.id AND l.team_side = 'away'
+          FROM core.fixtures f JOIN core.fixture_lineups_sided l ON l.fixture_id = f.id AND l.team_side = 'away'
          WHERE f.kickoff_at > %(now)s - make_interval(days => %(days)s) AND f.kickoff_at <= %(now)s
            AND f.status_group IN ('finished', 'live') {away}) s"""
-"""The match sheets of the window, one row per team and match. ``{home}``/``{away}`` narrow it to some teams (the reader)."""
+"""The match sheets of the window, one row per team and match, each coach with his team (the view: ``sides-v2``, BE-136). ``{home}``/``{away}``
+narrow it to some teams (the reader)."""
 
 OPEN_SQL: Final = """
 SELECT a.team_id, a.provider_coach_id, a.observed_at, a.ordinal, a.start_date, a.coach_id

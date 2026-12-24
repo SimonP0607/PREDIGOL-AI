@@ -60,7 +60,7 @@ SELECT fixture_id, team_side, expected_goals, possession_pct, passes, passes_acc
 
 EVENTS_SQL: Final = """
 SELECT fixture_id, seq, minute, extra_minute, team_side, event_type, detail, COALESCE(comments, '') AS comments
-  FROM core.fixture_events
+  FROM core.fixture_events_sided
  WHERE fixture_id = ANY(%(fixtures)s) AND source = 'api-football' AND event_type IN ('Goal', 'Card')
  ORDER BY fixture_id, seq
 """
@@ -81,11 +81,11 @@ SELECT ps.fixture_id, f.kickoff_at, ps.provider_player_id, ps.team_side, ps.minu
        ps.fouls_committed, ps.yellow_cards, ps.red_cards, ps.saves, ps.goals_conceded,
        CASE ps.team_side WHEN 'home' THEN r.goals_away ELSE r.goals_home END AS against,
        lp.position AS sheet_position, lp.is_starter, p.id AS player_id, p.name AS player_name, p.position AS profile_position
-  FROM core.fixture_player_stats ps
+  FROM core.fixture_player_stats_sided ps
   JOIN core.fixtures f ON f.id = ps.fixture_id
   JOIN core.players p ON p.provider_player_id = ps.provider_player_id
   LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
-  LEFT JOIN core.fixture_lineup_players lp
+  LEFT JOIN core.fixture_lineup_players_sided lp
          ON lp.fixture_id = ps.fixture_id AND lp.team_side = ps.team_side AND lp.source = 'api-football'
         AND lp.provider_player_id = ps.provider_player_id
  WHERE f.competition_season_id = %(cs)s AND ps.source = 'api-football' AND ps.minutes > 0

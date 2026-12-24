@@ -390,13 +390,13 @@ SELECT f.id, f.home_team_id, f.away_team_id, r.goals_home, r.goals_away, f.statu
 EVENTS_SQL: Final = """
 SELECT e.fixture_id, e.seq, e.minute, e.extra_minute, e.team_side, e.event_type, e.detail, e.comments, e.provider_player_id, e.player_name,
        e.provider_assist_id, e.assist_name, e.fetched_at
-  FROM core.fixture_events e
+  FROM core.fixture_events_sided e
  WHERE e.fixture_id = ANY(%(ids)s) AND e.source = 'api-football' AND e.event_type IN ('Goal', 'Card')
 """
 SHEETS_SQL: Final = """
 SELECT p.fixture_id, p.team_side, p.provider_player_id, p.player_name, coalesce(p.goals, 0) AS goals,
        coalesce(p.penalties_scored, 0) AS penalties, coalesce(p.assists, 0) AS assists
-  FROM core.fixture_player_stats p
+  FROM core.fixture_player_stats_sided p
  WHERE p.fixture_id = ANY(%(ids)s) AND p.source = 'api-football' AND (p.goals > 0 OR p.assists > 0)
 """
 PLAYERS_SQL: Final = """

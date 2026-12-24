@@ -174,7 +174,7 @@ SELECT id, packet_version AS version, as_of, missing FROM ai.match_packets
 """
 
 LINEUPS_SQL = """
-SELECT team_side, formation, coach_name, fetched_at FROM core.fixture_lineups WHERE fixture_id = %(f)s
+SELECT team_side, formation, coach_name, fetched_at FROM core.fixture_lineups_sided WHERE fixture_id = %(f)s
 """
 
 

@@ -9,19 +9,20 @@ THE FACTS IT READS
 ------------------
 * the transfers the provider lists (``core.player_transfers``, the newest snapshot of each player): a date, the club out and the club
   in; a transfer with no date cannot be placed in time and is left out;
-* the squad sheets of the matches (``core.fixture_lineup_players``) and their statistics (``core.fixture_player_stats``): he was in the
+* the squad sheets of the matches and their statistics (``core.fixture_lineup_players_sided`` and ``core.fixture_player_stats_sided``): he was in the
   matchday squad of a club that day. Only matches that were played (live or finished) and only clubs: a national team is not where a
   man plays his football, and a team nobody has classified is not taken for a club. WHICH side of the match he was on is decided by
-  ``fbi.people.sides``: the statistics win over the sheet, and a sheet the statistics turn round (the provider gave each team the
-  other's, in 202 matches) is read as the other side's;
+  ``fbi.people.sides``: a list the provider gave the other way round is read as it should be (``fbi.people.side_corrections``, which every pass
+  brings up to date first), and the statistics win over the sheet;
 * the squad lists (``core.squad_members``): our first and last sighting of him in a club's list.
 
 A PASS
 ------
-Reads the facts of a batch of players, folds them, compares the answer with what is stored and writes only the difference, so a second
-pass writes nothing. The scheduled pass looks at the players who appear in recent matches, transfers or squad lists (the facts that
-changed); the daily sweep looks at everyone, which also catches what arrived late (statistics of an old match, a backfill). The pass is one
-transaction under an advisory lock, so two never write at once, and a worker that finds the lock taken gives way.
+Finds the lists of the matches that are the other way round, reads the facts of a batch of players, folds them, compares the answer with what is stored
+and writes only the difference, so a second pass writes nothing. The scheduled pass looks at the recent matches and the players who appear in them, in
+transfers or in squad lists (the facts that changed); the daily sweep looks at the matches of the last weeks, the lists stored lately and everyone,
+which also catches what arrived late (statistics of an old match, a backfill). The pass is one transaction under an advisory lock, so two never write at once, and a worker that finds
+the lock taken gives way.
 
 DATES are UTC days: the kick-off of a match is the day of the evidence, a squad sighting the day it was made.
 """
@@ -31,7 +32,6 @@ from __future__ import annotations
 import time
 from collections import defaultdict
 from collections.abc import Iterable, Iterator, Sequence
-from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Final
@@ -39,12 +39,12 @@ from typing import Any, Final
 import psycopg
 
 from fbi.people import caps as cp
-from fbi.people import sides
+from fbi.people import side_corrections, sides
 from fbi.people import spells as sp
 
 JOB: Final = "player_history"
 LOCK_KEY: Final = "fbi.player_history"
-VERSION: Final = f"{sp.VERSION}+{cp.VERSION}+{sides.VERSION}"
+VERSION: Final = f"{sp.VERSION}+{cp.VERSION}+{side_corrections.VERSION}"
 BATCH: Final = 2_000
 """Players per batch of a pass: one query per fact."""
 CAP_BATCH: Final = 500
@@ -84,77 +84,27 @@ def read_teams(conn: psycopg.Connection[Any]) -> dict[int, Team]:
 
 # ── which side he was on ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-SHEETS_SQL: Final = """
-SELECT l.fixture_id, l.team_side, count(*) AS men, count(*) FILTER (WHERE s.team_side <> l.team_side) AS apart
-  FROM core.fixture_lineup_players l
-  JOIN core.fixture_player_stats s ON s.fixture_id = l.fixture_id AND s.source = l.source AND s.provider_player_id = l.provider_player_id
- WHERE l.provider_player_id > 0 AND {scope}
- GROUP BY l.fixture_id, l.team_side
-HAVING count(*) FILTER (WHERE s.team_side <> l.team_side) > 0"""
-"""One row per squad sheet that has a man the statistics of the same match put on the other side: the men of the sheet that are in the
-statistics, and how many of them are on the other side (a sheet that agrees on every man is not listed). Keys are unique per source, so
-``count(*)`` counts men."""
-SHEET_SCOPES: Final = {
-    "all": "true",
-    "fixtures": "l.fixture_id = ANY(%(fixtures)s)",
-    "players": ("l.fixture_id IN (SELECT fixture_id FROM core.fixture_lineup_players WHERE provider_player_id = ANY(%(players)s) "
-                "UNION SELECT fixture_id FROM core.fixture_player_stats WHERE provider_player_id = ANY(%(players)s))"),
-}
-
-
-@dataclass(frozen=True, slots=True)
-class Sheets:
-    """What the statistics say about the squad sheets of some matches."""
-
-    crossed: frozenset[tuple[int, str]]
-    """(match, side) of the sheets that are the other side's (``fbi.people.sides.is_crossed``)."""
-    doubtful: int
-    """Sheets with a man the statistics put on the other side that are not crossed: one man listed in both sheets of his match, or too few
-    men in the statistics to say."""
-
-
-def read_sheets(conn: psycopg.Connection[Any], *, players: Sequence[int] | None = None, fixtures: Sequence[int] | None = None) -> Sheets:
-    """The squad sheets of the matches of these ``players`` (or of these ``fixtures``; of every match when neither is given) that the
-    statistics of the same match turn round. Looking at every match reads all the squad sheets and statistics (the order of a minute on
-    the production database), which a pass over everyone needs anyway."""
-    if players is not None and fixtures is not None:
-        raise ValueError("a scope is the players or the matches, not both")
-    scope, params = ("players", {"players": list(players)}) if players is not None else (
-        ("fixtures", {"fixtures": list(fixtures)}) if fixtures is not None else ("all", {}))
-    crossed: set[tuple[int, str]] = set()
-    doubtful = 0
-    with conn.cursor() as cur:
-        cur.execute(SHEETS_SQL.format(scope=SHEET_SCOPES[scope]), params)
-        for fixture, side, men, apart in cur.fetchall():
-            if sides.is_crossed(int(men), int(apart)):
-                crossed.add((int(fixture), str(side)))
-            else:
-                doubtful += 1
-    return Sheets(frozenset(crossed), doubtful)
-
-
 MatchRow = tuple[int, int, date, str, int, int]
 """(man, match, day, side, home team, away team): a line of a squad sheet or of the statistics of a match."""
 Placed = tuple[int, int, date, int]
 """(man, match, day, team): the team a man was in for a match."""
 
 
-def _by_man(rows: Iterable[MatchRow], crossed: AbstractSet[tuple[int, str]]) -> dict[tuple[int, int], tuple[date, int, int, set[str]]]:
+def _by_man(rows: Iterable[MatchRow]) -> dict[tuple[int, int], tuple[date, int, int, set[str]]]:
     found: dict[tuple[int, int], tuple[date, int, int, set[str]]] = {}
     for man, match, day, side, home, away in rows:
-        resolved = sides.other(side) if (match, side) in crossed else side
-        found.setdefault((man, match), (day, home, away, set()))[3].add(resolved)
+        found.setdefault((man, match), (day, home, away, set()))[3].add(side)
     return found
 
 
-def placed_matches(sheet: Iterable[MatchRow], statistics: Iterable[MatchRow], crossed: AbstractSet[tuple[int, str]]) -> tuple[list[Placed], int]:
-    """The team of every man in every match the facts place him in, and how many (man, match) they leave nowhere.
+def placed_matches(sheet: Iterable[MatchRow], statistics: Iterable[MatchRow]) -> tuple[list[Placed], int]:
+    """The team of every man in every match the facts place him in, and how many (man, match) they leave nowhere. The lists the provider gave the
+    other way round come already right (the views ``core.fixture_*_sided``).
 
     The statistics win: a man they name is on the side they say, whatever his sheet says. A man only the sheet names is on the side
-    of his sheet - read as the other side's when the sheet is in ``crossed`` - and nowhere when he is in both sheets of the match.
-    Pure; the order of the rows does not matter."""
-    by_stats = _by_man(statistics, frozenset())
-    by_sheet = _by_man(sheet, crossed)
+    of his sheet, and nowhere when he is in both sheets of the match. Pure; the order of the rows does not matter."""
+    by_stats = _by_man(statistics)
+    by_sheet = _by_man(sheet)
     placed: list[Placed] = []
     nowhere = 0
     for key in sorted(by_stats.keys() | by_sheet.keys()):
@@ -174,11 +124,11 @@ SELECT provider_player_id, transfer_date, type, team_in_id, team_in_name, team_o
  WHERE provider_player_id = ANY(%(players)s) AND provider_player_id > 0 AND transfer_date IS NOT NULL"""
 SHEET_ROWS_SQL: Final = """
 SELECT p.provider_player_id, p.fixture_id, (f.kickoff_at AT TIME ZONE 'UTC')::date, p.team_side, f.home_team_id, f.away_team_id
-  FROM core.fixture_lineup_players p JOIN core.fixtures f ON f.id = p.fixture_id
+  FROM core.fixture_lineup_players_sided p JOIN core.fixtures f ON f.id = p.fixture_id
  WHERE p.provider_player_id = ANY(%(players)s) AND p.provider_player_id > 0 AND f.status_group IN ('live', 'finished')"""
 STAT_ROWS_SQL: Final = """
 SELECT s.provider_player_id, s.fixture_id, (f.kickoff_at AT TIME ZONE 'UTC')::date, s.team_side, f.home_team_id, f.away_team_id
-  FROM core.fixture_player_stats s JOIN core.fixtures f ON f.id = s.fixture_id
+  FROM core.fixture_player_stats_sided s JOIN core.fixtures f ON f.id = s.fixture_id
  WHERE s.provider_player_id = ANY(%(players)s) AND s.provider_player_id > 0 AND f.status_group IN ('live', 'finished')"""
 SQUADS_SQL: Final = """
 SELECT provider_player_id, team_id, (first_seen_at AT TIME ZONE 'UTC')::date, (last_seen_at AT TIME ZONE 'UTC')::date
@@ -200,9 +150,8 @@ def _via(text: Any) -> str | None:
     return value or None
 
 
-def read_facts(conn: psycopg.Connection[Any], players: Sequence[int], teams: dict[int, Team], crossed: AbstractSet[tuple[int, str]]) -> Facts:
-    """Every piece of evidence about these players, as events of ``fbi.people.spells``; ``crossed`` are the squad sheets that are the
-    other side's (``read_sheets``)."""
+def read_facts(conn: psycopg.Connection[Any], players: Sequence[int], teams: dict[int, Team]) -> Facts:
+    """Every piece of evidence about these players, as events of ``fbi.people.spells``."""
     by_provider = {t.provider_id: t for t in teams.values()}
     facts = Facts()
 
@@ -232,7 +181,7 @@ def read_facts(conn: psycopg.Connection[Any], players: Sequence[int], teams: dic
         sheet = [(int(p), int(m), d, str(s), int(h), int(a)) for p, m, d, s, h, a in cur.fetchall()]
         cur.execute(STAT_ROWS_SQL, {"players": list(players)})
         statistics = [(int(p), int(m), d, str(s), int(h), int(a)) for p, m, d, s, h, a in cur.fetchall()]
-        placed, facts.nowhere = placed_matches(sheet, statistics, crossed)
+        placed, facts.nowhere = placed_matches(sheet, statistics)
         sides_of = {m: (h, a) for _, m, _, _, h, a in (*sheet, *statistics)}
         for player, fixture, day, team_id in placed:
             club = club_by_our_id(team_id)
@@ -317,19 +266,16 @@ FIXTURES_SQL: Final = """
 SELECT id, home_team_id, away_team_id, status_group = 'finished' AS finished
   FROM core.fixtures WHERE id = ANY(%(fixtures)s)"""
 LINEUP_SQL: Final = """
-SELECT fixture_id, team_side, provider_player_id, is_starter FROM core.fixture_lineup_players
+SELECT fixture_id, team_side, provider_player_id, is_starter FROM core.fixture_lineup_players_sided
  WHERE fixture_id = ANY(%(fixtures)s) AND provider_player_id > 0"""
 STATS_SQL: Final = """
 SELECT fixture_id, team_side, provider_player_id, minutes, COALESCE(is_substitute, false)
-  FROM core.fixture_player_stats WHERE fixture_id = ANY(%(fixtures)s) AND provider_player_id > 0"""
+  FROM core.fixture_player_stats_sided WHERE fixture_id = ANY(%(fixtures)s) AND provider_player_id > 0"""
 
 
-def wanted_caps(conn: psycopg.Connection[Any], fixtures: Sequence[int], senior: set[int],
-                crossed: AbstractSet[tuple[int, str]] | None = None) -> list[CapRow]:
+def wanted_caps(conn: psycopg.Connection[Any], fixtures: Sequence[int], senior: set[int]) -> list[CapRow]:
     """The caps the facts of these matches give: a finished match of a senior national side, the players of its squad sheet (and
-    those only the statistics name), and whether each played. The side of each man is decided as for the streaks
-    (``fbi.people.sides``): the statistics win and a squad sheet in ``crossed`` is the other side's (read from the statistics of these
-    matches when not given)."""
+    those only the statistics name), and whether each played. The side of each man is decided as for the streaks: the statistics win."""
     if not fixtures:
         return []
     with conn.cursor() as cur:
@@ -342,13 +288,10 @@ def wanted_caps(conn: psycopg.Connection[Any], fixtures: Sequence[int], senior: 
         if not national:
             return []
         played_in = list({key[0] for key in national})
-        if crossed is None:
-            crossed = read_sheets(conn, fixtures=played_in).crossed
         on_sheet: dict[tuple[int, int], dict[str, bool]] = defaultdict(dict)  # (match, man) -> {side his sheet puts him on: started}
         cur.execute(LINEUP_SQL, {"fixtures": played_in})
         for fixture, side, player, starter in cur.fetchall():
-            turned = sides.other(str(side)) if (int(fixture), str(side)) in crossed else str(side)
-            on_sheet[(int(fixture), int(player))][turned] = bool(starter)
+            on_sheet[(int(fixture), int(player))][str(side)] = bool(starter)
         in_statistics: dict[tuple[int, int], dict[str, tuple[int | None, bool]]] = defaultdict(dict)  # (match, man) -> {side: (minutes, sub)}
         cur.execute(STATS_SQL, {"fixtures": played_in})
         for fixture, side, player, mins, substitute in cur.fetchall():
@@ -418,10 +361,8 @@ class BuildReport:
     caps_deleted: int = 0
     caps_open: int = 0
     """Caps of which it cannot be said yet whether he played."""
-    sheets_crossed: int = 0
-    """Squad sheets the statistics of the same match turn round (the provider gave each team the other's): read as the other side's."""
-    sheets_doubtful: int = 0
-    """Sheets with a man the statistics put on the other side that were NOT turned round (one man in both sheets, too few in the statistics)."""
+    sides: side_corrections.Report = field(default_factory=side_corrections.Report)
+    """The lists of the matches that are the other way round, found and kept before anything is read (``fbi.people.side_corrections``)."""
     men_nowhere: int = 0
     """Men put on both sides by the squad sheets of a match and not placed by its statistics: no side is his, so they are not counted."""
     news_players: int = 0
@@ -433,15 +374,15 @@ class BuildReport:
 
     @property
     def changed(self) -> bool:
-        return bool(self.spells_written or self.spells_deleted or self.caps_written or self.caps_deleted)
+        return bool(self.spells_written or self.spells_deleted or self.caps_written or self.caps_deleted or self.sides.changed)
 
     def as_dict(self) -> dict[str, Any]:
         return {"mode": self.mode, "version": self.version, "applied": self.applied, "skipped_locked": self.skipped_locked,
                 "seconds": round(self.seconds, 1), "players": self.players, "players_changed": self.players_changed,
                 "spells": self.spells, "spells_written": self.spells_written, "spells_deleted": self.spells_deleted,
                 "phantoms": self.phantoms, "fixtures": self.fixtures, "caps": self.caps, "caps_written": self.caps_written,
-                "caps_deleted": self.caps_deleted, "caps_open": self.caps_open, "sheets_crossed": self.sheets_crossed,
-                "sheets_doubtful": self.sheets_doubtful, "men_nowhere": self.men_nowhere, "news_players": self.news_players,
+                "caps_deleted": self.caps_deleted, "caps_open": self.caps_open, "sides": self.sides.as_dict(),
+                "men_nowhere": self.men_nowhere, "news_players": self.news_players,
                 "news_spells_written": self.news_spells_written, "news_spells_deleted": self.news_spells_deleted}
 
 
@@ -489,11 +430,11 @@ def _batches(items: Sequence[int], size: int) -> Iterator[Sequence[int]]:
         yield items[start:start + size]
 
 
-def _build_spells(conn: psycopg.Connection[Any], players: Sequence[int], teams: dict[int, Team], crossed: AbstractSet[tuple[int, str]],
-                  report: BuildReport, *, apply: bool, today: date) -> None:
+def _build_spells(conn: psycopg.Connection[Any], players: Sequence[int], teams: dict[int, Team], report: BuildReport, *, apply: bool,
+                  today: date) -> None:
     by_provider = {t.provider_id: t.name for t in teams.values()}
     for batch in _batches(players, BATCH):
-        facts = read_facts(conn, batch, teams, crossed)
+        facts = read_facts(conn, batch, teams)
         report.men_nowhere += facts.nowhere
         stored = read_stored_spells(conn, batch)
         delete: list[int] = []
@@ -546,12 +487,11 @@ def all_cap_fixtures(conn: psycopg.Connection[Any], senior: Sequence[int]) -> li
         return [int(r[0]) for r in cur.fetchall()]
 
 
-def _build_caps(conn: psycopg.Connection[Any], fixtures: Sequence[int], teams: dict[int, Team], crossed: AbstractSet[tuple[int, str]],
-                report: BuildReport, *, apply: bool) -> None:
+def _build_caps(conn: psycopg.Connection[Any], fixtures: Sequence[int], teams: dict[int, Team], report: BuildReport, *, apply: bool) -> None:
     senior = senior_national_ids(teams)
     senior_set = set(senior)
     for batch in _batches(fixtures, CAP_BATCH):
-        wanted = {(r[0], r[1]): r for r in wanted_caps(conn, batch, senior_set, crossed)}
+        wanted = {(r[0], r[1]): r for r in wanted_caps(conn, batch, senior_set)}
         stored = read_stored_caps(conn, batch)
         gone = [k for k in stored if k not in wanted]
         changed = [r for k, r in wanted.items() if stored.get(k) != r]
@@ -573,9 +513,21 @@ def _build_caps(conn: psycopg.Connection[Any], fixtures: Sequence[int], teams: d
                     "version = EXCLUDED.version, built_at = now()", changed)
 
 
+def _matches_to_look_at(conn: psycopg.Connection[Any], who: Sequence[int] | None, *, sweep: bool, now: datetime) -> list[int] | None:
+    """The matches whose lists a pass looks at before it reads them: the ones of the players asked for; all of them (None) the first time, because the
+    careers go back to every match; after it, the ones of the last weeks in a sweep and of the last days in a scheduled pass."""
+    if who is not None:
+        return side_corrections.matches_of(conn, who)
+    if side_corrections.never_built(conn):
+        return None
+    return (side_corrections.sweep_matches(conn, now=now) if sweep
+            else side_corrections.recent_matches(conn, since=now - WINDOW, until=now + timedelta(days=1)))
+
+
 def build(conn: psycopg.Connection[Any], *, apply: bool = False, wait: bool = False, sweep: bool = False,
           players: Sequence[int] | None = None, now: datetime | None = None) -> BuildReport:
-    """One pass. Without ``apply`` nothing is written and the report says what would be. ``sweep`` looks at everyone and every match;
+    """One pass. Without ``apply`` nothing is written and the report says what would be (the streaks and caps are then read with the corrections of the
+    sides already kept: the ones a pass would write count apart, in ``sides``). ``sweep`` looks at everyone and every match with a cap;
     otherwise only at what changed lately. ``players`` restricts the streaks to those players (and skips the caps). ``wait`` takes the
     lock and waits for it (a person at the console); the worker does not wait: when another pass is writing it returns
     ``skipped_locked``."""
@@ -588,21 +540,24 @@ def build(conn: psycopg.Connection[Any], *, apply: bool = False, wait: bool = Fa
             report.applied = False
             return report
         teams = read_teams(conn)
-        if players is not None:
-            who = sorted({p for p in players if p > 0})
-        else:
-            who = all_players(conn) if sweep else recent_players(conn, now=moment)
-        # which squad sheets are the other side's is a fact about a whole match, so it is read once for the pass: for the matches of
-        # the players asked for, else for every match (the players of a pass have their whole careers folded, so they need them all)
-        sheets = read_sheets(conn, players=who if players is not None else None)
-        report.sheets_crossed, report.sheets_doubtful = len(sheets.crossed), sheets.doubtful
-        _build_spells(conn, who, teams, sheets.crossed, report, apply=apply, today=moment.astimezone(UTC).date())
+        asked = None if players is None else sorted({p for p in players if p > 0})
+        report.sides = side_corrections.refresh(conn, fixtures=_matches_to_look_at(conn, asked, sweep=sweep, now=moment), apply=apply)
+        who = asked if asked is not None else all_players(conn) if sweep else recent_players(conn, now=moment)
+        _build_spells(conn, who, teams, report, apply=apply, today=moment.astimezone(UTC).date())
         if players is None:
             senior = senior_national_ids(teams)
             fixtures = all_cap_fixtures(conn, senior) if sweep else recent_cap_fixtures(conn, senior, now=moment)
-            _build_caps(conn, fixtures, teams, sheets.crossed, report, apply=apply)
+            _build_caps(conn, fixtures, teams, report, apply=apply)
     report.seconds = time.monotonic() - started
     return report
+
+
+def correct_sides(conn: psycopg.Connection[Any], *, fixtures: Sequence[int] | None = None) -> side_corrections.Report:
+    """Only the first step of a pass, over these matches (None: every one), by hand: what the rule says now of their lists is kept. The streaks and caps of
+    their men follow in the next sweep. It waits for a pass that is writing."""
+    with conn.transaction():
+        _lock(conn, wait=True)
+        return side_corrections.refresh(conn, fixtures=fixtures, apply=True)
 
 
 # ── reading it back ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -672,8 +627,8 @@ COUNTS: Final = (
 )
 """``lone_stints`` is not an invariant but a smell: a streak that one squad sheet opened and one match filled, between two streaks at the
 same club (A, B for a single match, A again). A real loan nobody recorded looks like that, and so does a match whose squad sheet the
-provider gave to the wrong team and whose statistics do not exist to say so (``fbi.people.sides``): the audit counts them so that
-the residue of that mistake is a number and not a suspicion."""
+provider gave to the wrong team and that neither its statistics nor its men's other matches could settle (``fbi.people.sides``): the audit
+counts them so that the residue of that mistake is a number and not a suspicion."""
 INVARIANTS: Final = ("spells_out_of_order", "caps_of_unfinished_matches", "caps_of_youth_sides", "caps_of_other_sides")
 """Counts that must be zero: streaks that overlap or leave a gap-less open end before another, caps of a match not played, caps of a
 youth side or of a team that is not a national one."""
@@ -734,7 +689,7 @@ held AS (       -- the sheet that stint comes from, and whether that match was a
          s.pid, s.day, l.fixture_id, l.team_side,
          CASE WHEN l.team_side = 'home' THEN ta.provider_team_id ELSE th.provider_team_id END = s.a AS against_own_club
     FROM lone s
-    JOIN core.fixture_lineup_players l ON l.provider_player_id = s.pid
+    JOIN core.fixture_lineup_players_sided l ON l.provider_player_id = s.pid
     JOIN core.fixtures f ON f.id = l.fixture_id AND f.status_group IN ('live', 'finished')
                         AND (f.kickoff_at AT TIME ZONE 'UTC')::date = s.day
     JOIN core.teams th ON th.id = f.home_team_id
@@ -754,10 +709,10 @@ SELECT to_char(day, 'YYYY-MM') AS month, count(*) AS sheets, count(DISTINCT fixt
 def sheets_that_look_crossed(conn: psycopg.Connection[Any], *, now: datetime | None = None, days: int = 180) -> dict[str, Any]:
     """The squad sheets that look crossed BY THE HISTORY (plan F8.11, decision 9): at least five men of one sheet whose only match with the
     club they are listed at was this one, between two stints at the club the match was against - the signature of a sheet filed under the
-    wrong side. It is a figure, not a correction: the statistics of the match fix what they can (``fbi.people.sides``). Since ``spells-v2``
-    (the owner's decision 9 of 18-dic-2026) a match against the club a man is at is that club's, so these stints are no longer written and
-    the figure should stay at 0: a sheet it counts is one the rule did not reach. Per month of the last ``days`` days, so a rise is seen when
-    it starts."""
+    wrong side. It is a figure, not a correction. Since ``spells-v2`` (the owner's decision 9 of 18-dic-2026) a match against the club a man is
+    at is that club's, and since ``sides-v2`` the sheets of a match are read the right way round, so these stints are no longer written and the
+    figure should stay at 0: a sheet it counts is one the rules did not reach. Per month of the last ``days`` days, so a rise is seen when it
+    starts."""
     at = now or datetime.now(UTC)
     with conn.cursor() as cur:
         cur.execute(LOOK_CROSSED_SQL, {"since": (at - timedelta(days=days)).date(), "men": LOOK_CROSSED_MEN})
@@ -778,10 +733,12 @@ def audit(conn: psycopg.Connection[Any], *, now: datetime | None = None) -> dict
     pending = build(conn, apply=False, sweep=True, now=now)
     out["pass_would_write"] = {"spells": pending.spells_written - pending.news_spells_written,
                                "spells_deleted": pending.spells_deleted - pending.news_spells_deleted,
-                               "caps": pending.caps_written, "caps_deleted": pending.caps_deleted}
+                               "caps": pending.caps_written, "caps_deleted": pending.caps_deleted,
+                               "sides": pending.sides.written, "sides_deleted": pending.sides.deleted}
     out["pass_would_write_news"] = {"players": pending.news_players, "spells": pending.news_spells_written}
     out["phantoms"] = pending.phantoms
-    out["sheets_crossed"], out["sheets_doubtful"], out["men_nowhere"] = pending.sheets_crossed, pending.sheets_doubtful, pending.men_nowhere
+    out["lists_turned"], out["sheets_doubtful"], out["men_nowhere"] = side_corrections.counts(conn), pending.sides.doubtful, pending.men_nowhere
+    out["against_the_score"] = pending.sides.against_the_score
     with conn.cursor() as cur:
         cur.execute("""
             SELECT count(DISTINCT p.fixture_id) FROM core.fixture_lineup_players p JOIN core.fixtures f ON f.id = p.fixture_id

@@ -154,12 +154,12 @@ WITH m AS (
   SELECT f.id, f.kickoff_at, CASE WHEN f.home_team_id = %(id)s THEN 'home' ELSE 'away' END AS side
     FROM core.fixtures f
    WHERE (f.home_team_id = %(id)s OR f.away_team_id = %(id)s) AND f.kickoff_at <= %(now)s
-     AND EXISTS (SELECT 1 FROM core.fixture_lineup_players lp WHERE lp.fixture_id = f.id
+     AND EXISTS (SELECT 1 FROM core.fixture_lineup_players_sided lp WHERE lp.fixture_id = f.id
                   AND lp.team_side = CASE WHEN f.home_team_id = %(id)s THEN 'home' ELSE 'away' END)
    ORDER BY f.kickoff_at DESC LIMIT 1)
 SELECT m.id AS fixture_id, m.kickoff_at, p.id AS player_id, lp.provider_player_id, lp.player_name,
        core.position_group(COALESCE(p.position, lp.position)) AS position
-  FROM m JOIN core.fixture_lineup_players lp ON lp.fixture_id = m.id AND lp.team_side = m.side
+  FROM m JOIN core.fixture_lineup_players_sided lp ON lp.fixture_id = m.id AND lp.team_side = m.side
   LEFT JOIN core.players p ON p.provider_player_id = lp.provider_player_id
  ORDER BY lp.is_starter DESC, lp.shirt_number NULLS LAST, lp.player_name
 """
@@ -188,7 +188,7 @@ SELECT c.provider_player_id, p.id AS player_id, COALESCE(p.name, c.provider_play
 SCORERS: Final = """
 SELECT ps.provider_player_id, p.id AS player_id, COALESCE(p.name, max(ps.player_name)) AS name, sum(ps.goals)::int AS value
   FROM core.fixtures f
-  JOIN core.fixture_player_stats ps ON ps.fixture_id = f.id
+  JOIN core.fixture_player_stats_sided ps ON ps.fixture_id = f.id
    AND ps.team_side = CASE WHEN f.home_team_id = %(id)s THEN 'home' ELSE 'away' END
   LEFT JOIN core.players p ON p.provider_player_id = ps.provider_player_id
  WHERE (f.home_team_id = %(id)s OR f.away_team_id = %(id)s) AND f.status_group = 'finished'
@@ -205,7 +205,7 @@ SELECT f.id AS fixture_id, f.kickoff_at, c.id AS competition_id, c.name AS compe
        t.id AS team_id, t.name AS team, o.id AS opponent_id, o.name AS opponent,
        ps.minutes, NOT COALESCE(ps.is_substitute, false) AS started, ps.goals, ps.assists, ps.shots_total, ps.shots_on,
        ps.fouls_committed, ps.yellow_cards, ps.red_cards, ps.saves
-  FROM core.fixture_player_stats ps
+  FROM core.fixture_player_stats_sided ps
   JOIN core.fixtures f ON f.id = ps.fixture_id
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
   JOIN core.competitions c ON c.id = cs.competition_id

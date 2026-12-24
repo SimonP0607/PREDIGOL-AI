@@ -144,29 +144,56 @@ colocar deja a los lectores en el texto que leían antes.
   (4.820 filas, una por partido). Ninguna lectura del historial la usa: sin esta guarda, una racha «del jugador 0» rompe la restricción
   de la tabla y el pase completo se deshace (ocurrió en producción la primera noche; ver «Lo que se aprendió al desplegar»).
 
-**Qué lado fue cada hombre (`sides-v1`).** El proveedor dice quién jugó un partido **dos veces**: en la hoja de convocados (titulares y
-suplentes) y en las estadísticas del jugador, y las dos nombran un lado, local o visitante. Casi siempre coinciden. Pero en **202 de los
-137.400 partidos** que tienen las dos (casi todos de 2025, casi ninguno desde la primavera de 2026) el proveedor dio **a cada equipo la
-hoja del otro**: los once del Nashville bajo el Inter Miami y al revés, con el entrenador correcto al lado, mientras que las
-estadísticas del mismo partido tienen a cada hombre en su lado. Se equivoca por **hojas enteras**, nunca por hombres sueltos: de las
-274.813 hojas que comparten hombres con las estadísticas, 274.367 coinciden en todos, 404 (las dos de esos 202 partidos) discrepan en
-todos menos uno, **ninguna en un punto intermedio**, y otras 42 difieren en un solo hombre, listado en las dos hojas de su partido. Sin
-corregirlo, esos jugadores habrían quedado con una racha en el club contrario y con partidos de otra selección. La regla es la que
-aplicaría una persona:
+**Qué lado fue cada hombre (`sides-v2`, BE-136, 24-dic-2026; antes `sides-v1`).** El proveedor nombra a los hombres de un partido en varias
+listas: la **hoja de convocados** (titulares, suplentes y entrenador), las **estadísticas de jugadores** y los **sucesos** (goles, tarjetas,
+sustituciones). Cada una dice un lado, local o visitante, y casi siempre coinciden. Pero a veces el proveedor da **a cada equipo los hombres del
+otro** en una de esas listas, o en varias: los once del Nashville bajo el Inter Miami y al revés. Se equivoca por **listas enteras**, nunca por
+hombres sueltos. Las reglas son las que aplicaría una persona:
 
-1. **Las estadísticas mandan.** Un hombre que las estadísticas colocan está del lado que ellas dicen, diga lo que diga su hoja.
-   (Contrastado con el club en que jugó en los partidos de alrededor, las estadísticas aciertan en el 97,7 % de las discrepancias.)
-2. **Una hoja que las estadísticas dan la vuelta es del otro lado.** Si al menos **5** de sus hombres están en las estadísticas y al
-   menos el **80 %** de ellos están colocados en el otro lado, la hoja está *cruzada*, y todo hombre suyo que **no** está en las
-   estadísticas (un suplente que no llegó a salir) se lee también en el otro lado. Una hoja con pocos hombres en las estadísticas no se
-   da la vuelta con tan poca prueba.
-3. **Un hombre que está en las dos hojas y no en las estadísticas no está en ninguna parte:** nada dice cuál es su lado y una
-   conjetura le pondría en un club en el que nunca jugó.
-4. **Un partido sin estadísticas conserva su hoja tal cual:** nada dice lo contrario. Es el residuo que esta regla **no puede alcanzar**
-   (alrededor de uno de cada cinco partidos recientes no tiene estadísticas); `audit` lo cuenta y la reparación de verdad está en la
-   entrada de datos (orientar las hojas con las estadísticas de la misma respuesta). Es una decisión tuya, abajo.
+1. **Las estadísticas mandan sobre la hoja.** Un hombre que las estadísticas colocan está del lado que ellas dicen, diga lo que diga su hoja.
+2. **Una hoja que las estadísticas dan la vuelta es del otro lado.** Si al menos **5** de sus hombres están en las estadísticas y al menos el
+   **80 %** de ellos están colocados en el otro lado, la hoja está al revés, y todo hombre suyo que **no** está en las estadísticas (un suplente
+   que no llegó a salir) se lee también en el otro lado.
+3. **Un hombre que está en las dos hojas y no en las estadísticas no está en ninguna parte:** nada dice cuál es su lado y una conjetura le
+   pondría en un club en el que nunca jugó.
+4. **Lo que un partido no puede decir de sí mismo lo dicen los otros partidos de sus hombres** (`sides-v2`). Las reglas 1 y 2 comparan dos
+   listas del mismo partido: no ven nada si falta una (la Conference League de julio de 2025, con hojas y sin estadísticas) ni si las dos vienen al
+   revés (la EFL Trophy del 6-oct-2026), y se fían de las estadísticas cuando son ellas las cruzadas (Manchester City–Newcastle del 4-feb-2026,
+   el «Newcastle» de Haaland). Para cada hombre se mira su partido más cercano con uno de los dos equipos **contra un tercero** (la vuelta entre
+   los mismos dos no vale: el proveedor cruza las dos). Si al menos 5 tienen uno, el 80 % lo jugó con el rival del equipo en que la lista lo pone
+   y ninguno de los dos lados dice lo contrario, la lista está al revés. Deciden los partidos **anteriores**; solo si no bastan se miran los
+   siguientes, y entonces la corrección lleva la fecha del partido que la completó (`known_from`): quien pregunta qué se sabía antes de ese día no
+   debe usarla.
+5. **Los sucesos se corrigen por clases.** Los goles, las tarjetas, las sustituciones y las revisiones del VAR vienen cada uno entero en un lado o
+   en el otro: en los partidos con una lista al revés las **sustituciones** casi siempre lo están también, y los goles casi nunca. Una clase se
+   da la vuelta cuando las listas, ya corregidas, ponen a sus hombres en el otro lado. En un partido con las listas bien hacen falta 5 hombres, y
+   que los otros partidos de esos hombres respondan por ellas. Un gol en propia puerta se anota al equipo que lo recibe a favor, y así se cuenta.
+6. **El entrenador no va con los hombres.** En casi todas las hojas al revés el proveedor lo pone en su equipo; solo cambia cuando sus otros
+   partidos dicen que también venía cruzado (casi siempre en finales en campo neutral).
+7. **El marcador tiene la última palabra.** Si al dar la vuelta a los goles el partido lo ganaría quien lo perdió, no se toca ninguna lista de ese
+   partido y queda señalado (`against_the_score`, en el registro del worker, en `audit` y en `sides --check`) para que lo mire una persona.
 
-La versión de las tres reglas (`sides-v1`) forma parte de la versión del constructor de historiales: cambiarla obliga a reconstruir.
+Lo que las reglas encuentran se guarda en `core.side_corrections` (`fbi.people.side_corrections`), una fila por lista, con el motivo, cuántos hombres lo
+dicen y desde cuándo se sabe. **Las filas del proveedor no se tocan.** Las vistas `core.fixture_player_stats_sided`, `core.fixture_lineup_players_sided`,
+`core.fixture_lineups_sided` y `core.fixture_events_sided` son esas cuatro tablas con el lado ya corregido, y es lo que leen la página del partido, las
+fichas de jugador y de equipo, las plantillas, los documentos de estadísticas (C-13) y este historial. Un lector nuevo que necesite el lado de un
+hombre lee la vista, no la tabla; uno que pregunte a una fecha pasada lee la tabla de correcciones y descarta las que tienen `known_from` posterior.
+
+| Medido en producción, solo lectura (24-dic-2026) | Resultado |
+|---|---|
+| Partidos con alguna lista al revés, de 2018 a hoy | **436**: 190 en julio y agosto de 2025, 28 en febrero de 2026 y 10 desde octubre de 2026 |
+| Listas al revés | hojas 391 · sustituciones 372 · estadísticas 50 · tarjetas 45 · goles 7 · revisiones del VAR 6 · entrenadores 5 |
+| Lo que `sides-v1` no veía | 216 hojas sin estadísticas que las comprueben, y los 50 partidos con las estadísticas al revés, en los que daba por buena la lista equivocada |
+| A ciegas: las 177 hojas que resuelven las estadísticas, preguntadas a los otros partidos de sus hombres | 177 de 177 al revés |
+| Control: 500 partidos normales al azar, hojas y estadísticas | ninguno al revés (como mucho, un 3 % de sus hombres venía del rival) |
+| Goles de cada lado según las estadísticas al revés, frente al marcador (43 partidos sin empate) | giradas coinciden con él en 40; a las otras 3 les falta algún gol, y giradas se le acercan |
+| Lo que tarda | todos los partidos, 5 minutos (una vez); el barrido diario, algo más de un minuto; la pasada de cada 4 horas, 4 segundos |
+
+**Siete partidos** quedan señalados por la regla 7. En cinco el proveedor tiene cambiado el orden de **los dos equipos**, no el de una lista: Athletic 0-1
+Real Sociedad (final de Copa, 3-abr-2021), Olimpia 0-1 Montréal (15-dic-2020), Mazatlán 1-2 Dallas y Pachuca–Houston (Leagues Cup, 2-ago-2023) y
+UCD–Drogheda (7-nov-2026; ganó UCD 2-1). En otro los equipos no son los que jugaron (Žilina–Trenčín, 24-may-2022) y en el último, Volcan Club 1-0 La Passe
+(10-sep-2022), las listas estaban bien y la equivocada era la del partido que servía de testigo. Los siete están contrastados con la prensa. Ese arreglo
+es del partido, no de sus listas, y va aparte.
 
 ## Cómo corre
 
@@ -175,12 +202,13 @@ La versión de las tres reglas (`sides-v1`) forma parte de la versión del const
     jamás toca una decisión de una persona; un pase sin cambios no deja fila en el registro de corridas. Un barrido con auditoría
     una vez al día a las **09:50 UTC**. Se apaga con `FBI_REFEREE_IDENTITY=0` sin desplegar. El perro guardián lo da por colgado a los
     30 minutos.
-  * `player_history` **cada 240 minutos** (`FBI_PLAYER_HISTORY_MINUTES`): rehace las rachas de los jugadores de los partidos de los
+  * `player_history` **cada 240 minutos** (`FBI_PLAYER_HISTORY_MINUTES`): primero busca las listas al revés de los partidos de los últimos 4 días y
+    de los corregidos que el proveedor ha vuelto a enviar (`sides-v2`; la primera vez, de todos los partidos); después rehace las rachas de los jugadores de los partidos de los
     últimos 4 días, los de las listas de traspasos leídas en esos días **que traen un traspaso reciente** (fechado en los 30 días
     anteriores a la ventana: el proveedor relee todas las listas cada semana y casi ninguna cambia) y los de las plantillas nuevas, y
     los *caps* de los partidos recientes o con estadísticas pendientes; después enlaza las carreras de los entrenadores con su
     persona y su club. Un barrido diario a las **10:00 UTC** sobre
-    todos los jugadores (recoge lo que llegó tarde) y una auditoría que **registra** lo que esté mal (`player_history.audit`). Se
+    todos los jugadores y las listas de los últimos 90 días o guardadas en los últimos 3 (recoge lo que llegó tarde) y una auditoría que **registra** lo que esté mal (`player_history.audit`). Se
     apaga con `FBI_PLAYER_HISTORY=0`. El perro guardián lo da por colgado a las 3 horas. El primer pase ocurre 23 minutos después de
     arrancar el worker.
   * Los dos trabajos escriben bajo un candado de transacción: si una persona o otro pase está escribiendo, el del worker cede; la
@@ -203,7 +231,10 @@ python -m scripts.player_history build                          # ensayo en seco
 python -m scripts.player_history build --apply                  # un pase sobre todos (el primero construye toda la historia)
 python -m scripts.player_history build --recent --apply         # lo que hace el worker: los jugadores de los últimos días
 python -m scripts.player_history build --player 123 --apply     # solo las rachas de ese jugador (repetible)
-python -m scripts.player_history audit                          # invariantes, hojas cruzadas y un pase simulado sobre todo (lento; sale con 1 si falla)
+python -m scripts.player_history audit                          # invariantes, listas al revés y un pase simulado sobre todo (lento; sale con 1 si falla)
+python -m scripts.player_history sides                          # las listas al revés guardadas, las más recientes primero
+python -m scripts.player_history sides --check --fixture 36777  # lo que dice la regla ahora de un partido (sin --fixture, de todos: unos minutos)
+python -m scripts.player_history sides --apply                  # ... y lo guarda
 python -m scripts.player_history show 123 --at 2026-03-20       # un jugador: rachas, caps, dónde estaba ese día
 python -m scripts.player_history coach 456                      # un entrenador: la persona y su carrera con los enlaces
 ```
@@ -285,12 +316,11 @@ La suite pasa de 3.094 a **3.468 pruebas** (3.427 al desplegar F3 y 41 más con 
   lenta de F3 y no se puede acelerar sin equivocarse: el sistema prefiere dos personas a una mezcla.
 * **`memory-v2` no se reconcilia.** Lo que ese motor guardó bajo una cadena de texto queda como historia (y oculto en la lista); la
   memoria nueva usa la persona. Mezclar ambas habría inventado un pasado.
-* **Las hojas cruzadas se corrigen al leer, no en el dato guardado.** Las filas de `core.fixture_lineup_players` siguen siendo lo que
-  el proveedor dijo (la evidencia no se reescribe); el constructor de historiales las lee con la regla `sides-v1` y `audit` cuenta lo
-  que giró. Quien más abajo lea esa tabla directamente (la ficha del partido, los modelos de plantilla) debe saber que en 202 partidos
-  de 2025 los lados de la hoja están al revés; reparar la fuente es una decisión tuya (abajo).
-* **La regla no alcanza a los partidos sin estadísticas** (alrededor de uno de cada cinco recientes): ahí la hoja se toma como llega.
-  Es un límite medido, no un olvido; se vigila con `fixtures_with_sheets_only` y `lone_stints` (rachas de un solo partido, que es donde
+* **Las listas al revés se corrigen al leer, no en el dato guardado.** Las filas de `core.fixture_lineup_players` siguen siendo lo que
+  el proveedor dijo (la evidencia no se reescribe). Desde BE-136 la corrección se guarda aparte y todos los lectores la toman de las vistas
+  `core.fixture_*_sided` (arriba).
+* **`sides-v1` no alcanzaba a los partidos sin estadísticas** (alrededor de uno de cada cinco recientes): la hoja se tomaba como llegaba. `sides-v2` sí,
+  por los otros partidos de sus hombres. Lo que quede se vigila con `fixtures_with_sheets_only` y `lone_stints` (rachas de un solo partido, que es donde
   un cruce no corregido se notaría). *Medido después (23 oct, F8.10):* de las 18.937 rachas, solo 5.053 tienen la firma de un cruce (el partido
   fue contra el club al que el jugador vuelve), en 288 hojas «sospechosas» de 162 partidos, y el 6 de octubre apareció una variante en la que
   la hoja y las estadísticas coinciden y las dos traen los jugadores del rival, que esta regla no puede ver. Está en
@@ -405,9 +435,8 @@ huérfanos** (ningún contenedor los usa) que solo tú puedes liberar con `docke
 * **La cola de árbitros** (679 parejas): no hay prisa; las de mayor impacto están arriba. Si prefieres que las revise yo con
   evidencia (competiciones, fechas, país) y te traiga una propuesta, lo hago, pero la decisión de fusionar es tuya.
 * Si el barrido diario de jugadores debe seguir siendo diario (ver arriba).
-* **Qué hacer con las hojas de convocados que el proveedor entrega cruzadas** (orientarlas en la entrada con las estadísticas de la misma
-  respuesta, vigilarlas con el historial, volver a pedirlas, leerlas dadas la vuelta). Hoy se corrige al leer lo que las estadísticas
-  permiten y el resto queda tal cual. La propuesta, con lo medido en producción el 23 de octubre, está en
+* ~~Qué hacer con las hojas de convocados que el proveedor entrega cruzadas~~: decidido el 18-dic-2026 («la idea es tomar todo para que no suceda este
+  tipo de errores») y hecho con BE-131 (`spells-v2`) y BE-136 (`sides-v2`). La historia de la decisión está en
   `PROPUESTAS_HOJAS_CRUZADAS_Y_SUBIDAS_POR_BLOQUES.md` (decisión 9).
 * Nada más de F3 pide una decisión tuya: lo demás son hechos guardados y lecturas a fecha.
 
@@ -428,5 +457,5 @@ huérfanos** (ningún contenedor los usa) que solo tú puedes liberar con `docke
 4. El drenaje del atraso de cuotas y la relectura de `tax-v2` (F1.1).
 5. Las cifras de `audit` de jugadores que delatan un cruce sin corregir: `lone_stints` (rachas de un solo partido; mezcla cruces con cesiones
    no anotadas: solo la parte jugada contra el club al que el jugador vuelve es un cruce) y
-   `fixtures_with_sheets_only` (partidos con hoja y sin estadísticas); y las que cuentan lo corregido (`sheets_crossed`,
+   `fixtures_with_sheets_only` (partidos con hoja y sin estadísticas); y las que cuentan lo corregido (`lists_turned`,
    `sheets_doubtful`, `men_nowhere`).
