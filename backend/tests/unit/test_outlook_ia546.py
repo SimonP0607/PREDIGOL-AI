@@ -54,8 +54,11 @@ def test_off_without_its_word_and_nothing_is_written(monkeypatch: pytest.MonkeyP
     assert reading.outlook_mode() == "on" and len(told()) == 4
     assert reading.OUTLOOK_KEY == "outlook" and reading.OUTLOOK_KEY in get_args(NarrativeKey)
     assert un.PARAGRAPHS == ("summary", "home", "away", "h2h", "markets", "outlook", "risks")
-    switches = Path(__file__).resolve().parents[2] / "deploy" / "vps" / "switches.conf"
-    assert not switches.is_file() or reading.OUTLOOK_SWITCH not in switches.read_text(encoding="utf-8"), "no line before the owner's yes"
+    # IA-550: the owner read the sample on 24-dic-2026 and said yes. Until then the switch had no line - a word that is not approved
+    # yet is no line of the list -; now it has its two words and says who decided, and when
+    listed = (Path(__file__).resolve().parents[2] / "deploy" / "vps" / "switches.conf").read_text(encoding="utf-8")
+    (line,) = [x for x in listed.splitlines() if x.startswith(reading.OUTLOOK_SWITCH)]
+    assert line.split()[1:3] == ["off,on", "off"] and "the owner" in line and "24-dec-2026" in line, "the owner's yes, with its day"
 
 
 def test_how_often_is_said_in_tenths_and_never_as_ten_of_ten() -> None:
