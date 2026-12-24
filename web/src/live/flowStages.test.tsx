@@ -193,11 +193,11 @@ describe("the diagram and its list", () => {
     expect(list.indexOf("Selección")).toBeLessThan(list.indexOf("Aprendizaje"));
     expect(list).toContain('data-state="error"');
     expect(list).toContain("Cerrada");
-    expect(list).toContain("md:hidden");
+    expect(list).toContain("xl:hidden");
     const svg = renderToStaticMarkup(
       <PipelineDiagram figures={figures} onOpen={() => undefined} />,
     );
-    expect(svg).toContain("hidden h-auto w-full md:block");
+    expect(svg).toContain("hidden h-auto w-full xl:block");
     expect(svg.match(/data-testid="flow-node-/g)?.length).toBe(11);
     expect(svg).toContain("Con error");
   });

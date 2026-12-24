@@ -205,7 +205,7 @@ export function TeamSections({ entity, body }: { entity: StatsEntity; body: Team
         actions={
           <button
             type="button"
-            className="min-h-11 rounded-lg px-2 text-small font-semibold text-primary hover:underline"
+            className="min-h-11 min-w-11 rounded-lg px-2 text-small font-semibold text-primary hover:underline"
             onClick={() => setAllFigures((v) => !v)}
             aria-expanded={allFigures}
           >

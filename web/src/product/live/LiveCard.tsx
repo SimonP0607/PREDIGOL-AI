@@ -254,7 +254,7 @@ function QuoteCell({ label, quote }: { label: string; quote: LiveQuote | null })
       title={note}
       className={cn(
         "flex min-w-0 items-center justify-between gap-1 rounded-md border border-border bg-elevated/50 px-2 py-1",
-        (suspended || missing) && "opacity-60",
+        (suspended || missing) && "opacity-80",
       )}
     >
       <span className="min-w-0 break-words text-caption leading-tight text-muted-foreground">

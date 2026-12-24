@@ -4,10 +4,10 @@
  */
 import { t } from "@/lib/i18n";
 import type { SurvivalPoint } from "@/lib/api/v1/types_stats";
+import { useBoxWidth } from "@/lib/useBoxWidth";
 import { pct } from "./format";
 
-const W = 340;
-const H = 116;
+const PHONE = 340;
 const P = { left: 40, right: 8, top: 8, bottom: 20 };
 
 export interface SurvivalSeries {
@@ -23,13 +23,17 @@ function at(p: SurvivalPoint): number {
 }
 
 export function SurvivalCurve({ series, testId }: { series: SurvivalSeries[]; testId?: string }) {
+  const [box, W] = useBoxWidth<HTMLElement>(PHONE);
+  const H = W < 480 ? 116 : 160;
   const x = (m: number) => P.left + (m / 92) * (W - P.left - P.right);
   const y = (s: number) => P.top + (1 - s) * (H - P.top - P.bottom);
   return (
-    <figure className="m-0" data-testid={testId}>
+    <figure ref={box} className="m-0" data-testid={testId}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full"
+        width="100%"
+        height={H}
+        className="block"
         role="img"
         aria-label={t("stats.survivalSub")}
       >

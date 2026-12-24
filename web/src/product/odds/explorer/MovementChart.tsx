@@ -26,6 +26,35 @@ const SURFACE = "var(--color-card)";
 
 const stamp = (v: number) => `${formatDate(v)} ${formatTime(v)}`;
 
+/** The first and the last instant, each inside its end of the axis: centred on it, the chart cut the last one in half (UX-436). */
+function EndTick({
+  x,
+  y,
+  index,
+  payload,
+  sameDay,
+}: {
+  x?: number;
+  y?: number;
+  index?: number;
+  payload?: { value: number };
+  sameDay: boolean;
+}) {
+  if (!payload) return null;
+  return (
+    <text
+      x={x}
+      y={y}
+      dy="0.71em"
+      textAnchor={index === 0 ? "start" : "end"}
+      fontSize={12}
+      fill="var(--color-subtle-foreground)"
+    >
+      {sameDay ? formatTime(payload.value) : formatDate(payload.value)}
+    </text>
+  );
+}
+
 export interface ChartLine {
   key: string;
   title: string;
@@ -65,8 +94,7 @@ export default function MovementChart({
                     height={18}
                     tickLine={false}
                     axisLine={{ stroke: "var(--color-border-strong)" }}
-                    tickFormatter={(v: number) => (sameDay ? formatTime(v) : formatDate(v))}
-                    tick={{ fill: "var(--color-subtle-foreground)", fontSize: 12 }}
+                    tick={<EndTick sameDay={sameDay} />}
                   />
                   <YAxis
                     dataKey="odds"
@@ -74,7 +102,7 @@ export default function MovementChart({
                     domain={domain}
                     ticks={oddsTicks(domain)}
                     allowDataOverflow
-                    width={38}
+                    width={42}
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={(v: number) => formatOdds(v)}
