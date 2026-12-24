@@ -1,6 +1,6 @@
 # IA-546 · «Qué puede esperarse»: el cierre de la crónica
 
-**Estado (24-dic-2026): construido, probado y medido en producción en solo lectura. Apagado: espera el sí del dueño a la muestra y que la web dibuje el párrafo.**
+**Estado (24-dic-2026): construido, medido en producción en solo lectura y desplegado apagado desde el 24-dic a las 10:43 a. m. (hora de Colombia). El dueño leyó la muestra ese día y dijo que sí a las 12:18 p. m.: «sí a la respuesta que me pides». La web ya dibuja el párrafo (UX-447, #1069). IA-550 añade la línea de `FBI_NARRATIVE_OUTLOOK` a la lista de interruptores, con sus palabras y la fecha; se enciende con `predigolctl switch set` en cuanto ese despliegue llega a producción.**
 
 Puntos 7.2 y 7.3 del cuarto eje del dueño: «Hecho… Interpretación… Expectativa: qué escenario es razonable considerar, con su incertidumbre. No quiero que una posibilidad termine narrándose como algo seguro» y «explica qué puede favorecer un partido con goles, un encuentro cerrado, ambos equipos marcando… un determinado resultado».
 
@@ -85,9 +85,10 @@ No estima nada nuevo. Usa el pronóstico que el lector ya ve en la conclusión d
 
 | Paso | Quién |
 |---|---|
-| Sí a la muestra | Dueño |
-| Dibujar el párrafo de clave `outlook` («Qué puede esperarse») entre «mercados a mirar» y los riesgos | UX |
-| Línea de `FBI_NARRATIVE_OUTLOOK` en `deploy/vps/switches.conf` y encendido | Intelligence |
+| Sí a la muestra | Dueño: **sí, el 24-dic-2026 a las 12:18 p. m.** |
+| Dibujar el párrafo de clave `outlook` («Qué puede esperarse») entre «mercados a mirar» y los riesgos | UX: **hecho (UX-447, #1069)**, con la nota del pie ajustada |
+| Línea de `FBI_NARRATIVE_OUTLOOK` en `deploy/vps/switches.conf` | Intelligence: **IA-550**. Ese despliegue toca `deploy/vps` y hace su propia copia de seguridad |
+| `predigolctl switch set FBI_NARRATIVE_OUTLOOK=on` | Intelligence, en cuanto llegue el despliegue. Vuelta atrás: `predigolctl switch off FBI_NARRATIVE_OUTLOOK` |
 
 ## Dónde está
 
