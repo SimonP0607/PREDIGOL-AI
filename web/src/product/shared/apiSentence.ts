@@ -10,9 +10,9 @@ import { getLocale } from "@/lib/i18n";
 const ENGLISH: Readonly<Record<string, string>> = {
   "xG de cada partido": "xG of each match",
   "Es lo que dice el xG de los partidos ya jugados, no un pronóstico ni una señal de valor.":
-    "It is what the xG of the matches already played says, not a forecast nor a sign of value.",
+    "It is what the xG of the matches already played says, neither a forecast nor a sign of value.",
   "Puntos esperados de un partido = 3 · P(ganar) + P(empatar), con los goles de cada equipo como Poisson de media su xG e independientes. Puntos esperados de un equipo = su suma en los partidos con el xG de los dos equipos. Margen del 95 %: 1,96 por la raíz de la suma de las varianzas de los puntos de cada partido bajo el mismo modelo. Es lo que dice el xG de los partidos ya jugados, no un pronóstico ni una señal de valor.":
-    "Expected points of a match = 3 · P(win) + P(draw), with each team's goals as a Poisson whose mean is its xG, and independent. A team's expected points = their sum over the matches with both teams' xG. 95 % margin: 1.96 times the square root of the sum of the variances of the points of each match under the same model. It is what the xG of the matches already played says, not a forecast nor a sign of value.",
+    "Expected points of a match = 3 · P(win) + P(draw), with each team's goals following a Poisson with its xG as the mean, independent of the other's. A team's expected points = their sum over the matches with both teams' xG. 95 % margin: 1.96 times the square root of the sum of the variances of the points of each match under the same model. It is what the xG of the matches already played says, neither a forecast nor a sign of value.",
   "Una cifra vacía en un partido con estadísticas por jugador cuenta como 0, desde el primer partido de la temporada que la tiene. En los partidos sin estadísticas por jugador, la cifra no se muestra.":
     "An empty figure in a match with player statistics counts as 0, from the first match of the season that has it. In matches without player statistics, the figure is not shown.",
   "Valoración, de 1 a 10.": "Rating, from 1 to 10.",
