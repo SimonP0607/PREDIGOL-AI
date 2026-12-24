@@ -11,6 +11,8 @@
  * week's entries from it (plan UX, B8). An entry is added in both in the same change; a test checks they are the same.
  */
 
+import { isPriceAddress } from "@/components/layout/nav";
+
 /** What an entry is (plan maestro UX/UI 2026, decision 9): the page filters by it. A communiqué of the owner is a notice. */
 export const UPDATE_KINDS = ["new", "improvement", "fix", "notice"] as const;
 export type UpdateKind = (typeof UPDATE_KINDS)[number];
@@ -30,6 +32,15 @@ export interface UpdateEntry {
   go?: string;
   /** It came from what readers told PrediGol (a suggestion, a survey's comment). */
   fromReaders?: boolean;
+  /** It is about odds, markets or bookmakers and leads elsewhere: one that leads to them needs no mark (`toldTo`). */
+  priced?: boolean;
+}
+
+/** The entries for a reader: one who chose «Solo fútbol» or a pause is not told of odds, picks or parlays (PM-14-07, UX-464). */
+export function toldTo(noPrices: boolean, entries: readonly UpdateEntry[]): readonly UpdateEntry[] {
+  return noPrices
+    ? entries.filter((e) => !e.priced && !isPriceAddress((e.to ?? "").split(/[?#]/)[0]!))
+    : entries;
 }
 
 /** Newest first. */
@@ -66,6 +77,7 @@ export const UPDATES: readonly UpdateEntry[] = [
     id: "2026-12-23-mercados-a-mirar",
     key: "marketsToWatch",
     kind: "new",
+    priced: true,
     to: "/matches",
     go: "matches",
   },
@@ -94,6 +106,7 @@ export const UPDATES: readonly UpdateEntry[] = [
     id: "2026-12-20-mis-casas",
     key: "myBooks",
     kind: "new",
+    priced: true,
     to: "/profile#football",
     go: "profile",
   },
@@ -189,7 +202,14 @@ export const UPDATES: readonly UpdateEntry[] = [
     to: "/profile#football",
     go: "profile",
   },
-  { id: "2026-11-05-puntos-clave", key: "keyPoints", kind: "new", to: "/matches", go: "matches" },
+  {
+    id: "2026-11-05-puntos-clave",
+    key: "keyPoints",
+    kind: "new",
+    priced: true,
+    to: "/matches",
+    go: "matches",
+  },
   {
     id: "2026-11-05-como-funciona",
     key: "howItWorks",
