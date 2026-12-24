@@ -1,6 +1,7 @@
 """The images of the site, brought from the provider beforehand (SEG-039), in a process of its own.
 
     python -m scripts.image_mirror run                      # one pass: what is new and what is due, two a second, 27 minutes at most
+    python -m scripts.image_mirror run --per-second 4       # the same, faster: for a first load, by hand and looking at it (five at most)
     python -m scripts.image_mirror status                   # how many there are of each kind, how many are left, and why some were not let in
 
 The worker starts ``run`` every half hour (``apps.worker.scheduler._image_mirror_now``) while ``FBI_IMAGE_MIRROR`` is on. It runs here and not inside the worker (PM-13-05), with a cap
@@ -29,7 +30,7 @@ def _print(payload: dict[str, Any]) -> None:
     print(json.dumps(payload, ensure_ascii=False, default=str))
 
 
-def run_once(*, max_seconds: float | None = None) -> int:
+def run_once(*, max_seconds: float | None = None, per_second: float | None = None) -> int:
     from fbi.core.clock import now
     from fbi.images import mirror
     from fbi.ingestion.ledger import RunCounters, RunLedger
@@ -45,7 +46,8 @@ def run_once(*, max_seconds: float | None = None) -> int:
             return 0
         started, report = now(), mirror.Report()
         try:
-            report = mirror.run(root, mirror.wanted(_connect), max_seconds=mirror.MAX_SECONDS if max_seconds is None else max_seconds)
+            report = mirror.run(root, mirror.wanted(_connect), max_seconds=mirror.MAX_SECONDS if max_seconds is None else max_seconds,
+                                per_second=mirror.PER_SECOND if per_second is None else min(per_second, mirror.MOST_PER_SECOND))
         except Exception as exc:
             report.error = f"{type(exc).__name__}: {exc}"[:300]
         done = {**report.as_json(), "memory_peak_mib": peak_mib()}
@@ -81,12 +83,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     run = sub.add_parser("run", help="one pass")
     run.add_argument("--max-memory-mib", type=int, default=DEFAULT_CAP_MIB, help="cap of the address space of this process")
     run.add_argument("--max-seconds", type=float, default=None, help="how long it goes on asking")
+    run.add_argument("--per-second", type=float, default=None, help="how many images a second")
     sub.add_parser("status", help="what there is and what is left")
     args = parser.parse_args(argv)
     if args.cmd == "status":
         return status()
     cap_memory(args.max_memory_mib)
-    return run_once(max_seconds=args.max_seconds)
+    return run_once(max_seconds=args.max_seconds, per_second=args.per_second)
 
 
 if __name__ == "__main__":

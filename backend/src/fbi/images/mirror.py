@@ -33,6 +33,8 @@ JOB: Final = "image_mirror"
 EVERY_MINUTES: Final = 30
 MAX_SECONDS: Final = 27 * 60
 PER_SECOND: Final = 2.0
+MOST_PER_SECOND: Final = 5.0
+"""Not even by hand: a page of ours asked for a hundred at once, and nobody knows where the provider draws the line."""
 TIMEOUT: Final = 20.0
 REST: Final = 3_600
 """How long nothing is asked after a «too many», unless the provider says how long."""

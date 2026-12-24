@@ -661,6 +661,20 @@ def test_the_script_writes_its_row_when_it_asked_for_something(script: Any, monk
     assert script.run_once() == 1 and "No space left" in _said(capsys)["error"] and _Ledger.rows[2]["status"] == "failed"
 
 
+def test_a_load_by_hand_goes_faster_and_never_too_fast(script: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    paces: list[tuple[float, float]] = []
+
+    def run(*_a: object, max_seconds: float, per_second: float) -> mirror.Report:
+        paces.append((max_seconds, per_second))
+        return mirror.Report()
+
+    monkeypatch.setattr(mirror, "run", run)
+    monkeypatch.setattr(script, "cap_memory", lambda _mib: None)
+    for words in ([], ["--per-second", "4", "--max-seconds", "60"], ["--per-second", "500"]):
+        assert script.main(["run", *words]) == 0 and _said(capsys)["asked"] == 0
+    assert paces == [(mirror.MAX_SECONDS, 2.0), (60.0, 4.0), (mirror.MAX_SECONDS, 5.0)]
+
+
 def test_the_script_says_why_it_did_nothing(script: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     monkeypatch.setattr(mirror, "run", lambda *_a, **_k: pytest.fail("nothing runs"))
     with mirror.alone(tmp_path) as mine:
