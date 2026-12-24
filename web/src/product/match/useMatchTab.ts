@@ -46,6 +46,11 @@ export function tabFromLink(value: string | null | undefined): TabKey | null {
   return ALIASES[key] ?? null;
 }
 
+/** The section a hash names. The owner's tabs inside Avanzado write theirs behind it («#advanced=&tab=Stats»): it is still Avanzado. */
+export function sectionInHash(hash: string): string {
+  return hash.split(/[=&]/, 1)[0] ?? "";
+}
+
 /** The section a match opens on when the link names none (plan section 25). */
 export function initialTab(phase: Phase | null): TabKey {
   if (phase === "live") return "stats";
@@ -62,7 +67,7 @@ export function useMatchTab(
   available: readonly TabKey[],
   phase: Phase | null,
 ): [TabKey, (tab: TabKey) => void] {
-  const hash = useRouterState({ select: (s) => s.location.hash });
+  const hash = useRouterState({ select: (s) => sectionInHash(s.location.hash) });
   const searchStr = useRouterState({ select: (s) => s.location.searchStr });
   const navigate = useNavigate();
   const named = isTab(hash)
