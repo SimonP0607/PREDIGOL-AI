@@ -11,6 +11,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, CircleHelp } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { live } from "@/lib/api/v1/queries";
 import { usePreviewParam } from "@/lib/auth/AuthProvider";
 import type { PickExplanation } from "@/lib/api/v1/types_explanation";
@@ -188,10 +189,10 @@ function WhyPickContent({ pickId, layer }: { pickId: number; layer: Layer | unde
         </SheetDescription>
       </SheetHeader>
       {q.isPending ? (
-        <div role="status" aria-busy="true" aria-label={t("common.loading")} className="space-y-3">
+        <Loading className="space-y-3">
           <SkeletonBlock className="h-24" />
           <SkeletonBlock className="h-40" />
-        </div>
+        </Loading>
       ) : q.isError || !e ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} className="py-5" />
       ) : (

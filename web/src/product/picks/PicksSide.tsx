@@ -12,7 +12,7 @@ import type { DailyBoard } from "@/lib/api/v1/types_records";
 import { PARLAY_ICON, parlayTitle } from "@/product/parlays/parlayText";
 import { ParlayOfDayCompact } from "./ParlayOfDayCompact";
 import { SlipCard } from "@/product/records/SlipCard";
-import { SectionHeader, SkeletonBlock } from "@/product/shared/States";
+import { SectionHeader, LoadingBlock } from "@/product/shared/States";
 
 export function PicksSide({ board }: { board: UseQueryResult<Envelope<DailyBoard>> }) {
   const data = board.data?.data;
@@ -33,7 +33,7 @@ export function PicksSide({ board }: { board: UseQueryResult<Envelope<DailyBoard
       />
       {!data ? (
         board.isError ? null : (
-          <SkeletonBlock className="h-56 rounded-xl" />
+          <LoadingBlock className="h-56 rounded-xl" />
         )
       ) : built ? (
         <ParlayOfDayCompact parlay={data.daily_parlay!} evaluation={data.evaluation_mode} />

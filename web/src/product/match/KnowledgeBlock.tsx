@@ -25,7 +25,7 @@ import type {
   MatchKnowledge,
 } from "@/lib/api/v1/types_knowledge";
 import { ShadowBadge } from "@/product/shared/Bits";
-import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { barPercent } from "./forecast";
 import type { Sides } from "./intelligence";
@@ -613,7 +613,7 @@ export function KnowledgeView({
         {preview ? <ShadowBadge compact /> : null}
       </header>
       <div className="space-y-3 px-4 pb-4 pt-3">
-        {screen.kind === "loading" ? <SkeletonBlock className="h-40" /> : null}
+        {screen.kind === "loading" ? <LoadingBlock className="h-40" /> : null}
         {screen.kind === "error" ? (
           <ErrorState error={screen.error} onRetry={screen.retry} className="py-5" />
         ) : null}

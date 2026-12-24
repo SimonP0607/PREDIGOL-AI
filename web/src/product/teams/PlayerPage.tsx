@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeftRight, ChevronRight } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { live } from "@/lib/api/v1/queries";
 import { Skeleton } from "@/components/ui/skeleton";
 import { bringAhead, onDemand } from "@/lib/onDemand";
@@ -556,11 +557,11 @@ function Form({ d, playerId }: { d: PlayerDetail; playerId: string }) {
     >
       {sheets.isPending ? (
         // his sheets are on their way: their place, not the chart of minutes for a moment (UX-383)
-        <div aria-busy="true" className="space-y-3" data-testid="player-form-coming">
+        <Loading className="space-y-3" data-testid="player-form-coming">
           <Skeleton className="h-10 w-full sm:h-5 sm:w-4/5" />
           <Skeleton className="h-45 w-full" />
           <Skeleton className="h-10 w-4/5 sm:h-4 sm:w-3/5" />
-        </div>
+        </Loading>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">{line}</p>
@@ -986,7 +987,7 @@ export function PlayerPage({ playerId }: { playerId: string }) {
       none
     ) : (
       <Card>
-        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+        <ErrorState page error={q.error} onRetry={() => void q.refetch()} />
       </Card>
     );
   const d = q.data.data;

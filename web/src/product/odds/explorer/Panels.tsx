@@ -4,12 +4,13 @@
  */
 import { lazy, Suspense, useMemo, useRef, type ReactNode } from "react";
 import { Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { t } from "@/lib/i18n";
 import { useScrollCue } from "@/lib/scrollCue";
 import { formatOdds, fmtPct, fmtSignedPct } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { GlossaryLink } from "@/components/system/GlossaryTerm";
-import { ErrorState } from "@/product/shared/States";
+import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import { timeExtent } from "../movement";
 import { bookLine, bookMarket, compareGrid, type CompareGrid as CompareGridData } from "./compare";
 import type { RowEnv } from "./env";
@@ -158,16 +159,11 @@ export function ComparePanel({
   let body;
   if (book.isPending) {
     body = (
-      <div
-        role="status"
-        className="mt-3 space-y-2"
-        aria-busy="true"
-        aria-label={t("common.loading")}
-      >
+      <Loading className="mt-3 space-y-2">
         {[0, 1, 2].map((i) => (
           <Bone key={i} className="h-7" />
         ))}
-      </div>
+      </Loading>
     );
   } else if (book.isError && !book.data) {
     body = <ErrorState error={book.error} onRetry={book.refetch} className="py-4" />;
@@ -220,7 +216,7 @@ export function MovementPanel({
 
   let body;
   if (movement.isPending) {
-    body = <Bone className="mt-3 h-24" />;
+    body = <LoadingBlock className="mt-3 h-24" />;
   } else if (movement.isError && !movement.data) {
     body = <ErrorState error={movement.error} onRetry={movement.refetch} className="py-4" />;
   } else if (movement.data && !movement.data.available) {

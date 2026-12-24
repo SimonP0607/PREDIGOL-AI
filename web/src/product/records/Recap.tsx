@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { BarChart3 } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { DASH, fmtInt, formatOdds, fmtPct } from "@/lib/i18n/format";
@@ -26,10 +27,10 @@ import { MIN_SAMPLE, enough, marginOf, sampleLine } from "./sample";
 /** The charts' place while they come (UX-364): the outline this block already draws while it reads the records. */
 function ChartsOutline() {
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
+    <Loading className="grid gap-3 lg:grid-cols-2">
       <SkeletonBlock className="h-64" />
       <SkeletonBlock className="h-64" />
-    </div>
+    </Loading>
   );
 }
 

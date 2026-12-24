@@ -12,7 +12,7 @@ import type { PriceFreshness } from "@/lib/api/v1/types_product";
 import { TeamName } from "@/components/football/Logos";
 import { Freshness } from "@/product/shared/Bits";
 import { sectionCodeText } from "@/components/system/sectionCode";
-import { Card, ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { Card, ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { CenterState } from "./context";
 import { fmtDecimal, fmtStat, type FormChip, type ResultLetter, type StatRow } from "./model";
 import { hasPlayerPage } from "./people";
@@ -103,7 +103,7 @@ export function CenterSection<T>({
   empty?: ((status: DataStatus, code: string | null) => ReactNode) | undefined;
   skeleton?: ReactNode;
 }) {
-  if (center.loading) return <>{skeleton ?? <SkeletonBlock className="h-24" />}</>;
+  if (center.loading) return <>{skeleton ?? <LoadingBlock className="h-24" />}</>;
   if (center.error) {
     return <ErrorState error={center.error} onRetry={center.retry} className="py-5" />;
   }

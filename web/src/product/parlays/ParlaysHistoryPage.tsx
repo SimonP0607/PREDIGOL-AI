@@ -15,7 +15,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { ParlayRecordCard } from "@/product/records/ParlayRecordCard";
 import { MyParlays } from "@/product/records/MyPicksPage";
 import { PAGE_TITLE_QUIET } from "@/product/shared/pageTitle";
-import { EmptyState, SkeletonBlock } from "@/product/shared/States";
+import { EmptyState, LoadingBlock } from "@/product/shared/States";
 import { t } from "./parlayHistText";
 
 const DAYS = 7;
@@ -106,7 +106,7 @@ function Ours() {
         </p>
       </div>
       {pending && entries.length === 0 ? (
-        <SkeletonBlock className="h-48 rounded-xl" />
+        <LoadingBlock className="h-48 rounded-xl" />
       ) : shown.length === 0 ? (
         <EmptyState
           title={t(entries.length === 0 ? "parlayhist.none" : "parlayhist.none_filter")}

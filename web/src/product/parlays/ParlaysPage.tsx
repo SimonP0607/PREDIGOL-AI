@@ -29,7 +29,7 @@ import { live } from "@/lib/api/v1/queries";
 import { useAuth, usePreviewParam } from "@/lib/auth/AuthProvider";
 import type { ParlayRecord, RecordKind } from "@/lib/api/v1/types_records";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
-import { Card, ErrorState, PageTitle, SkeletonBlock } from "@/product/shared/States";
+import { Card, ErrorState, PageTitle, LoadingBlock } from "@/product/shared/States";
 import { ShadowToggle } from "@/product/shared/ShadowToggle";
 import { EvaluationNote } from "@/product/records/DailySetBlock";
 import { ParlayRecordCard } from "@/product/records/ParlayRecordCard";
@@ -243,7 +243,7 @@ export function ParlaysPage() {
                 <ErrorState error={board.error} onRetry={() => void board.refetch()} />
               </Card>
             ) : (
-              <SkeletonBlock
+              <LoadingBlock
                 key={kind}
                 className={cn("h-80 rounded-xl", kindVisibility(kind, active))}
               />

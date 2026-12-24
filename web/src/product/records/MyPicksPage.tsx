@@ -4,11 +4,13 @@
  * user saved, and the parlays they built. Profit is in units of one stake: PrediGol handles no
  * money.
  */
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { Bookmark, Download, Layers, LineChart, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { useDebounced } from "@/lib/useDebounced";
+import { Loading } from "@/components/system/Loading";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { DASH, fmtInt, formatOdds, fmtPct, localFixed } from "@/lib/i18n/format";
@@ -37,8 +39,9 @@ import {
   SectionHeader,
   SkeletonBlock,
   errorMessage,
+  LoadingBlock,
 } from "@/product/shared/States";
-import { marketName, selectionLabel } from "@/product/shared/markets";
+import { selectionLabel } from "@/product/shared/markets";
 import { ChipGroup } from "@/product/picks/Controls";
 import { ConfirmAction } from "@/product/shared/Confirm";
 import { EvaluationBadge, OriginLabel, ParlayStatusBadge, RecordState, Units } from "./Badges";
@@ -188,11 +191,11 @@ function Results() {
       />
       {history?.evaluation_mode ? <EvaluationBadge /> : null}
       {q.isPending ? (
-        <div className="grid grid-cols-2 gap-3">
+        <Loading className="grid grid-cols-2 gap-3">
           {HISTORY_GROUPS.map((g) => (
             <SkeletonBlock key={g} className="h-32" />
           ))}
-        </div>
+        </Loading>
       ) : q.isError ? (
         <Card>
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
@@ -534,7 +537,7 @@ function SavedPicks() {
         </>
       ) : null}
       {pages.isPending ? (
-        <SkeletonBlock className="h-40" />
+        <LoadingBlock className="h-40" />
       ) : pages.isError ? (
         <Card>
           <ErrorState error={pages.error} onRetry={() => void pages.refetch()} />
@@ -635,16 +638,6 @@ function dayHeading(day: string, at: string): string {
   const rel = relativeDay(at);
   if (rel) return t(`common.day.${rel}`);
   return day.slice(0, 4) === todayKey().slice(0, 4) ? formatDateLong(at) : formatDateYear(at);
-}
-
-/** A value that follows another after it has stood still for `ms` (the search, while the reader types). */
-function useDebounced<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const id = window.setTimeout(() => setSettled(value), ms);
-    return () => window.clearTimeout(id);
-  }, [value, ms]);
-  return settled;
 }
 
 function UserParlayCard({ parlay }: { parlay: UserParlay }) {
@@ -823,7 +816,7 @@ export function MyParlays() {
         </div>
       </div>
       {q.isPending ? (
-        <SkeletonBlock className="h-40" />
+        <LoadingBlock className="h-40" />
       ) : q.isError ? (
         <Card>
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />

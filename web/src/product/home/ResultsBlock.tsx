@@ -8,6 +8,7 @@
 import { Link } from "@tanstack/react-router";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { History } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { CompetitionTag, Matchup } from "@/components/football/Logos";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -96,19 +97,14 @@ export function ResultsBlock({ query, now }: { query: HomeQuery; now: number }) 
   let body;
   if (query.isPending) {
     body = (
-      <div
-        role="status"
-        aria-busy="true"
-        aria-label={t("common.loading")}
-        className="mt-3 space-y-px"
-      >
+      <Loading className="mt-3 space-y-px">
         {[0, 1].map((i) => (
           <SkeletonBlock
             key={i}
             className="h-[4.5rem] rounded-none first:rounded-t-xl last:rounded-b-xl"
           />
         ))}
-      </div>
+      </Loading>
     );
   } else if (!home) {
     body = (

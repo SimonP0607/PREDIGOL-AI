@@ -5,8 +5,9 @@
  * click of this page leads to Partidos). No maqueta of its own: it is the door to the profiles (maquetas 11-13). Shown only
  * while FBI_PROFILES is on.
  */
+import { useDebounced } from "@/lib/useDebounced";
 import { SECTION_TITLE } from "@/product/shared/pageTitle";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ChevronRight, Globe, Search } from "lucide-react";
@@ -19,7 +20,14 @@ import { intlTag, t } from "@/lib/i18n";
 import { useCountryAliases } from "@/lib/i18n/useCountryAliases";
 import { cn } from "@/lib/utils";
 import { formatKickoff } from "@/lib/time";
-import { Card, EmptyState, PageTitle, SkeletonCards } from "@/product/shared/States";
+import {
+  Card,
+  EmptyState,
+  ErrorState,
+  LoadingBlock,
+  PageTitle,
+  SkeletonCards,
+} from "@/product/shared/States";
 import { REGIONS, regionOf, type Region } from "@/product/competitions/region";
 import { t as tc } from "@/product/competitions/text";
 import { plain } from "@/product/matches/country";
@@ -112,15 +120,6 @@ export function byCountry(list: readonly CompetitionSummary[]): CountryGroup[] {
         (a, b) => (a.tier ?? 9) - (b.tier ?? 9) || a.name.localeCompare(b.name),
       ),
     }));
-}
-
-function useDebounced(value: string, ms = 300): string {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const id = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(id);
-  }, [value, ms]);
-  return v;
 }
 
 const ROW = "flex min-h-12 items-center gap-3 px-4 py-2.5 hover:bg-elevated";
@@ -286,6 +285,10 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
         <section aria-label={t("profiles.teams.results")}>
           {found.isPending ? (
             <SkeletonCards count={1} />
+          ) : found.isError && teamsFound.length === 0 ? (
+            <Card>
+              <ErrorState error={found.error} onRetry={() => void found.refetch()} />
+            </Card>
           ) : teamsFound.length === 0 ? (
             <p className="text-sm text-muted-foreground" data-testid="teams-none">
               {t("profiles.teams.none", { q: term })}
@@ -336,7 +339,13 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
             </Link>
           ) : null}
         </div>
-        {mine.length === 0 ? (
+        {reader && favorites.isPending ? (
+          <LoadingBlock className="h-34 rounded-card" />
+        ) : reader && favorites.isError ? (
+          <Card>
+            <ErrorState error={favorites.error} onRetry={() => void favorites.refetch()} />
+          </Card>
+        ) : mine.length === 0 ? (
           <Card className="p-4">
             <p className="text-sm text-muted-foreground">{t("profiles.teams.mineNone")}</p>
             <Link
@@ -446,6 +455,10 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
         </h2>
         {comps.isPending ? (
           <SkeletonCards count={2} />
+        ) : comps.isError ? (
+          <Card>
+            <ErrorState error={comps.error} onRetry={() => void comps.refetch()} />
+          </Card>
         ) : (
           <div className="space-y-2" data-testid="teams-competitions">
             {regions.map(({ region, countries }, ri) => (

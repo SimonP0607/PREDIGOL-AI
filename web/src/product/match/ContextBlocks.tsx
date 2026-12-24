@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CheckCircle2, Shirt, Swords, TrendingUp, Trophy, UserX } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getLocale, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
 import { tableLabel } from "@/product/shared/rounds";
 import { groupRows, mixedGroups } from "@/product/teams/phaseTable";
@@ -15,7 +15,7 @@ import type { Absence, H2HMatch, Side, StandingLine, TableRow } from "@/lib/api/
 import { PlayerPhoto, TeamName } from "@/components/football/Logos";
 import { usePmReaderSwitches } from "@/lib/auth/AuthProvider";
 import { sectionCodeText } from "@/components/system/sectionCode";
-import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { injuryLabel } from "@/product/shared/injury";
 import { PlayerSummary, SeasonLine } from "./PlayerSummary";
@@ -23,7 +23,7 @@ import { absenceKind, absenceReason, h2hSummary, keyAbsences, lastN, type FormCh
 import { captionLabels } from "./tableLabel";
 import { matchTables } from "@/product/shared/standings";
 import { FullTable, StandingsHead } from "@/product/shared/StandingsTable";
-import { Block, CenterSection, FormChips, MoreButton, PlayerName, SectionNote } from "./ui";
+import { Block, CenterSection, FormChips, MoreButton, SectionNote } from "./ui";
 
 const SIDES: readonly Side[] = ["home", "away"];
 
@@ -89,7 +89,7 @@ function FormList({ chips }: { chips: readonly FormChip[] }) {
 
 function FormBody({ ctx }: { ctx: MatchCtx }) {
   const { center } = ctx;
-  if (center.loading) return <SkeletonBlock className="h-24" />;
+  if (center.loading) return <LoadingBlock className="h-24" />;
   if (center.error)
     return <ErrorState error={center.error} onRetry={center.retry} className="py-5" />;
   const c = center.data;

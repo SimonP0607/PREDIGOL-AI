@@ -31,6 +31,7 @@ import {
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarX2, ChevronRight, Globe2, Layers, RadioTower, SearchX } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { live } from "@/lib/api/v1/queries";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import type { MatchSummary } from "@/lib/api/v1/types";
@@ -138,7 +139,7 @@ function LiveBoardLink() {
 
 function ListSkeleton() {
   return (
-    <div role="status" className="space-y-3" aria-busy="true" aria-label={t("common.loading")}>
+    <Loading className="space-y-3">
       {[4, 3, 5].map((rows, i) => (
         <div key={i} className="rounded-xl border border-border bg-card">
           <div className="flex items-center gap-2 border-b border-border/70 px-3 py-3">
@@ -160,7 +161,7 @@ function ListSkeleton() {
           </div>
         </div>
       ))}
-    </div>
+    </Loading>
   );
 }
 

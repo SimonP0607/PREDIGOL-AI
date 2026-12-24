@@ -7,6 +7,7 @@ import { lazy, Suspense, useEffect, useRef, type KeyboardEvent, type ReactNode }
 import { Link, useParams, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, SearchX, ShieldCheck } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
@@ -15,7 +16,7 @@ import { useAuth, useMatchVizSwitches, useNoPrices } from "@/lib/auth/AuthProvid
 import { bringAhead, onDemand, type OnDemand } from "@/lib/onDemand";
 import { useScrollCue } from "@/lib/scrollCue";
 import { useNamedTab } from "@/lib/useNamedTab";
-import { Card, EmptyState, ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { Card, EmptyState, ErrorState, SkeletonBlock, LoadingBlock } from "@/product/shared/States";
 import { buttonVariants } from "@/components/ui/button";
 import type { MatchCtx, TabKey } from "./context";
 import { MatchHeader } from "./MatchHeader";
@@ -37,10 +38,10 @@ const AdvancedTab = lazy(() => import("./AdvancedTab").then((m) => ({ default: m
 /** What a section shows while its code comes, the first time it is opened. */
 function SectionSkeleton() {
   return (
-    <div role="status" className="space-y-4" aria-busy="true" aria-label={t("common.loading")}>
+    <Loading className="space-y-4">
       <SkeletonBlock className="h-40" />
       <SkeletonBlock className="h-64" />
-    </div>
+    </Loading>
   );
 }
 
@@ -91,15 +92,15 @@ function BackLink() {
 
 function PageSkeleton() {
   return (
-    <div role="status" className="space-y-4" aria-busy="true" aria-label={t("common.loading")}>
+    <Loading className="space-y-4">
       <SkeletonBlock className="h-5 w-24" />
       <Card className="px-4 py-5 sm:px-6">
         <SkeletonBlock className="h-3 w-44" />
-        <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4">
           {[0, 1].map((i) => (
             <div key={i} className={cn("flex flex-col items-center gap-2", i === 1 && "order-3")}>
               <SkeletonBlock className="h-14 w-14 rounded-full" />
-              <SkeletonBlock className="h-4 w-20" />
+              <SkeletonBlock className="h-4 w-20 max-w-full" />
             </div>
           ))}
           <SkeletonBlock className="order-2 h-10 w-24" />
@@ -110,7 +111,7 @@ function PageSkeleton() {
         <SkeletonBlock className="h-72" />
         <SkeletonBlock className="h-72" />
       </div>
-    </div>
+    </Loading>
   );
 }
 
@@ -313,7 +314,7 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
         <div className="space-y-4">
           <BackLink />
           <Card>
-            <ErrorState error={view.error} onRetry={() => void view.refetch()} />
+            <ErrorState page error={view.error} onRetry={() => void view.refetch()} />
           </Card>
         </div>
       );
@@ -351,7 +352,7 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
   let panel: ReactNode;
   if (tab === "advanced")
     panel = auth.showAdmin ? (
-      <Suspense fallback={<SkeletonBlock className="h-64" />}>
+      <Suspense fallback={<LoadingBlock className="h-64" />}>
         <AdvancedTab fixtureId={fixtureId} />
       </Suspense>
     ) : null;

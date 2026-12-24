@@ -11,7 +11,7 @@ import { fmtPct } from "@/lib/i18n/format";
 import { formatKickoff } from "@/lib/time";
 import { Segmented } from "@/components/ui/segmented";
 import { TeamName } from "@/components/football/Logos";
-import { SkeletonBlock, EmptyState } from "@/product/shared/States";
+import { Card, EmptyState, ErrorState, LoadingBlock } from "@/product/shared/States";
 import { API_EXPLORER_DATA } from "../explorer/apiData";
 import { bookLine, bookMarket, compareGrid } from "../explorer/compare";
 import type { RowEnv } from "../explorer/env";
@@ -23,17 +23,16 @@ import { t } from "./oddsPageText";
 
 export type OddsView = "compare" | "movement";
 
-function useMarketInfos(): Map<string, { info: OddsMarketInfo; family: string }> | null {
+function useMarketInfos() {
   const families = API_EXPLORER_DATA.useFamilies(
     { hours: 72, day: null, country: null, competition: null },
     { paused: false, enabled: true },
   );
-  const out = new Map<string, { info: OddsMarketInfo; family: string }>();
-  if (!families.data) return families.isError ? out : null;
-  const list = Array.isArray(families.data.families) ? families.data.families : [];
+  const infos = new Map<string, { info: OddsMarketInfo; family: string }>();
+  const list = Array.isArray(families.data?.families) ? families.data.families : [];
   for (const f of list)
-    for (const m of f.markets) if (!out.has(m.key)) out.set(m.key, { info: m, family: f.key });
-  return out;
+    for (const m of f.markets) if (!infos.has(m.key)) infos.set(m.key, { info: m, family: f.key });
+  return { infos: families.data ? infos : null, families };
 }
 
 function BestOfEach({ env, row }: { env: RowEnv; row: OddsBoardRow }) {
@@ -68,8 +67,10 @@ export function MatchOddsPage({ fixtureId }: { fixtureId: number }) {
   const view: OddsView = search.v === "movement" ? "movement" : "compare";
   const market = PAGE_MARKETS.find((p) => p.key === search.m) ?? PAGE_MARKETS[0]!;
   const match = useQuery(live.matchView(String(fixtureId)));
-  const infos = useMarketInfos();
+  const { infos, families } = useMarketInfos();
   const m = match.data?.data.match;
+  // what could not be asked is said, and asked again; it is not «este partido no tiene cuotas» (UX-443)
+  const failed = !m && match.isError ? match : !infos && families.isError ? families : null;
   const found = infos?.get(market.key);
   const set = (next: { v?: OddsView; m?: string }) =>
     void navigate({
@@ -148,8 +149,8 @@ export function MatchOddsPage({ fixtureId }: { fixtureId: number }) {
             <ChevronRight aria-hidden className="h-4 w-4" />
           </span>
         </Link>
-      ) : (
-        <SkeletonBlock className="h-24 rounded-xl" />
+      ) : match.isError ? null : (
+        <LoadingBlock className="h-24 rounded-xl" />
       )}
       <Segmented
         label={t("oddspage.views")}
@@ -172,8 +173,12 @@ export function MatchOddsPage({ fixtureId }: { fixtureId: number }) {
         options={PAGE_MARKETS.map((p) => ({ value: p.key, label: t(`oddspage.market.${p.word}`) }))}
         testId="match-odds-market"
       />
-      {!infos || !m ? (
-        <SkeletonBlock className="h-56 rounded-xl" />
+      {failed ? (
+        <Card>
+          <ErrorState page={!m} error={failed.error} onRetry={() => void failed.refetch()} />
+        </Card>
+      ) : !infos || !m ? (
+        <LoadingBlock className="h-56 rounded-xl" />
       ) : !env || !row ? (
         <EmptyState title={t("oddspage.noMarket")} />
       ) : view === "compare" ? (

@@ -15,7 +15,15 @@ export type ReadingSectionKey = BaseSectionKey | "key_points" | "value" | "facto
  * The sections of the chronicle, in order: the lead, a paragraph for each side, the head-to-head, the markets to watch (IA-535: counts of
  * matches played, written by the code; only while FBI_NARRATIVE_MARKETS is on) and the risks.
  */
-export type NarrativeSectionKey = "summary" | "home" | "away" | "h2h" | "markets" | "risks";
+export type NarrativeSectionKey =
+  | "summary"
+  | "home"
+  | "away"
+  | "h2h"
+  | "markets"
+  /** What may be expected: the calibrated forecast of the page's conclusion, in words (IA-546; only with FBI_NARRATIVE_OUTLOOK on). */
+  | "outlook"
+  | "risks";
 export type ReadingParam = string | number | boolean | string[] | null;
 
 export interface ReadingFact {

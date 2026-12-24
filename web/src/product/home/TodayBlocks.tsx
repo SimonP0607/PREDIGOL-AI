@@ -10,8 +10,9 @@
  */
 import { Link } from "@tanstack/react-router";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { CalendarDays, ChevronRight, Flag, History, Pencil, Sparkles, Star } from "lucide-react";
+import { CalendarDays, ChevronRight, Flag, Pencil, Sparkles, Star } from "lucide-react";
 import type { ReactNode } from "react";
+import { Loading } from "@/components/system/Loading";
 import { CompetitionTag, Matchup, TeamLogo } from "@/components/football/Logos";
 import { t } from "@/lib/i18n";
 import { formatDate, formatTime, getTimeZone, relativeDay, zoneName } from "@/lib/time";
@@ -70,19 +71,14 @@ function Rows({ children, count, testId }: { children: ReactNode; count: number;
 
 function Pending({ rows = 3 }: { rows?: number }) {
   return (
-    <div
-      role="status"
-      aria-busy="true"
-      aria-label={t("common.loading")}
-      className="mt-3 space-y-px"
-    >
+    <Loading className="mt-3 space-y-px">
       {Array.from({ length: rows }, (_, i) => (
         <SkeletonBlock
           key={i}
           className="h-[4.5rem] rounded-none first:rounded-t-xl last:rounded-b-xl"
         />
       ))}
-    </div>
+    </Loading>
   );
 }
 

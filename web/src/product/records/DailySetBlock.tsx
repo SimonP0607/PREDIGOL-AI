@@ -5,6 +5,7 @@
  * (plan UX, A9: the honest sentence and the reason from the published set's own funnel).
  */
 import { useState, type ComponentProps, type ReactNode } from "react";
+import { Loading } from "@/components/system/Loading";
 import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { Segmented } from "@/components/ui/segmented";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -64,10 +65,7 @@ export function EvaluationNote() {
 /** The shape of what comes: Home's picks are a sliding row on a phone (a card and the edge of the next), the page's a grid. */
 function Skeleton({ count, home = false }: { count: number; home?: boolean }) {
   return (
-    <div
-      role="status"
-      aria-busy="true"
-      aria-label={t("common.loading")}
+    <Loading
       className={
         home
           ? "-mx-4 flex gap-3 overflow-hidden px-4 md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:px-0 @5xl:grid-cols-3"
@@ -80,7 +78,7 @@ function Skeleton({ count, home = false }: { count: number; home?: boolean }) {
           className={home ? "h-72 w-[88%] max-w-[23rem] shrink-0 md:w-auto md:max-w-none" : "h-72"}
         />
       ))}
-    </div>
+    </Loading>
   );
 }
 

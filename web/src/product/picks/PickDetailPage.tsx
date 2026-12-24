@@ -4,6 +4,7 @@
  * and nothing else: every figure is the card's, every line a template of `explanation.ts` over that answer, and a block
  * whose data is missing is not drawn. It asks no new endpoint and computes nothing of the business.
  */
+import { Loading } from "@/components/system/Loading";
 import { MatrixNotes } from "@/product/shared/matrixModules";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -242,13 +243,13 @@ export function PickDetailPage({ pickId }: { pickId: string }) {
       {missing ? (
         <EmptyState page title={t("picks.detail.missing")} body={t("picks.detail.missingBody")} />
       ) : q.isPending ? (
-        <div role="status" aria-busy="true" aria-label={t("common.loading")} className="space-y-3">
+        <Loading className="space-y-3">
           <SkeletonBlock className="h-40" />
           <SkeletonBlock className="h-24" />
           <SkeletonBlock className="h-40" />
-        </div>
+        </Loading>
       ) : q.isError || !e ? (
-        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+        <ErrorState page error={q.error} onRetry={() => void q.refetch()} />
       ) : (
         <Detail e={e} pickId={id} />
       )}

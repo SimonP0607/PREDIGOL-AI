@@ -849,7 +849,7 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
       <MissingPage title={t("profiles.teamMissing")} to="/teams" list={t("nav.teams")} />
     ) : (
       <Card>
-        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+        <ErrorState page error={q.error} onRetry={() => void q.refetch()} />
       </Card>
     );
   const detail = q.data.data;

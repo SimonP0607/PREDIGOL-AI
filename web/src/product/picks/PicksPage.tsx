@@ -12,6 +12,7 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { keepPreviousData, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { ChevronDown, Clock, History, ListFilter, RotateCcw } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { live } from "@/lib/api/v1/queries";
 import { todayKey } from "@/lib/time";
 import type { Envelope } from "@/lib/api/v1/types";
@@ -40,7 +41,6 @@ import { DayStrip } from "@/product/records/DayNav";
 import { PicksSide } from "./PicksSide";
 import { SelectionsTable } from "./SelectionsTable";
 import { noPickLoad } from "@/product/records/noPick";
-import type { Pickable } from "@/product/records/pickable";
 import { Pager } from "@/product/shared/Pager";
 import { usePaged } from "@/product/shared/paging";
 import { groupByMatch, startedState, type StartedState } from "./started";
@@ -342,16 +342,11 @@ function BlockHeader({
 
 function CardsSkeleton({ count, tall = false }: { count: number; tall?: boolean }) {
   return (
-    <div
-      role="status"
-      aria-busy="true"
-      aria-label={t("common.loading")}
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 @5xl:grid-cols-3"
-    >
+    <Loading className="grid grid-cols-1 gap-3 sm:grid-cols-2 @5xl:grid-cols-3">
       {Array.from({ length: count }, (_, i) => (
         <SkeletonBlock key={i} className={tall ? "h-64" : "h-44"} />
       ))}
-    </div>
+    </Loading>
   );
 }
 

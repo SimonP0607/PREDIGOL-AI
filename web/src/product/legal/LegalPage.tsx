@@ -6,6 +6,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { FileText, History } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { v1 } from "@/lib/api/v1/client";
 import type { LegalDocumentName } from "@/lib/api/v1/types_customer";
 import { t, useI18n } from "@/lib/i18n";
@@ -26,21 +27,17 @@ export function LegalPage({ document }: { document: LegalDocumentName }) {
     // The skeleton holds a screen's height (plan PM, PM-14-05; FE-007): measured on a phone, the footer showed under three short
     // lines and the text pushed it away when it arrived - CLS 0.125, «necesita mejora». With the room kept, nothing moves.
     return (
-      <div
-        className="mx-auto min-h-[100dvh] max-w-3xl space-y-3"
-        aria-busy="true"
-        data-testid="legal-pending"
-      >
+      <Loading className="mx-auto min-h-[100dvh] max-w-3xl space-y-3" data-testid="legal-pending">
         <div className="h-8 w-2/3 animate-pulse rounded bg-elevated" />
         <div className="h-4 w-full animate-pulse rounded bg-elevated" />
         <div className="h-4 w-5/6 animate-pulse rounded bg-elevated" />
-      </div>
+      </Loading>
     );
   }
   if (doc.isError) {
     return (
       <Card className="mx-auto max-w-3xl">
-        <ErrorState error={doc.error} onRetry={() => void doc.refetch()} />
+        <ErrorState page error={doc.error} onRetry={() => void doc.refetch()} />
       </Card>
     );
   }

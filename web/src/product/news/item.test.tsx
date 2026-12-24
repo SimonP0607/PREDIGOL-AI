@@ -164,7 +164,10 @@ describe("the page of an item", () => {
       />,
     );
     expect(html).toContain("Titular a1");
-    expect(html).toContain("J. Ramírez está en la lista de convocados.");
+    // the initial stays with its surname (UX-448)
+    expect(html).toContain(
+      '<span class="whitespace-nowrap">J. Ramírez</span> está en la lista de convocados.',
+    );
     expect(html).toContain("Lo esencial");
     expect(html.match(/data-testid="item-level"/g)).toHaveLength(4);
     expect(html).toContain('data-current="true"');

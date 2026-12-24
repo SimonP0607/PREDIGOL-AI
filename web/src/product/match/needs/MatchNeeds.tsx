@@ -6,7 +6,7 @@
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { prefersReducedMotion } from "@/product/shared/motion";
 import { useReading } from "@/product/reading/useReading";
-import { SkeletonBlock } from "@/product/shared/States";
+import { LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "../context";
 
 const Whole = lazy(() => import("./Needs").then((m) => ({ default: m.NeedsBlock })));
@@ -48,7 +48,7 @@ export function MatchNeeds({ ctx, lead = false }: { ctx: MatchCtx; lead?: boolea
   const needs = reading.status === "success" ? reading.envelope.data?.combinations : null;
   if (!needs || !(needs.home ?? needs.away)) return null;
   return (
-    <Suspense fallback={<SkeletonBlock className="h-48" />}>
+    <Suspense fallback={<LoadingBlock className="h-48" />}>
       {lead ? (
         <Lead
           needs={needs}

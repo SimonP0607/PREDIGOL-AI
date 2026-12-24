@@ -284,6 +284,8 @@ export function TableTab({
             <LastSeasonNote of={standings.data.data.season} current={current} what="table" />
             <ProviderTables table={standings.data.data} matches={stageMatches.data?.data ?? []} />
           </>
+        ) : standings.isError && !missing(standings.error) ? (
+          <ErrorState error={standings.error} onRetry={() => void standings.refetch()} />
         ) : (
           <p className="text-sm text-muted-foreground">{t("competitions.table.none")}</p>
         )}
@@ -575,7 +577,7 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
       />
     ) : (
       <Card>
-        <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
+        <ErrorState page error={detail.error} onRetry={() => void detail.refetch()} />
       </Card>
     );
   const c = detail.data.data.competition;
@@ -584,12 +586,14 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
   const hasLeaders =
     !!ref && ref.leaders.status === "ok" && ref.leaders.data.some((l) => l.rows.length > 0);
   // the computed tables are of leagues the provider gives a table of too: a cup with none opens on its matches (IA-508)
-  const hasTable = standings.isPending || !!standings.data?.data;
+  // a question that failed says nothing about the league: its tab stays, with what happened and a way to ask again (UX-443)
+  const unread = (q: { isError: boolean; error: unknown }) => q.isError && !missing(q.error);
+  const hasTable = standings.isPending || unread(standings) || !!standings.data?.data;
   const modules = competitionModules(availability, {
     table: hasTable,
     leaders: hasLeaders,
-    leadersPending: reference.isPending,
-    format: format.isPending || hasFormat(format.data?.data),
+    leadersPending: reference.isPending || unread(reference),
+    format: format.isPending || unread(format) || hasFormat(format.data?.data),
   });
   const tab = chosenTab(search.tab, modules.tabs);
   // a tournament of its own that is over has no season in play (Paraguay's Clausura): the one its data is of (UX-393)
@@ -632,6 +636,10 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
       ) : tab === "format" ? (
         format.data?.data ? (
           <FormatTab data={format.data.data} supercup={c.type === "supercup"} />
+        ) : format.isError ? (
+          <Card>
+            <ErrorState error={format.error} onRetry={() => void format.refetch()} />
+          </Card>
         ) : (
           <SkeletonCards count={2} />
         )

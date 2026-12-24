@@ -13,7 +13,8 @@ import type { StatsEntity, StatsScope, StatsContext } from "@/lib/api/v1/types_s
 import { useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { localFixed } from "@/lib/i18n/format";
-import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
+import { useDebounced } from "@/lib/useDebounced";
+import { Card, EmptyState, ErrorState, LoadingBlock, SkeletonCards } from "@/product/shared/States";
 import { EvidenceChart } from "@/components/analytics/EvidenceChart";
 import { READER_REVIEW } from "@/components/analytics/readerReview";
 import { ChartCard, ChipChoice } from "@/components/analytics/stats/ChartCard";
@@ -40,15 +41,15 @@ function Picker({
   label: string;
   onPick: (id: number) => void;
 }) {
-  const [term, setTerm] = useState("");
-  const teams = useQuery({
-    ...live.teamSearch(term),
-    enabled: kind === "teams" && term.length >= 2,
-  });
+  const [typed, setTyped] = useState("");
+  const term = useDebounced(typed.trim());
+  const asked = term.length >= 2;
+  const teams = useQuery({ ...live.teamSearch(term), enabled: kind === "teams" && asked });
   const players = useQuery({
     ...live.players({ q: term }),
-    enabled: kind === "players" && term.length >= 2,
+    enabled: kind === "players" && asked,
   });
+  const search = kind === "teams" ? teams : players;
   const items =
     kind === "teams"
       ? (teams.data?.data ?? []).map((x) => ({ id: x.id, name: x.name, sub: x.country }))
@@ -59,13 +60,21 @@ function Picker({
         {label}
         <input
           type="search"
-          value={term}
-          onChange={(e) => setTerm(e.target.value)}
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
           className="mt-1 block min-h-11 w-full rounded-xl border border-border bg-elevated px-3 text-sm text-foreground"
           placeholder={kind === "teams" ? t("stats.compareSearch") : t("stats.compareSearchPlayer")}
         />
       </label>
-      {items.length ? (
+      {!asked ? null : search.isPending ? (
+        <LoadingBlock className="h-11 rounded-xl" />
+      ) : search.isError ? (
+        <ErrorState error={search.error} onRetry={() => void search.refetch()} className="py-3" />
+      ) : items.length === 0 ? (
+        <p role="status" className="text-sm text-muted-foreground" data-testid="compare-none">
+          {t("nav.search.none", { q: term })}
+        </p>
+      ) : (
         <ul className="max-h-64 overflow-y-auto rounded-xl border border-border">
           {items.slice(0, 12).map((x) => (
             <li key={x.id}>
@@ -80,7 +89,7 @@ function Picker({
             </li>
           ))}
         </ul>
-      ) : null}
+      )}
     </div>
   );
 }
