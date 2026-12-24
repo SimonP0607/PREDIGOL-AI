@@ -39,7 +39,7 @@ Con eso, las 200 competiciones tienen un nombre propio: ninguna comparte nombre 
 - El dato del partido. La competición sigue guardada con su nombre de catálogo: cambia solo cómo se dice en la frase, así que ninguna crónica se vuelve a pedir al modelo por esto.
 - Las comprobaciones. Ahora reconocen la competición por cualquiera de sus nombres.
 - La web: los nombres son los suyos.
-- La crónica del modelo. Sigue nombrando la competición a su manera; pasarla a estos nombres pide laboratorio y es el siguiente cambio.
+- La crónica del modelo. Seguía nombrando la competición a su manera; pasa a estos nombres en el cambio siguiente (IA-551, `IA_551_EL_MODELO_NOMBRA_LA_COMPETICION.md`), medido en laboratorio.
 
 ## Medido en producción, en solo lectura (24-dic-2026, 12:53 p. m. hora de Colombia)
 
