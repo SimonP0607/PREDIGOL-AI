@@ -61,14 +61,14 @@ describe("what the service worker caches", () => {
     expect(at("/sw.js")).toBe("bypass");
   });
 
-  test("another origin (team logos) and anything that is not a GET are left to the browser", () => {
+  test("another origin, the pictures of teams and players and anything that is not a GET are left to the browser", () => {
     // The fonts are ours since plan UX, A4 (/assets/*.woff2, cached like any static file); another origin stays
     // the browser's.
     expect(at("/assets/ibm-plex-sans-latin-400-normal.woff2")).toBe("static");
     expect(at("/widget.css", "cors", "GET", "https://cdn.example.org")).toBe("bypass");
-    expect(at("/football/teams/33.png", "no-cors", "GET", "https://media.api-sports.io")).toBe(
-      "bypass",
-    );
+    // ours since UX-429, but some 250,000: the browser's own cache keeps the ones it sees
+    expect(at("/media/football/teams/33.png", "no-cors")).toBe("bypass");
+    expect(at("/media/flags/es.svg", "no-cors")).toBe("bypass");
     expect(at("/assets/index.js", "cors", "POST")).toBe("bypass");
   });
 

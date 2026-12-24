@@ -20,6 +20,7 @@ describe("the policy of a page", () => {
     );
     expect(rules.get("script-src")).toBe("'self' 'nonce-bnVtYmVy'");
     expect(rules.get("default-src")).toBe("'self'");
+    expect(rules.get("img-src")).toBe("'self' data: blob:"); // the pictures are ours (UX-429)
     expect(rules.get("object-src")).toBe("'none'");
     expect(rules.get("base-uri")).toBe("'self'");
     expect(rules.get("frame-ancestors")).toBe("'none'");
