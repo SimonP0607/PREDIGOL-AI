@@ -177,6 +177,59 @@ def test_a_technical_word_an_older_result_told_as_the_latest_and_a_rout_that_was
     assert un.ROUT_BY == 3
 
 
+def test_a_judgement_of_the_player_whose_goals_a_sentence_tells_is_refused_and_the_lead_tells_only_its_facts() -> None:
+    """The LAB of 23-dic-2026 (30 real matches): two of the voice's chronicles added «es el jugador de referencia en ataque del equipo»
+    to a player's goals - a place in the side no fact gives (IA-349: the story's player is not even its top scorer); and one lead told
+    how both sides arrived, which the lead's facts do not give, twice - so the match had no chronicle."""
+    scorer = F("P:dossier.players.home", "home", "top_scorer", side="home", team=MU, player="Bruno Fernandes", goals=4, matches=9)
+    voice = un.voiced(inp(facts=(*FACTS, scorer)))
+
+    def why(text: str, *refs: str, lang: str = "es") -> str | None:
+        return un.voice_check(un.SentenceOut(**S(text, *refs)), lang, "home", voice)
+
+    assert why("Bruno Fernandes ha marcado 4 goles en 9 partidos recientes.", "P:dossier.players.home") is None
+    for said in ("Bruno Fernandes ha marcado 4 goles en 9 partidos recientes, y es el jugador de referencia en ataque del equipo.",
+                 "Bruno Fernandes, con 4 goles en 9 partidos recientes, es la principal referencia ofensiva del conjunto.",
+                 "Bruno Fernandes, la principal amenaza del cuadro local, suma 4 goles en 9 partidos recientes.",
+                 "Bruno Fernandes es el hombre gol: 4 tantos en 9 partidos recientes.",
+                 "Bruno Fernandes, pieza clave, ha marcado 4 goles en 9 partidos recientes."):
+        got = why(said, "P:dossier.players.home")
+        assert got is not None and got.endswith("a judgement of the player that no fact gives - tell his goals and matches and stop"), said
+    assert why("Bruno Fernandes is the main threat, with 4 goals in 9 recent matches.", "P:dossier.players.home", lang="en") is not None
+    assert why("Bruno Fernandes has scored 4 goals in 9 recent matches.", "P:dossier.players.home", lang="en") is None
+    assert why("Suma dos victorias seguidas, su principal argumento.", "P:form.home") is None, "no player's goals are told: not this check's"
+    lead = un.VOICE_STYLE[un.VOICE_STYLE.index("- THE LEAD"):un.VOICE_STYLE.index("- NO READING OF YOUR OWN")]
+    assert "It tells ONLY what its own facts give" in lead and "never a clause about how either side arrives" in lead
+    assert "PrediGol adds, in its own sentences, the readings it has measured" in un.SYSTEM_VOICE
+    assert "never «a domicilio»" in un.VOICE_STYLE, "an away match in words every reader takes the same way (7 of 700 sentences said it)"
+
+
+def test_a_stadium_told_by_its_name_is_refused_and_a_club_or_a_ground_without_a_name_is_not() -> None:
+    """No fact names a ground: «en Villa Park» is the model's memory, unchecked. A club whose name is a ground's word, the ground of a
+    side («en el campo del…», «en su estadio») and a name the facts carry stay."""
+    facts = (*FACTS, F("P:results.home.1", "home", "result", side="home", team=MU, order=1, opponent="Stamford", venue="away",
+                       goals_for=3, goals_against=2, outcome="W"),
+             F("P:h2h.meeting.1", "h2h", "h2h_meeting", goals_home=1, goals_away=1))
+    voice = un.voiced(inp(facts=facts))
+
+    def why(text: str, *refs: str, lang: str = "es") -> str | None:
+        return un.voice_check(un.SentenceOut(**S(text, *refs)), lang, "h2h", voice)
+
+    for said in ("El último duelo terminó 1-1 en Villa Park, hace 10 meses.", "El Liverpool visita Molineux como equipo visitante.",
+                 "El último duelo terminó 1-1 en Old Trafford.", "Empataron 1-1 en el Tottenham Hotspur Stadium.",
+                 "El último cruce fue un 1-1 en el estadio Atanasio Girardot.", "Cayó 0-2 en Anfield hace 12 meses."):
+        got = why(said, "P:h2h.meeting.1")
+        assert got is not None and got.startswith("names a stadium ("), said
+    assert why("The last meeting ended 1-1 at Villa Park.", "P:h2h.meeting.1", lang="en") is not None
+    assert why("They drew 1-1 at Old Trafford 10 months ago.", "P:h2h.meeting.1", lang="en") is not None
+    for said in ("El último duelo terminó 1-1 en el campo del Liverpool.", "Empataron 1-1 en su estadio, hace 10 meses.",
+                 "El último duelo terminó 1-1 en el estadio de Liverpool.", "Venció 3-2 en Stamford en su último partido.",
+                 "Venció 3-2 en el campo del Queens Park Rangers.", "Empató 1-1 en Bradford Park Avenue."):
+        assert why(said, "P:h2h.meeting.1") is None, said
+    assert why("They drew 1-1 at Queens Park Rangers.", "P:h2h.meeting.1", lang="en") is None
+    assert "never a stadium's name" in un.VOICE_STYLE
+
+
 # ── the switch ───────────────────────────────────────────────────────────────
 
 def test_off_without_its_word_and_without_a_line_until_the_owner_has_read_the_sample(monkeypatch: pytest.MonkeyPatch) -> None:

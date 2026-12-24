@@ -9423,9 +9423,12 @@ VOICE_STYLE: Final = (
     "equipo», «el conjunto», «el cuadro» and, of TODAY's match only, «el local», «el visitante»; goals are also «tantos» and to concede "
     "is «encajar»; a side's record is «su balance». A result is told with a verb of football and its score, never with the same verb "
     "twice running: «venció 2-0 al Livingston», «se impuso 3-1 en casa al Ayr», «cayó 1-2 ante el Partick Thistle», «perdió 0-1 en su "
-    "visita al Morton», «empató 1-1 con el Hearts», «firmó tablas 0-0 en el campo del Dundee». «Goleó» / \"thrashed\" is said ONLY of a "
-    "win by three goals or more (4-0, 5-1): a 2-0 or a 4-3 is no «goleada». «Viene de…» / «llega tras…» (\"comes off…\") is said ONLY "
-    "of the latest result (order 1). In English: beat, edged, lost to, fell to, drew with.\n"
+    "visita al Morton», «empató 1-1 con el Hearts», «firmó tablas 0-0 en el campo del Dundee». A match away is «como visitante», «fuera de casa», «en su "
+    "visita al…», «en el campo del…»: never «a domicilio», which a reader in America takes for \"at home\"; and a ground is «en casa», "
+    "«en su campo», «en el campo del X»: never a stadium's name («en Villa Park», «visita Molineux»), which no fact gives. «Goleó» / "
+    "\"thrashed\" is "
+    "said ONLY of a win by three goals or more (4-0, 5-1): a 2-0 or a 4-3 is no «goleada». «Viene de…» / «llega tras…» (\"comes "
+    "off…\") is said ONLY of the latest result (order 1). In English: beat, edged, lost to, fell to, drew with.\n"
     "- AN ARGUMENT, NOT A LIST. Sentences lean on each other: «Además», «En cambio», «Sin embargo», «A eso se suma» / \"Besides\", "
     "\"By contrast\", \"However\"; «Por su parte,» / \"For their part,\" ONLY to open the away side's paragraph. You are given the "
     "THREE latest results of each side: tell them, latest first, in one or two sentences; the older ones are already in the count of "
@@ -9439,9 +9442,16 @@ VOICE_STYLE: Final = (
     "themselves («según los datos», «con estadísticas», «en la muestra»): PrediGol adds the chances each side creates and allows at "
     "the end of its paragraph.\n"
     "- THE LEAD is ONE sentence that places the reader in the match, opened as the match_intro fact's [lead_opening] says: host - «X "
-    "recibe a Y en…»; visitor - «Y visita a X en…»; both - «X y Y se miden en…» / «X y Y se enfrentan en…». A second sentence only "
-    "for what the lead's own facts give (the name of a derby, the first leg's score, neutral ground); never one that only announces "
-    "what the paragraphs tell («ambos llegan con balances distintos»).\n"
+    "recibe a Y en…»; visitor - «Y visita a X en…»; both - «X y Y se miden en…» / «X y Y se enfrentan en…». It tells ONLY what "
+    "its own facts give - who hosts whom, the competition and its round - and ends there: never a clause about how either side "
+    "arrives (a run, its form, its place in the table), which is what the paragraphs tell and what the lead's facts do not give: "
+    "«…, en un duelo entre un local sin victorias y un visitante que no pierde» is refused. A second sentence only for what the "
+    "lead's own facts give (the name of a derby, the first leg's score, neutral ground); never one that only announces what the "
+    "paragraphs tell («ambos llegan con balances distintos»).\n"
+    "- NO READING OF YOUR OWN. Tell what a fact gives and stop: never a judgement that no fact states - that a player is «la "
+    "referencia en ataque», «la principal amenaza» / \"the main threat\" (his fact gives his goals in a few matches, nothing more), "
+    "that a side is in «su mejor tramo», that one of the two «ha tenido la mejor parte» of their meetings, that a run «muestra» or "
+    "«confirma» anything. PrediGol adds, in its own sentences, the readings it has measured.\n"
     "- Open each paragraph with its most telling fact, not with the team's name by habit; one idea per sentence of 10 to 340 "
     "characters. Be specific: the opponent and the score of a result, the player and the cause of an absence, the length of a run. No "
     "exclamations, no selling words, no «ALERTA», no emoji. Spanish: natural, neutral, with a decimal comma. Never tell a fact twice: "
@@ -9499,6 +9509,36 @@ VOICE_ROUT: Final[dict[str, re.Pattern[str]]] = {
 }
 """«Goleó», «goleada», "thrashed": said of a win by ``ROUT_BY`` goals or more only."""
 ROUT_BY: Final = 3
+VOICE_ROLE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\breferen(?:cia|te)s?\b|\bamenazas?\b|\bestrellas?\b|\bpilar(?:es)?\b|\btalisman(?:es)?\b|\bhombres? gol\b"
+                     r"|\b(?:principal|mayor|gran|su) peligro\b|\bpeligro (?:ofensivo|en ataque|arriba)\b"
+                     r"|\b(?:la|su|gran|principal) figura\b|\blider (?:ofensivo|del ataque|en ataque|de su ataque)\b"
+                     r"|\b(?:jugador|futbolista|hombre|pieza|delantero|atacante)(?:es|s)? (?:clave|franquicia|determinantes?|decisiv[oa]s?"
+                     r"|importantes?|mas (?:peligros|determinant|decisiv|important|destacad)[a-z]*)\b"
+                     r"|\bprincipal(?:es)? (?:arma|baza|argumento|recurso)s?\b"),
+    "en": re.compile(r"\b(?:main|chief|biggest|key|principal|primary|attacking|focal|go-to|danger) (?:threat|man|player|figure|reference"
+                     r"|point|weapon|outlet|source)\b|\btalisman(?:ic)?\b|\bdanger ?man\b|\bstar (?:man|player|striker|forward)\b"
+                     r"|\bspearhead(?:s|ing)?\b|\bleads? the line\b"),
+}
+"""A judgement of a player in a sentence that tells his goals (it cites a ``top_scorer`` fact): «es la referencia en ataque del equipo»,
+"the main threat". The fact gives his goals in a few recent matches and nothing of his place in the side (IA-349: he is not even the
+team's top scorer). LAB of 23-dic-2026, 30 matches: 2 of the voice's chronicles said it, none of today's."""
+_GROUND_WORD: Final = r"(?:Park|Road|Lane|Stadium|Stadion|Stadio|Arena|Bridge|Cottage|Ground)"
+VOICE_GROUND: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:en|visitan?|visitara|pisan?) (?:el |la )?(?:[A-Z][\w'\u2019.-]* ){1,3}" + _GROUND_WORD + r"\b(?! Rangers| Avenue)"
+                     r"|\b[Ee]stadio [A-Z][\w'\u2019.-]*"),
+    "en": re.compile(r"\b(?:at|visits?|to) (?:the )?(?:[A-Z][\w'\u2019.-]* ){1,3}" + _GROUND_WORD + r"\b(?! Rangers| Avenue)"),
+}
+VOICE_GROUNDS: Final = re.compile(
+    r"\b(?:molineux|anfield|goodison|ibrox|hampden|wembley|parkhead|tynecastle|pittodrie|bernabeu|mestalla|maracana|bombonera|campin"
+    r"|etihad|azteca|velodrome|westfalenstadion|riazor|balaidos|anoeta|montjuic|camp nou|nou camp|san siro|old trafford|san mames"
+    r"|sanchez pizjuan|de kuip|da luz|el sadar|signal iduna|parc des princes|johan cruijff|atanasio girardot|pascual guerrero"
+    r"|stadium of light|theatre of dreams)\b")
+"""A stadium told by its name, with the names the facts carry taken out of the sentence first (a club called Stamford is no
+ground): a name after «en» / «visita» that ends in a ground's word (``VOICE_GROUND``, on the text as written), «estadio» with a
+name, or one of the grounds a model knows by heart (``VOICE_GROUNDS``, on the folded text). No fact of a story names a ground, so
+the name is the model's memory: unchecked, and wrong the day a club moves. LAB of 23-dic-2026, 880 sentences of the voice: «El
+último duelo terminó 1-1 en Villa Park» (twice) and «el Swansea visita Molineux»; none of today's."""
 _VOICE_RESULT: Final = re.compile(r"^P:results\.(?:home|away)\.(\d+)$")
 _MARGIN_KEYS: Final = {"result": ("goals_for", "goals_against"), "h2h_meeting": ("goals_home", "goals_away")}
 
@@ -9506,8 +9546,9 @@ _MARGIN_KEYS: Final = {"result": ("goals_for", "goals_against"), "h2h_meeting": 
 def voice_check(s: SentenceOut, lang: str, section: str, inp: NarrativeInput) -> str | None:
     """IA-540: what the voice adds to the checks of the readers' chronicle - a technical word a reader is not told (``VOICE_NEVER``);
     «viene de…» of a result that is not the side's latest (``VOICE_LATEST``: the sentence cites results, and none of them is the
-    result of order 1); and «goleó» of a match that was won by fewer than ``ROUT_BY`` goals (``VOICE_ROUT``: no result nor meeting
-    the sentence cites has that margin)."""
+    result of order 1); «goleó» of a match that was won by fewer than ``ROUT_BY`` goals (``VOICE_ROUT``: no result nor meeting the
+    sentence cites has that margin); a judgement of the player whose goals the sentence tells (``VOICE_ROLE``); and a stadium
+    told by its name (``VOICE_GROUND``)."""
     folded = fold(s.text)
     if (m := VOICE_NEVER[lang].search(folded)) is not None:
         return f"«{m.group(0)}»: tell a side's results - never the technical word (PrediGol adds the chances it creates and allows)"
@@ -9520,6 +9561,11 @@ def voice_check(s: SentenceOut, lang: str, section: str, inp: NarrativeInput) ->
                    for a, b in [tuple(_whole(f.params.get(k)) for k in _MARGIN_KEYS[f.code])] if a is not None and b is not None]
         if not margins or max(margins) < ROUT_BY:
             return f"«{m.group(0)}» of a match won by fewer than {ROUT_BY} goals: say «venció», «se impuso» / \"beat\""
+    if (m := VOICE_ROLE[lang].search(folded)) is not None and any(f.code == "top_scorer" for f in _facts_cited(s.refs, inp)):
+        return f"«{m.group(0)}»: a judgement of the player that no fact gives - tell his goals and matches and stop"
+    bare = _strip_names(_clean(s.text), inp.names)
+    if (m := VOICE_GROUND[lang].search(bare) or VOICE_GROUNDS.search(fold(bare))) is not None:
+        return f"names a stadium ({m.group(0)!r}), which no fact gives: say «en casa», «en su campo», «en el campo del…» / \"at home\""
     return None
 
 
