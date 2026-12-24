@@ -1212,7 +1212,7 @@ def market_facts(content: Mapping[str, Any]) -> list[Fact]:
     return out
 
 
-def _total(mean: Any, n: int) -> int | None:
+def total_of(mean: Any, n: int) -> int | None:
     """A total of ``n`` matches from the mean the dossier keeps of them (two decimals): the whole number that mean is of, or None when
     it is of none - a figure is told as counted, never rounded into one."""
     if isinstance(mean, bool) or not isinstance(mean, (int, float)) or n <= 0 or mean < 0:
@@ -1229,7 +1229,7 @@ def _market_behind(market: str, blocks: Mapping[str, Mapping[str, Any]], have: M
     for side in SIDES:
         n, block = have[side], blocks[side]
         if market == "goals":
-            pair = (("for", _total(block.get("goals_for"), n)), ("against", _total(block.get("goals_against"), n)))
+            pair = (("for", total_of(block.get("goals_for"), n)), ("against", total_of(block.get("goals_against"), n)))
         else:
             blank, clean = _int(block.get("failed_to_score")), _int(block.get("clean_sheets"))
             pair = (("scored", None if blank is None or not 0 <= blank <= n else n - blank),
