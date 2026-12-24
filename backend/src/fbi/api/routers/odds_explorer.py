@@ -115,7 +115,7 @@ def get_match_odds_book(
 def get_odds_movement(conn: Db, fixture_id: Fixture, market: MarketKey, period: PeriodQ = "FT",
                       line: LineQ = None) -> Envelope[OddsMovement]:
     """The best price of each selection of one line over the stored history, outliers left out: the capture's series for the
-    five classic markets, the price clock's for the 55 extracted types; ``available`` false for the others."""
+    five classic markets, the price clock's for the 56 extracted types; ``available`` false for the others."""
     return odds_explorer.movement(conn, fixture_id, market_key=market, period=period, line=_line(line))
 
 

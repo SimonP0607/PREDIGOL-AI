@@ -28,6 +28,8 @@ from fbi.odds.book import BUILDER_VERSION, JOB, build, held_fixtures, run_book_j
 from fbi.odds.book_taxonomy import book_spec
 from fbi.odds.quote_current import read_in_force
 from fbi.odds.quote_extract import run_extraction
+from fbi.odds.quote_parse import reads_line
+from fbi.odds.quote_taxonomy import spec_for
 from fbi.storage.payload_store import PayloadStore
 from tests.integration.conftest import Seed
 from tests.integration.helpers import must_be_rejected, scalar
@@ -164,7 +166,8 @@ def test_the_book_of_a_match_is_its_answer_in_force_read_back_from_raw(db: psyco
 def test_the_book_agrees_with_the_match_center_on_every_extracted_price(db: psycopg.Connection, seed: Seed,
                                                                         tmp_path: Path) -> None:
     """Plan phase 3, acceptance: for the types ``market.odds_quotes`` holds, the book and ``quote_current`` (what the Match Center
-    shows) give the same price for every bookmaker, selection and line."""
+    shows) give the same price for every bookmaker, selection and line. Of the corners of the first half the history keeps the half
+    lines only (BE-144): the book's other lines of bet 77 are left out of the comparison, as Mercados leaves them out."""
     fixture_id, _ = seeded(db, seed, tmp_path, 840020)
     do_build(db, tmp_path, [fixture_id])
     current = read_in_force(db, fixture_id)
@@ -181,10 +184,13 @@ def test_the_book_agrees_with_the_match_center_on_every_extracted_price(db: psyc
         for group in book[bet_id]["summary"]["lines"]:
             for s in group["sels"]:
                 line = s.get("line", group["line"])
+                if line is not None and not reads_line(spec_for(bet_id), Decimal(str(line))):
+                    continue
                 for bookmaker, odds in s["odds"].items():
                     mine.add((bet_id, s["sel"], 0.0 if line is None else float(line), bookmaker, float(odds)))
     assert mine == theirs
-    assert len(extracted) == 42 and len(theirs) == 571, "the 42 extracted types of the answer, every price of them"
+    assert len(extracted) == 43 and len(theirs) == 601, "the 43 extracted types of the answer, every price of them"
+    assert sum(1 for t in theirs if t[0] == 77) == 30, "the first half's corners, at half lines"
 
 
 def test_after_a_b_a_the_book_reads_a(db: psycopg.Connection, seed: Seed, tmp_path: Path) -> None:

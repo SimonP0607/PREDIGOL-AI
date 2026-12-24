@@ -420,9 +420,11 @@ SELECT fixture_id, market_key, count(DISTINCT bookmaker_id) FROM (
 FAMILY_BOOKS_SQL: Final = """
 SELECT q.fixture_id, d.family, count(DISTINCT q.bookmaker_id)
   FROM market.odds_quotes q JOIN market.market_definitions d ON d.id = q.definition_id
- WHERE q.fixture_id = ANY(%(ids)s) AND d.family = ANY(%(families)s)
+ WHERE q.fixture_id = ANY(%(ids)s) AND d.family = ANY(%(families)s) AND (d.family <> 'corners' OR d.period = 'FT')
  GROUP BY q.fixture_id, d.family
 """
+"""The corners are graded with the rule of the whole match (``SETTLE_MEASURE``: ``corners_ft``): a house that only prices the first half's
+(BE-144) is not a house of that market."""
 
 UPSERT_FACTS_SQL: Final = """
 INSERT INTO analytics.coverage_fixture_facts (fixture_id, competition_season_id, kickoff_at, present, books, settles, rules_version,
