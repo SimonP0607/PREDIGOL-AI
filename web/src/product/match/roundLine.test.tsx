@@ -6,13 +6,17 @@
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { setDisplay } from "@/lib/display";
 import { setLocale } from "@/lib/i18n";
 import { MatchHeader, RoundLine } from "./MatchHeader";
 import { namesSize } from "./model";
 import { phaseCtx, renderPage } from "./phaseFixtures";
 
 setLocale("es");
-afterEach(() => setLocale("es"));
+afterEach(() => {
+  setLocale("es");
+  setDisplay(null); // the hour's format is the module's: a page drawn at 12 h left it so for the next file
+});
 
 const competition = {
   id: 157,
