@@ -239,6 +239,7 @@ export function TeamName({
   reverse = false,
   strong = false,
   wrap = false,
+  yields = false,
 }: {
   name: string;
   logo: string | null | undefined;
@@ -248,12 +249,15 @@ export function TeamName({
   strong?: boolean;
   /** The whole name, wrapping (a card on a phone): never "Gainare Tot…". */
   wrap?: boolean;
+  /** Under 340 px the crest gives its room to the name, so that «Middlesbrough» is whole in a table (UX-430). */
+  yields?: boolean;
 }) {
   return (
     <span
       className={cn(
         "flex min-w-0 items-center gap-2",
         reverse && "flex-row-reverse text-right",
+        yields && "max-[339px]:[&>:first-child]:hidden",
         className,
       )}
     >

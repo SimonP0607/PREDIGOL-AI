@@ -130,10 +130,11 @@ function FormBody({ ctx }: { ctx: MatchCtx }) {
                     size={22}
                     strong
                     wrap
+                    yields
                     className="text-sm"
                   />
                   {withGoals.length > 0 ? (
-                    <p className="mt-0.5 pl-[30px] text-caption text-muted-foreground">
+                    <p className="mt-0.5 pl-[30px] text-caption text-muted-foreground max-[339px]:pl-0">
                       {t("match.form.goals", { scored: gf, conceded: ga })}
                     </p>
                   ) : null}
@@ -380,6 +381,7 @@ function StandingsTable({
                     logo={team.logo_url}
                     size={20}
                     wrap
+                    yields
                     className="min-w-0"
                   />
                 </td>
@@ -444,7 +446,7 @@ function H2HBody({ ctx, rows: all }: { ctx: MatchCtx; rows: H2HMatch[] }) {
     <div className="space-y-3">
       {sum.counted > 0 ? (
         <div>
-          <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="grid grid-cols-3 gap-2 text-center max-[339px]:gap-1">
             {[
               {
                 n: sum.homeWins,
@@ -605,7 +607,12 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
                     data-key-absence={weight}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <PlayerPhoto src={a.photo_url ?? null} name={a.player ?? "?"} size={32} />
+                      <PlayerPhoto
+                        src={a.photo_url ?? null}
+                        name={a.player ?? "?"}
+                        size={32}
+                        className="max-[339px]:hidden"
+                      />
                       <span className="min-w-0">
                         <PlayerSummary
                           name={a.player}

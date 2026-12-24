@@ -134,7 +134,7 @@ export function SquadTable({
             const state = stateOf(p.id);
             return (
               <tr key={p.id} data-testid="squad-row">
-                <th scope="row" className="py-2 pr-2 text-left font-normal">
+                <th scope="row" className="py-2 pr-2 text-left font-normal max-[339px]:pr-0.5">
                   <Link
                     to="/players/$playerId"
                     params={{ playerId: String(p.id) }}

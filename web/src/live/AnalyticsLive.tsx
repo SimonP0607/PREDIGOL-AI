@@ -645,7 +645,7 @@ function MarketTab() {
                 {m.calibration.map((b) => (
                   <TRow key={b.lower}>
                     <TD>
-                      <span className="numeric text-xs">
+                      <span className="numeric whitespace-nowrap text-xs">
                         {localFixed(b.lower * 100, 0)}–{localFixed(b.upper * 100, 0)}%
                       </span>
                     </TD>
