@@ -607,7 +607,7 @@ function CalibrationView({ model }: { model: ModelVersionSummary }) {
         <tbody>
           {bt.calibration.map((b) => (
             <TRow key={b.lower}>
-              <TD className="numeric text-xs">
+              <TD className="numeric whitespace-nowrap text-xs">
                 {Math.round(b.lower * 100)}–{Math.round(b.upper * 100)}%
               </TD>
               <TD align="right">

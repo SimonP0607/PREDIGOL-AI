@@ -325,7 +325,7 @@
     "noBench": "Sin suplentes registrados.",
     "pitchLabel": "Formaciones: {home} {homeFormation}, {away} {awayFormation}",
     "position": {
-      "G": "ARQ",
+      "G": "POR",
       "D": "DEF",
       "M": "MED",
       "F": "DEL"
@@ -1035,7 +1035,7 @@
       "scored_first": "Marcó primero",
       "conceded_first": "Recibió gol primero",
       "goals_for": "Goles marcados",
-      "goals_against": "Goles recibidos",
+      "goals_against": "Goles encajados",
       "xg_for": "Goles esperados (xG)",
       "xg_against": "xG recibido",
       "shots": "Tiros",

@@ -198,6 +198,7 @@ function ZoneBox({
         size={18}
         strong
         wrap
+        yields
         className="min-w-0 text-xs"
       />
       <p className="sr-only">
