@@ -181,7 +181,9 @@ describe("the key figures read from the facts", () => {
           teams={{ home, away, spots: { at, toward: () => null } }}
         />,
       );
-      return [...html.matchAll(/<td [^>]*>(.*?)<\/td>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, ""));
+      return [...html.matchAll(/<td [^>]*>(.*?)<\/td>/g)].map((m) =>
+        m[1]!.split(/<[^>]*>/).join(""),
+      );
     };
     const [won] = keyFigures(reading, { home, away })!.table;
     const { best, worst } = won!.homePlaces!;
