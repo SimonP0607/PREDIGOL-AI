@@ -38,6 +38,7 @@ import {
   hasMarket,
   hasPlayer,
   leagueMatches,
+  leaguesLike,
   limitsOf,
   playerDetail,
   playerSearchable,
@@ -124,7 +125,9 @@ describe("the picker's rules", () => {
       league(5, "Champions", "World"),
       league(6, "LaLiga", "Spain"),
     ]);
-    expect(groups.map((g) => g.country)).toEqual(["Colombia", "Italy", "Spain", null]);
+    // «España» before «Italia»: each country, and its place in the list, in the reader's language (UX-468)
+    expect(groups.map((g) => g.country)).toEqual(["Colombia", "Spain", "Italy", null]);
+    expect(groups.map((g) => g.label)).toEqual(["Colombia", "España", "Italia", null]);
     expect(groups[0]?.leagues.map((l) => l.name)).toEqual(["Liga BetPlay", "Primera B"]);
     expect(groups[3]?.leagues.map((l) => l.name)).toEqual(["Champions", "Libertadores"]);
   });
@@ -133,11 +136,34 @@ describe("the picker's rules", () => {
     const premier = league(2, "Premier League", "England");
     expect(leagueMatches(premier, "premier")).toBe(true);
     expect(leagueMatches(premier, "ENGL")).toBe(true);
+    for (const typed of ["Inglaterra", "inglaterra premier"])
+      expect([typed, leagueMatches(premier, typed)]).toEqual([typed, true]);
+    expect(leagueMatches(league(6, "LaLiga", "Spain"), "españa")).toBe(true);
+    expect(leagueMatches(league(6, "LaLiga", "Spain"), "espana")).toBe(true);
+    expect(leagueMatches(league(7, "Pro League", "Saudi-Arabia"), "arabia saudi")).toBe(true);
     expect(leagueMatches(league(3, "Liga BetPlay"), "betplay")).toBe(true);
     expect(leagueMatches(premier, "serie")).toBe(false);
     expect(leagueMatches(premier, "  ")).toBe(false);
     const c: Choice = { ...EMPTY, leagues: [premier] };
     expect(chosenIn(c, [premier, league(4, "Championship", "England")])).toBe(1);
+  });
+
+  test("a search puts the league called just so first, and the ones of a country last (UX-467)", () => {
+    const list = [
+      league(184, "Copa del Rey de Arabia Saudí", "Saudi-Arabia"),
+      league(173, "Pro League", "Saudi-Arabia"),
+      league(46, "Copa del Rey", "Spain"),
+      league(3, "La Liga", "Spain"),
+      league(276, "Non League Premier - Southern South", "England"),
+      league(1, "Premier League", "England"),
+    ];
+    const found = (q: string, most = 30) => leaguesLike(list, q, most).map((l) => l.id);
+    expect(found("copa del rey")).toEqual([46, 184]);
+    expect(found("Premier")).toEqual([1, 276]);
+    expect(found("españa")).toEqual([46, 3]);
+    expect(found("arabia")).toEqual([184, 173]);
+    expect(found("copa", 1)).toHaveLength(1);
+    expect(found(" ")).toEqual([]);
   });
 
   test("the search as the API folds it: no accents, no case, two letters or more", () => {
@@ -214,6 +240,7 @@ describe("the picker as it renders", () => {
   function render(
     choice: Choice,
     limits = { leagues: 10, teams: 20, players: 20, markets: 5, catalog: 10 },
+    inDialog = false,
   ): string {
     const qc = new QueryClient();
     qc.setQueryData(["me", "favorite-options", ""], {
@@ -223,7 +250,12 @@ describe("the picker as it renders", () => {
     });
     return renderToStaticMarkup(
       <QueryClientProvider client={qc}>
-        <FavoritesPicker choice={choice} limits={limits} onChange={() => undefined} />
+        <FavoritesPicker
+          inDialog={inDialog}
+          choice={choice}
+          limits={limits}
+          onChange={() => undefined}
+        />
       </QueryClientProvider>,
     );
   }
@@ -242,6 +274,18 @@ describe("the picker as it renders", () => {
     expect(html.match(/aria-pressed="false"/g)?.length).toBe(8); // Premier League and the seven markets
     expect(html).toContain("min-h-11");
     expect(html).toContain('for="'); // the search has its label
+  });
+
+  test("a country is named in the reader's language, never as it is stored (UX-468)", () => {
+    const html = render(EMPTY);
+    expect(html).toContain(">Inglaterra</span>");
+    expect(html).not.toContain(">England<");
+  });
+
+  test("its sections follow the title they sit under: h2 on a page, h3 in a dialog (UX-466)", () => {
+    const levels = (html: string) => [...new Set(html.match(/<h\d/g))];
+    expect(levels(render(EMPTY))).toEqual(["<h2"]);
+    expect(levels(render(EMPTY, undefined, true))).toEqual(["<h3"]);
   });
 
   test("at the limit: said before the reader tries, the rest disabled", () => {

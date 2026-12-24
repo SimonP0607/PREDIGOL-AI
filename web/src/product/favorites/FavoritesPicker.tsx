@@ -15,7 +15,7 @@
  * reaches everything: the toggles are buttons (Space or Enter) that say their state (aria-pressed), a country opens with
  * Enter, and the search says what it found.
  */
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Check, ChevronDown, Loader2, Plus, Search, X } from "lucide-react";
 import { CompetitionLogo, CountryFlag, TeamLogo } from "@/components/football/Logos";
@@ -27,6 +27,7 @@ import { t } from "@/lib/i18n";
 import { useCountryAliases } from "@/lib/i18n/useCountryAliases";
 import { fieldVariants } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
+import { countryLabel } from "@/product/matches/country";
 import { marketName } from "@/product/shared/markets";
 import { ErrorState } from "@/product/shared/States";
 import {
@@ -38,7 +39,7 @@ import {
   hasMarket,
   hasPlayer,
   hasTeam,
-  leagueMatches,
+  leaguesLike,
   playerDetail,
   playerSearchable,
   searchable,
@@ -54,6 +55,29 @@ import {
 } from "./model";
 import { catalogKeyName } from "./catalogName";
 import { t as tb } from "./myBooksText";
+
+/**
+ * The level of the picker's sections: under a page's title (the welcome, the profile) they are its h2; in a dialog, whose title is
+ * an h2, its h3. A screen reader's list of headings never skips one.
+ */
+const Level = createContext<"h2" | "h3">("h2");
+
+function SectionTitle({
+  id,
+  className,
+  children,
+}: {
+  id?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const Heading = useContext(Level);
+  return (
+    <Heading id={id} className={cn("text-title", className)}>
+      {children}
+    </Heading>
+  );
+}
 
 function useDebounced<T>(value: T, ms: number): T {
   const [settled, setSettled] = useState(value);
@@ -112,13 +136,21 @@ function Toggle({
   );
 }
 
-function LeagueName({ league }: { league: CompetitionBadge }) {
+/** `withCountry`: in a search, where the four «Premier League» would be one and the same; under the name, as a player's club is. */
+function LeagueName({
+  league,
+  withCountry = false,
+}: {
+  league: CompetitionBadge;
+  withCountry?: boolean;
+}) {
+  const country = withCountry ? countryLabel(league.country, null) : null;
   return (
     <>
       <span aria-hidden className="contents">
         <CompetitionLogo src={league.logo_url} name={league.name} size={18} />
       </span>
-      <span className="min-w-0 truncate">{league.name}</span>
+      <NameAndDetail name={league.name} detail={country} />
     </>
   );
 }
@@ -135,10 +167,14 @@ function TeamName({ team }: { team: TeamBadge }) {
 }
 
 function PlayerName({ player }: { player: PlayerBadge }) {
-  const detail = playerDetail(player);
+  return <NameAndDetail name={player.name} detail={playerDetail(player)} />;
+}
+
+/** A name, and under it what tells it from another of the same name. */
+function NameAndDetail({ name, detail }: { name: string; detail: string | null }) {
   return (
     <span className="flex min-w-0 flex-col items-start text-left leading-tight">
-      <span className="max-w-full truncate">{player.name}</span>
+      <span className="max-w-full truncate">{name}</span>
       {detail ? (
         <span className="max-w-full truncate text-caption font-normal text-muted-foreground">
           {detail}
@@ -176,9 +212,7 @@ function Chosen({ choice, limits, onChange }: Props) {
   return (
     <section aria-labelledby="fav-chosen" data-testid="fav-chosen">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 id="fav-chosen" className="text-title">
-          {t("onboarding.picker.chosen")}
-        </h3>
+        <SectionTitle id="fav-chosen">{t("onboarding.picker.chosen")}</SectionTitle>
         {/* The counts say so only when a limit is near (AP-B04): 2 of 10 is noise, 8 of 10 is a warning. */}
         {nearLimit(choice, limits) ? (
           <p className="numeric text-caption text-muted-foreground" data-testid="fav-counts">
@@ -328,9 +362,7 @@ function MarketToggles({ choice, limits, onChange }: Props) {
   const atLimit = full(choice, limits).markets;
   return (
     <section aria-labelledby="fav-markets" data-testid="fav-markets">
-      <h3 id="fav-markets" className="text-title">
-        {t("onboarding.picker.markets")}
-      </h3>
+      <SectionTitle id="fav-markets">{t("onboarding.picker.markets")}</SectionTitle>
       <p className="mt-0.5 text-caption text-muted-foreground">
         {t("onboarding.picker.marketsHelp")}
       </p>
@@ -383,9 +415,7 @@ function BookToggles({
   return (
     <section aria-labelledby="fav-books" data-testid="fav-books">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 id="fav-books" className="text-title">
-          {tb("mybooks.title")}
-        </h3>
+        <SectionTitle id="fav-books">{tb("mybooks.title")}</SectionTitle>
         <span className="numeric text-caption text-muted-foreground" data-testid="fav-books-count">
           {tb("mybooks.count", { n: books.length, max })}
         </span>
@@ -430,7 +460,8 @@ function LeagueToggles({
   choice,
   limits,
   onChange,
-}: Props & { leagues: readonly CompetitionBadge[] }) {
+  withCountry = false,
+}: Props & { leagues: readonly CompetitionBadge[]; withCountry?: boolean }) {
   const atLimit = full(choice, limits).leagues;
   return (
     <ul className="flex flex-wrap gap-2">
@@ -444,7 +475,7 @@ function LeagueToggles({
               onClick={() => onChange(toggleLeague(choice, l, limits))}
               testId="fav-league"
             >
-              <LeagueName league={l} />
+              <LeagueName league={l} withCountry={withCountry} />
             </Toggle>
           </li>
         );
@@ -462,9 +493,7 @@ function useFavoriteSearch(leagues: readonly CompetitionBadge[], q: string, sett
   const aliased = useQueries({
     queries: aliases.map((a) => ({ ...live.favoriteOptions(a), enabled: ready })),
   });
-  const matching = searchable(q)
-    ? leagues.filter((l) => leagueMatches(l, q)).slice(0, LEAGUE_RESULTS)
-    : [];
+  const matching = searchable(q) ? leaguesLike(leagues, q, LEAGUE_RESULTS) : [];
   const teams = ready
     ? merge(
         found.data?.teams ?? [],
@@ -507,8 +536,14 @@ function Results({ search, choice, limits, onChange }: Props & { search: Search 
     <div className="space-y-4" data-testid="fav-results">
       {matching.length > 0 ? (
         <section aria-label={t("onboarding.picker.leagues")} data-testid="fav-league-results">
-          <h3 className="mb-1.5 text-title">{t("onboarding.picker.leagues")}</h3>
-          <LeagueToggles leagues={matching} choice={choice} limits={limits} onChange={onChange} />
+          <SectionTitle className="mb-1.5">{t("onboarding.picker.leagues")}</SectionTitle>
+          <LeagueToggles
+            withCountry
+            leagues={matching}
+            choice={choice}
+            limits={limits}
+            onChange={onChange}
+          />
         </section>
       ) : null}
       {ready && found.isError ? (
@@ -516,7 +551,7 @@ function Results({ search, choice, limits, onChange }: Props & { search: Search 
       ) : null}
       {teams.length > 0 ? (
         <section aria-label={t("onboarding.picker.teams")} data-testid="fav-team-results">
-          <h3 className="mb-1.5 text-title">{t("onboarding.picker.teams")}</h3>
+          <SectionTitle className="mb-1.5">{t("onboarding.picker.teams")}</SectionTitle>
           <ul className="flex flex-wrap gap-2">
             {teams.map((tm) => {
               const on = hasTeam(choice, tm.id);
@@ -550,7 +585,7 @@ function Results({ search, choice, limits, onChange }: Props & { search: Search 
       ) : null}
       {players.length > 0 ? (
         <section aria-label={t("onboarding.picker.players")} data-testid="fav-player-results">
-          <h3 className="mb-1.5 text-title">{t("onboarding.picker.players")}</h3>
+          <SectionTitle className="mb-1.5">{t("onboarding.picker.players")}</SectionTitle>
           <ul className="flex flex-wrap gap-2">
             {players.map((p) => {
               const on = hasPlayer(choice, p.id);
@@ -583,12 +618,10 @@ function Browse({
 }: Props & { leagues: readonly CompetitionBadge[] }) {
   return (
     <section aria-labelledby="fav-browse" data-testid="fav-leagues">
-      <h3 id="fav-browse" className="text-title">
-        {t("onboarding.picker.byCountry")}
-      </h3>
+      <SectionTitle id="fav-browse">{t("onboarding.picker.byCountry")}</SectionTitle>
       <div className="card-surface mt-2 divide-y divide-border overflow-hidden rounded-card">
         {byCountry(leagues).map((group) => {
-          const name = group.country ?? t("onboarding.picker.international");
+          const name = group.label ?? t("onboarding.picker.international");
           const picked = chosenIn(choice, group.leagues);
           return (
             <details
@@ -635,7 +668,16 @@ function Browse({
   );
 }
 
-export function FavoritesPicker({ choice, limits, onChange }: Props) {
+/** `inDialog`: under a dialog's title instead of a page's (see `Level`). */
+export function FavoritesPicker({ inDialog = false, ...props }: Props & { inDialog?: boolean }) {
+  return (
+    <Level.Provider value={inDialog ? "h3" : "h2"}>
+      <Picker {...props} />
+    </Level.Provider>
+  );
+}
+
+function Picker({ choice, limits, onChange }: Props) {
   const id = useId();
   const [text, setText] = useState("");
   const q = text.trim();

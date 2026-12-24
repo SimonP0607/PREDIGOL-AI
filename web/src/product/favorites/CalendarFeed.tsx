@@ -34,9 +34,9 @@ export function CalendarFeed() {
       data-testid="calendar-feed"
     >
       <div className="space-y-1">
-        <h3 id="calendar-feed-title" className="text-sm font-semibold">
+        <h2 id="calendar-feed-title" className="text-sm font-semibold">
           {t("calendarfeed.title")}
-        </h3>
+        </h2>
         <p className="text-xs text-muted-foreground">{t("calendarfeed.help")}</p>
       </div>
       {feed.data ? (

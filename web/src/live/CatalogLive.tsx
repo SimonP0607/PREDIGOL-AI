@@ -11,6 +11,7 @@ import { FilterBar, SearchFilter, SegmentedTabs } from "@/components/system/Filt
 import { useLiveQuery } from "@/components/system/dataSourcesContext";
 import { ApiErrorNotice, Nullable, SectionView, StatusNotice } from "@/components/system/LiveState";
 import { live } from "@/lib/api/v1/queries";
+import { holds } from "@/lib/fold";
 import { int } from "@/lib/format";
 import { utcDate, utcDateTime } from "./format";
 import { FixtureLink, ScoreText, StatusGroupBadge } from "./shared";
@@ -50,11 +51,10 @@ export function CompetitionsLive() {
   const list = useLiveQuery(live.competitions);
 
   const all = list.data?.data ?? [];
-  const q = term.trim().toLowerCase();
   const rows = all.filter((c) => {
     if (scope === "Tracked" && !c.is_tracked) return false;
     if (scope === "With fixtures" && c.fixtures === 0) return false;
-    return !q || `${c.name} ${c.country ?? ""}`.toLowerCase().includes(q);
+    return holds(`${c.name} ${c.country ?? ""}`, term);
   });
 
   return (

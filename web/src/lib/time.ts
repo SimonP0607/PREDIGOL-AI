@@ -6,6 +6,7 @@
  * decides how an instant is SHOWN and which instants make up "today".
  */
 import { getDisplay } from "@/lib/display";
+import { holds } from "@/lib/fold";
 import { getLocale, intlTag, translate } from "@/lib/i18n";
 
 let zone = "UTC";
@@ -45,6 +46,31 @@ export function listTimeZones(): string[] {
     ? zones
     : ["UTC", "Europe/Madrid", "America/Bogota", "America/New_York"];
   return base.includes("UTC") ? base : ["UTC", ...base];
+}
+
+const longNames = new Map<string, string>();
+/** «hora estándar de Colombia»: kept as words, not as one more formatter for each of the 420 zones. */
+function longName(tz: string): string {
+  const key = `${intlTag()}|${tz}`;
+  let name = longNames.get(key);
+  if (name === undefined) {
+    name =
+      new Intl.DateTimeFormat(intlTag(), { timeZone: tz, timeZoneName: "long" })
+        .formatToParts(new Date())
+        .find((p) => p.type === "timeZoneName")?.value ?? "";
+    longNames.set(key, name);
+  }
+  return name;
+}
+
+/**
+ * The zones that answer what was typed: by their city, with or without its accents («Bogotá», «buenos aires»,
+ * «America/Bogota»), or, when no city does, by the name the zone has in the reader's language («Colombia»).
+ */
+export function findTimeZones(zones: readonly string[], typed: string): readonly string[] {
+  const words = typed.replace(/[/_]/g, " ");
+  const byCity = zones.filter((z) => holds(z.replace(/[/_]/g, " "), words));
+  return byCity.length > 0 ? byCity : zones.filter((z) => holds(longName(z), words));
 }
 
 const cache = new Map<string, Intl.DateTimeFormat>();

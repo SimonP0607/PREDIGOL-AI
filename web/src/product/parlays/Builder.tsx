@@ -105,7 +105,7 @@ export function ParlayBuilder() {
         <Field label={t("parlays.builder.markets")}>
           <MarketChips value={form.markets} onChange={(markets) => set({ markets })} />
         </Field>
-        <div className="grid gap-4 lg:grid-cols-[auto_1fr]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[auto_1fr]">
           <Field label={t("parlays.builder.competitions")}>
             <CompetitionsPicker
               value={form.competitions}

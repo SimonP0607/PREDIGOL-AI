@@ -10,6 +10,7 @@ import { setLocale } from "@/lib/i18n";
 import {
   dayBounds,
   dayKey,
+  findTimeZones,
   formatDateTime,
   formatKickoff,
   formatTime,
@@ -208,5 +209,29 @@ describe("the reader's clock (decision 8): how an hour is written, never the hou
       setDisplay(null);
     }
     expect(formatTime(at, "America/Bogota")).toBe("14:31");
+  });
+});
+
+describe("the zone a reader looks for (UX-467)", () => {
+  const ZONES = [
+    "UTC",
+    "America/Argentina/Buenos_Aires",
+    "America/Bogota",
+    "America/New_York",
+    "Asia/Colombo",
+    "Europe/Madrid",
+  ];
+
+  test("by its city, with its accent as a phone writes it or without it, and as it is stored", () => {
+    for (const typed of ["Bogotá", "bogota", " BOGOTA ", "America/Bogota", "america bogotá"])
+      expect([typed, findTimeZones(ZONES, typed)]).toEqual([typed, ["America/Bogota"]]);
+    expect(findTimeZones(ZONES, "buenos aires")).toEqual(["America/Argentina/Buenos_Aires"]);
+    expect(findTimeZones(ZONES, "")).toEqual(ZONES);
+  });
+
+  test("or by its name in the reader's language when no city answers; nothing, when nothing does", () => {
+    setLocale("es");
+    expect(findTimeZones(ZONES, "Colombia")).toEqual(["America/Bogota"]);
+    expect(findTimeZones(ZONES, "zzqx")).toEqual([]);
   });
 });

@@ -213,11 +213,12 @@ function LegRow({
           to="/matches/$fixtureId"
           params={params}
           onClick={onLeave}
-          aria-label={t("records.slip.openMatchLabel", { match })}
           data-testid="slip-open-match"
           className={LEG_LINK}
         >
+          {/* its name starts with the words on it: who speaks to the phone says «Abrir partido» (WCAG 2.5.3) */}
           {t("records.slip.openMatch")}
+          <span className="sr-only">: {match}</span>
           <ChevronRight aria-hidden className="h-3.5 w-3.5" />
         </Link>
         <Link
@@ -225,11 +226,11 @@ function LegRow({
           params={params}
           hash={ANALYSIS_HASH}
           onClick={onLeave}
-          aria-label={t("records.slip.viewAnalysisLabel", { match })}
           data-testid="slip-view-analysis"
           className={LEG_LINK}
         >
           {t("records.slip.viewAnalysis")}
+          <span className="sr-only">: {match}</span>
           <ChevronRight aria-hidden className="h-3.5 w-3.5" />
         </Link>
       </div>

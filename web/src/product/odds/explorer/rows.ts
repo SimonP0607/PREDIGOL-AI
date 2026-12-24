@@ -6,7 +6,7 @@
 import { t } from "@/lib/i18n";
 import { toNumber } from "@/lib/i18n/format";
 import { dayKey, formatRelative, formatTime } from "@/lib/time";
-import { fold } from "@/product/matches/model";
+import { fold } from "@/lib/fold";
 import type { ExplorerFilters } from "./state";
 import type {
   BoardSort,

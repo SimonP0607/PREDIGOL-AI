@@ -64,9 +64,9 @@ function MyBooks({ view }: { view: FavoritesView }) {
   if (books.length === 0) return null;
   return (
     <section aria-labelledby="my-books" className="space-y-2" data-testid="my-books">
-      <h3 id="my-books" className="text-sm font-semibold">
+      <h2 id="my-books" className="text-sm font-semibold">
         {tb("mybooks.title")}
-      </h3>
+      </h2>
       <ul className="flex flex-wrap gap-1.5">
         {books.map((b) => (
           <li
@@ -104,9 +104,9 @@ function TeamBells({ view }: { view: FavoritesView }) {
   }
   return (
     <section aria-labelledby="team-bells" className="space-y-2" data-testid="team-bells">
-      <h3 id="team-bells" className="text-sm font-semibold">
+      <h2 id="team-bells" className="text-sm font-semibold">
         {t("onboarding.panel.bellsTitle")}
-      </h3>
+      </h2>
       <p className="text-xs text-muted-foreground">{t("onboarding.panel.bellsHelp")}</p>
       <ul className="divide-y divide-border rounded-control border border-border">
         {view.teams.map((tm) => {
