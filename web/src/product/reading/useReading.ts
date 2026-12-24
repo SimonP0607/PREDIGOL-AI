@@ -37,3 +37,10 @@ export function useReading(
   if (q.isError) return { status: "error", error: q.error, retry: () => void q.refetch() };
   return { status: "success", envelope: envelope ?? q.data };
 }
+
+/** Does the match have its chronicle written? Asked for only when something hangs on it (UX-459). */
+export function useHasChronicle(fixtureId: string, ask: boolean): boolean {
+  const preview = usePreviewParam();
+  const q = useQuery({ ...live.matchReading(fixtureId, preview), enabled: ask });
+  return ask && Boolean(q.data?.data?.narrative);
+}

@@ -135,6 +135,13 @@ export function sectionsFor(admin: boolean, tabs: readonly TabKey[] = BASE_TABS)
   return admin ? [...tabs, "advanced"] : [...tabs];
 }
 
+/** PrediGol computed no probability for the match result, in a competition C-16 grades C or D for it. */
+export function withoutForecast(availability: Pick<MatchAvailability, "markets"> | null): boolean {
+  const result = availability?.markets.find((m) => m.key === "1X2" || m.matrix_market === "1X2");
+  const level = result ? present(result.level) : null;
+  return result !== undefined && !result.prob_computed && (level === "C" || level === "D");
+}
+
 /**
  * The tabs of a match read from C-16 (plan PM, PM-14-02, láminas I01 and I04; UX-177), only with `FBI_MATCH_COVERAGE` on: the same
  * six in the same order, less the ones that would open on nothing in this competition - never one that has something to show.
@@ -142,7 +149,8 @@ export function sectionsFor(admin: boolean, tabs: readonly TabKey[] = BASE_TABS)
  *    C-16 grades the line-ups D (the competition does not deliver them; C still shows the line-up alone).
  *  - Mercados: gone when no market exists for the match in C-16 and the page holds no price for it either.
  *  - Análisis: gone when PrediGol computed no probability for the match result and C-16 grades that market C or D (lámina I04:
- *    «sin probabilidad de PrediGol» in C and D); a market C-16 does not list leaves it.
+ *    «sin probabilidad de PrediGol» in C and D), unless the match has its chronicle, which is read whole there (UX-459); a market
+ *    C-16 does not list leaves it.
  * Resumen, Estadísticas and Noticias always stay: the result, the events and the table are in every level.
  * Without C-16 (off, or not answered) the six, as always.
  */
@@ -153,6 +161,8 @@ export function tabsForCoverage(
     noPrices?: boolean;
     /** The match was played (finished, awaiting its result or abandoned): its line-up is known to exist or not. */
     played?: boolean;
+    /** The match has its chronicle written. */
+    chronicle?: boolean;
   },
 ): TabKey[] {
   const noPrices = opts.noPrices === true;
@@ -160,10 +170,7 @@ export function tabsForCoverage(
   const lineups = availability.blocks.find((b) => b.key === "lineups");
   const lineupsLevel = lineups && lineups.reason !== "sin_medir" ? present(lineups.level) : null;
   const anyMarket = availability.markets.some((m) => m.exists);
-  const result = availability.markets.find((m) => m.key === "1X2" || m.matrix_market === "1X2");
-  const resultLevel = result ? present(result.level) : null;
-  const noReading =
-    result !== undefined && !result.prob_computed && (resultLevel === "C" || resultLevel === "D");
+  const noReading = withoutForecast(availability) && opts.chronicle !== true;
   return BASE_TABS.filter((tab) => {
     if (noPrices && PRICE_TABS.includes(tab)) return false;
     if (tab === "lineups") {

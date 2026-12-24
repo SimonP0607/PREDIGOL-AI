@@ -17,7 +17,7 @@ import { setLocale } from "@/lib/i18n";
 import type { MatchCtx } from "./context";
 import { StatsTab } from "./StatsTab";
 import { blockAllows, blockLevel, type MatchBlockKey } from "./stats/coverage";
-import { tabsFor, tabsForCoverage } from "./useMatchTab";
+import { tabsFor, tabsForCoverage, withoutForecast } from "./useMatchTab";
 import e2e from "./fixtures/matriz_e2e.json";
 
 setLocale("es");
@@ -276,6 +276,12 @@ describe("the tabs (lámina I04)", () => {
     ]);
     // a price on the page keeps Mercados: nothing with something to show is taken away
     expect(tabsForCoverage(CASES.D.match, { pricesShown: true })).toContain("markets");
+  });
+  test("a chronicle keeps Análisis at D: it is read whole there, and only then is it asked for (UX-459)", () => {
+    const tabs = tabsForCoverage(CASES.D.match, { pricesShown: false, chronicle: true });
+    expect(tabs).toEqual(["summary", "analysis", "stats", "lineups", "news"]);
+    expect(LEVELS.map((l) => withoutForecast(CASES[l].match))).toEqual([false, false, false, true]);
+    expect(withoutForecast(null)).toBe(false);
   });
 });
 
