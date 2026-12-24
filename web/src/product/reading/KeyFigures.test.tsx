@@ -172,6 +172,28 @@ describe("the key figures read from the facts", () => {
     expect(heads[3]).toContain(away);
   });
 
+  test("a result says its points and its place, and the spot only when the whole range is it (UX-451, lámina P04)", () => {
+    const { reading, home, away } = match(4);
+    const cells = (at: (rank: number) => string | null) => {
+      const html = renderToStaticMarkup(
+        <KeyFiguresView
+          reading={reading}
+          teams={{ home, away, spots: { at, toward: () => null } }}
+        />,
+      );
+      return [...html.matchAll(/<td [^>]*>(.*?)<\/td>/g)].map((m) =>
+        m[1]!.split(/<[^>]*>/).join(""),
+      );
+    };
+    const [won] = keyFigures(reading, { home, away })!.table;
+    const { best, worst } = won!.homePlaces!;
+    const said = `${won!.homePoints} pts · ${best === worst ? `${best}.º` : `${best}.º a ${worst}.º`}`;
+    expect(cells(() => null)[0]).toBe(said);
+    expect(cells(() => "Europa League")[0]).toBe(`${said} · Europa League`);
+    // a range that crosses two spots names none
+    if (best !== worst) expect(cells((r) => `Copa ${r}`)[0]).toBe(said);
+  });
+
   test("a side's missing figure leaves its place empty, never invented", () => {
     const { reading, home, away } = match(3);
     const only = {

@@ -1814,7 +1814,8 @@
     "ifHomeWin": "Si gana {team}",
     "ifDraw": "Si empatan",
     "ifAwayWin": "Si gana {team}",
-    "pointsPlaces": "{points} pts · {places}"
+    "points": "{points} pts",
+    "rankRange": "{best}.º a {worst}.º"
   },
   "carousel": {
     "role": "carrusel",

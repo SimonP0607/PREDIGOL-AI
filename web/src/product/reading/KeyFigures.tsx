@@ -153,24 +153,43 @@ function scenarioLabel(s: TableScenario, f: Figures): string {
   });
 }
 
-function placesText(p: { best: number; worst: number }, spots: SpotMap): string {
-  const text =
-    p.best === p.worst
-      ? t("match.facts.places.one", { best: p.best })
-      : t("match.facts.places.range", { best: p.best, worst: p.worst });
-  // the spot those places are (Champions, Europa, Conference...), only when the whole range is the same one
-  const spot = spots.at(p.best);
-  return spot && spot === spots.at(p.worst) ? `${text} · ${spot}` : text;
-}
-
-function pointsPlaces(
-  points: number,
-  p: { best: number; worst: number } | null,
-  spots: SpotMap,
-): string {
-  return p
-    ? t("match.keyFigures.pointsPlaces", { points, places: placesText(p, spots) })
-    : `${points}`;
+/**
+ * What a result would leave a side with (lámina P04): its points, its place, and the spot that place is (Champions, Europa,
+ * Conference...) only when the whole range is the same one - under them on a phone, where a line of the three broke anywhere.
+ */
+function Outcome({
+  points,
+  places,
+  spots,
+}: {
+  points: number;
+  places: { best: number; worst: number } | null;
+  spots: SpotMap;
+}) {
+  const spot = places && spots.at(places.best);
+  return (
+    <>
+      <span className="whitespace-nowrap font-semibold">
+        {t("match.keyFigures.points", { points })}
+      </span>
+      {places ? (
+        <>
+          {" · "}
+          <span className="whitespace-nowrap">
+            {places.best === places.worst
+              ? t("match.keyFigures.rankValue", { rank: places.best })
+              : t("match.keyFigures.rankRange", { best: places.best, worst: places.worst })}
+          </span>
+        </>
+      ) : null}
+      {places && spot && spot === spots.at(places.worst) ? (
+        <span className="max-sm:block max-sm:text-xs max-sm:text-muted-foreground">
+          <span className="max-sm:hidden"> · </span>
+          {spot}
+        </span>
+      ) : null}
+    </>
+  );
 }
 
 export function KeyFiguresView({
@@ -237,7 +256,7 @@ export function KeyFiguresView({
             <table className="w-full min-w-[20rem] text-left text-[0.8125rem] leading-snug">
               <thead>
                 <tr className="align-bottom text-xs">
-                  <th scope="col" className="px-3 py-2">
+                  <th scope="col" className="w-[26%] px-3 py-2">
                     <span className="sr-only">{t("match.keyFigures.tableTitle")}</span>
                   </th>
                   <th scope="col" className="px-2 py-2 font-semibold">
@@ -255,10 +274,18 @@ export function KeyFiguresView({
                       {scenarioLabel(s, figures)}
                     </th>
                     <td className="numeric px-2 py-2">
-                      {pointsPlaces(s.homePoints, s.homePlaces, teams?.spots ?? NO_SPOTS)}
+                      <Outcome
+                        points={s.homePoints}
+                        places={s.homePlaces}
+                        spots={teams?.spots ?? NO_SPOTS}
+                      />
                     </td>
                     <td className="numeric px-3 py-2">
-                      {pointsPlaces(s.awayPoints, s.awayPlaces, teams?.spots ?? NO_SPOTS)}
+                      <Outcome
+                        points={s.awayPoints}
+                        places={s.awayPlaces}
+                        spots={teams?.spots ?? NO_SPOTS}
+                      />
                     </td>
                   </tr>
                 ))}
