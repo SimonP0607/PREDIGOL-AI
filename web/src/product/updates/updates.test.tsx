@@ -19,7 +19,7 @@ import {
 import { setLocale, t } from "@/lib/i18n";
 import { UpdatesView } from "./UpdatesPage";
 import { LATEST_UPDATE, hasUnread } from "./latest";
-import { UPDATES, UPDATES_SHOWN, UPDATE_ID, unseenOf, updateDay } from "./updates";
+import { UPDATES, UPDATES_SHOWN, UPDATE_ID, byDay, unseenOf, updateDay } from "./updates";
 import { t as entryText } from "./updatesText";
 
 afterAll(() => setLocale("es"));
@@ -135,6 +135,23 @@ describe("what came after the last visit", () => {
     expect(out).toContain(t("nav.unread"));
     const first = await html(<UpdatesView entries={UPDATES} />);
     expect(first).not.toContain('data-unseen="true"');
+  });
+});
+
+describe("the owner's notices", () => {
+  const notice = (id: number, starts_at: string) => ({ id, starts_at });
+  const entry = (id: string) => ({ id, key: "feedback", kind: "new" as const });
+  const order = (entries: string[], notices: ReturnType<typeof notice>[]) =>
+    byDay(entries.map(entry), notices).map((x) => ("notice" in x ? x.notice.id : x.entry.id));
+  test("go where their day puts them, before the rest of that day: an old one does not lead for ever (UX-449)", () => {
+    expect(
+      order(
+        ["2026-12-24-c", "2026-12-20-b", "2026-11-06-a"],
+        [notice(7, "2026-11-09T14:00:00Z"), notice(8, "2026-12-20T14:00:00Z")],
+      ),
+    ).toEqual(["2026-12-24-c", 8, "2026-12-20-b", 7, "2026-11-06-a"]);
+    // the entries of a day keep their order
+    expect(order(["2026-12-23-b", "2026-12-23-a"], [])).toEqual(["2026-12-23-b", "2026-12-23-a"]);
   });
 });
 

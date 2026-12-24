@@ -136,6 +136,16 @@ function Names({ f, crests }: { f: Figures; crests: Crests }) {
   );
 }
 
+/** A side at the head of its column: its crest beside its name. */
+function ColumnHead({ name, logo }: { name: string; logo: string | null | undefined }) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <TeamLogo src={logo} name={name} size={18} />
+      <span className="min-w-0 break-words">{name}</span>
+    </span>
+  );
+}
+
 function scenarioLabel(s: TableScenario, f: Figures): string {
   if (s.result === "draw") return t("match.keyFigures.ifDraw");
   return t(s.result === "home_win" ? "match.keyFigures.ifHomeWin" : "match.keyFigures.ifAwayWin", {
@@ -226,15 +236,15 @@ export function KeyFiguresView({
           <div className="overflow-x-auto rounded-lg border border-border/70 bg-elevated/40">
             <table className="w-full min-w-[20rem] text-left text-[0.8125rem] leading-snug">
               <thead>
-                <tr className="text-caption text-subtle-foreground">
-                  <th scope="col" className="px-3 py-1.5 font-medium">
+                <tr className="align-bottom text-xs">
+                  <th scope="col" className="px-3 py-2">
                     <span className="sr-only">{t("match.keyFigures.tableTitle")}</span>
                   </th>
-                  <th scope="col" className="px-2 py-1.5 font-medium">
-                    {figures.home.team}
+                  <th scope="col" className="px-2 py-2 font-semibold">
+                    <ColumnHead name={figures.home.team} logo={teams?.homeLogo} />
                   </th>
-                  <th scope="col" className="px-3 py-1.5 font-medium">
-                    {figures.away.team}
+                  <th scope="col" className="px-3 py-2 font-semibold">
+                    <ColumnHead name={figures.away.team} logo={teams?.awayLogo} />
                   </th>
                 </tr>
               </thead>

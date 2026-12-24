@@ -12,6 +12,7 @@ import type { Envelope } from "@/lib/api/v1/types";
 import type { MatchReading, ReadingFact } from "@/lib/api/v1/types_reading";
 import { ReadingView } from "./ReadingBlock";
 import { factText } from "./text";
+import { KeyFiguresView } from "./KeyFigures";
 import { keyFigures } from "./figuresModel";
 import type { ReadingLoad } from "./useReading";
 
@@ -153,6 +154,22 @@ describe("the key figures read from the facts", () => {
         expect(text).toContain(`${s.awayPoints}`);
       }
     }
+  });
+
+  test("«Cómo quedaría la tabla» heads each side's column with its crest (UX-450)", () => {
+    const { reading, home, away } = match(4);
+    const crest = (id: number) => `https://media.api-sports.io/football/teams/${id}.png`;
+    const html = renderToStaticMarkup(
+      <KeyFiguresView
+        reading={reading}
+        teams={{ home, away, homeLogo: crest(7), awayLogo: crest(8) }}
+      />,
+    );
+    const heads = html.slice(html.indexOf("<thead"), html.indexOf("</thead>")).split("<th ");
+    expect(heads[2]).toContain('src="/media/football/teams/7.png"');
+    expect(heads[2]).toContain(home);
+    expect(heads[3]).toContain('src="/media/football/teams/8.png"');
+    expect(heads[3]).toContain(away);
   });
 
   test("a side's missing figure leaves its place empty, never invented", () => {

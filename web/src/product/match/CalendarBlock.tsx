@@ -21,6 +21,7 @@ import { formatDate, formatRelative } from "@/lib/time";
 import { live } from "@/lib/api/v1/queries";
 import { usePreviewParam } from "@/lib/auth/AuthProvider";
 import type { CalendarMatch, MatchCalendar, TeamCalendar } from "@/lib/api/v1/types_calendar";
+import { TeamLogo } from "@/components/football/Logos";
 import { ShadowBadge } from "@/product/shared/Bits";
 import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
@@ -84,7 +85,15 @@ function MatchRow({ match, ahead }: { match: CalendarMatch; ahead: boolean }) {
   );
 }
 
-function SideView({ side, which }: { side: TeamCalendar; which: "home" | "away" }) {
+function SideView({
+  side,
+  which,
+  logo,
+}: {
+  side: TeamCalendar;
+  which: "home" | "away";
+  logo: string | null | undefined;
+}) {
   const outside = outsideText(side);
   const note = incompleteNote(side);
   return (
@@ -95,7 +104,10 @@ function SideView({ side, which }: { side: TeamCalendar; which: "home" | "away" 
       className="min-w-0 space-y-2.5 rounded-lg border border-border/70 bg-elevated/30 p-3"
     >
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h3 className="min-w-0 break-words text-sm font-semibold">{side.team}</h3>
+        <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+          <TeamLogo src={logo} name={side.team} size={24} />
+          <span className="min-w-0 break-words">{side.team}</span>
+        </h3>
         <Tag tone={side.complete ? COMPLETE_TAG : PARTIAL_TAG}>
           {side.complete ? <CircleCheck aria-hidden className="h-3 w-3" /> : null}
           {side.complete ? t("match.calendar.complete") : t("match.calendar.partial")}
@@ -177,7 +189,15 @@ function Footnote({ data }: { data: MatchCalendar }) {
  * The block from an answer of the API. Apart from the query so that it can be rendered from a fixture: `preview` is
  * the Admin Console's shadow preview, the only view that sees the states a user is spared (loading, error, nothing yet).
  */
-export function CalendarView({ load, preview }: { load: CalendarLoad; preview: boolean }) {
+export function CalendarView({
+  load,
+  preview,
+  crests,
+}: {
+  load: CalendarLoad;
+  preview: boolean;
+  crests?: { home: string | null | undefined; away: string | null | undefined } | undefined;
+}) {
   const titleId = useId();
   const screen = calendarScreen(load, preview);
   if (screen.kind === "nothing") return null;
@@ -219,8 +239,8 @@ export function CalendarView({ load, preview }: { load: CalendarLoad; preview: b
         {screen.kind === "calendar" ? (
           <>
             <div className="grid items-start gap-3 md:grid-cols-2" data-testid="calendar-sides">
-              <SideView side={screen.data.home} which="home" />
-              <SideView side={screen.data.away} which="away" />
+              <SideView side={screen.data.home} which="home" logo={crests?.home} />
+              <SideView side={screen.data.away} which="away" logo={crests?.away} />
             </div>
             <Footnote data={screen.data} />
           </>
@@ -239,5 +259,11 @@ export function CalendarBlock({ ctx }: { ctx: MatchCtx }) {
     : q.isError
       ? { status: "error", error: q.error, retry: () => void q.refetch() }
       : { status: "success", envelope: q.data };
-  return <CalendarView load={load} preview={shadow === "shadow"} />;
+  return (
+    <CalendarView
+      load={load}
+      preview={shadow === "shadow"}
+      crests={{ home: ctx.match.home.logo_url, away: ctx.match.away.logo_url }}
+    />
+  );
 }

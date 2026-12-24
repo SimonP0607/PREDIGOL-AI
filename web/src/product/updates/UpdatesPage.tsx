@@ -8,7 +8,16 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { BellRing, ChevronDown, ChevronRight, MessageSquarePlus } from "lucide-react";
+import {
+  BellRing,
+  ChevronDown,
+  ChevronRight,
+  Megaphone,
+  MessageSquarePlus,
+  TrendingUp,
+  Wrench,
+  Zap,
+} from "lucide-react";
 import { UnreadDot } from "@/components/layout/MoreSheet";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { buttonVariants } from "@/components/ui/button";
@@ -26,6 +35,7 @@ import {
   UPDATES,
   UPDATES_SHOWN,
   UPDATE_FILTERS,
+  byDay,
   countByFilter,
   matchesFilter,
   unseenOf,
@@ -66,18 +76,21 @@ const KIND_TONE: Record<UpdateKind, string> = {
   fix: "bg-warning-soft text-warning",
   notice: "bg-gold-soft text-gold-strong",
 };
+const KIND_ICON = { new: Zap, improvement: TrendingUp, fix: Wrench, notice: Megaphone };
 
-/** What the entry is, in a word (decision 9): Nuevo, Mejora, Corrección or Aviso. */
+/** What the entry is, in a word (decision 9), with its icon (sheet T04): Nuevo, Mejora, Corrección or Aviso. */
 function KindTag({ kind }: { kind: UpdateKind }) {
+  const Icon = KIND_ICON[kind];
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold",
+        "inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-semibold",
         KIND_TONE[kind],
       )}
       data-testid="update-kind"
       data-kind={kind}
     >
+      <Icon aria-hidden className="h-3 w-3" />
       {t(`support.updates.kind.${kind}`)}
     </span>
   );
@@ -164,7 +177,7 @@ export function UpdatesView({
   notify,
 }: {
   entries: readonly UpdateEntry[];
-  /** What the owner published as updates, newest first: they lead the list. */
+  /** What the owner published as updates: each goes where its day puts it. */
   owner?: readonly PublicUpdate[];
   /** The newest entry of the reader's last visit: what came after it is marked. Null on a first visit, when nothing is. */
   lastSeen?: string | null;
@@ -178,10 +191,12 @@ export function UpdatesView({
   const firstOlder = useRef<HTMLLIElement>(null);
   const counts = countByFilter(entries);
   counts.all += owner.length;
-  const listed = entries.filter((e) => matchesFilter(e.kind, filter));
+  const listed = byDay(
+    entries.filter((e) => matchesFilter(e.kind, filter)),
+    filter === "all" ? owner : [],
+  );
   const shown = older ? listed : listed.slice(0, UPDATES_SHOWN);
   const unseen = unseenOf(entries, lastSeen);
-  const shownOwner = filter === "all" ? owner : [];
   // the button that opened them is gone: the reading goes on at the first of them
   useEffect(() => {
     if (older) firstOlder.current?.focus({ preventScroll: true });
@@ -238,25 +253,24 @@ export function UpdatesView({
           </button>
         ))}
       </div>
-      {shown.length + shownOwner.length === 0 ? (
+      {shown.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="updates-empty">
           {t("support.updates.emptyFilter")}
         </p>
       ) : (
         <ol className="space-y-3" data-testid="updates-list">
-          {shownOwner.map((entry) => (
-            <li key={`owner-${entry.id}`}>
-              <OwnerEntry entry={entry} />
-            </li>
-          ))}
-          {shown.map((entry, i) => (
+          {shown.map((item, i) => (
             <li
-              key={entry.id}
+              key={"notice" in item ? `owner-${item.notice.id}` : item.entry.id}
               {...(i === UPDATES_SHOWN
                 ? { ref: firstOlder, tabIndex: -1, className: "focus:outline-none" }
                 : {})}
             >
-              <Entry entry={entry} unseen={unseen.has(entry.id)} />
+              {"notice" in item ? (
+                <OwnerEntry entry={item.notice} />
+              ) : (
+                <Entry entry={item.entry} unseen={unseen.has(item.entry.id)} />
+              )}
             </li>
           ))}
         </ol>
