@@ -3,28 +3,21 @@
  * is not). The web's own texts are held by `ownVoice.test.ts`; this is for the ones that come from the API - an error as the server raised
  * it, a note the AI wrote, the code of a source or of a model -: they are read here, on their way in, so that no screen has to remember it.
  *
- * It works on the answer before it is parsed, as `plainQuotes` does: a name is replaced only inside a value, never in a field's name, and
- * the address of a picture (`media.`) is left as it is - the reader never reads it.
+ * It works on the answer before it is parsed, as `plainQuotes` does: a name is replaced only inside a value, never in a field's name. A link
+ * is passed over whole - a story called «football-data-…» must still open, and the reader never reads the address of a picture -, unless it
+ * is a provider's own.
  */
 import { getLocale } from "@/lib/i18n";
 
 type Rule = readonly [name: RegExp, es: string, en: string];
 
-const DATA =
-  /(?<!media\.)\bapi[- ]?(?:football|sports)\b|\bfootball[-]data\b|\bthe[- ]odds[- ]api\b/i;
+/** Whether an answer names a source of data or a model at all: most do not, and are left as they come. */
+const NAMED =
+  /(?<!media\.)\bapi[- ]?(?:football|sports)\b|\bfootball[-]data\b|\bthe[- ]odds[- ]api\b|\bclaude-(?:haiku|sonnet|opus)-\d/i;
 
 /** In every answer. */
 const EVERYWHERE: readonly Rule[] = [
-  [
-    /https?:\/\/(?!media\.)(?:[\w-]+\.)*(?:api-(?:football|sports)|football[-]data|the-odds[-]api)\.[^\s"'\\),}]+/gi,
-    "https://…",
-    "https://…",
-  ],
-  [
-    /(?<!media\.)\bapi[- ]?(?:football|sports)\b(?:\.(?:com|io)\b)?/gi,
-    "fuente principal",
-    "main source",
-  ],
+  [/\bapi[- ]?(?:football|sports)\b(?:\.(?:com|io)\b)?/gi, "fuente principal", "main source"],
   [/\bfootball[-]data\b(?:\.co\.uk\b)?/gi, "archivo histórico", "historical archive"],
   [/\bthe[- ]odds[- ]api\b(?:\.com\b)?/gi, "referencia de cuotas", "reference prices"],
 ];
@@ -57,16 +50,36 @@ const CONSOLE: readonly Rule[] = [
 const PEOPLE =
   /^\/admin\/(?:users|customers|announcements|messages|support|payment-requests|coupons|privacy-requests)\b/;
 
+const LINK = /https?:\/\/[^\s"'\\<>]+/g;
+const PROVIDERS_LINK =
+  /^https?:\/\/(?!media\.)(?:[\w-]+\.)*(?:api-(?:football|sports)|football[-]data|the-odds[-]api)\.[^),}\]]*/i;
+
+/** `change` over the text between the links. A raw NUL holds each link's place: JSON never carries one. */
+function betweenLinks(json: string, change: (text: string) => string): string {
+  const links: string[] = [];
+  const text = json.replace(LINK, (link) => {
+    links.push(link.replace(PROVIDERS_LINK, "https://…"));
+    return "\0";
+  });
+  return change(text)
+    .split("\0")
+    .map((part, i) => part + (links[i] ?? ""))
+    .join("");
+}
+
 /** An answer of the API, still text, with every provider told by what it gives. */
 export function ownWords(json: string, path: string): string {
+  const owners = path.startsWith("/admin/") && !PEOPLE.test(path);
+  if (!owners && !NAMED.test(json)) return json;
   const i = getLocale() === "es" ? 0 : 1;
   const say = (text: string, rules: readonly Rule[]) =>
     rules.reduce((t, [name, ...words]) => t.replace(name, words[i]!), text);
-  const said = DATA.test(json) ? say(json, EVERYWHERE) : json;
-  if (!path.startsWith("/admin/") || PEOPLE.test(path)) return said;
-  const versions = said.replace(MODEL, (_, level: string, major: string, minor?: string) => {
-    const version = minor ? `${major}.${minor}` : major;
-    return `${LEVEL[level.toLowerCase()]![i]!} ${version}`;
+  return betweenLinks(json, (text) => {
+    const versions = text.replace(MODEL, (_, level: string, major: string, minor?: string) => {
+      const version = minor ? `${major}.${minor}` : major;
+      return `${LEVEL[level.toLowerCase()]![i]!} ${version}`;
+    });
+    const said = say(versions, EVERYWHERE);
+    return owners ? say(said, CONSOLE) : said;
   });
-  return say(versions, CONSOLE);
 }

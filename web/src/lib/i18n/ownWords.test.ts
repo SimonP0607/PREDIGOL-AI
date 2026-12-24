@@ -93,6 +93,25 @@ describe("a reader's answers", () => {
     });
   });
 
+  test("the model that wrote a text goes in any answer: the owner reads it inside a match", () => {
+    expect(
+      read({ model: "claude-haiku-5-5", player: "Claude" }, "/matches/1/analysis?preview=shadow"),
+    ).toEqual({ model: "modelo rápido 5.5", player: "Claude" });
+  });
+
+  test("a link still opens: a name inside it is not a text", () => {
+    const story = {
+      url: "https://www.example.com/football-data-2026/claude-puel-2026?by=exa",
+      note: "API-Football: https://www.example.com/api-football-review",
+    };
+    const told = {
+      url: story.url,
+      note: "fuente principal: https://www.example.com/api-football-review",
+    };
+    expect(read(story, "/news")).toEqual(told);
+    expect(read(story, "/admin/news")).toEqual(told);
+  });
+
   test("the address of a picture is not a text: it is not touched", () => {
     const logo = { logo_url: "https://media.api-sports.io/football/teams/5.png" };
     expect(read(logo, "/matches/1")).toEqual(logo);
