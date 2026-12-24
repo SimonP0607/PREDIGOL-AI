@@ -71,7 +71,7 @@ function TopPlayers({ ctx, players }: { ctx: MatchCtx; players: PlayerLine[] }) 
                   name={p.name}
                   id={p.player_id}
                   admin={ctx.showAdmin}
-                  className="block break-words text-sm font-medium leading-snug"
+                  className="tap-y relative block break-words text-sm font-medium leading-snug"
                 />
                 <div className="text-caption leading-snug text-muted-foreground">
                   <PlayerFacts p={p} />

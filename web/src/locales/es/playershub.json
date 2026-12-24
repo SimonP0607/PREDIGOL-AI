@@ -82,6 +82,12 @@
     "sortedBy": "ordenado por {col}",
     "player": "Jugador",
     "sortBy": "Ordenar por {col}",
+    "place": {
+      "Goalkeeper": "Por.",
+      "Defender": "Def.",
+      "Midfielder": "Med.",
+      "Attacker": "Del."
+    },
     "short": {
       "matches": "PJ",
       "minutes": "Min",

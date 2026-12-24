@@ -12,11 +12,23 @@ import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { SECTION_TITLE } from "@/product/shared/pageTitle";
 import { Card } from "@/product/shared/States";
+import type { PositionKey } from "@/product/teams/playerTabs";
 import { t as tp } from "@/product/teams/profileText";
 import { PAGE } from "./hubApi";
 import { cellText, COLUMNS, SHORT_IN_GREY } from "./hubModel";
 import { t } from "./hubText";
 import { PlayerLink } from "./pieces";
+
+/** «Delantero»; on a phone «Del.», as lámina J01 has it: «Frosinone · Centroc…» was cut (UX-438). */
+function Place({ position, short }: { position: PositionKey; short: boolean }) {
+  const whole = tp(`playerprofile.position.${position}`);
+  if (!short) return <>{whole}</>;
+  return (
+    <abbr title={whole} className="no-underline">
+      {t(`playershub.explore.place.${position}`)}
+    </abbr>
+  );
+}
 
 export function ExploreTable({
   rows,
@@ -110,15 +122,13 @@ export function ExploreTable({
                   scope="row"
                   className="sticky left-0 z-10 w-36 min-w-36 max-w-36 bg-card px-3 py-2 text-left font-normal sm:w-52 sm:max-w-52 sm:px-4 lg:w-64 lg:max-w-64"
                 >
-                  <PlayerLink id={r.player_id} className="block min-w-0 rounded-md">
-                    <span className="block truncate font-semibold">{r.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {[
-                        r.team?.name,
-                        r.position ? tp(`playerprofile.position.${r.position}`) : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+                  <PlayerLink id={r.player_id} className="tap-y relative block min-w-0 rounded-md">
+                    <span className="block break-words font-semibold leading-tight">{r.name}</span>
+                    <span className="block break-words text-xs text-muted-foreground">
+                      {r.team?.name}
+                      {/* never a position alone in its line: it goes with the club's last word */}
+                      {r.team?.name && r.position ? "\u00a0·\u00a0" : null}
+                      {r.position ? <Place position={r.position} short={!tablet} /> : null}
                     </span>
                   </PlayerLink>
                 </th>

@@ -255,7 +255,7 @@ describe("an Asian handicap and the parlay", () => {
     const stale = rowOf(markup, 7821);
     expect(stale.startsWith(' data-fixture="7821" data-stale="true"')).toBe(true);
     // the prices' block is dimmed (the match and its actions are not)
-    expect(stale).toMatch(/<div class="min-w-0 lg:col-start-2[^"]* opacity-60">/);
+    expect(stale).toMatch(/<div class="min-w-0 lg:col-start-2[^"]* opacity-80">/);
     expect(stale).toContain('data-testid="explorer-stale-note"');
     expect(stale).toContain("Antiguo · no entra al parlay");
     expect(stale).toContain("Antiguo · hace 7 h");

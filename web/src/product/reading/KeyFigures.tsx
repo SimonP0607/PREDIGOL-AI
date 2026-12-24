@@ -42,7 +42,7 @@ function FormChips({ letters }: { letters: FormLetter[] }) {
         <span
           key={i}
           className={cn(
-            "inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border px-0.5 text-[0.625rem] font-semibold leading-none max-[379px]:h-4 max-[379px]:min-w-4 max-[379px]:px-0 max-[379px]:text-[0.5625rem]",
+            "inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border px-0.5 text-[0.6875rem] font-semibold leading-none max-[379px]:h-4 max-[379px]:min-w-4 max-[379px]:px-0",
             CHIP[l],
           )}
         >

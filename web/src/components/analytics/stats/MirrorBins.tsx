@@ -7,20 +7,24 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { t } from "@/lib/i18n";
 import type { GoalIntervals, GoalRef } from "@/lib/api/v1/types_stats";
+import { useBoxWidth } from "@/lib/useBoxWidth";
 import { cn } from "@/lib/utils";
+import { NUMBER, numberFrom } from "./axes";
 import { num } from "./format";
 
-const W = 340;
-const H = 160;
-const MID = 78;
+const PHONE = 340;
 const PAD = 14;
-
 function minuteText(g: GoalRef): string {
   return g.extra_minute ? `${g.minute}+${g.extra_minute}'` : `${g.minute}'`;
 }
 
 export function MirrorBins({ intervals, testId }: { intervals: GoalIntervals; testId?: string }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [box, W] = useBoxWidth<HTMLDivElement>(PHONE);
+  // the longest bar or mark, on each side of the axis; the labels of the bins go under the lowest number
+  const LONG = W < 480 ? 60 : 76;
+  const MID = LONG + NUMBER + 4;
+  const H = MID + LONG + 2 * NUMBER + 6;
   const bins = intervals.bins;
   const n = Math.max(1, intervals.matches);
   const max = Math.max(
@@ -29,15 +33,17 @@ export function MirrorBins({ intervals, testId }: { intervals: GoalIntervals; te
   );
   const slot = (W - PAD * 2) / bins.length;
   const bw = slot * 0.62;
-  const scale = (MID - 18) / max;
+  const scale = LONG / max;
   const chosen = bins.find((b) => b.label === open);
   // a 12 px label needs about 34 px: show every `step`-th bin's label, the buttons and the table name them all
   const step = Math.max(1, Math.ceil(34 / slot));
   return (
-    <div data-testid={testId}>
+    <div ref={box} data-testid={testId}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full"
+        width="100%"
+        height={H}
+        className="block"
         role="img"
         aria-label={t("stats.intervalsTitle")}
       >
@@ -46,6 +52,8 @@ export function MirrorBins({ intervals, testId }: { intervals: GoalIntervals; te
           const cx = PAD + slot * i + slot / 2;
           const up = b.goals_for * scale;
           const down = b.goals_against * scale;
+          const markUp = b.league_for * n * scale;
+          const markDown = b.league_against * n * scale;
           return (
             <g key={b.label}>
               <rect
@@ -68,8 +76,8 @@ export function MirrorBins({ intervals, testId }: { intervals: GoalIntervals; te
               <line
                 x1={cx - bw / 2 - 2}
                 x2={cx + bw / 2 + 2}
-                y1={MID - b.league_for * n * scale}
-                y2={MID - b.league_for * n * scale}
+                y1={MID - markUp}
+                y2={MID - markUp}
                 stroke="var(--color-foreground-soft)"
                 strokeWidth={1.5}
                 opacity={0.7}
@@ -77,15 +85,15 @@ export function MirrorBins({ intervals, testId }: { intervals: GoalIntervals; te
               <line
                 x1={cx - bw / 2 - 2}
                 x2={cx + bw / 2 + 2}
-                y1={MID + b.league_against * n * scale}
-                y2={MID + b.league_against * n * scale}
+                y1={MID + markDown}
+                y2={MID + markDown}
                 stroke="var(--color-foreground-soft)"
                 strokeWidth={1.5}
                 opacity={0.7}
               />
               <text
                 x={cx}
-                y={MID - up - 3}
+                y={MID - numberFrom(up, markUp) - 3}
                 textAnchor="middle"
                 fontSize="12"
                 fill="var(--color-foreground-soft)"
@@ -94,7 +102,7 @@ export function MirrorBins({ intervals, testId }: { intervals: GoalIntervals; te
               </text>
               <text
                 x={cx}
-                y={MID + down + 12}
+                y={MID + numberFrom(down, markDown) + 12}
                 textAnchor="middle"
                 fontSize="12"
                 fill="var(--color-foreground-soft)"

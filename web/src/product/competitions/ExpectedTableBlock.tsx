@@ -37,7 +37,8 @@ export function ExpectedTableView({ data }: { data: ExpectedTableOut }) {
         </span>
       </div>
       <p className="text-sm text-muted-foreground">{t("competitions.expected.intro")}</p>
-      <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:thin] sm:mx-0 sm:px-0">
+      {/* the room above the column names is a finger's: the box cut it at 30 px (UX-438) */}
+      <div className="-mx-4 -mt-2.5 overflow-x-auto px-4 pt-3.5 [scrollbar-width:thin] sm:mx-0 sm:px-0">
         <table className="w-max min-w-full text-xs">
           <caption className="sr-only">{t("competitions.expected.caption")}</caption>
           <thead>
