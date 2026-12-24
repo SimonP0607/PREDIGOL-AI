@@ -1,0 +1,193 @@
+# Emperor's Cup, 天皇杯 JFA 第106回全日本サッカー選手権大会 (provider league 102 «Emperor Cup»), season 2026/27 (provider season key 2026).
+# JFA, the outline of the competition (大会要項), its regulation (開催規程, in force since 1 July 2026) and its official match records
+# (公式記録). Parameters only; the text is not reproduced.
+# Seven rounds, all one match. The outline and the regulation do not say how a level match is decided: the regulation sends match conduct to
+# operating guidelines (試合運営要項, art. 20) that the JFA does not publish. For the five rounds already played the rule is read from the
+# JFA's official records: all 84 give the match format as 90 minutes, 30 of extra time and penalties. For the semi-finals and the final no
+# document read states it: `level` is empty there (see gaps).
+# Version 2 (24 December 2026) adds the quarter-finals, played on 23 December: their four official records give the same format.
+# The provider's labels were matched by date and number of ties: "1st Round" is the 1回戦 (24, 19 August 2026), "2nd Round" the 2回戦 (32,
+# 26 August), "Round of 32" the 3回戦 (16, 23 September and 7 October), "Round of 16" the ラウンド16 or 4回戦 (8, 9 December) and
+# "Quarter-finals" the 準々決勝 (4, 23 December).
+schema: competition-rules/1
+league_id: 102
+competition: Emperor Cup
+country: Japan
+version: 2
+seasons: [2026]
+sources:
+  - publisher: Japan Football Association (JFA)
+    title: 天皇杯 JFA 第106回全日本サッカー選手権大会 大会要項 (competition outline)
+    url: https://www.jfa.jp/match/emperorscup_2026/about.html
+    checked_at: 2026-12-22
+    applies_to: 106th edition, 2026/27 (knock-out format, clubs, where they enter, dates of the rounds)
+  - publisher: Japan Football Association (JFA)
+    title: 天皇杯 JFA 全日本サッカー選手権大会 開催規程 (competition regulation)
+    url: https://www.jfa.jp/match/emperorscup_2026/regulations.pdf
+    checked_at: 2026-12-22
+    applies_to: 106th edition, 2026/27
+    articles: arts. 1, 5, 6, 8, 13, 17, 18, 20
+    edition: in force since 1 July 2026
+    sha256: 9d07af584e88e74168a4e5bd756893798d562f0efffddd3b322705d8fefffc5d
+  - publisher: Japan Football Association (JFA)
+    title: 日程・結果 (schedule and results, with the official record of each match played)
+    url: https://www.jfa.jp/match/emperorscup_2026/schedule_result/
+    checked_at: 2026-12-22
+    applies_to: 106th edition (records of matches 1 to 80, all read for the match format)
+  - publisher: Japan Football Association (JFA)
+    title: 公式記録 １回戦【1】 (official record, 1st round, match 1)
+    url: https://www.jfa.jp/match/emperorscup_2026/schedule_result/pdf/m01.pdf
+    checked_at: 2026-12-22
+    applies_to: 1st round (field 試合形式, match format)
+    sha256: 018061e967d09dc0cbb79fb3bad26cc5be5877b5739483927ebfca3874742186
+  - publisher: Japan Football Association (JFA)
+    title: 公式記録 ２回戦【25】 (official record, 2nd round, match 25)
+    url: https://www.jfa.jp/match/emperorscup_2026/schedule_result/pdf/m25.pdf
+    checked_at: 2026-12-22
+    applies_to: 2nd round (field 試合形式, match format)
+    sha256: 900451179bdc1e4f332c284d5b4c7b46814c6fd74398d58ef2cd3bd803851f80
+  - publisher: Japan Football Association (JFA)
+    title: 公式記録 ３回戦【57】 (official record, 3rd round, match 57)
+    url: https://www.jfa.jp/match/emperorscup_2026/schedule_result/pdf/m57.pdf
+    checked_at: 2026-12-22
+    applies_to: 3rd round (field 試合形式, match format)
+    sha256: efc413adc4d024d96657b5717fcc60e835508ad38c6b89e8e7dc79e2bb18dfc9
+  - publisher: Japan Football Association (JFA)
+    title: 公式記録 ラウンド16【73】 (official record, round of 16, match 73)
+    url: https://www.jfa.jp/match/emperorscup_2026/schedule_result/pdf/m73.pdf
+    checked_at: 2026-12-22
+    applies_to: round of 16 (field 試合形式, match format)
+    sha256: 46b37734f05e4cb2ae2d71c289bad7e0b60ee0790b8f67c6e7a7d33b4f0d13ef
+  - publisher: Japan Football Association (JFA)
+    title: 公式記録 準々決勝【81】 (official record, quarter-finals, match 81; those of matches 82, 83 and 84 say the same)
+    url: https://www.jfa.jp/match/emperorscup_2026/schedule_result/pdf/m81.pdf
+    checked_at: 2026-12-24
+    applies_to: quarter-finals (field 試合形式, match format), with m82.pdf, m83.pdf and m84.pdf
+  - publisher: Japan Football Association (JFA)
+    title: 1回戦－3回戦 組み合わせ (bracket of the first three rounds), 10 June 2026
+    url: https://www.jfa.jp/match/emperorscup_2026/schedule_result.pdf
+    published: 2026-06-10
+    checked_at: 2026-12-22
+    applies_to: 106th edition (pairings of the first three rounds)
+    sha256: cd2f2116c90b1c9c2cc1c31ee8511481babb30655a9cb8ad904f042b3bf80f61
+  - publisher: Japan Football Association (JFA)
+    title: ラウンド16以降のトーナメント表 (bracket from the round of 16 to the final), file of 18 December 2026
+    url: https://www.jfa.jp/match/emperorscup_2026/schedule_result/pdf/Tournament.pdf
+    checked_at: 2026-12-22
+    applies_to: 106th edition (one match per tie, pairings, dates and grounds from the round of 16)
+    sha256: cda3d0eec4cbd5bd4028f0bdb09099d3e9eafc2d2a67215bb5d3e6923ca66038
+  - publisher: Japan Football Association (JFATV)
+    title: 第106回天皇杯 ラウンド16（4回戦）組み合わせ抽選会 (draw of the round of 16, live broadcast)
+    url: https://www.youtube.com/watch?v=G_7ELzpA__I
+    published: 2026-10-15
+    checked_at: 2026-12-22
+    applies_to: 106th edition (method of the draw and how grounds are chosen, from its transcript)
+  - publisher: Japan Football Association (JFA)
+    title: AFCチャンピオンズリーグEliteおよびAFCチャンピオンズリーグTwoにおける2027/28シーズン以降のクラブノミネーション方法について (Japanese clubs in the AFC competitions from 2027/28)
+    url: https://jfa.jp/news/00036643/
+    published: 2026-08-20
+    checked_at: 2026-12-22
+    applies_to: AFC club competitions from 2027/28 (used in gaps only)
+tournaments:
+  - key: cup
+    name: 106th Emperor's Cup 2026/27
+    note: "88 clubs (outline): 47 prefectural representatives and an amateur seed (University of Tsukuba) from the 1st round, the 20 clubs of J1 and the 20 of J2 from the 2nd. Knock-out in every round (regulation, art. 5)."
+    phases:
+      - key: round_1
+        name: 1st round (1回戦)
+        format: knockout
+        rounds: ["1st Round"]
+        teams: 48
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: bracket
+          level: [extra_time, penalties]
+          seeding: "The 47 prefectural representatives and the amateur seed, in the bracket published on 10 June 2026 for the first three rounds."
+        note: "24 ties, 19 August 2026. Official records of matches 1 to 24: 90 minutes, 30 of extra time, penalties."
+      - key: round_2
+        name: 2nd round (2回戦)
+        format: knockout
+        rounds: ["2nd Round"]
+        teams: 64
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: bracket
+          level: [extra_time, penalties]
+          seeding: "The 24 winners and the 40 clubs of J1 and J2, who enter here, by the same bracket."
+        note: "32 ties, 26 August 2026. Official records of matches 25 to 56: the same format."
+      - key: round_3
+        name: 3rd round (3回戦)
+        format: knockout
+        rounds: ["Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: bracket
+          level: [extra_time, penalties]
+          seeding: "The 32 winners, by the same bracket."
+        note: "16 ties, 23 September 2026 for the clubs in AFC competitions and their opponents, 7 October for the rest. Official records of matches 57 to 72: the same format."
+      - key: round_of_16
+        name: Round of 16 (ラウンド16, 4回戦)
+        format: knockout
+        rounds: ["Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          level: [extra_time, penalties]
+          seeding: "A new draw, on 15 October 2026, set the bracket from here to the final; the six clubs in AFC competitions could not meet each other in this round."
+        note: "8 ties, 9 December 2026. Official records of matches 73 to 80: the same format."
+      - key: quarter_finals
+        name: Quarter-finals (準々決勝)
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: bracket
+          level: [extra_time, penalties]
+          seeding: "By the bracket of 15 October 2026: Shimizu v Kashima, Yokohama FC v Yokohama F. Marinos, Machida v Kashiwa, Hiroshima v Gamba Osaka."
+        note: "4 ties (matches 81 to 84), 23 December 2026. Official records of matches 81 to 84: the same format; none of the four went to extra time. The first named is not always on its own ground: Shimizu v Kashima is at Kashima's stadium."
+      - key: semi_finals
+        name: Semi-finals (準決勝)
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: bracket
+          home: neutral
+          level: []
+          seeding: "By the same bracket: winner of match 81 v winner of 82 (Fukuda Denshi Arena, Chiba) and winner of 83 v winner of 84 (Saitama Stadium 2002)."
+        note: "2 ties, 27 December 2026. How a level match is decided is not stated by any document read: see gaps. Label expected, not yet used by the provider."
+      - key: final
+        name: Final (決勝)
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: neutral
+          level: []
+          seeding: "The two semi-final winners, at MUFG Stadium (National Stadium), Tokyo."
+        note: "1 January 2027. How a level match is decided is not stated by any document read: see gaps. Label expected, not yet used by the provider."
+gaps:
+  - topic: playoff
+    reason: "What decides a level semi-final or final is in no document read: the outline and the regulation are silent, and the guidelines of art. 20 are not published. The 84 official records so far (1st round to quarter-finals) all give extra time and then penalties, but none speaks for the rounds to come. The records of matches 85 and 86, due after 27 December 2026, carry the same field and would settle the semi-finals; the final's, after 1 January 2027."
+  - topic: seeding
+    reason: "The brackets are not held by the schema, so no pairing is computed. The home side is not coded either: the ground of a tie depends on the divisions of its clubs, on their AFC matches and on which stadium is free (as the JFA explained at the draw of 15 October 2026), and the JFA announces it round by round."
+  - topic: continental
+    reason: "The JFA decided on 20 August 2026 that the winner takes Japan's direct place in the AFC Champions League Two 2027/28; if that club has a place in the AFC Champions League Elite, the place goes to the best placed J1 club without one. No table gives it: not coded."
+  - topic: format
+    reason: "'Semi-finals' and 'Final' are the labels expected, not seen in the provider's season yet."
+notes:
+  - "The outline page also holds, in its source code, a passage that gives extra time and then penalties for every round, the final included. The JFA has commented it out, so readers do not see it: it is not used as a source here."
+  - "Regulation, art. 18 (2): two yellow cards in this cup mean a ban in its next round; a single one is cancelled after the quarter-finals, and what is left of either lapses when the cup ends. A ban for a sending-off carries on in the next official matches."
+  - "No points are awarded in this competition: the schema's default points decide nothing here."
