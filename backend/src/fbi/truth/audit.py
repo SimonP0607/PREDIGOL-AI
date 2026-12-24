@@ -37,6 +37,7 @@ from psycopg.types.json import Json
 from fbi.core.errors import ProviderError, QuotaExhaustedError
 from fbi.core.version import code_version
 from fbi.ingestion.ledger import RunCounters, RunLedger
+from fbi.ingestion.match_teams import AS_THE_PROVIDER_NAMES_THEM
 from fbi.providers.api_football.normalize import iter_odds
 from fbi.providers.base import RawResponse
 from fbi.storage.payload_store import PayloadStore
@@ -154,8 +155,7 @@ SELECT f.id, f.provider_fixture_id, c.provider_league_id, cs.season, f.kickoff_a
   FROM core.fixtures f
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
   JOIN core.competitions c ON c.id = cs.competition_id
-  JOIN core.teams th ON th.id = f.home_team_id
-  JOIN core.teams ta ON ta.id = f.away_team_id
+""" + AS_THE_PROVIDER_NAMES_THEM + """
   LEFT JOIN core.venues v ON v.id = f.venue_id
   LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
 """
