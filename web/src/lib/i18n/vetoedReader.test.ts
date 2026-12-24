@@ -19,6 +19,7 @@ import { CATALOGS, type Catalog, type Locale } from "./catalogs";
 // The namespaces added when their screen loads (`addCatalog`): imported so the list does not depend on test order.
 import "@/product/shared/availabilityText";
 import "@/product/wellbeing/wellbeingText";
+import "@/product/favorites/calendarFeedText";
 import "@/components/analytics/evidenceText";
 import "@/components/analytics/stats/readText";
 import "@/product/competitions/text";
@@ -82,6 +83,7 @@ const READER = [
   "marketsv3",
   "transparencyindex",
   "mybooks",
+  "calendarfeed",
   "matchsheets",
   "playershub",
 ] as const;

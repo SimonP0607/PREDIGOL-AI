@@ -378,6 +378,7 @@ export function usePmReaderSwitches(): {
   refereeBlock: boolean;
   scheduleDifficulty: boolean;
   expectedTable: boolean;
+  calendarFeed: boolean;
 } {
   const u = useContext(AuthContext)?.user;
   return {
@@ -389,6 +390,7 @@ export function usePmReaderSwitches(): {
     refereeBlock: u?.referee_block === true,
     scheduleDifficulty: u?.schedule_difficulty === true,
     expectedTable: u?.expected_table === true,
+    calendarFeed: u?.calendar_feed === true,
   };
 }
 
