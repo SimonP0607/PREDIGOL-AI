@@ -153,6 +153,20 @@ describe("the reading's states", () => {
     expect(html).toContain("border-warning/30"); // «Riesgos» in its own box
   });
 
+  test("the market, the risks and the conclusion are cards two by two at the desk, and one with nothing to say is left out (UX-448)", () => {
+    const cards = (sections: MatchReading["sections"]) =>
+      [
+        ...renderToStaticMarkup(<ReadingView load={ok({ ...READING, sections })} />).matchAll(
+          /data-testid="reading-section-(\w+)" data-beside="(\w+)"/g,
+        ),
+      ].map((m) => `${m[1]} ${m[2]}`);
+    expect(cards(READING.sections)).toEqual(["market true", "risks true", "conclusion false"]);
+    const unknown = { code: "a_code_from_the_future", params: {}, ref: "x" };
+    expect(
+      cards(READING.sections.map((x) => (x.key === "risks" ? { ...x, facts: [unknown] } : x))),
+    ).toEqual(["market true", "conclusion true"]);
+  });
+
   test("without the teams' names the sections stay a plain list", () => {
     const reading: MatchReading = {
       ...READING,
@@ -340,6 +354,103 @@ describe("the chronicle (A11, UX-025)", () => {
     expect(page([...NARRATIVE.es, markets])).toContain(
       "El pronóstico, el mercado y los picks de PrediGol van aparte",
     );
+  });
+
+  test("at the desk what is read against each other goes side by side, and what is alone keeps a readable line (UX-448)", () => {
+    const say = (text: string, ...refs: string[]) => ({ text, refs });
+    const markets = {
+      key: "markets" as const,
+      sentences: [say("Goles.", "g"), say("Marcan los dos.", "b"), say("Son recuentos.", "g", "b")],
+    };
+    const outlook = { key: "outlook" as const, sentences: [say("Lo más probable.", "r")] };
+    const page = (es: typeof NARRATIVE.es) =>
+      renderToStaticMarkup(
+        <ReadingView load={ok({ ...READING, narrative: { ...NARRATIVE, es } })} teams={TEAMS} />,
+      );
+    const beside = (html: string) =>
+      [...html.matchAll(/data-testid="narrative-section-(\w+)" data-beside="true"/g)].map(
+        (m) => m[1],
+      );
+    expect(beside(page([...NARRATIVE.es, markets, outlook]))).toEqual([
+      "home",
+      "away",
+      "markets",
+      "outlook",
+    ]);
+    // the markets with nothing beside them share their own row, and the note goes under both
+    const alone = page([...NARRATIVE.es, markets]);
+    expect(beside(alone)).toEqual(["home", "away"]);
+    const block = alone.slice(alone.indexOf('data-testid="narrative-section-markets"'));
+    expect(block.slice(0, block.indexOf("</section>"))).toContain("@3xl:grid-cols-2");
+    // one side with nothing to say: the other takes the row
+    expect(beside(page(NARRATIVE.es.filter((x) => x.key !== "away")))).toEqual([]);
+  });
+
+  test("each part has its mark: a side's crest, both for their history, and an icon for the rest (UX-448, lámina P04)", () => {
+    const say = (text: string, ...refs: string[]) => ({ text, refs });
+    const es = [
+      ...NARRATIVE.es,
+      { key: "h2h" as const, sentences: [say("Nacional ganó 3 de los últimos 5.", "P:h2h")] },
+      { key: "markets" as const, sentences: [say("Pasó en 7 de 10.", "P:markets.goals")] },
+      { key: "outlook" as const, sentences: [say("Lo más probable.", "P:forecast.1X2")] },
+    ];
+    const teams = {
+      ...TEAMS,
+      homeLogo: "https://media.api-sports.io/football/teams/7.png",
+      awayLogo: "https://media.api-sports.io/football/teams/8.png",
+    };
+    const html = renderToStaticMarkup(
+      <ReadingView load={ok({ ...READING, narrative: { ...NARRATIVE, es } })} teams={teams} />,
+    );
+    const head = (id: string) => {
+      const from = html.indexOf(`data-testid="${id}"`);
+      expect(from).toBeGreaterThan(-1);
+      return html.slice(from, html.indexOf("</h3>", from));
+    };
+    const [HOME, AWAY] = ["/media/football/teams/7.png", "/media/football/teams/8.png"];
+    const crests = (id: string) => [HOME, AWAY].filter((src) => head(id).includes(`src="${src}"`));
+    expect(crests("narrative-section-home")).toEqual([HOME]);
+    expect(crests("narrative-section-away")).toEqual([AWAY]);
+    expect(crests("narrative-section-h2h")).toEqual([HOME, AWAY]);
+    for (const [id, icon] of [
+      ["narrative-section-markets", "chart-column"],
+      ["narrative-section-outlook", "telescope"],
+      ["narrative-section-risks", "triangle-alert"],
+      ["reading-section-conclusion", "gauge"],
+    ] as const)
+      expect(head(id)).toContain(`lucide-${icon}`);
+    // it is decoration: the heading beside it says it in words
+    for (const id of ["narrative-section-home", "narrative-section-markets"])
+      expect(head(id)).toMatch(/<span aria-hidden="true"[^>]*><(span|img|div)/);
+  });
+
+  test("a side's text turns paragraph where it turns to something else, never after one sentence (UX-448)", () => {
+    const say = (text: string, ...refs: string[]) => ({ text, refs });
+    const page = (sentences: Array<{ text: string; refs: string[] }>) => {
+      const es = [NARRATIVE.es[0]!, { key: "home" as const, sentences }];
+      const html = renderToStaticMarkup(
+        <ReadingView load={ok({ ...READING, narrative: { ...NARRATIVE, es } })} teams={TEAMS} />,
+      );
+      const from = html.indexOf('data-testid="narrative-section-home"');
+      return [...html.slice(from, html.indexOf("</section>", from)).matchAll(/<p .*?<\/p>/g)].map(
+        ([p]) => p.match(/data-refs="[^"]*"/g)?.length,
+      );
+    };
+    const [won, last, atHome] = [
+      say("Suma 4 victorias.", "P:form.home"),
+      say("Perdió el último.", "P:results.home.1"),
+      say("En casa no pierde.", "P:dossier.teams.home"),
+    ];
+    const out = say("No cuenta con dos.", "P:absences.home.1", "P:absences.home.2");
+    const scorer = say("Lleva 7 goles.", "P:dossier.players.home");
+    const table = say("Ha sumado 10 puntos de 15.", "P:table_form.home.faced");
+    const news = say("Según Win Sports, vuelve su capitán.", "E:11");
+    // how it arrives, who plays, and the table
+    expect(page([won, last, atHome, out, scorer, table])).toEqual([3, 2, 1]);
+    // one sentence is not a paragraph of its own: the next one goes with it
+    expect(page([won, last, scorer, table])).toEqual([2, 2]);
+    // what rests on none of the three goes on with the one before
+    expect(page([won, last, news, out])).toEqual([3, 1]);
   });
 
   test("a paragraph that only says what PrediGol does not have is not called a risk (UX-417)", () => {

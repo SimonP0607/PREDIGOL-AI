@@ -19,6 +19,15 @@ describe("the figures of a running text", () => {
     expect(kept("It has lost 10 of its 15 matches (35 in 100).")).toEqual(["35 in 100"]);
   });
 
+  test("so is a player's initial with his surname (UX-448)", () => {
+    expect(kept("No cuenta con O. McBurnie, V. van Dijk ni con N. N’Golo-Kanté.")).toEqual([
+      "O. McBurnie",
+      "V. van",
+      "N. N’Golo-Kanté",
+    ]);
+    expect(kept("Vuelve J. J. Okocha, con 3 goles.")).toEqual(["J. J. Okocha"]);
+  });
+
   test("the text is the same, letter by letter, and one without figures stays as it was", () => {
     expect(html("Al-Khor viene de perder 0–2 y de empatar 1–1 con Al-Rayyan.")).toBe(
       '<p>Al-Khor viene de perder <span class="whitespace-nowrap">0–2</span> y de empatar <span class="whitespace-nowrap">1–1</span> con Al-Rayyan.</p>',

@@ -1,14 +1,16 @@
 /**
- * The figures of a running text, each in one piece: a score, a formation, a season («2–1», «3-5-2», «2026-27»), a percentage or «35 de
- * cada 100». A browser may end a line after the hyphen or before the «%», and the reader got «3-» on one line and «5-2» on the next
- * (UX-421); or a last line with «100).» alone (UX-443).
+ * What a running text never cuts at the end of a line: a score, a formation, a season («2–1», «3-5-2», «2026-27»), a percentage,
+ * «35 de cada 100», and a player's initial with his surname. A browser may end a line after the hyphen or before the «%», and the
+ * reader got «3-» on one line and «5-2» on the next (UX-421); a last line with «100).» alone (UX-443); or «…ni con L. Coyle. O.» and
+ * «McBurnie» under it (UX-448).
  */
 import type { ReactNode } from "react";
 
-const FIGURES = /(\d+(?:[–-]\d+)+|\d+(?:[.,]\d+)?[ \u00a0]%|\d+ (?:de cada|in) \d+)/;
+const PIECES =
+  /(\d+(?:[–-]\d+)+|\d+(?:[.,]\d+)?[ \u00a0]%|\d+ (?:de cada|in) \d+|(?:\p{Lu}\. )+\p{L}[\p{L}'’-]*)/u;
 
 export function whole(text: string): ReactNode {
-  const parts = text.split(FIGURES);
+  const parts = text.split(PIECES);
   if (parts.length === 1) return text;
   return parts.map((part, i) =>
     i % 2 === 1 ? (
