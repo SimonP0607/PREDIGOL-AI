@@ -77,7 +77,7 @@ _MATCH: Final = """f.kickoff_at, f.status_short, f.status_group = 'finished' AS 
 PLAYER_SQL: Final = f"""
 WITH sheets AS MATERIALIZED (
   SELECT {_SHEET}
-    FROM core.fixture_player_stats ps WHERE ps.provider_player_id = ANY(%(numbers)s::int[]) AND ps.source = 'api-football'
+    FROM core.fixture_player_stats_sided ps WHERE ps.provider_player_id = ANY(%(numbers)s::int[]) AND ps.source = 'api-football'
 ),
 listed AS MATERIALIZED (
   SELECT l.fixture_id FROM core.fixture_lineup_players l WHERE l.provider_player_id = ANY(%(numbers)s::int[])
@@ -85,7 +85,7 @@ listed AS MATERIALIZED (
   SELECT fixture_id FROM sheets
 ),
 lineups AS MATERIALIZED (
-  SELECT l.* FROM listed JOIN core.fixture_lineup_players l ON l.fixture_id = listed.fixture_id
+  SELECT l.* FROM listed JOIN core.fixture_lineup_players_sided l ON l.fixture_id = listed.fixture_id
    WHERE l.provider_player_id = ANY(%(numbers)s::int[]) AND l.source = 'api-football'
 ),
 mine AS (
@@ -93,7 +93,7 @@ mine AS (
   UNION ALL
   SELECT {_LINEUP}
     FROM lineups l
-   WHERE NOT EXISTS (SELECT 1 FROM core.fixture_player_stats s WHERE s.fixture_id = l.fixture_id AND s.source = 'api-football'
+   WHERE NOT EXISTS (SELECT 1 FROM core.fixture_player_stats_sided s WHERE s.fixture_id = l.fixture_id AND s.source = 'api-football'
                         AND s.team_side = l.team_side AND s.minutes > 0)
   UNION ALL
   SELECT {_NAMED}
@@ -119,13 +119,13 @@ SIDES_SQL: Final = f"""
 WITH x AS (SELECT * FROM unnest(%(ids)s::bigint[], %(sides)s::text[]) AS u(fixture_id, side)),
 sheets AS MATERIALIZED (
   SELECT {_SHEET}
-    FROM x JOIN core.fixture_player_stats ps ON ps.fixture_id = x.fixture_id AND ps.team_side = x.side
+    FROM x JOIN core.fixture_player_stats_sided ps ON ps.fixture_id = x.fixture_id AND ps.team_side = x.side
    WHERE ps.source = 'api-football' AND ps.minutes > 0
 )
 SELECT * FROM sheets
 UNION ALL
 SELECT {_LINEUP}
-  FROM x JOIN core.fixture_lineup_players l ON l.fixture_id = x.fixture_id AND l.team_side = x.side
+  FROM x JOIN core.fixture_lineup_players_sided l ON l.fixture_id = x.fixture_id AND l.team_side = x.side
  WHERE l.source = 'api-football' AND NOT EXISTS (SELECT 1 FROM sheets s WHERE s.fixture_id = l.fixture_id)
 """
 """The same for every man of one side of each match."""
@@ -165,7 +165,7 @@ without line-ups nothing else says where he plays."""
 EVENTS_SQL: Final = """
 SELECT e.fixture_id, e.seq, e.minute, e.extra_minute, e.team_side, e.event_type, e.detail, e.comments, e.provider_player_id, e.player_name,
        e.provider_assist_id, e.assist_name
-  FROM core.fixture_events e
+  FROM core.fixture_events_sided e
  WHERE e.fixture_id = ANY(%(ids)s) AND e.source = 'api-football' AND e.event_type IN ('Goal', 'Card', 'subst')
 """
 

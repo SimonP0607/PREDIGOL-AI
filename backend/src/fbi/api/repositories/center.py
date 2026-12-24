@@ -81,7 +81,7 @@ EVENTS = """
 SELECT e.seq, e.minute, e.extra_minute, e.team_side AS side, e.player_name AS player, p.id AS player_id,
        e.assist_name AS assist, a.id AS assist_id, e.event_type AS type, e.detail, e.comments,
        e.provider_player_id AS first, e.provider_assist_id AS second
-  FROM core.fixture_events e
+  FROM core.fixture_events_sided e
   LEFT JOIN core.players p ON p.provider_player_id = e.provider_player_id
   LEFT JOIN core.players a ON a.provider_player_id = e.provider_assist_id
  WHERE e.fixture_id = %(f)s
@@ -91,7 +91,7 @@ SELECT e.seq, e.minute, e.extra_minute, e.team_side AS side, e.player_name AS pl
 LINEUPS = """
 SELECT l.team_side AS side, l.formation, l.coach_name AS coach, l.provider_coach_id AS coach_provider_id,
        cp.photo_url AS coach_photo_url
-  FROM core.fixture_lineups l
+  FROM core.fixture_lineups_sided l
   LEFT JOIN core.coach_profiles_latest cp ON cp.provider_coach_id = l.provider_coach_id AND l.provider_coach_id > 0
  WHERE l.fixture_id = %(f)s AND l.team_side IN ('home', 'away') ORDER BY l.team_side DESC
 """
@@ -99,7 +99,7 @@ SELECT l.team_side AS side, l.formation, l.coach_name AS coach, l.provider_coach
 LINEUP_PLAYERS = """
 SELECT lp.team_side AS side, lp.provider_player_id, p.id AS player_id, lp.player_name AS name,
        lp.shirt_number AS number, lp.position, lp.grid, lp.is_starter AS starter, p.photo_url
-  FROM core.fixture_lineup_players lp
+  FROM core.fixture_lineup_players_sided lp
   LEFT JOIN core.players p ON p.provider_player_id = lp.provider_player_id
  WHERE lp.fixture_id = %(f)s
  ORDER BY lp.team_side DESC, lp.is_starter DESC, lp.grid NULLS LAST, lp.shirt_number NULLS LAST
@@ -118,7 +118,7 @@ SELECT ps.provider_player_id, p.id AS player_id, ps.team_side AS side, ps.player
        ps.duels_total, ps.duels_won, ps.dribbles_attempts, ps.dribbles_success, ps.fouls_drawn, ps.goals_conceded,
        ps.is_substitute AS substitute, p.photo_url, x.position_played, x.offsides, x.dribbled_past,
        x.penalties_won, x.penalties_committed, x.penalties_saved
-  FROM core.fixture_player_stats ps
+  FROM core.fixture_player_stats_sided ps
   LEFT JOIN core.players p ON p.provider_player_id = ps.provider_player_id
   LEFT JOIN core.fixture_player_extras_latest x
          ON x.fixture_id = ps.fixture_id AND x.provider_player_id = ps.provider_player_id
@@ -291,7 +291,7 @@ SELECT f.id AS fixture_id, f.kickoff_at, c.name AS competition, c.country, c.cou
 LIVE_BOARD_EVENTS = """
 SELECT e.fixture_id, e.seq, e.minute, e.extra_minute, e.team_side AS side, e.player_name AS player,
        p.id AS player_id, e.assist_name AS assist, e.event_type AS type, e.detail, e.comments
-  FROM core.fixture_events e
+  FROM core.fixture_events_sided e
   LEFT JOIN core.players p ON p.provider_player_id = e.provider_player_id
  WHERE e.fixture_id = ANY(%(ids)s) AND e.event_type IN ('Goal', 'Card', 'Var')
  ORDER BY e.fixture_id, e.minute, COALESCE(e.extra_minute, 0), e.seq
@@ -343,7 +343,7 @@ SELECT count(*) FILTER (WHERE ps.minutes > 0)::int AS apps, sum(ps.minutes)::int
             FILTER (WHERE ps.minutes > 0 AND NOT COALESCE(k.is_national, t.is_national, false)))[1] AS last_club_id,
        (array_agg(t.id ORDER BY f.kickoff_at DESC)
             FILTER (WHERE ps.minutes > 0 AND COALESCE(k.is_national, t.is_national, false)))[1] AS last_national_id
-  FROM core.fixture_player_stats ps JOIN core.fixtures f ON f.id = ps.fixture_id
+  FROM core.fixture_player_stats_sided ps JOIN core.fixtures f ON f.id = ps.fixture_id
   JOIN core.teams t ON t.id = CASE ps.team_side WHEN 'home' THEN f.home_team_id ELSE f.away_team_id END
   LEFT JOIN core.team_kind k ON k.team_id = t.id
  WHERE ps.provider_player_id = p.provider_player_id AND f.kickoff_at > %(since)s
@@ -462,7 +462,7 @@ WITH recent AS (
                 FILTER (WHERE NOT COALESCE(k.is_national, t.is_national, false)))[1] AS last_club_id,
            (array_agg(t.id ORDER BY f.kickoff_at DESC)
                 FILTER (WHERE COALESCE(k.is_national, t.is_national, false)))[1] AS last_national_id
-      FROM core.fixtures f JOIN core.fixture_player_stats ps ON ps.fixture_id = f.id
+      FROM core.fixtures f JOIN core.fixture_player_stats_sided ps ON ps.fixture_id = f.id
       JOIN core.teams t ON t.id = CASE ps.team_side WHEN 'home' THEN f.home_team_id ELSE f.away_team_id END
       LEFT JOIN core.team_kind k ON k.team_id = t.id
      WHERE f.kickoff_at > %(recent)s AND f.kickoff_at <= %(at)s AND ps.minutes > 0

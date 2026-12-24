@@ -79,9 +79,9 @@ WITH base AS (
       JOIN core.competitions c ON c.id = cs.competition_id
       JOIN core.teams th ON th.id = f.home_team_id
       JOIN core.teams ta ON ta.id = f.away_team_id
-      LEFT JOIN LATERAL (SELECT coach_name FROM core.fixture_lineups l WHERE l.fixture_id = f.id
+      LEFT JOIN LATERAL (SELECT coach_name FROM core.fixture_lineups_sided l WHERE l.fixture_id = f.id
                           AND l.team_side = 'home' ORDER BY l.fetched_at DESC LIMIT 1) lh ON true
-      LEFT JOIN LATERAL (SELECT coach_name FROM core.fixture_lineups l WHERE l.fixture_id = f.id
+      LEFT JOIN LATERAL (SELECT coach_name FROM core.fixture_lineups_sided l WHERE l.fixture_id = f.id
                           AND l.team_side = 'away' ORDER BY l.fetched_at DESC LIMIT 1) la ON true
       LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
      WHERE f.kickoff_at <= %(at)s

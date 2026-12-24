@@ -12,7 +12,8 @@ WHAT
 Every half hour (``MINUTES``) the worker starts ``python -m scripts.stats_recalc run`` in a process of its own (PM-13-05: no new job of
 the plan runs inside the worker). The process recomputes, with the nightly pass's own function (``fbi.stats.job.run_pass`` and its
 ``only``), only the competition seasons with a finished match whose result or statistics (team or player) were stored after the start
-of the last pass, nightly or short (``SEASONS_SQL``). The documents are the nightly pass's, written the same way.
+of the last pass, nightly or short, or whose lists were found to be the other way round after it (``SEASONS_SQL``). The documents are the
+nightly pass's, written the same way.
 
 Intelligence's four conditions (18-dic):
 
@@ -68,9 +69,11 @@ SELECT DISTINCT f.competition_season_id AS id
  WHERE f.kickoff_at > %(since)s - %(lookback)s AND f.kickoff_at <= %(now)s
    AND (r.settled_at > %(since)s
         OR EXISTS (SELECT 1 FROM core.fixture_player_stats ps WHERE ps.fixture_id = f.id AND ps.fetched_at > %(since)s)
-        OR EXISTS (SELECT 1 FROM core.fixture_team_stats ts WHERE ts.fixture_id = f.id AND ts.fetched_at > %(since)s))
+        OR EXISTS (SELECT 1 FROM core.fixture_team_stats ts WHERE ts.fixture_id = f.id AND ts.fetched_at > %(since)s)
+        OR EXISTS (SELECT 1 FROM core.side_corrections c WHERE c.fixture_id = f.id AND c.built_at > %(since)s))
 """
-"""The competition seasons of the finished matches (a result stored) whose result or statistics arrived after ``since``."""
+"""The competition seasons of the finished matches (a result stored) whose result or statistics arrived after ``since``, or whose lists were found to
+be the other way round after it (BE-136)."""
 
 
 def on(env: Mapping[str, str] | None = None) -> bool:
@@ -91,7 +94,7 @@ def last_pass_start(conn: psycopg.Connection[Any]) -> datetime | None:
 
 
 def seasons_since(conn: psycopg.Connection[Any], since: datetime, now: datetime) -> set[int]:
-    """The competition seasons with a finished match whose result or statistics arrived after ``since``."""
+    """The competition seasons with a finished match whose result, statistics or corrections arrived after ``since``."""
     rows = conn.execute(SEASONS_SQL, {"since": since, "now": now, "lookback": LOOKBACK}).fetchall()
     return {int(r[0]) for r in rows}
 

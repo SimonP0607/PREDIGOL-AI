@@ -42,7 +42,7 @@ SELECT p.id, p.name, p.position, p.provider_player_id, k.team_id
   FROM core.players p
   CROSS JOIN LATERAL (
         (SELECT tm.id AS team_id
-           FROM core.fixture_lineup_players lp
+           FROM core.fixture_lineup_players_sided lp
            JOIN core.fixtures f ON f.id = lp.fixture_id
            JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
            JOIN core.competitions c ON c.id = cs.competition_id
@@ -52,7 +52,7 @@ SELECT p.id, p.name, p.position, p.provider_player_id, k.team_id
           ORDER BY f.kickoff_at DESC LIMIT 1)
         UNION ALL
         (SELECT tm.id
-           FROM core.fixture_lineup_players lp
+           FROM core.fixture_lineup_players_sided lp
            JOIN core.fixtures f ON f.id = lp.fixture_id
            JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
            JOIN core.competitions c ON c.id = cs.competition_id
