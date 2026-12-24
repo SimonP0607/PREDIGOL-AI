@@ -215,6 +215,22 @@ export function updateDay(id: string): string {
   return `${id.slice(0, 10)}T12:00:00Z`;
 }
 
+/**
+ * The page's list: the entries and the owner's notices by the day readers could see them, newest first, his before the rest of that
+ * day. A notice of his used to lead the list for ever: one of 9-nov-2026 was above what came on 24-dic (UX-449).
+ */
+export function byDay<Notice extends { starts_at: string }>(
+  entries: readonly UpdateEntry[],
+  notices: readonly Notice[],
+): ({ entry: UpdateEntry } | { notice: Notice })[] {
+  return [
+    ...notices.map((notice) => ({ day: notice.starts_at.slice(0, 10), item: { notice } })),
+    ...entries.map((entry) => ({ day: entry.id.slice(0, 10), item: { entry } })),
+  ]
+    .sort((x, y) => y.day.localeCompare(x.day))
+    .map((x) => x.item);
+}
+
 /** How many entries each filter shows: the figures on the filters themselves. */
 export function countByFilter(
   entries: readonly { kind: UpdateKind }[],
