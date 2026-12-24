@@ -1,14 +1,17 @@
 """What is let in as an image, and how it is written again (SEG-039).
 
-What comes from the provider is served later from our own address, so it is not kept as it came: only the picture is. A PNG is taken apart and written again - its pixels and its
-colours, and nothing else: no text, no place where the photo was taken, nothing after its end -, which also makes it weigh half as much for the reader. A GIF, which is what the
-provider has for many national teams, becomes a PNG. A JPEG loses its notes and what comes after its end. A flag is an SVG, which is a document: it is let in as it came only when
-everything in it is on the list of what draws. What is not one of these four, or is not whole, is refused with a word that says why, and the page shows the initials.
+What comes from the provider is served later from our own address, so it is looked at before. A PNG is taken apart and written again - its pixels, its colours and, when it says so,
+whose it is; nothing else, and nothing after its end -, which also makes it weigh half as much for the reader. A GIF, which is what the provider has for many national teams, becomes
+a PNG. A JPEG stays as it is but for what comes after its end. A flag is an SVG, which is a document: it is let in as it came only when everything in it is on the list of what
+draws. What is not one of these four, or is not whole, is refused with a word that says why, and the page shows the initials.
+
+The name of whoever made a picture is never taken off it.
 
 Pure: no network, no disk, no database, and nothing but the standard library."""
 
 from __future__ import annotations
 
+import contextlib
 import re
 import struct
 import zlib
@@ -51,7 +54,7 @@ def clean(kind: str, body: bytes) -> Picture:
     if body.startswith(GIF):
         return Picture(gif_to_png(body), "png")
     if body.startswith(JPEG):
-        return Picture(strip_jpeg(body), "jpg")
+        return Picture(look_at_jpeg(body), "jpg")
     raise RefusedError("formato")
 
 
@@ -64,9 +67,12 @@ def _measured(width: int, height: int) -> None:
 
 _CHANNELS: Final = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
 _DEPTHS: Final = {0: (1, 2, 4, 8, 16), 2: (8, 16), 3: (1, 2, 4, 8), 4: (8, 16), 6: (8, 16)}
-_COLOURS: Final = (b"PLTE", b"tRNS", b"sRGB", b"gAMA", b"cHRM")
-"""What says how the pixels look. Everything else a PNG may carry (texts, dates, camera data, animations, colour profiles) is left out."""
-_ORDER: Final = (b"cHRM", b"gAMA", b"sRGB", b"PLTE", b"tRNS")
+_COLOURS: Final = (b"cHRM", b"gAMA", b"iCCP", b"sRGB", b"PLTE", b"tRNS")
+"""What says how the pixels look, in the order they are written. With them stays what says whose the picture is (``_signed``); everything else a PNG may carry (the program it was
+made with, dates, comments, animations) is left out."""
+_WORDS: Final = (b"tEXt", b"zTXt", b"iTXt")
+_WHOSE: Final = re.compile(rb"author|artist|copyright|\xa9|creator(?!tool)|credit|rights|by-?line", re.I)
+_SAID: Final = 65_536
 _ADAM7: Final = ((0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4), (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2))
 
 
@@ -102,7 +108,7 @@ def _expected(width: int, height: int, bits: int, interlaced: bool) -> int:
 
 def rewrite_png(body: bytes) -> bytes:
     """The same picture, pixel for pixel, in a file that holds nothing else."""
-    header, colours, pixels = b"", {}, []
+    header, colours, words, pixels = b"", {}, [], []
     for number, (name, data) in enumerate(_chunks(body)):
         if (number == 0) != (name == b"IHDR"):
             raise RefusedError("roto")
@@ -112,6 +118,8 @@ def rewrite_png(body: bytes) -> bytes:
             pixels.append(data)
         elif name in _COLOURS:
             colours[name] = data
+        elif _signed(name, data):
+            words.append(_chunk(name, data))
         elif name != b"IEND" and not name[0] & 0x20:  # a chunk that whoever draws the picture must understand, and nobody knows
             raise RefusedError("formato")
     if len(header) != 13:
@@ -131,13 +139,26 @@ def rewrite_png(body: bytes) -> bytes:
     if len(raw) != wanted:
         raise RefusedError("roto")
     ways = _written_again(raw, height, width * _CHANNELS[colour], _CHANNELS[colour]) if depth == 8 and not lace else ()
-    return _png(header, colours, raw, *ways)
+    return _png(header, colours, b"".join(words), raw, *ways)
 
 
-def _png(header: bytes, colours: dict[bytes, bytes], *ways: bytes) -> bytes:
+def _png(header: bytes, colours: dict[bytes, bytes], words: bytes, *ways: bytes) -> bytes:
     """The file, with its lines in the way that packs best."""
     best = min((zlib.compress(raw, 9) for raw in ways), key=len)
-    return PNG + _chunk(b"IHDR", header) + b"".join(_chunk(n, colours[n]) for n in _ORDER if n in colours) + _chunk(b"IDAT", best) + _chunk(b"IEND", b"")
+    return PNG + _chunk(b"IHDR", header) + b"".join(_chunk(n, colours[n]) for n in _COLOURS if n in colours) + words + _chunk(b"IDAT", best) + _chunk(b"IEND", b"")
+
+
+def _signed(name: bytes, data: bytes) -> bool:
+    """Whether these words of a PNG may name who made it or whose it is. What a camera wrote (``eXIf``) says it in its own way, and stays whole."""
+    if len(data) > _SAID:
+        return False
+    if name not in _WORDS:
+        return name == b"eXIf"
+    said, packed = data, data.partition(b"\0")[2]
+    if name == b"zTXt" or (name == b"iTXt" and packed[:1] == b"\1"):
+        with contextlib.suppress(zlib.error):
+            said = data + zlib.decompressobj().decompress(packed[1:] if name == b"zTXt" else packed[2:].split(b"\0", 2)[-1], _SAID)
+    return _WHOSE.search(said) is not None
 
 
 def _written_again(raw: bytes, height: int, line: int, step: int) -> Iterator[bytes]:
@@ -229,7 +250,7 @@ def gif_to_png(body: bytes) -> bytes:
     palette = (own or common)[:768].ljust(3 * max(max(pixels), clear or 0) + 3, b"\0")
     colours = {b"PLTE": palette} | ({} if clear is None else {b"tRNS": b"\xff" * clear + b"\0"})
     raw = b"".join(b"\0" + row for row in rows)
-    return _png(struct.pack(">IIBBBBB", width, height, 8, 3, 0, 0, 0), colours, raw, *_written_again(raw, height, width, 1))
+    return _png(struct.pack(">IIBBBBB", width, height, 8, 3, 0, 0, 0), colours, b"", raw, *_written_again(raw, height, width, 1))
 
 
 def _colours_of_gif(body: bytes, at: int, flags: int) -> tuple[int, bytes]:
@@ -290,21 +311,19 @@ def _unpack_gif(packed: bytes, smallest: int, wanted: int) -> bytes:
 _ALONE: Final = frozenset({0x00, 0x01, *range(0xD0, 0xDA)})
 """Marks without a body: one of them between two parts of the file is a broken file, but for the end."""
 _SIZES: Final = frozenset(range(0xC0, 0xD0)) - {0xC4, 0xC8, 0xCC}
-_NOTES: Final = frozenset({*range(0xE1, 0xEE), 0xEF, 0xFE})
-"""The camera's data (the place among them), the colour profiles, the editor's own and the comments. 0xE0 (JFIF) and 0xEE (how the colours are written) stay."""
 _AFTER_A_SCAN: Final = re.compile(rb"\xff+[^\x00\xff\xd0-\xd7]")
 
 
-def strip_jpeg(body: bytes) -> bytes:
-    """The same picture without its notes and without what comes after its end."""
-    out, at, measured, drawn = [body[:2]], 2, False, False
+def look_at_jpeg(body: bytes) -> bytes:
+    """The same picture, without what comes after its end. Refuses one that is not whole."""
+    at, measured, drawn = 2, False, False
     while body[at:at + 1] == b"\xff" and at + 1 < len(body):
         mark = body[at + 1]
         if mark == 0xFF:  # filling
             at += 1
             continue
         if mark == 0xD9 and drawn:
-            return b"".join([*out, b"\xff\xd9"])
+            return body[:at + 2]
         size = int.from_bytes(body[at + 2:at + 4])
         part = body[at:at + 2 + size]
         if mark in _ALONE or size < 2 or len(part) != 2 + size:
@@ -316,13 +335,10 @@ def strip_jpeg(body: bytes) -> bytes:
                 raise RefusedError("roto")
             _measured(width, height)
             measured = True
-        if mark not in _NOTES:
-            out.append(part)
         if mark == 0xDA:  # a scan: its data goes up to the next mark that is not part of it
             end = _AFTER_A_SCAN.search(body, at)
             if end is None or not measured:
                 break
-            out.append(body[at:end.start()])
             at, drawn = end.start(), True
     raise RefusedError("roto")
 

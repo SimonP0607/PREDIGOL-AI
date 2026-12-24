@@ -131,10 +131,26 @@ def test_a_png_written_in_seven_passes_is_measured_as_such() -> None:
 
 def test_nothing_that_is_not_the_picture_goes_with_it() -> None:
     note = b"Comment\0<script>alert(1)</script>"
-    before = _png(extra=((b"tEXt", note), (b"eXIf", b"MM\0*donde se hizo"), (b"iCCP", b"perfil"), (b"tIME", bytes(7)), (b"gAMA", struct.pack(">I", 45455)))) + b"<?php y algo detras"
+    before = _png(extra=((b"tEXt", note), (b"iTXt", b"xmp:CreatorTool\0\0\0\0\0paint"), (b"tIME", bytes(7)), (b"gAMA", struct.pack(">I", 45455)), (b"acTL", bytes(8)))) + b"<?php y algo detras"
     after = picture.clean("teams", before).body
     assert set(_parts(after)) == {b"IHDR", b"gAMA", b"IDAT", b"IEND"} and after.endswith(_chunk(b"IEND", b""))
-    assert not any(word in after for word in (b"script", b"donde", b"perfil", b"php"))
+    assert not any(word in after for word in (b"script", b"paint", b"php"))
+
+
+@pytest.mark.parametrize(("name", "data"), [
+    (b"tEXt", b"Author\0Guilherme"), (b"tEXt", b"Comment\0Copyright 2017 DFL"), (b"tEXt", b"Description\0\xa9 un fotografo"), (b"zTXt", b"Raw profile type iptc\0\0" + zlib.compress(b"By-line: Boris")),
+    (b"iTXt", b"XML:com.adobe.xmp\0\0\0\0\0<dc:creator>Bruno</dc:creator>"), (b"iTXt", b"XML:com.adobe.xmp\0\1\0\0\0" + zlib.compress(b"<dc:rights>Bruno</dc:rights>")),
+    (b"eXIf", b"MM\0*Boris Streubel"), (b"iCCP", b"un perfil"),
+])  # fmt: skip
+def test_the_name_of_who_made_it_is_never_taken_off(name: bytes, data: bytes) -> None:
+    after = picture.clean("players", _png(extra=((name, data),))).body
+    assert _parts(after)[name] == data and picture.clean("players", after).body == after
+
+
+def test_what_is_said_is_not_opened_without_end() -> None:
+    long, broken = (b"zTXt", b"x\0\0" + zlib.compress(b" " * 90_000_000 + b"copyright")), (b"zTXt", b"x\0\0nada")
+    assert b"zTXt" not in _parts(picture.clean("players", _png(extra=(long,))).body) and b"zTXt" not in _parts(picture.clean("players", _png(extra=(broken,))).body)
+    assert b"tEXt" not in _parts(picture.clean("players", _png(extra=((b"tEXt", b"Author\0" + b"a" * 70_000),))).body)
 
 
 @pytest.mark.parametrize(("body", "word"), [
@@ -239,14 +255,11 @@ def _jpeg(*parts: bytes) -> bytes:
     return b"\xff\xd8" + b"".join(parts) + END
 
 
-def test_a_jpeg_loses_its_notes_and_keeps_its_picture() -> None:
-    place, comment, profile = _part(0xE1, b"Exif\0\0MM\0*4.65 N 74.05 W"), _part(0xFE, b"<script>"), _part(0xE2, b"ICC_PROFILE")
-    colours = _part(0xEE, b"Adobe\0\x64\0\0\0\0\1")
+def test_a_jpeg_stays_as_it_is_but_for_what_comes_after_its_end() -> None:
+    camera, profile, colours = _part(0xE1, b"Exif\0\0MM\0*Boris Streubel/DFL"), _part(0xE2, b"ICC_PROFILE"), _part(0xEE, b"Adobe\0\x64\0\0\0\0\1")
     second = _part(0xC4, bytes(20)) + _part(0xDA, b"\1\1\0\0\x3f\0") + b"\x9a\xff\x00"
-    before = b"\xff\xd8" + JFIF + place + comment + colours + profile + TABLES + b"\xff\xff" + SIZE[1:] + SCAN + b"\xff" + second + b"\xff" + END + b"<?php detras"
-    after = picture.clean("players", before)
-    assert after == picture.Picture(_jpeg(JFIF, colours, TABLES, SIZE, SCAN, second), "jpg")
-    assert picture.clean("players", after.body) == after, "what is clean stays as it is"
+    whole = b"\xff\xd8" + JFIF + camera + profile + colours + TABLES + b"\xff\xff" + SIZE[1:] + SCAN + b"\xff" + second + b"\xff" + END
+    assert picture.clean("players", whole + b"<?php detras") == picture.clean("players", whole) == picture.Picture(whole, "jpg")
 
 
 @pytest.mark.parametrize(("body", "word"), [

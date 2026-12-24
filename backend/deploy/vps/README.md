@@ -466,8 +466,8 @@ página. Ahora salen de aquí (decisión del dueño, 23-dic-2026).
   banderas, los equipos con partidos estas semanas, los demás equipos, los jugadores en plantilla y los entrenadores; al final, el resto. Son unas 250.000 y 3 GB: un día y medio la
   primera vez. Después, solo las nuevas, y cada cierto tiempo pregunta si alguna ha cambiado (una semana los escudos, un mes las fotos). No gastan peticiones de la cuota.
 * **Ningún lector puede hacer que este servidor llame al proveedor.** Si el proveedor pide parar, se para una hora o lo que él diga.
-* **No se guarda lo que llega, sino la imagen.** Se comprueba, se vuelve a escribir sin nada más dentro y pesa la mitad (PNG, JPEG, GIF y las banderas en SVG). Lo que no es una
-  imagen se rechaza.
+* **No se guarda lo que llega sin mirarlo.** Un PNG se vuelve a escribir con los mismos píxeles, el nombre de su autor si lo trae y nada más, y pesa la mitad. Un GIF pasa a PNG. Un
+  JPEG se queda como es, sin lo que venga detrás de su final. Lo que no es una imagen se rechaza.
 * **Lo que no hay es un 404, y la página pone las iniciales.** También los dibujos de relleno del proveedor («NO PHOTO YET», la silueta gris): los reconoce porque son iguales para
   cuarenta o más.
 * **Solo hay cinco formas de dirección:** `/media/football/{teams,leagues,players,coachs}/N.png` y `/media/flags/cc.svg`. No piden sesión, y en el registro de Caddy no se escriben.

@@ -5,7 +5,7 @@ page was as complete as that server wanted. Now a job of the worker brings them 
 (deploy/vps/Caddyfile, `/media/*`) gives them out without asking anybody:
 
 * ``address``  the five forms an address may have, and no other;
-* ``picture``  what is let in - a PNG, a JPEG or a flag in SVG - and written again without anything that is not the picture;
+* ``picture``  what is let in - a PNG, a GIF, a JPEG or a flag in SVG -, looked at and, but for the last two, written again with nothing that is not the picture and its author;
 * ``book``     what there is, what is missing and when each one is asked for again (a SQLite file beside the pictures: nothing of it is in the database);
 * ``mirror``   the pass: which images the site may show, in what order, and how they are asked for.
 
