@@ -62,17 +62,19 @@ export function askAgainWhenAway(
     }
     ticks += 1;
     const late = ticks % SLOW_TICKS === 0;
-    if (visible() && (away < SOON_TIMES || late)) {
+    const due = () =>
+      failed().filter(
+        (q) =>
+          q.state.fetchStatus === "idle" && (late || (times.get(q.queryHash) ?? 0) < AGAIN_TIMES),
+      );
+    if (visible() && due().length > 0 && (away < SOON_TIMES || late)) {
       knocking = true;
       const open = await there();
       knocking = false;
       if (stopped) return;
       away = open ? 0 : away + 1;
-      for (const q of open ? failed() : []) {
-        const asked = times.get(q.queryHash) ?? 0;
-        if (q.state.fetchStatus !== "idle") continue;
-        if (asked >= AGAIN_TIMES && !late) continue;
-        times.set(q.queryHash, asked + 1);
+      for (const q of open ? due() : []) {
+        times.set(q.queryHash, (times.get(q.queryHash) ?? 0) + 1);
         void client.refetchQueries({ queryKey: q.queryKey, exact: true, type: "active" });
       }
     }

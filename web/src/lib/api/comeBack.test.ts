@@ -178,6 +178,8 @@ describe("the API was not there", () => {
     expect(me.asked()).toBe(1 + AGAIN_TIMES);
     for (let i = AGAIN_TIMES; i < SLOW_TICKS * 3; i++) await after(EVERY_MS);
     expect(me.asked()).toBe(1 + AGAIN_TIMES + 3);
+    // nor is the door knocked at when there is nothing to ask for
+    expect(knocks).toBe(AGAIN_TIMES + 3);
   });
 
   test("a screen that was left is not asked for", async () => {
