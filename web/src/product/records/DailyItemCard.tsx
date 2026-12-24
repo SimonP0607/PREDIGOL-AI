@@ -25,7 +25,7 @@ import { MatchStateBadge, ResultBadge, Units } from "./Badges";
 import { hasStarted } from "./model";
 import { PickReasons } from "./PickReasons";
 import { serverWhy } from "@/product/shared/serverWhy";
-import { WhyPickButton } from "@/product/picks/WhyPick";
+import { WhyPickLink } from "@/product/picks/WhyPick";
 import { PickPriceColumn } from "./PickPriceColumn";
 import { pickableOfItem } from "./pickable";
 import { useAuth, useNoPrices } from "@/lib/auth/AuthProvider";
@@ -163,8 +163,9 @@ export function DailyItemCard({
             </div>
           ))}
         </div>
-        <div className="pointer-events-none relative flex items-end justify-between gap-3">
-          <div className="min-w-0">
+        {/* UX-432: the price goes under the pick before one of its words breaks (a card of 250 px, on a phone of 320 to 360) */}
+        <div className="pointer-events-none relative flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-min flex-1">
             <div className="text-overline text-muted-foreground">{marketName(item.market_key)}</div>
             <div
               className="mt-1 break-words font-display text-[1.375rem] font-bold leading-tight"
@@ -174,7 +175,7 @@ export function DailyItemCard({
             </div>
           </div>
           <div
-            className="pointer-events-auto relative z-10 flex shrink-0 flex-col items-center gap-1"
+            className="pointer-events-auto relative z-10 ml-auto flex max-w-full shrink-0 flex-col items-center gap-1"
             data-testid="pick-price"
           >
             <PickPriceColumn
@@ -206,11 +207,6 @@ export function DailyItemCard({
                 {t("records.card.edge", { pp: edge })}
               </span>
             ) : null}
-            {item.bookmaker ? (
-              <span className="inline-flex h-6 items-center rounded-full border border-border-strong px-2.5 text-caption font-semibold text-muted-foreground">
-                {item.bookmaker}
-              </span>
-            ) : null}
             <span className="ml-auto text-caption text-subtle-foreground">
               {formatRelative(priceAt)}
             </span>
@@ -236,7 +232,12 @@ export function DailyItemCard({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5 sm:pb-5">
-        <WhyPickButton pickId={item.pick_id} testId="pick-why-open" />
+        <WhyPickLink
+          pickId={item.pick_id}
+          fixtureId={m.fixture_id}
+          why={item.why}
+          testId="pick-why-open"
+        />
         {started ? (
           <Link
             to="/matches/$fixtureId"

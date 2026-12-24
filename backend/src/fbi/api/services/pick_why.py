@@ -94,6 +94,18 @@ def kept(conn: Conn, cards: Iterable[Card]) -> dict[int, dict[str, Any]]:
     return out
 
 
+def told(why: Mapping[str, Any] | None, *, match: bool) -> dict[str, Any]:
+    """UX-431: a kept why as an answer carries it. The answer of one match (``match``) takes the whole justification (``full``); a list, only
+    the mark that there is one (``has_full``): some 110 words in two languages for each of hundreds of selections are not a list's. Pure."""
+    out: dict[str, Any] = {"verdict": None} if why is None else dict(why)
+    full = out.pop("full", None)
+    if full is not None:
+        out["has_full"] = True
+        if match:
+            out["full"] = full
+    return out
+
+
 def news_of(conn: Conn, fixture_ids: Iterable[int], *, at: Any, limit: int | None = MAX_NEWS) -> dict[int, list[dict[str, Any]]]:
     """IA-276 (C-21): each match's news, newest first, at most ``limit`` (a card shows ``MAX_NEWS``; None: every one - IA-477, the rule of
     the pick of the day judges them all); empty for a match without any."""
@@ -238,4 +250,4 @@ def falls(why: Mapping[str, Any] | None) -> bool:
     return why is not None and why.get("verdict") == SIN_RESPALDO and not why.get("no_statistics")
 
 
-__all__ = ["MAX_NEWS", "SWITCH", "VERSION", "defects", "falls", "kept", "linked", "mode", "news_of", "sample"]
+__all__ = ["MAX_NEWS", "SWITCH", "VERSION", "defects", "falls", "kept", "linked", "mode", "news_of", "sample", "told"]

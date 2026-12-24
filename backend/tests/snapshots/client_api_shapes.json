@@ -143,6 +143,10 @@
   {
    "date": "2026-12-23",
    "reason": "UX-415: the past meetings, a club's record and a player's seasons and matches say the country of their competition (competition_country), to call a «Super Cup» by its name"
+  },
+  {
+   "date": "2026-12-24",
+   "reason": "UX-431: PickWhy.full y has_full, y StartedPick.why (aditivos, ausentes sin justificación completa): el porqué completo de un pick en la ficha de su partido"
   }
  ],
  "routes": {
@@ -1362,6 +1366,74 @@
      "title": "ParlayRecordLeg",
      "type": "object"
     },
+    "PickArgument": {
+     "description": "UX-431: one sentence of a pick's whole justification, as the chronicle carries its own.",
+     "properties": {
+      "en": {
+       "title": "En",
+       "type": "string"
+      },
+      "es": {
+       "title": "Es",
+       "type": "string"
+      },
+      "refs": {
+       "description": "What it rests on, as in the chronicle's sentences.",
+       "items": {
+        "type": "string"
+       },
+       "title": "Refs",
+       "type": "array"
+      },
+      "side": {
+       "description": "Whether it speaks for the pick or says what can go wrong.",
+       "enum": [
+        "for",
+        "against"
+       ],
+       "title": "Side",
+       "type": "string"
+      }
+     },
+     "required": [
+      "es",
+      "en",
+      "side"
+     ],
+     "title": "PickArgument",
+     "type": "object"
+    },
+    "PickArguments": {
+     "description": "UX-431 (láminas P22): everything behind a pick, for the match's page. Written before the match; never changed after kick-off.",
+     "properties": {
+      "data_at": {
+       "anyOf": [
+        {
+         "format": "date-time",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The moment of the data it was written with.",
+       "title": "Data At"
+      },
+      "sentences": {
+       "description": "Four to six, some 110 words. The first is the card's sentence.",
+       "items": {
+        "$ref": "#/components/schemas/PickArgument"
+       },
+       "title": "Sentences",
+       "type": "array"
+      }
+     },
+     "required": [
+      "sentences"
+     ],
+     "title": "PickArguments",
+     "type": "object"
+    },
     "PickWhy": {
      "description": "IA-270 (C-01, C-18): the pick's short why, from its explanation kept before the match (``fbi.api.services.pick_why``).",
      "properties": {
@@ -1401,6 +1473,23 @@
        },
        "title": "Facts",
        "type": "array"
+      },
+      "full": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PickArguments"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "UX-431: the whole justification, only in the answer of one match (``GET /picks?fixture_id=``), before and after kick-off. Absent until Intelligence writes it."
+      },
+      "has_full": {
+       "default": false,
+       "description": "UX-431: the pick has a whole justification, and its match tells it. A list carries only this mark.",
+       "title": "Has Full",
+       "type": "boolean"
       },
       "no_statistics": {
        "default": false,
@@ -7882,6 +7971,74 @@
      "title": "Meta",
      "type": "object"
     },
+    "PickArgument": {
+     "description": "UX-431: one sentence of a pick's whole justification, as the chronicle carries its own.",
+     "properties": {
+      "en": {
+       "title": "En",
+       "type": "string"
+      },
+      "es": {
+       "title": "Es",
+       "type": "string"
+      },
+      "refs": {
+       "description": "What it rests on, as in the chronicle's sentences.",
+       "items": {
+        "type": "string"
+       },
+       "title": "Refs",
+       "type": "array"
+      },
+      "side": {
+       "description": "Whether it speaks for the pick or says what can go wrong.",
+       "enum": [
+        "for",
+        "against"
+       ],
+       "title": "Side",
+       "type": "string"
+      }
+     },
+     "required": [
+      "es",
+      "en",
+      "side"
+     ],
+     "title": "PickArgument",
+     "type": "object"
+    },
+    "PickArguments": {
+     "description": "UX-431 (láminas P22): everything behind a pick, for the match's page. Written before the match; never changed after kick-off.",
+     "properties": {
+      "data_at": {
+       "anyOf": [
+        {
+         "format": "date-time",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The moment of the data it was written with.",
+       "title": "Data At"
+      },
+      "sentences": {
+       "description": "Four to six, some 110 words. The first is the card's sentence.",
+       "items": {
+        "$ref": "#/components/schemas/PickArgument"
+       },
+       "title": "Sentences",
+       "type": "array"
+      }
+     },
+     "required": [
+      "sentences"
+     ],
+     "title": "PickArguments",
+     "type": "object"
+    },
     "PickCard": {
      "description": "A pick as the product shows it, re-priced at the best price available now.",
      "properties": {
@@ -8383,6 +8540,23 @@
        "title": "Facts",
        "type": "array"
       },
+      "full": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PickArguments"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "UX-431: the whole justification, only in the answer of one match (``GET /picks?fixture_id=``), before and after kick-off. Absent until Intelligence writes it."
+      },
+      "has_full": {
+       "default": false,
+       "description": "UX-431: the pick has a whole justification, and its match tells it. A list carries only this mark.",
+       "title": "Has Full",
+       "type": "boolean"
+      },
       "no_statistics": {
        "default": false,
        "description": "IA-296: the explanation had no usable statistic of the two teams (a document after the cut-off, too few matches, no league reference). With «sin_respaldo» it means the data are not enough to judge - not that nothing backs the pick - and the rule «sin porqué no hay pick» does not take it out.",
@@ -8831,6 +9005,17 @@
        ],
        "title": "User Status",
        "type": "string"
+      },
+      "why": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PickWhy"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "UX-431: with FBI_PICK_WHY, the pick's why as it was kept before kick-off."
       }
      },
      "required": [

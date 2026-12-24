@@ -23,10 +23,13 @@ export function useFocusedPick(): number | null {
 export function PickAnchor({
   pickId,
   focused,
+  marked = focused,
   children,
 }: {
   pickId: number;
   focused: boolean;
+  /** Its ring. False when the band already marks the pick whose justification it tells (UX-431). */
+  marked?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -41,7 +44,7 @@ export function PickAnchor({
       data-focused={focused ? "true" : undefined}
       className={cn(
         "h-full min-w-0 scroll-mt-24 rounded-xl",
-        focused && "ring-2 ring-primary ring-offset-2 ring-offset-background",
+        marked && "ring-2 ring-primary ring-offset-2 ring-offset-background",
       )}
     >
       {children}
