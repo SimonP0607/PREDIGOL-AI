@@ -26,6 +26,7 @@ import {
 import { Command as CommandPrimitive } from "cmdk";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { isPriceAddress } from "@/components/layout/nav";
+import { useFocusBack } from "@/components/ui/focusBack";
 import { t } from "@/lib/i18n";
 import { useNoPrices, useProfilesOpen, usePmReaderSwitches } from "@/lib/auth/AuthProvider";
 import { formatKickoff } from "@/lib/time";
@@ -124,6 +125,8 @@ export default function ReaderSearch({
   const typing = term.length >= MIN_QUERY;
   const { hits, suggestions, pending, error, refetch } = useReaderSearch(term, open);
   const groups = useMemo(() => groupHits(hits ?? [], leadOf(hits ?? [])), [hits]);
+  // it opens from the magnifier or from a key, so the dialog has no trigger of its own to give the focus back to (UX-453)
+  const focus = useFocusBack({});
 
   function close() {
     onOpenChange(false);
@@ -161,6 +164,7 @@ export default function ReaderSearch({
           aria-describedby="reader-search-hint"
           // a phone: the whole width, from the top (the keyboard takes the bottom); a desk: a column under the bar
           className="fixed inset-x-0 top-[env(safe-area-inset-top)] z-50 mx-auto flex max-h-[calc(100dvh-env(safe-area-inset-top))] w-full flex-col overflow-hidden border-b border-foreground/[0.09] bg-card shadow-[0_30px_80px_-20px_rgb(0_0_0/0.95)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 sm:top-[calc(env(safe-area-inset-top)+4.5rem)] sm:max-h-[min(36rem,calc(100dvh-6rem))] sm:w-[calc(100%-2rem)] sm:max-w-xl sm:rounded-feature sm:border"
+          {...focus}
         >
           <DialogPrimitive.Title className="sr-only">{t("nav.search.title")}</DialogPrimitive.Title>
           <CommandPrimitive
