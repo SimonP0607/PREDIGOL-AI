@@ -5,6 +5,9 @@ description = "Football Betting Intelligence Platform — private, local-first"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.115",
+  # Imported by name, not only through fastapi and pydantic (OPS-033).
+  "starlette>=0.41",
+  "pydantic-core>=2.23",
   "uvicorn[standard]>=0.32",
   "pydantic>=2.9",
   "pydantic-settings>=2.6",
@@ -19,7 +22,6 @@ dependencies = [
   "httpx>=0.28",
   "structlog>=24.4",
   "apscheduler>=3.10",
-  "tenacity>=9.0",
   "python-dotenv>=1.0",
   "pyyaml>=6.0",
   "argon2-cffi>=23.1",

@@ -18,7 +18,7 @@ código de los modelos (`mc9a7bec97ca`) solo mira nuestro código, no las librer
 
 ## 2. Qué cambia
 
-* **`backend/constraints.txt`** (nuevo): **60 bibliotecas** con su versión exacta (`nombre==versión`, una por línea, en el orden de `pip freeze`), tomadas de
+* **`backend/constraints.txt`** (nuevo): **59 bibliotecas** (60 hasta OPS-033, sección 8) con su versión exacta (`nombre==versión`, una por línea, en el orden de `pip freeze`), tomadas de
   `pip freeze` dentro de la imagen que corre, sin el propio proyecto. Un archivo de restricciones no instala nada por sí mismo: solo dice qué
   versión usar de lo que ya se pide.
 * **`backend/Dockerfile`**: copia `constraints.txt` junto a `pyproject.toml` antes de la capa de `pip` (el `README.md` ya no se copia ahí: no hace falta para instalar, y
@@ -114,3 +114,19 @@ Mientras no digas nada, se queda (a).
   `narwhals`, `packaging`, `python-dateutil`, `six`…), unos 160 MB de `site-packages`; `pyarrow` (167 MB) se queda.
   El tamaño y el tiempo de construcción se miden en el primer despliegue y se anotan en el estado del plan PM.
 * **Vuelta atrás**: `revert` del PR; la capa de `pip` se rehace con las bibliotecas de antes, que siguen fijadas.
+
+## 8. La imagen, sin pruebas ni documentos (OPS-033, 24-dic-2026)
+
+Cierra de la auditoría del 18-nov-2026 los hallazgos H-LIM-05, H-LIM-06 y H-LIM-10, y la parte de H-LIM-07 que es de la imagen.
+
+* **Salen `tests/` (30 MB) y `docs/` (16 MB)**, medidos dentro de `predigol-worker` el 24-dic. Nada de lo que corre los lee. Se queda
+  `docs/api-football`, porque `python -m scripts.load_bet_catalogue` carga desde ahí los catálogos del proveedor. Los guiones que escriben
+  documentos o miran las pruebas (`shadow_registry`, `consumers_map`, `api_shapes`…) se corren sobre el repositorio, no en el servidor.
+* **`tenacity` sale** de `pyproject.toml` y de `constraints.txt`: nadie la importa. **`starlette` y `pydantic-core` se piden por su nombre**:
+  el código los importa directamente y hasta ahora solo llegaban con `fastapi` y `pydantic`. Las versiones no cambian.
+* **`scripts/` sigue en la imagen**: el worker importa dos de sus módulos (`capture_odds` y `ia_outcome_cal_fit`) y las herramientas del dueño
+  se corren en el servidor. `tests/unit/test_image_context_ops033.py` no deja que entre un tercero.
+* **`deploy/primary`, `deploy/api`, `deploy/RUNBOOK.md` y `deploy/env_example.txt` salen del repositorio**: eran el diseño de dos servidores que
+  `deploy/vps` sustituyó el 7-oct-2026. Siguen en la historia de Git.
+* **Falta H-LIM-01**: `research_v2` usa `scikit-learn` y la imagen no la lleva. Hoy no llega a necesitarla: se niega antes, porque ningún conjunto
+  de datos está en `MODEL_READY`. Lo decide Intelligence.
