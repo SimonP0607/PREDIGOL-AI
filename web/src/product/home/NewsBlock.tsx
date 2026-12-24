@@ -18,6 +18,7 @@ import { WhyChip } from "@/product/favorites/WhyChip";
 import { NewsCard, StatusChip } from "@/product/news/NewsCard";
 import { headline, homeNews, summary, summaryLang } from "@/product/news/news";
 import { SectionHeader } from "@/product/shared/States";
+import { whole } from "@/product/shared/whole";
 
 export type TodayNewsQuery = UseQueryResult<Envelope<TodayNews | null>>;
 
@@ -99,14 +100,14 @@ export function NewsBlock({
               </div>
               {compact ? (
                 <div className="space-y-1" data-testid="home-news-compact">
-                  <p className="text-sm font-semibold leading-snug">{headline(item)}</p>
+                  <p className="text-sm font-semibold leading-snug">{whole(headline(item))}</p>
                   {claim ? (
                     <p
                       className="text-caption leading-snug text-muted-foreground"
                       lang={summaryLang(claim)}
                       data-testid="home-news-summary"
                     >
-                      {summary(item, claim)}
+                      {whole(summary(item, claim))}
                     </p>
                   ) : null}
                 </div>

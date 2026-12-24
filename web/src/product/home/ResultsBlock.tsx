@@ -15,6 +15,7 @@ import type { Envelope } from "@/lib/api/v1/types";
 import type { Home, HomeResult } from "@/lib/api/v1/types_product";
 import { formatDate, formatTime, relativeDay } from "@/lib/time";
 import { Card, ErrorState, SectionHeader, SkeletonBlock, StaleNote } from "@/product/shared/States";
+import { whole } from "@/product/shared/whole";
 import { useFold } from "./fold";
 
 export type HomeQuery = UseQueryResult<Envelope<Home>>;
@@ -79,7 +80,7 @@ function ResultRow({ r, now }: { r: HomeResult; now: number }) {
         </div>
         {r.highlight ? (
           <p className="text-sm leading-snug text-muted-foreground" data-testid="result-highlight">
-            {r.highlight}
+            {whole(r.highlight)}
           </p>
         ) : null}
       </div>

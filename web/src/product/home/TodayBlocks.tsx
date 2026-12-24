@@ -19,6 +19,7 @@ import type { Envelope } from "@/lib/api/v1/types";
 import type { Following, NextFixture, Today, TodayMatch } from "@/lib/api/v1/types_today";
 import { factText } from "@/product/reading/text";
 import { Card, ErrorState, SectionHeader, SkeletonBlock, StaleNote } from "@/product/shared/States";
+import { whole } from "@/product/shared/whole";
 import {
   TODAY_ROWS,
   contextAhead,
@@ -373,7 +374,7 @@ function ContextFacts({ m }: { m: TodayMatch }) {
           data-ref={fact.ref}
           className="text-xs leading-snug text-foreground/85"
         >
-          {factText(fact)}
+          {whole(factText(fact) ?? "")}
         </li>
       ))}
     </ul>

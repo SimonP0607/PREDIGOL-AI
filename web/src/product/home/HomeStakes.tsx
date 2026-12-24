@@ -21,6 +21,7 @@ import type { TodayForecast } from "@/lib/api/v1/types_today";
 import { countryLabel } from "@/product/matches/country";
 import { MatchClock } from "@/product/live/LiveCard";
 import { Card, SectionHeader } from "@/product/shared/States";
+import { whole } from "@/product/shared/whole";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useFold } from "./fold";
@@ -127,7 +128,7 @@ function RelevantRow({ x }: { x: HomeRelevant }) {
         <Reasons reasons={x.reasons} size="md" />
         {x.analysis ? (
           <p className="text-sm leading-snug text-muted-foreground" data-testid="relevant-analysis">
-            {x.analysis}
+            {whole(x.analysis)}
           </p>
         ) : null}
       </div>

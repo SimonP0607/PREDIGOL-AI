@@ -9,6 +9,7 @@ import { t } from "@/lib/i18n";
 import type { NewsItem } from "@/lib/api/v1/types_news";
 import { Block } from "@/product/match/ui";
 import type { MatchCtx } from "@/product/match/context";
+import { whole } from "@/product/shared/whole";
 import { StatusChip } from "./NewsCard";
 import { headline, pressAbsences, sourceLine } from "./news";
 import { useNews } from "./useNews";
@@ -34,7 +35,9 @@ export function PressAbsencesView({ items, onMore }: { items: NewsItem[]; onMore
               >
                 <div className="flex flex-wrap items-center gap-1.5">
                   <StatusChip status={item.status} />
-                  <span className="min-w-0 break-words text-sm font-medium">{headline(item)}</span>
+                  <span className="min-w-0 break-words text-sm font-medium">
+                    {whole(headline(item))}
+                  </span>
                 </div>
                 {source ? (
                   <p className="text-caption text-muted-foreground">

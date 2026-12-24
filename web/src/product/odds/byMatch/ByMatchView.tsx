@@ -584,7 +584,10 @@ function MatchCard({
       </header>
       {cell ? (
         <div
-          className={cn("grid gap-2", spec.selections.length === 3 ? "grid-cols-3" : "grid-cols-2")}
+          className={cn(
+            "grid gap-2 max-[339px]:gap-1.5",
+            spec.selections.length === 3 ? "grid-cols-3" : "grid-cols-2",
+          )}
         >
           {spec.selections.map((_, i) => (
             <CompactPrice
@@ -670,7 +673,9 @@ function CompactPrice({
         "flex w-full flex-col rounded-control border py-1.5 transition-colors",
         // The table's tiles (sheet C06) centre the price and its bookmaker in a narrow column, so a long name
         // («Marathonbet») fits whole; a card's tiles keep their label on the left.
-        labelled ? "items-start px-2.5 text-left" : "items-center px-1 text-center",
+        labelled
+          ? "items-start px-2.5 text-left max-[339px]:px-1.5"
+          : "items-center px-1 text-center",
         inSlip
           ? "border-primary bg-primary text-primary-foreground"
           : value
@@ -688,7 +693,7 @@ function CompactPrice({
       <span
         className={cn(
           "max-w-full break-words text-micro leading-[0.875rem] [overflow-wrap:anywhere]",
-          !labelled && "text-[0.625rem] tracking-tight",
+          labelled ? "max-[339px]:tracking-tight" : "text-[0.625rem] tracking-tight",
           inSlip ? "text-primary-foreground/85" : "text-muted-foreground",
         )}
       >
