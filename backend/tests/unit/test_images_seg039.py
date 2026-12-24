@@ -5,6 +5,7 @@ database, no process started. The front door and the container that reads the fi
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import random
@@ -137,7 +138,7 @@ def test_nothing_that_is_not_the_picture_goes_with_it() -> None:
 
 
 @pytest.mark.parametrize(("body", "word"), [
-    (b"", "formato"), (b"<html>We are working on it</html>", "formato"), (b"GIF89a....", "formato"), (picture.PNG, "roto"), (_png()[:-20], "roto"), (_png()[:40] + b"x" + _png()[41:], "roto"),
+    (b"", "formato"), (b"<html>We are working on it</html>", "formato"), (b"GIF89a....", "medidas"), (b"RIFF....WEBPVP8 ", "formato"), (picture.PNG, "roto"), (_png()[:-20], "roto"), (_png()[:40] + b"x" + _png()[41:], "roto"),
     (_png(raw=b""), "roto"), (_png(raw=bytes(10)), "roto"), (_png(picture.MAX_SIDE + 1, 1), "medidas"), (_png(ways=(0,)).replace(b"IDAT", b"IDAT", 1)[:33], "roto"),
     (_png(extra=((b"XXXX", b"quien sabe"),)), "formato"), (bytes(picture.MAX_BYTES + 1), "grande"),
     (picture.PNG + _chunk(b"IDAT", b"") + _chunk(b"IEND", b""), "roto"), (picture.PNG + _chunk(b"IHDR", bytes(13)) + _chunk(b"IEND", b""), "medidas"),
@@ -168,6 +169,59 @@ def test_a_small_file_that_opens_into_a_huge_one_is_not_opened(monkeypatch: pyte
     assert picture.clean("teams", bomb).extension == "png" and most == [3 * 13], "never more than a picture of its measures takes"
 
 
+# --- what is let in: GIF --------------------------------------------------------------------------------------------------------------------
+
+# 40 x 30, sixteen colours, the fifth is not seen, with a comment; written straight and in four passes
+STRAIGHT = base64.b64decode(
+    "R0lGODlhKAAeAIMAAAD/ABDvByDfDjDPFUC/HFCvI2CfKnCPMYB/OJBvP6BfRrBPTcA/VNAvW+AfYvAPaSH+CHVuYSBub3RhACH5BAEAAAUALAAAAAAoAB4AAAj/AAEIHEhw4ICDCBMqXLiwoMAAECMSKECxYgEDGDMaOMCx4wEE"
+    "IEESjCigpICDGzuGTMAygYKXC2IuYECzgc0GDgZCLImQwEQELWHOrInTwYOjDwOYPJiUp0+KGBXEJGr0QdODTy9yBJngoVOoWxnYrApA6cmnKYG6HFrU64CJGD+6JKv0LVigUmfitLrzbdmzWvHO/Gt3o2CxRgnDlatA8cXDDQIUlqs3"
+    "seTFQCvzPal1LQOjAwJL/czXLmPEhAv8nfhxtNEABSiTrvs4gV6rnDe6LPtW98zXAg64FIubNQKpDXCHNnB8Ac6Hy48TV0rA9mfesaUnv8zcdnIAAiZi/xfuPGd4A+XBE2CO/IHk7Aquh49tWz17+esRbA9Nfj995+7x55179kkXIH0O"
+    "vNdfgfEdSJ5569nnnYQLACDgdRfmlKGF9DGgnnCfvXdcAwJ0mOAA7CUX3oMcGhgAeLE1uGICnxEA4okG2KZhAQg4B+MBCqhoI4wjtuhjjgvgSGOC69Hono1OrhgfkUkG0CQDDwjQYwMW5oillUByGVqPTIKYZZdR8lglAUGiiWWJ"
+    "ZILZJoppIuBmll5mWcACesapZplrhimnmDmKGSYANkZmowJM+tljn2/mOUCXQVpJZokJPEAnlzZWySOWmyJ6gKd2DgBkggXQaCGQsCEAqgGMtlUK6qmyrsroqkkKAGtkn5rKKKaKuqrpqA7omgCvrlqI67C5wupAqh4SkGynzOL5666w"
+    "dSVttNMmO2q1pvIZLrjfjotot7weG4B+2fJ67a/lfrstogEBADs=")  # fmt: skip
+IN_PASSES = base64.b64decode(
+    "R0lGODlhKAAeAIMAAAD/ABDvByDfDjDPFUC/HFCvI2CfKnCPMYB/OJBvP6BfRrBPTcA/VNAvW+AfYvAPaSH+CHVuYSBub3RhACH5BAEAAAUALAAAAAAoAB4AQAj/AAEIHEhw4ICDCBMqXLgQQAABAwgUMIAggYIFDBoEiDjxQEWM"
+    "DRw8cMjRgMcEIEUCEEDAAMoGK1uiBDCgwIEEDBzQtIlTZ82bOXcCpWlAgUYCCBY4EFAgwYMBLmESOKA0QAEEDJ5GBTC16lWBAR5CJCBxYtEFGDOGfDDS4cODZAt09FiR5EQECjI+eEgAZdCNNvHq3djyY4ORLAusvFpVZlYBSWFC"
+    "xbl3qtGdSR0EmEpZAFesnxmEBkD1aekBp1MvML0a9WqCYcUKgAj1gG26FRPoVsAbLVoGwBsIDwl2rNmTCkSOfFvWZMWLKZczd5jY48WcewP7Ffn2rt/DK2ua/7QYk2JenSwpHgZ8c8H6ny/3wne/d/GBvA9YAnXAOedGl0ph5p59"
+    "RuU3FVGdufRYAasxlZlVD3almWVH3ScZVUsVpdFVDKCWHFMJHIUVaxmGCKFoAxQEVmxhlSXXiwbEKKNJt92GwI03DhTWbAjFlZtF0AGnlgPKtbUjjylSZ9xcWAmnnJIRSURjbtdlRCR1JSGHEZZSamnlcsY5R153410nknjWYaQS"
+    "YdrlRVx3JLXUHnYP3eQmYhKlCR5Ed11EnF3tEZeee+gV5qd8gZ0XE08LlCcYojdpNh9M6T3KHkqFGhDTfoDh1QBTnELlqYHt+XQVfgEs5qmAMAEoqYITKltYGVCk5oXgghFeNhmujVl4a35fTXbhZVNVmNxmDzIG7IgCyJqih5o1"
+    "heJ9J2p1LIemXQsatDSplmFy0o7WFWv5FfXthgmIiwC6Gq1rlYkFfGiuAKo9gJRoBAQEADs=")  # fmt: skip
+
+
+@pytest.mark.parametrize("gif", [STRAIGHT, IN_PASSES])
+def test_a_gif_becomes_a_png_with_the_same_pixels(gif: bytes) -> None:
+    done = picture.clean("teams", gif)
+    header, rows = _pixels(done.body)
+    assert done.extension == "png" and header == struct.pack(">IIBBBBB", 40, 30, 8, 3, 0, 0, 0)
+    assert rows == [bytes((x * y // 7 + (x > 12) * 3) % 16 for x in range(40)) for y in range(30)]
+    parts = _parts(done.body)
+    assert parts[b"PLTE"] == bytes(v for i in range(16) for v in (min(i * 16, 255), max(255 - i * 16, 0), i * 7)) and parts[b"tRNS"] == b"\xff" * 5 + b"\0"
+    assert set(parts) == {b"IHDR", b"PLTE", b"tRNS", b"IDAT", b"IEND"} and b"una nota" not in done.body
+
+
+def test_of_a_gif_that_moves_only_its_first_picture_stays() -> None:
+    first, picture_at = picture.clean("teams", STRAIGHT), STRAIGHT.index(b",\0\0\0\0\x28\0")
+    loops = b"!\xff\x0bNETSCAPE2.0\x03\x01\0\0\0"
+    moving = STRAIGHT[:picture_at] + loops + STRAIGHT[picture_at:-1] + IN_PASSES[IN_PASSES.index(b"!\xf9"):] + b"<script>"
+    assert picture.clean("teams", moving) == first
+    seen = STRAIGHT.replace(b"!\xf9\x04\x01", b"!\xf9\x04\0")
+    assert b"tRNS" not in _parts(picture.clean("teams", seen).body), "every colour is seen"
+
+
+def _gif(at: int, *new: int) -> bytes:
+    return STRAIGHT[:at] + bytes(new) + STRAIGHT[at + len(new):]
+
+
+@pytest.mark.parametrize(("body", "word"), [
+    (STRAIGHT[:12], "roto"), (STRAIGHT[:60], "roto"), (STRAIGHT[:-30], "roto"), (_gif(6, 0, 0), "medidas"), (_gif(6, 0, 16), "medidas"), (_gif(8, 31), "formato"),
+    (_gif(STRAIGHT.index(b",\0\0\0\0\x28\0") + 1, 1), "formato"), (_gif(STRAIGHT.index(b",\0\0\0\0\x28\0"), 0x3B), "roto"),
+    (_gif(STRAIGHT.index(b",\0\0\0\0\x28\0") + 10, 12), "roto"), (_gif(STRAIGHT.index(b",\0\0\0\0\x28\0") + 10, 0), "roto"),
+])  # fmt: skip
+def test_a_gif_that_is_not_whole_is_refused(body: bytes, word: str) -> None:
+    with pytest.raises(RefusedError, match=f"^{word}$"):
+        picture.clean("teams", body)
+
+
 # --- what is let in: JPEG -------------------------------------------------------------------------------------------------------------------
 
 
@@ -196,7 +250,7 @@ def test_a_jpeg_loses_its_notes_and_keeps_its_picture() -> None:
 
 
 @pytest.mark.parametrize(("body", "word"), [
-    (b"\xff\xd8\xff", "roto"), (_jpeg(JFIF, TABLES, SIZE), "roto"), (_jpeg(JFIF, SCAN), "roto"), (_jpeg(SIZE, SCAN)[:-2], "roto"), (_jpeg(SIZE, SIZE, SCAN), "medidas"),
+    (b"\xff\xd8\xff", "roto"), (_jpeg(JFIF, TABLES, SIZE), "roto"), (_jpeg(JFIF, SCAN), "roto"), (_jpeg(SIZE, SCAN)[:-2], "roto"), (_jpeg(SIZE, SIZE, SCAN), "roto"),
     (_jpeg(_part(0xC2, struct.pack(">BHHB", 8, 5000, 150, 1) + b"\1\x11\0"), SCAN), "medidas"), (_jpeg(b"\xff\xe1\0\1", SIZE, SCAN), "roto"), (_jpeg(SIZE, SCAN, b"basura"), "roto"),
     (b"\xff\xd8\xff\xe0\xff\xff" + bytes(20), "roto"),
 ])  # fmt: skip
@@ -250,9 +304,9 @@ def test_a_flag_that_is_not_whole_is_refused(body: bytes) -> None:
 
 def test_whatever_comes_is_let_in_or_refused_and_never_breaks_the_pass() -> None:
     rnd = random.Random(39)
-    seeds = [("teams", _png(9, 9, ways=(4, 1))), ("teams", _png(9, 9, colour=3)), ("players", _jpeg(JFIF, TABLES, SIZE, SCAN)), ("flags", FLAG)]
+    seeds = [("teams", _png(9, 9, ways=(4, 1))), ("teams", _png(9, 9, colour=3)), ("players", _jpeg(JFIF, TABLES, SIZE, SCAN)), ("flags", FLAG), ("teams", STRAIGHT), ("teams", IN_PASSES)]
     let_in = 0
-    for turn in range(4000):
+    for turn in range(6000):
         kind, body = seeds[turn % len(seeds)]
         new = bytearray(body)
         for _ in range(rnd.randrange(1, 5)):
@@ -269,7 +323,7 @@ def test_whatever_comes_is_let_in_or_refused_and_never_breaks_the_pass() -> None
             let_in += 1
         except RefusedError as no:
             assert str(no) in ("roto", "formato", "medidas", "dibujo", "grande")
-    assert 0 < let_in < 4000
+    assert 0 < let_in < 6000
 
 
 # --- the book -------------------------------------------------------------------------------------------------------------------------------

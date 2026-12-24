@@ -1,9 +1,9 @@
 """What is let in as an image, and how it is written again (SEG-039).
 
 What comes from the provider is served later from our own address, so it is not kept as it came: only the picture is. A PNG is taken apart and written again - its pixels and its
-colours, and nothing else: no text, no place where the photo was taken, nothing after its end -, which also makes it weigh half as much for the reader. A JPEG loses its notes and
-what comes after its end. A flag is an SVG, which is a document: it is let in as it came only when everything in it is on the list of what draws. What is not one of these three, or
-is not whole, is refused with a word that says why, and the page shows the initials.
+colours, and nothing else: no text, no place where the photo was taken, nothing after its end -, which also makes it weigh half as much for the reader. A GIF, which is what the
+provider has for many national teams, becomes a PNG. A JPEG loses its notes and what comes after its end. A flag is an SVG, which is a document: it is let in as it came only when
+everything in it is on the list of what draws. What is not one of these four, or is not whole, is refused with a word that says why, and the page shows the initials.
 
 Pure: no network, no disk, no database, and nothing but the standard library."""
 
@@ -20,11 +20,13 @@ from xml.parsers import expat
 from fbi.images.address import FLAGS
 
 MAX_BYTES: Final = 2 * 1024 * 1024
-"""The most that is read of one image: the biggest crest of the provider weighs 300 KB."""
-MAX_SIDE: Final = 1024
+"""The most that is read of one image: the biggest logo of the provider weighs 766 KB."""
+MAX_SIDE: Final = 2048
+MAX_PIXELS: Final = 1024 * 1024
 
 PNG: Final = b"\x89PNG\r\n\x1a\n"
 JPEG: Final = b"\xff\xd8\xff"
+GIF: Final = (b"GIF87a", b"GIF89a")
 
 
 class RefusedError(ValueError):
@@ -46,9 +48,16 @@ def clean(kind: str, body: bytes) -> Picture:
         return Picture(body, "svg")
     if body.startswith(PNG):
         return Picture(rewrite_png(body), "png")
+    if body.startswith(GIF):
+        return Picture(gif_to_png(body), "png")
     if body.startswith(JPEG):
         return Picture(strip_jpeg(body), "jpg")
     raise RefusedError("formato")
+
+
+def _measured(width: int, height: int) -> None:
+    if not (0 < width <= MAX_SIDE and 0 < height <= MAX_SIDE and width * height <= MAX_PIXELS):
+        raise RefusedError("medidas")
 
 
 # --- PNG ------------------------------------------------------------------------------------------------------------------------------------
@@ -108,8 +117,7 @@ def rewrite_png(body: bytes) -> bytes:
     if len(header) != 13:
         raise RefusedError("roto")
     width, height, depth, colour, packing, filtering, lace = struct.unpack(">IIBBBBB", header)
-    if not (0 < width <= MAX_SIDE and 0 < height <= MAX_SIDE):
-        raise RefusedError("medidas")
+    _measured(width, height)
     palette = colours.get(b"PLTE", b"")
     if depth not in _DEPTHS.get(colour, ()) or packing or filtering or lace > 1 or len(palette) % 3 or len(palette) > 768 or (colour == 3) > bool(palette):
         raise RefusedError("formato")
@@ -122,10 +130,13 @@ def rewrite_png(body: bytes) -> bytes:
         raise RefusedError("roto") from None
     if len(raw) != wanted:
         raise RefusedError("roto")
-    best = zlib.compress(raw, 9)
-    if depth == 8 and not lace:
-        for other in _written_again(raw, height, width * _CHANNELS[colour], _CHANNELS[colour]):
-            best = min(best, zlib.compress(other, 9), key=len)
+    ways = _written_again(raw, height, width * _CHANNELS[colour], _CHANNELS[colour]) if depth == 8 and not lace else ()
+    return _png(header, colours, raw, *ways)
+
+
+def _png(header: bytes, colours: dict[bytes, bytes], *ways: bytes) -> bytes:
+    """The file, with its lines in the way that packs best."""
+    best = min((zlib.compress(raw, 9) for raw in ways), key=len)
     return PNG + _chunk(b"IHDR", header) + b"".join(_chunk(n, colours[n]) for n in _ORDER if n in colours) + _chunk(b"IDAT", best) + _chunk(b"IEND", b"")
 
 
@@ -187,6 +198,93 @@ def _write_line(way: int, line: bytes, above: bytes, step: int) -> bytes:
     return b"\4" + bytes((x - _paeth(a, b, c)) & 255 for x, a, b, c in zip(line, left, above, corner, strict=True))
 
 
+# --- GIF ------------------------------------------------------------------------------------------------------------------------------------
+
+_FOUR_PASSES: Final = ((0, 8), (4, 8), (2, 4), (1, 2))
+
+
+def gif_to_png(body: bytes) -> bytes:
+    """The first picture of a GIF, as a PNG with the same pixels. The others of one that moves, its comments and its programs are left out."""
+    width, height, flags = struct.unpack("<HHB", body[6:11].ljust(5, b"\0"))
+    _measured(width, height)
+    at, common = _colours_of_gif(body, 13, flags)
+    clear: int | None = None
+    while (kind := body[at:at + 1]) == b"!":  # what is said before the picture: only which colour is not seen
+        said, end = _pieces(body, at + 2)
+        if body[at + 1:at + 2] == b"\xf9" and len(said) == 4 and said[0] & 1:
+            clear = said[3]
+        at = end
+    if kind != b"," or at + 11 > len(body):
+        raise RefusedError("roto")
+    left, top, wide, high, flags = struct.unpack("<HHHHB", body[at + 1:at + 10])
+    at, own = _colours_of_gif(body, at + 10, flags)
+    if (left, top, wide, high) != (0, 0, width, height):  # a picture smaller than its frame: nobody has sent one
+        raise RefusedError("formato")
+    packed, _ = _pieces(body, at + 1)
+    pixels = _unpack_gif(packed, body[at], width * height)
+    rows = [pixels[y * width:(y + 1) * width] for y in range(height)]
+    if flags & 0x40:
+        order = [y for first, step in _FOUR_PASSES for y in range(first, height, step)]
+        rows = [row for _, row in sorted(zip(order, rows, strict=True))]
+    palette = (own or common)[:768].ljust(3 * max(max(pixels), clear or 0) + 3, b"\0")
+    colours = {b"PLTE": palette} | ({} if clear is None else {b"tRNS": b"\xff" * clear + b"\0"})
+    raw = b"".join(b"\0" + row for row in rows)
+    return _png(struct.pack(">IIBBBBB", width, height, 8, 3, 0, 0, 0), colours, raw, *_written_again(raw, height, width, 1))
+
+
+def _colours_of_gif(body: bytes, at: int, flags: int) -> tuple[int, bytes]:
+    size = 3 << ((flags & 7) + 1) if flags & 0x80 else 0
+    return at + size, body[at:at + size]
+
+
+def _pieces(body: bytes, at: int) -> tuple[bytes, int]:
+    """The data of a GIF comes in pieces of up to 255 bytes, each with its size before it, until one of none."""
+    out = bytearray()
+    while size := body[at] if at < len(body) else -1:
+        if size < 0 or at + 1 + size >= len(body):
+            raise RefusedError("roto")
+        out += body[at + 1:at + 1 + size]
+        at += 1 + size
+    return bytes(out), at + 1
+
+
+def _unpack_gif(packed: bytes, smallest: int, wanted: int) -> bytes:
+    """The colour of each pixel (LZW)."""
+    if not 2 <= smallest <= 8:
+        raise RefusedError("roto")
+    clear = 1 << smallest
+    known = [bytes((i,)) for i in range(clear)] + [b"", b""]
+    out, last, wide, bits, have = bytearray(), b"", smallest + 1, 0, 0
+    for byte in packed:
+        bits |= byte << have
+        have += 8
+        while have >= wide:
+            code, bits, have = bits & ((1 << wide) - 1), bits >> wide, have - wide
+            if code == clear:
+                del known[clear + 2:]
+                last, wide = b"", smallest + 1
+                continue
+            if code == clear + 1 or len(out) >= wanted:
+                break
+            if code < len(known):
+                run = known[code]
+            elif code == len(known) and last:
+                run = last + last[:1]
+            else:
+                raise RefusedError("roto")
+            out += run
+            if last and len(known) < 4096:
+                known.append(last + run[:1])
+                wide += len(known) == 1 << wide and wide < 12
+            last = run
+        else:
+            continue
+        break
+    if len(out) < wanted:
+        raise RefusedError("roto")
+    return bytes(out[:wanted])
+
+
 # --- JPEG -----------------------------------------------------------------------------------------------------------------------------------
 
 _ALONE: Final = frozenset({0x00, 0x01, *range(0xD0, 0xDA)})
@@ -214,8 +312,9 @@ def strip_jpeg(body: bytes) -> bytes:
         at += len(part)
         if mark in _SIZES:
             height, width = int.from_bytes(part[5:7]), int.from_bytes(part[7:9])
-            if measured or not (0 < width <= MAX_SIDE and 0 < height <= MAX_SIDE):
-                raise RefusedError("medidas")
+            if measured:
+                raise RefusedError("roto")
+            _measured(width, height)
             measured = True
         if mark not in _NOTES:
             out.append(part)
