@@ -43,7 +43,7 @@ ORDER BY c.is_tracked DESC, (COALESCE(played.fixtures, 0) > 0) DESC, c.tier NULL
 
 def list_competitions(conn: Conn, *, tracked: bool | None, q: str | None, competition_id: int | None = None) -> list[Row]:
     """All of them: a page of the list is a slice."""
-    return fetch_all(conn, _COMPETITIONS, {"tracked": tracked, "q": q or None, "competition_id": competition_id})
+    return fetch_all(conn, _COMPETITIONS, {"tracked": tracked, "q": q or None, "competition_id": competition_id}, prepare=False)
 
 
 def seasons_of(conn: Conn, competition_id: int) -> list[Row]:
@@ -111,7 +111,7 @@ def list_teams(
     return fetch_all(conn, _TEAMS.replace("{apps}", apps).replace("{named}", holds("t.name")), {
         "q": q or None, "competition_id": competition_id, "limit": limit,
         "offset": offset, "team_id": team_id,
-    })
+    }, prepare=False)  # prepared, the whole list after five searches ran out of its 10 s (UX-428)
 
 
 TEAM_RECORDS = """

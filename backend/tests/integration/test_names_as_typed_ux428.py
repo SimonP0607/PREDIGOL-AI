@@ -59,6 +59,15 @@ def test_the_search_of_the_console_answers_the_same(db: psycopg.Connection[Any],
     assert search.search(db, "%%", 8).data == [], "no wildcard of a search"
 
 
+def test_a_list_is_planned_for_what_was_asked(db: psycopg.Connection[Any], clubs: dict[str, int]) -> None:
+    """The whole list after several searches on the same connection: planned once for every value, it ran out of its 10 s with 245,000 matches."""
+    for typed in ("atletico", "boyaca", "san povora", "besikk", "brondbo", "lodzki", "llano"):
+        catalog.list_teams(db, q=typed, competition_id=None, limit=5, offset=0)
+        catalog.list_competitions(db, tracked=None, q=typed, limit=5, offset=0)
+    kept = [str(r[0]) for r in db.execute("SELECT statement FROM pg_prepared_statements").fetchall()]
+    assert not [s for s in kept if "found AS MATERIALIZED" in s or "listed AS MATERIALIZED" in s]
+
+
 def test_the_text_is_folded_once(db: psycopg.Connection[Any]) -> None:
     """The person's text in a subquery of its own: an InitPlan, run once whatever the number of names."""
     plan = "\n".join(r[0] for r in db.execute(f"EXPLAIN SELECT t.id FROM core.teams t WHERE {holds('t.name')}", {"q": "nandu"}).fetchall())
