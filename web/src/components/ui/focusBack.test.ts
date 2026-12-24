@@ -22,6 +22,25 @@ describe("the focus when a dialog closes", () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
+  test("closed by one of its links, the reader starts at the top of the new page (UX-453)", () => {
+    const b = button();
+    let page = "/matches";
+    const keeper = focusKeeper(
+      () => b,
+      () => page,
+    );
+    keeper.opened();
+    page = "/news";
+    const event = closing();
+    keeper.closed(event);
+    expect(b.calls).toEqual([]);
+    expect(event.defaultPrevented).toBe(true);
+
+    keeper.opened();
+    keeper.closed(closing());
+    expect(b.calls).toHaveLength(1);
+  });
+
   test("a dialog that already sent it somewhere is left alone", () => {
     const b = button();
     const keeper = focusKeeper(() => b);

@@ -69,7 +69,7 @@ MARKET_CODES: dict[int, str] = {
     33: "result_double_chance", 11: "highest_scoring_half", 192: "highest_scoring_half", 193: "highest_scoring_half",
     19: "result_asian_handicap", 104: "result_asian_handicap", 22: "goals_odd_even", 63: "goals_odd_even",
     # corners: 307 and 339 are the same market under two provider ids, so they share a code and read as one
-    45: "corners_over_under", 55: "corners_1x2", 57: "corners_over_under", 58: "corners_over_under",
+    45: "corners_over_under", 55: "corners_1x2", 57: "corners_over_under", 58: "corners_over_under", 77: "corners_over_under",
     307: "corners_double_chance", 339: "corners_double_chance",
     # cards
     80: "cards_over_under", 82: "cards_over_under", 83: "cards_over_under", 150: "yellow_cards_over_under",

@@ -11,12 +11,11 @@
  */
 import { useId, type ReactNode } from "react";
 import { BrainCircuit, ChevronRight } from "lucide-react";
-import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { ReadingLeadView } from "@/product/reading/ReadingBlock";
 import { useReading, type ReadingLoad } from "@/product/reading/useReading";
 import { INTELLIGENCE_ID } from "./AnalysisBlock";
-import type { MatchCtx } from "./context";
+import { hasTab, type MatchCtx } from "./context";
 import { UpcomingPicks } from "./PicksTab";
 
 /**
@@ -38,7 +37,7 @@ export function IntelligenceView({
   reading: ReadingLoad;
   /** The published picks of the match (or nothing at all when there are none). */
   picks?: ReactNode;
-  /** Without it, no way to the rest is offered: in «solo fútbol» Análisis is closed (PM-14-07). */
+  /** Without it, no way to the rest is offered: this match has no Análisis. */
   onMore?: (() => void) | undefined;
 }) {
   const titleId = useId();
@@ -86,12 +85,11 @@ export function IntelligenceBlock({
   /** False where the page shows the match's picks beside the reading instead of inside it (the Resumen before kick-off). */
   picks?: boolean;
 }) {
-  const noPrices = useNoPrices();
   return (
     <IntelligenceView
       reading={useReading(ctx)}
       picks={picks ? <UpcomingPicks ctx={ctx} /> : undefined}
-      onMore={noPrices ? undefined : () => ctx.goTo("analysis")}
+      onMore={hasTab(ctx, "analysis") ? () => ctx.goTo("analysis") : undefined}
     />
   );
 }

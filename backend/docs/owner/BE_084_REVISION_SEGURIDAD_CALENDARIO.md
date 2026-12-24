@@ -9,7 +9,9 @@ Firmas que se piden al final (sección 8): sesión de seguridad y dueño.
 
 Un lector pide en su cuenta un **enlace secreto iCalendar** (`https://<dominio>/api/v1/calendar/feed/<secreto>.ics`) y lo pega en Google
 Calendar, Apple Calendar u Outlook. El cliente de calendario lo lee cada pocas horas, sin sesión, y muestra los partidos de los equipos
-que el lector sigue (`customer.favorites`, tipo `team`): 14 días atrás y 120 adelante, como mucho 400 partidos.
+que el lector sigue (`customer.favorites`, tipo `team`): 14 días atrás y 120 adelante, como mucho 400 partidos. Desde BE-145, con la
+competición, la jornada y las selecciones en español; desde BE-147, con el enlace de cada partido a su página
+(`https://<dominio>/matches/<id>`), que no lleva ningún secreto ni inicia sesión: sin sesión, la página pide entrar.
 
 | Pieza | Dónde |
 |---|---|
@@ -35,7 +37,7 @@ Rutas:
 | Revocable | El lector revoca cuando quiere; un enlace nuevo revoca el anterior en la misma transacción; el motivo `owner` queda para que el dueño revoque uno (hoy desde el contenedor con `fbi.customer.calendar_feed.revoke(..., why="owner")`; sin ruta de consola); anonimizar la cuenta borra todos sus enlaces (`fbi.auth.anonymize`, A7). Índice único parcial: como mucho **un enlace vivo por lector**. |
 | Solo lectura | La ruta pública solo devuelve el archivo. No abre sesión, no cambia favoritos ni nada de la cuenta, no da acceso a ninguna otra ruta. Su única escritura es `last_read_at`, como mucho una vez por hora. |
 | Sin datos personales en la URL | La URL lleva solo el secreto. Ni id de usuario, ni correo, ni nombre, ni equipos. |
-| Sin datos personales ni de juego en el archivo | El archivo lleva partidos (equipos, competición, jornada, estadio, hora, estado). **No** lleva el nombre del lector (el calendario se llama «PrediGol · Mis equipos»), ni cuotas, probabilidades, picks, enlaces que inicien sesión ni correos. Lo vigila una prueba. |
+| Sin datos personales ni de juego en el archivo | El archivo lleva partidos (equipos, competición, jornada, estadio, hora, estado). **No** lleva el nombre del lector (el calendario se llama «PrediGol · Mis equipos»), ni cuotas, probabilidades, picks, enlaces que inicien sesión ni correos: su único enlace es el de la página del partido. Lo vigila una prueba. |
 | Respuesta indistinguible | Secreto mal formado, desconocido o revocado: el mismo 404. Un mal formado no llega a la base de datos. |
 | Fuerza bruta | Inviable (2^256). Aun así, 20 fallos en 15 minutos por dirección dejan esa dirección en 429 el resto de la ventana (`MISSES`, en memoria de cada proceso de la API, como `fbi.auth.throttle`). |
 | Tiempo constante | La búsqueda es por la huella en un índice único: el atacante no controla la preimagen, así que el tiempo no revela nada útil del secreto. |
@@ -101,5 +103,5 @@ La tabla no se borra.
 
 | Quién | Decisión | Fecha |
 |---|---|---|
-| Sesión de seguridad | pendiente | |
-| Dueño | pendiente | |
+| Sesión de seguridad | pendiente. De la sección 4 quedan los puntos 3 y 4; el 1 y el 2 están hechos | |
+| Dueño | sí al calendario («Si hazlo», en el chat de PM). Queda su prueba en el teléfono, con el interruptor encendido | 24-dic-2026 |

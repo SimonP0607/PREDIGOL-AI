@@ -146,7 +146,7 @@ def test_every_structured_bet_has_a_code_and_only_307_and_339_share_a_market() -
     keys = Counter(market_key(s.bet_id, s.period, s.subject) for s in specs)
     shared = {k: n for k, n in keys.items() if n > 1}
     assert shared == {"corners_double_chance.FT.match": 2}
-    assert len(keys) == len(specs) - 1 == 54
+    assert len(keys) == len(specs) - 1 == 55
 
 
 def test_codes_carry_no_spanish_words() -> None:

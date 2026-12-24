@@ -45,7 +45,7 @@ function StatePill({ tone = "neutral", children }: { tone?: Tone; children: Reac
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-micro font-semibold max-[339px]:max-w-28",
+        "inline-flex items-center rounded-full border px-2 py-0.5 text-micro font-semibold max-[389px]:max-w-28",
         PILL_TONE[tone],
       )}
     >
@@ -85,12 +85,19 @@ function Center({ ctx }: { ctx: MatchCtx }) {
     const rel = relativeDay(m.kickoff_at);
     const day = rel ? t(`common.day.${rel}`) : formatDate(m.kickoff_at);
     const tbd = m.status_short === "TBD";
+    const time = tbd ? "—" : formatTime(m.kickoff_at);
     const ms = Date.parse(m.kickoff_at) - Date.now();
     return (
       <div className="flex flex-col items-center gap-1.5 pt-1 text-center">
         <span className="text-label text-muted-foreground">{day}</span>
-        <span className="numeric text-3xl font-extrabold leading-none max-[339px]:text-2xl sm:text-[2.6rem]">
-          {tbd ? "—" : formatTime(m.kickoff_at)}
+        {/* On a narrow phone the middle leaves the names their room: «10:30 pm» is half as wide again as «22:30». */}
+        <span
+          className={cn(
+            "numeric text-3xl font-extrabold leading-none max-[339px]:text-2xl sm:text-[2.6rem]",
+            time.length > 5 && "max-[389px]:text-2xl",
+          )}
+        >
+          {time}
         </span>
         {tbd ? (
           <StatePill>{t("match.header.timeTbd")}</StatePill>
@@ -221,10 +228,11 @@ function TeamSide({
       <span className="hidden sm:flex short:hidden">
         <TeamLogo src={team.logo_url} name={team.name} size={64} />
       </span>
-      {/* Three lines at most, never "New England…": a 320 px phone gives a side about 95 px. */}
+      {/* Three lines at most, never "New England…": a 320 px phone gives a side about 76 px. The box is as wide as its longest word, so a
+          word needs no breaking: with `break-words` a rounding cut «Mancheste-r» in two (UX-462). */}
       <span
         className={cn(
-          "line-clamp-3 break-words font-display font-bold leading-tight [font-stretch:92%] sm:text-lg short:text-base",
+          "line-clamp-3 font-display font-bold leading-tight [font-stretch:92%] sm:text-lg short:text-base",
           size,
           dim && "text-muted-foreground",
         )}

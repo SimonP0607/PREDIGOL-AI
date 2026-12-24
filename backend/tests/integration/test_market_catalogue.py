@@ -69,13 +69,28 @@ def test_a_key_in_the_catalogue_is_not_a_market_that_is_followed_or_modelled(cat
 
 
 def test_every_extracted_definition_is_linked_to_a_key_and_a_rule(catalogued: psycopg.Connection[Any]) -> None:
-    assert one(catalogued, "SELECT count(*) FROM market.market_definitions WHERE extract AND (market_key IS NULL OR settle_rule IS NULL)") == 0
+    assert one(catalogued, "SELECT count(*) FROM market.market_definitions WHERE extract AND provider_bet_id <> 77 "
+                           "AND (market_key IS NULL OR settle_rule IS NULL)") == 0
     assert one(catalogued, "SELECT settle_rule FROM market.market_definitions WHERE provider_bet_id = 6") == "goals_1h@v1"
     assert one(catalogued, "SELECT market_key FROM market.market_definitions WHERE provider_bet_id = 6") == "OU_1H"
     assert one(catalogued, "SELECT count(*) FROM market.market_definitions WHERE settle_rule IS NOT NULL AND NOT extract") == 0
     for bet_id in NAMES:
         assert one(catalogued, "SELECT settle_rule FROM market.market_definitions WHERE provider_bet_id = %s", bet_id) is None, (
-            "no rule can grade the corners of a half")
+            "no rule can grade the corners of a half while FBI_CORNERS_BY_HALF is off")
+
+
+def test_with_the_rule_by_half_on_the_corners_of_the_first_half_get_their_key_and_their_rule(
+        db: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """BE-144 (PM-05-03): bet 77 is the first bet on the corners of a half that is read; the others stay parked, without key nor rule."""
+    monkeypatch.setenv(rules.CORNERS_BY_HALF, "on")
+    sync_definitions(db, names=NAMES)
+    assert catalogue.sync(db).drift == []
+    assert one(db, "SELECT market_key || ' ' || settle_rule FROM market.market_definitions WHERE provider_bet_id = 77") == (
+        "CORNERS_OU_1H corners_1h@v2")
+    assert one(db, "SELECT n_outcomes || ' ' || has_line || ' ' || is_tracked || ' ' || is_model_enabled FROM market.markets "
+                   "WHERE key = 'CORNERS_OU_1H'") == "2 true false false"
+    assert one(db, "SELECT count(*) FROM market.market_definitions WHERE provider_bet_id = ANY(%s) AND provider_bet_id <> 77 "
+                   "AND (extract OR market_key IS NOT NULL OR settle_rule IS NOT NULL)", list(NAMES)) == 0
 
 
 def test_what_the_database_holds_is_never_overwritten_it_is_reported(catalogued: psycopg.Connection[Any]) -> None:

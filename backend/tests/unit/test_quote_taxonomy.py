@@ -5,16 +5,21 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from fbi.odds.quote_current import market_key, market_rank
+from fbi.odds.quote_extract import EXTRACTOR_VERSION
 from fbi.odds.quote_parse import SCHEMAS
 from fbi.odds.quote_taxonomy import (
+    AMENDED,
     EXTRACTED,
     PERIODS,
     STATUSES,
     SUBJECTS,
+    TAXONOMY_VERSION,
     extracted_specs,
     known_bet_ids,
     same_name,
     spec_for,
+    version_of,
 )
 from fbi.providers.api_football.normalize import PREMATCH_BETS
 
@@ -60,12 +65,28 @@ def test_every_extracted_bet_has_a_reader_and_a_consistent_line_policy() -> None
         assert spec.extract
         assert spec.schema in SCHEMAS, spec
         assert spec.period in PERIODS and spec.subject in SUBJECTS and spec.status in STATUSES, spec
-        lined = spec.schema in {"ou", "ah"} or (spec.schema == "legacy" and spec.market_key in {"OU", "AH"})
+        lined = spec.schema in {"ou", "ou_half", "ah"} or (spec.schema == "legacy" and spec.market_key in {"OU", "AH"})
         assert spec.has_line == lined, f"{spec.bet_id} {spec.name}: has_line must follow its schema"
         if spec.line_is_signed:
             assert spec.has_line, spec
         if spec.away_line_negated:
             assert spec.line_is_signed, spec
+
+
+def test_a_bet_reclassified_after_the_version_carries_its_own_and_the_extractor_does_not_start_again() -> None:
+    """BE-144: a new ``TAXONOMY_VERSION`` reads every payload ever stored again and rewrites its rows (8.9 GiB). One more bet switched on moves
+    only its own row."""
+    assert AMENDED == {77: "tax-v2/77"} and f"qx-1/{TAXONOMY_VERSION}" == EXTRACTOR_VERSION
+    for bet_id, version in AMENDED.items():
+        assert bet_id in known_bet_ids() and version.startswith(f"{TAXONOMY_VERSION}/") and version_of(bet_id) == version
+    assert version_of(45) == TAXONOMY_VERSION
+
+
+def test_the_corners_of_the_first_half_are_the_only_half_extracted_and_only_at_half_lines() -> None:
+    halves = [s for s in EXTRACTED if s.family == "corners" and s.period != "FT"]
+    assert [(s.bet_id, s.period, s.subject, s.kind, s.schema, s.has_line) for s in halves] == [(77, "1H", "match", "over_under", "ou_half", True)]
+    assert [s.bet_id for s in EXTRACTED if s.schema == "ou_half"] == [77]
+    assert market_key(77, "1H", "match") == "corners_over_under.1H.match" and market_rank(58) < market_rank(77) < market_rank(307)
 
 
 def test_no_bet_is_extracted_twice() -> None:

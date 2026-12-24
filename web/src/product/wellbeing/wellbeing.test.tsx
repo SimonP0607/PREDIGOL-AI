@@ -5,6 +5,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -16,9 +17,11 @@ import { AuthContextForTests } from "@/lib/auth/AuthProvider";
 import { setLocale } from "@/lib/i18n";
 import { OddsPill } from "@/product/shared/Bits";
 import { WellbeingSettings } from "@/product/profile/WellbeingSettings";
+import { BottomBar } from "@/components/layout/Bars";
 import {
   barNav,
   deskExtras,
+  destinationOf,
   isPriceAddress,
   moreItems,
   NAV_V1,
@@ -33,6 +36,15 @@ const V2: NavFlags = { v2: true, news: true, profiles: true };
 const V2_QUIET: NavFlags = { ...V2, noPrices: true };
 
 const addresses = (items: readonly { to: string }[]) => items.map((i) => i.to);
+
+async function drawn(node: ReactNode): Promise<string> {
+  const router = createRouter({
+    routeTree: createRootRoute({ component: () => node }),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
+  await router.load();
+  return renderToStaticMarkup(<RouterProvider router={router} />);
+}
 
 describe("the bars of a reader who sees no price", () => {
   test("the addresses that are a price are known", () => {
@@ -63,6 +75,26 @@ describe("the bars of a reader who sees no price", () => {
     }
     expect(addresses(barNav(flags))).toContain("/matches");
     expect(addresses(moreItems(true, true, flags))).toContain("/profile");
+  });
+
+  test("Equipos takes the place Picks leaves, so the phone's bar has no hole and says it once (UX-455)", async () => {
+    expect(addresses(barNav(V2_QUIET))).toEqual(["/home", "/matches", "/news", "/teams"]);
+    expect(deskExtras(V2_QUIET).map((x) => x.item.to)).not.toContain("/teams");
+    expect(addresses(moreItems(true, true, V2_QUIET))).not.toContain("/teams");
+    expect(destinationOf("/players/4168", V2_QUIET)).toBe("/teams");
+    // for everyone else Equipos stays where it was
+    expect(addresses(barNav(V2))).toEqual(["/home", "/matches", "/news", "/picks"]);
+    expect(deskExtras(V2).map((x) => x.item.to)).toContain("/teams");
+    expect(addresses(moreItems(true, true, V2))).toContain("/teams");
+    expect(destinationOf("/players/4168", V2)).toBe("more");
+    // and with nothing to take its place the cells left share the whole bar
+    const cells = async (flags: NavFlags) =>
+      (
+        await drawn(<BottomBar pathname="/home" moreOpen={false} onMore={() => {}} flags={flags} />)
+      ).match(/<li>/g)?.length;
+    expect(await cells(V2_QUIET)).toBe(5);
+    expect(await cells({ ...V2_QUIET, profiles: false })).toBe(4);
+    expect(await cells(QUIET)).toBe(3);
   });
 });
 
@@ -96,15 +128,11 @@ describe("what is drawn", () => {
   });
 
   test("the page says why, and where football and the choice are", async () => {
-    const router = createRouter({
-      routeTree: createRootRoute({ component: () => <WellbeingPage /> }),
-      history: createMemoryHistory({ initialEntries: ["/"] }),
-    });
-    await router.load();
-    const html = renderToStaticMarkup(<RouterProvider router={router} />);
+    const html = await drawn(<WellbeingPage />);
     expect(html).toContain('data-testid="wellbeing-page"');
     expect(html).toContain('href="/matches"');
-    expect(html).toContain('href="/profile"');
+    // to the choice itself, not to the index of the profile (UX-461)
+    expect(html).toContain('href="/profile/region#wellbeing"');
     expect(html.replace(/<[^>]+>/g, " ")).toContain("solo fútbol");
   });
 });

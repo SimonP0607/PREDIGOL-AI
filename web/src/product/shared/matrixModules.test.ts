@@ -108,6 +108,14 @@ describe("a module's verdict, in words", () => {
     expect(verdictState(market(OU, []), "cuotas")).toBeNull();
   });
 
+  test("a match that started, or a selection Mi parlay does not take, says nothing of the market (UX-460)", () => {
+    for (const reason of ["started", "invalid_selection", "quarter_line"] as const) {
+      const said = market(OU, [{ module: "mi_parlay", ok: false, reason }]);
+      expect(verdictState(said, "mi_parlay")).toBeNull();
+      expect(marketEntries(availability([said]), "mi_parlay", (x) => x.key)).toEqual([]);
+    }
+  });
+
   test("the notes list only what the module refuses", () => {
     const av = availability([m, market(CARDS, verdicts(true, true))]);
     const entries = marketEntries(av, "cuotas", (x) => x.key);

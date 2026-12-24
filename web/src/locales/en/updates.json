@@ -1,5 +1,17 @@
 {
   "items": {
+    "footballOnly": {
+      "title": "Football only, or a pause",
+      "body": "In Profile you can follow football without odds, picks or parlays: until you turn it off, or for 1, 7 or 30 days. A pause that is running is not shortened."
+    },
+    "outlook": {
+      "title": "What may be expected",
+      "body": "The chronicle puts PrediGol's forecast in words: what it finds likeliest and how many times in 10 it happens. It is an expectation, not a promise."
+    },
+    "chronicle": {
+      "title": "The chronicle, easier to read",
+      "body": "Told in football's own words and in short paragraphs. Each team has its own card, with its crest; on a computer, the two sit side by side."
+    },
     "players": {
       "title": "Players, next to Teams",
       "body": "The leaders in total and per 90 minutes, the best rated of the latest round and a search with filters. On each player's page, their photo and, if they are out, why."
@@ -126,6 +138,7 @@
     "matches": "See the matches",
     "picks": "See the picks",
     "profile": "Go to your football",
+    "wellbeing": "Go to your profile",
     "help": "Go to Help",
     "home": "Go to Home",
     "howItWorks": "See how it works",

@@ -61,7 +61,12 @@ def test_on_they_are_graded_by_version_two(monkeypatch: pytest.MonkeyPatch) -> N
     assert RULES_BY_MEASURE["corners_1h"].key == "corners_1h@v2" and RULES_BY_MEASURE["corners_2h"].key == "corners_2h@v2"
     assert RULES_BY_MEASURE["corners_ft"].key == "corners_ft@v1", "the other measures keep their only version"
     halves = [s for s in ALL_SPECS if s.family == "corners" and s.period in ("1H", "2H")]
-    for s in halves:  # the taxonomy still parks these bets (their selections are not read): the reason is no longer «no period data»
+    read = [s for s in halves if s.extract]
+    assert [s.bet_id for s in read] == [77], "the total of the first half is the one bet on a half that is read (BE-144)"
+    assert rule_for(read[0]) == RULES_BY_KEY["corners_1h@v2"]
+    for s in halves:  # the taxonomy still parks the others (their selections are not read): the reason is no longer «no period data»
+        if s.extract:
+            continue
         d = explain(s)
         assert d.reason == rules.NOT_UNDERSTOOD and d.measure == ("corners_1h" if s.period == "1H" else "corners_2h"), s
     first = BetSpec(bet_id=900_000, name="Total Corners (1st Half)", family="corners", period="1H", subject="match", kind="over_under",

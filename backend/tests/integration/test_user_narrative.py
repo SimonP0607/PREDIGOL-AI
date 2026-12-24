@@ -1445,6 +1445,42 @@ def test_the_basic_chronicle_takes_the_voice_when_its_switch_is_turned_on_ia548(
     assert worker(40) == {"basic_again": 1} and side() == before and len(basic_rows(db, fid)) == 3
 
 
+@pytest.mark.parametrize("second", ["bare", "named"])
+def test_the_voices_model_is_asked_for_the_name_of_its_competition_and_the_chronicle_is_never_lost_for_it_ia551(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None,  # noqa: F811
+        second: str) -> None:
+    """IA-551: a match of Egypt's «Premier League». The voice's model is sent the name a sentence tells it by; a lead that tells the
+    bare one is asked again, with the name; and when the model tells it so twice the chronicle is kept as it was kept until today -
+    never taken back for a name."""
+    import json
+
+    fid, _, ids = match(db, world, seed, content={**STORY, "fixture": {**STORY["fixture"], "competition_country": "Egypt"}})
+    monkeypatch.setenv(reading_service.VOICE_SWITCH, "on")
+    monkeypatch.delenv(reading_service.MARKETS_SWITCH, raising=False)
+    bare, named = answer(ids), answer(ids)
+    named["es"]["summary"] = [S("El Manchester United recibe al Liverpool en la jornada 9 de la Premier League de Egipto.", "P:fixture")]
+    named["en"]["summary"] = [S("Manchester United host Liverpool in round 9 of the Premier League (Egypt).", "P:fixture")]
+    model = Model(copy.deepcopy(bare), copy.deepcopy(bare if second == "bare" else named))
+    report = run(db, model)
+    assert report.counts["ok"] == 1 and len(model.asked) == 2, report.counts
+    intro = next(f for f in json.loads(model.asked[0].user)["facts"] if f["code"] == "match_intro")
+    assert intro["params"]["competition"] == "Premier League" and intro["params"]["competition_es"] == "la Premier League de Egipto"
+    assert intro["params"]["competition_en"] == "Premier League (Egypt)"
+    assert "es.summary[0]" in model.asked[1].user and "«la Premier League de Egipto»" in model.asked[1].user, "asked again, with the name"
+    row = db.execute("SELECT status, content, rejected FROM ai.user_narratives WHERE fixture_id = %s ORDER BY id DESC LIMIT 1",
+                     (fid,)).fetchone()
+    assert row is not None and row[0] == "ok" and row[1][un.VOICE_MARK] == un.VOICE
+    lead = next(sec for sec in row[1]["es"] if sec["key"] == "summary")["sentences"][0]["text"]
+    assert lead == (bare if second == "bare" else named)["es"]["summary"][0]["text"]
+    assert not row[2], "nothing was taken out of it"
+    spent = count(db, "ai.user_usage")
+    again = run(db, Model(), later=un.RECHECK_AFTER + timedelta(minutes=1))  # a model that would fail if it were asked
+    assert again.counts == {"due": 1, "already_answered": 1} and count(db, "ai.user_usage") == spent, "its turn again: nothing is paid"
+    assert count(db, "ai.user_narratives") == 1, "judged again with the checks of a chronicle shown: it stands, lead and all"
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and shown["es"][0]["sentences"][0]["text"] == lead
+
+
 def test_a_worker_tells_each_story_once_in_its_life_ia537(
         db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
     """IA-537: what the code writes of a story changes only when the worker starts (a release, or a switch read at its start), so a
@@ -1583,7 +1619,7 @@ def test_how_the_round_is_settled_reaches_the_model_and_the_checks_ia344(
     basic_row = db.execute("SELECT content FROM ai.user_narratives WHERE fixture_id = %s AND version = %s",
                            (fid, reading_service.BASIC_NARRATIVE_VERSION)).fetchone()
     assert basic_row is not None and basic_row[0]["es"][0]["sentences"][0]["text"] == \
-        "Manchester United recibe a Liverpool en la ida de las semifinales de Premier League."
+        "Manchester United recibe a Liverpool en la ida de las semifinales de la Premier League."
 
 
 def of_competition(db: psycopg.Connection[Any], seed: Seed, *, league: int, season: int, kind: str) -> None:

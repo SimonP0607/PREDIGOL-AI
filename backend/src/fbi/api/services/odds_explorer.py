@@ -499,7 +499,7 @@ def _history_line(rows: Sequence[Mapping[str, Any]], spec: BookSpec) -> Decimal 
 def movement(conn: Conn, fixture_id: int, *, market_key: str, period: str = "FT", line: Decimal | None = None,
              at: datetime | None = None) -> Envelope[OddsMovement]:
     """The best price of each selection over the stored history of one line: the capture's own series for the five classic
-    markets (``odds_snapshots``), the price clock's for the 55 extracted types (``odds_quotes``); outliers left out. A type with
+    markets (``odds_snapshots``), the price clock's for the 56 extracted types (``odds_quotes``); outliers left out. A type with
     neither has no history: ``available`` false."""
     market = _market(market_key, period)
     fixture = repo.fixture(conn, fixture_id)

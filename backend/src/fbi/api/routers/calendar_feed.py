@@ -22,7 +22,7 @@ from fastapi import APIRouter, Depends, Path, Request, Response
 from fbi.api.contracts.calendar_feed import CalendarFeedMade, CalendarFeedStatus
 from fbi.api.deps import get_db
 from fbi.api.errors import ApiError
-from fbi.api.security import App, client_ip
+from fbi.api.security import App, allowed_origins, client_ip
 from fbi.api.services import calendar_feed as ics
 from fbi.api.switches import calendar_feed_on
 from fbi.auth.throttle import FailureWindow
@@ -94,7 +94,7 @@ def read_feed(token: Token, request: Request, conn: Db) -> Response:
         MISSES.fail(key)
         raise ApiError(404, "not_found", "not found")
     at = now()
-    body = ics.calendar_of(conn, feed.user_id, at=at)
+    body = ics.calendar_of(conn, feed.user_id, at=at, site=allowed_origins()[0])
     with contextlib.suppress(Exception):  # noting the reading never fails it
         feeds.touch(feed, at=at)
     return Response(content=body.encode("utf-8"), media_type="text/calendar; charset=utf-8",

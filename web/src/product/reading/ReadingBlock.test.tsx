@@ -449,8 +449,11 @@ describe("the chronicle (A11, UX-025)", () => {
     expect(page([won, last, atHome, out, scorer, table])).toEqual([3, 2, 1]);
     // one sentence is not a paragraph of its own: the next one goes with it
     expect(page([won, last, scorer, table])).toEqual([2, 2]);
+    // the news tell who plays, as the absences do (UX-458)
+    expect(page([won, last, news, out])).toEqual([2, 2]);
+    expect(page([won, scorer, atHome, news, last, table])).toEqual([2, 2, 2]);
     // what rests on none of the three goes on with the one before
-    expect(page([won, last, news, out])).toEqual([3, 1]);
+    expect(page([won, last, say("Lloverá.", "P:weather"), out])).toEqual([3, 1]);
   });
 
   test("a paragraph that only says what PrediGol does not have is not called a risk (UX-417)", () => {
@@ -470,6 +473,13 @@ describe("the chronicle (A11, UX-025)", () => {
     expect(page([GAPS])).not.toContain("Qué puede salir mal</h3>");
     expect(page([RUMOUR, GAPS])).toContain(">Qué puede salir mal</h3>");
     expect(page([RUMOUR, GAPS])).not.toContain("Lo que falta por saber");
+    // what can go wrong and what is not known are two paragraphs (UX-458)
+    const told = (html: string) => {
+      const from = html.indexOf('data-testid="narrative-section-risks"');
+      return html.slice(from, html.indexOf("</section>", from)).match(/<p /g)?.length;
+    };
+    expect(told(page([RUMOUR, RUMOUR, GAPS]))).toBe(2);
+    expect(told(page([GAPS, GAPS]))).toBe(1);
   });
 
   test("without the teams' names the two sides are still told apart", () => {
@@ -491,6 +501,14 @@ describe("the chronicle (A11, UX-025)", () => {
     const conclusion = html.indexOf('data-testid="reading-section-conclusion"');
     expect(conclusion).toBeGreaterThan(chronicle);
     expect(html).toContain('data-testid="reading-caveat"');
+    // an outlet known by its address goes without «www.», as in Noticias, and once (UX-458)
+    const sources = ["www.fotomac.com.tr", "ajansspor.com", "fotomac.com.tr"].map((name) => ({
+      name,
+    }));
+    const addresses = renderToStaticMarkup(
+      <ReadingView load={ok({ ...READING, narrative: { ...NARRATIVE!, sources } })} />,
+    );
+    expect(addresses).toContain("Fuentes: fotomac.com.tr, ajansspor.com.");
     const noSources = renderToStaticMarkup(
       <ReadingView load={ok({ ...READING, narrative: { ...NARRATIVE!, sources: [] } })} />,
     );

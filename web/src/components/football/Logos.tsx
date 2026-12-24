@@ -241,7 +241,7 @@ export function TeamName({
   strong?: boolean;
   /** The whole name, wrapping (a card on a phone): never "Gainare Tot…". */
   wrap?: boolean;
-  /** Under 340 px the crest gives its room to the name, so that «Middlesbrough» is whole in a table (UX-430). */
+  /** Under 360 px the crest gives its room to the name, so that «Middlesbrough» is whole in a table (UX-430, UX-463). */
   yields?: boolean;
 }) {
   return (
@@ -249,7 +249,7 @@ export function TeamName({
       className={cn(
         "flex min-w-0 items-center gap-2",
         reverse && "flex-row-reverse text-right",
-        yields && "max-[339px]:[&>:first-child]:hidden",
+        yields && "max-[359px]:[&>:first-child]:hidden",
         className,
       )}
     >

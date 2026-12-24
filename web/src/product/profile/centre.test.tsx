@@ -5,10 +5,20 @@
  * closing by finger and keyboard, and every block's content, are checked in the browser (e2e/profile.spec.ts).
  */
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { setLocale } from "@/lib/i18n";
 import type { AccountSummary } from "@/lib/api/v1/types_account";
 import type { MembershipSummary } from "@/lib/api/v1/types_membership";
-import { ALIAS_MAX, BLOCKS, accountState, aliasProblem, blockOfHash, blockSummary } from "./centre";
+import {
+  ALIAS_MAX,
+  BLOCKS,
+  PLACES,
+  accountState,
+  aliasProblem,
+  blockOfHash,
+  blockSummary,
+} from "./centre";
 
 function membership(over: Partial<MembershipSummary> = {}): MembershipSummary {
   return {
@@ -165,9 +175,15 @@ describe("the addresses that lead to a block", () => {
     expect(blockOfHash("notifications")).toBe("notifications");
     expect(blockOfHash("#language")).toBe("region");
     expect(blockOfHash("#timezone")).toBe("region");
+    expect(blockOfHash("#wellbeing")).toBe("region");
     expect(blockOfHash("#sessions")).toBe("security");
     expect(blockOfHash("")).toBeNull();
     expect(blockOfHash("#nothing")).toBeNull();
+  });
+
+  test("each place inside a block is on its screen, so the address reaches it (UX-461)", () => {
+    const page = readFileSync(join(import.meta.dir, "ProfilePage.tsx"), "utf8");
+    for (const id of Object.keys(PLACES)) expect(page).toContain(`<Subsection id="${id}"`);
   });
 });
 

@@ -144,6 +144,16 @@ describe("the cards that open another tab", () => {
     const html = await render(<LineupsPreview ctx={ctxOf("scheduled")} />);
     expect(html).toContain("Alineaciones");
   });
+  test("a section this match does not have is not offered, nor its line-up promised (UX-457)", async () => {
+    const open = await render(<SummaryTab ctx={ctxOf("scheduled")} />);
+    expect(open).toContain('data-testid="reading-see-all"');
+    expect(open).toContain('data-testid="summary-lineups-card"');
+    const tabs = ["summary", "stats", "news"] as const;
+    const without = await render(<SummaryTab ctx={{ ...ctxOf("scheduled"), tabs }} />);
+    expect(without).toContain('data-testid="intelligence-block"');
+    expect(without).not.toContain('data-testid="reading-see-all"');
+    expect(without).not.toContain('data-testid="summary-lineups-card"');
+  });
 });
 
 describe("the source", () => {

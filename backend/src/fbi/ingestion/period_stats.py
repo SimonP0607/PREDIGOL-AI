@@ -10,8 +10,8 @@
 * ``season_state`` and ``fbi.core.period_rules`` decide, from the asks, which seasons of which competitions are asked and which statistics
   are built (DM-13: 90 % of the matches asked, at least 5; season by season since BE-143). A season with no decision yet is asked until it has five.
 * ``refresh_period_stats`` is the closing pass of the worker: each finished match of the last week, once it has settled (150 minutes
-  after the kick-off), of the competitions the availability matrix grades B or better in corners - and only while ``FBI_STATS_BY_PERIOD``
-  is on. ``fbi.ingestion.period_stats.fill`` (scripts.period_backfill) is the night-time fill of 2024 to 2026 (PM-05-02).
+  after the kick-off), of the competitions the availability matrix grades B or better in corners (of a cup, also the phases it does: BE-148) -
+  and only while ``FBI_STATS_BY_PERIOD`` is on. ``fbi.ingestion.period_stats.fill`` (scripts.period_backfill) is the night-time fill of 2024 to 2026 (PM-05-02).
 * ``load_probe_answers`` reads the answers of the PM-01-05 probe back from RAW (no request) so that what it measured counts.
 
 Every request goes through the provider client: the day's budget and the minute limit are shared with the rest of the worker. The
@@ -33,6 +33,7 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row, tuple_row
 
+from fbi.competitions.cup_phases import PHASE_ALL, ROUNDS_SQL, cup_phases
 from fbi.core.clock import now
 from fbi.core.errors import CircuitOpenError, ProviderError, QuotaExhaustedError
 from fbi.core.period_rules import decide, deciding, gate
@@ -249,7 +250,16 @@ comp_ab AS (
     SELECT DISTINCT s.competition_id FROM ab JOIN core.competition_seasons s ON s.id = ab.season_id)
 """
 """The competitions the availability matrix (PM-02-03) grades A or B in corners - the statistics PM-05-01's ficha names - by season: a
-season graded A or B, or a season the matrix has not graded (it keeps the last two) of a competition that has an A or B season."""
+season graded A or B, or a season the matrix has not graded (it keeps the last two) of a competition that has an A or B season. Of a cup,
+also the matches of a phase graded A or B (``matches_by_phase``)."""
+
+PHASES_SQL: Final = """
+SELECT x.competition_season_id, x.phase_key FROM analytics.coverage_cells x
+  JOIN core.competition_seasons cs ON cs.id = x.competition_season_id JOIN core.competitions c ON c.id = cs.competition_id
+ WHERE x.datum = 'corners' AND x.phase_key <> %(all)s AND x.level IN ('A', 'B') AND c.is_tracked
+   AND NOT EXISTS (SELECT 1 FROM analytics.coverage_cells t WHERE t.competition_season_id = x.competition_season_id
+                      AND t.datum = 'corners' AND t.phase_key = %(all)s AND t.level IN ('A', 'B'))
+"""
 
 TARGETS_SQL = ELIGIBLE_CTE + """
 SELECT f.id AS fixture_id, f.provider_fixture_id, f.kickoff_at, cs.competition_id, cs.id AS season_id, cs.season,
@@ -261,6 +271,7 @@ SELECT f.id AS fixture_id, f.provider_fixture_id, f.kickoff_at, cs.competition_i
  WHERE f.status_group = 'finished' AND c.is_tracked
    AND f.kickoff_at >= %(since)s AND f.kickoff_at <= %(until)s
    AND (f.competition_season_id IN (SELECT season_id FROM ab)
+        OR f.id = ANY(%(by_phase)s::bigint[])
         OR (f.competition_season_id NOT IN (SELECT season_id FROM graded) AND cs.competition_id IN (SELECT competition_id FROM comp_ab)))
    AND cs.id <> ALL(%(skip)s::bigint[])
    AND NOT EXISTS (SELECT 1 FROM core.fixture_period_asks a WHERE a.fixture_id = f.id)
@@ -281,13 +292,30 @@ class Target:
     away_provider_id: int
 
 
+def matches_by_phase(conn: psycopg.Connection) -> list[int]:
+    """The matches of a cup that go by their own phase (PM-02-07): the matrix grades its season C or D in corners, because of the qualifying rounds,
+    and the phase they belong to A or B. The Champions League of 2026: 153 of 198 matches with corners, and 108 of 108 in its league phase."""
+    good: dict[int, set[str]] = {}
+    rounds: dict[int, list[tuple[int, str | None, datetime]]] = {}
+    with conn.cursor(row_factory=tuple_row) as cur:
+        cur.execute(PHASES_SQL, {"all": PHASE_ALL})
+        for season_id, phase in cur.fetchall():
+            good.setdefault(int(season_id), set()).add(str(phase))
+        if good:
+            cur.execute(ROUNDS_SQL, (list(good),))
+            for season_id, fixture_id, label, kickoff in cur.fetchall():
+                rounds.setdefault(int(season_id), []).append((int(fixture_id), label, kickoff))
+    return sorted(fid for season_id, seen in rounds.items() for fid, phase in cup_phases(seen).items() if phase in good[season_id])
+
+
 def targets(conn: psycopg.Connection, *, since: datetime, until: datetime, limit: int, newest_first: bool = False,
             skip: Sequence[int] = ()) -> list[Target]:
     """Finished matches of the eligible competitions not asked yet, oldest first (the closing pass) or newest first (the fill).
     ``skip``: seasons left out (those whose decision is taken and builds nothing: asking them again buys nothing)."""
     sql = TARGETS_SQL.format(order="DESC" if newest_first else "ASC")
+    by_phase = matches_by_phase(conn)
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(sql, {"since": since, "until": until, "limit": limit, "skip": list(skip)})
+        cur.execute(sql, {"since": since, "until": until, "limit": limit, "skip": list(skip), "by_phase": by_phase})
         return [Target(int(r["fixture_id"]), int(r["provider_fixture_id"]), r["kickoff_at"], int(r["competition_id"]), int(r["season_id"]),
                        int(r["season"]), int(r["home_provider_id"]), int(r["away_provider_id"])) for r in cur.fetchall()]
 
