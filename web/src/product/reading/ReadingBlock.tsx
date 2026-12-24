@@ -418,10 +418,10 @@ function Paragraph({
   );
 }
 
-/** What a sentence of a side tells, by what it rests on: how the side arrives, who plays, and the table and the calendar. */
+/** What a sentence of a side tells, by what it rests on: how the side arrives, who plays - the news too -, and the table and the calendar. */
 const TELLS: readonly RegExp[] = [
   /^P:(form|results|dossier\.teams)\b/,
-  /^P:(absences|lineups|dossier\.(players|tactics))\b/,
+  /^(E:|P:(absences|lineups|dossier\.(players|tactics))\b)/,
   /^P:(table_\w+|stakes|match_stakes|standings|calendar_notes|schedule)\b/,
 ];
 
@@ -458,9 +458,16 @@ function byMarket(sentences: readonly NarrativeSentence[]): NarrativeSentence[][
   return groups;
 }
 
+/** What could go wrong, and what PrediGol does not have, which closes it, are two things (UX-458). */
+function byKnown(sentences: readonly NarrativeSentence[]): NarrativeSentence[][] {
+  const from = sentences.findIndex(isUnknown);
+  return from > 0 ? [sentences.slice(0, from), sentences.slice(from)] : [[...sentences]];
+}
+
 function paragraphs(section: NarrativeSection): readonly (readonly NarrativeSentence[])[] {
   if (section.key === "home" || section.key === "away") return byTurn(section.sentences);
   if (section.key === "markets" || section.key === "outlook") return byMarket(section.sentences);
+  if (section.key === "risks") return byKnown(section.sentences);
   return [section.sentences];
 }
 
@@ -589,7 +596,9 @@ export function NarrativeBody({
   teams?: ChronicleTeams | undefined;
 }) {
   const sections = getLocale() === "es" ? narrative.es : narrative.en;
-  const outlets = (narrative.sources ?? []).map((o) => o.name).filter(Boolean);
+  // as Noticias names them: an address without its «www.» (UX-458)
+  const names = (narrative.sources ?? []).map((o) => o.name.replace(/^www\./, ""));
+  const outlets = [...new Set(names)].filter(Boolean);
   // UX-447: a chronicle that closes with the forecast in words cannot say that the forecast is told apart
   const forecast = sections.some((s) => s.key === "outlook" && s.sentences.length > 0);
   const apart = narrative.level === "basic" ? "apartBasic" : "apart";
