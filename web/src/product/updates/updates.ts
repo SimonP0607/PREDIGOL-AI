@@ -35,13 +35,6 @@ export interface UpdateEntry {
 /** Newest first. */
 export const UPDATES: readonly UpdateEntry[] = [
   {
-    id: "2026-12-24-la-cronica",
-    key: "chronicle",
-    kind: "improvement",
-    to: "/matches",
-    go: "matches",
-  },
-  {
     id: "2026-12-24-jugadores",
     key: "players",
     kind: "new",
