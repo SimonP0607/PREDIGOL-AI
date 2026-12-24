@@ -365,7 +365,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
                     className="card-surface flex h-full min-h-[8.5rem] flex-col items-start gap-2 rounded-card p-3 text-left hover:bg-elevated"
                   >
                     <TeamLogo src={team.logo_url} name={team.name} size={44} />
-                    <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight">
+                    <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight max-[339px]:text-xs">
                       {team.name}
                     </span>
                     <span className="text-caption text-muted-foreground" data-testid="teams-next">
@@ -405,7 +405,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
                     className={card}
                   >
                     <TeamLogo src={team.logo_url} name={label} size={44} />
-                    <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight">
+                    <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight max-[339px]:text-xs">
                       {label}
                     </span>
                   </Link>
@@ -417,7 +417,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
                     className={cn(card, "w-full")}
                   >
                     <TeamLogo src={null} name={label} size={44} />
-                    <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight">
+                    <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight max-[339px]:text-xs">
                       {label}
                     </span>
                   </button>

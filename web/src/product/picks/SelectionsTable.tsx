@@ -87,7 +87,7 @@ export function SelectionsTable({
                         selection: label,
                       })}
                       data-testid="selections-toggle"
-                      className="group flex w-full min-w-0 items-start gap-2 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      className="tap-y group relative flex w-full min-w-0 items-start gap-2 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold group-hover:text-primary">
