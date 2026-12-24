@@ -196,7 +196,7 @@ La auditoría nocturna (a las 07:50 de Bogotá) gana dos reglas de código, que 
 
 ## 11. Lo que muestra la Consola
 
-* **Operación → Trabajo de la IA → Revisiones**: el filtro de motor ofrece `combined` (de serie), `rules`, `llm`, `ma-v1`, `ma-v1-h` y `cs-v1`; al elegir uno de la sombra sale una nota («motor en sombra: sus revisiones se guardan para evaluarlo y nunca llegan a la capa de decisión ni a los usuarios»), y la revisión se abre con su motor y la marca Shadow. Los nombres son «Multiagente (sombra)», «Multiagente + Council Haiku (sombra)» y «Council solo (sombra)».
+* **Operación → Trabajo de la IA → Revisiones**: el filtro de motor ofrece `combined` (de serie), `rules`, `llm`, `ma-v1`, `ma-v1-h` y `cs-v1`; al elegir uno de la sombra sale una nota («motor en sombra: sus revisiones se guardan para evaluarlo y nunca llegan a la capa de decisión ni a los usuarios»), y la revisión se abre con su motor y la marca Shadow. Los nombres son «Multiagente (sombra)», «Multiagente + Council rápido (sombra)» y «Council solo (sombra)».
 * **Aprendizaje → La IA frente al modelo**: el informe de sombra se escribe también por motor de la sombra, pero solo cuando ya se ha liquidado algún partido que revisó (no deja filas vacías).
 * **Operación → Agentes**: el registro con `match` y `council` como retadores, la cola de tareas y ejecuciones, los ciclos y las reglas de la auditoría (`slice_known`, `agent_known`, `review_known` y `shadow_review_known`), y el expediente de un partido con sus tareas y ejecuciones.
 * La última vuelta de cada tipo de ciclo, con el informe de la sombra en sus cuentas, sale con las demás en el estado de la capa de IA.
