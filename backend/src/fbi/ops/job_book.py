@@ -38,7 +38,7 @@ log = structlog.get_logger(__name__)
 
 BOOKED_JOB_TYPES: Final = (
     "ai_batch_poll", "ai_cycle", "ai_daily_report", "ai_day_close", "ai_day_follow", "ai_day_start", "ai_learn",
-    "ai_orchestrate", "ai_package", "ai_pick_review", "ai_requests", "ai_switches", "context_facts", "council_reduced_shadow", "coverage_check",
+    "ai_orchestrate", "ai_package", "ai_pick_review", "ai_requests", "ai_switches", "channel_daily", "context_facts", "council_reduced_shadow", "coverage_check",
     "decision_v2_shadow", "eval_cycle_e3", "eval_cycle_shadow", "exa_cut_check", "exa_day_report", "intel_decide", "intel_nightly", "intel_weekly",
     "ladder_shadow", "lifecycle_shadow", "lineup_estimate_shadow", "news_stories", "notifier", "outcome_cal_fit", "parlay_v6_shadow",
     "player_forecast_shadow", "owner_parlays_weekly", "owner_stakes_weekly", "research_v2_weekly", "run_watchdog", "scenarios_shadow",
@@ -51,8 +51,9 @@ reading of the freshness of the learning cycle (RP-1.5): born inside the book; `
 coverage and its cost (IA-392), born inside it too; so was ``owner_parlays_weekly``, the owner's private weekly report of his parlays
 (IA-396), whose row carries how many parlays it read and never what they won; so were ``exa_cut_check`` and ``exa_day_report`` (IA-402),
 Exa's cuts told to the owner, whose rows count the messages sent; ``owner_stakes_weekly`` (IA-405), the units in shadow of the selections
-of the day, to the owner only, whose row counts the settled selections; and ``outcome_cal_fit`` (IA-408), the daily fit of the calibrators
-fitted on every outcome, whose row counts the fits written."""
+of the day, to the owner only, whose row counts the settled selections; ``outcome_cal_fit`` (IA-408), the daily fit of the calibrators
+fitted on every outcome, whose row counts the fits written; and ``channel_daily`` (BE-140), the morning message of the Telegram channel, whose
+row counts one when it left (that is how the next pass knows)."""
 
 _ID_SUFFIX: Final = re.compile(r"(_sweep|_retry_\d{4}|_\d{4})$")
 _IN_PLAY: Final = {"live_odds": "live_odds_capture", "live_match": "live_match_capture"}

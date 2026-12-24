@@ -174,6 +174,9 @@ at worst, and a duplicated tick costs nothing at all.
     the provider's predictions (auxiliary), rounds, top scorers, coaches, transfers, sidelined,
     trophies, the odds catalogues and mapping - what is due on the documented cadence, at most
     ``FBI_REFERENCE_MAX_PER_RUN`` requests a run and never into the live reserve.
+  * ``channel_daily``  every 10 min from 08:00 to noon in Bogotá, only while ``FBI_CHANNEL_DAILY`` is on (off by default): today's matches and
+    yesterday's results to the channel of ``FBI_TELEGRAM_CHANNEL_ID``, once a day (``fbi.notify.channel_daily``, BE-140). Database only; it
+    never says a price, a pick or a probability.
   * ``research_monitor`` (07:05 Bogotá) / ``research_v2_weekly`` (Monday 04:20 Bogotá)  the
     evolution loop (``fbi.research.loop``): results into memory and proposals for the owner.
     Database only; the weekly run only when the code changed or four weeks passed.
@@ -2771,6 +2774,52 @@ async def _owner_stakes() -> None:
     await asyncio.to_thread(_owner_stakes_now)
 
 
+CHANNEL_DAILY_HOURS, CHANNEL_DAILY_MINUTES = "8-11", "*/10"
+"""BE-140: from 08:00 to noon in Bogotá (``fbi.notify.channel_daily``), every ten minutes until the day's message has left: the first pass sends it and
+the others say it is already there; a channel that does not answer is tried again ten minutes later."""
+
+
+@_booked("channel_daily")
+def _channel_daily_now() -> None:
+    """BE-140 (plan PM, PM-11-10): today's matches and yesterday's results to PrediGol's own Telegram channel, once a day and never with a price or a
+    pick (``fbi.notify.channel_daily``). Reads ``core``; writes nothing but the run's row, which counts one when the message left. Never raises."""
+    from fbi.notify import channel_daily
+    from fbi.notify.service import ChannelError
+
+    try:
+        at = now()
+        day = channel_daily.day_of(at)
+        if not channel_daily.due(at):
+            job_book.skip("fuera de su hora")
+            return
+        channel = channel_daily.channel_from_env()
+        if channel is None:
+            job_book.skip("sin canal")
+            log.warning("ops.channel_daily.no_channel", version=channel_daily.VERSION)
+            return
+        try:
+            with _connect() as conn:
+                if channel_daily.sent(conn, day=day):
+                    job_book.skip("ya enviado hoy")
+                    return
+                made = channel_daily.load(conn, day=day)
+            channel.send(*channel_daily.compose(made))
+        except ChannelError as exc:
+            log.error("ops.channel_daily.failed", error=str(exc)[:200])
+            return
+        finally:
+            channel.close()
+        job_book.count(1)
+        log.info("ops.channel_daily.sent", day=day.isoformat(), today=len(made.today), yesterday=len(made.yesterday), version=channel_daily.VERSION)
+    except Exception as exc:
+        log.error("ops.channel_daily.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _channel_daily() -> None:
+    """Every morning: the day's message of the Telegram channel (fbi.notify.channel_daily)."""
+    await asyncio.to_thread(_channel_daily_now)
+
+
 EXA_CUT_MINUTES = 30
 EXA_DAY_HOUR, EXA_DAY_MINUTE = 5, 20
 """IA-402: the day's report the morning after, at 00:20 in Bogotá (05:20 UTC), when the day's last kick-off has its row in the research
@@ -3569,6 +3618,14 @@ async def main() -> None:
                       timezone="UTC", id="owner_parlays_weekly", max_instances=1, coalesce=True, misfire_grace_time=12 * 3600)
     scheduler.add_job(_owner_stakes, "cron", day_of_week=OWNER_STAKES_DAY, hour=OWNER_STAKES_HOUR, minute=OWNER_STAKES_MINUTE,
                       timezone="UTC", id="owner_stakes_weekly", max_instances=1, coalesce=True, misfire_grace_time=12 * 3600)
+    from fbi.notify import channel_daily
+
+    if channel_daily.enabled():
+        # BE-140: the morning message of PrediGol's own Telegram channel: matches and results, never a price or a pick.
+        scheduler.add_job(_deadline("channel_daily", "channel_daily", _channel_daily), "cron", hour=CHANNEL_DAILY_HOURS, minute=CHANNEL_DAILY_MINUTES,
+                          timezone="America/Bogota", id="channel_daily", max_instances=1, coalesce=True, misfire_grace_time=600)
+    else:
+        log.info("worker.channel_daily_off", hint="FBI_CHANNEL_DAILY is not on: nothing is sent to the Telegram channel (BE-140)")
     scheduler.add_job(_exa_cut_check, "interval", minutes=EXA_CUT_MINUTES, id="exa_cut_check", max_instances=1, coalesce=True,
                       misfire_grace_time=EXA_CUT_MINUTES * 60, next_run_time=moment + timedelta(minutes=12))
     scheduler.add_job(_exa_day_report, "cron", hour=EXA_DAY_HOUR, minute=EXA_DAY_MINUTE, timezone="UTC", id="exa_day_report",
