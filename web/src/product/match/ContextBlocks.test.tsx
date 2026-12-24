@@ -362,4 +362,23 @@ describe("how long an absent player has not played for the team (BE-141)", () =>
     expect(at.every((x) => x >= 0)).toBe(true);
     expect(at).toEqual([...at].sort((x, y) => x - y));
   });
+
+  test("each side has its own column, headed by its crest and with how many it misses (UX-454)", async () => {
+    const out = await html(
+      <AbsencesBlock
+        ctx={page([
+          absence("Ana", {}),
+          absence("Berta", { side: "away" }),
+          absence("Clara", { side: "away" }),
+        ])}
+      />,
+    );
+    expect(out).toContain("@3xl:grid-cols-2");
+    const { home, away } = ctx.match;
+    const at = [home.name, ">1<", "Ana<", away.name, ">2<", "Berta<", "Clara<"].map((x) =>
+      out.indexOf(x, out.indexOf("@3xl:grid-cols-2")),
+    );
+    expect(at.every((x) => x >= 0)).toBe(true);
+    expect(at).toEqual([...at].sort((x, y) => x - y));
+  });
 });
