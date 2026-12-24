@@ -150,10 +150,12 @@ function walk(node: unknown, national: boolean): void {
   const country = text(node["country"]) ?? text(node["competition_country"]);
   if (country === "World") rename(node, "name", tournamentName);
   else if (country !== null) {
-    // a competition of a country: by itself, or named in the row that says its country
+    // a competition of a country: by itself, or named in the row that says its country - as text, or as {id, name} in the season of a
+    // competition (the list a club's statistics choose from), where the country is the competition's and nobody else's
     rename(node, "name", domesticName(country));
     for (const key of TITLES)
-      if (text(node[key]) !== null) rename(node, key, domesticName(country));
+      if (text(node[key]) !== null || (isRow(node[key]) && "competition_season_id" in node))
+        rename(node, key, domesticName(country));
   }
   if (node["kind"] === "competition") {
     // a hit of the search has its country under it
