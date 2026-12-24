@@ -50,6 +50,7 @@ from typing import Any, Final, Literal, cast
 import psycopg
 import structlog
 
+from fbi.ai import claim_text
 from fbi.ai.gates import typed_visible
 from fbi.api.cache import shared
 from fbi.api.contracts.news import (
@@ -156,17 +157,22 @@ def reads_as_spanish(text: str) -> bool:
 
 def own_summary(claim: str | None, title: str | None) -> str | None:
     """The summary a reader may get (pure): PrediGol's own sentence when it reads as Spanish, carries no link and does not
-    repeat the source's title; otherwise nothing (the web words the card from its kind, player and team)."""
+    repeat the source's title; otherwise nothing (the web words the card from its kind, player and team).
+
+    IA-552: and it never names a search result by the number the server gave it («Según R4, ...») nor ends on what the page «does not
+    say»: ``fbi.ai.claim_text.tidy`` takes both out of a sentence stored before the collector did it itself, and a sentence it cannot
+    mend is not shown. The sentence is judged AS IT WAS WRITTEN - its language is not that of what is left of it («Según R5, Rahul
+    Bheke está lesionado» reads as Spanish; three words of it no longer say so) - so nothing is shown now that was not shown before."""
     if not claim:
         return None
-    text = " ".join(claim.split())
-    if len(text) < 5 or "http://" in text.lower() or "https://" in text.lower() or "www." in text.lower():
+    written = " ".join(claim.split())
+    if len(written) < 5 or "http://" in written.lower() or "https://" in written.lower() or "www." in written.lower():
         return None
     if title:
         heading = " ".join(title.split()).lower()
-        if len(heading) >= TITLE_MIN and heading in text.lower():
+        if len(heading) >= TITLE_MIN and heading in written.lower():
             return None
-    return text if reads_as_spanish(text) else None
+    return claim_text.tidy(written) if reads_as_spanish(written) else None
 
 
 # ── one item as read, and its card ───────────────────────────────────────────────────────────────────────────────────
@@ -214,9 +220,16 @@ def _row(r: Mapping[str, Any], *, translated: bool = False) -> Row:
                tier=str(r["source_tier"]), published_at=r["published_at"], retrieved_at=r["retrieved_at"],
                last_seen_at=r["last_seen_at"], story_key=str(r["story_key"]), status=str(r["status"]),
                assertion=assertion if assertion in ASSERTIONS else "info", player=player, title=r.get("title"),
-               headline_es=_text(r.get("headline_es")) if translated else None,
-               headline_en=_text(r.get("headline_en")) if translated else None,
-               claim_en=_text(r.get("claim_en")) if translated else None)
+               headline_es=_headline(r.get("headline_es")) if translated else None,
+               headline_en=_headline(r.get("headline_en")) if translated else None,
+               claim_en=claim_text.tidy_en(_text(r.get("claim_en"))) if translated else None)
+
+
+def _headline(value: Any) -> str | None:
+    """An item's own headline as stored, unless it names a search result by its number (IA-552: 33 of 9,776 in 14 days) - then none,
+    and the web words the card itself."""
+    text = _text(value)
+    return None if claim_text.names_result(text) else text
 
 
 def day_only(moment: datetime | None) -> bool:

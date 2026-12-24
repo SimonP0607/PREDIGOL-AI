@@ -30,7 +30,7 @@ import psycopg
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from fbi.ai import cache, fact_writer, gates, source_policy
+from fbi.ai import cache, claim_text, fact_writer, gates, source_policy
 from fbi.ai.absences import absences_as_of, checked_at_as_of
 from fbi.ai.budget_v3 import EXA_RESERVE, exa_budget
 from fbi.ai.config import AiSettings
@@ -106,6 +106,9 @@ class Collected:
     ``FBI_AI_EXTRACTOR`` is ``shadow`` or ``quarantine``; empty with ``v1``."""
     dropped_items: int = 0
     """IA-269: items of the extraction answer dropped one by one (outside the schema, or beyond ``MAX_ITEMS``); the others were kept."""
+    tidied: int = 0
+    """IA-552: sentences the server stored without the number of a search result («Según R4, ...») or without what the page «does not
+    say» (``fbi.ai.claim_text``); what the extractor wrote stays beside each one (``attributes.claim_as_written``)."""
     fact_schema: dict[str, int] = field(default_factory=dict)
     """RP-4.1 (``fbi.ai.fact_writer``): how each fact of this collector was written - one of ``fact_writer.OUTCOMES``. The provider's by its switch,
     the web's (IA-241) by its own."""
@@ -215,6 +218,15 @@ def parse_items(data: Any) -> tuple[list[ExtractedItem], int] | None:
             continue
         kept.append(item)
     return kept, dropped
+
+
+def said(claim: str, *, own: str) -> tuple[str, str | None]:
+    """The sentence of an item as it is stored, and - only when the server changed it - the sentence as the extractor wrote it (IA-552,
+    ``fbi.ai.claim_text``). The numbers of the search results («Según R4, ...») and what the page «does not say» go; a sentence with
+    nothing of that is stored to the letter, and so is one that would be left saying nothing (the reader's card does not show it)."""
+    written = " ".join(claim.split())
+    tidy = claim_text.tidy(claim, own=own)
+    return (claim, None) if tidy is None or tidy == written else (tidy, claim)
 
 
 def extract_user(match: dict[str, Any], numbered: dict[str, SearchResult]) -> str:
@@ -619,14 +631,16 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
         team_id = f["home_team_id"] if item.side == "home" else f["away_team_id"]
         published = _parse_ts(r.published_at) or _parse_ts(item.published_at)
         who = normalize_name(item.player) or "team"
+        claim, as_written = said(item.claim, own=item.result_id)
+        out.tidied += int(as_written is not None)
         ev = EvidenceIn(
-            fixture_id=fixture_id, team_id=team_id, kind=item.kind, claim=item.claim, origin="web",
+            fixture_id=fixture_id, team_id=team_id, kind=item.kind, claim=claim, origin="web",
             source_name=r.publisher, retrieved_at=at, source_url=r.url, published_at=published,
             story_key=f"web:{fixture_id}:{item.side}:{who}:{item.kind}:{item.assertion}",
             assertion=item.assertion,  # type: ignore[arg-type]
             event_at=f["kickoff_at"], confidence=0.5, relevance=0.6,
             attributes={"player_name": item.player, "result_title": r.title[:200], "extract_version": EXTRACT_VERSION,
-                        "query_bucket": bucket})
+                        "query_bucket": bucket} | ({} if as_written is None else {"claim_as_written": as_written}))
         ev, how = fact_writer.apply(conn, ev, side=item.side, fresh_until=f["kickoff_at"], enabled=schema_on, dated_by_answer=False)
         out.fact_schema[how] = out.fact_schema.get(how, 0) + 1
         _, created = store(conn, ev, at=at)
