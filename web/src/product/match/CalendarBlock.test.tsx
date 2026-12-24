@@ -156,6 +156,16 @@ describe("what a user sees once the owner lets users see the calendar", () => {
     expect(out).not.toContain("Parcial");
   });
 
+  test("each side under its crest (UX-450)", () => {
+    const crest = (id: number) => `https://media.api-sports.io/football/teams/${id}.png`;
+    const html = renderToStaticMarkup(
+      <CalendarView load={whole()} preview={false} crests={{ home: crest(7), away: crest(8) }} />,
+    );
+    const [, home, away] = html.split('data-testid="calendar-side"');
+    expect(home).toContain('src="/media/football/teams/7.png"');
+    expect(away).toContain('src="/media/football/teams/8.png"');
+  });
+
   test("the rest in days, exact, with the matches of the last fortnight and how many were elsewhere", () => {
     expect(out).toContain("2,3 días desde su último partido");
     expect(out).toContain("7 días desde su último partido");
@@ -204,8 +214,9 @@ describe("what a user sees once the owner lets users see the calendar", () => {
   });
 
   test("no price, no probability, no pick anywhere", () => {
+    const said = out.replace(/ style="[^"]*"/g, ""); // the initials' drawing has a «55%» of its own
     for (const word of ["cuota", "Cuota", "probabilidad", "apuesta", "Pick", "valor", "%"]) {
-      expect(out).not.toContain(word);
+      expect(said).not.toContain(word);
     }
   });
 });
