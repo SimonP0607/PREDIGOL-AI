@@ -346,6 +346,7 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
     },
     showAdmin: auth.showAdmin,
     goTo: openSection,
+    tabs,
   };
 
   const Section = SECTIONS[tab];

@@ -4,11 +4,10 @@
  * words are asked for when the reading brings it.
  */
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
-import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { prefersReducedMotion } from "@/product/shared/motion";
 import { useReading } from "@/product/reading/useReading";
 import { LoadingBlock } from "@/product/shared/States";
-import type { MatchCtx } from "../context";
+import { hasTab, type MatchCtx } from "../context";
 
 const Whole = lazy(() => import("./Needs").then((m) => ({ default: m.NeedsBlock })));
 const Lead = lazy(() => import("./Needs").then((m) => ({ default: m.NeedsLead })));
@@ -45,7 +44,6 @@ function Accounts({ fixtureId, children }: { fixtureId: string; children: ReactN
 }
 
 export function MatchNeeds({ ctx, lead = false }: { ctx: MatchCtx; lead?: boolean }) {
-  const noPrices = useNoPrices();
   const reading = useReading(ctx);
   const needs = reading.status === "success" ? reading.envelope.data?.combinations : null;
   if (!needs || !(needs.home ?? needs.away)) return null;
@@ -55,12 +53,12 @@ export function MatchNeeds({ ctx, lead = false }: { ctx: MatchCtx; lead?: boolea
         <Lead
           needs={needs}
           onMore={
-            noPrices
-              ? undefined
-              : () => {
+            hasTab(ctx, "analysis")
+              ? () => {
                   asked = ctx.fixtureId;
                   ctx.goTo("analysis");
                 }
+              : undefined
           }
         />
       ) : (

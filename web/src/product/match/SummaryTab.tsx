@@ -24,7 +24,7 @@ import { headline, whenText } from "@/product/news/news";
 import { StatusChip } from "@/product/news/NewsCard";
 import { whole } from "@/product/shared/whole";
 import { CalendarBlock } from "./CalendarBlock";
-import type { MatchCtx } from "./context";
+import { hasTab, type MatchCtx } from "./context";
 import { AbsencesBlock, FormBlock, H2HBlock, StandingsBlock } from "./ContextBlocks";
 import { EventsBlock } from "./EventsTimeline";
 import { ForecastBlock } from "./ForecastBlock";
@@ -106,8 +106,9 @@ export function NewsPreview({ ctx }: { ctx: MatchCtx }) {
   );
 }
 
-/** Whether the line-ups are confirmed, and the way to the tab that has them. */
+/** Whether the line-ups are confirmed, and the way to the tab that has them; nothing where the competition does not bring them. */
 export function LineupsPreview({ ctx }: { ctx: MatchCtx }) {
+  if (!hasTab(ctx, "lineups")) return null;
   const lineups = ctx.center.data?.lineups;
   const confirmed = lineups?.status === "ok" && lineups.data.length > 0;
   return (

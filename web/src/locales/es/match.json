@@ -919,8 +919,8 @@
       "corrected": "Resultado corregido"
     },
     "lead": {
-      "ahead": "ganando por {n}",
-      "behind": "perdiendo por {n}",
+      "ahead": "ganando por\u00a0{n}",
+      "behind": "perdiendo por\u00a0{n}",
       "level": "empatando"
     },
     "minutes": {

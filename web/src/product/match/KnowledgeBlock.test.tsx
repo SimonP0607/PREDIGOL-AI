@@ -772,8 +772,8 @@ describe("the story of the score", () => {
   });
 
   test("leadText speaks of a side's lead at a moment, and of nothing when the events do not give the score", () => {
-    expect(leadText(2)).toBe("ganando por 2");
-    expect(leadText(-1)).toBe("perdiendo por 1");
+    expect(leadText(2)).toBe("ganando por\u00a02");
+    expect(leadText(-1)).toBe("perdiendo por\u00a01");
     expect(leadText(0)).toBe("empatando");
     expect(leadText(null)).toBeNull();
     expect(leadText(Number.NaN)).toBeNull();

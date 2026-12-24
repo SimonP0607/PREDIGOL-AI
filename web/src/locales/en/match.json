@@ -919,8 +919,8 @@
       "corrected": "Result corrected"
     },
     "lead": {
-      "ahead": "leading by {n}",
-      "behind": "trailing by {n}",
+      "ahead": "leading by\u00a0{n}",
+      "behind": "trailing by\u00a0{n}",
       "level": "level"
     },
     "minutes": {
