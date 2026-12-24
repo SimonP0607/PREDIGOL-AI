@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from typing import Final
 
+from fbi.people.player_sheet import DETAIL_MARK
+
 TEAM: Final = """
 SELECT t.id, t.provider_team_id, t.name, t.short_name, t.country, t.founded, t.venue_id, t.logo_url,
        COALESCE(k.is_national, t.is_national, false) AS national
@@ -200,11 +202,14 @@ HAVING sum(ps.goals) > 0
 
 # ── players ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-PLAYER_LINES: Final = """
-SELECT f.id AS fixture_id, f.kickoff_at, c.id AS competition_id, c.name AS competition, cs.season,
-       t.id AS team_id, t.name AS team, o.id AS opponent_id, o.name AS opponent,
+PLAYER_LINES: Final = f"""
+SELECT f.id AS fixture_id, f.kickoff_at, cs.id AS cs_id, c.id AS competition_id, c.name AS competition, cs.season,
+       t.id AS team_id, t.name AS team, o.id AS opponent_id, o.name AS opponent, ps.team_side,
        ps.minutes, NOT COALESCE(ps.is_substitute, false) AS started, ps.goals, ps.assists, ps.shots_total, ps.shots_on,
-       ps.fouls_committed, ps.yellow_cards, ps.red_cards, ps.saves
+       ps.fouls_committed, ps.yellow_cards, ps.red_cards, ps.saves,
+       EXISTS (SELECT 1 FROM core.fixture_player_stats_sided m JOIN core.players mp ON mp.provider_player_id = m.provider_player_id
+                WHERE m.fixture_id = ps.fixture_id AND m.team_side = ps.team_side AND m.source = ps.source AND m.minutes > 0
+                  AND m.{DETAIL_MARK} IS NOT NULL) AS detailed
   FROM core.fixture_player_stats_sided ps
   JOIN core.fixtures f ON f.id = ps.fixture_id
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
@@ -214,7 +219,8 @@ SELECT f.id AS fixture_id, f.kickoff_at, c.id AS competition_id, c.name AS compe
  WHERE ps.provider_player_id = %(pid)s AND ps.minutes > 0 AND f.kickoff_at > %(since)s AND f.kickoff_at <= %(now)s
  ORDER BY f.kickoff_at DESC
 """
-"""His appearances (minutes > 0) of the window, newest first: form, season lines and rates all come from these rows."""
+"""His appearances (minutes > 0) of the window, newest first: form, season lines and rates all come from these rows. ``detailed``: his side's
+sheet has player statistics, so a NULL counter of his may be a 0 (``fbi.people.player_sheet``)."""
 
 PLAYER_SHIRT: Final = """
 SELECT sm.shirt_number FROM core.squad_members sm WHERE sm.provider_player_id = %(pid)s AND sm.team_id = %(team)s
