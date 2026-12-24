@@ -353,6 +353,9 @@ describe("a row's panels", () => {
     );
     expect(markup).toContain('data-testid="explorer-compare"');
     expect(count(markup, 'data-testid="explorer-compare-row"')).toBe(8);
+    // finer cells on a narrow phone: each house's margin fits at 360 px (UX-465)
+    const table = markup.slice(markup.indexOf("<table"), markup.indexOf("</table>"));
+    expect(count(table, "max-[389px]:px-1.5")).toBe(count(table, "<th ") + count(table, "<td "));
     expect(markup).toContain(">Margen<");
     expect(markup).toMatch(/\d,\d\u00a0%<\/td>/);
     expect(markup).toContain('role="region"');

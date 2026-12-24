@@ -49,6 +49,9 @@ function PanelShell({
   );
 }
 
+/** A cell of the comparison: on a narrow phone its margins are finer, and the last column (each house's margin) fits at 360 px (UX-465). */
+const CELL = "px-2.5 py-2 max-[389px]:px-1.5";
+
 /** The grid itself: mounted once the book is in, so its scroll cue watches the table that is there. */
 function CompareTable({
   grid,
@@ -79,18 +82,18 @@ function CompareTable({
         <caption className="sr-only">{t("explorer.compare.caption", { match })}</caption>
         <thead>
           <tr className="border-b border-border/70 text-left text-muted-foreground">
-            <th scope="col" className="sticky left-0 z-10 bg-card px-2.5 py-2 font-medium">
+            <th scope="col" className={cn(CELL, "sticky left-0 z-10 bg-card font-medium")}>
               {t("explorer.price.bookmaker")}
             </th>
             {grid.selections.map((s, i) => (
-              <th key={i} scope="col" className="px-2.5 py-2 text-right font-medium">
+              <th key={i} scope="col" className={cn(CELL, "text-right font-medium")}>
                 <span aria-hidden>{selectionLabel(env.info, s, row.line, sides)}</span>
                 <span className="sr-only">
                   {selectionLabel(env.info, s, row.line, sides, "full")}
                 </span>
               </th>
             ))}
-            <th scope="col" className="px-2.5 py-2 text-right font-medium">
+            <th scope="col" className={cn(CELL, "text-right font-medium")}>
               {t("explorer.compare.margin")}
             </th>
           </tr>
@@ -100,7 +103,10 @@ function CompareTable({
             <tr key={r.bookmaker_id} data-testid="explorer-compare-row">
               <th
                 scope="row"
-                className="sticky left-0 z-10 max-w-[9rem] truncate bg-card px-2.5 py-2 text-left font-medium"
+                className={cn(
+                  CELL,
+                  "sticky left-0 z-10 max-w-[9rem] truncate bg-card text-left font-medium",
+                )}
               >
                 {r.bookmaker}
               </th>
@@ -108,7 +114,8 @@ function CompareTable({
                 <td
                   key={i}
                   className={cn(
-                    "numeric px-2.5 py-2 text-right tabular-nums",
+                    CELL,
+                    "numeric text-right tabular-nums",
                     c.best ? "font-bold text-primary" : "text-foreground-soft",
                   )}
                 >
@@ -127,7 +134,7 @@ function CompareTable({
                   )}
                 </td>
               ))}
-              <td className="numeric px-2.5 py-2 text-right tabular-nums text-subtle-foreground">
+              <td className={cn(CELL, "numeric text-right tabular-nums text-subtle-foreground")}>
                 {r.margin === null ? "—" : fmtPct(r.margin)}
               </td>
             </tr>

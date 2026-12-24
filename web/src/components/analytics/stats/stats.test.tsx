@@ -119,14 +119,15 @@ describe("C-13 drawn", () => {
     expect(renderToStaticMarkup(<WilsonRow label="x" row={row} />)).toContain(
       `${row.hits}/${row.n}`,
     );
-    expect(
-      renderToStaticMarkup(
-        <TrendMatrix
-          columns={[{ context: "all", matches: 5, rows: home.trends.items }]}
-          keys={["win"]}
-        />,
-      ),
-    ).toContain("Gana");
+    const matrix = renderToStaticMarkup(
+      <TrendMatrix
+        columns={[{ context: "all", matches: 5, rows: home.trends.items }]}
+        keys={["win"]}
+      />,
+    );
+    expect(matrix).toContain("Gana");
+    // a least width of 320 px left the last context past the edge of a 360 px phone (UX-465)
+    expect(matrix).not.toMatch(/min-w-\[/);
   });
 
   test("a player on the distribution of his position, and his last five", () => {
