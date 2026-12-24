@@ -1,13 +1,15 @@
 /**
  * Novedades (/updates; plan UX, B6 and section 40): what changed in PrediGol, newest first, in the reader's language -
  * the answer to what readers tell us. Opening it marks the newest entry as seen, and the dot on «Más» goes. An entry
- * born of the readers' comments says so; the others do not pretend. At the foot, the way to tell PrediGol what to
- * change next: a suggestion (A14), or the help when messages are off.
+ * born of the readers' comments says so; the others do not pretend. The latest are in sight and «Ver novedades anteriores»
+ * (sheet T04) opens the rest. At the foot, the way to tell PrediGol what to change next: a suggestion (A14), or the help
+ * when messages are off.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { BellRing, ChevronRight, Megaphone, MessageSquarePlus } from "lucide-react";
+import { BellRing, ChevronDown, ChevronRight, MessageSquarePlus } from "lucide-react";
+import { UnreadDot } from "@/components/layout/MoreSheet";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { buttonVariants } from "@/components/ui/button";
 import { v1 } from "@/lib/api/v1/client";
@@ -19,19 +21,22 @@ import { cn } from "@/lib/utils";
 import { formatDateYear } from "@/lib/time";
 import { digestOf } from "@/product/profile/consents";
 import { useReportProblem } from "@/product/support/report";
+import { LATEST_UPDATE } from "./latest";
 import {
-  LATEST_UPDATE,
   UPDATES,
+  UPDATES_SHOWN,
   UPDATE_FILTERS,
   countByFilter,
   matchesFilter,
+  unseenOf,
   updateDay,
   type UpdateEntry,
   type UpdateFilter,
   type UpdateKind,
 } from "./updates";
+import { t as entryText } from "./updatesText";
 
-/** A link inside the app, its path and its anchor apart (the router wants them so). */
+/** A link inside the app, its path, its tab and its anchor apart (the router wants them so). */
 function AppLink({
   to,
   children,
@@ -41,9 +46,15 @@ function AppLink({
   children: ReactNode;
   className?: string | undefined;
 }) {
-  const [path, hash] = to.split("#");
+  const [address = "/", hash] = to.split("#");
+  const [path, query] = address.split("?");
   return (
-    <Link to={(path || "/") as never} {...(hash ? { hash } : {})} className={className}>
+    <Link
+      to={(path || "/") as never}
+      {...(query ? { search: Object.fromEntries(new URLSearchParams(query)) as never } : {})}
+      {...(hash ? { hash } : {})}
+      className={className}
+    >
       {children}
     </Link>
   );
@@ -72,21 +83,28 @@ function KindTag({ kind }: { kind: UpdateKind }) {
   );
 }
 
-function Entry({ entry }: { entry: UpdateEntry }) {
+/** ``unseen``: it was not here the last time the reader came (sheet T04: a green edge and the gold dot). */
+function Entry({ entry, unseen }: { entry: UpdateEntry; unseen: boolean }) {
   const titleId = `update-${entry.id}`;
   return (
     <article
       aria-labelledby={titleId}
       data-testid="update"
       data-update={entry.id}
-      className="card-surface rounded-card p-4"
+      data-unseen={unseen}
+      className={cn("card-surface rounded-card p-4", unseen && "border-primary/40")}
     >
       <p className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
         <KindTag kind={entry.kind} />
         <time dateTime={entry.id.slice(0, 10)}>{formatDateYear(updateDay(entry.id))}</time>
+        {unseen ? (
+          <span className="ml-auto inline-flex items-center">
+            <UnreadDot />
+          </span>
+        ) : null}
       </p>
-      <h2 id={titleId} className="mt-2 text-title leading-snug">
-        {t(`support.updates.items.${entry.key}.title`)}
+      <h2 id={titleId} className="mt-2 text-balance text-title leading-snug">
+        {entryText(`updates.items.${entry.key}.title`)}
       </h2>
       {entry.fromReaders ? (
         <p
@@ -97,14 +115,14 @@ function Entry({ entry }: { entry: UpdateEntry }) {
         </p>
       ) : null}
       <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">
-        {t(`support.updates.items.${entry.key}.body`)}
+        {entryText(`updates.items.${entry.key}.body`)}
       </p>
       {entry.to && entry.go ? (
         <AppLink
           to={entry.to}
           className="tap-y relative mt-2 inline-flex min-h-6 items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
-          {t(`support.updates.go.${entry.go}`)}
+          {entryText(`updates.go.${entry.go}`)}
           <ChevronRight aria-hidden className="h-3.5 w-3.5" />
         </AppLink>
       ) : null}
@@ -141,29 +159,36 @@ function OwnerEntry({ entry }: { entry: PublicUpdate }) {
 export function UpdatesView({
   entries,
   owner = [],
+  lastSeen = null,
   onSuggest,
   notify,
 }: {
   entries: readonly UpdateEntry[];
   /** What the owner published as updates, newest first: they lead the list. */
   owner?: readonly PublicUpdate[];
+  /** The newest entry of the reader's last visit: what came after it is marked. Null on a first visit, when nothing is. */
+  lastSeen?: string | null;
   onSuggest?: (() => void) | undefined;
   /** «Avisarme de novedades» (sheet T04): whether the reader's weekly summary, which names them, is on; absent when it is not offered. */
   notify?: { on: boolean } | undefined;
 }) {
   // the filters of decision 9: everything, or one kind. The owner's communiqués are notices: they show under «Todo».
   const [filter, setFilter] = useState<UpdateFilter>("all");
+  const [older, setOlder] = useState(false);
+  const firstOlder = useRef<HTMLLIElement>(null);
   const counts = countByFilter(entries);
   counts.all += owner.length;
-  const shown = entries.filter((e) => matchesFilter(e.kind, filter));
+  const listed = entries.filter((e) => matchesFilter(e.kind, filter));
+  const shown = older ? listed : listed.slice(0, UPDATES_SHOWN);
+  const unseen = unseenOf(entries, lastSeen);
   const shownOwner = filter === "all" ? owner : [];
+  // the button that opened them is gone: the reading goes on at the first of them
+  useEffect(() => {
+    if (older) firstOlder.current?.focus({ preventScroll: true });
+  }, [older]);
   return (
     <div className="mx-auto max-w-2xl space-y-5" data-testid="updates">
-      <PageHeader
-        title={t("support.updates.title")}
-        description={t("support.updates.intro")}
-        actions={<Megaphone aria-hidden className="h-5 w-5 text-gold" />}
-      />
+      <PageHeader title={t("support.updates.title")} description={t("support.updates.intro")} />
       {/* «Avisarme de novedades» (sheet T04) with the preference that already exists: the weekly summary by e-mail names
           the week's Novedades. The page says whether it is on and leads to where the reader decides it (their
           notifications, with its own words); it changes no consent from here. */}
@@ -224,13 +249,29 @@ export function UpdatesView({
               <OwnerEntry entry={entry} />
             </li>
           ))}
-          {shown.map((entry) => (
-            <li key={entry.id}>
-              <Entry entry={entry} />
+          {shown.map((entry, i) => (
+            <li
+              key={entry.id}
+              {...(i === UPDATES_SHOWN
+                ? { ref: firstOlder, tabIndex: -1, className: "focus:outline-none" }
+                : {})}
+            >
+              <Entry entry={entry} unseen={unseen.has(entry.id)} />
             </li>
           ))}
         </ol>
       )}
+      {shown.length < listed.length ? (
+        <button
+          type="button"
+          onClick={() => setOlder(true)}
+          data-testid="updates-older"
+          className={buttonVariants({ variant: "ghost", block: true })}
+        >
+          {entryText("updates.older")}
+          <ChevronDown aria-hidden />
+        </button>
+      ) : null}
       <section
         aria-labelledby="updates-suggest-title"
         className="card-surface space-y-2 rounded-card p-4"
@@ -260,7 +301,7 @@ export function UpdatesView({
             to="/help"
             className="tap-y relative inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
-            {t("support.updates.go.help")}
+            {entryText("updates.go.help")}
             <ChevronRight aria-hidden className="h-3.5 w-3.5" />
           </AppLink>
         )}
@@ -277,9 +318,12 @@ export function UpdatesPage() {
   const seen = useQuery({ ...live.updatesSeen, enabled: signedIn });
   const notices = useQuery(live.announcements);
   const last = seen.data?.last_seen;
-  // the newest entry seen: the dot on «Más» goes (a failure keeps it, and the next visit tries again)
+  const [before, setBefore] = useState<string | null>(null);
+  // the newest entry seen: the dot on «Más» goes (a failure keeps it, and the next visit tries again). What was new when the
+  // page opened stays marked while it is read.
   useEffect(() => {
-    if (!signedIn || !LATEST_UPDATE || !seen.isSuccess || last === LATEST_UPDATE) return;
+    if (!signedIn || !seen.isSuccess || last === LATEST_UPDATE) return;
+    setBefore(last ?? null);
     v1.markUpdatesSeen(LATEST_UPDATE)
       .then((saved) => qc.setQueryData(live.updatesSeen.queryKey, saved))
       .catch(() => undefined);
@@ -296,6 +340,7 @@ export function UpdatesPage() {
     <UpdatesView
       entries={UPDATES}
       owner={notices.data?.updates ?? []}
+      lastSeen={before}
       onSuggest={report.available ? () => report.open({ category: "suggestion" }) : undefined}
       notify={digest ? { on: digest.latest?.granted === true } : undefined}
     />

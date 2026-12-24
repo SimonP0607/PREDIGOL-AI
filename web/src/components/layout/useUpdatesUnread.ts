@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { live } from "@/lib/api/v1/queries";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { hasUnread } from "@/product/updates/updates";
+import { hasUnread } from "@/product/updates/latest";
 
 export function useUpdatesUnread(): boolean {
   const auth = useAuth();
