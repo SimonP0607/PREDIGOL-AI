@@ -1,4 +1,4 @@
-"""The phases of a cup (plan PM, PM-02-07; BE-067): ``fbi.coverage.job.cup_phases`` from the round labels the provider writes, read by
+"""The phases of a cup (plan PM, PM-02-07; BE-067): ``fbi.competitions.cup_phases`` from the round labels the provider writes, read by
 ``fbi.competitions.stages`` (the one reader of a label). The labels are the provider's own for the Champions League, the Libertadores
 and the FA Cup."""
 
@@ -6,7 +6,13 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from fbi.coverage.job import CUP_PHASES, PHASE_KNOCKOUT, PHASE_LEAGUE, PHASE_PRE, cup_phases
+from fbi.competitions.cup_phases import (
+    CUP_PHASES,
+    PHASE_KNOCKOUT,
+    PHASE_LEAGUE,
+    PHASE_PRE,
+    cup_phases,
+)
 
 START = datetime(2025, 7, 8, 19, 0, tzinfo=UTC)
 

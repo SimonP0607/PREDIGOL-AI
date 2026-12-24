@@ -33,10 +33,10 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row, tuple_row
 
+from fbi.competitions.cup_phases import PHASE_ALL, ROUNDS_SQL, cup_phases
 from fbi.core.clock import now
 from fbi.core.errors import CircuitOpenError, ProviderError, QuotaExhaustedError
 from fbi.core.period_rules import decide, deciding, gate
-from fbi.coverage.job import PHASE_ALL, ROUNDS_SQL, cup_phases
 from fbi.ingestion.ledger import RunCounters, RunLedger
 from fbi.ingestion.match_teams import AS_THE_PROVIDER_NAMES_THEM
 from fbi.providers.api_football.period_stats import (
