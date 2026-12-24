@@ -18,6 +18,7 @@ from typing import Any
 from psycopg.rows import dict_row
 
 from fbi.api.repositories import Conn, Row
+from fbi.api.repositories.names import holds
 from fbi.odds.quote_taxonomy import PROVIDER, SCOPE
 
 FAMILIES_SQL = """
@@ -36,7 +37,7 @@ SELECT m.family, m.market, m.period, count(DISTINCT b.fixture_id) AS fixtures, c
 """
 """Fixtures and the most bookmakers per family, market and period of the window: the column ``books`` (no JSON is opened)."""
 
-_BOARD_ROWS = """
+_BOARD_ROWS = f"""
 WITH cand AS (
     SELECT DISTINCT ON (b.fixture_id)
            b.fixture_id, b.kickoff_at, b.checked_at, b.captured_at, b.provider_update_at, b.summary, b.definition_id,
@@ -54,7 +55,7 @@ WITH cand AS (
        AND (%(fixtures)s::bigint[] IS NULL OR b.fixture_id = ANY(%(fixtures)s::bigint[]))
        AND (%(competition)s::bigint IS NULL OR c.id = %(competition)s::bigint)
        AND (%(country)s::text IS NULL OR c.country = %(country)s::text)
-       AND (%(q)s::text IS NULL OR th.name ILIKE %(q)s::text OR ta.name ILIKE %(q)s::text OR c.name ILIKE %(q)s::text)
+       AND (%(q)s::text IS NULL OR {holds("th.name")} OR {holds("ta.name")} OR {holds("c.name")})
      ORDER BY b.fixture_id, array_position(%(defs)s::int[], b.definition_id)
 ), chosen AS (
     SELECT cand.*, g.grp
