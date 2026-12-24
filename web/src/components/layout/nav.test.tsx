@@ -163,7 +163,9 @@ describe("the phone's bar", () => {
       expect(tag(out, id)).toContain("text-xs");
       expect(tag(out, id)).not.toMatch(/text-\[0\.6/);
     }
-    expect(out).toContain("grid-cols-5");
+    // a column a cell, whatever their number
+    expect(out).toContain("auto-cols-fr grid-flow-col");
+    expect(out.match(/<li>/g)).toHaveLength(5);
     expect(out).not.toContain("tab-live");
     expect(out).toContain(">Más<");
   });
