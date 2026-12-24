@@ -283,12 +283,13 @@ describe("the chronicle (A11, UX-025)", () => {
   });
 
   test("each market has its paragraph, and the note that closes them its own (UX-418, IA-538)", () => {
-    const say = (text: string, ref: string) => ({ text, refs: [ref] });
+    const [GOALS, BTTS] = ["P:markets.goals", "P:markets.btts"];
+    const say = (text: string, ...refs: string[]) => ({ text, refs });
     const sentences = [
-      say("Más de 2,5 goles: pasó en 7 de los últimos 10.", "P:markets.goals"),
-      say("Cuando llegaban así pasó en 62 de cada 100.", "P:markets.goals"),
-      say("Marcan los dos equipos: pasó en 6 de los últimos 10.", "P:markets.btts"),
-      say("Son recuentos de partidos ya jugados.", "P:markets"),
+      say("Más de 2,5 goles: pasó en 7 de los últimos 10.", GOALS),
+      say("Cuando llegaban así pasó en 62 de cada 100.", GOALS),
+      say("Marcan los dos equipos: pasó en 6 de los últimos 10.", BTTS),
+      say("Son recuentos de partidos ya jugados.", GOALS, BTTS),
     ];
     const es = [...NARRATIVE.es, { key: "markets" as const, sentences }];
     const html = renderToStaticMarkup(
