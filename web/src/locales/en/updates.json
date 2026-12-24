@@ -1,5 +1,9 @@
 {
   "items": {
+    "chronicle": {
+      "title": "The chronicle, easier to read",
+      "body": "Told in football's own words and in short paragraphs. Each team has its own card, with its crest; on a computer, the two sit side by side."
+    },
     "players": {
       "title": "Players, next to Teams",
       "body": "The leaders in total and per 90 minutes, the best rated of the latest round and a search with filters. On each player's page, their photo and, if they are out, why."
