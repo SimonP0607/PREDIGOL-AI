@@ -263,33 +263,23 @@ NEEDS_GOALS: Final[dict[tuple[str, str], tuple[str, str]]] = {
     ("Under", "line"): ("La selección pide menos de {line} goles en el partido.", "The selection needs under {line} goals in the match."),
 }
 """A total: a half line is told as the goals it asks for (over 2.5 is three or more); any other line, as the line it is."""
-NEEDS_HANDICAP: Final[dict[float, tuple[str, str]]] = {
-    0.0: ("La selección pide que {team} gane; si empatan, queda sin efecto.",
-          "The selection needs {team} to win; if they draw, it is void."),
-    -0.25: ("La selección pide que {team} gane; si empatan, se pierde la mitad.",
-            "The selection needs {team} to win; if they draw, half of it is lost."),
-    0.25: ("La selección pide que {team} no pierda: si gana, sale entera; si empatan, a medias.",
-           "The selection needs {team} not to lose: with a win it comes in whole; with a draw, by half."),
-    -0.5: _WINS,
-    0.5: _NOT_LOSE,
-    -0.75: ("La selección pide que {team} gane: por dos goles o más sale entera; por uno, a medias.",
-            "The selection needs {team} to win: by two goals or more it comes in whole; by one, by half."),
-    0.75: ("La selección pide que {team} no pierda; si pierde por un gol, se pierde solo la mitad.",
-           "The selection needs {team} not to lose; if it loses by one goal, only half of it is lost."),
-    -1.0: ("La selección pide que {team} gane por dos goles o más; si gana por uno, queda sin efecto.",
-           "The selection needs {team} to win by two goals or more; if it wins by one, it is void."),
-    1.0: ("La selección pide que {team} no pierda; si pierde por un gol, queda sin efecto.",
-          "The selection needs {team} not to lose; if it loses by one goal, it is void."),
-    -1.25: ("La selección pide que {team} gane por dos goles o más; si gana por uno, se pierde la mitad.",
-            "The selection needs {team} to win by two goals or more; if it wins by one, half of it is lost."),
-    1.25: ("La selección pide que {team} no pierda por dos goles o más; si pierde por uno, sale a medias.",
-           "The selection needs {team} not to lose by two goals or more; if it loses by one, it comes in by half."),
-    -1.5: ("La selección pide que {team} gane por dos goles o más.", "The selection needs {team} to win by two goals or more."),
-    1.5: ("La selección pide que {team} no pierda por dos goles o más: le vale ganar, empatar o perder por uno.",
-          "The selection needs {team} not to lose by two goals or more: a win, a draw or a defeat by one will do."),
-}
-"""An Asian handicap on the selection's side, by its line (that side's own: ``fbi.picks.settlement``): the results that settle it whole, by
-half or not at all, as the market's rules have them."""
+NEEDS_HANDICAP: Final[dict[float, tuple[str, str]]] = {-0.5: _WINS, 0.5: _NOT_LOSE}
+"""The two Asian lines that are a result of the match: giving half a goal is winning it, receiving half a goal is not losing it."""
+_COUNT: Final = ({1: "uno", 2: "dos", 3: "tres", 4: "cuatro", 5: "cinco"}, {1: "one", 2: "two", 3: "three", 4: "four", 5: "five"})
+HANDICAP_FULL: Final = (
+    ("gane por {n} goles o más", "to win by {n} goals or more"),  # it has to win by two or more
+    ("gane", "to win"),
+    ("no pierda", "not to lose"),
+    ("no pierda por más de {goals}", "not to lose by more than {goals}"),  # it may lose, by so many at most
+)
+HANDICAP_EDGE: Final = (("si gana por {n}", "if it wins by {n}"), ("si empatan", "if they draw"), ("si pierde por {n}", "if it loses by {n}"))
+HANDICAP_HALF: Final = {"half_win": ("sale a medias", "it comes in by half"), "push": ("queda sin efecto", "it is void"),
+                        "half_loss": ("se pierde la mitad", "half of it is lost")}
+HANDICAP_SAID: Final = (("La selección pide que {team} {full}.", "The selection needs {team} {full}."),
+                        ("La selección pide que {team} {full}; {edge}, {half}.", "The selection needs {team} {full}; {edge}, {half}."))
+"""IA-542: an Asian handicap on the selection's side, by its line (that side's own: ``fbi.picks.settlement``), for ANY line of quarters:
+what the side has to do for the selection to come in whole (``handicap_rule``) and, on the one result just short of that, whether it
+comes in by half, is void or loses half - «La selección pide que X no pierda por más de un gol; si pierde por dos, sale a medias»."""
 NEEDS_HANDICAP_OTHER: Final = ("La selección es {team} con un hándicap asiático de {signed} goles.",
                                "The selection is {team} on an Asian handicap of {signed} goals.")
 ALSO: Final = (("Además, {said}", "Besides, {said}"), ("A eso se suma que {said}", "On top of that, {said}"))
@@ -302,6 +292,53 @@ CAUTION: Final = ("Con prudencia: son partidos ya jugados, que acompañan la sel
 CAUTION_SMALL: Final = (
     "Con prudencia: el dato con menos partidos se apoya en solo {n}, y lo ya jugado no decide este partido.",
     "With caution: the datum with the fewest matches rests on only {n}, and what has been played does not decide this match.")
+
+
+def handicap_rule(line: float) -> tuple[int, str | None] | None:
+    """How an Asian handicap of ``line`` (the selected side's) settles, by that side's margin in the match (its goals less the other's):
+    (the margin from which the selection wins whole, what happens on the margin right below it - ``half_win``, ``push``, ``half_loss`` or
+    None when that margin already loses whole). None for a line that is not of quarters. The side's margin plus the line decides: half a
+    goal or more wins, a quarter wins half, level is void, a quarter under loses half. Pure."""
+    quarters = line * 4
+    if quarters != int(quarters):
+        return None
+    whole = -int((quarters - 2) // 4)  # the smallest margin m with m + line >= 0.5
+    short = (whole - 1) + line
+    return whole, {0.25: "half_win", 0.0: "push", -0.25: "half_loss"}.get(short)
+
+
+def _count(n: int, lang: int) -> str:
+    return _COUNT[lang].get(n, str(n))
+
+
+def _handicap(line: float, team: str) -> tuple[str, str] | None:
+    """What an Asian handicap of ``line`` on ``team`` needs, in Spanish and in English (``handicap_rule``), or None for a line that is
+    not of quarters."""
+    if line in NEEDS_HANDICAP:
+        es, en = NEEDS_HANDICAP[line]
+        return es.format(team=team), en.format(team=team)
+    rule = handicap_rule(line)
+    if rule is None:
+        return None
+    whole, short = rule
+    out = []
+    for k in (0, 1):
+        if whole >= 2:
+            full = HANDICAP_FULL[0][k].format(n=_count(whole, k))
+        elif whole == 1:
+            full = HANDICAP_FULL[1][k]
+        elif whole == 0:
+            full = HANDICAP_FULL[2][k]
+        else:
+            goals = (("un gol", "one goal")[k] if whole == -1 else f"{_count(-whole, k)} {('goles', 'goals')[k]}")
+            full = HANDICAP_FULL[3][k].format(goals=goals)
+        if short is None:
+            out.append(HANDICAP_SAID[0][k].format(team=team, full=full))
+            continue
+        margin = whole - 1
+        edge = HANDICAP_EDGE[0 if margin > 0 else 1 if margin == 0 else 2][k].format(n=_count(abs(margin), k))
+        out.append(HANDICAP_SAID[1][k].format(team=team, full=full, edge=edge, half=HANDICAP_HALF[short][k]))
+    return out[0], out[1]
 
 
 def needs(market_key: str, selection: str, line: float, home: str, away: str) -> tuple[str, str] | None:
@@ -319,9 +356,11 @@ def needs(market_key: str, selection: str, line: float, home: str, away: str) ->
         es, en = NEEDS_GOALS[(selection, case)]
         return es.format(k=k, line=_num(line, "es")), en.format(k=k, line=_num(line, "en"))
     if market_key == "AH" and team:
-        es, en = NEEDS_HANDICAP.get(line, NEEDS_HANDICAP_OTHER)
+        said = _handicap(line, team)
+        if said is not None:
+            return said
         signed = {lang: ("+" if line > 0 else "") + _num(line, lang) for lang in ("es", "en")}
-        return es.format(team=team, signed=signed["es"]), en.format(team=team, signed=signed["en"])
+        return (NEEDS_HANDICAP_OTHER[0].format(team=team, signed=signed["es"]), NEEDS_HANDICAP_OTHER[1].format(team=team, signed=signed["en"]))
     found = NEEDS.get((market_key, selection))
     if found is None or ("{team}" in found[0] and not team):
         return None
@@ -387,5 +426,5 @@ def full_of(explanation: Mapping[str, Any], *, market_key: str, selection: str, 
     return out
 
 
-__all__ = ["CODES", "FULL_VERSION", "MAX_FAVOUR", "SIDES", "SIN_RESPALDO", "SMALL_SAMPLE", "WHY_VERSION", "argument_size", "full_of", "needs",
-           "sentence", "why_short_of"]
+__all__ = ["CODES", "FULL_VERSION", "MAX_FAVOUR", "SIDES", "SIN_RESPALDO", "SMALL_SAMPLE", "WHY_VERSION", "argument_size", "full_of",
+           "handicap_rule", "needs", "sentence", "why_short_of"]
