@@ -284,14 +284,14 @@ export function LimitedRows<T>({
           <button
             type="button"
             onClick={() => setLimit((l) => l + step)}
-            className="rounded-md border border-border px-2.5 py-1 font-medium hover:bg-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="rounded-md border border-border px-2.5 py-1 font-medium hover:bg-elevated pointer-coarse:min-h-11 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             {t("admin.ui.showMore", { n: int(Math.min(step, rest)) })}
           </button>
           <button
             type="button"
             onClick={() => setLimit(rows.length)}
-            className="rounded-md px-1.5 py-1 text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="rounded-md px-1.5 py-1 text-primary hover:underline pointer-coarse:min-h-11 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             {t("admin.ui.showAll")}
           </button>

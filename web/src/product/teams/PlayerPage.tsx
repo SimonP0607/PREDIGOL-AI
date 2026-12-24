@@ -729,13 +729,13 @@ function PlayedList({ d }: { d: PlayerDetail }) {
                 className="flex min-h-14 items-center gap-3 px-2 py-2.5 hover:text-primary"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-caption text-muted-foreground">
+                  <span className="block break-words text-caption text-muted-foreground">
                     {[formatDate(m.kickoff_at), m.competition].join(" · ")}
                   </span>
-                  <span className="block truncate text-sm font-semibold">
+                  <span className="block break-words text-sm font-semibold leading-snug">
                     {t("profiles.player.against", { team: m.opponent ?? "—" })}
                   </span>
-                  <span className="block truncate text-caption text-muted-foreground">
+                  <span className="block break-words text-caption text-muted-foreground">
                     {detail}
                   </span>
                 </span>

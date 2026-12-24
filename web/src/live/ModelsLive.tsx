@@ -372,7 +372,8 @@ function Leaderboard({
           <TRow selected>
             <TD>
               <div className="text-sm">{baselineLabel(primary.baseline_key)}</div>
-              <div className="text-caption text-subtle-foreground">
+              {/* this row has its own tint: the quietest grey read at 4.1:1 on it (UX-439) */}
+              <div className="text-caption text-muted-foreground">
                 {t("research.models.leaderboard.marketBaseline")}
               </div>
             </TD>
@@ -388,7 +389,7 @@ function Leaderboard({
             <TD align="right">
               <Numeric>{dec(primary.ece, 4)}</Numeric>
             </TD>
-            <TD align="right" className="text-caption text-subtle-foreground">
+            <TD align="right" className="text-caption text-muted-foreground">
               {t("research.models.leaderboard.reference")}
             </TD>
             <TD>

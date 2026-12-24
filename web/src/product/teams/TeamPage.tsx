@@ -291,8 +291,10 @@ function FormRows({ items }: { items: FormItem[] }) {
                 {t(`profiles.result.${f.result}`)}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{rival.name}</span>
-                <span className="block truncate text-caption text-muted-foreground">
+                <span className="block break-words text-sm font-semibold leading-snug">
+                  {rival.name}
+                </span>
+                <span className="block break-words text-caption text-muted-foreground">
                   {f.home ? t("profiles.formHome") : t("profiles.formAway")} ·{" "}
                   {matchday(f.match.round) ? `${matchday(f.match.round)} · ` : ""}
                   {formatDate(f.match.kickoff_at)}

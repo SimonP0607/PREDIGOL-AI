@@ -1107,7 +1107,7 @@ export function CalibrationView() {
           <tbody>
             {d.promotions.slice(0, 60).map((p) => (
               <TRow key={String(p["id"])}>
-                <TD>{bogotaDateTime(String(p["at"]))}</TD>
+                <TD className="whitespace-nowrap">{bogotaDateTime(String(p["at"]))}</TD>
                 <TD>
                   {String(p["entity"])} · {String(p["market_key"])}/{String(p["model_name"])}
                 </TD>
@@ -1133,7 +1133,7 @@ export function CalibrationView() {
           <tbody>
             {d.evaluations.slice(0, 120).map((e, i) => (
               <TRow key={i}>
-                <TD>{String(e["day"])}</TD>
+                <TD className="whitespace-nowrap">{String(e["day"])}</TD>
                 <TD>
                   {String(e["market_key"])}/{String(e["model_name"])} ({String(e["method"])})
                 </TD>
@@ -1267,7 +1267,7 @@ export function RunsView() {
                       <TD align="right" className={a.n_violations ? "text-negative" : ""}>
                         {localInt(a.n_violations)}
                       </TD>
-                      <TD>{a.day}</TD>
+                      <TD className="whitespace-nowrap">{a.day}</TD>
                     </TRow>
                   ))}
                 </tbody>
@@ -1287,7 +1287,7 @@ export function RunsView() {
                 {runs.items.map((x) => (
                   <TRow key={x.id}>
                     <TD>{x.job}</TD>
-                    <TD>{bogotaDateTime(x.started_at)}</TD>
+                    <TD className="whitespace-nowrap">{bogotaDateTime(x.started_at)}</TD>
                     <TD align="right">{durationMs(x.duration_ms)}</TD>
                     <TD>
                       <StatusBadge
