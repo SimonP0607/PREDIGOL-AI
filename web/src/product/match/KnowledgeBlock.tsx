@@ -18,7 +18,7 @@ import { t } from "@/lib/i18n";
 import { fmtPct } from "@/lib/i18n/format";
 import { formatDateTime, formatRelative } from "@/lib/time";
 import { live } from "@/lib/api/v1/queries";
-import { usePreviewParam } from "@/lib/auth/AuthProvider";
+import { useNoPrices, usePreviewParam } from "@/lib/auth/AuthProvider";
 import type {
   AfterMatch,
   KnowledgeCompleteness,
@@ -234,7 +234,8 @@ function MarketView({ read, sides }: { read: MarketRead; sides: Sides }) {
 }
 
 function MarketPart({ after, sides }: { after: AfterMatch; sides: Sides }) {
-  const reads = marketReads(after);
+  const noPrices = useNoPrices();
+  const reads = noPrices ? [] : marketReads(after);
   if (reads.length === 0) return null;
   return (
     <Part

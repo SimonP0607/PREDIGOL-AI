@@ -34,6 +34,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Loading } from "@/components/system/Loading";
+import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { getLocale, t } from "@/lib/i18n";
 import { formatDateTime, formatTime, relativeDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -342,9 +343,7 @@ function Closing({ sections }: { sections: readonly ReadingSection[] }) {
             {s.key === "market" && s.facts.some((f) => f.code !== "market_unpriced") ? (
               <Note>{t("match.readingBlock.marketNote")}</Note>
             ) : null}
-            {s.key === "conclusion" ? (
-              <Note testId="reading-caveat">{t("match.readingBlock.caveat")}</Note>
-            ) : null}
+            {s.key === "conclusion" ? <Caveat /> : null}
           </div>
         </Part>
       ))}
@@ -419,10 +418,10 @@ function Paragraph({
   );
 }
 
-/** What a sentence of a side tells, by what it rests on: how the side arrives, who plays, and the table and the calendar. */
+/** What a sentence of a side tells, by what it rests on: how the side arrives, who plays - the news too -, and the table and the calendar. */
 const TELLS: readonly RegExp[] = [
   /^P:(form|results|dossier\.teams)\b/,
-  /^P:(absences|lineups|dossier\.(players|tactics))\b/,
+  /^(E:|P:(absences|lineups|dossier\.(players|tactics))\b)/,
   /^P:(table_\w+|stakes|match_stakes|standings|calendar_notes|schedule)\b/,
 ];
 
@@ -459,9 +458,16 @@ function byMarket(sentences: readonly NarrativeSentence[]): NarrativeSentence[][
   return groups;
 }
 
+/** What could go wrong, and what PrediGol does not have, which closes it, are two things (UX-458). */
+function byKnown(sentences: readonly NarrativeSentence[]): NarrativeSentence[][] {
+  const from = sentences.findIndex(isUnknown);
+  return from > 0 ? [sentences.slice(0, from), sentences.slice(from)] : [[...sentences]];
+}
+
 function paragraphs(section: NarrativeSection): readonly (readonly NarrativeSentence[])[] {
   if (section.key === "home" || section.key === "away") return byTurn(section.sentences);
   if (section.key === "markets" || section.key === "outlook") return byMarket(section.sentences);
+  if (section.key === "risks") return byKnown(section.sentences);
   return [section.sentences];
 }
 
@@ -590,10 +596,13 @@ export function NarrativeBody({
   teams?: ChronicleTeams | undefined;
 }) {
   const sections = getLocale() === "es" ? narrative.es : narrative.en;
-  const outlets = (narrative.sources ?? []).map((o) => o.name).filter(Boolean);
+  // as Noticias names them: an address without its «www.» (UX-458)
+  const names = (narrative.sources ?? []).map((o) => o.name.replace(/^www\./, ""));
+  const outlets = [...new Set(names)].filter(Boolean);
   // UX-447: a chronicle that closes with the forecast in words cannot say that the forecast is told apart
   const forecast = sections.some((s) => s.key === "outlook" && s.sentences.length > 0);
   const apart = narrative.level === "basic" ? "apartBasic" : "apart";
+  const notes = useNoPrices() ? "football" : "narrative";
   const said = CHRONICLE_KEYS.flatMap(
     (key) => sections.find((s) => s.key === key && s.sentences.length > 0) ?? [],
   );
@@ -615,10 +624,16 @@ export function NarrativeBody({
         </Note>
       ) : null}
       <Note testId="narrative-apart">
-        {t(`match.readingBlock.narrative.${apart}${forecast ? "Outlook" : ""}`)}
+        {t(`match.readingBlock.${notes}.${apart}${forecast ? "Outlook" : ""}`)}
       </Note>
     </div>
   );
+}
+
+/** What a probability is not; for who sees no picks, without speaking of them (UX-456). */
+function Caveat() {
+  const notes = useNoPrices() ? "football.caveat" : "caveat";
+  return <Note testId="reading-caveat">{t(`match.readingBlock.${notes}`)}</Note>;
 }
 
 function Note({ children, testId }: { children: ReactNode; testId?: string }) {
@@ -1021,9 +1036,7 @@ export function ReadingLeadView({
           />
         </div>
       ))}
-      {!compact && paragraphs.some((p) => p.key === "conclusion") ? (
-        <Note testId="reading-caveat">{t("match.readingBlock.caveat")}</Note>
-      ) : null}
+      {!compact && paragraphs.some((p) => p.key === "conclusion") ? <Caveat /> : null}
       {when ? <Note testId="reading-data-at">{dataAt(when)}</Note> : null}
     </div>
   );

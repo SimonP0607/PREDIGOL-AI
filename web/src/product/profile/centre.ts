@@ -23,10 +23,14 @@ export const BLOCKS = [
 ] as const;
 export type BlockKey = (typeof BLOCKS)[number];
 
-/** Addresses that already led into the profile before B1 (e-mails, Home, the console) and the block that holds them. */
-const ALIASES: Record<string, BlockKey> = {
+/**
+ * Addresses of a place inside a block, and the block that holds it: the ones that already led into the profile before B1
+ * (e-mails, Home, the console) and «Solo fútbol» (UX-461). Each is the id of its place on the block's screen.
+ */
+export const PLACES: Readonly<Record<string, BlockKey>> = {
   language: "region",
   timezone: "region",
+  wellbeing: "region",
   sessions: "security",
   mfa: "security",
   password: "security",
@@ -36,7 +40,7 @@ const ALIASES: Record<string, BlockKey> = {
 export function blockOfHash(hash: string): BlockKey | null {
   const id = hash.replace(/^#/, "");
   if ((BLOCKS as readonly string[]).includes(id)) return id as BlockKey;
-  return ALIASES[id] ?? null;
+  return PLACES[id] ?? null;
 }
 
 function day(iso: string | null): string {

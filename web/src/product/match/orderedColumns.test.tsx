@@ -21,4 +21,12 @@ describe("the ordered columns", () => {
     expect(html).toMatch(/data-block="forecast" class="[^"]*order-3/);
     expect(html.match(/class="contents /g)).toHaveLength(2);
   });
+
+  test("with nothing for the side, one column at the desk too", () => {
+    const html = renderToStaticMarkup(
+      <OrderedColumns testId="x" main={[{ key: "a", node: <p>a</p>, order: 1 }]} side={[]} />,
+    );
+    expect(html).not.toContain("<aside");
+    expect(html).not.toContain("lg:grid");
+  });
 });

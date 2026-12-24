@@ -6,12 +6,17 @@
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { setDisplay } from "@/lib/display";
 import { setLocale } from "@/lib/i18n";
-import { RoundLine } from "./MatchHeader";
+import { MatchHeader, RoundLine } from "./MatchHeader";
 import { namesSize } from "./model";
+import { phaseCtx, renderPage } from "./phaseFixtures";
 
 setLocale("es");
-afterEach(() => setLocale("es"));
+afterEach(() => {
+  setLocale("es");
+  setDisplay(null); // the hour's format is the module's: a page drawn at 12 h left it so for the next file
+});
 
 const competition = {
   id: 157,
@@ -56,9 +61,27 @@ describe("the two names beside the score", () => {
     expect(namesSize("Middlesbrough", "Hull City")).toBe(small);
     // it is the word that does not fit, not the name: a long name takes more lines
     expect(namesSize("Independiente Valle del Cauca", "Real Santander")).toBe(small);
-    expect(namesSize("New England Revolution", "St. Louis City")).toBe(usual);
     expect(namesSize("Vancouver Whitecaps", "Paris Saint-Germain")).toBe(usual);
+    // «Manchester», one step below the usual: with the countdown between them the column has 80 px (UX-462)
+    const step = namesSize("Newcastle", "Manchester City");
+    expect([usual, small]).not.toContain(step);
+    expect(namesSize("New England Revolution", "St. Louis City")).toBe(step);
     const least = namesSize("Borussia Mönchengladbach", "1. FC Köln");
-    expect([usual, small]).not.toContain(least);
+    expect([usual, step, small]).not.toContain(least);
+  });
+
+  test("keep their words whole, and their room when the hour is long (UX-462)", async () => {
+    const drawn = (time_format: "24h" | "12h") =>
+      renderPage(<MatchHeader ctx={phaseCtx("scheduled")} />, (client) =>
+        client.setQueryData(["auth", "me"], { id: 1, role: "USER", display: { time_format } }),
+      );
+    const narrow = /class="numeric [^"]*max-\[389px\]:text-2xl/;
+    const out = await drawn("24h");
+    const boxes = [...out.matchAll(/class="([^"]*)" data-testid="team-name"/g)].map((m) => m[1]);
+    expect(boxes).toHaveLength(2);
+    // its box is as wide as its longest word: with `break-words` a rounding wrote «Mancheste» over «r City»
+    for (const c of boxes) expect(c).not.toContain("break-words");
+    expect(out).not.toMatch(narrow);
+    expect(await drawn("12h")).toMatch(narrow);
   });
 });

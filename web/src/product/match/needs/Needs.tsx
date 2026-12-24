@@ -355,7 +355,7 @@ export function NeedsLead({
   onMore,
 }: {
   needs: MatchCombinations;
-  /** Without it, no way to the whole of it: in «solo fútbol» Análisis is closed (PM-14-07). */
+  /** Without it, no way to the whole of it: this match has no Análisis. */
   onMore?: (() => void) | undefined;
 }) {
   const sides = sidesOf(needs);
