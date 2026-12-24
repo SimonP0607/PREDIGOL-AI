@@ -285,10 +285,10 @@ ROOTS = (
     (MONOREPO / "web" / "src", (".ts", ".tsx", ".json")),
 )
 WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-NOT_IN_THE_CODE = {
-    "R6": "the pages one call reads are labelled R1 to R<MAX_PAGES> (a label is built, never written)",
-}
-"""Names the guide writes that the code only builds: each says how it is built, and the test that holds the guide checks both halves."""
+NOT_IN_THE_CODE: dict[str, str] = {}
+"""Names the guide writes that the code only builds: each says how it is built, and the test that holds the guide checks both halves.
+None today: «R6» - the pages one call reads are labelled R1 to R<MAX_PAGES>, a label that is built and never written - is written since
+IA-552, whose guide and tests quote sentences of production that name a result by that label."""
 
 
 @memo
