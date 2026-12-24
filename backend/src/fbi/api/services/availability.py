@@ -43,10 +43,10 @@ from fbi.api.services.forecast import VERSION as PUBLISHED_FORECAST_VERSION
 from fbi.api.services.forecast import users_may_see
 from fbi.api.services.market_probs import parlay_policy
 from fbi.api.switches import availability_on, availability_phases_on, prob_by_competition_on
+from fbi.competitions.cup_phases import CUP_PHASES, PHASE_ALL
 from fbi.core.clock import now
 from fbi.coverage import depth, levels
 from fbi.coverage import resolve as resolver
-from fbi.coverage.job import CUP_PHASES, PHASE_ALL
 
 CACHE_SECONDS: Final = 60
 HISTORY_DAYS: Final = 7

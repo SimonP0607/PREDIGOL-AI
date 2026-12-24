@@ -7,7 +7,7 @@ Interruptor: `FBI_STATS_BY_PERIOD_FILL` (encendido el 25-nov-2026 12:00 UTC con 
 
 Un proceso aparte (`python -m scripts.period_backfill run --scheduled`) que lanza el planificador del worker. Pide
 `GET /fixtures/statistics?fixture=&half=true` una vez por partido terminado desde el 1-ene-2024 de las competiciones que la matriz de
-disponibilidad gradúa A o B en córners, los más nuevos primero, a 1,5 s entre peticiones (≈ 28 al minuto medidas), y guarda las cuatro
+disponibilidad gradúa A o B en córners (de una copa, también las fases que lo son: BE-148), los más nuevos primero, a 1,5 s entre peticiones (≈ 28 al minuto medidas), y guarda las cuatro
 filas por partido (`core.fixture_team_stats_period`) y su fila de pregunta (`core.fixture_period_asks`, canal `backfill`). Lo ya pedido
 no se vuelve a pedir: el relleno **se reanuda solo** donde quedó, también tras un reinicio del worker.
 
