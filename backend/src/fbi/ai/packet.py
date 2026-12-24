@@ -31,7 +31,14 @@ import structlog
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
-from fbi.ai import as_ended, match_stakes, match_stakes_store, minutes_facts, table_form
+from fbi.ai import (
+    as_ended,
+    market_form,
+    match_stakes,
+    match_stakes_store,
+    minutes_facts,
+    table_form,
+)
 from fbi.ai import context as ctx
 from fbi.ai.absences import absences_as_of, checked_at_as_of
 from fbi.ai.calendar import local_day
@@ -835,6 +842,12 @@ class PacketBuilder:
         if ended is not None:  # IA-529: the figures a reader is told of a side whose matches went to extra time
             content["as_ended"] = ended
             sources.append({"block": "as_ended", "table": "core.fixture_results", "as_of": _ts(at), "version": as_ended.VERSION})
+        try:  # IA-538: what is usual in the match's own competition, for the paragraph of the markets to watch. In a savepoint
+            with conn.transaction():
+                content["market_form"] = market_form.block(conn, competition_id=int(f["competition_id"]), kickoff=kickoff, at=at)
+            sources.append({"block": "market_form", "table": "core.fixture_results", "as_of": _ts(at), "version": market_form.VERSION})
+        except psycopg.Error as exc:  # what cannot be read is not told: the paragraph waits for the next packet
+            log.warning("packet.market_form_failed", fixture_id=fixture_id, error=type(exc).__name__)
         content["stats"] = {}
         for side, team in (("home", home), ("away", away)):
             s = _row(conn, TEAM_STATS_SQL, {"team": team, "kickoff": kickoff, "at": at, "limit": STATS_N}) or {}
