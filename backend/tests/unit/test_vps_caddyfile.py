@@ -289,7 +289,7 @@ def test_a_request_waits_for_the_container_a_release_puts_in_place_and_the_healt
     waits = [(proxy["upstreams"][0]["dial"], proxy.get("load_balancing")) for proxy in proxies]
     patient = {"try_duration": 45_000_000_000, "try_interval": 250_000_000}
     # a picture is not waited for: the page has its initials
-    assert sorted(waits, key=str) == sorted([("api:8000", patient), ("api:8000", None), *[("web:3000", patient)] * 3, *[("media:8080", None)] * 2], key=str)
+    assert sorted(waits, key=str) == sorted([("api:8000", patient), ("api:8000", None), *[("web:3000", patient)] * 3, *[("media:8080", None)] * 3], key=str)
     health = next(route for route in _site_routes(tmp_path) if _paths(route) == ["/health"])
     assert [node.get("load_balancing") for node in _walk(health) if node.get("handler") == "reverse_proxy"] == [None]
 
@@ -335,7 +335,7 @@ def test_a_picture_runs_nothing_and_no_other_site_shows_it() -> None:
 
 @needs_caddy
 def test_caddy_serves_the_images_and_nothing_else_of_their_path(tmp_path: Path) -> None:
-    """The order Caddy runs it in: the headers, the images that are not written in the log, the two places a picture may be in, and a 404 for all the rest."""
+    """The order Caddy runs it in: the headers, the images that are not written in the log, the names a picture may have, and a 404 for all the rest."""
     route = next(route for route in _site_routes(tmp_path) if _paths(route) == ["/media/*"])
     steps = route["handle"][0]["routes"]
     kinds = [handler["handler"] for step in steps for handler in step["handle"]]
@@ -345,9 +345,9 @@ def test_caddy_serves_the_images_and_nothing_else_of_their_path(tmp_path: Path) 
     assert set(pictures["match"][0]) == {"method", "path_regexp"} and pictures["match"][0]["method"] == ["GET", "HEAD"]
     assert "match" not in steps[-1] and steps[-1]["handle"] == [{"handler": "static_response", "status_code": 404}]
     asked = [node for node in _walk(pictures) if node.get("handler") == "rewrite"]
-    assert [node["uri"] for node in asked] == ["/{http.regexp.image.1}{http.regexp.image.2}", "/{http.regexp.image.1}.jpg"]
+    assert sorted(node["uri"] for node in asked) == ["/{http.regexp.image.1}.jpg", "/{http.regexp.image.1}.webp", "/{http.regexp.image.1}{http.regexp.image.2}"]
     kept = [node["headers"]["response"]["set"]["Cache-Control"] for node in _walk(pictures) if node.get("handler") == "reverse_proxy"]
-    assert kept == [["public, max-age=604800, stale-while-revalidate=2592000"]] * 2
+    assert kept == [["public, max-age=604800, stale-while-revalidate=2592000"]] * 3
     default = next(node["response"] for node in _walk(steps) if node.get("handler") == "headers" and node["response"].get("require"))
     assert default["set"] == {"Cache-Control": ["public, max-age=3600"]}, "a picture that is not there is asked for again in an hour"
 

@@ -124,7 +124,7 @@ class Shelf:
         new.write_bytes(what.body)
         new.chmod(0o644)
         new.replace(self.files / name)
-        if before and before != name:  # it was a JPEG and now it is a PNG, or the other way round
+        if before and before != name:  # it was a JPEG and now it is a PNG, say
             self.take_off([before])
         return name
 

@@ -156,7 +156,7 @@ def test_what_is_said_is_not_opened_without_end() -> None:
 
 
 @pytest.mark.parametrize(("body", "word"), [
-    (b"", "formato"), (b"<html>We are working on it</html>", "formato"), (b"GIF89a....", "medidas"), (b"RIFF....WEBPVP8 ", "formato"), (picture.PNG, "roto"), (_png()[:-20], "roto"), (_png()[:40] + b"x" + _png()[41:], "roto"),
+    (b"", "formato"), (b"<html>We are working on it</html>", "formato"), (b"GIF89a....", "medidas"), (b"\0\0\0 ftypavif\0\0\0\0avifmif1", "formato"), (picture.PNG, "roto"), (_png()[:-20], "roto"), (_png()[:40] + b"x" + _png()[41:], "roto"),
     (_png(raw=b""), "roto"), (_png(raw=bytes(10)), "roto"), (_png(picture.MAX_SIDE + 1, 1), "medidas"), (_png(ways=(0,)).replace(b"IDAT", b"IDAT", 1)[:33], "roto"),
     (_png(extra=((b"XXXX", b"quien sabe"),)), "formato"), (bytes(picture.MAX_BYTES + 1), "grande"),
     (picture.PNG + _chunk(b"IDAT", b"") + _chunk(b"IEND", b""), "roto"), (picture.PNG + _chunk(b"IHDR", bytes(13)) + _chunk(b"IEND", b""), "medidas"),
@@ -277,6 +277,49 @@ def test_a_jpeg_that_is_not_whole_is_refused(body: bytes, word: str) -> None:
         picture.clean("players", body)
 
 
+# --- what is let in: WebP -------------------------------------------------------------------------------------------------------------------
+
+
+def _bit(name: bytes, data: bytes) -> bytes:
+    return name + struct.pack("<I", len(data)) + data + b"\0" * (len(data) % 2)
+
+
+def _webp(*bits: bytes) -> bytes:
+    inside = b"WEBP" + b"".join(bits)
+    return b"RIFF" + struct.pack("<I", len(inside)) + inside
+
+
+def _frame(width: int, height: int) -> bytes:
+    return _bit(b"VP8X", b"\x10\0\0\0" + (width - 1).to_bytes(3, "little") + (height - 1).to_bytes(3, "little"))
+
+
+def _lossy(width: int, height: int) -> bytes:
+    return _bit(b"VP8 ", b"\x10\0\0\x9d\x01\x2a" + struct.pack("<HH", width | 0x4000, height) + bytes(9))
+
+
+def _whole(width: int, height: int) -> bytes:
+    return _bit(b"VP8L", b"\x2f" + struct.pack("<I", width - 1 | height - 1 << 14 | 1 << 28) + bytes(8))
+
+
+@pytest.mark.parametrize("body", [
+    _webp(_lossy(150, 150)), _webp(_whole(150, 149)), _webp(_frame(150, 150), _bit(b"ICCP", b"perfil"), _bit(b"ALPH", bytes(11)), _lossy(150, 150), _bit(b"EXIF", b"MM\0*Boris Streubel/DFL")),
+])  # fmt: skip
+def test_a_webp_stays_as_it_is_but_for_what_comes_after_its_end(body: bytes) -> None:
+    assert picture.clean("players", body + b"<?php detras") == picture.clean("players", body) == picture.Picture(body, "webp")
+
+
+@pytest.mark.parametrize(("body", "word"), [
+    (_webp(_lossy(150, 150))[:-1], "roto"), (_webp(), "roto"), (_webp(_frame(150, 150)), "roto"), (_webp(_lossy(9, 9), _lossy(9, 9)), "roto"), (_webp(_lossy(9, 9), _whole(9, 9)), "roto"),
+    (_webp(_bit(b"VP8 ", bytes(20))), "medidas"), (_webp(_bit(b"VP8 ", b"\x10\0\0abc" + struct.pack("<HH", 9, 9))), "roto"), (_webp(_bit(b"VP8L", b"\x2e" + bytes(12))), "roto"),
+    (_webp(_lossy(5000, 9)), "medidas"), (_webp(_whole(9, 5000)), "medidas"), (_webp(_frame(9000, 9), _lossy(9, 9)), "medidas"), (_webp(_bit(b"VP8 ", b"")), "medidas"),
+    (_webp(_frame(9, 9), _bit(b"ANIM", bytes(6)), _bit(b"ANMF", bytes(40))), "formato"), (_webp(_lossy(9, 9), _bit(b"nada", b"x")), "formato"), (_webp(_lossy(9, 9), b"EXIF\xff\xff\0\0"), "roto"),
+    (b"RIFF\x24\0\0\0WAVEfmt " + bytes(28), "formato"), (b"RIFF", "formato"), (b"RIFF\xff\xff\xff\xffWEBP", "roto"),
+])  # fmt: skip
+def test_a_webp_that_moves_or_is_not_whole_is_refused(body: bytes, word: str) -> None:
+    with pytest.raises(RefusedError, match=f"^{word}$"):
+        picture.clean("players", body)
+
+
 # --- what is let in: the flags --------------------------------------------------------------------------------------------------------------
 
 FLAG = b"""<?xml version="1.0" encoding="UTF-8" standalone="no"?>
@@ -319,9 +362,10 @@ def test_a_flag_that_is_not_whole_is_refused(body: bytes) -> None:
 
 def test_whatever_comes_is_let_in_or_refused_and_never_breaks_the_pass() -> None:
     rnd = random.Random(39)
-    seeds = [("teams", _png(9, 9, ways=(4, 1))), ("teams", _png(9, 9, colour=3)), ("players", _jpeg(JFIF, TABLES, SIZE, SCAN)), ("flags", FLAG), ("teams", STRAIGHT), ("teams", IN_PASSES)]
+    seeds = [("teams", _png(9, 9, ways=(4, 1))), ("teams", _png(9, 9, colour=3)), ("players", _jpeg(JFIF, TABLES, SIZE, SCAN)), ("flags", FLAG), ("teams", STRAIGHT), ("teams", IN_PASSES),
+             ("players", _webp(_frame(9, 9), _bit(b"ALPH", bytes(7)), _lossy(9, 9)))]  # fmt: skip
     let_in = 0
-    for turn in range(6000):
+    for turn in range(7000):
         kind, body = seeds[turn % len(seeds)]
         new = bytearray(body)
         for _ in range(rnd.randrange(1, 5)):
@@ -338,7 +382,7 @@ def test_whatever_comes_is_let_in_or_refused_and_never_breaks_the_pass() -> None
             let_in += 1
         except RefusedError as no:
             assert str(no) in ("roto", "formato", "medidas", "dibujo", "grande")
-    assert 0 < let_in < 6000
+    assert 0 < let_in < 7000
 
 
 # --- the book -------------------------------------------------------------------------------------------------------------------------------
@@ -466,13 +510,14 @@ def test_a_pass_brings_what_is_missing_in_its_order_and_two_a_second(tmp_path: P
 
 
 def _brings(tmp_path: Path, provider: Provider, one_pass: Pass) -> None:
-    provider.has = {"football/teams/33.png": _png(), "football/players/7.png": _jpeg(JFIF, TABLES, SIZE, SCAN), "flags/es.svg": FLAG, "football/leagues/2.png": b"<html>"}
-    done = one_pass((0, [Address("flags", "es"), Address("leagues", "2")]), (1, _teams(33, 34)), (5, [Address("players", "7")]))
-    assert provider.paths() == ["flags/es.svg", "football/leagues/2.png", "football/teams/33.png", "football/teams/34.png", "football/players/7.png"]
-    assert [round(b - a, 3) for a, b in zip(provider.starts, provider.starts[1:], strict=False)] == [0.5] * 4
-    assert _files(tmp_path) == {"flags/es.svg", "football/teams/33.png", "football/players/7.jpg"}, "a JPEG keeps its own name"
-    assert (done.new, done.asked, done.saved, done.missing, done.refused, done.failed, done.left, done.left_shown, done.error) == (5, 5, 3, 1, 1, 0, 0, 0, None)
-    assert done.kinds["players"]["here"] == 1 and json.dumps(done.as_json())
+    provider.has = {"football/teams/33.png": _png(), "football/players/7.png": _jpeg(JFIF, TABLES, SIZE, SCAN), "football/players/8.png": _webp(_lossy(150, 150)), "flags/es.svg": FLAG,
+                    "football/leagues/2.png": b"<html>"}  # fmt: skip
+    done = one_pass((0, [Address("flags", "es"), Address("leagues", "2")]), (1, _teams(33, 34)), (5, [Address("players", "7"), Address("players", "8")]))
+    assert provider.paths() == ["flags/es.svg", "football/leagues/2.png", "football/teams/33.png", "football/teams/34.png", "football/players/7.png", "football/players/8.png"]
+    assert [round(b - a, 3) for a, b in zip(provider.starts, provider.starts[1:], strict=False)] == [0.5] * 5
+    assert _files(tmp_path) == {"flags/es.svg", "football/teams/33.png", "football/players/7.jpg", "football/players/8.webp"}, "a JPEG and a WebP keep their own names"
+    assert (done.new, done.asked, done.saved, done.missing, done.refused, done.failed, done.left, done.left_shown, done.error) == (6, 6, 4, 1, 1, 0, 0, 0, None)
+    assert done.kinds["players"]["here"] == 2 and json.dumps(done.as_json())
     for file in (tmp_path / "files").rglob("*"):
         assert stat.S_IMODE(file.stat().st_mode) == (0o755 if file.is_dir() else 0o644), "the container that gives them out is nobody"
     assert not list((tmp_path / "new").iterdir())

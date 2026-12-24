@@ -2,8 +2,8 @@
 
 What comes from the provider is served later from our own address, so it is looked at before. A PNG is taken apart and written again - its pixels, its colours and, when it says so,
 whose it is; nothing else, and nothing after its end -, which also makes it weigh half as much for the reader. A GIF, which is what the provider has for many national teams, becomes
-a PNG. A JPEG stays as it is but for what comes after its end. A flag is an SVG, which is a document: it is let in as it came only when everything in it is on the list of what
-draws. What is not one of these four, or is not whole, is refused with a word that says why, and the page shows the initials.
+a PNG. A JPEG, and a WebP, which a few photos are, stay as they are but for what comes after their end. A flag is an SVG, which is a document: it is let in as it came only when
+everything in it is on the list of what draws. What is not one of these five, or is not whole, is refused with a word that says why, and the page shows the initials.
 
 The name of whoever made a picture is never taken off it.
 
@@ -30,6 +30,8 @@ MAX_PIXELS: Final = 1024 * 1024
 PNG: Final = b"\x89PNG\r\n\x1a\n"
 JPEG: Final = b"\xff\xd8\xff"
 GIF: Final = (b"GIF87a", b"GIF89a")
+WEBP: Final = b"WEBP"
+"""After the four letters of its container (RIFF) and the size of it."""
 
 
 class RefusedError(ValueError):
@@ -55,6 +57,8 @@ def clean(kind: str, body: bytes) -> Picture:
         return Picture(gif_to_png(body), "png")
     if body.startswith(JPEG):
         return Picture(look_at_jpeg(body), "jpg")
+    if body.startswith(b"RIFF") and body[8:12] == WEBP:
+        return Picture(look_at_webp(body), "webp")
     raise RefusedError("formato")
 
 
@@ -341,6 +345,39 @@ def look_at_jpeg(body: bytes) -> bytes:
                 break
             at, drawn = end.start(), True
     raise RefusedError("roto")
+
+
+# --- WebP -----------------------------------------------------------------------------------------------------------------------------------
+
+_OF_WEBP: Final = frozenset({b"VP8X", b"ALPH", b"VP8 ", b"VP8L", b"ICCP", b"EXIF", b"XMP "})
+"""What a picture that does not move is made of: its frame, its transparency, the picture itself in one of its two ways, its colours, and what is said of it."""
+
+
+def look_at_webp(body: bytes) -> bytes:
+    """The same picture, without what comes after its end. Refuses one that moves and one that is not whole."""
+    end, at, drawn = 8 + int.from_bytes(body[4:8], "little"), 12, 0
+    while at < end:
+        name, size = body[at:at + 4], int.from_bytes(body[at + 4:at + 8], "little")
+        data = body[at + 8:at + 8 + size]
+        at += 8 + size + size % 2
+        if at > end or end > len(body):
+            raise RefusedError("roto")
+        if name not in _OF_WEBP:
+            raise RefusedError("formato")
+        if name == b"VP8X":
+            _measured(1 + int.from_bytes(data[4:7], "little"), 1 + int.from_bytes(data[7:10], "little"))
+        elif name == b"VP8L":
+            sides = int.from_bytes(data[1:5], "little")
+            _measured(1 + (sides & 0x3FFF), 1 + (sides >> 14 & 0x3FFF))
+        elif name == b"VP8 ":
+            _measured(int.from_bytes(data[6:8], "little") & 0x3FFF, int.from_bytes(data[8:10], "little") & 0x3FFF)
+        if name in (b"VP8 ", b"VP8L"):
+            drawn += 1
+            if (data[3:6] != b"\x9d\x01\x2a") if name == b"VP8 " else (data[:1] != b"\x2f"):
+                raise RefusedError("roto")
+    if drawn != 1:
+        raise RefusedError("roto")
+    return body[:end]
 
 
 # --- SVG ------------------------------------------------------------------------------------------------------------------------------------

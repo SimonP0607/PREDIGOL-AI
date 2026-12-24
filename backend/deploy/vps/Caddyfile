@@ -126,13 +126,20 @@
 				import a_picture
 				@not_there status 404
 				handle_response @not_there {
-					# The provider calls every photo .png, and one in four of the players' is a JPEG: on the disk it has its own name.
+					# The provider calls every photo .png, and of the players' one in four is a JPEG and a few are WebP: on the disk each has its own name.
 					rewrite * /{re.image.1}.jpg
 					reverse_proxy media:8080 {
 						import a_picture
-						@neither status 404
-						handle_response @neither {
-							respond 404
+						@nor_there status 404
+						handle_response @nor_there {
+							rewrite * /{re.image.1}.webp
+							reverse_proxy media:8080 {
+								import a_picture
+								@nowhere status 404
+								handle_response @nowhere {
+									respond 404
+								}
+							}
 						}
 					}
 				}
