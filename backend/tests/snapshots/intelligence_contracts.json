@@ -57210,7 +57210,7 @@
    ]
   },
   "C-16": {
-   "version": "1.2.0",
+   "version": "1.3.0",
    "public": [
     "$ :: object",
     "$.competitions",
@@ -58285,6 +58285,19 @@
     "$.competitions[].families[].level = \"C\"",
     "$.competitions[].families[].level = \"D\"",
     "$.competitions[].families[].level = \"MI\"",
+    "$.competitions[].halves",
+    "$.competitions[].halves :: one of HalvesFill, null",
+    "$.competitions[].halves|HalvesFill :: object",
+    "$.competitions[].halves|HalvesFill.asked",
+    "$.competitions[].halves|HalvesFill.asked !always",
+    "$.competitions[].halves|HalvesFill.asked :: integer",
+    "$.competitions[].halves|HalvesFill.pct",
+    "$.competitions[].halves|HalvesFill.pct !always",
+    "$.competitions[].halves|HalvesFill.pct :: number",
+    "$.competitions[].halves|HalvesFill.with_halves",
+    "$.competitions[].halves|HalvesFill.with_halves !always",
+    "$.competitions[].halves|HalvesFill.with_halves :: integer",
+    "$.competitions[].halves|null :: null",
     "$.competitions[].name",
     "$.competitions[].name !always",
     "$.competitions[].name :: string",
@@ -60802,6 +60815,10 @@
   {
    "date": "2026-11-29",
    "reason": "IA-235: C-11 adds proposals, the proposals of change that wait for the owner's signature (1.6.0)"
+  },
+  {
+   "date": "2026-12-24",
+   "reason": "BE-139: C-16 says, in the private matrix, how much of each competition's statistics by half came back (1.3.0)"
   }
  ]
 }
