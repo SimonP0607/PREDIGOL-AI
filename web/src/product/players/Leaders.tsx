@@ -44,9 +44,9 @@ function Row({ entry, mode, first }: { entry: HubEntry; mode: HubList["mode"]; f
         {entry.rank}
       </span>
       <Face name={entry.name} photo={entry.photo} />
-      <PlayerLink id={entry.playerId} className="min-w-0 flex-1 rounded-md">
-        <span className="block truncate text-sm font-semibold">{entry.name}</span>
-        <span className="block truncate text-caption text-muted-foreground">
+      <PlayerLink id={entry.playerId} className="tap-y relative min-w-0 flex-1 rounded-md">
+        <span className="block break-words text-sm font-semibold leading-snug">{entry.name}</span>
+        <span className="block break-words text-caption text-muted-foreground">
           {[entry.team, behind].filter(Boolean).join(" · ")}
         </span>
       </PlayerLink>

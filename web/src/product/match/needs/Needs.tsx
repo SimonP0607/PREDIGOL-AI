@@ -221,9 +221,9 @@ function Objective({ o }: { o: CombinationObjective }) {
   const ends = endsOn(chosen);
   return (
     <section aria-labelledby={`${id}-t`} className="space-y-3" data-testid="needs-objective">
-      <h4 id={`${id}-t`} className="text-sm font-semibold leading-snug">
+      <h3 id={`${id}-t`} className="text-sm font-semibold leading-snug">
         {headed(getLocale() === "en" ? o.en : o.es)}
-      </h4>
+      </h3>
       <div role="tablist" aria-labelledby={`${id}-t`} className="grid grid-cols-3 gap-2">
         {o.results.map((r, at) => {
           const selected = r.result === chosen.result;

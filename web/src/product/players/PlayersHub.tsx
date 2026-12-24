@@ -82,8 +82,10 @@ export function PlayerRows({ players }: { players: readonly PlayerSummary[] }) {
             >
               <Face name={p.name} photo={p.photo_url} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{p.name}</span>
-                <span className="block truncate text-caption text-muted-foreground">
+                <span className="block break-words text-sm font-semibold leading-snug">
+                  {p.name}
+                </span>
+                <span className="block break-words text-caption text-muted-foreground">
                   {[
                     p.team,
                     pos ? tp(`playerprofile.position.${pos}`) : null,

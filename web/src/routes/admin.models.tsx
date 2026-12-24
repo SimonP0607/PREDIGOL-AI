@@ -277,13 +277,13 @@ function ModelsPage() {
                           domain={[0, 1]}
                           tickFormatter={(v: number) => `${Math.round(v * 100)}%`}
                           stroke="var(--subtle-foreground)"
-                          fontSize={11}
+                          fontSize={12}
                           label={{
                             value: "Predicted",
                             position: "insideBottom",
                             offset: -12,
                             fill: "var(--subtle-foreground)",
-                            fontSize: 11,
+                            fontSize: 12,
                           }}
                         />
                         <YAxis
@@ -292,7 +292,7 @@ function ModelsPage() {
                           domain={[0, 1]}
                           tickFormatter={(v: number) => `${Math.round(v * 100)}%`}
                           stroke="var(--subtle-foreground)"
-                          fontSize={11}
+                          fontSize={12}
                         />
                         <Tooltip
                           cursor={{ stroke: "var(--border-strong)" }}
@@ -379,10 +379,10 @@ function ModelsPage() {
                         margin={{ top: 8, right: 12, bottom: 8, left: 4 }}
                       >
                         <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" />
-                        <XAxis dataKey="w" stroke="var(--subtle-foreground)" fontSize={11} />
+                        <XAxis dataKey="w" stroke="var(--subtle-foreground)" fontSize={12} />
                         <YAxis
                           stroke="var(--subtle-foreground)"
-                          fontSize={11}
+                          fontSize={12}
                           tickFormatter={(v: number) => v.toFixed(3)}
                         />
                         <Tooltip

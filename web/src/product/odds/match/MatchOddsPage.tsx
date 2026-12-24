@@ -118,11 +118,17 @@ export function MatchOddsPage({ fixtureId }: { fixtureId: number }) {
     >
       <Link
         to="/odds"
-        className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+        className="tap-y relative inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
       >
         <ChevronLeft aria-hidden className="h-4 w-4" />
         {t("oddspage.back")}
       </Link>
+      {/* the page's title for a screen reader: on the screen, the card below says it with its crests (UX-438) */}
+      {m ? (
+        <h1 className="sr-only">
+          {m.home.name} – {m.away.name}
+        </h1>
+      ) : null}
       {m ? (
         <Link
           to="/matches/$fixtureId"

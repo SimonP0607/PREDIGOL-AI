@@ -25,6 +25,7 @@ import type {
   StripItem,
 } from "@/lib/api/v1/types_stats";
 import { cn } from "@/lib/utils";
+import { roundTicks } from "./axes";
 import { figName, num } from "./format";
 
 const tooltipStyle = {
@@ -47,13 +48,14 @@ export function XgLine({ series, testId }: { series: MatchPoint[]; testId?: stri
     f: isMissing(p.xg_for_avg5) ? null : p.xg_for_avg5,
     a: isMissing(p.xg_against_avg5) ? null : p.xg_against_avg5,
   }));
+  const ticks = roundTicks(data.flatMap((d) => [d.f, d.a]));
   return (
     <div data-testid={testId}>
       <div className="h-44 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
             data={data}
-            margin={{ top: 6, right: 8, left: -18, bottom: 0 }}
+            margin={{ top: 6, right: 8, left: 0, bottom: 0 }}
             accessibilityLayer
           >
             <CartesianGrid stroke="var(--color-border)" vertical={false} />
@@ -63,10 +65,13 @@ export function XgLine({ series, testId }: { series: MatchPoint[]; testId?: stri
               tickLine={false}
             />
             <YAxis
+              domain={[0, ticks.at(-1) ?? 1]}
+              ticks={ticks}
+              interval={0}
               tick={{ fill: "var(--color-subtle-foreground)", fontSize: 12 }}
               tickFormatter={axisNumber}
               tickLine={false}
-              width={40}
+              width={30}
             />
             <Tooltip
               {...tooltipStyle}
