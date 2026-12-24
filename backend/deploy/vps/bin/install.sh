@@ -64,8 +64,9 @@ install -d -m 0750 -o 70 -g 70 "$DATA/pgbackrest-spool"
 # The API (uid 1000) lists the dumps for the Admin Console's System page: it may read the folders, not write.
 install -d -m 0750 -o root -g 1000 "$DATA" "$DATA/backups" "$DATA/backups/db"
 install -d -m 0700 "$DATA/pgdata"
-# The worker writes the RAW store as uid 1000 (the image's user).
+# The worker writes the RAW store as uid 1000 (the image's user), and the images of the site, which a container without any right reads (lib.sh, media_folder).
 install -d -m 0750 -o 1000 -g 1000 "$DATA/raw"
+install -d -m 0755 -o 1000 -g 1000 "$DATA/media" "$DATA/media/files"
 
 install -d -m 0700 /etc/predigol /etc/predigol/origin
 # Two env files, both root 600: the server's (passwords per database role, PITR, backups, monitors) and the

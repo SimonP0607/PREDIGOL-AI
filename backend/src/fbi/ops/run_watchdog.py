@@ -57,6 +57,8 @@ JOB_TIMEOUTS: dict[str, timedelta] = {
     "stats_documents": timedelta(minutes=45),
     # their short pass when matches end (BE-128): its own process, the seasons with a new finished match, 10 minutes of budget.
     "stats_recalc": timedelta(minutes=20),
+    # the images of the site (SEG-039): its own process, 27 minutes of budget; it writes its row when it has ended.
+    "image_mirror": timedelta(minutes=30),
     # the recalculation of the availability matrix (PM-02-03): its own process, 15 minutes of budget, opened by that process.
     "availability_refresh": timedelta(minutes=25),
     # its shadow comparison (PM-02-06): a process of its own (BE-094); 500 matches read with C-14's own function, 25 minutes of budget.

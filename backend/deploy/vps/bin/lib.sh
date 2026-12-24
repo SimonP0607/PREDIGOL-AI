@@ -64,6 +64,10 @@ set_env_line() {  # <NAME> <value>
   rm -f "$tmp"
 }
 
+# Where the worker leaves the images of the site (SEG-039), as the user it runs as (uid 1000), and whose files/ the container `media` reads as nobody. Before the containers: a
+# folder that is not there when Docker has to mount it is made by Docker, as root, and the worker could not write in it.
+media_folder() { install -d -m 0755 -o 1000 -g 1000 "$PREDIGOL_DATA/media" "$PREDIGOL_DATA/media/files"; }
+
 # What the worker and the API may do in the database (db/grants.sql), applied as the owner. Idempotent.
 # The file travels through stdin, from the checkout: the container's copy is a bind mount of ONE file, which keeps pointing at the
 # inode it was started with, and `git checkout` replaces the file (a new inode) - so after a deploy the container still showed the

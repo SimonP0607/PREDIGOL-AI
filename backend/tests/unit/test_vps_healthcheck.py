@@ -510,3 +510,27 @@ def test_a_disk_that_is_close_to_full_wakes_the_owner_up_whoever_fills_it(sb: Sa
     assert _alerts(lines) == ["disk.usage SEV1 el disco está al 91 %"]
     lines = _disk_verdict(sb, tmp_path, used=186, restoring=57)
     assert _says(lines, "PROBLEM", "disk 93% used (65% without the restore test that is running)")
+
+
+@needs_tools
+@pytest.mark.parametrize(("state", "says"), [("running", None), ("exited", "parado"), ("", "no existe o Docker no responde")])
+def test_the_container_of_the_images_is_told_and_wakes_nobody_up(sb: Sandbox, tmp_path: Path, state: str, says: str | None) -> None:
+    stubs = tmp_path / "media-stubs"
+    stubs.mkdir()
+    (stubs / "docker").write_text(f'#!/usr/bin/env bash\n[[ "${{!#}}" == predigol-media && -n "{state}" ]] && echo "{state}" || exit 1\n')
+    (stubs / "docker").chmod(0o755)
+    text = SCRIPT.read_text(encoding="utf-8")
+    harness = (
+        f"set -Euo pipefail\n. {BIN / 'lib.sh'}\n. {BIN / 'alerts_checks.sh'}\n"
+        'say() { echo "ok:      $*"; }\nwarning() { echo "warning: $*"; }\nproblem() { echo "PROBLEM: $*"; }\nalert_unless_deploy() { echo "ALERT:   $1 $2 $3"; }\n'
+        + text[text.index("# 1b. The container of the images") : text.index("# 2. Through the front door")]
+    )
+    env = sb.env()
+    env["PATH"] = f"{stubs}:{env['PATH']}"
+    result = subprocess.run(["bash", "-c", harness], env=env, capture_output=True, text=True, check=False, timeout=60)
+    assert result.returncode == 0, result.stderr
+    if says is None:
+        assert result.stdout == "ok:      ok   media running\n"
+    else:
+        warning, alert = result.stdout.splitlines()
+        assert warning.startswith("warning: media: ") and alert == f"ALERT:   svc.media SEV3 el contenedor media no está sano ({says}): salen iniciales en lugar de escudos y fotos"
