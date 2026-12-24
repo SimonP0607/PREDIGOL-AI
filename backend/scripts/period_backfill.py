@@ -14,7 +14,7 @@ process:
 * caps its address space (``--max-memory-mib``, 384 by default), asks the kernel to kill it first and lowers its priority, like the
   availability matrix's process; its database session has its own ``statement_timeout``;
 * asks the matches of the eligible competitions (the matrix grades their corners A or B) newest first, once each, 1.5 s apart, and
-  leaves alone a competition whose decision is taken and builds nothing (``fbi.core.period_rules``);
+  leaves alone a season of a competition whose decision is taken and builds nothing (``fbi.core.period_rules``; by season since BE-143);
 * keeps two caps whatever the number of starts: 5,000 requests a NIGHT (from 22:30 UTC, counted in ``core.fixture_period_asks``) and 5,000
   a UTC DAY (``raw.provider_endpoint_usage``, job ``period_backfill``), and stops by itself at 03:25 UTC (the copies start at 03:50), at
   ``--max-requests``, when the day's total passes 60 % of the budget (``PAUSE_FILLS``) - or comes within the emergency reserve of it,
@@ -40,6 +40,7 @@ import resource
 import signal
 import sys
 import time as clock
+from collections import Counter
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
@@ -49,7 +50,7 @@ MIB = 1024 * 1024
 DEFAULT_CAP_MIB = 384
 NIGHT_MAX = 5_000
 """Requests of one night, whichever number of starts asked them. The fill is about 53,500 requests once (PM-05-02's ficha): ten nights at
-this pace, fewer once the competitions whose decision is 'closed' are left out."""
+this pace, fewer once the seasons whose decision is 'closed' are left out."""
 DAY_MAX = 5_000
 """Requests of the fill in one UTC day (a night spans two): the lane ceiling (8,000) less what the lane's other jobs need on an ordinary
 day (1,200 measured the 25 and 26-nov, 3,000 with the expansions' history) and a margin."""
@@ -237,26 +238,26 @@ class Guard:
 
 
 def plan(conn: Any, *, at: datetime) -> dict[str, Any]:
-    """What is left to ask, by competition, with no request: the matches of the eligible competitions not asked, since the fill's start,
-    minus the competitions whose decision is taken and builds nothing."""
+    """What is left to ask, by season of each competition, with no request: the matches of the eligible competitions not asked, since the
+    fill's start, minus the seasons whose decision is taken and builds nothing."""
     from fbi.ingestion import period_stats as ps
 
-    states = ps.competition_state(conn)
-    closed = ps.closed_competitions(states)
+    states = ps.season_state(conn)
+    closed = ps.closed_seasons(states)
     wanted = ps.targets(conn, since=ps.FILL_SINCE, until=at - ps.SETTLE, limit=1_000_000, newest_first=True, skip=closed)
-    by_comp: dict[int, int] = {}
-    for t in wanted:
-        by_comp[t.competition_id] = by_comp.get(t.competition_id, 0) + 1
+    left = Counter((t.competition_id, t.season, t.season_id) for t in wanted)
     names: dict[int, str] = {}
-    if by_comp:
+    if left:
         with conn.cursor() as cur:
-            cur.execute("SELECT id, name FROM core.competitions WHERE id = ANY(%s)", (list(by_comp),))
+            cur.execute("SELECT id, name FROM core.competitions WHERE id = ANY(%s)", (sorted({cid for cid, _, _ in left}),))
             names = {int(i): str(n) for i, n in cur.fetchall()}
-    rows = [{"competition_id": cid, "name": names.get(cid, ""), "left": n, "asked": states.get(cid, ps.CompetitionState()).asked,
-             "gate": states.get(cid, ps.CompetitionState()).gate()} for cid, n in sorted(by_comp.items(), key=lambda kv: -kv[1])]
+    rows = []
+    for (cid, year, sid), n in sorted(left.items(), key=lambda kv: (-kv[1], kv[0])):
+        state = states.get(sid) or ps.SeasonState(cid, year, before=ps.season_before(states, cid, year))
+        rows.append({"competition_id": cid, "name": names.get(cid, ""), "season": year, "left": n, "asked": state.asked, "gate": state.gate()})
     first_night = night_start(at).date() if in_window(at) else at.astimezone(UTC).date()
     return {"left": len(wanted), "nights_at_cap": nights_needed(len(wanted)), "night_max": NIGHT_MAX, "day_max": DAY_MAX,
-            "finish": finish_estimate(len(wanted), first_night), "closed_competitions": len(closed),
+            "finish": finish_estimate(len(wanted), first_night), "closed_seasons": len(closed),
             "asked_in_total": sum(s.asked for s in states.values()), "competitions": rows}
 
 
@@ -321,9 +322,9 @@ async def run_night(args: argparse.Namespace, conn: Any) -> dict[str, Any]:
     ceiling = next(lane.ceiling for lane in DEFAULT_LANES if lane.name == LANE)
     guard = Guard(conn, until=until, budget=settings.provider_plan.effective_budget, lane_ceiling=ceiling, scheduled=args.scheduled,
                   reserve=settings.provider_plan.emergency_reserve, stop_path=stop_path)
-    states = ps.competition_state(conn)
+    states = ps.season_state(conn)
     wanted = ps.targets(conn, since=ps.FILL_SINCE, until=at - ps.SETTLE, limit=max_requests + 500, newest_first=True,
-                        skip=ps.closed_competitions(states))
+                        skip=ps.closed_seasons(states))
     provider = ApiFootballProvider(_client(max_requests=max_requests))
     try:
         report = await ps.ask_targets(conn, provider, wanted, job_type=ps.FILL_JOB, channel="backfill", max_requests=max_requests,

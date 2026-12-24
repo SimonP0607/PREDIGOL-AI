@@ -1,17 +1,24 @@
 """PM-05-02 on a real database: the plan counts what is left without a request, the fill goes newest first and stops when its guard says
-so (the clock, the day's total, the lane), and a competition whose decision is 'closed' is never asked again."""
+so (the clock, the day's total, the lane), and a season whose decision is 'closed' is never asked again."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import psycopg
 import pytest
 from scripts import period_backfill as pb
 
 from fbi.ingestion import period_stats as ps
-from tests.integration.test_period_stats_db import FakeProvider, Raw, conn, league, switch  # noqa: F401  (fixtures)
+from tests.integration.test_period_stats_db import (  # noqa: F401  (fixtures)
+    Empty,
+    FakeProvider,
+    add_season,
+    asked,
+    conn,
+    league,
+    switch,
+)
 
 pytestmark = pytest.mark.integration
 NOW = datetime(2026, 11, 25, 0, 30, tzinfo=UTC)
@@ -84,22 +91,29 @@ def test_the_guard_leaves_the_weekly_players_round_its_room_in_the_lane(conn: ps
 
 
 @pytest.mark.asyncio
-async def test_a_closed_competition_is_not_in_the_plan_nor_asked_again(conn: psycopg.Connection) -> None:  # noqa: F811
-    """Five matches asked with no half in the answer: the competition's decision is taken and builds nothing; its sixth match is left out."""
+async def test_a_closed_season_is_not_in_the_plan_nor_asked_again(conn: psycopg.Connection) -> None:  # noqa: F811
+    """Five matches asked with no half in the answer: the season's decision is taken and builds nothing; its sixth match is left out."""
     league(conn, 25, matches=6, start=OLD)
-
-    class Empty(FakeProvider):
-        async def fetch_raw(self, endpoint: str, params: dict[str, Any]) -> Any:
-            self.calls += 1
-            return Raw({"response": []}, self.calls)
-
     wanted = ps.targets(conn, since=ps.FILL_SINCE, until=NOW - ps.SETTLE, limit=5, newest_first=True)
     fake = Empty(conn)
     await ps.ask_targets(conn, fake, wanted, job_type=ps.FILL_JOB, channel="backfill", max_requests=5, at=NOW, sleep=_no_sleep)
-    assert fake.calls == 5 and len(ps.closed_competitions(ps.competition_state(conn))) == 1
+    closed = ps.closed_seasons(ps.season_state(conn))
+    assert fake.calls == 5 and len(closed) == 1
     plan = pb.plan(conn, at=NOW)
-    assert plan["left"] == 0 and plan["closed_competitions"] == 1
-    assert ps.targets(conn, since=ps.FILL_SINCE, until=NOW - ps.SETTLE, limit=10, skip=ps.closed_competitions(ps.competition_state(conn))) == []
+    assert plan["left"] == 0 and plan["closed_seasons"] == 1
+    assert ps.targets(conn, since=ps.FILL_SINCE, until=NOW - ps.SETTLE, limit=10, skip=closed) == []
+
+
+def test_the_plan_goes_on_with_the_seasons_that_have_the_halves(conn: psycopg.Connection) -> None:  # noqa: F811
+    """BE-143: a season without halves left the whole competition out of the plan, the matches of the others included."""
+    comp, _, _ = league(conn, 29, matches=2, start=OLD)
+    _, none = add_season(conn, comp, 2023, matches=9, start=datetime(2024, 2, 1, tzinfo=UTC))
+    _, good = add_season(conn, comp, 2025, matches=9, start=datetime(2025, 9, 1, tzinfo=UTC))
+    asked(conn, none[:8], empty=8)
+    asked(conn, good[:6])
+    plan = pb.plan(conn, at=NOW)
+    assert plan["left"] == 5 and plan["closed_seasons"] == 1
+    assert [(r["season"], r["left"], r["asked"], r["gate"]) for r in plan["competitions"]] == [(2025, 3, 6, "build"), (2026, 2, 0, "probation")]
 
 
 def test_the_night_counts_what_every_start_asked_since_2230(conn: psycopg.Connection) -> None:  # noqa: F811
