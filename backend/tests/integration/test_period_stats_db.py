@@ -233,7 +233,7 @@ async def test_a_season_the_provider_has_no_halves_of_does_not_close_the_others(
     report = await ps.refresh_period_stats(c, fake, at=NOW)
     assert report.requests == report.with_halves == 3, "the matches of this season are asked"
     after = ps.season_state(c)
-    assert after[cs].asked == 3 and after[cs].before is not None and after[cs].before.season == 2025
+    assert after[cs].asked == 3 and after[cs].before is after[built], "2025 decides until this season has five"
     late = match(c, old, datetime(2024, 5, 1, tzinfo=UTC), h=payload(c))
     c.commit()
     left = ps.targets(c, since=ps.FILL_SINCE, until=NOW - ps.SETTLE, limit=50, newest_first=True, skip=ps.closed_seasons(after))

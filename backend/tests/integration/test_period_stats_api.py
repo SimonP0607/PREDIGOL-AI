@@ -117,16 +117,17 @@ def test_the_season_of_the_match_decides_and_the_one_before_while_it_has_fewer_t
         return int(made[0])
 
     old, new = other(int(row[1]) - 3), other(int(row[1]) + 1)
-    for n in range(100, 112):
+    bare = [make_fixture(db, seed, old, n) for n in range(100, 112)]
+    for fid in bare:
         db.execute("INSERT INTO core.fixture_period_asks (fixture_id, channel, asked_at, outcome, filled, sums_ok, sums_off) "
-                   "VALUES (%s, 'backfill', %s, 'empty', '{}', '{}', '{}')", (make_fixture(db, seed, old, n), NOW))
+                   "VALUES (%s, 'backfill', %s, 'empty', '{}', '{}', '{}')", (fid, NOW))
     mine = [make_fixture(db, seed, seed.season_id, n) for n in range(1, 7)]
     for fid in mine:
         ask(db, fid, ["corners", "shots"])
     halves(db, seed, mine[0])
     body = client(db).get(ROUTE.format(f=mine[0])).json()
     assert body["status"] == "ok" and body["data"]["built"] == ["shots", "corners"] and body["data"]["asked"] == 6
-    was = client(db).get(ROUTE.format(f=db.execute("SELECT min(id) FROM core.fixtures WHERE competition_season_id = %s", (old,)).fetchone()[0])).json()
+    was = client(db).get(ROUTE.format(f=bare[0])).json()
     assert was["reason"] == "sin_estadisticas_por_mitad" and was["data"]["asked"] == 12, "the season that has none still says so"
     opening = make_fixture(db, seed, new, 200)
     ask(db, opening, ["corners", "shots"])
