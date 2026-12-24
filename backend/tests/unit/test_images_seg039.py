@@ -6,9 +6,11 @@ database, no process started. The front door and the container that reads the fi
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import random
+import re
 import shutil
 import stat
 import struct
@@ -523,7 +525,7 @@ def test_an_answer_that_is_not_a_picture_never_takes_off_the_one_there_is(tmp_pa
     assert one_pass(after=book.FIRST_WAIT).saved == 1, "and it is asked again soon, not in a week"
 
 
-def test_the_same_picture_for_forty_is_a_picture_of_none(tmp_path: Path, provider: Provider, one_pass: Pass) -> None:
+def test_the_same_picture_for_too_many_is_a_picture_of_none(tmp_path: Path, provider: Provider, one_pass: Pass) -> None:
     nobody = [Address("players", str(n)) for n in range(1, book.SAME_FOR + 1)]
     provider.has = {a.path: _png(seed=1) for a in nobody} | {"football/players/900.png": _png(seed=2), "football/players/901.png": _png(seed=1), "football/teams/1.png": _png(seed=1)}
     done = one_pass((3, [*nobody[:-1], Address("players", "900")]))
@@ -534,6 +536,16 @@ def test_the_same_picture_for_forty_is_a_picture_of_none(tmp_path: Path, provide
     assert done.drawings == 2 and done.saved == 0 and _files(tmp_path) == {"football/players/900.png"}, "from then on it is known at once, whoever it is for"
     provider.has[nobody[0].path] = _png(seed=3)
     assert one_pass(after=book.AGAIN["players"]).saved == 1 and "football/players/1.png" in _files(tmp_path), "the day he has his own photo, it comes"
+
+
+def test_a_drawing_that_is_known_is_never_shown(tmp_path: Path, provider: Provider, one_pass: Pass, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert len(set(book.KNOWN)) == len(book.KNOWN) and all(re.fullmatch("[0-9a-f]{64}", sha) for sha in book.KNOWN)
+    provider.has = {f"football/teams/{n}.png": _png(seed=n % 3) for n in range(1, 7)}
+    assert one_pass((1, _teams(1, 2, 3))).saved == 3
+    monkeypatch.setattr(book, "KNOWN", (hashlib.sha256(_png(seed=1)).hexdigest(),))  # somebody looked at it afterwards
+    done = one_pass((1, _teams(4, 5, 6)))
+    assert done.saved == 2 and done.drawings == 2, "the new one is not saved, and the one there was leaves"
+    assert _files(tmp_path) == {f"football/teams/{n}.png" for n in (2, 3, 5, 6)}
 
 
 @pytest.mark.parametrize(("status", "says", "rests"), [(429, "120", 120), (429, "5", 60), (429, "9999999", book.DAY), (403, "", mirror.REST), (429, "Wed, 21 Oct 2026 07:28:00 GMT", mirror.REST)])

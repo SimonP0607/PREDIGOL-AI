@@ -468,8 +468,8 @@ página. Ahora salen de aquí (decisión del dueño, 23-dic-2026).
 * **Ningún lector puede hacer que este servidor llame al proveedor.** Si el proveedor pide parar, se para una hora o lo que él diga.
 * **No se guarda lo que llega sin mirarlo.** Un PNG se vuelve a escribir con los mismos píxeles, el nombre de su autor si lo trae y nada más, y pesa la mitad. Un GIF pasa a PNG. Un
   JPEG se queda como es, sin lo que venga detrás de su final. Lo que no es una imagen se rechaza.
-* **Lo que no hay es un 404, y la página pone las iniciales.** También los dibujos de relleno del proveedor («NO PHOTO YET», la silueta gris): los reconoce porque son iguales para
-  cuarenta o más.
+* **Lo que no hay es un 404, y la página pone las iniciales.** También los dibujos de relleno del proveedor («NO PHOTO YET», «image not available», la silueta gris). Los que ya ha
+  mirado alguien están en una lista (`KNOWN`, en `src/fbi/images/book.py`); uno nuevo se reconoce porque es igual para treinta o más.
 * **Solo hay cinco formas de dirección:** `/media/football/{teams,leagues,players,coachs}/N.png` y `/media/flags/cc.svg`. No piden sesión, y en el registro de Caddy no se escriben.
 * **Los ficheros los lee un contenedor que no tiene nada más** (`media`): ni claves, ni certificado, ni dónde escribir. Un servidor de ficheros sigue los enlaces a donde lleven, y
   esa carpeta la escribe el worker, que es quien más lee de fuera. Si se para, el sitio sigue y salen iniciales.
@@ -479,7 +479,8 @@ docker exec predigol-worker python -m scripts.image_mirror status     cuántas h
 ```
 
 Cada pasada deja su fila en el libro (`raw.ingestion_runs`, trabajo `image_mirror`). Para dejar de bajar, `FBI_IMAGE_MIRROR=0`: las que hay se siguen viendo. Para empezar de
-cero, se vacía `/srv/predigol/media`.
+cero, se vacía `/srv/predigol/media`; esa primera carga puede ir más deprisa a mano (`run --per-second 4`; más de cinco
+no se puede). Mientras corre, las pasadas del worker ven que ya hay una y se van.
 
 ### La cuenta de diagnóstico (`predigol-diag`, SEG-025)
 

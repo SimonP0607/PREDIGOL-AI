@@ -25,8 +25,23 @@ AGAIN: Final = {"leagues": 7 * DAY, "teams": 7 * DAY, "players": 30 * DAY, "coac
 FIRST_WAIT: Final = 3_600
 LAST_WAIT: Final = 7 * DAY
 """After a failure: an hour, and twice as much each time up to a week."""
-SAME_FOR: Final = 40
-"""One picture for this many clubs, players or coaches is a picture of none of them. The most that share one of their own are the teams of one federation, about fifteen."""
+SAME_FOR: Final = 30
+"""One picture for this many clubs, players or coaches is a picture of none of them. The most that share one of their own are the teams of one federation: twelve, among the 12,260
+clubs of the first load."""
+KNOWN: Final = (
+    "72f0bbb253ab54961cd5d66148e55aceb3e6bc9823da43e57a6e0812e5427430",  # a camera, «image not available»
+    "7670cc2d08b0b4a846ac6ec076c99d3767c4d2b9322e2d31cd05871422ddbbda",
+    "78e6132b4b2566fbab177137480d0f883aee9c2370bd9a668787263c1a2d9138",  # «OFFICIAL LOGO SOON»
+    "9f8004a0b4a645c2061f82ebf7ede6520830c071eb2ca9a37fa3f150d53bef11",
+    "42c386bde12e5a356baa0c95d7144dded2a3b464bca64dcc7aeea7d4883d7dcf",
+    "9639475b76fd1468234969bd36b3cbf516fb8b49d27c1008c516962d1a6ce8d7",
+    "a2cea5dc38d2802f6f45317809cba250357b375cd3ba0373754fa9b4938f453b",  # a grey shield
+    "b602abdd01273f6dd29855a6aed585747243148768da4a5a54e3cebd9989fd36",
+    "575e4487e3942dd820fe682e8b81f9c59b0b0d60265433ce5bd1884db4004035",  # a grey figure, «NO PHOTO YET»
+    "2ff7d52a628fce5d954c58480dde4e47396db4bb405b7b7d6a6567134bf86422",  # a grey figure in a circle
+)
+"""The provider's drawings that somebody has looked at, by the digest of the file: the same drawing comes in several. These are known from the first one on, and also when they are
+few; the others, by ``SAME_FOR``."""
 
 _SCHEMA: Final = """
 CREATE TABLE IF NOT EXISTS image (
@@ -66,6 +81,7 @@ class Book:
         self._db.execute("PRAGMA journal_mode = WAL")
         self._db.execute("PRAGMA synchronous = NORMAL")
         self._db.executescript(_SCHEMA)
+        self._db.executemany("INSERT OR IGNORE INTO drawing (sha) VALUES (?)", [(sha,) for sha in KNOWN])
 
     def close(self) -> None:
         self._db.close()
@@ -127,8 +143,10 @@ class Book:
         return self._db.execute("SELECT 1 FROM drawing WHERE sha = ?", (sha,)).fetchone() is not None
 
     def new_drawings(self) -> list[str]:
-        """The files of a picture that turned out to be the same for too many: they are not given out from now on, and whoever calls takes them off the disk."""
-        found = [sha for (sha,) in self._db.execute("SELECT sha FROM image WHERE state = 'here' AND kind <> ? GROUP BY sha HAVING count(*) >= ?", (FLAGS, SAME_FOR))]
+        """The files of a picture that turned out to be the same for too many, or that is known since it was saved: they are not given out from now on, and whoever calls takes them
+        off the disk."""
+        found = [sha for (sha,) in self._db.execute("SELECT sha FROM image WHERE state = 'here' AND kind <> ? GROUP BY sha HAVING count(*) >= ? OR sha IN (SELECT sha FROM drawing)",
+                                                    (FLAGS, SAME_FOR))]
         files: list[str] = []
         self._db.execute("BEGIN")
         for sha in found:
