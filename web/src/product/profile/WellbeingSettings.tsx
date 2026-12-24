@@ -4,7 +4,7 @@
  * that are a price are refused for them. A running pause runs to its date and nobody can end it before, so a tap only asks: the date and
  * that it cannot be shortened are read before «Sí, pausar» (FE-011). Nothing is drawn while the owner has not opened the choice.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { LiveApiError, v1 } from "@/lib/api/v1/client";
 import { buttonVariants } from "@/components/ui/button";
@@ -18,6 +18,9 @@ const PAUSES = [1, 7, 30] as const;
 type Days = (typeof PAUSES)[number];
 const DAY_MS = 86_400_000;
 
+/** The question comes out from under a phone's bar, once, when it appears (one function, so a redraw does not repeat it). */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "nearest" });
+
 /** The choices, or nothing while the owner has not opened them. */
 export function WellbeingSettings() {
   return useWellbeing().available ? <WellbeingForm /> : null;
@@ -30,6 +33,11 @@ function WellbeingForm() {
   const [error, setError] = useState<string | null>(null);
   const [asked, setAsked] = useState<{ days: Days; until: string } | null>(null);
   const paused = w.pausedUntil !== null;
+  // «Cancelar» goes with the question: the keyboard goes back to the button that asked
+  const from = useRef<HTMLButtonElement | null>(null);
+  // a running pause is only offered what makes it longer: the server refuses the rest
+  const ends = w.pausedUntil === null ? 0 : Date.parse(w.pausedUntil);
+  const offered = PAUSES.filter((days) => Date.now() + days * DAY_MS > ends);
 
   async function save(body: { football_only?: boolean; pause_days?: 0 | Days }) {
     if (busy) return;
@@ -79,15 +87,16 @@ function WellbeingForm() {
           <p className="text-xs text-muted-foreground">{t("wellbeing.pauseHelp")}</p>
         )}
         <div className="flex flex-wrap gap-2">
-          {PAUSES.map((days) => (
+          {offered.map((days) => (
             <button
               key={days}
               type="button"
               disabled={busy}
               aria-pressed={asked?.days === days}
-              onClick={() =>
-                setAsked({ days, until: new Date(Date.now() + days * DAY_MS).toISOString() })
-              }
+              onClick={(e) => {
+                from.current = e.currentTarget;
+                setAsked({ days, until: new Date(Date.now() + days * DAY_MS).toISOString() });
+              }}
               data-testid={`wellbeing-pause-${days}`}
               className={cn(
                 "inline-flex min-h-11 items-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-elevated disabled:opacity-60",
@@ -111,9 +120,10 @@ function WellbeingForm() {
         </div>
         {asked ? (
           <div
+            ref={intoView}
             role="group"
             aria-label={t(paused ? "wellbeing.extend" : "wellbeing.start", { count: asked.days })}
-            className="space-y-3 rounded-lg border border-border bg-elevated/50 p-3"
+            className="scroll-mb-28 space-y-3 rounded-lg border border-border bg-elevated/50 p-3 lg:scroll-mb-6"
             data-testid="wellbeing-confirm"
           >
             <p role="status" className="text-sm">
@@ -133,7 +143,10 @@ function WellbeingForm() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => setAsked(null)}
+                onClick={() => {
+                  setAsked(null);
+                  from.current?.focus();
+                }}
                 data-testid="wellbeing-confirm-no"
                 className={buttonVariants({ variant: "secondary" })}
               >
