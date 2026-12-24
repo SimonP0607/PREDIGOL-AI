@@ -192,8 +192,26 @@ hombre lee la vista, no la tabla; uno que pregunte a una fecha pasada lee la tab
 **Siete partidos** quedan señalados por la regla 7. En cinco el proveedor tiene cambiado el orden de **los dos equipos**, no el de una lista: Athletic 0-1
 Real Sociedad (final de Copa, 3-abr-2021), Olimpia 0-1 Montréal (15-dic-2020), Mazatlán 1-2 Dallas y Pachuca–Houston (Leagues Cup, 2-ago-2023) y
 UCD–Drogheda (7-nov-2026; ganó UCD 2-1). En otro los equipos no son los que jugaron (Žilina–Trenčín, 24-may-2022) y en el último, Volcan Club 1-0 La Passe
-(10-sep-2022), las listas estaban bien y la equivocada era la del partido que servía de testigo. Los siete están contrastados con la prensa. Ese arreglo
-es del partido, no de sus listas, y va aparte.
+(10-sep-2022), las listas estaban bien y la equivocada era la del partido que servía de testigo. Los siete están contrastados con la prensa.
+
+**Ese arreglo es del partido, no de sus listas** (BE-137): `scripts.reassign_fixture_teams` pone los dos equipos que lo jugaron, el local primero, en
+`core.fixtures`. No toca el marcador, los goles, los precios ni los picks: siguen el orden que el partido tenía cuando se jugó. Solo escribe si los
+goles, tal como llegaron, dan el marcador, y si los hombres de las listas que van con esos goles son de los equipos pedidos (5 hombres y el 80 %). Deja
+una fila en `audit.data_repairs` (`fixture_teams_reassigned`) con el motivo y la fuente. Desde entonces la sincronización conserva los equipos mientras el
+proveedor repita los suyos, y lo que llegue de ese partido se archiva con los nombres que él usa. Ensayo de los seis en producción, solo lectura (24-dic-2026):
+
+| Partido | Como está | Como se jugó | Hombres que lo dicen | Orden (sin `--apply` es un ensayo) |
+|---|---|---|---|---|
+| 118562 | Real Sociedad 0-1 Athletic | Athletic 0-1 Real Sociedad | 40 de 40 | `--fixture 118562 --home 123 --away 136` |
+| 159171 | Montréal 0-1 Olimpia | Olimpia 0-1 Montréal | 40 de 40 | `--fixture 159171 --home 8623 --away 5487` |
+| 191956 | Dallas 1-2 Mazatlán | Mazatlán 1-2 Dallas | 44 de 44 | `--fixture 191956 --home 17898 --away 5470` |
+| 191957 | Houston 0-0 Pachuca (penaltis) | Pachuca 0-0 Houston | 46 de 46 | `--fixture 191957 --home 5527 --away 5473` |
+| 201849 | Sereď 0-2 Žilina | Žilina 0-2 Trenčín | 39 de 39 | `--fixture 201849 --home 5730 --away 5723` |
+| 4568492 | UCD 1-2 Drogheda | Drogheda 1-2 UCD | 19 de 19 | `--fixture 4568492 --home 5790 --away 11649` |
+
+Cada una lleva además `--reason` y `--source`. En la última las estadísticas de los jugadores no guardaron el orden de los goles: al poner los equipos en
+su sitio, la regla 4 les da la vuelta en su siguiente pasada. Los documentos de una temporada pasada y las valoraciones calculadas con los equipos
+cambiados los rehace su propio trabajo.
 
 ## Cómo corre
 

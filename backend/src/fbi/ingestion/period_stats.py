@@ -37,6 +37,7 @@ from fbi.core.clock import now
 from fbi.core.errors import CircuitOpenError, ProviderError, QuotaExhaustedError
 from fbi.core.period_rules import MIN_SAMPLE, decide, gate
 from fbi.ingestion.ledger import RunCounters, RunLedger
+from fbi.ingestion.match_teams import AS_THE_PROVIDER_NAMES_THEM
 from fbi.providers.api_football.period_stats import (
     PERIOD_STAT_COLUMNS,
     PERIODS,
@@ -238,7 +239,7 @@ SELECT f.id AS fixture_id, f.provider_fixture_id, f.kickoff_at, cs.competition_i
   FROM core.fixtures f
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
   JOIN core.competitions c ON c.id = cs.competition_id
-  JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
+""" + AS_THE_PROVIDER_NAMES_THEM + """
  WHERE f.status_group = 'finished' AND c.is_tracked
    AND f.kickoff_at >= %(since)s AND f.kickoff_at <= %(until)s
    AND (f.competition_season_id IN (SELECT season_id FROM ab)
@@ -410,7 +411,7 @@ SELECT DISTINCT ON (f.id) f.id AS fixture_id, f.provider_fixture_id, th.provider
        ta.provider_team_id AS away_provider_id, p.hash, p.file_path, p.fetched_at, p.run_id
   FROM raw.ingestion_payloads p
   JOIN core.fixtures f ON f.provider_fixture_id = (p.params->>'fixture')::bigint
-  JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
+""" + AS_THE_PROVIDER_NAMES_THEM + """
  WHERE p.endpoint = %(endpoint)s AND p.params->>'half' = 'true' AND p.params->>'fixture' ~ '^[0-9]+$'
    AND NOT EXISTS (SELECT 1 FROM core.fixture_period_asks a WHERE a.fixture_id = f.id)
  ORDER BY f.id, p.fetched_at DESC
