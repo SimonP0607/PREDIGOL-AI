@@ -21,7 +21,7 @@ const LABEL = "text-label text-subtle-foreground";
 
 export function Field({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <div className={LABEL}>{label}</div>
       {children}
     </div>
@@ -254,7 +254,7 @@ export function OddsInput({
       placeholder={placeholder}
       onChange={(e) => onChange(e.target.value)}
       data-testid={testId}
-      className={cn(FIELD, "w-24", invalid && "border-negative/60")}
+      className={cn(FIELD, "w-24 min-w-0", invalid && "border-negative/60")}
     />
   );
 }
