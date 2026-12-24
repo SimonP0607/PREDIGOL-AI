@@ -4,8 +4,11 @@
  * component's memory while it is on screen - never in the query cache, the address or the browser's storage - and nothing can show it
  * again. Making another or taking it away breaks the one a calendar already has, so both ask first. No price, pick or forecast travels
  * in it, so it is offered in «Solo fútbol» too. Nothing is drawn while FBI_CALENDAR_FEED is off.
+ *
+ * On an Android the calendar is Google's, which only takes a link from a computer's browser: it says so before the link is made, and the
+ * link is there to copy, without a button that opens nothing.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarPlus, Check, Copy } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -13,6 +16,7 @@ import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { CalendarFeedStatus } from "@/lib/api/v1/types_calendar_feed";
 import { usePmReaderSwitches } from "@/lib/auth/AuthProvider";
+import { installPlatform } from "@/lib/pwa";
 import { formatDateTime, formatDateYear } from "@/lib/time";
 import { ConfirmAction } from "@/product/shared/Confirm";
 import { ErrorState, SkeletonCards } from "@/product/shared/States";
@@ -58,6 +62,8 @@ export function CalendarFeedCard({
   const [path, setPath] = useState<string | null>(madePath);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  // the button that took the link away goes with it: the keyboard goes on from the one that makes another
+  const [revoked, setRevoked] = useState(false);
 
   async function change(what: "make" | "revoke") {
     if (busy) return;
@@ -71,6 +77,7 @@ export function CalendarFeedCard({
       } else {
         client.setQueryData(live.calendarFeed.queryKey, await v1.revokeCalendarFeed());
         setPath(null);
+        setRevoked(true);
       }
     } catch {
       setFailed(true);
@@ -122,15 +129,23 @@ export function CalendarFeedCard({
           {t("calendarfeed.noTeams")}
         </p>
       ) : (
-        <Button
-          type="button"
-          loading={busy}
-          onClick={() => void change("make")}
-          data-testid="calendar-feed-make"
-        >
-          <CalendarPlus aria-hidden />
-          {t("calendarfeed.make")}
-        </Button>
+        <>
+          <Button
+            type="button"
+            loading={busy}
+            autoFocus={revoked}
+            onClick={() => void change("make")}
+            data-testid="calendar-feed-make"
+          >
+            <CalendarPlus aria-hidden />
+            {t("calendarfeed.make")}
+          </Button>
+          {installPlatform() === "android" ? (
+            <p className="text-xs text-muted-foreground" data-testid="calendar-feed-android">
+              {t("calendarfeed.android")}
+            </p>
+          ) : null}
+        </>
       )}
       {failed ? (
         <p role="alert" className="text-sm text-negative" data-testid="calendar-feed-error">
@@ -149,13 +164,19 @@ function NewLink({ path }: { path: string }) {
       ? { origin: "", host: "" }
       : { origin: window.location.origin, host: window.location.host };
   const links = linksOf(path, at);
+  const android = installPlatform() === "android";
+  // the button that made it is gone: the keyboard and the screen reader go on from here
+  const title = useRef<HTMLParagraphElement>(null);
+  useEffect(() => title.current?.focus(), []);
   return (
     <div
       className="space-y-3 rounded-lg border border-primary/40 bg-primary-soft/40 p-3"
       data-testid="calendar-feed-link"
     >
       <div role="status" className="space-y-1">
-        <p className="text-sm font-semibold">{t("calendarfeed.ready")}</p>
+        <p ref={title} tabIndex={-1} className="text-sm font-semibold focus:outline-none">
+          {t("calendarfeed.ready")}
+        </p>
         <p className="text-xs text-muted-foreground">{t("calendarfeed.readyHelp")}</p>
       </div>
       <input
@@ -167,15 +188,17 @@ function NewLink({ path }: { path: string }) {
         className="h-11 w-full min-w-0 rounded-md border border-border bg-background px-3 font-mono text-xs"
       />
       <div className="flex flex-wrap gap-2">
-        <a
-          href={links.webcal}
-          referrerPolicy="no-referrer"
-          data-testid="calendar-feed-open"
-          className={buttonVariants({ variant: "primary" })}
-        >
-          <CalendarPlus aria-hidden />
-          {t("calendarfeed.open")}
-        </a>
+        {android ? null : (
+          <a
+            href={links.webcal}
+            referrerPolicy="no-referrer"
+            data-testid="calendar-feed-open"
+            className={buttonVariants({ variant: "primary" })}
+          >
+            <CalendarPlus aria-hidden />
+            {t("calendarfeed.open")}
+          </a>
+        )}
         <button
           type="button"
           onClick={() => {
@@ -186,7 +209,7 @@ function NewLink({ path }: { path: string }) {
             );
           }}
           data-testid="calendar-feed-copy"
-          className={buttonVariants({ variant: "secondary" })}
+          className={buttonVariants({ variant: android ? "primary" : "secondary" })}
         >
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
           {copied ? t("calendarfeed.copied") : t("calendarfeed.copy")}

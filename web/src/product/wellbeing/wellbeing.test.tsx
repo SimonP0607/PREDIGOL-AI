@@ -4,6 +4,7 @@
  * address that is a price leaves the bars and no price is drawn.
  */
 import { describe, expect, test } from "bun:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -11,6 +12,7 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { renderToStaticMarkup } from "react-dom/server";
+import { AuthContextForTests } from "@/lib/auth/AuthProvider";
 import { setLocale } from "@/lib/i18n";
 import { OddsPill } from "@/product/shared/Bits";
 import { WellbeingSettings } from "@/product/profile/WellbeingSettings";
@@ -71,6 +73,26 @@ describe("what is drawn", () => {
 
   test("the settings draw nothing while the owner has not opened the choice", () => {
     expect(renderToStaticMarkup(<WellbeingSettings />)).toBe("");
+  });
+
+  test("a running pause is only offered what makes it longer", () => {
+    const offered = (left: number | null) => {
+      const paused_until =
+        left === null ? null : new Date(Date.now() + left * 86_400_000).toISOString();
+      const user = { wellbeing: { available: true, active: left !== null, paused_until } };
+      const html = renderToStaticMarkup(
+        <QueryClientProvider client={new QueryClient()}>
+          <AuthContextForTests.Provider value={{ user } as never}>
+            <WellbeingSettings />
+          </AuthContextForTests.Provider>
+        </QueryClientProvider>,
+      );
+      return [...html.matchAll(/data-testid="wellbeing-pause-(\d+)"/g)].map((m) => Number(m[1]));
+    };
+    expect(offered(null)).toEqual([1, 7, 30]);
+    expect(offered(0.5)).toEqual([1, 7, 30]);
+    expect(offered(6.5)).toEqual([7, 30]);
+    expect(offered(29)).toEqual([30]);
   });
 
   test("the page says why, and where football and the choice are", async () => {

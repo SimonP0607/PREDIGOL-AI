@@ -97,6 +97,28 @@ describe("FE-012 · the calendar of the followed teams", () => {
     });
   });
 
+  test("on an Android it says first that Google takes a link from a computer, and offers no button that opens nothing", async () => {
+    const own = Object.getOwnPropertyDescriptor(navigator, "userAgent");
+    const value = "Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/143.0.0.0 Mobile Safari/537.36";
+    const before = <CalendarFeedCard status={none} />;
+    const after = <CalendarFeedCard status={active} madePath={PATH} />;
+    expect(await renderPage(before, () => {})).not.toContain("calendar-feed-android");
+    Object.defineProperty(navigator, "userAgent", { value, configurable: true });
+    try {
+      const html = await renderPage(before, () => {});
+      expect(html).toContain('data-testid="calendar-feed-make"');
+      expect(words(html)).toContain(
+        "Google Calendar solo deja añadir un enlace desde un computador.",
+      );
+      const made = await renderPage(after, () => {});
+      expect(made).toContain('data-testid="calendar-feed-copy"');
+      expect(made).not.toMatch(/calendar-feed-open|webcal:/);
+    } finally {
+      if (own) Object.defineProperty(navigator, "userAgent", own);
+      else delete (navigator as { userAgent?: string }).userAgent;
+    }
+  });
+
   test("the secret is kept nowhere: not in the query cache, the address or the browser's storage", async () => {
     const code = readFileSync(new URL("./CalendarFeed.tsx", import.meta.url), "utf8").replace(
       /\/\*[\s\S]*?\*\//g,
