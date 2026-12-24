@@ -10,7 +10,14 @@
  * 1024 px) it is a menu under «Más». The list itself (MoreList) takes everything it shows as props, so it renders
  * without a session or a router's state.
  */
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ChevronDown,
@@ -146,22 +153,26 @@ export function UnreadDot({ label = "nav.unread" }: { label?: string }) {
   );
 }
 
-/** The account at the head of «Más» (UX-251, decision C-03): the initials, the name and the state in words; it opens Perfil. Never the e-mail. */
+/**
+ * The account at the head of «Más» (UX-251, decision C-03): the initials, the name and the state in words; it opens Perfil. Never the e-mail.
+ * In the desk's menu it is one more item: what the menu gives it (its role, its place in the arrows) goes to the link (UX-441).
+ */
 export function AccountHeader({
   name,
   state,
   onPick,
   className,
-}: {
+  ...item
+}: Omit<ComponentProps<"a">, "href" | "children"> & {
   name: string;
   state: string;
   onPick?: () => void;
-  className?: string;
 }) {
   return (
     <Link
-      to="/profile"
       onClick={onPick}
+      {...(item as object)}
+      to="/profile"
       data-testid="more-account"
       className={cn(
         "flex min-h-14 items-center gap-3 rounded-lg px-3 py-2 hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",

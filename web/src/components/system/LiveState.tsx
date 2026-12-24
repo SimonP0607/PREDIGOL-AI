@@ -135,7 +135,7 @@ export function ApiErrorNotice({
             onClick={onRetry}
             disabled={retrying}
             data-testid="api-error-retry"
-            className="mt-2 inline-flex min-h-8 items-center rounded-md border border-border-strong px-3 text-xs font-medium text-foreground hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            className="mt-2 inline-flex min-h-8 pointer-coarse:min-h-11 items-center rounded-md border border-border-strong px-3 text-xs font-medium text-foreground hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
           >
             {retrying ? t("admin.state.retrying") : t("admin.state.retry")}
           </button>

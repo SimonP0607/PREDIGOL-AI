@@ -93,7 +93,7 @@ export function Completeness({
                 key={s}
                 className={cn(
                   "flex items-center gap-1.5",
-                  on ? "text-foreground" : "text-subtle-foreground",
+                  on ? "text-foreground" : "text-muted-foreground",
                 )}
               >
                 {on ? (

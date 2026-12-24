@@ -245,7 +245,7 @@ export function DailyItemCard({
             search={search}
             onClick={open}
             data-testid="pick-more"
-            className="inline-flex min-h-9 items-center rounded-lg border border-border-strong px-3 text-xs font-semibold hover:bg-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="inline-flex min-h-9 items-center rounded-lg border border-border-strong px-3 pointer-coarse:min-h-11 text-xs font-semibold hover:bg-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             {t("records.slip.openMatch")}
           </Link>

@@ -104,7 +104,7 @@ export function SquadTable({
                 onClick={() => setCol(c)}
                 data-testid={`squad-sort-${c}`}
                 className={cn(
-                  "inline-flex min-h-9 w-full items-center justify-end gap-0.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11",
+                  "relative inline-flex min-h-9 w-full items-center justify-end gap-0.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11",
                   col === c && "font-semibold text-foreground",
                 )}
               >
