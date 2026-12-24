@@ -20,6 +20,7 @@ import { Card, EmptyState, ErrorState, SkeletonBlock, LoadingBlock } from "@/pro
 import { buttonVariants } from "@/components/ui/button";
 import type { MatchCtx, TabKey } from "./context";
 import { MatchHeader } from "./MatchHeader";
+import { ShareMatch } from "./ShareMatch";
 import { ReportWrongData } from "@/product/support/ReportWrongData";
 import { liveSnapshot, matchPhase, shownScore } from "./model";
 import { SummaryTab } from "./SummaryTab";
@@ -382,6 +383,7 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
               {t("match.tabs.advanced")}
             </button>
           ) : null}
+          <ShareMatch id={ctx.match.id} name={`${ctx.match.home.name} – ${ctx.match.away.name}`} />
           <GuideButton guide="match" />
         </div>
       </div>

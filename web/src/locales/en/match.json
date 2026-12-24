@@ -1,5 +1,10 @@
 {
   "back": "Matches",
+  "share": {
+    "button": "Share",
+    "copied": "Link copied",
+    "aria": "Share this match"
+  },
   "title": "{home} vs {away}",
   "notFound": {
     "title": "Match not found",
