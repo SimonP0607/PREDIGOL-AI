@@ -22,6 +22,7 @@ import { CompetitionLogo, CountryFlag, TeamLogo } from "@/components/football/Lo
 import { live } from "@/lib/api/v1/queries";
 import type { BookmakerBadge, PlayerBadge } from "@/lib/api/v1/types_favorites";
 import type { CompetitionBadge, TeamBadge } from "@/lib/api/v1/types_product";
+import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { useCountryAliases } from "@/lib/i18n/useCountryAliases";
 import { fieldVariants } from "@/components/ui/field";
@@ -166,6 +167,7 @@ export function nearLimit(choice: Choice, limits: Limits): boolean {
 
 /** The reader's choice: chips that remove with a tap, the counts against the limits. */
 function Chosen({ choice, limits, onChange }: Props) {
+  const noPrices = useNoPrices();
   const noneYet = choice.leagues.length + choice.teams.length === 0;
   const any =
     choice.leagues.length + choice.players.length + choice.markets.length + choice.catalog.length >
@@ -252,7 +254,7 @@ function Chosen({ choice, limits, onChange }: Props) {
               </button>
             </li>
           ))}
-          {choice.markets.map((m) => (
+          {(noPrices ? [] : choice.markets).map((m) => (
             <li key={`m${m}`} className="max-w-full">
               <button
                 type="button"
@@ -638,6 +640,7 @@ export function FavoritesPicker({ choice, limits, onChange }: Props) {
   const [text, setText] = useState("");
   const q = text.trim();
   const settled = useDebounced(q, 300);
+  const noPrices = useNoPrices();
   const options = useQuery(live.favoriteOptions(""));
   const search = useFavoriteSearch(options.data?.leagues ?? [], q, settled);
   const searching = searchable(q) && options.data !== undefined;
@@ -702,9 +705,10 @@ export function FavoritesPicker({ choice, limits, onChange }: Props) {
           />
         )}
       </div>
-      {/* «Mercados que lees» is a block of its own, after what the search found */}
-      <MarketToggles choice={choice} limits={limits} onChange={onChange} />
-      {choice.books !== undefined ? (
+      {/* «Mercados que lees» is a block of its own, after what the search found. In «solo fútbol» or a pause (PM-14-07) the markets
+          and the houses are not offered; the ones already chosen stay in the choice and are saved with it. */}
+      {noPrices ? null : <MarketToggles choice={choice} limits={limits} onChange={onChange} />}
+      {choice.books !== undefined && !noPrices ? (
         <BookToggles
           choice={choice}
           limits={limits}

@@ -6,6 +6,7 @@
  */
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
+import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { formatTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -93,6 +94,9 @@ export function HomeHero({
   updatedAt?: number | undefined;
   className?: string;
 }) {
+  // «solo fútbol» or a pause (PM-14-07): it counts the day's picks - also the ones read before the reader chose the mode
+  const noPrices = useNoPrices();
+  if (noPrices) return null;
   const line = heroLine(facts);
   const figures = heroFigures(facts);
   const none = facts.picks === 0;

@@ -20,7 +20,7 @@ import type {
   Explanation,
   SlipLegBody,
 } from "@/lib/api/v1/types_explain";
-import { useAuth, usePreviewParam } from "@/lib/auth/AuthProvider";
+import { useAuth, useNoPrices, usePreviewParam } from "@/lib/auth/AuthProvider";
 import { GLOSSARY_PATH, isTerm } from "@/lib/glossary";
 import { t } from "@/lib/i18n";
 import { track } from "@/lib/track";
@@ -121,6 +121,7 @@ function ExplainContent({
   onClose,
 }: ExplainTarget & { onClose: () => void }) {
   const [intent, setIntent] = useState<ExplainIntent | null>(null);
+  const noPrices = useNoPrices();
   const report = useReportProblem();
   return (
     <div className="space-y-4">
@@ -134,18 +135,21 @@ function ExplainContent({
         <div className="space-y-3">
           <p className="text-sm font-medium">{t("explain.choose")}</p>
           <ul className="space-y-2" data-testid="explain-questions">
-            {QUESTIONS[entity].map((q) => (
-              <li key={q}>
-                <button
-                  type="button"
-                  data-testid={`explain-q-${q}`}
-                  onClick={() => setIntent(q)}
-                  className="tap-y flex min-h-11 w-full items-center rounded-lg border border-border px-3 text-left text-sm font-medium hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {questionText(entity, q)}
-                </button>
-              </li>
-            ))}
+            {/* «solo fútbol» or a pause (PM-14-07): why a match has no pick is about the picks; the forecast and its risks stay */}
+            {QUESTIONS[entity]
+              .filter((q) => !(noPrices && q === "no_pick"))
+              .map((q) => (
+                <li key={q}>
+                  <button
+                    type="button"
+                    data-testid={`explain-q-${q}`}
+                    onClick={() => setIntent(q)}
+                    className="tap-y flex min-h-11 w-full items-center rounded-lg border border-border px-3 text-left text-sm font-medium hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {questionText(entity, q)}
+                  </button>
+                </li>
+              ))}
           </ul>
           {report.available ? (
             <OtherQuestion

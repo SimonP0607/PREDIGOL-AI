@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Segmented } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
 import type { PreferencesIn } from "@/lib/api/v1/types_auth";
-import { useAuth, useUxFixSwitches } from "@/lib/auth/AuthProvider";
+import { useAuth, useNoPrices, useUxFixSwitches } from "@/lib/auth/AuthProvider";
 import { DEFAULT_DISPLAY, type Display } from "@/lib/display";
 import { t } from "@/lib/i18n";
 import { formatOdds } from "@/lib/i18n/format";
@@ -19,6 +19,7 @@ export function DisplaySettings() {
   const auth = useAuth();
   // One Inicio for everyone (AP-I01): «Inicio por defecto» is withdrawn; the column display.home_default stays in the database.
   const { homeUnified } = useUxFixSwitches();
+  const noPrices = useNoPrices();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const shown: Display = { ...DEFAULT_DISPLAY, ...(auth.user?.display ?? {}) };
@@ -51,22 +52,25 @@ export function DisplaySettings() {
           ]}
         />
       </div>
-      <div className="space-y-2">
-        <p className="text-sm font-medium">{t("profile.display.odds")}</p>
-        {/* sheet U03: a card per way of writing a price, the same price beside each */}
-        <RadioCards<Display["odds_format"]>
-          value={shown.odds_format}
-          onChange={(v) => void save({ odds_format: v })}
-          label={t("profile.display.odds")}
-          testId="display-odds"
-          options={(["decimal", "american", "fractional"] as const).map((f) => ({
-            value: f,
-            title: t(`profile.display.odds${f[0]!.toUpperCase()}${f.slice(1)}`),
-            aside: <span data-testid={`display-odds-example-${f}`}>{formatOdds(2.05, f)}</span>,
-          }))}
-        />
-        <p className="text-xs text-muted-foreground">{t("profile.display.oddsHelp")}</p>
-      </div>
+      {/* «solo fútbol» or a pause (PM-14-07): no price is written, so there is no way of writing it to choose */}
+      {noPrices ? null : (
+        <div className="space-y-2">
+          <p className="text-sm font-medium">{t("profile.display.odds")}</p>
+          {/* sheet U03: a card per way of writing a price, the same price beside each */}
+          <RadioCards<Display["odds_format"]>
+            value={shown.odds_format}
+            onChange={(v) => void save({ odds_format: v })}
+            label={t("profile.display.odds")}
+            testId="display-odds"
+            options={(["decimal", "american", "fractional"] as const).map((f) => ({
+              value: f,
+              title: t(`profile.display.odds${f[0]!.toUpperCase()}${f.slice(1)}`),
+              aside: <span data-testid={`display-odds-example-${f}`}>{formatOdds(2.05, f)}</span>,
+            }))}
+          />
+          <p className="text-xs text-muted-foreground">{t("profile.display.oddsHelp")}</p>
+        </div>
+      )}
       {homeUnified ? null : (
         <div className="space-y-2">
           <p className="text-sm font-medium">{t("profile.display.home")}</p>

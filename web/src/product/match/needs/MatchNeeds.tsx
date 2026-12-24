@@ -4,6 +4,7 @@
  * words are asked for when the reading brings it.
  */
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
+import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { prefersReducedMotion } from "@/product/shared/motion";
 import { useReading } from "@/product/reading/useReading";
 import { LoadingBlock } from "@/product/shared/States";
@@ -44,6 +45,7 @@ function Accounts({ fixtureId, children }: { fixtureId: string; children: ReactN
 }
 
 export function MatchNeeds({ ctx, lead = false }: { ctx: MatchCtx; lead?: boolean }) {
+  const noPrices = useNoPrices();
   const reading = useReading(ctx);
   const needs = reading.status === "success" ? reading.envelope.data?.combinations : null;
   if (!needs || !(needs.home ?? needs.away)) return null;
@@ -52,10 +54,14 @@ export function MatchNeeds({ ctx, lead = false }: { ctx: MatchCtx; lead?: boolea
       {lead ? (
         <Lead
           needs={needs}
-          onMore={() => {
-            asked = ctx.fixtureId;
-            ctx.goTo("analysis");
-          }}
+          onMore={
+            noPrices
+              ? undefined
+              : () => {
+                  asked = ctx.fixtureId;
+                  ctx.goTo("analysis");
+                }
+          }
         />
       ) : (
         <Accounts fixtureId={ctx.fixtureId}>

@@ -11,7 +11,7 @@ import { Bell, CalendarClock, CheckCheck, ListChecks, ShieldCheck, Trophy } from
 import { buttonVariants } from "@/components/ui/button";
 import { v1 } from "@/lib/api/v1/client";
 import type { InboxCategory, InboxFilter, InboxItem } from "@/lib/api/v1/types_inbox";
-import { useAuth } from "@/lib/auth/AuthProvider";
+import { useAuth, useNoPrices } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { formatRelative } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -79,6 +79,8 @@ function Notice({ item, onOpen }: { item: InboxItem; onOpen: (id: number) => voi
 
 export function InboxPage() {
   const open = useAuth().user?.inbox === true;
+  // «solo fútbol» or a pause (PM-14-07): the API leaves out the notices about picks, and this their chip
+  const noPrices = useNoPrices();
   const qc = useQueryClient();
   const [filter, setFilter] = useState<InboxFilter>("all");
   const [busy, setBusy] = useState(false);
@@ -120,7 +122,7 @@ export function InboxPage() {
               className="scroll-strip -mx-1 flex min-w-0 gap-2 px-1 py-1"
               data-testid="inbox-filters"
             >
-              {FILTERS.map((f) => (
+              {FILTERS.filter((f) => !(noPrices && f === "picks")).map((f) => (
                 <button
                   key={f}
                   type="button"
