@@ -57,13 +57,13 @@ describe("TeamName and CompetitionTag", () => {
 
   test("UX-430: in a table under 340 px the crest gives its room to the name, and only where it is asked to", () => {
     const table = renderToStaticMarkup(<TeamName name="Middlesbrough" logo={null} wrap yields />);
-    expect(table).toContain("max-[339px]:[&amp;&gt;:first-child]:hidden");
+    expect(table).toContain("max-[359px]:[&amp;&gt;:first-child]:hidden");
     // what goes is the crest: the name is the second of the two
     expect(table.indexOf("data-logo-fallback")).toBeLessThan(
       table.indexOf('data-testid="team-name"'),
     );
     const card = renderToStaticMarkup(<TeamName name="Middlesbrough" logo={null} wrap />);
-    expect(card).not.toContain("max-[339px]");
+    expect(card).not.toContain("max-[359px]");
   });
 
   test("a competition's name is whole ('UEFA Champions Le…' at 320 px was not)", () => {

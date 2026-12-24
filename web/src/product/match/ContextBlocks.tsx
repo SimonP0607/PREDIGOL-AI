@@ -134,7 +134,7 @@ function FormBody({ ctx }: { ctx: MatchCtx }) {
                     className="text-sm"
                   />
                   {withGoals.length > 0 ? (
-                    <p className="mt-0.5 pl-[30px] text-caption text-muted-foreground max-[339px]:pl-0">
+                    <p className="mt-0.5 pl-[30px] text-caption text-muted-foreground max-[359px]:pl-0">
                       {t("match.form.goals", { scored: gf, conceded: ga })}
                     </p>
                   ) : null}
@@ -382,7 +382,7 @@ function StandingsTable({
                     size={20}
                     wrap
                     yields
-                    className="min-w-0"
+                    className="min-w-0 max-[359px]:text-xs"
                   />
                 </td>
                 <td className="numeric py-2 text-right text-muted-foreground">{s.played}</td>
