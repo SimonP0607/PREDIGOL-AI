@@ -16,9 +16,14 @@ Row = dict[str, Any]
 Conn = psycopg.Connection[Any]
 
 
-def fetch_all(conn: Conn, sql: str, params: dict[str, Any] | tuple[Any, ...] | None = None) -> list[Row]:
+def fetch_all(conn: Conn, sql: str, params: dict[str, Any] | tuple[Any, ...] | None = None, *, prepare: bool | None = None) -> list[Row]:
+    """``prepare=False`` for a list with filters a request may leave out (``%(q)s IS NULL OR ...``): psycopg prepares a statement run five
+    times on one connection, and PostgreSQL may then plan it once for every value, for the few rows of a filter that is not there."""
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(sql, params)
+        if prepare is None:
+            cur.execute(sql, params)
+        else:
+            cur.execute(sql, params, prepare=prepare)
         return [dict(r) for r in cur.fetchall()]
 
 

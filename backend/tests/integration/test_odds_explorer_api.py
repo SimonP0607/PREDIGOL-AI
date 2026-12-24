@@ -214,6 +214,8 @@ def test_the_board_filters_on_the_server(world: World) -> None:
     assert by_fixture(board(c, q="juve"), world) == ["B"], "a team's name"
     assert by_fixture(board(c, q="liga uno"), world) == ["A"], "a competition's name"
     assert by_fixture(board(c, q="100%_"), world) == [], "the reader's wildcards are literal"
+    world.db.execute("UPDATE core.teams SET name = 'Atlético Sevillí' WHERE name = 'Sevilla'")
+    assert by_fixture(board(c, q="atletico sevilli"), world) == ["C"], "a name without its accents (UX-428)"
     assert by_fixture(board(c, country="Italy"), world) == ["B"]
     assert by_fixture(board(c, competition=world.competitions["C"]), world) == ["C"]
     assert by_fixture(board(c, bookmaker=11), world) == ["A", "C"], "1xBet does not quote the 1X2 of the Serie A answer"
