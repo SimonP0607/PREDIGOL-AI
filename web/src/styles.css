@@ -500,6 +500,8 @@
  * pitch's chalk and the floodlights, faded out before the content begins.
  */
 @utility surface-pitch {
+  /* the pitch is lighter than a card: a red word on its own tint («Cobertura D», a lost match) read at 4.1:1 at its top; now 4.8:1 (UX-438) */
+  --negative: oklch(0.75 0.15 22);
   border: 1px solid color-mix(in oklch, var(--color-primary) 20%, transparent);
   background-image:
     radial-gradient(

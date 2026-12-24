@@ -676,7 +676,8 @@ function CompactPrice({
           : value
             ? "border-primary/70 bg-primary/[0.06]"
             : "border-border bg-elevated/40",
-        (cell.row.state === "stale" || sel.outlier) && !inSlip && "opacity-60",
+        // at 60 % the bookmaker's name read at 3.2:1 (UX-438)
+        (cell.row.state === "stale" || sel.outlier) && !inSlip && "opacity-80",
       )}
     >
       {labelled ? (
