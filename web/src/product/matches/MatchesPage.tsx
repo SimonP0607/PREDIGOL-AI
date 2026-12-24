@@ -33,7 +33,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarX2, ChevronRight, Globe2, Layers, RadioTower, SearchX } from "lucide-react";
 import { Loading } from "@/components/system/Loading";
 import { live } from "@/lib/api/v1/queries";
-import { useAuth } from "@/lib/auth/AuthProvider";
+import { useAuth, useNoPrices } from "@/lib/auth/AuthProvider";
 import type { MatchSummary } from "@/lib/api/v1/types";
 import type { LiveMatch } from "@/lib/api/v1/types_center";
 import { t, useI18n } from "@/lib/i18n";
@@ -343,7 +343,11 @@ export function MatchesPage() {
   // every match, with the suggested a tap away; without favourites known or with personalisation off, every match.
   const scope = defaultScope(follow, view.scope, ownItems.length);
   const scoped = scope === "mine" ? ownItems : allItems;
-  const pickCount = useMemo(() => scoped.filter(rowHasPick).length, [scoped]);
+  const noPrices = useNoPrices();
+  const pickCount = useMemo(
+    () => (noPrices ? 0 : scoped.filter(rowHasPick).length),
+    [scoped, noPrices],
+  );
   const items = useMemo(() => (onlyPick ? scoped.filter(rowHasPick) : scoped), [scoped, onlyPick]);
   // A country, category or competition that does not play this day is ignored (plan Partidos, P2); the state chips
   // count with every other filter on (P3).

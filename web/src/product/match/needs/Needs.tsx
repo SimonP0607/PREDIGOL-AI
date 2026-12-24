@@ -350,7 +350,14 @@ export function NeedsBlock({ needs }: { needs: MatchCombinations }) {
 }
 
 /** The short one: the Resumen before the kick-off. What each result gives, and the way to the whole. */
-export function NeedsLead({ needs, onMore }: { needs: MatchCombinations; onMore: () => void }) {
+export function NeedsLead({
+  needs,
+  onMore,
+}: {
+  needs: MatchCombinations;
+  /** Without it, no way to the whole of it: in «solo fútbol» Análisis is closed (PM-14-07). */
+  onMore?: (() => void) | undefined;
+}) {
   const sides = sidesOf(needs);
   if (sides.length === 0) return null;
   const rows: Array<{ side: CombinationSide; body: ReactNode }> = sides.map((side) => ({
@@ -377,7 +384,7 @@ export function NeedsLead({ needs, onMore }: { needs: MatchCombinations; onMore:
             {body}
           </div>
         ))}
-        <MoreButton onClick={onMore}>{t("needs.see")}</MoreButton>
+        {onMore ? <MoreButton onClick={onMore}>{t("needs.see")}</MoreButton> : null}
       </div>
     </Block>
   );

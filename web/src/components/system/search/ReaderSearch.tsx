@@ -25,8 +25,9 @@ import {
 } from "lucide-react";
 import { Command as CommandPrimitive } from "cmdk";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { isPriceAddress } from "@/components/layout/nav";
 import { t } from "@/lib/i18n";
-import { useProfilesOpen, usePmReaderSwitches } from "@/lib/auth/AuthProvider";
+import { useNoPrices, useProfilesOpen, usePmReaderSwitches } from "@/lib/auth/AuthProvider";
 import { formatKickoff } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import {
@@ -115,6 +116,7 @@ export default function ReaderSearch({
 }) {
   const navigate = useNavigate();
   const profiles = useProfilesOpen();
+  const noPrices = useNoPrices();
   const { competitionPage } = usePmReaderSwitches();
   const [raw, setRaw] = useState("");
   const [recent, setRecent] = useState<RecentHit[]>(() => readRecent(deviceStore()));
@@ -206,7 +208,9 @@ export default function ReaderSearch({
                     </CommandPrimitive.Group>
                   ) : null}
                   <CommandPrimitive.Group heading={t("nav.search.goTo")}>
-                    {SHORTCUTS.filter((s) => news || s.to !== "/news").map((s) => (
+                    {SHORTCUTS.filter(
+                      (s) => (news || s.to !== "/news") && !(noPrices && isPriceAddress(s.to)),
+                    ).map((s) => (
                       <CommandPrimitive.Item
                         key={s.to}
                         value={`go-${s.to}`}

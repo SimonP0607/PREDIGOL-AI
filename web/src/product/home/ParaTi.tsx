@@ -15,6 +15,7 @@ import { ArrowDown, Bell, Star, Target, User, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Loading } from "@/components/system/Loading";
 import { TeamLogo } from "@/components/football/Logos";
+import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { formatKickoff, formatTime, getTimeZone, relativeDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -129,6 +130,7 @@ export const CHOOSE_CLOSED_KEY = "predigol.home.chooseClosed";
  * closed, and stays closed on this browser. It shows from the first paint and goes away once the reader's choice is read.
  */
 export function ChoosePrompt({ teams = false }: { teams?: boolean }) {
+  const noPrices = useNoPrices();
   const [closed, setClosed] = useState(false);
   useEffect(() => {
     try {
@@ -156,10 +158,12 @@ export function ChoosePrompt({ teams = false }: { teams?: boolean }) {
         <span className="font-semibold">
           {t(teams ? "home.chooseTeams.title" : "home.choose.title")}
         </span>
-        <span className="hidden text-muted-foreground sm:inline">
-          {" "}
-          · {t(teams ? "home.chooseTeams.body" : "home.choose.body")}
-        </span>
+        {noPrices ? null : (
+          <span className="hidden text-muted-foreground sm:inline">
+            {" "}
+            · {t(teams ? "home.chooseTeams.body" : "home.choose.body")}
+          </span>
+        )}
       </p>
       <Link
         to="/profile"
@@ -345,7 +349,8 @@ function CoincidenceRow({ related, item }: { related: RelatedPick; item: DailyIt
  */
 export function RelatedPicksBlock({ me, board }: { me: MeToday; board: BoardQuery }) {
   const picks = me.picks;
-  if (!picks) return null;
+  // «solo fútbol» or a pause (PM-14-07): not even that there is none
+  if (useNoPrices() || !picks) return null;
   let body: ReactNode;
   if (picks.published === 0) {
     body = <Note testId="related-none-day">{t("home.related.noDay")}</Note>;

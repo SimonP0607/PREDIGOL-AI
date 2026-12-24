@@ -10,7 +10,7 @@ import {
   LogOut,
   UserRound,
 } from "lucide-react";
-import { useAuth } from "@/lib/auth/AuthProvider";
+import { useAuth, useNoPrices } from "@/lib/auth/AuthProvider";
 import { LOCALES, t, useI18n, type Locale } from "@/lib/i18n";
 import { LOCALE_NAMES } from "@/lib/i18n/catalogs";
 import { cn } from "@/lib/utils";
@@ -111,6 +111,7 @@ export function AccountMenu({
   language?: boolean;
 }) {
   const auth = useAuth();
+  const noPrices = useNoPrices();
   const { locale } = useI18n();
   const navigate = useNavigate();
   const user = auth.user;
@@ -163,8 +164,9 @@ export function AccountMenu({
             {t("nav.glossary")}
           </Link>
         </DropdownMenuItem>
-        {/* plan UX, A12: «Cómo le va a PrediGol», once it is open to readers (the owner reviews it before) */}
-        {user.transparency || auth.showAdmin ? (
+        {/* plan UX, A12: «Cómo le va a PrediGol», once it is open to readers (the owner reviews it before): the record of the picks,
+            so not in «solo fútbol» (PM-14-07) */}
+        {(user.transparency || auth.showAdmin) && !noPrices ? (
           <DropdownMenuItem asChild>
             <Link
               to="/transparency"

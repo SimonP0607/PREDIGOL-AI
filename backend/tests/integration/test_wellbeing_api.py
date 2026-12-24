@@ -5,7 +5,7 @@ of the notices that mention a pick, and the account's anonymisation deletes the 
 from __future__ import annotations
 
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import psycopg
 import pytest
@@ -149,6 +149,28 @@ def test_the_notices_that_mention_a_pick_skip_the_readers_who_see_none(database:
         uid = user_id(conn, READER)
         other = user_id(conn, OTHER)
         assert wellbeing.hidden_prices(conn, at) == frozenset({int(uid)}) and other not in wellbeing.hidden_prices(conn, at)
+
+
+def test_the_inbox_leaves_out_the_results_of_picks_made_before_the_mode(database: str, fresh: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FBI_INBOX", "1")
+    c = client(READER)
+    at = datetime.now(UTC)
+    with psycopg.connect(database, autocommit=True) as conn:
+        for category, title in (("result", "Ganado: tu pick de A - B"), ("digest", "Hoy juegan tus equipos"), ("lineup", "Alineaciones de A - B")):
+            conn.execute("INSERT INTO customer.push_notices (user_id, category, dedup_key, title, body, url, not_before, expires_at, status, dropped) "
+                         "VALUES (%s, %s, %s, %s, 'x', '/home', %s, %s, 'dropped', 'no_device')",
+                         (user_id(conn, READER), category, f"modo:{category}", title, at - timedelta(minutes=5), at + timedelta(hours=1)))
+
+    def seen(kind: str = "all") -> tuple[set[str], int]:
+        page = c.get(f"/api/v1/me/inbox?filter={kind}").json()
+        assert page["unread"] == c.get("/api/v1/me/inbox/unread").json()["unread"], "the bell and the page say the same"
+        return {i["category"] for i in page["items"]}, page["unread"]
+
+    assert seen() == ({"result", "digest", "lineup"}, 3)
+    c.put("/api/v1/me/wellbeing", json={"football_only": True})
+    assert seen() == ({"digest", "lineup"}, 2) and seen("picks") == ({"digest"}, 2), "the day's summary is football"
+    c.put("/api/v1/me/wellbeing", json={"football_only": False})
+    assert seen()[1] == 3, "nothing was lost"
 
 
 def test_off_the_notices_ask_nobody_out(database: str, fresh: None, monkeypatch: pytest.MonkeyPatch) -> None:

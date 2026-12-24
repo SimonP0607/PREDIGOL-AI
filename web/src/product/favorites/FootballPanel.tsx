@@ -12,7 +12,7 @@ import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { FavoritesView } from "@/lib/api/v1/types_favorites";
 import { t } from "@/lib/i18n";
-import { useUxFixSwitches } from "@/lib/auth/AuthProvider";
+import { useNoPrices, useUxFixSwitches } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import { ErrorState, SkeletonCards } from "@/product/shared/States";
 import { FavoritesPicker } from "./FavoritesPicker";
@@ -155,6 +155,7 @@ function TeamBells({ view }: { view: FavoritesView }) {
 export function FootballPanel() {
   const qc = useQueryClient();
   const { myBooks } = useUxFixSwitches();
+  const noPrices = useNoPrices();
   const favorites = useQuery(live.favorites);
   const [editing, setEditing] = useState<Choice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -226,7 +227,8 @@ export function FootballPanel() {
         <div className="space-y-3">
           <Current view={view} />
           <TeamBells view={view} />
-          {myBooks ? <MyBooks view={view} /> : null}
+          {/* what the reader chose is kept, and back when the mode ends (PM-14-07) */}
+          {myBooks && !noPrices ? <MyBooks view={view} /> : null}
           {saved ? (
             <p role="status" className="text-sm text-positive" data-testid="football-saved">
               {t("onboarding.panel.saved")}

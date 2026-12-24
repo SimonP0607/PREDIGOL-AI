@@ -1,18 +1,22 @@
 /**
  * «Solo fútbol» and the voluntary pause (plan PM, PM-14-07; FBI_WELLBEING): two choices of the reader's own, in Perfil > Preferencias.
  * Both end the same way - no price, pick or parlay anywhere - and both are saved on the server (PUT /me/wellbeing), where the calls
- * that are a price are refused for them. A running pause runs to its date: the page says so before it is asked for. Nothing is drawn
- * while the owner has not opened the choice.
+ * that are a price are refused for them. A running pause runs to its date and nobody can end it before, so a tap only asks: the date and
+ * that it cannot be shortened are read before «Sí, pausar» (FE-011). Nothing is drawn while the owner has not opened the choice.
  */
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { LiveApiError, v1 } from "@/lib/api/v1/client";
+import { buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useWellbeing } from "@/lib/auth/AuthProvider";
 import { t } from "@/product/wellbeing/wellbeingText";
 import { formatDateTime } from "@/lib/time";
+import { cn } from "@/lib/utils";
 
 const PAUSES = [1, 7, 30] as const;
+type Days = (typeof PAUSES)[number];
+const DAY_MS = 86_400_000;
 
 /** The choices, or nothing while the owner has not opened them. */
 export function WellbeingSettings() {
@@ -24,12 +28,14 @@ function WellbeingForm() {
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [asked, setAsked] = useState<{ days: Days; until: string } | null>(null);
   const paused = w.pausedUntil !== null;
 
-  async function save(body: { football_only?: boolean; pause_days?: 0 | 1 | 7 | 30 }) {
+  async function save(body: { football_only?: boolean; pause_days?: 0 | Days }) {
     if (busy) return;
     setBusy(true);
     setError(null);
+    setAsked(null);
     try {
       await v1.putWellbeing(body);
       await client.invalidateQueries({ queryKey: ["auth", "me"] });
@@ -78,11 +84,17 @@ function WellbeingForm() {
               key={days}
               type="button"
               disabled={busy}
-              onClick={() => void save({ pause_days: days })}
+              aria-pressed={asked?.days === days}
+              onClick={() =>
+                setAsked({ days, until: new Date(Date.now() + days * DAY_MS).toISOString() })
+              }
               data-testid={`wellbeing-pause-${days}`}
-              className="inline-flex min-h-11 items-center rounded-md border border-border-strong px-3 py-2 text-sm font-medium hover:bg-elevated disabled:opacity-60"
+              className={cn(
+                "inline-flex min-h-11 items-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-elevated disabled:opacity-60",
+                asked?.days === days ? "border-primary/60 bg-primary-soft" : "border-border-strong",
+              )}
             >
-              {t(paused ? "wellbeing.extend" : "wellbeing.start", { days })}
+              {t(paused ? "wellbeing.extend" : "wellbeing.start", { count: days })}
             </button>
           ))}
           {paused && w.canLift ? (
@@ -97,6 +109,39 @@ function WellbeingForm() {
             </button>
           ) : null}
         </div>
+        {asked ? (
+          <div
+            role="group"
+            aria-label={t(paused ? "wellbeing.extend" : "wellbeing.start", { count: asked.days })}
+            className="space-y-3 rounded-lg border border-border bg-elevated/50 p-3"
+            data-testid="wellbeing-confirm"
+          >
+            <p role="status" className="text-sm">
+              {t("wellbeing.confirm", { date: formatDateTime(asked.until) })}
+              {w.canLift ? "" : ` ${t("wellbeing.noCut")}`}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void save({ pause_days: asked.days })}
+                data-testid="wellbeing-confirm-yes"
+                className={buttonVariants({ variant: "primary" })}
+              >
+                {t("wellbeing.confirmYes")}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setAsked(null)}
+                data-testid="wellbeing-confirm-no"
+                className={buttonVariants({ variant: "secondary" })}
+              >
+                {t("wellbeing.confirmNo")}
+              </button>
+            </div>
+          </div>
+        ) : null}
       </div>
       {error ? (
         <p role="alert" className="text-sm text-negative" data-testid="wellbeing-error">

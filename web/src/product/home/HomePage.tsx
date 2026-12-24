@@ -187,6 +187,7 @@ const COLUMN = "contents lg:@container lg:flex lg:min-w-0 lg:flex-col lg:gap-6 l
 
 export function HomePage() {
   const preview = usePreviewParam();
+  const noPrices = useNoPrices();
   const { user } = useAuth();
   const reader = user?.role === "USER";
   // One Inicio for everyone (AP-I01, D1): behind FBI_HOME_UNIFIED, off → Inicio as it was.
@@ -390,7 +391,7 @@ export function HomePage() {
             </aside>
           </div>
         </Layer>
-      ) : (
+      ) : noPrices ? null : (
         <p className="text-caption text-muted-foreground" data-testid="home-view-note">
           {t("home.view.mineNote")}
         </p>
