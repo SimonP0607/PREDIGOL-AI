@@ -151,6 +151,10 @@
   {
    "date": "2026-12-24",
    "reason": "IA-541: PickWhy.es es una sola frase (el argumento de más peso) y lo que pesa en contra va en full; solo cambian las descripciones de es y against"
+  },
+  {
+   "date": "2026-12-24",
+   "reason": "BE-141 (PM-05-06): each absence of a match says how long the man had not played for his team (idle: last_played_at, missed, unknown)"
   }
  ],
  "routes": {
@@ -3905,6 +3909,17 @@
        "description": "When the provider reported this absence.",
        "title": "Fetched At"
       },
+      "idle": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/IdleSpell"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "How long he had not played for the team: null when nothing tells who he is or the team has no earlier match."
+      },
       "importance": {
        "description": "IA-275 (C-13): why this absence weighs (fbi.api.services.absence_importance): a first-choice goalkeeper, the absent player with most goals of his side, a regular starter (at least half of the team's matches started). Empty without the season.",
        "items": {
@@ -4247,6 +4262,41 @@
       "weight"
      ],
      "title": "H2HMatch",
+     "type": "object"
+    },
+    "IdleSpell": {
+     "description": "BE-141 (PM-05-06): how long he had not played for this team at the kick-off, counted in its matches that we follow\n(``fbi.api.services.idle_spells``). It is about matches, not about his health: he may have been on the bench before he was out.",
+     "properties": {
+      "last_played_at": {
+       "anyOf": [
+        {
+         "format": "date-time",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The kick-off of the last match he played for the team before this one. Null: none of the ones counted (60 at most, of the last 400 days).",
+       "title": "Last Played At"
+      },
+      "missed": {
+       "description": "The team's matches since then without him, in a row; 0 when he played the last one.",
+       "title": "Missed",
+       "type": "integer"
+      },
+      "unknown": {
+       "description": "The team's matches since then that do not tell whether he played: above 0, he may have played after that day.",
+       "title": "Unknown",
+       "type": "integer"
+      }
+     },
+     "required": [
+      "last_played_at",
+      "missed",
+      "unknown"
+     ],
+     "title": "IdleSpell",
      "type": "object"
     },
     "LineupPlayer": {

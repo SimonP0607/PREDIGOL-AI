@@ -19,6 +19,7 @@ import pytest
 from fbi.api.repositories import center, profile, profiles
 from fbi.api.routers import favorites
 from fbi.api.services import (
+    idle_spells,
     match_intelligence,
     match_memory,
     me_today,
@@ -118,6 +119,7 @@ def reads(pair: Pair) -> dict[str, Read]:
         "favorites.PLAYERS_SQL": Read(favorites.PLAYERS_SQL, ([his_id],)),
         "favorites.PLAYER_SEARCH_SQL": Read(favorites.PLAYER_SEARCH_SQL, search),
         "favorites.PLAYER_INDEX_SQL": Read(favorites.PLAYER_INDEX_SQL, {"raw": f"Juan Prueba {man}", "limit": 5, "days": 40_000}),
+        "idle_spells.MATCHES_SQL": Read(idle_spells.MATCHES_SQL, {"team": pair.home, "before": now, "since": since, "limit": 5, "men": [man]}),
         "match_intelligence.LINEUPS_SQL": Read(match_intelligence.LINEUPS_SQL, one),
         "match_memory.SQL": Read(match_memory.SQL, {"at": now, "limit": 5, **dict.fromkeys(("competition", "coach", "player", "market", "model", "lo", "hi")),
                                                     "team": "%Home Club%"}, but=frozenset({L})),

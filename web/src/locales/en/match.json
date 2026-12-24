@@ -311,6 +311,15 @@
     },
     "seasonLine": "{apps} apps · {starts} starts",
     "seasonShare": "Started {starts} of {team} matches",
+    "idle": {
+      "since_one": "Has not played since {day} ({count} match)",
+      "since_other": "Has not played since {day} ({count} matches)",
+      "last": "Played the team's previous match, on {day}",
+      "known": "Last match on record: {day}",
+      "none_one": "Did not play the team's previous match",
+      "none_other": "Played none of the team's previous {count} matches",
+      "source": "How long each one has not played, counted in the team's matches."
+    },
     "source": "Absence report updated {when}.",
     "sourceNoTime": "From the latest absence report."
   },

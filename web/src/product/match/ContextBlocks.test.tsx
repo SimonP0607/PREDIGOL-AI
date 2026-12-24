@@ -15,7 +15,7 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { setLocale } from "@/lib/i18n";
-import type { H2HMatch, StandingLine, TableRow } from "@/lib/api/v1/types_center";
+import type { Absence, H2HMatch, StandingLine, TableRow } from "@/lib/api/v1/types_center";
 import type { MatchCtx } from "./context";
 import {
   AbsencesBlock,
@@ -25,6 +25,7 @@ import {
   LineupsTeaser,
   StandingsBlock,
   beforeThisMatch,
+  idleText,
   standingsState,
 } from "./ContextBlocks";
 
@@ -264,5 +265,81 @@ describe("form and head to head as they were before kick-off (UX-275)", () => {
       at(7, "2026-10-01T18:00:00Z"),
     ];
     expect(beforeThisMatch(started, rows).map((r) => r.fixture_id)).toEqual([7]);
+  });
+});
+
+describe("how long an absent player has not played for the team (BE-141)", () => {
+  const KICKOFF = "2026-12-26T15:00:00Z";
+  const idle = (last: string | null, missed: number, unknown = 0) => ({
+    last_played_at: last,
+    missed,
+    unknown,
+  });
+  const absence = (player: string, over: Partial<Absence>): Absence => ({
+    side: "home",
+    player,
+    player_id: null,
+    type: "Missing Fixture",
+    reason: "Knee Injury",
+    fetched_at: "2026-12-24T09:00:00Z",
+    ...over,
+  });
+  const page = (rows: Absence[]) =>
+    ({
+      ...ctx,
+      match: { ...ctx.match, kickoff_at: KICKOFF },
+      center: {
+        ...ctx.center,
+        data: { ...ctx.center.data, absences: { status: "ok", data: rows, reason: null } },
+      },
+    }) as unknown as MatchCtx;
+
+  test("since the last match he played, with how many he has missed", () => {
+    expect(idleText(idle("2026-11-03T18:00:00Z", 4), KICKOFF)).toBe(
+      "Sin jugar desde el 3 nov (4 partidos)",
+    );
+    expect(idleText(idle("2026-12-13T18:00:00Z", 1), KICKOFF)).toBe(
+      "Sin jugar desde el 13 dic (1 partido)",
+    );
+    expect(idleText(idle("2025-12-03T18:00:00Z", 55), KICKOFF)).toBe(
+      "Sin jugar desde el 3 dic 2025 (55 partidos)",
+    );
+  });
+
+  test("he played the last one, or none of the ones counted", () => {
+    expect(idleText(idle("2026-12-19T18:00:00Z", 0), KICKOFF)).toBe(
+      "Jugó el partido anterior del equipo, el 19 dic",
+    );
+    expect(idleText(idle(null, 37), KICKOFF)).toBe(
+      "No jugó ninguno de los 37 partidos anteriores del equipo",
+    );
+    expect(idleText(idle(null, 1), KICKOFF)).toBe("No jugó el partido anterior del equipo");
+  });
+
+  test("with a match that does not tell who played, only what is known", () => {
+    expect(idleText(idle("2026-05-09T18:00:00Z", 30, 1), KICKOFF)).toBe(
+      "Último partido que consta: 9 may",
+    );
+    expect(idleText(idle(null, 59, 1), KICKOFF)).toBeNull();
+    expect(idleText(idle(null, 0), KICKOFF)).toBeNull();
+    expect(idleText(null, KICKOFF)).toBeNull();
+    expect(idleText(undefined, undefined)).toBeNull();
+  });
+
+  test("the list says it under his name, and where it comes from", async () => {
+    const out = await html(
+      <AbsencesBlock
+        ctx={page([
+          absence("Ana", { idle: idle("2026-11-03T18:00:00Z", 4) }),
+          absence("Berta", { idle: null }),
+        ])}
+      />,
+    );
+    expect(out.match(/data-testid="absence-idle"/g)).toHaveLength(1);
+    expect(out).toContain("Sin jugar desde el 3 nov (4 partidos)");
+    expect(out).toContain("contado en los partidos de su equipo");
+    const before = await html(<AbsencesBlock ctx={page([absence("Berta", {})])} />);
+    expect(before).not.toContain("absence-idle");
+    expect(before).not.toContain("contado en los partidos de su equipo");
   });
 });
