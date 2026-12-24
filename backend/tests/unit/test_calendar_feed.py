@@ -17,6 +17,7 @@ from fbi.core.logging import redact_text
 from fbi.customer import calendar_feed as feeds
 
 AT = datetime(2026, 11, 21, 12, tzinfo=UTC)
+SITE = "https://predigolai.com"
 
 
 def test_the_secret_has_256_bits_and_only_its_hash_is_kept() -> None:
@@ -55,7 +56,7 @@ def test_a_secret_never_reaches_a_log_line() -> None:
 def ev(i: int, **kw: object) -> ics.Event:
     base: dict[str, object] = {"fixture_id": 1000 + i, "kickoff_at": AT + timedelta(days=i, hours=1), "status_short": "NS",
                                "status_group": "scheduled", "home": "Atlético Nacional", "away": "Millonarios, B; \\ «x»",
-                               "competition": "Liga BetPlay DIMAYOR", "round": "Regular Season - 18", "venue": "Atanasio Girardot",
+                               "competition": "Liga BetPlay DIMAYOR", "round": "Jornada 18", "venue": "Atanasio Girardot",
                                "city": "Medellín"}
     base.update(kw)
     return ics.Event(**base)  # type: ignore[arg-type]
@@ -100,7 +101,7 @@ def check_rfc5545(text: str) -> list[str]:
 
 
 def test_the_file_is_valid_rfc5545_with_one_event_per_match() -> None:
-    text = ics.render([ev(1), ev(2, status_short="TBD"), ev(3, status_short="PST", status_group="postponed", venue=None, city=None)], at=AT)
+    text = ics.render([ev(1), ev(2, status_short="TBD"), ev(3, status_short="PST", status_group="postponed", venue=None, city=None)], at=AT, site=SITE)
     assert check_rfc5545(text) == []
     lines = unfold(text)
     assert lines.count("BEGIN:VEVENT") == 3
@@ -108,12 +109,12 @@ def test_the_file_is_valid_rfc5545_with_one_event_per_match() -> None:
     assert [x for x in lines if x.startswith("STATUS:")] == ["STATUS:CONFIRMED", "STATUS:TENTATIVE", "STATUS:CANCELLED"]
     assert "SUMMARY:Atlético Nacional vs Millonarios\\, B\\; \\\\ «x»" in lines
     assert "LOCATION:Atanasio Girardot\\, Medellín" in lines and sum(x.startswith("LOCATION:") for x in lines) == 2
-    assert "DESCRIPTION:Liga BetPlay DIMAYOR · Regular Season - 18" in lines
+    assert "DESCRIPTION:Liga BetPlay DIMAYOR · Jornada 18" in lines
     assert "X-WR-CALNAME:PrediGol · Mis equipos" in lines and "METHOD:PUBLISH" in lines
 
 
 def test_an_empty_calendar_is_still_a_calendar() -> None:
-    text = ics.render([], at=AT)
+    text = ics.render([], at=AT, site=SITE)
     assert check_rfc5545(text) == [] and "BEGIN:VEVENT" not in text
 
 
@@ -130,6 +131,8 @@ def test_text_is_escaped_and_control_characters_dropped() -> None:
 
 
 def test_the_file_carries_nothing_but_the_fixtures() -> None:
-    text = ics.render([ev(1)], at=AT).lower()
+    text = ics.render([ev(1)], at=AT, site=SITE).lower()
+    assert re.findall(r"https?:\S*", text) == ["https://predigolai.com/matches/1001"], "one link, to the page of the match: no secret and no session in it"
+    text = text.replace("url:https://predigolai.com/matches/1001", "")
     for word in (r"cuota", r"\bodds\b", r"probab", r"\bpicks?\b", r"apuesta", r"\bbets?\b", r"%", r"https?:", r"mailto", r"@predigol\."):
         assert re.search(word, text) is None, word

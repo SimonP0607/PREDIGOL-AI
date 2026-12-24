@@ -113,7 +113,7 @@ from fbi.ai.gates import typed_visible
 from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json
 from fbi.ai.views import validated_factors
-from fbi.api.services import absence_words, market_patterns
+from fbi.api.services import absence_words, competition_words, market_patterns
 from fbi.api.services import forecast as forecast_service
 from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
@@ -612,9 +612,15 @@ class NarrativeInput:
                                          ensure_ascii=False, default=str).encode()).hexdigest()
 
     @property
+    def competitions(self) -> tuple[str, ...]:
+        """IA-549: the names the match's competition goes by in a sentence - the provider's, and the one it is told by in each language
+        (``competition_words.told``: «Copa de Escocia» of the provider's «FA Cup», «Premier League de Egipto»)."""
+        return tuple(dict.fromkeys(n for n in (self.competition, *competition_words.told(self.competition, self.country)) if n))
+
+    @property
     def names(self) -> tuple[str, ...]:
         """Every name the facts carry (teams, players, competitions): a name is never read as a number («Schalke 04»)."""
-        out = {self.home, self.away, self.competition}
+        out = {self.home, self.away, *self.competitions}
         for f in self.facts:
             for key in NAME_KEYS:
                 out.update(_names(f.params.get(key)))
@@ -4970,7 +4976,7 @@ def _venue_split_problem(whole: str, lang: str, cited: Sequence[Fact], inp: Narr
         if told is None or told == 1:
             continue  # «una victoria visitante»: one meeting, IA-471's
         if told == 0 and count is not None and (o := VENUE_WINS_OF.match(whole, m.end())) is not None:
-            marks = _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=[inp.competition])
+            marks = _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=inp.competitions)
             marks += [(r.start(), r.end(), side) for side, rx in SIDE_WORDS[lang].items() for r in rx.finditer(whole)]
             owner = next((k for a, _, k in marks if a in (o.end(), o.start("art"))), None)  # a name after «de», or "the visitors"
             if owner in ("home", "away") and count.params.get(f"{owner}_wins") == 0:
@@ -5544,7 +5550,7 @@ def _other_ground_problem(whole: str, lang: str, cited: Sequence[Fact], inp: Nar
         return None
     if any(f.code.startswith("h2h") for f in cited):
         return None
-    names = _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=[inp.competition])
+    names = _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=inp.competitions)
     roles = [(m.start(), m.end(), side) for side, rx in SIDE_WORDS[lang].items() for m in rx.finditer(whole)]
     marks = sorted(names + roles)
     count = re.compile(rf"\b{_N[lang]}\b")
@@ -7166,7 +7172,7 @@ def _tie_problem(whole: str, lang: str, cited: Sequence[Fact], inp: NarrativeInp
     if not isinstance(hg, int) or not isinstance(ag, int):
         return None
     leader = "home" if hg > ag else "away" if ag > hg else None
-    names = _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=[inp.competition])
+    names = _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=inp.competitions)
     marks = sorted(names + [(m.start(), m.end(), side) for side, rx in SIDE_WORDS[lang].items() for m in rx.finditer(whole)])
 
     def of_first_leg(at: int, end: int, *, ground: bool = False) -> bool:
@@ -7790,7 +7796,7 @@ def _meeting_run_problem(whole: str, lang: str, cited: Sequence[Fact], inp: Narr
     contradict or do not give."""
     meetings = {int(m.group(1)): f for f in cited if f.code == "h2h_meeting" and (m := MEETING_NO.fullmatch(f.ref)) is not None}
     record = next((f for f in cited if f.code == "h2h"), None)
-    marks = [x for x in _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=[inp.competition])
+    marks = [x for x in _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=inp.competitions)
              if x[2] in ("home", "away")]
     for m in MEETING_RUN_RX[lang].finditer(whole):
         if MEETING_COUNT_TAIL[lang].search(m.group("obj")) is not None or MEETING_OBJ_NOT[lang].search(m.group("obj")) is not None:
@@ -7870,7 +7876,7 @@ def _host_problem(whole: str, lang: str, inp: NarrativeInput, raw: str | None = 
     a», «visita a», «hosts», «travels to») that stands between the two sides' names; not on neutral ground."""
     if any(f.code == "match_intro" and f.params.get("neutral") is True for f in inp.facts):
         return None
-    marks = [m for m in _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=[inp.competition])
+    marks = [m for m in _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=inp.competitions)
              if m[2] in ("home", "away")]
     return_leg = inp.tie.get("kind") == "second_leg" or any(f.code == "first_leg" for f in inp.facts)
     for (at, end, first), (start, _, second) in pairwise(marks):
@@ -7977,7 +7983,7 @@ def _ground_problem(whole: str, lang: str, inp: NarrativeInput, raw: str | None 
     with a verb of today's match, and the away side told to play today on its own ground."""
     if any(f.code == "match_intro" and f.params.get("neutral") is True for f in inp.facts):
         return None
-    every = _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=[inp.competition])
+    every = _name_marks(whole, {"home": inp.home, "away": inp.away}, raw=raw, competitions=inp.competitions)
     marks = [m for m in every if m[2] == "away"]
     return_leg = inp.tie.get("kind") == "second_leg" or any(f.code == "first_leg" for f in inp.facts)
     for m in OWN_GROUND_TODAY[lang].finditer(whole):
@@ -8251,7 +8257,9 @@ def _round_problem(whole: str, lang: str, inp: NarrativeInput, *, lead: bool = T
     competition's rules name is judged by their words (``_round_by_rules_problem``)."""
     intro = next((f for f in inp.facts if f.code == "match_intro"), None)
     label, size = (intro.params.get("round") if intro is not None else None), inp.tie.get("round_size")
-    bare = whole.replace(fold(inp.competition), " ") if inp.competition else whole
+    bare = whole
+    for name in sorted(inp.competitions, key=len, reverse=True):  # IA-549: by any of the names it is told by
+        bare = bare.replace(fold(name), " ")
     if (told := round_told(inp.tie)) is not None:
         return _round_by_rules_problem(bare, lang, told, label, lead=lead)
     if not round_holds(label, size):

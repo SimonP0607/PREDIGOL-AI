@@ -22,10 +22,12 @@ from fbi.domain.market import NO_LINE
 from fbi.odds.quote_taxonomy import BetSpec
 from fbi.providers.api_football.normalize import MAX_ODDS, MIN_ODDS, _selection, _to_decimal
 
-__all__ = ["parse_odds", "parse_selection"]
+__all__ = ["parse_odds", "parse_selection", "reads_line"]
 
 MAX_SELECTION_CHARS = 60
 QUARTER = Decimal("0.25")
+HALF_LINES = "ou_half"
+"""The schema of an over/under of which only the half lines are read (bet 77): see ``reads_line``."""
 LINE_LIMIT = Decimal("1000")
 
 _WORD_LINE = re.compile(r"^(?P<word>.*\S)\s+(?P<line>[+-]?\d+(?:\.\d+)?)$")
@@ -86,6 +88,18 @@ def _lined(vocabulary: dict[str, str]) -> Callable[[BetSpec, Any], Parsed | None
     return parse
 
 
+def reads_line(spec: BetSpec, line: Decimal) -> bool:
+    """Whether a line of this bet is structured. An ``ou_half`` bet keeps only its half lines (4.5): on a whole one some bookmakers void the exact
+    number and others make it lose, and the name of the bet does not say which. The one rule for the two readings of a price: the extractor's
+    (``parse_selection``) and the current-price book's (``fbi.odds.book_catalog``)."""
+    return spec.schema != HALF_LINES or abs(line) % 1 == Decimal("0.5")
+
+
+def _half_lines(spec: BetSpec, value: Any) -> Parsed | None:
+    parsed = _lined(_OU)(spec, value)
+    return parsed if parsed is not None and reads_line(spec, parsed[1]) else None
+
+
 def _free(spec: BetSpec, value: Any) -> Parsed | None:
     text = _text(value, numbers=True)
     if text is None or len(text) > MAX_SELECTION_CHARS:
@@ -112,6 +126,7 @@ SCHEMAS: dict[str, Callable[[BetSpec, Any], Parsed | None]] = {
     "oe": _closed(_OE),
     "dc": _closed(_DC),
     "ou": _lined(_OU),
+    HALF_LINES: _half_lines,
     "ah": _lined(_AH),
     "text": _free,
 }

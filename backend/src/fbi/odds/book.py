@@ -1,6 +1,6 @@
 """The current-price book: the prices IN FORCE of every match, for every bet type ``tax-v3`` can read (plan Cuotas, BE-010).
 
-``market.odds_quotes`` is the price HISTORY of the 55 types ``tax-v2`` extracts; models, picks and the shadow families read it, and
+``market.odds_quotes`` is the price HISTORY of the 56 types ``tax-v2`` extracts; models, picks and the shadow families read it, and
 it is not touched here. The explorer needs the present instead: for each upcoming match and each of the 128 visible types of
 ``tax-v3`` (``fbi.odds.book_taxonomy``), the odds of every bookmaker in the provider's answer in force, the best one, how many
 bookmakers quote it and, where it means something, the fair price. This module builds that, one row per (match, type), into

@@ -6,7 +6,12 @@ from decimal import Decimal
 
 import pytest
 
-from fbi.odds.quote_parse import MAX_SELECTION_CHARS, parse_odds, parse_selection
+from fbi.odds.quote_parse import (
+    MAX_SELECTION_CHARS,
+    parse_odds,
+    parse_selection,
+    reads_line,
+)
 from fbi.odds.quote_taxonomy import BetSpec, spec_for
 from fbi.providers.api_football.normalize import _selection
 
@@ -60,6 +65,18 @@ def test_the_asian_handicap_away_row_is_negated() -> None:
 ])
 def test_closed_vocabularies_map_to_the_words_the_snapshots_use(bet_id: int, value: str, expected: str) -> None:
     assert parse_selection(spec(bet_id), value) == (expected, D(0))
+
+
+@pytest.mark.parametrize(("value", "expected"), [
+    ("Over 4.5", ("Over", D("4.5"))), ("Under 4.5", ("Under", D("4.5"))), ("over 10.5", ("Over", D("10.5"))),
+    ("Over 4", None), ("Under 5", None), ("Exactly 4", None), ("Over 4.25", None), ("Under 4.75", None), ("Over", None), ("Over -4.5", None),
+])
+def test_of_the_corners_of_the_first_half_only_the_half_lines_are_read(value: str, expected: tuple[str, Decimal] | None) -> None:
+    """BE-144. Bet 77 mixes two markets under one id: a house that quotes «Exactly 4» makes exactly 4 lose, the others void it. At 4.5 the two
+    are the same bet; a whole line is refused rather than guessed, and stays in RAW and in Cuotas."""
+    assert parse_selection(spec(77), value) == expected
+    assert (parse_selection(spec(45), "Over 4") is not None) and reads_line(spec(45), D(4)), "the match's total keeps its whole lines"
+    assert reads_line(spec(77), D("4.5")) and not reads_line(spec(77), D(4)) and not reads_line(spec(77), D("4.25"))
 
 
 def test_double_chance_words_are_the_same_whatever_the_bet() -> None:

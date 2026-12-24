@@ -213,24 +213,24 @@ def test_the_lead_opens_in_one_of_three_ways_by_the_match_ia548() -> None:
     def lead(fixture_id: int, lang: str = "es", **changes: Any) -> str:
         return text(told(fixture_id=fixture_id, **changes), lang, "summary")[0]
 
-    assert [lead(i) for i in (6, 7, 8)] == [f"{MU} recibe a {LIV} en Premier League.", f"{LIV} visita a {MU} en Premier League.",
-                                            f"{MU} y {LIV} se miden en Premier League."]
+    assert [lead(i) for i in (6, 7, 8)] == [f"{MU} recibe a {LIV} en la Premier League.", f"{LIV} visita a {MU} en la Premier League.",
+                                            f"{MU} y {LIV} se miden en la Premier League."]
     assert [lead(i, "en") for i in (6, 7, 8)] == [f"{MU} hosts {LIV} in Premier League.", f"{LIV} visits {MU} in Premier League.",
                                                   f"{MU} and {LIV} meet in Premier League."]
     # a ground that is neither side's is told whatever the turn of the match
     neutral = swap(FACTS, "P:fixture", neutral=True)
-    assert text(told(neutral, fixture_id=7), "es", "summary")[0] == f"{MU} y {LIV} se enfrentan en campo neutral en Premier League."
+    assert text(told(neutral, fixture_id=7), "es", "summary")[0] == f"{MU} y {LIV} se enfrentan en campo neutral en la Premier League."
 
 
 def test_e_before_a_name_that_begins_with_the_sound_of_an_i_ia548(monkeypatch: pytest.MonkeyPatch) -> None:
     names = {MU: "Getafe", LIV: "Ittihad"}
     facts = tuple(replace(f, params={k: names.get(v, v) if isinstance(v, str) else v for k, v in f.params.items()}) for f in FACTS)
-    assert text(told(facts, home="Getafe", away="Ittihad", fixture_id=8), "es", "summary")[0] == "Getafe e Ittihad se miden en Premier League."
+    assert text(told(facts, home="Getafe", away="Ittihad", fixture_id=8), "es", "summary")[0] == "Getafe e Ittihad se miden en la Premier League."
     neutral = swap(facts, "P:fixture", neutral=True)
     monkeypatch.delenv(reading_service.VOICE_SWITCH)  # … and in the chronicle of before
     verdict = basic.told(story(facts=neutral, home="Getafe", away="Ittihad"))
     assert verdict.ok and verdict.content is not None
-    assert text(verdict.content, "es", "summary")[0] == "Getafe e Ittihad se enfrentan en campo neutral en Premier League."
+    assert text(verdict.content, "es", "summary")[0] == "Getafe e Ittihad se enfrentan en campo neutral en la Premier League."
 
 
 def test_one_full_stop_at_the_end_of_a_sentence_ia548(monkeypatch: pytest.MonkeyPatch) -> None:

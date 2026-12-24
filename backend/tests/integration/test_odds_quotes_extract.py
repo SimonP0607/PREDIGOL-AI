@@ -177,6 +177,26 @@ def test_a_definition_edited_by_hand_survives_until_the_taxonomy_version_moves(d
                      "AND taxonomy_version = %s", TAXONOMY_VERSION) == 1
 
 
+def test_a_bet_reclassified_after_the_version_moves_its_own_row_once(db: psycopg.Connection) -> None:
+    """BE-144: the row of bet 77 as production had it since October (parked, ``tax-v2``) becomes the market of the first half's corners; no other
+    row is touched, and from then on a change by hand survives like any other."""
+    sync_definitions(db)
+    with db.cursor() as cur:
+        cur.execute("UPDATE market.market_definitions SET extract = false, kind = 'unspecified', schema = 'text', has_line = false, "
+                    "status = 'NOT_MODELABLE', taxonomy_version = %s, classified_at = '2026-10-22' WHERE provider_bet_id = 77", (TAXONOMY_VERSION,))
+        cur.execute("UPDATE market.market_definitions SET classified_at = '2026-10-22' WHERE provider_bet_id <> 77")
+    sync_definitions(db)
+    with db.cursor() as cur:
+        cur.execute("SELECT extract, family, period, subject, kind, schema, has_line, status, taxonomy_version, market_key "
+                    "FROM market.market_definitions WHERE provider_bet_id = 77")
+        assert cur.fetchone() == (True, "corners", "1H", "match", "over_under", "ou_half", True, "CANDIDATE", "tax-v2/77", None)
+    assert count(db, "SELECT count(*) FROM market.market_definitions WHERE classified_at > '2026-10-23'") == 1, "only its own row"
+    with db.cursor() as cur:
+        cur.execute("UPDATE market.market_definitions SET extract = false WHERE provider_bet_id = 77")
+    sync_definitions(db)
+    assert count(db, "SELECT count(*) FROM market.market_definitions WHERE provider_bet_id = 77 AND extract") == 0
+
+
 def test_a_bet_that_is_off_in_the_registry_is_not_extracted(db: psycopg.Connection, seed: Seed, tmp_path: Path) -> None:
     sync_definitions(db)
     with db.cursor() as cur:
