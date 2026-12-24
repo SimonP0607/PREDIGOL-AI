@@ -20,6 +20,9 @@ Every route answers 404 while ``FBI_AVAILABILITY`` is off (the default). The lev
 1.2.0 (PM-09-05, UX-179): each competition carries its editorial priority (``priority``, P0 to P4, from
 ``config/coverage/prioridad_editorial.yaml``, annex A): where PrediGol puts more attention, not how much data there is. The directory
 (lámina I08) marks P0 and P1 as «Destacada»; no page decides with it.
+
+1.3.0 (PM-05-02, BE-139): in the private matrix each competition says how much of its statistics by half came back (``halves``): the
+matches since 1-jan-2024 asked once each, and how many brought both halves.
 """
 
 from __future__ import annotations
@@ -34,6 +37,7 @@ from fbi.api.contracts.intelligence.base import (
     ItemList,
     Missing,
     UtcDatetime,
+    _absent,
     private,
 )
 from fbi.api.contracts.intelligence.vocab import MarketState
@@ -144,8 +148,18 @@ class CompetitionAvailability(IntelligenceModel):
                                                           "the directory.")
 
 
+class HalvesFill(IntelligenceModel):
+    """What came back of asking a competition's finished matches since 1-jan-2024 for their statistics by half, each of them once."""
+
+    asked: int = Field(ge=1, description="Matches asked.")
+    with_halves: int = Field(ge=0, description="Of them, with both halves.")
+    pct: float = Field(ge=0, le=100, description="with_halves over asked, in percent with one decimal.")
+
+
 class CompetitionAvailabilityPrivate(CompetitionAvailability):
     seasons: list[SeasonAvailabilityPrivate]  # type: ignore[assignment]
+    halves: HalvesFill | None = private(default=None, exclude_if=_absent, description=(
+        "1.3.0: the statistics by half (PM-05-02). Only in the matrix, and absent for a competition never asked (its corners are not A or B)."))
 
 
 class BlockAvailability(IntelligenceModel):
@@ -230,7 +244,7 @@ class Discrepancy(IntelligenceModel):
 
 class Availability(IntelligenceContract):
     CONTRACT_ID: ClassVar[str] = "C-16"
-    CONTRACT_VERSION: ClassVar[str] = "1.2.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.3.0"
 
     rules_version: str = Field(pattern=r"^[a-z][a-z0-9-]{1,40}-v[0-9]+$")
     scope: Scope

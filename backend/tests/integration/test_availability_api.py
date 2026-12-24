@@ -49,6 +49,9 @@ def graded(migrated_database: str, seed: Seed) -> Iterator[tuple[int, int]]:
             fid = fixture(i, NOW - timedelta(days=40 - i), ("FT", "finished"))
             c.execute("INSERT INTO core.fixture_events (fixture_id, source, seq, minute, team_side, event_type, payload_hash, fetched_at) "
                       "VALUES (%s, 'api-football', 0, 3, 'home', 'Goal', %s, now())", (fid, seed.payload_hash))
+            if i < 4:  # PM-05-02: four of them asked for their halves, three brought both
+                c.execute("INSERT INTO core.fixture_period_asks (fixture_id, channel, asked_at, outcome, filled, sums_ok, sums_off, payload_hash) "
+                          "VALUES (%s, 'backfill', now(), %s, '{}', '{}', '{}', %s)", (fid, "with_halves" if i else "empty", seed.payload_hash))
         upcoming = fixture(50, NOW + timedelta(days=1), ("NS", "scheduled"))
     with psycopg.connect(migrated_database) as c:
         report = job.run_pass(c, now=NOW, full=True)
@@ -83,7 +86,7 @@ def test_on_the_five_routes_answer(graded: tuple[int, int], db: psycopg.Connecti
     directory = reader.get(PUBLIC[0])
     assert directory.status_code == 200, directory.text
     data = directory.json()["data"]
-    assert (data["contract"], data["contract_version"], data["projection"], data["scope"]) == ("C-16", "1.2.0", "public", "directorio")
+    assert (data["contract"], data["contract_version"], data["projection"], data["scope"]) == ("C-16", "1.3.0", "public", "directorio")
     assert [c["competition_id"] for c in data["competitions"]] == [competition]
     assert data["competitions"][0]["seasons"] == []
     # 1.2.0 (UX-179): the editorial priority of annex A; a league the file does not list says so
@@ -105,6 +108,10 @@ def test_on_the_five_routes_answer(graded: tuple[int, int], db: psycopg.Connecti
     assert matrix["projection"] == "private" and matrix["scope"] == "matriz"
     assert "measured_level" in matrix["competitions"][0]["seasons"][0]["data"][0]
     assert matrix["changes"]["items"], "the first grading is a change of every cell"
+    # 1.3.0 (PM-05-02): the halves that came back, only in the matrix; absent, not a null, where nobody asked
+    assert matrix["competitions"][0]["halves"] == {"asked": 4, "with_halves": 3, "pct": 75.0}
+    for route in PUBLIC[:2]:
+        assert "halves" not in reader.get(concrete(route, competition, fixture)).json()["data"]["competitions"][0]
     changes = owner.get(PRIVATE[1]).json()["data"]
     assert changes["scope"] == "cambios" and changes["competitions"] == []
     assert changes["discrepancies"] == {"items": [], "missing_reason": "sin_datos"}

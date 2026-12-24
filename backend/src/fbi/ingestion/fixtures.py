@@ -41,7 +41,7 @@ from psycopg.rows import tuple_row
 from fbi.core import match_state
 from fbi.core.clock import now
 from fbi.core.errors import ProviderError
-from fbi.ingestion import club_names
+from fbi.ingestion import club_names, match_teams
 from fbi.ingestion.ledger import RunCounters, RunLedger
 from fbi.odds.horizons import DEFAULT_HORIZON_DAYS
 from fbi.providers.base import FixtureRef, FootballDataProvider, RawResponse
@@ -260,6 +260,21 @@ class HeldFixture:
                 and (r.venue_city is None or r.venue_city == self.venue_city))
 
 
+def _named(r: FixtureRef, team_ids: Mapping[int, int]) -> match_teams.Pair:
+    return team_ids[r.provider_home_team_id], team_ids[r.provider_away_team_id]
+
+
+def _team_ids(r: FixtureRef, team_ids: dict[int, int], held: HeldFixture | None,
+              corrections: Mapping[int, match_teams.Correction]) -> dict[int, int]:
+    """The teams of ours a ref stands for: the ones it names. In a match a person pointed at the teams that played it (BE-137),
+    the ones the match has, while the payload repeats the pair the provider had given it. Any other pair the provider
+    sends - a real change - is taken as before."""
+    now = (held.home_team_id, held.away_team_id) if held is not None else None
+    if held is None or now is None or corrections.get(held.id) != match_teams.Correction(_named(r, team_ids), now):
+        return team_ids
+    return {r.provider_home_team_id: now[0], r.provider_away_team_id: now[1]}
+
+
 def _repeated(ids: Iterable[int]) -> set[int]:
     """Ids that appear more than once (a payload that lists a fixture twice is applied in order, row by row)."""
     seen: set[int] = set()
@@ -380,6 +395,7 @@ class FixtureRepository:
                         "xmin::text FROM core.fixtures WHERE provider_fixture_id = ANY(%s)",
                         (sorted(known),))
             held = {int(x[0]): HeldFixture(*x[1:]) for x in cur.fetchall()}
+            corrections = match_teams.corrections(self._conn, (h.id for h in held.values()))
             seen_twice = _repeated(r.provider_fixture_id for r in refs)
             full: list[tuple[FixtureRef, int]] = []
             same: dict[int, tuple[FixtureRef, int, str]] = {}
@@ -388,14 +404,19 @@ class FixtureRepository:
                 if season_id is None:
                     continue
                 h = held.get(r.provider_fixture_id)
+                fix = corrections.get(h.id) if h is not None else None
+                if h is not None and fix is not None and fix.named != fix.played == _named(r, team_ids) == (h.home_team_id, h.away_team_id):
+                    match_teams.agreed(cur, h.id, r.provider_fixture_id, fix.played, evidence=lineage.payload_hash if lineage else None)
+                    corrections[h.id] = match_teams.Correction(fix.played, fix.played)
                 vid = venue_ids.get(r.provider_venue_id) if r.provider_venue_id is not None else None
                 if (h is not None and r.provider_fixture_id not in seen_twice
-                        and h.same_as(r, season_id, team_ids, vid)):
+                        and h.same_as(r, season_id, _team_ids(r, team_ids, h, corrections), vid)):
                     same[h.id] = (r, season_id, h.version)
                 else:
                     full.append((r, season_id))
             for r, season_id in full:
-                outcome = self._upsert_one(cur, r, season_id, team_ids, held, lineage=lineage, venue_ids=venue_ids)
+                outcome = self._upsert_one(cur, r, season_id, _team_ids(r, team_ids, held.get(r.provider_fixture_id), corrections),
+                                           held, lineage=lineage, venue_ids=venue_ids)
                 inserted += outcome == "inserted"
                 updated += outcome == "updated"
             if same:
@@ -411,8 +432,9 @@ class FixtureRepository:
                     if fid in refreshed:
                         continue
                     r, season_id, _ = same[fid]
-                    outcome = self._upsert_one(cur, r, season_id, team_ids, held, lineage=lineage,
-                                               venue_ids=venue_ids)
+                    outcome = self._upsert_one(cur, r, season_id,
+                                               _team_ids(r, team_ids, held.get(r.provider_fixture_id), corrections), held,
+                                               lineage=lineage, venue_ids=venue_ids)
                     inserted += outcome == "inserted"
                     updated += outcome == "updated"
             self.unchanged += len(same)

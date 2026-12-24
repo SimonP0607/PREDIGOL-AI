@@ -15,7 +15,7 @@ from fbi.coverage import depth
 
 
 def test_the_contract_is_1_2_0_and_carries_the_priority() -> None:
-    assert Availability.CONTRACT_VERSION == "1.2.0"
+    assert Availability.CONTRACT_VERSION == "1.3.0"
     assert "priority" in CompetitionAvailability.model_fields
 
 

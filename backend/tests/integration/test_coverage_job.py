@@ -7,11 +7,13 @@ from __future__ import annotations
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from itertools import count
+from typing import cast
 
 import psycopg
 import pytest
 
 import fbi.coverage.job as job
+from fbi.coverage import depth, levels
 from fbi.odds.quote_taxonomy import sync_definitions
 
 pytestmark = pytest.mark.integration
@@ -209,14 +211,17 @@ def test_a_short_season_does_not_inherit_the_providers_no_of_the_season_before(c
     """Regression (BE-092, 23-nov-2026): the Sudamericana 2026 - 5 matches in the odds window, all priced, its odds flag «yes» - came out
     ``D`` («heredado») in the nine markets, where it is short of sample. The season before had no match in PrediGol's odds window and its
     flag said «no», so rule 5 made it ``D`` («no_entregado») - a level the provider declared, not one measured - and rule 2 handed it on.
-    Rule 2 inherits only what the season before measured: the short season is ``MI``. The same holds for a datum."""
+    Rule 2 inherits only what the season before measured: the short season is ``MI``. The same holds for a datum. Since BE-138 that
+    season before is not ``D`` either: here three matches of it fall in the window, unpriced, for the provider's «no» to say so."""
     c = conn
     sync_definitions(c)
     h = payload(c)
     comp = competition(c, 990011, "continental")
     old, new = season(c, comp, 2025), season(c, comp, 2026)
-    for i in range(30):                           # 2025: played before the odds window, no corners sent
+    for i in range(30):                           # 2025: played before the odds window, no corners sent; three put off into it, unpriced
         match(c, old, datetime(2025, 4, 1, tzinfo=UTC) + timedelta(days=i), corners=(None, None), h=h)
+    for i in range(3):
+        match(c, old, datetime(2026, 10, 7, tzinfo=UTC) + timedelta(days=i), corners=(None, None), h=h)
     for i in range(5):                            # 2026: 5 matches in the window, priced by 6 houses, corners for both teams
         match(c, new, datetime(2026, 10, 20, tzinfo=UTC) + timedelta(days=i), books=6, h=h)
     for year, odds, stats in ((2025, False, False), (2026, True, True)):
@@ -226,8 +231,8 @@ def test_a_short_season_does_not_inherit_the_providers_no_of_the_season_before(c
     c.commit()
 
     job.run_pass(c, now=NOW)
-    # the season before: no window and the provider's «no» -> D, from the flag (unchanged)
-    assert market(c, old, "1X2")[0] == "D" and market(c, old, "1X2")[5] == "no_entregado"
+    # the season before: three matches in the window without a price and the provider's «no» -> D, from the flag
+    assert market(c, old, "1X2")[:3] == ("D", 3, 0) and market(c, old, "1X2")[5] == "no_entregado"
     # this season: short of sample, nothing measured to inherit -> MI, not the D of 2025
     assert market(c, new, "1X2")[:3] == ("MI", 5, 5) and market(c, new, "1X2")[5] == "muestra_insuficiente"
     for key in ("OU", "BTTS", "AH", "goals_half", "corners", "cards", "shots", "players"):   # the nine, as in production
@@ -240,7 +245,7 @@ def test_a_short_season_does_not_inherit_the_providers_no_of_the_season_before(c
     assert market(c, new, "1X2")[0] == "D"
     job.run_pass(c, now=NOW + timedelta(minutes=2), full=True)
     assert market(c, new, "1X2")[0] == "MI"
-    # a datum the season before MEASURED as D (30 matches, no corners) is still inherited, provisional (rule 2 unchanged)
+    # a datum the season before MEASURED as D (33 matches, no corners) is still inherited, provisional (rule 2 unchanged)
     assert cell(c, old, "corners")[:5] == ("D", "D", False, False, None)
     assert cell(c, new, "corners")[:5] == ("D", "D", False, True, "heredado")
     # a datum whose level the season before took from the flag (4 matches, none sent, «no») is not inherited
@@ -258,6 +263,62 @@ def test_a_short_season_does_not_inherit_the_providers_no_of_the_season_before(c
     job.run_pass(c, now=NOW + timedelta(minutes=5), full=True)
     assert cell(c, old2, "corners")[:5] == ("D", "D", False, False, "no_entregado")
     assert cell(c, new2, "corners")[:5] == ("MI", "MI", False, False, "muestra_insuficiente")
+
+
+def summary(c: psycopg.Connection, cs: int) -> str:
+    """What the directory of competitions writes of a season (``fbi.api.services.availability``)."""
+    data, markets = ({str(key): cast(levels.Level, level) for key, level in c.execute(sql, (cs,)).fetchall()} for sql in (
+        "SELECT datum, level FROM analytics.coverage_cells WHERE competition_season_id = %s",
+        "SELECT market_key, level FROM analytics.market_availability WHERE competition_season_id = %s"))
+    return levels.summary_level(data, markets).label
+
+
+def test_a_season_that_ended_before_the_odds_window_is_not_graded_by_the_providers_no(conn: psycopg.Connection) -> None:
+    """Regression (BE-138, 24-dic-2026): the World Cup of 2026, with every fact of its matches, was ``D`` in the directory of competitions,
+    and so were the Copa América, the Euro and 17 more. None of their matches falls in PrediGol's odds window (it opened on 5-oct-2026),
+    the provider's flag says «no» of odds once a season is over, and rule 5 took it for a measure. The plan says ``B*``: the summary is made
+    with the match data alone."""
+    c = conn
+    sync_definitions(c)
+    h = payload(c)
+    cup, league = competition(c, 990031, "international"), competition(c, 990032)
+    ended, unpriced = season(c, cup, 2026), season(c, league, 2026)
+    for i in range(40):                           # over by July, everything sent
+        match(c, ended, datetime(2026, 6, 1, tzinfo=UTC) + timedelta(days=i), h=h)
+    for i in range(4):                            # four matches in the window and no price of any
+        match(c, unpriced, datetime(2026, 10, 10, tzinfo=UTC) + timedelta(days=i), h=h)
+    for number in (990031, 990032):
+        c.execute("INSERT INTO raw.league_coverage (provider_league_id, season, events, lineups, statistics_fixtures, statistics_players, "
+                  "odds, payload_hash, observed_at) VALUES (%s, 2026, true, true, true, true, false, %s, now())", (number, h))
+    c.commit()
+
+    job.run_pass(c, now=NOW)
+    for key in levels.MARKETS:
+        assert market(c, ended, key)[:3] == ("MI", 0, 0) and market(c, ended, key)[5] == "sin_ventana", key
+        assert market(c, unpriced, key)[:3] == ("D", 4, 0) and market(c, unpriced, key)[5] == "no_entregado", key
+    assert summary(c, ended) == "B*"
+    assert depth.competition_levels(c)[990031] == "B", "and the reference asks for its teams as deep as for any B"
+    # what production holds (the D of the flag) goes by rule 4: kept on the first recalculation, gone on the second
+    c.execute("UPDATE analytics.market_availability SET level = 'D', measured_level = 'D', reason = 'no_entregado', missed = false "
+              "WHERE competition_season_id = %s", (ended,))
+    c.commit()
+    assert summary(c, ended) == "D"
+    job.run_pass(c, now=NOW + timedelta(minutes=1), full=True)
+    assert market(c, ended, "1X2")[0] == "D"
+    job.run_pass(c, now=NOW + timedelta(minutes=2), full=True)
+    assert market(c, ended, "1X2")[0] == "MI" and market(c, ended, "1X2")[5] == "sin_ventana" and summary(c, ended) == "B*"
+    # with a level measured the season before, rule 2 gives that one, provisional: the «no» does not take it away either
+    comp = competition(c, 990033)
+    measured, early = season(c, comp, 2025), season(c, comp, 2026)
+    for i in range(10):
+        match(c, measured, datetime(2026, 10, 8, tzinfo=UTC) + timedelta(days=i), books=6, h=h)
+        match(c, early, datetime(2026, 9, 1, tzinfo=UTC) + timedelta(days=i), h=h)
+    c.execute("INSERT INTO raw.league_coverage (provider_league_id, season, events, lineups, statistics_fixtures, statistics_players, "
+              "odds, payload_hash, observed_at) VALUES (990033, 2026, true, true, true, true, false, %s, now())", (h,))
+    c.commit()
+    job.run_pass(c, now=NOW + timedelta(minutes=3), full=True)
+    assert market(c, measured, "1X2")[:3] == ("B", 10, 10)
+    assert market(c, early, "1X2")[:3] == ("B", 0, 0) and market(c, early, "1X2")[5] == "heredado"
 
 
 def test_a_sunday_without_room_hands_the_full_pass_to_the_next_nights(conn: psycopg.Connection) -> None:
