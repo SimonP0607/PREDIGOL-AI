@@ -9,6 +9,7 @@ import { BookOpen, History, Info, Sigma } from "lucide-react";
 import { t } from "@/lib/i18n";
 import type { Transparency } from "@/lib/api/v1/types_transparency";
 import { cn } from "@/lib/utils";
+import { t as entryText } from "@/product/updates/updatesText";
 import { ANCHOR, Block, Note } from "./parts";
 import { changesOf, dayText, intText, reasonsOf, type Change } from "./model";
 
@@ -127,7 +128,7 @@ function ChangeLine({ change }: { change: Change }) {
       </p>
       <p className="font-medium">
         {change.kind === "novelty"
-          ? t(`support.updates.items.${change.key}.title`)
+          ? entryText(`updates.items.${change.key}.title`)
           : t("transparency.changes.definitionLine", {
               name: t(`transparency.definitions.names.${change.key}`),
               version: change.version,

@@ -1,9 +1,9 @@
 /**
  * Novedades (plan UX, B6; section 40): what changed in PrediGol, newest first - the answer to what readers tell us. The
- * entries live here and their words in the catalogues (support.updates.items.<key>.title / .body, ES and EN); an entry
- * says it came from the readers' comments only when it did (``fromReaders``). Each id is its date and a slug, the form
- * the server accepts for «seen» (fbi.customer.feedback.UPDATE_ID), and «Más» marks Novedades while the newest id is not
- * the one the reader saw last.
+ * entries live here and their words in their own catalogue (updates.items.<key>.title / .body, ES and EN; updatesText.ts);
+ * an entry says it came from the readers' comments only when it did (``fromReaders``). Each id is its date and a slug, the
+ * form the server accepts for «seen» (fbi.customer.feedback.UPDATE_ID), and «Más» marks Novedades while the newest id
+ * (latest.ts) is not the one the reader saw last.
  *
  * An entry tells what a reader can see today: a change still switched off for readers waits to be written here.
  *
@@ -25,7 +25,7 @@ export interface UpdateEntry {
   /** The catalogue key of its words. */
   key: string;
   kind: UpdateKind;
-  /** Where to see it, with the label key of support.updates.go. */
+  /** Where to see it - a page, with its tab or its anchor -, with the label key of updates.go. */
   to?: string;
   go?: string;
   /** It came from what readers told PrediGol (a suggestion, a survey's comment). */
@@ -34,6 +34,111 @@ export interface UpdateEntry {
 
 /** Newest first. */
 export const UPDATES: readonly UpdateEntry[] = [
+  {
+    id: "2026-12-24-jugadores",
+    key: "players",
+    kind: "new",
+    to: "/teams?tab=players",
+    go: "players",
+  },
+  {
+    id: "2026-12-23-mercados-a-mirar",
+    key: "marketsToWatch",
+    kind: "new",
+    to: "/matches",
+    go: "matches",
+  },
+  {
+    id: "2026-12-23-como-se-juega",
+    key: "format",
+    kind: "new",
+    to: "/competitions",
+    go: "competitions",
+  },
+  {
+    id: "2026-12-23-buscar-sin-tildes",
+    key: "searchAccents",
+    kind: "fix",
+    to: "/teams",
+    go: "teams",
+  },
+  {
+    id: "2026-12-23-cambios-y-penaltis",
+    key: "subsShootout",
+    kind: "fix",
+    to: "/matches",
+    go: "matches",
+  },
+  {
+    id: "2026-12-20-mis-casas",
+    key: "myBooks",
+    kind: "new",
+    to: "/profile#football",
+    go: "profile",
+  },
+  {
+    id: "2026-12-20-tabla-esperada",
+    key: "expectedTable",
+    kind: "new",
+    to: "/competitions",
+    go: "competitions",
+  },
+  {
+    id: "2026-12-19-tablas-del-ano",
+    key: "seasonTables",
+    kind: "new",
+    to: "/competitions",
+    go: "competitions",
+  },
+  {
+    id: "2026-12-19-arbitro-y-rivales",
+    key: "refereeRivals",
+    kind: "new",
+    to: "/matches",
+    go: "matches",
+  },
+  {
+    id: "2026-12-18-transparencia",
+    key: "transparency",
+    kind: "new",
+    to: "/transparency",
+    go: "transparency",
+  },
+  {
+    id: "2026-11-26-estadisticas-del-partido",
+    key: "matchStats",
+    kind: "improvement",
+    to: "/matches",
+    go: "matches",
+  },
+  {
+    id: "2026-11-24-paginas-de-competicion",
+    key: "competitionPages",
+    kind: "new",
+    to: "/competitions",
+    go: "competitions",
+  },
+  {
+    id: "2026-11-16-equipos-y-buscador",
+    key: "teamsSearch",
+    kind: "new",
+    to: "/teams",
+    go: "teams",
+  },
+  {
+    id: "2026-11-15-noticias-y-avisos",
+    key: "newsNotices",
+    kind: "new",
+    to: "/news",
+    go: "news",
+  },
+  {
+    id: "2026-11-15-nueva-imagen",
+    key: "newLook",
+    kind: "improvement",
+    to: "/home",
+    go: "home",
+  },
   { id: "2026-11-06-inicio-para-ti", key: "forYou", kind: "improvement", to: "/home", go: "home" },
   {
     id: "2026-11-06-resumen-para-entender",
@@ -99,23 +204,15 @@ export const UPDATES: readonly UpdateEntry[] = [
   { id: "2026-10-27-ayuda-y-app", key: "help", kind: "new", to: "/help", go: "help" },
 ];
 
+/** The entries in sight before «Ver novedades anteriores». */
+export const UPDATES_SHOWN = 8;
+
 /** fbi.customer.feedback.UPDATE_ID. */
 export const UPDATE_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,40}$/;
-
-export const LATEST_UPDATE: string | null = UPDATES[0]?.id ?? null;
 
 /** The day of an entry (its id's date), as an ISO date at noon UTC: the same calendar day in every time zone of the Americas. */
 export function updateDay(id: string): string {
   return `${id.slice(0, 10)}T12:00:00Z`;
-}
-
-/** Whether «Más» marks Novedades: there is an entry the reader has not seen - the newest is not the last one they saw. */
-export function hasUnread(
-  lastSeen: string | null | undefined,
-  latest: string | null = LATEST_UPDATE,
-): boolean {
-  if (!latest) return false;
-  return lastSeen !== latest;
 }
 
 /** How many entries each filter shows: the figures on the filters themselves. */
@@ -129,6 +226,18 @@ export function countByFilter(
     improvement: count("improvement"),
     fix: count("fix"),
   };
+}
+
+/**
+ * What came after the last entry the reader saw. On a first visit nothing is marked: everything would be. Nor when the last
+ * one is not in the list any more.
+ */
+export function unseenOf(
+  entries: readonly { id: string }[],
+  lastSeen: string | null,
+): ReadonlySet<string> {
+  const at = lastSeen === null ? -1 : entries.findIndex((e) => e.id === lastSeen);
+  return new Set(entries.slice(0, Math.max(at, 0)).map((e) => e.id));
 }
 
 export function matchesFilter(kind: UpdateKind, filter: UpdateFilter): boolean {

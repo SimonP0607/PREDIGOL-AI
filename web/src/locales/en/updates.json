@@ -1,0 +1,139 @@
+{
+  "items": {
+    "players": {
+      "title": "Players, next to Teams",
+      "body": "The leaders in total and per 90 minutes, the best rated of the latest round and a search with filters. On each player's page, their photo and, if they are out, why."
+    },
+    "marketsToWatch": {
+      "title": "Markets to watch",
+      "body": "The chronicle of a match tells in how many of each team's last 10 there were over 2.5 goals and in how many both scored. They are counts, not a forecast."
+    },
+    "format": {
+      "title": "How each competition is played",
+      "body": "The “Format” tab explains its phases, who qualifies, goes up or goes down and how a draw is settled. And a knockout match says what it decides."
+    },
+    "searchAccents": {
+      "title": "Find a team with or without accents",
+      "body": "“Atletico” and “Atlético” now give the same result in Teams, in Odds and when you choose the teams you follow."
+    },
+    "subsShootout": {
+      "title": "Substitutions and shoot-outs, told right",
+      "body": "Each substitution says rightly who comes on and who goes off, and the penalties of a shoot-out no longer appear as goals of the match."
+    },
+    "myBooks": {
+      "title": "My bookmakers",
+      "body": "Mark in your profile the bookmakers where you play: in Markets you will see their best price when it is not the best of all. We never hide a price."
+    },
+    "expectedTable": {
+      "title": "The table the chances would give",
+      "body": "In the leagues with xG, the “Expected table” puts the points each team's chances would give next to those it has won."
+    },
+    "seasonTables": {
+      "title": "The tables that decide the year",
+      "body": "The aggregate table and relegation of the Colombian league, with its rules. While it is being played, in “What if…?” you choose the results still to come and see how they would end."
+    },
+    "refereeRivals": {
+      "title": "The referee and the next rivals",
+      "body": "The Summary of a match introduces the appointed referee, with their cards and penalties against their league's average. And a team's page says how hard its next rivals are."
+    },
+    "transparency": {
+      "title": "How PrediGol is doing, in plain sight",
+      "body": "The picks we publish and how they ended, the days without picks and what is still under evaluation, always with its sample. And the history, to download."
+    },
+    "matchStats": {
+      "title": "Statistics that tell the match",
+      "body": "How many shots were on target and how many ended in a goal, the match by halves and who was ahead during the 90 minutes."
+    },
+    "competitionPages": {
+      "title": "A page for each competition",
+      "body": "Its tables, its matches and its leaders in one place. Competitions has them all, by region and country."
+    },
+    "teamsSearch": {
+      "title": "Teams, national sides and a search",
+      "body": "Each club and each national side has its page: matches, squad and statistics. The magnifying glass finds them from any screen."
+    },
+    "newsNotices": {
+      "title": "News and Notices",
+      "body": "What is published about the matches to come, with its outlet and how confirmed it is. And the bell keeps the notices we already sent you."
+    },
+    "newLook": {
+      "title": "PrediGol has a new look",
+      "body": "A new design for the phone, the tablet and the computer: what matters first, and the rest in “More”."
+    },
+    "forYou": {
+      "title": "Home, yours first",
+      "body": "If you follow leagues, teams, players or markets, Home starts with «For you»: your matches today and their news, your players, the picks of your matches with the reason («Your league», «A market you follow: …») and the results of the last 48 hours. PrediGol follows below, the same for everyone. If there are no picks of yours today, it says so: it never fills the space."
+    },
+    "summary": {
+      "title": "The match Summary, first to understand",
+      "body": "Before kick-off, a match's Summary opens with the reading and the forecast, then the published picks and the best prices. Form, table, head to head, schedule, absences and line-ups are still there, one tap further down, under «Go deeper»."
+    },
+    "compactWhy": {
+      "title": "Each pick's why, in one line",
+      "body": "The compact cards of Home and Picks say in one line the probability PrediGol gives against the market's, and the picks of the day show up to two risks the context review noted, when that review can be seen."
+    },
+    "competitions": {
+      "title": "More competitions",
+      "body": "PrediGol now also follows the World Cup qualifiers of Africa and Oceania and the Asian Cup."
+    },
+    "followMore": {
+      "title": "Follow players and markets too",
+      "body": "In Profile → Your football, besides leagues and teams, you can follow up to 20 players and 5 markets; also with «Follow» on a player's card or in a match's Markets tab. They only order what you see: they change no pick, probability or price."
+    },
+    "keyPoints": {
+      "title": "Key points and «Why there is value»",
+      "body": "At the top of each match's Summary, up to five key points with what PrediGol expects and what weighs most. When PrediGol publishes a pick of that match, «Why there is value» compares its probability and its price with the market's. A pick with value can lose: it is not a promise of a result."
+    },
+    "howItWorks": {
+      "title": "How PrediGol works",
+      "body": "In Help, a page explains each part of the app in a card, with an example."
+    },
+    "explain": {
+      "title": "Explain, the answer to your question",
+      "body": "On every match, every pick and your parlay there is an «Explain» button: choose a frequent question («Why is there no pick?», «What can go wrong?») and get the answer from what PrediGol already knows. No AI and nothing made up: if a piece of data is missing, it says so."
+    },
+    "feedback": {
+      "title": "Your opinion, once a month",
+      "body": "Now and then we will ask you how useful PrediGol was to you (once a month at most, and it can always be skipped), and at the end of every analysis and every pick explanation you can say whether it was useful. Whatever we change thanks to those comments, we will tell you here."
+    },
+    "myPicks": {
+      "title": "My picks, complete",
+      "body": "Everything you saved, by day and with filters; the balance of your results with a notice while they are still too few to draw conclusions; your price against the closing price, and a CSV download of your data."
+    },
+    "postmatch": {
+      "title": "After the match",
+      "body": "When a match ends, its After the match tab shows what PrediGol expected against what happened, how each published pick ended and why, and how what you saved ended."
+    },
+    "whyPick": {
+      "title": "Why this pick?",
+      "body": "Every published pick explains its reasons in layers, the conclusion first, and says its state in words."
+    },
+    "football": {
+      "title": "Your football first",
+      "body": "Follow your leagues and your teams: Home, Matches and Picks start with them. You can change them whenever you like from your profile."
+    },
+    "matchCentre": {
+      "title": "Match centre and PrediGol Analysis",
+      "body": "Every match has its summary, the PrediGol Analysis with the data behind it, statistics, markets, line-ups and news with their source and status. Tap a term to see what it means."
+    },
+    "help": {
+      "title": "Help, profile and the app on your phone",
+      "body": "A help centre with common questions and «Report a problem» from any error; a profile that brings together your account, privacy, security and notices; and PrediGol can be installed on your phone like an app."
+    }
+  },
+  "go": {
+    "myPicks": "Go to My picks",
+    "matches": "See the matches",
+    "picks": "See the picks",
+    "profile": "Go to your football",
+    "help": "Go to Help",
+    "home": "Go to Home",
+    "howItWorks": "See how it works",
+    "players": "See the players",
+    "teams": "See the teams",
+    "competitions": "See the competitions",
+    "news": "Go to News",
+    "transparency": "Go to Transparency"
+  },
+  "older": "See earlier updates"
+}

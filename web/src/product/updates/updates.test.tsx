@@ -18,7 +18,9 @@ import {
 } from "@tanstack/react-router";
 import { setLocale, t } from "@/lib/i18n";
 import { UpdatesView } from "./UpdatesPage";
-import { LATEST_UPDATE, UPDATES, UPDATE_ID, hasUnread, updateDay } from "./updates";
+import { LATEST_UPDATE, hasUnread } from "./latest";
+import { UPDATES, UPDATES_SHOWN, UPDATE_ID, unseenOf, updateDay } from "./updates";
+import { t as entryText } from "./updatesText";
 
 afterAll(() => setLocale("es"));
 
@@ -58,15 +60,19 @@ describe("the entries", () => {
       /^\/help$/,
       /^\/home$/,
       /^\/help\/how-it-works$/,
+      /^\/teams(\?tab=players)?$/,
+      /^\/competitions$/,
+      /^\/news$/,
+      /^\/transparency$/,
     ];
     for (const locale of ["es", "en"] as const) {
       setLocale(locale);
       for (const e of UPDATES) {
         for (const part of ["title", "body"])
-          expect(t(`support.updates.items.${e.key}.${part}`)).not.toContain("support.");
+          expect(entryText(`updates.items.${e.key}.${part}`)).not.toContain("updates.");
         if (e.to || e.go) {
           expect([e.id, pages.some((p) => p.test(e.to ?? ""))]).toEqual([e.id, true]);
-          expect(t(`support.updates.go.${e.go}`)).not.toContain("support.");
+          expect(entryText(`updates.go.${e.go}`)).not.toContain("updates.");
         }
       }
       for (const key of [
@@ -105,10 +111,30 @@ describe("the server's copy (plan UX, B8: the weekly summary by e-mail names the
     for (const lang of ["es", "en"] as const) {
       setLocale(lang);
       for (const e of backend.entries) {
-        expect([e.id, e.title[lang]]).toEqual([e.id, t(`support.updates.items.${e.key}.title`)]);
+        expect([e.id, e.title[lang]]).toEqual([e.id, entryText(`updates.items.${e.key}.title`)]);
       }
     }
     setLocale("es");
+  });
+});
+
+describe("what came after the last visit", () => {
+  const list = [{ id: "2026-12-24-c" }, { id: "2026-12-20-b" }, { id: "2026-11-06-a" }];
+  test("is marked, and nothing on a first visit or when all of it was seen", () => {
+    expect([...unseenOf(list, "2026-11-06-a")]).toEqual(["2026-12-24-c", "2026-12-20-b"]);
+    expect([...unseenOf(list, "2026-12-24-c")]).toEqual([]);
+    expect([...unseenOf(list, null)]).toEqual([]);
+    expect([...unseenOf(list, "2026-01-01-gone")]).toEqual([]);
+  });
+
+  test("with the dot and its words for a screen reader", async () => {
+    setLocale("es");
+    const out = await html(<UpdatesView entries={UPDATES} lastSeen={UPDATES[1]!.id} />);
+    expect(out.match(/data-unseen="true"/g)).toHaveLength(1);
+    expect(out.match(/data-testid="unread-dot"/g)).toHaveLength(1);
+    expect(out).toContain(t("nav.unread"));
+    const first = await html(<UpdatesView entries={UPDATES} />);
+    expect(first).not.toContain('data-unseen="true"');
   });
 });
 
@@ -124,17 +150,31 @@ describe("the dot on «Más»", () => {
 });
 
 describe("the page", () => {
-  test("every entry, newest first, with its day, its words and the way to see it; the way to suggest the next", async () => {
+  test("the latest entries, newest first, with their day, their words and the way to see them; the rest under a button", async () => {
     setLocale("es");
     const out = await html(<UpdatesView entries={UPDATES} onSuggest={() => {}} />);
     const ids = [...out.matchAll(/data-update="([^"]+)"/g)].map((m) => m[1]);
-    expect(ids).toEqual(UPDATES.map((e) => e.id));
+    expect(UPDATES.length).toBeGreaterThan(UPDATES_SHOWN);
+    expect(ids).toEqual(UPDATES.slice(0, UPDATES_SHOWN).map((e) => e.id));
+    expect(out).toContain("Ver novedades anteriores");
     expect(out).toContain("Novedades");
-    expect(out).toContain("27 oct 2026");
-    expect(out).toContain(t("support.updates.items.myPicks.title"));
-    expect(out).toContain('href="/my-picks"');
+    expect(out).toContain(entryText("updates.items.players.title"));
+    // a way in with its tab, and one with its anchor
+    expect(out).toContain('href="/teams?tab=players"');
     expect(out).toContain('href="/profile#football"');
     expect(out).toContain('data-testid="updates-suggest-open"');
+  });
+
+  test("with few entries they are all in sight and there is no button", async () => {
+    setLocale("es");
+    const few = UPDATES.slice(-UPDATES_SHOWN);
+    const out = await html(<UpdatesView entries={few} onSuggest={() => {}} />);
+    const ids = [...out.matchAll(/data-update="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toEqual(few.map((e) => e.id));
+    expect(out).not.toContain('data-testid="updates-older"');
+    expect(out).toContain("27 oct 2026");
+    expect(out).toContain(entryText("updates.items.myPicks.title"));
+    expect(out).toContain('href="/my-picks"');
   });
 
   test("with messages to PrediGol off, the way to the help instead", async () => {
