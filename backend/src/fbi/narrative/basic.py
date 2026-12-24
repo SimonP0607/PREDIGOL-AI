@@ -46,7 +46,7 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row
 
-from fbi.api.services import absence_words
+from fbi.api.services import absence_words, competition_words
 from fbi.api.services import reading as reading_service
 from fbi.api.services.story import UNKNOWN_CODE, Fact
 from fbi.narrative import job
@@ -125,13 +125,14 @@ def _intro(inp: job.NarrativeInput, facts: Sequence[Fact]) -> Pair | None:
                 [f.ref, friendly.ref])
     told = job.round_told(inp.tie)  # IA-504: what the competition's rules say the tie is, when the provider's label does not
     words = None if told is None else told.words
-    comp = str(f.params.get("competition") or inp.competition)
-    comp_en = comp
+    provider = str(f.params.get("competition") or inp.competition)
+    # IA-549: by the name the page gives it, with its country when the name alone is not one competition, and its article: «la Premier
+    # League de Egipto», «la Copa de Escocia» (the provider's «FA Cup»), «el EFL Trophy», «La Liga»
+    comp, comp_en = competition_words.said(provider, inp.country)
     label = str(f.params.get("round") or f.params.get("stage") or "").split(" - ")[0].strip().lower()
-    half = None if words is not None else next((h for h in HALF_SEASONS if h.lower() == label and h.lower() not in job.fold(comp)), None)
-    if half is not None:  # «la final del Clausura de Primera B», "the final of the Primera B Clausura"
-        comp, comp_en = f"{half} de {comp}", f"{comp} {half}"
-    of_es, of_en = ("del", "of the") if half is not None else ("de", "of")
+    half = None if words is not None else next((h for h in HALF_SEASONS if h.lower() == label and h.lower() not in job.fold(provider)), None)
+    if half is not None:  # «la final del Clausura de la Primera B», "the final of the Primera B Clausura"
+        comp, comp_en = f"el {half} {_of(comp)}", f"the {comp_en} {half}"
     named = job.round_called(f.params.get("round"), inp.tie)  # None too when the label cannot be the round's name
     day, kind = f.params.get("match_day"), inp.tie.get("kind")
     two_legs = kind in TIE_WORDS or any(x.code == "first_leg" for x in facts)
@@ -149,15 +150,14 @@ def _intro(inp: job.NarrativeInput, facts: Sequence[Fact]) -> Pair | None:
     one_es, one_en = (", a partido único", ", a single-match tie") if kind == "single_match" else ("", "")
     if named is not None:
         round_es, round_en = named
-        whose_es, whose_en = (f" {of_es} {comp}", f" {of_en} {comp_en}") if words is None or words.of else ("", "")
+        whose_es, whose_en = (f" {_of(comp)}", f" of {comp_en}") if words is None or words.of else ("", "")
         return (f"{es} en {leg_es + ' ' + _of(round_es) if leg_es else round_es}{whose_es}{one_es}.",
                 f"{en} in {leg_en + ' ' if leg_en else ''}{round_en}{whose_en}{one_en}.", [f.ref])
     if isinstance(day, int) and not isinstance(day, bool) and day > 0:
-        return f"{es} en la jornada {day} {of_es} {comp}.", f"{en} on matchday {day} {of_en} {comp_en}.", [f.ref]
+        return f"{es} en la jornada {day} {_of(comp)}.", f"{en} on matchday {day} of {comp_en}.", [f.ref]
     if leg_es:
-        return f"{es} en {leg_es} de una eliminatoria {of_es} {comp}.", f"{en} in {leg_en} a tie {of_en} {comp_en}.", [f.ref]
-    return (f"{es} en {'el ' if half is not None else ''}{comp}{one_es}.",
-            f"{en} in {'the ' if half is not None else ''}{comp_en}{one_en}.", [f.ref])
+        return f"{es} en {leg_es} de una eliminatoria {_of(comp)}.", f"{en} in {leg_en} a tie of {comp_en}.", [f.ref]
+    return f"{es} en {comp}{one_es}.", f"{en} in {comp_en}{one_en}.", [f.ref]
 
 
 def _first_leg(inp: job.NarrativeInput, facts: Sequence[Fact]) -> Pair | None:

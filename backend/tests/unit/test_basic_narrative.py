@@ -28,7 +28,7 @@ def test_what_the_facts_say_in_both_languages_ia343() -> None:
     assert [sec["key"] for sec in c["es"]] == ["summary", "home", "away", "h2h"] == [sec["key"] for sec in c["en"]]
     # IA-351: each side's place in the table is the checker's own sentence, at the end of the lead - the same one the model's chronicle
     # carries. Liverpool's facts say only that it «plays for the title»: no position, no distance, nothing to tell
-    assert text(c, "es", "summary") == [f"{MU} recibe a {LIV} en Premier League.", f"{MU} es 4.º, en plazas internacionales."]
+    assert text(c, "es", "summary") == [f"{MU} recibe a {LIV} en la Premier League.", f"{MU} es 4.º, en plazas internacionales."]
     assert text(c, "en", "summary") == [f"{MU} hosts {LIV} in Premier League.", f"{MU} is 4th, in the international places."]
     assert [x.get("by") for sec in c["es"] if sec["key"] == "summary" for x in sec["sentences"]] == [None, un.BY_CODE]
     assert text(c, "es", "home") == [
@@ -98,7 +98,7 @@ def test_limits_sections_and_what_is_not_told_ia343() -> None:
     assert text(basic.told(story(facts=placed)).content or {"es": []}, "es", "summary")[1] == f"{MU} es 4.º, en puestos de Champions League."
     far = tuple(F("P:stakes.home", "home", "stakes_gap_up", side="home", team=MU, gap=14, zone="europe") if f.code == "stakes_zone"
                 else f for f in FACTS)
-    assert text(basic.told(story(facts=far)).content or {"es": []}, "es", "summary") == [f"{MU} recibe a {LIV} en Premier League."], \
+    assert text(basic.told(story(facts=far)).content or {"es": []}, "es", "summary") == [f"{MU} recibe a {LIV} en la Premier League."], \
         "fourteen points from a zone is no news of a side: the lead says who plays and no more"
     sunk = (*(f for f in FACTS if f.code != "stakes_pressure"),
             F("P:stakes.away", "away", "stakes_zone", side="away", team=LIV, rank=18, zone="relegation"),
@@ -123,34 +123,34 @@ def test_the_lead_names_the_round_and_how_it_is_settled_ia343() -> None:
         assert not verdict.dropped, verdict.dropped
         return text(verdict.content, lang, "summary")[0]
 
-    assert lead(round="Final") == f"{MU} y {LIV} se enfrentan en la final de Copa Uruguay."
+    assert lead(round="Final") == f"{MU} y {LIV} se enfrentan en la final de la Copa Uruguay."
     assert lead("en", round="Final") == f"{MU} and {LIV} meet in the final of Copa Uruguay."
-    assert lead(round="Final", tie="single_match") == f"{MU} y {LIV} se enfrentan en la final de Copa Uruguay, a partido único."
+    assert lead(round="Final", tie="single_match") == f"{MU} y {LIV} se enfrentan en la final de la Copa Uruguay, a partido único."
     assert lead("en", round="Final", tie="single_match") == f"{MU} and {LIV} meet in the final of Copa Uruguay, a single-match tie."
-    assert lead(round="Final", tie="first_leg") == f"{MU} recibe a {LIV} en la ida de la final de Copa Uruguay."
+    assert lead(round="Final", tie="first_leg") == f"{MU} recibe a {LIV} en la ida de la final de la Copa Uruguay."
     assert lead("en", round="Final", tie="first_leg") == f"{MU} hosts {LIV} in the first leg of the final of Copa Uruguay."
-    assert lead(round="Clausura - Semi-finals") == f"{MU} y {LIV} se enfrentan en las semifinales del Clausura de Copa Uruguay."
-    assert lead(round="Final", neutral=True) == f"{MU} y {LIV} se enfrentan en campo neutral en la final de Copa Uruguay."
-    assert lead(round="Quarter-finals") == f"{MU} recibe a {LIV} en los cuartos de final de Copa Uruguay."
-    assert lead(round="4th Round", tie="single_match") == f"{MU} recibe a {LIV} en la cuarta ronda de Copa Uruguay, a partido único."
+    assert lead(round="Clausura - Semi-finals") == f"{MU} y {LIV} se enfrentan en las semifinales del Clausura de la Copa Uruguay."
+    assert lead(round="Final", neutral=True) == f"{MU} y {LIV} se enfrentan en campo neutral en la final de la Copa Uruguay."
+    assert lead(round="Quarter-finals") == f"{MU} recibe a {LIV} en los cuartos de final de la Copa Uruguay."
+    assert lead(round="4th Round", tie="single_match") == f"{MU} recibe a {LIV} en la cuarta ronda de la Copa Uruguay, a partido único."
     assert lead("en", round="Round of 128", tie="single_match") == f"{MU} hosts {LIV} in the round of 128 of Copa Uruguay, a single-match tie."
-    assert lead(round="Round of 32") == f"{MU} recibe a {LIV} en los dieciseisavos de final de Copa Uruguay."
-    assert lead(round="Semi-finals", tie="single_match", size=27) == f"{MU} recibe a {LIV} en Copa Uruguay, a partido único.", \
+    assert lead(round="Round of 32") == f"{MU} recibe a {LIV} en los dieciseisavos de final de la Copa Uruguay."
+    assert lead(round="Semi-finals", tie="single_match", size=27) == f"{MU} recibe a {LIV} en la Copa Uruguay, a partido único.", \
         "27 matches filed as «Semi-finals» are not the semi-finals: the round is not named"
-    assert lead(round="Semi-finals", tie="single_match", size=2) == f"{MU} y {LIV} se enfrentan en las semifinales de Copa Uruguay, a partido único."
-    assert lead(round="Play Offs") == f"{MU} recibe a {LIV} en Copa Uruguay.", "a round with no name here is not named"
-    assert lead(round="Play Offs", tie="first_leg") == f"{MU} recibe a {LIV} en la ida de una eliminatoria de Copa Uruguay."
+    assert lead(round="Semi-finals", tie="single_match", size=2) == f"{MU} y {LIV} se enfrentan en las semifinales de la Copa Uruguay, a partido único."
+    assert lead(round="Play Offs") == f"{MU} recibe a {LIV} en la Copa Uruguay.", "a round with no name here is not named"
+    assert lead(round="Play Offs", tie="first_leg") == f"{MU} recibe a {LIV} en la ida de una eliminatoria de la Copa Uruguay."
     assert lead("en", round="Play Offs", tie="single_match") == f"{MU} hosts {LIV} in Copa Uruguay, a single-match tie."
     # IA-351: with its half-season, which the label carries
-    assert lead(round="Apertura - Play Offs") == f"{MU} recibe a {LIV} en el Apertura de Copa Uruguay."
-    assert lead(round="Apertura - Play Offs", tie="first_leg") == f"{MU} recibe a {LIV} en la ida de una eliminatoria del Apertura de Copa Uruguay."
+    assert lead(round="Apertura - Play Offs") == f"{MU} recibe a {LIV} en el Apertura de la Copa Uruguay."
+    assert lead(round="Apertura - Play Offs", tie="first_leg") == f"{MU} recibe a {LIV} en la ida de una eliminatoria del Apertura de la Copa Uruguay."
     assert lead("en", round="Apertura - Play Offs", tie="single_match") == f"{MU} hosts {LIV} in the Copa Uruguay Apertura, a single-match tie."
     friendly = basic.told(story(facts=(*(f for f in FACTS if f.code not in un.TABLE_CODES),  # a friendly has no table
                                        F("P:dossier.context", "summary", "match_kind", kind="friendly"))))
     assert friendly.ok and friendly.content is not None and not friendly.dropped, friendly.problems
     assert text(friendly.content, "es", "summary") == [f"{MU} y {LIV} juegan un amistoso."]
     assert text(friendly.content, "en", "summary") == [f"{MU} and {LIV} play a friendly."]
-    assert lead(match_day=22, round=None) == f"{MU} recibe a {LIV} en la jornada 22 de Copa Uruguay."
+    assert lead(match_day=22, round=None) == f"{MU} recibe a {LIV} en la jornada 22 de la Copa Uruguay."
     assert lead("en", match_day=22, round=None) == f"{MU} hosts {LIV} on matchday 22 of Copa Uruguay."
 
 
@@ -164,17 +164,17 @@ def test_the_half_season_of_a_round_and_a_meeting_told_alone_ia351() -> None:
         assert verdict.ok and verdict.content is not None and not verdict.dropped, (verdict.problems, verdict.dropped)
         return text(verdict.content, lang, "summary")[0]
 
-    assert lead(round="Clausura - Final") == f"{MU} y {LIV} se enfrentan en la final del Clausura de Primera B."
+    assert lead(round="Clausura - Final") == f"{MU} y {LIV} se enfrentan en la final del Clausura de la Primera B."
     assert lead("en", round="Clausura - Final") == f"{MU} and {LIV} meet in the final of the Primera B Clausura."
-    assert lead(round="Clausura - Final", tie="first_leg") == f"{MU} recibe a {LIV} en la ida de la final del Clausura de Primera B."
+    assert lead(round="Clausura - Final", tie="first_leg") == f"{MU} recibe a {LIV} en la ida de la final del Clausura de la Primera B."
     assert lead(round="Apertura - Semi-finals", tie="single_match") == (
-        f"{MU} y {LIV} se enfrentan en las semifinales del Apertura de Primera B, a partido único.")
-    assert lead(round=None, match_day=22, stage="Clausura") == f"{MU} recibe a {LIV} en la jornada 22 del Clausura de Primera B."
+        f"{MU} y {LIV} se enfrentan en las semifinales del Apertura de la Primera B, a partido único.")
+    assert lead(round=None, match_day=22, stage="Clausura") == f"{MU} recibe a {LIV} en la jornada 22 del Clausura de la Primera B."
     assert lead("en", round=None, match_day=22, stage="Clausura") == f"{MU} hosts {LIV} on matchday 22 of the Primera B Clausura."
-    assert lead(round="Apertura - Play Offs") == f"{MU} recibe a {LIV} en el Apertura de Primera B."
+    assert lead(round="Apertura - Play Offs") == f"{MU} recibe a {LIV} en el Apertura de la Primera B."
     assert lead(round="Clausura - Final", competition="Division Profesional - Clausura") == (
-        f"{MU} y {LIV} se enfrentan en la final de Division Profesional - Clausura."), "a competition that names its half-season says it once"
-    assert lead(round=None, match_day=9, stage=None) == f"{MU} recibe a {LIV} en la jornada 9 de Primera B."
+        f"{MU} y {LIV} se enfrentan en la final de la Division Profesional - Clausura."), "a competition that names its half-season says it once"
+    assert lead(round=None, match_day=9, stage=None) == f"{MU} recibe a {LIV} en la jornada 9 de la Primera B."
     alone = basic.told(story(facts=tuple(f for f in FACTS if f.code != "h2h")))
     assert alone.ok and alone.content is not None and not alone.dropped, alone.problems
     assert text(alone.content, "es", "h2h") == [f"Su último enfrentamiento, hace 8 meses en el campo de {MU}, lo ganó {LIV} 2-1."]
@@ -187,7 +187,7 @@ def test_a_second_leg_keeps_the_sentence_of_the_code_ia343() -> None:
     verdict = basic.told(replace(second, facts=facts, caps={"summary": 2, "home": 3, "away": 3}))
     assert verdict.ok and verdict.content is not None, verdict.problems
     lead = [s for sec in verdict.content["es"] if sec["key"] == "summary" for s in sec["sentences"]]
-    assert [s["text"] for s in lead[:2]] == [f"{MU} recibe a {LIV} en las semifinales de Liga MX.",
+    assert [s["text"] for s in lead[:2]] == [f"{MU} recibe a {LIV} en las semifinales de la Liga MX.",
                                             f"La ida, en el campo de {LIV}, la ganó {LIV} 2-1."]
     assert lead[-1].get("by") == "code" and "En el global" in lead[-1]["text"] and len(lead) == 4
     assert lead[2] == {"text": f"{MU} es 4.º, en plazas internacionales.", "refs": ["P:stakes.home"], "by": "code"}, \
@@ -195,7 +195,7 @@ def test_a_second_leg_keeps_the_sentence_of_the_code_ia343() -> None:
     assert text(verdict.content, "en", "summary")[1] == f"The first leg, at the ground of {LIV}, was won 2-1 by {LIV}."
     known = basic.told(replace(second, facts=facts, caps={"summary": 2, "home": 3, "away": 3}, tie={"kind": "second_leg"}))
     assert known.ok and known.content is not None and not known.dropped, known.problems
-    assert text(known.content, "es", "summary")[0] == f"{MU} recibe a {LIV} en la vuelta de las semifinales de Liga MX."
+    assert text(known.content, "es", "summary")[0] == f"{MU} recibe a {LIV} en la vuelta de las semifinales de la Liga MX."
     assert text(known.content, "en", "summary")[0] == f"{MU} hosts {LIV} in the second leg of the semi-finals of Liga MX."
     level = basic.told(replace(tie(1, 1), facts=tie(1, 1).facts + tuple(f for f in FACTS if f.section in ("home", "away")),
                                caps={"summary": 2, "home": 3, "away": 3}))
