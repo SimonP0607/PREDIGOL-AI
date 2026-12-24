@@ -20,6 +20,7 @@ import { fieldVariants } from "@/components/ui/field";
 import { t } from "@/lib/i18n";
 import { formatOdds, toNumber } from "@/lib/i18n/format";
 import { formatKickoff } from "@/lib/time";
+import { holds } from "@/lib/fold";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { ErrorState, LoadingBlock } from "@/product/shared/States";
@@ -46,10 +47,8 @@ export interface BookView {
 
 /** The book in C03's order: the three lead markets (full time) first, then every other family with its markets (pure). */
 export function bookView(book: MatchOddsBook | undefined, q = ""): BookView {
-  const needle = q.trim().toLowerCase();
   const all = (book?.families ?? []).flatMap((f) => f.markets.map((m) => ({ family: f.key, m })));
-  const match = (m: OddsBookMarket) =>
-    !needle || marketTitle(m.info).toLowerCase().includes(needle);
+  const match = (m: OddsBookMarket) => holds(marketTitle(m.info), q);
   const lead = LEAD_MARKETS.map(
     (k) => all.find((x) => x.m.info.key === k && x.m.period === "FT")?.m,
   ).filter((m): m is OddsBookMarket => Boolean(m) && match(m!));
@@ -202,6 +201,11 @@ function Markets({ fixtureId, sides }: { fixtureId: number; sides: Sides }) {
           data-testid="match-odds-search"
         />
       </label>
+      {view.lead.length + view.others.length === 0 ? (
+        <p role="status" className="text-sm text-muted-foreground" data-testid="match-odds-none">
+          {t("common.searchEmpty")}
+        </p>
+      ) : null}
       {view.lead.map((m) => (
         <MarketCard key={`${m.info.key}-${m.period}`} m={m} sides={sides} names={names} />
       ))}

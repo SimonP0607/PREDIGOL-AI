@@ -9,7 +9,12 @@ import type { CompetitionBadge, TeamBadge } from "@/lib/api/v1/types_product";
 import type { BookmakerBadge, FavoritesView, PlayerBadge } from "@/lib/api/v1/types_favorites";
 import type { Suggestion } from "@/lib/api/v1/types_personal";
 import type { FollowedMarketKey } from "@/lib/api/v1/types_records";
+import { fold, holds } from "@/lib/fold";
+import { intlTag } from "@/lib/i18n";
+import { countryLabel } from "@/product/matches/country";
 import { positionLabel } from "@/product/shared/position";
+
+export { fold };
 
 export interface Choice {
   leagues: CompetitionBadge[];
@@ -285,13 +290,16 @@ export function changes(
 }
 
 export interface CountryGroup {
+  /** As the league carries it («Saudi-Arabia»): what tells one group from another. */
   country: string | null;
+  /** As the reader calls it («Arabia Saudí»); null for the international ones. */
+  label: string | null;
   leagues: CompetitionBadge[];
 }
 
 /**
  * The leagues PrediGol follows, by country - the reader's own country first (Colombia, the suggestions' country), then
- * the rest by name, international competitions (no country, or «World») last; inside a group, by name.
+ * the rest by name in the reader's language, international competitions (no country, or «World») last; inside a group, by name.
  */
 export function byCountry(
   leagues: readonly CompetitionBadge[],
@@ -304,16 +312,16 @@ export function byCountry(
   }
   const rank = (c: string | null) => (c === first ? 0 : c === null ? 2 : 1);
   return [...groups.entries()]
-    .sort(([a], [b]) => rank(a) - rank(b) || (a ?? "").localeCompare(b ?? ""))
     .map(([country, ls]) => ({
       country,
+      label: countryLabel(country, null),
       leagues: [...ls].sort((x, y) => x.name.localeCompare(y.name)),
-    }));
-}
-
-/** The search as the API folds it: lower case, no accents (fbi.customer.favorites.fold). */
-export function fold(text: string): string {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    }))
+    .sort(
+      (a, b) =>
+        rank(a.country) - rank(b.country) ||
+        (a.label ?? "").localeCompare(b.label ?? "", intlTag()),
+    );
 }
 
 /** Two letters or more (after trimming): the API searches teams only then. */
@@ -326,11 +334,35 @@ export function playerSearchable(q: string): boolean {
   return fold(q.trim()).length >= 3;
 }
 
-/** A league the search names: its name or its country, without accents or case. */
+/** A league the search names: its name or its country - as the reader calls it («España») or as it is stored («Spain») -, without accents or case. */
 export function leagueMatches(league: CompetitionBadge, q: string): boolean {
-  const want = fold(q.trim());
-  if (!want) return false;
-  return fold(league.name).includes(want) || fold(league.country ?? "").includes(want);
+  if (!q.trim()) return false;
+  return holds(
+    `${league.name} ${league.country ?? ""} ${countryLabel(league.country, null) ?? ""}`,
+    q,
+  );
+}
+
+/**
+ * What a search finds among the leagues, up to `most`: the ones called just so, then the ones whose name starts so, the ones that
+ * hold it, and last the ones of a country called so. «copa del rey» starts with Spain's, not with Saudi Arabia's.
+ */
+export function leaguesLike(
+  leagues: readonly CompetitionBadge[],
+  q: string,
+  most: number,
+): CompetitionBadge[] {
+  const typed = fold(q.trim());
+  const far = (l: CompetitionBadge) => {
+    const name = fold(l.name);
+    return name === typed ? 0 : name.startsWith(typed) ? 1 : holds(name, typed) ? 2 : 3;
+  };
+  return leagues
+    .filter((l) => leagueMatches(l, q))
+    .map((l) => ({ l, far: far(l) }))
+    .sort((a, b) => a.far - b.far)
+    .slice(0, most)
+    .map((x) => x.l);
 }
 
 /** How many of a group's leagues the reader chose. */

@@ -15,7 +15,7 @@ import { formatKickoff, formatTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { CompetitionTag, TeamName } from "@/components/football/Logos";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
-import { fold } from "@/product/matches/model";
+import { fold } from "@/lib/fold";
 import { ParlayToggle, PricePill } from "../ParlayPrice";
 import { useParlayLeg } from "../useParlayLeg";
 import { LONG_MARKET, PHONE_PREVIEW, type RowEnv } from "./env";

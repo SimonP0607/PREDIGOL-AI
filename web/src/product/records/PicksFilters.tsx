@@ -15,6 +15,7 @@ import {
   type PickOrigin,
   type PickResult,
 } from "@/lib/api/v1/types_mypicks";
+import { countryLabel } from "@/product/matches/country";
 import { ChipGroup, type ChipOption } from "@/product/picks/Controls";
 import { FilterSheet } from "@/product/shared/FilterSheet";
 import { marketName } from "@/product/shared/markets";
@@ -117,7 +118,8 @@ function DayField({
 }
 
 function competitionName(c: CompetitionBadge): string {
-  return c.country ? `${c.name} · ${c.country}` : c.name;
+  const country = countryLabel(c.country, null);
+  return country ? `${c.name} · ${country}` : c.name;
 }
 
 function FilterFields({

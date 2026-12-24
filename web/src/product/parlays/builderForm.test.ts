@@ -1,10 +1,12 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-import type { BuilderLeg } from "@/lib/api/v1/types_builder";
+import type { BuilderLeg, BuilderOption } from "@/lib/api/v1/types_builder";
+import { setLocale } from "@/lib/i18n";
 import {
   DEFAULT_BUILDER,
   adviceFor,
   builtToSlip,
+  competitionsLike,
   formIssues,
   legsBody,
   parsePrice,
@@ -50,6 +52,27 @@ describe("the automatic parlay builder's form (REVIEW point 15)", () => {
       max_total_odds: "20",
     });
     expect(toBuilderQuery(DEFAULT_BUILDER).market).toBeUndefined();
+  });
+
+  test("a competition is found by its name or its country, in the reader's words and without accents (UX-467, UX-468)", () => {
+    setLocale("es");
+    const option = (id: number, name: string, country: string | null): BuilderOption => ({
+      competition: { id, name, country, logo_url: null, flag_url: null },
+      selections: 3,
+    });
+    const options = [
+      option(1, "LaLiga", "Spain"),
+      option(2, "Süper Lig", "Turkey"),
+      option(3, "CONMEBOL Libertadores", "World"),
+    ];
+    const found = (typed: string) => competitionsLike(options, typed).map((o) => o.competition.id);
+    expect(found("")).toEqual([1, 2, 3]);
+    expect(found("España")).toEqual([1]);
+    expect(found("espana")).toEqual([1]);
+    expect(found("Spain")).toEqual([1]);
+    expect(found("super")).toEqual([2]);
+    expect(found("turquia")).toEqual([2]);
+    expect(found("zzqx")).toEqual([]);
   });
 
   test("the legs never make an impossible pair", () => {

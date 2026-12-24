@@ -7,8 +7,9 @@ import { t } from "@/lib/i18n";
 import type { BuilderOption } from "@/lib/api/v1/types_builder";
 import type { MarketKey } from "@/lib/api/v1/types_records";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { countryLabel } from "@/product/matches/country";
 import { MARKETS, marketName } from "@/product/shared/markets";
-import { BUILDER_MAX_LEGS, BUILDER_MIN_LEGS, toggled } from "./builderForm";
+import { BUILDER_MAX_LEGS, BUILDER_MIN_LEGS, competitionsLike, toggled } from "./builderForm";
 
 const LEG_COUNTS = Array.from(
   { length: BUILDER_MAX_LEGS - BUILDER_MIN_LEGS + 1 },
@@ -87,14 +88,7 @@ export function CompetitionsPicker({
   onChange: (value: number[]) => void;
 }) {
   const [term, setTerm] = useState("");
-  const shown = useMemo(() => {
-    const q = term.trim().toLocaleLowerCase();
-    return q
-      ? options.filter((o) =>
-          `${o.competition.name} ${o.competition.country ?? ""}`.toLocaleLowerCase().includes(q),
-        )
-      : options;
-  }, [options, term]);
+  const shown = useMemo(() => competitionsLike(options, term), [options, term]);
   const label =
     value.length === 0
       ? t("parlays.builder.allCompetitions")
@@ -140,6 +134,14 @@ export function CompetitionsPicker({
           <p className="px-3 py-4 text-xs text-muted-foreground">
             {t("parlays.builder.noCompetitions")}
           </p>
+        ) : shown.length === 0 ? (
+          <p
+            role="status"
+            className="px-3 py-4 text-xs text-muted-foreground"
+            data-testid="builder-none"
+          >
+            {t("common.searchEmpty")}
+          </p>
         ) : (
           <ul
             className="max-h-72 overflow-y-auto py-1"
@@ -147,6 +149,7 @@ export function CompetitionsPicker({
           >
             {shown.map((o) => {
               const on = value.includes(o.competition.id);
+              const country = countryLabel(o.competition.country, null);
               return (
                 <li key={o.competition.id}>
                   <label className="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm hover:bg-elevated/60">
@@ -159,8 +162,8 @@ export function CompetitionsPicker({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">
                         {o.competition.name}
-                        {o.competition.country ? (
-                          <span className="text-muted-foreground"> · {o.competition.country}</span>
+                        {country ? (
+                          <span className="text-muted-foreground"> · {country}</span>
                         ) : null}
                       </span>
                       {o.buildable === false ? (

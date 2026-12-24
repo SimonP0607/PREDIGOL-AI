@@ -5,6 +5,7 @@
  */
 import type { CompetitionRef, MatchSummary, StatusGroup } from "@/lib/api/v1/types";
 import type { LiveMatch } from "@/lib/api/v1/types_center";
+import { fold } from "@/lib/fold";
 import { countryLabel } from "./country";
 import { matchesTeamOrCompetition } from "./facets";
 import { isInPlay, isOffPhase, matchPhaseOf, shortStatus } from "./status";
@@ -89,11 +90,6 @@ export function statusCounts(items: readonly MatchItem[]): Record<StatusFilter, 
     for (const f of STATUS_FILTERS) if (inStatus(it.group, f)) counts[f] += 1;
   }
   return counts;
-}
-
-/** Lower case without accents: "Atlético" is found by "atletico". */
-export function fold(text: string): string {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
 /** A team, or the competition by its name or country (facets.matchesTeamOrCompetition). */

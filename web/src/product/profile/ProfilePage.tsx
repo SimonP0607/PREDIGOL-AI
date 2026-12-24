@@ -29,7 +29,14 @@ import type { Me } from "@/lib/api/v1/types_auth";
 import { LOCALES, t, useI18n, type Locale } from "@/lib/i18n";
 import { t as wellbeingText } from "@/product/wellbeing/wellbeingText";
 import { LOCALE_NAMES } from "@/lib/i18n/catalogs";
-import { detectTimeZone, formatTime, listTimeZones, zoneAbbrev, zoneName } from "@/lib/time";
+import {
+  detectTimeZone,
+  findTimeZones,
+  formatTime,
+  listTimeZones,
+  zoneAbbrev,
+  zoneName,
+} from "@/lib/time";
 import { PageTitle, errorMessage } from "@/product/shared/States";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { cn } from "@/lib/utils";
@@ -64,11 +71,7 @@ function TimeZonePicker() {
   const zones = useMemo(listTimeZones, []);
   const device = detectTimeZone();
   const current = auth.timeZone;
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase().replace(/\s+/g, "_");
-    const list = q ? zones.filter((z) => z.toLowerCase().includes(q)) : zones;
-    return list.slice(0, 60);
-  }, [query, zones]);
+  const matches = useMemo(() => findTimeZones(zones, query).slice(0, 60), [query, zones]);
 
   async function choose(zone: string) {
     setBusy(zone);
@@ -118,8 +121,16 @@ function TimeZonePicker() {
         data-testid="timezone-search"
         className={fieldVariants({ size: "sm" })}
       />
+      {matches.length === 0 ? (
+        <p role="status" className="text-sm text-muted-foreground" data-testid="timezone-none">
+          {t("common.searchEmpty")}
+        </p>
+      ) : null}
       <ul
-        className="max-h-64 overflow-y-auto rounded-md border border-border"
+        className={cn(
+          "max-h-64 overflow-y-auto rounded-md border border-border",
+          matches.length === 0 && "hidden",
+        )}
         role="listbox"
         aria-label={t("profile.timezone")}
       >

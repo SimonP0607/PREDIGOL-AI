@@ -14,6 +14,7 @@ import { useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { localFixed } from "@/lib/i18n/format";
 import { useDebounced } from "@/lib/useDebounced";
+import { countryLabel } from "@/product/matches/country";
 import { Card, EmptyState, ErrorState, LoadingBlock, SkeletonCards } from "@/product/shared/States";
 import { EvidenceChart } from "@/components/analytics/EvidenceChart";
 import { READER_REVIEW } from "@/components/analytics/readerReview";
@@ -52,7 +53,11 @@ function Picker({
   const search = kind === "teams" ? teams : players;
   const items =
     kind === "teams"
-      ? (teams.data?.data ?? []).map((x) => ({ id: x.id, name: x.name, sub: x.country }))
+      ? (teams.data?.data ?? []).map((x) => ({
+          id: x.id,
+          name: x.name,
+          sub: countryLabel(x.country, null),
+        }))
       : (players.data?.data ?? []).map((x) => ({ id: x.id, name: x.name, sub: x.team }));
   return (
     <div className="space-y-2">

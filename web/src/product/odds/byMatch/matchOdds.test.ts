@@ -41,6 +41,22 @@ describe("a match's prices", () => {
     expect(bookView(undefined)).toEqual({ lead: [], others: [] });
   });
 
+  test("a market is found with or without the accents of its name (UX-467)", () => {
+    const book = {
+      families: [
+        { key: "corners", markets: [market("corners.total", "corners")] },
+        { key: "result", markets: [market("result.1x2", "result")] },
+      ],
+    } as unknown as MatchOddsBook;
+    const found = (typed: string) => {
+      const v = bookView(book, typed);
+      return [...v.lead, ...v.others.flatMap((f) => f.markets)].map((m) => m.info.key);
+    };
+    expect(found("Córners")).toEqual(["corners.total"]);
+    expect(found("corners")).toEqual(["corners.total"]);
+    expect(found("zzqx")).toEqual([]);
+  });
+
   test("opening, highest, lowest and now", () => {
     const p = (odds: number) => ({ t: 0, odds, bookmaker: "x" });
     expect(moveFacts([p(2.2), p(2.24), p(2.02), p(2.05)])).toEqual({

@@ -13,7 +13,7 @@
  */
 import { t } from "@/lib/i18n";
 import { familiesFirst } from "@/product/favorites/follow";
-import { fold } from "@/product/matches/model";
+import { fold } from "@/lib/fold";
 import {
   chipTitle,
   compareMarkets,
