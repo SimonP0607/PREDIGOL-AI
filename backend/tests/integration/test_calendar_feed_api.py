@@ -142,7 +142,7 @@ def test_a_link_reads_the_followed_teams_fixtures_and_only_its_hash_is_kept(data
     assert f"fixture-{world['far']}@" not in body, "beyond the window"
     assert f"fixture-{world['others']}@" not in body, "a team the reader does not follow"
     assert "Club Seguido vs Club Rival" in body and READER not in body and "lectora" not in body
-    assert "DESCRIPTION:Liga Calendario (Colombia) · Clausura · Jornada 18\r\n" in body
+    assert "DESCRIPTION:Liga Calendario · Clausura · Jornada 18\r\n" in body
     assert client(READER).get("/api/v1/me/calendar-feed").json()["last_read_at"] is not None
 
 

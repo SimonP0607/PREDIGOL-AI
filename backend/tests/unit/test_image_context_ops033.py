@@ -36,7 +36,7 @@ READS_THE_TREE = {
 """The commands that build a path into ``docs`` or ``tests``."""
 FROM_SCRIPTS = {"scripts.capture_odds", "scripts.ia_outcome_cal_fit"}
 """What ``apps`` and ``src`` import from ``scripts`` today. It may only get shorter."""
-NAMES = {"argon2": "argon2-cffi", "dotenv": "python-dotenv", "yaml": "pyyaml", "sentry_sdk": "sentry-sdk", "psycopg_pool": "psycopg-pool",
+NAMES = {"PIL": "pillow", "argon2": "argon2-cffi", "dotenv": "python-dotenv", "yaml": "pyyaml", "sentry_sdk": "sentry-sdk", "psycopg_pool": "psycopg-pool",
          "pydantic_settings": "pydantic-settings", "pydantic_core": "pydantic-core", "sklearn": "scikit-learn"}
 """The libraries whose module is not called like them."""
 NOT_IMPORTED = {"uvicorn", "tzdata"}

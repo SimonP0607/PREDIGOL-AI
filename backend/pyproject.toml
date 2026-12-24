@@ -28,6 +28,8 @@ dependencies = [
   # Second factor: AES-GCM for the TOTP secrets at rest, and the enrolment QR drawn on the server.
   "cryptography>=43",
   "segno>=1.6",
+  # The picture of a shared match (fbi.share.card): it only draws and writes, it never opens an image that comes from outside.
+  "pillow>=12",
   "tzdata>=2024.1",
 ]
 

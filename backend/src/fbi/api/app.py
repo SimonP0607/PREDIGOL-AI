@@ -63,6 +63,7 @@ from fbi.api.routers import (
     referee_block,
     referees,
     schedule_difficulty,
+    share,
     stats,
     support,
     system,
@@ -226,7 +227,7 @@ def create_app() -> FastAPI:
         response.headers["x-request-id"] = rid
         response.headers["x-content-type-options"] = "nosniff"
         response.headers["referrer-policy"] = "no-referrer"
-        response.headers["cache-control"] = "no-store"
+        response.headers["cache-control"] = share.cache_control(request.url.path, response.status_code)
         log.info("api.request", method=request.method, path=calendar_feed.redact(request.url.path), status=response.status_code,
                  ms=elapsed_ms, request_id=rid)
         return response
@@ -247,6 +248,8 @@ def create_app() -> FastAPI:
     app.include_router(announcements.bot_router, prefix="/api/v1")  # Telegram's own call: its secret is the key
     # A reader's calendar link (PM-14-06): a calendar app carries no session - the secret in the path is the key (FBI_CALENDAR_FEED, off).
     app.include_router(calendar_feed.public_router, prefix="/api/v1")
+    # The picture of a shared match (PM-14-09; DM-12): whoever draws the preview of a link carries no session (FBI_SHARE_CARD, off).
+    app.include_router(share.public_router, prefix="/api/v1")
     app_tier = [Depends(same_site_only), Depends(require_app), Depends(observe_principal)]
     # The account itself, its membership and the reader's rights (consents, export, privacy requests, notification
     # preferences) and their questions to PrediGol (A14): never behind the gates - a limited reader still sees why, how

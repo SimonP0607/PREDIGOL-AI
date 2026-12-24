@@ -2,11 +2,13 @@
 # Política de rastreo (Plan Maestro PM, PM-14-10; decisión DM-12 del dueño: «mantener cerrado»):
 # - Ninguna página se indexa: todas llevan <meta name="robots" content="noindex, nofollow">. Por eso las páginas no se
 #   bloquean aquí a los buscadores: un buscador que no puede leer la página no ve el noindex y podría listar su dirección.
-# - La API no se rastrea nunca.
+# - La API no se rastrea nunca. La única excepción es la imagen de un partido que se comparte (equipos, competición y hora o marcador; PM-14-09,
+#   sí del dueño del 24-dic-2026): la pide quien dibuja la vista previa de un enlace.
 # - Los rastreadores y asistentes de IA no leen nada salvo /llms.txt, que dice esto mismo.
 # Cambiar esta política exige otra decisión del dueño (DM-12) y la consulta legal (DM-08).
 
 User-agent: *
+Allow: /api/v1/share/
 Disallow: /api/
 Disallow: /health
 Allow: /
