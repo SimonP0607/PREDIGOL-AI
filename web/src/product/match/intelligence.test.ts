@@ -146,6 +146,9 @@ describe("why", () => {
       ai: review({ positives: [claim("Mejor forma reciente")] }),
     });
     expect(whyLines(withBoth)).toEqual(["Llega invicto en casa"]);
+    // its figures with the reader's decimals (UX-423)
+    const figures = card({ notes: { why: [claim("El modelo da 47.8 % al local.")], risks: [] } });
+    expect(whyLines(figures)).toEqual(["El modelo da 47,8 % al local."]);
     const reviewOnly = card({
       notes: { why: [], risks: [] },
       ai: review({ positives: [claim("Mejor forma reciente")] }),
@@ -245,6 +248,13 @@ describe("the day's reading (L1)", () => {
       "Independiente Santa Fe · H. Rodallega",
     );
     expect(injuryStatus("out")).toBe("baja");
+    // the four a brief can give (ai/brief.py): «starts» and «returns» were drawn as they came (UX-423)
+    expect(["out", "doubtful", "returns", "starts"].map(injuryStatus)).toEqual([
+      "baja",
+      "duda",
+      "vuelve",
+      "titular",
+    ]);
     expect(injuryStatus("rodilla (2 semanas)")).toBe("rodilla (2 semanas)");
     expect(injuryStatus(null)).toBe("");
   });

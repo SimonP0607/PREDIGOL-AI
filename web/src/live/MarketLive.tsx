@@ -656,7 +656,16 @@ function PerformanceSlices({ slices }: { slices: PerformanceSlice[] }) {
                     const roi = r.roi_pct === null ? null : Number(r.roi_pct);
                     return (
                       <TRow key={`${dim}-${r.key}`}>
-                        <TD className="text-sm">{r.key}</TD>
+                        {/* a month and a band of prices are one piece: «2026-09», «1.70-2.49» */}
+                        <TD
+                          className={
+                            dim === "month" || dim === "odds_band"
+                              ? "whitespace-nowrap text-sm"
+                              : "text-sm"
+                          }
+                        >
+                          {r.key}
+                        </TD>
                         <TD align="right">
                           <Numeric className="text-xs">{r.settled}</Numeric>
                         </TD>

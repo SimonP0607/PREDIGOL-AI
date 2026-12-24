@@ -57,10 +57,13 @@
     "count": "{count} of 5",
     "partial_one": "Only {count} selection met the criteria today. We never pad the list.",
     "partial_other": "Only {count} selections met the criteria today. We never pad the list.",
+    "partialPast_one": "Only {count} selection met the criteria that day. We never pad the list.",
+    "partialPast_other": "Only {count} selections met the criteria that day. We never pad the list.",
     "emptyBody": "PrediGol only publishes a pick when it finds real value; if it does not, the day stays without picks.",
     "list": "Picks of the day",
     "reason": {
       "no_qualified_picks": "No PrediGol picks today",
+      "no_qualified_picks_past": "No PrediGol picks that day",
       "no_shadow_picks": "No evaluation records for this day"
     },
     "previous": "Previous day",

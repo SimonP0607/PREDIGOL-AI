@@ -30,6 +30,7 @@ import type {
   MatchReading,
   NarrativeSection,
   NarrativeSectionKey,
+  NarrativeSentence,
   ReadingFact,
   ReadingNarrative,
   ReadingSection,
@@ -44,6 +45,7 @@ import { TeamLogo } from "@/components/football/Logos";
 import { factText } from "./text";
 import { KeyFiguresView } from "./KeyFigures";
 import { spotMapOfMatch, type SpotMap } from "./spots";
+import { isUnknown } from "./unknown";
 import { useReading, type ReadingLoad } from "./useReading";
 
 /** The six sections of the structured reading: the ones the full analysis shows. */
@@ -222,7 +224,14 @@ function SectionView({
 }
 
 /** The chronicle's sections in the order they are read. */
-const CHRONICLE_KEYS: readonly NarrativeSectionKey[] = ["summary", "home", "away", "h2h", "risks"];
+const CHRONICLE_KEYS: readonly NarrativeSectionKey[] = [
+  "summary",
+  "home",
+  "away",
+  "h2h",
+  "markets",
+  "risks",
+];
 
 /** The teams' names for the headings of the two sides' paragraphs (without them: «Local» and «Visitante»). */
 export interface ChronicleTeams {
@@ -244,10 +253,10 @@ function factSide(fact: ReadingFact, teams: ChronicleTeams | undefined): "home" 
 }
 
 /** A paragraph of the chronicle: its sentences flow together, each keeping the references it rests on. */
-function Paragraph({ section }: { section: NarrativeSection }) {
+function Paragraph({ sentences }: { sentences: readonly NarrativeSentence[] }) {
   return (
     <p className="break-words text-sm leading-relaxed text-foreground/90 sm:text-[0.95rem] sm:leading-7">
-      {section.sentences.map((s, i) => (
+      {sentences.map((s, i) => (
         <span key={i} data-testid="narrative-sentence" data-refs={s.refs.join(" ")}>
           {i > 0 ? " " : ""}
           {whole(s.text)}
@@ -257,10 +266,27 @@ function Paragraph({ section }: { section: NarrativeSection }) {
   );
 }
 
-function chronicleTitle(key: NarrativeSectionKey, teams: ChronicleTeams | undefined): string {
+/** The markets to watch are some 120 words (IA-538): a paragraph a market, by what its sentences rest on, and the note that closes them. */
+function byMarket(sentences: readonly NarrativeSentence[]): NarrativeSentence[][] {
+  const groups: NarrativeSentence[][] = [];
+  let last: string | null = null;
+  for (const s of sentences) {
+    const on = s.refs.join(" ");
+    if (on === last) groups.at(-1)?.push(s);
+    else groups.push([s]);
+    last = on;
+  }
+  return groups;
+}
+
+function chronicleTitle(section: NarrativeSection, teams: ChronicleTeams | undefined): string {
+  const { key } = section;
   if (key === "home" || key === "away") {
     return teams?.[key] || t(`match.readingBlock.narrative.${key}`);
   }
+  // UX-417: with no risk to tell, the paragraph only says what PrediGol does not have of the match (IA-533)
+  if (key === "risks" && section.sentences.every(isUnknown))
+    return t("match.readingBlock.narrative.unknown");
   return key === "summary"
     ? t("match.readingBlock.sections.summary")
     : t(`match.readingBlock.narrative.${key}`);
@@ -293,9 +319,17 @@ function ChronicleSection({
             : "min-w-0 break-words text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground"
         }
       >
-        {chronicleTitle(section.key, teams)}
+        {chronicleTitle(section, teams)}
       </h3>
-      <Paragraph section={section} />
+      {section.key === "markets" ? (
+        <div className="space-y-2.5">
+          {byMarket(section.sentences).map((group, i) => (
+            <Paragraph key={i} sentences={group} />
+          ))}
+        </div>
+      ) : (
+        <Paragraph sentences={section.sentences} />
+      )}
     </section>
   );
 }
@@ -708,7 +742,7 @@ export function ReadingLeadView({
           <NarrativeLabel narrative={narrative} />
         </p>
         <div data-testid="reading-narrative-lead" data-section={lead.key}>
-          <Paragraph section={lead} />
+          <Paragraph sentences={lead.sentences} />
         </div>
         <Note testId="reading-data-at">{writtenAt(narrative.data_at)}</Note>
       </div>

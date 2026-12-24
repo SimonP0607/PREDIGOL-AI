@@ -132,6 +132,12 @@ describe("translate", () => {
     expect(translate("nav.home", undefined, "en")).toBe("Home");
   });
 
+  test("a name that ends in a point is not followed by another (UX-427)", () => {
+    const removed = (team: string) => translate("onboarding.follow.removed", { team }, "es");
+    expect(removed("Manisa F.K.")).toBe("Ya no sigues a Manisa F.K.");
+    expect(removed("Bursaspor")).toBe("Ya no sigues a Bursaspor.");
+  });
+
   test("placeholders and plurals", () => {
     expect(translate("admin.users.count", { count: 1 }, "es")).toBe("1 cuenta");
     expect(translate("admin.users.count", { count: 3 }, "es")).toBe("3 cuentas");

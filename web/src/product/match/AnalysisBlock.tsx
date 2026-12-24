@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t, translateOr } from "@/lib/i18n";
-import { DASH, formatOdds, fmtPct, toNumber } from "@/lib/i18n/format";
+import { DASH, formatOdds, fmtPct, readerDecimals, toNumber } from "@/lib/i18n/format";
 import { formatRelative } from "@/lib/time";
 import { live } from "@/lib/api/v1/queries";
 import { usePreviewParam } from "@/lib/auth/AuthProvider";
@@ -529,7 +529,9 @@ function BriefPanel({ brief, sides }: { brief: BriefView; sides: Sides }) {
         ) : null}
       </div>
       {brief.summary ? (
-        <p className="break-words text-sm leading-relaxed text-foreground/90">{brief.summary}</p>
+        <p className="break-words text-sm leading-relaxed text-foreground/90">
+          {readerDecimals(brief.summary)}
+        </p>
       ) : null}
       {reasons.length ? (
         <div className="flex flex-wrap items-center gap-1.5">

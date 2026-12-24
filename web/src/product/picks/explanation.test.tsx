@@ -171,6 +171,21 @@ describe("what PrediGol does not have of a match is no reason for a pick nor aga
     });
   });
 
+  test("the counts of the markets to watch are no reason, for nor against (UX-418, IA-538)", () => {
+    setLocale("es");
+    const chronicle = told([rumour], "Nacional perdió sus dos últimos partidos.");
+    const text = "Más de 2,5 goles: pasó en 9 de los últimos 10.";
+    const markets = { key: "markets" as const, sentences: [{ text, refs: ["P:markets.goals"] }] };
+    const e = explanation({
+      context: [],
+      risks: [],
+      narrative: { ...chronicle, es: [...chronicle.es, markets] },
+    });
+    const said = JSON.stringify([cardReasons(e), cardReasonLists(e), riskLines(e)]);
+    expect(said).toContain("Hay un rumor sin confirmar.");
+    expect(said).not.toContain("2,5 goles");
+  });
+
   test("the page of the pick tells it, after the risks, and never in the place of the reading's", () => {
     setLocale("es");
     expect(riskLines(explanation({ narrative: told([rumour, gaps]) })).slice(-2)).toEqual([

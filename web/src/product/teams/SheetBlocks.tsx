@@ -24,6 +24,7 @@ import { formatDate } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { RatingBadge } from "@/product/match/ui";
 import { countryLabel } from "@/product/matches/country";
+import { ApiText } from "@/product/shared/ApiText";
 import { Card, SkeletonCards } from "@/product/shared/States";
 import { keeperText } from "./keeperText";
 import { t } from "./profileText";
@@ -816,7 +817,7 @@ export function SheetStats({
       {split ? <Families split={split} position={position} mode={shown} /> : null}
       <DivisionsTable out={out} position={position} />
       <p className="text-caption text-muted-foreground">
-        {[out.rule, out.rating_label].filter(Boolean).join(" ")}
+        <ApiText said={out.rule} /> <ApiText said={out.rating_label} />
       </p>
     </section>
   );

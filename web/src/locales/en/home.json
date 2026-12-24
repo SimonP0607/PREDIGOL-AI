@@ -173,6 +173,13 @@
       "promotion": "{team} are fighting for promotion"
     },
     "pressurePlace": "{team} are fighting for {place}",
+    "pressureBoth": {
+      "title": "{teams} are fighting for the title",
+      "europe": "{teams} are fighting for a European place",
+      "relegation": "{teams} are fighting to avoid relegation",
+      "promotion": "{teams} are fighting for promotion"
+    },
+    "pressurePlaceBoth": "{teams} are fighting for {place}",
     "state": {
       "ahead": "and are winning now",
       "level": "and are level now",
