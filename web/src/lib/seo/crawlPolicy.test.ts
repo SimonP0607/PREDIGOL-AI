@@ -119,12 +119,16 @@ describe("the API is never crawled", () => {
     }
   });
 
-  test("no rule anywhere allows the API", () => {
+  test("one rule allows one thing of the API: what a chat shows of a shared match (PM-14-09)", () => {
     expect(
       groups(ROBOTS)
         .flatMap((g) => g.rules)
         .filter((r) => r.allow && r.path.startsWith("/api")),
-    ).toEqual([]);
+    ).toEqual([{ allow: true, path: "/api/v1/share/" }]);
+    for (const agent of ["Twitterbot", "facebookexternalhit", "*"])
+      expect(allowed(ROBOTS, agent, "/api/v1/share/matches/7.png")).toBe(true);
+    for (const agent of AI_AGENTS)
+      expect(allowed(ROBOTS, agent, "/api/v1/share/matches/7.png")).toBe(false);
   });
 });
 

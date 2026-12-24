@@ -45,11 +45,13 @@ def test_the_words_are_the_ones_of_the_page() -> None:
         "Jornada {n}", "Grupo {name}", "Ronda {n}", "Ronda previa {n}", "1/{half} de final")
 
 
-def test_competitions_and_national_sides() -> None:
-    assert words.competition("Serie A", "Italy") == "Serie A italiana"
+def test_a_competition_goes_by_the_name_the_page_and_the_chronicles_give_it() -> None:
+    assert words.competition("Cup", "Belgium") == "Copa de Bélgica" and words.competition("Premier League", "Egypt") == "Premier League de Egipto"
     assert words.competition("World Cup - Qualification South America", "World") == "Eliminatorias Sudamericanas"
-    assert words.competition("Primera A", "Colombia") == "Primera A (Colombia)" and words.competition("Copa Colombia", "Colombia") == "Copa Colombia"
-    assert words.competition("First League", "Czech-Republic") == "First League (Chequia)" and words.competition("Algo", None) == "Algo"
+    assert words.competition("Primera A", "Colombia") == "Primera A" and words.competition("Algo", None) == "Algo"
+
+
+def test_national_sides() -> None:
     assert words.team("Brazil U20", national=True) == "Brasil Sub-20" and words.team("Spain", national=True) == "España"
     assert words.team("Junior") == "Junior" and words.team("Atlantis", national=True) == "Atlantis"
     assert words.team("Germany") == "Germany", "a club that is called like a country keeps its name"
@@ -64,9 +66,9 @@ def row(**kw: Any) -> list[Any]:
 
 def test_the_calendar_is_in_spanish() -> None:
     lines = ics.vevent(ics.event_of(row()), at=datetime(2026, 12, 24, tzinfo=UTC))
-    assert "SUMMARY:España vs Brasil" in lines and "DESCRIPTION:Premier League inglesa · Jornada 18" in lines
+    assert "SUMMARY:España vs Brasil" in lines and "DESCRIPTION:Premier League · Jornada 18" in lines
     unnamed = ics.vevent(ics.event_of(row(round="R60310")), at=datetime(2026, 12, 24, tzinfo=UTC))
-    assert "DESCRIPTION:Premier League inglesa" in unnamed
+    assert "DESCRIPTION:Premier League" in unnamed
 
 
 def test_an_hour_still_to_be_set_is_told_in_the_summary() -> None:

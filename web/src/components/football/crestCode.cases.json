@@ -1,0 +1,95 @@
+{
+  "about": "The letters and the colour of a team without its crest. The page draws them (crestCode.ts, Logos.tsx) and so does the picture of a shared match, on the server (backend/src/fbi/share/card.py): both are tested against this list.",
+  "cases": [
+    {
+      "name": "Newcastle",
+      "code": "NEW",
+      "hue": 64
+    },
+    {
+      "name": "Manchester City",
+      "code": "MCI",
+      "hue": 215
+    },
+    {
+      "name": "América de Cali",
+      "code": "ACA",
+      "hue": 84
+    },
+    {
+      "name": "Once Caldas",
+      "code": "OCA",
+      "hue": 15
+    },
+    {
+      "name": "Club Atlético de Madrid",
+      "code": "AMA",
+      "hue": 343
+    },
+    {
+      "name": "FC Schalke 04",
+      "code": "S04",
+      "hue": 10
+    },
+    {
+      "name": "Beşiktaş",
+      "code": "BEŞ",
+      "hue": 4
+    },
+    {
+      "name": "Borussia Mönchengladbach",
+      "code": "BMÖ",
+      "hue": 95
+    },
+    {
+      "name": "Hà Nội",
+      "code": "HNỘ",
+      "hue": 38
+    },
+    {
+      "name": "Brasil Sub-20",
+      "code": "B20",
+      "hue": 118
+    },
+    {
+      "name": "1. FC Köln",
+      "code": "1KÖ",
+      "hue": 85
+    },
+    {
+      "name": "Ñublense",
+      "code": "ÑUB",
+      "hue": 209
+    },
+    {
+      "name": "Nottingham Forest",
+      "code": "NFO",
+      "hue": 178
+    },
+    {
+      "name": "Boca",
+      "code": "BOC",
+      "hue": 283
+    },
+    {
+      "name": "AC",
+      "code": "AC",
+      "hue": 282
+    },
+    {
+      "name": "Al-Hilal",
+      "code": "AHI",
+      "hue": 348
+    },
+    {
+      "name": "Deportivo Pasto",
+      "code": "DPA",
+      "hue": 37
+    },
+    {
+      "name": "O'Higgins",
+      "code": "OHI",
+      "hue": 261
+    }
+  ]
+}

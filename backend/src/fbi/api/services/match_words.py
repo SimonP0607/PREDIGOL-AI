@@ -3,17 +3,19 @@ match (PM-14-09) next. The page words the provider's English in the browser (``w
 ``web/src/product/shared/rounds.ts``); a phone's calendar has only what the server wrote, and it was «Regular Season - 18» and «Colombia vs
 Brazil».
 
-Nothing here is a new dictionary: the national sides and the main competitions come from the one the search uses
-(``fbi.people.identity.localized``), a tie that has a name of its own from the competition's rules (``round_names``), and what a round is from
-the one reading of its label (``fbi.competitions.stages``). Only the names of the rounds are written here, in the page's own words (a test
-compares them with its catalogue). A round nobody can name is left out: the provider's English is never shown."""
+Nothing here is a new dictionary: a competition goes by the name the chronicles give it (``competition_words``, IA-549: the page's), a national
+side by the one the search knows (``fbi.people.identity.localized``), a tie that has a name of its own by the competition's rules
+(``round_names``), and what a round is comes from the one reading of its label (``fbi.competitions.stages``). Only the names of the rounds are
+written here, in the page's own words (a test compares them with its catalogue). A round nobody can name is left out: the provider's English is
+never shown."""
 
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from typing import Final
 
+from fbi.api.services import competition_words
 from fbi.api.services.round_names import TOURNAMENTS, round_name
 from fbi.competitions import stages
 from fbi.people.identity import localized
@@ -30,29 +32,15 @@ PHASES: Final[Mapping[str, str]] = {
 _GROUP: Final = re.compile(r"^Group ([A-Z]|\d{1,2})$", re.IGNORECASE)
 
 
-def _spanish(names: Iterable[localized.LocalizedName]) -> str | None:
-    return next((n.text for n in names if n.language == "es"), None)
-
-
-def country(name: str | None) -> str | None:
-    """«Países Bajos» for «Netherlands»; None for «World», for nothing and for a country the table does not have."""
-    code = localized.PROVIDER_COUNTRY.get((name or "").strip().replace("-", " "))
-    return None if code is None else localized.COUNTRY_NAMES[code][0][0]
-
-
 def team(name: str, *, national: bool = False) -> str:
     """A national side by its country's name («España», «Brasil Sub-20»); a club by its own."""
-    return (_spanish(localized.team_names(name)) if national else None) or name
+    return next((n.text for n in localized.team_names(name) if national and n.language == "es"), name)
 
 
 def competition(name: str, of: str | None) -> str:
-    """«Serie A italiana», «Mundial de Clubes», «Primera A (Colombia)»: the usual name in Spanish, or the provider's with its country, because
-    a dozen competitions are called «Premier League» or «Primera División»."""
-    said = _spanish(localized.competition_names(name, (of or "").strip()))
-    if said is not None:
-        return said
-    where = country(of)
-    return name if where is None or stages.fold(where) in stages.fold(name) else f"{name} ({where})"
+    """«Copa de Bélgica», «Premier League de Egipto», «Eliminatorias Sudamericanas»: the page's name, with its country when another competition is
+    called the same (IA-549)."""
+    return competition_words.told(name, of)[0]
 
 
 def _phase(name: str) -> str | None:
@@ -91,4 +79,4 @@ def round_of(label: str | None, *, league: int | None = None, season: int | None
     return " · ".join([*tournament, said]) if said is not None else None
 
 
-__all__ = ["PHASES", "ROUNDS", "competition", "country", "round_of", "team"]
+__all__ = ["PHASES", "ROUNDS", "competition", "round_of", "team"]

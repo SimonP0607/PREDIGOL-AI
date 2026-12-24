@@ -462,6 +462,17 @@ def calendar_feed_on() -> bool:
     return user_switch(CALENDAR_FEED, default=False)
 
 
+SHARE_CARD: Final = "FBI_SHARE_CARD"
+"""The picture that a chat shows under the link of a match, and the button «Compartir» of its page (plan PM, PM-14-09; DM-12: the owner's yes of
+24-dic-2026): OFF while the line is absent - ``GET /share/matches/{id}.png`` answers 404 and the button is not drawn - and ``=1`` turns both on
+(the API recreated). The one public thing of a match; the owner sees it before."""
+
+
+def share_card_on() -> bool:
+    """Whether a shared match has its picture (``FBI_SHARE_CARD``, off by default)."""
+    return user_switch(SHARE_CARD, default=False)
+
+
 def market_probs_on() -> bool:
     """Whether readers get the probabilities by market (``FBI_MARKET_PROBS``, off by default)."""
     return user_switch(MARKET_PROBS, default=False)
