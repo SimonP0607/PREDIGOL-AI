@@ -12,7 +12,7 @@ where the provider leaves them NULL they are the rival's in the score (UX-357).
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Final
@@ -35,10 +35,10 @@ SELECT cs.id, cs.season, c.id AS competition_id, c.name AS competition_name, c.c
   FROM core.competition_seasons cs
   JOIN core.competitions c ON c.id = cs.competition_id
   JOIN market.fixture_outcomes o ON o.competition_season_id = cs.id AND o.goals_ft_home IS NOT NULL
- WHERE cs.is_current AND c.type <> 'friendly'
- GROUP BY cs.id, cs.season, c.id, c.name, c.country, c.type, c.competition_type
+ WHERE (cs.is_current OR cs.id = ANY(%(also)s)) AND c.type <> 'friendly'
+ GROUP BY cs.id, cs.season, cs.is_current, c.id, c.name, c.country, c.type, c.competition_type
 HAVING count(o.fixture_id) >= %(min_matches)s
- ORDER BY count(o.fixture_id) DESC, cs.id
+ ORDER BY cs.is_current DESC, count(o.fixture_id) DESC, cs.id
 """
 
 MATCHES_SQL: Final = f"""
@@ -164,9 +164,10 @@ def _num(value: Any) -> float | None:
     return None if value is None else float(value)
 
 
-def seasons(conn: psycopg.Connection[Any], *, min_matches: int) -> list[Season]:
+def seasons(conn: psycopg.Connection[Any], *, min_matches: int, also: Collection[int] = ()) -> list[Season]:
+    """The current competition seasons, the biggest first, and after them the ones of ``also`` that are over."""
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(SEASONS_SQL, {"min_matches": min_matches})
+        cur.execute(SEASONS_SQL, {"min_matches": min_matches, "also": sorted(also)})
         return [Season(int(r["id"]), int(r["season"]), int(r["competition_id"]), str(r["competition_name"]),
                        r["country"], int(r["finished"])) for r in cur.fetchall()]
 
