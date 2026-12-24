@@ -154,28 +154,28 @@ function MatchLine({ m, teamId }: { m: MatchSummary; teamId: number }) {
   );
 }
 
-/** The five results as small squares, oldest to newest, beside the section's title (lámina 11). */
+/**
+ * The five results as small squares, oldest to newest, beside the section's title (lámina 11): a drawing, as in a match's header. The rows under
+ * it are the way to each match; 24 px squares, 4 px apart, were not one for a finger (UX-438).
+ */
 function FormStrip({ items }: { items: FormItem[] }) {
   if (items.length === 0) return null;
   return (
     <ol className="flex gap-1" data-testid="profile-form">
       {items.map((f) => (
-        <li key={f.match.id}>
-          <Link
-            to="/matches/$fixtureId"
-            params={{ fixtureId: String(f.match.id) }}
-            className={cn(
-              "numeric inline-flex h-6 w-6 items-center justify-center rounded-md text-micro font-bold",
-              RESULT_TONE[f.result],
-            )}
-            title={`${f.match.home.name} ${f.match.score?.home}–${f.match.score?.away} ${f.match.away.name}`}
-          >
-            {t(`profiles.result.${f.result}`)}
-            <span className="sr-only">
-              {" "}
-              {f.goalsFor}–{f.goalsAgainst}
-            </span>
-          </Link>
+        <li
+          key={f.match.id}
+          className={cn(
+            "numeric inline-flex h-6 w-6 items-center justify-center rounded-md text-micro font-bold",
+            RESULT_TONE[f.result],
+          )}
+          title={`${f.match.home.name} ${f.match.score?.home}–${f.match.score?.away} ${f.match.away.name}`}
+        >
+          {t(`profiles.result.${f.result}`)}
+          <span className="sr-only">
+            {" "}
+            {f.goalsFor}–{f.goalsAgainst}
+          </span>
         </li>
       ))}
     </ol>
@@ -716,7 +716,7 @@ function Body({
                 to="."
                 search={{ tab: "matches" } as never}
                 replace
-                className="inline-flex min-h-9 items-center gap-0.5 text-sm font-semibold text-primary hover:underline"
+                className="tap-y relative inline-flex min-h-9 items-center gap-0.5 text-sm font-semibold text-primary hover:underline"
               >
                 {t("profiles.allMatches")}
                 <ChevronRight aria-hidden className="h-4 w-4" />

@@ -152,7 +152,7 @@ function Cumulative({ r, animate }: { r: RecapData; animate: boolean }) {
             tick={TICK}
             tickLine={false}
             axisLine={false}
-            width={38}
+            width={44}
             tickFormatter={(v: number) => localFixed(v, 1)}
           />
           <ReferenceLine y={0} stroke="var(--color-border-strong)" />
@@ -206,7 +206,7 @@ function PerDay({ r, animate }: { r: RecapData; animate: boolean }) {
             tick={TICK}
             tickLine={false}
             axisLine={false}
-            width={38}
+            width={44}
             tickFormatter={(v: number) => localFixed(v, 1)}
           />
           <ReferenceLine y={0} stroke="var(--color-border-strong)" />

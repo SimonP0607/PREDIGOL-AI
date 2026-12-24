@@ -28,6 +28,7 @@ import {
   marketBoards,
   matchPhase,
   normalizeStatus,
+  pitchMinHeight,
   pitchSpots,
   priceRows,
   roundLabel,
@@ -571,6 +572,42 @@ describe("form, head to head, line-ups", () => {
     const noGrid = lineup("home");
     noGrid.players.push(player({ provider_player_id: 4, grid: null }));
     expect(pitchSpots(noGrid, "bottom")).toBeNull();
+  });
+
+  test("every line of the pitch has room for its figures and its names, whatever the formations (UX-436)", () => {
+    const side = (rows: number[]): TeamLineup => ({
+      side: "home",
+      formation: rows.join("-"),
+      coach: null,
+      players: [1, ...rows].flatMap((n, r) =>
+        Array.from({ length: n }, (_, c) =>
+          player({ provider_player_id: r * 10 + c, grid: `${r + 1}:${c + 1}` }),
+        ),
+      ),
+    });
+    const shapes = [
+      [4, 2, 3, 1],
+      [4, 4, 2],
+      [3, 5, 2],
+      [4, 1, 2, 1, 2],
+      [5, 4, 1],
+    ];
+    for (const a of shapes) {
+      for (const b of shapes) {
+        const home = pitchSpots(side(a), "bottom")!;
+        const away = pitchSpots(side(b), "top")!;
+        const height = pitchMinHeight(home, away);
+        const lines = [...new Set([...home, ...away].map((s) => s.y))].sort((x, y) => x - y);
+        for (let i = 1; i < lines.length; i++) {
+          expect(((lines[i]! - lines[i - 1]!) / 100) * height).toBeGreaterThanOrEqual(46.9);
+        }
+        // the goalkeepers' own, whole inside the pitch
+        expect((lines[0]! / 100) * height).toBeGreaterThan(23);
+      }
+    }
+    expect(pitchSpots(side([4, 3, 3]), "bottom")!.map((s) => s.line)).toEqual([
+      1, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3,
+    ]);
   });
 });
 
