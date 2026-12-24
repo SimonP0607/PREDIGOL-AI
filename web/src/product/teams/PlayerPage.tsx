@@ -767,6 +767,9 @@ const SEASON_COLUMNS = [
   ["rating", "avg_rating"],
 ] as const;
 
+/** Which competition a row is, while a phone goes through its columns (UX-465). */
+const SEASON_NAME = "sticky left-0 z-[1] max-w-[9.5rem] bg-card pr-2 sm:max-w-none";
+
 /** His seasons by competition, every count the API gives (the provider's rating, its own metric, as a mean); a column no season of his has is
  * left out (UX-385), as in his club's squad. */
 function Seasons({ d }: { d: PlayerDetail }) {
@@ -776,12 +779,12 @@ function Seasons({ d }: { d: PlayerDetail }) {
   return (
     <div className="-mx-1 overflow-x-auto px-1">
       <table
-        className={cn("w-full text-sm", cols.length > 5 && "min-w-[34rem]")}
+        className={cn("w-full text-sm", cols.length > 5 && "min-w-[28rem]")}
         data-testid="player-seasons"
       >
         <thead>
           <tr className="text-left text-label text-subtle-foreground">
-            <th scope="col" className="py-1 font-medium">
+            <th scope="col" className={cn(SEASON_NAME, "py-1 font-medium")}>
               {t("profiles.competition")}
             </th>
             {cols.map(([c]) => (
@@ -794,7 +797,10 @@ function Seasons({ d }: { d: PlayerDetail }) {
         <tbody className="numeric">
           {rows.map((s, i) => (
             <tr key={`${s.competition}-${s.season}-${i}`} className="border-t border-border">
-              <th scope="row" className="py-1.5 pr-2 text-left font-semibold">
+              <th
+                scope="row"
+                className={cn(SEASON_NAME, "break-words py-1.5 text-left font-semibold")}
+              >
                 {s.competition}
                 <span className="block text-caption font-normal text-muted-foreground">
                   {[s.season, s.team].filter(Boolean).join(" · ")}

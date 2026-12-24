@@ -19,7 +19,7 @@ import {
 import { setLocale, t } from "@/lib/i18n";
 import { UpdatesView } from "./UpdatesPage";
 import { LATEST_UPDATE, hasUnread } from "./latest";
-import { UPDATES, UPDATES_SHOWN, UPDATE_ID, byDay, unseenOf, updateDay } from "./updates";
+import { UPDATES, UPDATES_SHOWN, UPDATE_ID, byDay, toldTo, unseenOf, updateDay } from "./updates";
 import { t as entryText } from "./updatesText";
 
 afterAll(() => setLocale("es"));
@@ -135,6 +135,44 @@ describe("what came after the last visit", () => {
     expect(out).toContain(t("nav.unread"));
     const first = await html(<UpdatesView entries={UPDATES} />);
     expect(first).not.toContain('data-unseen="true"');
+  });
+});
+
+describe("a reader who chose «Solo fútbol» or a pause (UX-464)", () => {
+  const told = toldTo(true, UPDATES);
+  const out = UPDATES.filter((e) => !told.includes(e)).map((e) => e.key);
+  test("is not told of odds, picks or parlays, nor sent to a page the choice closes", () => {
+    expect(toldTo(false, UPDATES)).toBe(UPDATES);
+    expect(out).toEqual([
+      "marketsToWatch",
+      "myBooks",
+      "transparency",
+      "compactWhy",
+      "keyPoints",
+      "myPicks",
+      "whyPick",
+    ]);
+    // what the choice itself is, and football: told
+    expect(told.map((e) => e.key)).toContain("footballOnly");
+    expect(told.map((e) => e.key)).toContain("outlook");
+    setLocale("es");
+    // a title about them is an entry about them: the next one has to be marked too
+    for (const e of told.filter((x) => x.key !== "footballOnly"))
+      expect(entryText(`updates.items.${e.key}.title`)).not.toMatch(
+        /cuota|pick|parlay|casas|valor|apuesta/i,
+      );
+  });
+
+  test("and the page counts what it shows; what came since the last visit keeps its mark", async () => {
+    setLocale("es");
+    const page = await html(
+      <UpdatesView entries={UPDATES} noPrices lastSeen="2026-12-20-mis-casas" />,
+    );
+    expect(page).toContain(`Todo<span class="numeric text-xs opacity-80">${told.length}</span>`);
+    expect(page).not.toContain('data-update="2026-12-23-mercados-a-mirar"');
+    expect(page.match(/data-unseen="true"/g)!.length).toBe(
+      UPDATES.findIndex((e) => e.key === "myBooks") - 1,
+    );
   });
 });
 

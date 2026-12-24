@@ -627,7 +627,7 @@ function DivisionsTable({
     <Card className="space-y-3 p-4 sm:p-5" data-testid="sheet-divisions">
       <h2 className="text-subheading">{t("playerprofile.sheet.divisions")}</h2>
       <div className="-mx-1 overflow-x-auto px-1">
-        <table className="w-full min-w-[20rem] text-sm">
+        <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-label text-subtle-foreground">
               <th scope="col" className="py-1 font-medium">

@@ -23,7 +23,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { buttonVariants } from "@/components/ui/button";
 import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
-import { useAuth } from "@/lib/auth/AuthProvider";
+import { useAuth, useNoPrices } from "@/lib/auth/AuthProvider";
 import type { PublicUpdate } from "@/lib/api/v1/types_announcements";
 import { t, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -38,6 +38,7 @@ import {
   byDay,
   countByFilter,
   matchesFilter,
+  toldTo,
   unseenOf,
   updateDay,
   type UpdateEntry,
@@ -173,6 +174,7 @@ export function UpdatesView({
   entries,
   owner = [],
   lastSeen = null,
+  noPrices = false,
   onSuggest,
   notify,
 }: {
@@ -181,6 +183,8 @@ export function UpdatesView({
   owner?: readonly PublicUpdate[];
   /** The newest entry of the reader's last visit: what came after it is marked. Null on a first visit, when nothing is. */
   lastSeen?: string | null;
+  /** «Solo fútbol» or a pause: nothing about odds, picks or parlays (`toldTo`). */
+  noPrices?: boolean;
   onSuggest?: (() => void) | undefined;
   /** «Avisarme de novedades» (sheet T04): whether the reader's weekly summary, which names them, is on; absent when it is not offered. */
   notify?: { on: boolean } | undefined;
@@ -189,10 +193,11 @@ export function UpdatesView({
   const [filter, setFilter] = useState<UpdateFilter>("all");
   const [older, setOlder] = useState(false);
   const firstOlder = useRef<HTMLLIElement>(null);
-  const counts = countByFilter(entries);
+  const told = toldTo(noPrices, entries);
+  const counts = countByFilter(told);
   counts.all += owner.length;
   const listed = byDay(
-    entries.filter((e) => matchesFilter(e.kind, filter)),
+    told.filter((e) => matchesFilter(e.kind, filter)),
     filter === "all" ? owner : [],
   );
   const shown = older ? listed : listed.slice(0, UPDATES_SHOWN);
@@ -328,6 +333,7 @@ export function UpdatesPage() {
   const auth = useAuth();
   const qc = useQueryClient();
   const report = useReportProblem();
+  const noPrices = useNoPrices();
   const signedIn = auth.status === "signed-in";
   const seen = useQuery({ ...live.updatesSeen, enabled: signedIn });
   const notices = useQuery(live.announcements);
@@ -353,6 +359,7 @@ export function UpdatesPage() {
   return (
     <UpdatesView
       entries={UPDATES}
+      noPrices={noPrices}
       owner={notices.data?.updates ?? []}
       lastSeen={before}
       onSuggest={report.available ? () => report.open({ category: "suggestion" }) : undefined}

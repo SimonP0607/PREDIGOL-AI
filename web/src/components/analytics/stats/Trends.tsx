@@ -29,7 +29,8 @@ export function TrendMatrix({
   const cell = (c: TrendColumn, key: string) => c.rows.find((r) => r.key === key);
   return (
     <div className="overflow-x-auto" data-testid={testId}>
-      <table className="w-full min-w-[20rem] border-separate border-spacing-1 text-small">
+      {/* No least width: it asked for 320 px, and at 360 the last context was cut (UX-465). */}
+      <table className="w-full border-separate border-spacing-1 text-small">
         <thead>
           <tr>
             <th scope="col" className="sr-only">
