@@ -40,6 +40,8 @@ LEGACY_MAX_AGE = timedelta(hours=12)
 DEFAULT_TIMEOUT = timedelta(hours=6)
 
 JOB_TIMEOUTS: dict[str, timedelta] = {
+    # the channel's morning message (BE-140): one reading of two days of matches and one message; the next pass comes ten minutes later.
+    "channel_daily": timedelta(minutes=5),
     # the statistics by half (PM-05-01, BE-098): the closing pass asks at most 40 matches; the night's fill (PM-05-02) runs from 22:30 to 03:25.
     "period_stats": timedelta(minutes=30),
     "period_backfill": timedelta(hours=6),
