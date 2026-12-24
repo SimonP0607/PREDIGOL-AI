@@ -63,7 +63,7 @@ function NotFoundComponent() {
         <p className="mt-2 text-sm text-muted-foreground">{t("errors.pageNotFoundBody")}</p>
         <a
           href="/home"
-          className="mt-6 inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          className="mt-6 inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
         >
           {t("auth.goHome")}
         </a>
@@ -101,13 +101,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               void router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
             {stale ? t("errors.staleReload") : t("common.retry")}
           </button>
           <a
             href="/home"
-            className="inline-flex items-center justify-center rounded-md border border-border-strong bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-accent"
+            className="inline-flex min-h-11 items-center justify-center rounded-md border border-border-strong bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-accent"
           >
             {t("auth.goHome")}
           </a>

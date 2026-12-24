@@ -45,7 +45,7 @@ function StatePill({ tone = "neutral", children }: { tone?: Tone; children: Reac
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-micro font-semibold",
+        "inline-flex items-center rounded-full border px-2 py-0.5 text-micro font-semibold max-[339px]:max-w-28",
         PILL_TONE[tone],
       )}
     >
@@ -89,7 +89,7 @@ function Center({ ctx }: { ctx: MatchCtx }) {
     return (
       <div className="flex flex-col items-center gap-1.5 pt-1 text-center">
         <span className="text-label text-muted-foreground">{day}</span>
-        <span className="numeric text-3xl font-extrabold leading-none sm:text-[2.6rem]">
+        <span className="numeric text-3xl font-extrabold leading-none max-[339px]:text-2xl sm:text-[2.6rem]">
           {tbd ? "—" : formatTime(m.kickoff_at)}
         </span>
         {tbd ? (
@@ -205,7 +205,10 @@ function TeamSide({
   dim: boolean;
   /** `namesSize`: of both teams, so that they look alike. */
   size: string;
-  /** Last five results, newest on the right (sheets P03/P11): before kick-off only; nothing is drawn when empty. */
+  /**
+   * Last five results, newest on the right (sheets P03/P11): before kick-off only; nothing is drawn when empty. On a phone they go in
+   * `FormRow`: five chips are wider than a team's column there, and the card cut the outer ones (UX-436).
+   */
   form?: readonly FormChip[];
 }) {
   return (
@@ -230,7 +233,7 @@ function TeamSide({
         {team.name}
       </span>
       {form.length > 0 ? (
-        <span data-testid="header-form" className="flex">
+        <span data-testid="header-form" className="hidden sm:flex">
           <FormChips chips={form} />
         </span>
       ) : null}
@@ -251,6 +254,32 @@ function TeamSide({
           ))}
         </ul>
       ) : null}
+    </div>
+  );
+}
+
+/** Both teams' last five on a phone, each at its side of the card; a reader who cannot see the side hears the team. */
+function FormRow({
+  home,
+  away,
+  form,
+}: {
+  home: TeamRef;
+  away: TeamRef;
+  form: Record<"home" | "away", readonly FormChip[]>;
+}) {
+  if (form.home.length + form.away.length === 0) return null;
+  return (
+    <div
+      className="relative flex justify-between px-4 pb-4 max-[339px]:px-3 sm:hidden"
+      data-testid="header-form-row"
+    >
+      <span role="group" aria-label={home.name}>
+        {form.home.length > 0 ? <FormChips chips={form.home} /> : null}
+      </span>
+      <span role="group" aria-label={away.name}>
+        {form.away.length > 0 ? <FormChips chips={form.away} /> : null}
+      </span>
     </div>
   );
 }
@@ -335,7 +364,7 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
   const events = played && center?.events.status === "ok" ? center.events.data : [];
   const goals = scorers(events, score);
   // Sheets P03/P11: the last five results under each team before kick-off, from the same form the context block reads.
-  const formOf = (side: "home" | "away"): FormChip[] => headerForm(phase, center, side);
+  const form = { home: headerForm(phase, center, "home"), away: headerForm(phase, center, "away") };
   const size = namesSize(m.home.name, m.away.name);
   const winner =
     phase === "finished" && score && score.home !== score.away
@@ -358,13 +387,13 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
       {/* Plan PM, lámina I04 (UX-243): the level C-16 gives the competition - draws nothing while its switches are off */}
       <MatchCoverageChip competitionId={m.competition.id} />
 
-      <div className="relative mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 px-3 pb-4 pt-3 sm:gap-6 sm:px-6 sm:pb-6 sm:pt-4 short:pb-3 short:pt-2">
+      <div className="relative mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 px-3 pb-4 pt-3 max-[339px]:gap-1 max-[339px]:px-2 sm:gap-6 sm:px-6 sm:pb-6 sm:pt-4 short:pb-3 short:pt-2">
         <TeamSide
           team={m.home}
           goals={goals.home}
           dim={winner === "away"}
           size={size}
-          form={formOf("home")}
+          form={form.home}
         />
         <div className="min-w-[6.25rem] sm:min-w-[9rem]">
           <Center ctx={ctx} />
@@ -375,9 +404,10 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
           goals={goals.away}
           dim={winner === "home"}
           size={size}
-          form={formOf("away")}
+          form={form.away}
         />
       </div>
+      <FormRow home={m.home} away={m.away} form={form} />
 
       <div className="relative flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-foreground/[0.08] bg-background-deep/40 px-4 py-2 text-caption text-muted-foreground sm:py-2.5">
         <span className="inline-flex items-center gap-1.5">

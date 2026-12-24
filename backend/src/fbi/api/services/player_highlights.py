@@ -64,7 +64,7 @@ SELECT p.id AS player_id, p.name, p.photo_url, p.position, ps.team_side, ps.minu
        ps.shots_total, ps.shots_on, ps.passes_key, ps.saves, f.id AS fixture_id, f.kickoff_at, r.goals_home, r.goals_away,
        h.id AS home_id, h.name AS home_name, h.provider_team_id AS home_provider_id, h.logo_url AS home_logo,
        a.id AS away_id, a.name AS away_name, a.provider_team_id AS away_provider_id, a.logo_url AS away_logo
-  FROM core.fixture_player_stats ps
+  FROM core.fixture_player_stats_sided ps
   JOIN core.players p ON p.provider_player_id = ps.provider_player_id
   JOIN core.fixtures f ON f.id = ps.fixture_id
   JOIN core.teams h ON h.id = f.home_team_id

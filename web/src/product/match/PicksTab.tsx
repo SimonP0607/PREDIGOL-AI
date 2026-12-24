@@ -6,6 +6,8 @@
  *                  (inside PrediGol Intelligence, plan Partidos y Match Center, R2-R3);
  * after kick-off   the picks PrediGol made before it, as they were taken, with what the match is doing and,
  *                  at the end, their result (En juego / Ganado / Perdido) - never re-priced.
+ *
+ * Under them, before and after, the whole justification of one of them (UX-431, láminas P22), when Intelligence wrote it.
  */
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -17,13 +19,16 @@ import { live } from "@/lib/api/v1/queries";
 import { PICK_GRID_HOST, ShadowBadge } from "@/product/shared/Bits";
 import { Carousel } from "@/product/shared/Carousel";
 import { PickCard } from "@/product/shared/PickCard";
-import type { PickCard as PickCardData } from "@/lib/api/v1/types_product";
+import type { PickCard as PickCardData, StartedPick } from "@/lib/api/v1/types_product";
 import { ErrorState, SkeletonBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
+import { FullWhySection } from "@/product/picks/FullWhySection";
+import { marketName, selectionLabel } from "@/product/shared/markets";
 import { matchPicks, useMatchPicks } from "./picks";
 import { Block, SectionNote } from "./ui";
 import { MatchPickSlide, TakenPickSlide } from "./MatchPickSlide";
 import { PickAnchor, useFocusedPick } from "./pickFocus";
+import { useToldPick, type ToldBelow } from "./toldPick";
 
 export type UpcomingPicksLoad =
   | { status: "pending" }
@@ -37,6 +42,18 @@ export type UpcomingPicksLoad =
       /** The board's own ranking (its «top»), for each pick's number. */
       top: readonly PickCardData[];
     };
+
+/** «Goles totales · Más de 2,5»: which pick the text under the band is about. */
+function pickName(p: PickCardData | StartedPick): string {
+  const label = selectionLabel({
+    market_key: p.market_key,
+    selection: p.selection,
+    line: p.line,
+    home: p.home.name,
+    away: p.away.name,
+  });
+  return `${marketName(p.market_key)} · ${label}`;
+}
 
 /**
  * The picks of a match before kick-off, inside PrediGol Intelligence (plan Partidos y Match Center, R2-R3): the ones PrediGol
@@ -63,12 +80,14 @@ export function UpcomingPicksView({
     rank: number | undefined,
     shadow: boolean,
     focused: boolean,
+    below: ToldBelow | null,
   ) => ReactNode;
   /** The pick a link names («Más sobre este pick», `?pick=`): brought into view, marked, its why opened. */
   focused?: number | null;
 }) {
   const picks = load.status === "success" ? load.picks : [];
   const shadow = load.status === "success" && load.shadow;
+  const { told, several, below, onView } = useToldPick(picks, focused);
   if (load.status === "pending") {
     return (
       <div aria-busy="true" aria-label={t("common.loading")} data-testid="match-picks-loading">
@@ -84,7 +103,7 @@ export function UpcomingPicksView({
     return shadow ? <SectionNote>{t("match.picks.noneShadow")}</SectionNote> : null;
   }
   const rankOf = new Map(load.top.map((p, i) => [p.pick_id, i + 1]));
-  return (
+  const cards = (
     <section
       aria-label={shadow ? t("match.intelligence.picksShadow") : t("match.intelligence.picks")}
       data-testid="match-picks"
@@ -127,19 +146,50 @@ export function UpcomingPicksView({
         slideLabel={(place, total) => t("match.carousel.slideOf", { place, total })}
         single={!band}
         stretch={band}
+        onView={onView}
       >
-        {picks.map((p) => (
-          <PickAnchor key={p.pick_id} pickId={p.pick_id} focused={focused === p.pick_id}>
-            {renderPick(p, rankOf.get(p.pick_id), shadow, focused === p.pick_id)}
-          </PickAnchor>
-        ))}
+        {picks.map((p) => {
+          const under = band ? below(p.pick_id) : null;
+          return (
+            <PickAnchor
+              key={p.pick_id}
+              pickId={p.pick_id}
+              focused={focused === p.pick_id}
+              marked={focused === p.pick_id && !under}
+            >
+              {renderPick(p, rankOf.get(p.pick_id), shadow, focused === p.pick_id, under)}
+            </PickAnchor>
+          );
+        })}
       </Carousel>
     </section>
   );
+  if (!band) return cards;
+  return (
+    <div className="space-y-5">
+      {cards}
+      {told ? (
+        <FullWhySection
+          pickId={told.pick.pick_id}
+          why={told.why}
+          name={several ? pickName(told.pick) : null}
+          model={told.pick.p_model}
+          market={told.pick.p_market}
+        />
+      ) : null}
+    </div>
+  );
 }
 
-/** The match's picks before kick-off, from the picks board (`/picks`), as PrediGol Intelligence shows them. */
-export function UpcomingPicks({ ctx, band = false }: { ctx: MatchCtx; band?: boolean }) {
+/**
+ * The match's picks before kick-off, from the picks board (`/picks`), as PrediGol Intelligence shows them. A reader in «solo fútbol» or a
+ * pause (PM-14-07) gets nothing, and their route, which answers 403, is not asked.
+ */
+export function UpcomingPicks(props: { ctx: MatchCtx; band?: boolean }) {
+  return useNoPrices() ? null : <Upcoming {...props} />;
+}
+
+function Upcoming({ ctx, band = false }: { ctx: MatchCtx; band?: boolean }) {
   const q = useMatchPicks(ctx);
   const focused = useFocusedPick();
   const board = q.data?.data;
@@ -158,9 +208,9 @@ export function UpcomingPicks({ ctx, band = false }: { ctx: MatchCtx; band?: boo
       load={load}
       focused={focused}
       band={band}
-      renderPick={(p, rank, shadow, isFocused) =>
+      renderPick={(p, rank, shadow, isFocused, below) =>
         band ? (
-          <MatchPickSlide pick={p} autoOpenWhy={isFocused} />
+          <MatchPickSlide pick={p} autoOpenWhy={isFocused} below={below} />
         ) : (
           <PickCard
             pick={p}
@@ -183,7 +233,8 @@ function Taken({ ctx, why }: { ctx: MatchCtx; why?: ((pickId: number) => ReactNo
   const shadow = board?.source === "shadow_preview";
   const picks = (board?.started ?? []).filter((p) => p.fixture_id === Number(ctx.fixtureId));
   const focused = useFocusedPick();
-  return (
+  const { told, several, below, onView } = useToldPick(picks, focused);
+  const cards = (
     <Block
       title={t("match.picksTab.takenTitle")}
       icon={<History />}
@@ -204,21 +255,46 @@ function Taken({ ctx, why }: { ctx: MatchCtx; why?: ((pickId: number) => ReactNo
             label={t("match.carousel.takenLabel")}
             slideLabel={(place, total) => t("match.carousel.slideOf", { place, total })}
             stretch
+            onView={onView}
           >
-            {picks.map((p) => (
-              <PickAnchor key={p.pick_id} pickId={p.pick_id} focused={focused === p.pick_id}>
-                <TakenPickSlide
-                  pick={p}
-                  shadow={shadow}
-                  autoOpenWhy={focused === p.pick_id}
-                  footer={why?.(p.pick_id)}
-                />
-              </PickAnchor>
-            ))}
+            {picks.map((p) => {
+              const under = below(p.pick_id);
+              return (
+                <PickAnchor
+                  key={p.pick_id}
+                  pickId={p.pick_id}
+                  focused={focused === p.pick_id}
+                  marked={focused === p.pick_id && !under}
+                >
+                  <TakenPickSlide
+                    pick={p}
+                    shadow={shadow}
+                    autoOpenWhy={focused === p.pick_id}
+                    below={under}
+                    footer={why?.(p.pick_id)}
+                  />
+                </PickAnchor>
+              );
+            })}
           </Carousel>
         </div>
       )}
     </Block>
+  );
+  return (
+    <>
+      {cards}
+      {told ? (
+        <FullWhySection
+          pickId={told.pick.pick_id}
+          why={told.why}
+          name={several ? pickName(told.pick) : null}
+          model={told.pick.p_model}
+          market={told.pick.p_market}
+          started
+        />
+      ) : null}
+    </>
   );
 }
 

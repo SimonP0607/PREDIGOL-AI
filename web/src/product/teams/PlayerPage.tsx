@@ -385,13 +385,15 @@ function SeasonFigures({ d, playerId }: { d: PlayerDetail; playerId: string }) {
       <dl
         className={cn(
           "grid gap-2",
-          figures.length > 6 ? "grid-cols-4" : "grid-cols-3 sm:grid-cols-6",
+          figures.length > 6
+            ? "grid-cols-4 max-[339px]:-mx-2 max-[339px]:gap-1"
+            : "grid-cols-3 sm:grid-cols-6",
         )}
       >
         {figures.map((f) => (
           <div
             key={f.key}
-            className="flex min-w-0 flex-col-reverse justify-end rounded-xl border border-border bg-elevated px-0.5 sm:px-2 py-2.5 text-center"
+            className="flex min-w-0 flex-col-reverse justify-end rounded-xl border border-border bg-elevated px-0.5 py-2.5 text-center max-[339px]:px-0 sm:px-2"
           >
             <dt className="text-caption text-muted-foreground">
               {t(`playerprofile.fig.${f.key}`)}

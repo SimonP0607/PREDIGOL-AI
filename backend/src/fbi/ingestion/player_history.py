@@ -1,5 +1,5 @@
-"""The ``player_history`` job: a pass over the clubs and national-team caps of the players and over the careers of the coaches, as a run of
-the ledger (plan F3).
+"""The ``player_history`` job: a pass over the lists of the matches the provider gave the other way round, the clubs and national-team caps of the players
+and the careers of the coaches, as a run of the ledger (plan F3).
 
 It lives here and not in ``fbi.people`` because the run ledger is the ingestion layer's: the people package stays below it
 (``tests/unit/test_architecture.py`` keeps the import graph from growing a loop through it).
@@ -58,6 +58,9 @@ def run_job(conn: psycopg.Connection[Any], *, sweep: bool = False, commit: bool 
     if commit:
         conn.commit()
     report = JobReport(history, coaches)
+    if history.sides.against_the_score:
+        # the men of a match say one thing and its score the other: nothing of it is turned, and it is not for the job to decide (sides-v2, BE-136)
+        log.warning("player_history.against_the_score", fixtures=history.sides.against_the_score)
     if sweep:
         _audit(conn, commit=commit)
     if not report.changed:
@@ -65,7 +68,7 @@ def run_job(conn: psycopg.Connection[Any], *, sweep: bool = False, commit: bool 
     ledger = RunLedger(conn)
     run_id = ledger.open(JOB, params={"version": history.version, "sweep": sweep})
     counters = RunCounters()
-    counters.rows_inserted = history.spells_written + history.caps_written + coaches.persons_created
+    counters.rows_inserted = history.spells_written + history.caps_written + history.sides.written + coaches.persons_created
     counters.rows_updated = coaches.careers_coach_linked + coaches.careers_team_linked
     counters.rows_normalized = history.players + history.fixtures
     ledger.close(run_id, counters, notes=str(report.as_dict())[:2000])

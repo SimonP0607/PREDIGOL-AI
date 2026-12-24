@@ -20,7 +20,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 COMPOSE = yaml.safe_load((ROOT / "backend" / "deploy" / "vps" / "docker-compose.yml").read_text(encoding="utf-8"))
 SERVICES: dict[str, dict[str, Any]] = COMPOSE["services"]
-FACING_THE_INTERNET = ("caddy", "web")
+FACING_THE_INTERNET = ("caddy", "media", "web")
 
 
 def _networks(name: str) -> set[str]:
@@ -87,9 +87,29 @@ def test_a_container_gets_only_the_secrets_it_uses(name: str) -> None:
 
 def test_an_image_that_is_not_built_here_is_fixed_by_version_and_digest() -> None:
     foreign = {n: s["image"] for n, s in SERVICES.items() if not s["image"].startswith("predigol-")}
-    assert set(foreign) == {"caddy"}
+    assert set(foreign) == {"caddy", "media"} and foreign["media"] == foreign["caddy"], "the same Caddy, moved forward together"
     for name, image in foreign.items():
         assert re.fullmatch(r"[a-z/]+:\d+\.\d+\.\d+-alpine@sha256:[0-9a-f]{64}", image), f"{name}: version and digest, not {image}"
+
+
+def test_who_reads_the_images_has_nothing_else_to_read() -> None:
+    """SEG-039: a file server follows a link wherever it leads (tried: Caddy gave out the /etc/passwd that a link in the folder pointed to), and the worker, which writes that folder,
+    is the program that reads the most from outside. In the container that reads it there is no key, no certificate and nowhere to write; in the front door's, there was."""
+    media = SERVICES["media"]
+    assert media["user"] == "65534:65534" and media["read_only"] is True
+    assert media["volumes"] == ["${PREDIGOL_DATA:-/srv/predigol}/media/files:/srv/media:ro"], "the pictures, and not the book that is beside them"
+    assert not {"env_file", "environment", "ports", "depends_on", "build"} & set(media)
+    assert media["command"] == ["caddy", "file-server", "--root", "/srv/media", "--listen", ":8080"], "no list of what there is (--browse) and no configuration to change"
+    assert not [name for name, service in SERVICES.items() for v in service.get("volumes", []) if "/media" in str(v) and name not in ("worker", "media")]
+    assert "${PREDIGOL_DATA:-/srv/predigol}/media:/app/data/media" in SERVICES["worker"]["volumes"] and SERVICES["worker"]["environment"]["FBI_MEDIA_DIR"] == "/app/data/media"
+
+
+def test_the_folder_of_the_images_is_the_workers_before_docker_mounts_it() -> None:
+    kit = ROOT / "backend" / "deploy" / "vps" / "bin"
+    deploy = (kit / "predigolctl").read_text(encoding="utf-8").split("cmd_deploy()", 1)[1]
+    assert deploy.index("\n  media_folder\n") < deploy.index("compose up -d --remove-orphans")
+    assert 'media_folder() { install -d -m 0755 -o 1000 -g 1000 "$PREDIGOL_DATA/media" "$PREDIGOL_DATA/media/files"; }' in (kit / "lib.sh").read_text(encoding="utf-8")
+    assert 'install -d -m 0755 -o 1000 -g 1000 "$DATA/media" "$DATA/media/files"' in (kit / "install.sh").read_text(encoding="utf-8")
 
 
 def test_dependabot_proposes_the_next_version_of_those_images() -> None:

@@ -263,7 +263,15 @@ export function TeamsLegend({
     <div className={cn("flex items-center justify-between gap-3 text-xs", className)}>
       <span className="flex min-w-0 flex-1 basis-0 items-center gap-2">
         <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-primary" />
-        <TeamName name={home.name} logo={home.logo_url} size={18} strong wrap className="min-w-0" />
+        <TeamName
+          name={home.name}
+          logo={home.logo_url}
+          size={18}
+          strong
+          wrap
+          yields
+          className="min-w-0"
+        />
       </span>
       <span className="flex min-w-0 flex-1 basis-0 items-center justify-end gap-2">
         <TeamName
@@ -273,6 +281,7 @@ export function TeamsLegend({
           strong
           reverse
           wrap
+          yields
           className="min-w-0"
         />
         <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-info" />

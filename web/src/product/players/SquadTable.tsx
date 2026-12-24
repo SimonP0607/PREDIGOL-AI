@@ -134,11 +134,11 @@ export function SquadTable({
             const state = stateOf(p.id);
             return (
               <tr key={p.id} data-testid="squad-row">
-                <th scope="row" className="py-2 pr-2 text-left font-normal">
+                <th scope="row" className="py-2 pr-2 text-left font-normal max-[339px]:pr-0.5">
                   <Link
                     to="/players/$playerId"
                     params={{ playerId: String(p.id) }}
-                    className="flex min-h-9 min-w-0 items-center gap-2 rounded-md hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:gap-3"
+                    className="tap-y relative flex min-h-9 min-w-0 items-center gap-2 rounded-md hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:gap-3"
                   >
                     {/* on the narrowest phones the name needs the face's room (UX-427) */}
                     <PlayerPhoto

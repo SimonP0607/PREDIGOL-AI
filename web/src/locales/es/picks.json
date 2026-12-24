@@ -90,6 +90,12 @@
     "close": "Cerrar",
     "title": "¿Por qué PrediGol eligió este pick?",
     "subtitle": "Conclusión, contexto, mercado, riesgos y cómo se decide.",
+    "full": {
+      "before": "Escrito antes del partido, con datos de las {time}.",
+      "beforeDay": "Escrito antes del partido, con datos del {date}.",
+      "beforePlain": "Escrito antes del partido.",
+      "after": "Escrito antes del partido; no se cambia después."
+    },
     "startedState": "El partido ya empezó: así estaba cuando se tomó.",
     "day": "Pick del día n.º {rank}, elegido a las {time} a {odds}.",
     "dayEvaluation": "En la selección de evaluación del día (n.º {rank}), elegida a las {time} a {odds}.",

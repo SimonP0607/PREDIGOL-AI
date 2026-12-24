@@ -143,7 +143,7 @@ export function ParlaysHistoryPage() {
     <div className="mx-auto w-full max-w-3xl space-y-5" data-testid="parlays-history">
       <Link
         to="/parlays"
-        className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+        className="tap-y relative inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
       >
         <ChevronLeft aria-hidden className="h-4 w-4" />
         {t("parlayhist.back")}

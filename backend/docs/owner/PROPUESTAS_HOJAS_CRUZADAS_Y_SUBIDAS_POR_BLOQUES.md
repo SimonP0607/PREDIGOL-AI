@@ -13,6 +13,12 @@ explicada al final de la decisión 9).
 
 ## Decisión 9 — Listas de jugadores que el proveedor entrega cruzadas (F3)
 
+> **Hecho el 24 de diciembre de 2026.** El defecto volvió (4-feb-2026 en las estadísticas de City–Newcastle; 10-nov-2026 en la EFL Trophy) y el dueño
+> decidió el 18-dic: «la idea es tomar todo para que no suceda este tipo de errores». Se hizo la opción **(e)**, la tabla de orientación para todos los
+> lectores, con la regla de **(d)** ampliada: BE-131 (`spells-v2`) y BE-136 (`sides-v2`, `core.side_corrections` y las vistas `core.fixture_*_sided`). Encuentra
+> **436 partidos** de 2018 a hoy, y no solo hojas (391): también sustituciones (372), estadísticas (50), tarjetas (45), goles (7) y entrenadores (5). La regla
+> y lo medido están en `IDENTIDAD_DE_PERSONAS_F3.md`. Lo que sigue es la propuesta tal como se escribió en octubre.
+
 ### Qué pasa
 
 El proveedor nos dice quién jugó un partido por dos caminos: la **hoja de convocados** (titulares y suplentes de cada lado) y las

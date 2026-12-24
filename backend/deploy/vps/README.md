@@ -10,16 +10,17 @@ lo contrata el dueño (§2).
 Usuario ──HTTPS──▶ Cloudflare (DNS, proxy, TLS, anti-bots; solo cachea estáticos)
                      └──▶ Caddy :443 (certificado; cabeceras de seguridad; IP real del cliente; 1 MB por petición)
                             ├── /api/*, /health ──▶ api    FastAPI, 2 procesos, 8 conexiones de lectura cada uno
+                            ├── /media/* ────────▶ media  escudos, banderas y fotos: ficheros que ya están en el disco (§8)
                             └── el resto ────────▶ web    Node: la app y la PWA
                      worker (uno solo) ──HTTPS──▶ API-Football
                      postgres 16 + pgBackRest ──WAL continuo, cifrado──▶ Cloudflare R2 (PITR)
                      copias diarias (pg_dump) ──age──▶ R2        RAW ──rclone, solo añade──▶ R2
 
-/srv/predigol/   pgdata · raw · backups/db · pgbackrest-spool · caddy · state
+/srv/predigol/   pgdata · raw · media · backups/db · pgbackrest-spool · caddy · state
 /etc/predigol/   predigol.env (servidor) · app.env (aplicación) · origin/ (certificado de origen)   root, 600
 ```
 
-* Un `docker compose` (`docker-compose.yml`): PostgreSQL 16 con pgBackRest, API, worker, web y Caddy.
+* Un `docker compose` (`docker-compose.yml`): PostgreSQL 16 con pgBackRest, API, worker, web, Caddy y un servidor de imágenes.
 * Cada servicio se reinicia solo si se cae. systemd levanta el conjunto al arrancar la máquina, comprueba que volvió
   y avisa.
 * **Roles de la base, cada uno con su contraseña** (`db/grants.sql`):
@@ -273,6 +274,7 @@ la copia `pre-deploy`).
 | PITR (pgBackRest → R2) | WAL continuo (máx. 5 min de retraso) + completa semanal y diferencial diaria, cifrado AES-256 | 4 completas (≈ 4 semanas) |
 | Volcado diario | `pg_dump` leído entero, sha256, recuentos; fuera cifrado con `age` | servidor: 3 días + 2 semanas por omisión (en producción 2 + 1 desde el 18-dic-2026, con la copia en R2 comprobada); R2: 14 días, 8 domingos, 12 primeros de mes (los caduca el cubo, no el servidor) |
 | RAW | `rclone copy --immutable`: solo añade, nunca modifica ni borra fuera | indefinida |
+| Imágenes del sitio (`media`) | no se copian: el worker las vuelve a bajar solo, en un día y medio (§8) | — |
 
 Pruebas automáticas: el volcado se restaura cada lunes en un PostgreSQL sin red; el PITR se verifica cada miércoles y
 se restaura de verdad a un punto cada mes.
@@ -443,17 +445,42 @@ en `127.0.0.1:55432`, sin tocar la base en marcha.
   * la API, el worker, el mensajero, la web y los de un solo uso corren sin ninguna capacidad del núcleo (`cap_drop: ALL`) ni forma de ganarla
     (`no-new-privileges`). Caddy conserva una, la de abrir los puertos 80 y 443. PostgreSQL arranca como root para preparar su carpeta y sigue
     con las de Docker;
-  * Caddy y la web están en la red `front`, donde solo alcanzan la API. PostgreSQL está en la otra (`default`), con la API, el worker, el
+  * Caddy, la web y el servidor de imágenes están en la red `front`, donde solo alcanzan la API. PostgreSQL está en la otra (`default`), con la API, el worker, el
     mensajero y las órdenes sueltas: desde la web nadie puede ni abrirle una conexión;
   * la API y el mensajero no reciben las claves de API-Football, The Odds API, Exa ni Anthropic: solo las usa el worker. Cada uno recibe de
     `app.env` los secretos que necesita (`x-worker-only` en el compose), y una prueba falla si uno nuevo no dice quién lo usa;
   * Caddy va fijado por versión y huella, y Dependabot propone la siguiente. Subirla recrea Caddy: un par de segundos sin web.
-* **Cabeceras:** HSTS de un año; CSP (este origen, Google Fonts y `media.api-sports.io`); sin incrustar.
+* **Cabeceras:** HSTS de un año; CSP (solo este origen); sin incrustar.
 * **Funciones de servidor de la web (R02):** en `/_serverFn/*` Caddy solo deja pasar una llamada de la propia app (cabecera `x-tsr-serverFn: true`,
   sin `Sec-Fetch-Mode: navigate`, sin pedir `text/html`); lo demás recibe un 403 vacío con CSP `default-src 'none'`. Es un filtro, no
   autenticación. Detalle y pruebas: `docs/security/R02_SERVER_FUNCTIONS.md`, `bin/serverfn-matrix.sh`, `bin/serverfn-probe.sh`.
 * **Secretos:** solo en `/etc/predigol/*.env` (600), generados por `install.sh`; nada en imágenes, Git ni logs.
   Detalle: `docs/owner/SECRETS_AND_ROTATION.md`.
+
+### Las imágenes del sitio (`/media/`, SEG-039)
+
+El navegador de cada lector pedía cada escudo, bandera y foto al servidor del proveedor de datos: 98 en una visita a Inicio. Otra empresa veía quién lee PrediGol, cuándo y qué
+página. Ahora salen de aquí (decisión del dueño, 23-dic-2026).
+
+* **Las baja el worker, antes y no cuando alguien las pide.** Con `FBI_IMAGE_MIRROR=1`, cada media hora, en un proceso propio: dos por segundo como mucho. Primero competiciones y
+  banderas, los equipos con partidos estas semanas, los demás equipos, los jugadores en plantilla y los entrenadores; al final, el resto. Son unas 250.000 y 3 GB: un día y medio la
+  primera vez. Después, solo las nuevas, y cada cierto tiempo pregunta si alguna ha cambiado (una semana los escudos, un mes las fotos). No gastan peticiones de la cuota.
+* **Ningún lector puede hacer que este servidor llame al proveedor.** Si el proveedor pide parar, se para una hora o lo que él diga.
+* **No se guarda lo que llega sin mirarlo.** Un PNG se vuelve a escribir con los mismos píxeles, el nombre de su autor si lo trae y nada más, y pesa la mitad. Un GIF pasa a PNG. Un
+  JPEG o un WebP se quedan como son, sin lo que venga detrás de su final. Lo que no es una imagen se rechaza.
+* **Lo que no hay es un 404, y la página pone las iniciales.** También los dibujos de relleno del proveedor («NO PHOTO YET», «image not available», la silueta gris). Los que ya ha
+  mirado alguien están en una lista (`KNOWN`, en `src/fbi/images/book.py`); uno nuevo se reconoce porque es igual para treinta o más.
+* **Solo hay cinco formas de dirección:** `/media/football/{teams,leagues,players,coachs}/N.png` y `/media/flags/cc.svg`. No piden sesión, y en el registro de Caddy no se escriben.
+* **Los ficheros los lee un contenedor que no tiene nada más** (`media`): ni claves, ni certificado, ni dónde escribir. Un servidor de ficheros sigue los enlaces a donde lleven, y
+  esa carpeta la escribe el worker, que es quien más lee de fuera. Si se para, el sitio sigue y salen iniciales.
+
+```
+docker exec predigol-worker python -m scripts.image_mirror status     cuántas hay de cada clase, cuántas faltan (left_shown: de las que se ven) y por qué se rechazó alguna
+```
+
+Cada pasada deja su fila en el libro (`raw.ingestion_runs`, trabajo `image_mirror`). Para dejar de bajar, `FBI_IMAGE_MIRROR=0`: las que hay se siguen viendo. Para empezar de
+cero, se vacía `/srv/predigol/media`; esa primera carga puede ir más deprisa a mano (`run --per-second 4`; más de cinco
+no se puede). Mientras corre, las pasadas del worker ven que ya hay una y se van.
 
 ### La cuenta de diagnóstico (`predigol-diag`, SEG-025)
 

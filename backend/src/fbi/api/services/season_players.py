@@ -111,7 +111,7 @@ WITH s AS MATERIALIZED (
          p.id AS player_id, p.provider_player_id AS provider_id, CASE ps.team_side WHEN 'home' THEN f.home_team_id ELSE f.away_team_id END AS team_id,
          bool_or(ps.{ps.DETAIL_MARK} IS NOT NULL) OVER (PARTITION BY ps.fixture_id, ps.team_side) AS detailed
     FROM core.fixtures f
-    JOIN core.fixture_player_stats ps ON ps.fixture_id = f.id AND ps.source = 'api-football' AND ps.minutes > 0
+    JOIN core.fixture_player_stats_sided ps ON ps.fixture_id = f.id AND ps.source = 'api-football' AND ps.minutes > 0
     JOIN core.players p ON p.provider_player_id = ps.provider_player_id
    WHERE f.competition_season_id = %(cs)s AND f.kickoff_at <= %(now)s
 ),

@@ -41,7 +41,15 @@ function SideResults({ ctx, side }: { ctx: MatchCtx; side: Side }) {
       className="rounded-lg border border-border/70 bg-elevated/40 px-3 py-2.5"
     >
       <div className="flex items-center justify-between gap-3">
-        <TeamName name={team.name} logo={team.logo_url} size={24} strong wrap className="text-sm" />
+        <TeamName
+          name={team.name}
+          logo={team.logo_url}
+          size={24}
+          strong
+          wrap
+          yields
+          className="text-sm"
+        />
         <FormChips chips={chips} className="shrink-0" />
       </div>
       {shown.length > 0 ? (

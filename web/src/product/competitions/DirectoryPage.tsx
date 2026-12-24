@@ -88,14 +88,15 @@ function Row({ e, page }: { e: DirectoryEntry; page: boolean }) {
       </span>
       {e.featured ? (
         <StatusBadge tone="gold" dot={false}>
-          <Pin aria-hidden className="h-3 w-3" />
+          <Pin aria-hidden className="h-3 w-3 max-[339px]:hidden" />
           {t("competitions.directory.featured")}
         </StatusBadge>
       ) : null}
       <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
     </>
   );
-  const cls = "flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-elevated";
+  const cls =
+    "flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-elevated max-[339px]:gap-2 max-[339px]:px-3";
   return (
     <li data-testid="directory-row" data-level={e.level} data-featured={e.featured}>
       {page ? (

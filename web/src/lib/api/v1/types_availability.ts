@@ -5,6 +5,7 @@
  * 1.1.0 (PM-02-07): a cup season's phases (`phases`) and the phase that graded a match's blocks (`phase`), filled only while
  * `FBI_AVAILABILITY_PHASES` is on (`phases` empty and `phase` «todas» otherwise).
  * 1.2.0 (PM-09-05): each competition's editorial priority (`priority`), which the directory marks as «Destacada» for P0 and P1.
+ * 1.3.0 (PM-05-02): in the private matrix, how much of each competition's statistics by half came back (`halves`).
  */
 import type { ContractHead, ItemList, Maybe, MarketState } from "./types_intelligence";
 
@@ -113,6 +114,20 @@ export interface CompetitionAvailability<S extends SeasonAvailability = SeasonAv
   seasons: S[];
 }
 
+/** 1.3.0 (PM-05-02): the finished matches since 2024 asked for their statistics by half, and how many brought both halves. */
+export interface HalvesFill {
+  asked: number;
+  with_halves: number;
+  pct: number;
+}
+
+/** A competition of the private matrix. `halves` is absent when it was never asked (its corners are not A or B). */
+export interface CompetitionAvailabilityPrivate extends CompetitionAvailability<
+  SeasonAvailability<LevelCellPrivate, MarketCellPrivate>
+> {
+  halves?: HalvesFill;
+}
+
 export interface BlockAvailability {
   key: string;
   exists: boolean;
@@ -201,7 +216,7 @@ export interface Availability extends ContractHead {
 export interface AvailabilityPrivate extends ContractHead {
   rules_version: string;
   scope: AvailabilityScope;
-  competitions: CompetitionAvailability<SeasonAvailability<LevelCellPrivate, MarketCellPrivate>>[];
+  competitions: CompetitionAvailabilityPrivate[];
   match: Maybe<MatchAvailability<MarketAvailabilityPrivate>>;
   changes: ItemList<LevelChange>;
   discrepancies: ItemList<Discrepancy>;

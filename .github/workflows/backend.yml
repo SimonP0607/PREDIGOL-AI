@@ -111,7 +111,7 @@ jobs:
       - name: el Caddy de producción, para leer lo que construye del Caddyfile (SEG-022)
         # Sin él esas pruebas se saltan. Un Docker Hub que no contesta no pone en rojo un PR.
         run: |
-          image="$(sed -nE 's/^ +image: (caddy:[^ ]+)$/\1/p' deploy/vps/docker-compose.yml)"
+          image="$(sed -nE 's/^ +image: (caddy:[^ ]+)$/\1/p' deploy/vps/docker-compose.yml | sort -u)"
           if docker pull -q "$image"; then
             id="$(docker create "$image")"
             docker cp "$id:/usr/bin/caddy" "$RUNNER_TEMP/caddy"

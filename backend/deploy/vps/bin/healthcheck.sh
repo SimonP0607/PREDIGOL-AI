@@ -46,6 +46,10 @@ for svc in postgres api worker web caddy; do
   esac
 done
 
+# 1b. The container of the images (SEG-039). Without it the site works and shows initials: a warning of the verdict, and no message to the owner.
+st="$(docker inspect -f '{{.State.Status}}' predigol-media 2> /dev/null || echo missing)"
+if [[ "$st" == running ]]; then say "ok   media running"; else warning "media: $st (the pages show initials in the place of crests and photos)"; fi
+
 # 2. Through the front door, as a visitor: HTTPS, the API's health, the web app.
 if body="$("${CURL[@]}" "https://$DOMAIN/health" 2> /dev/null)"; then
   status="$(jq -r .status <<< "$body" 2> /dev/null || echo unreadable)"

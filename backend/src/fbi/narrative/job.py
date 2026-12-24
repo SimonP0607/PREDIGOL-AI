@@ -541,6 +541,10 @@ class NarrativeInput:
     """IA-515: the match day belongs to the competition itself - by its rules, the one league whose first place is the champion
     (``fbi.competitions.round_words.league_itself``) - so the provider's «Regular Season» is told as «la liga», not as «la fase regular»
     (``stage_told``). Read only by the code's own sentences: never sent to the model, never part of the hash."""
+    voice: bool = False
+    """IA-540: the input is the voice's (``voiced``): its model is not sent the facts the code tells in plain words
+    (``VOICE_NOT_SENT``), and the code writes them (``side_told``). Part of the hash only when it is so: an input that is not the
+    voice's has the identity it always had."""
 
     @property
     def sections(self) -> tuple[str, ...]:
@@ -555,7 +559,7 @@ class NarrativeInput:
     @property
     def not_sent(self) -> frozenset[str]:
         """The codes of the story's facts the model is not sent: the code writes those sentences."""
-        return NOT_SENT | TABLE_CODES if self.table_by_code else NOT_SENT
+        return (NOT_SENT | TABLE_CODES if self.table_by_code else NOT_SENT) | (VOICE_NOT_SENT if self.voice else frozenset())
 
     @property
     def to_translate(self) -> tuple[NewsItem, ...]:
@@ -587,15 +591,16 @@ class NarrativeInput:
         inputs of a match that differ only there are the same to the model: what it wrote for one is what it would write for the other
         (``carry``). Not the items to translate, as in ``hash``."""
         body = {k: v for k, v in self.body().items() if k != "translate"}
-        return hashlib.sha256(json.dumps({"v": self.version, "told": body}, sort_keys=True, ensure_ascii=False,
-                                         default=str).encode()).hexdigest()
+        return hashlib.sha256(json.dumps({"v": self.version, "told": body, **({"voice": VOICE} if self.voice else {})}, sort_keys=True,
+                                         ensure_ascii=False, default=str).encode()).hexdigest()
 
     @property
     def hash(self) -> str:
         """The identity of what the chronicle is written from - the story, the facts and the news, not the list of items still
         to translate (a translation kept must not make the same reading look new)."""
         body = {k: v for k, v in self.body(spelled=False).items() if k != "translate"}
-        return hashlib.sha256(json.dumps({"v": self.version, "story": self.story_hash, "body": body}, sort_keys=True,
+        return hashlib.sha256(json.dumps({"v": self.version, "story": self.story_hash, "body": body,
+                                          **({"voice": VOICE} if self.voice else {})}, sort_keys=True,
                                          ensure_ascii=False, default=str).encode()).hexdigest()
 
     @property
@@ -3015,6 +3020,12 @@ def side_told(inp: NarrativeInput) -> dict[str, dict[str, list[dict[str, Any]]]]
         mine = [f for f in inp.facts if f.params.get("side") == side and f.code in _SIDE_CODES] if inp.table_by_code else []
         written = _calendar_written(mine, apart=True)
         out[side] = _kept(written, _SIDE_CODES, _SIDE_KEPT, SIDE_CAP + min(1, len(written[story_service.FACED_CODE])))
+        if inp.voice:  # IA-540: what the side creates and allows, in plain words - before the rest of what the code tells of it
+            for f in inp.facts:
+                if f.code == "xg" and f.params.get("side") == side and (told := chances_told(f)) is not None:
+                    for lang, text in zip(("es", "en"), told, strict=True):
+                        out[side][lang].insert(0, {"text": text, "refs": [f.ref], "by": BY_CODE})
+                    break
     return out
 
 
@@ -3457,67 +3468,158 @@ competition (``fbi.api.services.story.market_facts``), and it tells, of each mar
   2. only when the two sides are at the same end (seven of their last ten or more, or three or fewer): what the matches whose sides
      came like that went on to be IN COMPETITIONS WHERE IT IS AS FREQUENT AS IN THIS ONE, next to all the matches of those
      competitions (``fbi.api.services.market_patterns``) - or that there are too few of them to tell;
-  3. when they are at the same end in neither, that they are not; and, last, that none of it is a forecast.
+  3. last, that none of it is a forecast.
 
-  «Más de 2,5 goles: pasó en 9 de los últimos 10 partidos de Club Brugge y en 7 de los últimos 10 de Charleroi; en esta competición,
-   en 57 de cada 100 partidos de los últimos 12 meses. En competiciones donde eso es igual de frecuente, cuando los dos
-   equipos de un partido llegaban así pasó en 62 de cada 100 partidos (1.878 partidos desde julio de 2024), frente a 57 de cada 100
-   en el conjunto de sus partidos. Marcan los dos equipos: pasó en 6 de los últimos 10 partidos de Club Brugge y en 5 de los últimos
-   10 de Charleroi; en esta competición, en 54 de cada 100. Son recuentos de partidos ya jugados, a los 90 minutos: no son un
-   pronóstico de PrediGol ni dicen que una cuota tenga valor.»
+IA-539 (the owner's fourth axis, «redacción más humana, futbolística y atractiva», 23-dic-2026, and his examples of how an analyst
+argues a market): THE SAME FACTS, TOLD AS AN ARGUMENT. Until now the paragraph was a list of counts under the market's name («Más de 2,5
+goles: pasó en 8 de los últimos 10 partidos de…») and, of three matches in four, the rule said as it is («En ninguno de los dos
+mercados llegan los dos equipos a 7 de sus últimos 10 partidos…»). What his examples do and it did not:
+
+  * each count comes with its READING - the sentence opens with what the two counts say of these two sides (``_MARKET_LEAD``,
+    ``_market_case``): the goals are the argument of the match, each side comes from a different kind of match, it is one of the two
+    that is above what is usual, neither strays from it. Above and below are of what is usual IN THE MATCH'S COMPETITION, fifteen
+    matches of a hundred or more away from it (``_APART``): a threshold of the code's, the same for every match, never a writer's
+    impression;
+  * the figures of THAT market, of these two sides: of two sides at the same end, the goals each scored and conceded in those
+    matches, or in how many it scored and in how many it conceded (``_MARKET_BEHIND``);
+  * what followed is an EXPECTATION said with what it is worth (``_MARKET_VERSUS``): five matches in a hundred more than the rest «el
+    antecedente acompaña, pero no decide el partido»; fewer, «la diferencia es pequeña»; none, «no inclina nada»;
+  * the sentences lean on each other («también coinciden», «donde sí coinciden», «tampoco»), a match is «un compromiso» or «un
+    encuentro» as well as «un partido» (by the match, ``_variant``: one chronicle always reads the same) and the caution is one
+    sentence, at the end.
+
+  «Los goles son el primer argumento de este partido: hubo más de 2,5 goles en 9 de los últimos 10 compromisos de Club Brugge y en 7
+   de los últimos 10 de Charleroi, por encima de lo habitual en su competición, donde pasa en 57 de cada 100 partidos de los últimos
+   12 meses. En ese tramo, Club Brugge ha marcado 24 tantos y encajado 13; Charleroi, 15 y 16. Cuando dos equipos llegaron así a un
+   partido, en competiciones donde eso es igual de frecuente, hubo más de 2,5 goles en 62 de cada 100 (1.878 partidos desde julio de
+   2024), frente a 57 de cada 100 en el conjunto de sus partidos: el antecedente acompaña, pero no decide el partido. En el ambos
+   marcan no hay un patrón claro: marcaron los dos equipos en 6 de los 10 de Club Brugge y en 5 de los 10 de Charleroi; en su
+   competición, en 54 de cada 100. Son partidos ya jugados, a los 90 minutos: sirven para mirar el partido, no son un pronóstico ni
+   dicen que una cuota tenga valor.»
 
 Nine of ten reads like ninety in a hundred, and against its own league it has been five matches in a hundred more than usual: the
 count is never told without what is usual where the match is played, nor an end without what it has meant there. No probability of
 PrediGol's, no price, no pick; the last sentence says so in every paragraph. Only with ``FBI_NARRATIVE_MARKETS`` on."""
-_MARKET_NAMED: Final[dict[tuple[str, bool], tuple[str, str]]] = {
-    ("goals", True): ("Más de 2,5 goles", "Over 2.5 goals"),
-    ("goals", False): ("Menos de 2,5 goles", "Under 2.5 goals"),
-    ("btts", True): ("Marcan los dos equipos", "Both teams to score"),
-    ("btts", False): ("Al menos uno se queda sin marcar", "At least one side fails to score"),
+_MARKET_WHAT: Final[dict[tuple[str, bool], tuple[str, str]]] = {
+    ("goals", True): ("hubo más de 2,5 goles", "there were over 2.5 goals"),
+    ("goals", False): ("hubo menos de 2,5 goles", "there were under 2.5 goals"),
+    ("btts", True): ("marcaron los dos equipos", "both sides scored"),
+    ("btts", False): ("al menos uno se quedó sin marcar", "at least one side failed to score"),
 }
-"""A market by its name - and, for two sides that are both at the low end of it (``few``), by the name of its other side: then every
-count of the sentence is of the matches that went THAT way."""
-_MARKET_SEEN: Final = ("{market}: pasó en {h} de los últimos {hn} partidos de {home} y en {a} de los últimos {an} de {away}",
-                       "{market}: it happened in {h} of the last {hn} matches of {home} and in {a} of the last {an} of {away}")
-_MARKET_USUAL: Final[dict[tuple[bool, bool], tuple[str, str]]] = {
-    (False, True): ("; en esta competición, en {u} de cada 100 partidos de los últimos 12 meses",
-                    "; in this competition, in {u} of every 100 matches of the last 12 months"),
-    (False, False): ("; en esta competición, en {u} de cada 100", "; in this competition, in {u} of every 100"),
-    (True, True): ("; en los amistosos, en {u} de cada 100 partidos de los últimos 12 meses",
-                   "; in friendlies, in {u} of every 100 matches of the last 12 months"),
-    (True, False): ("; en los amistosos, en {u} de cada 100", "; in friendlies, in {u} of every 100"),
+"""What happened in a match, in a market's own terms - and, for two sides that are both at the low end of it (``few``), in the terms of
+its other side: then every count of the sentence is of the matches that went THAT way."""
+_APART: Final = 15
+"""IA-539: how far from what is usual in its competition (of a hundred matches) a side's count of ten has to be for the paragraph to say
+that the side is above or below it. Where half the matches have more than 2.5 goals, seven of a side's ten are above what is usual
+and three are below it; six and four «no se salen de lo habitual». Read on the real matches of 72 hours (24-dic-2026): with twenty,
+«7 de los últimos 10» next to «51 de cada 100» was told as what is usual there."""
+_ABOVE: Final = ((15, ("muy por encima de lo habitual", "well above what is usual")),
+                 (5, ("por encima de lo habitual", "above what is usual")))
+_CLOSE: Final = ("cerca de lo habitual", "close to what is usual")
+"""… and, of two sides at the same end, how the lower of their two counts reads next to what is usual there (of a hundred)."""
+_MARKET_NOUNS: Final = (("partidos", "compromisos", "encuentros"), ("matches", "games"))
+"""A match, as an analyst calls it; which word, by the match (``_variant``): one chronicle always reads the same, and two of them do not
+read as one mould."""
+_MARKET_WHERE: Final[dict[bool, tuple[str, str]]] = {False: ("en su competición", "in their competition"),
+                                                     True: ("en los amistosos", "in friendlies")}
+_MARKET_LEAD: Final[dict[tuple[str, ...], tuple[tuple[str, ...], tuple[str, ...]]]] = {
+    ("goals", "many"): (("Los goles son el primer argumento de este partido", "Este partido llega con goles por los dos lados"),
+                        ("Goals are the first argument of this match", "This match arrives with goals on both sides")),
+    ("goals", "few"): (("Los dos equipos vienen de partidos de pocos goles", "Este partido llega corto de goles por los dos lados"),
+                       ("Both sides come from low-scoring matches", "This match arrives short of goals on both sides")),
+    ("goals", "both_up"): (("Los dos vienen de más partidos con goles de lo habitual",),
+                           ("Both sides come from more high-scoring matches than is usual",)),
+    ("goals", "both_down"): (("Los dos vienen de menos partidos con goles de lo habitual",),
+                             ("Both sides come from fewer high-scoring matches than is usual",)),
+    ("goals", "split"): (("En los goles, cada equipo viene de un tipo de partido distinto", "En los goles van en direcciones opuestas"),
+                         ("On goals, each side comes from a different kind of match", "On goals they point in opposite directions")),
+    ("goals", "one_up"): (("De los dos, es {team} el que viene de más partidos con goles de lo habitual",),
+                          ("Of the two, it is {team} who come from more high-scoring matches than usual",)),
+    ("goals", "one_down"): (("De los dos, es {team} el que viene de menos partidos con goles de lo habitual",),
+                            ("Of the two, it is {team} who come from fewer high-scoring matches than usual",)),
+    ("goals", "none"): (("En los goles ninguno de los dos se sale de lo habitual", "Los goles no separan a estos dos equipos de lo habitual"),
+                        ("On goals neither side strays from what is usual", "Goals do not set these two sides apart from what is usual")),
+    ("btts", "many", "first"): (("El ambos marcan es el primer argumento de este partido",),
+                                ("Both teams to score is the first argument of this match",)),
+    ("btts", "many", "after_argument"): (("En el ambos marcan también coinciden",), ("On both teams to score they agree as well",)),
+    ("btts", "many"): (("Donde sí coinciden es en el ambos marcan",), ("Where the two do agree is on both teams to score",)),
+    ("btts", "few", "first"): (("Los dos equipos vienen de partidos en los que rara vez marcan ambos",),
+                               ("Both sides come from matches in which the two rarely score",)),
+    ("btts", "few", "after_argument"): (("También coinciden en que rara vez marcan los dos",), ("They also agree that the two rarely score",)),
+    ("btts", "few"): (("Donde sí coinciden es en que rara vez marcan los dos",), ("Where the two do agree is that both rarely score",)),
+    ("btts", "both_up"): (("En el ambos marcan, los dos están por encima de lo habitual",),
+                          ("On both teams to score, the two are above what is usual",)),
+    ("btts", "both_down"): (("En el ambos marcan, los dos están por debajo de lo habitual",),
+                            ("On both teams to score, the two are below what is usual",)),
+    ("btts", "split"): (("En el ambos marcan van por caminos distintos",), ("On both teams to score they go separate ways",)),
+    ("btts", "one_up"): (("En el ambos marcan destaca {team}, por encima de lo habitual",),
+                         ("On both teams to score {team} stand out, above what is usual",)),
+    ("btts", "one_down"): (("En el ambos marcan, {team} queda por debajo de lo habitual",),
+                           ("On both teams to score, {team} are below what is usual",)),
+    ("btts", "none", "after_none"): (("En el ambos marcan tampoco hay un patrón",), ("On both teams to score there is no pattern either",)),
+    ("btts", "none"): (("En el ambos marcan no hay un patrón claro",), ("On both teams to score there is no clear pattern",)),
 }
-"""What is usual where the match is played, by whether it is a friendly and whether it is the first time the paragraph says it (then
-with the time it is counted over). Of fifty matches or more (``market_form.MIN_MATCHES``), and never how many: that count moves with
-every match of the competition, and the story with it (``story.market_facts``)."""
-_MARKET_WENT: Final = (
-    "En competiciones donde eso es igual de frecuente, cuando los dos equipos de un partido llegaban así pasó en {x} de cada 100 "
-    "partidos ({n} partidos desde {month} de {year}), {versus}.",
-    "In competitions where that is just as frequent, when the two sides of a match came like that it happened in {x} of every 100 "
-    "matches ({n} matches since {month} {year}), {versus}.")
-_MARKET_VERSUS: Final[dict[bool, tuple[str, str]]] = {
-    False: ("frente a {y} de cada 100 en el conjunto de sus partidos", "against {y} of every 100 across all their matches"),
-    True: ("lo mismo que en el conjunto de sus partidos", "the same as across all their matches"),
+"""IA-539: how a market's sentence OPENS - the reading of the two counts it then gives, said as an analyst says it. By the market and by
+how its two sides stand (``_market_case``): both at the end the rule was counted with (``many``, ``few``), both or one of them apart
+from what is usual in their competition, each on one side of it (``split``) or neither (``none``); and, where it reads otherwise after
+what the paragraph has just said, by that too (``first``, ``after_argument``, ``after_none``). A market with no opening here («plain»: a
+side with fewer than ten matches, a competition with too few to say what is usual in it) is told by its counts alone."""
+_MARKET_SEEN: Final[dict[bool, tuple[str, str]]] = {
+    True: ("{what} en {h} de los últimos {hn} {noun} de {home} y en {a} de los últimos {an} de {away}",
+           "{what} in {h} of the last {hn} {noun} of {home} and in {a} of the last {an} of {away}"),
+    False: ("{what} en {h} de los {hn} de {home} y en {a} de los {an} de {away}",
+            "{what} in {h} of the {hn} of {home} and in {a} of the {an} of {away}"),
 }
+"""The two counts, by whether it is the first market the paragraph tells (the later ones are of the same matches: «de los 10 de X»)."""
+_MARKET_USUAL: Final[dict[bool, tuple[str, str]]] = {
+    True: (" ({where}, {u} de cada 100 en el último año)", " ({where}, {u} of every 100 in the last year)"),
+    False: (" ({where}, {u} de cada 100)", " ({where}, {u} of every 100)"),
+}
+"""What is usual where the match is played, after the two counts, by whether it is the first time the paragraph says it (then with the
+time it is counted over). Of fifty matches or more (``market_form.MIN_MATCHES``), and never how many: that count moves with every match
+of the competition, and the story with it (``story.market_facts``)."""
+_MARKET_USUAL_READ: Final[dict[bool, tuple[str, str]]] = {
+    True: (", {reading} {where} ({u} de cada 100 en el último año)", ", {reading} {where} ({u} of every 100 in the last year)"),
+    False: (", {reading} {where} ({u} de cada 100)", ", {reading} {where} ({u} of every 100)"),
+}
+"""… and, of two sides at the same end, with how their counts read next to it (``_ABOVE``, ``_CLOSE``)."""
+_MARKET_BEHIND: Final[dict[str, tuple[str, str]]] = {
+    "goals": ("En ese tramo, {home} ha marcado {hf} y encajado {ha}; {away}, {af} y {aa}.",
+              "Over that stretch {home} have scored {hf} and conceded {ha}; {away}, {af} and {aa}."),
+    "btts": ("En ese tramo, {home} marcó en {hf} de sus {hn} {noun} y encajó en {ha}; {away}, en {af} y en {aa}.",
+             "Over that stretch {home} scored in {hf} of their {hn} {noun} and conceded in {ha}; {away}, in {af} and in {aa}."),
+}
+"""IA-539: what is behind the count of two sides at the same end, in the same matches (``story._market_behind``): the figures of THAT
+market, as an analyst puts them next to his argument. Once in a paragraph, of the first market that has an end."""
+_MARKET_WENT: Final[dict[bool, tuple[str, str]]] = {
+    True: ("En competiciones donde eso es igual de frecuente, cuando dos equipos llegaron así {what} en {x} de cada 100 partidos ({n} "
+           "desde {month} de {year}), {versus}.",
+           "In competitions where it is just as frequent, when two sides came like that {what} in {x} of every 100 matches ({n} since "
+           "{month} {year}), {versus}."),
+    False: ("En partidos así, {what} en {x} de cada 100 ({n} desde {month} de {year}), {versus}.",
+            "In such matches {what} in {x} of every 100 ({n} since {month} {year}), {versus}."),
+}
+"""What the matches whose two sides came like that went on to be, by whether it is the first time the paragraph tells it (then with
+where they are counted: competitions of this one's level, ``fbi.api.services.market_patterns``)."""
+_MARKET_VERSUS: Final = (
+    (5, ("por {y} en general: el antecedente acompaña, pero no decide el partido",
+         "against {y} overall: the precedent leans that way, but it settles nothing")),
+    (1, ("por {y} en general: la diferencia es pequeña", "against {y} overall: the difference is small")),
+    (0, ("lo mismo que en general: el recuento, por sí solo, no inclina nada", "the same as overall: the count alone tips nothing")),
+)
+_MARKET_AGAINST: Final = ("por {y} en general: el antecedente no acompaña", "against {y} overall: the precedent does not lean that way")
+"""… next to all the matches of those competitions («en general»), with what the distance between the two is worth, from the widest
+(``_MARKET_VERSUS``: so many of a hundred or more) to none; and when such matches went that way LESS often than the rest."""
 _MARKET_TOO_FEW: Final[dict[bool, tuple[str, str]]] = {
-    True: ("Los dos equipos coinciden en eso, pero en competiciones donde es igual de frecuente hay pocos partidos así para decir qué "
-           "pasó después.",
-           "The two sides have that in common, but in competitions where it is just as frequent there are too few such matches to say "
-           "what followed."),
-    False: ("Los dos equipos coinciden en eso, pero PrediGol tiene pocos partidos de esta competición para decir qué es lo normal en ella.",
-            "The two sides have that in common, but PrediGol has too few matches of this competition to say what is usual in it."),
+    True: ("En competiciones donde eso es igual de frecuente hay pocos partidos así para decir qué pasó después.",
+           "In competitions where it is just as frequent there are too few such matches to say what followed."),
+    False: ("PrediGol tiene pocos partidos de esta competición para decir qué es lo normal en ella.",
+            "PrediGol has too few matches of this competition to say what is usual in it."),
 }
 """Two sides at the same end with nothing to tell of what followed: by whether the competition has a level."""
-_MARKET_STALE: Final = ("Los dos equipos coinciden en eso; PrediGol no tiene un recuento reciente de qué pasó después en partidos así.",
-                        "The two sides have that in common; PrediGol has no recent count of what followed in such matches.")
+_MARKET_STALE: Final = ("PrediGol no tiene un recuento reciente de qué pasó después en partidos así.",
+                        "PrediGol has no recent count of what followed in such matches.")
 """… and when what followed was counted too long ago to be told (``market_patterns.MAX_AGE_DAYS``): it is counted again, not repeated."""
-MARKETS_NO_END: Final[dict[bool, tuple[str, str]]] = {
-    True: ("En ninguno de los dos mercados llegan los dos equipos a 7 de sus últimos 10 partidos, ni se quedan los dos en 3 o menos.",
-           "In neither market do both sides reach 7 of their last 10 matches, nor do both stay at 3 or fewer."),
-    False: ("En ese mercado no llegan los dos equipos a 7 de sus últimos 10 partidos, ni se quedan los dos en 3 o menos.",
-            "In that market the two sides do not both reach 7 of their last 10 matches, nor do both stay at 3 or fewer."),
-}
-"""No market in which the two sides are at the same end, by whether the paragraph tells both markets: the rule, said as it is."""
 MARKETS_FEWER: Final = ("PrediGol tiene menos de 10 partidos recientes de {teams}: no alcanzan para decir si los dos equipos coinciden.",
                         "PrediGol has fewer than 10 recent matches of {teams}: not enough to say whether the two sides have it in common.")
 MARKETS_SHORT: Final = ("PrediGol no tiene bastantes partidos recientes de {teams} para contar los mercados de este partido.",
@@ -3526,8 +3628,8 @@ _MONTHS: Final = (("enero", "January"), ("febrero", "February"), ("marzo", "Marc
                   ("junio", "June"), ("julio", "July"), ("agosto", "August"), ("septiembre", "September"), ("octubre", "October"),
                   ("noviembre", "November"), ("diciembre", "December"))
 MARKETS_NOT_A_FORECAST: Final = (
-    "Son recuentos de partidos ya jugados, a los 90 minutos: no son un pronóstico de PrediGol ni dicen que una cuota tenga valor.",
-    "These are counts of matches already played, at 90 minutes: they are not a forecast by PrediGol and do not say that a price has value.")
+    "Son partidos ya jugados, a 90 minutos: una guía para mirar el partido, no un pronóstico ni un juicio sobre la cuota.",
+    "These are matches already played, at 90 minutes: a guide to watching the match, not a forecast nor a judgement on a price.")
 
 
 def _thousands(n: int, lang: str) -> str:
@@ -3539,40 +3641,123 @@ def _either(names: Sequence[str], lang: str) -> str:
     return (" ni de " if lang == "es" else " or of ").join(names)
 
 
-def _market_sentences(f: Fact, *, friendly: bool, first: bool, on: Any) -> tuple[list[str], list[str]] | None:
-    """One market's sentences (es, en) from its fact: the two sides' counts with what is usual where the match is played and, of two
-    sides at the same end, what followed. None when the fact is not one a sentence can be written from."""
+def _variant(options: Sequence[str], seed: int) -> str:
+    """One of the ways a thing is said, by the match: the same match is always told the same way."""
+    return options[seed % len(options)]
+
+
+def _tantos(n: int, lang: str) -> str:
+    """«1 tanto», «21 tantos» / "1 goal", "21 goals": the goals a side has scored, as an analyst counts them."""
+    return f"{n} {'tanto' if n == 1 else 'tantos'}" if lang == "es" else f"{n} {'goal' if n == 1 else 'goals'}"
+
+
+def _market_case(f: Fact) -> tuple[str, str | None]:
+    """IA-539: how the two sides of a market's fact stand, for its opening (``_MARKET_LEAD``), and the side an opening names («one_up»,
+    «one_down»). ``many`` / ``few``: both at the end the rule was counted with (``market_patterns.way_of``). Otherwise each side with
+    its ten matches is above, below or within ``_APART`` of what is usual in its competition: ``both_up``, ``both_down``, ``split``,
+    ``one_up``, ``one_down``, ``none``. ``plain`` when that cannot be said: a side with fewer than ten matches, or a competition
+    with too few to say what is usual in it."""
+    way = f.params.get("way")
+    if way in market_patterns.WAYS:
+        return str(way), None
+    usual = _whole(f.params.get("usual"))
+    counts = {side: (_whole(f.params.get(side)), _whole(f.params.get(f"{side}_n"))) for side in ("home", "away")}
+    if usual is None or any(c is None or n != market_patterns.N for c, n in counts.values()):
+        return "plain", None
+    stand = {side: (100 * (c or 0)) // market_patterns.N - usual for side, (c, _) in counts.items()}
+    up = [side for side, d in stand.items() if d >= _APART]
+    down = [side for side, d in stand.items() if d <= -_APART]
+    if len(up) == 2 or len(down) == 2:
+        return ("both_up" if up else "both_down"), None
+    if up and down:
+        return "split", None
+    if up or down:
+        return ("one_up" if up else "one_down"), str(f.params.get(f"{(up or down)[0]}_team"))
+    return "none", None
+
+
+def _market_behind(f: Fact, *, seed: int) -> tuple[str, str] | None:
+    """IA-539: what is behind the counts of two sides at the same end (``_MARKET_BEHIND``), or None when the fact does not carry it."""
+    market = str(f.params.get("market"))
+    keys = ("for", "against") if market == "goals" else ("scored", "conceded")
+    hn = _whole(f.params.get("home_n"))
+    figures: list[int] = []
+    for side in ("home", "away"):
+        for k in keys:
+            value = _whole(f.params.get(f"{side}_{k}"))
+            if value is None or value < 0:
+                return None
+            figures.append(value)
+    if market not in _MARKET_BEHIND or not hn:
+        return None
+    hf, ha, af, aa = figures
+    said: list[str] = []
+    for i, lang in enumerate(("es", "en")):
+        said.append(_MARKET_BEHIND[market][i].format(
+            home=f.params.get("home_team"), away=f.params.get("away_team"), hn=hn, noun=_variant(_MARKET_NOUNS[i], seed),
+            hf=_tantos(hf, lang) if market == "goals" else hf, ha=ha, af=af, aa=aa))
+    return said[0], said[1]
+
+
+def _market_sentences(f: Fact, *, friendly: bool, before: str | None, spanned: bool, behind: bool, went: bool, on: Any,
+                      seed: int) -> tuple[list[str], list[str], str, bool] | None:
+    """One market's sentences (es, en) from its fact, how its two sides stand (``_market_case``) and whether the sentences tell what
+    followed. The opening with the two counts and what is usual where the match is played; of two sides at the same end, what is
+    behind their counts (``behind``: only the first such market of a paragraph) and what followed (``went``: whether the paragraph has
+    already told it of another market - then in short). ``before``: how the market told before it stood (None: this one opens the
+    paragraph); ``spanned``: whether the paragraph has already said over what time the usual is counted. None when the fact is not one
+    a sentence can be written from."""
     market, way = str(f.params.get("market")), f.params.get("way")
     home, away, hn, an = (_whole(f.params.get(k)) for k in ("home", "away", "home_n", "away_n"))
     names = (f.params.get("home_team"), f.params.get("away_team"))
-    if (market, True) not in _MARKET_NAMED or home is None or away is None or not hn or not an or home > hn or away > an \
+    if (market, True) not in _MARKET_WHAT or home is None or away is None or not hn or not an or home > hn or away > an \
             or not all(isinstance(x, str) and x for x in names) or way not in (None, *market_patterns.WAYS):
         return None
     over = way != "few"  # two sides at the low end are told by the market's other side: «menos de 2,5 goles en 8 de 10»
     h, a = (home, away) if over else (hn - home, an - away)
     usual, level = (_whole(f.params.get(k)) for k in ("usual", "level"))
     known = usual is not None and level is not None and 0 <= usual <= 100
-    out: tuple[list[str], list[str]] = ([], [])
+    case, team = _market_case(f)
+    after = "first" if before is None else "after_argument" if before in market_patterns.WAYS else "after_none" if before == "none" else ""
+    lead = _MARKET_LEAD.get((market, case, after)) or _MARKET_LEAD.get((market, case))
     counted = market_patterns.told(market, str(way), level, on=on) if way is not None and known else None
+    extra = _market_behind(f, seed=seed) if behind and way is not None else None
+    out: tuple[list[str], list[str]] = ([], [])
     for i, lang in enumerate(("es", "en")):
-        seen = _MARKET_SEEN[i].format(market=_MARKET_NAMED[(market, over)][i], h=h, hn=hn, a=a, an=an, home=names[0], away=names[1])
+        where = _MARKET_WHERE[friendly][i]
+        seen = _MARKET_SEEN[before is None][i].format(what=_MARKET_WHAT[(market, over)][i], h=h, hn=hn, a=a, an=an, home=names[0],
+                                                      away=names[1], noun=_variant(_MARKET_NOUNS[i], seed))
+        if lead is None:
+            seen = seen[0].upper() + seen[1:]
+        else:
+            seen = f"{_variant(lead[i], seed).format(team=team)}: {seen}"
         if known and usual is not None:
-            seen += _MARKET_USUAL[(friendly, first)][i].format(u=usual if over else 100 - usual)
+            u = usual if over else 100 - usual
+            if way is None:
+                seen += _MARKET_USUAL[not spanned][i].format(where=where, u=u)
+            else:
+                apart = min((100 * h) // hn, (100 * a) // an) - u
+                reading = next((words for least, words in _ABOVE if apart >= least), _CLOSE)[i]
+                seen += _MARKET_USUAL_READ[not spanned][i].format(reading=reading, where=where, u=u)
         out[i].append(seen + ".")
         if way is None:
             continue
+        if extra is not None:
+            out[i].append(extra[i])
         if counted is None:
             out[i].append((_MARKET_STALE if known and not market_patterns.fresh(on) else _MARKET_TOO_FEW[known])[i])
             continue
-        versus = _MARKET_VERSUS[counted.of_100 == counted.usual_of_100][i].format(y=counted.usual_of_100)
-        out[i].append(_MARKET_WENT[i].format(x=counted.of_100, n=_thousands(counted.matches, lang),
-                                             month=_MONTHS[counted.since.month - 1][i], year=counted.since.year, versus=versus))
-    return out
+        gain = counted.of_100 - counted.usual_of_100
+        versus = next((words for least, words in _MARKET_VERSUS if gain >= least), _MARKET_AGAINST)[i].format(y=counted.usual_of_100)
+        out[i].append(_MARKET_WENT[not went][i].format(
+            what=_MARKET_WHAT[(market, over)][i], x=counted.of_100, n=_thousands(counted.matches, lang),
+            month=_MONTHS[counted.since.month - 1][i], year=counted.since.year, versus=versus))
+    return out[0], out[1], case, counted is not None
 
 
 def markets_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
-    """IA-535, IA-538: the paragraph of the markets to watch as the code writes it - {lang: its sentences} - or None: the switch is
-    off, or the story has no fact of it (a packet built before it said what is usual in its competition)."""
+    """IA-535, IA-538, IA-539: the paragraph of the markets to watch as the code writes it - {lang: its sentences} - or None: the
+    switch is off, or the story has no fact of it (a packet built before it said what is usual in its competition)."""
     if reading_service.markets_mode() != "on":
         return None
     out: dict[str, list[dict[str, Any]]] = {"es": [], "en": []}
@@ -3586,24 +3771,31 @@ def markets_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
         return out
     friendly = any(f.code == "match_kind" and f.params.get("kind") == "friendly" for f in inp.facts)
     told: list[Fact] = []
+    before: str | None = None
+    spanned = behind = went = False
     for f in inp.facts:
         if f.code != story_service.MARKET_CODE:
             continue
-        said = _market_sentences(f, friendly=friendly, first=not told, on=inp.data_at.date())
+        said = _market_sentences(f, friendly=friendly, before=before, spanned=spanned, behind=not behind, went=went,
+                                 on=inp.data_at.date(), seed=inp.fixture_id)
         if said is None:
             continue
-        for i, lang in enumerate(("es", "en")):
-            out[lang].extend({"text": text, "refs": [f.ref], "by": BY_CODE} for text in said[i])
+        es, en, before, told_went = said
+        for lang, texts in (("es", es), ("en", en)):
+            out[lang].extend({"text": text, "refs": [f.ref], "by": BY_CODE} for text in texts)
         told.append(f)
+        spanned = spanned or (_whole(f.params.get("usual")) is not None and _whole(f.params.get("level")) is not None)
+        behind = behind or f.params.get("way") is not None
+        went = went or told_went
     if not told:
         return None
     refs = [f.ref for f in told]
-    if not any(f.params.get("way") for f in told):  # the rule, said as it is: nothing is left for a reader to guess
+    if not any(f.params.get("way") for f in told):  # a side with fewer than its ten matches: why nothing is said of the two together
         fewer = [str(f.params[f"{side}_team"]) for f in told[:1] for side in ("home", "away")
                  if (_whole(f.params.get(f"{side}_n")) or 0) < market_patterns.N]
-        for i, lang in enumerate(("es", "en")):
-            text = MARKETS_FEWER[i].format(teams=_either(fewer, lang)) if fewer else MARKETS_NO_END[len(told) > 1][i]
-            out[lang].append({"text": text, "refs": list(refs), "by": BY_CODE})
+        if fewer:
+            for i, lang in enumerate(("es", "en")):
+                out[lang].append({"text": MARKETS_FEWER[i].format(teams=_either(fewer, lang)), "refs": list(refs), "by": BY_CODE})
     for i, lang in enumerate(("es", "en")):
         out[lang].append({"text": MARKETS_NOT_A_FORECAST[i], "refs": list(refs), "by": BY_CODE})
     return out
@@ -8520,6 +8712,8 @@ def validate(out: Any, inp: NarrativeInput, *, sections: Sequence[str] = SECTION
             _with_markets(content, watch, sections)  # IA-535: the markets to watch, a paragraph of the code's own before the risks
         if (gaps := gaps_told(inp)) is not None:
             _with_gaps(content, gaps, sections)  # IA-533: what is not known of the match, at the end of the risks
+        if inp.voice:
+            content[VOICE_MARK] = VOICE  # IA-540: it is read back, judged again and carried as what it is (``recheck``)
     return Verdict(content, problems, translations, dropped)
 
 
@@ -8968,7 +9162,7 @@ def rechecked(content: Mapping[str, Any], inp: NarrativeInput, spec: Spec | None
         sections, extra, may_go = spec.sections, spec.extra, spec.may_go
     else:
         out = normalize_v3(out)
-        sections, extra, may_go = SECTIONS, None, MAY_GO
+        sections, extra, may_go = SECTIONS, (voice_check if inp.voice else None), MAY_GO  # IA-540: the voice's own checks too
     out = fact_names(out, inp)  # IA-474
     verdict = validate(out, inp, sections=sections, extra=extra)
     if not verdict.ok:
@@ -8996,9 +9190,16 @@ def recheck(conn: psycopg.Connection[Any], inp: NarrativeInput, *, at: datetime,
         row = cur.fetchone()
     content = row["content"] if row is not None and isinstance(row["content"], Mapping) else None
     if row is None:
-        return _carried(conn, inp, at=at, spec=spec)  # IA-353: no chronicle of this story - the one of the story before it, when only the table changed
+        # IA-353: no chronicle of this story - the one of the story before it, when only the table changed. IA-540: the one written
+        # in the voice first, while the voice is on; then the one written as before, which is shown until the voice's is written
+        if spec is None and not inp.voice and reading_service.voice_mode() == "on" \
+                and (carried := _carried(conn, voiced(inp), at=at)) is not None:
+            return carried
+        return _carried(conn, inp, at=at, spec=spec)
     if content is None or content.get(WITHDRAWN):
         return None
+    if spec is None and content.get(VOICE_MARK) and not inp.voice:
+        inp = voiced(inp)  # IA-540: a chronicle written in the voice is judged against what the voice was written from
     state, verdict = rechecked(content, inp, spec)
     if verdict is None:
         return None
@@ -9177,6 +9378,286 @@ class Spec:
 
 V3: Final = Spec(VERSION, SYSTEM, SCHEMA, NarrativeOut, SECTIONS, trim_over=True, normalize=normalize_v3,
                  retry_invalid=True, shape_hint=SHAPE_HINT_V3, whole_h2h=True)
+
+
+# ── IA-540: the voice ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+VOICE_MARK: Final = "voice"
+"""IA-540: the key of a stored chronicle that says it was written in the voice (its value, ``VOICE``)."""
+VOICE: Final = "IA-540"
+"""IA-540 (the owner's fourth axis, «redacción más humana, futbolística y atractiva», 23-dic-2026, and his examples of how an analyst
+tells and argues a match): THE READERS' CHRONICLE IN THE WORDS FOOTBALL IS TOLD WITH. Read in production over 14 days (1,246 chronicles
+of the model, 16,151 sentences): «ganó», «perdió» or «empató» in one sentence of three and any other verb twelve times less; 2.6
+figures a sentence; «goles esperados» in one chronicle of five; two openings («X recibe a Y», «X y Y se…») for 72 % of the leads; five
+results told in a row, score by score; a run told in a side's paragraph and again in the risks. Nothing of it is false - it is a list.
+
+The voice changes HOW the same story is told, and nothing of what may be told: the same facts, the same references, every check of
+the readers' chronicle (``validate``) and its own (``voice_check``).
+
+* The instruction's STYLE (``VOICE_STYLE``) gives the model the words of his examples - «compromiso», «encuentro», «el conjunto»,
+  «tantos», «encajar», «se impuso», «cayó», «firmó tablas» - and asks for sentences that lean on each other, at most three results told
+  one by one and a lead of one sentence, opened as the match's turn says (``_VOICE_OPENINGS``: three ways, by the match).
+* The model is sent a side's goals in its last matches as the totals they are («once tantos a favor y siete en contra»), not as a
+  rate, and no points per match (``_voiced_fact``).
+* What is technical is not the model's to tell. A side's expected goals are a fact of the story it is NOT SENT (``VOICE_NOT_SENT``):
+  the code writes them in plain words, with their reading, at the end of the side's paragraph - «X genera más de lo que concede: crea
+  ocasiones para 1,73 goles por partido y permite a sus rivales ocasiones para 1,23, en 10 partidos recientes» (``chances_told``). The
+  first laboratory sample told one side's figure of chances conceded as created: whose figure is which is not left to a model.
+* The model is given the three latest results of each side (``VOICE_RESULTS``), as the paragraph chronicle is.
+* A paragraph of risks is asked for only when the story has one to tell that no other paragraph tells - a player in doubt, news that
+  is only probable, a rumour, a contradiction (``_voice_caps``): a run without a win and the players who are out are told once, in
+  their side's paragraph.
+
+``V3_VOICE`` is the readers' chronicle written so, while ``FBI_NARRATIVE_VOICE`` is on (``reading_service.voice_mode``; ``_one``).
+A chronicle written in the voice says so in its row (``VOICE_MARK``): it is judged again and carried against what it was written
+from (``recheck``). Measured in the laboratory before any reader is shown one; off until the owner has read its sample."""
+VOICE_LEAD: Final = (
+    "A chronicle is short, flowing prose in the voice of a sharp, sober analyst: it tells what a reader needs to understand the match "
+    "with concrete facts - names, scores, runs - and no hype.",
+    "A chronicle is short, flowing prose in the voice of a football analyst who tells a match to a fan: it reads as an argument that "
+    "goes somewhere, in the words football is told with, built on concrete facts - names, scores, runs - and never on hype.")
+_VOICE_OPENINGS: Final = ("host", "visitor", "both")
+VOICE_STYLE: Final = (
+    "STYLE. Tell it as a football analyst tells a match to a fan: an argument that goes somewhere, never a list of figures.\n"
+    "- WORDS OF FOOTBALL. In Spanish a match is «un partido» and also «un compromiso», «un encuentro», «un duelo»; a side is «el "
+    "equipo», «el conjunto», «el cuadro» and, of TODAY's match only, «el local», «el visitante»; goals are also «tantos» and to concede "
+    "is «encajar»; a side's record is «su balance». A result is told with a verb of football and its score, never with the same verb "
+    "twice running: «venció 2-0 al Livingston», «se impuso 3-1 en casa al Ayr», «cayó 1-2 ante el Partick Thistle», «perdió 0-1 en su "
+    "visita al Morton», «empató 1-1 con el Hearts», «firmó tablas 0-0 en el campo del Dundee». A match away is «como visitante», «fuera de casa», «en su "
+    "visita al…», «en el campo del…»: never «a domicilio», which a reader in America takes for \"at home\"; and a ground is «en casa», "
+    "«en su campo», «en el campo del X»: never a stadium's name («en Villa Park», «visita Molineux»), which no fact gives. «Goleó» / "
+    "\"thrashed\" is "
+    "said ONLY of a win by three goals or more (4-0, 5-1): a 2-0 or a 4-3 is no «goleada». «Viene de…» / «llega tras…» (\"comes "
+    "off…\") is said ONLY of the latest result (order 1). In English: beat, edged, lost to, fell to, drew with.\n"
+    "- AN ARGUMENT, NOT A LIST. Sentences lean on each other: «Además», «En cambio», «Sin embargo», «A eso se suma» / \"Besides\", "
+    "\"By contrast\", \"However\"; «Por su parte,» / \"For their part,\" ONLY to open the away side's paragraph. You are given the "
+    "THREE latest results of each side: tell them, latest first, in one or two sentences; the older ones are already in the count of "
+    "its last matches («dos victorias, un empate y tres derrotas en sus seis últimos compromisos»). Never «cerró» / «abrió» a "
+    "stretch with a result: say «antes» / \"before that\".\n"
+    "- FIGURES THAT COUNT. At most three figures in a sentence besides a score. The goals of a side's last matches are told as the "
+    "totals the form fact gives («con once tantos a favor y siete en contra»), in the SAME sentence as its count of wins, draws and "
+    "defeats and NEVER in a sentence that tells a result: «llega tras empatar 1-1…, con diez tantos…» reads as ten goals in that "
+    "match.\n"
+    "- PLAIN WORDS. Never «goles esperados», «xG», «puntos por partido» / \"expected goals\", \"xG\", \"points per game\", nor the data "
+    "themselves («según los datos», «con estadísticas», «en la muestra»): PrediGol adds the chances each side creates and allows at "
+    "the end of its paragraph.\n"
+    "- THE LEAD is ONE sentence that places the reader in the match, opened as the match_intro fact's [lead_opening] says: host - «X "
+    "recibe a Y en…»; visitor - «Y visita a X en…»; both - «X y Y se miden en…» / «X y Y se enfrentan en…». It tells ONLY what "
+    "its own facts give - who hosts whom, the competition and its round - and ends there: never a clause about how either side "
+    "arrives (a run, its form, its place in the table), which is what the paragraphs tell and what the lead's facts do not give: "
+    "«…, en un duelo entre un local sin victorias y un visitante que no pierde» is refused. A second sentence only for what the "
+    "lead's own facts give (the name of a derby, the first leg's score, neutral ground); never one that only announces what the "
+    "paragraphs tell («ambos llegan con balances distintos»).\n"
+    "- NO READING OF YOUR OWN. Tell what a fact gives and stop: never a judgement that no fact states - that a player is «la "
+    "referencia en ataque», «la principal amenaza» / \"the main threat\" (his fact gives his goals in a few matches, nothing more), "
+    "that a side is in «su mejor tramo», that one of the two «ha tenido la mejor parte» of their meetings, that a run «muestra» or "
+    "«confirma» anything. PrediGol adds, in its own sentences, the readings it has measured.\n"
+    "- Open each paragraph with its most telling fact, not with the team's name by habit; one idea per sentence of 10 to 340 "
+    "characters. Be specific: the opponent and the score of a result, the player and the cause of an absence, the length of a run. No "
+    "exclamations, no selling words, no «ALERTA», no emoji. Spanish: natural, neutral, with a decimal comma. Never tell a fact twice: "
+    "not one the lead already told, nor the same one in two paragraphs. A side's run and its players who are OUT are told in that "
+    "side's paragraph and NOT again in the risks, which tell only what no other paragraph does: a player in doubt, news that is only "
+    "probable, a rumour, a contradiction. Never a sentence about what is not known or not measured («una ausencia cuya importancia "
+    "no está cuantificada»).\n\n")
+"""What the voice's instruction says where the readers' says STYLE (from «STYLE.» to «RUNS AND MOTIVES.»)."""
+VOICE_NOT_SENT: Final = frozenset({"xg"})
+"""The facts of the story the voice's model is not sent: the code tells them (``chances_told``)."""
+VOICE_GLOSSARY: Final[dict[str, str]] = {
+    "form": "the team's last [n] results [sequence: W win, D draw, L loss, oldest first] - [wins], [draws] and [losses] -, and the goals it "
+            "scored [goals_scored] and conceded [goals_conceded] in them, as totals («once tantos a favor y siete en contra en sus seis "
+            "últimos compromisos»); when the fact has no totals, its goals for [goals_for] and against [goals_against] per match",
+    "xg": "(not sent) the chances a side creates and allows: PrediGol writes that sentence itself",
+    "h2h": "their LAST [n] meetings in 90 minutes - PrediGol has only these, never every meeting they ever played: [home_wins] wins of "
+           "[home], [draws] draws, [away_wins] wins of [away]. Say «en sus últimos [n] enfrentamientos» / «in their last [n] meetings»; "
+           "never «se han enfrentado [n] veces», «en los [n] enfrentamientos entre ambos» / «have met [n] times»",
+    "venue_record": "the team's record [where]: the HOME side's record AT HOME, the AWAY side's record AWAY (como visitante) - never the "
+                    "other: [wins], [draws] and [losses] in its LAST [n] matches there, never all of them. Say «en sus últimos [n] "
+                    "partidos en casa» / «in its last [n] home matches»; never «sus [n] partidos en casa» / «all [n] of its home "
+                    "matches»",
+}
+"""The codes the voice's instruction explains in other words than the readers' (``GLOSSARY``). The head-to-head and the record at a
+ground, in the words the checks read them with - the ones the paragraph chronicle has had since IA-418 (``fbi.narrative.v4.V4_WORDS``):
+in the laboratory, «se han enfrentado N veces» and «sus N partidos en casa» were the two refusals that came back most."""
+
+
+def _system_voice() -> str:
+    assert SYSTEM.count(VOICE_LEAD[0]) == 1 and SYSTEM.count("STYLE. ") == 1 and SYSTEM.count("RUNS AND MOTIVES.") == 1
+    s = SYSTEM.replace(VOICE_LEAD[0], VOICE_LEAD[1])
+    s = s[:s.index("STYLE. ")] + VOICE_STYLE + s[s.index("RUNS AND MOTIVES."):]
+    for code, meaning in VOICE_GLOSSARY.items():
+        old = f"- {code}: {GLOSSARY[code]}"
+        assert s.count(old) == 1, code
+        s = s.replace(old, f"- {code}: {meaning}")
+    return s
+
+
+SYSTEM_VOICE: Final = _system_voice()
+"""IA-540: the instruction of the readers' chronicle in the voice (``VOICE``)."""
+VOICE_NEVER: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bgoles? esperados?\b|\bxg\b|\bpuntos por partido\b|\bpuntos por encuentro\b"),
+    "en": re.compile(r"\bexpected goals?\b|\bxg\b|\bpoints (?:per|a) (?:game|match)\b"),
+}
+"""The technical words the voice never says (on the folded text): a reader is told the chances a side creates, and its results."""
+VOICE_LATEST: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:viene|vienen|llega|llegan) (?:de|tras)\b"),
+    "en": re.compile(r"\b(?:comes?|coming|came) (?:off|into this (?:match|game) off)\b|\bon the back of\b"),
+}
+"""«Viene de perder…», «llega tras imponerse…»: said of a side's LATEST result only."""
+VOICE_ROUT: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\bgole(?:o|aron|ada|adas|ar)\b"),
+    "en": re.compile(r"\bthrash(?:ed|ing)?\b|\brout(?:ed)?\b|\bhammer(?:ed|ing)\b"),
+}
+"""«Goleó», «goleada», "thrashed": said of a win by ``ROUT_BY`` goals or more only."""
+ROUT_BY: Final = 3
+VOICE_ROLE: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\breferen(?:cia|te)s?\b|\bamenazas?\b|\bestrellas?\b|\bpilar(?:es)?\b|\btalisman(?:es)?\b|\bhombres? gol\b"
+                     r"|\b(?:principal|mayor|gran|su) peligro\b|\bpeligro (?:ofensivo|en ataque|arriba)\b"
+                     r"|\b(?:la|su|gran|principal) figura\b|\blider (?:ofensivo|del ataque|en ataque|de su ataque)\b"
+                     r"|\b(?:jugador|futbolista|hombre|pieza|delantero|atacante)(?:es|s)? (?:clave|franquicia|determinantes?|decisiv[oa]s?"
+                     r"|importantes?|mas (?:peligros|determinant|decisiv|important|destacad)[a-z]*)\b"
+                     r"|\bprincipal(?:es)? (?:arma|baza|argumento|recurso)s?\b"),
+    "en": re.compile(r"\b(?:main|chief|biggest|key|principal|primary|attacking|focal|go-to|danger) (?:threat|man|player|figure|reference"
+                     r"|point|weapon|outlet|source)\b|\btalisman(?:ic)?\b|\bdanger ?man\b|\bstar (?:man|player|striker|forward)\b"
+                     r"|\bspearhead(?:s|ing)?\b|\bleads? the line\b"),
+}
+"""A judgement of a player in a sentence that tells his goals (it cites a ``top_scorer`` fact): «es la referencia en ataque del equipo»,
+"the main threat". The fact gives his goals in a few recent matches and nothing of his place in the side (IA-349: he is not even the
+team's top scorer). LAB of 23-dic-2026, 30 matches: 2 of the voice's chronicles said it, none of today's."""
+_GROUND_WORD: Final = r"(?:Park|Road|Lane|Stadium|Stadion|Stadio|Arena|Bridge|Cottage|Ground)"
+VOICE_GROUND: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b(?:en|visitan?|visitara|pisan?) (?:el |la )?(?:[A-Z][\w'\u2019.-]* ){1,3}" + _GROUND_WORD + r"\b(?! Rangers| Avenue)"
+                     r"|\b[Ee]stadio [A-Z][\w'\u2019.-]*"),
+    "en": re.compile(r"\b(?:at|visits?|to) (?:the )?(?:[A-Z][\w'\u2019.-]* ){1,3}" + _GROUND_WORD + r"\b(?! Rangers| Avenue)"),
+}
+VOICE_GROUNDS: Final = re.compile(
+    r"\b(?:molineux|anfield|goodison|ibrox|hampden|wembley|parkhead|tynecastle|pittodrie|bernabeu|mestalla|maracana|bombonera|campin"
+    r"|etihad|azteca|velodrome|westfalenstadion|riazor|balaidos|anoeta|montjuic|camp nou|nou camp|san siro|old trafford|san mames"
+    r"|sanchez pizjuan|de kuip|da luz|el sadar|signal iduna|parc des princes|johan cruijff|atanasio girardot|pascual guerrero"
+    r"|stadium of light|theatre of dreams)\b")
+"""A stadium told by its name, with the names the facts carry taken out of the sentence first (a club called Stamford is no
+ground): a name after «en» / «visita» that ends in a ground's word (``VOICE_GROUND``, on the text as written), «estadio» with a
+name, or one of the grounds a model knows by heart (``VOICE_GROUNDS``, on the folded text). No fact of a story names a ground, so
+the name is the model's memory: unchecked, and wrong the day a club moves. LAB of 23-dic-2026, 880 sentences of the voice: «El
+último duelo terminó 1-1 en Villa Park» (twice) and «el Swansea visita Molineux»; none of today's."""
+_VOICE_RESULT: Final = re.compile(r"^P:results\.(?:home|away)\.(\d+)$")
+_MARGIN_KEYS: Final = {"result": ("goals_for", "goals_against"), "h2h_meeting": ("goals_home", "goals_away")}
+
+
+def voice_check(s: SentenceOut, lang: str, section: str, inp: NarrativeInput) -> str | None:
+    """IA-540: what the voice adds to the checks of the readers' chronicle - a technical word a reader is not told (``VOICE_NEVER``);
+    «viene de…» of a result that is not the side's latest (``VOICE_LATEST``: the sentence cites results, and none of them is the
+    result of order 1); «goleó» of a match that was won by fewer than ``ROUT_BY`` goals (``VOICE_ROUT``: no result nor meeting the
+    sentence cites has that margin); a judgement of the player whose goals the sentence tells (``VOICE_ROLE``); and a stadium
+    told by its name (``VOICE_GROUND``)."""
+    folded = fold(s.text)
+    if (m := VOICE_NEVER[lang].search(folded)) is not None:
+        return f"«{m.group(0)}»: tell a side's results - never the technical word (PrediGol adds the chances it creates and allows)"
+    if VOICE_LATEST[lang].search(folded) is not None:
+        orders = [int(m.group(1)) for r in s.refs if (m := _VOICE_RESULT.match(r)) is not None]
+        if orders and min(orders) > 1:
+            return "«viene de» / \"comes off\" is said only of the latest result (order 1): this sentence cites an older one"
+    if (m := VOICE_ROUT[lang].search(folded)) is not None:
+        margins = [abs(a - b) for f in _facts_cited(s.refs, inp) if f.code in _MARGIN_KEYS
+                   for a, b in [tuple(_whole(f.params.get(k)) for k in _MARGIN_KEYS[f.code])] if a is not None and b is not None]
+        if not margins or max(margins) < ROUT_BY:
+            return f"«{m.group(0)}» of a match won by fewer than {ROUT_BY} goals: say «venció», «se impuso» / \"beat\""
+    if (m := VOICE_ROLE[lang].search(folded)) is not None and any(f.code == "top_scorer" for f in _facts_cited(s.refs, inp)):
+        return f"«{m.group(0)}»: a judgement of the player that no fact gives - tell his goals and matches and stop"
+    bare = _strip_names(_clean(s.text), inp.names)
+    if (m := VOICE_GROUND[lang].search(bare) or VOICE_GROUNDS.search(fold(bare))) is not None:
+        return f"names a stadium ({m.group(0)!r}), which no fact gives: say «en casa», «en su campo», «en el campo del…» / \"at home\""
+    return None
+
+
+CHANCES_APART: Final = 0.25
+"""IA-540: the goals a match between what a side creates and what it allows from which the code says it creates more than it allows,
+or allows more than it creates; closer, that it creates and allows about the same."""
+_CHANCES_READ: Final = (("genera más de lo que concede", "create more than they allow"),
+                        ("concede más de lo que genera", "allow more than they create"),
+                        ("genera y concede casi lo mismo", "create and allow about the same"))
+_CHANCES: Final = (
+    "{team} {reading}: crea ocasiones para {made} goles por partido y permite a sus rivales ocasiones para {allowed}, en {n} partidos "
+    "recientes.",
+    "{team} {reading}: they create chances worth {made} goals a match and allow their opponents chances worth {allowed}, over {n} recent "
+    "matches.")
+
+
+def _decimal(x: float, lang: str) -> str:
+    text = f"{x:.2f}".rstrip("0").rstrip(".")
+    return text.replace(".", ",") if lang == "es" else text
+
+
+def chances_told(f: Fact) -> tuple[str, str] | None:
+    """IA-540: a side's expected goals in plain words, with their reading - (Spanish, English) - or None when the fact is not one a
+    sentence can be written from. The reading is the code's: more, fewer or about the same chances created than allowed, by
+    ``CHANCES_APART`` goals a match."""
+    n, team = _whole(f.params.get("n")), f.params.get("team")
+    figures: list[float] = []
+    for key in ("xg_for", "xg_against"):
+        x = f.params.get(key)
+        if isinstance(x, bool) or not isinstance(x, (int, float)) or x < 0:
+            return None
+        figures.append(float(x))
+    if f.code != "xg" or not isinstance(team, str) or not team or not n or n < 1:
+        return None
+    made, allowed = figures
+    reading = _CHANCES_READ[0 if made - allowed >= CHANCES_APART else 1 if allowed - made >= CHANCES_APART else 2]
+    es, en = (_CHANCES[i].format(team=team, reading=reading[i], made=_decimal(made, lang), allowed=_decimal(allowed, lang), n=n)
+              for i, lang in enumerate(("es", "en")))
+    return es, en
+
+
+def _voiced_fact(f: Fact, opening: str) -> Fact:
+    """A fact as the voice's model is sent it: a side's goals in its last matches as the totals they are, and no points per match -
+    the totals only when both are whole (``story_service.total_of``): a rate that is of no whole number stays a rate; and, on the
+    fact of what the match is, how this match's lead opens."""
+    if f.code == "match_intro":
+        return replace(f, params={**f.params, "lead_opening": opening})
+    if f.code != "form":
+        return f
+    params = {k: v for k, v in f.params.items() if k != "ppg"}
+    n = _whole(params.get("n")) or 0
+    scored, conceded = (story_service.total_of(params.get(k), n) for k in ("goals_for", "goals_against"))
+    if scored is not None and conceded is not None:
+        params = {k: v for k, v in params.items() if k not in ("goals_for", "goals_against")} | {"goals_scored": scored,
+                                                                                                 "goals_conceded": conceded}
+    return replace(f, params=params)
+
+
+_VOICE_RISKS: Final = frozenset({"RUMOR", "CONTRADICTORY", "PROBABLE"})
+_VOICE_LEAD_MORE: Final = frozenset({"match_kind", "first_leg"})
+VOICE_RESULTS: Final = 3
+"""The latest results of each side the voice's model is given, as the paragraph chronicle's (``fbi.narrative.v4.RESULTS_PER_SIDE``):
+with five it told five scores in a row; the form fact keeps the count of the last matches."""
+
+
+def _voice_caps(inp: NarrativeInput) -> dict[str, int]:
+    """The paragraphs the voice asks for: the story's, with a lead of ONE sentence unless its own facts give a second (the name of a
+    derby, the first leg's score) and no paragraph of risks when the story has none that only the risks tell - a player in doubt,
+    or news that is a rumour, a contradiction or only probable. A run without a win and the players who are out are told in their
+    side's paragraph, once."""
+    caps = dict(inp.caps)
+    if "summary" in caps and not any(f.code in _VOICE_LEAD_MORE for f in inp.facts):
+        caps["summary"] = 1
+    doubts = any(f.code == "absence" and f.params.get("status") == "doubtful" for f in inp.facts)
+    if RISKS in caps and not doubts and not any(n.status in _VOICE_RISKS for n in inp.news):
+        del caps[RISKS]
+    return caps
+
+
+def voiced(inp: NarrativeInput) -> NarrativeInput:
+    """IA-540: the input of the readers' chronicle as the voice is written from it. The story is the same one - its hash, what the
+    code writes of it and what the checks read of it do not change -; the model is sent its facts as ``_voiced_fact`` gives them,
+    not the ones the code tells (``VOICE_NOT_SENT``), and is asked for the paragraphs of ``_voice_caps``."""
+    opening = _VOICE_OPENINGS[inp.fixture_id % len(_VOICE_OPENINGS)]
+    facts = tuple(_voiced_fact(f, opening) for f in inp.facts
+                  if not ((m := _VOICE_RESULT.match(f.ref)) is not None and f.code == "result" and int(m.group(1)) > VOICE_RESULTS))
+    return replace(inp, facts=facts, caps=_voice_caps(inp), voice=True)
+
+
+V3_VOICE: Final = replace(V3, system=SYSTEM_VOICE, extra=voice_check)
+"""IA-540: the readers' chronicle in the voice - the same version, schema, paragraphs and checks, the voice's instruction and its
+added checks. Its input is ``voiced``."""
 
 
 def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeInput, *, at: datetime,
@@ -9403,10 +9884,15 @@ class RunReport:
 def _one(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id: int, *, at: datetime, cap: Decimal,
          today: datetime, ledger: UsageLedger | None, transport: httpx.BaseTransport | None,
          provider: tuple[LlmProvider, str] | None) -> Outcome | str:
-    """One match: its chronicle, or why none was tried (a code for the run's counts)."""
+    """One match: its chronicle, or why none was tried (a code for the run's counts). IA-540: in the voice while its switch is on
+    (``reading_service.voice_mode``) - the input is the voice's and so is its identity: a match whose chronicle was written as before
+    is written again, once, at its turn."""
     inp = build_input(conn, fixture_id, at=at)
     if isinstance(inp, str):
         return inp
+    spec = V3
+    if reading_service.voice_mode() == "on":
+        inp, spec = voiced(inp), V3_VOICE
     with conn.cursor(row_factory=tuple_row) as cur:
         cur.execute(ANSWERED_SQL, {"fixture": fixture_id, "input": inp.hash})
         answered = cur.fetchone()
@@ -9428,7 +9914,7 @@ def _one(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id: int, *
         return "day_cap"
     if user_budget.user_budget(conn, at=at, monthly=cap).state == "EXHAUSTED":
         return "user_over_budget"
-    return narrate(conn, settings, inp, at=at, ledger=ledger, transport=transport, provider=provider)
+    return narrate(conn, settings, inp, at=at, ledger=ledger, transport=transport, provider=provider, spec=spec)
 
 
 def run(conn: psycopg.Connection[Any], settings: AiSettings, *, at: datetime, monthly: Decimal | None = None,

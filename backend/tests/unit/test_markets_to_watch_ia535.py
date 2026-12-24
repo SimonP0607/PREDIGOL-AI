@@ -9,7 +9,7 @@ from __future__ import annotations
 import copy
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any, get_args
+from typing import Any, Final, get_args
 
 import pytest
 import yaml
@@ -187,13 +187,14 @@ def test_what_is_not_there_is_not_told() -> None:
 
 # ── the paragraph ──────────────────────────────────────────────────────────
 
-def seen(market: str, home: int, away: int, *, league: tuple[int, int] | None = (310, 177), hn: int = 10, an: int = 10) -> story.Fact:
+def seen(market: str, home: int, away: int, *, league: tuple[int, int] | None = (310, 177), hn: int = 10, an: int = 10,
+         behind: dict[str, int] | None = None) -> story.Fact:
     params: dict[str, Any] = {"market": market, "home": home, "away": away, "home_n": hn, "away_n": an, "home_team": MU, "away_team": LIV}
     if hn == an == 10 and (way := mp.way_of(home, away)) is not None:
         params["way"] = way
     if league is not None and (level := market_form.level(league[1], league[0])) is not None:
         params |= {"usual": mp.of_100(league[1], league[0]), "level": level}
-    return F(f"P:markets.{market}", "markets", story.MARKET_CODE, **params)
+    return F(f"P:markets.{market}", "markets", story.MARKET_CODE, **params, **(behind or {}))
 
 
 @pytest.fixture
@@ -207,12 +208,13 @@ def said(*facts: story.Fact, lang: str = "es", **changes: Any) -> list[str]:
     return [x["text"] for x in paragraph[lang]]
 
 
-GOALS_ES = ["Más de 2,5 goles: pasó en 8 de los últimos 10 partidos de Manchester United y en 7 de los últimos 10 de Liverpool; en esta "
-            "competición, en 57 de cada 100 partidos de los últimos 12 meses.",
-            "En competiciones donde eso es igual de frecuente, cuando los dos equipos de un partido llegaban así pasó en 62 de cada 100 "
-            "partidos (1.878 partidos desde julio de 2024), frente a 57 de cada 100 en el conjunto de sus partidos."]
-LAST_ES = "Son recuentos de partidos ya jugados, a los 90 minutos: no son un pronóstico de PrediGol ni dicen que una cuota tenga valor."
-LAST_EN = "These are counts of matches already played, at 90 minutes: they are not a forecast by PrediGol and do not say that a price has value."
+GOALS_ES = ["Este partido llega con goles por los dos lados: hubo más de 2,5 goles en 8 de los últimos 10 compromisos de Manchester United y "
+            "en 7 de los últimos 10 de Liverpool, por encima de lo habitual en su competición (57 de cada 100 en el último año).",
+            "En competiciones donde eso es igual de frecuente, cuando dos equipos llegaron así hubo más de 2,5 goles en 62 de cada 100 "
+            "partidos (1.878 desde julio de 2024), por 57 en general: el antecedente acompaña, pero no decide el partido."]
+"""The match of these tests (``inp``: fixture 7) is told with the second opening of each pair and calls a match «un compromiso»."""
+LAST_ES = "Son partidos ya jugados, a 90 minutos: una guía para mirar el partido, no un pronóstico ni un juicio sobre la cuota."
+LAST_EN = "These are matches already played, at 90 minutes: a guide to watching the match, not a forecast nor a judgement on a price."
 
 
 def test_off_without_its_word_and_its_line_says_who_decided_it(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -236,28 +238,23 @@ def test_off_without_its_word_and_its_line_says_who_decided_it(monkeypatch: pyte
 def test_every_match_is_told_its_counts_next_to_what_is_usual_in_its_competition(switched_on: None) -> None:
     facts = (seen("goals", 5, 6, league=(310, 161)), seen("btts", 4, 6, league=(310, 155)))
     assert said(*facts) == [
-        "Más de 2,5 goles: pasó en 5 de los últimos 10 partidos de Manchester United y en 6 de los últimos 10 de Liverpool; en esta "
-        "competición, en 52 de cada 100 partidos de los últimos 12 meses.",
-        "Marcan los dos equipos: pasó en 4 de los últimos 10 partidos de Manchester United y en 6 de los últimos 10 de Liverpool; en esta "
-        "competición, en 50 de cada 100.",
-        "En ninguno de los dos mercados llegan los dos equipos a 7 de sus últimos 10 partidos, ni se quedan los dos en 3 o menos.", LAST_ES]
+        "Los goles no separan a estos dos equipos de lo habitual: hubo más de 2,5 goles en 5 de los últimos 10 compromisos de Manchester "
+        "United y en 6 de los últimos 10 de Liverpool (en su competición, 52 de cada 100 en el último año).",
+        "En el ambos marcan tampoco hay un patrón: marcaron los dos equipos en 4 de los 10 de Manchester United y en 6 de los 10 de "
+        "Liverpool (en su competición, 50 de cada 100).", LAST_ES]
     assert said(*facts, lang="en") == [
-        "Over 2.5 goals: it happened in 5 of the last 10 matches of Manchester United and in 6 of the last 10 of Liverpool; in this "
-        "competition, in 52 of every 100 matches of the last 12 months.",
-        "Both teams to score: it happened in 4 of the last 10 matches of Manchester United and in 6 of the last 10 of Liverpool; in this "
-        "competition, in 50 of every 100.",
-        "In neither market do both sides reach 7 of their last 10 matches, nor do both stay at 3 or fewer.", LAST_EN]
+        "Goals do not set these two sides apart from what is usual: there were over 2.5 goals in 5 of the last 10 games of Manchester "
+        "United and in 6 of the last 10 of Liverpool (in their competition, 52 of every 100 in the last year).",
+        "On both teams to score there is no pattern either: both sides scored in 4 of the 10 of Manchester United and in 6 of the 10 of "
+        "Liverpool (in their competition, 50 of every 100).", LAST_EN]
     paragraph = un.markets_told(inp(facts=(*FACTS, *facts), data_at=NOW))
     assert paragraph is not None and all(x["by"] == un.BY_CODE for lang in ("es", "en") for x in paragraph[lang])
-    assert [x["refs"] for x in paragraph["es"]] == [["P:markets.goals"], ["P:markets.btts"], ["P:markets.goals", "P:markets.btts"]] * 1 + [
-        ["P:markets.goals", "P:markets.btts"]], "the last two sentences are of every market told"
-    assert said(seen("goals", 9, 6))[-2] == "En ese mercado no llegan los dos equipos a 7 de sus últimos 10 partidos, ni se quedan los dos en 3 o menos."
+    assert [x["refs"] for x in paragraph["es"]] == [["P:markets.goals"], ["P:markets.btts"], ["P:markets.goals", "P:markets.btts"]], \
+        "the last sentence is of every market told"
     friendly = F("P:dossier.context", "summary", "match_kind", kind="friendly")
-    assert said(friendly, *facts)[:2] == [
-        "Más de 2,5 goles: pasó en 5 de los últimos 10 partidos de Manchester United y en 6 de los últimos 10 de Liverpool; en los "
-        "amistosos, en 52 de cada 100 partidos de los últimos 12 meses.",
-        "Marcan los dos equipos: pasó en 4 de los últimos 10 partidos de Manchester United y en 6 de los últimos 10 de Liverpool; en los "
-        "amistosos, en 50 de cada 100."]
+    assert [x.rpartition(" (")[2] for x in said(friendly, *facts)[:2]] == ["en los amistosos, 52 de cada 100 en el último año).",
+                                                                          "en los amistosos, 50 de cada 100)."]
+    assert said(friendly, *facts, lang="en")[0].endswith("(in friendlies, 52 of every 100 in the last year).")
     assert said(seen("goals", 5, 6, league=(1310, 681)))[0] == said(seen("goals", 5, 6, league=(310, 161)))[0], \
         "so many of a hundred, and never the competition's count of matches: that moves with every match played in it"
 
@@ -265,59 +262,76 @@ def test_every_match_is_told_its_counts_next_to_what_is_usual_in_its_competition
 def test_two_sides_at_the_same_end_are_told_what_followed_in_competitions_like_this_one(switched_on: None) -> None:
     assert said(seen("goals", 8, 7), seen("btts", 4, 6, league=(310, 155))) == [
         *GOALS_ES,
-        "Marcan los dos equipos: pasó en 4 de los últimos 10 partidos de Manchester United y en 6 de los últimos 10 de Liverpool; en esta "
-        "competición, en 50 de cada 100.", LAST_ES], "one market at an end: nothing is said of the other but its counts"
+        "En el ambos marcan no hay un patrón claro: marcaron los dos equipos en 4 de los 10 de Manchester United y en 6 de los 10 de "
+        "Liverpool (en su competición, 50 de cada 100).", LAST_ES], "one market at an end: of the other, its counts and that it has no pattern"
     assert said(seen("goals", 8, 7), lang="en") == [
-        "Over 2.5 goals: it happened in 8 of the last 10 matches of Manchester United and in 7 of the last 10 of Liverpool; in this "
-        "competition, in 57 of every 100 matches of the last 12 months.",
-        "In competitions where that is just as frequent, when the two sides of a match came like that it happened in 62 of every 100 "
-        "matches (1,878 matches since July 2024), against 57 of every 100 across all their matches.", LAST_EN]
+        "This match arrives with goals on both sides: there were over 2.5 goals in 8 of the last 10 games of Manchester United and in 7 "
+        "of the last 10 of Liverpool, above what is usual in their competition (57 of every 100 in the last year).",
+        "In competitions where it is just as frequent, when two sides came like that there were over 2.5 goals in 62 of every 100 matches "
+        "(1,878 since July 2024), against 57 overall: the precedent leans that way, but it settles nothing.", LAST_EN]
     # both at the low end: told by the market's other side, every count of the sentence turned with it
     assert said(seen("goals", 3, 2, league=(400, 140)))[:2] == [
-        "Menos de 2,5 goles: pasó en 7 de los últimos 10 partidos de Manchester United y en 8 de los últimos 10 de Liverpool; en esta "
-        "competición, en 65 de cada 100 partidos de los últimos 12 meses.",
-        "En competiciones donde eso es igual de frecuente, cuando los dos equipos de un partido llegaban así pasó en 68 de cada 100 "
-        "partidos (2.155 partidos desde julio de 2024), frente a 64 de cada 100 en el conjunto de sus partidos."]
-    assert said(seen("btts", 0, 3, league=(310, 155)), lang="en")[0].startswith(
-        "At least one side fails to score: it happened in 10 of the last 10 matches of Manchester United and in 7 of the last 10 of Liverpool; "
-        "in this competition, in 50 of every 100 matches")
+        "Este partido llega corto de goles por los dos lados: hubo menos de 2,5 goles en 7 de los últimos 10 compromisos de Manchester "
+        "United y en 8 de los últimos 10 de Liverpool, por encima de lo habitual en su competición (65 de cada 100 en el último año).",
+        "En competiciones donde eso es igual de frecuente, cuando dos equipos llegaron así hubo menos de 2,5 goles en 68 de cada 100 "
+        "partidos (2.155 desde julio de 2024), por 64 en general: la diferencia es pequeña."]
+    assert said(seen("btts", 0, 3, league=(310, 155)), lang="en")[0] == (
+        "Both sides come from matches in which the two rarely score: at least one side failed to score in 10 of the last 10 games of "
+        "Manchester United and in 7 of the last 10 of Liverpool, well above what is usual in their competition (50 of every 100 in the "
+        "last year).")
     both = said(seen("goals", 8, 7), seen("btts", 7, 9, league=(310, 171)))
-    assert len(both) == 5 and both[3].startswith("En competiciones donde eso es igual de frecuente") and "60 de cada 100" in both[3], both
-    assert both[2].endswith("en esta competición, en 55 de cada 100."), "the time it is counted over is said once"
+    assert both[2:] == [
+        "En el ambos marcan también coinciden: marcaron los dos equipos en 7 de los 10 de Manchester United y en 9 de los 10 de Liverpool, "
+        "muy por encima de lo habitual en su competición (55 de cada 100).",
+        "En partidos así, marcaron los dos equipos en 60 de cada 100 (2.377 desde julio de 2024), por 57 en general: la diferencia es "
+        "pequeña.", LAST_ES], "the second market: of the same matches, over the same year, counted in the same competitions - said once"
+    after = said(seen("goals", 5, 6, league=(310, 161)), seen("btts", 7, 9, league=(310, 171)))
+    assert after[1].startswith("Donde sí coinciden es en el ambos marcan: marcaron los dos equipos en 7 de los 10 de Manchester United")
+    assert after[2].startswith("En competiciones donde eso es igual de frecuente, cuando dos equipos llegaron así marcaron los dos equipos "
+                               "en 60 de cada 100 partidos"), "the first end the paragraph tells says where such matches are counted"
+    alone = said(seen("btts", 7, 9, league=(310, 171)), lang="en")
+    assert alone[0].startswith("Both teams to score is the first argument of this match: both sides scored in 7 of the last 10 games of")
 
 
 def test_an_end_is_never_told_without_what_it_meant_or_that_it_cannot_be_said(switched_on: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    few = "Los dos equipos coinciden en eso, pero en competiciones donde es igual de frecuente hay pocos partidos así para decir qué pasó después."
+    few = "En competiciones donde eso es igual de frecuente hay pocos partidos así para decir qué pasó después."
     assert said(seen("goals", 8, 7, league=(310, 145)))[1] == few, "level 45: 442 such matches, under the thousand the count needs"
     assert said(seen("btts", 2, 3, league=(310, 155)))[1] == few and said(seen("goals", 8, 7, league=(310, 145)), lang="en")[1] == (
-        "The two sides have that in common, but in competitions where it is just as frequent there are too few such matches to say what "
-        "followed.")
+        "In competitions where it is just as frequent there are too few such matches to say what followed.")
     bare = said(seen("goals", 8, 7, league=(49, 30)))
-    assert bare == ["Más de 2,5 goles: pasó en 8 de los últimos 10 partidos de Manchester United y en 7 de los últimos 10 de Liverpool.",
-                    "Los dos equipos coinciden en eso, pero PrediGol tiene pocos partidos de esta competición para decir qué es lo normal en ella.",
-                    LAST_ES]
+    assert bare == ["Este partido llega con goles por los dos lados: hubo más de 2,5 goles en 8 de los últimos 10 compromisos de Manchester "
+                    "United y en 7 de los últimos 10 de Liverpool.",
+                    "PrediGol tiene pocos partidos de esta competición para decir qué es lo normal en ella.", LAST_ES]
     late = un.markets_told(inp(facts=(*FACTS, seen("goals", 8, 7)), data_at=datetime(2027, 9, 1, tzinfo=UTC)))
-    assert late is not None and late["es"][1]["text"] == (
-        "Los dos equipos coinciden en eso; PrediGol no tiene un recuento reciente de qué pasó después en partidos así."), "after 200 days"
+    assert late is not None and late["es"][1]["text"] == "PrediGol no tiene un recuento reciente de qué pasó después en partidos así.", \
+        "after 200 days"
     real = mp.told
 
-    def as_usual(market: str, way: str, level: int | None, **k: Any) -> mp.Told | None:
-        got = real(market, way, level, **k)
-        return None if got is None else got.model_copy(update={"usual_of_100": got.of_100})
+    def moved(by: int) -> Any:
+        def told_so(market: str, way: str, level: int | None, **k: Any) -> mp.Told | None:
+            got = real(market, way, level, **k)
+            return None if got is None else got.model_copy(update={"usual_of_100": got.of_100 - by})
+        return told_so
 
-    monkeypatch.setattr(mp, "told", as_usual)
-    assert said(seen("goals", 8, 7))[1].endswith("(1.878 partidos desde julio de 2024), lo mismo que en el conjunto de sus partidos.")
-    assert said(seen("goals", 8, 7), lang="en")[1].endswith("the same as across all their matches.")
+    # what followed is an expectation, said with what it is worth: the same 62 of a hundred next to 57, 59, 62 and 64 in general
+    for by, es, en in ((5, "por 57 en general: el antecedente acompaña, pero no decide el partido.",
+                        "against 57 overall: the precedent leans that way, but it settles nothing."),
+                       (3, "por 59 en general: la diferencia es pequeña.", "against 59 overall: the difference is small."),
+                       (0, "lo mismo que en general: el recuento, por sí solo, no inclina nada.", "the same as overall: the count alone tips nothing."),
+                       (-2, "por 64 en general: el antecedente no acompaña.", "against 64 overall: the precedent does not lean that way.")):
+        monkeypatch.setattr(mp, "told", moved(by))
+        assert said(seen("goals", 8, 7))[1].endswith(f"(1.878 desde julio de 2024), {es}"), by
+        assert said(seen("goals", 8, 7), lang="en")[1].endswith(f"(1,878 since July 2024), {en}"), by
 
 
 def test_a_side_with_few_matches_is_said_so_and_never_counted_as_an_end(switched_on: None) -> None:
     nine = said(seen("goals", 8, 7, hn=9), seen("btts", 7, 9, hn=9, league=(310, 155)))
     assert nine == [
-        "Más de 2,5 goles: pasó en 8 de los últimos 9 partidos de Manchester United y en 7 de los últimos 10 de Liverpool; en esta "
-        "competición, en 57 de cada 100 partidos de los últimos 12 meses.",
-        "Marcan los dos equipos: pasó en 7 de los últimos 9 partidos de Manchester United y en 9 de los últimos 10 de Liverpool; en esta "
-        "competición, en 50 de cada 100.",
-        "PrediGol tiene menos de 10 partidos recientes de Manchester United: no alcanzan para decir si los dos equipos coinciden.", LAST_ES]
+        "Hubo más de 2,5 goles en 8 de los últimos 9 compromisos de Manchester United y en 7 de los últimos 10 de Liverpool (en su "
+        "competición, 57 de cada 100 en el último año).",
+        "Marcaron los dos equipos en 7 de los 9 de Manchester United y en 9 de los 10 de Liverpool (en su competición, 50 de cada 100).",
+        "PrediGol tiene menos de 10 partidos recientes de Manchester United: no alcanzan para decir si los dos equipos coinciden.", LAST_ES], \
+        "counts and no reading: nine matches are no ten"
     assert said(seen("goals", 4, 3, hn=6, an=5), lang="en")[1] == (
         "PrediGol has fewer than 10 recent matches of Manchester United or of Liverpool: not enough to say whether the two sides have it in "
         "common.")
@@ -332,19 +346,115 @@ def test_a_side_with_few_matches_is_said_so_and_never_counted_as_an_end(switched
                                     "this match."]
 
 
+def _texts(x: Any) -> list[str]:
+    """Every string of a constant of the paragraph, whatever its shape."""
+    if isinstance(x, str):
+        return [x]
+    if isinstance(x, dict):
+        return [t for v in x.values() for t in _texts(v)]
+    return [t for v in x for t in _texts(v)] if isinstance(x, (tuple, list)) else []
+
+
 def test_nothing_of_it_is_a_forecast_a_price_or_a_pick(switched_on: None) -> None:
     assert un.markets_told(inp(data_at=NOW)) is None, "a story with no fact of it (a packet of before): no paragraph"
     assert un.markets_told(inp(facts=(*FACTS, seen("cards", 8, 7)), data_at=NOW)) is None
     assert un.markets_told(inp(facts=(*FACTS, seen("goals", 11, 7)), data_at=NOW)) is None, "a count that is not one"
-    words = [text for pair in (*un._MARKET_NAMED.values(), un._MARKET_SEEN, *un._MARKET_USUAL.values(), un._MARKET_WENT,
-                               *un._MARKET_VERSUS.values(), *un._MARKET_TOO_FEW.values(), un._MARKET_STALE, *un.MARKETS_NO_END.values(),
-                               un.MARKETS_FEWER, un.MARKETS_SHORT, un.MARKETS_NOT_A_FORECAST) for text in pair]
-    assert len(words) == 2 * 20
+    words = _texts((un._MARKET_WHAT, un._ABOVE, un._CLOSE, un._MARKET_NOUNS, un._MARKET_WHERE, un._MARKET_LEAD, un._MARKET_SEEN,
+                    un._MARKET_USUAL, un._MARKET_USUAL_READ, un._MARKET_BEHIND, un._MARKET_WENT, un._MARKET_VERSUS, un._MARKET_AGAINST,
+                    un._MARKET_TOO_FEW, un._MARKET_STALE, un.MARKETS_FEWER, un.MARKETS_SHORT, un.MARKETS_NOT_A_FORECAST))
+    assert len(words) == 113, "every word of the paragraph is read here: a new one is added to this list"
     for text in words:
         low = text.lower()
-        assert not any(w in low for w in ("probab", "valor esperado", "apuesta", "bet ", "recomend", "recommend", "segur", "sure",
-                                          "proveedor", "provider", "api-football")), text
-    assert set(un._MARKET_NAMED) == {(m, over) for m in mp.MARKETS for over in (True, False)}
+        assert not any(w in low for w in ("probab", "valor esperado", "apuesta", "bet ", "recomend", "recommend", "segur", "sure", "garant",
+                                          "guarant", "proveedor", "provider", "api-football", "!", "ganará", "will win")), text
+    assert set(un._MARKET_WHAT) == {(m, over) for m in mp.MARKETS for over in (True, False)}
+    assert {key[0] for key in un._MARKET_LEAD} == set(mp.MARKETS) and set(un._MARKET_BEHIND) == set(mp.MARKETS)
+    for versus in _texts((un._MARKET_VERSUS, un._MARKET_AGAINST)):
+        assert ": " in versus, "what followed never goes without what it is worth"
+
+
+# ── IA-539: the same facts, told as an argument ────────────────────────────────────────
+
+USUAL_52: Final = (310, 161)
+"""A competition where 52 matches of a hundred have more than 2.5 goals."""
+USUAL_35: Final = (400, 140)
+USUAL_70: Final = (400, 280)
+
+
+def test_a_side_is_above_or_below_what_is_usual_in_its_competition_from_fifteen_in_a_hundred_ia539() -> None:
+    def case(home: int, away: int, league: tuple[int, int] | None = USUAL_52, hn: int = 10) -> tuple[str, str | None]:
+        return un._market_case(seen("goals", home, away, league=league, hn=hn))
+
+    assert un._APART == 15 and mp.of_100(161, 310) == 52
+    assert case(8, 7) == ("many", None) and case(3, 1) == ("few", None), "the ends the rule was counted with"
+    assert case(5, 6) == ("none", None) and case(6, 4) == ("none", None), "60 and 40 next to 52: what is usual there"
+    assert case(7, 4) == ("one_up", MU) and case(5, 8) == ("one_up", LIV), "70 next to 52 is above it"
+    assert case(3, 5) == ("one_down", MU) and case(6, 2) == ("one_down", LIV)
+    assert case(8, 3) == ("split", None) and case(2, 9) == ("split", None)
+    assert case(6, 6, USUAL_35) == ("both_up", None), "six of ten where 35 of a hundred is usual: above it, and no end of the rule's"
+    assert case(4, 6, USUAL_35) == ("one_up", LIV) and case(1, 4, USUAL_35) == ("one_down", MU)
+    assert case(5, 4, USUAL_70) == ("both_down", None) and case(7, 7, USUAL_70) == ("many", None)
+    assert case(8, 7, hn=9) == ("plain", None) and case(5, 6, (49, 30)) == ("plain", None), \
+        "nine matches, or a competition with too few to say what is usual: the counts alone"
+    assert case(8, 7, (49, 30)) == ("many", None)
+
+
+def test_each_count_opens_with_its_reading_and_a_match_reads_the_same_every_time_ia539(switched_on: None) -> None:
+    def first(*facts: story.Fact, fixture: int = 7, lang: str = "es") -> str:
+        return said(*facts, fixture_id=fixture, lang=lang)[0].partition(":")[0]
+
+    assert first(seen("goals", 8, 3, league=USUAL_52)) == "En los goles van en direcciones opuestas"
+    assert first(seen("goals", 8, 3, league=USUAL_52), fixture=8) == "En los goles, cada equipo viene de un tipo de partido distinto"
+    assert first(seen("goals", 8, 5, league=USUAL_52)) == "De los dos, es Manchester United el que viene de más partidos con goles de lo habitual"
+    assert first(seen("goals", 6, 2, league=USUAL_52), lang="en") == "Of the two, it is Liverpool who come from fewer high-scoring matches than usual"
+    assert first(seen("goals", 6, 6, league=USUAL_35)) == "Los dos vienen de más partidos con goles de lo habitual"
+    assert first(seen("goals", 5, 4, league=USUAL_70)) == "Los dos vienen de menos partidos con goles de lo habitual"
+    assert first(seen("goals", 8, 7), fixture=8) == "Los goles son el primer argumento de este partido"
+    assert first(seen("goals", 3, 2), fixture=8, lang="en") == "Both sides come from low-scoring matches"
+    openings = [x.partition(":")[0] for x in said(seen("goals", 5, 6, league=USUAL_52), seen("btts", 8, 5, league=(310, 155)))[:2]]
+    assert openings == ["Los goles no separan a estos dos equipos de lo habitual", "En el ambos marcan destaca Manchester United, por encima de lo habitual"]
+    assert [x.partition(":")[0] for x in said(seen("goals", 8, 3, league=USUAL_52), seen("btts", 2, 9, league=(310, 155)))[:2]] == [
+        "En los goles van en direcciones opuestas", "En el ambos marcan van por caminos distintos"]
+    assert said(seen("goals", 3, 2), seen("btts", 2, 3, league=(310, 155)))[2].startswith("También coinciden en que rara vez marcan los dos: al menos uno")
+    # a match is «un partido», «un compromiso» or «un encuentro»: by the match, and always the same for one match
+    nouns = [said(seen("goals", 5, 6, league=USUAL_52), fixture_id=n)[0].split(" últimos 10 ")[1].split()[0] for n in (9, 7, 8)]
+    assert nouns == ["partidos", "compromisos", "encuentros"]
+    assert [said(seen("goals", 5, 6, league=USUAL_52), fixture_id=n, lang="en")[0].split(" last 10 ")[1].split()[0] for n in (8, 7)] == ["matches", "games"]
+    once, twice = said(seen("goals", 8, 7), seen("btts", 4, 6)), said(seen("goals", 8, 7), seen("btts", 4, 6))
+    assert once == twice, "one chronicle always reads the same: a rewrite would be for nothing"
+    how_far = [said(seen("goals", 9, 9, league=(310, n)))[0].partition(", ")[2].partition(" en su")[0] for n in (161, 248, 270)]
+    assert how_far == ["muy por encima de lo habitual", "por encima de lo habitual", "cerca de lo habitual"], "90 next to 52, 80 and 87"
+    plain_none = " ".join(said(seen("goals", 5, 6, league=USUAL_52), seen("btts", 4, 6, league=(310, 155))))
+    assert len(plain_none.split()) < 110, "three matches in four have no end: their paragraph is the short one"
+
+
+def test_two_sides_at_the_same_end_are_told_with_the_figures_of_that_market_ia539(switched_on: None) -> None:
+    goals = {"home_for": 24, "home_against": 13, "away_for": 15, "away_against": 16}
+    scored = {"home_scored": 8, "home_conceded": 7, "away_scored": 9, "away_conceded": 6}
+    told_so = said(seen("goals", 9, 7, behind=goals), seen("btts", 7, 9, league=(310, 171), behind=scored))
+    assert told_so[1] == "En ese tramo, Manchester United ha marcado 24 tantos y encajado 13; Liverpool, 15 y 16."
+    assert len(told_so) == 6 and not any(x.startswith("En ese tramo") for x in told_so[2:]), "once in a paragraph: of its first end"
+    assert said(seen("goals", 9, 7, behind=goals), lang="en")[1] == "Over that stretch Manchester United have scored 24 goals and conceded 13; Liverpool, 15 and 16."
+    assert said(seen("goals", 2, 3, behind={**goals, "home_for": 1}))[1].startswith("En ese tramo, Manchester United ha marcado 1 tanto y encajado 13;")
+    after = said(seen("goals", 5, 6, league=USUAL_52, behind=goals), seen("btts", 7, 9, league=(310, 171), behind=scored))
+    assert after[2] == "En ese tramo, Manchester United marcó en 8 de sus 10 compromisos y encajó en 7; Liverpool, en 9 y en 6."
+    assert said(seen("btts", 7, 9, league=(310, 171), behind=scored), lang="en")[1] == (
+        "Over that stretch Manchester United scored in 8 of their 10 games and conceded in 7; Liverpool, in 9 and in 6.")
+    assert not any(x.startswith("En ese tramo") for x in said(seen("goals", 5, 6, league=USUAL_52, behind=goals))), "no end, no figures behind it"
+    assert len(said(seen("goals", 9, 7, behind={"home_for": 24, "home_against": 13, "away_for": 15}))) == 3, "the figures of both sides, or none"
+    # the story takes them from the same ten matches of each side: a total only when the mean the dossier keeps is of a whole number
+    block = {"over_2_5": 8, "btts": 7, "goals_for": 2.4, "goals_against": 1.3, "failed_to_score": 2, "clean_sheets": 3}
+    other = {"over_2_5": 7, "btts": 9, "goals_for": 1.5, "goals_against": 1.6, "failed_to_score": 1, "clean_sheets": 4}
+    (g, b) = story.market_facts(dossier(block, other))
+    assert {k: v for k, v in g.params.items() if k in goals} == goals
+    assert {k: v for k, v in b.params.items() if k in scored} == {"home_scored": 8, "home_conceded": 7, "away_scored": 9, "away_conceded": 6}
+    assert story.total_of(1.57, 7) == 11 and story.total_of(0.0, 10) == 0 and story.total_of(2.4, 10) == 24
+    assert story.total_of(1.55, 7) is None and story.total_of(None, 10) is None and story.total_of(True, 10) is None and story.total_of(-1.0, 10) is None
+    (g, b) = story.market_facts(dossier({**block, "goals_for": 2.44}, {**other, "clean_sheets": 11}))
+    assert not set(g.params) & set(goals) and not set(b.params) & set(scored), "a figure that is not one: nothing behind the count"
+    with_them = told(dossier(block, other), results=RESULTS)
+    without = told(dossier({"over_2_5": 8, "btts": 7}, {"over_2_5": 7, "btts": 9}), results=RESULTS)
+    assert with_them.caps == without.caps and with_them.unranked == without.unranked, "the model is asked and sent the same"
 
 
 def keys(v: un.Verdict, lang: str = "es") -> list[str]:

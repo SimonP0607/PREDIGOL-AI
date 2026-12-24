@@ -22,7 +22,10 @@ Two steps:
      ``POOLED_EDITIONS`` editions (``levels.combine``);
    * rule 4: a level goes down only after two recalculations in a row miss it (``levels.step``);
    * rule 5: the provider's declared flag (``raw.league_coverage``) is used only when it says «no»: a cell short of sample whose flag
-     says the provider does not deliver the datum is ``D`` (``no_entregado``), never inherited.
+     says the provider does not deliver the datum is ``D`` (``no_entregado``), never inherited. A «no» about odds needs a match in the odds
+     window that came without them: the World Cup of 2026 ended before the window opened, the provider says «no» of every season gone by,
+     and its nine markets are ``sin_ventana``, not ``D`` (BE-138; plan PM, section 4: such a competition's summary is made with the match
+     data alone, ``B*``).
 
    Every change of a published level (and the first miss of one) is appended to ``analytics.coverage_changes``.
 
@@ -701,9 +704,10 @@ def grade_seasons(conn: psycopg.Connection[Any], seasons: list[Season], *, now: 
                     books = next((p[2] for p in reversed(parts) if p[2] is not None), None)
                     declared = flag.get("odds")
                     grade = levels.grade_market(priced, books, previous=previous("m:" + market))
-                    if priced.finished == 0 and grade.reason == "muestra_insuficiente":
+                    if priced.finished > 0:
+                        grade = apply_flag(grade, declared if isinstance(declared, bool) else None, with_data=priced.with_data)
+                    elif grade.reason == "muestra_insuficiente":
                         grade = Grade("MI", False, "sin_ventana")
-                    grade = apply_flag(grade, declared if isinstance(declared, bool) else None, with_data=priced.with_data)
                     result = publish(grade, held.get((s.id, "m:" + market)))
                     catalogue = CATALOGUE_KEY[market]
                     _record(cur, UPSERT_MARKET_SQL, "market", s.id, market, result, priced,
