@@ -49,11 +49,13 @@ def run_once(*, max_seconds: float | None = None) -> int:
         except Exception as exc:
             report.error = f"{type(exc).__name__}: {exc}"[:300]
         done = {**report.as_json(), "memory_peak_mib": peak_mib()}
-        _print(done)
-        if report.asked or report.error:
-            with _connect() as conn:
-                ledger = RunLedger(conn)
-                ledger.close(ledger.open(mirror.JOB, scheduled_for=started, params=done), RunCounters(rows_inserted=report.saved, errors=[report.error] if report.error else []))
+        try:
+            if report.asked or report.error:
+                with _connect() as conn:
+                    ledger = RunLedger(conn)
+                    ledger.close(ledger.open(mirror.JOB, scheduled_for=started, params=done), RunCounters(rows_inserted=report.saved, errors=[report.error] if report.error else []))
+        finally:
+            _print(done)  # the last line, which is the one the worker keeps
     return 1 if report.error else 0
 
 
