@@ -118,7 +118,7 @@ export function MatchOddsPage({ fixtureId }: { fixtureId: number }) {
     >
       <Link
         to="/odds"
-        className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+        className="tap-y relative inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
       >
         <ChevronLeft aria-hidden className="h-4 w-4" />
         {t("oddspage.back")}
