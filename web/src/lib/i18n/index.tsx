@@ -73,11 +73,14 @@ export function hasKey(key: string, locale: Locale = current): boolean {
 
 type Vars = Record<string, string | number | null | undefined>;
 
+/** A name that ends in a point keeps it as the sentence's: «… ante Manisa F.K.», not «Manisa F.K..» (UX-427). */
 function interpolate(text: string, vars: Vars | undefined): string {
   if (!vars) return text;
-  return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
+  return text.replace(/\{(\w+)\}(\.(?!\.))?/g, (whole, name: string, stop = "") => {
     const v = vars[name];
-    return v === undefined || v === null ? whole : String(v);
+    if (v === undefined || v === null) return whole;
+    const value = String(v);
+    return stop && value.endsWith(".") ? value : `${value}${stop}`;
   });
 }
 
