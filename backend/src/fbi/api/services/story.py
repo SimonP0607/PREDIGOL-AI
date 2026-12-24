@@ -1169,6 +1169,10 @@ def market_facts(content: Mapping[str, Any]) -> list[Fact]:
     (``market_patterns.way_of``: seven of ten or more, or three or fewer): one side alone says nothing of a match between two. A side
     with fewer than ``SOME`` matches leaves one fact that says so and no count.
 
+    IA-539 (the owner's fourth axis, 23-dic-2026, on his examples of how an analyst argues a market: the figures of THAT market, of
+    these two sides): next to each count, what is behind it in the same matches (``_market_behind``) - the goals each side scored and
+    conceded in them, or in how many it scored and in how many it conceded.
+
     What is usual is kept as a reader is told it - so many of a hundred - and never as the competition's count of matches: that
     moves with every match played in it, and a story that changed with each (in the friendlies, several times an hour) would leave
     its reader without the chronicle until the job's next run, for a figure that reads the same.
@@ -1203,7 +1207,37 @@ def market_facts(content: Mapping[str, Any]) -> list[Fact]:
         usual, among = _int(league.get(key)), _int(league.get("n"))
         if usual is not None and among is not None and (level := market_form.level(usual, among)) is not None:
             params |= {"usual": market_patterns.of_100(usual, among), "level": level}
+        params |= _market_behind(market, blocks, have)
         out.append(Fact(f"P:markets.{market}", "markets", MARKET_CODE, params))
+    return out
+
+
+def _total(mean: Any, n: int) -> int | None:
+    """A total of ``n`` matches from the mean the dossier keeps of them (two decimals): the whole number that mean is of, or None when
+    it is of none - a figure is told as counted, never rounded into one."""
+    if isinstance(mean, bool) or not isinstance(mean, (int, float)) or n <= 0 or mean < 0:
+        return None
+    total = round(mean * n)
+    return total if abs(mean * n - total) <= 0.005 * n + 1e-9 else None
+
+
+def _market_behind(market: str, blocks: Mapping[str, Mapping[str, Any]], have: Mapping[str, int]) -> dict[str, int]:
+    """IA-539: what is behind a market's count in the same matches of each side - the goals it scored and conceded in them (``goals``),
+    or in how many of them it scored and in how many it conceded (``btts``): what an analyst puts next to the count («suma 21 tantos a
+    favor y 9 en contra en ese tramo»). All of both sides, or nothing: a sentence of two sides is not written with one."""
+    out: dict[str, int] = {}
+    for side in SIDES:
+        n, block = have[side], blocks[side]
+        if market == "goals":
+            pair = (("for", _total(block.get("goals_for"), n)), ("against", _total(block.get("goals_against"), n)))
+        else:
+            blank, clean = _int(block.get("failed_to_score")), _int(block.get("clean_sheets"))
+            pair = (("scored", None if blank is None or not 0 <= blank <= n else n - blank),
+                    ("conceded", None if clean is None or not 0 <= clean <= n else n - clean))
+        for name, value in pair:
+            if value is None:
+                return {}
+            out[f"{side}_{name}"] = value
     return out
 
 
