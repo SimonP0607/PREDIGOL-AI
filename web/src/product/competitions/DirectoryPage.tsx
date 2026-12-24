@@ -334,8 +334,18 @@ export function DirectoryPage() {
         />
       </Card>
     );
-  if (levels.isPending || catalogue.isPending) return <SkeletonCards count={3} />;
-  if (levels.isError)
-    return <ErrorState error={levels.error} onRetry={() => void levels.refetch()} />;
+  if (levels.isError || levels.isPending || catalogue.isPending)
+    return (
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+        <PageTitle title={t("competitions.directory.title")} />
+        {levels.isError ? (
+          <Card>
+            <ErrorState error={levels.error} onRetry={() => void levels.refetch()} />
+          </Card>
+        ) : (
+          <SkeletonCards count={3} />
+        )}
+      </div>
+    );
   return <DirectoryView entries={entries} mine={mine} page={competitionPage} />;
 }

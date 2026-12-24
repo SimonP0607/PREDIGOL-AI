@@ -14,6 +14,11 @@ describe("the figures of a running text", () => {
     ).toEqual(["2–1", "3-5-2", "61 %", "2026-27", "52,3\u00a0%"]);
   });
 
+  test("so is a figure out of a hundred, in both languages (UX-443)", () => {
+    expect(kept("Ha perdido 10 de sus 15 partidos (35 de cada 100).")).toEqual(["35 de cada 100"]);
+    expect(kept("It has lost 10 of its 15 matches (35 in 100).")).toEqual(["35 in 100"]);
+  });
+
   test("the text is the same, letter by letter, and one without figures stays as it was", () => {
     expect(html("Al-Khor viene de perder 0–2 y de empatar 1–1 con Al-Rayyan.")).toBe(
       '<p>Al-Khor viene de perder <span class="whitespace-nowrap">0–2</span> y de empatar <span class="whitespace-nowrap">1–1</span> con Al-Rayyan.</p>',

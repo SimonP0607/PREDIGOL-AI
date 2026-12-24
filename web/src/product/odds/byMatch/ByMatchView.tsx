@@ -285,7 +285,10 @@ export function ByMatchView({
           {pending ? (
             <SkeletonCards count={4} />
           ) : failed ? (
-            <ErrorState error={result.error ?? goals.error ?? btts.error} />
+            <ErrorState
+              error={result.error ?? goals.error ?? btts.error}
+              onRetry={() => boards.forEach((b) => b.refetch())}
+            />
           ) : lines.length === 0 ? (
             <Card>
               <EmptyState

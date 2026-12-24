@@ -12,6 +12,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ChevronDown, FileSearch } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type {
@@ -307,9 +308,9 @@ export function KeptExplanationBlock({ pickId }: { pickId: number }) {
   const q = useQuery({ ...live.keptExplanation(pickId), enabled: pickId > 0 });
   if (q.isPending) {
     return (
-      <div role="status" aria-busy="true" aria-label={t("keptexplanation.loading")}>
+      <Loading label={t("keptexplanation.loading")}>
         <SkeletonBlock className="h-32" />
-      </div>
+      </Loading>
     );
   }
   if (q.isError) {
@@ -320,7 +321,7 @@ export function KeptExplanationBlock({ pickId }: { pickId: number }) {
         </div>
       );
     }
-    return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
+    return <ErrorState page error={q.error} onRetry={() => void q.refetch()} />;
   }
   const row = q.data?.data;
   if (!row) return null;

@@ -13,6 +13,7 @@ import { Link } from "@tanstack/react-router";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { ArrowDown, Bell, Star, Target, User, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { Loading } from "@/components/system/Loading";
 import { TeamLogo } from "@/components/football/Logos";
 import { t } from "@/lib/i18n";
 import { formatKickoff, formatTime, getTimeZone, relativeDay } from "@/lib/time";
@@ -26,7 +27,14 @@ import { useFold } from "./fold";
 import { stateText } from "./playerState";
 
 import { goToPick, mineReasons, pickAnchor, relatedCards } from "./related";
-import { Card, ErrorState, SectionHeader, SkeletonBlock, StaleNote } from "@/product/shared/States";
+import {
+  Card,
+  ErrorState,
+  SectionHeader,
+  SkeletonBlock,
+  StaleNote,
+  LoadingBlock,
+} from "@/product/shared/States";
 
 export type MeQuery = UseQueryResult<MeToday>;
 type BoardQuery = UseQueryResult<Envelope<DailyBoard>>;
@@ -102,16 +110,14 @@ export function Layer({
  */
 export function LayersHold() {
   return (
-    <div
-      role="status"
+    <Loading
       data-testid="home-layers-hold"
-      aria-busy="true"
-      aria-label={t("common.loading")}
+
       className="min-h-svh space-y-3"
     >
       <SkeletonBlock className="h-4 w-40" />
       <SkeletonBlock className="h-72 rounded-xl" />
-    </div>
+    </Loading>
   );
 }
 
@@ -352,7 +358,7 @@ export function RelatedPicksBlock({ me, board }: { me: MeToday; board: BoardQuer
       </Card>
     );
   } else if (!board.data) {
-    body = <SkeletonBlock className="mt-3 h-56 rounded-xl" />;
+    body = <LoadingBlock className="mt-3 h-56 rounded-xl" />;
   } else {
     const shown = relatedCards(picks, board.data?.data?.set?.items ?? []);
     body =
@@ -509,9 +515,9 @@ export function ForYouPart({
     // Not asked for (the query is off for the owner, who has no favourites): nothing to wait for, so no skeleton (plan Inicio, 1.4).
     if (query.isPending && query.fetchStatus === "idle") return null;
     return query.isPending ? (
-      <div role="status" aria-busy="true" aria-label={t("common.loading")}>
+      <Loading>
         <SkeletonBlock className="h-24 rounded-xl" />
-      </div>
+      </Loading>
     ) : (
       <Card data-testid="for-you-failed">
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />

@@ -52,7 +52,7 @@ export function TicketPage({ ticketId }: { ticketId: number }) {
     return (
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
         {back}
-        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+        <ErrorState page error={q.error} onRetry={() => void q.refetch()} />
       </div>
     );
   }

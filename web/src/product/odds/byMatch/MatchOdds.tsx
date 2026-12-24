@@ -22,7 +22,7 @@ import { formatOdds, toNumber } from "@/lib/i18n/format";
 import { formatKickoff } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/lib/useMediaQuery";
-import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import { bookWithMatrix, MatrixNotes, useMatrixReading } from "@/product/shared/matrixModules";
 import { catalogTarget } from "@/product/match/marketLink";
 import type { MatchOddsBook, OddsBookMarket, OddsMovement } from "@/lib/api/v1/types_odds_explorer";
@@ -179,7 +179,7 @@ function Markets({ fixtureId, sides }: { fixtureId: number; sides: Sides }) {
     () => new Map((book.data?.data?.bookmakers ?? []).map((b) => [b.id, b.name])),
     [book.data],
   );
-  if (book.isPending) return <SkeletonBlock className="h-40" />;
+  if (book.isPending) return <LoadingBlock className="h-40" />;
   if (book.isError) return <ErrorState error={book.error} onRetry={() => void book.refetch()} />;
   const data = shown;
   if (!data || data.state === "none" || data.families.length === 0)
@@ -262,7 +262,7 @@ function Movement({ fixtureId, sides }: { fixtureId: number; sides: Sides }) {
         options={RESULT.map((s, i) => ({ value: s, label: `${["1", "X", "2"][i]} · ${label(s)}` }))}
       />
       {q.isPending ? (
-        <SkeletonBlock className="h-40" />
+        <LoadingBlock className="h-40" />
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : !facts || !sum ? (
@@ -285,7 +285,7 @@ function Movement({ fixtureId, sides }: { fixtureId: number; sides: Sides }) {
             </p>
             {extent ? (
               <div className="mt-3">
-                <Suspense fallback={<SkeletonBlock className="h-32" />}>
+                <Suspense fallback={<LoadingBlock className="h-32" />}>
                   <MovementChart
                     lines={[{ key: sel, title: label(sel), points }]}
                     extent={extent}

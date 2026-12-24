@@ -8,9 +8,10 @@
  * A league without player statistics of enough of its matches has the lists of goals, assists and yellow cards of its page, and says so.
  * Since UX-342 the provider's photo (decision of the owner of 21-dic). No probability of a player.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ChevronRight, Search } from "lucide-react";
+import { useDebounced } from "@/lib/useDebounced";
 import { fieldVariants } from "@/components/ui/field";
 import { ScrollStrip } from "@/components/ui/ScrollStrip";
 import { LiveApiError } from "@/lib/api/v1/client";
@@ -47,15 +48,6 @@ export interface HubSearch {
 }
 
 const POSITIONS: readonly PositionKey[] = ["Goalkeeper", "Defender", "Midfielder", "Attacker"];
-
-function useDebounced(value: string, ms = 300): string {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const id = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(id);
-  }, [value, ms]);
-  return v;
-}
 
 function nationLabel(english: string): string {
   return countryFromEnglish(english) ?? english;
@@ -131,6 +123,12 @@ function Found({ term, filters }: { term: string; filters: HubFilters }) {
 function CountedOnly({ competitionId }: { competitionId: number }) {
   const reference = useQuery(live.competitionReference(String(competitionId)));
   if (reference.isPending) return <SkeletonCards count={1} />;
+  if (reference.isError)
+    return (
+      <Card>
+        <ErrorState error={reference.error} onRetry={() => void reference.refetch()} />
+      </Card>
+    );
   const data = reference.data?.data;
   const counted = data?.leaders.status === "ok" ? data.leaders.data : [];
   const lists = countedLists(counted);

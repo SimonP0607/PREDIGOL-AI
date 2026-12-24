@@ -21,6 +21,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronRight, LineChart, SlidersHorizontal } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { fmtLine } from "@/lib/i18n/format";
@@ -45,7 +46,7 @@ import { track } from "@/lib/track";
 import { formatDateTime } from "@/lib/time";
 import { GlossaryLink, GlossaryTerm } from "@/components/system/GlossaryTerm";
 import { marketName } from "@/product/shared/markets";
-import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { ErrorState, SkeletonBlock, LoadingBlock } from "@/product/shared/States";
 import { ChipGroup } from "@/product/picks/Controls";
 import type { MatchCtx } from "./context";
 import {
@@ -685,15 +686,10 @@ export function CategoryPanel({
   );
   if (q.isPending) {
     return (
-      <div
-        role="status"
-        className="space-y-3"
-        aria-busy="true"
-        aria-label={t("match.catalog.loading")}
-      >
+      <Loading className="space-y-3" label={t("match.catalog.loading")}>
         <SkeletonBlock className="h-14" />
         <SkeletonBlock className="h-14" />
-      </div>
+      </Loading>
     );
   }
   if (q.isError) {
@@ -929,7 +925,9 @@ export function PrematchMarkets({
             ) : null}
           </>
         ) : catalogQ.isPending ? (
-          <SkeletonBlock className="h-24" />
+          <LoadingBlock className="h-24" />
+        ) : catalogQ.isError ? (
+          <ErrorState error={catalogQ.error} onRetry={() => void catalogQ.refetch()} />
         ) : (
           <SectionNote status={markets.status === "ok" ? "empty" : markets.status}>
             {t("match.markets.none")}

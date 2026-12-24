@@ -23,6 +23,7 @@
  */
 import { useId, type ReactNode } from "react";
 import { BookOpenText, Info, Sparkles, TriangleAlert } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { getLocale, t } from "@/lib/i18n";
 import { formatDateTime, formatTime, relativeDay } from "@/lib/time";
 import type {
@@ -442,11 +443,11 @@ export function ReadingView({
   if (load.status === "pending") {
     return (
       <Frame titleId={titleId}>
-        <div role="status" aria-busy="true" aria-label={t("common.loading")} className="space-y-3">
+        <Loading className="space-y-3">
           <SkeletonBlock className="h-4 w-3/4" />
           <SkeletonBlock className="h-4 w-2/3" />
           <SkeletonBlock className="h-24" />
-        </div>
+        </Loading>
       </Frame>
     );
   }
@@ -700,18 +701,11 @@ export function ReadingLeadView({
 }) {
   if (load.status === "pending") {
     return (
-      <div
-        role="status"
-        aria-busy="true"
-        aria-label={t("common.loading")}
-        className="space-y-2"
-        data-testid="reading-lead"
-        data-kind="loading"
-      >
+      <Loading className="space-y-2" data-testid="reading-lead" data-kind="loading">
         <SkeletonBlock className="h-4 w-3/4" />
         <SkeletonBlock className="h-4 w-2/3" />
         <SkeletonBlock className="h-4 w-1/2" />
-      </div>
+      </Loading>
     );
   }
   if (load.status === "error") {

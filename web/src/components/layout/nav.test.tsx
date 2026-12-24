@@ -497,6 +497,23 @@ describe("the unified plan's bars (FBI_NAV_V2; decisions D-01 and D-02)", () => 
     expect(destinationOf("/news", v2)).toBe("/news");
   });
 
+  test("a player, a national team and a comparison are of Equipos; a competition, of Partidos (UX-445)", async () => {
+    const { currentMore, destinationOf, moreItems } = await import("./nav");
+    const open = { ...v2, profiles: true };
+    for (const path of ["/teams/16", "/players/4116", "/nations/26", "/compare/players"]) {
+      expect([path, destinationOf(path, open)]).toEqual([path, "more"]);
+      expect(currentMore(path, moreItems(true, true, open))?.to).toBe("/teams");
+      const out = await html(
+        <TopNav pathname={path} items={moreItems(true, true, open)} flags={open} />,
+      );
+      expect(tag(out, "nav-teams")).toContain('aria-current="page"');
+    }
+    for (const path of ["/competitions", "/competitions/49"])
+      expect([path, destinationOf(path, open)]).toEqual([path, "/matches"]);
+    // while the profiles are closed there is no Equipos to light
+    expect(destinationOf("/players/4116", v2)).toBeNull();
+  });
+
   test("the desk: Mis picks and Parlays from 1280 px, Cuotas only from 1600 px, Equipos from 1024 px with the profiles", async () => {
     const { deskExtras, moreHide } = await import("./nav");
     const extras = deskExtras({ ...v2, profiles: true }).map((x) => `${x.item.to}@${x.from}`);

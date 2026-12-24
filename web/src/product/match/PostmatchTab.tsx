@@ -23,7 +23,7 @@ import { NewsCard } from "@/product/news/NewsCard";
 import { useNews } from "@/product/news/useNews";
 import { OriginLabel, ResultBadge, Units } from "@/product/records/Badges";
 import { selectionLabel } from "@/product/shared/markets";
-import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { marketTitle } from "./intelligence";
 import {
@@ -58,7 +58,7 @@ function ForecastVsResult({ ctx }: { ctx: MatchCtx }) {
   if (!score) {
     body = <SectionNote>{t("match.postmatch.pending")}</SectionNote>;
   } else if (q.isPending) {
-    body = <SkeletonBlock className="h-16" />;
+    body = <LoadingBlock className="h-16" />;
   } else if (q.isError) {
     body = <ErrorState error={q.error} onRetry={() => void q.refetch()} className="py-4" />;
   } else if (q.data.status !== "ok" || !q.data.data) {
@@ -359,7 +359,7 @@ export function PostmatchAnalysis({ ctx }: { ctx: MatchCtx }) {
     {
       key: "reasons",
       node: q.isPending ? (
-        <SkeletonBlock className="h-24" />
+        <LoadingBlock className="h-24" />
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} className="py-4" />
       ) : data ? (
@@ -370,7 +370,7 @@ export function PostmatchAnalysis({ ctx }: { ctx: MatchCtx }) {
     {
       key: "postmortems",
       node: ctx.showAdmin ? (
-        <Suspense fallback={<SkeletonBlock className="h-24" />}>
+        <Suspense fallback={<LoadingBlock className="h-24" />}>
           <Postmortems ctx={ctx} />
         </Suspense>
       ) : null,

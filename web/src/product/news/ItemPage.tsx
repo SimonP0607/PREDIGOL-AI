@@ -466,7 +466,7 @@ export function ItemPage({ fixtureId, itemId }: { fixtureId: string; itemId: str
   } else if (load.status === "pending") {
     content = <SkeletonCards count={3} />;
   } else if (load.status === "error") {
-    content = <ErrorState error={load.error} onRetry={load.retry} />;
+    content = <ErrorState page error={load.error} onRetry={load.retry} />;
   } else {
     const items = load.envelope.data?.items ?? [];
     const item = itemOf(items, itemId);

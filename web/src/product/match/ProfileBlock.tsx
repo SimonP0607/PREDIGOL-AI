@@ -11,7 +11,7 @@ import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
 import type { ProfileMetric, ProfileScope, ProfileValue } from "@/lib/api/v1/types_profile";
 import { TeamName } from "@/components/football/Logos";
-import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { profileText } from "./profile";
 import { Block, SectionNote } from "./ui";
@@ -140,7 +140,7 @@ export function ProfileBlock({ ctx }: { ctx: MatchCtx }) {
   return (
     <Block title={t("match.profile.title")} icon={<ListChecks />}>
       {q.isPending ? (
-        <SkeletonBlock className="h-72" />
+        <LoadingBlock className="h-72" />
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} className="py-5" />
       ) : !scope || q.data?.status !== "ok" ? (

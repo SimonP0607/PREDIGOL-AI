@@ -47,14 +47,14 @@ export function FullWhySection({
             </p>
           ) : null}
           <p
-            className="break-words text-base font-semibold leading-snug"
+            className="break-words text-pretty text-base font-semibold leading-snug"
             data-testid="full-why-lead"
           >
             {whole(why.lead)}
           </p>
           {why.body.length > 0 ? (
             <p
-              className="break-words text-sm leading-relaxed text-foreground/90"
+              className="break-words text-pretty text-sm leading-relaxed text-foreground/90"
               data-testid="full-why-body"
             >
               {whole(why.body.join(" "))}
@@ -74,7 +74,7 @@ export function FullWhySection({
               data-testid="full-why-against"
             >
               <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-              <p className="min-w-0 break-words text-sm leading-normal">
+              <p className="min-w-0 break-words text-pretty text-sm leading-normal">
                 <b className="font-semibold">{t("match.intelligence.risksLead")}</b>{" "}
                 {whole(why.against.join(" "))}
               </p>

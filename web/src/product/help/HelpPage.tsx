@@ -39,7 +39,7 @@ import { t } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { WhatsappLink } from "@/product/support/WhatsappLink";
-import { Card, PageTitle } from "@/product/shared/States";
+import { Card, ErrorState, LoadingBlock, PageTitle } from "@/product/shared/States";
 import { usePush } from "@/product/push/usePush";
 import { useReportProblem } from "@/product/support/report";
 import { GuidesPanel } from "@/product/guides/GuidesPanel";
@@ -274,7 +274,17 @@ export function HelpPage() {
       </section>
       {tickets.length > 0 ? <MyTickets tickets={tickets} readOnly={!enabled} /> : null}
       <MoreHelp />
-      <Contact contact={state.data?.contact ?? null} enabled={enabled} />
+      <Contact
+        contact={state.data?.contact ?? null}
+        enabled={enabled}
+        unknown={
+          state.data ? null : state.isError ? (
+            <ErrorState error={state.error} onRetry={() => void state.refetch()} />
+          ) : (
+            <LoadingBlock className="h-32 rounded-card" />
+          )
+        }
+      />
     </div>
   );
 }
@@ -541,7 +551,16 @@ function Channel({
  * the Telegram channel (announcements only), the message in the app and the e-mail - then what to have at hand and the
  * warning that PrediGol never asks for a password. A channel the owner has not given is not drawn.
  */
-function Contact({ contact, enabled }: { contact: SupportContact | null; enabled: boolean }) {
+function Contact({
+  contact,
+  enabled,
+  unknown,
+}: {
+  contact: SupportContact | null;
+  enabled: boolean;
+  /** What stands for the channels until they are known: they are not «pausados» because nobody has answered yet (UX-443). */
+  unknown: ReactNode;
+}) {
   const report = useReportProblem();
   const canReport = enabled && report.available;
   const whatsapp = contact?.whatsapp ?? null;
@@ -654,7 +673,7 @@ function Contact({ contact, enabled }: { contact: SupportContact | null; enabled
           {t("support.help.channels.title")}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          {canReport || whatsapp || email
+          {canReport || whatsapp || email || unknown
             ? t("support.help.channels.subtitle")
             : t("support.help.contact.nothing")}
         </p>
@@ -664,7 +683,7 @@ function Contact({ contact, enabled }: { contact: SupportContact | null; enabled
           </p>
         ) : null}
       </div>
-      {shown.length > 0 ? <ul className="flex flex-col gap-2">{shown}</ul> : null}
+      {shown.length > 0 ? <ul className="flex flex-col gap-2">{shown}</ul> : unknown}
       {shown.length > 0 ? (
         <div className="card-surface rounded-card p-4">
           <h3 className="text-sm font-semibold">{t("support.help.channels.quickTitle")}</h3>

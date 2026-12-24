@@ -12,6 +12,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, CircleHelp, MessageSquarePlus } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { live } from "@/lib/api/v1/queries";
 import type {
   ExplainEntity,
@@ -244,10 +245,10 @@ function Answer({
         {questionText(entity, intent)}
       </h3>
       {q.isPending && q.fetchStatus !== "idle" ? (
-        <div role="status" aria-busy="true" aria-label={t("explain.loading")} className="space-y-3">
+        <Loading label={t("explain.loading")} className="space-y-3">
           <SkeletonBlock className="h-16" />
           <SkeletonBlock className="h-24" />
-        </div>
+        </Loading>
       ) : q.isError || !answer ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} className="py-5" />
       ) : (

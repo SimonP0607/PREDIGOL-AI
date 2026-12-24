@@ -14,10 +14,11 @@
  *                  chronicle are the Análisis';
  * not played     - what happened (postponed, cancelled, abandoned, awarded), the picks and the match's context.
  */
-import { useId, type ReactNode } from "react";
+import { useId } from "react";
 import { BarChart3, CalendarX2, Newspaper, Shirt } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { t } from "@/lib/i18n";
-import { Card, EmptyState } from "@/product/shared/States";
+import { Card, EmptyState, ErrorState, SkeletonBlock } from "@/product/shared/States";
 import { useNews } from "@/product/news/useNews";
 import { headline, whenText } from "@/product/news/news";
 import { StatusChip } from "@/product/news/NewsCard";
@@ -72,7 +73,15 @@ export function NewsPreview({ ctx }: { ctx: MatchCtx }) {
   return (
     <div data-testid="summary-news-card">
       <Block title={t("match.deepen.rows.news")} icon={<Newspaper />}>
-        {items.length > 0 ? (
+        {/* no news and no line-up are only told once they were asked for (UX-443) */}
+        {news.status === "pending" ? (
+          <Loading className="space-y-2">
+            <SkeletonBlock className="h-4 w-1/3" />
+            <SkeletonBlock className="h-4 w-4/5" />
+          </Loading>
+        ) : news.status === "error" ? (
+          <ErrorState error={news.error} onRetry={news.retry} className="py-3" />
+        ) : items.length > 0 ? (
           <ul className="divide-y divide-border/70" data-testid="summary-news">
             {items.map((i) => (
               <li
@@ -104,9 +113,17 @@ export function LineupsPreview({ ctx }: { ctx: MatchCtx }) {
   return (
     <div data-testid="summary-lineups-card">
       <Block title={t("match.lineups.title")} icon={<Shirt />}>
-        <p className="text-sm text-muted-foreground">
-          {confirmed ? t("match.lineups.confirmed") : t("match.deepen.lineupsPending")}
-        </p>
+        {ctx.center.loading ? (
+          <Loading>
+            <SkeletonBlock className="h-5 w-4/5" />
+          </Loading>
+        ) : ctx.center.error ? (
+          <ErrorState error={ctx.center.error} onRetry={ctx.center.retry} className="py-3" />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {confirmed ? t("match.lineups.confirmed") : t("match.deepen.lineupsPending")}
+          </p>
+        )}
         <MoreButton onClick={() => ctx.goTo("lineups")}>{t("match.lineups.view")}</MoreButton>
       </Block>
     </div>

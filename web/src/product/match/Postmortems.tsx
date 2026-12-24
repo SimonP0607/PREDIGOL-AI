@@ -5,7 +5,7 @@ import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
 import { PostmortemCard } from "@/live/PostmortemsPanel";
 import { ApiErrorNotice } from "@/components/system/LiveState";
-import { SkeletonBlock } from "@/product/shared/States";
+import { LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { Block, SectionNote } from "./ui";
 import { addConsoleWords } from "@/admin/words";
@@ -24,7 +24,7 @@ export function Postmortems({ ctx }: { ctx: MatchCtx }) {
       className="border-info/30"
     >
       {q.isPending ? (
-        <SkeletonBlock className="h-24" />
+        <LoadingBlock className="h-24" />
       ) : q.isError ? (
         <ApiErrorNotice error={q.error} />
       ) : rows.length === 0 ? (

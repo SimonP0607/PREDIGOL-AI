@@ -1,5 +1,5 @@
 /** Loading, in the shape of what comes (plan Cuotas, section 5): tabs, chips and rows of a card - still with «reduce motion». */
-import { t } from "@/lib/i18n";
+import { Loading } from "@/components/system/Loading";
 import { Bone } from "./ui";
 
 /** A row as it will be: time and competition, two teams, three prices with their lines, the actions. */
@@ -36,11 +36,9 @@ export function RowSkeleton() {
 /** The whole explorer before the families arrive. */
 export function ExplorerSkeleton() {
   return (
-    <div
-      role="status"
+    <Loading
       className="space-y-3"
-      aria-busy="true"
-      aria-label={t("common.loading")}
+
       data-testid="explorer-skeleton"
     >
       <div className="flex gap-1 overflow-hidden rounded-xl border border-border bg-card p-1">
@@ -64,6 +62,6 @@ export function ExplorerSkeleton() {
           ))}
         </ul>
       </div>
-    </div>
+    </Loading>
   );
 }

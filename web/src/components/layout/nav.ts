@@ -32,7 +32,7 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   exact?: boolean;
-  /** Other addresses this destination holds (Partidos holds the live board, /live). */
+  /** Other addresses this destination holds (Partidos holds the live board, /live; Equipos, a player's page). */
   also?: readonly string[];
 }
 
@@ -47,10 +47,16 @@ export const NAV_PILL =
 export const BACK_LINK =
   "tap-y motion-press relative inline-flex min-h-11 items-center gap-0.5 self-start rounded-chip pr-2 text-sm font-semibold text-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
+/** What Partidos holds besides its list: the live board and, as in the drawings, the page of a competition and their directory (UX-445). */
+const MATCHES_ALSO: readonly string[] = ["/live", "/competitions"];
+
+/** «Equipos y jugadores» holds their pages: a national team's, a player's and the comparisons (UX-445). */
+const TEAMS_ALSO: readonly string[] = ["/nations", "/players", "/compare"];
+
 /** The four addresses of the bar, before «Más». */
 export const userNav: NavItem[] = [
   { to: "/home", label: "nav.home", icon: House },
-  { to: "/matches", label: "nav.matches", icon: CalendarDays, also: ["/live"] },
+  { to: "/matches", label: "nav.matches", icon: CalendarDays, also: MATCHES_ALSO },
   { to: "/picks", label: "nav.picks", icon: Target },
   { to: "/my-picks", label: "nav.myPicks", icon: Bookmark },
 ];
@@ -111,7 +117,7 @@ function barNavOf(f: NavFlags): NavItem[] {
   if (!f.v2 || !f.news) return userNav;
   return [
     { to: "/home", label: "nav.home", icon: House },
-    { to: "/matches", label: "nav.matches", icon: CalendarDays, also: ["/live"] },
+    { to: "/matches", label: "nav.matches", icon: CalendarDays, also: MATCHES_ALSO },
     { to: "/news", label: "nav.news", icon: Newspaper },
     { to: "/picks", label: "nav.picks", icon: Target },
   ];
@@ -157,7 +163,10 @@ function deskExtrasOf(f: NavFlags): DeskExtra[] {
     })).filter((x) => x.item !== undefined);
   const out: DeskExtra[] = [];
   if (f.profiles)
-    out.push({ item: { to: "/teams", label: "nav.teams", icon: Shield }, from: "lg" });
+    out.push({
+      item: { to: "/teams", label: "nav.teams", icon: Shield, also: TEAMS_ALSO },
+      from: "lg",
+    });
   out.push({ item: { to: "/my-picks", label: "nav.myPicks", icon: Bookmark }, from: "xl" });
   out.push({ item: moreNav.find((m) => m.to === "/parlays")!, from: "xl" });
   out.push({ item: moreNav.find((m) => m.to === "/odds")!, from: "wide" });
@@ -253,6 +262,7 @@ const TEAMS_MORE: MoreItem = {
   hint: "nav.moreHint.teams",
   icon: Shield,
   testId: "more-teams",
+  also: TEAMS_ALSO,
 };
 
 /** The items of «Más» this reader sees. */
@@ -318,7 +328,7 @@ export function currentMore(
 ): MoreItem | null {
   let best: MoreItem | null = null;
   for (const item of items) {
-    if (isActive(pathname, item.to) && (!best || item.to.length > best.to.length)) best = item;
+    if (holds(item, pathname) && (!best || item.to.length > best.to.length)) best = item;
   }
   return best;
 }

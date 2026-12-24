@@ -4,6 +4,7 @@
   "scrollStart": "Show the previous ones",
   "scrollEnd": "Show the next ones",
   "loading": "Loading…",
+  "slow": "This is taking longer than usual",
   "retry": "Try again",
   "close": "Close",
   "save": "Save",

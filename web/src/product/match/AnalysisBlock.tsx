@@ -37,7 +37,7 @@ import type {
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import type { TermKey } from "@/lib/glossary";
 import { ShadowBadge } from "@/product/shared/Bits";
-import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import { UserStatusBadge } from "@/product/shared/UserStatusBadge";
 import { WhyPickButton } from "@/product/picks/WhyPick";
 import type { PickState } from "@/lib/api/v1/types_product";
@@ -679,7 +679,7 @@ export function AnalysisBlock({
       </header>
       <div className="px-4 pb-4 pt-3">
         {q.isPending ? (
-          <SkeletonBlock className="h-40" />
+          <LoadingBlock className="h-40" />
         ) : q.isError ? (
           <ErrorState error={q.error} onRetry={() => void q.refetch()} className="py-5" />
         ) : !a ? (

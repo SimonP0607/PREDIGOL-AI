@@ -10,17 +10,16 @@
  * Under them, before and after, the whole justification of one of them (UX-431, láminas P22), when Intelligence wrote it.
  */
 import type { ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { History } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
-import { live } from "@/lib/api/v1/queries";
 import { PICK_GRID_HOST, ShadowBadge } from "@/product/shared/Bits";
 import { Carousel } from "@/product/shared/Carousel";
 import { PickCard } from "@/product/shared/PickCard";
 import type { PickCard as PickCardData, StartedPick } from "@/lib/api/v1/types_product";
-import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { ErrorState, SkeletonBlock, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { FullWhySection } from "@/product/picks/FullWhySection";
 import { marketName, selectionLabel } from "@/product/shared/markets";
@@ -90,14 +89,9 @@ export function UpcomingPicksView({
   const { told, several, below, onView } = useToldPick(picks, focused);
   if (load.status === "pending") {
     return (
-      <div
-        role="status"
-        aria-busy="true"
-        aria-label={t("common.loading")}
-        data-testid="match-picks-loading"
-      >
+      <Loading data-testid="match-picks-loading">
         <SkeletonBlock className="h-24" />
-      </div>
+      </Loading>
     );
   }
   if (load.status === "error") {
@@ -247,7 +241,7 @@ function Taken({ ctx, why }: { ctx: MatchCtx; why?: ((pickId: number) => ReactNo
       className={cn(shadow && "border-info/40")}
     >
       {q.isPending ? (
-        <SkeletonBlock className="h-40" />
+        <LoadingBlock className="h-40" />
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} className="py-5" />
       ) : picks.length === 0 ? (

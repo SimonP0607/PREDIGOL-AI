@@ -23,6 +23,7 @@ import type { Locale } from "@/lib/i18n/catalogs";
 import { useLoadedLocale } from "@/lib/i18n/languages";
 import { bringAhead, onDemand } from "@/lib/onDemand";
 import { requestLocale } from "@/lib/i18n/requestLocale";
+import { Opening, Splash } from "@/components/layout/Splash";
 import { TitleTap } from "@/components/system/TitleTap";
 import { setTimeZone } from "@/lib/time";
 import { UserShell } from "@/components/layout/UserShell";
@@ -188,15 +189,6 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** Logo on the background: what the server renders, and what shows while the session is checked. */
-function Splash() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background" aria-busy="true">
-      <BrandMark size={72} className="animate-pulse opacity-90" />
-    </div>
-  );
-}
-
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   // Everything below depends on the browser: the session cookie, the reader's language
@@ -359,15 +351,15 @@ const WellbeingPage = lazy(() =>
 // the way of a page once in a while - a step owed at sign-in, the consents, an account without a membership.
 const AdminShell = onDemand(
   () => import("@/components/layout/AdminShell").then((m) => m.AdminShell),
-  <Splash />,
+  <Opening />,
 );
 const SecurityStep = onDemand(
   () => import("@/product/auth/SecurityStep").then((m) => m.SecurityStep),
-  <Splash />,
+  <Opening />,
 );
 const ConsentGate = onDemand(
   () => import("@/product/legal/ConsentGate").then((m) => m.ConsentGate),
-  <Splash />,
+  <Opening />,
 );
 const LimitedAccess = onDemand(
   () => import("@/product/membership/LimitedAccess").then((m) => m.LimitedAccess),
@@ -488,7 +480,7 @@ function Gate() {
   }, [owed, location.pathname, location.searchStr, path, navigate]);
 
   const frame = frameOf(reader, shown);
-  if (frame === "splash") return <Splash />;
+  if (frame === "splash") return <Opening />;
   if (frame === "problem") return <ConnectionProblem onRetry={auth.retry} />;
   if (frame === "bare") return <Outlet />;
   if (frame === "step") return <SecurityStep />;

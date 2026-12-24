@@ -11,6 +11,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Globe2, RadioTower, RefreshCw, Target, Trophy, Users } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { usePreviewParam } from "@/lib/auth/AuthProvider";
 import { FacetPicker, SearchBox } from "@/product/matches/Filters";
 import { FilterSheet, SheetField } from "@/product/shared/FilterSheet";
@@ -48,12 +49,7 @@ const NO_MATCHES: LiveMatch[] = [];
 
 function BoardSkeleton() {
   return (
-    <div
-      role="status"
-      className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
-      aria-busy="true"
-      aria-label={t("common.loading")}
-    >
+    <Loading className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {[0, 1, 2].map((i) => (
         <div key={i} className="space-y-4 rounded-xl border border-border bg-card p-4">
           <SkeletonBlock className="h-3.5 w-1/2" />
@@ -66,7 +62,7 @@ function BoardSkeleton() {
           <SkeletonBlock className="h-14 w-full" />
         </div>
       ))}
-    </div>
+    </Loading>
   );
 }
 

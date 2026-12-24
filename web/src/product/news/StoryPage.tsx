@@ -292,7 +292,7 @@ export function StoryPage({ storyKey }: { storyKey: string }) {
             title={t("stories.story.notFound")}
           />
         ) : (
-          <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+          <ErrorState page error={q.error} onRetry={() => void q.refetch()} />
         )
       ) : (
         <StoryResult data={q.data.data?.story} />
