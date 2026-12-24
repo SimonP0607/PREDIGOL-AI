@@ -200,7 +200,7 @@
   "lineage": {
     "title": "Linaje",
     "subtitle": "De los bytes recibidos a la fila en pantalla",
-    "provider": "Fuente: {provider}",
+    "provider": "Fuente de datos",
     "providerDetail": "Partido {id} según lo identifica la fuente.",
     "providerRef": "partido {id}",
     "payload": "Payload en bruto",

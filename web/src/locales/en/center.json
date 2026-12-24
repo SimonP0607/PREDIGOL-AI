@@ -200,7 +200,7 @@
   "lineage": {
     "title": "Lineage",
     "subtitle": "From the bytes received to the row on screen",
-    "provider": "Source: {provider}",
+    "provider": "Data source",
     "providerDetail": "Fixture {id} as the source identifies it.",
     "providerRef": "fixture {id}",
     "payload": "Raw payload",
