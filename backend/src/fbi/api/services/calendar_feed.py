@@ -4,9 +4,9 @@ WHAT IT HOLDS. The fixtures of the teams the reader follows (``customer.favorite
 ahead, at most ``MAX_EVENTS``: one ``VEVENT`` each with a stable ``UID`` (``fixture-<id>@predigol``, so a client updates a moved match
 instead of duplicating it), the kick-off in UTC, ``DURATION`` of two hours, the summary «Local vs Visitante», the competition and its
 round in Spanish (``match_words``, BE-145: it was the provider's English), and the venue when known. A postponed or cancelled match says so
-(``STATUS:CANCELLED``); a kick-off still to be defined (``TBD``) is ``TENTATIVE``, and its summary says so. NOTHING ELSE: no price, no
-probability, no pick, no score prediction, no link that signs in, no account data - not even the reader's name: the calendar's own name is
-«PrediGol · Mis equipos».
+(``STATUS:CANCELLED``); a kick-off still to be defined (``TBD``) is ``TENTATIVE``, and its summary says so. ``URL`` is the match's own page
+(BE-147, asked by UX): no secret in it, and it signs nobody in. NOTHING ELSE: no price, no probability, no pick, no score prediction, no account
+data - not even the reader's name: the calendar's own name is «PrediGol · Mis equipos».
 
 THE FORMAT. CRLF line ends, lines folded at 75 octets (never inside a UTF-8 character), TEXT escaped (backslash, semicolon, comma,
 newline), ``VERSION:2.0``, ``PRODID``, ``CALSCALE:GREGORIAN``, ``METHOD:PUBLISH``, the refresh hints read by Apple and Outlook
@@ -104,7 +104,7 @@ def _status(e: Event) -> str:
     return "CONFIRMED"
 
 
-def vevent(e: Event, *, at: datetime) -> list[str]:
+def vevent(e: Event, *, at: datetime, site: str) -> list[str]:
     description = e.competition + (f" · {e.round}" if e.round else "")
     lines = [
         "BEGIN:VEVENT",
@@ -114,6 +114,7 @@ def vevent(e: Event, *, at: datetime) -> list[str]:
         f"DURATION:{DURATION}",
         f"SUMMARY:{escape(f'{e.home} vs {e.away}' + (TO_BE_SET if e.status_short == 'TBD' else ''))}",
         f"DESCRIPTION:{escape(description)}",
+        f"URL:{site}/matches/{e.fixture_id}",
         f"STATUS:{_status(e)}",
         "TRANSP:TRANSPARENT",
     ]
@@ -124,13 +125,13 @@ def vevent(e: Event, *, at: datetime) -> list[str]:
     return lines
 
 
-def render(events: Iterable[Event], *, at: datetime) -> str:
-    """The whole file: CRLF line ends, folded, ending with a CRLF."""
+def render(events: Iterable[Event], *, at: datetime, site: str) -> str:
+    """The whole file: CRLF line ends, folded, ending with a CRLF. ``site``: the page's own origin, for the link of each match."""
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", f"PRODID:{PRODID}", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
              f"X-WR-CALNAME:{escape(NAME)}", "X-WR-TIMEZONE:UTC", f"REFRESH-INTERVAL;VALUE=DURATION:{REFRESH}",
              f"X-PUBLISHED-TTL:{REFRESH}"]
     for e in events:
-        lines += vevent(e, at=at)
+        lines += vevent(e, at=at, site=site)
     lines.append("END:VCALENDAR")
     return "\r\n".join(fold(x) for x in lines) + "\r\n"
 
@@ -153,8 +154,8 @@ def events_for(conn: psycopg.Connection[Any], teams: Sequence[int], *, at: datet
     return [event_of(r) for r in rows]
 
 
-def calendar_of(conn: psycopg.Connection[Any], user_id: int, *, at: datetime) -> str:
-    return render(events_for(conn, followed_teams(conn, user_id), at=at), at=at)
+def calendar_of(conn: psycopg.Connection[Any], user_id: int, *, at: datetime, site: str) -> str:
+    return render(events_for(conn, followed_teams(conn, user_id), at=at), at=at, site=site)
 
 
 __all__ = ["AHEAD_DAYS", "MAX_EVENTS", "PAST_DAYS", "Event", "calendar_of", "escape", "event_of", "events_for", "fold", "followed_teams",
