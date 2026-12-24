@@ -464,7 +464,7 @@ def calendar_feed_on() -> bool:
 
 SHARE_CARD: Final = "FBI_SHARE_CARD"
 """The picture that a chat shows under the link of a match, and the button «Compartir» of its page (plan PM, PM-14-09; DM-12: the owner's yes of
-24-dic-2026): OFF while the line is absent - ``GET /share/matches/{id}.jpg`` answers 404 and the button is not drawn - and ``=1`` turns both on
+24-dic-2026): OFF while the line is absent - ``GET /share/matches/{id}.png`` answers 404 and the button is not drawn - and ``=1`` turns both on
 (the API recreated). The one public thing of a match; the owner sees it before."""
 
 

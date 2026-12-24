@@ -1,4 +1,4 @@
-"""The picture of a shared match (PM-14-09): what it says. Who draws it is ``fbi.share.card``, which loads the drawing library."""
+"""The picture of a shared match (PM-14-09): what it says. Who draws it is ``fbi.share.card``, which loads the letters."""
 
 from __future__ import annotations
 

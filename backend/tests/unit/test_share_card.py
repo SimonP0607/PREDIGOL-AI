@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import dataclasses
-import io
 import json
 import re
+import struct
 import subprocess
 import sys
+import zlib
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
-from PIL import Image
 
 from fbi.api.routers import share as router
 from fbi.api.services import share_card as said
@@ -81,35 +82,59 @@ def test_a_team_has_the_letters_and_the_colour_of_the_page() -> None:
 LONG = "Universidad Nacional Autónoma de la República Bolivariana y de sus Alrededores"
 
 
+def read(made: bytes) -> np.ndarray[Any, np.dtype[np.uint8]]:
+    """The pixels of a PNG of ours: three chunks, every row told by the one above."""
+    kinds, at = [], 8
+    body = b""
+    while at < len(made):
+        size, kind = struct.unpack(">I4s", made[at:at + 8])
+        kinds.append(kind)
+        body += made[at + 8:at + 8 + size] if kind == b"IDAT" else b""
+        at += 12 + size
+    assert made[:8] == b"\x89PNG\r\n\x1a\n" and kinds == [b"IHDR", b"IDAT", b"IEND"], "nothing in it but the picture"
+    wide, high, *rest = struct.unpack(">IIBBBBB", made[16:29])
+    assert rest == [8, 2, 0, 0, 0]
+    rows = np.frombuffer(zlib.decompress(body), np.uint8).reshape(high, 1 + 3 * wide)
+    assert set(rows[:, 0].tolist()) == {2}
+    return np.cumsum(rows[:, 1:], axis=0, dtype=np.uint8).reshape(high, wide, 3)
+
+
 @pytest.mark.parametrize("what", [
     Card("Newcastle", "Manchester City", "Premier League", "3:00", "p. m. en Colombia", "Sábado 26 de diciembre · Jornada 18"),
-    Card("Beşiktaş", "Hà Nội", "Copa de Turquía", "12:30", "p. m. en Colombia", "Jueves 24 de diciembre · Octavos de final"),
+    Card("Beşiktaş", "Hà Nội", "Türkiye Kupas\u0131", "12:30", "p. m. en Colombia", "Jueves 24 de diciembre · Octavos de final"),
     Card(LONG, "Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch", LONG * 2, "10\u201310", LONG, LONG * 2),
-    Card("?", "", "", "vs", "", "")], ids=["usual", "letters", "long", "empty"])
+    Card("Спартак", "東京", "", "vs", "", ""), Card("?", "", "", "vs", "", "")], ids=["usual", "letters", "long", "unknown letters", "empty"])
 def test_every_match_has_a_picture_of_the_size_a_link_asks_for(what: Card) -> None:
     made = card.draw(what)
-    image = Image.open(io.BytesIO(made))
-    assert image.format == "JPEG" and image.size == (1200, 630) and 20_000 < len(made) < 200_000
-    image.load()
-    assert image.info.get("exif") is None and image.info.get("comment") is None
+    pixels = read(made)
+    assert pixels.shape == (630, 1200, 3) and 100_000 < len(made) < 250_000
+    assert tuple(pixels[250, 200]) != tuple(card._pitch()[250, 200]), "the shield of the first team is there"
 
 
-def test_a_name_stays_in_its_half() -> None:
-    font = card._font("wide-800", 38)
-    lines = card.wrap("Universidad Autónoma del Caribe", font, card.NAME_WIDTH)
-    assert " ".join(lines) == "Universidad Autónoma del Caribe" and all(font.getlength(x) <= card.NAME_WIDTH for x in lines)
-    cut, small = card._fit(LONG, "text-600", 32, 300, floor=22)
-    assert cut.endswith("…") and small.getlength(cut) <= 300
+def test_nothing_runs_into_its_neighbour() -> None:
+    """The longest names stay in their half, clear of the edge of the picture and of the other team."""
+    nobody = read(card.draw(Card("", "", "", "", "", ""))).astype(int)
+    left = read(card.draw(Card(LONG, "", "", "", "", ""))).astype(int)
+    columns = np.flatnonzero(np.abs(left - nobody).sum(axis=(0, 2)))
+    assert columns.min() >= 50 and columns.max() <= 462
+    assert not np.abs(left - nobody)[540:].any(), "nor on the line of the day"
+
+
+def test_a_line_is_cut_only_when_it_does_not_fit() -> None:
+    lines = card.wrap("Universidad Autónoma del Caribe", "wide", 38, card.NAME_WIDTH)
+    assert " ".join(lines) == "Universidad Autónoma del Caribe" and all(card.width(x, "wide", 38) <= card.NAME_WIDTH for x in lines)
+    assert card.fit("Copa Colombia", "text", 32, 700, floor=22) == ("Copa Colombia", 32)
+    cut, size = card.fit(LONG, "text", 32, 300, floor=22)
+    assert cut.endswith("…") and size == 22 and card.width(cut, "text", size) <= 300
 
 
 def test_every_letter_of_a_name_can_be_drawn() -> None:
-    """The names of the clubs come in Latin letters, those of Turkey, Poland, Romania and Vietnam among them."""
+    """The names of the clubs come in Latin letters, those of Turkey, Poland, Romania and Vietnam among them; what is missing loses its accent."""
     needed = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:;·–-'’&/()[]+%ºª…áéíóúüñçãõâêôàèìòùäëïöåøæœßşğıİčćžšđłńśźżąęőűțșăîūųūėņļķģīāēěřůýÁÉÍÓÚÑÇÖÜŞÇŁŚŽŠČĐØÅÆ")  # noqa: RUF001 - the letters as they are
     needed |= set("ộếạảấầẩậắằặẹẻẽềểễệỉịọỏốồổỗớờởỡợụủứừửữựỳỵỷỹơư")
-    for style in ("wide-800", "text-600"):
-        font = card._font(style, 40)
-        nothing = bytes(font.getmask("\ue000"))  # what a font draws for a letter it does not have
-        assert not [c for c in sorted(needed) if bytes(font.getmask(c)) == nothing], style
+    for style in ("wide", "text"):
+        assert not [c for c in sorted(needed) if card.known(c, style) != c], style
+        assert card.known("Ḩ  東a", style) == "H a"
 
 
 def test_it_carries_nothing_but_the_match() -> None:
@@ -117,18 +142,18 @@ def test_it_carries_nothing_but_the_match() -> None:
     sql = said.CARD_SQL.lower()
     for table in ("odds", "market.", "picks", "predictions", "logo", "photo", "customer", "auth.", "venue", "referee"):
         assert table not in sql
-    assert "OFL" in (card.HERE / "fonts" / "OFL.txt").read_text(encoding="utf-8")
+    assert "OPEN FONT LICENSE" in card.LETTERS.with_name("OFL.txt").read_text(encoding="utf-8")
 
 
 def test_only_the_picture_may_be_kept() -> None:
-    assert router.cache_control("/api/v1/share/matches/7.jpg", 200) == "public, max-age=300"
-    assert router.cache_control("/api/v1/share/matches/7.jpg", 404) == "no-store" and router.cache_control("/api/v1/matches/7", 200) == "no-store"
+    assert router.cache_control("/api/v1/share/matches/7.png", 200) == "public, max-age=300"
+    assert router.cache_control("/api/v1/share/matches/7.png", 404) == "no-store" and router.cache_control("/api/v1/matches/7", 200) == "no-store"
 
 
-def test_the_drawing_library_waits_for_the_first_picture() -> None:
-    code = "import sys; import fbi.api.app; print('PIL' in sys.modules)"
+def test_the_letters_wait_for_the_first_picture() -> None:
+    code = "import sys; import fbi.api.app; print('fbi.share.card' in sys.modules, 'PIL' in sys.modules)"
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True, env=_environment())
-    assert out.stdout.strip() == "False"
+    assert out.stdout.split() == ["False", "False"]
 
 
 def _environment() -> dict[str, str]:

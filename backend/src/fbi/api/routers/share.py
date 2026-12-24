@@ -1,6 +1,6 @@
 """A shared match over HTTP (PM-14-09, OP-49). Behind ``FBI_SHARE_CARD`` (off by default): off, both routes answer 404.
 
-* ``GET /share/matches/{id}.jpg`` - the picture that a chat shows under the link of a match.
+* ``GET /share/matches/{id}.png`` - the picture that a chat shows under the link of a match.
 * ``GET /share/matches/{id}`` - the same in words, and the address of the picture: the web server writes them in the head of the match's page for
   whoever asks for it without a session (``web/src/lib/share/matchShare.ts``).
 
@@ -8,7 +8,7 @@ PUBLIC, both: whoever draws the preview of a link (WhatsApp, on the phone of the
 the owner opened this on 24-dic-2026. The two teams, the competition, and the hour or how it ended (``fbi.api.services.share_card``): what anybody
 reads in a paper. No crest, no price, no pick, nothing of the reader.
 
-What it costs. Drawing one takes about 15 ms of processor: a picture is kept in memory by what it says (``KEPT`` of them, 85 KB each), two are drawn
+What it costs. Drawing one takes about 40 ms of processor: a picture is kept in memory by what it says (``KEPT`` of them, 160 KB each), two are drawn
 at once at the most (a third waits two seconds, and then is told to come back), and a client that asks for more than ``ASKED`` in five minutes waits.
 The answer may be kept five minutes by whoever asked, so that a score that arrives is seen by the next one who shares it; ``noindex``."""
 
@@ -46,7 +46,7 @@ WAIT_S: Final = 2.0
 
 @lru_cache(maxsize=KEPT)
 def _drawn(card: Card) -> bytes:
-    # here and not above: the drawing library is loaded by the first picture, not by every process that starts
+    # here and not above: the letters are loaded by the first picture, not by every process that starts
     from fbi.share.card import draw
 
     if not _PENS.acquire(timeout=WAIT_S):
@@ -71,10 +71,10 @@ def _card(fixture_id: int, request: Request, conn: psycopg.Connection[Any]) -> C
     return card
 
 
-@public_router.get("/share/matches/{fixture_id}.jpg", include_in_schema=False)
+@public_router.get("/share/matches/{fixture_id}.png", include_in_schema=False)
 def picture(fixture_id: FixtureId, request: Request, conn: Db) -> Response:
     """The picture of a match."""
-    return Response(content=_drawn(_card(fixture_id, request, conn)), media_type="image/jpeg", headers={"X-Robots-Tag": "noindex"})
+    return Response(content=_drawn(_card(fixture_id, request, conn)), media_type="image/png", headers={"X-Robots-Tag": "noindex"})
 
 
 @public_router.get("/share/matches/{fixture_id}", response_model=SharedMatch, include_in_schema=False)
@@ -83,7 +83,7 @@ def shared(fixture_id: FixtureId, request: Request, response: Response, conn: Db
     card = _card(fixture_id, request, conn)
     title, description = share_card.words_of(card)
     response.headers["X-Robots-Tag"] = "noindex"
-    return SharedMatch(title=title, description=description, image=f"{PATH}{fixture_id}.jpg?v={share_card.key_of(card)}")
+    return SharedMatch(title=title, description=description, image=f"{PATH}{fixture_id}.png?v={share_card.key_of(card)}")
 
 
 def cache_control(path: str, status: int) -> str:

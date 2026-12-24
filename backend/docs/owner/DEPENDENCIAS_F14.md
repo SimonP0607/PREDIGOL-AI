@@ -18,7 +18,7 @@ código de los modelos (`mc9a7bec97ca`) solo mira nuestro código, no las librer
 
 ## 2. Qué cambia
 
-* **`backend/constraints.txt`** (nuevo): **60 bibliotecas** (59 entre OPS-033 y BE-146, secciones 8 y 9) con su versión exacta (`nombre==versión`, una por línea, en el orden de `pip freeze`), tomadas de
+* **`backend/constraints.txt`** (nuevo): **59 bibliotecas** (60 hasta OPS-033, sección 8) con su versión exacta (`nombre==versión`, una por línea, en el orden de `pip freeze`), tomadas de
   `pip freeze` dentro de la imagen que corre, sin el propio proyecto. Un archivo de restricciones no instala nada por sí mismo: solo dice qué
   versión usar de lo que ya se pide.
 * **`backend/Dockerfile`**: copia `constraints.txt` junto a `pyproject.toml` antes de la capa de `pip` (el `README.md` ya no se copia ahí: no hace falta para instalar, y
@@ -130,14 +130,3 @@ Cierra de la auditoría del 18-nov-2026 los hallazgos H-LIM-05, H-LIM-06 y H-LIM
   `deploy/vps` sustituyó el 7-oct-2026. Siguen en la historia de Git.
 * **Falta H-LIM-01**: `research_v2` usa `scikit-learn` y la imagen no la lleva. Hoy no llega a necesitarla: se niega antes, porque ningún conjunto
   de datos está en `MODEL_READY`. Lo decide Intelligence.
-
-## 9. Pillow, para la imagen de un partido compartido (BE-146, 24-dic-2026)
-
-Entra **`pillow` 13.0.0** (licencia MIT-CMU, 7 MB, con su propia FreeType): dibuja la imagen que un chat enseña bajo el enlace de un partido
-(`fbi.share.card`, PM-14-09). Es la única biblioteca nueva.
-
-* **Solo dibuja y escribe.** Nunca abre una imagen que venga de fuera: la única que lee es el escudo de PrediGol que va en el repositorio. Las
-  del proveedor siguen pasando por `fbi.images.picture`, que no usa ninguna biblioteca.
-* **La carga la primera imagen que se pide**, no cada proceso que arranca: con `FBI_SHARE_CARD` apagado, la API no la abre.
-* **Medido el 24-dic en el entorno de pruebas:** 14 ms de mediana y 1,4 s de procesador por cada 100 imágenes; unos 85 KB cada una.
-* La capa de `pip` de la imagen se rehace una vez, al desplegarla.

@@ -12,4 +12,4 @@ class SharedMatch(Contract):
 
     title: str = Field(description="«Newcastle vs Manchester City», or with the final score «Once Caldas 1-0 Junior».")
     description: str = Field(description="The competition, the day and the round, and the hour in Colombia or how it ended.")
-    image: str = Field(description="The path of the picture (JPEG, 1200 x 630), with a mark that changes when what it says does.")
+    image: str = Field(description="The path of the picture (PNG, 1200 x 630), with a mark that changes when what it says does.")

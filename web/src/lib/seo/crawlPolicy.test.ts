@@ -126,9 +126,9 @@ describe("the API is never crawled", () => {
         .filter((r) => r.allow && r.path.startsWith("/api")),
     ).toEqual([{ allow: true, path: "/api/v1/share/" }]);
     for (const agent of ["Twitterbot", "facebookexternalhit", "*"])
-      expect(allowed(ROBOTS, agent, "/api/v1/share/matches/7.jpg")).toBe(true);
+      expect(allowed(ROBOTS, agent, "/api/v1/share/matches/7.png")).toBe(true);
     for (const agent of AI_AGENTS)
-      expect(allowed(ROBOTS, agent, "/api/v1/share/matches/7.jpg")).toBe(false);
+      expect(allowed(ROBOTS, agent, "/api/v1/share/matches/7.png")).toBe(false);
   });
 });
 
