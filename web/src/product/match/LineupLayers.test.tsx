@@ -205,13 +205,24 @@ describe("the card", () => {
     expect(reviewProblems(LINEUP_LAYERS_REVIEW)).toEqual([]);
   });
 
-  test("the plain pitch is unchanged: the number and the small rating, no layer", () => {
+  test("the plain pitch: the number and the small rating, no layer", () => {
     const html = renderToStaticMarkup(
       <Pitch home={HOME} away={AWAY} teams={TEAMS} ratings={new Map([[109, 8.3]])} />,
     );
     expect(html).toContain("8,3");
     expect(html).not.toContain("data-badge");
-    expect(html).toContain("text-[0.55rem]");
+    // UX-436: nothing on the pitch under 11 px, names and ratings alike
+    expect(html).not.toMatch(/text-\[0\.[1-6]\d?rem\]/);
+  });
+
+  test("each side's formation is told outside the drawing, where it covers nobody (UX-436)", () => {
+    const html = renderToStaticMarkup(
+      <Pitch home={HOME} away={AWAY} teams={TEAMS} ratings={new Map()} />,
+    );
+    const drawing = html.slice(html.indexOf("overflow-hidden"), html.lastIndexOf("<p "));
+    expect(html.indexOf("Altiplano · 2-1")).toBeLessThan(html.indexOf("overflow-hidden"));
+    expect(html.lastIndexOf("Cordillera · 2-1")).toBeGreaterThan(html.lastIndexOf("<p "));
+    expect(drawing).not.toContain(" · 2-1");
   });
 
   test("in English", () => {

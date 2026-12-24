@@ -87,7 +87,7 @@ export function chartHeight(width: number): number {
   return width < 480 ? 190 : 220;
 }
 
-/** The width the chart's box has, so the drawing is made at that size and its 11 px labels stay 11 px. */
+/** The width the chart's box has, so the drawing is made at that size and its 12 px labels stay 12 px. */
 function useBoxWidth(): [RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(WIDE);
@@ -160,7 +160,7 @@ export function UnitsBlock({ data }: { data: Transparency }) {
                     x={PAD.left - 8}
                     y={tk.y + 4}
                     textAnchor="end"
-                    className="fill-subtle-foreground text-[11px]"
+                    className="fill-subtle-foreground text-[12px]"
                   >
                     {axisUnits(tk.value)}
                   </text>
@@ -200,7 +200,7 @@ export function UnitsBlock({ data }: { data: Transparency }) {
                     x={g.points[i]!.x}
                     y={H - 6}
                     textAnchor={i === 0 ? "start" : i === g.points.length - 1 ? "end" : "middle"}
-                    className="fill-subtle-foreground text-[11px]"
+                    className="fill-subtle-foreground text-[12px]"
                   >
                     {dayText(g.points[i]!.day)}
                   </text>

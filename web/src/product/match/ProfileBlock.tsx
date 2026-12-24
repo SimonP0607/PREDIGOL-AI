@@ -150,7 +150,7 @@ export function ProfileBlock({ ctx }: { ctx: MatchCtx }) {
           <div
             role="radiogroup"
             aria-label={t("match.profile.title")}
-            className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-border bg-background/40 p-1"
+            className="inline-flex max-w-full flex-wrap gap-x-1 gap-y-3 rounded-lg border border-border bg-background/40 p-1"
           >
             {choices.map((c) => (
               <button
@@ -160,7 +160,7 @@ export function ProfileBlock({ ctx }: { ctx: MatchCtx }) {
                 aria-checked={scopeName === c.key}
                 onClick={() => setScopeName(c.key)}
                 className={cn(
-                  "min-h-8 rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                  "tap-y relative min-h-8 rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                   scopeName === c.key
                     ? "bg-elevated text-foreground"
                     : "text-muted-foreground hover:text-foreground",

@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fieldVariants } from "./field";
 import { Field } from "./form-field";
@@ -100,6 +102,20 @@ describe("the segmented control", () => {
     expect(html.match(/min-w-0 flex-1/g)?.length).toBe(2);
     // a label that is not a word keeps its own drawing
     expect(html).toContain("<b>Hoy</b>");
+  });
+
+  test("a strip that scrolls sideways leaves room for a finger above and under its segments (UX-438)", () => {
+    const src = join(import.meta.dir, "../..");
+    const strips = [...new Bun.Glob("product/**/*.tsx").scanSync(src)].flatMap((file) =>
+      [
+        ...readFileSync(join(src, file), "utf8").matchAll(
+          /className="([^"]*\boverflow-x-auto\b[^"]*)">\s*<Segmented\b/g,
+        ),
+      ].map((m) => `${file}: ${m[1]}`),
+    );
+    expect(strips.length).toBeGreaterThan(3);
+    // the box that scrolls cuts what goes past it: without its padding, each segment answered at 40 px and not at 44
+    expect(strips.filter((s) => !/\bpy-1\b/.test(s))).toEqual([]);
   });
 
   test("with nothing chosen the first segment still takes the keyboard", () => {

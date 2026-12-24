@@ -342,7 +342,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
             <Link
               to="/profile/$section"
               params={{ section: "football" }}
-              className="mt-2 inline-block text-sm font-semibold text-primary hover:underline"
+              className="tap-y relative mt-2 inline-block text-sm font-semibold text-primary hover:underline"
             >
               {t("profiles.teams.choose")}
             </Link>
