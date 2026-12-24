@@ -39,6 +39,9 @@ KNOWN: Final = (
     "b602abdd01273f6dd29855a6aed585747243148768da4a5a54e3cebd9989fd36",
     "575e4487e3942dd820fe682e8b81f9c59b0b0d60265433ce5bd1884db4004035",  # a grey figure, «NO PHOTO YET»
     "2ff7d52a628fce5d954c58480dde4e47396db4bb405b7b7d6a6567134bf86422",  # a grey figure in a circle
+    "59609a87011a09161ca3556b13b5d7474f3701b2ff082e2c66cdca44c57b3186",  # another one, bluish
+    "cc5622bb881fd714243c33c1427b323b922d73b280fdea87a0c8e582ee22d5c8",
+    "e23671b4c1d841a697f29f4f595811baedc2d59b0b5e81747ffeeaed105b0463",  # its circle, with nobody in it
 )
 """The provider's drawings that somebody has looked at, by the digest of the file: the same drawing comes in several. These are known from the first one on, and also when they are
 few; the others, by ``SAME_FOR``."""
