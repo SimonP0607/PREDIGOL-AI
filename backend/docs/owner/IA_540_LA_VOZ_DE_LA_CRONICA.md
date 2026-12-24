@@ -1,6 +1,8 @@
 # IA-540 · La crónica, contada con las palabras del fútbol
 
-**Estado (23-dic-2026): construido, probado en local y medido en laboratorio con partidos reales. APAGADO: ningún lector lo ve hasta que el dueño lea la muestra y diga que sí. Sin migración. El interruptor `FBI_NARRATIVE_VOICE` no tiene línea todavía: se añade con el sí del dueño.**
+**Estado (24-dic-2026): construido, medido en laboratorio con partidos reales y desplegado apagado desde el 24-dic a las 2:08 a. m. (hora de Colombia). El dueño leyó la muestra ese día y dijo que sí: «sí apruebo ese nuevo formato». IA-547 añade la línea de `FBI_NARRATIVE_VOICE` a la lista de interruptores, con sus palabras y la fecha; se enciende con `predigolctl switch set` en cuanto ese despliegue llega a producción. Sin migración.**
+
+**Cómo se llama ante el dueño:** «la redacción nueva de la crónica». «La voz» se leyó como audio; en el código y en esta guía «voz» es la forma de redactar, nada que se escuche.
 
 Segundo cambio del cuarto eje del dueño: «Redacción más humana, futbolística y atractiva». Sale de sus ejemplos del 23-dic-2026 y de lo medido en producción.
 
@@ -92,9 +94,9 @@ La voz no pierde crónicas ni cuesta más: en las cinco tandas, 98 de 100 acepta
 | El modelo cita como referencia el nombre de un dato («P:streak_unbeaten») y la frase se retira | 5 de 164 crónicas de las cuatro primeras tandas, en las dos versiones | Igual |
 | Las frases del código dentro de los párrafos siguen siendo una lista | Todas las crónicas | Siguiente paso del eje 4 |
 
-## Cómo se enciende (cuando el dueño diga que sí)
+## Cómo se enciende (el dueño dijo que sí el 24-dic-2026)
 
-1. Un PR pequeño añade la línea de `FBI_NARRATIVE_VOICE` a `deploy/vps/switches.conf`, con sus palabras y la fecha.
+1. IA-547 añade la línea de `FBI_NARRATIVE_VOICE` a `deploy/vps/switches.conf`, con sus palabras y la fecha. Ese despliegue toca `deploy/vps`: hace su propia copia de seguridad y su prueba de restauración antes de entrar.
 2. `predigolctl switch set FBI_NARRATIVE_VOICE=on`.
 3. Cada partido de las próximas 26 horas se vuelve a escribir una vez, a su turno (como mucho 8 por pasada del trabajo). Mientras tanto se sigue mostrando la crónica de antes. Coste de una vez: unos 0,30 a 0,50 US$.
 4. Para volver atrás: `predigolctl switch off FBI_NARRATIVE_VOICE`. Las crónicas escritas con la voz siguen mostrándose hasta que su partido cambie de historia.
