@@ -225,8 +225,9 @@ export function LastFive({ strip, metric }: { strip: StripItem[]; metric: string
   return (
     <div className="space-y-2">
       <div
+        role="img"
         className="flex items-end gap-2"
-        aria-label={`${figName(metric)}: ${values.map((v) => (typeof v === "number" ? v : "—")).join(", ")}`}
+        aria-label={`${figName(metric)}. ${strip.map((s, i) => `${s.opponent.name}: ${values[i] ?? "—"}`).join(", ")}`}
       >
         {strip.map((s, i) => {
           const v = values[i];

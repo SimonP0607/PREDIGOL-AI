@@ -61,7 +61,7 @@ export function TicketPage({ ticketId }: { ticketId: number }) {
     return (
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-4" data-testid="ticket-missing">
         {back}
-        <EmptyState title={t("support.ticket.notFound")} />
+        <EmptyState page title={t("support.ticket.notFound")} />
       </div>
     );
   }

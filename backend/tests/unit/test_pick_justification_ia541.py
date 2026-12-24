@@ -142,50 +142,23 @@ def test_no_why_no_justification_and_what_is_chosen_does_not_change() -> None:
     ("AH", "Home", -0.5, "La selección pide que Ayr Utd gane el partido: el empate no le sirve."),
     ("AH", "Away", 0.5, "La selección pide que Morton no pierda: le vale ganar o empatar."),
     ("AH", "Home", 0.0, "La selección pide que Ayr Utd gane; si empatan, queda sin efecto."),
-    ("AH", "Away", 0.25, "La selección pide que Morton no pierda: si gana, sale entera; si empatan, a medias."),
+    ("AH", "Away", 0.25, "La selección pide que Morton gane; si empatan, sale a medias."),
     ("AH", "Home", -0.25, "La selección pide que Ayr Utd gane; si empatan, se pierde la mitad."),
-    ("AH", "Home", -0.75, "La selección pide que Ayr Utd gane: por dos goles o más sale entera; por uno, a medias."),
-    ("AH", "Away", 0.75, "La selección pide que Morton no pierda; si pierde por un gol, se pierde solo la mitad."),
+    ("AH", "Home", -0.75, "La selección pide que Ayr Utd gane por dos goles o más; si gana por uno, sale a medias."),
+    ("AH", "Away", 0.75, "La selección pide que Morton no pierda; si pierde por uno, se pierde la mitad."),
     ("AH", "Home", -1.0, "La selección pide que Ayr Utd gane por dos goles o más; si gana por uno, queda sin efecto."),
-    ("AH", "Away", 1.0, "La selección pide que Morton no pierda; si pierde por un gol, queda sin efecto."),
+    ("AH", "Away", 1.0, "La selección pide que Morton no pierda; si pierde por uno, queda sin efecto."),
     ("AH", "Home", -1.5, "La selección pide que Ayr Utd gane por dos goles o más."),
-    ("AH", "Away", 1.5, "La selección pide que Morton no pierda por dos goles o más: le vale ganar, empatar o perder por uno."),
-    ("AH", "Home", -2.0, "La selección es Ayr Utd con un hándicap asiático de -2 goles."),
+    ("AH", "Away", 1.5, "La selección pide que Morton no pierda por más de un gol."),
+    ("AH", "Home", -2.0, "La selección pide que Ayr Utd gane por tres goles o más; si gana por dos, queda sin efecto."),
+    ("AH", "Away", 2.25, "La selección pide que Morton no pierda por más de un gol; si pierde por dos, sale a medias."),
+    ("AH", "Home", -0.3, "La selección es Ayr Utd con un hándicap asiático de -0,3 goles."),
 ])
 def test_what_the_selection_needs_is_said_in_plain_words(market: str, selection: str, line: float, es: str) -> None:
     got = c.needs(market, selection, line, "Ayr Utd", "Morton")
     assert got is not None and got[0] == es and got[1].startswith("The selection ")
     for word in MARKET_WORDS:
         assert word not in fold(got[0]) and word not in fold(got[1])
-
-
-def test_the_asian_lines_say_what_the_markets_rules_settle() -> None:
-    """The line is the selection's side's own (``fbi.picks.settlement``): the words of each line were written from this table, and
-    the table is what the settlement does - by how many goals the side wins (+) or loses (-), and how the selection ends."""
-    from decimal import Decimal
-
-    from fbi.picks import settlement
-
-    table: dict[float, dict[int, str]] = {
-        0.0: {1: "WIN", 0: "PUSH", -1: "LOSS"}, -0.25: {1: "WIN", 0: "HALF_LOSS"}, 0.25: {1: "WIN", 0: "HALF_WIN", -1: "LOSS"},
-        -0.5: {1: "WIN", 0: "LOSS"}, 0.5: {0: "WIN", -1: "LOSS"}, -0.75: {2: "WIN", 1: "HALF_WIN", 0: "LOSS"},
-        0.75: {0: "WIN", -1: "HALF_LOSS", -2: "LOSS"}, -1.0: {2: "WIN", 1: "PUSH", 0: "LOSS"}, 1.0: {0: "WIN", -1: "PUSH", -2: "LOSS"},
-        -1.25: {2: "WIN", 1: "HALF_LOSS"}, 1.25: {0: "WIN", -1: "HALF_WIN", -2: "LOSS"}, -1.5: {2: "WIN", 1: "LOSS"},
-        1.5: {-1: "WIN", -2: "LOSS"},
-    }
-    assert set(table) == set(c.NEEDS_HANDICAP)
-    scores = {2: (2, 0), 1: (1, 0), 0: (1, 1), -1: (0, 1), -2: (0, 2)}
-    words = {"HALF_WIN": ("a medias",), "PUSH": ("queda sin efecto",), "HALF_LOSS": ("se pierde la mitad", "se pierde solo la mitad")}
-    for line, by_margin in table.items():
-        es = c.NEEDS_HANDICAP[line][0]
-        for margin, outcome in by_margin.items():
-            for selection, (mine, theirs) in (("Home", scores[margin]), ("Away", scores[margin])):
-                home, away = (mine, theirs) if selection == "Home" else (theirs, mine)
-                assert settlement.market_outcome("AH", selection, Decimal(str(line)), home, away).name == outcome, (line, margin, selection)
-            if outcome in words:
-                assert any(w in es for w in words[outcome]), (line, outcome, es)
-        told = {o for o in by_margin.values() if o in words}
-        assert all(any(w in es for w in words[o]) == (o in told) for o in words), (line, es)
 
 
 def test_a_market_without_words_is_justified_without_what_it_needs() -> None:

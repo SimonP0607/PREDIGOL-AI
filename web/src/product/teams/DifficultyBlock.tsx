@@ -152,7 +152,7 @@ function RivalRow({ r }: { r: DifficultyRival }) {
         <TeamLogo src={r.opponent.logo_url} name={r.opponent.name} size={22} />
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="truncate text-sm font-semibold">{r.opponent.name}</span>
+            <span className="min-w-0 break-words text-sm font-semibold">{r.opponent.name}</span>
             {r.flag === "pocas_partidas" ? (
               <span
                 className="rounded-full bg-warning-soft px-2 py-0.5 text-caption text-warning"

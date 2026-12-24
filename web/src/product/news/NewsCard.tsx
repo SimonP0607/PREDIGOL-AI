@@ -36,6 +36,7 @@ import {
   whenText,
   whenTitle,
 } from "./news";
+import { whole } from "@/product/shared/whole";
 
 const STATUS_TONE: Readonly<Record<NewsStatus, string>> = {
   CONFIRMED: "border-positive/40 bg-positive-soft text-positive",
@@ -157,7 +158,7 @@ function ClaimView({
         data-testid="news-summary"
         lang={summaryLang(claim)}
       >
-        {summary(item, claim)}{" "}
+        {whole(summary(item, claim))}{" "}
         {shownInSpanish(claim) ? (
           <span className="text-caption text-subtle-foreground" data-testid="news-in-spanish">
             {t("match.news.inSpanish")}
@@ -226,7 +227,7 @@ export function NewsCard({
         className="mt-2 break-words text-sm font-semibold leading-snug"
         data-testid="news-headline"
       >
-        {headline(item)}
+        {whole(headline(item))}
       </h3>
       <div
         className={cn(

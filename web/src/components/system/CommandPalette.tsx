@@ -128,7 +128,7 @@ export function CommandPalette({
                 onSelect={() => go(destinationFor(h), h.fixtureId)}
               >
                 <span className="truncate">{h.label}</span>
-                <span className="ml-auto truncate text-caption text-subtle-foreground">
+                <span className="ml-auto truncate text-caption text-muted-foreground">
                   {h.sublabel}
                 </span>
               </CommandItem>

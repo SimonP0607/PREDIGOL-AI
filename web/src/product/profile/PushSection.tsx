@@ -85,10 +85,10 @@ export function PushSectionView({
 }) {
   return (
     <div className="space-y-3 border-t border-border pt-4" data-testid="push-section">
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
+      <h2 className="flex items-center gap-2 text-sm font-semibold">
         <BellRing aria-hidden className="h-4 w-4 text-primary" />
         {t("push.profile.title")}
-      </h3>
+      </h2>
       <p className="text-xs text-muted-foreground">
         {t("push.profile.help", {
           from: state.quiet_start,
@@ -143,7 +143,7 @@ export function PushSectionView({
         ) : null}
       </div>
 
-      <h4 className="text-sm font-medium">{t("push.profile.categories")}</h4>
+      <h3 className="text-sm font-medium">{t("push.profile.categories")}</h3>
       <ul className="divide-y divide-border">
         {CATEGORIES.map((category) => {
           const on = state.categories[category];
@@ -180,7 +180,7 @@ export function PushSectionView({
         })}
       </ul>
 
-      <h4 className="text-sm font-medium">{t("push.profile.devices")}</h4>
+      <h3 className="text-sm font-medium">{t("push.profile.devices")}</h3>
       {state.devices.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="push-no-devices">
           {t("push.profile.noDevices")}

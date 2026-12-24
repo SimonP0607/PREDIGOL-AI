@@ -37,6 +37,7 @@ export function RowSkeleton() {
 export function ExplorerSkeleton() {
   return (
     <div
+      role="status"
       className="space-y-3"
       aria-busy="true"
       aria-label={t("common.loading")}

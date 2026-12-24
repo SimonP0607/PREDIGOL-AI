@@ -74,7 +74,7 @@ export function ProviderPredictionPanel({ fixtureId }: { fixtureId: string }) {
           </ul>
           <ProvenanceNote
             p={{
-              source: "API-Football /predictions",
+              source: "/predictions",
               observed_at: latest.observed_at,
               payload_hash: latest.payload_hash,
               normalizer_version: latest.normalizer_version,

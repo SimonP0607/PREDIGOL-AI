@@ -179,7 +179,7 @@ function PointTip({
     <div className="rounded-md border border-border-strong bg-popover px-2.5 py-1.5 shadow-lg">
       <div className="numeric text-sm font-semibold text-foreground">{formatOdds(point.odds)}</div>
       <div className="text-small text-muted-foreground">{point.bookmaker}</div>
-      <div className="numeric text-small text-subtle-foreground">{stamp(point.t)}</div>
+      <div className="numeric text-small text-muted-foreground">{stamp(point.t)}</div>
     </div>
   );
 }

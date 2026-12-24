@@ -108,7 +108,11 @@ export function PatternsTab() {
                 <Note>{t("parlaylab.patterns.noReport")}</Note>
               )}
               {d.by_rung ? (
-                <div className="flex flex-wrap gap-1.5" aria-label={t("parlaylab.patterns.rungs")}>
+                <div
+                  role="group"
+                  className="flex flex-wrap gap-1.5"
+                  aria-label={t("parlaylab.patterns.rungs")}
+                >
                   {Object.entries(d.by_rung).map(([rung, n]) => (
                     <StatusBadge key={rung} tone="neutral" dot={false}>
                       {rungName(rung)}: {n}

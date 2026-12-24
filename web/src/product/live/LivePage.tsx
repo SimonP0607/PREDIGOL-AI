@@ -49,6 +49,7 @@ const NO_MATCHES: LiveMatch[] = [];
 function BoardSkeleton() {
   return (
     <div
+      role="status"
       className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
       aria-busy="true"
       aria-label={t("common.loading")}

@@ -2,10 +2,10 @@
   "area": {
     "label": "Vista de operación",
     "operation": "Operación",
-    "usage": "Consumo del proveedor"
+    "usage": "Consumo de datos"
   },
-  "title": "Consumo del proveedor",
-  "description": "Las peticiones a API-Football por día, carril, endpoint y competición, con el margen y los guardianes. Solo lee lo que el worker ya cuenta; no pregunta nada al proveedor.",
+  "title": "Consumo de datos",
+  "description": "Las peticiones de datos por día, carril, endpoint y competición, con el margen y los guardianes. Solo lee lo que el worker ya cuenta; no pide nada a la fuente.",
   "window": {
     "label": "Ventana",
     "days": "{n} días",
@@ -24,7 +24,7 @@
   },
   "lanes": {
     "title": "Por carril",
-    "subtitle": "Hoy frente al techo de cada carril (FBI_APIFOOTBALL_LANES {mode}).",
+    "subtitle": "Hoy frente al techo de cada carril ({mode}).",
     "lane": "Carril",
     "priority": "Prioridad",
     "today": "Hoy",
@@ -37,7 +37,7 @@
   },
   "days": {
     "title": "Por día",
-    "subtitle": "Peticiones enviadas cada día UTC (raw.provider_quota).",
+    "subtitle": "Peticiones enviadas cada día UTC.",
     "day": "Día",
     "spent": "Enviadas",
     "budget": "Presupuesto",

@@ -279,7 +279,7 @@ export function OddsStatusPage() {
         <p className="mt-1.5 text-[0.9375rem] text-muted-foreground">{t("odds.status.subtitle")}</p>
       </div>
       {!open ? (
-        <EmptyState title={t("odds.status.closed")} />
+        <EmptyState page title={t("odds.status.closed")} />
       ) : q.isPending ? (
         <SkeletonCards count={3} />
       ) : q.isError ? (

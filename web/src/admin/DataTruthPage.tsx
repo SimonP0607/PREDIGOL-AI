@@ -608,7 +608,7 @@ function GateTab({
                     );
                   return (
                     <TRow key={g.provider_fixture_id}>
-                      <TD className="text-xs">{formatDateTime(g.kickoff_at)}</TD>
+                      <TD className="whitespace-nowrap text-xs">{formatDateTime(g.kickoff_at)}</TD>
                       <TD className="text-xs">{g.competition}</TD>
                       {models.map((m) => (
                         <TD key={m}>
@@ -799,7 +799,7 @@ function RepairsTab() {
             <tbody>
               {shown.map((r) => (
                 <TRow key={r.id}>
-                  <TD className="text-xs">{formatDateTime(r.repaired_at)}</TD>
+                  <TD className="whitespace-nowrap text-xs">{formatDateTime(r.repaired_at)}</TD>
                   <TD className="text-xs">
                     <div>{translateOr(`truth.repairs.rules.${r.rule}`, r.rule)}</div>
                     <div className="text-caption text-subtle-foreground">{r.reason}</div>
@@ -839,7 +839,7 @@ function RunsTab() {
           {rows.map((r) => (
             <TRow key={r.id}>
               <TD className="numeric text-xs">#{r.id}</TD>
-              <TD className="text-xs">{formatDateTime(r.started_at)}</TD>
+              <TD className="whitespace-nowrap text-xs">{formatDateTime(r.started_at)}</TD>
               <TD className="text-xs">{r.status}</TD>
               <TD align="right" className="numeric text-xs">
                 {localInt(r.requests)}

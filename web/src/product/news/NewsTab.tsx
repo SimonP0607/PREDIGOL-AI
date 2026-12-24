@@ -138,7 +138,7 @@ export function NewsView({
   if (load.status === "pending") {
     return (
       <Frame>
-        <div aria-busy="true" aria-label={t("common.loading")} className="space-y-3">
+        <div role="status" aria-busy="true" aria-label={t("common.loading")} className="space-y-3">
           <SkeletonBlock className="h-24" />
           <SkeletonBlock className="h-24" />
         </div>

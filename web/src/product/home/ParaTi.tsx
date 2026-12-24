@@ -103,6 +103,7 @@ export function Layer({
 export function LayersHold() {
   return (
     <div
+      role="status"
       data-testid="home-layers-hold"
       aria-busy="true"
       aria-label={t("common.loading")}
@@ -508,7 +509,7 @@ export function ForYouPart({
     // Not asked for (the query is off for the owner, who has no favourites): nothing to wait for, so no skeleton (plan Inicio, 1.4).
     if (query.isPending && query.fetchStatus === "idle") return null;
     return query.isPending ? (
-      <div aria-busy="true" aria-label={t("common.loading")}>
+      <div role="status" aria-busy="true" aria-label={t("common.loading")}>
         <SkeletonBlock className="h-24 rounded-xl" />
       </div>
     ) : (

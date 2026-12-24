@@ -1,5 +1,6 @@
 import { reportApiFailure } from "@/lib/observability";
 import { API_BASE_URL } from "@/lib/api/mode";
+import { ownWords } from "@/lib/i18n/ownWords";
 import { keeperFiguresHeld } from "./keeperFigures";
 import { markTrouble } from "@/lib/feedback/session";
 import type { KeptExplanation } from "./types_kept_explanation";
@@ -514,7 +515,7 @@ async function request<T>(
     throw new LiveApiError("The API is not reachable.", 0, "unreachable", null);
   }
   if (res.status === 204) return undefined as T;
-  const text = plainQuotes(await res.text());
+  const text = ownWords(plainQuotes(await res.text()), path);
   let parsed: unknown = null;
   try {
     parsed = text ? JSON.parse(text) : null;

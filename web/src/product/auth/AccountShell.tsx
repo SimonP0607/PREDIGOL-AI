@@ -25,12 +25,12 @@ export const accountButton =
  */
 export function AccountTopBar({ children }: { children: ReactNode }) {
   return (
-    <div
+    <header
       className="flex justify-end pb-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[calc(1rem+env(safe-area-inset-top))]"
       data-testid="account-top-bar"
     >
       {children}
-    </div>
+    </header>
   );
 }
 

@@ -13,6 +13,8 @@ league_id: 102
 competition: Emperor Cup
 country: Japan
 version: 1
+state: retired
+retired_reason: "Written before the quarter-finals of 23 December 2026 were played: it had no rule for a level match in them. Their official records give it: version 2."
 seasons: [2026]
 sources:
   - publisher: Japan Football Association (JFA)

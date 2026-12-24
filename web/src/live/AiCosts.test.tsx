@@ -137,10 +137,10 @@ describe("the three envelopes", () => {
   test("each one against its own budget, and Claude as a whole against the joint ceiling", () => {
     const page = render(envelopes());
     expect(page).toContain("Las tres bolsas de gasto");
-    expect(page).toContain("Claude · producción");
-    expect(page).toContain("Claude · LAB (experimentos)");
-    expect(page).toContain("Exa · búsquedas web");
-    expect(page).toContain("Claude en total");
+    expect(page).toContain("IA · producción");
+    expect(page).toContain("IA · LAB (experimentos)");
+    expect(page).toContain("Búsquedas web");
+    expect(page).toContain("IA en total");
     expect(page).toContain("Espacio de trabajo PREDIGOL");
     expect(page).toContain("Espacio de trabajo PREDIGOL-LAB");
     // production: spent, today, projection and its share; the open batches and the reserve
@@ -197,7 +197,7 @@ describe("the three envelopes", () => {
         exa: { ...base.exa, allowed: false, reason: "month_spent", share: 1 },
       }),
     );
-    expect(page).toContain("El proveedor dijo que el límite está agotado: sin llamadas hasta");
+    expect(page).toContain("El servicio dijo que el límite está agotado: sin llamadas hasta");
     expect(page).toContain("Agotado (solo reglas)");
     expect(page).toContain("Cede ante producción");
     expect(page).toContain("La bolsa del mes está gastada");
@@ -289,8 +289,8 @@ describe("the optimisations and the evidence they rest on", () => {
     setLocale("en");
     const page = render(envelopes());
     expect(page).toContain("The three spending envelopes");
-    expect(page).toContain("Claude · production");
-    expect(page).toContain("Exa · web search");
+    expect(page).toContain("AI · production");
+    expect(page).toContain("Web search");
     expect(page).toContain("What the cache and the batches save");
     expect(page).toContain("Phase 0 optimisations");
     expect(page).toContain("Waiting for the evidence of its real test.");

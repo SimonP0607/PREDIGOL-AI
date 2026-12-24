@@ -307,7 +307,7 @@ export function KeptExplanationBlock({ pickId }: { pickId: number }) {
   const q = useQuery({ ...live.keptExplanation(pickId), enabled: pickId > 0 });
   if (q.isPending) {
     return (
-      <div aria-busy="true" aria-label={t("keptexplanation.loading")}>
+      <div role="status" aria-busy="true" aria-label={t("keptexplanation.loading")}>
         <SkeletonBlock className="h-32" />
       </div>
     );

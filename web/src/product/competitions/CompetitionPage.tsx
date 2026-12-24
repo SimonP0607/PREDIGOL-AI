@@ -49,6 +49,7 @@ import {
 import { matchRound, stageLabel, tableLabel } from "@/product/shared/rounds";
 import { mixedGroups, splitGroups } from "@/product/teams/phaseTable";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
+import { MissingPage } from "@/product/shared/MissingPage";
 import {
   chosenTab,
   competitionModules,
@@ -561,18 +562,20 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
   if (!competitionPage)
     return (
       <Card className="p-4">
-        <EmptyState title={t("competitions.closed")} />
+        <EmptyState page title={t("competitions.closed")} />
       </Card>
     );
   if (detail.isPending) return <SkeletonCards count={3} />;
   if (detail.isError)
-    return (
-      <Card className={missing(detail.error) ? "p-4" : undefined}>
-        {missing(detail.error) ? (
-          <EmptyState title={t("competitions.missing")} />
-        ) : (
-          <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
-        )}
+    return missing(detail.error) ? (
+      <MissingPage
+        title={t("competitions.missing")}
+        to="/competitions"
+        list={t("competitions.directory.title")}
+      />
+    ) : (
+      <Card>
+        <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
       </Card>
     );
   const c = detail.data.data.competition;

@@ -119,6 +119,7 @@ export function EmptyState({
   action,
   className,
   compact = false,
+  page = false,
 }: {
   title: string;
   body?: ReactNode;
@@ -126,7 +127,10 @@ export function EmptyState({
   action?: ReactNode;
   className?: string | undefined;
   compact?: boolean;
+  /** It is all the page has: its sentence is the page's title (UX-441). */
+  page?: boolean;
 }) {
+  const Title = page ? "h1" : "p";
   return (
     <div
       data-empty-state
@@ -144,7 +148,9 @@ export function EmptyState({
       >
         {icon ?? <Inbox aria-hidden className={compact ? "h-4 w-4" : "h-5 w-5"} />}
       </div>
-      <p className={cn("text-foreground", compact ? "text-title" : "text-subheading")}>{title}</p>
+      <Title className={cn("text-foreground", compact ? "text-title" : "text-subheading")}>
+        {title}
+      </Title>
       {body ? <div className="max-w-md text-small text-muted-foreground">{body}</div> : null}
       {action ? <div className="mt-2">{action}</div> : null}
     </div>
@@ -269,7 +275,12 @@ export function SkeletonCards({
   className?: string | undefined;
 }) {
   return (
-    <div className={cn("grid gap-3", className)} aria-busy="true" aria-label={t("common.loading")}>
+    <div
+      role="status"
+      className={cn("grid gap-3", className)}
+      aria-busy="true"
+      aria-label={t("common.loading")}
+    >
       {Array.from({ length: count }, (_, i) => (
         <SkeletonBlock key={i} className="h-24" />
       ))}

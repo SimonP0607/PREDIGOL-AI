@@ -158,7 +158,11 @@ export function FormStrip({ form }: { form: Array<"W" | "D" | "L"> }) {
     L: "bg-negative/18 text-negative",
   };
   return (
-    <div className="flex gap-[3px]" aria-label={t("admin.ui.form", { form: form.join(" ") })}>
+    <div
+      role="img"
+      className="flex gap-[3px]"
+      aria-label={t("admin.ui.form", { form: form.join(" ") })}
+    >
       {form.map((r, i) => (
         <span
           key={i}

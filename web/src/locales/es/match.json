@@ -506,7 +506,7 @@
     "analysisNote": "Vista de evaluación de PrediGol Intelligence: las tarjetas por mercado, la lectura del día de la IA y las selecciones en evaluación. Un lector no la ve: su Resumen muestra la lectura y los picks publicados.",
     "news": {
       "title": "Diagnóstico de noticias",
-      "intro": "Por qué este partido tiene noticias o no: la cobertura, el mercado, las pasadas de la IA, las búsquedas pagadas y el presupuesto de Exa. Horas de Bogotá.",
+      "intro": "Por qué este partido tiene noticias o no: la cobertura, el mercado, las pasadas de la IA, las búsquedas pagadas y su presupuesto. Horas de Bogotá.",
       "atTime": "a las {time}",
       "onDay": "el {when}",
       "verdict": {
@@ -516,7 +516,7 @@
         "kicked_off": "No se buscó y el partido ya empezó o faltan menos de 10 minutos: no le queda ninguna pasada.",
         "day_not_open": "Aún no: el día de la IA abre a las 00:05 de Bogotá.",
         "day_not_open_at": "Aún no: el día de la IA abre a las 00:05 de Bogotá; primera pasada prevista {when}.",
-        "exa_spent": "Sobre de Exa agotado ({reason}): no se hacen búsquedas nuevas.",
+        "exa_spent": "Presupuesto de búsquedas agotado ({reason}): no se hacen búsquedas nuevas.",
         "first_pending": "La primera pasada todavía no ha corrido: entra en el próximo ciclo (cada 15 minutos).",
         "near_budget": "Cerca del límite del presupuesto: las pasadas guardaron la búsqueda para los partidos con candidato.",
         "covered_not_searched": "Está en la cobertura garantizada, pero sus pasadas no buscaron (presupuesto del día o de la pasada).",
@@ -550,7 +550,7 @@
         "day": "Día de la IA",
         "next": "Próxima pasada",
         "searches": "Búsquedas pagadas",
-        "exa": "Sobre de Exa del mes",
+        "exa": "Presupuesto de búsquedas del mes",
         "evidence": "Noticias guardadas",
         "passes": "Pasadas"
       },

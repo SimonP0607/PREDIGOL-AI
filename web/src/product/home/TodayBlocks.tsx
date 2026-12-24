@@ -19,6 +19,7 @@ import type { Envelope } from "@/lib/api/v1/types";
 import type { Following, NextFixture, Today, TodayMatch } from "@/lib/api/v1/types_today";
 import { factText } from "@/product/reading/text";
 import { Card, ErrorState, SectionHeader, SkeletonBlock, StaleNote } from "@/product/shared/States";
+import { whole } from "@/product/shared/whole";
 import {
   TODAY_ROWS,
   contextAhead,
@@ -69,7 +70,12 @@ function Rows({ children, count, testId }: { children: ReactNode; count: number;
 
 function Pending({ rows = 3 }: { rows?: number }) {
   return (
-    <div aria-busy="true" aria-label={t("common.loading")} className="mt-3 space-y-px">
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label={t("common.loading")}
+      className="mt-3 space-y-px"
+    >
       {Array.from({ length: rows }, (_, i) => (
         <SkeletonBlock
           key={i}
@@ -373,7 +379,7 @@ function ContextFacts({ m }: { m: TodayMatch }) {
           data-ref={fact.ref}
           className="text-xs leading-snug text-foreground/85"
         >
-          {factText(fact)}
+          {whole(factText(fact) ?? "")}
         </li>
       ))}
     </ul>

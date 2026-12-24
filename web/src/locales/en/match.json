@@ -506,7 +506,7 @@
     "analysisNote": "PrediGol Intelligence's evaluation view: the cards per market, the AI's reading of the day and the selections in evaluation. A reader never sees it: their Summary shows the reading and the published picks.",
     "news": {
       "title": "News diagnosis",
-      "intro": "Why this match has news or not: the coverage, the market, the AI's passes, the paid searches and the Exa budget. Bogotá times.",
+      "intro": "Why this match has news or not: the coverage, the market, the AI's passes, the paid searches and their budget. Bogotá times.",
       "atTime": "at {time}",
       "onDay": "on {when}",
       "verdict": {
@@ -516,7 +516,7 @@
         "kicked_off": "Not searched, and the match has started or is less than 10 minutes away: no pass is left.",
         "day_not_open": "Not yet: the AI's day opens at 00:05 Bogotá time.",
         "day_not_open_at": "Not yet: the AI's day opens at 00:05 Bogotá time; first pass expected {when}.",
-        "exa_spent": "Exa budget spent ({reason}): no new searches are made.",
+        "exa_spent": "Search budget spent ({reason}): no new searches are made.",
         "first_pending": "The first pass has not run yet: it goes in the next cycle (every 15 minutes).",
         "near_budget": "Close to the budget limit: the passes kept the search for matches with a candidate.",
         "covered_not_searched": "It is in the guaranteed coverage, but its passes did not search (the day's or the pass's budget).",
@@ -550,7 +550,7 @@
         "day": "AI day",
         "next": "Next pass",
         "searches": "Paid searches",
-        "exa": "Exa budget this month",
+        "exa": "Search budget this month",
         "evidence": "Stored news",
         "passes": "Passes"
       },

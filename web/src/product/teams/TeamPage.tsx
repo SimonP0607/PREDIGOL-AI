@@ -50,6 +50,7 @@ import { matchday, matchHead } from "./matchHead";
 import { phaseTable } from "./phaseTable";
 import { stageLabel } from "@/product/shared/rounds";
 import { venuePlace } from "@/product/shared/venue";
+import { MissingPage } from "@/product/shared/MissingPage";
 import { MarksLegend, RowMark } from "@/product/shared/zoneMarks";
 import { marksIn } from "@/product/shared/zoneMarkModel";
 
@@ -291,8 +292,10 @@ function FormRows({ items }: { items: FormItem[] }) {
                 {t(`profiles.result.${f.result}`)}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{rival.name}</span>
-                <span className="block truncate text-caption text-muted-foreground">
+                <span className="block break-words text-sm font-semibold leading-snug">
+                  {rival.name}
+                </span>
+                <span className="block break-words text-caption text-muted-foreground">
                   {f.home ? t("profiles.formHome") : t("profiles.formAway")} ·{" "}
                   {matchday(f.match.round) ? `${matchday(f.match.round)} · ` : ""}
                   {formatDate(f.match.kickoff_at)}
@@ -837,18 +840,16 @@ export function TeamPage({ teamId, nation = false }: { teamId: string; nation?: 
   if (!open)
     return (
       <Card className="p-4">
-        <EmptyState title={t("profiles.closed")} />
+        <EmptyState page title={t("profiles.closed")} />
       </Card>
     );
   if (q.isPending) return <SkeletonCards count={3} />;
   if (q.isError)
-    return (
-      <Card className={missing(q.error) ? "p-4" : undefined}>
-        {missing(q.error) ? (
-          <EmptyState title={t("profiles.teamMissing")} />
-        ) : (
-          <ErrorState error={q.error} onRetry={() => void q.refetch()} />
-        )}
+    return missing(q.error) ? (
+      <MissingPage title={t("profiles.teamMissing")} to="/teams" list={t("nav.teams")} />
+    ) : (
+      <Card>
+        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       </Card>
     );
   const detail = q.data.data;

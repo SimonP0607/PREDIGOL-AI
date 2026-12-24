@@ -13,15 +13,7 @@ import type { MatchEvent, TeamStatLine } from "@/lib/api/v1/types_center";
 import { setLocale } from "@/lib/i18n";
 import { blockAllows } from "./coverage";
 import { ShotFunnelCard, ShotZonesCard } from "./ShotFunnel";
-import {
-  SHOT_FUNNEL_REVIEW,
-  funnelGoals,
-  share,
-  shotFunnel,
-  shotZones,
-  statSource,
-  xgPerShot,
-} from "./shots";
+import { SHOT_FUNNEL_REVIEW, funnelGoals, share, shotFunnel, shotZones, xgPerShot } from "./shots";
 
 setLocale("es");
 afterEach(() => setLocale("es"));
@@ -146,8 +138,6 @@ describe("the funnel (pure)", () => {
     expect(shotZones([LINES[0]!, line("away", { shots_inside_box: 4 })])).toBeNull();
     expect(xgPerShot(1.84, 16)).toBeCloseTo(0.115, 3);
     expect(xgPerShot(null, 16)).toBeNull();
-    expect(statSource(LINES)).toBe("api_football");
-    expect(statSource([line("home", { source: "football-data.co.uk" })])).toBe("football_data");
   });
 });
 

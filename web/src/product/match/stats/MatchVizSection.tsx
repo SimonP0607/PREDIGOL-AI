@@ -14,7 +14,7 @@ import { BalanceCard, ScoreStateCard } from "./MatchBalance";
 import { t } from "./matchvizText";
 import { PeriodStats } from "./PeriodStats";
 import { ShotFunnelCard, ShotZonesCard } from "./ShotFunnel";
-import { shotFunnel, shotZones, statSource } from "./shots";
+import { shotFunnel, shotZones } from "./shots";
 
 export function MatchVizSection({ ctx }: { ctx: MatchCtx }) {
   const switches = useMatchVizSwitches();
@@ -26,7 +26,7 @@ export function MatchVizSection({ ctx }: { ctx: MatchCtx }) {
   const statsOk = data.statistics.status === "ok" && blockAllows(blocks, "team_stats") !== false;
   const lines = data.statistics.status === "ok" ? data.statistics.data : [];
   const events = data.events.status === "ok" ? data.events.data : null;
-  const source = t(`matchviz.source.${statSource(lines)}`);
+  const source = t("matchviz.source");
 
   const funnel = switches.shotFunnel && statsOk ? shotFunnel(lines, events, ctx.score) : null;
   const zones = switches.shotFunnel && statsOk ? shotZones(lines) : null;

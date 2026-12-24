@@ -90,7 +90,7 @@
     },
     "system": {
       "title": "Sistema",
-      "description": "Worker, cuota del proveedor, capturas, errores, copias y versiones."
+      "description": "Worker, cupo de peticiones, capturas, errores, copias y versiones."
     },
     "migration": {
       "title": "Migración",
@@ -220,7 +220,7 @@
   "messages": {
     "sendingOn": "Envío encendido",
     "sendingOff": "Envío apagado: los mensajes esperan en la cola (FBI_EMAIL_SEND)",
-    "providerMissing": "Falta la clave o el remitente de Resend.",
+    "providerMissing": "Falta la clave o el remitente del correo.",
     "today": "Hoy (UTC): {sent} de {cap} enviados",
     "filter": "Filtrar por estado",
     "all": "Todos",
@@ -611,7 +611,9 @@
     "truth_audit": "Auditoría de verdad de datos",
     "capacity_probe": "Sondeo de capacidad",
     "raw_backfill_season_stats": "Estadísticas de temporada desde RAW",
-    "synthetic_journey": "Recorrido sintético"
+    "synthetic_journey": "Recorrido sintético",
+    "exa_cut_check": "Control del gasto en búsquedas",
+    "exa_day_report": "Informe diario de búsquedas"
   },
   "labels": {
     "marketAverage": "Promedio del mercado",

@@ -21,6 +21,7 @@ import { Card, EmptyState } from "@/product/shared/States";
 import { useNews } from "@/product/news/useNews";
 import { headline, whenText } from "@/product/news/news";
 import { StatusChip } from "@/product/news/NewsCard";
+import { whole } from "@/product/shared/whole";
 import { CalendarBlock } from "./CalendarBlock";
 import type { MatchCtx } from "./context";
 import { AbsencesBlock, FormBlock, H2HBlock, StandingsBlock } from "./ContextBlocks";
@@ -83,7 +84,7 @@ export function NewsPreview({ ctx }: { ctx: MatchCtx }) {
                   <StatusChip status={i.status} bare />
                   <span className="text-caption text-muted-foreground">{whenText(i)}</span>
                 </p>
-                <p className="text-sm font-medium leading-snug">{headline(i)}</p>
+                <p className="text-sm font-medium leading-snug">{whole(headline(i))}</p>
               </li>
             ))}
           </ul>

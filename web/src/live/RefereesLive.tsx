@@ -40,7 +40,7 @@ function RefereeLink({ id, name }: { id: number; name: string }) {
     <Link
       to="/admin/referees/$refereeId"
       params={{ refereeId: String(id) }}
-      className="hover:text-primary"
+      className="tap-y relative hover:text-primary"
     >
       {name}
     </Link>
@@ -92,7 +92,8 @@ function Pager({
   onChange: (o: number) => void;
 }) {
   if (total <= PAGE) return null;
-  const btn = "rounded border border-border px-2 py-0.5 text-xs hover:bg-muted disabled:opacity-40";
+  const btn =
+    "rounded border border-border px-2 py-0.5 text-xs hover:bg-muted disabled:opacity-40 pointer-coarse:min-h-11 pointer-coarse:min-w-11";
   return (
     <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
       <button
@@ -149,8 +150,12 @@ function PeopleTable({ rows }: { rows: RefereeSummary[] }) {
             <TD align="right" className="text-xs tabular-nums">
               {localInt(r.matches)}
             </TD>
-            <TD className="text-xs text-muted-foreground">{utcDate(r.first_match)}</TD>
-            <TD className="text-xs text-muted-foreground">{utcDate(r.last_match)}</TD>
+            <TD className="whitespace-nowrap text-xs text-muted-foreground">
+              {utcDate(r.first_match)}
+            </TD>
+            <TD className="whitespace-nowrap text-xs text-muted-foreground">
+              {utcDate(r.last_match)}
+            </TD>
           </TRow>
         ))}
       </tbody>
@@ -290,7 +295,7 @@ export function RefereesLive() {
   const head = useLiveQuery(live.referees({ offset: 0 }));
   const counts = head.data?.data;
   const tabClass = (on: boolean) =>
-    `rounded-md px-3 py-1 text-sm ${on ? "bg-primary/12 text-primary" : "text-muted-foreground hover:bg-muted"}`;
+    `rounded-md px-3 py-1 text-sm pointer-coarse:min-h-11 ${on ? "bg-primary/12 text-primary" : "text-muted-foreground hover:bg-muted"}`;
   return (
     <div className="space-y-4">
       <PageHeader
@@ -437,7 +442,7 @@ function Aliases({ d }: { d: RefereeDetail }) {
               <TD align="right" className="text-xs tabular-nums">
                 {localInt(a.matches)}
               </TD>
-              <TD className="text-xs text-muted-foreground">{utcDate(a.last)}</TD>
+              <TD className="whitespace-nowrap text-xs text-muted-foreground">{utcDate(a.last)}</TD>
             </TRow>
           ))}
         </tbody>
@@ -499,7 +504,9 @@ function Events({ events }: { events: RefereeEvent[] }) {
           <tbody>
             {events.map((e) => (
               <TRow key={e.id}>
-                <TD className="text-xs text-muted-foreground">{formatDateTime(e.at)}</TD>
+                <TD className="whitespace-nowrap text-xs text-muted-foreground">
+                  {formatDateTime(e.at)}
+                </TD>
                 <TD className="text-xs">{e.actor}</TD>
                 <TD className="text-xs">
                   {t(`referees.action.names.${e.action}`)}
@@ -615,7 +622,9 @@ export function RefereeLive({ refereeId }: { refereeId: string }) {
             <tbody>
               {d.recent_matches.map((m) => (
                 <TRow key={m.fixture_id}>
-                  <TD className="text-xs text-muted-foreground">{utcDate(m.kickoff_at)}</TD>
+                  <TD className="whitespace-nowrap text-xs text-muted-foreground">
+                    {utcDate(m.kickoff_at)}
+                  </TD>
                   <TD className="text-sm">
                     <Link
                       to="/matches/$fixtureId"

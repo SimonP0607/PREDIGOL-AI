@@ -22,7 +22,7 @@ export interface ShownFigure {
   /** The league's value for the position, when the figure has one (C-13 template). */
   league: number | null;
   matches: number;
-  origin: "predigol" | "api_football";
+  origin: "predigol" | "source";
 }
 
 export type BlockState = "visible" | "parcial" | "no_ofrece" | "muestra_corta";
@@ -67,7 +67,7 @@ function fromProvider(f: ProviderFigure): ShownFigure {
     unit: f.unit,
     league: null,
     matches: f.matches_with_data,
-    origin: "api_football",
+    origin: "source",
   };
 }
 

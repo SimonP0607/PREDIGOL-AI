@@ -11,7 +11,7 @@ const POLICY = [
   "script-src 'self' {scripts}",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
-  "img-src 'self' data: blob: https://media.api-sports.io",
+  "img-src 'self' data: blob:",
   "connect-src 'self'",
   "manifest-src 'self'",
   "worker-src 'self'",

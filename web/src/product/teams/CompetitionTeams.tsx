@@ -102,7 +102,7 @@ export function LeagueRow({
                 to="/competitions/$competitionId"
                 params={{ competitionId: String(competition.id) }}
                 data-testid="league-table-link"
-                className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+                className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-primary hover:underline pointer-coarse:min-h-11"
               >
                 {t("profiles.teams.leagueTable")}
                 <ChevronRight aria-hidden className="h-4 w-4" />

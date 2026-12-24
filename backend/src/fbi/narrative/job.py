@@ -113,7 +113,8 @@ from fbi.ai.gates import typed_visible
 from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json
 from fbi.ai.views import validated_factors
-from fbi.api.services import market_patterns
+from fbi.api.services import absence_words, market_patterns
+from fbi.api.services import forecast as forecast_service
 from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
 from fbi.api.services.news import TITLE_MIN, reads_as_spanish
@@ -331,7 +332,8 @@ GLOSSARY: Final[dict[str, str]] = {
               "was settled: ALWAYS tell it with the score, in those words",
     "absence": "a player of the team who is not available: [player], [status out|doubtful], the provider's [reason] (may be "
                "absent) and its [kind injury|suspension|illness|fitness|other]; [key] true when he is a regular starter or a "
-               "main contributor",
+               "main contributor. [cause_es] / [cause_en], when given, are that reason as a sentence tells it, preposition "
+               "included («por una lesión de tobillo», «with an ankle injury»): the words the match page shows",
     "h2h_meeting": "one of the last meetings between the two, 1 being the latest, [months_ago] months ago in [competition]: "
                    "[home]'s side scored [goals_home] and [away]'s side [goals_away]; [won_by] is the team that won it ([winner] away "
                    "means [away] won it, NOT that it was won away) and [played_at] whose ground it was played at ([home_was]: where "
@@ -398,8 +400,10 @@ SYSTEM_TABLE_BY_MODEL: Final = (
     "- An absence: say the player, whether he is out (baja) or in doubt (duda) and the cause ONLY as its kind and reason give "
     "it: kind injury with a reason such as Hamstring Injury is an injury of that kind (translate the reason: lesión en el "
     "isquiotibial); kind suspension is a suspension (por acumulación de tarjetas when the reason says cards); kind other, or no "
-    "reason, is just that he is out or in doubt - never guess a cause, never call an injury what the reason does not say. A "
-    "player in doubt (status doubtful) is told as a doubt (es duda, podría perderse), never as a certain absence.\n"
+    "reason, is just that he is out or in doubt - never guess a cause, never call an injury what the reason does not say. When "
+    "the fact gives [cause_es] / [cause_en], the cause is told in those words and in no others: never your own translation of "
+    "[reason], never the provider's English in a Spanish sentence. A player in doubt (status doubtful) is told as a doubt (es "
+    "duda, podría perderse), never as a certain absence.\n"
     "- Never certainty or guarantees (seguro, fijo, garantizado, sin duda, asegurar, sure, certain, guaranteed, definitely, "
     "will win), never a prediction of who wins, never a forecast, a probability, a price or a recommendation, never a betting "
     "word (apuesta, apostar, valor, pick, stake, bet, value, profit): PrediGol shows its forecast and any pick apart from your "
@@ -545,6 +549,10 @@ class NarrativeInput:
     """IA-540: the input is the voice's (``voiced``): its model is not sent the facts the code tells in plain words
     (``VOICE_NOT_SENT``), and the code writes them (``side_told``). Part of the hash only when it is so: an input that is not the
     voice's has the identity it always had."""
+    forecast: tuple[Likely, ...] = ()
+    """IA-546: the likeliest outcome of each market in the forecast a reader sees on the page (``Likely``, from the reading's
+    conclusion: calibrated only), which the code tells in words at the end of a chronicle (``outlook_told``). Never sent to the
+    model, never part of the hash: the chronicle shown is judged again when the forecast moves (``recheck_shown``)."""
 
     @property
     def sections(self) -> tuple[str, ...]:
@@ -781,6 +789,9 @@ def spelled_out(f: Fact, home: str, away: str, tie: Mapping[str, Any] | None = N
     venue_record  where       «at home» for the home side, «away» for the away side
     top_scorer    said_es, said_en  his goals in the words to tell them with («4 goles en 8 partidos recientes»);  never  what they
                   are not (``SCORER_NEVER``, IA-349)
+    absence       cause_es, cause_en  IA-543: the provider's reason as a sentence tells it, in the words the match page shows
+                  (``absence_words.said``: «por una tendinitis rotuliana») - a model had no Spanish for «Jumpers Knee», which came
+                  out as «una lesión en el rótula (jumpers knee)»; nothing for a reason that names no cause or is not read
     first_leg     played_at   today's away side's ground;     won_by, score_that_day  as above
     match_intro   round_es, round_en  the name of its round (IA-344: ``round_named``);  tie_es, tie_en  how the round is settled, as
                   the packet's phase knows it and in the words to tell it with (``TIE_SAID``), or that it is not known;  tie_never
@@ -835,6 +846,9 @@ def spelled_out(f: Fact, home: str, away: str, tie: Mapping[str, Any] | None = N
     if f.code == "top_scorer":
         said = scorer_said(p)
         return {"never": SCORER_NEVER} if said is None else {"said_es": said[0], "said_en": said[1], "never": SCORER_NEVER}
+    if f.code == "absence":
+        cause = absence_words.said(p.get("reason"))
+        return {} if cause is None else {"cause_es": cause[0], "cause_en": cause[1]}
     if f.code == "first_leg":
         hg, ag = p.get("home_goals"), p.get("away_goals")
         if isinstance(hg, int) and isinstance(ag, int):
@@ -1050,7 +1064,8 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime,
                           country=(str(fx["competition_country"]) if fx.get("competition_country") else None), places=places,
                           tie=tie, story_unranked=told.unranked,
                           league_itself=round_words.league_itself(basis.fixture.get("league_id"), basis.fixture.get("season"), fx.get("round"),
-                                                                  on=basis.fixture["kickoff_at"].date()))
+                                                                  on=basis.fixture["kickoff_at"].date()),
+                          forecast=likely_seen(basis.sections))
 
 
 # ── the checks ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1211,6 +1226,19 @@ INJURY_WORDS: Final[dict[str, re.Pattern[str]]] = {
                   r"\btendon\w*", r"\bsprain\w*", r"\bstrain\w*", r"\bknock\w*", r"\bcalf\b", r"\bgroin\b"]),
 }
 """A sentence about an absence whose provider's reason is not an injury never calls it one."""
+
+
+def reason_untranslated(folded: str, absences: Sequence[Fact]) -> str | None:
+    """IA-543: the provider's reason of an absence the sentence cites, left in English in a Spanish sentence - «C. Ogilvie está de
+    baja por un problema de jumpers knee», shown to nobody but written by the model in the laboratory of 23-dic-2026 -, or None. A
+    reason that is the same word in Spanish («Hernia», «Virus», a bare «Pelvis») is no English: the fact's own Spanish has it."""
+    for f in absences:
+        reason = " ".join(fold(str(f.params.get("reason") or "")).split())
+        told = absence_words.said(f.params.get("reason"))
+        if len(reason) >= 4 and reason not in fold(told[0] if told is not None else "") \
+                and re.search(rf"(?<![a-z]){re.escape(reason)}(?![a-z])", folded) is not None:
+            return reason
+    return None
 DOUBT_WORDS: Final[dict[str, re.Pattern[str]]] = {
     "es": _words([r"\bduda\b", r"\bdudos\w*", r"\bincierto\w*", r"\bpodria\w*", r"\bno esta claro\b",
                   r"\bsin confirmar\b", r"\bsujet\w* a\b", r"\bpendiente\b"]),
@@ -3641,7 +3669,7 @@ def _either(names: Sequence[str], lang: str) -> str:
     return (" ni de " if lang == "es" else " or of ").join(names)
 
 
-def _variant(options: Sequence[str], seed: int) -> str:
+def _variant[T](options: Sequence[T], seed: int) -> T:
     """One of the ways a thing is said, by the match: the same match is always told the same way."""
     return options[seed % len(options)]
 
@@ -3801,9 +3829,10 @@ def markets_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
     return out
 
 
-PARAGRAPHS: Final = (*SECTIONS[:SECTIONS.index(RISKS)], reading_service.MARKETS_KEY, *SECTIONS[SECTIONS.index(RISKS):])
+PARAGRAPHS: Final = (*SECTIONS[:SECTIONS.index(RISKS)], reading_service.MARKETS_KEY, reading_service.OUTLOOK_KEY,
+                     *SECTIONS[SECTIONS.index(RISKS):])
 """IA-535: the paragraphs of a stored chronicle, in their order: the ones a model writes (``SECTIONS``) and, before the risks, the one of
-the markets to watch, which only the code writes."""
+the markets to watch, which only the code writes. IA-546: and, after it, what may be expected (``outlook_told``)."""
 
 
 def _with_markets(content: dict[str, Any], told: Mapping[str, Sequence[Mapping[str, Any]]], sections: Sequence[str]) -> None:
@@ -3812,6 +3841,300 @@ def _with_markets(content: dict[str, Any], told: Mapping[str, Sequence[Mapping[s
     for lang in ("es", "en"):
         at = next((i for i, sec in enumerate(content[lang]) if sec["key"] in later), len(content[lang]))
         content[lang].insert(at, {"key": reading_service.MARKETS_KEY, "sentences": [dict(x) for x in told[lang]]})
+
+
+OUTLOOK: Final = "IA-546"
+"""IA-546 (the owner's fourth axis, 23-dic-2026, points 7.2 and 7.3: «Hecho… Interpretación… Expectativa: qué escenario es razonable
+considerar, con su incertidumbre. No quiero que una posibilidad termine narrándose como algo seguro» and «Cuando haya evidencia, explica
+qué puede favorecer un partido con goles, un encuentro cerrado, ambos equipos marcando… un determinado resultado»): WHAT MAY BE
+EXPECTED, a closing paragraph the code writes (``reading_service.OUTLOOK_KEY``), after the markets to watch and before the risks.
+
+A chronicle told the facts of each side and, in the markets to watch, what their played matches have in common; it never said where
+the match may be heading. The page does, as figures: the reading's conclusion states PrediGol's forecast of the result, of the goals
+and of both sides scoring, and a reader is shown it only once it is calibrated (IA-394). This paragraph is that same forecast in
+words - nothing a reader could not already see beside it, and nothing estimated here:
+
+* how often its likeliest outcome comes, in tenths («casi 6 de cada 10 veces», «entre 5 y 6»), and how far it stands out: a result that does not
+  reach half the time is «un partido abierto», one between half and six in ten is leaned to «sin que sea un desenlace claro»; goals
+  and both sides scoring are leaned to from 55 in 100 and pointed to from 60, and below that the forecast «no se decanta»;
+* whether the two sides' played matches go with it - the owner's «con 7 de 10 para estar seguros» of 23-dic-2026: a side whose last
+  ten had it in seven or more goes with it, in three or fewer against it - and, for the result, whose moment it is (the wins of
+  each side's last matches, half of them apart or more);
+* that it is the likeliest with what is known today and not what will happen.
+
+Measured on 24-dic-2026, read only: the 174 matches of the next 72 hours all had a calibrated forecast a reader sees (goals and both
+sides scoring in 174, the result in 150); and of the 1.449 matches finished in 21 days with one shown before kick-off, the likeliest
+outcome came true as often as its words say - the result at 70 in 100 or more, 78 times in 100 (227 matches); at 60 to 65, 60 (108);
+below half, 40 (658); the goals at 60 to 65, 63 (276) and at 55 to 60, 57 (368); both sides scoring at 60 to 65, 63 (251).
+
+Never a price, an edge nor a pick, and no word of advice. Off until the owner has read its sample and the web draws the paragraph
+(``reading_service.OUTLOOK_SWITCH``)."""
+OUTLOOK_CLEAR: Final = 0.60
+"""From here the forecast «ve como desenlace más probable» a result and «apunta a» a match with goals or with few."""
+OUTLOOK_LEAN: Final[dict[str, float]] = {"1X2": 0.50, "OU": 0.55, "BTTS": 0.55}
+"""From here it leans: half the time for a result of three, 55 in 100 for a market of two sides."""
+OUTLOOK_MOMENT: Final = 0.5
+"""How far apart the shares of matches won by the two sides are for their moment to be told beside the forecast of the result: three
+wins of six. Two (five of six against three) is no moment of one side: the other has won half of its matches too."""
+OUTLOOK_IN_90: Final = frozenset({"single_match", "second_leg", "replay"})
+"""The ties a level match does not end (``TIE_KINDS``): the forecast of the result is of the 90 minutes, and the paragraph says so."""
+OUTLOOK_FORM: Final = 5
+"""The fewest last results of each side for its moment to be told."""
+OUTLOOK_LINE: Final = 2.5
+"""The line of goals the paragraph has words for («un partido con goles», «de pocos goles»)."""
+
+
+@dataclass(frozen=True)
+class Likely:
+    """IA-546: the likeliest outcome of a market in the forecast a reader sees (``reading.conclusion``: calibrated, IA-394)."""
+
+    market: str
+    outcome: str
+    probability: float
+    line: float | None = None
+
+
+def likely_seen(sections: Iterable[Any]) -> tuple[Likely, ...]:
+    """The calibrated likeliest outcomes the reading's conclusion states, one a market, as ``build_input`` keeps them."""
+    out: dict[str, Likely] = {}
+    for sec in sections:
+        if getattr(sec, "key", None) != "conclusion":
+            continue
+        for f in sec.facts:
+            p = f.params
+            market, outcome, chance = p.get("market"), p.get("outcome"), p.get("probability")
+            if f.code != "likely" or p.get("calibrated") is not True or market not in OUTLOOK_LEAN or not isinstance(outcome, str):
+                continue
+            if isinstance(chance, bool) or not isinstance(chance, int | float) or not 0 < float(chance) <= 1:
+                continue
+            line = p.get("line")
+            try:
+                at = float(line) if line is not None else None
+            except (TypeError, ValueError):
+                at = None
+            out.setdefault(str(market), Likely(str(market), outcome, float(chance), at))
+    return tuple(out[m] for m in OUTLOOK_LEAN if m in out)
+
+
+def _times(p: float) -> tuple[str, str]:
+    """How often a probability comes, in tenths and in words: 0,50 is «unas 5 de cada 10 veces», 0,53 «algo más de 5», 0,55 «entre 5 y
+    6», 0,57 «casi 6», 0,60 «unas 6» - and never ten of ten."""
+    whole = int(p * 10 + 1e-9)
+    part = p * 10 - whole
+    if whole >= 10 or (whole == 9 and part >= 0.15):
+        return "más de 9 de cada 10 veces", "more than 9 times in 10"
+    if part < 0.15:
+        return f"unas {whole} de cada 10 veces", f"about {whole} times in 10"
+    if part < 0.40:
+        return f"algo más de {whole} de cada 10 veces", f"just over {whole} times in 10"
+    if part < 0.60:
+        return f"entre {whole} y {whole + 1} de cada 10 veces", f"between {whole} and {whole + 1} times in 10"
+    if part < 0.85:
+        return f"casi {whole + 1} de cada 10 veces", f"nearly {whole + 1} times in 10"
+    return f"unas {whole + 1} de cada 10 veces", f"about {whole + 1} times in 10"
+
+
+def _stands(count: Any, n: Any, *, high: bool) -> int:
+    """How a side's last ten matches stand towards a side of a market: 1 with it, -1 against it, 0 neither (or not ten matches)."""
+    if not isinstance(count, int) or isinstance(count, bool) or n != market_patterns.N or not 0 <= count <= n:
+        return 0
+    with_it = count >= market_patterns.MANY if high else count <= market_patterns.FEW  # the owner's seven of ten, and its other end
+    against = count <= market_patterns.FEW if high else count >= market_patterns.MANY
+    return 1 if with_it else -1 if against else 0
+
+
+_OUTLOOK_PLAYED: Final[dict[str, tuple[str, str]]] = {
+    "both": (" Los últimos partidos de los dos equipos van en esa dirección.", " The two sides' last matches point the same way."),
+    "both_against": (" Los últimos partidos de los dos equipos dicen lo contrario.", " The two sides' last matches say otherwise."),
+    "split": (" Los últimos partidos de {with_it} van en esa dirección; los de {against}, en la contraria.",
+              " The last matches of {with_it} point that way; those of {against}, the other."),
+    "one": (" Los últimos partidos de {with_it} van en esa dirección.", " The last matches of {with_it} point the same way."),
+    "one_against": (" Los últimos partidos de {against} dicen lo contrario.", " The last matches of {against} say otherwise."),
+}
+
+
+def _played_with(f: Fact | None, *, high: bool) -> tuple[str, str] | None:
+    """Whether the two sides' played matches go with a side of a market (``high``: more than the line, or both sides scoring), as a
+    clause in each language, or None: no fact of that market, or neither side at an end of it."""
+    if f is None:
+        return None
+    p = f.params
+    home, away = _stands(p.get("home"), p.get("home_n"), high=high), _stands(p.get("away"), p.get("away_n"), high=high)
+    names = {"home": str(p.get("home_team")), "away": str(p.get("away_team"))}
+    if home == away == 0 or not all(names.values()):
+        return None
+    with_it = [names[side] for side, way in (("home", home), ("away", away)) if way == 1]
+    against = [names[side] for side, way in (("home", home), ("away", away)) if way == -1]
+    case = ("both" if len(with_it) == 2 else "both_against" if len(against) == 2 else "split" if with_it and against
+            else "one" if with_it else "one_against")
+    es, en = _OUTLOOK_PLAYED[case]
+    fill = {"with_it": with_it[0] if with_it else "", "against": against[0] if against else ""}
+    return es.format(**fill), en.format(**fill)
+
+
+def _y(following: str) -> str:
+    """«y», or «e» before a name that begins with the sound of an i: «e Ipswich», «e Independiente», «e Hibernian» - not before
+    «Hierro» or «Iowa», where the i opens a diphthong."""
+    low = fold(following).lstrip("«\"'( ")
+    rest = low[2:] if low.startswith("hi") else low[1:] if low.startswith("i") else None
+    return "e" if rest is not None and not rest.startswith(("a", "e", "o", "u")) else "y"
+
+
+def _won(team: str, wins: int, n: int) -> tuple[str, str]:
+    if wins == 0:
+        return f"{team} no ha ganado ninguno de sus últimos {n} partidos", f"{team} has won none of its last {n} matches"
+    if wins == n:
+        return f"{team} ha ganado sus últimos {n} partidos", f"{team} has won its last {n} matches"
+    return f"{team} ha ganado {wins} de sus últimos {n} partidos", f"{team} has won {wins} of its last {n} matches"
+
+
+def _moment(inp: NarrativeInput, favoured: str) -> tuple[str, str, list[str]] | None:
+    """Whose moment it is, beside the forecast of the result: the matches each side has won of its last ones, told when the two
+    shares are a third apart or more - with the forecast or against it. None when a side's form is not known or the two are close."""
+    form = {str(f.params.get("side")): f for f in inp.facts if f.code == "form"}
+    other = "away" if favoured == "home" else "home"
+    counted: dict[str, tuple[int, int]] = {}
+    for side in (favoured, other):
+        f = form.get(side)
+        wins, n = (f.params.get("wins"), f.params.get("n")) if f is not None else (None, None)
+        if not isinstance(wins, int) or not isinstance(n, int) or isinstance(wins, bool) or n < OUTLOOK_FORM or not 0 <= wins <= n:
+            return None
+        counted[side] = (wins, n)
+    apart = counted[favoured][0] / counted[favoured][1] - counted[other][0] / counted[other][1]
+    if abs(apart) < OUTLOOK_MOMENT:
+        return None
+    team = {"home": inp.home, "away": inp.away}
+    first, second = (favoured, other) if apart > 0 else (other, favoured)
+    a, b = _won(team[first], *counted[first]), _won(team[second], *counted[second])
+    if counted[first][1] == counted[second][1] and 0 < counted[second][0] < counted[second][1] and 0 < counted[first][0] < counted[first][1]:
+        b = (f"{team[second]}, {counted[second][0]}",) * 2  # «…ha ganado 5 de sus últimos 6 partidos y Liverpool, 2»
+    lead = (("El momento de los dos equipos va en esa dirección", "The moment of the two sides points the same way") if apart > 0
+            else ("El momento de los dos equipos dice otra cosa", "The moment of the two sides says otherwise"))
+    return f" {lead[0]}: {a[0]} {_y(b[0])} {b[0]}.", f" {lead[1]}: {a[1]} and {b[1]}.", [form[first].ref, form[second].ref]
+
+
+_OUTLOOK_RESULT: Final[dict[str, tuple[tuple[str, str], ...]]] = {
+    "clear": (("El pronóstico de PrediGol ve como desenlace más probable {what}: {times}.",
+               "PrediGol's forecast sees {what} as the likeliest result: {times}."),
+              ("Para el pronóstico de PrediGol, lo más probable es {what}: {times}.",
+               "For PrediGol's forecast, the likeliest result is {what}: {times}.")),
+    "lean": (("El pronóstico de PrediGol se inclina por {what}, sin que sea un desenlace claro: {times}.",
+              "PrediGol's forecast leans towards {what}, though not by much: {times}."),
+             ("Para el pronóstico de PrediGol, {what} es el desenlace más probable, aunque por poco: {times}.",
+              "For PrediGol's forecast, {what} is the likeliest result, if only just: {times}.")),
+    "open": (("El pronóstico de PrediGol ve un partido abierto: el desenlace más probable, {what}, se da {times}.",
+              "PrediGol's forecast sees an open match: the likeliest result, {what}, comes {times}."),
+             ("Ningún desenlace pasa de la mitad en el pronóstico de PrediGol: el más probable, {what}, se da {times}.",
+              "No result is above half in PrediGol's forecast: the likeliest, {what}, comes {times}.")),
+}
+_OUTLOOK_GOALS: Final[dict[str, tuple[tuple[str, str], ...]]] = {
+    "clear": (("En goles apunta a {kind}: {times} {what}.", "On goals it points to {kind}: {what} {times}."),
+              ("En cuanto a los goles, espera {kind}: {times} {what}.", "As for goals, it expects {kind}: {what} {times}.")),
+    "lean": (("En goles se inclina, sin mucha distancia, por {kind}: {times} {what}.",
+              "On goals it leans, narrowly, towards {kind}: {what} {times}."),
+             ("En cuanto a los goles, ve algo más probable {kind}: {times} {what}.",
+              "As for goals, it sees {kind} as slightly likelier: {what} {times}.")),
+    "open": (("En goles no se decanta: {times} {what}.", "On goals it does not take a side: {what} {times}."),
+             ("Los goles quedan en el aire: {times} {what}.", "The goals are up in the air: {what} {times}.")),
+}
+"""In Spanish how often comes first and the line after it - «algo más de 6 de cada 10 veces se superan los 2,5 goles» - so that no
+sentence says «más de 2,5 goles algo más de 6…»."""
+_OUTLOOK_BOTH: Final[dict[str, tuple[tuple[str, str], ...]]] = {
+    "clear": (("Ve más probable {what}: {times}.", "It sees {what} as the likelier outcome: {times}."),
+              ("Lo más probable, además, es {what}: {times}.", "The likelier outcome, besides, is {what}: {times}.")),
+    "lean": (("Se inclina por {what}: {times}.", "It leans towards {what}: {times}."),
+             ("Y ve algo más probable {what}: {times}.", "And it sees {what} as slightly likelier: {times}.")),
+}
+_OUTLOOK_NEITHER: Final = (
+    ("Ni en los goles ni en el ambos marcan se decanta: los dos lados quedan cerca de la mitad.",
+     "It takes no side on goals or on both teams scoring: either way is close to half."),
+    ("No se decanta ni en los goles ni en el ambos marcan: en los dos, cualquiera de los lados ronda la mitad.",
+     "It takes no side on goals nor on both teams scoring: in both, either way is about half."),
+)
+OUTLOOK_NOT_SURE: Final = (
+    ("Es lo que PrediGol ve más probable con lo que se sabe hoy, no lo que va a pasar: las alineaciones y el propio partido pueden "
+     "cambiarlo.",
+     "It is what PrediGol sees as likeliest with what is known today, not what will happen: the line-ups and the match itself can "
+     "change it."),
+    ("Son probabilidades, no un resultado anunciado: las alineaciones y lo que ocurra en el campo pueden cambiarlas.",
+     "These are probabilities, not a result announced: the line-ups and what happens on the pitch can change them."),
+    ("Es una expectativa con los datos de hoy, no una promesa: el once de cada equipo y el propio partido tienen la última palabra.",
+     "It is an expectation from today's data, not a promise: each side's line-up and the match itself have the last word."),
+)
+"""How the paragraph ends, always: what it tells is the likeliest, never what will happen (the owner's 7.2)."""
+OUTLOOK_REF: Final = "P:forecast.{market}"
+"""What a sentence of the paragraph rests on: the reading's forecast of that market (``contracts.reading.NarrativeSentence.refs``)."""
+
+
+def outlook_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
+    """IA-546: the paragraph of what may be expected as the code writes it - {lang: its sentences} - or None: the switch is off, or
+    the reader is shown no calibrated forecast of the match."""
+    if reading_service.outlook_mode() != "on" or not inp.forecast:
+        return None
+    seen = {x.market: x for x in inp.forecast}
+    played = {str(f.params.get("market")): f for f in inp.facts if f.code == story_service.MARKET_CODE}
+    seed = inp.fixture_id
+    said: list[tuple[str, str, list[str]]] = []
+    result = seen.get("1X2")
+    if result is not None and result.outcome in ("home", "away", "draw"):
+        in_90 = (" en los 90 minutos", " in 90 minutes") if inp.tie.get("kind") in OUTLOOK_IN_90 else ("", "")
+        what = {"home": (f"la victoria de {inp.home}{in_90[0]}", f"a win for {inp.home}{in_90[1]}"),
+                "away": (f"la victoria de {inp.away}{in_90[0]}", f"a win for {inp.away}{in_90[1]}"),
+                "draw": (f"el empate{in_90[0]}", f"a draw{in_90[1]}")}[result.outcome]
+        case = "clear" if result.probability >= OUTLOOK_CLEAR else "lean" if result.probability >= OUTLOOK_LEAN["1X2"] else "open"
+        es, en = _variant(_OUTLOOK_RESULT[case], seed)
+        times = _times(result.probability)
+        moment = _moment(inp, result.outcome) if result.outcome != "draw" else None
+        said.append((es.format(what=what[0], times=times[0]) + (moment[0] if moment else ""),
+                     en.format(what=what[1], times=times[1]) + (moment[1] if moment else ""),
+                     [OUTLOOK_REF.format(market="1X2"), *(moment[2] if moment else [])]))
+    goals, both = seen.get("OU"), seen.get("BTTS")
+    if goals is not None and (goals.outcome not in ("over", "under") or goals.line != OUTLOOK_LINE):
+        goals = None
+    if both is not None and both.outcome not in ("yes", "no"):
+        both = None
+    open_goals = goals is not None and goals.probability < OUTLOOK_LEAN["OU"]
+    open_both = both is not None and both.probability < OUTLOOK_LEAN["BTTS"]
+    if goals is not None and both is not None and open_goals and open_both:
+        es, en = _variant(_OUTLOOK_NEITHER, seed)
+        said.append((es, en, [OUTLOOK_REF.format(market="OU"), OUTLOOK_REF.format(market="BTTS")]))
+    else:
+        if goals is not None:
+            over = goals.outcome == "over"
+            what = (("se superan los 2,5 goles", "there are more than 2.5 goals") if over
+                    else ("no se superan los 2,5 goles", "there are fewer than 2.5 goals"))
+            kind = ("un partido con goles", "a match with goals") if over else ("un partido de pocos goles", "a low-scoring match")
+            case = "clear" if goals.probability >= OUTLOOK_CLEAR else "open" if open_goals else "lean"
+            es, en = _variant(_OUTLOOK_GOALS[case], seed)
+            times = _times(goals.probability)
+            with_it = None if case == "open" else _played_with(played.get("goals"), high=over)
+            said.append((es.format(kind=kind[0], what=what[0], times=times[0]) + (with_it[0] if with_it else ""),
+                         en.format(kind=kind[1], what=what[1], times=times[1]) + (with_it[1] if with_it else ""),
+                         [OUTLOOK_REF.format(market="OU"), *([played["goals"].ref] if with_it else [])]))
+        if both is not None and not open_both:
+            yes = both.outcome == "yes"
+            what = (("que marquen los dos equipos", "both teams scoring") if yes
+                    else ("que al menos uno de los dos se quede sin marcar", "at least one side failing to score"))
+            case = "clear" if both.probability >= OUTLOOK_CLEAR else "lean"
+            es, en = _variant(_OUTLOOK_BOTH[case], seed)
+            times = _times(both.probability)
+            with_it = _played_with(played.get("btts"), high=yes)
+            said.append((es.format(what=what[0], times=times[0]) + (with_it[0] if with_it else ""),
+                         en.format(what=what[1], times=times[1]) + (with_it[1] if with_it else ""),
+                         [OUTLOOK_REF.format(market="BTTS"), *([played["btts"].ref] if with_it else [])]))
+    if not said:
+        return None
+    es, en = _variant(OUTLOOK_NOT_SURE, seed)
+    said.append((es, en, sorted({r for _, _, refs in said for r in refs if r.startswith("P:forecast.")})))
+    return {lang: [{"text": text[i], "refs": list(text[2]), "by": BY_CODE} for text in said] for i, lang in enumerate(("es", "en"))}
+
+
+def _with_outlook(content: dict[str, Any], told: Mapping[str, Sequence[Mapping[str, Any]]], sections: Sequence[str]) -> None:
+    """The paragraph of what may be expected, in its place: before the risks (after the markets to watch), or where they would be."""
+    later = sections[sections.index(RISKS):] if RISKS in sections else ()
+    for lang in ("es", "en"):
+        at = next((i for i, sec in enumerate(content[lang]) if sec["key"] in later), len(content[lang]))
+        content[lang].insert(at, {"key": reading_service.OUTLOOK_KEY, "sentences": [dict(x) for x in told[lang]]})
 
 
 RIVALRY_BY_CODE: Final = "IA-531"
@@ -8257,6 +8580,8 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
             return "calls an injury what the provider's reason does not"
         if any(f.params.get("status") == "doubtful" for f in absences) and DOUBT_WORDS[lang].search(folded) is None:
             return "a player in doubt told as a certain absence"
+        if lang == "es" and (raw := reason_untranslated(folded, absences)) is not None:
+            return f"tells an absence's reason in the provider's English ({raw!r})"  # IA-543
     cited_news = [news[r] for r in refs if r in news]
     if (why := _rivalry_problem(folded, lang, cited_news, inp)) is not None:
         return why  # IA-531
@@ -8710,6 +9035,8 @@ def validate(out: Any, inp: NarrativeInput, *, sections: Sequence[str] = SECTION
                     sec["sentences"].extend(dict(x) for x in theirs[sec["key"]][lang])
         if (watch := markets_told(inp)) is not None:
             _with_markets(content, watch, sections)  # IA-535: the markets to watch, a paragraph of the code's own before the risks
+        if (ahead := outlook_told(inp)) is not None:
+            _with_outlook(content, ahead, sections)  # IA-546: what may be expected, after the markets to watch
         if (gaps := gaps_told(inp)) is not None:
             _with_gaps(content, gaps, sections)  # IA-533: what is not known of the match, at the end of the risks
         if inp.voice:
@@ -9294,15 +9621,25 @@ SELECT f.id AS fixture_id,
 """
 """IA-340: every match of the job's window with a chronicle a reader may be shown, the nearest kick-off first, with what tells whether
 it has been looked at already: its newest accepted chronicle and the packet its reading is built from now."""
+
+
+def forecast_moments(conn: psycopg.Connection[Any], fixture_ids: Sequence[int], *, at: datetime) -> dict[int, str]:
+    """IA-546: {match: the moment PrediGol last said a forecast of it}, while a chronicle closes with what may be expected
+    (``outlook_told``) - a forecast that moves is told again without waiting for the match's next packet. Empty with the switch off:
+    nothing more is read, and a match is looked at when it always was."""
+    if reading_service.outlook_mode() != "on" or not fixture_ids:
+        return {}
+    return {fixture: said.isoformat() for fixture, said in forecast_service.last_said(conn, fixture_ids, at=at).items()}
 RECHECK_SECONDS: Final = 120.0
 """IA-340: what one run may spend checking shown chronicles again; the rest waits for the next run (ten minutes later)."""
-_STANDING: Final[dict[int, tuple[int, int]]] = {}
+_STANDING: Final[dict[int, tuple[int, int, str]]] = {}
 """IA-340: the worker's own note of the matches whose shown chronicle it has checked again and found standing - {fixture: (its packet,
-its newest accepted chronicle)}. A chronicle is judged once for each packet of its match, and all of them again when the worker starts:
-a deploy, the only moment the checks change. Nothing depends on it - without it every chronicle is judged at every run."""
+its newest accepted chronicle, the moment of its newest forecast while the chronicle tells it: IA-546)}. A chronicle is judged once
+for each packet of its match, and all of them again when the worker starts: a deploy, the only moment the checks change. Nothing
+depends on it - without it every chronicle is judged at every run."""
 
 
-def recheck_shown(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, tuple[int, int]] | None = None,
+def recheck_shown(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, tuple[int, int, str]] | None = None,
                   clock: Callable[[], float] = time.monotonic, seconds: float = RECHECK_SECONDS) -> Counter[str]:
     """IA-340: EVERY chronicle a reader can be shown now - the matches that kick off within a day or kicked off less than two hours ago
     - checked again (``recheck``), whatever the run's ranking of the matches to write leaves out: on a day of 250 matches the run looks at
@@ -9313,11 +9650,13 @@ def recheck_shown(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int
     with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
         cur.execute(SHOWN_DUE_SQL, {"kicked": at - AFTER_KICKOFF, "until": at + AHEAD, "at": at, "version": VERSION})
         rows = cur.fetchall()
+    moved = forecast_moments(conn, [int(r["fixture_id"]) for r in rows], at=at)
     if memo is not None:
         for gone in set(memo) - {int(r["fixture_id"]) for r in rows}:
             del memo[gone]
     for r in rows:
-        fixture_id, key = int(r["fixture_id"]), (int(r["packet_id"] or 0), int(r["shown_id"]))
+        fixture_id = int(r["fixture_id"])
+        key = (int(r["packet_id"] or 0), int(r["shown_id"]), moved.get(fixture_id, ""))
         if memo is not None and memo.get(fixture_id) == key:
             continue
         if clock() - started > seconds:
@@ -9920,7 +10259,7 @@ def _one(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id: int, *
 def run(conn: psycopg.Connection[Any], settings: AiSettings, *, at: datetime, monthly: Decimal | None = None,
         mode: str | None = None, ledger: UsageLedger | None = None, transport: httpx.BaseTransport | None = None,
         provider: tuple[LlmProvider, str] | None = None,
-        clock: Callable[[], float] = time.monotonic, memo: dict[int, tuple[int, int]] | None = None) -> RunReport:
+        clock: Callable[[], float] = time.monotonic, memo: dict[int, tuple[int, int, str]] | None = None) -> RunReport:
     """One pass of the job: the matches due, best first, each narrated once per input while both budgets allow it, at most
     ``MAX_PER_RUN`` calls. Each match in a transaction of its own (a savepoint inside a caller's): what one match wrote is kept
     when the next one fails, and a match that raises is counted, never the end of the pass. IA-340: before anything is written, every

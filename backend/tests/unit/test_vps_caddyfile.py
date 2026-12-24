@@ -148,8 +148,6 @@ def test_the_offline_page_keeps_its_script() -> None:
 def test_the_policy_of_a_page_and_the_one_of_everything_else_say_the_same_but_for_the_scripts() -> None:
     source = (WEB / "src" / "lib" / "contentPolicy.ts").read_text(encoding="utf-8")
     page = _rules("; ".join(re.findall(r'^  "([a-z-]+ [^"]+)",$', source, flags=re.M)))
-    # until the pages ask for the images here (SEG-039), theirs lets the browser ask the provider for them too; the rest of the site never does
-    page["img-src"] = page["img-src"].removesuffix(" https://media.api-sports.io")
     default = _rules(_default_policy())
     assert page.pop("script-src") == "'self' {scripts}" and default.pop("script-src")
     assert page == default and len(page) == 11

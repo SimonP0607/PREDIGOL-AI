@@ -6,6 +6,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useFocusBack } from "./focusBack";
 
 const Sheet = SheetPrimitive.Root;
 
@@ -60,31 +61,39 @@ interface SheetContentProps
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
->(({ side = "right", className, children, closeLabel = "Close", ...props }, ref) => (
-  <SheetPortal>
-    <SheetOverlay />
-    <SheetPrimitive.Content ref={ref} className={cn(sheetVariants({ side }), className)} {...props}>
-      {/* the grabber of a sheet that comes from below: it says «sheet», nothing is done by dragging it */}
-      {side === "bottom" ? (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-border-strong"
-        />
-      ) : null}
-      {/* 36 px to the eye, 44 to the finger (tap); below the status bar of the installed iPhone app. */}
-      <SheetPrimitive.Close
-        className={cn(
-          "tap absolute right-3 flex h-9 w-9 cursor-pointer items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:bg-secondary hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary",
-          side === "bottom" ? "top-3" : "top-[calc(0.75rem+env(safe-area-inset-top))]",
-        )}
+>(({ side = "right", className, children, closeLabel = "Close", ...props }, ref) => {
+  const focus = useFocusBack(props);
+  return (
+    <SheetPortal>
+      <SheetOverlay />
+      <SheetPrimitive.Content
+        ref={ref}
+        className={cn(sheetVariants({ side }), className)}
+        {...props}
+        {...focus}
       >
-        <X className="h-5 w-5" />
-        <span className="sr-only">{closeLabel}</span>
-      </SheetPrimitive.Close>
-      {children}
-    </SheetPrimitive.Content>
-  </SheetPortal>
-));
+        {/* the grabber of a sheet that comes from below: it says «sheet», nothing is done by dragging it */}
+        {side === "bottom" ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-border-strong"
+          />
+        ) : null}
+        {/* 36 px to the eye, 44 to the finger (tap); below the status bar of the installed iPhone app. */}
+        <SheetPrimitive.Close
+          className={cn(
+            "tap absolute right-3 flex h-9 w-9 cursor-pointer items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:bg-secondary hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary",
+            side === "bottom" ? "top-3" : "top-[calc(0.75rem+env(safe-area-inset-top))]",
+          )}
+        >
+          <X className="h-5 w-5" />
+          <span className="sr-only">{closeLabel}</span>
+        </SheetPrimitive.Close>
+        {children}
+      </SheetPrimitive.Content>
+    </SheetPortal>
+  );
+});
 SheetContent.displayName = SheetPrimitive.Content.displayName;
 
 const SheetHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

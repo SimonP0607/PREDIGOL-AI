@@ -68,7 +68,7 @@ export function MatchPicker({
               onChange={(e) => setText(e.target.value)}
               placeholder={t("intel.match.picker.placeholder")}
               maxLength={60}
-              className="h-8 min-h-11 w-full max-w-md rounded-md border border-border bg-card px-2 text-xs normal-case tracking-normal sm:min-h-8"
+              className="h-8 w-full max-w-md rounded-md border border-border bg-card px-2 text-xs normal-case tracking-normal pointer-coarse:h-11"
               data-testid="intel-picker-input"
             />
           </label>

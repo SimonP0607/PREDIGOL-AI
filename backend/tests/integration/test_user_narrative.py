@@ -1048,6 +1048,75 @@ def test_the_markets_to_watch_are_a_paragraph_only_with_their_switch_ia535(
     assert kept is not None and [s["key"] for s in kept["es"]] == ["summary", "home", "away", "h2h", "markets", "risks"]
 
 
+def test_a_chronicle_closes_with_what_may_be_expected_only_with_its_switch_ia546(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-546: the calibrated forecast a reader sees on the page is no fact of the story and no model is sent it; with
+    ``FBI_NARRATIVE_OUTLOOK`` off the chronicle is the one of before. On, the chronicle a reader was shown is judged again at the job's
+    next run and gains the paragraph, before the risks, with no call; a forecast that moves is told again, with no call either; a
+    forecast that is not calibrated is not told at all."""
+    from tests.integration.test_match_forecast import SHEET
+
+    fid, _, ids = match(db, world, seed)
+    monkeypatch.delenv(reading_service.OUTLOOK_SWITCH, raising=False)
+    monkeypatch.delenv(reading_service.MARKETS_SWITCH, raising=False)
+    monkeypatch.setenv(forecast_service.USERS_SWITCH, "1")
+    plain = un.build_input(db, fid, at=RUN_AT)
+    assert not isinstance(plain, str) and plain.forecast == (), "the model's own numbers, not calibrated: a reader is not shown them (IA-394)"
+    for (market, line), probs in SHEET.items():  # a champion calibrator that leaves the figures as they are, and the market's price
+        world.champion(market, "dixon_coles", "logit2", {"a": 0.0, "b": 0.5, "c": 0.5})
+        world.consensus(fid, market, line, probs, as_of=AT - timedelta(minutes=40))
+    world.write(fid, AT + timedelta(minutes=5))
+    inp = un.build_input(db, fid, at=RUN_AT)
+    assert not isinstance(inp, str)
+    assert [(x.market, x.outcome, round(x.probability, 2), x.line) for x in inp.forecast] == [
+        ("1X2", "home", 0.5, None), ("OU", "over", 0.62, 2.5), ("BTTS", "yes", 0.57, None)]
+    assert inp.hash == plain.hash and inp.told == plain.told, "no part of the chronicle's identity, nothing a model is sent"
+    assert run(db, Model(answer(ids))).counts["ok"] == 1
+    off = narrative(db, monkeypatch, fid, mode="on")
+    assert off is not None and [s["key"] for s in off["es"]] == ["summary", "home", "away", "h2h", "risks"], "off: the chronicle of before"
+    spent, turn = count(db, "ai.user_usage"), timedelta(minutes=10)
+    assert run(db, Model(), later=turn).counts == {"due": 0}
+
+    monkeypatch.setenv(reading_service.OUTLOOK_SWITCH, "on")
+    again = run(db, Model(), later=2 * turn)  # a model with no answer: asking it would fail the match
+    assert again.counts["rechecked"] == 1 and again.counts["errors"] == 0 and again.cost_usd == 0, again.counts
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and [s["key"] for s in shown["es"]] == ["summary", "home", "away", "h2h", "outlook", "risks"]
+    assert [s["key"] for s in shown["en"]] == [s["key"] for s in shown["es"]]
+    closing = shown["es"][4]["sentences"]
+    texts = [x["text"] for x in closing]
+    assert any(texts[0] == es.format(what="la victoria de Manchester United", times="unas 5 de cada 10 veces")
+               for es, _ in un._OUTLOOK_RESULT["lean"]), texts[0]
+    assert any(texts[1] == es.format(kind="un partido con goles", what="se superan los 2,5 goles", times="algo más de 6 de cada 10 veces")
+               for es, _ in un._OUTLOOK_GOALS["clear"]), texts[1]
+    assert any(texts[2] == es.format(what="que marquen los dos equipos", times="casi 6 de cada 10 veces") for es, _ in un._OUTLOOK_BOTH["lean"])
+    assert texts[3] in [es for es, _ in un.OUTLOOK_NOT_SURE] and len(texts) == 4
+    assert [x["refs"] for x in closing] == [["P:forecast.1X2"], ["P:forecast.OU"], ["P:forecast.BTTS"],
+                                           ["P:forecast.1X2", "P:forecast.BTTS", "P:forecast.OU"]]
+    assert [s["sentences"] for s in shown["es"] if s["key"] != "outlook"] == [s["sentences"] for s in off["es"]], "nothing else moves"
+    assert count(db, "ai.user_usage") == spent, "no call, nothing paid"
+    assert run(db, Model(), later=3 * turn).counts == {"due": 0}, "judged again, it stands"
+
+    # the forecast moves (the goals model now sees few goals): the same chronicle is told again, with no call
+    for model in ("poisson", "dixon_coles"):
+        world.predict_all(fid, model, shift=-0.25, only=("OU",), cutoff=AT + timedelta(minutes=50))
+    world.consensus(fid, "OU", "2.5", {"Over": 0.37, "Under": 0.63}, as_of=AT + timedelta(minutes=55))
+    world.write(fid, AT + timedelta(minutes=58))
+    moved = run(db, Model(), later=4 * turn)
+    assert moved.counts["rechecked"] == 1 and moved.cost_usd == 0 and count(db, "ai.user_usage") == spent, moved.counts
+    after = narrative(db, monkeypatch, fid, mode="on")
+    assert after is not None
+    goals = after["es"][4]["sentences"][1]["text"]
+    assert "un partido de pocos goles" in goals and "no se superan los 2,5 goles" in goals, goals
+    memo: dict[int, tuple[int, int, str]] = {}
+    assert un.recheck_shown(db, at=RUN_AT + 5 * turn, memo=memo) == {} and memo[fid][2] != "", "found standing, with its forecast's moment"
+    assert un.recheck_shown(db, at=RUN_AT + 5 * turn, memo=memo) == {}
+    monkeypatch.delenv(reading_service.OUTLOOK_SWITCH)
+    assert un.recheck_shown(db, at=RUN_AT + 5 * turn, memo={})["rechecked"] == 1, "off again: the paragraph goes at the next look"
+    gone = narrative(db, monkeypatch, fid, mode="on")
+    assert gone is not None and [s["key"] for s in gone["es"]] == ["summary", "home", "away", "h2h", "risks"]
+
+
 def test_the_voice_writes_the_chronicle_of_before_again_once_and_judges_its_own_as_what_it_is_ia540(
         db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
     """IA-540: with ``FBI_NARRATIVE_VOICE`` on, a match whose chronicle was written as before is written again at its turn, once, with
@@ -1156,7 +1225,7 @@ def test_every_chronicle_shown_is_checked_again_once_for_each_packet_ia340(
     with monkeypatch.context() as before:
         before.setattr(un, "_meeting_problem", lambda *a, **k: None)
         assert run(db, Model(wrong_meeting(ids), answer(other_ids))).counts["ok"] == 2
-    memo: dict[int, tuple[int, int]] = {}
+    memo: dict[int, tuple[int, int, str]] = {}
     at = RUN_AT + timedelta(minutes=10)
     assert un.recheck_shown(db, at=at, memo=memo) == {"rechecked": 1} and set(memo) == {other}, "the one made right is looked at once more"
     assert un.recheck_shown(db, at=at, memo=memo) == {} and set(memo) == {fid, other}
@@ -1343,7 +1412,7 @@ def test_a_worker_tells_each_story_once_in_its_life_ia537(
 
     monkeypatch.setattr(basic, "_TOLD", {})
     monkeypatch.setattr(basic, "_FAR", {})
-    note: dict[int, int] = {}
+    note: dict[int, tuple[int, str]] = {}
 
     def look(minutes: int) -> dict[str, int]:
         return dict(basic.sweep(db, at=RUN_AT + timedelta(minutes=minutes), memo=note))

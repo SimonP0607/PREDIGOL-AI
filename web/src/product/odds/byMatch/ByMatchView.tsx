@@ -395,16 +395,16 @@ function Board({
       {/* The table of a desk (C06), from a 64 rem container. */}
       <Card as="div" className="hidden overflow-hidden @[46rem]:block" data-testid="by-match-table">
         <div
-          role="row"
+          // for the eye: each price says its market, its selection and its match
+          aria-hidden
           className="grid grid-cols-[4.25rem_minmax(6.75rem,1fr)_repeat(7,4.25rem)] items-center gap-x-1.5 border-b border-border px-4 py-2.5 text-label text-subtle-foreground"
         >
-          <span role="columnheader">{t("odds.byMatch.time")}</span>
-          <span role="columnheader">{t("odds.byMatch.match")}</span>
+          <span>{t("odds.byMatch.time")}</span>
+          <span>{t("odds.byMatch.match")}</span>
           {BY_MATCH_MARKETS.flatMap((m) =>
             m.selections.map((_, i) => (
               <span
                 key={`${m.key}-${i}`}
-                role="columnheader"
                 className="whitespace-nowrap text-center text-[0.6875rem] tracking-normal"
               >
                 {columnLabel(m.key, i)}
@@ -584,7 +584,10 @@ function MatchCard({
       </header>
       {cell ? (
         <div
-          className={cn("grid gap-2", spec.selections.length === 3 ? "grid-cols-3" : "grid-cols-2")}
+          className={cn(
+            "grid gap-2 max-[339px]:gap-1.5",
+            spec.selections.length === 3 ? "grid-cols-3" : "grid-cols-2",
+          )}
         >
           {spec.selections.map((_, i) => (
             <CompactPrice
@@ -649,11 +652,9 @@ function CompactPrice({
   const parlay = useParlayLeg(leg, null, { outlier: sel?.outlier });
   if (!cell || !sel) {
     return (
-      <span
-        aria-label={t("odds.byMatch.noPrice")}
-        className="flex h-[3.25rem] items-center justify-center text-sm text-subtle-foreground"
-      >
-        —
+      <span className="flex h-[3.25rem] items-center justify-center text-sm text-subtle-foreground">
+        <span className="sr-only">{t("odds.byMatch.noPrice")}</span>
+        <span aria-hidden>—</span>
       </span>
     );
   }
@@ -670,7 +671,9 @@ function CompactPrice({
         "flex w-full flex-col rounded-control border py-1.5 transition-colors",
         // The table's tiles (sheet C06) centre the price and its bookmaker in a narrow column, so a long name
         // («Marathonbet») fits whole; a card's tiles keep their label on the left.
-        labelled ? "items-start px-2.5 text-left" : "items-center px-1 text-center",
+        labelled
+          ? "items-start px-2.5 text-left max-[339px]:px-1.5"
+          : "items-center px-1 text-center",
         inSlip
           ? "border-primary bg-primary text-primary-foreground"
           : value
@@ -689,7 +692,7 @@ function CompactPrice({
       <span
         className={cn(
           "max-w-full break-words text-micro leading-[0.875rem] [overflow-wrap:anywhere]",
-          !labelled && "text-[0.625rem] tracking-tight",
+          labelled ? "max-[339px]:tracking-tight" : "text-[0.625rem] tracking-tight",
           inSlip ? "text-primary-foreground/85" : "text-muted-foreground",
         )}
       >

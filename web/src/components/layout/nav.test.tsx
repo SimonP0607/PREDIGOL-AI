@@ -18,7 +18,7 @@ import {
 } from "@tanstack/react-router";
 import { setLocale, t } from "@/lib/i18n";
 import { BottomBar, TopNav } from "./Bars";
-import { InstallSteps, MoreList } from "./MoreSheet";
+import { AccountHeader, InstallSteps, MoreList } from "./MoreSheet";
 import {
   adminDestinations,
   adminGroupOf,
@@ -52,6 +52,20 @@ async function html(node: ReactNode, path = "/"): Promise<string> {
 function tag(out: string, testId: string): string {
   return new RegExp(`<[a-z]+[^>]*data-testid="${testId}"[^>]*>`).exec(out)?.[0] ?? "";
 }
+
+describe("the account at the head of «Más»", () => {
+  test("in the desk's menu it is one more item: the menu's role and its place in the arrows reach the link", async () => {
+    const link = tag(
+      await html(
+        <AccountHeader name="Simon" state="Al día" role="menuitem" tabIndex={-1} className="x" />,
+      ),
+      "more-account",
+    );
+    expect(link).toContain('role="menuitem"');
+    expect(link).toContain('tabindex="-1"');
+    expect(link).toContain('href="/profile"');
+  });
+});
 
 describe("five destinations", () => {
   test("Inicio, Partidos, Picks and Mis picks are the bar's four addresses - En vivo, Parlays and Cuotas are not", () => {

@@ -372,7 +372,8 @@ function Leaderboard({
           <TRow selected>
             <TD>
               <div className="text-sm">{baselineLabel(primary.baseline_key)}</div>
-              <div className="text-caption text-subtle-foreground">
+              {/* this row has its own tint: the quietest grey read at 4.1:1 on it (UX-439) */}
+              <div className="text-caption text-muted-foreground">
                 {t("research.models.leaderboard.marketBaseline")}
               </div>
             </TD>
@@ -388,7 +389,7 @@ function Leaderboard({
             <TD align="right">
               <Numeric>{dec(primary.ece, 4)}</Numeric>
             </TD>
-            <TD align="right" className="text-caption text-subtle-foreground">
+            <TD align="right" className="text-caption text-muted-foreground">
               {t("research.models.leaderboard.reference")}
             </TD>
             <TD>
@@ -538,7 +539,11 @@ function CalibrationView({ model }: { model: ModelVersionSummary }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <div>
-        <div className="h-64 w-full" aria-label={t("research.models.calibration.chartLabel")}>
+        <div
+          role="img"
+          className="h-64 w-full"
+          aria-label={t("research.models.calibration.chartLabel")}
+        >
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart margin={{ top: 8, right: 12, bottom: 24, left: 4 }}>
               <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" />
@@ -682,7 +687,7 @@ function MonthlyView({ model }: { model: ModelVersionSummary }) {
   const data = rows.map((r) => ({ month: r.key, diff: r.logloss_diff, n: r.n }));
   return (
     <div className="space-y-3">
-      <div className="h-52 w-full" aria-label={t("research.models.monthly.chartLabel")}>
+      <div role="img" className="h-52 w-full" aria-label={t("research.models.monthly.chartLabel")}>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 12, bottom: 8, left: 4 }}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" />

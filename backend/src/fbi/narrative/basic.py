@@ -449,7 +449,8 @@ or a switch, which is read when the process starts - so a worker tells each stor
 or when the story is new. After that a row of the story is all it looks for, as before: no more work at each run, and never more than
 one row stored again for a story by one worker."""
 _TOLD: Final[dict[int, set[str]]] = {}
-"""The worker's own note of the stories of each match it has told and compared with their row."""
+"""The worker's own note of the stories of each match it has told and compared with their row. IA-546: each with the moment of the
+forecast it was told beside, while the chronicle tells it - a forecast that moves is a story to tell again."""
 SECONDS: Final = 60.0
 """What one run may spend on basic chronicles; the rest waits for the next run."""
 AHEAD: Final = timedelta(hours=72)
@@ -461,8 +462,9 @@ FAR_EVERY: Final = timedelta(hours=2)
 """A match further than the model's own day (``job.AHEAD``) is looked at again every two hours, not at each packet: its market moves all day
 and its story seldom does."""
 _FAR: Final[dict[int, datetime]] = {}
-_DONE: Final[dict[int, int]] = {}
-"""The worker's own note of the packet each match was last looked at with: a match is built once for each packet."""
+_DONE: Final[dict[int, tuple[int, str]]] = {}
+"""The worker's own note of the packet each match was last looked at with: a match is built once for each packet. IA-546: and for
+each forecast, while the chronicle tells it (``job.forecast_moments``)."""
 
 
 def due(last: Mapping[str, Any] | None, verdict: job.Verdict) -> str | None:
@@ -495,7 +497,7 @@ def _again(conn: psycopg.Connection[Any], inp: job.NarrativeInput, last: Mapping
                error=None, problems=problems, written_from=last)
 
 
-def sweep(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, int] | None = None,
+def sweep(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, tuple[int, str]] | None = None,
           clock: Callable[[], float] = time.monotonic, seconds: float = SECONDS) -> Counter[str]:
     """One basic chronicle for each story: each match in a transaction of its own, a match that raises counted and never the end of
     the pass. Nothing is written for a story whose row (accepted or refused) says what the code writes of it today; IA-537: one
@@ -505,13 +507,15 @@ def sweep(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, int] |
     with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
         cur.execute(DUE_SQL, {"at": at, "until": at + AHEAD, "near": at + job.AHEAD})
         rows = cur.fetchall()
+    moved = job.forecast_moments(conn, [int(r["fixture_id"]) for r in rows], at=at)
     if memo is not None:
         for gone in set(memo) - {int(r["fixture_id"]) for r in rows}:
             del memo[gone]
             _FAR.pop(gone, None)
             _TOLD.pop(gone, None)
     for r in rows:
-        fixture_id, packet = int(r["fixture_id"]), int(r["packet_id"] or 0)
+        fixture_id = int(r["fixture_id"])
+        packet = (int(r["packet_id"] or 0), moved.get(fixture_id, ""))
         if memo is not None and memo.get(fixture_id) == packet:
             continue
         if memo is not None and r["far"] and (seen := _FAR.get(fixture_id)) is not None and at - seen < FAR_EVERY:
@@ -526,7 +530,8 @@ def sweep(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, int] |
                     with conn.cursor(row_factory=dict_row) as cur:
                         cur.execute(SHOWN_SQL, (fixture_id, STORED_AS, inp.story_hash))
                         last = cur.fetchone()
-                    if last is None or memo is None or inp.story_hash not in _TOLD.get(fixture_id, ()):
+                    story = f"{inp.story_hash}{packet[1]}"  # IA-546: the story, and the forecast told beside it
+                    if last is None or memo is None or story not in _TOLD.get(fixture_id, ()):
                         # IA-532: a story with nothing to check has no chronicle, and its row says why (once for each story)
                         verdict = told(inp) if inp.insufficient is None else job.Verdict(
                             None, [job.Problem("story", "", f"insufficient: {inp.insufficient}")], [], [])
@@ -541,7 +546,7 @@ def sweep(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, int] |
                             _again(conn, stored, last, verdict, at=at)
                             counts[f"basic_{state}"] += 1
                         if memo is not None:
-                            _TOLD.setdefault(fixture_id, set()).add(inp.story_hash)
+                            _TOLD.setdefault(fixture_id, set()).add(story)
         except Exception as exc:  # one match must never stop the others
             counts["errors"] += 1
             log.error("user_narrative.basic_failed", fixture_id=fixture_id, error=f"{type(exc).__name__}: {exc}"[:300])

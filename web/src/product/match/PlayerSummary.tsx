@@ -150,9 +150,7 @@ export function ThisMatch({
           />
         ))}
       </dl>
-      <p className="text-micro text-subtle-foreground">
-        {ts("matchsheets.playerCard.matchSource")}
-      </p>
+      <p className="text-micro text-muted-foreground">{ts("matchsheets.playerCard.matchSource")}</p>
     </section>
   );
 }
@@ -237,7 +235,7 @@ export function PlayerCard({
         <ThisMatch line={p.line} moments={p.moments} finished={p.finished} />
       ) : null}
       <section>
-        <h3 className="mb-1.5 text-label text-subtle-foreground">
+        <h3 className="mb-1.5 text-label text-muted-foreground">
           {p.competition
             ? t("match.playerCard.title", { competition: p.competition })
             : t("match.playerCard.titleGeneric")}
@@ -266,7 +264,7 @@ export function PlayerCard({
             {share ? (
               <p className="mt-1.5 text-caption tabular-nums text-muted-foreground">{share}</p>
             ) : null}
-            <p className="mt-1 text-micro text-subtle-foreground">
+            <p className="mt-1 text-micro text-muted-foreground">
               {t("match.playerCard.source", { when: formatRelative(season.observed_at) })}
             </p>
           </>

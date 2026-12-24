@@ -383,7 +383,7 @@ export function ResearchV2Panel() {
         )}
         {d && d.legacy.length > 0 ? (
           <details className="border-t border-border px-4 py-3" data-testid="research-legacy">
-            <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+            <summary className="cursor-pointer text-xs font-medium text-muted-foreground pointer-coarse:py-3.5">
               {t("research.v2.legacy.summary", { count: d.legacy.length })}
             </summary>
             <ul className="mt-2 space-y-1">
