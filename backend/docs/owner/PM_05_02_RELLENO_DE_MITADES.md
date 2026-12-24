@@ -52,5 +52,15 @@ parada), el total del día en `raw.provider_quota`, el carril en `raw.provider_e
 ## Criterios de la ficha
 
 * Relleno terminado: `plan` da `left = 0` (o solo las competiciones «cerradas» por la regla DM-13).
-* Porcentaje de éxito por competición, para publicarlo en la matriz: `report`.
+* Porcentaje de éxito por competición, publicado en la matriz: `report`, y desde BE-139 la consola de la matriz (Competiciones, detalle
+  de una competición; C-16 1.3.0, `halves`).
 * Cierre: siete noches medidas con duración y `memory.peak`, sin incidentes.
+
+## Resultado (medido el 24-dic-2026, 08:06 UTC, solo lectura)
+
+* **Terminado:** `plan` da `left = 0`. Acabó la noche del 5 al 6-dic y desde entonces solo pide lo que entra nuevo.
+* **47.843 partidos pedidos** de 87 competiciones; 44.360 traen las dos mitades (92,7 %). En 64 de las 87 el éxito es del 90 % o más; en
+  ninguna baja del 50 %.
+* **Doce noches medidas** (25-nov a 6-dic): entre 674 y 5.000 peticiones por noche, de 0,8 a 2,8 horas, con un pico de memoria de 60,7 a
+  64,3 MiB y 0 pasadas fallidas. Las que figuran `aborted` llegaron a su tope de peticiones u hora; las `interrupted`, a un despliegue: la
+  siguiente siguió donde quedó.

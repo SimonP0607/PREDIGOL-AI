@@ -22,7 +22,12 @@ import {
   matrixRow,
   type PrivateCompetition,
 } from "./availabilityMatrix";
-import { AvailabilityConsoleView, LevelBadge, MatchStates } from "./AvailabilityConsole";
+import {
+  AvailabilityConsoleView,
+  CompetitionDetail,
+  LevelBadge,
+  MatchStates,
+} from "./AvailabilityConsole";
 
 afterAll(() => setLocale("es"));
 
@@ -118,6 +123,24 @@ describe("the console", () => {
     const words = text(html(<AvailabilityConsoleView matrix={empty} />));
     expect(words).toContain("El recálculo aún no ha graduado ninguna competición.");
     expect(words).not.toContain("Competición × familia");
+  });
+
+  test("a competition says how much of its statistics by half came back (PM-05-02)", () => {
+    setLocale("es");
+    const asked = { ...base, halves: { asked: 1245, with_halves: 1200, pct: 96.4 } };
+    const line = (c: PrivateCompetition) =>
+      text(
+        html(<CompetitionDetail competition={c} />).split('data-testid="availability-halves"')[1] ??
+          "",
+      );
+    expect(line(asked)).toContain(
+      "Estadísticas por mitad: el 96,4 % de los partidos pedidos desde 2024 las trae (1200 de 1245).",
+    );
+    expect(line(base)).toContain("Estadísticas por mitad: sin pedir.");
+    setLocale("en");
+    expect(line(asked)).toContain(
+      "96.4% of the matches asked since 2024 bring them (1,200 of 1,245)",
+    );
   });
 
   test("a level is a word for a screen reader, never only a colour", () => {

@@ -4,7 +4,7 @@
  */
 import type {
   AvailabilityPrivate,
-  CompetitionAvailability,
+  CompetitionAvailabilityPrivate,
   CoverageFamily,
   CoverageLevel,
   LevelCellPrivate,
@@ -16,7 +16,7 @@ import { isMissing } from "@/lib/api/v1/types_intelligence";
 import { cellUnavailable, type UnavailableKind } from "@/product/shared/availabilityState";
 
 export type PrivateSeason = SeasonAvailability<LevelCellPrivate, MarketCellPrivate>;
-export type PrivateCompetition = CompetitionAvailability<PrivateSeason>;
+export type PrivateCompetition = CompetitionAvailabilityPrivate;
 
 /** The seven families, in the order of C-16's directory (data, then prices). */
 export const FAMILIES: readonly CoverageFamily[] = [
