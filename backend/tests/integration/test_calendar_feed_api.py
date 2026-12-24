@@ -87,7 +87,7 @@ def world(database: str) -> dict[str, int]:
         for key, (h, a, days) in {"soon": (0, 1, 2), "far": (1, 0, 300), "others": (2, 3, 3)}.items():
             ids[key] = int(scalar(conn.execute(
                 "INSERT INTO core.fixtures (provider_fixture_id, competition_season_id, home_team_id, away_team_id, kickoff_at, round, "
-                "status_short, status_group, venue_name, venue_city) VALUES (%s, %s, %s, %s, %s, 'Fecha 18', 'NS', 'scheduled', "
+                "status_short, status_group, venue_name, venue_city) VALUES (%s, %s, %s, %s, %s, 'Clausura - 18', 'NS', 'scheduled', "
                 "'Estadio Uno', 'Medellín') RETURNING id", (7784020 + len(ids), cs, teams[h], teams[a], now + timedelta(days=days)))))
         uid = scalar(conn.execute("SELECT id FROM auth.users WHERE email = %s", (READER,)))
         conn.execute("INSERT INTO customer.favorites (user_id, kind, ref_id, team_id) VALUES (%s, 'team', %s, %s)", (uid, teams[0], teams[0]))
@@ -142,6 +142,7 @@ def test_a_link_reads_the_followed_teams_fixtures_and_only_its_hash_is_kept(data
     assert f"fixture-{world['far']}@" not in body, "beyond the window"
     assert f"fixture-{world['others']}@" not in body, "a team the reader does not follow"
     assert "Club Seguido vs Club Rival" in body and READER not in body and "lectora" not in body
+    assert "DESCRIPTION:Liga Calendario (Colombia) · Clausura · Jornada 18\r\n" in body
     assert client(READER).get("/api/v1/me/calendar-feed").json()["last_read_at"] is not None
 
 

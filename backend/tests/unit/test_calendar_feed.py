@@ -55,7 +55,7 @@ def test_a_secret_never_reaches_a_log_line() -> None:
 def ev(i: int, **kw: object) -> ics.Event:
     base: dict[str, object] = {"fixture_id": 1000 + i, "kickoff_at": AT + timedelta(days=i, hours=1), "status_short": "NS",
                                "status_group": "scheduled", "home": "Atlético Nacional", "away": "Millonarios, B; \\ «x»",
-                               "competition": "Liga BetPlay DIMAYOR", "round": "Regular Season - 18", "venue": "Atanasio Girardot",
+                               "competition": "Liga BetPlay DIMAYOR", "round": "Jornada 18", "venue": "Atanasio Girardot",
                                "city": "Medellín"}
     base.update(kw)
     return ics.Event(**base)  # type: ignore[arg-type]
@@ -108,7 +108,7 @@ def test_the_file_is_valid_rfc5545_with_one_event_per_match() -> None:
     assert [x for x in lines if x.startswith("STATUS:")] == ["STATUS:CONFIRMED", "STATUS:TENTATIVE", "STATUS:CANCELLED"]
     assert "SUMMARY:Atlético Nacional vs Millonarios\\, B\\; \\\\ «x»" in lines
     assert "LOCATION:Atanasio Girardot\\, Medellín" in lines and sum(x.startswith("LOCATION:") for x in lines) == 2
-    assert "DESCRIPTION:Liga BetPlay DIMAYOR · Regular Season - 18" in lines
+    assert "DESCRIPTION:Liga BetPlay DIMAYOR · Jornada 18" in lines
     assert "X-WR-CALNAME:PrediGol · Mis equipos" in lines and "METHOD:PUBLISH" in lines
 
 
