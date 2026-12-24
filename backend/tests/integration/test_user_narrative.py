@@ -1583,7 +1583,7 @@ def test_how_the_round_is_settled_reaches_the_model_and_the_checks_ia344(
     basic_row = db.execute("SELECT content FROM ai.user_narratives WHERE fixture_id = %s AND version = %s",
                            (fid, reading_service.BASIC_NARRATIVE_VERSION)).fetchone()
     assert basic_row is not None and basic_row[0]["es"][0]["sentences"][0]["text"] == \
-        "Manchester United recibe a Liverpool en la ida de las semifinales de Premier League."
+        "Manchester United recibe a Liverpool en la ida de las semifinales de la Premier League."
 
 
 def of_competition(db: psycopg.Connection[Any], seed: Seed, *, league: int, season: int, kind: str) -> None:
