@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MatchPage } from "@/product/match/MatchPage";
-import { titled } from "@/lib/i18n/head";
+import { matchHead, matchShare } from "@/lib/share/matchShare";
 
 export const Route = createFileRoute("/matches/$fixtureId")({
   // The section (`?s=noticias`), the pick a link comes from (`?pick=45`, «Más sobre este pick») and the market «Mercados»
@@ -16,7 +16,9 @@ export const Route = createFileRoute("/matches/$fixtureId")({
       m: typeof s["m"] === "string" && s["m"].length <= 80 ? s["m"] : undefined,
     };
   },
-  head: titled("nav.matches"),
+  // The preview of its link in a chat, for whoever asks without a session (FE-013); null for a reader, and in the browser.
+  loader: ({ params }) => matchShare(params.fixtureId),
+  head: matchHead,
   component: MatchRoute,
 });
 

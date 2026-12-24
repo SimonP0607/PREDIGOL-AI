@@ -116,8 +116,11 @@ def test_nothing_runs_into_its_neighbour() -> None:
     nobody = read(card.draw(Card("", "", "", "", "", ""))).astype(int)
     left = read(card.draw(Card(LONG, "", "", "", "", ""))).astype(int)
     columns = np.flatnonzero(np.abs(left - nobody).sum(axis=(0, 2)))
-    assert columns.min() >= 50 and columns.max() <= 462
+    assert columns.min() >= 50 and columns.max() <= 425, "a name never touches the circle, whose edge is at 460 where names are written"
     assert not np.abs(left - nobody)[540:].any(), "nor on the line of the day"
+    # the line of halves ends before the day and the round, which are read over nothing (UX)
+    middle = nobody[:, 596:604].sum(axis=2)
+    assert np.ptp(middle[card.LINE_END + 4:560], axis=1).max() <= 6 < np.ptp(middle[40:90], axis=1).max()
 
 
 def test_a_line_is_cut_only_when_it_does_not_fit() -> None:

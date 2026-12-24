@@ -62,6 +62,8 @@ export interface Me {
   transparency?: boolean;
   /** The download of the published picks, CSV and JSON, with the calibration and its 95 % interval (plan PM, PM-14-08; FBI_TRANSPARENCY_EXPORT, off by default). */
   transparency_export?: boolean;
+  /** The button «Compartir» of a match, whose link carries the match's picture (plan PM, PM-14-09; FBI_SHARE_CARD, off by default). */
+  share_card?: boolean;
   /** The account still owes its welcome (plan UX, A13; FBI_ONBOARDING): /welcome after the consents. Readers only, once. */
   welcome_due?: boolean;
   /** football (the favourites) and, for a new account, about («Qué es PrediGol»). */

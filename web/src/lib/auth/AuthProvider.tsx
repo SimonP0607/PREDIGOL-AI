@@ -370,6 +370,7 @@ export function useMatchVizSwitches(): {
  * and while the API says nothing.
  */
 export function usePmReaderSwitches(): {
+  shareCard: boolean;
   competitionPage: boolean;
   competitionTables: boolean;
   directory: boolean;
@@ -382,6 +383,7 @@ export function usePmReaderSwitches(): {
 } {
   const u = useContext(AuthContext)?.user;
   return {
+    shareCard: u?.share_card === true,
     competitionPage: u?.competition_page === true,
     competitionTables: u?.competition_tables === true,
     directory: u?.competition_directory === true,

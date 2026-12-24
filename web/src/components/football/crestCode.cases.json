@@ -48,8 +48,18 @@
     },
     {
       "name": "Brasil Sub-20",
-      "code": "B20",
+      "code": "BRA",
       "hue": 118
+    },
+    {
+      "name": "Uruguay Sub-20",
+      "code": "URU",
+      "hue": 117
+    },
+    {
+      "name": "Jong PSV U21",
+      "code": "JPS",
+      "hue": 85
     },
     {
       "name": "1. FC Köln",

@@ -1,5 +1,11 @@
 {
   "back": "Partidos",
+  "share": {
+    "button": "Compartir",
+    "copied": "Enlace copiado",
+    "failed": "No se pudo copiar. El enlace del partido es {link}",
+    "aria": "Compartir este partido"
+  },
   "title": "{home} vs {away}",
   "notFound": {
     "title": "Partido no encontrado",
