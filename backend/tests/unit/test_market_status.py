@@ -15,7 +15,7 @@ import pytest
 from fbi.api.contracts.intelligence.vocab import MarketState
 from fbi.api.services import market_status as ms
 from fbi.market.rules import RULES, RULES_BY_KEY
-from fbi.odds.quote_taxonomy import EXTRACTED, spec_for
+from fbi.odds.quote_taxonomy import AMENDED, EXTRACTED, spec_for
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = ROOT / "tests" / "fixtures" / "contracts" / "market_states"
@@ -128,7 +128,8 @@ def test_a_single_house_is_never_evaluable() -> None:
 
 # ── the catalogue from the taxonomy ─────────────────────────────────────────────────────────────────────────────────
 
-def test_every_extracted_bet_is_in_exactly_one_market_and_the_five_keep_their_keys() -> None:
+def test_every_extracted_bet_is_in_exactly_one_market_and_the_five_keep_their_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FBI_CORNERS_BY_HALF", "on")  # the rule of the corners of the first half (BE-144)
     entries = ms.entries(EXTRACTED)
     seen = [b for e in entries for b in e.bet_ids]
     assert sorted(seen) == sorted(s.bet_id for s in EXTRACTED)
@@ -196,7 +197,13 @@ def test_the_snapshot_is_the_measurement_of_17_nov_judged_by_this_code(snapshot_
     if snapshot_data["measured_at"] != "2026-11-17T02:30:00Z":
         pytest.skip("the snapshot was measured again; this repetition belongs to the measurement of 17-nov")
     facts = ms.facts_from_rows(LAB_AT, json.loads(LAB_FACTS.read_text(encoding="utf-8")))
-    assert json.loads(json.dumps(ms.snapshot(facts, ms.build(facts)))) == snapshot_data
+
+    def without_later_bets(snap: dict[str, Any]) -> dict[str, Any]:
+        """A bet read since that day (BE-144) waits for its own measurement: until then its row says what was measured, parked and unpriced."""
+        return snap | {"markets": [m for m in snap["markets"] if not set(m["bet_ids"]) & set(AMENDED)]}
+
+    again = json.loads(json.dumps(ms.snapshot(facts, ms.build(facts))))
+    assert without_later_bets(again) == without_later_bets(snapshot_data)
 
 
 # ── the reader ───────────────────────────────────────────────────────────────────────────────────────────────────────

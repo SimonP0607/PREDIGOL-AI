@@ -42,6 +42,11 @@ from psycopg.rows import tuple_row
 log = structlog.get_logger(__name__)
 
 TAXONOMY_VERSION = "tax-v2"
+AMENDED: dict[int, str] = {77: "tax-v2/77"}
+"""Bets reclassified AFTER ``TAXONOMY_VERSION`` was written, each with the version its own row carries (BE-144). A new taxonomy version makes the
+extractor read every payload ever stored again (``quote_extract.EXTRACTOR_VERSION``) and rewrite its rows: right when the way of reading changes,
+wasteful when one more bet is switched on. An amended bet moves only its own row of ``market.market_definitions``, once; its prices are
+structured from then on, and the ones before stay in RAW like any other parked bet's. The next ``TAXONOMY_VERSION`` empties this table."""
 SCOPE = "prematch"
 PROVIDER = "api-football"
 
@@ -131,8 +136,11 @@ _GOALS_HALF: tuple[BetSpec, ...] = (
     _s(63, "Odd/Even - Second Half", "goals_half", "2H", "match", "odd_even", "oe", status="CANDIDATE"),
 )
 
-# Corners: full-time only. Half-time corners are priced but the provider gives no corners by half, so a price on them could
-# never be graded (the matrix says NO VIABLE); they are parked below, not lost.
+# Corners: the match, and the total of the first half (PM-05-03, BE-144). The provider does give the corners by half since the season that starts
+# in 2024 (``corners_1h@v2``, ``fbi.market.rules``). Bet 77 mixes two markets under one id: a bookmaker that quotes "Exactly 4" beside "Over 4"
+# prices a three-way line (exactly 4 loses), the others a two-way one (exactly 4 is void). Only its half lines are read ("ou_half"), where both
+# are the same bet; the whole and the quarter ones stay in RAW and in the book (``tax-v3``). The other bets on the corners of a half stay parked:
+# the provider sent none of them for the 332 matches sampled on 17-nov-2026.
 _CORNERS: tuple[BetSpec, ...] = (
     _s(45, "Corners Over Under", "corners", "FT", "match", "over_under", "ou", line=True),
     _s(55, "Corners 1x2", "corners", "FT", "match", "one_x_two", "hda"),
@@ -140,6 +148,7 @@ _CORNERS: tuple[BetSpec, ...] = (
        status="CANDIDATE"),
     _s(58, "Away Corners Over/Under", "corners", "FT", "away", "over_under", "ou", line=True,
        status="CANDIDATE"),
+    _s(77, "Total Corners (1st Half)", "corners", "1H", "match", "over_under", "ou_half", line=True, status="CANDIDATE"),
     _s(307, "Corners. Double Chance", "corners", "FT", "match", "double_chance", "dc", status="CANDIDATE"),
     _s(339, "Corners. Double Chance", "corners", "FT", "match", "double_chance", "dc", status="CANDIDATE"),
 )
@@ -189,7 +198,7 @@ _PARKED: tuple[tuple[str, str, tuple[int, ...]], ...] = (
         18, 31, 32, 37, 39, 42, 46, 48, 51, 52, 53, 62, 72, 73, 111, 112, 113, 114, 115, 116, 117, 122, 123,
         181, 184, 187, 190, 191, 194, 199, 200, 201, 202, 283, 284)),
     ("corners", "NOT_MODELABLE", (
-        56, 77, 84, 85, 125, 126, 127, 128, 130, 131, 132, 133, 134, 135, 239, 295, 338)),
+        56, 84, 85, 125, 126, 127, 128, 130, 131, 132, 133, 134, 135, 239, 295, 338)),
     ("cards", "CANDIDATE", (
         79, 81, 86, 152, 157, 159, 160, 161, 162, 203, 204, 250, 252, 299, 300, 309, 310, 342)),
     ("shots", "CANDIDATE", (78, 177, 178, 243, 244)),
@@ -286,6 +295,11 @@ def spec_for(bet_id: int, name: str = "") -> BetSpec:
                    subject=_infer_subject(name, "unclassified"), status="NOT_MODELABLE", extract=False)
 
 
+def version_of(bet_id: int) -> str:
+    """The version the row of a bet carries in ``market.market_definitions``."""
+    return AMENDED.get(bet_id, TAXONOMY_VERSION)
+
+
 def same_name(a: str, b: str) -> bool:
     return " ".join(a.split()).casefold() == " ".join(b.split()).casefold()
 
@@ -298,8 +312,8 @@ def sync_definitions(conn: psycopg.Connection, *, names: Mapping[int, str] | Non
     (bet id, name) pairs seen inside real payloads, for bets neither the taxonomy nor the catalogue knew. Nothing is deleted:
     a definition that is no longer in the taxonomy keeps its row (prices captured under it happened).
 
-    A row is rewritten only when the taxonomy changed it (``taxonomy_version``): editing a definition by hand in the
-    database survives until the version moves, which is the owner's lever for switching one bet on before a release.
+    A row is rewritten only when the taxonomy changed it (``taxonomy_version``, or the bet's own in ``AMENDED``): editing a definition by hand
+    in the database survives until the version moves, which is the owner's lever for switching one bet on before a release.
     """
     with conn.cursor(row_factory=tuple_row) as cur:
         if names is None:
@@ -310,9 +324,9 @@ def sync_definitions(conn: psycopg.Connection, *, names: Mapping[int, str] | Non
         for bet_id, name in observed:
             all_names.setdefault(int(bet_id), name)
         wanted = set(all_names) | set(_EXTRACTED_BY_ID) | set(_PARKED_INDEX)
-        cur.execute("SELECT provider_bet_id FROM market.market_definitions "
-                    "WHERE provider = %s AND scope = %s AND taxonomy_version = %s", (PROVIDER, SCOPE, TAXONOMY_VERSION))
-        current = {int(b) for (b,) in cur.fetchall()}
+        cur.execute("SELECT provider_bet_id, taxonomy_version FROM market.market_definitions WHERE provider = %s AND scope = %s",
+                    (PROVIDER, SCOPE))
+        current = {int(b) for b, version in cur.fetchall() if version == version_of(int(b))}
         for bet_id in sorted(wanted - current):
             spec = spec_for(bet_id, _EXTRACTED_BY_ID[bet_id].name if bet_id in _EXTRACTED_BY_ID
                             else all_names.get(bet_id, ""))
@@ -331,7 +345,7 @@ def sync_definitions(conn: psycopg.Connection, *, names: Mapping[int, str] | Non
                 (PROVIDER, SCOPE, spec.bet_id, spec.name or all_names.get(bet_id, "") or f"bet {bet_id}",
                  spec.family, spec.period, spec.subject, spec.kind, spec.schema, spec.has_line,
                  spec.line_is_signed, spec.away_line_negated, spec.status, spec.extract, spec.market_key,
-                 TAXONOMY_VERSION),
+                 version_of(bet_id)),
             )
         cur.execute("SELECT provider_bet_id, id FROM market.market_definitions WHERE provider = %s AND scope = %s",
                     (PROVIDER, SCOPE))

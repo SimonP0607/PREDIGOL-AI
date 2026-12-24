@@ -442,3 +442,21 @@ def test_a_competition_with_no_recent_match_is_read_again_when_the_detail_of_a_w
     # and once read, it is left alone again
     r = job.run_pass(c, now=monday + timedelta(days=1), full=False)
     assert r.seasons == 0 and r.facts == 0
+
+
+def test_a_house_that_only_prices_the_corners_of_the_first_half_is_not_a_house_of_the_corners(conn: psycopg.Connection) -> None:
+    """BE-144: the first half's total is read since then under the same family; the matrix grades the corners with the rule of the match."""
+    c = conn
+    definitions = sync_definitions(c)
+    h = payload(c)
+    kickoff = NOW - timedelta(days=1)
+    fid = match(c, season(c, competition(c, 990024), 2026), kickoff, h=h)
+    at = kickoff - timedelta(hours=3)
+    read = one(c, "INSERT INTO market.odds_extractions (payload_hash, extractor_version, provider_fixture_id, fixture_id, fetched_at, captured_at, "
+                  "stamped_by, status) VALUES (%s, 'qx-1/tax-v2', 1, %s, %s, %s, 'fetch', 'ok') RETURNING id", (h, fid, at, at))
+    for house, bets in ((7101, (45, 77)), (7102, (45,)), (7103, (77,)), (7104, (77,))):
+        book = one(c, "INSERT INTO market.bookmakers (provider_bookmaker_id, name) VALUES (%s, 'b') RETURNING id", (house,))
+        for bet in bets:
+            c.execute("INSERT INTO market.odds_quotes (fixture_id, bookmaker_id, definition_id, selection, line, odds_decimal, captured_at, "
+                      "minutes_to_ko, extraction_id) VALUES (%s, %s, %s, 'Over', 4.5, 1.9, %s, 180, %s)", (fid, book, definitions[bet], at, read))
+    assert job.measure_books(c, [fid])[fid]["corners"] == 2, "the two that price the corners of the match"

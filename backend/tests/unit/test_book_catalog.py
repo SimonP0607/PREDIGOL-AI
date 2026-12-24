@@ -87,6 +87,29 @@ def test_the_same_answer_gives_the_same_categories_and_markets_through_the_book(
     assert sum(len(catalog(new, f).markets) for f in CATALOG_FAMILIES) >= 24  # not an empty comparison
 
 
+def test_the_corners_of_the_first_half_are_a_market_of_their_own_at_half_lines() -> None:
+    """BE-144 on the provider's real answers: after the corners of each team, one market of the first half with five houses at 4.5; no whole
+    line of a house that quotes «Exactly 5» beside one that does not, through either reading. Where a match only has those three-way lines
+    (Serie A in the samples: one house, «Exactly 4») there is no such market."""
+    only_three_way = entry("serie_a")
+    same = {int(b["id"]): 1000 + int(b["id"]) for b in only_three_way["bookmakers"]}
+    for quotes in (legacy_quotes(only_three_way, same), book_quotes(only_three_way, same)):
+        assert "corners_over_under.1H.match" not in {m.key for m in catalog(quotes, "corners").markets}
+    answer = entry("premier_league")
+    ids = {int(b["id"]): 1000 + int(b["id"]) for b in answer["bookmakers"]}
+    for quotes in (legacy_quotes(answer, ids), book_quotes(answer, ids)):
+        found = {m.key: m for m in catalog(quotes, "corners").markets}
+        first = found["corners_over_under.1H.match"]
+        assert (first.period, first.subject, first.kind, first.has_line, first.bet_ids) == ("1H", "match", "over_under", True, [77])
+        assert {s.selection for s in first.selections} == {"Over", "Under"} and first.bookmakers == 5
+        assert {s.bookmakers for s in first.selections if Decimal(s.line) == Decimal("4.5")} == {5}
+        assert all(Decimal(s.line) % 1 == Decimal("0.5") for s in first.selections)
+        full = found["corners_over_under.FT.match"]
+        assert min(Decimal(s.line) for s in first.selections) < min(Decimal(s.line) for s in full.selections), "a half has fewer corners"
+        keys = list(found)
+        assert keys.index("corners_over_under.FT.away") < keys.index("corners_over_under.1H.match")
+
+
 def test_the_catalogue_structures_the_five_classic_markets_and_their_halves() -> None:
     assert {1, 4, 5, 8, 12} <= set(structured_specs())
 

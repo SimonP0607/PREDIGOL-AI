@@ -1,6 +1,6 @@
 """What every bet type the provider ACTUALLY sends is, for the odds explorer: taxonomy ``tax-v3`` (plan Cuotas, phase 2).
 
-``fbi.odds.quote_taxonomy`` (``tax-v2``) classifies the 338 pre-match bets of the catalogue and decides which 55 are structured
+``fbi.odds.quote_taxonomy`` (``tax-v2``) classifies the 338 pre-match bets of the catalogue and decides which 56 are structured
 into ``market.odds_quotes``. In 14 days (26 Oct - 8 Nov 2026, 1,703 matches, 9,926 answers) only 137 of them arrived. This module
 describes those 137 for the current-price book (``market.book_current``, ``fbi.odds.book``) and the explorer that will read it:
 
@@ -14,7 +14,7 @@ describes those 137 for the current-price book (``market.book_current``, ``fbi.o
 * ``visible``: False when the type cannot be read safely. A hidden type never enters the book; its reason says why.
 
 It is METADATA ONLY. Nothing here changes what the extractor does: ``tax-v2`` keeps deciding what is written to
-``market.odds_quotes`` (its version, its 55 ``extract`` flags and its parser are untouched), and the five classic markets keep
+``market.odds_quotes`` (its version, its ``extract`` flags and its parser are its own), and the five classic markets keep
 their pipeline. The rows of ``market.market_definitions`` are still written by ``tax-v2``; the book looks them up by bet id.
 
 HOW EVERY READER WAS VALIDATED (8 Nov 2026): the four real RAW ``/odds`` bodies of the audit (Premier League with player props,

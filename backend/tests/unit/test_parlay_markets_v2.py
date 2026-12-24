@@ -115,6 +115,25 @@ def test_a_finished_match_settles_the_leg_by_its_rule() -> None:
     assert lost.status is settlement.Status.LOSS
 
 
+def test_a_leg_on_the_corners_of_the_first_half_settles_on_the_first_half(monkeypatch: pytest.MonkeyPatch) -> None:
+    """BE-144: the same rule Mi parlay has for the match, on the half's own figures (``corners_1h@v2``, PM-05-03). While the switch of the rule is
+    off the leg has none and waits."""
+    key = "corners_over_under.1H.match"
+    outcome: dict[str, int | None] = {"corners_ft_home": 6, "corners_ft_away": 5, "corners_1h_home": 2, "corners_1h_away": 2}
+    spec = spec_for_key(key)
+    assert spec is not None and spec.bet_id == 77
+
+    def settled(selection: str, numbers: dict[str, int | None]) -> settlement.Settlement:
+        return settle_by_rule(key, selection, Decimal("4.5"), Decimal("1.9"), Decimal(1), _state(), numbers, at=KO + timedelta(hours=3))
+
+    monkeypatch.setenv("FBI_CORNERS_BY_HALF", "on")
+    assert settled("Under", outcome).status is settlement.Status.WIN, "4 in the first half, 11 in the match"
+    assert settled("Over", outcome).status is settlement.Status.LOSS
+    assert settled("Over", outcome | {"corners_1h_away": None}).status is settlement.Status.PENDING, "an unknown count is never a loss"
+    monkeypatch.delenv("FBI_CORNERS_BY_HALF")
+    assert settled("Under", outcome).status is settlement.Status.PENDING
+
+
 def test_an_unknown_count_waits_and_is_void_after_72_hours() -> None:
     outcome = {"corners_ft_home": None, "corners_ft_away": None}
     waiting = settle_by_rule("corners_over_under.FT.match", "Over", Decimal("9.5"), Decimal("1.9"), Decimal(1), _state(), outcome,

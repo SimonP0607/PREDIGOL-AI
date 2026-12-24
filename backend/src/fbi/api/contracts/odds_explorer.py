@@ -175,7 +175,7 @@ class OddsMovement(Contract):
     period: Period
     line: Decimal | None = Field(description="The line followed (the market's main line when none was asked for).")
     available: bool = Field(description="False for a type with no stored history (only the five classic markets, from "
-                                        "odds_snapshots, and the 55 extracted types, from odds_quotes, have one).")
+                                        "odds_snapshots, and the 56 extracted types, from odds_quotes, have one).")
     source: Literal["snapshots", "quotes"] | None
     series: list[OddsMovementSeries]
     bookmakers: list[OddsBookmaker]
