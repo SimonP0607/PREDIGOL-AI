@@ -42,10 +42,10 @@ def body_of(name: str, home: int, away: int) -> dict[str, Any]:
     return body
 
 
-def grade(c: psycopg.Connection, cs: int, level: str = "A") -> None:
+def grade(c: psycopg.Connection, cs: int, level: str = "A", phase: str = "todas") -> None:
     c.execute("INSERT INTO analytics.coverage_cells (competition_season_id, phase_key, datum, n_finished, n_with_data, share, level, "
-              "measured_level, rules_version, measured_at) VALUES (%s, 'todas', 'corners', 40, 40, 1, %s, %s, 'coverage-levels-v1', now())",
-              (cs, level, level))
+              "measured_level, rules_version, measured_at) VALUES (%s, %s, 'corners', 40, 40, 1, %s, %s, 'coverage-levels-v1', now())",
+              (cs, phase, level, level))
 
 
 def league(c: psycopg.Connection, n: int, *, matches: int, level: str | None = "A", start: datetime = START) -> tuple[int, int, list[int]]:
@@ -175,6 +175,27 @@ async def test_a_match_is_asked_only_once_settled_and_only_in_a_graded_competiti
     assert report.requests == 1 and fake.calls == 1
     assert count(c, "SELECT count(*) FROM core.fixture_period_asks WHERE fixture_id = %s", fids_ok[0]) == 1
     assert count(c, "SELECT count(*) FROM core.fixture_period_asks") == 1
+
+
+@pytest.mark.asyncio
+async def test_a_match_of_a_cup_goes_by_its_own_phase(conn: psycopg.Connection) -> None:
+    """The qualifying rounds leave the season of the Champions League in C; its league phase is A, and its matches are asked (BE-148). A cup whose
+    season is A or B is asked whole, and one whose phases are all C or D, not at all."""
+    c = conn
+    labels = ("2nd Qualifying Round", "League Stage - 5", "League Stage - 6", "Friendly International")
+    cups = {}
+    for n, (whole, phases) in enumerate((("C", {"previa": "D", "liga_o_grupos": "A"}), ("B", {"previa": "D", "liga_o_grupos": "A"}), ("D", {"previa": "D", "liga_o_grupos": "C"}))):
+        _, cs, fids = league(c, 60 + n, matches=len(labels), level=whole)
+        for fid, label in zip(fids, labels, strict=True):
+            c.execute("UPDATE core.fixtures SET round = %s WHERE id = %s", (label, fid))
+        for phase, level in phases.items():
+            grade(c, cs, level, phase)
+        cups[whole] = fids
+    c.commit()
+    assert ps.matches_by_phase(c) == cups["C"][1:3]
+    report = await ps.refresh_period_stats(c, FakeProvider(c), at=NOW)
+    done = {int(r[0]) for r in c.execute("SELECT fixture_id FROM core.fixture_period_asks").fetchall()}
+    assert done == {*cups["C"][1:3], *cups["B"]} and report.requests == 6
 
 
 @pytest.mark.asyncio

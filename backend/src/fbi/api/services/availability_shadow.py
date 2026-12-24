@@ -27,9 +27,10 @@ from fbi.api.services.forecast import users_may_see
 from fbi.api.services.market_probs import build as market_probs
 from fbi.api.services.market_probs import parlay_policy
 from fbi.api.services.market_status import load_catalogue
+from fbi.competitions.cup_phases import PHASE_ALL
 from fbi.coverage import resolve as resolver
 from fbi.coverage import shadow
-from fbi.coverage.job import PHASE_ALL, SHADOW_SECONDS
+from fbi.coverage.job import SHADOW_SECONDS
 
 MAX_SECONDS: Final = SHADOW_SECONDS
 BATCH: Final = 50

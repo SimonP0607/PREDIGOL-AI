@@ -52,7 +52,7 @@ from fbi.api.services.player_appearances import lifetime, season_count, season_m
 from fbi.api.services.player_matches import season_firsts
 from fbi.api.switches import profiles_on
 from fbi.catalog.scopes import FRIENDLY_LEAGUES
-from fbi.coverage.job import PHASE_PRE, cup_phases
+from fbi.competitions.cup_phases import PHASE_PRE, cup_phases
 from fbi.coverage.levels import B_SHARE
 from fbi.knowledge import season_leaders
 from fbi.people import player_sheet as ps
@@ -209,7 +209,7 @@ def position_of(raw: str | None) -> PlayerPosition | None:
 
 
 def told_share(matches: Sequence[Match], *, cup: bool, now: datetime) -> float:
-    """Of the finished matches, the share with player statistics: a cup's qualifying rounds aside (``fbi.coverage.job.cup_phases``, as C-16
+    """Of the finished matches, the share with player statistics: a cup's qualifying rounds aside (``fbi.competitions.cup_phases``, as C-16
     does), and the ones whose sheet may still be on its way (``PENDING``). 0 with none. Pure."""
     phases = cup_phases((m.id, m.round, m.kickoff_at) for m in matches) if cup else {}
     seen = [m.told for m in matches if m.finished and phases.get(m.id) != PHASE_PRE and (m.told or now - m.kickoff_at >= PENDING)]
