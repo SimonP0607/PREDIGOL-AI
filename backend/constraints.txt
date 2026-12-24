@@ -64,7 +64,6 @@ SQLAlchemy==2.1.6
 starlette==1.9.0
 statsmodels==0.15.0
 structlog==26.1.0
-tenacity==9.2.1
 typing-inspection==0.4.4
 typing_extensions==4.16.0
 tzdata==2026.5

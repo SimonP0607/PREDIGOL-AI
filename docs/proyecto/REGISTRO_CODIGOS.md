@@ -1197,6 +1197,7 @@ Estados: `abierto` · `en curso` · `hecho` · `desplegado` · `descartado`.
 | OPS-029 | Un despliegue deja de dar errores a quien está usando la página. La API falta unos 15 segundos en cada uno, y hay varios al día; quien pedía algo en ese rato recibía un error. Ahora la petición espera a la API o a la web nuevas, 30 segundos como mucho (`lb_try_duration` en el `Caddyfile`; 45 desde #999, porque el 23-dic una esperó 26,5). Medido cambiando los dos contenedores bajo carga: fallaban 36 de 160 llamadas a la API y 6 de 160 páginas; ahora, ninguna. `/health` sigue sin esperar | desplegado (22-dic-2026) | #1004 | SEG-022, OPS-028 |
 | OPS-030 | Un aviso al dueño que Telegram no contesta deja de perderse. Cada aviso se intentaba una sola vez: si en ese instante no había respuesta quedaba como fallido y nadie lo volvía a leer. Pasó tres veces, y dos eran el resumen de clientes de la mañana (27-nov y 23-dic). Ahora espera en la cola y se intenta en cada pasada, cada diez minutos, durante un día; mientras Telegram no contesta no se prueban los demás, y uno que no sale nunca no frena a los nuevos. Un rechazo (un texto o una clave que no valen) sigue siendo un fallo a la primera. La conexión se reintenta además dos veces en el acto, también para los informes semanales y los comunicados | desplegado (23-dic-2026) | #999 | SEG-023 |
 | OPS-031 | Los avisos que el servidor dice una sola vez (una copia que falló, el resumen semanal, la puerta de root) se intentan tres veces, con 10 y 30 segundos de espera, si Telegram no contesta. Los de la lista de alertas ya volvían solos cada cinco minutos | desplegado (23-dic-2026) | #1021 | OPS-030, SEG-016 |
+| OPS-033 | La imagen del backend, sin las pruebas (30 MB) ni los documentos (16 MB): nada de lo que corre los lee, salvo los catálogos del proveedor, que se quedan. `tenacity`, que nadie importa, sale de las dependencias; `starlette` y `pydantic-core`, que el código importa, se piden por su nombre. Sale del repositorio el diseño de dos servidores que `deploy/vps` sustituyó el 7-oct. `test_image_context_ops033.py` lo mantiene. Cierra de la auditoría del 18-nov H-LIM-05, H-LIM-06 y H-LIM-10, y la parte de H-LIM-07 que es de la imagen | en curso | este PR | H-LIM-05, H-LIM-06, H-LIM-07, H-LIM-10 |
 
 Todavía sin códigos asignados en el resto. Lo anterior al 3-nov-2026 se identifica por su fase: F11 (familias), S1 a S4 (seguridad), UX A1 y siguientes.
 
@@ -1212,7 +1213,7 @@ BE-136
 
 FE-011
 
-OPS-032
+OPS-034
 
 DOC-018
 
