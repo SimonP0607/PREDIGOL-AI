@@ -21,7 +21,7 @@ import { CompetitionTag, Matchup } from "@/components/football/Logos";
 import { MatchStateBadge, ResultBadge, Units } from "@/product/records/Badges";
 import { isLivePhase, matchPhaseOf } from "@/product/matches/status";
 import { ASK_BUTTON, EvBadge, Kickoff, OddsPill, ProbCompare, ShadowBadge, TAG } from "./Bits";
-import { WhyPickButton } from "@/product/picks/WhyPick";
+import { WhyPickLink } from "@/product/picks/WhyPick";
 import { PickDetailLink } from "@/product/picks/PickDetailLink";
 import { startedScore } from "@/product/picks/started";
 import { marketName, selectionLabel } from "./markets";
@@ -164,8 +164,10 @@ function StartedPickCardBody({
       </div>
 
       <div className="flex flex-wrap gap-2 px-4 pb-3">
-        <WhyPickButton
+        <WhyPickLink
           pickId={pick.pick_id}
+          fixtureId={pick.fixture_id}
+          why={pick.why}
           autoOpen={autoOpenWhy}
           className={cn(ASK_BUTTON, "flex-none")}
         />

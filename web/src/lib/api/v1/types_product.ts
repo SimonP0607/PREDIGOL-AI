@@ -67,6 +67,23 @@ export interface CompetitionBadge {
   flag_url: string | null;
 }
 
+/** UX-431: one sentence of a pick's whole justification, as the chronicle carries its own. */
+export interface PickArgument {
+  es: string;
+  en: string;
+  refs?: string[];
+  /** Whether it speaks for the pick or says what can go wrong. */
+  side: "for" | "against";
+}
+
+/** UX-431 (láminas P22): everything behind a pick, written before its match and never changed after kick-off. */
+export interface PickArguments {
+  /** The moment of the data it was written with. */
+  data_at?: Iso | null;
+  /** The first is the card's sentence. */
+  sentences: PickArgument[];
+}
+
 /** IA-270 (C-01, C-18): the pick's short why, from its explanation kept before the match: at most two sentences, never the distance to the market. */
 export interface PickWhy {
   verdict: "explicable" | "en_conflicto" | "sin_respaldo" | null;
@@ -77,6 +94,10 @@ export interface PickWhy {
   against?: boolean;
   /** IA-296: no usable statistics behind it (the pick stays; its why says so). */
   no_statistics?: boolean;
+  /** UX-431: it has a whole justification, and its match tells it. */
+  has_full?: boolean;
+  /** UX-431: the whole justification, only in the answer of one match; absent until Intelligence writes it. */
+  full?: PickArguments | null;
 }
 
 /** IA-276 (C-21): one piece of news of the pick's match and what it says to the selection (PrediGol's own sentence, never a source's text). */
@@ -184,6 +205,8 @@ export interface StartedPick {
   user_status?: UserStatus;
   status_reason?: StatusReason;
   context_pending?: boolean;
+  /** UX-431 (FBI_PICK_WHY): its why as it was kept before kick-off. */
+  why?: PickWhy | null;
   /** Intelligence's last decision before kick-off, while the board reads it; `p_model`, `edge` and `ev` use its calibrated p. */
   decision?: PickDecision | null;
 }

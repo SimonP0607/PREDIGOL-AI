@@ -156,10 +156,11 @@ def card(r: Row, verdict: Leg | Reject, moment: datetime, cfg: GateConfig, *, ap
     )
 
 
-def _with_why(conn: Conn, all_cards: list[PickCard], *, owner: bool) -> tuple[list[PickCard], int | None]:
+def _with_why(conn: Conn, all_cards: list[PickCard], *, owner: bool, match: bool = False) -> tuple[list[PickCard], int | None]:
     """IA-270 (C-01, C-18): each card with its short why and the news of its match, and the rule «without a why there is no pick» - by
     ``FBI_PICK_WHY``. Returns the cards and how many have no football fact in their favour (taken out with ``on``, only counted in
-    ``shadow``; None when off). IA-277: in ``shadow`` only the owner's preview (``owner``) is touched; a reader's card stays as it was."""
+    ``shadow``; None when off). IA-277: in ``shadow`` only the owner's preview (``owner``) is touched; a reader's card stays as it was.
+    UX-431: the answer of one ``match`` carries the whole justification; a list, the mark that there is one (``pick_why.told``)."""
     word = pick_why.mode()
     if word == "off" or not all_cards:
         return all_cards, None if word == "off" else 0
@@ -167,13 +168,24 @@ def _with_why(conn: Conn, all_cards: list[PickCard], *, owner: bool) -> tuple[li
         return all_cards, None
     known = pick_why.kept(conn, ((c.pick_id, c.fixture_id, c.market_key, c.selection, c.line) for c in all_cards))
     news = pick_why.news_of(conn, (c.fixture_id for c in all_cards), at=clock_now())
-    out = [c.model_copy(update={"why": PickWhy(**known.get(c.pick_id, {"verdict": None})),
+    out = [c.model_copy(update={"why": PickWhy(**pick_why.told(known.get(c.pick_id), match=match)),
                                 "news": [PickNews(**n) for n in pick_why.linked(c.market_key, c.selection, news.get(c.fixture_id, []), card=True)]})
            for c in all_cards]
     fallen = sum(1 for c in out if pick_why.falls(known.get(c.pick_id)))
     if word == "on":
         out = [c for c in out if not pick_why.falls(known.get(c.pick_id))]
     return out, fallen
+
+
+def _started_why(conn: Conn, started: list[StartedPick], *, owner: bool, match: bool = False) -> list[StartedPick]:
+    """UX-431: the picks after kick-off with the why kept before it, as their cards had it (``FBI_PICK_WHY``: nothing while off, only the
+    owner's preview in shadow): whole in the answer of one ``match``. A pick is never taken out here: it was already published."""
+    word = pick_why.mode()
+    if word == "off" or (word == "shadow" and not owner) or not started:
+        return started
+    known = pick_why.kept(conn, ((p.pick_id, p.fixture_id, p.market_key, p.selection, p.line) for p in started))
+    return [p.model_copy(update={"why": PickWhy(**pick_why.told(known[p.pick_id], match=match))}) if p.pick_id in known else p
+            for p in started]
 
 
 def _owner_only_plausibility(all_cards: list[PickCard], *, owner: bool) -> list[PickCard]:
@@ -300,6 +312,7 @@ def picks_board(conn: Conn, *, include_shadow: bool, competition_id: int | None,
         conn, now=moment, since=started_since(moment), include_shadow=include_shadow, fixture_id=fixture_id)
         if (competition_id is None or int(r["competition_id"]) == competition_id)
         and (market is None or r["market_key"] == market)], moment, include_shadow=include_shadow)
+    started = _started_why(conn, started, owner=include_shadow, match=fixture_id is not None)
     competitions = {int(r["competition_id"]): _competition(r) for r in rows}
     markets = sorted({r["market_key"] for r in rows})
     kept = [r for r in rows
@@ -310,7 +323,8 @@ def picks_board(conn: Conn, *, include_shadow: bool, competition_id: int | None,
     applied = pick_status.applied_now(conn, (int(r["fixture_id"]) for r in kept), at=moment)
     kept, from_intelligence = _read_intelligence(conn, kept, moment)
     all_cards = cards(kept, moment, cfg, applied=applied)
-    all_cards, without_why = _with_why(conn, _owner_only_plausibility(all_cards, owner=include_shadow), owner=include_shadow)
+    all_cards, without_why = _with_why(conn, _owner_only_plausibility(all_cards, owner=include_shadow), owner=include_shadow,
+                                       match=fixture_id is not None)
     # A list and one match (its Picks tab) alike show a reader the RECOMMENDED picks only (UX-002, «solo verde»), and the Top 5
     # is always such a list; the owner's preview shows every pick with its state.
     shown = listed(all_cards, include_shadow=include_shadow)
@@ -340,7 +354,7 @@ def started_board(conn: Conn, *, include_shadow: bool, at: datetime | None = Non
     itself, apart from the list of the matches still to come (REVIEW 11 Oct 2026, point 14)."""
     moment = at or clock_now()
     rows = repo.started_picks(conn, now=moment, since=started_since(moment), include_shadow=include_shadow)
-    return listing(started_picks(conn, rows, moment, include_shadow=include_shadow),
+    return listing(_started_why(conn, started_picks(conn, rows, moment, include_shadow=include_shadow), owner=include_shadow),
                    empty_reason="no_shadow_picks" if include_shadow else "no_started_picks")
 
 

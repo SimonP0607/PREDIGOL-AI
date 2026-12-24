@@ -25,6 +25,7 @@ export function Carousel({
   className,
   single = false,
   stretch = false,
+  onView,
 }: {
   /** What the strip holds, for assistive technology and the counter: «Picks del partido». */
   label: string;
@@ -36,12 +37,18 @@ export function Carousel({
   single?: boolean;
   /** Every slide as tall as the tallest one (the Match Center's pick band, lámina P13): no card hangs short of its row. */
   stretch?: boolean;
+  /** Told, from the real measure, which slides are in view: the first and the last (UX-431: the text under the band follows the card). */
+  onView?: ((first: number, last: number) => void) | undefined;
 }) {
   const slides = Children.toArray(children);
   const count = slides.length;
   const id = useId();
   const strip = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ first: 0, last: Math.min(count, 1) - 1 });
+  const seen = useRef(onView);
+  useEffect(() => {
+    seen.current = onView;
+  }, [onView]);
 
   const measure = useCallback(() => {
     const el = strip.current;
@@ -50,6 +57,7 @@ export function Carousel({
     const step = slide.offsetWidth + gapOf(el);
     const next = visibleSlides(el.scrollLeft, el.clientWidth, step, count);
     setView((v) => (v.first === next.first && v.last === next.last ? v : next));
+    seen.current?.(next.first, next.last);
   }, [count]);
 
   useEffect(() => {
