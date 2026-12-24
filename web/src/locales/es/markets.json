@@ -25,7 +25,9 @@
     },
     "OU": {
       "Over": "Más de {line} goles",
-      "Under": "Menos de {line} goles"
+      "Under": "Menos de {line} goles",
+      "OverOne": "Más de 1 gol",
+      "UnderOne": "Menos de 1 gol"
     },
     "BTTS": {
       "Yes": "Ambos marcan: Sí",

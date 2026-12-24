@@ -76,7 +76,9 @@ export function selectionLabel(
     const word = catalogueWord(q.selection, vars.home, vars.away);
     return line ? `${word} ${line}` : word;
   }
-  const key = `markets.${short ? "selectionShort" : "selection"}.${q.market_key}.${q.selection}`;
+  // «Menos de 1 gol», not «1 goles» (UX-437)
+  const one = !short && q.market_key === "OU" && toNumber(q.line) === 1 ? "One" : "";
+  const key = `markets.${short ? "selectionShort" : "selection"}.${q.market_key}.${q.selection}${one}`;
   const fallback = line ? `${q.selection} ${line}` : q.selection;
   return translateOr(key, fallback, vars);
 }
