@@ -23,7 +23,7 @@ import pytest
 from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
 
-from fbi.ai import user_budget
+from fbi.ai import market_form, user_budget
 from fbi.ai.config import AiSettings, TierModel
 from fbi.ai.providers.base import JsonRequest, LlmResult, LlmUsage, ProviderError
 from fbi.ai.usage import budget, shared
@@ -985,26 +985,28 @@ def test_a_competition_the_provider_gives_no_absences_of_has_no_report_ia533(
 
 def test_the_markets_to_watch_are_a_paragraph_only_with_their_switch_ia535(
         db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
-    """IA-535: what the two sides' last ten matches have in common in a market's own terms is a fact of the story no model is sent;
-    with ``FBI_NARRATIVE_MARKETS`` off - as it is until the owner approves the sample - the chronicle is the one of before. On, the
-    chronicle a reader was shown is judged again at the job's next run and gains the paragraph, before the risks, with no call; the
-    API serves it; and off again, it goes."""
+    """IA-535, IA-538: in how many of each side's last matches a market went one way, and what is usual in the match's competition,
+    are facts of the story no model is sent; with ``FBI_NARRATIVE_MARKETS`` off the chronicle is the one of before. On, the chronicle a
+    reader was shown is judged again at the job's next run and gains the paragraph, before the risks, with no call; the API serves it."""
     fid, _, ids = match(db, world, seed)
     row = db.execute("SELECT content->'dossier' FROM ai.match_packets WHERE fixture_id = %s ORDER BY as_of DESC, id DESC LIMIT 1", (fid,)).fetchone()
     assert row is not None
     teams = {side: {**row[0]["teams"][side], "all": {**row[0]["teams"][side]["all"], "n": 10, "over_2_5": 8 if side == "home" else 7,
                                                      "btts": 5}} for side in ("home", "away")}
-    newer_packet(db, fid, 5, dossier={**row[0], "teams": teams})
-    counted = market_patterns.PatternsFile.model_validate({
-        "version": "market-patterns/1", "measured_on": (AT - timedelta(days=30)).date(), "since": "2024-07-01",
-        "goals": {"every": {"matches": 80000, "positive": 41600}, "many": {"matches": 6000, "positive": 3720}, "few": {"matches": 4000, "positive": 1560}},
-        "btts": {"every": {"matches": 80000, "positive": 42400}, "many": {"matches": 5000, "positive": 2950}, "few": {"matches": 2400, "positive": 1080}}})
+    newer_packet(db, fid, 4, dossier={**row[0], "teams": teams})
+    before = un.build_input(db, fid, at=RUN_AT)
+    assert not isinstance(before, str) and not [f for f in before.facts if f.ref.startswith("P:markets")], \
+        "a packet built before it said what is usual in its competition: nothing of the markets until the next one"
+    newer_packet(db, fid, 5, dossier={**row[0], "teams": teams},
+                 market_form={"v": market_form.VERSION, "days": 365, "league": {"n": 310, "over_2_5": 177, "btts": 155}})
+    counted = market_patterns.load().model_copy(update={"measured_on": (AT - timedelta(days=30)).date()})  # counted a month before
     monkeypatch.setattr(market_patterns, "load", lambda path=market_patterns.PATTERNS_FILE: counted)
     monkeypatch.delenv(reading_service.MARKETS_SWITCH, raising=False)
     inp = un.build_input(db, fid, at=RUN_AT)
     assert not isinstance(inp, str)
-    assert [(f.ref, f.params["way"], f.params["home"], f.params["away"]) for f in inp.facts if f.code == story_service.MARKET_CODE] == [
-        ("P:markets.goals", "many", 8, 7)], "a fact of the story, whatever the switch says"
+    assert [(f.ref, f.params.get("way"), f.params["home"], f.params["away"], f.params["level"]) for f in inp.facts
+            if f.code == story_service.MARKET_CODE] == [("P:markets.goals", "many", 8, 7, 55), ("P:markets.btts", None, 5, 5, 50)], \
+        "facts of the story, whatever the switch says"
     assert run(db, Model(answer(ids))).counts["ok"] == 1
     off = narrative(db, monkeypatch, fid, mode="on")
     assert off is not None and [s["key"] for s in off["es"]] == ["summary", "home", "away", "h2h", "risks"], "off: the chronicle of before"
@@ -1018,12 +1020,15 @@ def test_the_markets_to_watch_are_a_paragraph_only_with_their_switch_ia535(
     assert shown is not None and [s["key"] for s in shown["es"]] == ["summary", "home", "away", "h2h", "markets", "risks"]
     assert [s["key"] for s in shown["en"]] == [s["key"] for s in shown["es"]]
     assert [x["text"] for x in shown["es"][4]["sentences"]] == [
-        "En 8 de los últimos 10 partidos de Manchester United y en 7 de los últimos 10 de Liverpool hubo más de 2,5 goles.",
-        "Desde julio de 2024, en los partidos cuyos dos equipos llegaban así, hubo más de 2,5 goles 62 de cada 100 veces (6.000 partidos); en un "
-        "partido cualquiera, 52 de cada 100.",
-        "Son recuentos de partidos ya jugados, de cualquier competición y a los 90 minutos: no son un pronóstico de PrediGol ni dicen que una "
-        "cuota tenga valor."]
-    assert all(x["refs"] == ["P:markets.goals"] for x in shown["es"][4]["sentences"])
+        "Más de 2,5 goles: pasó en 8 de los últimos 10 partidos de Manchester United y en 7 de los últimos 10 de Liverpool; en esta "
+        "competición, en 57 de cada 100 partidos de los últimos 12 meses.",
+        "En competiciones donde eso es igual de frecuente, cuando los dos equipos de un partido llegaban así pasó en 62 de cada 100 partidos "
+        "(1.878 partidos desde julio de 2024), frente a 57 de cada 100 en el conjunto de sus partidos.",
+        "Marcan los dos equipos: pasó en 5 de los últimos 10 partidos de Manchester United y en 5 de los últimos 10 de Liverpool; en esta "
+        "competición, en 50 de cada 100.",
+        "Son recuentos de partidos ya jugados, a los 90 minutos: no son un pronóstico de PrediGol ni dicen que una cuota tenga valor."]
+    assert [x["refs"] for x in shown["es"][4]["sentences"]] == [["P:markets.goals"], ["P:markets.goals"], ["P:markets.btts"],
+                                                               ["P:markets.goals", "P:markets.btts"]]
     assert [s["sentences"] for s in shown["es"] if s["key"] != "markets"] == [s["sentences"] for s in off["es"]], "nothing else moves"
     assert count(db, "ai.user_usage") == spent, "no call, nothing paid"
     assert run(db, Model(), later=3 * turn).counts == {"due": 0}, "judged again, it stands"
