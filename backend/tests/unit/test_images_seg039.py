@@ -389,6 +389,14 @@ def _files(root: Path) -> set[str]:
 
 
 def test_a_pass_brings_what_is_missing_in_its_order_and_two_a_second(tmp_path: Path, provider: Provider, one_pass: Pass) -> None:
+    before = os.umask(0)  # as a container may have it
+    try:
+        _brings(tmp_path, provider, one_pass)
+    finally:
+        os.umask(before)
+
+
+def _brings(tmp_path: Path, provider: Provider, one_pass: Pass) -> None:
     provider.has = {"football/teams/33.png": _png(), "football/players/7.png": _jpeg(JFIF, TABLES, SIZE, SCAN), "flags/es.svg": FLAG, "football/leagues/2.png": b"<html>"}
     done = one_pass((0, [Address("flags", "es"), Address("leagues", "2")]), (1, _teams(33, 34)), (5, [Address("players", "7")]))
     assert provider.paths() == ["flags/es.svg", "football/leagues/2.png", "football/teams/33.png", "football/teams/34.png", "football/players/7.png"]
@@ -411,6 +419,7 @@ def test_when_its_time_comes_it_asks_only_whether_it_has_changed(tmp_path: Path,
     done = one_pass(after=book.AGAIN["teams"])
     (path, headers), = provider.asked
     assert path == "football/teams/33.png" and headers["if-none-match"].startswith('"') and headers["if-modified-since"] and (done.same, done.saved) == (1, 0)
+    assert headers["user-agent"] == "PrediGol" and headers["accept-encoding"] == "identity"
     provider.has["football/teams/33.png"] = _jpeg(JFIF, TABLES, SIZE, SCAN)
     done = one_pass(after=book.AGAIN["teams"])
     assert done.saved == 1 and _files(tmp_path) == {"football/teams/33.jpg"}, "the new crest is a JPEG: the old one goes"
@@ -467,8 +476,9 @@ def test_the_first_too_many_ends_the_pass_and_it_rests(provider: Provider, one_p
     assert provider.paths() == ["football/teams/1.png", "football/teams/2.png"] and str(status) in (done.error or "") and done.left == 2
     provider.has["football/teams/2.png"] = _png()
     early = one_pass(after=rests - 30)
-    assert early.asked == 0 and early.error and provider.paths() == []
-    assert one_pass(after=40).saved == 2
+    assert early.asked == 0 and early.resting and early.error is None and provider.paths() == [], "said once: it is not a failure of every half hour"
+    late = one_pass(after=40)
+    assert late.saved == 2 and not late.resting
 
 
 def test_a_provider_that_does_not_answer_is_left_alone(provider: Provider, one_pass: Pass) -> None:
@@ -581,7 +591,7 @@ def test_the_script_writes_its_row_when_it_asked_for_something(script: Any, monk
         raise OSError(28, "No space left on device")
 
     monkeypatch.setattr(mirror, "run", breaks)
-    assert script.run_once() == 1 and "No space left" in _said(capsys)["failed"]
+    assert script.run_once() == 1 and "No space left" in _said(capsys)["error"] and _Ledger.rows[2]["status"] == "failed"
 
 
 def test_the_script_says_why_it_did_nothing(script: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:

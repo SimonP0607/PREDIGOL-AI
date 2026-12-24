@@ -42,7 +42,8 @@ GONE_AFTER: Final = 5
 """How many times in a row the provider must say that a picture we have is no longer there before it leaves the pages: about a day and a half (``book.FIRST_WAIT``)."""
 FREE: Final = 15 * 1024**3
 """Nothing is written with less than this free: the database is on the same disk."""
-HEADERS: Final = {"User-Agent": "PrediGol", "Accept": "image/png, image/jpeg, image/svg+xml"}
+HEADERS: Final = {"User-Agent": "PrediGol", "Accept": "image/png, image/jpeg, image/svg+xml", "Accept-Encoding": "identity"}
+"""As they are, and not packed: a picture is already, and what is counted while it comes (``picture.MAX_BYTES``) is what there is."""
 
 TURNS: Final[tuple[tuple[int, str], ...]] = (
     (0, "SELECT logo_url FROM core.competitions UNION SELECT flag_url FROM core.competitions UNION SELECT flag_url FROM core.countries"),
@@ -86,6 +87,7 @@ class Report:
     left_shown: int = 0
     seconds: float = 0.0
     error: str | None = None
+    resting: bool = False
     kinds: dict[str, dict[str, int]] = field(default_factory=dict)
 
     def as_json(self) -> dict[str, Any]:
@@ -97,6 +99,7 @@ def wanted(connect: Callable[[], psycopg.Connection[Any]]) -> Iterator[tuple[int
     with connect() as conn:
         for turn, query in TURNS:
             with conn.cursor(name="images") as rows:
+                rows.itersize = 10_000
                 yield turn, (a for (url,) in rows.execute(query) if (a := parse(url)) is not None)
 
 
@@ -105,8 +108,8 @@ class Shelf:
 
     def __init__(self, root: Path) -> None:
         self.files, self._new = root / "files", root / "new"
-        for folder in (self.files, self._new, *(self.files / _folder(kind) for kind in KINDS)):
-            folder.mkdir(mode=0o755, parents=True, exist_ok=True)
+        for folder in (root, self.files, self._new, self.files / "football", *(self.files / _folder(kind) for kind in KINDS)):
+            folder.mkdir(mode=0o755, exist_ok=True)
         for left in self._new.iterdir():  # of a pass that was cut
             left.unlink()
 
@@ -198,7 +201,7 @@ def run(root: Path, wants: Iterable[tuple[int, Iterable[Address]]], *, client: h
             report.new += book.want(turn, addresses)
         book.lost(shelf.names())
         if book.rest_until() > clock():
-            report.error = "el proveedor pidió parar: aún no es la hora"
+            report.resting = True
         elif shutil.disk_usage(root).free < FREE:
             report.error = "queda poco disco: no se guarda nada más"
         else:
@@ -244,11 +247,14 @@ def alone(root: Path) -> Iterator[bool]:
     """One pass at a time, whoever started it: False when another one is on it."""
     import fcntl
 
-    root.mkdir(mode=0o755, parents=True, exist_ok=True)
-    with open(root / "lock", "w", encoding="ascii") as fh:
+    root.mkdir(mode=0o755, exist_ok=True)
+    lock = os.open(root / "lock", os.O_RDWR | os.O_CREAT, 0o644)
+    try:
         try:
-            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             yield False
-            return
-        yield True
+        else:
+            yield True
+    finally:
+        os.close(lock)

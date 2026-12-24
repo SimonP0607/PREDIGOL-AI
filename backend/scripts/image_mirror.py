@@ -5,12 +5,12 @@
 
 The worker starts ``run`` every half hour (``apps.worker.scheduler._image_mirror_now``) while ``FBI_IMAGE_MIRROR`` is on. It runs here and not inside the worker (PM-13-05), with a cap
 on its memory, the first to be killed and the last in line for the processor. One at a time: a second one says so and leaves. What it did is one row of the ledger
-(``raw.ingestion_runs``, job ``image_mirror``), written when it ends and only when it asked for something: the pass that a release cuts leaves none, and the next one goes on from
-the last image. Nothing else is written in the database.
+(``raw.ingestion_runs``, job ``image_mirror``), written when it ends and only when it asked for something or something went wrong: the pass that a release cuts leaves none, and
+the next one goes on from the last image. Nothing else is written in the database.
 
 ``left_shown`` is what is left of the images that a reader meets without looking for them; ``left``, of all. To begin again from nothing, empty the folder.
 
-Exit 0 when the pass ran, 1 when it failed or had to stop, 2 when the switch is off or there is no folder."""
+Exit 0 when the pass ran (``resting``: the provider asked for a rest and it is not over), 1 when it failed or had to stop, 2 when the switch is off or there is no folder."""
 
 from __future__ import annotations
 
@@ -43,18 +43,17 @@ def run_once(*, max_seconds: float | None = None) -> int:
         if not mine:
             _print({"skipped": "ya_hay_una_pasada"})
             return 0
-        started = now()
+        started, report = now(), mirror.Report()
         try:
             report = mirror.run(root, mirror.wanted(_connect), max_seconds=mirror.MAX_SECONDS if max_seconds is None else max_seconds)
-            if report.asked or report.error:
-                with _connect() as conn:
-                    ledger = RunLedger(conn)
-                    run_id = ledger.open(mirror.JOB, scheduled_for=started, params={**report.as_json(), "memory_peak_mib": peak_mib()})
-                    ledger.close(run_id, RunCounters(rows_inserted=report.saved, errors=[report.error] if report.error else []))
         except Exception as exc:
-            _print({"failed": f"{type(exc).__name__}: {exc}"[:300], "memory_peak_mib": peak_mib()})
-            return 1
-    _print({**report.as_json(), "memory_peak_mib": peak_mib()})
+            report.error = f"{type(exc).__name__}: {exc}"[:300]
+        done = {**report.as_json(), "memory_peak_mib": peak_mib()}
+        _print(done)
+        if report.asked or report.error:
+            with _connect() as conn:
+                ledger = RunLedger(conn)
+                ledger.close(ledger.open(mirror.JOB, scheduled_for=started, params=done), RunCounters(rows_inserted=report.saved, errors=[report.error] if report.error else []))
     return 1 if report.error else 0
 
 
