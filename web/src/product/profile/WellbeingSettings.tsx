@@ -18,6 +18,9 @@ const PAUSES = [1, 7, 30] as const;
 type Days = (typeof PAUSES)[number];
 const DAY_MS = 86_400_000;
 
+/** The question comes out from under a phone's bar, once, when it appears (one function, so a redraw does not repeat it). */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "nearest" });
+
 /** The choices, or nothing while the owner has not opened them. */
 export function WellbeingSettings() {
   return useWellbeing().available ? <WellbeingForm /> : null;
@@ -111,9 +114,10 @@ function WellbeingForm() {
         </div>
         {asked ? (
           <div
+            ref={intoView}
             role="group"
             aria-label={t(paused ? "wellbeing.extend" : "wellbeing.start", { count: asked.days })}
-            className="space-y-3 rounded-lg border border-border bg-elevated/50 p-3"
+            className="scroll-mb-28 space-y-3 rounded-lg border border-border bg-elevated/50 p-3 lg:scroll-mb-6"
             data-testid="wellbeing-confirm"
           >
             <p role="status" className="text-sm">

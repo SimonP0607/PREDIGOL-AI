@@ -147,6 +147,8 @@ export interface Me {
   trend_builder?: boolean;
   /** The section «Jugadores» beside «Equipos»: search, leaders in total and per 90, from GET /competitions/{id}/player-leaders (módulo Jugadores, fase 3; lámina J01, approved by the owner on 18-dic-2026) (FBI_PLAYERS_HUB, off by default). */
   players_hub?: boolean;
+  /** A calendar of the followed teams' matches by a secret link, in Perfil > Tu fútbol (plan PM, PM-14-06; FBI_CALENDAR_FEED, off by default). */
+  calendar_feed?: boolean;
   /** The data layers of the line-up pitch (plan PM, PM-10-04, lámina I02; FBI_LINEUP_LAYERS, off by default). */
   lineup_layers?: boolean;
   /** The Match Center adapted to the coverage of C-16: tabs and blocks by level (plan PM, PM-14-02; FBI_MATCH_COVERAGE, off). */

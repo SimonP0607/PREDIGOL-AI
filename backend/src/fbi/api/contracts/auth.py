@@ -173,6 +173,7 @@ class Me(Contract):
     stakes: bool = Field(default=False, description="Variable units on picks, parlays, Mis picks and Transparencia (plan de correcciones UX, AP-K07, decision D3) (FBI_STAKES, off by default).")
     trend_builder: bool = Field(default=False, description="The parlay builder «Por tendencias» (plan de correcciones UX, AP-L02, decision D7) (FBI_TREND_BUILDER, off by default).")
     players_hub: bool = Field(default=False, description="The section «Jugadores» beside «Equipos»: search, leaders in total and per 90, from GET /competitions/{id}/player-leaders (módulo Jugadores, fase 3; lámina J01, approved by the owner on 18-dic-2026) (FBI_PLAYERS_HUB, off by default).")
+    calendar_feed: bool = Field(default=False, description="A calendar of the followed teams' matches by a secret link, made in Perfil > Tu fútbol, from /me/calendar-feed (plan PM, PM-14-06; FBI_CALENDAR_FEED, off by default).")
     transparency_export: bool = Field(default=False, description="The download of the published picks (CSV and JSON, with the calibration and its uncertainty) in «Cómo le va a PrediGol» (plan PM, PM-14-08; FBI_TRANSPARENCY_EXPORT, off by default; it needs the page open).")
     matrix_modules: MatrixModules = Field(default_factory=MatrixModules, description=(
         "What Cuotas, Picks, Noticias and Mi parlay do with C-16 (plan PM, PM-14-04; FBI_MATRIX_ODDS, FBI_MATRIX_PICKS, FBI_MATRIX_NEWS, "

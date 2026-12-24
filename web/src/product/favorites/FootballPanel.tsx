@@ -15,6 +15,7 @@ import { t } from "@/lib/i18n";
 import { useNoPrices, useUxFixSwitches } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import { ErrorState, SkeletonCards } from "@/product/shared/States";
+import { CalendarFeed } from "./CalendarFeed";
 import { FavoritesPicker } from "./FavoritesPicker";
 import { trackChanges } from "./analytics";
 import { beforeOf, bodyOf, changes, choiceOf, limitsOf, withBooks, type Choice } from "./model";
@@ -172,6 +173,8 @@ export function FootballPanel() {
       const { added, removed } = changes(beforeOf(view), choiceOf(next));
       trackChanges({ added, removed });
       qc.setQueryData(live.favorites.queryKey, next);
+      // the calendar carries the followed teams, and is offered from the first one
+      void qc.invalidateQueries({ queryKey: live.calendarFeed.queryKey });
       void qc.invalidateQueries({ queryKey: ["v1", "today"] });
       void qc.invalidateQueries({ queryKey: ["me", "account"] });
       void qc.invalidateQueries({ queryKey: ["me", "personal"] });
@@ -246,6 +249,8 @@ export function FootballPanel() {
             <Pencil aria-hidden className="h-4 w-4" />
             {view.suggested ? t("onboarding.panel.choose") : t("onboarding.panel.edit")}
           </button>
+          {/* the followed teams' matches in the reader's own calendar (PM-14-06; FBI_CALENDAR_FEED) */}
+          <CalendarFeed />
         </div>
       )}
     </div>
