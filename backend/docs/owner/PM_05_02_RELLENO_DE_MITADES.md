@@ -51,7 +51,7 @@ parada), el total del día en `raw.provider_quota`, el carril en `raw.provider_e
 
 ## Criterios de la ficha
 
-* Relleno terminado: `plan` da `left = 0` (o solo las competiciones «cerradas» por la regla DM-13).
+* Relleno terminado: `plan` da `left = 0` (o solo las temporadas «cerradas» por la regla DM-13).
 * Porcentaje de éxito por competición, publicado en la matriz: `report`, y desde BE-139 la consola de la matriz (Competiciones, detalle
   de una competición; C-16 1.3.0, `halves`).
 * Cierre: siete noches medidas con duración y `memory.peak`, sin incidentes.
@@ -64,3 +64,18 @@ parada), el total del día en `raw.provider_quota`, el carril en `raw.provider_e
 * **Doce noches medidas** (25-nov a 6-dic): entre 674 y 5.000 peticiones por noche, de 0,8 a 2,8 horas, con un pico de memoria de 60,7 a
   64,3 MiB y 0 pasadas fallidas. Las que figuran `aborted` llegaron a su tope de peticiones u hora; las `interrupted`, a un despliegue: la
   siguiente siguió donde quedó.
+
+## Corrección (BE-143, 24-dic-2026)
+
+El `left = 0` de arriba escondía un fallo de la propia regla. El 90 % se medía sobre **todos** los partidos pedidos de una competición, y el
+relleno pide desde el 1-ene-2024, es decir, también la segunda mitad de la temporada 2023, de la que casi ninguna liga tiene las mitades (0 de
+100 en la Premier League, 0 de 101 en La Liga, 0 de 150 en el Championship). Esos ceros bajaron del 90 % la cuota de 47 competiciones cuyas
+temporadas 2024, 2025 y 2026 las traen casi enteras (380 de 380). Desde el 6-dic la regla las daba por «cerradas», con dos consecuencias:
+
+* sus partidos nuevos dejaron de pedirse: de 148 peticiones el sábado 28-nov a 11 el sábado 19-dic;
+* el Match Center dejó de enseñar en ellas «1.er tiempo · 2.º tiempo».
+
+Desde BE-143 cada **temporada** se decide con sus propios partidos, con la misma regla (90 % de al menos 5, sin rebaja); mientras tiene menos de
+5 pedidos, manda la temporada anterior. Medido en seco sobre los datos del 24-dic, 17:21 UTC: las competiciones con los córners por mitad
+«construidos» en su última temporada pasan de 33 a 80 de 87. Quedan por pedir 772 partidos de las temporadas actuales (263 son de los últimos
+siete días: los toma el pase de cierre) y, como mucho, 3.165 de temporadas anteriores: una noche del relleno.

@@ -125,8 +125,31 @@ def test_a_value_is_read_like_the_match_statistics_are() -> None:
     (100, {"corners": 90}, "build"),
     (100, {"corners": 89}, "closed"),
 ])
-def test_the_gate_of_a_competition(asked: int, filled: dict[str, int], expect: str) -> None:
+def test_the_gate_of_a_season(asked: int, filled: dict[str, int], expect: str) -> None:
     assert rules.gate(asked, filled) == expect
+
+
+@pytest.mark.parametrize(("asked", "filled", "expect"), [
+    (5, {"corners": 4}, "probation"),
+    (29, {}, "probation"),
+    (30, {}, "closed"),
+    (30, {"corners": 26}, "closed"),
+    (30, {"corners": 27}, "build"),
+    (3, {}, "probation"),
+])
+def test_a_season_after_one_that_built_is_closed_on_thirty_of_its_own(asked: int, filled: dict[str, int], expect: str) -> None:
+    """BE-143: one bad answer among the first five of August does not shut a league that gave the halves all year."""
+    assert rules.CLOSE_SAMPLE == 30
+    assert rules.gate(asked, filled, before_built=True) == expect
+
+
+def test_a_season_is_decided_by_its_own_matches_and_by_the_one_before_until_it_has_five() -> None:
+    seasons = {2023: 101, 2024: 380, 2025: 380, 2026: 146}
+    assert [rules.deciding(seasons, y) for y in (2023, 2024, 2026, 2027)] == [2023, 2024, 2026, 2026]
+    assert rules.deciding({2025: 380, 2026: 4}, 2026) == 2025, "four matches asked: the season before decides"
+    assert rules.deciding({2025: 380, 2026: 5}, 2026) == 2026
+    assert rules.deciding({2026: 380}, 2025) is None, "a later season says nothing of an earlier one"
+    assert rules.deciding({}, 2026) is None and rules.deciding({2026: 4}, 2026) is None
 
 
 def test_a_statistic_is_built_at_ninety_percent_and_five_matches_never_lower() -> None:
