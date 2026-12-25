@@ -895,10 +895,7 @@ test("the bar's cells name themselves and the page's own says so; En vivo is Par
       "aria-current",
       "page",
     );
-    // the bar's own (Picks' tabs, with the unified bars, name their page in their own nav)
-    await expect(
-      page.locator('nav:not([data-testid="picks-tabs"]) [aria-current="page"]:visible'),
-    ).toHaveCount(1);
+    await expect(page.locator('nav [aria-current="page"]:visible')).toHaveCount(1);
   }
   // the board is at its address, with the way back to Partidos; the bar has no «En vivo» of its own
   await page.goto("/live");

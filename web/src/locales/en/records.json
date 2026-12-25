@@ -524,21 +524,6 @@
     "ofMin": "{n} of {min}",
     "whySample": "With fewer picks, a few lucky days would look like a trend."
   },
-  "funnel": {
-    "label": "How a pick of the day gets here",
-    "steps": {
-      "data": "Valid data",
-      "market": "Market",
-      "model": "Model",
-      "calibration": "Calibration",
-      "value": "Value",
-      "risk": "Risk (odds ≤ {max})",
-      "context": "PrediGol Intelligence (day's pass and news)",
-      "selection": "Selection (max 5)"
-    },
-    "help": "Each step is a filter: if no pick passes them all, the day has fewer or none. The picks of the day are chosen once PrediGol Intelligence has read the day: its pass of each match, with a news search.",
-    "method": "See the methodology"
-  },
   "roiSample_one": "over {n} settled",
   "roiSample_other": "over {n} settled",
   "unitsLink": "What is a unit?",

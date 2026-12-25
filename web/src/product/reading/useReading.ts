@@ -38,9 +38,10 @@ export function useReading(
   return { status: "success", envelope: envelope ?? q.data };
 }
 
-/** Does the match have its chronicle written? Asked for only when something hangs on it (UX-459). */
-export function useHasChronicle(fixtureId: string, ask: boolean): boolean {
+/** Does the match have its chronicle written? Asked for only when something hangs on it (UX-459); undefined until it is known. */
+export function useHasChronicle(fixtureId: string, ask: boolean): boolean | undefined {
   const preview = usePreviewParam();
   const q = useQuery({ ...live.matchReading(fixtureId, preview), enabled: ask });
-  return ask && Boolean(q.data?.data?.narrative);
+  if (!ask) return false;
+  return q.isLoading ? undefined : Boolean(q.data?.data?.narrative);
 }

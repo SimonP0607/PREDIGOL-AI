@@ -249,7 +249,7 @@ export function DayView({ onOpen }: { onOpen: (id: number) => void }) {
                     <TD className="max-w-[12rem] break-words">{x.match}</TD>
                     <TD>{selectionText(x.market_key, x.selection, x.line, x.match)}</TD>
                     <TD align="right">{formatOdds(x.odds)}</TD>
-                    <TD>{x.status}</TD>
+                    <TD>{translateOr(`records.status.${x.status}`, x.status)}</TD>
                   </TRow>
                 ))}
               </tbody>
