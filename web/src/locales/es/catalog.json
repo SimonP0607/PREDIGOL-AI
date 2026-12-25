@@ -236,7 +236,6 @@
           "club": "Club",
           "from": "Desde",
           "to": "Hasta",
-          "source": "Fuente",
           "matches": "Partidos",
           "lastEvidence": "Última vez"
         },
@@ -247,7 +246,6 @@
           "lineup": "Alineaciones",
           "squad": "Plantillas"
         },
-        "empty": "Todavía no hay tramos de clubes para este jugador.",
         "caps": {
           "title": "Con la selección",
           "subtitle": "Partidos terminados de una selección absoluta cuya convocatoria lo incluye.",
@@ -256,7 +254,6 @@
             "date": "Fecha",
             "team": "Selección",
             "opponent": "Rival",
-            "competition": "Competición",
             "role": "Rol",
             "minutes": "Minutos"
           },
@@ -265,8 +262,7 @@
             "cameOn": "Entró",
             "unused": "No jugó",
             "waiting": "A la espera de estadísticas"
-          },
-          "empty": "Todavía no tiene partidos con una selección absoluta."
+          }
         }
       }
     }

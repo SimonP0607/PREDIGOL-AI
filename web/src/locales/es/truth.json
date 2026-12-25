@@ -231,7 +231,6 @@
     "entity": "Entidad",
     "before": "Antes",
     "after": "Después",
-    "reason": "Motivo",
     "rules": {
       "status_spelling": "Ortografía del estado",
       "fixture_sides": "Equipos corregidos por la fuente"
@@ -243,8 +242,7 @@
     "started": "Inicio",
     "status": "Estado",
     "requests": "Peticiones",
-    "findings": "Hallazgos",
-    "open": "Ver"
+    "findings": "Hallazgos"
   },
   "coverage": {
     "title": "Cobertura de cuotas",
@@ -297,7 +295,6 @@
       "source": "Fuente",
       "access": "Acceso",
       "colombian": "Casas colombianas",
-      "closing": "Línea de cierre",
       "cost": "Costo",
       "decision": "Decisión"
     },

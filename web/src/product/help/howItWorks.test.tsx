@@ -140,7 +140,6 @@ describe("the page", () => {
 describe("the welcome tour's words", () => {
   test("its entry points say five steps", () => {
     expect(translate("onboarding.welcome.about.tour")).toContain("5 pasos");
-    expect(translate("support.help.more.tour")).toContain("5 pasos");
     expect(translate("guides.general.welcome.start")).toContain("5 pasos");
   });
 });

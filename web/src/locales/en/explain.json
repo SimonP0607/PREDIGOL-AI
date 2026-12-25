@@ -10,8 +10,6 @@
   "description": "Answers from what PrediGol already knows. No AI and nothing made up: if a piece of data is missing, I say so.",
   "choose": "What would you like to know?",
   "loading": "Looking for the answer…",
-  "failed": "I couldn't get the answer.",
-  "retry": "Try again",
   "back": "Other questions",
   "noData": "I don't have that data",
   "terms": "Words in this answer",
@@ -37,7 +35,6 @@
   },
   "links": {
     "transparency": "How PrediGol is doing",
-    "why_pick": "Why this pick?",
     "glossary": "Glossary"
   },
   "uncalibrated": ", preliminary estimate",

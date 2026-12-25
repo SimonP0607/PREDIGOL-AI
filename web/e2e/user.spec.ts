@@ -528,9 +528,7 @@ test("the global search: the magnifier only while FBI_SEARCH is on; «/» opens 
   await assertClean(page, w);
 });
 
-test("Odds: the best-odds board per market, or the explorer by families once it is on", async ({
-  page,
-}) => {
+test("Odds: the explorer by families once it is on", async ({ page }) => {
   const w = watch(page);
   const t = L[lang()];
   const { body: me } = await getJson<{ odds_explorer?: boolean }>(page.request, "/api/v1/auth/me");
@@ -559,15 +557,7 @@ test("Odds: the best-odds board per market, or the explorer by families once it 
       await assertClean(page, w);
     }
     await expect(page.getByTestId("explorer-parlay-bar")).toHaveCount(0);
-    return;
   }
-  const tabs = page.getByTestId("odds-market-tabs");
-  await tabs.getByRole("tab", { name: t.odds.tabs.OU }).click();
-  await settle(page);
-  await assertClean(page, w);
-  const fixtures = page.getByTestId("odds-fixture");
-  if ((await fixtures.count()) === 0) note(test.info(), "no fixture with prices in the window");
-  else await expect(fixtures.first().getByTestId("odds-cell").first()).toBeVisible();
 });
 
 test("Matches: today in the reader's zone, and a match opens its centre", async ({ page }) => {

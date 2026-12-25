@@ -1,11 +1,8 @@
 {
   "title": "Perfil",
-  "subtitle": "Tu cuenta, idioma y zona horaria.",
   "account": "Cuenta",
-  "displayName": "Nombre",
   "email": "Correo",
   "role": "Rol",
-  "preferences": "Preferencias",
   "language": "Idioma",
   "languageHelp": "El idioma de toda la interfaz.",
   "timezone": "Zona horaria",
@@ -21,7 +18,6 @@
   "passwordChanged": "Contraseña cambiada. Las demás sesiones se han cerrado.",
   "passwordRules": "Mínimo 15 caracteres (12 con la verificación en dos pasos), sin espacios al principio ni al final; no uses tu correo, tu nombre ni «predigol».",
   "signOut": "Cerrar sesión",
-  "saved": "Preferencias guardadas.",
   "sessionLabel": "Tu sesión",
   "securityPanel": {
     "mfaTitle": "Verificación en dos pasos",
@@ -71,8 +67,7 @@
     "confirmEndOthers": {
       "title": "¿Cerrar las demás sesiones?",
       "body_one": "Se cerrará {count} sesión abierta en otro dispositivo; allí habrá que volver a entrar. Esta se queda abierta.",
-      "body_other": "Se cerrarán {count} sesiones abiertas en otros dispositivos; allí habrá que volver a entrar. Esta se queda abierta.",
-      "ok": "Cerrar sesiones"
+      "body_other": "Se cerrarán {count} sesiones abiertas en otros dispositivos; allí habrá que volver a entrar. Esta se queda abierta."
     }
   },
   "notifications": {

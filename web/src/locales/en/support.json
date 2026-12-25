@@ -5,7 +5,6 @@
     "subtitle": "Quick answers, the glossary and how to write to us.",
     "searchLabel": "Search help",
     "searchPlaceholder": "For example: renew",
-    "clear": "Clear the search",
     "noResults": "Nothing matches “{q}”. Try another word or write to us.",
     "results_one": "{count} answer",
     "results_other": "{count} answers",
@@ -22,9 +21,6 @@
     "more": {
       "title": "More help",
       "glossary": "Glossary",
-      "glossaryBody": "Every word PrediGol uses, with one definition.",
-      "tour": "5-step tour",
-      "tourBody": "Where everything is, in a minute.",
       "responsible": "Responsible gambling",
       "responsibleBody": "The risk of betting, the warning signs and where to get help.",
       "privacy": "Privacy and data",
@@ -53,9 +49,7 @@
     },
     "tickets": {
       "title": "Your messages",
-      "empty": "You have not written to us yet. What you write appears here with our answer.",
       "number": "No. {id}",
-      "open": "See message",
       "status": {
         "open": "Waiting for an answer",
         "answered": "Answered",
@@ -257,8 +251,6 @@
       "hint": "See, correct or delete your data, with its legal deadline",
       "go": "Go to Privacy and data"
     },
-    "chosen": "About: {category}",
-    "change": "Change",
     "textLabel": "Tell us what happened",
     "textPlaceholder": "What you were doing, what you expected and what happened. No passwords.",
     "counter": "{count} of {max}",
@@ -594,23 +586,17 @@
   },
   "assistant": {
     "title": "Help assistant",
-    "intro": "Write your question and I show you the answer of the help that explains it.",
     "label": "Your question",
-    "placeholder": "For example: how do I renew my membership",
     "ask": "Find an answer",
     "from": {
       "faq": "Frequent questions",
       "glossary": "Glossary",
       "how": "How PrediGol works"
     },
-    "open": "See it in the help",
-    "still": "Still stuck?",
-    "person": "Talk to a person",
     "none": "I found no answer for «{q}» in the help. Tell a person: what you wrote goes in the message.",
     "blocked": "I give no forecasts or betting advice. PrediGol publishes its picks of the day in Picks, the same for everyone, and only when it finds value.",
     "toPicks": "Go to Picks",
     "toResponsible": "Responsible gaming",
-    "note": "The assistant is not a person and generates no text: it searches the answers of this help and tells you where each one comes from.",
     "byline": "Automatic · answers from the Help",
     "scope": "It answers questions about the account, the membership and how to read the app. It gives no predictions or betting advice.",
     "write": "Write your question",

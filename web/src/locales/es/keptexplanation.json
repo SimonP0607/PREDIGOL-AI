@@ -3,7 +3,6 @@
   "note": "Lo que PrediGol Intelligence escribió antes del partido, tal como se guardó. Solo la ve la administración; no cambia lo que ve un lector.",
   "loading": "Leyendo la explicación guardada…",
   "none": "Todavía no se guardó ninguna explicación para este pick.",
-  "error": "No se pudo leer la explicación guardada.",
   "verdict": {
     "explicable": "Con respaldo",
     "en_conflicto": "En conflicto",

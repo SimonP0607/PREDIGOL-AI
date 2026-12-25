@@ -17,10 +17,8 @@
     }
   },
   "ui": {
-    "open": "Qué significa «{term}»",
     "close": "Cerrar",
-    "more": "Ver en el glosario",
-    "dialog": "Definición de «{term}»"
+    "more": "Ver en el glosario"
   },
   "layers": {
     "title": "Pronóstico, valor y pick: tres cosas distintas",

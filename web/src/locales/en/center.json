@@ -62,10 +62,7 @@
     "goalDiff": "GD",
     "points": "Pts",
     "form": "Form",
-    "date": "Date",
-    "match": "Match",
     "score": "Score",
-    "type": "Type",
     "reason": "Reason",
     "state": "State",
     "lastChange": "Last change",
@@ -304,8 +301,7 @@
     "absences": {
       "title": "Absences",
       "subtitle": "Injuries and suspensions on this match's report.",
-      "kind": "Status",
-      "photo": "Photo"
+      "kind": "Status"
     }
   },
   "live": {

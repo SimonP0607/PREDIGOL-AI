@@ -29,8 +29,6 @@
       "audit": "Audit",
       "owner": "Owner"
     },
-    "accept": "Accept (research it)",
-    "reject": "Reject",
     "note": "Note (optional)",
     "decided": "Decided by {who} · {when}",
     "evidence": "Evidence",
@@ -53,24 +51,8 @@
     "counts": "{proposed} to decide · {decided} decided",
     "today": {
       "title": "What this is today",
-      "deterministic": "Today: a deterministic monitor",
       "body": "Every 30 minutes the decision layer builds the context packet of each upcoming match (with the source of every figure), reviews the selections that pass the value filter and stores one analysis per match. Every day, after the results, it writes post-mortems and memory, and proposes hypotheses only on sufficient evidence.",
-      "never": "No result changes a rule, a threshold, a model or a pick by itself. Until the AI's shadow gate passes (and you switch enforce on), its reviews filter nothing users see.",
-      "futureTitle": "Future architecture (not built: needs your approval and a new account)",
-      "future": {
-        "f1": "OBSERVE: results, prices, closes and new data.",
-        "f2": "MEASURE: metrics against the market (log loss, Brier, CLV) with intervals.",
-        "f3": "AI RESEARCHES: reads the database (read-only) and cited web sources.",
-        "f4": "AI PROPOSES: a hypothesis with its evidence; never a direct change.",
-        "f5": "ISOLATED EXPERIMENT: in research, on MODEL_READY data.",
-        "f6": "BACKTEST: walk-forward, leakage-free, against the de-vigged close.",
-        "f7": "PROSPECTIVE SHADOW: shadow picks, invisible to users.",
-        "f8": "COMPARISON WITH THE CHAMPION: same period, same matches.",
-        "f9": "PROPOSAL: a report with the evidence and the risk.",
-        "f10": "HUMAN APPROVAL: the owner decides.",
-        "f11": "PROMOTION: only then does production change, versioned and reversible."
-      },
-      "futureNote": "Never: \"bad result → the AI changes production automatically\". The AI will have no write access to production."
+      "never": "No result changes a rule, a threshold, a model or a pick by itself. Until the AI's shadow gate passes (and you switch enforce on), its reviews filter nothing users see."
     },
     "frozen": "Research frozen: {reason}. No run stores a model until you unfreeze it.",
     "dueWhenUnfrozen": "Once unfrozen, the weekly research would run because {reason}.",
@@ -286,13 +268,7 @@
     },
     "noModel": "No language model configured: only the rules reviewer works (no cost). Missing: {missing}.",
     "notConfigured": "not configured",
-    "keyMissing": "the key is missing",
     "search": "Web search",
-    "tier": {
-      "bulk": "Bulk tier",
-      "analysis": "Analysis tier",
-      "final": "Final tier"
-    },
     "budget": {
       "state": "Budget",
       "today": "Today",
@@ -303,8 +279,6 @@
       "CHEAP_ONLY": "Cheapest model only",
       "EXHAUSTED": "Exhausted (rules only)"
     },
-    "caps": "Daily caps",
-    "capsValue": "{reviews} reviews · {deep} deep",
     "noCycle": "No cycle has run yet.",
     "cycle": {
       "analysis": "Last analysis",
@@ -451,8 +425,6 @@
       "tokens": "Tokens (in / out)",
       "cost": "Cost",
       "perMatch": "Per match",
-      "perReview": "Per review",
-      "perApproved": "Per approval",
       "periods": {
         "today": "Today",
         "7d": "7 days",
@@ -732,7 +704,6 @@
     "shadowBadge": "Shadow",
     "shadowLine": "Everything is in SHADOW (evaluation): nothing the AI decides reaches users yet.",
     "enforcedLine": "Enforcement is on: the AI's reviews already filter what users see.",
-    "bogota": "Bogotá time",
     "engine": {
       "llm": "LLM",
       "rules": "Rules"
@@ -934,7 +905,6 @@
       "staleChip": "Price {age} old",
       "noPasses": "No pass yet",
       "noPassesPast": "No passes",
-      "passesTitle": "Passes",
       "brief": "L1 brief",
       "noBrief": "No L1 brief for this match yet.",
       "reasons": "Why it escalated",
@@ -948,8 +918,6 @@
       "market": "Market",
       "edge": "Edge",
       "openMatch": "Open match",
-      "selectionCount_one": "{n} selection",
-      "selectionCount_other": "{n} selections",
       "matchCost": "Cost {cost}"
     },
     "investigations": {
@@ -1016,7 +984,6 @@
     "costs": {
       "byModel": "By model",
       "noModel": "No model calls in this period.",
-      "projectionValue": "{value} · {share} of the budget",
       "runRate": "Pace of the last 7 days",
       "pace": "Spending pace",
       "perDay": "{value}/day",

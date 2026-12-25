@@ -1,7 +1,8 @@
 /// <reference types="bun" />
 /**
  * A text asked for by a key that no catalog has prints the key: «Comparar equipos» said «readchart.compareRadar.title» (UX-351).
- * This reads the sources and looks up every key written whole in a call, in both languages.
+ * This reads the sources and looks up every key written whole in a call, in both languages. And the other way round: a text no
+ * code asks for travels to every reader for nothing - 248 of them weighed 7 KB of the bundle's budget (UX-483).
  */
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -65,5 +66,44 @@ describe("a key written whole in the code", () => {
     }
     expect(read).toBeGreaterThan(5000);
     expect(missing).toEqual([]);
+  });
+});
+
+/** The keys of a catalog, each to its last word. */
+function leaves(node: unknown, prefix: string): string[] {
+  if (typeof node !== "object" || node === null || Array.isArray(node)) return [prefix];
+  return Object.entries(node).flatMap(([name, value]) => leaves(value, `${prefix}.${name}`));
+}
+
+describe("a text of the catalogs", () => {
+  test("is asked for somewhere: by its key, by the group it is in or by a template", () => {
+    const code = sources(SRC)
+      .map((path) => readFileSync(path, "utf8"))
+      .join("\n");
+    const found = (re: RegExp) => new Set([...code.matchAll(re)].map((m) => m[1] as string));
+    // «odds.board.fair», or «odds.board» handed to a function that adds the rest
+    const written = found(/["'`]([A-Za-z][\w-]*(?:\.[\w-]+)*)["'`]/g);
+    // `odds.board.${key}`, `${group}.title`, `${group}.title.${key}`
+    const starts = [...found(/`([A-Za-z][\w.-]*)\.?\$\{/g)];
+    const ends = [...found(/\}\.([\w.-]+)`/g)];
+    const middles = [...found(/\}\.([\w.-]+)\.\$\{/g)];
+    const nobody = namespaces.flatMap((ns) =>
+      leaves((words.es as Record<string, unknown>)[ns], ns).filter((leaf) => {
+        const key = leaf.replace(/_(one|other|zero|many)$/, "");
+        const names = key.split(".");
+        const groups = names.flatMap((_, i) => [
+          ...(i > 0 ? [names.slice(0, i + 1).join(".")] : []),
+          // a screen may add its own catalog's name: t(`truth.${path}`)
+          ...(i > 1 ? [names.slice(1, i + 1).join(".")] : []),
+        ]);
+        return !(
+          groups.some((g) => written.has(g)) ||
+          starts.some((x) => x.length > ns.length && key.startsWith(x)) ||
+          ends.some((x) => key.endsWith(`.${x}`)) ||
+          middles.some((x) => key.includes(`.${x}.`))
+        );
+      }),
+    );
+    expect(nobody).toEqual([]);
   });
 });

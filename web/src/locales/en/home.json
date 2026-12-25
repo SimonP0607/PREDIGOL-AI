@@ -1,5 +1,4 @@
 {
-  "liveUpdated": "Live data updated {when}",
   "liveUpdatedAt": "Live data from {time} · {when}",
   "liveNone": "No recent live data",
   "picks": {
@@ -65,7 +64,6 @@
   "context": {
     "title": "What is at stake",
     "subtitle": "The suggested leagues' next matches: table or tie, rest and next match",
-    "analysis": "See the analysis",
     "subtitleMine": "The next matches of your leagues and teams: table or tie, rest and next match"
   },
   "results": {
@@ -127,7 +125,6 @@
   "related": {
     "title": "Picks of your matches",
     "subtitle": "Today's published picks that match your teams, leagues, players or markets",
-    "market": "A market you follow: {market}",
     "none_one": "Today's published pick is not of your teams, leagues, players or markets. It is in PrediGol, below.",
     "none_other": "None of today's {count} published picks is of your teams, leagues, players or markets. They are in PrediGol, below.",
     "noDay": "There are no published picks today, whatever you follow. The reason is in PrediGol, below.",
@@ -226,8 +223,6 @@
     "none": "No pick today",
     "noneBody": "No match passed every rule. We would rather publish nothing than publish for the sake of it.",
     "parlay": "1 parlay of the day",
-    "matches_one": "{count} match today",
-    "matches_other": "{count} matches today",
     "matchesShort_one": "{count} match",
     "matchesShort_other": "{count} matches",
     "live": "{count} live",

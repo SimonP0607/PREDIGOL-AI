@@ -7,7 +7,6 @@
   "legs_one": "{count} selección",
   "legs_other": "{count} selecciones",
   "legsRange": "{min}–{max} selecciones",
-  "selections": "Selecciones y por qué están",
   "legsList": "Selecciones del parlay",
   "combinedOdds": "Cuota combinada",
   "empty": {
@@ -31,7 +30,6 @@
       "title": "Sin selecciones relacionadas",
       "oneMatch": "Máx. 1 selección por partido",
       "noTeam": "Ningún equipo repetido",
-      "independent": "Por eso se tratan como independientes",
       "noQuarter": "Sin líneas de cuarto (.25 / .75)",
       "perCompetition": "Máx. 2 selecciones de la misma competición",
       "measured": "La dependencia medida entre partidos de la misma competición y día solo puede bajar la probabilidad conjunta, nunca subirla"

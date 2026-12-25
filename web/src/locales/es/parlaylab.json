@@ -13,7 +13,6 @@
     "patterns": "Patrones",
     "learning": "Aprendizaje del laboratorio"
   },
-  "loading": "Cargando…",
   "empty": {
     "title": "Todavía no hay datos del laboratorio",
     "body": "El laboratorio está apagado o aún no registró ninguna combinación. Cuando lo haga aparecerá aquí; nada se rellena de antemano.",
@@ -56,7 +55,6 @@
     "reason": "El laboratorio no la calculó para esta combinación; no se multiplica aquí."
   },
   "summary": {
-    "state": "Estado",
     "switch": "Interruptor {name}",
     "version": "Versión {version} · evaluación {eval}",
     "totals": "Lo registrado",
@@ -285,8 +283,5 @@
     "pipeline": "Investigación en curso",
     "noPipeline": "Sin investigación en curso.",
     "thresholds": "Umbrales: {clusters} grupos para observar, {test} para contrastar, {days} días, alfa {alpha}."
-  },
-  "error": {
-    "retry": "Reintentar"
   }
 }

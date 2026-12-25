@@ -351,18 +351,12 @@
   "events": {
     "title": "Match events",
     "newestFirst": "Latest first",
-    "goal": "Goal",
     "assist": "Assist: {name}",
-    "penalty": "Penalty goal",
     "ownGoal": "Own goal",
-    "missedPenalty": "Missed penalty",
     "yellow": "Yellow card",
     "red": "Red card",
-    "secondYellow": "Second yellow",
     "var": "VAR",
     "varReview": "VAR review",
-    "sub": "Substitution",
-    "subWith": "Substitution with {name}",
     "subIn": "On",
     "subOut": "Off",
     "unknownPlayer": "Unidentified player",
@@ -838,8 +832,6 @@
       "odds": "odds",
       "edge": "edge",
       "ev": "expected value",
-      "state": "state",
-      "selection": "selection",
       "familiesTitle": "Families for this match (research, admin only)",
       "familiesNote": "What the families of goals by half, corners, cards and yellow cards forecast: a preliminary estimate, with no measured range. In brackets, PrediGol's odds (1 / probability). It is research: not the forecast above, and not a recommendation.",
       "familyMarkets": "Markets: {n}",
@@ -907,7 +899,6 @@
     "title": "After the match",
     "subtitle": "What happened in this match, put together once its data have stopped changing. Facts, not a recommendation.",
     "updated": "Updated {when}",
-    "empty": "There is nothing to tell about this match yet.",
     "teamMinute": "{team}, {minute}",
     "teamMinuteState": "{team}, {minute} ({state})",
     "reason": {
@@ -925,8 +916,8 @@
       "corrected": "Result corrected"
     },
     "lead": {
-      "ahead": "leading by\u00a0{n}",
-      "behind": "trailing by\u00a0{n}",
+      "ahead": "leading by {n}",
+      "behind": "trailing by {n}",
       "level": "level"
     },
     "minutes": {
@@ -1015,7 +1006,6 @@
   "picksTab": {
     "intro": "The selections PrediGol published for this match, each with its state now; the best value first.",
     "takenTitle": "Pre-match picks",
-    "outcome": "So far: {won} won · {lost} lost · {open} in play · {void} void",
     "postmortems": "AI post-mortem",
     "postmortemsAdmin": "Admins only",
     "postmortemsNone": "No post-mortem for this match yet: they are written after the day's close."
@@ -1081,8 +1071,7 @@
     "bookmaker": "Bookmaker",
     "opened": "first seen {odds}",
     "movedUp": "Up from {odds}",
-    "movedDown": "Down from {odds}",
-    "loading": "Loading the bookmakers…"
+    "movedDown": "Down from {odds}"
   },
   "playerCard": {
     "title": "Season in {competition}",
@@ -1149,7 +1138,6 @@
     }
   },
   "understand": {
-    "valueNote": "It is the gap between what PrediGol calculates and what the market pays. A pick with value can still lose: it is not a promise of any result.",
     "pick": "{selection}: PrediGol gives it a {model} probability and the market, {market}{gap}.",
     "gap_one": " (a gap of {count} percentage point)",
     "gap_other": " (a gap of {count} percentage points)",
@@ -1763,14 +1751,6 @@
   "newsFeed": {
     "title": "News",
     "subtitle": "What the sources say about the coming matches: absences, doubts, returns and line-ups, each with its source and how certain it is.",
-    "filter": {
-      "all": "All",
-      "CONFIRMED": "Confirmed",
-      "PROBABLE": "Probable",
-      "CONTRADICTORY": "Contradictory",
-      "RUMOR": "Rumours"
-    },
-    "mine": "Only what I follow",
     "mineSuggested": "You follow no teams or leagues yet: these are the ones suggested for Colombia.",
     "more": "See more news",
     "empty": "No news of the coming matches for now.",
@@ -1781,7 +1761,6 @@
     "count_other": "{count} news items",
     "v2": {
       "lead": "Top story",
-      "breaking": "Breaking",
       "mine": "Your teams",
       "recent": "Latest"
     }

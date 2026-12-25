@@ -48,14 +48,7 @@
     "now": "ya alcanzado",
     "noProjection": "Hacen falta al menos 7 días de medidas para proyectar.",
     "lastDay": "Último día ({day})",
-    "anomaly": "Crecimiento anómalo: el último día creció {delta} y la mediana es {median}.",
-    "partsPace": "Ritmo por parte",
-    "pace": {
-      "db_bytes": "Base de datos",
-      "raw_bytes": "RAW",
-      "docker_bytes": "Docker",
-      "backups_bytes": "Copias locales"
-    }
+    "anomaly": "Crecimiento anómalo: el último día creció {delta} y la mediana es {median}."
   },
   "tables": {
     "title": "Tablas más grandes",

@@ -20,7 +20,6 @@
   "capacity": "Capacity",
   "today": "Today",
   "tomorrow": "Tomorrow",
-  "inTime": "In {time}",
   "tableTitle": "Standings",
   "tableOf": "Standings · {phase}",
   "atStadium": "{name} stadium",

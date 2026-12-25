@@ -48,14 +48,7 @@
     "now": "already reached",
     "noProjection": "At least 7 days of measures are needed to project.",
     "lastDay": "Last day ({day})",
-    "anomaly": "Anomalous growth: the last day grew {delta} and the median is {median}.",
-    "partsPace": "Pace by part",
-    "pace": {
-      "db_bytes": "Database",
-      "raw_bytes": "RAW",
-      "docker_bytes": "Docker",
-      "backups_bytes": "Local copies"
-    }
+    "anomaly": "Anomalous growth: the last day grew {delta} and the median is {median}."
   },
   "tables": {
     "title": "Largest tables",

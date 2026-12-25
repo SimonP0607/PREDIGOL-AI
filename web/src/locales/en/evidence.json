@@ -31,21 +31,5 @@
     "meanThin": "{subject}: {value} per match over only {n} matches. Small sample: not a trend.",
     "match": "{subject}: what happened in this match ({n} match; {source}). A description, not a trend."
   },
-  "check": {
-    "contraste": "Contrast: text at 4.5:1 and marks at 3:1 on their ground",
-    "alternativa_textual": "Not only visual: the reading sentence says what it shows",
-    "texto_minimo": "No text under 12 px",
-    "sin_parpadeo": "No flashing; honours «reduce motion»",
-    "color_no_unico": "Colour is not the only signal",
-    "teclado": "Everything interactive is reachable by keyboard",
-    "foco_visible": "Focus visible and not hidden",
-    "instrucciones": "If interactive, it says how to use it",
-    "titulo_y_resumen": "Title and reading sentence",
-    "incertidumbre": "Sample and interval said",
-    "lenguaje_llano": "Plain language, no unexplained jargon",
-    "tabla_equivalente": "Equivalent table or readable data",
-    "zoom_y_espaciado": "Readable at 200 % zoom and with increased text spacing",
-    "lector_de_pantalla": "Accessible name and logical order for a screen reader"
-  },
   "explain": "What does it mean?"
 }

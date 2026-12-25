@@ -12,7 +12,6 @@
   "count_one": "{count} selección",
   "count_other": "{count} selecciones",
   "pricesUpdated": "Precios actualizados {when}",
-  "showMore": "Ver {count} más",
   "filters": {
     "competition": "Competición",
     "allCompetitions": "Todas las competiciones",
