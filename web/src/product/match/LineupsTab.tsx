@@ -89,12 +89,18 @@ function PlayerRows({
         return (
           <li
             key={p.provider_player_id}
-            className="flex min-h-9 items-center gap-2.5 py-1.5 text-sm pointer-coarse:min-h-[2.8125rem] pointer-coarse:py-0"
+            className="flex min-h-9 items-center gap-2.5 py-1.5 text-sm max-[339px]:gap-1.5 pointer-coarse:min-h-[2.8125rem] pointer-coarse:py-0"
           >
             <span className="numeric w-6 shrink-0 text-right text-xs text-subtle-foreground">
               {p.number ?? "—"}
             </span>
-            <PlayerPhoto src={p.photo_url} name={plainName(p.name) ?? "?"} size={22} />
+            {/* under 340 px the name needs the face's room, as in the squad (UX-430) */}
+            <PlayerPhoto
+              src={p.photo_url}
+              name={plainName(p.name) ?? "?"}
+              size={22}
+              className="max-[339px]:hidden"
+            />
             <PlayerSummary
               {...card(p)}
               // Touch: the whole row's height answers (44 px); the name wraps inside, never cut.

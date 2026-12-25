@@ -5,6 +5,7 @@
  * (plan UX, A9: the honest sentence and the reason from the published set's own funnel).
  */
 import { useState, type ComponentProps, type ReactNode } from "react";
+import { Loading } from "@/components/system/Loading";
 import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { Segmented } from "@/components/ui/segmented";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -64,9 +65,7 @@ export function EvaluationNote() {
 /** The shape of what comes: Home's picks are a sliding row on a phone (a card and the edge of the next), the page's a grid. */
 function Skeleton({ count, home = false }: { count: number; home?: boolean }) {
   return (
-    <div
-      aria-busy="true"
-      aria-label={t("common.loading")}
+    <Loading
       className={
         home
           ? "-mx-4 flex gap-3 overflow-hidden px-4 md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:px-0 @5xl:grid-cols-3"
@@ -79,7 +78,7 @@ function Skeleton({ count, home = false }: { count: number; home?: boolean }) {
           className={home ? "h-72 w-[88%] max-w-[23rem] shrink-0 md:w-auto md:max-w-none" : "h-72"}
         />
       ))}
-    </div>
+    </Loading>
   );
 }
 
@@ -125,6 +124,8 @@ function DailySetBlockBody({
   const items = orderDaily(raw, variant === "page" ? order : "best");
   const evaluation = board?.evaluation_mode ?? false;
   const reason = board?.reason ?? (evaluation ? "no_shadow_picks" : "no_qualified_picks");
+  // a day gone by is not told as today: «Ese día no hubo picks de PrediGol» (UX-424)
+  const past = !!nav && nav.day < nav.today;
 
   let body: ReactNode;
   if (query.isPending) {
@@ -151,7 +152,11 @@ function DailySetBlockBody({
       <Card>
         <EmptyState
           icon={<Trophy aria-hidden className="h-6 w-6" />}
-          title={t(`records.daily.reason.${reason}`)}
+          title={t(
+            past && reason === "no_qualified_picks"
+              ? "records.daily.reason.no_qualified_picks_past"
+              : `records.daily.reason.${reason}`,
+          )}
           body={t("records.daily.emptyBody")}
         />
       </Card>
@@ -213,7 +218,9 @@ function DailySetBlockBody({
         </div>
         {items.length < 5 ? (
           <p className="text-caption text-muted-foreground">
-            {t("records.daily.partial", { count: items.length })}
+            {t(past ? "records.daily.partialPast" : "records.daily.partial", {
+              count: items.length,
+            })}
           </p>
         ) : null}
       </>

@@ -10,6 +10,7 @@
 import { useState, type FormEvent } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { RotateCcw, Wand2 } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { t } from "@/lib/i18n";
 import { localDecimalText } from "@/lib/i18n/format";
 import { live } from "@/lib/api/v1/queries";
@@ -104,7 +105,7 @@ export function ParlayBuilder() {
         <Field label={t("parlays.builder.markets")}>
           <MarketChips value={form.markets} onChange={(markets) => set({ markets })} />
         </Field>
-        <div className="grid gap-4 lg:grid-cols-[auto_1fr]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[auto_1fr]">
           <Field label={t("parlays.builder.competitions")}>
             <CompetitionsPicker
               value={form.competitions}
@@ -193,10 +194,10 @@ export function ParlayBuilder() {
             {t("parlays.builder.hint")}
           </p>
         ) : result.isPending ? (
-          <div className="space-y-3 px-4 py-4 sm:px-5">
+          <Loading className="space-y-3 px-4 py-4 sm:px-5">
             <SkeletonBlock className="h-24" />
             <SkeletonBlock className="h-24" />
-          </div>
+          </Loading>
         ) : result.isError ? (
           <ErrorState error={result.error} onRetry={() => void result.refetch()} className="py-6" />
         ) : body ? (

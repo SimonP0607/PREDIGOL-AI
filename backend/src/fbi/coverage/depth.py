@@ -31,6 +31,7 @@ import psycopg
 import yaml
 from psycopg.rows import tuple_row
 
+from fbi.competitions.cup_phases import PHASE_ALL
 from fbi.coverage import levels
 
 Depth = Literal["completa", "media", "minima"]
@@ -39,8 +40,6 @@ Priority = Literal["P0", "P1", "P2", "P3", "P4"]
 DEPTHS: Final[tuple[Depth, ...]] = ("minima", "media", "completa")
 RANK: Final[Mapping[Depth, int]] = {d: i for i, d in enumerate(DEPTHS)}
 PRIORITIES: Final[tuple[Priority, ...]] = ("P0", "P1", "P2", "P3", "P4")
-PHASE_ALL: Final = "todas"
-"""The phase the summary is read on (``fbi.coverage.job.PHASE_ALL``; repeated so this module does not import the batch)."""
 
 PRIORITY_FILE: Final = Path(__file__).resolve().parents[3] / "config" / "coverage" / "prioridad_editorial.yaml"
 

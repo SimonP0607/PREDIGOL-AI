@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from typing import Final
 
+from fbi.people.player_sheet import DETAIL_MARK
+
 TEAM: Final = """
 SELECT t.id, t.provider_team_id, t.name, t.short_name, t.country, t.founded, t.venue_id, t.logo_url,
        COALESCE(k.is_national, t.is_national, false) AS national
@@ -154,12 +156,12 @@ WITH m AS (
   SELECT f.id, f.kickoff_at, CASE WHEN f.home_team_id = %(id)s THEN 'home' ELSE 'away' END AS side
     FROM core.fixtures f
    WHERE (f.home_team_id = %(id)s OR f.away_team_id = %(id)s) AND f.kickoff_at <= %(now)s
-     AND EXISTS (SELECT 1 FROM core.fixture_lineup_players lp WHERE lp.fixture_id = f.id
+     AND EXISTS (SELECT 1 FROM core.fixture_lineup_players_sided lp WHERE lp.fixture_id = f.id
                   AND lp.team_side = CASE WHEN f.home_team_id = %(id)s THEN 'home' ELSE 'away' END)
    ORDER BY f.kickoff_at DESC LIMIT 1)
 SELECT m.id AS fixture_id, m.kickoff_at, p.id AS player_id, lp.provider_player_id, lp.player_name,
        core.position_group(COALESCE(p.position, lp.position)) AS position
-  FROM m JOIN core.fixture_lineup_players lp ON lp.fixture_id = m.id AND lp.team_side = m.side
+  FROM m JOIN core.fixture_lineup_players_sided lp ON lp.fixture_id = m.id AND lp.team_side = m.side
   LEFT JOIN core.players p ON p.provider_player_id = lp.provider_player_id
  ORDER BY lp.is_starter DESC, lp.shirt_number NULLS LAST, lp.player_name
 """
@@ -188,7 +190,7 @@ SELECT c.provider_player_id, p.id AS player_id, COALESCE(p.name, c.provider_play
 SCORERS: Final = """
 SELECT ps.provider_player_id, p.id AS player_id, COALESCE(p.name, max(ps.player_name)) AS name, sum(ps.goals)::int AS value
   FROM core.fixtures f
-  JOIN core.fixture_player_stats ps ON ps.fixture_id = f.id
+  JOIN core.fixture_player_stats_sided ps ON ps.fixture_id = f.id
    AND ps.team_side = CASE WHEN f.home_team_id = %(id)s THEN 'home' ELSE 'away' END
   LEFT JOIN core.players p ON p.provider_player_id = ps.provider_player_id
  WHERE (f.home_team_id = %(id)s OR f.away_team_id = %(id)s) AND f.status_group = 'finished'
@@ -200,12 +202,15 @@ HAVING sum(ps.goals) > 0
 
 # ── players ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-PLAYER_LINES: Final = """
-SELECT f.id AS fixture_id, f.kickoff_at, c.id AS competition_id, c.name AS competition, cs.season,
-       t.id AS team_id, t.name AS team, o.id AS opponent_id, o.name AS opponent,
+PLAYER_LINES: Final = f"""
+SELECT f.id AS fixture_id, f.kickoff_at, cs.id AS cs_id, c.id AS competition_id, c.name AS competition, cs.season,
+       t.id AS team_id, t.name AS team, o.id AS opponent_id, o.name AS opponent, ps.team_side,
        ps.minutes, NOT COALESCE(ps.is_substitute, false) AS started, ps.goals, ps.assists, ps.shots_total, ps.shots_on,
-       ps.fouls_committed, ps.yellow_cards, ps.red_cards, ps.saves
-  FROM core.fixture_player_stats ps
+       ps.fouls_committed, ps.yellow_cards, ps.red_cards, ps.saves,
+       EXISTS (SELECT 1 FROM core.fixture_player_stats_sided m JOIN core.players mp ON mp.provider_player_id = m.provider_player_id
+                WHERE m.fixture_id = ps.fixture_id AND m.team_side = ps.team_side AND m.source = ps.source AND m.minutes > 0
+                  AND m.{DETAIL_MARK} IS NOT NULL) AS detailed
+  FROM core.fixture_player_stats_sided ps
   JOIN core.fixtures f ON f.id = ps.fixture_id
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
   JOIN core.competitions c ON c.id = cs.competition_id
@@ -214,7 +219,8 @@ SELECT f.id AS fixture_id, f.kickoff_at, c.id AS competition_id, c.name AS compe
  WHERE ps.provider_player_id = %(pid)s AND ps.minutes > 0 AND f.kickoff_at > %(since)s AND f.kickoff_at <= %(now)s
  ORDER BY f.kickoff_at DESC
 """
-"""His appearances (minutes > 0) of the window, newest first: form, season lines and rates all come from these rows."""
+"""His appearances (minutes > 0) of the window, newest first: form, season lines and rates all come from these rows. ``detailed``: his side's
+sheet has player statistics, so a NULL counter of his may be a 0 (``fbi.people.player_sheet``)."""
 
 PLAYER_SHIRT: Final = """
 SELECT sm.shirt_number FROM core.squad_members sm WHERE sm.provider_player_id = %(pid)s AND sm.team_id = %(team)s

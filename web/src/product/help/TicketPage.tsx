@@ -8,6 +8,7 @@ import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, CheckCircle2, Loader2 } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { SupportState, SupportTicket } from "@/lib/api/v1/types_support";
@@ -52,7 +53,7 @@ export function TicketPage({ ticketId }: { ticketId: number }) {
     return (
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
         {back}
-        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+        <ErrorState page error={q.error} onRetry={() => void q.refetch()} />
       </div>
     );
   }
@@ -61,7 +62,7 @@ export function TicketPage({ ticketId }: { ticketId: number }) {
     return (
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-4" data-testid="ticket-missing">
         {back}
-        <EmptyState title={t("support.ticket.notFound")} />
+        <EmptyState page title={t("support.ticket.notFound")} />
       </div>
     );
   }
@@ -209,7 +210,7 @@ function Reply({ ticket }: { ticket: SupportTicket }) {
             onClick={() => void run("close")}
             disabled={busy !== null}
             data-testid="ticket-resolved"
-            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border-strong px-4 text-sm font-medium hover:bg-elevated disabled:opacity-50"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             {busy === "close" ? (
               <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
@@ -222,7 +223,7 @@ function Reply({ ticket }: { ticket: SupportTicket }) {
             type="submit"
             disabled={busy !== null || !text.trim()}
             data-testid="ticket-reply"
-            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+            className={buttonVariants({ variant: "primary", size: "sm" })}
           >
             {busy === "reply" ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
             {t("support.ticket.reply")}
@@ -268,7 +269,7 @@ function Closed({ ticket, enabled }: { ticket: SupportTicket; enabled: boolean }
                   type="button"
                   onClick={() => void rate(n)}
                   data-testid={`ticket-effort-${n}`}
-                  className="inline-flex min-h-11 items-center rounded-md border border-border-strong px-3 text-sm hover:bg-elevated"
+                  className={buttonVariants({ variant: "secondary", size: "sm" })}
                 >
                   {t(`support.ticket.effort.scale.${n}`)}
                 </button>

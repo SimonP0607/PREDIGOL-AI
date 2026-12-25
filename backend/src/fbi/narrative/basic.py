@@ -46,6 +46,7 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row
 
+from fbi.api.services import absence_words, competition_words
 from fbi.api.services import reading as reading_service
 from fbi.api.services.story import UNKNOWN_CODE, Fact
 from fbi.narrative import job
@@ -120,38 +121,43 @@ def _intro(inp: job.NarrativeInput, facts: Sequence[Fact]) -> Pair | None:
         return None
     friendly = next((x for x in facts if x.code == "match_kind" and x.params.get("kind") == "friendly"), None)
     if friendly is not None:  # no competition to name («Friendlies») and, often, no host
-        return f"{inp.home} y {inp.away} juegan un amistoso.", f"{inp.home} and {inp.away} play a friendly.", [f.ref, friendly.ref]
+        return (f"{job._joint(inp.home, inp.away)} juegan un amistoso.", f"{inp.home} and {inp.away} play a friendly.",
+                [f.ref, friendly.ref])
     told = job.round_told(inp.tie)  # IA-504: what the competition's rules say the tie is, when the provider's label does not
     words = None if told is None else told.words
-    comp = str(f.params.get("competition") or inp.competition)
-    comp_en = comp
+    provider = str(f.params.get("competition") or inp.competition)
+    # IA-549: by the name the page gives it, with its country when the name alone is not one competition, and its article: «la Premier
+    # League de Egipto», «la Copa de Escocia» (the provider's «FA Cup»), «el EFL Trophy», «La Liga»
+    comp, comp_en = competition_words.said(provider, inp.country)
     label = str(f.params.get("round") or f.params.get("stage") or "").split(" - ")[0].strip().lower()
-    half = None if words is not None else next((h for h in HALF_SEASONS if h.lower() == label and h.lower() not in job.fold(comp)), None)
-    if half is not None:  # «la final del Clausura de Primera B», "the final of the Primera B Clausura"
-        comp, comp_en = f"{half} de {comp}", f"{comp} {half}"
-    of_es, of_en = ("del", "of the") if half is not None else ("de", "of")
+    half = None if words is not None else next((h for h in HALF_SEASONS if h.lower() == label and h.lower() not in job.fold(provider)), None)
+    if half is not None:  # «la final del Clausura de la Primera B», "the final of the Primera B Clausura"
+        comp, comp_en = f"el {half} {_of(comp)}", f"the {comp_en} {half}"
     named = job.round_called(f.params.get("round"), inp.tie)  # None too when the label cannot be the round's name
     day, kind = f.params.get("match_day"), inp.tie.get("kind")
     two_legs = kind in TIE_WORDS or any(x.code == "first_leg" for x in facts)
     es, en = f"{inp.home} recibe a {inp.away}", f"{inp.home} hosts {inp.away}"
+    both = job._joint(inp.home, inp.away)  # IA-548: «Getafe e Ittihad»
+    # IA-548: the lead of the voice opens in one of three ways, by the match - the one its story carries (``job._voiced_fact``)
+    es, en = {"visitor": (f"{inp.away} visita a {inp.home}", f"{inp.away} visits {inp.home}"),
+              "both": (f"{both} se miden", f"{inp.home} and {inp.away} meet")}.get(str(f.params.get("lead_opening")), (es, en))
     if f.params.get("neutral") is True:
-        es, en = f"{inp.home} y {inp.away} se enfrentan en campo neutral", f"{inp.home} and {inp.away} meet on neutral ground"
+        es, en = f"{both} se enfrentan en campo neutral", f"{inp.home} and {inp.away} meet on neutral ground"
     elif not two_legs and (words is None or words.last or not words.title if told is not None else
                            named is not None and job.round_class(f.params.get("round")) in ONE_MATCH):
-        es, en = f"{inp.home} y {inp.away} se enfrentan", f"{inp.home} and {inp.away} meet"  # whose ground it is, is not said
+        es, en = f"{both} se enfrentan", f"{inp.home} and {inp.away} meet"  # whose ground it is, is not said
     leg_es, leg_en = TIE_WORDS.get(str(kind), ("", ""))
     one_es, one_en = (", a partido único", ", a single-match tie") if kind == "single_match" else ("", "")
     if named is not None:
         round_es, round_en = named
-        whose_es, whose_en = (f" {of_es} {comp}", f" {of_en} {comp_en}") if words is None or words.of else ("", "")
+        whose_es, whose_en = (f" {_of(comp)}", f" of {comp_en}") if words is None or words.of else ("", "")
         return (f"{es} en {leg_es + ' ' + _of(round_es) if leg_es else round_es}{whose_es}{one_es}.",
                 f"{en} in {leg_en + ' ' if leg_en else ''}{round_en}{whose_en}{one_en}.", [f.ref])
     if isinstance(day, int) and not isinstance(day, bool) and day > 0:
-        return f"{es} en la jornada {day} {of_es} {comp}.", f"{en} on matchday {day} {of_en} {comp_en}.", [f.ref]
+        return f"{es} en la jornada {day} {_of(comp)}.", f"{en} on matchday {day} of {comp_en}.", [f.ref]
     if leg_es:
-        return f"{es} en {leg_es} de una eliminatoria {of_es} {comp}.", f"{en} in {leg_en} a tie {of_en} {comp_en}.", [f.ref]
-    return (f"{es} en {'el ' if half is not None else ''}{comp}{one_es}.",
-            f"{en} in {'the ' if half is not None else ''}{comp_en}{one_en}.", [f.ref])
+        return f"{es} en {leg_es} de una eliminatoria {_of(comp)}.", f"{en} in {leg_en} a tie of {comp_en}.", [f.ref]
+    return f"{es} en {comp}{one_es}.", f"{en} in {comp_en}{one_en}.", [f.ref]
 
 
 def _first_leg(inp: job.NarrativeInput, facts: Sequence[Fact]) -> Pair | None:
@@ -246,18 +252,18 @@ def _out(team: str, facts: Sequence[Fact]) -> Pair | None:
     return f"{team} no cuenta con {_joined(names, 'ni con')}.", f"{team} is without {_joined(names, 'and')}.", [f.ref for f in chosen]
 
 
-def _scorer(facts: Sequence[Fact]) -> Pair | None:
+def _scorer(facts: Sequence[Fact], *, verbs: tuple[str, str] = ("lleva", "has"), least: int = 2) -> Pair | None:
     """IA-349: a player's goals in the side's latest matches, in the checker's own words (``job.scorer_said``) - never «su máximo
     goleador», which no fact tells. Two goals at least: one goal in ten matches is not worth a sentence."""
     f = next((x for x in facts if x.code == "top_scorer"), None)
-    if f is None or not f.params.get("player") or not isinstance(f.params.get("goals"), int) or f.params["goals"] < 2:
+    if f is None or not f.params.get("player") or not isinstance(f.params.get("goals"), int) or f.params["goals"] < least:
         return None
     if misread(str(f.params["player"])):
         return None  # IA-364
     said = job.scorer_said(f.params)
     if said is None:
         return None
-    return f"{f.params['player']} lleva {said[0]}.", f"{f.params['player']} has {said[1]}.", [f.ref]
+    return f"{f.params['player']} {verbs[0]} {said[0]}.", f"{f.params['player']} {verbs[1]} {said[1]}.", [f.ref]
 
 
 def _h2h(facts: Sequence[Fact]) -> Pair | None:
@@ -311,9 +317,208 @@ def _meeting(inp: job.NarrativeInput, facts: Sequence[Fact], *, alone: bool = Fa
             f"{it_en}, {when_en}{at_en}, was won {max(gh, ga)}-{min(gh, ga)} by {winner}{late_en}.", [f.ref])
 
 
-def written(inp: job.NarrativeInput) -> dict[str, list[Pair]]:
+VOICE: Final = "IA-548"
+"""IA-548 (the owner's fourth axis, «redacción más humana, futbolística y atractiva», 23-dic-2026; step 3 of ``job.VOICE``, IA-540): THE
+CODE'S OWN CHRONICLE IN THE WORDS FOOTBALL IS TOLD WITH. The basic chronicle told a side as a list, every sentence on its own and most
+of them opened with the side's name (Tottenham - Bournemouth, read on 24-dic-2026): «Tottenham suma 2 victorias, 2 empates y 2
+derrotas en sus últimos 6 partidos. Su último partido fue una derrota 1-2 como visitante ante Liverpool. En sus últimos 5 partidos en
+casa, Tottenham tiene 3 victorias y 2 empates. Tottenham lleva 4 partidos sin ganar. Tottenham no cuenta con Savio, T. Adarabioyo ni
+con M. Mudryk.» It is what a reader is shown from three days before kick-off (``AHEAD``) until the model writes its own, in the last
+26 hours, and of every match the model does not write.
+
+While ``FBI_NARRATIVE_VOICE`` is on (``reading_service.voice_mode``: the model's chronicle and the code's change together, so a reader
+is not shown one match told one way and the next the other) a side's paragraph is told as an analyst opens a match:
+
+* THE LATEST RESULT FIRST, with a verb of football and the run it belongs to: «Tottenham viene de caer 1-2 ante Liverpool como
+  visitante y lleva 4 partidos sin ganar.» - «vencer a», «empatar con», «caer ante», and «golear a» only by ``job.ROUT_BY`` goals or
+  more, as the voice's own check asks of a model (``job.voice_check``). The run goes with the result only when the two agree (a run
+  without a win is not told beside a win); else it ends the count of the last matches.
+* THE COUNT OF ITS LAST MATCHES WITH ITS GOALS, in one sentence: «Suma 2 empates y 4 derrotas en sus últimos 6 partidos, con 6 goles
+  a favor y 14 en contra.» - the totals the model's voice is sent (``job._voiced_fact``): only when both are whole numbers.
+* THE SIDE NAMED ONCE: the sentence that opens the paragraph names it and the others lean on it (``Voiced``: each sentence is written
+  both ways, so a paragraph whose first sentence the checks refuse still opens with the side's name).
+* WHO IS OUT, WITH THE CAUSE THE PAGE SHOWS (``absence_words.said``, IA-543): «No cuenta con C. Chambers, baja por una tendinitis
+  rotuliana.», «…con Savio (por una lesión muscular), T. Adarabioyo (por una lesión de gemelo) ni M. Mudryk (por una lesión de
+  gemelo).» Never a cause the provider does not give, never its English.
+* A PLAYER'S GOALS as the model tells them, from three (``SCORER_LEAST``): «J. Maddison ha marcado 4 goles en 7 partidos recientes.»
+* TWO WAYS OF SAYING A COUNT, by the match and the side, so that the two paragraphs of a chronicle are not the same sentences with
+  other figures: «Suma…» or «Su balance en los últimos 6 partidos es de…»; «En sus últimos 5 partidos en casa tiene…» or «En casa,
+  sus últimos 5 partidos dejan…».
+* THE LEAD opens in one of three ways, by the match (``job._VOICE_OPENINGS``): «X recibe a Y», «Y visita a X», «X y Y se miden».
+* What a side creates and allows, which the voice tells in plain words (``job.chances_told``), ends its paragraph here too.
+
+Nothing is told that the story does not give: the same facts, the same references and every check of the readers' chronicle, with the
+voice's own. Off, the chronicle is the one of before. Measured read-only with this code on the 177 matches of the next 72 hours
+(24-dic-2026): the 177 chronicles stand both ways, no sentence is refused, and each of the 354 paragraphs names its side once."""
+SCORER_LEAST: Final = 3
+"""The goals from which the voice tells a player's: with the paragraph told in fewer sentences his sentence fits in almost every one,
+and «ha marcado 2 goles en 10 partidos recientes» says nothing of a side (read in the dry run of 24-dic-2026)."""
+Voiced = tuple[Pair, Pair]
+"""A sentence of a side's paragraph in the voice: as it OPENS the paragraph, with the side's name, and as it FOLLOWS another."""
+_RESULT_TOLD: Final[dict[str, tuple[str, str, str, str]]] = {
+    "W": ("vencer", "a", "win", "over"), "D": ("empatar", "con", "draw", "with"), "L": ("caer", "ante", "defeat", "to")}
+"""A result as the voice tells it: the verb and its preposition in Spanish, the noun and its preposition in English."""
+_RUNS: Final = (("streak_unbeaten", "sin perder", "unbeaten in", "L"), ("streak_winless", "sin ganar", "without a win in", "W"))
+"""A side's run: its fact, its words, and the outcome of a latest match it cannot be told beside."""
+
+
+def _voiced(team: str, es: str, en: str, refs: list[str]) -> Voiced:
+    """A sentence whose subject is the side, both ways: «Tottenham suma…» and «Suma…», "Tottenham has…" and "It has…"."""
+    return (f"{team} {es}", f"{team} {en}", refs), (f"{es[0].upper()}{es[1:]}", f"It {en}", refs)
+
+
+def _run_voice(facts: Sequence[Fact]) -> tuple[str, str, str, str] | None:
+    """A side's run of three matches or more: its clause in each language, its reference, and the outcome it does not go with."""
+    for code, es, en, never in _RUNS:
+        f = next((x for x in facts if x.code == code), None)
+        if f is not None and isinstance(f.params.get("n"), int) and f.params["n"] >= 3:
+            return f"lleva {f.params['n']} partidos {es}", f"is {en} {f.params['n']} matches", f.ref, never
+    return None
+
+
+def _latest_voice(team: str, facts: Sequence[Fact]) -> tuple[Voiced, bool] | None:
+    """The latest result with a verb of football, and whether the side's run is told with it: «X viene de vencer 2-1 a Y en casa
+    y lleva 6 partidos sin perder.» A match settled on penalties is told as that (IA-529): «X ganó en los penaltis (4-3) su último
+    partido, un 1-1 como visitante ante Y tras la prórroga.»"""
+    f = next((x for x in facts if x.code == "result" and x.params.get("order") == 1), None)
+    if f is None:
+        return None
+    p = f.params
+    gf, ga, words, venue = p.get("goals_for"), p.get("goals_against"), _RESULT_TOLD.get(str(p.get("outcome"))), p.get("venue")
+    if not isinstance(gf, int) or not isinstance(ga, int) or words is None or not p.get("opponent") or venue not in ("home", "away"):
+        return None
+    if (gf > ga, gf == ga, gf < ga) != (p["outcome"] == "W", p["outcome"] == "D", p["outcome"] == "L"):
+        return None  # a score and an outcome that do not agree (a provider's quirk): not told
+    where = ("en casa", "at home") if venue == "home" else ("como visitante", "away")
+    late = p.get("after_extra_time") is True
+    if p.get("shootout") in ("won", "lost"):
+        won, kicks = p["shootout"] == "won", f"{p.get('shootout_for')}-{p.get('shootout_against')}"
+        return _voiced(team, f"{'ganó' if won else 'perdió'} en los penaltis ({kicks}) su último partido, un {gf}-{ga} {where[0]} ante "
+                             f"{p['opponent']}{' tras la prórroga' if late else ''}.",
+                       f"{'won' if won else 'lost'} its latest match on penalties ({kicks}), a {gf}-{ga} {where[1]} against "
+                       f"{p['opponent']}{' after extra time' if late else ''}.", [f.ref]), False
+    verb, prep, noun, to = words
+    verb, prep = ("golear", "a") if gf - ga >= job.ROUT_BY else (verb, prep)
+    es = f"viene de {verb} {gf}-{ga} {prep} {p['opponent']} {where[0]}{', tras la prórroga' if late else ''}"
+    en = f"comes off a {gf}-{ga} {noun} {to} {p['opponent']} {where[1]}{', after extra time' if late else ''}"
+    run = _run_voice(facts)
+    if run is None or run[3] == p["outcome"]:
+        return _voiced(team, f"{es}.", f"{en}.", [f.ref]), False
+    comma = "," if late else ""
+    return _voiced(team, f"{es}{comma} y {run[0]}.", f"{en}{comma} and {run[1]}.", [f.ref, run[2]]), True
+
+
+def _goals_voice(f: Fact) -> tuple[str, str]:
+    """The goals of a side's last matches as the totals the voice is sent (``job._voiced_fact``), or nothing."""
+    scored, conceded = f.params.get("goals_scored"), f.params.get("goals_conceded")
+    if isinstance(scored, bool) or isinstance(conceded, bool) or not isinstance(scored, int) or not isinstance(conceded, int):
+        return "", ""
+    if scored < 1 or conceded < 1:
+        return "", ""  # «sin goles a favor» is a sentence of its own, and no check reads it yet: a count of none is not told
+    return (f", con {scored} {'gol' if scored == 1 else 'goles'} a favor y {conceded} en contra",
+            f", with {scored} {'goal' if scored == 1 else 'goals'} scored and {conceded} conceded")
+
+
+def _form_voice(team: str, facts: Sequence[Fact], *, run: bool, turn: int = 0) -> Voiced | None:
+    """The count of a side's last matches with their goals - and its run, when the latest result did not carry it (``run``). Said in
+    one of two ways, by the match and the side (``turn``): «Suma…» or «Su balance en los últimos N partidos es de…»."""
+    f = next((x for x in facts if x.code == "form"), None)
+    record = None if f is None or not isinstance(f.params.get("n"), int) or f.params["n"] < 2 else _record(
+        f.params.get("wins"), f.params.get("draws"), f.params.get("losses"))
+    streak = _run_voice(facts) if run else None
+    if f is None or record is None:
+        return None if streak is None else _voiced(team, f"{streak[0]}.", f"{streak[1]}.", [streak[2]])
+    goals = _goals_voice(f)
+    es = f"suma {record[0]} en sus últimos {f.params['n']} partidos{goals[0]}"
+    en = f"has {record[1]} in its last {f.params['n']} matches{goals[1]}"
+    if streak is None and turn % 2:
+        n = f.params["n"]
+        return ((f"El balance de {team} en sus últimos {n} partidos es de {record[0]}{goals[0]}.",
+                 f"The record of {team} in its last {n} matches is {record[1]}{goals[1]}.", [f.ref]),
+                (f"Su balance en los últimos {n} partidos es de {record[0]}{goals[0]}.",
+                 f"Its record in its last {n} matches is {record[1]}{goals[1]}.", [f.ref]))
+    if streak is None:
+        return _voiced(team, f"{es}.", f"{en}.", [f.ref])
+    comma = "," if goals[0] else ""
+    return _voiced(team, f"{es}{comma} y {streak[0]}.", f"{en}{comma} and {streak[1]}.", [f.ref, streak[2]])
+
+
+def _venue_voice(team: str, side: str, facts: Sequence[Fact], *, turn: int = 0) -> Voiced | None:
+    """IA-426: a record at a ground is the side's LAST matches there, never all of them. In the words of ``_venue``, or - by the
+    match and the side (``turn``) - «En casa, sus últimos N partidos dejan…»."""
+    told = _venue(team, side, facts)
+    if told is None:
+        return None
+    if turn // 2 % 2 == 0:
+        return told, (told[0].replace(f", {team} tiene ", " tiene ", 1), told[1].replace(f", {team} has ", " it has ", 1), told[2])
+    f = next(x for x in facts if x.code == "venue_record")
+    record = _record(f.params.get("wins"), f.params.get("draws"), f.params.get("losses"))
+    assert record is not None
+    n, where = f.params["n"], ("En casa", "At home") if side == "home" else ("Como visitante", "Away")
+    return ((f"{where[0]}, los últimos {n} partidos de {team} dejan {record[0]}.",
+             f"{where[1]}, the last {n} matches of {team} have brought {record[1]}.", [f.ref]),
+            (f"{where[0]}, sus últimos {n} partidos dejan {record[0]}.", f"{where[1]}, its last {n} matches have brought {record[1]}.", [f.ref]))
+
+
+def _out_voice(team: str, facts: Sequence[Fact]) -> Voiced | None:
+    """Who is out, by name and with the cause the page shows (``absence_words.said``): one player - «…no cuenta con C. Chambers, baja
+    por una tendinitis rotuliana.»; several - «…con J. Sanchez (por una lesión de tobillo) ni A. Toth (por una lesión muscular).» A
+    reason that names no cause, or that is not read, leaves the name alone. Only players the provider gives as out, the heaviest
+    first, ``MAX_OUT`` at most."""
+    absent = [f for f in facts if f.code == "absence" and f.params.get("status") == "out" and f.params.get("player")
+              and not misread(str(f.params["player"]))]  # IA-364
+    absent.sort(key=lambda f: f.params.get("key") is not True)
+    chosen = absent[:MAX_OUT]
+    if not chosen:
+        return None
+    causes = [absence_words.said(f.params.get("reason")) for f in chosen]
+    names = [str(f.params["player"]) for f in chosen]
+    refs = [f.ref for f in chosen]
+    if len(chosen) == 1:
+        cause = causes[0]
+        return _voiced(team, f"no cuenta con {names[0]}{'' if cause is None else f', baja {cause[0]}'}.",
+                       f"is without {names[0]}{'' if cause is None else f', out {cause[1]}'}.", refs)
+    es = [name if cause is None else f"{name} ({cause[0]})" for name, cause in zip(names, causes, strict=True)]
+    en = [name if cause is None else f"{name} ({cause[1]})" for name, cause in zip(names, causes, strict=True)]
+    return _voiced(team, f"no cuenta con {_joined(es, 'ni')}.", f"is without {_joined(en, 'and')}.", refs)
+
+
+def _scorer_voice(facts: Sequence[Fact]) -> Voiced | None:
+    """IA-349: a player's goals in the side's latest matches, as the model's chronicle tells them: «J. Maddison ha marcado 4 goles
+    en 7 partidos recientes.» - from ``SCORER_LEAST`` goals."""
+    told = _scorer(facts, verbs=("ha marcado", "has scored"), least=SCORER_LEAST)
+    return None if told is None else (told, told)
+
+
+def _side_voice(team: str, side: str, facts: Sequence[Fact], turn: int = 0) -> list[Voiced]:
+    """A side's paragraph in the voice (``VOICE``), in the order it is told. ``turn`` picks between two ways of saying its counts, so
+    that the two paragraphs of a chronicle are not the same sentences with other figures."""
+    latest = _latest_voice(team, facts)
+    told = [None if latest is None else latest[0], _form_voice(team, facts, run=latest is None or not latest[1], turn=turn),
+            _venue_voice(team, side, facts, turn=turn), _out_voice(team, facts), _scorer_voice(facts)]
+    return [x for x in told if x is not None]
+
+
+def _opened(told: Sequence[Voiced]) -> list[Pair]:
+    """A paragraph of the voice as it is read: its first sentence names the side, the others lean on it."""
+    return [both[0] if i == 0 else both[1] for i, both in enumerate(told)]
+
+
+def voiced(inp: job.NarrativeInput) -> dict[str, list[Voiced]]:
+    """IA-548: each side's paragraph in the voice, every sentence both ways. ``inp`` is the story as the voice tells it
+    (``job.voiced``): the goals of a side's last matches are its totals."""
+    team = {"home": inp.home, "away": inp.away}
+    return {side: _side_voice(team[side], side, [f for f in inp.facts if f.params.get("side") == side], inp.fixture_id + i)
+            for i, side in enumerate(SIDES)}
+
+
+def written(inp: job.NarrativeInput, *, voice: bool | None = None) -> dict[str, list[Pair]]:
     """Every sentence the facts give, by section and in the order they are told; nothing is checked yet. The table is not written
-    here: the checker adds each side's place in it to the lead (``job.table_told``, IA-351)."""
+    here: the checker adds each side's place in it to the lead (``job.table_told``, IA-351). IA-548: in the voice (``VOICE``) while
+    its switch is on - ``voice``: None, as the switch says."""
+    on = reading_service.voice_mode() == "on" if voice is None else voice
+    if on and not inp.voice:
+        inp = job.voiced(inp)  # the story as the voice tells it: the goals of a side's last matches as totals, how its lead opens
     by_side = {side: [f for f in inp.facts if f.params.get("side") == side] for side in SIDES}
     team = {"home": inp.home, "away": inp.away}
     out: dict[str, list[Pair]] = {"summary": [], "home": [], "away": [], "h2h": []}
@@ -326,8 +531,9 @@ def written(inp: job.NarrativeInput) -> dict[str, list[Pair]]:
         lambda side: _scorer(by_side[side]),
     )
     out["summary"] = [pair for pair in (_intro(inp, inp.facts), _first_leg(inp, inp.facts)) if pair is not None]
+    told = voiced(inp) if on else {}
     for side in SIDES:
-        out[side] = [pair for write in writers if (pair := write(side)) is not None]
+        out[side] = _opened(told[side]) if on else [pair for write in writers if (pair := write(side)) is not None]
     record = _h2h(inp.facts)
     out["h2h"] = [pair for pair in (record, _meeting(inp, inp.facts, alone=record is None)) if pair is not None]
     return out
@@ -372,9 +578,14 @@ def _with_unknown(content: dict[str, Any], missing: Mapping[str, Mapping[str, Ma
         content[lang] = [by_key[k] for k in job.PARAGRAPHS if k in by_key]
 
 
+def _stop(text: str) -> str:
+    """IA-548: one full stop at the end - a name that ends in one («…ante Manisa F.K.») is not followed by another."""
+    return text[:-1] if text.endswith("..") and not text.endswith("...") else text
+
+
 def _answer(pairs: Mapping[str, Sequence[Pair]], sections: Sequence[str]) -> job.NarrativeOut:
     def language(lang: str) -> dict[str, list[dict[str, Any]]]:
-        return {s: [{"text": job.tidy(p[0] if lang == "es" else p[1], lang), "refs": list(p[2])} for p in pairs.get(s, ())]
+        return {s: [{"text": job.tidy(_stop(p[0] if lang == "es" else p[1]), lang), "refs": list(p[2])} for p in pairs.get(s, ())]
                 if s in sections else [] for s in job.SECTIONS}
     return job.NarrativeOut.model_validate({"es": language("es"), "en": language("en"), "news": []})
 
@@ -383,19 +594,24 @@ def told(inp: job.NarrativeInput) -> job.Verdict:
     """The basic chronicle of the story, checked as a model's answer is: ``content`` when it stands (with ``level: basic``), None with
     the reasons when it cannot be told. Sections it has nothing for are not part of it (the head-to-head of two sides that never met;
     the risks, which are news); a side with no sentence, or no lead, leaves no chronicle."""
-    pairs = {s: list(v) for s, v in written(inp).items()}
+    voice = reading_service.voice_mode() == "on"
+    story = job.voiced(inp) if voice else inp  # IA-548: the story as the voice tells it - the goals of a side's last matches, its lead
+    pairs = {s: list(v) for s, v in written(story, voice=voice).items()}
+    sides = voiced(story) if voice else {}
     missing = unknown(inp)  # IA-532: of a thin story, the sides whose results are not known - their paragraph may be the code's alone
     limits = {s: inp.caps[s] for s in ("summary", "home", "away", "h2h") if s in inp.caps and (pairs.get(s) or s not in ("h2h", *missing))}
-    basic = replace(inp, caps=limits, asked=None, news=(), translate=False, version=STORED_AS)
+    basic = replace(story, caps=limits, asked=None, news=(), translate=False, version=STORED_AS)
     for s in limits:
         pairs[s] = pairs.get(s, [])[:limits[s]]
+    sides = {s: told[:limits[s]] for s, told in sides.items() if s in limits}
     refused: list[job.Problem] = []
     for _ in range(4):  # a sentence the checks refuse goes, in both languages; what is left is checked again
-        verdict = job.validate(_answer(pairs, tuple(limits)), basic, sections=tuple(limits))
+        verdict = job.validate(_answer(pairs, tuple(limits)), basic, sections=tuple(limits), extra=job.voice_check if voice else None)
         if verdict.ok:
             assert verdict.content is not None
             verdict.content["level"] = LEVEL
-            verdict.content["basic"] = {"v": VERSION} | ({"brief": True} if any(f.code == UNKNOWN_CODE for f in inp.facts) else {})
+            verdict.content["basic"] = ({"v": VERSION} | ({"brief": True} if any(f.code == UNKNOWN_CODE for f in inp.facts) else {})
+                                        | ({"voice": VOICE} if voice else {}))
             _with_unknown(verdict.content, missing)
             return job.Verdict(verdict.content, [], [], refused)
         gone = {(m.group("section"), int(m.group("i"))) for p in verdict.problems if (m := job._INDEXED.match(p.where)) is not None}
@@ -404,6 +620,9 @@ def told(inp: job.NarrativeInput) -> job.Verdict:
         refused += [p for p in verdict.problems if job._INDEXED.match(p.where) is not None]
         for s in limits:
             pairs[s] = [p for i, p in enumerate(pairs[s]) if (s, i) not in gone]
+        for s, both in sides.items():  # IA-548: what is left of a side's paragraph still opens with its name
+            sides[s] = [x for i, x in enumerate(both) if (s, i) not in gone]
+            pairs[s] = _opened(sides[s])
         if not pairs.get("h2h") and "h2h" in limits:
             limits.pop("h2h")
             basic = replace(basic, caps=limits)
@@ -449,7 +668,8 @@ or a switch, which is read when the process starts - so a worker tells each stor
 or when the story is new. After that a row of the story is all it looks for, as before: no more work at each run, and never more than
 one row stored again for a story by one worker."""
 _TOLD: Final[dict[int, set[str]]] = {}
-"""The worker's own note of the stories of each match it has told and compared with their row."""
+"""The worker's own note of the stories of each match it has told and compared with their row. IA-546: each with the moment of the
+forecast it was told beside, while the chronicle tells it - a forecast that moves is a story to tell again."""
 SECONDS: Final = 60.0
 """What one run may spend on basic chronicles; the rest waits for the next run."""
 AHEAD: Final = timedelta(hours=72)
@@ -461,8 +681,9 @@ FAR_EVERY: Final = timedelta(hours=2)
 """A match further than the model's own day (``job.AHEAD``) is looked at again every two hours, not at each packet: its market moves all day
 and its story seldom does."""
 _FAR: Final[dict[int, datetime]] = {}
-_DONE: Final[dict[int, int]] = {}
-"""The worker's own note of the packet each match was last looked at with: a match is built once for each packet."""
+_DONE: Final[dict[int, tuple[int, str]]] = {}
+"""The worker's own note of the packet each match was last looked at with: a match is built once for each packet. IA-546: and for
+each forecast, while the chronicle tells it (``job.forecast_moments``)."""
 
 
 def due(last: Mapping[str, Any] | None, verdict: job.Verdict) -> str | None:
@@ -495,7 +716,7 @@ def _again(conn: psycopg.Connection[Any], inp: job.NarrativeInput, last: Mapping
                error=None, problems=problems, written_from=last)
 
 
-def sweep(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, int] | None = None,
+def sweep(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, tuple[int, str]] | None = None,
           clock: Callable[[], float] = time.monotonic, seconds: float = SECONDS) -> Counter[str]:
     """One basic chronicle for each story: each match in a transaction of its own, a match that raises counted and never the end of
     the pass. Nothing is written for a story whose row (accepted or refused) says what the code writes of it today; IA-537: one
@@ -505,13 +726,15 @@ def sweep(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, int] |
     with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
         cur.execute(DUE_SQL, {"at": at, "until": at + AHEAD, "near": at + job.AHEAD})
         rows = cur.fetchall()
+    moved = job.forecast_moments(conn, [int(r["fixture_id"]) for r in rows], at=at)
     if memo is not None:
         for gone in set(memo) - {int(r["fixture_id"]) for r in rows}:
             del memo[gone]
             _FAR.pop(gone, None)
             _TOLD.pop(gone, None)
     for r in rows:
-        fixture_id, packet = int(r["fixture_id"]), int(r["packet_id"] or 0)
+        fixture_id = int(r["fixture_id"])
+        packet = (int(r["packet_id"] or 0), moved.get(fixture_id, ""))
         if memo is not None and memo.get(fixture_id) == packet:
             continue
         if memo is not None and r["far"] and (seen := _FAR.get(fixture_id)) is not None and at - seen < FAR_EVERY:
@@ -526,7 +749,8 @@ def sweep(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, int] |
                     with conn.cursor(row_factory=dict_row) as cur:
                         cur.execute(SHOWN_SQL, (fixture_id, STORED_AS, inp.story_hash))
                         last = cur.fetchone()
-                    if last is None or memo is None or inp.story_hash not in _TOLD.get(fixture_id, ()):
+                    story = f"{inp.story_hash}{packet[1]}"  # IA-546: the story, and the forecast told beside it
+                    if last is None or memo is None or story not in _TOLD.get(fixture_id, ()):
                         # IA-532: a story with nothing to check has no chronicle, and its row says why (once for each story)
                         verdict = told(inp) if inp.insufficient is None else job.Verdict(
                             None, [job.Problem("story", "", f"insufficient: {inp.insufficient}")], [], [])
@@ -541,7 +765,7 @@ def sweep(conn: psycopg.Connection[Any], *, at: datetime, memo: dict[int, int] |
                             _again(conn, stored, last, verdict, at=at)
                             counts[f"basic_{state}"] += 1
                         if memo is not None:
-                            _TOLD.setdefault(fixture_id, set()).add(inp.story_hash)
+                            _TOLD.setdefault(fixture_id, set()).add(story)
         except Exception as exc:  # one match must never stop the others
             counts["errors"] += 1
             log.error("user_narrative.basic_failed", fixture_id=fixture_id, error=f"{type(exc).__name__}: {exc}"[:300])

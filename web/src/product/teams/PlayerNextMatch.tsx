@@ -97,7 +97,7 @@ export function NextMatchCard({
       }
     >
       <p className="text-caption text-muted-foreground">{matchHead(m)}</p>
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4 max-[339px]:gap-2">
         <Matchup
           home={{ name: m.home.name, logo: m.home.logo_url }}
           away={{ name: m.away.name, logo: m.away.logo_url }}

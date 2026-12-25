@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t, translateOr } from "@/lib/i18n";
-import { DASH, formatOdds, fmtPct, toNumber } from "@/lib/i18n/format";
+import { DASH, formatOdds, fmtPct, readerDecimals, toNumber } from "@/lib/i18n/format";
 import { formatRelative } from "@/lib/time";
 import { live } from "@/lib/api/v1/queries";
 import { usePreviewParam } from "@/lib/auth/AuthProvider";
@@ -37,7 +37,7 @@ import type {
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import type { TermKey } from "@/lib/glossary";
 import { ShadowBadge } from "@/product/shared/Bits";
-import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import { UserStatusBadge } from "@/product/shared/UserStatusBadge";
 import { WhyPickButton } from "@/product/picks/WhyPick";
 import type { PickState } from "@/lib/api/v1/types_product";
@@ -274,7 +274,7 @@ function ReviewLine({ ai }: { ai: CardAi }) {
 }
 
 const PARLAY_BUTTON =
-  "inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto";
+  "inline-flex min-h-10 pointer-coarse:min-h-11 w-full items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto";
 
 /**
  * "Agregar a mi parlay +" for a priced selection on a non-quarter line before kick-off; "En mi parlay ✓"
@@ -529,7 +529,9 @@ function BriefPanel({ brief, sides }: { brief: BriefView; sides: Sides }) {
         ) : null}
       </div>
       {brief.summary ? (
-        <p className="break-words text-sm leading-relaxed text-foreground/90">{brief.summary}</p>
+        <p className="break-words text-sm leading-relaxed text-foreground/90">
+          {readerDecimals(brief.summary)}
+        </p>
       ) : null}
       {reasons.length ? (
         <div className="flex flex-wrap items-center gap-1.5">
@@ -677,7 +679,7 @@ export function AnalysisBlock({
       </header>
       <div className="px-4 pb-4 pt-3">
         {q.isPending ? (
-          <SkeletonBlock className="h-40" />
+          <LoadingBlock className="h-40" />
         ) : q.isError ? (
           <ErrorState error={q.error} onRetry={() => void q.refetch()} className="py-5" />
         ) : !a ? (

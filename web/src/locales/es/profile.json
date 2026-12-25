@@ -1,18 +1,16 @@
 {
   "title": "Perfil",
-  "subtitle": "Tu cuenta, idioma y zona horaria.",
   "account": "Cuenta",
-  "displayName": "Nombre",
   "email": "Correo",
   "role": "Rol",
-  "preferences": "Preferencias",
   "language": "Idioma",
   "languageHelp": "El idioma de toda la interfaz.",
   "timezone": "Zona horaria",
-  "timezoneHelp": "Todas las horas se muestran en esta zona. Los datos se guardan en UTC.",
+  "timezoneHelp": "Todas las horas se muestran en esta zona.",
   "detect": "Usar la de este dispositivo ({zone})",
   "currentTime": "Hora actual en tu zona: {time}",
-  "searchZone": "Buscar zona (p. ej. Madrid, Bogota)",
+  "searchZone": "Buscar zona (p. ej. Madrid, Bogotá)",
+  "searchZoneHint": "Ciudad o país",
   "security": "Seguridad",
   "changePassword": "Cambiar contraseña",
   "currentPassword": "Contraseña actual",
@@ -20,7 +18,6 @@
   "passwordChanged": "Contraseña cambiada. Las demás sesiones se han cerrado.",
   "passwordRules": "Mínimo 15 caracteres (12 con la verificación en dos pasos), sin espacios al principio ni al final; no uses tu correo, tu nombre ni «predigol».",
   "signOut": "Cerrar sesión",
-  "saved": "Preferencias guardadas.",
   "sessionLabel": "Tu sesión",
   "securityPanel": {
     "mfaTitle": "Verificación en dos pasos",
@@ -70,8 +67,7 @@
     "confirmEndOthers": {
       "title": "¿Cerrar las demás sesiones?",
       "body_one": "Se cerrará {count} sesión abierta en otro dispositivo; allí habrá que volver a entrar. Esta se queda abierta.",
-      "body_other": "Se cerrarán {count} sesiones abiertas en otros dispositivos; allí habrá que volver a entrar. Esta se queda abierta.",
-      "ok": "Cerrar sesiones"
+      "body_other": "Se cerrarán {count} sesiones abiertas en otros dispositivos; allí habrá que volver a entrar. Esta se queda abierta."
     }
   },
   "notifications": {
@@ -144,7 +140,6 @@
     "daysLeft_other": "Quedan {count} días.",
     "willNotRenew": "Nos dijiste que no renovarás. Si cambias de idea, escríbenos.",
     "notEnforced": "Por ahora, el acceso sigue completo aunque la membresía termine.",
-    "howToRenew": "Cómo renovar",
     "renewHelp": "Pagas por el medio acordado y lo registramos al momento: la membresía sigue desde su fecha de fin, o desde hoy si ya terminó.",
     "renewWhatsapp": "Escribir por WhatsApp",
     "renewEmail": "Escribir un correo",
@@ -225,16 +220,11 @@
     "pay": {
       "closedTitle": "Pagar por Nequi o Bre-B todavía no está habilitado",
       "closedBody": "Estamos terminando de preparar el pago. Escríbenos por WhatsApp y te ayudamos a activar tu acceso.",
-      "howTitle": "Cómo pagar",
-      "amountToPay": "Valor del mes:",
       "withDiscount": "Con tu descuento de {percent}%",
-      "holder": "A nombre de:",
-      "key": "Llave Bre-B:",
       "copy": "Copiar llave",
       "copied": "Copiada",
       "qrAlt": "Código QR de Nequi para pagar tu membresía de PrediGol",
       "saveQr": "Guardar QR",
-      "afterPaying": "Cuando pagues, cuéntanos abajo con «Ya pagué». Revisamos que el dinero haya llegado y activamos tu acceso.",
       "formTitle": "Ya pagué",
       "fieldAmount": "Valor que pagaste (COP)",
       "fieldDate": "Día en que pagaste",
@@ -278,7 +268,23 @@
       },
       "whatsapp": "Escribir por WhatsApp",
       "whatsappText": "Hola, tengo una duda con el pago de mi membresía de PrediGol.",
-      "requestTitle": "Solicitar acceso"
+      "requestTitle": "Solicitar acceso",
+      "renewTitle": "Renovar",
+      "means": "Medio de pago",
+      "step1Both": "Paga por Nequi o con la llave Bre-B",
+      "step1Qr": "Paga con el QR de Nequi",
+      "step1Key": "Paga con la llave Bre-B",
+      "tabQr": "QR de Nequi",
+      "tabKey": "Llave Bre-B",
+      "scan": "Escanéalo desde la app de tu banco",
+      "rowKey": "Llave",
+      "rowHolder": "A nombre de",
+      "rowValue": "Valor",
+      "step2": "Avísanos del pago",
+      "step2Help": "Con la fecha y el valor basta. La referencia del pago ayuda a verificar más rápido.",
+      "step2Open": "Ya pagué: avisar",
+      "step3": "Lo verificamos a mano",
+      "step3Help": "Una persona revisa que el dinero llegó, en un día hábil. Te avisamos aquí y por correo."
     },
     "methods": {
       "transfer": "Transferencia",
@@ -288,7 +294,13 @@
       "card": "Tarjeta (fuera de PrediGol)",
       "paypal": "PayPal",
       "other": "Otro"
-    }
+    },
+    "monthly": "Membresía mensual",
+    "value": "Valor del mes",
+    "graceNote": "Si vence, tienes {days} días de gracia antes de perder el acceso.",
+    "payments": "Pagos anteriores",
+    "verified": "Verificado",
+    "doubts": "¿Dudas con tu pago?"
   },
   "centre": {
     "subtitle": "Tu cuenta, tu fútbol, tus avisos, tu privacidad y tu seguridad, en un solo lugar.",

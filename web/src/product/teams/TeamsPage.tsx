@@ -5,8 +5,9 @@
  * click of this page leads to Partidos). No maqueta of its own: it is the door to the profiles (maquetas 11-13). Shown only
  * while FBI_PROFILES is on.
  */
+import { useDebounced } from "@/lib/useDebounced";
 import { SECTION_TITLE } from "@/product/shared/pageTitle";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ChevronRight, Globe, Search } from "lucide-react";
@@ -19,7 +20,14 @@ import { intlTag, t } from "@/lib/i18n";
 import { useCountryAliases } from "@/lib/i18n/useCountryAliases";
 import { cn } from "@/lib/utils";
 import { formatKickoff } from "@/lib/time";
-import { Card, EmptyState, PageTitle, SkeletonCards } from "@/product/shared/States";
+import {
+  Card,
+  EmptyState,
+  ErrorState,
+  LoadingBlock,
+  PageTitle,
+  SkeletonCards,
+} from "@/product/shared/States";
 import { REGIONS, regionOf, type Region } from "@/product/competitions/region";
 import { t as tc } from "@/product/competitions/text";
 import { plain } from "@/product/matches/country";
@@ -112,15 +120,6 @@ export function byCountry(list: readonly CompetitionSummary[]): CountryGroup[] {
         (a, b) => (a.tier ?? 9) - (b.tier ?? 9) || a.name.localeCompare(b.name),
       ),
     }));
-}
-
-function useDebounced(value: string, ms = 300): string {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const id = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(id);
-  }, [value, ms]);
-  return v;
 }
 
 const ROW = "flex min-h-12 items-center gap-3 px-4 py-2.5 hover:bg-elevated";
@@ -254,7 +253,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
   if (!open)
     return (
       <Card className="p-4">
-        <EmptyState title={t("profiles.closed")} />
+        <EmptyState page title={t("profiles.closed")} />
       </Card>
     );
   const mine = favorites.data && !favorites.data.suggested ? favorites.data.teams : [];
@@ -277,7 +276,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder={t("profiles.teams.search")}
+          placeholder={t("profiles.teams.searchHint")}
           data-testid="teams-search"
           className={cn(fieldVariants(), "pl-11")}
         />
@@ -286,6 +285,10 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
         <section aria-label={t("profiles.teams.results")}>
           {found.isPending ? (
             <SkeletonCards count={1} />
+          ) : found.isError && teamsFound.length === 0 ? (
+            <Card>
+              <ErrorState error={found.error} onRetry={() => void found.refetch()} />
+            </Card>
           ) : teamsFound.length === 0 ? (
             <p className="text-sm text-muted-foreground" data-testid="teams-none">
               {t("profiles.teams.none", { q: term })}
@@ -336,13 +339,19 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
             </Link>
           ) : null}
         </div>
-        {mine.length === 0 ? (
+        {reader && favorites.isPending ? (
+          <LoadingBlock className="h-34 rounded-card" />
+        ) : reader && favorites.isError ? (
+          <Card>
+            <ErrorState error={favorites.error} onRetry={() => void favorites.refetch()} />
+          </Card>
+        ) : mine.length === 0 ? (
           <Card className="p-4">
             <p className="text-sm text-muted-foreground">{t("profiles.teams.mineNone")}</p>
             <Link
               to="/profile/$section"
               params={{ section: "football" }}
-              className="mt-2 inline-block text-sm font-semibold text-primary hover:underline"
+              className="tap-y relative mt-2 inline-block text-sm font-semibold text-primary hover:underline"
             >
               {t("profiles.teams.choose")}
             </Link>
@@ -365,7 +374,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
                     className="card-surface flex h-full min-h-[8.5rem] flex-col items-start gap-2 rounded-card p-3 text-left hover:bg-elevated"
                   >
                     <TeamLogo src={team.logo_url} name={team.name} size={44} />
-                    <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight">
+                    <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight max-[339px]:text-xs">
                       {team.name}
                     </span>
                     <span className="text-caption text-muted-foreground" data-testid="teams-next">
@@ -387,13 +396,17 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
         <h2 id="teams-nations" className={SECTION_TITLE}>
           {t("profiles.teams.nations")}
         </h2>
-        <ul className="grid grid-cols-3 gap-2" data-testid="teams-nations-grid">
+        <ul
+          className="grid grid-cols-3 gap-2 max-[319px]:grid-cols-2"
+          data-testid="teams-nations-grid"
+        >
           {NATION_SHORTCUTS.map((en, i) => {
             if (!allNations && i >= NATIONS_SHOWN) return null;
             const label = countryName(en) ?? en;
             const team = nationOf(nationQueries[i]?.data?.data ?? [], en);
+            // «Netherlands» is whole in a third of a 360 px phone (UX-427)
             const card =
-              "card-surface flex h-full min-h-[5.5rem] flex-col items-center justify-center gap-1.5 rounded-card p-3 text-center hover:bg-elevated";
+              "card-surface flex h-full min-h-[5.5rem] flex-col items-center justify-center gap-1.5 rounded-card px-2 py-3 text-center hover:bg-elevated";
             return (
               <li key={en} className="min-w-0">
                 {team ? (
@@ -404,7 +417,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
                     className={card}
                   >
                     <TeamLogo src={team.logo_url} name={label} size={44} />
-                    <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight">
+                    <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight max-[339px]:text-xs">
                       {label}
                     </span>
                   </Link>
@@ -416,7 +429,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
                     className={cn(card, "w-full")}
                   >
                     <TeamLogo src={null} name={label} size={44} />
-                    <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight">
+                    <span className="line-clamp-2 max-w-full break-words text-sm font-semibold leading-tight max-[339px]:text-xs">
                       {label}
                     </span>
                   </button>
@@ -445,6 +458,10 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
         </h2>
         {comps.isPending ? (
           <SkeletonCards count={2} />
+        ) : comps.isError ? (
+          <Card>
+            <ErrorState error={comps.error} onRetry={() => void comps.refetch()} />
+          </Card>
         ) : (
           <div className="space-y-2" data-testid="teams-competitions">
             {regions.map(({ region, countries }, ri) => (

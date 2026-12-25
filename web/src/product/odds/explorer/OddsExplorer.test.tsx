@@ -9,6 +9,7 @@
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from "bun:test";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -59,7 +60,11 @@ function slip(legs: SlipLeg[] = []): SlipValue {
 async function html(node: ReactNode, legs: SlipLeg[] = []): Promise<string> {
   const router = createRouter({
     routeTree: createRootRoute({
-      component: () => <SlipContext.Provider value={slip(legs)}>{node}</SlipContext.Provider>,
+      component: () => (
+        <QueryClientProvider client={new QueryClient()}>
+          <SlipContext.Provider value={slip(legs)}>{node}</SlipContext.Provider>
+        </QueryClientProvider>
+      ),
     }),
     history: createMemoryHistory({ initialEntries: ["/odds"] }),
   });
@@ -234,10 +239,10 @@ describe("switching family, market, period and line", () => {
 });
 
 describe("an Asian handicap and the parlay", () => {
-  test("«Local -0,25 · Visitante +0,25»: each side at its own line; a quarter line only to look at", async () => {
+  test("«Local −0,25 · Visitante +0,25»: each side at its own line; a quarter line only to look at", async () => {
     const { markup } = await explorer({ tab: "main", market: "result.asian_handicap" });
     const brighton = rowOf(markup, 7819);
-    expect(cellLabels(brighton)).toEqual(["Local -0,25", "Visitante +0,25"]);
+    expect(cellLabels(brighton)).toEqual(["Local −0,25", "Visitante +0,25"]);
     expect(brighton).toContain("Brentford +0,25: mejor cuota");
     expect(brighton).not.toContain('data-testid="odds-add-to-parlay"');
     expect(brighton).toContain("no van en un parlay");
@@ -245,7 +250,7 @@ describe("an Asian handicap and the parlay", () => {
     expect(brighton).toContain('data-testid="explorer-block-reason"');
     expect(count(brighton, 'data-testid="explorer-block-reason"')).toBe(2);
     expect(count(rowOf(markup, 7820), 'data-testid="explorer-block-reason"')).toBe(0);
-    expect(cellLabels(rowOf(markup, 7820))).toEqual(["Local -1,5", "Visitante +1,5"]);
+    expect(cellLabels(rowOf(markup, 7820))).toEqual(["Local −1,5", "Visitante +1,5"]);
     expect(count(rowOf(markup, 7820), 'data-testid="odds-add-to-parlay"')).toBe(2);
     expect(markup).toContain("Toca una cuota para agregarla a tu parlay o quitarla.");
   });
@@ -255,12 +260,61 @@ describe("an Asian handicap and the parlay", () => {
     const stale = rowOf(markup, 7821);
     expect(stale.startsWith(' data-fixture="7821" data-stale="true"')).toBe(true);
     // the prices' block is dimmed (the match and its actions are not)
-    expect(stale).toMatch(/<div class="min-w-0 lg:col-start-2[^"]* opacity-60">/);
+    expect(stale).toMatch(/<div class="min-w-0 opacity-80">/);
     expect(stale).toContain('data-testid="explorer-stale-note"');
     expect(stale).toContain("Antiguo · no entra al parlay");
     expect(stale).toContain("Antiguo · hace 7 h");
     expect(stale).not.toContain('data-testid="odds-add-to-parlay"');
     expect(count(stale, 'data-block="stale"')).toBe(3);
+    // once: with its prices dimmed again they read at 4,3:1, and the grey figures at less (UX-476)
+    expect(stale).not.toContain("opacity-60");
+    expect(stale).toMatch(/numeric text-muted-foreground" title="[^"]*justa/);
+    expect(rowOf(markup, 7820)).toMatch(/numeric text-subtle-foreground" title="[^"]*justa/);
+  });
+
+  test("UX-476: the age of the prices goes under the competition where both do not fit, and the actions in one line under the match", async () => {
+    const { markup } = await explorer({ tab: "main", market: "result.1x2" });
+    const row = rowOf(markup, 7821);
+    const head = row.slice(0, row.indexOf('data-testid="explorer-freshness"'));
+    expect(head).toContain("flex flex-wrap items-center justify-between");
+    // the actions take both columns: beside the prices they went down in three lines at 1280 px
+    expect(row).toMatch(
+      /flex flex-wrap items-center gap-2 lg:col-span-2">[\s\S]*explorer-movement-toggle/,
+    );
+  });
+
+  test("UX-476: the same comparison as its own page is at the foot of the panel, not one more button of the row", async () => {
+    const { markup } = await explorer({ tab: "main", market: "result.1x2" });
+    expect(markup).not.toContain('data-testid="explorer-open-page"');
+    for (const panel of ["compare", "movement"] as const) {
+      const open = await html(
+        <ul>
+          <FixtureRow row={goalsRow()} env={env()} defaultOpen={panel} />
+        </ul>,
+      );
+      const link = open.slice(open.indexOf(`data-testid="explorer-${panel}"`));
+      expect(link).toContain('data-testid="explorer-open-page"');
+      expect(link).toContain(`v=${panel}`);
+      expect(link).toContain("Comparar casas y movimiento");
+    }
+    // a market the page does not have (corners): no link to it
+    const corners = MARKETS["corners"]![0]!;
+    const row = fakeRows(corners.key, "FT", "main")[0]!;
+    const other = await html(
+      <ul>
+        <FixtureRow
+          row={row}
+          env={env({ info: corners, family: "corners" })}
+          defaultOpen="compare"
+        />
+      </ul>,
+    );
+    expect(other).not.toContain('data-testid="explorer-open-page"');
+  });
+
+  test("UX-476: the bookmaker and its dot stay together: the line breaks after it", async () => {
+    const { markup } = await explorer({ tab: "main", market: "result.1x2" });
+    expect(markup).toMatch(/Marathonbet\u00a0· \d\u00a0casas/);
   });
 
   test("an outlier price: shown and flagged, never a toggle; the rest of its row still are", async () => {
@@ -353,6 +407,9 @@ describe("a row's panels", () => {
     );
     expect(markup).toContain('data-testid="explorer-compare"');
     expect(count(markup, 'data-testid="explorer-compare-row"')).toBe(8);
+    // finer cells on every phone: each house's margin fits from 360 px (UX-465), and at 390 too (UX-476)
+    const table = markup.slice(markup.indexOf("<table"), markup.indexOf("</table>"));
+    expect(count(table, "max-sm:px-1.5")).toBe(count(table, "<th ") + count(table, "<td "));
     expect(markup).toContain(">Margen<");
     expect(markup).toMatch(/\d,\d\u00a0%<\/td>/);
     expect(markup).toContain('role="region"');
@@ -374,7 +431,7 @@ describe("a row's panels", () => {
     );
     expect(markup).toContain('data-testid="explorer-movement"');
     expect(count(markup, 'data-testid="explorer-move-summary"')).toBe(2);
-    expect(markup).toMatch(/baja desde \d,\d\d · -\d/);
+    expect(markup).toMatch(/baja desde \d,\d\d · −\d/);
     expect(markup).toMatch(/sube desde \d,\d\d · \+\d/);
     // the words come before the chart, which is its own chunk (rules.test.ts): its place holder or, once loaded, the chart
     expect(markup).toMatch(
@@ -522,6 +579,24 @@ describe("controls", () => {
     expect(markup).not.toMatch(/data-testid="explorer-filters-open"[^>]*sm:hidden/);
   });
 
+  test("UX-475: two competitions of one name say their country in the picker", () => {
+    const badge = (id: number, country: string) => ({
+      id,
+      name: "Primera División",
+      country,
+      logo_url: null,
+      flag_url: null,
+    });
+    const two = new Map([
+      [1, badge(1, "Chile")],
+      [2, badge(2, "Uruguay")],
+    ]);
+    expect(filterOptions(two, new Map(), false).competitions.map((c) => c.label)).toEqual([
+      "Primera División · Chile",
+      "Primera División · Uruguay",
+    ]);
+  });
+
   test("the sheet: every filter and the order; «Mis equipos y ligas» only when the reader's teams and leagues are known", async () => {
     const options = filterOptions(new Map(COMPETITIONS.map((c) => [c.id, c])), new Map(), false);
     const fields = (follow: boolean) =>
@@ -600,7 +675,7 @@ describe("controls", () => {
     setLocale("en");
     const { markup } = await explorer({ tab: "main", market: "result.asian_handicap" });
     expect(markup).toContain(">Handicaps<");
-    expect(cellLabels(rowOf(markup, 7819))).toEqual(["Home -0.25", "Away +0.25"]);
+    expect(cellLabels(rowOf(markup, 7819))).toEqual(["Home −0.25", "Away +0.25"]);
     expect(markup).toContain("Pause updates");
     setLocale("es");
   });

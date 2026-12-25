@@ -44,6 +44,7 @@ from fbi.api.services.wellbeing_state import state_of
 from fbi.api.switches import (
     MATRIX_MODULES,
     availability_on,
+    calendar_feed_on,
     competition_directory_on,
     competition_page_on,
     day_highlights_on,
@@ -76,6 +77,7 @@ from fbi.api.switches import (
     referee_block_on,
     schedule_difficulty_on,
     search_on,
+    share_card_on,
     stakes_on,
     stats_v2_on,
     transparency_export_on,
@@ -140,7 +142,9 @@ def me_of(p: Principal, row: dict[str, Any] | None = None) -> Me:
         stakes=stakes_on(),
         trend_builder=trend_builder_on(),
         players_hub=players_hub_on(),
+        calendar_feed=calendar_feed_on(),
         transparency_export=transparency_export_on(),
+        share_card=share_card_on(),
         matrix_modules=MatrixModules(**{m: matrix_mode(m) for m in MATRIX_MODULES}),
     )
 

@@ -355,7 +355,9 @@ export function PlayerLive({ playerId }: { playerId: string }) {
                 <tbody>
                   {rows.map((m) => (
                     <TRow key={m.fixture_id}>
-                      <TD className="text-xs text-muted-foreground">{utcDate(m.kickoff_at)}</TD>
+                      <TD className="whitespace-nowrap text-xs text-muted-foreground">
+                        {utcDate(m.kickoff_at)}
+                      </TD>
                       <TD className="text-sm">
                         <Link
                           to="/matches/$fixtureId"

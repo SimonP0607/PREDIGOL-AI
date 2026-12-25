@@ -18,6 +18,5 @@
   "limit": "You have asked for the most tests allowed this hour. Try again later.",
   "failed": "The test could not be requested. Try again.",
   "limitNote": "Up to 5 tests an hour, always to your own account. Each one is recorded in the activity log.",
-  "queueFrame": "How it looks",
-  "unavailable": "This e-mail cannot be drawn right now."
+  "queueFrame": "How it looks"
 }

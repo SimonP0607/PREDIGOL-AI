@@ -56,7 +56,6 @@
     "impactPending": "The match's analysis is not published yet.",
     "timeline": "How it came to be known",
     "timelineLine": "{when} · {source}",
-    "timelineLevel": "level: {level}",
     "sources": "Sources",
     "sourceTime": "Published {when}",
     "sourceDay": "Published on {date}",

@@ -286,7 +286,7 @@ def test_the_pass_commits_each_season_on_its_own(monkeypatch: pytest.MonkeyPatch
 
     class Conn:
         def execute(self, sql: str, params: object = None) -> Any:
-            return SimpleNamespace(fetchone=lambda: (True,) if "lock" in sql else (7,))
+            return SimpleNamespace(fetchone=lambda: (True,) if "lock" in sql else (7,), fetchall=lambda: [(9,)])
 
         def commit(self) -> None:
             log.append("commit")
@@ -294,8 +294,13 @@ def test_the_pass_commits_each_season_on_its_own(monkeypatch: pytest.MonkeyPatch
         def rollback(self) -> None:
             log.append("rollback")
 
-    seasons = [SimpleNamespace(id=i) for i in (1, 2, 3)]
-    monkeypatch.setattr(sd, "seasons", lambda conn, min_matches: seasons)
+    asked: list[set[int]] = []
+
+    def seasons(conn: Any, *, min_matches: int, also: set[int]) -> list[Any]:
+        asked.append(also)
+        return [SimpleNamespace(id=i) for i in (1, 2, 3)]
+
+    monkeypatch.setattr(sd, "seasons", seasons)
     monkeypatch.setattr(sd, "load_season", lambda conn, s: s)
 
     def write(conn: Any, data: Any, run_id: Any, at: Any) -> int:
@@ -308,3 +313,7 @@ def test_the_pass_commits_each_season_on_its_own(monkeypatch: pytest.MonkeyPatch
     r = job.run_pass(Conn(), now=datetime(2034, 1, 1, tzinfo=UTC))  # type: ignore[arg-type]
     assert r.seasons == 2 and r.documents == 20 and len(r.errors) == 1
     assert log[:6] == ["commit", "write 1", "commit", "rollback", "write 3", "commit"]
+    log.clear()
+    short = job.run_pass(Conn(), now=datetime(2034, 1, 1, tzinfo=UTC), only={3})  # type: ignore[arg-type]
+    assert short.seasons == 1 and "write 3" in log and "write 1" not in log
+    assert asked == [{9}, {3}], "a whole pass also takes the ones over that are behind (BE-142), a short one only what it was asked for"

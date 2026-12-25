@@ -5,7 +5,8 @@
  */
 import type { CompetitionRef, MatchSummary, StatusGroup } from "@/lib/api/v1/types";
 import type { LiveMatch } from "@/lib/api/v1/types_center";
-import { countryLabel } from "./country";
+import { fold } from "@/lib/fold";
+import { competitionLabel, countryLabel } from "./country";
 import { matchesTeamOrCompetition } from "./facets";
 import { isInPlay, isOffPhase, matchPhaseOf, shortStatus } from "./status";
 
@@ -91,11 +92,6 @@ export function statusCounts(items: readonly MatchItem[]): Record<StatusFilter, 
   return counts;
 }
 
-/** Lower case without accents: "Atlético" is found by "atletico". */
-export function fold(text: string): string {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-}
-
 /** A team, or the competition by its name or country (facets.matchesTeamOrCompetition). */
 export function matchesText(item: MatchItem, query: string): boolean {
   return matchesTeamOrCompetition(item.match, query);
@@ -105,6 +101,8 @@ export interface CompetitionOption {
   id: number;
   name: string;
   country: string | null;
+  /** The name with its country: two «Championship» play on the same Saturday. */
+  label: string;
   count: number;
 }
 
@@ -123,6 +121,7 @@ export function competitionOptions(
         id: c.id,
         name: c.name,
         country: countryLabel(c.country, c.country_code),
+        label: competitionLabel(c),
         count: 1,
       });
   }

@@ -1,6 +1,6 @@
 /** The options the filters offer, and the words of the window and the orders. Pure. */
 import { t } from "@/lib/i18n";
-import { countryLabel } from "@/product/matches/country";
+import { competitionLabel, countryLabel } from "@/product/matches/country";
 import type { BoardSort, CompetitionBadge } from "./model";
 
 export interface FilterOptions {
@@ -35,7 +35,7 @@ export function filterOptions(
     competitions: [...competitions.values()]
       .map((c) => ({
         key: String(c.id),
-        label: c.name,
+        label: competitionLabel(c),
         country: (c.country ?? "").trim() || WORLD,
       }))
       .sort(byLabel),

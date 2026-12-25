@@ -43,7 +43,7 @@ export function Wordmark({
 }) {
   return (
     <span className={cn("flex min-w-0 flex-col leading-none", className)}>
-      <span className="font-display text-lg font-extrabold leading-none">
+      <span data-brand-word className="font-display text-lg font-extrabold leading-none">
         <span className="text-foreground">Predi</span>
         <span className="text-gold">Gol</span>
       </span>

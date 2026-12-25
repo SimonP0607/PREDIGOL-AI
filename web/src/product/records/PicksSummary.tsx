@@ -7,6 +7,7 @@
  */
 import type { ReactNode } from "react";
 import { Download, Sigma } from "lucide-react";
+import { CompetitionName } from "@/components/football/Logos";
 import { t } from "@/lib/i18n";
 import { DASH, fmtInt, fmtPct, toNumber } from "@/lib/i18n/format";
 import { formatDateYear } from "@/lib/time";
@@ -58,14 +59,23 @@ function TallyBlock({ s }: { s: PicksSummary }) {
         <span className="text-muted-foreground">{countsText(x)}</span>
       </p>
       {counts ? null : (
-        <dl className="grid grid-cols-3 gap-3">
+        // each as wide as its own words: «Rentabilidad (ROI)» in a third of a phone ran over its neighbour
+        <dl className="grid grid-cols-[auto_auto_auto] justify-between gap-3 sm:grid-cols-3">
           <Figure
             label={<GlossaryTerm term="units">{t("records.mine.summary.units")}</GlossaryTerm>}
             value={<Units value={x.units} className="text-base" />}
             testId="mypicks-summary-units"
           />
           <Figure
-            label={<GlossaryTerm term="roi">{t("records.mine.results.roi")}</GlossaryTerm>}
+            label={
+              // under 320 px the short word, the one its card already says (UX-482)
+              <GlossaryTerm term="roi">
+                <span className="max-[319px]:hidden">{t("records.mine.results.roi")}</span>
+                <span className="hidden max-[319px]:inline">
+                  {t("records.mine.results.roiShort")}
+                </span>
+              </GlossaryTerm>
+            }
             value={signedPct(x.roi)}
             tone={toneOf(x.roi)}
             testId="mypicks-summary-roi"
@@ -207,7 +217,7 @@ function Breakdown({ s }: { s: PicksSummary }) {
             {s.competitions.map((c) => (
               <BreakdownRow
                 key={c.competition.id}
-                label={c.competition.name}
+                label={<CompetitionName competition={c.competition} />}
                 x={c}
                 testId="mypicks-breakdown-competition"
               />

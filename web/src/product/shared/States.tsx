@@ -3,6 +3,7 @@ import { PAGE_TITLE, PAGE_TITLE_QUIET, SECTION_TITLE } from "./pageTitle";
 import { useEffect, type ReactNode } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { AlertTriangle, ChevronRight, Inbox, RefreshCw } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { t, translateOr } from "@/lib/i18n";
@@ -26,7 +27,7 @@ export function Card({
   lift = false,
   as: Tag = "section",
   id,
-  "data-testid": testId,
+  ...marks
 }: {
   children: ReactNode;
   className?: string | undefined;
@@ -37,11 +38,16 @@ export function Card({
   id?: string | undefined;
   /** The handle the end-to-end tests find the card by (the customer's card, the Product page). */
   "data-testid"?: string | undefined;
+  /**
+   * Any other mark reaches the page too: JSX takes a `data-*` a component does not know without a word, and the match's guide
+   * lost its first step for it (`data-guide`, UX-491).
+   */
+  [mark: `data-${string}`]: string | number | undefined;
 }) {
   return (
     <Tag
       id={id}
-      data-testid={testId}
+      {...marks}
       className={cn(
         "card-surface",
         lift && "border-border-strong bg-elevated bg-none",
@@ -79,8 +85,9 @@ export function SectionHeader({
     </>
   );
   return (
-    <div className={cn("flex items-end justify-between gap-3", className)}>
-      <div className="min-w-0">
+    // the way out goes under the title when the two do not fit: beside it the title was left 60 px wide (UX-482)
+    <div className={cn("flex flex-wrap items-end justify-between gap-x-3 gap-y-2", className)}>
+      <div className="min-w-0 flex-1 basis-32">
         {/* A section's title as the canvas draws it at every width (K01/K08 «Picks de hoy», I06 «Tus favoritos», L01 «Arma
             el tuyo»): a quiet line, not a second page title. */}
         <h2 className={SECTION_TITLE}>
@@ -119,6 +126,7 @@ export function EmptyState({
   action,
   className,
   compact = false,
+  page = false,
 }: {
   title: string;
   body?: ReactNode;
@@ -126,7 +134,10 @@ export function EmptyState({
   action?: ReactNode;
   className?: string | undefined;
   compact?: boolean;
+  /** It is all the page has: its sentence is the page's title (UX-441). */
+  page?: boolean;
 }) {
+  const Title = page ? "h1" : "p";
   return (
     <div
       data-empty-state
@@ -144,7 +155,9 @@ export function EmptyState({
       >
         {icon ?? <Inbox aria-hidden className={compact ? "h-4 w-4" : "h-5 w-5"} />}
       </div>
-      <p className={cn("text-foreground", compact ? "text-title" : "text-subheading")}>{title}</p>
+      <Title className={cn("text-foreground", compact ? "text-title" : "text-subheading")}>
+        {title}
+      </Title>
       {body ? <div className="max-w-md text-small text-muted-foreground">{body}</div> : null}
       {action ? <div className="mt-2">{action}</div> : null}
     </div>
@@ -164,11 +177,15 @@ export function ErrorState({
   error,
   onRetry,
   className,
+  page = false,
 }: {
   error: unknown;
   onRetry?: (() => void) | undefined;
   className?: string | undefined;
+  /** It is all there is on the page: then what happened is its title (see `EmptyState`). */
+  page?: boolean | undefined;
 }) {
+  const Title = page ? "h1" : "p";
   const rid = error instanceof LiveApiError ? error.requestId : null;
   const code = error instanceof LiveApiError ? error.code : "client";
   const status = error instanceof LiveApiError ? error.status : 0;
@@ -189,7 +206,7 @@ export function ErrorState({
       <span className="mb-1 flex h-10 w-10 items-center justify-center rounded-field bg-warning/[0.14] text-warning">
         <AlertTriangle aria-hidden className="h-5 w-5" />
       </span>
-      <p className="text-subheading">{errorMessage(error)}</p>
+      <Title className="text-subheading">{errorMessage(error)}</Title>
       {rid ? (
         <p className="numeric text-caption text-subtle-foreground">
           {t("errors.requestId", { id: rid })}
@@ -261,6 +278,21 @@ export function SkeletonBlock({ className }: { className?: string | undefined })
   );
 }
 
+/** One block that is all there is to wait for: the same outline, told as a wait (see `Loading`). Small ones inside a card already drawn stay bare. */
+export function LoadingBlock({
+  className,
+  "data-testid": testId,
+}: {
+  className?: string | undefined;
+  "data-testid"?: string | undefined;
+}) {
+  return (
+    <Loading className={cn("rounded-lg", className)} data-testid={testId}>
+      <SkeletonBlock className="h-full rounded-[inherit]" />
+    </Loading>
+  );
+}
+
 export function SkeletonCards({
   count = 3,
   className,
@@ -269,11 +301,11 @@ export function SkeletonCards({
   className?: string | undefined;
 }) {
   return (
-    <div className={cn("grid gap-3", className)} aria-busy="true" aria-label={t("common.loading")}>
+    <Loading className={cn("grid gap-3", className)}>
       {Array.from({ length: count }, (_, i) => (
         <SkeletonBlock key={i} className="h-24" />
       ))}
-    </div>
+    </Loading>
   );
 }
 

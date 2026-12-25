@@ -4,12 +4,13 @@
  */
 import { lazy, Suspense, useMemo, useRef, type ReactNode } from "react";
 import { Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { t } from "@/lib/i18n";
 import { useScrollCue } from "@/lib/scrollCue";
 import { formatOdds, fmtPct, fmtSignedPct } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { GlossaryLink } from "@/components/system/GlossaryTerm";
-import { ErrorState } from "@/product/shared/States";
+import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import { timeExtent } from "../movement";
 import { bookLine, bookMarket, compareGrid, type CompareGrid as CompareGridData } from "./compare";
 import type { RowEnv } from "./env";
@@ -24,12 +25,15 @@ function PanelShell({
   id,
   title,
   aside,
+  foot,
   testId,
   children,
 }: {
   id: string;
   title: string;
   aside?: ReactNode;
+  /** Under what it shows: the way to the same thing as its own page. */
+  foot?: ReactNode;
   testId: string;
   children: ReactNode;
 }) {
@@ -44,9 +48,13 @@ function PanelShell({
         {aside ? <div className="text-caption text-subtle-foreground">{aside}</div> : null}
       </div>
       {children}
+      {foot}
     </div>
   );
 }
+
+/** A cell of the comparison: on a phone its margins are finer, and the last column (each house's margin) fits from 360 px (UX-465, UX-476). */
+const CELL = "px-2.5 py-2 max-sm:px-1.5";
 
 /** The grid itself: mounted once the book is in, so its scroll cue watches the table that is there. */
 function CompareTable({
@@ -78,18 +86,18 @@ function CompareTable({
         <caption className="sr-only">{t("explorer.compare.caption", { match })}</caption>
         <thead>
           <tr className="border-b border-border/70 text-left text-muted-foreground">
-            <th scope="col" className="sticky left-0 z-10 bg-card px-2.5 py-2 font-medium">
+            <th scope="col" className={cn(CELL, "sticky left-0 z-10 bg-card font-medium")}>
               {t("explorer.price.bookmaker")}
             </th>
             {grid.selections.map((s, i) => (
-              <th key={i} scope="col" className="px-2.5 py-2 text-right font-medium">
+              <th key={i} scope="col" className={cn(CELL, "text-right font-medium")}>
                 <span aria-hidden>{selectionLabel(env.info, s, row.line, sides)}</span>
                 <span className="sr-only">
                   {selectionLabel(env.info, s, row.line, sides, "full")}
                 </span>
               </th>
             ))}
-            <th scope="col" className="px-2.5 py-2 text-right font-medium">
+            <th scope="col" className={cn(CELL, "text-right font-medium")}>
               {t("explorer.compare.margin")}
             </th>
           </tr>
@@ -99,7 +107,10 @@ function CompareTable({
             <tr key={r.bookmaker_id} data-testid="explorer-compare-row">
               <th
                 scope="row"
-                className="sticky left-0 z-10 max-w-[9rem] truncate bg-card px-2.5 py-2 text-left font-medium"
+                className={cn(
+                  CELL,
+                  "sticky left-0 z-10 max-w-[9rem] truncate bg-card text-left font-medium",
+                )}
               >
                 {r.bookmaker}
               </th>
@@ -107,7 +118,8 @@ function CompareTable({
                 <td
                   key={i}
                   className={cn(
-                    "numeric px-2.5 py-2 text-right tabular-nums",
+                    CELL,
+                    "numeric text-right tabular-nums",
                     c.best ? "font-bold text-primary" : "text-foreground-soft",
                   )}
                 >
@@ -126,7 +138,7 @@ function CompareTable({
                   )}
                 </td>
               ))}
-              <td className="numeric px-2.5 py-2 text-right tabular-nums text-subtle-foreground">
+              <td className={cn(CELL, "numeric text-right tabular-nums text-subtle-foreground")}>
                 {r.margin === null ? "—" : fmtPct(r.margin)}
               </td>
             </tr>
@@ -143,11 +155,13 @@ export function ComparePanel({
   row,
   env,
   sides,
+  foot,
 }: {
   id: string;
   row: OddsBoardRow;
   env: RowEnv;
   sides: Sides;
+  foot?: ReactNode;
 }) {
   const book = env.data.useMatchBook(row.fixture_id, env.family, true);
   const line = bookLine(bookMarket(book.data, env.info.key, env.period), row.line);
@@ -158,11 +172,11 @@ export function ComparePanel({
   let body;
   if (book.isPending) {
     body = (
-      <div className="mt-3 space-y-2" aria-busy="true" aria-label={t("common.loading")}>
+      <Loading className="mt-3 space-y-2">
         {[0, 1, 2].map((i) => (
           <Bone key={i} className="h-7" />
         ))}
-      </div>
+      </Loading>
     );
   } else if (book.isError && !book.data) {
     body = <ErrorState error={book.error} onRetry={book.refetch} className="py-4" />;
@@ -182,6 +196,7 @@ export function ComparePanel({
           {t("explorer.compare.help")} <GlossaryLink term="margin" />
         </>
       }
+      foot={foot}
     >
       {body}
     </PanelShell>
@@ -196,11 +211,13 @@ export function MovementPanel({
   row,
   env,
   sides,
+  foot,
 }: {
   id: string;
   row: OddsBoardRow;
   env: RowEnv;
   sides: Sides;
+  foot?: ReactNode;
 }) {
   const movement = env.data.useMovement(
     row.fixture_id,
@@ -215,7 +232,7 @@ export function MovementPanel({
 
   let body;
   if (movement.isPending) {
-    body = <Bone className="mt-3 h-24" />;
+    body = <LoadingBlock className="mt-3 h-24" />;
   } else if (movement.isError && !movement.data) {
     body = <ErrorState error={movement.error} onRetry={movement.refetch} className="py-4" />;
   } else if (movement.data && !movement.data.available) {
@@ -278,6 +295,7 @@ export function MovementPanel({
       testId="explorer-movement"
       title={t("explorer.movement.title")}
       aside={t("explorer.movement.help")}
+      foot={foot}
     >
       {body}
     </PanelShell>

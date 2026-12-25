@@ -907,6 +907,26 @@ export interface PitchSpot {
   x: number;
   /** 0-100, top to bottom. */
   y: number;
+  /** How many stand in his line: the fewer, the wider the place for his name. */
+  line: number;
+}
+
+/** From goal line to goal line, what the two sides share out; the rest is the margin the goalkeepers need, their names included. */
+const PITCH_MARGIN = 7;
+const PITCH_SPAN = 100 - 2 * PITCH_MARGIN;
+/** What a line of the formation takes up, in pixels: the figure and the name under it. */
+const PITCH_LINE = 47;
+
+/** The share of the span between two lines: a side of `depth` lines meets one like it in the middle at that same distance. */
+const pitchGap = (depth: number): number => PITCH_SPAN / (2 * depth - 1);
+
+/**
+ * How tall the pitch is at least, for the side with more lines: on a 360 px phone a 4-2-3-1 kept 41 px a line and every figure
+ * covered the lower half of the name above it (UX-436).
+ */
+export function pitchMinHeight(...sides: PitchSpot[][]): number {
+  const depth = Math.max(...sides.map((spots) => new Set(spots.map((s) => s.y)).size));
+  return Math.ceil((PITCH_LINE * 100) / pitchGap(depth));
 }
 
 /**
@@ -929,12 +949,12 @@ export function pitchSpots(lineup: TeamLineup, half: "bottom" | "top"): PitchSpo
   const spots: PitchSpot[] = [];
   rowKeys.forEach((rowKey, ri) => {
     const line = (rows.get(rowKey) ?? []).sort((a, b) => a.col - b.col);
-    const tDepth = depth > 1 ? ri / (depth - 1) : 0;
-    const fromOwnGoal = 7 + tDepth * 36;
+    const fromOwnGoal = PITCH_MARGIN + ri * pitchGap(depth);
     const y = half === "bottom" ? 100 - fromOwnGoal : fromOwnGoal;
     line.forEach(({ p }, i) => {
       const across = ((i + 0.5) / line.length) * 100;
-      spots.push({ player: p, x: half === "bottom" ? across : 100 - across, y });
+      const x = half === "bottom" ? across : 100 - across;
+      spots.push({ player: p, x, y, line: line.length });
     });
   });
   return spots;
@@ -1036,11 +1056,15 @@ export function scorerName(name: string): string {
 
 /**
  * The size on a phone of the two names beside the score, by the longest word of both: the column of each has about 94 px at 390 px wide,
- * and «Middlesbrough» or «Mönchengladbach» at the usual size broke in two (UX-407).
+ * and 80 at 344 or with the countdown between them. «Middlesbrough» at the usual size does not fit there, nor does «Manchester» (UX-407,
+ * UX-462).
  */
 export function namesSize(...names: string[]): string {
   const longest = Math.max(0, ...names.flatMap((n) => n.split(/[\s-]+/)).map((w) => w.length));
-  return longest >= 15 ? "text-xs" : longest >= 11 ? "text-[0.8125rem]" : "text-[0.9375rem]";
+  if (longest >= 15) return "text-xs";
+  if (longest >= 11) return "text-[0.8125rem] max-[359px]:text-xs";
+  if (longest >= 10) return "text-[0.875rem] max-[359px]:text-[0.8125rem]";
+  return "text-[0.9375rem]";
 }
 
 /** 1,25 / 7,8 in the reader's language. */

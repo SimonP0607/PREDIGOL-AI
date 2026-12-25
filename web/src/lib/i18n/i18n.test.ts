@@ -11,6 +11,7 @@ import { hasKey, setLocale, translate } from "./index";
 // The namespaces added when their screen loads (`addCatalog`): imported here so every check below sees them.
 import "@/product/shared/availabilityText";
 import "@/product/wellbeing/wellbeingText";
+import "@/product/favorites/calendarFeedText";
 import "@/components/analytics/evidenceText";
 import "@/components/analytics/stats/readText";
 import "@/admin/userText";
@@ -132,6 +133,12 @@ describe("translate", () => {
     expect(translate("nav.home", undefined, "en")).toBe("Home");
   });
 
+  test("a name that ends in a point is not followed by another (UX-427)", () => {
+    const removed = (team: string) => translate("onboarding.follow.removed", { team }, "es");
+    expect(removed("Manisa F.K.")).toBe("Ya no sigues a Manisa F.K.");
+    expect(removed("Bursaspor")).toBe("Ya no sigues a Bursaspor.");
+  });
+
   test("placeholders and plurals", () => {
     expect(translate("admin.users.count", { count: 1 }, "es")).toBe("1 cuenta");
     expect(translate("admin.users.count", { count: 3 }, "es")).toBe("3 cuentas");
@@ -141,8 +148,8 @@ describe("translate", () => {
 
   test("a figure and its «%» are one piece, written in the text or filled in (UX-421)", () => {
     expect(translate("stats.implied", { pct: 52 }, "es")).toBe("impl. 52\u00a0%");
-    expect(translate("stats.streaksSub", undefined, "es")).toStartWith(
-      "El tramo claro es el intervalo de Wilson al 95\u00a0%: ",
+    expect(translate("transparency.estimate.subtitle", undefined, "es")).toStartWith(
+      "Si PrediGol dice 55\u00a0%, ",
     );
   });
 

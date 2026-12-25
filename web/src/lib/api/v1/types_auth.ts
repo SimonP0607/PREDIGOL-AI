@@ -62,6 +62,8 @@ export interface Me {
   transparency?: boolean;
   /** The download of the published picks, CSV and JSON, with the calibration and its 95 % interval (plan PM, PM-14-08; FBI_TRANSPARENCY_EXPORT, off by default). */
   transparency_export?: boolean;
+  /** The button «Compartir» of a match, whose link carries the match's picture (plan PM, PM-14-09; FBI_SHARE_CARD, off by default). */
+  share_card?: boolean;
   /** The account still owes its welcome (plan UX, A13; FBI_ONBOARDING): /welcome after the consents. Readers only, once. */
   welcome_due?: boolean;
   /** football (the favourites) and, for a new account, about («Qué es PrediGol»). */
@@ -147,6 +149,8 @@ export interface Me {
   trend_builder?: boolean;
   /** The section «Jugadores» beside «Equipos»: search, leaders in total and per 90, from GET /competitions/{id}/player-leaders (módulo Jugadores, fase 3; lámina J01, approved by the owner on 18-dic-2026) (FBI_PLAYERS_HUB, off by default). */
   players_hub?: boolean;
+  /** A calendar of the followed teams' matches by a secret link, in Perfil > Tu fútbol (plan PM, PM-14-06; FBI_CALENDAR_FEED, off by default). */
+  calendar_feed?: boolean;
   /** The data layers of the line-up pitch (plan PM, PM-10-04, lámina I02; FBI_LINEUP_LAYERS, off by default). */
   lineup_layers?: boolean;
   /** The Match Center adapted to the coverage of C-16: tabs and blocks by level (plan PM, PM-14-02; FBI_MATCH_COVERAGE, off). */

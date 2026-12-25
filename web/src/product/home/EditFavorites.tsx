@@ -67,7 +67,7 @@ function Editor({ view }: { view: FavoritesView }) {
 
   return (
     <div className="mt-4 space-y-4" data-testid="edit-favorites-body">
-      <FavoritesPicker choice={choice} limits={limitsOf(view)} onChange={onChange} />
+      <FavoritesPicker inDialog choice={choice} limits={limitsOf(view)} onChange={onChange} />
       <div className="min-h-6 text-sm" aria-live="polite">
         {state === "saving" ? (
           <p

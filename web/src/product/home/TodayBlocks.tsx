@@ -10,8 +10,9 @@
  */
 import { Link } from "@tanstack/react-router";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { CalendarDays, ChevronRight, Flag, History, Pencil, Sparkles, Star } from "lucide-react";
+import { CalendarDays, ChevronRight, Flag, Pencil, Sparkles, Star } from "lucide-react";
 import type { ReactNode } from "react";
+import { Loading } from "@/components/system/Loading";
 import { CompetitionTag, Matchup, TeamLogo } from "@/components/football/Logos";
 import { t } from "@/lib/i18n";
 import { formatDate, formatTime, getTimeZone, relativeDay, zoneName } from "@/lib/time";
@@ -19,6 +20,7 @@ import type { Envelope } from "@/lib/api/v1/types";
 import type { Following, NextFixture, Today, TodayMatch } from "@/lib/api/v1/types_today";
 import { factText } from "@/product/reading/text";
 import { Card, ErrorState, SectionHeader, SkeletonBlock, StaleNote } from "@/product/shared/States";
+import { whole } from "@/product/shared/whole";
 import {
   TODAY_ROWS,
   contextAhead,
@@ -69,14 +71,14 @@ function Rows({ children, count, testId }: { children: ReactNode; count: number;
 
 function Pending({ rows = 3 }: { rows?: number }) {
   return (
-    <div aria-busy="true" aria-label={t("common.loading")} className="mt-3 space-y-px">
+    <Loading className="mt-3 space-y-px">
       {Array.from({ length: rows }, (_, i) => (
         <SkeletonBlock
           key={i}
           className="h-[4.5rem] rounded-none first:rounded-t-xl last:rounded-b-xl"
         />
       ))}
-    </div>
+    </Loading>
   );
 }
 
@@ -101,8 +103,9 @@ function Note({ children, testId }: { children: ReactNode; testId?: string }) {
   );
 }
 
+/** One line that slides on a phone; it takes the focus, so that a keyboard slides it too (nothing in it does). */
 const CHIPS =
-  "-mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden";
+  "-mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4 pb-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden";
 
 /** The way to the reader's leagues and teams (the profile's «Tu fútbol»): «Elegir mis ligas» or «Cambiar». */
 function ChooseLink({ chosen }: { chosen: boolean }) {
@@ -123,7 +126,12 @@ function ChooseLink({ chosen }: { chosen: boolean }) {
 function MineChips({ following }: { following: Following }) {
   if (following.leagues.length + following.teams.length === 0) return null;
   return (
-    <ul aria-label={t("home.today.mineLabel")} data-testid="mine-chips" className={CHIPS}>
+    <ul
+      aria-label={t("home.today.mineLabel")}
+      data-testid="mine-chips"
+      className={CHIPS}
+      tabIndex={0}
+    >
       {following.leagues.map((c) => (
         <li
           key={`l${c.id}`}
@@ -157,7 +165,12 @@ function MineChips({ following }: { following: Following }) {
 function SuggestedLeagues({ today }: { today: Today }) {
   if (today.suggested.length === 0) return null;
   return (
-    <ul aria-label={t("home.today.subtitle")} data-testid="suggested-leagues" className={CHIPS}>
+    <ul
+      aria-label={t("home.today.subtitle")}
+      data-testid="suggested-leagues"
+      className={CHIPS}
+      tabIndex={0}
+    >
       {today.suggested.map((c) => (
         <li
           key={c.id}
@@ -373,7 +386,7 @@ function ContextFacts({ m }: { m: TodayMatch }) {
           data-ref={fact.ref}
           className="text-xs leading-snug text-foreground/85"
         >
-          {factText(fact)}
+          {whole(factText(fact) ?? "")}
         </li>
       ))}
     </ul>

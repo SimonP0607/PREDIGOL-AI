@@ -30,7 +30,7 @@
   },
   "picker": {
     "searchLabel": "Busca una liga, un equipo o un jugador",
-    "searchPlaceholder": "Al menos dos letras (tres para un jugador)",
+    "searchPlaceholder": "Nombre o país",
     "searching": "Buscando…",
     "idleTeam": "Todavía sin partidos que sigamos",
     "found_one": "{count} equipo encontrado",

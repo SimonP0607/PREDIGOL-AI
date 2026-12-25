@@ -307,7 +307,7 @@ function Quarantine() {
               <tbody>
                 {shown.map((r) => (
                   <TRow key={r.fixture_id}>
-                    <TD className="text-xs text-muted-foreground">
+                    <TD className="whitespace-nowrap text-xs text-muted-foreground">
                       {formatDateTime(r.kickoff_at)}
                     </TD>
                     <TD className="text-sm">

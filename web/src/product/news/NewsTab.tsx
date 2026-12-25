@@ -6,6 +6,7 @@
  * From IA-016 the header says when the match was last searched and how many pages were read, and an empty list tells «not searched yet»
  * from «searched, nothing found».
  */
+import { Loading } from "@/components/system/Loading";
 import { MatrixNotes } from "@/product/shared/matrixModules";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -138,10 +139,10 @@ export function NewsView({
   if (load.status === "pending") {
     return (
       <Frame>
-        <div aria-busy="true" aria-label={t("common.loading")} className="space-y-3">
+        <Loading className="space-y-3">
           <SkeletonBlock className="h-24" />
           <SkeletonBlock className="h-24" />
-        </div>
+        </Loading>
       </Frame>
     );
   }

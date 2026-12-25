@@ -180,6 +180,8 @@
       "provisional": "provisional",
       "data": "Datos",
       "markets": "Mercados",
+      "halves": "Estadísticas por mitad: el {pct} % de los partidos pedidos desde 2024 las trae ({n} de {asked}).",
+      "halvesNone": "Estadísticas por mitad: sin pedir. Solo se piden donde los córners están en nivel A o B.",
       "note": "Esta matriz no se edita a mano: se recalcula cada noche. Para cambiar un umbral o una regla se hace en `coverage-levels-v1` con su PR."
     },
     "changes": {

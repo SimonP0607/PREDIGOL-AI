@@ -8,14 +8,12 @@ import {
   useRouterState,
   HeadContent,
   Scripts,
-  type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { Fragment, Suspense, lazy, useEffect, useState, type ReactNode } from "react";
 import { RefreshCw, ShieldAlert, WifiOff } from "lucide-react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
-import { reportError, startObservability } from "../lib/observability";
+import { startObservability } from "../lib/observability";
 import { startVitals } from "@/lib/perf/vitals";
 import { AuthProvider, useAuth } from "@/lib/auth/AuthProvider";
 import { I18nProvider, t, translate, useI18n } from "@/lib/i18n";
@@ -23,12 +21,15 @@ import type { Locale } from "@/lib/i18n/catalogs";
 import { useLoadedLocale } from "@/lib/i18n/languages";
 import { bringAhead, onDemand } from "@/lib/onDemand";
 import { requestLocale } from "@/lib/i18n/requestLocale";
+import { Opening, Splash } from "@/components/layout/Splash";
+import { RootError } from "@/components/system/PageError";
 import { TitleTap } from "@/components/system/TitleTap";
 import { setTimeZone } from "@/lib/time";
 import { UserShell } from "@/components/layout/UserShell";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { BrandMark } from "@/components/brand/Brand";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   applyUpdate,
   captureInstallPrompt,
@@ -38,7 +39,7 @@ import {
   UPDATE_EVENT,
 } from "@/lib/pwa";
 import { FIRST_FILES_AGAIN } from "@/lib/firstFiles";
-import { isStaleModuleError, STALE_EVENT } from "@/lib/staleModule";
+import { STALE_EVENT } from "@/lib/staleModule";
 import { isLegalPath } from "@/product/legal/links";
 import { isAccountPath } from "@/product/auth/accountPaths";
 import {
@@ -50,7 +51,6 @@ import {
 } from "@/components/layout/gate";
 import { noteLocation, noteNoticeLanding, screenOf, startSession, track } from "@/lib/track";
 import { eventCategory, withoutNoticeMark } from "@/lib/push";
-import { markTrouble } from "@/lib/feedback/session";
 import { GuideProvider } from "@/product/guides/GuideProvider";
 import { ReportProblemProvider } from "@/product/support/ReportProblem";
 
@@ -61,57 +61,9 @@ function NotFoundComponent() {
         <h1 className="font-display text-6xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">{t("errors.pageNotFound")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">{t("errors.pageNotFoundBody")}</p>
-        <a
-          href="/home"
-          className="mt-6 inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-        >
+        <a href="/home" className={cn(buttonVariants({ variant: "primary" }), "mt-6")}>
           {t("auth.goHome")}
         </a>
-      </div>
-    </div>
-  );
-}
-
-// Since the R02 upgrade (router-core 1.171.35) the router types what a boundary catches as `unknown`: a loader may
-// throw a Response or any value. Both uses below already take unknown.
-function ErrorComponent({ error, reset }: ErrorComponentProps) {
-  console.error(error);
-  const router = useRouter();
-  // after a deploy: the page holds the old version's file names, and only a reload mends it (closing plan 5.3)
-  const stale = isStaleModuleError(error);
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-    reportError(error, "root"); // to Sentry, when the server switched it on (plan UX, A2)
-    markTrouble(); // and no monthly survey for the rest of the visit (B6)
-  }, [error]);
-  return (
-    <div className="flex min-h-[60vh] items-center justify-center px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          {t("errors.pageCrashed")}
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">{t("errors.pageCrashedBody")}</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              if (stale) {
-                window.location.reload();
-                return;
-              }
-              void router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            {stale ? t("errors.staleReload") : t("common.retry")}
-          </button>
-          <a
-            href="/home"
-            className="inline-flex items-center justify-center rounded-md border border-border-strong bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-accent"
-          >
-            {t("auth.goHome")}
-          </a>
-        </div>
       </div>
     </div>
   );
@@ -160,7 +112,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
-  errorComponent: ErrorComponent,
+  errorComponent: RootError,
 });
 
 function RootShell({ children }: { children: ReactNode }) {
@@ -185,15 +137,6 @@ function RootShell({ children }: { children: ReactNode }) {
         <Scripts />
       </body>
     </html>
-  );
-}
-
-/** Logo on the background: what the server renders, and what shows while the session is checked. */
-function Splash() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background" aria-busy="true">
-      <BrandMark size={72} className="animate-pulse opacity-90" />
-    </div>
   );
 }
 
@@ -254,10 +197,11 @@ function UpdateToast() {
     <div
       role="status"
       data-testid="update-toast"
-      className="fixed inset-x-4 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-lg border border-primary/40 bg-card px-4 py-3 text-sm shadow-xl short:bottom-[calc(7rem+env(safe-area-inset-bottom))] lg:inset-x-auto lg:bottom-4 lg:left-4"
+      className="fixed inset-x-4 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary/40 bg-card px-4 py-3 text-sm shadow-xl short:bottom-[calc(7rem+env(safe-area-inset-bottom))] lg:inset-x-auto lg:bottom-4 lg:left-4"
     >
-      <span>{stale ? t("errors.stale") : t("common.updateReady")}</span>
-      <span className="flex shrink-0 gap-2">
+      {/* on a phone the two buttons take a line of their own: beside them the sentence was a column of four (UX-471) */}
+      <span className="min-w-48 flex-1">{stale ? t("errors.stale") : t("common.updateReady")}</span>
+      <span className="ml-auto flex shrink-0 gap-2">
         <button
           type="button"
           onClick={() => {
@@ -265,7 +209,7 @@ function UpdateToast() {
             setStale(false);
           }}
           data-testid="update-later"
-          className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:px-3"
+          className={buttonVariants({ variant: "text", size: "xs" })}
         >
           {t("common.updateLater")}
         </button>
@@ -273,7 +217,7 @@ function UpdateToast() {
           type="button"
           onClick={() => (stale || !worker ? window.location.reload() : applyUpdate(worker))}
           data-testid="update-now"
-          className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground pointer-coarse:min-h-11"
+          className={buttonVariants({ variant: "primary", size: "xs" })}
         >
           <RefreshCw aria-hidden className="h-3.5 w-3.5" />
           {t("common.updateNow")}
@@ -330,17 +274,14 @@ function Forbidden() {
         {auth.previewAsUser ? t("nav.previewing") : t("auth.forbiddenBody")}
       </p>
       <div className="flex gap-2">
-        <a
-          href="/home"
-          className="rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-elevated"
-        >
+        <a href="/home" className={buttonVariants({ variant: "secondary", size: "sm" })}>
           {t("auth.goHome")}
         </a>
         {auth.previewAsUser ? (
           <button
             type="button"
             onClick={() => auth.setPreviewAsUser(false)}
-            className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
+            className={buttonVariants({ variant: "primary", size: "sm" })}
           >
             {t("nav.exitPreview")}
           </button>
@@ -359,15 +300,15 @@ const WellbeingPage = lazy(() =>
 // the way of a page once in a while - a step owed at sign-in, the consents, an account without a membership.
 const AdminShell = onDemand(
   () => import("@/components/layout/AdminShell").then((m) => m.AdminShell),
-  <Splash />,
+  <Opening />,
 );
 const SecurityStep = onDemand(
   () => import("@/product/auth/SecurityStep").then((m) => m.SecurityStep),
-  <Splash />,
+  <Opening />,
 );
 const ConsentGate = onDemand(
   () => import("@/product/legal/ConsentGate").then((m) => m.ConsentGate),
-  <Splash />,
+  <Opening />,
 );
 const LimitedAccess = onDemand(
   () => import("@/product/membership/LimitedAccess").then((m) => m.LimitedAccess),
@@ -488,7 +429,7 @@ function Gate() {
   }, [owed, location.pathname, location.searchStr, path, navigate]);
 
   const frame = frameOf(reader, shown);
-  if (frame === "splash") return <Splash />;
+  if (frame === "splash") return <Opening />;
   if (frame === "problem") return <ConnectionProblem onRetry={auth.retry} />;
   if (frame === "bare") return <Outlet />;
   if (frame === "step") return <SecurityStep />;
@@ -508,7 +449,7 @@ function Gate() {
   if (frame === "limited" && member) {
     return (
       <Fragment key={key}>
-        <UserShell>
+        <UserShell membershipNotice={false}>
           <LimitedAccess membership={member} />
         </UserShell>
       </Fragment>

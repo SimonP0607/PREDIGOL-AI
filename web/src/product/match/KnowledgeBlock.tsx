@@ -18,14 +18,14 @@ import { t } from "@/lib/i18n";
 import { fmtPct } from "@/lib/i18n/format";
 import { formatDateTime, formatRelative } from "@/lib/time";
 import { live } from "@/lib/api/v1/queries";
-import { usePreviewParam } from "@/lib/auth/AuthProvider";
+import { useNoPrices, usePreviewParam } from "@/lib/auth/AuthProvider";
 import type {
   AfterMatch,
   KnowledgeCompleteness,
   MatchKnowledge,
 } from "@/lib/api/v1/types_knowledge";
 import { ShadowBadge } from "@/product/shared/Bits";
-import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { barPercent } from "./forecast";
 import type { Sides } from "./intelligence";
@@ -234,7 +234,8 @@ function MarketView({ read, sides }: { read: MarketRead; sides: Sides }) {
 }
 
 function MarketPart({ after, sides }: { after: AfterMatch; sides: Sides }) {
-  const reads = marketReads(after);
+  const noPrices = useNoPrices();
+  const reads = noPrices ? [] : marketReads(after);
   if (reads.length === 0) return null;
   return (
     <Part
@@ -613,7 +614,7 @@ export function KnowledgeView({
         {preview ? <ShadowBadge compact /> : null}
       </header>
       <div className="space-y-3 px-4 pb-4 pt-3">
-        {screen.kind === "loading" ? <SkeletonBlock className="h-40" /> : null}
+        {screen.kind === "loading" ? <LoadingBlock className="h-40" /> : null}
         {screen.kind === "error" ? (
           <ErrorState error={screen.error} onRetry={screen.retry} className="py-5" />
         ) : null}

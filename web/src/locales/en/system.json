@@ -1,9 +1,9 @@
 {
   "metrics": {
     "worker": "Worker",
-    "apiFootball": "API-Football today",
+    "apiFootball": "Data requests today",
     "quotaHint": "{left} left under our guard · plan {plan}/day",
-    "provider": "Provider",
+    "provider": "Data source",
     "database": "Database",
     "schemaHint": "schema {rev}"
   },
@@ -76,7 +76,7 @@
   },
   "backfill": {
     "title": "History migration",
-    "subtitle": "Seeded backfill tasks by kind. Each task is one provider request; nothing is re-requested that the raw store already holds.",
+    "subtitle": "Seeded backfill tasks by kind. Each task is one data request; nothing is re-requested that the raw store already holds.",
     "progress": "{done} of {total} tasks done",
     "complete": "complete",
     "running": "running",
@@ -141,11 +141,11 @@
       },
       "fixturesWithOdds": {
         "label": "Fixtures with odds",
-        "hint": "{priced} priced by the provider · {unpriced} without a provider price"
+        "hint": "{priced} priced at the source · {unpriced} without a price at the source"
       },
       "oddsCoverage": {
         "label": "Odds coverage",
-        "hint": "Of the ones the provider prices · {all} over every expected fixture"
+        "hint": "Of the ones priced at the source · {all} over every expected fixture"
       },
       "captureWindows": {
         "label": "Capture windows (24 h)",
@@ -169,7 +169,7 @@
       },
       "awaitingResult": {
         "label": "Awaiting a result",
-        "hint": "{provider} not finalised by the provider yet (its lag) · {n} past fixtures have a score"
+        "hint": "{provider} not finalised at the source yet (its lag) · {n} past fixtures have a score"
       },
       "partialJobs": {
         "label": "Partial jobs (24 h)",
@@ -180,8 +180,8 @@
         "hint": "Errors and nothing durable. Runs stopped at their cap are not counted here"
       },
       "providerErrors": {
-        "label": "Provider errors (24 h)",
-        "hint": "Refusals and failures of runs that called the provider"
+        "label": "Data request errors (24 h)",
+        "hint": "Refusals and failures of runs that asked for data"
       },
       "requestsToday": {
         "label": "Requests today",
@@ -197,7 +197,7 @@
       },
       "finalPrematch": {
         "label": "Last pre-match price (7 d)",
-        "hint": "{priced} of {finished} finished · {empty} with no provider price · {refused} refused (stamped after kick-off) · median {minutes} min before kick-off"
+        "hint": "{priced} of {finished} finished · {empty} with no price at the source · {refused} refused (stamped after kick-off) · median {minutes} min before kick-off"
       }
     },
     "issues": {
@@ -234,18 +234,18 @@
     },
     "states": {
       "title": "Data state by dataset",
-      "subtitle": "Six answers per dataset: what is valid, what is behind, what we did not ask for, what the provider does not have, what we asked for and failed, and what we hold but could not normalise.",
+      "subtitle": "Six answers per dataset: what is valid, what is behind, what we did not ask for, what the source does not have, what we asked for and failed, and what we hold but could not normalise.",
       "dataset": "Dataset",
       "empty": "No dataset register yet.",
       "headers": {
         "VALID": "Valid",
         "STALE": "Behind",
         "NOT_REQUESTED": "Not requested",
-        "PROVIDER_HAS_NO_DATA": "Provider does not have it",
+        "PROVIDER_HAS_NO_DATA": "The source does not have it",
         "REQUEST_FAILED": "Request failed (24 h)",
         "NORMALIZATION_FAILED": "Normalisation failed"
       },
-      "legend": "Valid, behind, not requested and provider-without-data count entities (fixtures, teams, players...). Request failed counts failed or partial runs in the last 24 h. Normalisation failed counts open issues: rejected rows, unknown provider entities and unresolved results. The provider's lag or absence is not our failure."
+      "legend": "Valid, behind, not requested and source-without-data count entities (fixtures, teams, players...). Request failed counts failed or partial runs in the last 24 h. Normalisation failed counts open issues: rejected rows, unknown source entities and unresolved results. The source's lag or absence is not our failure."
     },
     "issueText": {
       "awaiting_result": {
@@ -253,8 +253,8 @@
         "detail": "Recorded as scheduled or live after kick-off and not re-asked since the match should have ended: results_repair is behind."
       },
       "awaiting_result_provider": {
-        "title": "Fixtures the provider has not finalised yet",
-        "detail": "Asked again after the match should have ended; the provider still says not played. A result can take up to 48 h for some competitions; nothing for us to fix."
+        "title": "Fixtures the source has not finalised yet",
+        "detail": "Asked again after the match should have ended; the source still says not played. A result can take up to 48 h for some competitions; nothing for us to fix."
       },
       "stale_running_jobs": {
         "title": "Runs stuck in 'running'",
@@ -278,7 +278,7 @@
       },
       "missed_fixtures": {
         "title": "Priced fixtures that passed a capture window without a price",
-        "detail": "The provider lists them as priced, a window has closed and /odds was not asked: the next capture run catches them up while they are still to be played."
+        "detail": "The source lists them as priced, a window has closed and /odds was not asked: the next capture run catches them up while they are still to be played."
       },
       "fixtures_without_lineage": {
         "title": "Fixtures without payload lineage",
@@ -290,7 +290,7 @@
       },
       "budget_exhausted": {
         "title": "Daily request budget exhausted",
-        "detail": "No provider request will be issued until the UTC day rolls over."
+        "detail": "No data request will be issued until the UTC day rolls over."
       }
     }
   },
@@ -316,7 +316,7 @@
     "ledger_ok": "no heartbeat (older worker?); from the ledger: last run {minutes} min ago",
     "provider_ok": "{spent} of {budget} requests today (our limit)",
     "provider_budget_exhausted": "daily budget exhausted ({spent} of {budget})",
-    "provider_recent_error": "provider error in the last hour"
+    "provider_recent_error": "data request error in the last hour"
   },
   "synthetic": {
     "title": "Synthetic journey",
@@ -330,12 +330,12 @@
   },
   "observability": {
     "title": "Observability tests",
-    "subtitle": "An error raised on purpose in the API and one in the browser: find them in Sentry by their reference",
+    "subtitle": "An error raised on purpose in the API and one in the browser: find them in the error log by their reference",
     "apiTest": "Test error in the API",
     "webTest": "Test error in the web",
-    "apiSent": "Raised: reference {id}. Look for it in Sentry.",
+    "apiSent": "Raised: reference {id}. Look for it in the error log.",
     "webSent": "Sent from the browser.",
-    "webOff": "The web reports no errors: the server has no Sentry web project.",
+    "webOff": "The web reports no errors: its error log is not set up on the server.",
     "unexpected": "The API did not answer with the expected error.",
     "failed": "Could not raise it: {error}"
   }

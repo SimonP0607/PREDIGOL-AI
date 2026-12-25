@@ -16,6 +16,7 @@
     "nationalityAll": "Todas"
   },
   "search": "Busca un jugador por su nombre",
+  "searchHint": "Nombre de un jugador",
   "results": "Jugadores encontrados",
   "none": "Sin jugadores para «{q}».",
   "noneFiltered": "Ningún jugador con esos filtros.",
@@ -82,6 +83,12 @@
     "sortedBy": "ordenado por {col}",
     "player": "Jugador",
     "sortBy": "Ordenar por {col}",
+    "place": {
+      "Goalkeeper": "Por.",
+      "Defender": "Def.",
+      "Midfielder": "Med.",
+      "Attacker": "Del."
+    },
     "short": {
       "matches": "PJ",
       "minutes": "Min",

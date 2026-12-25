@@ -1,5 +1,11 @@
 {
   "back": "Partidos",
+  "share": {
+    "button": "Compartir",
+    "copied": "Enlace copiado",
+    "failed": "No se pudo copiar. El enlace del partido es {link}",
+    "aria": "Compartir este partido"
+  },
   "title": "{home} vs {away}",
   "notFound": {
     "title": "Partido no encontrado",
@@ -310,7 +316,18 @@
       "other": "Otro motivo"
     },
     "seasonLine": "{apps} PJ · {starts} de titular",
+    "seasonApps_one": "{count} PJ",
+    "seasonApps_other": "{count} PJ",
     "seasonShare": "Titular en {starts} de {team} partidos",
+    "idle": {
+      "since_one": "Sin jugar desde el {day} ({count} partido)",
+      "since_other": "Sin jugar desde el {day} ({count} partidos)",
+      "last": "Jugó el partido anterior del equipo, el {day}",
+      "known": "Último partido que consta: {day}",
+      "none_one": "No jugó el partido anterior del equipo",
+      "none_other": "No jugó ninguno de los {count} partidos anteriores del equipo",
+      "source": "Desde cuándo no juega cada uno, contado en los partidos de su equipo."
+    },
     "source": "Parte de bajas actualizado {when}.",
     "sourceNoTime": "Según el último parte de bajas."
   },
@@ -325,7 +342,7 @@
     "noBench": "Sin suplentes registrados.",
     "pitchLabel": "Formaciones: {home} {homeFormation}, {away} {awayFormation}",
     "position": {
-      "G": "ARQ",
+      "G": "POR",
       "D": "DEF",
       "M": "MED",
       "F": "DEL"
@@ -334,18 +351,12 @@
   "events": {
     "title": "Eventos del partido",
     "newestFirst": "Lo más reciente arriba",
-    "goal": "Gol",
     "assist": "Asistencia: {name}",
-    "penalty": "Gol de penalti",
     "ownGoal": "Autogol",
-    "missedPenalty": "Penalti fallado",
     "yellow": "Tarjeta amarilla",
     "red": "Tarjeta roja",
-    "secondYellow": "Doble amarilla",
     "var": "VAR",
     "varReview": "Revisión del VAR",
-    "sub": "Cambio",
-    "subWith": "Cambio con {name}",
     "subIn": "Entra",
     "subOut": "Sale",
     "unknownPlayer": "Jugador sin identificar",
@@ -495,7 +506,7 @@
     "analysisNote": "Vista de evaluación de PrediGol Intelligence: las tarjetas por mercado, la lectura del día de la IA y las selecciones en evaluación. Un lector no la ve: su Resumen muestra la lectura y los picks publicados.",
     "news": {
       "title": "Diagnóstico de noticias",
-      "intro": "Por qué este partido tiene noticias o no: la cobertura, el mercado, las pasadas de la IA, las búsquedas pagadas y el presupuesto de Exa. Horas de Bogotá.",
+      "intro": "Por qué este partido tiene noticias o no: la cobertura, el mercado, las pasadas de la IA, las búsquedas pagadas y su presupuesto. Horas de Bogotá.",
       "atTime": "a las {time}",
       "onDay": "el {when}",
       "verdict": {
@@ -505,7 +516,7 @@
         "kicked_off": "No se buscó y el partido ya empezó o faltan menos de 10 minutos: no le queda ninguna pasada.",
         "day_not_open": "Aún no: el día de la IA abre a las 00:05 de Bogotá.",
         "day_not_open_at": "Aún no: el día de la IA abre a las 00:05 de Bogotá; primera pasada prevista {when}.",
-        "exa_spent": "Sobre de Exa agotado ({reason}): no se hacen búsquedas nuevas.",
+        "exa_spent": "Presupuesto de búsquedas agotado ({reason}): no se hacen búsquedas nuevas.",
         "first_pending": "La primera pasada todavía no ha corrido: entra en el próximo ciclo (cada 15 minutos).",
         "near_budget": "Cerca del límite del presupuesto: las pasadas guardaron la búsqueda para los partidos con candidato.",
         "covered_not_searched": "Está en la cobertura garantizada, pero sus pasadas no buscaron (presupuesto del día o de la pasada).",
@@ -539,7 +550,7 @@
         "day": "Día de la IA",
         "next": "Próxima pasada",
         "searches": "Búsquedas pagadas",
-        "exa": "Sobre de Exa del mes",
+        "exa": "Presupuesto de búsquedas del mes",
         "evidence": "Noticias guardadas",
         "passes": "Pasadas"
       },
@@ -780,7 +791,9 @@
         "doubtful": "duda",
         "questionable": "duda",
         "suspended": "sancionado",
-        "injured": "lesionado"
+        "injured": "lesionado",
+        "returns": "vuelve",
+        "starts": "titular"
       },
       "changes": "Cambios recientes",
       "byModel": "Escrito por {model} (L1)",
@@ -819,8 +832,6 @@
       "odds": "cuota",
       "edge": "ventaja",
       "ev": "valor esperado",
-      "state": "estado",
-      "selection": "selección",
       "familiesTitle": "Familias de este partido (investigación, solo administrador)",
       "familiesNote": "Lo que pronostican las familias de goles por mitad, córners, tarjetas y amarillas: una estimación preliminar, sin rango medido. Entre paréntesis, la cuota según PrediGol (1 / probabilidad). Es investigación: no es el pronóstico de arriba ni una recomendación.",
       "familyMarkets": "Mercados: {n}",
@@ -888,7 +899,6 @@
     "title": "Postpartido",
     "subtitle": "Lo que pasó en este partido, armado cuando sus datos ya no cambian. Son hechos, no una recomendación.",
     "updated": "Actualizado {when}",
-    "empty": "Este postpartido todavía no tiene nada que contar.",
     "teamMinute": "{team}, {minute}",
     "teamMinuteState": "{team}, {minute} ({state})",
     "reason": {
@@ -906,8 +916,8 @@
       "corrected": "Resultado corregido"
     },
     "lead": {
-      "ahead": "ganando por {n}",
-      "behind": "perdiendo por {n}",
+      "ahead": "ganando por {n}",
+      "behind": "perdiendo por {n}",
       "level": "empatando"
     },
     "minutes": {
@@ -996,7 +1006,6 @@
   "picksTab": {
     "intro": "Las selecciones que PrediGol publicó para este partido, cada una con su estado ahora; las de más valor primero.",
     "takenTitle": "Picks prepartido",
-    "outcome": "Cómo van: {won} ganados · {lost} perdidos · {open} en juego · {void} nulos",
     "postmortems": "Post-mortem de la IA",
     "postmortemsAdmin": "Solo administradores",
     "postmortemsNone": "Todavía no hay post-mortem de este partido: se escriben después del cierre del día."
@@ -1033,7 +1042,7 @@
       "scored_first": "Marcó primero",
       "conceded_first": "Recibió gol primero",
       "goals_for": "Goles marcados",
-      "goals_against": "Goles recibidos",
+      "goals_against": "Goles encajados",
       "xg_for": "Goles esperados (xG)",
       "xg_against": "xG recibido",
       "shots": "Tiros",
@@ -1062,8 +1071,7 @@
     "bookmaker": "Casa",
     "opened": "primera cuota vista {odds}",
     "movedUp": "Subió desde {odds}",
-    "movedDown": "Bajó desde {odds}",
-    "loading": "Cargando las casas…"
+    "movedDown": "Bajó desde {odds}"
   },
   "playerCard": {
     "title": "Temporada en {competition}",
@@ -1111,14 +1119,25 @@
       "home": "Local",
       "away": "Visitante",
       "h2h": "Historial directo",
+      "markets": "Mercados a mirar",
+      "outlook": "Qué puede esperarse",
       "risks": "Qué puede salir mal",
+      "unknown": "Lo que falta por saber",
       "sources": "Fuentes: {names}.",
       "apart": "La crónica cuenta el contexto del partido. El pronóstico, el mercado y los picks de PrediGol van aparte, con sus propios datos.",
-      "apartBasic": "El resumen cuenta lo que dicen los datos del partido. El pronóstico, el mercado y los picks de PrediGol van aparte, con sus propios datos."
+      "apartOutlook": "La crónica cuenta el contexto del partido y dice en palabras el pronóstico de PrediGol. Las cuotas y los picks van aparte, con sus propios datos.",
+      "apartBasic": "El resumen cuenta lo que dicen los datos del partido. El pronóstico, el mercado y los picks de PrediGol van aparte, con sus propios datos.",
+      "apartBasicOutlook": "El resumen cuenta lo que dicen los datos del partido y dice en palabras el pronóstico de PrediGol. Las cuotas y los picks van aparte, con sus propios datos."
+    },
+    "football": {
+      "caveat": "Es una probabilidad, no una recomendación.",
+      "apart": "La crónica cuenta el contexto del partido. El pronóstico de PrediGol va aparte, con sus propios datos.",
+      "apartOutlook": "La crónica cuenta el contexto del partido y dice en palabras el pronóstico de PrediGol.",
+      "apartBasic": "El resumen cuenta lo que dicen los datos del partido. El pronóstico de PrediGol va aparte, con sus propios datos.",
+      "apartBasicOutlook": "El resumen cuenta lo que dicen los datos del partido y dice en palabras el pronóstico de PrediGol."
     }
   },
   "understand": {
-    "valueNote": "Es la diferencia entre lo que PrediGol calcula y lo que paga el mercado. Un pick con valor puede perder: no es una promesa de resultado.",
     "pick": "{selection}: PrediGol le da {model} de probabilidad y el mercado, {market}{gap}.",
     "gap_one": " (diferencia de {count} punto porcentual)",
     "gap_other": " (diferencia de {count} puntos porcentuales)",
@@ -1449,7 +1468,7 @@
     "plan": {
       "scheduledAt": "Aún no se ha buscado ninguna noticia de este partido. La búsqueda empieza el {date}.",
       "outside_coverage": "Aún no se ha buscado ninguna noticia de este partido: hoy no entra en la cobertura diaria de noticias de PrediGol. La lectura con los datos del partido sigue disponible.",
-      "budget": "Aún no se ha buscado ninguna noticia de este partido: el presupuesto de búsquedas del mes está agotado o casi. La lectura con los datos del partido sigue disponible.",
+      "budget": "Hoy hay poca cobertura de noticias para este partido. La lectura con los datos del partido sigue disponible.",
       "no_market": "No se buscan noticias de este partido: hoy no tiene mercado.",
       "not_tracked": "No se buscan noticias de este partido: su competición no está en seguimiento.",
       "kicked_off": "Este partido empezó sin que se buscaran noticias."
@@ -1474,15 +1493,15 @@
       "rumor": "Rumores",
       "outdated": "Desactualizadas"
     },
-    "rumorNote": "Solo las dicen agregadores, redes sociales o sitios sin clasificar: no las tomes como un hecho.",
+    "rumorNote": "Solo las dicen redes sociales, fuentes que han fallado antes o sitios sin contrastar: no las tomes como un hecho.",
     "status": {
       "CONFIRMED": {
         "label": "Confirmado",
-        "help": "Lo dice una fuente oficial con fecha, la alineación confirmada o dos medios independientes."
+        "help": "Lo dice una fuente oficial con fecha, la alineación o la convocatoria oficial del partido, o dos medios independientes."
       },
       "PROBABLE": {
         "label": "Probable",
-        "help": "Lo dice un medio o un periodista; falta una segunda fuente que lo confirme."
+        "help": "Lo cuenta una fuente que no ha fallado en lo que hemos podido comprobar; falta que se confirme."
       },
       "CONTRADICTORY": {
         "label": "Contradictorio",
@@ -1490,11 +1509,11 @@
       },
       "RUMOR": {
         "label": "Rumor",
-        "help": "Solo lo dicen agregadores, redes sociales o sitios sin clasificar. No lo tomes como un hecho."
+        "help": "Solo lo dicen redes sociales, fuentes que han fallado antes o sitios sin contrastar. No lo tomes como un hecho."
       },
       "OUTDATED": {
         "label": "Desactualizado",
-        "help": "Una noticia más reciente lo superó o es demasiado antigua para este partido."
+        "help": "Una noticia más reciente lo superó, es demasiado antigua para este partido o el jugador sí está convocado."
       }
     },
     "relevance": {
@@ -1732,14 +1751,6 @@
   "newsFeed": {
     "title": "Noticias",
     "subtitle": "Lo que dicen las fuentes sobre los próximos partidos: bajas, dudas, regresos y alineaciones, cada una con su fuente y su grado de certeza.",
-    "filter": {
-      "all": "Todas",
-      "CONFIRMED": "Confirmadas",
-      "PROBABLE": "Probables",
-      "CONTRADICTORY": "Contradictorias",
-      "RUMOR": "Rumores"
-    },
-    "mine": "Solo lo que sigo",
     "mineSuggested": "Todavía no sigues equipos ni ligas: te mostramos las sugeridas para Colombia.",
     "more": "Ver más noticias",
     "empty": "No hay noticias de los próximos partidos por ahora.",
@@ -1750,7 +1761,6 @@
     "count_other": "{count} noticias",
     "v2": {
       "lead": "Principal",
-      "breaking": "Última hora",
       "mine": "Tus equipos",
       "recent": "Más recientes"
     }
@@ -1796,7 +1806,8 @@
     "ifHomeWin": "Si gana {team}",
     "ifDraw": "Si empatan",
     "ifAwayWin": "Si gana {team}",
-    "pointsPlaces": "{points} pts · {places}"
+    "points": "{points} pts",
+    "rankRange": "{best}.º a {worst}.º"
   },
   "carousel": {
     "role": "carrusel",
@@ -1833,6 +1844,7 @@
     "duringBody": "PrediGol no publica una lectura nueva mientras se juega. Los hechos confirmados —eventos y estadísticas— están en el Resumen, aparte del pronóstico original.",
     "duringAction": "Ver el Resumen",
     "afterIntro": "Lo que pasó, frente a lo que PrediGol dijo antes del pitido. El pronóstico y los picks no se reescriben con el resultado.",
+    "afterIntroFootball": "Lo que pasó, frente a lo que PrediGol dijo antes del pitido. El pronóstico no se reescribe con el resultado.",
     "pickWhyTitle": "Cada pick y por qué terminó así",
     "pickWhyNone": "PrediGol no publicó picks antes del inicio de este partido.",
     "limits": "Los motivos salen de hechos del propio partido; si no hay ninguno fuera de lo normal, se dice así. El pronóstico y los picks originales no cambian.",

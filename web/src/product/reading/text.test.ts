@@ -575,8 +575,6 @@ describe("what the templates never say (plan section 26)", () => {
   test("the words of «Por qué hay valor» promise nothing, in either language", () => {
     for (const s of strings(esMatch.understand)) expect(s).not.toMatch(CERTAINTY_ES);
     for (const s of strings(enMatch.understand)) expect(s).not.toMatch(CERTAINTY_EN);
-    expect(esMatch.understand.valueNote).toContain("no es una promesa");
-    expect(enMatch.understand.valueNote).toContain("not a promise");
   });
 
   const VETOED_ES = /\b(seguro|segura|fijo|fija|garantizad[oa]s?|valor|apuesta)\b/i;

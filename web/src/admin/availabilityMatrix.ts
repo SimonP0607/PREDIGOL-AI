@@ -4,7 +4,7 @@
  */
 import type {
   AvailabilityPrivate,
-  CompetitionAvailability,
+  CompetitionAvailabilityPrivate,
   CoverageFamily,
   CoverageLevel,
   LevelCellPrivate,
@@ -13,10 +13,11 @@ import type {
   SeasonAvailability,
 } from "@/lib/api/v1/types_availability";
 import { isMissing } from "@/lib/api/v1/types_intelligence";
+import { holds } from "@/lib/fold";
 import { cellUnavailable, type UnavailableKind } from "@/product/shared/availabilityState";
 
 export type PrivateSeason = SeasonAvailability<LevelCellPrivate, MarketCellPrivate>;
-export type PrivateCompetition = CompetitionAvailability<PrivateSeason>;
+export type PrivateCompetition = CompetitionAvailabilityPrivate;
 
 /** The seven families, in the order of C-16's directory (data, then prices). */
 export const FAMILIES: readonly CoverageFamily[] = [
@@ -98,13 +99,12 @@ export const NO_FILTER: MatrixFilter = { term: "", level: "all", country: "", bl
 
 /** Filters by name or country, summary level, country and «solo bloqueadas»; ordered by priority (tier), then name. */
 export function filterRows(rows: readonly MatrixRow[], f: MatrixFilter): MatrixRow[] {
-  const q = f.term.trim().toLowerCase();
   return rows
     .filter((r) => {
       if (f.level !== "all" && r.summary !== f.level) return false;
       if (f.country && r.country !== f.country) return false;
       if (f.blockedOnly && r.blocked === 0) return false;
-      return !q || `${r.name} ${r.country ?? ""}`.toLowerCase().includes(q);
+      return holds(`${r.name} ${r.country ?? ""}`, f.term);
     })
     .sort((a, b) => (a.tier ?? 99) - (b.tier ?? 99) || a.name.localeCompare(b.name));
 }

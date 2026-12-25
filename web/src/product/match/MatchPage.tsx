@@ -7,6 +7,7 @@ import { lazy, Suspense, useEffect, useRef, type KeyboardEvent, type ReactNode }
 import { Link, useParams, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, SearchX, ShieldCheck } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
@@ -14,17 +15,20 @@ import { LiveApiError } from "@/lib/api/v1/client";
 import { useAuth, useMatchVizSwitches, useNoPrices } from "@/lib/auth/AuthProvider";
 import { bringAhead, onDemand, type OnDemand } from "@/lib/onDemand";
 import { useScrollCue } from "@/lib/scrollCue";
+import { useHold } from "@/lib/useHold";
 import { useNamedTab } from "@/lib/useNamedTab";
-import { Card, EmptyState, ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { Card, EmptyState, ErrorState, SkeletonBlock, LoadingBlock } from "@/product/shared/States";
 import { buttonVariants } from "@/components/ui/button";
 import type { MatchCtx, TabKey } from "./context";
 import { MatchHeader } from "./MatchHeader";
+import { ShareMatch } from "./ShareMatch";
 import { ReportWrongData } from "@/product/support/ReportWrongData";
 import { liveSnapshot, matchPhase, shownScore } from "./model";
 import { SummaryTab } from "./SummaryTab";
 import { useNews } from "@/product/news/useNews";
-import { useMatchAvailability } from "./stats/coverage";
-import { sectionsFor, tabsFor, tabsForCoverage, useMatchTab } from "./useMatchTab";
+import { useAvailabilityPending, useMatchAvailability } from "./stats/coverage";
+import { useHasChronicle } from "@/product/reading/useReading";
+import { sectionsFor, tabsFor, tabsForCoverage, useMatchTab, withoutForecast } from "./useMatchTab";
 import { originOf, track } from "@/lib/track";
 import { openedFromList } from "@/product/matches/backToList";
 import { GuideButton } from "@/product/guides/GuideButton";
@@ -37,10 +41,10 @@ const AdvancedTab = lazy(() => import("./AdvancedTab").then((m) => ({ default: m
 /** What a section shows while its code comes, the first time it is opened. */
 function SectionSkeleton() {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label={t("common.loading")}>
+    <Loading className="space-y-4">
       <SkeletonBlock className="h-40" />
       <SkeletonBlock className="h-64" />
-    </div>
+    </Loading>
   );
 }
 
@@ -91,15 +95,15 @@ function BackLink() {
 
 function PageSkeleton() {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label={t("common.loading")}>
+    <Loading className="space-y-4">
       <SkeletonBlock className="h-5 w-24" />
       <Card className="px-4 py-5 sm:px-6">
         <SkeletonBlock className="h-3 w-44" />
-        <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4">
           {[0, 1].map((i) => (
             <div key={i} className={cn("flex flex-col items-center gap-2", i === 1 && "order-3")}>
               <SkeletonBlock className="h-14 w-14 rounded-full" />
-              <SkeletonBlock className="h-4 w-20" />
+              <SkeletonBlock className="h-4 w-20 max-w-full" />
             </div>
           ))}
           <SkeletonBlock className="order-2 h-10 w-24" />
@@ -110,7 +114,7 @@ function PageSkeleton() {
         <SkeletonBlock className="h-72" />
         <SkeletonBlock className="h-72" />
       </div>
-    </div>
+    </Loading>
   );
 }
 
@@ -120,6 +124,7 @@ function NotFound() {
       <BackLink />
       <Card>
         <EmptyState
+          page
           icon={<SearchX aria-hidden className="h-7 w-7" />}
           title={t("match.notFound.title")}
           body={t("match.notFound.body")}
@@ -261,7 +266,6 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
     enabled: valid,
     refetchInterval: (q) => (q.state.data?.data.match.status_group === "finished" ? false : 60_000),
   });
-  useGuideScreen("match", { ready: valid && !view.isPending });
   const named = view.data?.data.match;
   useNamedTab(named && `${named.home.name} – ${named.away.name}`);
   const center = useQuery({
@@ -286,9 +290,25 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
   const noPrices = useNoPrices();
   const played =
     knownPhase === "finished" || knownPhase === "awaiting" || knownPhase === "abandoned";
+  // a match without PrediGol's forecast keeps Análisis when it has its chronicle: it is read whole there (UX-459)
+  const chronicle = useHasChronicle(fixtureId, valid && coverage && withoutForecast(availability));
   const tabs = coverage
-    ? tabsForCoverage(availability, { pricesShown, noPrices, played })
+    ? tabsForCoverage(availability, {
+        pricesShown,
+        noPrices,
+        played,
+        chronicle: chronicle === true,
+      })
     : tabsFor(noPrices);
+  // Which sections the match has is known when C-16 answers (and the chronicle, where it decides): the bar keeps its place
+  // without names until then, two seconds at most, so none changes place under a finger (UX-485)
+  const availabilityPending = useAvailabilityPending(fixtureId);
+  const undecided = useHold(
+    coverage && (availabilityPending || chronicle === undefined),
+    fixtureId,
+  );
+  // the guide rests on that bar: it comes up once its names are there
+  useGuideScreen("match", { ready: valid && !view.isPending && !undecided });
   const [tab, setTab] = useMatchTab(fixtureId, sectionsFor(auth.showAdmin, tabs), knownPhase);
   // the section a link opens on comes with the match's data, not after it
   useEffect(() => bringAhead(SECTIONS[tab]), [tab]);
@@ -312,7 +332,7 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
         <div className="space-y-4">
           <BackLink />
           <Card>
-            <ErrorState error={view.error} onRetry={() => void view.refetch()} />
+            <ErrorState page error={view.error} onRetry={() => void view.refetch()} />
           </Card>
         </div>
       );
@@ -344,13 +364,14 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
     },
     showAdmin: auth.showAdmin,
     goTo: openSection,
+    tabs,
   };
 
   const Section = SECTIONS[tab];
   let panel: ReactNode;
   if (tab === "advanced")
     panel = auth.showAdmin ? (
-      <Suspense fallback={<SkeletonBlock className="h-64" />}>
+      <Suspense fallback={<LoadingBlock className="h-64" />}>
         <AdvancedTab fixtureId={fixtureId} />
       </Suspense>
     ) : null;
@@ -359,7 +380,7 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
   const advanced = tab === "advanced";
 
   return (
-    <div className="space-y-4" data-testid="match-center" data-phase={phase}>
+    <div className="settles space-y-4" data-testid="match-center" data-phase={phase}>
       {/* The «?» of the match (UX-070): the guide of the match again, at the top right as on every screen with one. */}
       <div className="flex items-center justify-between gap-3">
         <BackLink />
@@ -380,18 +401,23 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
               {t("match.tabs.advanced")}
             </button>
           ) : null}
+          <ShareMatch id={ctx.match.id} name={`${ctx.match.home.name} – ${ctx.match.away.name}`} />
           <GuideButton guide="match" />
         </div>
       </div>
       <MatchHeader ctx={ctx} />
       <div id="match-tabs-anchor" aria-hidden className="mb-0" />
-      <TabBar
-        fixtureId={fixtureId}
-        tabs={tabs}
-        active={tab}
-        onSelect={openSection}
-        live={phase === "live"}
-      />
+      {undecided ? (
+        <SkeletonBlock className="h-11 w-full" />
+      ) : (
+        <TabBar
+          fixtureId={fixtureId}
+          tabs={tabs}
+          active={tab}
+          onSelect={openSection}
+          live={phase === "live"}
+        />
+      )}
       <div
         {...(advanced
           ? { role: "region", "aria-label": t("match.tabs.advanced") }

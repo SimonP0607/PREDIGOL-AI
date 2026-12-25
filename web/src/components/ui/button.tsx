@@ -18,9 +18,12 @@ import { cn } from "@/lib/utils";
  *
  * `default`, `outline`, `destructive`, `ghost` and `link` are the names the older pieces still use; they draw the
  * same five. On a touch screen the two small heights still answer at 44 px (tap-y).
+ *
+ * A label is one line. `wrap` is for the few that may be wider than a 320 px phone («Enviarme un enlace para desbloquearla»): the
+ * button grows by a line instead of leaving its card (UX-471).
  */
 const buttonVariants = cva(
-  "motion-press relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap font-display font-bold focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-primary active:scale-[0.98] disabled:pointer-events-none disabled:border-transparent disabled:bg-elevated disabled:bg-none disabled:text-subtle-foreground disabled:shadow-none aria-busy:pointer-events-none [&_svg]:pointer-events-none [&_svg]:size-[1.125rem] [&_svg]:shrink-0",
+  "motion-press relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 font-display font-bold focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-primary active:scale-[0.98] disabled:pointer-events-none disabled:border-transparent disabled:bg-elevated disabled:bg-none disabled:text-subtle-foreground disabled:shadow-none aria-busy:pointer-events-none [&_svg]:pointer-events-none [&_svg]:size-[1.125rem] [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -40,18 +43,34 @@ const buttonVariants = cva(
         link: "px-0 text-primary underline-offset-4 hover:underline",
       },
       size: {
-        lg: "h-13 rounded-control px-5 text-base",
-        default: "h-12 rounded-control px-5 text-[0.9375rem]",
-        sm: "tap-y h-10 rounded-field px-3.5 text-sm",
-        xs: "tap-y h-8 rounded-[0.625rem] px-3 text-[0.8125rem] [&_svg]:size-4",
+        lg: "rounded-control px-5 text-base",
+        default: "rounded-control px-5 text-[0.9375rem]",
+        sm: "tap-y rounded-field px-3.5 text-sm",
+        xs: "tap-y rounded-[0.625rem] px-3 text-[0.8125rem] [&_svg]:size-4",
         icon: "h-11 w-11 rounded-field",
       },
       block: { true: "w-full", false: "" },
+      wrap: {
+        true: "max-w-full whitespace-normal text-balance leading-snug",
+        false: "whitespace-nowrap",
+      },
     },
+    // the height, which with `wrap` is the least it may have: never two classes that fight for the same property
+    compoundVariants: [
+      { wrap: false, size: "lg", class: "h-13" },
+      { wrap: false, size: "default", class: "h-12" },
+      { wrap: false, size: "sm", class: "h-10" },
+      { wrap: false, size: "xs", class: "h-8" },
+      { wrap: true, size: "lg", class: "min-h-13 py-2.5" },
+      { wrap: true, size: "default", class: "min-h-12 py-2.5" },
+      { wrap: true, size: "sm", class: "min-h-10 py-2" },
+      { wrap: true, size: "xs", class: "min-h-8 py-1.5" },
+    ],
     defaultVariants: {
       variant: "primary",
       size: "default",
       block: false,
+      wrap: false,
     },
   },
 );
@@ -65,10 +84,10 @@ export interface ButtonProps
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { className, variant, size, block, asChild = false, loading = false, children, ...props },
+    { className, variant, size, block, wrap, asChild = false, loading = false, children, ...props },
     ref,
   ) => {
-    const classes = cn(buttonVariants({ variant, size, block, className }));
+    const classes = cn(buttonVariants({ variant, size, block, wrap, className }));
     if (asChild) {
       return (
         <Slot className={classes} ref={ref} {...props}>

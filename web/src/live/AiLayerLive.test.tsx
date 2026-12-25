@@ -129,7 +129,7 @@ describe("the engine filter of the reviews", () => {
       ["rules", "Reglas", false],
       ["llm", "Modelo de lenguaje", false],
       ["ma-v1", "Multiagente (sombra)", false],
-      ["ma-v1-h", "Multiagente + Council Haiku (sombra)", false],
+      ["ma-v1-h", "Multiagente + Council rápido (sombra)", false],
       ["cs-v1", "Council solo (sombra)", false],
     ]);
     expect(html).toContain('aria-label="Motor"');
@@ -140,7 +140,7 @@ describe("the engine filter of the reviews", () => {
       ["rules", "Rules", false],
       ["llm", "Language model", false],
       ["ma-v1", "Multi-agent (shadow)", false],
-      ["ma-v1-h", "Multi-agent + Haiku Council (shadow)", false],
+      ["ma-v1-h", "Multi-agent + fast Council (shadow)", false],
       ["cs-v1", "Council only (shadow)", true],
     ]);
     expect(en).toContain('aria-label="Engine"');
@@ -315,14 +315,14 @@ describe("the shadow report", () => {
       "Modelo de lenguaje",
       "Combinada",
       "Multiagente (sombra)",
-      "Multiagente + Council Haiku (sombra)",
+      "Multiagente + Council rápido (sombra)",
       "Council solo (sombra)",
     ]);
     setLocale("en");
     const en = inClient(seed([report("combined"), report("ma-v1-h")]), <ShadowTab />);
     expect([...en.matchAll(/<h2 class="text-title">([^<]*)<\/h2>/g)].map((m) => m[1])).toEqual([
       "Combined",
-      "Multi-agent + Haiku Council (shadow)",
+      "Multi-agent + fast Council (shadow)",
     ]);
   });
 });

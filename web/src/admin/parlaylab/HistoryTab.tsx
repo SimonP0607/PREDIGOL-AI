@@ -195,7 +195,7 @@ function Row({ c, onOpen }: { c: LabComboRow; onOpen: () => void }) {
           type="button"
           onClick={onOpen}
           data-testid="lab-combo-open"
-          className="min-h-9 text-left font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="tap-y relative min-h-9 text-left font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           #{c.id}
         </button>
@@ -298,7 +298,7 @@ export function HistoryTab() {
                   type="button"
                   onClick={() => void q.fetchNextPage()}
                   disabled={q.isFetchingNextPage}
-                  className="min-h-10 rounded-md border border-border px-4 text-sm hover:bg-elevated/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="min-h-11 rounded-md border border-border px-4 text-sm hover:bg-elevated/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   {t("parlaylab.history.more")}
                 </button>

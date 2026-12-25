@@ -56,7 +56,6 @@
     "impactPending": "El análisis del partido todavía no se publica.",
     "timeline": "Cómo se fue sabiendo",
     "timelineLine": "{when} · {source}",
-    "timelineLevel": "nivel: {level}",
     "sources": "Fuentes",
     "sourceTime": "Publicada {when}",
     "sourceDay": "Publicada el {date}",

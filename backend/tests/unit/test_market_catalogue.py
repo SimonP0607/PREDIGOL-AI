@@ -67,8 +67,10 @@ def test_the_conventions_of_the_cards_are_separate_versioned_rules() -> None:
     assert explain(_spec("Booking Points (2nd Half)", "cards", "2H")).reason == rules.NO_PERIOD_DATA
 
 
-def test_every_extracted_bet_can_be_graded() -> None:
-    """A bet whose prices are captured and that no rule can grade is captured for nothing."""
+def test_every_extracted_bet_can_be_graded(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A bet whose prices are captured and that no rule can grade is captured for nothing. The corners of the first half (BE-144) are graded by a
+    rule behind a switch, on in production since 25-nov-2026."""
+    monkeypatch.setenv("FBI_CORNERS_BY_HALF", "on")
     assert extracted_specs()
     for s in extracted_specs():
         assert rule_for(s) is not None, f"{s.bet_id} {s.name}: {explain(s).reason}"

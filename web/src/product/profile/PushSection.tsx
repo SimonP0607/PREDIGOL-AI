@@ -14,6 +14,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { BellRing, Loader2, Send, Smartphone } from "lucide-react";
 import { toast } from "sonner";
+import { buttonVariants } from "@/components/ui/button";
 import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { PushCategory, PushDevice, PushState } from "@/lib/api/v1/types_push";
@@ -54,9 +55,6 @@ function Switch({ on }: { on: boolean }) {
   );
 }
 
-const BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
-
 export function PushSectionView({
   state,
   here,
@@ -85,10 +83,10 @@ export function PushSectionView({
 }) {
   return (
     <div className="space-y-3 border-t border-border pt-4" data-testid="push-section">
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
+      <h2 className="flex items-center gap-2 text-sm font-semibold">
         <BellRing aria-hidden className="h-4 w-4 text-primary" />
         {t("push.profile.title")}
-      </h3>
+      </h2>
       <p className="text-xs text-muted-foreground">
         {t("push.profile.help", {
           from: state.quiet_start,
@@ -120,10 +118,7 @@ export function PushSectionView({
             onClick={onEnable}
             disabled={busy !== null}
             data-testid="push-enable"
-            className={cn(
-              BUTTON,
-              "border-primary/45 bg-primary text-primary-foreground hover:bg-primary/90",
-            )}
+            className={buttonVariants({ variant: "primary", size: "sm" })}
           >
             {busy === "enable" ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
             {t("push.profile.enable")}
@@ -135,7 +130,7 @@ export function PushSectionView({
             onClick={onDisable}
             disabled={busy !== null}
             data-testid="push-disable"
-            className={cn(BUTTON, "border-border-strong hover:bg-elevated")}
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             {busy === "disable" ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
             {t("push.profile.disable")}
@@ -143,7 +138,7 @@ export function PushSectionView({
         ) : null}
       </div>
 
-      <h4 className="text-sm font-medium">{t("push.profile.categories")}</h4>
+      <h3 className="text-sm font-medium">{t("push.profile.categories")}</h3>
       <ul className="divide-y divide-border">
         {CATEGORIES.map((category) => {
           const on = state.categories[category];
@@ -180,7 +175,7 @@ export function PushSectionView({
         })}
       </ul>
 
-      <h4 className="text-sm font-medium">{t("push.profile.devices")}</h4>
+      <h3 className="text-sm font-medium">{t("push.profile.devices")}</h3>
       {state.devices.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="push-no-devices">
           {t("push.profile.noDevices")}
@@ -222,7 +217,7 @@ export function PushSectionView({
                   disabled={busy !== null}
                   aria-label={t("push.profile.removeLabel", { device: name })}
                   data-testid="push-device-remove"
-                  className={cn(BUTTON, "shrink-0 border-border-strong px-3 hover:bg-elevated")}
+                  className={buttonVariants({ variant: "secondary", size: "sm" })}
                 >
                   {busy === `device:${d.id}` ? (
                     <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
@@ -242,7 +237,7 @@ export function PushSectionView({
             onClick={onTest}
             disabled={busy !== null}
             data-testid="push-test"
-            className={cn(BUTTON, "border-border-strong hover:bg-elevated")}
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             {busy === "test" ? (
               <Loader2 aria-hidden className="h-4 w-4 animate-spin" />

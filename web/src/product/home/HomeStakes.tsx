@@ -21,6 +21,7 @@ import type { TodayForecast } from "@/lib/api/v1/types_today";
 import { countryLabel } from "@/product/matches/country";
 import { MatchClock } from "@/product/live/LiveCard";
 import { Card, SectionHeader } from "@/product/shared/States";
+import { whole } from "@/product/shared/whole";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { useFold } from "./fold";
@@ -29,7 +30,7 @@ import { reasonText } from "./homeReason";
 type HomeQuery = UseQueryResult<Envelope<Home>>;
 
 const ROW =
-  "flex h-full items-start gap-3 px-4 py-3 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none sm:px-5";
+  "flex h-full items-start gap-3 px-4 py-3 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none max-[299px]:gap-2 max-[299px]:px-3 sm:px-5";
 
 /** What a phone keeps of each list before «Ver más» (plan de Inicio, 4.1). */
 const KEEP = 3;
@@ -102,7 +103,7 @@ function RelevantRow({ x }: { x: HomeRelevant }) {
     >
       <div className="min-w-0 flex-1 space-y-1.5">
         {/* Second audit: the live minute goes beside the score, not in a column of its own. */}
-        <div className="flex items-start gap-2">
+        <div className="flex flex-wrap items-start gap-2">
           <Matchup
             home={{ name: m.home.name, logo: m.home.logo_url }}
             away={{ name: m.away.name, logo: m.away.logo_url }}
@@ -110,7 +111,8 @@ function RelevantRow({ x }: { x: HomeRelevant }) {
             live
             size={18}
             strong={false}
-            className="min-w-0 flex-1 font-medium"
+            // «Descanso» goes under the names when it would leave them no room (UX-482)
+            className="min-w-0 flex-1 basis-36 font-medium"
           />
           <div className="shrink-0 pt-0.5" data-testid="relevant-clock">
             <MatchClock m={m} />
@@ -127,7 +129,7 @@ function RelevantRow({ x }: { x: HomeRelevant }) {
         <Reasons reasons={x.reasons} size="md" />
         {x.analysis ? (
           <p className="text-sm leading-snug text-muted-foreground" data-testid="relevant-analysis">
-            {x.analysis}
+            {whole(x.analysis)}
           </p>
         ) : null}
       </div>
@@ -252,13 +254,14 @@ export function AtStakeBlock({
       </div>
       <Card className="mt-3 hidden overflow-hidden @2xl:block" data-testid="at-stake-table">
         <div
-          role="row"
+          // for the eye: each row is a link that says all of it
+          aria-hidden
           className="grid grid-cols-[4.5rem_minmax(10rem,1.2fr)_minmax(9rem,1fr)_minmax(10rem,1.3fr)] gap-x-4 border-b border-border px-4 py-2.5 text-label text-subtle-foreground"
         >
-          <span role="columnheader">{t("home.atStake.time")}</span>
-          <span role="columnheader">{t("home.atStake.match")}</span>
-          <span role="columnheader">{t("home.atStake.forecast")}</span>
-          <span role="columnheader">{t("home.atStake.stakes")}</span>
+          <span>{t("home.atStake.time")}</span>
+          <span>{t("home.atStake.match")}</span>
+          <span>{t("home.atStake.forecast")}</span>
+          <span>{t("home.atStake.stakes")}</span>
         </div>
         <ul className="divide-y divide-border/70">
           {rows.map((x) => {

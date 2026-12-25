@@ -192,7 +192,7 @@ export interface OddsMovement {
   period: OddsPeriod;
   /** The line followed (the market's main line when none was asked for). */
   line: Dec | null;
-  /** False for a type with no stored history (only the five classic markets and the 55 extracted types have one). */
+  /** False for a type with no stored history (only the five classic markets and the 56 extracted types have one). */
   available: boolean;
   source: "snapshots" | "quotes" | null;
   series: OddsMovementSeries[];

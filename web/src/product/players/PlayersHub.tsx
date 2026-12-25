@@ -8,9 +8,10 @@
  * A league without player statistics of enough of its matches has the lists of goals, assists and yellow cards of its page, and says so.
  * Since UX-342 the provider's photo (decision of the owner of 21-dic). No probability of a player.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ChevronRight, Search } from "lucide-react";
+import { useDebounced } from "@/lib/useDebounced";
 import { fieldVariants } from "@/components/ui/field";
 import { ScrollStrip } from "@/components/ui/ScrollStrip";
 import { LiveApiError } from "@/lib/api/v1/client";
@@ -21,6 +22,7 @@ import type { SeasonSort } from "@/lib/api/v1/types_seasonplayers";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import { countryFromEnglish, countryLabel } from "@/product/matches/country";
+import { ApiText } from "@/product/shared/ApiText";
 import { Card, ErrorState, SkeletonCards } from "@/product/shared/States";
 import { t as tp } from "@/product/teams/profileText";
 import type { PositionKey } from "@/product/teams/playerTabs";
@@ -47,15 +49,6 @@ export interface HubSearch {
 
 const POSITIONS: readonly PositionKey[] = ["Goalkeeper", "Defender", "Midfielder", "Attacker"];
 
-function useDebounced(value: string, ms = 300): string {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const id = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(id);
-  }, [value, ms]);
-  return v;
-}
-
 function nationLabel(english: string): string {
   return countryFromEnglish(english) ?? english;
 }
@@ -81,8 +74,10 @@ export function PlayerRows({ players }: { players: readonly PlayerSummary[] }) {
             >
               <Face name={p.name} photo={p.photo_url} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{p.name}</span>
-                <span className="block truncate text-caption text-muted-foreground">
+                <span className="block break-words text-sm font-semibold leading-snug">
+                  {p.name}
+                </span>
+                <span className="block break-words text-caption text-muted-foreground">
                   {[
                     p.team,
                     pos ? tp(`playerprofile.position.${pos}`) : null,
@@ -128,6 +123,12 @@ function Found({ term, filters }: { term: string; filters: HubFilters }) {
 function CountedOnly({ competitionId }: { competitionId: number }) {
   const reference = useQuery(live.competitionReference(String(competitionId)));
   if (reference.isPending) return <SkeletonCards count={1} />;
+  if (reference.isError)
+    return (
+      <Card>
+        <ErrorState error={reference.error} onRetry={() => void reference.refetch()} />
+      </Card>
+    );
   const data = reference.data?.data;
   const counted = data?.leaders.status === "ok" ? data.leaders.data : [];
   const lists = countedLists(counted);
@@ -216,15 +217,11 @@ function Season({ competitionId, filters }: { competitionId: number; filters: Hu
           className="rounded-card border border-border px-4 py-3 text-[0.8125rem] leading-relaxed text-muted-foreground"
           data-testid="hub-note"
         >
-          {[
-            t("playershub.updated"),
-            out.played !== undefined && out.matches < out.played
-              ? t("playershub.leaders.partly")
-              : null,
-            out.rule,
-          ]
-            .filter(Boolean)
-            .join(" ")}
+          {t("playershub.updated")}{" "}
+          {out.played !== undefined && out.matches < out.played
+            ? `${t("playershub.leaders.partly")} `
+            : null}
+          <ApiText said={out.rule} />
         </p>
       ) : null}
     </>
@@ -291,7 +288,7 @@ export function PlayersHub({
             autoComplete="off"
             enterKeyHint="search"
             onChange={(e) => setQ(e.target.value)}
-            placeholder={t("playershub.search")}
+            placeholder={t("playershub.searchHint")}
             data-testid="hub-search"
             className={cn(fieldVariants(), "pl-11")}
           />

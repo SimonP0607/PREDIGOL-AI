@@ -17,12 +17,12 @@
   },
   "parlayStatus": {
     "BUILDING": "En construcción",
-    "READY": "Lista",
+    "READY": "Pendiente",
     "ACTIVE": "En juego",
-    "WON": "Ganada",
-    "LOST": "Perdida",
-    "VOID": "Anulada",
-    "PARTIAL_VOID": "Ganada con parciales o anuladas"
+    "WON": "Ganado",
+    "LOST": "Perdido",
+    "VOID": "Anulado",
+    "PARTIAL_VOID": "Ganado con parciales o anuladas"
   },
   "correction": {
     "title": "Resultado corregido",
@@ -57,10 +57,13 @@
     "count": "{count} de 5",
     "partial_one": "Hoy solo {count} selección ha cumplido el criterio. Nunca rellenamos.",
     "partial_other": "Hoy solo {count} selecciones han cumplido el criterio. Nunca rellenamos.",
+    "partialPast_one": "Ese día solo {count} selección cumplió el criterio. Nunca rellenamos.",
+    "partialPast_other": "Ese día solo {count} selecciones cumplieron el criterio. Nunca rellenamos.",
     "emptyBody": "PrediGol solo publica un pick cuando encuentra valor de verdad; si no lo encuentra, el día queda sin picks.",
     "list": "Picks del día",
     "reason": {
       "no_qualified_picks": "Hoy no hay picks de PrediGol",
+      "no_qualified_picks_past": "Ese día no hubo picks de PrediGol",
       "no_shadow_picks": "No hay registros de evaluación para este día"
     },
     "previous": "Día anterior",
@@ -135,6 +138,8 @@
     "empty": "Tu parlay está vacío",
     "name": "Nombre (opcional)",
     "namePlaceholder": "Mi combinada",
+    "keepOne": "Guardar en Mis picks",
+    "keepOneHelp": "Con dos o más selecciones armas un parlay.",
     "save": "Guardar parlay",
     "saving": "Guardando…",
     "clear": "Vaciar",
@@ -142,9 +147,7 @@
     "remove": "Quitar",
     "removeLeg": "Quitar del parlay: {selection} · {match}",
     "openMatch": "Abrir partido",
-    "openMatchLabel": "Abrir el partido {match}",
     "viewAnalysis": "Ver análisis",
-    "viewAnalysisLabel": "Ver el análisis de {match}",
     "priceAt": "Cuota de {when}",
     "legProbability": "PrediGol",
     "legProbabilityHelp": "Probabilidad de PrediGol para esta selección",
@@ -160,6 +163,7 @@
       "title": "Resumen de tu parlay",
       "estimated": "Probabilidad estimada",
       "estimatedServer": "Estimación de PrediGol, ajustada por la dependencia entre selecciones.",
+      "estimatedMarket": "Usa la del mercado donde falta la de PrediGol, ajustada por la dependencia entre selecciones.",
       "estimatedProvisional": "Provisional: producto de las probabilidades de PrediGol, aún sin ajustar.",
       "estimatedIndependent": "Producto de las probabilidades de PrediGol: las selecciones son independientes.",
       "estimatedWaiting": "Esperando el ajuste por dependencia.",
@@ -253,7 +257,9 @@
       "pendingCount_other": "{count} pendientes",
       "nonePending": "Sin pendientes",
       "totalWord_one": "pick",
-      "totalWord_other": "picks"
+      "totalWord_other": "picks",
+      "totalParlays_one": "parlay",
+      "totalParlays_other": "parlays"
     },
     "picks": {
       "title": "Picks guardados",
@@ -307,6 +313,7 @@
       "export": "Descargar CSV",
       "progress": "{won} de {total}",
       "lostNote": "Acertó {won} de {total}. En un parlay, una sola selección perdida lo pierde completo.",
+      "lostEarly": "Falló {lost} de {total}. En un parlay, una sola selección perdida lo pierde completo.",
       "month": "Últimos 30 días",
       "settledWord_one": "liquidado",
       "settledWord_other": "liquidados",
@@ -519,21 +526,6 @@
     "chartsFrom": "Las gráficas aparecen con {min} liquidados",
     "ofMin": "{n} de {min}",
     "whySample": "Con menos picks, la suerte de unos pocos días parecería una tendencia."
-  },
-  "funnel": {
-    "label": "Cómo llega un pick del día",
-    "steps": {
-      "data": "Datos válidos",
-      "market": "Mercado",
-      "model": "Modelo",
-      "calibration": "Calibración",
-      "value": "Valor",
-      "risk": "Riesgo (cuota ≤ {max})",
-      "context": "PrediGol Intelligence (pasada del día y noticias)",
-      "selection": "Selección (máx. 5)"
-    },
-    "help": "Cada paso es un filtro: si no hay picks que los pasen todos, el día se queda con menos o sin ninguno. Los picks del día se eligen cuando PrediGol Intelligence ya leyó el día: su pasada de cada partido, con búsqueda de noticias.",
-    "method": "Ver la metodología"
   },
   "roiSample_one": "sobre {n} liquidado",
   "roiSample_other": "sobre {n} liquidados",

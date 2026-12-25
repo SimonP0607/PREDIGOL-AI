@@ -264,6 +264,12 @@
     letter-spacing: -0.015em;
   }
 
+  /* the browser's own boxes and dots: on a dark page they come out blue (UX-481) */
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--primary);
+  }
+
   ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
@@ -500,6 +506,8 @@
  * pitch's chalk and the floodlights, faded out before the content begins.
  */
 @utility surface-pitch {
+  /* the pitch is lighter than a card: a red word on its own tint («Cobertura D», a lost match) read at 4.1:1 at its top; now 4.8:1 (UX-438) */
+  --negative: oklch(0.75 0.15 22);
   border: 1px solid color-mix(in oklch, var(--color-primary) 20%, transparent);
   background-image:
     radial-gradient(
@@ -695,6 +703,28 @@
       left: 0;
       right: 0;
     }
+  }
+}
+
+/*
+ * Nothing changes place while a page loads (UX-488). In a `settles` column, what comes after a part that is still loading is not
+ * painted until that part has its final height: its requests run all the same, and it waits two seconds at most. The foot of the
+ * page waits for the page in the same way, four seconds at most: what it says about PrediGol and about playing is on every screen, also
+ * on one that never finishes loading. (`Loading` is what says a part is loading.)
+ */
+@utility settles {
+  & > :is([role="status"][aria-busy="true"], :has([role="status"][aria-busy="true"])) ~ * {
+    visibility: hidden;
+    animation: settled 1ms linear 2s forwards;
+  }
+}
+main:has([role="status"][aria-busy="true"]) + footer {
+  visibility: hidden;
+  animation: settled 1ms linear 4s forwards;
+}
+@keyframes settled {
+  to {
+    visibility: visible;
   }
 }
 

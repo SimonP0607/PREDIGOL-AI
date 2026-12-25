@@ -2,8 +2,9 @@
 
 A rate is the count of an action over the minutes of the matches in which that action was reported, times 90 - a match whose
 sheet does not report the action (a NULL, not a 0) is left out with its minutes, so a league that does not record shots does
-not lower anyone's shots. With fewer than ``MIN_MINUTES`` behind it the rate is not shown (``muestra_insuficiente``); with no
-reported match at all it says so (``sin_datos``: «sin estadística individual»), never a 0.
+not lower anyone's shots. The provider also leaves NULL what a man did not do: whoever calls this reads those as the 0 they are
+before (``fbi.people.player_sheet``; the profile since BE-130). With fewer than ``MIN_MINUTES`` behind it the rate is not shown
+(``muestra_insuficiente``); with no reported match at all it says so (``sin_datos``: «sin estadística individual»), never a 0.
 
 The interval is the 95 % score interval of a Poisson rate - Wilson's construction for a count over an exposure:
 ``(x + z²/2 ± z·sqrt(x + z²/4)) / t`` with ``t`` the minutes / 90. It says how much the figure could move with the minutes

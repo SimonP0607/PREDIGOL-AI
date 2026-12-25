@@ -12,7 +12,7 @@ import type { PriceFreshness } from "@/lib/api/v1/types_product";
 import { TeamName } from "@/components/football/Logos";
 import { Freshness } from "@/product/shared/Bits";
 import { sectionCodeText } from "@/components/system/sectionCode";
-import { Card, ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { Card, ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { CenterState } from "./context";
 import { fmtDecimal, fmtStat, type FormChip, type ResultLetter, type StatRow } from "./model";
 import { hasPlayerPage } from "./people";
@@ -42,7 +42,7 @@ export function Block({
   const Heading = level === 3 ? "h3" : "h2";
   return (
     <Card className={cn("min-w-0", className)} premium={premium}>
-      <div className="flex min-h-11 items-center justify-between gap-3 px-4 pt-3">
+      <div className="flex min-h-11 items-center justify-between gap-3 px-4 pt-3 max-[339px]:flex-wrap max-[339px]:gap-y-0.5">
         <Heading className="flex min-w-0 items-center gap-2 font-display text-[0.95rem] font-semibold tracking-tight">
           {icon ? (
             <span aria-hidden className="shrink-0 text-muted-foreground [&>svg]:h-4 [&>svg]:w-4">
@@ -103,7 +103,7 @@ export function CenterSection<T>({
   empty?: ((status: DataStatus, code: string | null) => ReactNode) | undefined;
   skeleton?: ReactNode;
 }) {
-  if (center.loading) return <>{skeleton ?? <SkeletonBlock className="h-24" />}</>;
+  if (center.loading) return <>{skeleton ?? <LoadingBlock className="h-24" />}</>;
   if (center.error) {
     return <ErrorState error={center.error} onRetry={center.retry} className="py-5" />;
   }
@@ -263,7 +263,15 @@ export function TeamsLegend({
     <div className={cn("flex items-center justify-between gap-3 text-xs", className)}>
       <span className="flex min-w-0 flex-1 basis-0 items-center gap-2">
         <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-primary" />
-        <TeamName name={home.name} logo={home.logo_url} size={18} strong wrap className="min-w-0" />
+        <TeamName
+          name={home.name}
+          logo={home.logo_url}
+          size={18}
+          strong
+          wrap
+          yields
+          className="min-w-0"
+        />
       </span>
       <span className="flex min-w-0 flex-1 basis-0 items-center justify-end gap-2">
         <TeamName
@@ -273,6 +281,7 @@ export function TeamsLegend({
           strong
           reverse
           wrap
+          yields
           className="min-w-0"
         />
         <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-info" />

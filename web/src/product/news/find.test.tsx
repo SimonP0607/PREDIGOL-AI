@@ -182,6 +182,20 @@ describe("the counts and what would widen a search", () => {
     expect(facets.categories).toMatchObject({ transfer: 1, absences: 0 });
   });
 
+  test("UX-475: England's «Premier League» and Egypt's are two options, and choosing one leaves the other out", () => {
+    const of = (id: string, country: string) => {
+      const e = entry(id, 2, { competition: "Premier League" });
+      return { ...e, match: { ...e.match, competition_country: country } };
+    };
+    const items = [of("x", "England"), of("y", "Egypt"), of("z", "Egypt")];
+    expect(facetsOf(items, EMPTY_FIND, NOW).competitions).toEqual([
+      { name: "Premier League · Egipto", count: 2 },
+      { name: "Premier League · Inglaterra", count: 1 },
+    ]);
+    const egypt = { ...EMPTY_FIND, competition: "Premier League · Egipto" };
+    expect(ids(findEntries(items, egypt, NOW)).sort()).toEqual(["y", "z"]);
+  });
+
   test("sources are counted once", () => {
     expect(sourcesOf(ITEMS)).toBe(4);
     expect(sourcesOf([])).toBe(0);

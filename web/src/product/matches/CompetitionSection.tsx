@@ -68,7 +68,7 @@ export function CompetitionSection({
         >
           <CompetitionLogo src={c.logo_url} name={c.name} size={18} />
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="min-w-0 break-words font-display text-[0.8125rem] font-bold leading-tight text-foreground-soft">
+            <span className="min-w-0 break-words font-display text-[0.8125rem] font-bold leading-tight text-foreground-soft max-[299px]:text-xs">
               {c.name}
             </span>
             {why ? <WhyChip why={why} testId="competition-why" className="text-micro" /> : null}

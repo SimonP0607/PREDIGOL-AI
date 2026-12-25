@@ -13,7 +13,7 @@ import { Snowflake } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import type { DailyItem } from "@/lib/api/v1/types_records";
-import { TeamName } from "@/components/football/Logos";
+import { CountryFlag, TeamName } from "@/components/football/Logos";
 import { EvBadge, ProbCompare } from "@/product/shared/Bits";
 import { marketName, selectionLabel } from "@/product/shared/markets";
 import { AiNote } from "./AiNote";
@@ -25,7 +25,7 @@ import { MatchStateBadge, ResultBadge, Units } from "./Badges";
 import { hasStarted } from "./model";
 import { PickReasons } from "./PickReasons";
 import { serverWhy } from "@/product/shared/serverWhy";
-import { WhyPickButton } from "@/product/picks/WhyPick";
+import { WhyPickLink } from "@/product/picks/WhyPick";
 import { PickPriceColumn } from "./PickPriceColumn";
 import { pickableOfItem } from "./pickable";
 import { useAuth, useNoPrices } from "@/lib/auth/AuthProvider";
@@ -116,7 +116,6 @@ export function DailyItemCard({
         />
         <div className="pointer-events-none relative flex flex-wrap items-center gap-2">
           <span
-            aria-label={`#${item.rank}`}
             className={cn(
               "numeric flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold",
               gold || item.rank === 1
@@ -124,6 +123,7 @@ export function DailyItemCard({
                 : "bg-elevated text-muted-foreground",
             )}
           >
+            <span className="sr-only">#</span>
             {item.rank}
           </span>
           <UserStatusBadge state={item} pendingNote={false} />
@@ -136,6 +136,7 @@ export function DailyItemCard({
                 data-testid="pick-competition"
               >
                 <span className="truncate">{m.competition.name}</span>
+                <CountryFlag src={m.competition.flag_url} name={m.competition.country} height={9} />
                 <span aria-hidden>·</span>
                 <span className="shrink-0 whitespace-nowrap">{formatKickoff(m.kickoff_at)}</span>
               </span>
@@ -163,8 +164,9 @@ export function DailyItemCard({
             </div>
           ))}
         </div>
-        <div className="pointer-events-none relative flex items-end justify-between gap-3">
-          <div className="min-w-0">
+        {/* UX-432: the price goes under the pick before one of its words breaks (a card of 250 px, on a phone of 320 to 360) */}
+        <div className="pointer-events-none relative flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-min flex-1">
             <div className="text-overline text-muted-foreground">{marketName(item.market_key)}</div>
             <div
               className="mt-1 break-words font-display text-[1.375rem] font-bold leading-tight"
@@ -174,7 +176,7 @@ export function DailyItemCard({
             </div>
           </div>
           <div
-            className="pointer-events-auto relative z-10 flex shrink-0 flex-col items-center gap-1"
+            className="pointer-events-auto relative z-10 ml-auto flex max-w-full shrink-0 flex-col items-center gap-1"
             data-testid="pick-price"
           >
             <PickPriceColumn
@@ -206,11 +208,6 @@ export function DailyItemCard({
                 {t("records.card.edge", { pp: edge })}
               </span>
             ) : null}
-            {item.bookmaker ? (
-              <span className="inline-flex h-6 items-center rounded-full border border-border-strong px-2.5 text-caption font-semibold text-muted-foreground">
-                {item.bookmaker}
-              </span>
-            ) : null}
             <span className="ml-auto text-caption text-subtle-foreground">
               {formatRelative(priceAt)}
             </span>
@@ -236,7 +233,12 @@ export function DailyItemCard({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5 sm:pb-5">
-        <WhyPickButton pickId={item.pick_id} testId="pick-why-open" />
+        <WhyPickLink
+          pickId={item.pick_id}
+          fixtureId={m.fixture_id}
+          why={item.why}
+          testId="pick-why-open"
+        />
         {started ? (
           <Link
             to="/matches/$fixtureId"
@@ -244,7 +246,7 @@ export function DailyItemCard({
             search={search}
             onClick={open}
             data-testid="pick-more"
-            className="inline-flex min-h-9 items-center rounded-lg border border-border-strong px-3 text-xs font-semibold hover:bg-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="inline-flex min-h-9 items-center rounded-lg border border-border-strong px-3 pointer-coarse:min-h-11 text-xs font-semibold hover:bg-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             {t("records.slip.openMatch")}
           </Link>

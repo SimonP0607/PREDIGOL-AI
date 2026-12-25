@@ -62,10 +62,7 @@
     "goalDiff": "GD",
     "points": "Pts",
     "form": "Form",
-    "date": "Date",
-    "match": "Match",
     "score": "Score",
-    "type": "Type",
     "reason": "Reason",
     "state": "State",
     "lastChange": "Last change",
@@ -199,9 +196,9 @@
   },
   "lineage": {
     "title": "Lineage",
-    "subtitle": "From the provider's bytes to the row on screen",
-    "provider": "Provider: {provider}",
-    "providerDetail": "Fixture {id} as the provider identifies it.",
+    "subtitle": "From the bytes received to the row on screen",
+    "provider": "Data source",
+    "providerDetail": "Fixture {id} as the source identifies it.",
     "providerRef": "fixture {id}",
     "payload": "Raw payload",
     "payloadDetail": "{endpoint} {params}, stored gzipped and indexed by its hash.",
@@ -304,8 +301,7 @@
     "absences": {
       "title": "Absences",
       "subtitle": "Injuries and suspensions on this match's report.",
-      "kind": "Status",
-      "photo": "Photo"
+      "kind": "Status"
     }
   },
   "live": {
@@ -340,7 +336,7 @@
   },
   "audit": {
     "title": "Audit",
-    "subtitle": "Provider → raw payload → normalised rows → features → model → prediction → market → pick → settlement, from stored hashes and ids only",
+    "subtitle": "Source → raw payload → normalised rows → features → model → prediction → market → pick → settlement, from stored hashes and ids only",
     "complete": "Chain complete: nothing expected is missing",
     "gaps_one": "{count} step with a gap: {steps}. Each says why below.",
     "gaps_other": "{count} steps with a gap: {steps}. Each says why below.",

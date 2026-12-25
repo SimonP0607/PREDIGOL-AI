@@ -423,7 +423,7 @@
    "sin_pruebas": 14
   },
   "evidence": {
-   "archivos": 211,
+   "archivos": 219,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/ia_baseline.sql",
@@ -440,6 +440,7 @@
     "backend/src/fbi/ai/battery/reviewer.py",
     "backend/src/fbi/ai/cache.py",
     "backend/src/fbi/ai/calendar_facts.py",
+    "backend/src/fbi/ai/claim_text.py",
     "backend/src/fbi/ai/club_sources.py",
     "backend/src/fbi/ai/collectors.py",
     "backend/src/fbi/ai/commands.py",
@@ -465,6 +466,7 @@
     "backend/src/fbi/ai/label_bank.py",
     "backend/src/fbi/ai/label_bank_readers.py",
     "backend/src/fbi/ai/learning.py",
+    "backend/src/fbi/ai/news_certainty.py",
     "backend/src/fbi/ai/orchestrator.py",
     "backend/src/fbi/ai/orchestrator_store.py",
     "backend/src/fbi/ai/package.py",
@@ -477,12 +479,14 @@
     "backend/src/fbi/ai/research.py",
     "backend/src/fbi/ai/source_levels.py",
     "backend/src/fbi/ai/source_policy.py",
+    "backend/src/fbi/ai/source_record.py",
     "backend/src/fbi/ai/stakes_facts.py",
     "backend/src/fbi/ai/team_claims.py",
     "backend/src/fbi/ai/text.py",
     "backend/src/fbi/ai/unified_readers.py",
     "backend/src/fbi/ai/unified_research.py",
     "backend/src/fbi/ai/value_sheet_readers.py",
+    "backend/src/fbi/ai/web_players.py",
     "backend/src/fbi/api/contracts/ai_research.py",
     "backend/src/fbi/api/contracts/intelligence/match.py",
     "backend/src/fbi/api/contracts/intelligence/registry.py",
@@ -554,7 +558,7 @@
    ],
    "etiqueta": "almacén de evidencia: ai.evidence",
    "paquetes": {
-    "ai": 51,
+    "ai": 55,
     "api": 19,
     "apps": 1,
     "chronicle": 4,
@@ -579,14 +583,14 @@
     "web": 1
    },
    "por_clase": {
-    "módulo": 91,
-    "prueba": 90,
+    "módulo": 95,
+    "prueba": 94,
     "ruta": 19,
     "script": 6,
     "trabajo": 4,
     "web": 1
    },
-   "sin_pruebas": 121
+   "sin_pruebas": 125
   },
   "extract_v1": {
    "archivos": 23,

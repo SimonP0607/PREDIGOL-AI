@@ -11,8 +11,19 @@ import type { Iso, TeamRef } from "./types";
 export type BaseSectionKey = "summary" | "context" | "data" | "market" | "risks" | "conclusion";
 /** The six, then the three derived from them (UX-011): key points, why there is value, the factors that stand out. */
 export type ReadingSectionKey = BaseSectionKey | "key_points" | "value" | "factors";
-/** The sections of the chronicle, in order: the lead, a paragraph for each side, the head-to-head and the risks. */
-export type NarrativeSectionKey = "summary" | "home" | "away" | "h2h" | "risks";
+/**
+ * The sections of the chronicle, in order: the lead, a paragraph for each side, the head-to-head, the markets to watch (IA-535: counts of
+ * matches played, written by the code; only while FBI_NARRATIVE_MARKETS is on) and the risks.
+ */
+export type NarrativeSectionKey =
+  | "summary"
+  | "home"
+  | "away"
+  | "h2h"
+  | "markets"
+  /** What may be expected: the calibrated forecast of the page's conclusion, in words (IA-546; only with FBI_NARRATIVE_OUTLOOK on). */
+  | "outlook"
+  | "risks";
 export type ReadingParam = string | number | boolean | string[] | null;
 
 export interface ReadingFact {
@@ -49,7 +60,7 @@ export interface ReadingNarrative {
   written_at: Iso;
   /** The moment of the data it was written from: «Escrito con datos de las 12:30». */
   data_at: Iso;
-  /** In order: summary, home, away, h2h, risks - each only when the match has something to say there. */
+  /** In order: summary, home, away, h2h, markets, risks - each only when the match has something to say there. */
   es: NarrativeSection[];
   en: NarrativeSection[];
   /** The outlets of the news it tells, once each («Fuentes»). Older answers omit it. */

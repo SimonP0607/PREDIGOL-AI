@@ -1,5 +1,11 @@
 {
   "back": "Matches",
+  "share": {
+    "button": "Share",
+    "copied": "Link copied",
+    "failed": "It could not be copied. The match's link is {link}",
+    "aria": "Share this match"
+  },
   "title": "{home} vs {away}",
   "notFound": {
     "title": "Match not found",
@@ -310,7 +316,18 @@
       "other": "Other reason"
     },
     "seasonLine": "{apps} apps · {starts} starts",
+    "seasonApps_one": "{count} app",
+    "seasonApps_other": "{count} apps",
     "seasonShare": "Started {starts} of {team} matches",
+    "idle": {
+      "since_one": "Has not played since {day} ({count} match)",
+      "since_other": "Has not played since {day} ({count} matches)",
+      "last": "Played the team's previous match, on {day}",
+      "known": "Last match on record: {day}",
+      "none_one": "Did not play the team's previous match",
+      "none_other": "Played none of the team's previous {count} matches",
+      "source": "How long each one has not played, counted in the team's matches."
+    },
     "source": "Absence report updated {when}.",
     "sourceNoTime": "From the latest absence report."
   },
@@ -334,18 +351,12 @@
   "events": {
     "title": "Match events",
     "newestFirst": "Latest first",
-    "goal": "Goal",
     "assist": "Assist: {name}",
-    "penalty": "Penalty goal",
     "ownGoal": "Own goal",
-    "missedPenalty": "Missed penalty",
     "yellow": "Yellow card",
     "red": "Red card",
-    "secondYellow": "Second yellow",
     "var": "VAR",
     "varReview": "VAR review",
-    "sub": "Substitution",
-    "subWith": "Substitution with {name}",
     "subIn": "On",
     "subOut": "Off",
     "unknownPlayer": "Unidentified player",
@@ -495,7 +506,7 @@
     "analysisNote": "PrediGol Intelligence's evaluation view: the cards per market, the AI's reading of the day and the selections in evaluation. A reader never sees it: their Summary shows the reading and the published picks.",
     "news": {
       "title": "News diagnosis",
-      "intro": "Why this match has news or not: the coverage, the market, the AI's passes, the paid searches and the Exa budget. Bogotá times.",
+      "intro": "Why this match has news or not: the coverage, the market, the AI's passes, the paid searches and their budget. Bogotá times.",
       "atTime": "at {time}",
       "onDay": "on {when}",
       "verdict": {
@@ -505,7 +516,7 @@
         "kicked_off": "Not searched, and the match has started or is less than 10 minutes away: no pass is left.",
         "day_not_open": "Not yet: the AI's day opens at 00:05 Bogotá time.",
         "day_not_open_at": "Not yet: the AI's day opens at 00:05 Bogotá time; first pass expected {when}.",
-        "exa_spent": "Exa budget spent ({reason}): no new searches are made.",
+        "exa_spent": "Search budget spent ({reason}): no new searches are made.",
         "first_pending": "The first pass has not run yet: it goes in the next cycle (every 15 minutes).",
         "near_budget": "Close to the budget limit: the passes kept the search for matches with a candidate.",
         "covered_not_searched": "It is in the guaranteed coverage, but its passes did not search (the day's or the pass's budget).",
@@ -539,7 +550,7 @@
         "day": "AI day",
         "next": "Next pass",
         "searches": "Paid searches",
-        "exa": "Exa budget this month",
+        "exa": "Search budget this month",
         "evidence": "Stored news",
         "passes": "Passes"
       },
@@ -780,7 +791,9 @@
         "doubtful": "doubtful",
         "questionable": "doubtful",
         "suspended": "suspended",
-        "injured": "injured"
+        "injured": "injured",
+        "returns": "back",
+        "starts": "starting"
       },
       "changes": "Recent changes",
       "byModel": "Written by {model} (L1)",
@@ -819,8 +832,6 @@
       "odds": "odds",
       "edge": "edge",
       "ev": "expected value",
-      "state": "state",
-      "selection": "selection",
       "familiesTitle": "Families for this match (research, admin only)",
       "familiesNote": "What the families of goals by half, corners, cards and yellow cards forecast: a preliminary estimate, with no measured range. In brackets, PrediGol's odds (1 / probability). It is research: not the forecast above, and not a recommendation.",
       "familyMarkets": "Markets: {n}",
@@ -888,7 +899,6 @@
     "title": "After the match",
     "subtitle": "What happened in this match, put together once its data have stopped changing. Facts, not a recommendation.",
     "updated": "Updated {when}",
-    "empty": "There is nothing to tell about this match yet.",
     "teamMinute": "{team}, {minute}",
     "teamMinuteState": "{team}, {minute} ({state})",
     "reason": {
@@ -906,8 +916,8 @@
       "corrected": "Result corrected"
     },
     "lead": {
-      "ahead": "leading by {n}",
-      "behind": "trailing by {n}",
+      "ahead": "leading by {n}",
+      "behind": "trailing by {n}",
       "level": "level"
     },
     "minutes": {
@@ -996,7 +1006,6 @@
   "picksTab": {
     "intro": "The selections PrediGol published for this match, each with its state now; the best value first.",
     "takenTitle": "Pre-match picks",
-    "outcome": "So far: {won} won · {lost} lost · {open} in play · {void} void",
     "postmortems": "AI post-mortem",
     "postmortemsAdmin": "Admins only",
     "postmortemsNone": "No post-mortem for this match yet: they are written after the day's close."
@@ -1062,8 +1071,7 @@
     "bookmaker": "Bookmaker",
     "opened": "first seen {odds}",
     "movedUp": "Up from {odds}",
-    "movedDown": "Down from {odds}",
-    "loading": "Loading the bookmakers…"
+    "movedDown": "Down from {odds}"
   },
   "playerCard": {
     "title": "Season in {competition}",
@@ -1111,14 +1119,25 @@
       "home": "Home side",
       "away": "Away side",
       "h2h": "Head to head",
+      "markets": "Markets to watch",
+      "outlook": "What may be expected",
       "risks": "What could go wrong",
+      "unknown": "What is still unknown",
       "sources": "Sources: {names}.",
       "apart": "The chronicle tells the context of the match. PrediGol's forecast, the market and its picks are shown apart, with their own data.",
-      "apartBasic": "The summary tells what the match's data say. PrediGol's forecast, the market and its picks are shown apart, with their own data."
+      "apartOutlook": "The chronicle tells the context of the match and puts PrediGol's forecast in words. The odds and the picks are shown apart, with their own data.",
+      "apartBasic": "The summary tells what the match's data say. PrediGol's forecast, the market and its picks are shown apart, with their own data.",
+      "apartBasicOutlook": "The summary tells what the match's data say and puts PrediGol's forecast in words. The odds and the picks are shown apart, with their own data."
+    },
+    "football": {
+      "caveat": "A probability, not a recommendation.",
+      "apart": "The chronicle tells the context of the match. PrediGol's forecast is shown apart, with its own data.",
+      "apartOutlook": "The chronicle tells the context of the match and puts PrediGol's forecast in words.",
+      "apartBasic": "The summary tells what the match's data say. PrediGol's forecast is shown apart, with its own data.",
+      "apartBasicOutlook": "The summary tells what the match's data say and puts PrediGol's forecast in words."
     }
   },
   "understand": {
-    "valueNote": "It is the gap between what PrediGol calculates and what the market pays. A pick with value can still lose: it is not a promise of any result.",
     "pick": "{selection}: PrediGol gives it a {model} probability and the market, {market}{gap}.",
     "gap_one": " (a gap of {count} percentage point)",
     "gap_other": " (a gap of {count} percentage points)",
@@ -1449,7 +1468,7 @@
     "plan": {
       "scheduledAt": "No news has been searched for this match yet. The search starts on {date}.",
       "outside_coverage": "No news has been searched for this match yet: it is not in PrediGol's daily news coverage today. The reading with the match's data is still there.",
-      "budget": "No news has been searched for this match yet: the month's search budget is spent or nearly so. The reading with the match's data is still there.",
+      "budget": "There is little news coverage for this match today. The reading with the match's data is still there.",
       "no_market": "News is not searched for this match: it has no market today.",
       "not_tracked": "News is not searched for this match: its competition is not followed.",
       "kicked_off": "This match started without a news search."
@@ -1474,15 +1493,15 @@
       "rumor": "Rumours",
       "outdated": "Outdated"
     },
-    "rumorNote": "Only aggregators, social posts or unclassified sites say these: do not take them as facts.",
+    "rumorNote": "Only social media, sources that have been wrong before or unchecked sites say these: do not take them as facts.",
     "status": {
       "CONFIRMED": {
         "label": "Confirmed",
-        "help": "An official source with a date, the confirmed line-up or two independent outlets say it."
+        "help": "An official source with a date, the match's official line-up or squad list, or two independent outlets say it."
       },
       "PROBABLE": {
         "label": "Probable",
-        "help": "One outlet or journalist says it; no second source has confirmed it yet."
+        "help": "A source that has not been wrong in what we have been able to check says it; it has yet to be confirmed."
       },
       "CONTRADICTORY": {
         "label": "Contradictory",
@@ -1490,11 +1509,11 @@
       },
       "RUMOR": {
         "label": "Rumour",
-        "help": "Only aggregators, social posts or unclassified sites say it. Do not take it as a fact."
+        "help": "Only social media, sources that have been wrong before or unchecked sites say it. Do not take it as a fact."
       },
       "OUTDATED": {
         "label": "Outdated",
-        "help": "Something newer superseded it, or it is too old for this match."
+        "help": "Something newer superseded it, it is too old for this match, or the player is in the squad after all."
       }
     },
     "relevance": {
@@ -1732,14 +1751,6 @@
   "newsFeed": {
     "title": "News",
     "subtitle": "What the sources say about the coming matches: absences, doubts, returns and line-ups, each with its source and how certain it is.",
-    "filter": {
-      "all": "All",
-      "CONFIRMED": "Confirmed",
-      "PROBABLE": "Probable",
-      "CONTRADICTORY": "Contradictory",
-      "RUMOR": "Rumours"
-    },
-    "mine": "Only what I follow",
     "mineSuggested": "You follow no teams or leagues yet: these are the ones suggested for Colombia.",
     "more": "See more news",
     "empty": "No news of the coming matches for now.",
@@ -1750,7 +1761,6 @@
     "count_other": "{count} news items",
     "v2": {
       "lead": "Top story",
-      "breaking": "Breaking",
       "mine": "Your teams",
       "recent": "Latest"
     }
@@ -1796,7 +1806,8 @@
     "ifHomeWin": "If {team} win",
     "ifDraw": "If they draw",
     "ifAwayWin": "If {team} win",
-    "pointsPlaces": "{points} pts · {places}"
+    "points": "{points} pts",
+    "rankRange": "#{best} to #{worst}"
   },
   "carousel": {
     "role": "carousel",
@@ -1833,6 +1844,7 @@
     "duringBody": "PrediGol does not publish a new reading while the match is played. The confirmed facts - events and statistics - are in the Summary, apart from the original forecast.",
     "duringAction": "See the Summary",
     "afterIntro": "What happened, against what PrediGol said before kick-off. The forecast and the picks are not rewritten with the result.",
+    "afterIntroFootball": "What happened, against what PrediGol said before kick-off. The forecast is not rewritten with the result.",
     "pickWhyTitle": "Each pick and why it ended as it did",
     "pickWhyNone": "PrediGol published no picks before this match started.",
     "limits": "The reasons come from the match's own facts; if nothing out of the ordinary happened, it says so. The original forecast and picks do not change.",

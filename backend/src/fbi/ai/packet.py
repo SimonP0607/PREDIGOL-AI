@@ -31,11 +31,20 @@ import structlog
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
-from fbi.ai import as_ended, match_stakes, match_stakes_store, minutes_facts, table_form
+from fbi.ai import (
+    as_ended,
+    market_form,
+    match_stakes,
+    match_stakes_store,
+    minutes_facts,
+    news_certainty,
+    table_form,
+)
 from fbi.ai import context as ctx
 from fbi.ai.absences import absences_as_of, checked_at_as_of
 from fbi.ai.calendar import local_day
 from fbi.ai.evidence import STALE_AFTER
+from fbi.ai.news_certainty import before
 from fbi.ai.pricing import approx_tokens
 from fbi.catalog.neutral_store import rule_in_force
 from fbi.competitions import context as phase_context
@@ -488,7 +497,7 @@ SELECT (SELECT jsonb_build_object('class', s.class, 'score', s.score, 'computed_
 """
 
 EVIDENCE_SQL = """
-SELECT e.id, e.kind, e.claim, e.team_id, e.provider_player_id, e.status, e.origin, e.source_tier, e.source_name,
+SELECT e.id, e.kind, e.claim, e.team_id, e.provider_player_id, e.status, e.status_reason, e.origin, e.source_tier, e.source_name,
        e.source_url, e.published_at, e.retrieved_at, e.confidence, e.relevance, e.attributes
   FROM ai.evidence e
  WHERE (e.fixture_id = %(fixture)s OR (e.fixture_id IS NULL AND e.team_id = ANY(%(teams)s)))
@@ -500,6 +509,13 @@ SELECT e.id, e.kind, e.claim, e.team_id, e.provider_player_id, e.status, e.origi
 """A claim typed by research v2 (``subject_type`` not NULL) is shown only when the builder was told to (``PacketBuilder.typed_evidence``: research v2 is
 ``on``, ``fbi.ai.gates.typed_visible``) and only while it is not older than ``STALE_AFTER`` - by its own date, the page's, or the day it was read.
 What v1 wrote and the provider's reports have no ``subject_type``: they are read exactly as before."""
+
+NEWS_CERTAINTY: Final = news_certainty.BLOCK
+"""IA-554 (the owner's fifth axis, step 3): the packet's block that says how sure a reader is told each piece of news is - by the id
+of the item, its status by the measured record of its source (``fbi.ai.evidence``), only where that is not the status the rules before
+IA-554 give. The ``evidence`` block keeps THAT one (``fbi.ai.news_certainty.before``): it is what the brief, the reviews and the agents have
+always read, and what a pick should read of the record is the owner's seventh axis, measured. Only code reads this block
+(``fbi.ai.views.CODE_BLOCKS``): the chronicle's news and the story a reader is shown, through ``fbi.ai.news_certainty``."""
 
 OTHER_SIDE: Final = "IA-360"
 """IA-360 (the v4 LAB of IA-355, 13-dic-2026): «Maxime Estève y Castello Lukeba aparecen como bajas de RB Leipzig W», in the readers'
@@ -835,6 +851,12 @@ class PacketBuilder:
         if ended is not None:  # IA-529: the figures a reader is told of a side whose matches went to extra time
             content["as_ended"] = ended
             sources.append({"block": "as_ended", "table": "core.fixture_results", "as_of": _ts(at), "version": as_ended.VERSION})
+        try:  # IA-538: what is usual in the match's own competition, for the paragraph of the markets to watch. In a savepoint
+            with conn.transaction():
+                content["market_form"] = market_form.block(conn, competition_id=int(f["competition_id"]), kickoff=kickoff, at=at)
+            sources.append({"block": "market_form", "table": "core.fixture_results", "as_of": _ts(at), "version": market_form.VERSION})
+        except psycopg.Error as exc:  # what cannot be read is not told: the paragraph waits for the next packet
+            log.warning("packet.market_form_failed", fixture_id=fixture_id, error=type(exc).__name__)
         content["stats"] = {}
         for side, team in (("home", home), ("away", away)):
             s = _row(conn, TEAM_STATS_SQL, {"team": team, "kickoff": kickoff, "at": at, "limit": STATS_N}) or {}
@@ -856,7 +878,11 @@ class PacketBuilder:
             content["forecast"] = forecast
         quality = self._quality(f, at, content, sources)
         content["quality"] = quality
-        content["evidence"] = self._evidence(fixture_id, home, away, at, sources)
+        certainty: dict[str, str] = {}
+        content["evidence"] = self._evidence(fixture_id, home, away, at, sources, certainty)
+        if certainty:  # IA-554: only code reads it (``NEWS_CERTAINTY``)
+            content[NEWS_CERTAINTY] = certainty
+            sources.append({"block": NEWS_CERTAINTY, "table": "ai.evidence", "derived_from": ["evidence"]})
         content["factors"] = factors.block(stands, error=factors_error)
         sources.append({"block": "factors", "table": "intel.context_factors", "as_of": _ts(at), "version": factors.VERSION})
         return Packet(fixture_id, at, content, sources, sorted(set(missing)), quality)
@@ -1343,8 +1369,11 @@ class PacketBuilder:
         sources.append({"block": "quality", "table": "analytics.competition_data_scores"})
         return out
 
-    def _evidence(self, fixture_id: int, home: int, away: int, at: datetime, sources: list[dict[str, Any]]
-                  ) -> list[dict[str, Any]]:
+    def _evidence(self, fixture_id: int, home: int, away: int, at: datetime, sources: list[dict[str, Any]],
+                  certainty: dict[str, str] | None = None) -> list[dict[str, Any]]:
+        """The ``evidence`` block: every item with the status the rules before IA-554 give it (``fbi.ai.news_certainty.before``) - what the
+        brief, the reviews and the agents read. ``certainty`` is filled with the status a reader is told, by item id, where it is
+        another one (``NEWS_CERTAINTY``)."""
         rows = _rows(self.conn, EVIDENCE_SQL, {"fixture": fixture_id, "teams": [home, away], "at": at, "typed": self.typed_evidence,
                                                "stale": STALE_AFTER})
         squads: dict[int, tuple[frozenset[str], frozenset[str]]] = {}
@@ -1356,9 +1385,13 @@ class PacketBuilder:
         rows = [r for r in rows if int(r["id"]) not in other]
         if other:
             sources.append({"block": "evidence", "of_the_other_side": other})
+        if certainty is not None:  # IA-554: what a reader is told of each item, where it is not what the reviews read
+            certainty.update({str(int(r["id"])): str(r["status"]) for r in rows
+                              if before(str(r["status"]), r["status_reason"]) != r["status"]})
         out = [{"id": int(r["id"]), "kind": r["kind"], "claim": r["claim"],
                 "side": "home" if r["team_id"] == home else "away" if r["team_id"] == away else None,
-                "player_id": r["provider_player_id"], "status": r["status"], "origin": r["origin"], "tier": r["source_tier"],
+                "player_id": r["provider_player_id"], "status": before(str(r["status"]), r["status_reason"]), "origin": r["origin"],
+                "tier": r["source_tier"],
                 "source": r["source_name"], "url": r["source_url"], "published_at": _ts(r["published_at"]),
                 "retrieved_at": _ts(r["retrieved_at"]), "confidence": _f(r["confidence"], 3),
                 "relevance": _f(r["relevance"], 3)} for r in rows]

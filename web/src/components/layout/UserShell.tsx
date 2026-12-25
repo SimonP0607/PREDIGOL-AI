@@ -56,7 +56,14 @@ function ShadowPreviewStrip() {
   );
 }
 
-export function UserShell({ children }: { children: ReactNode }) {
+export function UserShell({
+  children,
+  membershipNotice = true,
+}: {
+  children: ReactNode;
+  /** The membership's notice over the page. Not over the limited account's own page, whose gold card says the same (UX-484). */
+  membershipNotice?: boolean;
+}) {
   const auth = useAuth();
   const { locale } = useI18n();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -94,12 +101,13 @@ export function UserShell({ children }: { children: ReactNode }) {
                     wide && "min-[1600px]:max-w-7xl",
                   )}
                 >
-                  {/* min-w-0: on a 320 px phone the brand gives way to the controls instead of pushing them off. With the
-                  unified plan's bar the tagline leaves the desk (maquetas): the pills need the room. */}
+                  {/* min-w-0: on a 320 px phone the brand gives way to the controls instead of pushing them off; under it - a
+                  phone set to large letters is a narrower page - the crest stays and the word is only heard (UX-482). With
+                  the unified plan's bar the tagline leaves the desk (maquetas): the pills need the room. */}
                   <Link
                     to="/home"
                     className={cn(
-                      "tap-y relative min-w-0",
+                      "tap-y relative min-w-0 max-[319px]:[&_[data-brand-word]]:sr-only",
                       wide && "lg:[&_[data-brand-tagline]]:hidden",
                     )}
                   >
@@ -127,7 +135,7 @@ export function UserShell({ children }: { children: ReactNode }) {
 
               {/* The membership's notice (plan UX, A8): in the page's flow, never over the tab bar. */}
               <AnnouncementBanner />
-              <MembershipBanner />
+              {membershipNotice ? <MembershipBanner /> : null}
               <main className="px-safe mx-auto w-full max-w-6xl pb-6 pt-5 lg:pb-12">
                 {children}
               </main>

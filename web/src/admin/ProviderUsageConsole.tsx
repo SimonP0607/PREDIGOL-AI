@@ -155,7 +155,7 @@ function Days({ usage }: { usage: ProviderUsage }) {
               <tbody>
                 {shown.map((d) => (
                   <TRow key={d.day} data-testid="usage-day">
-                    <TD className="numeric text-xs">{utcDate(d.day)}</TD>
+                    <TD className="whitespace-nowrap numeric text-xs">{utcDate(d.day)}</TD>
                     <TD align="right" className="numeric text-sm">
                       {int(d.spent)}
                     </TD>

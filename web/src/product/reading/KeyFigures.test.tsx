@@ -12,6 +12,7 @@ import type { Envelope } from "@/lib/api/v1/types";
 import type { MatchReading, ReadingFact } from "@/lib/api/v1/types_reading";
 import { ReadingView } from "./ReadingBlock";
 import { factText } from "./text";
+import { KeyFiguresView } from "./KeyFigures";
 import { keyFigures } from "./figuresModel";
 import type { ReadingLoad } from "./useReading";
 
@@ -153,6 +154,61 @@ describe("the key figures read from the facts", () => {
         expect(text).toContain(`${s.awayPoints}`);
       }
     }
+  });
+
+  test("«Cómo quedaría la tabla» heads each side's column with its crest (UX-450)", () => {
+    const { reading, home, away } = match(4);
+    const crest = (id: number) => `https://media.api-sports.io/football/teams/${id}.png`;
+    const html = renderToStaticMarkup(
+      <KeyFiguresView
+        reading={reading}
+        teams={{ home, away, homeLogo: crest(7), awayLogo: crest(8) }}
+      />,
+    );
+    const heads = html.slice(html.indexOf("<thead"), html.indexOf("</thead>")).split("<th ");
+    expect(heads[2]).toContain('src="/media/football/teams/7.png"');
+    expect(heads[2]).toContain(home);
+    expect(heads[3]).toContain('src="/media/football/teams/8.png"');
+    expect(heads[3]).toContain(away);
+  });
+
+  test("under 390 px each result is a line and its two sides under it, and still a table to a screen reader (UX-463)", () => {
+    const { reading, home, away } = match(4);
+    const html = renderToStaticMarkup(<KeyFiguresView reading={reading} teams={{ home, away }} />);
+    const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
+    // three columns left the away side past the edge of a 360 px phone
+    expect(table).not.toContain("min-w-[20rem]");
+    const rows = [...table.matchAll(/<tr [^>]*class="([^"]*)"/g)].map((m) => m[1]!.split(" "));
+    expect(rows).toHaveLength(4);
+    for (const r of rows) expect(r).toContain("max-[389px]:grid-cols-2");
+    const heads = [...table.matchAll(/<th role="rowheader"[^>]*class="([^"]*)"/g)].map((m) => m[1]);
+    expect(heads).toHaveLength(3);
+    for (const h of heads) expect(h).toContain("max-[389px]:col-span-2");
+    // a box that is not a table's loses its meaning in some browsers: it is said by hand
+    expect(table.match(/role="cell"/g)).toHaveLength(6);
+    expect(table.match(/role="columnheader"/g)).toHaveLength(3);
+  });
+
+  test("a result says its points and its place, and the spot only when the whole range is it (UX-451, lámina P04)", () => {
+    const { reading, home, away } = match(4);
+    const cells = (at: (rank: number) => string | null) => {
+      const html = renderToStaticMarkup(
+        <KeyFiguresView
+          reading={reading}
+          teams={{ home, away, spots: { at, toward: () => null } }}
+        />,
+      );
+      return [...html.matchAll(/<td [^>]*>(.*?)<\/td>/g)].map((m) =>
+        m[1]!.split(/<[^>]*>/).join(""),
+      );
+    };
+    const [won] = keyFigures(reading, { home, away })!.table;
+    const { best, worst } = won!.homePlaces!;
+    const said = `${won!.homePoints} pts · ${best === worst ? `${best}.º` : `${best}.º a ${worst}.º`}`;
+    expect(cells(() => null)[0]).toBe(said);
+    expect(cells(() => "Europa League")[0]).toBe(`${said} · Europa League`);
+    // a range that crosses two spots names none
+    if (best !== worst) expect(cells((r) => `Copa ${r}`)[0]).toBe(said);
   });
 
   test("a side's missing figure leaves its place empty, never invented", () => {

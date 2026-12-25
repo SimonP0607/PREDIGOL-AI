@@ -285,10 +285,10 @@ ROOTS = (
     (MONOREPO / "web" / "src", (".ts", ".tsx", ".json")),
 )
 WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-NOT_IN_THE_CODE = {
-    "R6": "the pages one call reads are labelled R1 to R<MAX_PAGES> (a label is built, never written)",
-}
-"""Names the guide writes that the code only builds: each says how it is built, and the test that holds the guide checks both halves."""
+NOT_IN_THE_CODE: dict[str, str] = {}
+"""Names the guide writes that the code only builds: each says how it is built, and the test that holds the guide checks both halves.
+None today: «R6» - the pages one call reads are labelled R1 to R<MAX_PAGES>, a label that is built and never written - is written since
+IA-552, whose guide and tests quote sentences of production that name a result by that label."""
 
 
 @memo
@@ -2124,11 +2124,11 @@ def test_who_reads_the_evidence_table_is_what_the_guide_counts_and_the_structura
     )
     assert words
     counted = tuple(WORDS[w.lower()] for w in words.groups())
-    assert counted == (len(files), len(own), len(others), len(guard.BY_ID)) == (38, 8, 30, 7), (
-        "IA-030: the labelled bank reads both kinds on purpose; IA-061: the moments of the facts, by id; IA-071: the player key; IA-087: the unified road and its readers compare v1 and v2 on purpose; IA-099: the news in shadow filters; IA-103: the single chronicle's plan filters; IA-122: the facts of each evaluation filter; RP-12.1: the counts of the value sheet filter; IA-237: the register of research coverage filters (RP-5.3); IA-239: the count of the reports a line-up denied filters (RP-5.6); IA-242: the count of the source levels of the web facts filters (RP-5.7); IA-276: the news of each pick filter"
+    assert counted == (len(files), len(own), len(others), len(guard.BY_ID)) == (39, 9, 30, 7), (
+        "IA-554: the measured record of each source reads v1's facts on purpose; IA-030: the labelled bank reads both kinds on purpose; IA-061: the moments of the facts, by id; IA-071: the player key; IA-087: the unified road and its readers compare v1 and v2 on purpose; IA-099: the news in shadow filters; IA-103: the single chronicle's plan filters; IA-122: the facts of each evaluation filter; RP-12.1: the counts of the value sheet filter; IA-237: the register of research coverage filters (RP-5.3); IA-239: the count of the reports a line-up denied filters (RP-5.6); IA-242: the count of the source levels of the web facts filters (RP-5.7); IA-276: the news of each pick filter"
     )
     assert (
-        set(all_ticked(readers.split("Los otros")[0].split("Ocho la leen a propósito")[1])) == own
+        set(all_ticked(readers.split("Los otros")[0].split("Nueve la leen a propósito")[1])) == own
     )
     assert others == {"ai/coverage_registry.py", "ai/denied_reports.py", "ai/known_at.py", "ai/learning.py", "ai/packet.py", "ai/source_levels.py", "ai/value_sheet_readers.py", "api/services/ai_layer.py", "api/services/ai_v2.py", "api/services/intelligence.py", "api/services/news.py", "api/services/pick_why.py", "chronicle/inputs.py", "chronicle/review.py", "decision/shadow.py", "evalcycle/run.py", "evalpass/reads.py", "evaluation/sources.py", "evidence/credibility_reads.py", "factlinks/store.py", "intel/decision.py", "intel/leakage.py", "intel/match_review.py", "intel/report.py", "narrative/job.py", "news/evidence_reads.py", "observability/trace.py", "picks/daily.py", "scripts/ia_players.py", "shadowjobs/lineup_estimate.py"}
     # the IA's ten, the readers' news and narrative of the UX plan (A10, A11) and the end-to-end trace of P0 (read-only, for observability)

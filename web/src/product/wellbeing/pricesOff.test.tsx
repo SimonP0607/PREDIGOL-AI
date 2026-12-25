@@ -63,13 +63,14 @@ describe("what a reader in the mode is not shown", () => {
     expect(reader(true, <PicksTab ctx={{} as never} />)).toBe("");
   });
 
-  test("the Match Center loses Mercados and Análisis, keeps the football", () => {
+  test("the Match Center loses Mercados and keeps the football, the chronicle with it (UX-456)", () => {
     expect(tabsFor()).toEqual(["summary", "analysis", "stats", "markets", "lineups", "news"]);
-    expect(tabsFor(true)).toEqual(["summary", "stats", "lineups", "news"]);
+    expect(tabsFor(true)).toEqual(["summary", "analysis", "stats", "lineups", "news"]);
     const open = { blocks: [], markets: [] };
     expect(tabsForCoverage(open, { pricesShown: true })).toContain("markets");
     expect(tabsForCoverage(open, { pricesShown: true, noPrices: true })).toEqual([
       "summary",
+      "analysis",
       "stats",
       "lineups",
       "news",

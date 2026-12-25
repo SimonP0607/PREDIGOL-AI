@@ -60,7 +60,12 @@ export function DayTabs({
             <>
               {dayLabel(day)}
               {n === undefined ? null : (
-                <span aria-hidden className="numeric text-caption font-medium opacity-80">
+                // on the narrowest phones (or with the phone's large letters) the three days alone: with their counts they
+                // went past the page (UX-484); a screen reader still hears them
+                <span
+                  aria-hidden
+                  className="numeric text-caption font-medium opacity-80 max-[355px]:hidden"
+                >
                   {n}
                 </span>
               )}

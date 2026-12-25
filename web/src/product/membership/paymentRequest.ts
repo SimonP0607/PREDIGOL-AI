@@ -100,9 +100,14 @@ export function moneyText(amount: string, currency: string): string {
   return priceText({ currency, amount });
 }
 
+/** A calendar day in Bogotá (YYYY-MM-DD) as the reader reads it: «23 dic 2026». */
+export function dayText(day: string): string {
+  return formatDateYear(`${day}T12:00:00-05:00`);
+}
+
 /** The day the owner promises to have checked by, as the reader reads it. */
 export function dueText(r: Pick<PaymentRequestView, "due_on">): string {
-  return formatDateYear(`${r.due_on}T12:00:00-05:00`);
+  return dayText(r.due_on);
 }
 
 /** What the reader is told about their latest notice when nothing waits: refused, or an approval that was annulled. */

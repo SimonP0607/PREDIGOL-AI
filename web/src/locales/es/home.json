@@ -1,5 +1,4 @@
 {
-  "liveUpdated": "Datos en vivo actualizados {when}",
   "liveUpdatedAt": "Datos en vivo de las {time} · {when}",
   "liveNone": "Sin datos en vivo recientes",
   "picks": {
@@ -65,7 +64,6 @@
   "context": {
     "title": "Qué se juega",
     "subtitle": "Los próximos partidos de las ligas sugeridas: tabla o eliminatoria, descanso y próximo partido",
-    "analysis": "Ver el análisis",
     "subtitleMine": "Los próximos partidos de tus ligas y equipos: tabla o eliminatoria, descanso y próximo partido"
   },
   "results": {
@@ -127,7 +125,6 @@
   "related": {
     "title": "Picks de tus partidos",
     "subtitle": "Los picks publicados hoy que coinciden con tus equipos, ligas, jugadores o mercados",
-    "market": "Mercado que sigues: {market}",
     "none_one": "El pick publicado hoy no es de tus equipos, ligas, jugadores ni mercados. Está en PrediGol, más abajo.",
     "none_other": "Ninguno de los {count} picks publicados hoy es de tus equipos, ligas, jugadores ni mercados. Están en PrediGol, más abajo.",
     "noDay": "Hoy no hay picks publicados, tengas lo que tengas en favoritos. En PrediGol, más abajo, está el motivo.",
@@ -173,6 +170,13 @@
       "promotion": "{team} pelea el ascenso"
     },
     "pressurePlace": "{team} pelea por {place}",
+    "pressureBoth": {
+      "title": "{teams} pelean el título",
+      "europe": "{teams} pelean plazas internacionales",
+      "relegation": "{teams} pelean por no descender",
+      "promotion": "{teams} pelean el ascenso"
+    },
+    "pressurePlaceBoth": "{teams} pelean por {place}",
     "state": {
       "ahead": "y ahora gana",
       "level": "y ahora empata",
@@ -219,8 +223,6 @@
     "none": "Hoy no hay pick",
     "noneBody": "Ningún partido pasó todas las reglas. Preferimos no publicar a publicar por publicar.",
     "parlay": "1 parlay del día",
-    "matches_one": "{count} partido hoy",
-    "matches_other": "{count} partidos hoy",
     "matchesShort_one": "{count} partido",
     "matchesShort_other": "{count} partidos",
     "live": "{count} en vivo",

@@ -4,18 +4,18 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CheckCircle2, Shirt, Swords, TrendingUp, Trophy, UserX } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getLocale, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
 import { tableLabel } from "@/product/shared/rounds";
 import { groupRows, mixedGroups } from "@/product/teams/phaseTable";
 import { fmtLine } from "@/lib/i18n/format";
-import { formatDateYear, formatRelative } from "@/lib/time";
+import { formatDateYear, formatDay, formatRelative } from "@/lib/time";
 import type { TeamRef } from "@/lib/api/v1/types";
 import type { Absence, H2HMatch, Side, StandingLine, TableRow } from "@/lib/api/v1/types_center";
 import { PlayerPhoto, TeamName } from "@/components/football/Logos";
 import { usePmReaderSwitches } from "@/lib/auth/AuthProvider";
 import { sectionCodeText } from "@/components/system/sectionCode";
-import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { injuryLabel } from "@/product/shared/injury";
 import { PlayerSummary, SeasonLine } from "./PlayerSummary";
@@ -23,7 +23,7 @@ import { absenceKind, absenceReason, h2hSummary, keyAbsences, lastN, type FormCh
 import { captionLabels } from "./tableLabel";
 import { matchTables } from "@/product/shared/standings";
 import { FullTable, StandingsHead } from "@/product/shared/StandingsTable";
-import { Block, CenterSection, FormChips, MoreButton, PlayerName, SectionNote } from "./ui";
+import { Block, CenterSection, FormChips, MoreButton, SectionNote } from "./ui";
 
 const SIDES: readonly Side[] = ["home", "away"];
 
@@ -89,7 +89,7 @@ function FormList({ chips }: { chips: readonly FormChip[] }) {
 
 function FormBody({ ctx }: { ctx: MatchCtx }) {
   const { center } = ctx;
-  if (center.loading) return <SkeletonBlock className="h-24" />;
+  if (center.loading) return <LoadingBlock className="h-24" />;
   if (center.error)
     return <ErrorState error={center.error} onRetry={center.retry} className="py-5" />;
   const c = center.data;
@@ -130,10 +130,11 @@ function FormBody({ ctx }: { ctx: MatchCtx }) {
                     size={22}
                     strong
                     wrap
+                    yields
                     className="text-sm"
                   />
                   {withGoals.length > 0 ? (
-                    <p className="mt-0.5 pl-[30px] text-caption text-muted-foreground">
+                    <p className="mt-0.5 pl-[30px] text-caption text-muted-foreground max-[359px]:pl-0">
                       {t("match.form.goals", { scored: gf, conceded: ga })}
                     </p>
                   ) : null}
@@ -380,7 +381,8 @@ function StandingsTable({
                     logo={team.logo_url}
                     size={20}
                     wrap
-                    className="min-w-0"
+                    yields
+                    className="min-w-0 max-[359px]:text-xs"
                   />
                 </td>
                 <td className="numeric py-2 text-right text-muted-foreground">{s.played}</td>
@@ -444,7 +446,7 @@ function H2HBody({ ctx, rows: all }: { ctx: MatchCtx; rows: H2HMatch[] }) {
     <div className="space-y-3">
       {sum.counted > 0 ? (
         <div>
-          <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="grid grid-cols-3 gap-2 text-center max-[339px]:gap-1">
             {[
               {
                 n: sum.homeWins,
@@ -558,6 +560,27 @@ const KIND_TONE = {
   other: "border-border-strong bg-elevated text-muted-foreground",
 } as const;
 
+/**
+ * How long he has not played for the team (BE-141, PM-05-06): «Sin jugar desde el 3 nov (4 partidos)». It is about matches and never
+ * about his injury: he may have been on the bench before. A match in between that does not tell who played leaves only the last one
+ * we know of, and null where there is nothing sure to say.
+ */
+export function idleText(idle: Absence["idle"], kickoff: string | null | undefined): string | null {
+  if (!idle) return null;
+  const last = idle.last_played_at;
+  if (!last)
+    return idle.missed > 0 && idle.unknown === 0
+      ? t("match.absences.idle.none", { count: idle.missed })
+      : null;
+  // «3 dic» of another year would read as this one's
+  const day =
+    kickoff && last.slice(0, 4) !== kickoff.slice(0, 4) ? formatDateYear(last) : formatDay(last);
+  if (idle.unknown > 0) return t("match.absences.idle.known", { day });
+  return idle.missed === 0
+    ? t("match.absences.idle.last", { day })
+    : t("match.absences.idle.since", { day, count: idle.missed });
+}
+
 function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
   const groups: Array<{ side: Side | null; rows: Absence[] }> = [
     { side: "home", rows: rows.filter((a) => a.side === "home") },
@@ -569,88 +592,101 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
   for (const g of groups)
     g.rows = [...g.rows].sort((a, b) => Number(key.has(b)) - Number(key.has(a)));
   return (
-    <div className="space-y-3">
-      {groups.map((g) => {
-        const team = g.side ? teamOf(ctx, g.side) : null;
-        return (
-          <div key={g.side ?? "unknown"}>
-            <div className="mb-1 flex items-center justify-between gap-2">
-              {team ? (
-                <TeamName
-                  name={team.name}
-                  logo={team.logo_url}
-                  size={18}
-                  strong
-                  className="text-xs"
-                />
-              ) : (
-                <span className="text-xs font-semibold text-muted-foreground">
-                  {t("match.absences.unknownTeam")}
-                </span>
-              )}
-              <span className="numeric text-caption text-subtle-foreground">{g.rows.length}</span>
-            </div>
-            <ul className="divide-y divide-border/60">
-              {g.rows.map((a, i) => {
-                const kind = absenceKind(a);
-                const weight = key.get(a);
-                return (
-                  <li
-                    key={`${a.player_id ?? a.player ?? "p"}-${i}`}
-                    className={cn(
-                      "flex items-center justify-between gap-2 py-1.5 text-sm",
-                      weight && "-mx-1 rounded-md border-l-2 border-warning bg-warning/5 px-2",
-                    )}
-                    data-testid="absence"
-                    data-key-absence={weight}
-                  >
-                    <span className="flex min-w-0 items-center gap-2.5">
+    // each side is a column of its own where both fit (UX-454, as in the chronicle): one under the other, a desk read 15 rows of 1,100 px
+    <div className="@container">
+      <div className="grid gap-x-10 gap-y-4 @3xl:grid-cols-2">
+        {groups.map((g) => {
+          const team = g.side ? teamOf(ctx, g.side) : null;
+          return (
+            <div key={g.side ?? "unknown"} className="min-w-0">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                {team ? (
+                  <TeamName
+                    name={team.name}
+                    logo={team.logo_url}
+                    size={28}
+                    strong
+                    className="text-sm"
+                  />
+                ) : (
+                  <span className="text-sm font-semibold text-muted-foreground">
+                    {t("match.absences.unknownTeam")}
+                  </span>
+                )}
+                <span className="numeric text-caption text-subtle-foreground">{g.rows.length}</span>
+              </div>
+              <ul className="divide-y divide-border/60">
+                {g.rows.map((a, i) => {
+                  const kind = absenceKind(a);
+                  const weight = key.get(a);
+                  const idle = idleText(a.idle, ctx.match.kickoff_at);
+                  return (
+                    <li
+                      key={`${a.player_id ?? a.player ?? "p"}-${i}`}
+                      className={cn(
+                        "flex items-start gap-2.5 py-2 text-sm",
+                        weight &&
+                          "-mx-2 rounded-md border-l-2 border-l-warning bg-warning/5 pl-1.5 pr-2",
+                      )}
+                      data-testid="absence"
+                      data-key-absence={weight}
+                    >
                       <PlayerPhoto src={a.photo_url ?? null} name={a.player ?? "?"} size={32} />
-                      <span className="min-w-0">
-                        <PlayerSummary
-                          name={a.player}
-                          photo={a.photo_url}
-                          position={a.position}
-                          team={team?.name}
-                          season={a.season}
-                          competition={ctx.match.competition.name}
-                          playerId={a.player_id}
-                          admin={ctx.showAdmin}
-                          className="tap-y relative block max-w-full break-words font-medium leading-snug"
-                        >
-                          {a.player ?? t("match.events.unknownPlayer")}
-                        </PlayerSummary>
-                        {weight ? (
-                          <span className="block text-caption font-semibold text-warning">
-                            {t(`match.absences.key.${weight}`)}
+                      {/* as in P07 and P13: his name with the tag beside it, and everything else under it, with the whole width */}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <PlayerSummary
+                            name={a.player}
+                            photo={a.photo_url}
+                            position={a.position}
+                            team={team?.name}
+                            season={a.season}
+                            competition={ctx.match.competition.name}
+                            playerId={a.player_id}
+                            admin={ctx.showAdmin}
+                            className="tap-y relative block min-w-0 break-words font-medium leading-snug"
+                          >
+                            {a.player ?? t("match.events.unknownPlayer")}
+                          </PlayerSummary>
+                          <span
+                            className={cn(
+                              "shrink-0 rounded-full border px-1.5 py-px text-micro font-semibold",
+                              KIND_TONE[kind],
+                            )}
+                          >
+                            {t(`match.absences.kind.${kind}`)}
                           </span>
-                        ) : null}
+                        </div>
+                        <p className="flex flex-wrap gap-x-2 text-caption leading-snug text-muted-foreground">
+                          {/* the reason as the provider gives it, in the reader's words (owner, 21-dic; UX-342) */}
+                          <span>
+                            {injuryLabel(a.reason) ??
+                              t(`match.absences.reason.${absenceReason(a.reason)}`)}
+                          </span>
+                          {weight ? (
+                            <span className="font-semibold text-warning">
+                              {t(`match.absences.key.${weight}`)}
+                            </span>
+                          ) : null}
+                        </p>
                         <SeasonLine season={a.season} />
-                      </span>
-                    </span>
-                    {/* a long reason wraps in its own half: the name keeps the rest (UX-343) */}
-                    <span className="flex max-w-[55%] shrink-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5 text-right">
-                      <span className="text-caption text-muted-foreground">
-                        {/* the reason as the provider gives it, in the reader's words (owner, 21-dic; UX-342) */}
-                        {injuryLabel(a.reason) ??
-                          t(`match.absences.reason.${absenceReason(a.reason)}`)}
-                      </span>
-                      <span
-                        className={cn(
-                          "rounded-full border px-1.5 py-px text-micro font-semibold",
-                          KIND_TONE[kind],
-                        )}
-                      >
-                        {t(`match.absences.kind.${kind}`)}
-                      </span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        );
-      })}
+                        {idle ? (
+                          <p
+                            className="text-caption leading-snug tabular-nums text-muted-foreground"
+                            data-testid="absence-idle"
+                          >
+                            {idle}
+                          </p>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -673,6 +709,7 @@ function AbsenceSource({ rows }: { rows: Absence[] }) {
       {newest
         ? t("match.absences.source", { when: formatRelative(newest) })
         : t("match.absences.sourceNoTime")}
+      {rows.some((a) => idleText(a.idle, null)) ? ` ${t("match.absences.idle.source")}` : null}
     </p>
   );
 }

@@ -179,6 +179,23 @@ describe("the layout of the front", () => {
     expect(kinds.kinds.map((k) => k.kind)).toEqual(["transfer", "lineup"]);
   });
 
+  test("UX-475: two leagues of one name are two blocks, each with its country, and the search finds them by it", () => {
+    const of = (id: string, at: string, country: string) => {
+      const e = entry(id, at, { competition: "Premier League" });
+      return { ...e, match: { ...e.match, competition_country: country } };
+    };
+    const items = [
+      of("e1", "2026-12-01T10:00:00Z", "England"),
+      of("e2", "2026-12-01T11:00:00Z", "England"),
+      of("e3", "2026-12-01T12:00:00Z", "Egypt"),
+    ];
+    expect(topCompetitions(items)).toEqual([
+      "Premier League · Inglaterra",
+      "Premier League · Egipto",
+    ]);
+    expect(items.filter((e) => matchesQuery(e, "egipto")).map((e) => e.item.id)).toEqual(["e3"]);
+  });
+
   test("an empty or short feed fills fewer blocks and breaks nothing", () => {
     const layout = layoutOf([]);
     expect(layout).toEqual({
@@ -259,20 +276,20 @@ describe("the parts", async () => {
         ...e.match,
         home_id: 1,
         away_id: 2,
-        home_logo: "https://crests.example/cordillera.png",
-        away_logo: "https://crests.example/altiplano.png",
+        home_logo: "https://media.api-sports.io/football/teams/1.png",
+        away_logo: "https://media.api-sports.io/football/teams/2.png",
       },
     };
     const lead = await wrap(<LeadCard entry={withCrests} now={NOW} />);
-    expect(lead).toContain('src="https://crests.example/cordillera.png"');
-    expect(lead).toContain('src="https://crests.example/altiplano.png"');
+    expect(lead).toContain('src="/media/football/teams/1.png"');
+    expect(lead).toContain('src="/media/football/teams/2.png"');
     expect(lead).not.toContain('data-initials="ACO"');
     // the lead shows each crest twice: on its graphic and on the link to the match, home first
-    expect(lead.split('src="https://crests.example/cordillera.png"').length - 1).toBe(2);
+    expect(lead.split('src="/media/football/teams/1.png"').length - 1).toBe(2);
     // the row of a team that hosts shows the home crest; one that visits, the away one
     const hosts = await wrap(<TeamRow entry={withCrests} now={NOW} />);
-    expect(hosts).toContain('src="https://crests.example/cordillera.png"');
-    expect(hosts).not.toContain("altiplano.png");
+    expect(hosts).toContain('src="/media/football/teams/1.png"');
+    expect(hosts).not.toContain("teams/2.png");
     const visits = await wrap(
       <TeamRow
         entry={{
@@ -282,14 +299,18 @@ describe("the parts", async () => {
         now={NOW}
       />,
     );
-    expect(visits).toContain('src="https://crests.example/altiplano.png"');
-    expect(visits).not.toContain("cordillera.png");
+    expect(visits).toContain('src="/media/football/teams/2.png"');
+    expect(visits).not.toContain("teams/1.png");
   });
 
   test("a crest the server did not give is never borrowed from the other team", async () => {
     const onlyHome: TodayNewsItem = {
       ...e,
-      match: { ...e.match, home_logo: "https://crests.example/cordillera.png", away_logo: null },
+      match: {
+        ...e.match,
+        home_logo: "https://media.api-sports.io/football/teams/1.png",
+        away_logo: null,
+      },
     };
     const html = await wrap(<LeadCard entry={onlyHome} now={NOW} />);
     expect(html).toContain('data-initials="RA"');
@@ -301,14 +322,14 @@ describe("the parts", async () => {
       ...e,
       match: {
         ...e.match,
-        home_logo: "https://crests.example/cordillera.png",
-        away_logo: "https://crests.example/altiplano.png",
+        home_logo: "https://media.api-sports.io/football/teams/1.png",
+        away_logo: "https://media.api-sports.io/football/teams/2.png",
       },
     };
     const html = await wrap(<Timeline entries={[withCrests]} now={NOW} />);
     expect(html).toContain('data-testid="news-match-line"');
-    expect(html).toContain('src="https://crests.example/cordillera.png"');
-    expect(html).toContain('src="https://crests.example/altiplano.png"');
+    expect(html).toContain('src="/media/football/teams/1.png"');
+    expect(html).toContain('src="/media/football/teams/2.png"');
     const bare = await wrap(<Timeline entries={[e]} now={NOW} />);
     expect(bare).not.toContain("<img");
     expect(bare).toContain("Atlético Cordillera");

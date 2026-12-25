@@ -197,7 +197,7 @@ export function SegmentedTabs<T extends string>({
             onClick={() => onChange(t)}
             className={cn(
               // Touch: 36 px drawn, 44 touched (tap-y reaches the strip's 4 px padding on each side).
-              "tap-y relative flex shrink-0 items-center gap-1.5 rounded px-2.5 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring pointer-coarse:min-h-9",
+              "tap-y relative flex shrink-0 items-center justify-center gap-1.5 rounded px-2.5 py-1 text-xs transition-colors pointer-coarse:min-w-11 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring pointer-coarse:min-h-9",
               active
                 ? "bg-primary/12 text-primary"
                 : "text-muted-foreground hover:bg-elevated hover:text-foreground",
@@ -205,7 +205,7 @@ export function SegmentedTabs<T extends string>({
           >
             {format ? format(t) : t}
             {counts?.[t] !== undefined ? (
-              <span className="numeric text-caption opacity-70">{counts[t]}</span>
+              <span className="numeric text-caption opacity-85">{counts[t]}</span>
             ) : null}
           </button>
         );
@@ -224,12 +224,12 @@ export function ToggleFilter({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer select-none items-center gap-2 pb-1 text-xs text-muted-foreground">
+    <label className="flex cursor-pointer select-none items-center gap-2 pb-1 text-xs text-muted-foreground pointer-coarse:min-h-11 pointer-coarse:pb-0">
       <input
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-3.5 w-3.5 rounded border-border accent-[var(--primary)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        className="h-3.5 w-3.5 rounded border-border accent-[var(--primary)] pointer-coarse:h-5 pointer-coarse:w-5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       />
       {label}
     </label>

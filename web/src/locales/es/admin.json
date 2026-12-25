@@ -1,6 +1,5 @@
 {
   "consoleTitle": "Admin Console",
-  "consoleSubtitle": "Investigación, modelos y sistema",
   "groups": {
     "customers": "Clientes y pagos",
     "market": "Picks y mercado",
@@ -34,7 +33,6 @@
     "audit": "Auditoría",
     "settings": "Ajustes",
     "support": "Soporte",
-    "customers": "Clientes",
     "storage": "Almacenamiento",
     "announcements": "Comunicados",
     "payments": "Avisos de pago"
@@ -90,7 +88,7 @@
     },
     "system": {
       "title": "Sistema",
-      "description": "Worker, cuota del proveedor, capturas, errores, copias y versiones."
+      "description": "Worker, cupo de peticiones, capturas, errores, copias y versiones."
     },
     "migration": {
       "title": "Migración",
@@ -125,12 +123,10 @@
       "description": "Lo que PrediGol aprende de sus resultados: el cierre de cada día, lo aprendido y lo que se propone, los post-mortems, la memoria, los experimentos y las promociones de código, la calibración, los mercados, las familias en shadow y la IA frente al modelo. Aquí nada cambia un pick, una probabilidad ni un modelo por sí solo: lo decide el dueño."
     },
     "customers": {
-      "title": "Clientes",
-      "description": "Cada lector con lo necesario para atenderlo y renovarlo, y nada más. Solo SUPER_ADMIN."
+      "title": "Clientes"
     },
     "storage": {
-      "title": "Almacenamiento",
-      "description": "Disco, base de datos, RAW, Docker, copias y retención."
+      "title": "Almacenamiento"
     }
   },
   "users": {
@@ -220,7 +216,7 @@
   "messages": {
     "sendingOn": "Envío encendido",
     "sendingOff": "Envío apagado: los mensajes esperan en la cola (FBI_EMAIL_SEND)",
-    "providerMissing": "Falta la clave o el remitente de Resend.",
+    "providerMissing": "Falta la clave o el remitente del correo.",
     "today": "Hoy (UTC): {sent} de {cap} enviados",
     "filter": "Filtrar por estado",
     "all": "Todos",
@@ -501,7 +497,15 @@
       "customer_exported": "Copia de los datos de un cliente entregada",
       "customer_export": "Contraseña pedida para la copia de un cliente",
       "privacy_export": "Copia de datos descargada por el cliente",
-      "privacy_deletion_request": "Solicitud de borrado de datos"
+      "privacy_deletion_request": "Solicitud de borrado de datos",
+      "user_registered": "Cuenta registrada",
+      "user_email_verified": "Correo confirmado",
+      "signup_already_registered": "Registro con un correo que ya tiene cuenta",
+      "signup_link_resent": "Enlace de registro reenviado",
+      "signup_paused": "Registro en pausa: tope del día",
+      "membership_coupon_created": "Cupón creado",
+      "membership_coupon_disabled": "Cupón desactivado",
+      "membership_coupon_redeemed": "Cupón usado"
     },
     "keys": {
       "fields": "campos",
@@ -611,7 +615,9 @@
     "truth_audit": "Auditoría de verdad de datos",
     "capacity_probe": "Sondeo de capacidad",
     "raw_backfill_season_stats": "Estadísticas de temporada desde RAW",
-    "synthetic_journey": "Recorrido sintético"
+    "synthetic_journey": "Recorrido sintético",
+    "exa_cut_check": "Control del gasto en búsquedas",
+    "exa_day_report": "Informe diario de búsquedas"
   },
   "labels": {
     "marketAverage": "Promedio del mercado",
@@ -1047,7 +1053,6 @@
     "empty": "Todavía no hay cupones.",
     "holders": "Lo guardan",
     "used": "Usado en",
-    "noLimit": "Sin límite",
     "noDate": "Sin fecha",
     "state": {
       "active": "Activo",

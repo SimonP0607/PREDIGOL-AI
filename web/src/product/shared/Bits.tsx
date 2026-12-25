@@ -94,10 +94,13 @@ export function ProbCompare({
   market,
   modelLabel,
   marketLabel,
+  digits,
   className,
 }: {
   model: string | number | null | undefined;
   market: string | number | null | undefined;
+  /** Decimals of the two figures; one when it is not said. */
+  digits?: number | undefined;
   /** The words before each figure; the default is the shared «Prob. modelo» / «Prob. mercado». */
   modelLabel?: string | undefined;
   marketLabel?: string | undefined;
@@ -112,11 +115,11 @@ export function ProbCompare({
       <div className="flex items-baseline justify-between gap-3 text-[0.8125rem] leading-tight text-muted-foreground">
         <span>
           {modelLabel ?? t("common.modelProbability")}{" "}
-          <b className="numeric font-bold text-foreground">{fmtPct(m)}</b>
+          <b className="numeric font-bold text-foreground">{fmtPct(m, digits)}</b>
         </span>
         <span className="text-right">
           {marketLabel ?? t("common.marketProbability")}{" "}
-          <b className="numeric font-bold text-foreground">{fmtPct(k)}</b>
+          <b className="numeric font-bold text-foreground">{fmtPct(k, digits)}</b>
         </span>
       </div>
       <div aria-hidden className="relative h-2.5 rounded-full bg-elevated">
@@ -228,6 +231,7 @@ export function ShadowBadge({
 }) {
   return (
     <span
+      role="img"
       title={t("common.source.shadowPreview")}
       aria-label={t("common.source.shadowPreview")}
       className={cn(

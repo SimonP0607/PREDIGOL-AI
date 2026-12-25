@@ -10,8 +10,6 @@
   "description": "Respuestas con lo que PrediGol ya sabe. Sin IA y sin inventar: si falta un dato, te lo digo.",
   "choose": "¿Qué quieres saber?",
   "loading": "Buscando la respuesta…",
-  "failed": "No pude traer la respuesta.",
-  "retry": "Reintentar",
   "back": "Otras preguntas",
   "noData": "No tengo ese dato",
   "terms": "Palabras de esta respuesta",
@@ -37,7 +35,6 @@
   },
   "links": {
     "transparency": "Cómo le va a PrediGol",
-    "why_pick": "¿Por qué este pick?",
     "glossary": "Glosario"
   },
   "uncalibrated": ", estimación preliminar",

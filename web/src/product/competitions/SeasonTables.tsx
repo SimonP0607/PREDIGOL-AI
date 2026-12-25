@@ -73,7 +73,7 @@ export function zoneOf(
 }
 
 export function TeamCell({ team }: { team: SeasonTeam }) {
-  const name = <TeamName name={team.name} logo={team.logo_url} size={18} wrap />;
+  const name = <TeamName name={team.name} logo={team.logo_url} size={18} wrap yields />;
   return team.team_id !== null ? (
     <Link
       to="/teams/$teamId"
@@ -118,19 +118,24 @@ function Rows({
   const average = table.kind === "average";
   // with the average there are six columns: on a phone the table slides inside its box (at 390 the team kept 45 px and its
   // name broke letter by letter, o24 on 19-dic). Without it the figures take only what they need there, so that «Independiente» and
-  // «Cundinamarca» are whole from 360 px on (UX-407)
+  // «Cundinamarca» are whole from 360 px on (UX-407), and from 320 with the crest's room and some of the card's (UX-430)
   const grid = (
     <table
       className={cn(
         "table-fixed text-sm",
-        average ? "w-full min-w-[26rem]" : "w-[calc(100%+0.5rem)] sm:w-full",
+        average
+          ? "w-full min-w-[26rem]"
+          : "w-[calc(100%+0.5rem)] max-[339px]:-ml-1.5 max-[339px]:w-[calc(100%+0.875rem)] sm:w-full",
       )}
       data-testid={`season-table-${table.key}`}
     >
       <caption className="sr-only">{table.name}</caption>
       <thead>
         <tr className="text-left text-caption text-subtle-foreground">
-          <th scope="col" className="w-[1.375rem] pb-1.5 font-medium sm:w-8">
+          <th
+            scope="col"
+            className="w-[1.375rem] pb-1.5 font-medium max-[339px]:w-[1.25rem] sm:w-8"
+          >
             #
           </th>
           <th scope="col" className="pb-1.5 font-medium">
@@ -165,7 +170,7 @@ function Rows({
             className={cn(highlight?.has(r.team.provider_team_id) && "bg-primary/8 font-semibold")}
           >
             <td className="numeric py-2 text-muted-foreground">{r.position}</td>
-            <td className="py-2 pr-1 sm:pr-2">
+            <td className="py-2 pr-1 max-[339px]:pr-0 sm:pr-2">
               <TeamCell team={r.team} />
               {r.shared_with.length > 0 ? (
                 <span className="block text-caption text-warning">
@@ -299,7 +304,7 @@ export function SeasonTablesBlock({
       </h2>
       {note}
       {views.length > 1 ? (
-        <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
+        <div className="-mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
           <Segmented<string>
             full={false}
             className="min-w-max"

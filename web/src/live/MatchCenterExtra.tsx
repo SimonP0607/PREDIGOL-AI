@@ -741,7 +741,7 @@ export function LiveTab({ c }: { c: MatchCenter }) {
                               : t("center.live.states.odds")}
                           </StatusBadge>
                         </TD>
-                        <TD className="text-caption text-subtle-foreground">
+                        <TD className="whitespace-nowrap text-caption text-subtle-foreground">
                           {utcDateTime(s.observed_at)}
                         </TD>
                       </TRow>

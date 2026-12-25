@@ -62,7 +62,17 @@ export function pickableLeg(sel: Pickable): NewLeg | null {
     odds: sel.odds,
     bookmaker: sel.bookmaker,
     p_model: sel.p_model ?? null,
+    ...(sel.pick_id ? { pick_id: sel.pick_id } : {}),
     ...(sel.label ? { label: sel.label } : {}),
     ...(sel.market_label ? { market_label: sel.market_label } : {}),
   };
+}
+
+/** A selection of the five markets, the ones Mis picks keeps. */
+export type KeepableLeg = SlipLeg & { market_key: MarketKey };
+
+/** The parlay's only selection, when Mis picks can keep it; null with none, with two or more, or in a catalogue market. */
+export function keepable(legs: readonly SlipLeg[]): KeepableLeg | null {
+  const leg = legs[0];
+  return legs.length === 1 && leg && isParlayMarket(leg.market_key) ? (leg as KeepableLeg) : null;
 }

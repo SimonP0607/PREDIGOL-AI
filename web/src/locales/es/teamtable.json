@@ -20,7 +20,6 @@
   "capacity": "Aforo",
   "today": "Hoy",
   "tomorrow": "Mañana",
-  "inTime": "Faltan {time}",
   "tableTitle": "Clasificación",
   "tableOf": "Clasificación · {phase}",
   "atStadium": "Estadio {name}",

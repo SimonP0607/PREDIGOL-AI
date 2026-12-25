@@ -20,15 +20,17 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Iterable, Mapping
+from datetime import datetime
 from decimal import Decimal
 from typing import Any, Final, Literal
 
 from fbi.ai import untrusted
 from fbi.ai.gates import typed_visible
+from fbi.ai.news_certainty import before_sql
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services.news import own_summary
 from fbi.picks import news_link
-from fbi.picks.why import CODES, SIN_RESPALDO, why_short_of
+from fbi.picks.why import CODES, SIN_RESPALDO, full_of, why_short_of
 
 SWITCH: Final = "FBI_PICK_WHY"
 VERSION: Final = "pick-why-v1"
@@ -37,19 +39,20 @@ Mode = Literal["off", "shadow", "on"]
 EXISTS_SQL: Final = "SELECT to_regclass('ai.pick_explanations') IS NOT NULL AS ok"
 KEPT_SQL: Final = """
 SELECT DISTINCT ON (q.fixture_id, q.market_key, q.selection, q.line) q.fixture_id, q.market_key, q.selection, q.line, e.pick_id, e.verdict,
-       e.explanation,
+       e.explanation, e.built_at, th.name AS home, ta.name AS away,
        (SELECT coalesce(sum(CASE WHEN d.value->>'facts' ~ '^[0-9]+$' THEN (d.value->>'facts')::int ELSE 0 END), 0)
           FROM jsonb_each(CASE WHEN jsonb_typeof(e.notes->'documents') = 'object' THEN e.notes->'documents' ELSE '{}'::jsonb END) d)
          AS statistics
   FROM ai.pick_explanations e JOIN picks.picks q ON q.id = e.pick_id
+  JOIN core.fixtures f ON f.id = q.fixture_id JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
  WHERE q.fixture_id = ANY(%(fixtures)s)
  ORDER BY q.fixture_id, q.market_key, q.selection, q.line, (e.pick_id = ANY(%(ids)s)) DESC, e.built_at DESC
 """
 """IA-277: the newest explanation kept for the SAME SELECTION (match, market, selection, line) - the card's own pick's first. The board shows
 one card per selection, whose newest pick changes every hour in evaluation; the explanation is about the selection, built before its match."""
 NEWS_SQL: Final = """
-SELECT e.id, e.fixture_id, e.kind, e.status, e.claim, e.source_name, e.origin, e.attributes->>'result_title' AS title,
-       e.attributes->>'assertion' AS assertion,
+SELECT e.id, e.fixture_id, e.kind, e.status, """ + before_sql("e") + """ AS status_before, e.claim, e.source_name, e.origin,
+       e.attributes->>'result_title' AS title, e.attributes->>'assertion' AS assertion,
        coalesce(e.side, CASE WHEN e.team_id = f.home_team_id THEN 'home' WHEN e.team_id = f.away_team_id THEN 'away' END) AS side
   FROM ai.evidence e JOIN core.fixtures f ON f.id = e.fixture_id
  WHERE e.fixture_id = ANY(%(fixtures)s) AND e.status IN ('CONFIRMED', 'PROBABLE', 'RUMOR', 'CONTRADICTORY')
@@ -58,7 +61,9 @@ SELECT e.id, e.fixture_id, e.kind, e.status, e.claim, e.source_name, e.origin, e
 """
 """IA-276 (C-21): the news of the cards' matches a reader may be told - verified enough, not outdated, from the web or the provider (never
 an owner's note), and a claim of research v2 only while it is ``on`` (``fbi.ai.gates.typed_visible``). IA-477: with what each asserts
-(``attributes.assertion``), so that a player who is back is not read as a risk for his side (``fbi.picks.news_link``, v2)."""
+(``attributes.assertion``), so that a player who is back is not read as a risk for his side (``fbi.picks.news_link``, v2). IA-554: with
+the status the rules before the measured record of a source give it (``status_before``), which is the one the decision still counts
+(``linked``)."""
 MAX_NEWS: Final = 6
 
 
@@ -71,9 +76,26 @@ Card = tuple[int, int, str, str, Any]
 """(pick id, match, market, selection, line) of a card."""
 
 
+def data_at(explanation: Mapping[str, Any], built_at: Any) -> datetime | None:
+    """The moment of the data a kept explanation was written with: the pick's data cut-off as the explanation's audit states it, else
+    when the pick was decided, else when the explanation was built. Pure."""
+    parts = {str(p.get("code")): p for p in explanation.get("parts") or [] if isinstance(p, Mapping)}
+    chosen = next((s for s in (parts.get("auditoria") or {}).get("statements") or [] if s.get("code") == "elegido"), None)
+    raw = (chosen or {}).get("params")
+    params: Mapping[str, Any] = raw if isinstance(raw, Mapping) else {}
+    for key in ("data_cutoff", "decided_at"):
+        try:
+            return datetime.fromisoformat(str(params[key]))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return built_at if isinstance(built_at, datetime) else None
+
+
 def kept(conn: Conn, cards: Iterable[Card]) -> dict[int, dict[str, Any]]:
     """For each card whose selection has an explanation kept before its match: ``{verdict, es, en, facts, against}`` (es/en None without
-    a why), by the card's pick id."""
+    a why), by the card's pick id. IA-541: with a why, also ``full`` - the whole justification of the pick as its match draws it
+    (``fbi.picks.why.full_of``, UX-431's ``PickWhy.full``): the same explanation told in full, with the names the plan was built with
+    and the moment of its data (``data_at``). ``told`` puts it in the answer of one match and leaves a list its mark."""
     wanted = list(cards)
     if not wanted:
         return {}
@@ -87,10 +109,27 @@ def kept(conn: Conn, cards: Iterable[Card]) -> dict[int, dict[str, Any]]:
         r = by_key.get((int(fixture), str(market), str(selection), Decimal(line)))
         if r is None:
             continue
-        why = why_short_of(r["explanation"] or {})
+        explanation = r["explanation"] or {}
+        why = why_short_of(explanation)
         out[int(pick_id)] = {"verdict": r["verdict"], "es": None if why is None else why["es"], "en": None if why is None else why["en"],
                              "facts": [] if why is None else why["facts"], "against": False if why is None else why["against"],
                              "no_statistics": int(r.get("statistics") or 0) == 0}
+        sentences = None if why is None else full_of(explanation, market_key=str(market), selection=str(selection), line=float(line),
+                                                     home=str(r["home"]), away=str(r["away"]))
+        if sentences:
+            out[int(pick_id)]["full"] = {"data_at": data_at(explanation, r.get("built_at")), "sentences": sentences}
+    return out
+
+
+def told(why: Mapping[str, Any] | None, *, match: bool) -> dict[str, Any]:
+    """UX-431: a kept why as an answer carries it. The answer of one match (``match``) takes the whole justification (``full``); a list, only
+    the mark that there is one (``has_full``): some 110 words in two languages for each of hundreds of selections are not a list's. Pure."""
+    out: dict[str, Any] = {"verdict": None} if why is None else dict(why)
+    full = out.pop("full", None)
+    if full is not None:
+        out["has_full"] = True
+        if match:
+            out["full"] = full
     return out
 
 
@@ -134,7 +173,11 @@ def linked(market_key: str, selection: str, items: Iterable[Mapping[str, Any]], 
     ``card=True`` is what a reader's card SHOWS (SEG-010, H-NEW-01): a piece of news whose sentence may not be shown (``shown_claim``)
     is left out, never shown as the source wrote it. ``card=False`` (the default) is what the decision READS - the pick of the day by
     argument (``fbi.picks.argued``, IA-477) weighs every piece of news of the match, whatever language its sentence is in: a filter
-    meant for the screen must not change which selections are chosen."""
+    meant for the screen must not change which selections are chosen.
+
+    IA-554: the level a card SHOWS is the item's status - how sure a reader is told it is, by the measured record of its source; the
+    level the decision READS is the status the rules before it give (``status_before``, ``fbi.ai.news_certainty.before``): what a pick
+    should count of the record is the owner's seventh axis, measured, and until then no selection is chosen or dropped by it."""
     out: list[dict[str, Any]] = []
     for r in items:
         claim = shown_claim(r) if card else str(r["claim"])[:300]
@@ -143,7 +186,8 @@ def linked(market_key: str, selection: str, items: Iterable[Mapping[str, Any]], 
         out.append({"evidence_id": int(r["id"]),
                     "relation": news_link.relation(market_key, selection, news_side=r["side"], kind=str(r["kind"]),
                                                    assertion=r.get("assertion")),
-                    "level": news_link.LEVEL[str(r["status"])], "side": r["side"], "kind": r["kind"], "claim": claim,
+                    "level": news_link.LEVEL[str(r["status"] if card else r.get("status_before") or r["status"])],
+                    "side": r["side"], "kind": r["kind"], "claim": claim,
                     "source": r["source_name"]})
     order = {"riesgo": 0, "confirma": 1, "contexto": 2}
     return sorted(out, key=lambda n: order[n["relation"]])
@@ -238,4 +282,4 @@ def falls(why: Mapping[str, Any] | None) -> bool:
     return why is not None and why.get("verdict") == SIN_RESPALDO and not why.get("no_statistics")
 
 
-__all__ = ["MAX_NEWS", "SWITCH", "VERSION", "defects", "falls", "kept", "linked", "mode", "news_of", "sample"]
+__all__ = ["MAX_NEWS", "SWITCH", "VERSION", "defects", "falls", "kept", "linked", "mode", "news_of", "sample", "told"]

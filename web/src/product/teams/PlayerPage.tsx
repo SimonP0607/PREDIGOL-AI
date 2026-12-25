@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeftRight, ChevronRight } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { live } from "@/lib/api/v1/queries";
 import { Skeleton } from "@/components/ui/skeleton";
 import { bringAhead, onDemand } from "@/lib/onDemand";
@@ -28,6 +29,7 @@ import { PlayerPhoto, TeamLogo } from "@/components/football/Logos";
 import { countryFromEnglish } from "@/product/matches/country";
 import { RatingBadge } from "@/product/match/ui";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
+import { MissingPage } from "@/product/shared/MissingPage";
 import { currentAbsence, injuryHistory, injuryLabel } from "@/product/shared/injury";
 import { t as ts } from "@/product/shared/matchSheetsText";
 import { PlayerNextMatch } from "./PlayerNextMatch";
@@ -385,13 +387,15 @@ function SeasonFigures({ d, playerId }: { d: PlayerDetail; playerId: string }) {
       <dl
         className={cn(
           "grid gap-2",
-          figures.length > 6 ? "grid-cols-4" : "grid-cols-3 sm:grid-cols-6",
+          figures.length > 6
+            ? "grid-cols-4 max-[339px]:-mx-2 max-[339px]:gap-1"
+            : "grid-cols-3 sm:grid-cols-6",
         )}
       >
         {figures.map((f) => (
           <div
             key={f.key}
-            className="flex min-w-0 flex-col-reverse justify-end rounded-xl border border-border bg-elevated px-0.5 sm:px-2 py-2.5 text-center"
+            className="flex min-w-0 flex-col-reverse justify-end rounded-xl border border-border bg-elevated px-0.5 py-2.5 text-center max-[339px]:px-0 sm:px-2"
           >
             <dt className="text-caption text-muted-foreground">
               {t(`playerprofile.fig.${f.key}`)}
@@ -553,11 +557,11 @@ function Form({ d, playerId }: { d: PlayerDetail; playerId: string }) {
     >
       {sheets.isPending ? (
         // his sheets are on their way: their place, not the chart of minutes for a moment (UX-383)
-        <div aria-busy="true" className="space-y-3" data-testid="player-form-coming">
+        <Loading className="space-y-3" data-testid="player-form-coming">
           <Skeleton className="h-10 w-full sm:h-5 sm:w-4/5" />
           <Skeleton className="h-45 w-full" />
           <Skeleton className="h-10 w-4/5 sm:h-4 sm:w-3/5" />
-        </div>
+        </Loading>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">{line}</p>
@@ -727,13 +731,13 @@ function PlayedList({ d }: { d: PlayerDetail }) {
                 className="flex min-h-14 items-center gap-3 px-2 py-2.5 hover:text-primary"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-caption text-muted-foreground">
+                  <span className="block break-words text-caption text-muted-foreground">
                     {[formatDate(m.kickoff_at), m.competition].join(" · ")}
                   </span>
-                  <span className="block truncate text-sm font-semibold">
+                  <span className="block break-words text-sm font-semibold leading-snug">
                     {t("profiles.player.against", { team: m.opponent ?? "—" })}
                   </span>
-                  <span className="block truncate text-caption text-muted-foreground">
+                  <span className="block break-words text-caption text-muted-foreground">
                     {detail}
                   </span>
                 </span>
@@ -763,6 +767,9 @@ const SEASON_COLUMNS = [
   ["rating", "avg_rating"],
 ] as const;
 
+/** Which competition a row is, while a phone goes through its columns (UX-465). */
+const SEASON_NAME = "sticky left-0 z-[1] max-w-[9.5rem] bg-card pr-2 sm:max-w-none";
+
 /** His seasons by competition, every count the API gives (the provider's rating, its own metric, as a mean); a column no season of his has is
  * left out (UX-385), as in his club's squad. */
 function Seasons({ d }: { d: PlayerDetail }) {
@@ -772,12 +779,12 @@ function Seasons({ d }: { d: PlayerDetail }) {
   return (
     <div className="-mx-1 overflow-x-auto px-1">
       <table
-        className={cn("w-full text-sm", cols.length > 5 && "min-w-[34rem]")}
+        className={cn("w-full text-sm", cols.length > 5 && "min-w-[28rem]")}
         data-testid="player-seasons"
       >
         <thead>
           <tr className="text-left text-label text-subtle-foreground">
-            <th scope="col" className="py-1 font-medium">
+            <th scope="col" className={cn(SEASON_NAME, "py-1 font-medium")}>
               {t("profiles.competition")}
             </th>
             {cols.map(([c]) => (
@@ -790,7 +797,10 @@ function Seasons({ d }: { d: PlayerDetail }) {
         <tbody className="numeric">
           {rows.map((s, i) => (
             <tr key={`${s.competition}-${s.season}-${i}`} className="border-t border-border">
-              <th scope="row" className="py-1.5 pr-2 text-left font-semibold">
+              <th
+                scope="row"
+                className={cn(SEASON_NAME, "break-words py-1.5 text-left font-semibold")}
+              >
                 {s.competition}
                 <span className="block text-caption font-normal text-muted-foreground">
                   {[s.season, s.team].filter(Boolean).join(" · ")}
@@ -971,27 +981,23 @@ export function PlayerPage({ playerId }: { playerId: string }) {
   if (!open)
     return (
       <Card className="p-4">
-        <EmptyState title={t("profiles.closed")} />
+        <EmptyState page title={t("profiles.closed")} />
       </Card>
     );
   if (q.isPending) return <SkeletonCards count={3} />;
+  const none = (
+    <MissingPage title={t("profiles.player.missing")} to="/teams" list={t("nav.teams")} />
+  );
   if (q.isError)
-    return (
-      <Card className={missing(q.error) ? "p-4" : undefined}>
-        {missing(q.error) ? (
-          <EmptyState title={t("profiles.player.missing")} />
-        ) : (
-          <ErrorState error={q.error} onRetry={() => void q.refetch()} />
-        )}
+    return missing(q.error) ? (
+      none
+    ) : (
+      <Card>
+        <ErrorState page error={q.error} onRetry={() => void q.refetch()} />
       </Card>
     );
   const d = q.data.data;
-  if (!d)
-    return (
-      <Card className="p-4">
-        <EmptyState title={t("profiles.player.missing")} />
-      </Card>
-    );
+  if (!d) return none;
   const go = (v: PlayerTab) =>
     void navigate({
       to: ".",

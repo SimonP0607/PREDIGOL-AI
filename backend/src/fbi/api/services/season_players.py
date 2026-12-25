@@ -52,7 +52,7 @@ from fbi.api.services.player_appearances import lifetime, season_count, season_m
 from fbi.api.services.player_matches import season_firsts
 from fbi.api.switches import profiles_on
 from fbi.catalog.scopes import FRIENDLY_LEAGUES
-from fbi.coverage.job import PHASE_PRE, cup_phases
+from fbi.competitions.cup_phases import PHASE_PRE, cup_phases
 from fbi.coverage.levels import B_SHARE
 from fbi.knowledge import season_leaders
 from fbi.people import player_sheet as ps
@@ -111,7 +111,7 @@ WITH s AS MATERIALIZED (
          p.id AS player_id, p.provider_player_id AS provider_id, CASE ps.team_side WHEN 'home' THEN f.home_team_id ELSE f.away_team_id END AS team_id,
          bool_or(ps.{ps.DETAIL_MARK} IS NOT NULL) OVER (PARTITION BY ps.fixture_id, ps.team_side) AS detailed
     FROM core.fixtures f
-    JOIN core.fixture_player_stats ps ON ps.fixture_id = f.id AND ps.source = 'api-football' AND ps.minutes > 0
+    JOIN core.fixture_player_stats_sided ps ON ps.fixture_id = f.id AND ps.source = 'api-football' AND ps.minutes > 0
     JOIN core.players p ON p.provider_player_id = ps.provider_player_id
    WHERE f.competition_season_id = %(cs)s AND f.kickoff_at <= %(now)s
 ),
@@ -209,7 +209,7 @@ def position_of(raw: str | None) -> PlayerPosition | None:
 
 
 def told_share(matches: Sequence[Match], *, cup: bool, now: datetime) -> float:
-    """Of the finished matches, the share with player statistics: a cup's qualifying rounds aside (``fbi.coverage.job.cup_phases``, as C-16
+    """Of the finished matches, the share with player statistics: a cup's qualifying rounds aside (``fbi.competitions.cup_phases``, as C-16
     does), and the ones whose sheet may still be on its way (``PENDING``). 0 with none. Pure."""
     phases = cup_phases((m.id, m.round, m.kickoff_at) for m in matches) if cup else {}
     seen = [m.told for m in matches if m.finished and phases.get(m.id) != PHASE_PRE and (m.told or now - m.kickoff_at >= PENDING)]

@@ -11,6 +11,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Globe2, RadioTower, RefreshCw, Target, Trophy, Users } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Loading } from "@/components/system/Loading";
 import { usePreviewParam } from "@/lib/auth/AuthProvider";
 import { FacetPicker, SearchBox } from "@/product/matches/Filters";
 import { FilterSheet, SheetField } from "@/product/shared/FilterSheet";
@@ -25,7 +27,7 @@ import {
 import { live } from "@/lib/api/v1/queries";
 import type { LiveMatch } from "@/lib/api/v1/types_center";
 import { intlTag, t } from "@/lib/i18n";
-import { countryLabel } from "@/product/matches/country";
+import { competitionLabel, countryLabel } from "@/product/matches/country";
 import { formatRelative } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { emptyReason } from "@/product/shared/markets";
@@ -48,11 +50,7 @@ const NO_MATCHES: LiveMatch[] = [];
 
 function BoardSkeleton() {
   return (
-    <div
-      className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
-      aria-busy="true"
-      aria-label={t("common.loading")}
-    >
+    <Loading className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {[0, 1, 2].map((i) => (
         <div key={i} className="space-y-4 rounded-xl border border-border bg-card p-4">
           <SkeletonBlock className="h-3.5 w-1/2" />
@@ -65,7 +63,7 @@ function BoardSkeleton() {
           <SkeletonBlock className="h-14 w-full" />
         </div>
       ))}
-    </div>
+    </Loading>
   );
 }
 
@@ -129,9 +127,7 @@ export function LivePage() {
       else
         by.set(key, {
           key,
-          label: countryLabel(m.country, m.country_code)
-            ? `${m.competition} · ${countryLabel(m.country, m.country_code)}`
-            : m.competition,
+          label: competitionLabel({ ...m, name: m.competition }),
           count: 1,
         });
     }
@@ -224,7 +220,7 @@ export function LivePage() {
               <button
                 type="button"
                 onClick={() => setFilters(NO_FILTERS)}
-                className="tap-y relative inline-flex rounded-md border border-border-strong px-3 py-1.5 text-xs font-medium hover:bg-elevated"
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
               >
                 {t("live.filters.clear")}
               </button>
@@ -242,10 +238,7 @@ export function LivePage() {
             title={emptyReason("no_live_matches")}
             body={t("live.emptyBody")}
             action={
-              <Link
-                to="/matches"
-                className="tap-y relative inline-flex rounded-md border border-border-strong px-3 py-1.5 text-xs font-medium hover:bg-elevated"
-              >
+              <Link to="/matches" className={buttonVariants({ variant: "secondary", size: "sm" })}>
                 {t("live.seeMatches")}
               </Link>
             }

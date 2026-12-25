@@ -323,6 +323,32 @@ describe("a country's competition named with a common noun", () => {
     expect(said.older.competition).toBe("Super Cup");
   });
 
+  test("in the seasons a club's statistics choose from, where the country is beside {id, name} (UX-468)", () => {
+    const season = (id: number, name: string, country: string) => ({
+      competition: { id, name },
+      competition_season_id: id * 10,
+      country,
+      season: 2026,
+    });
+    const said = nationsInWords({
+      available_competitions: [
+        season(1, "Premier League", "England"),
+        season(196, "Super Cup", "Spain"),
+        season(108, "League Cup", "England"),
+        season(197, "Friendlies Clubs", "World"),
+      ],
+    });
+    expect(said.available_competitions.map((c) => c.competition.name)).toEqual([
+      "Premier League",
+      "Supercopa de España",
+      "EFL Cup",
+      "Amistosos de clubes",
+    ]);
+    // the country of a row that is not a competition's season is somebody's: a player's, a team's
+    const player = { name: "M. Ødegaard", country: "Norway", competition: { id: 2, name: "Cup" } };
+    expect(nationsInWords(structuredClone(player)).competition.name).toBe("Cup");
+  });
+
   test("one with a name of its own keeps it, and so does the noun without its country", () => {
     const rows = [
       { name: "FA Cup", country: "England" },

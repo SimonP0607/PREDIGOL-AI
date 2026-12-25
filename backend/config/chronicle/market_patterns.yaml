@@ -1,23 +1,55 @@
-# What matches whose two sides came alike went on to be (IA-535; fbi.api.services.market_patterns).
+# What matches whose two sides came alike went on to be, by the level of their competition (IA-535, IA-538;
+# fbi.api.services.market_patterns).
 #
 # Counted with `python -m scripts.market_patterns measure` (read only): every finished match of a competition PrediGol follows since
-# `since` whose two sides had ten matches before it. `many`: both sides with 7 or more of those ten with more than 2.5 goals (goals) or
-# with both sides scoring (btts); `few`: both with 3 or fewer; `every`: all the matches, whatever the sides came with. `positive`: the
-# matches that then had more than 2.5 goals, or both sides scoring. Goals at 90 minutes.
+# `since` whose two sides had ten matches before it and whose competition had `league_min` matches or more in the `days` before it.
+# `level`: of a hundred matches of the competition in those days, how many had more than 2.5 goals (goals) or both sides scoring
+# (btts), in bands of five - 35 is everything under 40 and 65 everything from 65 (fbi.ai.market_form.level). `many`: both sides with 7
+# or more of their ten matches that way; `few`: both with 3 or fewer; `every`: all the matches of that level, whatever the sides came
+# with. `positive`: the matches that then had more than 2.5 goals, or both sides scoring. Goals at 90 minutes.
 #
-# Each half of the time counted apart, on 2026-12-23 (a pattern that held in one half only would not be one):
-#   goals many: 59.1 % of 2,328 and 64.0 % of 4,222 (any match: 50.7 % and 53.1 %)   goals few: 37.2 % of 2,322 and 40.4 % of 1,791
-#   btts many:  58.6 % of 2,193 and 60.0 % of 3,601 (any match: 51.8 % and 54.2 %)   btts few:  43.7 % of 1,365 and 46.7 % of 1,103
+# The owner chose 7 of 10 on 23-dic-2026, and asked for the count to be of the league and not of all football. Counted over every
+# competition at once, the matches of `many` in goals had been 62 in a hundred against 52 for any match; by the level of each
+# competition they are about 5 in a hundred over what is usual there (3 or 4 for both sides scoring): the rest was the competition.
 #
-# The chronicle tells a count for 200 days after `measured_on`; then it is counted again or the market is not told.
-version: market-patterns/1
+# Each half of the time counted apart, on 2026-12-23 (earlier and later; a pattern that held in one half only would not be one):
+#   goals at 35: many 0.0 % of 2 and 54.5 % of 11; few 30.9 % of 1303 and 33.8 % of 852; every 35.2 % of 4191 and 36.5 % of 3485
+#   goals at 40: many 39.1 % of 23 and 51.2 % of 41; few 44.7 % of 262 and 40.1 % of 257; every 44.8 % of 3017 and 46.4 % of 3022
+#   goals at 45: many 50.2 % of 207 and 58.3 % of 235; few 43.0 % of 465 and 48.2 % of 326; every 48.6 % of 8847 and 49.3 % of 9213
+#   goals at 50: many 56.1 % of 446 and 60.0 % of 841; few 45.8 % of 179 and 49.4 % of 170; every 51.6 % of 8828 and 54.4 % of 11130
+#   goals at 55: many 61.9 % of 867 and 62.1 % of 1011; few 65.1 % of 63 and 52.5 % of 61; every 57.1 % of 7908 and 57.2 % of 8241
+#   goals at 60: many 60.2 % of 565 and 67.4 % of 1151; few 47.1 % of 17 and 50.0 % of 28; every 57.6 % of 3412 and 62.3 % of 5628
+#   goals at 65: many 62.1 % of 153 and 67.6 % of 845; few 57.1 % of 7 and 43.4 % of 53; every 60.9 % of 693 and 61.7 % of 4220
+#   btts at 35: many 71.4 % of 7 and 50.0 % of 16; few 37.8 % of 434 and 44.9 % of 245; every 39.6 % of 2057 and 42.1 % of 1678
+#   btts at 40: many 61.1 % of 36 and 50.0 % of 38; few 46.8 % of 295 and 40.4 % of 203; every 45.8 % of 3468 and 45.5 % of 2438
+#   btts at 45: many 53.1 % of 192 and 53.7 % of 205; few 45.1 % of 253 and 50.9 % of 226; every 50.6 % of 6717 and 51.3 % of 6480
+#   btts at 50: many 56.9 % of 589 and 57.8 % of 829; few 47.2 % of 267 and 46.4 % of 237; every 52.7 % of 12952 and 54.0 % of 14447
+#   btts at 55: many 58.4 % of 944 and 60.6 % of 1433; few 50.0 % of 80 and 59.0 % of 100; every 55.7 % of 9413 and 57.4 % of 13672
+#   btts at 60: many 64.9 % of 316 and 62.9 % of 873; few 42.9 % of 7 and 43.8 % of 32; every 56.8 % of 2044 and 59.7 % of 5679
+#   btts at 65: many 68.8 % of 64 and 62.5 % of 144; few no matches and 50.0 % of 2; every 62.9 % of 245 and 61.7 % of 545
+# The cells counted over fewer than a thousand matches moved several matches in a hundred from one half to the other (goals few at 45:
+# 5.6 under what is usual, then 1.1), and the ones over a thousand held: what followed is told from a thousand matches
+# (market_patterns.MIN_MATCHES), and of the others the chronicle says there are too few.
+#
+# The chronicle tells a count for 200 days after `measured_on`; then it is counted again or what followed is not told.
+version: market-patterns/2
 measured_on: 2026-12-23
 since: 2024-07-01
+days: 365
+league_min: 50
 goals:
-  every: {matches: 83496, positive: 43556}
-  many: {matches: 6550, positive: 4078}
-  few: {matches: 4113, positive: 1586}
+  - {level: 35, every: {matches: 7676, positive: 2749}, many: {matches: 13, positive: 6}, few: {matches: 2155, positive: 691}}
+  - {level: 40, every: {matches: 6039, positive: 2754}, many: {matches: 64, positive: 30}, few: {matches: 519, positive: 220}}
+  - {level: 45, every: {matches: 18060, positive: 8847}, many: {matches: 442, positive: 241}, few: {matches: 791, positive: 357}}
+  - {level: 50, every: {matches: 19958, positive: 10614}, many: {matches: 1287, positive: 755}, few: {matches: 349, positive: 166}}
+  - {level: 55, every: {matches: 16149, positive: 9228}, many: {matches: 1878, positive: 1165}, few: {matches: 124, positive: 73}}
+  - {level: 60, every: {matches: 9040, positive: 5473}, many: {matches: 1716, positive: 1116}, few: {matches: 45, positive: 22}}
+  - {level: 65, every: {matches: 4913, positive: 3026}, many: {matches: 998, positive: 666}, few: {matches: 60, positive: 27}}
 btts:
-  every: {matches: 83496, positive: 44520}
-  many: {matches: 5794, positive: 3446}
-  few: {matches: 2468, positive: 1111}
+  - {level: 35, every: {matches: 3735, positive: 1522}, many: {matches: 23, positive: 13}, few: {matches: 679, positive: 274}}
+  - {level: 40, every: {matches: 5906, positive: 2699}, many: {matches: 74, positive: 41}, few: {matches: 498, positive: 220}}
+  - {level: 45, every: {matches: 13197, positive: 6720}, many: {matches: 397, positive: 212}, few: {matches: 479, positive: 229}}
+  - {level: 50, every: {matches: 27399, positive: 14630}, many: {matches: 1418, positive: 814}, few: {matches: 504, positive: 236}}
+  - {level: 55, every: {matches: 23085, positive: 13088}, many: {matches: 2377, positive: 1420}, few: {matches: 180, positive: 99}}
+  - {level: 60, every: {matches: 7723, positive: 4550}, many: {matches: 1189, positive: 754}, few: {matches: 39, positive: 17}}
+  - {level: 65, every: {matches: 790, positive: 490}, many: {matches: 208, positive: 134}, few: {matches: 2, positive: 1}}

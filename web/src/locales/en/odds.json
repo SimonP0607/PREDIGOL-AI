@@ -1,55 +1,14 @@
 {
-  "subtitle": "The best odds for each selection, next to its fair odds.",
-  "marketsLabel": "Market",
-  "tabs": {
-    "1X2": "1X2",
-    "OU": "Goals (Over/Under)",
-    "BTTS": "Both teams to score",
-    "AH": "Asian handicap",
-    "DC": "Double chance"
-  },
   "window": {
-    "label": "Kick-off within",
-    "hours": "{count} h"
+    "label": "Kick-off within"
   },
-  "pricesUpdated": "Prices updated {when}",
-  "pricesRange": "Prices from {from} to {to}",
   "highlights": {
-    "title": "Best prices against the market",
-    "subtitle": "Odds that pay more than the fair odds right now.",
-    "vsFair": "{edge} vs fair",
-    "noneFiltered": "No highlight matches these filters."
-  },
-  "board": {
-    "summary_one": "{count} match in the next {hours} h",
-    "summary_other": "{count} matches in the next {hours} h",
-    "line": "Line",
-    "fair": "fair {odds}",
-    "noPrice": "No price",
-    "bookmakers_one": "Best price among {count} bookmaker",
-    "bookmakers_other": "Best price among {count} bookmakers",
-    "edgeHelp": "How much the best odds pay above (or below) the fair odds",
-    "cell": "{selection}: {odds} at {bookmaker}. Fair odds {fair}; {edge} against the fair odds.",
-    "cellNoPrice": "{selection}: no price.",
-    "bestSr": "Best value in this match.",
-    "emptyTitle": "No matches with odds in this window",
-    "emptyBody": "Once bookmakers publish prices for the upcoming matches, they will show up here.",
-    "widen": "Show the next {hours} h",
-    "outlier": "Unusual price",
-    "outlierHelp": "Far above the fair odds: most likely one bookmaker's stale or mistaken quote.",
-    "lookupOnly": "View only"
+    "title": "Best prices against the market"
   },
   "movement": {
-    "toggle": "Movement",
-    "toggleLabel": "Movement: {match}",
     "title": "Best price movement",
-    "help": "The best price available at each update, before kick-off.",
-    "empty": "Not enough updates yet to show any movement.",
-    "from": "from {odds}",
-    "time": "Time"
+    "help": "The best price available at each update, before kick-off."
   },
-  "openMatch": "Open match",
-  "openMatchLabel": "Open match: {match}",
   "parlay": {
     "help": "Tap a price to add it to your parlay, or to remove it.",
     "add": "Add to my parlay",
@@ -57,30 +16,14 @@
     "replaces": "Replaces the other selection of this match in your parlay: one per match",
     "outlier": "Unusual prices cannot go in a parlay"
   },
-  "fairExplainer": "Fair odds: what each selection would pay if bookmakers took no margin (1 divided by the market probability without its margin). In green, how much the best odds pay above fair; “outlier”, a price from a single bookmaker that is most likely stale or a mistake.",
-  "fairExplainerToggle": "What are fair odds?",
   "filters": {
-    "search": "Search team or competition",
-    "searchPlaceholder": "Team or competition",
-    "country": "Country",
-    "allCountries": "All countries",
-    "international": "International",
     "competition": "Competition",
-    "allCompetitions": "All competitions",
-    "aboveFair": "Only above fair",
-    "sort": "Order",
-    "sortTime": "By time",
-    "sortEdge": "Furthest above fair",
-    "clear": "Clear filters",
-    "emptyTitle": "No match fits your filters",
-    "emptyBody": "Try another name, another country, or turn off “Only above fair”.",
     "show_one": "Show {count} match",
     "show_other": "Show {count} matches"
   },
   "status": {
     "title": "Price status",
     "subtitle": "Where the odds you see come from and how recent they are.",
-    "link": "Price status",
     "back": "Odds",
     "upToDate": "Prices up to date",
     "someLate": "Some prices are late",
@@ -129,7 +72,6 @@
       "byMatch": "By match",
       "byMarket": "By market"
     },
-    "window": "Kicking off in",
     "sort": "Sort",
     "byTime": "Time",
     "byValue": "Value",

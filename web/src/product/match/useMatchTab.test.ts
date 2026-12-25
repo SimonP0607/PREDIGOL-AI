@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { initialTab, sectionsFor, tabFromLink, tabOf, tabsFor } from "./useMatchTab";
+import { hashWithTab } from "@/lib/useUrlTab";
+import { initialTab, sectionInHash, sectionsFor, tabFromLink, tabOf, tabsFor } from "./useMatchTab";
 
 describe("the Match Center's tabs (decision 11)", () => {
   test("always six, whatever the match's state and whoever reads it", () => {
@@ -26,5 +27,19 @@ describe("the Match Center's tabs (decision 11)", () => {
     expect(initialTab("live")).toBe("stats");
     expect(initialTab("scheduled")).toBe("summary");
     expect(initialTab(null)).toBe("summary");
+  });
+});
+
+describe("a tab inside Avanzado (UX-435)", () => {
+  test("writes its own name behind the section's, and the page stays on Avanzado", () => {
+    expect(sectionInHash(hashWithTab("#advanced", "tab", "Lineage").slice(1))).toBe("advanced");
+    expect(sectionInHash(hashWithTab("#advanced=&tab=Lineage", "tab", null).slice(1))).toBe(
+      "advanced",
+    );
+  });
+
+  test("every other section is read as before", () => {
+    for (const hash of ["", "stats", "markets", "postmatch"])
+      expect(sectionInHash(hash)).toBe(hash);
   });
 });

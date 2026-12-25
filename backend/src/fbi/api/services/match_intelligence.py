@@ -174,7 +174,7 @@ SELECT id, packet_version AS version, as_of, missing FROM ai.match_packets
 """
 
 LINEUPS_SQL = """
-SELECT team_side, formation, coach_name, fetched_at FROM core.fixture_lineups WHERE fixture_id = %(f)s
+SELECT team_side, formation, coach_name, fetched_at FROM core.fixture_lineups_sided WHERE fixture_id = %(f)s
 """
 
 
@@ -442,12 +442,14 @@ def selections(decisions: Sequence[Mapping[str, Any]], set_items: Sequence[Mappi
 
 # ── citations and evidence ───────────────────────────────────────────────────────────────────────────────────────────
 
-def confirmation(status: str, tiers: Sequence[str], outlets: int) -> tuple[ConfirmationLevel | Missing, list[StoryWarning]]:
+def confirmation(status: str, tiers: Sequence[str], outlets: int, *, listed: bool = False
+                 ) -> tuple[ConfirmationLevel | Missing, list[StoryWarning]]:
     """Today's status of a story in the closed vocabulary (agreed with UX, 16-nov-2026): CONFIRMED by an official source ->
     oficial, by two outlets -> dos_origenes; PROBABLE -> un_medio; RUMOR -> rumor; a contradiction and an outdated item are
-    warnings, with no level until AD-C07. Pure."""
+    warnings, with no level until AD-C07. IA-554: an absence the official matchday list confirms (``listed``) is oficial too,
+    whoever reported it - the list is the fact. Pure."""
     if status == "CONFIRMED":
-        if any(t in CONFIRMED_OFFICIAL_TIERS for t in tiers):
+        if listed or any(t in CONFIRMED_OFFICIAL_TIERS for t in tiers):
             return "oficial", []
         return ("dos_origenes" if outlets >= 2 else "un_medio"), []
     if status == "PROBABLE":
@@ -475,7 +477,8 @@ def citations(rows: Sequence[news_service.Row]) -> list[Citation]:
             continue
         first = claim.sources[0]
         level, warnings = confirmation(story.status, [s.tier for s in claim.sources],
-                                       len({news_service.outlet_key(s) for s in claim.sources}))
+                                       len({news_service.outlet_key(s) for s in claim.sources}),
+                                       listed=any(r.listed for r in story.chosen))
         out.append(Citation(
             n=len(out) + 1, kind=story.newest.kind, text=claim.text, confirmation=level, warnings=warnings,
             relation=_not_yet("AD-G08"), source=Source(name=first.name, url=first.url or NO_DATA),

@@ -7,14 +7,16 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, Loader2, Pencil } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { CompetitionTag, TeamLogo } from "@/components/football/Logos";
 import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { FavoritesView } from "@/lib/api/v1/types_favorites";
 import { t } from "@/lib/i18n";
-import { useUxFixSwitches } from "@/lib/auth/AuthProvider";
+import { useNoPrices, useUxFixSwitches } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import { ErrorState, SkeletonCards } from "@/product/shared/States";
+import { CalendarFeed } from "./CalendarFeed";
 import { FavoritesPicker } from "./FavoritesPicker";
 import { trackChanges } from "./analytics";
 import { beforeOf, bodyOf, changes, choiceOf, limitsOf, withBooks, type Choice } from "./model";
@@ -63,9 +65,9 @@ function MyBooks({ view }: { view: FavoritesView }) {
   if (books.length === 0) return null;
   return (
     <section aria-labelledby="my-books" className="space-y-2" data-testid="my-books">
-      <h3 id="my-books" className="text-sm font-semibold">
+      <h2 id="my-books" className="text-sm font-semibold">
         {tb("mybooks.title")}
-      </h3>
+      </h2>
       <ul className="flex flex-wrap gap-1.5">
         {books.map((b) => (
           <li
@@ -103,9 +105,9 @@ function TeamBells({ view }: { view: FavoritesView }) {
   }
   return (
     <section aria-labelledby="team-bells" className="space-y-2" data-testid="team-bells">
-      <h3 id="team-bells" className="text-sm font-semibold">
+      <h2 id="team-bells" className="text-sm font-semibold">
         {t("onboarding.panel.bellsTitle")}
-      </h3>
+      </h2>
       <p className="text-xs text-muted-foreground">{t("onboarding.panel.bellsHelp")}</p>
       <ul className="divide-y divide-border rounded-control border border-border">
         {view.teams.map((tm) => {
@@ -155,6 +157,7 @@ function TeamBells({ view }: { view: FavoritesView }) {
 export function FootballPanel() {
   const qc = useQueryClient();
   const { myBooks } = useUxFixSwitches();
+  const noPrices = useNoPrices();
   const favorites = useQuery(live.favorites);
   const [editing, setEditing] = useState<Choice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -171,6 +174,8 @@ export function FootballPanel() {
       const { added, removed } = changes(beforeOf(view), choiceOf(next));
       trackChanges({ added, removed });
       qc.setQueryData(live.favorites.queryKey, next);
+      // the calendar carries the followed teams, and is offered from the first one
+      void qc.invalidateQueries({ queryKey: live.calendarFeed.queryKey });
       void qc.invalidateQueries({ queryKey: ["v1", "today"] });
       void qc.invalidateQueries({ queryKey: ["me", "account"] });
       void qc.invalidateQueries({ queryKey: ["me", "personal"] });
@@ -204,7 +209,7 @@ export function FootballPanel() {
               onClick={() => void save()}
               disabled={busy}
               data-testid="football-save"
-              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+              className={buttonVariants({ variant: "primary" })}
             >
               {busy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
               {t("onboarding.panel.save")}
@@ -216,7 +221,7 @@ export function FootballPanel() {
                 setFailure(false);
               }}
               disabled={busy}
-              className="inline-flex min-h-11 items-center rounded-md border border-border-strong px-4 py-2 text-sm hover:bg-elevated"
+              className={buttonVariants({ variant: "secondary" })}
             >
               {t("onboarding.panel.cancel")}
             </button>
@@ -226,7 +231,8 @@ export function FootballPanel() {
         <div className="space-y-3">
           <Current view={view} />
           <TeamBells view={view} />
-          {myBooks ? <MyBooks view={view} /> : null}
+          {/* what the reader chose is kept, and back when the mode ends (PM-14-07) */}
+          {myBooks && !noPrices ? <MyBooks view={view} /> : null}
           {saved ? (
             <p role="status" className="text-sm text-positive" data-testid="football-saved">
               {t("onboarding.panel.saved")}
@@ -239,11 +245,13 @@ export function FootballPanel() {
               setSaved(false);
             }}
             data-testid="football-edit"
-            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border-strong px-3 py-2 text-sm font-medium hover:bg-elevated"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             <Pencil aria-hidden className="h-4 w-4" />
             {view.suggested ? t("onboarding.panel.choose") : t("onboarding.panel.edit")}
           </button>
+          {/* the followed teams' matches in the reader's own calendar (PM-14-06; FBI_CALENDAR_FEED) */}
+          <CalendarFeed />
         </div>
       )}
     </div>

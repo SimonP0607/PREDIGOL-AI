@@ -36,7 +36,7 @@ user never gets them: the preview alone gets a section of its own (``families``)
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -488,6 +488,21 @@ def _picks(conn: Conn, fixture_id: int) -> Section[list[PickRow]]:
     return section([PickRow(id=int(r["id"]), market=str(r["market_key"]), selection=str(r["selection"]), line=r["line"],
                             status=str(r["status"]), mode=str(r["mode"]), odds=r["market_odds"],
                             probability=r["p_calibrated"]) for r in rows])
+
+
+LAST_SAID_SQL: Final = """
+SELECT fixture_id, max(known_at) AS said FROM models.match_forecasts
+ WHERE fixture_id = ANY(%(ids)s) AND known_at <= %(at)s GROUP BY fixture_id
+"""
+
+
+def last_said(conn: Conn, fixture_ids: Sequence[int], *, at: datetime) -> dict[int, datetime]:
+    """IA-546: {match: when PrediGol last said a forecast of it, of any market}, as known at ``at`` - what tells a chronicle that
+    closes with the forecast (``fbi.narrative.job.outlook_told``) that it has moved. A set is stored only when it moved, so a new
+    moment is a forecast to tell again. A match with no forecast is not in it."""
+    if not fixture_ids:
+        return {}
+    return {int(r["fixture_id"]): r["said"] for r in fetch_all(conn, LAST_SAID_SQL, {"ids": list(fixture_ids), "at": at})}
 
 
 def match_forecast(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | None = None) -> Envelope[MatchForecast | None]:

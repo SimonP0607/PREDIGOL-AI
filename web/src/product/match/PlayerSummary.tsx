@@ -150,9 +150,7 @@ export function ThisMatch({
           />
         ))}
       </dl>
-      <p className="text-micro text-subtle-foreground">
-        {ts("matchsheets.playerCard.matchSource")}
-      </p>
+      <p className="text-micro text-muted-foreground">{ts("matchsheets.playerCard.matchSource")}</p>
     </section>
   );
 }
@@ -164,17 +162,20 @@ function seasonShare(season: MatchPlayerSeason): string | null {
     : null;
 }
 
-/** "3 PJ · 2 de titular · 1 gol" under an absent player's name; null without a season. */
+/** «3 PJ · 1 gol · Titular en 2 de 5 partidos» under an absent player's name (his starts once, not twice); null without a season. */
 export function SeasonLine({ season }: { season: MatchPlayerSeason | null | undefined }) {
   if (!season) return null;
+  const share = seasonShare(season);
   const parts = [
-    season.appearances !== null
-      ? t("match.absences.seasonLine", { apps: season.appearances, starts: season.lineups ?? 0 })
-      : null,
+    season.appearances === null
+      ? null
+      : share
+        ? t("match.absences.seasonApps", { count: season.appearances })
+        : t("match.absences.seasonLine", { apps: season.appearances, starts: season.lineups ?? 0 }),
     season.goals !== null
       ? `${localInt(season.goals)} ${ts("matchsheets.playerCard.fig.goals", { count: season.goals })}`
       : null,
-    seasonShare(season),
+    share,
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return (
@@ -234,7 +235,7 @@ export function PlayerCard({
         <ThisMatch line={p.line} moments={p.moments} finished={p.finished} />
       ) : null}
       <section>
-        <h3 className="mb-1.5 text-label text-subtle-foreground">
+        <h3 className="mb-1.5 text-label text-muted-foreground">
           {p.competition
             ? t("match.playerCard.title", { competition: p.competition })
             : t("match.playerCard.titleGeneric")}
@@ -263,7 +264,7 @@ export function PlayerCard({
             {share ? (
               <p className="mt-1.5 text-caption tabular-nums text-muted-foreground">{share}</p>
             ) : null}
-            <p className="mt-1 text-micro text-subtle-foreground">
+            <p className="mt-1 text-micro text-muted-foreground">
               {t("match.playerCard.source", { when: formatRelative(season.observed_at) })}
             </p>
           </>

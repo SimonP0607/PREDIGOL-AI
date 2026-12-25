@@ -31,12 +31,14 @@ import {
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarX2, ChevronRight, Globe2, Layers, RadioTower, SearchX } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { live } from "@/lib/api/v1/queries";
-import { useAuth } from "@/lib/auth/AuthProvider";
+import { useAuth, useNoPrices } from "@/lib/auth/AuthProvider";
 import type { MatchSummary } from "@/lib/api/v1/types";
 import type { LiveMatch } from "@/lib/api/v1/types_center";
 import { t, useI18n } from "@/lib/i18n";
 import { formatDateLong, shiftDay, todayKey, zonedInstant } from "@/lib/time";
+import { useHold } from "@/lib/useHold";
 import { Card, EmptyState, ErrorState, PageTitle, SkeletonBlock } from "@/product/shared/States";
 import { FilterSheet, SheetField } from "@/product/shared/FilterSheet";
 import {
@@ -48,7 +50,7 @@ import {
   type FollowSet,
   type Scope,
 } from "@/product/favorites/follow";
-import { ScopeSwitch } from "@/product/favorites/ScopeSwitch";
+import { ScopeSwitch, ScopeSwitchSkeleton } from "@/product/favorites/ScopeSwitch";
 import { NextRow } from "@/product/home/TodayBlocks";
 import type { Why } from "@/product/home/why";
 import { CompetitionSection } from "./CompetitionSection";
@@ -138,7 +140,7 @@ function LiveBoardLink() {
 
 function ListSkeleton() {
   return (
-    <div className="space-y-3" aria-busy="true" aria-label={t("common.loading")}>
+    <Loading className="space-y-3">
       {[4, 3, 5].map((rows, i) => (
         <div key={i} className="rounded-xl border border-border bg-card">
           <div className="flex items-center gap-2 border-b border-border/70 px-3 py-3">
@@ -160,7 +162,7 @@ function ListSkeleton() {
           </div>
         </div>
       ))}
-    </div>
+    </Loading>
   );
 }
 
@@ -319,7 +321,6 @@ export function MatchesPage() {
   const [draft, setDraft] = useSearchDraft(view.query, commitQuery);
 
   const matches = useQuery(dayMatchesQuery(view.day));
-  useGuideScreen("matches", { ready: !matches.isPending });
   const rows = matches.data?.rows ?? NO_ROWS;
   const needsBoard = useMemo(() => wantsLiveBoard(rows, Date.now()), [rows]);
   const board = useQuery({ ...live.liveBoard, enabled: needsBoard });
@@ -332,6 +333,9 @@ export function MatchesPage() {
     () => (reader ? followSet(favorites.data) : null),
     [reader, favorites.data],
   );
+  // which list it opens on, and the row that says so, are known with the favourites: both keep their place until then
+  const undecided = useHold(reader && favorites.isPending);
+  useGuideScreen("matches", { ready: !matches.isPending && !undecided });
   const allItems = useMemo(() => toItems(rows, followed), [rows, followed]);
   const ownItems = useMemo(
     () => (follow ? allItems.filter((it) => reasonOf(it.match, follow) !== null) : allItems),
@@ -342,7 +346,11 @@ export function MatchesPage() {
   // every match, with the suggested a tap away; without favourites known or with personalisation off, every match.
   const scope = defaultScope(follow, view.scope, ownItems.length);
   const scoped = scope === "mine" ? ownItems : allItems;
-  const pickCount = useMemo(() => scoped.filter(rowHasPick).length, [scoped]);
+  const noPrices = useNoPrices();
+  const pickCount = useMemo(
+    () => (noPrices ? 0 : scoped.filter(rowHasPick).length),
+    [scoped, noPrices],
+  );
   const items = useMemo(() => (onlyPick ? scoped.filter(rowHasPick) : scoped), [scoped, onlyPick]);
   // A country, category or competition that does not play this day is ignored (plan Partidos, P2); the state chips
   // count with every other filter on (P3).
@@ -409,7 +417,7 @@ export function MatchesPage() {
   useStickyHeight(page, bar);
 
   let body: ReactNode;
-  if (matches.isPending) {
+  if (matches.isPending || undecided) {
     body = <ListSkeleton />;
   } else if (matches.isError && !matches.data) {
     body = (
@@ -532,7 +540,7 @@ export function MatchesPage() {
   if (competition !== null) {
     applied.push({
       key: "competition",
-      label: options.find((o) => o.id === competition)?.name ?? String(competition),
+      label: options.find((o) => o.id === competition)?.label ?? String(competition),
       onRemove: () => update({ competition: null }),
     });
   }
@@ -627,6 +635,8 @@ export function MatchesPage() {
           testId="matches-scope"
           favorites
         />
+      ) : undecided ? (
+        <ScopeSwitchSkeleton />
       ) : null}
       {/* The days and the states stay in sight while the list scrolls (plan Partidos, P3); held sideways, a phone
           keeps its little height for the list. */}
@@ -642,10 +652,10 @@ export function MatchesPage() {
           <div className="min-w-0 flex-1">
             <StatusChips
               value={view.status}
-              counts={matches.data ? counts : null}
+              counts={matches.data && !undecided ? counts : null}
               onChange={(status: StatusFilter) => update({ status })}
               pick={
-                matches.data && pickCount > 0
+                matches.data && !undecided && pickCount > 0
                   ? { on: onlyPick, count: pickCount, onToggle: () => setOnlyPick((v) => !v) }
                   : undefined
               }

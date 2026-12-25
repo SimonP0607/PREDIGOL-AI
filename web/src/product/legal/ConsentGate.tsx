@@ -14,6 +14,7 @@ import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Loader2, LogOut, ShieldCheck } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { LiveApiError, v1 } from "@/lib/api/v1/client";
 import type { ConsentKind, ConsentPurpose } from "@/lib/api/v1/types_customer";
@@ -176,7 +177,7 @@ export function ConsentGate({
                 type="submit"
                 disabled={!complete || busy}
                 data-testid="consent-submit"
-                className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                className={buttonVariants({ variant: "primary", block: true })}
               >
                 {busy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
                 {busy ? t("legal.gate.submitting") : t("legal.gate.submit")}
@@ -187,7 +188,7 @@ export function ConsentGate({
         <div className="mt-4 flex flex-wrap gap-2">
           <a
             href="/profile"
-            className="inline-flex min-h-11 items-center rounded-md border border-border-strong px-3 py-2 text-sm hover:bg-elevated"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
             data-testid="consent-profile"
           >
             {t("legal.gate.profile")}
@@ -195,7 +196,7 @@ export function ConsentGate({
           <button
             type="button"
             onClick={() => void auth.signOut().then(() => navigate({ to: "/login" }))}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border-strong px-3 py-2 text-sm hover:bg-elevated"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             <LogOut aria-hidden className="h-4 w-4" />
             {t("legal.gate.signOut")}

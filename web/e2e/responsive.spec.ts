@@ -12,26 +12,18 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { statePath } from "./accounts";
-import { assertClean, getJson, L, note, sendJson, settle, smallTargets, watch } from "./support";
+import {
+  assertClean,
+  barFlags,
+  getJson,
+  L,
+  note,
+  sendJson,
+  settle,
+  smallTargets,
+  watch,
+} from "./support";
 import { ellipsized, lengthenNames, splitWords } from "./textfit";
-
-/**
- * The switches that change the bars and Cuotas (GET /auth/me): the unified plan's bars (FBI_NAV_V2, with Noticias open)
- * Cuotas «Por partido» (FBI_ODDS_BY_MATCH) and the explorer by families (FBI_ODDS_EXPLORER). Off on the CI's database; a QA run with them on checks the new shape.
- */
-async function barFlags(page: Page): Promise<{ v2: boolean; byMatch: boolean; explorer: boolean }> {
-  const { body } = await getJson<{
-    nav_v2?: boolean;
-    news_feed?: boolean;
-    odds_by_match?: boolean;
-    odds_explorer?: boolean;
-  }>(page.request, "/api/v1/auth/me");
-  return {
-    v2: body.nav_v2 === true && body.news_feed === true,
-    byMatch: body.odds_by_match === true,
-    explorer: body.odds_explorer === true,
-  };
-}
 
 const PAGES = [
   "/home",
@@ -48,7 +40,8 @@ const PAGES = [
   "/transparency",
   "/legal/terms",
 ];
-const PHONES = [320, 360, 375, 390, 412, 430];
+/** 280: a 360 px phone set to its largest letters - Chrome gives the page 1.3 times less room - or a foldable's cover (UX-482). */
+const PHONES = [280, 320, 360, 375, 390, 412, 430];
 
 /** Labels of the tab bar that do not fit their cell (an ellipsis). */
 async function cutLabels(page: Page): Promise<string[]> {
@@ -902,10 +895,7 @@ test("the bar's cells name themselves and the page's own says so; En vivo is Par
       "aria-current",
       "page",
     );
-    // the bar's own (Picks' tabs, with the unified bars, name their page in their own nav)
-    await expect(
-      page.locator('nav:not([data-testid="picks-tabs"]) [aria-current="page"]:visible'),
-    ).toHaveCount(1);
+    await expect(page.locator('nav [aria-current="page"]:visible')).toHaveCount(1);
   }
   // the board is at its address, with the way back to Partidos; the bar has no «En vivo» of its own
   await page.goto("/live");

@@ -1,6 +1,177 @@
 {
-  "_comment": "Novedades (plan UX, B6 and B8): the entries of web/src/product/updates/updates.ts with their titles as the web's catalogues say them (support.updates.items.<key>.title, ES and EN), newest first - what the weekly summary by e-mail names (fbi.messaging.digest). A test of the web checks that both say the same; an entry is added in both in the same change.",
+  "_comment": "Novedades (plan UX, B6 and B8): the entries of web/src/product/updates/updates.ts with their titles as the web's catalogues say them (updates.items.<key>.title, ES and EN), newest first - what the weekly summary by e-mail names (fbi.messaging.digest). A test of the web checks that both say the same; an entry is added in both in the same change.",
   "entries": [
+    {
+      "id": "2026-12-25-compartir-un-partido",
+      "key": "share",
+      "kind": "new",
+      "title": {
+        "es": "Comparte un partido",
+        "en": "Share a match"
+      }
+    },
+    {
+      "id": "2026-12-24-solo-futbol",
+      "key": "footballOnly",
+      "kind": "new",
+      "title": {
+        "es": "Solo fútbol, o una pausa",
+        "en": "Football only, or a pause"
+      }
+    },
+    {
+      "id": "2026-12-24-que-puede-esperarse",
+      "key": "outlook",
+      "kind": "new",
+      "title": {
+        "es": "Qué puede esperarse",
+        "en": "What may be expected"
+      }
+    },
+    {
+      "id": "2026-12-24-la-cronica",
+      "key": "chronicle",
+      "kind": "improvement",
+      "title": {
+        "es": "La crónica, más fácil de leer",
+        "en": "The chronicle, easier to read"
+      }
+    },
+    {
+      "id": "2026-12-24-jugadores",
+      "key": "players",
+      "kind": "new",
+      "title": {
+        "es": "Jugadores, junto a Equipos",
+        "en": "Players, next to Teams"
+      }
+    },
+    {
+      "id": "2026-12-23-mercados-a-mirar",
+      "key": "marketsToWatch",
+      "kind": "new",
+      "title": {
+        "es": "Mercados a mirar",
+        "en": "Markets to watch"
+      }
+    },
+    {
+      "id": "2026-12-23-como-se-juega",
+      "key": "format",
+      "kind": "new",
+      "title": {
+        "es": "Cómo se juega cada competición",
+        "en": "How each competition is played"
+      }
+    },
+    {
+      "id": "2026-12-23-buscar-sin-tildes",
+      "key": "searchAccents",
+      "kind": "fix",
+      "title": {
+        "es": "Encuentra un equipo con o sin tildes",
+        "en": "Find a team with or without accents"
+      }
+    },
+    {
+      "id": "2026-12-23-cambios-y-penaltis",
+      "key": "subsShootout",
+      "kind": "fix",
+      "title": {
+        "es": "Cambios y tandas de penaltis, bien contados",
+        "en": "Substitutions and shoot-outs, told right"
+      }
+    },
+    {
+      "id": "2026-12-20-mis-casas",
+      "key": "myBooks",
+      "kind": "new",
+      "title": {
+        "es": "Mis casas",
+        "en": "My bookmakers"
+      }
+    },
+    {
+      "id": "2026-12-20-tabla-esperada",
+      "key": "expectedTable",
+      "kind": "new",
+      "title": {
+        "es": "La tabla que darían las ocasiones",
+        "en": "The table the chances would give"
+      }
+    },
+    {
+      "id": "2026-12-19-tablas-del-ano",
+      "key": "seasonTables",
+      "kind": "new",
+      "title": {
+        "es": "Las tablas que deciden el año",
+        "en": "The tables that decide the year"
+      }
+    },
+    {
+      "id": "2026-12-19-arbitro-y-rivales",
+      "key": "refereeRivals",
+      "kind": "new",
+      "title": {
+        "es": "El árbitro y los próximos rivales",
+        "en": "The referee and the next rivals"
+      }
+    },
+    {
+      "id": "2026-12-18-transparencia",
+      "key": "transparency",
+      "kind": "new",
+      "title": {
+        "es": "Cómo le va a PrediGol, a la vista",
+        "en": "How PrediGol is doing, in plain sight"
+      }
+    },
+    {
+      "id": "2026-11-26-estadisticas-del-partido",
+      "key": "matchStats",
+      "kind": "improvement",
+      "title": {
+        "es": "Estadísticas que cuentan el partido",
+        "en": "Statistics that tell the match"
+      }
+    },
+    {
+      "id": "2026-11-24-paginas-de-competicion",
+      "key": "competitionPages",
+      "kind": "new",
+      "title": {
+        "es": "Una página para cada competición",
+        "en": "A page for each competition"
+      }
+    },
+    {
+      "id": "2026-11-16-equipos-y-buscador",
+      "key": "teamsSearch",
+      "kind": "new",
+      "title": {
+        "es": "Equipos, selecciones y un buscador",
+        "en": "Teams, national sides and a search"
+      }
+    },
+    {
+      "id": "2026-11-15-noticias-y-avisos",
+      "key": "newsNotices",
+      "kind": "new",
+      "title": {
+        "es": "Noticias y Avisos",
+        "en": "News and Notices"
+      }
+    },
+    {
+      "id": "2026-11-15-nueva-imagen",
+      "key": "newLook",
+      "kind": "improvement",
+      "title": {
+        "es": "PrediGol estrena imagen",
+        "en": "PrediGol has a new look"
+      }
+    },
     {
       "id": "2026-11-06-inicio-para-ti",
       "key": "forYou",

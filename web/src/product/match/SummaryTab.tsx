@@ -14,15 +14,17 @@
  *                  chronicle are the Análisis';
  * not played     - what happened (postponed, cancelled, abandoned, awarded), the picks and the match's context.
  */
-import { useId, type ReactNode } from "react";
+import { useId } from "react";
 import { BarChart3, CalendarX2, Newspaper, Shirt } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { t } from "@/lib/i18n";
-import { Card, EmptyState } from "@/product/shared/States";
+import { Card, EmptyState, ErrorState, SkeletonBlock } from "@/product/shared/States";
 import { useNews } from "@/product/news/useNews";
 import { headline, whenText } from "@/product/news/news";
 import { StatusChip } from "@/product/news/NewsCard";
+import { whole } from "@/product/shared/whole";
 import { CalendarBlock } from "./CalendarBlock";
-import type { MatchCtx } from "./context";
+import { hasTab, type MatchCtx } from "./context";
 import { AbsencesBlock, FormBlock, H2HBlock, StandingsBlock } from "./ContextBlocks";
 import { EventsBlock } from "./EventsTimeline";
 import { ForecastBlock } from "./ForecastBlock";
@@ -30,6 +32,7 @@ import { IntelligenceBlock } from "./IntelligenceBlock";
 import { OrderedColumns, type OrderedBlock } from "./layouts";
 import { KEY_STATS, statRows } from "./model";
 import { MatchNeeds } from "./needs/MatchNeeds";
+import { usePicksPending } from "./picks";
 import { PicksTab, UpcomingPicks } from "./PicksTab";
 import { HistoricPricesBlock, LiveOddsBlock, QuickPricesBlock } from "./prices";
 import { RefereeBlock } from "./RefereeBlock";
@@ -71,7 +74,15 @@ export function NewsPreview({ ctx }: { ctx: MatchCtx }) {
   return (
     <div data-testid="summary-news-card">
       <Block title={t("match.deepen.rows.news")} icon={<Newspaper />}>
-        {items.length > 0 ? (
+        {/* no news and no line-up are only told once they were asked for (UX-443) */}
+        {news.status === "pending" ? (
+          <Loading className="space-y-2">
+            <SkeletonBlock className="h-4 w-1/3" />
+            <SkeletonBlock className="h-4 w-4/5" />
+          </Loading>
+        ) : news.status === "error" ? (
+          <ErrorState error={news.error} onRetry={news.retry} className="py-3" />
+        ) : items.length > 0 ? (
           <ul className="divide-y divide-border/70" data-testid="summary-news">
             {items.map((i) => (
               <li
@@ -83,7 +94,7 @@ export function NewsPreview({ ctx }: { ctx: MatchCtx }) {
                   <StatusChip status={i.status} bare />
                   <span className="text-caption text-muted-foreground">{whenText(i)}</span>
                 </p>
-                <p className="text-sm font-medium leading-snug">{headline(i)}</p>
+                <p className="text-sm font-medium leading-snug">{whole(headline(i))}</p>
               </li>
             ))}
           </ul>
@@ -96,16 +107,25 @@ export function NewsPreview({ ctx }: { ctx: MatchCtx }) {
   );
 }
 
-/** Whether the line-ups are confirmed, and the way to the tab that has them. */
+/** Whether the line-ups are confirmed, and the way to the tab that has them; nothing where the competition does not bring them. */
 export function LineupsPreview({ ctx }: { ctx: MatchCtx }) {
+  if (!hasTab(ctx, "lineups")) return null;
   const lineups = ctx.center.data?.lineups;
   const confirmed = lineups?.status === "ok" && lineups.data.length > 0;
   return (
     <div data-testid="summary-lineups-card">
       <Block title={t("match.lineups.title")} icon={<Shirt />}>
-        <p className="text-sm text-muted-foreground">
-          {confirmed ? t("match.lineups.confirmed") : t("match.deepen.lineupsPending")}
-        </p>
+        {ctx.center.loading ? (
+          <Loading>
+            <SkeletonBlock className="h-5 w-4/5" />
+          </Loading>
+        ) : ctx.center.error ? (
+          <ErrorState error={ctx.center.error} onRetry={ctx.center.retry} className="py-3" />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {confirmed ? t("match.lineups.confirmed") : t("match.deepen.lineupsPending")}
+          </p>
+        )}
         <MoreButton onClick={() => ctx.goTo("lineups")}>{t("match.lineups.view")}</MoreButton>
       </Block>
     </div>
@@ -155,8 +175,9 @@ export function PreMatchContext({ ctx }: { ctx: MatchCtx }) {
  */
 function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
   return (
-    <div className="space-y-4" data-testid="summary-before">
-      {/* lámina P13: the picks, one to three in view, are a band across the page above the two columns */}
+    <div className="settles space-y-4" data-testid="summary-before">
+      {/* lámina P13: the picks, one to three in view, are a band across the page above the two columns, which wait to know whether
+          there is one (`settles`) */}
       <div className="empty:hidden" data-testid="summary-picks">
         <UpcomingPicks ctx={ctx} band />
       </div>
@@ -189,10 +210,12 @@ function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
  * prices.
  */
 function InPlay({ ctx }: { ctx: MatchCtx }) {
+  const holding = usePicksPending(ctx);
   return (
     <div className="space-y-6" data-testid="summary-live-view">
       <OrderedColumns
         testId="summary-live"
+        holding={holding}
         main={[{ key: "events", node: <EventsBlock ctx={ctx} />, order: 3 }]}
         side={[
           { key: "stats", node: <KeyStatsBlock ctx={ctx} />, order: 2 },
@@ -208,10 +231,12 @@ function InPlay({ ctx }: { ctx: MatchCtx }) {
 
 /** After the match: the same frame as in play, with what was final. */
 function AfterMatch({ ctx }: { ctx: MatchCtx }) {
+  const holding = usePicksPending(ctx);
   return (
     <div className="space-y-6" data-testid="summary-after">
       <OrderedColumns
         testId="summary-final"
+        holding={holding}
         main={[{ key: "events", node: <EventsBlock ctx={ctx} />, order: 3 }]}
         side={[
           { key: "stats", node: <KeyStatsBlock ctx={ctx} final />, order: 2 },

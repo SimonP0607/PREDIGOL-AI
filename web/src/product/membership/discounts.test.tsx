@@ -199,7 +199,6 @@ describe("the owner's coupons", () => {
         "empty",
         "holders",
         "used",
-        "noLimit",
         "noDate",
         "state.active",
         "state.disabled",

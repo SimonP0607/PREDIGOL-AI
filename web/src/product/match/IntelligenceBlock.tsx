@@ -15,7 +15,7 @@ import { t } from "@/lib/i18n";
 import { ReadingLeadView } from "@/product/reading/ReadingBlock";
 import { useReading, type ReadingLoad } from "@/product/reading/useReading";
 import { INTELLIGENCE_ID } from "./AnalysisBlock";
-import type { MatchCtx } from "./context";
+import { hasTab, type MatchCtx } from "./context";
 import { UpcomingPicks } from "./PicksTab";
 
 /**
@@ -37,7 +37,8 @@ export function IntelligenceView({
   reading: ReadingLoad;
   /** The published picks of the match (or nothing at all when there are none). */
   picks?: ReactNode;
-  onMore: () => void;
+  /** Without it, no way to the rest is offered: this match has no Análisis. */
+  onMore?: (() => void) | undefined;
 }) {
   const titleId = useId();
   return (
@@ -60,15 +61,17 @@ export function IntelligenceView({
       <div className="space-y-4 px-4 pb-4 pt-3">
         <ReadingLeadView load={reading} compact />
         {picks}
-        <button
-          type="button"
-          onClick={onMore}
-          data-testid="reading-see-all"
-          className="tap-y relative inline-flex min-h-9 items-center gap-1 text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        >
-          {seeAllLabel(reading)}
-          <ChevronRight aria-hidden className="h-4 w-4" />
-        </button>
+        {onMore ? (
+          <button
+            type="button"
+            onClick={onMore}
+            data-testid="reading-see-all"
+            className="tap-y relative inline-flex min-h-9 items-center gap-1 text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          >
+            {seeAllLabel(reading)}
+            <ChevronRight aria-hidden className="h-4 w-4" />
+          </button>
+        ) : null}
       </div>
     </section>
   );
@@ -86,7 +89,7 @@ export function IntelligenceBlock({
     <IntelligenceView
       reading={useReading(ctx)}
       picks={picks ? <UpcomingPicks ctx={ctx} /> : undefined}
-      onMore={() => ctx.goTo("analysis")}
+      onMore={hasTab(ctx, "analysis") ? () => ctx.goTo("analysis") : undefined}
     />
   );
 }

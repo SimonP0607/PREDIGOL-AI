@@ -6,7 +6,7 @@
  */
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { HOW_CARD_IDS } from "@/product/help/howItWorks";
 import { setLocale, translate } from "@/lib/i18n";
 import enGuides from "@/locales/en/guides.json";
@@ -376,6 +376,8 @@ describe("the guides of the screens", () => {
       "parlays/Builder.tsx",
       "parlays/ParlaysPage.tsx",
       "records/ParlayRecordCard.tsx",
+      "odds/OddsScreen.tsx",
+      "odds/byMatch/ByMatchView.tsx",
       "odds/explorer/Navigation.tsx",
       "odds/explorer/MarketCard.tsx",
       "odds/explorer/OddsExplorer.tsx",
@@ -392,8 +394,52 @@ describe("the guides of the screens", () => {
       for (const step of g.steps)
         for (const anchor of step.anchors) {
           if (dynamic.includes(anchor) || /^(nav|profile)-/.test(anchor)) continue;
-          expect(code, `${g.key}/${step.id}: ${anchor}`).toContain(`data-guide="${anchor}"`);
+          // a switch takes it as its `guide` (components/ui/segmented.tsx)
+          expect(code, `${g.key}/${step.id}: ${anchor}`).toMatch(
+            new RegExp(`\\b(data-)?guide="${anchor}"`),
+          );
         }
+  });
+
+  test("a component that is given a step's place puts it on the page (UX-491)", () => {
+    // JSX takes a data-* a component does not know and says nothing: the match's card dropped its own, and the guide of a match
+    // began at its second step. These pass it on (the card: States.test.tsx); a new one goes in the list once it does.
+    const passes = ["Link", "DropdownMenuTrigger", "ScrollStrip", "Card"];
+    const dir = join(import.meta.dir, "../..");
+    const given = new Set<string>();
+    for (const f of new Bun.Glob("**/*.tsx").scanSync(dir)) {
+      if (/\.test\.tsx$/.test(f)) continue;
+      const code = readFileSync(join(dir, f), "utf8");
+      for (const at of code.matchAll(/\sdata-guide=/g)) {
+        // the tag that is open there: the last «<Name» before it
+        const tag = [...code.slice(0, at.index).matchAll(/<([A-Za-z][\w.]*)/g)].at(-1)?.[1] ?? "";
+        if (/^[A-Z]/.test(tag)) given.add(tag);
+      }
+    }
+    expect([...given].filter((tag) => !passes.includes(tag))).toEqual([]);
+    expect(given.has("Card")).toBe(true);
+  });
+
+  test("a screen that draws the «?» says when it has its data: without that the button does nothing (UX-484)", () => {
+    // Cuotas «Por partido» drew it and never said so: for a reader the «?» was dead, and the guide never opened by itself
+    const dir = join(import.meta.dir, "..");
+    const files = [...new Bun.Glob("**/*.tsx").scanSync(dir)].filter(
+      (f) => !/\.test\.tsx$/.test(f) && !f.startsWith("guides"),
+    );
+    const draws: string[] = [];
+    for (const f of files) {
+      const key = /[\s{]guide(?:=|: )"([a-z_]+)"(?: as const)?[\s})]/.exec(
+        readFileSync(join(dir, f), "utf8"),
+      )?.[1];
+      if (!key || !(key in GUIDES)) continue;
+      draws.push(key);
+      // the header is a file of its own in Inicio: its page says it
+      const beside = files.filter((g) => dirname(g) === dirname(f));
+      const says = (g: string) =>
+        readFileSync(join(dir, g), "utf8").includes(`useGuideScreen("${key}"`);
+      expect(key === "home" ? beside.some(says) : says(f), `${f} draws «?» for ${key}`).toBe(true);
+    }
+    expect(new Set(draws).size).toBe(GUIDE_LIST.filter(launchable).length - 1); // `general` opens from Ayuda
   });
 });
 

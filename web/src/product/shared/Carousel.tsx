@@ -25,6 +25,7 @@ export function Carousel({
   className,
   single = false,
   stretch = false,
+  onView,
 }: {
   /** What the strip holds, for assistive technology and the counter: «Picks del partido». */
   label: string;
@@ -36,12 +37,18 @@ export function Carousel({
   single?: boolean;
   /** Every slide as tall as the tallest one (the Match Center's pick band, lámina P13): no card hangs short of its row. */
   stretch?: boolean;
+  /** Told, from the real measure, which slides are in view: the first and the last (UX-431: the text under the band follows the card). */
+  onView?: ((first: number, last: number) => void) | undefined;
 }) {
   const slides = Children.toArray(children);
   const count = slides.length;
   const id = useId();
   const strip = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ first: 0, last: Math.min(count, 1) - 1 });
+  const seen = useRef(onView);
+  useEffect(() => {
+    seen.current = onView;
+  }, [onView]);
 
   const measure = useCallback(() => {
     const el = strip.current;
@@ -50,6 +57,7 @@ export function Carousel({
     const step = slide.offsetWidth + gapOf(el);
     const next = visibleSlides(el.scrollLeft, el.clientWidth, step, count);
     setView((v) => (v.first === next.first && v.last === next.last ? v : next));
+    seen.current?.(next.first, next.last);
   }, [count]);
 
   useEffect(() => {
@@ -83,7 +91,7 @@ export function Carousel({
   const canNext = view.last < count - 1;
   const arrow = cn(
     single ? "inline-flex" : "hidden md:inline-flex",
-    "h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-strong text-foreground transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40",
+    "h-9 w-9 shrink-0 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-full border border-border-strong text-foreground transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40",
   );
 
   return (
@@ -99,7 +107,7 @@ export function Carousel({
           </p>
           <div className="flex items-center gap-2">
             {count <= DOTS_UP_TO ? (
-              <div className="flex items-center gap-1" data-testid="carousel-dots">
+              <div className="flex items-center" data-testid="carousel-dots">
                 {slides.map((_, i) => {
                   const inView = i >= view.first && i <= view.last;
                   return (
@@ -109,7 +117,7 @@ export function Carousel({
                       onClick={() => goTo(i)}
                       aria-label={t("match.carousel.goTo", { place: i + 1 })}
                       aria-current={inView ? "true" : undefined}
-                      className="tap-y relative flex h-6 w-4 items-center justify-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      className="tap-y relative flex h-6 w-6 items-center justify-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       <span
                         aria-hidden

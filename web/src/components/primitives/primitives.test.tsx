@@ -51,6 +51,15 @@ describe("admin primitives on a touch screen", () => {
   });
 });
 
+describe("the browser's own boxes (UX-481)", () => {
+  test("a checkbox and a radio are painted in the system's green, not in the browser's blue", () => {
+    const css = readFileSync(join(import.meta.dir, "..", "..", "styles.css"), "utf8");
+    expect(css).toMatch(
+      /input\[type="checkbox"\],\s*input\[type="radio"\]\s*\{\s*accent-color:\s*var\(--primary\)/,
+    );
+  });
+});
+
 describe("the red tag on its own tint (UX-324)", () => {
   const css = readFileSync(join(import.meta.dir, "..", "..", "styles.css"), "utf8");
   const tok = rootTokens(css);

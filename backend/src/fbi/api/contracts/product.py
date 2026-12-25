@@ -60,19 +60,41 @@ class PickDecision(Contract):
     price_at: datetime | None
 
 
+class PickArgument(Contract):
+    """UX-431: one sentence of a pick's whole justification, as the chronicle carries its own."""
+
+    es: str
+    en: str
+    refs: list[str] = Field(default_factory=list, description="What it rests on, as in the chronicle's sentences.")
+    side: Literal["for", "against"] = Field(description="Whether it speaks for the pick or says what can go wrong.")
+
+
+class PickArguments(Contract):
+    """UX-431 (láminas P22): everything behind a pick, for the match's page. Written before the match; never changed after kick-off."""
+
+    data_at: datetime | None = Field(default=None, description="The moment of the data it was written with.")
+    sentences: list[PickArgument] = Field(description="Four to six, some 110 words. The first is the card's sentence.")
+
+
 class PickWhy(Contract):
     """IA-270 (C-01, C-18): the pick's short why, from its explanation kept before the match (``fbi.api.services.pick_why``)."""
 
     verdict: Literal["explicable", "en_conflicto", "sin_respaldo"] | None = Field(
         description="The verdict of the kept explanation; null when none was kept for this pick yet.")
-    es: str | None = Field(default=None, description="At most two sentences: the football fact in favour and what weighs against.")
+    es: str | None = Field(default=None, description=(
+        "IA-541: one sentence - the football fact of most weight in the pick's favour. What weighs against is told in `full`."))
     en: str | None = Field(default=None)
     facts: list[str] = Field(default_factory=list, description="The plan's fact ids the sentences rest on.")
-    against: bool = Field(default=False, description="Whether a contrary fact is told.")
+    against: bool = Field(default=False, description="Whether the plan holds a contrary fact (told in `full`, not on the card).")
     no_statistics: bool = Field(default=False, description=(
         "IA-296: the explanation had no usable statistic of the two teams (a document after the cut-off, too few matches, no league "
         "reference). With «sin_respaldo» it means the data are not enough to judge - not that nothing backs the pick - and the rule "
         "«sin porqué no hay pick» does not take it out."))
+    has_full: bool = Field(default=False, exclude_if=lambda v: not v, description=(
+        "UX-431: the pick has a whole justification, and its match tells it. A list carries only this mark."))
+    full: PickArguments | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "UX-431: the whole justification, only in the answer of one match (``GET /picks?fixture_id=``), before and after kick-off. "
+        "Absent until Intelligence writes it."))
 
 
 class PickNews(Contract):
@@ -187,6 +209,8 @@ class StartedPick(Contract):
         "decision while ``FBI_PICKS_SOURCE=intelligence``."))
     status_reason: StatusReason = Field(default="evaluation", description="Why ``user_status`` is the one it is.")
     context_pending: bool = Field(default=False, description="The review of context was not yet applied when it was taken.")
+    why: PickWhy | None = Field(default=None, exclude_if=lambda v: v is None, description=(
+        "UX-431: with FBI_PICK_WHY, the pick's why as it was kept before kick-off."))
     decision: PickDecision | None = Field(default=None, description=(
         "PrediGol Intelligence's last decision before kick-off on this selection, while the board reads it "
         "(``FBI_PICKS_SOURCE=intelligence``); null otherwise. ``p_model``, ``edge`` and ``ev`` are then computed with its "

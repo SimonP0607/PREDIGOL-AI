@@ -28,10 +28,10 @@ export function AnalyticsView({
   const on = latest?.granted === true;
   return (
     <section className="mt-3 space-y-2" data-testid="analytics">
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
+      <h2 className="flex items-center gap-2 text-sm font-semibold">
         <BarChart3 aria-hidden className="h-4 w-4 text-primary" />
         {t("legal.privacy.analytics.title")}
-      </h3>
+      </h2>
       <button
         type="button"
         role="switch"

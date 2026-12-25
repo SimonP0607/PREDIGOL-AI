@@ -4,8 +4,7 @@
     "title": "Ayuda",
     "subtitle": "Respuestas rápidas, el glosario y cómo escribirnos.",
     "searchLabel": "Busca en la ayuda",
-    "searchPlaceholder": "Una palabra: pick, renovar, contraseña…",
-    "clear": "Borrar la búsqueda",
+    "searchPlaceholder": "Por ejemplo: renovar",
     "noResults": "Nada coincide con «{q}». Prueba otra palabra o escríbenos.",
     "results_one": "{count} respuesta",
     "results_other": "{count} respuestas",
@@ -22,9 +21,6 @@
     "more": {
       "title": "Más ayuda",
       "glossary": "Glosario",
-      "glossaryBody": "Cada palabra de PrediGol, con una sola definición.",
-      "tour": "Recorrido de 5 pasos",
-      "tourBody": "Dónde está cada cosa, en un minuto.",
       "responsible": "Juego responsable",
       "responsibleBody": "El riesgo de apostar, las señales de alerta y dónde pedir ayuda.",
       "privacy": "Privacidad y datos",
@@ -53,9 +49,7 @@
     },
     "tickets": {
       "title": "Tus mensajes",
-      "empty": "Todavía no nos has escrito. Lo que nos escribas aparece aquí con nuestra respuesta.",
       "number": "N.º {id}",
-      "open": "Ver mensaje",
       "status": {
         "open": "Esperando respuesta",
         "answered": "Respondido",
@@ -257,8 +251,6 @@
       "hint": "Ver, corregir o borrar tus datos, con su plazo legal",
       "go": "Ir a Privacidad y datos"
     },
-    "chosen": "Sobre: {category}",
-    "change": "Cambiar",
     "textLabel": "Cuéntanos qué pasó",
     "textPlaceholder": "Qué hacías, qué esperabas y qué pasó. Sin contraseñas.",
     "counter": "{count} de {max}",
@@ -465,77 +457,6 @@
     "title": "Novedades",
     "intro": "Lo que cambia en PrediGol, lo más reciente primero. Cuando un cambio nace de lo que nos cuentan los lectores, lo decimos.",
     "fromReaders": "Gracias a los comentarios de los lectores",
-    "go": {
-      "myPicks": "Ir a Mis picks",
-      "matches": "Ver los partidos",
-      "picks": "Ver los picks",
-      "profile": "Ir a tu fútbol",
-      "help": "Ir a Ayuda",
-      "home": "Ir a Inicio",
-      "howItWorks": "Ver cómo funciona"
-    },
-    "items": {
-      "forYou": {
-        "title": "Inicio, primero lo tuyo",
-        "body": "Si sigues ligas, equipos, jugadores o mercados, Inicio empieza por «Para ti»: tus partidos de hoy y sus noticias, tus jugadores, los picks de tus partidos con el motivo («Tu liga», «Mercado que sigues: …») y los resultados de las últimas 48 horas. Debajo sigue PrediGol, igual para todos. Si hoy no hay picks de lo tuyo, lo dice: no rellena el espacio."
-      },
-      "summary": {
-        "title": "El Resumen del partido, primero para entender",
-        "body": "Antes del saque, el Resumen de un partido abre con la lectura y el pronóstico, después los picks publicados y los mejores precios. La forma, la tabla, el cara a cara, el calendario, las bajas y las alineaciones siguen ahí, un toque más abajo, en «Profundizar»."
-      },
-      "compactWhy": {
-        "title": "El porqué de cada pick, en una línea",
-        "body": "Las tarjetas compactas de Inicio y de Picks dicen en una línea la probabilidad que PrediGol le da frente a la del mercado, y los picks del día muestran hasta dos riesgos que anotó la revisión de contexto, cuando esa revisión se puede ver."
-      },
-      "competitions": {
-        "title": "Más competiciones",
-        "body": "PrediGol sigue ahora también las eliminatorias mundialistas de África y Oceanía y la Copa Asiática."
-      },
-      "followMore": {
-        "title": "Sigue también jugadores y mercados",
-        "body": "En Perfil → Tu fútbol, además de ligas y equipos, puedes seguir hasta 20 jugadores y 5 mercados; también con «Seguir» en la ficha de un jugador o en la pestaña Mercados de un partido. Solo ordenan lo que ves: no cambian ningún pick, probabilidad ni cuota."
-      },
-      "keyPoints": {
-        "title": "Puntos clave y «Por qué hay valor»",
-        "body": "Arriba del Resumen de cada partido, hasta cinco puntos clave con lo que PrediGol espera y lo que más pesa. Cuando PrediGol publica un pick de ese partido, «Por qué hay valor» compara su probabilidad y su cuota con las del mercado. Un pick con valor puede perder: no es una promesa de resultado."
-      },
-      "howItWorks": {
-        "title": "Cómo funciona PrediGol",
-        "body": "En Ayuda, una página explica cada parte de la app en una tarjeta, con un ejemplo."
-      },
-      "explain": {
-        "title": "Explícame, la respuesta a tu duda",
-        "body": "En cada partido, en cada pick y en tu parlay hay un botón «Explícame»: elige una pregunta frecuente («¿Por qué no hay pick?», «¿Qué puede salir mal?») y recibe la respuesta con lo que PrediGol ya sabe. Sin IA y sin inventar: si falta un dato, te lo dice."
-      },
-      "feedback": {
-        "title": "Tu opinión, una vez al mes",
-        "body": "De vez en cuando te preguntaremos qué tan útil te resultó PrediGol (como mucho una vez al mes y siempre se puede saltar), y al final de cada análisis y de cada explicación de un pick puedes decir si te sirvió. Lo que cambiemos gracias a esos comentarios lo contaremos aquí."
-      },
-      "myPicks": {
-        "title": "Mis picks, completo",
-        "body": "Todo lo que guardaste, ordenado por día y con filtros; el balance de tus resultados con un aviso cuando todavía son pocos para sacar conclusiones; el valor de tu cuota frente a la de cierre, y la descarga de tus datos en CSV."
-      },
-      "postmatch": {
-        "title": "Postpartido",
-        "body": "Cuando un partido termina, su pestaña Postpartido muestra lo que PrediGol esperaba frente a lo que pasó, cómo terminó cada pick publicado y por qué, y cómo terminó lo que tú guardaste."
-      },
-      "whyPick": {
-        "title": "¿Por qué este pick?",
-        "body": "Cada pick publicado explica sus razones por capas, con la conclusión primero, y dice su estado en palabras."
-      },
-      "football": {
-        "title": "Tu fútbol primero",
-        "body": "Sigue tus ligas y tus equipos: Inicio, Partidos y Picks empiezan por ellos. Puedes cambiarlos cuando quieras desde tu perfil."
-      },
-      "matchCentre": {
-        "title": "Centro de partido y Análisis PrediGol",
-        "body": "Cada partido tiene su resumen, el Análisis PrediGol con los datos que lo sostienen, estadísticas, mercados, alineaciones y noticias con su fuente y su estado. Toca un término para ver qué significa."
-      },
-      "help": {
-        "title": "Ayuda, perfil y la app en tu teléfono",
-        "body": "Un centro de ayuda con preguntas frecuentes y «Reportar un problema» desde cualquier error; un perfil que reúne tu cuenta, privacidad, seguridad y avisos; y PrediGol se puede instalar en el teléfono como una app."
-      }
-    },
     "suggest": {
       "title": "¿Qué te gustaría que cambiara?",
       "body": "Cuéntanoslo: leemos cada sugerencia, y lo que cambie gracias a ellas aparecerá aquí.",
@@ -665,23 +586,17 @@
   },
   "assistant": {
     "title": "Asistente de ayuda",
-    "intro": "Escribe tu duda y te muestro la respuesta de la ayuda que la explica.",
     "label": "Tu pregunta",
-    "placeholder": "Por ejemplo: cómo renuevo mi membresía",
     "ask": "Buscar respuesta",
     "from": {
       "faq": "Preguntas frecuentes",
       "glossary": "Glosario",
       "how": "Cómo funciona PrediGol"
     },
-    "open": "Ver en la ayuda",
-    "still": "¿Sigues igual?",
-    "person": "Hablar con una persona",
     "none": "No encontré una respuesta para «{q}» en la ayuda. Cuéntaselo a una persona: lo que escribiste va en el mensaje.",
     "blocked": "No doy pronósticos ni consejos de apuesta. PrediGol publica sus picks del día en Picks, iguales para todos, y solo cuando encuentra valor.",
     "toPicks": "Ir a Picks",
     "toResponsible": "Juego responsable",
-    "note": "El asistente no es una persona ni genera texto: busca en las respuestas de esta ayuda y te dice de dónde sale cada una.",
     "byline": "Automático · responde con la Ayuda",
     "scope": "Resuelve dudas de la cuenta, la membresía y cómo se lee la app. No da pronósticos ni consejos de apuesta.",
     "write": "Escribe tu duda",

@@ -42,10 +42,10 @@ def body_of(name: str, home: int, away: int) -> dict[str, Any]:
     return body
 
 
-def grade(c: psycopg.Connection, cs: int, level: str = "A") -> None:
+def grade(c: psycopg.Connection, cs: int, level: str = "A", phase: str = "todas") -> None:
     c.execute("INSERT INTO analytics.coverage_cells (competition_season_id, phase_key, datum, n_finished, n_with_data, share, level, "
-              "measured_level, rules_version, measured_at) VALUES (%s, 'todas', 'corners', 40, 40, 1, %s, %s, 'coverage-levels-v1', now())",
-              (cs, level, level))
+              "measured_level, rules_version, measured_at) VALUES (%s, %s, 'corners', 40, 40, 1, %s, %s, 'coverage-levels-v1', now())",
+              (cs, phase, level, level))
 
 
 def league(c: psycopg.Connection, n: int, *, matches: int, level: str | None = "A", start: datetime = START) -> tuple[int, int, list[int]]:
@@ -93,6 +93,31 @@ class FakeProvider:
         assert row is not None
         name = self.answer if isinstance(self.answer, str) else self.answer.get(params["fixture"], "typical")
         return Raw(body_of(name, int(row[1]), int(row[2])), self.calls + 1000 * int(params["fixture"]))
+
+
+class Empty(FakeProvider):
+    """Answers every match with nothing: a match whose halves the provider does not give."""
+
+    async def fetch_raw(self, endpoint: str, params: dict[str, Any]) -> Raw:
+        self.calls += 1
+        self.params.append(dict(params))
+        return Raw({"response": []}, self.calls + 1000 * int(params["fixture"]))
+
+
+def asked(c: psycopg.Connection, fids: list[int], *, empty: int = 0) -> None:
+    """The matches as already asked: the first ``empty`` came back with nothing, the others with corners and fouls in both halves."""
+    for n, fid in enumerate(fids):
+        got = [] if n < empty else ["corners", "fouls"]
+        c.execute("INSERT INTO core.fixture_period_asks (fixture_id, channel, asked_at, outcome, filled, sums_ok, sums_off) "
+                  "VALUES (%s, 'backfill', %s, %s, %s, %s, '{}')", (fid, NOW - timedelta(days=30), "with_halves" if got else "empty", got, got))
+    c.commit()
+
+
+def add_season(c: psycopg.Connection, comp: int, year: int, *, matches: int, start: datetime) -> tuple[int, list[int]]:
+    cs, h = season(c, comp, year), payload(c)
+    fids = [match(c, cs, start + timedelta(minutes=k), h=h) for k in range(matches)]
+    c.commit()
+    return cs, fids
 
 
 @pytest.fixture(autouse=True)
@@ -153,6 +178,27 @@ async def test_a_match_is_asked_only_once_settled_and_only_in_a_graded_competiti
 
 
 @pytest.mark.asyncio
+async def test_a_match_of_a_cup_goes_by_its_own_phase(conn: psycopg.Connection) -> None:
+    """The qualifying rounds leave the season of the Champions League in C; its league phase is A, and its matches are asked (BE-148). A cup whose
+    season is A or B is asked whole, and one whose phases are all C or D, not at all."""
+    c = conn
+    labels = ("2nd Qualifying Round", "League Stage - 5", "League Stage - 6", "Friendly International")
+    cups = {}
+    for n, (whole, phases) in enumerate((("C", {"previa": "D", "liga_o_grupos": "A"}), ("B", {"previa": "D", "liga_o_grupos": "A"}), ("D", {"previa": "D", "liga_o_grupos": "C"}))):
+        _, cs, fids = league(c, 60 + n, matches=len(labels), level=whole)
+        for fid, label in zip(fids, labels, strict=True):
+            c.execute("UPDATE core.fixtures SET round = %s WHERE id = %s", (label, fid))
+        for phase, level in phases.items():
+            grade(c, cs, level, phase)
+        cups[whole] = fids
+    c.commit()
+    assert ps.matches_by_phase(c) == cups["C"][1:3]
+    report = await ps.refresh_period_stats(c, FakeProvider(c), at=NOW)
+    done = {int(r[0]) for r in c.execute("SELECT fixture_id FROM core.fixture_period_asks").fetchall()}
+    assert done == {*cups["C"][1:3], *cups["B"]} and report.requests == 6
+
+
+@pytest.mark.asyncio
 async def test_a_season_the_matrix_has_not_graded_follows_its_competition(conn: psycopg.Connection) -> None:
     """The matrix keeps the last two seasons: an older season of a competition graded A or B is asked; one of a competition never graded is not."""
     c = conn
@@ -170,21 +216,15 @@ async def test_a_season_the_matrix_has_not_graded_follows_its_competition(conn: 
 async def test_a_competition_with_no_statistic_built_is_closed_after_five(conn: psycopg.Connection) -> None:
     """Five matches asked, none with halves: the competition has a decision and nothing built, so the sixth is not asked."""
     c = conn
-    _, _, fids = league(c, 10, matches=8)
-    empty: dict[str, Any] = {"response": []}
-
-    class Empty(FakeProvider):
-        async def fetch_raw(self, endpoint: str, params: dict[str, Any]) -> Raw:
-            self.calls += 1
-            return Raw(empty, self.calls)
-
+    _, cs, _ = league(c, 10, matches=8)
     fake = Empty(c)
     report = await ps.refresh_period_stats(c, fake, at=NOW)
     assert fake.calls == rules.MIN_SAMPLE and report.empty == 5 and report.skipped_closed == 3
     assert count(c, "SELECT count(*) FROM core.fixture_team_stats_period") == 0, "an answer with no half writes no row"
     assert count(c, "SELECT count(*) FROM core.fixture_period_asks WHERE outcome = 'empty'") == 5
-    assert ps.competition_state(c)[one(c, "SELECT competition_id FROM core.competition_seasons cs JOIN core.fixtures f "
-                                         "ON f.competition_season_id = cs.id WHERE f.id = %s", (fids[0],))].gate() == "closed"
+    states = ps.season_state(c)
+    assert states[cs].gate() == "closed" and ps.closed_seasons(states) == [cs]
+    assert (await ps.refresh_period_stats(c, fake, at=NOW + timedelta(minutes=30))).requests == 0, "closed: not asked again"
 
 
 @pytest.mark.asyncio
@@ -194,8 +234,91 @@ async def test_a_competition_that_builds_stays_open(conn: psycopg.Connection) ->
     fake = FakeProvider(c)
     report = await ps.refresh_period_stats(c, fake, at=NOW)
     assert report.requests == 8 and report.with_halves == 8
-    state = next(iter(ps.competition_state(c).values()))
+    state = next(iter(ps.season_state(c).values()))
     assert state.asked == 8 and state.gate() == "build" and "corners" in ps.stats_built(state) and "fouls" in ps.stats_built(state)
+
+
+@pytest.mark.asyncio
+async def test_a_season_the_provider_has_no_halves_of_does_not_close_the_others(conn: psycopg.Connection) -> None:
+    """BE-143, La Liga as it was on 24-dic-2026: 101 matches of the season 2023 with nothing, 380 of 380 in 2025. Over all of them 79 % carry the
+    halves, and the competition was closed: the matches played since 6-dic were never asked. Season by season, only 2023 is closed."""
+    c = conn
+    comp, cs, fids = league(c, 30, matches=3)
+    old, first_half_of_2024 = add_season(c, comp, 2023, matches=12, start=datetime(2024, 2, 1, tzinfo=UTC))
+    built, year_before = add_season(c, comp, 2025, matches=20, start=datetime(2025, 9, 1, tzinfo=UTC))
+    asked(c, first_half_of_2024, empty=12)
+    asked(c, year_before)
+    states = ps.season_state(c)
+    assert (states[old].gate(), states[built].gate()) == ("closed", "build") and ps.closed_seasons(states) == [old]
+    fake = FakeProvider(c)
+    report = await ps.refresh_period_stats(c, fake, at=NOW)
+    assert report.requests == report.with_halves == 3, "the matches of this season are asked"
+    after = ps.season_state(c)
+    assert after[cs].asked == 3 and after[cs].before is after[built], "2025 decides until this season has five"
+    late = match(c, old, datetime(2024, 5, 1, tzinfo=UTC), h=payload(c))
+    c.commit()
+    left = ps.targets(c, since=ps.FILL_SINCE, until=NOW - ps.SETTLE, limit=50, newest_first=True, skip=ps.closed_seasons(after))
+    assert late not in [t.fixture_id for t in left], "the fill does not ask the season that has none"
+    assert fids and count(c, "SELECT count(*) FROM core.fixture_period_asks WHERE fixture_id = ANY(%s)", fids) == 3
+
+
+@pytest.mark.asyncio
+async def test_a_bad_answer_in_the_first_five_of_a_season_does_not_close_a_league_that_had_them(conn: psycopg.Connection) -> None:
+    """The season before built the halves: the new one is asked until ``CLOSE_SAMPLE`` of its own say the provider stopped giving them."""
+    c = conn
+    comp, cs, fids = league(c, 31, matches=8)
+    before, year_before = add_season(c, comp, 2025, matches=20, start=datetime(2025, 9, 1, tzinfo=UTC))
+    asked(c, year_before)
+    asked(c, fids[:5], empty=1)
+    state = ps.season_state(c)[cs]
+    assert state.asked == 5 and ps.stats_built(state) == [] and state.gate() == "probation", "4 of 5: nothing built, and still asked"
+    fake = FakeProvider(c)
+    assert (await ps.refresh_period_stats(c, fake, at=NOW)).requests == 3
+    # without halves the year before, five of its own with four bad answers close it
+    c.execute("UPDATE core.fixture_period_asks SET filled = '{}', outcome = 'empty' WHERE fixture_id = ANY(%s)", ([*year_before, *fids[:4]],))
+    c.execute("DELETE FROM core.fixture_period_asks WHERE fixture_id = ANY(%s)", (fids[5:],))
+    c.commit()
+    states = ps.season_state(c)
+    assert ps.closed_seasons(states) == sorted([before, cs])
+
+
+@pytest.mark.asyncio
+async def test_a_cup_its_qualifying_rounds_closed_is_still_asked_by_phase(conn: psycopg.Connection) -> None:
+    """BE-149, the qualification of the Africa Cup as it was on 25-dic-2026: 95 of 106 with the halves, closed as a whole by its first round; its
+    group stage, 95 of 96. What is left of the group stage is asked, what is left of the first round is not."""
+    c = conn
+    _, cs, fids = league(c, 63, matches=40)
+    labels = ["1st Qualifying Round"] * 12 + ["Group Stage - 1"] * 28
+    for fid, label in zip(fids, labels, strict=True):
+        c.execute("UPDATE core.fixtures SET round = %s WHERE id = %s", (label, fid))
+    asked(c, fids[:10], empty=10)
+    asked(c, fids[12:32], empty=1)
+    states = ps.season_state(c)
+    state = states[cs]
+    assert state.asked == 30 and state.gate() == "closed" and ps.stats_built(state) == []
+    assert {p: (s.asked, s.gate()) for p, s in state.phases.items()} == {"previa": (10, "closed"), "liga_o_grupos": (20, "build")}
+    assert ps.closed_seasons(states) == [], "one of its phases is open"
+    assert ps.left_alone(states) == {"skip": [], "leave": sorted(fids[10:12])}
+    fake = FakeProvider(c)
+    report = await ps.refresh_period_stats(c, fake, at=NOW)
+    done = {int(r[0]) for r in c.execute("SELECT fixture_id FROM core.fixture_period_asks").fetchall()}
+    assert report.requests == fake.calls == 8 and done == {*fids[:10], *fids[12:]}, "the two matches left of the first round are not asked"
+    # with the group stage as bad as the first round, the season is left alone whole
+    c.execute("UPDATE core.fixture_period_asks SET filled = '{}', outcome = 'empty' WHERE fixture_id = ANY(%s)", (fids[12:],))
+    c.commit()
+    assert ps.left_alone(ps.season_state(c)) == {"skip": [cs], "leave": []}
+
+
+@pytest.mark.asyncio
+async def test_a_season_that_stops_giving_the_halves_is_closed_at_thirty(conn: psycopg.Connection) -> None:
+    c = conn
+    comp, cs, _ = league(c, 32, matches=rules.CLOSE_SAMPLE + 6)
+    _, year_before = add_season(c, comp, 2025, matches=20, start=datetime(2025, 9, 1, tzinfo=UTC))
+    asked(c, year_before)
+    fake = Empty(c)
+    report = await ps.refresh_period_stats(c, fake, at=NOW)
+    assert fake.calls == rules.CLOSE_SAMPLE and report.skipped_closed == 6
+    assert ps.closed_seasons(ps.season_state(c)) == [cs]
 
 
 @pytest.mark.asyncio

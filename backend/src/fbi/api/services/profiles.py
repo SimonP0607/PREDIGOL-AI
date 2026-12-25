@@ -81,12 +81,14 @@ from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one, fetch_value
 from fbi.api.repositories import center as center_repo
 from fbi.api.repositories import profiles as q
+from fbi.api.services.player_matches import season_firsts
 from fbi.api.switches import profiles_on
 from fbi.competitions import standing_order
 from fbi.competitions.rules import NotCoded, rules_for
 from fbi.core.clock import now
 from fbi.people import availability as av
 from fbi.people import call_ups, caps, per90
+from fbi.people import player_sheet as ps
 from fbi.people.current_coach_store import current_coach
 
 FORM_MATCHES: Final = 5
@@ -483,6 +485,23 @@ def _season_lines(rows: Sequence[Row]) -> list[PlayerSeasonLine]:
     return out
 
 
+SHEET_COUNTS: Final = ("goals", "assists", "shots_total", "shots_on", "fouls_committed", "yellow_cards", "red_cards", "saves")
+"""The counters of ``PLAYER_LINES``."""
+
+
+def as_measured(conn: Conn, rows: Sequence[Row]) -> list[Row]:
+    """His sheets with the provider's NULL read by the rule of every page of his (``fbi.people.player_sheet``, BE-125): a 0 on a sheet with
+    detail, from the first match of the season with that counter; not measured otherwise. Without it a rate per 90 counts the minutes of the
+    matches in which he did the thing and not those of the rest, and comes out too high (BE-130)."""
+    out: list[Row] = []
+    for r in rows:
+        if r["detailed"] and any(r[c] is None for c in SHEET_COUNTS):
+            sheet = ps.SideSheet(int(r["fixture_id"]), str(r["team_side"]), r["kickoff_at"], {c: r[c] for c in SHEET_COUNTS})
+            r = {**r, **dict.fromkeys(ps.zeros(sheet, {(sheet.fixture_id, sheet.team_side)}, season_firsts(conn, int(r["cs_id"]))), 0)}
+        out.append(r)
+    return out
+
+
 def per90_block(rows: Sequence[Row], *, goalkeeper: bool) -> Per90:
     lines = [per90.Line(int(r["minutes"]), {m: r[per90.COLUMN[m]] for m in per90.METRICS}) for r in rows]
     metrics = [m for m in per90.METRICS if m != "saves" or goalkeeper]
@@ -527,7 +546,7 @@ def build_player(conn: Conn, player_id: int, *, at: datetime | None = None) -> P
         national_team=(EntityRef(id=int(p["national_team_id"]), name=str(p["national_team"]))
                        if p["national_team_id"] is not None else _missing("sin_datos")),
         shirt_number=_or(shirt), photo=Photo())
-    rows = fetch_all(conn, q.PLAYER_LINES, {"pid": pid, "now": moment, "since": moment - timedelta(days=per90.WINDOW_DAYS)})
+    rows = as_measured(conn, fetch_all(conn, q.PLAYER_LINES, {"pid": pid, "now": moment, "since": moment - timedelta(days=per90.WINDOW_DAYS)}))
     next_rows = (fetch_all(conn, q.UPCOMING, {"id": int(p["team_id"]), "now": moment, "limit": 1})
                  if p["team_id"] is not None else [])
     next_row = next_rows[0] if next_rows else None

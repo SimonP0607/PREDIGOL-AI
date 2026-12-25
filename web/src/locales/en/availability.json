@@ -180,6 +180,8 @@
       "provisional": "provisional",
       "data": "Data",
       "markets": "Markets",
+      "halves": "Statistics by half: {pct}% of the matches asked since 2024 bring them ({n} of {asked}).",
+      "halvesNone": "Statistics by half: not asked. They are asked only where corners are at level A or B.",
       "note": "This matrix is not edited by hand: it is recomputed every night. A threshold or a rule changes in `coverage-levels-v1` with its PR."
     },
     "changes": {

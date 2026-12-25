@@ -8,6 +8,7 @@ import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Download, FileText, Loader2, MessageSquare } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { v1 } from "@/lib/api/v1/client";
 import type {
@@ -26,12 +27,10 @@ import { latestOf, shownPurposes } from "./consents";
 import { fieldVariants } from "@/components/ui/field";
 
 const INPUT = cn(fieldVariants({ size: "sm" }), "mt-1");
-const BUTTON =
-  "tap-y relative inline-flex h-9 items-center gap-2 rounded-md px-4 text-sm font-semibold disabled:opacity-50 pointer-coarse:h-11";
 const KINDS: readonly PrivacyRequestKind[] = ["privacy_query", "privacy_claim", "privacy_deletion"];
 
 function Subtitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="mb-2 mt-1 text-sm font-semibold">{children}</h3>;
+  return <h2 className="mb-2 mt-1 text-sm font-semibold">{children}</h2>;
 }
 
 export function ConsentRow({
@@ -81,14 +80,14 @@ export function ConsentRow({
                 disabled={busy}
                 data-testid="privacy-withdraw-confirm"
                 onClick={() => void onDecide(false).then(() => setConfirming(false))}
-                className={cn(BUTTON, "bg-negative text-negative-foreground")}
+                className={buttonVariants({ variant: "danger", size: "sm" })}
               >
                 {t("legal.privacy.withdrawYes")}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirming(false)}
-                className={cn(BUTTON, "border border-border-strong font-medium")}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
               >
                 {t("legal.privacy.cancel")}
               </button>
@@ -99,7 +98,7 @@ export function ConsentRow({
             type="button"
             data-testid="privacy-withdraw"
             onClick={() => setConfirming(true)}
-            className={cn(BUTTON, "border border-negative/40 font-medium text-negative")}
+            className={buttonVariants({ variant: "danger", size: "sm" })}
           >
             {t("legal.privacy.withdraw")}
           </button>
@@ -112,7 +111,7 @@ export function ConsentRow({
           disabled={busy}
           data-testid="privacy-regrant"
           onClick={() => void onDecide(true)}
-          className={cn(BUTTON, "border border-border-strong font-medium")}
+          className={buttonVariants({ variant: "secondary", size: "sm" })}
         >
           {t("legal.privacy.regrant")}
         </button>
@@ -303,7 +302,7 @@ function ExportSection() {
               type="submit"
               disabled={busy || !password || (needsCode && code.length < 6)}
               data-testid="privacy-export-confirm"
-              className={cn(BUTTON, "bg-primary text-primary-foreground")}
+              className={buttonVariants({ variant: "primary", size: "sm" })}
             >
               {busy ? (
                 <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
@@ -315,7 +314,7 @@ function ExportSection() {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className={cn(BUTTON, "border border-border-strong font-medium")}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               {t("legal.privacy.cancel")}
             </button>
@@ -329,7 +328,7 @@ function ExportSection() {
             setOpen(true);
             setMessage(null);
           }}
-          className={cn(BUTTON, "border border-border-strong font-medium")}
+          className={buttonVariants({ variant: "secondary", size: "sm" })}
         >
           <Download aria-hidden className="h-4 w-4" />
           {t("legal.privacy.exportButton")}
@@ -487,12 +486,7 @@ function RequestsSection() {
           type="submit"
           data-testid="privacy-send"
           disabled={busy || !message.trim() || (deletion && !password)}
-          className={cn(
-            BUTTON,
-            deletion
-              ? "bg-negative text-negative-foreground"
-              : "bg-primary text-primary-foreground",
-          )}
+          className={buttonVariants({ variant: deletion ? "danger" : "primary", size: "sm" })}
         >
           {busy ? (
             <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
@@ -517,7 +511,7 @@ function RequestsSection() {
 
 export function PrivacyPanel() {
   return (
-    <div className="space-y-6" data-testid="privacy-panel">
+    <div className="settles space-y-6" data-testid="privacy-panel">
       <p className="text-xs text-muted-foreground">{t("legal.privacy.help")}</p>
       <ConsentsSection />
       <ExportSection />
@@ -530,7 +524,7 @@ export function PrivacyPanel() {
               <Link
                 to="/legal/$doc"
                 params={{ doc: legalPath(d).slice("/legal/".length) }}
-                className="tap-y relative inline-flex items-center gap-1.5 rounded-md border border-border-strong px-3 py-1.5 text-xs hover:bg-elevated"
+                className={buttonVariants({ variant: "secondary", size: "xs", wrap: true })}
               >
                 <FileText aria-hidden className="h-3.5 w-3.5" />
                 {t(`legal.doc.${d}`)}

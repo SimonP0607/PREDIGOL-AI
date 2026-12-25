@@ -23,7 +23,7 @@ import pytest
 from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
 
-from fbi.ai import user_budget
+from fbi.ai import market_form, user_budget
 from fbi.ai.config import AiSettings, TierModel
 from fbi.ai.providers.base import JsonRequest, LlmResult, LlmUsage, ProviderError
 from fbi.ai.usage import budget, shared
@@ -985,26 +985,29 @@ def test_a_competition_the_provider_gives_no_absences_of_has_no_report_ia533(
 
 def test_the_markets_to_watch_are_a_paragraph_only_with_their_switch_ia535(
         db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
-    """IA-535: what the two sides' last ten matches have in common in a market's own terms is a fact of the story no model is sent;
-    with ``FBI_NARRATIVE_MARKETS`` off - as it is until the owner approves the sample - the chronicle is the one of before. On, the
-    chronicle a reader was shown is judged again at the job's next run and gains the paragraph, before the risks, with no call; the
-    API serves it; and off again, it goes."""
+    """IA-535, IA-538: in how many of each side's last matches a market went one way, and what is usual in the match's competition,
+    are facts of the story no model is sent; with ``FBI_NARRATIVE_MARKETS`` off the chronicle is the one of before. On, the chronicle a
+    reader was shown is judged again at the job's next run and gains the paragraph, before the risks, with no call; the API serves it.
+    IA-539: told as an argument - each count with its reading, what followed with what it is worth."""
     fid, _, ids = match(db, world, seed)
     row = db.execute("SELECT content->'dossier' FROM ai.match_packets WHERE fixture_id = %s ORDER BY as_of DESC, id DESC LIMIT 1", (fid,)).fetchone()
     assert row is not None
     teams = {side: {**row[0]["teams"][side], "all": {**row[0]["teams"][side]["all"], "n": 10, "over_2_5": 8 if side == "home" else 7,
                                                      "btts": 5}} for side in ("home", "away")}
-    newer_packet(db, fid, 5, dossier={**row[0], "teams": teams})
-    counted = market_patterns.PatternsFile.model_validate({
-        "version": "market-patterns/1", "measured_on": (AT - timedelta(days=30)).date(), "since": "2024-07-01",
-        "goals": {"every": {"matches": 80000, "positive": 41600}, "many": {"matches": 6000, "positive": 3720}, "few": {"matches": 4000, "positive": 1560}},
-        "btts": {"every": {"matches": 80000, "positive": 42400}, "many": {"matches": 5000, "positive": 2950}, "few": {"matches": 2400, "positive": 1080}}})
+    newer_packet(db, fid, 4, dossier={**row[0], "teams": teams})
+    before = un.build_input(db, fid, at=RUN_AT)
+    assert not isinstance(before, str) and not [f for f in before.facts if f.ref.startswith("P:markets")], \
+        "a packet built before it said what is usual in its competition: nothing of the markets until the next one"
+    newer_packet(db, fid, 5, dossier={**row[0], "teams": teams},
+                 market_form={"v": market_form.VERSION, "days": 365, "league": {"n": 310, "over_2_5": 177, "btts": 155}})
+    counted = market_patterns.load().model_copy(update={"measured_on": (AT - timedelta(days=30)).date()})  # counted a month before
     monkeypatch.setattr(market_patterns, "load", lambda path=market_patterns.PATTERNS_FILE: counted)
     monkeypatch.delenv(reading_service.MARKETS_SWITCH, raising=False)
     inp = un.build_input(db, fid, at=RUN_AT)
     assert not isinstance(inp, str)
-    assert [(f.ref, f.params["way"], f.params["home"], f.params["away"]) for f in inp.facts if f.code == story_service.MARKET_CODE] == [
-        ("P:markets.goals", "many", 8, 7)], "a fact of the story, whatever the switch says"
+    assert [(f.ref, f.params.get("way"), f.params["home"], f.params["away"], f.params["level"]) for f in inp.facts
+            if f.code == story_service.MARKET_CODE] == [("P:markets.goals", "many", 8, 7, 55), ("P:markets.btts", None, 5, 5, 50)], \
+        "facts of the story, whatever the switch says"
     assert run(db, Model(answer(ids))).counts["ok"] == 1
     off = narrative(db, monkeypatch, fid, mode="on")
     assert off is not None and [s["key"] for s in off["es"]] == ["summary", "home", "away", "h2h", "risks"], "off: the chronicle of before"
@@ -1017,13 +1020,20 @@ def test_the_markets_to_watch_are_a_paragraph_only_with_their_switch_ia535(
     shown = narrative(db, monkeypatch, fid, mode="on")
     assert shown is not None and [s["key"] for s in shown["es"]] == ["summary", "home", "away", "h2h", "markets", "risks"]
     assert [s["key"] for s in shown["en"]] == [s["key"] for s in shown["es"]]
-    assert [x["text"] for x in shown["es"][4]["sentences"]] == [
-        "En 8 de los últimos 10 partidos de Manchester United y en 7 de los últimos 10 de Liverpool hubo más de 2,5 goles.",
-        "Desde julio de 2024, en los partidos cuyos dos equipos llegaban así, hubo más de 2,5 goles 62 de cada 100 veces (6.000 partidos); en un "
-        "partido cualquiera, 52 de cada 100.",
-        "Son recuentos de partidos ya jugados, de cualquier competición y a los 90 minutos: no son un pronóstico de PrediGol ni dicen que una "
-        "cuota tenga valor."]
-    assert all(x["refs"] == ["P:markets.goals"] for x in shown["es"][4]["sentences"])
+    texts = [x["text"] for x in shown["es"][4]["sentences"]]
+    opening, _, counts = texts[0].partition(": ")  # IA-539: how it opens and what it calls a match go by the match (``un._variant``)
+    assert opening in un._MARKET_LEAD[("goals", "many")][0]
+    assert counts.replace(" compromisos ", " partidos ").replace(" encuentros ", " partidos ") == (
+        "hubo más de 2,5 goles en 8 de los últimos 10 partidos de Manchester United y en 7 de los últimos 10 de Liverpool, por encima de lo "
+        "habitual en su competición (57 de cada 100 en el último año).")
+    assert texts[1:] == [
+        "En competiciones donde eso es igual de frecuente, cuando dos equipos llegaron así hubo más de 2,5 goles en 62 de cada 100 partidos "
+        "(1.878 desde julio de 2024), por 57 en general: el antecedente acompaña, pero no decide el partido.",
+        "En el ambos marcan no hay un patrón claro: marcaron los dos equipos en 5 de los 10 de Manchester United y en 5 de los 10 de "
+        "Liverpool (en su competición, 50 de cada 100).",
+        "Son partidos ya jugados, a 90 minutos: una guía para mirar el partido, no un pronóstico ni un juicio sobre la cuota."]
+    assert [x["refs"] for x in shown["es"][4]["sentences"]] == [["P:markets.goals"], ["P:markets.goals"], ["P:markets.btts"],
+                                                               ["P:markets.goals", "P:markets.btts"]]
     assert [s["sentences"] for s in shown["es"] if s["key"] != "markets"] == [s["sentences"] for s in off["es"]], "nothing else moves"
     assert count(db, "ai.user_usage") == spent, "no call, nothing paid"
     assert run(db, Model(), later=3 * turn).counts == {"due": 0}, "judged again, it stands"
@@ -1036,6 +1046,137 @@ def test_the_markets_to_watch_are_a_paragraph_only_with_their_switch_ia535(
     db.execute("ALTER TABLE ai.user_narratives ENABLE TRIGGER USER")
     kept = narrative(db, monkeypatch, fid, mode="on")
     assert kept is not None and [s["key"] for s in kept["es"]] == ["summary", "home", "away", "h2h", "markets", "risks"]
+
+
+def test_a_chronicle_closes_with_what_may_be_expected_only_with_its_switch_ia546(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-546: the calibrated forecast a reader sees on the page is no fact of the story and no model is sent it; with
+    ``FBI_NARRATIVE_OUTLOOK`` off the chronicle is the one of before. On, the chronicle a reader was shown is judged again at the job's
+    next run and gains the paragraph, before the risks, with no call; a forecast that moves is told again, with no call either; a
+    forecast that is not calibrated is not told at all."""
+    from tests.integration.test_match_forecast import SHEET
+
+    fid, _, ids = match(db, world, seed)
+    monkeypatch.delenv(reading_service.OUTLOOK_SWITCH, raising=False)
+    monkeypatch.delenv(reading_service.MARKETS_SWITCH, raising=False)
+    monkeypatch.setenv(forecast_service.USERS_SWITCH, "1")
+    plain = un.build_input(db, fid, at=RUN_AT)
+    assert not isinstance(plain, str) and plain.forecast == (), "the model's own numbers, not calibrated: a reader is not shown them (IA-394)"
+    for (market, line), probs in SHEET.items():  # a champion calibrator that leaves the figures as they are, and the market's price
+        world.champion(market, "dixon_coles", "logit2", {"a": 0.0, "b": 0.5, "c": 0.5})
+        world.consensus(fid, market, line, probs, as_of=AT - timedelta(minutes=40))
+    world.write(fid, AT + timedelta(minutes=5))
+    inp = un.build_input(db, fid, at=RUN_AT)
+    assert not isinstance(inp, str)
+    assert [(x.market, x.outcome, round(x.probability, 2), x.line) for x in inp.forecast] == [
+        ("1X2", "home", 0.5, None), ("OU", "over", 0.62, 2.5), ("BTTS", "yes", 0.57, None)]
+    assert inp.hash == plain.hash and inp.told == plain.told, "no part of the chronicle's identity, nothing a model is sent"
+    assert run(db, Model(answer(ids))).counts["ok"] == 1
+    off = narrative(db, monkeypatch, fid, mode="on")
+    assert off is not None and [s["key"] for s in off["es"]] == ["summary", "home", "away", "h2h", "risks"], "off: the chronicle of before"
+    spent, turn = count(db, "ai.user_usage"), timedelta(minutes=10)
+    assert run(db, Model(), later=turn).counts == {"due": 0}
+
+    monkeypatch.setenv(reading_service.OUTLOOK_SWITCH, "on")
+    again = run(db, Model(), later=2 * turn)  # a model with no answer: asking it would fail the match
+    assert again.counts["rechecked"] == 1 and again.counts["errors"] == 0 and again.cost_usd == 0, again.counts
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and [s["key"] for s in shown["es"]] == ["summary", "home", "away", "h2h", "outlook", "risks"]
+    assert [s["key"] for s in shown["en"]] == [s["key"] for s in shown["es"]]
+    closing = shown["es"][4]["sentences"]
+    texts = [x["text"] for x in closing]
+    assert any(texts[0] == es.format(what="la victoria de Manchester United", times="unas 5 de cada 10 veces")
+               for es, _ in un._OUTLOOK_RESULT["lean"]), texts[0]
+    assert any(texts[1] == es.format(kind="un partido con goles", what="se superan los 2,5 goles", times="algo más de 6 de cada 10 veces")
+               for es, _ in un._OUTLOOK_GOALS["clear"]), texts[1]
+    assert any(texts[2] == es.format(what="que marquen los dos equipos", times="casi 6 de cada 10 veces") for es, _ in un._OUTLOOK_BOTH["lean"])
+    assert texts[3] in [es for es, _ in un.OUTLOOK_NOT_SURE] and len(texts) == 4
+    assert [x["refs"] for x in closing] == [["P:forecast.1X2"], ["P:forecast.OU"], ["P:forecast.BTTS"],
+                                           ["P:forecast.1X2", "P:forecast.BTTS", "P:forecast.OU"]]
+    assert [s["sentences"] for s in shown["es"] if s["key"] != "outlook"] == [s["sentences"] for s in off["es"]], "nothing else moves"
+    assert count(db, "ai.user_usage") == spent, "no call, nothing paid"
+    assert run(db, Model(), later=3 * turn).counts == {"due": 0}, "judged again, it stands"
+
+    # the forecast moves (the goals model now sees few goals): the same chronicle is told again, with no call
+    for model in ("poisson", "dixon_coles"):
+        world.predict_all(fid, model, shift=-0.25, only=("OU",), cutoff=AT + timedelta(minutes=50))
+    world.consensus(fid, "OU", "2.5", {"Over": 0.37, "Under": 0.63}, as_of=AT + timedelta(minutes=55))
+    world.write(fid, AT + timedelta(minutes=58))
+    moved = run(db, Model(), later=4 * turn)
+    assert moved.counts["rechecked"] == 1 and moved.cost_usd == 0 and count(db, "ai.user_usage") == spent, moved.counts
+    after = narrative(db, monkeypatch, fid, mode="on")
+    assert after is not None
+    goals = after["es"][4]["sentences"][1]["text"]
+    assert "un partido de pocos goles" in goals and "no se superan los 2,5 goles" in goals, goals
+    memo: dict[int, tuple[int, int, str]] = {}
+    assert un.recheck_shown(db, at=RUN_AT + 5 * turn, memo=memo) == {} and memo[fid][2] != "", "found standing, with its forecast's moment"
+    assert un.recheck_shown(db, at=RUN_AT + 5 * turn, memo=memo) == {}
+    monkeypatch.delenv(reading_service.OUTLOOK_SWITCH)
+    assert un.recheck_shown(db, at=RUN_AT + 5 * turn, memo={})["rechecked"] == 1, "off again: the paragraph goes at the next look"
+    gone = narrative(db, monkeypatch, fid, mode="on")
+    assert gone is not None and [s["key"] for s in gone["es"]] == ["summary", "home", "away", "h2h", "risks"]
+
+
+def test_the_voice_writes_the_chronicle_of_before_again_once_and_judges_its_own_as_what_it_is_ia540(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-540: with ``FBI_NARRATIVE_VOICE`` on, a match whose chronicle was written as before is written again at its turn, once, with
+    the voice's instruction and the voice's input (three results a side, a side's goals as totals, no expected goals); its row says it
+    was written in the voice, and from then on it is judged again as what it is - the chances the code tells of each side included."""
+    import json
+
+    fid, _, ids = match(db, world, seed)
+    row = db.execute("SELECT content->'dossier', content->'stats' FROM ai.match_packets WHERE fixture_id = %s ORDER BY as_of DESC, id DESC "
+                     "LIMIT 1", (fid,)).fetchone()
+    assert row is not None
+    teams = {side: {**row[0]["teams"][side], "all": {**row[0]["teams"][side]["all"], "xg_for": 1.73 if side == "home" else 1.4,
+                                                     "xg_against": 1.23 if side == "home" else 1.5}} for side in ("home", "away")}
+    newer_packet(db, fid, 4, dossier={**row[0], "teams": teams}, stats={side: {"n": 10, "n_xg": 10} for side in ("home", "away")})
+    monkeypatch.delenv(reading_service.VOICE_SWITCH, raising=False)
+    monkeypatch.delenv(reading_service.MARKETS_SWITCH, raising=False)
+    plain = un.build_input(db, fid, at=RUN_AT)
+    assert not isinstance(plain, str) and {f.params["side"] for f in plain.facts if f.code == "xg"} == {"home", "away"}
+    first = Model(answer(ids))
+    assert run(db, first).counts["ok"] == 1 and first.asked[0].system == un.SYSTEM
+    before = narrative(db, monkeypatch, fid, mode="on")
+    assert before is not None and "genera más de lo que concede" not in str(before)
+    stored = db.execute("SELECT content FROM ai.user_narratives WHERE fixture_id = %s ORDER BY id DESC LIMIT 1", (fid,)).fetchone()
+    assert stored is not None and un.VOICE_MARK not in stored[0]
+
+    monkeypatch.setenv(reading_service.VOICE_SWITCH, "on")
+    assert run(db, Model(), later=timedelta(minutes=10)).counts == {"due": 0}, "not its turn yet: the chronicle of before is shown"
+    turn = un.RECHECK_AFTER + timedelta(minutes=1)
+    model = Model(answer(ids))
+    report = run(db, model, later=turn)
+    assert report.counts["ok"] == 1 and report.counts["errors"] == 0 and len(model.asked) == 1, report.counts
+    asked = model.asked[0]
+    assert asked.system == un.SYSTEM_VOICE and "WORDS OF FOOTBALL" in asked.system
+    sent = json.loads(asked.user)
+    codes = [f["code"] for f in sent["facts"]]
+    assert "xg" not in codes and sent["limits"]["summary"] == 1
+    assert max(int(f["ref"].rsplit(".", 1)[1]) for f in sent["facts"] if f["code"] == "result") <= un.VOICE_RESULTS
+    intro = next(f for f in sent["facts"] if f["code"] == "match_intro")
+    assert intro["params"]["lead_opening"] == un._VOICE_OPENINGS[fid % 3]
+    form = next(f for f in sent["facts"] if f["code"] == "form")
+    assert "ppg" not in form["params"]
+    newest = db.execute("SELECT content, reading_hash FROM ai.user_narratives WHERE fixture_id = %s ORDER BY id DESC LIMIT 1", (fid,)).fetchone()
+    assert newest is not None and newest[0][un.VOICE_MARK] == un.VOICE and newest[1] == plain.story_hash, "the same story, told in the voice"
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None
+    home = next(sec for sec in shown["es"] if sec["key"] == "home")
+    assert any(x["text"].startswith("Manchester United genera más de lo que concede: crea ocasiones para 1,73 goles por partido")
+               for x in home["sentences"]), "what the side creates and allows, told by the code in plain words"
+    away = next(sec for sec in shown["en"] if sec["key"] == "away")
+    assert any(x["text"].startswith("Liverpool create and allow about the same") for x in away["sentences"])
+
+    spent = count(db, "ai.user_usage")
+    assert run(db, Model(), later=turn + timedelta(minutes=10)).counts == {"due": 0}, "judged again as the voice's: it stands"
+    assert run(db, Model(), later=2 * turn).counts == {"due": 1, "already_answered": 1}, "never written twice for the same input"
+    assert count(db, "ai.user_usage") == spent
+    monkeypatch.delenv(reading_service.VOICE_SWITCH)
+    off = run(db, Model(), later=3 * turn)
+    assert off.counts == {"due": 1, "already_answered": 1}, "off again: the input of before was answered, and nothing is paid"
+    still = narrative(db, monkeypatch, fid, mode="on")
+    assert still is not None and still["es"] == shown["es"], "… and the voice's chronicle of this story stays, judged as what it is"
 
 
 def test_a_chronicle_of_before_the_positions_is_carried_only_as_the_one_a_reader_was_shown_ia352(
@@ -1084,7 +1225,7 @@ def test_every_chronicle_shown_is_checked_again_once_for_each_packet_ia340(
     with monkeypatch.context() as before:
         before.setattr(un, "_meeting_problem", lambda *a, **k: None)
         assert run(db, Model(wrong_meeting(ids), answer(other_ids))).counts["ok"] == 2
-    memo: dict[int, tuple[int, int]] = {}
+    memo: dict[int, tuple[int, int, str]] = {}
     at = RUN_AT + timedelta(minutes=10)
     assert un.recheck_shown(db, at=at, memo=memo) == {"rechecked": 1} and set(memo) == {other}, "the one made right is looked at once more"
     assert un.recheck_shown(db, at=at, memo=memo) == {} and set(memo) == {fid, other}
@@ -1251,6 +1392,95 @@ def test_a_basic_chronicle_already_shown_is_written_again_with_the_words_of_toda
     assert after.counts["basic_again"] == 0 and len(basic_rows(db, fid)) == 2, "it says what the code writes: nothing more to change"
 
 
+def test_the_basic_chronicle_takes_the_voice_when_its_switch_is_turned_on_ia548(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
+    """IA-548: the code's chronicle is told in the voice while ``FBI_NARRATIVE_VOICE`` is on. The switch is read when the worker starts,
+    so the first look of the worker that starts with it writes the chronicle a reader is shown again, in the voice (IA-537: no call,
+    nothing paid, the moment and the data of the one it replaces); once it says so there is nothing more to change, and a worker that
+    starts with the switch off writes it as before."""
+    fid, packet, ids = match(db, world, seed)
+    monkeypatch.setenv(reading_service.BASIC_SWITCH, "on")
+    monkeypatch.delenv(reading_service.VOICE_SWITCH, raising=False)
+    bad = refused_by_the_model(ids)
+    assert run(db, Model(bad, copy.deepcopy(bad))).counts["basic"] == 1
+
+    def side(lang: str = "es", key: str = "home") -> list[str]:
+        shown = narrative(db, monkeypatch, fid, mode="on")
+        assert shown is not None and shown["level"] == "basic"
+        return [str(x["text"]) for sec in shown[lang] if sec["key"] == key for x in sec["sentences"]]
+
+    def worker(minutes: int) -> dict[str, int]:  # a worker that has just started: it has told nothing yet
+        monkeypatch.setattr(basic, "_TOLD", {})
+        monkeypatch.setattr(basic, "_FAR", {})
+        return dict(basic.sweep(db, at=RUN_AT + timedelta(minutes=minutes), memo={}))
+
+    before, was, spent = side(), narrative(db, monkeypatch, fid, mode="on"), count(db, "ai.user_usage")
+    assert before[:2] == ["Manchester United suma 3 victorias, 1 empate y 1 derrota en sus últimos 5 partidos.",
+                          "Su último partido fue una victoria 2-1 en casa ante Mainz."] and len(before) == 5, "a list: five sentences, three with its name"
+    assert worker(10) == {}, "the same words: nothing to change"
+    monkeypatch.setenv(reading_service.VOICE_SWITCH, "on")  # the owner's yes: the worker starts again with the switch on
+    assert worker(20) == {"basic_again": 1} and count(db, "ai.user_usage") == spent, "written again: no call, nothing paid"
+    voiced, shown = side(), narrative(db, monkeypatch, fid, mode="on")
+    assert voiced[0] == "Manchester United viene de vencer 2-1 a Mainz en casa y lleva 5 partidos sin perder."
+    # its counts are said in one of two ways, by the match and the side (the match's number is the database's)
+    assert voiced[1] in ("Suma 3 victorias, 1 empate y 1 derrota en sus últimos 5 partidos, con 9 goles a favor y 5 en contra.",
+                         "Su balance en los últimos 5 partidos es de 3 victorias, 1 empate y 1 derrota, con 9 goles a favor y 5 en contra.")
+    assert voiced[2] in ("En sus últimos 4 partidos en casa tiene 3 victorias y 1 empate.", "En casa, sus últimos 4 partidos dejan 3 victorias y 1 empate.")
+    assert voiced[3:] == [
+        "No cuenta con Lisandro Martínez, baja por una lesión de isquiotibiales.",
+        "Bruno Fernandes ha marcado 4 goles en 9 partidos recientes.",
+        "Manchester United genera más de lo que concede: crea ocasiones para 1,71 goles por partido y permite a sus rivales ocasiones para 1,02, "
+        "en 9 partidos recientes."], "the same facts in fewer sentences: his goals fit, and what the side creates ends the paragraph"
+    away = side(key="away")
+    assert away[0] == "Liverpool viene de golear 3-0 a Chelsea como visitante."
+    assert away[1].startswith("Suma ") != voiced[1].startswith("Suma "), "the two paragraphs of a chronicle do not say their count the same way"
+    assert side("en")[0] == "Manchester United comes off a 2-1 win over Mainz at home and is unbeaten in 5 matches."
+    assert was is not None and shown is not None and (shown["written_at"], shown["data_at"]) == (was["written_at"], was["data_at"])
+    old, new = basic_rows(db, fid)
+    assert (new[1], new[2], new[8]) == ("ok", "template", Decimal("0")) and new[3:6] == old[3:6] and new[4] == packet
+    assert new[6]["basic"] == {"v": "basic-narrative-v1", "voice": "IA-548"} and old[6]["basic"] == {"v": "basic-narrative-v1"}
+    assert new[6]["rechecked"]["of"] == old[0]
+    assert worker(30) == {} and len(basic_rows(db, fid)) == 2, "it says what the code writes: nothing more to change"
+    monkeypatch.delenv(reading_service.VOICE_SWITCH)  # turned off: the next worker writes it as before
+    assert worker(40) == {"basic_again": 1} and side() == before and len(basic_rows(db, fid)) == 3
+
+
+@pytest.mark.parametrize("second", ["bare", "named"])
+def test_the_voices_model_is_asked_for_the_name_of_its_competition_and_the_chronicle_is_never_lost_for_it_ia551(
+        db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None,  # noqa: F811
+        second: str) -> None:
+    """IA-551: a match of Egypt's «Premier League». The voice's model is sent the name a sentence tells it by; a lead that tells the
+    bare one is asked again, with the name; and when the model tells it so twice the chronicle is kept as it was kept until today -
+    never taken back for a name."""
+    import json
+
+    fid, _, ids = match(db, world, seed, content={**STORY, "fixture": {**STORY["fixture"], "competition_country": "Egypt"}})
+    monkeypatch.setenv(reading_service.VOICE_SWITCH, "on")
+    monkeypatch.delenv(reading_service.MARKETS_SWITCH, raising=False)
+    bare, named = answer(ids), answer(ids)
+    named["es"]["summary"] = [S("El Manchester United recibe al Liverpool en la jornada 9 de la Premier League de Egipto.", "P:fixture")]
+    named["en"]["summary"] = [S("Manchester United host Liverpool in round 9 of the Premier League (Egypt).", "P:fixture")]
+    model = Model(copy.deepcopy(bare), copy.deepcopy(bare if second == "bare" else named))
+    report = run(db, model)
+    assert report.counts["ok"] == 1 and len(model.asked) == 2, report.counts
+    intro = next(f for f in json.loads(model.asked[0].user)["facts"] if f["code"] == "match_intro")
+    assert intro["params"]["competition"] == "Premier League" and intro["params"]["competition_es"] == "la Premier League de Egipto"
+    assert intro["params"]["competition_en"] == "Premier League (Egypt)"
+    assert "es.summary[0]" in model.asked[1].user and "«la Premier League de Egipto»" in model.asked[1].user, "asked again, with the name"
+    row = db.execute("SELECT status, content, rejected FROM ai.user_narratives WHERE fixture_id = %s ORDER BY id DESC LIMIT 1",
+                     (fid,)).fetchone()
+    assert row is not None and row[0] == "ok" and row[1][un.VOICE_MARK] == un.VOICE
+    lead = next(sec for sec in row[1]["es"] if sec["key"] == "summary")["sentences"][0]["text"]
+    assert lead == (bare if second == "bare" else named)["es"]["summary"][0]["text"]
+    assert not row[2], "nothing was taken out of it"
+    spent = count(db, "ai.user_usage")
+    again = run(db, Model(), later=un.RECHECK_AFTER + timedelta(minutes=1))  # a model that would fail if it were asked
+    assert again.counts == {"due": 1, "already_answered": 1} and count(db, "ai.user_usage") == spent, "its turn again: nothing is paid"
+    assert count(db, "ai.user_narratives") == 1, "judged again with the checks of a chronicle shown: it stands, lead and all"
+    shown = narrative(db, monkeypatch, fid, mode="on")
+    assert shown is not None and shown["es"][0]["sentences"][0]["text"] == lead
+
+
 def test_a_worker_tells_each_story_once_in_its_life_ia537(
         db: psycopg.Connection[Any], world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch, frozen: None) -> None:  # noqa: F811
     """IA-537: what the code writes of a story changes only when the worker starts (a release, or a switch read at its start), so a
@@ -1271,7 +1501,7 @@ def test_a_worker_tells_each_story_once_in_its_life_ia537(
 
     monkeypatch.setattr(basic, "_TOLD", {})
     monkeypatch.setattr(basic, "_FAR", {})
-    note: dict[int, int] = {}
+    note: dict[int, tuple[int, str]] = {}
 
     def look(minutes: int) -> dict[str, int]:
         return dict(basic.sweep(db, at=RUN_AT + timedelta(minutes=minutes), memo=note))
@@ -1389,7 +1619,7 @@ def test_how_the_round_is_settled_reaches_the_model_and_the_checks_ia344(
     basic_row = db.execute("SELECT content FROM ai.user_narratives WHERE fixture_id = %s AND version = %s",
                            (fid, reading_service.BASIC_NARRATIVE_VERSION)).fetchone()
     assert basic_row is not None and basic_row[0]["es"][0]["sentences"][0]["text"] == \
-        "Manchester United recibe a Liverpool en la ida de las semifinales de Premier League."
+        "Manchester United recibe a Liverpool en la ida de las semifinales de la Premier League."
 
 
 def of_competition(db: psycopg.Connection[Any], seed: Seed, *, league: int, season: int, kind: str) -> None:

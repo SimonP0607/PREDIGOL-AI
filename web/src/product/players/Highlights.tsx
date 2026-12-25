@@ -24,12 +24,16 @@ function Highlight({ entry, className }: { entry: PlayerHighlight; className?: s
       ? `${entry.goals_home} – ${entry.goals_away}`
       : "–";
   return (
-    <li className={cn("flex flex-col gap-1.5 p-3", className)} data-testid="hub-highlight">
+    // under a finger the player and the match, one over the other, need 44 px each (UX-438)
+    <li
+      className={cn("flex flex-col gap-1.5 p-3 pointer-coarse:gap-3", className)}
+      data-testid="hub-highlight"
+    >
       <div className="flex items-start gap-2.5">
         <Face name={entry.name} photo={entry.photo_url} />
-        <PlayerLink id={entry.player_id} className="min-w-0 flex-1 rounded-md">
-          <span className="block truncate text-sm font-semibold">{entry.name}</span>
-          <span className="block truncate text-caption text-muted-foreground">
+        <PlayerLink id={entry.player_id} className="tap-y relative min-w-0 flex-1 rounded-md">
+          <span className="block break-words text-sm font-semibold leading-snug">{entry.name}</span>
+          <span className="block break-words text-caption text-muted-foreground">
             {[
               entry.position ? tp(`playerprofile.position.${entry.position}`) : null,
               entry.team.name,
@@ -48,9 +52,9 @@ function Highlight({ entry, className }: { entry: PlayerHighlight; className?: s
       <Link
         to="/matches/$fixtureId"
         params={{ fixtureId: String(entry.fixture_id) }}
-        className="flex min-h-6 items-center rounded-md text-caption text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="tap-y relative flex min-h-6 items-center rounded-md text-caption text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span className="truncate">
+        <span className="min-w-0 break-words">
           {entry.home.name} {score} {entry.away.name}
         </span>
       </Link>

@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { getGlobalStartContext } from "@tanstack/react-start";
 import { routeTree } from "./routeTree.gen";
+import { PageError } from "@/components/system/PageError";
 import { askAgainWhenAway } from "@/lib/api/comeBack";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { addSpanish } from "@/lib/i18n/spanish";
@@ -56,6 +57,8 @@ export const getRouter = () => {
     ...(nonce ? { ssr: { nonce } } : {}),
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
+    // a page that fails is told in its own place, with the header and the menu around it (UX-472)
+    defaultErrorComponent: PageError,
     // a short cross-fade between screens where the browser has View Transitions (closing plan 5.1)
     defaultViewTransition: true,
   });

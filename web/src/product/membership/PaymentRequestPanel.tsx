@@ -7,17 +7,21 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Clock, Copy, Download, Loader2 } from "lucide-react";
+import { Check, Clock, Copy, Download, Loader2, Receipt } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/segmented";
 import { v1 } from "@/lib/api/v1/client";
 import type { MembershipState } from "@/lib/api/v1/types_membership";
 import type { MyPaymentRequests, RequestMethod } from "@/lib/api/v1/types_payment_requests";
 import { REQUEST_METHODS } from "@/lib/api/v1/types_payment_requests";
 import { t } from "@/lib/i18n";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
-import { errorMessage } from "@/product/shared/States";
+import { Card, errorMessage } from "@/product/shared/States";
 import { WhatsappLink } from "@/product/support/WhatsappLink";
 import {
   bogotaDay,
+  dayText,
   dueText,
   emptyForm,
   lastOutcome,
@@ -30,13 +34,11 @@ import {
   type FormProblem,
   type PayForm,
 } from "./paymentRequest";
+import { Part, Row, Step } from "./pieces";
 import { fieldVariants } from "@/components/ui/field";
 
 const field = fieldVariants();
-const button =
-  "tap-y relative inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold disabled:opacity-50";
-const secondary = `${button} border border-border-strong hover:bg-elevated`;
-const primary = `${button} bg-primary text-primary-foreground hover:opacity-90`;
+const secondary = buttonVariants({ variant: "secondary", size: "sm" });
 const QR_URL = "/api/v1/me/payment-request/qr";
 
 function Contact({ whatsapp }: { whatsapp: string | null }) {
@@ -53,81 +55,141 @@ function Contact({ whatsapp }: { whatsapp: string | null }) {
   );
 }
 
+type Way = "qr" | "key";
+
+/**
+ * Step 1: the owner's QR or key, whose they are and how much. Nobody scans the screen of the phone in their hand: with a finger the
+ * key comes first, to copy; the QR is one tap away, to save.
+ */
 function HowToPay({ data }: { data: MyPaymentRequests }) {
+  const finger = useMediaQuery("(pointer: coarse)");
+  const [chosen, setChosen] = useState<Way | null>(null);
   const [copied, setCopied] = useState(false);
   const { pay, price } = data;
   if (!pay) return null;
+  const both = pay.has_qr && Boolean(pay.breb_key);
+  const way: Way = both ? (chosen ?? (finger ? "key" : "qr")) : pay.has_qr ? "qr" : "key";
   return (
-    <section className="space-y-3 rounded-md border border-border p-3" data-testid="pay-how">
-      <h4 className="text-sm font-semibold">{t("profile.membership.pay.howTitle")}</h4>
-      {price ? (
-        <p className="text-sm" data-testid="pay-price">
-          {t("profile.membership.pay.amountToPay")}{" "}
-          <span className="numeric font-semibold">{moneyText(price.expected, price.currency)}</span>{" "}
-          {price.discount_percent ? (
-            <span className="ml-1 text-xs text-positive">
-              {t("profile.membership.pay.withDiscount", { percent: price.discount_percent })}
-            </span>
-          ) : null}
-        </p>
+    <Step
+      n={1}
+      title={t(
+        `profile.membership.pay.${both ? "step1Both" : pay.has_qr ? "step1Qr" : "step1Key"}`,
+      )}
+      testId="pay-how"
+    >
+      {both ? (
+        <Segmented<Way>
+          value={way}
+          onChange={setChosen}
+          options={[
+            { value: "qr", label: t("profile.membership.pay.tabQr") },
+            { value: "key", label: t("profile.membership.pay.tabKey") },
+          ]}
+          label={t("profile.membership.pay.means")}
+          size="lg"
+          full
+          testId="pay-way"
+        />
       ) : null}
-      <p className="text-xs text-muted-foreground">
-        {t("profile.membership.pay.holder")}{" "}
-        <span className="font-medium text-foreground" data-testid="pay-holder">
-          {pay.holder}
-        </span>
-      </p>
-      {pay.breb_key ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">{t("profile.membership.pay.key")}</span>
-          <code
-            className="numeric rounded border border-border px-2 py-1 text-sm"
-            data-testid="pay-key"
-          >
-            {pay.breb_key}
-          </code>
-          <button
-            type="button"
-            className={secondary}
-            data-testid="pay-copy"
-            onClick={() => {
-              void navigator.clipboard?.writeText(pay.breb_key ?? "").then(() => setCopied(true));
-            }}
-          >
-            {copied ? (
-              <Check aria-hidden className="h-4 w-4" />
-            ) : (
-              <Copy aria-hidden className="h-4 w-4" />
-            )}
-            {copied ? t("profile.membership.pay.copied") : t("profile.membership.pay.copy")}
-          </button>
-        </div>
-      ) : null}
-      {pay.has_qr ? (
-        <div className="space-y-2">
+      {way === "qr" ? (
+        <div className="flex flex-col items-center gap-2.5">
           <img
             src={QR_URL}
             alt={t("profile.membership.pay.qrAlt")}
             width={240}
             height={240}
-            className="mx-auto h-auto w-60 max-w-full rounded-md border border-border bg-white p-2"
+            className="h-auto w-60 max-w-full rounded-control border border-border bg-white p-2"
             data-testid="pay-qr"
           />
-          <div className="flex justify-center">
-            <a
-              href={QR_URL}
-              download="qr-nequi-predigol"
-              className={secondary}
-              data-testid="pay-qr-save"
-            >
-              <Download aria-hidden className="h-4 w-4" />
-              {t("profile.membership.pay.saveQr")}
-            </a>
-          </div>
+          <p className="text-xs text-muted-foreground">{t("profile.membership.pay.scan")}</p>
+          <a
+            href={QR_URL}
+            download="qr-nequi-predigol"
+            className={secondary}
+            data-testid="pay-qr-save"
+          >
+            <Download aria-hidden />
+            {t("profile.membership.pay.saveQr")}
+          </a>
         </div>
       ) : null}
-      <p className="text-xs text-muted-foreground">{t("profile.membership.pay.afterPaying")}</p>
-    </section>
+      <dl className="rounded-control border border-border-strong bg-elevated px-3.5 py-0.5">
+        {pay.breb_key ? (
+          <Row label={t("profile.membership.pay.rowKey")}>
+            <span className="inline-flex flex-wrap items-center justify-end gap-2">
+              <span className="numeric break-all font-semibold" data-testid="pay-key">
+                {pay.breb_key}
+              </span>
+              <button
+                type="button"
+                className={buttonVariants({ variant: "secondary", size: "xs" })}
+                data-testid="pay-copy"
+                onClick={() => {
+                  void navigator.clipboard
+                    ?.writeText(pay.breb_key ?? "")
+                    .then(() => setCopied(true));
+                }}
+              >
+                {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+                {copied ? t("profile.membership.pay.copied") : t("profile.membership.pay.copy")}
+              </button>
+            </span>
+          </Row>
+        ) : null}
+        <Row label={t("profile.membership.pay.rowHolder")}>
+          <span className="font-semibold" data-testid="pay-holder">
+            {pay.holder}
+          </span>
+        </Row>
+        {price ? (
+          <Row label={t("profile.membership.pay.rowValue")}>
+            <span className="numeric font-display font-bold" data-testid="pay-price">
+              {moneyText(price.expected, price.currency)}
+            </span>
+            {price.discount_percent ? (
+              <span className="block text-xs text-positive">
+                {t("profile.membership.pay.withDiscount", { percent: price.discount_percent })}
+              </span>
+            ) : null}
+          </Row>
+        ) : null}
+      </dl>
+    </Step>
+  );
+}
+
+/** Step 2: the notice, whose form opens where it is asked for. */
+function TellUs({
+  data,
+  busy,
+  error,
+  onSend,
+  startOpen,
+}: {
+  data: MyPaymentRequests;
+  busy: boolean;
+  error: string | null;
+  onSend: (body: NonNullable<ReturnType<typeof toBody>>) => void;
+  startOpen: boolean;
+}) {
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <Step n={2} title={t("profile.membership.pay.step2")} testId="pay-tell">
+      <p className="text-sm text-muted-foreground">{t("profile.membership.pay.step2Help")}</p>
+      {open ? (
+        <PayForm data={data} busy={busy} error={error} onSend={onSend} focus={!startOpen} />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={buttonVariants({ variant: "primary", block: true })}
+          data-testid="pay-tell-open"
+        >
+          <Receipt aria-hidden />
+          {t("profile.membership.pay.step2Open")}
+        </button>
+      )}
+    </Step>
   );
 }
 
@@ -142,11 +204,14 @@ export function PayForm({
   busy,
   error,
   onSend,
+  focus = false,
 }: {
   data: MyPaymentRequests;
   busy: boolean;
   error: string | null;
   onSend: (body: NonNullable<ReturnType<typeof toBody>>) => void;
+  /** It has just been opened by its button, which is gone: the keyboard goes on from its first field. */
+  focus?: boolean;
 }) {
   const [form, setForm] = useState<PayForm>(() => emptyForm(data));
   const [shown, setShown] = useState<FormProblem[]>([]);
@@ -162,8 +227,13 @@ export function PayForm({
   }
   const bad = (p: FormProblem) => shown.includes(p);
   return (
-    <form onSubmit={submit} className="space-y-3" noValidate data-testid="pay-form">
-      <h4 className="text-sm font-semibold">{t("profile.membership.pay.formTitle")}</h4>
+    <form
+      onSubmit={submit}
+      className="space-y-3"
+      noValidate
+      aria-label={t("profile.membership.pay.formTitle")}
+      data-testid="pay-form"
+    >
       <div className="space-y-1">
         <label htmlFor="pay-amount" className="block text-xs font-medium">
           {t("profile.membership.pay.fieldAmount")}
@@ -172,6 +242,7 @@ export function PayForm({
           id="pay-amount"
           inputMode="decimal"
           autoComplete="off"
+          autoFocus={focus}
           value={form.amount}
           onChange={(e) => set("amount", e.target.value)}
           aria-invalid={bad("amount")}
@@ -310,7 +381,7 @@ export function PayForm({
       <button
         type="submit"
         disabled={busy}
-        className={cn(primary, "w-full sm:w-auto")}
+        className={buttonVariants({ variant: "primary", block: true })}
         data-testid="pay-submit"
       >
         {busy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
@@ -337,33 +408,31 @@ function Waiting({
   if (!open) return null;
   return (
     <section
-      className="space-y-3 rounded-md border border-gold/45 bg-gold-soft p-3"
+      className="space-y-3 rounded-feature border border-gold/45 bg-gold-soft p-4"
       data-testid="pay-waiting"
       role="status"
     >
-      <h4 className="flex items-center gap-2 text-sm font-semibold text-gold-strong">
-        <Clock aria-hidden className="h-4 w-4" />
+      <h2 className="flex items-center gap-2 text-title text-gold-strong">
+        <Clock aria-hidden className="h-[1.125rem] w-[1.125rem]" />
         {t("profile.membership.pay.waitingTitle")}
-      </h4>
+      </h2>
       <p className="text-sm">{t("profile.membership.pay.waitingBody", { date: dueText(open) })}</p>
-      <dl className="grid gap-x-3 gap-y-1 text-xs sm:grid-cols-2">
-        <div>
-          <dt className="text-muted-foreground">{t("profile.membership.pay.sentAmount")}</dt>
-          <dd className="numeric font-medium">{moneyText(open.declared_amount, open.currency)}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">{t("profile.membership.pay.sentDate")}</dt>
-          <dd className="numeric font-medium">{open.declared_paid_on}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">{t("profile.membership.pay.sentMethod")}</dt>
-          <dd className="font-medium">{t(METHOD_LABEL[open.method])}</dd>
-        </div>
+      <dl>
+        <Row label={t("profile.membership.pay.sentAmount")} className="border-gold/20">
+          <span className="numeric font-semibold">
+            {moneyText(open.declared_amount, open.currency)}
+          </span>
+        </Row>
+        <Row label={t("profile.membership.pay.sentDate")} className="border-gold/20">
+          <span className="numeric font-semibold">{dayText(open.declared_paid_on)}</span>
+        </Row>
+        <Row label={t("profile.membership.pay.sentMethod")} className="border-gold/20">
+          <span className="font-semibold">{t(METHOD_LABEL[open.method])}</span>
+        </Row>
         {open.reference_last4 ? (
-          <div>
-            <dt className="text-muted-foreground">{t("profile.membership.pay.sentReference")}</dt>
-            <dd className="numeric font-medium">…{open.reference_last4}</dd>
-          </div>
+          <Row label={t("profile.membership.pay.sentReference")} className="border-gold/20">
+            <span className="numeric font-semibold">…{open.reference_last4}</span>
+          </Row>
         ) : null}
       </dl>
       <p className="text-xs text-muted-foreground">{t("profile.membership.pay.waitingNoRepay")}</p>
@@ -412,7 +481,7 @@ function Outcome({ data }: { data: MyPaymentRequests }) {
   return (
     <p
       role="status"
-      className="rounded-md border border-negative/40 p-3 text-sm"
+      className="rounded-control border border-negative/40 bg-negative-soft px-3.5 py-3 text-sm leading-snug"
       data-testid="pay-outcome"
       data-kind={kind}
     >
@@ -431,9 +500,12 @@ export function PaymentRequestBody({
   error = null,
   onSend = () => undefined,
   onCancel = () => undefined,
+  formOpen = false,
 }: {
   data: MyPaymentRequests;
   state: MembershipState;
+  /** The form of step 2 drawn from the start (tests with static markup). */
+  formOpen?: boolean;
   busy?: boolean;
   error?: string | null;
   onSend?: (body: NonNullable<ReturnType<typeof toBody>>) => void;
@@ -443,19 +515,25 @@ export function PaymentRequestBody({
   if (!mayPay(state)) return null;
   if (!data.available) {
     return (
-      <section className="space-y-2 rounded-md border border-border p-3" data-testid="pay-closed">
-        <h4 className="text-sm font-semibold">{t("profile.membership.pay.closedTitle")}</h4>
-        <p className="text-xs text-muted-foreground">{t("profile.membership.pay.closedBody")}</p>
+      <Card className="space-y-3 p-4" data-testid="pay-closed">
+        <h2 className="text-title">{t("profile.membership.pay.closedTitle")}</h2>
+        <p className="text-sm text-muted-foreground">{t("profile.membership.pay.closedBody")}</p>
         <Contact whatsapp={data.whatsapp} />
-      </section>
+      </Card>
     );
   }
   return (
-    <div className="space-y-3" data-testid="pay-open">
+    <Part
+      title={t(`profile.membership.pay.${state === "none" ? "requestTitle" : "renewTitle"}`)}
+      testId="pay-open"
+    >
       <Outcome data={data} />
       <HowToPay data={data} />
-      <PayForm data={data} busy={busy} error={error} onSend={onSend} />
-    </div>
+      <TellUs data={data} busy={busy} error={error} onSend={onSend} startOpen={formOpen} />
+      <Step n={3} title={t("profile.membership.pay.step3")} testId="pay-check">
+        <p className="text-sm text-muted-foreground">{t("profile.membership.pay.step3Help")}</p>
+      </Step>
+    </Part>
   );
 }
 

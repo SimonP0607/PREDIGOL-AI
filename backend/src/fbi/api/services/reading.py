@@ -42,7 +42,7 @@ from typing import Any, Final, Literal, get_args
 import structlog
 from pydantic import ValidationError
 
-from fbi.ai import as_ended
+from fbi.ai import as_ended, news_certainty
 from fbi.ai import context as ctx
 from fbi.ai.context import PLACE_CODES
 from fbi.api.contracts.forecast import ForecastMarket
@@ -85,10 +85,21 @@ BASIC_NARRATIVE_VERSION: Final = "user-narrative-v0"
 BASIC_SWITCH: Final = "FBI_USER_NARRATIVE_BASIC"
 MARKETS_SWITCH: Final = "FBI_NARRATIVE_MARKETS"
 """IA-535: whether a chronicle carries the paragraph of the markets to watch (``fbi.narrative.job.markets_told``). Off while the line
-is absent - and it has no line in ``deploy/vps/switches.conf`` until the owner approves the sample of that paragraph, so nobody can
-turn it on before."""
+is absent. IA-538: the owner approved the paragraph on 23-dic-2026 - with seven of ten, in every match and by the league - and its
+line is in ``deploy/vps/switches.conf`` since."""
 MARKETS_KEY: Final = "markets"
 """IA-535: the key of that paragraph in a chronicle (``contracts.reading.NarrativeKey``)."""
+VOICE_SWITCH: Final = "FBI_NARRATIVE_VOICE"
+"""IA-540 (the owner's fourth axis, 23-dic-2026): whether the readers' chronicle is written in the voice - the words football is told
+with (``fbi.narrative.job.VOICE``). Off while the line is absent: it has no line in ``deploy/vps/switches.conf`` until the owner has
+read its laboratory sample and said yes."""
+OUTLOOK_SWITCH: Final = "FBI_NARRATIVE_OUTLOOK"
+"""IA-546 (the owner's fourth axis, point 7.2: «Expectativa: qué escenario es razonable considerar, con su incertidumbre»): whether a
+chronicle closes with what may be expected (``fbi.narrative.job.outlook_told``) - the forecast the page already shows, said in
+words. Off while the line is absent: it has no line in ``deploy/vps/switches.conf`` until the owner has read its sample and said
+yes, and the web draws the paragraph."""
+OUTLOOK_KEY: Final = "outlook"
+"""IA-546: the key of that paragraph in a chronicle (``contracts.reading.NarrativeKey``)."""
 
 SectionKey = Literal["summary", "context", "data", "market", "risks", "conclusion"]
 SECTIONS: Final[tuple[SectionKey, ...]] = ("summary", "context", "data", "market", "risks", "conclusion")
@@ -586,8 +597,9 @@ def risks(r: Reading, content: Mapping[str, Any], missing: Sequence[str], market
             if f"{side}_rest_disadvantage" in flags:
                 r.add("risks", "rest_disadvantage", "packet:schedule.flags", side=side, team=_team(content, side))
         evidence = [e for e in content.get("evidence") or [] if isinstance(e, Mapping)]
-        contradictory = sum(1 for e in evidence if e.get("status") == "CONTRADICTORY")
-        rumours = sum(1 for e in evidence if e.get("status") == "RUMOR")
+        told = [e.get("told") or e.get("status") for e in evidence]  # IA-554: as sure as a reader is told each one is
+        contradictory = sum(1 for s in told if s == "CONTRADICTORY")
+        rumours = sum(1 for s in told if s == "RUMOR")
         if contradictory:
             r.add("risks", "contradictory_news", "packet:evidence", count=contradictory)
         if rumours:
@@ -700,8 +712,8 @@ SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, th.na
 """
 
 PACKET_BLOCKS: Final = ("fixture", "phase", "stakes", "standings", "scenarios", "table_moves", "table_secured", "table_enough", "table_games",
-                        "table_record", "table_form", "match_stakes", "form", "as_ended", "schedule", "calendar_notes", "h2h", "absences",
-                        "lineups", "market", "quality")
+                        "table_record", "table_form", "market_form", "match_stakes", "form", "as_ended", "schedule", "calendar_notes", "h2h",
+                        "absences", "lineups", "market", "quality")
 """The blocks of the packet a reading is built from. IA-352: ``standings`` too - each side's row of its table (``not_started`` reads
 its matches played and its points). IA-354: ``table_moves``, which no fact of the reading comes from - the chronicle's story reads it
 (``fbi.api.services.story.move_facts``), and the API tells the story's identity. IA-376: ``table_secured`` the same way
@@ -709,7 +721,7 @@ its matches played and its points). IA-354: ``table_moves``, which no fact of th
 (``fbi.api.services.story.games_facts``), IA-517 ``match_stakes`` (``fbi.api.services.story.stakes_facts``), IA-520
 ``calendar_notes`` (``fbi.api.services.story.calendar_facts``) and IA-521 ``table_record`` (``fbi.api.services.story.record_facts``).
 IA-529: ``as_ended``, the form, the record at a ground and the runs as the matches ended (``data``). IA-534: ``table_form``
-(``fbi.api.services.story.form_facts``)."""
+(``fbi.api.services.story.form_facts``). IA-538: ``market_form`` (``fbi.api.services.story.market_facts``)."""
 PACKET_SQL = (
     "SELECT p.id AS packet_id, p.as_of, p.missing, "
     + ", ".join(f"p.content->'{b}' AS {b}" for b in PACKET_BLOCKS)
@@ -724,6 +736,7 @@ PACKET_SQL = (
          AS stats,
        CASE WHEN jsonb_typeof(p.content->'evidence') = 'array'
             THEN (SELECT coalesce(jsonb_agg(jsonb_build_object('status', e->'status', 'id', e->'id', 'kind', e->'kind',
+                                                               'told', """ + news_certainty.TOLD_SQL.format(packet="p", item="e") + """,
                                                                'side', e->'side', 'origin', e->'origin',
                                                                'claim_md5', md5(e->>'claim'))), '[]'::jsonb)
                     FROM jsonb_array_elements(p.content->'evidence') e)
@@ -734,7 +747,11 @@ PACKET_SQL = (
 """)
 """The newest packet of the match, only the blocks a reading uses: of the outside evidence, its status, its id, its kind, its
 side, its origin and the md5 of its claim (what tells one item from another) and nothing else - no claim, no source, no link
-reaches this process. IA-416: of ``stats``, only how many of each side's last ten matches have statistics (``n``) and expected goals
+reaches this process. IA-554: and ``told``, the status a reader is told of the item (``fbi.ai.news_certainty``: by the measured
+record of its source and the official matchday list) - what the reading counts its rumours by. ``status`` stays the one the packet's
+``evidence`` carries, and it is the one the STORY's identity holds (``fbi.api.services.story.news_keys``): a chronicle is shown while
+its story is the story of now, and neither the day the record came, nor a source that starts to fail, nor the official list confirming an
+absence an hour before kick-off may take a chronicle from a reader - only a new piece of news, or one the list disproved, does. IA-416: of ``stats``, only how many of each side's last ten matches have statistics (``n``) and expected goals
 (``n_xg``). IA-521: of the dossier's ``tactics``, only each side's formations - no fact of the reading comes from them; the
 chronicle's story reads them (``fbi.api.services.story.formation_facts``)."""
 
@@ -1023,6 +1040,18 @@ def markets_mode() -> Literal["off", "on"]:
     """``FBI_NARRATIVE_MARKETS`` (IA-535): ``on`` - the chronicles written from then on, and the ones a reader is shown once they are
     judged again, carry the paragraph of the markets to watch; anything else, the line absent included - off: nothing of it is written."""
     return "on" if (environment().get(MARKETS_SWITCH) or "").strip().lower() in ON else "off"
+
+
+def outlook_mode() -> Literal["off", "on"]:
+    """``FBI_NARRATIVE_OUTLOOK`` (IA-546): ``on`` - the chronicles written from then on, and the ones a reader is shown once they are
+    judged again, close with what may be expected; anything else, the line absent included - off: nothing of it is written."""
+    return "on" if (environment().get(OUTLOOK_SWITCH) or "").strip().lower() in ON else "off"
+
+
+def voice_mode() -> Literal["off", "on"]:
+    """``FBI_NARRATIVE_VOICE`` (IA-540): ``on`` - the chronicles written from then on are written in the voice; anything else, the
+    line absent included - off: they are written as before."""
+    return "on" if (environment().get(VOICE_SWITCH) or "").strip().lower() in ON else "off"
 
 
 NARRATIVE_SQL = """

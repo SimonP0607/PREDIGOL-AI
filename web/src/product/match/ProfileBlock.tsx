@@ -11,7 +11,7 @@ import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
 import type { ProfileMetric, ProfileScope, ProfileValue } from "@/lib/api/v1/types_profile";
 import { TeamName } from "@/components/football/Logos";
-import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { profileText } from "./profile";
 import { Block, SectionNote } from "./ui";
@@ -140,7 +140,7 @@ export function ProfileBlock({ ctx }: { ctx: MatchCtx }) {
   return (
     <Block title={t("match.profile.title")} icon={<ListChecks />}>
       {q.isPending ? (
-        <SkeletonBlock className="h-72" />
+        <LoadingBlock className="h-72" />
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} className="py-5" />
       ) : !scope || q.data?.status !== "ok" ? (
@@ -150,7 +150,7 @@ export function ProfileBlock({ ctx }: { ctx: MatchCtx }) {
           <div
             role="radiogroup"
             aria-label={t("match.profile.title")}
-            className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-border bg-background/40 p-1"
+            className="inline-flex max-w-full flex-wrap gap-x-1 gap-y-3 rounded-lg border border-border bg-background/40 p-1"
           >
             {choices.map((c) => (
               <button
@@ -160,7 +160,7 @@ export function ProfileBlock({ ctx }: { ctx: MatchCtx }) {
                 aria-checked={scopeName === c.key}
                 onClick={() => setScopeName(c.key)}
                 className={cn(
-                  "min-h-8 rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                  "tap-y relative min-h-8 rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                   scopeName === c.key
                     ? "bg-elevated text-foreground"
                     : "text-muted-foreground hover:text-foreground",

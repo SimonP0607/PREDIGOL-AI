@@ -8,7 +8,9 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   L,
   assertClean,
+  barFlags,
   getJson,
+  keepHomeWin,
   note,
   sendJson,
   settle,
@@ -50,21 +52,37 @@ test("navigation is the product's five destinations, in the account's language",
   page,
 }) => {
   // Plan UX, A15: Inicio, Partidos, Picks, Mis picks and «Más» (Parlays, Cuotas, Ayuda, Perfil, Glosario and, once it
-  // is open to readers, Transparencia) - at a desk the same groups as the phone's bar.
+  // is open to readers, Transparencia) - at a desk the same groups as the phone's bar. With the unified plan's bars
+  // (FBI_NAV_V2, decisions D-01 and D-02): Inicio, Partidos, Noticias, Picks, Equipos from 1024 px, Mis picks and Parlays
+  // from 1280 px, Cuotas from 1600 px.
   const w = watch(page);
   const t = L[lang()];
   await open(page, w, "/home");
   const nav = page.getByRole("navigation", { name: t.nav.mainNavigation }).first();
-  for (const key of ["home", "matches", "picks", "myPicks"] as const) {
+  const { v2, profiles } = await barFlags(page);
+  const always = v2
+    ? (["home", "matches", "news", "picks", ...(profiles ? (["teams"] as const) : [])] as const)
+    : (["home", "matches", "picks", "myPicks"] as const);
+  for (const key of always) {
     await expect(nav.getByRole("link", { name: t.nav[key], exact: true })).toBeVisible();
   }
   await expect(nav.getByRole("link", { name: t.nav.live, exact: true })).toHaveCount(0);
   // Plan maestro UX/UI 2026, sheet S5: from 1280 px Parlays and Cuotas are pills of the bar too, and leave the menu there;
   // under it they are rows of «Más», as on the phone
-  const wide = (page.viewportSize()?.width ?? 0) >= 1280;
-  for (const key of ["parlays", "odds"] as const) {
+  const width = page.viewportSize()?.width ?? 0;
+  const pills: Array<["parlays" | "odds" | "myPicks", number]> = v2
+    ? [
+        ["myPicks", 1280],
+        ["parlays", 1280],
+        ["odds", 1600],
+      ]
+    : [
+        ["parlays", 1280],
+        ["odds", 1280],
+      ];
+  for (const [key, from] of pills) {
     const pill = nav.getByRole("link", { name: t.nav[key], exact: true });
-    if (wide) await expect(pill).toBeVisible();
+    if (width >= from) await expect(pill).toBeVisible();
     else await expect(pill).toBeHidden();
   }
   await nav.getByTestId("nav-more").click();
@@ -72,9 +90,9 @@ test("navigation is the product's five destinations, in the account's language",
   for (const key of ["help", "profile", "glossary"] as const) {
     await expect(menu.getByRole("menuitem", { name: new RegExp(`^${t.nav[key]}`) })).toBeVisible();
   }
-  for (const key of ["parlays", "odds"] as const) {
+  for (const [key, from] of pills) {
     const row = menu.getByRole("menuitem", { name: new RegExp(`^${t.nav[key]}`) });
-    if (wide) await expect(row).toBeHidden();
+    if (width >= from) await expect(row).toBeHidden();
     else await expect(row).toBeVisible();
   }
   await page.keyboard.press("Escape");
@@ -188,7 +206,9 @@ test("Home: today in the suggested leagues, the day's picks or why there are non
         : undefined;
       if (known) await expect(empty.getByTestId("no-pick-reason")).toContainText(known);
     }
-    expect(await empty.innerText(), "an empty day never says «valor»").not.toMatch(VETOED[lang()]);
+    // the sentence of an empty day is the owner's (UX-213): it is the one place that says «valor», and only to deny it
+    const said = (await empty.innerText()).replace(t.records.noPick.honest, "");
+    expect(said, "an empty day promises nothing").not.toMatch(VETOED[lang()]);
     note(
       test.info(),
       `no pick today (${reason.state}, ${reason.reason ?? "-"}): the honest empty state was checked`,
@@ -294,6 +314,8 @@ test("Parlays: both recorded parlays, built or honestly absent, and how they are
   await open(page, w, "/parlays");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.nav.parlays);
   await expectParlay(page.getByTestId("parlay-record-daily"), body.data.daily_parlay);
+  // one parlay at a time at every width (lámina L01): the switch brings the other
+  await page.getByTestId("parlay-kind-multiday").click();
   await expectParlay(page.getByTestId("parlay-record-multiday"), body.data.multiday_parlay);
   await page.getByTestId("parlays-how").locator("summary").click();
   await expect(page.getByText(t.parlays.how.noPadding.title)).toBeVisible();
@@ -360,14 +382,7 @@ test.describe.serial("a user's own records", () => {
     }
     await clearMine(page, [fixture.fixture_id]);
     const price = await firstPrice(page, w, fixture.fixture_id);
-    await price.getByTestId("save-pick").click();
-    await expect(price.getByTestId("save-pick")).toHaveAttribute("aria-pressed", "true");
-    // Plan UX, A1 (F53): taking a saved pick out asks first; cancelling keeps it.
-    await price.getByTestId("save-pick").click();
-    await expect(page.getByTestId("confirm-unsave-pick")).toBeVisible();
-    await page.getByTestId("confirm-unsave-pick-cancel").click();
-    await expect(page.getByTestId("confirm-unsave-pick")).toHaveCount(0);
-    await expect(price.getByTestId("save-pick")).toHaveAttribute("aria-pressed", "true");
+    await keepHomeWin(page, price);
 
     await open(page, w, "/my-picks");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.records.mine.title);
@@ -436,6 +451,15 @@ test.describe.serial("a user's own records", () => {
     const card = page.getByTestId("my-parlay").filter({ hasText: name });
     await expect(card).toBeVisible();
     await expect(card.getByTestId("parlay-status")).toHaveText(t.records.parlayStatus.READY);
+    // a selection opens its match, and the way back is to the same parlay (UX-490)
+    const first = card.getByTestId("my-parlay-match").first();
+    const to = await first.getAttribute("href");
+    expect(fixtures.map((f) => `/matches/${f.fixture_id}`)).toContain(to);
+    await first.click();
+    await expect(page).toHaveURL(new RegExp(`${to}$`));
+    await expect(page.locator("[data-guide=match-header]")).toBeVisible();
+    await page.goBack();
+    await expect(card).toBeVisible();
     await card.getByTestId("my-parlay-remove").click();
     await page.getByTestId("confirm-remove-parlay-ok").click();
     await expect(page.getByTestId("my-parlay").filter({ hasText: name })).toHaveCount(0);
@@ -448,9 +472,8 @@ test.describe.serial("a user's own records", () => {
     const w = watch(page);
     const t = L[lang()];
     await open(page, w, "/my-picks");
-    const periods = page.getByTestId("history-period");
     for (const period of ["today", "7d", "30d", "all"] as const) {
-      await periods.getByRole("button", { name: t.records.mine.results.period[period] }).click();
+      await page.getByTestId(`history-period-${period}`).click();
       await settle(page);
       const { body } = await getJson<{ data: { groups: Record<string, { total: number }> } }>(
         page.request,
@@ -490,10 +513,7 @@ test("One figure: over 30 days and over everything, the recap's profit and retur
       note(test.info(), `no settled pick of this account in the period ${period}`);
       continue;
     }
-    await results
-      .getByTestId("history-period")
-      .getByRole("button", { name: t.records.mine.results.period[period] })
-      .click();
+    await results.getByTestId(`history-period-${period}`).click();
     await recap.getByTestId("recap-period").getByRole("button", { name: recapLabel }).click();
     await settle(page);
     for (const [mine, theirs] of [
@@ -528,15 +548,22 @@ test("the global search: the magnifier only while FBI_SEARCH is on; «/» opens 
   await assertClean(page, w);
 });
 
-test("Odds: the best-odds board per market, or the explorer by families once it is on", async ({
+test("Odds: by match, a market at a time, and the explorer by families one tap away", async ({
   page,
 }) => {
   const w = watch(page);
   const t = L[lang()];
-  const { body: me } = await getJson<{ odds_explorer?: boolean }>(page.request, "/api/v1/auth/me");
   await open(page, w, "/odds");
+  const { byMatch, explorer } = await barFlags(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.nav.odds);
-  if (me?.odds_explorer === true) {
+  if (byMatch) {
+    // UX-141 (FBI_ODDS_BY_MATCH): Cuotas opens by match - at a desk the three markets side by side -; its guide is guides.spec.ts's
+    await expect(page.getByTestId("odds-by-match")).toBeVisible();
+    await expect(page.getByTestId("odds-explorer")).toHaveCount(0);
+    await page.getByTestId("odds-view-mercado").click();
+    await expect(page).toHaveURL(/[?&]v=mercado/);
+  }
+  if (byMatch || explorer) {
     // Plan Cuotas, UX-069 (FBI_ODDS_EXPLORER): the family tabs, the choice in the URL, the comparison of every bookmaker,
     // and the product's own way back to the slip - never a second «Mi parlay» bar.
     await expect(page.getByTestId("odds-explorer")).toBeVisible();
@@ -554,20 +581,17 @@ test("Odds: the best-odds board per market, or the explorer by families once it 
     const rows = page.getByTestId("explorer-row");
     if ((await rows.count()) === 0) note(test.info(), "no match with prices for the market");
     else {
-      await rows.first().getByTestId("explorer-compare-toggle").click();
-      await settle(page);
-      await assertClean(page, w);
+      // a match with one bookmaker has nothing to compare
+      const compare = page.getByTestId("explorer-compare-toggle");
+      if ((await compare.count()) === 0) note(test.info(), "one bookmaker per match");
+      else {
+        await compare.first().click();
+        await settle(page);
+        await assertClean(page, w);
+      }
     }
     await expect(page.getByTestId("explorer-parlay-bar")).toHaveCount(0);
-    return;
   }
-  const tabs = page.getByTestId("odds-market-tabs");
-  await tabs.getByRole("tab", { name: t.odds.tabs.OU }).click();
-  await settle(page);
-  await assertClean(page, w);
-  const fixtures = page.getByTestId("odds-fixture");
-  if ((await fixtures.count()) === 0) note(test.info(), "no fixture with prices in the window");
-  else await expect(fixtures.first().getByTestId("odds-cell").first()).toBeVisible();
 });
 
 test("Matches: today in the reader's zone, and a match opens its centre", async ({ page }) => {
@@ -584,15 +608,19 @@ test("Matches: today in the reader's zone, and a match opens its centre", async 
   await expect(page).toHaveURL(/\/matches\/\d+$/);
   await settle(page);
   await expect(page.getByTestId("match-center")).toBeVisible();
-  for (const key of ["summary", "analysis", "stats", "markets", "lineups", "news"] as const) {
+  // the six tabs, or the ones the match's coverage leaves (C-16, FBI_MATCH_COVERAGE): these three stay in every level
+  for (const key of ["summary", "stats", "news"] as const) {
     await expect(page.getByRole("tab", { name: t.match.tabs[key] })).toBeVisible();
   }
+  const rest: Array<"analysis" | "markets" | "lineups"> = [];
+  for (const key of ["analysis", "markets", "lineups"] as const)
+    if ((await page.getByRole("tab", { name: t.match.tabs[key] }).count()) > 0) rest.push(key);
   await expect(page.getByRole("tab", { name: t.match.tabs.advanced })).toHaveCount(0);
   await expect(page.getByTestId("match-advanced"), "the research view is the owner's").toHaveCount(
     0,
   );
-  await expect(page.getByRole("tab")).toHaveCount(6);
-  for (const key of ["stats", "markets", "lineups", "news"] as const) {
+  await expect(page.getByRole("tab")).toHaveCount(3 + rest.length);
+  for (const key of ["stats", ...rest.filter((k) => k !== "analysis"), "news"] as const) {
     await page.getByRole("tab", { name: t.match.tabs[key] }).click();
     await settle(page);
     await assertClean(page, w);
@@ -810,6 +838,11 @@ test("A match's Análisis PrediGol: six sections of facts with their references,
   expect(denied.status, "the owner's preview is not a reader's").toBe(403);
   await open(page, w, `/matches/${target.id}?s=analisis`);
   const tab = page.getByRole("tab", { name: t.match.tabs.analysis });
+  await expect(page.getByTestId("match-center")).toBeVisible();
+  if ((await tab.count()) === 0) {
+    note(test.info(), "the match's coverage leaves it without «Análisis» (lámina I04)");
+    return;
+  }
   await expect(tab).toHaveAttribute("aria-selected", "true");
   const block = page.getByTestId("match-reading");
   await expect(block).toBeVisible();
@@ -1051,8 +1084,17 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
     // date with nothing found, or the plain sentence when the API does not say
     const empty = page.getByTestId("news-empty");
     const searched = await empty.getAttribute("data-searched");
-    if (searched === "no") await expect(empty).toHaveText(t.match.news.emptyNotSearched);
-    else if (searched === "yes")
+    if (searched === "no") {
+      // why it was not searched, when the API says it (IA-263), or the plain sentence
+      const said = (await empty.innerText()).trim();
+      const known = [t.match.news.emptyNotSearched, ...Object.values(t.match.news.plan)].map(
+        (s) => s.split("{date}")[0]!,
+      );
+      expect(
+        known.some((s) => said.startsWith(s)),
+        said,
+      ).toBe(true);
+    } else if (searched === "yes")
       await expect(empty).toHaveText(
         new RegExp(
           `^${t.match.news.emptySearched.split("{date}")[0]!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,

@@ -60,7 +60,7 @@ const leader = (rank: number, name: string, over: Partial<Leader> = {}): Leader 
   provider_player_id: rank,
   player_id: rank * 10,
   name,
-  photo_url: "https://media.example/p.png",
+  photo_url: "https://media.api-sports.io/football/players/9.png",
   team_id: 1,
   provider_team_id: 1,
   team: "Unión Caribe",
@@ -97,7 +97,7 @@ const entry = (rank: number, name: string, value: number, total: number | null =
   rank,
   player_id: rank * 100,
   player_name: name,
-  photo_url: `https://media.example/${rank}.png`,
+  photo_url: `https://media.api-sports.io/football/players/${rank}.png`,
   team: club(2, "Cordillera"),
   value,
   total,
@@ -154,7 +154,7 @@ describe("the leaders, each as its source gives it", () => {
       value: 0.703,
       total: 4,
       minutes: 1512,
-      photo: "https://media.example/1.png",
+      photo: "https://media.api-sports.io/football/players/1.png",
     });
     expect(hubLists("total", COMPUTED)[0]?.entries[0]?.total).toBeNull();
   });
@@ -190,7 +190,7 @@ describe("the leaders, each as its source gives it", () => {
     const markup = await html(<LeaderCard list={goals!} titled />);
     expect(markup).toContain("Cordillera · 4 en 1512 min");
     expect(markup).toContain("0,70");
-    expect(markup).toContain('src="https://media.example/1.png"');
+    expect(markup).toContain('src="/media/football/players/1.png"');
     expect(markup).toContain('href="/players/100"');
     expect(markup).not.toContain("Lista completa");
     const many = {
@@ -270,7 +270,7 @@ describe("the leaders, each as its source gives it", () => {
     expect(markup).toContain("Temporada 2026 · 199 de 242 partidos con estadísticas por jugador");
     expect(markup).toContain("1 gol no tiene autor registrado.");
     expect(markup).toContain("Sin Ficha");
-    expect(markup).not.toContain("/players/");
+    expect(markup).not.toContain('href="/players/');
     expect(markup).not.toContain(" min<");
   });
 });
@@ -429,6 +429,9 @@ describe("«Explorar»: every player of the season", () => {
     const heads = [...markup.matchAll(/data-testid="hub-sort-(\w+)"/g)].map((m) => m[1]);
     expect(heads.slice(0, 4)).toEqual(["shots_on_target", "matches", "minutes", "goals"]);
     expect(heads.filter((c) => c === "shots_on_target")).toHaveLength(1);
+    // on a phone the position is short, as lámina J01 has it, and no name is cut with «…» (UX-438)
+    expect(markup).toContain('<abbr title="Delantero" class="no-underline">Del.</abbr>');
+    expect(markup).not.toContain("truncate");
     const last = await html(
       <ExploreTable rows={[row(1)]} total={1} sort="goals" onSort={() => {}} minMinutes={450} />,
     );

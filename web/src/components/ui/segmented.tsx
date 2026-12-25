@@ -26,6 +26,7 @@ export function Segmented<T extends string>({
   full = false,
   className,
   testId,
+  guide,
 }: {
   value: T;
   onChange: (next: T) => void;
@@ -38,6 +39,8 @@ export function Segmented<T extends string>({
   className?: string | undefined;
   /** `<testId>` on the group and `<testId>-<value>` on each segment. */
   testId?: string | undefined;
+  /** The step of a guide that rests on it (`data-guide`; src/product/guides/registry.ts). */
+  guide?: string | undefined;
 }) {
   const refs = React.useRef<Array<HTMLButtonElement | null>>([]);
   const chosen = options.findIndex((o) => o.value === value);
@@ -60,6 +63,7 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={label}
       data-testid={testId}
+      data-guide={guide}
       className={cn(
         "rounded-full border border-border bg-card p-[3px]",
         full ? "flex" : "inline-flex",
@@ -87,7 +91,9 @@ export function Segmented<T extends string>({
               size === "lg"
                 ? "h-10 px-4 text-sm"
                 : "h-8 min-w-[2.375rem] px-2.5 text-xs tracking-[0.04em]",
-              full && "min-w-0 flex-1 px-1.5 sm:px-2.5",
+              // under 360 px each segment takes what its word needs: in three equal parts «Ambos marcan» was cut (UX-434)
+              full &&
+                "min-w-0 flex-1 px-1.5 max-[360px]:flex-auto max-[299px]:px-1 max-[299px]:text-[0.8125rem] sm:px-2.5",
               on ? "bg-primary-soft text-primary" : "text-muted-foreground hover:text-foreground",
             )}
           >

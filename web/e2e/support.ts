@@ -7,7 +7,13 @@
  * the QA accounts (e2e/accounts.ts). It seeds and mocks nothing: where real data
  * is too thin to exercise a step, the test says so in an annotation.
  */
-import { expect, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
+import {
+  expect,
+  type APIRequestContext,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -238,6 +244,51 @@ export async function getJson<T>(
 ): Promise<{ status: number; body: T }> {
   const res = await request.get(path, { headers: { "x-requested-with": "predigol" } });
   return { status: res.status(), body: (await res.json().catch(() => null)) as T };
+}
+
+/**
+ * The switches that change the bars and Cuotas (GET /auth/me): the unified plan's bars (FBI_NAV_V2, with Noticias open), Cuotas
+ * «Por partido» (FBI_ODDS_BY_MATCH) and the explorer by families (FBI_ODDS_EXPLORER). Off on a bare database; production, and a
+ * QA run with them on, show the new shape: the suite reads both.
+ */
+export async function barFlags(
+  page: Page,
+): Promise<{ v2: boolean; byMatch: boolean; explorer: boolean; profiles: boolean }> {
+  const { body } = await getJson<{
+    nav_v2?: boolean;
+    news_feed?: boolean;
+    odds_by_match?: boolean;
+    odds_explorer?: boolean;
+    profiles?: boolean;
+  }>(page.request, "/api/v1/auth/me");
+  return {
+    v2: body.nav_v2 === true && body.news_feed === true,
+    byMatch: body.odds_by_match === true,
+    explorer: body.odds_explorer === true,
+    profiles: body.profiles === true,
+  };
+}
+
+/** To «Mis picks» as a finger goes: its cell of the bar of always, or its row of «Más» once the unified bars are on. */
+export async function tapMyPicks(page: Page): Promise<void> {
+  if ((await barFlags(page)).v2) {
+    await page.getByTestId("tab-more").click();
+    await page.getByTestId("more-my-picks").click();
+  } else await page.getByTestId("tab-my-picks").click();
+  await expect(page).toHaveURL(/\/my-picks$/);
+}
+
+/**
+ * Keeps the home win of the first price shown in Mis picks, as a reader does it: the price into Mi parlay and, being the only
+ * selection there, «Guardar en Mis picks» (UX-487).
+ */
+export async function keepHomeWin(page: Page, price: Locator): Promise<void> {
+  await price.getByTestId("odds-add-to-parlay").click();
+  await page.getByTestId("slip-open").click();
+  const sheet = page.getByTestId("slip-sheet");
+  await expect(sheet.getByTestId("slip-leg")).toHaveCount(1);
+  await sheet.getByTestId("slip-keep-one").click();
+  await expect(sheet).toHaveCount(0);
 }
 
 /**

@@ -13,12 +13,14 @@ import { Check, ChevronRight, Clock, SearchX, TrendingUp } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { formatOdds } from "@/lib/i18n/format";
 import { formatKickoff, formatRelative, formatTime } from "@/lib/time";
+import { useHold } from "@/lib/useHold";
 import { cn } from "@/lib/utils";
-import { CompetitionTag } from "@/components/football/Logos";
+import { CompetitionName, CompetitionTag } from "@/components/football/Logos";
 import { ScrollStrip } from "@/components/ui/ScrollStrip";
 import { Segmented } from "@/components/ui/segmented";
 import { Card, EmptyState, ErrorState, PageTitle, SkeletonCards } from "@/product/shared/States";
 import { FilterSheet, SheetField } from "@/product/shared/FilterSheet";
+import { useGuideScreen } from "@/product/guides/context";
 import { SlipCard } from "@/product/records/SlipCard";
 import { ParlayToggle } from "../ParlayPrice";
 import { useParlayLeg } from "../useParlayLeg";
@@ -126,7 +128,14 @@ export function ByMatchView({
   const chips = useMemo(() => competitionChips(board.lines, board.competitions), [board]);
   const lines = filterLines(board.lines, { competition, valueOnly, sort });
   const groups = groupLines(lines, sort, board.competitions);
-  const pending = boards.every((b) => b.isPending);
+  // the three together, two seconds at most: drawn with the first one alone, the matches changed place when the others came (UX-488)
+  const partial = useHold(
+    boards.some((b) => b.isPending),
+    day,
+  );
+  const pending = partial || boards.every((b) => b.isPending);
+  // «Por partido» is what Cuotas opens on: without this its «?» did nothing and a new reader never saw the guide (UX-484)
+  useGuideScreen("odds", { ready: guide && !pending });
   const failed = boards.every((b) => b.isError) && board.lines.length === 0;
   const more = boards.some((b) => b.hasNextPage);
   const loadingMore = boards.some((b) => b.isFetchingNextPage);
@@ -148,7 +157,7 @@ export function ByMatchView({
       )}
     >
       <span className="numeric text-xs text-muted-foreground">{c.count}</span>
-      {c.name}
+      {c.competition ? <CompetitionName competition={c.competition} /> : "—"}
     </button>
   ));
   const valueOnlyBox = (
@@ -227,30 +236,45 @@ export function ByMatchView({
           </>
         }
       />
-      <div className="flex items-center gap-2 lg:hidden" data-testid="by-match-status-row">
+      <div className="flex min-h-9 items-center gap-2 lg:hidden" data-testid="by-match-status-row">
         <div className="min-w-0 flex-1">{statusChip}</div>
         <StatusBar updatedAt={board.generatedAt} paused={paused} onPause={setPaused} />
       </div>
       {modeSwitch}
 
       <div className="flex flex-col gap-4">
-        {/* The day, the competitions, «Solo con valor» and the order (C06's row of controls); on a phone and a tablet only
-            the day here - the rest in «Filtros», the order beside the count. */}
-        <div className="flex flex-wrap items-center gap-2" data-testid="by-match-controls">
-          <DayTabs value={day} days={families.data?.days} onChange={setDay} testId="by-match-day" />
-          <div className="hidden min-w-0 lg:block">
-            <ScrollStrip wrapperClassName="max-w-full" className="flex gap-2 py-1">
+        {/* The day, the competitions, «Solo con valor» and the order, on one row (C06): the competitions slide between the other
+            two, so the row is as high before they come as after. On a phone and a tablet only the day here - the rest in
+            «Filtros», the order beside the count. */}
+        <div
+          className="flex flex-wrap items-center gap-2 lg:min-h-11 lg:flex-nowrap"
+          data-testid="by-match-controls"
+        >
+          <div className="flex min-w-0 lg:shrink-0">
+            <DayTabs
+              value={day}
+              days={families.data?.days}
+              onChange={setDay}
+              testId="by-match-day"
+            />
+          </div>
+          <div className="hidden min-w-0 flex-1 lg:block">
+            <ScrollStrip wrapperClassName="max-w-full" className="flex min-h-11 gap-2 py-1">
               {competitionButtons}
             </ScrollStrip>
           </div>
-          <div className="ml-auto hidden flex-wrap items-center gap-2 lg:flex">
+          <div className="ml-auto hidden shrink-0 items-center gap-2 lg:flex">
             {valueOnlyBox}
             {sortSwitch}
           </div>
         </div>
 
         {/* A phone and a tablet show one market per card: chosen here (C01), before the day. */}
-        <div className="order-first @container lg:order-none" data-testid="by-match-market-chips">
+        <div
+          className="order-first @container lg:order-none"
+          data-testid="by-match-market-chips"
+          data-guide="odds-tabs"
+        >
           <ScrollStrip wrapperClassName="@[46rem]:hidden" className="flex gap-2 py-1">
             {BY_MATCH_MARKETS.map((m) => (
               <button
@@ -274,18 +298,25 @@ export function ByMatchView({
 
       <div className="flex items-center gap-2">
         <p className="text-caption text-muted-foreground" data-testid="by-match-summary">
-          {priced > 0 ? t("odds.byMatch.summary", { count: lines.length, total: priced }) : null}
+          {priced > 0
+            ? t("odds.byMatch.summary", { count: lines.length, total: priced })
+            : pending
+              ? "\u00a0"
+              : null}
         </p>
         {/* C01 keeps the order at the right of the count, even before there is a count */}
         <div className="ml-auto lg:hidden">{sortSwitch}</div>
       </div>
 
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start xl:gap-6">
-        <div className="min-w-0 space-y-4">
+        <div className="settles min-w-0 space-y-4">
           {pending ? (
             <SkeletonCards count={4} />
           ) : failed ? (
-            <ErrorState error={result.error ?? goals.error ?? btts.error} />
+            <ErrorState
+              error={result.error ?? goals.error ?? btts.error}
+              onRetry={() => boards.forEach((b) => b.refetch())}
+            />
           ) : lines.length === 0 ? (
             <Card>
               <EmptyState
@@ -346,7 +377,7 @@ export function ByMatchView({
           onOpenChange={(o) => (o ? null : setOpened(null))}
           fixtureId={opened.fixture_id}
           sides={{ home: opened.home.name, away: opened.away.name }}
-          competition={board.competitions.get(opened.competition_id)?.name ?? null}
+          competition={board.competitions.get(opened.competition_id) ?? null}
           kickoffAt={opened.kickoff_at}
         />
       ) : null}
@@ -395,16 +426,16 @@ function Board({
       {/* The table of a desk (C06), from a 64 rem container. */}
       <Card as="div" className="hidden overflow-hidden @[46rem]:block" data-testid="by-match-table">
         <div
-          role="row"
+          // for the eye: each price says its market, its selection and its match
+          aria-hidden
           className="grid grid-cols-[4.25rem_minmax(6.75rem,1fr)_repeat(7,4.25rem)] items-center gap-x-1.5 border-b border-border px-4 py-2.5 text-label text-subtle-foreground"
         >
-          <span role="columnheader">{t("odds.byMatch.time")}</span>
-          <span role="columnheader">{t("odds.byMatch.match")}</span>
+          <span>{t("odds.byMatch.time")}</span>
+          <span>{t("odds.byMatch.match")}</span>
           {BY_MATCH_MARKETS.flatMap((m) =>
             m.selections.map((_, i) => (
               <span
                 key={`${m.key}-${i}`}
-                role="columnheader"
                 className="whitespace-nowrap text-center text-[0.6875rem] tracking-normal"
               >
                 {columnLabel(m.key, i)}
@@ -415,14 +446,14 @@ function Board({
         {groups.map((g) => (
           <section key={g.key} aria-label={g.competition?.name ?? t("odds.byMatch.all")}>
             {g.competition ? (
-              <h3 className="flex items-center gap-2 border-b border-border/70 bg-foreground/[0.02] px-4 py-2 text-sm font-semibold">
+              <h2 className="flex items-center gap-2 border-b border-border/70 bg-foreground/[0.02] px-4 py-2 text-sm font-semibold">
                 <CompetitionTag
                   name={g.competition.name}
                   logo={g.competition.logo_url}
                   flag={g.competition.flag_url}
                   country={g.competition.country}
                 />
-              </h3>
+              </h2>
             ) : null}
             <ul className="divide-y divide-border/70">
               {g.lines.map((l) => (
@@ -449,7 +480,15 @@ function Board({
             aria-label={g.competition?.name ?? t("odds.byMatch.all")}
           >
             {g.competition ? (
-              <h3 className="px-1 text-sm font-semibold">{g.competition.name}</h3>
+              <h2 className="px-1">
+                <CompetitionTag
+                  name={g.competition.name}
+                  logo={g.competition.logo_url}
+                  flag={g.competition.flag_url}
+                  country={g.competition.country}
+                  className="text-sm font-semibold text-foreground"
+                />
+              </h2>
             ) : null}
             {g.lines.map((l) => (
               <MatchCard
@@ -572,11 +611,15 @@ function MatchCard({
     >
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h4 className="break-words font-display text-base font-semibold leading-snug">
+          <h3 className="break-words font-display text-base font-semibold leading-snug">
             {matchName(line)}
-          </h4>
+          </h3>
           <p className="text-caption text-muted-foreground">
-            {competition ? `${competition.name} · ` : ""}
+            {competition ? (
+              <>
+                <CompetitionName competition={competition} /> ·{" "}
+              </>
+            ) : null}
             <span className="numeric">{formatTime(line.kickoff_at)}</span>
           </p>
         </div>
@@ -584,7 +627,11 @@ function MatchCard({
       </header>
       {cell ? (
         <div
-          className={cn("grid gap-2", spec.selections.length === 3 ? "grid-cols-3" : "grid-cols-2")}
+          className={cn(
+            // with a phone's large letters (under 310 px) a selection a line: three across broke «Marathonbet» in two
+            "grid gap-2 max-[339px]:gap-1.5 max-[309px]:grid-cols-1",
+            spec.selections.length === 3 ? "grid-cols-3" : "grid-cols-2",
+          )}
         >
           {spec.selections.map((_, i) => (
             <CompactPrice
@@ -613,7 +660,12 @@ function MatchCard({
           type="button"
           onClick={() => onOpen(line)}
           data-testid="by-match-compare"
-          aria-label={t("explorer.compare.toggleLabel", { match: matchName(line) })}
+          // it starts with the words on the screen: «Ver mercados: …» where one bookmaker leaves nothing to compare
+          aria-label={
+            books <= 1
+              ? `${t("odds.byMatch.seeMarkets")}: ${matchName(line)}`
+              : t("explorer.compare.toggleLabel", { match: matchName(line) })
+          }
           className="tap-y relative inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {books <= 1 ? t("odds.byMatch.seeMarkets") : t("explorer.compare.toggle")}
@@ -649,11 +701,9 @@ function CompactPrice({
   const parlay = useParlayLeg(leg, null, { outlier: sel?.outlier });
   if (!cell || !sel) {
     return (
-      <span
-        aria-label={t("odds.byMatch.noPrice")}
-        className="flex h-[3.25rem] items-center justify-center text-sm text-subtle-foreground"
-      >
-        —
+      <span className="flex h-[3.25rem] items-center justify-center text-sm text-subtle-foreground">
+        <span className="sr-only">{t("odds.byMatch.noPrice")}</span>
+        <span aria-hidden>—</span>
       </span>
     );
   }
@@ -670,13 +720,16 @@ function CompactPrice({
         "flex w-full flex-col rounded-control border py-1.5 transition-colors",
         // The table's tiles (sheet C06) centre the price and its bookmaker in a narrow column, so a long name
         // («Marathonbet») fits whole; a card's tiles keep their label on the left.
-        labelled ? "items-start px-2.5 text-left" : "items-center px-1 text-center",
+        labelled
+          ? "items-start px-2.5 text-left max-[339px]:px-1.5 max-[309px]:grid max-[309px]:min-h-11 max-[309px]:grid-cols-[4.5rem_1fr_auto] max-[309px]:items-center max-[309px]:gap-2 max-[309px]:px-2.5"
+          : "items-center px-1 text-center",
         inSlip
           ? "border-primary bg-primary text-primary-foreground"
           : value
             ? "border-primary/70 bg-primary/[0.06]"
             : "border-border bg-elevated/40",
-        (cell.row.state === "stale" || sel.outlier) && !inSlip && "opacity-60",
+        // at 60 % the bookmaker's name read at 3.2:1 (UX-438)
+        (cell.row.state === "stale" || sel.outlier) && !inSlip && "opacity-80",
       )}
     >
       {labelled ? (
@@ -688,7 +741,7 @@ function CompactPrice({
       <span
         className={cn(
           "max-w-full break-words text-micro leading-[0.875rem] [overflow-wrap:anywhere]",
-          !labelled && "text-[0.625rem] tracking-tight",
+          labelled ? "max-[339px]:tracking-tight" : "text-[0.625rem] tracking-tight",
           inSlip ? "text-primary-foreground/85" : "text-muted-foreground",
         )}
       >

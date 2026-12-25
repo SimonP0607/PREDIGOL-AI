@@ -26,6 +26,7 @@ import { t, translateOr } from "@/live/texts/truth";
 import { localInt } from "@/lib/i18n/format";
 import { formatDateTime, formatRelative } from "@/lib/time";
 import { EmptyState, ErrorState } from "@/product/shared/States";
+import { whole } from "@/product/shared/whole";
 
 const STATUS_TONE: Record<EvidenceStatus, BadgeTone> = {
   OPEN: "negative",
@@ -139,7 +140,7 @@ export function TruthV2Tab() {
                 </TD>
                 <TD>
                   <StatusBadge tone={r.status === "completed" ? "positive" : "warning"}>
-                    {r.status}
+                    {translateOr(`admin.status.run.${r.status}`, r.status)}
                   </StatusBadge>
                 </TD>
                 <TD align="right" className="numeric text-xs">
@@ -213,15 +214,15 @@ export function TruthV2Tab() {
                         </StatusBadge>
                       </TD>
                       <TD className="max-w-xl text-xs">
-                        <div>{e.claim}</div>
+                        <div>{whole(e.claim)}</div>
                         {e.root_cause ? (
                           <div className="text-caption text-subtle-foreground">
-                            {t("truth.v2.ledger.cause")}: {e.root_cause}
+                            {t("truth.v2.ledger.cause")}: {whole(e.root_cause)}
                           </div>
                         ) : null}
                         {e.fix ? (
                           <div className="text-caption text-subtle-foreground">
-                            {t("truth.v2.ledger.fix")}: {e.fix}
+                            {t("truth.v2.ledger.fix")}: {whole(e.fix)}
                           </div>
                         ) : null}
                       </TD>

@@ -104,11 +104,11 @@ def test_the_site_wide_headers_skip_the_server_function_path() -> None:
     Caddy runs last, so the path kept the page policy. The site-wide block now has a matcher that leaves the path out, and the path has its
     own."""
     code = _code()
-    assert re.search(r"^\s*@not_serverfn not path /_serverFn/\*\s*$", code, flags=re.M)
-    wide = _block(code, r"header @not_serverfn")
+    assert re.search(r"^\s*@the_rest not path /_serverFn/\* /media/\*\s*$", code, flags=re.M)
+    wide = _block(code, r"header @the_rest")
     assert "import security_headers" in wide
     assert wide.count("Content-Security-Policy") == 1 and "default-src 'self'" in wide
-    assert code.count("Content-Security-Policy") == 2, "the page policy and the one of the server-function path, no other"
+    assert code.count("Content-Security-Policy") == 3, "the page policy, the one of the server functions and the one of the images, no other"
     site_level = re.findall(r"^\theader([^\n{]*)\{", _block(code, r"\{\$PREDIGOL_SITE\}"), flags=re.M)
     assert site_level and all(item.strip().startswith("@") for item in site_level), "no header block at the site's level without a matcher"
 
@@ -119,11 +119,11 @@ WEB = BACKEND.parent / "web"
 
 
 def _rules(policy: str) -> dict[str, str]:
-    return {rule.split(" ", 1)[0]: rule.split(" ", 1)[1] for rule in policy.split("; ")}
+    return {rule.partition(" ")[0]: rule.partition(" ")[2] for rule in policy.split("; ")}
 
 
 def _default_policy() -> str:
-    found = re.search(r'^\s*\?Content-Security-Policy "([^"]+)"$', _block(_code(), r"header @not_serverfn"), flags=re.M)
+    found = re.search(r'^\s*\?Content-Security-Policy "([^"]+)"$', _block(_code(), r"header @the_rest"), flags=re.M)
     assert found, "written with the `?` in front: a page brings its own policy, with the number of its scripts, and this one must not replace it"
     return found[1]
 
@@ -161,7 +161,7 @@ def test_every_header_block_comes_from_the_one_snippet() -> None:
     for name in ("Server", "Via"):
         assert re.search(rf"^\s*-{name}\s*$", snippet, flags=re.M), "what software answers is not told"
     assert 'Strict-Transport-Security "max-age=31536000; includeSubDomains"' in snippet
-    assert code.count("import security_headers") == 3, "the page block, the server-function block and the redirect of www"
+    assert code.count("import security_headers") == 4, "the page block, the server-function block, the images' and the redirect of www"
     outside = code.replace(snippet, "")
     for name in SECURITY_HEADERS:
         assert name not in outside, f"{name} is set in one place only"
@@ -286,23 +286,68 @@ def test_a_request_waits_for_the_container_a_release_puts_in_place_and_the_healt
     proxies = [node for node in _walk(_site_routes(tmp_path)) if node.get("handler") == "reverse_proxy"]
     waits = [(proxy["upstreams"][0]["dial"], proxy.get("load_balancing")) for proxy in proxies]
     patient = {"try_duration": 45_000_000_000, "try_interval": 250_000_000}
-    assert sorted(waits, key=str) == sorted([("api:8000", patient), ("api:8000", None), *[("web:3000", patient)] * 3], key=str)
+    # a picture is not waited for: the page has its initials
+    assert sorted(waits, key=str) == sorted([("api:8000", patient), ("api:8000", None), *[("web:3000", patient)] * 3, *[("media:8080", None)] * 3], key=str)
     health = next(route for route in _site_routes(tmp_path) if _paths(route) == ["/health"])
     assert [node.get("load_balancing") for node in _walk(health) if node.get("handler") == "reverse_proxy"] == [None]
 
 
 @needs_caddy
-def test_caddy_gives_every_path_the_same_headers_except_the_policy_of_the_server_function_path(tmp_path: Path) -> None:
+def test_caddy_gives_every_path_the_same_headers_except_the_policy_of_the_two_that_have_their_own(tmp_path: Path) -> None:
     routes = _site_routes(tmp_path)
     carrying = [node for node in _walk(routes) if node.get("handler") == "headers" and "Strict-Transport-Security" in node["response"].get("set", {})]
-    assert len(carrying) == 2, "the page block and the server-function block"
+    assert len(carrying) == 3, "the page block, the server-function block and the images'"
     for node in carrying:
         assert all(name in node["response"]["set"] for name in SECURITY_HEADERS) and node["response"]["delete"] == ["Server", "Via"]
         assert node["response"]["deferred"] is True
-    wide = next(route for route in routes if route.get("match") == [{"not": [{"path": ["/_serverFn/*"]}]}])
+    wide = next(route for route in routes if route.get("match") == [{"not": [{"path": ["/_serverFn/*", "/media/*"]}]}])
     policy = next(node["response"] for node in wide["handle"] if "Content-Security-Policy" in node["response"]["set"])
     assert policy["set"] == {"Content-Security-Policy": [_default_policy()]}
     assert policy["require"] == {"headers": {"Content-Security-Policy": None}}, "only when the answer brings none (SEG-022)"
+
+
+# --- the images of the site (SEG-039) --------------------------------------------------------------------------------------------------------
+
+
+def test_the_front_door_and_the_worker_know_the_same_five_forms_of_an_image() -> None:
+    from fbi.images.address import KINDS, Address, of_path
+
+    said = re.search(r"path_regexp image (\S+)$", _block(_code(), r"handle /media/\*"), flags=re.M)
+    assert said
+    good = [Address(kind, key).path for kind in KINDS for key in (("es", "gb-eng", "xk") if kind == "flags" else ("1", "33", "698530", "999999999"))]
+    bad = ["football/venues/1.png", "football/teams/0.png", "football/teams/01.png", "football/teams/1.jpg", "football/teams/1234567890.png", "football/teams/.png", "flags/ES.svg",
+           "flags/e.svg", "flags/spain.svg", "flags/es.png/..", "football/teams/1.png/", "book.sqlite", "new/teams-1", "football/teams/../../book.sqlite", ""]  # fmt: skip
+    for path in good:
+        assert of_path(path) and re.fullmatch(said[1], f"/media/{path}"), path
+    for path in bad:
+        assert not of_path(path) and not re.fullmatch(said[1], f"/media/{path}"), path
+    # the door does not tell a flag in PNG from a crest in SVG; the disk does, and nobody writes one
+    assert re.fullmatch(said[1], "/media/flags/es.png") and not of_path("flags/es.png")
+
+
+def test_a_picture_runs_nothing_and_no_other_site_shows_it() -> None:
+    headers = _block(_block(_code(), r"handle /media/\*"), r"header")
+    assert "Content-Security-Policy \"default-src 'none'; style-src 'unsafe-inline'; sandbox\"" in headers
+    assert 'Cross-Origin-Resource-Policy "same-origin"' in headers and 'X-Robots-Tag "noindex"' in headers and "import security_headers" in headers
+
+
+@needs_caddy
+def test_caddy_serves_the_images_and_nothing_else_of_their_path(tmp_path: Path) -> None:
+    """The order Caddy runs it in: the headers, the images that are not written in the log, the names a picture may have, and a 404 for all the rest."""
+    route = next(route for route in _site_routes(tmp_path) if _paths(route) == ["/media/*"])
+    steps = route["handle"][0]["routes"]
+    kinds = [handler["handler"] for step in steps for handler in step["handle"]]
+    assert kinds == ["vars", "headers", "headers", "subroute", "static_response"], kinds
+    quiet, pictures = steps[0], next(step for step in steps if step["handle"][0]["handler"] == "subroute")
+    assert quiet["handle"][0] == {"handler": "vars", "log_skip": True} and quiet["match"] == pictures["match"]
+    assert set(pictures["match"][0]) == {"method", "path_regexp"} and pictures["match"][0]["method"] == ["GET", "HEAD"]
+    assert "match" not in steps[-1] and steps[-1]["handle"] == [{"handler": "static_response", "status_code": 404}]
+    asked = [node for node in _walk(pictures) if node.get("handler") == "rewrite"]
+    assert sorted(node["uri"] for node in asked) == ["/{http.regexp.image.1}.jpg", "/{http.regexp.image.1}.webp", "/{http.regexp.image.1}{http.regexp.image.2}"]
+    kept = [node["headers"]["response"]["set"]["Cache-Control"] for node in _walk(pictures) if node.get("handler") == "reverse_proxy"]
+    assert kept == [["public, max-age=604800, stale-while-revalidate=2592000"]] * 3
+    default = next(node["response"] for node in _walk(steps) if node.get("handler") == "headers" and node["response"].get("require"))
+    assert default["set"] == {"Cache-Control": ["public, max-age=3600"]}, "a picture that is not there is asked for again in an hour"
 
 
 # --- the scripts that probe a running server (tried against a server that behaves as the rule does, and against one that does not) ---------------

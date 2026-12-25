@@ -166,7 +166,7 @@ export function Result({ body }: { body: BuiltParlay }) {
             onClick={() => save.mutate()}
             disabled={saved || save.isPending}
             data-testid="builder-save"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-10 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saved ? <Check aria-hidden className="h-4 w-4" /> : null}
             {saved
@@ -179,7 +179,7 @@ export function Result({ body }: { body: BuiltParlay }) {
             type="button"
             onClick={open}
             data-testid="builder-open-slip"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-gold/50 bg-gold-soft px-4 text-sm font-semibold text-gold-strong transition-colors hover:bg-gold-soft/70"
+            className="inline-flex min-h-10 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border border-gold/50 bg-gold-soft px-4 text-sm font-semibold text-gold-strong transition-colors hover:bg-gold-soft/70"
           >
             {t("parlays.builder.openSlip")}
           </button>

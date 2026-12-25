@@ -186,6 +186,20 @@ export function domesticName(
   return key && where ? translateOr(`matches.domestic.${where}.${key}`, "") || null : null;
 }
 
+/**
+ * A competition's name with its country: «Championship · Escocia». Some twenty names belong to more than one country («Premier League»,
+ * «Primera División»), so a list, a filter or a heading that mixes countries says which (UX-475). The name alone for a competition of
+ * many countries, and for one that says its country already («Supercopa de España»).
+ */
+export function competitionLabel(c: {
+  name: string;
+  country?: string | null | undefined;
+  country_code?: string | null | undefined;
+}): string {
+  const country = countryLabel(c.country, c.country_code);
+  return country && !plain(c.name).includes(plain(country)) ? `${c.name} · ${country}` : c.name;
+}
+
 /** «Division Profesional - Apertura» -> «division_profesional_apertura», the key of a name in the dictionary. */
 function nameKey(name: string | null | undefined): string {
   return (name ?? "")

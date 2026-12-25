@@ -1,5 +1,6 @@
 import { reportApiFailure } from "@/lib/observability";
 import { API_BASE_URL } from "@/lib/api/mode";
+import { ownWords } from "@/lib/i18n/ownWords";
 import { keeperFiguresHeld } from "./keeperFigures";
 import { markTrouble } from "@/lib/feedback/session";
 import type { KeptExplanation } from "./types_kept_explanation";
@@ -21,6 +22,7 @@ import type { BuilderQuery, BuiltParlay } from "./types_builder";
 import type { MarketProbs, StatsContext, StatsProfile, StatsScope } from "./types_stats";
 import type { Availability, AvailabilityPrivate } from "./types_availability";
 import type { MatchPeriodStats } from "./types_period_stats";
+import type { CalendarFeedMade, CalendarFeedStatus } from "./types_calendar_feed";
 import type { SearchV2 } from "./types_search";
 import type { ProviderUsage } from "./types_provider_usage";
 import type { EvaluationBoard } from "./types_evaluation_board";
@@ -514,7 +516,7 @@ async function request<T>(
     throw new LiveApiError("The API is not reachable.", 0, "unreachable", null);
   }
   if (res.status === 204) return undefined as T;
-  const text = plainQuotes(await res.text());
+  const text = ownWords(plainQuotes(await res.text()), path);
   let parsed: unknown = null;
   try {
     parsed = text ? JSON.parse(text) : null;
@@ -690,6 +692,11 @@ export const v1 = {
   /** A followed team's bell (decision 8): off, no line-up notice of it and out of the day's summary. */
   setTeamBell: (teamId: number, notify: boolean) =>
     putJson<FavoritesView>("/me/favorites/team-bell", { team_id: teamId, notify }),
+  /** PM-14-06: whether the reader's calendar link is live. 404 while FBI_CALENDAR_FEED is off. */
+  calendarFeed: () => getJson<CalendarFeedStatus>("/me/calendar-feed"),
+  /** A new secret link; the previous one stops working. Its secret comes in this answer and never again. */
+  makeCalendarFeed: () => postJson<CalendarFeedMade>("/me/calendar-feed", {}),
+  revokeCalendarFeed: () => deleteJson<CalendarFeedStatus>("/me/calendar-feed"),
   /** Every league PrediGol follows, and the teams of those leagues whose name matches `q` (two letters or more). */
   favoriteOptions: (q = "") => getJson<FavoriteOptions>("/me/favorites/options", { q }),
   myOnboarding: () => getJson<OnboardingState>("/me/onboarding"),

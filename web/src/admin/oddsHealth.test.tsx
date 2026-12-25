@@ -100,7 +100,7 @@ describe("the panel", () => {
         }}
       />,
     );
-    expect(html).toContain("El proveedor aún no ha dicho hoy cuántas quedan.");
+    expect(html).toContain("La fuente aún no ha dicho hoy cuántas quedan.");
     expect(html).toContain("1 h 35 min");
     expect(html).toContain(
       '<p class="text-sm text-negative" data-testid="odds-health-partitions">',

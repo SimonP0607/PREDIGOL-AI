@@ -6,6 +6,7 @@
  * keeps the plain card.
  */
 import type { ReactNode } from "react";
+import { CircleHelp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
@@ -23,6 +24,8 @@ import { marketName, selectionLabel } from "@/product/shared/markets";
 import { serverWhy } from "@/product/shared/serverWhy";
 import { onGoldCard } from "@/product/shared/userStatus";
 import { UserStatusBadge } from "@/product/shared/UserStatusBadge";
+import { track } from "@/lib/track";
+import type { ToldBelow } from "./toldPick";
 
 const RESULTS: Record<string, ResultStatus> = {
   win: "WIN",
@@ -33,7 +36,57 @@ const RESULTS: Record<string, ResultStatus> = {
   half_loss: "HALF_LOSS",
 };
 
-export function MatchPickSlide(props: { pick: PickCardData; autoOpenWhy?: boolean }) {
+/** The card whose whole justification is told under the band (UX-431, láminas P22), where several are in view. */
+const CHOSEN =
+  "@[40rem]:outline @[40rem]:outline-2 @[40rem]:-outline-offset-2 @[40rem]:outline-primary";
+
+/**
+ * «¿Por qué este pick?» on a card of the match. Without a whole justification it opens the sheet, as always. With one, the text is under the
+ * band: a phone, where one card is in view, needs no button; where several are, it brings this pick's text, and the whole card is its target.
+ */
+function CardWhy({
+  pickId,
+  autoOpen,
+  below,
+}: {
+  pickId: number;
+  autoOpen: boolean;
+  below: ToldBelow | null;
+}) {
+  const look =
+    "min-h-9 rounded-none border-0 px-0 text-sm text-primary hover:bg-transparent hover:underline";
+  if (!below)
+    return (
+      <div className="mt-auto pt-1">
+        <WhyPickButton pickId={pickId} autoOpen={autoOpen} className={look} />
+      </div>
+    );
+  const { chosen, choose } = below;
+  if (!choose) return null;
+  return (
+    <div className="mt-auto hidden pt-1 @[40rem]:block">
+      <button
+        type="button"
+        aria-pressed={chosen}
+        onClick={() => {
+          if (!chosen) track("pick_explanation_opened", { pick_id: pickId });
+          choose();
+        }}
+        data-testid="why-pick-below"
+        className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary after:absolute after:inset-0 after:rounded-feature hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+      >
+        <CircleHelp aria-hidden className="h-3.5 w-3.5 shrink-0" />
+        {t("picks.why.open")}
+      </button>
+    </div>
+  );
+}
+
+export function MatchPickSlide(props: {
+  pick: PickCardData;
+  autoOpenWhy?: boolean;
+  below?: ToldBelow | null;
+}) {
   // a pick is a bet to place: a reader in «solo fútbol» or a pause (PM-14-07) is shown none, as on every pick card
   if (useNoPrices()) return null;
   return <PlannedSlide {...props} />;
@@ -42,9 +95,12 @@ export function MatchPickSlide(props: { pick: PickCardData; autoOpenWhy?: boolea
 function PlannedSlide({
   pick,
   autoOpenWhy = false,
+  below = null,
 }: {
   pick: PickCardData;
   autoOpenWhy?: boolean;
+  /** Its whole justification is told under the band: the card does not say its first sentence again. */
+  below?: ToldBelow | null;
 }) {
   const gold = onGoldCard(pick);
   const label = selectionLabel({
@@ -54,7 +110,7 @@ function PlannedSlide({
     home: pick.home.name,
     away: pick.away.name,
   });
-  const why = serverWhy(pick.why);
+  const why = below ? null : serverWhy(pick.why);
   // a price flagged as a data problem says nothing of its edge (IA-279), as on every pick card
   const edge = pick.plausibility === "anomalia_datos" || pick.edge === null ? null : pick.edge;
   const facts = [
@@ -67,9 +123,11 @@ function PlannedSlide({
     <article
       data-testid="match-pick-slide"
       data-recommended={gold || undefined}
+      data-told={below?.chosen || undefined}
       className={cn(
-        "flex h-full flex-col gap-2 rounded-feature p-4",
+        "relative flex h-full flex-col gap-2 rounded-feature p-4",
         gold ? "surface-gold hairline-gold" : "card-surface",
+        below?.chosen && below.choose && CHOSEN,
       )}
     >
       {/* The band says once whether these are picks in evaluation (its title and seal); each card keeps only its state. The
@@ -87,7 +145,9 @@ function PlannedSlide({
         >
           {label}
         </p>
-        <SelectablePrice sel={pickableOfCard(pick)} best={pick.value_now} size="md" />
+        <span className="relative z-10 shrink-0">
+          <SelectablePrice sel={pickableOfCard(pick)} best={pick.value_now} size="md" />
+        </span>
       </div>
       {facts ? <p className="text-caption text-muted-foreground">{facts}</p> : null}
       {pick.price_at ? (
@@ -100,13 +160,7 @@ function PlannedSlide({
           {why}
         </p>
       ) : null}
-      <div className="mt-auto pt-1">
-        <WhyPickButton
-          pickId={pick.pick_id}
-          autoOpen={autoOpenWhy}
-          className="min-h-9 rounded-none border-0 px-0 text-sm text-primary hover:bg-transparent hover:underline"
-        />
-      </div>
+      <CardWhy pickId={pick.pick_id} autoOpen={autoOpenWhy} below={below} />
     </article>
   );
 }
@@ -120,6 +174,7 @@ export function TakenPickSlide(props: {
   pick: StartedPick;
   shadow?: boolean;
   autoOpenWhy?: boolean;
+  below?: ToldBelow | null;
   footer?: ReactNode;
 }) {
   if (useNoPrices()) return null;
@@ -130,11 +185,13 @@ function TakenSlide({
   pick,
   shadow = false,
   autoOpenWhy = false,
+  below = null,
   footer,
 }: {
   pick: StartedPick;
   shadow?: boolean;
   autoOpenWhy?: boolean;
+  below?: ToldBelow | null;
   footer?: ReactNode;
 }) {
   const gold = !shadow && pick.user_status === "RECOMMENDED";
@@ -155,9 +212,11 @@ function TakenSlide({
       data-testid="taken-pick-slide"
       data-recommended={gold || undefined}
       data-result={pick.result_status ?? "open"}
+      data-told={below?.chosen || undefined}
       className={cn(
-        "flex h-full flex-col gap-2 rounded-feature p-4",
+        "relative flex h-full flex-col gap-2 rounded-feature p-4",
         gold ? "surface-gold hairline-gold" : "card-surface",
+        below?.chosen && below.choose && CHOSEN,
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
@@ -191,14 +250,8 @@ function TakenSlide({
           </>
         ) : null}
       </p>
-      <div className="mt-auto pt-1">
-        <WhyPickButton
-          pickId={pick.pick_id}
-          autoOpen={autoOpenWhy}
-          className="min-h-9 rounded-none border-0 px-0 text-sm text-primary hover:bg-transparent hover:underline"
-        />
-      </div>
-      {footer ? <div className="border-t border-border/70 pt-3">{footer}</div> : null}
+      <CardWhy pickId={pick.pick_id} autoOpen={autoOpenWhy} below={below} />
+      {footer ? <div className="relative border-t border-border/70 pt-3">{footer}</div> : null}
     </article>
   );
 }

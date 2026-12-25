@@ -4,19 +4,24 @@
  * user saved, and the parlays they built. Profit is in units of one stake: PrediGol handles no
  * money.
  */
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
-import { Bookmark, Download, Layers, LineChart, Pencil, Trash2 } from "lucide-react";
+import { Bookmark, ChevronRight, Download, Layers, LineChart, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { buttonVariants } from "@/components/ui/button";
+import { fieldVariants } from "@/components/ui/field";
+import { useDebounced } from "@/lib/useDebounced";
+import { Loading } from "@/components/system/Loading";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
-import { DASH, fmtInt, formatOdds, fmtPct, localFixed } from "@/lib/i18n/format";
+import { fmtInt, formatOdds, fmtPct, fmtSignedPct, localFixed } from "@/lib/i18n/format";
 import {
   dayKey,
   formatDateLong,
   formatDateYear,
   formatKickoff,
+  formatKickoffInside,
   formatRelative,
   relativeDay,
   todayKey,
@@ -37,8 +42,9 @@ import {
   SectionHeader,
   SkeletonBlock,
   errorMessage,
+  LoadingBlock,
 } from "@/product/shared/States";
-import { marketName, selectionLabel } from "@/product/shared/markets";
+import { selectionLabel } from "@/product/shared/markets";
 import { ChipGroup } from "@/product/picks/Controls";
 import { ConfirmAction } from "@/product/shared/Confirm";
 import { EvaluationBadge, OriginLabel, ParlayStatusBadge, RecordState, Units } from "./Badges";
@@ -106,7 +112,10 @@ function GroupCard({
   return (
     // Compact, two by two on a phone (sheet K06): the record large, the hit rate and the return on one line, the pending
     // ones under it; the sample's words stay, smaller.
-    <Card className={cn("flex min-w-0 flex-col p-3.5", ours && "border-gold/45")} as="article">
+    <Card
+      className={cn("@container flex min-w-0 flex-col p-3.5", ours && "border-gold/45")}
+      as="article"
+    >
       <h3
         className={cn(
           "font-display text-sm font-semibold leading-snug",
@@ -132,25 +141,34 @@ function GroupCard({
             roi === null || roi === 0 ? undefined : roi > 0 ? "text-positive" : "text-negative",
           )}
         >
-          {roi === null ? DASH : fmtPct(roi, 1)}
+          {fmtSignedPct(roi, 1)}
         </span>
       </p>
-      <p className="mt-0.5 text-caption text-muted-foreground">
-        <span data-testid={`history-${name}-total`} className="numeric">
-          {fmtInt(group.total)}
+      {/* one line where both fit; on a phone the pending ones on a line of their own, as K06 draws them, with no dot left alone */}
+      <p className="mt-0.5 flex flex-wrap gap-x-1 text-caption text-muted-foreground">
+        <span className="whitespace-nowrap">
+          <span data-testid={`history-${name}-total`} className="numeric">
+            {fmtInt(group.total)}
+          </span>{" "}
+          {t(`records.mine.results.${name.endsWith("parlays") ? "totalParlays" : "totalWord"}`, {
+            count: group.total,
+          })}
         </span>{" "}
-        {t("records.mine.results.totalWord", { count: group.total })}
-        {" · "}
-        {group.pending > 0
-          ? t("records.mine.results.pendingCount", { count: group.pending })
-          : t("records.mine.results.nonePending")}
-        {group.profit_units === null ? null : (
-          <span data-testid={`history-${name}-profit`}>
-            {" · "}
-            <Units value={group.profit_units} className="text-caption" />
+        <span className="whitespace-nowrap @max-[11rem]:w-full">
+          <span aria-hidden className="@max-[11rem]:hidden">
+            ·{" "}
           </span>
-        )}
+          {group.pending > 0
+            ? t("records.mine.results.pendingCount", { count: group.pending })
+            : t("records.mine.results.nonePending")}
+        </span>
       </p>
+      {group.profit_units === null ? null : (
+        // on a line of its own: after the count it left «31 picks · Sin pendientes ·» with its dot alone (UX-478)
+        <p className="mt-0.5 text-caption" data-testid={`history-${name}-profit`}>
+          <Units value={group.profit_units} className="text-caption" />
+        </p>
+      )}
       {n > 0 ? (
         <p
           className="mt-auto pt-2 text-micro leading-4 text-subtle-foreground"
@@ -188,18 +206,23 @@ function Results() {
       />
       {history?.evaluation_mode ? <EvaluationBadge /> : null}
       {q.isPending ? (
-        <div className="grid grid-cols-2 gap-3">
+        <Loading className="grid grid-cols-2 gap-3 max-[319px]:grid-cols-1">
           {HISTORY_GROUPS.map((g) => (
             <SkeletonBlock key={g} className="h-32" />
           ))}
-        </div>
+        </Loading>
       ) : q.isError ? (
         <Card>
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         </Card>
       ) : history ? (
         <>
-          <div className={cn("grid grid-cols-2 gap-3", q.isFetching && "opacity-70")}>
+          <div
+            className={cn(
+              "grid grid-cols-2 gap-3 max-[319px]:grid-cols-1",
+              q.isFetching && "opacity-70",
+            )}
+          >
             {HISTORY_GROUPS.map((g) => (
               <GroupCard
                 key={g}
@@ -269,14 +292,14 @@ function UserOddsForm({ pick, onDone }: { pick: UserPick; onDone: () => void }) 
           placeholder={t("records.mine.picks.oddsPlaceholder")}
           aria-invalid={invalid}
           data-testid="user-odds-input"
-          className="numeric mt-1 h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:border-negative pointer-coarse:h-11"
+          className={cn(fieldVariants({ size: "sm" }), "numeric mt-1")}
         />
       </label>
       <button
         type="submit"
         disabled={save.isPending}
         data-testid="user-odds-save"
-        className="tap-y relative h-9 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+        className={buttonVariants({ variant: "primary", size: "sm" })}
       >
         {t("records.mine.picks.saveOdds")}
       </button>
@@ -292,7 +315,7 @@ function UserOddsForm({ pick, onDone }: { pick: UserPick; onDone: () => void }) 
               type="button"
               disabled={save.isPending}
               data-testid="user-odds-clear"
-              className="tap-y relative h-9 rounded-full border border-border-strong px-3 text-xs font-medium text-muted-foreground hover:bg-elevated"
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               {t("records.mine.picks.clearOdds")}
             </button>
@@ -302,7 +325,7 @@ function UserOddsForm({ pick, onDone }: { pick: UserPick; onDone: () => void }) 
       <button
         type="button"
         onClick={onDone}
-        className="tap-y relative h-9 rounded-full px-3 text-xs font-medium text-muted-foreground hover:bg-elevated"
+        className={buttonVariants({ variant: "text", size: "sm" })}
       >
         {t("records.mine.picks.cancel")}
       </button>
@@ -343,26 +366,27 @@ function SavedPickRow({ pick }: { pick: UserPick }) {
   });
   return (
     <li
-      className="px-4 py-3.5 sm:px-5"
+      className="@container px-4 py-3.5 sm:px-5"
       data-testid="saved-pick"
       data-status={pick.status}
       data-fixture-id={m.fixture_id}
     >
       {/* Lámina K06: one compact line - who chose it and when it plays, the selection, the match and the house; the price and
           its state on the right; the reader's own actions under it, small. */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4">
+      {/* on a narrow phone the price and its state go under the selection: beside it «Borussia Mönchengladbach» ran under them */}
+      <div className="grid items-start gap-x-4 gap-y-2 @[19rem]:grid-cols-[minmax(0,1fr)_auto]">
         <Link
           to="/matches/$fixtureId"
           params={{ fixtureId: String(m.fixture_id) }}
           // a settled pick opens its match's Postpartido: how it ended and why (plan UX, B4) - the link a result notice will use
           {...(pick.status !== "PENDING" ? { hash: "postmatch" } : {})}
           data-testid="my-pick-match"
-          className="min-w-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="group/match min-w-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           {/* Plan UX, A1: the user's own selection says so, and a PrediGol pick they saved stays PrediGol's - never mixed. */}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-subtle-foreground">
             <OriginLabel origin={pick.origin === "predigol_pick" ? "predigol" : "mine"} />
-            <span className="numeric">· {formatKickoff(m.kickoff_at)}</span>
+            <span className="numeric">{formatKickoff(m.kickoff_at)}</span>
           </div>
           <div
             className="mt-1 font-display text-[0.95rem] font-semibold"
@@ -370,20 +394,20 @@ function SavedPickRow({ pick }: { pick: UserPick }) {
           >
             {label}
           </div>
-          <div className="mt-0.5 text-caption text-muted-foreground">
-            {m.home.name}
+          <MatchLine className="mt-0.5">
+            {m.home.name}{" "}
             {m.score_home !== null && m.score_away !== null ? (
-              <b className="numeric mx-1 text-foreground">
+              <b className="numeric whitespace-nowrap text-foreground">
                 {m.score_home}–{m.score_away}
               </b>
             ) : (
-              " – "
-            )}
+              "–"
+            )}{" "}
             {m.away.name}
             {pick.bookmaker ? ` · ${pick.bookmaker}` : ""}
-          </div>
+          </MatchLine>
         </Link>
-        <div className="flex flex-col items-end gap-1.5 text-right">
+        <div className="flex flex-wrap items-center gap-1.5 @[19rem]:flex-col @[19rem]:items-end @[19rem]:text-right">
           <OddsPill odds={pick.odds} size="sm" />
           <RecordState status={pick.status} match={m} />
           {pick.status !== "PENDING" ? (
@@ -399,7 +423,7 @@ function SavedPickRow({ pick }: { pick: UserPick }) {
               <span className="numeric font-semibold">{formatOdds(pick.user_odds)}</span>
             </span>
           ) : null}
-          <PriceNowLine now={pick.price_now} />
+          <PriceNowLine now={pick.price_now} inline />
         </div>
       ) : null}
       {open && !editing ? (
@@ -534,7 +558,7 @@ function SavedPicks() {
         </>
       ) : null}
       {pages.isPending ? (
-        <SkeletonBlock className="h-40" />
+        <LoadingBlock className="h-40" />
       ) : pages.isError ? (
         <Card>
           <ErrorState error={pages.error} onRetry={() => void pages.refetch()} />
@@ -637,17 +661,26 @@ function dayHeading(day: string, at: string): string {
   return day.slice(0, 4) === todayKey().slice(0, 4) ? formatDateLong(at) : formatDateYear(at);
 }
 
-/** A value that follows another after it has stood still for `ms` (the search, while the reader types). */
-function useDebounced<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const id = window.setTimeout(() => setSettled(value), ms);
-    return () => window.clearTimeout(id);
-  }, [value, ms]);
-  return settled;
+/** The match of a selection, as the line that leads to it: the arrow says that it opens (UX-490). */
+function MatchLine({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn(
+        "break-words text-caption text-muted-foreground transition-colors group-hover/match:text-foreground",
+        className,
+      )}
+    >
+      {children}
+      {/* a word joiner holds the arrow to the last word: on a phone it never goes to a line of its own */}
+      <span className="whitespace-nowrap">
+        {"\u2060"}
+        <ChevronRight aria-hidden className="ml-1 inline h-3.5 w-3.5 align-[-0.1875rem]" />
+      </span>
+    </div>
+  );
 }
 
-function UserParlayCard({ parlay }: { parlay: UserParlay }) {
+export function UserParlayCard({ parlay }: { parlay: UserParlay }) {
   const readOnly = useReadOnly();
   const refresh = useRefreshMine();
   const settled = ["WON", "LOST", "VOID", "PARTIAL_VOID"].includes(parlay.status);
@@ -681,17 +714,25 @@ function UserParlayCard({ parlay }: { parlay: UserParlay }) {
         </header>
         <ol className="mt-3 divide-y divide-border/60 border-t border-border/60">
           {parlay.legs.map((leg) => (
-            // The selection keeps 11 rem (UX-094): when the odds, their time and the state do not fit beside it, they
-            // wrap to a line of their own under it. Beside it they left the selection 66 px on a 320 px phone («Gana
-            // Sandefjord» a few letters a line) and 26 px on a desk next to «Terminado · liquidando».
+            // The selection keeps 11 rem (UX-094): when the odds and the state do not fit beside it, they wrap to a line
+            // of their own under it. Beside it they left the selection 66 px on a 320 px phone («Gana Sandefjord» a few
+            // letters a line) and 26 px on a desk next to «Terminado · liquidando». When the odds were taken is said under
+            // the match: beside the odds it was what sent every leg to a second line on a phone (UX-478).
             <li
               key={leg.leg_no}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 sm:px-5"
+              className="@container flex flex-wrap items-start gap-x-3 gap-y-1.5 px-4 py-2.5 sm:px-5"
             >
               <span className="numeric flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-gold-soft text-micro font-semibold text-gold-strong">
                 {leg.leg_no}
               </span>
-              <div className="min-w-[min(100%,11rem)] flex-1 basis-0">
+              {/* the whole selection opens its match, as in «Picks guardados»; once settled, how it ended (UX-490) */}
+              <Link
+                to="/matches/$fixtureId"
+                params={{ fixtureId: String(leg.match.fixture_id) }}
+                {...(leg.status !== "PENDING" ? { hash: "postmatch" } : {})}
+                data-testid="my-parlay-match"
+                className="group/match min-w-[min(100%,11rem)] flex-1 basis-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
                 <div className="break-words text-sm font-semibold leading-snug">
                   {selectionLabel({
                     market_key: leg.market_key,
@@ -701,25 +742,23 @@ function UserParlayCard({ parlay }: { parlay: UserParlay }) {
                     away: leg.match.away.name,
                   })}
                 </div>
-                <div className="break-words text-caption text-muted-foreground">
+                <MatchLine>
                   <span className="numeric">{formatKickoff(leg.match.kickoff_at)}</span> ·{" "}
                   {leg.match.home.name} – {leg.match.away.name}
-                </div>
-              </div>
-              <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-x-3 gap-y-1">
-                <div className="flex shrink-0 flex-col items-end gap-0.5">
-                  <OddsPill odds={leg.odds} size="sm" />
-                  {leg.odds_captured_at ? (
-                    <span
-                      className="numeric whitespace-nowrap text-micro text-subtle-foreground"
-                      data-testid="parlay-leg-odds-at"
-                    >
-                      {t("records.mine.parlays.oddsAt", {
-                        when: formatKickoff(leg.odds_captured_at),
-                      })}
-                    </span>
-                  ) : null}
-                </div>
+                </MatchLine>
+                {leg.odds_captured_at ? (
+                  <div
+                    className="numeric text-micro leading-4 text-subtle-foreground"
+                    data-testid="parlay-leg-odds-at"
+                  >
+                    {t("records.mine.parlays.oddsAt", {
+                      when: formatKickoffInside(leg.odds_captured_at),
+                    })}
+                  </div>
+                ) : null}
+              </Link>
+              <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5 @[19.5rem]:flex-col @[19.5rem]:items-end">
+                <OddsPill odds={leg.odds} size="sm" />
                 <RecordState status={leg.status} match={leg.match} hidePending />
               </div>
             </li>
@@ -823,7 +862,7 @@ export function MyParlays() {
         </div>
       </div>
       {q.isPending ? (
-        <SkeletonBlock className="h-40" />
+        <LoadingBlock className="h-40" />
       ) : q.isError ? (
         <Card>
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
@@ -894,7 +933,7 @@ export function MyPicksPage() {
   const readOnly = useReadOnly();
   useGuideScreen("my_picks", { ready: true });
   return (
-    <div className="space-y-9" data-testid="my-picks-page">
+    <div className="settles space-y-9" data-testid="my-picks-page">
       <PageTitle
         quiet
         guide="my_picks"

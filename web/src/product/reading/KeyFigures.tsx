@@ -42,7 +42,7 @@ function FormChips({ letters }: { letters: FormLetter[] }) {
         <span
           key={i}
           className={cn(
-            "inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border px-0.5 text-[0.625rem] font-semibold leading-none max-[379px]:h-4 max-[379px]:min-w-4 max-[379px]:px-0 max-[379px]:text-[0.5625rem]",
+            "inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border px-0.5 text-[0.6875rem] font-semibold leading-none max-[379px]:h-4 max-[379px]:min-w-4 max-[379px]:px-0",
             CHIP[l],
           )}
         >
@@ -99,7 +99,7 @@ function rows(h: SideFigures, a: SideFigures, spots: SpotMap = NO_SPOTS): Row[] 
   add("gap", t("match.keyFigures.gap"), gap(h), gap(a));
   const form = (s: SideFigures) =>
     s.form ? (
-      <span className="flex flex-col items-center gap-0.5">
+      <span className="inline-flex flex-col items-center gap-0.5">
         <FormChips letters={s.form.letters} />
         <span className="text-micro font-normal text-subtle-foreground">
           {t("match.keyFigures.formLast", { count: s.form.matches })}
@@ -120,19 +120,32 @@ function rows(h: SideFigures, a: SideFigures, spots: SpotMap = NO_SPOTS): Row[] 
   return out;
 }
 
+/** Under 360 px the crest gives its room to the name, as in the match's tables: «Independiente» was cut in two (UX-430). */
+const YIELDS = "max-[359px]:hidden";
+
 function Names({ f, crests }: { f: Figures; crests: Crests }) {
   return (
     // half the width each: the figures leave a column between them, the names need it
     <div className="grid grid-cols-2 items-end gap-x-3 pb-1.5 text-xs font-semibold">
       <span className="flex min-w-0 items-center gap-1.5">
-        <TeamLogo src={crests.homeLogo} name={f.home.team} size={20} />
+        <TeamLogo src={crests.homeLogo} name={f.home.team} size={20} className={YIELDS} />
         <span className="min-w-0 break-words">{f.home.team}</span>
       </span>
       <span className="flex min-w-0 items-center justify-end gap-1.5 text-right">
         <span className="min-w-0 break-words">{f.away.team}</span>
-        <TeamLogo src={crests.awayLogo} name={f.away.team} size={20} />
+        <TeamLogo src={crests.awayLogo} name={f.away.team} size={20} className={YIELDS} />
       </span>
     </div>
+  );
+}
+
+/** A side at the head of its column: its crest beside its name. */
+function ColumnHead({ name, logo }: { name: string; logo: string | null | undefined }) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <TeamLogo src={logo} name={name} size={18} className={YIELDS} />
+      <span className="min-w-0 break-words">{name}</span>
+    </span>
   );
 }
 
@@ -143,25 +156,52 @@ function scenarioLabel(s: TableScenario, f: Figures): string {
   });
 }
 
-function placesText(p: { best: number; worst: number }, spots: SpotMap): string {
-  const text =
-    p.best === p.worst
-      ? t("match.facts.places.one", { best: p.best })
-      : t("match.facts.places.range", { best: p.best, worst: p.worst });
-  // the spot those places are (Champions, Europa, Conference...), only when the whole range is the same one
-  const spot = spots.at(p.best);
-  return spot && spot === spots.at(p.worst) ? `${text} · ${spot}` : text;
+/**
+ * What a result would leave a side with (lámina P04): its points, its place, and the spot that place is (Champions, Europa,
+ * Conference...) only when the whole range is the same one - under them on a phone, where a line of the three broke anywhere.
+ */
+function Outcome({
+  points,
+  places,
+  spots,
+}: {
+  points: number;
+  places: { best: number; worst: number } | null;
+  spots: SpotMap;
+}) {
+  const spot = places && spots.at(places.best);
+  return (
+    <>
+      <span className="whitespace-nowrap font-semibold">
+        {t("match.keyFigures.points", { points })}
+      </span>
+      {places ? (
+        <>
+          {" · "}
+          <span className="whitespace-nowrap">
+            {places.best === places.worst
+              ? t("match.keyFigures.rankValue", { rank: places.best })
+              : t("match.keyFigures.rankRange", { best: places.best, worst: places.worst })}
+          </span>
+        </>
+      ) : null}
+      {places && spot && spot === spots.at(places.worst) ? (
+        <span className="max-sm:block max-sm:text-xs max-sm:text-muted-foreground">
+          <span className="max-sm:hidden"> · </span>
+          {spot}
+        </span>
+      ) : null}
+    </>
+  );
 }
 
-function pointsPlaces(
-  points: number,
-  p: { best: number; worst: number } | null,
-  spots: SpotMap,
-): string {
-  return p
-    ? t("match.keyFigures.pointsPlaces", { points, places: placesText(p, spots) })
-    : `${points}`;
-}
+/**
+ * Under 390 px a row of the table is its result on a line and the two sides under it, half the width each: three columns left the away
+ * side past the edge at 360 px (UX-463). The roles keep it a table for a screen reader when its boxes are not a table's.
+ */
+const STACKED =
+  "max-[389px]:grid max-[389px]:grid-cols-2 max-[389px]:gap-x-3 max-[389px]:px-3 max-[389px]:py-2";
+const HALF = "max-[389px]:p-0";
 
 export function KeyFiguresView({
   reading,
@@ -193,11 +233,13 @@ export function KeyFiguresView({
                   key={r.key}
                   data-testid={`key-figure-${r.key}`}
                   className={cn(
-                    "grid min-h-11 items-center gap-x-2 border-t border-border/60 py-1.5",
-                    // the form's marks take what they need on each side; its name, the middle
+                    "grid min-h-11 items-center gap-x-2 max-[299px]:gap-x-1 border-t border-border/60 py-1.5",
+                    // the form's marks take what they need on each side; its name, the middle - or a line of its own on the
+                    // narrowest phones, where the marks leave it no room (UX-427)
                     r.key === "form"
-                      ? "grid-cols-[auto_minmax(0,1fr)_auto]"
-                      : "grid-cols-[1fr_minmax(0,1.1fr)_1fr]",
+                      ? "grid-cols-[auto_minmax(0,1fr)_auto] max-[359px]:grid-cols-2 max-[359px]:gap-y-1 max-[359px]:[&>dt]:order-first max-[359px]:[&>dt]:col-span-2"
+                      : // a side is never narrower than its longest word: «internacionales» went past the card at 360 px (UX-427)
+                        "grid-cols-[minmax(min-content,1fr)_minmax(0,1.1fr)_minmax(min-content,1fr)]",
                   )}
                 >
                   <dd className="numeric min-w-0 break-words text-sm font-semibold">{r.home}</dd>
@@ -222,31 +264,67 @@ export function KeyFiguresView({
             {t("match.keyFigures.tableTitle")}
           </h3>
           <div className="overflow-x-auto rounded-lg border border-border/70 bg-elevated/40">
-            <table className="w-full min-w-[20rem] text-left text-[0.8125rem] leading-snug">
-              <thead>
-                <tr className="text-caption text-subtle-foreground">
-                  <th scope="col" className="px-3 py-1.5 font-medium">
+            <table
+              role="table"
+              className="w-full text-left text-[0.8125rem] leading-snug max-[389px]:block"
+            >
+              <thead role="rowgroup" className="max-[389px]:block">
+                <tr role="row" className={cn("align-bottom text-xs", STACKED)}>
+                  <th
+                    role="columnheader"
+                    scope="col"
+                    className="w-[26%] px-3 py-2 max-[389px]:sr-only"
+                  >
                     <span className="sr-only">{t("match.keyFigures.tableTitle")}</span>
                   </th>
-                  <th scope="col" className="px-2 py-1.5 font-medium">
-                    {figures.home.team}
+                  <th
+                    role="columnheader"
+                    scope="col"
+                    className={cn("px-2 py-2 font-semibold", HALF)}
+                  >
+                    <ColumnHead name={figures.home.team} logo={teams?.homeLogo} />
                   </th>
-                  <th scope="col" className="px-3 py-1.5 font-medium">
-                    {figures.away.team}
+                  <th
+                    role="columnheader"
+                    scope="col"
+                    className={cn("px-3 py-2 font-semibold", HALF)}
+                  >
+                    <ColumnHead name={figures.away.team} logo={teams?.awayLogo} />
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup" className="max-[389px]:block">
                 {figures.table.map((s) => (
-                  <tr key={s.result} data-result={s.result} className="border-t border-border/60">
-                    <th scope="row" className="min-h-11 px-3 py-2 font-semibold">
+                  <tr
+                    key={s.result}
+                    role="row"
+                    data-result={s.result}
+                    className={cn("border-t border-border/60", STACKED)}
+                  >
+                    <th
+                      role="rowheader"
+                      scope="row"
+                      className={cn(
+                        "min-h-11 px-3 py-2 font-semibold",
+                        HALF,
+                        "max-[389px]:col-span-2 max-[389px]:min-h-0 max-[389px]:pb-1",
+                      )}
+                    >
                       {scenarioLabel(s, figures)}
                     </th>
-                    <td className="numeric px-2 py-2">
-                      {pointsPlaces(s.homePoints, s.homePlaces, teams?.spots ?? NO_SPOTS)}
+                    <td role="cell" className={cn("numeric px-2 py-2", HALF)}>
+                      <Outcome
+                        points={s.homePoints}
+                        places={s.homePlaces}
+                        spots={teams?.spots ?? NO_SPOTS}
+                      />
                     </td>
-                    <td className="numeric px-3 py-2">
-                      {pointsPlaces(s.awayPoints, s.awayPlaces, teams?.spots ?? NO_SPOTS)}
+                    <td role="cell" className={cn("numeric px-3 py-2", HALF)}>
+                      <Outcome
+                        points={s.awayPoints}
+                        places={s.awayPlaces}
+                        spots={teams?.spots ?? NO_SPOTS}
+                      />
                     </td>
                   </tr>
                 ))}

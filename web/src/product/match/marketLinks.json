@@ -194,6 +194,12 @@
     },
     {
       "key": "corners.total",
+      "period": "1H",
+      "category": "corners",
+      "catalog": "corners_over_under.1H.match"
+    },
+    {
+      "key": "corners.total",
       "period": "FT",
       "category": "corners",
       "catalog": "corners_over_under.FT.match"

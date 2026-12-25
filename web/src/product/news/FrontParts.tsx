@@ -6,16 +6,18 @@
  * monogram of its teams or a graphic of PrediGol.
  */
 import { SECTION_TITLE } from "@/product/shared/pageTitle";
+import { whole } from "@/product/shared/whole";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, ExternalLink, Search, X } from "lucide-react";
-import { formatDate, formatKickoff, formatRelative, formatTime, relativeDay } from "@/lib/time";
+import { formatDay, formatKickoff, formatRelative, formatTime, relativeDay } from "@/lib/time";
 import { t as tg } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { TeamLogo } from "@/components/football/Logos";
+import { ScrollStrip } from "@/components/ui/ScrollStrip";
 import type { NewsStatus, TodayNewsMatch } from "@/lib/api/v1/types_news";
 import { StatusChip } from "./NewsCard";
-import { type Entry, hueOf, monogram, officialSources, sourceNames } from "./front";
+import { type Entry, competitionOf, hueOf, monogram, officialSources, sourceNames } from "./front";
 import { t } from "./frontText";
 import { headline, statusHelp, summary, whenText } from "./news";
 
@@ -94,10 +96,10 @@ export function outletOf(e: Entry): string | null {
   return e.item.claims[0]?.sources[0]?.name ?? null;
 }
 
-/** «12:40» today, «jue 19 nov» another day. */
+/** «12:40» today, «19 nov» another day: on one line in its narrow column. */
 export function clockOf(e: Entry, now: number = Date.now()): string {
   const at = e.item.published_at ?? e.item.seen_at;
-  return relativeDay(at, undefined, now) === "today" ? formatTime(at) : formatDate(at);
+  return relativeDay(at, undefined, now) === "today" ? formatTime(at) : formatDay(at);
 }
 
 const matchLink = (e: Entry) =>
@@ -189,10 +191,10 @@ export function SectionChips({
   onChange: (key: string) => void;
 }) {
   return (
-    <div
+    <ScrollStrip
       role="radiogroup"
       aria-label={t("newsfront.sections.label")}
-      className="scroll-strip -mx-1 flex gap-2 px-1 py-1"
+      className="flex gap-2 py-1"
       data-testid="news-sections"
     >
       {options.map((o) => (
@@ -213,7 +215,7 @@ export function SectionChips({
           {o.label}
         </button>
       ))}
-    </div>
+    </ScrollStrip>
   );
 }
 
@@ -229,7 +231,7 @@ export function Banner({ entry, now }: { entry: Entry; now: number }) {
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className="text-sm font-semibold leading-snug">
           <span className="text-primary">{t("newsfront.breaking.label")}</span> ·{" "}
-          {headline(entry.item)}
+          {whole(headline(entry.item))}
         </p>
         <p className="text-caption text-muted-foreground">
           {formatRelative(entry.item.published_at ?? entry.item.seen_at, now)}
@@ -269,7 +271,7 @@ export function LeadCard({ entry, now }: { entry: Entry; now: number }) {
       </div>
       <div className="space-y-2 p-4">
         <div className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
-          <span>{match.competition}</span>
+          <span>{competitionOf(match)}</span>
           <StatusChip status={item.status} />
         </div>
         <h2 className="text-balance text-title leading-snug">
@@ -277,12 +279,12 @@ export function LeadCard({ entry, now }: { entry: Entry; now: number }) {
             {...itemLink(entry)}
             className="hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
-            {headline(item)}
+            {whole(headline(item))}
           </Link>
         </h2>
         {claim ? (
           <p className="text-sm leading-relaxed text-foreground/90" lang="es">
-            {summary(item, claim)}
+            {whole(summary(item, claim))}
           </p>
         ) : null}
         <p className="text-caption text-muted-foreground">
@@ -371,11 +373,14 @@ export function TimelineRow({ entry, now }: { entry: Entry; now: number }) {
           {clockOf(entry, now)}
         </time>
         <span className="min-w-0 flex-1 space-y-1">
-          <span className="block text-sm font-semibold leading-snug">{headline(entry.item)}</span>
+          <span className="block text-sm font-semibold leading-snug">
+            {whole(headline(entry.item))}
+          </span>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
             <StatusChip status={entry.item.status} bare />
-            <span className="flex min-w-0 flex-wrap items-center gap-x-1">
-              {outlet ? <span className="shrink-0">{outlet} ·</span> : null}
+            {/* the crests part the outlet from the match: a dot stayed alone at the end of its line on a phone (UX-477) */}
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+              {outlet ? <span className="min-w-0 break-words">{outlet}</span> : null}
               <MatchLine match={entry.match} />
             </span>
           </span>
@@ -413,10 +418,11 @@ export function TeamRow({ entry, now }: { entry: Entry; now: number }) {
       <Link {...itemLink(entry)} className="flex gap-3 rounded-control py-3 hover:bg-elevated/60">
         <Crest name={team} logo={sideLogo(match, teamSide)} size={36} className="mt-0.5" />
         <span className="min-w-0 flex-1 space-y-1">
-          <span className="block truncate text-caption text-muted-foreground">
+          {/* whole, on two lines where it must: cut, it lost the rival or the hour */}
+          <span className="block text-pretty text-caption text-muted-foreground">
             {line} · {formatKickoff(match.kickoff_at, undefined, now)}
           </span>
-          <span className="block text-sm font-semibold leading-snug">{headline(item)}</span>
+          <span className="block text-sm font-semibold leading-snug">{whole(headline(item))}</span>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
             <StatusChip status={item.status} bare />
             <span>
@@ -435,18 +441,23 @@ const LEGEND: readonly NewsStatus[] = ["CONFIRMED", "PROBABLE", "CONTRADICTORY",
 /** «Cómo leer el nivel de confirmación»: the four levels the feed uses, each with its own explanation. */
 export function Legend() {
   return (
-    <Block
-      title={t("newsfront.legend.title")}
-      testId="news-legend"
-      note={t("newsfront.legend.note")}
-    >
+    <Block title={t("newsfront.legend.title")} testId="news-legend">
       <dl className="space-y-2.5">
         {LEGEND.map((s) => (
           <div key={s} className="flex flex-wrap items-start gap-x-3 gap-y-1">
-            <dt className="w-36 shrink-0">
+            {/* over its explanation on a phone, beside it from 640 px */}
+            <dt className="shrink-0 max-sm:basis-full sm:w-36">
               <StatusChip status={s} bare />
             </dt>
-            <dd className="min-w-0 flex-1 text-sm text-muted-foreground">{statusHelp(s)}</dd>
+            <dd className="min-w-0 flex-1 text-sm text-muted-foreground">
+              {statusHelp(s)}
+              {/* with its own: under the whole list «No es un nivel, es un aviso» said it of nobody (UX-480) */}
+              {s === "CONTRADICTORY" ? (
+                <span className="mt-0.5 block text-caption text-subtle-foreground">
+                  {t("newsfront.legend.note")}
+                </span>
+              ) : null}
+            </dd>
           </div>
         ))}
       </dl>

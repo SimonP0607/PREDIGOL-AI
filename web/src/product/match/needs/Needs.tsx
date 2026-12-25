@@ -220,10 +220,15 @@ function Objective({ o }: { o: CombinationObjective }) {
   if (!chosen) return null;
   const ends = endsOn(chosen);
   return (
-    <section aria-labelledby={`${id}-t`} className="space-y-3" data-testid="needs-objective">
-      <h4 id={`${id}-t`} className="text-sm font-semibold leading-snug">
+    <div
+      role="group"
+      aria-labelledby={`${id}-t`}
+      className="space-y-3"
+      data-testid="needs-objective"
+    >
+      <h3 id={`${id}-t`} className="text-sm font-semibold leading-snug">
         {headed(getLocale() === "en" ? o.en : o.es)}
-      </h4>
+      </h3>
       <div role="tablist" aria-labelledby={`${id}-t`} className="grid grid-cols-3 gap-2">
         {o.results.map((r, at) => {
           const selected = r.result === chosen.result;
@@ -269,7 +274,7 @@ function Objective({ o }: { o: CombinationObjective }) {
         </p>
         {chosen.rivals.length > 0 ? <Rivals key={chosen.result} rivals={chosen.rivals} /> : null}
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -345,7 +350,14 @@ export function NeedsBlock({ needs }: { needs: MatchCombinations }) {
 }
 
 /** The short one: the Resumen before the kick-off. What each result gives, and the way to the whole. */
-export function NeedsLead({ needs, onMore }: { needs: MatchCombinations; onMore: () => void }) {
+export function NeedsLead({
+  needs,
+  onMore,
+}: {
+  needs: MatchCombinations;
+  /** Without it, no way to the whole of it: this match has no Análisis. */
+  onMore?: (() => void) | undefined;
+}) {
   const sides = sidesOf(needs);
   if (sides.length === 0) return null;
   const rows: Array<{ side: CombinationSide; body: ReactNode }> = sides.map((side) => ({
@@ -372,7 +384,7 @@ export function NeedsLead({ needs, onMore }: { needs: MatchCombinations; onMore:
             {body}
           </div>
         ))}
-        <MoreButton onClick={onMore}>{t("needs.see")}</MoreButton>
+        {onMore ? <MoreButton onClick={onMore}>{t("needs.see")}</MoreButton> : null}
       </div>
     </Block>
   );

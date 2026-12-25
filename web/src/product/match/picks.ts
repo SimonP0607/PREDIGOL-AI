@@ -1,7 +1,8 @@
 /** The match's picks as the Picks tab and the Resumen read them. */
 import { useQuery } from "@tanstack/react-query";
 import { live } from "@/lib/api/v1/queries";
-import { usePreviewParam } from "@/lib/auth/AuthProvider";
+import { useNoPrices, usePreviewParam } from "@/lib/auth/AuthProvider";
+import { useHold } from "@/lib/useHold";
 import type { PickCard as PickCardData, StartedPick } from "@/lib/api/v1/types_product";
 import type { MatchCtx } from "./context";
 
@@ -37,6 +38,20 @@ export function outcomeCounts(picks: readonly StartedPick[]) {
 export function useMatchPicks(ctx: MatchCtx) {
   const preview = usePreviewParam();
   return useQuery(live.productPicks({ hours: 168, fixture_id: Number(ctx.fixtureId) }, preview));
+}
+
+/**
+ * The match's picks are still asked for, two seconds at most: on a phone they open the Resumen in play and after the match, and what goes
+ * under them waits to know whether they are three cards or one line (UX-488). Same query as the panel; in «solo fútbol», none.
+ */
+export function usePicksPending(ctx: MatchCtx): boolean {
+  const preview = usePreviewParam();
+  const off = useNoPrices();
+  const q = useQuery({
+    ...live.productPicks({ hours: 168, fixture_id: Number(ctx.fixtureId) }, preview),
+    enabled: !off,
+  });
+  return useHold(!off && q.isPending, ctx.fixtureId);
 }
 
 /** From this many pre-match picks on, their panel takes the page's width instead of the side column. */

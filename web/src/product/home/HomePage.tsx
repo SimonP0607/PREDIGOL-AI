@@ -23,6 +23,7 @@
  *   and /daily answer (at most 1.5 s) it shows one block, so «Para ti», the line and the day's picks never push down what is
  *   already painted. Nothing here calls the AI.
  */
+import { Loading } from "@/components/system/Loading";
 import { getDisplay } from "@/lib/display";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -37,7 +38,13 @@ import { useAuth, useNoPrices, usePreviewParam, useUxFixSwitches } from "@/lib/a
 import type { Envelope } from "@/lib/api/v1/types";
 import type { Home } from "@/lib/api/v1/types_product";
 import type { DailyBoard, ParlayRecord, RecordKind } from "@/lib/api/v1/types_records";
-import { Card, ErrorState, SectionHeader, SkeletonBlock } from "@/product/shared/States";
+import {
+  Card,
+  ErrorState,
+  SectionHeader,
+  SkeletonBlock,
+  LoadingBlock,
+} from "@/product/shared/States";
 import { PARLAY_ICON, parlayTitle } from "@/product/parlays/parlayText";
 import { DailySetBlock } from "@/product/records/DailySetBlock";
 import { noPickLoad } from "@/product/records/noPick";
@@ -119,7 +126,7 @@ function HomeParlays({ board }: { board: BoardQuery }) {
           <ErrorState error={board.error} onRetry={() => void board.refetch()} />
         </Card>
       ) : (
-        <SkeletonBlock className="mt-3 h-56 rounded-xl" />
+        <LoadingBlock className="mt-3 h-56 rounded-xl" />
       )}
     </section>
   );
@@ -150,11 +157,7 @@ function LiveNow({ query }: { query: HomeQuery }) {
         </Card>
       ) : (
         // As the live tiles lay out: a sliding row on a phone, a grid from the tablet up.
-        <div
-          aria-busy="true"
-          aria-label={t("common.loading")}
-          className="-mx-4 mt-3 flex gap-2.5 overflow-hidden px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:px-0 @5xl:grid-cols-3"
-        >
+        <Loading className="-mx-4 mt-3 flex gap-2.5 overflow-hidden px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:px-0 @5xl:grid-cols-3">
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <SkeletonBlock
               key={i}
@@ -164,7 +167,7 @@ function LiveNow({ query }: { query: HomeQuery }) {
               )}
             />
           ))}
-        </div>
+        </Loading>
       )}
     </section>
   );
@@ -184,6 +187,7 @@ const COLUMN = "contents lg:@container lg:flex lg:min-w-0 lg:flex-col lg:gap-6 l
 
 export function HomePage() {
   const preview = usePreviewParam();
+  const noPrices = useNoPrices();
   const { user } = useAuth();
   const reader = user?.role === "USER";
   // One Inicio for everyone (AP-I01, D1): behind FBI_HOME_UNIFIED, off → Inicio as it was.
@@ -387,7 +391,7 @@ export function HomePage() {
             </aside>
           </div>
         </Layer>
-      ) : (
+      ) : noPrices ? null : (
         <p className="text-caption text-muted-foreground" data-testid="home-view-note">
           {t("home.view.mineNote")}
         </p>

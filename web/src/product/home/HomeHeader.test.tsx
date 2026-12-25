@@ -78,6 +78,12 @@ describe("Inicio's freshness line", () => {
     expect(out).toContain("Sin datos en vivo recientes");
   });
 
+  test("UX-488: a reader is not shown the outline of a line that almost never comes", async () => {
+    expect(
+      await html(<HomeFreshness freshness={null} inPlay={false} admin={false} loading />),
+    ).toBe("");
+  });
+
   test("while loading nothing is claimed", async () => {
     const out = await html(<HomeFreshness freshness={null} inPlay={false} admin loading />);
     expect(out).not.toContain("home-freshness");

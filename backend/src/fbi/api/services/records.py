@@ -238,7 +238,7 @@ def short_whys(conn: Conn, rows: Sequence[Row], *, preview: bool) -> dict[int, P
         return {}
     known = pick_why.kept(conn, ((int(r["pick_id"]), int(r["m_fixture_id"]), str(r["market_key"]), str(r["selection"]), r["line"])
                                  for r in rows))
-    return {i: PickWhy(**known.get(int(r["pick_id"]), {"verdict": None})) for i, r in enumerate(rows)}
+    return {i: PickWhy(**pick_why.told(known.get(int(r["pick_id"])), match=False)) for i, r in enumerate(rows)}
 
 
 def _parlay(conn: Conn, kind: str, day: date, source: SetSource) -> ParlayRecord | None:

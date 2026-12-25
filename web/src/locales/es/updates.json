@@ -1,0 +1,156 @@
+{
+  "items": {
+    "share": {
+      "title": "Comparte un partido",
+      "body": "Con «Compartir», en la página de un partido, envías su enlace por WhatsApp o por donde quieras. Quien lo recibe ve los equipos y la hora o el marcador; para abrirlo necesita una cuenta."
+    },
+    "footballOnly": {
+      "title": "Solo fútbol, o una pausa",
+      "body": "En Perfil puedes seguir el fútbol sin cuotas, picks ni parlays: hasta que lo apagues, o por 1, 7 o 30 días. Una pausa en marcha no se acorta."
+    },
+    "outlook": {
+      "title": "Qué puede esperarse",
+      "body": "La crónica dice en palabras el pronóstico de PrediGol: qué ve más probable y cuántas veces de cada 10 se da. Es una expectativa, no una promesa."
+    },
+    "chronicle": {
+      "title": "La crónica, más fácil de leer",
+      "body": "Contada con palabras de fútbol y en párrafos cortos. Cada equipo va en su tarjeta, con su escudo; en el computador, los dos salen lado a lado."
+    },
+    "players": {
+      "title": "Jugadores, junto a Equipos",
+      "body": "Los líderes en total y por 90 minutos, los mejor valorados de la última jornada y un buscador con filtros. En la ficha de cada jugador, su foto y, si es baja, por qué."
+    },
+    "marketsToWatch": {
+      "title": "Mercados a mirar",
+      "body": "La crónica de un partido cuenta en cuántos de los últimos 10 de cada equipo hubo más de 2,5 goles y en cuántos marcaron los dos. Son recuentos, no un pronóstico."
+    },
+    "format": {
+      "title": "Cómo se juega cada competición",
+      "body": "La pestaña «Formato» explica sus fases, quién clasifica, asciende o desciende y cómo se decide un empate. Y un partido de eliminatoria dice lo que decide."
+    },
+    "searchAccents": {
+      "title": "Encuentra un equipo con o sin tildes",
+      "body": "«Atletico» y «Atlético» dan ya el mismo resultado en Equipos, en Cuotas y al elegir los equipos que sigues."
+    },
+    "subsShootout": {
+      "title": "Cambios y tandas de penaltis, bien contados",
+      "body": "Cada cambio dice bien quién entra y quién sale, y los penaltis de una tanda ya no aparecen como goles del partido."
+    },
+    "myBooks": {
+      "title": "Mis casas",
+      "body": "Marca en tu perfil las casas donde juegas: en Mercados verás su mejor precio cuando no sea el mejor de todas. Nunca ocultamos un precio."
+    },
+    "expectedTable": {
+      "title": "La tabla que darían las ocasiones",
+      "body": "En las ligas con xG, la «Tabla esperada» pone los puntos que darían las ocasiones de cada equipo junto a los que ha sumado."
+    },
+    "seasonTables": {
+      "title": "Las tablas que deciden el año",
+      "body": "La reclasificación y el descenso de la liga colombiana, con su reglamento. Mientras se juega, en «¿Qué pasa si…?» eliges los resultados que faltan y ves cómo quedarían."
+    },
+    "refereeRivals": {
+      "title": "El árbitro y los próximos rivales",
+      "body": "El Resumen de un partido presenta al árbitro designado, con sus tarjetas y sus penaltis frente a la media de su liga. Y la página de un equipo dice lo difíciles que son sus próximos rivales."
+    },
+    "transparency": {
+      "title": "Cómo le va a PrediGol, a la vista",
+      "body": "Los picks que publicamos y cómo terminaron, los días sin picks y lo que sigue en evaluación, siempre con su muestra. Y el historial, para descargar."
+    },
+    "matchStats": {
+      "title": "Estadísticas que cuentan el partido",
+      "body": "Cuántos tiros fueron a puerta y cuántos acabaron en gol, el partido por mitades y quién iba por delante durante los 90 minutos."
+    },
+    "competitionPages": {
+      "title": "Una página para cada competición",
+      "body": "Sus tablas, sus partidos y sus líderes en un solo sitio. En Competiciones están todas, por región y país."
+    },
+    "teamsSearch": {
+      "title": "Equipos, selecciones y un buscador",
+      "body": "Cada club y cada selección tiene su página: partidos, plantilla y estadísticas. Con la lupa los encuentras desde cualquier pantalla."
+    },
+    "newsNotices": {
+      "title": "Noticias y Avisos",
+      "body": "Lo que se publica de los partidos por jugar, con su medio y qué tan confirmado está. Y la campana guarda los avisos que ya te enviamos."
+    },
+    "newLook": {
+      "title": "PrediGol estrena imagen",
+      "body": "Un diseño nuevo para el teléfono, la tableta y el computador: lo importante primero, y el resto en «Más»."
+    },
+    "forYou": {
+      "title": "Inicio, primero lo tuyo",
+      "body": "Si sigues ligas, equipos, jugadores o mercados, Inicio empieza por «Para ti»: tus partidos de hoy y sus noticias, tus jugadores, los picks de tus partidos con el motivo («Tu liga», «Mercado que sigues: …») y los resultados de las últimas 48 horas. Debajo sigue PrediGol, igual para todos. Si hoy no hay picks de lo tuyo, lo dice: no rellena el espacio."
+    },
+    "summary": {
+      "title": "El Resumen del partido, primero para entender",
+      "body": "Antes del saque, el Resumen de un partido abre con la lectura y el pronóstico, después los picks publicados y los mejores precios. La forma, la tabla, el cara a cara, el calendario, las bajas y las alineaciones siguen ahí, un toque más abajo, en «Profundizar»."
+    },
+    "compactWhy": {
+      "title": "El porqué de cada pick, en una línea",
+      "body": "Las tarjetas compactas de Inicio y de Picks dicen en una línea la probabilidad que PrediGol le da frente a la del mercado, y los picks del día muestran hasta dos riesgos que anotó la revisión de contexto, cuando esa revisión se puede ver."
+    },
+    "competitions": {
+      "title": "Más competiciones",
+      "body": "PrediGol sigue ahora también las eliminatorias mundialistas de África y Oceanía y la Copa Asiática."
+    },
+    "followMore": {
+      "title": "Sigue también jugadores y mercados",
+      "body": "En Perfil → Tu fútbol, además de ligas y equipos, puedes seguir hasta 20 jugadores y 5 mercados; también con «Seguir» en la ficha de un jugador o en la pestaña Mercados de un partido. Solo ordenan lo que ves: no cambian ningún pick, probabilidad ni cuota."
+    },
+    "keyPoints": {
+      "title": "Puntos clave y «Por qué hay valor»",
+      "body": "Arriba del Resumen de cada partido, hasta cinco puntos clave con lo que PrediGol espera y lo que más pesa. Cuando PrediGol publica un pick de ese partido, «Por qué hay valor» compara su probabilidad y su cuota con las del mercado. Un pick con valor puede perder: no es una promesa de resultado."
+    },
+    "howItWorks": {
+      "title": "Cómo funciona PrediGol",
+      "body": "En Ayuda, una página explica cada parte de la app en una tarjeta, con un ejemplo."
+    },
+    "explain": {
+      "title": "Explícame, la respuesta a tu duda",
+      "body": "En cada partido, en cada pick y en tu parlay hay un botón «Explícame»: elige una pregunta frecuente («¿Por qué no hay pick?», «¿Qué puede salir mal?») y recibe la respuesta con lo que PrediGol ya sabe. Sin IA y sin inventar: si falta un dato, te lo dice."
+    },
+    "feedback": {
+      "title": "Tu opinión, una vez al mes",
+      "body": "De vez en cuando te preguntaremos qué tan útil te resultó PrediGol (como mucho una vez al mes y siempre se puede saltar), y al final de cada análisis y de cada explicación de un pick puedes decir si te sirvió. Lo que cambiemos gracias a esos comentarios lo contaremos aquí."
+    },
+    "myPicks": {
+      "title": "Mis picks, completo",
+      "body": "Todo lo que guardaste, ordenado por día y con filtros; el balance de tus resultados con un aviso cuando todavía son pocos para sacar conclusiones; el valor de tu cuota frente a la de cierre, y la descarga de tus datos en CSV."
+    },
+    "postmatch": {
+      "title": "Postpartido",
+      "body": "Cuando un partido termina, su pestaña Postpartido muestra lo que PrediGol esperaba frente a lo que pasó, cómo terminó cada pick publicado y por qué, y cómo terminó lo que tú guardaste."
+    },
+    "whyPick": {
+      "title": "¿Por qué este pick?",
+      "body": "Cada pick publicado explica sus razones por capas, con la conclusión primero, y dice su estado en palabras."
+    },
+    "football": {
+      "title": "Tu fútbol primero",
+      "body": "Sigue tus ligas y tus equipos: Inicio, Partidos y Picks empiezan por ellos. Puedes cambiarlos cuando quieras desde tu perfil."
+    },
+    "matchCentre": {
+      "title": "Centro de partido y Análisis PrediGol",
+      "body": "Cada partido tiene su resumen, el Análisis PrediGol con los datos que lo sostienen, estadísticas, mercados, alineaciones y noticias con su fuente y su estado. Toca un término para ver qué significa."
+    },
+    "help": {
+      "title": "Ayuda, perfil y la app en tu teléfono",
+      "body": "Un centro de ayuda con preguntas frecuentes y «Reportar un problema» desde cualquier error; un perfil que reúne tu cuenta, privacidad, seguridad y avisos; y PrediGol se puede instalar en el teléfono como una app."
+    }
+  },
+  "go": {
+    "myPicks": "Ir a Mis picks",
+    "matches": "Ver los partidos",
+    "picks": "Ver los picks",
+    "profile": "Ir a tu fútbol",
+    "wellbeing": "Ir a tu perfil",
+    "help": "Ir a Ayuda",
+    "home": "Ir a Inicio",
+    "howItWorks": "Ver cómo funciona",
+    "players": "Ver los jugadores",
+    "teams": "Ver los equipos",
+    "competitions": "Ver las competiciones",
+    "news": "Ir a Noticias",
+    "transparency": "Ir a Transparencia"
+  },
+  "older": "Ver novedades anteriores"
+}

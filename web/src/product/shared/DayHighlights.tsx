@@ -10,8 +10,9 @@ import { CompetitionTag, Matchup } from "@/components/football/Logos";
 import { live } from "@/lib/api/v1/queries";
 import { usePreviewParam, useUxFixSwitches } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
+import { useHold } from "@/lib/useHold";
 import { Reasons, kickoffAt } from "@/product/home/HomeStakes";
-import { Card, SectionHeader } from "@/product/shared/States";
+import { Card, LoadingBlock, SectionHeader } from "@/product/shared/States";
 import { chooseHighlights, type Highlight } from "./dayHighlightsModel";
 
 function forecastLine(h: Highlight): string | null {
@@ -119,7 +120,10 @@ export function DayHighlights() {
   const preview = usePreviewParam();
   const home = useQuery({ ...live.home(preview), enabled: dayHighlights });
   const today = useQuery({ ...live.today, enabled: dayHighlights });
+  // what goes under it waits to know whether there is something to read (UX-488)
+  const asking = useHold(dayHighlights && (home.isPending || today.isPending));
   if (!dayHighlights) return null;
+  if (asking) return <LoadingBlock className="h-64" />;
   const stakes = home.data?.data?.at_stake?.data ?? [];
   const matches = today.data?.data?.matches.data ?? [];
   return <DayHighlightsView highlights={chooseHighlights(stakes, matches)} />;

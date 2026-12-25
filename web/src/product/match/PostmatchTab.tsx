@@ -16,14 +16,14 @@ import { t } from "@/lib/i18n";
 import { formatOdds } from "@/lib/i18n/format";
 import { formatDateTime } from "@/lib/time";
 import { live } from "@/lib/api/v1/queries";
-import { usePreviewParam } from "@/lib/auth/AuthProvider";
+import { useNoPrices, usePreviewParam } from "@/lib/auth/AuthProvider";
 import type { PostmatchPick } from "@/lib/api/v1/types_postmatch";
 import type { UserPick } from "@/lib/api/v1/types_records";
 import { NewsCard } from "@/product/news/NewsCard";
 import { useNews } from "@/product/news/useNews";
 import { OriginLabel, ResultBadge, Units } from "@/product/records/Badges";
 import { selectionLabel } from "@/product/shared/markets";
-import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { marketTitle } from "./intelligence";
 import {
@@ -58,7 +58,7 @@ function ForecastVsResult({ ctx }: { ctx: MatchCtx }) {
   if (!score) {
     body = <SectionNote>{t("match.postmatch.pending")}</SectionNote>;
   } else if (q.isPending) {
-    body = <SkeletonBlock className="h-16" />;
+    body = <LoadingBlock className="h-16" />;
   } else if (q.isError) {
     body = <ErrorState error={q.error} onRetry={() => void q.refetch()} className="py-4" />;
   } else if (q.data.status !== "ok" || !q.data.data) {
@@ -341,25 +341,31 @@ function PickReasons({ ctx, picks }: { ctx: MatchCtx; picks: PostmatchPick[] }) 
 /**
  * «Después del partido» of the Análisis (UX-275): what happened put together, the forecast against the result, why each pick
  * ended as it did and, for the owner, the AI's post-mortem; at the side what the reader saved, the news published after the
- * kick-off and the ways to «Cómo le va a PrediGol» and Mis picks. Nothing here is the result again.
+ * kick-off and the ways to «Cómo le va a PrediGol» and Mis picks. Nothing here is the result again. In «solo fútbol», what
+ * happened, the forecast and the news: the picks are neither drawn nor asked for.
  */
 export function PostmatchAnalysis({ ctx }: { ctx: MatchCtx }) {
   const preview = usePreviewParam();
+  const noPrices = useNoPrices();
   // a result seen: a useful moment, after which the monthly survey may come (plan UX, B6)
   useUsefulMoment("result_seen", ctx.phase === "finished");
   // GET /matches/{id}/postmatch: what the reader saved, and how and why each published pick ended (plan UX, B4). Nothing of it
   // while the owner keeps the after-match from readers (FBI_KNOWLEDGE_USERS=0): the base blocks say what there is.
-  const q = useQuery(live.matchPostmatch(ctx.fixtureId, preview));
+  const q = useQuery({ ...live.matchPostmatch(ctx.fixtureId, preview), enabled: !noPrices });
   const data = q.data?.status === "ok" ? q.data.data : null;
   const sides = sidesOf(ctx);
-  const main: OrderedBlock[] = [
+  const news: OrderedBlock = { key: "news", node: <NewsAfter ctx={ctx} />, order: 6 };
+  const facts: OrderedBlock[] = [
     // what happened, put together once the provider stopped changing it (plan F7)
     { key: "knowledge", node: <KnowledgeBlock ctx={ctx} />, order: 1 },
     { key: "forecast", node: <ForecastVsResult ctx={ctx} />, order: 2 },
+  ];
+  const main: OrderedBlock[] = [
+    ...facts,
     {
       key: "reasons",
       node: q.isPending ? (
-        <SkeletonBlock className="h-24" />
+        <LoadingBlock className="h-24" />
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} className="py-4" />
       ) : data ? (
@@ -370,7 +376,7 @@ export function PostmatchAnalysis({ ctx }: { ctx: MatchCtx }) {
     {
       key: "postmortems",
       node: ctx.showAdmin ? (
-        <Suspense fallback={<SkeletonBlock className="h-24" />}>
+        <Suspense fallback={<LoadingBlock className="h-24" />}>
           <Postmortems ctx={ctx} />
         </Suspense>
       ) : null,
@@ -383,14 +389,18 @@ export function PostmatchAnalysis({ ctx }: { ctx: MatchCtx }) {
       node: data ? <SavedBlock saved={data.saved} sides={sides} /> : null,
       order: 5,
     },
-    { key: "news", node: <NewsAfter ctx={ctx} />, order: 6 },
+    news,
     { key: "after", node: <AfterKickoffNote />, order: 7 },
     { key: "track", node: <TrackRecordLink />, order: 8 },
     { key: "mine", node: <MyPicksLink />, order: 9 },
   ];
   return (
     <div data-testid="postmatch">
-      <OrderedColumns testId="postmatch-columns" main={main} side={side} />
+      <OrderedColumns
+        testId="postmatch-columns"
+        main={noPrices ? [...facts, news] : main}
+        side={noPrices ? [] : side}
+      />
     </div>
   );
 }

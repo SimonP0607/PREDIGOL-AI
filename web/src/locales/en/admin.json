@@ -1,6 +1,5 @@
 {
   "consoleTitle": "Admin Console",
-  "consoleSubtitle": "Research, models and system",
   "groups": {
     "customers": "Customers and payments",
     "market": "Picks and market",
@@ -34,7 +33,6 @@
     "audit": "Audit",
     "settings": "Settings",
     "support": "Support",
-    "customers": "Customers",
     "storage": "Storage",
     "announcements": "Communiqués",
     "payments": "Payment notices"
@@ -90,7 +88,7 @@
     },
     "system": {
       "title": "System",
-      "description": "Worker, provider quota, captures, errors, backups and versions."
+      "description": "Worker, request quota, captures, errors, backups and versions."
     },
     "migration": {
       "title": "Migration",
@@ -125,12 +123,10 @@
       "description": "What PrediGol learns from its results: the close of each day, what was learned and what is proposed, the post-mortems, the memory, the experiments and the code promotions, the calibration, the markets, the families in shadow and the AI against the model. Nothing here changes a pick, a probability or a model by itself: the owner decides."
     },
     "customers": {
-      "title": "Customers",
-      "description": "Each reader with what is needed to attend and renew them, and nothing more. SUPER_ADMIN only."
+      "title": "Customers"
     },
     "storage": {
-      "title": "Storage",
-      "description": "Disk, database, RAW, Docker, copies and retention."
+      "title": "Storage"
     }
   },
   "users": {
@@ -220,7 +216,7 @@
   "messages": {
     "sendingOn": "Sending on",
     "sendingOff": "Sending off: messages wait in the queue (FBI_EMAIL_SEND)",
-    "providerMissing": "Resend's key or sender is missing.",
+    "providerMissing": "The mail key or the sender is missing.",
     "today": "Today (UTC): {sent} of {cap} sent",
     "filter": "Filter by status",
     "all": "All",
@@ -501,7 +497,15 @@
       "customer_exported": "Copy of a customer's data handed over",
       "customer_export": "Password asked for a customer's copy",
       "privacy_export": "Data copy downloaded by the customer",
-      "privacy_deletion_request": "Data deletion request"
+      "privacy_deletion_request": "Data deletion request",
+      "user_registered": "Account registered",
+      "user_email_verified": "E-mail confirmed",
+      "signup_already_registered": "Sign-up with an e-mail that has an account",
+      "signup_link_resent": "Sign-up link sent again",
+      "signup_paused": "Sign-up paused: the day's limit",
+      "membership_coupon_created": "Coupon created",
+      "membership_coupon_disabled": "Coupon switched off",
+      "membership_coupon_redeemed": "Coupon used"
     },
     "keys": {
       "fields": "fields",
@@ -611,7 +615,9 @@
     "truth_audit": "Data truth audit",
     "capacity_probe": "Capacity probe",
     "raw_backfill_season_stats": "Season stats from RAW",
-    "synthetic_journey": "Synthetic journey"
+    "synthetic_journey": "Synthetic journey",
+    "exa_cut_check": "Search spend check",
+    "exa_day_report": "Daily search report"
   },
   "labels": {
     "marketAverage": "Market average",
@@ -1047,7 +1053,6 @@
     "empty": "There are no coupons yet.",
     "holders": "Held by",
     "used": "Used in",
-    "noLimit": "No limit",
     "noDate": "No date",
     "state": {
       "active": "Active",

@@ -13,7 +13,9 @@ import { Link } from "@tanstack/react-router";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { ArrowDown, Bell, Star, Target, User, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { Loading } from "@/components/system/Loading";
 import { TeamLogo } from "@/components/football/Logos";
+import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { formatKickoff, formatTime, getTimeZone, relativeDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -26,7 +28,14 @@ import { useFold } from "./fold";
 import { stateText } from "./playerState";
 
 import { goToPick, mineReasons, pickAnchor, relatedCards } from "./related";
-import { Card, ErrorState, SectionHeader, SkeletonBlock, StaleNote } from "@/product/shared/States";
+import {
+  Card,
+  ErrorState,
+  SectionHeader,
+  SkeletonBlock,
+  StaleNote,
+  LoadingBlock,
+} from "@/product/shared/States";
 
 export type MeQuery = UseQueryResult<MeToday>;
 type BoardQuery = UseQueryResult<Envelope<DailyBoard>>;
@@ -74,10 +83,10 @@ export function Layer({
       className="@container space-y-9 sm:space-y-10"
     >
       <div
-        className="flex items-end justify-between gap-3 border-b border-border pb-2"
+        className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 border-b border-border pb-2"
         data-guide={`layer-${id}`}
       >
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 basis-32">
           <p
             id={`layer-${id}`}
             className={cn(
@@ -102,15 +111,14 @@ export function Layer({
  */
 export function LayersHold() {
   return (
-    <div
+    <Loading
       data-testid="home-layers-hold"
-      aria-busy="true"
-      aria-label={t("common.loading")}
+
       className="min-h-svh space-y-3"
     >
       <SkeletonBlock className="h-4 w-40" />
       <SkeletonBlock className="h-72 rounded-xl" />
-    </div>
+    </Loading>
   );
 }
 
@@ -122,6 +130,7 @@ export const CHOOSE_CLOSED_KEY = "predigol.home.chooseClosed";
  * closed, and stays closed on this browser. It shows from the first paint and goes away once the reader's choice is read.
  */
 export function ChoosePrompt({ teams = false }: { teams?: boolean }) {
+  const noPrices = useNoPrices();
   const [closed, setClosed] = useState(false);
   useEffect(() => {
     try {
@@ -149,10 +158,12 @@ export function ChoosePrompt({ teams = false }: { teams?: boolean }) {
         <span className="font-semibold">
           {t(teams ? "home.chooseTeams.title" : "home.choose.title")}
         </span>
-        <span className="hidden text-muted-foreground sm:inline">
-          {" "}
-          · {t(teams ? "home.chooseTeams.body" : "home.choose.body")}
-        </span>
+        {noPrices ? null : (
+          <span className="hidden text-muted-foreground sm:inline">
+            {" "}
+            · {t(teams ? "home.chooseTeams.body" : "home.choose.body")}
+          </span>
+        )}
       </p>
       <Link
         to="/profile"
@@ -228,7 +239,7 @@ function PlayerRow({ p, now }: { p: WatchedPlayer; now: number }) {
       </div>
     </>
   );
-  const cls = "flex h-full items-start gap-3 px-4 py-3 sm:px-5";
+  const cls = "flex h-full items-start gap-3 px-4 py-3 max-[299px]:gap-2 max-[299px]:px-3 sm:px-5";
   return p.next ? (
     <Link
       to="/matches/$fixtureId"
@@ -313,7 +324,7 @@ function CoincidenceRow({ related, item }: { related: RelatedPick; item: DailyIt
         }}
         className="tap-y relative flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-1 py-1.5 text-sm hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-none"
       >
-        <span className="min-w-0 flex-1 truncate font-medium">{match}</span>
+        <span className="min-w-0 flex-1 break-words font-medium">{match}</span>
         <span className="flex shrink-0 flex-wrap items-center justify-end gap-1">
           {reasons.map((r) => (
             <span
@@ -338,7 +349,8 @@ function CoincidenceRow({ related, item }: { related: RelatedPick; item: DailyIt
  */
 export function RelatedPicksBlock({ me, board }: { me: MeToday; board: BoardQuery }) {
   const picks = me.picks;
-  if (!picks) return null;
+  // «solo fútbol» or a pause (PM-14-07): not even that there is none
+  if (useNoPrices() || !picks) return null;
   let body: ReactNode;
   if (picks.published === 0) {
     body = <Note testId="related-none-day">{t("home.related.noDay")}</Note>;
@@ -351,7 +363,7 @@ export function RelatedPicksBlock({ me, board }: { me: MeToday; board: BoardQuer
       </Card>
     );
   } else if (!board.data) {
-    body = <SkeletonBlock className="mt-3 h-56 rounded-xl" />;
+    body = <LoadingBlock className="mt-3 h-56 rounded-xl" />;
   } else {
     const shown = relatedCards(picks, board.data?.data?.set?.items ?? []);
     body =
@@ -453,7 +465,7 @@ export function NoticesBlock({
                 >
                   <Bell aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-subtle-foreground" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">
+                    <span className="block break-words font-medium">
                       {b.home.name} – {b.away.name}
                     </span>
                     <span className="block text-caption text-muted-foreground">
@@ -508,9 +520,9 @@ export function ForYouPart({
     // Not asked for (the query is off for the owner, who has no favourites): nothing to wait for, so no skeleton (plan Inicio, 1.4).
     if (query.isPending && query.fetchStatus === "idle") return null;
     return query.isPending ? (
-      <div aria-busy="true" aria-label={t("common.loading")}>
+      <Loading>
         <SkeletonBlock className="h-24 rounded-xl" />
-      </div>
+      </Loading>
     ) : (
       <Card data-testid="for-you-failed">
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />

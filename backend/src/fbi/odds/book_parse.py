@@ -1,6 +1,6 @@
 """Read one provider ``value`` of a bet type for the current-price book: the readers of ``tax-v3`` (plan Cuotas, phase 2).
 
-``fbi.odds.quote_parse`` reads the 55 bets ``tax-v2`` extracts; this module reads the 128 visible types of ``tax-v3``
+``fbi.odds.quote_parse`` reads the 56 bets ``tax-v2`` extracts; this module reads the 128 visible types of ``tax-v3``
 (``fbi.odds.book_taxonomy``), the same way where the two meet: the shared words become the tokens ``market.odds_quotes``
 already stores (Home, Draw, Away, Yes, No, Over, Under, 1X, 12, X2, Odd, Even), a line is a multiple of 0.25, and an Asian
 handicap's away row is negated (the provider prints the HOME handicap on both rows). For the 42 extracted types that arrived in the

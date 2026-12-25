@@ -8,6 +8,7 @@ from fbi.api import switches
 from fbi.api.contracts.auth import Me
 
 PAIRS = (
+    ("FBI_SHARE_CARD", "share_card", switches.share_card_on),
     ("FBI_HOME_UNIFIED", "home_unified", switches.home_unified_on),
     ("FBI_MARKETS_V3", "markets_v3", switches.markets_v3_on),
     ("FBI_DAY_HIGHLIGHTS", "day_highlights", switches.day_highlights_on),
@@ -15,6 +16,7 @@ PAIRS = (
     ("FBI_STAKES", "stakes", switches.stakes_on),
     ("FBI_TREND_BUILDER", "trend_builder", switches.trend_builder_on),
     ("FBI_PLAYERS_HUB", "players_hub", switches.players_hub_on),
+    ("FBI_CALENDAR_FEED", "calendar_feed", switches.calendar_feed_on),
 )
 
 

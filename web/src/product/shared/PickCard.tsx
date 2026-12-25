@@ -16,7 +16,7 @@ import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import { track } from "@/lib/track";
 import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { ExplainButton } from "@/product/explain/ExplainSheet";
-import { WhyPickButton } from "@/product/picks/WhyPick";
+import { WhyPickLink } from "@/product/picks/WhyPick";
 import { PickDetailLink } from "@/product/picks/PickDetailLink";
 import { PickBrief } from "@/product/picks/PickBrief";
 import { PickNewsLine } from "@/product/picks/PickNewsLine";
@@ -147,10 +147,8 @@ function PickCardBody({
         <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5 px-4 pt-4">
           <div className="flex min-w-0 items-start gap-2">
             {rank ? (
-              <span
-                aria-label={`#${rank}`}
-                className="numeric flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold text-xs font-extrabold leading-none text-gold-foreground"
-              >
+              <span className="numeric flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold text-xs font-extrabold leading-none text-gold-foreground">
+                <span className="sr-only">#</span>
                 {rank}
               </span>
             ) : null}
@@ -254,7 +252,13 @@ function PickCardBody({
       </div>
       <div className={cn("flex flex-wrap gap-2 px-4", compact ? "pb-3" : "pb-3.5")}>
         {onMatch ? null : (
-          <WhyPickButton pickId={pick.pick_id} autoOpen={autoOpenWhy} className={ASK_BUTTON} />
+          <WhyPickLink
+            pickId={pick.pick_id}
+            fixtureId={pick.fixture_id}
+            why={pick.why}
+            autoOpen={autoOpenWhy}
+            className={ASK_BUTTON}
+          />
         )}
         <ExplainButton
           entity="pick"

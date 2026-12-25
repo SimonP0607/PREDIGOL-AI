@@ -88,14 +88,15 @@ function Row({ e, page }: { e: DirectoryEntry; page: boolean }) {
       </span>
       {e.featured ? (
         <StatusBadge tone="gold" dot={false}>
-          <Pin aria-hidden className="h-3 w-3" />
+          <Pin aria-hidden className="h-3 w-3 max-[339px]:hidden" />
           {t("competitions.directory.featured")}
         </StatusBadge>
       ) : null}
       <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
     </>
   );
-  const cls = "flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-elevated";
+  const cls =
+    "flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-elevated max-[339px]:gap-2 max-[339px]:px-3";
   return (
     <li data-testid="directory-row" data-level={e.level} data-featured={e.featured}>
       {page ? (
@@ -333,8 +334,18 @@ export function DirectoryPage() {
         />
       </Card>
     );
-  if (levels.isPending || catalogue.isPending) return <SkeletonCards count={3} />;
-  if (levels.isError)
-    return <ErrorState error={levels.error} onRetry={() => void levels.refetch()} />;
+  if (levels.isError || levels.isPending || catalogue.isPending)
+    return (
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+        <PageTitle title={t("competitions.directory.title")} />
+        {levels.isError ? (
+          <Card>
+            <ErrorState error={levels.error} onRetry={() => void levels.refetch()} />
+          </Card>
+        ) : (
+          <SkeletonCards count={3} />
+        )}
+      </div>
+    );
   return <DirectoryView entries={entries} mine={mine} page={competitionPage} />;
 }

@@ -158,6 +158,16 @@ class MatchFacts(Contract):
     normalizer_version: str
 
 
+class IdleSpell(Contract):
+    """BE-141 (PM-05-06): how long he had not played for this team at the kick-off, counted in its matches that we follow
+    (``fbi.api.services.idle_spells``). It is about matches, not about his health: he may have been on the bench before he was out."""
+
+    last_played_at: datetime | None = Field(description=(
+        "The kick-off of the last match he played for the team before this one. Null: none of the ones counted (60 at most, of the last 400 days)."))
+    missed: int = Field(description="The team's matches since then without him, in a row; 0 when he played the last one.")
+    unknown: int = Field(description="The team's matches since then that do not tell whether he played: above 0, he may have played after that day.")
+
+
 class Absence(Contract):
     side: Side | None
     player: str | None
@@ -172,6 +182,8 @@ class Absence(Contract):
     importance: list[Literal["keeper", "scorer", "starter"]] = Field(default_factory=list, description=(
         "IA-275 (C-13): why this absence weighs (fbi.api.services.absence_importance): a first-choice goalkeeper, the absent player "
         "with most goals of his side, a regular starter (at least half of the team's matches started). Empty without the season."))
+    idle: IdleSpell | None = Field(default=None, description="How long he had not played for the team: null when nothing tells who he is or the "
+                                                             "team has no earlier match.")
 
 
 class StandingLine(Contract):

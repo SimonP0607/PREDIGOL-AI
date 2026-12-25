@@ -15,7 +15,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { ParlayRecordCard } from "@/product/records/ParlayRecordCard";
 import { MyParlays } from "@/product/records/MyPicksPage";
 import { PAGE_TITLE_QUIET } from "@/product/shared/pageTitle";
-import { EmptyState, SkeletonBlock } from "@/product/shared/States";
+import { EmptyState, LoadingBlock } from "@/product/shared/States";
 import { t } from "./parlayHistText";
 
 const DAYS = 7;
@@ -96,6 +96,7 @@ function Ours() {
           { value: "settled", label: `${t("parlayhist.settled")} · ${settled.length}` },
         ]}
         testId="parlays-history-filter"
+        className="max-[339px]:flex max-[339px]:flex-wrap max-[339px]:rounded-2xl"
       />
       <div className="card-surface rounded-xl p-4">
         <p className="text-caption text-muted-foreground">
@@ -106,7 +107,7 @@ function Ours() {
         </p>
       </div>
       {pending && entries.length === 0 ? (
-        <SkeletonBlock className="h-48 rounded-xl" />
+        <LoadingBlock className="h-48 rounded-xl" />
       ) : shown.length === 0 ? (
         <EmptyState
           title={t(entries.length === 0 ? "parlayhist.none" : "parlayhist.none_filter")}
@@ -143,7 +144,7 @@ export function ParlaysHistoryPage() {
     <div className="mx-auto w-full max-w-3xl space-y-5" data-testid="parlays-history">
       <Link
         to="/parlays"
-        className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+        className="tap-y relative inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
       >
         <ChevronLeft aria-hidden className="h-4 w-4" />
         {t("parlayhist.back")}

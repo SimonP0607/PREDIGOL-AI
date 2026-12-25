@@ -7,11 +7,12 @@
   row; a figure it did not send is NULL, never zero; a negative count, or a part larger than its whole, is dropped and named in
   ``dropped_fields``) and the match's row in ``core.fixture_period_asks`` (what came back and which statistics came complete in both
   halves for both teams). The newest payload wins at every row, like the match's statistics (``fbi.ingestion.details``).
-* ``competition_state`` and ``fbi.core.period_rules`` decide, from the asks, which competitions are asked and which statistics are
-  built (DM-13: 90 % of the matches asked, at least 5). A competition with no decision yet is asked until it has five.
+* ``season_state`` and ``fbi.core.period_rules`` decide, from the asks, which seasons of which competitions are asked and which statistics
+  are built (DM-13: 90 % of the matches asked, at least 5; season by season since BE-143, and of a cup whose season builds nothing, phase by
+  phase: BE-149). A season with no decision yet is asked until it has five.
 * ``refresh_period_stats`` is the closing pass of the worker: each finished match of the last week, once it has settled (150 minutes
-  after the kick-off), of the competitions the availability matrix grades B or better in corners - and only while ``FBI_STATS_BY_PERIOD``
-  is on. ``fbi.ingestion.period_stats.fill`` (scripts.period_backfill) is the night-time fill of 2024 to 2026 (PM-05-02).
+  after the kick-off), of the competitions the availability matrix grades B or better in corners (of a cup, also the phases it does: BE-148) -
+  and only while ``FBI_STATS_BY_PERIOD`` is on. ``fbi.ingestion.period_stats.fill`` (scripts.period_backfill) is the night-time fill of 2024 to 2026 (PM-05-02).
 * ``load_probe_answers`` reads the answers of the PM-01-05 probe back from RAW (no request) so that what it measured counts.
 
 Every request goes through the provider client: the day's budget and the minute limit are shared with the rest of the worker. The
@@ -27,16 +28,18 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
-from typing import Any, Final
+from typing import Any, Final, TypedDict
 
 import psycopg
 import structlog
 from psycopg.rows import dict_row, tuple_row
 
+from fbi.competitions.cup_phases import PHASE_ALL, ROUNDS_SQL, cup_phases
 from fbi.core.clock import now
 from fbi.core.errors import CircuitOpenError, ProviderError, QuotaExhaustedError
-from fbi.core.period_rules import MIN_SAMPLE, decide, gate
+from fbi.core.period_rules import decide, deciding, gate
 from fbi.ingestion.ledger import RunCounters, RunLedger
+from fbi.ingestion.match_teams import AS_THE_PROVIDER_NAMES_THEM
 from fbi.providers.api_football.period_stats import (
     PERIOD_STAT_COLUMNS,
     PERIODS,
@@ -168,53 +171,128 @@ def apply_answer(cur: psycopg.Cursor[Any], *, fixture_id: int, home_provider_id:
     return written
 
 
-# --- what each competition has been asked ---------------------------------------------------------------------------------------------
+# --- what each season has been asked --------------------------------------------------------------------------------------------------
 
 
-COMPETITION_ASKED_SQL = """
-SELECT cs.competition_id, count(*) AS asked
+SEASON_ASKED_SQL = """
+SELECT cs.id, cs.competition_id, cs.season, count(*) AS asked
   FROM core.fixture_period_asks a JOIN core.fixtures f ON f.id = a.fixture_id
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
- GROUP BY 1
+ GROUP BY 1, 2, 3
 """
-COMPETITION_FILLED_SQL = """
-SELECT cs.competition_id, s AS stat, count(*) AS n
+SEASON_FILLED_SQL = """
+SELECT f.competition_season_id, s AS stat, count(*) AS n
   FROM core.fixture_period_asks a JOIN core.fixtures f ON f.id = a.fixture_id
-  JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
  CROSS JOIN LATERAL unnest(a.filled) AS s
  GROUP BY 1, 2
 """
 
 
+PHASE_ASKS_SQL = """
+SELECT f.competition_season_id, a.fixture_id, a.filled FROM core.fixture_period_asks a JOIN core.fixtures f ON f.id = a.fixture_id
+ WHERE f.competition_season_id = ANY(%s)
+"""
+
+
 @dataclass
-class CompetitionState:
+class SeasonState:
+    """What one season of a competition was asked and what came back. ``before``: the newest season of the competition before it with a
+    decision of its own (``MIN_SAMPLE`` matches asked), or None. ``phases`` and ``phase_of``: of a cup whose season is closed, the same by
+    phase, and the phase of each match not asked yet (BE-149); empty in every other season."""
+
+    competition_id: int = 0
+    season: int = 0
     asked: int = 0
     filled: Counter[str] = field(default_factory=Counter)
+    before: SeasonState | None = None
+    phases: dict[str, SeasonState] = field(default_factory=dict)
+    phase_of: dict[int, str] = field(default_factory=dict)
+
+    def builds(self) -> bool:
+        return any(d.build for d in decide(self.asked, self.filled).values())
 
     def gate(self) -> str:
-        return gate(self.asked, self.filled)
+        return gate(self.asked, self.filled, before_built=self.before is not None and self.before.builds())
 
-    def add(self, answer: PeriodAnswer) -> None:
-        self.asked += 1
-        self.filled.update(answer.filled())
+    def leaves(self, fixture_id: int) -> bool:
+        """Whether a match is left alone: its season is closed, and so is the phase it belongs to."""
+        if self.gate() != "closed":
+            return False
+        phase = self.phases.get(self.phase_of.get(fixture_id, ""))
+        return phase is None or phase.gate() == "closed"
+
+    def add(self, answer: PeriodAnswer, fixture_id: int | None = None) -> None:
+        for state in (self, self.phases.get(self.phase_of.get(fixture_id or 0, ""))):
+            if state is not None:
+                state.asked += 1
+                state.filled.update(answer.filled())
 
 
-def closed_competitions(states: Mapping[int, CompetitionState]) -> list[int]:
-    """The competitions whose decision is taken and builds no statistic: they are not asked again."""
-    return sorted(cid for cid, state in states.items() if state.gate() == "closed")
+def season_before(states: Mapping[int, SeasonState], competition_id: int, season: int) -> SeasonState | None:
+    """The newest decided season of a competition that starts before ``season``."""
+    earlier = {s.season: s for s in states.values() if s.competition_id == competition_id and s.season < season}
+    decided = deciding({year: s.asked for year, s in earlier.items()}, season)
+    return None if decided is None else earlier[decided]
 
 
-def competition_state(conn: psycopg.Connection) -> dict[int, CompetitionState]:
-    """Per competition (our id): how many matches were asked and how many carried each statistic in both halves for both teams."""
-    states: dict[int, CompetitionState] = {}
+def closed_seasons(states: Mapping[int, SeasonState]) -> list[int]:
+    """The seasons (our ids) whose decision is taken and builds no statistic, neither as a whole nor in a phase: they are not asked again."""
+    return sorted(sid for sid, state in states.items()
+                  if state.gate() == "closed" and all(p.gate() == "closed" for p in state.phases.values()))
+
+
+class LeftAlone(TypedDict):
+    """What ``targets`` leaves out: the closed seasons and, of a closed season with an open phase, the matches of the rest of it (BE-149)."""
+
+    skip: list[int]
+    leave: list[int]
+
+
+def left_alone(states: Mapping[int, SeasonState]) -> LeftAlone:
+    skip = closed_seasons(states)
+    in_part = [state for sid, state in states.items() if state.phases and sid not in skip]
+    return {"skip": skip, "leave": sorted(fid for state in in_part for fid in state.phase_of if state.leaves(fid))}
+
+
+def season_state(conn: psycopg.Connection) -> dict[int, SeasonState]:
+    """Per season of a competition (our id): how many of its matches were asked and how many carried each statistic in both halves for both
+    teams."""
+    states: dict[int, SeasonState] = {}
     with conn.cursor(row_factory=tuple_row) as cur:
-        cur.execute(COMPETITION_ASKED_SQL)
-        for competition_id, asked in cur.fetchall():
-            states[int(competition_id)] = CompetitionState(asked=int(asked))
-        cur.execute(COMPETITION_FILLED_SQL)
-        for competition_id, stat, n in cur.fetchall():
-            states.setdefault(int(competition_id), CompetitionState()).filled[str(stat)] = int(n)
+        cur.execute(SEASON_ASKED_SQL)
+        for season_id, competition_id, season, asked in cur.fetchall():
+            states[int(season_id)] = SeasonState(competition_id=int(competition_id), season=int(season), asked=int(asked))
+        cur.execute(SEASON_FILLED_SQL)
+        for season_id, stat, n in cur.fetchall():
+            states[int(season_id)].filled[str(stat)] = int(n)
+    for state in states.values():
+        state.before = season_before(states, state.competition_id, state.season)
+    _by_phase(conn, {sid: state for sid, state in states.items() if state.gate() == "closed"})
     return states
+
+
+def _by_phase(conn: psycopg.Connection, closed: Mapping[int, SeasonState]) -> None:
+    """The phases of the cups among the ``closed`` seasons, with what each was asked. A match with no phase (a label nobody read) keeps ""."""
+    if not closed:
+        return
+    rounds: dict[int, list[tuple[int, str | None, datetime]]] = {}
+    with conn.cursor(row_factory=tuple_row) as cur:
+        cur.execute(ROUNDS_SQL, (list(closed),))
+        for season_id, fixture_id, label, kickoff in cur.fetchall():
+            rounds.setdefault(int(season_id), []).append((int(fixture_id), label, kickoff))
+        for season_id, seen in rounds.items():
+            phases = cup_phases(seen)
+            if phases:
+                state = closed[season_id]
+                state.phase_of = {fid: phases.get(fid, "") for fid, _, _ in seen}
+                state.phases = {p: SeasonState(state.competition_id, state.season) for p in set(phases.values())}
+        cur.execute(PHASE_ASKS_SQL, ([sid for sid, state in closed.items() if state.phases],))
+        for season_id, fixture_id, filled in cur.fetchall():
+            state = closed[int(season_id)]
+            phase = state.phases.get(state.phase_of.pop(int(fixture_id), ""))
+            if phase is not None:
+                phase.asked += 1
+                phase.filled.update(str(stat) for stat in filled or ())
 
 
 # --- which matches are asked ----------------------------------------------------------------------------------------------------------
@@ -230,20 +308,30 @@ comp_ab AS (
     SELECT DISTINCT s.competition_id FROM ab JOIN core.competition_seasons s ON s.id = ab.season_id)
 """
 """The competitions the availability matrix (PM-02-03) grades A or B in corners - the statistics PM-05-01's ficha names - by season: a
-season graded A or B, or a season the matrix has not graded (it keeps the last two) of a competition that has an A or B season."""
+season graded A or B, or a season the matrix has not graded (it keeps the last two) of a competition that has an A or B season. Of a cup,
+also the matches of a phase graded A or B (``matches_by_phase``)."""
+
+PHASES_SQL: Final = """
+SELECT x.competition_season_id, x.phase_key FROM analytics.coverage_cells x
+  JOIN core.competition_seasons cs ON cs.id = x.competition_season_id JOIN core.competitions c ON c.id = cs.competition_id
+ WHERE x.datum = 'corners' AND x.phase_key <> %(all)s AND x.level IN ('A', 'B') AND c.is_tracked
+   AND NOT EXISTS (SELECT 1 FROM analytics.coverage_cells t WHERE t.competition_season_id = x.competition_season_id
+                      AND t.datum = 'corners' AND t.phase_key = %(all)s AND t.level IN ('A', 'B'))
+"""
 
 TARGETS_SQL = ELIGIBLE_CTE + """
-SELECT f.id AS fixture_id, f.provider_fixture_id, f.kickoff_at, cs.competition_id, th.provider_team_id AS home_provider_id,
-       ta.provider_team_id AS away_provider_id
+SELECT f.id AS fixture_id, f.provider_fixture_id, f.kickoff_at, cs.competition_id, cs.id AS season_id, cs.season,
+       th.provider_team_id AS home_provider_id, ta.provider_team_id AS away_provider_id
   FROM core.fixtures f
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
   JOIN core.competitions c ON c.id = cs.competition_id
-  JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
+""" + AS_THE_PROVIDER_NAMES_THEM + """
  WHERE f.status_group = 'finished' AND c.is_tracked
    AND f.kickoff_at >= %(since)s AND f.kickoff_at <= %(until)s
    AND (f.competition_season_id IN (SELECT season_id FROM ab)
+        OR f.id = ANY(%(by_phase)s::bigint[])
         OR (f.competition_season_id NOT IN (SELECT season_id FROM graded) AND cs.competition_id IN (SELECT competition_id FROM comp_ab)))
-   AND cs.competition_id <> ALL(%(skip)s::bigint[])
+   AND cs.id <> ALL(%(skip)s::bigint[]) AND f.id <> ALL(%(leave)s::bigint[])
    AND NOT EXISTS (SELECT 1 FROM core.fixture_period_asks a WHERE a.fixture_id = f.id)
  ORDER BY f.kickoff_at {order}, f.id
  LIMIT %(limit)s
@@ -256,19 +344,38 @@ class Target:
     provider_fixture_id: int
     kickoff_at: datetime
     competition_id: int
+    season_id: int
+    season: int
     home_provider_id: int
     away_provider_id: int
 
 
+def matches_by_phase(conn: psycopg.Connection) -> list[int]:
+    """The matches of a cup that go by their own phase (PM-02-07): the matrix grades its season C or D in corners, because of the qualifying rounds,
+    and the phase they belong to A or B. The Champions League of 2026: 153 of 198 matches with corners, and 108 of 108 in its league phase."""
+    good: dict[int, set[str]] = {}
+    rounds: dict[int, list[tuple[int, str | None, datetime]]] = {}
+    with conn.cursor(row_factory=tuple_row) as cur:
+        cur.execute(PHASES_SQL, {"all": PHASE_ALL})
+        for season_id, phase in cur.fetchall():
+            good.setdefault(int(season_id), set()).add(str(phase))
+        if good:
+            cur.execute(ROUNDS_SQL, (list(good),))
+            for season_id, fixture_id, label, kickoff in cur.fetchall():
+                rounds.setdefault(int(season_id), []).append((int(fixture_id), label, kickoff))
+    return sorted(fid for season_id, seen in rounds.items() for fid, phase in cup_phases(seen).items() if phase in good[season_id])
+
+
 def targets(conn: psycopg.Connection, *, since: datetime, until: datetime, limit: int, newest_first: bool = False,
-            skip: Sequence[int] = ()) -> list[Target]:
+            skip: Sequence[int] = (), leave: Sequence[int] = ()) -> list[Target]:
     """Finished matches of the eligible competitions not asked yet, oldest first (the closing pass) or newest first (the fill).
-    ``skip``: competitions left out (those whose decision is taken and builds nothing: asking them again buys nothing)."""
+    ``skip`` and ``leave``: the seasons and the matches left out (``left_alone``: their decision is taken and builds nothing)."""
     sql = TARGETS_SQL.format(order="DESC" if newest_first else "ASC")
+    by_phase = matches_by_phase(conn)
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(sql, {"since": since, "until": until, "limit": limit, "skip": list(skip)})
-        return [Target(int(r["fixture_id"]), int(r["provider_fixture_id"]), r["kickoff_at"], int(r["competition_id"]),
-                       int(r["home_provider_id"]), int(r["away_provider_id"])) for r in cur.fetchall()]
+        cur.execute(sql, {"since": since, "until": until, "limit": limit, "skip": list(skip), "leave": list(leave), "by_phase": by_phase})
+        return [Target(int(r["fixture_id"]), int(r["provider_fixture_id"]), r["kickoff_at"], int(r["competition_id"]), int(r["season_id"]),
+                       int(r["season"]), int(r["home_provider_id"]), int(r["away_provider_id"])) for r in cur.fetchall()]
 
 
 def asked_today(conn: psycopg.Connection, *, at: datetime, channel: str) -> int:
@@ -310,15 +417,15 @@ class PeriodReport:
 
 
 async def ask_targets(conn: psycopg.Connection, provider: Any, wanted: Sequence[Target], *, job_type: str, channel: str,
-                      max_requests: int, at: datetime, states: dict[int, CompetitionState] | None = None,
+                      max_requests: int, at: datetime, states: dict[int, SeasonState] | None = None,
                       pace_seconds: float = 0.0, keep_going: Callable[[], bool] | None = None,
                       sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> PeriodReport:
-    """Ask each match of ``wanted`` once, up to ``max_requests``, keeping every answer as it comes. A competition whose decision is
-    taken while the pass runs (its fifth match answered) and has no statistic built is left alone for the rest of it."""
+    """Ask each match of ``wanted`` once, up to ``max_requests``, keeping every answer as it comes. A season whose decision is taken while
+    the pass runs (its fifth match answered) and has no statistic built is left alone for the rest of it."""
     report = PeriodReport(candidates=len(wanted))
     if not wanted:
         return report
-    states = competition_state(conn) if states is None else states
+    states = season_state(conn) if states is None else states
     ledger = RunLedger(conn)
     run_id = ledger.open(job_type, params={"candidates": len(wanted), "max_requests": max_requests, "channel": channel},
                          scheduled_for=at)
@@ -332,8 +439,11 @@ async def ask_targets(conn: psycopg.Connection, provider: Any, wanted: Sequence[
             if keep_going is not None and not keep_going():
                 report.stopped = counters.stopped_early = "time or lane budget"
                 break
-            state = states.setdefault(target.competition_id, CompetitionState())
-            if state.gate() == "closed":
+            state = states.get(target.season_id)
+            if state is None:
+                state = states[target.season_id] = SeasonState(target.competition_id, target.season,
+                                                               before=season_before(states, target.competition_id, target.season))
+            if state.leaves(target.fixture_id):
                 report.skipped_closed += 1
                 continue
             if pace_seconds and report.requests:
@@ -368,7 +478,7 @@ async def ask_targets(conn: psycopg.Connection, provider: Any, wanted: Sequence[
                 log.error("period_stats.not_applied", fixture=target.provider_fixture_id, error=type(exc).__name__, detail=str(exc)[:200])
                 continue
             conn.commit()
-            state.add(answer)
+            state.add(answer, target.fixture_id)
             report.rows += rows
             counters.rows_inserted += rows
             if answer.outcome == "with_halves":
@@ -396,9 +506,9 @@ async def refresh_period_stats(conn: psycopg.Connection, provider: Any, *, at: d
     room = day_max - asked_today(conn, at=moment, channel="closing")
     if room <= 0:
         return PeriodReport(stopped="day cap")
-    states = competition_state(conn)
+    states = season_state(conn)
     wanted = targets(conn, since=moment - timedelta(days=CLOSING_DAYS), until=moment - SETTLE, limit=min(max_requests, room) * 2,
-                     skip=closed_competitions(states))
+                     **left_alone(states))
     return await ask_targets(conn, provider, wanted, job_type=JOB, channel="closing", max_requests=min(max_requests, room), at=moment,
                              states=states)
 
@@ -410,7 +520,7 @@ SELECT DISTINCT ON (f.id) f.id AS fixture_id, f.provider_fixture_id, th.provider
        ta.provider_team_id AS away_provider_id, p.hash, p.file_path, p.fetched_at, p.run_id
   FROM raw.ingestion_payloads p
   JOIN core.fixtures f ON f.provider_fixture_id = (p.params->>'fixture')::bigint
-  JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
+""" + AS_THE_PROVIDER_NAMES_THEM + """
  WHERE p.endpoint = %(endpoint)s AND p.params->>'half' = 'true' AND p.params->>'fixture' ~ '^[0-9]+$'
    AND NOT EXISTS (SELECT 1 FROM core.fixture_period_asks a WHERE a.fixture_id = f.id)
  ORDER BY f.id, p.fetched_at DESC
@@ -442,12 +552,6 @@ def load_probe_answers(conn: psycopg.Connection, store: Any, *, limit: int = 500
     return dict(done)
 
 
-def probation_left(states: Mapping[int, CompetitionState], competition_id: int) -> int:
-    """How many more matches a competition is asked before it has a decision (0 once decided)."""
-    return max(0, MIN_SAMPLE - states.get(competition_id, CompetitionState()).asked)
-
-
-def stats_built(state: CompetitionState) -> list[str]:
-    """The statistics of a competition that are built, for the reports."""
+def stats_built(state: SeasonState) -> list[str]:
+    """The statistics of a season that are built, for the reports."""
     return [s for s, d in decide(state.asked, state.filled).items() if d.build]
-

@@ -28,6 +28,7 @@ import {
   type NodeState,
   type Stage,
 } from "./flowStages";
+import { jobLabel } from "./labels";
 import { t } from "./pipelineText";
 
 const REFRESH_MS = 60_000;
@@ -165,6 +166,16 @@ function Node({
   const y = ROW(slot.row);
   const name = t(STAGE_NAME[n.stage]);
   const word = t(STATE_WORD[n.state]);
+  const when =
+    n.state === "closed"
+      ? t("pipeline.what.publication")
+      : n.lastRunAt
+        ? formatDateTime(n.lastRunAt)
+        : t("pipeline.never");
+  const counts =
+    n.state === "closed" || n.state === "none"
+      ? ""
+      : t("pipeline.short", { runs: n.runs24h, errors: n.errors24h });
   return (
     <a
       href={STAGE_LINK[n.stage].to}
@@ -172,7 +183,8 @@ function Node({
         e.preventDefault();
         onOpen();
       }}
-      aria-label={`${name}: ${word}. ${lastLine(n)}`}
+      // the words the box shows, in their order: who asks for it by voice says what is on the screen (WCAG 2.5.3)
+      aria-label={[`${name}: ${word}`, when, counts].filter(Boolean).join(". ")}
       data-testid={`flow-node-${n.stage}`}
       data-state={n.state}
       className="outline-none [&:focus-visible>rect]:stroke-[4]"
@@ -189,7 +201,8 @@ function Node({
       />
       <rect x={x} y={y} width={8} height={H} rx={4} fill={STATE_VAR[n.state]} />
       <text x={x + 22} y={y + 30} fontSize={18} fontWeight={700} fill="var(--color-foreground)">
-        {name}
+        {/* each line ends in a space: without it who reads the box hears «IngestionUp to date» */}
+        {`${name} `}
       </text>
       <text
         x={x + 22}
@@ -198,19 +211,13 @@ function Node({
         fill={n.state === "none" ? "var(--color-muted-foreground)" : STATE_VAR[n.state]}
         fontWeight={700}
       >
-        {word}
+        {`${word} `}
       </text>
       <text x={x + 22} y={y + 76} fontSize={12} fill="var(--color-muted-foreground)">
-        {n.state === "closed"
-          ? t("pipeline.what.publication")
-          : n.lastRunAt
-            ? formatDateTime(n.lastRunAt)
-            : t("pipeline.never")}
+        {`${when} `}
       </text>
       <text x={x + 22} y={y + 94} fontSize={12} fill="var(--color-muted-foreground)">
-        {n.state === "closed" || n.state === "none"
-          ? ""
-          : t("pipeline.short", { runs: n.runs24h, errors: n.errors24h })}
+        {counts}
       </text>
     </a>
   );
@@ -228,7 +235,7 @@ export function PipelineDiagram({
       viewBox="0 0 960 420"
       role="group"
       aria-label={t("pipeline.diagram")}
-      className="hidden h-auto w-full md:block"
+      className="hidden h-auto w-full xl:block"
       data-testid="flow-diagram"
     >
       <defs>
@@ -265,7 +272,11 @@ export function PipelineList({
   onOpen: (stage: Stage) => void;
 }) {
   return (
-    <ol className="space-y-2 md:hidden" aria-label={t("pipeline.list")} data-testid="flow-list">
+    <ol
+      className="grid gap-2 md:grid-cols-2 xl:hidden"
+      aria-label={t("pipeline.list")}
+      data-testid="flow-list"
+    >
       {figures.map((n, i) => (
         <li key={n.stage}>
           <a
@@ -382,7 +393,7 @@ export function PipelineFlow() {
           <PipelineList figures={figures} onOpen={open} />
           {strays.length ? (
             <p className="text-caption text-muted-foreground" data-testid="flow-unmapped">
-              {t("pipeline.unmapped", { jobs: strays.join(", ") })}
+              {t("pipeline.unmapped", { jobs: strays.map(jobLabel).join(", ") })}
             </p>
           ) : null}
           <p className="text-caption text-muted-foreground">

@@ -30,6 +30,7 @@ import { LOCALES, t, useI18n, type Locale } from "@/lib/i18n";
 import { t as wellbeingText } from "@/product/wellbeing/wellbeingText";
 import { LOCALE_NAMES } from "@/lib/i18n/catalogs";
 import { detectTimeZone, formatTime, listTimeZones, zoneAbbrev, zoneName } from "@/lib/time";
+import { findTimeZones } from "@/lib/timeZones";
 import { PageTitle, errorMessage } from "@/product/shared/States";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { cn } from "@/lib/utils";
@@ -64,11 +65,7 @@ function TimeZonePicker() {
   const zones = useMemo(listTimeZones, []);
   const device = detectTimeZone();
   const current = auth.timeZone;
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase().replace(/\s+/g, "_");
-    const list = q ? zones.filter((z) => z.toLowerCase().includes(q)) : zones;
-    return list.slice(0, 60);
-  }, [query, zones]);
+  const matches = useMemo(() => findTimeZones(zones, query).slice(0, 60), [query, zones]);
 
   async function choose(zone: string) {
     setBusy(zone);
@@ -103,7 +100,7 @@ function TimeZonePicker() {
         <button
           type="button"
           onClick={() => void choose(device)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border-strong px-2.5 py-1.5 text-xs font-medium hover:bg-elevated"
+          className={buttonVariants({ variant: "secondary", size: "xs" })}
         >
           <MapPin aria-hidden className="h-3.5 w-3.5" />
           {t("profile.detect", { zone: device })}
@@ -113,13 +110,21 @@ function TimeZonePicker() {
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder={t("profile.searchZone")}
+        placeholder={t("profile.searchZoneHint")}
         aria-label={t("profile.searchZone")}
         data-testid="timezone-search"
         className={fieldVariants({ size: "sm" })}
       />
+      {matches.length === 0 ? (
+        <p role="status" className="text-sm text-muted-foreground" data-testid="timezone-none">
+          {t("common.searchEmpty")}
+        </p>
+      ) : null}
       <ul
-        className="max-h-64 overflow-y-auto rounded-md border border-border"
+        className={cn(
+          "max-h-64 overflow-y-auto rounded-md border border-border",
+          matches.length === 0 && "hidden",
+        )}
         role="listbox"
         aria-label={t("profile.timezone")}
       >
@@ -139,7 +144,10 @@ function TimeZonePicker() {
                 z === current && "bg-elevated",
               )}
             >
-              <span className="min-w-0 break-words">{z.replace(/_/g, " ")}</span>
+              {/* it may go on to the next line after a slash, never inside «Johannesburg» (UX-482) */}
+              <span className="min-w-0 break-words">
+                {z.replace(/_/g, " ").replace(/\//g, "/\u200b")}
+              </span>
               <span className="flex shrink-0 items-center gap-2 text-caption text-muted-foreground">
                 {zoneAbbrev(Date.now(), z)}
                 {busy === z ? (
@@ -231,7 +239,7 @@ function PasswordForm() {
         <button
           type="submit"
           disabled={busy || !current || !next}
-          className="tap-y relative inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+          className={buttonVariants({ variant: "primary", size: "sm" })}
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
           {t("profile.changePassword")}
@@ -241,10 +249,22 @@ function PasswordForm() {
   );
 }
 
-function Subsection({ title, children }: { title: string; children: React.ReactNode }) {
+/** ``id``: the place an address names inside its section (/profile#sessions; centre.ts, PLACES). */
+function Subsection({
+  id,
+  title,
+  children,
+}: {
+  id?: string;
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="space-y-3 border-t border-border/70 pt-4 first:border-0 first:pt-0">
-      <h3 className="font-display text-sm font-semibold">{title}</h3>
+    <section
+      id={id}
+      className="scroll-mt-20 space-y-3 border-t border-border/70 pt-4 first:border-0 first:pt-0"
+    >
+      <h2 className="font-display text-sm font-semibold">{title}</h2>
       {children}
     </section>
   );
@@ -256,7 +276,7 @@ function RegionPanel() {
   const { locale } = useI18n();
   return (
     <div className="space-y-4" data-testid="region-panel">
-      <Subsection title={t("profile.language")}>
+      <Subsection id="language" title={t("profile.language")}>
         <p className="text-xs text-muted-foreground">{t("profile.languageHelp")}</p>
         {/* sheet U03: each language as a card that says what changes with it, in its own language */}
         <RadioCards<Locale>
@@ -272,7 +292,7 @@ function RegionPanel() {
           }))}
         />
       </Subsection>
-      <Subsection title={t("profile.timezone")}>
+      <Subsection id="timezone" title={t("profile.timezone")}>
         <p className="text-xs text-muted-foreground">{t("profile.timezoneHelp")}</p>
         <TimeZonePicker />
       </Subsection>
@@ -281,7 +301,7 @@ function RegionPanel() {
       </Subsection>
       {/* «Solo fútbol» and the voluntary pause (PM-14-07; FBI_WELLBEING): nothing while the owner has not opened it */}
       {wellbeing.available ? (
-        <Subsection title={wellbeingText("wellbeing.title")}>
+        <Subsection id="wellbeing" title={wellbeingText("wellbeing.title")}>
           <WellbeingSettings />
         </Subsection>
       ) : null}
@@ -292,13 +312,13 @@ function RegionPanel() {
 function SecurityPanel({ user }: { user: Me }) {
   return (
     <div className="space-y-4" data-testid="security-panel">
-      <Subsection title={t("profile.centre.password")}>
+      <Subsection id="password" title={t("profile.centre.password")}>
         <PasswordForm />
       </Subsection>
-      <Subsection title={t("profile.securityPanel.mfaTitle")}>
+      <Subsection id="mfa" title={t("profile.securityPanel.mfaTitle")}>
         <TwoFactorPanel user={user} />
       </Subsection>
-      <Subsection title={t("profile.securityPanel.sessionsTitle")}>
+      <Subsection id="sessions" title={t("profile.securityPanel.sessionsTitle")}>
         <SessionsPanel />
       </Subsection>
       <Subsection title={t("profile.securityPanel.accessTitle")}>
@@ -310,7 +330,13 @@ function SecurityPanel({ user }: { user: Me }) {
 
 /** What each section is called and drawn with, on the index and on its own screen. */
 function sectionsOf(user: Me, data: AccountSummary | undefined) {
-  const all: Array<{ key: BlockKey; icon: ReactNode; title: string; body: () => ReactNode }> = [
+  const all: Array<{
+    key: BlockKey;
+    icon: ReactNode;
+    title: string;
+    bare?: boolean;
+    body: () => ReactNode;
+  }> = [
     {
       key: "account",
       icon: <UserRound className="h-5 w-5" />,
@@ -351,6 +377,7 @@ function sectionsOf(user: Me, data: AccountSummary | undefined) {
       key: "membership",
       icon: <CalendarClock className="h-5 w-5" />,
       title: t("profile.membership.title"),
+      bare: true,
       body: () => <MembershipCard />,
     },
     {
@@ -486,6 +513,7 @@ function ProfileIndex({
           icon={s.icon}
           title={s.title}
           summary={data ? blockSummary(s.key, data) : null}
+          waiting={summary.isPending}
         />
       ))}
       <button
@@ -540,7 +568,7 @@ function ProfileSection({
   const s = sectionsOf(user, data).find((x) => x.key === section);
   if (!s) return null;
   return (
-    <SectionScreen id={s.key} icon={s.icon} title={s.title}>
+    <SectionScreen id={s.key} icon={s.icon} title={s.title} bare={s.bare ?? false}>
       {s.body()}
     </SectionScreen>
   );

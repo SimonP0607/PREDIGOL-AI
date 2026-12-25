@@ -62,5 +62,11 @@ describe("the head of Picks", () => {
       <DailySetBlock query={query("2026-12-03")} nav={{ day: "2026-12-03", today: TODAY }} />,
     );
     expect(before).toContain("Picks del 3 de diciembre");
+    // a day gone by is not told as today (UX-424)
+    expect(today).toContain("Hoy no hay picks de PrediGol");
+    for (const day of [yesterday, before]) {
+      expect(day).toContain("Ese día no hubo picks de PrediGol");
+      expect(day).not.toContain("Hoy no hay picks");
+    }
   });
 });

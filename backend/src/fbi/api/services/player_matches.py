@@ -105,7 +105,7 @@ SELECT f.id AS fixture_id, f.kickoff_at, x.side AS team_side, ps.is_captain, {",
        t.id AS team_id, t.name AS team_name, t.provider_team_id AS team_provider_id, t.logo_url AS team_logo,
        o.id AS opponent_id, o.name AS opponent_name, o.provider_team_id AS opponent_provider_id, o.logo_url AS opponent_logo,
        r.goals_home, r.goals_away,
-       EXISTS (SELECT 1 FROM core.fixture_player_stats m JOIN core.players mp ON mp.provider_player_id = m.provider_player_id
+       EXISTS (SELECT 1 FROM core.fixture_player_stats_sided m JOIN core.players mp ON mp.provider_player_id = m.provider_player_id
                 WHERE m.fixture_id = f.id AND m.team_side = x.side AND m.source = 'api-football' AND m.minutes > 0
                   AND m.{ps.DETAIL_MARK} IS NOT NULL) AS detailed
   FROM unnest(%(ids)s::bigint[], %(sides)s::text[], %(numbers)s::int[]) AS x(fixture_id, side, number)
@@ -128,9 +128,9 @@ SELECT k.fixture_id, count(*) FILTER (WHERE g.keeper)::int AS keepers, max(k.min
        bool_or(g.keeper AND k.provider_player_id = me.provider_player_id) AS his,
        bool_or(k.provider_player_id = me.provider_player_id AND NOT COALESCE(k.is_substitute, false)) AS started,
        bool_or(k.provider_player_id = me.provider_player_id AND COALESCE(k.red_cards, 0) > 0) AS sent_off
-  FROM core.fixture_player_stats me
-  JOIN core.fixture_player_stats k ON k.fixture_id = me.fixture_id AND k.team_side = me.team_side AND k.source = me.source AND k.minutes > 0
-  LEFT JOIN core.fixture_lineup_players l ON l.fixture_id = k.fixture_id AND l.team_side = k.team_side AND l.source = k.source
+  FROM core.fixture_player_stats_sided me
+  JOIN core.fixture_player_stats_sided k ON k.fixture_id = me.fixture_id AND k.team_side = me.team_side AND k.source = me.source AND k.minutes > 0
+  LEFT JOIN core.fixture_lineup_players_sided l ON l.fixture_id = k.fixture_id AND l.team_side = k.team_side AND l.source = k.source
                                          AND l.provider_player_id = k.provider_player_id
   LEFT JOIN core.players p ON p.provider_player_id = k.provider_player_id
  CROSS JOIN LATERAL (SELECT COALESCE(l.position, p.position, '') IN ('G', 'Goalkeeper') AS keeper) g
@@ -151,7 +151,7 @@ SELECT f.id, f.kickoff_at
 FIRSTS_SQL: Final = f"""
 WITH s AS (
   SELECT ps.fixture_id, ps.provider_player_id, ps.team_side, {", ".join("ps." + c for c in STATS_COLUMNS)}
-    FROM core.fixture_player_stats ps
+    FROM core.fixture_player_stats_sided ps
     JOIN core.players p ON p.provider_player_id = ps.provider_player_id
    WHERE ps.fixture_id = ANY(%(ids)s) AND ps.source = 'api-football' AND ps.minutes > 0
 ),

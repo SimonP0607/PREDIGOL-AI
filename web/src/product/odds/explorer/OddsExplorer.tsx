@@ -293,6 +293,15 @@ export function OddsExplorer({
     );
   }
 
+  const statusBar = (
+    <StatusBar
+      updatedAt={lastPage ? Date.parse(lastPage.generated_at) || board.updatedAt : board.updatedAt}
+      paused={paused}
+      onPause={pause}
+      admin={admin}
+    />
+  );
+
   return (
     <div className="space-y-4" data-testid="odds-explorer">
       <PageTitle
@@ -300,25 +309,27 @@ export function OddsExplorer({
         title={t("nav.odds")}
         subtitle={t("explorer.subtitle")}
         right={
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="hidden flex-wrap items-center justify-end gap-2 lg:flex">
             {statusChip}
-            <StatusBar
-              updatedAt={
-                lastPage ? Date.parse(lastPage.generated_at) || board.updatedAt : board.updatedAt
-              }
-              paused={paused}
-              onPause={pause}
-              admin={admin}
-            />
+            {statusBar}
           </div>
         }
       />
-      {modeSwitch}
-      <DayTabs
-        value={typeof state.window === "number" ? null : state.window}
-        days={days}
-        onChange={(day) => patch({ window: day })}
-      />
+      {/* on a phone and a tablet the state of the prices has a line of its own (lámina C01), where «Por partido» has it: beside the
+          title, a longer one («Hay precios con retraso») went to a second line and moved the whole page (UX-488) */}
+      <div className="flex min-h-9 items-center gap-2 lg:hidden" data-testid="explorer-status-row">
+        <div className="min-w-0 flex-1">{statusChip}</div>
+        {statusBar}
+      </div>
+      {/* side by side on a desk, with air between them (UX-476: they touched) */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        {modeSwitch}
+        <DayTabs
+          value={typeof state.window === "number" ? null : state.window}
+          days={days}
+          onChange={(day) => patch({ window: day })}
+        />
+      </div>
       <div className="flex items-start gap-2">
         <ExplorerSearch value={state.q} tabs={tabs} onQuery={onQuery} onJump={jump} />
         <FiltersSheet

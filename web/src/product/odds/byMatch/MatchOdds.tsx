@@ -12,7 +12,9 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, LineChart, Search } from "lucide-react";
+import { CompetitionName } from "@/components/football/Logos";
 import { live } from "@/lib/api/v1/queries";
+import type { CompetitionBadge } from "@/lib/api/v1/types_product";
 import { t as op } from "../match/oddsPageText";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Segmented } from "@/components/ui/segmented";
@@ -20,9 +22,10 @@ import { fieldVariants } from "@/components/ui/field";
 import { t } from "@/lib/i18n";
 import { formatOdds, toNumber } from "@/lib/i18n/format";
 import { formatKickoff } from "@/lib/time";
+import { holds } from "@/lib/fold";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/lib/useMediaQuery";
-import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import { bookWithMatrix, MatrixNotes, useMatrixReading } from "@/product/shared/matrixModules";
 import { catalogTarget } from "@/product/match/marketLink";
 import type { MatchOddsBook, OddsBookMarket, OddsMovement } from "@/lib/api/v1/types_odds_explorer";
@@ -46,10 +49,8 @@ export interface BookView {
 
 /** The book in C03's order: the three lead markets (full time) first, then every other family with its markets (pure). */
 export function bookView(book: MatchOddsBook | undefined, q = ""): BookView {
-  const needle = q.trim().toLowerCase();
   const all = (book?.families ?? []).flatMap((f) => f.markets.map((m) => ({ family: f.key, m })));
-  const match = (m: OddsBookMarket) =>
-    !needle || marketTitle(m.info).toLowerCase().includes(needle);
+  const match = (m: OddsBookMarket) => holds(marketTitle(m.info), q);
   const lead = LEAD_MARKETS.map(
     (k) => all.find((x) => x.m.info.key === k && x.m.period === "FT")?.m,
   ).filter((m): m is OddsBookMarket => Boolean(m) && match(m!));
@@ -179,7 +180,7 @@ function Markets({ fixtureId, sides }: { fixtureId: number; sides: Sides }) {
     () => new Map((book.data?.data?.bookmakers ?? []).map((b) => [b.id, b.name])),
     [book.data],
   );
-  if (book.isPending) return <SkeletonBlock className="h-40" />;
+  if (book.isPending) return <LoadingBlock className="h-40" />;
   if (book.isError) return <ErrorState error={book.error} onRetry={() => void book.refetch()} />;
   const data = shown;
   if (!data || data.state === "none" || data.families.length === 0)
@@ -202,6 +203,11 @@ function Markets({ fixtureId, sides }: { fixtureId: number; sides: Sides }) {
           data-testid="match-odds-search"
         />
       </label>
+      {view.lead.length + view.others.length === 0 ? (
+        <p role="status" className="text-sm text-muted-foreground" data-testid="match-odds-none">
+          {t("common.searchEmpty")}
+        </p>
+      ) : null}
       {view.lead.map((m) => (
         <MarketCard key={`${m.info.key}-${m.period}`} m={m} sides={sides} names={names} />
       ))}
@@ -262,7 +268,7 @@ function Movement({ fixtureId, sides }: { fixtureId: number; sides: Sides }) {
         options={RESULT.map((s, i) => ({ value: s, label: `${["1", "X", "2"][i]} · ${label(s)}` }))}
       />
       {q.isPending ? (
-        <SkeletonBlock className="h-40" />
+        <LoadingBlock className="h-40" />
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : !facts || !sum ? (
@@ -285,7 +291,7 @@ function Movement({ fixtureId, sides }: { fixtureId: number; sides: Sides }) {
             </p>
             {extent ? (
               <div className="mt-3">
-                <Suspense fallback={<SkeletonBlock className="h-32" />}>
+                <Suspense fallback={<LoadingBlock className="h-32" />}>
                   <MovementChart
                     lines={[{ key: sel, title: label(sel), points }]}
                     extent={extent}
@@ -333,7 +339,7 @@ export function MatchOddsSheet({
   onOpenChange: (open: boolean) => void;
   fixtureId: number;
   sides: Sides;
-  competition: string | null;
+  competition: CompetitionBadge | null;
   kickoffAt: string;
 }) {
   const desk = useMediaQuery("(min-width: 768px)");
@@ -356,7 +362,12 @@ export function MatchOddsSheet({
             {sides.home} – {sides.away}
           </SheetTitle>
           <SheetDescription className="text-caption text-muted-foreground">
-            {[competition, formatKickoff(kickoffAt)].filter(Boolean).join(" · ")}
+            {competition ? (
+              <>
+                <CompetitionName competition={competition} /> ·{" "}
+              </>
+            ) : null}
+            {formatKickoff(kickoffAt)}
           </SheetDescription>
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -373,7 +384,7 @@ export function MatchOddsSheet({
             aria-pressed={view === "movement"}
             data-testid="match-odds-movement-toggle"
             className={cn(
-              "inline-flex h-10 items-center justify-center gap-1.5 rounded-control border text-sm font-semibold hover:bg-elevated",
+              "tap-y relative inline-flex h-10 items-center justify-center gap-1.5 rounded-control border text-sm font-semibold hover:bg-elevated",
               view === "movement" ? "border-primary/60 text-primary" : "border-border",
             )}
           >
@@ -388,7 +399,7 @@ export function MatchOddsSheet({
             params={{ fixtureId: String(fixtureId) }}
             search={{ v: "compare", m: "result.1x2" }}
             data-testid="match-odds-open-page"
-            className="col-span-2 inline-flex h-10 items-center justify-center gap-1 rounded-control border border-border text-sm font-semibold text-primary hover:bg-elevated"
+            className="tap-y relative col-span-2 inline-flex h-10 items-center justify-center gap-1 rounded-control border border-border text-sm font-semibold text-primary hover:bg-elevated"
           >
             {op("oddspage.openPage")}
             <ChevronRight aria-hidden className="h-4 w-4" />

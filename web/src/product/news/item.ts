@@ -33,6 +33,17 @@ export function officialCount(item: NewsItem): number {
   return distinctSources(item).filter((s) => isOfficial(s.tier)).length;
 }
 
+const OUTLETS: ReadonlySet<NewsTier> = new Set<NewsTier>(["media", "journalist"]);
+
+/**
+ * Confirmed though its own sources would not be enough - none is official, and there are not two outlets -: the official line-up or
+ * squad list of the match confirms it (IA-554). Without saying so its page read «Confirmado… Ninguna es oficial.» (UX-480).
+ */
+export function confirmedByList(item: NewsItem): boolean {
+  if (item.status !== "CONFIRMED" || officialCount(item) > 0) return false;
+  return distinctSources(item).filter((s) => OUTLETS.has(s.tier)).length < 2;
+}
+
 /** The first source with a public page: «Leer en la fuente». */
 export function firstLink(item: NewsItem): NewsSource | null {
   return distinctSources(item).find((s) => s.url) ?? null;

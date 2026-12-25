@@ -26,7 +26,7 @@
     "official_one": "{count} is from the club, the league or an official source.",
     "official_other": "{count} are from the club, the league or official sources.",
     "noOfficial": "None is official.",
-    "rule": "The server decides the level with its own rules; this only explains it."
+    "rule": "PrediGol's rules decide the level; this only explains it."
   },
   "sources": {
     "title": "Sources",

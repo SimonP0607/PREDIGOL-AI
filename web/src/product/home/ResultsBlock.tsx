@@ -8,6 +8,7 @@
 import { Link } from "@tanstack/react-router";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { History } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { CompetitionTag, Matchup } from "@/components/football/Logos";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,7 @@ import type { Envelope } from "@/lib/api/v1/types";
 import type { Home, HomeResult } from "@/lib/api/v1/types_product";
 import { formatDate, formatTime, relativeDay } from "@/lib/time";
 import { Card, ErrorState, SectionHeader, SkeletonBlock, StaleNote } from "@/product/shared/States";
+import { whole } from "@/product/shared/whole";
 import { useFold } from "./fold";
 
 export type HomeQuery = UseQueryResult<Envelope<Home>>;
@@ -41,7 +43,7 @@ function ResultRow({ r, now }: { r: HomeResult; now: number }) {
       hash="postmatch"
       data-testid="today-row"
       data-fixture={r.fixture_id}
-      className="flex h-full items-start gap-3 px-4 py-3 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none sm:px-5"
+      className="flex h-full items-start gap-3 px-4 py-3 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none max-[299px]:gap-2 max-[299px]:px-3 sm:px-5"
     >
       <div className="min-w-14 shrink-0 pt-0.5">
         <span className="flex flex-col leading-tight">
@@ -79,7 +81,7 @@ function ResultRow({ r, now }: { r: HomeResult; now: number }) {
         </div>
         {r.highlight ? (
           <p className="text-sm leading-snug text-muted-foreground" data-testid="result-highlight">
-            {r.highlight}
+            {whole(r.highlight)}
           </p>
         ) : null}
       </div>
@@ -95,14 +97,14 @@ export function ResultsBlock({ query, now }: { query: HomeQuery; now: number }) 
   let body;
   if (query.isPending) {
     body = (
-      <div aria-busy="true" aria-label={t("common.loading")} className="mt-3 space-y-px">
+      <Loading className="mt-3 space-y-px">
         {[0, 1].map((i) => (
           <SkeletonBlock
             key={i}
             className="h-[4.5rem] rounded-none first:rounded-t-xl last:rounded-b-xl"
           />
         ))}
-      </div>
+      </Loading>
     );
   } else if (!home) {
     body = (

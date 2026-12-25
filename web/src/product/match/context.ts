@@ -51,4 +51,11 @@ export interface MatchCtx {
   /** SUPER_ADMIN, not previewing as a USER: player links and the advanced tab. */
   showAdmin: boolean;
   goTo: (tab: TabKey) => void;
+  /** The tabs this match shows this reader; without them, every one. */
+  tabs?: readonly TabKey[];
+}
+
+/** Whether a button to this section leads anywhere: the match's coverage, or «solo fútbol», may leave it without its tab. */
+export function hasTab(ctx: Pick<MatchCtx, "tabs">, tab: TabKey): boolean {
+  return ctx.tabs?.includes(tab) ?? true;
 }

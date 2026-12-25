@@ -25,6 +25,13 @@ export const live = {
   me: { queryKey: ["auth", "me"], queryFn: v1.me, staleTime: 5 * MINUTE, retry: false },
   /** The reader's favourites (plan UX, A13): Home's own part follows them through /today. */
   favorites: { queryKey: ["me", "favorites"], queryFn: v1.myFavorites, staleTime: 5 * MINUTE },
+  /** The reader's calendar link (PM-14-06): the state only, never the secret. */
+  calendarFeed: {
+    queryKey: ["me", "calendar-feed"],
+    queryFn: v1.calendarFeed,
+    staleTime: MINUTE,
+    retry: false,
+  },
   favoriteOptions: (q: string) => ({
     queryKey: ["me", "favorite-options", q],
     queryFn: () => v1.favoriteOptions(q),

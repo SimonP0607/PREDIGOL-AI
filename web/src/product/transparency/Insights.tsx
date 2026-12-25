@@ -87,7 +87,7 @@ export function chartHeight(width: number): number {
   return width < 480 ? 190 : 220;
 }
 
-/** The width the chart's box has, so the drawing is made at that size and its 11 px labels stay 11 px. */
+/** The width the chart's box has, so the drawing is made at that size and its 12 px labels stay 12 px. */
 function useBoxWidth(): [RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(WIDE);
@@ -96,7 +96,7 @@ function useBoxWidth(): [RefObject<HTMLDivElement | null>, number] {
     if (!el || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(([entry]) => {
       const w = Math.round(entry?.contentRect.width ?? WIDE);
-      if (w > 0) setWidth(Math.max(260, w));
+      if (w > 0) setWidth(Math.max(200, w));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -160,7 +160,7 @@ export function UnitsBlock({ data }: { data: Transparency }) {
                     x={PAD.left - 8}
                     y={tk.y + 4}
                     textAnchor="end"
-                    className="fill-subtle-foreground text-[11px]"
+                    className="fill-subtle-foreground text-[12px]"
                   >
                     {axisUnits(tk.value)}
                   </text>
@@ -194,13 +194,15 @@ export function UnitsBlock({ data }: { data: Transparency }) {
               />
               {[0, Math.floor((g.points.length - 1) / 2), g.points.length - 1]
                 .filter((i, k, arr) => arr.indexOf(i) === k)
+                // on the narrowest page the three days ran into each other: the first and the last (UX-482)
+                .filter((i) => W >= 260 || i === 0 || i === g.points.length - 1)
                 .map((i) => (
                   <text
                     key={i}
                     x={g.points[i]!.x}
                     y={H - 6}
                     textAnchor={i === 0 ? "start" : i === g.points.length - 1 ? "end" : "middle"}
-                    className="fill-subtle-foreground text-[11px]"
+                    className="fill-subtle-foreground text-[12px]"
                   >
                     {dayText(g.points[i]!.day)}
                   </text>
@@ -249,7 +251,7 @@ export function UnitsBlock({ data }: { data: Transparency }) {
               <tbody className="numeric">
                 {series.map((p) => (
                   <tr key={p.day} className="border-t border-border">
-                    <th scope="row" className="py-1 font-normal">
+                    <th scope="row" className="py-1 text-left font-normal">
                       {dayText(p.day)}
                     </th>
                     <td className="py-1 text-right">{intText(p.settled)}</td>
@@ -351,7 +353,10 @@ export function MarketsTable({
 }) {
   return (
     <div className="@container -mx-1 overflow-x-auto px-1">
-      <table className="w-full min-w-[17rem] text-sm" data-testid="transparency-markets-table">
+      <table
+        className="w-full min-w-[17rem] text-sm max-[339px]:min-w-0 max-[339px]:text-[0.8125rem] max-[319px]:[&_:is(td,th):not(:first-child)]:pl-2 max-[319px]:[&_thead_th]:tracking-normal max-[299px]:text-xs max-[299px]:[&_:is(td,th):not(:first-child)]:pl-1 max-[299px]:[&_thead_th]:text-[0.625rem]"
+        data-testid="transparency-markets-table"
+      >
         <thead>
           <tr className="text-left text-label text-subtle-foreground">
             <th scope="col" className="py-1.5 font-medium">

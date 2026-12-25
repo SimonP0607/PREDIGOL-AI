@@ -7,6 +7,10 @@ a night (``HOUR`` UTC) one pass goes through every current competition season th
 competition season. A document the season no longer produces (a scope a team fell out of) is deleted with the rest of that season's
 old rows, so what a page reads is always one pass.
 
+A season that is over keeps its documents, and its pages show them until the next one has its own. After the current seasons the pass
+computes again the ones over whose documents are behind (``BEHIND_SQL``, BE-142): of an earlier version of the rules, or older than a
+result, a side or the two teams of one of their matches. A pass asked for some seasons (``only``) computes those, current or not.
+
 Each season also gets its ``league`` document: the coverage of every metric (EA-008: publishable at ``COVERAGE``), how many matches and
 teams it rests on and the survival of 0-0 over all its matches.
 
@@ -27,6 +31,7 @@ from typing import Any, Final
 import psycopg
 from psycopg.types.json import Jsonb
 
+from fbi.ingestion import match_teams
 from fbi.stats import data as sd
 from fbi.stats import extras as px
 from fbi.stats import player as sp
@@ -74,6 +79,24 @@ ON CONFLICT (kind, entity_id, competition_season_id, scope, context) DO UPDATE
 """BE-050: a document that did not change keeps its stored value (its TOAST pointer), so a night that adds no match to a season
 rewrites only the small row, not the document: the table does not double in size night after night."""
 PRUNE_SQL: Final = "DELETE FROM analytics.stat_documents WHERE competition_season_id = %(cs)s AND computed_at < %(at)s"
+
+BEHIND_SQL: Final = f"""
+WITH kept AS (
+    SELECT d.competition_season_id AS id, min(d.computed_at) AS at,
+           bool_or(d.calc_version <> CASE d.kind WHEN 'team' THEN '{st.CALC_VERSION}' WHEN 'player' THEN '{sp.CALC_VERSION}' ELSE '{CALC_VERSION}' END) AS old
+      FROM analytics.stat_documents d JOIN core.competition_seasons cs ON cs.id = d.competition_season_id
+     WHERE NOT cs.is_current GROUP BY 1)
+SELECT k.id FROM kept k
+ WHERE k.old OR EXISTS (
+       SELECT 1 FROM core.fixtures f
+        WHERE f.competition_season_id = k.id AND (
+              EXISTS (SELECT 1 FROM core.fixture_results r WHERE r.fixture_id = f.id AND r.settled_at > k.at)
+           OR EXISTS (SELECT 1 FROM core.side_corrections c WHERE c.fixture_id = f.id AND c.built_at > k.at)
+           OR EXISTS (SELECT 1 FROM audit.data_repairs p
+                       WHERE p.entity = 'core.fixtures' AND p.entity_id = f.id AND p.rule = '{match_teams.RULE}' AND p.repaired_at > k.at)))
+"""
+"""The competition seasons that are over and whose documents are behind (BE-142). On 24-dic-2026 they were twelve: the 2026 Copa do Brasil and
+NWSL still said «—» for the goals of a player who had not scored, six days after BE-125 said 0."""
 
 
 @dataclass(slots=True)
@@ -128,6 +151,10 @@ def write_season(conn: psycopg.Connection[Any], data: sd.SeasonData, run_id: int
     return len(rows)
 
 
+def behind(conn: psycopg.Connection[Any]) -> set[int]:
+    return {int(r[0]) for r in conn.execute(BEHIND_SQL).fetchall()}
+
+
 def run_pass(conn: psycopg.Connection[Any], *, now: datetime, code_version: str | None = None,
              only: set[int] | None = None, max_seconds: float = MAX_SECONDS) -> PassReport:
     report = PassReport()
@@ -142,7 +169,7 @@ def run_pass(conn: psycopg.Connection[Any], *, now: datetime, code_version: str 
         run_id = int(row[0]) if row else None
         conn.commit()
         with_extras, with_gp = px.extras_on(), px.goals_prevented_on()
-        for season in sd.seasons(conn, min_matches=MIN_MATCHES):
+        for season in sd.seasons(conn, min_matches=MIN_MATCHES, also=behind(conn) if only is None else only):
             if only is not None and season.id not in only:
                 continue
             if time.monotonic() - started > max_seconds:

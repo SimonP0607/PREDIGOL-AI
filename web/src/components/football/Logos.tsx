@@ -1,18 +1,16 @@
 /**
- * Team crests, competition logos and country flags from API-Football's media CDN.
+ * Team crests, competition logos, players' photos and country flags, from PrediGol's own copies (`media.ts`, UX-429).
  *
- * The URL is the one the provider published and we stored; nothing is guessed. When
- * there is none, or it fails to load, a neutral initials badge stands in - never a
- * broken image, never a stretched one (object-contain in a fixed square).
+ * The API gives the address the provider published; nothing is guessed. When there is none, or it fails to load, a neutral initials badge
+ * stands in - never a broken image, never a stretched one (object-contain in a fixed square).
  *
- * Licensing: redistribution rights for API-Sports media must be confirmed before a
- * public deployment (docs/RUNNING.md, "Before going public").
+ * The owner decided to serve them from here on 23-dic-2026, with his lawyer's approval.
  */
 import { crestCode } from "./crestCode";
+import { usePicture } from "./media";
 import { GoalDigit } from "@/product/shared/GoalDigit";
-import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { countryLabel } from "@/product/matches/country";
+import { competitionLabel, countryLabel } from "@/product/matches/country";
 import { t } from "@/lib/i18n";
 
 function initials(name: string): string {
@@ -110,19 +108,18 @@ export function TeamLogo({
   size?: number;
   className?: string | undefined;
 }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed)
+  const picture = usePicture(src);
+  if (!picture.src)
     return <Fallback name={name} size={size} className={className} shape="shield" />;
   return (
     <img
-      src={src}
+      src={picture.src}
       alt={t("common.logoAlt", { name })}
       width={size}
       height={size}
       loading="lazy"
       decoding="async"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={picture.onError}
       className={cn("shrink-0 select-none object-contain", className)}
       style={{ width: size, height: size }}
       draggable={false}
@@ -131,8 +128,7 @@ export function TeamLogo({
 }
 
 /**
- * A player's photo: the URL the provider published in his profile, as stored. None, or one that does
- * not load, shows his initials - never a broken image and never a guessed URL.
+ * A player's photo. None, or one that does not load, shows his initials: never a broken image and never a guessed address.
  */
 export function PlayerPhoto({
   src,
@@ -145,19 +141,17 @@ export function PlayerPhoto({
   size?: number;
   className?: string | undefined;
 }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed)
-    return <Fallback name={name} size={size} className={className} shape="round" />;
+  const picture = usePicture(src);
+  if (!picture.src) return <Fallback name={name} size={size} className={className} shape="round" />;
   return (
     <img
-      src={src}
+      src={picture.src}
       alt={t("common.photoAlt", { name })}
       width={size}
       height={size}
       loading="lazy"
       decoding="async"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={picture.onError}
       className={cn("shrink-0 select-none rounded-full bg-muted object-cover", className)}
       style={{ width: size, height: size }}
       draggable={false}
@@ -176,18 +170,17 @@ export function CompetitionLogo({
   size?: number;
   className?: string | undefined;
 }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed) return <Fallback name={name} size={size} className={className} />;
+  const picture = usePicture(src);
+  if (!picture.src) return <Fallback name={name} size={size} className={className} />;
   return (
     <img
-      src={src}
+      src={picture.src}
       alt={t("common.competitionLogoAlt", { name })}
       width={size}
       height={size}
       loading="lazy"
       decoding="async"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={picture.onError}
       className={cn("shrink-0 select-none rounded-sm bg-white/90 object-contain p-px", className)}
       style={{ width: size, height: size }}
       draggable={false}
@@ -206,20 +199,19 @@ export function CountryFlag({
   height?: number;
   className?: string | undefined;
 }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed || !name) return null;
+  const picture = usePicture(src);
+  if (!picture.src || !name) return null;
   const width = Math.round((height * 4) / 3);
   return (
     <img
-      src={src}
+      src={picture.src}
       // the provider names it in English; one already in the reader's words stays as it is
       alt={t("common.flagAlt", { name: countryLabel(name, null) ?? name })}
       width={width}
       height={height}
       loading="lazy"
       decoding="async"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={picture.onError}
       className={cn(
         "shrink-0 select-none rounded-[2px] object-cover ring-1 ring-black/20",
         className,
@@ -239,6 +231,7 @@ export function TeamName({
   reverse = false,
   strong = false,
   wrap = false,
+  yields = false,
 }: {
   name: string;
   logo: string | null | undefined;
@@ -248,19 +241,25 @@ export function TeamName({
   strong?: boolean;
   /** The whole name, wrapping (a card on a phone): never "Gainare Tot…". */
   wrap?: boolean;
+  /** Under 360 px the crest gives its room to the name, so that «Middlesbrough» is whole in a table (UX-430, UX-463). */
+  yields?: boolean;
 }) {
   return (
     <span
       className={cn(
         "flex min-w-0 items-center gap-2",
         reverse && "flex-row-reverse text-right",
+        yields && "max-[359px]:[&>:first-child]:hidden",
         className,
       )}
     >
       <TeamLogo src={logo} name={name} size={size} />
       <span
         className={cn(
-          wrap ? "min-w-0 break-words leading-snug [overflow-wrap:anywhere]" : "truncate",
+          wrap
+            ? "min-w-0 break-words leading-snug [overflow-wrap:anywhere]"
+            : // whole on the narrowest page, on two lines if need be (UX-482)
+              "min-w-0 truncate max-[319px]:whitespace-normal max-[319px]:break-words max-[319px]:leading-snug",
           strong && "font-semibold",
         )}
         data-testid="team-name"
@@ -312,7 +311,7 @@ export function Matchup({
     <div
       data-testid="matchup"
       className={cn(
-        "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 text-sm",
+        "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 text-sm max-[299px]:gap-x-1.5",
         className,
       )}
     >
@@ -352,5 +351,36 @@ export function CompetitionTag({
       <span className="min-w-0 break-words leading-tight">{name}</span>
       {flag ? <CountryFlag src={flag} name={country} height={Math.max(9, size - 6)} /> : null}
     </span>
+  );
+}
+
+/**
+ * A competition inside a line of text: its name and its country's flag, because some twenty names belong to more than one country
+ * («Championship», England's and Scotland's: UX-475). Without a flag, the country in words. A line of its own takes `CompetitionTag`,
+ * with the crest.
+ */
+export function CompetitionName({
+  competition: c,
+}: {
+  competition: {
+    name: string;
+    country?: string | null | undefined;
+    country_code?: string | null | undefined;
+    flag_url?: string | null | undefined;
+  };
+}) {
+  if (!c.flag_url) return <>{competitionLabel(c)}</>;
+  return (
+    <>
+      {/* the flag never goes alone to the next line */}
+      {c.name}
+      {"\u00a0"}
+      <CountryFlag
+        src={c.flag_url}
+        name={c.country}
+        height={9}
+        className="inline-block align-baseline"
+      />
+    </>
   );
 }

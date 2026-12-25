@@ -6,6 +6,7 @@
 import { Link } from "@tanstack/react-router";
 import { Hourglass, Trophy } from "lucide-react";
 import type { ReactNode } from "react";
+import { Loading } from "@/components/system/Loading";
 import { t } from "@/lib/i18n";
 import { Card, EmptyState, SkeletonBlock } from "@/product/shared/States";
 import { noPickView, type NoPickLoad } from "./noPick";
@@ -66,14 +67,10 @@ export function NoPickState({
   if (load.status === "pending") {
     return (
       <Card>
-        <div
-          aria-busy="true"
-          aria-label={t("common.loading")}
-          className="space-y-2 px-4 py-4 sm:px-5"
-        >
+        <Loading className="space-y-2 px-4 py-4 sm:px-5">
           <SkeletonBlock className="h-4 w-3/4" />
           <SkeletonBlock className="h-4 w-1/2" />
-        </div>
+        </Loading>
       </Card>
     );
   }

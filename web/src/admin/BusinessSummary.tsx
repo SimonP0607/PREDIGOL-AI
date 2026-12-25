@@ -23,6 +23,7 @@ import { live } from "@/lib/api/v1/queries";
 import { t } from "@/lib/i18n";
 import { formatTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { actionLabel } from "./auditDetail";
 
 function Tile({
   to,
@@ -215,7 +216,7 @@ export function BusinessSummary() {
                 <span className="numeric shrink-0 text-caption text-muted-foreground">
                   {formatTime(e.at)}
                 </span>
-                <span className="min-w-0 truncate">{e.action}</span>
+                <span className="min-w-0 truncate">{actionLabel(e.action)}</span>
               </li>
             ))}
           </ul>

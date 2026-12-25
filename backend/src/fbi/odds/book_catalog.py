@@ -13,7 +13,8 @@ the catalogue reads as it always did. ``since`` is the book's ``in_force_since``
 not to each price.
 
 Only the types the catalogue structures are taken (the bets ``tax-v2`` extracts in ``CATALOG_FAMILIES``), with the family, period
-and subject of ``tax-v2``, so a market has the same key on both screens.
+and subject of ``tax-v2``, so a market has the same key on both screens - and only the lines the extractor reads of them
+(``quote_parse.reads_line``: of the corners of the first half, the half lines).
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 from fbi.odds.quote_current import CATALOG_FAMILIES, CurrentBook, CurrentQuote, InForce
+from fbi.odds.quote_parse import reads_line
 from fbi.odds.quote_taxonomy import BetSpec, extracted_specs
 
 BOOK_ROWS_SQL = """
@@ -82,7 +84,9 @@ def quotes_of(spec: BetSpec, summary: Mapping[str, Any], bookmakers: Mapping[int
     out: list[CurrentQuote] = []
     for group in summary.get("lines", ()):
         for sel in group.get("sels", ()):
-            line = sel.get("line", group.get("line"))
+            line = _line(sel.get("line", group.get("line")))
+            if not reads_line(spec, line):
+                continue
             for provider_id, odds in sel.get("odds", {}).items():
                 book = bookmakers.get(int(provider_id))
                 if book is None:
@@ -90,7 +94,7 @@ def quotes_of(spec: BetSpec, summary: Mapping[str, Any], bookmakers: Mapping[int
                 out.append(CurrentQuote(
                     bookmaker_id=book.id, bookmaker=book.name, bet_id=spec.bet_id, family=spec.family, period=spec.period,
                     subject=spec.subject, kind=spec.kind, has_line=spec.has_line, market_key=spec.market_key,
-                    provider_name=spec.name, selection=str(sel["sel"]), line=_line(line),
+                    provider_name=spec.name, selection=str(sel["sel"]), line=line,
                     odds=_odds(odds), captured_at=captured_at, since=since))
     return out
 

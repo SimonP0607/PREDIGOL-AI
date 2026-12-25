@@ -2,7 +2,8 @@
 /** "Mi parlay" from a price: what can go in. */
 import { describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
-import { parlayBlock } from "./parlay";
+import type { SlipLeg } from "@/product/records/model";
+import { keepable, parlayBlock, pickableLeg } from "./parlay";
 import { blockedText, isToggleable, parlayActionText, type ParlayLegState } from "./useParlayLeg";
 
 const NOW = Date.parse("2026-10-08T12:00:00Z");
@@ -86,5 +87,33 @@ describe("parlayBlock: the 'can add to parlay' rule", () => {
     setLocale("en");
     expect(parlayActionText({ inSlip: true, replaces: false })).toBe("Remove from my parlay");
     setLocale("es");
+  });
+});
+
+describe("one selection on its own", () => {
+  const leg = (fixture_id: number, market_key: SlipLeg["market_key"] = "1X2"): SlipLeg => ({
+    key: `${fixture_id}|${market_key}|Home|0`,
+    fixture_id,
+    market_key,
+    selection: "Home",
+    line: "0",
+    home: "A",
+    away: "B",
+    kickoff_at: LATER,
+    odds: "2.10",
+    bookmaker: null,
+  });
+
+  test("Mis picks keeps it when it is the only one and of the five markets", () => {
+    expect(keepable([leg(1)])?.fixture_id).toBe(1);
+    expect(keepable([])).toBe(null);
+    expect(keepable([leg(1), leg(2)])).toBe(null);
+    expect(keepable([leg(1, "corners.total" as SlipLeg["market_key"])])).toBe(null);
+  });
+
+  test("a price of one of PrediGol's picks takes the pick along", () => {
+    const shown = { ...leg(1), status_group: "scheduled" };
+    expect(pickableLeg({ ...shown, pick_id: 77 })?.pick_id).toBe(77);
+    expect(pickableLeg({ ...shown, pick_id: null })).not.toHaveProperty("pick_id");
   });
 });

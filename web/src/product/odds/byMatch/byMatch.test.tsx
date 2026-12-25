@@ -17,8 +17,16 @@ import { setTimeZone } from "@/lib/time";
 import type { SlipLeg } from "@/product/records/model";
 import { SlipContext, type SlipValue } from "@/product/records/slipContext";
 import { FAKE_NOW, fakeExplorerData } from "../explorer/fake";
+import type { ExplorerData } from "../explorer/model";
 import { ByMatchView } from "./ByMatchView";
-import { BY_MATCH_MARKETS, filterLines, groupLines, joinBoards } from "./model";
+import {
+  BY_MATCH_MARKETS,
+  competitionChips,
+  filterLines,
+  groupLines,
+  joinBoards,
+  type MatchLine,
+} from "./model";
 
 setLocale("es");
 beforeAll(() => {
@@ -98,6 +106,27 @@ describe("the boards joined match by match", () => {
     expect(groupLines(valued, "value", board.competitions).length).toBeLessThanOrEqual(1);
   });
 
+  test("UX-475: two «Championship» are two chips, each with its own competition; the busiest first, then by name", () => {
+    const badge = (id: number, country: string) => ({
+      id,
+      name: "Championship",
+      country,
+      logo_url: null,
+      flag_url: null,
+    });
+    const board = new Map([
+      [40, badge(40, "England")],
+      [179, badge(179, "Scotland")],
+    ]);
+    const line = (competition_id: number) => ({ competition_id }) as MatchLine;
+    const chips = competitionChips([line(179), line(40), line(40), line(7)], board);
+    expect(chips.map((c) => [c.id, c.competition?.country ?? null, c.count])).toEqual([
+      [40, "England", 2],
+      [7, null, 1],
+      [179, "Scotland", 1],
+    ]);
+  });
+
   test("a match missing from a market simply has no cell there", () => {
     const board = joinBoards({});
     expect(board.lines).toEqual([]);
@@ -128,12 +157,30 @@ describe("the view", () => {
     expect(page).toContain("Ordenar");
   });
 
+  test("UX-488: the list is drawn once, with its three markets: with only one of them it says it is loading", async () => {
+    const all = fakeExplorerData();
+    const two: ExplorerData = {
+      ...all,
+      useBoard: (q, live) => {
+        const board = all.useBoard(q, live);
+        return q.market === "goals.btts" ? { ...board, data: undefined, isPending: true } : board;
+      },
+    };
+    const page = await html(<ByMatchView data={two} guide={false} now={FAKE_NOW} />);
+    expect(page).toContain('aria-busy="true"');
+    expect(page).not.toContain('data-testid="by-match-row"');
+    expect(page).not.toContain('data-testid="by-match-card"');
+    expect(await html(<ByMatchView data={all} guide={false} now={FAKE_NOW} />)).toContain(
+      'data-testid="by-match-row"',
+    );
+  });
+
   test("lámina C01: «Filtros» beside the title and the state of the prices on its own line under 1024 px", async () => {
     const page = await html(<ByMatchView data={fakeExplorerData()} guide={false} now={FAKE_NOW} />);
     expect(page).toContain('data-testid="by-match-filters-open"');
     expect(page).toContain('data-testid="by-match-status-row"');
     // the competitions sit in the desk's row only from 1024 px; on a phone they are in the sheet
-    expect(page).toMatch(/hidden min-w-0 lg:block[\s\S]*?by-match-competition/);
+    expect(page).toMatch(/hidden min-w-0 flex-1 lg:block[\s\S]*?by-match-competition/);
   });
 
   test("nothing priced: an honest empty state, never invented rows", async () => {
@@ -150,6 +197,28 @@ describe("the view", () => {
     const page = await html(<ByMatchView data={fakeExplorerData()} guide={false} now={FAKE_NOW} />);
     expect(page).toMatch(/La mejor cuota de cada selección, (entre \d+ casas|en 1 casa)\./);
     expect(page).toContain('class="ml-auto lg:hidden"');
+  });
+
+  test("the way to a match's prices is called what it shows, with one bookmaker too (WCAG 2.5.3, UX-484)", async () => {
+    const data = fakeExplorerData();
+    // the sample's matches, each with one bookmaker: «Ver mercados» instead of «Comparar casas»
+    const oneBook: typeof data = {
+      ...data,
+      useBoard: (q, live) =>
+        JSON.parse(JSON.stringify(data.useBoard(q, live)).replace(/"n_books":\d+/g, '"n_books":1')),
+    };
+    for (const [from, words] of [
+      [data, "Comparar casas"],
+      [oneBook, "Ver mercados"],
+    ] as const) {
+      const page = await html(<ByMatchView data={from} guide={false} now={FAKE_NOW} />);
+      const ways = [
+        ...page.matchAll(/data-testid="by-match-compare" aria-label="([^"]*)"[^>]*>([^<]+)</g),
+      ];
+      expect(ways.length).toBeGreaterThan(0);
+      for (const [, name, shown] of ways) expect(name!.startsWith(shown!)).toBe(true);
+      expect(ways.map((m) => m[2])).toContain(words);
+    }
   });
 
   test("loading: skeletons, not an empty state", async () => {
@@ -174,6 +243,10 @@ describe("the day (AP-C01)", () => {
     }
     expect(page).toContain('data-fixture="7821"');
     expect(page).not.toContain('data-fixture="7819"');
+    // each day's count leaves the narrowest phones - the three days with theirs went past the page (UX-484) -, never its name
+    // for a screen reader
+    const days = page.slice(page.indexOf('data-testid="by-match-day"'));
+    expect(days.match(/numeric text-caption[^"]*max-\[355px\]:hidden/g)).toHaveLength(3);
   });
 
   test("without a day it opens on today", async () => {

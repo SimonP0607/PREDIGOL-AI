@@ -7,6 +7,7 @@
  */
 import { Crown, Trophy } from "lucide-react";
 import type { RoundDecides } from "@/lib/api/v1/types";
+import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { pct } from "@/lib/format";
@@ -69,8 +70,10 @@ export function ForecastBar({ item }: { item: MatchItem }) {
 
 /** At the right of the row: the «Pick» mark (what PrediGol recommends is gold) and the most probable outcome's percent. */
 export function RowMarks({ item }: { item: MatchItem }) {
+  const noPrices = useNoPrices();
   const f = rowForecast(item);
-  const pick = rowHasPick(item);
+  // «solo fútbol» or a pause (PM-14-07): the percent is a forecast and stays, the pick goes
+  const pick = !noPrices && rowHasPick(item);
   if (!f && !pick) return null;
   return (
     <>

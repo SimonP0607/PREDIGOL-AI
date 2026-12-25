@@ -18,7 +18,7 @@ import {
 } from "@tanstack/react-router";
 import { setLocale, t } from "@/lib/i18n";
 import { BottomBar, TopNav } from "./Bars";
-import { InstallSteps, MoreList } from "./MoreSheet";
+import { AccountHeader, InstallSteps, MoreList } from "./MoreSheet";
 import {
   adminDestinations,
   adminGroupOf,
@@ -52,6 +52,20 @@ async function html(node: ReactNode, path = "/"): Promise<string> {
 function tag(out: string, testId: string): string {
   return new RegExp(`<[a-z]+[^>]*data-testid="${testId}"[^>]*>`).exec(out)?.[0] ?? "";
 }
+
+describe("the account at the head of «Más»", () => {
+  test("in the desk's menu it is one more item: the menu's role and its place in the arrows reach the link", async () => {
+    const link = tag(
+      await html(
+        <AccountHeader name="Simon" state="Al día" role="menuitem" tabIndex={-1} className="x" />,
+      ),
+      "more-account",
+    );
+    expect(link).toContain('role="menuitem"');
+    expect(link).toContain('tabindex="-1"');
+    expect(link).toContain('href="/profile"');
+  });
+});
 
 describe("five destinations", () => {
   test("Inicio, Partidos, Picks and Mis picks are the bar's four addresses - En vivo, Parlays and Cuotas are not", () => {
@@ -149,7 +163,9 @@ describe("the phone's bar", () => {
       expect(tag(out, id)).toContain("text-xs");
       expect(tag(out, id)).not.toMatch(/text-\[0\.6/);
     }
-    expect(out).toContain("grid-cols-5");
+    // a column a cell, whatever their number
+    expect(out).toContain("auto-cols-fr grid-flow-col");
+    expect(out.match(/<li>/g)).toHaveLength(5);
     expect(out).not.toContain("tab-live");
     expect(out).toContain(">Más<");
   });
@@ -481,6 +497,23 @@ describe("the unified plan's bars (FBI_NAV_V2; decisions D-01 and D-02)", () => 
     expect(moreItems(true, true, { ...v2, profiles: true }).map((i) => i.to)).toContain("/teams");
     expect(destinationOf("/my-picks", v2)).toBe("more");
     expect(destinationOf("/news", v2)).toBe("/news");
+  });
+
+  test("a player, a national team and a comparison are of Equipos; a competition, of Partidos (UX-445)", async () => {
+    const { currentMore, destinationOf, moreItems } = await import("./nav");
+    const open = { ...v2, profiles: true };
+    for (const path of ["/teams/16", "/players/4116", "/nations/26", "/compare/players"]) {
+      expect([path, destinationOf(path, open)]).toEqual([path, "more"]);
+      expect(currentMore(path, moreItems(true, true, open))?.to).toBe("/teams");
+      const out = await html(
+        <TopNav pathname={path} items={moreItems(true, true, open)} flags={open} />,
+      );
+      expect(tag(out, "nav-teams")).toContain('aria-current="page"');
+    }
+    for (const path of ["/competitions", "/competitions/49"])
+      expect([path, destinationOf(path, open)]).toEqual([path, "/matches"]);
+    // while the profiles are closed there is no Equipos to light
+    expect(destinationOf("/players/4116", v2)).toBeNull();
   });
 
   test("the desk: Mis picks and Parlays from 1280 px, Cuotas only from 1600 px, Equipos from 1024 px with the profiles", async () => {

@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 from fbi.api.repositories import Conn, Row, fetch_all
+from fbi.api.repositories.names import holds
 
-_COMPETITIONS = """
+_COMPETITIONS = f"""
 -- The matches and the teams of each competition counted apart. In one join of the seasons, the matches and the two sides of each one, counted
 -- distinct, the whole history was sorted twice: 1.6 s for a list every reader of Equipos and Partidos asks for (UX-387).
 WITH listed AS MATERIALIZED (
     SELECT c.id FROM core.competitions c
      WHERE (%(tracked)s::boolean IS NULL OR c.is_tracked = %(tracked)s::boolean)
-       AND (%(q)s::text IS NULL OR c.name ILIKE %(q)s::text OR c.country ILIKE %(q)s::text)
+       AND (%(q)s::text IS NULL OR {holds("c.name")} OR {holds("c.country")})
        AND (%(competition_id)s::bigint IS NULL OR c.id = %(competition_id)s::bigint)
 ), seasons AS (
     SELECT cs.competition_id, count(*) AS seasons, max(cs.season) FILTER (WHERE cs.is_current) AS current_season
@@ -42,7 +43,7 @@ ORDER BY c.is_tracked DESC, (COALESCE(played.fixtures, 0) > 0) DESC, c.tier NULL
 
 def list_competitions(conn: Conn, *, tracked: bool | None, q: str | None, competition_id: int | None = None) -> list[Row]:
     """All of them: a page of the list is a slice."""
-    return fetch_all(conn, _COMPETITIONS, {"tracked": tracked, "q": f"%{q}%" if q else None, "competition_id": competition_id})
+    return fetch_all(conn, _COMPETITIONS, {"tracked": tracked, "q": q or None, "competition_id": competition_id}, prepare=False)
 
 
 def seasons_of(conn: Conn, competition_id: int) -> list[Row]:
@@ -76,7 +77,7 @@ _TEAMS = """
 -- Never one join ON t.id IN (home, away): a nested loop of 8,165 teams by 216,000 matches that ran out of its 10 s.
 WITH found AS MATERIALIZED (
     SELECT t.id FROM core.teams t
-     WHERE (%(q)s::text IS NULL OR t.name ILIKE %(q)s::text) AND (%(team_id)s::bigint IS NULL OR t.id = %(team_id)s::bigint)
+     WHERE (%(q)s::text IS NULL OR {named}) AND (%(team_id)s::bigint IS NULL OR t.id = %(team_id)s::bigint)
 ), apps AS (
 {apps}
 ), agg AS (
@@ -107,10 +108,10 @@ def list_teams(
     conn: Conn, *, q: str | None, competition_id: int | None, limit: int, offset: int, team_id: int | None = None
 ) -> list[Row]:
     apps = _OF_THE_TEAMS if competition_id is None else _OF_A_COMPETITION
-    return fetch_all(conn, _TEAMS.replace("{apps}", apps), {
-        "q": f"%{q}%" if q else None, "competition_id": competition_id, "limit": limit,
+    return fetch_all(conn, _TEAMS.replace("{apps}", apps).replace("{named}", holds("t.name")), {
+        "q": q or None, "competition_id": competition_id, "limit": limit,
         "offset": offset, "team_id": team_id,
-    })
+    }, prepare=False)  # prepared, the whole list after five searches ran out of its 10 s (UX-428)
 
 
 TEAM_RECORDS = """

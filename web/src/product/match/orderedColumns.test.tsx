@@ -21,4 +21,32 @@ describe("the ordered columns", () => {
     expect(html).toMatch(/data-block="forecast" class="[^"]*order-3/);
     expect(html.match(/class="contents /g)).toHaveLength(2);
   });
+
+  test("with nothing for the side, one column at the desk too", () => {
+    const html = renderToStaticMarkup(
+      <OrderedColumns testId="x" main={[{ key: "a", node: <p>a</p>, order: 1 }]} side={[]} />,
+    );
+    expect(html).not.toContain("<aside");
+    expect(html).not.toContain("lg:grid");
+  });
+
+  test("UX-488: while the block that opens a phone loads, the others are there and not painted; at a desk they are", () => {
+    const columns = (holding: boolean) =>
+      renderToStaticMarkup(
+        <OrderedColumns
+          testId="x"
+          holding={holding}
+          main={[{ key: "events", node: <p>e</p>, order: 3 }]}
+          side={[
+            { key: "stats", node: <p>s</p>, order: 2 },
+            { key: "picks", node: <p>p</p>, order: 1 },
+          ]}
+        />,
+      );
+    const hidden = (html: string) =>
+      [...html.matchAll(/data-block="(\w+)" class="[^"]*max-lg:invisible/g)].map((m) => m[1]);
+    expect(hidden(columns(true))).toEqual(["events", "stats"]);
+    expect(columns(true)).not.toMatch(/ invisible/);
+    expect(hidden(columns(false))).toEqual([]);
+  });
 });

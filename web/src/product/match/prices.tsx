@@ -9,6 +9,7 @@ import { t } from "@/lib/i18n";
 import { fmtLine, formatOdds, fmtPct } from "@/lib/i18n/format";
 import { formatDateTime } from "@/lib/time";
 import type { MarketPriceStatus } from "@/lib/api/v1/types";
+import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { SelectablePrice } from "@/product/odds/SelectablePrice";
 import { OddsPill } from "@/product/shared/Bits";
 import { marketName } from "@/product/shared/markets";
@@ -263,6 +264,8 @@ function TileRow({ title, children, cols }: { title: string; children: ReactNode
  * bookmakers PrediGol reads, not the whole market.
  */
 export function QuickPricesBlock({ ctx }: { ctx: MatchCtx }) {
+  // «solo fútbol» or a pause (PM-14-07): not the prices, nor the houses, nor the way to them - in the three blocks of the Resumen
+  if (useNoPrices()) return null;
   const { markets, match: m } = ctx;
   const choose = priceChooser(ctx);
   const sides = { home: m.home.name, away: m.away.name };
@@ -330,6 +333,7 @@ export function QuickPricesBlock({ ctx }: { ctx: MatchCtx }) {
  * capture (lámina P15, D1 del dueño), exactly as `QuickPricesBlock` reads it before kick-off; the rest in Mercados.
  */
 export function HistoricPricesBlock({ ctx }: { ctx: MatchCtx }) {
+  if (useNoPrices()) return null;
   const { markets, match: m } = ctx;
   const sides = { home: m.home.name, away: m.away.name };
   const quotes = markets.status === "ok" ? markets.data : [];
@@ -440,6 +444,7 @@ export function PriceStatusNotes({ ctx }: { ctx: MatchCtx }) {
 
 /** While the match is played: 1X2 and the main over/under line, in play. */
 export function LiveOddsBlock({ ctx }: { ctx: MatchCtx }) {
+  if (useNoPrices()) return null;
   const { match: m, center } = ctx;
   const sides = { home: m.home.name, away: m.away.name };
   const quotes = center.data?.live_odds.status === "ok" ? center.data.live_odds.data : [];

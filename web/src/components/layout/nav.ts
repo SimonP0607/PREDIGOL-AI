@@ -32,7 +32,7 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   exact?: boolean;
-  /** Other addresses this destination holds (Partidos holds the live board, /live). */
+  /** Other addresses this destination holds (Partidos holds the live board, /live; Equipos, a player's page). */
   also?: readonly string[];
 }
 
@@ -47,10 +47,19 @@ export const NAV_PILL =
 export const BACK_LINK =
   "tap-y motion-press relative inline-flex min-h-11 items-center gap-0.5 self-start rounded-chip pr-2 text-sm font-semibold text-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
+/** What Partidos holds besides its list: the live board and, as in the drawings, the page of a competition and their directory (UX-445). */
+const MATCHES_ALSO: readonly string[] = ["/live", "/competitions"];
+
+/** «Equipos y jugadores» holds their pages: a national team's, a player's and the comparisons (UX-445). */
+const TEAMS_ALSO: readonly string[] = ["/nations", "/players", "/compare"];
+
+/** «Equipos y jugadores»: a pill of the desk and a row of «Más». */
+const TEAMS_NAV: NavItem = { to: "/teams", label: "nav.teams", icon: Shield, also: TEAMS_ALSO };
+
 /** The four addresses of the bar, before «Más». */
 export const userNav: NavItem[] = [
   { to: "/home", label: "nav.home", icon: House },
-  { to: "/matches", label: "nav.matches", icon: CalendarDays, also: ["/live"] },
+  { to: "/matches", label: "nav.matches", icon: CalendarDays, also: MATCHES_ALSO },
   { to: "/picks", label: "nav.picks", icon: Target },
   { to: "/my-picks", label: "nav.myPicks", icon: Bookmark },
 ];
@@ -111,10 +120,15 @@ function barNavOf(f: NavFlags): NavItem[] {
   if (!f.v2 || !f.news) return userNav;
   return [
     { to: "/home", label: "nav.home", icon: House },
-    { to: "/matches", label: "nav.matches", icon: CalendarDays, also: ["/live"] },
+    { to: "/matches", label: "nav.matches", icon: CalendarDays, also: MATCHES_ALSO },
     { to: "/news", label: "nav.news", icon: Newspaper },
-    { to: "/picks", label: "nav.picks", icon: Target },
+    teamsInBar(f) ? TEAMS_NAV : { to: "/picks", label: "nav.picks", icon: Target },
   ];
+}
+
+/** In «solo fútbol» Equipos takes the place Picks leaves in the bar, on the phone too, so it is no longer in «Más» (UX-455). */
+function teamsInBar(f: NavFlags): boolean {
+  return f.noPrices === true && f.profiles;
 }
 
 /** Where a desk pill starts to fit: from 1024 px (lg), 1280 px (xl) or 1600 px (a wide screen, decision D-02). */
@@ -156,8 +170,7 @@ function deskExtrasOf(f: NavFlags): DeskExtra[] {
       from: "xl" as const,
     })).filter((x) => x.item !== undefined);
   const out: DeskExtra[] = [];
-  if (f.profiles)
-    out.push({ item: { to: "/teams", label: "nav.teams", icon: Shield }, from: "lg" });
+  if (f.profiles && !teamsInBar(f)) out.push({ item: TEAMS_NAV, from: "lg" });
   out.push({ item: { to: "/my-picks", label: "nav.myPicks", icon: Bookmark }, from: "xl" });
   out.push({ item: moreNav.find((m) => m.to === "/parlays")!, from: "xl" });
   out.push({ item: moreNav.find((m) => m.to === "/odds")!, from: "wide" });
@@ -248,10 +261,8 @@ const MY_PICKS_MORE: MoreItem = {
   testId: "more-my-picks",
 };
 const TEAMS_MORE: MoreItem = {
-  to: "/teams",
-  label: "nav.teams",
+  ...TEAMS_NAV,
   hint: "nav.moreHint.teams",
-  icon: Shield,
   testId: "more-teams",
 };
 
@@ -269,7 +280,7 @@ export function moreItems(
   return withoutPrices(
     [
       MY_PICKS_MORE,
-      ...(f.profiles ? [TEAMS_MORE] : []),
+      ...(f.profiles && !teamsInBar(f) ? [TEAMS_MORE] : []),
       ...base.filter((item) => item.to !== "/news"),
     ],
     f,
@@ -318,7 +329,7 @@ export function currentMore(
 ): MoreItem | null {
   let best: MoreItem | null = null;
   for (const item of items) {
-    if (isActive(pathname, item.to) && (!best || item.to.length > best.to.length)) best = item;
+    if (holds(item, pathname) && (!best || item.to.length > best.to.length)) best = item;
   }
   return best;
 }

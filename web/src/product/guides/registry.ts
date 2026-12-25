@@ -128,7 +128,8 @@ export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
     ["own", "parlays-own"],
   ]),
   odds: built("odds", "/odds", "odds", [
-    ["tabs", "odds-tabs"],
+    // the markets to choose from; at a desk «Por partido» shows the three at once, and the step rests on the way to «Por mercado»
+    ["tabs", "odds-tabs", "odds-view"],
     ["fair", "odds-fair"],
   ]),
   my_picks: built("my_picks", "/my-picks", "myPicks", [

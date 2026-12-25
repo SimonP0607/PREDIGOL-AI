@@ -142,3 +142,64 @@ def test_a_document_that_did_not_change_is_not_rewritten(db: psycopg.Connection[
                        "WHERE competition_season_id = %s AND kind = 'team'", (cs,)).fetchone()
     assert after is not None and before is not None
     assert after[:2] == before[:2] and after[2] == T0 + timedelta(days=121)
+
+
+class _Held:
+    """The pass commits season by season: here its commits stay in the test's transaction."""
+
+    def __init__(self, conn: psycopg.Connection[Any]) -> None:
+        self._conn = conn
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._conn, name)
+
+    def commit(self) -> None:
+        pass
+
+
+def test_a_season_that_is_over_is_computed_again_when_its_documents_are_behind(db: psycopg.Connection[Any], seed: Seed) -> None:
+    """BE-142: the pass went only through the current seasons, so the documents of one that ended kept the rules of its last night."""
+    cs, _ids, _ = _league(db, seed)
+    written = T0 + timedelta(days=120)
+    job.write_season(db, sd.load_season(db, _season(db, cs)), None, written)
+    db.execute("UPDATE core.competition_seasons SET is_current = false WHERE id = %s", (cs,))
+    assert cs not in job.behind(db), "its documents are of these rules and nothing of its matches came after them"
+    assert cs not in {s.id for s in sd.seasons(db, min_matches=job.MIN_MATCHES)}
+    held: Any = _Held(db)
+    assert job.run_pass(held, now=written + timedelta(days=1)).errors == []
+    assert db.execute("SELECT DISTINCT computed_at FROM analytics.stat_documents WHERE competition_season_id = %s", (cs,)).fetchall() == [(written,)]
+
+    match = db.execute("SELECT min(id) FROM core.fixtures WHERE competition_season_id = %s", (cs,)).fetchone()[0]  # type: ignore[index]
+    late = written + timedelta(hours=1)
+    for what, params in (
+            ("UPDATE analytics.stat_documents SET calc_version = 'team-agg-v0' WHERE kind = 'team' AND competition_season_id = %s", (cs,)),
+            ("UPDATE core.fixture_results SET settled_at = %s WHERE fixture_id = %s", (late, match)),
+            ("INSERT INTO core.side_corrections (fixture_id, source, block, reason, men, apart, known_from, version, built_at) "
+             "VALUES (%s, 'api-football', 'statistics', 'matches', 22, 22, %s, 'sides-v2', %s)", (match, T0, late)),
+            ("INSERT INTO audit.data_repairs (rule, entity, entity_id, provider_ref, field, before_value, after_value, reason, repaired_at) "
+             "VALUES ('fixture_teams_reassigned', 'core.fixtures', %s, 9871001, 'home_team_id/away_team_id', '1 v 2', '2 v 1', 'the press', %s)", (match, late))):
+        with db.transaction(force_rollback=True):
+            db.execute(what, params)
+            assert cs in job.behind(db), what
+    db.execute("UPDATE analytics.stat_documents SET calc_version = 'team-agg-v0' WHERE kind = 'team' AND competition_season_id = %s", (cs,))
+    again = written + timedelta(days=2)
+    assert job.run_pass(held, now=again).errors == []
+    assert db.execute("SELECT DISTINCT computed_at FROM analytics.stat_documents WHERE competition_season_id = %s", (cs,)).fetchall() == [(again,)]
+    assert cs not in job.behind(db), "once: the next night it is up to date"
+    short = job.run_pass(held, now=again + timedelta(hours=1), only={cs})
+    assert (short.seasons, short.errors) == (1, []), "a short pass computes the season of a match that has just ended, current or not"
+
+
+def test_the_seasons_that_are_over_come_after_the_current_ones(db: psycopg.Connection[Any], seed: Seed) -> None:
+    over, ids, _ = _league(db, seed)
+    comp = db.execute("SELECT competition_id FROM core.competition_seasons WHERE id = %s", (over,)).fetchone()[0]  # type: ignore[index]
+    db.execute("UPDATE core.competition_seasons SET is_current = false WHERE id = %s", (over,))
+    now = db.execute("INSERT INTO core.competition_seasons (competition_id, season, is_current) VALUES (%s, 2035, true) RETURNING id",
+                     (comp,)).fetchone()[0]  # type: ignore[index]
+    for k in range(job.MIN_MATCHES):
+        fid = db.execute("INSERT INTO core.fixtures (provider_fixture_id, competition_season_id, home_team_id, away_team_id, kickoff_at, status_short, "
+                         "status_group) VALUES (%s, %s, %s, %s, %s, 'FT', 'finished') RETURNING id",
+                         (9875000 + k, now, ids[k % 5], ids[5 + k % 5], T0 + timedelta(days=300 + k))).fetchone()[0]  # type: ignore[index]
+        db.execute("INSERT INTO core.fixture_results (fixture_id, goals_home, goals_away, settled_at) VALUES (%s, 1, 0, %s)", (fid, T0 + timedelta(days=301 + k)))
+    mine = [s.id for s in sd.seasons(db, min_matches=job.MIN_MATCHES, also={over}) if s.id in (over, now)]
+    assert mine == [now, over], "a pass that runs out of time leaves the ones that are over, not the ones being played"

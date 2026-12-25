@@ -35,6 +35,7 @@ import { t, translateOr } from "@/live/texts/truth";
 import { localInt, localPct } from "@/lib/i18n/format";
 import { formatDateTime, formatRelative } from "@/lib/time";
 import { EmptyState, ErrorState } from "@/product/shared/States";
+import { whole } from "@/product/shared/whole";
 import { DatasetsTab } from "./DatasetsTab";
 import { OddsCoverageTab } from "./OddsCoverageTab";
 import { OddsHealthTab } from "./OddsHealthTab";
@@ -608,7 +609,7 @@ function GateTab({
                     );
                   return (
                     <TRow key={g.provider_fixture_id}>
-                      <TD className="text-xs">{formatDateTime(g.kickoff_at)}</TD>
+                      <TD className="whitespace-nowrap text-xs">{formatDateTime(g.kickoff_at)}</TD>
                       <TD className="text-xs">{g.competition}</TD>
                       {models.map((m) => (
                         <TD key={m}>
@@ -732,7 +733,7 @@ function FindingsTab({ summary }: { summary: TruthSummary | null }) {
                         className="mt-0.5 text-caption text-subtle-foreground"
                         title={t("truth.findings.note")}
                       >
-                        {f.note}
+                        {whole(f.note)}
                       </div>
                     ) : null}
                   </TD>
@@ -799,10 +800,12 @@ function RepairsTab() {
             <tbody>
               {shown.map((r) => (
                 <TRow key={r.id}>
-                  <TD className="text-xs">{formatDateTime(r.repaired_at)}</TD>
+                  <TD className="whitespace-nowrap text-xs">{formatDateTime(r.repaired_at)}</TD>
                   <TD className="text-xs">
                     <div>{translateOr(`truth.repairs.rules.${r.rule}`, r.rule)}</div>
-                    <div className="text-caption text-subtle-foreground">{r.reason}</div>
+                    <div className="text-caption text-subtle-foreground">
+                      {r.reason ? whole(r.reason) : null}
+                    </div>
                   </TD>
                   <TD className="font-mono text-[11px]">
                     {r.entity} {r.provider_ref ?? r.entity_id}
@@ -839,8 +842,8 @@ function RunsTab() {
           {rows.map((r) => (
             <TRow key={r.id}>
               <TD className="numeric text-xs">#{r.id}</TD>
-              <TD className="text-xs">{formatDateTime(r.started_at)}</TD>
-              <TD className="text-xs">{r.status}</TD>
+              <TD className="whitespace-nowrap text-xs">{formatDateTime(r.started_at)}</TD>
+              <TD className="text-xs">{translateOr(`admin.status.run.${r.status}`, r.status)}</TD>
               <TD align="right" className="numeric text-xs">
                 {localInt(r.requests)}
               </TD>

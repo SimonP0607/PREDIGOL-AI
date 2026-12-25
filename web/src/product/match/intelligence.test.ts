@@ -111,7 +111,7 @@ describe("the card's full title", () => {
 describe("the edge in percentage points", () => {
   test("times 100, signed, one decimal, with its unit apart - «p. p.» in Spanish (plan UX, A1, F08)", () => {
     expect(ppParts("0.07")).toEqual({ value: "+7,0", unit: "p. p." });
-    expect(ppParts(-0.021)).toEqual({ value: "-2,1", unit: "p. p." });
+    expect(ppParts(-0.021)).toEqual({ value: "−2,1", unit: "p. p." });
     expect(ppParts(0)).toEqual({ value: "0,0", unit: "p. p." });
     setLocale("en");
     // 0.0745 * 100 is 7.4499... in binary: a half still rounds up.
@@ -146,6 +146,9 @@ describe("why", () => {
       ai: review({ positives: [claim("Mejor forma reciente")] }),
     });
     expect(whyLines(withBoth)).toEqual(["Llega invicto en casa"]);
+    // its figures with the reader's decimals (UX-423)
+    const figures = card({ notes: { why: [claim("El modelo da 47.8 % al local.")], risks: [] } });
+    expect(whyLines(figures)).toEqual(["El modelo da 47,8 % al local."]);
     const reviewOnly = card({
       notes: { why: [], risks: [] },
       ai: review({ positives: [claim("Mejor forma reciente")] }),
@@ -245,6 +248,13 @@ describe("the day's reading (L1)", () => {
       "Independiente Santa Fe · H. Rodallega",
     );
     expect(injuryStatus("out")).toBe("baja");
+    // the four a brief can give (ai/brief.py): «starts» and «returns» were drawn as they came (UX-423)
+    expect(["out", "doubtful", "returns", "starts"].map(injuryStatus)).toEqual([
+      "baja",
+      "duda",
+      "vuelve",
+      "titular",
+    ]);
     expect(injuryStatus("rodilla (2 semanas)")).toBe("rodilla (2 semanas)");
     expect(injuryStatus(null)).toBe("");
   });

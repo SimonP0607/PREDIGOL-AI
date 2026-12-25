@@ -2,7 +2,8 @@
  * «Dificultad del calendario» in a team's profile (plan PM, PM-08-05; BE-123; lámina I05, approved by the owner on 18-dic-2026;
  * UX-332): the mean Elo of its next rivals within 60 days as the team faces them, with its 95 % interval, against the mean of its
  * league; the same mean at home and away; each rival with its date, its venue and its Elo. The contract's note - it is how the rivals
- * are rated, not a forecast of results - is always under the block, and «Cómo se calcula» opens the contract's formula in place.
+ * are rated, not a forecast of results - is always under the block, and «Cómo se calcula» opens the contract's formula in place, both in
+ * the reader's language (UX-426).
  *
  * Drawn only while FBI_SCHEDULE_DIFFICULTY is on (`/auth/me` → `schedule_difficulty`; the route answers 404 while it is off) and
  * only with an index the API computed: without a rated rival in 60 days there is no block.
@@ -12,6 +13,7 @@ import type { DifficultyRival } from "@/lib/api/v1/types_difficulty";
 import { formatDate } from "@/lib/time";
 import { useBoxWidth } from "@/lib/useBoxWidth";
 import { TeamLogo } from "@/components/football/Logos";
+import { ApiText } from "@/product/shared/ApiText";
 import { Card } from "@/product/shared/States";
 import { eloNumber, gapNumber, type DifficultyView } from "./scheduleDifficulty";
 import { t } from "./difficultyText";
@@ -150,7 +152,7 @@ function RivalRow({ r }: { r: DifficultyRival }) {
         <TeamLogo src={r.opponent.logo_url} name={r.opponent.name} size={22} />
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="truncate text-sm font-semibold">{r.opponent.name}</span>
+            <span className="min-w-0 break-words text-sm font-semibold">{r.opponent.name}</span>
             {r.flag === "pocas_partidas" ? (
               <span
                 className="rounded-full bg-warning-soft px-2 py-0.5 text-caption text-warning"
@@ -264,13 +266,15 @@ export function DifficultyCard({ v }: { v: DifficultyView }) {
         className="rounded-xl border border-border bg-elevated p-3 text-sm"
         data-testid="difficulty-note"
       >
-        {v.data.note}
+        <ApiText said={v.data.note} />
       </p>
       <details className="text-sm" data-testid="difficulty-formula">
         <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-primary">
           {t("difficulty.how")}
         </summary>
-        <p className="mt-1 text-caption text-muted-foreground">{v.data.formula}</p>
+        <p className="mt-1 text-caption text-muted-foreground">
+          <ApiText said={v.data.formula} />
+        </p>
       </details>
     </Card>
   );

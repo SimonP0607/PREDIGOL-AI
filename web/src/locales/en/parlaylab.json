@@ -13,7 +13,6 @@
     "patterns": "Patterns",
     "learning": "Laboratory learning"
   },
-  "loading": "Loading…",
   "empty": {
     "title": "No laboratory data yet",
     "body": "The laboratory is off or has not registered a combination yet. Once it does it will show here; nothing is filled in beforehand.",
@@ -56,7 +55,6 @@
     "reason": "The laboratory did not compute it for this combination; it is not multiplied here."
   },
   "summary": {
-    "state": "State",
     "switch": "Switch {name}",
     "version": "Version {version} · evaluation {eval}",
     "totals": "What is registered",
@@ -285,8 +283,5 @@
     "pipeline": "Research in progress",
     "noPipeline": "No research in progress.",
     "thresholds": "Thresholds: {clusters} groups to observe, {test} to test, {days} days, alpha {alpha}."
-  },
-  "error": {
-    "retry": "Retry"
   }
 }

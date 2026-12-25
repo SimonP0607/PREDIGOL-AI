@@ -7,6 +7,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ChevronRight, ExternalLink, Newspaper } from "lucide-react";
+import { CompetitionName } from "@/components/football/Logos";
 import { live } from "@/lib/api/v1/queries";
 import { t as tg } from "@/lib/i18n";
 import type { MatchSummary } from "@/lib/api/v1/types";
@@ -15,6 +16,7 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { formatDateTime, formatKickoff, getTimeZone } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
+import { whole } from "@/product/shared/whole";
 import { StatusChip } from "./NewsCard";
 import { Crest, Monogram } from "./FrontParts";
 import {
@@ -23,6 +25,7 @@ import {
   isOfficial,
   itemOf,
   itemPath,
+  confirmedByList,
   officialCount,
   relatedOf,
   timelineOf,
@@ -150,7 +153,9 @@ function Levels({ item }: { item: NewsItem }) {
           {t("newsitem.level.basis", { count })}{" "}
           {official > 0
             ? t("newsitem.level.official", { count: official })
-            : t("newsitem.level.noOfficial")}{" "}
+            : confirmedByList(item)
+              ? null
+              : t("newsitem.level.noOfficial")}{" "}
           {t("newsitem.level.rule")}
         </p>
       </div>
@@ -174,7 +179,7 @@ function Sources({ item, now }: { item: NewsItem; now: number }) {
             <div key={i} data-testid="item-version" className="space-y-2">
               <p className="text-sm font-semibold">{t("newsitem.sources.version", { n: i + 1 })}</p>
               <p className="text-sm text-foreground/90" lang={summaryLang(c)}>
-                {summary(item, c)}
+                {whole(summary(item, c))}
               </p>
               <ul className="divide-y divide-border">
                 {c.sources.map((s) => (
@@ -215,7 +220,8 @@ function Affects({ match, item, now }: { match: MatchSummary; item: NewsItem; no
             {match.home.name} – {match.away.name}
           </span>
           <span className="block break-words text-caption text-muted-foreground">
-            {match.competition.name} · {formatKickoff(match.kickoff_at, undefined, now)}
+            <CompetitionName competition={match.competition} /> ·{" "}
+            {formatKickoff(match.kickoff_at, undefined, now)}
           </span>
         </span>
         <span className="sr-only">{t("newsitem.affects.open")}</span>
@@ -316,7 +322,7 @@ function Related({ items, fixtureId, now }: { items: NewsItem[]; fixtureId: stri
               params={{ fixtureId, itemId: i.id }}
               className="block space-y-1 py-2.5 first:pt-0 last:pb-0 hover:text-primary"
             >
-              <span className="block text-sm font-semibold leading-snug">{headline(i)}</span>
+              <span className="block text-sm font-semibold leading-snug">{whole(headline(i))}</span>
               <span className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
                 <StatusChip status={i.status} bare />
                 {whenText(i, now)}
@@ -348,13 +354,17 @@ export function ItemBody({
     <article className="flex flex-col gap-5" data-testid="item-view" data-status={item.status}>
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
-          {match ? <span>{match.competition.name}</span> : null}
+          {match ? (
+            <span>
+              <CompetitionName competition={match.competition} />
+            </span>
+          ) : null}
           <span>{kindLabel(item.kind, claim?.assertion ?? "info")}</span>
           <StatusChip status={item.status} />
         </div>
         {/* lámina 09: the headline is the page's title, in display size */}
         <h1 className="text-pretty font-display text-[1.5rem] font-semibold leading-tight tracking-[-0.01em] md:text-[1.75rem]">
-          {headline(item)}
+          {whole(headline(item))}
         </h1>
         <p className="text-caption text-muted-foreground" title={whenTitle(item)}>
           {by ? `${by.name} · ` : ""}
@@ -394,7 +404,7 @@ export function ItemBody({
       >
         {item.claims.length === 1 && claim ? (
           <p className="text-sm leading-relaxed" lang={summaryLang(claim)}>
-            {summary(item, claim)}
+            {whole(summary(item, claim))}
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">{t("newsitem.sources.versions")}</p>
@@ -448,6 +458,7 @@ export function ItemPage({ fixtureId, itemId }: { fixtureId: string; itemId: str
   );
   const none = (
     <EmptyState
+      page
       icon={<Newspaper aria-hidden className="h-6 w-6" />}
       title={t("newsitem.notFound.title")}
       body={t("newsitem.notFound.body")}
@@ -464,7 +475,7 @@ export function ItemPage({ fixtureId, itemId }: { fixtureId: string; itemId: str
   } else if (load.status === "pending") {
     content = <SkeletonCards count={3} />;
   } else if (load.status === "error") {
-    content = <ErrorState error={load.error} onRetry={load.retry} />;
+    content = <ErrorState page error={load.error} onRetry={load.retry} />;
   } else {
     const items = load.envelope.data?.items ?? [];
     const item = itemOf(items, itemId);

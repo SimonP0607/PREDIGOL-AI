@@ -9,11 +9,13 @@
 import type { ReactNode } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Loader2, Rows3 } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { live } from "@/lib/api/v1/queries";
 import { formatOdds, fmtPct } from "@/lib/i18n/format";
 import { t } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { competitionLabel } from "@/product/matches/country";
 import { fmtUnits } from "@/product/records/units";
 import { marketName, selectionLabel } from "@/product/shared/markets";
 import { ErrorState, SkeletonCards } from "@/product/shared/States";
@@ -65,7 +67,7 @@ export function PublishedPickRow({ pick }: { pick: PublishedPick }) {
         </span>
       </div>
       <p className="text-caption text-muted-foreground">
-        {pick.competition}
+        {competitionLabel({ name: pick.competition, country: pick.country })}
         {" · "}
         {formatDateTime(pick.kickoff_at)}
       </p>
@@ -142,7 +144,7 @@ export function PickListView({
               onClick={onMore}
               disabled={loadingMore}
               data-testid="transparency-picks-more"
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border-strong px-3 py-2 text-sm font-medium hover:bg-elevated disabled:opacity-60"
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               {loadingMore ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
               {t("transparency.picks.more")}

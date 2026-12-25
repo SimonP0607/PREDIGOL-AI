@@ -4,6 +4,8 @@
  * and nothing else: every figure is the card's, every line a template of `explanation.ts` over that answer, and a block
  * whose data is missing is not drawn. It asks no new endpoint and computes nothing of the business.
  */
+import { CompetitionName } from "@/components/football/Logos";
+import { Loading } from "@/components/system/Loading";
 import { MatrixNotes } from "@/product/shared/matrixModules";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -104,7 +106,8 @@ function Detail({ e, pickId }: { e: PickExplanation; pickId: number }) {
             {e.match.home.name} – {e.match.away.name}
           </span>
           <span className="mt-0.5 block text-[0.8125rem] text-muted-foreground">
-            {[e.match.competition.name, formatKickoff(e.match.kickoff_at)].join(" · ")}
+            <CompetitionName competition={e.match.competition} /> ·{" "}
+            {formatKickoff(e.match.kickoff_at)}
           </span>
         </Link>
         <div className="flex items-end justify-between gap-3">
@@ -240,15 +243,15 @@ export function PickDetailPage({ pickId }: { pickId: string }) {
         {t("nav.picks")}
       </Link>
       {missing ? (
-        <EmptyState title={t("picks.detail.missing")} body={t("picks.detail.missingBody")} />
+        <EmptyState page title={t("picks.detail.missing")} body={t("picks.detail.missingBody")} />
       ) : q.isPending ? (
-        <div aria-busy="true" aria-label={t("common.loading")} className="space-y-3">
+        <Loading className="space-y-3">
           <SkeletonBlock className="h-40" />
           <SkeletonBlock className="h-24" />
           <SkeletonBlock className="h-40" />
-        </div>
+        </Loading>
       ) : q.isError || !e ? (
-        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+        <ErrorState page error={q.error} onRetry={() => void q.refetch()} />
       ) : (
         <Detail e={e} pickId={id} />
       )}

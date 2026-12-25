@@ -2,10 +2,10 @@
   "area": {
     "label": "Operation view",
     "operation": "Operation",
-    "usage": "Provider usage"
+    "usage": "Data usage"
   },
-  "title": "Provider usage",
-  "description": "Requests to API-Football by day, lane, endpoint and competition, with the margin and the guards. It only reads what the worker already counts; it asks the provider nothing.",
+  "title": "Data usage",
+  "description": "Data requests by day, lane, endpoint and competition, with the margin and the guards. It only reads what the worker already counts; it asks the source nothing.",
   "window": {
     "label": "Window",
     "days": "{n} days",
@@ -24,7 +24,7 @@
   },
   "lanes": {
     "title": "By lane",
-    "subtitle": "Today against each lane's ceiling (FBI_APIFOOTBALL_LANES {mode}).",
+    "subtitle": "Today against each lane's ceiling ({mode}).",
     "lane": "Lane",
     "priority": "Priority",
     "today": "Today",
@@ -37,7 +37,7 @@
   },
   "days": {
     "title": "By day",
-    "subtitle": "Requests sent each UTC day (raw.provider_quota).",
+    "subtitle": "Requests sent each UTC day.",
     "day": "Day",
     "spent": "Sent",
     "budget": "Budget",

@@ -1,12 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Leader, SeasonRound } from "@/lib/api/v1/types_center";
-import {
-  careerSpan,
-  leaderFigure,
-  provenanceParts,
-  ratingCountsUnrated,
-  roundSpan,
-} from "./reference";
+import { careerSpan, leaderFigure, ratingCountsUnrated, roundSpan } from "./reference";
 
 const leader: Leader = {
   rank: 1,
@@ -54,17 +48,6 @@ describe("reference helpers", () => {
     };
     expect(roundSpan(r)).toEqual(["2026-01-23", "2026-04-07"]);
     expect(roundSpan({ ...r, dates: [] })).toBeNull();
-  });
-
-  test("a provenance line names the source and only what is known", () => {
-    const parts = provenanceParts({
-      source: "API-Football /trophies",
-      observed_at: null,
-      payload_hash: null,
-      normalizer_version: null,
-      checked_at: "2026-10-04T18:00:00Z",
-    });
-    expect(parts.map((p) => p.key)).toEqual(["source", "asked"]);
   });
 });
 

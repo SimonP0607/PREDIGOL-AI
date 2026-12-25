@@ -16,7 +16,7 @@
     "diskHint": "{used} de {size} · {free} libres",
     "database": "Base de datos",
     "databaseHint": "Tamaño según PostgreSQL",
-    "raw": "Archivos del proveedor (RAW)",
+    "raw": "Archivos recibidos (RAW)",
     "rawHint": "{files} archivos",
     "docker": "Docker",
     "dockerHint": "{reclaimable} recuperables"
@@ -25,7 +25,7 @@
     "title": "Qué ocupa el disco",
     "subtitle": "Cada parte medida en el servidor",
     "pgdata": "Carpeta de PostgreSQL (con WAL)",
-    "raw": "RAW del proveedor",
+    "raw": "RAW recibido",
     "backups": "Copias locales de la base",
     "releases": "Paquetes de despliegue",
     "logs": "Registros (logs)",
@@ -48,14 +48,7 @@
     "now": "ya alcanzado",
     "noProjection": "Hacen falta al menos 7 días de medidas para proyectar.",
     "lastDay": "Último día ({day})",
-    "anomaly": "Crecimiento anómalo: el último día creció {delta} y la mediana es {median}.",
-    "partsPace": "Ritmo por parte",
-    "pace": {
-      "db_bytes": "Base de datos",
-      "raw_bytes": "RAW",
-      "docker_bytes": "Docker",
-      "backups_bytes": "Copias locales"
-    }
+    "anomaly": "Crecimiento anómalo: el último día creció {delta} y la mediana es {median}."
   },
   "tables": {
     "title": "Tablas más grandes",
@@ -70,7 +63,7 @@
     "none": "Ninguna",
     "size": "Tamaño",
     "checksum": "Huella (sha256)",
-    "offsite": "Copia fuera del servidor (R2)",
+    "offsite": "Copia fuera del servidor",
     "offsiteYes": "verificada {when}",
     "offsiteNotConfigured": "No configurada: todas las copias están en el mismo disco",
     "offsiteLate": "atrasada: la última salió {when}",
@@ -112,7 +105,7 @@
       "picks_parlays_settlements": "Picks, combinadas y liquidaciones",
       "ai_decisions_postmortems_memory": "Decisiones de la IA, post-mortems y memoria",
       "experiments_promotions_lineage_audits": "Experimentos, promociones, linaje y auditorías",
-      "raw_provider_files": "Archivos RAW del proveedor",
+      "raw_provider_files": "Archivos RAW recibidos",
       "monthly_dumps": "Copias mensuales",
       "audit_exports": "Exportaciones de auditoría",
       "weekly_dumps": "Copias semanales",
@@ -127,15 +120,15 @@
     "where": {
       "postgres": "PostgreSQL (servidor y cada copia)",
       "vps": "Servidor",
-      "r2": "Cloudflare R2",
-      "vps+r2": "Servidor y Cloudflare R2"
+      "r2": "Almacén externo",
+      "vps+r2": "Servidor y almacén externo"
     },
     "keep": {
       "forever": "Siempre",
-      "r2_forever_locked": "Siempre en R2 (bloqueado contra borrado)",
+      "r2_forever_locked": "Siempre en el almacén externo (bloqueado contra borrado)",
       "12_months_locked": "12 meses, bloqueado",
-      "8_weeks_r2_locked": "8 semanas en R2, bloqueado",
-      "14_days_r2_locked": "14 días en R2, bloqueado",
+      "8_weeks_r2_locked": "8 semanas en el almacén externo, bloqueado",
+      "14_days_r2_locked": "14 días en el almacén externo, bloqueado",
       "pitr_full_backups": "Lo que cubren las copias completas del PITR",
       "running_plus_previous": "La que corre y la anterior (marcha atrás)",
       "7_days": "7 días",

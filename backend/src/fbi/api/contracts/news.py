@@ -54,10 +54,15 @@ class NewsItem(Contract):
     id: str = Field(description="Stable within the match: changes only if the item itself changes.")
     kind: NewsKind
     status: NewsStatus = Field(description="Decided by the server from the sources, never by a model: CONFIRMED (an "
-                                           "official source with a date, the confirmed line-up or two independent media), "
-                                           "PROBABLE (one outlet or journalist), CONTRADICTORY (sources of comparable "
-                                           "standing disagree), RUMOR (only aggregators, social posts or unknown sites) "
-                                           "or OUTDATED (superseded, or too old for the match).")
+                                           "official source with a date, the confirmed line-up, two independent media - or, "
+                                           "for an absence, the official matchday list that does not name the player), "
+                                           "PROBABLE (one outlet or journalist; for who plays, IA-554: any source whose measured "
+                                           "record has not failed - a good record or none yet), CONTRADICTORY (sources of "
+                                           "comparable standing disagree), RUMOR (only aggregators, social posts or unknown "
+                                           "sites; for who plays: only sources whose measured record fails - 20 or more "
+                                           "judged against the official matchday lists of 30 days, under 80 % held - and "
+                                           "social posts) or OUTDATED (superseded, too old for the match, or the absence of "
+                                           "a player the official matchday list names).")
     relevance: Literal["high", "medium", "low"] = Field(description=(
         "For this match, from what the item is about: high - who plays or does not (an absence, a doubt, a return or a "
         "line-up, of a named player or the team's eleven); medium - the same without naming a player, or the coach; low - "

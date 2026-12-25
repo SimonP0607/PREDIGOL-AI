@@ -74,6 +74,42 @@ describe("the Match Center's pick band (lámina P13)", () => {
   });
 });
 
+describe("a card whose whole justification is told under the band (UX-431, láminas P22)", () => {
+  const why = { verdict: "explicable" as const, es: "Millonarios ganó cinco de cinco.", en: "x" };
+
+  test("without one: its sentence and the button that opens the sheet, as always", async () => {
+    const html = await renderPage(<MatchPickSlide pick={card({ why })} />);
+    expect(html).toContain("Millonarios ganó cinco de cinco.");
+    expect(html).toContain('data-testid="why-pick"');
+    expect(html).not.toContain("data-told");
+  });
+
+  test("several picks: the card brings its text, the chosen one is marked, and the sentence is not said twice", async () => {
+    const choose = () => undefined;
+    const chosen = await renderPage(
+      <MatchPickSlide pick={card({ why })} below={{ chosen: true, choose }} />,
+    );
+    expect(chosen).toContain('aria-pressed="true"');
+    expect(chosen).toContain('data-told="true"');
+    expect(chosen).toContain("outline-primary");
+    expect(chosen).not.toContain("Millonarios ganó cinco de cinco.");
+    expect(chosen).not.toContain('data-testid="why-pick"');
+    const other = await renderPage(
+      <MatchPickSlide pick={card({ why })} below={{ chosen: false, choose }} />,
+    );
+    expect(other).toContain('aria-pressed="false"');
+    expect(other).not.toContain("outline-primary");
+  });
+
+  test("the match's only pick: nothing to choose, so no button and no mark", async () => {
+    const html = await renderPage(
+      <MatchPickSlide pick={card({ why })} below={{ chosen: true, choose: null }} />,
+    );
+    expect(html).not.toContain("why-pick");
+    expect(html).not.toContain("outline-primary");
+  });
+});
+
 const started = (over: Partial<StartedPick> = {}): StartedPick =>
   ({
     ...card(),

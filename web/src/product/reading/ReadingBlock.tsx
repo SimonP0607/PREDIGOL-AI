@@ -22,14 +22,28 @@
  * its key points, how the sides arrive, the key absences, what could go wrong and the conclusion. Never both.
  */
 import { useId, type ReactNode } from "react";
-import { BookOpenText, Info, Sparkles, TriangleAlert } from "lucide-react";
+import {
+  BarChart3,
+  BookOpenText,
+  CircleHelp,
+  Gauge,
+  Info,
+  Sparkles,
+  Telescope,
+  TrendingUp,
+  TriangleAlert,
+} from "lucide-react";
+import { Loading } from "@/components/system/Loading";
+import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { getLocale, t } from "@/lib/i18n";
 import { formatDateTime, formatTime, relativeDay } from "@/lib/time";
+import { cn } from "@/lib/utils";
 import type {
   BaseSectionKey,
   MatchReading,
   NarrativeSection,
   NarrativeSectionKey,
+  NarrativeSentence,
   ReadingFact,
   ReadingNarrative,
   ReadingSection,
@@ -44,6 +58,7 @@ import { TeamLogo } from "@/components/football/Logos";
 import { factText } from "./text";
 import { KeyFiguresView } from "./KeyFigures";
 import { spotMapOfMatch, type SpotMap } from "./spots";
+import { isUnknown } from "./unknown";
 import { useReading, type ReadingLoad } from "./useReading";
 
 /** The six sections of the structured reading: the ones the full analysis shows. */
@@ -181,21 +196,15 @@ function SectionView({
   teams?: ChronicleTeams | undefined;
 }) {
   const id = useId();
-  const tableNote = section.facts.some((f) => f.code === "table_after");
   const bySide = teams && BY_SIDE.includes(section.key);
   const home = bySide ? section.facts.filter((f) => factSide(f, teams) === "home") : [];
   const away = bySide ? section.facts.filter((f) => factSide(f, teams) === "away") : [];
   const rest = bySide ? section.facts.filter((f) => factSide(f, teams) === null) : section.facts;
-  const risks = section.key === "risks";
   return (
     <section
       aria-labelledby={id}
       data-testid={`reading-section-${section.key}`}
-      className={
-        risks
-          ? "space-y-2 rounded-lg border border-warning/30 bg-warning-soft/40 px-3 py-2.5"
-          : "space-y-2"
-      }
+      className="space-y-2"
     >
       <h3
         id={id}
@@ -204,25 +213,154 @@ function SectionView({
         {t(`match.readingBlock.sections.${section.key}`)}
       </h3>
       {rest.length ? <FactList facts={rest} /> : null}
-      {teams && home.length ? (
-        <SideFacts name={teams.home} logo={teams.homeLogo} facts={home} side="home" />
+      {teams && (home.length || away.length) ? (
+        <div className="space-y-2 @3xl:grid @3xl:grid-cols-2 @3xl:gap-5 @3xl:space-y-0">
+          {home.length ? (
+            <SideFacts name={teams.home} logo={teams.homeLogo} facts={home} side="home" />
+          ) : null}
+          {away.length ? (
+            <SideFacts name={teams.away} logo={teams.awayLogo} facts={away} side="away" />
+          ) : null}
+        </div>
       ) : null}
-      {teams && away.length ? (
-        <SideFacts name={teams.away} logo={teams.awayLogo} facts={away} side="away" />
-      ) : null}
-      {tableNote ? <Note>{t("match.facts.tableNote")}</Note> : null}
-      {section.key === "market" && section.facts.some((f) => f.code !== "market_unpriced") ? (
-        <Note>{t("match.readingBlock.marketNote")}</Note>
-      ) : null}
-      {section.key === "conclusion" ? (
-        <Note testId="reading-caveat">{t("match.readingBlock.caveat")}</Note>
+      {section.facts.some((f) => f.code === "table_after") ? (
+        <Note>{t("match.facts.tableNote")}</Note>
       ) : null}
     </section>
   );
 }
 
+const TONE = {
+  ours: "bg-primary-soft text-primary",
+  info: "bg-info-soft text-info",
+  risk: "bg-warning-soft text-warning",
+  plain: "bg-elevated text-muted-foreground",
+} as const;
+
+/** What marks a part that is not a side's: an icon in its tile. */
+function Tile({ tone, children }: { tone: keyof typeof TONE; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        "flex h-9 w-9 items-center justify-center rounded-lg [&_svg]:h-5 [&_svg]:w-5",
+        TONE[tone],
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Two parts a row at the desk (from 48 rem of the reading on); on the phone and the tablet, one after another. */
+const PARTS = "space-y-4 @3xl:grid @3xl:grid-cols-2 @3xl:gap-5 @3xl:space-y-0";
+
+/**
+ * A part of the reading in its card, so that it is not a wall of text (the owner, 24-dic-2026; lámina P04): what marks it - a side's
+ * crest, an icon -, its heading, which says it in words, and its text. Alone in its row at the desk, it takes the whole row, with
+ * its heading at the left.
+ */
+function Part({
+  testId,
+  mark,
+  title,
+  beside,
+  risk = false,
+  children,
+}: {
+  testId: string;
+  mark: ReactNode;
+  title: string;
+  /** It shares its row at the desk. */
+  beside: boolean;
+  risk?: boolean;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <section
+      aria-labelledby={id}
+      data-testid={testId}
+      data-beside={beside}
+      className={cn(
+        "rounded-xl border p-4 @3xl:p-5",
+        risk ? "border-warning/30 bg-warning-soft/40" : "border-border/70 bg-elevated/40",
+        !beside &&
+          "@3xl:col-span-2 @3xl:grid @3xl:grid-cols-[13rem_minmax(0,1fr)] @3xl:items-start @3xl:gap-x-8",
+      )}
+    >
+      <div className={cn("mb-3 flex items-center gap-3", !beside && "@3xl:mb-0 @3xl:min-h-9")}>
+        <span aria-hidden className="flex shrink-0 gap-1 empty:hidden">
+          {mark}
+        </span>
+        <h3
+          id={id}
+          className="min-w-0 break-words font-display text-base font-semibold leading-snug"
+        >
+          {title}
+        </h3>
+      </div>
+      <div className={cn(!beside && "@3xl:pt-1")}>{children}</div>
+    </section>
+  );
+}
+
+/** What the reading closes with, and what marks each: the market, the risks and PrediGol's conclusion. */
+const CLOSING: Partial<Record<ReadingSection["key"], ReactNode>> = {
+  market: (
+    <Tile tone="plain">
+      <TrendingUp />
+    </Tile>
+  ),
+  risks: (
+    <Tile tone="risk">
+      <TriangleAlert />
+    </Tile>
+  ),
+  conclusion: (
+    <Tile tone="ours">
+      <Gauge />
+    </Tile>
+  ),
+};
+
+/** Those parts in their cards. One with nothing to say (or only codes this page does not know) is left out. */
+function Closing({ sections }: { sections: readonly ReadingSection[] }) {
+  const said = sections.filter((s) => CLOSING[s.key] && sentences(s.facts).length > 0);
+  if (!said.length) return null;
+  return (
+    <div className={PARTS}>
+      {said.map((s, i) => (
+        <Part
+          key={s.key}
+          testId={`reading-section-${s.key}`}
+          mark={CLOSING[s.key]}
+          title={t(`match.readingBlock.sections.${s.key}`)}
+          beside={said.length % 2 === 0 || i < said.length - 1}
+          risk={s.key === "risks"}
+        >
+          <div className="space-y-2">
+            <FactList facts={s.facts} />
+            {s.key === "market" && s.facts.some((f) => f.code !== "market_unpriced") ? (
+              <Note>{t("match.readingBlock.marketNote")}</Note>
+            ) : null}
+            {s.key === "conclusion" ? <Caveat /> : null}
+          </div>
+        </Part>
+      ))}
+    </div>
+  );
+}
+
 /** The chronicle's sections in the order they are read. */
-const CHRONICLE_KEYS: readonly NarrativeSectionKey[] = ["summary", "home", "away", "h2h", "risks"];
+const CHRONICLE_KEYS: readonly NarrativeSectionKey[] = [
+  "summary",
+  "home",
+  "away",
+  "h2h",
+  "markets",
+  "outlook",
+  "risks",
+];
 
 /** The teams' names for the headings of the two sides' paragraphs (without them: «Local» and «Visitante»). */
 export interface ChronicleTeams {
@@ -243,11 +381,34 @@ function factSide(fact: ReadingFact, teams: ChronicleTeams | undefined): "home" 
   return team === teams.away ? "away" : null;
 }
 
+/**
+ * At the desk the chronicle had lines of 137 letters, and the eye loses its place past some 90 (UX-448). What is read against each
+ * other goes side by side there: the two sides, and the markets and what may be expected.
+ */
+const BESIDE: Partial<Record<NarrativeSectionKey, NarrativeSectionKey>> = {
+  home: "away",
+  away: "home",
+  markets: "outlook",
+  outlook: "markets",
+};
+const READABLE = "@3xl:max-w-2xl";
+
 /** A paragraph of the chronicle: its sentences flow together, each keeping the references it rests on. */
-function Paragraph({ section }: { section: NarrativeSection }) {
+function Paragraph({
+  sentences,
+  className,
+}: {
+  sentences: readonly NarrativeSentence[];
+  className?: string | undefined;
+}) {
   return (
-    <p className="break-words text-sm leading-relaxed text-foreground/90 sm:text-[0.95rem] sm:leading-7">
-      {section.sentences.map((s, i) => (
+    <p
+      className={cn(
+        "text-pretty break-words text-sm leading-relaxed text-foreground/90 sm:text-[0.95rem] sm:leading-7",
+        className,
+      )}
+    >
+      {sentences.map((s, i) => (
         <span key={i} data-testid="narrative-sentence" data-refs={s.refs.join(" ")}>
           {i > 0 ? " " : ""}
           {whole(s.text)}
@@ -257,46 +418,169 @@ function Paragraph({ section }: { section: NarrativeSection }) {
   );
 }
 
-function chronicleTitle(key: NarrativeSectionKey, teams: ChronicleTeams | undefined): string {
+/** What a sentence of a side tells, by what it rests on: how the side arrives, who plays - the news too -, and the table and the calendar. */
+const TELLS: readonly RegExp[] = [
+  /^P:(form|results|dossier\.teams)\b/,
+  /^(E:|P:(absences|lineups|dossier\.(players|tactics))\b)/,
+  /^P:(table_\w+|stakes|match_stakes|standings|calendar_notes|schedule)\b/,
+];
+
+/**
+ * A side is some 100 words in one breath: a new paragraph where it turns to something else, once the one before has two sentences. A
+ * sentence that rests on nothing of these goes on with the one before it.
+ */
+function byTurn(sentences: readonly NarrativeSentence[]): NarrativeSentence[][] {
+  const groups: NarrativeSentence[][] = [];
+  let last = -1;
+  for (const s of sentences) {
+    const tells = TELLS.findIndex((about) => s.refs.some((ref) => about.test(ref)));
+    const group = groups.at(-1);
+    if (!group || (tells >= 0 && tells !== last && group.length > 1)) groups.push([s]);
+    else group.push(s);
+    if (tells >= 0) last = tells;
+  }
+  return groups;
+}
+
+/**
+ * The markets to watch are some 120 words (IA-538) and what may be expected some 100 (IA-546): a paragraph a market, by what its
+ * sentences rest on, and the note that closes them.
+ */
+function byMarket(sentences: readonly NarrativeSentence[]): NarrativeSentence[][] {
+  const groups: NarrativeSentence[][] = [];
+  let last: string | null = null;
+  for (const s of sentences) {
+    const on = s.refs.join(" ");
+    if (on === last) groups.at(-1)?.push(s);
+    else groups.push([s]);
+    last = on;
+  }
+  return groups;
+}
+
+/** What could go wrong, and what PrediGol does not have, which closes it, are two things (UX-458). */
+function byKnown(sentences: readonly NarrativeSentence[]): NarrativeSentence[][] {
+  const from = sentences.findIndex(isUnknown);
+  return from > 0 ? [sentences.slice(0, from), sentences.slice(from)] : [[...sentences]];
+}
+
+function paragraphs(section: NarrativeSection): readonly (readonly NarrativeSentence[])[] {
+  if (section.key === "home" || section.key === "away") return byTurn(section.sentences);
+  if (section.key === "markets" || section.key === "outlook") return byMarket(section.sentences);
+  if (section.key === "risks") return byKnown(section.sentences);
+  return [section.sentences];
+}
+
+/** The sentence that closes the markets rests on all of them. */
+function isNote(group: readonly NarrativeSentence[]): boolean {
+  return group.every((s) => s.refs.length > 1);
+}
+
+function chronicleTitle(section: NarrativeSection, teams: ChronicleTeams | undefined): string {
+  const { key } = section;
   if (key === "home" || key === "away") {
     return teams?.[key] || t(`match.readingBlock.narrative.${key}`);
   }
+  // UX-417: with no risk to tell, the paragraph only says what PrediGol does not have of the match (IA-533)
+  if (onlyUnknown(section)) return t("match.readingBlock.narrative.unknown");
   return key === "summary"
     ? t("match.readingBlock.sections.summary")
     : t(`match.readingBlock.narrative.${key}`);
 }
 
+/** «Lo que falta por saber»: the last paragraph has no risk to tell. */
+function onlyUnknown(section: NarrativeSection): boolean {
+  return section.key === "risks" && section.sentences.every(isUnknown);
+}
+
+/** What marks each part of the chronicle: a side's crest, both for their history, and an icon for the rest. */
+function markOf(section: NarrativeSection, teams: ChronicleTeams | undefined): ReactNode {
+  const crest = (side: "home" | "away", size: number) =>
+    teams ? <TeamLogo src={teams[`${side}Logo`]} name={teams[side]} size={size} /> : null;
+  switch (section.key) {
+    case "home":
+    case "away":
+      return crest(section.key, 40);
+    case "h2h":
+      return (
+        <>
+          {crest("home", 28)}
+          {crest("away", 28)}
+        </>
+      );
+    case "markets":
+      return (
+        <Tile tone="info">
+          <BarChart3 />
+        </Tile>
+      );
+    case "outlook":
+      return (
+        <Tile tone="ours">
+          <Telescope />
+        </Tile>
+      );
+    default:
+      return onlyUnknown(section) ? (
+        <Tile tone="plain">
+          <CircleHelp />
+        </Tile>
+      ) : (
+        CLOSING.risks
+      );
+  }
+}
+
 function ChronicleSection({
   section,
   teams,
+  beside,
 }: {
   section: NarrativeSection;
   teams: ChronicleTeams | undefined;
+  beside: boolean;
 }) {
   const id = useId();
-  const lead = section.key === "summary";
+  const testId = `narrative-section-${section.key}`;
+  const title = chronicleTitle(section, teams);
+  if (section.key === "summary")
+    return (
+      <section aria-labelledby={id} data-testid={testId} className="@3xl:col-span-2">
+        <h3 id={id} className="sr-only">
+          {title}
+        </h3>
+        <Paragraph
+          sentences={section.sentences}
+          className={cn("text-[0.95rem] text-foreground sm:text-base sm:leading-7", READABLE)}
+        />
+      </section>
+    );
+  const groups = paragraphs(section);
+  // the two markets alone in their row share it, and the note that closes them goes under both
+  const paired = !beside && section.key !== "home" && section.key !== "away" && groups.length > 2;
   return (
-    <section
-      aria-labelledby={id}
-      data-testid={`narrative-section-${section.key}`}
-      className={
-        section.key === "risks"
-          ? "space-y-1.5 rounded-lg border border-border bg-elevated/40 px-3 py-2.5"
-          : "space-y-1.5"
-      }
+    <Part
+      testId={testId}
+      mark={markOf(section, teams)}
+      title={title}
+      beside={beside}
+      risk={section.key === "risks" && !onlyUnknown(section)}
     >
-      <h3
-        id={id}
-        className={
-          lead
-            ? "sr-only"
-            : "min-w-0 break-words text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground"
-        }
+      <div
+        className={cn(
+          "space-y-3",
+          paired && "@3xl:grid @3xl:grid-cols-2 @3xl:gap-x-8 @3xl:gap-y-3 @3xl:space-y-0",
+        )}
       >
-        {chronicleTitle(section.key, teams)}
-      </h3>
-      <Paragraph section={section} />
-    </section>
+        {groups.map((group, i) => (
+          <Paragraph
+            key={i}
+            sentences={group}
+            className={cn(!beside && READABLE, paired && isNote(group) && "@3xl:col-span-2")}
+          />
+        ))}
+      </div>
+    </Part>
   );
 }
 
@@ -312,29 +596,44 @@ export function NarrativeBody({
   teams?: ChronicleTeams | undefined;
 }) {
   const sections = getLocale() === "es" ? narrative.es : narrative.en;
-  const outlets = (narrative.sources ?? []).map((o) => o.name).filter(Boolean);
+  // as Noticias names them: an address without its «www.» (UX-458)
+  const names = (narrative.sources ?? []).map((o) => o.name.replace(/^www\./, ""));
+  const outlets = [...new Set(names)].filter(Boolean);
+  // UX-447: a chronicle that closes with the forecast in words cannot say that the forecast is told apart
+  const forecast = sections.some((s) => s.key === "outlook" && s.sentences.length > 0);
+  const apart = narrative.level === "basic" ? "apartBasic" : "apart";
+  const notes = useNoPrices() ? "football" : "narrative";
+  const said = CHRONICLE_KEYS.flatMap(
+    (key) => sections.find((s) => s.key === key && s.sentences.length > 0) ?? [],
+  );
   return (
     <div className="space-y-4" data-testid="reading-narrative" data-version={narrative.version}>
-      {CHRONICLE_KEYS.flatMap((key) => {
-        const section = sections.find((s) => s.key === key);
-        return section && section.sentences.length
-          ? [<ChronicleSection key={key} section={section} teams={teams} />]
-          : [];
-      })}
+      <div className={PARTS}>
+        {said.map((section) => (
+          <ChronicleSection
+            key={section.key}
+            section={section}
+            teams={teams}
+            beside={said.some((s) => s.key === BESIDE[section.key])}
+          />
+        ))}
+      </div>
       {outlets.length ? (
         <Note testId="narrative-sources">
           {t("match.readingBlock.narrative.sources", { names: outlets.join(", ") })}
         </Note>
       ) : null}
       <Note testId="narrative-apart">
-        {t(
-          narrative.level === "basic"
-            ? "match.readingBlock.narrative.apartBasic"
-            : "match.readingBlock.narrative.apart",
-        )}
+        {t(`match.readingBlock.${notes}.${apart}${forecast ? "Outlook" : ""}`)}
       </Note>
     </div>
   );
+}
+
+/** What a probability is not; for who sees no picks, without speaking of them (UX-456). */
+function Caveat() {
+  const notes = useNoPrices() ? "football.caveat" : "caveat";
+  return <Note testId="reading-caveat">{t(`match.readingBlock.${notes}`)}</Note>;
 }
 
 function Note({ children, testId }: { children: ReactNode; testId?: string }) {
@@ -380,7 +679,7 @@ function Frame({
         </div>
         {right}
       </header>
-      <div className="space-y-5 px-4 pb-4 pt-3">{children}</div>
+      <div className="@container space-y-5 px-4 pb-4 pt-3">{children}</div>
     </section>
   );
 }
@@ -408,11 +707,11 @@ export function ReadingView({
   if (load.status === "pending") {
     return (
       <Frame titleId={titleId}>
-        <div aria-busy="true" aria-label={t("common.loading")} className="space-y-3">
+        <Loading className="space-y-3">
           <SkeletonBlock className="h-4 w-3/4" />
           <SkeletonBlock className="h-4 w-2/3" />
           <SkeletonBlock className="h-24" />
-        </div>
+        </Loading>
       </Frame>
     );
   }
@@ -455,14 +754,13 @@ export function ReadingView({
       >
         <KeyFiguresView reading={reading} teams={teams} />
         <NarrativeBody narrative={narrative} teams={teams} />
-        {apart.map((s) => (
-          <SectionView key={s.key} section={s} teams={teams} />
-        ))}
+        <Closing sections={apart} />
         {footer}
       </Frame>
     );
   }
   const when = reading.data_at ?? reading.forecast_at;
+  const sections = reading.sections.filter(isBase);
   return (
     <Frame
       titleId={titleId}
@@ -488,9 +786,12 @@ export function ReadingView({
         </p>
       ) : null}
       <KeyFiguresView reading={reading} teams={teams} />
-      {reading.sections.filter(isBase).map((s) => (
-        <SectionView key={s.key} section={s} teams={teams} />
-      ))}
+      {sections
+        .filter((s) => !CLOSING[s.key])
+        .map((s) => (
+          <SectionView key={s.key} section={s} teams={teams} />
+        ))}
+      <Closing sections={sections} />
       {footer}
     </Frame>
   );
@@ -666,17 +967,14 @@ export function ReadingLeadView({
 }) {
   if (load.status === "pending") {
     return (
-      <div
-        aria-busy="true"
-        aria-label={t("common.loading")}
-        className="space-y-2"
-        data-testid="reading-lead"
-        data-kind="loading"
-      >
-        <SkeletonBlock className="h-4 w-3/4" />
-        <SkeletonBlock className="h-4 w-2/3" />
+      // as tall as a first stretch usually is - more lines on a phone -, so what follows moves little when it comes (UX-488)
+      <Loading className="space-y-2" data-testid="reading-lead" data-kind="loading">
         <SkeletonBlock className="h-4 w-1/2" />
-      </div>
+        {["w-full", "w-11/12", "w-full", "w-10/12"].map((width, i) => (
+          <SkeletonBlock key={i} className={cn("h-4", width, i > 1 && "lg:hidden")} />
+        ))}
+        <SkeletonBlock className="h-4 w-2/3" />
+      </Loading>
     );
   }
   if (load.status === "error") {
@@ -708,7 +1006,7 @@ export function ReadingLeadView({
           <NarrativeLabel narrative={narrative} />
         </p>
         <div data-testid="reading-narrative-lead" data-section={lead.key}>
-          <Paragraph section={lead} />
+          <Paragraph sentences={lead.sentences} />
         </div>
         <Note testId="reading-data-at">{writtenAt(narrative.data_at)}</Note>
       </div>
@@ -741,9 +1039,7 @@ export function ReadingLeadView({
           />
         </div>
       ))}
-      {!compact && paragraphs.some((p) => p.key === "conclusion") ? (
-        <Note testId="reading-caveat">{t("match.readingBlock.caveat")}</Note>
-      ) : null}
+      {!compact && paragraphs.some((p) => p.key === "conclusion") ? <Caveat /> : null}
       {when ? <Note testId="reading-data-at">{dataAt(when)}</Note> : null}
     </div>
   );

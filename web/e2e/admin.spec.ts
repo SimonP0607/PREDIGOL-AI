@@ -5,10 +5,12 @@
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { credentials } from "./accounts";
+import { CONSOLE_PAGES } from "./inventory";
 import { L, assertClean, getJson, note, settle, watch, type Watch } from "./support";
 
 const t = L.en;
-const PAGES: Array<[string, keyof typeof t.admin.pages]> = [
+/** The title each entry of the menu opens on, by its address. */
+const TITLES: Readonly<Record<string, keyof typeof t.admin.pages>> = Object.fromEntries([
   ["overview", "overview"],
   ["picks", "picks"],
   ["performance", "performance"],
@@ -26,10 +28,9 @@ const PAGES: Array<[string, keyof typeof t.admin.pages]> = [
   ["system", "system"],
   ["migration", "migration"],
   ["users", "users"],
-  ["customers", "customers"],
   ["audit", "audit"],
   ["settings", "settings"],
-];
+]);
 
 async function go(page: Page, w: Watch, path: string): Promise<void> {
   await page.goto(path);
@@ -38,21 +39,35 @@ async function go(page: Page, w: Watch, path: string): Promise<void> {
 }
 
 test("every Admin Console page opens from the sidebar, translated", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(420_000); // 28 pages, each until its queries answer
   const w = watch(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await go(page, w, "/admin/overview");
-  for (const [slug, key] of PAGES) {
+  await expect(
+    page.locator('[data-testid^="admin-nav-"]:not([data-testid^="admin-nav-group-"])'),
+    "the menu is the inventory's list (e2e/inventory.ts)",
+  ).toHaveCount(CONSOLE_PAGES.length);
+  for (const path of CONSOLE_PAGES) {
+    const slug = path.split("/").pop()!;
     await page.getByTestId(`admin-nav-${slug}`).click();
     await expect(page).toHaveURL(new RegExp(`/admin/${slug}$`));
-    await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText(
-      t.admin.pages[key].title,
-    );
+    const title = page.getByRole("heading", { level: 1 }).first();
+    const key = TITLES[slug];
+    if (key) await expect(title).toHaveText(t.admin.pages[key].title);
+    else await expect(title).not.toBeEmpty();
     await settle(page);
     await assertClean(page, w);
   }
-  // Plan F13: the five pages that talked about the AI are two (Operation and Learning), and the menu has no entry for the old ones
-  for (const slug of ["intelligence", "ai-layer", "ai-analyst", "evolution", "memory"]) {
+  // Plan F13: the five pages that talked about the AI are two (Operation and Learning), and the menu has no entry for the old ones;
+  // nor for Clientes, one list with Usuarios (UX-225)
+  for (const slug of [
+    "intelligence",
+    "ai-layer",
+    "ai-analyst",
+    "evolution",
+    "memory",
+    "customers",
+  ]) {
     await expect(page.getByTestId(`admin-nav-${slug}`)).toHaveCount(0);
   }
 });
@@ -213,8 +228,9 @@ test("the Match Center has the Advanced / Audit tab for the owner", async ({ pag
   const id = body.data[0]?.id;
   test.skip(!id, "no fixture with prices to open");
   await go(page, w, `/matches/${id}`);
-  // the owner's research view is a button of the page (decision 11), with six tabs as for every reader
-  await expect(page.getByRole("tab")).toHaveCount(6);
+  // the owner's research view is a button of the page (decision 11), never a tab: the reader's own, six or those its coverage leaves
+  await expect(page.getByRole("tab").first()).toBeVisible();
+  expect(await page.getByRole("tab").count()).toBeLessThanOrEqual(6);
   await page.getByTestId("match-advanced").click();
   await settle(page);
   await assertClean(page, w);

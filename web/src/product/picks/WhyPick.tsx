@@ -11,9 +11,11 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, CircleHelp } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { live } from "@/lib/api/v1/queries";
 import { usePreviewParam } from "@/lib/auth/AuthProvider";
 import type { PickExplanation } from "@/lib/api/v1/types_explanation";
+import type { PickWhy } from "@/lib/api/v1/types_product";
 import { t } from "@/lib/i18n";
 import { t as pt } from "./pickWhyText";
 import { track } from "@/lib/track";
@@ -46,6 +48,7 @@ import {
   marketLines,
   riskLines,
   selectionOf,
+  type Layer,
 } from "./explanation";
 
 /** A finger, or a screen too narrow for a side panel: the sheet comes up from the bottom (the «Reportar» sheet's rule). */
@@ -55,17 +58,28 @@ function fromBottom(): boolean {
   return typeof window !== "undefined" && !!window.matchMedia?.(SHEET_QUERY).matches;
 }
 
+const BUTTON =
+  "tap-y relative inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border-strong px-3 text-xs font-semibold text-foreground transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+const asked = (pickId: number) => track("pick_explanation_opened", { pick_id: pickId });
+
 export function WhyPickButton({
   pickId,
   testId = "why-pick",
   className,
   autoOpen = false,
+  layer,
+  children,
 }: {
   pickId: number;
   testId?: string;
   className?: string | undefined;
   /** Opens the sheet once, after the page is up: «Más sobre este pick» arrives from Inicio with the pick named in the link. */
   autoOpen?: boolean;
+  /** The layer that opens unfolded, besides the conclusion: «Cómo lo decidimos» leads to its own (UX-431). */
+  layer?: Layer;
+  /** Its words when they are not «¿Por qué este pick?». */
+  children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState<"bottom" | "right">("bottom");
@@ -73,7 +87,7 @@ export function WhyPickButton({
     if (!autoOpen) return;
     setSide(fromBottom() ? "bottom" : "right");
     setOpen(true);
-    track("pick_explanation_opened", { pick_id: pickId });
+    asked(pickId);
     // once, when the link brought the reader here
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoOpen]);
@@ -86,15 +100,11 @@ export function WhyPickButton({
           data-testid={testId}
           onClick={() => {
             setSide(fromBottom() ? "bottom" : "right");
-            track("pick_explanation_opened", { pick_id: pickId });
+            asked(pickId);
           }}
-          className={cn(
-            "tap-y relative inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border-strong px-3 text-xs font-semibold text-foreground transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            className,
-          )}
+          className={cn(BUTTON, className)}
         >
-          <CircleHelp aria-hidden className="h-3.5 w-3.5 shrink-0" />
-          {t("picks.why.open")}
+          {children ?? <WhyWords />}
         </button>
       </SheetTrigger>
       <SheetContent
@@ -108,13 +118,60 @@ export function WhyPickButton({
             : "w-full px-5 py-5 sm:max-w-md",
         )}
       >
-        {open ? <WhyPickContent pickId={pickId} /> : null}
+        {open ? <WhyPickContent pickId={pickId} layer={layer} /> : null}
       </SheetContent>
     </Sheet>
   );
 }
 
-function WhyPickContent({ pickId }: { pickId: number }) {
+function WhyWords() {
+  return (
+    <>
+      <CircleHelp aria-hidden className="h-3.5 w-3.5 shrink-0" />
+      {t("picks.why.open")}
+    </>
+  );
+}
+
+/**
+ * «¿Por qué este pick?» on a card outside its match (UX-431, láminas P22): with a whole justification it goes to the match, which tells it
+ * under that pick; without one it opens the sheet, as always.
+ */
+export function WhyPickLink({
+  pickId,
+  fixtureId,
+  why,
+  testId = "why-pick",
+  className,
+  autoOpen = false,
+}: {
+  pickId: number;
+  fixtureId: number;
+  why: PickWhy | null | undefined;
+  testId?: string;
+  className?: string | undefined;
+  /** As `WhyPickButton`'s, for the sheet. */
+  autoOpen?: boolean;
+}) {
+  if (!why?.has_full)
+    return (
+      <WhyPickButton pickId={pickId} testId={testId} className={className} autoOpen={autoOpen} />
+    );
+  return (
+    <Link
+      to="/matches/$fixtureId"
+      params={{ fixtureId: String(fixtureId) }}
+      search={{ s: "resumen", pick: pickId }}
+      onClick={() => asked(pickId)}
+      data-testid={testId}
+      className={cn(BUTTON, className)}
+    >
+      <WhyWords />
+    </Link>
+  );
+}
+
+function WhyPickContent({ pickId, layer }: { pickId: number; layer: Layer | undefined }) {
   const preview = usePreviewParam();
   const transparency = useTransparencyOpen();
   const q = useQuery(live.pickExplanation(pickId, preview));
@@ -132,15 +189,16 @@ function WhyPickContent({ pickId }: { pickId: number }) {
         </SheetDescription>
       </SheetHeader>
       {q.isPending ? (
-        <div aria-busy="true" aria-label={t("common.loading")} className="space-y-3">
+        <Loading className="space-y-3">
           <SkeletonBlock className="h-24" />
           <SkeletonBlock className="h-40" />
-        </div>
+        </Loading>
       ) : q.isError || !e ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} className="py-5" />
       ) : (
         <PickExplanationView
           e={e}
+          unfolded={layer}
           transparency={transparency}
           footer={<HelpfulVote subject="explanation" subjectId={pickId} />}
         />
@@ -185,10 +243,13 @@ function Lines({ lines, testId }: { lines: string[]; testId: string }) {
 
 export function PickExplanationView({
   e,
+  unfolded,
   transparency = false,
   footer,
 }: {
   e: PickExplanation;
+  /** The layer the reader asked for: open from the start. */
+  unfolded?: Layer | undefined;
   /** «Cómo le va a PrediGol» is open to this account: layer 5 links to it. */
   transparency?: boolean;
   /** After the layers, before the notice that closes it: «¿Te sirvió?» (plan UX, B6). */
@@ -248,7 +309,7 @@ export function PickExplanationView({
       </section>
 
       <div>
-        <Fold layer="context" open={false}>
+        <Fold layer="context" open={unfolded === "context"}>
           {context.length ? (
             <Lines lines={context} testId="why-context" />
           ) : (
@@ -262,11 +323,11 @@ export function PickExplanationView({
             </p>
           ) : null}
         </Fold>
-        <Fold layer="market" open={false}>
+        <Fold layer="market" open={unfolded === "market"}>
           <ProbCompare model={e.market.p_model} market={e.market.p_market} />
           <Lines lines={marketLines(e)} testId="why-market" />
         </Fold>
-        <Fold layer="risks" open={false}>
+        <Fold layer="risks" open={unfolded === "risks"}>
           <Lines lines={riskLines(e)} testId="why-risks" />
           {e.review && readerLines(e.review.risks).length > 0 ? (
             <div className="space-y-1" data-testid="why-review">
@@ -277,7 +338,7 @@ export function PickExplanationView({
             </div>
           ) : null}
         </Fold>
-        <Fold layer="how" open={false}>
+        <Fold layer="how" open={unfolded === "how"}>
           <ol className="list-decimal space-y-1 pl-5 text-sm" data-testid="why-how-steps">
             {HOW_STEPS.map((s) => (
               <li key={s}>{t(`transparency.how.steps.${s}`)}</li>

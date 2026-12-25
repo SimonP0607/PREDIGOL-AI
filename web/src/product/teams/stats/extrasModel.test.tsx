@@ -78,7 +78,7 @@ describe("the model", () => {
       "goals_conceded",
       "penalties_saved",
     ]);
-    expect(v.underPosts.at(-1)?.origin).toBe("api_football");
+    expect(v.underPosts.at(-1)?.origin).toBe("source");
     expect(v.withBall.map((f) => f.key)).toEqual(["passes", "pass_accuracy"]);
     expect(v.goalsPreventedHeld).toBe(true);
     expect(v.discipline.find((f) => f.key === "offsides")?.missing).toBe("sin_cobertura");

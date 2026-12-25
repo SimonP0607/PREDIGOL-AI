@@ -29,8 +29,6 @@
       "audit": "Audit",
       "owner": "Owner"
     },
-    "accept": "Accept (research it)",
-    "reject": "Reject",
     "note": "Note (optional)",
     "decided": "Decided by {who} · {when}",
     "evidence": "Evidence",
@@ -53,24 +51,8 @@
     "counts": "{proposed} to decide · {decided} decided",
     "today": {
       "title": "What this is today",
-      "deterministic": "Today: a deterministic monitor",
       "body": "Every 30 minutes the decision layer builds the context packet of each upcoming match (with the source of every figure), reviews the selections that pass the value filter and stores one analysis per match. Every day, after the results, it writes post-mortems and memory, and proposes hypotheses only on sufficient evidence.",
-      "never": "No result changes a rule, a threshold, a model or a pick by itself. Until the AI's shadow gate passes (and you switch enforce on), its reviews filter nothing users see.",
-      "futureTitle": "Future architecture (not built: needs your approval and a provider account)",
-      "future": {
-        "f1": "OBSERVE: results, prices, closes and new data.",
-        "f2": "MEASURE: metrics against the market (log loss, Brier, CLV) with intervals.",
-        "f3": "AI RESEARCHES: reads the database (read-only) and cited web sources.",
-        "f4": "AI PROPOSES: a hypothesis with its evidence; never a direct change.",
-        "f5": "ISOLATED EXPERIMENT: in research, on MODEL_READY data.",
-        "f6": "BACKTEST: walk-forward, leakage-free, against the de-vigged close.",
-        "f7": "PROSPECTIVE SHADOW: shadow picks, invisible to users.",
-        "f8": "COMPARISON WITH THE CHAMPION: same period, same matches.",
-        "f9": "PROPOSAL: a report with the evidence and the risk.",
-        "f10": "HUMAN APPROVAL: the owner decides.",
-        "f11": "PROMOTION: only then does production change, versioned and reversible."
-      },
-      "futureNote": "Never: \"bad result → the AI changes production automatically\". The AI will have no write access to production."
+      "never": "No result changes a rule, a threshold, a model or a pick by itself. Until the AI's shadow gate passes (and you switch enforce on), its reviews filter nothing users see."
     },
     "frozen": "Research frozen: {reason}. No run stores a model until you unfreeze it.",
     "dueWhenUnfrozen": "Once unfrozen, the weekly research would run because {reason}.",
@@ -286,13 +268,7 @@
     },
     "noModel": "No language model configured: only the rules reviewer works (no cost). Missing: {missing}.",
     "notConfigured": "not configured",
-    "keyMissing": "the provider's key is missing",
     "search": "Web search",
-    "tier": {
-      "bulk": "Bulk tier",
-      "analysis": "Analysis tier",
-      "final": "Final tier"
-    },
     "budget": {
       "state": "Budget",
       "today": "Today",
@@ -303,8 +279,6 @@
       "CHEAP_ONLY": "Cheapest model only",
       "EXHAUSTED": "Exhausted (rules only)"
     },
-    "caps": "Daily caps",
-    "capsValue": "{reviews} reviews · {deep} deep",
     "noCycle": "No cycle has run yet.",
     "cycle": {
       "analysis": "Last analysis",
@@ -344,7 +318,7 @@
       "rules": "Rules",
       "llm": "Language model",
       "ma-v1": "Multi-agent (shadow)",
-      "ma-v1-h": "Multi-agent + Haiku Council (shadow)",
+      "ma-v1-h": "Multi-agent + fast Council (shadow)",
       "cs-v1": "Council only (shadow)"
     },
     "decision": {
@@ -436,7 +410,7 @@
       "official": "Official",
       "competition": "Competition",
       "club": "Club",
-      "provider": "Data provider",
+      "provider": "Data source",
       "journalist": "Journalist",
       "media": "Media",
       "aggregator": "Aggregator",
@@ -451,15 +425,13 @@
       "tokens": "Tokens (in / out)",
       "cost": "Cost",
       "perMatch": "Per match",
-      "perReview": "Per review",
-      "perApproved": "Per approval",
       "periods": {
         "today": "Today",
         "7d": "7 days",
         "30d": "30 days",
         "month": "This month"
       },
-      "simulation": "Simulation per provider",
+      "simulation": "Simulation per model",
       "simulationHelp": "On PrediGol's real volume (matches, candidates, tokens per packet) and verified prices. Worst case: every cap reached every day.",
       "profile": "Profile",
       "day": "Per day",
@@ -474,14 +446,14 @@
       "failed": "Failed"
     },
     "profile": {
-      "economico": "Economy (Anthropic)",
-      "economico_openai": "Economy (OpenAI)",
-      "equilibrado": "Balanced (Anthropic)",
+      "economico": "Economy",
+      "economico_openai": "Economy (alternative)",
+      "equilibrado": "Balanced",
       "equilibrado_gemini": "Balanced (Gemini)",
       "maxima_calidad": "Maximum quality",
-      "equilibrado_openai": "Balanced (OpenAI)",
+      "equilibrado_openai": "Balanced (alternative)",
       "equilibrado_deepseek": "Balanced (DeepSeek)",
-      "alta_calidad": "High quality (Anthropic)"
+      "alta_calidad": "High quality"
     },
     "shadow": {
       "empty": "No shadow evaluation yet: it is computed every day from finished matches.",
@@ -642,12 +614,12 @@
     },
     "envelopes": {
       "title": "The three spending envelopes",
-      "subtitle": "Claude of production, Claude of the LAB and Exa are measured apart, each against its own; Claude as a whole stays under the joint ceiling.",
+      "subtitle": "Production AI, LAB AI and web searches are measured apart, each against its own; AI as a whole stays under the joint ceiling.",
       "empty": "The server does not send the envelopes yet (an older version, or it could not build them).",
-      "production": "Claude · production",
-      "lab": "Claude · LAB (experiments)",
-      "exa": "Exa · web search",
-      "joint": "Claude in total",
+      "production": "AI · production",
+      "lab": "AI · LAB (experiments)",
+      "exa": "Web search",
+      "joint": "AI in total",
       "workspace": "Workspace {name}",
       "spent": "Spent this month",
       "spentHint": "{share} of {budget}",
@@ -663,11 +635,11 @@
       "ceiling": "Joint ceiling",
       "searches": "Searches",
       "bar": "{name}'s spend this month",
-      "limit": "The provider said the limit is spent: no calls until {time}.",
+      "limit": "The service said the limit is spent: no calls until {time}.",
       "labReason": {
         "ok": "Runs today",
         "no_envelope": "No envelope: the LAB makes no calls",
-        "api_limit": "Provider limit spent",
+        "api_limit": "Service limit spent",
         "yields_to_production": "Yields to production",
         "allocation_spent": "Its allocation for the month is spent"
       },
@@ -732,7 +704,6 @@
     "shadowBadge": "Shadow",
     "shadowLine": "Everything is in SHADOW (evaluation): nothing the AI decides reaches users yet.",
     "enforcedLine": "Enforcement is on: the AI's reviews already filter what users see.",
-    "bogota": "Bogotá time",
     "engine": {
       "llm": "LLM",
       "rules": "Rules"
@@ -934,7 +905,6 @@
       "staleChip": "Price {age} old",
       "noPasses": "No pass yet",
       "noPassesPast": "No passes",
-      "passesTitle": "Passes",
       "brief": "L1 brief",
       "noBrief": "No L1 brief for this match yet.",
       "reasons": "Why it escalated",
@@ -948,8 +918,6 @@
       "market": "Market",
       "edge": "Edge",
       "openMatch": "Open match",
-      "selectionCount_one": "{n} selection",
-      "selectionCount_other": "{n} selections",
       "matchCost": "Cost {cost}"
     },
     "investigations": {
@@ -959,7 +927,7 @@
       "evidenceCount_one": "{n} piece of evidence",
       "evidenceCount_other": "{n} pieces of evidence",
       "searches": "Searches",
-      "noSearches": "No web search for this match: provider data only.",
+      "noSearches": "No web search for this match: the usual data only.",
       "evidence": "Evidence",
       "noEvidence": "No evidence recorded.",
       "searchStatus": {
@@ -972,7 +940,7 @@
       "seen_one": "seen {n} time",
       "seen_other": "seen {n} times",
       "origin": {
-        "provider": "Provider",
+        "provider": "Data source",
         "web": "Web",
         "owner": "Owner"
       },
@@ -1016,7 +984,6 @@
     "costs": {
       "byModel": "By model",
       "noModel": "No model calls in this period.",
-      "projectionValue": "{value} · {share} of the budget",
       "runRate": "Pace of the last 7 days",
       "pace": "Spending pace",
       "perDay": "{value}/day",
@@ -1103,7 +1070,7 @@
     "experiments": "Experiments: {started} started, {finished} finished, {running} running at the close · {waiting} hypotheses waiting for the owner.",
     "costsAndOps": "Costs and operations",
     "aiCost": "AI (US$)",
-    "apiRequests": "API-Football requests",
+    "apiRequests": "Data requests",
     "settlementMedian": "Settlement (median)",
     "settlementMax": "max {max}",
     "settledMatches": "Matches settled",
@@ -1232,7 +1199,7 @@
         "matches": "Matches",
         "blocked": "With something that blocks an agent",
         "blockedHint": "A class of competition or a quarantined validation",
-        "flagged": "With provider text marked",
+        "flagged": "With external text marked",
         "flaggedHint": "Text that read like an instruction",
         "build": "Build time",
         "cycles": "Runs of the job",
@@ -1378,7 +1345,7 @@
         "packet": "Data packet",
         "elapsed": "Build time",
         "blocking": "Blocks the agents",
-        "flags": "Provider text marked",
+        "flags": "External text marked",
         "agents": "Agents foreseen",
         "contradictions": "Contradictions",
         "candidates": "Candidates",
@@ -1591,8 +1558,8 @@
         "playersHint": "Only the facts about players and coaches",
         "perMatch": "Facts per match (v1 · v2)",
         "perMatchHint": "Over {n} matches with facts of v1",
-        "exaV1": "Exa spend of v1",
-        "exaV2": "Exa spend of v2",
+        "exaV1": "Search spend of v1",
+        "exaV2": "Search spend of v2",
         "exaSearches": "{n} searches",
         "extractor": "Extractor calls",
         "invalid": "Invalid extractor outputs",
@@ -1660,7 +1627,7 @@
         "official": "Official",
         "competition": "Competition",
         "club": "Club",
-        "provider": "Provider",
+        "provider": "Data source",
         "journalist": "Journalist",
         "media": "Media",
         "aggregator": "Aggregator",
@@ -1695,11 +1662,11 @@
         "OUTDATED": "Outdated"
       },
       "byClass": "By class of source",
-      "byClassHint": "From the one that settles a fact (official, provider) to the one that settles none (social, unknown).",
+      "byClassHint": "From the one that settles a fact (official, data source) to the one that settles none (social, unknown).",
       "byType": "By type of claim",
       "class": {
         "OFFICIAL": "Official",
-        "PROVIDER": "Data provider",
+        "PROVIDER": "Data source",
         "JOURNALIST": "Journalist",
         "RELIABLE_MEDIA": "Reliable media",
         "LOCAL_MEDIA": "Local media",
@@ -1747,8 +1714,8 @@
         "reuse": "Reuse",
         "pages": "Pages",
         "claims": "Claims",
-        "exaV1": "Exa v1",
-        "exaV2": "Exa v2"
+        "exaV1": "Search v1",
+        "exaV2": "Search v2"
       }
     },
     "pages": {
@@ -1909,7 +1876,7 @@
       "llm": "Current AI",
       "council_solo": "Council only",
       "ma-v1": "Multi-agent ma-v1",
-      "ma-v1-h": "Multi-agent + Haiku ma-v1-h"
+      "ma-v1-h": "Multi-agent + fast model ma-v1-h"
     },
     "kind": {
       "derived": "Derived",
@@ -2075,7 +2042,7 @@
   },
   "agentRuns": {
     "title": "Agent runs",
-    "subtitle": "The Orchestrator's recent calls, with what they cost and the rule that sent them to Opus.",
+    "subtitle": "The Orchestrator's recent calls, with what they cost and the rule that sent them to the high-quality model.",
     "agent": {
       "match": "Match agent",
       "council": "Council"
@@ -2103,12 +2070,12 @@
       "all": "All"
     },
     "opus": {
-      "title": "Opus on {day}",
-      "hint": "The day's escalations to Opus against the cap. At the cap, the next one keeps the first-round verdict.",
-      "calls": "Opus calls",
+      "title": "High-quality model, {day}",
+      "hint": "The day's escalations to the high-quality model against the cap. At the cap, the next one keeps the first-round verdict.",
+      "calls": "Calls",
       "remaining": "Left",
       "skipped": "Escalations skipped",
-      "cost": "Opus cost",
+      "cost": "Cost",
       "level": {
         "free": "Room left",
         "last": "One left",
@@ -2130,7 +2097,7 @@
       "cost": "Cost",
       "latency": "Latency",
       "rule": "Rule",
-      "ruleHint": "The router-v1 rule (E1 to E7) that sent the task to Opus"
+      "ruleHint": "The router-v1 rule (E1 to E7) that sent the task to the high-quality model"
     }
   },
   "shadowFile": {

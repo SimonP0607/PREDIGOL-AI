@@ -12,7 +12,7 @@ where the provider leaves them NULL they are the rival's in the score (UX-357).
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Final
@@ -35,10 +35,10 @@ SELECT cs.id, cs.season, c.id AS competition_id, c.name AS competition_name, c.c
   FROM core.competition_seasons cs
   JOIN core.competitions c ON c.id = cs.competition_id
   JOIN market.fixture_outcomes o ON o.competition_season_id = cs.id AND o.goals_ft_home IS NOT NULL
- WHERE cs.is_current AND c.type <> 'friendly'
- GROUP BY cs.id, cs.season, c.id, c.name, c.country, c.type, c.competition_type
+ WHERE (cs.is_current OR cs.id = ANY(%(also)s)) AND c.type <> 'friendly'
+ GROUP BY cs.id, cs.season, cs.is_current, c.id, c.name, c.country, c.type, c.competition_type
 HAVING count(o.fixture_id) >= %(min_matches)s
- ORDER BY count(o.fixture_id) DESC, cs.id
+ ORDER BY cs.is_current DESC, count(o.fixture_id) DESC, cs.id
 """
 
 MATCHES_SQL: Final = f"""
@@ -60,7 +60,7 @@ SELECT fixture_id, team_side, expected_goals, possession_pct, passes, passes_acc
 
 EVENTS_SQL: Final = """
 SELECT fixture_id, seq, minute, extra_minute, team_side, event_type, detail, COALESCE(comments, '') AS comments
-  FROM core.fixture_events
+  FROM core.fixture_events_sided
  WHERE fixture_id = ANY(%(fixtures)s) AND source = 'api-football' AND event_type IN ('Goal', 'Card')
  ORDER BY fixture_id, seq
 """
@@ -81,11 +81,11 @@ SELECT ps.fixture_id, f.kickoff_at, ps.provider_player_id, ps.team_side, ps.minu
        ps.fouls_committed, ps.yellow_cards, ps.red_cards, ps.saves, ps.goals_conceded,
        CASE ps.team_side WHEN 'home' THEN r.goals_away ELSE r.goals_home END AS against,
        lp.position AS sheet_position, lp.is_starter, p.id AS player_id, p.name AS player_name, p.position AS profile_position
-  FROM core.fixture_player_stats ps
+  FROM core.fixture_player_stats_sided ps
   JOIN core.fixtures f ON f.id = ps.fixture_id
   JOIN core.players p ON p.provider_player_id = ps.provider_player_id
   LEFT JOIN core.fixture_results r ON r.fixture_id = f.id
-  LEFT JOIN core.fixture_lineup_players lp
+  LEFT JOIN core.fixture_lineup_players_sided lp
          ON lp.fixture_id = ps.fixture_id AND lp.team_side = ps.team_side AND lp.source = 'api-football'
         AND lp.provider_player_id = ps.provider_player_id
  WHERE f.competition_season_id = %(cs)s AND ps.source = 'api-football' AND ps.minutes > 0
@@ -164,9 +164,10 @@ def _num(value: Any) -> float | None:
     return None if value is None else float(value)
 
 
-def seasons(conn: psycopg.Connection[Any], *, min_matches: int) -> list[Season]:
+def seasons(conn: psycopg.Connection[Any], *, min_matches: int, also: Collection[int] = ()) -> list[Season]:
+    """The current competition seasons, the biggest first, and after them the ones of ``also`` that are over."""
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(SEASONS_SQL, {"min_matches": min_matches})
+        cur.execute(SEASONS_SQL, {"min_matches": min_matches, "also": sorted(also)})
         return [Season(int(r["id"]), int(r["season"]), int(r["competition_id"]), str(r["competition_name"]),
                        r["country"], int(r["finished"])) for r in cur.fetchall()]
 

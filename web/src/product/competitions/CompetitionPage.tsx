@@ -33,6 +33,7 @@ import type {
 import type { MatchSummary } from "@/lib/api/v1/types";
 import { useAuth, usePmReaderSwitches, useUxFixSwitches } from "@/lib/auth/AuthProvider";
 import { formatKickoff } from "@/lib/time";
+import { useHold } from "@/lib/useHold";
 import { useNamedTab } from "@/lib/useNamedTab";
 import { FullTable } from "@/product/shared/StandingsTable";
 import { countryLabel } from "@/product/matches/country";
@@ -48,7 +49,14 @@ import {
 } from "@/product/shared/standings";
 import { matchRound, stageLabel, tableLabel } from "@/product/shared/rounds";
 import { mixedGroups, splitGroups } from "@/product/teams/phaseTable";
-import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
+import {
+  Card,
+  EmptyState,
+  ErrorState,
+  SkeletonBlock,
+  SkeletonCards,
+} from "@/product/shared/States";
+import { MissingPage } from "@/product/shared/MissingPage";
 import {
   chosenTab,
   competitionModules,
@@ -103,7 +111,7 @@ export function ProviderTables({
   return (
     <div className="space-y-3" data-testid="provider-tables">
       {sections.length > 1 ? (
-        <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
+        <div className="-mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
           <Segmented<string>
             full={false}
             className="min-w-max"
@@ -255,7 +263,7 @@ export function TableTab({
   });
   const computed = tables.data?.status === "ok" ? tables.data.data : null;
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+    <div className="max-lg:settles grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
       {competitionTables && tables.isPending ? (
         // the computed tables arrive after the provider's: their place is kept so the page does not jump (CLS, PM-15-02)
         <Card className="p-4 sm:p-5">
@@ -283,6 +291,8 @@ export function TableTab({
             <LastSeasonNote of={standings.data.data.season} current={current} what="table" />
             <ProviderTables table={standings.data.data} matches={stageMatches.data?.data ?? []} />
           </>
+        ) : standings.isError && !missing(standings.error) ? (
+          <ErrorState error={standings.error} onRetry={() => void standings.refetch()} />
         ) : (
           <p className="text-sm text-muted-foreground">{t("competitions.table.none")}</p>
         )}
@@ -366,7 +376,7 @@ function CalendarTab({
   const current = reference?.current_rounds ?? [];
   const known = reference?.rounds.status === "ok" ? reference.rounds.data : [];
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="max-lg:settles grid gap-4 lg:grid-cols-2">
       <Block
         title={t("competitions.calendar.upcoming")}
         icon={<CalendarDays className="h-4 w-4" />}
@@ -419,7 +429,7 @@ export function LeadersTab({ reference }: { reference: CompetitionReference }) {
     >
       <LastSeasonNote of={shown.season} current={reference.season} what="leaders" />
       {kinds.length > 1 ? (
-        <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
+        <div className="-mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
           <Segmented<LeaderListName>
             full={false}
             className="min-w-max"
@@ -453,7 +463,7 @@ export function LeadersTab({ reference }: { reference: CompetitionReference }) {
                 <Link
                   to="/players/$playerId"
                   params={{ playerId: String(r.player_id) }}
-                  className="flex min-w-0 flex-1 items-center hover:text-primary"
+                  className="tap-y relative flex min-w-0 flex-1 items-center hover:text-primary"
                 >
                   {who}
                 </Link>
@@ -557,22 +567,34 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
   });
   // UX-392: how it is played, from its regulation or its sheet; only the friendlies have nothing to say
   const format = useQuery({ ...competitionApi.format(competitionId), enabled: competitionPage });
+  // which tabs it has is known with these four: until then the bar and what is under it keep their place, two seconds at most, so no
+  // tab comes or goes under a finger (UX-488, as in a match)
+  const undecided = useHold(
+    competitionPage &&
+      (standings.isPending ||
+        reference.isPending ||
+        format.isPending ||
+        (availabilityOn && coverage.isPending)),
+    competitionId,
+  );
   useNamedTab(detail.data?.data.competition.name);
   if (!competitionPage)
     return (
       <Card className="p-4">
-        <EmptyState title={t("competitions.closed")} />
+        <EmptyState page title={t("competitions.closed")} />
       </Card>
     );
   if (detail.isPending) return <SkeletonCards count={3} />;
   if (detail.isError)
-    return (
-      <Card className={missing(detail.error) ? "p-4" : undefined}>
-        {missing(detail.error) ? (
-          <EmptyState title={t("competitions.missing")} />
-        ) : (
-          <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
-        )}
+    return missing(detail.error) ? (
+      <MissingPage
+        title={t("competitions.missing")}
+        to="/competitions"
+        list={t("competitions.directory.title")}
+      />
+    ) : (
+      <Card>
+        <ErrorState page error={detail.error} onRetry={() => void detail.refetch()} />
       </Card>
     );
   const c = detail.data.data.competition;
@@ -581,12 +603,14 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
   const hasLeaders =
     !!ref && ref.leaders.status === "ok" && ref.leaders.data.some((l) => l.rows.length > 0);
   // the computed tables are of leagues the provider gives a table of too: a cup with none opens on its matches (IA-508)
-  const hasTable = standings.isPending || !!standings.data?.data;
+  // a question that failed says nothing about the league: its tab stays, with what happened and a way to ask again (UX-443)
+  const unread = (q: { isError: boolean; error: unknown }) => q.isError && !missing(q.error);
+  const hasTable = standings.isPending || unread(standings) || !!standings.data?.data;
   const modules = competitionModules(availability, {
     table: hasTable,
     leaders: hasLeaders,
-    leadersPending: reference.isPending,
-    format: format.isPending || hasFormat(format.data?.data),
+    leadersPending: reference.isPending || unread(reference),
+    format: format.isPending || unread(format) || hasFormat(format.data?.data),
   });
   const tab = chosenTab(search.tab, modules.tabs);
   // a tournament of its own that is over has no season in play (Paraguay's Clausura): the one its data is of (UX-393)
@@ -603,40 +627,61 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
       data-tab={tab}
     >
       <EntityHeader kind="competition" name={c.name} logo={c.logo_url} facts={facts} />
-      {modules.level ? (
-        <div className="-mt-2 flex flex-wrap items-center gap-2">
-          <CoverageChip level={modules.level} label={modules.label ?? undefined} />
-        </div>
-      ) : null}
-      <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
-        <Segmented<CompetitionTab>
-          full={false}
-          className="min-w-max"
-          value={tab}
-          onChange={(v) => void navigate({ to: ".", search: { tab: v } as never, replace: true })}
-          label={t("competitions.tabsLabel")}
-          testId="competition-tabs"
-          options={modules.tabs.map((v) => ({ value: v, label: t(`competitions.tabs.${v}`) }))}
-        />
-      </div>
-      {modules.notOffered.length > 0 ? (
-        <NotOffered subjects={modules.notOffered.map((m) => t(`competitions.notOffered.${m}`))} />
-      ) : null}
-      {tab === "table" ? (
-        <TableTab id={competitionId} season={undefined} current={c.current_season} />
-      ) : tab === "leaders" && ref ? (
-        <LeadersTab reference={ref} />
-      ) : tab === "format" ? (
-        format.data?.data ? (
-          <FormatTab data={format.data.data} supercup={c.type === "supercup"} />
-        ) : (
-          <SkeletonCards count={2} />
-        )
-      ) : tab === "coverage" && availability ? (
-        <CoverageTab availability={availability} />
+      {undecided ? (
+        <>
+          {availabilityOn ? <SkeletonBlock className="-mt-2 h-6 w-44 rounded-full" /> : null}
+          <SkeletonBlock className="h-12 w-full max-w-md rounded-full" />
+          <SkeletonCards count={6} />
+        </>
       ) : (
-        <CalendarTab id={c.id} name={c.name} reference={ref} />
+        <>
+          {modules.level ? (
+            <div className="-mt-2 flex flex-wrap items-center gap-2">
+              <CoverageChip level={modules.level} label={modules.label ?? undefined} />
+            </div>
+          ) : null}
+          <div className="-mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
+            <Segmented<CompetitionTab>
+              full={false}
+              className="min-w-max"
+              value={tab}
+              onChange={(v) =>
+                void navigate({ to: ".", search: { tab: v } as never, replace: true })
+              }
+              label={t("competitions.tabsLabel")}
+              testId="competition-tabs"
+              options={modules.tabs.map((v) => ({ value: v, label: t(`competitions.tabs.${v}`) }))}
+            />
+          </div>
+          {modules.notOffered.length > 0 ? (
+            <NotOffered
+              subjects={modules.notOffered.map((m) => t(`competitions.notOffered.${m}`))}
+            />
+          ) : null}
+        </>
       )}
+      {/* there from the start, so what it asks for is asked at once */}
+      <div hidden={undecided}>
+        {tab === "table" ? (
+          <TableTab id={competitionId} season={undefined} current={c.current_season} />
+        ) : tab === "leaders" && ref ? (
+          <LeadersTab reference={ref} />
+        ) : tab === "format" ? (
+          format.data?.data ? (
+            <FormatTab data={format.data.data} supercup={c.type === "supercup"} />
+          ) : format.isError ? (
+            <Card>
+              <ErrorState error={format.error} onRetry={() => void format.refetch()} />
+            </Card>
+          ) : (
+            <SkeletonCards count={2} />
+          )
+        ) : tab === "coverage" && availability ? (
+          <CoverageTab availability={availability} />
+        ) : (
+          <CalendarTab id={c.id} name={c.name} reference={ref} />
+        )}
+      </div>
     </div>
   );
 }

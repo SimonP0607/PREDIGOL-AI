@@ -49,8 +49,8 @@ from typing import Any, Final
 import psycopg
 from psycopg.rows import dict_row
 
+from fbi.competitions.cup_phases import PHASE_ALL, cup_phases
 from fbi.coverage import levels
-from fbi.coverage.job import PHASE_ALL, cup_phases
 from fbi.market.eligibility import PARLAY_MIN_BOOKS, spec_for_key, verdict
 from fbi.market.in_force import book, implied, key_of, unify
 from fbi.market.rules import Rule, rule_for
@@ -441,7 +441,7 @@ def load(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime, rules:
     (``PUBLISHED_SQL``). None: as before.
 
     ``by_phase`` (``FBI_AVAILABILITY_PHASES``, PM-02-07): a cup match's blocks are graded by the cells of its own phase
-    (``fbi.coverage.job.cup_phases``), each datum falling back to ``todas`` where the phase has no cell."""
+    (``fbi.competitions.cup_phases``), each datum falling back to ``todas`` where the phase has no cell."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(FIXTURE_SQL, (fixture_id,))
         f = cur.fetchone()

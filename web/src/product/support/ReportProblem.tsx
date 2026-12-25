@@ -10,6 +10,7 @@ import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { v1, LiveApiError } from "@/lib/api/v1/client";
 import type { SupportCategory, SupportTicket } from "@/lib/api/v1/types_support";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -146,14 +147,14 @@ function ReportForm({ options, onClose }: { options: ReportOptions; onClose: () 
             type="button"
             onClick={() => go(`/help/messages/${done.id}`)}
             data-testid="report-see"
-            className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground"
+            className={buttonVariants({ variant: "primary" })}
           >
             {t("support.report.done.see")}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-11 items-center rounded-md border border-border-strong px-4 text-sm font-medium hover:bg-elevated"
+            className={buttonVariants({ variant: "secondary" })}
           >
             {t("support.report.close")}
           </button>
@@ -287,7 +288,7 @@ function ReportForm({ options, onClose }: { options: ReportOptions; onClose: () 
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex min-h-11 items-center rounded-md border border-border-strong px-4 text-sm font-medium hover:bg-elevated"
+          className={buttonVariants({ variant: "secondary" })}
         >
           {t("support.report.cancel")}
         </button>
@@ -295,7 +296,7 @@ function ReportForm({ options, onClose }: { options: ReportOptions; onClose: () 
           type="submit"
           disabled={!category || length === 0 || busy}
           data-testid="report-send"
-          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+          className={buttonVariants({ variant: "primary" })}
         >
           {busy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
           {busy ? t("support.report.sending") : t("support.report.send")}

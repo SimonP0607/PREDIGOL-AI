@@ -20,6 +20,7 @@ import type {
 } from "@/lib/api/v1/types_explanation";
 import type { NarrativeSectionKey, NarrativeSentence } from "@/lib/api/v1/types_reading";
 import { factText } from "@/product/reading/text";
+import { isUnknown } from "@/product/reading/unknown";
 import { failsInTen } from "@/product/match/intelligence";
 import { selectionLabel } from "@/product/shared/markets";
 import { factSubject, leaning, type FactSubject } from "./factSubject";
@@ -62,13 +63,6 @@ export function narrativeSentences(
 ): string[] {
   return told(e, keys).map((s) => s.text);
 }
-
-/**
- * A sentence of what PrediGol does not have, known by its reference: of the match («…no tiene noticias verificadas…», IA-533) or of a
- * side («…no tiene resultados recientes de Monsoon…», IA-532). It says how much is known: it is no reason for a selection, nor against.
- */
-const unknown = (s: NarrativeSentence): boolean =>
-  s.refs.some((r) => /^P:(?:missing|results\.(?:home|away))$/.test(r));
 
 /** Layer 2: the chronicle's two sides and head-to-head when there is one; otherwise the reading's facts. */
 export function contextLines(e: PickExplanation): string[] {
@@ -128,14 +122,14 @@ export function riskLines(e: PickExplanation): string[] {
     out.push(t("picks.why.risks.interval", { low: fmtPct(low, 0), high: fmtPct(high, 0) }));
   }
   const all = told(e, ["risks"]);
-  const risks = all.filter((s) => !unknown(s));
+  const risks = all.filter((s) => !isUnknown(s));
   const lines = risks.length
     ? risks.map((s) => s.text)
     : e.risks.flatMap((f) => {
         const text = factText(f);
         return text ? [text] : [];
       });
-  return [...out, ...lines, ...all.filter(unknown).map((s) => s.text)];
+  return [...out, ...lines, ...all.filter(isUnknown).map((s) => s.text)];
 }
 
 /**
@@ -231,7 +225,7 @@ export function cardReasonLists(
   const reason = serverReason(e);
   if (reason) add(why, { text: reason, subject: null });
   for (const s of told(e, ["home", "away", "h2h"])) {
-    if (!unknown(s) && !restsOnContrary(s.refs)) add(why, { text: s.text, subject: null });
+    if (!isUnknown(s) && !restsOnContrary(s.refs)) add(why, { text: s.text, subject: null });
   }
   // the facts in favour first, then the neutral ones (as the card's single reason does); never one that points against
   for (const f of facts) if (f.lean === "for") add(why, { text: f.text, subject: f.subject });
@@ -242,7 +236,7 @@ export function cardReasonLists(
     if (f.lean === "against") add(against, { text: f.text, subject: f.subject });
   }
   for (const s of told(e, ["risks"]))
-    if (!unknown(s)) add(against, { text: s.text, subject: null });
+    if (!isUnknown(s)) add(against, { text: s.text, subject: null });
   for (const f of e.risks) {
     const text = factText(f);
     if (text) add(against, { text, subject: factSubject(e, f) });
@@ -274,7 +268,7 @@ export function cardReasons(e: PickExplanation): {
   const restsOnContrary = (refs: readonly string[]) =>
     refs.some((r) => contraryRefs.some((c) => r === c || r.startsWith(`${c}.`)));
   const safe = told(e, ["home", "away", "h2h"]).find(
-    (s) => !unknown(s) && !restsOnContrary(s.refs),
+    (s) => !isUnknown(s) && !restsOnContrary(s.refs),
   );
   let why: CardReason | null = safe ? { text: safe.text, subject: null } : null;
   if (!why) {
@@ -289,7 +283,7 @@ export function cardReasons(e: PickExplanation): {
   }
   const bad = facts.find((f) => f.lean === "against");
   const contrary: CardReason | null = bad ? { text: bad.text, subject: bad.subject } : null;
-  const narrativeRisk = told(e, ["risks"]).filter((s) => !unknown(s));
+  const narrativeRisk = told(e, ["risks"]).filter((s) => !isUnknown(s));
   let against: CardReason | null = contrary
     ? contrary
     : narrativeRisk.length
@@ -309,7 +303,7 @@ export function cardReasons(e: PickExplanation): {
     if (n !== null) against = { text: t("match.analysis.risk.variance", { n }), subject: null };
   }
   const noneInFavour =
-    !why && (facts.length > 0 || told(e, ["home", "away", "h2h"]).some((x) => !unknown(x)));
+    !why && (facts.length > 0 || told(e, ["home", "away", "h2h"]).some((x) => !isUnknown(x)));
   return {
     why,
     against,

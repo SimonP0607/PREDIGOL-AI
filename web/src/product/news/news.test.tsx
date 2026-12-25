@@ -511,9 +511,18 @@ describe("what the section says", () => {
     expect(emptyText({ searched: "no", plan: "outside_coverage" })).not.toContain(
       "Buscamos el día del partido",
     );
-    expect(
-      emptyText({ searched: "no", plan: "scheduled", planned_from: "2026-12-03T05:05:00Z" }),
-    ).toContain("La búsqueda empieza el");
+    const planned = {
+      searched: "no",
+      plan: "scheduled",
+      planned_from: "2026-12-03T05:05:00Z",
+    } as const;
+    expect(emptyText(planned, Date.parse("2026-12-02T18:00:00Z"))).toContain(
+      "La búsqueda empieza el",
+    );
+    // the hour has passed and nothing has run yet: no start is announced for a time already gone
+    expect(emptyText(planned, Date.parse("2026-12-03T05:15:00Z"))).toBe(
+      "Aún no se ha buscado ninguna noticia de este partido. Buscamos el día del partido.",
+    );
     expect(emptyText({ searched: "no", plan: "kicked_off" })).toBe(
       "Este partido empezó sin que se buscaran noticias.",
     );

@@ -9,9 +9,12 @@
  *                   what the reader saved - then the reading as it was written BEFORE the match, labelled as such.
  *
  * Nothing here is rewritten in light of the result: what was said before the kick-off stays as it was said, with its hour.
+ *
+ * In «solo fútbol» or a pause it is the same Análisis without its markets and its picks (UX-456).
  */
 import { useId, type ReactNode } from "react";
 import { ReadingBlock } from "@/product/reading/ReadingBlock";
+import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { AnalysisBlock } from "./AnalysisBlock";
 import type { MatchCtx } from "./context";
@@ -63,16 +66,18 @@ function CompetitionContext({ ctx }: { ctx: MatchCtx }) {
 
 /** The reading written before the kick-off, and the markets PrediGol analysed then - as a reference once the match is on. */
 function PriorReading({ ctx }: { ctx: MatchCtx }) {
+  const noPrices = useNoPrices();
   return (
     <div className="space-y-4">
       <ReadingBlock ctx={ctx} />
       <MatchNeeds ctx={ctx} />
-      <AnalysisBlock ctx={ctx} variant="reference" />
+      {noPrices ? null : <AnalysisBlock ctx={ctx} variant="reference" />}
     </div>
   );
 }
 
 export function AnalysisTab({ ctx }: { ctx: MatchCtx }) {
+  const intro = useNoPrices() ? "afterIntroFootball" : "afterIntro";
   switch (ctx.phase) {
     case "scheduled":
       return (
@@ -108,7 +113,7 @@ export function AnalysisTab({ ctx }: { ctx: MatchCtx }) {
     case "awaiting":
       return (
         <div className="space-y-8" data-testid="analysis-tab" data-phase="after">
-          <Phase phase="after" subtitle={t("match.analysisTab.afterIntro")}>
+          <Phase phase="after" subtitle={t(`match.analysisTab.${intro}`)}>
             <PostmatchAnalysis ctx={ctx} />
           </Phase>
           <Phase phase="before" subtitle={t("match.analysisTab.priorBody")}>

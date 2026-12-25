@@ -8,6 +8,7 @@
  */
 import { useEffect, useState } from "react";
 import { Layers } from "lucide-react";
+import { Loading } from "@/components/system/Loading";
 import { t } from "@/lib/i18n";
 import { bringAhead, onDemand, whenIdle } from "@/lib/onDemand";
 import { cn } from "@/lib/utils";
@@ -25,11 +26,11 @@ import { useSlip } from "./slipContext";
 
 function Coming() {
   return (
-    <div className="flex-1 space-y-3 p-5" aria-busy="true" aria-label={t("common.loading")}>
+    <Loading className="flex-1 space-y-3 p-5">
       <SkeletonBlock className="h-24" />
       <SkeletonBlock className="h-24" />
       <SkeletonBlock className="h-48" />
-    </div>
+    </Loading>
   );
 }
 

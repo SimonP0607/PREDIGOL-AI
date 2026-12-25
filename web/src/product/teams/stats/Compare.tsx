@@ -4,7 +4,7 @@
  * their position, and volume against accuracy over the league's players. No single score, no «rating».
  */
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { live } from "@/lib/api/v1/queries";
 import { LiveApiError } from "@/lib/api/v1/client";
@@ -13,7 +13,10 @@ import type { StatsEntity, StatsScope, StatsContext } from "@/lib/api/v1/types_s
 import { useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { localFixed } from "@/lib/i18n/format";
-import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
+import { useCountryAliases } from "@/lib/i18n/useCountryAliases";
+import { useDebounced } from "@/lib/useDebounced";
+import { countryLabel } from "@/product/matches/country";
+import { Card, EmptyState, ErrorState, LoadingBlock, SkeletonCards } from "@/product/shared/States";
 import { EvidenceChart } from "@/components/analytics/EvidenceChart";
 import { READER_REVIEW } from "@/components/analytics/readerReview";
 import { ChartCard, ChipChoice } from "@/components/analytics/stats/ChartCard";
@@ -40,18 +43,29 @@ function Picker({
   label: string;
   onPick: (id: number) => void;
 }) {
-  const [term, setTerm] = useState("");
-  const teams = useQuery({
-    ...live.teamSearch(term),
-    enabled: kind === "teams" && term.length >= 2,
-  });
+  const [typed, setTyped] = useState("");
+  const term = useDebounced(typed.trim());
+  const asked = term.length >= 2;
+  const teams = useQuery({ ...live.teamSearch(term), enabled: kind === "teams" && asked });
+  // «Bélgica» also asks for «Belgium», as in Equipos (AP-B02): a national team is found by the name it is shown with (UX-473)
+  const { aliases, merge } = useCountryAliases(term, kind === "teams" && asked);
+  const aliased = useQueries({ queries: aliases.map((a) => live.teamSearch(a)) });
   const players = useQuery({
     ...live.players({ q: term }),
-    enabled: kind === "players" && term.length >= 2,
+    enabled: kind === "players" && asked,
   });
+  const search = kind === "teams" ? teams : players;
   const items =
     kind === "teams"
-      ? (teams.data?.data ?? []).map((x) => ({ id: x.id, name: x.name, sub: x.country }))
+      ? merge(
+          teams.data?.data ?? [],
+          aliased.map((a) => a.data?.data ?? []),
+          aliases,
+        ).map((x) => ({
+          id: x.id,
+          name: x.name,
+          sub: countryLabel(x.country, null),
+        }))
       : (players.data?.data ?? []).map((x) => ({ id: x.id, name: x.name, sub: x.team }));
   return (
     <div className="space-y-2">
@@ -59,13 +73,23 @@ function Picker({
         {label}
         <input
           type="search"
-          value={term}
-          onChange={(e) => setTerm(e.target.value)}
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
           className="mt-1 block min-h-11 w-full rounded-xl border border-border bg-elevated px-3 text-sm text-foreground"
           placeholder={kind === "teams" ? t("stats.compareSearch") : t("stats.compareSearchPlayer")}
         />
       </label>
-      {items.length ? (
+      {!asked ? null : search.isPending ? (
+        <LoadingBlock className="h-11 rounded-xl" />
+      ) : search.isError ? (
+        <ErrorState error={search.error} onRetry={() => void search.refetch()} className="py-3" />
+      ) : items.length === 0 && aliased.some((a) => a.isPending) ? (
+        <LoadingBlock className="h-11 rounded-xl" />
+      ) : items.length === 0 ? (
+        <p role="status" className="text-sm text-muted-foreground" data-testid="compare-none">
+          {t("nav.search.none", { q: term })}
+        </p>
+      ) : (
         <ul className="max-h-64 overflow-y-auto rounded-xl border border-border">
           {items.slice(0, 12).map((x) => (
             <li key={x.id}>
@@ -80,7 +104,7 @@ function Picker({
             </li>
           ))}
         </ul>
-      ) : null}
+      )}
     </div>
   );
 }
@@ -287,7 +311,7 @@ export function ComparePage({
   if (!open)
     return (
       <Card className="p-4">
-        <EmptyState title={t("stats.closed")} />
+        <EmptyState page title={t("stats.closed")} />
       </Card>
     );
   return (

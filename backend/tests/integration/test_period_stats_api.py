@@ -1,5 +1,5 @@
 """PM-10-03 over the real application: a match's statistics by half answer 404 while ``FBI_MATCH_HALVES`` is off; on, only the statistics
-the competition has built (>= 90 % of >= 5 matches asked) are in the answer, a figure the provider did not send is null, and a match
+the competition has built in that season (>= 90 % of >= 5 matches asked) are in the answer, a figure the provider did not send is null, and a match
 without halves or a competition without a decision says why instead of drawing a zero."""
 
 from __future__ import annotations
@@ -101,3 +101,73 @@ def test_a_match_without_halves_and_a_competition_without_a_decision_say_why(db:
     young = client(db).get(ROUTE.format(f=fixtures[5])).json()
     assert young["status"] == "not_available" and young["reason"] == "sin_estadisticas_por_mitad" and young["data"]["built"] == []
     assert client(db).get(ROUTE.format(f=999_999_999)).status_code == 404
+
+
+def test_the_season_of_the_match_decides_and_the_one_before_while_it_has_fewer_than_five(db: psycopg.Connection, seed: Seed,
+                                                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    """BE-143: the 12 matches of an old season without halves left the whole competition (and this season's 6 of 6) without them."""
+    monkeypatch.setenv("FBI_MATCH_HALVES", "1")
+    clear_cache()
+    row = db.execute("SELECT competition_id, season FROM core.competition_seasons WHERE id = %s", (seed.season_id,)).fetchone()
+    assert row is not None
+
+    def other(year: int) -> int:
+        made = db.execute("INSERT INTO core.competition_seasons (competition_id, season) VALUES (%s, %s) RETURNING id", (row[0], year)).fetchone()
+        assert made is not None
+        return int(made[0])
+
+    old, new = other(int(row[1]) - 3), other(int(row[1]) + 1)
+    bare = [make_fixture(db, seed, old, n) for n in range(100, 112)]
+    for fid in bare:
+        db.execute("INSERT INTO core.fixture_period_asks (fixture_id, channel, asked_at, outcome, filled, sums_ok, sums_off) "
+                   "VALUES (%s, 'backfill', %s, 'empty', '{}', '{}', '{}')", (fid, NOW))
+    mine = [make_fixture(db, seed, seed.season_id, n) for n in range(1, 7)]
+    for fid in mine:
+        ask(db, fid, ["corners", "shots"])
+    halves(db, seed, mine[0])
+    body = client(db).get(ROUTE.format(f=mine[0])).json()
+    assert body["status"] == "ok" and body["data"]["built"] == ["shots", "corners"] and body["data"]["asked"] == 6
+    was = client(db).get(ROUTE.format(f=bare[0])).json()
+    assert was["reason"] == "sin_estadisticas_por_mitad" and was["data"]["asked"] == 12, "the season that has none still says so"
+    opening = make_fixture(db, seed, new, 200)
+    ask(db, opening, ["corners", "shots"])
+    halves(db, seed, opening)
+    clear_cache()
+    first = client(db).get(ROUTE.format(f=opening)).json()
+    assert first["status"] == "ok" and first["data"]["built"] == ["shots", "corners"], "one asked: the season before decides"
+
+
+def test_the_phase_of_a_cup_decides_where_its_season_builds_nothing(db: psycopg.Connection, seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
+    """BE-149, the Champions League of 2025: 226 of 256 with the halves, 88 %, and nothing was shown of the 189 matches from its league phase to its
+    final, all of them with their halves. The qualifying rounds still show nothing, and the next season's first matches go by the same phase."""
+    monkeypatch.setenv("FBI_MATCH_HALVES", "1")
+    clear_cache()
+    row = db.execute("SELECT competition_id, season FROM core.competition_seasons WHERE id = %s", (seed.season_id,)).fetchone()
+    made = None if row is None else db.execute("INSERT INTO core.competition_seasons (competition_id, season) VALUES (%s, %s) RETURNING id",
+                                               (row[0], int(row[1]) + 1)).fetchone()
+    assert made is not None
+
+    def cup(season_id: int, label: str, ns: range) -> list[int]:
+        fids = [make_fixture(db, seed, season_id, n) for n in ns]
+        db.execute("UPDATE core.fixtures SET round = %s WHERE id = ANY(%s)", (label, fids))
+        return fids
+
+    before, stage = cup(seed.season_id, "2nd Qualifying Round", range(60, 66)), cup(seed.season_id, "League Stage - 1", range(1, 21))
+    db.execute("UPDATE core.fixtures SET round = NULL WHERE id = %s", (seed.fixture_id,))
+    for fid in before:
+        ask(db, fid, [])
+    for fid in stage:
+        ask(db, fid, ["corners", "shots"])
+    for fid in (before[0], stage[0]):
+        halves(db, seed, fid)
+    shown = client(db).get(ROUTE.format(f=stage[0])).json()
+    assert shown["status"] == "ok" and shown["data"]["built"] == ["shots", "corners"] and shown["data"]["asked"] == 20
+    hidden = client(db).get(ROUTE.format(f=before[0])).json()
+    assert hidden["reason"] == "sin_estadisticas_por_mitad" and hidden["data"]["built"] == [] and hidden["data"]["asked"] == 26
+    assert client(db).get(ROUTE.format(f=seed.fixture_id)).json()["reason"] == "sin_estadisticas_por_mitad", "a label nobody reads has no phase"
+    cup(int(made[0]), "1st Qualifying Round", range(-20, -18))
+    opening = cup(int(made[0]), "League Stage - 1", range(-40, -38))[0]
+    halves(db, seed, opening)
+    clear_cache()
+    first = client(db).get(ROUTE.format(f=opening)).json()
+    assert first["status"] == "ok" and first["data"]["asked"] == 20, "nothing asked of its own season yet: the same phase of the one before"

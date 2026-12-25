@@ -336,7 +336,7 @@ def test_the_options_every_followed_league_and_the_teams_by_name_without_accents
         assert names(reader.get("/api/v1/me/favorites/options", params={"q": q}).json()["teams"]) == [
             "Atlético Nacional"], q
     assert reader.get("/api/v1/me/favorites/options", params={"q": "a"}).json()["teams"] == [], "two letters or more"
-    for q in ("%%", "__"):  # no wildcard of a search
+    for q in ("%%", "__", "..", "- "):  # no wildcard of a search, nor a text without a letter
         assert reader.get("/api/v1/me/favorites/options", params={"q": q}).json()["teams"] == [], q
     medellin = reader.get("/api/v1/me/favorites/options", params={"q": "medellin"}).json()["teams"]
     assert names(medellin) == ["Medellín"], "a team that plays later in a followed league is found too"

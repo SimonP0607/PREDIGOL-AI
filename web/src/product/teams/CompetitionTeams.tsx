@@ -11,7 +11,7 @@ import { TeamName } from "@/components/football/Logos";
 import { live } from "@/lib/api/v1/queries";
 import type { CompetitionSummary, TeamSummary } from "@/lib/api/v1/types";
 import { t } from "@/lib/i18n";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/product/shared/States";
 import { isNation, teamLabel } from "./model";
 
 /** Crest and name, 2 to 6 columns by the width of the card (a container query, not the screen's). */
@@ -46,7 +46,7 @@ export function TeamGrid({ teams }: { teams: readonly TeamSummary[] }) {
 
 function LeagueTeams({ id }: { id: number }) {
   const teams = useQuery(live.competitionTeams(id));
-  if (teams.isPending) return <Skeleton className="h-16 w-full" />;
+  if (teams.isPending) return <LoadingBlock className="h-16" />;
   if (teams.isError)
     return (
       <p className="text-sm text-muted-foreground" role="status">
@@ -102,7 +102,7 @@ export function LeagueRow({
                 to="/competitions/$competitionId"
                 params={{ competitionId: String(competition.id) }}
                 data-testid="league-table-link"
-                className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+                className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-primary hover:underline pointer-coarse:min-h-11"
               >
                 {t("profiles.teams.leagueTable")}
                 <ChevronRight aria-hidden className="h-4 w-4" />

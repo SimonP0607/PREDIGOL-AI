@@ -1,5 +1,9 @@
 # IA-151 · Historial de bajas en «Bajas del partido» e Intelligence, sin detalle médico: diseño y consulta DM-08
 
+> **Al día, 24-dic-2026 (BE-141).** El dueño decidió el 21-dic-2026 que la lesión y el motivo de una baja se muestran («ES LEGAL Y SE PUEDE
+> MOSTRAR», UX-342), y eso quitó la espera de este documento. Lo construido y lo que queda está en el §7. Lo que sigue es el diseño del
+> 20-nov-2026, tal como se escribió.
+
 Plan Maestro PM, tarea **PM-05-06** (OP-12). **Estado: pendiente del dueño — consulta al abogado DM-08** («Ley 1581: fichas de
 árbitros y datos de bajas»), que no consta hecha. **Este documento no construye nada**: ningún código, contrato, tabla, pantalla ni
 interruptor procesa ni muestra datos de salud por esta tarea. Es el diseño de lo que se construiría si el abogado lo permite y las
@@ -104,3 +108,26 @@ Solo el proveedor ya contratado (`/injuries`, `/sidelined`, 0 peticiones nuevas:
 3. Si la respuesta pide corregir lo del §2, se abre una tarea aparte con las sesiones dueñas de esas zonas.
 
 **Vuelta atrás:** no hay nada que revertir; es un documento.
+
+## 7. Lo construido (BE-141, 24-dic-2026)
+
+La lista de bajas del partido dice, debajo de cada jugador, **desde cuándo no juega con su equipo**: «Sin jugar desde el 3 nov (4 partidos)».
+
+* **De dónde sale.** De los partidos de su equipo que seguimos, no del parte: se cuentan hacia atrás desde este partido hasta uno que jugó
+  (`fbi.api.services.idle_spells`, `idle-v1`). «Jugó» es lo mismo que en su ficha (`player_appearances`, UX-379). Sin peticiones nuevas, sin
+  tablas, sin migración y sin interruptor: es un campo más de `GET /api/v1/matches/{id}/center` (`absences[].idle`).
+* **Por qué no del parte.** El proveedor deja abiertos periodos viejos (UX-343). Medido en producción el 24-dic en las bajas de los siete
+  días siguientes: de 159 con una fecha nuestra, el periodo más nuevo del parte empezaba en 35 antes de un partido que el jugador sí jugó, y
+  otras 13 no tenían periodo.
+* **Habla de partidos, no de salud.** Pudo ser suplente antes de estar de baja, así que nadie sale «lesionado desde» un día.
+* **Lo que no se sabe no se cuenta.** Un partido sin hoja de jugadores ni alineación va aparte (`unknown`); con uno en medio, la página dice
+  solo «Último partido que consta: 9 may». Y si no hay nada seguro, no dice nada.
+
+| Lo que mide el diseño (§3.1) | Estado |
+| --- | --- |
+| `fuera_desde` y `partidos_sin_jugar` | hecho, contado en nuestros partidos |
+| `tipo` y motivo | ya se mostraban (UX-342), con la decisión del dueño del 21-dic |
+| `fuente` y `conocido_desde` | ya se mostraban, debajo de la lista |
+| `ausencias_temporada` | no se hizo: la línea ya dice cuántos partidos ha jugado de los de su equipo (UX-384) |
+| «Reapareció tras N días» | no se hizo: sería un dato de una ficha, no de la lista de bajas |
+| El paquete de Intelligence | es zona de Intelligence: puede leer la misma función cuando la quiera |

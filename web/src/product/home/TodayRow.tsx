@@ -135,7 +135,7 @@ export function TodayRow({
       {...(tab ? { hash: tab } : {})}
       data-testid="today-row"
       data-fixture={m.fixture_id}
-      className="flex h-full items-start gap-3 px-4 py-3 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none sm:px-5"
+      className="flex h-full items-start gap-3 px-4 py-3 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none max-[299px]:gap-2 max-[299px]:px-3 sm:px-5"
     >
       <div className="w-12 shrink-0 pt-0.5">
         <When m={m} now={now} />

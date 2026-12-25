@@ -17,7 +17,7 @@
   },
   "parlayStatus": {
     "BUILDING": "Being built",
-    "READY": "Ready",
+    "READY": "Pending",
     "ACTIVE": "In play",
     "WON": "Won",
     "LOST": "Lost",
@@ -57,10 +57,13 @@
     "count": "{count} of 5",
     "partial_one": "Only {count} selection met the criteria today. We never pad the list.",
     "partial_other": "Only {count} selections met the criteria today. We never pad the list.",
+    "partialPast_one": "Only {count} selection met the criteria that day. We never pad the list.",
+    "partialPast_other": "Only {count} selections met the criteria that day. We never pad the list.",
     "emptyBody": "PrediGol only publishes a pick when it finds real value; if it does not, the day stays without picks.",
     "list": "Picks of the day",
     "reason": {
       "no_qualified_picks": "No PrediGol picks today",
+      "no_qualified_picks_past": "No PrediGol picks that day",
       "no_shadow_picks": "No evaluation records for this day"
     },
     "previous": "Previous day",
@@ -135,6 +138,8 @@
     "empty": "Your parlay is empty",
     "name": "Name (optional)",
     "namePlaceholder": "My parlay",
+    "keepOne": "Save to My picks",
+    "keepOneHelp": "Two or more selections make a parlay.",
     "save": "Save parlay",
     "saving": "Saving…",
     "clear": "Clear",
@@ -142,9 +147,7 @@
     "remove": "Remove",
     "removeLeg": "Remove from parlay: {selection} · {match}",
     "openMatch": "Open match",
-    "openMatchLabel": "Open the match {match}",
     "viewAnalysis": "View analysis",
-    "viewAnalysisLabel": "View the analysis of {match}",
     "priceAt": "Odds from {when}",
     "legProbability": "PrediGol",
     "legProbabilityHelp": "PrediGol's probability for this selection",
@@ -160,6 +163,7 @@
       "title": "Your parlay in numbers",
       "estimated": "Estimated probability",
       "estimatedServer": "PrediGol's estimate, adjusted for dependence between selections.",
+      "estimatedMarket": "Uses the market's where PrediGol's is missing, adjusted for dependence between selections.",
       "estimatedProvisional": "Provisional: product of PrediGol's probabilities, not yet adjusted.",
       "estimatedIndependent": "Product of PrediGol's probabilities: the selections are independent.",
       "estimatedWaiting": "Waiting for the dependence adjustment.",
@@ -253,7 +257,9 @@
       "pendingCount_other": "{count} pending",
       "nonePending": "Nothing pending",
       "totalWord_one": "pick",
-      "totalWord_other": "picks"
+      "totalWord_other": "picks",
+      "totalParlays_one": "parlay",
+      "totalParlays_other": "parlays"
     },
     "picks": {
       "title": "Saved picks",
@@ -307,6 +313,7 @@
       "export": "Download CSV",
       "progress": "{won} of {total}",
       "lostNote": "It got {won} of {total} right. In a parlay, a single lost selection loses it all.",
+      "lostEarly": "It missed {lost} of {total}. In a parlay, a single lost selection loses it all.",
       "month": "Last 30 days",
       "settledWord_one": "settled",
       "settledWord_other": "settled",
@@ -519,21 +526,6 @@
     "chartsFrom": "The charts appear with {min} settled",
     "ofMin": "{n} of {min}",
     "whySample": "With fewer picks, a few lucky days would look like a trend."
-  },
-  "funnel": {
-    "label": "How a pick of the day gets here",
-    "steps": {
-      "data": "Valid data",
-      "market": "Market",
-      "model": "Model",
-      "calibration": "Calibration",
-      "value": "Value",
-      "risk": "Risk (odds ≤ {max})",
-      "context": "PrediGol Intelligence (day's pass and news)",
-      "selection": "Selection (max 5)"
-    },
-    "help": "Each step is a filter: if no pick passes them all, the day has fewer or none. The picks of the day are chosen once PrediGol Intelligence has read the day: its pass of each match, with a news search.",
-    "method": "See the methodology"
   },
   "roiSample_one": "over {n} settled",
   "roiSample_other": "over {n} settled",

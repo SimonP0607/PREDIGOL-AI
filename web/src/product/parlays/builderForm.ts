@@ -5,9 +5,16 @@
  * The filters only narrow what PrediGol's own parlay rule chooses from (the server, fbi.parlays.builder): they can
  * leave a parlay out, never let in a selection that does not pass the rule.
  */
-import type { BuilderLeg, BuilderQuery, BuildReason } from "@/lib/api/v1/types_builder";
+import type {
+  BuilderLeg,
+  BuilderOption,
+  BuilderQuery,
+  BuildReason,
+} from "@/lib/api/v1/types_builder";
+import { holds } from "@/lib/fold";
 import type { TermKey } from "@/lib/glossary";
 import type { MarketKey } from "@/lib/api/v1/types_records";
+import { countryLabel } from "@/product/matches/country";
 import { normLine, selectionKey, type SlipLeg } from "@/product/records/model";
 
 export const BUILDER_HOURS: readonly number[] = [6, 12, 24, 48, 72];
@@ -98,6 +105,16 @@ export function withLegs(f: BuilderForm, which: "min" | "max", n: number): Build
 /** Toggle one item of a multi-choice filter (none chosen means all). */
 export function toggled<T>(items: readonly T[], item: T): T[] {
   return items.includes(item) ? items.filter((x) => x !== item) : [...items, item];
+}
+
+/** The competitions that answer what was typed: their name or their country, as it is stored («Spain») or in the reader's words («españa»). */
+export function competitionsLike(
+  options: readonly BuilderOption[],
+  typed: string,
+): BuilderOption[] {
+  return options.filter(({ competition: c }) =>
+    holds(`${c.name} ${c.country ?? ""} ${countryLabel(c.country, null) ?? ""}`, typed),
+  );
 }
 
 /** The answer's legs as "Mi parlay" holds them: the user can change them there before saving. */

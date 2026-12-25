@@ -91,7 +91,6 @@
       "match": "Match",
       "shots": "Shots",
       "onTarget": "On target",
-      "source": "Source",
       "none": "No match of this team has team statistics yet."
     }
   },

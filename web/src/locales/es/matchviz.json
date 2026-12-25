@@ -1,8 +1,5 @@
 {
-  "source": {
-    "api_football": "estadísticas del partido",
-    "football_data": "estadísticas del partido"
-  },
+  "source": "estadísticas del partido",
   "table": {
     "show": "Ver como tabla",
     "datum": "Dato"

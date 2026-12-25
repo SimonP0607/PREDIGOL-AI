@@ -14,6 +14,16 @@ reviews:
     read: "Las actas oficiales de los cuartos del 23 de diciembre (partidos 81 a 84): si dicen prórroga y penales, como las 80 anteriores, escribirlo en los cuartos del reglamento; y mirar si la JFA dice lo mismo de las semifinales (27 de diciembre) y de la final (1 de enero)."
     known: "Las 80 actas de las cuatro primeras rondas dan 90 minutos, prórroga de 30 y penales; ningún documento dice qué decide un empate de los cuartos en adelante (JFA, leído el 22-dic-2026)."
     where: ["https://www.jfa.jp/match/emperorscup_2026/schedule_result/"]
+    done: 2026-12-24
+    result: "Las cuatro actas de cuartos (m81.pdf a m84.pdf) dan 90 minutos, prórroga de 30 y penales: escrito en los cuartos del reglamento (versión 2). Ninguno llegó a la prórroga. De las semifinales y la final la JFA no dice nada en lo leído: siguen sin regla, con lectura nueva para el 28 de diciembre."
+  - id: copa-emperador-2026-finales
+    since: 2026-12-28
+    before: 2027-01-01
+    leagues: [102]
+    title: "Copa del Emperador de Japón: actas de las semifinales"
+    read: "Las actas oficiales de las semifinales del 27 de diciembre (partidos 85 y 86, m85.pdf y m86.pdf): si dicen prórroga y penales, como las 84 anteriores, escribirlo en las semifinales del reglamento; la final (1 de enero, partido 87) solo cuando su acta o la JFA lo digan."
+    known: "Las 84 actas, hasta cuartos, dan 90 minutos, prórroga de 30 y penales; ningún documento dice qué decide un empate en semifinales o en la final (JFA, leído el 24-dic-2026). Las páginas de la JFA no cargaron ese día desde el lector; las actas en PDF, sí."
+    where: ["https://www.jfa.jp/match/emperorscup_2026/schedule_result/pdf/m85.pdf", "https://www.jfa.jp/match/emperorscup_2026/schedule_result/pdf/m86.pdf"]
   - id: copas-enero-2027
     since: 2026-12-29
     before: 2027-01-04

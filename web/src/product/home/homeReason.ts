@@ -3,7 +3,7 @@
  * (``HomeReason``) and the words are here, in the reader's language. A reason this client does not know, or one missing a value
  * its sentence needs, says nothing: no line is better than a wrong one.
  */
-import { hasKey, t } from "@/lib/i18n";
+import { getLocale, hasKey, t } from "@/lib/i18n";
 import type { HomeReason } from "@/lib/api/v1/types_product";
 import { placeWords } from "@/product/reading/places";
 
@@ -31,9 +31,31 @@ function pressureText(
 ): string | null {
   const key = `home.reason.pressure.${pressure ?? ""}`;
   if (!team || !pressure || !hasKey(key)) return null;
-  const words =
-    pressure === "europe" || pressure === "promotion" ? placeWords(place, pressure) : null;
-  return words ? t("home.reason.pressurePlace", { team, place: words.the }) : t(key, { team });
+  const words = wordsOf(pressure, place);
+  return words ? t("home.reason.pressurePlace", { team, place: words }) : t(key, { team });
+}
+
+/** The place a side fights for, in words; null when the general words of its pressure say it. */
+function wordsOf(pressure: string, place: string | null): string | null {
+  return pressure === "europe" || pressure === "promotion"
+    ? (placeWords(place, pressure)?.the ?? null)
+    : null;
+}
+
+/**
+ * Both sides for the same: «Pattani y Chonburi FC pelean por no descender», said once and not «Pattani pelea por no descender y Chonburi
+ * FC pelea por no descender» (UX-425). Null when each plays for something of its own. The language's list writes «e Independiente».
+ */
+function pressureOfBoth(p: Params): string | null {
+  const [team, other] = [text(p, "team"), text(p, "other_team")];
+  const pressure = text(p, "pressure");
+  if (!team || !other || !pressure || pressure !== text(p, "other_pressure")) return null;
+  const words = wordsOf(pressure, text(p, "place"));
+  if (words !== wordsOf(pressure, text(p, "other_place"))) return null;
+  const teams = new Intl.ListFormat(getLocale(), { type: "conjunction" }).format([team, other]);
+  if (words) return t("home.reason.pressurePlaceBoth", { teams, place: words });
+  const key = `home.reason.pressureBoth.${pressure}`;
+  return hasKey(key) ? t(key, { teams }) : null;
 }
 
 export function reasonText(reason: HomeReason): string | null {
@@ -72,6 +94,8 @@ export function reasonText(reason: HomeReason): string | null {
         const key = `home.reason.state.${state}`;
         return hasKey(key) ? `${first} ${t(key)}.` : `${first}.`;
       }
+      const both = pressureOfBoth(p);
+      if (both !== null) return `${both}.`;
       const other = pressureText(
         text(p, "other_team"),
         text(p, "other_pressure"),

@@ -267,19 +267,19 @@ def test_nothing_is_decided_without_a_rule_that_says_it() -> None:
 
 
 @pytest.mark.parametrize(("x", "es", "en"), [
-    (of(40, 2026, "Final"), "Hull y Derby se enfrentan en la final del playoff de ascenso de Championship, a partido único.",
+    (of(40, 2026, "Final"), "Hull y Derby se enfrentan en la final del playoff de ascenso de la Championship, a partido único.",
      "Hull and Derby meet in the final of the promotion play-offs of Championship, a single-match tie."),
     (of(78, 2026, "Final", kind="first_leg", competition="Bundesliga"),
      "Hull recibe a Derby en la ida del playoff por una plaza en la Bundesliga.",
      "Hull hosts Derby in the first leg of the play-off for a place in the Bundesliga."),
-    (of(824, 2027, "Round of 32", competition="Emir Cup"), "Hull recibe a Derby en la ronda preliminar de Emir Cup, a partido único.",
+    (of(824, 2027, "Round of 32", competition="Emir Cup"), "Hull recibe a Derby en la ronda preliminar de la Emir Cup, a partido único.",
      "Hull hosts Derby in the preliminary round of Emir Cup, a single-match tie."),
     (of(240, 2026, "Final", kind="second_leg", competition="Primera B"),
-     "Hull recibe a Derby en la vuelta de la final del Clausura de Primera B.",
+     "Hull recibe a Derby en la vuelta de la final del Clausura de la Primera B.",
      "Hull hosts Derby in the second leg of the Clausura final of Primera B."),
-    (of(72, 2026, "Final", kind="second_leg", competition="Serie B"), "Hull recibe a Derby en la vuelta de una eliminatoria de Serie B.",
+    (of(72, 2026, "Final", kind="second_leg", competition="Serie B"), "Hull recibe a Derby en la vuelta de una eliminatoria de la Serie B.",
      "Hull hosts Derby in the second leg of a tie of Serie B."),
-    (of(72, 2026, "Final", competition="Serie B"), "Hull y Derby se enfrentan en Serie B, a partido único.",
+    (of(72, 2026, "Final", competition="Serie B"), "Hull y Derby se enfrentan en la Serie B, a partido único.",
      "Hull and Derby meet in Serie B, a single-match tie."),
 ])
 def test_the_basic_chronicles_first_sentence(x: un.NarrativeInput, es: str, en: str) -> None:

@@ -11,7 +11,7 @@ import { Bell, CalendarClock, CheckCheck, ListChecks, ShieldCheck, Trophy } from
 import { buttonVariants } from "@/components/ui/button";
 import { v1 } from "@/lib/api/v1/client";
 import type { InboxCategory, InboxFilter, InboxItem } from "@/lib/api/v1/types_inbox";
-import { useAuth } from "@/lib/auth/AuthProvider";
+import { useAuth, useNoPrices } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { formatRelative } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -53,8 +53,13 @@ function Notice({ item, onOpen }: { item: InboxItem; onOpen: (id: number) => voi
           <Icon className="h-[1.125rem] w-[1.125rem]" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="flex items-baseline justify-between gap-3">
-            <span className={cn("text-sm", item.read ? "font-medium" : "font-semibold")}>
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span
+              className={cn(
+                "min-w-0 flex-1 basis-28 break-words text-sm",
+                item.read ? "font-medium" : "font-semibold",
+              )}
+            >
               {item.title}
             </span>
             <span className="numeric shrink-0 text-xs text-muted-foreground">
@@ -79,6 +84,8 @@ function Notice({ item, onOpen }: { item: InboxItem; onOpen: (id: number) => voi
 
 export function InboxPage() {
   const open = useAuth().user?.inbox === true;
+  // «solo fútbol» or a pause (PM-14-07): the API leaves out the notices about picks, and this their chip
+  const noPrices = useNoPrices();
   const qc = useQueryClient();
   const [filter, setFilter] = useState<InboxFilter>("all");
   const [busy, setBusy] = useState(false);
@@ -120,7 +127,7 @@ export function InboxPage() {
               className="scroll-strip -mx-1 flex min-w-0 gap-2 px-1 py-1"
               data-testid="inbox-filters"
             >
-              {FILTERS.map((f) => (
+              {FILTERS.filter((f) => !(noPrices && f === "picks")).map((f) => (
                 <button
                   key={f}
                   type="button"
@@ -148,7 +155,8 @@ export function InboxPage() {
                   void markRead().finally(() => setBusy(false));
                 }}
                 data-testid="inbox-read-all"
-                className={buttonVariants({ variant: "text", size: "sm" })}
+                // on a phone it has its own line: its words start where the page's do
+                className={cn(buttonVariants({ variant: "text", size: "sm" }), "max-sm:-ml-3.5")}
               >
                 <CheckCheck aria-hidden />
                 {t("push.inbox.readAll")}

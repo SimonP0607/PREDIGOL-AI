@@ -150,7 +150,9 @@ function ConfirmationLegend() {
             <dt className="w-36 shrink-0">
               <LevelChip level={l} />
             </dt>
-            <dd className="min-w-0 flex-1 text-sm text-muted-foreground">{levelHelp(l)}</dd>
+            <dd className="min-w-0 flex-1 text-sm text-muted-foreground max-[339px]:basis-full">
+              {levelHelp(l)}
+            </dd>
           </div>
         ))}
       </dl>

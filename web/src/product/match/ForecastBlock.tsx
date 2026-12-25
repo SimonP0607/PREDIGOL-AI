@@ -20,7 +20,7 @@ import { t } from "@/lib/i18n";
 import { formatOdds, fmtPct, fmtSignedPct, toNumber } from "@/lib/i18n/format";
 import { formatRelative } from "@/lib/time";
 import { live } from "@/lib/api/v1/queries";
-import { useMatchVizSwitches, usePreviewParam } from "@/lib/auth/AuthProvider";
+import { useMatchVizSwitches, useNoPrices, usePreviewParam } from "@/lib/auth/AuthProvider";
 import { track } from "@/lib/track";
 import type { Section } from "@/lib/api/v1/types";
 import type {
@@ -43,7 +43,7 @@ import { ShadowBadge } from "@/product/shared/Bits";
 import { ExplainSteps } from "@/product/shared/ExplainLayers";
 import { FamilyReaderBlock } from "./FamilyReaderBlock";
 import { readerGroups } from "./familyReaderModel";
-import { ErrorState, SkeletonBlock } from "@/product/shared/States";
+import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import {
   FORECAST_ID,
@@ -490,6 +490,7 @@ export function ForecastView({
   icons?: boolean;
 }) {
   const titleId = useId();
+  const noPrices = useNoPrices();
   const screen = forecastScreen(load, preview);
   if (screen.kind === "nothing") return null;
   const sides: Sides = { home, away };
@@ -523,7 +524,7 @@ export function ForecastView({
         {preview ? <ShadowBadge compact /> : null}
       </header>
       <div className="space-y-3 px-4 pb-4 pt-3">
-        {screen.kind === "loading" ? <SkeletonBlock className="h-40" /> : null}
+        {screen.kind === "loading" ? <LoadingBlock className="h-40" /> : null}
         {screen.kind === "error" ? (
           <ErrorState error={screen.error} onRetry={screen.retry} className="py-5" />
         ) : null}
@@ -562,8 +563,9 @@ export function ForecastView({
             </div>
             <FamilyReaderBlock groups={families} sides={sides} />
             {/* forecast ≠ value ≠ pick (plan UX, A3): the three answers told apart, as three numbered tiles (plan
-                maestro UX/UI 2026, sheets P03 and P11); each word opens its definition */}
-            <ExplainSteps className="mt-1" />
+                maestro UX/UI 2026, sheets P03 and P11); each word opens its definition. Not in «solo fútbol» (PM-14-07):
+                two of the three are the price and the pick */}
+            {noPrices ? null : <ExplainSteps className="mt-1" />}
           </>
         ) : null}
         {preview && data ? <AdminDetails data={data} sides={sides} /> : null}

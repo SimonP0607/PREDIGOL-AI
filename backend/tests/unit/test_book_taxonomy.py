@@ -20,7 +20,7 @@ import pytest
 from fbi.odds import book_taxonomy as tax
 from fbi.odds.book_parse import check_book, read_value
 from fbi.odds.quote_extract import EXTRACTOR_VERSION
-from fbi.odds.quote_parse import parse_odds, parse_selection
+from fbi.odds.quote_parse import parse_odds, parse_selection, reads_line
 from fbi.odds.quote_taxonomy import TAXONOMY_VERSION, extracted_specs, same_name, spec_for
 
 ANSWERS = Path(__file__).parents[1] / "fixtures" / "odds_book" / "real_answers.json"
@@ -71,7 +71,7 @@ STABLE_KEYS: dict[int, str] = {
 decision, made here and in the web in the same change - never a side effect of tidying the taxonomy."""
 
 HIDDEN = {61, 78, 213, 215, 224, 225, 275, 276, 298, 299}
-EXTRACTED_V2 = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 16, 17, 19, 20, 22, 26, 33, 34, 35, 45, 55, 57, 58, 63, 80, 82, 83, 87, 88,
+EXTRACTED_V2 = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 16, 17, 19, 20, 22, 26, 33, 34, 35, 45, 55, 57, 58, 63, 77, 80, 82, 83, 87, 88,
                 89, 104, 105, 106, 107, 108, 109, 150, 151, 153, 154, 155, 156, 158, 176, 182, 192, 193, 211, 220, 221, 307,
                 335, 339, 340]
 
@@ -166,7 +166,7 @@ def test_tax_v2_and_the_extractor_are_untouched() -> None:
     assert sorted(s.bet_id for s in extracted_specs()) == EXTRACTED_V2
     assert tax.BOOK_TAXONOMY_VERSION == "tax-v3"
     observed_and_extracted = {s.bet_id for s in extracted_specs()} & tax.OBSERVED_14D
-    assert len(observed_and_extracted) == 42
+    assert len(observed_and_extracted) == 43
 
 
 def test_the_provider_names_are_the_ones_the_extractor_knows() -> None:
@@ -211,8 +211,8 @@ def test_every_value_of_every_visible_type_in_the_real_answers_is_read() -> None
 
 @pytest.mark.parametrize("bet_id", sorted({s.bet_id for s in extracted_specs()} & tax.OBSERVED_14D))
 def test_an_extracted_type_reads_as_the_extractor_reads_it(bet_id: int) -> None:
-    """For the 42 types ``market.odds_quotes`` holds, the book and the price history name a price the same way: the plan's
-    acceptance (the book agrees with quote_current) rests on it."""
+    """For the 43 types ``market.odds_quotes`` holds, the book and the price history name a price the same way: the plan's
+    acceptance (the book agrees with quote_current) rests on it. Of the corners of the first half the history keeps the half lines only (BE-144)."""
     spec, v2 = tax.book_spec(bet_id), spec_for(bet_id)
     assert spec is not None and spec.visible
     compared = 0
@@ -221,7 +221,10 @@ def test_an_extracted_type_reads_as_the_extractor_reads_it(bet_id: int) -> None:
             continue
         for value in bet["values"]:
             mine, theirs = read_value(spec, value["value"]), parse_selection(v2, value["value"])
-            assert mine is not None and theirs is not None, value
+            assert mine is not None, value
+            if theirs is None:
+                assert v2.schema == "ou_half" and mine.line is not None and not reads_line(v2, mine.line), value
+                continue
             assert (mine.selection, mine.line if mine.line is not None else Decimal(0)) == theirs, value
             compared += 1
     assert compared > 0

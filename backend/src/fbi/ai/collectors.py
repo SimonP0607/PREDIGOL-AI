@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -30,13 +30,14 @@ import psycopg
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from fbi.ai import cache, fact_writer, gates, source_policy
+from fbi.ai import cache, claim_text, fact_writer, gates, source_policy, web_players
 from fbi.ai.absences import absences_as_of, checked_at_as_of
 from fbi.ai.budget_v3 import EXA_RESERVE, exa_budget
 from fbi.ai.config import AiSettings
 from fbi.ai.evidence import (
     TIER_RANK,
     EvidenceIn,
+    Sheet,
     domain_of,
     normalize_name,
     provider_listing,
@@ -65,7 +66,8 @@ SELECT f.id, f.kickoff_at, f.home_team_id, f.away_team_id, th.name AS home_name,
 
 LINEUPS_SQL = """
 SELECT l.team_side, l.formation, l.coach_name, l.payload_hash, l.fetched_at,
-       array_agg(lp.provider_player_id) FILTER (WHERE lp.is_starter) AS starters
+       array_agg(lp.provider_player_id) FILTER (WHERE lp.is_starter) AS starters,
+       array_agg(lp.provider_player_id) FILTER (WHERE NOT lp.is_starter) AS bench
   FROM core.fixture_lineups l
   LEFT JOIN core.fixture_lineup_players lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side
        AND lp.source = l.source
@@ -106,14 +108,25 @@ class Collected:
     ``FBI_AI_EXTRACTOR`` is ``shadow`` or ``quarantine``; empty with ``v1``."""
     dropped_items: int = 0
     """IA-269: items of the extraction answer dropped one by one (outside the schema, or beyond ``MAX_ITEMS``); the others were kept."""
+    identified: int = 0
+    """IA-553: facts whose player the two squads of the match tell (``fbi.ai.web_players``): his id stays beside the fact
+    (``attributes.squad_player_id``)."""
+    moved: int = 0
+    """IA-553: ...and, of those, the ones stored under the OTHER team than the one the extractor wrote - a player of the other squad only,
+    in a sentence that does not name the team it was written under (``attributes.side_as_written`` keeps what was written)."""
+    tidied: int = 0
+    """IA-552: sentences the server stored without the number of a search result («Según R4, ...») or without what the page «does not
+    say» (``fbi.ai.claim_text``); what the extractor wrote stays beside each one (``attributes.claim_as_written``)."""
     fact_schema: dict[str, int] = field(default_factory=dict)
     """RP-4.1 (``fbi.ai.fact_writer``): how each fact of this collector was written - one of ``fact_writer.OUTCOMES``. The provider's by its switch,
     the web's (IA-241) by its own."""
 
 
-def collect_provider(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime) -> Collected:
+def collect_provider(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime,
+                     failing: Collection[str] | None = None) -> Collected:
     """The provider's injury report and confirmed line-ups of one match, as evidence; then every item's
-    status re-decided."""
+    status re-decided. IA-554: with the official matchday list of each side - the eleven and the bench - and the sources whose measured
+    record on who plays fails (``failing``: the cycle reads it once for all its matches; left out, it is read here)."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(FIXTURE_SQL, {"fixture": fixture_id})
         f = cur.fetchone()
@@ -148,10 +161,12 @@ def collect_provider(conn: psycopg.Connection[Any], fixture_id: int, *, at: date
         out.created += int(created)
         out.seen += 1
     starters: dict[int, set[int]] = {}
+    sheets: dict[int, Sheet] = {}
     for lu in lineups:
         team_id = f["home_team_id"] if lu["team_side"] == "home" else f["away_team_id"]
         ids = {int(x) for x in (lu["starters"] or []) if x is not None}
         starters[team_id] = ids
+        sheets[team_id] = Sheet(frozenset(ids), frozenset(int(x) for x in (lu["bench"] or []) if x is not None) - ids)  # IA-554
         name = f["home_name"] if lu["team_side"] == "home" else f["away_name"]
         item = EvidenceIn(
             fixture_id=fixture_id, team_id=team_id, kind="lineup",
@@ -168,7 +183,7 @@ def collect_provider(conn: psycopg.Connection[Any], fixture_id: int, *, at: date
     # what the latest report lists decides whether an item of the provider still stands, not when it was first listed (IA-015)
     listed = {provider_listing(fixture_id, a["provider_player_id"], a["absence_type"], a["reason"]) for a in absences}
     out.statuses = refresh_statuses(conn, fixture_id, at=at, kickoff=f["kickoff_at"], lineup_starters=starters,
-                                    absences_checked_at=checked_at, provider_listed=listed)
+                                    absences_checked_at=checked_at, provider_listed=listed, sheets=sheets, failing=failing)
     return out
 
 
@@ -215,6 +230,30 @@ def parse_items(data: Any) -> tuple[list[ExtractedItem], int] | None:
             continue
         kept.append(item)
     return kept, dropped
+
+
+def _teams(f: Mapping[str, Any]) -> tuple[tuple[int, str], tuple[int, str]]:
+    return (int(f["home_team_id"]), str(f["home_name"])), (int(f["away_team_id"]), str(f["away_name"]))
+
+
+def _squads(conn: psycopg.Connection[Any], f: Mapping[str, Any]) -> web_players.Squads:
+    """IA-553: the two squads of the match - or none, when they cannot be read: the pass goes on and every fact stays as it was written
+    (a savepoint: a failure here is undone and nothing else of the pass is lost)."""
+    home, away = _teams(f)
+    try:
+        with conn.transaction():
+            return web_players.load(conn, home=home, away=away, competition=f.get("competition"))
+    except psycopg.Error:
+        return web_players.squads(home, away, [])
+
+
+def said(claim: str, *, own: str) -> tuple[str, str | None]:
+    """The sentence of an item as it is stored, and - only when the server changed it - the sentence as the extractor wrote it (IA-552,
+    ``fbi.ai.claim_text``). The numbers of the search results («Según R4, ...») and what the page «does not say» go; a sentence with
+    nothing of that is stored to the letter, and so is one that would be left saying nothing (the reader's card does not show it)."""
+    written = " ".join(claim.split())
+    tidy = claim_text.tidy(claim, own=own)
+    return (claim, None) if tidy is None or tidy == written else (tidy, claim)
 
 
 def extract_user(match: dict[str, Any], numbered: dict[str, SearchResult]) -> str:
@@ -610,24 +649,33 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
         return out
     items, out.dropped_items = parsed
     schema_on = fact_writer.web_mode() == "on"  # RP-4.1 (IA-241): what v1 reads from the web under the one schema, by its own switch
+    asks = any(i.player and i.kind in web_players.ABOUT_A_PLAYER for i in items)
+    known = _squads(conn, f) if asks else web_players.squads(*_teams(f), [])
     for item in items:
         r = numbered.get(item.result_id)
         if r is None or item.side not in ("home", "away") or item.kind not in (
                 "injury", "suspension", "doubtful", "lineup", "coach", "news") \
                 or item.assertion not in ("out", "doubtful", "available", "starts", "info"):
             continue  # an item pointing at no result we gave, or outside the schema's words: refused
-        team_id = f["home_team_id"] if item.side == "home" else f["away_team_id"]
+        placed = web_players.place(item.player if item.kind in web_players.ABOUT_A_PLAYER else None, item.claim, side=item.side,
+                                   known=known)  # IA-553: who the player is, and so whose fact it is
+        out.identified += int(placed.how in web_players.TOLD)
+        out.moved += int(placed.moved)
         published = _parse_ts(r.published_at) or _parse_ts(item.published_at)
         who = normalize_name(item.player) or "team"
+        claim, as_written = said(item.claim, own=item.result_id)
+        out.tidied += int(as_written is not None)
         ev = EvidenceIn(
-            fixture_id=fixture_id, team_id=team_id, kind=item.kind, claim=item.claim, origin="web",
+            fixture_id=fixture_id, team_id=placed.team_id, kind=item.kind, claim=claim, origin="web",
             source_name=r.publisher, retrieved_at=at, source_url=r.url, published_at=published,
-            story_key=f"web:{fixture_id}:{item.side}:{who}:{item.kind}:{item.assertion}",
+            story_key=f"web:{fixture_id}:{placed.side}:{who}:{item.kind}:{item.assertion}",
             assertion=item.assertion,  # type: ignore[arg-type]
             event_at=f["kickoff_at"], confidence=0.5, relevance=0.6,
             attributes={"player_name": item.player, "result_title": r.title[:200], "extract_version": EXTRACT_VERSION,
-                        "query_bucket": bucket})
-        ev, how = fact_writer.apply(conn, ev, side=item.side, fresh_until=f["kickoff_at"], enabled=schema_on, dated_by_answer=False)
+                        "query_bucket": bucket} | ({} if as_written is None else {"claim_as_written": as_written})
+            | ({"squad_player_id": placed.player_id} if placed.how in web_players.TOLD else {})
+            | ({"side_as_written": item.side} if placed.moved else {}))
+        ev, how = fact_writer.apply(conn, ev, side=placed.side, fresh_until=f["kickoff_at"], enabled=schema_on, dated_by_answer=False)
         out.fact_schema[how] = out.fact_schema.get(how, 0) + 1
         _, created = store(conn, ev, at=at)
         out.created += int(created)

@@ -29,6 +29,7 @@ from psycopg.rows import tuple_row
 from fbi.ingestion.fixture_facts import apply_player_extras
 from fbi.ingestion.identity import IdentityReport, apply_people, link_lineup_coaches
 from fbi.ingestion.lineup_arrivals import record_arrival
+from fbi.ingestion.match_teams import AS_THE_PROVIDER_NAMES_THEM
 from fbi.providers.api_football.details import (
     COVERAGE_FLAGS,
     AbsenceRef,
@@ -115,15 +116,15 @@ class DetailReport:
 
 
 def _fixture_map(conn: psycopg.Connection, provider_ids: Iterable[int]) -> dict[int, tuple[int, int, int]]:
-    """provider fixture id -> (our fixture id, provider home team id, provider away team id)."""
+    """provider fixture id -> (our fixture id, provider home team id, provider away team id): the teams its lists are filed under,
+    which in a match a person corrected are not the ones it has (``match_teams``)."""
     ids = sorted(set(provider_ids))
     if not ids:
         return {}
     with conn.cursor(row_factory=tuple_row) as cur:
         cur.execute(
             "SELECT f.provider_fixture_id, f.id, th.provider_team_id, ta.provider_team_id FROM core.fixtures f "
-            "JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id "
-            "WHERE f.provider_fixture_id = ANY(%s)",
+            f"{AS_THE_PROVIDER_NAMES_THEM} WHERE f.provider_fixture_id = ANY(%s)",
             (ids,),
         )
         return {int(a): (int(b), int(c), int(d)) for a, b, c, d in cur.fetchall()}

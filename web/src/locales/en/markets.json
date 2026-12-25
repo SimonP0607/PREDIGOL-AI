@@ -25,7 +25,9 @@
     },
     "OU": {
       "Over": "Over {line} goals",
-      "Under": "Under {line} goals"
+      "Under": "Under {line} goals",
+      "OverOne": "Over 1 goal",
+      "UnderOne": "Under 1 goal"
     },
     "BTTS": {
       "Yes": "Both teams score: Yes",

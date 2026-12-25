@@ -24,6 +24,7 @@ from fbi.api.contracts.center import (
     CompetitionTable,
     FormMatch,
     H2HMatch,
+    IdleSpell,
     Leader,
     LeaderList,
     LineupPlayer,
@@ -70,7 +71,13 @@ from fbi.api.repositories import Conn, Row, fetch_all, fetch_one, fetch_value
 from fbi.api.repositories import center as repo
 from fbi.api.repositories import search_v2 as search_index
 from fbi.api.services import absence_importance as importance
-from fbi.api.services import center_tie, computed_standings, match_events, player_appearances
+from fbi.api.services import (
+    center_tie,
+    computed_standings,
+    idle_spells,
+    match_events,
+    player_appearances,
+)
 from fbi.api.services.live_quality import completeness
 from fbi.api.services.player_lines import player_lines
 from fbi.api.services.round_names import match_round
@@ -182,8 +189,9 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
         players_by_side.setdefault(side, []).append(
             LineupPlayer(**r, season=seasons.get((r["provider_player_id"], team_of.get(side)))))
     lineups = [TeamLineup(**r, players=players_by_side.get(r["side"], [])) for r in lineup_rows]
-    absences = [Absence(**r, season=seasons.get((r["provider_player_id"], team_of.get(r["side"] or ""))))
-                for r in absence_rows]
+    idle = _idle(conn, fx, absence_rows)
+    absences = [Absence(**r, season=seasons.get((r["provider_player_id"], team_of.get(r["side"] or ""))),
+                        idle=idle.get((r["provider_player_id"], r["side"]))) for r in absence_rows]
     weighed = _weighed(provider, counted)
     absences = _with_importance(absences, [weighed.get((r["provider_player_id"], team_of.get(r["side"] or ""))) for r in absence_rows])
     standings, no_table, standing_tables = _match_standings(conn, fx)
@@ -242,6 +250,20 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
                            code="live_odds_not_kept" if played else pre),
     )
     return ok(body)
+
+
+def _idle(conn: Conn, fx: Row, rows: Sequence[Row]) -> dict[tuple[int, str], IdleSpell]:
+    """BE-141 (PM-05-06): how long each man of the list of absences (``rows``) had not played for his team, by his number and his side."""
+    out: dict[tuple[int, str], IdleSpell] = {}
+    for side in ("home", "away"):
+        men = {int(r["provider_player_id"]) for r in rows if r["side"] == side and r["provider_player_id"] is not None}
+        if not men:
+            continue
+        team, cs = int(fx[f"{side}_team_id"]), fx.get("competition_season_id")
+        numbers = player_appearances.club_season(conn, team, int(cs)).numbers if cs is not None else {}
+        found = idle_spells.of_team(conn, team, fx["kickoff_at"], {man: numbers.get(man, frozenset({man})) for man in men})
+        out |= {(man, side): IdleSpell(last_played_at=x.last_played_at, missed=x.missed, unknown=x.unknown) for man, x in found.items()}
+    return out
 
 
 def _with_importance(absences: list[Absence], seasons: Sequence[MatchPlayerSeason | None]) -> list[Absence]:

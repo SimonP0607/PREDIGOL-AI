@@ -3,7 +3,7 @@
  * 18-dic-2026; UX-333): the points each team would have from the xG of its matches already played, with its 95 % margin, next to
  * the points it got, from most to fewest expected points. A difference outside the margin goes in bold. The label of what the
  * points come from (never who supplies the xG, UX-401), the contract's note (never a forecast nor a signal of value) and its
- * formula are always there.
+ * formula are always there, in the reader's language (UX-426).
  *
  * On a phone the team stays put and the figures slide inside their box. Drawn only while FBI_EXPECTED_TABLE is on (`/auth/me` →
  * `expected_table`) and only for a league whose xG the matrix grades B or better: otherwise there is no block.
@@ -11,6 +11,7 @@
 import { Hint } from "@/components/system/Hint";
 import type { ExpectedTableOut } from "@/lib/api/v1/types_expected";
 import { cn } from "@/lib/utils";
+import { ApiText } from "@/product/shared/ApiText";
 import { oneDecimal, outsideMargin, signedDecimal } from "./expectedModel";
 import { t } from "./text";
 
@@ -32,11 +33,12 @@ export function ExpectedTableView({ data }: { data: ExpectedTableOut }) {
           className="rounded-full bg-info/15 px-2 py-0.5 text-caption font-semibold text-info"
           data-testid="expected-label"
         >
-          {data.label}
+          <ApiText said={data.label} />
         </span>
       </div>
       <p className="text-sm text-muted-foreground">{t("competitions.expected.intro")}</p>
-      <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:thin] sm:mx-0 sm:px-0">
+      {/* the room above the column names is a finger's: the box cut it at 30 px (UX-438) */}
+      <div className="-mx-4 -mt-2.5 overflow-x-auto px-4 pt-3.5 [scrollbar-width:thin] sm:mx-0 sm:px-0">
         <table className="w-max min-w-full text-xs">
           <caption className="sr-only">{t("competitions.expected.caption")}</caption>
           <thead>
@@ -111,13 +113,15 @@ export function ExpectedTableView({ data }: { data: ExpectedTableOut }) {
         className="rounded-xl border border-border bg-elevated p-3 text-sm"
         data-testid="expected-note"
       >
-        {data.note}
+        <ApiText said={data.note} />
       </p>
       <details className="text-sm" data-testid="expected-formula">
         <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-primary">
           {t("competitions.expected.how")}
         </summary>
-        <p className="mt-1 text-caption text-muted-foreground">{data.formula}</p>
+        <p className="mt-1 text-caption text-muted-foreground">
+          <ApiText said={data.formula} />
+        </p>
       </details>
     </div>
   );

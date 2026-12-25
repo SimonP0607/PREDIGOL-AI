@@ -31,6 +31,7 @@ import structlog
 from psycopg.rows import dict_row
 
 from fbi.core.env import environment
+from fbi.customer import wellbeing
 from fbi.customer.db import CustomerError, write_connection
 from fbi.messaging import push as protocol
 from fbi.messaging import push_texts as texts
@@ -451,11 +452,18 @@ _INBOX_WHERE = """
 device, the day's ceiling, expired, a failure) - never one whose category the reader had switched off."""
 
 
+def _inbox_kinds(conn: psycopg.Connection[Any], user_id: int, kind: str, at: datetime) -> list[str]:
+    """What a filter lists to this reader. In «solo fútbol» or a pause (PM-14-07) not the results of their picks and parlays: no new one is
+    made (``wellbeing.hidden_prices``), and one made before is not listed while it lasts. The day's summary is football and stays."""
+    hide = wellbeing.enabled() and wellbeing.read(conn, user_id).active(at)
+    return [c for c in INBOX_FILTERS[kind] if not (hide and c == "result")]
+
+
 def inbox(conn: psycopg.Connection[Any], user_id: int, *, at: datetime, kind: str = "all", limit: int = 30,
           offset: int = 0) -> dict[str, Any]:
     """The reader's notices of the last 30 days, newest first: a page of them, how many the filter leaves and how many are
     unread in all. Category, title, body, link and dates - nothing else is kept of a notice."""
-    params = {"u": user_id, "categories": list(INBOX_FILTERS[kind]), "at": at, "since": at - timedelta(days=INBOX_DAYS)}
+    params = {"u": user_id, "categories": _inbox_kinds(conn, user_id, kind, at), "at": at, "since": at - timedelta(days=INBOX_DAYS)}
     with conn.cursor(row_factory=dict_row) as cur:
         rows = cur.execute(f"""
             SELECT id, category, title, body, url, not_before AS at, read_at
@@ -467,7 +475,7 @@ def inbox(conn: psycopg.Connection[Any], user_id: int, *, at: datetime, kind: st
 
 
 def inbox_unread(conn: psycopg.Connection[Any], user_id: int, *, at: datetime) -> int:
-    params = {"u": user_id, "categories": list(INBOX_FILTERS["all"]), "at": at, "since": at - timedelta(days=INBOX_DAYS)}
+    params = {"u": user_id, "categories": _inbox_kinds(conn, user_id, "all", at), "at": at, "since": at - timedelta(days=INBOX_DAYS)}
     row = conn.execute(f"SELECT count(*) FROM customer.push_notices {_INBOX_WHERE} AND read_at IS NULL",
                        params).fetchone()
     return int(row[0]) if row else 0

@@ -14,7 +14,7 @@ import {
 } from "recharts";
 import { t } from "@/lib/i18n";
 import { formatOdds } from "@/lib/i18n/format";
-import { dayKey, formatDate, formatTime } from "@/lib/time";
+import { dayKey, formatDate, formatDay, formatTime } from "@/lib/time";
 import { EvidenceChart } from "@/components/analytics/EvidenceChart";
 import { READER_REVIEW } from "@/components/analytics/readerReview";
 import { t as r } from "@/components/analytics/stats/readText";
@@ -25,6 +25,42 @@ const LINE = "var(--color-info)";
 const SURFACE = "var(--color-card)";
 
 const stamp = (v: number) => `${formatDate(v)} ${formatTime(v)}`;
+
+/** Under this width the two dates with their weekday run into each other, and go without it (a phone's large letters, UX-484). */
+const ROOM_FOR_WEEKDAYS = 150;
+
+/** The first and the last instant, each inside its end of the axis: centred on it, the chart cut the last one in half (UX-436). */
+function EndTick({
+  x,
+  y,
+  index,
+  payload,
+  width,
+  sameDay,
+}: {
+  x?: number;
+  y?: number;
+  index?: number;
+  payload?: { value: number };
+  /** The axis' own, from the chart. */
+  width?: number;
+  sameDay: boolean;
+}) {
+  if (!payload) return null;
+  const date = width !== undefined && width < ROOM_FOR_WEEKDAYS ? formatDay : formatDate;
+  return (
+    <text
+      x={x}
+      y={y}
+      dy="0.71em"
+      textAnchor={index === 0 ? "start" : "end"}
+      fontSize={12}
+      fill="var(--color-subtle-foreground)"
+    >
+      {sameDay ? formatTime(payload.value) : date(payload.value)}
+    </text>
+  );
+}
 
 export interface ChartLine {
   key: string;
@@ -53,7 +89,12 @@ export default function MovementChart({
             <figcaption className="truncate text-small font-semibold">{l.title}</figcaption>
             <div aria-hidden className="mt-1 h-24">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={l.points} margin={{ top: 8, right: 6, bottom: 0, left: 0 }}>
+                {/* hidden from a screen reader, which has the table below: the keyboard does not stop on it either */}
+                <LineChart
+                  data={l.points}
+                  margin={{ top: 8, right: 6, bottom: 0, left: 0 }}
+                  accessibilityLayer={false}
+                >
                   <CartesianGrid vertical={false} stroke="var(--color-border)" />
                   <XAxis
                     dataKey="t"
@@ -65,8 +106,7 @@ export default function MovementChart({
                     height={18}
                     tickLine={false}
                     axisLine={{ stroke: "var(--color-border-strong)" }}
-                    tickFormatter={(v: number) => (sameDay ? formatTime(v) : formatDate(v))}
-                    tick={{ fill: "var(--color-subtle-foreground)", fontSize: 12 }}
+                    tick={<EndTick sameDay={sameDay} />}
                   />
                   <YAxis
                     dataKey="odds"
@@ -74,7 +114,7 @@ export default function MovementChart({
                     domain={domain}
                     ticks={oddsTicks(domain)}
                     allowDataOverflow
-                    width={38}
+                    width={42}
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={(v: number) => formatOdds(v)}
@@ -151,7 +191,7 @@ function PointTip({
     <div className="rounded-md border border-border-strong bg-popover px-2.5 py-1.5 shadow-lg">
       <div className="numeric text-sm font-semibold text-foreground">{formatOdds(point.odds)}</div>
       <div className="text-small text-muted-foreground">{point.bookmaker}</div>
-      <div className="numeric text-small text-subtle-foreground">{stamp(point.t)}</div>
+      <div className="numeric text-small text-muted-foreground">{stamp(point.t)}</div>
     </div>
   );
 }

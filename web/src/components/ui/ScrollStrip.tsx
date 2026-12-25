@@ -5,7 +5,7 @@
  *  - on a phone it slides under the finger and its edge fades where more waits (the `scroll-strip` utility);
  *  - from 1024 px, where nobody slides with a mouse, 44 px arrows appear at the edge where more waits - and only there:
  *    a strip that fits has none;
- *  - the chip that is on (aria-pressed, aria-selected or aria-current) is always in view;
+ *  - the chip that is on (aria-pressed, aria-selected, aria-checked or aria-current) is always in view;
  *  - the keyboard's left and right arrows move from chip to chip (a tablist keeps its own handling, which wins).
  *
  * The arrows are mouse help, not another stop for the keyboard or the screen reader: both already reach every chip.
@@ -19,7 +19,7 @@ import { scrollCue, useScrollCue, type ScrollCue } from "@/lib/scrollCue";
 import { cn } from "@/lib/utils";
 
 const ON =
-  '[aria-pressed="true"],[aria-selected="true"],[aria-current="true"],[aria-current="page"]';
+  '[aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-current="true"],[aria-current="page"]';
 const MARGIN = 8;
 /** From 1024 px an arrow (44 px) lies over the strip's edge: the chip that is on must stay clear of it. */
 const ARROW_ROOM = 52;
@@ -112,7 +112,7 @@ export function ScrollStrip({
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["aria-pressed", "aria-selected", "aria-current"],
+      attributeFilter: ["aria-pressed", "aria-selected", "aria-checked", "aria-current"],
     });
     return () => {
       el.removeEventListener("scroll", update);

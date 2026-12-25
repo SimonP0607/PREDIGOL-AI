@@ -17,12 +17,15 @@ export function BlockRow({
   icon,
   title,
   summary,
+  waiting = false,
 }: {
   id: BlockKey;
   icon: ReactNode;
   title: string;
   /** The line it says (null while the summary loads or could not be read). */
   summary: string | null;
+  /** The summary is still loading: the line keeps its place, so that no row moves when it comes (UX-488). */
+  waiting?: boolean;
 }) {
   return (
     <section id={id} className="scroll-mt-20" data-testid={`profile-block-${id}`} data-open="false">
@@ -46,6 +49,10 @@ export function BlockRow({
                 >
                   {summary}
                 </span>
+              ) : waiting ? (
+                <span aria-hidden className="mt-0.5 block text-xs">
+                  {"\u00a0"}
+                </span>
               ) : null}
             </span>
             <ChevronRight aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
@@ -61,11 +68,14 @@ export function SectionScreen({
   id,
   icon,
   title,
+  bare = false,
   children,
 }: {
   id: BlockKey;
   icon: ReactNode;
   title: string;
+  /** The section draws its own cards (Membresía, sheet U07): no card around them. */
+  bare?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -85,9 +95,15 @@ export function SectionScreen({
           </span>
           {title}
         </h1>
-        <Card as="div" className="mt-3 px-5 pb-5 pt-4" data-testid={`profile-panel-${id}`}>
-          {children}
-        </Card>
+        {bare ? (
+          <div className="mt-3" data-testid={`profile-panel-${id}`}>
+            {children}
+          </div>
+        ) : (
+          <Card as="div" className="mt-3 px-5 pb-5 pt-4" data-testid={`profile-panel-${id}`}>
+            {children}
+          </Card>
+        )}
       </section>
     </div>
   );

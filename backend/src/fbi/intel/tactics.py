@@ -375,8 +375,8 @@ SELECT l.fixture_id, l.team_side, count(*) AS men, count(*) FILTER (WHERE s.team
  GROUP BY l.fixture_id, l.team_side
 HAVING count(*) FILTER (WHERE s.team_side <> l.team_side) > 0
 """
-"""``fbi.people.player_history.SHEETS_SQL`` with the moment: the statistics of the same match that were fetched by ``at`` say which squad
-sheets are the other side's, by the rule of ``fbi.people.sides``. A statistic fetched later was not known then."""
+"""The statistics of the same match that were fetched by ``at`` say which squad sheets are the other side's, by the rule of ``fbi.people.sides``
+(``sides-v1``; what ``sides-v2`` finds besides is in ``core.side_corrections``). A statistic fetched later was not known then."""
 
 
 def _rows(conn: psycopg.Connection[Any], sql: str, params: dict[str, Any]) -> list[dict[str, Any]]:

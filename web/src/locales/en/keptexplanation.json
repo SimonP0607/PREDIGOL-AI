@@ -3,7 +3,6 @@
   "note": "What PrediGol Intelligence wrote before the match, as it was kept. Only the administration sees it; it does not change what a reader sees.",
   "loading": "Reading the kept explanation…",
   "none": "No explanation has been kept for this pick yet.",
-  "error": "The kept explanation could not be read.",
   "verdict": {
     "explicable": "Backed",
     "en_conflicto": "In conflict",

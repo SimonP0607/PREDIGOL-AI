@@ -6,7 +6,6 @@
   "entities": {
     "allTypes": "All",
     "allAspects": "All aspects",
-    "version": "Version",
     "confidence": "Confidence",
     "evidence": "Evidence",
     "sample": "Sample",

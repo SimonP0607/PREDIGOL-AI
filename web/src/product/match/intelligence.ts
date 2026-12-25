@@ -6,7 +6,7 @@
  * neither, so every card also has plain lines built from its numbers alone - never an invented reason.
  */
 import { intlTag, t, translateOr } from "@/lib/i18n";
-import { fmtLine, formatOdds, fmtPct, toNumber } from "@/lib/i18n/format";
+import { fmtLine, formatOdds, fmtPct, readerDecimals, toNumber } from "@/lib/i18n/format";
 import type { AiClaim, AnalysisCard, BriefView, MatchAnalysis } from "@/lib/api/v1/types_ai_layer";
 import { normLine } from "@/product/records/model";
 import { marketName, selectionLabel } from "@/product/shared/markets";
@@ -78,7 +78,7 @@ function points(edge: number, signed: boolean): string {
     ONE_DECIMAL.set(key, f);
   }
   // 0.0745 * 100 is 7.4499… in binary: settle the product first so a half rounds up, as on paper.
-  return f.format(Number((edge * 100).toFixed(6)));
+  return f.format(Number((edge * 100).toFixed(6))).replace("-", "−");
 }
 
 /**
@@ -94,10 +94,10 @@ export function ppParts(
 
 // ── why, and what could go wrong ───────────────────────────────────────────
 
-/** The words of a list of claims, blanks dropped. */
+/** The words of a list of claims, with this reader's decimals; blanks dropped. */
 export function claimTexts(claims: readonly AiClaim[] | null | undefined): string[] {
   return (claims ?? [])
-    .map((c) => (typeof c?.text === "string" ? c.text.trim() : ""))
+    .map((c) => (typeof c?.text === "string" ? readerDecimals(c.text.trim()) : ""))
     .filter((text) => text.length > 0);
 }
 

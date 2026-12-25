@@ -38,7 +38,7 @@ export const PUBLIC_PAGES = [
   "/legal/responsible-gaming",
 ] as const;
 
-/** The Admin Console's 27 destinations, in the menu's order (components/layout/nav.ts). */
+/** The Admin Console's 28 destinations, in the menu's order (components/layout/adminNav.ts). */
 export const CONSOLE_PAGES = [
   "/admin/overview",
   "/admin/picks",
@@ -50,6 +50,7 @@ export const CONSOLE_PAGES = [
   "/admin/analytics",
   "/admin/operation",
   "/admin/learning",
+  "/admin/parlays",
   "/admin/competitions",
   "/admin/teams",
   "/admin/players",
