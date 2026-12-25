@@ -42,7 +42,7 @@ from typing import Any, Final, Literal, get_args
 import structlog
 from pydantic import ValidationError
 
-from fbi.ai import as_ended
+from fbi.ai import as_ended, news_certainty
 from fbi.ai import context as ctx
 from fbi.ai.context import PLACE_CODES
 from fbi.api.contracts.forecast import ForecastMarket
@@ -597,8 +597,9 @@ def risks(r: Reading, content: Mapping[str, Any], missing: Sequence[str], market
             if f"{side}_rest_disadvantage" in flags:
                 r.add("risks", "rest_disadvantage", "packet:schedule.flags", side=side, team=_team(content, side))
         evidence = [e for e in content.get("evidence") or [] if isinstance(e, Mapping)]
-        contradictory = sum(1 for e in evidence if e.get("status") == "CONTRADICTORY")
-        rumours = sum(1 for e in evidence if e.get("status") == "RUMOR")
+        told = [e.get("told") or e.get("status") for e in evidence]  # IA-554: as sure as a reader is told each one is
+        contradictory = sum(1 for s in told if s == "CONTRADICTORY")
+        rumours = sum(1 for s in told if s == "RUMOR")
         if contradictory:
             r.add("risks", "contradictory_news", "packet:evidence", count=contradictory)
         if rumours:
@@ -735,6 +736,7 @@ PACKET_SQL = (
          AS stats,
        CASE WHEN jsonb_typeof(p.content->'evidence') = 'array'
             THEN (SELECT coalesce(jsonb_agg(jsonb_build_object('status', e->'status', 'id', e->'id', 'kind', e->'kind',
+                                                               'told', """ + news_certainty.TOLD_SQL.format(packet="p", item="e") + """,
                                                                'side', e->'side', 'origin', e->'origin',
                                                                'claim_md5', md5(e->>'claim'))), '[]'::jsonb)
                     FROM jsonb_array_elements(p.content->'evidence') e)
@@ -745,7 +747,11 @@ PACKET_SQL = (
 """)
 """The newest packet of the match, only the blocks a reading uses: of the outside evidence, its status, its id, its kind, its
 side, its origin and the md5 of its claim (what tells one item from another) and nothing else - no claim, no source, no link
-reaches this process. IA-416: of ``stats``, only how many of each side's last ten matches have statistics (``n``) and expected goals
+reaches this process. IA-554: and ``told``, the status a reader is told of the item (``fbi.ai.news_certainty``: by the measured
+record of its source and the official matchday list) - what the reading counts its rumours by. ``status`` stays the one the packet's
+``evidence`` carries, and it is the one the STORY's identity holds (``fbi.api.services.story.news_keys``): a chronicle is shown while
+its story is the story of now, and neither the day the record came, nor a source that starts to fail, nor the official list confirming an
+absence an hour before kick-off may take a chronicle from a reader - only a new piece of news, or one the list disproved, does. IA-416: of ``stats``, only how many of each side's last ten matches have statistics (``n``) and expected goals
 (``n_xg``). IA-521: of the dossier's ``tactics``, only each side's formations - no fact of the reading comes from them; the
 chronicle's story reads them (``fbi.api.services.story.formation_facts``)."""
 

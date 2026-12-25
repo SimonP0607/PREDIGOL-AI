@@ -49,7 +49,15 @@ import structlog
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
-from fbi.ai import coverage_registry, entity_research, exa_list, gates, research, research_order
+from fbi.ai import (
+    coverage_registry,
+    entity_research,
+    exa_list,
+    gates,
+    research,
+    research_order,
+    source_record,
+)
 from fbi.ai import review_retirement as retire
 from fbi.ai.analysis import ValueOption, build_cards, store_analysis
 from fbi.ai.batch import CYCLE_LOCK, BatchClient, BatchQueue, abandon_unsent, open_counts
@@ -427,10 +435,13 @@ def _run(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepor
         report.counts[f"research_v2_{research_mode}"] = 1
 
     # 1. evidence from the provider (free)
+    failing = source_record.failing(conn, at=at)  # IA-554: the sources whose measured record on who plays fails, read once for the cycle
+    if failing:
+        report.counts["sources_failing"] = len(failing)
     for fid, kickoff in fixtures:
         if kickoff - at <= EVIDENCE_HORIZON:
             try:
-                got = collect_provider(conn, fid, at=at)
+                got = collect_provider(conn, fid, at=at, failing=failing)
                 report.counts["evidence_seen"] += got.seen
                 report.counts["evidence_new"] += got.created
                 conn.commit()

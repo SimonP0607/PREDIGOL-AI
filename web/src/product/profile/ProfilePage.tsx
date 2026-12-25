@@ -327,7 +327,13 @@ function SecurityPanel({ user }: { user: Me }) {
 
 /** What each section is called and drawn with, on the index and on its own screen. */
 function sectionsOf(user: Me, data: AccountSummary | undefined) {
-  const all: Array<{ key: BlockKey; icon: ReactNode; title: string; body: () => ReactNode }> = [
+  const all: Array<{
+    key: BlockKey;
+    icon: ReactNode;
+    title: string;
+    bare?: boolean;
+    body: () => ReactNode;
+  }> = [
     {
       key: "account",
       icon: <UserRound className="h-5 w-5" />,
@@ -368,6 +374,7 @@ function sectionsOf(user: Me, data: AccountSummary | undefined) {
       key: "membership",
       icon: <CalendarClock className="h-5 w-5" />,
       title: t("profile.membership.title"),
+      bare: true,
       body: () => <MembershipCard />,
     },
     {
@@ -557,7 +564,7 @@ function ProfileSection({
   const s = sectionsOf(user, data).find((x) => x.key === section);
   if (!s) return null;
   return (
-    <SectionScreen id={s.key} icon={s.icon} title={s.title}>
+    <SectionScreen id={s.key} icon={s.icon} title={s.title} bare={s.bare ?? false}>
       {s.body()}
     </SectionScreen>
   );

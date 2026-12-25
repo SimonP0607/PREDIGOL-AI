@@ -4,7 +4,7 @@
  * One line and a link to the profile's membership; it never covers the tab bar (it sits under the header, in the
  * page's flow).
  */
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { CalendarClock } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
@@ -13,9 +13,13 @@ import { bannerText } from "./membership";
 
 export function MembershipBanner() {
   const auth = useAuth();
+  // on the membership's own page the gold card says it, and «Cómo renovar» would lead where the reader already is
+  const here = useRouterState({
+    select: (s) => /^\/profile\/membership\/?$/.test(s.location.pathname),
+  });
   const m = auth.user?.membership;
   const text = m ? bannerText(m) : null;
-  if (!m || !text) return null;
+  if (!m || !text || here) return null;
   const firm = m.state === "grace" || m.limited;
   return (
     // the same margins as the page under it and as the owner's notices: the box never touches the edges of a phone (UX-470)

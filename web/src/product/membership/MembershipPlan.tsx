@@ -7,50 +7,59 @@
 import { Check } from "lucide-react";
 import type { MembershipPlan as Plan } from "@/lib/api/v1/types_membership";
 import { t } from "@/lib/i18n";
+import { Card } from "@/product/shared/States";
 import { priceLine } from "./membership";
+import { Part } from "./pieces";
 
 const INCLUDES = ["analysis", "forecast", "explain", "picks", "myPicks", "help"] as const;
 
-export function MembershipPlan({ plan }: { plan: Plan }) {
+export function MembershipPlan({
+  plan,
+  member = false,
+}: {
+  plan: Plan;
+  /** Someone who already pays is not told how a trial begins. */
+  member?: boolean;
+}) {
   const price = priceLine(plan.prices);
   return (
-    <section
-      className="space-y-2 rounded-md border border-border p-3"
-      data-testid="membership-plan"
-    >
-      <h2 className="text-sm font-semibold">{t("profile.membership.plan.title")}</h2>
-      {price ? (
-        <p className="text-sm" data-testid="membership-price">
-          <span className="numeric font-semibold">{price}</span>{" "}
-          {plan.prices.length > 1 ? (
-            <span className="ml-1 text-xs text-muted-foreground">
-              {t("profile.membership.plan.priceHelp")}
-            </span>
-          ) : null}
+    <Part title={t("profile.membership.plan.title")} testId="membership-plan">
+      <Card as="div" className="space-y-3 p-4">
+        {price ? (
+          <p className="text-sm" data-testid="membership-price">
+            <span className="numeric font-display font-bold">{price}</span>{" "}
+            {plan.prices.length > 1 ? (
+              <span className="ml-1 text-xs text-muted-foreground">
+                {t("profile.membership.plan.priceHelp")}
+              </span>
+            ) : null}
+          </p>
+        ) : null}
+        {member ? null : (
+          <p className="text-sm text-muted-foreground" data-testid="membership-trial">
+            {t("profile.membership.plan.trial", { days: plan.trial_days })}
+          </p>
+        )}
+        <div className="space-y-2">
+          <h3 className="text-label text-subtle-foreground">
+            {t("profile.membership.plan.includesTitle")}
+          </h3>
+          <ul className="space-y-1.5 text-sm" data-testid="membership-includes">
+            {INCLUDES.map((key) => (
+              <li key={key} className="flex gap-2">
+                <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-positive" />
+                <span>{t(`profile.membership.plan.includes.${key}`)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="text-xs text-muted-foreground" data-testid="membership-how">
+          {t("profile.membership.plan.how")}
         </p>
-      ) : null}
-      <p className="text-xs text-muted-foreground" data-testid="membership-trial">
-        {t("profile.membership.plan.trial", { days: plan.trial_days })}
-      </p>
-      <div className="space-y-1">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-subtle-foreground">
-          {t("profile.membership.plan.includesTitle")}
-        </h3>
-        <ul className="space-y-1 text-xs" data-testid="membership-includes">
-          {INCLUDES.map((key) => (
-            <li key={key} className="flex gap-2">
-              <Check aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 text-positive" />
-              <span>{t(`profile.membership.plan.includes.${key}`)}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <p className="text-xs text-muted-foreground" data-testid="membership-how">
-        {t("profile.membership.plan.how")}
-      </p>
-      <p className="text-xs text-muted-foreground" data-testid="membership-not-bets">
-        {t("profile.membership.plan.notBets")}
-      </p>
-    </section>
+        <p className="text-xs text-muted-foreground" data-testid="membership-not-bets">
+          {t("profile.membership.plan.notBets")}
+        </p>
+      </Card>
+    </Part>
   );
 }
