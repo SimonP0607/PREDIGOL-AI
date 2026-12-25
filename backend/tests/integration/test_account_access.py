@@ -544,7 +544,7 @@ def test_a_sign_in_from_a_new_browser_is_told_without_the_ip(fresh: str) -> None
                                                                        "windows")
     message = deliver(fresh)[0]
     assert "Alguien entró a tu cuenta desde Chrome en Windows el " in message.text
-    assert "(hora de Bogota)" in message.text
+    assert "(hora de Bogotá)" in message.text
     assert "testclient" not in message.text and "Mozilla" not in message.text, "never the IP, never the user agent"
     signed_in(ROBOT, user_agent=FIREFOX_ANDROID)
     signed_in(ROBOT, user_agent=CHROME_WINDOWS)

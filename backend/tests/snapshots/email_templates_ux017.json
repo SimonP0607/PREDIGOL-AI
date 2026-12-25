@@ -11,7 +11,7 @@
   },
   "activation_reminder/es": {
     "subject": "Tu invitación a PrediGol sigue esperándote",
-    "text": "Hola, Ana.\n\nHace unos días te invitamos a PrediGol y tu cuenta todavía no está activa. Actívala con el botón: es el enlace de tu invitación, sirve una sola vez y caduca el 12 de noviembre de 2026, 10:00 (hora de Bogota).\n\nEs el único recordatorio que te enviamos. Si no quieres la cuenta, ignora este correo: no se activa sin ti.\n\nActivar mi cuenta: https://predigol.example/activate#t=abcdefghijklmnopqrstuvwxyz0123456789\n\n--\n\nPrediGol · información y análisis de fútbol; no garantiza resultados (+18). Recibes este correo por tu cuenta de PrediGol; puedes elegir qué avisos recibir en tu perfil.\n",
+    "text": "Hola, Ana.\n\nHace unos días te invitamos a PrediGol y tu cuenta todavía no está activa. Actívala con el botón: es el enlace de tu invitación, sirve una sola vez y caduca el 12 de noviembre de 2026, 10:00 (hora de Bogotá).\n\nEs el único recordatorio que te enviamos. Si no quieres la cuenta, ignora este correo: no se activa sin ti.\n\nActivar mi cuenta: https://predigol.example/activate#t=abcdefghijklmnopqrstuvwxyz0123456789\n\n--\n\nPrediGol · información y análisis de fútbol; no garantiza resultados (+18). Recibes este correo por tu cuenta de PrediGol; puedes elegir qué avisos recibir en tu perfil.\n",
     "link": "https://predigol.example/activate#t=abcdefghijklmnopqrstuvwxyz0123456789"
   },
   "activation_reminder/en": {
@@ -41,7 +41,7 @@
   },
   "maintenance_scheduled/es": {
     "subject": "Mantenimiento programado de PrediGol",
-    "text": "Hola, Ana.\n\nHaremos un mantenimiento programado desde el 10 de noviembre de 2026, 01:00 (hora de Bogota) hasta el 10 de noviembre de 2026, 02:00 (hora de Bogota). En ese tiempo PrediGol puede no estar disponible o ir más lento.\n\nNo tienes que hacer nada. Si algo cambia, lo contamos en Novedades.\n\nVer Novedades: https://predigol.example/updates\n\n--\n\nPrediGol · información y análisis de fútbol; no garantiza resultados (+18). Recibes este correo por tu cuenta de PrediGol; puedes elegir qué avisos recibir en tu perfil.\n",
+    "text": "Hola, Ana.\n\nHaremos un mantenimiento programado desde el 10 de noviembre de 2026, 01:00 (hora de Bogotá) hasta el 10 de noviembre de 2026, 02:00 (hora de Bogotá). En ese tiempo PrediGol puede no estar disponible o ir más lento.\n\nNo tienes que hacer nada. Si algo cambia, lo contamos en Novedades.\n\nVer Novedades: https://predigol.example/updates\n\n--\n\nPrediGol · información y análisis de fútbol; no garantiza resultados (+18). Recibes este correo por tu cuenta de PrediGol; puedes elegir qué avisos recibir en tu perfil.\n",
     "link": "https://predigol.example/updates"
   },
   "maintenance_scheduled/en": {
@@ -51,7 +51,7 @@
   },
   "incident_resolved/es": {
     "subject": "Resolvimos una incidencia en PrediGol",
-    "text": "Hola, Ana.\n\nResolvimos una incidencia que afectaba a PrediGol. Quedó resuelta el 10 de noviembre de 2026, 02:30 (hora de Bogota).\n\nSi algo sigue sin funcionar para ti, escríbenos desde Ayuda y cuéntanos qué ves; si la pantalla te mostró una referencia, inclúyela.\n\nIr a Ayuda: https://predigol.example/help\n\n--\n\nPrediGol · información y análisis de fútbol; no garantiza resultados (+18). Recibes este correo por tu cuenta de PrediGol; puedes elegir qué avisos recibir en tu perfil.\n",
+    "text": "Hola, Ana.\n\nResolvimos una incidencia que afectaba a PrediGol. Quedó resuelta el 10 de noviembre de 2026, 02:30 (hora de Bogotá).\n\nSi algo sigue sin funcionar para ti, escríbenos desde Ayuda y cuéntanos qué ves; si la pantalla te mostró una referencia, inclúyela.\n\nIr a Ayuda: https://predigol.example/help\n\n--\n\nPrediGol · información y análisis de fútbol; no garantiza resultados (+18). Recibes este correo por tu cuenta de PrediGol; puedes elegir qué avisos recibir en tu perfil.\n",
     "link": "https://predigol.example/help"
   },
   "incident_resolved/en": {

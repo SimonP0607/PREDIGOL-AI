@@ -27,6 +27,7 @@ from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fbi.messaging import layout
+from fbi.messaging.clock import Clock, TimeFormat, hour, zone_label
 
 Locale = Literal["es", "en"]
 Category = Literal["account", "security", "membership", "support", "privacy", "legal", "service"]
@@ -118,22 +119,16 @@ def long_date(iso: str, locale: Locale) -> str:
     return f"{day.day} de {month} de {day.year}" if locale == "es" else f"{day.day} {month} {day.year}"
 
 
-def zone_label(zone: str, locale: Locale) -> str:
-    """The reader's time zone as a person says it: «hora de Bogota» / «Bogota time»; UTC as such."""
-    if zone == "UTC" or "/" not in zone:
-        return "hora UTC" if locale == "es" else "UTC"
-    city = zone.rsplit("/", 1)[-1].replace("_", " ")
-    return f"hora de {city}" if locale == "es" else f"{city} time"
-
-
-def moment(value: str | datetime, locale: Locale, zone: str) -> str:
-    """A moment as the reader says it, in their time zone: «25 de octubre de 2026, 13:05 (hora de Bogota)»."""
+def moment(value: str | datetime, locale: Locale, clock: Clock) -> str:
+    """A moment as the reader says it, in their time zone and with their clock: «25 de octubre de 2026, 13:05 (hora de Bogotá)»,
+    or «… 1:05 pm …» for one who chose twelve hours."""
     try:
         at = value if isinstance(value, datetime) else datetime.fromisoformat(value)
     except ValueError:
         raise TemplateError(f"not a moment: {value!r}") from None
     if at.tzinfo is None:
         raise TemplateError(f"a moment without its time zone: {value!r}")
+    zone = clock.zone
     try:
         tz = ZoneInfo(zone)
     except (ZoneInfoNotFoundError, ValueError):
@@ -141,7 +136,7 @@ def moment(value: str | datetime, locale: Locale, zone: str) -> str:
     local = at.astimezone(tz)
     month = MONTHS[locale][local.month - 1]
     day = f"{local.day} de {month} de {local.year}" if locale == "es" else f"{local.day} {month} {local.year}"
-    return f"{day}, {local:%H:%M} ({zone_label(zone, locale)})"
+    return f"{day}, {hour(local, clock.time_format)} ({zone_label(zone, locale)})"
 
 
 def day_in_zone(value: str, locale: Locale, zone: str) -> str:
@@ -182,7 +177,7 @@ def _renew_how(locale: Locale) -> str:
     return f"To renew, write to us {' or '.join(ways)}." if ways else "To renew, see how in your profile."
 
 
-def _membership(params: Mapping[str, str], locale: Locale, zone: str) -> dict[str, str]:
+def _membership(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
     kind = MEMBERSHIP_KINDS.get(params["kind"])
     if kind is None:
         raise TemplateError(f"a membership is a trial, paid or a courtesy, not {params['kind']!r}")
@@ -191,8 +186,8 @@ def _membership(params: Mapping[str, str], locale: Locale, zone: str) -> dict[st
         grace = (datetime.fromisoformat(ends) + timedelta(days=GRACE_DAYS)).isoformat()
     except ValueError:
         raise TemplateError(f"not a moment: {ends!r}") from None
-    return {"what": kind[locale], "date": day_in_zone(ends, locale, zone),
-            "grace": day_in_zone(grace, locale, zone), "how": _renew_how(locale)}
+    return {"what": kind[locale], "date": day_in_zone(ends, locale, clock.zone),
+            "grace": day_in_zone(grace, locale, clock.zone), "how": _renew_how(locale)}
 
 
 BROWSERS: dict[str, dict[Locale, str]] = {
@@ -244,11 +239,11 @@ def _request(params: Mapping[str, str], locale: Locale) -> str:
     return f"{kind[locale]} (n.º {ticket})" if locale == "es" else f"{kind[locale]} (no. {ticket})"
 
 
-def _request_received(params: Mapping[str, str], locale: Locale, _zone: str) -> dict[str, str]:
+def _request_received(params: Mapping[str, str], locale: Locale, _clock: Clock) -> dict[str, str]:
     return {"request": _request(params, locale), "deadline": long_date(params["deadline"], locale)}
 
 
-def _request_answered(params: Mapping[str, str], locale: Locale, _zone: str) -> dict[str, str]:
+def _request_answered(params: Mapping[str, str], locale: Locale, _clock: Clock) -> dict[str, str]:
     return {"request": _request(params, locale)}
 
 
@@ -270,15 +265,15 @@ def _support(params: Mapping[str, str], locale: Locale) -> dict[str, str]:
     return {"topic": _word(SUPPORT_TOPICS, params["category"], locale, "support category"), "ticket": ticket}
 
 
-def _support_received(params: Mapping[str, str], locale: Locale, zone: str) -> dict[str, str]:
-    return {**_support(params, locale), "by": moment(params["by"], locale, zone)}
+def _support_received(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
+    return {**_support(params, locale), "by": moment(params["by"], locale, clock)}
 
 
-def _support_answered(params: Mapping[str, str], locale: Locale, _zone: str) -> dict[str, str]:
+def _support_answered(params: Mapping[str, str], locale: Locale, _clock: Clock) -> dict[str, str]:
     return _support(params, locale)
 
 
-def _legal_change(params: Mapping[str, str], locale: Locale, _zone: str) -> dict[str, str]:
+def _legal_change(params: Mapping[str, str], locale: Locale, _clock: Clock) -> dict[str, str]:
     from fbi.customer import legal
 
     document = next((d for d in legal.DOCUMENTS if d == params["document"]), None)
@@ -291,28 +286,28 @@ def _legal_change(params: Mapping[str, str], locale: Locale, _zone: str) -> dict
     return {"document": title, "changes": version.changes[locale], "document_slug": LEGAL_SLUGS[document]}
 
 
-def _ends_on(params: Mapping[str, str], locale: Locale, zone: str) -> dict[str, str]:
+def _ends_on(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
     """A membership or a trial that lasts until a day (closing plan 4.1): the day, as the reader says it."""
-    return {"date": day_in_zone(params["ends"], locale, zone)}
+    return {"date": day_in_zone(params["ends"], locale, clock.zone)}
 
 
-def _maintenance(params: Mapping[str, str], locale: Locale, zone: str) -> dict[str, str]:
+def _maintenance(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
     starts, ends = params["starts"], params["ends"]
     if datetime.fromisoformat(ends) <= datetime.fromisoformat(starts):
         raise TemplateError("a maintenance ends after it starts")
-    return {"starts": moment(starts, locale, zone), "ends": moment(ends, locale, zone)}
+    return {"starts": moment(starts, locale, clock), "ends": moment(ends, locale, clock)}
 
 
-def _resolved(params: Mapping[str, str], locale: Locale, zone: str) -> dict[str, str]:
-    return {"resolved": moment(params["resolved"], locale, zone)}
+def _resolved(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
+    return {"resolved": moment(params["resolved"], locale, clock)}
 
 
-def _critical_notice(params: Mapping[str, str], locale: Locale, _zone: str) -> dict[str, str]:
+def _critical_notice(params: Mapping[str, str], locale: Locale, _clock: Clock) -> dict[str, str]:
     """A communiqué of the owner marked critical (closing plan 4.3), in the words he wrote in the reader's language."""
     return {"title": params[f"title_{locale}"], "summary": params[f"body_{locale}"]}
 
 
-def _important_change(params: Mapping[str, str], locale: Locale, _zone: str) -> dict[str, str]:
+def _important_change(params: Mapping[str, str], locale: Locale, _clock: Clock) -> dict[str, str]:
     """An important change is told by its entry of Novedades (fbi.customer.updates): its title, in the reader's language."""
     from fbi.customer import updates
 
@@ -322,28 +317,28 @@ def _important_change(params: Mapping[str, str], locale: Locale, _zone: str) -> 
     return {"title": entry.title(locale)}
 
 
-def _grant(params: Mapping[str, str], _locale: Locale, _zone: str) -> dict[str, str]:
+def _grant(params: Mapping[str, str], _locale: Locale, _clock: Clock) -> dict[str, str]:
     """A link's e-mail: its only parameter is the number of its token's row (the link is made when it leaves)."""
     if not params["grant"].isdigit():
         raise TemplateError(f"a grant is the number of a token's row, not {params['grant']!r}")
     return {}
 
 
-def _nothing(_params: Mapping[str, str], _locale: Locale, _zone: str) -> dict[str, str]:
+def _nothing(_params: Mapping[str, str], _locale: Locale, _clock: Clock) -> dict[str, str]:
     """An e-mail that says the same to everyone: no parameter."""
     return {}
 
 
-def _new_sign_in(params: Mapping[str, str], locale: Locale, zone: str) -> dict[str, str]:
+def _new_sign_in(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
     browser = _word(BROWSERS, params["browser"], locale, "browser")
     system = _word(SYSTEMS, params["system"], locale, "system")
     device = f"{browser} en {system}" if locale == "es" else f"{browser} on {system}"
-    return {"device": device, "moment": moment(params["when"], locale, zone)}
+    return {"device": device, "moment": moment(params["when"], locale, clock)}
 
 
-def _security_change(params: Mapping[str, str], locale: Locale, zone: str) -> dict[str, str]:
+def _security_change(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
     return {"change": _word(CHANGES, params["change"], locale, "change"),
-            "moment": moment(params["when"], locale, zone)}
+            "moment": moment(params["when"], locale, clock)}
 
 
 def _count(params: Mapping[str, str], key: str) -> int:
@@ -359,7 +354,7 @@ def _and(parts: list[str], locale: Locale) -> str:
     return f"{', '.join(parts[:-1])} {'y' if locale == 'es' else 'and'} {parts[-1]}"
 
 
-def _weekly_digest(params: Mapping[str, str], locale: Locale, _zone: str) -> dict[str, str]:
+def _weekly_digest(params: Mapping[str, str], locale: Locale, _clock: Clock) -> dict[str, str]:
     """The weekly summary in words (plan UX, B8): how the reader's saved picks of the week ended - counts only: units and
     rates need the sample of Mis picks (25 settled to show, 100 to conclude, B5), which a week rarely has -, their teams'
     matches of the next seven days and the Novedades of the week, by their titles."""
@@ -424,8 +419,8 @@ class Template:
     """The address the button opens (relative to FBI_WEB_BASE_URL); None: no button."""
     es: Copy
     en: Copy
-    values: Callable[[Mapping[str, str], Locale, str], dict[str, str]]
-    """The parameters in words, in a language and the reader's time zone: every placeholder but ``ACCOUNT_FIELDS``
+    values: Callable[[Mapping[str, str], Locale, Clock], dict[str, str]]
+    """The parameters in words, in a language and with the reader's clock (their time zone, 24 or 12 hours): every placeholder but ``ACCOUNT_FIELDS``
     (and ``SEND_FIELDS``)."""
     sample: tuple[tuple[str, str], ...] = ()
     """Parameters that render (the tests and the console's preview use them)."""
@@ -797,7 +792,7 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
                  "the notice in your profile, under “Membership”, and send another.",
                  NEVER_ASKS["en"]),
                 "See the state of my payment"),
-        values=lambda params, locale, _zone: {"date": long_date(params["due"], locale)},
+        values=lambda params, locale, _clock: {"date": long_date(params["due"], locale)},
         sample=(("due", "2026-11-11"),), stale_after=timedelta(days=3),
     ),
     Template(
@@ -816,7 +811,7 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
                  "notice with the right details or write to us on WhatsApp or from Help.",
                  NEVER_ASKS["en"]),
                 "See my membership"),
-        values=lambda params, locale, _zone: {"reason": _word(DECISION_REASONS, params["reason"], locale, "reason")},
+        values=lambda params, locale, _clock: {"reason": _word(DECISION_REASONS, params["reason"], locale, "reason")},
         sample=(("reason", "not_received"),), stale_after=timedelta(days=3),
     ),
     Template(
@@ -936,7 +931,7 @@ def check_params(name: str, params: Mapping[str, object]) -> Template:
     clean = {k: str(v) for k, v in params.items()}
     sent = SEND_FIELDS if t.grant else frozenset()
     for locale in LOCALES:
-        missing = placeholders(t, locale) - ACCOUNT_FIELDS - sent - set(t.values(clean, locale, "UTC"))
+        missing = placeholders(t, locale) - ACCOUNT_FIELDS - sent - set(t.values(clean, locale, Clock()))
         if missing:
             raise TemplateError(f"{name}/{locale}: no value for {sorted(missing)}")
     return t
@@ -974,9 +969,9 @@ FOOTER: dict[Locale, str] = {
 
 
 def render(name: str, locale: Locale, params: Mapping[str, str], account: Mapping[str, str], *, zone: str = "UTC",
-           link: str | None = None, until: datetime | None = None, unsubscribe: str | None = None) -> Rendered:
-    """The message as it leaves: ``params`` from the queue, ``account`` the reader's fields and ``zone`` their time
-    zone at this moment. A template with a one-use link takes ``link`` and ``until`` from fbi.auth.tokens.arm; the
+           time_format: TimeFormat = "24h", link: str | None = None, until: datetime | None = None, unsubscribe: str | None = None) -> Rendered:
+    """The message as it leaves: ``params`` from the queue, ``account`` the reader's fields, ``zone`` their time
+    zone and ``time_format`` the hours of their clock at this moment (UX-498). A template with a one-use link takes ``link`` and ``until`` from fbi.auth.tokens.arm; the
     console's preview passes no link (it shows PREVIEW_LINK, never a real one). A commercial e-mail (B8) takes the page
     to leave it in one click (``unsubscribe``, made when it leaves; the preview shows PREVIEW_UNSUBSCRIBE). A paragraph
     whose words came out empty (a summary without Novedades) is left out."""
@@ -985,12 +980,13 @@ def render(name: str, locale: Locale, params: Mapping[str, str], account: Mappin
         raise TemplateError(f"no language {locale!r}")
     if set(account) != ACCOUNT_FIELDS:
         raise TemplateError(f"account fields {sorted(account)}, expected {sorted(ACCOUNT_FIELDS)}")
-    values = {**t.values(params, locale, zone), **{k: str(v).strip() or "—" for k, v in account.items()}}
+    clock = Clock(zone, time_format)
+    values = {**t.values(params, locale, clock), **{k: str(v).strip() or "—" for k, v in account.items()}}
     if t.grant:
         if until is None:
             raise TemplateError(f"{name}: an e-mail with a one-use link needs the moment it expires")
         values["link"] = PREVIEW_LINK if link is None else link
-        values["until"] = moment(until.astimezone(UTC), locale, zone)
+        values["until"] = moment(until.astimezone(UTC), locale, clock)
     c = t.copy(locale)
 
     def fill(s: str, escape: bool) -> str:
@@ -1010,12 +1006,12 @@ def render(name: str, locale: Locale, params: Mapping[str, str], account: Mappin
         f'<p style="margin:0 0 16px;font-size:16px;line-height:24px;">{fill(p, True)}</p>' for p in kept)
     button = (
         f'<p style="margin:24px 0;"><a href="{html.escape(link)}" style="display:inline-block;min-height:44px;'
-        f'line-height:44px;padding:0 20px;border-radius:8px;background:#0f7a4a;color:#ffffff;font-size:16px;'
+        f'box-sizing:border-box;line-height:20px;padding:12px 20px;border-radius:8px;background:#0f7a4a;color:#ffffff;font-size:16px;'
         f'font-weight:600;text-decoration:none;">{fill(c.button, True)}</a></p>'
     ) if link and c.button else ""
     subject = fill(c.subject, False)
     footer_html = (
-        f'{html.escape(COMMERCIAL_FOOTER[locale][0])} <a href="{html.escape(leave or "")}" style="color:#555555;">'
+        f'{html.escape(COMMERCIAL_FOOTER[locale][0])} <a href="{html.escape(leave or "")}" class="soft" style="color:#555555;">'
         f'{html.escape(COMMERCIAL_FOOTER[locale][1])}</a>' if commercial else html.escape(FOOTER[locale]))
     if layout.switch_on():
         # AP-M01 (FBI_EMAIL_V2): the same words in the brand's layout; the plain layout below is what the switch's absence keeps

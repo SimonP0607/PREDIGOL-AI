@@ -6,10 +6,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Final, Literal
+from typing import Final
 from zoneinfo import ZoneInfo
 
-Locale = Literal["es", "en"]
+from fbi.core.country_names import team_names
+from fbi.messaging.clock import Locale, TimeFormat, hour
 
 
 @dataclass(frozen=True)
@@ -27,23 +28,37 @@ RESULT_WORD: Final[dict[str, dict[Locale, str]]] = {
     "HALF_WIN": {"es": "Medio ganado", "en": "Half won"},
     "LOSS": {"es": "Perdido", "en": "Lost"},
     "HALF_LOSS": {"es": "Medio perdido", "en": "Half lost"},
-    "PUSH": {"es": "Devuelto", "en": "Pushed"},
+    "PUSH": {"es": "Devuelto", "en": "Refunded"},
     "VOID": {"es": "Anulado", "en": "Void"},
 }
 PARLAY_WORD: Final[dict[str, dict[Locale, str]]] = {
     "WON": {"es": "Ganado", "en": "Won"},
     "LOST": {"es": "Perdido", "en": "Lost"},
     "VOID": {"es": "Anulado", "en": "Void"},
-    "PARTIAL_VOID": {"es": "Con patas anuladas", "en": "With void legs"},
+    "PARTIAL_VOID": {"es": "Ganado con parciales o anuladas", "en": "Won with partial or void legs"},
 }
+"""As Mis picks says it (``records.parlayStatus`` of the web; a test compares them)."""
+
+
+def team(name: str, *, national: bool, locale: Locale) -> str:
+    """A national side by its country's name in Spanish, as the page writes it («Corea del Sur», UX-498); a club by its own."""
+    if not national or locale != "es":
+        return name
+    return next((n.text for n in team_names(name) if n.language == "es"), name)
 
 
 def match_name(home: str, away: str) -> str:
     return f"{home}\u2013{away}"  # an en dash, as the page writes a match
 
 
-def clock(at: datetime, zone: str | None) -> str:
-    return at.astimezone(ZoneInfo(zone or "America/Bogota")).strftime("%H:%M")
+def kickoff_words(at: datetime, zone: str | None, time_format: TimeFormat, locale: Locale) -> str:
+    """«Empieza a las 18:30.», with the reader's clock (UX-498): «a las 6:30 pm», «a la 1:00 pm»."""
+    local = at.astimezone(ZoneInfo(zone or "America/Bogota"))
+    said = hour(local, time_format)
+    if locale == "en":
+        return f"Kick-off at {said}."
+    one = local.hour == 1 or (local.hour == 13 and time_format == "12h")
+    return f"Empieza a {'la' if one else 'las'} {said}."
 
 
 def pick_result(status: str, home: str, away: str, locale: Locale) -> Words:
@@ -61,10 +76,9 @@ def parlay_result(status: str, name: str | None, locale: Locale) -> Words:
     return Words(f"{word}: your parlay{f' “{label}”' if label else ''}", "See it in My picks.")
 
 
-def lineups(home: str, away: str, kickoff: datetime, zone: str | None, locale: Locale) -> Words:
-    if locale == "es":
-        return Words(f"Ya hay alineaciones: {match_name(home, away)}", f"Empieza a las {clock(kickoff, zone)}.")
-    return Words(f"Line-ups are out: {match_name(home, away)}", f"Kick-off at {clock(kickoff, zone)}.")
+def lineups(home: str, away: str, kickoff: datetime, zone: str | None, locale: Locale, time_format: TimeFormat = "24h") -> Words:
+    title = "Ya hay alineaciones" if locale == "es" else "Line-ups are out"
+    return Words(f"{title}: {match_name(home, away)}", kickoff_words(kickoff, zone, time_format, locale))
 
 
 def reminder(minutes: int, home: str, away: str, locale: Locale) -> Words:

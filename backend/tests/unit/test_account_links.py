@@ -10,6 +10,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from fbi.auth import account_mail, crypto, passwords, recovery, tokens
+from fbi.messaging.clock import Clock
 from fbi.messaging.templates import (
     BROWSERS,
     CHANGES,
@@ -120,7 +121,7 @@ def test_a_link_e_mail_renders_with_its_link_and_until_when_it_works(name: str,
     assert t.path is not None
     assert out.link == f"http://localhost:5173{t.path.replace('{link}', 'L' * 43)}"
     assert out.link in out.text and out.link in out.html
-    assert "1 de noviembre de 2026, 13:05 (hora de Bogota)" in out.text
+    assert "1 de noviembre de 2026, 13:05 (hora de Bogotá)" in out.text
     assert "41" not in out.text, "the row's number never reaches the reader"
     with pytest.raises(TemplateError, match="expires"):
         render(name, "es", {"grant": "41"}, {"name": "Ana"})
@@ -130,14 +131,14 @@ def test_a_link_e_mail_renders_with_its_link_and_until_when_it_works(name: str,
 
 def test_the_moment_is_said_in_the_readers_time_zone() -> None:
     at = "2026-10-25T18:05:00+00:00"
-    assert moment(at, "es", "America/Bogota") == "25 de octubre de 2026, 13:05 (hora de Bogota)"
-    assert moment(at, "en", "Europe/Madrid") == "25 October 2026, 19:05 (Madrid time)"  # winter time from today
-    assert moment(at, "es", "UTC") == "25 de octubre de 2026, 18:05 (hora UTC)"
-    assert moment(at, "en", "America/Argentina/Buenos_Aires") == "25 October 2026, 15:05 (Buenos Aires time)"
-    assert moment(at, "es", "Not/AZone") == "25 de octubre de 2026, 18:05 (hora UTC)", "an unknown zone: UTC"
+    assert moment(at, "es", Clock("America/Bogota")) == "25 de octubre de 2026, 13:05 (hora de Bogotá)"
+    assert moment(at, "en", Clock("Europe/Madrid")) == "25 October 2026, 19:05 (Madrid time)"  # winter time from today
+    assert moment(at, "es", Clock("UTC")) == "25 de octubre de 2026, 18:05 (hora UTC)"
+    assert moment(at, "en", Clock("America/Argentina/Buenos_Aires")) == "25 October 2026, 15:05 (Buenos Aires time)"
+    assert moment(at, "es", Clock("Not/AZone")) == "25 de octubre de 2026, 18:05 (hora UTC)", "an unknown zone: UTC"
     for bad in ("yesterday", "2026-10-25T18:05:00"):
         with pytest.raises(TemplateError):
-            moment(bad, "es", "UTC")
+            moment(bad, "es", Clock("UTC"))
 
 
 def test_the_security_notices_say_what_happened_from_closed_lists(monkeypatch: pytest.MonkeyPatch) -> None:
