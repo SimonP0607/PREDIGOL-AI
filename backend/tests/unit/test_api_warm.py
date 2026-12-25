@@ -89,8 +89,10 @@ def test_no_reader_of_transparency_waits_for_the_blocks_that_are_the_same_for_al
     monkeypatch.setattr(transparency, "assemble", lambda conn, *, tz, at, base: (tz, base))
     warm.run_one(next(job for job in warm.JOBS if job.name == "transparency.common"))
     assert len(computed) == 1 and isinstance(computed[0], FakeConn)
+    reader: Any = object()
     for tz in ("America/Bogota", "Europe/Madrid"):
-        assert transparency.transparency(object(), tz=tz) == (tz, "the common blocks")
+        page: Any = transparency.transparency(reader, tz=tz)
+        assert page == (tz, "the common blocks")
     assert len(computed) == 1, "computed by the keeper, not by a reader"
 
 
