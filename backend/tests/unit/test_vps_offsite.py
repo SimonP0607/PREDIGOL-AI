@@ -181,6 +181,36 @@ def test_a_day_of_deploys_rotates_the_timers_dump_out_and_the_proof_stays(sb: Sa
     assert _proof(sb) == proof, "a deploy's dump neither has a proof nor takes away the timer's"
 
 
+def test_the_nights_copy_leaves_alone_the_dump_a_deploy_is_proving(sb: Sandbox) -> None:
+    """OPS-036, with two dumps at most: the test holds its lock and says which dump it proves. Without the lock the name is an old one and counts for nothing."""
+    sb.set_env(BACKUP_KEEP_DAILY="1", BACKUP_KEEP_WEEKLY="1")
+    first, second = "predigol-20261026T010000Z-auto-1111111", "predigol-20261026T030000Z-auto-2222222"
+
+    def proves(name: str) -> None:
+        (sb.state / "restore-test.json").write_text(json.dumps({"dump": name, "passed": True, "failures": []}))
+
+    def left() -> list[str]:
+        return sorted(p.stem for p in sb.backups.glob("predigol-*.dump"))
+
+    assert _backup(sb, "2026-10-26 01:00:00 UTC", "--label", "auto-1111111").returncode == 0
+    proves(first)
+    assert _backup(sb, "2026-10-26 03:00:00 UTC", "--label", "auto-2222222").returncode == 0
+    (sb.state / "restore-test.now").write_text(second + "\n")
+    with (sb.state / "restore-test.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        night = _backup(sb, MONDAY, RCLONE_STUB_LOCKED=LOCKS)
+    assert night.returncode == 0, night.stdout + night.stderr
+    assert left() == [first, second, "predigol-20261026T041900Z"] and "its restore test is running" in night.stdout
+    proves(second)  # it ended, and passed
+    assert _backup(sb, "2026-10-26 09:00:00 UTC", "--label", "auto-3333333").returncode == 0
+    assert left() == [second, "predigol-20261026T090000Z-auto-3333333"]
+    proves("predigol-20261026T090000Z-auto-3333333")
+    assert _backup(sb, "2026-10-26 12:00:00 UTC", "--label", "auto-4444444").returncode == 0
+    assert left() == ["predigol-20261026T090000Z-auto-3333333", "predigol-20261026T120000Z-auto-4444444"], "the name of a test that is over keeps nothing"
+    script = (BIN / "backup.sh").read_text()
+    assert script.index('testing="$(testing_now)"') < script.index('proved="$(jq'), "a test that ends between the two reads has written its result by then"
+
+
 def test_nothing_in_a_backup_ever_deletes_anything_off_the_server(sb: Sandbox) -> None:
     old = sb.bucket / "dumps" / "daily"
     old.mkdir(parents=True)
