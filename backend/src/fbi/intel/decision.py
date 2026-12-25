@@ -69,6 +69,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from fbi.ai.calendar import day_bounds, local_day
+from fbi.ai.news_certainty import before_sql
 from fbi.ai.team_claims import team_claims
 from fbi.ai.team_claims import words as team_words
 from fbi.core.decision_versions import DECISION_CORE
@@ -214,7 +215,7 @@ SELECT DISTINCT ON (r.fixture_id, r.market_key, r.selection, r.line, r.engine)
 """
 
 EVIDENCE_SQL = f"""
-SELECT f.id AS fixture_id, e.origin, e.status, e.source_tier, count(*) AS n, array_agg(e.id ORDER BY e.id) AS ids
+SELECT f.id AS fixture_id, e.origin, {before_sql("e")} AS status, e.source_tier, count(*) AS n, array_agg(e.id ORDER BY e.id) AS ids
   FROM core.fixtures f
   JOIN ai.evidence e ON (e.fixture_id = f.id OR {team_claims(home="f.home_team_id", away="f.away_team_id", at="%(at)s")})
  WHERE f.id = ANY(%(fixtures)s) AND e.retrieved_at <= %(at)s
@@ -222,7 +223,8 @@ SELECT f.id AS fixture_id, e.origin, e.status, e.source_tier, count(*) AS n, arr
  GROUP BY 1, 2, 3, 4
 """
 """The claims of research v2 (``subject_type``) are part of a decision's context only when research v2 is ``on`` - the ones about the match and the
-ones about its teams that belong to no match, as the packet shows them (``fbi.ai.team_claims``; finding H4 of the review of phase 2)."""
+ones about its teams that belong to no match, as the packet shows them (``fbi.ai.team_claims``; finding H4 of the review of phase 2).
+IA-554: by the status the rules before the measured record of a source give each item (``fbi.ai.news_certainty.before``) - what a pick should read of that record is the owner's seventh axis, and until it is measured nothing on the way to a pick counts by it."""
 
 PASSES_SQL = """
 SELECT p.fixture_id, bool_or(p.pass = 'first') AS first_done,

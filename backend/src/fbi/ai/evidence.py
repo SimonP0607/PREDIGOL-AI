@@ -15,6 +15,26 @@ STATUS that the server - never a model - decides:
 
 A model may extract items from a page and propose a reading; it cannot raise a status. Rumours stay
 rumours: a review may mention one only as such (``fbi.ai.claims``).
+
+IA-554 (the owner's fifth axis, step 3; his yes of 24 Dec 2026). WHO PLAYS, told by the web, is no longer judged by the list its source is
+in but by what the source has got right (``fbi.ai.source_record``: every «he is out» set against the official matchday list of its match):
+
+    CONFIRMED      as above - nothing changes
+    RUMOR          only sources whose measured record FAILS (20 or more judged in 30 days, under 80 % held) - whatever their tier - and
+                   social posts; a source that fails does not count among the independent outlets that confirm either
+    PROBABLE       every other source: one with a good record, or one that has no record yet
+
+and the official matchday list decides when it comes out: the absence of a player who is in it (the eleven or the bench) is OUTDATED, the
+absence of one who is not in a whole list is CONFIRMED - for a fact of the web too, by the player the two squads told
+(``attributes.squad_player_id``, IA-553). Every other story (a coach, a signing, a statement) keeps the rules above.
+
+WHAT A PICK READS DOES NOT CHANGE. Read in production on 24 Dec 2026, the record moves 2,242 of 5,354 «he is out» from RUMOR to PROBABLE
+in 14 days, and the reviews, the decisions and the pick of the day by argument count a PROBABLE absence and not a rumour: what a pick should
+read of this is the owner's seventh axis, measured. Until then the status a reader is told is ``status``, and the one the rules before
+IA-554 give is kept beside it, at the end of ``status_reason`` (``fbi.ai.news_certainty.before``): the packet hands the reviews that one
+(``fbi.ai.packet``) and tells the chronicle the other (its ``news_certainty`` block). Of the official list a pick reads only what it
+DISPROVES: a player who is in it is not absent for anybody, and the absence it confirms of a fact of the web is CONFIRMED for a reader
+and what it was for a pick.
 """
 
 from __future__ import annotations
@@ -23,10 +43,10 @@ import hashlib
 import json
 import re
 from collections import defaultdict
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Any, Literal
+from typing import Any, Final, Literal
 from urllib.parse import urlparse
 
 import psycopg
@@ -35,6 +55,7 @@ from psycopg.types.json import Jsonb
 
 from fbi.ai import club_sources, factor_schema
 from fbi.ai.contracts.mcp import source_class
+from fbi.ai.news_certainty import NOT_LISTED, ON_THE_BENCH, marked
 from fbi.analyst.provenance import OFFICIAL_DOMAINS, REPUTABLE_DOMAINS
 
 Status = Literal["CONFIRMED", "PROBABLE", "RUMOR", "CONTRADICTORY", "OUTDATED"]
@@ -48,6 +69,12 @@ CHECK_MARGIN = timedelta(hours=2)
 """Only for a caller that does not say what the provider's latest report lists (``classify(provider_listed=None)``): a report of the provider
 retrieved this long before the latest check of the season's list is taken for one that list no longer names."""
 SEEN_EVERY = timedelta(hours=1)
+WHOLE_LIST: Final = 18
+"""IA-554: the players an official matchday list names (the eleven and the bench) from which it is taken for whole - a player who is not
+in it is not in the squad of the match. Measured on 24 Dec 2026: 1,553 of the 1,625 lists of 14 days name 18 or more. A list that gives
+the eleven alone confirms nobody's absence."""
+CLEAN_RECORD: Final = "a source whose record on who plays has not failed"
+FAILED_RECORD: Final = "only sources whose measured record on who plays fails"
 
 ProviderListing = tuple[int | None, int | None, str | None, str | None]
 """One entry of the provider's injury report as an item of the provider keeps it: (match, provider player id, absence type, reason)."""
@@ -409,6 +436,16 @@ class Row:
         that says «he is out» without a match and one that says «he is available» for this match are about the same man."""
         return self.subject[1:]
 
+    @property
+    def squad_id(self) -> int | None:
+        """IA-554: the provider's id of the player for the official matchday list - the report's own, else the one the two squads of the
+        match told for a fact of the web (``attributes.squad_player_id``, IA-553). Never who the item is ABOUT for the rules of
+        contradiction (``subject``): there a fact of the web is still told from another by the name it wrote, as always."""
+        if self.player_id is not None:
+            return self.player_id
+        told = self.attributes.get("squad_player_id")
+        return told if isinstance(told, int) and not isinstance(told, bool) and told > 0 else None
+
 
 @dataclass(frozen=True)
 class Lineup:
@@ -419,15 +456,37 @@ class Lineup:
     known_at: datetime
 
 
+@dataclass(frozen=True)
+class Sheet:
+    """IA-554: the official matchday list of a team for the match being decided, as the provider gave it - the eleven and the bench."""
+
+    starters: frozenset[int]
+    bench: frozenset[int]
+
+    @property
+    def whole(self) -> bool:
+        """Does it name enough players to be the whole squad of the match (``WHOLE_LIST``)? Only then is a player it does not name absent."""
+        return len(self.starters | self.bench) >= WHOLE_LIST
+
+
 NEGATIVE = frozenset({"out", "doubtful"})
 POSITIVE = frozenset({"available", "starts"})
 
 
-def _base_status(rows: list[Row]) -> tuple[Status, str]:
-    """The status a group of items about one story can support, from its sources alone."""
+def _base_status(rows: list[Row], failing: Collection[str] | None = None) -> tuple[Status, str]:
+    """The status a group of items about one story can support, from its sources alone.
+
+    ``failing`` (IA-554): the sources whose measured record on who plays fails (``fbi.ai.source_record.failing``). Given, a story of who
+    plays that only the web tells is judged by that record and no longer by the list its source is in: a source that fails is a rumour
+    whatever its tier, and it is not one of the independent outlets that confirm; any other source - one with a good record or one that
+    has no record yet - makes the story PROBABLE; a social post, and a page that reads like an order to a model, stay what they were.
+    ``None``: the rules before it, which every other story keeps (and the claims of research v2, which are decided without it)."""
     best = min(rows, key=lambda r: r.rank)
+    by_record = failing is not None and all(r.kind in AVAILABILITY and r.origin == "web" and not r.typed for r in rows)
+    fails = {r.id for r in rows if by_record and failing is not None and (r.outlet or r.domain) in failing}
     dated_official = [r for r in rows if r.rank <= TIER_RANK["club"] and r.published_at is not None]
-    media_domains = {r.outlet or r.domain for r in rows if r.effective_tier in ("media", "journalist") and (r.outlet or r.domain)}
+    media_domains = {r.outlet or r.domain for r in rows
+                     if r.effective_tier in ("media", "journalist") and (r.outlet or r.domain) and r.id not in fails}
     if any(r.kind == "lineup" and r.origin == "provider" for r in rows):
         return "CONFIRMED", "the confirmed line-up"
     if dated_official:
@@ -436,6 +495,14 @@ def _base_status(rows: list[Row]) -> tuple[Status, str]:
         return "CONFIRMED", f"{len(media_domains)} independent media outlets"
     if best.effective_tier == "provider":
         return "PROBABLE", "the data provider's report"
+    if by_record:
+        standing = [r for r in rows if r.id not in fails and r.effective_tier != "social" and not r.flagged]
+        if standing:
+            top = min(standing, key=lambda r: r.rank)
+            # the words it always had for a source of a known list, so that a story nothing changed for is not written again
+            return "PROBABLE", f"one {top.effective_tier} source" if top.rank <= TIER_RANK["media"] else CLEAN_RECORD
+        if fails:
+            return "RUMOR", FAILED_RECORD
     if best.rank <= TIER_RANK["media"]:
         return "PROBABLE", f"one {best.effective_tier} source"
     if any(r.flagged for r in rows):
@@ -450,9 +517,18 @@ def _too_old(r: Row, kickoff: datetime | None) -> bool:
 
 def classify(rows: list[Row], *, kickoff: datetime | None, at: datetime, lineup_starters: dict[int, set[int]],
              absences_checked_at: datetime | None, across_scopes: bool = False, lineups: Sequence[Lineup] = (),
-             provider_listed: Collection[ProviderListing] | None = None) -> dict[int, tuple[Status, str]]:
+             provider_listed: Collection[ProviderListing] | None = None, failing: Collection[str] | None = None,
+             sheets: Mapping[int, Sheet] | None = None, confirm_web: bool = True) -> dict[int, tuple[Status, str]]:
     """The status of every item, decided together (a newer item can outdate an older one, two items can
     contradict each other). ``lineup_starters``: team id -> provider ids of the confirmed starters.
+
+    ``failing`` and ``sheets`` are IA-554's (``refresh_statuses``); left alone, the rules are the ones there always were. ``failing``: the
+    sources whose measured record on who plays fails (``_base_status``). ``sheets``: team id -> the official matchday list of the match
+    (the eleven and the bench). With it the list decides for a fact of the web too, by the player the two squads told (``Row.squad_id``):
+    a player on the bench is not absent either (OUTDATED), and a player a WHOLE list does not name is absent whoever said so (CONFIRMED).
+    A list that is not whole - the eleven alone - confirms what it always confirmed and nothing else: the provider's own report.
+    ``confirm_web=False`` leaves out the one thing of the list that makes a fact of the web STRONGER - its absence confirmed: that is how
+    the status before is decided (``_decide``), so that what a pick reads loses the absences the list disproved and gains nothing.
 
     ``provider_listed``: what the provider's latest injury report as of ``at`` (the one of ``absences_checked_at``) lists, entry by entry
     (``provider_listing``). An item of that report is outdated when the report no longer lists it - the player was cleared, or is listed
@@ -475,7 +551,7 @@ def classify(rows: list[Row], *, kickoff: datetime | None, at: datetime, lineup_
     for story in by_story.values():
         # a story of research v2 spans weeks: a report that is too old to count is outdated below, and it does not corroborate the others
         live = [r for r in story if not (r.typed and _too_old(r, kickoff))] or story
-        status, reason = _base_status(live)
+        status, reason = _base_status(live, failing)
         for r in story:
             out[r.id] = (status, reason)
     # the same subject, different stories: newer and stronger outdates; comparable and opposite contradicts
@@ -503,8 +579,16 @@ def classify(rows: list[Row], *, kickoff: datetime | None, at: datetime, lineup_
             continue
         # a confirmed starter is not absent, whatever an earlier report said
         starters = lineup_starters.get(r.team_id or -1, set())
-        if r.kind in ("injury", "suspension", "doubtful") and r.player_id is not None and r.player_id in starters:
+        sheet = None if sheets is None else sheets.get(r.team_id or -1)
+        player = r.player_id if sheets is None else r.squad_id  # IA-554: with the list, a fact of the web has its player too
+        # ...and a fact of the web may say he is BACK («cumplió su sanción y vuelve»): the list outdates what says he is out or in doubt,
+        # never that (the provider's report says nothing else, so for it the rule is the one it always was)
+        gone = sheets is None or r.assertion in NEGATIVE
+        if r.kind in ("injury", "suspension", "doubtful") and gone and player is not None and player in starters:
             out[r.id] = ("OUTDATED", "the player is in the confirmed starting line-up")
+            continue
+        if sheet is not None and r.kind in ("injury", "suspension", "doubtful") and gone and player is not None and player in sheet.bench:
+            out[r.id] = ("OUTDATED", ON_THE_BENCH)  # IA-554: nor is a player on the bench
             continue
         if r.typed and r.fixture_id is None and r.assertion in NEGATIVE and r.kind in ("injury", "suspension", "doubtful") \
                 and r.player_id is not None and any(x.team_id == r.team_id and r.player_id in x.starters and x.known_at >= r.retrieved_at
@@ -513,12 +597,18 @@ def classify(rows: list[Row], *, kickoff: datetime | None, at: datetime, lineup_
             # for the next match just because that match has no line-up yet
             out[r.id] = ("OUTDATED", "the player started in a later confirmed line-up of the team")
             continue
-        if r.kind in ("injury", "suspension") and r.player_id is not None and starters and r.player_id not in starters \
+        if r.kind in ("injury", "suspension") and player is not None and starters and player not in starters \
                 and r.assertion == "out" and not (r.typed and r.rank > TIER_RANK["media"]):
-            # the absence from the eleven is confirmed by the provider; what a rumour says about WHY is not (research v2: a rumour never
-            # reaches CONFIRMED - the claims v1 wrote keep the rule they always had)
-            out[r.id] = ("CONFIRMED", "absent from the confirmed starting line-up")
-            continue
+            if sheet is not None and sheet.whole and (confirm_web or r.player_id is not None):
+                # IA-554: the whole list is out and he is not in it - the absence is the provider's own fact, whoever reported it
+                out[r.id] = ("CONFIRMED", NOT_LISTED)
+                continue
+            if r.player_id is not None:
+                # the absence from the eleven is confirmed by the provider; what a rumour says about WHY is not (research v2: a rumour
+                # never reaches CONFIRMED - the claims v1 wrote keep the rule they always had). With the eleven alone, only the
+                # provider's own report: a fact of the web waits for a whole list
+                out[r.id] = ("CONFIRMED", "absent from the confirmed starting line-up")
+                continue
         if r.origin == "provider" and r.kind in ("injury", "suspension", "doubtful") and absences_checked_at is not None:
             if provider_listed is not None:
                 dropped = provider_listing(r.fixture_id, r.player_id, r.attributes.get("absence_type"),
@@ -596,26 +686,45 @@ TYPED_WINDOW = timedelta(days=21)
 that has become too old is marked so before it stops being looked at. The packet does not show a typed claim older than ``STALE_AFTER``."""
 
 
-def _decide(conn: psycopg.Connection[Any], raw: list[dict[str, Any]], *, at: datetime, kickoff: datetime | None,
-            lineup_starters: dict[int, set[int]], absences_checked_at: datetime | None, across_scopes: bool = False,
-            lineups: Sequence[Lineup] = (), read_only: Collection[int] = (),
-            provider_listed: Collection[ProviderListing] | None = None, fixture_id: int | None = None) -> dict[str, int]:
-    """Decide the status of every row together and write only the statuses that changed (the trigger keeps the history). ``read_only``: rows
-    that take part in the decision but are never written (what v1 and the provider say, when the claims of research v2 are decided).
-    ``fixture_id``: the match being decided (IA-397: its two teams tell whose a club's site speaks of)."""
+def rows_of(conn: psycopg.Connection[Any], raw: Sequence[Mapping[str, Any]], *, fixture_id: int | None = None) -> list[Row]:
+    """The rows of ``ai.evidence`` (``LOAD_SQL``, ``TYPED_SQL``) as the rules read them (``classify``): each with the outlet that
+    vouches for its host when research v2 wrote it, and with whether it is a club's site speaking of another team (IA-397; ``fixture_id``:
+    the match being decided). Reads only - what a measure needs to decide the statuses again without writing them."""
     typed_hosts = [r["source_domain"] for r in raw if r.get("subject_type") is not None]
     outlets = outlets_of(conn, typed_hosts) if typed_hosts else {}
     foreign = club_sources.foreign_ids(conn, raw, fixture_id=fixture_id)
-    rows = [Row(int(r["id"]), r["fixture_id"], r["team_id"], r["provider_player_id"],
+    return [Row(int(r["id"]), r["fixture_id"], r["team_id"], r["provider_player_id"],
                 normalize_name((r["attributes"] or {}).get("player_name")), r["kind"], r["origin"], r["source_tier"],
                 r["source_domain"], str((r["attributes"] or {}).get("assertion") or "info"), r["published_at"],
                 r["retrieved_at"], r["story_key"], r["status"], r["attributes"] or {},
                 typed=r.get("subject_type") is not None,
                 outlet=outlets.get(r["source_domain"]) if r.get("subject_type") is not None and r["source_domain"] else None,
                 foreign=int(r["id"]) in foreign) for r in raw]
+
+
+def _decide(conn: psycopg.Connection[Any], raw: list[dict[str, Any]], *, at: datetime, kickoff: datetime | None,
+            lineup_starters: dict[int, set[int]], absences_checked_at: datetime | None, across_scopes: bool = False,
+            lineups: Sequence[Lineup] = (), read_only: Collection[int] = (),
+            provider_listed: Collection[ProviderListing] | None = None, fixture_id: int | None = None,
+            failing: Collection[str] | None = None, sheets: Mapping[int, Sheet] | None = None) -> dict[str, int]:
+    """Decide the status of every row together and write only the statuses that changed (the trigger keeps the history). ``read_only``: rows
+    that take part in the decision but are never written (what v1 and the provider say, when the claims of research v2 are decided).
+    ``fixture_id``: the match being decided (IA-397: its two teams tell whose a club's site speaks of).
+
+    IA-554 (``failing``, ``sheets``: ``classify``). With the record of the sources the rules are run twice over the same rows: as a
+    reader is told, and as they were before - without the record, and with the official list only for what it DISPROVES (a player it
+    names is not absent for anybody; an absence of the web it confirms is not made stronger for a pick). An item the two give another
+    status keeps the one before at the end of its reason (``fbi.ai.news_certainty.marked``): that is the status a pick still reads
+    (``before``). The count returned is of the statuses written."""
+    rows = rows_of(conn, raw, fixture_id=fixture_id)
     decided = classify(rows, kickoff=kickoff, at=at, lineup_starters=lineup_starters,
                        absences_checked_at=absences_checked_at, across_scopes=across_scopes, lineups=lineups,
-                       provider_listed=provider_listed)
+                       provider_listed=provider_listed, failing=failing, sheets=sheets)
+    if failing is not None:
+        was = classify(rows, kickoff=kickoff, at=at, lineup_starters=lineup_starters, absences_checked_at=absences_checked_at,
+                       across_scopes=across_scopes, lineups=lineups, provider_listed=provider_listed, sheets=sheets, confirm_web=False)
+        decided = {eid: (status, reason if was[eid][0] == status else marked(reason, was[eid][0]))
+                   for eid, (status, reason) in decided.items()}
     skip = set(read_only)
     counts: dict[str, int] = defaultdict(int)
     current = {int(r["id"]): (r["status"], r["status_reason"]) for r in raw}
@@ -632,15 +741,24 @@ def _decide(conn: psycopg.Connection[Any], raw: list[dict[str, Any]], *, at: dat
 
 def refresh_statuses(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime, kickoff: datetime | None,
                      lineup_starters: dict[int, set[int]], absences_checked_at: datetime | None,
-                     provider_listed: Collection[ProviderListing] | None = None) -> dict[str, int]:
+                     provider_listed: Collection[ProviderListing] | None = None, sheets: Mapping[int, Sheet] | None = None,
+                     failing: Collection[str] | None = None) -> dict[str, int]:
     """Re-decide every item of a match; write only the statuses that changed (the trigger keeps the
     history). Returns the count per status. ``provider_listed``: what the provider's latest injury report as of ``at``
-    lists (``classify``)."""
+    lists (``classify``).
+
+    IA-554: ``sheets``, the official matchday list of each side (the eleven and the bench) when the provider has given it; and
+    ``failing``, the sources whose measured record on who plays fails as of ``at`` - read here (``fbi.ai.source_record.failing``) when the
+    caller does not bring it (the cycle reads it once for all its matches)."""
+    if failing is None:
+        from fbi.ai import source_record
+
+        failing = source_record.failing(conn, at=at)
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(LOAD_SQL, {"fixture": fixture_id, "at": at})
         raw = [dict(r) for r in cur.fetchall()]
     return _decide(conn, raw, at=at, kickoff=kickoff, lineup_starters=lineup_starters, absences_checked_at=absences_checked_at,
-                   provider_listed=provider_listed, fixture_id=fixture_id)
+                   provider_listed=provider_listed, fixture_id=fixture_id, failing=failing, sheets=sheets)
 
 
 def refresh_typed_statuses(conn: psycopg.Connection[Any], fixture_id: int, team_ids: Sequence[int], *, at: datetime, kickoff: datetime | None,

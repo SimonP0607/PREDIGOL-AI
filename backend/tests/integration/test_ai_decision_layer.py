@@ -21,7 +21,8 @@ from psycopg.types.json import Jsonb
 from fbi.ai.claims import check as real_check
 from fbi.ai.config import AiSettings
 from fbi.ai.cycle import run_analysis_cycle, run_learning_cycle
-from fbi.ai.evidence import EvidenceIn, refresh_statuses, seed_sources, store
+from fbi.ai.evidence import CLEAN_RECORD, EvidenceIn, refresh_statuses, seed_sources, store
+from fbi.ai.news_certainty import before, marked
 from fbi.ai.packet import build_packet, store_packet
 from fbi.ai.providers.base import JsonRequest
 from fbi.ai.providers.fake import FakeProvider
@@ -167,8 +168,10 @@ def test_evidence_is_stored_once_classified_and_its_content_never_changes(db: ps
     counts = refresh_statuses(db, f1, at=AT, kickoff=AT + timedelta(hours=2), lineup_starters={},
                               absences_checked_at=None)
     assert counts.get("CONFIRMED") == 2, "two independent reputable outlets confirm"
-    assert db.execute("SELECT status, source_tier FROM ai.evidence WHERE id = %s", (rumour,)).fetchone() == \
-        ("RUMOR", "unknown"), "an unknown site is a rumour"
+    # IA-554: who plays is judged by the measured record of the source - a site nobody listed, whose record has not failed, is PROBABLE
+    # for a reader; the rumour the rules before it made of it is kept beside, and it is what a pick still reads
+    told = db.execute("SELECT status, source_tier, status_reason FROM ai.evidence WHERE id = %s", (rumour,)).fetchone()
+    assert told == ("PROBABLE", "unknown", marked(CLEAN_RECORD, "RUMOR")) and before(told[0], told[2]) == "RUMOR"
     # the confirmed eleven then says otherwise: the report is outdated, and the history keeps both statuses
     refresh_statuses(db, f1, at=AT, kickoff=AT + timedelta(hours=2), lineup_starters={int(team[0]): {9}},
                      absences_checked_at=None)

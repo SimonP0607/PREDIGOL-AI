@@ -88,6 +88,7 @@ import structlog
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from fbi.ai.news_certainty import before_sql
 from fbi.ai.team_claims import team_claims
 from fbi.ai.team_claims import words as team_words
 from fbi.parlays.engine import Candidate, GateConfig, Leg, assess
@@ -339,7 +340,7 @@ def day_ready(conn: psycopg.Connection[Any], *, at: datetime) -> bool:
 
 
 EVIDENCE_SQL = f"""
-SELECT f.id AS fixture_id, e.status, count(*) AS n
+SELECT f.id AS fixture_id, {before_sql("e")} AS status, count(*) AS n
   FROM core.fixtures f
   JOIN ai.evidence e ON (e.fixture_id = f.id OR {team_claims(home="f.home_team_id", away="f.away_team_id", at="%(at)s")})
  WHERE f.id = ANY(%(fixtures)s) AND e.retrieved_at <= %(at)s AND (e.subject_type IS NULL OR %(typed)s) GROUP BY 1, 2
@@ -351,7 +352,9 @@ def evidence_counts(conn: psycopg.Connection[Any], fixtures: list[int], *, at: d
     OUTDATED - the server decides it, never a model: ``fbi.ai.evidence``). No row: no evidence at all. The claims of research v2
     (``typed``) count only when research v2 is ``on`` (``fbi.ai.gates.typed_visible``): beside v1 they are written for the comparison
     and the set of the day does not know them. Then they count the ones about the match and the ones about its teams that belong to no match,
-    as the packet shows them (``fbi.ai.team_claims``)."""
+    as the packet shows them (``fbi.ai.team_claims``).
+
+    IA-554: by the status the rules before the measured record of a source give each item (``fbi.ai.news_certainty.before``) - what a pick should read of that record is the owner's seventh axis, and until it is measured nothing on the way to a pick counts by it."""
     if not fixtures:
         return {}
     out: dict[int, dict[str, int]] = {}

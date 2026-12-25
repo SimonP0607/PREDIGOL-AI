@@ -31,7 +31,7 @@ TYPED_ONLY = re.compile(r"\bsubject_type\s+IS\s+NOT\s+NULL\b", re.IGNORECASE)
 
 OWN_READERS = {"src/fbi/ai/evidence.py", "src/fbi/ai/gate_research.py", "src/fbi/api/services/ai_research.py",
                "src/fbi/evidence/engine.py", "src/fbi/ai/label_bank_readers.py", "src/fbi/people/identity/store.py",
-               "src/fbi/ai/unified_research.py", "src/fbi/ai/unified_readers.py"}
+               "src/fbi/ai/unified_research.py", "src/fbi/ai/unified_readers.py", "src/fbi/ai/source_record.py"}
 """The modules that read one kind on purpose. ``fbi.ai.evidence`` decides the statuses of v1's items (``LOAD_SQL``: untyped only) and those of
 research v2's claims (``TYPED_SQL``: typed only) apart from each other; ``fbi.ai.gate_research`` is the measure of the week in which both ran side by
 side: it counts what v1 found (untyped) against what research v2 found (typed) and what reviews and decisions cite of the second. It writes only its own
@@ -49,7 +49,12 @@ v2 found (typed, ``V2_SQL``), each kind by its own statement, into the ``xu_v1_*
 ``fbi.ai.gate_research`` takes, for the third road; it writes nothing in ``ai.evidence`` and nothing it reads reaches a packet, a card or a pick.
 ``fbi.ai.unified_readers`` (IA-087/088/089) are the owner's read-only measures of that road (``scripts/ia_research_unified.py``): v1's facts
 (``FACTS_SQL``), research v2's claims (``V2_CLAIMS_SQL``) and both for the replay of the ladder (``EVIDENCE_SQL``, one branch per kind); it
-writes nothing and what it reads goes to the owner's console, never to a packet, a decision or a pick."""
+writes nothing and what it reads goes to the owner's console, never to a packet, a decision or a pick.
+``fbi.ai.source_record`` (IA-554, the owner's fifth axis) is the measured record of each source on who plays: it reads v1's facts on purpose
+(untyped only, ``RECORD_SQL`` and ``FACTS_SQL``) because only they carry the player the two squads of the match told
+(``attributes.squad_player_id``, IA-553) or the name the seed tells him from, and sets each «he is out» against the official matchday list. It
+writes nothing; what it reads decides whether a story of who plays told by the web is PROBABLE or a RUMOR (``fbi.ai.evidence._base_status``), by the
+owner's yes of 24 Dec 2026 - and a claim of research v2 is decided without it."""
 
 BY_ID = (
     ("src/fbi/api/services/intelligence.py", "FROM ai.evidence WHERE id = ANY(%(ids)s)", r"\bid\s*=\s*ANY\(",

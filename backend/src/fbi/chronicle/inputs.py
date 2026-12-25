@@ -29,7 +29,7 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row
 
-from fbi.ai import source_policy
+from fbi.ai import news_certainty, source_policy
 from fbi.ai.final_reread import parse_moment
 from fbi.ai.gates import typed_visible
 from fbi.api.services import reading as reading_service
@@ -45,13 +45,15 @@ SCENARIOS_MAX_AGE: Final = timedelta(days=3)
 CLAIM_MAX: Final = 600
 
 PACKET_NEWS_SQL: Final = """
-SELECT (e->>'id')::bigint AS id, e->>'status' AS status, e->>'kind' AS kind, e->>'side' AS side, e->>'source' AS source,
+SELECT (e->>'id')::bigint AS id, """ + news_certainty.TOLD_TEXT_SQL.format(packet="p", item="e") + """ AS status, e->>'kind' AS kind, e->>'side' AS side,
+       e->>'source' AS source,
        e->>'url' AS url, e->>'retrieved_at' AS retrieved_at, e->>'published_at' AS published_at
   FROM ai.match_packets p, jsonb_array_elements(CASE WHEN jsonb_typeof(p.content->'evidence') = 'array'
                                                      THEN p.content->'evidence' ELSE '[]'::jsonb END) e
  WHERE p.id = %(packet)s AND e->>'origin' = 'web' AND (e->>'id') ~ '^[0-9]+$'
 """
-"""The packet's web news by reference (never the provider's reports or the owner's notes): one packet by its key."""
+"""The packet's web news by reference (never the provider's reports or the owner's notes): one packet by its key. IA-554: each with the
+status a reader is told (``fbi.ai.news_certainty``), which is the item's own in a packet built before it."""
 
 HASHES_SQL: Final = ("SELECT id, content_hash, fixture_id FROM ai.evidence WHERE id = ANY(%(ids)s) "
                      "AND (subject_type IS NULL OR %(typed)s)")

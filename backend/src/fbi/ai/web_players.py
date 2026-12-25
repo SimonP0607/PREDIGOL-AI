@@ -26,8 +26,9 @@ words in a row; a homonym without a second signal links nobody). ``place`` says,
 * ``several`` / ``nobody`` / ``no_squad`` / ``no_name``: nobody is told. Abstaining is worth more than guessing.
 
 WHAT IT NEVER DOES. It never changes what a fact says, its status or its source; it never tells a player from a name the linker finds
-ambiguous; and it writes no rule: the id it finds is kept beside the fact (``attributes.squad_player_id``) for the measures of the axis
-(what each source told against the official list), not yet read by the rules that decide a status.
+ambiguous; and it writes no rule: the id it finds is kept beside the fact (``attributes.squad_player_id``). IA-554 reads it: the official
+matchday list decides the absence of that player (``fbi.ai.evidence.classify``), and what each source said of him is set against that
+list to measure the source (``fbi.ai.source_record``).
 """
 
 from __future__ import annotations
