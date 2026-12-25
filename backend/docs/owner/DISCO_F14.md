@@ -126,9 +126,11 @@ el propio kit: R2 cobra a partir de 10 GB, 0,015 US$ por GB y mes. Con los tama�
 
 * El reloj de precios (F1) **se niega a estructurar** si quedan menos de 8 GB libres o su tabla pasa de 25 GB: las respuestas guardadas no pierden nada
   por esperar.
-* La prueba de restauración semanal **se omite y avisa** si no hay sitio (necesita la base más un 10 % y 5 GB).
+* La prueba de restauración semanal **se omite y avisa** si no hay sitio (necesita la base una vez más y 3 GB), y **se para sola** si mientras
+  restaura al disco le quedan menos de 6 GB: la base de verdad está en él.
 * El vigilante (cada 5 minutos) avisa cuando el disco pasa del 85 % y lo da por problema al 92 %; además avisa cuando, al ritmo de la última
-  semana, el 90 % queda a menos de 30 días: ese es el aviso de hoy. Ninguno de los dos avisos cuenta la base de una prueba de restauración en
+  semana, el 90 % queda a menos de 30 días: ese es el aviso de hoy. Si antes deja de caber la prueba de restauración, avisa de eso, porque ese
+  día se paran los despliegues que llevan su copia (OPS-034). Ninguno de los dos avisos cuenta la base de una prueba de restauración en
   marcha, que se borra al terminar; el problema del 92 % sí lo cuenta todo.
 * La rotación de volcados está acotada (los más nuevos, el último de cada uno de los últimos días y de las últimas semanas; por defecto 3 días
   y 2 semanas) y, con la copia externa activa, no borra uno cuya copia no se haya comprobado.
