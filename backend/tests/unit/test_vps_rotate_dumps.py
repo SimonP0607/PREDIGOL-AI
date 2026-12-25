@@ -128,3 +128,59 @@ def test_a_deploys_dump_that_was_never_meant_to_go_off_the_server_rotates_normal
     kept = _rotate(tmp_path, offsite=1, unverified=6)
     assert kept == _rotate(tmp_path, offsite=0), "the same choice as with no off-server copy at all"
     assert "20261001T061939Z-pre-deploy-x1" not in kept
+
+
+# OPS-036. Two dumps at most on the server, with the older ones in R2 (the owner, 25 Dec 2026): KEEP_DAILY 1 and KEEP_WEEKLY 1.
+
+
+def _two_at_most(folder: Path, proved: str = "", testing: str = "") -> tuple[set[str], str]:
+    out = subprocess.run(["bash", str(SCRIPT), str(folder), "1", "1", "1", "6", proved, testing], check=True, capture_output=True, text=True)
+    return {p.name.removeprefix("predigol-").removesuffix(".dump") for p in folder.glob("predigol-*.dump")}, out.stdout
+
+
+def _new(folder: Path, stamp: str) -> str:
+    """A dump as backup.sh leaves it before the rotation: the timer's, copied off the server; a deploy's, marked as staying."""
+    _dumps(folder, [stamp])
+    if "-auto-" in stamp:
+        (folder / f"predigol-{stamp}.json").write_text('{"offsite": {"skipped": "deploy dump"}}')
+    else:
+        _copied(folder, stamp)
+    return stamp
+
+
+def test_two_dumps_at_most_whatever_the_fortnight_brings(tmp_path: Path) -> None:
+    """Every night a copy; from none to three deploys a day, each with its own dump and its test, and one test in five fails."""
+    proved, tests = "", 0
+    for day in range(7, 21):
+        newest = _new(tmp_path, f"202612{day:02d}T041900Z")
+        kept, _ = _two_at_most(tmp_path, proved and f"predigol-{proved}")
+        assert kept == {newest} | ({proved} if proved else set()), f"the night of the {day}"
+        for deploy in range(day % 4):
+            newest = _new(tmp_path, f"202612{day:02d}T{9 + 4 * deploy:02d}0000Z-auto-{day}{deploy}")
+            kept, _ = _two_at_most(tmp_path, proved and f"predigol-{proved}")
+            assert kept == {newest} | ({proved} if proved else set()) and len(kept) <= 2, f"deploy {deploy} of the {day}"
+            tests += 1
+            proved = proved if tests % 5 == 0 else newest
+    assert tests > 15 and proved in kept
+
+
+def test_a_copy_that_ends_in_the_middle_of_a_test_leaves_that_dump_alone(tmp_path: Path) -> None:
+    """The night's copy ended while a deploy's dump was being restored: with two at most it was neither the newest nor the proved one, its files went
+    and the test died with no result (rehearsed with a real restore)."""
+    proved, testing, night = "20261225T181729Z-auto-8891931", "20261226T030500Z-auto-abc1234", "20261226T041700Z"
+    for name in (proved, testing, night):
+        _new(tmp_path, name)
+    kept, said = _two_at_most(tmp_path, f"predigol-{proved}", f"predigol-{testing}")
+    assert kept == {proved, testing, night} and "its restore test is running" in said
+    assert (tmp_path / f"predigol-{testing}.json").exists(), "the test reads its manifest at the end"
+    kept, _ = _two_at_most(tmp_path, f"predigol-{testing}")
+    assert kept == {testing, night}, "it passed: two again at the next copy"
+
+
+def test_testing_nothing_or_a_dump_that_is_gone_changes_nothing(tmp_path: Path) -> None:
+    for n, testing in enumerate(("", "predigol-20260101T000000Z-gone")):
+        folder = tmp_path / str(n)
+        folder.mkdir()
+        for name in ("20261224T180118Z-auto-50977cd", "20261225T061844Z-auto-a81d872", "20261225T181729Z-auto-8891931", "20261226T041700Z"):
+            _new(folder, name)
+        assert _two_at_most(folder, "predigol-20261225T181729Z-auto-8891931", testing)[0] == {"20261225T181729Z-auto-8891931", "20261226T041700Z"}

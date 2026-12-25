@@ -133,4 +133,5 @@ el propio kit: R2 cobra a partir de 10 GB, 0,015 US$ por GB y mes. Con los tama�
   día se paran los despliegues que llevan su copia (OPS-034). Ninguno de los dos avisos cuenta la base de una prueba de restauración en
   marcha, que se borra al terminar; el problema del 92 % sí lo cuenta todo.
 * La rotación de volcados está acotada (los más nuevos, el último de cada uno de los últimos días y de las últimas semanas; por defecto 3 días
-  y 2 semanas) y, con la copia externa activa, no borra uno cuya copia no se haya comprobado.
+  y 2 semanas) y, con la copia externa activa, no borra uno cuya copia no se haya comprobado. En producción quedan dos como máximo desde el
+  25-dic-2026, unos 10 GB: el último probado y el más nuevo (OPS-036).
