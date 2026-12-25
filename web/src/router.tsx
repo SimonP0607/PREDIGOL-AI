@@ -6,6 +6,7 @@ import { PageError } from "@/components/system/PageError";
 import { askAgainWhenAway } from "@/lib/api/comeBack";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { addSpanish } from "@/lib/i18n/spanish";
+import { openAtTop } from "@/lib/openAtTop";
 
 // The words, before anything is drawn (UX-366). Called by its name because the package says it has no side effects, and the build leaves
 // out a module imported only for what it does.
@@ -62,6 +63,7 @@ export const getRouter = () => {
     // a short cross-fade between screens where the browser has View Transitions (closing plan 5.1)
     defaultViewTransition: true,
   });
+  openAtTop(router);
 
   return router;
 };

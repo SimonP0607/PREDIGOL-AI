@@ -87,10 +87,17 @@ function interpolate(text: string, vars: Vars | undefined): string {
 /** «95 %» in a text: with a plain space the line could end between the figure and its sign (UX-421). */
 const PERCENT = /(\d) %/g;
 
+/** One per language for good: building it for every text with a number was a fifth of the time Partidos took to draw a full day (UX-489). */
+const plurals: Partial<Record<Locale, Intl.PluralRules>> = {};
+
+function pluralForm(locale: Locale, count: number): Intl.LDMLPluralRule {
+  return (plurals[locale] ??= new Intl.PluralRules(intlTag(locale))).select(count);
+}
+
 function resolve(key: string, vars: Vars | undefined, locale: Locale): string | undefined {
   const count = vars?.["count"];
   if (typeof count === "number") {
-    const form = new Intl.PluralRules(intlTag(locale)).select(count);
+    const form = pluralForm(locale, count);
     const plural = lookup(locale, `${key}_${form}`) ?? lookup(locale, `${key}_other`);
     if (plural !== undefined) return plural;
   }

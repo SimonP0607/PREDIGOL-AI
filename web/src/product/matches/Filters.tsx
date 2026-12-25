@@ -439,7 +439,8 @@ export function SearchBox({
         data-testid={testId}
         className={cn(
           fieldClass,
-          "pl-8 [&::-webkit-search-cancel-button]:appearance-none",
+          // on a phone under 340 px its words are smaller, and end in «…» if they still do not fit (UX-492)
+          "text-ellipsis pl-8 max-[339px]:placeholder:text-[0.8125rem] [&::-webkit-search-cancel-button]:appearance-none",
           value ? "pr-9" : "pr-2",
         )}
       />

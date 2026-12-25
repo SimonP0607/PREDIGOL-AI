@@ -64,9 +64,11 @@ SELECT e.id, e.fixture_id, e.team_id, e.provider_player_id, e.kind, e.claim, e.a
   FROM ai.evidence e
  WHERE e.fixture_id = %(fixture)s AND e.origin = 'web' AND e.retrieved_at <= %(at)s
    AND (e.published_at IS NULL OR e.published_at <= %(at)s) AND e.status <> 'OUTDATED' AND (e.subject_type IS NULL OR %(typed)s)
+   AND NOT (e.attributes ? 'news_type')
  ORDER BY e.retrieved_at, e.id LIMIT %(limit)s
 """
-"""The match's web facts as the evaluation could read them at its moment: research v2's claims only when the system reads them (``typed``)."""
+"""The match's web facts as the evaluation could read them at its moment: research v2's claims only when the system reads them (``typed``),
+and never what the reader of the news wrote (IA-555, ``attributes.news_type``), which no packet carries."""
 DEPENDENCIES_SQL: Final = """
 SELECT DISTINCT ON (market_key, selection, line) market_key, selection, line, players
   FROM intel.lineup_dependencies WHERE fixture_id = %(fixture)s AND known_at <= %(at)s

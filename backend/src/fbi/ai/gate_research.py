@@ -158,8 +158,11 @@ SELECT f.id AS fixture_id, f.home_team_id, f.away_team_id, e.team_id, e.kind, e.
   JOIN ai.evidence e ON (e.fixture_id = f.id OR (e.fixture_id IS NULL AND e.team_id IN (f.home_team_id, f.away_team_id)))
  WHERE f.id = ANY(%(fixtures)s) AND e.origin = 'web' AND e.subject_type IS NULL
    AND e.retrieved_at >= %(since)s AND e.retrieved_at < %(until)s AND e.retrieved_at <= f.kickoff_at
+   AND NOT (e.attributes ? 'news_type')
 """
-"""What v1 found for the matches: the items it wrote (``subject_type`` NULL), as the packet reads them (the match's, or a team's with no match)."""
+"""What v1 found for the matches: the items it wrote (``subject_type`` NULL), as the packet reads them (the match's, or a team's with no match).
+IA-555: not what the reader of the news wrote beside it (``attributes.news_type``) - the gate asks research v2 for what v1 found, as
+the packet reads it, and the packet does not carry those rows: counted here they would be facts v1 never found."""
 FACTS_V2_SQL = """
 SELECT f.id AS fixture_id, f.home_team_id, f.away_team_id, e.team_id, e.kind, e.attributes
   FROM core.fixtures f

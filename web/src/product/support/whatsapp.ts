@@ -35,7 +35,15 @@ export function useWhatsappHref(
   // the screen the reader is on now (a page change re-renders what holds the link); the server's render has none
   const path = typeof window === "undefined" ? "" : window.location.pathname;
   useEffect(() => {
-    setCode(contextCode({ requestId }));
+    // once the frame is painted: the code asks the browser for the width of the page, and «Más» was waiting for that to open (UX-489)
+    let task = 0;
+    const frame = requestAnimationFrame(() => {
+      task = window.setTimeout(() => setCode(contextCode({ requestId })), 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(task);
+    };
   }, [path, requestId]);
   return digits ? whatsappLink(digits, messageWithCode(text, code)) : null;
 }

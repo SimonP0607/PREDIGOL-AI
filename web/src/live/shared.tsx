@@ -118,14 +118,10 @@ export function FixtureLink({
     <Link
       to="/matches/$fixtureId"
       params={{ fixtureId: String(match.id) }}
-      className={cn(
-        "tap-y relative flex min-w-0 items-center gap-1.5 hover:text-primary",
-        className,
-      )}
+      className={cn("tap-y relative block min-w-0 break-words hover:text-primary", className)}
     >
-      <span className="truncate">{match.home.name}</span>
-      <span className="shrink-0 text-muted-foreground">{t("common.vs")}</span>
-      <span className="truncate">{match.away.name}</span>
+      {match.home.name} <span className="text-muted-foreground">{t("common.vs")}</span>{" "}
+      {match.away.name}
     </Link>
   );
 }

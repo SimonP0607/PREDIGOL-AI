@@ -33,6 +33,17 @@ describe("PriceRow", () => {
     expect(html).toContain("Empate");
     expect(html).toContain("—");
   });
+
+  test("nothing of it is cut: on a phone of 320 px «BetVictor · hace 4 d» was «BetVictor · hace …» (UX-492)", () => {
+    const html = renderToStaticMarkup(
+      <ul>
+        <PriceRow label="Wolverhampton o empate" price={best} note={<span>hace 4 d</span>} />
+      </ul>,
+    );
+    expect(html).not.toContain("truncate");
+    // the figures go under the selection when they leave it no room, instead of squeezing it
+    expect(html).toMatch(/<li class="[^"]*\bflex-wrap\b/);
+  });
 });
 
 describe("PriceRow · PrediGol's probability beside the price (second audit)", () => {

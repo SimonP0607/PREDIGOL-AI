@@ -4,7 +4,7 @@
  * then its matches by kick-off. A league the reader follows says so on its header («Tu liga» /
  * «Sugerida»), and a match shown because of a team they follow says so on its row (plan UX, B2).
  */
-import { useState } from "react";
+import { memo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { CompetitionLogo, CountryFlag } from "@/components/football/Logos";
 import { t } from "@/lib/i18n";
@@ -14,18 +14,25 @@ import type { Why } from "@/product/home/why";
 import { countryLabel } from "./country";
 import { MatchRow } from "./MatchRow";
 import type { CompetitionGroup, MatchItem } from "./model";
+import { SIZED, sizeStyle } from "./sectionSize";
 
-export function CompetitionSection({
+function whyKey(why: Why | null | undefined): string {
+  if (!why) return "";
+  return why.kind === "suggested" ? why.kind : `${why.kind}:${why.names.join("|")}`;
+}
+
+function CompetitionSectionView({
   group,
   collapsed,
   onToggle,
   why = null,
   rowWhy,
   limit,
+  kept,
 }: {
   group: CompetitionGroup;
   collapsed: boolean;
-  onToggle: () => void;
+  onToggle: (id: number) => void;
   /** Why the whole competition is the reader's: a league they follow. */
   why?: Why | null;
   /** Why one of its matches is the reader's when the competition is not: a team they follow plays it. */
@@ -35,6 +42,8 @@ export function CompetitionSection({
    * a competition with more than one match beyond it is cut; a search or a filter passes none and shows every hit.
    */
   limit?: number | undefined;
+  /** The height it had when the reader left the list, to come back to it as it was. */
+  kept?: number | undefined;
 }) {
   const [all, setAll] = useState(false);
   const cut = limit !== undefined && group.items.length > limit + 1;
@@ -45,7 +54,14 @@ export function CompetitionSection({
   const headingId = `competition-${group.id}`;
   const listId = `competition-${group.id}-matches`;
   return (
-    <section aria-labelledby={headingId} className="card-surface" data-testid="competition-group">
+    // what is far from the screen is there - for a search of the page, a screen reader, a link - and not drawn until it comes near
+    <section
+      aria-labelledby={headingId}
+      style={sizeStyle(items, { more: cut, folded: collapsed }, kept)}
+      className={cn("card-surface", SIZED)}
+      data-testid="competition-group"
+      data-competition={group.id}
+    >
       <h2
         id={headingId}
         className={cn(
@@ -57,7 +73,7 @@ export function CompetitionSection({
       >
         <button
           type="button"
-          onClick={onToggle}
+          onClick={() => onToggle(group.id)}
           aria-expanded={!collapsed}
           aria-controls={listId}
           className={cn(
@@ -136,3 +152,15 @@ export function CompetitionSection({
     </section>
   );
 }
+
+/** Drawn again only when something of it changes: folding one competition, or a chip of the bar, leaves the other hundred as they are. */
+export const CompetitionSection = memo(
+  CompetitionSectionView,
+  (a, b) =>
+    a.group === b.group &&
+    a.collapsed === b.collapsed &&
+    a.limit === b.limit &&
+    a.onToggle === b.onToggle &&
+    a.rowWhy === b.rowWhy &&
+    whyKey(a.why) === whyKey(b.why),
+);

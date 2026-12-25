@@ -220,11 +220,15 @@ SELECT f.id AS fixture_id, e.origin, {before_sql("e")} AS status, e.source_tier,
   JOIN ai.evidence e ON (e.fixture_id = f.id OR {team_claims(home="f.home_team_id", away="f.away_team_id", at="%(at)s")})
  WHERE f.id = ANY(%(fixtures)s) AND e.retrieved_at <= %(at)s
    AND (e.published_at IS NULL OR e.published_at <= %(at)s) AND (e.subject_type IS NULL OR %(typed)s)
+   AND NOT (e.attributes ? 'news_type')
  GROUP BY 1, 2, 3, 4
 """
 """The claims of research v2 (``subject_type``) are part of a decision's context only when research v2 is ``on`` - the ones about the match and the
 ones about its teams that belong to no match, as the packet shows them (``fbi.ai.team_claims``; finding H4 of the review of phase 2).
-IA-554: by the status the rules before the measured record of a source give each item (``fbi.ai.news_certainty.before``) - what a pick should read of that record is the owner's seventh axis, and until it is measured nothing on the way to a pick counts by it."""
+IA-554: by the status the rules before the measured record of a source give each item (``fbi.ai.news_certainty.before``) - what a pick should read of that record is the owner's seventh axis, and until it is measured nothing on the way to a pick counts by it.
+IA-555: nor what the reader of the news wrote (``attributes.news_type``, ``fbi.ai.news_reader``). A coach's statement in a known
+newspaper would make the context of a decision FULL (``context_status``: web evidence of a known source), and the depth of the context
+is part of the score of a pick: whether a piece of news tells a pick something is measured in the owner's seventh axis, not assumed."""
 
 PASSES_SQL = """
 SELECT p.fixture_id, bool_or(p.pass = 'first') AS first_done,

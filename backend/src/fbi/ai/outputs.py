@@ -351,6 +351,11 @@ SURFACES: Final[tuple[Surface, ...]] = (
             _attr("fbi.ai.prompts", "EXTRACT_SCHEMA"), True, "evidence (the production packet reads it)",
             {"items[].result_id": "id", "items[].player": "id", "items[].claim": "shape", "items[].published_at": "date"},
             note="items[].claim is prose with no quote: the reason AD-A01 replaces it with extract-v4 (claim-v2, a checked quote)"),
+    Surface("news-items-v1", ("extract-v5",), ("fbi.ai.news_reader:request", "fbi.ai.collectors:_news"),
+            _attr("fbi.ai.news_reader", "SCHEMA"), True, "evidence with attributes.news_type (the match's Noticias tab; no packet carries it)",
+            {"items[].result_id": "id", "items[].person": "id", "items[].speaker": "id", "items[].claim": "shape", "items[].event_date": "date"},
+            note="IA-555: items[].claim is prose in indirect speech, with no quote; the server keeps an item only when its page names who "
+                 "speaks and whom it is about (fbi.ai.news_reader.problem) and never when it tells who plays without a speaker"),
     Surface("claim-v1", ("extract-v3",), ("fbi.ai.extract_v2:request", "fbi.ai.entity_research:_extract"),
             _contract("claim-v1"), False, "evidence (research v2, shadow)",
             {"claims[].quote": "quote", "claims[].page_id": "id", "claims[].published_on": "date"}),

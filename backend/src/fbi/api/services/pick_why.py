@@ -57,13 +57,16 @@ SELECT e.id, e.fixture_id, e.kind, e.status, """ + before_sql("e") + """ AS stat
   FROM ai.evidence e JOIN core.fixtures f ON f.id = e.fixture_id
  WHERE e.fixture_id = ANY(%(fixtures)s) AND e.status IN ('CONFIRMED', 'PROBABLE', 'RUMOR', 'CONTRADICTORY')
    AND e.origin IN ('web', 'provider') AND (e.subject_type IS NULL OR %(typed)s) AND (e.fresh_until IS NULL OR e.fresh_until > %(at)s)
+   AND NOT (e.attributes ? 'news_type')
  ORDER BY e.fixture_id, e.id DESC
 """
 """IA-276 (C-21): the news of the cards' matches a reader may be told - verified enough, not outdated, from the web or the provider (never
 an owner's note), and a claim of research v2 only while it is ``on`` (``fbi.ai.gates.typed_visible``). IA-477: with what each asserts
 (``attributes.assertion``), so that a player who is back is not read as a risk for his side (``fbi.picks.news_link``, v2). IA-554: with
 the status the rules before the measured record of a source give it (``status_before``), which is the one the decision still counts
-(``linked``)."""
+(``linked``). IA-555: without what the reader of the news wrote (``attributes.news_type``) - the card of a pick shows at most
+``MAX_NEWS`` of them, newest first, and the pick of the day by argument weighs every one (IA-477): a coach's statement would take the
+place of an absence on the card and be one more piece of news to weigh, and neither has been measured (the owner's seventh axis)."""
 MAX_NEWS: Final = 6
 
 

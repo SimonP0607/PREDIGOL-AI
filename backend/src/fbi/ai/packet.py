@@ -503,12 +503,18 @@ SELECT e.id, e.kind, e.claim, e.team_id, e.provider_player_id, e.status, e.statu
  WHERE (e.fixture_id = %(fixture)s OR (e.fixture_id IS NULL AND e.team_id = ANY(%(teams)s)))
    AND e.retrieved_at <= %(at)s AND e.status <> 'OUTDATED'
    AND (e.subject_type IS NULL OR (%(typed)s AND COALESCE(e.published_at, e.retrieved_at) > %(at)s - %(stale)s))
+   AND NOT (e.attributes ? 'news_type')
  ORDER BY e.relevance DESC, e.retrieved_at DESC, e.id
  LIMIT 40
 """
 """A claim typed by research v2 (``subject_type`` not NULL) is shown only when the builder was told to (``PacketBuilder.typed_evidence``: research v2 is
 ``on``, ``fbi.ai.gates.typed_visible``) and only while it is not older than ``STALE_AFTER`` - by its own date, the page's, or the day it was read.
-What v1 wrote and the provider's reports have no ``subject_type``: they are read exactly as before."""
+What v1 wrote and the provider's reports have no ``subject_type``: they are read exactly as before.
+
+IA-555: what the reader of the news wrote (``attributes.news_type``, ``fbi.ai.news_reader``) is NOT part of the packet. The brief, the
+reviews, the agents and the chronicle read the packet, and none of them has been measured with a coach's statement or a signing among
+its forty items - where each one would take the place of an absence. The match's Noticias tab reads them from the table; a chronicle
+will when its sample is approved (the fifth axis, Muestra 4) and a pick when it is measured that they tell it something (the seventh)."""
 
 NEWS_CERTAINTY: Final = news_certainty.BLOCK
 """IA-554 (the owner's fifth axis, step 3): the packet's block that says how sure a reader is told each piece of news is - by the id

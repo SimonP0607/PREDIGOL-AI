@@ -627,6 +627,33 @@ test("Matches: today in the reader's zone, and a match opens its centre", async 
   }
 });
 
+test("a match opened by one of its tabs from far down the list opens at its top, and the way back is to the same row", async ({
+  page,
+}) => {
+  // UX-493: the tab goes in the address where a page writes a place of its own, and the match opened as far down as the list was
+  const w = watch(page);
+  await page.setViewportSize({ width: 390, height: 600 });
+  await open(page, w, "/matches");
+  const last = page.getByTestId("match-odds").last();
+  if ((await last.count()) === 0) {
+    note(test.info(), "no match of today has prices: the list has no link to a match's Mercados");
+    return;
+  }
+  const scrolled = () => page.evaluate(() => Math.round(window.scrollY));
+  await last.evaluate((a) => a.scrollIntoView({ block: "center", behavior: "instant" }));
+  const from = await scrolled();
+  expect(from, "the list is longer than the phone").toBeGreaterThan(100);
+  await last.evaluate((a: HTMLElement) => a.click());
+  await expect(page).toHaveURL(/\/matches\/\d+#markets$/);
+  await expect(page.locator("#match-tab-markets")).toHaveAttribute("aria-selected", "true");
+  await settle(page);
+  expect(await scrolled()).toBe(0);
+  await page.goBack();
+  await expect(last).toBeVisible();
+  await expect.poll(scrolled).toBe(from);
+  await assertClean(page, w);
+});
+
 test("A league table in the Match Center says how current it is", async ({ page }) => {
   const w = watch(page);
   const t = L[lang()];

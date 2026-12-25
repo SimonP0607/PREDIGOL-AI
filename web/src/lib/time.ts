@@ -284,6 +284,17 @@ export function formatKickoffInside(
   return d && relativeDay(d, tz, now) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
 }
 
+const relative = new Map<string, Intl.RelativeTimeFormat>();
+
+/** One per language, like every other formatter: a list says dozens of these at once (UX-489). */
+function relativeFormat(): Intl.RelativeTimeFormat {
+  const tag = intlTag();
+  let f = relative.get(tag);
+  if (!f)
+    relative.set(tag, (f = new Intl.RelativeTimeFormat(tag, { numeric: "auto", style: "short" })));
+  return f;
+}
+
 /** "hace 5 min" / "en 3 h" / "5 min ago" in the reader's language. */
 export function formatRelative(
   value: string | number | Date | null | undefined,
@@ -293,7 +304,7 @@ export function formatRelative(
   if (!d) return DASH;
   const diff = d.getTime() - now;
   const abs = Math.abs(diff);
-  const rtf = new Intl.RelativeTimeFormat(intlTag(), { numeric: "auto", style: "short" });
+  const rtf = relativeFormat();
   if (abs < 45_000) return translate("common.justNow");
   if (abs < 3_600_000) return rtf.format(Math.round(diff / 60_000), "minute");
   if (abs < 48 * 3_600_000) return rtf.format(Math.round(diff / 3_600_000), "hour");

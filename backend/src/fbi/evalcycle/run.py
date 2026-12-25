@@ -129,10 +129,12 @@ SELECT e.id, e.kind, e.provider_player_id, e.retrieved_at
   FROM ai.evidence e
  WHERE e.fixture_id = %(fixture)s AND e.retrieved_at > %(since)s AND e.retrieved_at <= %(at)s
    AND (e.published_at IS NULL OR e.published_at <= %(at)s) AND e.status <> 'OUTDATED' AND (e.subject_type IS NULL OR %(typed)s)
+   AND NOT (e.attributes ? 'news_type')
  ORDER BY e.retrieved_at, e.id LIMIT 500
 """
 """The new facts of a match since E1, as the system reads them: research v2's claims only when it is part of what the system reads
-(``typed_visible``)."""
+(``typed_visible``), and never what the reader of the news wrote (IA-555, ``attributes.news_type``): no packet carries it, so it is
+not something the analysis read."""
 SEEN_FACTS_SQL: Final = "SELECT evidence_id FROM intel.eval_facts WHERE fixture_id = %(fixture)s"
 ARRIVALS_SQL: Final = """
 SELECT DISTINCT ON (a.fixture_id, a.team_side) a.id, a.fixture_id, a.team_side, a.observed_at, a.starters_hash, a.starters, a.payload_hash

@@ -88,7 +88,7 @@ function Marker({
   cardOf?: CardOf | undefined;
 }) {
   const p = spot.player;
-  const name = pitchName(p.name);
+  const [, initial = "", rest = ""] = /^(\p{Lu}\.)?\s*(.*)$/u.exec(pitchName(p.name)) ?? [];
   const sideTone =
     side === "home"
       ? "border-primary/60 bg-primary text-primary-foreground"
@@ -122,9 +122,12 @@ function Marker({
         </span>
       )}
       {/* five across a 390 pitch leave ~63 px a name: «D. Larrubia» fits at 11 px, not at 12. The pitch never grows past 25rem; from
-          640 px a name too long for its place goes on two lines instead of being cut (13-dic: «G. Kochorashvili», 85 px) */}
-      <span className="max-w-full truncate rounded bg-background/70 px-1 text-[0.6875rem] font-medium leading-4 tracking-tight text-foreground sm:line-clamp-2 sm:whitespace-normal sm:text-center">
-        {name}
+          640 px a name too long for its place goes on two lines instead of being cut (13-dic: «G. Kochorashvili», 85 px). On a
+          phone it is the initial that goes (UX-492): the two parts wrap upwards in a box of one line, so the surname is what is
+          seen when both do not fit - «J. Acheamp…» is «Acheampong» */}
+      <span className="flex h-4 max-w-full flex-wrap-reverse content-end justify-center overflow-hidden rounded bg-background/70 px-0.5 text-[0.6875rem] font-medium leading-4 tracking-tight text-foreground sm:line-clamp-2 sm:h-auto sm:px-1 sm:text-center">
+        {initial ? <span className="whitespace-pre">{`${initial} `}</span> : null}
+        <span className="max-w-full max-sm:truncate">{rest}</span>
       </span>
     </>
   );

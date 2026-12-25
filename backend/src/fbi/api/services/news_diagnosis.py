@@ -222,7 +222,7 @@ def diagnosis(conn: Conn, fixture_id: int, *, at: datetime | None = None, settin
     searches = searches.model_copy(update={"sources_read": pages_read(every, searches)})
     evidence: dict[NewsStatus, int] = dict.fromkeys(STATUS_ORDER, 0)
     newest: datetime | None = None
-    for item in stored_items(conn, fixture_id, at=at):
+    for item in stored_items(conn, fixture_id, at=at, news=True):  # IA-555: as the match's own tab reads them
         if item.status in evidence:
             evidence[item.status] += 1
         newest = item.retrieved_at if newest is None or item.retrieved_at > newest else newest

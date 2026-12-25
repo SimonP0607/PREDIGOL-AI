@@ -65,16 +65,17 @@ function HowToPay({ data }: { data: MyPaymentRequests }) {
   const finger = useMediaQuery("(pointer: coarse)");
   const [chosen, setChosen] = useState<Way | null>(null);
   const [copied, setCopied] = useState(false);
+  // a QR that does not arrive was an empty white square: with a key to pay with, the step goes on as if there were none (UX-492)
+  const [noQr, setNoQr] = useState(false);
   const { pay, price } = data;
   if (!pay) return null;
-  const both = pay.has_qr && Boolean(pay.breb_key);
-  const way: Way = both ? (chosen ?? (finger ? "key" : "qr")) : pay.has_qr ? "qr" : "key";
+  const qr = pay.has_qr && !(noQr && pay.breb_key);
+  const both = qr && Boolean(pay.breb_key);
+  const way: Way = both ? (chosen ?? (finger ? "key" : "qr")) : qr ? "qr" : "key";
   return (
     <Step
       n={1}
-      title={t(
-        `profile.membership.pay.${both ? "step1Both" : pay.has_qr ? "step1Qr" : "step1Key"}`,
-      )}
+      title={t(`profile.membership.pay.${both ? "step1Both" : qr ? "step1Qr" : "step1Key"}`)}
       testId="pay-how"
     >
       {both ? (
@@ -96,9 +97,11 @@ function HowToPay({ data }: { data: MyPaymentRequests }) {
           <img
             src={QR_URL}
             alt={t("profile.membership.pay.qrAlt")}
+            onError={() => setNoQr(true)}
             width={240}
             height={240}
-            className="h-auto w-60 max-w-full rounded-control border border-border bg-white p-2"
+            // what it is, readable on its white square, for whoever pays only with the QR and does not get it
+            className="h-auto w-60 max-w-full rounded-control border border-border bg-white p-2 text-black"
             data-testid="pay-qr"
           />
           <p className="text-xs text-muted-foreground">{t("profile.membership.pay.scan")}</p>

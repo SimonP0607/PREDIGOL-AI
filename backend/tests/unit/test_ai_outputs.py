@@ -158,10 +158,11 @@ def test_the_coverage_is_honest_about_what_has_no_support_but_its_shape() -> Non
         "brief-v8:summary", "extract-v1:items[].claim", "la-v1:hypotheses[].hypothesis",
         "la-v1:hypotheses[].rationale", "la-v1:hypotheses[].title", "learning-v2:lessons[].body", "learning-v2:lessons[].title",
         "patterns-v1:hypotheses[].hypothesis", "patterns-v1:hypotheses[].rationale", "patterns-v1:hypotheses[].title",
+        "news-items-v1:items[].claim",  # IA-555: indirect speech, never a quote; the server checks who speaks and of whom against the page
         "pick-postmortem-v4:lessons[]", "pick-postmortem-v4:summary", "pmr-v1:narrative", "postmortem-v3:lessons[]",
         "postmortem-v3:summary", "review-v2:reason"])
     assert [s.name for s in outputs.SURFACES if s.reader] == [
-        "extract-v1", "brief-v8", "review-v2", "postmortem-v3", "pick-postmortem-v4", "learning-v2", "narrative", "pick-why-v1"]
+        "extract-v1", "news-items-v1", "brief-v8", "review-v2", "postmortem-v3", "pick-postmortem-v4", "learning-v2", "narrative", "pick-why-v1"]
 
 
 # ── 2. contract, per surface ─────────────────────────────────────────────────────────────────────────────────────

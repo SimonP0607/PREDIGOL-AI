@@ -930,6 +930,9 @@ def _pass(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepo
             for name, n in got.quarantine.items():  # IA-060: the quarantined extractor's own counts (shadow or quarantine)
                 counts[name] += n
                 report.counts[name] += n
+            for name in got.news:  # IA-555: the reader of the news' own counts (``news_*``), when its switch is on
+                counts[name] += got.news[name]
+                report.counts[name] += got.news[name]
             cost += Decimal(str(got.cost_usd))
             report.counts["web_searches"] += got.searches
             report.counts["web_items"] += got.extracted
