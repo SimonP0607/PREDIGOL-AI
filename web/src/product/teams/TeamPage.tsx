@@ -16,6 +16,7 @@ import { LiveApiError } from "@/lib/api/v1/client";
 import type { MatchSummary, TeamDetail, TeamRecord } from "@/lib/api/v1/types";
 import { useAuth, useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { getLocale, t } from "@/lib/i18n";
+import { fmtLine } from "@/lib/i18n/format";
 import { t as tt } from "./teamTableText";
 import { formatDate, formatKickoff, formatRelative, formatTime, relativeDay } from "@/lib/time";
 import { useNamedTab } from "@/lib/useNamedTab";
@@ -466,7 +467,7 @@ export function TableExcerpt({
                   <td className={cn(WIDE_CARD, "py-1.5 pl-2.5 text-right")}>{r.wins}</td>
                   <td className={cn(WIDE_CARD, "py-1.5 pl-2.5 text-right")}>{r.draws}</td>
                   <td className={cn(WIDE_CARD, "py-1.5 pl-2.5 text-right")}>{r.losses}</td>
-                  <td className="py-1.5 pl-2.5 text-right">{diff > 0 ? `+${diff}` : diff}</td>
+                  <td className="py-1.5 pl-2.5 text-right">{fmtLine(diff, true)}</td>
                   <td className="py-1.5 pl-2.5 text-right font-semibold">{r.points}</td>
                 </tr>
               );

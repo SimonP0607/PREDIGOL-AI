@@ -111,7 +111,7 @@ describe("the card's full title", () => {
 describe("the edge in percentage points", () => {
   test("times 100, signed, one decimal, with its unit apart - «p. p.» in Spanish (plan UX, A1, F08)", () => {
     expect(ppParts("0.07")).toEqual({ value: "+7,0", unit: "p. p." });
-    expect(ppParts(-0.021)).toEqual({ value: "-2,1", unit: "p. p." });
+    expect(ppParts(-0.021)).toEqual({ value: "−2,1", unit: "p. p." });
     expect(ppParts(0)).toEqual({ value: "0,0", unit: "p. p." });
     setLocale("en");
     // 0.0745 * 100 is 7.4499... in binary: a half still rounds up.

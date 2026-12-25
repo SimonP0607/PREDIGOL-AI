@@ -47,7 +47,7 @@ HIDDEN_MISSING: Final = frozenset({"factors"})
 """The names in a packet's ``missing`` that speak of a block the reviewer is not given (the registry could not be read)."""
 
 CODE_BLOCKS: Final = ("table_moves", "table_secured", "table_enough", "table_games", "match_stakes", "calendar_notes", "table_record", "as_ended",
-                      "table_form", "market_form")
+                      "table_form", "market_form", "news_certainty")
 """IA-354: the blocks of a packet that only CODE reads: no model is given them - not the pick reviewer (``review_view``), not the
 brief, which reads the rest of the packet whole (``model_view``), and the agents' package never took a block it does not name
 (``fbi.ai.package``). ``table_moves`` is the table of the match's stage after each of its results as the stakes read it
@@ -70,7 +70,10 @@ to extra time, as they ended (``fbi.ai.as_ended``): what a reader is told, while
 settled on. IA-534: ``table_form``, where the rivals of each side's last matches are in the table today and the figure in which it is
 alone at an end of it (``fbi.ai.table_form``), for two more sentences of its own paragraph (``fbi.api.services.story.form_facts``).
 IA-538: ``market_form``, how many matches of the competition's last year had more than 2.5 goals and both sides scoring
-(``fbi.ai.market_form``), for the paragraph of the markets to watch (``fbi.api.services.story.market_facts``)."""
+(``fbi.ai.market_form``), for the paragraph of the markets to watch (``fbi.api.services.story.market_facts``). IA-554:
+``news_certainty``, how sure a reader is told each piece of news is - its status by the measured record of its source, where that is not
+the one the ``evidence`` block carries (``fbi.ai.packet.NEWS_CERTAINTY``): what the chronicle and the story of a match tell, while every
+model keeps the statuses its reviews were built on until the owner's seventh axis measures what a pick should read."""
 
 
 def model_view(content: dict[str, Any]) -> dict[str, Any]:

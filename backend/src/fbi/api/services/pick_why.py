@@ -26,6 +26,7 @@ from typing import Any, Final, Literal
 
 from fbi.ai import untrusted
 from fbi.ai.gates import typed_visible
+from fbi.ai.news_certainty import before_sql
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services.news import own_summary
 from fbi.picks import news_link
@@ -50,8 +51,8 @@ SELECT DISTINCT ON (q.fixture_id, q.market_key, q.selection, q.line) q.fixture_i
 """IA-277: the newest explanation kept for the SAME SELECTION (match, market, selection, line) - the card's own pick's first. The board shows
 one card per selection, whose newest pick changes every hour in evaluation; the explanation is about the selection, built before its match."""
 NEWS_SQL: Final = """
-SELECT e.id, e.fixture_id, e.kind, e.status, e.claim, e.source_name, e.origin, e.attributes->>'result_title' AS title,
-       e.attributes->>'assertion' AS assertion,
+SELECT e.id, e.fixture_id, e.kind, e.status, """ + before_sql("e") + """ AS status_before, e.claim, e.source_name, e.origin,
+       e.attributes->>'result_title' AS title, e.attributes->>'assertion' AS assertion,
        coalesce(e.side, CASE WHEN e.team_id = f.home_team_id THEN 'home' WHEN e.team_id = f.away_team_id THEN 'away' END) AS side
   FROM ai.evidence e JOIN core.fixtures f ON f.id = e.fixture_id
  WHERE e.fixture_id = ANY(%(fixtures)s) AND e.status IN ('CONFIRMED', 'PROBABLE', 'RUMOR', 'CONTRADICTORY')
@@ -60,7 +61,9 @@ SELECT e.id, e.fixture_id, e.kind, e.status, e.claim, e.source_name, e.origin, e
 """
 """IA-276 (C-21): the news of the cards' matches a reader may be told - verified enough, not outdated, from the web or the provider (never
 an owner's note), and a claim of research v2 only while it is ``on`` (``fbi.ai.gates.typed_visible``). IA-477: with what each asserts
-(``attributes.assertion``), so that a player who is back is not read as a risk for his side (``fbi.picks.news_link``, v2)."""
+(``attributes.assertion``), so that a player who is back is not read as a risk for his side (``fbi.picks.news_link``, v2). IA-554: with
+the status the rules before the measured record of a source give it (``status_before``), which is the one the decision still counts
+(``linked``)."""
 MAX_NEWS: Final = 6
 
 
@@ -170,7 +173,11 @@ def linked(market_key: str, selection: str, items: Iterable[Mapping[str, Any]], 
     ``card=True`` is what a reader's card SHOWS (SEG-010, H-NEW-01): a piece of news whose sentence may not be shown (``shown_claim``)
     is left out, never shown as the source wrote it. ``card=False`` (the default) is what the decision READS - the pick of the day by
     argument (``fbi.picks.argued``, IA-477) weighs every piece of news of the match, whatever language its sentence is in: a filter
-    meant for the screen must not change which selections are chosen."""
+    meant for the screen must not change which selections are chosen.
+
+    IA-554: the level a card SHOWS is the item's status - how sure a reader is told it is, by the measured record of its source; the
+    level the decision READS is the status the rules before it give (``status_before``, ``fbi.ai.news_certainty.before``): what a pick
+    should count of the record is the owner's seventh axis, measured, and until then no selection is chosen or dropped by it."""
     out: list[dict[str, Any]] = []
     for r in items:
         claim = shown_claim(r) if card else str(r["claim"])[:300]
@@ -179,7 +186,8 @@ def linked(market_key: str, selection: str, items: Iterable[Mapping[str, Any]], 
         out.append({"evidence_id": int(r["id"]),
                     "relation": news_link.relation(market_key, selection, news_side=r["side"], kind=str(r["kind"]),
                                                    assertion=r.get("assertion")),
-                    "level": news_link.LEVEL[str(r["status"])], "side": r["side"], "kind": r["kind"], "claim": claim,
+                    "level": news_link.LEVEL[str(r["status"] if card else r.get("status_before") or r["status"])],
+                    "side": r["side"], "kind": r["kind"], "claim": claim,
                     "source": r["source_name"]})
     order = {"riesgo": 0, "confirma": 1, "contexto": 2}
     return sorted(out, key=lambda n: order[n["relation"]])

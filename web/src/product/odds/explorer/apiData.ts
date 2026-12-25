@@ -136,7 +136,8 @@ export const API_EXPLORER_DATA: ExplorerData = {
   },
 
   useAdmin(): boolean {
-    return useAuth().user?.role !== "USER";
+    // what the screen shows: the owner looking at it as a reader sees what a reader sees (UX-478)
+    return useAuth().showAdmin;
   },
 
   useFollow(): ExplorerFollow | null {
