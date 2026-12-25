@@ -8340,13 +8340,19 @@ DECIMAL_POINT: Final = re.compile(r"(?<![\d.,])(\d+)\.(\d{1,2})(?![\d,]|\.\d)")
 («marcó 2.17.»), and for the v3 too (3 of 354 readers' chronicles of 48 h, 6-dic-2026)."""
 NOT_EITHER: Final = re.compile(r"\b([Tt])ambi[eé]n no\b")
 """IA-306: «Le Mans también no cuenta con D. Sidibe» is «tampoco cuenta»."""
+ARTICLE_IN_THE_NAME: Final = re.compile(r"\b([Aa]|[Dd]e)l (?=El[ -][A-ZÀ-Ý])")
+"""IA-556 (the readers' chronicles of 24 and 25-dic-2026, read on 25-dic): «visitan después al El Seka El Hadid», «el delantero del El
+Dakhleya» - the contraction before a name that already begins with the article «El». Spanish does not contract there («a El Cairo», «de
+El Salvador»): it is told «a El Seka El Hadid», «de El Dakhleya». A name that begins with «Al» is left as the model wrote it: «al Al
+Hilal» is how the Spanish press writes it, with the article the chronicle gives every club."""
 
 
 def tidy(text: str, lang: str) -> str:
     """IA-306: what the model writes and a reader should not read, made right without changing a fact: a meeting of two years or more
     told in years (the months are its own ``months_ago``, so the check allows ``months_ago // 12``) and, in Spanish, «también no» as
-    «tampoco» and a decimal comma. IA-325: a meeting of this month, «hace 0 meses» / «0 months ago», told «hace menos de un mes» / «less
-    than a month ago» (the first leg of a tie: «El último duelo, hace 0 meses, terminó 2-1»)."""
+    «tampoco», a decimal comma and no contraction before a name that begins with «El» (IA-556). IA-325: a meeting of this month, «hace 0
+    meses» / «0 months ago», told «hace menos de un mes» / «less than a month ago» (the first leg of a tie: «El último duelo, hace 0
+    meses, terminó 2-1»)."""
     def years(m: re.Match[str]) -> str:
         word, months = m.group(1), int(m.group(2)) if m.group(2).isdigit() else 0
         if months == 0:  # IA-325: a meeting of this month («hace 0 meses», 16 readers' chronicles of 7 days)
@@ -8364,6 +8370,7 @@ def tidy(text: str, lang: str) -> str:
     if lang == "es":
         text = NOT_EITHER.sub(lambda m: "Tampoco" if m.group(1) == "T" else "tampoco", text)
         text = DECIMAL_POINT.sub(r"\1,\2", text)
+        text = ARTICLE_IN_THE_NAME.sub(r"\1 ", text)  # IA-556
     return text
 
 
