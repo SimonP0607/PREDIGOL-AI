@@ -19,11 +19,12 @@ MANIFEST="$DB_BACKUPS/$NAME.json"
 [[ -f "$DUMP" && -f "$MANIFEST" ]] || { log "restore-test: no dump with its manifest ($NAME)"; exit 1; }
 BOX="predigol-restore-test"
 RESULT="$STATE/restore-test.json"
+LOW="$STATE/restore-test.low" WATCH=""
 failures=()
 fail() { failures+=("$1"); log "  FAIL $1"; }
 # -v: the postgres image declares its data folder a VOLUME, so `docker rm -f` alone left every restored copy behind as
 # an anonymous volume - seven of them, 78 GB, 40 % of the server's disk between 9 and 13 Oct 2026.
-cleanup() { docker rm -f -v "$BOX" > /dev/null 2>&1 || true; }
+cleanup() { [[ -z "$WATCH" ]] || kill "$WATCH" 2> /dev/null || true; docker rm -f -v "$BOX" > /dev/null 2>&1 || true; }
 trap cleanup EXIT
 
 ping_hc "${HC_PING_RESTORE_TEST:-}" start
@@ -34,8 +35,9 @@ got_sha="$(sha256sum "$DUMP" | cut -d' ' -f1)"
 [[ "$want_sha" == "$got_sha" ]] || fail "sha256 differs from the backup's record"
 
 # The restored copy needs about the live database's size on this disk: skip (and say so) rather than fill it.
-need_kb=$(( $(psql_q "SELECT pg_database_size('fbi')") * 11 / 10 / 1024 + 5 * 1024 * 1024 ))
-free_kb="$(df -Pk /var/lib/docker | awk 'NR==2 {print $4}')"
+free_now() { df -Pk /var/lib/docker | awk 'NR==2 {print $4}'; }
+need_kb="$(restore_need_kb)"
+free_kb="$(free_now)"
 if (( free_kb < need_kb )); then
   log "restore-test SKIPPED: $(( free_kb / 1048576 )) GB free, $(( need_kb / 1048576 )) GB needed"
   jq -n --arg dump "$NAME" --arg at "$(date -u +%FT%TZ)" '{dump: $dump, tested_at: $at, passed: null, skipped: "not enough disk"}' > "$RESULT"
@@ -57,13 +59,28 @@ done
 (( ready )) || fail "the throwaway server did not start"
 q() { docker exec "$BOX" psql -U postgres -d restore -qAtX -v ON_ERROR_STOP=1 -c "$1"; }
 
+# The live database is on this disk too, and stops when it is full: with less than 6 GiB left the test gives up, whoever is filling it (OPS-034).
+watch_disk() {
+  local left
+  while sleep "${RESTORE_TEST_LOOK:-5}" && kill -0 "$$" 2> /dev/null; do
+    left="$(free_now)"
+    if (( ${left:-0} < 6 * 1024 * 1024 )); then echo "${left:-0}" > "$LOW"; docker kill "$BOX"; return; fi
+  done
+}
 if [[ ${#failures[@]} -eq 0 ]]; then
+  rm -f "$LOW"
+  watch_disk > /dev/null 2>&1 < /dev/null 9>&- &   # (without the lock of this test: it must not outlive it)
+  WATCH=$!
   if docker exec "$BOX" pg_restore -U postgres -d restore --no-owner --no-privileges --jobs=2 \
        "/backups/$NAME.dump" > "$STATE/restore-test.log" 2>&1; then
     log "  pg_restore ok"
+  elif [[ -s "$LOW" ]]; then
+    fail "stopped with $(( $(< "$LOW") / 1048576 )) GB left on the disk, where the live database is too"
   else
     fail "pg_restore failed (see $STATE/restore-test.log)"
   fi
+  kill "$WATCH" 2> /dev/null || true
+  WATCH=""
 fi
 if [[ ${#failures[@]} -eq 0 ]]; then
   want_rev="$(jq -r .alembic_revision "$MANIFEST")"

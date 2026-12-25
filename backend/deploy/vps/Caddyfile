@@ -22,6 +22,16 @@
 		trusted_proxies static {$PREDIGOL_TRUSTED_PROXIES}
 		client_ip_headers CF-Connecting-IP X-Forwarded-For
 	}
+	# What Caddy says on its own console. A request that fails (the API away for longer than the wait below) is told there with its whole address, and two addresses
+	# ARE a secret: the same filter as the log of the site, at the end of this file (SEG-040).
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp "(/calendar/feed/|[?&]t=)[^&?#/]+" "${1}REDACTED"
+			}
+		}
+	}
 }
 
 # The security headers every response carries. One list for the site-wide block and for the ones of the server functions and the images below, so that they cannot drift
@@ -169,6 +179,7 @@
 		}
 		# Every address is written down as it came, and two of them ARE a secret: the calendar of a reader and the «no more of these» of an e-mail (SEG-023;
 		# H-API-03). What opens them is left out of the line; the rest of the address stays, for the alerts that read this file.
+		# (The same filter is in the options at the top, for the console: SEG-040.)
 		format filter {
 			wrap json
 			fields {

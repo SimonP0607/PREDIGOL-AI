@@ -1,9 +1,7 @@
 # BE-084 · Revisión de seguridad del testigo del calendario suscribible (PM-14-06)
 
-Plan Maestro PM, tarea **PM-14-06** (OP-43). Estado: **código en `main` tras `FBI_CALENDAR_FEED` apagado; pendiente de aprobación de la
-sesión de seguridad y del dueño.** Mientras no se apruebe este documento, el interruptor no se enciende.
-
-Firmas que se piden al final (sección 8): sesión de seguridad y dueño.
+Plan Maestro PM, tarea **PM-14-06** (OP-43). Estado: **código en `main` tras `FBI_CALENDAR_FEED` apagado; aprobado por el dueño (24-dic-2026)
+y por la sesión de seguridad (25-dic-2026). Se enciende con SEG-040 en producción, no antes.**
 
 ## 1. Qué es
 
@@ -39,7 +37,8 @@ Rutas:
 | Sin datos personales en la URL | La URL lleva solo el secreto. Ni id de usuario, ni correo, ni nombre, ni equipos. |
 | Sin datos personales ni de juego en el archivo | El archivo lleva partidos (equipos, competición, jornada, estadio, hora, estado). **No** lleva el nombre del lector (el calendario se llama «PrediGol · Mis equipos»), ni cuotas, probabilidades, picks, enlaces que inicien sesión ni correos: su único enlace es el de la página del partido. Lo vigila una prueba. |
 | Respuesta indistinguible | Secreto mal formado, desconocido o revocado: el mismo 404. Un mal formado no llega a la base de datos. |
-| Fuerza bruta | Inviable (2^256). Aun así, 20 fallos en 15 minutos por dirección dejan esa dirección en 429 el resto de la ventana (`MISSES`, en memoria de cada proceso de la API, como `fbi.auth.throttle`). |
+| Fuerza bruta | Inviable (2^256). Aun así, 20 fallos en 15 minutos por dirección dejan en 429 los enlaces equivocados de esa dirección el resto de la ventana (`MISSES`, en memoria de cada proceso de la API, como `fbi.auth.throttle`). Un enlace vivo contesta siempre (SEG-040): Google, Apple y Microsoft leen los calendarios de todos desde las mismas direcciones, y veinte enlaces revocados, o inventados por otro, cortaban el de un lector. |
+| Lecturas de un enlace | Como mucho 60 en 15 minutos en cada proceso de la API (`READS`, SEG-040); después, 429. Un calendario lee cada varias horas, y cada cinco minutos el que más. |
 | Tiempo constante | La búsqueda es por la huella en un índice único: el atacante no controla la preimagen, así que el tiempo no revela nada útil del secreto. |
 | Cabeceras | `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff` (de la API), `X-Robots-Tag: noindex, nofollow`, `Content-Type: text/calendar; charset=utf-8`. |
 | Registros de la API | La línea `api.request` escribe la ruta con el secreto cambiado por `<secreto>` (`calendar_feed.redact`). Probado. |
@@ -52,23 +51,25 @@ Rutas:
 |---|---|---|
 | El lector comparte o pierde el enlace | Revocación inmediata; la página le enseña la última lectura; el archivo vale poco (qué equipos sigue y sus partidos, que son públicos) | Quien tenga el enlace ve qué equipos sigue el lector hasta que lo revoque |
 | El proveedor del calendario guarda la URL (Google, Apple, Microsoft) | Es la naturaleza del servicio y lo decide el lector; revocar corta las lecturas | El secreto vive en los servidores de ese proveedor. Texto informativo en la página (UX) antes de encender |
-| **El registro de accesos de Caddy** (`/data/access.log`, JSON con la URI completa) | **Hecho** (SEG-023): el registro escribe `/api/v1/calendar/feed/REDACTED`. Probado con un Caddy que corre | Ninguno: el secreto no llega al fichero |
+| **Los dos registros de Caddy**: el de accesos (`/data/access.log`) y su consola, donde cuenta las peticiones que fallan | **Hecho** (SEG-023 y SEG-040): los dos escriben `/api/v1/calendar/feed/REDACTED`. El segundo lo encontró esta revisión: con la API caída, la consola escribía la dirección entera. Probado con un Caddy que corre y sin nadie detrás | Ninguno conocido. El calendario no ha estado encendido: ningún secreto se escribió |
 | Registros de Cloudflare (si hace de proxy) | Fuera de nuestro control; Cloudflare ve la URL como ve todo el tráfico | Aceptado si el dueño mantiene Cloudflare; anotarlo |
 | Sentry | Las peticiones sin error no se envían. El filtro (`before_send`) tapaba la dirección en todos los campos menos en uno, `transaction`; ese también desde SEG-028, con una prueba | Ninguno conocido |
 | Inyección en el archivo (nombres de equipo raros del proveedor) | Escape de TEXT de RFC 5545 (barra, punto y coma, coma, saltos), sin caracteres de control, líneas plegadas a 75 octetos | Ninguno conocido |
-| Carga (clientes que leen cada pocas horas) | Una consulta indexada de favoritos y otra de partidos con `LIMIT 400`; `REFRESH-INTERVAL` de 6 h | Si la carga crece: caché en memoria por huella (propuesta, no hecha) |
+| Carga (clientes que leen cada pocas horas) | Una consulta indexada de favoritos y otra de partidos con `LIMIT 400`: menos de 75 ms en producción con los 20 equipos que más juegan (25-dic-2026); `REFRESH-INTERVAL` de 6 h; tope de lecturas por enlace (sección 2) | Ninguno conocido |
+| El botón «Abrir» usa `webcal://`, que cada calendario resuelve a su manera | El servidor manda siempre a `https`, y «Copiar» da la dirección `https://` | En los que piden primero por `http`, esa petición va sin cifrar: quien esté en la misma red podría ver el enlace. Es lo mismo que perderlo (primera fila), y se revoca |
+| Alguien entró en la cuenta y se llevó un enlace | La página enseña desde cuándo existe y su última lectura, y un botón lo corta. Desactivar la cuenta también lo revoca (SEG-010) | Cambiar la contraseña no lo revoca. Aceptado: no abre la cuenta |
 | CSRF / IDOR en la gestión | Rutas de gestión con sesión y `same_site_only`; solo actúan sobre la cuenta de la sesión | Ninguno conocido |
 | Carrera al crear dos a la vez | Índice único parcial; la segunda recibe 409 `calendar_feed_busy` | Ninguno |
 | Enlaces olvidados | — | Propuesta: revocar solo los enlaces sin lectura en 12 meses (decisión del dueño) |
 
 ## 4. Lo que pide a la sesión de seguridad (antes de encender)
 
-1. **Filtro del registro de Caddy: hecho por Seguridad** (SEG-023, bloque `log` de `deploy/vps/Caddyfile`). Cubre también la dirección de
-   «dejar de recibir» de los correos. Se comprueba tras el despliegue con una petición inventada a `/api/v1/calendar/feed/` y una lectura
-   de la última línea del registro.
+1. **Filtro de los registros de Caddy: hecho por Seguridad** (SEG-023 y SEG-040, los dos bloques `log` de `deploy/vps/Caddyfile`). Cubre
+   también la dirección de «dejar de recibir» de los correos. Se comprueba tras el despliegue con una petición inventada a
+   `/api/v1/calendar/feed/` y una lectura de la última línea del registro.
 2. **Sentry: confirmado y corregido** (SEG-028). El secreto no sale en ningún campo de un aviso de error.
-3. Aprobar los requisitos de la sección 2 y el riesgo que queda de la sección 3 (Cloudflare, proveedor del calendario).
-4. Decidir la caducidad por falta de uso (opcional).
+3. **Requisitos de la sección 2 y riesgo que queda de la sección 3: aprobados** el 25-dic-2026, con los dos arreglos de SEG-040.
+4. **Caducidad por falta de uso: no.** Un enlace que nadie lee no enseña nada a quien no lo tenga, y el lector ve su última lectura.
 
 ## 5. Lo que pide al dueño
 
@@ -87,15 +88,18 @@ Rutas:
   SUMMARY), estados (confirmado, por definir, aplazado o cancelado), escape y nada de cuotas, probabilidades, picks ni enlaces.
 - `tests/integration/test_calendar_feed_api.py` (PostgreSQL 16): apagado, 404 en todo; encendido, el enlace lee solo los partidos de
   los equipos seguidos y en la ventana, la base guarda solo la huella, un enlace nuevo revoca el anterior, revocar lo corta, otro lector
-  no ve el enlace, 20 fallos dan 429, la exportación no lleva el secreto ni la huella, anonimizar borra los enlaces.
+  no ve el enlace, 20 fallos dan 429 y un enlace vivo sigue contestando desde esa misma dirección, uno leído sin parar espera, la
+  exportación no lleva el secreto ni la huella, anonimizar borra los enlaces.
+- `tests/unit/test_vps_caddyfile.py`: los dos registros de Caddy llevan el mismo filtro.
 - Archivo de 50 partidos leído sin errores por la biblioteca `icalendar` 6.1.0 (lectura externa, fuera del repositorio).
 - La validación en Google, Apple y Outlook queda para el dueño (sección 5): no se puede hacer sin una cuenta y el interruptor encendido.
 
 ## 7. Encendido y vuelta atrás
 
-Encender (PM-15-03, con kit auditado): filtro de Caddy aplicado y comprobado; copia fechada de `app.env`; `FBI_CALENDAR_FEED=1`;
-`predigolctl up`. La página de la cuenta (UX, `web/src/product/profile/`) se construye después de esta aprobación, con el texto de la
-sección 5. Vuelta atrás: `FBI_CALENDAR_FEED=0` y `predigolctl up` (todas las rutas vuelven a 404 al instante; los enlaces quedan en la
+Encender (PM-15-03): SEG-040 en producción y su filtro comprobado; copia fechada de `app.env`; `FBI_CALENDAR_FEED=1`; `predigolctl up`. O, en
+una orden que hace lo mismo y lo deshace sola si algo queda mal, `predigolctl switch set FBI_CALENDAR_FEED=1 --why '…'`. La página de la
+cuenta está hecha (UX, `web/src/product/favorites/CalendarFeed.tsx`). Vuelta atrás: `predigolctl switch off FBI_CALENDAR_FEED --why '…'`, o
+`FBI_CALENDAR_FEED=0` y `predigolctl up` (todas las rutas vuelven a 404 al instante; los enlaces quedan en la
 tabla sin lector y valen de nuevo si se vuelve a encender; para invalidarlos todos, revocarlos con `revoked_why = 'owner'`).
 La tabla no se borra.
 
@@ -103,5 +107,5 @@ La tabla no se borra.
 
 | Quién | Decisión | Fecha |
 |---|---|---|
-| Sesión de seguridad | pendiente. De la sección 4 quedan los puntos 3 y 4; el 1 y el 2 están hechos | |
+| Sesión de seguridad | sí, con SEG-040 en producción antes de encender | 25-dic-2026 |
 | Dueño | sí al calendario («Si hazlo», en el chat de PM). Queda su prueba en el teléfono, con el interruptor encendido | 24-dic-2026 |

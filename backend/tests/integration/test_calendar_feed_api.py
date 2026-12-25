@@ -1,7 +1,7 @@
 """PM-14-06 (BE-084) through the API and a real database: off, every route of the calendar answers 404; on, a reader makes a secret link,
 a calendar reads the fixtures of the teams they follow with it (and nothing else), the database keeps only the secret's hash, a new link
-revokes the old one, revoking stops it, a client that keeps guessing is held back, disabling the account stops and revokes its link (SEG-010)
-and anonymising the account deletes the links."""
+revokes the old one, revoking stops it, a client that keeps guessing is held back and a live link from its same address is not, a link read far
+too often waits (SEG-040), disabling the account stops and revokes its link (SEG-010) and anonymising the account deletes the links."""
 
 from __future__ import annotations
 
@@ -106,6 +106,7 @@ def fresh(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     throttle.reset_all()
     forget_sign_in_failures()
     router.MISSES._hits.clear()  # a clean window per test
+    router.READS._hits.clear()
     with psycopg.connect(database, autocommit=True) as conn:
         conn.execute("DELETE FROM customer.calendar_feeds")
     monkeypatch.setenv(CALENDAR_FEED, "1")
@@ -171,6 +172,24 @@ def test_a_client_that_keeps_guessing_is_held_back(database: str, world: dict[st
     assert set(answers) == {404}
     assert anonymous.get(f"/api/v1/calendar/feed/{feeds.new_token()}.ics").status_code == 429
     assert anonymous.get("/api/v1/calendar/feed/not-a-token.ics").status_code == 429
+
+
+def test_seg040_a_live_link_opens_from_an_address_that_others_miss_from(database: str, world: dict[str, int], fresh: None) -> None:
+    """Google reads the calendars of everybody from the same few addresses: twenty links that somebody revoked, or made up, stopped every
+    reader's from there for a quarter of an hour."""
+    path = client(READER).post("/api/v1/me/calendar-feed").json()["path"]
+    shared = TestClient(create_app())
+    for _ in range(router.MISSES._max):
+        shared.get(f"/api/v1/calendar/feed/{feeds.new_token()}.ics")
+    assert shared.get(f"/api/v1/calendar/feed/{feeds.new_token()}.ics").status_code == 429
+    assert shared.get(path).status_code == 200
+
+
+def test_seg040_a_link_read_far_more_often_than_a_calendar_does_waits_and_no_other_does(database: str, world: dict[str, int], fresh: None) -> None:
+    mine, other = (client(who).post("/api/v1/me/calendar-feed").json()["path"] for who in (READER, OTHER))
+    anonymous = TestClient(create_app())
+    assert {anonymous.get(mine).status_code for _ in range(router.READS._max)} == {200}
+    assert anonymous.get(mine).status_code == 429 and anonymous.get(other).status_code == 200
 
 
 def test_the_export_lists_the_links_without_their_secret(database: str, world: dict[str, int], fresh: None) -> None:

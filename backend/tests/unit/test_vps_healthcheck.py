@@ -457,8 +457,10 @@ GB = 1024 * 1024
 SIZE = 200 * GB
 
 
-def _disk_verdict(sb: Sandbox, tmp_path: Path, *, used: int, restoring: int = 0, box: str = "predigol-restore-test", history: list[int] | None = None) -> list[str]:
-    """Sections 5 and 12 of healthcheck.sh, with a disk of 200 GB that has `used` GB taken, `restoring` of them by a restore test."""
+def _disk_verdict(sb: Sandbox, tmp_path: Path, *, used: int, restoring: int = 0, box: str = "predigol-restore-test", history: list[int] | None = None,
+                  database: int | None = None) -> list[str]:
+    """Sections 5 and 12 of healthcheck.sh, with a disk of 200 GB that has `used` GB taken, `restoring` of them by a restore test, and a database of `database` GB (None: it
+    does not answer)."""
     percent = -(-used * 100 // 200)
     stubs = tmp_path / "disk-stubs"
     stubs.mkdir(exist_ok=True)
@@ -466,7 +468,8 @@ def _disk_verdict(sb: Sandbox, tmp_path: Path, *, used: int, restoring: int = 0,
         f"#!/usr/bin/env bash\necho 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho '/dev/sda1 {SIZE} {used * GB} {SIZE - used * GB} {percent}% /'\n")
     (stubs / "du").write_text(f"#!/usr/bin/env bash\n[[ \"$*\" == '-skx /volumes/restoring' ]] && echo '{restoring * GB}\t/volumes/restoring'\n")
     (stubs / "docker").write_text(
-        f'#!/usr/bin/env bash\nif [[ {restoring} -gt 0 && "$1" == inspect && "${{!#}}" == {box} ]]; then echo /volumes/restoring; else echo "no such object" >&2; exit 1; fi\n')
+        f'#!/usr/bin/env bash\nif [[ {restoring} -gt 0 && "$1" == inspect && "${{!#}}" == {box} ]]; then echo /volumes/restoring\n'
+        f'elif [[ "$*" == *pg_database_size* && -n "{database or ""}" ]]; then echo {(database or 0) * GB * 1024}; else echo "no such object" >&2; exit 1; fi\n')
     for stub in stubs.iterdir():
         stub.chmod(0o755)
     sb.state.mkdir(parents=True, exist_ok=True)
@@ -502,6 +505,22 @@ def test_a_restore_test_in_progress_is_not_a_full_disk_nor_a_disk_that_grows(sb:
 def test_without_a_restore_test_the_same_disk_is_told(sb: Sandbox, tmp_path: Path) -> None:
     lines = _disk_verdict(sb, tmp_path, used=165, history=[101, 102, 103, 104, 105, 106, 107])
     assert _alerts(lines) == ["disk.usage SEV2 el disco está al 83 %", "disk.forecast SEV2 al ritmo actual el disco llega al 90 % en unos 1 días (+9362 MB/día)"]
+
+
+@needs_tools
+@pytest.mark.parametrize("restoring", [0, 57])
+def test_the_day_a_restore_test_does_not_fit_comes_before_the_disk_is_full_and_is_told(sb: Sandbox, tmp_path: Path, restoring: int) -> None:
+    """OPS-034: at 65 % of the disk no release with a copy of its own could go out, and the forecast only looked at the 90 %, a month later."""
+    pace = [101, 102, 103, 104, 105, 106, 107]  # 108 today: a GB a day, and 92 free
+    lines = _disk_verdict(sb, tmp_path, used=108 + restoring, restoring=restoring, history=pace, database=80)
+    assert _alerts(lines) == ["disk.forecast SEV2 al ritmo actual la prueba de restauración deja de caber en el disco en unos 9 días, y sin ella no sale ningún despliegue con copia (+1024 MB/día)"]
+    assert _says(lines, "warning", "no room for a restore test in about 9 days")
+    lines = _disk_verdict(sb, tmp_path, used=108 + restoring, restoring=restoring, history=pace, database=95)
+    assert _says(lines, "warning", "no room for a restore test in about 0 days"), "it does not fit today either"
+    lines = _disk_verdict(sb, tmp_path, used=108 + restoring, restoring=restoring, history=pace, database=56)
+    assert _alerts(lines) == [] and _says(lines, "ok:", "no room for a restore test in about 33 days")
+    lines = _disk_verdict(sb, tmp_path, used=108 + restoring, restoring=restoring, history=pace, database=10)
+    assert _alerts(lines) == [] and _says(lines, "ok:", "disk at 90% in about 72 days"), "the one that comes first"
 
 
 @needs_tools

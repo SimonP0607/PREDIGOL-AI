@@ -92,7 +92,14 @@ settled() {  # healthy, and still the same ones after a while
   sleep "$1"
   [[ -n "$before" && "$(starts)" == "$before" ]] && healthy 30
 }
-start_again() { fresh up -d --no-build --no-deps "${CHANGED[@]}" >> "$DIR/last.compose.log" 2>&1; }
+# One `up` starts nobody until everybody has stopped, and the worker may take a minute to: on 24-dec-2026 the page was 76 seconds without its API (OPS-034). Who reads
+# waits for the API alone, so it goes first and by itself.
+start_again() {
+  local one first=() rest=()
+  for one in "${CHANGED[@]}"; do if [[ "$one" == api ]]; then first+=("$one"); else rest+=("$one"); fi; done
+  { (( ! ${#first[@]} )) || fresh up -d --no-build --no-deps "${first[@]}"; } >> "$DIR/last.compose.log" 2>&1 || return 1
+  { (( ! ${#rest[@]} )) || fresh up -d --no-build --no-deps "${rest[@]}"; } >> "$DIR/last.compose.log" 2>&1
+}
 put_back() {  # the settings as they were; and the services, if they had been started with the new ones
   cat "$KEEP/before" > "$SETTINGS.back.$$" && chmod --reference="$SETTINGS" "$SETTINGS.back.$$" && chown --reference="$SETTINGS" "$SETTINGS.back.$$" && mv -f "$SETTINGS.back.$$" "$SETTINGS" || return 1
   if [[ "$STAGE" == started ]]; then start_again && healthy "$HEALTHY_SECS"; fi
