@@ -11,8 +11,8 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 | decisiones de familias (decision-fam-v1) (`decision_families`) | consolidar | 69 | 36 | 2 | 7 | 1 | 5 | 1 |
 | ciclo de evaluación E1 a E4 (`eval_cycle`) | consolidar | 21 | 14 | 1 | 4 | 2 | 0 | 0 |
 | ciclo de estados de la selección (`lifecycle`) | consolidar | 25 | 16 | 1 | 4 | 1 | 0 | 2 |
-| forecast-v1 (cifra por modelo) (`forecast_v1`) | consolidar | 90 | 42 | 1 | 10 | 0 | 0 | 7 |
-| forecast-v2 (cifra única) (`forecast_v2`) | conservar | 47 | 27 | 0 | 6 | 1 | 0 | 4 |
+| forecast-v1 (cifra por modelo) (`forecast_v1`) | consolidar | 91 | 42 | 1 | 10 | 0 | 0 | 7 |
+| forecast-v2 (cifra única) (`forecast_v2`) | conservar | 51 | 29 | 0 | 7 | 1 | 0 | 5 |
 | circuito de noticias: news.items (`news_items`) | consolidar | 35 | 22 | 2 | 3 | 1 | 1 | 2 |
 | almacén de evidencia: ai.evidence (`evidence`) | conservar | 221 | 126 | 2 | 19 | 4 | 1 | 6 |
 | texto de los lectores (user-narrative-v3) (`user_narrative`) | consolidar | 29 | 15 | 0 | 4 | 1 | 3 | 0 |
@@ -65,7 +65,7 @@ Escriben: `backend/src/fbi/forecasting/match_forecast.py`.
 
 ## forecast-v2 (cifra única) (`forecast_v2`) — conservar
 
-Paquetes: `api` (6), `chronicle` (7), `decision` (3), `forecasting` (5), `scripts` (4), `shadowjobs` (1), `valuation` (1).
+Paquetes: `api` (7), `chronicle` (7), `decision` (3), `forecasting` (5), `scripts` (5), `shadowjobs` (1), `valuation` (1).
 
 Nadie la escribe por nombre de tabla en este mapa (puede ser una versión o un interruptor, no una tabla).
 

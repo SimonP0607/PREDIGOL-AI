@@ -279,6 +279,13 @@ def _family_champions(conn: Conn, at: datetime) -> dict[tuple[str, Decimal], Sto
     return out
 
 
+def family_calibrators(conn: Conn, at: datetime) -> tuple[dict[str, tuple[float, float]], dict[tuple[str, Decimal], Stored]]:
+    """IA-559: the signed calibrators of the families at ``at`` - the counts' (``count-cal-v1``) and the outcomes' (``outcome-cal-v1``) -
+    as ``signed_family_sets`` takes them: what the owner's sheet of a match (``fbi.api.services.market_sheet``) seals a family figure with.
+    Reading only."""
+    return _count_champions(conn, at), _family_champions(conn, at)
+
+
 def with_outcome_cal(rows: list[dict[str, Any]], champions: Mapping[tuple[str, Decimal], Stored]) -> list[dict[str, Any]]:
     """The newest sets with, in a market of ``NOMARKET`` whose set is uncalibrated for want of any price, the set calibrated by its signed
     CHAMPION of ``outcome-cal-v1`` when ``champions`` has one (pure). A set is replaced whole: each outcome's probability is the calibrated one,
