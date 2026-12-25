@@ -53,7 +53,7 @@ SELECT f.id, f.provider_fixture_id, f.kickoff_at, f.status_short, f.status_group
        r.pen_home, r.pen_away, r.outcome_1x2, r.total_goals, r.btts,
        r.source_payload_hash AS result_payload_hash, r.source_fetched_at AS result_fetched_at,
        COALESCE(o.snapshots, 0) AS odds_snapshots, COALESCE(o.bookmakers, 0) AS odds_bookmakers,
-       COALESCE(o.markets, 0) AS odds_markets, o.first_at AS odds_first_at, o.last_at AS odds_last_at,
+       COALESCE(o.markets, 0) AS odds_markets, o.first_at AS odds_first_at, o.last_at AS odds_last_at, k.books AS odds_books_now,
        COALESCE(n.near_close, 0) AS near_close_snapshots, COALESCE(p.predictions, 0) AS predictions
 FROM page
 JOIN core.fixtures f ON f.id = page.id
@@ -67,6 +67,11 @@ LEFT JOIN LATERAL (
            count(DISTINCT market_key) AS markets, min(captured_at) AS first_at, max(captured_at) AS last_at
     FROM market.odds_snapshots o WHERE o.fixture_id = f.id
 ) o ON true
+LEFT JOIN LATERAL (
+    -- the houses that price it now, as its page and Cuotas count them (UX-502): the captures are up to a day older
+    SELECT max(b.books) AS books FROM market.book_current b
+     WHERE b.fixture_id = f.id AND b.definition_id = ANY(ARRAY(SELECT d.id FROM market.market_definitions d WHERE d.market_key IS NOT NULL))
+) k ON true
 LEFT JOIN LATERAL (SELECT count(*) AS near_close FROM market.near_close_snapshots n WHERE n.fixture_id = f.id) n ON true
 LEFT JOIN LATERAL (SELECT count(*) AS predictions FROM models.predictions p WHERE p.fixture_id = f.id) p ON true
 """

@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 /** The membership's screen as sheet U07 draws it: the gold card in each state, how much has gone by, and what was paid. */
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, setSystemTime, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { MembershipSummary, MyMembership, MyPeriod } from "@/lib/api/v1/types_membership";
 import { setLocale } from "@/lib/i18n";
@@ -12,6 +12,12 @@ afterEach(() => setLocale("es"));
 setTimeZone("America/Bogota");
 
 const NOW = Date.parse("2026-11-10T15:00:00Z");
+beforeAll(() => {
+  setSystemTime(new Date(NOW));
+});
+afterAll(() => {
+  setSystemTime();
+});
 
 const PAID: MyPeriod = {
   kind: "paid",

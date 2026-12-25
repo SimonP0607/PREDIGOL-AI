@@ -30,6 +30,9 @@ class OddsSummary(Contract):
     first_captured_at: datetime | None
     last_captured_at: datetime | None
     near_close_snapshots: int
+    books_now: int | None = Field(default=None, description=(
+        "UX-502: the houses that price it now, as its page and Cuotas count them; null while the book of current prices holds nothing of it. The rest of "
+        "the block counts the captures, up to a day older."))
 
 
 class ListForecast(Contract):

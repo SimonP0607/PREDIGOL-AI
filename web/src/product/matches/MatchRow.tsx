@@ -13,7 +13,7 @@ import type { Why } from "@/product/home/why";
 import { Hour } from "@/product/shared/Hour";
 import { rivalryTag } from "@/product/shared/rivalry";
 import { FixtureLine } from "./FixtureLine";
-import { rowScore, rowWinner, sameItem, type MatchItem } from "./model";
+import { houses, rowScore, rowWinner, sameItem, type MatchItem } from "./model";
 import { rowForecast } from "./rowForecast";
 import { ForecastBar, RivalryTag, RowMarks, StakeTag } from "./RowMarks";
 import { rowStake } from "./rowStake";
@@ -123,7 +123,7 @@ function StatusTag({ group }: { group: MatchItem["group"] }) {
 }
 
 /**
- * «N casas» (plan Partidos, P6): how many bookmakers price the match, counted as before. It is its own link - to the
+ * «N casas» (plan Partidos, P6): how many bookmakers price the match, the ones its page says. It is its own link - to the
  * match's Mercados - beside the row's link, never inside it (a link in a link is not valid HTML). Its words are
  * written, not only in a hover text a phone never shows: the screen reader hears what it counts and where it goes.
  */
@@ -219,9 +219,7 @@ function MatchRowView({ item, why = null }: { item: MatchItem; why?: Why | null 
       >
         <StatusTag group={group} />
         <RowMarks item={item} />
-        {match.odds.bookmakers > 0 ? (
-          <OddsChip fixtureId={match.id} count={match.odds.bookmakers} />
-        ) : null}
+        {houses(match) > 0 ? <OddsChip fixtureId={match.id} count={houses(match)} /> : null}
       </span>
     </div>
   );

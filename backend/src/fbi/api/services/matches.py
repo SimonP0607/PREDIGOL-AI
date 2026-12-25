@@ -121,7 +121,7 @@ def summary(row: Row, at: datetime | None = None, *, healthy: bool = True, forec
         odds=OddsSummary(
             snapshots=row["odds_snapshots"], bookmakers=row["odds_bookmakers"], markets=row["odds_markets"],
             first_captured_at=row["odds_first_at"], last_captured_at=row["odds_last_at"],
-            near_close_snapshots=row["near_close_snapshots"],
+            near_close_snapshots=row["near_close_snapshots"], books_now=row.get("odds_books_now"),
         ),
         predictions=row["predictions"],
         awaiting_result=awaiting_result(row["kickoff_at"], row["status_group"], moment),
