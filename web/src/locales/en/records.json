@@ -225,7 +225,7 @@
     },
     "undo": "Undo",
     "undoRemoved": "Selection removed.",
-    "undoCleared": "Slip cleared."
+    "undoCleared": "Your parlay is empty."
   },
   "mine": {
     "title": "My picks",
@@ -400,7 +400,7 @@
         "mean_one": "On average {mean} against the close, over {n} pick; {positive} above zero.",
         "mean_other": "On average {mean} against the close, over {n} picks; {positive} above zero.",
         "minutes": "The reference was taken, as a median, {minutes} minutes before kick-off.",
-        "definition": "Your odds (your own when you gave them) times the bookmakers' consensus probability without margin at the last capture before kick-off, minus one. Definition {version}, in force since {since}."
+        "definition": "Your odds (your own when you gave them) times the bookmakers' consensus probability without margin at the last reading before kick-off, minus one. Definition {version}, in force since {since}."
       },
       "breakdown": "See the breakdown",
       "breakdownNote": "Each row with its own sample: units and return from {min} settled in that row.",

@@ -219,9 +219,9 @@
   },
   "fresh": {
     "stale": "Antiguo · {age}",
-    "captured": "Capturado a las {time}",
+    "captured": "Leído a las {time}",
     "provider": "cambió a las {time}",
-    "staleHelp": "se saltó una captura prevista: puede no ser el precio de ahora"
+    "staleHelp": "faltó una lectura prevista: puede no ser el precio de ahora"
   },
   "parlay": {
     "lookup": "Solo consulta",
@@ -252,12 +252,12 @@
     "toggle": "Movimiento",
     "toggleLabel": "Movimiento: {match}",
     "title": "Movimiento de la mejor cuota",
-    "help": "La mejor cuota en cada captura, sin precios atípicos.",
+    "help": "La mejor cuota en cada lectura, sin precios atípicos.",
     "up": "sube desde {odds} · {change}",
     "down": "baja desde {odds} · {change}",
     "flat": "sin cambios desde {odds}",
     "none": "Este mercado no guarda historia de precios.",
-    "empty": "Todavía no hay capturas suficientes para ver el movimiento.",
+    "empty": "Todavía no hay lecturas suficientes para ver el movimiento.",
     "time": "Hora"
   },
   "long": {

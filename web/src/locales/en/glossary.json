@@ -182,7 +182,7 @@
     },
     "lineValue": {
       "name": "Line value",
-      "short": "What your odds were worth against the fair closing price: the odds times the bookmakers' consensus probability without margin at the last capture before kick-off, minus one.",
+      "short": "What your odds were worth against the fair closing price: the odds times the bookmakers' consensus probability without margin at the last reading before kick-off, minus one.",
       "long": "Positive: you took better odds than the close without margin. It is worked out once the match has started, with your own odds when you gave them. It says whether the price was good, not whether the pick won: it has its sample too."
     },
     "market1x2": {

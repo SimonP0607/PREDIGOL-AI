@@ -145,6 +145,10 @@ interface NewsItemBody {
   id: string;
   status: string;
   kind: string;
+  /** The type of a piece of news that is not about who plays, and whom it names (UX-496). */
+  news_type?: string | null;
+  person?: string | null;
+  team?: { side: "home" | "away" } | null;
   headline_es?: string | null;
   headline_en?: string | null;
   claims: Array<{
@@ -246,9 +250,12 @@ test("Home: today in the suggested leagues, the day's picks or why there are non
   const block4 = page.getByTestId("home-news");
   if (news.body.status === "ok" && todays.length > 0) {
     await expect(block4.getByRole("heading", { name: t.home.news.title })).toBeVisible();
-    const cards = block4.getByTestId("news-card");
-    await expect(cards).toHaveCount(todays.length);
-    for (const status of await cards.evaluateAll((els) =>
+    // a card on a phone; at a desk's side column (lámina I06) its status, its match and its headline
+    const rows = block4.getByTestId("home-news-list").locator(":scope > li");
+    await expect(rows).toHaveCount(todays.length);
+    const statuses = rows.getByTestId("news-status");
+    await expect(statuses).toHaveCount(todays.length);
+    for (const status of await statuses.evaluateAll((els) =>
       els.map((e) => e.getAttribute("data-status")),
     )) {
       expect(
@@ -1149,17 +1156,36 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
   const block = page.getByTestId("match-news");
   const cards = block.getByTestId("news-card");
   await expect(cards).toHaveCount(items.length);
-  expect(await cards.evaluateAll((els) => els.map((e) => e.getAttribute("data-status")))).toEqual(
-    items.map((i) => i.status),
+  // UX-496: each side's under its crest and, in it, who plays before what anybody says; nothing is lost on the way
+  const drawn = await cards.evaluateAll((els) =>
+    els.map((e) => [
+      e.getAttribute("data-item"),
+      e.closest('[data-testid^="news-side-"]')?.getAttribute("data-testid") ?? null,
+    ]),
   );
+  expect(drawn.map(([id]) => id).sort()).toEqual(items.map((i) => i.id).sort());
+  const apart = (i: NewsItemBody) => i.status === "RUMOR" || i.status === "OUTDATED";
+  for (const [id, side] of drawn) {
+    const item = items.find((i) => i.id === id)!;
+    expect(side, `${id} is under its team`).toBe(
+      apart(item) ? null : `news-side-${item.team?.side ?? "match"}`,
+    );
+  }
+  const WHO_PLAYS = ["injury", "suspension", "doubtful", "lineup"];
+  for (const side of ["home", "away"]) {
+    const kinds = drawn
+      .filter(([, at]) => at === `news-side-${side}`)
+      .map(([id]) => WHO_PLAYS.includes(items.find((i) => i.id === id)!.kind));
+    expect(kinds, "who plays goes first").toEqual([...kinds].sort((x, y) => Number(y) - Number(x)));
+  }
   // the rumours and the outdated are folded under what is verified: one tap opens each group
   // each group opened leaves the list of the closed ones: always the first one still closed
   const closed = block.locator("details:not([open]) > summary");
   while ((await closed.count()) > 0) await closed.first().click();
   const labels = t.match.news.status as Record<string, { label: string }>;
   for (let i = 0; i < items.length; i++) {
-    const card = cards.nth(i);
     const item = items[i]!;
+    const card = block.locator(`[data-testid="news-card"][data-item="${item.id}"]`);
     for (const id of [
       "news-status",
       "news-relevance",
@@ -1207,6 +1233,18 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
         .filter({ hasText: (lang() === "es" ? headed.headline_es : headed.headline_en)! })
         .first(),
     ).toBeVisible();
+  // a topic: only its cards, of both sides; «Todas» brings them all back
+  const topics = block.getByTestId("news-topics");
+  if (items.some((i) => i.news_type === "statement")) {
+    await topics.getByTestId("news-section-said").click();
+    await expect(cards).toHaveCount(items.filter((i) => i.news_type === "statement").length);
+    for (const i of items.filter((x) => x.news_type === "statement" && x.person && !apart(x)))
+      await expect(
+        block.locator(`[data-item="${i.id}"]`).getByTestId("news-headline"),
+      ).toContainText(i.person!);
+    await topics.getByTestId("news-section-all").click();
+    await expect(cards).toHaveCount(items.length);
+  } else note(test.info(), "no statement among this match's news");
   await expect.poll(() => sent, { timeout: 20_000 }).toContain("news_opened");
   // Alineaciones: the press's absences with their status and source - never a rumour -, and the way to Noticias
   const said = items.filter(
@@ -1215,7 +1253,14 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
       ["CONFIRMED", "PROBABLE", "CONTRADICTORY"].includes(i.status) &&
       i.claims.some((c) => c.assertion === "out" || c.assertion === "doubtful"),
   );
-  await page.getByRole("tab", { name: t.match.tabs.lineups }).click();
+  const lineups = page.getByRole("tab", { name: t.match.tabs.lineups });
+  if ((await lineups.count()) === 0) {
+    // a competition that does not deliver line-ups has no such tab (PM-14-02): its absences are read in Noticias alone
+    note(test.info(), `match ${withNews} has no line-ups tab`);
+    await assertClean(page, w);
+    return;
+  }
+  await lineups.click();
   await settle(page);
   if (said.length > 0) {
     const press = page.getByTestId("press-absences");

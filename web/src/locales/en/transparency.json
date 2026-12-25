@@ -92,7 +92,7 @@
   },
   "lineValue": {
     "title": "Line value",
-    "definition": "It compares the odds we published with the bookmakers' consensus probability without margin, at the last capture before kick-off. Positive: we published above that fair price.",
+    "definition": "It compares the odds we published with the bookmakers' consensus probability without margin, at the last reading before kick-off. Positive: we published above that fair price.",
     "version": "Definition {version}, in force since {since}.",
     "none": "There are no published picks with their closing reference yet.",
     "small_one": "{count} pick with its reference: we do not show the mean yet.",

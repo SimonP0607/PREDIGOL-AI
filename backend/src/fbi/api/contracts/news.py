@@ -17,6 +17,8 @@ NewsStatus = Literal["CONFIRMED", "PROBABLE", "CONTRADICTORY", "RUMOR", "OUTDATE
 NewsKind = Literal["injury", "suspension", "doubtful", "lineup", "coach", "news", "transfer", "motivation", "weather",
                    "travel", "schedule", "other"]
 Assertion = Literal["out", "doubtful", "available", "starts", "info"]
+NewsType = Literal["statement", "coach", "rotation", "discipline", "schedule", "transfer", "institutional", "stakes", "opinion", "other"]
+"""The types of ``news-items-v1`` (``fbi.ai.news_reader.TYPES``, IA-555): a test holds the two lists together."""
 Tier = Literal["official", "competition", "club", "provider", "journalist", "media", "aggregator", "social", "unknown"]
 
 
@@ -53,6 +55,10 @@ class NewsClaim(Contract):
 class NewsItem(Contract):
     id: str = Field(description="Stable within the match: changes only if the item itself changes.")
     kind: NewsKind
+    news_type: NewsType | None = Field(default=None, description=(
+        "UX-496: what kind of news it is when the reader of the news wrote it (IA-555) - a statement of a coach, a change on the bench, a "
+        "signing or a contract. Null: an item about who plays, which kind and assertion already say. The web names the item by it and gives "
+        "it its own section, after who plays."))
     status: NewsStatus = Field(description="Decided by the server from the sources, never by a model: CONFIRMED (an "
                                            "official source with a date, the confirmed line-up, two independent media - or, "
                                            "for an absence, the official matchday list that does not name the player), "
@@ -69,6 +75,9 @@ class NewsItem(Contract):
         "the rest of the context."))
     team: NewsTeam | None
     player: str | None = Field(description="The player as the source wrote him; null for the team as a whole.")
+    person: str | None = Field(default=None, description=(
+        "UX-496: with news_type, who speaks (a statement) or whom the news is about (a change on the bench, a signing), as the reader of "
+        "the news wrote the name. Null when it names nobody, and for an item about who plays (see player)."))
     claims: list[NewsClaim] = Field(description="One; two or more when the sources contradict each other (CONTRADICTORY), "
                                                 "each with its own sources.")
     headline_es: str | None = Field(default=None, description=(

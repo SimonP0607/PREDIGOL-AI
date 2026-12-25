@@ -5,10 +5,12 @@ reads as Spanish, carries no link and does not repeat the source's title. The sa
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from fbi.ai import news_reader
 from fbi.api.contracts.news import NewsTeam
 from fbi.api.services import news
 
@@ -108,6 +110,19 @@ def test_the_order_of_section_27() -> None:
         ("OUTDATED", "Old News", "high"),
     ]
     assert news.counts(items) == {"CONFIRMED": 1, "PROBABLE": 4, "CONTRADICTORY": 0, "RUMOR": 1, "OUTDATED": 1}
+
+
+def test_a_card_says_what_kind_of_news_it_is_only_when_the_reader_of_the_news_wrote_it() -> None:
+    """UX-496: the web gives a statement a section of its own, after who plays. The contract's list is the reader's own; a type it does
+    not know yet is sent as none, and the card keeps the name of its kind."""
+    said = replace(row(kind="news", assertion="info", player=None, story="s1"), news_type="statement", level="baja", person="Hugo Salinas")
+    odd = replace(row(kind="other", assertion="info", player=None, story="s2"), news_type="weather_report", person="Nobody")
+    items = {i.id: i for i in news.cards([said, odd, row(rid=99)], TEAMS)}
+    assert items[f"n{said.id}"].news_type == "statement" and items[f"n{said.id}"].relevance == "low"
+    assert items[f"n{said.id}"].person == "Hugo Salinas" and items[f"n{said.id}"].player is None, "who speaks is not a player"
+    assert items[f"n{odd.id}"].news_type is None and items["n99"].news_type is None
+    assert items[f"n{odd.id}"].person is None and items["n99"].person is None
+    assert frozenset(news_reader.TYPES) == news.NEWS_TYPES
 
 
 def test_one_card_per_story_with_every_source_newest_first() -> None:

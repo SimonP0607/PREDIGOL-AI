@@ -18,6 +18,7 @@ import {
 import {
   fold,
   hueOf,
+  frontOf,
   layoutOf,
   matchesQuery,
   monogram,
@@ -33,10 +34,10 @@ import {
   Monogram,
   Origin,
   SearchBox,
-  SectionChips,
   TeamRow,
   Timeline,
 } from "./FrontParts";
+import { SectionChips } from "./SectionChips";
 import { NEWSFRONT_CATALOG } from "./frontText";
 import { t as tf } from "./frontText";
 
@@ -145,6 +146,20 @@ describe("the layout of the front", () => {
     // the recent ones are newest first
     const at = layout.recent.map((e) => Date.parse(e.item.published_at!));
     expect([...at].sort((x, y) => y - x)).toEqual(at);
+  });
+
+  test("what somebody said is neither the banner nor «Última hora», however new; alone, it is the front (UX-496)", () => {
+    const said = entry("s1", "2026-12-01T18:00:00Z", { status: "CONFIRMED", kind: "news" });
+    said.item.news_type = "statement";
+    const layout = layoutOf([said, ...many]);
+    expect(layout.lead?.item.id).toBe("a1");
+    expect(layout.banner?.item.id).toBe("a2");
+    expect(layout.recent[0]?.item.id).toBe("s1");
+    const { lead, breaking, rest } = frontOf([said, ...many]);
+    expect(lead?.item.id).toBe("a1");
+    expect(breaking.map((e) => e.item.id)).not.toContain("s1");
+    expect(rest.map((e) => e.item.id)).toContain("s1");
+    expect(layoutOf([said]).lead?.item.id).toBe("s1");
   });
 
   test("a rumour is never the banner or the lead; with only rumours there is neither", () => {
@@ -375,6 +390,7 @@ describe("the parts", async () => {
     );
     const chips = await wrap(
       <SectionChips
+        label={tf("newsfront.sections.label")}
         options={[
           { key: "front", label: "Portada" },
           { key: "mine", label: "Tus equipos" },

@@ -31,10 +31,11 @@ import {
 import { NewsBlock, type TodayNewsQuery } from "@/product/home/NewsBlock";
 import type { FollowReason } from "@/lib/api/v1/types_today";
 import {
+  byTopic,
   emptyText,
-  groups,
   headline,
   homeNews,
+  layoutOfTab,
   pressAbsences,
   relation,
   searchLine,
@@ -115,6 +116,19 @@ function ok(items: NewsItem[], search?: NewsSearch | null): Envelope<MatchNews |
     meta: {},
   } as unknown as Envelope<MatchNews | null>;
 }
+
+test("a kind or a relevance this page has no word for yet leaves the card whole: «Noticia», and no chip (UX-495)", () => {
+  const odd = item({ kind: "statement" as never, relevance: "none" as never });
+  const html = renderToStaticMarkup(
+    <NewsView load={{ status: "success", envelope: ok([odd, item()]) }} now={NOW} />,
+  );
+  const said = text(html);
+  expect(said).toContain("Noticia");
+  expect(said).toContain("Baba Diocou");
+  expect(said).not.toContain("match.news");
+  expect(html).not.toContain('data-relevance="none"');
+  expect(html.match(/data-testid="news-relevance"/g)).toHaveLength(1);
+});
 
 describe("the status, in words", () => {
   test("every status has its label and its explanation, in Spanish and in English", () => {
@@ -258,20 +272,127 @@ describe("the headline, the time and the summary", () => {
 });
 
 describe("the order and where else they show", () => {
-  test("the API's order cut into named groups: rumours and the outdated last", () => {
+  const HOME = { id: 1, name: "Tenerife", side: "home" } as const;
+  const AWAY = { id: 2, name: "Zaragoza", side: "away" } as const;
+  const ids = (list: NewsItem[]) => list.map((i) => i.id);
+
+  test("each side with its own: who plays, the coach and the squad, what they say; a confirmed statement never before a probable absence (UX-496)", () => {
+    // as the API sends them: confirmed first, whatever they are about
     const list = [
-      item({ status: "CONFIRMED" }),
-      item({ status: "PROBABLE" }),
-      item({ status: "CONTRADICTORY" }),
-      item({ status: "RUMOR" }),
-      item({ status: "OUTDATED" }),
+      item({ id: "said", kind: "news", news_type: "statement", status: "CONFIRMED", team: HOME }),
+      item({ id: "bench", kind: "coach", news_type: "coach", status: "CONFIRMED", team: AWAY }),
+      item({ id: "out", status: "PROBABLE", team: HOME }),
+      item({ id: "in", kind: "lineup", status: "PROBABLE", team: AWAY }),
+      item({ id: "signed", kind: "transfer", news_type: "transfer", team: HOME }),
+      item({ id: "ground", kind: "schedule", team: null, player: null }),
+      item({ id: "both", status: "CONTRADICTORY", team: HOME }),
+      item({ id: "talk", kind: "news", news_type: "statement", status: "RUMOR", team: AWAY }),
+      item({ id: "old", status: "OUTDATED", team: HOME }),
     ];
-    expect(groups(list).map((g) => [g.group, g.items.length])).toEqual([
-      ["verified", 2],
-      ["contradictory", 1],
-      ["rumor", 1],
-      ["outdated", 1],
+    const all = layoutOfTab(list);
+    expect([ids(all.home), ids(all.away), ids(all.match)]).toEqual([
+      ["out", "both", "signed", "said"],
+      ["in", "bench"],
+      ["ground"],
     ]);
+    expect([ids(all.rumor), ids(all.outdated)]).toEqual([["talk"], ["old"]]);
+    // the chips add up to the tab's count
+    expect(all.topics).toEqual([
+      { topic: "plays", count: 4 },
+      { topic: "changes", count: 2 },
+      { topic: "said", count: 2 },
+      { topic: "rest", count: 1 },
+    ]);
+    expect(all.topics.reduce((n, x) => n + x.count, 0)).toBe(list.length);
+    // one topic: its cards of both sides and its rumours, and nothing else
+    const said = layoutOfTab(list, "said");
+    expect([
+      ids(said.home),
+      ids(said.away),
+      ids(said.match),
+      ids(said.rumor),
+      ids(said.outdated),
+    ]).toEqual([["said"], [], [], ["talk"], []]);
+    // a topic a newer answer does not have any more: all of them
+    const gone = layoutOfTab([item({ id: "one" })], "said");
+    expect([gone.topic, ids(gone.home)]).toEqual([null, ["one"]]);
+  });
+
+  test("a statement is «Declaración» and a contract «Plantilla»; a type without a name of its own keeps its kind's", () => {
+    const claims = [{ ...item().claims[0]!, assertion: "info" as const }];
+    const said = item({ kind: "news", news_type: "statement", player: null, claims });
+    expect(headline({ ...said, person: "Hugo Salinas" })).toBe(
+      "Declaración · Hugo Salinas (Tenerife)",
+    );
+    expect(headline({ ...said, person: "Hugo Salinas" }, true)).toBe("Declaración · Hugo Salinas");
+    expect(headline(said, true)).toBe("Declaración");
+    expect(headline(said)).toBe("Declaración · Tenerife");
+    expect(relation(said)).toBe("Declaración · equipo local");
+    expect(
+      headline(
+        item({ kind: "transfer", news_type: "transfer", player: null, person: "R. Manaj", claims }),
+      ),
+    ).toBe("Plantilla · R. Manaj (Tenerife)");
+    expect(headline(item({ kind: "transfer", player: null, claims }))).toBe("Fichaje · Tenerife");
+    expect(headline(item({ kind: "news", news_type: "opinion", player: null, claims }))).toBe(
+      "Noticia · Tenerife",
+    );
+    setLocale("en");
+    expect(headline(said)).toBe("Statement · Tenerife");
+  });
+
+  test("where only two fit, who plays goes first: a confirmed statement does not take the place of a probable absence", () => {
+    const list = [
+      item({ id: "said", kind: "news", news_type: "statement", status: "CONFIRMED" }),
+      item({ id: "bench", kind: "coach", news_type: "coach", status: "CONFIRMED" }),
+      item({ id: "out", status: "PROBABLE" }),
+      item({ id: "maybe", status: "RUMOR" }),
+      item({ id: "in", kind: "lineup", status: "PROBABLE" }),
+      item({ id: "old", status: "OUTDATED" }),
+    ];
+    expect(ids(byTopic(list))).toEqual(["out", "in", "bench", "said", "maybe", "old"]);
+    expect(ids(list)[0]).toBe("said");
+  });
+
+  test("the tab: each team under its crest, the chips when there is more than one topic, and a team nobody writes about says so", () => {
+    const teams = { home: { name: "Tenerife" }, away: { name: "Zaragoza" } };
+    const view = (items: NewsItem[]) =>
+      renderToStaticMarkup(
+        <NewsView load={{ status: "success", envelope: ok(items) }} teams={teams} now={NOW} />,
+      );
+    const claims = [{ ...item().claims[0]!, assertion: "info" as const }];
+    const said = item({ kind: "news", news_type: "statement", player: null, claims });
+    const html = view([said, item(), item(), item({ status: "RUMOR" })]);
+    const page = text(html);
+    expect(page).toContain("Todas 4 Quién juega 3 Declaraciones 1");
+    expect(page).toContain("Tenerife 3 Baja por lesión · Baba Diocou Probable");
+    expect(page).toContain("Zaragoza 0 Nada de Zaragoza por ahora.");
+    // under its team the title does not name it again; a rumour, apart from both, does
+    expect(page.match(/Baba Diocou \(Tenerife\)/g)).toHaveLength(1);
+    expect(html.indexOf("Declaración")).toBeGreaterThan(
+      html.lastIndexOf("Baja por lesión · Baba Diocou<"),
+    );
+    expect(view([item(), item({ status: "RUMOR" })])).not.toContain('data-testid="news-topics"');
+    // nothing about either side but something of the match: no empty sides
+    const only = view([item({ kind: "schedule", team: null, player: null, claims })]);
+    expect(text(only)).toContain("Del partido 1");
+    expect(only).not.toContain('data-testid="news-side-empty"');
+  });
+
+  test("PrediGol's own headline keeps the kind of news beside it", () => {
+    const html = renderToStaticMarkup(
+      <NewsView
+        load={{
+          status: "success",
+          envelope: ok([item({ headline_es: "El Tenerife pierde a su central" })]),
+        }}
+        now={NOW}
+      />,
+    );
+    const page = text(html);
+    expect(page).toContain("El Tenerife pierde a su central Probable");
+    expect(page).toContain("Baja por lesión");
+    expect(page).not.toContain("Lesión · equipo local");
   });
 
   test("Alineaciones gets the press's absences and doubts - never a rumour, an outdated item or a return", () => {
@@ -323,12 +444,11 @@ describe("what the section says", () => {
       />,
     );
     const page = text(html);
-    expect(page).toContain("Baja por lesión · Baba Diocou (Tenerife)"); // headline
+    expect(page).toContain("Tenerife 1 Baja por lesión · Baba Diocou"); // its team, what it is and about whom
     expect(page).toContain("Fuente: sport.es · medio de comunicación"); // source and standing
     expect(page).toContain("Publicada hace 3 h"); // time
     expect(page).toContain("Según Sport, Baba Diocou es baja por lesión para este partido."); // own summary
     expect(page).toContain("Relevancia alta"); // relevance
-    expect(page).toContain("Lesión · equipo local"); // its relation with the match (IA-016)
     expect(page).toContain("Confirmado"); // status
     expect(page).toContain("Leer en la fuente"); // link
     expect(html).toContain('href="https://www.sport.es/es/noticias/1"');
@@ -380,7 +500,7 @@ describe("what the section says", () => {
     expect(page).toContain("Baja por sanción");
     expect(page).toContain("Fuente: as.com · medio de comunicación");
     expect(page).toContain("Fuente: marca.com · medio de comunicación");
-    expect(page).toContain("Se contradicen");
+    expect(page).toContain(statusLabel("CONTRADICTORY"));
   });
 
   test("the rumours and the outdated fold away under verified news, and stay open when they are all there is", () => {
@@ -400,7 +520,7 @@ describe("what the section says", () => {
     expect(mixed).toMatch(/<details[^>]*data-testid="news-group-rumor"/);
     expect(mixed).toMatch(/<details[^>]*data-testid="news-group-outdated"/);
     expect(mixed).not.toMatch(/<details[^>]*open/);
-    expect(mixed).toMatch(/<section[^>]*data-testid="news-group-verified"/);
+    expect(mixed).toMatch(/<section[^>]*data-testid="news-side-home"/);
     const rumours = renderToStaticMarkup(
       <NewsView
         load={{ status: "success", envelope: ok([item({ status: "RUMOR" })]) }}
@@ -538,10 +658,19 @@ describe("what the section says", () => {
       "Alineación · equipo local",
     );
     expect(relation({ kind: "news", team: null })).toBe("Noticia · el partido");
-    const html = renderToStaticMarkup(
+    // on its own - a rumour, Inicio - the card says it; under its team's crest (UX-496) the heading and the title do
+    const alone = renderToStaticMarkup(
+      <NewsView
+        load={{ status: "success", envelope: ok([item({ status: "RUMOR" })]) }}
+        now={NOW}
+      />,
+    );
+    expect(text(alone)).toContain("Lesión · equipo local");
+    const under = renderToStaticMarkup(
       <NewsView load={{ status: "success", envelope: ok([item()]) }} now={NOW} />,
     );
-    expect(html).toContain('data-testid="news-relation"');
+    expect(under).toContain('data-testid="news-side-home"');
+    expect(under).not.toContain('data-testid="news-relation"');
     setLocale("en");
     expect(
       relation({ kind: "suspension", team: { id: 2, name: "Real Madrid", side: "away" } }),
@@ -699,33 +828,6 @@ describe("the front of Noticias (UX-158, maqueta 08)", () => {
     const source = await Bun.file(new URL("./NewsFeedPage.tsx", import.meta.url)).text();
     expect(source).toContain("{withFront(find, mine) ? (");
     expect(source).not.toContain("v2 && status");
-  });
-});
-
-describe("the match's news by team (UX-161, maqueta 15)", () => {
-  test("home, away and the rest, each in the order it was known; the outdated stay out", async () => {
-    const { byTeam } = await import("./news");
-    const it = (id: string, side: "home" | "away" | null, at: string, status = "CONFIRMED") =>
-      ({
-        id,
-        status,
-        team: side
-          ? { id: side === "home" ? 1 : 2, name: side === "home" ? "Local FC" : "Visita FC", side }
-          : null,
-        published_at: at,
-        seen_at: at,
-      }) as unknown as import("@/lib/api/v1/types_news").NewsItem;
-    const g = byTeam([
-      it("b", "home", "2026-11-16T10:00:00Z"),
-      it("a", "home", "2026-11-16T08:00:00Z"),
-      it("c", null, "2026-11-16T09:00:00Z"),
-      it("d", "away", "2026-11-16T09:00:00Z", "OUTDATED"),
-      it("e", "home", "2026-11-16T11:00:00Z", "RUMOR"),
-    ]);
-    expect(g.map((x) => [x.side, x.team, x.items.map((i) => i.id)])).toEqual([
-      ["home", "Local FC", ["a", "b"]],
-      ["general", null, ["c"]],
-    ]);
   });
 });
 

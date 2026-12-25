@@ -1488,10 +1488,16 @@
     "relationHelp": "How it relates to the match: what it is about and which side it affects.",
     "unavailable": "The news are not available at the moment.",
     "group": {
-      "verified": "Confirmed and probable",
-      "contradictory": "Contradicting each other",
       "rumor": "Rumours",
       "outdated": "Outdated"
+    },
+    "topics": {
+      "label": "Choose a topic",
+      "all": "All",
+      "plays": "Who plays",
+      "changes": "Coach and squad",
+      "said": "Statements",
+      "rest": "Other news"
     },
     "rumorNote": "Only social media, sources that have been wrong before or unchecked sites say these: do not take them as facts.",
     "status": {
@@ -1520,7 +1526,7 @@
       "high": "High relevance",
       "medium": "Medium relevance",
       "low": "Low relevance",
-      "help": "How much it bears on the match: high if it says who plays or not; medium if it is about the team or the coach without naming a player; low if it is context."
+      "help": "How much it bears on the match: high if it says who plays or the coach changes; medium if it is about the team or the coach without naming a player; low if it is context, such as a statement."
     },
     "tier": {
       "official": "official source",
@@ -1600,6 +1606,10 @@
         "any": "News"
       }
     },
+    "type": {
+      "statement": "Statement",
+      "transfer": "Squad"
+    },
     "topic": {
       "injury": "Injury",
       "suspension": "Suspension",
@@ -1641,14 +1651,8 @@
       "note": "What the outlets say about who will not play or is in doubt, with its status; the details and the link are in News.",
       "more": "See in News"
     },
-    "byTeam": {
-      "label": "How to order the news",
-      "certainty": "By certainty",
-      "team": "By team",
-      "home": "Home",
-      "away": "Away",
-      "general": "About the match"
-    },
+    "ofMatch": "About the match",
+    "sideEmpty": "Nothing about {team} for now.",
     "teamLatest": {
       "note": "This match has no news of its own yet. Here is the latest of each side, with its date.",
       "of": "Latest news of {team}"
