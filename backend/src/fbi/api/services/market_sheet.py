@@ -1,0 +1,340 @@
+"""The sheet of a match, read (sixth axis, IA-559, ``sheet-v1``): one row per selection of every line our houses price or PrediGol can state.
+Read only; the owner's - no route serves it to a reader and nothing here publishes a figure.
+
+Nothing is computed that another module does not already compute; the sheet only sets it side by side (``fbi.market.sheet`` says what a row
+is and the six classes of the owner's point 9.4):
+
+* the prices are the ones the Mercados tab shows (``fbi.market.in_force``: one price per house); the market's probability without the
+  margin is the houses' consensus by SHIN's method (``consensus``), the one the calibrators are fitted on, and not the proportional share
+  the tab shows: measured in production on 25 Dec 2026 (30 days, the last consensus before the kick-off, 3 houses or more), the proportional
+  share says 7.6 % where 4.4 % happened on the least likely goal lines and 17.0 % where 15.1 % did, while Shin's says 6.3 % for 6.0 % and
+  17.2 % for 18.1 %; on the result, 7.0 % for 5.5 % against 6.4 % for 5.8 %;
+* the goals of the whole match are the single figure (``forecast-v2``, ``fbi.forecasting.single_figure``) asked for EVERY line of the ladder
+  below and every line a house prices, whether a model stored it or not: a line nobody stored comes from the goal model's own score matrix,
+  rebuilt from its seven stored rows (measured in production on 25 Dec 2026, 135,738 stored lines of 18 days: the rebuilt figure and the
+  stored one differ by 0.00013 points at most, and no set failed to invert);
+* the halves, the corners and the cards are the newest sets of ``family-v1``, sealed where the owner signed a calibrator or a verified line
+  (``fbi.api.services.forecast.signed_family_sets``) and the model's own number everywhere else;
+* the state of each market is the catalogue's (``market-states-v1``, decision n.º 7), read and never edited;
+* the measured error of a sealed figure of the five core markets is its champion's own walk-forward error (``intel.calibration``); any
+  other error is the caller's to give (``Errors``): the sheet never makes one up, and a figure without one has no ``min_odds``.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import datetime
+from decimal import Decimal
+from typing import Any, Final
+
+from fbi.api.problem import ApiError
+from fbi.api.repositories import Conn, fetch_all, fetch_one
+from fbi.api.services import forecast as forecast_service
+from fbi.api.services.family_rules import rule_of
+from fbi.api.services.market_status import MarketCatalogue, MarketStatus, load_catalogue
+from fbi.core.clock import now
+from fbi.core.errors import InvalidDistributionError, InvalidOddsError
+from fbi.domain.market_probability import DevigMethod, devig
+from fbi.domain.odds import DecimalOdds
+from fbi.forecasting import single_figure as sf
+from fbi.forecasting.market_reader import figures_at
+from fbi.forecasting.market_view import CALIBRATED
+from fbi.intel.calibration import CalibrationState, calibration_state
+from fbi.market import sheet
+from fbi.market.consensus import MAX_TWO_WAY_BOOK
+from fbi.market.in_force import book as book_in_force
+from fbi.market.in_force import group_key, unify
+from fbi.market.rule_text import TEXT_BY_KEY
+from fbi.odds.quote_current import CurrentQuote, market_key
+
+FIGURE_ORIGIN: Final = sf.VERSION
+FAMILY_ORIGIN: Final = forecast_service.FAMILY_VERSION
+SIGNED: Final = "signed"
+"""The suffix of the origin of a family figure the owner signed (``family-v1:signed``): its error is not the raw model's."""
+
+OU_LADDER: Final = tuple(Decimal(n) + Decimal("0.5") for n in range(8))
+"""0.5 ... 7.5: «más de N goles» for every N a match can reasonably reach, priced or not."""
+AH_LADDER: Final = tuple(Decimal(n) / 2 for n in range(-9, 10))
+"""-4.5 ... +4.5 by halves, the home side's line: every margin a side can be asked to win by."""
+TEAM_LADDER: Final = tuple(Decimal(n) + Decimal("0.5") for n in range(5))
+"""0.5 ... 4.5: the goals of one side."""
+
+RISK_RULE_DIFFERS: Final = "regla_distinta_entre_casas"
+
+FIXTURE_SQL: Final = """
+SELECT f.id, f.kickoff_at, th.name AS home_name, ta.name AS away_name, c.name AS competition,
+       (SELECT s.class FROM analytics.competition_data_scores s WHERE s.competition_season_id = f.competition_season_id) AS data_class,
+       EXISTS (SELECT 1 FROM analytics.fixture_validation v WHERE v.fixture_id = f.id AND v.state = 'QUARANTINED') AS quarantined
+  FROM core.fixtures f JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
+  JOIN core.competition_seasons cs ON cs.id = f.competition_season_id JOIN core.competitions c ON c.id = cs.competition_id
+ WHERE f.id = %(f)s
+"""
+
+Key = tuple[str, str, Decimal]
+"""(market unit, selection, the selection's own line)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Measured:
+    """An error measured against matches already played: the figure, how many settled figures it was measured on and where it comes from."""
+
+    error: float
+    n: int | None
+    source: str
+
+
+@dataclass(frozen=True, slots=True)
+class Errors:
+    """The measured errors the caller brings, by (origin, market unit, line) or, for every line of a market, (origin, market unit, None)."""
+
+    entries: Mapping[tuple[str, str, Decimal | None], Measured] = field(default_factory=dict)
+
+    def lookup(self, origin: str, unit: str, line: Decimal) -> Measured | None:
+        return self.entries.get((origin, unit, sf.line_of(line))) or self.entries.get((origin, unit, None))
+
+
+NO_ERRORS: Final = Errors()
+
+
+@dataclass(frozen=True, slots=True)
+class Sheet:
+    fixture_id: int
+    kickoff_at: datetime
+    home: str
+    away: str
+    competition: str
+    data_class: str | None
+    quarantined: bool
+    moment: datetime
+    rows: tuple[sheet.Row, ...]
+    goal_models: tuple[str, ...]
+    """The goal models whose score matrix was rebuilt for this match (none: no goal model forecasts it)."""
+    catalog_version: str
+    version: str = sheet.VERSION
+
+    @property
+    def data_fit(self) -> bool:
+        return not self.quarantined and self.data_class not in forecast_service.NOT_FIT
+
+
+# -- the prices -------------------------------------------------------------------------------------------------------------------------------
+
+@dataclass(frozen=True, slots=True)
+class _Priced:
+    price: sheet.Price
+    lead: CurrentQuote
+    status: MarketStatus
+
+
+def consensus(quotes: Sequence[CurrentQuote]) -> dict[tuple[str, Decimal], tuple[float, int, datetime]]:
+    """Per (selection, line) of ONE market: the houses' consensus without the margin, the houses it is made of and the newest price's time.
+    Each house's prices of a whole line are de-vigged by Shin's method and the houses averaged, as ``fbi.market.consensus`` does for the five
+    core markets: a house that does not price every selection of the line, one whose prices carry no margin and a two-way book above
+    ``MAX_TWO_WAY_BOOK`` are left out, never guessed at. A double chance is three outcomes that add up to two, not an exclusive set: it
+    keeps the proportional share (``fbi.market.in_force.implied``)."""
+    by_line: dict[Decimal, dict[int, dict[str, CurrentQuote]]] = defaultdict(lambda: defaultdict(dict))
+    for q in quotes:
+        by_line[group_key(q)][q.bookmaker_id][q.selection] = q
+    out: dict[tuple[str, Decimal], tuple[float, int, datetime]] = {}
+    for books in by_line.values():
+        names = sorted(set().union(*(set(b) for b in books.values())))
+        if len(names) < 2:
+            continue
+        sums: dict[str, float] = defaultdict(float)
+        newest: dict[str, datetime] = {}
+        lines: dict[str, Decimal] = {}
+        n = 0
+        for prices in books.values():
+            if sorted(prices) != names:
+                continue
+            if next(iter(prices.values())).kind == "double_chance":
+                inv = {name: 1.0 / float(q.odds) for name, q in prices.items()}
+                fair = {name: 2.0 * v / sum(inv.values()) for name, v in inv.items()}
+            else:
+                try:
+                    found = devig({name: DecimalOdds(prices[name].odds) for name in names}, DevigMethod.SHIN)
+                except (InvalidOddsError, InvalidDistributionError):
+                    continue
+                if len(names) == 2 and found[names[0]].overround > MAX_TWO_WAY_BOOK:
+                    continue
+                fair = {name: float(found[name].probability.value) for name in names}
+            n += 1
+            for name, q in prices.items():
+                sums[name] += fair[name]
+                newest[name] = max(newest.get(name, q.since), q.since)
+                lines[name] = q.line
+        if n:
+            for name in names:
+                out[(name, lines[name])] = (min(1.0, sums[name] / n), n, newest[name])
+    return out
+
+
+def _prices(quotes: Sequence[CurrentQuote], cat: MarketCatalogue, moment: datetime) -> dict[Key, _Priced]:
+    """Every selection our houses price now, under the catalogue's unit of its market."""
+    by_market: dict[str, list[CurrentQuote]] = defaultdict(list)
+    for q in quotes:
+        by_market[market_key(q.bet_id, q.period, q.subject)].append(q)
+    out: dict[Key, _Priced] = {}
+    for rows in by_market.values():
+        lead = min(rows, key=lambda q: q.bet_id)
+        status = cat.for_bet(lead.bet_id)
+        fair = consensus(rows)
+        by_sel: dict[tuple[str, Decimal], list[CurrentQuote]] = defaultdict(list)
+        for q in rows:
+            by_sel[(q.selection, q.line)].append(q)
+        for (sel, line), qs in by_sel.items():
+            top = max(qs, key=lambda q: (q.odds, -q.bookmaker_id))
+            found = fair.get((sel, line))
+            books = len({q.bookmaker_id for q in qs})
+            key = (status.key, sel, sf.line_of(line))
+            held = out.get(key)
+            if held is not None and held.price.books >= books:
+                continue  # two provider markets under one unit: the one more houses price
+            out[key] = _Priced(sheet.Price(
+                best_odds=float(top.odds), house=top.bookmaker, books=books, p_market=None if found is None else float(found[0]),
+                market_books=0 if found is None else int(found[1]),
+                age_minutes=max(0, int((moment - top.captured_at).total_seconds() // 60))), lead, status)
+    return out
+
+
+# -- PrediGol's figures -----------------------------------------------------------------------------------------------------------------------
+
+def ladder(priced: Iterable[Key]) -> list[sf.PriceKey]:
+    """What the single figure is asked for: the whole ladder of each market of lines and every line a house prices."""
+    keys: list[sf.PriceKey] = [sf.key_of("OU", "Over", x) for x in OU_LADDER]
+    keys += [sf.key_of("AH", "Home", x) for x in AH_LADDER]
+    keys += [sf.key_of(m, "Over", x) for m in ("OU_HOME", "OU_AWAY") for x in TEAM_LADDER]
+    keys += [sf.key_of(*k) for k in priced if k[0] in sf.MENU]
+    return keys
+
+
+def _figure_estimate(fig: sf.Figure, cal: CalibrationState, errors: Errors) -> sheet.Estimate:
+    sealed = fig.calibration == CALIBRATED
+    measured: Measured | None = None
+    if sealed:
+        market = "1X2" if fig.source == sf.SOURCE_RESULT else fig.market_key
+        wf = cal.wf.get((market, fig.model)) or {}
+        if wf.get("ece_cal") is not None:
+            measured = Measured(float(wf["ece_cal"]), None if wf.get("n") is None else int(wf["n"]), f"walk-forward {market}/{fig.model}")
+    else:
+        measured = errors.lookup(FIGURE_ORIGIN, fig.market_key, fig.line)
+    return sheet.Estimate(
+        win=fig.p, push=fig.push, win_model=fig.p_model, sealed=sealed, basis=fig.basis, origin=FIGURE_ORIGIN, model=fig.model,
+        source=fig.source, error=None if measured is None else measured.error, error_n=None if measured is None else measured.n,
+        error_source=None if measured is None else measured.source)
+
+
+def _family_estimates(rows: Sequence[Mapping[str, Any]], signed: Sequence[Mapping[str, Any]], errors: Errors
+                      ) -> dict[Key, sheet.Estimate]:
+    """The newest sets of ``family-v1``: the signed number where the owner signed one, the model's own everywhere else."""
+    sealed = {(str(r["market_key"]), str(r["selection"]), sf.line_of(r["line"])): r for r in signed}
+    out: dict[Key, sheet.Estimate] = {}
+    for r in rows:
+        key = (str(r["market_key"]), str(r["selection"]), sf.line_of(r["line"]))
+        raw = float(r["p_model"]) if r.get("p_model") is not None else float(r["p"])
+        s = sealed.get(key)
+        origin = FAMILY_ORIGIN if s is None else f"{FAMILY_ORIGIN}:{SIGNED}"
+        measured = errors.lookup(origin, key[0], key[2])
+        out[key] = sheet.Estimate(
+            win=float(r["p"]) if s is None else float(s["p"]), push=0.0, win_model=raw, sealed=s is not None,
+            basis=str(r.get("basis") or "no_champion") if s is None else str(s["basis"]), origin=FAMILY_ORIGIN,
+            model=str(r.get("model_name") or FAMILY_ORIGIN), source="family", error=None if measured is None else measured.error,
+            error_n=None if measured is None else measured.n, error_source=None if measured is None else measured.source)
+    return out
+
+
+# -- the sheet --------------------------------------------------------------------------------------------------------------------------------
+
+def _market_risks(rule_key: str | None) -> tuple[str, ...]:
+    text = TEXT_BY_KEY.get(rule_key) if rule_key else None
+    return (RISK_RULE_DIFFERS,) if text is not None and text.may_differ else ()
+
+
+def _rule_key(status: MarketStatus, unit: str) -> str | None:
+    if status.entry.rule_key:
+        return status.entry.rule_key
+    rule = rule_of(unit)
+    return None if rule is None else rule.key
+
+
+def assemble(*, priced: Mapping[Key, _Priced], estimates: Mapping[Key, sheet.Estimate], cat: MarketCatalogue, data_fit: bool
+             ) -> tuple[sheet.Row, ...]:
+    """One row per selection that has a price or a figure (pure)."""
+    rows: list[sheet.Row] = []
+    for key in sorted(set(priced) | set(estimates), key=lambda k: (k[0], k[2], k[1])):
+        unit, selection, line = key
+        p = priced.get(key)
+        status = p.status if p is not None else cat.status(unit)
+        entry = status.entry
+        rule_key = _rule_key(status, unit)
+        rows.append(sheet.row(
+            unit=unit, family=p.lead.family if p is not None else entry.family, period=p.lead.period if p is not None else entry.period,
+            subject=p.lead.subject if p is not None else entry.subject, kind=p.lead.kind if p is not None else entry.kind, line=line,
+            selection=selection, price=None if p is None else p.price, estimate=estimates.get(key), state=status.state,
+            state_reason=status.reason, rule_key=rule_key, data_fit=data_fit, market_risks=_market_risks(rule_key)))
+    return tuple(rows)
+
+
+def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, errors: Errors = NO_ERRORS,
+          catalogue: MarketCatalogue | None = None) -> Sheet:
+    """The sheet of the match as of ``at`` (now). Reading only."""
+    moment = at or now()
+    fx = fetch_one(conn, FIXTURE_SQL, {"f": fixture_id})
+    if fx is None:
+        raise ApiError(404, "not_found", "not found")
+    cat = catalogue or load_catalogue()
+    data_fit = not fx["quarantined"] and fx["data_class"] not in forecast_service.NOT_FIT
+    book = book_in_force(conn, fixture_id)
+    priced = _prices(unify(book.quotes) if book is not None else [], cat, moment)
+
+    estimates: dict[Key, sheet.Estimate] = {}
+    goal_models: tuple[str, ...] = ()
+    if data_fit:  # the gate of every forecast: a match whose data is not fit gets no figure (``match_intelligence.read_figures``)
+        cal = calibration_state(conn, at=moment)
+        found = figures_at(conn, [fixture_id], at=moment, cal=cal, extra={fixture_id: ladder(priced)}).get(fixture_id)
+        if found is not None:
+            goal_models = tuple(sorted(name for name, inv in found.matrices.items() if inv is not None))
+            for k, fig in found.figures.items():
+                estimates[k] = _figure_estimate(fig, cal, errors)
+        family_rows = forecast_service.whole_double_chances(fetch_all(
+            conn, forecast_service.FORECAST_SQL, {"f": fixture_id, "version": FAMILY_ORIGIN, "at": moment}))
+        if family_rows:
+            counts, outcomes = forecast_service.family_calibrators(conn, moment)
+            signed = forecast_service.signed_family_sets(family_rows, counts=counts, outcomes=outcomes)
+            for k, e in _family_estimates(family_rows, signed, errors).items():
+                estimates.setdefault(k, e)  # a market of the whole match is the single figure's
+    return Sheet(
+        fixture_id=fixture_id, kickoff_at=fx["kickoff_at"], home=str(fx["home_name"]), away=str(fx["away_name"]),
+        competition=str(fx["competition"]), data_class=fx["data_class"], quarantined=bool(fx["quarantined"]), moment=moment,
+        rows=assemble(priced=priced, estimates=estimates, cat=cat, data_fit=data_fit), goal_models=goal_models,
+        catalog_version=cat.catalog_version)
+
+
+def as_json(s: Sheet) -> dict[str, Any]:
+    """The sheet as plain data (the report and, later, the private contract)."""
+    def pct(x: float | None) -> float | None:
+        return None if x is None else round(100 * x, 2)
+
+    rows: list[dict[str, Any]] = []
+    for r in s.rows:
+        p, e = r.price, r.estimate
+        rows.append({
+            "unit": r.unit, "family": r.family, "period": r.period, "subject": r.subject, "kind": r.kind, "line": float(r.line),
+            "selection": r.selection, "state": r.state, "state_reason": r.state_reason, "rule": r.rule_key,
+            "price": None if p is None else {
+                "best_odds": p.best_odds, "house": p.house, "books": p.books, "implied_pct": pct(p.p_implied),
+                "market_pct": pct(p.p_market), "market_books": p.market_books, "age_minutes": p.age_minutes},
+            "estimate": None if e is None else {
+                "pct": pct(e.p), "model_pct": pct(e.p_model), "push_pct": pct(e.push), "sealed": e.sealed, "basis": e.basis,
+                "origin": e.origin, "model": e.model, "source": e.source, "error_pts": pct(e.error), "error_n": e.error_n,
+                "error_source": e.error_source},
+            "gap_pts": pct(r.gap), "cautious_pct": pct(r.cautious), "own_odds": r.own_odds, "min_odds": r.min_odds,
+            "class": r.verdict.klass, "class_name": r.verdict.name, "passed": sorted(r.verdict.passed),
+            "research": r.verdict.research, "eligible": r.verdict.eligible, "why": r.verdict.why, "detail": r.verdict.detail,
+            "research_why": r.verdict.research_why, "risks": list(r.risks)})
+    return {"version": s.version, "fixture_id": s.fixture_id, "kickoff_at": s.kickoff_at.isoformat(), "home": s.home, "away": s.away,
+            "competition": s.competition, "data_class": s.data_class, "quarantined": s.quarantined, "data_fit": s.data_fit,
+            "moment": s.moment.isoformat(), "goal_models": list(s.goal_models), "catalog_version": s.catalog_version,
+            "classes": {sheet.CLASS_NAMES[k]: v for k, v in sheet.count_by_class(s.rows).items()}, "rows": rows}
