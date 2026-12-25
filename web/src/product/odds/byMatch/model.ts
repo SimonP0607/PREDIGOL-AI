@@ -180,12 +180,17 @@ export function groupLines(
 export function competitionChips(
   lines: readonly MatchLine[],
   competitions: ReadonlyMap<number, CompetitionBadge>,
-): { id: number; name: string; count: number }[] {
+): { id: number; competition: CompetitionBadge | null; count: number }[] {
   const count = new Map<number, number>();
   for (const l of lines) count.set(l.competition_id, (count.get(l.competition_id) ?? 0) + 1);
   return [...count.entries()]
-    .map(([id, n]) => ({ id, name: competitions.get(id)?.name ?? "—", count: n }))
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    .map(([id, n]) => ({ id, competition: competitions.get(id) ?? null, count: n }))
+    .sort(
+      (a, b) =>
+        b.count - a.count ||
+        (a.competition?.name ?? "").localeCompare(b.competition?.name ?? "") ||
+        a.id - b.id,
+    );
 }
 
 /**

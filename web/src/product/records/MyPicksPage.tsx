@@ -348,14 +348,15 @@ function SavedPickRow({ pick }: { pick: UserPick }) {
   });
   return (
     <li
-      className="px-4 py-3.5 sm:px-5"
+      className="@container px-4 py-3.5 sm:px-5"
       data-testid="saved-pick"
       data-status={pick.status}
       data-fixture-id={m.fixture_id}
     >
       {/* Lámina K06: one compact line - who chose it and when it plays, the selection, the match and the house; the price and
           its state on the right; the reader's own actions under it, small. */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4">
+      {/* on a narrow phone the price and its state go under the selection: beside it «Borussia Mönchengladbach» ran under them */}
+      <div className="grid items-start gap-x-4 gap-y-2 @[19rem]:grid-cols-[minmax(0,1fr)_auto]">
         <Link
           to="/matches/$fixtureId"
           params={{ fixtureId: String(m.fixture_id) }}
@@ -367,7 +368,7 @@ function SavedPickRow({ pick }: { pick: UserPick }) {
           {/* Plan UX, A1: the user's own selection says so, and a PrediGol pick they saved stays PrediGol's - never mixed. */}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-subtle-foreground">
             <OriginLabel origin={pick.origin === "predigol_pick" ? "predigol" : "mine"} />
-            <span className="numeric">· {formatKickoff(m.kickoff_at)}</span>
+            <span className="numeric">{formatKickoff(m.kickoff_at)}</span>
           </div>
           <div
             className="mt-1 font-display text-[0.95rem] font-semibold"
@@ -376,19 +377,19 @@ function SavedPickRow({ pick }: { pick: UserPick }) {
             {label}
           </div>
           <div className="mt-0.5 text-caption text-muted-foreground">
-            {m.home.name}
+            {m.home.name}{" "}
             {m.score_home !== null && m.score_away !== null ? (
-              <b className="numeric mx-1 text-foreground">
+              <b className="numeric whitespace-nowrap text-foreground">
                 {m.score_home}–{m.score_away}
               </b>
             ) : (
-              " – "
-            )}
+              "–"
+            )}{" "}
             {m.away.name}
             {pick.bookmaker ? ` · ${pick.bookmaker}` : ""}
           </div>
         </Link>
-        <div className="flex flex-col items-end gap-1.5 text-right">
+        <div className="flex flex-wrap items-center gap-1.5 @[19rem]:flex-col @[19rem]:items-end @[19rem]:text-right">
           <OddsPill odds={pick.odds} size="sm" />
           <RecordState status={pick.status} match={m} />
           {pick.status !== "PENDING" ? (
@@ -404,7 +405,7 @@ function SavedPickRow({ pick }: { pick: UserPick }) {
               <span className="numeric font-semibold">{formatOdds(pick.user_odds)}</span>
             </span>
           ) : null}
-          <PriceNowLine now={pick.price_now} />
+          <PriceNowLine now={pick.price_now} inline />
         </div>
       ) : null}
       {open && !editing ? (
@@ -701,7 +702,7 @@ function UserParlayCard({ parlay }: { parlay: UserParlay }) {
                   {leg.match.home.name} – {leg.match.away.name}
                 </div>
               </div>
-              <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-x-3 gap-y-1">
+              <div className="ml-auto flex max-w-full flex-wrap items-start justify-end gap-x-3 gap-y-1">
                 <div className="flex shrink-0 flex-col items-end gap-0.5">
                   <OddsPill odds={leg.odds} size="sm" />
                   {leg.odds_captured_at ? (

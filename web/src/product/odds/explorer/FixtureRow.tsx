@@ -4,7 +4,8 @@
  * price and the difference with it -; how old the row's prices are; «Comparar casas», «Movimiento» and «Abrir partido».
  * A stale row is dimmed and says it does not go in the parlay; a long market (scores, scorers) shows its most likely
  * selections first - eight on a desk, four on a phone -, and «Ver todas» opens the rest with a search of its own.
- * From 1024 px the actions sit in one line under the teams, so a match is as tall as its prices (UX-087).
+ * The actions sit in one line under the match and its prices (UX-087, UX-476); the same comparison as its own page is a link at the
+ * foot of the panel that opens.
  */
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -57,12 +58,13 @@ export function PriceCell({
   const edge = edgeText(sel.price_edge);
   const why = tappable ? null : blockText(block);
   const description = priceDescription(full, sel, bookmaker);
-  const dim = row.state === "stale" || sel.outlier;
+  // a stale row is quieter as a whole (its container): dimmed again, its prices read at 4,3:1 (UX-476)
+  const grey = row.state === "stale" ? "text-muted-foreground" : "text-subtle-foreground";
 
   const pill = (
     <PricePill
       odds={sel.best_odds}
-      dim={dim}
+      dim={sel.outlier}
       state={tappable ? parlay : null}
       className="min-h-11 w-full gap-1.5 text-base"
     />
@@ -114,13 +116,13 @@ export function PriceCell({
         ) : null}
         {!tappable && (block === "server" || block === "started" || block === "quarter") ? (
           // AP-C03: the reason beside the price, in words - a phone never shows a hover text.
-          <span className="break-words text-subtle-foreground" data-testid="explorer-block-reason">
+          <span className={cn("break-words", grey)} data-testid="explorer-block-reason">
             {why}
           </span>
         ) : null}
         {fair ? (
           // Two pieces that never break inside: «justa 1,92» and «· +1,6 %» (its full words are the hint).
-          <span className="numeric text-subtle-foreground" title={edge ?? undefined}>
+          <span className={cn("numeric", grey)} title={edge ?? undefined}>
             <span className="whitespace-nowrap">
               {t("explorer.price.fairShort", { odds: formatOdds(sel.fair_odds) })}
             </span>
@@ -181,10 +183,26 @@ export function FixtureRow({
   const compareId = `${id}-compare`;
   const movementId = `${id}-movement`;
 
+  // láminas C02/C04: the same comparison and movement as their own page, for the three markets it has
+  const page = (v: "compare" | "movement") =>
+    PAGE_MARKETS.some((p) => p.key === env.info.key) ? (
+      <Link
+        to="/odds/$fixtureId"
+        params={{ fixtureId: String(row.fixture_id) }}
+        search={{ v, m: env.info.key }}
+        data-testid="explorer-open-page"
+        className="tap-y relative mt-2 inline-flex min-h-9 items-center gap-1 rounded-lg text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {op("oddspage.openPage")}
+        <ChevronRight aria-hidden className="h-3.5 w-3.5" />
+      </Link>
+    ) : null;
+
   const actions = (
-    <div className="flex flex-wrap items-center gap-2 lg:col-start-1 lg:row-start-2 lg:self-start">
+    <div className="flex flex-wrap items-center gap-2 lg:col-span-2">
       {single ? (
-        <span className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-xs text-subtle-foreground">
+        // words, not one more button: there is nothing to compare
+        <span className="inline-flex h-9 items-center pr-1 text-xs text-subtle-foreground">
           {t("explorer.compare.single")}
         </span>
       ) : (
@@ -209,19 +227,6 @@ export function FixtureRow({
       >
         {t("explorer.movement.toggle")}
       </PanelToggle>
-      {PAGE_MARKETS.some((p) => p.key === env.info.key) ? (
-        // láminas C02/C04: the same comparison and movement as their own page
-        <Link
-          to="/odds/$fixtureId"
-          params={{ fixtureId: String(row.fixture_id) }}
-          search={{ v: "compare", m: env.info.key }}
-          data-testid="explorer-open-page"
-          className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary hover:underline"
-        >
-          {op("oddspage.open")}
-          <ChevronRight aria-hidden className="h-3.5 w-3.5" />
-        </Link>
-      ) : null}
       <Link
         to="/matches/$fixtureId"
         params={{ fixtureId: String(row.fixture_id) }}
@@ -244,12 +249,14 @@ export function FixtureRow({
       data-fixture={row.fixture_id}
       data-stale={fresh.stale || undefined}
     >
-      {/* A phone reads down: the match, its prices, its actions. From 1024 px the prices take the right and the actions
-          the free room under the teams. */}
+      {/* A phone reads down: the match, its prices, its actions. From 1024 px the prices take the right and the actions go
+          under both. */}
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-5 lg:gap-y-2">
-        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-          <div className="flex items-center justify-between gap-2 text-caption">
-            <div className="flex min-w-0 items-center gap-2">
+        <div className="min-w-0">
+          {/* The age of the prices goes under the competition where both do not fit: squeezed beside «Antiguo · hace 7 h»,
+              «Championship» was cut in three (UX-476). */}
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-caption">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <span className="numeric shrink-0 text-sm font-semibold">
                 {env.withDay ? formatKickoff(row.kickoff_at) : formatTime(row.kickoff_at)}
               </span>
@@ -295,7 +302,7 @@ export function FixtureRow({
 
         <div
           className={cn(
-            "min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1",
+            "min-w-0",
             // a long market keeps its width while its search finds nothing
             long && "lg:w-[35.5rem]",
             // quieter than a price in force, and still 4.5:1 for its small words (UX-438; at 60 % they read at 3.2:1)
@@ -363,14 +370,20 @@ export function FixtureRow({
       <Collapsible open={compare}>
         <CollapsibleContent className={MOTION.open}>
           <div className={MOTION.openFade}>
-            <ComparePanel id={compareId} row={row} env={env} sides={sides} />
+            <ComparePanel id={compareId} row={row} env={env} sides={sides} foot={page("compare")} />
           </div>
         </CollapsibleContent>
       </Collapsible>
       <Collapsible open={movement}>
         <CollapsibleContent className={MOTION.open}>
           <div className={MOTION.openFade}>
-            <MovementPanel id={movementId} row={row} env={env} sides={sides} />
+            <MovementPanel
+              id={movementId}
+              row={row}
+              env={env}
+              sides={sides}
+              foot={page("movement")}
+            />
           </div>
         </CollapsibleContent>
       </Collapsible>

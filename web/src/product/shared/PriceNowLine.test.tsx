@@ -46,6 +46,16 @@ describe("the price now beside the price taken (plan CUOTAS, phase 6)", () => {
     expect(words(<PriceNowLine now={now({ change: null })} />)).not.toContain("(");
   });
 
+  test("in a line it reads from the left; in the column of prices, against the right (UX-477)", () => {
+    const line = renderToStaticMarkup(<PriceNowLine now={now()} inline />);
+    expect(line).not.toContain("text-right");
+    expect(line).not.toContain("justify-end");
+    expect(line).not.toContain("max-w-[10rem]");
+    const column = renderToStaticMarkup(<PriceNowLine now={now()} />);
+    expect(column).toContain("text-right");
+    expect(column).toContain("justify-end");
+  });
+
   test("it names no bookmaker and makes no claim of value", () => {
     const text = words(<PriceNowLine now={now()} />).toLowerCase();
     for (const word of ["valor", "ventaja", "value", "edge", "casa"]) {

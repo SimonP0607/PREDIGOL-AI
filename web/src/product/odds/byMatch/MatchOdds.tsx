@@ -12,7 +12,9 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, LineChart, Search } from "lucide-react";
+import { CompetitionName } from "@/components/football/Logos";
 import { live } from "@/lib/api/v1/queries";
+import type { CompetitionBadge } from "@/lib/api/v1/types_product";
 import { t as op } from "../match/oddsPageText";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Segmented } from "@/components/ui/segmented";
@@ -337,7 +339,7 @@ export function MatchOddsSheet({
   onOpenChange: (open: boolean) => void;
   fixtureId: number;
   sides: Sides;
-  competition: string | null;
+  competition: CompetitionBadge | null;
   kickoffAt: string;
 }) {
   const desk = useMediaQuery("(min-width: 768px)");
@@ -360,7 +362,12 @@ export function MatchOddsSheet({
             {sides.home} – {sides.away}
           </SheetTitle>
           <SheetDescription className="text-caption text-muted-foreground">
-            {[competition, formatKickoff(kickoffAt)].filter(Boolean).join(" · ")}
+            {competition ? (
+              <>
+                <CompetitionName competition={competition} /> ·{" "}
+              </>
+            ) : null}
+            {formatKickoff(kickoffAt)}
           </SheetDescription>
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -377,7 +384,7 @@ export function MatchOddsSheet({
             aria-pressed={view === "movement"}
             data-testid="match-odds-movement-toggle"
             className={cn(
-              "inline-flex h-10 items-center justify-center gap-1.5 rounded-control border text-sm font-semibold hover:bg-elevated",
+              "tap-y relative inline-flex h-10 items-center justify-center gap-1.5 rounded-control border text-sm font-semibold hover:bg-elevated",
               view === "movement" ? "border-primary/60 text-primary" : "border-border",
             )}
           >
@@ -392,7 +399,7 @@ export function MatchOddsSheet({
             params={{ fixtureId: String(fixtureId) }}
             search={{ v: "compare", m: "result.1x2" }}
             data-testid="match-odds-open-page"
-            className="col-span-2 inline-flex h-10 items-center justify-center gap-1 rounded-control border border-border text-sm font-semibold text-primary hover:bg-elevated"
+            className="tap-y relative col-span-2 inline-flex h-10 items-center justify-center gap-1 rounded-control border border-border text-sm font-semibold text-primary hover:bg-elevated"
           >
             {op("oddspage.openPage")}
             <ChevronRight aria-hidden className="h-4 w-4" />

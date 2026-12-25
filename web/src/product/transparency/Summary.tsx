@@ -26,7 +26,7 @@ export function TransparencySummary({ data }: { data: Transparency }) {
   const decided = won + lost;
   const bar = won + lost + other;
   const note = sampleNote(tally, data.min_sample, data.conclusive);
-  const tile = "min-w-0 rounded-field bg-background/40 px-3 py-2.5";
+  const tile = "min-w-0 rounded-field bg-background/40 px-3 py-2.5 max-[389px]:px-2";
   // whole at 320 px: three short words, never cut
   const label = "text-caption font-semibold text-muted-foreground";
   return (
@@ -73,7 +73,7 @@ export function TransparencySummary({ data }: { data: Transparency }) {
           <span className="bg-info" style={{ width: `${(other / bar) * 100}%` }} />
         </div>
       ) : null}
-      <dl className="mt-4 grid grid-cols-3 gap-2">
+      <dl className="mt-4 grid grid-cols-3 gap-2 max-[339px]:grid-cols-2">
         <div className={tile}>
           <dt className={label}>{t("transparency.summary.hit")}</dt>
           <dd className="numeric mt-1 font-display text-xl font-bold">

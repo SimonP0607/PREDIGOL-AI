@@ -12,9 +12,12 @@ import { Freshness } from "./Bits";
 
 export function PriceNowLine({
   now,
+  inline = false,
   className,
 }: {
   now: PriceNow | null | undefined;
+  /** In a line that reads from the left (Mis picks), not in the column of prices. */
+  inline?: boolean;
   className?: string | undefined;
 }) {
   const noPrices = useNoPrices();
@@ -23,8 +26,11 @@ export function PriceNowLine({
   return (
     <span
       className={cn(
-        // never wider than 10rem: beside a pick's text, an old price's hour goes under it instead of squeezing the text
-        "flex max-w-[10rem] flex-col items-end gap-0.5 text-right text-caption text-muted-foreground",
+        "flex gap-y-0.5 text-caption text-muted-foreground",
+        inline
+          ? "flex-wrap items-center gap-x-2"
+          : // never wider than 10rem: beside a pick's text, an old price's hour goes under it instead of squeezing the text
+            "max-w-[10rem] flex-col items-end text-right",
         className,
       )}
       data-testid="price-now"
@@ -39,8 +45,15 @@ export function PriceNowLine({
           </>
         )}
       </span>
-      <span className="flex flex-wrap items-center justify-end gap-x-1 gap-y-0.5">
-        <Freshness at={now.as_of} level={now.freshness} hint={false} className="justify-end" />
+      <span
+        className={cn("flex flex-wrap items-center gap-x-1 gap-y-0.5", !inline && "justify-end")}
+      >
+        <Freshness
+          at={now.as_of}
+          level={now.freshness}
+          hint={false}
+          className={inline ? undefined : "justify-end"}
+        />
         {stale ? <span className="text-warning">{t("records.priceNow.stale")}</span> : null}
       </span>
     </span>

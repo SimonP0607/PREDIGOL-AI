@@ -380,7 +380,7 @@ export function CompetitionPicker({
         <option value="">{t("matches.filters.allCompetitions")}</option>
         {options.map((o) => (
           <option key={o.id} value={o.id}>
-            {o.country ? `${o.name} · ${o.country}` : o.name}
+            {o.label}
           </option>
         ))}
       </select>

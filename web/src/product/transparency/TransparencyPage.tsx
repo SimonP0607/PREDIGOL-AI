@@ -72,7 +72,7 @@ function TallyBody({
   const note = sampleNote(tally, data.min_sample, data.conclusive, scope);
   const counts = countsOf(tally);
   return (
-    <div className="space-y-2" data-testid={testId} data-settled={tally.settled}>
+    <div className="@container space-y-2" data-testid={testId} data-settled={tally.settled}>
       <p className="text-sm font-semibold text-foreground">
         {scope === "parlays"
           ? t("transparency.parlays.created", { count: tally.published })
@@ -85,7 +85,8 @@ function TallyBody({
         </span>
       </p>
       {counts.length > 0 ? (
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 sm:grid-cols-3">
+        // by the room of its card, not of the screen: at 1024 px «Devueltos» ran over «Anulados»
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 @[20rem]:grid-cols-3">
           {counts.map(([key, n]) => (
             <Figure
               key={key}
@@ -331,17 +332,19 @@ function LineValueBlock({ data }: { data: Transparency }) {
       ) : lv.mean === null ? (
         <p className="text-sm">{t("transparency.lineValue.small", { count: lv.n })}</p>
       ) : (
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-          <Figure
-            label={t("transparency.lineValue.mean")}
-            value={pctText(lv.mean, 1, true)}
-            testId="transparency-line-value-mean"
-          />
-          <Figure label={t("transparency.lineValue.positive")} value={pctText(lv.positive)} />
-          <p className="col-span-2 text-caption text-muted-foreground">
+        <>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+            <Figure
+              label={t("transparency.lineValue.mean")}
+              value={pctText(lv.mean, 1, true)}
+              testId="transparency-line-value-mean"
+            />
+            <Figure label={t("transparency.lineValue.positive")} value={pctText(lv.positive)} />
+          </dl>
+          <p className="text-caption text-muted-foreground">
             {t("transparency.lineValue.n", { count: lv.n })}
           </p>
-        </dl>
+        </>
       )}
       {lv.minutes !== null ? (
         <Note>{t("transparency.lineValue.minutes", { minutes: intText(lv.minutes) })}</Note>
@@ -407,7 +410,7 @@ function ForecastCard({ f, data }: { f: ForecastCalibration; data: Transparency 
             <tbody className="numeric">
               {f.bins.map((b) => (
                 <tr key={b.low} className="border-t border-border">
-                  <th scope="row" className="py-1 font-normal">
+                  <th scope="row" className="py-1 text-left font-normal">
                     {t("transparency.forecast.bin", {
                       low: percentOf(b.low),
                       high: percentOf(b.high),

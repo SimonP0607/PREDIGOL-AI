@@ -249,7 +249,7 @@ export function UnitsBlock({ data }: { data: Transparency }) {
               <tbody className="numeric">
                 {series.map((p) => (
                   <tr key={p.day} className="border-t border-border">
-                    <th scope="row" className="py-1 font-normal">
+                    <th scope="row" className="py-1 text-left font-normal">
                       {dayText(p.day)}
                     </th>
                     <td className="py-1 text-right">{intText(p.settled)}</td>
@@ -351,7 +351,10 @@ export function MarketsTable({
 }) {
   return (
     <div className="@container -mx-1 overflow-x-auto px-1">
-      <table className="w-full min-w-[17rem] text-sm" data-testid="transparency-markets-table">
+      <table
+        className="w-full min-w-[17rem] text-sm max-[339px]:min-w-0 max-[339px]:text-[0.8125rem]"
+        data-testid="transparency-markets-table"
+      >
         <thead>
           <tr className="text-left text-label text-subtle-foreground">
             <th scope="col" className="py-1.5 font-medium">

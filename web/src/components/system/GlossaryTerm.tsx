@@ -76,7 +76,8 @@ export function GlossaryTerm({
               setOpen(open ? null : wantsSheet() ? "sheet" : "card");
             }}
             className={cn(
-              "tap relative cursor-help rounded-sm text-inherit underline decoration-dotted decoration-1 underline-offset-[3px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+              // a button centres its lines and drops its capitals: the word reads as the text around it (UX-477)
+              "tap relative cursor-help rounded-sm text-inherit [letter-spacing:inherit] [text-align:inherit] [text-transform:inherit] underline decoration-dotted decoration-1 underline-offset-[3px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
               className,
             )}
           >

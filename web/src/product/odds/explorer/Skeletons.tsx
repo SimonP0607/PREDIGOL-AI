@@ -6,8 +6,8 @@ import { Bone } from "./ui";
 export function RowSkeleton() {
   return (
     <li aria-hidden className="px-3 py-3 sm:px-4" data-testid="explorer-row-skeleton">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-5">
-        <div className="space-y-2 lg:w-60 lg:shrink-0">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-5 lg:gap-y-2">
+        <div className="space-y-2">
           <div className="flex items-center gap-2">
             <Bone className="h-4 w-10" />
             <Bone className="h-3 w-28" />
@@ -15,7 +15,7 @@ export function RowSkeleton() {
           <Bone className="h-4 w-36" />
           <Bone className="h-4 w-32" />
         </div>
-        <div className="grid flex-1 grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-2 lg:grid-cols-[repeat(3,9.5rem)]">
           {[0, 1, 2].map((i) => (
             <div key={i} className="space-y-1">
               <Bone className="h-3 w-8" />
@@ -24,7 +24,7 @@ export function RowSkeleton() {
             </div>
           ))}
         </div>
-        <div className="flex gap-2 lg:w-40 lg:flex-col">
+        <div className="flex gap-2 lg:col-span-2">
           <Bone className="h-9 w-28" />
           <Bone className="h-9 w-24" />
         </div>

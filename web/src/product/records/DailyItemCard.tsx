@@ -13,7 +13,7 @@ import { Snowflake } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import type { DailyItem } from "@/lib/api/v1/types_records";
-import { TeamName } from "@/components/football/Logos";
+import { CountryFlag, TeamName } from "@/components/football/Logos";
 import { EvBadge, ProbCompare } from "@/product/shared/Bits";
 import { marketName, selectionLabel } from "@/product/shared/markets";
 import { AiNote } from "./AiNote";
@@ -136,6 +136,7 @@ export function DailyItemCard({
                 data-testid="pick-competition"
               >
                 <span className="truncate">{m.competition.name}</span>
+                <CountryFlag src={m.competition.flag_url} name={m.competition.country} height={9} />
                 <span aria-hidden>·</span>
                 <span className="shrink-0 whitespace-nowrap">{formatKickoff(m.kickoff_at)}</span>
               </span>

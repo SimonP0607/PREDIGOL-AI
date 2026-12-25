@@ -426,8 +426,8 @@ describe("grouping and search", () => {
       [],
     );
     expect(competitionOptions(items, "es-ES")).toEqual([
-      { id: 8, name: "Copa del Rey", country: "España", count: 1 },
-      { id: 7, name: "FA Cup", country: "Inglaterra", count: 2 },
+      { id: 8, name: "Copa del Rey", country: "España", label: "Copa del Rey · España", count: 1 },
+      { id: 7, name: "FA Cup", country: "Inglaterra", label: "FA Cup · Inglaterra", count: 2 },
     ]);
   });
 });

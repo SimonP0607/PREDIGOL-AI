@@ -7,6 +7,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ChevronRight, ExternalLink, Newspaper } from "lucide-react";
+import { CompetitionName } from "@/components/football/Logos";
 import { live } from "@/lib/api/v1/queries";
 import { t as tg } from "@/lib/i18n";
 import type { MatchSummary } from "@/lib/api/v1/types";
@@ -216,7 +217,8 @@ function Affects({ match, item, now }: { match: MatchSummary; item: NewsItem; no
             {match.home.name} – {match.away.name}
           </span>
           <span className="block break-words text-caption text-muted-foreground">
-            {match.competition.name} · {formatKickoff(match.kickoff_at, undefined, now)}
+            <CompetitionName competition={match.competition} /> ·{" "}
+            {formatKickoff(match.kickoff_at, undefined, now)}
           </span>
         </span>
         <span className="sr-only">{t("newsitem.affects.open")}</span>
@@ -349,7 +351,11 @@ export function ItemBody({
     <article className="flex flex-col gap-5" data-testid="item-view" data-status={item.status}>
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
-          {match ? <span>{match.competition.name}</span> : null}
+          {match ? (
+            <span>
+              <CompetitionName competition={match.competition} />
+            </span>
+          ) : null}
           <span>{kindLabel(item.kind, claim?.assertion ?? "info")}</span>
           <StatusChip status={item.status} />
         </div>

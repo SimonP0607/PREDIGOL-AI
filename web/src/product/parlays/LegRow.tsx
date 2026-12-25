@@ -50,12 +50,13 @@ export function LegRow({
   // stands; the one fact in view and the full «Por qué está» one tap away, so the card reads like the sheet.
   return (
     <li data-testid="parlay-leg" data-status={status} className="px-4 py-3.5 sm:px-5">
-      <div className="flex items-start gap-3">
+      {/* the longest word of a name («Mönchengladbach») fits beside the price, or the price goes under it (320 px) */}
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
         <LegNumber n={leg.n} />
         <Link
           to="/matches/$fixtureId"
           params={{ fixtureId: String(leg.fixture_id) }}
-          className="min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="min-w-[min(100%,8.875rem)] flex-1 basis-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <div
             className="font-display text-base font-bold leading-snug"
@@ -70,14 +71,15 @@ export function LegRow({
                 {leg.score.home}–{leg.score.away}
               </b>
             ) : null}{" "}
-            · <Kickoff at={leg.kickoff_at} className="inline-flex" />
+            {/* its clock separates it: a dot before it stayed alone at the end of the line on a phone */}
+            <Kickoff at={leg.kickoff_at} className="inline-flex whitespace-nowrap" />
           </div>
           <div className="mt-0.5 text-caption text-subtle-foreground">
             {marketName(leg.market_key)}
             {leg.bookmaker ? ` · ${leg.bookmaker}` : ""}
           </div>
         </Link>
-        <div className="flex shrink-0 flex-col items-end gap-1.5">
+        <div className="ml-auto flex shrink-0 flex-col items-end gap-1.5">
           <LegPrice leg={leg} />
           {state}
         </div>
@@ -94,7 +96,7 @@ export function LegRow({
         <LegFact fact={leg.fact} pick={leg} className="ml-9 mt-2" />
       )}
       <details className="group ml-9 mt-1.5">
-        <summary className="cursor-pointer list-none text-xs font-semibold text-primary hover:underline">
+        <summary className="tap-y relative w-fit cursor-pointer list-none py-1 text-xs font-semibold text-primary hover:underline">
           {t("parlays.why.title")}
         </summary>
         <div className="mt-2 space-y-2">

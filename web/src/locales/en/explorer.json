@@ -201,8 +201,8 @@
   "price": {
     "best": "Best price",
     "bookmaker": "Bookmaker",
-    "books_one": "{bookmaker} · {count} bookmaker",
-    "books_other": "{bookmaker} · {count} bookmakers",
+    "books_one": "{bookmaker} · {count} bookmaker",
+    "books_other": "{bookmaker} · {count} bookmakers",
     "fairShort": "fair {odds}",
     "overFair": "{pct} over the fair price",
     "underFair": "{pct} under the fair price",

@@ -4,7 +4,7 @@
  * back, and the figures of the result line. It filters, orders and counts what the API gave; it adds no news and no source.
  */
 import type { NewsKind, NewsStatus } from "@/lib/api/v1/types_news";
-import { type Entry, matchesQuery, fold, stamp } from "./front";
+import { type Entry, competitionOf, matchesQuery, fold, stamp } from "./front";
 
 export type Range = "24h" | "7d" | "30d" | "all";
 export type Sort = "recent" | "relevant";
@@ -85,7 +85,7 @@ export function findEntries(items: readonly Entry[], f: Find, now: number, skip?
   const player = fold(f.player.trim());
   const out = items.filter((e) => {
     if (!matchesQuery(e, f.query)) return false;
-    if (skip !== "competition" && f.competition && e.match.competition !== f.competition)
+    if (skip !== "competition" && f.competition && competitionOf(e.match) !== f.competition)
       return false;
     if (skip !== "team" && f.team && teamOf(e) !== f.team) return false;
     if (skip !== "player" && player && !fold(e.item.player ?? "").includes(player)) return false;
@@ -151,7 +151,7 @@ export function facetsOf(items: readonly Entry[], f: Find, now: number): Facets 
   const levels = { CONFIRMED: 0, PROBABLE: 0, CONTRADICTORY: 0, RUMOR: 0, OUTDATED: 0 };
   for (const e of lev) levels[e.item.status] += 1;
   return {
-    competitions: tally(comp.map((e) => e.match.competition)),
+    competitions: tally(comp.map((e) => competitionOf(e.match))),
     teams: tally(team.map(teamOf)),
     categories,
     levels,
