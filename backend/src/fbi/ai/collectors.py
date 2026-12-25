@@ -761,6 +761,7 @@ def _news(conn: psycopg.Connection[Any], settings: AiSettings, f: Mapping[str, A
         return
     schema_on = fact_writer.web_mode() == "on"
     teams = {"home": int(f["home_team_id"]), "away": int(f["away_team_id"])}
+    names = (str(f["home_name"]), str(f["away_name"]))  # IA-558: a team is never the topic of a statement's story
     try:
         with conn.transaction():  # a savepoint: whatever goes wrong in it is undone, and the pass goes on
             coaches = _coaches(conn, f, at=at) if any(i.type == "statement" and i.speaker_role == "coach" for i in items) else {}
@@ -772,7 +773,7 @@ def _news(conn: psycopg.Connection[Any], settings: AiSettings, f: Mapping[str, A
                 ev = EvidenceIn(
                     fixture_id=fixture_id, team_id=teams.get(item.about), kind=kind, claim=claim, origin="web", source_name=r.publisher,
                     retrieved_at=at, source_url=r.url, published_at=_parse_ts(r.published_at),
-                    story_key=f"web-news:{fixture_id}:{item.about}:{item.type}:{news_reader.story_who(item)}"[:300],
+                    story_key=f"web-news:{fixture_id}:{item.about}:{item.type}:{news_reader.story_who(item, names)}"[:300],
                     assertion=assertion,  # type: ignore[arg-type]
                     event_at=f["kickoff_at"], confidence=0.5, relevance=news_reader.RELEVANCE[news_reader.level(item)],
                     attributes=news_reader.attributes(item, match=f["kickoff_at"].date())

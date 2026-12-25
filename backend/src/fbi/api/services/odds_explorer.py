@@ -371,7 +371,8 @@ def board(conn: Conn, query: BoardQuery, *, at: datetime | None = None) -> Envel
         rows.append(OddsBoardRow(
             fixture_id=fixture_id, kickoff_at=r["kickoff_at"], competition_id=int(r["competition_id"]),
             home=_team(r, "home"), away=_team(r, "away"), line=_dec(grp["line"]), lines=[Decimal(x) for x in r["lines"]],
-            selections=selections, captured_at=r["captured_at"], provider_update_at=r["provider_update_at"], state=state))
+            selections=selections, captured_at=r["captured_at"], checked_at=r["checked_at"],
+            provider_update_at=r["provider_update_at"], state=state))
     body = OddsBoardPage(market=info, period=cast(Period, query.period), rows=rows, total=total, next_cursor=next_cursor,
                          competitions=sorted(competitions.values(), key=lambda c: (c.name, c.id)),
                          bookmakers=_bookmakers(conn, bookmaker_ids), generated_at=moment)

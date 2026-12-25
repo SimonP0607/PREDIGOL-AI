@@ -121,6 +121,14 @@ describe("a catalogue market as shown", () => {
     expect(bet365.cells[1]).toEqual({ odds: "1.95", since: AT, firstSeen: null, best: true });
   });
 
+  test("a price's hour is when it was last read, not since when nobody moves (UX-501)", () => {
+    const read = "2026-11-08T14:00:00Z";
+    const v = catalogView(corners, sides, read);
+    const row = v.rows[v.main]!;
+    expect(row.cells[0]?.capturedAt).toBe(read);
+    expect(row.books[0]?.cells[0]?.since).toBe(read);
+  });
+
   test("a market that is never settled has no parlay key; one of the five keeps its own", () => {
     expect(catalogView(corners, sides).parlay).toBeNull();
     const btts = catalogView(

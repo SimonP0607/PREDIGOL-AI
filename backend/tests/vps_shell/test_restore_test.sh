@@ -111,5 +111,16 @@ rm -f "$T/size" "$T/free" "$T/killed"
 eq "$(run 7 7 7)" 0 "6 the next one is as always"; eq "$(passed)" true "6 the result says passed"
 if [[ -z "$(jobs -p)" ]] && ! pgrep -f "$SRC/restore-test.sh" > /dev/null; then ok "6 nobody stays behind looking at the disk"; else sleep 1; if pgrep -f "$SRC/restore-test.sh" > /dev/null; then no "6 somebody stays behind"; else ok "6 nobody stays behind looking at the disk"; fi; fi
 
+# 7. OPS-036: it says which dump it proves, for a copy that ends meanwhile (backup.sh, testing_now); one that finds the lock taken does not touch that
+ST=$T/data/state
+now() { PREDIGOL_DATA=$T/data bash -c ". '$SRC/lib.sh'; testing_now"; }
+run 7 7 7 > /dev/null
+eq "$(cat "$ST/restore-test.now")" "$NAME" "7 the name is written"
+eq "$(now)" "" "7 with the test over, the name counts for nothing"
+echo predigol-20261119T190000Z-auto-other > "$ST/restore-test.now"
+eq "$(flock "$ST/restore-test.lock" bash -c "$(declare -f now); SRC='$SRC' T='$T' now")" predigol-20261119T190000Z-auto-other "7 with the lock held, it is the one being proved"
+eq "$(flock "$ST/restore-test.lock" "$SRC/restore-test.sh" "$NAME" > "$T/out" 2>&1; echo $?)" 1 "7 a second test at the same time: exit 1"
+eq "$(cat "$ST/restore-test.now")" predigol-20261119T190000Z-auto-other "7 and it leaves the name of the first"
+
 echo "RESULT: $PASS ok, $FAIL failed"
 [[ $FAIL -eq 0 ]]

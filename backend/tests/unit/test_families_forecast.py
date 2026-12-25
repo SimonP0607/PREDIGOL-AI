@@ -185,7 +185,8 @@ def test_what_every_family_states_is_in_the_catalogue_and_adds_up() -> None:
             assert (m.market_key, m.line) not in seen
             seen.add((m.market_key, m.line))
             assert len(m.outcomes) == KEYS[m.market_key].n_outcomes
-            assert m.total == pytest.approx(1.0, abs=1e-12)
+            # IA-557: the outcomes of a double chance overlap (two of three, three times): they add up to two, every other market to one
+            assert m.total == pytest.approx(1.0 if KEYS[m.market_key].is_exclusive else 2.0, abs=1e-9), m.market_key
 
 
 def test_a_key_the_catalogue_lacks_is_never_invented() -> None:

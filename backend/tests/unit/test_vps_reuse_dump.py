@@ -118,4 +118,4 @@ def test_the_deploy_asks_before_its_dump_and_still_makes_one_on_any_no() -> None
 
 def test_the_backup_tells_the_rotation_which_dump_is_proved() -> None:
     backup = (BIN / "backup.sh").read_text(encoding="utf-8")
-    assert "restore-test.json" in backup and '"$proved")"' in backup
+    assert "restore-test.json" in backup and '"$proved" "$testing")"' in backup

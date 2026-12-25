@@ -11,6 +11,15 @@ than 1. Three rules put the three marks on the same footing:
 * a quarter line (half won, half refunded) has no single figure that compares: none is shown;
 * a double chance is two outcomes of three: its three figures add up to 2. Read from a model that answers the three outcomes
   (``one_x_two``), each one is the sum of its two outcomes; a figure stored otherwise is not shown.
+
+IA-557 (25 Dec 2026, the owner's sixth axis: «analizar todos los mercados y líneas»). «Stored otherwise» was every double chance of the
+families: ``fbi.families.rows`` passed the three through the function that scales the outcomes of a market to add up to one, so each
+was stored at HALF its value (read in production that day, 30 days of ``family-v1``: «12» of the corners said 44.9 % and happened
+91.6 %). No reader was shown one - none is signed - and no decision was taken on one (a consensus is built only for outcomes that
+exclude each other); the owner's preview, the scoreboard of the families and the package of the agents in shadow read them. The families
+now state the three as they are (``double_chances``). The forecast table is append-only, so the rows written before stay as they were
+written: whoever grades or shows a stored double chance reads it through ``double_chance_whole`` - a set that adds up to one was
+scaled, and what it stated before the scaling is exactly twice what it says. A whole set adds up to two; nothing lies between.
 """
 
 from __future__ import annotations
@@ -23,6 +32,12 @@ PUSH_KINDS: Final = frozenset({"over_under", "asian_handicap", "draw_no_bet"})
 DOUBLE_CHANCE: Final = {"1X": ("Home", "Draw"), "12": ("Home", "Away"), "X2": ("Draw", "Away"),
                         "Home/Draw": ("Home", "Draw"), "Home/Away": ("Home", "Away"), "Draw/Away": ("Draw", "Away")}
 DC_SUM_TOLERANCE: Final = 0.05
+DC_SELECTIONS: Final = ("1X", "12", "X2")
+"""The outcomes of a double chance in the words of the price tables (``fbi.odds.quote_parse``), in the order the families state them."""
+DC_HALVED_BELOW: Final = 1.5
+"""IA-557: three double-chance figures that add up to less than this were stored scaled to add up to one. A whole set adds up to two."""
+DC_CLIP: Final = 1e-6
+"""A stated probability is never 0 or 1 (``fbi.families.rows.CLIP``: the forecast table refuses them)."""
 
 T = TypeVar("T")
 
@@ -77,3 +92,27 @@ def double_chance(selection: str, outcome: Callable[[str], float | None]) -> flo
 def double_chance_ok(figures: Sequence[float]) -> bool:
     """Three double-chance figures of one model add up to 2."""
     return len(figures) == 3 and abs(sum(figures) - 2.0) <= DC_SUM_TOLERANCE
+
+
+def is_double_chance(market_key: str) -> bool:
+    """Whether a market key of the catalogue is a double chance: the match's (``DC``), a half's (``DC_1H``) or a count's (``CORNERS_DC``)."""
+    return market_key == "DC" or market_key.startswith("DC_") or market_key.endswith("_DC")
+
+
+def double_chances(home: float, draw: float, away: float) -> dict[str, float]:
+    """IA-557: the three double chances of a result whose outcomes add up to one - each the sum of its two outcomes, never 0 or 1."""
+    result = {"Home": home, "Draw": draw, "Away": away}
+    return {sel: min(max(sum(result[o] for o in DOUBLE_CHANCE[sel]), DC_CLIP), 1.0 - DC_CLIP) for sel in DC_SELECTIONS}
+
+
+def double_chance_halved(figures: Sequence[float]) -> bool:
+    """IA-557: whether the three figures of a stored double chance were scaled to add up to one - each of them HALF of what was stated."""
+    return len(figures) == len(DC_SELECTIONS) and sum(figures) < DC_HALVED_BELOW
+
+
+def double_chance_whole(figures: Mapping[str, float]) -> dict[str, float]:
+    """IA-557: the figures of a stored double chance as they were stated: a set scaled to add up to one is read at twice what it says, a
+    set that adds up to two comes back as it is - and so does anything that is not the three outcomes of a double chance."""
+    if set(figures) != set(DC_SELECTIONS) or not double_chance_halved(list(figures.values())):
+        return dict(figures)
+    return {sel: min(max(2.0 * p, DC_CLIP), 1.0 - DC_CLIP) for sel, p in figures.items()}

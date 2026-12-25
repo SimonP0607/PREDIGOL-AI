@@ -2,9 +2,10 @@
 
 * the prices are the ones ``/matches/{id}/markets/catalog`` shows (``read_in_force`` + ``unify``), grouped by the same key;
 * the catalogue's state of each market is IA-070's (``load_catalogue``);
-* the model: ``forecast-v1`` (``models.match_forecasts``) for the reader, ONLY on an ``evaluable`` market, ONLY a calibrated figure
-  (IA-394) and while ``FBI_FORECAST_USERS`` lets readers see the forecast; the owner also gets ``model_shadow`` - ``family-v1`` or
-  ``forecast-v1`` on a market still in calibration, or a figure not calibrated;
+* the model: the figure the page of the match states to a reader (``forecast.stated_rows``: ``forecast-v1``, or the set that takes its place when
+  it is not calibrated, UX-504), ONLY on an ``evaluable`` market, ONLY a calibrated figure (IA-394) and while ``FBI_FORECAST_USERS`` lets readers
+  see the forecast; the owner also gets ``model_shadow`` - ``family-v1`` or ``forecast-v1`` on a market still in calibration, or a figure not
+  calibrated;
 * the implied probability: per house, its prices of one line normalised to their total (2 for a double chance, 1 otherwise), then
   the mean over the houses that price the whole line;
 * the history: the selection settled by its rule (``settle_numbers``) on the last ``HISTORY`` matches of the home side at home and of
@@ -36,7 +37,13 @@ from fbi.api.contracts.intelligence.stats_profile import Ref
 from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
-from fbi.api.services.forecast import CALIBRATED, FAMILY_VERSION, VERSION, users_may_see
+from fbi.api.services.forecast import (
+    CALIBRATED,
+    FAMILY_VERSION,
+    VERSION,
+    stated_rows,
+    users_may_see,
+)
 from fbi.api.services.market_status import MarketCatalogue, load_catalogue
 from fbi.api.switches import market_probs_on, parlay_markets_v2_on
 from fbi.core.clock import now
@@ -273,7 +280,9 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
     away_rows = side_history(conn, "f.away_team_id", fx_row["away_team_id"], kickoff)
     forecasts = _forecasts(conn, fixture_id, moment)
     figures = _shadow_figures(conn, fixture_id, moment) if shadow else None
-    readers_see_forecast = users_may_see()
+    stated: dict[ForecastKey, dict[str, Any]] = {
+        (str(r["market_key"]), str(r["selection"]), Decimal(r["line"])): r for r in stated_rows(conn, fixture_id, at=moment)
+        if r["calibration"] == CALIBRATED} if users_may_see() else {}  # IA-394: a reader, never uncalibrated
     switch = parlay_markets_v2_on()
     coverage = SeasonCoverage.of_fixture(cast(Any, conn), fixture_id)
     by_key: dict[str, list[CurrentQuote]] = defaultdict(list)
@@ -302,17 +311,20 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
         for (sel, line), qs in sorted(by_sel.items(), key=lambda kv: (group_key(kv[1][0]), kv[0][0])):
             top = max(qs, key=lambda q: (q.odds, -q.bookmaker_id))
             published = forecasts[VERSION].get((published_key, sel, line)) if published_key else None
+            said = stated.get((published_key, sel, line)) if published_key and evaluable else None
             family = forecasts[FAMILY_VERSION].get((unit, sel, line))
             model: Probability | Missing = _missing("sin_datos")
             shadow_p: Probability | Missing = _missing("sin_datos")
             base: str | None = None  # what the figure in ``model`` rests on
             shadow_base: str | None = None  # and the one in ``model_shadow``
-            if published is not None:
+            if said is not None:  # what the page states; the set it takes the place of stays the owner's
                 origin = VERSION
-                if evaluable and readers_see_forecast and published.get("calibration") == CALIBRATED:  # IA-394: never uncalibrated
-                    model, base = _probability(published, VERSION), published.get("figure_label")
-                else:
+                model, base = _probability(said, VERSION), said.get("figure_label")
+                if published is not None and published.get("calibration") != CALIBRATED:
                     shadow_p, shadow_base = _probability(published, VERSION), published.get("figure_label")
+            elif published is not None:
+                origin = VERSION
+                shadow_p, shadow_base = _probability(published, VERSION), published.get("figure_label")
             elif family is not None and lead.kind == "double_chance":
                 # a double chance is two outcomes of three: read from the same model's outcomes, never from a stored figure that
                 # does not add up to 2 (fbi.market.coherence)

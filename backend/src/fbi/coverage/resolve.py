@@ -51,6 +51,7 @@ from psycopg.rows import dict_row
 
 from fbi.competitions.cup_phases import PHASE_ALL, cup_phases
 from fbi.coverage import levels
+from fbi.market.core_now import best_now
 from fbi.market.eligibility import PARLAY_MIN_BOOKS, spec_for_key, verdict
 from fbi.market.in_force import book, implied, key_of, unify
 from fbi.market.rules import Rule, rule_for
@@ -102,7 +103,8 @@ class Cell:
 
 @dataclass(frozen=True, slots=True)
 class Consensus:
-    """A row of ``market.market_consensus`` (Mi parlay's price of a core leg: ``fbi.userdata.records.PRICE_SQL``)."""
+    """Mi parlay's price of a core leg (``fbi.userdata.records._snapshot``): a row of ``market.market_consensus`` or, since UX-501, of the
+    book of current prices (``fbi.market.core_now``)."""
 
     market_key: str
     selection: str
@@ -229,7 +231,8 @@ class Availability:
 
 
 def _price_of_core(inputs: MatchInputs, market_key: str, selection: str, line: Decimal) -> Consensus | None:
-    """``fbi.userdata.records._snapshot``: the newest consensus (Shin) of the selection at most ``SNAPSHOT_LOOKBACK`` old."""
+    """``fbi.userdata.records._snapshot``: the newest price of the selection with its fair probability (Shin), a consensus at most
+    ``SNAPSHOT_LOOKBACK`` old or the book's."""
     since = inputs.at - inputs.rules.lookback
     found = [c for c in inputs.consensus if c.market_key == market_key and c.selection == selection and c.line == line
              and since <= c.as_of <= inputs.at]
@@ -488,6 +491,10 @@ def load(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime, rules:
             if cs is not None:
                 cur.execute(OWN_SAMPLE_SQL, {"cs": cs})
                 own_sample = {str(r["market_key"]): OWN_SAMPLE_OK if r["apta"] else str(r["verdict"]) for r in cur.fetchall()}
+    held = {(c.market_key, c.selection, c.line) for c in consensus}
+    consensus += tuple(Consensus(market, selection, line, p.read_at, p.odds, p.p_fair, p.bookmaker, p.books)
+                       for (_, market, selection, line), p in best_now(conn, [(fixture_id, m) for m in sorted(rules.core_markets)]).items()
+                       if p.p_fair is not None or (market, selection, line) not in held)
     current = book(conn, fixture_id)
     quotes = tuple(current.quotes) if current else ()
     season = SeasonCoverage(conn, cs)

@@ -89,7 +89,7 @@ from fbi.competitions.importance import mode as importance_facts_mode
 from fbi.competitions.phases import VERSION as PHASES_VERSION
 from fbi.competitions.phases import Match as PhaseMatch
 from fbi.competitions.phases import Stage, TableMap, current_stage
-from fbi.competitions.stages import phase_of, stage_of
+from fbi.competitions.stages import FRIENDLY, phase_of, stage_of
 from fbi.competitions.tables import Season, load_season, match_tables, newest_maps
 from fbi.core.clock import now
 from fbi.intel.h2h import head_to_head
@@ -583,6 +583,22 @@ def _season_of(s: player_appearances.Sum, tells: bool = True) -> Row:
             "assists": s.figures["assists"], "avg_rating": None if s.rating is None or not tells else round(Decimal(s.rating), 2)}
 
 
+SEASON_NOW: Final = timedelta(days=60)
+"""How long before his last match with a club a competition of his still says which season he is in."""
+
+
+def _season_now(rows: Sequence[tuple[PlayerSeason, datetime]]) -> int | None:
+    """The season a player is in, of each of his with the day of its last match (UX-502): the one of the club's competition he has played most
+    among the ones he played in the two months before his last match with a club. Not the highest number: the qualifiers of a cup bear the year of
+    the cup (Africa Cup of Nations 2027, played in 2026), and a friendly of January or the continental cup of a Mexican club bear the new year while his
+    league goes on with the one it began in. A friendly never says it. Without a competition of a club, the newest. Pure."""
+    club = [(r, last) for r, last in rows if not r.national and not FRIENDLY.search(r.competition)]
+    if not club:
+        return max((r.season for r, _ in rows), default=None)
+    since = max(last for _, last in club) - SEASON_NOW
+    return max((r for r, last in club if last >= since), key=lambda r: (r.minutes or 0, r.apps or 0, r.goals or 0, r.season)).season
+
+
 def _seasons(man: player_appearances.Man) -> list[PlayerSeason]:
     """One row per competition, season AND team - the provider's own scope (a transfer gives two) -, the newest season first and then the one
     with most appearances. Where too many matches do not tell who played, his goals, his assists and his cards alone (UX-385). Pure."""
@@ -592,11 +608,12 @@ def _seasons(man: player_appearances.Man) -> list[PlayerSeason]:
     rows = []
     for his in groups.values():
         s, r, tells = man.season(his[0]) or player_appearances.summed(his), his[0].row, man.whole(his[0])
-        rows.append(PlayerSeason(
+        rows.append((PlayerSeason(
             competition=str(r["competition"]), competition_country=r["country"], season=int(r["season"]), team=r["team"],
             national=bool(r["national"]), starts=s.starts if tells else None,
-            yellow_cards=s.figures["yellow_cards"], red_cards=s.figures["red_cards"], **_season_of(s, tells)))
-    return sorted(rows, key=lambda x: (-x.season, -(x.apps or 0)))
+            yellow_cards=s.figures["yellow_cards"], red_cards=s.figures["red_cards"], **_season_of(s, tells)), max(a.kickoff_at for a in his)))
+    now_ = _season_now(rows)
+    return sorted((r.model_copy(update={"current": now_ is not None and r.season >= now_}) for r, _ in rows), key=lambda x: (-x.season, -(x.apps or 0)))
 
 
 def _last_teams(window: Sequence[player_appearances.Appearance]) -> dict[str, int | None]:

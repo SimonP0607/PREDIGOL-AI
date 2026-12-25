@@ -17,6 +17,7 @@ NAME="${NAME%.dump}"
 DUMP="$DB_BACKUPS/$NAME.dump"
 MANIFEST="$DB_BACKUPS/$NAME.json"
 [[ -f "$DUMP" && -f "$MANIFEST" ]] || { log "restore-test: no dump with its manifest ($NAME)"; exit 1; }
+echo "$NAME" > "$STATE/restore-test.now"   # which one, for as long as this holds its lock: a copy that ends meanwhile leaves it alone (lib.sh, testing_now)
 BOX="predigol-restore-test"
 RESULT="$STATE/restore-test.json"
 LOW="$STATE/restore-test.low" WATCH=""

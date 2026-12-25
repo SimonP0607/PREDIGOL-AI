@@ -18,7 +18,7 @@ from fbi.odds.quote_taxonomy import sync_definitions
 from tests.integration.conftest import Seed
 
 from .knowledge_world import World
-from .test_families_forecast import AT, catalogue, played, run, upcoming
+from .test_families_forecast import AT, CATALOGUE, HALVED_SQL, catalogue, played, run, upcoming
 
 pytestmark = pytest.mark.integration
 
@@ -91,6 +91,24 @@ def test_the_probability_graded_is_the_one_stored_the_last_before_the_kick_off(d
     play(w, fid)
     report = score.score(db, now=NOW, days=14, wait_hours=30)
     assert market(report, "family-corners_ft", "CORNERS_OU", 10.5, "Over")["mean_p"] == pytest.approx(float(before[0][0]))
+
+
+def test_a_double_chance_stored_at_half_is_graded_with_what_was_stated_ia557(db: psycopg.Connection[Any], w: World) -> None:
+    catalogue(db, (*CATALOGUE, ("CORNERS_DC", 3, False)))
+    played(w)
+    fid = upcoming(w)
+    run(db, [fid])
+    stated = {str(s): float(p) for s, p in db.execute(
+        "SELECT selection, p FROM models.match_forecasts WHERE fixture_id = %s AND market_key = 'CORNERS_DC'", (fid,)).fetchall()}
+    assert sum(stated.values()) == pytest.approx(2.0, abs=1e-5)
+    # the set as it was stored until 25-dic-2026 (each outcome at half its value), the last one before the kick-off
+    db.execute(HALVED_SQL, (AT + timedelta(hours=2), fid, "CORNERS_DC"))
+    play(w, fid)  # 7 corners v 4: the home side had more
+    report = score.score(db, now=NOW, days=14, wait_hours=30)
+    for selection, won in (("1X", 1.0), ("12", 1.0), ("X2", 0.0)):
+        graded = market(report, "family-corners_ft", "CORNERS_DC", 0, selection)
+        assert graded["observed"] == won
+        assert graded["mean_p"] == pytest.approx(stated[selection], abs=3e-6), "graded with what was stated, not with half of it"
 
 
 def test_a_match_with_no_forecast_or_too_recent_or_without_its_statistics_is_not_graded(db: psycopg.Connection[Any], w: World) -> None:

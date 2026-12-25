@@ -6,7 +6,7 @@
  */
 import type { CSSProperties } from "react";
 import { rivalryTag } from "@/product/shared/rivalry";
-import type { MatchItem } from "./model";
+import { houses, type MatchItem } from "./model";
 import { rowForecast } from "./rowForecast";
 import { rowStake } from "./rowStake";
 
@@ -18,7 +18,7 @@ const MORE = 45;
 function rowSize(item: MatchItem, phone: boolean): number {
   const forecast = rowForecast(item) !== null;
   const tags = rowStake(item) !== null || rivalryTag(item.match) !== null;
-  const under = phone && (forecast || item.match.odds.bookmakers > 0);
+  const under = phone && (forecast || houses(item.match) > 0);
   return (phone ? 71 : 67) + (forecast ? 13 : 0) + (tags ? 24 : 0) + (under ? 28 : 0);
 }
 

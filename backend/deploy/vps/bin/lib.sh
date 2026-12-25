@@ -146,6 +146,9 @@ exclusive() {
   log "another $1 is running (lock $STATE/$1.lock)"; exit 1
 }
 
+# The dump whose restore test runs right now, or nothing (OPS-036). restore-test.sh writes the name once it has its lock: without the lock it says nothing.
+testing_now() { flock -n "$STATE/restore-test.lock" true 2> /dev/null || cat "$STATE/restore-test.now" 2> /dev/null || true; }
+
 # True while a deploy, a rollback or an import runs: the monitor then leaves the containers alone.
 deploying() { ! flock -n "$STATE/deploy.lock" true 2> /dev/null; }
 

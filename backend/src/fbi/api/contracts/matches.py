@@ -30,6 +30,9 @@ class OddsSummary(Contract):
     first_captured_at: datetime | None
     last_captured_at: datetime | None
     near_close_snapshots: int
+    books_now: int | None = Field(default=None, description=(
+        "UX-502: the houses that price it now, as its page and Cuotas count them; null while the book of current prices holds nothing of it. The rest of "
+        "the block counts the captures, up to a day older."))
 
 
 class ListForecast(Contract):
@@ -95,7 +98,7 @@ class MatchSummary(Contract):
 
 
 class MarketQuote(Contract):
-    """One bookmaker's latest price for one selection."""
+    """One bookmaker's latest price for one selection: in the match's page, the newest reading - the capture's or the book's (UX-501)."""
 
     bookmaker_id: int
     bookmaker: str
@@ -104,7 +107,7 @@ class MarketQuote(Contract):
     line: Decimal
     odds_decimal: Decimal
     implied_probability: Decimal = Field(description="1/odds. Raw: the bookmaker margin is still in it.")
-    captured_at: datetime
+    captured_at: datetime = Field(description="When the price was last read.")
     minutes_to_ko: int
     source: Literal["prematch", "live"]
     payload_hash: str
