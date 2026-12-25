@@ -310,7 +310,7 @@
         "body": "It disappears from your list and this cannot be undone.",
         "ok": "Delete"
       },
-      "export": "Download CSV",
+      "export": "Download for Excel",
       "progress": "{won} of {total}",
       "lostNote": "It got {won} of {total} right. In a parlay, a single lost selection loses it all.",
       "lostEarly": "It missed {lost} of {total}. In a parlay, a single lost selection loses it all.",
@@ -391,7 +391,7 @@
         "pending_other": "{n} pending"
       },
       "units": "Units",
-      "export": "Download CSV",
+      "export": "Download for Excel",
       "lineValue": {
         "title": "Line value",
         "none": "None of your started picks has its closing reference yet.",

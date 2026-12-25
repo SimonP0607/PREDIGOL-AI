@@ -248,7 +248,7 @@ export function PicksSummaryBlock({
   busy,
 }: {
   summary: PicksSummary;
-  /** The CSV of the same picks (GET /me/picks/export with the same filter). */
+  /** The file of the same picks (GET /me/picks/export with the same filter). */
   exportHref: string;
   busy?: boolean | undefined;
 }) {

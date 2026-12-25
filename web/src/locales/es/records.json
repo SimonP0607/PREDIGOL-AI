@@ -310,7 +310,7 @@
         "body": "Deja de verse en tu lista y no se puede deshacer.",
         "ok": "Borrar"
       },
-      "export": "Descargar CSV",
+      "export": "Descargar en Excel",
       "progress": "{won} de {total}",
       "lostNote": "Acertó {won} de {total}. En un parlay, una sola selección perdida lo pierde completo.",
       "lostEarly": "Falló {lost} de {total}. En un parlay, una sola selección perdida lo pierde completo.",
@@ -391,7 +391,7 @@
         "pending_other": "{n} pendientes"
       },
       "units": "Unidades",
-      "export": "Descargar CSV",
+      "export": "Descargar en Excel",
       "lineValue": {
         "title": "Valor de línea",
         "none": "Todavía ningún pick tuyo empezado tiene su referencia de cierre.",

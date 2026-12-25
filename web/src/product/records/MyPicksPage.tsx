@@ -50,6 +50,7 @@ import { ConfirmAction } from "@/product/shared/Confirm";
 import { EvaluationBadge, OriginLabel, ParlayStatusBadge, RecordState, Units } from "./Badges";
 import { CorrectionNote } from "./CorrectionNote";
 import { useRefreshMine } from "./hooks";
+import { LegMarket } from "./LegMarket";
 import { HISTORY_GROUPS, hasStarted } from "./model";
 import { useSlip } from "./slipContext";
 import {
@@ -742,6 +743,7 @@ export function UserParlayCard({ parlay }: { parlay: UserParlay }) {
                     away: leg.match.away.name,
                   })}
                 </div>
+                <LegMarket market={leg.market_key} />
                 <MatchLine>
                   <span className="numeric">{formatKickoff(leg.match.kickoff_at)}</span> ·{" "}
                   {leg.match.home.name} – {leg.match.away.name}

@@ -35,6 +35,8 @@ ACCENT: dict[str, str] = {
     "support": "#2b6f8f", "announcement": "#8a5a00", "digest": "#0f7a4a", "results": "#0f7a4a",
 }
 """The tone's rule above the label: green for what is the reader's own, amber for what asks for attention."""
+ACCENT_DARK: dict[str, str] = {"#0f7a4a": "#4fd58a", "#8a5a00": "#eeb747", "#2b6f8f": "#8cc4de"}
+"""The same three on the dark card (UX-498): the light ones read at 3.0 to 3.3 to one on it, under the 4.5 a small label needs."""
 
 _BY_NAME: dict[str, str] = {
     "welcome": "welcome", "invitation": "welcome", "activation_reminder": "welcome",
@@ -69,8 +71,8 @@ def page(*, locale: Locale, subject: str, tone: str, paragraphs: list[str], butt
                    for p in paragraphs)
     action = (
         f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 8px;"><tr>'
-        f'<td style="border-radius:8px;background:#0f7a4a;"><a href="{html.escape(button[0])}" '
-        f'style="display:inline-block;min-height:44px;line-height:44px;padding:0 24px;border-radius:8px;'
+        f'<td style="border-radius:8px;background:#0f7a4a;mso-padding-alt:12px 24px;"><a href="{html.escape(button[0])}" '
+        f'style="display:inline-block;box-sizing:border-box;min-height:44px;line-height:20px;padding:12px 24px;border-radius:8px;'
         f'background:#0f7a4a;color:#ffffff;font-size:16px;font-weight:600;text-decoration:none;">{button[1]}</a>'
         f'</td></tr></table>'
     ) if button else ""
@@ -80,7 +82,8 @@ def page(*, locale: Locale, subject: str, tone: str, paragraphs: list[str], butt
         f'<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">'
         f'<title>{html.escape(subject)}</title>'
         f'<style>@media (prefers-color-scheme: dark){{.bg{{background:#0a110e !important;}}'
-        f'.card{{background:#111916 !important;}}.fg{{color:#f2f5f3 !important;}}.soft{{color:#98a29e !important;}}}}'
+        f'.card{{background:#111916 !important;}}.fg{{color:#f2f5f3 !important;}}.soft{{color:#98a29e !important;}}'
+        f'.tone{{color:{ACCENT_DARK[accent]} !important;}}}}'
         f'@media (max-width:480px){{.pad{{padding:20px 16px !important;}}}}</style>'
         f'</head><body class="bg" style="margin:0;padding:0;background:#eef2f0;'
         f'font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;">'
@@ -94,7 +97,7 @@ def page(*, locale: Locale, subject: str, tone: str, paragraphs: list[str], butt
         f'Predi<span style="color:#eeb747;">Gol</span></span></td></tr>'
         f'<tr><td style="height:3px;line-height:3px;font-size:0;background:#eeb747;">&nbsp;</td></tr>'
         f'<tr><td class="card pad" style="background:#ffffff;padding:28px 24px;border-radius:0 0 12px 12px;">'
-        f'<p style="margin:0 0 12px;font-size:12px;line-height:16px;font-weight:700;letter-spacing:0.8px;'
+        f'<p class="tone" style="margin:0 0 12px;font-size:12px;line-height:16px;font-weight:700;letter-spacing:0.8px;'
         f'text-transform:uppercase;color:{accent};">{eyebrow}</p>'
         f'{body}{action}</td></tr>'
         f'<tr><td style="padding:16px 8px 0;"><p class="soft" style="margin:0;font-size:13px;line-height:20px;'

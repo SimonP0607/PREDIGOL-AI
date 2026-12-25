@@ -16,6 +16,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { inflateRawSync } from "node:zlib";
 import {
   expect,
   request,
@@ -268,6 +269,35 @@ function expectTally(api: ApiTally, want: Tally, what: string): void {
     ]);
     expect(api.sample).toBe("counts_only");
   }
+}
+
+/**
+ * The rows of an .xlsx of one sheet, each by the letter of its column: the file is a zip of XML parts (UX-499), and here only what the
+ * test asks of it is read - a text as it is written, a number as it is stored.
+ */
+function sheetRows(file: Buffer): Array<Record<string, string>> {
+  let at = 0;
+  while (file.readUInt32LE(at) === 0x04034b50) {
+    const size = file.readUInt32LE(at + 18);
+    const name = at + 30;
+    const body = name + file.readUInt16LE(at + 26) + file.readUInt16LE(at + 28);
+    if (file.toString("utf8", name, name + file.readUInt16LE(at + 26)).endsWith("sheet1.xml")) {
+      const xml = inflateRawSync(file.subarray(body, body + size)).toString("utf8");
+      const plain = (t: string) =>
+        t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+      return [...xml.matchAll(/<row r="\d+">(.*?)<\/row>/gs)].map((row) =>
+        Object.fromEntries(
+          [
+            ...(row[1] ?? "").matchAll(
+              /<c r="([A-Z]+)\d+"[^>]*>.*?<(?:t|v)[^>]*>(.*?)<\/(?:t|v)>/gs,
+            ),
+          ].map((c) => [c[1] ?? "", plain(c[2] ?? "")]),
+        ),
+      );
+    }
+    at = body + size;
+  }
+  throw new Error("the file has no sheet");
 }
 
 /** A minimal CSV reader (RFC 4180: quoted fields, doubled quotes), without the BOM. */
@@ -641,7 +671,7 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
     await assertClean(page, w);
   });
 
-  test("the CSV is the reader's own, under the same filter, in their language - and another reader's records stay out of reach", async ({
+  test("the file is the reader's own, under the same filter, in the words of the page - and another reader's records stay out of reach", async ({
     page,
   }) => {
     await page.setViewportSize(DESK);
@@ -662,39 +692,41 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
       page.waitForEvent("download"),
       page.getByTestId("mypicks-export").click(),
     ]);
-    expect(download.suggestedFilename()).toMatch(/^predigol-mis-picks-\d{4}-\d{2}-\d{2}\.csv$/);
-    const path = await download.path();
-    const rows = parseCsv(readFileSync(path, "utf8"));
-    expect(rows[0]).toEqual([
-      "guardado",
-      "inicio",
-      "liga",
-      "pais",
-      "local",
-      "visitante",
-      "mercado",
-      "seleccion",
-      "linea",
-      "origen",
-      "cuota_mostrada",
-      "casa",
-      "tu_cuota",
-      "resultado",
-      "unidades",
-      "liquidado",
-      "prob_cierre",
-      "valor_de_linea",
+    expect(download.suggestedFilename()).toMatch(/^predigol-mis-picks-\d{4}-\d{2}-\d{2}\.xlsx$/);
+    const [head, ...lines] = sheetRows(readFileSync(await download.path()));
+    expect(Object.values(head ?? {})).toEqual([
+      "Fecha del partido",
+      "Liga",
+      "País",
+      "Local",
+      "Visitante",
+      "Mercado",
+      "Selección",
+      "Quién lo eligió",
+      "Cuota mostrada",
+      "Casa",
+      "Tu cuota",
+      "Resultado",
+      "Unidades",
+      "Valor de línea",
+      "Guardado",
+      "Liquidado",
     ]);
-    const lines = rows.slice(1).filter((r) => r.length > 1);
     expect(lines.length, "one line per won pick of the reader").toBe(won.total);
-    expect(new Set(lines.map((r) => r[13]))).toEqual(new Set(["Ganado"]));
-    // only A's selections: B's «visitante» on the same matches is not there
-    expect(lines.filter((r) => r[7] === "Away")).toEqual([]);
-    expect(new Set(lines.map((r) => `${r[6]}:${r[7]}`))).toEqual(new Set(["1X2:Home", "OU:Over"]));
-    const units = lines.reduce((sum, r) => sum + Number(r[14]), 0);
+    expect(new Set(lines.map((r) => r["L"]))).toEqual(new Set(["Ganado"]));
+    // only A's selections, as Mis picks says them: B's «Gana el visitante» on the same matches is not there
+    expect(new Set(lines.map((r) => r["F"]))).toEqual(
+      new Set(["Resultado final (1X2)", "Más/Menos goles"]),
+    );
+    expect(
+      lines.filter(
+        (r) => r["G"] !== `Gana ${r["D"]}` && !/^Más de \d+(,\d+)? goles$/.test(r["G"] ?? ""),
+      ),
+    ).toEqual([]);
+    const units = lines.reduce((sum, r) => sum + Number(r["M"]), 0);
     expect(units).toBeCloseTo(won.units, 2);
 
-    // reader B: their own CSV, and no hand on A's records
+    // reader B: their own file - the CSV a program reads, with its codes -, and no hand on A's records
     const other = await apiReader(b);
     const export_ = await other.get("/api/v1/me/picks/export");
     expect(export_.status(), "reader B's own CSV").toBe(200);

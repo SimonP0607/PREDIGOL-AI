@@ -32,12 +32,13 @@ from fbi.api.deps import get_db
 from fbi.api.envelope import Envelope, ok
 from fbi.api.errors import ApiError
 from fbi.api.security import App
-from fbi.api.services import mypicks, records
+from fbi.api.services import mypicks, mypicks_sheet, records, xlsx
 from fbi.api.services.market_probs import parlay_policy
 from fbi.api.services.pick_filter import FilterError, PickFilter
 from fbi.auth.roles import Permission
 from fbi.auth.service import Principal
 from fbi.core.clock import now
+from fbi.customer import display
 from fbi.userdata import records as userdata
 from fbi.userdata.db import write_connection
 
@@ -119,27 +120,39 @@ def get_my_picks_summary(conn: Db, principal: App, flt: Filter) -> Envelope[Pick
     return ok(mypicks.summary(conn, user_id=principal.user_id, flt=flt, tz=principal.timezone))
 
 
-def _csv(body: str, kind: str) -> Response:
-    return Response(content=body.encode("utf-8"), media_type="text/csv; charset=utf-8",
-                    headers={"content-disposition": f'attachment; filename="{mypicks.filename(kind)}"',
+FileFormat = Annotated[Literal["csv", "xlsx"], Query(alias="format", description=(
+    "csv: for a program, the kinds of bet and the selections as their codes; xlsx: for a person, in the words of Mis picks."))]
+
+
+def _file(body: bytes, kind: str, ext: Literal["csv", "xlsx"]) -> Response:
+    return Response(content=body, media_type=xlsx.MEDIA if ext == "xlsx" else "text/csv; charset=utf-8",
+                    headers={"content-disposition": f'attachment; filename="{mypicks.filename(kind, ext=ext)}"',
                              "cache-control": "no-store"})
 
 
 @router.get("/me/picks/export", response_class=Response,
-            responses={200: {"content": {"text/csv": {}}, "description": "The reader's saved picks, as CSV."}})
-def export_my_picks(conn: Db, principal: App, flt: Filter) -> Response:
-    """Every saved pick of the reader under the filter, as a CSV file (plan UX, B5: the reader's own data - still readable
-    with a limited membership). Times in the reader's time zone, headings in their language."""
-    return _csv(mypicks.picks_csv(conn, user_id=principal.user_id, flt=flt, tz=principal.timezone,
-                                  language=principal.language), "picks")
+            responses={200: {"content": {"text/csv": {}, xlsx.MEDIA: {}}, "description": "The reader's saved picks, as a file."}})
+def export_my_picks(conn: Db, principal: App, flt: Filter, file_format: FileFormat = "csv") -> Response:
+    """Every saved pick of the reader under the filter, as a file (plan UX, B5: the reader's own data - still readable with a
+    limited membership). Times in the reader's time zone, headings in their language; a sheet speaks as Mis picks (UX-499)."""
+    if file_format == "xlsx":
+        clock = display.read(conn, principal.user_id).time_format
+        return _file(mypicks_sheet.picks(conn, user_id=principal.user_id, flt=flt, tz=principal.timezone,
+                                         language=principal.language, time_format=clock), "picks", "xlsx")
+    return _file(mypicks.picks_csv(conn, user_id=principal.user_id, flt=flt, tz=principal.timezone,
+                                   language=principal.language).encode("utf-8"), "picks", "csv")
 
 
 @router.get("/me/parlays/export", response_class=Response,
-            responses={200: {"content": {"text/csv": {}}, "description": "The reader's parlays, as CSV."}})
-def export_my_parlays(conn: Db, principal: App) -> Response:
-    """Every parlay of the reader, one line per leg, as a CSV file (plan UX, B5)."""
-    return _csv(mypicks.parlays_csv(conn, user_id=principal.user_id, tz=principal.timezone,
-                                    language=principal.language), "parlays")
+            responses={200: {"content": {"text/csv": {}, xlsx.MEDIA: {}}, "description": "The reader's parlays, as a file."}})
+def export_my_parlays(conn: Db, principal: App, file_format: FileFormat = "csv") -> Response:
+    """Every parlay of the reader, one line per leg, as a file (plan UX, B5; the sheet, UX-499)."""
+    if file_format == "xlsx":
+        clock = display.read(conn, principal.user_id).time_format
+        return _file(mypicks_sheet.parlays(conn, user_id=principal.user_id, tz=principal.timezone, language=principal.language,
+                                           time_format=clock), "parlays", "xlsx")
+    return _file(mypicks.parlays_csv(conn, user_id=principal.user_id, tz=principal.timezone,
+                                     language=principal.language).encode("utf-8"), "parlays", "csv")
 
 
 @router.post("/me/picks", response_model=Envelope[dict[str, Any]], status_code=201)

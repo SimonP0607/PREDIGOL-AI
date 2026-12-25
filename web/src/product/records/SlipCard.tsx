@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { keepable } from "@/product/odds/parlay";
 import { selectionLabel } from "@/product/shared/markets";
 import { KeepOne } from "./KeepOne";
+import { LegMarket } from "./LegMarket";
 import { MAX_SLIP_LEGS, MIN_SLIP_LEGS, slipEstimate, slipOdds, toProbability } from "./model";
 import { useSlip, type PanelFrom } from "./slipContext";
 
@@ -82,6 +83,7 @@ export function SlipCard({
                     away: leg.away,
                   })}
                 </p>
+                <LegMarket market={leg.market_key} />
                 <p className="break-words text-caption text-muted-foreground">
                   {leg.home} – {leg.away}
                   {leg.bookmaker ? ` · ${leg.bookmaker}` : ""}

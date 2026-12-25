@@ -384,6 +384,31 @@ def test_line_ups_of_a_followed_teams_match_the_bells_reminder_and_the_days_summ
     assert run_jobs(fresh, at + timedelta(minutes=40)).total == 0, "each once, the summary once a day"
 
 
+def test_a_notice_says_the_hour_with_the_readers_clock_and_a_national_side_in_their_language(fresh: str, world: World) -> None:
+    """UX-498: the page follows the twelve hours the reader chose and writes «Corea del Sur»; the notice said 24 and «South Korea»."""
+    reader = client(READER)
+    me = uid(fresh, READER)
+    reader.post("/api/v1/me/push/devices", json=Browser().body())
+    at = datetime(2026, 11, 4, 16, 30, tzinfo=UTC)
+    with psycopg.connect(fresh, autocommit=True) as conn:
+        conn.execute("INSERT INTO customer.favorites (user_id, kind, ref_id, team_id) VALUES (%s, 'team', %s, %s)",
+                     (me, world.ids["nacional"], world.ids["nacional"]))
+        conn.execute("INSERT INTO customer.preferences (user_id, time_format) VALUES (%s, '12h') "
+                     "ON CONFLICT (user_id) DO UPDATE SET time_format = '12h'", (me,))
+        conn.execute("UPDATE core.teams SET name = 'South Korea', is_national = true WHERE id = %s", (world.ids["junior"],))
+    try:
+        fixture = world.match("nacional", "junior", at + timedelta(hours=2))
+        world.lineups(fixture)
+        assert run_jobs(fresh, at).lineups == 1
+        told = next(n for n in notices(fresh, me) if n["category"] == "lineup")
+        assert told["title"] == "Ya hay alineaciones: Atlético Nacional\u2013Corea del Sur"
+        assert told["body"] == "Empieza a la 1:30\u00a0pm."
+    finally:
+        with psycopg.connect(fresh, autocommit=True) as conn:
+            conn.execute("UPDATE core.teams SET name = %s, is_national = false WHERE id = %s", (TEAMS["junior"][1], world.ids["junior"]))
+            conn.execute("UPDATE customer.preferences SET time_format = '24h' WHERE user_id = %s", (me,))
+
+
 def test_a_followed_team_with_its_bell_off_gets_no_line_up_notice_and_stays_out_of_the_summary(
         fresh: str, world: World) -> None:
     """Decision 8 of the plan maestro UX/UI 2026 (BE-039): the bell of a followed team. The reminder a reader asked of a

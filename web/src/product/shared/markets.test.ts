@@ -34,3 +34,35 @@ describe("a total of goals", () => {
     expect(total("Under", "1.00", true)).toBe("Menos 1");
   });
 });
+
+describe("a selection of a market of the catalogue, read back in a saved parlay (UX-499)", () => {
+  const said = (market_key: string, selection: string, line = "0") =>
+    selectionLabel({ market_key, selection, line, home: "Junior", away: "Cali" });
+
+  test("in the words of the match's own list, never the provider's", () => {
+    expect([
+      said("corners_over_under.FT.match", "Over", "9.5"),
+      said("corners_double_chance.FT.match", "1X"),
+      said("goals_odd_even.FT.match", "Odd"),
+      said("goals_btts.1H.match", "Yes"),
+      said("highest_scoring_half.FT.match", "2nd Half"),
+      said("half_time_full_time.FT.match", "Home/Draw"),
+      said("result_1x2.1H.match", "Draw"),
+      said("result_asian_handicap.1H.match", "Away", "0.5"),
+    ]).toEqual([
+      "Más de 9,5",
+      "Junior o empate",
+      "Impar",
+      "Sí",
+      "2.ª parte",
+      "Junior / Empate",
+      "Empate",
+      "Cali +0,5",
+    ]);
+  });
+
+  test("an answer nobody has named goes as it is", () => {
+    expect(said("shots_exact.FT.match", "Exactly 3")).toBe("Exactly 3");
+    expect(said("half_time_full_time.FT.match", "Home")).toBe("Home");
+  });
+});

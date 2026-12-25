@@ -39,6 +39,7 @@ from fbi.auth.service import AuthError
 from fbi.customer.db import CustomerError, write_connection
 from fbi.messaging import outbox, preferences, webhooks
 from fbi.messaging import unsubscribe as leaving
+from fbi.messaging.clock import TimeFormat, time_format_of
 from fbi.messaging.templates import CATEGORIES, MANDATORY, TEMPLATES, TemplateError, render
 
 router = APIRouter(prefix="/me", tags=["notifications"], dependencies=[Depends(same_site_only)])
@@ -107,11 +108,12 @@ def message_queue(conn: Db, status: Annotated[MessageStatus | None, Query()] = N
 
 @admin_router.get("/{message_id}/preview", response_model=OutboxPreview)
 def message_preview(conn: Db, message_id: Annotated[int, Path(ge=1)]) -> OutboxPreview:
-    """The message as it would leave now: rendered from the queue's parameters and the reader's current name and time
-    zone. An e-mail with a one-use link shows a stand-in, never a link (plan UX, A7): the preview makes none."""
+    """The message as it would leave now: rendered from the queue's parameters and the reader's current name, time
+    zone and clock. An e-mail with a one-use link shows a stand-in, never a link (plan UX, A7): the preview makes none."""
     row = conn.execute("""
-        SELECT o.template, o.locale, o.params, u.display_name, u.timezone
-          FROM customer.messages_outbox o JOIN auth.users u ON u.id = o.user_id WHERE o.id = %s
+        SELECT o.template, o.locale, o.params, u.display_name, u.timezone, p.time_format
+          FROM customer.messages_outbox o JOIN auth.users u ON u.id = o.user_id
+          LEFT JOIN customer.preferences p ON p.user_id = o.user_id WHERE o.id = %s
     """, (message_id,)).fetchone()
     if row is None:
         raise ApiError(404, "not_found", "no such message")
@@ -120,16 +122,17 @@ def message_preview(conn: Db, message_id: Annotated[int, Path(ge=1)]) -> OutboxP
              if template is not None and template.grant is not None else None)
     try:
         rendered = render(row[0], row[1], dict(row[2]), {"name": str(row[3] or "")}, zone=str(row[4] or "UTC"),
-                          until=until)
+                          time_format=time_format_of(row[5]), until=until)
     except ValueError as exc:
         raise ApiError(409, "preview_unavailable", f"this message does not render: {exc}"[:200]) from exc
     return OutboxPreview(subject=rendered.subject, text=rendered.text, html=rendered.html, link=rendered.link)
 
 
-def _who(conn: psycopg.Connection[Any], user_id: int) -> tuple[str, str]:
-    """The name and time zone of the account that asks: the preview says them as the e-mail will say them to a reader."""
-    row = conn.execute("SELECT display_name, timezone FROM auth.users WHERE id = %s", (user_id,)).fetchone()
-    return (str(row[0] or ""), str(row[1] or "UTC")) if row else ("", "UTC")
+def _who(conn: psycopg.Connection[Any], user_id: int) -> tuple[str, str, TimeFormat]:
+    """The name, time zone and clock of the account that asks: the preview says them as the e-mail will say them to a reader."""
+    row = conn.execute("SELECT u.display_name, u.timezone, p.time_format FROM auth.users u "
+                       "LEFT JOIN customer.preferences p ON p.user_id = u.id WHERE u.id = %s", (user_id,)).fetchone()
+    return (str(row[0] or ""), str(row[1] or "UTC"), time_format_of(row[2])) if row else ("", "UTC", "24h")
 
 
 @admin_router.post("/preview", response_model=OutboxPreview)
@@ -141,10 +144,10 @@ def preview_template(body: MessagePreviewIn, actor: UsersAdmin, conn: Db) -> Out
     if template is None:
         raise ApiError(404, "not_found", "no such template")
     params = dict(body.params) if body.params is not None else dict(template.sample)
-    name, zone = _who(conn, actor.user_id)
+    name, zone, time_format = _who(conn, actor.user_id)
     until = datetime.now(UTC) + tokens.LIFETIME[template.grant] if template.grant is not None else None
     try:
-        rendered = render(template.name, body.locale, params, {"name": name}, zone=zone, until=until)
+        rendered = render(template.name, body.locale, params, {"name": name}, zone=zone, time_format=time_format, until=until)
     except TemplateError as exc:
         raise ApiError(422, "preview_unavailable", f"this message does not render: {exc}"[:200]) from exc
     return OutboxPreview(subject=rendered.subject, text=rendered.text, html=rendered.html, link=rendered.link)

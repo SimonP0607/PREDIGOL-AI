@@ -29,6 +29,7 @@ from fbi.customer import membership, wellbeing
 from fbi.customer import push as rules
 from fbi.messaging import push as protocol
 from fbi.messaging import push_texts as texts
+from fbi.messaging.clock import Locale, time_format_of
 
 log = structlog.get_logger("messaging.push")
 
@@ -46,6 +47,12 @@ TIMEOUT_S: Final = 10.0
 
 LIVE_DEVICE = ("EXISTS (SELECT 1 FROM customer.push_subscriptions s WHERE s.user_id = {u} AND s.revoked_at IS NULL)")
 CATEGORY_ON = ("NOT EXISTS (SELECT 1 FROM customer.preferences p WHERE p.user_id = {u} AND %(category)s = ANY(p.push_off))")
+
+
+def _sides(r: dict[str, Any], locale: Locale) -> tuple[str, str]:
+    """The two sides as the page names them: a national one by its country's name in the reader's language."""
+    return (texts.team(str(r["home"]), national=bool(r["home_national"]), locale=locale),
+            texts.team(str(r["away"]), national=bool(r["away_national"]), locale=locale))
 
 
 def _for(u: str) -> str:
@@ -70,7 +77,8 @@ class JobsReport:
 
 
 RESULTS_SQL = f"""
-SELECT u.id, u.user_id, u.status, u.settled_at, th.name AS home, ta.name AS away, u.fixture_id, a.language, a.timezone
+SELECT u.id, u.user_id, u.status, u.settled_at, th.name AS home, ta.name AS away,
+       th.is_national AS home_national, ta.is_national AS away_national, u.fixture_id, a.language, a.timezone
   FROM picks.user_picks u
   JOIN auth.users a ON a.id = u.user_id AND a.status = 'active'
   JOIN core.fixtures f ON f.id = u.fixture_id
@@ -105,7 +113,8 @@ def pick_result_alerts(conn: psycopg.Connection[Any], *, at: datetime) -> int:
     picks = [r for r in picks if int(r["user_id"]) not in quiet]
     parlays = [r for r in parlays if int(r["user_id"]) not in quiet]
     for r in picks:
-        w = texts.pick_result(str(r["status"]), r["home"], r["away"], texts.locale_of(r["language"]))
+        locale = texts.locale_of(r["language"])
+        w = texts.pick_result(str(r["status"]), *_sides(r, locale), locale)
         if rules.queue(conn, user_id=int(r["user_id"]), category="result", key=f"result:pick:{r['id']}", title=w.title,
                        body=w.body, url=f"/matches/{r['fixture_id']}#postmatch", at=at,
                        expires_at=r["settled_at"] + RESULT_WINDOW, zone=r["timezone"]):
@@ -119,7 +128,9 @@ def pick_result_alerts(conn: psycopg.Connection[Any], *, at: datetime) -> int:
 
 
 LINEUPS_SQL = f"""
-SELECT DISTINCT v.user_id, f.id AS fixture_id, f.kickoff_at, th.name AS home, ta.name AS away, a.language, a.timezone
+SELECT DISTINCT v.user_id, f.id AS fixture_id, f.kickoff_at, th.name AS home, ta.name AS away,
+       th.is_national AS home_national, ta.is_national AS away_national, a.language, a.timezone,
+       (SELECT p.time_format FROM customer.preferences p WHERE p.user_id = v.user_id) AS time_format
   FROM customer.favorites v
   JOIN core.fixtures f ON f.home_team_id = v.team_id OR f.away_team_id = v.team_id
   JOIN auth.users a ON a.id = v.user_id AND a.status = 'active'
@@ -139,7 +150,8 @@ def lineup_alerts(conn: psycopg.Connection[Any], *, at: datetime) -> int:
     with conn.cursor(row_factory=dict_row) as cur:
         rows = cur.execute(LINEUPS_SQL, {"at": at, "until": at + LINEUP_AHEAD, "category": "lineup", "inbox": rules.inbox_on()}).fetchall()
     for r in rows:
-        w = texts.lineups(r["home"], r["away"], r["kickoff_at"], r["timezone"], texts.locale_of(r["language"]))
+        locale = texts.locale_of(r["language"])
+        w = texts.lineups(*_sides(r, locale), r["kickoff_at"], r["timezone"], locale, time_format_of(r["time_format"]))
         if rules.queue(conn, user_id=int(r["user_id"]), category="lineup", key=f"lineup:{r['fixture_id']}", title=w.title,
                        body=w.body, url=f"/matches/{r['fixture_id']}#lineups", at=at, expires_at=r["kickoff_at"],
                        zone=r["timezone"]):
@@ -148,7 +160,8 @@ def lineup_alerts(conn: psycopg.Connection[Any], *, at: datetime) -> int:
 
 
 REMINDERS_SQL = f"""
-SELECT m.user_id, m.fixture_id, m.minutes_before, f.kickoff_at, th.name AS home, ta.name AS away, a.language, a.timezone
+SELECT m.user_id, m.fixture_id, m.minutes_before, f.kickoff_at, th.name AS home, ta.name AS away,
+       th.is_national AS home_national, ta.is_national AS away_national, a.language, a.timezone
   FROM customer.match_alerts m
   JOIN core.fixtures f ON f.id = m.fixture_id
   JOIN auth.users a ON a.id = m.user_id AND a.status = 'active'
@@ -168,7 +181,8 @@ def match_reminders(conn: psycopg.Connection[Any], *, at: datetime) -> int:
         rows = cur.execute(REMINDERS_SQL, {"at": at, "lead": at + REMINDER_LEAD}).fetchall()
     for r in rows:
         minutes = int(r["minutes_before"])
-        w = texts.reminder(minutes, r["home"], r["away"], texts.locale_of(r["language"]))
+        locale = texts.locale_of(r["language"])
+        w = texts.reminder(minutes, *_sides(r, locale), locale)
         if rules.queue(conn, user_id=int(r["user_id"]), category="reminder", key=f"reminder:{r['fixture_id']}:{minutes}",
                        title=w.title, body=w.body, url=f"/matches/{r['fixture_id']}", at=at, expires_at=r["kickoff_at"],
                        zone=r["timezone"], not_before=r["kickoff_at"] - timedelta(minutes=minutes)):
@@ -183,7 +197,8 @@ SELECT a.id AS user_id, a.language, a.timezone FROM auth.users a
 """
 
 DIGEST_MATCHES_SQL = """
-SELECT f.id, f.kickoff_at, th.name AS home, ta.name AS away
+SELECT f.id, f.kickoff_at, th.name AS home, ta.name AS away,
+       th.is_national AS home_national, ta.is_national AS away_national
   FROM core.fixtures f
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
   JOIN core.teams th ON th.id = f.home_team_id
@@ -220,7 +235,8 @@ def digest(conn: psycopg.Connection[Any], *, at: datetime) -> int:
         if not matches:
             continue
         first = matches[0]
-        w = texts.digest(first["home"], first["away"], len(matches) - 1, texts.locale_of(r["language"]))
+        locale = texts.locale_of(r["language"])
+        w = texts.digest(*_sides(first, locale), len(matches) - 1, locale)
         expires = datetime.combine(day, DIGEST_EXPIRES, tzinfo=rules.zone_of(zone)).astimezone(UTC)
         if rules.queue(conn, user_id=int(r["user_id"]), category="digest", key=key, title=w.title, body=w.body,
                        url="/home", at=at, expires_at=expires, zone=zone):

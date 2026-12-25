@@ -21,10 +21,13 @@ import csv
 import dataclasses
 import io
 import math
+import re
+import zipfile
 from collections.abc import Iterator
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
+from xml.etree import ElementTree
 from zoneinfo import ZoneInfo
 
 import psycopg
@@ -356,6 +359,58 @@ def test_the_parlays_csv_has_one_line_per_leg_of_the_readers_own_parlays(db: psy
     assert head[:5] == ["parlay", "nombre", "creado", "cuota_combinada", "estado"]
     assert len(lines) == 3 and {line[1] for line in lines} == {"'+cmd"}
     assert [line[7] for line in lines] == ["1", "2", "3"]
+
+
+def sheet_lines(body: bytes) -> list[dict[str, str]]:
+    """The rows of an .xlsx of one sheet, each cell by the heading of its column."""
+    with zipfile.ZipFile(io.BytesIO(body)) as z:
+        sheet = ElementTree.fromstring(z.read("xl/worksheets/sheet1.xml"))
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    rows = [{str(c.get("r")).rstrip("0123456789"): "".join(c.itertext()) for c in row.iterfind("m:c", ns)} for row in sheet.iterfind(".//m:row", ns)]
+    return [{rows[0][column]: text for column, text in row.items()} for row in rows[1:]]
+
+
+def test_the_sheet_a_person_opens_holds_the_same_picks_in_the_words_of_mis_picks(db: psycopg.Connection[Any], reader: Reader) -> None:
+    """UX-499: the rows of the CSV, under the same filter and only the reader's, without a code."""
+    db.execute("UPDATE core.teams SET name = 'South Korea', is_national = true WHERE id = %s", (reader.andean[1],))
+    db.execute("INSERT INTO customer.preferences (user_id, time_format) VALUES (%s, '12h') "
+               "ON CONFLICT (user_id) DO UPDATE SET time_format = '12h'", (reader.users["a"],))
+    c = client(db, reader.users["a"])
+    r = c.get("/api/v1/me/picks/export", params={"market": "OU", "format": "xlsx"})
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+    assert r.headers["content-type"] == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    assert re.fullmatch(r'attachment; filename="predigol-mis-picks-\d{4}-\d\d-\d\d\.xlsx"', r.headers["content-disposition"])
+    lines = sheet_lines(r.content)
+    assert len(lines) == 12, "reader B's picks of the same matches are never here"
+    assert {line["Mercado"] for line in lines} == {"Más/Menos goles"} and {line["Visitante"] for line in lines} == {"Corea del Sur"}
+    assert all(re.fullmatch(r"Más de \d+(,\d+)? goles?", line["Selección"]) for line in lines)
+    assert {line["Resultado"] for line in lines} == {"Ganado", "Perdido", "Medio ganado", "Medio perdido", "Devuelto", "Anulado"}
+    with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+        assert "h:mm AM/PM" in z.read("xl/styles.xml").decode(), "the twelve hours the reader chose"
+    # the reader's own hour, not UTC's: the same matches as the CSV's, in the same order
+    rows = list(csv.reader(io.StringIO(c.get("/api/v1/me/picks/export", params={"market": "OU"}).content.decode("utf-8-sig"))))[1:]
+    day_zero = datetime(1899, 12, 30)  # noqa: DTZ001
+    for row, line in zip(rows, lines, strict=True):
+        local = datetime.fromisoformat(row[1]).replace(tzinfo=None)
+        assert abs((day_zero + timedelta(days=float(line["Fecha del partido"]))) - local) < timedelta(minutes=1)
+    english = sheet_lines(client(db, reader.users["a"], language="en").get("/api/v1/me/picks/export", params={"format": "xlsx"}).content)
+    assert len(english) == 61 and {line["Who chose it"] for line in english} == {"PrediGol", "You"}
+    assert "Both teams score: Yes" in {line["Selection"] for line in english}
+    assert c.get("/api/v1/me/picks/export", params={"format": "pdf"}).status_code == 422
+
+
+def test_the_parlays_sheet_has_one_line_per_selection(db: psycopg.Connection[Any], reader: Reader) -> None:
+    fixtures = [int(x[0]) for x in db.execute(
+        "SELECT DISTINCT fixture_id FROM picks.user_picks WHERE user_id = %s AND market_key = 'BTTS' LIMIT 2", (reader.users["a"],)).fetchall()]
+    parlay = scalar(db.execute("INSERT INTO picks.user_parlays (user_id, name, created_at, combined_odds, validation) VALUES "
+                               "(%s, NULL, %s, 12.25, '{}') RETURNING id", (reader.users["a"], NOW)))
+    for n, (fid, market, chosen) in enumerate(zip(fixtures, ("BTTS", "goals_odd_even.FT.match"), ("No", "Odd"), strict=True), start=1):
+        db.execute("INSERT INTO picks.user_parlay_legs (user_parlay_id, leg_no, fixture_id, market_key, selection, line, odds, snapshot) "
+                   "VALUES (%s, %s, %s, %s, %s, 0, 3.5, '{}')", (parlay, n, fid, market, chosen))
+    r = client(db, reader.users["a"]).get("/api/v1/me/parlays/export", params={"format": "xlsx"})
+    lines = sheet_lines(r.content)
+    assert [(line["Parlay"], line["N.º"], line["Mercado"], line["Selección"]) for line in lines] == [
+        ("Parlay sin nombre", "1", "Ambos marcan", "Ambos marcan: No"), ("Parlay sin nombre", "2", "Goles: par o impar", "Impar")]
 
 
 def test_a_limited_membership_still_reads_its_totals_and_its_files() -> None:
