@@ -33,7 +33,8 @@ templates because the objects exist in production now; a release that does not w
 
 **A release that changes only code goes with the last copy already proven to restore** (OPS-028, authorised by the owner on 22-dec-2026), when that copy
 began at most 12 hours ago: the chain goes from about 80 minutes to about 10. `build_kit.sh` lists in `RELEASE.json` (`own_backup`) the migrations and
-the files of `deploy/vps` the release changes; with anything there, the release makes and tests a copy of its own, as always. The judge is
+the files of `deploy/vps` the release changes; with anything there, the release makes and tests a copy of its own, as always. Its guides (`*.md`) and the
+two closed lists, `switches.conf` and `tasks.conf`, do not count (OPS-032): they are words that somebody asks for later. The judge is
 `deploy/vps/bin/reuse-dump.sh` (OPS-005): the very file the last restore test passed on, of the schema in force. A "no", or a datum that cannot be read,
 is a copy of its own. What a restore from it would lose is what was written since it began: at most 12 hours. `PREDEPLOY_REUSE_MAX_MIN` in
 `/etc/predigol/predigol.env` wins over that limit, and `PREDEPLOY_REUSE_MAX_MIN=0` switches it off without a release. `chain.log` says which copy it went with.
