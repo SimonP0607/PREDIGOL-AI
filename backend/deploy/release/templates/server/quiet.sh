@@ -97,7 +97,9 @@ heavy_check() {
   timers=$(systemctl list-unit-files --no-legend --plain 'predigol-*.timer' 2> /dev/null < /dev/null | awk '{ print $1 }') || timers=""
   if [ -z "$timers" ]; then echo "heavy check: no predigol-*.timer is installed, so there is no job to meet"; fi
   for t in $timers; do
-    case "$t" in predigol-health.timer | predigol-raw-sync.timer) continue ;; esac # every 5 minutes and hourly, light: they never block
+    # the light ones never block: the health check (every 5 minutes), the hourly copy of RAW, and (OPS-032) the storage report and the weekly summary. The
+    # report takes 35 seconds and only measures, but four times a day it kept every deploy waiting for the 40 minutes before it
+    case "$t" in predigol-health.timer | predigol-raw-sync.timer | predigol-storage.timer | predigol-weekly-summary.timer) continue ;; esac
     nxt=$(TZ=UTC LC_ALL=C systemctl show -p NextElapseUSecRealtime --value "$t" 2> /dev/null < /dev/null || true)
     if [ -z "$nxt" ] || [ "$nxt" = "n/a" ]; then continue; fi
     ep=$(date -u -d "$nxt" +%s 2> /dev/null) || { echo "heavy check: the next run of $t ('$nxt') is not read as a date"; return 3; }

@@ -101,7 +101,8 @@ latest_migration="$(mig_num "$after_ref")"; revision_before="$(mig_num "$base_be
 migrations_new="$(git diff --name-only --diff-filter=A "$base_be" "$after_ref" -- migrations/versions | sed 's#.*/##; s#\.py$##' | sort | jq -R . | jq -s .)"
 # OPS-028: what the release changes that a copy of the database already proven does not cover - the migrations and the server's own kit (compose, the
 # database's image, its grants, the scripts that run as root). Nothing here: it changes only code, and step_backup.sh may go with the last proven copy.
-own_backup="$(git diff --name-only "$base_be" "$after_ref" -- migrations deploy/vps ':(exclude)*.md' | sort | jq -R . | jq -s .)"
+# Nor the closed lists of what a session may ask for (OPS-032): they are words that switch.sh and task.sh read later, and no release runs them.
+own_backup="$(git diff --name-only "$base_be" "$after_ref" -- migrations deploy/vps ':(exclude)*.md' ':(exclude)deploy/vps/switches.conf' ':(exclude)deploy/vps/tasks.conf' | sort | jq -R . | jq -s .)"
 gitdir="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
 guard="$(mktemp)"; trap 'rm -f "$guard"' EXIT
 git show "$head:backend/scripts/model_code_guard.py" > "$guard"   # the guard of the commit being released, not of whatever is checked out
