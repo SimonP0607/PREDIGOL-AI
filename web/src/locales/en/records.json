@@ -17,7 +17,7 @@
   },
   "parlayStatus": {
     "BUILDING": "Being built",
-    "READY": "Ready",
+    "READY": "Pending",
     "ACTIVE": "In play",
     "WON": "Won",
     "LOST": "Lost",
@@ -309,7 +309,8 @@
       },
       "export": "Download CSV",
       "progress": "{won} of {total}",
-      "lostNote": "It missed {lost} of {total}. In a parlay, a single lost selection loses it all.",
+      "lostNote": "It got {won} of {total} right. In a parlay, a single lost selection loses it all.",
+      "lostEarly": "It missed {lost} of {total}. In a parlay, a single lost selection loses it all.",
       "month": "Last 30 days",
       "settledWord_one": "settled",
       "settledWord_other": "settled",

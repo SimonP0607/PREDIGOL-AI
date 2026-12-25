@@ -40,22 +40,27 @@ export function parlaysByDay(
   return out;
 }
 
-/** How the legs stand: won (a half or a push counts as not lost), lost, still to play. */
-export function legTally(p: Pick<UserParlay, "legs">): {
-  won: number;
-  lost: number;
-  open: number;
-  total: number;
-} {
-  let won = 0;
-  let lost = 0;
-  let open = 0;
-  for (const l of p.legs) {
-    if (l.status === "PENDING") open += 1;
-    else if (l.status === "LOSS" || l.status === "HALF_LOSS") lost += 1;
-    else won += 1;
-  }
-  return { won, lost, open, total: p.legs.length };
+type LegEnd = "won" | "lost" | "back" | "open";
+
+/** How a leg ended: won or lost (a half counts as its whole), given back - a push, a void - or still to play. */
+function legEnd(status: UserParlay["legs"][number]["status"]): LegEnd {
+  if (status === "PENDING") return "open";
+  if (status === "LOSS" || status === "HALF_LOSS") return "lost";
+  return status === "PUSH" || status === "VOID" ? "back" : "won";
+}
+
+const LEG_TONE: Record<LegEnd, string> = {
+  won: "bg-positive",
+  lost: "bg-negative",
+  back: "bg-info",
+  open: "bg-elevated",
+};
+
+/** How the legs stand. A leg given back is neither right nor missed: it counted as right until UX-479. */
+export function legTally(p: Pick<UserParlay, "legs">): Record<LegEnd | "total", number> {
+  const tally = { won: 0, lost: 0, back: 0, open: 0, total: p.legs.length };
+  for (const l of p.legs) tally[legEnd(l.status)] += 1;
+  return tally;
 }
 
 /** A pending parlay's progress: one segment per leg, in its state; and the words for it. */
@@ -70,14 +75,7 @@ export function LegProgress({ parlay }: { parlay: UserParlay }) {
         {parlay.legs.map((l) => (
           <span
             key={l.leg_no}
-            className={cn(
-              "h-1.5 w-5 rounded-full",
-              l.status === "PENDING"
-                ? "bg-elevated"
-                : l.status === "LOSS" || l.status === "HALF_LOSS"
-                  ? "bg-negative"
-                  : "bg-positive",
-            )}
+            className={cn("h-1.5 w-5 rounded-full", LEG_TONE[legEnd(l.status)])}
           />
         ))}
       </span>
@@ -86,15 +84,15 @@ export function LegProgress({ parlay }: { parlay: UserParlay }) {
 }
 
 /**
- * Under a lost parlay: how many legs it missed, and why one is enough to lose it. Not how many it got right: one leg lost and two
- * still to play read «Acertó 0 de 3», and a returned leg counted as right (UX-479).
+ * Under a lost parlay: how many legs it got right, and why one is enough to lose it (sheet L05). While some are still to play it
+ * says how many it missed: one lost and two to play read «Acertó 0 de 3» (UX-479).
  */
 export function LostNote({ parlay }: { parlay: UserParlay }) {
   if (parlay.status !== "LOST") return null;
   const tally = legTally(parlay);
   return (
     <p className="text-caption text-muted-foreground" data-testid="my-parlay-lost-note">
-      {t("records.mine.parlays.lostNote", { lost: tally.lost, total: tally.total })}
+      {t(`records.mine.parlays.${tally.open > 0 ? "lostEarly" : "lostNote"}`, tally)}
     </p>
   );
 }
