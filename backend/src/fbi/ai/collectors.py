@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -37,6 +37,7 @@ from fbi.ai.config import AiSettings
 from fbi.ai.evidence import (
     TIER_RANK,
     EvidenceIn,
+    Sheet,
     domain_of,
     normalize_name,
     provider_listing,
@@ -65,7 +66,8 @@ SELECT f.id, f.kickoff_at, f.home_team_id, f.away_team_id, th.name AS home_name,
 
 LINEUPS_SQL = """
 SELECT l.team_side, l.formation, l.coach_name, l.payload_hash, l.fetched_at,
-       array_agg(lp.provider_player_id) FILTER (WHERE lp.is_starter) AS starters
+       array_agg(lp.provider_player_id) FILTER (WHERE lp.is_starter) AS starters,
+       array_agg(lp.provider_player_id) FILTER (WHERE NOT lp.is_starter) AS bench
   FROM core.fixture_lineups l
   LEFT JOIN core.fixture_lineup_players lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side
        AND lp.source = l.source
@@ -120,9 +122,11 @@ class Collected:
     the web's (IA-241) by its own."""
 
 
-def collect_provider(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime) -> Collected:
+def collect_provider(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime,
+                     failing: Collection[str] | None = None) -> Collected:
     """The provider's injury report and confirmed line-ups of one match, as evidence; then every item's
-    status re-decided."""
+    status re-decided. IA-554: with the official matchday list of each side - the eleven and the bench - and the sources whose measured
+    record on who plays fails (``failing``: the cycle reads it once for all its matches; left out, it is read here)."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(FIXTURE_SQL, {"fixture": fixture_id})
         f = cur.fetchone()
@@ -157,10 +161,12 @@ def collect_provider(conn: psycopg.Connection[Any], fixture_id: int, *, at: date
         out.created += int(created)
         out.seen += 1
     starters: dict[int, set[int]] = {}
+    sheets: dict[int, Sheet] = {}
     for lu in lineups:
         team_id = f["home_team_id"] if lu["team_side"] == "home" else f["away_team_id"]
         ids = {int(x) for x in (lu["starters"] or []) if x is not None}
         starters[team_id] = ids
+        sheets[team_id] = Sheet(frozenset(ids), frozenset(int(x) for x in (lu["bench"] or []) if x is not None) - ids)  # IA-554
         name = f["home_name"] if lu["team_side"] == "home" else f["away_name"]
         item = EvidenceIn(
             fixture_id=fixture_id, team_id=team_id, kind="lineup",
@@ -177,7 +183,7 @@ def collect_provider(conn: psycopg.Connection[Any], fixture_id: int, *, at: date
     # what the latest report lists decides whether an item of the provider still stands, not when it was first listed (IA-015)
     listed = {provider_listing(fixture_id, a["provider_player_id"], a["absence_type"], a["reason"]) for a in absences}
     out.statuses = refresh_statuses(conn, fixture_id, at=at, kickoff=f["kickoff_at"], lineup_starters=starters,
-                                    absences_checked_at=checked_at, provider_listed=listed)
+                                    absences_checked_at=checked_at, provider_listed=listed, sheets=sheets, failing=failing)
     return out
 
 

@@ -104,7 +104,7 @@ from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from fbi.ai import user_budget
+from fbi.ai import news_certainty, user_budget
 from fbi.ai.brief import descriptive_factor
 from fbi.ai.calendar import DAY_TZ
 from fbi.ai.config import AiSettings
@@ -1013,7 +1013,8 @@ SELECT e.id, e.content_hash, e.attributes->>'result_title' AS title,
 """The packet's items by id - and a claim of research v2 only while it is ``on`` (``fbi.ai.gates.typed_visible``): no packet cites one
 before, and the readers' narrative never writes from one in ``shadow``."""
 
-PACKET_SQL: Final = "SELECT content->'evidence' AS evidence, content->'factors' AS factors FROM ai.match_packets WHERE id = %s"
+PACKET_SQL: Final = ("SELECT content->'evidence' AS evidence, content->'factors' AS factors, content->'news_certainty' AS certainty "
+                     "FROM ai.match_packets WHERE id = %s")
 
 
 def news_of(conn: psycopg.Connection[Any], packet_id: int) -> tuple[tuple[NewsItem, ...], frozenset[str]]:
@@ -1025,7 +1026,10 @@ def news_of(conn: psycopg.Connection[Any], packet_id: int) -> tuple[tuple[NewsIt
     if row is None:
         return (), frozenset()
     validated = validated_factors({"factors": row["factors"]}) if isinstance(row["factors"], dict) else frozenset()
-    items = [e for e in row["evidence"] or [] if isinstance(e, Mapping) and e.get("origin") == "web"
+    # IA-554: each item with the status a reader is told (``fbi.ai.news_certainty``) - the words of the chronicle are by it. The
+    # story's identity is not: it keeps the status the packet's evidence carries (``fbi.api.services.reading.PACKET_SQL``)
+    told = [{**e, "status": news_certainty.told(e, row["certainty"])} for e in row["evidence"] or [] if isinstance(e, Mapping)]
+    items = [e for e in told if e.get("origin") == "web"
              and e.get("status") in NEWS_STATUSES and isinstance(e.get("id"), int) and e.get("claim")]
     items.sort(key=lambda e: (NEWS_STATUSES.index(str(e["status"])), -int(e["id"])))
     items = items[:MAX_NEWS]

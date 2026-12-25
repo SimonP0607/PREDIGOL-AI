@@ -52,6 +52,7 @@ import structlog
 
 from fbi.ai import claim_text
 from fbi.ai.gates import typed_visible
+from fbi.ai.news_certainty import NOT_LISTED
 from fbi.api.cache import shared
 from fbi.api.contracts.news import (
     Assertion,
@@ -198,6 +199,9 @@ class Row:
     headline_es: str | None = None
     headline_en: str | None = None
     claim_en: str | None = None
+    listed: bool = False
+    """IA-554: the official matchday list of the match confirms it - the player it says is out is not in a whole list
+    (``fbi.ai.news_certainty.NOT_LISTED``)."""
 
     @property
     def when(self) -> datetime:
@@ -222,7 +226,8 @@ def _row(r: Mapping[str, Any], *, translated: bool = False) -> Row:
                assertion=assertion if assertion in ASSERTIONS else "info", player=player, title=r.get("title"),
                headline_es=_headline(r.get("headline_es")) if translated else None,
                headline_en=_headline(r.get("headline_en")) if translated else None,
-               claim_en=claim_text.tidy_en(_text(r.get("claim_en"))) if translated else None)
+               claim_en=claim_text.tidy_en(_text(r.get("claim_en"))) if translated else None,
+               listed=r.get("status_reason") == NOT_LISTED)
 
 
 def _headline(value: Any) -> str | None:
@@ -440,8 +445,8 @@ SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, th.name AS home_name,
 EVIDENCE_SQL = """
 SELECT x.*, tes.headline AS headline_es, ten.headline AS headline_en, ten.claim AS claim_en FROM (
   SELECT e.id, e.fixture_id, e.team_id, e.kind, e.claim, e.source_name, e.source_url, e.source_tier, e.published_at,
-         e.retrieved_at, e.last_seen_at, e.story_key, e.status, e.content_hash, e.attributes->>'assertion' AS assertion,
-         e.attributes->>'player_name' AS player, e.attributes->>'result_title' AS title,
+         e.retrieved_at, e.last_seen_at, e.story_key, e.status, e.status_reason, e.content_hash,
+         e.attributes->>'assertion' AS assertion, e.attributes->>'player_name' AS player, e.attributes->>'result_title' AS title,
          row_number() OVER (PARTITION BY e.fixture_id ORDER BY e.retrieved_at DESC, e.id DESC) AS n
     FROM ai.evidence e
    WHERE e.fixture_id = ANY(%(fixtures)s) AND e.origin = 'web' AND e.retrieved_at <= %(at)s
