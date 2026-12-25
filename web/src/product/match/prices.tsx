@@ -185,34 +185,42 @@ export function PriceRow({
   mine?: MyHouse | null | undefined;
 }) {
   return (
-    <li className="flex min-h-11 items-center justify-between gap-3 border-t border-border/60 py-1 first:border-t-0">
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate text-sm font-medium">{label}</span>
+    // the name and its house on as many lines as they need, never cut; with less than 5.5 rem left beside them (a folded phone) the
+    // figures go under (UX-492)
+    <li className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border/60 py-1 first:border-t-0">
+      <span className="flex min-w-[min(100%,5.5rem)] flex-1 basis-0 flex-col">
+        <span className="break-words text-sm font-medium">{label}</span>
         {price && mine?.kind === "mine" ? (
-          <span className="truncate text-micro leading-4 text-subtle-foreground" data-mine="mine">
+          <span
+            className="break-words text-micro leading-4 text-subtle-foreground"
+            data-mine="mine"
+          >
             {mine.name} · <span className="text-positive">{tb("mybooks.yours")}</span>
             {note ? <> · {note}</> : null}
           </span>
         ) : (
-          <span className="truncate text-micro leading-4 text-subtle-foreground">
+          <span className="break-words text-micro leading-4 text-subtle-foreground">
             {price ? price.bookmaker : t("match.prices.noPrice")}
             {price && note ? <> · {note}</> : null}
           </span>
         )}
         {price && mine?.kind === "elsewhere" ? (
           <span
-            className="numeric truncate text-micro leading-4 text-foreground-soft"
+            className="numeric break-words text-micro leading-4 text-foreground-soft"
             data-mine="elsewhere"
           >
             {tb("mybooks.inYours", { odds: formatOdds(String(mine.odds)), house: mine.name })}
           </span>
         ) : price && mine?.kind === "none" ? (
-          <span className="truncate text-micro leading-4 text-subtle-foreground" data-mine="none">
+          <span
+            className="break-words text-micro leading-4 text-subtle-foreground"
+            data-mine="none"
+          >
             {tb("mybooks.notInYours")}
           </span>
         ) : null}
       </span>
-      <span className="flex shrink-0 items-center gap-3">
+      <span className="ml-auto flex shrink-0 items-center gap-3">
         {prob ? (
           <span
             className="numeric flex flex-col items-end leading-tight"

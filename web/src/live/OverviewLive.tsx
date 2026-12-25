@@ -151,10 +151,10 @@ export function OverviewLive() {
                     <TD className="whitespace-nowrap">
                       <Numeric className="text-xs">{utcDateTime(m.kickoff_at)}</Numeric>
                     </TD>
-                    <TD className="max-w-[9rem] truncate text-xs text-muted-foreground">
-                      <span title={m.competition.name}>{m.competition.name}</span>
+                    <TD className="max-w-[9rem] break-words text-xs text-muted-foreground">
+                      {m.competition.name}
                     </TD>
-                    <TD className="max-w-[18rem]">
+                    <TD className="min-w-44 max-w-[18rem]">
                       <FixtureLink match={m} />
                     </TD>
                     <TD align="right">

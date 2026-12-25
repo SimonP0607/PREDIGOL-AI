@@ -22,7 +22,7 @@ import { MoreButton } from "./ui";
 export function Age({ at }: { at: string | null | undefined }) {
   if (!at) return null;
   return (
-    <span className="numeric" title={formatDateTime(at)} data-testid="price-age">
+    <span className="numeric whitespace-nowrap" title={formatDateTime(at)} data-testid="price-age">
       {formatRelative(at)}
     </span>
   );
