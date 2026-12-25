@@ -94,12 +94,13 @@ export function UserShell({ children }: { children: ReactNode }) {
                     wide && "min-[1600px]:max-w-7xl",
                   )}
                 >
-                  {/* min-w-0: on a 320 px phone the brand gives way to the controls instead of pushing them off. With the
-                  unified plan's bar the tagline leaves the desk (maquetas): the pills need the room. */}
+                  {/* min-w-0: on a 320 px phone the brand gives way to the controls instead of pushing them off; under it - a
+                  phone set to large letters is a narrower page - the crest stays and the word is only heard (UX-482). With
+                  the unified plan's bar the tagline leaves the desk (maquetas): the pills need the room. */}
                   <Link
                     to="/home"
                     className={cn(
-                      "tap-y relative min-w-0",
+                      "tap-y relative min-w-0 max-[319px]:[&_[data-brand-word]]:sr-only",
                       wide && "lg:[&_[data-brand-tagline]]:hidden",
                     )}
                   >

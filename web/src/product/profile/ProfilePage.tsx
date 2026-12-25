@@ -144,7 +144,10 @@ function TimeZonePicker() {
                 z === current && "bg-elevated",
               )}
             >
-              <span className="min-w-0 break-words">{z.replace(/_/g, " ")}</span>
+              {/* it may go on to the next line after a slash, never inside «Johannesburg» (UX-482) */}
+              <span className="min-w-0 break-words">
+                {z.replace(/_/g, " ").replace(/\//g, "/\u200b")}
+              </span>
               <span className="flex shrink-0 items-center gap-2 text-caption text-muted-foreground">
                 {zoneAbbrev(Date.now(), z)}
                 {busy === z ? (

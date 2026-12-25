@@ -48,7 +48,8 @@ const PAGES = [
   "/transparency",
   "/legal/terms",
 ];
-const PHONES = [320, 360, 375, 390, 412, 430];
+/** 280: a 360 px phone set to its largest letters - Chrome gives the page 1.3 times less room - or a foldable's cover (UX-482). */
+const PHONES = [280, 320, 360, 375, 390, 412, 430];
 
 /** Labels of the tab bar that do not fit their cell (an ellipsis). */
 async function cutLabels(page: Page): Promise<string[]> {

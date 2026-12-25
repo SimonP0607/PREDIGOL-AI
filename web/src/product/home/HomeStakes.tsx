@@ -30,7 +30,7 @@ import { reasonText } from "./homeReason";
 type HomeQuery = UseQueryResult<Envelope<Home>>;
 
 const ROW =
-  "flex h-full items-start gap-3 px-4 py-3 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none sm:px-5";
+  "flex h-full items-start gap-3 px-4 py-3 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none max-[299px]:gap-2 max-[299px]:px-3 sm:px-5";
 
 /** What a phone keeps of each list before «Ver más» (plan de Inicio, 4.1). */
 const KEEP = 3;
@@ -103,7 +103,7 @@ function RelevantRow({ x }: { x: HomeRelevant }) {
     >
       <div className="min-w-0 flex-1 space-y-1.5">
         {/* Second audit: the live minute goes beside the score, not in a column of its own. */}
-        <div className="flex items-start gap-2">
+        <div className="flex flex-wrap items-start gap-2">
           <Matchup
             home={{ name: m.home.name, logo: m.home.logo_url }}
             away={{ name: m.away.name, logo: m.away.logo_url }}
@@ -111,7 +111,8 @@ function RelevantRow({ x }: { x: HomeRelevant }) {
             live
             size={18}
             strong={false}
-            className="min-w-0 flex-1 font-medium"
+            // «Descanso» goes under the names when it would leave them no room (UX-482)
+            className="min-w-0 flex-1 basis-36 font-medium"
           />
           <div className="shrink-0 pt-0.5" data-testid="relevant-clock">
             <MatchClock m={m} />

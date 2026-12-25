@@ -233,7 +233,7 @@ export function KeyFiguresView({
                   key={r.key}
                   data-testid={`key-figure-${r.key}`}
                   className={cn(
-                    "grid min-h-11 items-center gap-x-2 border-t border-border/60 py-1.5",
+                    "grid min-h-11 items-center gap-x-2 max-[299px]:gap-x-1 border-t border-border/60 py-1.5",
                     // the form's marks take what they need on each side; its name, the middle - or a line of its own on the
                     // narrowest phones, where the marks leave it no room (UX-427)
                     r.key === "form"

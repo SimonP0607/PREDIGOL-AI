@@ -83,10 +83,10 @@ export function Layer({
       className="@container space-y-9 sm:space-y-10"
     >
       <div
-        className="flex items-end justify-between gap-3 border-b border-border pb-2"
+        className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 border-b border-border pb-2"
         data-guide={`layer-${id}`}
       >
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 basis-32">
           <p
             id={`layer-${id}`}
             className={cn(
@@ -239,7 +239,7 @@ function PlayerRow({ p, now }: { p: WatchedPlayer; now: number }) {
       </div>
     </>
   );
-  const cls = "flex h-full items-start gap-3 px-4 py-3 sm:px-5";
+  const cls = "flex h-full items-start gap-3 px-4 py-3 max-[299px]:gap-2 max-[299px]:px-3 sm:px-5";
   return p.next ? (
     <Link
       to="/matches/$fixtureId"

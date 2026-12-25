@@ -396,7 +396,10 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
         <h2 id="teams-nations" className={SECTION_TITLE}>
           {t("profiles.teams.nations")}
         </h2>
-        <ul className="grid grid-cols-3 gap-2" data-testid="teams-nations-grid">
+        <ul
+          className="grid grid-cols-3 gap-2 max-[319px]:grid-cols-2"
+          data-testid="teams-nations-grid"
+        >
           {NATION_SHORTCUTS.map((en, i) => {
             if (!allNations && i >= NATIONS_SHOWN) return null;
             const label = countryName(en) ?? en;

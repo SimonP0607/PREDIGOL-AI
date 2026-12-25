@@ -46,6 +46,8 @@ export function DisplaySettings() {
           onChange={(v) => void save({ time_format: v })}
           label={t("profile.display.time")}
           testId="display-time"
+          // under 340 px the two do not fit side by side: one over the other (UX-482)
+          className="max-[339px]:flex max-[339px]:flex-col max-[339px]:rounded-2xl"
           options={[
             { value: "24h", label: `${t("profile.display.time24")} · 18:30` },
             { value: "12h", label: `${t("profile.display.time12")} · 6:30 p. m.` },

@@ -67,7 +67,15 @@ function TallyBlock({ s }: { s: PicksSummary }) {
             testId="mypicks-summary-units"
           />
           <Figure
-            label={<GlossaryTerm term="roi">{t("records.mine.results.roi")}</GlossaryTerm>}
+            label={
+              // under 320 px the short word, the one its card already says (UX-482)
+              <GlossaryTerm term="roi">
+                <span className="max-[319px]:hidden">{t("records.mine.results.roi")}</span>
+                <span className="hidden max-[319px]:inline">
+                  {t("records.mine.results.roiShort")}
+                </span>
+              </GlossaryTerm>
+            }
             value={signedPct(x.roi)}
             tone={toneOf(x.roi)}
             testId="mypicks-summary-roi"

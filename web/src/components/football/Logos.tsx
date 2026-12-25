@@ -256,7 +256,10 @@ export function TeamName({
       <TeamLogo src={logo} name={name} size={size} />
       <span
         className={cn(
-          wrap ? "min-w-0 break-words leading-snug [overflow-wrap:anywhere]" : "truncate",
+          wrap
+            ? "min-w-0 break-words leading-snug [overflow-wrap:anywhere]"
+            : // whole on the narrowest page, on two lines if need be (UX-482)
+              "min-w-0 truncate max-[319px]:whitespace-normal max-[319px]:break-words max-[319px]:leading-snug",
           strong && "font-semibold",
         )}
         data-testid="team-name"
@@ -308,7 +311,7 @@ export function Matchup({
     <div
       data-testid="matchup"
       className={cn(
-        "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 text-sm",
+        "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 text-sm max-[299px]:gap-x-1.5",
         className,
       )}
     >

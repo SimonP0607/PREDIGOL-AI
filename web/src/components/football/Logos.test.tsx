@@ -66,6 +66,11 @@ describe("TeamName and CompetitionTag", () => {
     expect(card).not.toContain("max-[359px]");
   });
 
+  test("UX-482: under 320 px a name of one line is read whole on two, never «Western Sydney W…»", () => {
+    const line = renderToStaticMarkup(<TeamName name="Western Sydney Wanderers" logo={null} />);
+    expect(line).toContain("truncate max-[319px]:whitespace-normal");
+  });
+
   test("a competition's name is whole ('UEFA Champions Le…' at 320 px was not)", () => {
     const html = renderToStaticMarkup(<CompetitionTag name="AFC Champions League Elite" />);
     expect(html).toContain("AFC Champions League Elite");

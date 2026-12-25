@@ -23,7 +23,8 @@ export function WhyChip({
       data-testid={testId}
       data-why={why.kind}
       className={cn(
-        "min-w-0 max-w-full truncate rounded-full border border-primary/30 bg-primary/10 px-2 py-px font-medium text-primary",
+        // under 340 px it is read whole, on two lines if need be, instead of «Sigues a Hampton & R…» (UX-482)
+        "min-w-0 max-w-full truncate rounded-full border border-primary/30 bg-primary/10 px-2 py-px font-medium text-primary max-[339px]:whitespace-normal max-[339px]:rounded-xl",
         className,
       )}
     >

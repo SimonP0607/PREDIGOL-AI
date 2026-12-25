@@ -96,6 +96,7 @@ function Ours() {
           { value: "settled", label: `${t("parlayhist.settled")} · ${settled.length}` },
         ]}
         testId="parlays-history-filter"
+        className="max-[339px]:flex max-[339px]:flex-wrap max-[339px]:rounded-2xl"
       />
       <div className="card-surface rounded-xl p-4">
         <p className="text-caption text-muted-foreground">

@@ -91,7 +91,7 @@ function LiveTile({ m }: { m: LiveMatch }) {
       data-testid="live-tile"
       className="block h-full rounded-xl border border-border bg-card p-3 transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:p-3.5"
     >
-      <div className="flex items-center justify-between gap-2 text-caption">
+      <div className="flex items-center justify-between gap-2 text-caption max-[299px]:flex-wrap">
         <CompetitionTag
           name={m.competition}
           logo={m.competition_logo}

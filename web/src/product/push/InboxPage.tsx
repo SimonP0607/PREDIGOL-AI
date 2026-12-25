@@ -53,8 +53,13 @@ function Notice({ item, onOpen }: { item: InboxItem; onOpen: (id: number) => voi
           <Icon className="h-[1.125rem] w-[1.125rem]" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="flex items-baseline justify-between gap-3">
-            <span className={cn("text-sm", item.read ? "font-medium" : "font-semibold")}>
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span
+              className={cn(
+                "min-w-0 flex-1 basis-28 break-words text-sm",
+                item.read ? "font-medium" : "font-semibold",
+              )}
+            >
               {item.title}
             </span>
             <span className="numeric shrink-0 text-xs text-muted-foreground">
