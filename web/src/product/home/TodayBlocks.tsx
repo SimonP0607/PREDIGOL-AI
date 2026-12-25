@@ -226,7 +226,7 @@ export function NextRow({ n }: { n: NextFixture }) {
       params={{ fixtureId: String(n.fixture_id) }}
       data-testid="today-next-row"
       data-fixture={n.fixture_id}
-      className="flex h-full items-start gap-3 px-4 py-3 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none sm:px-5"
+      className="flex h-full items-start gap-3 px-4 py-3 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring sm:px-5"
     >
       <CalendarDays aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-subtle-foreground" />
       <div className="min-w-0 flex-1 space-y-1.5">

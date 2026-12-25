@@ -30,7 +30,7 @@ import { reasonText } from "./homeReason";
 type HomeQuery = UseQueryResult<Envelope<Home>>;
 
 const ROW =
-  "flex h-full items-start gap-3 px-4 py-3 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none max-[299px]:gap-2 max-[299px]:px-3 sm:px-5";
+  "flex h-full items-start gap-3 px-4 py-3 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring max-[299px]:gap-2 max-[299px]:px-3 sm:px-5";
 
 /** What a phone keeps of each list before «Ver más» (plan de Inicio, 4.1). */
 const KEEP = 3;
