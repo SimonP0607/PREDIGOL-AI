@@ -291,6 +291,32 @@ describe("the list as lámina P01 draws it (UX-263)", () => {
     expect(small).not.toContain("competition-more");
   });
 
+  test("UX-489: every competition of the day is in the page, and only what is near the screen is drawn", async () => {
+    const { DayList } = await import("./DayList");
+    const groups = Array.from({ length: 40 }, (_, k) => {
+      const it = item(3);
+      const competition = { ...it.match.competition, id: 500 + k, name: `Liga ${k}` };
+      return {
+        id: 500 + k,
+        competition,
+        items: [{ ...it, match: { ...it.match, id: 900 + k, competition } }],
+        live: 0,
+      };
+    });
+    const view = { groups, follow: null, limit: 3, key: "hoy" };
+    const out = await html(<DayList view={view} collapsed={new Set([503])} onToggle={() => {}} />);
+    expect(out.match(/data-testid="competition-group"/g)).toHaveLength(40);
+    expect(out.match(/data-testid="match-row"/g)).toHaveLength(39); // one is folded
+    expect(out.match(/\[content-visibility:auto\]/g)).toHaveLength(40);
+    expect(out).toContain('style="--size:144px;--size-sm:112px"');
+    expect(out).toContain('style="--size:45px;--size-sm:45px"');
+    // while another list is being prepared this one dims, and says nothing else
+    expect(out).not.toContain("opacity-60 delay-150");
+    expect(
+      await html(<DayList view={view} collapsed={new Set()} onToggle={() => {}} behind />),
+    ).toContain("opacity-60 delay-150");
+  });
+
   test("a match in play is never hidden behind the button", async () => {
     const { CompetitionSection } = await import("./CompetitionSection");
     const many = Array.from({ length: 6 }, (_, i) => {

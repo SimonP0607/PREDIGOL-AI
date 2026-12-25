@@ -38,9 +38,12 @@ const CHIP =
 
 function Words({ view }: { view: ChipView }) {
   return (
-    <span className="min-w-0 truncate">
-      {t(view.late ? "odds.status.someLate" : "odds.status.upToDate")}
-      <span className="numeric font-medium text-muted-foreground">
+    // one line high: with no room for the age beside the state (a folded phone) the age goes whole, never «hace …» (UX-492)
+    <span className="flex h-5 min-w-0 flex-wrap overflow-hidden leading-5">
+      <span className="max-w-full truncate">
+        {t(view.late ? "odds.status.someLate" : "odds.status.upToDate")}
+      </span>
+      <span className="numeric whitespace-pre font-medium text-muted-foreground">
         {" · "}
         {view.when}
         {/* on a phone it does not fit: one tap away, in the page this opens (lámina C01) */}

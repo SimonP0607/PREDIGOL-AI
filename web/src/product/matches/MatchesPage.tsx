@@ -20,11 +20,11 @@
  */
 import {
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
   useState,
-  type MouseEvent,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -46,16 +46,12 @@ import {
   followSet,
   defaultScope,
   reasonOf,
-  whyOf,
-  type FollowSet,
   type Scope,
 } from "@/product/favorites/follow";
 import { ScopeSwitch, ScopeSwitchSkeleton } from "@/product/favorites/ScopeSwitch";
 import { NextRow } from "@/product/home/TodayBlocks";
-import type { Why } from "@/product/home/why";
-import { CompetitionSection } from "./CompetitionSection";
+import { DayList, type DayListView } from "./DayList";
 import { rowHasPick } from "./rowForecast";
-import { rememberOpened } from "./backToList";
 import type { Category } from "./facets";
 import {
   AppliedFilters,
@@ -164,22 +160,6 @@ function ListSkeleton() {
       ))}
     </Loading>
   );
-}
-
-/** Why a competition is the reader's: a league they follow («Tu liga», or «Sugerida» while they chose none). */
-function competitionWhy(id: number, name: string, follow: FollowSet | null): Why | null {
-  if (!follow || !follow.leagues.has(id)) return null;
-  return whyOf({ kind: "league", names: [name] }, follow.suggested);
-}
-
-/** Why a match is the reader's when its competition is not: a team they follow plays it. */
-function rowWhyOf(follow: FollowSet | null) {
-  return (item: MatchItem): Why | null => {
-    if (!follow) return null;
-    const reason = reasonOf(item.match, follow);
-    if (!reason || (reason.kind !== "team" && reason.kind !== "player")) return null;
-    return whyOf(reason, follow.suggested);
-  };
 }
 
 /** The reader's next matches, from Home's own answer (GET /today): when their day is empty, what comes next. */
@@ -335,7 +315,6 @@ export function MatchesPage() {
   );
   // which list it opens on, and the row that says so, are known with the favourites: both keep their place until then
   const undecided = useHold(reader && favorites.isPending);
-  useGuideScreen("matches", { ready: !matches.isPending && !undecided });
   const allItems = useMemo(() => toItems(rows, followed), [rows, followed]);
   const ownItems = useMemo(
     () => (follow ? allItems.filter((it) => reasonOf(it.match, follow) !== null) : allItems),
@@ -387,6 +366,19 @@ export function MatchesPage() {
     country !== null ||
     category !== null ||
     onlyPick;
+  // The bar, the filters and the counts answer the finger at once; the list, up to a thousand rows, comes right behind (UX-489)
+  const list = useMemo<DayListView>(
+    () => ({
+      groups,
+      follow,
+      limit: filtered ? undefined : GROUP_LIMIT,
+      key: JSON.stringify([view, scope, onlyPick]),
+    }),
+    [groups, follow, filtered, view, scope, onlyPick],
+  );
+  const drawn = useDeferredValue(list);
+  // the guide rests on the list: it comes up once it is drawn
+  useGuideScreen("matches", { ready: !matches.isPending && !undecided && drawn === list });
   const clearFilters = useCallback(() => {
     setDraft("");
     setOnlyPick(false);
@@ -404,13 +396,6 @@ export function MatchesPage() {
     },
     [setDraft, commitQuery],
   );
-
-  // A row opened from here: «‹ Partidos» on the match goes back to this very entry (filters and scroll).
-  const onListClick = useCallback((e: MouseEvent<HTMLDivElement>) => {
-    const target = e.target instanceof Element ? e.target.closest("a[data-fixture-id]") : null;
-    const id = Number(target?.getAttribute("data-fixture-id"));
-    if (Number.isSafeInteger(id) && id > 0) rememberOpened(id);
-  }, []);
 
   const page = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
@@ -491,27 +476,10 @@ export function MatchesPage() {
         />
       </Card>
     );
+  } else if (drawn.groups.length === 0) {
+    body = <ListSkeleton />;
   } else {
-    body = (
-      <div
-        className="space-y-3"
-        data-testid="matches-list"
-        data-guide="matches-list"
-        onClickCapture={onListClick}
-      >
-        {groups.map((g) => (
-          <CompetitionSection
-            key={g.id}
-            group={g}
-            collapsed={collapsed.has(g.id)}
-            onToggle={() => toggle(g.id)}
-            why={competitionWhy(g.id, g.competition.name, follow)}
-            rowWhy={follow && !follow.leagues.has(g.id) ? rowWhyOf(follow) : undefined}
-            limit={filtered ? undefined : GROUP_LIMIT}
-          />
-        ))}
-      </div>
-    );
+    body = <DayList view={drawn} collapsed={collapsed} onToggle={toggle} behind={drawn !== list} />;
   }
 
   // The four facets - a team or a competition, the country, the category, the competition: in a row from 1024 px, in the

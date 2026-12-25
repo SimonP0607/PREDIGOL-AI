@@ -368,6 +368,7 @@ describe("the guides of the screens", () => {
       "home/ResultsBlock.tsx",
       "matches/Filters.tsx",
       "matches/MatchesPage.tsx",
+      "matches/DayList.tsx",
       "live/LivePage.tsx",
       "match/MatchHeader.tsx",
       "match/MatchPage.tsx",

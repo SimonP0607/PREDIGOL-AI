@@ -8,7 +8,10 @@
  * reader's destination and the slowest interaction of opening and closing «Más» on each (what the INP is made of):
  * vitals.json in the test's output folder, the baseline a wave's result is compared with.
  * A third one (UX-488) makes each answer of the API come at a time of its own, as on a phone with a poor signal, and asks that no page
- * moves while it is filled in: with every answer at once, what comes late and pushes the rest is never seen.
+ * moves while it is filled in: with every answer at once, what comes late and pushes the rest is never seen. The last one (UX-489)
+ * fills Partidos with a Saturday's matches and counts what a touch makes the page do: with the dozen of a test day everything is quick,
+ * and a time says as much of what else this machine is doing as of the page, so it is written down and judged only when asked
+ * (E2E_INP_MS, 200 for the «good» line of the web vitals).
  */
 import { expect, test, type Page } from "@playwright/test";
 import { writeFileSync } from "node:fs";
@@ -18,6 +21,7 @@ import { settle } from "./support";
 
 const LCP_MS = Number(process.env["E2E_LCP_MS"] ?? 2500);
 const CLS_MAX = 0.1;
+const INP_MS = Number(process.env["E2E_INP_MS"] ?? Infinity);
 
 test.use({ storageState: statePath("phone") });
 
@@ -122,6 +126,97 @@ test("no page moves while its answers come, each at its own time", async ({ page
     if (cls >= CLS_MAX) moved.push(`${path}: ${cls.toFixed(3)}`);
   }
   expect(moved).toEqual([]);
+});
+
+/** A Saturday: the day's matches repeated up to `total`, in forty times as many competitions. */
+async function fullDay(page: Page, total: number): Promise<void> {
+  await page.route(/\/api\/v1\/matches\?/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { data?: unknown };
+    const rows = (Array.isArray(body.data) ? body.data : []) as Array<{
+      id: number;
+      competition: { id: number };
+    }>;
+    if (rows.length === 0) return route.fulfill({ response });
+    const data = Array.from({ length: total }, (_, i) => {
+      const row = rows[i % rows.length]!;
+      const copy = Math.floor(i / rows.length);
+      const competition = { ...row.competition, id: row.competition.id + (copy % 40) * 100 };
+      return { ...row, id: row.id + copy * 1000, competition };
+    });
+    await route.fulfill({ response, json: { ...body, data } });
+  });
+}
+
+/** Counts the formatters of dates, numbers and plurals the page builds: each costs as much as drawing a row. */
+async function countFormatters(page: Page): Promise<() => Promise<number>> {
+  await page.addInitScript(() => {
+    const made = { count: 0 };
+    (window as unknown as { __made: typeof made }).__made = made;
+    const intl = Intl as unknown as Record<string, new (...args: unknown[]) => object>;
+    for (const name of ["PluralRules", "RelativeTimeFormat", "DateTimeFormat", "NumberFormat"])
+      intl[name] = new Proxy(intl[name]!, {
+        construct(target, args, self) {
+          made.count += 1;
+          return Reflect.construct(target, args, self) as object;
+        },
+      });
+  });
+  return () =>
+    page.evaluate(() => {
+      const made = (window as unknown as { __made: { count: number } }).__made;
+      const { count } = made;
+      made.count = 0;
+      return count;
+    });
+}
+
+test("a full day of matches: a touch builds nothing it already had, and only what is near the screen is drawn", async ({
+  page,
+}, info) => {
+  test.setTimeout(120_000);
+  await observe(page);
+  const formatters = await countFormatters(page);
+  await fullDay(page, 340);
+  await page.goto("/matches");
+  await settle(page);
+  // one for each kind and language, however many rows: it was 1,200
+  expect(await formatters(), "formatters built to open the list").toBeLessThan(60);
+  const phone = await page.context().newCDPSession(page);
+  await phone.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  const chips = page.getByTestId("status-chips").getByRole("button");
+  const touches: Array<[string, () => Promise<void>]> = [
+    ["another state", () => chips.nth(2).tap()],
+    ["every match again", () => chips.nth(0).tap()],
+    ["fold a competition", () => page.locator("[data-competition] button").first().tap()],
+    ["open Filtros", () => page.getByTestId("matches-filters-open").tap()],
+    ["close it", () => page.keyboard.press("Escape")],
+  ];
+  const wrong: string[] = [];
+  for (const [name, touch] of touches) {
+    await page.evaluate(() => {
+      (window as unknown as Vwin).__vitals.inp = 0;
+    });
+    await touch();
+    await page.waitForTimeout(1200);
+    const { inp } = await vitals(page);
+    const built = await formatters();
+    info.annotations.push({ type: "vitals", description: `${name}: ${Math.round(inp)} ms` });
+    if (built > 20) wrong.push(`${name} builds ${built} formatters`);
+    if (inp > INP_MS) wrong.push(`${name} takes ${Math.round(inp)} ms`);
+  }
+  expect(wrong).toEqual([]);
+  const drawn = await page.evaluate(() => {
+    const rows = Array.from(document.querySelectorAll("[data-competition]"), (section) =>
+      section.querySelector('a[href^="/matches/"]'),
+    ).filter((row) => row !== null);
+    return {
+      all: rows.length,
+      now: rows.filter((row) => row.checkVisibility({ contentVisibilityAuto: true })).length,
+    };
+  });
+  expect(drawn.all, "a Saturday's competitions").toBeGreaterThan(40);
+  expect(drawn.now, `drawn, of ${drawn.all}`).toBeLessThan(drawn.all / 4);
 });
 
 test("the vitals of every destination, written down", async ({ page }, info) => {

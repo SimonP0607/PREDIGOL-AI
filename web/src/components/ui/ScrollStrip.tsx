@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type Ref } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { t } from "@/lib/i18n";
-import { scrollCue, useScrollCue, type ScrollCue } from "@/lib/scrollCue";
+import { useScrollCue, type ScrollCue } from "@/lib/scrollCue";
 import { cn } from "@/lib/utils";
 
 const ON =
@@ -65,7 +65,7 @@ export function ScrollStrip({
 }: Props) {
   const strip = useRef<HTMLDivElement | null>(null);
   const [cue, setCue] = useState<ScrollCue>({ start: false, end: false });
-  useScrollCue(strip);
+  useScrollCue(strip, setCue);
 
   const setRef = useCallback(
     (el: HTMLDivElement | null) => {
@@ -79,7 +79,7 @@ export function ScrollStrip({
   useEffect(() => {
     const el = strip.current;
     if (!el) return;
-    const update = () => setCue(scrollCue(el.scrollLeft, el.scrollWidth, el.clientWidth));
+    let frame = 0;
     const reveal = () => {
       const on = el.querySelector<HTMLElement>(ON);
       if (!on || el.scrollWidth <= el.clientWidth + 1) return;
@@ -93,21 +93,14 @@ export function ScrollStrip({
       if (to !== null)
         el.scrollTo({ left: Math.max(0, to), behavior: reduced() ? "auto" : "smooth" });
     };
-    update();
-    reveal();
-    el.addEventListener("scroll", update, { passive: true });
-    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-    resize?.observe(el);
-    for (const child of Array.from(el.children)) resize?.observe(child);
+    // in the next frame, never on the spot (see `useScrollCue`)
+    const soon = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(reveal);
+    };
+    soon();
     // a chip that is turned on (or a list that loads) changes the aria attributes or the children
-    const mutations =
-      typeof MutationObserver === "undefined"
-        ? null
-        : new MutationObserver(() => {
-            for (const child of Array.from(el.children)) resize?.observe(child);
-            update();
-            reveal();
-          });
+    const mutations = typeof MutationObserver === "undefined" ? null : new MutationObserver(soon);
     mutations?.observe(el, {
       childList: true,
       subtree: true,
@@ -115,8 +108,7 @@ export function ScrollStrip({
       attributeFilter: ["aria-pressed", "aria-selected", "aria-checked", "aria-current"],
     });
     return () => {
-      el.removeEventListener("scroll", update);
-      resize?.disconnect();
+      cancelAnimationFrame(frame);
       mutations?.disconnect();
     };
   }, []);

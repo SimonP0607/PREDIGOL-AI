@@ -215,6 +215,27 @@ describe("the card", () => {
     expect(html).not.toMatch(/text-\[0\.[1-6]\d?rem\]/);
   });
 
+  test("a name is its initial and its surname, two parts: on a phone the initial goes when both do not fit (UX-492)", () => {
+    const [first, ...others] = HOME.players;
+    if (!first) throw new Error("no starter to rename");
+    const named = (name: string) =>
+      renderToStaticMarkup(
+        <Pitch
+          home={{ ...HOME, players: [{ ...first, name }, ...others] }}
+          away={AWAY}
+          teams={TEAMS}
+          ratings={new Map()}
+        />,
+      );
+    expect(named("Tomás Hartwell-Besson")).toMatch(
+      /<span class="whitespace-pre">T\. <\/span><span class="[^"]*">Hartwell-Besson<\/span>/,
+    );
+    // one name alone has no initial to lose
+    const single = named("Marquintanos");
+    expect(single).toContain(">Marquintanos</span>");
+    expect(single).not.toContain('<span class="whitespace-pre">M');
+  });
+
   test("each side's formation is told outside the drawing, where it covers nobody (UX-436)", () => {
     const html = renderToStaticMarkup(
       <Pitch home={HOME} away={AWAY} teams={TEAMS} ratings={new Map()} />,
