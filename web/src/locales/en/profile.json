@@ -13,6 +13,7 @@
   "detect": "Use this device's ({zone})",
   "currentTime": "Current time in your zone: {time}",
   "searchZone": "Search a zone (e.g. Madrid, Bogota)",
+  "searchZoneHint": "City or country",
   "security": "Security",
   "changePassword": "Change password",
   "currentPassword": "Current password",

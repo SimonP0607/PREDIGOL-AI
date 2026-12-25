@@ -288,7 +288,7 @@ export function PlayersHub({
             autoComplete="off"
             enterKeyHint="search"
             onChange={(e) => setQ(e.target.value)}
-            placeholder={t("playershub.search")}
+            placeholder={t("playershub.searchHint")}
             data-testid="hub-search"
             className={cn(fieldVariants(), "pl-11")}
           />

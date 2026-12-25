@@ -1505,15 +1505,15 @@
       "rumor": "Rumores",
       "outdated": "Desactualizadas"
     },
-    "rumorNote": "Solo las dicen agregadores, redes sociales o sitios sin clasificar: no las tomes como un hecho.",
+    "rumorNote": "Solo las dicen redes sociales, fuentes que han fallado antes o sitios sin contrastar: no las tomes como un hecho.",
     "status": {
       "CONFIRMED": {
         "label": "Confirmado",
-        "help": "Lo dice una fuente oficial con fecha, la alineación confirmada o dos medios independientes."
+        "help": "Lo dice una fuente oficial con fecha, la alineación o la convocatoria oficial del partido, o dos medios independientes."
       },
       "PROBABLE": {
         "label": "Probable",
-        "help": "Lo dice un medio o un periodista; falta una segunda fuente que lo confirme."
+        "help": "Lo cuenta una fuente que no ha fallado en lo que hemos podido comprobar; falta que se confirme."
       },
       "CONTRADICTORY": {
         "label": "Contradictorio",
@@ -1521,11 +1521,11 @@
       },
       "RUMOR": {
         "label": "Rumor",
-        "help": "Solo lo dicen agregadores, redes sociales o sitios sin clasificar. No lo tomes como un hecho."
+        "help": "Solo lo dicen redes sociales, fuentes que han fallado antes o sitios sin contrastar. No lo tomes como un hecho."
       },
       "OUTDATED": {
         "label": "Desactualizado",
-        "help": "Una noticia más reciente lo superó o es demasiado antigua para este partido."
+        "help": "Una noticia más reciente lo superó, es demasiado antigua para este partido o el jugador sí está convocado."
       }
     },
     "relevance": {

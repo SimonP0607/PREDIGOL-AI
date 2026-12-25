@@ -276,7 +276,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder={t("profiles.teams.search")}
+          placeholder={t("profiles.teams.searchHint")}
           data-testid="teams-search"
           className={cn(fieldVariants(), "pl-11")}
         />

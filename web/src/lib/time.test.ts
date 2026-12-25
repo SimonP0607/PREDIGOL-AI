@@ -12,6 +12,7 @@ import {
   dayKey,
   formatDateTime,
   formatKickoff,
+  formatKickoffInside,
   formatTime,
   hourCycle,
   isValidTimeZone,
@@ -112,6 +113,21 @@ describe("days and labels", () => {
     expect(formatKickoff("2026-10-03T18:00:00Z", "Europe/Madrid", now)).toBe("Hoy 20:00");
     setLocale("en");
     expect(formatKickoff("2026-10-04T18:00:00Z", "Europe/Madrid", now)).toBe("Tomorrow 20:00");
+  });
+
+  test("inside a sentence the day is no name: «Cuota de hoy 20:00» (UX-479)", () => {
+    const now = Date.parse("2026-10-03T12:00:00Z");
+    const at = (iso: string) => formatKickoffInside(iso, "Europe/Madrid", now);
+    setLocale("es");
+    expect(at("2026-10-03T18:00:00Z")).toBe("hoy 20:00");
+    expect(at("2026-10-02T18:00:00Z")).toBe("ayer 20:00");
+    expect(at("2026-09-30T18:00:00Z")).toBe(
+      formatKickoff("2026-09-30T18:00:00Z", "Europe/Madrid", now),
+    );
+    setLocale("en");
+    expect(at("2026-10-04T18:00:00Z")).toBe("tomorrow 20:00");
+    // a day of the week keeps the capital English gives it
+    expect(at("2026-09-30T18:00:00Z")).toMatch(/^[A-Z]/);
   });
 
   test("zone names are validated", () => {

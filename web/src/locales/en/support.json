@@ -4,7 +4,7 @@
     "title": "Help",
     "subtitle": "Quick answers, the glossary and how to write to us.",
     "searchLabel": "Search help",
-    "searchPlaceholder": "A word: pick, renew, password…",
+    "searchPlaceholder": "For example: renew",
     "clear": "Clear the search",
     "noResults": "Nothing matches “{q}”. Try another word or write to us.",
     "results_one": "{count} answer",

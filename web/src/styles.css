@@ -264,6 +264,12 @@
     letter-spacing: -0.015em;
   }
 
+  /* the browser's own boxes and dots: on a dark page they come out blue (UX-481) */
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--primary);
+  }
+
   ::-webkit-scrollbar {
     width: 10px;
     height: 10px;

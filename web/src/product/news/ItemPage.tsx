@@ -25,6 +25,7 @@ import {
   isOfficial,
   itemOf,
   itemPath,
+  confirmedByList,
   officialCount,
   relatedOf,
   timelineOf,
@@ -152,7 +153,9 @@ function Levels({ item }: { item: NewsItem }) {
           {t("newsitem.level.basis", { count })}{" "}
           {official > 0
             ? t("newsitem.level.official", { count: official })
-            : t("newsitem.level.noOfficial")}{" "}
+            : confirmedByList(item)
+              ? null
+              : t("newsitem.level.noOfficial")}{" "}
           {t("newsitem.level.rule")}
         </p>
       </div>

@@ -82,6 +82,16 @@ export function ResultBadge({
   );
 }
 
+/** Sheet L05: a parlay's seal carries the icon of its result, as a leg's does; one in play has none, its outline says it. */
+const PARLAY_ICON: Partial<Record<ParlayStatus, LucideIcon>> = {
+  BUILDING: Hourglass,
+  READY: Hourglass,
+  WON: Check,
+  PARTIAL_VOID: Check,
+  LOST: X,
+  VOID: Ban,
+};
+
 export function ParlayStatusBadge({
   status,
   className,
@@ -89,12 +99,14 @@ export function ParlayStatusBadge({
   status: ParlayStatus;
   className?: string | undefined;
 }) {
+  const Icon = PARLAY_ICON[status];
   return (
     <span
       data-testid="parlay-status"
       data-status={status}
       className={cn(BADGE, TONE[parlayTone(status)], className)}
     >
+      {Icon ? <Icon aria-hidden className="h-3.5 w-3.5 shrink-0" /> : null}
       {t(`records.parlayStatus.${status}`)}
     </span>
   );

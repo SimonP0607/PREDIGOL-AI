@@ -236,7 +236,7 @@
   },
   "compare": {
     "toggle": "Compare bookmakers",
-    "toggleLabel": "Compare bookmakers: {match}",
+    "toggleLabel": "Compare bookmakers' prices: {match}",
     "title": "Every bookmaker",
     "help": "Margin: what each bookmaker charges on this line.",
     "margin": "Margin",

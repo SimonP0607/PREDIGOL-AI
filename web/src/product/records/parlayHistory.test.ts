@@ -47,8 +47,8 @@ describe("the parlays' history", () => {
     ]);
   });
 
-  test("the legs: a half loss is lost, a push is not, pending is still to play", () => {
-    expect(legTally(list[0]!)).toEqual({ won: 1, lost: 0, open: 2, total: 3 });
-    expect(legTally(list[2]!)).toEqual({ won: 2, lost: 2, open: 0, total: 4 });
+  test("the legs: a half loss is lost, a push is given back, pending is still to play", () => {
+    expect(legTally(list[0]!)).toEqual({ won: 1, lost: 0, back: 0, open: 2, total: 3 });
+    expect(legTally(list[2]!)).toEqual({ won: 1, lost: 2, back: 1, open: 0, total: 4 });
   });
 });

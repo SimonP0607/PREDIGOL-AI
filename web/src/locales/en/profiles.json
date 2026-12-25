@@ -71,6 +71,7 @@
     "title": "Teams",
     "subtitle": "Your teams, any club or national team and the competitions PrediGol follows.",
     "search": "Search a club or a national team",
+    "searchHint": "Club or national team",
     "results": "Results",
     "none": "No teams for “{q}”.",
     "mine": "Your teams",

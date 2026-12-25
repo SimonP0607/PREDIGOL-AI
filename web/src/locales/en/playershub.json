@@ -16,6 +16,7 @@
     "nationalityAll": "All"
   },
   "search": "Search for a player by name",
+  "searchHint": "A player's name",
   "results": "Players found",
   "none": "No players for «{q}».",
   "noneFiltered": "No player with those filters.",
