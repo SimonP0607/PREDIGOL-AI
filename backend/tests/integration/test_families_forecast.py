@@ -183,6 +183,47 @@ def test_the_page_of_the_forecast_of_a_match_sees_none_of_it_and_the_preview_has
         assert answer.data is None or (answer.data.families is None and not answer.data.forecast.data)
 
 
+HALVED_SQL = (
+    "INSERT INTO models.match_forecasts (version, known_at, fixture_id, family, market_key, selection, line, model_name, model_version_id, "
+    "data_cutoff_ts, p_model, p, p_push, calibration, basis, input_hash, code_version) "
+    "SELECT version, %s, fixture_id, family, market_key, selection, line, model_name, model_version_id, data_cutoff_ts, p_model / 2, p / 2, "
+    "p_push, calibration, basis, input_hash, code_version FROM models.match_forecasts WHERE fixture_id = %s AND market_key = %s")
+"""IA-557: the set of a double chance as it was stored until 25-dic-2026 - each outcome at half its value - written at a later moment."""
+
+
+def test_a_double_chance_is_stored_whole_and_one_stored_at_half_is_shown_as_it_was_stated_ia557(db: psycopg.Connection[Any], w: World) -> None:
+    catalogue(db, (*CATALOGUE, ("DC_1H", 3, False), ("CORNERS_DC", 3, False)))
+    played(w)
+    fid = upcoming(w)
+    run(db, [fid])
+    rows = stored(db, fid)
+    stated: dict[str, dict[str, float]] = {}
+    for key, result in (("DC_1H", "1X2_1H"), ("CORNERS_DC", "CORNERS_1X2")):
+        dc = {str(r[2]): float(r[3]) for r in rows if r[0] == key}
+        three = {str(r[2]): float(r[3]) for r in rows if r[0] == result}
+        assert sum(dc.values()) == pytest.approx(2.0, abs=1e-5), "two outcomes of three, three times: it adds up to two, never to one"
+        assert dc == pytest.approx({"1X": three["Home"] + three["Draw"], "12": three["Home"] + three["Away"],
+                                    "X2": three["Draw"] + three["Away"]}, abs=3e-6)
+        stated[key] = dc
+
+    def shown(at: datetime) -> dict[str, tuple[float, float]]:
+        body = page.match_forecast(db, fid, preview=True, at=at).data
+        assert body is not None and body.families is not None
+        line = next(m for m in body.families.data if m.market == "CORNERS_DC").lines[0]
+        return {o.selection: (float(o.probability), float(o.fair_odds or 0)) for o in line.outcomes}
+
+    whole = shown(AT + timedelta(minutes=30))
+    assert {k: v[0] for k, v in whole.items()} == pytest.approx(stated["CORNERS_DC"])
+    # the same set as it was stored before the fix, an hour later: the newest of the market, each outcome at half its value
+    db.execute(HALVED_SQL, (AT + timedelta(hours=1), fid, "CORNERS_DC"))
+    newest = db.execute("SELECT sum(p) FROM models.match_forecasts WHERE fixture_id = %s AND market_key = 'CORNERS_DC' AND known_at = %s",
+                        (fid, AT + timedelta(hours=1))).fetchone()
+    assert newest is not None and float(newest[0]) == pytest.approx(1.0, abs=1e-5), "what the table holds of before stays as it was written"
+    before = shown(AT + timedelta(hours=2))
+    assert {k: v[0] for k, v in before.items()} == pytest.approx(stated["CORNERS_DC"], abs=3e-6), "and it is shown as it was stated"
+    assert all(abs(odds - 1 / p) <= 0.005 for p, odds in before.values()), "with the fair odds of what was stated"
+
+
 def test_the_route_gives_the_families_to_the_admin_preview_and_to_nobody_else(
         db: psycopg.Connection[Any], w: World, monkeypatch: pytest.MonkeyPatch) -> None:
     catalogue(db)

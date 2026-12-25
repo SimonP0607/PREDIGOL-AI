@@ -58,6 +58,7 @@ from fbi.api.services.family_rules import FAMILIES, rule_of
 from fbi.api.switches import user_switch
 from fbi.core.clock import now
 from fbi.core.decision_versions import DECISION_CORE
+from fbi.market import coherence
 from fbi.outcomecal import store as outcome_store
 from fbi.outcomecal.store import Stored
 
@@ -431,12 +432,33 @@ def _why_none(fixture: dict[str, Any]) -> tuple[str, str]:
     return "no_forecast_yet", "PrediGol has no forecast for this match yet."
 
 
+def whole_double_chances(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """IA-557: the double chances of the families as they were STATED (pure). Until 25 Dec 2026 the three outcomes of a double chance were
+    stored scaled to add up to one - each at half its value (``fbi.market.coherence``) - and the forecast table is append-only: the preview
+    of a match of before shows what was said before the scaling, twice what its rows say, and its fair odds from that. A set written
+    since adds up to two and is shown as it is."""
+    sets: dict[tuple[str, Decimal], list[dict[str, Any]]] = {}
+    for r in rows:
+        if coherence.is_double_chance(str(r["market_key"])):
+            sets.setdefault((str(r["market_key"]), Decimal(r["line"])), []).append(r)
+    stated: dict[int, dict[str, Any]] = {}
+    for rs in sets.values():
+        for column in ("p", "p_model"):
+            if any(r.get(column) is None for r in rs):
+                continue
+            whole = coherence.double_chance_whole({str(r["selection"]): float(r[column]) for r in rs})
+            for r in rs:
+                if whole[str(r["selection"])] != float(r[column]):
+                    stated.setdefault(id(r), dict(r))[column] = Decimal(str(round(whole[str(r["selection"])], 6)))
+    return [stated.get(id(r), r) for r in rows]
+
+
 def _families(conn: Conn, fixture_id: int, at: datetime, *, preview: bool = True) -> Section[list[FamilyMarket]]:
     """What the families forecast for the match, by family and market, each line with the probability of every outcome. The same rule as the
     forecast: the newest set of each market and line known by ``at``. For the preview, the model's own number, uncalibrated, with no interval;
     the fair odds are 1 / probability, which only the preview shows. For a reader (IA-479), only the signed lines, calibrated
     (``signed_family_sets``): no model, no fair odds."""
-    rows = fetch_all(conn, FORECAST_SQL, {"f": fixture_id, "version": FAMILY_VERSION, "at": at})
+    rows = whole_double_chances(fetch_all(conn, FORECAST_SQL, {"f": fixture_id, "version": FAMILY_VERSION, "at": at}))
     if rows and not preview:
         rows = signed_family_sets(rows, counts=_count_champions(conn, at), outcomes=_family_champions(conn, at))
         if not rows:
