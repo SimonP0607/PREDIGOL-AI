@@ -152,31 +152,64 @@ describe("when the page speaks", () => {
     expect(html).toContain("wa.me/573016355952");
   });
 
-  test("open: how to pay, then the form with the amount already filled", async () => {
+  test("open: three steps - how to pay, telling us and the check by hand (sheet U07)", async () => {
     setLocale("es");
-    const html = await routed(<PaymentRequestBody state="none" data={view()} />);
+    const html = await routed(<PaymentRequestBody state="expiring" data={view()} />);
     expect(html).toContain('data-testid="pay-open"');
+    expect(html).toContain(">Renovar</h2>");
+    expect(html).toContain("Paga por Nequi o con la llave Bre-B");
     expect(html).toContain("Titular de Prueba");
     expect(html).toContain("@predigol-prueba");
     expect(html).toContain('data-testid="pay-qr"');
     expect(html).toContain("/api/v1/me/payment-request/qr");
     expect(html).toContain("150.000 COP");
+    expect(html).toContain("Avísanos del pago");
+    expect(html).toContain("Lo verificamos a mano");
+    // the form waits behind its button
+    expect(html).toContain('data-testid="pay-tell-open"');
+    expect(html).not.toContain('data-testid="pay-form"');
+  });
+
+  test("the form, once asked for, with the amount already filled", async () => {
+    setLocale("es");
+    const html = await routed(<PaymentRequestBody state="none" data={view()} formOpen />);
+    expect(html).toContain(">Solicitar acceso</h2>");
     expect(html).toContain('data-testid="pay-form"');
     expect(html).toContain('value="150000"');
+    expect(html).not.toContain('data-testid="pay-tell-open"');
+  });
+
+  test("with only the key, or only the QR, there is nothing to choose and nothing missing is drawn", async () => {
+    setLocale("es");
+    const key = await routed(
+      <PaymentRequestBody
+        state="none"
+        data={view({ pay: { holder: "Titular", breb_key: "@llave", has_qr: false } })}
+      />,
+    );
+    expect(key).toContain("Paga con la llave Bre-B");
+    expect(key).not.toContain("pay-way");
+    expect(key).not.toContain("pay-qr");
+    const qr = await routed(
+      <PaymentRequestBody
+        state="none"
+        data={view({ pay: { holder: "Titular", breb_key: null, has_qr: true } })}
+      />,
+    );
+    expect(qr).toContain("Paga con el QR de Nequi");
+    expect(qr).toContain('data-testid="pay-qr"');
+    expect(qr).not.toContain('data-testid="pay-key"');
   });
 
   test("its titles go right under the page's own, in every state (UX-470)", async () => {
     setLocale("es");
-    const states = [
-      view(),
-      view({ available: false, locks: ["terms_draft"], pay: null }),
-      view({ open: request(), requests: [request()] }),
-    ];
-    for (const data of states) {
-      const html = await routed(<PaymentRequestBody state="none" data={data} />);
-      expect(html).toContain("<h2");
-      expect(html).not.toMatch(/<h[13-6]/);
-    }
+    const levels = (html: string) => [...html.matchAll(/<h(\d)/g)].map((m) => m[1]);
+    const of = (data: MyPaymentRequests) => routed(<PaymentRequestBody state="none" data={data} />);
+    expect(levels(await of(view()))).toEqual(["2", "3", "3", "3"]);
+    expect(levels(await of(view({ available: false, locks: ["terms_draft"], pay: null })))).toEqual(
+      ["2"],
+    );
+    expect(levels(await of(view({ open: request(), requests: [request()] })))).toEqual(["2"]);
   });
 
   test("a member with cover running sees nothing to pay", async () => {
@@ -219,7 +252,7 @@ describe("when the page speaks", () => {
     expect(html).toContain('data-testid="pay-outcome"');
     expect(html).toContain('data-kind="rejected"');
     expect(html).toContain("todavía no vemos el dinero");
-    expect(html).toContain('data-testid="pay-form"');
+    expect(html).toContain('data-testid="pay-tell-open"');
   });
 
   test("an annulled approval is told as such", () => {
@@ -235,15 +268,27 @@ describe("both languages", () => {
     const keys = [
       "closedTitle",
       "closedBody",
-      "howTitle",
-      "amountToPay",
-      "holder",
-      "key",
+      "renewTitle",
+      "requestTitle",
+      "means",
+      "step1Both",
+      "step1Qr",
+      "step1Key",
+      "tabQr",
+      "tabKey",
+      "scan",
+      "rowKey",
+      "rowHolder",
+      "rowValue",
+      "step2",
+      "step2Help",
+      "step2Open",
+      "step3",
+      "step3Help",
       "copy",
       "copied",
       "qrAlt",
       "saveQr",
-      "afterPaying",
       "formTitle",
       "fieldAmount",
       "fieldDate",

@@ -1,106 +1,194 @@
 /**
- * The profile's Membership block (plan UX, A8): the state now in one sentence with its date, the days left, the plan
- * (its price and trial, UX-004), how to renew, and the periods with their payments (amount, currency, method). Read from /me/membership, which no gate
- * closes: a limited reader sees here why, and how to come back.
+ * The profile's Membership (plan UX, A8; sheet U07): the gold card with the state now in one sentence, its date, how much of it has
+ * gone by and what a month costs; how to renew, step by step; the discounts; the payments before; the plan; and whom to ask. Read
+ * from /me/membership, which no gate closes: a limited reader sees here why, and how to come back.
  */
 import { useQuery } from "@tanstack/react-query";
+import { BadgeCheck, CalendarClock } from "lucide-react";
 import { v1 } from "@/lib/api/v1/client";
-import type { MyPeriod } from "@/lib/api/v1/types_membership";
+import type { MembershipSummary, MyMembership, MyPeriod } from "@/lib/api/v1/types_membership";
 import { t } from "@/lib/i18n";
 import { formatDateYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { ErrorState, SkeletonCards } from "@/product/shared/States";
+import { Card, ErrorState, SkeletonCards } from "@/product/shared/States";
+import { coverNow, graceDays } from "./cover";
 import { membershipLine, priceText, showsDaysLeft } from "./membership";
 import { MembershipDiscounts } from "./MembershipDiscounts";
 import { MembershipPlan } from "./MembershipPlan";
 import { PaymentRequestPanel } from "./PaymentRequestPanel";
+import { Part, Row } from "./pieces";
 import { RenewOptions } from "./RenewOptions";
 
 function amountOf(p: MyPeriod): string | null {
   return p.amount && p.currency ? priceText({ amount: p.amount, currency: p.currency }) : null;
 }
 
-export function MembershipCard() {
-  const q = useQuery({ queryKey: ["v1", "me", "membership"], queryFn: v1.myMembership });
-  if (q.isPending) return <SkeletonCards count={1} />;
-  if (q.isError) {
-    return (
-      <div className="rounded-md border border-border" data-testid="membership-error">
-        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
-      </div>
-    );
-  }
-  const { membership: m, periods, renew, enforced, plan, discounts } = q.data;
+/** What the membership is: a month that is paid or a courtesy. A trial says so in its state; an account without a period has none. */
+function kindText(m: MembershipSummary): string | null {
+  if (m.kind === "paid") return t("profile.membership.monthly");
+  return m.kind === "courtesy" ? t("profile.membership.period.courtesy") : null;
+}
+
+/** The gold card: where the membership is today. */
+export function StateCard({ view, now }: { view: MyMembership; now?: number }) {
+  const { membership: m, periods, enforced, plan, discounts } = view;
   if (!m) return null;
-  const ended = m.state === "expired" || m.state === "grace" || m.state === "suspended";
+  const quiet = m.state === "active" || m.state === "renewed" || m.state === "trial";
+  const cover = coverNow(m, periods, now);
+  const grace = graceDays(m);
+  const kind = kindText(m);
+  const prices = discounts.offer?.prices.length ? discounts.offer.prices : plan.prices;
   return (
-    <div className="space-y-3" data-testid="membership-card" data-state={m.state}>
-      <div className="flex flex-wrap items-center gap-2">
+    <Card premium className="space-y-3 p-4" data-testid="membership-now">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span
           className={cn(
-            "rounded-full border px-2 py-0.5 text-micro font-bold",
-            ended
-              ? "border-gold/45 bg-gold-soft text-gold-strong"
-              : "border-positive/40 text-positive",
+            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+            quiet
+              ? "border-positive/40 bg-positive-soft text-positive"
+              : "border-warning/40 bg-warning-soft text-warning",
           )}
           data-testid="membership-state"
         >
+          <CalendarClock aria-hidden className="h-3.5 w-3.5" />
           {t(`profile.membership.state.${m.state}`)}
         </span>
-        <span className="text-sm" data-testid="membership-line">
-          {membershipLine(m)}
-        </span>
+        {kind ? <span className="text-xs text-muted-foreground">{kind}</span> : null}
       </div>
-      {showsDaysLeft(m) ? (
-        <p className="text-xs text-muted-foreground" data-testid="membership-days-left">
-          {t("profile.membership.daysLeft", { count: m.days_left ?? 0 })}
-        </p>
-      ) : null}
-      {m.will_not_renew ? (
-        <p className="text-xs text-muted-foreground">{t("profile.membership.willNotRenew")}</p>
-      ) : null}
-      {!enforced && m.state === "expired" ? (
-        <p className="text-xs text-muted-foreground">{t("profile.membership.notEnforced")}</p>
-      ) : null}
-      <MembershipPlan plan={plan} />
-      <MembershipDiscounts discounts={discounts} />
-      <PaymentRequestPanel state={m.state} />
-      {m.state !== "none" ? (
-        <div className="space-y-2 rounded-md border border-border p-3">
-          <h2 className="text-sm font-semibold">{t("profile.membership.howToRenew")}</h2>
-          <p className="text-xs text-muted-foreground">{t("profile.membership.renewHelp")}</p>
-          <RenewOptions contact={renew} />
+      <div className="space-y-1">
+        <h2
+          className="text-balance text-lg font-semibold leading-snug"
+          data-testid="membership-line"
+        >
+          {membershipLine(m)}
+        </h2>
+        {showsDaysLeft(m) ? (
+          <p className="text-sm text-foreground-soft">
+            <span data-testid="membership-days-left">
+              {t("profile.membership.daysLeft", { count: m.days_left ?? 0 })}
+            </span>
+            {m.state === "expiring" && enforced && grace
+              ? ` ${t("profile.membership.graceNote", { days: grace })}`
+              : ""}
+          </p>
+        ) : null}
+        {m.will_not_renew ? (
+          <p className="text-sm text-muted-foreground">{t("profile.membership.willNotRenew")}</p>
+        ) : null}
+        {!enforced && m.state === "expired" ? (
+          <p className="text-sm text-muted-foreground">{t("profile.membership.notEnforced")}</p>
+        ) : null}
+      </div>
+      {cover ? (
+        // the two dates say it in words: the bar is the same thing drawn
+        <div className="space-y-1.5" data-testid="membership-cover">
+          <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-black/30">
+            <div className="h-full rounded-full bg-gold" style={{ width: `${cover.gone}%` }} />
+          </div>
+          <p className="numeric flex justify-between gap-3 text-xs text-muted-foreground">
+            <span>{formatDateYear(cover.from)}</span>
+            <span>{formatDateYear(cover.to)}</span>
+          </p>
         </div>
       ) : null}
-      {periods.length ? (
-        <div className="space-y-1.5">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-subtle-foreground">
-            {t("profile.membership.history")}
-          </h2>
-          <ul className="space-y-1 text-xs" data-testid="membership-periods">
-            {periods.map((p) => (
-              <li key={`${p.kind}-${p.starts_at}`} className="flex flex-wrap gap-x-2">
-                <span className="font-medium">{t(`profile.membership.period.${p.kind}`)}</span>
-                <span className="numeric text-muted-foreground">
-                  {t("profile.membership.range", {
-                    from: formatDateYear(p.starts_at),
-                    to: formatDateYear(p.ends_at),
-                  })}
+      {prices.length ? (
+        <dl className="border-t border-gold/20 pt-1">
+          <Row label={t("profile.membership.value")}>
+            <span className="numeric font-display font-bold" data-testid="membership-value">
+              {prices.map(priceText).join(` ${t("profile.membership.plan.or")} `)}
+            </span>
+            {discounts.offer ? (
+              <span className="block text-xs text-positive">
+                {t("profile.membership.discount.carried", { percent: discounts.offer.percent })}
+              </span>
+            ) : null}
+          </Row>
+        </dl>
+      ) : null}
+    </Card>
+  );
+}
+
+/** What was paid, newest first, with the trial and the courtesies among them: every stretch the account has had. */
+export function PastPayments({ periods }: { periods: readonly MyPeriod[] }) {
+  if (!periods.length) return null;
+  const paid = periods.some((p) => p.kind === "paid");
+  return (
+    <Part title={paid ? t("profile.membership.payments") : t("profile.membership.history")}>
+      <Card as="div" className="px-4 py-1">
+        <ul className="divide-y divide-border" data-testid="membership-periods">
+          {periods.map((p) => {
+            const amount = amountOf(p);
+            const how = [
+              p.kind === "paid" ? null : t(`profile.membership.period.${p.kind}`),
+              p.method ? t(`profile.membership.methods.${p.method}`) : null,
+              amount,
+              p.discount_percent
+                ? t("profile.membership.discount.carried", { percent: p.discount_percent })
+                : null,
+            ].filter(Boolean);
+            return (
+              <li
+                key={`${p.kind}-${p.starts_at}`}
+                className="flex items-start justify-between gap-3 py-3"
+              >
+                <span className="min-w-0 flex-1 space-y-0.5">
+                  <span className="numeric block text-sm font-semibold">
+                    {t("profile.membership.range", {
+                      from: formatDateYear(p.starts_at),
+                      to: formatDateYear(p.ends_at),
+                    })}
+                  </span>
+                  {how.length ? (
+                    <span className="numeric block text-xs text-muted-foreground">
+                      {how.join(" · ")}
+                    </span>
+                  ) : null}
                 </span>
-                {amountOf(p) ? (
-                  <span className="numeric text-muted-foreground">
-                    · {amountOf(p)}
-                    {p.method ? ` (${t(`profile.membership.methods.${p.method}`)})` : ""}
-                    {p.discount_percent
-                      ? ` · ${t("profile.membership.discount.carried", { percent: p.discount_percent })}`
-                      : ""}
+                {p.kind === "paid" ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-positive-soft px-2 py-0.5 text-xs font-semibold text-positive">
+                    <BadgeCheck aria-hidden className="h-3.5 w-3.5" />
+                    {t("profile.membership.verified")}
                   </span>
                 ) : null}
               </li>
-            ))}
-          </ul>
-        </div>
+            );
+          })}
+        </ul>
+      </Card>
+    </Part>
+  );
+}
+
+export function MembershipView({ view }: { view: MyMembership }) {
+  const m = view.membership;
+  if (!m) return null;
+  return (
+    <div className="space-y-6" data-testid="membership-card" data-state={m.state}>
+      <StateCard view={view} />
+      <PaymentRequestPanel state={m.state} />
+      <MembershipDiscounts discounts={view.discounts} />
+      <PastPayments periods={view.periods} />
+      <MembershipPlan plan={view.plan} member={m.kind === "paid"} />
+      {m.state !== "none" ? (
+        <Part title={t("profile.membership.doubts")}>
+          <p className="text-sm text-muted-foreground">{t("profile.membership.renewHelp")}</p>
+          <RenewOptions contact={view.renew} />
+        </Part>
       ) : null}
     </div>
   );
+}
+
+export function MembershipCard() {
+  const q = useQuery({ queryKey: ["v1", "me", "membership"], queryFn: v1.myMembership });
+  if (q.isPending) return <SkeletonCards count={2} />;
+  if (q.isError) {
+    return (
+      <Card data-testid="membership-error">
+        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+      </Card>
+    );
+  }
+  return <MembershipView view={q.data} />;
 }
