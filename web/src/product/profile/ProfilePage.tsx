@@ -110,7 +110,7 @@ function TimeZonePicker() {
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder={t("profile.searchZone")}
+        placeholder={t("profile.searchZoneHint")}
         aria-label={t("profile.searchZone")}
         data-testid="timezone-search"
         className={fieldVariants({ size: "sm" })}

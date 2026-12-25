@@ -273,6 +273,17 @@ export function formatKickoff(
   return `${day} ${formatTime(d, tz)}`;
 }
 
+/** The same inside a sentence: «Cuota de hoy 9:31», where «Hoy» is no name (UX-479). A date is left as its language writes it. */
+export function formatKickoffInside(
+  value: string | null | undefined,
+  tz: string = zone,
+  now: number = Date.now(),
+): string {
+  const text = formatKickoff(value, tz, now);
+  const d = guard(value);
+  return d && relativeDay(d, tz, now) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
+}
+
 /** "hace 5 min" / "en 3 h" / "5 min ago" in the reader's language. */
 export function formatRelative(
   value: string | number | Date | null | undefined,

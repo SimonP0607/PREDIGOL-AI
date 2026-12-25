@@ -85,13 +85,16 @@ export function LegProgress({ parlay }: { parlay: UserParlay }) {
   );
 }
 
-/** Under a lost parlay: how many legs it got right, and why one is enough to lose it. */
+/**
+ * Under a lost parlay: how many legs it missed, and why one is enough to lose it. Not how many it got right: one leg lost and two
+ * still to play read «Acertó 0 de 3», and a returned leg counted as right (UX-479).
+ */
 export function LostNote({ parlay }: { parlay: UserParlay }) {
   if (parlay.status !== "LOST") return null;
   const tally = legTally(parlay);
   return (
     <p className="text-caption text-muted-foreground" data-testid="my-parlay-lost-note">
-      {t("records.mine.parlays.lostNote", { won: tally.won, total: tally.total })}
+      {t("records.mine.parlays.lostNote", { lost: tally.lost, total: tally.total })}
     </p>
   );
 }

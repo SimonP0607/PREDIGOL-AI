@@ -4,7 +4,7 @@
     "title": "Ayuda",
     "subtitle": "Respuestas rápidas, el glosario y cómo escribirnos.",
     "searchLabel": "Busca en la ayuda",
-    "searchPlaceholder": "Una palabra: pick, renovar, contraseña…",
+    "searchPlaceholder": "Por ejemplo: renovar",
     "clear": "Borrar la búsqueda",
     "noResults": "Nada coincide con «{q}». Prueba otra palabra o escríbenos.",
     "results_one": "{count} respuesta",

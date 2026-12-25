@@ -21,6 +21,7 @@ import {
   formatDateLong,
   formatDateYear,
   formatKickoff,
+  formatKickoffInside,
   formatRelative,
   relativeDay,
   todayKey,
@@ -111,7 +112,10 @@ function GroupCard({
   return (
     // Compact, two by two on a phone (sheet K06): the record large, the hit rate and the return on one line, the pending
     // ones under it; the sample's words stay, smaller.
-    <Card className={cn("flex min-w-0 flex-col p-3.5", ours && "border-gold/45")} as="article">
+    <Card
+      className={cn("@container flex min-w-0 flex-col p-3.5", ours && "border-gold/45")}
+      as="article"
+    >
       <h3
         className={cn(
           "font-display text-sm font-semibold leading-snug",
@@ -140,15 +144,24 @@ function GroupCard({
           {fmtSignedPct(roi, 1)}
         </span>
       </p>
-      <p className="mt-0.5 text-caption text-muted-foreground">
-        <span data-testid={`history-${name}-total`} className="numeric">
-          {fmtInt(group.total)}
+      {/* one line where both fit; on a phone the pending ones on a line of their own, as K06 draws them, with no dot left alone */}
+      <p className="mt-0.5 flex flex-wrap gap-x-1 text-caption text-muted-foreground">
+        <span className="whitespace-nowrap">
+          <span data-testid={`history-${name}-total`} className="numeric">
+            {fmtInt(group.total)}
+          </span>{" "}
+          {t(`records.mine.results.${name.endsWith("parlays") ? "totalParlays" : "totalWord"}`, {
+            count: group.total,
+          })}
         </span>{" "}
-        {t("records.mine.results.totalWord", { count: group.total })}
-        {" · "}
-        {group.pending > 0
-          ? t("records.mine.results.pendingCount", { count: group.pending })
-          : t("records.mine.results.nonePending")}
+        <span className="whitespace-nowrap @max-[11rem]:w-full">
+          <span aria-hidden className="@max-[11rem]:hidden">
+            ·{" "}
+          </span>
+          {group.pending > 0
+            ? t("records.mine.results.pendingCount", { count: group.pending })
+            : t("records.mine.results.nonePending")}
+        </span>
       </p>
       {group.profit_units === null ? null : (
         // on a line of its own: after the count it left «31 picks · Sin pendientes ·» with its dot alone (UX-478)
@@ -708,7 +721,7 @@ function UserParlayCard({ parlay }: { parlay: UserParlay }) {
                     data-testid="parlay-leg-odds-at"
                   >
                     {t("records.mine.parlays.oddsAt", {
-                      when: formatKickoff(leg.odds_captured_at),
+                      when: formatKickoffInside(leg.odds_captured_at),
                     })}
                   </div>
                 ) : null}

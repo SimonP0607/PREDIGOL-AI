@@ -71,6 +71,7 @@
     "title": "Equipos",
     "subtitle": "Tus equipos, cualquier club o selección y las competiciones que sigue PrediGol.",
     "search": "Busca un club o una selección",
+    "searchHint": "Club o selección",
     "results": "Resultados",
     "none": "Sin equipos para «{q}».",
     "mine": "Tus equipos",

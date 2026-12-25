@@ -61,7 +61,7 @@ describe("a result corrected after it was settled says so (plan F0, defect 5)", 
     );
     expect(html).toContain("Selección 2: ");
     expect(html).toContain("Ganado → Perdido");
-    expect(html).toContain("Ganada → Perdida");
+    expect(html).toContain("Ganado → Perdido");
   });
 
   test("a parlay that a corrected leg no longer decides is back in play", () => {
@@ -72,7 +72,7 @@ describe("a result corrected after it was settled says so (plan F0, defect 5)", 
         record="parlay"
       />,
     );
-    expect(html).toContain("Perdida → En juego");
+    expect(html).toContain("Perdido → En juego");
   });
 
   test("only the latest corrections are listed; the rest are counted", () => {

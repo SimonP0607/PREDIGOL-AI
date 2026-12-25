@@ -254,7 +254,9 @@
       "pendingCount_other": "{count} pending",
       "nonePending": "Nothing pending",
       "totalWord_one": "pick",
-      "totalWord_other": "picks"
+      "totalWord_other": "picks",
+      "totalParlays_one": "parlay",
+      "totalParlays_other": "parlays"
     },
     "picks": {
       "title": "Saved picks",
@@ -307,7 +309,7 @@
       },
       "export": "Download CSV",
       "progress": "{won} of {total}",
-      "lostNote": "It got {won} of {total} right. In a parlay, a single lost selection loses it all.",
+      "lostNote": "It missed {lost} of {total}. In a parlay, a single lost selection loses it all.",
       "month": "Last 30 days",
       "settledWord_one": "settled",
       "settledWord_other": "settled",
