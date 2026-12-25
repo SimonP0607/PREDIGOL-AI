@@ -33,8 +33,8 @@ nothing of evaluation is shown but counts.
                      (``edge-gate-v1``, ``intel.promotions``) and how many beat it out of sample; how many forecasts of
                      a qualified model there were - never a selection, a price or a result of evaluation.
 
-Kept ten minutes (``shared``): the published picks per time zone - the periods are cut in the reader's days - and the
-rest, the costly part, once for every reader.
+Kept (``shared``): the published picks, ten minutes per time zone - the periods are cut in the reader's days - and the rest, the costly
+part, once for every reader and for ``COMMON_SECONDS``: the keeper (``fbi.api.warm``) computes it before anybody asks (BE-150).
 """
 
 from __future__ import annotations
@@ -89,6 +89,10 @@ MIN_CALIBRATION: Final = 300
 MIN_BIN: Final = 30
 """A range of probabilities with fewer cases is left out of the calibration (and counted as omitted)."""
 CALIBRATION_DAYS: Final = 90
+COMMON_SECONDS: Final = 3600
+"""How long the blocks that are the same for every reader are kept (BE-150). What they count changes once a day or when a match ends. They were
+kept ten minutes and computed by whoever came next: from 23 to 25-dec-2026 that visit waited from 4 to 20 seconds, and with the database
+busy it was answered 500, twice."""
 STATE_DAYS: Final = 14
 """A market's state is what most of its forecasts of the last 14 days of the window were."""
 PERIODS: Final[tuple[Period, ...]] = ("7d", "30d", "all")
@@ -505,7 +509,8 @@ def evaluation(conn: Conn, *, qualified: int) -> tuple[Evaluation, str | None]:
 @dataclass(frozen=True)
 class Common:
     """The blocks that are the same for every reader (the product days are Bogota's, the rest has no day to cut): the
-    costly ones - about three seconds on the production data of 26 Oct 2026 - computed once for every time zone."""
+    costly ones - about three seconds on the production data of 26 Oct 2026, and nine on 25 Dec with the pages not in memory -
+    computed once for every time zone."""
 
     days: NoPickDays
     line_value: LineValue
@@ -543,13 +548,13 @@ def build(conn: Conn, *, tz: str, at: datetime) -> Transparency:
     return assemble(conn, tz=tz, at=at, base=common(conn, at=at))
 
 
-@shared(600)
+@shared(COMMON_SECONDS)
 def common_now(conn: Conn) -> Common:
-    """The common blocks now, kept ten minutes for every reader."""
+    """The common blocks now, kept for every reader; the keeper renews them before they expire (``fbi.api.warm``, BE-150)."""
     return common(conn, at=now())
 
 
 @shared(600)
 def transparency(conn: Conn, *, tz: str) -> Transparency:
-    """The page for a reader in ``tz``, kept ten minutes per time zone (the common blocks, ten minutes for all)."""
+    """The page for a reader in ``tz``, kept ten minutes per time zone (the common blocks, ``COMMON_SECONDS`` for all)."""
     return assemble(conn, tz=tz, at=now(), base=common_now(conn))

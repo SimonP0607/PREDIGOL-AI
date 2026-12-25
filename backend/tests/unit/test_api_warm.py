@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from fbi.api import cache, warm
-from fbi.api.services import analytics, center, explorer, odds, ops
+from fbi.api.services import analytics, center, explorer, odds, ops, transparency
 from fbi.competitions import rules
 
 
@@ -47,7 +47,7 @@ def test_the_jobs_are_the_heavy_reads_and_renew_before_they_expire() -> None:
         "overview.history": ops.HISTORY_SECONDS, "picks.totals": analytics.TOTALS_SECONDS, "models.consensus": analytics.TOTALS_SECONDS,
         "analytics.competitions": explorer.CACHE_SECONDS, "analytics.coverage": explorer.CACHE_SECONDS,
         "performance": analytics.PERFORMANCE_CACHE_SECONDS, "odds.intelligence": odds.INTELLIGENCE_SECONDS,
-        "players.active": center.ACTIVE_SECONDS,
+        "players.active": center.ACTIVE_SECONDS, "transparency.common": transparency.COMMON_SECONDS,
     }
     assert {j.name for j in warm.JOBS} == set(kept)
     for job in warm.JOBS:
@@ -73,6 +73,25 @@ def test_run_one_computes_on_its_own_connection_and_leaves_the_answer_kept(monke
     warm.run_one(warm.Job("heavy", heavy, every_s=30))
     assert len(calls) == 1 and conns[0].closed and conns[0].rolled_back
     assert heavy(object()) == 1 and len(calls) == 1  # the reader finds it ready
+
+
+def test_no_reader_of_transparency_waits_for_the_blocks_that_are_the_same_for_all(monkeypatch: pytest.MonkeyPatch) -> None:
+    """BE-150: the keeper leaves them ready; the page only cuts the published picks in the reader's days, whatever the time zone."""
+    monkeypatch.setenv("FBI_API_CACHE", "1")
+    monkeypatch.setattr(warm, "read_only_connection", FakeConn)
+    computed: list[object] = []
+
+    def common(conn: object, *, at: object) -> str:
+        computed.append(conn)
+        return "the common blocks"
+
+    monkeypatch.setattr(transparency, "common", common)
+    monkeypatch.setattr(transparency, "assemble", lambda conn, *, tz, at, base: (tz, base))
+    warm.run_one(next(job for job in warm.JOBS if job.name == "transparency.common"))
+    assert len(computed) == 1 and isinstance(computed[0], FakeConn)
+    for tz in ("America/Bogota", "Europe/Madrid"):
+        assert transparency.transparency(object(), tz=tz) == (tz, "the common blocks")
+    assert len(computed) == 1, "computed by the keeper, not by a reader"
 
 
 def test_the_loop_renews_each_job_when_due_and_retries_a_failure_without_raising(

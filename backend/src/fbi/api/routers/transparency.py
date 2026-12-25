@@ -2,7 +2,7 @@
 
 * ``GET /transparency`` (product) - what PrediGol published and how it went in 7 days, 30 days and the whole history, the days
   without picks and why, the results by kind of bet, the line value, the forecast's calibration and what is still in
-  evaluation, always with its sample (``fbi.api.services.transparency``). Kept ten minutes per time zone. Readers see it once
+  evaluation, always with its sample (``fbi.api.services.transparency``, which says what is kept and for how long). Readers see it once
   the owner has reviewed it (``FBI_TRANSPARENCY``, P9); until then it answers ``not_available``.
   ``preview=shadow`` (SUPER_ADMIN only) shows it whatever the switch says - the owner's review.
 
