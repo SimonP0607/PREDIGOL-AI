@@ -11,7 +11,7 @@ from zoneinfo import available_timezones
 import pytest
 
 from fbi.messaging import push_texts as texts
-from fbi.messaging.clock import CITIES_ES, hour, time_format_of, zone_label
+from fbi.messaging.clock import CITIES_ES, Locale, TimeFormat, hour, time_format_of, zone_label
 from fbi.messaging.templates import TEMPLATES, render
 
 LOCALES = Path(__file__).resolve().parents[3] / "web" / "src" / "locales"
@@ -59,7 +59,7 @@ def test_an_e_mail_says_the_hour_with_the_readers_clock() -> None:
 
 
 def test_the_line_ups_notice_says_when_it_starts_with_the_readers_clock() -> None:
-    def body(at: datetime, locale: texts.Locale, time_format: texts.TimeFormat) -> str:
+    def body(at: datetime, locale: Locale, time_format: TimeFormat) -> str:
         return texts.lineups("A", "B", at, "America/Bogota", locale, time_format).body.replace(NBSP, " ")
 
     assert body(KICKOFF, "es", "24h") == "Empieza a las 18:30."
@@ -77,7 +77,7 @@ def test_a_national_side_goes_by_its_countrys_name_and_a_club_by_its_own() -> No
 
 
 @pytest.mark.parametrize("locale", ["es", "en"])
-def test_how_a_parlay_or_a_pick_ended_is_said_as_in_mis_picks(locale: texts.Locale) -> None:
+def test_how_a_parlay_or_a_pick_ended_is_said_as_in_mis_picks(locale: Locale) -> None:
     page = json.loads((LOCALES / locale / "records.json").read_text(encoding="utf-8"))
     assert {code: words[locale] for code, words in texts.PARLAY_WORD.items()} == {
         code: page["parlayStatus"][code] for code in texts.PARLAY_WORD}

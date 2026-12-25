@@ -9,8 +9,8 @@ from datetime import datetime
 from typing import Final
 from zoneinfo import ZoneInfo
 
+from fbi.core.country_names import team_names
 from fbi.messaging.clock import Locale, TimeFormat, hour
-from fbi.people.identity.localized import team_names
 
 
 @dataclass(frozen=True)

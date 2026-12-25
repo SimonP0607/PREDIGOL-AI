@@ -11,6 +11,7 @@ import pytest
 
 from fbi.customer import push
 from fbi.messaging import push_texts as texts
+from fbi.messaging.clock import Locale
 
 URL = re.compile(r"^/([A-Za-z0-9_?=&#.-][A-Za-z0-9/_?=&#.-]{0,198})?$")
 """customer.push_notices.url (migration 0104)."""
@@ -67,7 +68,7 @@ def test_the_plans_categories_and_limits() -> None:
 KICKOFF = datetime(2026, 10, 27, 23, 30, tzinfo=UTC)
 
 
-def every_notice(locale: texts.Locale) -> list[texts.Words]:
+def every_notice(locale: Locale) -> list[texts.Words]:
     return [
         *(texts.pick_result(s, "Atlético Nacional", "Millonarios", locale) for s in texts.RESULT_WORD),
         *(texts.parlay_result(s, "Mi combinada del sábado", locale) for s in texts.PARLAY_WORD),
