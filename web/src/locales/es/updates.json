@@ -1,5 +1,9 @@
 {
   "items": {
+    "share": {
+      "title": "Comparte un partido",
+      "body": "Con «Compartir», en la página de un partido, envías su enlace por WhatsApp o por donde quieras. Quien lo recibe ve los equipos y la hora o el marcador; para abrirlo necesita una cuenta."
+    },
     "footballOnly": {
       "title": "Solo fútbol, o una pausa",
       "body": "En Perfil puedes seguir el fútbol sin cuotas, picks ni parlays: hasta que lo apagues, o por 1, 7 o 30 días. Una pausa en marcha no se acorta."

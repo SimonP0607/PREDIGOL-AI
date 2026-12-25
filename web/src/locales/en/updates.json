@@ -1,5 +1,9 @@
 {
   "items": {
+    "share": {
+      "title": "Share a match",
+      "body": "With “Share”, on a match's page, you send its link by WhatsApp or however you like. Whoever gets it sees the teams and the time or the score; to open it they need an account."
+    },
     "footballOnly": {
       "title": "Football only, or a pause",
       "body": "In Profile you can follow football without odds, picks or parlays: until you turn it off, or for 1, 7 or 30 days. A pause that is running is not shortened."

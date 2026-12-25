@@ -47,7 +47,10 @@ export function ShareMatch({ id, name }: { id: number; name: string }) {
         data-testid="match-share"
       >
         {copied ? <Check aria-hidden /> : <Share2 aria-hidden />}
-        {copied ? t("match.share.copied") : t("match.share.button")}
+        {/* under 310 px (a phone with large letters) the words do not fit beside «Partidos» and the «?»: the mark says it */}
+        <span className="max-[309px]:sr-only">
+          {copied ? t("match.share.copied") : t("match.share.button")}
+        </span>
       </Button>
     </>
   );

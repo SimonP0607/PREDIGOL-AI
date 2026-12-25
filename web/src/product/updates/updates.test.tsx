@@ -171,7 +171,13 @@ describe("a reader who chose «Solo fútbol» or a pause (UX-464)", () => {
     expect(page).toContain(`Todo<span class="numeric text-xs opacity-80">${told.length}</span>`);
     expect(page).not.toContain('data-update="2026-12-23-mercados-a-mirar"');
     expect(page.match(/data-unseen="true"/g)!.length).toBe(
-      UPDATES.findIndex((e) => e.key === "myBooks") - 1,
+      Math.min(
+        UPDATES_SHOWN,
+        UPDATES.slice(
+          0,
+          UPDATES.findIndex((e) => e.key === "myBooks"),
+        ).filter((e) => told.includes(e)).length,
+      ),
     );
   });
 });
