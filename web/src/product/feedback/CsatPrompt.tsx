@@ -14,6 +14,7 @@ import { useId, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Loader2, MessageSquareHeart, X } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { LiveApiError, v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { FeedbackTrigger, SurveyState } from "@/lib/api/v1/types_feedback";
@@ -92,7 +93,7 @@ export function CsatPromptView({
             to="/updates"
             onClick={onClose}
             data-testid="csat-updates"
-            className="inline-flex min-h-11 items-center rounded-md border border-border-strong px-4 text-sm font-semibold hover:bg-elevated"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             {t("support.feedback.survey.seeUpdates")}
           </Link>
@@ -217,7 +218,7 @@ export function CsatPromptView({
             onClick={onSkip}
             disabled={sending}
             data-testid="csat-skip"
-            className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-elevated"
+            className={buttonVariants({ variant: "text", size: "sm" })}
           >
             {t("support.feedback.survey.notNow")}
           </button>
@@ -225,7 +226,7 @@ export function CsatPromptView({
             type="submit"
             disabled={score === null || sending}
             data-testid="csat-send"
-            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+            className={buttonVariants({ variant: "primary", size: "sm" })}
           >
             {sending ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
             {t("support.feedback.survey.send")}

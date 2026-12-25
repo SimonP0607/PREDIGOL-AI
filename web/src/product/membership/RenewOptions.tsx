@@ -1,11 +1,11 @@
 /** How to renew (plan UX, A8): WhatsApp (P7 of the plan) and answering an e-mail, when the owner has given them. */
 import { Mail, MessageCircle } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import type { RenewContact } from "@/lib/api/v1/types_membership";
 import { t } from "@/lib/i18n";
 import { WhatsappLink } from "@/product/support/WhatsappLink";
 
-const link =
-  "tap-y relative inline-flex min-h-9 items-center gap-2 rounded-md border border-border-strong px-3 text-sm font-medium hover:bg-elevated pointer-coarse:min-h-11";
+const link = buttonVariants({ variant: "secondary", size: "sm" });
 
 export function RenewOptions({ contact }: { contact: RenewContact }) {
   if (!contact.whatsapp && !contact.email) {

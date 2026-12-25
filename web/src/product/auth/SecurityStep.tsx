@@ -22,6 +22,8 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { LiveApiError, v1 } from "@/lib/api/v1/client";
 import type { Me, MfaEnrollment } from "@/lib/api/v1/types_auth";
 import { t } from "@/lib/i18n";
+import { passwordReady } from "@/lib/auth/passwordRule";
+import { NewPassword } from "./NewPassword";
 import { stepError } from "./stepError";
 import { cn } from "@/lib/utils";
 import { fieldVariants } from "@/components/ui/field";
@@ -63,7 +65,7 @@ function Shell({
             type="button"
             onClick={() => void auth.signOut()}
             data-testid="step-cancel"
-            className="mx-auto mt-4 flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+            className="tap-y relative mx-auto mt-4 flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
             <LogOut aria-hidden className="h-3.5 w-3.5" />
             {t("auth.steps.cancel")}
@@ -174,7 +176,7 @@ function MfaStep() {
             setError(null);
           }}
           data-testid="step-toggle-recovery"
-          className="w-full text-center text-xs text-primary hover:underline"
+          className="tap-y relative w-full text-center text-xs text-primary hover:underline"
         >
           {recovery ? t("auth.steps.useApp") : t("auth.steps.useRecovery")}
         </button>
@@ -213,7 +215,7 @@ export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () =
           onClick={() => {
             void navigator.clipboard?.writeText(codes.join("\n")).then(() => setCopied(true));
           }}
-          className="tap-y relative flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border border-border-strong text-xs font-medium hover:bg-elevated"
+          className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "flex-1")}
         >
           {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           {copied ? t("auth.steps.copied") : t("auth.steps.copy")}
@@ -221,7 +223,7 @@ export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () =
         <button
           type="button"
           onClick={download}
-          className="tap-y relative flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border border-border-strong text-xs font-medium hover:bg-elevated"
+          className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "flex-1")}
         >
           <Download className="h-3.5 w-3.5" />
           {t("auth.steps.download")}
@@ -327,7 +329,7 @@ export function EnrollmentPanel({
         <div className="w-full text-center">
           <p className="text-caption text-muted-foreground">{t("auth.steps.manualKey")}</p>
           <p
-            className="numeric mt-1 break-all font-mono text-sm tracking-wider"
+            className="numeric mt-1 text-balance break-words font-mono text-sm tracking-wider"
             data-testid="enroll-secret"
           >
             {enrollment.secret}
@@ -374,11 +376,15 @@ function PasswordStep() {
   const [again, setAgain] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const mismatch = again.length > 0 && next !== again;
+  const ready = passwordReady(next, again, {
+    email: auth.user?.email,
+    name: auth.user?.display_name,
+    hasMfa: auth.user?.mfa_enabled,
+  });
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (busy || mismatch) return;
+    if (busy || !ready) return;
     setBusy(true);
     setError(null);
     try {
@@ -394,38 +400,18 @@ function PasswordStep() {
     <Shell title={t("auth.steps.passwordTitle")} subtitle={t("auth.steps.passwordSubtitle")}>
       <form onSubmit={(e) => void submit(e)} className="space-y-4" noValidate>
         <Alert text={error} />
-        <label className="block">
-          <span className="text-xs font-medium text-muted-foreground">
-            {t("profile.newPassword")}
-          </span>
-          <input
-            type="password"
-            autoComplete="new-password"
-            value={next}
-            onChange={(e) => setNext(e.target.value)}
-            data-testid="step-new-password"
-            className={field}
-          />
-        </label>
-        <label className="block">
-          <span className="text-xs font-medium text-muted-foreground">
-            {t("auth.steps.repeatPassword")}
-          </span>
-          <input
-            type="password"
-            autoComplete="new-password"
-            value={again}
-            onChange={(e) => setAgain(e.target.value)}
-            data-testid="step-repeat-password"
-            className={field}
-          />
-        </label>
-        <p className={cn("text-caption", mismatch ? "text-negative" : "text-subtle-foreground")}>
-          {mismatch ? t("auth.steps.passwordMismatch") : t("profile.passwordRules")}
-        </p>
+        <NewPassword
+          email={auth.user?.email ?? ""}
+          name={auth.user?.display_name}
+          hasMfa={auth.user?.mfa_enabled}
+          value={next}
+          onChange={setNext}
+          repeat={again}
+          onRepeat={setAgain}
+        />
         <button
           type="submit"
-          disabled={busy || !next || next !== again}
+          disabled={busy || !ready}
           className={primary}
           data-testid="step-submit"
         >

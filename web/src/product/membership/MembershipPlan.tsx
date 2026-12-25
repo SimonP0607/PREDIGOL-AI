@@ -18,7 +18,7 @@ export function MembershipPlan({ plan }: { plan: Plan }) {
       className="space-y-2 rounded-md border border-border p-3"
       data-testid="membership-plan"
     >
-      <h3 className="text-sm font-semibold">{t("profile.membership.plan.title")}</h3>
+      <h2 className="text-sm font-semibold">{t("profile.membership.plan.title")}</h2>
       {price ? (
         <p className="text-sm" data-testid="membership-price">
           <span className="numeric font-semibold">{price}</span>{" "}
@@ -33,9 +33,9 @@ export function MembershipPlan({ plan }: { plan: Plan }) {
         {t("profile.membership.plan.trial", { days: plan.trial_days })}
       </p>
       <div className="space-y-1">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-subtle-foreground">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-subtle-foreground">
           {t("profile.membership.plan.includesTitle")}
-        </h4>
+        </h3>
         <ul className="space-y-1 text-xs" data-testid="membership-includes">
           {INCLUDES.map((key) => (
             <li key={key} className="flex gap-2">

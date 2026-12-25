@@ -48,6 +48,8 @@ describe("the plan block", () => {
     expect(out).toContain("20 días de prueba");
     expect(out).toContain('data-testid="membership-includes"');
     expect(out.match(/<li /g)).toHaveLength(6);
+    // under the page's own title: its name and, one level below, what it includes (UX-470)
+    expect([...out.matchAll(/<h(\d)/g)].map((m) => m[1])).toEqual(["2", "3"]);
     expect(out).toContain(t("profile.membership.plan.how"));
     expect(out).toContain("nunca se inventa uno para llenar el espacio");
   });

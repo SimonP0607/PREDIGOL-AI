@@ -74,9 +74,9 @@ describe("the monthly survey", () => {
     expect(tag(out, "csat-send")).toMatch(/ disabled=""/);
     expect(out).toContain("Ahora no");
     expect(tag(out, "csat-close")).toContain('aria-label="Cerrar la encuesta"');
-    // every target at least 44 px: the scale, «Ahora no», «Enviar»
-    for (const id of ["csat-score-1", "csat-skip", "csat-send"])
-      expect(tag(out, id)).toContain("min-h-11");
+    // every target at least 44 px to a finger: the scale, and the system's two buttons (tap-y), «Ahora no» and «Enviar»
+    expect(tag(out, "csat-score-1")).toContain("min-h-11");
+    for (const id of ["csat-skip", "csat-send"]) expect(tag(out, id)).toContain("tap-y");
     expect(out).toContain(t("support.feedback.survey.note"));
   });
 

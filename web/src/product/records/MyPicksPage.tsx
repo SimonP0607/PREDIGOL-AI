@@ -9,6 +9,8 @@ import { Link } from "@tanstack/react-router";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { Bookmark, Download, Layers, LineChart, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { buttonVariants } from "@/components/ui/button";
+import { fieldVariants } from "@/components/ui/field";
 import { useDebounced } from "@/lib/useDebounced";
 import { Loading } from "@/components/system/Loading";
 import { cn } from "@/lib/utils";
@@ -272,14 +274,14 @@ function UserOddsForm({ pick, onDone }: { pick: UserPick; onDone: () => void }) 
           placeholder={t("records.mine.picks.oddsPlaceholder")}
           aria-invalid={invalid}
           data-testid="user-odds-input"
-          className="numeric mt-1 h-9 w-full rounded-lg border border-border bg-background px-3 text-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:border-negative pointer-coarse:h-11"
+          className={cn(fieldVariants({ size: "sm" }), "numeric mt-1")}
         />
       </label>
       <button
         type="submit"
         disabled={save.isPending}
         data-testid="user-odds-save"
-        className="tap-y relative h-9 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+        className={buttonVariants({ variant: "primary", size: "sm" })}
       >
         {t("records.mine.picks.saveOdds")}
       </button>
@@ -295,7 +297,7 @@ function UserOddsForm({ pick, onDone }: { pick: UserPick; onDone: () => void }) 
               type="button"
               disabled={save.isPending}
               data-testid="user-odds-clear"
-              className="tap-y relative h-9 rounded-full border border-border-strong px-3 text-xs font-medium text-muted-foreground hover:bg-elevated"
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               {t("records.mine.picks.clearOdds")}
             </button>
@@ -305,7 +307,7 @@ function UserOddsForm({ pick, onDone }: { pick: UserPick; onDone: () => void }) 
       <button
         type="button"
         onClick={onDone}
-        className="tap-y relative h-9 rounded-full px-3 text-xs font-medium text-muted-foreground hover:bg-elevated"
+        className={buttonVariants({ variant: "text", size: "sm" })}
       >
         {t("records.mine.picks.cancel")}
       </button>

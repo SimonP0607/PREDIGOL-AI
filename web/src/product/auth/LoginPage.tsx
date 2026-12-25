@@ -147,7 +147,12 @@ export function LoginPage({ expired }: { expired: boolean }) {
                     onClick={() => void askConfirmation()}
                     disabled={confirmation === "busy"}
                     data-testid="ask-confirmation"
-                    className="tap-y relative flex w-full items-center justify-center gap-2 rounded-md border border-border-strong px-3 py-2 text-xs font-medium hover:bg-elevated"
+                    className={buttonVariants({
+                      variant: "secondary",
+                      size: "sm",
+                      block: true,
+                      wrap: true,
+                    })}
                   >
                     {confirmation === "busy" ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -178,7 +183,12 @@ export function LoginPage({ expired }: { expired: boolean }) {
                     onClick={() => void askUnlock()}
                     disabled={unlock === "busy"}
                     data-testid="ask-unlock"
-                    className="tap-y relative flex w-full items-center justify-center gap-2 rounded-md border border-border-strong px-3 py-2 text-xs font-medium hover:bg-elevated"
+                    className={buttonVariants({
+                      variant: "secondary",
+                      size: "sm",
+                      block: true,
+                      wrap: true,
+                    })}
                   >
                     {unlock === "busy" ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />

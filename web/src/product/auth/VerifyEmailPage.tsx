@@ -163,7 +163,10 @@ export function VerifyEmailPage() {
   return (
     <AccountShell
       title={t("auth.verify.title")}
-      subtitle={t("auth.verify.subtitle", { name: info.data?.display_name ?? "" })}
+      // who no longer remembers the first password is not asked for it (UX-471): what to do is under the field
+      subtitle={
+        replace ? undefined : t("auth.verify.subtitle", { name: info.data?.display_name ?? "" })
+      }
       testId="verify-page"
     >
       <form

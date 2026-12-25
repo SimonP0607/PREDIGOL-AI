@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { buttonVariants } from "@/components/ui/button";
 import type { IdentityIn } from "@/lib/api/v1/types_auth";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -137,14 +138,14 @@ export function IdentityDialog({
                 reset();
                 onOpenChange(false);
               }}
-              className="tap-y relative h-11 rounded-md border border-border-strong px-4 text-sm hover:bg-elevated"
+              className={buttonVariants({ variant: "secondary" })}
             >
               {t("common.cancel")}
             </button>
             <button
               type="submit"
               disabled={!ready || busy}
-              className="tap-y relative inline-flex h-11 items-center gap-2 rounded-md bg-negative px-4 text-sm font-semibold text-white disabled:opacity-50"
+              className={buttonVariants({ variant: "danger" })}
               data-testid="identity-confirm"
             >
               {busy ? (

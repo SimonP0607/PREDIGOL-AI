@@ -7,6 +7,7 @@
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2 } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import type { Me } from "@/lib/api/v1/types_auth";
 import type { AccountSummary } from "@/lib/api/v1/types_account";
@@ -99,7 +100,7 @@ function AliasForm({ user }: { user: Me }) {
         type="submit"
         disabled={busy || Boolean(problem) || !changed}
         data-testid="alias-save"
-        className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+        className={buttonVariants({ variant: "primary", size: "sm" })}
       >
         {busy ? (
           <Loader2 aria-hidden className="h-4 w-4 animate-spin" />

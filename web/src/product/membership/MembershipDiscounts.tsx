@@ -7,6 +7,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Ticket } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { LiveApiError, v1 } from "@/lib/api/v1/client";
 import type { MyDiscounts } from "@/lib/api/v1/types_membership";
 import { t } from "@/lib/i18n";
@@ -51,7 +52,7 @@ export function MembershipDiscounts({ discounts }: { discounts: MyDiscounts }) {
       className="space-y-2 rounded-md border border-border p-3"
       data-testid="membership-discounts"
     >
-      <h3 className="text-sm font-semibold">{t("profile.membership.discount.title")}</h3>
+      <h2 className="text-sm font-semibold">{t("profile.membership.discount.title")}</h2>
       {offer ? (
         <div className="space-y-0.5" data-testid="membership-offer" data-kind={offer.kind}>
           <p className="text-sm font-medium text-positive">
@@ -85,9 +86,9 @@ export function MembershipDiscounts({ discounts }: { discounts: MyDiscounts }) {
       ) : null}
       {coupons.length ? (
         <div className="space-y-1" data-testid="membership-coupons">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-subtle-foreground">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-subtle-foreground">
             {t("profile.membership.discount.held")}
-          </h4>
+          </h3>
           <ul className="flex flex-wrap gap-1.5 text-xs">
             {coupons.map((c) => (
               <li
@@ -108,7 +109,8 @@ export function MembershipDiscounts({ discounts }: { discounts: MyDiscounts }) {
         <label className="block text-xs font-medium" htmlFor="coupon-code">
           {t("profile.membership.discount.haveOne")}
         </label>
-        <div className="flex gap-2">
+        {/* on a phone the button goes under the field, which is then as wide as its hint; the capitals are for the code, not for the hint */}
+        <div className="flex flex-wrap gap-2">
           <input
             id="coupon-code"
             value={code}
@@ -118,13 +120,16 @@ export function MembershipDiscounts({ discounts }: { discounts: MyDiscounts }) {
             spellCheck={false}
             onChange={(e) => setCode(e.target.value)}
             placeholder={t("profile.membership.discount.placeholder")}
-            className={cn(fieldVariants({ size: "sm" }), "numeric flex-1 uppercase")}
+            className={cn(
+              fieldVariants({ size: "sm" }),
+              "numeric min-w-48 flex-1 uppercase placeholder:normal-case",
+            )}
             data-testid="coupon-code"
           />
           <button
             type="submit"
             disabled={!code.trim() || redeem.isPending}
-            className="tap-y relative inline-flex h-10 items-center gap-2 rounded-md border border-border-strong px-3 text-sm font-semibold hover:bg-elevated disabled:opacity-50"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
             data-testid="coupon-submit"
           >
             {redeem.isPending ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}

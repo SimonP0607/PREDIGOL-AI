@@ -71,12 +71,12 @@ test("a new account: authenticator from the QR's key, recovery codes, its own pa
 
     // 3. its own password (the owner's temporary one is not accepted again)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.auth.steps.passwordTitle);
-    await page.getByTestId("step-new-password").fill("E2e-initial-pass-26");
-    await page.getByTestId("step-repeat-password").fill("E2e-initial-pass-26");
+    await page.getByTestId("new-password").fill("E2e-initial-pass-26");
+    await page.getByTestId("new-password-repeat").fill("E2e-initial-pass-26");
     await page.getByTestId("step-submit").click();
     await expect(page.getByTestId("step-error")).toContainText(t.errors.problem.password_reused);
-    await page.getByTestId("step-new-password").fill("E2e-own-pass-2026");
-    await page.getByTestId("step-repeat-password").fill("E2e-own-pass-2026");
+    await page.getByTestId("new-password").fill("E2e-own-pass-2026");
+    await page.getByTestId("new-password-repeat").fill("E2e-own-pass-2026");
     await page.getByTestId("step-submit").click();
     await expect(page).toHaveURL(/\/home$/);
     await settle(page);

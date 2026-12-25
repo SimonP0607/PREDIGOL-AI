@@ -42,6 +42,21 @@ describe("the button of «Noche de partido»", () => {
     expect(buttonVariants({ size: "default" })).toContain("h-12");
   });
 
+  test("a long label takes a second line only where it is asked for, and then the button grows (UX-471)", () => {
+    for (const size of ["lg", "default", "sm", "xs"] as const) {
+      const line = buttonVariants({ size }).split(" ");
+      const two = buttonVariants({ size, wrap: true }).split(" ");
+      expect(line).toContain("whitespace-nowrap");
+      expect(line.filter((c) => /^h-/.test(c))).toHaveLength(1);
+      expect(two).toContain("whitespace-normal");
+      expect(two).toContain("max-w-full");
+      expect(two.filter((c) => /^h-/.test(c))).toHaveLength(0);
+      // as tall as the one-line button at least
+      const height = line.find((c) => /^h-/.test(c));
+      expect(two).toContain(`min-${height}`);
+    }
+  });
+
   test("as a link it keeps the link's own element", () => {
     const html = renderToStaticMarkup(
       <Button asChild variant="secondary">

@@ -142,7 +142,7 @@ export function RegisterPage() {
             type="button"
             onClick={() => void resend()}
             disabled={resent === "busy"}
-            className={buttonVariants({ variant: "secondary", block: true })}
+            className={buttonVariants({ variant: "secondary", block: true, wrap: true })}
             data-testid="signup-resend"
           >
             {resent === "busy" ? (
@@ -320,10 +320,14 @@ export function RegisterPage() {
                       href={legalPath(p.document)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="tap-y relative ml-8 inline-flex items-center gap-1 text-[0.8125rem] font-medium text-primary underline-offset-2 hover:underline"
+                      className="tap-y relative ml-8 inline-block text-[0.8125rem] font-medium text-primary underline-offset-2 hover:underline"
                     >
                       {t("auth.signup.read", { document: t(`legal.doc.${p.document}`) })}
-                      <ArrowUpRight aria-hidden className="h-3.5 w-3.5" />
+                      {/* after the last word, on the second line when there is one (UX-471) */}
+                      <ArrowUpRight
+                        aria-hidden
+                        className="ml-1 inline h-3.5 w-3.5 align-[-0.15em]"
+                      />
                     </a>
                   </div>
                 ))}

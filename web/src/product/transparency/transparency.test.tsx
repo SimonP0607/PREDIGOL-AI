@@ -444,8 +444,8 @@ describe("the published picks one by one", () => {
     expect(shown).toContain("−1,00 u");
     expect(shown).toContain("Marcador 2–1");
     expect(shown).toContain("Mostrando 3 de 36");
-    expect(html).toContain('data-testid="transparency-picks-more"');
-    expect(html).toContain("min-h-11");
+    // the system's button: 44 px to a finger (tap-y)
+    expect(html).toMatch(/data-testid="transparency-picks-more"[^>]*tap-y/);
     expect(shown).not.toMatch(/transparency\.|records\.status/);
     expect(shown).not.toMatch(NEVER.es);
   });
