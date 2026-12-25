@@ -53,8 +53,7 @@ describe("GlossaryTerm", () => {
 describe("ExplainLayers", () => {
   test("the number and its step are two words when the text is copied (UX-477)", () => {
     setLocale("es");
-    const words = renderToStaticMarkup(<ExplainLayers />).replace(/<[^>]+>/g, "");
-    expect(words).toMatch(/1\. Pronóstico/);
+    expect(renderToStaticMarkup(<ExplainLayers />)).toMatch(/1\.<\/span>\s<button/);
   });
 
   test("forecast, value and pick, in that order, each word opening its definition", () => {

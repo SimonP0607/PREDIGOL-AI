@@ -86,7 +86,7 @@ function TallyBody({
       </p>
       {counts.length > 0 ? (
         // by the room of its card, not of the screen: at 1024 px «Devueltos» ran over «Anulados»
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 @[20rem]:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 @[18rem]:grid-cols-3">
           {counts.map(([key, n]) => (
             <Figure
               key={key}
@@ -163,7 +163,8 @@ function ParlaysBlock({ data }: { data: Transparency }) {
       subtitle={t("transparency.parlays.subtitle")}
       icon={<Link2 className="h-4 w-4" />}
     >
-      <div className="grid gap-3 md:grid-cols-2">
+      {/* side by side while the page is one column; one over the other in the narrow column a desk gives them */}
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-1">
         {data.parlays.map((p) => (
           <div
             key={p.kind}

@@ -283,7 +283,7 @@ export function Units({
   return (
     <span
       className={cn(
-        "numeric font-semibold",
+        "numeric whitespace-nowrap font-semibold",
         n === null || n === 0 ? "text-muted-foreground" : n > 0 ? "text-positive" : "text-negative",
         className,
       )}
