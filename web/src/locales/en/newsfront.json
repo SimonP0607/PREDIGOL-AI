@@ -4,8 +4,6 @@
     "label": "Search the news",
     "placeholder": "Team, player or topic",
     "clear": "Clear the search",
-    "results_one": "{count} news item for “{q}”",
-    "results_other": "{count} news items for “{q}”",
     "none": "No loaded news item mentions “{q}”.",
     "noneBody": "The search looks at the news already on screen. Try the name of a team or a player."
   },
@@ -24,9 +22,7 @@
     "label": "Latest"
   },
   "lead": {
-    "graphic": "PrediGol graphic",
-    "match": "See the match",
-    "kickoff": "{when}"
+    "graphic": "PrediGol graphic"
   },
   "mine": {
     "manage": "Manage",
@@ -49,7 +45,6 @@
     "lineup": "Line-ups",
     "coach": "Coaches"
   },
-  "moreSections": "More sections",
   "legend": {
     "title": "How to read the confirmation level",
     "note": "It is not a level, it is a warning: the sources disagree and both are shown."

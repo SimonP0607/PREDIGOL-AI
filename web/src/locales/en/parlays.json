@@ -7,7 +7,6 @@
   "legs_one": "{count} selection",
   "legs_other": "{count} selections",
   "legsRange": "{min}–{max} selections",
-  "selections": "Selections and why they are there",
   "legsList": "Parlay selections",
   "combinedOdds": "Combined odds",
   "empty": {
@@ -31,7 +30,6 @@
       "title": "No related selections",
       "oneMatch": "At most 1 selection per match",
       "noTeam": "No team appears twice",
-      "independent": "That is why they are treated as independent",
       "noQuarter": "No quarter lines (.25 / .75)",
       "perCompetition": "At most 2 selections from the same competition",
       "measured": "The measured dependence between matches of the same competition and day can only lower the joint probability, never raise it"

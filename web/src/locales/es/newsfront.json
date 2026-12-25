@@ -4,8 +4,6 @@
     "label": "Buscar en las noticias",
     "placeholder": "Equipo, jugador o tema",
     "clear": "Borrar la búsqueda",
-    "results_one": "{count} noticia para «{q}»",
-    "results_other": "{count} noticias para «{q}»",
     "none": "Ninguna noticia cargada menciona «{q}».",
     "noneBody": "La búsqueda mira las noticias que ya están en pantalla. Prueba con el nombre de un equipo o de un jugador."
   },
@@ -24,9 +22,7 @@
     "label": "Última hora"
   },
   "lead": {
-    "graphic": "Gráfico de PrediGol",
-    "match": "Ver el partido",
-    "kickoff": "{when}"
+    "graphic": "Gráfico de PrediGol"
   },
   "mine": {
     "manage": "Gestionar",
@@ -49,7 +45,6 @@
     "lineup": "Alineaciones",
     "coach": "Entrenadores"
   },
-  "moreSections": "Más secciones",
   "legend": {
     "title": "Cómo leer el nivel de confirmación",
     "note": "No es un nivel, es un aviso: las fuentes discrepan y se muestran las dos."

@@ -148,8 +148,8 @@ describe("translate", () => {
 
   test("a figure and its «%» are one piece, written in the text or filled in (UX-421)", () => {
     expect(translate("stats.implied", { pct: 52 }, "es")).toBe("impl. 52\u00a0%");
-    expect(translate("stats.streaksSub", undefined, "es")).toStartWith(
-      "El tramo claro es el intervalo de Wilson al 95\u00a0%: ",
+    expect(translate("transparency.estimate.subtitle", undefined, "es")).toStartWith(
+      "Si PrediGol dice 55\u00a0%, ",
     );
   });
 

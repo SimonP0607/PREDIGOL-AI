@@ -231,7 +231,6 @@
     "entity": "Entity",
     "before": "Before",
     "after": "After",
-    "reason": "Reason",
     "rules": {
       "status_spelling": "Status spelling",
       "fixture_sides": "Sides corrected by the source"
@@ -243,8 +242,7 @@
     "started": "Started",
     "status": "Status",
     "requests": "Requests",
-    "findings": "Findings",
-    "open": "Open"
+    "findings": "Findings"
   },
   "coverage": {
     "title": "Odds coverage",
@@ -297,7 +295,6 @@
       "source": "Source",
       "access": "Access",
       "colombian": "Colombian books",
-      "closing": "Closing line",
       "cost": "Cost",
       "decision": "Decision"
     },

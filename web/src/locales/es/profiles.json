@@ -16,14 +16,12 @@
   "vsHome": "vs",
   "vsAway": "en",
   "next": "Próximo partido",
-  "form": "Últimos resultados",
   "formNone": "Todavía no hay resultados con marcador.",
   "result": {
     "W": "G",
     "D": "E",
     "L": "P"
   },
-  "table": "Clasificación",
   "tableNone": "No hay una tabla guardada para su competición.",
   "team": "Equipo",
   "played": "PJ",
@@ -85,7 +83,6 @@
     "nextNone": "Sin partido a la vista",
     "nations": "Selecciones",
     "world": "Internacional",
-    "countries": "{n} países",
     "editFavorites": "Editar favoritos",
     "nationsAll": "Ver todas las selecciones",
     "nationsFewer": "Ver menos selecciones",

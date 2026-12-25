@@ -16,14 +16,12 @@
   "vsHome": "vs",
   "vsAway": "at",
   "next": "Next match",
-  "form": "Latest results",
   "formNone": "No results with a score yet.",
   "result": {
     "W": "W",
     "D": "D",
     "L": "L"
   },
-  "table": "Table",
   "tableNone": "No table stored for its competition.",
   "team": "Team",
   "played": "P",
@@ -85,7 +83,6 @@
     "nextNone": "No match in sight",
     "nations": "National teams",
     "world": "International",
-    "countries": "{n} countries",
     "editFavorites": "Edit favourites",
     "nationsAll": "See all national teams",
     "nationsFewer": "See fewer national teams",

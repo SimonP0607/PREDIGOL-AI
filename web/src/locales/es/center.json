@@ -62,10 +62,7 @@
     "goalDiff": "DG",
     "points": "Pts",
     "form": "Forma",
-    "date": "Fecha",
-    "match": "Partido",
     "score": "Marcador",
-    "type": "Tipo",
     "reason": "Motivo",
     "state": "Estado",
     "lastChange": "Último cambio",
@@ -304,8 +301,7 @@
     "absences": {
       "title": "Bajas",
       "subtitle": "Lesiones y sanciones del parte de este partido.",
-      "kind": "Situación",
-      "photo": "Foto"
+      "kind": "Situación"
     }
   },
   "live": {

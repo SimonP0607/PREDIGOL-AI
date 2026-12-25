@@ -18,6 +18,5 @@
   "limit": "Ya pediste el máximo de pruebas esta hora. Vuelve a intentarlo más tarde.",
   "failed": "No se pudo pedir la prueba. Inténtalo de nuevo.",
   "limitNote": "Hasta 5 pruebas por hora, siempre a tu propia cuenta. Cada una queda en el registro de actividad.",
-  "queueFrame": "Cómo se ve",
-  "unavailable": "Este correo no se puede dibujar ahora mismo."
+  "queueFrame": "Cómo se ve"
 }

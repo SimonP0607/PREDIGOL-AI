@@ -5,7 +5,6 @@
     "subtitle": "Respuestas rápidas, el glosario y cómo escribirnos.",
     "searchLabel": "Busca en la ayuda",
     "searchPlaceholder": "Por ejemplo: renovar",
-    "clear": "Borrar la búsqueda",
     "noResults": "Nada coincide con «{q}». Prueba otra palabra o escríbenos.",
     "results_one": "{count} respuesta",
     "results_other": "{count} respuestas",
@@ -22,9 +21,6 @@
     "more": {
       "title": "Más ayuda",
       "glossary": "Glosario",
-      "glossaryBody": "Cada palabra de PrediGol, con una sola definición.",
-      "tour": "Recorrido de 5 pasos",
-      "tourBody": "Dónde está cada cosa, en un minuto.",
       "responsible": "Juego responsable",
       "responsibleBody": "El riesgo de apostar, las señales de alerta y dónde pedir ayuda.",
       "privacy": "Privacidad y datos",
@@ -53,9 +49,7 @@
     },
     "tickets": {
       "title": "Tus mensajes",
-      "empty": "Todavía no nos has escrito. Lo que nos escribas aparece aquí con nuestra respuesta.",
       "number": "N.º {id}",
-      "open": "Ver mensaje",
       "status": {
         "open": "Esperando respuesta",
         "answered": "Respondido",
@@ -257,8 +251,6 @@
       "hint": "Ver, corregir o borrar tus datos, con su plazo legal",
       "go": "Ir a Privacidad y datos"
     },
-    "chosen": "Sobre: {category}",
-    "change": "Cambiar",
     "textLabel": "Cuéntanos qué pasó",
     "textPlaceholder": "Qué hacías, qué esperabas y qué pasó. Sin contraseñas.",
     "counter": "{count} de {max}",
@@ -594,23 +586,17 @@
   },
   "assistant": {
     "title": "Asistente de ayuda",
-    "intro": "Escribe tu duda y te muestro la respuesta de la ayuda que la explica.",
     "label": "Tu pregunta",
-    "placeholder": "Por ejemplo: cómo renuevo mi membresía",
     "ask": "Buscar respuesta",
     "from": {
       "faq": "Preguntas frecuentes",
       "glossary": "Glosario",
       "how": "Cómo funciona PrediGol"
     },
-    "open": "Ver en la ayuda",
-    "still": "¿Sigues igual?",
-    "person": "Hablar con una persona",
     "none": "No encontré una respuesta para «{q}» en la ayuda. Cuéntaselo a una persona: lo que escribiste va en el mensaje.",
     "blocked": "No doy pronósticos ni consejos de apuesta. PrediGol publica sus picks del día en Picks, iguales para todos, y solo cuando encuentra valor.",
     "toPicks": "Ir a Picks",
     "toResponsible": "Juego responsable",
-    "note": "El asistente no es una persona ni genera texto: busca en las respuestas de esta ayuda y te dice de dónde sale cada una.",
     "byline": "Automático · responde con la Ayuda",
     "scope": "Resuelve dudas de la cuenta, la membresía y cómo se lee la app. No da pronósticos ni consejos de apuesta.",
     "write": "Escribe tu duda",

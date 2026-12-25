@@ -17,10 +17,8 @@
     }
   },
   "ui": {
-    "open": "What “{term}” means",
     "close": "Close",
-    "more": "See it in the glossary",
-    "dialog": "Definition of “{term}”"
+    "more": "See it in the glossary"
   },
   "layers": {
     "title": "Forecast, value and pick: three different things",

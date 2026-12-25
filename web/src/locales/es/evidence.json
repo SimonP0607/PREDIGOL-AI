@@ -31,21 +31,5 @@
     "meanThin": "{subject}: {value} por partido en solo {n} partidos. Muestra pequeña: no es una tendencia.",
     "match": "{subject}: lo que pasó en este partido ({n} partido; {source}). Es una descripción, no una tendencia."
   },
-  "check": {
-    "contraste": "Contraste: texto a 4,5:1 y marcas a 3:1 sobre su fondo",
-    "alternativa_textual": "No solo visual: la frase de lectura dice lo que muestra",
-    "texto_minimo": "Ningún texto por debajo de 12 px",
-    "sin_parpadeo": "Sin parpadeo; respeta «reducir movimiento»",
-    "color_no_unico": "El color no es la única señal",
-    "teclado": "Todo lo interactivo se alcanza con teclado",
-    "foco_visible": "Foco visible y no tapado",
-    "instrucciones": "Si es interactiva, dice cómo se usa",
-    "titulo_y_resumen": "Título y frase de lectura",
-    "incertidumbre": "Muestra e intervalo dichos",
-    "lenguaje_llano": "Lenguaje llano, sin jerga sin explicar",
-    "tabla_equivalente": "Tabla equivalente o datos legibles",
-    "zoom_y_espaciado": "Se lee con zoom al 200 % y espaciado de texto aumentado",
-    "lector_de_pantalla": "Nombre accesible y orden lógico para lector de pantalla"
-  },
   "explain": "¿Qué significa?"
 }

@@ -351,18 +351,12 @@
   "events": {
     "title": "Eventos del partido",
     "newestFirst": "Lo más reciente arriba",
-    "goal": "Gol",
     "assist": "Asistencia: {name}",
-    "penalty": "Gol de penalti",
     "ownGoal": "Autogol",
-    "missedPenalty": "Penalti fallado",
     "yellow": "Tarjeta amarilla",
     "red": "Tarjeta roja",
-    "secondYellow": "Doble amarilla",
     "var": "VAR",
     "varReview": "Revisión del VAR",
-    "sub": "Cambio",
-    "subWith": "Cambio con {name}",
     "subIn": "Entra",
     "subOut": "Sale",
     "unknownPlayer": "Jugador sin identificar",
@@ -838,8 +832,6 @@
       "odds": "cuota",
       "edge": "ventaja",
       "ev": "valor esperado",
-      "state": "estado",
-      "selection": "selección",
       "familiesTitle": "Familias de este partido (investigación, solo administrador)",
       "familiesNote": "Lo que pronostican las familias de goles por mitad, córners, tarjetas y amarillas: una estimación preliminar, sin rango medido. Entre paréntesis, la cuota según PrediGol (1 / probabilidad). Es investigación: no es el pronóstico de arriba ni una recomendación.",
       "familyMarkets": "Mercados: {n}",
@@ -907,7 +899,6 @@
     "title": "Postpartido",
     "subtitle": "Lo que pasó en este partido, armado cuando sus datos ya no cambian. Son hechos, no una recomendación.",
     "updated": "Actualizado {when}",
-    "empty": "Este postpartido todavía no tiene nada que contar.",
     "teamMinute": "{team}, {minute}",
     "teamMinuteState": "{team}, {minute} ({state})",
     "reason": {
@@ -925,8 +916,8 @@
       "corrected": "Resultado corregido"
     },
     "lead": {
-      "ahead": "ganando por\u00a0{n}",
-      "behind": "perdiendo por\u00a0{n}",
+      "ahead": "ganando por {n}",
+      "behind": "perdiendo por {n}",
       "level": "empatando"
     },
     "minutes": {
@@ -1015,7 +1006,6 @@
   "picksTab": {
     "intro": "Las selecciones que PrediGol publicó para este partido, cada una con su estado ahora; las de más valor primero.",
     "takenTitle": "Picks prepartido",
-    "outcome": "Cómo van: {won} ganados · {lost} perdidos · {open} en juego · {void} nulos",
     "postmortems": "Post-mortem de la IA",
     "postmortemsAdmin": "Solo administradores",
     "postmortemsNone": "Todavía no hay post-mortem de este partido: se escriben después del cierre del día."
@@ -1081,8 +1071,7 @@
     "bookmaker": "Casa",
     "opened": "primera cuota vista {odds}",
     "movedUp": "Subió desde {odds}",
-    "movedDown": "Bajó desde {odds}",
-    "loading": "Cargando las casas…"
+    "movedDown": "Bajó desde {odds}"
   },
   "playerCard": {
     "title": "Temporada en {competition}",
@@ -1149,7 +1138,6 @@
     }
   },
   "understand": {
-    "valueNote": "Es la diferencia entre lo que PrediGol calcula y lo que paga el mercado. Un pick con valor puede perder: no es una promesa de resultado.",
     "pick": "{selection}: PrediGol le da {model} de probabilidad y el mercado, {market}{gap}.",
     "gap_one": " (diferencia de {count} punto porcentual)",
     "gap_other": " (diferencia de {count} puntos porcentuales)",
@@ -1763,14 +1751,6 @@
   "newsFeed": {
     "title": "Noticias",
     "subtitle": "Lo que dicen las fuentes sobre los próximos partidos: bajas, dudas, regresos y alineaciones, cada una con su fuente y su grado de certeza.",
-    "filter": {
-      "all": "Todas",
-      "CONFIRMED": "Confirmadas",
-      "PROBABLE": "Probables",
-      "CONTRADICTORY": "Contradictorias",
-      "RUMOR": "Rumores"
-    },
-    "mine": "Solo lo que sigo",
     "mineSuggested": "Todavía no sigues equipos ni ligas: te mostramos las sugeridas para Colombia.",
     "more": "Ver más noticias",
     "empty": "No hay noticias de los próximos partidos por ahora.",
@@ -1781,7 +1761,6 @@
     "count_other": "{count} noticias",
     "v2": {
       "lead": "Principal",
-      "breaking": "Última hora",
       "mine": "Tus equipos",
       "recent": "Más recientes"
     }

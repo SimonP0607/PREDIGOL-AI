@@ -91,7 +91,6 @@
       "match": "Partido",
       "shots": "Tiros",
       "onTarget": "A puerta",
-      "source": "Fuente",
       "none": "Ningún partido de este equipo tiene todavía estadísticas de equipo."
     }
   },

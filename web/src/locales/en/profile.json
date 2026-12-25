@@ -1,11 +1,8 @@
 {
   "title": "Profile",
-  "subtitle": "Your account, language and time zone.",
   "account": "Account",
-  "displayName": "Name",
   "email": "Email",
   "role": "Role",
-  "preferences": "Preferences",
   "language": "Language",
   "languageHelp": "The language of the whole interface.",
   "timezone": "Time zone",
@@ -21,7 +18,6 @@
   "passwordChanged": "Password changed. Your other sessions were signed out.",
   "passwordRules": "At least 15 characters (12 with two-step verification), no spaces at the start or the end; do not use your e-mail, your name or “predigol”.",
   "signOut": "Sign out",
-  "saved": "Preferences saved.",
   "sessionLabel": "Your session",
   "securityPanel": {
     "mfaTitle": "Two-step verification",
@@ -71,8 +67,7 @@
     "confirmEndOthers": {
       "title": "Close the other sessions?",
       "body_one": "{count} session open on another device will be closed; it will have to sign in again. This one stays open.",
-      "body_other": "{count} sessions open on other devices will be closed; they will have to sign in again. This one stays open.",
-      "ok": "Close sessions"
+      "body_other": "{count} sessions open on other devices will be closed; they will have to sign in again. This one stays open."
     }
   },
   "notifications": {

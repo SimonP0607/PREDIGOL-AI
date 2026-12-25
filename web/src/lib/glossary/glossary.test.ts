@@ -131,18 +131,7 @@ describe("«cuota justa» means the market's fair price on every reader's screen
   const MARKET_OR_OTHER: Readonly<Record<string, string>> = {
     "common.fairOdds":
       "the label of BestPrice.fair_odds = 1 / p_fair (the market's, margin removed)",
-    "odds.subtitle": "the odds page compares each best price with the market's fair odds",
-    "odds.highlights.subtitle": "BestHighlight: price above the market's fair odds",
-    "odds.highlights.vsFair": "price_edge = best_odds × p_fair − 1",
     "odds.board.fair": "BestPrice.fair_odds",
-    "odds.board.edgeHelp": "price_edge against the market's fair odds",
-    "odds.board.cell": "BestPrice.fair_odds and price_edge",
-    "odds.board.outlierHelp": "more than 25 % above the market's fair odds",
-    "odds.fairExplainer": "the explanation of the market's fair odds",
-    "odds.fairExplainerToggle": "the same explanation, folded on a phone",
-    "odds.filters.aboveFair": "only prices above the market's fair odds",
-    "odds.filters.sortEdge": "order by price_edge",
-    "odds.filters.emptyBody": "names the filter «Solo por encima de la justa»",
     "parlays.why.price": "builder leg: fair_odds = 1 / p_market",
     "match.understand.price.both":
       "value_price: fair_market = 1 / p_market (the market's fair odds), fair_model = 1 / p_model (PrediGol's, named as such)",

@@ -1,6 +1,5 @@
 {
   "consoleTitle": "Admin Console",
-  "consoleSubtitle": "Investigación, modelos y sistema",
   "groups": {
     "customers": "Clientes y pagos",
     "market": "Picks y mercado",
@@ -34,7 +33,6 @@
     "audit": "Auditoría",
     "settings": "Ajustes",
     "support": "Soporte",
-    "customers": "Clientes",
     "storage": "Almacenamiento",
     "announcements": "Comunicados",
     "payments": "Avisos de pago"
@@ -125,12 +123,10 @@
       "description": "Lo que PrediGol aprende de sus resultados: el cierre de cada día, lo aprendido y lo que se propone, los post-mortems, la memoria, los experimentos y las promociones de código, la calibración, los mercados, las familias en shadow y la IA frente al modelo. Aquí nada cambia un pick, una probabilidad ni un modelo por sí solo: lo decide el dueño."
     },
     "customers": {
-      "title": "Clientes",
-      "description": "Cada lector con lo necesario para atenderlo y renovarlo, y nada más. Solo SUPER_ADMIN."
+      "title": "Clientes"
     },
     "storage": {
-      "title": "Almacenamiento",
-      "description": "Disco, base de datos, RAW, Docker, copias y retención."
+      "title": "Almacenamiento"
     }
   },
   "users": {
@@ -1049,7 +1045,6 @@
     "empty": "Todavía no hay cupones.",
     "holders": "Lo guardan",
     "used": "Usado en",
-    "noLimit": "Sin límite",
     "noDate": "Sin fecha",
     "state": {
       "active": "Activo",

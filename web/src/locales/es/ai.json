@@ -29,8 +29,6 @@
       "audit": "Auditoría",
       "owner": "Dueño"
     },
-    "accept": "Aceptar (investigar)",
-    "reject": "Rechazar",
     "note": "Nota (opcional)",
     "decided": "Decidida por {who} · {when}",
     "evidence": "Evidencia",
@@ -53,24 +51,8 @@
     "counts": "{proposed} por decidir · {decided} decididas",
     "today": {
       "title": "Qué es esto hoy",
-      "deterministic": "Hoy: monitor determinista",
       "body": "Cada 30 minutos la capa de decisión arma el paquete de contexto de cada partido próximo (con la fuente de cada dato), revisa las selecciones que pasan el filtro de valor y guarda un análisis por partido. Cada día, tras los resultados, escribe post-mortems y memoria, y propone hipótesis solo con evidencia suficiente.",
-      "never": "Ningún resultado cambia una regla, un umbral, un modelo o un pick por sí mismo. Mientras la puerta shadow de la IA no se supere (y tú no actives el modo enforce), sus revisiones no filtran nada de lo que ven los usuarios.",
-      "futureTitle": "Arquitectura futura (no implementada: requiere tu aprobación y una cuenta nueva)",
-      "future": {
-        "f1": "OBSERVAR: resultados, precios, cierres y datos nuevos.",
-        "f2": "MEDIR: métricas frente al mercado (log loss, Brier, CLV) con intervalos.",
-        "f3": "IA INVESTIGA: lee la base de datos (solo lectura) y fuentes web citadas.",
-        "f4": "IA PROPONE: una hipótesis con su evidencia; nunca un cambio directo.",
-        "f5": "EXPERIMENTO AISLADO: en investigación, con datos MODEL_READY.",
-        "f6": "BACKTEST: walk-forward, sin fuga, contra el cierre de-vigged.",
-        "f7": "PROSPECTIVE SHADOW: picks en sombra, invisibles para usuarios.",
-        "f8": "COMPARACIÓN CON EL CAMPEÓN: mismo periodo, mismos partidos.",
-        "f9": "PROPUESTA: informe con la evidencia y el riesgo.",
-        "f10": "APROBACIÓN HUMANA: el dueño decide.",
-        "f11": "PROMOCIÓN: solo entonces cambia producción, versionado y reversible."
-      },
-      "futureNote": "Nunca: «mal resultado → la IA cambia producción automáticamente». La IA no tendrá permisos de escritura en producción."
+      "never": "Ningún resultado cambia una regla, un umbral, un modelo o un pick por sí mismo. Mientras la puerta shadow de la IA no se supere (y tú no actives el modo enforce), sus revisiones no filtran nada de lo que ven los usuarios."
     },
     "frozen": "Investigación congelada: {reason}. Ninguna ejecución guarda un modelo hasta que la descongeles tú.",
     "dueWhenUnfrozen": "Al descongelarla, la investigación semanal correría porque {reason}.",
@@ -286,13 +268,7 @@
     },
     "noModel": "Ningún modelo de lenguaje configurado: trabaja solo el revisor de reglas (sin costo). Falta: {missing}.",
     "notConfigured": "sin configurar",
-    "keyMissing": "falta la clave",
     "search": "Búsqueda web",
-    "tier": {
-      "bulk": "Nivel masivo",
-      "analysis": "Nivel análisis",
-      "final": "Nivel final"
-    },
     "budget": {
       "state": "Presupuesto",
       "today": "Hoy",
@@ -303,8 +279,6 @@
       "CHEAP_ONLY": "Solo el modelo barato",
       "EXHAUSTED": "Agotado (solo reglas)"
     },
-    "caps": "Topes diarios",
-    "capsValue": "{reviews} revisiones · {deep} profundas",
     "noCycle": "Aún no ha corrido ningún ciclo.",
     "cycle": {
       "analysis": "Último análisis",
@@ -451,8 +425,6 @@
       "tokens": "Tokens (entrada / salida)",
       "cost": "Costo",
       "perMatch": "Por partido",
-      "perReview": "Por revisión",
-      "perApproved": "Por aprobada",
       "periods": {
         "today": "Hoy",
         "7d": "7 días",
@@ -732,7 +704,6 @@
     "shadowBadge": "Shadow",
     "shadowLine": "Todo está en SHADOW (evaluación): nada de lo que decide la IA llega todavía a los usuarios.",
     "enforcedLine": "Modo aplicación activo: las revisiones de la IA ya filtran lo que ven los usuarios.",
-    "bogota": "Horas de Bogotá",
     "engine": {
       "llm": "LLM",
       "rules": "Reglas"
@@ -934,7 +905,6 @@
       "staleChip": "Cuota de hace {age}",
       "noPasses": "Aún sin pasadas",
       "noPassesPast": "Sin pasadas",
-      "passesTitle": "Pasadas",
       "brief": "Resumen L1",
       "noBrief": "Aún no hay resumen L1 de este partido.",
       "reasons": "Por qué se escaló",
@@ -948,8 +918,6 @@
       "market": "Mercado",
       "edge": "Ventaja",
       "openMatch": "Ver partido",
-      "selectionCount_one": "{n} selección",
-      "selectionCount_other": "{n} selecciones",
       "matchCost": "Costo {cost}"
     },
     "investigations": {
@@ -1016,7 +984,6 @@
     "costs": {
       "byModel": "Por modelo",
       "noModel": "Sin llamadas a modelos en este periodo.",
-      "projectionValue": "{value} · {share} del presupuesto",
       "runRate": "Ritmo de los últimos 7 días",
       "pace": "Ritmo de gasto",
       "perDay": "{value}/día",
