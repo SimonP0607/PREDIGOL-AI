@@ -125,6 +125,20 @@ def test_only_the_api_imports_the_user_layer() -> None:
         f"listed packages that no longer import the user layer: {sorted(set(MAY_IMPORT_THE_USER_LAYER) - set(importers))}")
 
 
+ASKS_FOR_AN_ACCOUNT = re.compile(r"\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\s+((?:auth|customer)\.[a-z_]+)")
+
+
+def test_nobody_outside_the_user_layer_asks_the_database_for_an_account() -> None:
+    """The worker's user of the database reads neither ``auth`` nor ``customer`` (deploy/vps/db/grants.sql), and most tests run as one that does: the owner's weekly report
+    looked his account up, passed here, and was refused in production on 21-dec-2026 (SEG-040)."""
+    worker = {f"apps.worker.{p.stem}": p for p in (SRC.parents[1] / "apps" / "worker").glob("*.py")}
+    assert worker, "the worker's own files were not found"
+    asking = {name: sorted(set(ASKS_FOR_AN_ACCOUNT.findall(path.read_text(encoding="utf-8")))) for name, path in {**modules(), **worker}.items()
+              if package_of(name) not in (*USER_LAYER, "api")}
+    asking = {name: tables for name, tables in asking.items() if tables}
+    assert not asking, f"the worker is refused these tables: {asking}"
+
+
 def analyst_closure() -> set[str]:
     return closure([name for name in modules() if name == "fbi.analyst" or name.startswith("fbi.analyst.")])
 
