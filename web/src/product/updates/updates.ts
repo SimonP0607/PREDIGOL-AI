@@ -46,6 +46,13 @@ export function toldTo(noPrices: boolean, entries: readonly UpdateEntry[]): read
 /** Newest first. */
 export const UPDATES: readonly UpdateEntry[] = [
   {
+    id: "2026-12-25-compartir-un-partido",
+    key: "share",
+    kind: "new",
+    to: "/matches",
+    go: "matches",
+  },
+  {
     id: "2026-12-24-solo-futbol",
     key: "footballOnly",
     kind: "new",
