@@ -235,7 +235,7 @@ describe("what the cache and the batches saved", () => {
       />,
     );
     expect(html).toContain("text-negative");
-    expect(text(html)).toContain("-0,05");
+    expect(text(html)).toContain("−0,05");
   });
 
   test("what was reused instead of paid, and the batches still open or lost", () => {

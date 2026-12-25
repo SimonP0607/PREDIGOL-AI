@@ -15,7 +15,7 @@ import { useDebounced } from "@/lib/useDebounced";
 import { Loading } from "@/components/system/Loading";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
-import { DASH, fmtInt, formatOdds, fmtPct, localFixed } from "@/lib/i18n/format";
+import { fmtInt, formatOdds, fmtPct, fmtSignedPct, localFixed } from "@/lib/i18n/format";
 import {
   dayKey,
   formatDateLong,
@@ -137,7 +137,7 @@ function GroupCard({
             roi === null || roi === 0 ? undefined : roi > 0 ? "text-positive" : "text-negative",
           )}
         >
-          {roi === null ? DASH : fmtPct(roi, 1)}
+          {fmtSignedPct(roi, 1)}
         </span>
       </p>
       <p className="mt-0.5 text-caption text-muted-foreground">
@@ -149,13 +149,13 @@ function GroupCard({
         {group.pending > 0
           ? t("records.mine.results.pendingCount", { count: group.pending })
           : t("records.mine.results.nonePending")}
-        {group.profit_units === null ? null : (
-          <span data-testid={`history-${name}-profit`}>
-            {" · "}
-            <Units value={group.profit_units} className="text-caption" />
-          </span>
-        )}
       </p>
+      {group.profit_units === null ? null : (
+        // on a line of its own: after the count it left «31 picks · Sin pendientes ·» with its dot alone (UX-478)
+        <p className="mt-0.5 text-caption" data-testid={`history-${name}-profit`}>
+          <Units value={group.profit_units} className="text-caption" />
+        </p>
+      )}
       {n > 0 ? (
         <p
           className="mt-auto pt-2 text-micro leading-4 text-subtle-foreground"
@@ -677,12 +677,13 @@ function UserParlayCard({ parlay }: { parlay: UserParlay }) {
         </header>
         <ol className="mt-3 divide-y divide-border/60 border-t border-border/60">
           {parlay.legs.map((leg) => (
-            // The selection keeps 11 rem (UX-094): when the odds, their time and the state do not fit beside it, they
-            // wrap to a line of their own under it. Beside it they left the selection 66 px on a 320 px phone («Gana
-            // Sandefjord» a few letters a line) and 26 px on a desk next to «Terminado · liquidando».
+            // The selection keeps 11 rem (UX-094): when the odds and the state do not fit beside it, they wrap to a line
+            // of their own under it. Beside it they left the selection 66 px on a 320 px phone («Gana Sandefjord» a few
+            // letters a line) and 26 px on a desk next to «Terminado · liquidando». When the odds were taken is said under
+            // the match: beside the odds it was what sent every leg to a second line on a phone (UX-478).
             <li
               key={leg.leg_no}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 sm:px-5"
+              className="@container flex flex-wrap items-start gap-x-3 gap-y-1.5 px-4 py-2.5 sm:px-5"
             >
               <span className="numeric flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-gold-soft text-micro font-semibold text-gold-strong">
                 {leg.leg_no}
@@ -701,21 +702,19 @@ function UserParlayCard({ parlay }: { parlay: UserParlay }) {
                   <span className="numeric">{formatKickoff(leg.match.kickoff_at)}</span> ·{" "}
                   {leg.match.home.name} – {leg.match.away.name}
                 </div>
+                {leg.odds_captured_at ? (
+                  <div
+                    className="numeric text-micro leading-4 text-subtle-foreground"
+                    data-testid="parlay-leg-odds-at"
+                  >
+                    {t("records.mine.parlays.oddsAt", {
+                      when: formatKickoff(leg.odds_captured_at),
+                    })}
+                  </div>
+                ) : null}
               </div>
-              <div className="ml-auto flex max-w-full flex-wrap items-start justify-end gap-x-3 gap-y-1">
-                <div className="flex shrink-0 flex-col items-end gap-0.5">
-                  <OddsPill odds={leg.odds} size="sm" />
-                  {leg.odds_captured_at ? (
-                    <span
-                      className="numeric whitespace-nowrap text-micro text-subtle-foreground"
-                      data-testid="parlay-leg-odds-at"
-                    >
-                      {t("records.mine.parlays.oddsAt", {
-                        when: formatKickoff(leg.odds_captured_at),
-                      })}
-                    </span>
-                  ) : null}
-                </div>
+              <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5 @[19.5rem]:flex-col @[19.5rem]:items-end">
+                <OddsPill odds={leg.odds} size="sm" />
                 <RecordState status={leg.status} match={leg.match} hidePending />
               </div>
             </li>

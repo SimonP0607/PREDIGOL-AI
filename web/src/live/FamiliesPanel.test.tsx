@@ -519,7 +519,7 @@ describe("a family that completed the cycle", () => {
     expect(t).toContain("Precio atípico");
     expect(t).toContain("3 revisiones");
     expect(t).toContain("Perdida");
-    expect(t).toContain("-1 u");
+    expect(t).toContain("−1 u");
     expect(t).toContain("Aún sin post-mortem");
   });
 

@@ -143,7 +143,7 @@ describe("what a screen reader is told", () => {
       "Quitada: Brentford +0,5 a 1,95. Mi parlay: 1 selección.",
     );
     expect(slipAnnouncement([a], [b])).toBe(
-      "Agregada: Brighton -0,5 a 1,95, en lugar de la otra selección de ese partido. Mi parlay: 1 selección.",
+      "Agregada: Brighton −0,5 a 1,95, en lugar de la otra selección de ese partido. Mi parlay: 1 selección.",
     );
     expect(slipAnnouncement([a, b], [])).toBe("Mi parlay: 0 selecciones.");
     expect(slipAnnouncement([a], [a])).toBeNull();

@@ -4,12 +4,18 @@ import { getLocale, intlTag } from "./index";
 
 export const DASH = "—";
 
-const cache = new Map<string, Intl.NumberFormat>();
-function nf(options: Intl.NumberFormatOptions): Intl.NumberFormat {
+interface Figures {
+  format: (n: number) => string;
+}
+
+const cache = new Map<string, Figures>();
+/** A negative figure carries the minus of the sheets («−2,1 %»): a hyphen beside «−26,08 u» read as another sign (UX-478). */
+function nf(options: Intl.NumberFormatOptions): Figures {
   const key = `${intlTag()}|${JSON.stringify(options)}`;
   let f = cache.get(key);
   if (!f) {
-    f = new Intl.NumberFormat(intlTag(), options);
+    const intl = new Intl.NumberFormat(intlTag(), options);
+    f = { format: (n) => intl.format(n).replace("-", "−") };
     cache.set(key, f);
   }
   return f;

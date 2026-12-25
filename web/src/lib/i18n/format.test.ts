@@ -7,7 +7,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { setLocale } from "./index";
-import { DASH, fmtSignedPct, fmtSignedPp, formatOdds } from "./format";
+import { DASH, fmtInt, fmtLine, fmtPct, fmtSignedPct, fmtSignedPp, formatOdds } from "./format";
 import { signedPp } from "@/lib/format";
 
 afterEach(() => setLocale("es"));
@@ -44,6 +44,26 @@ describe("fmtSignedPp", () => {
     setLocale("en");
     expect(fmtSignedPct(0.07)).toMatch(/^\+7\.0\s?%$/);
     expect(fmtSignedPp(0.07)).not.toContain("%");
+  });
+});
+
+describe("a negative figure carries the minus of the sheets, not a hyphen (UX-478)", () => {
+  test("a percentage, points, a line and a whole number, in both languages", () => {
+    setLocale("es");
+    expect(fmtSignedPct(-0.841)).toBe(`−84,1${NBSP}%`);
+    expect(fmtPct(-0.0211)).toBe(`−2,1${NBSP}%`);
+    expect(fmtSignedPp(-0.021)).toBe(`−2,1${NBSP}pp`);
+    expect(fmtLine(-0.25, true)).toBe("−0,25");
+    expect(fmtInt(-3)).toBe("−3");
+    setLocale("en");
+    expect(fmtSignedPct(-0.841)).toBe("−84.1%");
+    expect(fmtLine(-0.25, true)).toBe("−0.25");
+  });
+
+  test("a positive one and zero are as they were", () => {
+    expect(fmtSignedPct(0.074)).toBe(`+7,4${NBSP}%`);
+    expect(fmtLine(0, true)).toBe("0");
+    expect(formatOdds(1.95)).toBe("1,95");
   });
 });
 
