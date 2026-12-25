@@ -507,6 +507,9 @@ class PlayerSeason(Contract):
     yellow_cards: int | None
     red_cards: int | None
     avg_rating: Decimal | None
+    current: bool | None = Field(default=None, description=(
+        "UX-502: whether it belongs to the season he is in, the one of the club's competition he has played most lately - not the highest number, "
+        "which the qualifiers of a cup of next year bear."))
 
 
 class PlayerMatch(Contract):

@@ -10,6 +10,7 @@ import { setLocale } from "@/lib/i18n";
 import {
   dayBounds,
   dayKey,
+  formatDateLong,
   formatDateTime,
   formatKickoff,
   formatKickoffInside,
@@ -53,6 +54,25 @@ describe("UTC to the reader's zone", () => {
   test("a late UTC kick-off belongs to the previous local day in the Americas", () => {
     expect(dayKey("2026-10-04T01:30:00Z", "America/Bogota")).toBe("2026-10-03");
     expect(dayKey("2026-10-04T01:30:00Z", "Europe/Madrid")).toBe("2026-10-04");
+  });
+});
+
+describe("a day in full", () => {
+  const today = Date.parse("2026-12-25T17:00:00Z");
+
+  test("far from today it says its year, as the image a match is shared with (UX-503)", () => {
+    const day = (iso: string) => formatDateLong(iso, "America/Bogota", today);
+    expect(day("2026-12-26T12:30:00Z")).toBe("sábado, 26 de diciembre");
+    // the change of year is no distance: the first matches of January, and in January the ones of December
+    expect(day("2027-01-02T15:00:00Z")).toBe("sábado, 2 de enero");
+    expect(
+      formatDateLong("2026-12-21T20:00:00Z", "America/Bogota", Date.parse("2027-01-05T15:00:00Z")),
+    ).toBe("lunes, 21 de diciembre");
+    expect(day("2023-01-13T20:00:00Z")).toBe("viernes, 13 de enero de 2023");
+    expect(day("2027-10-25T15:00:00Z")).toBe("lunes, 25 de octubre de 2027");
+    setLocale("en");
+    expect(day("2023-01-13T20:00:00Z")).toMatch(/^Friday,? 13 January 2023$/);
+    expect(day("")).toBe("—");
   });
 });
 

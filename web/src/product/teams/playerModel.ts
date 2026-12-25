@@ -16,14 +16,21 @@ export function heightLabel(cm: number | null | undefined, locale: "es" | "en"):
   return `${metres} m`;
 }
 
-/** The newest season's rows, most minutes first and then most goals: what «Temporada» offers to choose from, the first one shown. */
+/**
+ * The season he is in: what «Temporada» offers to choose from, the first one shown. With his club first and then with his country, most
+ * minutes first and then most goals. The API says which season it is (`current`, UX-502): the qualifiers of a cup of next year bear its
+ * year, and by the highest number a man of the Premier League had four matches with his country as his whole season; the ones of a
+ * World Cup last three years, and hid a season with his club for having more minutes. By the number only with an API that does not say it.
+ */
 export function latestSeasonRows(rows: readonly PlayerSeason[]): PlayerSeason[] {
   if (rows.length === 0) return [];
   const newest = Math.max(...rows.map((r) => r.season));
+  const told = rows.some((r) => r.current);
   return rows
-    .filter((r) => r.season === newest)
+    .filter((r) => (told ? r.current : r.season === newest))
     .sort(
       (a, b) =>
+        Number(a.national === true) - Number(b.national === true) ||
         (b.minutes ?? 0) - (a.minutes ?? 0) ||
         (b.apps ?? 0) - (a.apps ?? 0) ||
         (b.goals ?? 0) - (a.goals ?? 0),

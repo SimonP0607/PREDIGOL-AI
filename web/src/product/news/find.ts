@@ -3,7 +3,7 @@
  * its filters leaves, the counts the filters show (each one counted with the others applied), what removing a filter would bring
  * back, and the figures of the result line. It filters, orders and counts what the API gave; it adds no news and no source.
  */
-import type { NewsKind, NewsStatus } from "@/lib/api/v1/types_news";
+import type { NewsKind, NewsRelevance, NewsStatus } from "@/lib/api/v1/types_news";
 import { type Entry, competitionOf, matchesQuery, fold, stamp } from "./front";
 
 export type Range = "24h" | "7d" | "30d" | "all";
@@ -41,7 +41,7 @@ export const WARNINGS: readonly NewsStatus[] = ["CONTRADICTORY"];
 
 const HOURS: Record<Exclude<Range, "all">, number> = { "24h": 24, "7d": 168, "30d": 720 };
 
-const CATEGORY_OF: Readonly<Record<NewsKind, Category>> = {
+const CATEGORY_OF: Readonly<Partial<Record<NewsKind, Category>>> = {
   transfer: "transfer",
   injury: "absences",
   suspension: "absences",
@@ -56,7 +56,8 @@ const CATEGORY_OF: Readonly<Record<NewsKind, Category>> = {
   other: "other",
 };
 
-export const categoryOf = (kind: NewsKind): Category => CATEGORY_OF[kind];
+/** A kind this page does not know yet is among the others (UX-495). */
+export const categoryOf = (kind: NewsKind): Category => CATEGORY_OF[kind] ?? "other";
 
 /** The team an item is about: its own, else - when it names none - nobody (a side is not a filter). */
 export const teamOf = (e: Entry): string | null => e.item.team?.name ?? null;
@@ -104,8 +105,9 @@ export function findEntries(items: readonly Entry[], f: Find, now: number, skip?
   return sortEntries(out, f.sort);
 }
 
-const RELEVANCE = { high: 0, medium: 1, low: 2 } as const;
-const STATUS_RANK: Readonly<Record<NewsStatus, number>> = {
+/** What is not known yet goes last (UX-495). */
+const RELEVANCE: Readonly<Partial<Record<NewsRelevance, number>>> = { high: 0, medium: 1, low: 2 };
+const STATUS_RANK: Readonly<Partial<Record<NewsStatus, number>>> = {
   CONFIRMED: 0,
   PROBABLE: 1,
   CONTRADICTORY: 2,
@@ -118,8 +120,8 @@ export function sortEntries(entries: readonly Entry[], sort: Sort): Entry[] {
   if (sort === "recent") return list.sort((a, b) => stamp(b) - stamp(a));
   return list.sort(
     (a, b) =>
-      RELEVANCE[a.item.relevance] - RELEVANCE[b.item.relevance] ||
-      STATUS_RANK[a.item.status] - STATUS_RANK[b.item.status] ||
+      (RELEVANCE[a.item.relevance] ?? 9) - (RELEVANCE[b.item.relevance] ?? 9) ||
+      (STATUS_RANK[a.item.status] ?? 9) - (STATUS_RANK[b.item.status] ?? 9) ||
       stamp(b) - stamp(a),
   );
 }

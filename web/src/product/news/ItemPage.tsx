@@ -33,7 +33,7 @@ import {
 import { t } from "./itemText";
 import {
   headline,
-  kindLabel,
+  itemLabel,
   relation,
   sourceLine,
   statusHelp,
@@ -359,7 +359,7 @@ export function ItemBody({
               <CompetitionName competition={match.competition} />
             </span>
           ) : null}
-          <span>{kindLabel(item.kind, claim?.assertion ?? "info")}</span>
+          <span>{itemLabel(item)}</span>
           <StatusChip status={item.status} />
         </div>
         {/* lámina 09: the headline is the page's title, in display size */}

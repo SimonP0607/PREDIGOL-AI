@@ -3,7 +3,7 @@
  * Plan UX, A8: the membership in the reader's words - the card's sentence and the top notice for each state, with
  * the date in the reader's time zone - and the pages a limited account still opens.
  */
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, setSystemTime, test } from "bun:test";
 import type { MembershipSummary } from "@/lib/api/v1/types_membership";
 import { setLocale } from "@/lib/i18n";
 import { setTimeZone } from "@/lib/time";
@@ -29,7 +29,13 @@ function m(over: Partial<MembershipSummary>): MembershipSummary {
 }
 
 describe("the membership in words", () => {
-  afterAll(() => setLocale("es"));
+  beforeAll(() => {
+    setSystemTime(new Date("2026-10-25T15:00:00Z"));
+  });
+  afterAll(() => {
+    setSystemTime();
+    setLocale("es");
+  });
 
   test("the card says each state with its date, in the reader's zone", () => {
     setLocale("es");
@@ -47,6 +53,10 @@ describe("the membership in words", () => {
     expect(membershipLine(m({ state: "expired" }))).toContain("Tus datos siguen aquí");
     expect(membershipLine(m({ state: "suspended" }))).toContain("suspendida");
     expect(membershipLine(m({ state: "none", ends_at: null }))).toContain("todavía no tiene");
+    // a year paid at once ends far from today: its year is said (UX-503)
+    expect(
+      membershipLine(m({ state: "active", kind: "paid", ends_at: "2027-10-25T15:00:00Z" })),
+    ).toContain("Activa hasta el lunes, 25 de octubre de 2027");
     setLocale("en");
     expect(membershipLine(m({}))).toBe("On trial until Saturday 7 November.");
   });

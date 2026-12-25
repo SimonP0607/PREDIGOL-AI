@@ -1,7 +1,8 @@
 /**
  * NOTICIAS, the Match Center's section (plan UX, A10; sections 25 and 27): what PrediGol Intelligence found and verified in
- * the press about the match, as cards with their seven elements - confirmed and probable first, then contradictions, rumours
- * and the outdated, each group named. No coverage is said with the plan's exact sentence; the owner having turned the news off
+ * the press about the match, as cards with their seven elements - each team's under its crest and, in it, who plays first, then the
+ * coach and the squad, then what they say (UX-496, lámina 15); the rumours and the outdated last, folded. With more than one topic a
+ * row of chips shows only the one the reader wants. No coverage is said with the plan's exact sentence; the owner having turned the news off
  * is said too, never hidden; a failure shows its reference and a retry. Reading only: no visit searches the web or calls an AI.
  * From IA-016 the header says when the match was last searched and how many pages were read, and an empty list tells «not searched yet»
  * from «searched, nothing found».
@@ -12,7 +13,6 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MatchStoriesView } from "./MatchStories";
 import { stories } from "./storiesApi";
-import { Segmented } from "@/components/ui/segmented";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import type { NewsItem } from "@/lib/api/v1/types_news";
 import { ChevronRight, Newspaper } from "lucide-react";
@@ -20,8 +20,10 @@ import { t } from "@/lib/i18n";
 import { track } from "@/lib/track";
 import { ErrorState, SkeletonBlock } from "@/product/shared/States";
 import type { MatchCtx } from "@/product/match/context";
+import { TeamLogo } from "@/components/football/Logos";
 import { NewsCard } from "./NewsCard";
-import { byTeam, emptyText, groups, searchLine } from "./news";
+import { SectionChips } from "./SectionChips";
+import { type NewsTopic, emptyText, layoutOfTab, searchLine } from "./news";
 import { useNews, useTeamNews, type NewsLoad, type TeamNews } from "./useNews";
 
 function Frame({
@@ -67,33 +69,102 @@ function Frame({
   );
 }
 
-/** The section from an answer of the API (apart from the query, so a test can render it from a fixture). */
-/** The timeline by team (maqueta 15, UX-161): each side's news in the order it was known, with when. */
-function ByTeam({ items, now }: { items: NewsItem[]; now?: number | undefined }) {
+/** A side of the match, as its heading draws it. */
+export interface TabTeam {
+  name: string;
+  logo_url?: string | null | undefined;
+}
+
+const GRID = "grid items-start gap-2.5 md:grid-cols-2";
+
+/** One team's news under its crest (UX-496, lámina 15): who plays first. A team nobody writes about says so, beside the other's. */
+function Side({
+  side,
+  team,
+  items,
+  now,
+}: {
+  side: "home" | "away";
+  team: TabTeam;
+  items: NewsItem[];
+  now?: number | undefined;
+}) {
   return (
-    <div className="space-y-5" data-testid="news-by-team">
-      {byTeam(items).map((g) => (
-        <section key={g.side} className="space-y-2.5" data-testid={`news-team-${g.side}`}>
-          <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-            {g.side === "general"
-              ? t("match.news.byTeam.general")
-              : (g.team ?? t(`match.news.byTeam.${g.side}`))}{" "}
-            <span className="numeric ml-0.5 text-subtle-foreground">{g.items.length}</span>
-          </h3>
-          <ol className="relative space-y-2.5 border-l border-border pl-4">
-            {g.items.map((item) => (
-              <li key={item.id} className="relative">
-                <span
-                  aria-hidden
-                  className="absolute -left-[1.3rem] top-4 h-2 w-2 rounded-full bg-primary"
-                />
-                <NewsCard item={item} now={now} />
-              </li>
-            ))}
-          </ol>
-        </section>
-      ))}
-    </div>
+    <section className="min-w-0 space-y-2.5" data-testid={`news-side-${side}`}>
+      <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+        <TeamLogo src={team.logo_url} name={team.name} size={24} />
+        <span className="min-w-0 break-words">{team.name}</span>
+        <span className="numeric text-caption font-normal text-subtle-foreground">
+          {items.length}
+        </span>
+      </h3>
+      {items.length ? (
+        items.map((item) => <NewsCard key={item.id} item={item} now={now} underTeam />)
+      ) : (
+        <p className="text-sm text-muted-foreground" data-testid="news-side-empty">
+          {t("match.news.sideEmpty", { team: team.name })}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** The rumours or the outdated of both sides, labelled: folded when there is something verified above them. */
+function Apart({
+  group,
+  items,
+  folded,
+  now,
+}: {
+  group: "rumor" | "outdated";
+  items: NewsItem[];
+  folded: boolean;
+  now?: number | undefined;
+}) {
+  if (!items.length) return null;
+  const title = (
+    <>
+      {t(`match.news.group.${group}`)}{" "}
+      <span className="numeric ml-0.5 text-subtle-foreground">{items.length}</span>
+    </>
+  );
+  const cards = (
+    <>
+      {group === "rumor" ? (
+        <p
+          className="text-caption leading-snug text-subtle-foreground"
+          data-testid="news-rumor-note"
+        >
+          {t("match.news.rumorNote")}
+        </p>
+      ) : null}
+      <div className={GRID}>
+        {items.map((item) => (
+          <NewsCard key={item.id} item={item} now={now} />
+        ))}
+      </div>
+    </>
+  );
+  if (!folded)
+    return (
+      <section className="space-y-2.5" data-testid={`news-group-${group}`}>
+        <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+          {title}
+        </h3>
+        {cards}
+      </section>
+    );
+  return (
+    <details className="group space-y-2.5" data-testid={`news-group-${group}`}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          aria-hidden
+          className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90"
+        />
+        {title}
+      </summary>
+      <div className="space-y-2.5 pt-1">{cards}</div>
+    </details>
   );
 }
 
@@ -122,20 +193,21 @@ function TeamLatest({ sides, now }: { sides: TeamNews[]; now?: number | undefine
   );
 }
 
+/** The section from an answer of the API (apart from the query, so a test can render it from a fixture). */
 export function NewsView({
   load,
   now,
-  v2 = false,
+  teams,
   teamNews = [],
 }: {
   load: NewsLoad;
   now?: number | undefined;
+  /** The two sides with their crests; without them, the names the news carry. */
+  teams?: { home: TabTeam; away: TabTeam };
   /** The latest news of each side, shown when the match has none of its own (AP-P11). */
   teamNews?: TeamNews[];
-  /** The unified plan's news (FBI_NEWS_V2): «Por certeza | Por equipo». */
-  v2?: boolean;
 }) {
-  const [view, setView] = useState<"certainty" | "team">("certainty");
+  const [wanted, setWanted] = useState<NewsTopic | null>(null);
   if (load.status === "pending") {
     return (
       <Frame>
@@ -191,82 +263,57 @@ export function NewsView({
       </Frame>
     );
   }
-  // The rumours and the outdated come last, labelled - folded away when there is something verified above them, so the
-  // page opens on what is confirmed or probable; open when they are all there is (a page of folded groups reads as empty).
-  const folded = items.some((i) => i.status !== "RUMOR" && i.status !== "OUTDATED");
+  const layout = layoutOfTab(items, wanted);
+  const named = (side: "home" | "away"): TabTeam | null => {
+    const team = items.find((i) => i.team?.side === side)?.team;
+    return teams?.[side] ?? (team ? { name: team.name } : null);
+  };
+  const [home, away] = [named("home"), named("away")];
+  const sides = layout.home.length + layout.away.length > 0;
+  // The rumours and the outdated fold away when there is something verified above them, so the page opens on what is confirmed or
+  // probable; open when they are all there is (a page of folded groups reads as empty).
+  const folded = sides || layout.match.length > 0;
   return (
     <Frame count={items.length} search={searched}>
-      {v2 ? (
-        <Segmented<"certainty" | "team">
-          value={view}
-          onChange={setView}
-          label={t("match.news.byTeam.label")}
-          testId="news-view"
+      {layout.topics.length > 1 ? (
+        <SectionChips
+          label={t("match.news.topics.label")}
+          testId="news-topics"
           options={[
-            { value: "certainty", label: t("match.news.byTeam.certainty") },
-            { value: "team", label: t("match.news.byTeam.team") },
+            { key: "all", label: t("match.news.topics.all"), count: items.length },
+            ...layout.topics.map(({ topic, count }) => ({
+              key: topic,
+              label: t(`match.news.topics.${topic}`),
+              count,
+            })),
           ]}
+          value={layout.topic ?? "all"}
+          onChange={(key) => setWanted(key === "all" ? null : (key as NewsTopic))}
         />
       ) : null}
-      {v2 && view === "team" ? (
-        <ByTeam items={items} now={now} />
-      ) : (
-        groups(items).map(({ group, items: shown }, i) => {
-          const cards = (
-            <>
-              {group === "rumor" ? (
-                <p
-                  className="text-caption leading-snug text-subtle-foreground"
-                  data-testid="news-rumor-note"
-                >
-                  {t("match.news.rumorNote")}
-                </p>
-              ) : null}
-              <div className="space-y-2.5">
-                {shown.map((item) => (
-                  <NewsCard key={item.id} item={item} now={now} />
-                ))}
-              </div>
-            </>
-          );
-          const title = (
-            <>
-              {t(`match.news.group.${group}`)}{" "}
-              <span className="numeric ml-0.5 text-subtle-foreground">{shown.length}</span>
-            </>
-          );
-          if (folded && (group === "rumor" || group === "outdated")) {
-            return (
-              <details
-                key={`${group}-${i}`}
-                className="group space-y-2.5"
-                data-testid={`news-group-${group}`}
-              >
-                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground [&::-webkit-details-marker]:hidden">
-                  <ChevronRight
-                    aria-hidden
-                    className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90"
-                  />
-                  {title}
-                </summary>
-                <div className="space-y-2.5 pt-1">{cards}</div>
-              </details>
-            );
-          }
-          return (
-            <section
-              key={`${group}-${i}`}
-              className="space-y-2.5"
-              data-testid={`news-group-${group}`}
-            >
-              <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                {title}
-              </h3>
-              {cards}
-            </section>
-          );
-        })
-      )}
+      {layout.match.length ? (
+        <section className="space-y-2.5" data-testid="news-side-match">
+          <h3 className="text-sm font-semibold">
+            {t("match.news.ofMatch")}{" "}
+            <span className="numeric text-caption font-normal text-subtle-foreground">
+              {layout.match.length}
+            </span>
+          </h3>
+          <div className={GRID}>
+            {layout.match.map((item) => (
+              <NewsCard key={item.id} item={item} now={now} underTeam />
+            ))}
+          </div>
+        </section>
+      ) : null}
+      {sides ? (
+        <div className="grid items-start gap-5 md:grid-cols-2 md:gap-4" data-testid="news-sides">
+          {home ? <Side side="home" team={home} items={layout.home} now={now} /> : null}
+          {away ? <Side side="away" team={away} items={layout.away} now={now} /> : null}
+        </div>
+      ) : null}
+      <Apart group="rumor" items={layout.rumor} folded={folded} now={now} />
+      <Apart group="outdated" items={layout.outdated} folded={folded} now={now} />
     </Frame>
   );
 }
@@ -317,7 +364,11 @@ export function NewsTab({ ctx }: { ctx: MatchCtx }) {
           ]}
         />
       ) : null}
-      <NewsView load={load} v2={v2} teamNews={teamNews} />
+      <NewsView
+        load={load}
+        teams={{ home: ctx.match.home, away: ctx.match.away }}
+        teamNews={teamNews}
+      />
     </div>
   );
 }

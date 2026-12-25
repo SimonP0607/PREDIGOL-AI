@@ -500,6 +500,10 @@ export interface PlayerSeason {
   yellow_cards: number | null;
   red_cards: number | null;
   avg_rating: Dec | null;
+  /** With his country, not his club. */
+  national?: boolean;
+  /** Whether it belongs to the season he is in, by his club's competition (UX-502). Absent from an older API. */
+  current?: boolean | null;
 }
 
 export interface PlayerMatch {

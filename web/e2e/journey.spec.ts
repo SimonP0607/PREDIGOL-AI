@@ -420,7 +420,10 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
       await settle(page);
       const names = await page.getByRole("tab").allInnerTexts();
       const shown = SIX_TABS.filter((key) => names.some((n) => n.includes(t.match.tabs[key])));
-      await expect(page.getByRole("tab")).toHaveText(shown.map((key) => t.match.tabs[key]));
+      // «Noticias» carries how many there are after its name
+      await expect(page.getByRole("tab")).toHaveText(
+        shown.map((key) => new RegExp(`^${t.match.tabs[key]}(\\d.*)?$`)),
+      );
       expect(shown).toEqual(expect.arrayContaining(["summary", "stats", "news"]));
       for (const key of shown) {
         const tab = page.getByRole("tab", { name: t.match.tabs[key] });

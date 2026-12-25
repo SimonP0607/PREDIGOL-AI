@@ -92,7 +92,7 @@
   },
   "lineValue": {
     "title": "Valor de línea",
-    "definition": "Compara la cuota que publicamos con la probabilidad sin margen del consenso de las casas en la última captura antes del inicio. Positivo: publicamos por encima de ese precio justo.",
+    "definition": "Compara la cuota que publicamos con la probabilidad sin margen del consenso de las casas en la última lectura antes del inicio. Positivo: publicamos por encima de ese precio justo.",
     "version": "Definición {version}, vigente desde el {since}.",
     "none": "Todavía no hay picks publicados con su referencia de cierre.",
     "mean": "Valor de línea medio",

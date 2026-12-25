@@ -1488,10 +1488,16 @@
     "relationHelp": "Qué relación tiene con el partido: de qué trata y a qué equipo afecta.",
     "unavailable": "Las noticias no están disponibles en este momento.",
     "group": {
-      "verified": "Confirmadas y probables",
-      "contradictory": "Se contradicen",
       "rumor": "Rumores",
       "outdated": "Desactualizadas"
+    },
+    "topics": {
+      "label": "Elegir un tema",
+      "all": "Todas",
+      "plays": "Quién juega",
+      "changes": "Entrenador y plantilla",
+      "said": "Declaraciones",
+      "rest": "Otras noticias"
     },
     "rumorNote": "Solo las dicen redes sociales, fuentes que han fallado antes o sitios sin contrastar: no las tomes como un hecho.",
     "status": {
@@ -1520,7 +1526,7 @@
       "high": "Relevancia alta",
       "medium": "Relevancia media",
       "low": "Relevancia baja",
-      "help": "Cuánto afecta al partido: alta si dice quién juega o no juega; media si habla del equipo o del entrenador sin nombrar a un jugador; baja si es contexto."
+      "help": "Cuánto afecta al partido: alta si dice quién juega o si cambia el entrenador; media si habla del equipo o del entrenador sin nombrar a un jugador; baja si es contexto, como una declaración."
     },
     "tier": {
       "official": "fuente oficial",
@@ -1600,6 +1606,10 @@
         "any": "Noticia"
       }
     },
+    "type": {
+      "statement": "Declaración",
+      "transfer": "Plantilla"
+    },
     "topic": {
       "injury": "Lesión",
       "suspension": "Sanción",
@@ -1641,14 +1651,8 @@
       "note": "Lo que dicen los medios sobre quién no juega o está en duda, con su estado; los detalles y el enlace, en Noticias.",
       "more": "Ver en Noticias"
     },
-    "byTeam": {
-      "label": "Cómo ordenar las noticias",
-      "certainty": "Por certeza",
-      "team": "Por equipo",
-      "home": "Local",
-      "away": "Visitante",
-      "general": "Del partido"
-    },
+    "ofMatch": "Del partido",
+    "sideEmpty": "Nada de {team} por ahora.",
     "teamLatest": {
       "note": "Este partido todavía no tiene noticias propias. Estas son las últimas de cada equipo, con su fecha.",
       "of": "Últimas noticias de {team}"

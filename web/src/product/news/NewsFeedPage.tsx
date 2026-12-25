@@ -27,11 +27,11 @@ import {
   MatchLine,
   Origin,
   SearchBox,
-  SectionChips,
   SeeAll,
   TeamRow,
   Timeline,
 } from "./FrontParts";
+import { SectionChips } from "./SectionChips";
 import {
   type Entry,
   type Section,
@@ -344,6 +344,7 @@ export function NewsFeedPage() {
           ) : null}
           {withFront(find, mine) ? (
             <SectionChips
+              label={tf("newsfront.sections.label")}
               options={chips}
               value={sectionKey(current)}
               onChange={(key) =>

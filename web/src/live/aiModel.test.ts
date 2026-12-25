@@ -1,5 +1,5 @@
 /// <reference types="bun" />
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, setSystemTime, test } from "bun:test";
 import { hasKey, setLocale, translate } from "@/lib/i18n";
 import type { AiBudgetAlert, AiEngine } from "@/lib/api/v1/types_ai_layer";
 import {
@@ -395,7 +395,9 @@ describe("V2: selections, edges and small formats", () => {
     expect(minutesText(4 * 1440)).toBe("4 d");
     expect(minutesText(null)).toBe("—");
     setLocale("es");
+    setSystemTime(new Date("2026-10-09T12:00:00Z"));
     expect(dayLabel("2026-10-08")).toBe("jueves, 8 de octubre");
+    setSystemTime();
     expect(dayLabel("not a day")).toBe("not a day");
   });
 

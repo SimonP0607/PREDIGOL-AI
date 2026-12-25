@@ -90,6 +90,19 @@ describe("a row of the list", () => {
     expect(chip).toContain("tap ");
   });
 
+  test("the houses that price it now, as its page says them; the captured ones while nothing else is held (UX-502)", async () => {
+    setLocale("es");
+    const says = async (captured: number, now: number | null) => {
+      const it = item(captured);
+      it.match.odds.books_now = now;
+      return (await html(<MatchRow item={it} />)).match(/\d+ casas?(?=<)/)?.[0] ?? null;
+    };
+    expect(await says(4, 8)).toBe("8 casas");
+    expect(await says(0, 5)).toBe("5 casas");
+    expect(await says(6, null)).toBe("6 casas");
+    expect(await says(0, null)).toBeNull();
+  });
+
   test("with the 12-hour clock the half of the day goes under the hour, inside its column (UX-419)", async () => {
     setLocale("es");
     const zone = getTimeZone();

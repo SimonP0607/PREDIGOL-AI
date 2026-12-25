@@ -43,14 +43,14 @@ describe("freshness", () => {
     expect(f.stale).toBe(false);
     expect(f.text).toBe(formatRelative(row.captured_at, FAKE_NOW));
     expect(f.text).toBe("hace 2 h");
-    expect(f.title).toBe("Capturado a las 10:00 · cambió a las 09:30");
+    expect(f.title).toBe("Leído a las 10:00 · cambió a las 09:30");
   });
 
   test("its age is when it was last read, not when those prices were first fetched (UX-501)", () => {
     const again = { ...rows[0]!, checked_at: new Date(FAKE_NOW - 10 * 60_000).toISOString() };
     const f = rowFreshness(again, FAKE_NOW);
     expect(f.text).toBe("hace 10 min");
-    expect(f.title).toBe("Capturado a las 11:50 · cambió a las 09:30");
+    expect(f.title).toBe("Leído a las 11:50 · cambió a las 09:30");
   });
 
   test("a stale row: «Antiguo», and why", () => {
@@ -58,12 +58,12 @@ describe("freshness", () => {
     const f = rowFreshness(stale, FAKE_NOW);
     expect(f.stale).toBe(true);
     expect(f.text).toBe("Antiguo · hace 7 h");
-    expect(f.title).toContain("se saltó una captura prevista");
+    expect(f.title).toContain("faltó una lectura prevista");
   });
 
   test("without the provider's time, only the capture; in English too", () => {
     const row = { ...rows[0]!, provider_update_at: null };
-    expect(rowFreshness(row, FAKE_NOW).title).toBe("Capturado a las 10:00");
+    expect(rowFreshness(row, FAKE_NOW).title).toBe("Leído a las 10:00");
     setLocale("en");
     expect(rowFreshness({ ...row, state: "stale" }, FAKE_NOW).text).toBe(
       `Old · ${formatRelative(row.captured_at, FAKE_NOW)}`,

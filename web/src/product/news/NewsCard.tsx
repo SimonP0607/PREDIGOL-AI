@@ -17,6 +17,7 @@ import {
   SignalLow,
   SignalMedium,
   Tag,
+  type LucideIcon,
 } from "lucide-react";
 import { hintProps } from "@/components/system/tapHint";
 import { t } from "@/lib/i18n";
@@ -25,7 +26,9 @@ import { cn } from "@/lib/utils";
 import type { NewsClaim, NewsItem, NewsRelevance, NewsStatus } from "@/lib/api/v1/types_news";
 import {
   headline,
+  itemLabel,
   kindLabel,
+  ownHeadline,
   relation,
   shownInSpanish,
   summaryLang,
@@ -46,18 +49,24 @@ const STATUS_TONE: Readonly<Record<NewsStatus, string>> = {
   OUTDATED: "border-border bg-elevated/60 text-subtle-foreground",
 };
 
-const STATUS_ICON = {
+const STATUS_ICON: Readonly<Partial<Record<NewsStatus, LucideIcon>>> = {
   CONFIRMED: BadgeCheck,
   PROBABLE: CircleDot,
   CONTRADICTORY: ArrowLeftRight,
   RUMOR: CircleHelp,
   OUTDATED: History,
-} as const;
+};
 
-const RELEVANCE_ICON = { high: SignalHigh, medium: SignalMedium, low: SignalLow } as const;
+const RELEVANCE_ICON: Readonly<Partial<Record<NewsRelevance, LucideIcon>>> = {
+  high: SignalHigh,
+  medium: SignalMedium,
+  low: SignalLow,
+};
 
 export function StatusChip({ status, bare = false }: { status: NewsStatus; bare?: boolean }) {
   const Icon = STATUS_ICON[status];
+  // a state or a relevance this page does not know yet is left out: without its icon the whole tab failed (UX-495)
+  if (!Icon) return null;
   const help = statusHelp(status);
   return (
     <span
@@ -78,6 +87,7 @@ export function StatusChip({ status, bare = false }: { status: NewsStatus; bare?
 
 export function RelevanceChip({ relevance }: { relevance: NewsRelevance }) {
   const Icon = RELEVANCE_ICON[relevance];
+  if (!Icon) return null;
   const help = t("match.news.relevance.help");
   return (
     <span
@@ -93,8 +103,17 @@ export function RelevanceChip({ relevance }: { relevance: NewsRelevance }) {
   );
 }
 
-/** What the card has to do with the match (IA-016): its topic and the side it touches, from what the card already carries. */
-export function RelationChip({ item }: { item: Pick<NewsItem, "kind" | "team"> }) {
+/**
+ * What the card has to do with the match (IA-016): its topic and the side it touches, from what the card already carries. Under its
+ * team's heading (`bare`, UX-496) the side is said already.
+ */
+export function RelationChip({
+  item,
+  bare = false,
+}: {
+  item: Pick<NewsItem, "kind" | "news_type" | "team" | "claims">;
+  bare?: boolean;
+}) {
   const help = t("match.news.relationHelp");
   return (
     <span
@@ -104,7 +123,7 @@ export function RelationChip({ item }: { item: Pick<NewsItem, "kind" | "team"> }
       className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-micro font-medium text-muted-foreground"
     >
       <Tag aria-hidden className="h-3 w-3 shrink-0" />
-      {relation(item)}
+      {bare ? itemLabel(item) : relation(item)}
       <span className="sr-only">: {help}</span>
     </span>
   );
@@ -140,10 +159,13 @@ function ClaimView({
   item,
   claim,
   labelled,
+  when = null,
 }: {
   item: NewsItem;
   claim: NewsClaim;
   labelled: boolean;
+  /** The time of the card, on the line of the link (UX-496); null: the card says it elsewhere. */
+  when?: ReactNode;
 }) {
   const sources = claim.sources;
   return (
@@ -178,7 +200,14 @@ function ClaimView({
             ))
           : t("match.news.someSource")}
       </p>
-      <SourceLink claim={claim} />
+      {when ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          {when}
+          <SourceLink claim={claim} />
+        </div>
+      ) : (
+        <SourceLink claim={claim} />
+      )}
     </div>
   );
 }
@@ -187,21 +216,48 @@ export function NewsCard({
   item,
   now,
   noStatus = false,
+  underTeam = false,
   action,
 }: {
   item: NewsItem;
   now?: number | undefined;
   /** Inicio says the status beside the match's title, so its card does not say it twice. */
   noStatus?: boolean;
+  /**
+   * Under the heading of its team, with its crest (UX-496): the title leads and does not name the team again, and the time goes
+   * with the link. The same seven elements, one line less.
+   */
+  underTeam?: boolean;
   /** A way into the item, inside the card at its foot (lámina 10: the result is one card, not a card and a loose link). */
   action?: ReactNode;
 }) {
   const id = useId();
   const contradiction = item.claims.length > 1;
+  const Title = underTeam ? "h4" : "h3";
+  const title = (
+    <Title
+      id={id}
+      className={cn("break-words text-sm font-semibold leading-snug", underTeam ? null : "mt-2")}
+      data-testid="news-headline"
+    >
+      {whole(headline(item, underTeam))}
+    </Title>
+  );
+  const time = (
+    <time
+      dateTime={item.published_at ?? item.seen_at}
+      {...hintProps(whenTitle(item))}
+      data-testid="news-time"
+      className={cn("text-caption text-subtle-foreground", underTeam ? null : "ml-auto")}
+    >
+      {whenText(item, now)}
+    </time>
+  );
   return (
     <article
       aria-labelledby={id}
       data-testid="news-card"
+      data-item={item.id}
       data-status={item.status}
       data-kind={item.kind}
       className={cn(
@@ -209,26 +265,15 @@ export function NewsCard({
         item.status === "OUTDATED" && "bg-card/70",
       )}
     >
-      <div className="flex flex-wrap items-center gap-1.5">
+      {underTeam ? title : null}
+      <div className={cn("flex flex-wrap items-center gap-1.5", underTeam && "mt-1.5")}>
         {noStatus ? null : <StatusChip status={item.status} />}
         <RelevanceChip relevance={item.relevance} />
-        <RelationChip item={item} />
-        <time
-          dateTime={item.published_at ?? item.seen_at}
-          {...hintProps(whenTitle(item))}
-          data-testid="news-time"
-          className="ml-auto text-caption text-subtle-foreground"
-        >
-          {whenText(item, now)}
-        </time>
+        {/* the title of the card says what kind of news it is, unless it is PrediGol's own headline */}
+        {underTeam && !ownHeadline(item) ? null : <RelationChip item={item} bare={underTeam} />}
+        {underTeam ? null : time}
       </div>
-      <h3
-        id={id}
-        className="mt-2 break-words text-sm font-semibold leading-snug"
-        data-testid="news-headline"
-      >
-        {whole(headline(item))}
-      </h3>
+      {underTeam ? null : title}
       <div
         className={cn(
           "mt-1.5",
@@ -236,7 +281,13 @@ export function NewsCard({
         )}
       >
         {item.claims.map((claim, i) => (
-          <ClaimView key={i} item={item} claim={claim} labelled={contradiction} />
+          <ClaimView
+            key={i}
+            item={item}
+            claim={claim}
+            labelled={contradiction}
+            when={underTeam && i === 0 ? time : null}
+          />
         ))}
       </div>
       {action ? <div className="mt-2.5 border-t border-border/70 pt-2.5">{action}</div> : null}

@@ -219,9 +219,9 @@
   },
   "fresh": {
     "stale": "Old · {age}",
-    "captured": "Captured at {time}",
+    "captured": "Read at {time}",
     "provider": "changed at {time}",
-    "staleHelp": "a scheduled capture was missed: it may not be the price now"
+    "staleHelp": "a scheduled reading was missed: it may not be the price now"
   },
   "parlay": {
     "lookup": "Lookup only",
@@ -252,12 +252,12 @@
     "toggle": "Movement",
     "toggleLabel": "Movement: {match}",
     "title": "Movement of the best price",
-    "help": "The best price at each capture, outliers left out.",
+    "help": "The best price at each reading, outliers left out.",
     "up": "up from {odds} · {change}",
     "down": "down from {odds} · {change}",
     "flat": "unchanged since {odds}",
     "none": "This market keeps no price history.",
-    "empty": "There are not enough captures yet to show the movement.",
+    "empty": "There are not enough readings yet to show the movement.",
     "time": "Time"
   },
   "long": {
