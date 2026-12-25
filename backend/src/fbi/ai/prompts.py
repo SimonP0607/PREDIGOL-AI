@@ -59,6 +59,12 @@ EXTRACT_V4_VERSION = "extract-v4"
 again in the window it sent, and the call's code word copied back. Pages that carry an order are never sent. It runs beside ``extract-v1``
 (``FBI_AI_EXTRACTOR=shadow``) and takes its place only by the owner's word (``quarantine``). The name was the one of a proposal of 15 Nov
 2026 that was never built: this is the first text it names."""
+EXTRACT_V5_VERSION = "extract-v5"
+"""IA-555 (the owner's fifth axis): the reader of the NEWS (agent ``news_extractor``) - from the pages ``extract-v1`` has just read, what
+is not about who plays, in ``news-items-v1``. Its text and its form are NOT in this module: they live with the checks the server makes
+of every item, in ``fbi.ai.news_reader`` (``SYSTEM``, ``SCHEMA``), so that what the LAB measured and what production asks is one file
+that imports nothing of the layer. The label is declared here because every prompt of the layer is (``fbi.ai.agents.registry``); a
+test holds the two equal. It runs beside ``extract-v1``, never in its place (``FBI_AI_NEWS_READER``)."""
 POSTMORTEM_VERSION = "postmortem-v3"
 """v2 (9 Oct 2026): plain prose for the owner (no reference tags in a narrative).
 v3 (9 Oct 2026, the first narratives on the server): codes in words, numbers as percentages, no "DATOS:" label (it

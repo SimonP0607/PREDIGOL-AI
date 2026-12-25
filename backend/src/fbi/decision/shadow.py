@@ -305,11 +305,12 @@ SELECT e.id, e.fixture_id, e.kind, e.claim_type, e.subject_type, e.provider_play
        e.source_domain, e.published_at, e.retrieved_at, e.attributes->>'assertion' AS assertion
   FROM ai.evidence e
  WHERE e.fixture_id = ANY(%(fixtures)s) AND e.retrieved_at <= %(at)s AND (e.published_at IS NULL OR e.published_at <= %(at)s)
-   AND e.status <> 'OUTDATED' AND (e.subject_type IS NULL OR %(typed)s)
+   AND e.status <> 'OUTDATED' AND (e.subject_type IS NULL OR %(typed)s) AND NOT (e.attributes ? 'news_type')
  ORDER BY e.fixture_id, e.id
 """
 """The facts of the match as of the moment (nothing retrieved or published later); research v2's claims only when the system reads them.
-IA-554: by the status the rules before the measured record of a source give each item (``fbi.ai.news_certainty.before``) - what a pick should read of that record is the owner's seventh axis, and until it is measured nothing on the way to a pick counts by it."""
+IA-554: by the status the rules before the measured record of a source give each item (``fbi.ai.news_certainty.before``) - what a pick should read of that record is the owner's seventh axis, and until it is measured nothing on the way to a pick counts by it.
+IA-555: nor what the reader of the news wrote (``attributes.news_type``), for the same reason - the mirror reads what the decision reads."""
 PREVIOUS_SQL: Final = """
 SELECT DISTINCT ON (chain_key) chain_key, id FROM intel.decisions_v2
  WHERE fixture_id = ANY(%(fixtures)s) AND config_key = %(config)s

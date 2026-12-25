@@ -164,15 +164,17 @@ def test_an_agent_built_after_the_baseline_is_born_a_challenger_with_a_reason_an
     Reviewer (``pmr``) and the Learning Analyst (``la``) beside the two of today (``post_match_reviewer``, ``learning_analyst``): the registry holds one
     version of an agent - the one the code has - and the code still has pick-postmortem-v4 and learning-v2 until the owner signs, so the new versions
     are agents of their own that REPLACE the old ones. IA-060 builds the quarantined extractor beside extract-v1 the same way: an agent of its own
-    that replaces ``extractor`` only by the owner's word (``FBI_AI_EXTRACTOR``)."""
+    that replaces ``extractor`` only by the owner's word (``FBI_AI_EXTRACTOR``). IA-555 builds the reader of the news (``news_extractor``,
+    the owner's fifth axis): it reads the pages the extractor has just read for what is NOT about who plays, beside it and never in its place
+    (``FBI_AI_NEWS_READER``) - so it replaces nobody."""
     built = {s.agent for s in AGENTS} - set(BASELINE_AGENTS)
-    assert built == {"claim_extractor", "match", "council", "stats", "pmr", "la", "player", "quarantine_extractor"}
+    assert built == {"claim_extractor", "match", "council", "stats", "pmr", "la", "player", "quarantine_extractor", "news_extractor"}
     for agent in built:
         entry = REGISTRY.history(agent)[0]
         assert not entry.baseline and entry.born_as == "CHALLENGER" and entry.decided_by in rg.DECIDERS
         assert len(entry.reason) >= rg.MIN_REASON
         assert entry.phase == {"claim_extractor": "IA-2", "match": "IA-3", "council": "IA-3", "stats": "IA-4", "pmr": "IA-5", "la": "IA-5",
-                               "player": "IA-017", "quarantine_extractor": "IA-060"}[agent]
+                               "player": "IA-017", "quarantine_extractor": "IA-060", "news_extractor": "IA-555"}[agent]
         for later in REGISTRY.history(agent)[1:]:  # a later version is born the same way: a challenger, never promoted by the code
             assert not later.baseline and later.born_as == "CHALLENGER" and len(later.reason) >= rg.MIN_REASON
     assert {a: [r.version for r in REGISTRY.history(a)] for a in built if len(REGISTRY.history(a)) > 1} == {

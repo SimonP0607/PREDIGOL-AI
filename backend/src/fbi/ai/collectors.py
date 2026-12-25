@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections import Counter
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -30,7 +31,7 @@ import psycopg
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from fbi.ai import cache, claim_text, fact_writer, gates, source_policy, web_players
+from fbi.ai import cache, claim_text, fact_writer, gates, news_reader, source_policy, web_players
 from fbi.ai.absences import absences_as_of, checked_at_as_of
 from fbi.ai.budget_v3 import EXA_RESERVE, exa_budget
 from fbi.ai.config import AiSettings
@@ -120,6 +121,9 @@ class Collected:
     fact_schema: dict[str, int] = field(default_factory=dict)
     """RP-4.1 (``fbi.ai.fact_writer``): how each fact of this collector was written - one of ``fact_writer.OUTCOMES``. The provider's by its switch,
     the web's (IA-241) by its own."""
+    news: dict[str, int] = field(default_factory=dict)
+    """IA-555: what the reader of the news did with the pages of this pass (``fbi.ai.news_reader``, the ``news_*`` counts), when
+    ``FBI_AI_NEWS_READER`` is ``on``; empty when it is off."""
 
 
 def collect_provider(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime,
@@ -680,9 +684,120 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
         _, created = store(conn, ev, at=at)
         out.created += int(created)
         out.extracted += 1
+    _news(conn, settings, f, numbered, out, at=at, bucket=bucket, ledger=ledger, provider=provider, transport=transport)
     for r in fresh:
         cache.put(conn, "url", f"{fixture_id}:{r.url}", {"seen": True}, at=at, ttl=EXTRACT_TTL)
     return out
+
+
+NEWS_COACH_SQL: Final = """
+SELECT l.coach_name FROM core.fixture_lineups l JOIN core.fixtures f ON f.id = l.fixture_id
+ WHERE ((l.team_side = 'home' AND f.home_team_id = %(team)s) OR (l.team_side = 'away' AND f.away_team_id = %(team)s))
+   AND l.coach_name IS NOT NULL AND l.fetched_at <= %(at)s AND f.kickoff_at > %(since)s
+ ORDER BY f.kickoff_at DESC LIMIT 1
+"""
+"""IA-555: the coach of a team as the server knows him at a moment - the one of its newest line-up read by then, in the last
+``NEWS_COACH_WINDOW``. A coach named since his team last played is not known here, and then nobody is moved."""
+NEWS_COACH_WINDOW: Final = timedelta(days=120)
+
+
+def _coaches(conn: psycopg.Connection[Any], f: Mapping[str, Any], *, at: datetime) -> dict[str, str | None]:
+    """side -> the coach of each team of the match (``NEWS_COACH_SQL``), for ``news_reader.placed``."""
+    out: dict[str, str | None] = {}
+    with conn.cursor(row_factory=dict_row) as cur:
+        for side in ("home", "away"):
+            cur.execute(NEWS_COACH_SQL, {"team": f[f"{side}_team_id"], "at": at, "since": at - NEWS_COACH_WINDOW})
+            row = cur.fetchone()
+            out[side] = str(row["coach_name"]) if row and row["coach_name"] else None
+    return out
+
+
+def _news(conn: psycopg.Connection[Any], settings: AiSettings, f: Mapping[str, Any], numbered: Mapping[str, SearchResult], out: Collected, *,
+          at: datetime, bucket: str, ledger: UsageLedger, provider: tuple[LlmProvider, str] | None,
+          transport: httpx.BaseTransport | None) -> None:
+    """IA-555 (the owner's yes of 25 Dec 2026): the reader of the NEWS (``fbi.ai.news_reader``, ``extract-v5``) on the pages ``extract-v1``
+    has just read - what a coach said, a change on the bench, a signing or a contract; who plays is not its to write. One call, the
+    same pages, the same pass. What stands is stored as evidence of the web with its type and its level beside it
+    (``attributes.news_type``), under the team of the coach who speaks (``news_reader.placed``); no packet carries it
+    (``fbi.ai.packet.EVIDENCE_SQL``), so no brief, review, agent or chronicle reads it.
+
+    A failure of it never loses the pass: the call is recorded in the ledger whatever happens after it, what is asked and what is
+    read of the answer are this module's own code and a fault of theirs is counted and nothing else, and what is stored is stored
+    inside a savepoint - undone as a whole if anything goes wrong. Every failure is counted with its class only (``news_error``)."""
+    if settings.news_reader != "on":
+        return
+    fixture_id = int(f["id"])
+    counts: Counter[str] = Counter()
+    out.news = counts  # the same object: whatever happens below, what was counted so far is what the pass says
+    try:
+        pages = {rid: {"title": r.title, "publisher": r.publisher, "published_at": r.published_at, "text": r.snippet}
+                 for rid, r in numbered.items()}
+        user = news_reader.user_message({"home": f["home_name"], "away": f["away_name"], "kickoff_at": f["kickoff_at"].isoformat(),
+                                         "competition": f["competition"], "country": f.get("country")}, pages)
+        request = news_reader.request(user)
+    except Exception as exc:  # nothing was asked: the pass goes on as if the switch were off
+        _news_failed(counts, exc)
+        return
+    counts["news_calls"] = 1
+    h = hashlib.sha256((news_reader.VERSION + user).encode()).hexdigest()
+    call = call_json(conn, settings, tier="bulk", purpose="evidence_extraction", request=request, at=at,
+                     prompt_version=news_reader.VERSION, input_hash=h, fixture_id=fixture_id, ledger=ledger, transport=transport,
+                     provider=provider)
+    out.cost_usd += float(call.cost)
+    if call.result is None:
+        counts[f"news_skipped_{call.error or 'unknown'}"[:60]] = 1
+        return
+    try:
+        parsed = news_reader.parse(call.result.data, results=list(numbered), texts=news_reader.texts_of(pages))
+    except Exception as exc:  # an answer this code cannot read: nothing is stored
+        _news_failed(counts, exc)
+        return
+    if parsed is None:
+        counts["news_skipped_invalid_output"] = 1
+        return
+    items, dropped = parsed
+    counts["news_dropped"] = sum(dropped.values())
+    if not items:
+        return
+    schema_on = fact_writer.web_mode() == "on"
+    teams = {"home": int(f["home_team_id"]), "away": int(f["away_team_id"])}
+    try:
+        with conn.transaction():  # a savepoint: whatever goes wrong in it is undone, and the pass goes on
+            coaches = _coaches(conn, f, at=at) if any(i.type == "statement" and i.speaker_role == "coach" for i in items) else {}
+            for written in items:
+                item = news_reader.placed(written, coaches)
+                r = numbered[item.result_id]
+                kind, assertion = news_reader.stored_as(item)
+                claim, as_written = said(item.claim, own=item.result_id)
+                ev = EvidenceIn(
+                    fixture_id=fixture_id, team_id=teams.get(item.about), kind=kind, claim=claim, origin="web", source_name=r.publisher,
+                    retrieved_at=at, source_url=r.url, published_at=_parse_ts(r.published_at),
+                    story_key=f"web-news:{fixture_id}:{item.about}:{item.type}:{news_reader.story_who(item)}"[:300],
+                    assertion=assertion,  # type: ignore[arg-type]
+                    event_at=f["kickoff_at"], confidence=0.5, relevance=news_reader.RELEVANCE[news_reader.level(item)],
+                    attributes=news_reader.attributes(item, match=f["kickoff_at"].date())
+                    | {"result_title": r.title[:200], "query_bucket": bucket}
+                    | ({} if as_written is None else {"claim_as_written": as_written})
+                    | ({} if item.about == written.about else {"about_as_written": written.about}))
+                ev, how = fact_writer.apply(conn, ev, side=item.about, fresh_until=f["kickoff_at"], enabled=schema_on, dated_by_answer=False)
+                _, created = store(conn, ev, at=at)
+                counts["news_items"] += 1
+                counts["news_new"] += int(created)
+                counts["news_placed"] += int(item.about != written.about)
+                counts[f"news_{item.type}"] += 1
+                if how != "off":
+                    counts[f"news_fact_{how}"] += 1
+    except Exception as exc:  # never a reason to lose the pass: nothing of this call is stored, and it is counted with its class only
+        _news_failed(counts, exc)
+
+
+def _news_failed(counts: Counter[str], exc: Exception) -> None:
+    """The counts of a pass in which the reader of the news failed: the call it made (if it made it), what it dropped of the answer,
+    and the failure with its class only - never its message, which may carry what a page said. Nothing of that call is stored."""
+    for name in [n for n in counts if n not in ("news_calls", "news_dropped")]:
+        del counts[name]
+    counts["news_error"] = 1
+    counts[f"news_error_{type(exc).__name__}"[:60]] = 1
 
 
 def _quarantine(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id: int, fresh: list[SearchResult], out: Collected, *,

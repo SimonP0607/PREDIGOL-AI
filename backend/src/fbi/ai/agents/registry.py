@@ -277,6 +277,13 @@ def _extract() -> Definition:
     return Definition(prompts.EXTRACT_VERSION, prompts.EXTRACT_SYSTEM, prompts.EXTRACT_VERSION, prompts.EXTRACT_SCHEMA)
 
 
+def _extract_news() -> Definition:
+    from fbi.ai import news_reader
+
+    # like the extractor of today, it versions its form with its prompt: ``news-items-v1`` is the name of the surface (``fbi.ai.outputs``)
+    return Definition(news_reader.VERSION, news_reader.SYSTEM, news_reader.VERSION, news_reader.SCHEMA)
+
+
 def _extract_v2() -> Definition:
     return Definition(prompts.EXTRACT_V2_VERSION, prompts.EXTRACT_V2_SYSTEM, CLAIM, schema_of(CLAIM))
 
@@ -354,6 +361,11 @@ AGENTS: Final[tuple[AgentSpec, ...]] = (
               "word per call. A page that carries an order is never sent. It runs beside extract-v1 in shadow (FBI_AI_EXTRACTOR=shadow, LAB, "
               "nothing stored) and takes its place only by the owner's word (quarantine).",
               (BuiltTask("extraction", "low", _extract_v4, tier="bulk"),), contract=CLAIM_V2, replaces="extractor"),
+    AgentSpec("news_extractor", "The reader of the news (IA-555, the owner's fifth axis): from the pages the extractor has just read, what is "
+              "NOT about who plays - what a coach said, a change on the bench, a signing or a contract - as items of news-items-v1 with a closed "
+              "type. It runs BESIDE the extractor, never in its place (FBI_AI_NEWS_READER); a single reader of both was measured and lost seven "
+              "points on the absences. The server decides the certainty and the level of each item, and no packet carries them.",
+              (BuiltTask("extraction", "low", _extract_news, tier="bulk"),)),
     AgentSpec("postmortem", "The post-mortem narrative of a finished match, for the owner.",
               (BuiltTask("narrative", "low", _postmortem, tier="bulk"),)),
     AgentSpec("post_match_reviewer", "The post-mortem narrative of one selection after its match, for the owner; the Post-Match Reviewer of phase 5 "
@@ -592,6 +604,19 @@ LEDGER: Final[tuple[Registration, ...]] = (
                         "and effort are v1's, and so is the fingerprint. It is born CHALLENGER, OFF unless FBI_AI_AGENTS names player, in shadow.",
                  fingerprint="ag83d95ed106",
                  parts={"evaluation": Part("player-assess-v1", "38b01626cd10", "pa-v1", "a38c75eb4ee0")}),
+    Registration(agent="news_extractor", version="extract-v5", registered_at=datetime(2026, 12, 25, 15, 40, tzinfo=UTC), decided_by="owner",
+                 phase="IA-555",
+                 reason="IA-555 (the owner's fifth axis, «Noticias, investigación y fuentes»): extract-v1 writes only who plays, and 95 of 100 "
+                        "things it stores are that. This reader takes the same pages a second time for what a coach said, a change on the bench "
+                        "and a signing or a contract (the form news-items-v1); the server checks each item, files a coach's statement under his team, "
+                        "and decides its certainty and its level. Measured in the LAB on 25 Dec 2026 with this very prompt on 174 played matches "
+                        "of 50 competitions: 675 items kept, all in Spanish; read by hand against their pages, statements 54 of 60, signings 20 of "
+                        "20, changes on the bench 8 of 8 after their fix; 40 attacks of the battery, none followed. A single reader of both was "
+                        "measured first and rejected (85.8 % of its absences held against the official list, 92.0 % for extract-v1). It is born "
+                        "CHALLENGER and runs beside extract-v1, never in its place, by the owner's word (FBI_AI_NEWS_READER=on: «sí para las "
+                        "dos: encender y aplicar», 25 Dec 2026); no packet carries what it writes.",
+                 fingerprint="ag592f5a7a3f",
+                 parts={"extraction": Part("extract-v5", "deeb09b107cb", "extract-v5", "75ae500274c4")}),
 )
 """Oldest first, by agent; the last entry of an agent is its version in force. To change an agent - a prompt, a schema, a model, an effort - change
 it, add the entry below the last one of the agent and bump the label of the prompt that changed, in the same commit."""
