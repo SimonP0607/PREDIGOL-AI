@@ -31,8 +31,9 @@ class MatchPeriodStats(BaseModel):
 
     fixture_id: int
     built: list[str] = Field(description="The statistics this competition has built by half in the match's season (>= 90 % of the matches "
-                                         "asked, at least 5; a season with fewer goes by the one before it: BE-143).")
-    asked: int = Field(description="Matches whose halves were asked in the season that decides ``built``.")
+                                         "asked, at least 5; a season with fewer goes by the one before it: BE-143; of a cup whose "
+                                         "season builds none, those of the match's phase: BE-149).")
+    asked: int = Field(description="Matches whose halves were asked in the season, or the phase, that decides ``built``.")
     periods: list[PeriodBlock]
     as_of: datetime | None = Field(default=None, description="When the halves were read from the provider.")
     source: str = "api-football"
