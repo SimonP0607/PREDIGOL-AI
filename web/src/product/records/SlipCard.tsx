@@ -9,7 +9,9 @@ import { Layers, Trash2, X } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { formatOdds, fmtPct } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
+import { keepable } from "@/product/odds/parlay";
 import { selectionLabel } from "@/product/shared/markets";
+import { KeepOne } from "./KeepOne";
 import { MAX_SLIP_LEGS, MIN_SLIP_LEGS, slipEstimate, slipOdds, toProbability } from "./model";
 import { useSlip, type PanelFrom } from "./slipContext";
 
@@ -32,6 +34,7 @@ export function SlipCard({
   );
   const p = estimate.probability?.value ?? null;
   const missing = Math.max(0, MIN_SLIP_LEGS - legs.length);
+  const alone = keepable(legs);
   return (
     <section
       data-testid="slip-card"
@@ -117,19 +120,25 @@ export function SlipCard({
               </div>
             ) : null}
           </div>
-          {missing > 0 ? (
-            <p className="text-xs text-muted-foreground">
-              {t("records.slip.needMore", { count: missing })}
-            </p>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => slip.setOpen(true)}
-            data-testid="slip-card-save"
-            className="inline-flex h-11 w-full items-center justify-center rounded-control border border-gold/60 bg-gold-soft text-sm font-semibold text-gold-strong transition-colors hover:bg-gold/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {t("odds.byMatch.save")}
-          </button>
+          {alone ? (
+            <KeepOne leg={alone} />
+          ) : (
+            <>
+              {missing > 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  {t("records.slip.needMore", { count: missing })}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => slip.setOpen(true)}
+                data-testid="slip-card-save"
+                className="inline-flex h-11 w-full items-center justify-center rounded-control border border-gold/60 bg-gold-soft text-sm font-semibold text-gold-strong transition-colors hover:bg-gold/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {t("odds.byMatch.save")}
+              </button>
+            </>
+          )}
           <div className="flex items-center justify-between gap-2 text-caption">
             <button
               type="button"
@@ -143,7 +152,9 @@ export function SlipCard({
           </div>
         </>
       ) : null}
-      <p className="text-caption text-subtle-foreground">{t("records.slip.note")}</p>
+      {alone ? null : (
+        <p className="text-caption text-subtle-foreground">{t("records.slip.note")}</p>
+      )}
     </section>
   );
 }

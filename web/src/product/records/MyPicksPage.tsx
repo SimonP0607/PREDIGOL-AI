@@ -7,7 +7,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
-import { Bookmark, Download, Layers, LineChart, Pencil, Trash2 } from "lucide-react";
+import { Bookmark, ChevronRight, Download, Layers, LineChart, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { buttonVariants } from "@/components/ui/button";
 import { fieldVariants } from "@/components/ui/field";
@@ -381,7 +381,7 @@ function SavedPickRow({ pick }: { pick: UserPick }) {
           // a settled pick opens its match's Postpartido: how it ended and why (plan UX, B4) - the link a result notice will use
           {...(pick.status !== "PENDING" ? { hash: "postmatch" } : {})}
           data-testid="my-pick-match"
-          className="min-w-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="group/match min-w-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           {/* Plan UX, A1: the user's own selection says so, and a PrediGol pick they saved stays PrediGol's - never mixed. */}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-subtle-foreground">
@@ -394,7 +394,7 @@ function SavedPickRow({ pick }: { pick: UserPick }) {
           >
             {label}
           </div>
-          <div className="mt-0.5 text-caption text-muted-foreground">
+          <MatchLine className="mt-0.5">
             {m.home.name}{" "}
             {m.score_home !== null && m.score_away !== null ? (
               <b className="numeric whitespace-nowrap text-foreground">
@@ -405,7 +405,7 @@ function SavedPickRow({ pick }: { pick: UserPick }) {
             )}{" "}
             {m.away.name}
             {pick.bookmaker ? ` · ${pick.bookmaker}` : ""}
-          </div>
+          </MatchLine>
         </Link>
         <div className="flex flex-wrap items-center gap-1.5 @[19rem]:flex-col @[19rem]:items-end @[19rem]:text-right">
           <OddsPill odds={pick.odds} size="sm" />
@@ -661,7 +661,26 @@ function dayHeading(day: string, at: string): string {
   return day.slice(0, 4) === todayKey().slice(0, 4) ? formatDateLong(at) : formatDateYear(at);
 }
 
-function UserParlayCard({ parlay }: { parlay: UserParlay }) {
+/** The match of a selection, as the line that leads to it: the arrow says that it opens (UX-490). */
+function MatchLine({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn(
+        "break-words text-caption text-muted-foreground transition-colors group-hover/match:text-foreground",
+        className,
+      )}
+    >
+      {children}
+      {/* a word joiner holds the arrow to the last word: on a phone it never goes to a line of its own */}
+      <span className="whitespace-nowrap">
+        {"\u2060"}
+        <ChevronRight aria-hidden className="ml-1 inline h-3.5 w-3.5 align-[-0.1875rem]" />
+      </span>
+    </div>
+  );
+}
+
+export function UserParlayCard({ parlay }: { parlay: UserParlay }) {
   const readOnly = useReadOnly();
   const refresh = useRefreshMine();
   const settled = ["WON", "LOST", "VOID", "PARTIAL_VOID"].includes(parlay.status);
@@ -706,7 +725,14 @@ function UserParlayCard({ parlay }: { parlay: UserParlay }) {
               <span className="numeric flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-gold-soft text-micro font-semibold text-gold-strong">
                 {leg.leg_no}
               </span>
-              <div className="min-w-[min(100%,11rem)] flex-1 basis-0">
+              {/* the whole selection opens its match, as in «Picks guardados»; once settled, how it ended (UX-490) */}
+              <Link
+                to="/matches/$fixtureId"
+                params={{ fixtureId: String(leg.match.fixture_id) }}
+                {...(leg.status !== "PENDING" ? { hash: "postmatch" } : {})}
+                data-testid="my-parlay-match"
+                className="group/match min-w-[min(100%,11rem)] flex-1 basis-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
                 <div className="break-words text-sm font-semibold leading-snug">
                   {selectionLabel({
                     market_key: leg.market_key,
@@ -716,10 +742,10 @@ function UserParlayCard({ parlay }: { parlay: UserParlay }) {
                     away: leg.match.away.name,
                   })}
                 </div>
-                <div className="break-words text-caption text-muted-foreground">
+                <MatchLine>
                   <span className="numeric">{formatKickoff(leg.match.kickoff_at)}</span> ·{" "}
                   {leg.match.home.name} – {leg.match.away.name}
-                </div>
+                </MatchLine>
                 {leg.odds_captured_at ? (
                   <div
                     className="numeric text-micro leading-4 text-subtle-foreground"
@@ -730,7 +756,7 @@ function UserParlayCard({ parlay }: { parlay: UserParlay }) {
                     })}
                   </div>
                 ) : null}
-              </div>
+              </Link>
               <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5 @[19.5rem]:flex-col @[19.5rem]:items-end">
                 <OddsPill odds={leg.odds} size="sm" />
                 <RecordState status={leg.status} match={leg.match} hidePending />

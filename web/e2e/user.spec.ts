@@ -382,14 +382,7 @@ test.describe.serial("a user's own records", () => {
     }
     await clearMine(page, [fixture.fixture_id]);
     const price = await firstPrice(page, w, fixture.fixture_id);
-    if (await keepHomeWin(page, price, fixture.fixture_id)) {
-      // Plan UX, A1 (F53): taking a saved pick out asks first; cancelling keeps it.
-      await price.getByTestId("save-pick").click();
-      await expect(page.getByTestId("confirm-unsave-pick")).toBeVisible();
-      await page.getByTestId("confirm-unsave-pick-cancel").click();
-      await expect(page.getByTestId("confirm-unsave-pick")).toHaveCount(0);
-      await expect(price.getByTestId("save-pick")).toHaveAttribute("aria-pressed", "true");
-    } else note(test.info(), "Mercados has no bookmark beside its prices (FBI_MARKETS_V3)");
+    await keepHomeWin(page, price);
 
     await open(page, w, "/my-picks");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.records.mine.title);
@@ -458,6 +451,15 @@ test.describe.serial("a user's own records", () => {
     const card = page.getByTestId("my-parlay").filter({ hasText: name });
     await expect(card).toBeVisible();
     await expect(card.getByTestId("parlay-status")).toHaveText(t.records.parlayStatus.READY);
+    // a selection opens its match, and the way back is to the same parlay (UX-490)
+    const first = card.getByTestId("my-parlay-match").first();
+    const to = await first.getAttribute("href");
+    expect(fixtures.map((f) => `/matches/${f.fixture_id}`)).toContain(to);
+    await first.click();
+    await expect(page).toHaveURL(new RegExp(`${to}$`));
+    await expect(page.locator("[data-guide=match-header]")).toBeVisible();
+    await page.goBack();
+    await expect(card).toBeVisible();
     await card.getByTestId("my-parlay-remove").click();
     await page.getByTestId("confirm-remove-parlay-ok").click();
     await expect(page.getByTestId("my-parlay").filter({ hasText: name })).toHaveCount(0);

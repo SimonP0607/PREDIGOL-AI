@@ -514,7 +514,7 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
       const [first] = fixtures;
       if (!first) throw new Error("no priced match");
       const price = await firstPrice(page, first.fixture_id);
-      await keepHomeWin(page, price, first.fixture_id);
+      await keepHomeWin(page, price);
       await tapMyPicks(page);
       await settle(page);
       const mine = page.locator(

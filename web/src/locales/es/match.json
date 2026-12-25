@@ -1468,7 +1468,7 @@
     "plan": {
       "scheduledAt": "Aún no se ha buscado ninguna noticia de este partido. La búsqueda empieza el {date}.",
       "outside_coverage": "Aún no se ha buscado ninguna noticia de este partido: hoy no entra en la cobertura diaria de noticias de PrediGol. La lectura con los datos del partido sigue disponible.",
-      "budget": "Aún no se ha buscado ninguna noticia de este partido: el presupuesto de búsquedas del mes está agotado o casi. La lectura con los datos del partido sigue disponible.",
+      "budget": "Hoy hay poca cobertura de noticias para este partido. La lectura con los datos del partido sigue disponible.",
       "no_market": "No se buscan noticias de este partido: hoy no tiene mercado.",
       "not_tracked": "No se buscan noticias de este partido: su competición no está en seguimiento.",
       "kicked_off": "Este partido empezó sin que se buscaran noticias."

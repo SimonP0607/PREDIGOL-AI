@@ -401,6 +401,25 @@ describe("the guides of the screens", () => {
         }
   });
 
+  test("a component that is given a step's place puts it on the page (UX-491)", () => {
+    // JSX takes a data-* a component does not know and says nothing: the match's card dropped its own, and the guide of a match
+    // began at its second step. These pass it on (the card: States.test.tsx); a new one goes in the list once it does.
+    const passes = ["Link", "DropdownMenuTrigger", "ScrollStrip", "Card"];
+    const dir = join(import.meta.dir, "../..");
+    const given = new Set<string>();
+    for (const f of new Bun.Glob("**/*.tsx").scanSync(dir)) {
+      if (/\.test\.tsx$/.test(f)) continue;
+      const code = readFileSync(join(dir, f), "utf8");
+      for (const at of code.matchAll(/\sdata-guide=/g)) {
+        // the tag that is open there: the last «<Name» before it
+        const tag = [...code.slice(0, at.index).matchAll(/<([A-Za-z][\w.]*)/g)].at(-1)?.[1] ?? "";
+        if (/^[A-Z]/.test(tag)) given.add(tag);
+      }
+    }
+    expect([...given].filter((tag) => !passes.includes(tag))).toEqual([]);
+    expect(given.has("Card")).toBe(true);
+  });
+
   test("a screen that draws the «?» says when it has its data: without that the button does nothing (UX-484)", () => {
     // Cuotas «Por partido» drew it and never said so: for a reader the «?» was dead, and the guide never opened by itself
     const dir = join(import.meta.dir, "..");

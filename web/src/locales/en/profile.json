@@ -6,7 +6,7 @@
   "language": "Language",
   "languageHelp": "The language of the whole interface.",
   "timezone": "Time zone",
-  "timezoneHelp": "Every time is shown in this zone. Data is stored in UTC.",
+  "timezoneHelp": "Every time is shown in this zone.",
   "detect": "Use this device's ({zone})",
   "currentTime": "Current time in your zone: {time}",
   "searchZone": "Search a zone (e.g. Madrid, Bogota)",

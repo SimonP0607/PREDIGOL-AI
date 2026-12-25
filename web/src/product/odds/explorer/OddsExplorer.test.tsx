@@ -9,6 +9,7 @@
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from "bun:test";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -59,7 +60,11 @@ function slip(legs: SlipLeg[] = []): SlipValue {
 async function html(node: ReactNode, legs: SlipLeg[] = []): Promise<string> {
   const router = createRouter({
     routeTree: createRootRoute({
-      component: () => <SlipContext.Provider value={slip(legs)}>{node}</SlipContext.Provider>,
+      component: () => (
+        <QueryClientProvider client={new QueryClient()}>
+          <SlipContext.Provider value={slip(legs)}>{node}</SlipContext.Provider>
+        </QueryClientProvider>
+      ),
     }),
     history: createMemoryHistory({ initialEntries: ["/odds"] }),
   });

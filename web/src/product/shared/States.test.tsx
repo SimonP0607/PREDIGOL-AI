@@ -7,9 +7,20 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { setLocale } from "@/lib/i18n";
-import { ErrorState, SectionHeader, errorMessage } from "./States";
+import { Card, ErrorState, SectionHeader, errorMessage } from "./States";
 
 afterAll(() => setLocale("es"));
+
+test("a card puts on the page every mark it is given: a guide rests its step on one of them (UX-491)", () => {
+  const html = renderToStaticMarkup(
+    <Card id="x" data-testid="the-card" data-guide="match-header" data-fixture={7}>
+      a
+    </Card>,
+  );
+  for (const mark of ['id="x"', 'data-testid="the-card"', 'data-guide="match-header"'])
+    expect(html).toContain(mark);
+  expect(html).toContain('data-fixture="7"');
+});
 
 describe("a section's title", () => {
   test("keeps 128 px beside its way out, which goes to the next line when both do not fit (UX-482)", () => {

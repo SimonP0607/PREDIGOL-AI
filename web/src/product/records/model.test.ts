@@ -144,6 +144,19 @@ describe("the slip", () => {
       [4, null],
     ]);
   });
+
+  test("and the PrediGol pick it was taken from, when it was one", () => {
+    const raw = JSON.stringify([
+      { ...leg(1), pick_id: 77 },
+      { ...leg(2), pick_id: "77" },
+      { ...leg(3) },
+    ]);
+    expect(parseSlip(raw).map((l) => [l.fixture_id, l.pick_id])).toEqual([
+      [1, 77],
+      [2, undefined],
+      [3, undefined],
+    ]);
+  });
 });
 
 describe("undoing what was taken out of the slip (plan UX, A1, defect F53)", () => {

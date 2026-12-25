@@ -497,7 +497,15 @@
       "customer_exported": "Copia de los datos de un cliente entregada",
       "customer_export": "Contraseña pedida para la copia de un cliente",
       "privacy_export": "Copia de datos descargada por el cliente",
-      "privacy_deletion_request": "Solicitud de borrado de datos"
+      "privacy_deletion_request": "Solicitud de borrado de datos",
+      "user_registered": "Cuenta registrada",
+      "user_email_verified": "Correo confirmado",
+      "signup_already_registered": "Registro con un correo que ya tiene cuenta",
+      "signup_link_resent": "Enlace de registro reenviado",
+      "signup_paused": "Registro en pausa: tope del día",
+      "membership_coupon_created": "Cupón creado",
+      "membership_coupon_disabled": "Cupón desactivado",
+      "membership_coupon_redeemed": "Cupón usado"
     },
     "keys": {
       "fields": "campos",
