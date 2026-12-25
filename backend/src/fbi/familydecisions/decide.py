@@ -57,6 +57,7 @@ from fbi.familydecisions import research
 from fbi.intel import decision, factors
 from fbi.intel import stake as staking
 from fbi.intel.decision import Evaluated, Key
+from fbi.market.judged_lines import judged
 
 log = structlog.get_logger(__name__)
 
@@ -241,12 +242,15 @@ FIXTURE_FIELDS: Final = ("kickoff_at", "status_short", "status_group", "home_tea
 
 
 def load_forecasts(conn: psycopg.Connection[Any], *, at: datetime, horizon: timedelta = HORIZON, only: Sequence[int] | None = None) -> list[Forecast]:
+    """The forecasts a pass judges: the lines this rule has always read (IA-560, ``fbi.market.judged_lines``). The families state every half
+    line since then; a line of those is not read here, so a pass counts, prices and judges what it did before."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(FORECASTS_SQL, {"version": FORECAST_VERSION, "at": at, "until": at + horizon, "only": None if only is None else list(only)})
         return [Forecast(int(r["id"]), int(r["fixture_id"]), str(r["family"]), str(r["model_name"]), int(r["model_version_id"]), str(r["market_key"]),
                          Decimal(r["line"]), str(r["selection"]), float(r["p"]), float(r["p_model"]),
                          None if r["p_lo"] is None else float(r["p_lo"]), None if r["p_hi"] is None else float(r["p_hi"]), str(r["calibration"]),
-                         r["known_at"], r["data_cutoff_ts"], {k: r[k] for k in FIXTURE_FIELDS}) for r in cur.fetchall()]
+                         r["known_at"], r["data_cutoff_ts"], {k: r[k] for k in FIXTURE_FIELDS})
+                for r in cur.fetchall() if judged(str(r["market_key"]), Decimal(r["line"]))]
 
 
 # ── what the match is missing ────────────────────────────────────────────────────────────────────────────────────
@@ -335,8 +339,8 @@ def candidates(forecasts: Iterable[Forecast], priced: Mapping[PriceKey, Priced],
     chosen: dict[tuple[int, str, str], tuple[tuple[float, str, Decimal], Candidate]] = {}
     for f in forecasts:
         spec = specs.get(f.family)
-        if spec is None or not versus.comparable(f.line):
-            continue
+        if spec is None or not versus.comparable(f.line) or not judged(f.key, f.line):
+            continue  # IA-560: the lines this rule has always read; a line the families state since then is not judged here
         try:
             kind, _ = key_shape(f.key)
         except ValueError:

@@ -40,6 +40,7 @@ from typing import TYPE_CHECKING, Any, Final
 from fbi.families import versus
 from fbi.families.versus import FairKey
 from fbi.market import closing_value
+from fbi.market.judged_lines import judged
 
 if TYPE_CHECKING:
     from fbi.families.score import Graded
@@ -104,8 +105,8 @@ def simulate(graded: Iterable[Graded], fair: Mapping[FairKey, tuple[float, int]]
     chosen: dict[tuple[str, int, str], tuple[tuple[float, str, Decimal], Bet]] = {}
     for g in graded:
         row = g.row
-        if not versus.comparable(row.line):
-            continue
+        if not versus.comparable(row.line) or not judged(row.key, row.line):
+            continue  # IA-560: the lines the criterion has always read (``fbi.market.judged_lines``); the new ones are stated, not bet on
         priced = best.get((PICK_REF, row.fixture_id, row.key, row.line, row.selection))
         pick = fair.get((PICK_REF, row.fixture_id, row.key, row.line, row.selection))
         if priced is None or pick is None or pick[1] < min_books:

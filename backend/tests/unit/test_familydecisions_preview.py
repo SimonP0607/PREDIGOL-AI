@@ -158,7 +158,8 @@ def test_the_summary_orders_the_decisions_by_the_value_they_saw_and_then_by_matc
 
 @pytest.mark.parametrize("first,second", [
     # the same value in the same match: by market first (the line of the market that comes later is the lower one), then by line, then by selection
-    ({"key": "CARDS_OU", "line": "10.5", "family": "CARDS", "model": "family-cards_lines_ft"}, {"key": "CORNERS_OU", "line": "9.5"}),
+    # (IA-560: lines the rule reads - the corners at 12.5 and the yellow cards at 4.5)
+    ({"line": "12.5"}, {"key": "YELLOW_OU", "line": "4.5", "family": "YELLOW", "model": "family-yellow_ft"}),
     ({"line": "9.5"}, {"line": "10.5"}),
     ({"selection": "Over"}, {"selection": "Under"}),
 ])

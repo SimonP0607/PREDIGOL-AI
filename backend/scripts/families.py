@@ -270,7 +270,7 @@ def score_command(args: argparse.Namespace) -> int:
         report = scoreboard.score(conn, now=now, days=args.days, wait_hours=args.wait_hours, model=args.model, market=not args.no_market,
                                   min_books=args.min_books, min_ev=args.min_ev)
         conn.rollback()
-    print(json.dumps(report, indent=1, default=str) if args.json else scoreboard.render(report, top=args.top))
+    print(json.dumps(report, indent=1, default=str) if args.json else scoreboard.render(report, top=args.top, by_line=args.lines))
     return 0
 
 
@@ -357,6 +357,7 @@ def build_parser() -> argparse.ArgumentParser:
     ps.add_argument("--no-market", action="store_true", help="do not set the forecasts against the consensus of the books")
     ps.add_argument("--min-books", type=int, default=3, help="books a consensus needs to be compared with (default %(default)s)")
     ps.add_argument("--min-ev", type=float, default=0.03, help="the value the model has to see at the price for a simulated bet (default %(default)s)")
+    ps.add_argument("--lines", action="store_true", help="also every line of every market on its own, against the books (IA-560)")
     ps.add_argument("--json", action="store_true")
     pd = sub.add_parser("dependence", help="how much the goals, the corners and the cards of one match depend on each other")
     pd.add_argument("--days", type=int, default=dependence.HISTORY_DAYS, help="kick-offs of the last N days (default %(default)s)")
