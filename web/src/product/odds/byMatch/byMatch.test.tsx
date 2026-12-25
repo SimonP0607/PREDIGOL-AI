@@ -18,7 +18,14 @@ import type { SlipLeg } from "@/product/records/model";
 import { SlipContext, type SlipValue } from "@/product/records/slipContext";
 import { FAKE_NOW, fakeExplorerData } from "../explorer/fake";
 import { ByMatchView } from "./ByMatchView";
-import { BY_MATCH_MARKETS, filterLines, groupLines, joinBoards } from "./model";
+import {
+  BY_MATCH_MARKETS,
+  competitionChips,
+  filterLines,
+  groupLines,
+  joinBoards,
+  type MatchLine,
+} from "./model";
 
 setLocale("es");
 beforeAll(() => {
@@ -96,6 +103,27 @@ describe("the boards joined match by match", () => {
     // one group per competition by time; one list by value
     expect(groupLines(board.lines, "time", board.competitions).length).toBeGreaterThan(0);
     expect(groupLines(valued, "value", board.competitions).length).toBeLessThanOrEqual(1);
+  });
+
+  test("UX-475: two «Championship» are two chips, each with its own competition; the busiest first, then by name", () => {
+    const badge = (id: number, country: string) => ({
+      id,
+      name: "Championship",
+      country,
+      logo_url: null,
+      flag_url: null,
+    });
+    const board = new Map([
+      [40, badge(40, "England")],
+      [179, badge(179, "Scotland")],
+    ]);
+    const line = (competition_id: number) => ({ competition_id }) as MatchLine;
+    const chips = competitionChips([line(179), line(40), line(40), line(7)], board);
+    expect(chips.map((c) => [c.id, c.competition?.country ?? null, c.count])).toEqual([
+      [40, "England", 2],
+      [7, null, 1],
+      [179, "Scotland", 1],
+    ]);
   });
 
   test("a match missing from a market simply has no cell there", () => {

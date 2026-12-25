@@ -201,8 +201,8 @@
   "price": {
     "best": "Mejor cuota",
     "bookmaker": "Casa",
-    "books_one": "{bookmaker} · {count} casa",
-    "books_other": "{bookmaker} · {count} casas",
+    "books_one": "{bookmaker} · {count} casa",
+    "books_other": "{bookmaker} · {count} casas",
     "fairShort": "justa {odds}",
     "overFair": "{pct} sobre la justa",
     "underFair": "{pct} bajo la justa",

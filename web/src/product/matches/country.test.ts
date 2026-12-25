@@ -2,11 +2,13 @@
 /**
  * A country is stored as the provider spells it («Spain», «Saudi-Arabia»): a reader sees it in their language, wherever it is
  * written (UX-468). The rule reads the reader's code: a place that paints the stored name goes through `countryLabel` or
- * `countryName` first.
+ * `countryName` first. And a competition says its country where several are listed (UX-475).
  */
-import { expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { setLocale } from "@/lib/i18n";
+import { competitionLabel } from "./country";
 
 const SRC = join(import.meta.dir, "../..");
 
@@ -25,11 +27,79 @@ function files(dir: string): string[] {
   });
 }
 
-test("no page of the reader paints a country as it is stored", () => {
-  const found = ["product", "components"]
+/** What a pattern finds in the reader's code, but for the files that may say it. */
+function said(pattern: RegExp, but: ReadonlySet<string>): string[] {
+  return ["product", "components"]
     .flatMap((d) => files(join(SRC, d)))
     .map((path) => [relative(SRC, path).replace(/\\/g, "/"), readFileSync(path, "utf8")] as const)
-    .filter(([path]) => !NAMED.has(path))
-    .flatMap(([path, code]) => [...code.matchAll(PAINTED)].map((m) => `${path}: ${m[0]}`));
-  expect(found).toEqual([]);
+    .filter(([path]) => !but.has(path))
+    .flatMap(([path, code]) => [...code.matchAll(pattern)].map((m) => `${path}: ${m[0].trim()}`));
+}
+
+test("no page of the reader paints a country as it is stored", () => {
+  expect(said(PAINTED, NAMED)).toEqual([]);
+});
+
+describe("a competition and its country (UX-475)", () => {
+  afterEach(() => setLocale("es"));
+
+  test("two that share a name are told apart, in the reader's language", () => {
+    setLocale("es");
+    expect(competitionLabel({ name: "Championship", country: "England" })).toBe(
+      "Championship · Inglaterra",
+    );
+    expect(competitionLabel({ name: "Championship", country: "Scotland" })).toBe(
+      "Championship · Escocia",
+    );
+    expect(competitionLabel({ name: "Premier League", country: "Egypt", country_code: "EG" })).toBe(
+      "Premier League · Egipto",
+    );
+    setLocale("en");
+    expect(competitionLabel({ name: "Primera División", country: "Peru" })).toBe(
+      "Primera División · Peru",
+    );
+  });
+
+  test("the name alone when it has no country, or says it already", () => {
+    setLocale("es");
+    expect(competitionLabel({ name: "UEFA Champions League", country: "World" })).toBe(
+      "UEFA Champions League",
+    );
+    expect(competitionLabel({ name: "Copa Libertadores", country: null })).toBe(
+      "Copa Libertadores",
+    );
+    expect(competitionLabel({ name: "Supercopa de España", country: "Spain" })).toBe(
+      "Supercopa de España",
+    );
+    expect(competitionLabel({ name: "Copa de Bélgica", country: "Belgium" })).toBe(
+      "Copa de Bélgica",
+    );
+  });
+
+  test("a page that mixes countries never prints the name on its own", () => {
+    // The ones that may: one club, one player or one competition is the page, and its country is on it; a flag or the country
+    // follows the name; or it is the piece that does it.
+    const one = new Set([
+      "components/football/Logos.tsx",
+      "product/competitions/SeasonTables.tsx",
+      "product/match/ContextBlocks.tsx",
+      "product/match/calendar.ts",
+      "product/parlays/BuilderControls.tsx",
+      "product/records/DailyItemCard.tsx",
+      "product/teams/CompetitionTeams.tsx",
+      "product/teams/PlayerPage.tsx",
+      "product/teams/SheetBlocks.tsx",
+      "product/teams/TeamPage.tsx",
+      "product/teams/matchHead.ts",
+      "product/teams/stats/Compare.tsx",
+      "product/teams/stats/TeamStatsHub.tsx",
+    ]);
+    // `{m.competition.name}` or `{m.competition}` as text, and the same in a sentence: `${m.competition.name} · `
+    const alone =
+      /(?:>|^)\s*(?:· )?\{[\w.?]*[cC]ompetition(?:\.name)?\}|\$\{[\w.?]*[cC]ompetition(?:\.name)?\} ·/gm;
+    expect(said(alone, one)).toEqual([]);
+    // and the pattern still sees one
+    expect("<span>{match.competition}</span>").toMatch(new RegExp(alone.source, "m"));
+    expect("  · {m.competition.name} · {when}").toMatch(new RegExp(alone.source, "m"));
+  });
 });

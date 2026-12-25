@@ -537,7 +537,7 @@ export function MatchesPage() {
   if (competition !== null) {
     applied.push({
       key: "competition",
-      label: options.find((o) => o.id === competition)?.name ?? String(competition),
+      label: options.find((o) => o.id === competition)?.label ?? String(competition),
       onRemove: () => update({ competition: null }),
     });
   }

@@ -32,7 +32,15 @@ import {
   TeamRow,
   Timeline,
 } from "./FrontParts";
-import { type Entry, type Section, layoutOf, sectionKey, stamp, topCompetitions } from "./front";
+import {
+  type Entry,
+  type Section,
+  competitionOf,
+  layoutOf,
+  sectionKey,
+  stamp,
+  topCompetitions,
+} from "./front";
 import { t as tf } from "./frontText";
 import { t as ti } from "./itemText";
 import { kindLabel } from "./news";
@@ -95,7 +103,7 @@ function FeedItem({ entry }: { entry: TodayNewsItem }) {
             <MatchLine match={match} />
           </span>
           <span className="min-w-0 truncate">
-            · {match.competition} · {formatKickoff(match.kickoff_at)}
+            · {competitionOf(match)} · {formatKickoff(match.kickoff_at)}
           </span>
         </span>
         <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0" />
@@ -264,7 +272,7 @@ function SectionView({
   }
   const shown = (
     section.kind === "competition"
-      ? items.filter((e) => e.match.competition === section.name)
+      ? items.filter((e) => competitionOf(e.match) === section.name)
       : items
   )
     .slice()

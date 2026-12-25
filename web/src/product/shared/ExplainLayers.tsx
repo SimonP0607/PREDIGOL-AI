@@ -110,7 +110,7 @@ export function ExplainLayers({
             >
               <span aria-hidden className="numeric text-subtle-foreground">
                 {i + 1}.
-              </span>
+              </span>{" "}
               <GlossaryTerm term={term}>{t(`glossary.layers.${layer}.title`)}</GlossaryTerm>
               {!compact && i < LAYERS.length - 1 ? (
                 <ChevronRight

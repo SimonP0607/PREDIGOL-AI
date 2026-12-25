@@ -6,7 +6,7 @@
 import type { CompetitionRef, MatchSummary, StatusGroup } from "@/lib/api/v1/types";
 import type { LiveMatch } from "@/lib/api/v1/types_center";
 import { fold } from "@/lib/fold";
-import { countryLabel } from "./country";
+import { competitionLabel, countryLabel } from "./country";
 import { matchesTeamOrCompetition } from "./facets";
 import { isInPlay, isOffPhase, matchPhaseOf, shortStatus } from "./status";
 
@@ -101,6 +101,8 @@ export interface CompetitionOption {
   id: number;
   name: string;
   country: string | null;
+  /** The name with its country: two «Championship» play on the same Saturday. */
+  label: string;
   count: number;
 }
 
@@ -119,6 +121,7 @@ export function competitionOptions(
         id: c.id,
         name: c.name,
         country: countryLabel(c.country, c.country_code),
+        label: competitionLabel(c),
         count: 1,
       });
   }

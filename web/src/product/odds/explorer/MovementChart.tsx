@@ -82,7 +82,12 @@ export default function MovementChart({
             <figcaption className="truncate text-small font-semibold">{l.title}</figcaption>
             <div aria-hidden className="mt-1 h-24">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={l.points} margin={{ top: 8, right: 6, bottom: 0, left: 0 }}>
+                {/* hidden from a screen reader, which has the table below: the keyboard does not stop on it either */}
+                <LineChart
+                  data={l.points}
+                  margin={{ top: 8, right: 6, bottom: 0, left: 0 }}
+                  accessibilityLayer={false}
+                >
                   <CartesianGrid vertical={false} stroke="var(--color-border)" />
                   <XAxis
                     dataKey="t"

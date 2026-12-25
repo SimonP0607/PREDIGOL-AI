@@ -79,7 +79,7 @@ export function NewsBlock({
                   data-testid="home-news-match"
                   className="tap-y relative flex min-w-0 items-center gap-1 text-caption font-medium text-muted-foreground hover:text-foreground"
                 >
-                  <span className="min-w-0 truncate">
+                  <span className="min-w-0 break-words">
                     {t("home.news.match", {
                       home: match.home,
                       away: match.away,

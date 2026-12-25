@@ -150,7 +150,8 @@ export function InboxPage() {
                   void markRead().finally(() => setBusy(false));
                 }}
                 data-testid="inbox-read-all"
-                className={buttonVariants({ variant: "text", size: "sm" })}
+                // on a phone it has its own line: its words start where the page's do
+                className={cn(buttonVariants({ variant: "text", size: "sm" }), "max-sm:-ml-3.5")}
               >
                 <CheckCheck aria-hidden />
                 {t("push.inbox.readAll")}

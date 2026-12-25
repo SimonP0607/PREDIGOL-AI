@@ -3,7 +3,8 @@
  * counts, the result line, what to do when nothing is left and how to widen the dates. Presentation only: the filtering itself is
  * `find.ts`, over the news the feed already gave.
  */
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
+import { fieldVariants } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import type { NewsStatus } from "@/lib/api/v1/types_news";
@@ -126,8 +127,22 @@ export function AppliedChips({
   );
 }
 
-const FIELD =
-  "h-11 w-full rounded-control border border-border bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+/** The system's field; a list to pick from has the system's arrow, not the browser's. */
+const FIELD = fieldVariants({ size: "sm" });
+
+function Pick({ children, ...rest }: React.ComponentProps<"select">) {
+  return (
+    <span className="relative block">
+      <select {...rest} className={cn(FIELD, "appearance-none truncate pr-9")}>
+        {children}
+      </select>
+      <ChevronDown
+        aria-hidden
+        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+      />
+    </span>
+  );
+}
 
 function Label({ id, children }: { id: string; children: React.ReactNode }) {
   return (
@@ -209,7 +224,7 @@ export function FilterSheet({
           type="button"
           onClick={onClose}
           aria-label={t("newsfront.find.sheet.close")}
-          className="tap-y relative inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+          className="tap relative inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
         >
           <X aria-hidden className="h-4 w-4" />
         </button>
@@ -217,11 +232,10 @@ export function FilterSheet({
 
       <div>
         <Label id="news-f-competition">{t("newsfront.find.sheet.competition")}</Label>
-        <select
+        <Pick
           id="news-f-competition"
           value={find.competition ?? ""}
           onChange={(e) => set({ competition: e.target.value || null })}
-          className={FIELD}
           data-testid="news-f-competition"
         >
           <option value="">{t("newsfront.find.sheet.competitionAll")}</option>
@@ -230,16 +244,15 @@ export function FilterSheet({
               {c.name} ({c.count})
             </option>
           ))}
-        </select>
+        </Pick>
       </div>
 
       <div>
         <Label id="news-f-team">{t("newsfront.find.sheet.team")}</Label>
-        <select
+        <Pick
           id="news-f-team"
           value={find.team ?? ""}
           onChange={(e) => set({ team: e.target.value || null })}
-          className={FIELD}
           data-testid="news-f-team"
         >
           <option value="">{t("newsfront.find.sheet.teamAll")}</option>
@@ -248,7 +261,7 @@ export function FilterSheet({
               {c.name} ({c.count})
             </option>
           ))}
-        </select>
+        </Pick>
       </div>
 
       <div>

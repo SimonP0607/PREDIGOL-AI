@@ -49,13 +49,14 @@ export function ParlayOfDayCompact({
         {parlay.legs.map((leg, i) => (
           <li
             key={leg.leg_no}
-            className="flex items-center gap-2.5 text-sm"
+            className="flex items-start gap-2.5 text-sm"
             data-testid="compact-leg"
           >
             <span className="numeric flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold text-xs font-extrabold text-gold-foreground">
               {i + 1}
             </span>
-            <span className="min-w-0 flex-1 truncate">
+            {/* the selection and, under it, its match whole: on one line «Ceramica Cleopat…» lost the rival (UX-477) */}
+            <span className="min-w-0 flex-1 leading-6">
               {selectionLabel({
                 market_key: leg.market_key,
                 selection: leg.selection,
@@ -63,12 +64,11 @@ export function ParlayOfDayCompact({
                 home: leg.match.home.name,
                 away: leg.match.away.name,
               })}
-              <span className="text-muted-foreground">
-                {" "}
-                · {leg.match.home.name} – {leg.match.away.name}
+              <span className="block text-caption leading-snug text-muted-foreground">
+                {leg.match.home.name} – {leg.match.away.name}
               </span>
             </span>
-            <span className="numeric shrink-0 font-semibold">{formatOdds(leg.odds)}</span>
+            <span className="numeric shrink-0 font-semibold leading-6">{formatOdds(leg.odds)}</span>
           </li>
         ))}
       </ol>

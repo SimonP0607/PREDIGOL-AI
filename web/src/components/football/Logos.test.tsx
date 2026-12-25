@@ -6,7 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
-import { CompetitionTag, Matchup, PlayerPhoto, TeamLogo, TeamName } from "./Logos";
+import { CompetitionName, CompetitionTag, Matchup, PlayerPhoto, TeamLogo, TeamName } from "./Logos";
 
 setLocale("es");
 const home = { name: "Borussia Mönchengladbach", logo: null };
@@ -70,6 +70,25 @@ describe("TeamName and CompetitionTag", () => {
     const html = renderToStaticMarkup(<CompetitionTag name="AFC Champions League Elite" />);
     expect(html).toContain("AFC Champions League Elite");
     expect(html).not.toContain("truncate");
+  });
+
+  test("UX-475: inside a line of text a competition carries its country's flag, or the country in words", () => {
+    const scots = {
+      name: "Championship",
+      country: "Scotland",
+      flag_url: "/media/flags/gb-sct.svg",
+    };
+    const html = renderToStaticMarkup(<CompetitionName competition={scots} />);
+    expect(html).toStartWith("Championship\u00a0<img");
+    expect(html).toContain('alt="Bandera de Escocia"');
+    expect(
+      renderToStaticMarkup(<CompetitionName competition={{ ...scots, flag_url: null }} />),
+    ).toBe("Championship · Escocia");
+    expect(
+      renderToStaticMarkup(
+        <CompetitionName competition={{ name: "UEFA Europa League", country: "World" }} />,
+      ),
+    ).toBe("UEFA Europa League");
   });
 });
 

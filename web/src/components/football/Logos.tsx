@@ -10,7 +10,7 @@ import { crestCode } from "./crestCode";
 import { usePicture } from "./media";
 import { GoalDigit } from "@/product/shared/GoalDigit";
 import { cn } from "@/lib/utils";
-import { countryLabel } from "@/product/matches/country";
+import { competitionLabel, countryLabel } from "@/product/matches/country";
 import { t } from "@/lib/i18n";
 
 function initials(name: string): string {
@@ -348,5 +348,36 @@ export function CompetitionTag({
       <span className="min-w-0 break-words leading-tight">{name}</span>
       {flag ? <CountryFlag src={flag} name={country} height={Math.max(9, size - 6)} /> : null}
     </span>
+  );
+}
+
+/**
+ * A competition inside a line of text: its name and its country's flag, because some twenty names belong to more than one country
+ * («Championship», England's and Scotland's: UX-475). Without a flag, the country in words. A line of its own takes `CompetitionTag`,
+ * with the crest.
+ */
+export function CompetitionName({
+  competition: c,
+}: {
+  competition: {
+    name: string;
+    country?: string | null | undefined;
+    country_code?: string | null | undefined;
+    flag_url?: string | null | undefined;
+  };
+}) {
+  if (!c.flag_url) return <>{competitionLabel(c)}</>;
+  return (
+    <>
+      {/* the flag never goes alone to the next line */}
+      {c.name}
+      {"\u00a0"}
+      <CountryFlag
+        src={c.flag_url}
+        name={c.country}
+        height={9}
+        className="inline-block align-baseline"
+      />
+    </>
   );
 }

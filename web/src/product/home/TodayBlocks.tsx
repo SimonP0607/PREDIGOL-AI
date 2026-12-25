@@ -103,8 +103,9 @@ function Note({ children, testId }: { children: ReactNode; testId?: string }) {
   );
 }
 
+/** One line that slides on a phone; it takes the focus, so that a keyboard slides it too (nothing in it does). */
 const CHIPS =
-  "-mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden";
+  "-mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4 pb-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden";
 
 /** The way to the reader's leagues and teams (the profile's «Tu fútbol»): «Elegir mis ligas» or «Cambiar». */
 function ChooseLink({ chosen }: { chosen: boolean }) {
@@ -125,7 +126,12 @@ function ChooseLink({ chosen }: { chosen: boolean }) {
 function MineChips({ following }: { following: Following }) {
   if (following.leagues.length + following.teams.length === 0) return null;
   return (
-    <ul aria-label={t("home.today.mineLabel")} data-testid="mine-chips" className={CHIPS}>
+    <ul
+      aria-label={t("home.today.mineLabel")}
+      data-testid="mine-chips"
+      className={CHIPS}
+      tabIndex={0}
+    >
       {following.leagues.map((c) => (
         <li
           key={`l${c.id}`}
@@ -159,7 +165,12 @@ function MineChips({ following }: { following: Following }) {
 function SuggestedLeagues({ today }: { today: Today }) {
   if (today.suggested.length === 0) return null;
   return (
-    <ul aria-label={t("home.today.subtitle")} data-testid="suggested-leagues" className={CHIPS}>
+    <ul
+      aria-label={t("home.today.subtitle")}
+      data-testid="suggested-leagues"
+      className={CHIPS}
+      tabIndex={0}
+    >
       {today.suggested.map((c) => (
         <li
           key={c.id}
