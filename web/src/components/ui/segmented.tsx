@@ -26,6 +26,7 @@ export function Segmented<T extends string>({
   full = false,
   className,
   testId,
+  guide,
 }: {
   value: T;
   onChange: (next: T) => void;
@@ -38,6 +39,8 @@ export function Segmented<T extends string>({
   className?: string | undefined;
   /** `<testId>` on the group and `<testId>-<value>` on each segment. */
   testId?: string | undefined;
+  /** The step of a guide that rests on it (`data-guide`; src/product/guides/registry.ts). */
+  guide?: string | undefined;
 }) {
   const refs = React.useRef<Array<HTMLButtonElement | null>>([]);
   const chosen = options.findIndex((o) => o.value === value);
@@ -60,6 +63,7 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={label}
       data-testid={testId}
+      data-guide={guide}
       className={cn(
         "rounded-full border border-border bg-card p-[3px]",
         full ? "flex" : "inline-flex",

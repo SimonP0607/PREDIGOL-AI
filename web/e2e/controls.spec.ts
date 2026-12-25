@@ -17,13 +17,7 @@ import { settle } from "./support";
  * Each defect the audit or the guard found, with the piece of the plan that fixes it and the widths where it happens
  * («kind|path|address»). A width's test must find exactly the defects listed for it.
  */
-const KNOWN: Readonly<Record<string, { piece: string; widths: readonly number[] }>> = {
-  // The day selector of Partidos is wider than the bar that holds it on a desk.
-  "overflow|/matches|[day-nav] div.scroll-strip.-my-1.flex": {
-    piece: "AP-P04",
-    widths: [1024, 1280, 1440, 1920],
-  },
-};
+const KNOWN: Readonly<Record<string, { piece: string; widths: readonly number[] }>> = {};
 
 const PROBE = process.env["AP_PROBE"] === "1";
 

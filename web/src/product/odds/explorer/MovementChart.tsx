@@ -14,7 +14,7 @@ import {
 } from "recharts";
 import { t } from "@/lib/i18n";
 import { formatOdds } from "@/lib/i18n/format";
-import { dayKey, formatDate, formatTime } from "@/lib/time";
+import { dayKey, formatDate, formatDay, formatTime } from "@/lib/time";
 import { EvidenceChart } from "@/components/analytics/EvidenceChart";
 import { READER_REVIEW } from "@/components/analytics/readerReview";
 import { t as r } from "@/components/analytics/stats/readText";
@@ -26,21 +26,28 @@ const SURFACE = "var(--color-card)";
 
 const stamp = (v: number) => `${formatDate(v)} ${formatTime(v)}`;
 
+/** Under this width the two dates with their weekday run into each other, and go without it (a phone's large letters, UX-484). */
+const ROOM_FOR_WEEKDAYS = 150;
+
 /** The first and the last instant, each inside its end of the axis: centred on it, the chart cut the last one in half (UX-436). */
 function EndTick({
   x,
   y,
   index,
   payload,
+  width,
   sameDay,
 }: {
   x?: number;
   y?: number;
   index?: number;
   payload?: { value: number };
+  /** The axis' own, from the chart. */
+  width?: number;
   sameDay: boolean;
 }) {
   if (!payload) return null;
+  const date = width !== undefined && width < ROOM_FOR_WEEKDAYS ? formatDay : formatDate;
   return (
     <text
       x={x}
@@ -50,7 +57,7 @@ function EndTick({
       fontSize={12}
       fill="var(--color-subtle-foreground)"
     >
-      {sameDay ? formatTime(payload.value) : formatDate(payload.value)}
+      {sameDay ? formatTime(payload.value) : date(payload.value)}
     </text>
   );
 }

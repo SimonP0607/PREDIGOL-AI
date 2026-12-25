@@ -42,8 +42,16 @@ import {
 export const USER_TABS = ["account", "membership", "support", "activity", "restrictions"] as const;
 export type UserTab = (typeof USER_TABS)[number];
 
-function Tabs({ tab, onTab }: { tab: UserTab; onTab: (next: UserTab) => void }) {
-  const base = useId();
+function Tabs({
+  base,
+  tab,
+  onTab,
+}: {
+  /** The one name of the tabs and of their panel: with a name each, a tab pointed at a panel that did not exist (UX-484). */
+  base: string;
+  tab: UserTab;
+  onTab: (next: UserTab) => void;
+}) {
   const move = (e: KeyboardEvent<HTMLButtonElement>) => {
     const at = USER_TABS.indexOf(tab);
     const next =
@@ -353,8 +361,14 @@ function Body({ card }: { card: Customer }) {
           {notice}
         </p>
       ) : null}
-      <Tabs tab={tab} onTab={setTab} />
-      <div id={`${base}-panel`} role="tabpanel" tabIndex={-1} data-testid={`user-panel-${tab}`}>
+      <Tabs base={base} tab={tab} onTab={setTab} />
+      <div
+        id={`${base}-panel`}
+        role="tabpanel"
+        aria-labelledby={`${base}-${tab}`}
+        tabIndex={-1}
+        data-testid={`user-panel-${tab}`}
+      >
         <Panel
           tab={tab}
           card={card}

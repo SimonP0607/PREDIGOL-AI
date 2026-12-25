@@ -156,7 +156,9 @@ test("a new account: from its first entry to «Hoy en tus ligas» with its favou
     await expect(page).toHaveURL(/\/home$/);
     const block = page.getByTestId("home-today");
     await expect(block).toHaveAttribute("data-view", "mine");
-    await expect(block.getByRole("heading", { name: t.home.today.titleMine })).toBeVisible();
+    // by its text, not by its role: the welcome tour comes up over Inicio on the first visit, and while it is open the page
+    // behind it is out of the accessibility tree
+    await expect(block.locator("h2")).toHaveText(t.home.today.titleMine);
     await expect(block.getByTestId("mine-chips")).toContainText(team.name);
     const elapsed = Date.now() - started;
     test
@@ -229,7 +231,10 @@ test("an account from before: one screen of favourites; skipping keeps the sugge
     await expect(page.getByTestId("layer-for-you")).toHaveCount(0);
     await expect(page.getByTestId("home-today")).toHaveCount(0);
     const prompt = page.getByTestId("choose-prompt");
-    await expect(prompt).toContainText(t.home.choose.title);
+    // «Elige tus equipos» with the one Inicio of now (FBI_HOME_UNIFIED), «Elige tus favoritos» without it
+    await expect(prompt).toContainText(
+      new RegExp(`${t.home.choose.title}|${t.home.chooseTeams.title}`),
+    );
     await prompt.getByTestId("choose-prompt-link").click();
     await expect(page).toHaveURL(/\/profile#football$/);
     await expect(page.getByTestId("football-current")).toHaveAttribute("data-suggested", "true");
@@ -617,7 +622,7 @@ test("the markets a reader reads are chosen in their profile, kept by a save tha
       "/api/v1/me/favorites",
     );
     expect(saved.body.markets).toEqual(["BTTS"]);
-    expect(saved.body.max_markets).toBe(5);
+    expect(saved.body.max_markets, "the seven markets PrediGol reads").toBe(7);
     expect(saved.body.players).toEqual([]);
     // a page from before leaves the markets out of its save: they stay
     expect((await put({ leagues: [], teams: [] })).status()).toBe(200);

@@ -56,7 +56,14 @@ function ShadowPreviewStrip() {
   );
 }
 
-export function UserShell({ children }: { children: ReactNode }) {
+export function UserShell({
+  children,
+  membershipNotice = true,
+}: {
+  children: ReactNode;
+  /** The membership's notice over the page. Not over the limited account's own page, whose gold card says the same (UX-484). */
+  membershipNotice?: boolean;
+}) {
   const auth = useAuth();
   const { locale } = useI18n();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -128,7 +135,7 @@ export function UserShell({ children }: { children: ReactNode }) {
 
               {/* The membership's notice (plan UX, A8): in the page's flow, never over the tab bar. */}
               <AnnouncementBanner />
-              <MembershipBanner />
+              {membershipNotice ? <MembershipBanner /> : null}
               <main className="px-safe mx-auto w-full max-w-6xl pb-6 pt-5 lg:pb-12">
                 {children}
               </main>
