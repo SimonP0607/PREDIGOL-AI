@@ -6,7 +6,7 @@
  *   minute (timed), with the reference in words - an account or card number is refused -, and the reader sees the
  *   membership active, the notice gone.
  * * The limit (QA_MEMBERSHIP_ENFORCE=1): an ended membership - after its 3 days of grace - opens only its profile, its
- *   saved picks to read, the help and the legal texts, on a 320 px phone too, with the notice above the page and the
+ *   saved picks to read, the help and the legal texts, on a 320 px phone too, with the notice above those pages and the
  *   tab bar whole; the owner's payment brings everything back at once.
  *
  * A trial that ends in two days, or ended five days ago, is written in the QA database (E2E_DATABASE_URL, under the
@@ -15,7 +15,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, request, test, type APIRequestContext, type Page } from "@playwright/test";
 import { statePath } from "./accounts";
-import { L, assertClean, getJson, sendJson, settle, skipWelcome, watch } from "./support";
+import { L, assertClean, barFlags, getJson, sendJson, settle, skipWelcome, watch } from "./support";
 
 const BASE = process.env["E2E_BASE_URL"] ?? "http://127.0.0.1:5173";
 const DB = (process.env["E2E_DATABASE_URL"] ?? "").replace(
@@ -211,9 +211,12 @@ test("an ended membership opens only what a limited account reads, on a 320 px p
     await expect(limited).toBeVisible();
     await expect(limited).toHaveAttribute("data-state", "expired");
     await expect(limited).toContainText(t.profile.membership.limited.expiredTitle);
+    // the page's own card says it: the notice, on the pages the account still opens
     const banner = page.getByTestId("membership-banner");
-    await expect(banner).toContainText(t.profile.membership.banner.expired);
-    await expect(page.getByTestId("tab-my-picks"), "the tab bar stays whole").toBeVisible();
+    await expect(banner).toHaveCount(0);
+    const { v2 } = await barFlags(page);
+    for (const cell of ["home", "matches", "picks", v2 ? "news" : "my-picks", "more"])
+      await expect(page.getByTestId(`tab-${cell}`), "the tab bar stays whole").toBeVisible();
     const api = await page.request.get("/api/v1/home", { headers: SAME_SITE });
     expect(api.status()).toBe(403);
     expect(((await api.json()) as { error: { code: string } }).error.code).toBe(
@@ -223,6 +226,7 @@ test("an ended membership opens only what a limited account reads, on a 320 px p
     await limited.getByTestId("limited-my-picks").click();
     await expect(page).toHaveURL(/\/my-picks$/);
     await expect(page.getByTestId("my-picks-read-only")).toBeVisible();
+    await expect(banner).toContainText(t.profile.membership.banner.expired);
     await expect(page.getByTestId("limited-access")).toHaveCount(0);
     // the profile: why, and how to renew
     await page.goto("/profile#membership");

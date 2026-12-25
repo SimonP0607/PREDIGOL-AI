@@ -19,6 +19,7 @@ import { ScrollStrip } from "@/components/ui/ScrollStrip";
 import { Segmented } from "@/components/ui/segmented";
 import { Card, EmptyState, ErrorState, PageTitle, SkeletonCards } from "@/product/shared/States";
 import { FilterSheet, SheetField } from "@/product/shared/FilterSheet";
+import { useGuideScreen } from "@/product/guides/context";
 import { SlipCard } from "@/product/records/SlipCard";
 import { ParlayToggle } from "../ParlayPrice";
 import { useParlayLeg } from "../useParlayLeg";
@@ -127,6 +128,8 @@ export function ByMatchView({
   const lines = filterLines(board.lines, { competition, valueOnly, sort });
   const groups = groupLines(lines, sort, board.competitions);
   const pending = boards.every((b) => b.isPending);
+  // «Por partido» is what Cuotas opens on: without this its «?» did nothing and a new reader never saw the guide (UX-484)
+  useGuideScreen("odds", { ready: guide && !pending });
   const failed = boards.every((b) => b.isError) && board.lines.length === 0;
   const more = boards.some((b) => b.hasNextPage);
   const loadingMore = boards.some((b) => b.isFetchingNextPage);
@@ -250,7 +253,11 @@ export function ByMatchView({
         </div>
 
         {/* A phone and a tablet show one market per card: chosen here (C01), before the day. */}
-        <div className="order-first @container lg:order-none" data-testid="by-match-market-chips">
+        <div
+          className="order-first @container lg:order-none"
+          data-testid="by-match-market-chips"
+          data-guide="odds-tabs"
+        >
           <ScrollStrip wrapperClassName="@[46rem]:hidden" className="flex gap-2 py-1">
             {BY_MATCH_MARKETS.map((m) => (
               <button
@@ -600,7 +607,8 @@ function MatchCard({
       {cell ? (
         <div
           className={cn(
-            "grid gap-2 max-[339px]:gap-1.5",
+            // with a phone's large letters (under 310 px) a selection a line: three across broke «Marathonbet» in two
+            "grid gap-2 max-[339px]:gap-1.5 max-[309px]:grid-cols-1",
             spec.selections.length === 3 ? "grid-cols-3" : "grid-cols-2",
           )}
         >
@@ -631,7 +639,12 @@ function MatchCard({
           type="button"
           onClick={() => onOpen(line)}
           data-testid="by-match-compare"
-          aria-label={t("explorer.compare.toggleLabel", { match: matchName(line) })}
+          // it starts with the words on the screen: «Ver mercados: …» where one bookmaker leaves nothing to compare
+          aria-label={
+            books <= 1
+              ? `${t("odds.byMatch.seeMarkets")}: ${matchName(line)}`
+              : t("explorer.compare.toggleLabel", { match: matchName(line) })
+          }
           className="tap-y relative inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {books <= 1 ? t("odds.byMatch.seeMarkets") : t("explorer.compare.toggle")}
@@ -687,7 +700,7 @@ function CompactPrice({
         // The table's tiles (sheet C06) centre the price and its bookmaker in a narrow column, so a long name
         // («Marathonbet») fits whole; a card's tiles keep their label on the left.
         labelled
-          ? "items-start px-2.5 text-left max-[339px]:px-1.5"
+          ? "items-start px-2.5 text-left max-[339px]:px-1.5 max-[309px]:grid max-[309px]:min-h-11 max-[309px]:grid-cols-[4.5rem_1fr_auto] max-[309px]:items-center max-[309px]:gap-2 max-[309px]:px-2.5"
           : "items-center px-1 text-center",
         inSlip
           ? "border-primary bg-primary text-primary-foreground"

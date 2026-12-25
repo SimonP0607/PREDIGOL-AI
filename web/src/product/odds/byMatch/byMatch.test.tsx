@@ -180,6 +180,28 @@ describe("the view", () => {
     expect(page).toContain('class="ml-auto lg:hidden"');
   });
 
+  test("the way to a match's prices is called what it shows, with one bookmaker too (WCAG 2.5.3, UX-484)", async () => {
+    const data = fakeExplorerData();
+    // the sample's matches, each with one bookmaker: «Ver mercados» instead of «Comparar casas»
+    const oneBook: typeof data = {
+      ...data,
+      useBoard: (q, live) =>
+        JSON.parse(JSON.stringify(data.useBoard(q, live)).replace(/"n_books":\d+/g, '"n_books":1')),
+    };
+    for (const [from, words] of [
+      [data, "Comparar casas"],
+      [oneBook, "Ver mercados"],
+    ] as const) {
+      const page = await html(<ByMatchView data={from} guide={false} now={FAKE_NOW} />);
+      const ways = [
+        ...page.matchAll(/data-testid="by-match-compare" aria-label="([^"]*)"[^>]*>([^<]+)</g),
+      ];
+      expect(ways.length).toBeGreaterThan(0);
+      for (const [, name, shown] of ways) expect(name!.startsWith(shown!)).toBe(true);
+      expect(ways.map((m) => m[2])).toContain(words);
+    }
+  });
+
   test("loading: skeletons, not an empty state", async () => {
     const page = await html(
       <ByMatchView data={fakeExplorerData({ pending: true })} guide={false} now={FAKE_NOW} />,
@@ -202,6 +224,10 @@ describe("the day (AP-C01)", () => {
     }
     expect(page).toContain('data-fixture="7821"');
     expect(page).not.toContain('data-fixture="7819"');
+    // each day's count leaves the narrowest phones - the three days with theirs went past the page (UX-484) -, never its name
+    // for a screen reader
+    const days = page.slice(page.indexOf('data-testid="by-match-day"'));
+    expect(days.match(/numeric text-caption[^"]*max-\[355px\]:hidden/g)).toHaveLength(3);
   });
 
   test("without a day it opens on today", async () => {

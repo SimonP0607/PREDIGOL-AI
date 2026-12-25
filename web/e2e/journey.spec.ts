@@ -26,7 +26,17 @@ import {
   type Page,
 } from "@playwright/test";
 import { statePath } from "./accounts";
-import { L, assertClean, getJson, sendJson, settle, watch, type Watch } from "./support";
+import {
+  L,
+  assertClean,
+  getJson,
+  keepHomeWin,
+  sendJson,
+  settle,
+  tapMyPicks,
+  watch,
+  type Watch,
+} from "./support";
 
 const BASE = process.env["E2E_BASE_URL"] ?? "http://127.0.0.1:5173";
 const SINK = process.env["E2E_MAIL_SINK"] ?? "";
@@ -224,9 +234,9 @@ async function dayWithoutPicksOrPicks(page: Page, scope: Locator): Promise<strin
       : undefined;
     if (known) await expect(empty.getByTestId("no-pick-reason")).toContainText(known);
   }
-  expect(await empty.innerText(), "a day without picks never says «valor»").not.toMatch(
-    /\bvalor\b/i,
-  );
+  // the sentence of an empty day is the owner's (UX-213): the one place that says «valor», and only to deny it
+  const said = (await empty.innerText()).replace(t.records.noPick.honest, "");
+  expect(said, "a day without picks promises no «valor»").not.toMatch(/\bvalor\b/i);
   return `no pick (${reason.state}, ${reason.reason ?? "-"})`;
 }
 
@@ -373,7 +383,9 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
 
     await test.step("5 · Inicio: «Hoy en tus ligas» con partidos reales y, si no hay picks, su motivo", async () => {
       const block = page.getByTestId("home-today");
-      await expect(block.getByRole("heading", { name: t.home.today.titleMine })).toBeVisible();
+      // by its text: the welcome tour comes up over Inicio on the first visit, and the page behind it is out of the
+      // accessibility tree
+      await expect(block.locator("h2")).toHaveText(t.home.today.titleMine);
       await expect(block.getByTestId("mine-chips")).toContainText(team.name);
       await expect(block.getByTestId("today-row").first()).toBeVisible();
       await expect(block.getByTestId("today-why").first()).toBeVisible();
@@ -481,10 +493,8 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
       const [first] = fixtures;
       if (!first) throw new Error("no priced match");
       const price = await firstPrice(page, first.fixture_id);
-      await price.getByTestId("save-pick").click();
-      await expect(price.getByTestId("save-pick")).toHaveAttribute("aria-pressed", "true");
-      await page.getByTestId("tab-my-picks").click();
-      await expect(page).toHaveURL(/\/my-picks$/);
+      await keepHomeWin(page, price, first.fixture_id);
+      await tapMyPicks(page);
       await settle(page);
       const mine = page.locator(
         `[data-testid="saved-pick"][data-fixture-id="${first.fixture_id}"]`,

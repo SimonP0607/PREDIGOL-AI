@@ -449,7 +449,7 @@ function Gate() {
   if (frame === "limited" && member) {
     return (
       <Fragment key={key}>
-        <UserShell>
+        <UserShell membershipNotice={false}>
           <LimitedAccess membership={member} />
         </UserShell>
       </Fragment>

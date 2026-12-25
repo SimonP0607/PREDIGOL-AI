@@ -108,7 +108,8 @@ test("the reader chooses the optional e-mails; a privacy request's receipt waits
     await settle(page);
     await assertClean(page, w);
 
-    // 3. the owner's queue: the receipt waits (QA sends nothing), and its preview carries the link, not the words
+    // 3. the owner's queue: the receipt waits - or QA's messenger already put it in its folder (E2E_MAIL_SINK) -, and its
+    // preview carries the link, not the words
     const ownerPage = await (
       await browser.newContext({ storageState: statePath("admin"), locale: "en-GB" })
     ).newPage();
@@ -123,7 +124,9 @@ test("the reader chooses the optional e-mails; a privacy request's receipt waits
     await expect(row.getByTestId("message-template")).toHaveText(
       L.en.admin.messages.template.privacy_request_received,
     );
-    await expect(row).toContainText(L.en.admin.messages.status.queued);
+    await expect(row).toContainText(
+      new RegExp(`${L.en.admin.messages.status.queued}|${L.en.admin.messages.status.sent}`),
+    );
     await row.getByTestId("message-preview-toggle").click();
     const link = row.getByTestId("message-preview-link");
     await expect(link).toBeVisible();

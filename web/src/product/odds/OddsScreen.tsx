@@ -52,6 +52,7 @@ function TwoViews({ statusChip }: { statusChip: React.ReactNode }) {
       label={t("odds.byMatch.mode.label")}
       value={view}
       testId="odds-view"
+      guide="odds-view"
       onChange={(next: View) =>
         void navigate({
           to: "/odds",
