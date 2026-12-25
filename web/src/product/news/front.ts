@@ -18,10 +18,13 @@ export type Entry = TodayNewsItem;
 export const competitionOf = (match: Entry["match"]): string =>
   competitionLabel({ name: match.competition, country: match.competition_country });
 
+/** What somebody said (IA-555), not what happened. */
+const isSaid = (e: TodayNewsItem): boolean => e.item.news_type === "statement";
+
 /**
  * The front of maqueta 08 (UX-158), from the same feed: the lead - the newest high-relevance confirmed item, else the
  * newest -, «Última hora» (the next four by publication) and the rest; a rumour only in the rest. Pure: it orders what
- * the API gave.
+ * the API gave. What somebody said is news of its own, but it does not lead and it is not «Última hora» (UX-496).
  */
 export function frontOf(items: readonly TodayNewsItem[]): {
   lead: TodayNewsItem | null;
@@ -33,12 +36,13 @@ export function frontOf(items: readonly TodayNewsItem[]): {
   const said = items.filter((e) => e.item.status !== "RUMOR");
   const lead =
     said.find((e) => e.item.relevance === "high" && e.item.status === "CONFIRMED") ??
+    said.find((e) => !isSaid(e)) ??
     said[0] ??
     null;
   const others = items.filter((e) => e !== lead);
   const when = (e: TodayNewsItem) => Date.parse(e.item.published_at ?? e.item.seen_at) || 0;
   const breaking = others
-    .filter((e) => e.item.status !== "RUMOR")
+    .filter((e) => e.item.status !== "RUMOR" && !isSaid(e))
     .sort((a, b) => when(b) - when(a))
     .slice(0, 4);
   return { lead, breaking, rest: others.filter((e) => !breaking.includes(e)) };
@@ -131,7 +135,8 @@ export function layoutOf(
   const used = new Set<Entry>();
   if (lead) used.add(lead);
   const newest = [...items].sort((a, b) => stamp(b) - stamp(a));
-  const banner = newest.find((e) => e.item.status !== "RUMOR" && !used.has(e)) ?? null;
+  const banner =
+    newest.find((e) => e.item.status !== "RUMOR" && !isSaid(e) && !used.has(e)) ?? null;
   if (banner) used.add(banner);
   const take = (pool: readonly Entry[], n: number): Entry[] => {
     const out: Entry[] = [];

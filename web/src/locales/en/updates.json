@@ -1,5 +1,13 @@
 {
   "items": {
+    "keepOne": {
+      "title": "Save a selection of your own",
+      "body": "Tap a price and, with a single selection in “My parlay”, press “Save to My picks”. You follow it there until the match ends."
+    },
+    "legMatch": {
+      "title": "From your parlay to the match",
+      "body": "In “My picks”, tap a selection of a parlay and its match opens. If it is over, you see how it ended."
+    },
     "share": {
       "title": "Share a match",
       "body": "With “Share”, on a match's page, you send its link by WhatsApp or however you like. Whoever gets it sees the teams and the time or the score; to open it they need an account."
@@ -150,7 +158,8 @@
     "teams": "See the teams",
     "competitions": "See the competitions",
     "news": "Go to News",
-    "transparency": "Go to Transparency"
+    "transparency": "Go to Transparency",
+    "odds": "See the odds"
   },
   "older": "See earlier updates"
 }

@@ -1,5 +1,13 @@
 {
   "items": {
+    "keepOne": {
+      "title": "Guarda una selección tuya",
+      "body": "Toca una cuota y, con una sola selección en «Mi parlay», pulsa «Guardar en Mis picks». Allí la sigues hasta que termine el partido."
+    },
+    "legMatch": {
+      "title": "De tu parlay al partido",
+      "body": "En «Mis picks», toca una selección de un parlay y se abre su partido. Si ya terminó, ves cómo quedó."
+    },
     "share": {
       "title": "Comparte un partido",
       "body": "Con «Compartir», en la página de un partido, envías su enlace por WhatsApp o por donde quieras. Quien lo recibe ve los equipos y la hora o el marcador; para abrirlo necesita una cuenta."
@@ -150,7 +158,8 @@
     "teams": "Ver los equipos",
     "competitions": "Ver las competiciones",
     "news": "Ir a Noticias",
-    "transparency": "Ir a Transparencia"
+    "transparency": "Ir a Transparencia",
+    "odds": "Ver las cuotas"
   },
   "older": "Ver novedades anteriores"
 }

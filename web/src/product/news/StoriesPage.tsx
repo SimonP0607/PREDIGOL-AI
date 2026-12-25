@@ -20,7 +20,8 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import { EmptyState, ErrorState, PageTitle, SkeletonCards } from "@/product/shared/States";
 import { NewsFeedPage } from "./NewsFeedPage";
-import { SectionChips } from "./FrontParts";
+import { SectionChips } from "./SectionChips";
+import { t as tf } from "./frontText";
 import { StoryCardView, StoryHitView } from "./StoryCardView";
 import { LevelChip } from "./StoryBits";
 import {
@@ -221,7 +222,12 @@ export function FrontView({ front, go, now }: { front: StoryFront; go: Go; now?:
           {t("stories.front.window", { hours: front.window_hours })}
           {newest ? ` · ${t("stories.latest", { when: formatRelative(newest, clock) })}` : ""}
         </p>
-        <SectionChips options={tabs} value={tab} onChange={(k) => setTab(k as FrontTab)} />
+        <SectionChips
+          label={tf("newsfront.sections.label")}
+          options={tabs}
+          value={tab}
+          onChange={(k) => setTab(k as FrontTab)}
+        />
       </div>
       {strip ? <BreakingStrip card={strip} now={clock} /> : null}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">

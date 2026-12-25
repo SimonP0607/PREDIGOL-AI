@@ -1,6 +1,6 @@
 /**
  * The page comes back by itself (UX-362). A deploy restarts the API for some seconds and a phone loses its network in a tunnel:
- * whoever opened PrediGol just then stayed before «No hay conexión con el servidor» until they pressed the button, with the server
+ * whoever opened PrediGol just then stayed before «No pudimos conectar con PrediGol» until they pressed the button, with the server
  * already back. What failed because the API was not there is asked for again, while the page is on the screen, until it answers.
  *
  * Only one light question knocks at the door (UX-444). When every part of the page asked again by itself, each of them went back to its

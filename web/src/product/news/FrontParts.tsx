@@ -14,7 +14,6 @@ import { formatDay, formatKickoff, formatRelative, formatTime, relativeDay } fro
 import { t as tg } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { TeamLogo } from "@/components/football/Logos";
-import { ScrollStrip } from "@/components/ui/ScrollStrip";
 import type { NewsStatus, TodayNewsMatch } from "@/lib/api/v1/types_news";
 import { StatusChip } from "./NewsCard";
 import { type Entry, competitionOf, hueOf, monogram, officialSources, sourceNames } from "./front";
@@ -178,44 +177,6 @@ export function SearchBox({
         </button>
       ) : null}
     </div>
-  );
-}
-
-export function SectionChips({
-  options,
-  value,
-  onChange,
-}: {
-  options: ReadonlyArray<{ key: string; label: string }>;
-  value: string;
-  onChange: (key: string) => void;
-}) {
-  return (
-    <ScrollStrip
-      role="radiogroup"
-      aria-label={t("newsfront.sections.label")}
-      className="flex gap-2 py-1"
-      data-testid="news-sections"
-    >
-      {options.map((o) => (
-        <button
-          key={o.key}
-          type="button"
-          role="radio"
-          aria-checked={value === o.key}
-          onClick={() => onChange(o.key)}
-          data-testid={`news-section-${o.key}`}
-          className={cn(
-            "tap-y relative inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-[0.8125rem] font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-            value === o.key
-              ? "border-primary/40 bg-primary-soft text-primary"
-              : "border-transparent bg-elevated text-foreground-soft hover:text-foreground",
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </ScrollStrip>
   );
 }
 

@@ -225,7 +225,7 @@
     },
     "undo": "Deshacer",
     "undoRemoved": "Selección quitada.",
-    "undoCleared": "Slip vaciado."
+    "undoCleared": "Mi parlay quedó vacío."
   },
   "mine": {
     "title": "Mis picks",
@@ -400,7 +400,7 @@
         "mean_one": "De media {mean} frente al cierre, en {n} pick; {positive} por encima de cero.",
         "mean_other": "De media {mean} frente al cierre, en {n} picks; {positive} por encima de cero.",
         "minutes": "La referencia se tomó, de mediana, {minutes} minutos antes del inicio.",
-        "definition": "Tu cuota (la tuya si la indicaste) por la probabilidad sin margen del consenso de las casas en la última captura antes del inicio, menos uno. Definición {version}, vigente desde el {since}."
+        "definition": "Tu cuota (la tuya si la indicaste) por la probabilidad sin margen del consenso de las casas en la última lectura antes del inicio, menos uno. Definición {version}, vigente desde el {since}."
       },
       "breakdown": "Ver el desglose",
       "breakdownNote": "Cada fila con su muestra: las unidades y la rentabilidad, desde {min} liquidados en esa fila.",

@@ -45,7 +45,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
-from typing import Any, Final, Literal, cast
+from typing import Any, Final, Literal, cast, get_args
 
 import psycopg
 import structlog
@@ -66,6 +66,7 @@ from fbi.api.contracts.news import (
     NewsSource,
     NewsStatus,
     NewsTeam,
+    NewsType,
     Tier,
     TodayNews,
     TodayNewsItem,
@@ -93,6 +94,8 @@ KINDS: Final = frozenset({"injury", "suspension", "doubtful", "lineup", "coach",
 ASSERTIONS: Final = frozenset({"out", "doubtful", "available", "starts", "info"})
 TIERS: Final = frozenset({"official", "competition", "club", "provider", "journalist", "media", "aggregator", "social",
                           "unknown"})
+NEWS_TYPES: Final = frozenset(get_args(NewsType))
+"""UX-496: the types of a piece of news the contract knows; one it does not know yet is sent as none, never as a word the web cannot read."""
 AVAILABILITY: Final = frozenset({"injury", "suspension", "doubtful", "lineup"})
 """What says who plays: the kinds PrediGol Intelligence compares to outdate or contradict an item."""
 MAX_READ: Final = 400
@@ -207,6 +210,8 @@ class Row:
     signing. None for everything else. Only the match's own news carry these rows (``_read``)."""
     level: str | None = None
     """IA-555: ...and how much it can weigh on the match (``news-level-v1``): alta, media, baja, sin_efecto."""
+    person: str | None = None
+    """UX-496: ...and who speaks, or whom it is about when nobody does: what the title of its card names."""
 
     @property
     def when(self) -> datetime:
@@ -232,7 +237,8 @@ def _row(r: Mapping[str, Any], *, translated: bool = False) -> Row:
                headline_es=_headline(r.get("headline_es")) if translated else None,
                headline_en=_headline(r.get("headline_en")) if translated else None,
                claim_en=claim_text.tidy_en(_text(r.get("claim_en"))) if translated else None,
-               listed=r.get("status_reason") == NOT_LISTED, news_type=_text(r.get("news_type")), level=_text(r.get("news_level")))
+               listed=r.get("status_reason") == NOT_LISTED, news_type=_text(r.get("news_type")), level=_text(r.get("news_level")),
+               person=(_text(r.get("speaker")) or _text(r.get("person")) or "")[:80] or None)
 
 
 def _headline(value: Any) -> str | None:
@@ -341,9 +347,10 @@ def _card(stories: Sequence[Story], status: NewsStatus, teams: Mapping[int, News
     return NewsItem(
         id=f"n{min(r.id for s in ordered for r in s.rows)}", kind=cast(NewsKind, lead.kind if lead.kind in KINDS else "other"),
         status=status, relevance=relevance, team=teams.get(lead.team_id) if lead.team_id is not None else None,
-        player=player, claims=[s.claim() for s in ordered], published_at=published, published_day_only=day_only(published),
-        seen_at=max(r.seen for r in rows), headline_es=lead.headline_es if own else None,
-        headline_en=lead.headline_en if own else None)
+        news_type=cast(NewsType, lead.news_type) if lead.news_type in NEWS_TYPES else None,
+        player=player, person=lead.person if lead.news_type in NEWS_TYPES else None, claims=[s.claim() for s in ordered],
+        published_at=published, published_day_only=day_only(published), seen_at=max(r.seen for r in rows),
+        headline_es=lead.headline_es if own else None, headline_en=lead.headline_en if own else None)
 
 
 def _order(item: NewsItem) -> tuple[int, int, float, str]:
@@ -461,6 +468,7 @@ SELECT x.*, tes.headline AS headline_es, ten.headline AS headline_en, ten.claim 
          e.retrieved_at, e.last_seen_at, e.story_key, e.status, e.status_reason, e.content_hash,
          e.attributes->>'assertion' AS assertion, e.attributes->>'player_name' AS player, e.attributes->>'result_title' AS title,
          e.attributes->>'news_type' AS news_type, e.attributes->>'news_level' AS news_level,
+         e.attributes->>'speaker' AS speaker, e.attributes->>'person' AS person,
          row_number() OVER (PARTITION BY e.fixture_id ORDER BY e.retrieved_at DESC, e.id DESC) AS n
     FROM ai.evidence e
    WHERE e.fixture_id = ANY(%(fixtures)s) AND e.origin = 'web' AND e.retrieved_at <= %(at)s

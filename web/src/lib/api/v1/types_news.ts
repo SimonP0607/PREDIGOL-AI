@@ -22,6 +22,18 @@ export type NewsKind =
   | "schedule"
   | "other";
 export type NewsAssertion = "out" | "doubtful" | "available" | "starts" | "info";
+/** The types of a piece of news the reader of the news writes (IA-555); a coach's statement, a change on the bench, a signing... */
+export type NewsType =
+  | "statement"
+  | "coach"
+  | "rotation"
+  | "discipline"
+  | "schedule"
+  | "transfer"
+  | "institutional"
+  | "stakes"
+  | "opinion"
+  | "other";
 export type NewsTier =
   | "official"
   | "competition"
@@ -64,10 +76,14 @@ export interface NewsClaim {
 export interface NewsItem {
   id: string;
   kind: NewsKind;
+  /** What kind of news it is when the reader of the news wrote it (UX-496); null or absent: an item about who plays. */
+  news_type?: NewsType | null;
   status: NewsStatus;
   relevance: NewsRelevance;
   team: NewsTeam | null;
   player: string | null;
+  /** With `news_type`: who speaks, or whom the news is about (UX-496); null or absent when it names nobody. */
+  person?: string | null;
   /** One; two or more when the sources contradict each other. */
   claims: NewsClaim[];
   /** PrediGol's own headline (A11), at most 80 characters; null for a contradiction and while there is none. */

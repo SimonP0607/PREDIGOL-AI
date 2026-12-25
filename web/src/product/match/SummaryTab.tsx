@@ -20,7 +20,7 @@ import { Loading } from "@/components/system/Loading";
 import { t } from "@/lib/i18n";
 import { Card, EmptyState, ErrorState, SkeletonBlock } from "@/product/shared/States";
 import { useNews } from "@/product/news/useNews";
-import { headline, whenText } from "@/product/news/news";
+import { byTopic, headline, whenText } from "@/product/news/news";
 import { StatusChip } from "@/product/news/NewsCard";
 import { whole } from "@/product/shared/whole";
 import { CalendarBlock } from "./CalendarBlock";
@@ -69,7 +69,7 @@ export function NewsPreview({ ctx }: { ctx: MatchCtx }) {
   const news = useNews(ctx.fixtureId);
   const items =
     news.status === "success" && news.envelope.status === "ok"
-      ? (news.envelope.data?.items ?? []).slice(0, 2)
+      ? byTopic(news.envelope.data?.items ?? []).slice(0, 2)
       : [];
   return (
     <div data-testid="summary-news-card">

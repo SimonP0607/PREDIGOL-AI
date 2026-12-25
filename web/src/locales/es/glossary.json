@@ -182,7 +182,7 @@
     },
     "lineValue": {
       "name": "Valor de línea",
-      "short": "Lo que valía tu cuota frente al precio justo del cierre: la cuota por la probabilidad sin margen del consenso de las casas en la última captura antes del inicio, menos uno.",
+      "short": "Lo que valía tu cuota frente al precio justo del cierre: la cuota por la probabilidad sin margen del consenso de las casas en la última lectura antes del inicio, menos uno.",
       "long": "Positivo: tomaste una cuota mejor que la del cierre sin margen. Se calcula cuando el partido ya empezó, con tu cuota si la indicaste. Dice si el precio era bueno, no si el pick ganó: también tiene su muestra."
     },
     "market1x2": {

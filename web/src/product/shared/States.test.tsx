@@ -56,7 +56,7 @@ describe("ErrorState", () => {
       "No se pudo cargar esta información.",
     );
     expect(errorMessage(new LiveApiError("", 0, "network", null))).toBe(
-      "No hay conexión con el servidor de PrediGol.",
+      "No pudimos conectar con PrediGol.",
     );
     setLocale("en");
     expect(errorMessage(new Error("x"))).toBe("This could not be loaded.");
