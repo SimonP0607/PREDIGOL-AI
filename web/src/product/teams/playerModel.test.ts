@@ -126,6 +126,28 @@ describe("season figures", () => {
     ).toEqual(["Liga", "Copa"]);
   });
 
+  test("the season he is in, not the highest number: a cup of next year is played this one (UX-502)", () => {
+    const rows = latestSeasonRows([
+      { ...s(2027, "Clasificación a la Copa Africana", 336, 3), national: true, current: true },
+      { ...s(2026, "Champions", 486, 3), current: true },
+      { ...s(2026, "Premier League", 1195, 9), current: true },
+      { ...s(2025, "Bundesliga", 1037, 8), current: false },
+    ]);
+    expect(rows.map((r) => `${r.season} ${r.competition}`)).toEqual([
+      "2026 Premier League",
+      "2026 Champions",
+      "2027 Clasificación a la Copa Africana",
+    ]);
+  });
+
+  test("his club before his country: the qualifiers of a World Cup last three years (UX-502)", () => {
+    const rows = latestSeasonRows([
+      { ...s(2026, "Clasificación al Mundial", 1333, 1), national: true, current: true },
+      { ...s(2026, "Premier League", 870, 4), current: true },
+    ]);
+    expect(rows.map((r) => r.competition)).toEqual(["Premier League", "Clasificación al Mundial"]);
+  });
+
   test("no rows, nothing to choose", () => {
     expect(latestSeasonRows([])).toEqual([]);
   });

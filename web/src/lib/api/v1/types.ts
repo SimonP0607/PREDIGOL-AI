@@ -158,6 +158,8 @@ export interface OddsSummary {
   first_captured_at: Iso | null;
   last_captured_at: Iso | null;
   near_close_snapshots: number;
+  /** The houses that price it now, as its page and Cuotas count them (UX-502). Null while nothing is held; absent from an older API. */
+  books_now?: number | null;
 }
 
 /**

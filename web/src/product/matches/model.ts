@@ -201,6 +201,14 @@ export function sameItem(a: MatchItem, b: MatchItem): boolean {
   return a.match === b.match && a.group === b.group && sameLive(a.live, b.live);
 }
 
+/**
+ * How many houses price the match, as its page and Cuotas say it (UX-502): the ones of the current prices, or the ones captured while
+ * nothing else is held (or with an API that does not say it).
+ */
+export function houses(match: MatchSummary): number {
+  return match.odds.books_now ?? match.odds.bookmakers;
+}
+
 /** Goals to show for a row: the live follow while in play, the stored result once over. */
 export function rowScore(item: MatchItem): { home: number; away: number } | null {
   if (item.live) {

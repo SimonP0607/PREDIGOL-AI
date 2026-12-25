@@ -131,13 +131,20 @@ export function formatDateYear(
   return d ? dtf({ day: "numeric", month: "short", year: "numeric" }, tz).format(d) : DASH;
 }
 
-/** sábado, 4 de octubre */
+/** A day further from today than this says its year: the rule of the image a match is shared with (`share_card.FAR`). */
+const FAR = 180 * 86_400_000;
+
+/** sábado, 4 de octubre; far from today, with its year: viernes, 13 de enero de 2023 (UX-503) */
 export function formatDateLong(
   value: string | number | Date | null | undefined,
   tz: string = zone,
+  now: number = Date.now(),
 ): string {
   const d = guard(value);
-  return d ? dtf({ weekday: "long", day: "numeric", month: "long" }, tz).format(d) : DASH;
+  if (!d) return DASH;
+  const day = { weekday: "long", day: "numeric", month: "long" } as const;
+  const far = Math.abs(d.getTime() - now) > FAR;
+  return dtf(far ? { ...day, year: "numeric" } : day, tz).format(d);
 }
 
 /** 4 oct 18:00 */
