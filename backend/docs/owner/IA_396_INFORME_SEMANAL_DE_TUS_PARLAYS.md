@@ -5,7 +5,7 @@
 ## Qué hace
 
 - Cada lunes a las 13:05 UTC (08:05 en Bogotá), el worker (`owner_parlays_weekly`) lee los parlays de la cuenta del dueño y le manda un mensaje a su chat de Telegram: el mismo de sus avisos.
-- La cuenta del dueño es la más antigua con el rol `SUPER_ADMIN`.
+- La cuenta del dueño es la que dicen los ajustes del servidor (`FBI_OWNER_USER_ID`, su número), al lado del chat. Antes el worker la buscaba en la tabla de cuentas, que su usuario de la base no puede leer: por eso el informe del 21-dic-2026 no salió (SEG-040).
 - **El mensaje cuenta:**
   - la semana anterior, de lunes a domingo en Bogotá, y todo lo anterior: hechos, ganados, perdidos, anulados y pendientes;
   - las unidades y el rendimiento por unidad apostada (una unidad por parlay, como se guarda; un parlay anulado devuelve su unidad y no cuenta como apostado);

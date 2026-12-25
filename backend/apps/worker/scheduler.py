@@ -2707,12 +2707,12 @@ def _owner_parlays_now() -> None:
 
     try:
         at = now()
-        with _connect() as conn:
-            owner = owner_parlays.owner_id(conn)
-            parlays = [] if owner is None else owner_parlays.load(conn, owner, until=at)
+        owner = owner_parlays.owner_id()
         if owner is None:
-            log.warning("ops.owner_parlays.no_owner", version=owner_parlays.VERSION)
+            log.error("ops.owner_parlays.no_owner", hint="FBI_OWNER_USER_ID is not set in app.env", version=owner_parlays.VERSION)
             return
+        with _connect() as conn:
+            parlays = owner_parlays.load(conn, owner, until=at)
         made = owner_parlays.report(parlays, at=at)
         job_book.count(made.counted)
         channel = channel_from_env()
