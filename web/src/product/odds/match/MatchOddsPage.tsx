@@ -134,10 +134,10 @@ export function MatchOddsPage({ fixtureId }: { fixtureId: number }) {
         <Link
           to="/matches/$fixtureId"
           params={{ fixtureId: String(fixtureId) }}
-          className="card-surface flex items-center gap-3 rounded-xl p-4 hover:border-border-strong"
+          className="card-surface flex flex-wrap items-center gap-3 rounded-xl p-4 hover:border-border-strong"
           data-testid="match-odds-header"
         >
-          <span className="min-w-0 flex-1 space-y-1">
+          <span className="min-w-0 flex-1 basis-36 space-y-1">
             <TeamName name={m.home.name} logo={m.home.logo_url} size={22} strong wrap />
             <TeamName name={m.away.name} logo={m.away.logo_url} size={22} strong wrap />
             <span className="block text-caption text-muted-foreground">

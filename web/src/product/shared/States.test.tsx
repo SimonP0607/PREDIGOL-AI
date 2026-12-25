@@ -7,9 +7,17 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { setLocale } from "@/lib/i18n";
-import { ErrorState, errorMessage } from "./States";
+import { ErrorState, SectionHeader, errorMessage } from "./States";
 
 afterAll(() => setLocale("es"));
+
+describe("a section's title", () => {
+  test("keeps 128 px beside its way out, which goes to the next line when both do not fit (UX-482)", () => {
+    const html = renderToStaticMarkup(<SectionHeader title="Qué se juega" subtitle="36 horas" />);
+    expect(html).toStartWith('<div class="flex flex-wrap items-end');
+    expect(html).toContain('<div class="min-w-0 flex-1 basis-32">');
+  });
+});
 
 describe("ErrorState", () => {
   test("what failed, the reference of the request and a retry, as an alert", () => {

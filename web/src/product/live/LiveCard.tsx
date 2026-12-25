@@ -120,7 +120,7 @@ function EventItem({ e, end }: { e: KeyEvent; end: boolean }) {
   return (
     <li
       className={cn(
-        "flex min-w-0 items-center gap-1.5 text-caption",
+        "flex min-w-0 items-center gap-1.5 text-caption max-[339px]:flex-wrap max-[339px]:gap-y-0",
         end && "flex-row-reverse text-right",
       )}
     >
@@ -253,7 +253,8 @@ function QuoteCell({ label, quote }: { label: string; quote: LiveQuote | null })
     <div
       title={note}
       className={cn(
-        "flex min-w-0 items-center justify-between gap-1 rounded-md border border-border bg-elevated/50 px-2 py-1",
+        // under 340 px the price goes under its sign: beside it they were one over the other (UX-482)
+        "flex min-w-0 items-center justify-between gap-1 rounded-md border border-border bg-elevated/50 px-2 py-1 max-[339px]:flex-col max-[339px]:gap-0.5",
         (suspended || missing) && "opacity-80",
       )}
     >
@@ -331,9 +332,9 @@ export function LiveCard({ m, now }: { m: LiveMatch; now: number }) {
       className="relative flex h-full flex-col rounded-xl border border-border bg-card transition-colors hover:border-border-strong"
       data-testid="live-card"
     >
-      <header className="flex min-h-12 items-center gap-2 pl-4 pr-2 pt-2">
+      <header className="flex min-h-12 items-center gap-2 pl-4 pr-2 pt-2 max-[299px]:flex-wrap">
         {/* The size is set here: cn() inside CompetitionTag drops its own text-caption. */}
-        <div className="min-w-0 flex-1 text-xs">
+        <div className="min-w-0 flex-1 text-xs max-[299px]:basis-32">
           <CompetitionTag
             name={m.competition}
             logo={m.competition_logo}

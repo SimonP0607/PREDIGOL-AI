@@ -80,8 +80,9 @@ export function SectionHeader({
     </>
   );
   return (
-    <div className={cn("flex items-end justify-between gap-3", className)}>
-      <div className="min-w-0">
+    // the way out goes under the title when the two do not fit: beside it the title was left 60 px wide (UX-482)
+    <div className={cn("flex flex-wrap items-end justify-between gap-x-3 gap-y-2", className)}>
+      <div className="min-w-0 flex-1 basis-32">
         {/* A section's title as the canvas draws it at every width (K01/K08 «Picks de hoy», I06 «Tus favoritos», L01 «Arma
             el tuyo»): a quiet line, not a second page title. */}
         <h2 className={SECTION_TITLE}>

@@ -206,7 +206,7 @@ function Results() {
       />
       {history?.evaluation_mode ? <EvaluationBadge /> : null}
       {q.isPending ? (
-        <Loading className="grid grid-cols-2 gap-3">
+        <Loading className="grid grid-cols-2 gap-3 max-[319px]:grid-cols-1">
           {HISTORY_GROUPS.map((g) => (
             <SkeletonBlock key={g} className="h-32" />
           ))}
@@ -217,7 +217,12 @@ function Results() {
         </Card>
       ) : history ? (
         <>
-          <div className={cn("grid grid-cols-2 gap-3", q.isFetching && "opacity-70")}>
+          <div
+            className={cn(
+              "grid grid-cols-2 gap-3 max-[319px]:grid-cols-1",
+              q.isFetching && "opacity-70",
+            )}
+          >
             {HISTORY_GROUPS.map((g) => (
               <GroupCard
                 key={g}

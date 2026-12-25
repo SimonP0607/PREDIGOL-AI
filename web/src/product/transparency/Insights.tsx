@@ -96,7 +96,7 @@ function useBoxWidth(): [RefObject<HTMLDivElement | null>, number] {
     if (!el || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(([entry]) => {
       const w = Math.round(entry?.contentRect.width ?? WIDE);
-      if (w > 0) setWidth(Math.max(260, w));
+      if (w > 0) setWidth(Math.max(200, w));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -194,6 +194,8 @@ export function UnitsBlock({ data }: { data: Transparency }) {
               />
               {[0, Math.floor((g.points.length - 1) / 2), g.points.length - 1]
                 .filter((i, k, arr) => arr.indexOf(i) === k)
+                // on the narrowest page the three days ran into each other: the first and the last (UX-482)
+                .filter((i) => W >= 260 || i === 0 || i === g.points.length - 1)
                 .map((i) => (
                   <text
                     key={i}
@@ -352,7 +354,7 @@ export function MarketsTable({
   return (
     <div className="@container -mx-1 overflow-x-auto px-1">
       <table
-        className="w-full min-w-[17rem] text-sm max-[339px]:min-w-0 max-[339px]:text-[0.8125rem]"
+        className="w-full min-w-[17rem] text-sm max-[339px]:min-w-0 max-[339px]:text-[0.8125rem] max-[319px]:[&_:is(td,th):not(:first-child)]:pl-2 max-[319px]:[&_thead_th]:tracking-normal max-[299px]:text-xs max-[299px]:[&_:is(td,th):not(:first-child)]:pl-1 max-[299px]:[&_thead_th]:text-[0.625rem]"
         data-testid="transparency-markets-table"
       >
         <thead>
