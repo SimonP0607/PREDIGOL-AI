@@ -61,11 +61,14 @@ export function SectionScreen({
   id,
   icon,
   title,
+  bare = false,
   children,
 }: {
   id: BlockKey;
   icon: ReactNode;
   title: string;
+  /** The section draws its own cards (Membresía, sheet U07): no card around them. */
+  bare?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -85,9 +88,15 @@ export function SectionScreen({
           </span>
           {title}
         </h1>
-        <Card as="div" className="mt-3 px-5 pb-5 pt-4" data-testid={`profile-panel-${id}`}>
-          {children}
-        </Card>
+        {bare ? (
+          <div className="mt-3" data-testid={`profile-panel-${id}`}>
+            {children}
+          </div>
+        ) : (
+          <Card as="div" className="mt-3 px-5 pb-5 pt-4" data-testid={`profile-panel-${id}`}>
+            {children}
+          </Card>
+        )}
       </section>
     </div>
   );
