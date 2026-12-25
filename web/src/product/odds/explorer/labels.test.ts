@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 /**
  * Markets and selections in words. Every tax-v3 market has a name in both languages (one name: the five classic ones keep
- * the product's); an Asian handicap reads «Local -0,25 · Visitante +0,25», each side at its own signed line (plan Cuotas,
+ * the product's); an Asian handicap reads «Local −0,25 · Visitante +0,25», each side at its own signed line (plan Cuotas,
  * E1); a European handicap's away side at the opposite of the home handicap; the price figures never mix and the difference
  * with the fair price is said in grey words, «sobre» or «bajo» la justa.
  */
@@ -131,11 +131,11 @@ describe("market names", () => {
 
 describe("an Asian handicap (E1)", () => {
   const AH = "result.asian_handicap";
-  test("reads «Local -0,25 · Visitante +0,25»: each side at its own signed line", () => {
+  test("reads «Local −0,25 · Visitante +0,25»: each side at its own signed line", () => {
     expect([
       label(AH, sel("Home", "-0.25"), "-0.25"),
       label(AH, sel("Away", "0.25"), "-0.25"),
-    ]).toEqual(["Local -0,25", "Visitante +0,25"]);
+    ]).toEqual(["Local −0,25", "Visitante +0,25"]);
     expect(full(AH, sel("Away", "0.25"), "-0.25")).toBe("Brentford +0,25");
   });
 
@@ -158,7 +158,7 @@ describe("a European handicap", () => {
       label(EH, sel("Home", "-1"), "-1"),
       label(EH, sel("Draw", "-1"), "-1"),
       label(EH, sel("Away", "-1"), "-1"),
-    ]).toEqual(["Local -1", "Empate (-1)", "Visitante +1"]);
+    ]).toEqual(["Local −1", "Empate (−1)", "Visitante +1"]);
     expect(full(EH, sel("Away", "-1"), "-1")).toBe("Brentford +1");
   });
 });
@@ -226,7 +226,7 @@ describe("the other shapes", () => {
 describe("the price figures", () => {
   test("the difference with the market's fair price: «sobre», «bajo» or «igual a» la justa", () => {
     expect(edgeText("0.014")).toBe("+1,4\u00a0% sobre la justa");
-    expect(edgeText("-0.021")).toBe("-2,1\u00a0% bajo la justa");
+    expect(edgeText("-0.021")).toBe("−2,1\u00a0% bajo la justa");
     expect(edgeText("0.0001")).toBe("Igual a la justa");
     expect(edgeText(null)).toBeNull();
   });

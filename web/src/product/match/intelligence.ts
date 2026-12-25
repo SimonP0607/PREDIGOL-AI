@@ -78,7 +78,7 @@ function points(edge: number, signed: boolean): string {
     ONE_DECIMAL.set(key, f);
   }
   // 0.0745 * 100 is 7.4499… in binary: settle the product first so a half rounds up, as on paper.
-  return f.format(Number((edge * 100).toFixed(6)));
+  return f.format(Number((edge * 100).toFixed(6))).replace("-", "−");
 }
 
 /**

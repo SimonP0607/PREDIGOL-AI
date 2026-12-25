@@ -389,7 +389,7 @@ function AllPicks({
   const paged = usePaged(shown, `${JSON.stringify(toQuery(filters))}|${scope}`);
   const refreshing = query.isPlaceholderData;
   const asOf = query.data?.meta.data_as_of ?? null;
-  const admin = useAuth().user?.role !== "USER";
+  const admin = useAuth().showAdmin;
   const filtered = !isDefault(filters);
   const loaded = !!board && !query.isError;
   // Nothing at all in the window and no filter set: a filter panel would only be noise.

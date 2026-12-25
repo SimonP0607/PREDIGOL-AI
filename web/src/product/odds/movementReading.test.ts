@@ -19,7 +19,7 @@ describe("movement, in words", () => {
       { title: "Empate", points: [at(1, 3.4), at(2, 3.5)] },
     ])!;
     expect(r.sentence).toBe(
-      "Local: la mejor cuota pasó de 2,10 a 1,95 (-7,1\u00a0%) en 3 capturas. Empate: la mejor cuota pasó de 3,40 a 3,50 (+2,9\u00a0%) en 2 capturas.",
+      "Local: la mejor cuota pasó de 2,10 a 1,95 (−7,1\u00a0%) en 3 capturas. Empate: la mejor cuota pasó de 3,40 a 3,50 (+2,9\u00a0%) en 2 capturas.",
     );
     expect(r.n).toBe(2);
     expect(r.n).toBeGreaterThanOrEqual(r.minSample);

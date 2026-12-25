@@ -29,7 +29,7 @@ describe("the price now beside the price taken (plan CUOTAS, phase 6)", () => {
   test("a fresh price: the odds, the move and how long ago", () => {
     const text = words(<PriceNowLine now={now()} />);
     expect(text).toContain("Ahora 2,07");
-    expect(text).toContain("(-10,0");
+    expect(text).toContain("(−10,0");
     expect(renderToStaticMarkup(<PriceNowLine now={now()} />)).toContain('data-freshness="fresh"');
     expect(text).not.toContain("precio antiguo");
   });

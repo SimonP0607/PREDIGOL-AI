@@ -259,7 +259,7 @@ describe("the selection in words", () => {
     expect(pickText("BTTS_2H", "No", 0)).toBe("No");
     expect(pickText("CORNERS_OE", "Odd", 0)).toBe("Impar");
     expect(pickText("CORNERS_OE", "Even", 0)).toBe("Par");
-    expect(pickText("CORNERS_AH", "Home", -0.5, teams)).toBe("Barcelona -0,5");
+    expect(pickText("CORNERS_AH", "Home", -0.5, teams)).toBe("Barcelona −0,5");
     expect(pickText("CORNERS_AH", "Away", 1.5, teams)).toBe("Real Madrid +1,5");
     expect(pickText("CORNERS_AH", "Home", null, teams)).toBe("Barcelona");
   });

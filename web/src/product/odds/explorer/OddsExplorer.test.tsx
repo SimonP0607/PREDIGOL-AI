@@ -234,10 +234,10 @@ describe("switching family, market, period and line", () => {
 });
 
 describe("an Asian handicap and the parlay", () => {
-  test("«Local -0,25 · Visitante +0,25»: each side at its own line; a quarter line only to look at", async () => {
+  test("«Local −0,25 · Visitante +0,25»: each side at its own line; a quarter line only to look at", async () => {
     const { markup } = await explorer({ tab: "main", market: "result.asian_handicap" });
     const brighton = rowOf(markup, 7819);
-    expect(cellLabels(brighton)).toEqual(["Local -0,25", "Visitante +0,25"]);
+    expect(cellLabels(brighton)).toEqual(["Local −0,25", "Visitante +0,25"]);
     expect(brighton).toContain("Brentford +0,25: mejor cuota");
     expect(brighton).not.toContain('data-testid="odds-add-to-parlay"');
     expect(brighton).toContain("no van en un parlay");
@@ -245,7 +245,7 @@ describe("an Asian handicap and the parlay", () => {
     expect(brighton).toContain('data-testid="explorer-block-reason"');
     expect(count(brighton, 'data-testid="explorer-block-reason"')).toBe(2);
     expect(count(rowOf(markup, 7820), 'data-testid="explorer-block-reason"')).toBe(0);
-    expect(cellLabels(rowOf(markup, 7820))).toEqual(["Local -1,5", "Visitante +1,5"]);
+    expect(cellLabels(rowOf(markup, 7820))).toEqual(["Local −1,5", "Visitante +1,5"]);
     expect(count(rowOf(markup, 7820), 'data-testid="odds-add-to-parlay"')).toBe(2);
     expect(markup).toContain("Toca una cuota para agregarla a tu parlay o quitarla.");
   });
@@ -426,7 +426,7 @@ describe("a row's panels", () => {
     );
     expect(markup).toContain('data-testid="explorer-movement"');
     expect(count(markup, 'data-testid="explorer-move-summary"')).toBe(2);
-    expect(markup).toMatch(/baja desde \d,\d\d · -\d/);
+    expect(markup).toMatch(/baja desde \d,\d\d · −\d/);
     expect(markup).toMatch(/sube desde \d,\d\d · \+\d/);
     // the words come before the chart, which is its own chunk (rules.test.ts): its place holder or, once loaded, the chart
     expect(markup).toMatch(
@@ -670,7 +670,7 @@ describe("controls", () => {
     setLocale("en");
     const { markup } = await explorer({ tab: "main", market: "result.asian_handicap" });
     expect(markup).toContain(">Handicaps<");
-    expect(cellLabels(rowOf(markup, 7819))).toEqual(["Home -0.25", "Away +0.25"]);
+    expect(cellLabels(rowOf(markup, 7819))).toEqual(["Home −0.25", "Away +0.25"]);
     expect(markup).toContain("Pause updates");
     setLocale("es");
   });
