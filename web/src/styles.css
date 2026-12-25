@@ -707,6 +707,28 @@
 }
 
 /*
+ * Nothing changes place while a page loads (UX-488). In a `settles` column, what comes after a part that is still loading is not
+ * painted until that part has its final height: its requests run all the same, and it waits two seconds at most. The foot of the
+ * page waits for the page in the same way, four seconds at most: what it says about PrediGol and about playing is on every screen, also
+ * on one that never finishes loading. (`Loading` is what says a part is loading.)
+ */
+@utility settles {
+  & > :is([role="status"][aria-busy="true"], :has([role="status"][aria-busy="true"])) ~ * {
+    visibility: hidden;
+    animation: settled 1ms linear 2s forwards;
+  }
+}
+main:has([role="status"][aria-busy="true"]) + footer {
+  visibility: hidden;
+  animation: settled 1ms linear 4s forwards;
+}
+@keyframes settled {
+  to {
+    visibility: visible;
+  }
+}
+
+/*
  * A horizontal strip that scrolls (tabs, chips, day pickers): no scrollbar, and its edges fade out where more
  * content waits beyond them (data-fade-start / data-fade-end, set by useScrollCue), so a phone shows there is more.
  */

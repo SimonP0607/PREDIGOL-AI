@@ -967,10 +967,13 @@ export function ReadingLeadView({
 }) {
   if (load.status === "pending") {
     return (
+      // as tall as a first stretch usually is - more lines on a phone -, so what follows moves little when it comes (UX-488)
       <Loading className="space-y-2" data-testid="reading-lead" data-kind="loading">
-        <SkeletonBlock className="h-4 w-3/4" />
-        <SkeletonBlock className="h-4 w-2/3" />
         <SkeletonBlock className="h-4 w-1/2" />
+        {["w-full", "w-11/12", "w-full", "w-10/12"].map((width, i) => (
+          <SkeletonBlock key={i} className={cn("h-4", width, i > 1 && "lg:hidden")} />
+        ))}
+        <SkeletonBlock className="h-4 w-2/3" />
       </Loading>
     );
   }

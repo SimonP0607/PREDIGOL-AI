@@ -907,7 +907,7 @@ export function MyPicksPage() {
   const readOnly = useReadOnly();
   useGuideScreen("my_picks", { ready: true });
   return (
-    <div className="space-y-9" data-testid="my-picks-page">
+    <div className="settles space-y-9" data-testid="my-picks-page">
       <PageTitle
         quiet
         guide="my_picks"

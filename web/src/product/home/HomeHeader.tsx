@@ -88,7 +88,8 @@ export function HomeFreshness({
   admin: boolean;
   loading: boolean;
 }) {
-  if (loading) return <SkeletonBlock className="mt-2 h-3.5 w-44" />;
+  // a reader almost never gets this line (only a delay), so none is announced: its outline came and went, and the page with it (UX-488)
+  if (loading) return admin ? <SkeletonBlock className="mt-2 h-3.5 w-44" /> : null;
   if (freshness && admin) {
     return (
       <p

@@ -17,6 +17,7 @@ import { setTimeZone } from "@/lib/time";
 import type { SlipLeg } from "@/product/records/model";
 import { SlipContext, type SlipValue } from "@/product/records/slipContext";
 import { FAKE_NOW, fakeExplorerData } from "../explorer/fake";
+import type { ExplorerData } from "../explorer/model";
 import { ByMatchView } from "./ByMatchView";
 import {
   BY_MATCH_MARKETS,
@@ -156,12 +157,30 @@ describe("the view", () => {
     expect(page).toContain("Ordenar");
   });
 
+  test("UX-488: the list is drawn once, with its three markets: with only one of them it says it is loading", async () => {
+    const all = fakeExplorerData();
+    const two: ExplorerData = {
+      ...all,
+      useBoard: (q, live) => {
+        const board = all.useBoard(q, live);
+        return q.market === "goals.btts" ? { ...board, data: undefined, isPending: true } : board;
+      },
+    };
+    const page = await html(<ByMatchView data={two} guide={false} now={FAKE_NOW} />);
+    expect(page).toContain('aria-busy="true"');
+    expect(page).not.toContain('data-testid="by-match-row"');
+    expect(page).not.toContain('data-testid="by-match-card"');
+    expect(await html(<ByMatchView data={all} guide={false} now={FAKE_NOW} />)).toContain(
+      'data-testid="by-match-row"',
+    );
+  });
+
   test("lámina C01: «Filtros» beside the title and the state of the prices on its own line under 1024 px", async () => {
     const page = await html(<ByMatchView data={fakeExplorerData()} guide={false} now={FAKE_NOW} />);
     expect(page).toContain('data-testid="by-match-filters-open"');
     expect(page).toContain('data-testid="by-match-status-row"');
     // the competitions sit in the desk's row only from 1024 px; on a phone they are in the sheet
-    expect(page).toMatch(/hidden min-w-0 lg:block[\s\S]*?by-match-competition/);
+    expect(page).toMatch(/hidden min-w-0 flex-1 lg:block[\s\S]*?by-match-competition/);
   });
 
   test("nothing priced: an honest empty state, never invented rows", async () => {

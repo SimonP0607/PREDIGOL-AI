@@ -22,6 +22,7 @@ import { t } from "@/lib/i18n";
 import { formatOdds } from "@/lib/i18n/format";
 import { isDelayed } from "@/lib/freshness";
 import { formatRelative, formatTime } from "@/lib/time";
+import { useHold } from "@/lib/useHold";
 import { cn } from "@/lib/utils";
 import { ShadowBadge } from "@/product/shared/Bits";
 import { DataDelayed } from "@/product/shared/DataDelayed";
@@ -79,7 +80,6 @@ export function PicksPage() {
   // Plan UX, A9: today's empty set says why (the published set's own funnel); another day's does not.
   const reason = useQuery({ ...live.noPick, enabled: day === today });
   const list = useQuery({ ...live.productPicks(q, preview), placeholderData: keepPreviousData });
-  useGuideScreen("picks", { ready: !list.isPending });
   // Plan UX, B2: the selections of the reader's leagues and teams first, every one a tap away (the day's set above is
   // PrediGol's own, the same for everyone, and is never filtered or reordered).
   const reader = auth.user?.role === "USER";
@@ -88,6 +88,9 @@ export function PicksPage() {
     () => (reader ? followSet(favorites.data) : null),
     [reader, favorites.data],
   );
+  // which selections the list opens on is known with the favourites (UX-488)
+  const undecided = useHold(reader && favorites.isPending);
+  useGuideScreen("picks", { ready: !list.isPending && !undecided && !daily.isPending });
   // Their own by default once they chose favourites; every selection while they are the suggested ones (a tap away).
   const [scope, setScope] = useState<Scope | null>(null);
 
@@ -106,6 +109,11 @@ export function PicksPage() {
               {daily.dataUpdatedAt ? (
                 <span data-testid="picks-updated">
                   {t("picks.updatedAt", { time: formatTime(daily.dataUpdatedAt) })}{" "}
+                </span>
+              ) : daily.isPending ? (
+                // as long as it will be, so that its line is there from the start
+                <span aria-hidden className="invisible">
+                  {t("picks.updatedAt", { time: formatTime(Date.now()) })}{" "}
                 </span>
               ) : null}
               <GlossaryTerm term="pick">{t("picks.whatIsPick")}</GlossaryTerm>
@@ -126,9 +134,10 @@ export function PicksPage() {
         </div>
       ) : null}
       {/* At a desk (sheet K08) the picks are the main column and the parlay of the day a side column of 380 px; the
-          cards lay out by the column's room. Under 1024 px, one column as always. */}
+          cards lay out by the column's room. Under 1024 px, one column as always. Each block waits for the one over it
+          (`settles`): five cards or a line, nobody knows how tall the day is until it comes. */}
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:items-start lg:gap-6">
-        <div className="@container min-w-0 space-y-8" data-testid="picks-main">
+        <div className="settles @container min-w-0 space-y-8" data-testid="picks-main">
           <DailySetBlock
             query={daily}
             nav={{ day, today }}
@@ -136,6 +145,7 @@ export function PicksPage() {
           />
           <AllPicks
             query={list}
+            undecided={undecided}
             filters={filters}
             onChange={setFilters}
             follow={follow}
@@ -353,6 +363,7 @@ function CardsSkeleton({ count, tall = false }: { count: number; tall?: boolean 
 
 function AllPicks({
   query,
+  undecided,
   filters,
   onChange,
   follow,
@@ -360,6 +371,8 @@ function AllPicks({
   onScope,
 }: {
   query: BoardQuery;
+  /** The favourites are still asked for: which selections it opens on is not known yet. */
+  undecided: boolean;
   filters: PickFilters;
   onChange: (next: PickFilters) => void;
   /** The reader's leagues and teams (plan UX, B2); null: the common list (personalisation off, or the owner). */
@@ -391,7 +404,7 @@ function AllPicks({
   const asOf = query.data?.meta.data_as_of ?? null;
   const admin = useAuth().showAdmin;
   const filtered = !isDefault(filters);
-  const loaded = !!board && !query.isError;
+  const loaded = !!board && !query.isError && !undecided;
   // Nothing at all in the window and no filter set: a filter panel would only be noise.
   // The empty state offers the one choice that can still help - looking further ahead.
   const bare = loaded && !filtered && picks.length === 0;
@@ -410,7 +423,7 @@ function AllPicks({
   );
 
   let body: ReactNode;
-  if (query.isPending) {
+  if (query.isPending || undecided) {
     body = <CardsSkeleton count={6} />;
   } else if (query.isError) {
     body = (

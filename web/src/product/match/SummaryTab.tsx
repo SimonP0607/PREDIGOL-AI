@@ -32,6 +32,7 @@ import { IntelligenceBlock } from "./IntelligenceBlock";
 import { OrderedColumns, type OrderedBlock } from "./layouts";
 import { KEY_STATS, statRows } from "./model";
 import { MatchNeeds } from "./needs/MatchNeeds";
+import { usePicksPending } from "./picks";
 import { PicksTab, UpcomingPicks } from "./PicksTab";
 import { HistoricPricesBlock, LiveOddsBlock, QuickPricesBlock } from "./prices";
 import { RefereeBlock } from "./RefereeBlock";
@@ -174,8 +175,9 @@ export function PreMatchContext({ ctx }: { ctx: MatchCtx }) {
  */
 function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
   return (
-    <div className="space-y-4" data-testid="summary-before">
-      {/* lámina P13: the picks, one to three in view, are a band across the page above the two columns */}
+    <div className="settles space-y-4" data-testid="summary-before">
+      {/* lámina P13: the picks, one to three in view, are a band across the page above the two columns, which wait to know whether
+          there is one (`settles`) */}
       <div className="empty:hidden" data-testid="summary-picks">
         <UpcomingPicks ctx={ctx} band />
       </div>
@@ -208,10 +210,12 @@ function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
  * prices.
  */
 function InPlay({ ctx }: { ctx: MatchCtx }) {
+  const holding = usePicksPending(ctx);
   return (
     <div className="space-y-6" data-testid="summary-live-view">
       <OrderedColumns
         testId="summary-live"
+        holding={holding}
         main={[{ key: "events", node: <EventsBlock ctx={ctx} />, order: 3 }]}
         side={[
           { key: "stats", node: <KeyStatsBlock ctx={ctx} />, order: 2 },
@@ -227,10 +231,12 @@ function InPlay({ ctx }: { ctx: MatchCtx }) {
 
 /** After the match: the same frame as in play, with what was final. */
 function AfterMatch({ ctx }: { ctx: MatchCtx }) {
+  const holding = usePicksPending(ctx);
   return (
     <div className="space-y-6" data-testid="summary-after">
       <OrderedColumns
         testId="summary-final"
+        holding={holding}
         main={[{ key: "events", node: <EventsBlock ctx={ctx} />, order: 3 }]}
         side={[
           { key: "stats", node: <KeyStatsBlock ctx={ctx} final />, order: 2 },

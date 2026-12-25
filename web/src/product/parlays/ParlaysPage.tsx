@@ -221,7 +221,7 @@ export function ParlaysPage() {
       <KindSwitch active={active} onChange={setActive} />
       {/* Lámina L01: the chosen parlay on the left; «Arma el tuyo», how parlays are built, the warning and the history on the
           right (one column under 1024 px). */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+      <div className="max-lg:settles grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
         <div className="min-w-0 space-y-4" data-testid="parlays-cards">
           {KINDS.map((kind) =>
             data ? (

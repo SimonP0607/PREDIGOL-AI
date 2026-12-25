@@ -13,8 +13,10 @@ import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { TeamBadge } from "@/lib/api/v1/types_product";
 import { t } from "@/lib/i18n";
+import { useHold } from "@/lib/useHold";
 import { cn } from "@/lib/utils";
 import { usePushMoment } from "@/product/push/moments";
+import { SkeletonBlock } from "@/product/shared/States";
 import { trackChanges } from "./analytics";
 import { beforeOf, bodyOf, changes, choiceOf, hasTeam, limitsOf, toggleTeam } from "./model";
 
@@ -35,6 +37,10 @@ export function FollowStar({
   const [busy, setBusy] = useState(false);
   const pushMoment = usePushMoment();
   const view = favorites.data;
+  // the star is drawn once the favourites are known: until then its place is kept, so the match under it does not move (UX-488)
+  const asking = useHold(reader && favorites.isPending);
+  if (asking)
+    return <SkeletonBlock className={wide ? "h-11 w-full rounded-xl" : "h-8 w-8 rounded-full"} />;
   if (!reader || !view || !view.personalization) return null;
   const following = !view.suggested && hasTeam(choiceOf(view), team.id);
 

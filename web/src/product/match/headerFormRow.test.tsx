@@ -45,6 +45,38 @@ describe("the last five in the match's header", () => {
     expect(row.match(/<ol/g)?.length).toBe(2);
   });
 
+  test("UX-488: until they come, their place: a row on a phone and one under each name from there on", async () => {
+    const ctx = phaseCtx("scheduled");
+    const asked = { ...ctx, center: { ...ctx.center, data: null, loading: true } } as MatchCtx;
+    const html = await renderPage(<MatchHeader ctx={asked} />);
+    expect(html).not.toContain("header-form");
+    expect(html).toMatch(
+      /class="relative flex justify-between px-4 pb-4 max-\[339px\]:px-3 sm:hidden"/,
+    );
+    expect(html.match(/hidden h-5 w-28 sm:block/g)?.length).toBe(2);
+    // and nothing is left of it when the match has no results to show
+    const none = await renderPage(
+      <MatchHeader ctx={{ ...asked, center: ctx.center } as MatchCtx} />,
+    );
+    expect(none).not.toContain("h-5 w-28");
+  });
+
+  test("UX-488: a match already played keeps a line for each goal its score counts, until who scored comes", async () => {
+    const ctx = phaseCtx("finished");
+    const asked = {
+      ...ctx,
+      score: { home: 2, away: 1 },
+      center: { ...ctx.center, data: null, loading: true },
+    } as MatchCtx;
+    const html = await renderPage(<MatchHeader ctx={asked} />);
+    const kept = [
+      ...html.matchAll(
+        /<div aria-hidden="true" class="w-full space-y-0\.5[^"]*">(.*?)<\/div><\/div>/g,
+      ),
+    ];
+    expect(kept.map((m) => m[0].match(/\u00a0/g)?.length)).toEqual([2, 1]);
+  });
+
   test("nothing once the match is on or over", async () => {
     for (const phase of ["live", "finished"] as const) {
       const html = await renderPage(<MatchHeader ctx={withForm(phase)} />);

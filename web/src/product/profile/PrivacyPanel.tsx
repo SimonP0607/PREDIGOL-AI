@@ -511,7 +511,7 @@ function RequestsSection() {
 
 export function PrivacyPanel() {
   return (
-    <div className="space-y-6" data-testid="privacy-panel">
+    <div className="settles space-y-6" data-testid="privacy-panel">
       <p className="text-xs text-muted-foreground">{t("legal.privacy.help")}</p>
       <ConsentsSection />
       <ExportSection />
