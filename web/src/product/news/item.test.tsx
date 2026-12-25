@@ -15,10 +15,11 @@ import {
 import { setLocale } from "@/lib/i18n";
 import { setTimeZone } from "@/lib/time";
 import type { MatchSummary } from "@/lib/api/v1/types";
-import type { NewsItem, NewsStatus } from "@/lib/api/v1/types_news";
+import type { NewsItem, NewsStatus, NewsTier } from "@/lib/api/v1/types_news";
 import { ItemBody } from "./ItemPage";
 import { NewsCard } from "./NewsCard";
 import {
+  confirmedByList,
   distinctSources,
   firstLink,
   itemOf,
@@ -187,6 +188,27 @@ describe("the page of an item", () => {
     expect(html).toContain('href="/news/item/55/b"');
     expect(html).toContain('data-testid="item-rights"');
     expect(html).not.toContain("<img");
+  });
+
+  test("confirmed by the match's official list and by no official source: it says so (UX-480)", async () => {
+    const told = (status: NewsStatus, ...tiers: NewsTier[]): NewsItem => {
+      const x = item("a1", "2026-11-21T13:26:00Z", status);
+      const source = x.claims[0]!.sources[1]!;
+      x.claims[0]!.sources = tiers.map((tier, i) => ({ ...source, name: `Fuente ${i}`, tier }));
+      return x;
+    };
+    expect(confirmedByList(told("CONFIRMED", "unknown"))).toBe(true);
+    expect(confirmedByList(told("CONFIRMED", "media", "unknown"))).toBe(true);
+    // two outlets, or an official source, are the reason themselves; and only a confirmed one is confirmed
+    expect(confirmedByList(told("CONFIRMED", "media", "journalist"))).toBe(false);
+    expect(confirmedByList(told("CONFIRMED", "club"))).toBe(false);
+    expect(confirmedByList(told("PROBABLE", "unknown"))).toBe(false);
+    const page = async (x: NewsItem) =>
+      wrap(<ItemBody item={x} match={null} related={[]} fixtureId="55" />);
+    const listed = await page(told("CONFIRMED", "unknown"));
+    expect(listed).toContain("La confirma la alineación o la convocatoria oficial del partido.");
+    expect(listed).not.toContain("Ninguna es oficial.");
+    expect(await page(told("PROBABLE", "unknown"))).toContain("Ninguna es oficial.");
   });
 
   test("without the match it still reads, and a lone source has no timeline", async () => {

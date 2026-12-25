@@ -26,6 +26,7 @@
     "official_one": "{count} is from the club, the league or an official source.",
     "official_other": "{count} are from the club, the league or official sources.",
     "noOfficial": "None is official.",
+    "byList": "The match's official line-up or squad list confirms it.",
     "rule": "The server decides the level with its own rules; this only explains it."
   },
   "sources": {

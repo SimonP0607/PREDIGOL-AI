@@ -1505,15 +1505,15 @@
       "rumor": "Rumours",
       "outdated": "Outdated"
     },
-    "rumorNote": "Only aggregators, social posts or unclassified sites say these: do not take them as facts.",
+    "rumorNote": "Only social media, sources that are often wrong or unchecked sites say these: do not take them as facts.",
     "status": {
       "CONFIRMED": {
         "label": "Confirmed",
-        "help": "An official source with a date, the confirmed line-up or two independent outlets say it."
+        "help": "An official source with a date, the match's official line-up or squad list, or two independent outlets say it."
       },
       "PROBABLE": {
         "label": "Probable",
-        "help": "One outlet or journalist says it; no second source has confirmed it yet."
+        "help": "A source that is usually right, or one we have no record of yet, says it; it has yet to be confirmed."
       },
       "CONTRADICTORY": {
         "label": "Contradictory",
@@ -1521,11 +1521,11 @@
       },
       "RUMOR": {
         "label": "Rumour",
-        "help": "Only aggregators, social posts or unclassified sites say it. Do not take it as a fact."
+        "help": "Only social media, sources that are often wrong or unchecked sites say it. Do not take it as a fact."
       },
       "OUTDATED": {
         "label": "Outdated",
-        "help": "Something newer superseded it, or it is too old for this match."
+        "help": "Something newer superseded it, it is too old for this match, or the player is in the squad after all."
       }
     },
     "relevance": {

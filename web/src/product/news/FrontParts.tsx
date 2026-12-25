@@ -441,11 +441,7 @@ const LEGEND: readonly NewsStatus[] = ["CONFIRMED", "PROBABLE", "CONTRADICTORY",
 /** «Cómo leer el nivel de confirmación»: the four levels the feed uses, each with its own explanation. */
 export function Legend() {
   return (
-    <Block
-      title={t("newsfront.legend.title")}
-      testId="news-legend"
-      note={t("newsfront.legend.note")}
-    >
+    <Block title={t("newsfront.legend.title")} testId="news-legend">
       <dl className="space-y-2.5">
         {LEGEND.map((s) => (
           <div key={s} className="flex flex-wrap items-start gap-x-3 gap-y-1">
@@ -453,7 +449,15 @@ export function Legend() {
             <dt className="shrink-0 max-sm:basis-full sm:w-36">
               <StatusChip status={s} bare />
             </dt>
-            <dd className="min-w-0 flex-1 text-sm text-muted-foreground">{statusHelp(s)}</dd>
+            <dd className="min-w-0 flex-1 text-sm text-muted-foreground">
+              {statusHelp(s)}
+              {/* with its own: under the whole list «No es un nivel, es un aviso» said it of nobody (UX-480) */}
+              {s === "CONTRADICTORY" ? (
+                <span className="mt-0.5 block text-caption text-subtle-foreground">
+                  {t("newsfront.legend.note")}
+                </span>
+              ) : null}
+            </dd>
           </div>
         ))}
       </dl>
