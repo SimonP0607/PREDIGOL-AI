@@ -249,7 +249,7 @@ function PlayerRow({ p, now }: { p: WatchedPlayer; now: number }) {
       data-player={p.id}
       className={cn(
         cls,
-        "transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none",
+        "transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
       )}
     >
       {body}
@@ -322,7 +322,7 @@ function CoincidenceRow({ related, item }: { related: RelatedPick; item: DailyIt
           e.preventDefault();
           goToPick(related.rank);
         }}
-        className="tap-y relative flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-1 py-1.5 text-sm hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-none"
+        className="tap-y relative flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-1 py-1.5 text-sm hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <span className="min-w-0 flex-1 break-words font-medium">{match}</span>
         <span className="flex shrink-0 flex-wrap items-center justify-end gap-1">
@@ -461,7 +461,7 @@ export function NoticesBlock({
                   to="/matches/$fixtureId"
                   params={{ fixtureId: String(b.fixture_id) }}
                   data-testid="notices-bell"
-                  className="flex items-start gap-3 px-4 py-3 text-sm transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none sm:px-5"
+                  className="flex items-start gap-3 px-4 py-3 text-sm transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring sm:px-5"
                 >
                   <Bell aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-subtle-foreground" />
                   <span className="min-w-0 flex-1">

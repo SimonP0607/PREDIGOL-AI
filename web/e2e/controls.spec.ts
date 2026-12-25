@@ -121,3 +121,90 @@ test("the guards catch the defects the audit found", async ({ page }) => {
     <div style="width:300px;overflow-x:auto;scrollbar-width:none;display:flex"><button style="flex:none;width:400px">Mitades</button></div></div></main>`);
   expect((await unreachableStrips(page)).length).toBe(0);
 });
+
+/**
+ * The keyboard's focus is always in sight (WCAG 2.2, 2.4.7 and 2.4.11; UX-497). With the Tab key, forwards and backwards: what has the
+ * focus shows itself at one point at least - on a phone the bar at the bottom covered prices, matches and links; at a desk, a match's
+ * tabs covered the filters under them - and something of it, or around it, is drawn as a ring.
+ */
+interface Stop {
+  who: string;
+  hidden: boolean;
+  ring: boolean;
+}
+
+function focused(page: Page): Promise<Stop | null> {
+  return page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el || el === document.body) return null;
+    const box = el.getBoundingClientRect();
+    // what is only heard, and a whole panel, which is seen wherever the page is
+    if (box.width < 2 || box.height > innerHeight / 2) return null;
+    const points = [0.5, 0.15, 0.85].flatMap((a) =>
+      [0.5, 0.15, 0.85].map((b) => [box.left + box.width * a, box.top + box.height * b] as const),
+    );
+    const shown = points.some(([x, y]) => {
+      const at = document.elementFromPoint(x, y);
+      return at !== null && (el.contains(at) || at.contains(el));
+    });
+    const drawn = (e: Element, pseudo?: string) => {
+      const s = getComputedStyle(e, pseudo);
+      // Tailwind's ring is a shadow without blur; the ones it does not use have no size
+      const ring = s.boxShadow
+        .split(/,(?![^(]*\))/)
+        .some((x) => /\) 0px 0px 0px (?!0px)[\d.]+px/.test(x));
+      return ring || (s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0);
+    };
+    const near = [
+      el,
+      ...el.querySelectorAll("*"),
+      el.parentElement,
+      el.parentElement?.parentElement,
+    ];
+    return {
+      who: `<${el.tagName.toLowerCase()}> ${el.getAttribute("data-testid") ?? ""} «${(
+        el.getAttribute("aria-label") ??
+        el.textContent ??
+        ""
+      )
+        .trim()
+        .slice(0, 40)}»`,
+      hidden: !shown,
+      ring: near.some((e) => e && (drawn(e) || drawn(e, "::after") || drawn(e, "::before"))),
+    };
+  });
+}
+
+for (const [name, size] of [
+  ["a phone", { width: 390, height: 760 }],
+  ["a desk", { width: 1280, height: 800 }],
+] as const) {
+  test(`what has the keyboard's focus is in sight and marked: ${name}`, async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.setViewportSize(size);
+    const match = await firstMatchPath(page);
+    const pages = ["/home", "/matches", "/odds", "/help", "/profile/language"];
+    if (match) pages.push(`${match}#markets`, `${match}#stats`);
+    const lost: string[] = [];
+    for (const path of pages) {
+      await page.goto(path);
+      await settle(page);
+      for (const [key, times] of [
+        ["Tab", 45],
+        ["Shift+Tab", 30],
+      ] as const)
+        for (let i = 0; i < times; i++) {
+          await page.keyboard.press(key);
+          // the page has two frames to bring it into sight
+          await page.evaluate(
+            () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+          );
+          const stop = await focused(page);
+          if (stop?.hidden) lost.push(`${path} ${key} ${i + 1}: ${stop.who} is covered`);
+          else if (stop && !stop.ring)
+            lost.push(`${path} ${key} ${i + 1}: ${stop.who} has no ring`);
+        }
+    }
+    expect([...new Set(lost)]).toEqual([]);
+  });
+}

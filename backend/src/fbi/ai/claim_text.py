@@ -30,6 +30,13 @@ HOW, clause by clause (a clause ends at «;» or at the end of a sentence):
   against something («contradice», «coincide con»), is not shown (``None``) - saying «la fuente» of what may be another outlet would put
   words in the wrong mouth. The card then is worded from its kind, player and team, as it is for a summary that does not read as Spanish.
 
+IA-556 (25 Dec 2026: 38 of the 159 web facts written since IA-552 still named the text). What was left, read in production: a later
+clause attributed to the text keeps what it says and loses the attribution («; según el artículo, se perderá el partido», «; el artículo
+dice que se mantiene el núcleo titular»), as the first clause always did; «la previa» and «la noticia» are texts too; the notes «no
+informa de bajas ni de alineación», «no contiene información sobre ...», «no fija fecha de publicación ...», «no hay estado de duda»
+and «... citadas en el artículo» go; and a sentence that only says its page is for subscribers is not shown. Measured with this code
+over the 14,469 web facts of 14 days: 126 summaries lose a note or an attribution and keep their fact, 3 are no longer shown.
+
 WHAT IT NEVER DOES. It never touches a sentence that has nothing of this in it (it comes back to the letter). It never removes a hedge
 about the FACT («no es una alineación confirmada», «puede cambiar», «no se confirma su ausencia»): only a clause about what the text
 itself leaves unsaid. It never returns a sentence with a result number in it (each function ends on that check; a test holds it over
@@ -83,13 +90,21 @@ _COMPARES: Final = re.compile(r"\b(?:contradic\w*|contrast\w*|desmient\w*|desmin
 _END: Final = re.compile(r"(;\s*|(?<=[a-záéíóúñü0-9)»\"']{2})[.!?]\s+(?=[A-ZÁÉÍÓÚÑ¿¡]))")
 """The end of a clause: «;», or the end of a sentence - never the full stop of an initial («T. Bloxham») or of a short abbreviation."""
 
-_TEXT: Final = r"(?:el|la|este|esta|dicho|dicha)\s+(?:texto|fuente|art[ií]culo|nota|p[aá]gina|publicaci[oó]n|informe|reporte|resultado|fragmento)"
-_LEAVES_OUT: Final = r"(?:indica|especifica|precisa|aclara|detalla|concreta|menciona|dice|informa|se[ñn]ala|aporta|ofrece|muestra|da)"
+_TEXT: Final = (r"(?:el|la|este|esta|dicho|dicha)\s+(?:texto|fuente|art[ií]culo|nota|p[aá]gina|publicaci[oó]n|informe|reporte|resultado|fragmento|"
+                r"previa|noticia)")
+_LEAVES_OUT: Final = (r"(?:indica|especifica|precisa|aclara|detalla|concreta|menciona|dice|informa|se[ñn]ala|aporta|ofrece|muestra|da|contiene|"
+                      r"incluye|trae|recoge)")
+_WHO_PLAYS: Final = (r"(?:bajas|lesiones|lesionados|sanciones|sancionados|suspensiones|disponibilidad|alineaci[oó]n|alineaciones|once|"
+                     r"convocatoria|ausencias)")
+"""IA-556: what the reader of who plays looks for in a page. «No informa de bajas» is its note that the page had none of it."""
 _UNSAID: Final = re.compile(
     rf"(?:\b{_TEXT}\s+no\s+(?:se\s+)?{_LEAVES_OUT}\b"                                               # «el texto no precisa si ...»
     rf"|\bno\s+se\s+(?:indica|especifica|precisa|aclara|detalla|concreta|menciona|dice)\b"          # «no se indica el motivo»
     rf"|^(?:pero\s+|aunque\s+|y\s+)?no\s+(?:indica|especifica|precisa|aclara|detalla|concreta)\b"  # «no indica su disponibilidad»
-    rf"|^(?:pero\s+|aunque\s+|y\s+)?no\s+hay\s+(?:fecha|datos|informaci[oó]n|m[aá]s\s+detalles|detalles|nombres)\b"
+    rf"|^(?:pero\s+|aunque\s+|y\s+)?no\s+hay\s+(?:fecha|datos|informaci[oó]n|m[aá]s\s+detalles|detalles|nombres|estado\s+de\s+duda)\b"
+    rf"|^(?:pero\s+|aunque\s+|y\s+)?no\s+fija\s+(?:una\s+|la\s+)?fecha\b"                           # IA-556: «no fija fecha de publicación ...»
+    rf"|^(?:pero\s+|aunque\s+|y\s+)?no\s+(?:contiene|incluye|trae)\s+(?:informaci[oó]n|datos|detalles|nombres|noticias|novedades)\b"
+    rf"|^(?:pero\s+|aunque\s+|y\s+)?no\s+informa\s+(?:de|sobre)\s+(?:la\s+|las\s+|los\s+|el\s+|su\s+)?{_WHO_PLAYS}\b"
     rf"|\b{_TEXT}\s+est[aá]\s+cortad[oa]\b"
     rf"|^(?:la|esta|dicha)\s+contradicci[oó]n\b)", re.I)
 """A clause about what the text leaves unsaid, or about the extractor's own comparing. The verbs are the ones of a reading («precisa»,
@@ -98,7 +113,9 @@ _ONLY_UNSAID: Final = re.compile(
     rf"^(?:{_TEXT}\s+no\s+(?:se\s+)?{_LEAVES_OUT}\b|no\s+se\s+(?:indica|especifica|precisa|aclara|detalla|concreta|menciona)\b)", re.I)
 """A sentence that OPENS by what the text does not say tells nothing that happened."""
 _WITHOUT_SAYING: Final = re.compile(r",\s*sin\s+(?:detallar|precisar|indicar|especificar|concretar|aclarar|mencionar)\b[^;.]*", re.I)
-_BUT_UNSAID: Final = re.compile(r",\s*pero\s+no\s+(?:indica|precisa|aclara|especifica|detalla|concreta)\b[^;.]*", re.I)
+_BUT_UNSAID: Final = re.compile(r"(?:,\s*|(?<=\))\s+)pero\s+no\s+(?:indica|precisa|aclara|especifica|detalla|concreta|contiene|incluye|trae)\b[^;.]*",
+                                re.I)
+"""IA-556: also «... pero no contiene información sobre bajas ni alineaciones», and after a bracket: only a text «contains» or «brings»."""
 _BUT_TEXT_UNSAID: Final = re.compile(
     r",\s*(?:pero|aunque|y)\s+no\s+(?:dice|menciona|informa|se[ñn]ala|aporta|indica|precisa|aclara|especifica|detalla|concreta)\b[^;.]*", re.I)
 """Only after «El texto dice que ...»: there the one who «no dice» is the text."""
@@ -107,6 +124,11 @@ _TEXT_UNSAID: Final = re.compile(r"^(?:pero\s+|aunque\s+|y\s+)?no\s+(?:dice|menc
 _LEAD_TEXT: Final = re.compile(rf"^seg[uú]n\s+{_TEXT}\s*,\s*", re.I)
 _LEAD_TEXT_SAYS: Final = re.compile(rf"^{_TEXT}\s+{_SAYS}\s+que\s+", re.I)
 _TAIL_BY_TEXT: Final = re.compile(rf",?\s+seg[uú]n\s+{_TEXT}(?=\s*[.;,]|\s*$)", re.I)
+_CITED_IN_TEXT: Final = re.compile(rf"\s+citad[oa]s?\s+en\s+{_TEXT}(?=\s*[.;,]|\s*$)", re.I)
+"""IA-556: «Stroud está entre las bajas de Hull citadas en el artículo» - where the absences are cited is the card's source."""
+_PAYWALL: Final = re.compile(r"\b(?:reservad[oa]s?|restringid[oa]s?|disponibles?)\s+(?:solo\s+)?(?:a|para)\s+(?:los\s+)?suscriptores\b", re.I)
+"""IA-556: «El informe de lesiones de ... está reservado a suscriptores, por lo que no hay nombres disponibles» tells nothing that
+happened: the page could not be read."""
 
 _LEAD_BY_EN: Final = re.compile(rf"^(?:according to|per)\s+({ID}){_NOTE}\s*,\s*", re.I)
 _LEAD_SAYS_EN: Final = re.compile(rf"^({ID}){_NOTE}\s+{_SAYS_EN}\s+that\s+", re.I)
@@ -224,13 +246,16 @@ def tidy(claim: str | None, *, own: str | None = None) -> str | None:
     first = _LEAD_TEXT_SAYS.sub("", _LEAD_TEXT.sub("", first, count=1), count=1)
     if by_the_text:
         first = _BUT_TEXT_UNSAID.sub("", first)
-    first = _TAIL_BY_TEXT.sub("", _BUT_UNSAID.sub("", _WITHOUT_SAYING.sub("", first)))
-    if _ONLY_UNSAID.match(first):
+    first = _CITED_IN_TEXT.sub("", _TAIL_BY_TEXT.sub("", _BUT_UNSAID.sub("", _WITHOUT_SAYING.sub("", first))))
+    if _ONLY_UNSAID.match(first) or _PAYWALL.search(first):
         return None
     out = first.strip()
     for clause, next_mark in clauses[1:]:
-        clause = _TAIL_BY_TEXT.sub("", _WITHOUT_SAYING.sub("", clause))
+        clause = _CITED_IN_TEXT.sub("", _TAIL_BY_TEXT.sub("", _WITHOUT_SAYING.sub("", clause)))
         if clause and not RESULT.search(clause) and not _UNSAID.search(clause) and not (by_the_text and _TEXT_UNSAID.match(clause)):
+            # IA-556: a later clause attributed to the text itself («; según el artículo, se perderá el partido», «; el artículo dice que
+            # se mantiene el núcleo titular») keeps what it says and loses the attribution, as the first one always did
+            clause = _LEAD_TEXT_SAYS.sub("", _LEAD_TEXT.sub("", clause, count=1), count=1)
             out = f"{out.rstrip(' .;')}{'; ' if mark.startswith(';') else '. '}{clause}"
         mark = next_mark
     if out.rstrip(" .") == written.rstrip(" .") and not RESULT.search(written):

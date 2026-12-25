@@ -957,3 +957,22 @@ main:has([role="status"][aria-busy="true"]) + footer {
     animation: none !important;
   }
 }
+
+/*
+ * Windows' high contrast (and Firefox's own colours) keeps the text and the borders and takes the backgrounds and the shadows away -
+ * and here a shade was all that told the chosen day, tab or filter from the others, and a shadow the ring of the keyboard's focus.
+ * There, both are a line (UX-497).
+ */
+@media (forced-colors: active) {
+  [aria-selected="true"],
+  [aria-pressed="true"],
+  [aria-checked="true"],
+  [aria-current]:not([aria-current="false"]) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  :focus-visible {
+    outline: 3px solid CanvasText !important;
+    outline-offset: 2px;
+  }
+}
