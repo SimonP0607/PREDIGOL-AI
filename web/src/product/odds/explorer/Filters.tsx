@@ -409,7 +409,8 @@ export function FiltersSheet({
           type="button"
           data-testid="explorer-filters-open"
           className={cn(
-            "tap-y relative inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            // as tall as the search beside it, with a finger and with a mouse
+            "tap-y relative inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 pointer-coarse:h-11",
             active > 0
               ? "border-primary/45 bg-primary/12 text-primary"
               : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground",

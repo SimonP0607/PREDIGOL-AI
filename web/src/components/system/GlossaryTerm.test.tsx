@@ -41,9 +41,21 @@ describe("GlossaryTerm", () => {
     expect(out).toMatch(/class="[^"]*\btap\b[^"]*\brelative\b/);
     expect(out).toContain("focus-visible:ring-1");
   });
+
+  test("it reads as the text around it: a button centres its lines and drops its capitals (UX-477)", () => {
+    const out = renderToStaticMarkup(<GlossaryTerm term="roi" />);
+    expect(out).toContain("[text-align:inherit]");
+    expect(out).toContain("[text-transform:inherit]");
+    expect(out).toContain("[letter-spacing:inherit]");
+  });
 });
 
 describe("ExplainLayers", () => {
+  test("the number and its step are two words when the text is copied (UX-477)", () => {
+    setLocale("es");
+    expect(renderToStaticMarkup(<ExplainLayers />)).toMatch(/1\.<\/span>\s<button/);
+  });
+
   test("forecast, value and pick, in that order, each word opening its definition", () => {
     setLocale("es");
     const out = renderToStaticMarkup(<ExplainLayers />);

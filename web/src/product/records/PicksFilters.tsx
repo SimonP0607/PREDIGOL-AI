@@ -15,7 +15,7 @@ import {
   type PickOrigin,
   type PickResult,
 } from "@/lib/api/v1/types_mypicks";
-import { countryLabel } from "@/product/matches/country";
+import { competitionLabel } from "@/product/matches/country";
 import { ChipGroup, type ChipOption } from "@/product/picks/Controls";
 import { FilterSheet } from "@/product/shared/FilterSheet";
 import { marketName } from "@/product/shared/markets";
@@ -117,11 +117,6 @@ function DayField({
   );
 }
 
-function competitionName(c: CompetitionBadge): string {
-  const country = countryLabel(c.country, null);
-  return country ? `${c.name} · ${country}` : c.name;
-}
-
 function FilterFields({
   value,
   onChange,
@@ -172,7 +167,7 @@ function FilterFields({
         label={t("records.mine.filters.competitionLabel")}
         value={value.competition === null ? ALL : String(value.competition)}
         allLabel={t("records.mine.filters.allCompetitions")}
-        options={competitions.map((c) => ({ value: String(c.id), label: competitionName(c) }))}
+        options={competitions.map((c) => ({ value: String(c.id), label: competitionLabel(c) }))}
         onChange={(c) => set({ competition: c === ALL ? null : Number(c) })}
         testId="mypicks-filter-competition"
       />

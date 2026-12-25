@@ -5,10 +5,18 @@
  * It orders and counts what the API gave; it writes no headline, no summary and no source of its own.
  */
 import type { NewsKind, TodayNewsItem } from "@/lib/api/v1/types_news";
+import { competitionLabel } from "@/product/matches/country";
 import { initials } from "./stories";
 import { headline, summary, who } from "./news";
 
 export type Entry = TodayNewsItem;
+
+/**
+ * The competition of a match as this page names it, groups it and filters by it: with its country, because the news of England's
+ * «Premier League» and of Egypt's are not one block (UX-475).
+ */
+export const competitionOf = (match: Entry["match"]): string =>
+  competitionLabel({ name: match.competition, country: match.competition_country });
 
 /**
  * The front of maqueta 08 (UX-158), from the same feed: the lead - the newest high-relevance confirmed item, else the
@@ -66,7 +74,7 @@ export function matchesQuery(e: Entry, q: string): boolean {
   const hay = [
     match.home,
     match.away,
-    match.competition,
+    competitionOf(match),
     item.team?.name ?? "",
     item.player ?? "",
     who(item) ?? "",
@@ -88,7 +96,10 @@ export const sectionKey = (s: Section): string =>
 /** The competitions of the items, the ones with most items first (ties by name); at most `max`. */
 export function topCompetitions(items: readonly Entry[], max = 2): string[] {
   const count = new Map<string, number>();
-  for (const e of items) count.set(e.match.competition, (count.get(e.match.competition) ?? 0) + 1);
+  for (const e of items) {
+    const name = competitionOf(e.match);
+    count.set(name, (count.get(name) ?? 0) + 1);
+  }
   return [...count.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, max)
@@ -140,7 +151,7 @@ export function layoutOf(
     .map((name) => ({
       name,
       items: take(
-        newest.filter((e) => e.match.competition === name),
+        newest.filter((e) => competitionOf(e.match) === name),
         limits.competition,
       ),
     }))

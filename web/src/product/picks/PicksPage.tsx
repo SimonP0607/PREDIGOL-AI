@@ -35,7 +35,7 @@ import {
   SectionHeader,
   SkeletonBlock,
 } from "@/product/shared/States";
-import { countryLabel } from "@/product/matches/country";
+import { competitionLabel } from "@/product/matches/country";
 import { MARKETS, emptyReason, marketShort } from "@/product/shared/markets";
 import { DailySetBlock } from "@/product/records/DailySetBlock";
 import { DayStrip } from "@/product/records/DayNav";
@@ -678,12 +678,6 @@ function PicksFilters(props: {
       </div>
     </div>
   );
-}
-
-/** «Serie B · Brasil»: the country tells apart competitions that share a name. */
-function competitionLabel(c: CompetitionBadge): string {
-  const country = countryLabel(c.country, null);
-  return country ? `${c.name} · ${country}` : c.name;
 }
 
 function CompetitionSelect({

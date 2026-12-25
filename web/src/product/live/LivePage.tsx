@@ -27,7 +27,7 @@ import {
 import { live } from "@/lib/api/v1/queries";
 import type { LiveMatch } from "@/lib/api/v1/types_center";
 import { intlTag, t } from "@/lib/i18n";
-import { countryLabel } from "@/product/matches/country";
+import { competitionLabel, countryLabel } from "@/product/matches/country";
 import { formatRelative } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { emptyReason } from "@/product/shared/markets";
@@ -127,9 +127,7 @@ export function LivePage() {
       else
         by.set(key, {
           key,
-          label: countryLabel(m.country, m.country_code)
-            ? `${m.competition} · ${countryLabel(m.country, m.country_code)}`
-            : m.competition,
+          label: competitionLabel({ ...m, name: m.competition }),
           count: 1,
         });
     }

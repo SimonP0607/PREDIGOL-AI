@@ -324,7 +324,7 @@ function CoincidenceRow({ related, item }: { related: RelatedPick; item: DailyIt
         }}
         className="tap-y relative flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-1 py-1.5 text-sm hover:bg-elevated/60 focus-visible:bg-elevated/60 focus-visible:outline-none"
       >
-        <span className="min-w-0 flex-1 truncate font-medium">{match}</span>
+        <span className="min-w-0 flex-1 break-words font-medium">{match}</span>
         <span className="flex shrink-0 flex-wrap items-center justify-end gap-1">
           {reasons.map((r) => (
             <span
@@ -465,7 +465,7 @@ export function NoticesBlock({
                 >
                   <Bell aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-subtle-foreground" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">
+                    <span className="block break-words font-medium">
                       {b.home.name} – {b.away.name}
                     </span>
                     <span className="block text-caption text-muted-foreground">

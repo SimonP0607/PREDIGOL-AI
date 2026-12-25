@@ -4,6 +4,7 @@
  * and nothing else: every figure is the card's, every line a template of `explanation.ts` over that answer, and a block
  * whose data is missing is not drawn. It asks no new endpoint and computes nothing of the business.
  */
+import { CompetitionName } from "@/components/football/Logos";
 import { Loading } from "@/components/system/Loading";
 import { MatrixNotes } from "@/product/shared/matrixModules";
 import type { ReactNode } from "react";
@@ -105,7 +106,8 @@ function Detail({ e, pickId }: { e: PickExplanation; pickId: number }) {
             {e.match.home.name} – {e.match.away.name}
           </span>
           <span className="mt-0.5 block text-[0.8125rem] text-muted-foreground">
-            {[e.match.competition.name, formatKickoff(e.match.kickoff_at)].join(" · ")}
+            <CompetitionName competition={e.match.competition} /> ·{" "}
+            {formatKickoff(e.match.kickoff_at)}
           </span>
         </Link>
         <div className="flex items-end justify-between gap-3">

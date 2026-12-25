@@ -18,6 +18,7 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { formatKickoff, formatRelative, formatTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { competitionLabel } from "@/product/matches/country";
 import { PAGE_TITLE } from "@/product/shared/pageTitle";
 import { EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 
@@ -142,7 +143,8 @@ function Body({ data }: { data: OddsStatus }) {
         <dl className="mt-4 grid grid-cols-2 gap-3">
           <div className="rounded-control bg-background-deep/60 px-3.5 py-3">
             <dt className="text-label text-subtle-foreground">{t("odds.status.withPrice")}</dt>
-            <dd className="numeric mt-1.5 text-[1.5rem] font-extrabold leading-none">
+            {/* on one line in its half of a phone: «170 de 184» went down in two */}
+            <dd className="numeric mt-1.5 whitespace-nowrap text-[clamp(1.0625rem,5.2vw,1.5rem)] font-extrabold leading-none">
               {t("odds.status.of", { n: sum.priced, total: sum.fixtures })}
             </dd>
           </div>
@@ -150,7 +152,7 @@ function Body({ data }: { data: OddsStatus }) {
             <dt className="text-label text-subtle-foreground">{t("odds.status.late")}</dt>
             <dd
               className={cn(
-                "numeric mt-1.5 text-[1.5rem] font-extrabold leading-none",
+                "numeric mt-1.5 text-[clamp(1.0625rem,5.2vw,1.5rem)] font-extrabold leading-none",
                 late && "text-warning",
               )}
             >
@@ -217,7 +219,8 @@ function Body({ data }: { data: OddsStatus }) {
                     {m.home} – {m.away}
                   </div>
                   <div className="mt-0.5 text-[0.8125rem] text-muted-foreground">
-                    {m.competition} · {formatKickoff(m.kickoff_at)}
+                    {competitionLabel({ name: m.competition, country: m.competition_country })} ·{" "}
+                    {formatKickoff(m.kickoff_at)}
                   </div>
                 </Link>
               </li>

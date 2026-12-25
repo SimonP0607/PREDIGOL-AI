@@ -7,6 +7,7 @@
  */
 import type { ReactNode } from "react";
 import { Download, Sigma } from "lucide-react";
+import { CompetitionName } from "@/components/football/Logos";
 import { t } from "@/lib/i18n";
 import { DASH, fmtInt, fmtPct, toNumber } from "@/lib/i18n/format";
 import { formatDateYear } from "@/lib/time";
@@ -58,7 +59,8 @@ function TallyBlock({ s }: { s: PicksSummary }) {
         <span className="text-muted-foreground">{countsText(x)}</span>
       </p>
       {counts ? null : (
-        <dl className="grid grid-cols-3 gap-3">
+        // each as wide as its own words: «Rentabilidad (ROI)» in a third of a phone ran over its neighbour
+        <dl className="grid grid-cols-[auto_auto_auto] justify-between gap-3 sm:grid-cols-3">
           <Figure
             label={<GlossaryTerm term="units">{t("records.mine.summary.units")}</GlossaryTerm>}
             value={<Units value={x.units} className="text-base" />}
@@ -207,7 +209,7 @@ function Breakdown({ s }: { s: PicksSummary }) {
             {s.competitions.map((c) => (
               <BreakdownRow
                 key={c.competition.id}
-                label={c.competition.name}
+                label={<CompetitionName competition={c.competition} />}
                 x={c}
                 testId="mypicks-breakdown-competition"
               />

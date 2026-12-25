@@ -10,7 +10,7 @@ import { live } from "@/lib/api/v1/queries";
 import { fmtPct } from "@/lib/i18n/format";
 import { formatKickoff } from "@/lib/time";
 import { Segmented } from "@/components/ui/segmented";
-import { TeamName } from "@/components/football/Logos";
+import { CompetitionName, TeamName } from "@/components/football/Logos";
 import { Card, EmptyState, ErrorState, LoadingBlock } from "@/product/shared/States";
 import { API_EXPLORER_DATA } from "../explorer/apiData";
 import { bookLine, bookMarket, compareGrid } from "../explorer/compare";
@@ -141,7 +141,7 @@ export function MatchOddsPage({ fixtureId }: { fixtureId: number }) {
             <TeamName name={m.home.name} logo={m.home.logo_url} size={22} strong wrap />
             <TeamName name={m.away.name} logo={m.away.logo_url} size={22} strong wrap />
             <span className="block text-caption text-muted-foreground">
-              {m.competition.name} · {formatKickoff(m.kickoff_at)}
+              <CompetitionName competition={m.competition} /> · {formatKickoff(m.kickoff_at)}
             </span>
           </span>
           <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-primary">

@@ -14,7 +14,7 @@ import { t } from "@/lib/i18n";
 import { formatOdds } from "@/lib/i18n/format";
 import { formatKickoff, formatRelative, formatTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { CompetitionTag } from "@/components/football/Logos";
+import { CompetitionName, CompetitionTag } from "@/components/football/Logos";
 import { ScrollStrip } from "@/components/ui/ScrollStrip";
 import { Segmented } from "@/components/ui/segmented";
 import { Card, EmptyState, ErrorState, PageTitle, SkeletonCards } from "@/product/shared/States";
@@ -148,7 +148,7 @@ export function ByMatchView({
       )}
     >
       <span className="numeric text-xs text-muted-foreground">{c.count}</span>
-      {c.name}
+      {c.competition ? <CompetitionName competition={c.competition} /> : "—"}
     </button>
   ));
   const valueOnlyBox = (
@@ -349,7 +349,7 @@ export function ByMatchView({
           onOpenChange={(o) => (o ? null : setOpened(null))}
           fixtureId={opened.fixture_id}
           sides={{ home: opened.home.name, away: opened.away.name }}
-          competition={board.competitions.get(opened.competition_id)?.name ?? null}
+          competition={board.competitions.get(opened.competition_id) ?? null}
           kickoffAt={opened.kickoff_at}
         />
       ) : null}
@@ -452,7 +452,15 @@ function Board({
             aria-label={g.competition?.name ?? t("odds.byMatch.all")}
           >
             {g.competition ? (
-              <h2 className="px-1 text-sm font-semibold">{g.competition.name}</h2>
+              <h2 className="px-1">
+                <CompetitionTag
+                  name={g.competition.name}
+                  logo={g.competition.logo_url}
+                  flag={g.competition.flag_url}
+                  country={g.competition.country}
+                  className="text-sm font-semibold text-foreground"
+                />
+              </h2>
             ) : null}
             {g.lines.map((l) => (
               <MatchCard
@@ -579,7 +587,11 @@ function MatchCard({
             {matchName(line)}
           </h3>
           <p className="text-caption text-muted-foreground">
-            {competition ? `${competition.name} · ` : ""}
+            {competition ? (
+              <>
+                <CompetitionName competition={competition} /> ·{" "}
+              </>
+            ) : null}
             <span className="numeric">{formatTime(line.kickoff_at)}</span>
           </p>
         </div>

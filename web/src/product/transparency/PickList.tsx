@@ -15,6 +15,7 @@ import { formatOdds, fmtPct } from "@/lib/i18n/format";
 import { t } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { competitionLabel } from "@/product/matches/country";
 import { fmtUnits } from "@/product/records/units";
 import { marketName, selectionLabel } from "@/product/shared/markets";
 import { ErrorState, SkeletonCards } from "@/product/shared/States";
@@ -66,7 +67,7 @@ export function PublishedPickRow({ pick }: { pick: PublishedPick }) {
         </span>
       </div>
       <p className="text-caption text-muted-foreground">
-        {pick.competition}
+        {competitionLabel({ name: pick.competition, country: pick.country })}
         {" · "}
         {formatDateTime(pick.kickoff_at)}
       </p>

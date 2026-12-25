@@ -179,6 +179,23 @@ describe("the layout of the front", () => {
     expect(kinds.kinds.map((k) => k.kind)).toEqual(["transfer", "lineup"]);
   });
 
+  test("UX-475: two leagues of one name are two blocks, each with its country, and the search finds them by it", () => {
+    const of = (id: string, at: string, country: string) => {
+      const e = entry(id, at, { competition: "Premier League" });
+      return { ...e, match: { ...e.match, competition_country: country } };
+    };
+    const items = [
+      of("e1", "2026-12-01T10:00:00Z", "England"),
+      of("e2", "2026-12-01T11:00:00Z", "England"),
+      of("e3", "2026-12-01T12:00:00Z", "Egypt"),
+    ];
+    expect(topCompetitions(items)).toEqual([
+      "Premier League · Inglaterra",
+      "Premier League · Egipto",
+    ]);
+    expect(items.filter((e) => matchesQuery(e, "egipto")).map((e) => e.item.id)).toEqual(["e3"]);
+  });
+
   test("an empty or short feed fills fewer blocks and breaks nothing", () => {
     const layout = layoutOf([]);
     expect(layout).toEqual({

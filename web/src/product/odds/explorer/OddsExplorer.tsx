@@ -313,12 +313,15 @@ export function OddsExplorer({
           </div>
         }
       />
-      {modeSwitch}
-      <DayTabs
-        value={typeof state.window === "number" ? null : state.window}
-        days={days}
-        onChange={(day) => patch({ window: day })}
-      />
+      {/* side by side on a desk, with air between them (UX-476: they touched) */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        {modeSwitch}
+        <DayTabs
+          value={typeof state.window === "number" ? null : state.window}
+          days={days}
+          onChange={(day) => patch({ window: day })}
+        />
+      </div>
       <div className="flex items-start gap-2">
         <ExplorerSearch value={state.q} tabs={tabs} onQuery={onQuery} onJump={jump} />
         <FiltersSheet

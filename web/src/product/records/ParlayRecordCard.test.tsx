@@ -211,6 +211,15 @@ describe("the Parlays page: the day's selections in view, then the price (sheet 
     expect(markup.match(/<details/g)).toHaveLength(2);
   });
 
+  test("a long name keeps its room, and the hour goes with its clock, with no dot left alone (UX-477)", async () => {
+    const markup = await html(<ParlayRecordCard kind="daily" parlay={parlay(two())} />);
+    const row = markup.match(/<li\b[^>]*data-testid="parlay-leg"[\s\S]*?<\/li>/)?.[0] ?? "";
+    // the selection's column is never narrower than «Mönchengladbach»: the price goes under it instead
+    expect(row.match(/<a\b[^>]*>/)![0]).toContain("min-w-[min(100%,8.875rem)]");
+    expect(row).toContain("flex-wrap");
+    expect(text(row)).not.toMatch(/·\s*(Hoy|Mañana|\d{1,2}:\d{2})/);
+  });
+
   test("once it ended the selections stay in view, each with how it ended; the result is in the summary", async () => {
     const ended = {
       ...parlay([leg(1, "WIN", match({})), leg(2, "LOSS", match({}))]),

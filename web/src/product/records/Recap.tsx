@@ -101,7 +101,8 @@ function Kpis({ r }: { r: RecapData }) {
       </div>
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-caption text-muted-foreground">
         <span>{t("records.recap.kpi.record", { won: r.wins, lost: r.losses, void: r.voids })}</span>
-        <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
+        {/* gap-y: the two words with a definition are 24 px apart for a finger (WCAG 2.5.8) */}
+        <span className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-2">
           <GlossaryTerm term="roi">{t("records.recap.kpi.roi")}</GlossaryTerm>
           <b className={cn("numeric", shown ? tone(r.roi) : undefined)} data-testid="recap-kpi-roi">
             <Counted value={shown ? r.roi : null} format={(n) => fmtPct(n, 1)} />
@@ -109,10 +110,7 @@ function Kpis({ r }: { r: RecapData }) {
           {/* The sample on a line of its own: in parentheses beside the ROI, a long sentence broke on a phone into «(», the
               sentence and «)» on three lines (Mis picks at 390, 6-dic). */}
           {r.staked > 0 ? (
-            <span
-              data-testid="recap-roi-sample"
-              className="w-full text-subtle-foreground [&_button]:text-left"
-            >
+            <span data-testid="recap-roi-sample" className="w-full text-subtle-foreground">
               <GlossaryTerm term="sample">
                 {sampleLine({ n: r.staked, margin: shown ? marginOf(r.staked) : null })}
               </GlossaryTerm>

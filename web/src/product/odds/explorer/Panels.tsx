@@ -25,12 +25,15 @@ function PanelShell({
   id,
   title,
   aside,
+  foot,
   testId,
   children,
 }: {
   id: string;
   title: string;
   aside?: ReactNode;
+  /** Under what it shows: the way to the same thing as its own page. */
+  foot?: ReactNode;
   testId: string;
   children: ReactNode;
 }) {
@@ -45,12 +48,13 @@ function PanelShell({
         {aside ? <div className="text-caption text-subtle-foreground">{aside}</div> : null}
       </div>
       {children}
+      {foot}
     </div>
   );
 }
 
-/** A cell of the comparison: on a narrow phone its margins are finer, and the last column (each house's margin) fits at 360 px (UX-465). */
-const CELL = "px-2.5 py-2 max-[389px]:px-1.5";
+/** A cell of the comparison: on a phone its margins are finer, and the last column (each house's margin) fits from 360 px (UX-465, UX-476). */
+const CELL = "px-2.5 py-2 max-sm:px-1.5";
 
 /** The grid itself: mounted once the book is in, so its scroll cue watches the table that is there. */
 function CompareTable({
@@ -151,11 +155,13 @@ export function ComparePanel({
   row,
   env,
   sides,
+  foot,
 }: {
   id: string;
   row: OddsBoardRow;
   env: RowEnv;
   sides: Sides;
+  foot?: ReactNode;
 }) {
   const book = env.data.useMatchBook(row.fixture_id, env.family, true);
   const line = bookLine(bookMarket(book.data, env.info.key, env.period), row.line);
@@ -190,6 +196,7 @@ export function ComparePanel({
           {t("explorer.compare.help")} <GlossaryLink term="margin" />
         </>
       }
+      foot={foot}
     >
       {body}
     </PanelShell>
@@ -204,11 +211,13 @@ export function MovementPanel({
   row,
   env,
   sides,
+  foot,
 }: {
   id: string;
   row: OddsBoardRow;
   env: RowEnv;
   sides: Sides;
+  foot?: ReactNode;
 }) {
   const movement = env.data.useMovement(
     row.fixture_id,
@@ -286,6 +295,7 @@ export function MovementPanel({
       testId="explorer-movement"
       title={t("explorer.movement.title")}
       aside={t("explorer.movement.help")}
+      foot={foot}
     >
       {body}
     </PanelShell>
