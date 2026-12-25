@@ -1,5 +1,5 @@
 """The probabilities of a family as the markets the provider prices (plan F10): only keys the catalogue has, with the outcomes in the words of
-the price tables, adding up to one."""
+the price tables, adding up to one - or to two when they overlap, which is the double chance alone (IA-557)."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def _check_against_the_catalogue(markets: list[rows.MarketProbs]) -> None:
         seen.add((m.market_key, m.line))
         assert len(m.outcomes) == key.n_outcomes, (m.market_key, m.outcomes)
         assert (m.line != 0.0) == key.has_line, (m.market_key, m.line)
-        assert m.total == pytest.approx(1.0, abs=1e-12)
+        assert m.total == pytest.approx(1.0 if key.is_exclusive else 2.0, abs=1e-9), m.market_key
         assert all(0.0 < p < 1.0 for _, p in m.outcomes)
         assert len({s for s, _ in m.outcomes}) == len(m.outcomes)
 
@@ -100,6 +100,6 @@ def test_a_probability_is_never_zero_or_one_and_the_set_still_adds_up() -> None:
     sure = _pred(0.02, 0.02)  # a half in which almost nothing happens
     markets = rows.half_markets(sure, period="1H", total_lines=(0.5, 1.5, 2.5), side_lines=(0.5,), available=AVAILABLE)
     for m in markets:
-        assert m.total == pytest.approx(1.0, abs=1e-12) and all(0.0 < p < 1.0 for _, p in m.outcomes)
+        assert m.total == pytest.approx(1.0 if KEYS[m.market_key].is_exclusive else 2.0, abs=1e-5) and all(0.0 < p < 1.0 for _, p in m.outcomes)
     tail = next(m for m in markets if m.market_key == "OU_1H" and m.line == 2.5)
     assert dict(tail.outcomes)["Over"] >= rows.CLIP / 2

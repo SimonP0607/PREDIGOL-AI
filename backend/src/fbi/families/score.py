@@ -25,7 +25,7 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final
@@ -35,6 +35,7 @@ from psycopg.rows import dict_row
 
 from fbi.families import bets, forecast, history, versus
 from fbi.families.fit import OUTCOME_KNOWN_AFTER
+from fbi.market import coherence
 from fbi.market.catalogue import KINDS
 from fbi.market.rules import RULES_BY_MEASURE
 from fbi.picks.count_settlement import settle_numbers
@@ -193,14 +194,34 @@ SELECT DISTINCT ON (f.fixture_id, f.model_name, f.market_key, f.line, f.selectio
 the kick-offs of the window."""
 
 
+def whole_double_chances(rows: Sequence[Row]) -> list[Row]:
+    """IA-557: the stored double chances as they were STATED. Until 25 Dec 2026 the families stored the three outcomes of a double chance
+    scaled to add up to one - each at half its value (``fbi.market.coherence``). The forecast table is append-only, so a match of before is
+    graded with what was said before the scaling: twice what its rows say. A set written since adds up to two and is read as it is; a set
+    that is not the three outcomes of one writing is left alone."""
+    sets: dict[tuple[int, str, str, Decimal], list[Row]] = defaultdict(list)
+    for r in rows:
+        if coherence.is_double_chance(r.key):
+            sets[(r.fixture_id, r.model, r.key, r.line)].append(r)
+    stated: dict[tuple[int, str, str, Decimal, str], float] = {}
+    for key, members in sets.items():
+        if len({m.known_at for m in members}) != 1:
+            continue
+        whole = coherence.double_chance_whole({m.selection: m.p for m in members})
+        stated.update({(*key, m.selection): whole[m.selection] for m in members if whole.get(m.selection, m.p) != m.p})
+    return [replace(r, p=stated[k]) if (k := (r.fixture_id, r.model, r.key, r.line, r.selection)) in stated else r for r in rows]
+
+
 def load_forecasts(conn: psycopg.Connection[Any], *, since: datetime, until: datetime, model: str | None = None,
                    version: str = forecast.VERSION, lead: timedelta = timedelta(0)) -> list[Row]:
     """The stored forecasts the matches of the window are graded with: the last one stored before the kick-off or, with ``lead``, the last one
-    stored at least that long before it (what a bet taken ``lead`` before the kick-off could have used)."""
+    stored at least that long before it (what a bet taken ``lead`` before the kick-off could have used). A double chance stored at half its
+    value is read as it was stated (``whole_double_chances``, IA-557)."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(FORECASTS_SQL, {"version": version, "since": since, "until": until, "model": model, "lead": lead})
-        return [Row(int(r["fixture_id"]), str(r["model_name"]), str(r["market_key"]), Decimal(r["line"]), str(r["selection"]), float(r["p"]),
-                    r["known_at"]) for r in cur.fetchall()]
+        return whole_double_chances([
+            Row(int(r["fixture_id"]), str(r["model_name"]), str(r["market_key"]), Decimal(r["line"]), str(r["selection"]), float(r["p"]),
+                r["known_at"]) for r in cur.fetchall()])
 
 
 def load_counts(conn: psycopg.Connection[Any], measures: Sequence[str], *, since: datetime, until: datetime) -> dict[int, dict[str, int]]:
