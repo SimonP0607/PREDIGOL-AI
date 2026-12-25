@@ -26,10 +26,13 @@ export function MembershipPlan({
     <Part title={t("profile.membership.plan.title")} testId="membership-plan">
       <Card as="div" className="space-y-3 p-4">
         {price ? (
-          <p className="text-sm" data-testid="membership-price">
+          <p
+            className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm"
+            data-testid="membership-price"
+          >
             <span className="numeric font-display font-bold">{price}</span>{" "}
             {plan.prices.length > 1 ? (
-              <span className="ml-1 text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {t("profile.membership.plan.priceHelp")}
               </span>
             ) : null}
