@@ -46,6 +46,13 @@ describe("freshness", () => {
     expect(f.title).toBe("Capturado a las 10:00 · cambió a las 09:30");
   });
 
+  test("its age is when it was last read, not when those prices were first fetched (UX-501)", () => {
+    const again = { ...rows[0]!, checked_at: new Date(FAKE_NOW - 10 * 60_000).toISOString() };
+    const f = rowFreshness(again, FAKE_NOW);
+    expect(f.text).toBe("hace 10 min");
+    expect(f.title).toBe("Capturado a las 11:50 · cambió a las 09:30");
+  });
+
   test("a stale row: «Antiguo», and why", () => {
     const stale = rows.find((r) => r.state === "stale")!;
     const f = rowFreshness(stale, FAKE_NOW);

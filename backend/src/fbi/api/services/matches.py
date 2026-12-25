@@ -40,9 +40,11 @@ from fbi.core import match_state
 from fbi.core.clock import now
 from fbi.core.config import settings
 from fbi.intel.day_priority import group_of
+from fbi.market import core_now
 from fbi.market.price_status import market_prices
 from fbi.ops.heartbeat import latest_heartbeat
 from fbi.picks import no_price
+from fbi.truth.gate import MIN_BOOKMAKERS
 
 NO_MARKET_DATA = "No captured market data yet."
 NO_PREDICTION = "No model has produced a prediction for this match yet."
@@ -175,6 +177,23 @@ def quote(row: Row) -> MarketQuote:
         captured_at=row["captured_at"], minutes_to_ko=row["minutes_to_ko"], source=row["source"],
         payload_hash=row["payload_hash"],
     )
+
+
+def shown_quotes(conn: Conn, fixture_id: int) -> list[MarketQuote]:
+    """The prices the match's own page shows (UX-501): the newest reading of the five markets, the capture's or the book's
+    (``fbi.market.core_now``), so Resumen and «Populares» say what Cuotas says. The book's is a whole answer: a house or a line it does
+    not hold is not offered now, and an older capture does not bring it back."""
+    captured = [quote(q) for q in repo.latest_quotes(conn, fixture_id)]
+    now_ = core_now.houses_now(conn, fixture_id,
+                               captured_at=max((q.captured_at for q in captured if q.source == "prematch"), default=None))
+    if not now_:
+        return captured
+    return [q for q in captured if q.source != "prematch"] + [
+        MarketQuote(bookmaker_id=h.quote.bookmaker_id, bookmaker=h.quote.bookmaker, market_key=str(h.quote.market_key),
+                    selection=h.quote.selection, line=h.quote.line, odds_decimal=h.quote.odds,
+                    implied_probability=(Decimal(1) / h.quote.odds).quantize(Decimal("0.000001")), captured_at=h.read_at,
+                    minutes_to_ko=h.minutes_to_ko, source="prematch", payload_hash=h.payload_hash)
+        for h in now_]
 
 
 def _lineage(conn: Conn, row: Row) -> Lineage:
@@ -392,7 +411,7 @@ def match_view(conn: Conn, fixture_id: int) -> Envelope[MatchView]:
     row = repo.get_fixture(conn, fixture_id)
     if row is None:
         raise HTTPException(status_code=404, detail=f"fixture {fixture_id} not found")
-    quotes = [quote(q) for q in repo.latest_quotes(conn, fixture_id)]
+    quotes = shown_quotes(conn, fixture_id)
     venue_row = repo.fixture_venue(conn, row)
     moment = now()
     view = MatchView(
@@ -400,9 +419,22 @@ def match_view(conn: Conn, fixture_id: int) -> Envelope[MatchView]:
         venue=VenueRef(**venue_row) if venue_row else None,
         markets=section(quotes) if quotes else section(quotes, status=DataStatus.EMPTY, reason=NO_MARKET_DATA,
                                                           code="no_market_data"),
-        price_status=price_status(conn, fixture_id, moment) if row["kickoff_at"] > moment else [],
+        price_status=[priced_by(p, quotes) for p in price_status(conn, fixture_id, moment)] if row["kickoff_at"] > moment else [],
     )
     return Envelope[MatchView](status=DataStatus.OK, data=view)
+
+
+def priced_by(status: MarketPriceStatus, quotes: Sequence[MarketQuote]) -> MarketPriceStatus:
+    """The status of a core market beside the prices the page shows: one with a price on show is never said to be without one
+    (the capture may not have asked yet for what the book already holds)."""
+    if status.status in ("PRICED", "THIN_PRICE"):
+        return status
+    mine = [q for q in quotes if q.source == "prematch" and q.market_key == status.market_key and q.line == status.line]
+    if not mine:
+        return status
+    houses = len({q.bookmaker_id for q in mine})
+    return status.model_copy(update={"status": "PRICED" if houses >= MIN_BOOKMAKERS else "THIN_PRICE", "bookmakers": houses,
+                                     "last_capture": max(q.captured_at for q in mine), "model_view": None})
 
 
 def price_status(conn: Conn, fixture_id: int, moment: datetime) -> list[MarketPriceStatus]:

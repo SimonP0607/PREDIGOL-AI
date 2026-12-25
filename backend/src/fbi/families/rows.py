@@ -1,8 +1,9 @@
 """The probabilities of a family, laid out as the markets the provider prices (plan F10): a key of the catalogue, a line, and the outcomes
 in the words the price tables use.
 
-A forecast of a market is one probability per OUTCOME, all of them at one instant and adding up to one (the forecast table of F5). The
-families know distributions; this module turns them into those sets:
+A forecast of a market is one probability per OUTCOME, all of them at one instant and adding up to one (the forecast table of F5) - or to
+TWO when the outcomes overlap, which is the double chance alone (IA-557, ``fbi.market.coherence``). The families know distributions;
+this module turns them into those sets:
 
     key          the market key of the catalogue (``fbi.market.catalogue``: ``OU_1H``, ``1X2_2H``, ``HTFT``, ``CORNERS_OU``, ``CARDS_OU_HOME`` ...)
     line         the line of the market (0 when the market has none), half lines only: a whole or a quarter line is a stake on the neighbours
@@ -26,6 +27,7 @@ from numpy.typing import NDArray
 from fbi.families import derive, halves
 from fbi.families.counts import normalised
 from fbi.families.fit import Prediction
+from fbi.market import coherence
 
 CLIP: Final = 1e-6
 """A stated probability is never 0 or 1: the table refuses them and no distribution here is that sure."""
@@ -36,7 +38,8 @@ HALF_WORDS: Final = {"first": "1st Half", "tie": "Draw", "second": "2nd Half"}
 
 @dataclass(frozen=True, slots=True)
 class MarketProbs:
-    """One market of one match: its key, its line and the probability of each outcome (adding up to 1)."""
+    """One market of one match: its key, its line and the probability of each outcome (adding up to 1; the three of a double chance,
+    which overlap, to 2)."""
 
     market_key: str
     line: float
@@ -65,8 +68,11 @@ def _three_way(key: str, pred: Prediction) -> MarketProbs:
 
 
 def _double_chance(key: str, pred: Prediction) -> MarketProbs:
-    home_or_draw, draw_or_away, home_or_away = derive.double_chance(pred)
-    return _set(key, 0.0, (("1X", home_or_draw), ("12", home_or_away), ("X2", draw_or_away)))
+    """The three double chances of the result of a half or of a count: each is the sum of the two outcomes it is made of, as the
+    three-way market of the same match states them. They overlap, so they add up to TWO and nothing scales them (IA-557: until 25 Dec
+    2026 they went through ``_set``, which scales a market to add up to one, and every one of them was stored at half its value)."""
+    result = dict(_three_way(key, pred).outcomes)
+    return MarketProbs(key, 0.0, tuple(coherence.double_chances(result["Home"], result["Draw"], result["Away"]).items()))
 
 
 def count_markets(pred: Prediction, *, prefix: str, total_lines: Sequence[float], side_lines: Sequence[float],

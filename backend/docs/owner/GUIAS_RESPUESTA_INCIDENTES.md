@@ -198,8 +198,9 @@ reiniciar nada: reiniciar la base corta a todos.
 
 1. `systemctl stop predigol-health.timer` y para quien escribe: `docker stop predigol-worker` (espera hasta 60 s) y, si
    el error viene de la API, `docker stop predigol-api`.
-2. Guarda el estado actual para analizarlo: `predigolctl backup --label inc-2026-014` (tu número). Encuentra el minuto
-   anterior al error con la auditoría (Anexo A) y los logs.
+2. Guarda el estado actual para analizarlo: `predigolctl backup --label manual-inc-2026-014` (tu número). Con `manual-`
+   delante sube también a R2 y allí queda 15 días; en el servidor solo hay sitio para dos volcados, y este sale pronto.
+   Encuentra el minuto anterior al error con la auditoría (Anexo A) y los logs.
 3. `predigolctl pitr restore --time "2026-10-26 14:05:00+00"` levanta **otra** base, aparte, en
    `127.0.0.1:55432`, sin tocar la viva. Entras con `docker exec -it -u postgres predigol-pitr-restore psql -d fbi`.
    Al terminar: `docker rm -f predigol-pitr-restore && docker volume rm predigol-pitr-restore-data`.
@@ -242,7 +243,7 @@ página sigue igual, pero no sale ningún despliegue que lleve su copia (una mig
    imágenes, contenedores, volúmenes y caché de construcción).
 2. ¿Quién ocupa? `du -xh --max-depth=2 /srv/predigol 2>/dev/null | sort -h | tail -12` y
    `du -xsh /var/lib/docker /var/log /root 2>/dev/null`. Lo normal es que lo más grande sea `pgdata` (la base) y `raw`
-   (las respuestas de los proveedores, que no se pueden volver a pedir); `backups/db` son unos 5–6 volcados de ≈1,4 GB.
+   (las respuestas de los proveedores, que no se pueden volver a pedir); `backups/db` son dos volcados de unos 5 GB.
 3. **Lo primero, y es seguro:** `predigolctl prune --dry-run` (dice qué quitaría, sin quitarlo) y luego
    `predigolctl prune`. Quita imágenes viejas de la aplicación y la caché de construcción; conserva siempre las de los
    tres últimos despliegues, para que `rollback` siga funcionando. No toca volúmenes.
@@ -264,8 +265,8 @@ página sigue igual, pero no sale ningún despliegue que lleve su copia (una mig
 **Si lo que ocupa no debería**
 
 * `pg_wal` grande y creciendo: el WAL no sale hacia R2 (Guía 2, B).
-* Muchos volcados en `backups/db`: un volcado sin copia fuera verificada se conserva hasta que llegue uno más
-  nuevo al cubo; es a propósito, porque puede ser el único.
+* Más de dos volcados en `backups/db`: un volcado sin copia fuera verificada se conserva hasta que llegue uno más
+  nuevo al cubo; es a propósito, porque puede ser el único. Tampoco se quita el que se está probando.
 * Logs: Docker rota los de todos los contenedores (5 ficheros de 20 MB cada uno) y el de Caddy también (5 de 20 MiB).
   Si un log ocupa gigas, algo está mal en ese contenedor: míralo con `predigolctl logs <servicio>`.
 
@@ -917,7 +918,8 @@ ls -la
 
 Luego, **desde tu portátil**: `scp -r predigol:/root/evidencia-INC-2026-014 .` (cambia el número) y guárdala como un secreto:
 tiene direcciones IP y correos. Si la base aún responde y no se duda de ella, un volcado para analizar después:
-`predigolctl backup --label forense-INC-2026-014`. Y desde el panel de Contabo, la instantánea del disco antes de apagar.
+`predigolctl backup --label manual-forense-INC-2026-014`. Con `manual-` delante sube a R2 y allí queda 15 días; en el servidor la quita la copia
+siguiente. Y desde el panel de Contabo, la instantánea del disco antes de apagar.
 
 ## Anexo G · Aviso breve a los usuarios
 

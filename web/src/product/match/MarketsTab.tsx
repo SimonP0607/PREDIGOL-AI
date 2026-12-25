@@ -702,7 +702,7 @@ export function CategoryPanel({
   }
   const views = withCatalogParlay(
     followedFirst(
-      (q.data?.data?.markets ?? []).map((m) => catalogView(m, sides)),
+      (q.data?.data?.markets ?? []).map((m) => catalogView(m, sides, q.data?.data?.checked_at)),
       followed,
     ),
     cp,

@@ -20,8 +20,9 @@ const RadioGroupItem = React.forwardRef<
     <RadioGroupPrimitive.Item
       ref={ref}
       className={cn(
-        // «Noche de partido» (the system's sheet 3): 22 px, and 44 px under a finger
-        "tap motion-press relative aspect-square h-[1.375rem] w-[1.375rem] shrink-0 cursor-pointer rounded-full border-[1.5px] border-input bg-background-deep text-primary focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary",
+        // «Noche de partido» (the system's sheet 3): 22 px, and 44 px under a finger. Never with focus:outline-none: in Tailwind 4 it
+        // also takes away the outline of focus-visible:outline-2, and the keyboard's focus was not seen (UX-497)
+        "tap motion-press relative aspect-square h-[1.375rem] w-[1.375rem] shrink-0 cursor-pointer rounded-full border-[1.5px] border-input bg-background-deep text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary",
         className,
       )}
       {...props}

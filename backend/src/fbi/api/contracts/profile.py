@@ -59,11 +59,12 @@ class MatchProfile(Contract):
 class BookQuote(Contract):
     bookmaker_id: int
     bookmaker: str
-    odds: Decimal = Field(description="The newest pre-match price this bookmaker gave for the selection.")
-    captured_at: datetime
+    odds: Decimal = Field(description="The newest pre-match price this bookmaker gave for the selection: the one in force while the book "
+                                      "of current prices was read last (UX-501), the newest capture's otherwise.")
+    captured_at: datetime = Field(description="When that price was last read.")
     opening_odds: Decimal = Field(description="The first price we captured from this bookmaker for it.")
     opening_at: datetime
-    captures: int = Field(description="In how many captures this bookmaker priced the selection.")
+    captures: int = Field(description="In how many captures this bookmaker priced the selection (0: only the book has seen it).")
 
 
 class SelectionQuotes(Contract):

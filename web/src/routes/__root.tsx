@@ -20,6 +20,7 @@ import { I18nProvider, t, translate, useI18n } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/catalogs";
 import { useLoadedLocale } from "@/lib/i18n/languages";
 import { bringAhead, onDemand } from "@/lib/onDemand";
+import { onFirstTab } from "@/lib/onTab";
 import { requestLocale } from "@/lib/i18n/requestLocale";
 import { Opening, Splash } from "@/components/layout/Splash";
 import { RootError } from "@/components/system/PageError";
@@ -153,6 +154,18 @@ function RootComponent() {
     void startObservability();
     return startVitals(); // a small sample of visits: how fast it loaded (closing plan 5.3)
   }, []);
+  // who goes through the page with the Tab key always sees where they are (UX-497)
+  useEffect(
+    () =>
+      onFirstTab(
+        () =>
+          void import("@/lib/focusClear").then(
+            (m) => m.watchFocus(),
+            () => undefined,
+          ),
+      ),
+    [],
+  );
   if (!mounted) return <Splash />;
   return (
     <QueryClientProvider client={queryClient}>

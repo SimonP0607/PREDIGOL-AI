@@ -301,8 +301,12 @@ _BENCH: Final = re.compile(
     r"llega\s+al\s+banquillo|"
     r"dej[aoó]\s+(?:el|su)\s+(?:cargo|puesto|banquillo|club)|abandon\w+|salida\s+de|sancionad[oa]|suspendid[oa]|expulsad[oa]|"
     r"no\s+estar[aá]\s+en\s+el\s+banquillo|ausente|cambi\w+\s+de\s+(?:entrenador|t[eé]cnico)|relev\w+|reemplaz\w+|fich\w+|contrat\w+|renov\w+|"
-    r"desde\s+el\s+\d)", re.I)
-"""What a «coach» item must say: a change on the bench, or a coach who cannot be on it."""
+    r"desde\s+el\s+\d|"
+    r"sin\s+(?:entrenador|t[eé]cnico|m[ií]ster)|separ(?:arse|[oó]|aron|ado|ada)\s+de|separ\w+\s+sus\s+caminos|rescind\w+|desvincul\w+|"
+    r"dej[aoó]\s+de\s+ser|marcha\s+de|pus[oi]\w*\s+fin|pon\w+\s+fin|(?:puesto|banquillo|cargo)\s+vacante)", re.I)
+"""What a «coach» item must say: a change on the bench, or a coach who cannot be on it. IA-558 (the eve of 26-dic-2026, read by hand): «El
+Ipswich se encuentra sin entrenador tras separarse de Gary O'Neil» was dropped - the list did not know a club left WITHOUT a coach, the
+parting told as a parting, a contract ended or a post left vacant."""
 _OTHER: Final = re.compile(
     r"\b(?:[aá]rbitr\w+|colegiad[oa]|VAR|lluvia|nieve|viento|tormenta|temporal|niebla|ola\s+de\s+(?:calor|fr[ií]o)|temperaturas?|c[eé]sped|"
     r"terreno\s+de\s+juego|estado\s+del\s+campo|aforo|puerta\s+cerrada|sin\s+p[uú]blico|aficionados?\s+visitantes?|"
@@ -323,7 +327,7 @@ _SAYS: Final = re.compile(
     r"avanz\w+|justific\w+|atribuy\w+|resalt\w+|remarc\w+|analiz\w+|prev[eé]\w*|anticip\w+|cont[oó]|exigi\w+|exige\w*|reclam\w+|asum\w+|"
     r"apost\w+|plante\w+|sugiri\w+|sugier\w+|desvel\w+|aclar\w+|matiz\w+|apel\w+|llam[oó]\w*|inst[oó]\w*|felicit\w+|alab\w+|respald\w+|"
     r"siente\w*|sinti\w+|teme\w*|temi\w+|dese\w+|piensa\w*|pens\w+|public\w+|comunic\w+|desminti\w+|desmient\w+|hizo\s+balance|"
-    r"se\s+marc[oó]|seg[uú]n)\b", re.I)
+    r"se\s+marc[oó]|seg[uú]n|se\s+quej\w+)\b", re.I)
 """What a «statement» must carry: somebody SAYING something. Without it the sentence is the outlet telling what a coach does - «prepara
 el partido con trabajo de pases», «comparecerá en rueda de prensa», «tendrá que prescindir de su central» - which is a training report,
 no news at all, or who plays with the coach as the subject (three in a hundred of the statements of the LAB, 25-dic)."""
@@ -441,7 +445,7 @@ def parse(data: Any, *, results: Sequence[str] | None = None, texts: Mapping[str
         elif len(kept) >= MAX_ITEMS:
             dropped["too_many"] += 1
         else:
-            kept.append(core(unquoted(supported(item, texts))))
+            kept.append(boxing_day(core(unquoted(supported(item, texts))), texts))
     return kept, dropped
 
 
@@ -479,6 +483,30 @@ def core(item: Item) -> Item:
     if head == item.claim or len(head) < 30 or _OPENS_ASIDE.search(head) or not _BENCH.search(head):
         return item
     return item.model_copy(update={"claim": head})
+
+
+_BOXING_DAY: Final = re.compile(r"\bboxing\s+day\b", re.I)
+_CHRISTMAS_DAY: Final = re.compile(r"\bchristmas\s+day\b|\bon\s+christmas\b(?!\s+eve)|\b25(?:th)?\s+(?:of\s+)?dec|\bdec(?:ember)?\s+25\b|"
+                                   r"\bd[ií]a\s+de\s+navidad\b", re.I)
+"""The page itself speaks of 25 December: then «el día de Navidad» may be exactly what it says."""
+_DIA_DE_NAVIDAD: Final = re.compile(r"\b(el\s+)?d[ií]a\s+de\s+Navidad\b", re.I)
+
+
+def boxing_day(item: Item, texts: Mapping[str, str] | None) -> Item:
+    """«Boxing Day» is 26 December, and the model sometimes tells it «el día de Navidad», which is the 25th: «hay una gran incógnita sobre
+    si Dan Burn podrá jugar el día de Navidad» of a match of 26-dic-2026 whose page says «(on Boxing Day)» (IA-558: one of the eight
+    sentences about that day on the eve of it, read by hand). When the page of the item writes «Boxing Day» and never speaks of the 25th
+    («Christmas Day», «on Christmas», «25 December», «día de Navidad»), «el día de Navidad» in its sentence is told «el 26 de
+    diciembre». Nothing else of the sentence changes, and a sentence of a page that does speak of Christmas Day is left as it is."""
+    page = None if texts is None else texts.get(item.result_id)
+    if not page or not _DIA_DE_NAVIDAD.search(item.claim) or not _BOXING_DAY.search(page) or _CHRISTMAS_DAY.search(page):
+        return item
+
+    def told(m: re.Match[str]) -> str:
+        article = m.group(1)
+        return ("26 de diciembre" if article is None else f"{'El' if article[0] == 'E' else 'el'} 26 de diciembre")
+
+    return item.model_copy(update={"claim": _DIA_DE_NAVIDAD.sub(told, item.claim)})
 
 
 def quoted(claim: str) -> bool:
@@ -652,12 +680,58 @@ def _name(value: str | None) -> str:
     return " ".join(_fold(value).split())
 
 
-def story_who(item: Item) -> str:
-    """Who a story is told by, for its key: the person who speaks - and, when he speaks of somebody else, of whom - else the person
-    it is about, else the team. What a coach says of two players is two stories; what two outlets carry of one statement is one."""
+_WORD: Final = r"[A-ZÀ-Ý][^\W\d_]+(?:[-'\u2019][^\W\d_]+)*"
+_NAMES: Final = re.compile(rf"{_WORD}(?:\s+(?:(?:de|del|van|von|da|di|dos|el|la)\s+)?{_WORD})*")
+"""A run of capitalised words, with the particles of a surname between them: «Hákon Valdimarsson», «Virgil van Dijk», «Vila do Conde»
+is cut at «Vila»."""
+_OPENS_SENTENCE: Final = re.compile(r"(?:^|[.!?¿¡]\s+)$")
+_NOT_A_TOPIC: Final = frozenset({
+    "premier", "league", "champions", "liga", "copa", "cup", "europa", "conference", "serie", "bundesliga", "laliga", "ligue", "mundial",
+    "eurocopa", "navidad", "boxing", "day", "nuevo", "var", "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+    "septiembre", "octubre", "noviembre", "diciembre", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo",
+    "city", "united", "town", "real", "club", "athletic", "sporting", "stadium", "park", "road", "estadio"})
+"""Capitalised words that are no topic of a statement: competitions, days and months, and the words many clubs share."""
+
+
+def _last_word(name: str, skip: Collection[str] = frozenset()) -> str:
+    """The last word of a name that is more than a particle - the surname, as a rule - without accents or case: «Lindelöf» of «Victor
+    Lindelöf», «dijk» of «Virgil van Dijk», «uno» of «Portero Uno». One rule for the person the model names and for the name the sentence
+    gives, so that the two tell the same story."""
+    words = [w for w in re.findall(r"[^\W\d_]+", _fold(name)) if len(w) > 2 and w not in skip]
+    return words[-1] if words else ""
+
+
+def topic(item: Item, teams: Sequence[str] = ()) -> str:
+    """Of whom or of what a statement speaks, for the key of its story (IA-558). The person the model named, when he is not the speaker
+    himself, by his SURNAME - what two outlets share («Lindelöf», «Victor Lindelöf»). Else the first name the sentence gives that is
+    neither the speaker nor one of the two teams (``teams``: their names), by its last word. Empty when the sentence names nobody else:
+    the statements of a speaker about nothing in particular stay one story.
+
+    Measured on the LAB of 25-dic-2026 (1,131 kept items of four runs) and on the eve of the 26th: with the speaker and the model's own
+    person alone, 168 items - 15 in a hundred - shared a story with another of the SAME page: two different things a coach said, of which
+    a reader is shown one, because the model often names the speaker as the person («Emery dijo que Goretzka...», person: Unai Emery).
+    With the topic, 90 - 8 in a hundred - and the stories go from 706 to 839; what three outlets carry of one statement is still one
+    story («Emery: Lindelöf» from the club, the league and the BBC). Telling two statements about the same person apart, or the same
+    statement worded with another name first, is the bank's work (the fifth step of the axis)."""
+    if item.person and not _same_person(item.person, item.speaker):
+        return _last_word(item.person)
+    skip = {w for name in (item.speaker, *teams) for w in re.findall(r"[^\W\d_]+", _fold(name))} | _NOT_A_TOPIC
+    for m in _NAMES.finditer(item.claim):
+        if _OPENS_SENTENCE.search(item.claim[:m.start()]) and " " not in m.group(0):
+            continue  # the capital of the first word of a sentence («El equipo ...») names nobody
+        word = _last_word(m.group(0), skip)
+        if word:
+            return word
+    return ""
+
+
+def story_who(item: Item, teams: Sequence[str] = ()) -> str:
+    """Who a story is told by, for its key: the person who speaks - and, when he speaks of somebody or of something else, of whom or of
+    what (``topic``) - else the person it is about, else the team. What a coach says of two players is two stories; what two outlets
+    carry of one statement is one."""
     who = _name(item.speaker) or _name(item.person) or "team"
-    about = _name(item.person)
-    return who if not item.speaker or not about or about == who else f"{who}:{about}"
+    about = topic(item, teams) if item.speaker else ""
+    return who if not about else f"{who}:{about}"
 
 
 RELEVANCE: Final[dict[str, float]] = {"alta": 0.6, "media": 0.5, "baja": 0.4, "sin_efecto": 0.3}
@@ -708,6 +782,7 @@ __all__ = [
     "Level",
     "Weight",
     "attributes",
+    "boxing_day",
     "ceiling",
     "core",
     "day",
@@ -727,6 +802,7 @@ __all__ = [
     "supported",
     "tells_who_plays",
     "texts_of",
+    "topic",
     "unquoted",
     "user_message",
     "wording",

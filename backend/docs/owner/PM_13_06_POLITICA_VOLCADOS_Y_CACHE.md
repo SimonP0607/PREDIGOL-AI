@@ -11,6 +11,10 @@ R2:** las dos primeras filas de la tabla 2.2, `BACKUP_KEEP_DAILY=2` y `BACKUP_KE
 pendiente. Efecto que no se previó y que corrige SEG-013: la marca de «copia comprobada en R2» vivía solo en el `.json` de cada volcado y
 salía del disco con él, así que el monitor y la consola decían que no había ninguna copia fuera.
 
+**Aplicado el 25-dic-2026 a las 21:28 UTC (sesión de seguridad), con el sí del dueño («quiero dos como máximo»):** `BACKUP_KEEP_DAILY=1`. Quedan el
+último volcado que pasó la prueba de restauración y el más nuevo. Las copias anteriores están en R2: 15 días de diarias, 8 semanas y 12 meses. OPS-036
+hace que una copia que termina en mitad de una prueba no quite el volcado que se está probando.
+
 Coordinación: la política es de la zona de la sesión de seguridad (copias, `/root`, permisos). No había sesión de seguridad activa el
 20-nov; esta propuesta queda para que esa sesión y el dueño la aprueben, corrijan o rechacen.
 

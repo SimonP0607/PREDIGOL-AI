@@ -102,6 +102,8 @@ class OddsBoardRow(Contract):
     lines: list[Decimal] = Field(description="Every line this match quotes for the market, sorted.")
     selections: list[OddsSelectionPrice]
     captured_at: datetime = Field(description="When the body in force was first fetched.")
+    checked_at: datetime = Field(description="When that body was last the answer (UX-501): the row's age for a reader - the same prices may "
+                                             "have been read again since they were first fetched.")
     provider_update_at: datetime | None = Field(description="The provider's own update stamp of that body.")
     state: RowState
 
