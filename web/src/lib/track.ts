@@ -388,6 +388,8 @@ function send(batch: Queued[], keepalive: boolean): void {
     .then((res) => {
       // signed out, the consent gate, the limit: what is queued is dropped, never retried
       if (!res.ok) queue.length = 0;
+      // an answer nobody reads leaves its request open in the browser until it is swept: one more with every page
+      return res.text();
     })
     .catch(() => {
       queue.length = 0;

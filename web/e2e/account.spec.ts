@@ -175,7 +175,7 @@ test.describe("self-service on, with the QA messenger", () => {
       await ownerPage.getByTestId("invite-user").click();
       const form = ownerPage.getByTestId("invite-form");
       await form.getByTestId("invite-email").fill(email);
-      await form.getByTestId("invite-alias").fill("Invitada E2E");
+      await form.getByTestId("invite-alias").fill(`Invitada E2E ${Date.now() % 1e6}`);
       await form.getByTestId("invite-language").selectOption("es");
       await form.getByTestId("invite-timezone").selectOption("America/Bogota");
       await form.getByTestId("invite-submit").click();

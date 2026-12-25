@@ -1,5 +1,10 @@
-/** The detail of an audit event in the reader's language. Pure, so it is tested without a page. */
+/** What an audit event did and its detail, in the reader's language. Pure, so it is tested without a page. */
 import { translateOr } from "@/lib/i18n";
+
+/** Catalog keys cannot contain dots (they are paths): "user.role_changed" -> "user_role_changed". */
+export function actionLabel(action: string): string {
+  return translateOr(`admin.audit.actions.${action.replace(/\./g, "_")}`, action);
+}
 
 /** One value of a detail, in the reader's language when the catalogue knows it (roles stay as their codes). */
 function detailValue(v: unknown): string {

@@ -843,7 +843,7 @@ function RunsTab() {
             <TRow key={r.id}>
               <TD className="numeric text-xs">#{r.id}</TD>
               <TD className="whitespace-nowrap text-xs">{formatDateTime(r.started_at)}</TD>
-              <TD className="text-xs">{r.status}</TD>
+              <TD className="text-xs">{translateOr(`admin.status.run.${r.status}`, r.status)}</TD>
               <TD align="right" className="numeric text-xs">
                 {localInt(r.requests)}
               </TD>

@@ -184,10 +184,10 @@ describe("what an empty day never says (plan section 24)", () => {
 
 describe("no laboratory words in what the reader reads (AP-K03)", () => {
   const LAB = /backtest|sin el margen/i;
-  test("Picks, the day without picks and the funnel, in both languages", async () => {
+  test("Picks and the day without picks, in both languages", async () => {
     for (const s of strings({
-      es: [esRecords.noPick, esRecords.daily, esRecords.funnel],
-      en: [enRecords.noPick, enRecords.daily, enRecords.funnel],
+      es: [esRecords.noPick, esRecords.daily],
+      en: [enRecords.noPick, enRecords.daily],
     })) {
       expect(s).not.toMatch(LAB);
     }

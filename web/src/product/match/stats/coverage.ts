@@ -48,6 +48,12 @@ export function useMatchAvailability(fixtureId: string): MatchAvailability | nul
   return present(q.data?.data?.match) ?? null;
 }
 
+/** C-16 is being asked about the match for the first time: what it decides is not known yet. */
+export function useAvailabilityPending(fixtureId: string): boolean {
+  const on = useAvailabilityOn();
+  return useQuery({ ...live.matchAvailability(fixtureId), enabled: on, retry: false }).isLoading;
+}
+
 /** The blocks C-16 gives for a match, or null while it is off or has not answered. */
 export function useMatchBlocks(fixtureId: string): BlockAvailability[] | null {
   return useMatchAvailability(fixtureId)?.blocks ?? null;

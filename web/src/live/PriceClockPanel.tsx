@@ -243,7 +243,7 @@ export function PriceClockBody({ d }: { d: IntelPriceClock }) {
               {d.runs.map((r) => (
                 <TRow key={r.id}>
                   <TD className="text-xs">{when(r.started_at)}</TD>
-                  <TD>{r.status}</TD>
+                  <TD>{translateOr(`admin.status.run.${r.status}`, r.status)}</TD>
                   <TD align="right">{durationMs(runMs(r.started_at, r.finished_at))}</TD>
                   <TD align="right">{count(r.rows_written)}</TD>
                   <TD align="right">{count(r.errors)}</TD>

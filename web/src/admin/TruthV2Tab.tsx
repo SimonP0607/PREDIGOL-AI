@@ -140,7 +140,7 @@ export function TruthV2Tab() {
                 </TD>
                 <TD>
                   <StatusBadge tone={r.status === "completed" ? "positive" : "warning"}>
-                    {r.status}
+                    {translateOr(`admin.status.run.${r.status}`, r.status)}
                   </StatusBadge>
                 </TD>
                 <TD align="right" className="numeric text-xs">
