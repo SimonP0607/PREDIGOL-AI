@@ -103,6 +103,22 @@ def test_on_the_news_is_stored_beside_the_facts_with_its_type_its_level_and_its_
                                                                        ("extract-v5", "evidence_extraction", "ok")]
 
 
+def test_two_things_a_coach_says_are_two_stories_and_what_two_pages_carry_of_one_is_one_ia558(world: World) -> None:
+    other = page("https://diario-de-alfa.example/portero", "Míster elogia a Portero Uno",
+                 "Pedro Míster elogió a Portero Uno tras su renovación. Pedro Míster dijo que el Beta FC es un rival difícil.")
+    praised = {**SAID, "person": "Pedro Míster", "claim": "Pedro Míster elogió a Portero Uno por su renovación."}  # the speaker as the person
+    praised_too = {**SAID, "person": "Portero Uno", "claim": "Míster elogió a Portero Uno tras renovar."}
+    out = collect(world, [DATED, PRESS, other], readers([(PRESS, SAID), (PRESS, praised), (other, praised_too)], [(DATED, OUT)]))
+    assert out.news["news_items"] == 3 and out.news["news_statement"] == 3
+    by_story: dict[str, list[str]] = {}
+    for r in news_rows(world):
+        by_story.setdefault(r["story_key"], []).append(r["source_domain"])
+    assert {k: sorted(v) for k, v in by_story.items()} == {
+        f"web-news:{world.a}:home:statement:pedro mister": ["elespectador.com"],
+        f"web-news:{world.a}:home:statement:pedro mister:uno": ["diario-de-alfa.example", "elespectador.com"]}, (
+        "of the rival, which is a team of the match, the story is the speaker's own; of his goalkeeper, one story told by two pages")
+
+
 def test_a_page_already_read_is_not_read_again_by_either_reader(world: World) -> None:
     model = readers([(PRESS, SAID)])
     collect(world, [PRESS], model)

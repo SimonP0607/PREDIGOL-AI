@@ -66,8 +66,8 @@ def test_what_is_kept_beside_an_item_and_the_name_of_its_story() -> None:
     assert bare == {"news_type": "transfer", "news_level": "sin_efecto", "level_version": nr.LEVEL_VERSION, "stated_as": "official",
                     "applies_to": "later", "extract_version": "extract-v5"}, "no speaker, nobody it is about, and a day a year off is no day"
     assert "player_name" not in nr.attributes(said), "nothing here is read as a fact of who plays"
-    # the story: who speaks - and of whom, when it is somebody else; else whom it is about; else the team
-    assert nr.story_who(said) == "scott kellacher:danny devine" and nr.story_who(item()) == "scott kellacher"
+    # the story: who speaks - and of whom, when it is somebody else (by his surname: IA-558); else whom it is about; else the team
+    assert nr.story_who(said) == "scott kellacher:devine" and nr.story_who(item()) == "scott kellacher"
     assert nr.story_who(item(person="Scott  KELLACHER")) == "scott kellacher", "he speaks of himself: one story"
     assert nr.story_who(item(type="transfer", speaker=None, speaker_role=None, person="Kerr Smith")) == "kerr smith"
     assert nr.story_who(item(type="transfer", speaker=None, speaker_role=None)) == "team"
