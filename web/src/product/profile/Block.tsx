@@ -17,12 +17,15 @@ export function BlockRow({
   icon,
   title,
   summary,
+  waiting = false,
 }: {
   id: BlockKey;
   icon: ReactNode;
   title: string;
   /** The line it says (null while the summary loads or could not be read). */
   summary: string | null;
+  /** The summary is still loading: the line keeps its place, so that no row moves when it comes (UX-488). */
+  waiting?: boolean;
 }) {
   return (
     <section id={id} className="scroll-mt-20" data-testid={`profile-block-${id}`} data-open="false">
@@ -45,6 +48,10 @@ export function BlockRow({
                   data-testid={`profile-summary-${id}`}
                 >
                   {summary}
+                </span>
+              ) : waiting ? (
+                <span aria-hidden className="mt-0.5 block text-xs">
+                  {"\u00a0"}
                 </span>
               ) : null}
             </span>

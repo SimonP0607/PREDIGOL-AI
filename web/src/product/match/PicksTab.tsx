@@ -90,7 +90,8 @@ export function UpcomingPicksView({
   if (load.status === "pending") {
     return (
       <Loading data-testid="match-picks-loading">
-        <SkeletonBlock className="h-24" />
+        {/* over the Resumen it is all there is under the match until it is known whether there are any */}
+        <SkeletonBlock className={band ? "h-64" : "h-24"} />
       </Loading>
     );
   }

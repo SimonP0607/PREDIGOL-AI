@@ -13,6 +13,7 @@ import { Check, ChevronRight, Clock, SearchX, TrendingUp } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { formatOdds } from "@/lib/i18n/format";
 import { formatKickoff, formatRelative, formatTime } from "@/lib/time";
+import { useHold } from "@/lib/useHold";
 import { cn } from "@/lib/utils";
 import { CompetitionName, CompetitionTag } from "@/components/football/Logos";
 import { ScrollStrip } from "@/components/ui/ScrollStrip";
@@ -127,7 +128,12 @@ export function ByMatchView({
   const chips = useMemo(() => competitionChips(board.lines, board.competitions), [board]);
   const lines = filterLines(board.lines, { competition, valueOnly, sort });
   const groups = groupLines(lines, sort, board.competitions);
-  const pending = boards.every((b) => b.isPending);
+  // the three together, two seconds at most: drawn with the first one alone, the matches changed place when the others came (UX-488)
+  const partial = useHold(
+    boards.some((b) => b.isPending),
+    day,
+  );
+  const pending = partial || boards.every((b) => b.isPending);
   // «Por partido» is what Cuotas opens on: without this its «?» did nothing and a new reader never saw the guide (UX-484)
   useGuideScreen("odds", { ready: guide && !pending });
   const failed = boards.every((b) => b.isError) && board.lines.length === 0;
@@ -230,23 +236,34 @@ export function ByMatchView({
           </>
         }
       />
-      <div className="flex items-center gap-2 lg:hidden" data-testid="by-match-status-row">
+      <div className="flex min-h-9 items-center gap-2 lg:hidden" data-testid="by-match-status-row">
         <div className="min-w-0 flex-1">{statusChip}</div>
         <StatusBar updatedAt={board.generatedAt} paused={paused} onPause={setPaused} />
       </div>
       {modeSwitch}
 
       <div className="flex flex-col gap-4">
-        {/* The day, the competitions, «Solo con valor» and the order (C06's row of controls); on a phone and a tablet only
-            the day here - the rest in «Filtros», the order beside the count. */}
-        <div className="flex flex-wrap items-center gap-2" data-testid="by-match-controls">
-          <DayTabs value={day} days={families.data?.days} onChange={setDay} testId="by-match-day" />
-          <div className="hidden min-w-0 lg:block">
-            <ScrollStrip wrapperClassName="max-w-full" className="flex gap-2 py-1">
+        {/* The day, the competitions, «Solo con valor» and the order, on one row (C06): the competitions slide between the other
+            two, so the row is as high before they come as after. On a phone and a tablet only the day here - the rest in
+            «Filtros», the order beside the count. */}
+        <div
+          className="flex flex-wrap items-center gap-2 lg:min-h-11 lg:flex-nowrap"
+          data-testid="by-match-controls"
+        >
+          <div className="flex min-w-0 lg:shrink-0">
+            <DayTabs
+              value={day}
+              days={families.data?.days}
+              onChange={setDay}
+              testId="by-match-day"
+            />
+          </div>
+          <div className="hidden min-w-0 flex-1 lg:block">
+            <ScrollStrip wrapperClassName="max-w-full" className="flex min-h-11 gap-2 py-1">
               {competitionButtons}
             </ScrollStrip>
           </div>
-          <div className="ml-auto hidden flex-wrap items-center gap-2 lg:flex">
+          <div className="ml-auto hidden shrink-0 items-center gap-2 lg:flex">
             {valueOnlyBox}
             {sortSwitch}
           </div>
@@ -281,14 +298,18 @@ export function ByMatchView({
 
       <div className="flex items-center gap-2">
         <p className="text-caption text-muted-foreground" data-testid="by-match-summary">
-          {priced > 0 ? t("odds.byMatch.summary", { count: lines.length, total: priced }) : null}
+          {priced > 0
+            ? t("odds.byMatch.summary", { count: lines.length, total: priced })
+            : pending
+              ? "\u00a0"
+              : null}
         </p>
         {/* C01 keeps the order at the right of the count, even before there is a count */}
         <div className="ml-auto lg:hidden">{sortSwitch}</div>
       </div>
 
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start xl:gap-6">
-        <div className="min-w-0 space-y-4">
+        <div className="settles min-w-0 space-y-4">
           {pending ? (
             <SkeletonCards count={4} />
           ) : failed ? (

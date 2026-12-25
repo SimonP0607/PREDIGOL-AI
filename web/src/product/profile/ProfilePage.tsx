@@ -513,6 +513,7 @@ function ProfileIndex({
           icon={s.icon}
           title={s.title}
           summary={data ? blockSummary(s.key, data) : null}
+          waiting={summary.isPending}
         />
       ))}
       <button

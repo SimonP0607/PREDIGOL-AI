@@ -4,10 +4,11 @@ import { CalendarDays, MapPin, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { formatDate, formatDateLong, formatRelative, formatTime, relativeDay } from "@/lib/time";
+import { useHold } from "@/lib/useHold";
 import type { MatchSummary, TeamRef } from "@/lib/api/v1/types";
 import { CompetitionTag, TeamLogo } from "@/components/football/Logos";
 import { Freshness, LiveMinute } from "@/product/shared/Bits";
-import { Card } from "@/product/shared/States";
+import { Card, SkeletonBlock } from "@/product/shared/States";
 import { FollowStar } from "@/product/favorites/FollowStar";
 import { MatchBell } from "@/product/push/MatchBell";
 import { MatchCoverageChip } from "./MatchCoverageChip";
@@ -200,12 +201,16 @@ function scorerSuffix(kind: EventKind): string {
   return "";
 }
 
+/** The lines under a team's crest with who scored. */
+const SCORERS = "w-full space-y-0.5 text-micro leading-snug text-muted-foreground sm:text-xs";
+
 function TeamSide({
   team,
   goals,
   dim,
   size,
   form = [],
+  waiting = null,
 }: {
   team: TeamRef;
   goals: ReturnType<typeof scorers>["home"];
@@ -217,6 +222,11 @@ function TeamSide({
    * `FormRow`: five chips are wider than a team's column there, and the card cut the outer ones (UX-436).
    */
   form?: readonly FormChip[];
+  /**
+   * What is still to come under the team, whose place is kept so that the match does not move when it does (UX-488): its last results
+   * before kick-off, or a line for each goal the score already counts.
+   */
+  waiting?: { form: boolean; goals: number } | null;
 }) {
   return (
     <div className="flex min-w-0 flex-col items-center gap-2 text-center">
@@ -244,14 +254,13 @@ function TeamSide({
         <span data-testid="header-form" className="hidden sm:flex">
           <FormChips chips={form} />
         </span>
+      ) : waiting?.form ? (
+        <SkeletonBlock className="hidden h-5 w-28 sm:block" />
       ) : null}
       {/* Plan UX, A13: follow the team from its match - Inicio shows its matches first. */}
       <FollowStar team={{ id: team.id, name: team.name, logo_url: team.logo_url ?? null }} />
       {goals.length > 0 ? (
-        <ul
-          aria-label={t("match.header.scorers", { team: team.name })}
-          className="w-full space-y-0.5 text-micro leading-snug text-muted-foreground sm:text-xs"
-        >
+        <ul aria-label={t("match.header.scorers", { team: team.name })} className={SCORERS}>
           {goals.map((g) => (
             <li key={g.seq} className="break-words" title={g.name}>
               <span className="sm:hidden">{scorerName(g.name)}</span>
@@ -261,27 +270,41 @@ function TeamSide({
             </li>
           ))}
         </ul>
+      ) : waiting && waiting.goals > 0 ? (
+        <div aria-hidden className={SCORERS}>
+          {Array.from({ length: waiting.goals }, (_, i) => (
+            <div key={i}>{"\u00a0"}</div>
+          ))}
+        </div>
       ) : null}
     </div>
   );
 }
+
+const FORM_ROW = "relative flex justify-between px-4 pb-4 max-[339px]:px-3 sm:hidden";
 
 /** Both teams' last five on a phone, each at its side of the card; a reader who cannot see the side hears the team. */
 function FormRow({
   home,
   away,
   form,
+  waiting,
 }: {
   home: TeamRef;
   away: TeamRef;
   form: Record<"home" | "away", readonly FormChip[]>;
+  /** Still asked for: their place is kept (UX-488). */
+  waiting: boolean;
 }) {
-  if (form.home.length + form.away.length === 0) return null;
+  if (form.home.length + form.away.length === 0)
+    return waiting ? (
+      <div className={FORM_ROW}>
+        <SkeletonBlock className="h-5 w-28" />
+        <SkeletonBlock className="h-5 w-28" />
+      </div>
+    ) : null;
   return (
-    <div
-      className="relative flex justify-between px-4 pb-4 max-[339px]:px-3 sm:hidden"
-      data-testid="header-form-row"
-    >
+    <div className={FORM_ROW} data-testid="header-form-row">
       <span role="group" aria-label={home.name}>
         {form.home.length > 0 ? <FormChips chips={form.home} /> : null}
       </span>
@@ -374,6 +397,12 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
   // Sheets P03/P11: the last five results under each team before kick-off, from the same form the context block reads.
   const form = { home: headerForm(phase, center, "home"), away: headerForm(phase, center, "away") };
   const size = namesSize(m.home.name, m.away.name);
+  // the match itself comes first and this a moment later: its place is kept, two seconds at most (UX-488)
+  const asking = useHold(ctx.center.loading, ctx.fixtureId);
+  const waiting = (side: "home" | "away") =>
+    asking
+      ? { form: phase === "scheduled", goals: played && score ? Math.min(score[side], 6) : 0 }
+      : null;
   const winner =
     phase === "finished" && score && score.home !== score.away
       ? score.home > score.away
@@ -402,6 +431,7 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
           dim={winner === "away"}
           size={size}
           form={form.home}
+          waiting={waiting("home")}
         />
         <div className="min-w-[6.25rem] sm:min-w-[9rem]">
           <Center ctx={ctx} />
@@ -413,9 +443,10 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
           dim={winner === "home"}
           size={size}
           form={form.away}
+          waiting={waiting("away")}
         />
       </div>
-      <FormRow home={m.home} away={m.away} form={form} />
+      <FormRow home={m.home} away={m.away} form={form} waiting={asking && phase === "scheduled"} />
 
       <div className="relative flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-foreground/[0.08] bg-background-deep/40 px-4 py-2 text-caption text-muted-foreground sm:py-2.5">
         <span className="inline-flex items-center gap-1.5">

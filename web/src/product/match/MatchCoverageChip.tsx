@@ -7,17 +7,18 @@
 import { useQuery } from "@tanstack/react-query";
 import type { CompetitionAvailability } from "@/lib/api/v1/types_availability";
 import { useAvailabilityOn, useMatchVizSwitches } from "@/lib/auth/AuthProvider";
+import { useHold } from "@/lib/useHold";
 import { competitionApi } from "@/product/competitions/api";
 import { CoverageChip } from "@/product/shared/CoverageLevel";
+import { SkeletonBlock } from "@/product/shared/States";
+
+const ROW = "relative flex flex-wrap items-center gap-2 px-4 pt-1.5 sm:px-5";
 
 /** The chip of a competition's C-16 summary; nothing when C-16 has none. */
 export function CoverageChipOf({ summary }: { summary: CompetitionAvailability | null }) {
   if (!summary) return null;
   return (
-    <div
-      className="relative flex flex-wrap items-center gap-2 px-4 pt-1.5 sm:px-5"
-      data-testid="match-coverage-chip"
-    >
+    <div className={ROW} data-testid="match-coverage-chip">
       <CoverageChip level={summary.summary} label={summary.summary_label} />
     </div>
   );
@@ -33,6 +34,14 @@ export function MatchCoverageChip({ competitionId }: { competitionId: number }) 
     enabled: on,
     retry: false,
   });
+  // its place is kept while C-16 is asked, so the teams under it do not move when it comes (UX-488)
+  const asking = useHold(on && q.isPending, String(competitionId));
   if (!on) return null;
+  if (asking)
+    return (
+      <div className={ROW}>
+        <SkeletonBlock className="h-6 w-40 rounded-full" />
+      </div>
+    );
   return <CoverageChipOf summary={q.data?.data.competitions[0] ?? null} />;
 }

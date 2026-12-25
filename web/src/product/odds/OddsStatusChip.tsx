@@ -12,6 +12,7 @@ import type { OddsStatus } from "@/lib/api/v1/types_odds_explorer";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { formatRelative } from "@/lib/time";
+import { useHold } from "@/lib/useHold";
 import { cn } from "@/lib/utils";
 import { totals } from "./OddsStatusPage";
 
@@ -30,10 +31,55 @@ export function chipView(
   };
 }
 
+type ChipView = NonNullable<ReturnType<typeof chipView>>;
+
+const CHIP =
+  "relative inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border px-3 py-1.5 text-[0.8125rem] font-semibold";
+
+function Words({ view }: { view: ChipView }) {
+  return (
+    <span className="min-w-0 truncate">
+      {t(view.late ? "odds.status.someLate" : "odds.status.upToDate")}
+      <span className="numeric font-medium text-muted-foreground">
+        {" · "}
+        {view.when}
+        {/* on a phone it does not fit: one tap away, in the page this opens (lámina C01) */}
+        <span className="hidden sm:inline">
+          {" · "}
+          {t("odds.status.chipOf", { n: view.priced, total: view.fixtures })}
+        </span>
+      </span>
+    </span>
+  );
+}
+
+/** Its outline while the status is asked for, as wide as a usual day's words: the title beside it breaks its lines by that width. */
+function Outline() {
+  const usual: ChipView = {
+    late: false,
+    when: formatRelative(new Date(Date.now() - 20 * 60_000).toISOString()),
+    priced: 100,
+    fixtures: 100,
+  };
+  return (
+    <span
+      aria-hidden
+      className={cn(CHIP, "animate-pulse border-transparent bg-elevated [&>*]:invisible")}
+    >
+      <CircleCheck className="h-4 w-4 shrink-0" />
+      <Words view={usual} />
+      <ChevronRight className="h-4 w-4 shrink-0" />
+    </span>
+  );
+}
+
 export function OddsStatusChip() {
   const open = useAuth().user?.odds_status === true;
   const q = useQuery({ ...live.oddsStatus, enabled: open, refetchInterval: 60_000 });
   const view = open && q.data?.data ? chipView(q.data.data) : null;
+  // on a phone it has a line of its own over the markets: its place is there from the start (UX-488)
+  const asking = useHold(open && q.isPending);
+  if (asking) return <Outline />;
   if (!view) return null;
   const Icon = view.late ? TriangleAlert : CircleCheck;
   return (
@@ -42,25 +88,15 @@ export function OddsStatusChip() {
       data-testid="odds-status-chip"
       data-state={view.late ? "late" : "ok"}
       className={cn(
-        "tap-y relative inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border px-3 py-1.5 text-[0.8125rem] font-semibold transition-colors",
+        "tap-y transition-colors",
+        CHIP,
         view.late
           ? "border-warning/40 bg-warning-soft text-warning hover:bg-warning-soft/70"
           : "border-positive/40 bg-positive-soft text-foreground hover:bg-positive-soft/70",
       )}
     >
       <Icon aria-hidden className={cn("h-4 w-4 shrink-0", !view.late && "text-positive")} />
-      <span className="min-w-0 truncate">
-        {t(view.late ? "odds.status.someLate" : "odds.status.upToDate")}
-        <span className="numeric font-medium text-muted-foreground">
-          {" · "}
-          {view.when}
-          {/* on a phone it does not fit: one tap away, in the page this opens (lámina C01) */}
-          <span className="hidden sm:inline">
-            {" · "}
-            {t("odds.status.chipOf", { n: view.priced, total: view.fixtures })}
-          </span>
-        </span>
-      </span>
+      <Words view={view} />
       <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
     </Link>
   );

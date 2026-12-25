@@ -7,6 +7,8 @@
  * Since the 2026 redesign's wave 0 a second test writes down, without judging them, the LCP and the CLS of every
  * reader's destination and the slowest interaction of opening and closing «Más» on each (what the INP is made of):
  * vitals.json in the test's output folder, the baseline a wave's result is compared with.
+ * A third one (UX-488) makes each answer of the API come at a time of its own, as on a phone with a poor signal, and asks that no page
+ * moves while it is filled in: with every answer at once, what comes late and pushes the rest is never seen.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { writeFileSync } from "node:fs";
@@ -93,6 +95,33 @@ test("Inicio, a match and Picks stay inside the web vitals' «good» line on a p
     expect(v.cls, `${path}: CLS`).toBeLessThan(CLS_MAX);
     expect(v.lcp, `${path}: LCP`).toBeLessThan(LCP_MS);
   }
+});
+
+/** Each answer late by a time of its own, the same in every run: the page is filled in piece by piece. */
+async function staggered(page: Page): Promise<void> {
+  await page.route("**/api/v1/**", async (route) => {
+    let n = 0;
+    for (const c of new URL(route.request().url()).pathname) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+    await new Promise((done) => setTimeout(done, 60 + (n % 6) * 80));
+    await route.continue().catch(() => undefined);
+  });
+}
+
+test("no page moves while its answers come, each at its own time", async ({ page }, info) => {
+  test.setTimeout(300_000);
+  await observe(page);
+  const match = await firstMatchPath(page);
+  await staggered(page);
+  const moved: string[] = [];
+  for (const path of [...READER_PAGES, match]) {
+    await page.goto(path);
+    await settle(page);
+    await page.waitForTimeout(500);
+    const { cls } = await vitals(page);
+    info.annotations.push({ type: "vitals", description: `${path}: CLS ${cls.toFixed(3)}` });
+    if (cls >= CLS_MAX) moved.push(`${path}: ${cls.toFixed(3)}`);
+  }
+  expect(moved).toEqual([]);
 });
 
 test("the vitals of every destination, written down", async ({ page }, info) => {

@@ -36,16 +36,27 @@ export function OrderedColumns({
   main,
   side,
   testId,
+  holding = false,
 }: {
   main: readonly OrderedBlock[];
   side: readonly OrderedBlock[];
   testId: string;
+  /**
+   * The block that opens the page on a phone is still loading and nobody knows how tall it is: the rest is there, not painted, until it
+   * comes (UX-488). At a desk each column stands on its own.
+   */
+  holding?: boolean;
 }) {
+  const first = Math.min(...[...main, ...side].map((b) => b.order));
   const cell = (b: OrderedBlock) => (
     <div
       key={b.key}
       data-block={b.key}
-      className={cn("min-w-0 empty:hidden", ORDER_CLASS[b.order - 1])}
+      className={cn(
+        "min-w-0 empty:hidden",
+        ORDER_CLASS[b.order - 1],
+        holding && b.order !== first && "max-lg:invisible",
+      )}
     >
       {b.node}
     </div>

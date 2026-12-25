@@ -151,8 +151,11 @@ export function MarketCard({
   const { market, period } = view;
   const info = market.info;
   const takes = marketTakesParlay(info, period);
+  // while the prices load, the note says it already: coming later, it took one more line and moved them (UX-488)
   const tappable =
-    takes && rows.some((r) => r.selections.some((s) => !priceBlock(info, period, r, s, env.now)));
+    takes &&
+    (board.isPending ||
+      rows.some((r) => r.selections.some((s) => !priceBlock(info, period, r, s, env.now))));
   const single = info.max_books <= 1;
   const groups = groupRows(rows, sort);
 

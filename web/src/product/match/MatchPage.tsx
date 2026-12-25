@@ -3,15 +3,7 @@
  * during and after the match: UX-275), Análisis PrediGol (the chronicle before, the reading kept apart during, what happened
  * and the forecast against the result after), Estadísticas, Mercados, Alineaciones and Noticias. SUPER_ADMIN also gets "Avanzado / Auditoría", the research view.
  */
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { lazy, Suspense, useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useParams, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, SearchX, ShieldCheck } from "lucide-react";
@@ -23,6 +15,7 @@ import { LiveApiError } from "@/lib/api/v1/client";
 import { useAuth, useMatchVizSwitches, useNoPrices } from "@/lib/auth/AuthProvider";
 import { bringAhead, onDemand, type OnDemand } from "@/lib/onDemand";
 import { useScrollCue } from "@/lib/scrollCue";
+import { useHold } from "@/lib/useHold";
 import { useNamedTab } from "@/lib/useNamedTab";
 import { Card, EmptyState, ErrorState, SkeletonBlock, LoadingBlock } from "@/product/shared/States";
 import { buttonVariants } from "@/components/ui/button";
@@ -44,9 +37,6 @@ import { BACK_LINK } from "@/components/layout/nav";
 
 // the research view of the match, for the admin alone: a reader does not download it (UX-349)
 const AdvancedTab = lazy(() => import("./AdvancedTab").then((m) => ({ default: m.AdvancedTab })));
-
-/** How long the bar of sections waits to know which ones the match has: past it, the six are shown. */
-const TABS_WAIT_MS = 1_000;
 
 /** What a section shows while its code comes, the first time it is opened. */
 function SectionSkeleton() {
@@ -311,15 +301,12 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
       })
     : tabsFor(noPrices);
   // Which sections the match has is known when C-16 answers (and the chronicle, where it decides): the bar keeps its place
-  // without names until then, a second at most, so none changes place under a finger (UX-485)
+  // without names until then, two seconds at most, so none changes place under a finger (UX-485)
   const availabilityPending = useAvailabilityPending(fixtureId);
-  const [waited, setWaited] = useState<string | null>(null);
-  useEffect(() => {
-    const id = window.setTimeout(() => setWaited(fixtureId), TABS_WAIT_MS);
-    return () => window.clearTimeout(id);
-  }, [fixtureId]);
-  const undecided =
-    coverage && waited !== fixtureId && (availabilityPending || chronicle === undefined);
+  const undecided = useHold(
+    coverage && (availabilityPending || chronicle === undefined),
+    fixtureId,
+  );
   // the guide rests on that bar: it comes up once its names are there
   useGuideScreen("match", { ready: valid && !view.isPending && !undecided });
   const [tab, setTab] = useMatchTab(fixtureId, sectionsFor(auth.showAdmin, tabs), knownPhase);
@@ -393,7 +380,7 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
   const advanced = tab === "advanced";
 
   return (
-    <div className="space-y-4" data-testid="match-center" data-phase={phase}>
+    <div className="settles space-y-4" data-testid="match-center" data-phase={phase}>
       {/* The «?» of the match (UX-070): the guide of the match again, at the top right as on every screen with one. */}
       <div className="flex items-center justify-between gap-3">
         <BackLink />

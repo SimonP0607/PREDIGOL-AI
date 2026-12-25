@@ -5,6 +5,7 @@
  */
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { SkeletonBlock } from "@/product/shared/States";
 import type { Scope } from "./follow";
 
 const BUTTON =
@@ -70,5 +71,12 @@ export function ScopeSwitch({
       )}
       {favorites ? null : option("all", t(`${ns}.scope.all`, { count: all }))}
     </div>
+  );
+}
+
+/** The switch's place while the favourites are asked for: as high as it is, so the page does not move when it comes. */
+export function ScopeSwitchSkeleton() {
+  return (
+    <SkeletonBlock className="h-[2.625rem] w-56 max-w-full rounded-full pointer-coarse:h-[3.125rem]" />
   );
 }

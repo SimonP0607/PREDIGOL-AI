@@ -106,8 +106,12 @@ test("the list, its views, the card and a note that reaches the audit trail", as
     // the proof of the consents is read on request, and the copy of the data asks for the owner's password
     await page.getByTestId("user-tab-restrictions").click();
     await page.getByTestId("customer-consent-open").click();
+    // an account that has decided nothing says so and opens an empty proof: both at once
     await expect(
-      page.getByTestId("customer-consent-proof").or(page.getByText(t.admin.customers.noConsents)),
+      page
+        .getByTestId("customer-consent-proof")
+        .or(page.getByText(t.admin.customers.noConsents))
+        .first(),
     ).toBeVisible();
     await page.getByTestId("customer-export-start").click();
     await expect(page.getByTestId("customer-export-confirm")).toBeDisabled();
