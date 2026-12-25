@@ -423,7 +423,7 @@
    "sin_pruebas": 14
   },
   "evidence": {
-   "archivos": 219,
+   "archivos": 221,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/ia_baseline.sql",
@@ -467,6 +467,7 @@
     "backend/src/fbi/ai/label_bank_readers.py",
     "backend/src/fbi/ai/learning.py",
     "backend/src/fbi/ai/news_certainty.py",
+    "backend/src/fbi/ai/news_reader.py",
     "backend/src/fbi/ai/orchestrator.py",
     "backend/src/fbi/ai/orchestrator_store.py",
     "backend/src/fbi/ai/package.py",
@@ -558,7 +559,7 @@
    ],
    "etiqueta": "almacén de evidencia: ai.evidence",
    "paquetes": {
-    "ai": 55,
+    "ai": 56,
     "api": 19,
     "apps": 1,
     "chronicle": 4,
@@ -583,17 +584,17 @@
     "web": 1
    },
    "por_clase": {
-    "módulo": 95,
-    "prueba": 94,
+    "módulo": 96,
+    "prueba": 95,
     "ruta": 19,
     "script": 6,
     "trabajo": 4,
     "web": 1
    },
-   "sin_pruebas": 125
+   "sin_pruebas": 126
   },
   "extract_v1": {
-   "archivos": 23,
+   "archivos": 26,
    "consumidores": [
     "backend/scripts/ia_label_bank.py",
     "backend/src/fbi/ai/agents/registry.py",
@@ -604,6 +605,7 @@
     "backend/src/fbi/ai/config.py",
     "backend/src/fbi/ai/label_bank.py",
     "backend/src/fbi/ai/label_bank_readers.py",
+    "backend/src/fbi/ai/news_reader.py",
     "backend/src/fbi/ai/outputs.py",
     "backend/src/fbi/ai/prompts.py",
     "backend/src/fbi/ai/quarantine.py",
@@ -614,16 +616,16 @@
    "escriben": [],
    "etiqueta": "extractor de investigación v1",
    "paquetes": {
-    "ai": 12,
+    "ai": 13,
     "research": 1,
     "scripts": 1
    },
    "por_clase": {
-    "módulo": 13,
-    "prueba": 9,
+    "módulo": 14,
+    "prueba": 11,
     "script": 1
    },
-   "sin_pruebas": 14
+   "sin_pruebas": 15
   },
   "extract_v2": {
    "archivos": 24,
@@ -1142,7 +1144,7 @@
    "sin_pruebas": 6
   },
   "unified_research": {
-   "archivos": 14,
+   "archivos": 15,
    "consumidores": [
     "backend/src/fbi/ai/assertions.py",
     "backend/src/fbi/ai/config.py",
@@ -1163,7 +1165,7 @@
    },
    "por_clase": {
     "módulo": 10,
-    "prueba": 4
+    "prueba": 5
    },
    "sin_pruebas": 10
   },

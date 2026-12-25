@@ -53,7 +53,7 @@ import psycopg
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
-from fbi.ai import club_sources, factor_schema
+from fbi.ai import club_sources, factor_schema, news_reader
 from fbi.ai.contracts.mcp import source_class
 from fbi.ai.news_certainty import NOT_LISTED, ON_THE_BENCH, marked
 from fbi.analyst.provenance import OFFICIAL_DOMAINS, REPUTABLE_DOMAINS
@@ -75,6 +75,10 @@ in it is not in the squad of the match. Measured on 24 Dec 2026: 1,553 of the 1,
 the eleven alone confirms nobody's absence."""
 CLEAN_RECORD: Final = "a source whose record on who plays has not failed"
 FAILED_RECORD: Final = "only sources whose measured record on who plays fails"
+WORDED_AS_RUMOUR: Final = "the page itself words it as a rumour"
+WORDED_AS_EXPECTED: Final = "the page words it as what it expects, not as a fact"
+"""IA-555: why a piece of news is told with less certainty than its sources would give it - how the page itself states it
+(``fbi.ai.news_reader.ceiling``). Only ever lower."""
 
 ProviderListing = tuple[int | None, int | None, str | None, str | None]
 """One entry of the provider's injury report as an item of the provider keeps it: (match, provider player id, absence type, reason)."""
@@ -410,6 +414,12 @@ class Row:
         return bool(self.attributes.get("instruction_like"))
 
     @property
+    def news(self) -> bool:
+        """IA-555: the reader of the news wrote it (``attributes.news_type``, ``fbi.ai.news_reader``) - what a coach said, a change on the
+        bench, a signing; never who plays."""
+        return bool(self.attributes.get("news_type"))
+
+    @property
     def effective_tier(self) -> str:
         if self.flagged:
             return "unknown"
@@ -474,15 +484,33 @@ POSITIVE = frozenset({"available", "starts"})
 
 
 def _base_status(rows: list[Row], failing: Collection[str] | None = None) -> tuple[Status, str]:
+    """The status a group of items about one story can support: from its sources (``_by_sources``) and, for a story of the reader of
+    the news (IA-555), never above how the page itself states it - a page that words something as a rumour tells a rumour whoever
+    publishes it, and what an outlet only expects is not confirmed. The firmest wording of the story's sources is the one that counts
+    (``news_reader.wording``): one outlet that tells it as a fact is enough for it not to be a rumour."""
+    status, reason = _by_sources(rows, failing)
+    if rows and all(r.news for r in rows):
+        told = news_reader.wording([r.attributes.get("stated_as") for r in rows])
+        if told is not None and news_reader.ceiling(told, status) != status:
+            lowered = news_reader.ceiling(told, status)
+            return ("RUMOR", WORDED_AS_RUMOUR) if lowered == "RUMOR" else ("PROBABLE", WORDED_AS_EXPECTED)
+    return status, reason
+
+
+def _by_sources(rows: list[Row], failing: Collection[str] | None = None) -> tuple[Status, str]:
     """The status a group of items about one story can support, from its sources alone.
 
     ``failing`` (IA-554): the sources whose measured record on who plays fails (``fbi.ai.source_record.failing``). Given, a story of who
     plays that only the web tells is judged by that record and no longer by the list its source is in: a source that fails is a rumour
     whatever its tier, and it is not one of the independent outlets that confirm; any other source - one with a good record or one that
     has no record yet - makes the story PROBABLE; a social post, and a page that reads like an order to a model, stay what they were.
-    ``None``: the rules before it, which every other story keeps (and the claims of research v2, which are decided without it)."""
+    ``None``: the rules before it, which every other story keeps (and the claims of research v2, which are decided without it).
+
+    IA-555 (the owner's second yes of 25 Dec 2026): a story of the reader of the news (``Row.news``) is judged by that same record. The
+    local paper that carries a coach's press conference is in no list of ours, and by the list half of the news read «Rumor» (339 of
+    675 in the LAB of that day); by the record of its source, 3."""
     best = min(rows, key=lambda r: r.rank)
-    by_record = failing is not None and all(r.kind in AVAILABILITY and r.origin == "web" and not r.typed for r in rows)
+    by_record = failing is not None and all((r.kind in AVAILABILITY or r.news) and r.origin == "web" and not r.typed for r in rows)
     fails = {r.id for r in rows if by_record and failing is not None and (r.outlet or r.domain) in failing}
     dated_official = [r for r in rows if r.rank <= TIER_RANK["club"] and r.published_at is not None]
     media_domains = {r.outlet or r.domain for r in rows

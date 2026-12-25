@@ -80,6 +80,13 @@ IA-060 (plan piece AD-A01) - the quarantined extractor of the web (``fbi.ai.quar
                                 restart the worker; FBI_AI_SEARCH=none stops reading the web altogether.
     FBI_AI_EXTRACTOR_SHADOW_MAX_PER_DAY   default 150 - the quarantined extractor's calls a day in shadow.
 
+IA-555 (the owner's fifth axis) - the reader of the NEWS (``fbi.ai.news_reader``, ``extract-v5``), beside ``extract-v1``:
+
+    FBI_AI_NEWS_READER          off (default) | on. on: the pages extract-v1 has just read are read a second time for what is not about who
+                                plays - what a coach said, a change on the bench, a signing or a contract - and what stands is stored for
+                                the match's Noticias tab (the pass counts it: news_*). The packet does not carry it. Any other word is off.
+                                The owner's yes of 25 Dec 2026, after the sample. To go back: off and restart the worker.
+
 IA-087 (plan pieces AD-C05, AD-C06, AD-C07) - the unified deep research (``fbi.ai.unified_research``), in shadow:
 
     FBI_AI_RESEARCH_UNIFIED     off (default) | shadow. off: the cycle does not know it - production as it is. shadow: after the research of
@@ -160,6 +167,7 @@ TIERS: tuple[Tier, ...] = ("bulk", "analysis", "final")
 Switch = Literal["off", "on", "auto"]
 ResearchMode = Literal["off", "shadow", "on"]
 ExtractorMode = Literal["v1", "shadow", "quarantine"]
+NewsReaderMode = Literal["off", "on"]
 UnifiedMode = Literal["off", "shadow"]
 SWITCH_ENV: dict[str, str] = {"cache": "FBI_AI_CACHE", "batch": "FBI_AI_BATCH", "native_schema": "FBI_AI_NATIVE_SCHEMA",
                               "brief_material": "FBI_AI_BRIEF_MATERIAL", "budget_v3": "FBI_AI_BUDGET_V3"}
@@ -291,6 +299,11 @@ def _extractor_mode(raw: str | None) -> ExtractorMode:
     return "shadow" if value == "shadow" else "quarantine" if value == "quarantine" else "v1"
 
 
+def _news_reader_mode(raw: str | None) -> NewsReaderMode:
+    """``FBI_AI_NEWS_READER`` (IA-555): only the word ``on`` asks the reader of the news - anything else, a typo included, is ``off``."""
+    return "on" if (raw or "").strip().lower() == "on" else "off"
+
+
 def _unified_mode(raw: str | None) -> UnifiedMode:
     """``FBI_AI_RESEARCH_UNIFIED`` (IA-087): only the word ``shadow`` switches the unified road on - anything else, a typo included, is ``off``."""
     return "shadow" if (raw or "").strip().lower() == "shadow" else "off"
@@ -390,6 +403,10 @@ class AiSettings:
     extractor_shadow_max_per_day: int = 150
     """IA-060: the quarantined extractor's calls a day in ``shadow`` (``FBI_AI_EXTRACTOR_SHADOW_MAX_PER_DAY``): the pages past it are counted
     (``xq_capped``) and not read."""
+    news_reader: NewsReaderMode = "off"
+    """IA-555: the reader of the news (``FBI_AI_NEWS_READER``, ``fbi.ai.news_reader``, ``extract-v5``). ``off`` (default): the web is read
+    by ``extract-v1`` alone, as ever. ``on``: the same pages are read a second time, in the same pass, for the news that is not about who
+    plays; what stands is stored beside v1's facts with its type and its level (``attributes.news_type``) and no packet carries it."""
     research_unified: UnifiedMode = "off"
     """IA-087 (plan pieces AD-C05/C06/C07): the unified deep research (``FBI_AI_RESEARCH_UNIFIED``). ``off`` (default): the cycle does not know
     it. ``shadow``: it runs after the research of each pass, in the LAB, and writes nothing a packet, a gate or a reader looks at."""
@@ -467,6 +484,7 @@ class AiSettings:
             agents=_agents(env.get("FBI_AI_AGENTS")),
             extractor=_extractor_mode(env.get("FBI_AI_EXTRACTOR")),
             extractor_shadow_max_per_day=max(0, _int("FBI_AI_EXTRACTOR_SHADOW_MAX_PER_DAY", 150, env)),
+            news_reader=_news_reader_mode(env.get("FBI_AI_NEWS_READER")),
             research_unified=_unified_mode(env.get("FBI_AI_RESEARCH_UNIFIED")),
             unified_max_per_day=max(0, _int("FBI_AI_RESEARCH_UNIFIED_MAX_PER_DAY", 60, env)),
             output_guard=_output_guard(env.get("FBI_AI_OUTPUT_GUARD")),
@@ -556,6 +574,7 @@ class AiSettings:
             "package": self.package,
             "research_v2": self.research_v2,
             "extractor": self.extractor,
+            "news_reader": self.news_reader,
             "output_guard": self.output_guard,
             "readers": self.readers,
             "review_prefilter": self.review_prefilter,

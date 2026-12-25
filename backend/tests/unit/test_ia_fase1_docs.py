@@ -514,10 +514,11 @@ def test_the_fields_of_the_key_are_the_fields_in_the_order_the_code_hashes() -> 
 
 # ── 7. the registry ───────────────────────────────────────────────────────────────────────────────────────────────
 
-BUILT_AFTER_THE_GUIDE = ("council", "stats", "pmr", "la", "player", "quarantine_extractor")
+BUILT_AFTER_THE_GUIDE = ("council", "stats", "pmr", "la", "player", "quarantine_extractor", "news_extractor")
 """The agents the plan built after this guide was written (phase 3: the Council; phase 4: the Statistics Agent; phase 5: ``pmr`` and ``la``; IA-017: the
 Player Agent, which the guide lists as postponed and says was built; IA-060: the quarantined extractor, whose contract the guide lists): the
-registry holds them and the guide still lists them as planned (the Statistics Agent as ``statistics``). What they are is said by the guide of their phase."""
+registry holds them and the guide still lists them as planned (the Statistics Agent as ``statistics``). What they are is said by the guide of their phase.
+IA-555 added the reader of the news (``news_extractor``), which this guide never listed: its own guide (``IA_555_EL_LECTOR_DE_NOTICIAS.md``) says what it is."""
 NAME_IN_THE_GUIDE = {"statistics": "stats"}
 REPLACED_AFTER_THE_GUIDE = ("post_match_reviewer", "learning_analyst")
 """The ids under which the guide lists the two agents of phase 5 as planned: the registry has them as ``pmr`` and ``la`` (``replaces``)."""

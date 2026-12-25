@@ -343,8 +343,11 @@ EVIDENCE_SQL = f"""
 SELECT f.id AS fixture_id, {before_sql("e")} AS status, count(*) AS n
   FROM core.fixtures f
   JOIN ai.evidence e ON (e.fixture_id = f.id OR {team_claims(home="f.home_team_id", away="f.away_team_id", at="%(at)s")})
- WHERE f.id = ANY(%(fixtures)s) AND e.retrieved_at <= %(at)s AND (e.subject_type IS NULL OR %(typed)s) GROUP BY 1, 2
+ WHERE f.id = ANY(%(fixtures)s) AND e.retrieved_at <= %(at)s AND (e.subject_type IS NULL OR %(typed)s)
+   AND NOT (e.attributes ? 'news_type') GROUP BY 1, 2
 """
+"""IA-555: without what the reader of the news wrote (``attributes.news_type``) - the set of the day counts what the decision counts
+(``fbi.intel.decision.EVIDENCE_SQL``), and a piece of news is not on the way to a pick until the owner's seventh axis measures it."""
 
 
 def evidence_counts(conn: psycopg.Connection[Any], fixtures: list[int], *, at: datetime, typed: bool = False) -> dict[int, dict[str, int]]:

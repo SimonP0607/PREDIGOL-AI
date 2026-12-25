@@ -202,6 +202,11 @@ class Row:
     listed: bool = False
     """IA-554: the official matchday list of the match confirms it - the player it says is out is not in a whole list
     (``fbi.ai.news_certainty.NOT_LISTED``)."""
+    news_type: str | None = None
+    """IA-555: the reader of the news wrote it (``fbi.ai.news_reader``) and this is its type - a statement, a change on the bench, a
+    signing. None for everything else. Only the match's own news carry these rows (``_read``)."""
+    level: str | None = None
+    """IA-555: ...and how much it can weigh on the match (``news-level-v1``): alta, media, baja, sin_efecto."""
 
     @property
     def when(self) -> datetime:
@@ -227,7 +232,7 @@ def _row(r: Mapping[str, Any], *, translated: bool = False) -> Row:
                headline_es=_headline(r.get("headline_es")) if translated else None,
                headline_en=_headline(r.get("headline_en")) if translated else None,
                claim_en=claim_text.tidy_en(_text(r.get("claim_en"))) if translated else None,
-               listed=r.get("status_reason") == NOT_LISTED)
+               listed=r.get("status_reason") == NOT_LISTED, news_type=_text(r.get("news_type")), level=_text(r.get("news_level")))
 
 
 def _headline(value: Any) -> str | None:
@@ -249,8 +254,16 @@ def source_name(raw: str) -> str:
     return name[:80] or "?"
 
 
-def relevance_of(kind: str, player: str | None) -> Relevance:
-    """How much the item matters for this match, from what it is about (pure): see the module's docstring."""
+LEVEL_RELEVANCE: Final[dict[str, Relevance]] = {"alta": "high", "media": "medium", "baja": "low", "sin_efecto": "low"}
+"""IA-555: the level of a piece of news (``fbi.ai.news_reader.level``) in the three words the reader's page already has."""
+
+
+def relevance_of(kind: str, player: str | None, level: str | None = None) -> Relevance:
+    """How much the item matters for this match, from what it is about (pure): see the module's docstring. A piece of news the reader
+    of the news wrote says it itself (``level``, IA-555): a coach named three days before the match is not the «medium» of every row
+    about a bench, and a statement about who plays is not the «low» of every other piece of news."""
+    if level in LEVEL_RELEVANCE:
+        return LEVEL_RELEVANCE[level]
     if kind in AVAILABILITY:
         return "high" if player or kind == "lineup" else "medium"
     if kind == "coach":
@@ -322,7 +335,7 @@ def _card(stories: Sequence[Story], status: NewsStatus, teams: Mapping[int, News
     lead = ordered[0].newest
     rows = [r for s in ordered for r in s.chosen]
     published = max((r.published_at for r in rows if r.published_at is not None), default=None)
-    relevance = min((relevance_of(s.newest.kind, s.newest.player) for s in ordered), key=RELEVANCE_ORDER.index)
+    relevance = min((relevance_of(s.newest.kind, s.newest.player, s.newest.level) for s in ordered), key=RELEVANCE_ORDER.index)
     player = next((s.newest.player for s in ordered if s.newest.player), None)
     own = status != "CONTRADICTORY"  # a headline of one side would take that side
     return NewsItem(
@@ -447,6 +460,7 @@ SELECT x.*, tes.headline AS headline_es, ten.headline AS headline_en, ten.claim 
   SELECT e.id, e.fixture_id, e.team_id, e.kind, e.claim, e.source_name, e.source_url, e.source_tier, e.published_at,
          e.retrieved_at, e.last_seen_at, e.story_key, e.status, e.status_reason, e.content_hash,
          e.attributes->>'assertion' AS assertion, e.attributes->>'player_name' AS player, e.attributes->>'result_title' AS title,
+         e.attributes->>'news_type' AS news_type, e.attributes->>'news_level' AS news_level,
          row_number() OVER (PARTITION BY e.fixture_id ORDER BY e.retrieved_at DESC, e.id DESC) AS n
     FROM ai.evidence e
    WHERE e.fixture_id = ANY(%(fixtures)s) AND e.origin = 'web' AND e.retrieved_at <= %(at)s
@@ -574,20 +588,26 @@ def translations_shown() -> bool:
     return narrative_mode() == "on"
 
 
-def _read(conn: Conn, fixtures: Sequence[int], at: datetime) -> dict[int, list[Row]]:
+def _read(conn: Conn, fixtures: Sequence[int], at: datetime, *, news: bool = False) -> dict[int, list[Row]]:
+    """The web's items of each match. ``news`` (IA-555): with what the reader of the news wrote (``Row.news_type``) - the match's own
+    Noticias tab asks for it, by the owner's yes of 25 Dec 2026. Inicio, the feed and the page of the analysis do not, until the web
+    has a place and an order for a statement beside an absence: there a confirmed statement would be told before a probable absence."""
     found: dict[int, list[Row]] = defaultdict(list)
     if not fixtures:
         return found
     translated = translations_shown()
     for r in fetch_all(conn, EVIDENCE_SQL, {"fixtures": list(fixtures), "at": at, "limit": MAX_READ,
                                             "translated": translated, "typed": typed_visible(conn)}):
-        found[int(r["fixture_id"])].append(_row(r, translated=translated))
+        row = _row(r, translated=translated)
+        if news or row.news_type is None:
+            found[int(r["fixture_id"])].append(row)
     return found
 
 
-def stored_items(conn: Conn, fixture_id: int, *, at: datetime) -> list[Row]:
-    """The web's items of one match exactly as its news read them (``EVIDENCE_SQL``): what the owner's diagnosis (IA-019) counts by status."""
-    return _read(conn, [fixture_id], at).get(fixture_id, [])
+def stored_items(conn: Conn, fixture_id: int, *, at: datetime, news: bool = False) -> list[Row]:
+    """The web's items of one match exactly as its news read them (``EVIDENCE_SQL``): what the owner's diagnosis (IA-019) counts by status
+    (``news=True``: the match's tab carries what the reader of the news wrote) and what the page of the analysis cites (without it)."""
+    return _read(conn, [fixture_id], at, news=news).get(fixture_id, [])
 
 
 def match_news(conn: Conn, fixture_id: int, *, at: datetime | None = None) -> Envelope[MatchNews | None]:
@@ -597,7 +617,7 @@ def match_news(conn: Conn, fixture_id: int, *, at: datetime | None = None) -> En
     if not users_may_see():
         return unavailable(None, "The news are not shown to users at the moment.")
     moment = at or now()
-    items = cards(_read(conn, [fixture_id], moment).get(fixture_id, []), _teams(fixture))
+    items = cards(_read(conn, [fixture_id], moment, news=True).get(fixture_id, []), _teams(fixture))
     search = _search(conn, fixture_id, moment)
     if search.searched == "no":
         search = _with_plan(conn, fixture_id, moment, search)
@@ -659,7 +679,7 @@ SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, th.name AS home_name,
  WHERE c.is_tracked AND f.kickoff_at >= %(since)s AND f.kickoff_at < %(until)s
    AND f.status_group IN ('scheduled', 'live')
    AND EXISTS (SELECT 1 FROM ai.evidence e WHERE e.fixture_id = f.id AND e.origin = 'web'
-                  AND (e.subject_type IS NULL OR %(typed)s))
+                  AND (e.subject_type IS NULL OR %(typed)s) AND NOT (e.attributes ? 'news_type'))
  ORDER BY f.kickoff_at, f.id
  LIMIT %(limit)s
 """
