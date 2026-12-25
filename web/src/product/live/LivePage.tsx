@@ -11,6 +11,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Globe2, RadioTower, RefreshCw, Target, Trophy, Users } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { Loading } from "@/components/system/Loading";
 import { usePreviewParam } from "@/lib/auth/AuthProvider";
 import { FacetPicker, SearchBox } from "@/product/matches/Filters";
@@ -221,7 +222,7 @@ export function LivePage() {
               <button
                 type="button"
                 onClick={() => setFilters(NO_FILTERS)}
-                className="tap-y relative inline-flex rounded-md border border-border-strong px-3 py-1.5 text-xs font-medium hover:bg-elevated"
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
               >
                 {t("live.filters.clear")}
               </button>
@@ -239,10 +240,7 @@ export function LivePage() {
             title={emptyReason("no_live_matches")}
             body={t("live.emptyBody")}
             action={
-              <Link
-                to="/matches"
-                className="tap-y relative inline-flex rounded-md border border-border-strong px-3 py-1.5 text-xs font-medium hover:bg-elevated"
-              >
+              <Link to="/matches" className={buttonVariants({ variant: "secondary", size: "sm" })}>
                 {t("live.seeMatches")}
               </Link>
             }

@@ -165,6 +165,20 @@ describe("when the page speaks", () => {
     expect(html).toContain('value="150000"');
   });
 
+  test("its titles go right under the page's own, in every state (UX-470)", async () => {
+    setLocale("es");
+    const states = [
+      view(),
+      view({ available: false, locks: ["terms_draft"], pay: null }),
+      view({ open: request(), requests: [request()] }),
+    ];
+    for (const data of states) {
+      const html = await routed(<PaymentRequestBody state="none" data={data} />);
+      expect(html).toContain("<h2");
+      expect(html).not.toMatch(/<h[13-6]/);
+    }
+  });
+
   test("a member with cover running sees nothing to pay", async () => {
     setLocale("es");
     const html = await routed(<PaymentRequestBody state="active" data={view()} />);
@@ -180,6 +194,9 @@ describe("when the page speaks", () => {
     expect(html).toContain("Pago en verificación");
     expect(html).toContain("un día hábil");
     expect(html).toContain("…4567");
+    // the day it was paid, as every other date and not as the server writes it (UX-470)
+    expect(html).toContain("10 nov 2026");
+    expect(html).not.toContain("2026-11-10");
     expect(html).toContain('data-testid="pay-cancel"');
     expect(html).not.toContain("pay-form");
     expect(html).not.toContain("pay-qr");

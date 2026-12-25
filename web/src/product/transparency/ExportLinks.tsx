@@ -4,6 +4,7 @@
  * the switch is off, and no ROI or total of units is offered: the file is what the page shows, to be checked by whoever wants to.
  */
 import { Download } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { transparencyExportUrl } from "@/lib/api/v1/client";
 import { useTransparencyExportOn } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
@@ -22,7 +23,7 @@ export function ExportLinksView({ preview }: { preview?: "shadow" | undefined })
               href={transparencyExportUrl(kind, preview)}
               download
               data-testid={`transparency-export-${kind}`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border-strong px-3 py-2 text-sm font-medium hover:bg-elevated"
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               <Download aria-hidden className="h-4 w-4" />
               {t(`transparency.export.${kind}`)}

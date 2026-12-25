@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   ShieldOff,
 } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { v1 } from "@/lib/api/v1/client";
 import type { Me } from "@/lib/api/v1/types_auth";
@@ -24,8 +25,6 @@ import { cn } from "@/lib/utils";
 import { fieldVariants } from "@/components/ui/field";
 
 const field = cn(fieldVariants({ size: "sm" }), "mt-1");
-const button =
-  "tap-y relative inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium disabled:opacity-50";
 
 function GuardedForm({
   label,
@@ -92,12 +91,11 @@ function GuardedForm({
         <button
           type="submit"
           disabled={busy || !password || code.replace(/\D/g, "").length !== 6}
-          className={cn(
-            button,
-            danger
-              ? "border-negative/40 text-negative hover:bg-negative-soft"
-              : "border-border-strong hover:bg-elevated",
-          )}
+          className={buttonVariants({
+            variant: danger ? "danger" : "secondary",
+            size: "sm",
+            wrap: true,
+          })}
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {label}
@@ -162,7 +160,7 @@ export function TwoFactorPanel({ user }: { user: Me }) {
           type="button"
           onClick={() => setMode("enroll")}
           data-testid="mfa-enable"
-          className={cn(button, "border-primary/50 text-primary hover:bg-primary/10")}
+          className={buttonVariants({ variant: "primary", size: "sm" })}
         >
           <ShieldCheck aria-hidden className="h-4 w-4" />
           {t("profile.securityPanel.enable")}
@@ -189,7 +187,7 @@ export function TwoFactorPanel({ user }: { user: Me }) {
           <button
             type="submit"
             disabled={!password}
-            className={cn(button, "border-border-strong hover:bg-elevated")}
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             {t("auth.steps.continue")}
           </button>
@@ -211,7 +209,7 @@ export function TwoFactorPanel({ user }: { user: Me }) {
           <button
             type="button"
             onClick={() => setMode("codes")}
-            className={cn(button, "border-border-strong hover:bg-elevated")}
+            className={buttonVariants({ variant: "secondary", size: "sm", wrap: true })}
           >
             <RefreshCw aria-hidden className="h-4 w-4" />
             {t("profile.securityPanel.newCodes")}
@@ -220,7 +218,7 @@ export function TwoFactorPanel({ user }: { user: Me }) {
             <button
               type="button"
               onClick={() => setMode("disable")}
-              className={cn(button, "border-negative/40 text-negative hover:bg-negative-soft")}
+              className={buttonVariants({ variant: "danger", size: "sm" })}
             >
               <ShieldOff aria-hidden className="h-4 w-4" />
               {t("profile.securityPanel.disable")}
@@ -258,7 +256,7 @@ export function TwoFactorPanel({ user }: { user: Me }) {
             setPassword("");
             setPasswordOk(false);
           }}
-          className="text-xs text-muted-foreground hover:text-foreground"
+          className={buttonVariants({ variant: "text", size: "sm" })}
         >
           {t("common.cancel")}
         </button>
@@ -316,7 +314,7 @@ export function SessionsPanel() {
                   type="button"
                   onClick={() => setAsking(s.id)}
                   data-testid={`session-end-${s.id}`}
-                  className="tap-y relative shrink-0 rounded-md border border-border-strong px-2 py-1 text-xs hover:bg-elevated pointer-coarse:px-3 pointer-coarse:py-2"
+                  className={buttonVariants({ variant: "secondary", size: "xs" })}
                 >
                   {t("profile.securityPanel.end")}
                 </button>
@@ -330,7 +328,7 @@ export function SessionsPanel() {
           type="button"
           onClick={() => setAsking("others")}
           data-testid="sessions-end-others"
-          className={cn(button, "border-negative/40 text-negative hover:bg-negative-soft")}
+          className={buttonVariants({ variant: "danger", size: "sm" })}
         >
           <LogOut aria-hidden className="h-4 w-4" />
           {t("profile.securityPanel.endOthers")}

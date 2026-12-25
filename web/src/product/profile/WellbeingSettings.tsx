@@ -99,8 +99,8 @@ function WellbeingForm() {
               }}
               data-testid={`wellbeing-pause-${days}`}
               className={cn(
-                "inline-flex min-h-11 items-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-elevated disabled:opacity-60",
-                asked?.days === days ? "border-primary/60 bg-primary-soft" : "border-border-strong",
+                buttonVariants({ variant: "secondary", size: "sm" }),
+                asked?.days === days && "border-primary/60 bg-primary-soft",
               )}
             >
               {t(paused ? "wellbeing.extend" : "wellbeing.start", { count: days })}
@@ -112,7 +112,7 @@ function WellbeingForm() {
               disabled={busy}
               onClick={() => void save({ pause_days: 0 })}
               data-testid="wellbeing-lift"
-              className="inline-flex min-h-11 items-center rounded-md border border-border-strong px-3 py-2 text-sm font-medium hover:bg-elevated disabled:opacity-60"
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               {t("wellbeing.lift")}
             </button>

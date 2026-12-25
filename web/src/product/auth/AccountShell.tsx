@@ -9,13 +9,14 @@ import { BrandCrest } from "@/components/brand/Brand";
 import { LanguageSwitch } from "@/components/layout/HeaderControls";
 import { Disclaimer } from "@/components/system/Disclaimer";
 import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
 import { fieldVariants } from "@/components/ui/field";
 
 /** 16 px text and 44 px of height: a phone does not zoom in on a field it can focus. */
 export const accountInput = cn(fieldVariants(), "mt-1");
 
-export const accountButton =
-  "flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60";
+/** The one action of these pages: the system's primary button at its large height (sheet 3), as sheets A05 to A07 draw it (UX-471). */
+export const accountButton = buttonVariants({ variant: "primary", size: "lg", block: true });
 
 /**
  * The language switch at the top of the pages before the product (sign-in, account pages, two-step verification).

@@ -29,14 +29,8 @@ import type { Me } from "@/lib/api/v1/types_auth";
 import { LOCALES, t, useI18n, type Locale } from "@/lib/i18n";
 import { t as wellbeingText } from "@/product/wellbeing/wellbeingText";
 import { LOCALE_NAMES } from "@/lib/i18n/catalogs";
-import {
-  detectTimeZone,
-  findTimeZones,
-  formatTime,
-  listTimeZones,
-  zoneAbbrev,
-  zoneName,
-} from "@/lib/time";
+import { detectTimeZone, formatTime, listTimeZones, zoneAbbrev, zoneName } from "@/lib/time";
+import { findTimeZones } from "@/lib/timeZones";
 import { PageTitle, errorMessage } from "@/product/shared/States";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { cn } from "@/lib/utils";
@@ -106,7 +100,7 @@ function TimeZonePicker() {
         <button
           type="button"
           onClick={() => void choose(device)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border-strong px-2.5 py-1.5 text-xs font-medium hover:bg-elevated"
+          className={buttonVariants({ variant: "secondary", size: "xs" })}
         >
           <MapPin aria-hidden className="h-3.5 w-3.5" />
           {t("profile.detect", { zone: device })}
@@ -242,7 +236,7 @@ function PasswordForm() {
         <button
           type="submit"
           disabled={busy || !current || !next}
-          className="tap-y relative inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+          className={buttonVariants({ variant: "primary", size: "sm" })}
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
           {t("profile.changePassword")}

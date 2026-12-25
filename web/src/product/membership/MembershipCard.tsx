@@ -10,19 +10,14 @@ import { t } from "@/lib/i18n";
 import { formatDateYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { ErrorState, SkeletonCards } from "@/product/shared/States";
-import { membershipLine, showsDaysLeft } from "./membership";
+import { membershipLine, priceText, showsDaysLeft } from "./membership";
 import { MembershipDiscounts } from "./MembershipDiscounts";
 import { MembershipPlan } from "./MembershipPlan";
 import { PaymentRequestPanel } from "./PaymentRequestPanel";
 import { RenewOptions } from "./RenewOptions";
 
 function amountOf(p: MyPeriod): string | null {
-  if (!p.amount || !p.currency) return null;
-  const value = Number(p.amount);
-  const number = Number.isFinite(value)
-    ? new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)
-    : p.amount;
-  return `${number} ${p.currency}`;
+  return p.amount && p.currency ? priceText({ amount: p.amount, currency: p.currency }) : null;
 }
 
 export function MembershipCard() {
@@ -72,16 +67,16 @@ export function MembershipCard() {
       <PaymentRequestPanel state={m.state} />
       {m.state !== "none" ? (
         <div className="space-y-2 rounded-md border border-border p-3">
-          <h3 className="text-sm font-semibold">{t("profile.membership.howToRenew")}</h3>
+          <h2 className="text-sm font-semibold">{t("profile.membership.howToRenew")}</h2>
           <p className="text-xs text-muted-foreground">{t("profile.membership.renewHelp")}</p>
           <RenewOptions contact={renew} />
         </div>
       ) : null}
       {periods.length ? (
         <div className="space-y-1.5">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-subtle-foreground">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-subtle-foreground">
             {t("profile.membership.history")}
-          </h3>
+          </h2>
           <ul className="space-y-1 text-xs" data-testid="membership-periods">
             {periods.map((p) => (
               <li key={`${p.kind}-${p.starts_at}`} className="flex flex-wrap gap-x-2">

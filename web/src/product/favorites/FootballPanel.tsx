@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, Loader2, Pencil } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { CompetitionTag, TeamLogo } from "@/components/football/Logos";
 import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
@@ -208,7 +209,7 @@ export function FootballPanel() {
               onClick={() => void save()}
               disabled={busy}
               data-testid="football-save"
-              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+              className={buttonVariants({ variant: "primary" })}
             >
               {busy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
               {t("onboarding.panel.save")}
@@ -220,7 +221,7 @@ export function FootballPanel() {
                 setFailure(false);
               }}
               disabled={busy}
-              className="inline-flex min-h-11 items-center rounded-md border border-border-strong px-4 py-2 text-sm hover:bg-elevated"
+              className={buttonVariants({ variant: "secondary" })}
             >
               {t("onboarding.panel.cancel")}
             </button>
@@ -244,7 +245,7 @@ export function FootballPanel() {
               setSaved(false);
             }}
             data-testid="football-edit"
-            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border-strong px-3 py-2 text-sm font-medium hover:bg-elevated"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             <Pencil aria-hidden className="h-4 w-4" />
             {view.suggested ? t("onboarding.panel.choose") : t("onboarding.panel.edit")}

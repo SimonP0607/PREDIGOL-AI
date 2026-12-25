@@ -8,6 +8,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Clock, Copy, Download, Loader2 } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { v1 } from "@/lib/api/v1/client";
 import type { MembershipState } from "@/lib/api/v1/types_membership";
 import type { MyPaymentRequests, RequestMethod } from "@/lib/api/v1/types_payment_requests";
@@ -18,6 +19,7 @@ import { errorMessage } from "@/product/shared/States";
 import { WhatsappLink } from "@/product/support/WhatsappLink";
 import {
   bogotaDay,
+  dayText,
   dueText,
   emptyForm,
   lastOutcome,
@@ -33,10 +35,8 @@ import {
 import { fieldVariants } from "@/components/ui/field";
 
 const field = fieldVariants();
-const button =
-  "tap-y relative inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold disabled:opacity-50";
-const secondary = `${button} border border-border-strong hover:bg-elevated`;
-const primary = `${button} bg-primary text-primary-foreground hover:opacity-90`;
+const secondary = buttonVariants({ variant: "secondary", size: "sm" });
+const primary = buttonVariants({ variant: "primary" });
 const QR_URL = "/api/v1/me/payment-request/qr";
 
 function Contact({ whatsapp }: { whatsapp: string | null }) {
@@ -59,7 +59,7 @@ function HowToPay({ data }: { data: MyPaymentRequests }) {
   if (!pay) return null;
   return (
     <section className="space-y-3 rounded-md border border-border p-3" data-testid="pay-how">
-      <h4 className="text-sm font-semibold">{t("profile.membership.pay.howTitle")}</h4>
+      <h2 className="text-sm font-semibold">{t("profile.membership.pay.howTitle")}</h2>
       {price ? (
         <p className="text-sm" data-testid="pay-price">
           {t("profile.membership.pay.amountToPay")}{" "}
@@ -163,7 +163,7 @@ export function PayForm({
   const bad = (p: FormProblem) => shown.includes(p);
   return (
     <form onSubmit={submit} className="space-y-3" noValidate data-testid="pay-form">
-      <h4 className="text-sm font-semibold">{t("profile.membership.pay.formTitle")}</h4>
+      <h2 className="text-sm font-semibold">{t("profile.membership.pay.formTitle")}</h2>
       <div className="space-y-1">
         <label htmlFor="pay-amount" className="block text-xs font-medium">
           {t("profile.membership.pay.fieldAmount")}
@@ -341,10 +341,10 @@ function Waiting({
       data-testid="pay-waiting"
       role="status"
     >
-      <h4 className="flex items-center gap-2 text-sm font-semibold text-gold-strong">
+      <h2 className="flex items-center gap-2 text-sm font-semibold text-gold-strong">
         <Clock aria-hidden className="h-4 w-4" />
         {t("profile.membership.pay.waitingTitle")}
-      </h4>
+      </h2>
       <p className="text-sm">{t("profile.membership.pay.waitingBody", { date: dueText(open) })}</p>
       <dl className="grid gap-x-3 gap-y-1 text-xs sm:grid-cols-2">
         <div>
@@ -353,7 +353,7 @@ function Waiting({
         </div>
         <div>
           <dt className="text-muted-foreground">{t("profile.membership.pay.sentDate")}</dt>
-          <dd className="numeric font-medium">{open.declared_paid_on}</dd>
+          <dd className="numeric font-medium">{dayText(open.declared_paid_on)}</dd>
         </div>
         <div>
           <dt className="text-muted-foreground">{t("profile.membership.pay.sentMethod")}</dt>
@@ -444,7 +444,7 @@ export function PaymentRequestBody({
   if (!data.available) {
     return (
       <section className="space-y-2 rounded-md border border-border p-3" data-testid="pay-closed">
-        <h4 className="text-sm font-semibold">{t("profile.membership.pay.closedTitle")}</h4>
+        <h2 className="text-sm font-semibold">{t("profile.membership.pay.closedTitle")}</h2>
         <p className="text-xs text-muted-foreground">{t("profile.membership.pay.closedBody")}</p>
         <Contact whatsapp={data.whatsapp} />
       </section>

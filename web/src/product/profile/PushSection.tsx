@@ -14,6 +14,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { BellRing, Loader2, Send, Smartphone } from "lucide-react";
 import { toast } from "sonner";
+import { buttonVariants } from "@/components/ui/button";
 import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { PushCategory, PushDevice, PushState } from "@/lib/api/v1/types_push";
@@ -53,9 +54,6 @@ function Switch({ on }: { on: boolean }) {
     </span>
   );
 }
-
-const BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
 
 export function PushSectionView({
   state,
@@ -120,10 +118,7 @@ export function PushSectionView({
             onClick={onEnable}
             disabled={busy !== null}
             data-testid="push-enable"
-            className={cn(
-              BUTTON,
-              "border-primary/45 bg-primary text-primary-foreground hover:bg-primary/90",
-            )}
+            className={buttonVariants({ variant: "primary", size: "sm" })}
           >
             {busy === "enable" ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
             {t("push.profile.enable")}
@@ -135,7 +130,7 @@ export function PushSectionView({
             onClick={onDisable}
             disabled={busy !== null}
             data-testid="push-disable"
-            className={cn(BUTTON, "border-border-strong hover:bg-elevated")}
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             {busy === "disable" ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
             {t("push.profile.disable")}
@@ -222,7 +217,7 @@ export function PushSectionView({
                   disabled={busy !== null}
                   aria-label={t("push.profile.removeLabel", { device: name })}
                   data-testid="push-device-remove"
-                  className={cn(BUTTON, "shrink-0 border-border-strong px-3 hover:bg-elevated")}
+                  className={buttonVariants({ variant: "secondary", size: "sm" })}
                 >
                   {busy === `device:${d.id}` ? (
                     <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
@@ -242,7 +237,7 @@ export function PushSectionView({
             onClick={onTest}
             disabled={busy !== null}
             data-testid="push-test"
-            className={cn(BUTTON, "border-border-strong hover:bg-elevated")}
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             {busy === "test" ? (
               <Loader2 aria-hidden className="h-4 w-4 animate-spin" />

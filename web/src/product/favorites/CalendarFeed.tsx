@@ -110,7 +110,7 @@ export function CalendarFeedCard({
                     type="button"
                     disabled={busy}
                     data-testid={`calendar-feed-${what}`}
-                    className="inline-flex min-h-11 items-center rounded-md border border-border-strong px-3 py-2 text-sm font-medium hover:bg-elevated disabled:opacity-60"
+                    className={buttonVariants({ variant: "secondary", size: "sm" })}
                   >
                     {t(`calendarfeed.${what}`)}
                   </button>

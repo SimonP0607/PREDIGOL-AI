@@ -6,6 +6,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { FileText, History } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { Loading } from "@/components/system/Loading";
 import { v1 } from "@/lib/api/v1/client";
 import type { LegalDocumentName } from "@/lib/api/v1/types_customer";
@@ -150,7 +151,7 @@ export function LegalPage({ document }: { document: LegalDocumentName }) {
             <li key={o}>
               <a
                 href={legalPath(o)}
-                className="tap-y relative inline-flex rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-elevated"
+                className={buttonVariants({ variant: "secondary", size: "sm", wrap: true })}
               >
                 {t(`legal.doc.${o}`)}
               </a>
