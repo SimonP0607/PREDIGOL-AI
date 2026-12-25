@@ -25,7 +25,11 @@ const WIDTHS: ReadonlyArray<readonly [number, number]> = [
 ];
 
 async function measure(page: Page, info: TestInfo, path: string, width: number): Promise<void> {
-  const result = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  // an e-mail's preview is a frame with no scripts: axe cannot run in there, and waits for it until the test runs out of time
+  const result = await new AxeBuilder({ page })
+    .exclude('iframe[sandbox=""]')
+    .withTags(TAGS)
+    .analyze();
   const byImpact: Record<string, number> = { critical: 0, serious: 0, moderate: 0, minor: 0 };
   for (const v of result.violations)
     byImpact[v.impact ?? "minor"] = (byImpact[v.impact ?? "minor"] ?? 0) + 1;

@@ -31,6 +31,7 @@ import {
   assertClean,
   getJson,
   keepHomeWin,
+  quietGuides,
   sendJson,
   settle,
   tapMyPicks,
@@ -276,7 +277,7 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
         await consolePage.getByTestId("invite-user").click();
         const form = consolePage.getByTestId("invite-form");
         await form.getByTestId("invite-email").fill(email);
-        await form.getByTestId("invite-alias").fill("Invitada QA");
+        await form.getByTestId("invite-alias").fill(`Invitada QA ${Date.now() % 1e6}`);
         await form.getByTestId("invite-language").selectOption("es");
         await form.getByTestId("invite-timezone").selectOption("America/Bogota");
         await form.getByTestId("invite-submit").click();
@@ -382,10 +383,18 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
     });
 
     await test.step("5 · Inicio: «Hoy en tus ligas» con partidos reales y, si no hay picks, su motivo", async () => {
+      // the welcome tour comes up over Inicio on the first visit (where the guides are on): the reader skips it. The other
+      // pages' guides have their own tests, so this account has seen them
+      const me = await getJson<{ guides_on?: boolean }>(page.request, "/api/v1/auth/me");
+      if (me.body.guides_on) {
+        await page.getByTestId("guide-skip").click();
+        await expect(page.getByTestId("guide-card")).toHaveCount(0);
+        await quietGuides(page.request);
+        await page.reload();
+        note("the welcome tour, skipped");
+      }
       const block = page.getByTestId("home-today");
-      // by its text: the welcome tour comes up over Inicio on the first visit, and the page behind it is out of the
-      // accessibility tree
-      await expect(block.locator("h2")).toHaveText(t.home.today.titleMine);
+      await expect(block.getByRole("heading", { name: t.home.today.titleMine })).toBeVisible();
       await expect(block.getByTestId("mine-chips")).toContainText(team.name);
       await expect(block.getByTestId("today-row").first()).toBeVisible();
       await expect(block.getByTestId("today-why").first()).toBeVisible();
@@ -406,9 +415,14 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
         .first()
         .click();
       await expect(page).toHaveURL(new RegExp(`/matches/${team.fixture}`));
-      // before kick-off: six sections (Postpartido once it is over)
-      await expect(page.getByRole("tab")).toHaveText(SIX_TABS.map((key) => t.match.tabs[key]));
-      for (const key of SIX_TABS) {
+      // before kick-off: six sections (Postpartido once it is over), less the ones its competition has nothing for (PM-14-02)
+      await expect(page.getByRole("tab").first()).toBeVisible();
+      await settle(page);
+      const names = await page.getByRole("tab").allInnerTexts();
+      const shown = SIX_TABS.filter((key) => names.some((n) => n.includes(t.match.tabs[key])));
+      await expect(page.getByRole("tab")).toHaveText(shown.map((key) => t.match.tabs[key]));
+      expect(shown).toEqual(expect.arrayContaining(["summary", "stats", "news"]));
+      for (const key of shown) {
         const tab = page.getByRole("tab", { name: t.match.tabs[key] });
         await tab.click();
         await expect(tab).toHaveAttribute("aria-selected", "true");
@@ -422,8 +436,15 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
         await expect(cards.first().getByTestId("news-status")).toBeVisible();
         note(`Noticias: ${await cards.count()} cards`);
       } else {
-        await expect(page.getByTestId("news-empty")).toHaveText(t.match.news.empty);
-        note("Noticias: the exact sentence without coverage");
+        // not searched yet, searched with nothing found, out of the day's coverage: each has its sentence
+        const said = (await page.getByTestId("news-empty").innerText()).trim();
+        const { empty, emptyNotSearched, emptySearched, plan } = t.match.news;
+        const sentences = [empty, emptyNotSearched, emptySearched, ...Object.values(plan)];
+        expect(
+          sentences.some((s) => said.startsWith(s.split("{")[0] ?? s)),
+          `«${said}» is one of the page's sentences`,
+        ).toBe(true);
+        note(`Noticias: «${said}»`);
       }
       await assertClean(page, w);
       await page.getByTestId("tab-home").click();

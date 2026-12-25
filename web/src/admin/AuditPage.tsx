@@ -3,12 +3,12 @@ import { useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { live } from "@/lib/api/v1/queries";
-import { t, translateOr } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { dayBounds, formatDateTime, formatRelative, todayKey } from "@/lib/time";
 import { Segmented } from "@/components/ui/segmented";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 import { cn } from "@/lib/utils";
-import { detailText } from "./auditDetail";
+import { actionLabel, detailText } from "./auditDetail";
 
 /** The kinds the console always lists; the trail adds every other kind it holds (plan UX, B10). */
 const KNOWN_ACTIONS = [
@@ -36,11 +36,6 @@ const KNOWN_ACTIONS = [
   "preferences.updated",
   "admin.write",
 ];
-
-/** Catalog keys cannot contain dots (they are paths): "user.role_changed" -> "user_role_changed". */
-function actionLabel(action: string): string {
-  return translateOr(`admin.audit.actions.${action.replace(/\./g, "_")}`, action);
-}
 
 const TONE: Record<string, string> = {
   "login.failed": "text-negative",

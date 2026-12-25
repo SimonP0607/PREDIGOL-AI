@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { afterAll, describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
-import { detailText } from "./auditDetail";
+import { actionLabel, detailText } from "./auditDetail";
 
 describe("audit detail", () => {
   afterAll(() => setLocale("es"));
@@ -13,6 +13,12 @@ describe("audit detail", () => {
       "antes: SUPER_ADMIN · ahora: USER",
     );
     expect(detailText({ reason: "unknown_email" })).toBe("motivo: email desconocido");
+  });
+
+  test("an action by its name, never by its code", () => {
+    setLocale("es");
+    expect(actionLabel("admin.write")).toBe("Acción en la consola de administración");
+    expect(actionLabel("user.role_changed")).toBe("Cambio de rol");
   });
 
   test("English, and unknown keys or values shown as they came", () => {

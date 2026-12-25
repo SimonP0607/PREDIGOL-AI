@@ -5,6 +5,9 @@
  * reach. The bases of every dialog (Dialog and AlertDialog) now stop at the visible height, minus the safe areas of an
  * installed iPhone app, and scroll inside. Radix draws a dialog in a portal, which a server render leaves empty, so this
  * reads the class the base gives; the measured check is in the plan's record.
+ *
+ * And its veil closes in its own time (UX-485). Radix takes each out of the page when its own animation ends: while the veil
+ * closed sooner, a dialog cancelled and asked for again at once came back under a new veil, with nothing left to tap.
  */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -24,6 +27,19 @@ describe("dialog bases", () => {
       );
       expect(src).toContain("overflow-y-auto");
       expect(src).not.toMatch(/grid w-full max-w-lg/);
+    });
+  }
+
+  for (const [file, panel] of [
+    ["dialog.tsx", /"fixed left-\[50%\][^"]* duration-(\d+) /],
+    ["alert-dialog.tsx", /"fixed left-\[50%\][^"]* duration-(\d+) /],
+    ["sheet.tsx", /"fixed z-50 gap-4[^"]* data-\[state=closed\]:duration-(\d+) /],
+  ] as const) {
+    test(`${file}: the veil and the panel close in the same time`, () => {
+      const src = base(file);
+      const veil = /"fixed inset-0 z-50 [^"]*data-\[state=closed\]:duration-(\d+) /.exec(src)?.[1];
+      expect(veil).toBeDefined();
+      expect(veil).toBe(panel.exec(src)?.[1]);
     });
   }
 });

@@ -3,7 +3,15 @@
  * during and after the match: UX-275), Análisis PrediGol (the chronicle before, the reading kept apart during, what happened
  * and the forecast against the result after), Estadísticas, Mercados, Alineaciones and Noticias. SUPER_ADMIN also gets "Avanzado / Auditoría", the research view.
  */
-import { lazy, Suspense, useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { Link, useParams, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, SearchX, ShieldCheck } from "lucide-react";
@@ -25,7 +33,7 @@ import { ReportWrongData } from "@/product/support/ReportWrongData";
 import { liveSnapshot, matchPhase, shownScore } from "./model";
 import { SummaryTab } from "./SummaryTab";
 import { useNews } from "@/product/news/useNews";
-import { useMatchAvailability } from "./stats/coverage";
+import { useAvailabilityPending, useMatchAvailability } from "./stats/coverage";
 import { useHasChronicle } from "@/product/reading/useReading";
 import { sectionsFor, tabsFor, tabsForCoverage, useMatchTab, withoutForecast } from "./useMatchTab";
 import { originOf, track } from "@/lib/track";
@@ -36,6 +44,9 @@ import { BACK_LINK } from "@/components/layout/nav";
 
 // the research view of the match, for the admin alone: a reader does not download it (UX-349)
 const AdvancedTab = lazy(() => import("./AdvancedTab").then((m) => ({ default: m.AdvancedTab })));
+
+/** How long the bar of sections waits to know which ones the match has: past it, the six are shown. */
+const TABS_WAIT_MS = 1_000;
 
 /** What a section shows while its code comes, the first time it is opened. */
 function SectionSkeleton() {
@@ -265,7 +276,6 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
     enabled: valid,
     refetchInterval: (q) => (q.state.data?.data.match.status_group === "finished" ? false : 60_000),
   });
-  useGuideScreen("match", { ready: valid && !view.isPending });
   const named = view.data?.data.match;
   useNamedTab(named && `${named.home.name} – ${named.away.name}`);
   const center = useQuery({
@@ -293,8 +303,25 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
   // a match without PrediGol's forecast keeps Análisis when it has its chronicle: it is read whole there (UX-459)
   const chronicle = useHasChronicle(fixtureId, valid && coverage && withoutForecast(availability));
   const tabs = coverage
-    ? tabsForCoverage(availability, { pricesShown, noPrices, played, chronicle })
+    ? tabsForCoverage(availability, {
+        pricesShown,
+        noPrices,
+        played,
+        chronicle: chronicle === true,
+      })
     : tabsFor(noPrices);
+  // Which sections the match has is known when C-16 answers (and the chronicle, where it decides): the bar keeps its place
+  // without names until then, a second at most, so none changes place under a finger (UX-485)
+  const availabilityPending = useAvailabilityPending(fixtureId);
+  const [waited, setWaited] = useState<string | null>(null);
+  useEffect(() => {
+    const id = window.setTimeout(() => setWaited(fixtureId), TABS_WAIT_MS);
+    return () => window.clearTimeout(id);
+  }, [fixtureId]);
+  const undecided =
+    coverage && waited !== fixtureId && (availabilityPending || chronicle === undefined);
+  // the guide rests on that bar: it comes up once its names are there
+  useGuideScreen("match", { ready: valid && !view.isPending && !undecided });
   const [tab, setTab] = useMatchTab(fixtureId, sectionsFor(auth.showAdmin, tabs), knownPhase);
   // the section a link opens on comes with the match's data, not after it
   useEffect(() => bringAhead(SECTIONS[tab]), [tab]);
@@ -393,13 +420,17 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
       </div>
       <MatchHeader ctx={ctx} />
       <div id="match-tabs-anchor" aria-hidden className="mb-0" />
-      <TabBar
-        fixtureId={fixtureId}
-        tabs={tabs}
-        active={tab}
-        onSelect={openSection}
-        live={phase === "live"}
-      />
+      {undecided ? (
+        <SkeletonBlock className="h-11 w-full" />
+      ) : (
+        <TabBar
+          fixtureId={fixtureId}
+          tabs={tabs}
+          active={tab}
+          onSelect={openSection}
+          live={phase === "live"}
+        />
+      )}
       <div
         {...(advanced
           ? { role: "region", "aria-label": t("match.tabs.advanced") }
