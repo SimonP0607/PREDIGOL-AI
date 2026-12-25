@@ -423,7 +423,7 @@
    "sin_pruebas": 14
   },
   "evidence": {
-   "archivos": 213,
+   "archivos": 214,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/ia_baseline.sql",
@@ -581,7 +581,7 @@
    },
    "por_clase": {
     "módulo": 92,
-    "prueba": 91,
+    "prueba": 92,
     "ruta": 19,
     "script": 6,
     "trabajo": 4,

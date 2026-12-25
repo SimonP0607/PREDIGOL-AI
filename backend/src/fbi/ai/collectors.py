@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -30,7 +30,7 @@ import psycopg
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from fbi.ai import cache, claim_text, fact_writer, gates, source_policy
+from fbi.ai import cache, claim_text, fact_writer, gates, source_policy, web_players
 from fbi.ai.absences import absences_as_of, checked_at_as_of
 from fbi.ai.budget_v3 import EXA_RESERVE, exa_budget
 from fbi.ai.config import AiSettings
@@ -106,6 +106,12 @@ class Collected:
     ``FBI_AI_EXTRACTOR`` is ``shadow`` or ``quarantine``; empty with ``v1``."""
     dropped_items: int = 0
     """IA-269: items of the extraction answer dropped one by one (outside the schema, or beyond ``MAX_ITEMS``); the others were kept."""
+    identified: int = 0
+    """IA-553: facts whose player the two squads of the match tell (``fbi.ai.web_players``): his id stays beside the fact
+    (``attributes.squad_player_id``)."""
+    moved: int = 0
+    """IA-553: ...and, of those, the ones stored under the OTHER team than the one the extractor wrote - a player of the other squad only,
+    in a sentence that does not name the team it was written under (``attributes.side_as_written`` keeps what was written)."""
     tidied: int = 0
     """IA-552: sentences the server stored without the number of a search result («Según R4, ...») or without what the page «does not
     say» (``fbi.ai.claim_text``); what the extractor wrote stays beside each one (``attributes.claim_as_written``)."""
@@ -218,6 +224,21 @@ def parse_items(data: Any) -> tuple[list[ExtractedItem], int] | None:
             continue
         kept.append(item)
     return kept, dropped
+
+
+def _teams(f: Mapping[str, Any]) -> tuple[tuple[int, str], tuple[int, str]]:
+    return (int(f["home_team_id"]), str(f["home_name"])), (int(f["away_team_id"]), str(f["away_name"]))
+
+
+def _squads(conn: psycopg.Connection[Any], f: Mapping[str, Any]) -> web_players.Squads:
+    """IA-553: the two squads of the match - or none, when they cannot be read: the pass goes on and every fact stays as it was written
+    (a savepoint: a failure here is undone and nothing else of the pass is lost)."""
+    home, away = _teams(f)
+    try:
+        with conn.transaction():
+            return web_players.load(conn, home=home, away=away, competition=f.get("competition"))
+    except psycopg.Error:
+        return web_players.squads(home, away, [])
 
 
 def said(claim: str, *, own: str) -> tuple[str, str | None]:
@@ -622,26 +643,33 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
         return out
     items, out.dropped_items = parsed
     schema_on = fact_writer.web_mode() == "on"  # RP-4.1 (IA-241): what v1 reads from the web under the one schema, by its own switch
+    asks = any(i.player and i.kind in web_players.ABOUT_A_PLAYER for i in items)
+    known = _squads(conn, f) if asks else web_players.squads(*_teams(f), [])
     for item in items:
         r = numbered.get(item.result_id)
         if r is None or item.side not in ("home", "away") or item.kind not in (
                 "injury", "suspension", "doubtful", "lineup", "coach", "news") \
                 or item.assertion not in ("out", "doubtful", "available", "starts", "info"):
             continue  # an item pointing at no result we gave, or outside the schema's words: refused
-        team_id = f["home_team_id"] if item.side == "home" else f["away_team_id"]
+        placed = web_players.place(item.player if item.kind in web_players.ABOUT_A_PLAYER else None, item.claim, side=item.side,
+                                   known=known)  # IA-553: who the player is, and so whose fact it is
+        out.identified += int(placed.how in web_players.TOLD)
+        out.moved += int(placed.moved)
         published = _parse_ts(r.published_at) or _parse_ts(item.published_at)
         who = normalize_name(item.player) or "team"
         claim, as_written = said(item.claim, own=item.result_id)
         out.tidied += int(as_written is not None)
         ev = EvidenceIn(
-            fixture_id=fixture_id, team_id=team_id, kind=item.kind, claim=claim, origin="web",
+            fixture_id=fixture_id, team_id=placed.team_id, kind=item.kind, claim=claim, origin="web",
             source_name=r.publisher, retrieved_at=at, source_url=r.url, published_at=published,
-            story_key=f"web:{fixture_id}:{item.side}:{who}:{item.kind}:{item.assertion}",
+            story_key=f"web:{fixture_id}:{placed.side}:{who}:{item.kind}:{item.assertion}",
             assertion=item.assertion,  # type: ignore[arg-type]
             event_at=f["kickoff_at"], confidence=0.5, relevance=0.6,
             attributes={"player_name": item.player, "result_title": r.title[:200], "extract_version": EXTRACT_VERSION,
-                        "query_bucket": bucket} | ({} if as_written is None else {"claim_as_written": as_written}))
-        ev, how = fact_writer.apply(conn, ev, side=item.side, fresh_until=f["kickoff_at"], enabled=schema_on, dated_by_answer=False)
+                        "query_bucket": bucket} | ({} if as_written is None else {"claim_as_written": as_written})
+            | ({"squad_player_id": placed.player_id} if placed.how in web_players.TOLD else {})
+            | ({"side_as_written": item.side} if placed.moved else {}))
+        ev, how = fact_writer.apply(conn, ev, side=placed.side, fresh_until=f["kickoff_at"], enabled=schema_on, dated_by_answer=False)
         out.fact_schema[how] = out.fact_schema.get(how, 0) + 1
         _, created = store(conn, ev, at=at)
         out.created += int(created)

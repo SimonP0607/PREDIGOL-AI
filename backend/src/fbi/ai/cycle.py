@@ -907,6 +907,10 @@ def _pass(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepo
             counts["web_read"] += got.read
             if got.tidied:  # IA-552: sentences stored without a search result's number or what the page «does not say»
                 counts["web_tidied"] += got.tidied
+            if got.identified:  # IA-553: facts whose player the two squads tell, and the ones stored under his team instead of the written one
+                counts["web_identified"] += got.identified
+            if got.moved:
+                counts["web_moved"] += got.moved
             if got.press:
                 counts["web_press"] = 1
             for how, n in got.fact_schema.items():  # RP-4.1 (IA-241): how the web facts were written; nothing is added while its switch is off

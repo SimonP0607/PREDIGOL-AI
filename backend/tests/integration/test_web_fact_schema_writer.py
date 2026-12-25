@@ -29,7 +29,7 @@ from fbi.analyst.search import SearchResult
 from . import test_ai_research_requests as requests_world
 from .conftest import Seed, _dsn
 from .test_ai_decision_layer import Savepoints, brief_reply, review_reply
-from .test_ai_research_entities import AT, MODEL, Web, World, build, page
+from .test_ai_research_entities import AT, MODEL, STRIKER, Web, World, build, page
 from .test_daily_records import AT as DAY
 from .test_daily_records import World as DayWorld
 
@@ -97,7 +97,8 @@ def test_off_the_web_is_written_exactly_as_it_always_was(world: World, monkeypat
     plain = EvidenceIn(
         fixture_id=world.a, team_id=world.alfa, kind="injury", claim=OUT["claim"], origin="web", source_name="www.elespectador.com", retrieved_at=AT,
         source_url=DATED.url, published_at=AT - 5 * H, story_key=f"web:{world.a}:home:delantero uno:injury:out", assertion="out",
-        attributes={"player_name": "Delantero Uno", "result_title": DATED.title, "extract_version": EXTRACT_VERSION, "query_bucket": "early"})
+        attributes={"player_name": "Delantero Uno", "result_title": DATED.title, "extract_version": EXTRACT_VERSION, "query_bucket": "early",
+                    "squad_player_id": STRIKER})  # IA-553: who the player is, by the squad of his team - with the switch off or on
     mine = next(r for r in got if r["source_url"] == DATED.url)
     assert (mine["story_key"], mine["content_hash"]) == (plain.story_key, plain.content_hash()), "the hash of before: no part of the schema in it"
 
