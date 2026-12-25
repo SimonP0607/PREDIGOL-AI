@@ -40,7 +40,7 @@ const FIVE = new Set<string>(MARKETS);
 /** One bookmaker's price of a selection, in the «Ver todas las casas» table. */
 export interface BookPrice {
   odds: string;
-  /** In force at least since then (the catalogue); null where it is not known. */
+  /** When it was last read (the catalogue); null where it is not known. */
   since: string | null;
   /** The first price we saw from this bookmaker (the five markets only): the arrow beside the price. */
   firstSeen: string | null;
@@ -254,7 +254,11 @@ export function featuredBoards(
 
 // ── the catalogue ──────────────────────────────────────────────────────────────────────────────
 
-function catalogPrice(market: MarketCatalogMarket, s: MarketCatalogSelection): BestPrice {
+function catalogPrice(
+  market: MarketCatalogMarket,
+  s: MarketCatalogSelection,
+  read: string | null,
+): BestPrice {
   return {
     market: market.market_key ?? market.key,
     selection: s.selection,
@@ -262,11 +266,14 @@ function catalogPrice(market: MarketCatalogMarket, s: MarketCatalogSelection): B
     odds: s.best_odds,
     bookmaker: s.bookmaker,
     books: s.bookmakers,
-    capturedAt: s.captured_at,
+    capturedAt: later(s.captured_at, read) ?? s.captured_at,
   };
 }
 
-function catalogBooks(cells: ReadonlyArray<MarketCatalogSelection | null>): BookLine[] {
+function catalogBooks(
+  cells: ReadonlyArray<MarketCatalogSelection | null>,
+  read: string | null,
+): BookLine[] {
   const names = new Map<string, BookLine>();
   cells.forEach((s, i) => {
     const top = toNumber(s?.best_odds) ?? 0;
@@ -278,7 +285,7 @@ function catalogBooks(cells: ReadonlyArray<MarketCatalogSelection | null>): Book
       const odds = toNumber(b.odds) ?? 0;
       row.cells[i] = {
         odds: b.odds,
-        since: b.captured_at,
+        since: later(b.captured_at, read),
         firstSeen: null,
         best: odds > 0 && same(odds, top),
       };
@@ -290,9 +297,15 @@ function catalogBooks(cells: ReadonlyArray<MarketCatalogSelection | null>): Book
 
 /**
  * A catalogue market as shown: its selections in the API's order as columns, one row per line (a handicap's away side on
- * its home line's row), the most balanced line first in view. The five settled markets keep their parlay key.
+ * its home line's row), the most balanced line first in view. The five settled markets keep their parlay key. `read` is when the
+ * catalogue was last read, its `checked_at`: the hour of every price (UX-501). A price's own `captured_at` is since when that answer has
+ * been the answer - hours before, while nobody moves -, and told as its hour it calls old a price we have just asked again.
  */
-export function catalogView(m: MarketCatalogMarket, sides: Sides): MarketView {
+export function catalogView(
+  m: MarketCatalogMarket,
+  sides: Sides,
+  read: string | null = null,
+): MarketView {
   const lines = !m.has_line ? null : m.kind === "asian_handicap" ? "ah" : "ou";
   const order: string[] = [];
   for (const s of m.selections) if (!order.includes(s.selection)) order.push(s.selection);
@@ -310,8 +323,8 @@ export function catalogView(m: MarketCatalogMarket, sides: Sides): MarketView {
     .map(([line, cells]) => ({
       key: `${m.key}|${line}`,
       line: lines === null ? null : line,
-      cells: cells.map((s) => (s ? catalogPrice(m, s) : null)),
-      books: catalogBooks(cells),
+      cells: cells.map((s) => (s ? catalogPrice(m, s, read) : null)),
+      books: catalogBooks(cells, read),
       houses: cells.map((s) => (s ? housesOf(s.books) : null)),
     }));
   const parlay = m.market_key && FIVE.has(m.market_key) ? m.market_key : null;

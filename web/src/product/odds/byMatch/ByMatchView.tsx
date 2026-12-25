@@ -26,7 +26,7 @@ import { ParlayToggle } from "../ParlayPrice";
 import { useParlayLeg } from "../useParlayLeg";
 import { StatusBar } from "../explorer/Status";
 import { blockText, explorerLeg, priceBlock } from "../explorer/legs";
-import { rowFreshness } from "../explorer/rows";
+import { rowFreshness, rowReadAt } from "../explorer/rows";
 import { priceDescription, selectionLabel } from "../explorer/selections";
 import type { BoardQuery, DayKey, ExplorerData, OddsSelectionPrice } from "../explorer/model";
 import { DayTabs, dayLabel, nextDayWithPrices } from "../explorer/DayTabs";
@@ -512,7 +512,7 @@ function matchName(line: MatchLine): string {
 }
 
 function StaleChip({ line, now }: { line: MatchLine; now: number }) {
-  const cell = Object.values(line.cells).find((c) => c && c.row.captured_at === line.captured_at);
+  const cell = Object.values(line.cells).find((c) => c && rowReadAt(c.row) === line.readAt);
   const fresh = cell ? rowFreshness(cell.row, now) : null;
   if (!fresh || !line.stale) return null;
   return (
@@ -522,7 +522,7 @@ function StaleChip({ line, now }: { line: MatchLine; now: number }) {
       className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-warning/40 bg-warning-soft px-2 py-0.5 text-micro font-semibold text-warning"
     >
       <Clock aria-hidden className="h-3 w-3" />
-      {formatRelative(line.captured_at, now)}
+      {formatRelative(line.readAt, now)}
     </span>
   );
 }

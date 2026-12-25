@@ -1,8 +1,9 @@
 """The price of a pick now, beside the price it was taken at (plan CUOTAS, phase 6).
 
 A pick of the day carries the price frozen when it entered the set; a pick a reader saved carries the price they counted
-(their own, else the one we showed). This module reads the newest consensus price of the same selection, so a screen can say
-«tomada a 2,30 · ahora 2,15 (-6,5 %)» with the hour of the second one.
+(their own, else the one we showed). This module reads the newest best price of the same selection - the consensus of the last
+capture or, when it was read after it, the book of current prices that Cuotas shows (``fbi.market.core_now``, UX-501) - so a screen
+can say «tomada a 2,30 · ahora 2,15 (-6,5 %)» with the hour of the second one.
 
 It is a MOVE of the price, never a verdict: no probability, no value, no edge, no state is read or written, and a pick's
 status never depends on it. Only a match still to be played has a price now; a started or finished one is the record as it
@@ -21,6 +22,7 @@ from typing import Final, Literal
 from fbi.api.contracts.records import PriceNow
 from fbi.api.repositories import Conn, fetch_all
 from fbi.core import match_state
+from fbi.market.core_now import best_now
 from fbi.parlays.engine import GateConfig
 
 FRESH: Final = timedelta(hours=1)
@@ -64,7 +66,7 @@ def change(taken: Decimal, now: Decimal) -> Decimal:
 
 def read(conn: Conn, asked: Mapping[int, tuple[Key, Decimal | None]], *, at: datetime) -> dict[int, PriceNow]:
     """The price now of each asked selection: ``asked`` maps a caller's index to (selection, the price taken). Missing from the
-    answer: no consensus price in the look-back. ``change`` is null while no price was taken."""
+    answer: no price in the look-back. ``change`` is null while no price was taken."""
     if not asked:
         return {}
     order = list(asked)
@@ -72,11 +74,15 @@ def read(conn: Conn, asked: Mapping[int, tuple[Key, Decimal | None]], *, at: dat
     rows = fetch_all(conn, PRICE_NOW_SQL, {
         "fixtures": [k[0] for k in keys], "markets": [k[1] for k in keys], "selections": [k[2] for k in keys],
         "lines": [k[3] for k in keys], "at": at, "since": at - LOOKBACK})
+    newest = {order[int(r["n"]) - 1]: (Decimal(r["best_odds"]), r["as_of"]) for r in rows}
+    book = best_now(conn, {(k[0], k[1]) for k in keys})
+    for index, key in zip(order, keys, strict=True):
+        shown = book.get(key)
+        if shown is not None and shown.read_at <= at and (index not in newest or shown.read_at > newest[index][1]):
+            newest[index] = (shown.odds, shown.read_at)
     out: dict[int, PriceNow] = {}
-    for r in rows:
-        index = order[int(r["n"]) - 1]
+    for index, (odds, as_of) in newest.items():
         taken = asked[index][1]
-        odds = Decimal(r["best_odds"])
-        out[index] = PriceNow(odds=odds, as_of=r["as_of"], freshness=freshness(r["as_of"], at),
+        out[index] = PriceNow(odds=odds, as_of=as_of, freshness=freshness(as_of, at),
                               change=None if taken is None else change(Decimal(taken), odds))
     return out

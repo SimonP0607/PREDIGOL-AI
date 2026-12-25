@@ -106,11 +106,23 @@ SELECT p.id, p.status, p.p_calibrated, p.p_calibrated_lo, p.ev, m.name AS model
 
 
 def _snapshot(conn: psycopg.Connection[Any], *, fixture_id: int, market_key: str, selection: str, line: Decimal,
-              at: datetime) -> dict[str, Any] | None:
+              at: datetime, measured: bool = False) -> dict[str, Any] | None:
+    """The best price of a selection of the five as the reader's screens show it (UX-501): the newest of the capture's consensus and the book
+    of current prices (``fbi.market.core_now``), which Cuotas and Mercados read. ``measured``: the caller also reads the fair
+    probability, so a book without one (fewer than three houses) leaves both to the consensus: a price and a probability of two
+    different hours would invent a value."""
+    from fbi.market.core_now import best_now
+
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(PRICE_SQL, {"fixture": fixture_id, "market": market_key, "selection": selection, "line": line,
                                 "at": at, "since": at - SNAPSHOT_LOOKBACK})
-        return cur.fetchone()
+        kept = cur.fetchone()
+    now_ = best_now(conn, [(fixture_id, market_key)]).get((fixture_id, market_key, selection, line))
+    if now_ is None or now_.read_at > at or (kept is not None and (
+            kept["as_of"] >= now_.read_at or (measured and now_.p_fair is None))):
+        return kept
+    return {"best_odds": now_.odds, "bookmaker": now_.bookmaker, "as_of": now_.read_at, "p_fair": now_.p_fair,
+            "n_bookmakers": now_.books}
 
 
 def _fixture(conn: psycopg.Connection[Any], fixture_id: int, at: datetime) -> dict[str, Any]:
@@ -142,7 +154,8 @@ def save_pick(conn: psycopg.Connection[Any], *, user_id: int, fixture_id: int, m
     snapshot: dict[str, Any] = {
         "saved_at": at.isoformat(),
         "price": None if price is None else {"odds": str(price["best_odds"]), "bookmaker": price["bookmaker"],
-                                             "as_of": price["as_of"].isoformat(), "p_fair": str(price["p_fair"]),
+                                             "as_of": price["as_of"].isoformat(),
+                                             "p_fair": None if price["p_fair"] is None else str(price["p_fair"]),
                                              "n_bookmakers": price["n_bookmakers"]},
         "pick": None if pick is None else {"id": pick["id"], "status": pick["status"], "model": pick["model"],
                                            "p_model": str(pick["p_calibrated"]), "p_low": str(pick["p_calibrated_lo"]),
@@ -202,7 +215,7 @@ class LegIn:
     odds: Decimal | None = None
     odds_captured_at: datetime | None = None
     """When the odds the user saw were captured (tz-aware). Only meaningful with ``odds``; without it the price
-    taken is the newest consensus and its own time is stored."""
+    taken is the newest one (``_snapshot``) and its own time is stored."""
 
 
 @dataclass
@@ -315,13 +328,13 @@ def validate_parlay(conn: psycopg.Connection[Any], legs: list[LegIn], *, at: dat
                 v.warnings.append({"code": "shared_team", "leg": n, "with": teams[team]})
             teams.setdefault(team, n)
         price = (_snapshot(conn, fixture_id=leg.fixture_id, market_key=leg.market_key, selection=leg.selection,
-                           line=leg.line, at=at) if core else catalogue_price)
+                           line=leg.line, at=at, measured=True) if core else catalogue_price)
         if price is not None and outlier_price(price):
-            # Judged on the newest consensus (the price we would show now), whatever odds the request brings.
+            # Judged on the newest price (the one we would show now), whatever odds the request brings.
             v.errors.append({"code": "outlier_price", "leg": n})
         odds = leg.odds if leg.odds is not None else (Decimal(price["best_odds"]) if price else None)
         # The exact odds kept and when they were captured (plan CUOTAS, phase 6): the ones the user was shown (with
-        # their own time, never later than now) or, without any, the newest consensus price and its own time.
+        # their own time, never later than now) or, without any, the newest price and its own time.
         source: str | None
         if leg.odds is not None:
             source = "shown"

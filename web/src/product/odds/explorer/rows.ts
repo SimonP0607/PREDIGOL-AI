@@ -23,19 +23,25 @@ export interface Freshness {
   stale: boolean;
   /** The chip: «hace 2 h», «Antiguo · hace 7 h». */
   text: string;
-  /** Its hint: when it was captured, and when the provider last changed it. */
+  /** Its hint: when it was last read, and when the provider last changed it. */
   title: string;
 }
 
-/** A row's age, from its own capture - never the newest price of the board (plan Cuotas, E3). */
+/** When a row's prices were last read: they may have been read again, the same, since they were first fetched (UX-501). */
+export function rowReadAt(row: Pick<OddsBoardRow, "captured_at" | "checked_at">): string {
+  return row.checked_at ?? row.captured_at;
+}
+
+/** A row's age, from its own reading - never the newest price of the board (plan Cuotas, E3). */
 export function rowFreshness(
-  row: Pick<OddsBoardRow, "captured_at" | "provider_update_at" | "state">,
+  row: Pick<OddsBoardRow, "captured_at" | "checked_at" | "provider_update_at" | "state">,
   now: number = Date.now(),
 ): Freshness {
   const stale = row.state === "stale";
-  const age = formatRelative(row.captured_at, now);
+  const read = rowReadAt(row);
+  const age = formatRelative(read, now);
   const text = stale ? t("explorer.fresh.stale", { age }) : age;
-  const captured = t("explorer.fresh.captured", { time: formatTime(row.captured_at) });
+  const captured = t("explorer.fresh.captured", { time: formatTime(read) });
   const provider = row.provider_update_at
     ? ` · ${t("explorer.fresh.provider", { time: formatTime(row.provider_update_at) })}`
     : "";
