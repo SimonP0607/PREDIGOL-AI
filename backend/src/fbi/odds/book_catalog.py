@@ -51,7 +51,8 @@ ODDS_STEP = Decimal("0.001")
 table holds, so both screens print the same digits."""
 
 
-def _line(value: Any) -> Decimal:
+def line_of(value: Any) -> Decimal:
+    """A line of the book on the scale of the stored prices; 0 for a market without one."""
     return Decimal(0).quantize(LINE_STEP) if value is None else Decimal(str(value)).quantize(LINE_STEP, ROUND_HALF_UP)
 
 
@@ -84,7 +85,7 @@ def quotes_of(spec: BetSpec, summary: Mapping[str, Any], bookmakers: Mapping[int
     out: list[CurrentQuote] = []
     for group in summary.get("lines", ()):
         for sel in group.get("sels", ()):
-            line = _line(sel.get("line", group.get("line")))
+            line = line_of(sel.get("line", group.get("line")))
             if not reads_line(spec, line):
                 continue
             for provider_id, odds in sel.get("odds", {}).items():

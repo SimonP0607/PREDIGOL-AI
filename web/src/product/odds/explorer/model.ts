@@ -103,7 +103,10 @@ export interface OddsBoardRow {
   /** Every line this row has, sorted. */
   lines: Dec[];
   selections: OddsSelectionPrice[];
+  /** When its answer was first fetched. */
   captured_at: Iso;
+  /** When that answer was last read: the row's age (UX-501). Absent from an API older than the page. */
+  checked_at?: Iso;
   provider_update_at: Iso | null;
   /** "stale": a scheduled capture or refresh was missed (the shared freshness rule). */
   state: "current" | "stale";

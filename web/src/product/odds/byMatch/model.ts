@@ -14,7 +14,7 @@ import type {
   OddsSelectionPrice,
   TeamBadge,
 } from "../explorer/model";
-import { rowEdge } from "../explorer/rows";
+import { rowEdge, rowReadAt } from "../explorer/rows";
 
 /** The three markets of the view, in the sheet's column order. */
 export const BY_MATCH_MARKETS = [
@@ -40,8 +40,8 @@ export interface MatchLine {
   home: TeamBadge;
   away: TeamBadge;
   cells: Partial<Record<ByMatchMarket, MatchCell>>;
-  /** The oldest capture among its markets: the row is as old as its oldest price. */
-  captured_at: string;
+  /** The oldest reading among its markets: the row is as old as its oldest price. */
+  readAt: string;
   stale: boolean;
   /** The widest difference with a fair price among its prices; null without fair prices. */
   edge: number | null;
@@ -82,7 +82,7 @@ export function joinBoards(
         const known = byId.get(row.fixture_id);
         if (known) {
           known.cells[spec.key] = cell;
-          known.captured_at = older(known.captured_at, row.captured_at);
+          known.readAt = older(known.readAt, rowReadAt(row));
           known.stale = known.stale || row.state === "stale";
         } else {
           byId.set(row.fixture_id, {
@@ -92,7 +92,7 @@ export function joinBoards(
             home: row.home,
             away: row.away,
             cells: { [spec.key]: cell },
-            captured_at: row.captured_at,
+            readAt: rowReadAt(row),
             stale: row.state === "stale",
             edge: null,
           });

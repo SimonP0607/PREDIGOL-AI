@@ -8,7 +8,7 @@ without events, is left out of "scored first" rather than guessed.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
@@ -29,6 +29,7 @@ from fbi.api.contracts.profile import (
 from fbi.api.envelope import DataStatus, Envelope, ok, unavailable
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
 from fbi.api.repositories import profile as repo
+from fbi.market import core_now
 
 WINDOW = 10
 """The newest finished matches of each team before kick-off."""
@@ -154,11 +155,34 @@ def match_profile(conn: Conn, fixture_id: int) -> Envelope[MatchProfile | None]:
     return ok(profile)
 
 
+HouseKey = tuple[str, str, Decimal, int]
+"""market key, selection, line, house."""
+
+
+def _as_shown(conn: Conn, fixture_id: int, captured: Mapping[HouseKey, BookQuote]) -> Mapping[HouseKey, BookQuote]:
+    """Each house's price as the match's page shows it (``matches.shown_quotes``): the book's answer when it was read last, beside the
+    first price the capture saw of that house; the capture's otherwise."""
+    shown = core_now.houses_now(conn, fixture_id, captured_at=max((q.captured_at for q in captured.values()), default=None))
+    if not shown:
+        return captured
+    out: dict[HouseKey, BookQuote] = {}
+    for h in shown:
+        q = h.quote
+        key = (str(q.market_key), q.selection, q.line, q.bookmaker_id)
+        first = captured.get(key)
+        out[key] = BookQuote(
+            bookmaker_id=q.bookmaker_id, bookmaker=q.bookmaker, odds=q.odds, captured_at=h.read_at,
+            opening_odds=first.opening_odds if first else q.odds, opening_at=first.opening_at if first else h.read_at,
+            captures=first.captures if first else 0)
+    return out
+
+
 @shared(60)
 def match_markets(conn: Conn, fixture_id: int) -> Envelope[MatchMarkets | None]:
     """Every price captured for the match, as the Cronología counts them (REVIEW point 10): the captures with their
-    numbers per market, and each pre-match selection with every bookmaker's newest and first price. Not filtered
-    by any pick rule - a price is shown whether or not it ever passed one."""
+    numbers per market, and each pre-match selection with every bookmaker's newest and first price - the newest being the
+    one its page shows, which the book may have read after the last capture (UX-501). Not filtered by any pick rule - a price
+    is shown whether or not it ever passed one."""
     if fetch_one(conn, repo.FIXTURE, {"f": fixture_id}) is None:
         raise HTTPException(status_code=404, detail=f"fixture {fixture_id} not found")
     per_market: dict[tuple[Any, str], dict[str, int]] = {}
@@ -168,16 +192,18 @@ def match_markets(conn: Conn, fixture_id: int) -> Envelope[MatchMarkets | None]:
                                quotes=int(r["quotes"]), bookmakers=int(r["bookmakers"]),
                                by_market=per_market.get((r["captured_at"], r["source"]), {}))
                 for r in fetch_all(conn, repo.CAPTURES, {"f": fixture_id})]
+    captured = {(r["market_key"], r["selection"], Decimal(r["line"]), int(r["bookmaker_id"])): BookQuote(
+        bookmaker_id=r["bookmaker_id"], bookmaker=r["bookmaker"], odds=r["odds"], captured_at=r["captured_at"],
+        opening_odds=r["opening_odds"], opening_at=r["opening_at"], captures=int(r["captures"]))
+        for r in fetch_all(conn, repo.MARKET_BOOKS, {"f": fixture_id})}
     grouped: dict[tuple[str, str, Decimal], list[BookQuote]] = {}
-    for r in fetch_all(conn, repo.MARKET_BOOKS, {"f": fixture_id}):
-        grouped.setdefault((r["market_key"], r["selection"], Decimal(r["line"])), []).append(BookQuote(
-            bookmaker_id=r["bookmaker_id"], bookmaker=r["bookmaker"], odds=r["odds"], captured_at=r["captured_at"],
-            opening_odds=r["opening_odds"], opening_at=r["opening_at"], captures=int(r["captures"])))
+    for (market_key, selection, line, _house), price in _as_shown(conn, fixture_id, captured).items():
+        grouped.setdefault((market_key, selection, line), []).append(price)
     selections = [SelectionQuotes(market_key=k[0], selection=k[1], line=k[2],
                                   books=sorted(v, key=lambda b: (-b.odds, b.bookmaker)))
                   for k, v in grouped.items()]
     view = MatchMarkets(fixture_id=fixture_id, quotes=sum(c.quotes for c in captures), captures=captures,
                         selections=selections)
-    if not captures:
+    if not selections and not captures:
         return unavailable(view, "No price has been captured for this match yet.", status=DataStatus.EMPTY)
     return ok(view)

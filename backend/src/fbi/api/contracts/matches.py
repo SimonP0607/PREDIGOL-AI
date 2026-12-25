@@ -95,7 +95,7 @@ class MatchSummary(Contract):
 
 
 class MarketQuote(Contract):
-    """One bookmaker's latest price for one selection."""
+    """One bookmaker's latest price for one selection: in the match's page, the newest reading - the capture's or the book's (UX-501)."""
 
     bookmaker_id: int
     bookmaker: str
@@ -104,7 +104,7 @@ class MarketQuote(Contract):
     line: Decimal
     odds_decimal: Decimal
     implied_probability: Decimal = Field(description="1/odds. Raw: the bookmaker margin is still in it.")
-    captured_at: datetime
+    captured_at: datetime = Field(description="When the price was last read.")
     minutes_to_ko: int
     source: Literal["prematch", "live"]
     payload_hash: str
