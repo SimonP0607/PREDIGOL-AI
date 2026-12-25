@@ -6,7 +6,7 @@
   "language": "Idioma",
   "languageHelp": "El idioma de toda la interfaz.",
   "timezone": "Zona horaria",
-  "timezoneHelp": "Todas las horas se muestran en esta zona. Los datos se guardan en UTC.",
+  "timezoneHelp": "Todas las horas se muestran en esta zona.",
   "detect": "Usar la de este dispositivo ({zone})",
   "currentTime": "Hora actual en tu zona: {time}",
   "searchZone": "Buscar zona (p. ej. Madrid, Bogotá)",

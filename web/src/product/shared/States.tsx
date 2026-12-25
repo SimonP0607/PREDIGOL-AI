@@ -27,7 +27,7 @@ export function Card({
   lift = false,
   as: Tag = "section",
   id,
-  "data-testid": testId,
+  ...marks
 }: {
   children: ReactNode;
   className?: string | undefined;
@@ -38,11 +38,16 @@ export function Card({
   id?: string | undefined;
   /** The handle the end-to-end tests find the card by (the customer's card, the Product page). */
   "data-testid"?: string | undefined;
+  /**
+   * Any other mark reaches the page too: JSX takes a `data-*` a component does not know without a word, and the match's guide
+   * lost its first step for it (`data-guide`, UX-491).
+   */
+  [mark: `data-${string}`]: string | number | undefined;
 }) {
   return (
     <Tag
       id={id}
-      data-testid={testId}
+      {...marks}
       className={cn(
         "card-surface",
         lift && "border-border-strong bg-elevated bg-none",

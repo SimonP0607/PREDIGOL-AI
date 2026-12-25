@@ -135,6 +135,8 @@ export interface SlipLeg {
   bookmaker: string | null;
   /** PrediGol's probability for it when it was added (null or absent: not known). Shown, never sent to a model. */
   p_model?: string | null;
+  /** The PrediGol pick it was taken from, if it was one: kept on its own, it goes to Mis picks as that pick. */
+  pick_id?: number | undefined;
 }
 
 export type SlipAction =
@@ -233,6 +235,7 @@ export function parseSlip(raw: string | null): SlipLeg[] {
       odds: typeof x["odds"] === "string" ? x["odds"] : null,
       bookmaker: typeof x["bookmaker"] === "string" ? x["bookmaker"] : null,
       p_model: typeof x["p_model"] === "string" ? x["p_model"] : null,
+      ...(Number.isInteger(x["pick_id"]) ? { pick_id: x["pick_id"] as number } : {}),
       ...(typeof x["label"] === "string" ? { label: x["label"] } : {}),
       ...(typeof x["market_label"] === "string" ? { market_label: x["market_label"] } : {}),
     };

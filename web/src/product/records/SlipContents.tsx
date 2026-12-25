@@ -32,10 +32,12 @@ import { v1 } from "@/lib/api/v1/client";
 import type { ParlayValidation, ValidationIssue } from "@/lib/api/v1/types_records";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import { ExplainButton } from "@/product/explain/ExplainSheet";
+import { keepable } from "@/product/odds/parlay";
 import { OddsPill } from "@/product/shared/Bits";
 import { errorMessage } from "@/product/shared/States";
 import { marketName, riskLabel, selectionLabel } from "@/product/shared/markets";
 import { useRefreshMine } from "./hooks";
+import { KeepOne } from "./KeepOne";
 import {
   MAX_SLIP_LEGS,
   MIN_SLIP_LEGS,
@@ -308,9 +310,11 @@ function Summary({
   const fair = toProbability(validation?.fair_probability);
   const ev = toNumber(validation?.expected_value);
   const risk = validation?.risk ?? null;
+  // the server uses the market's probability for a selection PrediGol has no figure of its own for: the note says so
+  const market = (validation?.legs ?? []).some((l) => toProbability(l.p_model) === null);
   const estimatedNote = p
     ? p.source === "server"
-      ? t("records.slip.summary.estimatedServer")
+      ? t(market ? "records.slip.summary.estimatedMarket" : "records.slip.summary.estimatedServer")
       : waiting
         ? t("records.slip.summary.estimatedProvisional")
         : t("records.slip.summary.estimatedIndependent")
@@ -589,8 +593,9 @@ function UndoBar() {
   );
 }
 
+// under 310 px (a phone with large letters) the icon gives its room to the words: «Ver historial» was cut
 const SECONDARY =
-  "inline-flex h-10 min-w-0 items-center pointer-coarse:h-11 justify-center gap-1.5 rounded-full border border-border-strong px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex h-10 min-w-0 items-center pointer-coarse:h-11 justify-center gap-1.5 rounded-full border border-border-strong px-3 max-[309px]:px-2 max-[309px]:[&_svg]:hidden text-sm font-medium text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** What the sheet holds, under its title. The name being written is the frame's, which stays when the sheet is closed. */
 export function SlipContents({ name, onName }: { name: string; onName: (name: string) => void }) {
@@ -668,6 +673,12 @@ export function SlipContents({ name, onName }: { name: string; onName: (name: st
   const canSave =
     legs.length >= MIN_SLIP_LEGS && validation?.ok === true && !check.isFetching && !saving;
   const empty = legs.length === 0;
+  const alone = keepable(legs);
+  // «a parlay needs two» is no mistake there: the line under the button says it, and only what is wrong with the selection stays
+  const issues =
+    validation && alone
+      ? { ...validation, errors: validation.errors.filter((e) => e.code !== "leg_count") }
+      : validation;
 
   return (
     <>
@@ -692,7 +703,7 @@ export function SlipContents({ name, onName }: { name: string; onName: (name: st
               ))}
             </ol>
             <div className="space-y-3 pb-5 pt-1">
-              {missing > 0 ? (
+              {missing > 0 && !alone ? (
                 <p className="text-xs text-muted-foreground" data-testid="slip-need-more">
                   {t("records.slip.needMore", { count: missing })}
                 </p>
@@ -714,20 +725,24 @@ export function SlipContents({ name, onName }: { name: string; onName: (name: st
                   />
                 </div>
               ) : null}
-              {validation ? <Issues validation={validation} /> : null}
+              {issues ? <Issues validation={issues} /> : null}
               {failed ? (
                 <p className="text-xs text-negative" role="alert" data-testid="slip-check-error">
                   {errorMessage(check.error)}
                 </p>
               ) : null}
-              <p className="text-caption text-subtle-foreground">{t("records.slip.note")}</p>
+              {alone ? null : (
+                <p className="text-caption text-subtle-foreground">{t("records.slip.note")}</p>
+              )}
             </div>
           </>
         )}
       </div>
 
       <div className="space-y-2.5 border-t border-border bg-card px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-        {empty ? null : (
+        {empty ? null : alone ? (
+          <KeepOne leg={alone} refused={(issues?.errors.length ?? 0) > 0} />
+        ) : (
           <form
             onSubmit={(e) => {
               e.preventDefault();

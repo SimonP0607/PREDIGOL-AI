@@ -55,8 +55,14 @@ export function ParlayOfDayCompact({
             <span className="numeric flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold text-xs font-extrabold text-gold-foreground">
               {i + 1}
             </span>
-            {/* the selection and, under it, its match whole: on one line «Ceramica Cleopat…» lost the rival (UX-477) */}
-            <span className="min-w-0 flex-1 leading-6">
+            {/* the selection and, under it, its match whole: on one line «Ceramica Cleopat…» lost the rival (UX-477); it opens that
+                match, as every selection of a parlay does (UX-490) */}
+            <Link
+              to="/matches/$fixtureId"
+              params={{ fixtureId: String(leg.match.fixture_id) }}
+              data-testid="compact-leg-match"
+              className="tap-y group/match relative min-w-0 flex-1 rounded-md leading-6 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
               {selectionLabel({
                 market_key: leg.market_key,
                 selection: leg.selection,
@@ -64,10 +70,10 @@ export function ParlayOfDayCompact({
                 home: leg.match.home.name,
                 away: leg.match.away.name,
               })}
-              <span className="block text-caption leading-snug text-muted-foreground">
+              <span className="block text-caption leading-snug text-muted-foreground transition-colors group-hover/match:text-foreground">
                 {leg.match.home.name} – {leg.match.away.name}
               </span>
-            </span>
+            </Link>
             <span className="numeric shrink-0 font-semibold leading-6">{formatOdds(leg.odds)}</span>
           </li>
         ))}

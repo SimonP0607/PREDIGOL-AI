@@ -497,7 +497,15 @@
       "customer_exported": "Copy of a customer's data handed over",
       "customer_export": "Password asked for a customer's copy",
       "privacy_export": "Data copy downloaded by the customer",
-      "privacy_deletion_request": "Data deletion request"
+      "privacy_deletion_request": "Data deletion request",
+      "user_registered": "Account registered",
+      "user_email_verified": "E-mail confirmed",
+      "signup_already_registered": "Sign-up with an e-mail that has an account",
+      "signup_link_resent": "Sign-up link sent again",
+      "signup_paused": "Sign-up paused: the day's limit",
+      "membership_coupon_created": "Coupon created",
+      "membership_coupon_disabled": "Coupon switched off",
+      "membership_coupon_redeemed": "Coupon used"
     },
     "keys": {
       "fields": "fields",
