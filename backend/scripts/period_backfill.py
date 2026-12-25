@@ -14,7 +14,8 @@ process:
 * caps its address space (``--max-memory-mib``, 384 by default), asks the kernel to kill it first and lowers its priority, like the
   availability matrix's process; its database session has its own ``statement_timeout``;
 * asks the matches of the eligible competitions (the matrix grades their corners A or B) newest first, once each, 1.5 s apart, and
-  leaves alone a season of a competition whose decision is taken and builds nothing (``fbi.core.period_rules``; by season since BE-143);
+  leaves alone a season of a competition whose decision is taken and builds nothing (``fbi.core.period_rules``; by season since BE-143, and
+  of a cup by phase since BE-149);
 * keeps two caps whatever the number of starts: 5,000 requests a NIGHT (from 22:30 UTC, counted in ``core.fixture_period_asks``) and 5,000
   a UTC DAY (``raw.provider_endpoint_usage``, job ``period_backfill``), and stops by itself at 03:25 UTC (the copies start at 03:50), at
   ``--max-requests``, when the day's total passes 60 % of the budget (``PAUSE_FILLS``) - or comes within the emergency reserve of it,
@@ -244,7 +245,7 @@ def plan(conn: Any, *, at: datetime) -> dict[str, Any]:
 
     states = ps.season_state(conn)
     closed = ps.closed_seasons(states)
-    wanted = ps.targets(conn, since=ps.FILL_SINCE, until=at - ps.SETTLE, limit=1_000_000, newest_first=True, skip=closed)
+    wanted = ps.targets(conn, since=ps.FILL_SINCE, until=at - ps.SETTLE, limit=1_000_000, newest_first=True, **ps.left_alone(states))
     left = Counter((t.competition_id, t.season, t.season_id) for t in wanted)
     names: dict[int, str] = {}
     if left:
@@ -324,7 +325,7 @@ async def run_night(args: argparse.Namespace, conn: Any) -> dict[str, Any]:
                   reserve=settings.provider_plan.emergency_reserve, stop_path=stop_path)
     states = ps.season_state(conn)
     wanted = ps.targets(conn, since=ps.FILL_SINCE, until=at - ps.SETTLE, limit=max_requests + 500, newest_first=True,
-                        skip=ps.closed_seasons(states))
+                        **ps.left_alone(states))
     provider = ApiFootballProvider(_client(max_requests=max_requests))
     try:
         report = await ps.ask_targets(conn, provider, wanted, job_type=ps.FILL_JOB, channel="backfill", max_requests=max_requests,

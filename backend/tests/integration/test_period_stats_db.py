@@ -274,12 +274,39 @@ async def test_a_bad_answer_in_the_first_five_of_a_season_does_not_close_a_leagu
     assert state.asked == 5 and ps.stats_built(state) == [] and state.gate() == "probation", "4 of 5: nothing built, and still asked"
     fake = FakeProvider(c)
     assert (await ps.refresh_period_stats(c, fake, at=NOW)).requests == 3
-    # without halves the year before, the same five close it
-    c.execute("UPDATE core.fixture_period_asks SET filled = '{}', outcome = 'empty' WHERE fixture_id = ANY(%s)", (year_before,))
+    # without halves the year before, five of its own with four bad answers close it
+    c.execute("UPDATE core.fixture_period_asks SET filled = '{}', outcome = 'empty' WHERE fixture_id = ANY(%s)", ([*year_before, *fids[:4]],))
     c.execute("DELETE FROM core.fixture_period_asks WHERE fixture_id = ANY(%s)", (fids[5:],))
     c.commit()
     states = ps.season_state(c)
     assert ps.closed_seasons(states) == sorted([before, cs])
+
+
+@pytest.mark.asyncio
+async def test_a_cup_its_qualifying_rounds_closed_is_still_asked_by_phase(conn: psycopg.Connection) -> None:
+    """BE-149, the qualification of the Africa Cup as it was on 25-dic-2026: 95 of 106 with the halves, closed as a whole by its first round; its
+    group stage, 95 of 96. What is left of the group stage is asked, what is left of the first round is not."""
+    c = conn
+    _, cs, fids = league(c, 63, matches=40)
+    labels = ["1st Qualifying Round"] * 12 + ["Group Stage - 1"] * 28
+    for fid, label in zip(fids, labels, strict=True):
+        c.execute("UPDATE core.fixtures SET round = %s WHERE id = %s", (label, fid))
+    asked(c, fids[:10], empty=10)
+    asked(c, fids[12:32], empty=1)
+    states = ps.season_state(c)
+    state = states[cs]
+    assert state.asked == 30 and state.gate() == "closed" and ps.stats_built(state) == []
+    assert {p: (s.asked, s.gate()) for p, s in state.phases.items()} == {"previa": (10, "closed"), "liga_o_grupos": (20, "build")}
+    assert ps.closed_seasons(states) == [], "one of its phases is open"
+    assert ps.left_alone(states) == {"skip": [], "leave": sorted(fids[10:12])}
+    fake = FakeProvider(c)
+    report = await ps.refresh_period_stats(c, fake, at=NOW)
+    done = {int(r[0]) for r in c.execute("SELECT fixture_id FROM core.fixture_period_asks").fetchall()}
+    assert report.requests == fake.calls == 8 and done == {*fids[:10], *fids[12:]}, "the two matches left of the first round are not asked"
+    # with the group stage as bad as the first round, the season is left alone whole
+    c.execute("UPDATE core.fixture_period_asks SET filled = '{}', outcome = 'empty' WHERE fixture_id = ANY(%s)", (fids[12:],))
+    c.commit()
+    assert ps.left_alone(ps.season_state(c)) == {"skip": [cs], "leave": []}
 
 
 @pytest.mark.asyncio

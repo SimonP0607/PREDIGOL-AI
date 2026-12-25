@@ -16,6 +16,13 @@ that has one (``deciding``), and the closing pass asks it (*probation*). A seaso
 not asked again) - unless the season before it did build something, and then only once ``CLOSE_SAMPLE`` of its own matches say so: one bad
 answer among the first five of August does not shut a league that gave the halves all year.
 
+**A season that can still get there stays open (BE-149).** The FA Cup of 2026 was closed by one bad answer out of nine, a month before its
+third round. While a statistic has missed no more matches than 90 % of ``CLOSE_SAMPLE`` allows (three), the season is asked up to that many.
+
+**And the phases of a cup (BE-149).** The qualifying rounds of the Champions League leave its season at 88 % (226 of 256), and nothing was
+shown of the 189 matches from its league phase to its final, all of them with their halves. Where a season as a whole builds nothing, the
+same rule - the same share, the same five matches - is asked of the phase the match belongs to (``fbi.competitions.cup_phases``).
+
 Pure: no database, no clock, no environment. ``scripts.coverage_probe`` (PM-01-05) holds the same two numbers; a test holds them equal.
 """
 
@@ -32,6 +39,8 @@ MIN_SAMPLE: Final = 5
 CLOSE_SAMPLE: Final = 30
 """Matches asked a season needs before it is closed when the decided season before it built something (BE-143). It lowers nothing: a statistic
 below ``BUILD_SHARE`` is not built and not shown; the season is only asked a little longer."""
+CLOSE_MISSES: Final = CLOSE_SAMPLE * (100 - round(BUILD_SHARE * 100)) // 100
+"""How many of the matches asked a statistic can miss and still reach ``BUILD_SHARE`` with ``CLOSE_SAMPLE`` of them (BE-149): three of thirty."""
 
 STATS: Final[tuple[str, ...]] = (
     "shots", "shots_on_target", "shots_off_target", "shots_blocked", "shots_inside_box", "shots_outside_box", "corners", "fouls",
@@ -64,13 +73,15 @@ def decide(asked: int, filled: Mapping[str, int]) -> dict[str, StatDecision]:
 
 def gate(asked: int, filled: Mapping[str, int], *, before_built: bool = False) -> Gate:
     """What the closing pass and the fill do with a season: ask it while it has no decision (``probation``), ask it when at least one
-    statistic is built (``build``), leave it alone when it has a decision and none is built (``closed``). ``before_built``: the decided season
-    before it built something; then it is closed only on ``CLOSE_SAMPLE`` of its own matches."""
+    statistic is built (``build``), leave it alone when it has a decision and none is built (``closed``). It is closed only on
+    ``CLOSE_SAMPLE`` of its own matches when ``before_built`` (the decided season before it built something) or while a statistic can still
+    reach the share with that many (``CLOSE_MISSES``)."""
     if asked < MIN_SAMPLE:
         return "probation"
     if any(d.build for d in decide(asked, filled).values()):
         return "build"
-    return "probation" if before_built and asked < CLOSE_SAMPLE else "closed"
+    within_reach = asked - max(filled.get(stat, 0) for stat in STATS) <= CLOSE_MISSES
+    return "probation" if asked < CLOSE_SAMPLE and (before_built or within_reach) else "closed"
 
 
 def deciding(asked_by_season: Mapping[int, int], season: int) -> int | None:

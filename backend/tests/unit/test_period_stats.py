@@ -120,7 +120,7 @@ def test_a_value_is_read_like_the_match_statistics_are() -> None:
     (4, {"corners": 4}, "probation"),
     (5, {"corners": 5}, "build"),
     (10, {"corners": 9, "fouls": 5}, "build"),
-    (10, {"corners": 8, "fouls": 5}, "closed"),
+    (10, {"corners": 6, "fouls": 5}, "closed"),
     (0, {}, "probation"),
     (100, {"corners": 90}, "build"),
     (100, {"corners": 89}, "closed"),
@@ -141,6 +141,22 @@ def test_a_season_after_one_that_built_is_closed_on_thirty_of_its_own(asked: int
     """BE-143: one bad answer among the first five of August does not shut a league that gave the halves all year."""
     assert rules.CLOSE_SAMPLE == 30
     assert rules.gate(asked, filled, before_built=True) == expect
+
+
+@pytest.mark.parametrize(("asked", "filled", "expect"), [
+    (9, {"corners": 8, "fouls": 4}, "probation"),  # the FA Cup of 2026, as it was closed on 25-dic-2026
+    (28, {"shots": 25}, "probation"),               # the league of Bulgaria: two more and it is 27 of 30
+    (5, {"corners": 2}, "probation"),
+    (5, {"corners": 1}, "closed"),
+    (5, {}, "closed"),
+    (29, {"corners": 25}, "closed"),
+    (30, {"corners": 26}, "closed"),
+])
+def test_a_season_that_can_still_reach_the_share_is_not_closed(asked: int, filled: dict[str, int], expect: str) -> None:
+    """BE-149: up to three misses still fit in the 27 of 30 the rule asks for. Nothing below 90 % is built meanwhile."""
+    assert rules.CLOSE_MISSES == 3 and rules.built(rules.CLOSE_SAMPLE, {"corners": rules.CLOSE_SAMPLE - rules.CLOSE_MISSES}, "corners")
+    assert rules.gate(asked, filled) == expect
+    assert not any(d.build for d in rules.decide(asked, filled).values())
 
 
 def test_a_season_is_decided_by_its_own_matches_and_by_the_one_before_until_it_has_five() -> None:
