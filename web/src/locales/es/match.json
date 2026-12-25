@@ -1505,7 +1505,7 @@
       "rumor": "Rumores",
       "outdated": "Desactualizadas"
     },
-    "rumorNote": "Solo las dicen redes sociales, fuentes que fallan a menudo o sitios sin contrastar: no las tomes como un hecho.",
+    "rumorNote": "Solo las dicen redes sociales, fuentes que han fallado antes o sitios sin contrastar: no las tomes como un hecho.",
     "status": {
       "CONFIRMED": {
         "label": "Confirmado",
@@ -1513,7 +1513,7 @@
       },
       "PROBABLE": {
         "label": "Probable",
-        "help": "Lo cuenta una fuente que suele acertar o de la que todavía no tenemos historial; falta que se confirme."
+        "help": "Lo cuenta una fuente que no ha fallado en lo que hemos podido comprobar; falta que se confirme."
       },
       "CONTRADICTORY": {
         "label": "Contradictorio",
@@ -1521,7 +1521,7 @@
       },
       "RUMOR": {
         "label": "Rumor",
-        "help": "Solo lo dicen redes sociales, fuentes que fallan a menudo o sitios sin contrastar. No lo tomes como un hecho."
+        "help": "Solo lo dicen redes sociales, fuentes que han fallado antes o sitios sin contrastar. No lo tomes como un hecho."
       },
       "OUTDATED": {
         "label": "Desactualizado",

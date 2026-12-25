@@ -190,7 +190,7 @@ describe("the page of an item", () => {
     expect(html).not.toContain("<img");
   });
 
-  test("confirmed by the match's official list and by no official source: it says so (UX-480)", async () => {
+  test("confirmed by the match's official list: it does not say that none is official (UX-480)", async () => {
     const told = (status: NewsStatus, ...tiers: NewsTier[]): NewsItem => {
       const x = item("a1", "2026-11-21T13:26:00Z", status);
       const source = x.claims[0]!.sources[1]!;
@@ -206,7 +206,7 @@ describe("the page of an item", () => {
     const page = async (x: NewsItem) =>
       wrap(<ItemBody item={x} match={null} related={[]} fixtureId="55" />);
     const listed = await page(told("CONFIRMED", "unknown"));
-    expect(listed).toContain("La confirma la alineación o la convocatoria oficial del partido.");
+    expect(listed).toContain("Se apoya en 1 fuente.");
     expect(listed).not.toContain("Ninguna es oficial.");
     expect(await page(told("PROBABLE", "unknown"))).toContain("Ninguna es oficial.");
   });

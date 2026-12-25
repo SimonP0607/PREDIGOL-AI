@@ -26,7 +26,6 @@
     "official_one": "{count} es del club, la liga o fuente oficial.",
     "official_other": "{count} son del club, la liga o fuentes oficiales.",
     "noOfficial": "Ninguna es oficial.",
-    "byList": "La confirma la alineación o la convocatoria oficial del partido.",
     "rule": "El nivel lo decide el servidor con sus reglas; aquí solo se explica."
   },
   "sources": {
