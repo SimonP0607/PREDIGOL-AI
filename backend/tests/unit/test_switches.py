@@ -58,7 +58,7 @@ def test_the_list_holds_nothing_that_is_not_a_switch_of_the_sessions() -> None:
     }.items():  # fmt: skip
         assert not KNOWN[name].takes(word), f"{name}={word}"
     # pages that wait for the owner: their line comes with his decision
-    waiting = {"FBI_CALENDAR_FEED", "FBI_MATCH_INTELLIGENCE", "FBI_NEWS_V2", "FBI_PROB_BY_COMPETITION", "FBI_READER_ODDS", "FBI_STAKES", "FBI_TREND_BUILDER", "FBI_WELLBEING"}
+    waiting = {"FBI_MATCH_INTELLIGENCE", "FBI_NEWS_V2", "FBI_PROB_BY_COMPETITION", "FBI_READER_ODDS", "FBI_STAKES", "FBI_TREND_BUILDER"}
     assert not waiting & set(KNOWN)
 
 
@@ -285,7 +285,8 @@ def test_a_switch_is_changed_and_the_services_that_read_it_start_again_with_it(s
     assert "FBI_HOME_LINES: shadow -> on" in said and "Arrancan de nuevo: api messenger worker" in said and "Bien." in said
     assert _file(sb) == SETTINGS.replace("FBI_HOME_LINES=shadow", "FBI_HOME_LINES=on") and _starts(sb) == [2, 2, 2]
     calls = (_home(sb) / "calls").read_text()
-    assert "up -d --no-build --no-deps api messenger worker" in calls, "with the version that runs, and nobody else"
+    ups = re.findall(r" up (.*)", calls)
+    assert ups == ["-d --no-build --no-deps api", "-d --no-build --no-deps messenger worker"], "with the version that runs, nobody else, and the API without waiting for the worker (OPS-034)"
     # the owner knows, it stays written, and no copy of the settings is left anywhere
     assert "interruptor FBI_HOME_LINES: shadow -> on. Motivo: " + WHY in _told(sb)
     row = json.loads((sb.state / "switches.jsonl").read_text())

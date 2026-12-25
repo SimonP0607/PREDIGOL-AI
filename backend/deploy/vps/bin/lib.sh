@@ -68,6 +68,16 @@ set_env_line() {  # <NAME> <value>
 # folder that is not there when Docker has to mount it is made by Docker, as root, and the worker could not write in it.
 media_folder() { install -d -m 0755 -o 1000 -g 1000 "$PREDIGOL_DATA/media" "$PREDIGOL_DATA/media/files"; }
 
+# What a restore test needs on this disk, in KiB: the database once more, and 3 GiB for its journal and for what the server writes meanwhile. A copy just restored is smaller
+# than the live one, which keeps the room of what was deleted (52 GiB for 56, on 24-dec-2026). It asked for 1.1 times the database and 5 GiB, 7.6 GiB more than this, and
+# when a test does not fit no release with a copy of its own goes out (OPS-034). Nothing at all when the database does not say its size.
+restore_need_kb() {
+  local bytes
+  bytes="$(psql_q "SELECT pg_database_size('fbi')")" || return 1
+  [[ "$bytes" =~ ^[0-9]+$ ]] || return 1
+  echo $(( bytes / 1024 + 3 * 1024 * 1024 ))
+}
+
 # What the worker and the API may do in the database (db/grants.sql), applied as the owner. Idempotent.
 # The file travels through stdin, from the checkout: the container's copy is a bind mount of ONE file, which keeps pointing at the
 # inode it was started with, and `git checkout` replaces the file (a new inode) - so after a deploy the container still showed the

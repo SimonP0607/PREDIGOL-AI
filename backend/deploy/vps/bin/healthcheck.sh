@@ -285,17 +285,24 @@ if [[ -r "$ACCESS" ]]; then
   fi
 fi
 
-# 12. Disk forecast: one sample a day; warn when 90% is under 30 days away at the last week's pace. Without what a restore test has there now (5).
+# 12. Disk forecast: one sample a day; warn when what comes first is under 30 days away at the last week's pace: 90%, or the day a restore test does not fit. That one comes
+#     long before, and with it every release that brings a copy of its own stops (OPS-034). Without what a restore test has there now (5).
 today="$(date -u +%F)"
 grep -q "^$today " "$STATE/disk.history" 2> /dev/null || echo "$today $steady_kb" >> "$STATE/disk.history"
 if (( $(wc -l < "$STATE/disk.history") >= 8 )); then
   read -r d0 u0 < <(tail -n 8 "$STATE/disk.history" | head -n 1)
   per_day=$(( (steady_kb - u0) / 7 ))
   if (( per_day > 0 )); then
-    days_left=$(( (size_kb * 9 / 10 - steady_kb) / per_day ))
-    if (( days_left < 30 )); then warning "disk at 90% in about $days_left days (+$(( per_day / 1024 )) MB/day since $d0)"
-    else say "ok   disk 90% in about $days_left days"; fi
-    if (( days_left < 14 )); then alert_set disk.forecast SEV2 "al ritmo actual el disco llega al 90 % en unos $days_left días (+$(( per_day / 1024 )) MB/día)"; fi
+    days_left=$(( (size_kb * 9 / 10 - steady_kb) / per_day )); first="disk at 90%" forecast="el disco llega al 90 % en unos $days_left días"
+    if need_kb="$(restore_need_kb 2> /dev/null)"; then
+      fits_kb=$(( avail_kb + passing_kb - need_kb )); fits_days=$(( fits_kb > 0 ? fits_kb / per_day : 0 ))
+      if (( fits_days < days_left )); then
+        days_left=$fits_days first="no room for a restore test" forecast="la prueba de restauración deja de caber en el disco en unos $days_left días, y sin ella no sale ningún despliegue con copia"
+      fi
+    fi
+    if (( days_left < 30 )); then warning "$first in about $days_left days (+$(( per_day / 1024 )) MB/day since $d0)"
+    else say "ok   $first in about $days_left days"; fi
+    if (( days_left < 14 )); then alert_set disk.forecast SEV2 "al ritmo actual $forecast (+$(( per_day / 1024 )) MB/día)"; fi
   fi
 fi
 

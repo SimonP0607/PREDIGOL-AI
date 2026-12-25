@@ -69,6 +69,12 @@ wait_healthy() {
   done
 }
 
+# One `up` starts nobody until everybody has stopped, and the worker may take a minute to: the page stayed that long without its API (OPS-034). So the two that a reader waits
+# for go first, by themselves. On a server that starts from nothing the order is the one of the compose file: the database before anybody.
+readers_first() {
+  [[ "$(docker inspect -f '{{.State.Status}}' predigol-postgres 2> /dev/null || true)" != running ]] || compose up -d "$@" --no-deps api web
+}
+
 record_versions() {  # backend web [postgres image]
   printf 'PREDIGOL_VERSION=%s\nPREDIGOL_WEB_VERSION=%s\nPREDIGOL_PG_VERSION=%s\n' "$1" "$2" "${3:-$PREDIGOL_PG_VERSION}" \
     > "$STATE/versions.env.new"
@@ -167,7 +173,7 @@ cmd_create_user() {
 }
 
 case "${1:-}" in
-  up) compose up -d --no-build --remove-orphans ;;
+  up) readers_first --no-build; compose up -d --no-build --remove-orphans ;;
   stop) compose stop ;;
   status)
     compose ps

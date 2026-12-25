@@ -50,7 +50,7 @@ hora hasta que se arregle.
 | `db.connections` (SEV2), `pitr.wal` (SEV1) | Conexiones al 80 % o más; el WAL no sale hacia R2 | 2 |
 | `backup.local`, `restore.test`, `pitr.backup`, `pitr.test` (SEV2) | Una copia o su prueba no se hizo | 2 |
 | `backup.offsite`, `backup.locks`, `raw.sync`, `raw.full` | Las copias fuera del servidor no llegan o sus candados no se pudieron probar | 2 |
-| `disk.usage` (SEV2 desde 80 %, SEV1 desde 90 %), `disk.forecast` (SEV2) | Disco casi lleno, o se llena en menos de 14 días. Los SEV2 no cuentan la base temporal de una prueba de restauración en marcha | 3 |
+| `disk.usage` (SEV2 desde 80 %, SEV1 desde 90 %), `disk.forecast` (SEV2) | Disco casi lleno; o, en menos de 14 días, se llena o deja de caber la prueba de restauración. Los SEV2 no cuentan la base temporal de una prueba de restauración en marcha | 3 |
 | `auth.privileged` (SEV2; **SEV1** si lo hizo otra cuenta) | Cambio de rol, de MFA o de contraseña de una cuenta | 4 |
 | `auth.newdevice` (SEV2) | Un administrador entró desde un navegador nuevo | 4 si no fuiste tú |
 | `admin.denied` (SEV2) | Más de 20 respuestas 401/403 en rutas de administrador en 10 min | 7; si llega con `auth.newdevice` o `auth.privileged`: 4 |
@@ -231,8 +231,10 @@ Anexo D. **Después:** revisión en 5 días hábiles; apunta qué copia usaste y
 
 ## Guía 3 · Disco lleno
 
-**Avisos:** `disk.usage` (SEV2 desde el 80 %, SEV1 desde el 90 %) y `disk.forecast` (SEV2: se llena en menos de 14
-días). Con el disco lleno, PostgreSQL deja de escribir y puede no arrancar: es la causa más común de la Guía 2.
+**Avisos:** `disk.usage` (SEV2 desde el 80 %, SEV1 desde el 90 %) y `disk.forecast` (SEV2: en menos de 14 días llega al
+90 % o, mucho antes, deja de caber en él la prueba de restauración). Con el disco lleno, PostgreSQL deja de escribir y puede no
+arrancar: es la causa más común de la Guía 2. La prueba necesita libre el tamaño de la base y 3 GB más; el día que no quepa, la
+página sigue igual, pero no sale ningún despliegue que lleve su copia (una migración, un cambio del servidor).
 
 **Primeros 10 minutos**
 

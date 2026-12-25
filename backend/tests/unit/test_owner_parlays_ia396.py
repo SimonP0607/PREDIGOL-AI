@@ -147,7 +147,29 @@ def test_load_reads_one_account_and_groups_its_legs() -> None:
     got = op.load(conn, 1, until=AT)  # type: ignore[arg-type]
     assert conn.cur.params == {"user": 1, "until": AT}
     assert [(p.id, len(p.legs)) for p in got] == [(7, 2), (8, 0)]
-    assert "user_id = %(user)s" in op.PARLAYS_SQL and "SUPER_ADMIN" in op.OWNER_SQL
+    assert "user_id = %(user)s" in op.PARLAYS_SQL
+
+
+@pytest.mark.parametrize(("said", "account"), [("1", 1), (" 42 ", 42), (None, None), ("", None), ("0", None), ("-1", None), ("1 OR 1=1", None), ("²", None)])
+def test_seg040_the_account_is_the_one_the_settings_say_and_nobody_looks_it_up(monkeypatch: pytest.MonkeyPatch, said: str | None, account: int | None) -> None:
+    """The worker's user of the database is refused the accounts: on 21-dec-2026 the report did not go out."""
+    if said is None:
+        monkeypatch.delenv("FBI_OWNER_USER_ID", raising=False)
+    else:
+        monkeypatch.setenv("FBI_OWNER_USER_ID", said)
+    assert op.owner_id() == account
+
+
+def test_seg040_without_an_account_nothing_is_read_nor_sent_and_it_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    from apps.worker import scheduler
+
+    told: list[tuple[str, dict[str, Any]]] = []
+    monkeypatch.delenv("FBI_OWNER_USER_ID", raising=False)
+    monkeypatch.setattr(scheduler, "_connect", lambda: pytest.fail("it asked the database"))
+    monkeypatch.setattr("fbi.notify.service.channel_from_env", lambda: pytest.fail("it was going to write to somebody"))
+    monkeypatch.setattr(scheduler.log, "error", lambda event, **kw: told.append((event, kw)))
+    scheduler._owner_parlays_now.__wrapped__()  # type: ignore[attr-defined]
+    assert [event for event, _ in told] == ["ops.owner_parlays.no_owner"]
 
 
 def test_the_worker_job_sends_to_the_owners_chat_only_and_logs_no_figure(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -171,7 +193,7 @@ def test_the_worker_job_sends_to_the_owners_chat_only_and_logs_no_figure(monkeyp
 
     logged: list[tuple[str, dict[str, Any]]] = []
     monkeypatch.setattr(scheduler, "_connect", lambda: Conn())
-    monkeypatch.setattr(op, "owner_id", lambda conn: 1)
+    monkeypatch.setenv("FBI_OWNER_USER_ID", "1")
     monkeypatch.setattr(op, "load", lambda conn, user, until: [parlay(1, IN_WEEK, "WON", "2.4", leg("1X2", "1.5", "WIN"))])
     monkeypatch.setattr("fbi.notify.service.channel_from_env", lambda: Channel())
     monkeypatch.setattr(scheduler, "now", lambda: AT)

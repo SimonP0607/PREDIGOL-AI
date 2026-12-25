@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Tests of restore-test.sh (OPS-011) with the REAL lib.sh and a fake docker that plays the throwaway server: the key tables' counts are
-# checked between the smaller and the larger of the two counts the backup recorded. No network, no Docker, no production.
+# Tests of restore-test.sh (OPS-011, OPS-034) with the REAL lib.sh and a fake docker that plays the throwaway server: the key tables' counts are
+# checked between the smaller and the larger of the two counts the backup recorded, and the test neither starts nor goes on without room on the disk.
+# No network, no Docker, no production.
 # usage: tests/vps_shell/test_restore_test.sh
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -21,7 +22,13 @@ cat > "$T/bin/docker" <<'FAKE'
 printf '%s\n' "$*" >> "$FAKE_DIR/argv"
 all="$*"
 case "$all" in
-  *"pg_database_size"*) echo 1000 ;;
+  *"pg_database_size"*) cat "$FAKE_DIR/size" 2> /dev/null || echo 1000 ;;
+  "kill "*) : > "$FAKE_DIR/killed" ;;
+  *"pg_restore "*)   # one that takes its time, while the disk fills: it ends when its server is stopped
+    if [[ -e "$FAKE_DIR/fills" ]]; then
+      mv "$FAKE_DIR/fills" "$FAKE_DIR/free"
+      for _ in $(seq 1 200); do [[ ! -e "$FAKE_DIR/killed" ]] || exit 137; sleep 0.05; done
+    fi ;;
   *"logs "*) echo "PostgreSQL init process complete; ready for start up." ;;
   *"SELECT version_num FROM public.alembic_version"*) echo 0168 ;;
   *"SELECT count(*) FROM "*) t="${all##*SELECT count(*) FROM }"; awk -v t="$t" '$1 == t {print $2}' "$FAKE_DIR/counts" ;;
@@ -30,14 +37,14 @@ exit 0
 FAKE
 cat > "$T/bin/df" <<'FAKE'
 #!/usr/bin/env bash
-printf 'Filesystem 1024-blocks Used Available Capacity Mounted\n/dev/x 100000000 1 99999999 1%% /\n'
+printf 'Filesystem 1024-blocks Used Available Capacity Mounted\n/dev/x 100000000 1 %s 1%% /\n' "$(cat "$FAKE_DIR/free" 2> /dev/null || echo 99999999)"
 FAKE
 cat > "$T/bin/openssl" <<'FAKE'
 #!/usr/bin/env bash
 echo 0123456789abcdef0123456789abcdef
 FAKE
 chmod +x "$T/bin/docker" "$T/bin/df" "$T/bin/openssl"
-export FAKE_DIR=$T PATH="$T/bin:$PATH" PREDIGOL_ENV_FILE=$T/etc/predigol.env PREDIGOL_APP_ENV_FILE=$T/etc/app.env PREDIGOL_DATA=$T/data
+export RESTORE_TEST_LOOK=0.05 FAKE_DIR=$T PATH="$T/bin:$PATH" PREDIGOL_ENV_FILE=$T/etc/predigol.env PREDIGOL_APP_ENV_FILE=$T/etc/app.env PREDIGOL_DATA=$T/data
 DUMPS=$T/data/backups/db
 NAME=predigol-20261119T231300Z
 echo "a dump" > "$DUMPS/$NAME.dump"
@@ -79,6 +86,30 @@ eq "$(run 100 105 103 12 10 11)" 0 "3 the second table lost rows and is restored
 run 100 105 103 > /dev/null
 if grep -q -- "--network none" "$T/argv"; then ok "4 the throwaway server has no network"; else no "4 no --network none"; fi
 if grep -q -- "rm -f -v predigol-restore-test" "$T/argv"; then ok "4 the throwaway server is removed with its volume"; else no "4 not removed"; fi
+
+# 5. the room (OPS-034): the database once more and 3 GiB. The live one is on the same disk
+GIB=1048576   # in KiB, as df counts
+echo $((56 * GIB * 1024)) > "$T/size"
+echo $((59 * GIB)) > "$T/free"
+eq "$(run 7 7 7)" 0 "5 a database of 56 GiB and 59 free: exit 0"; eq "$(passed)" true "5 it fits, and it is tested"
+echo $((59 * GIB - 1)) > "$T/free"
+eq "$(run 7 7 7)" 0 "5 one KiB less: exit 0"; eq "$(passed)" null "5 it is not tested"; has "SKIPPED: 58 GB free, 59 GB needed" "5 it says what is missing"
+if grep -q -- "--network none" "$T/argv"; then no "5 it started a server"; else ok "5 nothing is started"; fi
+echo "no answer" > "$T/size"
+eq "$(run 7 7 7)" 1 "5 a database that does not say its size: exit 1"
+if grep -q -- "--network none" "$T/argv"; then no "5 it started a server"; else ok "5 and nothing is started"; fi
+
+# 6. the disk fills while it restores: the test gives up before the live database is left without room
+echo 1000 > "$T/size"; echo $((60 * GIB)) > "$T/free"; echo $((5 * GIB)) > "$T/fills"; rm -f "$T/killed"
+eq "$(run 7 7 7)" 1 "6 five GiB left: exit 1"; has "stopped with 5 GB left on the disk" "6 it says why"; eq "$(passed)" false "6 the result says failed"
+if grep -q -- "kill predigol-restore-test" "$T/argv"; then ok "6 the throwaway server is stopped"; else no "6 it was not stopped"; fi
+if tail -n 3 "$T/argv" | grep -q -- "rm -f -v predigol-restore-test"; then ok "6 and removed with its volume"; else no "6 it was not removed: $(tail -n 3 "$T/argv" | tr '\n' '|')"; fi
+echo $((60 * GIB)) > "$T/free"; echo $((6 * GIB)) > "$T/fills"; rm -f "$T/killed"; (sleep 1; : > "$T/killed") &
+eq "$(run 7 7 7)" 1 "6 six GiB left, and pg_restore fails by itself: exit 1"; has "pg_restore failed" "6 it does not blame the disk"
+if grep -q -- "kill predigol-restore-test" "$T/argv"; then no "6 it was stopped with six"; else ok "6 nobody stops it with six"; fi
+rm -f "$T/size" "$T/free" "$T/killed"
+eq "$(run 7 7 7)" 0 "6 the next one is as always"; eq "$(passed)" true "6 the result says passed"
+if [[ -z "$(jobs -p)" ]] && ! pgrep -f "$SRC/restore-test.sh" > /dev/null; then ok "6 nobody stays behind looking at the disk"; else sleep 1; if pgrep -f "$SRC/restore-test.sh" > /dev/null; then no "6 somebody stays behind"; else ok "6 nobody stays behind looking at the disk"; fi; fi
 
 echo "RESULT: $PASS ok, $FAIL failed"
 [[ $FAIL -eq 0 ]]

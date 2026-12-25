@@ -3,7 +3,8 @@
 The owner, 15-dec-2026: «Informe automático de tus parlays: Me parece perfecto y un buen análisis, esto sería solamente para mi usuario y para
 nadie más y hacer un análisis respecto a ellos para que también veas qué puede aprender».
 
-WHO. The parlays of the owner's account only: the oldest account with the role ``SUPER_ADMIN`` (``OWNER_SQL``). Nobody else's are read.
+WHO. The parlays of the owner's account only: the one whose number the server's settings say (``FBI_OWNER_USER_ID``, ``owner_id``), beside the
+chat they go to. Nobody else's are read. The worker does not look the account up: its user of the database cannot read the accounts, and must not.
 WHERE. Only the owner's Telegram chat, the one every notice of the owner goes to (``fbi.notify.service.channel_from_env``). His figures never
 go to a page, a document, the database or a log line: the worker's line says how many parlays were counted, never what they won.
 WHAT. The week before (Monday to Sunday, Bogotá) and everything so far: made, settled, won, lost, the units and the return per unit staked
@@ -17,6 +18,8 @@ Pure: the reading is ``load``; the job is the worker's (``owner_parlays_weekly``
 
 from __future__ import annotations
 
+import os
+import re
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -79,7 +82,6 @@ class Report:
 
 # ── the reading ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-OWNER_SQL = "SELECT id FROM auth.users WHERE role = 'SUPER_ADMIN' ORDER BY id LIMIT 1"
 PARLAYS_SQL = """
 SELECT p.id, p.created_at, p.status, p.profit_units, l.market_key, l.odds, l.status AS leg_status
   FROM picks.user_parlays p LEFT JOIN picks.user_parlay_legs l ON l.user_parlay_id = p.id
@@ -88,9 +90,11 @@ SELECT p.id, p.created_at, p.status, p.profit_units, l.market_key, l.odds, l.sta
 """
 
 
-def owner_id(conn: psycopg.Connection[Any]) -> int | None:
-    row = conn.execute(OWNER_SQL).fetchone()
-    return None if row is None else int(row[0])
+def owner_id() -> int | None:
+    """The number of the owner's account, from ``FBI_OWNER_USER_ID``; None when it is not set or is not a number, and then nothing is read or sent. It was looked up in
+    ``auth.users``, which the worker's user of the database is refused: on Monday 21-dec-2026 the report did not go out (SEG-040)."""
+    said = (os.environ.get("FBI_OWNER_USER_ID") or "").strip()
+    return int(said) if re.fullmatch(r"[1-9][0-9]{0,17}", said) else None
 
 
 def load(conn: psycopg.Connection[Any], user_id: int, *, until: datetime) -> list[Parlay]:

@@ -249,10 +249,13 @@ def test_caddy_puts_the_rule_before_the_catch_all_and_builds_what_the_file_says(
 def test_the_log_of_the_front_door_does_not_write_the_addresses_that_are_a_secret(tmp_path: Path) -> None:
     """SEG-023 (H-API-03): the calendar of a reader and the one-click leaving of an e-mail are opened by their address alone, and Caddy writes every address
     down. The rest of the line stays as it was: the alerts and the owner's guides read it."""
-    config = _adapted(tmp_path)
-    logs = [log for name, log in config["logging"]["logs"].items() if name != "default"]
-    assert len(logs) == 1 and logs[0]["encoder"]["format"] == "filter" and logs[0]["encoder"]["wrap"] == {"format": "json"}
-    rule = logs[0]["encoder"]["fields"]["request>uri"]
+    logs = _adapted(tmp_path)["logging"]["logs"]
+    assert len(logs) == 2 and "default" in logs, "the log of the site, and Caddy's own console"
+    # SEG-040: the console too. A request that fails is told there, whole: with the API away, the secret of a calendar was in it
+    assert len({json.dumps(log["encoder"], sort_keys=True) for log in logs.values()}) == 1, "the same filter in both"
+    encoder = logs["default"]["encoder"]
+    assert encoder["format"] == "filter" and encoder["wrap"] == {"format": "json"} and list(encoder["fields"]) == ["request>uri"]
+    rule = encoder["fields"]["request>uri"]
     assert rule["filter"] == "regexp"
 
     def written(uri: str) -> str:
@@ -264,6 +267,13 @@ def test_the_log_of_the_front_door_does_not_write_the_addresses_that_are_a_secre
     assert written(f"/api/v1/email/unsubscribe?a=1&t={secret}&b=2") == "/api/v1/email/unsubscribe?a=1&t=REDACTED&b=2"
     for uri in ("/api/v1/admin/users?limit=20&offset=40", "/api/v1/matches/12/odds-book", "/picks?date=2026-12-22&sort=t", "/api/v1/me/calendar-feed"):
         assert written(uri) == uri
+
+
+def test_the_console_of_caddy_has_the_filter_of_the_log_of_the_site() -> None:
+    """The same, for the machines where there is no caddy to ask (SEG-040)."""
+    rules = re.findall(r"^\s*request>uri regexp .*$", _code(), flags=re.M)
+    assert len(rules) == 2 and len({rule.strip() for rule in rules}) == 1
+    assert _code().index(rules[0]) < _code().index("(security_headers)"), "one of them in the options of the whole server"
 
 
 @needs_caddy
