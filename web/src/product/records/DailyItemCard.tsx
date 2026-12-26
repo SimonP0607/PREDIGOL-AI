@@ -1,10 +1,9 @@
 /**
- * One of the day's picks as PrediGol recorded it, the way a reader sees it (plan de Inicio, 2.3), top to bottom: league and
- * time, the teams, the market and the selection, the reference odds (no bookmaker: they are a reference, not an offer), what
- * PrediGol and the market give it, its
- * state and result, the lines of why (no «Nivel»: plan PICKS, D4), and «Más sobre este pick», which opens the match on that pick. It stays on the page
- * after kick-off. The model, the review, the expected value, the stage and the time it was chosen are the match's and the
- * owner's: in the evaluation set the owner finds them folded under «Auditoría».
+ * One of the day's picks as PrediGol recorded it, the way a reader sees it (plan de Inicio, 2.3; UX-510), top to bottom: league and
+ * time; the teams, which open the match; what to choose, at what price and where; what PrediGol and the bookmakers give it, and the
+ * difference in words; its result once it is played; one reason; and one question, «¿Por qué este pick?» - the expected value,
+ * «Explícame» and the pick's own page are inside it. It stays on the page after kick-off. The model, the review, the stage and the
+ * time it was chosen are the owner's: in the evaluation set they are folded under «Auditoría».
  */
 import { Hint } from "@/components/system/Hint";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
@@ -19,21 +18,28 @@ import { marketName, selectionLabel } from "@/product/shared/markets";
 import { AiNote } from "./AiNote";
 import { CorrectionNote } from "./CorrectionNote";
 import { DecisionChain } from "./DecisionChain";
-import { formatKickoff, formatRelative, formatTime } from "@/lib/time";
+import { formatDate, formatRelative, formatTime, relativeDay } from "@/lib/time";
+import { EdgeWords } from "@/product/shared/EdgeWords";
 import { isLivePhase, matchPhaseOf } from "@/product/matches/status";
 import { MatchStateBadge, ResultBadge, Units } from "./Badges";
 import { hasStarted } from "./model";
 import { PickReasons } from "./PickReasons";
 import { serverWhy } from "@/product/shared/serverWhy";
 import { WhyPickLink } from "@/product/picks/WhyPick";
-import { PickPriceColumn } from "./PickPriceColumn";
+import { PickPriceColumn, PriceStory } from "./PickPriceColumn";
+import { pickPrice } from "./pickPrice";
 import { pickableOfItem } from "./pickable";
 import { useAuth, useNoPrices } from "@/lib/auth/AuthProvider";
 import { SaveToggle } from "@/product/odds/SelectablePrice";
 import { RiskChips } from "@/product/shared/PickWhy";
 import { UserStatusBadge } from "@/product/shared/UserStatusBadge";
 import { track } from "@/lib/track";
-import { ExplainButton } from "@/product/explain/ExplainSheet";
+
+/** «Hoy», «Mañana», «lun 28 dic». */
+function dayText(at: string): string {
+  const day = relativeDay(at);
+  return day ? t(`common.day.${day}`) : formatDate(at);
+}
 
 export function MatchScore({ home, away }: { home: number | null; away: number | null }) {
   if (home === null || away === null) return null;
@@ -75,19 +81,20 @@ export function DailyItemCard({
       : null;
   const model = Number(item.p_model);
   const market = Number(item.p_market);
-  // percentage points between PrediGol's probability and the market's, to a whole point: derived from the two figures shown
-  const edge =
-    Number.isFinite(model) && Number.isFinite(market) ? Math.round((model - market) * 100) : null;
+  const price = pickPrice(item);
   const search = { s: "resumen", pick: item.pick_id } as const;
   const open = () => track("pick_opened", { pick_id: item.pick_id });
   // Lámina K08 (auditoría correctiva, 5-dic): every pick PrediGol recommends sits on the gold card while it is open, live
-  // included; an evaluation record never does - it carries «En evaluación», never «Recomendado».
-  const gold = !evaluation && item.user_status === "RECOMMENDED" && !settled;
+  // included; an evaluation record never does - it carries «En evaluación», never «Recomendado». One whose price now is worth no
+  // more than it should leaves the gold card, as on its own page (UX-510).
+  const gold =
+    !evaluation && item.user_status === "RECOMMENDED" && !settled && (started || !price.noValue);
   const score =
     m.score_home !== null && m.score_away !== null
       ? { home: m.score_home, away: m.score_away }
       : liveScore;
-  const priceAt = item.price_now?.as_of ?? item.price_at;
+  // the hour of the price in big: the current one's, or the one of publication - never the hour of an old reading beside it
+  const priceAt = price.current && price.now ? price.now.as_of : item.price_at;
   return (
     <article
       data-testid="daily-item"
@@ -126,10 +133,13 @@ export function DailyItemCard({
             <span className="sr-only">#</span>
             {item.rank}
           </span>
-          <UserStatusBadge state={item} pendingNote={false} />
+          {/* «Recomendado» beside «ya no paga más de lo que vale» said two things at once: once its price is worth no more, a pick
+              still to be played carries no badge (UX-510); what it is now, «¿Por qué este pick?» says */}
+          {!started && price.noValue ? null : <UserStatusBadge state={item} pendingNote={false} />}
           <span className="ml-auto min-w-0 text-right">
             {liveScore ? (
-              <MatchStateBadge match={m} />
+              // the score is beside each team
+              <MatchStateBadge match={{ ...m, live_home: null, live_away: null }} />
             ) : (
               <span
                 className="inline-flex max-w-full items-center gap-1 text-caption text-muted-foreground"
@@ -137,33 +147,55 @@ export function DailyItemCard({
               >
                 <span className="truncate">{m.competition.name}</span>
                 <CountryFlag src={m.competition.flag_url} name={m.competition.country} height={9} />
-                <span aria-hidden>·</span>
-                <span className="shrink-0 whitespace-nowrap">{formatKickoff(m.kickoff_at)}</span>
               </span>
             )}
           </span>
         </div>
-        <div className="pointer-events-none relative space-y-1.5">
-          {[
-            { side: "home" as const, team: m.home, goals: score?.home },
-            { side: "away" as const, team: m.away, goals: score?.away },
-          ].map((r) => (
-            <div key={r.side} className="flex items-center justify-between gap-3">
-              <TeamName
-                name={r.team.name}
-                logo={r.team.logo_url}
-                size={26}
-                wrap
-                className="font-display text-[1.0625rem] font-bold"
-              />
-              {r.goals !== undefined && r.goals !== null ? (
-                <span className={cn("numeric text-xl font-extrabold", liveScore && "text-primary")}>
-                  {r.goals}
-                </span>
-              ) : null}
-            </div>
-          ))}
-        </div>
+        {/* The names are the way to the match for whoever moves with the keyboard or hears the page: the link under the card is hidden
+            from them (UX-510). */}
+        <Link
+          to="/matches/$fixtureId"
+          params={{ fixtureId: String(m.fixture_id) }}
+          search={search}
+          onClick={open}
+          data-testid="pick-match"
+          className="relative z-10 flex items-center justify-between gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="min-w-0 flex-1 space-y-1.5">
+            {[
+              { side: "home" as const, team: m.home, goals: score?.home },
+              { side: "away" as const, team: m.away, goals: score?.away },
+            ].map((r) => (
+              <span key={r.side} className="flex items-center justify-between gap-3">
+                <TeamName
+                  name={r.team.name}
+                  logo={r.team.logo_url}
+                  size={26}
+                  wrap
+                  className="font-display text-[1.0625rem] font-bold"
+                />
+                {r.goals !== undefined && r.goals !== null ? (
+                  <span
+                    className={cn("numeric text-xl font-extrabold", liveScore && "text-primary")}
+                  >
+                    {r.goals}
+                  </span>
+                ) : null}
+              </span>
+            ))}
+          </span>
+          {/* when it is played, where the goals will be (UX-510) */}
+          {score ? null : (
+            <span className="shrink-0 text-right" data-testid="pick-kickoff">
+              <span className="block text-caption text-muted-foreground">
+                {dayText(m.kickoff_at)}
+              </span>
+              <span className="numeric block whitespace-nowrap text-sm font-semibold">
+                {formatTime(m.kickoff_at)}
+              </span>
+            </span>
+          )}
+        </Link>
         {/* UX-432: the price goes under the pick before one of its words breaks (a card of 250 px, on a phone of 320 to 360) */}
         <div className="pointer-events-none relative flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-min flex-1">
@@ -189,27 +221,17 @@ export function DailyItemCard({
         </div>
         {Number.isFinite(model) && Number.isFinite(market) ? (
           <div className="pointer-events-none relative" data-testid="pick-probs">
-            <ProbCompare
-              model={model}
-              market={market}
-              modelLabel={t("records.card.modelLabel")}
-              marketLabel={t("records.card.marketLabel")}
-            />
+            <ProbCompare model={model} market={market} />
           </div>
         ) : null}
         {!started ? (
           <div
-            className="pointer-events-none relative flex flex-wrap items-center gap-2"
-            data-testid="pick-chips"
+            className="pointer-events-none relative -mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
+            data-testid="pick-edge"
           >
-            <EvBadge ev={item.ev} hint={false} />
-            {edge !== null && edge > 0 ? (
-              <span className="numeric inline-flex h-6 items-center rounded-full bg-elevated px-2.5 text-caption font-semibold text-foreground">
-                {t("records.card.edge", { pp: edge })}
-              </span>
-            ) : null}
+            <EdgeWords model={model} market={market} className="pointer-events-auto z-10" />
             <span className="ml-auto text-caption text-subtle-foreground">
-              {formatRelative(priceAt)}
+              {t("records.card.readAt", { when: formatRelative(priceAt) })}
             </span>
           </div>
         ) : (
@@ -222,13 +244,14 @@ export function DailyItemCard({
             {settled ? <Units value={item.profit_units} className="text-xs" /> : null}
           </div>
         )}
+        {!started ? <PriceStory item={item} /> : null}
         {serverWhy(item.why) ? (
           // IA-295: with Intelligence's short why present, the card says it as it comes - not the reasons composed here
-          <p className="text-sm leading-snug text-muted-foreground" data-testid="daily-server-why">
+          <p className="text-sm leading-snug text-foreground-soft" data-testid="daily-server-why">
             {serverWhy(item.why)}
           </p>
         ) : (
-          <PickReasons item={item} variant="paragraph" />
+          <PickReasons item={item} />
         )}
       </div>
 
@@ -246,13 +269,11 @@ export function DailyItemCard({
             search={search}
             onClick={open}
             data-testid="pick-more"
-            className="inline-flex min-h-9 items-center rounded-lg border border-border-strong px-3 pointer-coarse:min-h-11 text-xs font-semibold hover:bg-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="tap-y relative inline-flex min-h-9 items-center rounded-full border border-border-strong px-3 text-xs font-semibold transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {t("records.slip.openMatch")}
           </Link>
-        ) : (
-          <ExplainButton entity="pick" itemId={item.pick_id} testId="explain-pick" />
-        )}
+        ) : null}
         {!started && !noPrices ? (
           <span className="ml-auto">
             <SaveToggle sel={pickableOfItem(item)} label={label} />

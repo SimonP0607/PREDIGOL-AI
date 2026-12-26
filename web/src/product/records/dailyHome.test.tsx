@@ -90,7 +90,7 @@ describe("Inicio's picks of the day", () => {
     expect(html).toContain("Gana Local 2");
     expect(html).toContain("Gana Local 3");
     expect(html.match(/data-testid="pick-probs"/g)).toHaveLength(3);
-    expect(html.match(/data-testid="pick-chips"/g)).toHaveLength(3);
+    expect(html.match(/data-testid="pick-edge"/g)).toHaveLength(3);
     expect(html).toContain('data-testid="daily-all-tile"');
     expect(html).toContain("Ver todos los picks");
     expect(html).toContain('data-testid="daily-hint"');
@@ -145,6 +145,22 @@ describe("Inicio's picks of the day", () => {
     // under its chip the card keeps the height that is left: taking all of it, the sliding row cut its foot
     expect(html).toMatch(/<li [^>]*data-mine="true"[^>]*class="flex [^"]*flex-col[^"]*"/);
     expect(html).toContain('<div class="min-h-0 flex-1">');
+  });
+
+  test("a pick whose price now is worth no more than it should is neither gold nor «Recomendado» (UX-510)", async () => {
+    const at = (odds: string) => ({ odds, as_of: new Date().toISOString(), freshness: "fresh" });
+    // 0.58 × 1.70 = 0.986: it stopped paying more than it is worth
+    const lost = await renderPage(
+      <DailySetBlock query={board([item(1, { price_now: at("1.70") } as never)])} variant="home" />,
+    );
+    expect(words(lost)).toContain("A 1,70 ya no paga más de lo que vale.");
+    expect(lost).not.toContain('data-gold="true"');
+    expect(words(lost)).not.toContain("Recomendado");
+    const kept = await renderPage(
+      <DailySetBlock query={board([item(1, { price_now: at("1.90") } as never)])} variant="home" />,
+    );
+    expect(kept).toContain('data-gold="true"');
+    expect(words(kept)).toContain("Recomendado");
   });
 
   test("a day without picks, or one not known yet, leaves nothing here", async () => {

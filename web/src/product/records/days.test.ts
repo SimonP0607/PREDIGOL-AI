@@ -48,26 +48,31 @@ describe("the day's picks navigation (REVIEW point 12)", () => {
     ]);
     expect(sum.won + sum.lost + sum.voids + sum.open).toBe(sum.count);
     expect(summaryText(sum)).toBe(
-      "5 picks · 1 ganado (1 a medias) · 2 perdidos (1 a medias) · 1 nulo o devuelto · 1 por jugar o en juego",
+      "5 picks · 1 ganado (1 a medias) · 2 perdidos (1 a medias) · 1 anulado o devuelto · 1 por terminar",
     );
     setLocale("en");
     try {
       expect(summaryText(sum)).toMatch(
-        /^5 picks · 1 won \(1 .+\) · 2 lost \(1 .+\) · 1 void or pushed · 1 /,
+        /^5 picks · 1 won \(1 .+\) · 2 lost \(1 .+\) · 1 void or returned · 1 to finish$/,
       );
     } finally {
       setLocale("es");
     }
   });
 
-  test("without voids nor half results the summary keeps four parts and no note", () => {
+  test("only what there is: no zeros, and before the first match just how many (UX-510)", () => {
+    const open = { status: "PENDING", profit_units: null } as const;
+    expect(summaryText(daySummary([{ status: "WIN", profit_units: "1.00" }, open]))).toBe(
+      "2 picks · 1 ganado · 1 por terminar",
+    );
+    expect(summaryText(daySummary([open, open, open]))).toBe("3 picks");
     expect(
       summaryText(
         daySummary([
           { status: "WIN", profit_units: "1.00" },
-          { status: "PENDING", profit_units: null },
+          { status: "LOSS", profit_units: "-1.00" },
         ]),
       ),
-    ).toBe("2 picks · 1 ganado · 0 perdidos · 1 por jugar o en juego");
+    ).toBe("2 picks · 1 ganado · 1 perdido");
   });
 });

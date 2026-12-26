@@ -3,7 +3,7 @@
  * stack with QA_PICK_STATES=1; run with E2E_EXPLAIN=1 against that stack):
  *
  *     A  QA Cóndor     published, value now, review APPROVE    -> Recomendado
- *     B  QA Puma       published, value now, review DOWNGRADE  -> Cautela
+ *     B  QA Puma       published, value now, review DOWNGRADE  -> Cautela: the owner's preview only («solo verde», UX-002)
  *     S  QA Arrecife   shadow pick                             -> never a reader's
  *
  * * every pick of the list has the button; a tap lists the pick's questions and a question answers in the reader's words -
@@ -138,15 +138,24 @@ function must(cards: Partial<Record<Name, Card>>, name: Name): Card {
   return card!;
 }
 
-/** Lámina K01: «Todas las selecciones» is a compact table; a row opens in place to its whole card. Opens it, returns the card. */
+/** Lámina K01: «Más picks con valor» is a compact table; a row opens in place to what it does not say. Opens it, returns that. */
 async function listed(page: Page, name: Name): Promise<Locator> {
   const list = page.getByTestId("picks-list");
   const row = list.getByTestId("selections-row").filter({ hasText: HOME_OF[name] });
-  if ((await row.count()) > 0) {
-    const toggle = row.first().getByTestId("selections-toggle");
-    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
-  }
-  return list.getByTestId("pick-card").filter({ hasText: HOME_OF[name] });
+  if ((await row.count()) === 0) return row.getByTestId("pick-card"); // not listed: none
+  const toggle = row.first().getByTestId("selections-toggle");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  return list
+    .locator(`#selection-${await row.first().getAttribute("data-pick")}`)
+    .getByTestId("pick-card");
+}
+
+/** «Explícame» of a pick is at the end of «¿Por qué este pick?» (UX-510: the card asked the two questions side by side). */
+async function questions(page: Page, name: Name): Promise<Locator> {
+  await (await listed(page, name)).getByTestId("why-pick").click();
+  const button = page.getByTestId("why-sheet").getByTestId("explain-pick");
+  await expect(button).toBeVisible();
+  return button;
 }
 
 function recordEvents(page: Page): Array<{ name: string; props: Record<string, unknown> }> {
@@ -160,10 +169,12 @@ function recordEvents(page: Page): Array<{ name: string; props: Record<string, u
 
 test("«Explícame» on a pick at a desk: from the side, its questions answered in words, by keyboard too", async ({
   page,
+  browser,
 }) => {
   test.setTimeout(180_000);
   const admin = await owner();
   const { id, email } = await account(admin);
+  const ownerCtx = await browser.newContext({ storageState: statePath("admin"), viewport: DESK });
   try {
     await page.setViewportSize(DESK);
     const w = watch(page, { expect401: true, expectStatus: [403] });
@@ -173,7 +184,7 @@ test("«Explícame» on a pick at a desk: from the side, its questions answered 
     await page.goto("/picks");
     await settle(page);
 
-    const button = (await listed(page, "B")).getByTestId("explain-pick");
+    const button = await questions(page, "A");
     await expect(button).toHaveText(t.explain.button);
     await expect(button).toHaveAttribute("aria-haspopup", "dialog");
     await button.focus();
@@ -192,15 +203,15 @@ test("«Explícame» on a pick at a desk: from the side, its questions answered 
     );
     expect(events.filter((e) => e.name === "explain_opened")).toHaveLength(0);
 
-    // B is in Cautela: the answer says why, and what «cautela» means
+    // A is not in Cautela: the answer says why not, and what «cautela» means
     await sheet.getByTestId("explain-q-caution").click();
     const answer = sheet.getByTestId("explain-answer");
     await expect(answer).toBeVisible();
-    await expect(answer).toContainText(t.explain.say.caution_downgraded);
+    await expect(answer).toContainText(t.explain.say.caution_none_approved);
     await expect(answer).toContainText(t.explain.say.caution_what);
     await expect(sheet.getByTestId("explain-no-data")).toHaveCount(0);
     await expect(sheet.getByTestId("explain-terms")).toBeVisible();
-    await expect(sheet.getByTestId("explain-link-glossary")).toBeVisible();
+    await expect(sheet.getByTestId("explain-why-pick")).toBeVisible();
     await expect(sheet.getByTestId("helpful-vote"), "«¿Te sirvió?» ends the answer").toBeVisible();
     await expect(sheet.getByTestId("disclaimer")).toBeVisible();
 
@@ -216,14 +227,23 @@ test("«Explícame» on a pick at a desk: from the side, its questions answered 
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
     await expect(button, "the focus goes back to the button").toBeFocused();
-
-    // A is not in Cautela and says why not
-    await (await listed(page, "A")).getByTestId("explain-pick").click();
-    await page.getByTestId("explain-q-caution").click();
-    await expect(page.getByTestId("explain-answer")).toContainText(
-      t.explain.say.caution_none_approved,
-    );
     await page.keyboard.press("Escape");
+    await expect(page.getByTestId("why-sheet")).toHaveCount(0);
+
+    // B is in Cautela: a reader is not listed it, and the owner's preview says why, in the owner's language
+    await expect(await listed(page, "B")).toHaveCount(0);
+    const op = await ownerCtx.newPage();
+    await op.addInitScript(() => window.sessionStorage.setItem("predigol.shadowPreview", "1"));
+    await op.goto("/picks");
+    await settle(op);
+    const say = (await op.locator("html").getAttribute("lang"))?.startsWith("en")
+      ? L.en.explain.say
+      : L.es.explain.say;
+    await (await questions(op, "B")).click();
+    await op.getByTestId("explain-q-caution").click();
+    await expect(op.getByTestId("explain-answer")).toContainText(say.caution_downgraded);
+    await expect(op.getByTestId("explain-answer")).toContainText(say.caution_what);
+    await op.close();
 
     // opening an answer records the question - a slug, never text
     await expect
@@ -235,28 +255,37 @@ test("«Explícame» on a pick at a desk: from the side, its questions answered 
             .sort(),
         { timeout: 20_000 },
       )
-      .toEqual(["pick.caution", "pick.caution", "pick.risks"]);
+      .toEqual(["pick.caution", "pick.risks"]);
     await assertClean(page, w);
   } finally {
+    await ownerCtx.close();
     await remove(admin, id, email);
     await admin.dispose();
   }
 });
 
 test("«Explícame» on a 320 px phone: from the bottom, questions with a 44 px target, no sideways scroll", async ({
-  page,
+  browser,
 }) => {
+  // the project is a desk's: a finger needs its own context
+  const phone = await browser.newContext({
+    baseURL: BASE,
+    viewport: PHONE,
+    hasTouch: true,
+    locale: "es-ES",
+    timezoneId: "America/Bogota",
+  });
+  const page = await phone.newPage();
   test.setTimeout(180_000);
   const admin = await owner();
   const { id, email } = await account(admin);
   try {
-    await page.setViewportSize(PHONE);
     const w = watch(page, { expect401: true, expectStatus: [403] });
     await signIn(page, email);
     await seeded(page.request);
     await page.goto("/picks");
     await settle(page);
-    await (await listed(page, "A")).getByTestId("explain-pick").tap();
+    await (await questions(page, "A")).tap();
     const sheet = page.getByTestId("explain-sheet");
     await expect(sheet).toBeVisible();
     const box = (await sheet.boundingBox())!;
@@ -274,6 +303,7 @@ test("«Explícame» on a 320 px phone: from the bottom, questions with a 44 px 
     await accessible(page, "the answer on a phone", '[data-testid="explain-sheet"]');
     await assertClean(page, w);
   } finally {
+    await phone.close();
     await remove(admin, id, email);
     await admin.dispose();
   }

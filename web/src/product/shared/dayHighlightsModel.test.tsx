@@ -124,7 +124,9 @@ describe("what it shows", () => {
     );
     const page = text(html);
     expect(page).toContain("Lo más interesante de hoy");
-    expect(page).toContain("Análisis del día · no es un pick");
+    expect(page).toContain(
+      "Para leer, no son picks: los elegimos por lo que se juegan los equipos",
+    );
     expect(page).toContain("Local 1");
     expect(page).toContain("Es una final.");
     expect(page).toContain("55 % gana Local 1");
@@ -150,7 +152,7 @@ describe("what it shows", () => {
     const page = text(
       await view(<DayHighlightsView highlights={chooseHighlights(stakes, matches)} now={NOW} />),
     );
-    expect(page).toContain("Analysis of the day · not a pick");
+    expect(page).toContain("To read, not picks: we choose them by what the teams play for");
     expect(page).not.toMatch(/recommend(?!ation)|odds|parlay|stake/i);
   });
 });

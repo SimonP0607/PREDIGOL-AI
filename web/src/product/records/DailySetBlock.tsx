@@ -32,7 +32,9 @@ import { DailyItemCard } from "./DailyItemCard";
 import { DayFacts } from "./DayNav";
 import { DEFAULT_DAILY_ORDER, orderDaily, type DailyOrder } from "./dailyOrder";
 import { noPickView, type NoPickLoad } from "./noPick";
+import { groupByMatch, lineOfItem } from "@/product/picks/started";
 import { DayHighlights } from "@/product/shared/DayHighlights";
+import { StartedMatchCard } from "@/product/shared/StartedMatchCard";
 import { NoPickState } from "./NoPickState";
 import { TransparencyLink } from "@/product/transparency/TransparencyLink";
 
@@ -111,13 +113,18 @@ function DailySetBlockBody({
   const items = orderDaily(raw, variant === "page" ? order : "best");
   const evaluation = board?.evaluation_mode ?? false;
   const reason = board?.reason ?? (evaluation ? "no_shadow_picks" : "no_qualified_picks");
-  // a day gone by is not told as today: «Ese día no hubo picks de PrediGol» (UX-424)
+  // a day gone by is not told as today: «Ese día no hubo picks» (UX-424)
   const past = !!nav && nav.day < nav.today;
 
   const failed = query.isError && !board;
   if (variant === "home" && items.length === 0 && !failed && (query.isPending || !evaluation)) {
     return null;
   }
+
+  // a day gone by is read by how it ended; the owner's evaluation records keep their audit, day by day
+  const ended = past && !evaluation;
+  // two picks need no order, nor the lines of a day that is over (UX-510)
+  const orderable = variant === "page" && !ended && items.length > 2;
 
   let body: ReactNode;
   if (query.isPending) {
@@ -205,6 +212,15 @@ function DailySetBlockBody({
         </p>
       </>
     );
+  } else if (ended) {
+    // each match with its score and its pick on one line; what the pick was, one tap away (UX-510)
+    body = (
+      <div className="grid grid-cols-1 items-start gap-3 @3xl:grid-cols-2" data-testid="daily-past">
+        {groupByMatch(items.map(lineOfItem)).map((g) => (
+          <StartedMatchCard key={g.fixtureId} group={g} />
+        ))}
+      </div>
+    );
   } else {
     body = (
       <>
@@ -216,11 +232,9 @@ function DailySetBlockBody({
             <DailyItemCard key={item.rank} item={item} evaluation={evaluation} />
           ))}
         </div>
-        {items.length < 5 ? (
-          <p className="text-caption text-muted-foreground">
-            {t(past ? "records.daily.partialPast" : "records.daily.partial", {
-              count: items.length,
-            })}
+        {items.length < 5 && !past ? (
+          <p className="text-caption text-muted-foreground" data-testid="daily-partial">
+            {t("records.daily.partial", { count: items.length })}
           </p>
         ) : null}
       </>
@@ -251,12 +265,12 @@ function DailySetBlockBody({
             }
           />
           <div className="flex items-center gap-2">
-            {variant === "page" && items.length > 1 ? (
+            {orderable ? (
               <span aria-hidden className="hidden text-caption text-muted-foreground sm:inline">
                 {t("records.daily.orderShort")}
               </span>
             ) : null}
-            {variant === "page" && items.length > 1 ? (
+            {orderable ? (
               <Segmented
                 label={t("records.daily.order")}
                 value={order}

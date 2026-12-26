@@ -379,6 +379,7 @@ describe("the guides of the screens", () => {
       "match/MatchPage.tsx",
       "match/ForecastBlock.tsx",
       "picks/PicksPage.tsx",
+      "picks/MorePicks.tsx",
       "parlays/Builder.tsx",
       "parlays/ParlaysPage.tsx",
       "records/ParlayRecordCard.tsx",

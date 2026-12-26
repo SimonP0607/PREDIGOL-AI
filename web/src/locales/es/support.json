@@ -515,8 +515,8 @@
       },
       "picks": {
         "title": "Picks",
-        "what": "Una selección con valor frente al precio del mercado, a la mejor cuota disponible ahora. Solo se muestran las que PrediGol recomienda; si ninguna cumple todas sus reglas, ese día no hay picks y no se rellena con otras.",
-        "read": "Cada pick trae su partido, su mercado y su cuota, y «¿Por qué este pick?» resume la conclusión, el contexto, el mercado y los riesgos. Los filtros ordenan por competición, mercado, cuota y hora de inicio. Toca una cuota para agregarla a tu parlay.",
+        "what": "Lo que PrediGol recomienda: selecciones cuya cuota paga más de lo que vale, según nuestro pronóstico. Si ninguna cumple todo lo que pedimos, ese día no hay picks.",
+        "read": "En cada pick ves el partido, qué elegir, la cuota y quién la paga, y cuánto le da PrediGol frente a las casas. «¿Por qué este pick?» cuenta por qué tiene valor, los datos del partido y qué puede salir mal. Toca la cuota para agregarla a tu parlay.",
         "example": "PrediGol da un 55 % a que gane el local, así que esa opción «vale» una cuota de 1,82 (1 ÷ 0,55). Con una cuota de 2,00 paga más de lo que vale y hay valor; con 1,70 no lo hay, aunque el local sea favorito. Para ser pick, además, tiene que pasar el resto de las reglas."
       },
       "parlays": {

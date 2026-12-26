@@ -1,5 +1,9 @@
 {
   "items": {
+    "picksClear": {
+      "title": "Picks, más claros",
+      "body": "Cada pick dice qué elegir, la cuota y quién la paga, y cuánto le da PrediGol frente a las casas. Con un toque ves por qué tiene valor y qué puede salir mal. Si un día no hay, te decimos el motivo."
+    },
     "newsByMatch": {
       "title": "Noticias, por partido",
       "body": "Las noticias de cada partido, juntas: quién falta, qué dijo el técnico y qué cambió en el equipo. Arriba, las de tus equipos. En cada una, quién lo cuenta y qué tan segura es."

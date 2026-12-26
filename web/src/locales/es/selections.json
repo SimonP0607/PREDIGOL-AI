@@ -1,7 +1,5 @@
 {
-  "selection": "Selección",
+  "selection": "Pick",
   "odds": "Cuota",
-  "ev": "VE",
-  "more": "Ver el pick de {selection}",
-  "less": "Cerrar el pick de {selection}"
+  "ev": "Valor"
 }

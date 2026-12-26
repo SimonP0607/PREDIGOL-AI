@@ -52,7 +52,7 @@ describe("the Match Center's pick band (lámina P13)", () => {
     expect(html).toContain('data-recommended="true"');
     expect(html).toContain("surface-gold");
     expect(html).toContain("Gana Millonarios");
-    expect(html).toContain("Casa Dos · ventaja +11");
+    expect(html).toContain("en Casa Dos · 11 puntos más que las casas");
     expect(html).toContain('data-testid="match-pick-price-at"');
     expect(html).toContain('data-testid="why-pick"');
   });
@@ -69,8 +69,8 @@ describe("the Match Center's pick band (lámina P13)", () => {
     const html = await renderPage(
       <MatchPickSlide pick={card({ plausibility: "anomalia_datos" } as Partial<PickCardData>)} />,
     );
-    expect(html).toContain("Casa Dos");
-    expect(html).not.toContain("ventaja");
+    expect(html).toContain("en Casa Dos");
+    expect(html).not.toContain("más que las casas");
   });
 });
 
@@ -141,7 +141,7 @@ describe("the picks taken before kick-off (láminas P14/P15)", () => {
     expect(html).toContain("surface-gold");
     expect(html).toContain('data-testid="taken-pick-at"');
     expect(html).toContain("2,05");
-    expect(html).toContain("Casa Dos · ventaja +11");
+    expect(html).toContain("en Casa Dos · 11 puntos más que las casas");
   });
 
   test("the owner's shadow preview is never gold", async () => {

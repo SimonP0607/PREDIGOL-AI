@@ -29,12 +29,12 @@ import { UserStatusBadge } from "@/product/shared/UserStatusBadge";
 import { reasonText } from "@/product/shared/userStatus";
 import { useTransparencyOpen } from "@/product/transparency/useTransparencyOpen";
 import { KeptExplanationBlock } from "./KeptExplanation";
+import { ExpectedValue } from "./ExpectedValue";
 import {
   HOW_STEPS,
   conclusionText,
   contextEmptyText,
   contextLines,
-  dayText,
   howText,
   marketLines,
   riskLines,
@@ -82,7 +82,6 @@ function Detail({ e, pickId }: { e: PickExplanation; pickId: number }) {
   // what the server wrote is checked before it is drawn: no rumour, no foreign script (AP-T02)
   const context = readerLines(contextLines(e));
   const risks = riskLines(e);
-  const day = dayText(e);
   // the gold card is the recommendation's (the rule of the pick's card): recommended, and still worth its price
   const gold = e.user_status === "RECOMMENDED" && e.market.value_now !== false;
   return (
@@ -131,13 +130,14 @@ function Detail({ e, pickId }: { e: PickExplanation; pickId: number }) {
         subjectOf={() => marketName(e.market_key)}
       />
 
-      <Block id="phrase" title={t("picks.detail.phrase")}>
+      <Block id="phrase" title={t("picks.why.layers.conclusion")}>
         <p className="text-[0.9375rem] font-medium leading-relaxed">{conclusionText(e)}</p>
       </Block>
 
-      <Block id="value" title={t("picks.detail.value")}>
+      <Block id="value" title={t("picks.why.layers.market")}>
         <ProbCompare model={e.market.p_model} market={e.market.p_market} />
         <Lines lines={marketLines(e)} />
+        <ExpectedValue e={e} />
       </Block>
 
       <Block id="context" title={t("picks.why.layers.context")}>
@@ -152,7 +152,7 @@ function Detail({ e, pickId }: { e: PickExplanation; pickId: number }) {
       </Block>
 
       {risks.length > 0 || readerLines(e.review?.risks).length > 0 ? (
-        <Block id="risks" title={t("picks.detail.risks")}>
+        <Block id="risks" title={t("picks.why.layers.risks")}>
           {risks.length > 0 ? <Lines lines={risks} /> : null}
           {e.review && readerLines(e.review.risks).length > 0 ? (
             <div className="space-y-1.5">
@@ -165,7 +165,7 @@ function Detail({ e, pickId }: { e: PickExplanation; pickId: number }) {
         </Block>
       ) : null}
 
-      <Block id="how" title={t("picks.detail.how")}>
+      <Block id="how" title={t("picks.why.layers.how")}>
         <ol className="list-decimal space-y-1 pl-5 text-sm leading-relaxed">
           {HOW_STEPS.map((s) => (
             <li key={s}>{t(`transparency.how.steps.${s}`)}</li>
@@ -198,7 +198,6 @@ function Detail({ e, pickId }: { e: PickExplanation; pickId: number }) {
           <Fact label={t("picks.detail.publishedAt")}>
             <span className="numeric">{formatDateTime(e.market.published_at)}</span>
           </Fact>
-          {day ? <Fact label={t("picks.detail.daySet")}>{day}</Fact> : null}
         </dl>
       </section>
 

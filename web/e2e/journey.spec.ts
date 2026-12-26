@@ -260,15 +260,17 @@ async function dayWithoutPicksOrPicks(page: Page, scope: Locator): Promise<strin
   } else if (reason.reason === "no_matches") {
     await expect(empty.getByTestId("no-pick-title")).toHaveText(t.records.noPick.noMatches);
   } else {
-    await expect(empty.getByTestId("no-pick-title")).toHaveText(t.records.noPick.honest);
+    await expect(empty.getByTestId("no-pick-title")).toHaveText(
+      t.records.daily.reason.no_qualified_picks,
+    );
     const known = reason.reason
       ? (t.records.noPick.reason as Record<string, string>)[reason.reason]
       : undefined;
     if (known) await expect(empty.getByTestId("no-pick-reason")).toContainText(known);
   }
-  // the sentence of an empty day is the owner's (UX-213): the one place that says «valor», and only to deny it
-  const said = (await empty.innerText()).replace(t.records.noPick.honest, "");
-  expect(said, "a day without picks promises no «valor»").not.toMatch(/\bvalor\b/i);
+  expect(await empty.innerText(), "a day without picks promises no «valor»").not.toMatch(
+    /\bvalor\b/i,
+  );
   return `no pick (${reason.state}, ${reason.reason ?? "-"})`;
 }
 

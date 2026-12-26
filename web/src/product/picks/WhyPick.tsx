@@ -1,16 +1,17 @@
 /**
- * «¿Por qué PrediGol eligió este pick?» (plan UX, B3; section 28): a button on every published pick - the list of picks, the day's
- * set, a match's analysis - and a sheet with the five layers, the conclusion first and open, the others folded under 44 px rows
- * (section 36: on a phone it comes up from the bottom; at a desk, from the side). The pick's state is said in words with its
- * reason, the pick of the day's state when it was chosen beside it, and the notice «no garantiza · +18» with the responsible
- * gaming resources closes every explanation.
+ * «¿Por qué este pick?» (plan UX, B3; section 28): a button on every published pick - the list of picks, the day's set, a match's
+ * analysis - and a sheet with the five layers: one sentence, why it has value - both in view -, and folded under 44 px rows the facts
+ * of the match, what can go wrong and how it was decided (section 36: on a phone it comes up from the bottom; at a desk, from the
+ * side). The pick's own page has the same names in the same order, one tap away, and so has «Explícame» (UX-510: a card asked the two
+ * questions side by side). The pick's state is said in words with its reason, the pick of the day's state when it was chosen beside
+ * it, and the notice «no garantiza · +18» with the responsible gaming resources closes every explanation.
  *
  * Opening it records `pick_explanation_opened` (once per opening); nothing is asked of the API until it opens.
  */
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, CircleHelp } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleHelp } from "lucide-react";
 import { Loading } from "@/components/system/Loading";
 import { live } from "@/lib/api/v1/queries";
 import { usePreviewParam } from "@/lib/auth/AuthProvider";
@@ -29,13 +30,16 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Disclaimer } from "@/components/system/Disclaimer";
+import { ExplainButton } from "@/product/explain/ExplainSheet";
 import { ProbCompare } from "@/product/shared/Bits";
+import { serverWhy } from "@/product/shared/serverWhy";
 import { ErrorState, SkeletonBlock } from "@/product/shared/States";
 import { HelpfulVote } from "@/product/feedback/HelpfulVote";
 import { readerLines } from "@/lib/i18n/format";
 import { UserStatusBadge } from "@/product/shared/UserStatusBadge";
 import { reasonText } from "@/product/shared/userStatus";
 import { useTransparencyOpen } from "@/product/transparency/useTransparencyOpen";
+import { ExpectedValue } from "./ExpectedValue";
 import {
   HOW_STEPS,
   conclusionText,
@@ -69,6 +73,8 @@ export function WhyPickButton({
   className,
   autoOpen = false,
   layer,
+  lead = null,
+  questions = true,
   children,
 }: {
   pickId: number;
@@ -78,6 +84,10 @@ export function WhyPickButton({
   autoOpen?: boolean;
   /** The layer that opens unfolded, besides the conclusion: «Cómo lo decidimos» leads to its own (UX-431). */
   layer?: Layer;
+  /** The reason its card gives, in one sentence: the sheet starts with it (UX-510); without one, with the two figures. */
+  lead?: string | null;
+  /** «Explícame» at its end; not when it is «Explícame» that opened it. */
+  questions?: boolean;
   /** Its words when they are not «¿Por qué este pick?». */
   children?: ReactNode;
 }) {
@@ -118,7 +128,9 @@ export function WhyPickButton({
             : "w-full px-5 py-5 sm:max-w-md",
         )}
       >
-        {open ? <WhyPickContent pickId={pickId} layer={layer} /> : null}
+        {open ? (
+          <WhyPickContent pickId={pickId} layer={layer} lead={lead} questions={questions} />
+        ) : null}
       </SheetContent>
     </Sheet>
   );
@@ -155,7 +167,13 @@ export function WhyPickLink({
 }) {
   if (!why?.has_full)
     return (
-      <WhyPickButton pickId={pickId} testId={testId} className={className} autoOpen={autoOpen} />
+      <WhyPickButton
+        pickId={pickId}
+        testId={testId}
+        className={className}
+        autoOpen={autoOpen}
+        lead={serverWhy(why)}
+      />
     );
   return (
     <Link
@@ -171,7 +189,17 @@ export function WhyPickLink({
   );
 }
 
-function WhyPickContent({ pickId, layer }: { pickId: number; layer: Layer | undefined }) {
+function WhyPickContent({
+  pickId,
+  layer,
+  lead,
+  questions,
+}: {
+  pickId: number;
+  layer: Layer | undefined;
+  lead: string | null;
+  questions: boolean;
+}) {
   const preview = usePreviewParam();
   const transparency = useTransparencyOpen();
   const q = useQuery(live.pickExplanation(pickId, preview));
@@ -184,7 +212,7 @@ function WhyPickContent({ pickId, layer }: { pickId: number; layer: Layer | unde
         </SheetTitle>
         <SheetDescription className="text-sm text-muted-foreground">
           {e
-            ? `${e.match.home.name} – ${e.match.away.name} · ${selectionOf(e)}`
+            ? `${selectionOf(e)} · ${e.match.home.name} – ${e.match.away.name}`
             : t("picks.why.subtitle")}
         </SheetDescription>
       </SheetHeader>
@@ -199,8 +227,27 @@ function WhyPickContent({ pickId, layer }: { pickId: number; layer: Layer | unde
         <PickExplanationView
           e={e}
           unfolded={layer}
+          lead={lead}
           transparency={transparency}
-          footer={<HelpfulVote subject="explanation" subjectId={pickId} />}
+          footer={
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border pt-3">
+                <Link
+                  to="/picks/$pickId"
+                  params={{ pickId: String(pickId) }}
+                  data-testid="pick-detail-link"
+                  className="tap-y relative inline-flex min-h-9 items-center gap-0.5 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {t("picks.why.page")}
+                  <ChevronRight aria-hidden className="h-4 w-4" />
+                </Link>
+                {questions ? (
+                  <ExplainButton entity="pick" itemId={pickId} testId="explain-pick" />
+                ) : null}
+              </div>
+              <HelpfulVote subject="explanation" subjectId={pickId} />
+            </>
+          }
         />
       )}
     </div>
@@ -244,12 +291,15 @@ function Lines({ lines, testId }: { lines: string[]; testId: string }) {
 export function PickExplanationView({
   e,
   unfolded,
+  lead = null,
   transparency = false,
   footer,
 }: {
   e: PickExplanation;
   /** The layer the reader asked for: open from the start. */
   unfolded?: Layer | undefined;
+  /** The reason its card gives, when it was opened from one. */
+  lead?: string | null;
   /** «Cómo le va a PrediGol» is open to this account: layer 5 links to it. */
   transparency?: boolean;
   /** After the layers, before the notice that closes it: «¿Te sirvió?» (plan UX, B6). */
@@ -292,7 +342,7 @@ export function PickExplanationView({
           {t("picks.why.layers.conclusion")}
         </h3>
         <p className="text-sm font-medium leading-relaxed" data-testid="why-conclusion">
-          {serverReason(e) ?? conclusionText(e)}
+          {lead ?? serverReason(e) ?? conclusionText(e)}
         </p>
         {highlight ? (
           <div
@@ -309,6 +359,11 @@ export function PickExplanationView({
       </section>
 
       <div>
+        <Fold layer="market" open>
+          <ProbCompare model={e.market.p_model} market={e.market.p_market} />
+          <Lines lines={marketLines(e)} testId="why-market" />
+          <ExpectedValue e={e} />
+        </Fold>
         <Fold layer="context" open={unfolded === "context"}>
           {context.length ? (
             <Lines lines={context} testId="why-context" />
@@ -322,10 +377,6 @@ export function PickExplanationView({
               {t("picks.why.context.narrative")}
             </p>
           ) : null}
-        </Fold>
-        <Fold layer="market" open={unfolded === "market"}>
-          <ProbCompare model={e.market.p_model} market={e.market.p_market} />
-          <Lines lines={marketLines(e)} testId="why-market" />
         </Fold>
         <Fold layer="risks" open={unfolded === "risks"}>
           <Lines lines={riskLines(e)} testId="why-risks" />

@@ -16,6 +16,7 @@ import {
   markTrouble,
   mayOffer,
   resetFeedbackSession,
+  setLeaving,
   wasOffered,
   type OfferFacts,
 } from "./session";
@@ -74,6 +75,15 @@ describe("the visit", () => {
     markTrouble();
     resetFeedbackSession();
     expect([wasOffered(), hadTrouble()]).toEqual([false, false]);
+  });
+
+  test("what a page drops as it leaves is not a failure; what fails once back is (UX-510)", () => {
+    setLeaving(true); // a reload while something was loading: the browser drops the requests
+    markTrouble();
+    expect(hadTrouble()).toBe(false);
+    setLeaving(false); // back from the browser's cache
+    markTrouble();
+    expect(hadTrouble()).toBe(true);
   });
 });
 

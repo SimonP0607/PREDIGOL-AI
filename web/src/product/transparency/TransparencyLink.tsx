@@ -18,7 +18,7 @@ export function TransparencyLink({ className }: { className?: string | undefined
       title={t("transparency.page.linkHint")}
       className={
         className ??
-        "tap-y relative inline-flex min-h-9 items-center gap-0.5 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        "tap-y relative inline-flex min-h-9 items-center gap-0.5 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       }
     >
       {t("transparency.page.link")}
