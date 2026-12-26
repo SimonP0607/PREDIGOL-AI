@@ -1500,6 +1500,10 @@
       "rest": "Otras noticias"
     },
     "rumorNote": "Solo las dicen redes sociales, fuentes que han fallado antes o sitios sin contrastar: no las tomes como un hecho.",
+    "unheard": {
+      "title": "Sin noticia nueva",
+      "note": "Fueron baja en un partido anterior y desde entonces nadie ha dicho nada nuevo de ellos. La mayoría sigue fuera; alguno puede haber vuelto."
+    },
     "status": {
       "CONFIRMED": {
         "label": "Confirmado",
