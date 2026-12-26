@@ -47,8 +47,6 @@
       "passes_other": "pases"
     }
   },
-  "houses_one": "En 1 casa",
-  "houses_other": "En {count} casas",
   "injury": {
     "word": {
       "injury": "Lesión",

@@ -158,7 +158,7 @@ function fold(
 }
 
 describe("the families", () => {
-  test("Populares, Goles, Mitades, Córners, Tarjetas, Tiros and Más, whatever order the catalogue came in", () => {
+  test("Populares, Goles, Por tiempos, Córners, Tarjetas, Tiros and Más, whatever order the catalogue came in", () => {
     const given: MarketsView[] = ["shots", "result", "featured", "cards", "goals", "corners"];
     expect(familyViews(given)).toEqual([
       "featured",
@@ -269,13 +269,13 @@ describe("a market only for consulting (AP-P09)", () => {
     const html = fold(false, undefined, "sin_regla");
     expect(html).toContain("1,90");
     expect(html).toContain('data-testid="market-lookup"');
-    expect(html).toContain("Solo consulta");
+    expect(html).toContain("Solo para consultar");
     expect(html).toContain("Sin regla de liquidación");
   });
 
   test("with no motive known it still says so, in plain words", () => {
     const html = fold();
-    expect(html).toContain("Solo consulta");
+    expect(html).toContain("Solo para consultar");
     expect(html).toContain("Este mercado no entra en Mi parlay.");
   });
 

@@ -98,7 +98,7 @@
     "bestOdds": {
       "name": "Mejor cuota",
       "short": "La cuota más alta que PrediGol ha leído para una opción entre las casas que sigue, con la casa que la ofrece y cuándo se leyó.",
-      "long": "Las cuotas cambian: por eso cada una lleva la hora a la que se leyó. Un precio de una sola casa muy por encima de las demás se marca como atípico, porque suele estar desactualizado o ser un error."
+      "long": "Las cuotas cambian a cada momento: sobre la lista dice cuándo se leyeron. Si una casa paga muy por encima de las demás, lo avisamos: suele ser un dato viejo o un error."
     },
     "margin": {
       "name": "Margen",
@@ -132,13 +132,13 @@
     },
     "parlay": {
       "name": "Parlay",
-      "short": "Una combinación de selecciones que solo gana si aciertan todas. Sus cuotas se multiplican, y también lo difícil que es acertarla.",
-      "long": "Una selección devuelta o anulada cuenta como cuota 1 y el parlay sigue con las demás; una perdida lo pierde entero. PrediGol solo arma parlays con selecciones que tienen valor una a una, y si no las hay no muestra ninguno."
+      "short": "Varias selecciones en una sola apuesta: solo gana si aciertan todas. Las cuotas se multiplican, y también lo difícil que es acertar.",
+      "long": "Una sola selección perdida lo pierde entero. Si una se devuelve o se anula, el parlay sigue con las demás, sin su cuota. PrediGol solo arma los suyos con picks, y si no hay con qué, ese día no hay parlay."
     },
     "dependency": {
-      "name": "Dependencia",
-      "short": "Cuando los resultados de dos selecciones tienden a ir juntos, la probabilidad de acertar las dos no es simplemente la multiplicación de las dos.",
-      "long": "Pasa, por ejemplo, con selecciones del mismo partido o de la misma competición y día. PrediGol mide esa dependencia y, cuando la hay, solo la usa para bajar la probabilidad conjunta de un parlay, nunca para subirla."
+      "name": "Selecciones relacionadas",
+      "short": "Cuando lo que pasa en una selección pesa en la otra. Entonces, la probabilidad de acertar las dos no es la multiplicación de las dos.",
+      "long": "Pasa, por ejemplo, con dos selecciones del mismo equipo o de la misma competición y día. PrediGol mide cuánto suelen ir juntas y, en un parlay, solo lo usa para bajar la probabilidad, nunca para subirla."
     },
     "settlement": {
       "name": "Resultado de un pick",

@@ -2,7 +2,7 @@
 import type { UserParlay } from "@/lib/api/v1/types_records";
 import { t } from "@/lib/i18n";
 import { formatKickoffInside } from "@/lib/time";
-import { legTally } from "../parlayHistory";
+import { legTally, type WithLegs } from "../parlayHistory";
 import { goingOf, pricesRead } from "./standing";
 
 /** Its own name, or how many selections it has. */
@@ -32,10 +32,12 @@ export function pricesText(p: UserParlay): string | null {
       });
 }
 
-/** «Acertó 3 de 4»; one lost with others still to play: «Falló 1 de 3» (UX-479). */
-export function hitText(p: Pick<UserParlay, "legs" | "status">): string {
+/** «Acertó 3 de 4»; one lost with others still to play: «Falló 1 de 3» (UX-479); not over yet: «1 de 3 acertadas», or how many it has. */
+export function hitText(p: WithLegs & { status: string }): string {
   const tally = legTally(p);
-  return p.status === "LOST" && tally.open > 0
-    ? t("records.mine.done.missed", tally)
+  if (p.status === "LOST" && tally.open > 0) return t("records.mine.done.missed", tally);
+  if (tally.open === tally.total) return t("parlays.legs", { count: tally.total });
+  return tally.open > 0
+    ? t("records.mine.open.hit", { won: tally.won, total: tally.total })
     : t("records.mine.done.hit", tally);
 }

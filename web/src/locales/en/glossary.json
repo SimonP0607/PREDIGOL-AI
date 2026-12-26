@@ -98,7 +98,7 @@
     "bestOdds": {
       "name": "Best odds",
       "short": "The highest odds PrediGol has read for an option among the bookmakers it follows, with the bookmaker offering them and when they were read.",
-      "long": "Odds move: that is why each one carries the time it was read. A price from a single bookmaker far above the rest is marked as an outlier, since it is usually stale or a mistake."
+      "long": "Odds change all the time: the time they were read is over the list. When one bookmaker pays far above the rest we say so: it is usually an old price or a mistake."
     },
     "margin": {
       "name": "Margin",
@@ -132,13 +132,13 @@
     },
     "parlay": {
       "name": "Parlay",
-      "short": "A combination of selections that wins only if all of them win. Their odds multiply, and so does how hard it is to win.",
-      "long": "A refunded or void selection counts as odds of 1 and the parlay goes on with the rest; a lost one loses it all. PrediGol builds parlays only from selections that have value one by one, and shows none when there are not enough."
+      "short": "Several selections in one bet: it only wins if all of them do. The odds multiply, and so does how hard it is to win.",
+      "long": "A single lost selection loses it all. If one is refunded or voided, the parlay goes on with the rest, without its odds. PrediGol only builds its own from picks, and on a day with nothing to build from there is no parlay."
     },
     "dependency": {
-      "name": "Dependence",
-      "short": "When the results of two selections tend to go together, the chance of winning both is not just one probability times the other.",
-      "long": "It happens, for instance, with selections from the same match, or from the same competition and day. PrediGol measures that dependence and, when there is some, uses it only to lower a parlay's joint probability, never to raise it."
+      "name": "Related selections",
+      "short": "When what happens in one selection weighs on the other. Then the chance of winning both is not one probability times the other.",
+      "long": "It happens, for instance, with two selections on the same team, or from the same competition and day. PrediGol measures how often they go together and, in a parlay, uses it only to lower the probability, never to raise it."
     },
     "settlement": {
       "name": "Result of a pick",

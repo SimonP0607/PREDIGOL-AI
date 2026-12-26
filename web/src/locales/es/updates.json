@@ -1,5 +1,17 @@
 {
   "items": {
+    "profileShort": {
+      "title": "Tu perfil, más corto",
+      "body": "Arriba, tu cuenta y hasta cuándo va tu membresía. Debajo, tus equipos y ligas, los avisos, el idioma y la hora, y tus datos: cada cosa en su pantalla y con menos que leer."
+    },
+    "oddsClear": {
+      "title": "Cuotas, más fáciles de comparar",
+      "body": "Todos los partidos en una sola lista, con las ligas grandes y las tuyas arriba. Elige qué ver: quién gana, los goles o cualquier otro mercado. Toca un partido para comparar lo que paga cada casa, y una cuota para llevarla a tu parlay."
+    },
+    "parlaysClear": {
+      "title": "Parlays, más claros",
+      "body": "Arma el tuyo tocando las cuotas que te gusten: Mi parlay te dice en palabras cuántos de cada 100 como ese acertarían. Y PrediGol te arma uno cuando hay con qué."
+    },
     "mineClear": {
       "title": "Mis picks, más claro",
       "body": "Arriba, lo que te falta por jugar, con el marcador en vivo. Después, cuántos has ganado en 7 días, en 30 o en total. Al final, lo que ya terminó: cada parlay en una línea y, con un toque, sus selecciones."
@@ -94,7 +106,7 @@
     },
     "matchStats": {
       "title": "Estadísticas que cuentan el partido",
-      "body": "Cuántos tiros fueron a puerta y cuántos acabaron en gol, el partido por mitades y quién iba por delante durante los 90 minutos."
+      "body": "Cuántos tiros fueron a puerta y cuántos acabaron en gol, el partido por tiempos y quién iba por delante durante los 90 minutos."
     },
     "competitionPages": {
       "title": "Una página para cada competición",
@@ -130,7 +142,7 @@
     },
     "followMore": {
       "title": "Sigue también jugadores y mercados",
-      "body": "En Perfil → Tu fútbol, además de ligas y equipos, puedes seguir hasta 20 jugadores y 5 mercados; también con «Seguir» en la ficha de un jugador o en la pestaña Mercados de un partido. Solo ordenan lo que ves: no cambian ningún pick, probabilidad ni cuota."
+      "body": "En tu perfil, en «Equipos y ligas», además de ligas y equipos puedes seguir hasta 20 jugadores y 5 mercados; también con «Seguir» en la ficha de un jugador o en la pestaña Mercados de un partido. Solo ordenan lo que ves: no cambian ningún pick, probabilidad ni cuota."
     },
     "keyPoints": {
       "title": "Puntos clave y «Por qué hay valor»",
@@ -187,7 +199,8 @@
     "competitions": "Ver las competiciones",
     "news": "Ir a Noticias",
     "transparency": "Ir a Transparencia",
-    "odds": "Ver las cuotas"
+    "odds": "Ver las cuotas",
+    "parlays": "Ver los parlays"
   },
   "older": "Ver novedades anteriores"
 }

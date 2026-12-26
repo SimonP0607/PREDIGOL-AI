@@ -23,8 +23,7 @@ export function WellbeingPage() {
           </Link>
           <Link
             to="/profile/$section"
-            params={{ section: "region" }}
-            hash="wellbeing"
+            params={{ section: "wellbeing" }}
             className={item}
             data-testid="wellbeing-profile"
           >

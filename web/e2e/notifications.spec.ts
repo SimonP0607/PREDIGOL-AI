@@ -150,7 +150,25 @@ async function simulatePush(
 ): Promise<void> {
   await context.addInitScript(
     ({ endpoint, p256dh, auth, permission: start, answer: reply }) => {
-      let state = start;
+      // what a browser keeps between two loads of a page: the reader's answer and the subscription (its key's bytes)
+      const KEPT = "e2e.push";
+      const keep = (next: { state: NotificationPermission; key: number[] | null }) => {
+        try {
+          sessionStorage.setItem(KEPT, JSON.stringify(next));
+        } catch {
+          // a page without storage (about:blank) keeps nothing
+        }
+      };
+      let kept: { state: NotificationPermission; key: number[] | null } = {
+        state: start,
+        key: null,
+      };
+      try {
+        kept = JSON.parse(sessionStorage.getItem(KEPT) ?? "null") ?? kept;
+      } catch {
+        // as above
+      }
+      let state = kept.state;
       let current: unknown = null;
       const w = window as unknown as Record<string, unknown>;
       w["__pushAsked"] = 0;
@@ -160,16 +178,20 @@ async function simulatePush(
         toJSON: () => ({ endpoint, expirationTime: null, keys: { p256dh, auth } }),
         unsubscribe: () => {
           current = null;
+          keep({ state, key: null });
           return Promise.resolve(true);
         },
       });
+      if (kept.key) current = subscription(new Uint8Array(kept.key).buffer);
       const registration = {
         pushManager: {
           getSubscription: () => Promise.resolve(current),
           subscribe: (opts: { applicationServerKey: Uint8Array }) => {
             if (state !== "granted")
               return Promise.reject(new DOMException("no", "NotAllowedError"));
-            current = subscription(new Uint8Array(opts.applicationServerKey).buffer);
+            const key = new Uint8Array(opts.applicationServerKey);
+            current = subscription(key.buffer);
+            keep({ state, key: [...key] });
             return Promise.resolve(current);
           },
         },
@@ -183,6 +205,7 @@ async function simulatePush(
           requestPermission: () => {
             w["__pushAsked"] = (w["__pushAsked"] as number) + 1;
             if (state === "default") state = reply;
+            keep({ state, key: null });
             return Promise.resolve(state);
           },
         },
@@ -398,7 +421,7 @@ test.describe("with PrediGol's key", () => {
       await expect(section).toBeVisible();
       await expect(section.getByTestId("push-here")).toHaveAttribute("data-status", "off");
       await expect(section).toContainText(
-        t.push.profile.help
+        t.push.profile.rules
           .replace("{from}", "22:00")
           .replace("{to}", "08:00")
           .replace("{cap}", "3"),
@@ -542,7 +565,7 @@ test.describe("with PrediGol's key", () => {
     browser,
   }) => {
     test.setTimeout(180_000);
-    const fan = await account("bell");
+    const fan = await account("alarm"); // not «bell»: a password may not hold a piece of the address
     const { context, page } = await device(browser);
     try {
       await signIn(page, fan.email);
@@ -644,6 +667,8 @@ test.describe("with PrediGol's key", () => {
     try {
       await signIn(page, fan.email);
       await page.goto("/help");
+      // the questions are folded by group: the notices' one
+      await page.locator('[data-testid="help-group"][data-group="notices"] > summary').click();
       await expect(page.getByText(t.support.faq.push.q)).toBeVisible();
       await expect(page.getByText(t.support.faq.push_iphone.q)).toBeVisible();
     } finally {

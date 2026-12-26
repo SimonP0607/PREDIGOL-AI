@@ -4,90 +4,28 @@
  * right, its odds and its units; its selections, one tap away. When the prices were read is said once for the parlay: under each
  * selection it was seven more lines in a parlay of seven.
  */
-import { Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
-import { ChevronDown, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { v1 } from "@/lib/api/v1/client";
-import type { UserParlay, UserParlayLeg } from "@/lib/api/v1/types_records";
+import type { UserParlay } from "@/lib/api/v1/types_records";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { formatOdds } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { ConfirmAction } from "@/product/shared/Confirm";
-import { selectionLabel } from "@/product/shared/markets";
 import { Card, errorMessage } from "@/product/shared/States";
-import { Units } from "../Badges";
 import { CorrectionNote } from "../CorrectionNote";
 import { useRefreshMine } from "../hooks";
-import { hasStarted, RESULT_TERM } from "../model";
-import { isSettled, legEnd, LegBars } from "../parlayHistory";
-import { MatchLine, MatchSides, MatchWhen, ResultMark } from "./MatchBits";
-import { goingText, hitText, parlayName, pricesText } from "./parlayText";
+import { hasStarted } from "../model";
+import { isSettled, LegBars } from "../parlayHistory";
+import { OUTCOME, ParlayLegs, ParlayLine } from "./ParlayLine";
+import { goingText, parlayName, pricesText } from "./parlayText";
 import { goingOf } from "./standing";
 
 /** A limited account reads its records and changes none of them (plan UX, A8): the server refuses the writes too. */
 export function useReadOnly(): boolean {
   return useAuth().user?.membership?.limited ?? false;
-}
-
-function LegRow({ leg }: { leg: UserParlayLeg }) {
-  const m = leg.match;
-  return (
-    <li data-testid="my-parlay-leg">
-      {/* the whole selection opens its match; once settled, how it ended (UX-490) */}
-      <Link
-        to="/matches/$fixtureId"
-        params={{ fixtureId: String(m.fixture_id) }}
-        {...(leg.status !== "PENDING" ? { hash: "postmatch" } : {})}
-        data-testid="my-parlay-match"
-        className="group/match flex items-start gap-3 px-4 py-2.5 hover:bg-elevated/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring sm:px-5"
-      >
-        <ResultMark status={leg.status} n={leg.leg_no} testId="my-parlay-leg-mark" />
-        <span className="min-w-0 flex-1">
-          <span
-            className={cn(
-              "block break-words text-sm font-semibold leading-snug",
-              legEnd(leg.status) === "back" && "text-muted-foreground",
-            )}
-          >
-            {selectionLabel({
-              market_key: leg.market_key,
-              selection: leg.selection,
-              line: leg.line,
-              home: m.home.name,
-              away: m.away.name,
-            })}
-          </span>
-          <MatchLine>
-            <MatchSides match={m} status={leg.status} />
-          </MatchLine>
-        </span>
-        <span className="max-w-24 shrink-0 text-right">
-          <span className="numeric block text-sm font-semibold leading-snug text-gold-strong">
-            {formatOdds(leg.odds)}
-          </span>
-          {leg.status === "PENDING" ? (
-            <MatchWhen match={m} />
-          ) : RESULT_TERM[leg.status] ? (
-            <span className="block text-caption text-muted-foreground">
-              {t(`records.status.${leg.status}`)}
-            </span>
-          ) : null}
-        </span>
-      </Link>
-    </li>
-  );
-}
-
-function Legs({ parlay }: { parlay: UserParlay }) {
-  return (
-    <ol className="divide-y divide-border/60">
-      {parlay.legs.map((leg) => (
-        <LegRow key={leg.leg_no} leg={leg} />
-      ))}
-    </ol>
-  );
 }
 
 function RemoveParlay({ parlay }: { parlay: UserParlay }) {
@@ -162,7 +100,7 @@ export function OpenParlayCard({ parlay }: { parlay: UserParlay }) {
         </header>
         {begun ? <LegBars parlay={parlay} className="px-4 pb-3 sm:px-5" /> : null}
         <div className="border-t border-border/60">
-          <Legs parlay={parlay} />
+          <ParlayLegs legs={parlay.legs} />
         </div>
         <CorrectionNote
           corrections={parlay.corrections}
@@ -185,58 +123,15 @@ export function OpenParlayCard({ parlay }: { parlay: UserParlay }) {
   );
 }
 
-const OUTCOME = {
-  WON: "won",
-  PARTIAL_VOID: "won",
-  LOST: "lost",
-  VOID: "void",
-} as const;
-
 /** A parlay that is over: how it ended in a line; its selections, one tap away. */
 export function DoneParlayRow({ parlay }: { parlay: UserParlay }) {
-  const outcome = OUTCOME[parlay.status as keyof typeof OUTCOME] ?? "void";
-  const tone = { won: "text-positive", lost: "text-negative", void: "text-muted-foreground" }[
-    outcome
-  ];
   return (
-    <details className="group/p" data-testid="my-parlay" data-status={parlay.status}>
-      <summary className="flex min-h-14 cursor-pointer list-none items-start gap-3 px-4 py-3 hover:bg-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring sm:px-5 [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0 flex-1">
-          <span
-            className="block break-words text-sm font-semibold leading-snug"
-            data-testid="my-parlay-name"
-          >
-            {parlayName(parlay)}
-          </span>
-          <span className="mt-0.5 block text-caption text-muted-foreground">
-            <b className={tone} data-testid="parlay-status" data-status={parlay.status}>
-              {t(`records.outcome.${outcome}`)}
-            </b>
-            {"\u00a0· "}
-            {hitText(parlay)}
-          </span>
-          <LegBars parlay={parlay} className="mt-1.5" />
-        </span>
-        <span className="shrink-0 text-right">
-          <span className="numeric block text-sm font-semibold leading-snug">
-            {formatOdds(parlay.combined_odds)}
-          </span>
-          <Units value={parlay.profit_units} className="block text-caption" />
-        </span>
-        <ChevronDown
-          aria-hidden
-          className="mt-0.5 h-4 w-4 shrink-0 text-subtle-foreground transition-transform group-open/p:rotate-180"
-        />
-      </summary>
-      <div className="border-t border-border/60 bg-elevated/30">
-        <Legs parlay={parlay} />
-      </div>
-      <CorrectionNote
-        corrections={parlay.corrections}
-        record="parlay"
-        className="border-t border-border/60 px-4 py-2.5 sm:px-5"
-      />
-    </details>
+    <ParlayLine
+      name={parlayName(parlay)}
+      outcome={OUTCOME[parlay.status as keyof typeof OUTCOME] ?? "void"}
+      parlay={parlay}
+      testId="my-parlay"
+    />
   );
 }
 

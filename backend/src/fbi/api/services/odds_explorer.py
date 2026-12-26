@@ -35,6 +35,7 @@ from fbi.api.contracts.odds_explorer import (
     OddsBookmaker,
     OddsBookMarket,
     OddsBookPrices,
+    OddsCompetition,
     OddsDay,
     OddsFamilies,
     OddsFamily,
@@ -53,7 +54,7 @@ from fbi.api.contracts.odds_explorer import (
     Sort,
     Subject,
 )
-from fbi.api.contracts.product import CompetitionBadge, TeamBadge
+from fbi.api.contracts.product import TeamBadge
 from fbi.api.envelope import DataStatus, Envelope, ok, unavailable
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, Row
@@ -69,7 +70,9 @@ from fbi.odds.quote_current import LOOKBACK
 
 CACHE_SECONDS = 60
 MOVEMENT_SECONDS = 300
-MAX_LIMIT = 50
+MAX_LIMIT = 200
+"""The most rows of a board in one answer: a full Saturday (UX-514). Cuotas shows the day by league and searches it whole; in pages of 50
+the board was worked out three or four times for the same day."""
 CLASSIC_MARKETS: Mapping[int, str] = {1: "1X2", 4: "AH", 5: "OU", 8: "BTTS", 12: "DC"}
 """The five markets of ``market.odds_snapshots`` (the capture's own series) by provider bet id."""
 HORIZONS: tuple[tuple[str, int, int], ...] = (("0-6h", 0, 6), ("6-24h", 6, 24), ("24-72h", 24, 72))
@@ -319,9 +322,11 @@ def _team(r: Row, side: str) -> TeamBadge:
     return TeamBadge(id=int(r[f"{side}_team_id"]), name=str(r[f"{side}_name"]), logo_url=r[f"{side}_logo"])
 
 
-def _competition(r: Row) -> CompetitionBadge:
-    return CompetitionBadge(id=int(r["competition_id"]), name=str(r["competition_name"]), country=r["competition_country"],
-                            logo_url=r["competition_logo"], flag_url=r["competition_flag"])
+def _competition(r: Row) -> OddsCompetition:
+    league = int(r["provider_league_id"])
+    return OddsCompetition(id=int(r["competition_id"]), name=str(r["competition_name"]), country=r["competition_country"],
+                           logo_url=r["competition_logo"], flag_url=r["competition_flag"], provider_league_id=league,
+                           priority_group=group_of(league))
 
 
 def _spec_of(market: Market, definitions: Mapping[int, int], definition_id: int, period: str) -> BookSpec:
@@ -355,7 +360,7 @@ def board(conn: Conn, query: BoardQuery, *, at: datetime | None = None) -> Envel
     details = {int(r["fixture_id"]): r for r in
                repo.board_page(conn, _board_params(query, market, definitions, moment, ids))} if ids else {}
     rows: list[OddsBoardRow] = []
-    competitions: dict[int, CompetitionBadge] = {}
+    competitions: dict[int, OddsCompetition] = {}
     bookmaker_ids: set[int] = set()
     for fixture_id in ids:
         r = details.get(fixture_id)

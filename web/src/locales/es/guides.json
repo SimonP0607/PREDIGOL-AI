@@ -132,26 +132,30 @@
   },
   "parlays": {
     "official": {
-      "title": "Parlays de PrediGol",
-      "body": "El del día y el multi-día solo llevan selecciones que pasan todas las reglas, y nunca se rellenan."
+      "title": "Los de PrediGol",
+      "body": "El del día y el de varios días se arman solo con picks. Si no hay con qué, no hay parlay."
     },
     "builder": {
-      "title": "Armador automático",
-      "body": "Dices qué buscas y PrediGol lo arma con sus reglas, o te dice que no hay uno que valga la pena."
+      "title": "Que lo arme PrediGol",
+      "body": "Dices cuántas selecciones y para cuándo, y PrediGol las elige. Si no sale uno que valga la pena, te lo dice."
     },
     "own": {
       "title": "Arma el tuyo",
-      "body": "Agrega selecciones desde Picks, Cuotas o un partido. Las cuotas se multiplican: basta una que falle para perderlo."
+      "body": "Toca las cuotas que te gusten y se juntan en Mi parlay, con la cuota total y qué tan probable es que acierten todas."
     }
   },
   "odds": {
     "tabs": {
-      "title": "Un mercado a la vez",
-      "body": "Cambia entre 1X2, goles, ambos marcan y más. Cada tablero muestra la mejor cuota de cada selección."
+      "title": "Elige qué cuotas ver",
+      "body": "Quién gana, los goles y si ambos marcan. En «Más» están todos los demás mercados: córners, tarjetas, goleadores…"
     },
-    "fair": {
-      "title": "¿Qué es la cuota justa?",
-      "body": "Es la cuota sin el margen de la casa. Sirve para ver si la mejor cuota paga más de lo que vale."
+    "match": {
+      "title": "Toca un partido",
+      "body": "Se abren todas sus cuotas: puedes comparar lo que paga cada casa y ver si subieron o bajaron."
+    },
+    "price": {
+      "title": "Toca una cuota",
+      "body": "Entra en tu parlay. Tócala otra vez para quitarla."
     }
   },
   "my_picks": {
@@ -171,34 +175,23 @@
   "profile": {
     "account": {
       "title": "Tu cuenta",
-      "body": "Aquí están tu alias (así te saluda PrediGol), tu correo —que no se cambia aquí— y el estado de tu cuenta.",
-      "tap": "Toca un bloque para abrirlo."
+      "body": "Tu apodo, tu contraseña y quién ha entrado a tu cuenta.",
+      "membership": "Debajo, tu membresía: hasta cuándo va y cómo renovarla."
     },
     "football": {
-      "title": "Tu fútbol, idioma y zona",
-      "body": "Las ligas, equipos, jugadores y mercados que sigues ordenan lo que ves; nunca cambian un pick, una probabilidad ni una cuota.",
-      "region": "En Idioma y zona eliges español o inglés y tu zona horaria: todas las horas salen en tu zona."
+      "title": "Equipos y ligas",
+      "body": "Los que sigues salen primero en toda la página. No cambian ningún pick ni pronóstico."
     },
     "notifications": {
-      "title": "Notificaciones",
-      "body": "Los correos de cuenta, seguridad, privacidad y cambios legales llegan siempre. Los recordatorios de membresía, las respuestas de soporte y los avisos del servicio los eliges tú.",
-      "digest": "También puedes pedir el resumen semanal por correo.",
-      "device": "Y activar los avisos en este dispositivo."
-    },
-    "privacy": {
-      "title": "Privacidad",
-      "body": "Qué aceptaste y cuándo, las estadísticas de uso (apagadas salvo que las actives), una copia de tus datos y cómo hacer consultas, reclamos o borrar tu cuenta."
-    },
-    "security": {
-      "title": "Seguridad",
-      "body": "Cambia tu contraseña, activa la verificación en dos pasos, cierra las sesiones que no reconozcas y revisa tu actividad reciente."
+      "title": "Avisos y correos",
+      "body": "Qué te avisamos en tu dispositivo y qué correos te llegan.",
+      "digest": "También puedes pedir un resumen semanal por correo."
     },
     "last": {
-      "title": "Membresía y Ayuda",
-      "titleHelp": "Ayuda",
-      "membership": "Tu membresía: su estado, los días que quedan y cómo renovar.",
-      "help": "En Ayuda: las preguntas frecuentes, «Reportar un problema», tus mensajes y las guías.",
-      "whatsapp": "También hay un número de WhatsApp para escribirnos."
+      "title": "Tus datos y la ayuda",
+      "body": "En «Privacidad y datos» ves lo que aceptaste, descargas lo que guardamos de ti o pides borrarlo.",
+      "wellbeing": "Si prefieres no ver apuestas, está «Solo fútbol o una pausa».",
+      "help": "Y en «Ayuda», las preguntas frecuentes y cómo escribirnos."
     }
   }
 }

@@ -132,7 +132,6 @@ describe("«cuota justa» means the market's fair price on every reader's screen
     "common.fairOdds":
       "the label of BestPrice.fair_odds = 1 / p_fair (the market's, margin removed)",
     "odds.board.fair": "BestPrice.fair_odds",
-    "parlays.why.price": "builder leg: fair_odds = 1 / p_market",
     "match.understand.price.both":
       "value_price: fair_market = 1 / p_market (the market's fair odds), fair_model = 1 / p_model (PrediGol's, named as such)",
     "match.understand.price.market": "value_price: fair_market = 1 / p_market",

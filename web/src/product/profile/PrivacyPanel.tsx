@@ -1,13 +1,13 @@
 /**
- * The reader's privacy, in their profile (plan UX, A4; Ley 1581 de 2012): what they accepted and when, withdrawing the
- * processing authorisation, a copy of everything PrediGol keeps about them, and their queries, claims and deletion
- * requests with the legal deadline in sight. Always reachable, even when the consent gate stops the product. An optional
- * purpose (the weekly summary by e-mail, plan UX B8) shows once the reader decided on it; its switch is in Notificaciones.
+ * «Privacidad y datos» (UX-515; plan UX, A4; Ley 1581 de 2012): what they accepted and when - in one line, each text on request -,
+ * the usage statistics, a copy of everything PrediGol keeps about them, and asking, correcting or deleting, each with its own
+ * form and the legal deadline in sight. Always reachable, even when the consent gate stops the product. An optional purpose (the
+ * weekly summary by e-mail, plan UX B8) shows once the reader decided on it; its switch is in «Avisos y correos».
  */
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Download, FileText, Loader2, MessageSquare } from "lucide-react";
+import { ChevronDown, Download, Loader2 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { v1 } from "@/lib/api/v1/client";
@@ -18,20 +18,17 @@ import type {
   PrivacyRequestKind,
 } from "@/lib/api/v1/types_customer";
 import { t, useI18n } from "@/lib/i18n";
-import { formatDateTime } from "@/lib/time";
+import { formatDateTime, formatDateYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { ErrorState, errorMessage, SkeletonCards } from "@/product/shared/States";
-import { LEGAL_DOCUMENTS, dayOf, legalPath } from "@/product/legal/links";
+import { LEGAL_DOCUMENTS, dayOf, legalPath, versionDay } from "@/product/legal/links";
 import { AnalyticsSection } from "./AnalyticsSection";
-import { latestOf, shownPurposes } from "./consents";
+import { FOCUS, Group } from "./Block";
+import { latestOf, settledOn, shownPurposes } from "./consents";
 import { fieldVariants } from "@/components/ui/field";
 
-const INPUT = cn(fieldVariants({ size: "sm" }), "mt-1");
+const INPUT = cn(fieldVariants(), "mt-1");
 const KINDS: readonly PrivacyRequestKind[] = ["privacy_query", "privacy_claim", "privacy_deletion"];
-
-function Subtitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="mb-2 mt-1 text-sm font-semibold">{children}</h2>;
-}
 
 export function ConsentRow({
   purpose,
@@ -54,10 +51,10 @@ export function ConsentRow({
           ? t("legal.privacy.pending")
           : latest.granted
             ? t("legal.privacy.accepted", {
-                date: formatDateTime(latest.at),
-                version: latest.version,
+                date: formatDateYear(latest.at),
+                version: versionDay(latest.version),
               })
-            : t("legal.privacy.withdrawn", { date: formatDateTime(latest.at) })}
+            : t("legal.privacy.withdrawn", { date: formatDateYear(latest.at) })}
         {outdated ? <span className="block">{t("legal.privacy.outdated")}</span> : null}
       </p>
       {!purpose.required ? (
@@ -98,7 +95,7 @@ export function ConsentRow({
             type="button"
             data-testid="privacy-withdraw"
             onClick={() => setConfirming(true)}
-            className={buttonVariants({ variant: "danger", size: "sm" })}
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             {t("legal.privacy.withdraw")}
           </button>
@@ -129,6 +126,7 @@ function ConsentsSection() {
   });
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
   async function decide(purpose: ConsentPurpose, granted: boolean) {
     setBusy(true);
@@ -151,53 +149,76 @@ function ConsentsSection() {
   if (state.isPending) return <SkeletonCards count={2} />;
   if (state.isError) return <ErrorState error={state.error} onRetry={() => void state.refetch()} />;
   const { history } = state.data;
+  const since = settledOn(state.data);
+  // every text accepted: one line and the list on request; something to answer: the list, open
+  const listed = open || since === null;
   return (
-    <div data-testid="privacy-consents">
-      <Subtitle>{t("legal.privacy.consentsTitle")}</Subtitle>
-      <ul className="divide-y divide-border/70">
-        {shownPurposes(state.data).map((p) => (
-          <ConsentRow
-            key={p.kind}
-            purpose={p}
-            latest={latestOf(history, p.kind)}
-            busy={busy}
-            onDecide={(granted) => decide(p, granted)}
-          />
-        ))}
-      </ul>
-      <AnalyticsSection />
+    <Group title={t("legal.privacy.consentsTitle")} testId="privacy-consents">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+        <p className="min-w-0 flex-1 basis-44 text-sm" data-testid="privacy-consents-line">
+          {since === null
+            ? t("legal.privacy.toAnswer")
+            : t("legal.privacy.allAccepted", { date: formatDateYear(since) })}
+        </p>
+        {since === null ? null : (
+          <button
+            type="button"
+            aria-expanded={listed}
+            onClick={() => setOpen((v) => !v)}
+            data-testid="privacy-consents-open"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
+          >
+            {t(listed ? "legal.privacy.hideEach" : "legal.privacy.seeEach")}
+          </button>
+        )}
+      </div>
+      {listed ? (
+        <>
+          <ul className="divide-y divide-border border-t border-border">
+            {shownPurposes(state.data).map((p) => (
+              <ConsentRow
+                key={p.kind}
+                purpose={p}
+                latest={latestOf(history, p.kind)}
+                busy={busy}
+                onDecide={(granted) => decide(p, granted)}
+              />
+            ))}
+          </ul>
+          {history.length ? (
+            <details className="rounded-control border border-border">
+              <summary className="flex min-h-11 cursor-pointer items-center px-3 text-xs font-medium">
+                {t("legal.privacy.history")}
+              </summary>
+              <ul className="space-y-2 px-3 pb-3 text-xs" data-testid="privacy-history">
+                {history.map((r, i) => (
+                  <li key={`${r.kind}-${r.at}-${i}`}>
+                    <span className="font-medium">
+                      {r.granted
+                        ? t("legal.privacy.historyGranted")
+                        : t("legal.privacy.historyWithdrawn")}
+                    </span>{" "}
+                    · {r.statement}
+                    <span className="block text-muted-foreground">
+                      {t("legal.privacy.historyMeta", {
+                        date: formatDateTime(r.at),
+                        version: versionDay(r.version),
+                        source: t(`legal.privacy.source.${r.source}`),
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </>
+      ) : null}
       {failure ? (
         <p role="alert" className="text-xs text-negative">
           {failure}
         </p>
       ) : null}
-      {history.length ? (
-        <details className="mt-2 rounded-md border border-border">
-          <summary className="flex min-h-11 cursor-pointer items-center px-3 text-xs font-medium">
-            {t("legal.privacy.history")}
-          </summary>
-          <ul className="space-y-2 px-3 pb-3 text-xs" data-testid="privacy-history">
-            {history.map((r, i) => (
-              <li key={`${r.kind}-${r.at}-${i}`}>
-                <span className="font-medium">
-                  {r.granted
-                    ? t("legal.privacy.historyGranted")
-                    : t("legal.privacy.historyWithdrawn")}
-                </span>{" "}
-                · {r.statement}
-                <span className="block text-muted-foreground">
-                  {t("legal.privacy.historyMeta", {
-                    date: formatDateTime(r.at),
-                    version: r.version,
-                    source: t(`legal.privacy.source.${r.source}`),
-                  })}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-    </div>
+    </Group>
   );
 }
 
@@ -285,9 +306,8 @@ function ExportSection() {
   }
 
   return (
-    <div data-testid="privacy-export">
-      <Subtitle>{t("legal.privacy.exportTitle")}</Subtitle>
-      <p className="mb-3 text-xs text-muted-foreground">{t("legal.privacy.exportHelp")}</p>
+    <Group title={t("legal.privacy.exportTitle")} testId="privacy-export">
+      <p className="text-sm text-muted-foreground">{t("legal.privacy.exportHelp")}</p>
       {open ? (
         <form onSubmit={(e) => void submit(e)} className="space-y-3">
           <Reauth
@@ -337,19 +357,19 @@ function ExportSection() {
       {message ? (
         <p
           role={message.ok ? "status" : "alert"}
-          className={cn("mt-2 text-xs", message.ok ? "text-positive" : "text-negative")}
+          className={cn("text-xs", message.ok ? "text-positive" : "text-negative")}
         >
           {message.text}
         </p>
       ) : null}
-    </div>
+    </Group>
   );
 }
 
 function RequestCard({ request }: { request: PrivacyRequest }) {
   return (
     <li
-      className="space-y-2 rounded-md border border-border p-3"
+      className="space-y-2 py-3"
       data-testid="privacy-request"
       data-kind={request.kind}
       data-status={request.status}
@@ -390,7 +410,8 @@ function RequestsSection() {
     queryKey: ["me", "privacy-requests"],
     queryFn: v1.myPrivacyRequests,
   });
-  const [kind, setKind] = useState<PrivacyRequestKind>("privacy_query");
+  /** What the reader wants to do; null until they choose. */
+  const [kind, setKind] = useState<PrivacyRequestKind | null>(null);
   const [message, setMessage] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -399,8 +420,16 @@ function RequestsSection() {
   const deletion = kind === "privacy_deletion";
   const needsCode = deletion && Boolean(auth.user?.mfa_enabled);
 
+  function choose(next: PrivacyRequestKind) {
+    setKind((now) => (now === next ? null : next));
+    setPassword("");
+    setCode("");
+    setResult(null);
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (!kind || busy) return;
     setBusy(true);
     setResult(null);
     try {
@@ -412,11 +441,13 @@ function RequestsSection() {
       setMessage("");
       setPassword("");
       setCode("");
+      setKind(null);
       setResult({
         ok: true,
         text: t("legal.privacy.sent", { date: created.deadline ? dayOf(created.deadline) : "—" }),
       });
       await qc.invalidateQueries({ queryKey: ["me", "privacy-requests"] });
+      void qc.invalidateQueries({ queryKey: ["me", "account"] });
     } catch (err) {
       setResult({ ok: false, text: errorMessage(err) });
     } finally {
@@ -424,115 +455,144 @@ function RequestsSection() {
     }
   }
 
+  const form = (
+    <form onSubmit={(e) => void submit(e)} className="space-y-3 pb-4" data-testid="privacy-form">
+      {deletion ? (
+        <p className="rounded-control border border-negative/30 bg-negative-soft px-3 py-2.5 text-xs leading-relaxed">
+          {t("legal.privacy.deletionWarning")}
+        </p>
+      ) : null}
+      <label className="block">
+        <span className="text-xs font-medium text-muted-foreground">
+          {t("legal.privacy.message")}
+        </span>
+        <textarea
+          value={message}
+          maxLength={4000}
+          rows={3}
+          autoFocus
+          data-testid="privacy-message"
+          onChange={(e) => setMessage(e.target.value)}
+          className={cn(fieldVariants({ size: "area" }), "mt-1")}
+        />
+      </label>
+      {deletion ? (
+        <Reauth
+          needsCode={needsCode}
+          password={password}
+          code={code}
+          setPassword={setPassword}
+          setCode={setCode}
+        />
+      ) : null}
+      <button
+        type="submit"
+        data-testid="privacy-send"
+        disabled={busy || !message.trim() || (deletion && !password)}
+        className={buttonVariants({ variant: deletion ? "danger" : "primary", size: "sm" })}
+      >
+        {busy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
+        {t("legal.privacy.send")}
+      </button>
+    </form>
+  );
+
   return (
-    <div data-testid="privacy-requests">
-      <Subtitle>{t("legal.privacy.requestsTitle")}</Subtitle>
-      <p className="mb-3 text-xs text-muted-foreground">{t("legal.privacy.requestsHelp")}</p>
+    <Group
+      title={t("legal.privacy.requestsTitle")}
+      className="space-y-0 py-1"
+      testId="privacy-requests"
+    >
       {requests.isPending ? (
         <SkeletonCards count={1} />
       ) : requests.isError ? (
         <ErrorState error={requests.error} onRetry={() => void requests.refetch()} />
       ) : requests.data.length ? (
-        <ul className="mb-4 space-y-2">
+        <ul className="divide-y divide-border border-b border-border">
           {requests.data.map((r) => (
             <RequestCard key={r.id} request={r} />
           ))}
         </ul>
-      ) : (
-        <p className="mb-4 text-xs text-muted-foreground">{t("legal.privacy.none")}</p>
-      )}
-      <form onSubmit={(e) => void submit(e)} className="space-y-3">
-        <label className="block">
-          <span className="text-xs text-muted-foreground">{t("legal.privacy.kindLabel")}</span>
-          <select
-            value={kind}
-            data-testid="privacy-kind"
-            onChange={(e) => setKind(e.target.value as PrivacyRequestKind)}
-            className={INPUT}
-          >
-            {KINDS.map((k) => (
-              <option key={k} value={k}>
-                {t(`legal.privacy.kind.${k}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block">
-          <span className="text-xs text-muted-foreground">{t("legal.privacy.message")}</span>
-          <textarea
-            value={message}
-            maxLength={4000}
-            rows={3}
-            data-testid="privacy-message"
-            onChange={(e) => setMessage(e.target.value)}
-            className={cn(fieldVariants({ size: "area" }), "mt-1")}
-          />
-        </label>
-        {deletion ? (
-          <>
-            <p className="rounded-md border border-negative/30 bg-negative-soft px-3 py-2 text-xs">
-              {t("legal.privacy.deletionWarning")}
-            </p>
-            <Reauth
-              needsCode={needsCode}
-              password={password}
-              code={code}
-              setPassword={setPassword}
-              setCode={setCode}
-            />
-          </>
-        ) : null}
-        <button
-          type="submit"
-          data-testid="privacy-send"
-          disabled={busy || !message.trim() || (deletion && !password)}
-          className={buttonVariants({ variant: deletion ? "danger" : "primary", size: "sm" })}
-        >
-          {busy ? (
-            <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
-          ) : (
-            <MessageSquare aria-hidden className="h-4 w-4" />
+      ) : null}
+      <ul className="divide-y divide-border">
+        {KINDS.map((k) => {
+          const on = kind === k;
+          return (
+            <li key={k}>
+              <button
+                type="button"
+                aria-expanded={on}
+                onClick={() => choose(k)}
+                data-testid={`privacy-kind-${k}`}
+                className={cn(
+                  "flex min-h-14 w-full items-center justify-between gap-3 py-2.5 text-left",
+                  FOCUS,
+                )}
+              >
+                <span className="min-w-0">
+                  <span
+                    className={cn(
+                      "block text-sm font-medium",
+                      k === "privacy_deletion" && "text-negative",
+                    )}
+                  >
+                    {t(`legal.privacy.ask.${k}`)}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {t(`legal.privacy.within.${k}`)}
+                  </span>
+                </span>
+                <ChevronDown
+                  aria-hidden
+                  className={cn(
+                    "h-4 w-4 shrink-0 text-subtle-foreground transition-transform",
+                    on && "rotate-180",
+                  )}
+                />
+              </button>
+              {on ? form : null}
+            </li>
+          );
+        })}
+      </ul>
+      {result ? (
+        <p
+          role={result.ok ? "status" : "alert"}
+          data-testid="privacy-result"
+          className={cn(
+            "border-t border-border py-3 text-xs",
+            result.ok ? "text-positive" : "text-negative",
           )}
-          {t("legal.privacy.send")}
-        </button>
-        {result ? (
-          <p
-            role={result.ok ? "status" : "alert"}
-            data-testid="privacy-result"
-            className={cn("text-xs", result.ok ? "text-positive" : "text-negative")}
-          >
-            {result.text}
-          </p>
-        ) : null}
-      </form>
-    </div>
+        >
+          {result.text}
+        </p>
+      ) : null}
+    </Group>
   );
 }
 
 export function PrivacyPanel() {
   return (
-    <div className="settles space-y-6" data-testid="privacy-panel">
-      <p className="text-xs text-muted-foreground">{t("legal.privacy.help")}</p>
+    <div className="settles space-y-5" data-testid="privacy-panel">
       <ConsentsSection />
+      <AnalyticsSection />
       <ExportSection />
       <RequestsSection />
-      <div>
-        <Subtitle>{t("legal.privacy.documents")}</Subtitle>
-        <ul className="flex flex-wrap gap-2">
+      <nav aria-label={t("legal.links.label")}>
+        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
           {LEGAL_DOCUMENTS.map((d) => (
             <li key={d}>
               <Link
                 to="/legal/$doc"
                 params={{ doc: legalPath(d).slice("/legal/".length) }}
-                className={buttonVariants({ variant: "secondary", size: "xs", wrap: true })}
+                className="tap-y relative inline-flex min-h-9 items-center font-medium text-primary underline-offset-2 hover:underline"
               >
-                <FileText aria-hidden className="h-3.5 w-3.5" />
                 {t(`legal.doc.${d}`)}
               </Link>
             </li>
           ))}
         </ul>
-      </div>
+      </nav>
     </div>
   );
 }

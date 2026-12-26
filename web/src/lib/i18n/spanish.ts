@@ -8,7 +8,6 @@ import center from "@/locales/es/center.json";
 import common from "@/locales/es/common.json";
 import errors from "@/locales/es/errors.json";
 import explain from "@/locales/es/explain.json";
-import explorer from "@/locales/es/explorer.json";
 import glossary from "@/locales/es/glossary.json";
 import guides from "@/locales/es/guides.json";
 import home from "@/locales/es/home.json";
@@ -58,7 +57,6 @@ const SPANISH: Record<string, Catalog> = {
   push,
   explain,
   notices,
-  explorer,
   intelligence,
   profiles,
   stats,

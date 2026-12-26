@@ -14,7 +14,7 @@
       "membership": "Membership and payments",
       "picks": "Picks and parlays",
       "settlement": "My picks and results",
-      "notices": "Notifications and installing",
+      "notices": "Notices and installing",
       "privacy": "Privacy and data",
       "responsible": "Responsible gambling"
     },
@@ -26,7 +26,6 @@
       "privacy": "Privacy and data",
       "privacyBody": "Download your data or ask us to correct or delete it.",
       "howItWorks": "How PrediGol works",
-      "howItWorksBody": "Every part of the app on one card, with an example.",
       "howItWorksShort": "Each part, with an example",
       "glossaryCount_one": "{count} term explained",
       "glossaryCount_other": "{count} terms explained"
@@ -137,7 +136,7 @@
     },
     "two_steps": {
       "q": "How do I turn on two-step verification?",
-      "a": "In your profile, under “Security”: you scan a code with an app such as Google Authenticator or Microsoft Authenticator and keep your recovery codes somewhere safe. From then on, signing in also asks for the app's code."
+      "a": "In your profile, in “Account and security”: you scan a code with an app such as Google Authenticator or Microsoft Authenticator and keep your recovery codes somewhere safe. From then on, we also ask for the code from the app when you sign in."
     },
     "language_zone": {
       "q": "How do I change the language or the time zone?",
@@ -165,7 +164,7 @@
     },
     "parlay": {
       "q": "How does a parlay work?",
-      "a": "A parlay joins several selections into one bet: the odds multiply, but a single miss loses it, so the risk grows with every selection. While you build it, PrediGol shows the combined odds, its risk and whether two selections depend on each other."
+      "a": "It joins several selections into one bet. The odds multiply, but a single miss loses it: with each selection you add it pays more and is harder to win. In “My parlay” you see the total odds, how many of every 100 like it would win and whether a selection depends on another."
     },
     "when_settled": {
       "q": "When do I know whether a pick won?",
@@ -181,7 +180,7 @@
     },
     "emails": {
       "q": "Which e-mails does PrediGol send, and how do I turn them off?",
-      "a": "The ones about your account, its security, your privacy requests and important changes to the legal texts always arrive. Membership and support ones can be turned off in your profile, under “Notifications”. We never send advertising without your permission."
+      "a": "The ones about your account, its security, your data and important changes to the legal texts always arrive. You choose the rest in your profile, in “Notices and e-mails”. We never send advertising without your permission."
     },
     "install": {
       "q": "How do I install PrediGol on my phone?",
@@ -209,7 +208,7 @@
     },
     "push": {
       "q": "Can I get notices on my phone?",
-      "a": "Yes: the result of what you save, your teams' line-ups, one summary a day, your account and the reminders you set with a match's bell. Turn them on in your profile, under «Notifications», or when PrediGol offers it. They never arrive from 22:00 to 08:00 (except your reminders), at most 3 a day, and you turn them off in one tap."
+      "a": "Yes: how what you save ended, your teams' line-ups, one summary a day, your account and the reminders you set on a match's bell. Turn them on in your profile, in “Notices and e-mails”, or when PrediGol offers it. We do not notify you at night, except for your reminders, and you turn them off in one tap."
     },
     "push_iphone": {
       "q": "Why don't notices reach my iPhone?",
@@ -321,7 +320,8 @@
   "login": {
     "trouble": "Cannot sign in?",
     "whatsapp": "Write to us on WhatsApp",
-    "email": "Write to us at {email}"
+    "email": "Write to us at {email}",
+    "none": "Cannot get in? Write to whoever invited you."
   },
   "admin": {
     "title": "Support",
@@ -521,15 +521,15 @@
       },
       "parlays": {
         "title": "Parlays",
-        "what": "A combination of selections that wins only if all of them win. PrediGol builds the daily and the multi-day parlay only from selections that pass all its rules, with no related selections and no padding. You can also build your own, with the automatic builder or by tapping odds.",
-        "read": "The odds multiply, and so does how hard it is to win. One lost selection loses it all; a refunded or void one counts as odds of 1 and the parlay goes on with the rest.",
+        "what": "Several selections at one set of odds: you win if all of them do. Here you build your own, by tapping odds or by asking PrediGol, and see PrediGol's: the one of the day and the one over several days, which hold only picks.",
+        "read": "The odds multiply, and so does how hard it is to win. A single lost selection loses it all; if one is refunded or voided, the parlay goes on with the rest.",
         "example": "Three selections at 1.80, 2.00 and 1.50 give odds of 5.40 (1.80 × 2.00 × 1.50). If all three win, it wins; if one fails, it loses."
       },
       "odds": {
         "title": "Odds",
-        "what": "The best odds of each selection among the bookmakers PrediGol follows, compared with its fair odds: what it would pay if bookmakers charged no margin.",
-        "read": "If the best odds are above the fair ones, they pay more than the market as a whole. Odds change, so each one carries the time it was read, and one far above the rest is usually a stale or wrong price from a single bookmaker.",
-        "example": "If the market's probability, without margin, is 50 %, the fair odds are 2.00. Best odds of 2.10 pay 5 % more than the fair ones."
+        "what": "The best odds of every match and the bookmaker that pays them: who wins, the goals, whether both score and many more markets.",
+        "read": "Tap a price and it goes into your parlay. Tap the name of a match to see all of its odds, compare the bookmakers and see whether they went up or down. Odds change all the time: check yours at your bookmaker before you bet.",
+        "example": "If one bookmaker pays 2.10 for a result and the others 2.00, here you see the 2.10 and that bookmaker's name."
       },
       "myPicks": {
         "title": "My picks",
@@ -538,8 +538,8 @@
         "example": "A saved pick at 2.10 that wins becomes “Won” and adds 1.10 units; if the match ends exactly on the line, it is “Refunded” and the unit comes back whole."
       },
       "favorites": {
-        "title": "Favourites",
-        "what": "The leagues, the teams and the players you follow. You choose them when you join or in Profile, under “Your football”, and also with “Follow”, on each one’s page.",
+        "title": "Teams and leagues",
+        "what": "The teams, the leagues and the players you follow. You choose them when you join, in your profile or with “Follow”, on each one’s page.",
         "read": "Home shows their matches first and says why each one is there. Until you choose, you see the leagues suggested for Colombia.",
         "example": "If you follow a team, its matches come first on Home. Following a team never changes a pick, a probability or odds."
       },
@@ -618,7 +618,7 @@
       "picks": "Picks and how to read them",
       "parlays": "Parlays and settlement",
       "odds": "Odds and probabilities",
-      "notices": "Notifications",
+      "notices": "Notices",
       "privacy": "Privacy",
       "person": "Talk to a person"
     },

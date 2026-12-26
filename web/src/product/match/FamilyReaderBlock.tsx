@@ -1,5 +1,5 @@
 /**
- * «Córners, tarjetas y mitades» inside «Pronóstico PrediGol», under the three markets (IA-479, FBI_FAMILY_READERS; contract of
+ * «Córners, tarjetas y tiempos» inside «Pronóstico PrediGol», under the three markets (IA-479, FBI_FAMILY_READERS; contract of
  * 16-dic, section 6; lámina P17, approved by the owner on 18-dic-2026; UX-334). Folded at every width - it holds some twenty-five
  * numbers and opening by itself would shift the page -, with how many lines it holds on its head. Inside, three groups; a market of
  * over and under as a table, one row per line («Más de» and «Menos de»), the likelier in bold; who takes more corners and the half

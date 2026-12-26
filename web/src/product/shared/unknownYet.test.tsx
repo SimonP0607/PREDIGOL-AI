@@ -15,7 +15,7 @@ import type { MatchCtx } from "@/product/match/context";
 import { phaseCtx, renderPage } from "@/product/match/phaseFixtures";
 import { MatchFacts } from "@/product/match/MatchFacts";
 import { NewsPreview } from "@/product/match/SummaryTab";
-import { MatchOddsPage } from "@/product/odds/match/MatchOddsPage";
+import { MatchOddsPage } from "@/product/odds/board/MatchOddsPage";
 import { TeamsPage } from "@/product/teams/TeamsPage";
 
 setLocale("es");
@@ -43,7 +43,7 @@ function fail(client: QueryClient, ...keys: ReadonlyArray<readonly unknown[]>) {
   }
 }
 
-const RETRY = "No se pudo cargar esta información.";
+const RETRY = "No pudimos cargar esta parte.";
 
 describe("the match's summary", () => {
   const ctx = phaseCtx("scheduled");

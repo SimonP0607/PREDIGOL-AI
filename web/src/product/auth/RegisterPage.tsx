@@ -7,15 +7,16 @@
  */
 import { useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, CircleCheck, Loader2, Mail, UserPlus } from "lucide-react";
+import { CircleCheck, Loader2, Mail, UserPlus } from "lucide-react";
 import { LiveApiError, v1 } from "@/lib/api/v1/client";
 import type { Language } from "@/lib/api/v1/types_auth";
 import type { ConsentKind } from "@/lib/api/v1/types_customer";
 import { passwordReady } from "@/lib/auth/passwordRule";
 import { t, useI18n } from "@/lib/i18n";
 import { detectTimeZone } from "@/lib/time";
-import { legalPath } from "@/product/legal/links";
+import { ConsentBox } from "@/product/legal/ConsentBox";
 import { SkeletonCards } from "@/product/shared/States";
+import { LoginContact } from "@/product/support/LoginContact";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AccountShell, FormSection, Notice, SideLink, accountInput } from "./AccountShell";
@@ -120,8 +121,8 @@ export function RegisterPage() {
         <Notice tone="info" testId="signup-closed">
           {t("auth.signup.closed")}
         </Notice>
-        <p className="text-sm text-muted-foreground">{t("auth.signup.closedBody")}</p>
-        <SideLink href="/login">{t("auth.account.toLoginNow")}</SideLink>
+        <SideLink href="/login">{t("auth.signup.haveAccount")}</SideLink>
+        <LoginContact />
       </AccountShell>
     );
   }
@@ -176,7 +177,7 @@ export function RegisterPage() {
           data-testid="register-form"
         >
           <FormSection n={1} title={t("auth.signup.groupData")}>
-            <div className="grid gap-3.5 min-[420px]:grid-cols-2">
+            <div className="grid gap-3.5 min-[340px]:grid-cols-2">
               <label className="block">
                 <span className="text-xs font-medium text-muted-foreground">
                   {t("auth.signup.firstName")}
@@ -304,32 +305,13 @@ export function RegisterPage() {
               </p>
               <div className="mt-1 divide-y divide-border">
                 {purposes.map((p) => (
-                  <div key={p.kind} className="py-3.5 last:pb-0">
-                    <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-relaxed">
-                      <input
-                        type="checkbox"
-                        name={p.kind}
-                        data-testid={`signup-consent-${p.kind}`}
-                        checked={ticked.has(p.kind)}
-                        onChange={(e) => toggle(p.kind, e.currentTarget.checked)}
-                        className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
-                      />
-                      <span>{p.statement}</span>
-                    </label>
-                    <a
-                      href={legalPath(p.document)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="tap-y relative ml-8 inline-block text-[0.8125rem] font-medium text-primary underline-offset-2 hover:underline"
-                    >
-                      {t("auth.signup.read", { document: t(`legal.doc.${p.document}`) })}
-                      {/* after the last word, on the second line when there is one (UX-471) */}
-                      <ArrowUpRight
-                        aria-hidden
-                        className="ml-1 inline h-3.5 w-3.5 align-[-0.15em]"
-                      />
-                    </a>
-                  </div>
+                  <ConsentBox
+                    key={p.kind}
+                    purpose={p}
+                    ticked={ticked.has(p.kind)}
+                    onToggle={(on) => toggle(p.kind, on)}
+                    testId={`signup-consent-${p.kind}`}
+                  />
                 ))}
               </div>
             </fieldset>

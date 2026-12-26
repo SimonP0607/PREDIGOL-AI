@@ -104,21 +104,10 @@ test("navigation is the product's five destinations, in the account's language",
   await expect(page.getByTestId("go-admin")).toHaveCount(0);
 });
 
-/** A recorded parlay on screen says what the record says: legs, still being built, or none. */
-async function expectParlay(
-  card: ReturnType<Page["getByTestId"]>,
-  record: ParlayRecordBody | null,
-) {
-  if (record === null) {
-    await expect(card.getByTestId("parlay-none")).toBeVisible();
-  } else if (record.legs.length === 0) {
-    await expect(
-      card.getByTestId(record.status === "BUILDING" ? "parlay-building" : "parlay-void"),
-    ).toBeVisible();
-  } else {
-    await expect(card.getByTestId("parlay-leg")).toHaveCount(record.legs.length);
-    await expect(card.getByTestId("parlay-status")).toHaveAttribute("data-status", record.status);
-  }
+/** A recorded parlay on screen says what the record says: its selections and how it is going. */
+async function expectParlay(card: ReturnType<Page["getByTestId"]>, record: ParlayRecordBody) {
+  await expect(card.getByTestId("parlay-leg")).toHaveCount(record.legs.length);
+  await expect(card.getByTestId("parlay-status")).toHaveAttribute("data-status", record.status);
 }
 
 interface TodayBody {
@@ -327,7 +316,7 @@ test("Picks: the day's recorded picks (kept after kick-off) and the qualified li
   }
 });
 
-test("Parlays: both recorded parlays, built or honestly absent, and how they are chosen", async ({
+test("Parlays: PrediGol's own as recorded, or why there is none; one's own, the builder and how they are chosen", async ({
   page,
 }) => {
   const w = watch(page);
@@ -335,13 +324,46 @@ test("Parlays: both recorded parlays, built or honestly absent, and how they are
   const { body } = await getJson<{ data: BoardBody }>(page.request, "/api/v1/daily");
   await open(page, w, "/parlays");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.nav.parlays);
-  await expectParlay(page.getByTestId("parlay-record-daily"), body.data.daily_parlay);
-  // one parlay at a time at every width (lámina L01): the switch brings the other
-  await page.getByTestId("parlay-kind-multiday").click();
-  await expectParlay(page.getByTestId("parlay-record-multiday"), body.data.multiday_parlay);
+  const built = (["daily", "multiday"] as const).flatMap((kind) => {
+    const record = kind === "daily" ? body.data.daily_parlay : body.data.multiday_parlay;
+    return record && record.legs.length > 0 ? [{ kind, record }] : [];
+  });
+  // the switch is there only while both are (UX-513): one alone is shown as it is, and with none a line says why
+  await expect(page.getByTestId("parlay-kind")).toHaveCount(built.length > 1 ? 1 : 0);
+  for (const { kind, record } of built) {
+    if (built.length > 1) await page.getByTestId(`parlay-kind-${kind}`).click();
+    await expectParlay(page.getByTestId(`parlay-record-${kind}`), record);
+  }
+  if (built.length === 0)
+    await expect(
+      page.getByTestId("parlays-cards").getByTestId(/^parlay-(none|building)$/),
+    ).toBeVisible();
+  // one's own is always there, with what a parlay risks in view
+  await expect(page.getByTestId("parlays-arma")).toBeVisible();
+  await expect(page.getByTestId("parlays-risk")).toBeVisible();
+  // the builder opens when there is something to build with; when there is not, it says so and opens nothing
+  const door = page.getByTestId(/^parlay-builder-(open|none)$/);
+  await expect(page.getByTestId("builder-available")).toBeVisible();
+  if ((await door.getAttribute("data-testid")) === "parlay-builder-open") {
+    await door.click();
+    const sheet = page.getByTestId("parlay-builder-sheet");
+    await sheet.getByTestId("builder-build").click();
+    await expect(sheet.getByTestId("builder-result")).toBeVisible();
+    await assertClean(page, w);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+  } else {
+    note(test.info(), `nothing to build with: ${await door.getAttribute("data-reason")}`);
+  }
   await page.getByTestId("parlays-how").locator("summary").click();
-  await expect(page.getByText(t.parlays.how.noPadding.title)).toBeVisible();
-  await expect(page.getByText(t.parlays.how.choice.title)).toBeVisible();
+  await expect(page.getByText(t.parlays.how.picks)).toBeVisible();
+  await expect(page.getByText(t.parlays.how.none)).toBeVisible();
+  // the ones of the last days, and the reader's own only as a way to Mis picks
+  await page.getByTestId("parlays-history-link").click();
+  await expect(page.getByTestId("parlays-history")).toBeVisible();
+  await expect(page.getByTestId("parlays-history-mine")).toHaveAttribute("href", "/my-picks");
+  await expect(page.getByTestId("parlays-history").getByTestId("open-records")).toHaveCount(0);
+  await assertClean(page, w);
 });
 
 /** Upcoming matches with pre-match prices, far enough from kick-off for a test to finish. */
@@ -607,50 +629,68 @@ test("the global search: the magnifier only while FBI_SEARCH is on; «/» opens 
   await assertClean(page, w);
 });
 
-test("Odds: by match, a market at a time, and the explorer by families one tap away", async ({
+test("Odds: one list for every market, a match opens all of its prices, and each has its address", async ({
   page,
 }) => {
   const w = watch(page);
   const t = L[lang()];
   await open(page, w, "/odds");
-  const { byMatch, explorer } = await barFlags(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.nav.odds);
-  if (byMatch) {
-    // UX-141 (FBI_ODDS_BY_MATCH): Cuotas opens by match - at a desk the three markets side by side -; its guide is guides.spec.ts's
-    await expect(page.getByTestId("odds-by-match")).toBeVisible();
-    await expect(page.getByTestId("odds-explorer")).toHaveCount(0);
-    await page.getByTestId("odds-view-mercado").click();
-    await expect(page).toHaveURL(/[?&]v=mercado/);
+  await expect(page.getByTestId("odds-page")).toBeVisible();
+  // the first day that has prices
+  for (const day of ["today", "tomorrow", "day_after"]) {
+    await page.getByTestId(`odds-day-${day}`).click();
+    await settle(page);
+    if ((await page.getByTestId("odds-row").count()) > 0) break;
   }
-  if (byMatch || explorer) {
-    // Plan Cuotas, UX-069 (FBI_ODDS_EXPLORER): the family tabs, the choice in the URL, the comparison of every bookmaker,
-    // and the product's own way back to the slip - never a second «Mi parlay» bar.
-    await expect(page.getByTestId("odds-explorer")).toBeVisible();
-    const families = page.getByTestId("explorer-tabs").getByRole("tab");
-    if ((await families.count()) === 0) {
-      note(test.info(), "no family with prices in the window");
-      return;
-    }
-    if ((await families.count()) > 1) {
-      await families.nth(1).click();
-      await expect(page).toHaveURL(/[?&]f=/);
-      await settle(page);
-      await assertClean(page, w);
-    }
-    const rows = page.getByTestId("explorer-row");
-    if ((await rows.count()) === 0) note(test.info(), "no match with prices for the market");
-    else {
-      // a match with one bookmaker has nothing to compare
-      const compare = page.getByTestId("explorer-compare-toggle");
-      if ((await compare.count()) === 0) note(test.info(), "one bookmaker per match");
-      else {
-        await compare.first().click();
-        await settle(page);
-        await assertClean(page, w);
-      }
-    }
-    await expect(page.getByTestId("explorer-parlay-bar")).toHaveCount(0);
+  if ((await page.getByTestId("odds-row").count()) === 0) {
+    note(test.info(), "no match with prices in three days");
+    await assertClean(page, w);
+    return;
   }
+  // a match opens every price it has, over the list
+  await page.getByTestId("odds-match").first().click();
+  const sheet = page.getByTestId("odds-match-sheet");
+  await expect(sheet.getByTestId("odds-match-market").first()).toBeVisible();
+  const compare = sheet.getByTestId("odds-compare-open");
+  // a match with one bookmaker has nothing to compare
+  if ((await compare.count()) === 0) note(test.info(), "one bookmaker per match");
+  else {
+    await compare.first().click();
+    await expect(sheet.getByTestId("odds-compare-row").first()).toBeVisible();
+  }
+  await settle(page);
+  await assertClean(page, w);
+  await sheet.getByTestId("odds-match-tab-moves").click();
+  await settle(page);
+  await assertClean(page, w);
+  const match = await sheet.getByTestId("odds-match-page").getAttribute("href");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+
+  // any other market takes the same list, and the address says which
+  await page.getByTestId("odds-market-more").click();
+  const markets = page.getByTestId("odds-markets-sheet");
+  const others = markets.locator('[data-testid="odds-market-option"][aria-pressed="false"]');
+  if ((await others.count()) === 0) {
+    note(test.info(), "the day has the main markets alone");
+    await page.keyboard.press("Escape");
+  } else {
+    await others.first().click();
+    await expect(markets).toHaveCount(0);
+    await expect(page).toHaveURL(/[?&]m=/);
+    await expect(page.getByTestId("odds-market-heading")).toBeVisible();
+    await settle(page);
+    await assertClean(page, w);
+  }
+
+  // and the same prices of a match, at its own address
+  const id = /\/matches\/(\d+)/.exec(match ?? "")?.[1];
+  expect(id, "the way from its prices to the match").toBeTruthy();
+  await page.goto(`/odds/${id}`);
+  await settle(page);
+  await expect(page.getByTestId("odds-match-market").first()).toBeVisible();
+  await assertClean(page, w);
 });
 
 test("Matches: today in the reader's zone, and a match opens its centre", async ({ page }) => {
@@ -1459,10 +1499,13 @@ test("Profile shows the account's language and time zone", async ({ page }) => {
   // decision 7: each section on its own screen
   await open(page, w, "/profile/region");
   const tz = lang() === "es" ? "America/Bogota" : "Europe/Madrid";
-  await expect(page.getByTestId("current-timezone")).toContainText(tz);
+  await expect(page.getByTestId("current-timezone")).toHaveAttribute("data-zone", tz);
   await expect(page.getByTestId(`profile-lang-${lang()}`)).toHaveAttribute("aria-checked", "true");
-  // The time zones are a listbox that owns its options: every item is a wrapper, every option a button inside it (the
-  // three findings of axe on this page in the line base of A0).
+  // The time zones show when the reader asks to change theirs (UX-515), and are a listbox that owns its options: every item is a
+  // wrapper, every option a button inside it (the three findings of axe on this page in the line base of A0).
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await page.getByTestId("timezone-change").click();
+  await page.getByTestId("timezone-search").fill("madrid");
   const zones = page.getByRole("listbox");
   await expect(zones.getByRole("option").first()).toBeVisible();
   await expect(zones.locator("> li:not([role='presentation'])")).toHaveCount(0);

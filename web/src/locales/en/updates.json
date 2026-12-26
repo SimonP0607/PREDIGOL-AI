@@ -1,5 +1,17 @@
 {
   "items": {
+    "profileShort": {
+      "title": "Your profile, shorter",
+      "body": "At the top, your account and how long your membership runs. Below it, your teams and leagues, notices, language and time, and your data: each on its own screen and with less to read."
+    },
+    "oddsClear": {
+      "title": "Odds, easier to compare",
+      "body": "Every match in one list, with the big leagues and yours at the top. Choose what to see: who wins, the goals or any other market. Tap a match to compare what each bookmaker pays, and a price to take it to your parlay."
+    },
+    "parlaysClear": {
+      "title": "Parlays, clearer",
+      "body": "Build your own by tapping the odds you like: My parlay tells you in words how many of every 100 like it would be right. And PrediGol builds you one when there is something to build it with."
+    },
     "mineClear": {
       "title": "My picks, clearer",
       "body": "At the top, what you still have to play, with the live score. Then, how many you have won in 7 days, in 30 or in all. At the end, what is over: each parlay in a line and, with a tap, its selections."
@@ -130,7 +142,7 @@
     },
     "followMore": {
       "title": "Follow players and markets too",
-      "body": "In Profile → Your football, besides leagues and teams, you can follow up to 20 players and 5 markets; also with «Follow» on a player's card or in a match's Markets tab. They only order what you see: they change no pick, probability or price."
+      "body": "In your profile, in “Teams and leagues”, besides leagues and teams you can follow up to 20 players and 5 markets; also with “Follow” on a player's card or in a match's Markets tab. They only order what you see: they change no pick, probability or price."
     },
     "keyPoints": {
       "title": "Key points and «Why there is value»",
@@ -187,7 +199,8 @@
     "competitions": "See the competitions",
     "news": "Go to News",
     "transparency": "Go to Transparency",
-    "odds": "See the odds"
+    "odds": "See the odds",
+    "parlays": "See the parlays"
   },
   "older": "See earlier updates"
 }

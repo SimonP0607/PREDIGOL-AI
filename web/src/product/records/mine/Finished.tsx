@@ -256,22 +256,20 @@ function DonePicks({
 
 type Kind = "parlays" | "picks";
 
-/** `only`: the parlays alone, as the history of Parlays shows them. */
-export function Finished({ only }: { only?: "parlays" | undefined }) {
+export function Finished() {
   const [filter, setFilter] = useState<PicksFilterState>(NO_FILTER);
   // the search waits for the reader to stop typing before it asks the server
   const q = useDebounced(filter.q, 300);
   const [chosen, setChosen] = useState<Kind | null>(null);
   const parlays = useInfiniteQuery(DONE_PARLAYS);
   // whether there is any pick at all that is over, whatever the filter says
-  const anyPick = useInfiniteQuery({ ...DONE_PICKS, enabled: only !== "parlays" });
+  const anyPick = useInfiniteQuery(DONE_PICKS);
   const list = parlays.data?.pages.flatMap((p) => p.data) ?? [];
   const nParlays = parlays.data?.pages[0]?.meta.total ?? list.length;
   const nPicks = anyPick.data?.pages[0]?.meta.total ?? 0;
   // a result of one's own seen: a useful moment, after which the monthly survey may come (plan UX, B6)
   useUsefulMoment("result_seen", nParlays + nPicks > 0);
-  if (parlays.isPending || (only !== "parlays" && anyPick.isPending))
-    return <LoadingBlock className="h-40" />;
+  if (parlays.isPending || anyPick.isPending) return <LoadingBlock className="h-40" />;
   const failed = parlays.isError ? parlays : anyPick.isError ? anyPick : null;
   // one that could not be read never hides the other
   const error = failed ? (

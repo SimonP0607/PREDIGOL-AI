@@ -100,14 +100,3 @@ export function MyPicksPage() {
     </div>
   );
 }
-
-/** The reader's parlays alone, as the history of Parlays shows them. */
-export function MyParlays() {
-  return (
-    <div className="space-y-6">
-      <OpenRecords only="parlays" />
-      <HowYouDo only="parlays" />
-      <Finished only="parlays" />
-    </div>
-  );
-}

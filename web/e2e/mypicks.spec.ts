@@ -390,8 +390,10 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
     await expect(page.getByTestId("saved-picks-more-count")).toHaveText(`25 de ${over}`);
     const more = page.getByTestId("saved-picks-more");
     for (let i = 0; i < 40 && (await more.count()) > 0; i++) {
+      const held = await list.getByTestId("saved-pick").count();
       await more.click();
-      await expect(more.or(page.getByTestId("saved-picks-all"))).toBeEnabled();
+      // the next ones are in before another tap: with the last of them the button goes away
+      await expect.poll(() => list.getByTestId("saved-pick").count()).toBeGreaterThan(held);
     }
     await expect(page.getByTestId("saved-picks-all")).toHaveText(
       t.records.mine.done.allPicks_other.replace("{n}", `${over}`),

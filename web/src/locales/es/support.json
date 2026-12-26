@@ -14,7 +14,7 @@
       "membership": "Membresía y pagos",
       "picks": "Picks y parlays",
       "settlement": "Mis picks y resultados",
-      "notices": "Notificaciones e instalación",
+      "notices": "Avisos e instalación",
       "privacy": "Privacidad y datos",
       "responsible": "Juego responsable"
     },
@@ -26,7 +26,6 @@
       "privacy": "Privacidad y datos",
       "privacyBody": "Descarga tus datos o pide corregirlos o borrarlos.",
       "howItWorks": "Cómo funciona PrediGol",
-      "howItWorksBody": "Cada parte de la app en una tarjeta, con un ejemplo.",
       "howItWorksShort": "Cada parte, con un ejemplo",
       "glossaryCount_one": "{count} término explicado",
       "glossaryCount_other": "{count} términos explicados"
@@ -137,7 +136,7 @@
     },
     "two_steps": {
       "q": "¿Cómo activo la verificación en dos pasos?",
-      "a": "En tu perfil, en «Seguridad»: escaneas un código con una app como Google Authenticator o Microsoft Authenticator y guardas tus códigos de recuperación en un lugar seguro. Desde entonces, al entrar te pedimos también el código de la app."
+      "a": "En tu perfil, en «Cuenta y seguridad»: escaneas un código con una app como Google Authenticator o Microsoft Authenticator y guardas tus códigos de recuperación en un lugar seguro. Desde entonces, al entrar te pedimos también el código de la app."
     },
     "language_zone": {
       "q": "¿Cómo cambio el idioma o la zona horaria?",
@@ -164,8 +163,8 @@
       "a": "Es una selección que tú guardas por tu cuenta, aunque PrediGol no la haya publicado como pick. Siempre lleva el rótulo «Tu selección» para que nunca se confunda con un pick de PrediGol, y no cuenta en sus resultados."
     },
     "parlay": {
-      "q": "¿Cómo funciona una combinada (parlay)?",
-      "a": "Una combinada une varias selecciones en una sola apuesta: la cuota se multiplica, pero basta que una falle para perderla, así que el riesgo crece con cada selección. Al armarla, PrediGol te muestra la cuota combinada, su riesgo y si dos selecciones dependen entre sí."
+      "q": "¿Cómo funciona un parlay o combinada?",
+      "a": "Junta varias selecciones en una sola apuesta. Las cuotas se multiplican, pero basta que una falle para perderlo: con cada selección que agregas paga más y sube el riesgo. En «Mi parlay» ves la cuota total, cuántos de cada 100 como ese acertarían y si alguna selección depende de otra."
     },
     "when_settled": {
       "q": "¿Cuándo sé si un pick ganó?",
@@ -181,7 +180,7 @@
     },
     "emails": {
       "q": "¿Qué correos envía PrediGol y cómo los apago?",
-      "a": "Los de tu cuenta, su seguridad, tus solicitudes de privacidad y los cambios importantes de los textos legales llegan siempre. Los de membresía y soporte puedes apagarlos en tu perfil, en «Notificaciones». Nunca enviamos publicidad sin tu permiso."
+      "a": "Los de tu cuenta, su seguridad, tus datos y los cambios importantes de los textos legales llegan siempre. Los demás los eliges en tu perfil, en «Avisos y correos». Nunca enviamos publicidad sin tu permiso."
     },
     "install": {
       "q": "¿Cómo instalo PrediGol en mi teléfono?",
@@ -189,7 +188,7 @@
     },
     "my_data": {
       "q": "¿Qué datos guarda PrediGol de mí?",
-      "a": "Los de tu cuenta, tus consentimientos, lo que guardas (picks, combinadas, favoritos), tus mensajes a soporte y tu membresía. En tu perfil, en «Privacidad y datos», puedes descargarlo todo en un archivo (te pedimos tu contraseña) y pedir que se corrija."
+      "a": "Los de tu cuenta, tus consentimientos, lo que guardas (picks, parlays, favoritos), tus mensajes a soporte y tu membresía. En tu perfil, en «Privacidad y datos», puedes descargarlo todo en un archivo (te pedimos tu contraseña) y pedir que se corrija."
     },
     "delete_account": {
       "q": "¿Cómo borro mi cuenta?",
@@ -209,7 +208,7 @@
     },
     "push": {
       "q": "¿Puedo recibir avisos en el teléfono?",
-      "a": "Sí: el resultado de lo que guardas, las alineaciones de tus equipos, un resumen al día, tu cuenta y los recordatorios que pidas con la campana de un partido. Actívalos en tu perfil, en «Notificaciones», o cuando PrediGol te lo ofrezca. Nunca llegan de 22:00 a 08:00 (salvo tus recordatorios), como máximo 3 al día, y los apagas en un toque."
+      "a": "Sí: cómo terminó lo que guardas, las alineaciones de tus equipos, un resumen al día, tu cuenta y los recordatorios que pongas en la campana de un partido. Actívalos en tu perfil, en «Avisos y correos», o cuando PrediGol te lo ofrezca. De noche no te avisamos, salvo tus recordatorios, y los apagas en un toque."
     },
     "push_iphone": {
       "q": "¿Por qué no me llegan los avisos en el iPhone?",
@@ -321,7 +320,8 @@
   "login": {
     "trouble": "¿No puedes entrar?",
     "whatsapp": "Escríbenos por WhatsApp",
-    "email": "Escríbenos a {email}"
+    "email": "Escríbenos a {email}",
+    "none": "¿No puedes entrar? Escríbele a quien te invitó."
   },
   "admin": {
     "title": "Soporte",
@@ -521,15 +521,15 @@
       },
       "parlays": {
         "title": "Parlays",
-        "what": "Una combinación de selecciones que solo gana si aciertan todas. PrediGol arma el parlay del día y el multi-día solo con selecciones que pasan todas sus reglas, sin selecciones relacionadas entre sí y sin relleno. También puedes armar el tuyo, con el armador automático o tocando cuotas.",
-        "read": "Las cuotas se multiplican, y también lo difícil que es acertar. Una sola selección perdida lo pierde entero; una devuelta o anulada cuenta como cuota 1 y el parlay sigue con las demás.",
+        "what": "Varias selecciones en una sola cuota: ganas si aciertan todas. Aquí armas el tuyo, tocando cuotas o pidiéndoselo a PrediGol, y ves los de PrediGol: el del día y el de varios días, que solo llevan picks.",
+        "read": "Las cuotas se multiplican, y también lo difícil que es acertar. Una sola selección perdida lo pierde entero; si una se devuelve o se anula, el parlay sigue con las demás.",
         "example": "Tres selecciones a 1,80, 2,00 y 1,50 dan una cuota de 5,40 (1,80 × 2,00 × 1,50). Si las tres aciertan, gana; si una falla, pierde."
       },
       "odds": {
         "title": "Cuotas",
-        "what": "La mejor cuota de cada selección entre las casas que PrediGol sigue, comparada con su cuota justa: la que pagaría si las casas no cobraran margen.",
-        "read": "Si la mejor cuota está por encima de la justa, paga más que el mercado en conjunto. Las cuotas cambian, por eso cada una lleva la hora a la que se leyó, y una muy por encima de las demás suele ser el precio desactualizado o erróneo de una sola casa.",
-        "example": "Si la probabilidad del mercado, sin margen, es del 50 %, la cuota justa es 2,00. Una mejor cuota de 2,10 paga un 5 % más que la justa."
+        "what": "La mejor cuota de cada partido y la casa que la paga: quién gana, los goles, si ambos marcan y muchos mercados más.",
+        "read": "Toca una cuota y entra en tu parlay. Toca el nombre de un partido para ver todas sus cuotas, comparar las casas y saber si subieron o bajaron. Las cuotas cambian a cada momento: confirma la tuya en tu casa antes de apostar.",
+        "example": "Si una casa paga 2,10 por un resultado y las demás 2,00, aquí ves el 2,10 y el nombre de esa casa."
       },
       "myPicks": {
         "title": "Mis picks",
@@ -538,8 +538,8 @@
         "example": "Un pick guardado a 2,10 que acierta queda «Ganado» y suma 1,10 unidades; si el partido termina justo en la línea, queda «Devuelto» y la unidad vuelve entera."
       },
       "favorites": {
-        "title": "Favoritos",
-        "what": "Las ligas, los equipos y los jugadores que sigues. Los eliges al entrar o en Perfil, en «Tu fútbol», y también con «Seguir», en la página de cada uno.",
+        "title": "Equipos y ligas",
+        "what": "Los equipos, las ligas y los jugadores que sigues. Los eliges al entrar, en tu perfil o con «Seguir», en la página de cada uno.",
         "read": "Inicio muestra primero sus partidos y dice por qué cada uno está ahí. Mientras no elijas, ves las ligas sugeridas para Colombia.",
         "example": "Si sigues a un equipo, sus partidos salen primero en Inicio. Seguir a un equipo nunca cambia un pick, una probabilidad ni una cuota."
       },
@@ -618,7 +618,7 @@
       "picks": "Picks y cómo leerlos",
       "parlays": "Parlays y liquidación",
       "odds": "Cuotas y probabilidades",
-      "notices": "Notificaciones",
+      "notices": "Avisos",
       "privacy": "Privacidad",
       "person": "Hablar con una persona"
     },

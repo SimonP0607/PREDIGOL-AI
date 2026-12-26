@@ -19,6 +19,7 @@ import { usePmReaderSwitches } from "@/lib/auth/AuthProvider";
 import { installPlatform } from "@/lib/pwa";
 import { formatDateTime, formatDateYear } from "@/lib/time";
 import { ConfirmAction } from "@/product/shared/Confirm";
+import { Group } from "@/product/profile/Block";
 import { ErrorState, SkeletonCards } from "@/product/shared/States";
 import { t } from "./calendarFeedText";
 import { linksOf } from "./calendarLinks";
@@ -28,17 +29,8 @@ export function CalendarFeed() {
   const feed = useQuery({ ...live.calendarFeed, enabled: calendarFeed });
   if (!calendarFeed) return null;
   return (
-    <section
-      aria-labelledby="calendar-feed-title"
-      className="space-y-3 border-t border-border/70 pt-4"
-      data-testid="calendar-feed"
-    >
-      <div className="space-y-1">
-        <h2 id="calendar-feed-title" className="text-sm font-semibold">
-          {t("calendarfeed.title")}
-        </h2>
-        <p className="text-xs text-muted-foreground">{t("calendarfeed.help")}</p>
-      </div>
+    <Group title={t("calendarfeed.title")} testId="calendar-feed">
+      <p className="text-sm text-muted-foreground">{t("calendarfeed.help")}</p>
       {feed.data ? (
         <CalendarFeedCard status={feed.data} />
       ) : feed.isError ? (
@@ -46,7 +38,7 @@ export function CalendarFeed() {
       ) : (
         <SkeletonCards count={1} />
       )}
-    </section>
+    </Group>
   );
 }
 

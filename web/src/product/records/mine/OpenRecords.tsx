@@ -84,11 +84,10 @@ export function OpenView({
   );
 }
 
-/** `only`: the parlays alone, as the history of Parlays shows them. */
-export function OpenRecords({ only }: { only?: "parlays" | undefined }) {
-  const picks = useQuery({ ...live.myOpenPicks, enabled: only !== "parlays" });
+export function OpenRecords() {
+  const picks = useQuery(live.myOpenPicks);
   const parlays = useQuery(live.myOpenParlays);
-  const waiting = parlays.isPending || (only !== "parlays" && picks.isPending);
+  const waiting = parlays.isPending || picks.isPending;
   const failed = parlays.isError ? parlays : picks.isError ? picks : null;
   const p = picks.data?.data ?? [];
   const l = parlays.data?.data ?? [];
