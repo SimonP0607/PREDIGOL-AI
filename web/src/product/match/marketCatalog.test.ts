@@ -240,7 +240,91 @@ describe("the bets on the score (IA-574)", () => {
     expect(v.rows[0]!.cells[0]?.odds).toBe("6.50");
     expect(hiddenLines(v)).toBe(0);
     expect(hiddenSelections(v)).toBe(6);
-    expect(hiddenSelections({ lines: null, columns: v.columns.slice(0, 9) })).toBe(0);
+    expect(hiddenSelections({ scores: true, columns: v.columns.slice(0, 9) })).toBe(0);
+    expect(hiddenSelections({ columns: v.columns })).toBe(0); // any other market shows them all
+  });
+});
+
+describe("the other bets the houses price on the goals (IA-577)", () => {
+  const say = (kind: string, ...selections: string[]) =>
+    selections.map((s, i) => catalogSelection(kind, s, null, sides, i));
+
+  test("two things at once, a number of goals, a stretch of them and by how many", () => {
+    expect(say("result_and_btts", "Home/Yes", "Draw/No", "Away/Yes")).toEqual([
+      "Valencia y ambos marcan",
+      "Empate y no marcan ambos",
+      "Real Madrid y ambos marcan",
+    ]);
+    expect(say("exact_count", "0", "1", "3", "7+")).toEqual([
+      "0 goles",
+      "1 gol",
+      "3 goles",
+      "7 goles o más",
+    ]);
+    expect(say("count_band", "0-1", "2-4", "5+")).toEqual([
+      "0 o 1 goles",
+      "De 2 a 4 goles",
+      "5 goles o más",
+    ]);
+    expect(say("winning_margin", "1 by 1", "2 by 4+", "Score Draw", "No goal")).toEqual([
+      "Valencia por 1",
+      "Real Madrid por 4 o más",
+      "Empate con goles",
+      "Sin goles (0-0)",
+    ]);
+    expect(say("win_to_nil", "Home", "Away")).toEqual(["Valencia", "Real Madrid"]);
+    expect(say("clean_sheet", "Yes", "No")).toEqual(["Sí", "No"]);
+  });
+
+  test("a key it does not know reads as an option, never as the key", () => {
+    expect(say("winning_margin", "3 by 1")).toEqual(["Opción 1"]);
+    expect(say("result_and_total", "Home/Maybe", "Home")).toEqual(["Opción 1", "Opción 2"]);
+    expect(say("total_and_btts", "Yes/Over")).toEqual(["Opción 1"]);
+  });
+
+  test("the total is a line of its own, and the row says it last", () => {
+    const v = catalogView(
+      market({
+        key: "goals_result_total.FT.match",
+        code: "goals_result_total",
+        kind: "result_and_total",
+        category: "goals",
+        selections: [
+          sel("Home/Over", "1.5", [["Bet365", "1.60"]]),
+          sel("Home/Under", "1.5", [["Bet365", "6.00"]]),
+          sel("Home/Over", "2.5", [["Bet365", "2.40"]]),
+          sel("Home/Under", "2.5", [["Bet365", "3.10"]]),
+        ],
+      }),
+      sides,
+    );
+    expect(v.title).toBe("Resultado y total de goles");
+    expect(v.lines).toBe("ou");
+    expect(v.columns.map((c) => c.label)).toEqual(["Valencia y más de", "Valencia y menos de"]);
+    expect(v.rows[v.main]!.line).toBe(2.5);
+    expect(hiddenLines(v)).toBe(1);
+  });
+
+  test("three ways of a total: more, that number or fewer, on the line where the two ends are even", () => {
+    const v = catalogView(
+      market({
+        key: "corners_three_way.FT.match",
+        code: "corners_three_way",
+        kind: "three_way_total",
+        category: "corners",
+        selections: [
+          sel("Over", "9", [["Bet365", "1.72"]]),
+          sel("Exactly", "9", [["Bet365", "7.50"]]),
+          sel("Under", "9", [["Bet365", "2.62"]]),
+          sel("Over", "10", [["Bet365", "2.20"]]),
+          sel("Exactly", "10", [["Bet365", "7.40"]]),
+          sel("Under", "10", [["Bet365", "2.00"]]),
+        ],
+      }),
+      sides,
+    );
+    expect(v.columns.map((c) => c.label)).toEqual(["Más de", "Exactamente", "Menos de"]);
+    expect(v.rows[v.main]!.line).toBe(10);
   });
 });
 

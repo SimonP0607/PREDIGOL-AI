@@ -286,6 +286,34 @@ def half(matrix: ScoreMatrix, share: float) -> ScoreMatrix:
     return ScoreMatrix(t @ matrix.p @ t.T, matrix.params, matrix.truncated_mass)
 
 
+@dataclass(frozen=True, slots=True)
+class ByHalves:
+    """Every way the goals of a match can fall in its two halves, one entry each: the goals of each side in each half and how likely it is."""
+
+    home_first: NDArray[np.int64]
+    away_first: NDArray[np.int64]
+    home_second: NDArray[np.int64]
+    away_second: NDArray[np.int64]
+    p: NDArray[np.float64]
+
+
+@lru_cache(maxsize=16)
+def _ways(size: int, share: float) -> tuple[NDArray[np.int64], ...]:
+    """The goals of each side in each half of every score a matrix of this size holds, the cell of that score and the chance of the split."""
+    h1, a1, h2, a2 = (x.ravel() for x in np.indices((size, size, size, size)))
+    inside = (h1 + h2 < size) & (a1 + a2 < size)
+    h1, a1, h2, a2 = h1[inside], a1[inside], h2[inside], a2[inside]
+    t = _falls(share, size)
+    return h1, a1, h2, a2, (h1 + h2) * size + a1 + a2, t[h1, h1 + h2] * t[a1, a1 + a2]
+
+
+def by_halves(matrix: ScoreMatrix, share: float) -> ByHalves:
+    """IA-577: the goals of each side in each half, each goal of the match falling in the first with probability ``share``: what a bet on both halves
+    at once is read off."""
+    h1, a1, h2, a2, cell, split = _ways(matrix.p.shape[0], share)
+    return ByHalves(h1, a1, h2, a2, matrix.p.ravel()[cell] * split)
+
+
 RESULTS: Final = ("Home", "Draw", "Away")
 
 

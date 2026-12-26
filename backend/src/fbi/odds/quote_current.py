@@ -61,20 +61,28 @@ MARKET_CODES: dict[int, str] = {
     # result
     1: "result_1x2", 4: "result_asian_handicap", 12: "result_double_chance", 2: "result_draw_no_bet", 9: "result_european_handicap",
     # goals
-    5: "goals_over_under", 8: "goals_btts", 16: "goals_over_under", 17: "goals_over_under", 21: "goals_odd_even", 10: "goals_exact_score",
+    5: "goals_over_under", 8: "goals_btts", 16: "goals_over_under", 17: "goals_over_under", 21: "goals_odd_even", 23: "goals_odd_even",
+    60: "goals_odd_even", 10: "goals_exact_score", 24: "goals_result_btts", 25: "goals_result_total", 49: "goals_total_btts",
+    36: "goals_win_to_nil", 27: "goals_clean_sheet", 28: "goals_clean_sheet", 47: "goals_winning_margin", 38: "goals_exact_total",
+    40: "goals_exact_total", 41: "goals_exact_total", 349: "goals_total_bands",
     # goals by half (the same codes as full time: the period tells them apart)
     6: "goals_over_under", 26: "goals_over_under", 13: "result_1x2", 3: "result_1x2", 34: "goals_btts", 35: "goals_btts",
     7: "half_time_full_time", 105: "goals_over_under", 106: "goals_over_under", 107: "goals_over_under",
     108: "goals_over_under", 109: "result_draw_no_bet", 182: "result_draw_no_bet", 20: "result_double_chance",
     33: "result_double_chance", 11: "highest_scoring_half", 192: "highest_scoring_half", 193: "highest_scoring_half",
     19: "result_asian_handicap", 104: "result_asian_handicap", 22: "goals_odd_even", 63: "goals_odd_even",
+    18: "result_european_handicap", 181: "result_european_handicap", 31: "goals_exact_score", 62: "goals_exact_score",
+    46: "goals_exact_total", 42: "goals_exact_total", 32: "halves_win_both", 39: "halves_win_either", 111: "halves_score_both",
+    112: "halves_score_both", 184: "halves_score_both", 113: "halves_btts_both",
     # corners: 307 and 339 are the same market under two provider ids, so they share a code and read as one
     45: "corners_over_under", 55: "corners_1x2", 57: "corners_over_under", 58: "corners_over_under", 77: "corners_over_under",
-    307: "corners_double_chance", 339: "corners_double_chance",
+    307: "corners_double_chance", 339: "corners_double_chance", 56: "corners_asian_handicap", 239: "corners_european_handicap",
+    85: "corners_three_way", 338: "corners_odd_even",
     # cards
     80: "cards_over_under", 82: "cards_over_under", 83: "cards_over_under", 150: "yellow_cards_over_under",
     151: "yellow_cards_over_under", 153: "yellow_cards_over_under", 154: "yellow_cards_double_chance",
     155: "yellow_cards_over_under", 156: "yellow_cards_over_under", 158: "yellow_cards_1x2", 335: "red_cards_over_under",
+    81: "cards_asian_handicap", 79: "cards_european_handicap",
     # team shots
     87: "shots_on_target_over_under", 88: "shots_on_target_over_under", 89: "shots_on_target_over_under",
     211: "shots_over_under", 221: "shots_over_under", 220: "shots_over_under", 176: "shots_on_target_1x2", 340: "shots_1x2",

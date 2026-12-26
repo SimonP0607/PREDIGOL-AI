@@ -29,6 +29,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 from fbi.market.rules import RULES, Rule, rule_for
+from fbi.market.score_events import NOT_EXCLUSIVE
 from fbi.odds.quote_taxonomy import PROVIDER, SCOPE, BetSpec, spec_for
 
 OPEN_OUTCOMES: Final = 0
@@ -47,6 +48,20 @@ KINDS: Final[dict[str, tuple[str, int]]] = {
     "highest_scoring_half": ("HSH", 3),
     "european_handicap": ("EH", 3),
     "exact_score": ("CS", OPEN_OUTCOMES),
+    # IA-577
+    "three_way_total": ("OXU", 3),
+    "result_and_btts": ("1X2BTTS", 6),
+    "result_and_total": ("1X2OU", 6),
+    "total_and_btts": ("OUBTTS", 4),
+    "exact_count": ("EXACT", OPEN_OUTCOMES),
+    "count_band": ("BAND", OPEN_OUTCOMES),
+    "winning_margin": ("MARGIN", OPEN_OUTCOMES),
+    "clean_sheet": ("CLEAN", 2),
+    "win_to_nil": ("NIL", 2),
+    "win_both_halves": ("WINBOTH", 2),
+    "win_either_half": ("WINEITHER", 2),
+    "score_in_both_halves": ("GOALBOTH", 2),
+    "btts_in_both_halves": ("BTTSBOTH", 2),
 }
 # measure -> prefix of the key ("" for the goals, whose keys are the plain ones)
 _PREFIX: Final[dict[str, str]] = {
@@ -107,7 +122,7 @@ def key_defs(specs: list[BetSpec]) -> dict[str, KeyDef]:
             continue
         seen[key] = ident
         out[key] = KeyDef(key=key, name=spec.name, n_outcomes=KINDS[spec.kind][1], has_line=spec.has_line,
-                          is_exclusive=spec.kind != "double_chance", provider_bet_id=spec.bet_id,
+                          is_exclusive=spec.kind not in ("double_chance", *NOT_EXCLUSIVE), provider_bet_id=spec.bet_id,
                           line_is_signed=spec.line_is_signed)
     return out
 
