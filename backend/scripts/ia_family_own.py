@@ -1,4 +1,4 @@
-"""The shots and the shots on target of a match, read by the owner (sixth axis, IA-567, ``family-own-v1``). Read only.
+"""The shots, the shots on target and the fouls of a match, read by the owner (sixth axis, IA-567 and IA-568, ``family-own-v1``). Read only.
 
     python -m scripts.ia_family_own levels                       # the level each week was stated with, as it was recorded
     python -m scripts.ia_family_own measure                      # the level of this week and the dispersion measured now
@@ -6,7 +6,7 @@
     python -m scripts.ia_family_own score --days 14              # what was said against what happened, line by line
     python -m scripts.ia_family_own score --days 14 --json
 
-``levels`` reads the record of each week (the versions of the two models). ``measure`` measures again, with what is stored now, what
+``levels`` reads the record of each week (the versions of the models). ``measure`` measures again, with what is stored now, what
 the first pass of a week measures - the level of the week and the dispersion left with the level of each week (the recorded ones are
 the ones in use, and are printed beside when they differ) - and, with ``--fixture``, states the lines of those matches without storing
 them. ``score`` grades the last row stored before each match that has finished against its count
@@ -32,10 +32,11 @@ from fbi.familylevel import board, job, level, own
 
 OK, CANNOT = 0, 2
 READ_ONLY: Final = "-c default_transaction_read_only=on -c statement_timeout=95000 -c TimeZone=UTC"
-COUNTS: Final = {"shots_ft": "tiros", "shots_on_target_ft": "tiros a puerta"}
+COUNTS: Final = {"shots_ft": "tiros", "shots_on_target_ft": "tiros a puerta", "fouls_ft": "faltas"}
 MARKETS: Final = {"SHOTS_OU": "tiros del partido", "SHOTS_OU_HOME": "tiros del local", "SHOTS_OU_AWAY": "tiros del visitante",
                   "SHOTS_1X2": "quién tira más", "SOT_OU": "tiros a puerta del partido", "SOT_OU_HOME": "tiros a puerta del local",
-                  "SOT_OU_AWAY": "tiros a puerta del visitante", "SOT_1X2": "quién tira más a puerta"}
+                  "SOT_OU_AWAY": "tiros a puerta del visitante", "SOT_1X2": "quién tira más a puerta", "FOULS_OU": "faltas del partido",
+                  "FOULS_OU_HOME": "faltas del local", "FOULS_OU_AWAY": "faltas del visitante", "FOULS_1X2": "quién comete más faltas"}
 SELECTIONS: Final = {"Over": "más de", "Under": "menos de", "Home": "el local", "Draw": "los mismos", "Away": "el visitante"}
 MIN_ROWS: Final = board.MIN_ROWS
 

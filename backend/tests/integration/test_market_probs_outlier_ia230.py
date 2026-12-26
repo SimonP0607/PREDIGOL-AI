@@ -64,7 +64,7 @@ def world(migrated_database: str) -> Iterator[tuple[psycopg.Connection, int, dic
 
 
 def _book(quotes: dict[int, tuple[CurrentQuote, ...]]) -> Callable[..., CurrentBook | None]:
-    def fake(conn: object, fixture_id: int) -> CurrentBook | None:
+    def fake(conn: object, fixture_id: int, *, shown: bool = False) -> CurrentBook | None:
         qs = quotes.get(fixture_id)
         return None if qs is None else CurrentBook(fixture_id=fixture_id, kickoff_at=AT, in_force=None, quotes=qs)  # type: ignore[arg-type]
     return fake

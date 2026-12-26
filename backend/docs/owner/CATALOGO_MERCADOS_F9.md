@@ -12,7 +12,7 @@ familia son F11.
 
 ## 2. Qué se construyó
 
-* **Reglas de liquidación** (`market.settlement_rules`, 22 reglas, de las que 20 pueden liquidar). Una regla es *una medida de
+* **Reglas de liquidación** (`market.settlement_rules`, 26 reglas, de las que 24 pueden liquidar). Una regla es *una medida de
   un partido terminado* —los goles de la primera parte, los córners del partido, las tarjetas contadas como líneas— en una
   convención y una versión. La regla no liquida (eso es F11): dice **con qué número se compara la línea** y si ese número
   existe. **Una regla nunca se edita ni se borra** (lo impide la base de datos); una convención nueva es una versión nueva
@@ -82,6 +82,7 @@ guarda sus precios), `player_level` (se liquida con datos de un jugador), `out_o
 | `red_ft@v1` | expulsiones (directas y por doble amarilla) |
 | `cards_points_ft@v1` | puntos de tarjetas: 10 por amarilla, 25 por roja directa, 15 más por la roja tras segunda amarilla |
 | `shots_ft@v1`, `shots_on_target_ft@v1`, `fouls_ft@v1`, `offsides_ft@v1`, `saves_ft@v1` | totales del partido |
+| `shots_1h@v1`, `shots_2h@v1`, `shots_on_target_1h@v1`, `shots_on_target_2h@v1` | tiros y tiros a puerta de cada parte (IA-568): solo se conocen cuando están las cuatro cifras y las dos partes suman el total del partido |
 
 **Por qué las tarjetas tienen varias reglas.** Las casas no cuentan las tarjetas igual (algunas cuentan cada tarjeta, otras
 puntos, otras no cuentan la roja que sigue a una segunda amarilla) y el proveedor no dice qué convención lleva «Cards

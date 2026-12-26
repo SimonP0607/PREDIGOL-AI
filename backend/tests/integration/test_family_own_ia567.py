@@ -1,9 +1,9 @@
-"""The shots and the shots on target of a match, in a real database (sixth axis, IA-567, ``family-own-v1``).
+"""The shots, the shots on target and the fouls of a match, in a real database (sixth axis, IA-567 and IA-568, ``family-own-v1``).
 
 The pure parts are in tests/unit/test_family_own_ia567.py. Here: one pass measures and records the week, writes the markets of the
-two counts under a version and models of its own, and a second one writes nothing; a recorded week is read back - its level moves the
+three counts under a version and models of its own, and a second one writes nothing; a recorded week is read back - its level moves the
 means and its dispersion is the one stated with - and never measured again; a week without matches enough for a dispersion states
-nothing; a count that fails costs the other nothing; the sheet of the match shows them as «con datos» with PrediGol's own odds and no
+nothing; a count that fails costs the others nothing; the sheet of the match shows them with PrediGol's own odds, and the shots of each half, and no
 page shows them; and the scoreboard grades them on what the match turned out to be."""
 
 from __future__ import annotations
@@ -32,15 +32,15 @@ from .test_families_score import KICKOFF, NOW
 pytestmark = pytest.mark.integration
 
 BLOCK = level.block_start(AT)
-SHOTS, ON_TARGET = own.SPECS
-KEYS = (("SHOTS_OU", 2, True), ("SHOTS_OU_HOME", 2, True), ("SHOTS_OU_AWAY", 2, True), ("SHOTS_1X2", 3, False),
-        ("SOT_OU", 2, True), ("SOT_OU_HOME", 2, True), ("SOT_OU_AWAY", 2, True), ("SOT_1X2", 3, False))
+SHOTS, ON_TARGET, FOULS = own.SPECS
+KEYS = tuple((f"{count}{kind}", 3 if kind == "_1X2" else 2, kind != "_1X2") for count in ("SHOTS", "SOT", "FOULS")
+             for kind in ("_OU", "_OU_HOME", "_OU_AWAY", "_1X2"))
 AVAILABLE = frozenset(key for key, _, _ in KEYS)
 
 
 def shooting(w: World, n: int = 330, days: int = 330) -> None:  # noqa: F811
-    """``n`` finished matches of four teams, one a day up to a day before ``AT``, with the shots and the shots on target of each side."""
-    rng = np.random.default_rng(11)
+    """``n`` finished matches of four teams, one a day up to a day before ``AT``, with the shots, the shots on target and the fouls of each side."""
+    rng, whistles = np.random.default_rng(11), np.random.default_rng(12)
     attack, defence = np.array([0.25, 0.05, -0.10, -0.20]), np.array([0.15, 0.0, -0.05, -0.10])
     pairs = [(h, a) for h in range(4) for a in range(4) if h != a]
     step = timedelta(days=days) / n
@@ -49,7 +49,7 @@ def shooting(w: World, n: int = 330, days: int = 330) -> None:  # noqa: F811
         fid = w.match(AT - timedelta(days=days) + step * i, home, away, goals=(1, 1), ht=(0, 0), settled=None)
         for side, s in (("home", float(np.exp(attack[home] - defence[away]))), ("away", float(np.exp(attack[away] - defence[home])))):
             shots = int(rng.poisson(13.0 * s * rng.gamma(10.0, 0.1)))
-            w.team_stats(fid, side, shots=shots, shots_on_target=int(rng.binomial(shots, 0.35)))
+            w.team_stats(fid, side, shots=shots, shots_on_target=int(rng.binomial(shots, 0.35)), fouls=int(whistles.poisson(12.0)))
 
 
 def own_pass(db: psycopg.Connection[Any], ids: list[int], at: Any = AT) -> job.PassReport:
@@ -59,7 +59,7 @@ def own_pass(db: psycopg.Connection[Any], ids: list[int], at: Any = AT) -> job.P
 def records(db: psycopg.Connection[Any]) -> list[tuple[str, str, str, str, dict[str, Any]]]:
     return [(str(n), str(f), str(v), str(s), dict(h)) for n, f, v, s, h in db.execute(
         "SELECT r.name, r.family, v.version, v.status, v.hyperparameters FROM models.model_versions v JOIN models.model_registry r "
-        "ON r.id = v.model_id WHERE r.name LIKE 'family-shots%%' ORDER BY r.name, v.id").fetchall()]
+        "ON r.id = v.model_id WHERE r.name LIKE 'family-shots%%' OR r.name LIKE 'family-fouls%%' ORDER BY r.name, v.id").fetchall()]
 
 
 def test_one_pass_states_the_shots_under_a_version_and_models_of_its_own(db: psycopg.Connection[Any], w: World) -> None:  # noqa: F811
@@ -75,10 +75,12 @@ def test_one_pass_states_the_shots_under_a_version_and_models_of_its_own(db: psy
         ("SHOTS_OU", "SHOTS", "family-shots_ft-level"): 34, ("SHOTS_OU_HOME", "SHOTS", "family-shots_ft-level"): 24,
         ("SHOTS_OU_AWAY", "SHOTS", "family-shots_ft-level"): 24, ("SHOTS_1X2", "SHOTS", "family-shots_ft-level"): 3,
         ("SOT_OU", "SOT", "family-shots_on_target_ft-level"): 20, ("SOT_OU_HOME", "SOT", "family-shots_on_target_ft-level"): 14,
-        ("SOT_OU_AWAY", "SOT", "family-shots_on_target_ft-level"): 14, ("SOT_1X2", "SOT", "family-shots_on_target_ft-level"): 3}
+        ("SOT_OU_AWAY", "SOT", "family-shots_on_target_ft-level"): 14, ("SOT_1X2", "SOT", "family-shots_on_target_ft-level"): 3,
+        ("FOULS_OU", "FOULS", "family-fouls_ft-level"): 42, ("FOULS_OU_HOME", "FOULS", "family-fouls_ft-level"): 24,
+        ("FOULS_OU_AWAY", "FOULS", "family-fouls_ft-level"): 24, ("FOULS_1X2", "FOULS", "family-fouls_ft-level"): 3}
     assert {(r[6], r[7]) for r in rows} == {("UNCALIBRATED", "no_champion")} and all(r[3] == r[4] for r in rows), "the model's own number"
     assert db.execute("SELECT DISTINCT version FROM models.match_forecasts").fetchall() == [(own.VERSION,)]
-    for key in ("SHOTS_OU", "SHOTS_OU_HOME", "SOT_OU", "SOT_OU_AWAY"):
+    for key in ("SHOTS_OU", "SHOTS_OU_HOME", "SOT_OU", "SOT_OU_AWAY", "FOULS_OU", "FOULS_OU_AWAY"):
         overs = [float(r[3]) for r in rows if r[0] == key and r[2] == "Over"]
         assert overs == sorted(overs, reverse=True) and overs[0] > 0.5 > overs[-1], f"{key}: the higher the line, the less likely the over"
     sets: dict[tuple[str, Any], float] = defaultdict(float)
@@ -87,8 +89,9 @@ def test_one_pass_states_the_shots_under_a_version_and_models_of_its_own(db: psy
     assert all(total == pytest.approx(1.0, abs=2e-6) for total in sets.values()), "each market adds up to one"
 
     found = records(db)
-    assert [(n, f, s) for n, f, _, s, _ in found] == [(level.model_of(s), "counts", "experimental") for s in own.SPECS]
-    for (_, _, version, _, hyper), spec in zip(found, own.SPECS, strict=True):
+    by_name = sorted(own.SPECS, key=level.model_of)
+    assert [(n, f, s) for n, f, _, s, _ in found] == [(level.model_of(s), "counts", "experimental") for s in by_name]
+    for (_, _, version, _, hyper), spec in zip(found, by_name, strict=True):
         assert version == versioning.version_string(job.spec_of(spec, BLOCK)) and f"@{BLOCK:%Y-%m-%d}@" in version
         assert hyper["level_block"] == BLOCK.isoformat() and set(hyper["level"]) == set(spec.measures) and hyper["xi"] == spec.xi
         assert all(f["why"] == level.FEW.format(minimum=200) and (f["home"], f["away"]) == (1.0, 1.0) and 20 <= f["matches"] <= 30
@@ -114,6 +117,8 @@ def test_a_recorded_week_is_read_back_and_never_measured_again(db: psycopg.Conne
     version_id = own.record(db, SHOTS, week, code_version="test")
     other = own.Week(level.WeekLevel(BLOCK, {"shots_on_target_ft": level.Factor(1.0, 1.0, 1500)}), Dispersion(0.04, 0.05, 0.02), 5000)
     own.record(db, ON_TARGET, other, code_version="test")
+    own.record(db, FOULS, own.Week(level.WeekLevel(BLOCK, {"fouls_ft": level.Factor(1.0, 1.0, 1500)}), Dispersion(0.02, 0.02, 0.02), 5000),
+               code_version="test")
     assert own.recorded(db, SHOTS, BLOCK) == (version_id, week)
     monkeypatch.setattr(own, "measure", lambda *a, **k: pytest.fail("a week that is recorded is never measured again"))
 
@@ -152,7 +157,7 @@ def test_a_new_week_is_a_new_record_measured_by_its_first_pass(db: psycopg.Conne
     second = own_pass(db, [other], later)
     assert second.block == BLOCK + timedelta(days=7) and all(r.measured and r.markets_written > 0 for r in second.specs.values()), second.summary()
     found = records(db)
-    assert len(found) == 4 and len({v for _, _, v, _, _ in found}) == 4, "a week, a version of each count"
+    assert len(found) == 6 and len({v for _, _, v, _, _ in found}) == 6, "a week, a version of each count"
     assert {h["level_block"] for _, _, _, _, h in found} == {BLOCK.isoformat(), (BLOCK + timedelta(days=7)).isoformat()}
 
 
@@ -205,8 +210,8 @@ def test_a_count_that_fails_costs_the_other_nothing(db: psycopg.Connection[Any],
     monkeypatch.setattr(own, "_write", flaky)
     report = own_pass(db, [fid])
     assert report.failed == ["shots_ft: RuntimeError: after its rows were written"] and report.specs["shots_ft"].rows_written == 0
-    assert {r[5] for r in stored(db, fid, own.VERSION)} == {"SOT"}, "a count is written whole or not at all"
-    assert [n for n, *_ in records(db)] == ["family-shots_on_target_ft-level"], "nor is its week recorded"
+    assert {r[5] for r in stored(db, fid, own.VERSION)} == {"SOT", "FOULS"}, "a count is written whole or not at all"
+    assert [n for n, *_ in records(db)] == ["family-fouls_ft-level", "family-shots_on_target_ft-level"], "nor is its week recorded"
 
 
 def test_a_pass_with_nothing_upcoming_or_no_key_in_the_catalogue_writes_nothing(db: psycopg.Connection[Any], w: World) -> None:  # noqa: F811
@@ -241,15 +246,30 @@ def test_the_owners_sheet_shows_them_with_predigols_own_odds_and_no_page_does(db
     assert (over.state, over.state_reason, over.rule_key) == ("necesita_datos", "menos_de_3_casas", "shots_ft@v1"), "the catalogue's, read"
     assert over.verdict.klass == sheet.WITH_DATA and not over.verdict.eligible and sheet.CALIBRATED not in over.verdict.passed
     side = rows[("SOT_OU_HOME", "Over", Decimal("4.50"))]
-    assert side.estimate is not None and side.estimate.error is None and side.min_odds is None, "no measured error given, no lowest odds"
-    assert (side.state, side.state_reason, side.verdict.klass) == ("no_ofrecer", "sin_cuotas", sheet.WITH_DATA), "unpriced is not «no recomendar»"
-    assert all(r.verdict.klass == sheet.WITH_DATA and not r.verdict.eligible and not r.verdict.research for k, r in rows.items() if k in stated)
+    assert side.estimate is not None and side.estimate.source == "page" and side.estimate.error is not None and side.min_odds is not None, (
+        "the shots on target of a side are measured line by line, and the sheet says what the page would (IA-576)")
+    assert (side.state, side.state_reason, side.verdict.klass) == ("no_ofrecer", "sin_cuotas", sheet.CALIBRATED), "unpriced is not «no recomendar»"
+    assert not any(r.verdict.eligible or r.verdict.research for k, r in rows.items() if k in stated)
+    assert all(r.verdict.klass == sheet.WITH_DATA for k, r in rows.items() if k in stated and k[0].startswith("SHOTS")), (
+        "the shots a reader gets come with the level of their competition (IA-575): these keep the model's own number")
+
+    # the fouls, which no house prices, and the shots of each half, read off the match's (IA-568)
+    fouls = rows[("FOULS_OU", "Over", Decimal("24.50"))]
+    assert fouls.estimate is not None and (fouls.estimate.source, fouls.estimate.sealed, fouls.estimate.model) == ("page", True, "family-fouls_ft-level")
+    assert (fouls.state, fouls.state_reason, fouls.rule_key, fouls.verdict.klass) == ("no_ofrecer", "sin_cuotas", "fouls_ft@v1", sheet.CALIBRATED)
+    assert fouls.own_odds is not None and fouls.min_odds is not None and fouls.min_odds > fouls.own_odds, "its odds, and the lowest with value"
+    half = rows[("SOT_OU_HOME_1H", "Over", Decimal("1.50"))]
+    assert half.estimate is not None and (half.estimate.source, half.estimate.sealed) == ("page", True) and half.estimate.error is not None
+    assert (half.state, half.state_reason, half.rule_key, half.family, half.period) == ("no_ofrecer", "sin_cuotas", "shots_on_target_1h@v1", "shots", "1H")
+    first, second = (rows[(f"SHOTS_OU_{period}", "Over", Decimal("12.50"))] for period in ("1H", "2H"))
+    assert first.estimate is not None and second.estimate is not None and first.estimate.win < second.estimate.win, "more shots after the break"
+    assert (first.estimate.origin, first.estimate.source, first.estimate.sealed, first.verdict.klass) == ("family-own-v1", "ladder", False, sheet.WITH_DATA)
 
     for preview in (True, False):
         for users in ("0", "1"):
             monkeypatch.setenv(page.USERS_SWITCH, users)
             body = page.match_forecast(db, fid, preview=preview, at=seen).model_dump_json()
-            assert "SHOTS" not in body and "SOT_" not in body and "shots" not in body, "the page of the forecast shows none of it"
+            assert "SHOTS" not in body and "SOT_" not in body and "shots" not in body and "FOULS" not in body, "the page of the forecast shows none of it"
 
 
 def test_the_scoreboard_grades_them_on_what_the_match_turned_out_to_be(db: psycopg.Connection[Any], w: World) -> None:  # noqa: F811
@@ -258,12 +278,12 @@ def test_the_scoreboard_grades_them_on_what_the_match_turned_out_to_be(db: psyco
     fid = upcoming(w)
     own_pass(db, [fid])
     empty = own.scoreboard(db, now=NOW, days=14, wait_hours=30)
-    assert empty["models"] == {} and empty["left_out"]["ungradable"] == empty["window"]["forecast_rows"] == 136, "nothing is graded before the match is over"
+    assert empty["models"] == {} and empty["left_out"]["ungradable"] == empty["window"]["forecast_rows"] == 229, "nothing is graded before the match is over"
 
     db.execute("UPDATE core.fixtures SET status_short = 'FT', status_group = 'finished' WHERE id = %s", (fid,))
     w.result(fid, (2, 1), ht=(1, 0), settled=KICKOFF + timedelta(hours=3), kickoff=KICKOFF)
-    w.team_stats(fid, "home", shots=15, shots_on_target=6)
-    w.team_stats(fid, "away", shots=9, shots_on_target=3)
+    w.team_stats(fid, "home", shots=15, shots_on_target=6, fouls=10)
+    w.team_stats(fid, "away", shots=9, shots_on_target=3, fouls=14)
     report = own.scoreboard(db, now=NOW, days=14, wait_hours=30)
     assert report["version"] == own.VERSION and set(report["models"]) == {level.model_of(s) for s in own.SPECS}
     assert report["left_out"] == {"pushed": 0, "ungradable": 0}
@@ -273,4 +293,7 @@ def test_the_scoreboard_grades_them_on_what_the_match_turned_out_to_be(db: psyco
     assert shots[("SHOTS_1X2", 0.0, "Home")]["observed"] == 1.0 and shots[("SHOTS_1X2", 0.0, "Away")]["observed"] == 0.0
     on_target = {(x["key"], x["line"], x["selection"]): x for x in report["models"]["family-shots_on_target_ft-level"]["markets"]}
     assert on_target[("SOT_OU", 8.5, "Over")]["observed"] == 1.0 and on_target[("SOT_OU", 9.5, "Over")]["observed"] == 0.0, "nine on target"
+    fouls = {(x["key"], x["line"], x["selection"]): x for x in report["models"]["family-fouls_ft-level"]["markets"]}
+    assert fouls[("FOULS_OU", 23.5, "Over")]["observed"] == 1.0 and fouls[("FOULS_OU", 24.5, "Over")]["observed"] == 0.0, "twenty-four fouls"
+    assert fouls[("FOULS_1X2", 0.0, "Away")]["observed"] == 1.0
     assert report["models"]["family-shots_ft-level"]["every_line"]["fixtures"] == 1

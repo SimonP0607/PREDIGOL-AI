@@ -72,7 +72,7 @@ decision, made here and in the web in the same change - never a side effect of t
 
 HIDDEN = {61, 78, 213, 215, 224, 225, 275, 276, 298, 299}
 EXTRACTED_V2 = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 16, 17, 19, 20, 22, 26, 33, 34, 35, 45, 55, 57, 58, 63, 77, 80, 82, 83, 87, 88,
-                89, 104, 105, 106, 107, 108, 109, 150, 151, 153, 154, 155, 156, 158, 176, 182, 192, 193, 211, 220, 221, 307,
+                89, 104, 105, 106, 107, 108, 109, 150, 151, 153, 154, 155, 156, 158, 170, 171, 173, 175, 176, 182, 192, 193, 211, 220, 221, 307,
                 335, 339, 340]
 
 
@@ -166,7 +166,7 @@ def test_tax_v2_and_the_extractor_are_untouched() -> None:
     assert sorted(s.bet_id for s in extracted_specs()) == EXTRACTED_V2
     assert tax.BOOK_TAXONOMY_VERSION == "tax-v3"
     observed_and_extracted = {s.bet_id for s in extracted_specs()} & tax.OBSERVED_14D
-    assert len(observed_and_extracted) == 43
+    assert len(observed_and_extracted) == 43, "the fouls (IA-568) are extracted and no house priced one"
 
 
 def test_the_provider_names_are_the_ones_the_extractor_knows() -> None:

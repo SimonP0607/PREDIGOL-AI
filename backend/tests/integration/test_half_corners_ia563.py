@@ -67,7 +67,7 @@ def with_bet_77(fid: int, monkeypatch: pytest.MonkeyPatch) -> None:
                    for house, (over, under) in zip(HOUSES, (("1.80", "2.00"), ("1.83", "1.95"), ("1.78", "2.02")), strict=True)
                    for sel, odds in (("Over", over), ("Under", under)))
     base = book(fid)
-    monkeypatch.setattr(ms, "book_in_force", lambda conn, fixture_id: dataclasses.replace(base, quotes=base.quotes + priced))
+    monkeypatch.setattr(ms, "book_in_force", lambda conn, fixture_id, **_: dataclasses.replace(base, quotes=base.quotes + priced))
 
 
 def thinned_over(line: float, share: float) -> float:
