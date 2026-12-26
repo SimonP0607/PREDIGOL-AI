@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ModulePlaceholder } from "@/components/layout/ModulePlaceholder";
 import { DATA_MODE } from "@/lib/api/mode";
-import { SettingsLive } from "@/live/ResearchLive";
+import { SettingsPage } from "@/admin/SettingsPage";
 import { consoleTitled } from "@/lib/i18n/consoleHead";
 
 export const Route = createFileRoute("/admin/settings")({
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/admin/settings")({
 });
 
 function Page() {
-  if (DATA_MODE !== "mock") return <SettingsLive />;
+  if (DATA_MODE !== "mock") return <SettingsPage />;
   return (
     <ModulePlaceholder
       breadcrumb={[{ label: "System" }, { label: "Settings" }]}

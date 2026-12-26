@@ -6,7 +6,7 @@
  */
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { History, Loader2, Megaphone, Plus, Send, Undo2 } from "lucide-react";
+import { History, Loader2, Plus, Send, Undo2 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { fieldVariants } from "@/components/ui/field";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -377,8 +377,18 @@ function Row({
         <div className="min-w-0 space-y-0.5">
           <p className="text-sm font-medium">{item.title_es}</p>
           <p className="text-xs text-muted-foreground">
-            {t(`notices.kind.${item.kind}`)} · {t(`notices.admin.status.${item.status}`)} ·{" "}
-            {formatDateTime(item.starts_at)} → {formatDateTime(item.ends_at)}
+            {[
+              t(`notices.kind.${item.kind}`),
+              t(`notices.admin.status.${item.status}`),
+              item.starts_at && item.ends_at
+                ? t("notices.admin.between", {
+                    from: formatDateTime(item.starts_at),
+                    until: formatDateTime(item.ends_at),
+                  })
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -464,11 +474,7 @@ export function AnnouncementsPage() {
   const data = list.data;
   return (
     <div className="space-y-4" data-testid="announcements-admin">
-      <PageHeader
-        title={t("notices.admin.title")}
-        description={t("notices.admin.description")}
-        actions={<Megaphone aria-hidden className="h-5 w-5 text-gold" />}
-      />
+      <PageHeader title={t("notices.admin.title")} description={t("notices.admin.description")} />
       {list.isPending ? <SkeletonCards count={2} /> : null}
       {list.isError ? <ErrorState error={list.error} onRetry={() => void list.refetch()} /> : null}
       {data ? (

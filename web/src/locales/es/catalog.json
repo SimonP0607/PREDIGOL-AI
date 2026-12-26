@@ -274,7 +274,7 @@
     "international": "selecciones"
   },
   "reference": {
-    "payload": "payload {hash}",
+    "payload": "original {hash}",
     "fetched": "obtenido {at}",
     "asked": "consultado {at}",
     "open": "sin fecha de fin",

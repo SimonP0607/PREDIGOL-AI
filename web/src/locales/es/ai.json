@@ -303,7 +303,7 @@
     },
     "run": {
       "title": "Ejecutar ahora",
-      "subtitle": "Queda en cola y el worker lo corre en menos de dos minutos, con el mismo presupuesto y topes.",
+      "subtitle": "Empieza en menos de dos minutos, con el mismo presupuesto y los mismos topes.",
       "analysis": "Analizar ahora",
       "learning": "Aprender ahora",
       "status": {
@@ -595,7 +595,7 @@
         "on": "Encendida"
       },
       "modeHelp": {
-        "off": "No se escribe nada y los lectores ven la lectura estructurada (FBI_USER_NARRATIVE).",
+        "off": "No se escribe nada: los lectores ven la lectura hecha con los datos.",
         "shadow": "Se escribe y solo la ves en la vista previa: revisa una muestra antes de encenderla.",
         "on": "Los lectores ven la narrativa validada; si no pasa los controles, ven la lectura estructurada."
       },
@@ -1123,7 +1123,7 @@
       "slices_over_cap": "Slices que no caben en su tope en algún estado: {n}",
       "job_failed": "El último ciclo del job de estados falló",
       "job_partial": "El último ciclo del job de estados terminó a medias",
-      "job_off": "El job de estados está apagado (FBI_AI_PACKAGE)"
+      "job_off": "La tarea de estados está apagada"
     },
     "registry": {
       "title": "Registro de agentes",
@@ -1447,7 +1447,7 @@
     },
     "switch": {
       "title": "Interruptor de la investigación v2",
-      "subtitle": "Lo que pidió el propietario (FBI_AI_RESEARCH_V2) y lo que hace el ciclo con ello. «on» solo rige si la última evaluación de la puerta pasó; mientras no, v2 corre en shadow junto a v1 y solo v1 decide.",
+      "subtitle": "Lo que pediste y lo que el ciclo hace con ello. «on» solo vale si la última evaluación de la puerta pasó; mientras no, v2 corre en shadow junto a v1 y solo v1 decide.",
       "asked": "Pedido",
       "mode": "En vigor",
       "typed": "Afirmaciones tipificadas",
@@ -1468,7 +1468,7 @@
       "history": {
         "title": "Veredictos registrados de la puerta",
         "hint": "Cada evaluación registrada de la puerta «research_v2». Solo se añaden filas: decide la más reciente.",
-        "empty": "La puerta nunca se registró. Se evalúa y se registra con python -m scripts.ia_research_gate evaluate --record, y solo con un veredicto PASA o NO PASA.",
+        "empty": "La puerta nunca se registró. La evalúa Intelligence y solo queda un veredicto: PASA o NO PASA.",
         "passed": "Pasó",
         "failed": "No pasó",
         "col": {
@@ -1536,7 +1536,7 @@
           "coverage_players_pct": "Cobertura de quién puede jugar"
         }
       },
-      "recordNote": "Esta página solo lee. La puerta se evalúa y se registra desde el servidor con python -m scripts.ia_research_gate evaluate --record, y solo queda registrado un veredicto PASA o NO PASA; las cifras que preceden a un PENDIENTE no cuentan."
+      "recordNote": "Esta página solo lee. La puerta la evalúa Intelligence y solo queda registrado un veredicto, PASA o NO PASA; las cifras que preceden a un PENDIENTE no cuentan."
     },
     "comparison": {
       "title": "Investigación v1 frente a v2",
@@ -1750,8 +1750,8 @@
     "switches": {
       "title": "Interruptores",
       "hint": "Apagados salvo que el dueño los encienda en app.env.",
-      "reviewer": "Revisor posterior y atribución diaria (FBI_AI_PM_REVIEWER)",
-      "analyst": "Analista de aprendizaje (FBI_AI_LEARNING_ANALYST)",
+      "reviewer": "Revisor posterior y atribución diaria",
+      "analyst": "Analista de aprendizaje",
       "on": "Encendido",
       "off": "Apagado"
     },

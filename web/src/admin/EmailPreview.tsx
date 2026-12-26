@@ -8,7 +8,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Loader2, Monitor, Send, Smartphone } from "lucide-react";
 import { LiveApiError, v1 } from "@/lib/api/v1/client";
 import { cn } from "@/lib/utils";
-import { Card, ErrorState } from "@/product/shared/States";
+import { ErrorState } from "@/product/shared/States";
 import { t } from "./emailText";
 import { PREVIEW_TEMPLATES, templateName } from "./messages";
 
@@ -68,7 +68,7 @@ function Choice<T extends string>({
           onClick={() => onChange(o.value)}
           data-testid={`${testId}-${o.value}`}
           className={cn(
-            "tap-y relative inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs",
+            "tap-y relative inline-flex min-h-9 min-w-11 items-center justify-center gap-1 rounded-md border px-2 py-1 text-xs",
             value === o.value
               ? "border-primary bg-primary/10 text-primary"
               : "border-border-strong",
@@ -103,11 +103,7 @@ export function EmailPreview() {
   const test = useMutation({ mutationFn: () => v1.sendTemplateTest({ template, locale }) });
   const language = locale === "es" ? "español" : "English";
   return (
-    <Card className="space-y-4 p-4" data-testid="email-preview">
-      <div className="space-y-1">
-        <h2 className="text-title">{t("emailpreview.title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("emailpreview.intro")}</p>
-      </div>
+    <div className="space-y-4 p-4" data-testid="email-preview">
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-0 max-w-full flex-col gap-1 text-xs text-muted-foreground">
           {t("emailpreview.template")}
@@ -213,6 +209,6 @@ export function EmailPreview() {
           <p className="text-sm text-negative">{testMessage(test.error)}</p>
         ) : null}
       </div>
-    </Card>
+    </div>
   );
 }

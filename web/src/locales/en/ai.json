@@ -303,7 +303,7 @@
     },
     "run": {
       "title": "Run now",
-      "subtitle": "It is queued and the worker runs it within two minutes, under the same budget and caps.",
+      "subtitle": "It starts within two minutes, under the same budget and caps.",
       "analysis": "Analyse now",
       "learning": "Learn now",
       "status": {
@@ -595,7 +595,7 @@
         "on": "On"
       },
       "modeHelp": {
-        "off": "Nothing is written and readers see the structured reading (FBI_USER_NARRATIVE).",
+        "off": "Nothing is written: readers see the reading made from the data.",
         "shadow": "It is written and only the preview shows it: review a sample before switching it on.",
         "on": "Readers see the validated narrative; when it fails the checks, they see the structured reading."
       },
@@ -1123,7 +1123,7 @@
       "slices_over_cap": "Slices that do not fit their cap in some state: {n}",
       "job_failed": "The last run of the state job failed",
       "job_partial": "The last run of the state job ended partly",
-      "job_off": "The state job is switched off (FBI_AI_PACKAGE)"
+      "job_off": "The state task is off"
     },
     "registry": {
       "title": "Agent registry",
@@ -1447,7 +1447,7 @@
     },
     "switch": {
       "title": "Research v2 switch",
-      "subtitle": "What the owner asked for (FBI_AI_RESEARCH_V2) and what the cycle does with it. “on” holds only if the newest evaluation of the gate passed; until then v2 runs in shadow beside v1 and only v1 decides.",
+      "subtitle": "What you asked for and what the cycle does with it. “on” holds only if the newest evaluation of the gate passed; until then v2 runs in shadow beside v1 and only v1 decides.",
       "asked": "Asked",
       "mode": "In force",
       "typed": "Typed claims",
@@ -1468,7 +1468,7 @@
       "history": {
         "title": "Recorded verdicts of the gate",
         "hint": "Every recorded evaluation of the gate “research_v2”. Rows are only ever added: the newest decides.",
-        "empty": "The gate was never recorded. It is evaluated and recorded with python -m scripts.ia_research_gate evaluate --record, and only with a PASA or NO PASA verdict.",
+        "empty": "The gate was never recorded. Intelligence evaluates it and only a verdict is kept: PASA or NO PASA.",
         "passed": "Passed",
         "failed": "Did not pass",
         "col": {
@@ -1536,7 +1536,7 @@
           "coverage_players_pct": "Coverage of who can play"
         }
       },
-      "recordNote": "This page only reads. The gate is evaluated and recorded from the server with python -m scripts.ia_research_gate evaluate --record, and only a PASA or NO PASA verdict is recorded; the figures that come before a PENDIENTE do not count."
+      "recordNote": "This page only reads. Intelligence evaluates the gate and only a verdict is recorded, PASA or NO PASA; the figures that come before a PENDIENTE do not count."
     },
     "comparison": {
       "title": "Research v1 against v2",
@@ -1750,8 +1750,8 @@
     "switches": {
       "title": "Switches",
       "hint": "Off unless the owner switches them on in app.env.",
-      "reviewer": "Post-Match Reviewer and daily attribution (FBI_AI_PM_REVIEWER)",
-      "analyst": "Learning Analyst (FBI_AI_LEARNING_ANALYST)",
+      "reviewer": "Post-Match Reviewer and daily attribution",
+      "analyst": "Learning Analyst",
       "on": "On",
       "off": "Off"
     },

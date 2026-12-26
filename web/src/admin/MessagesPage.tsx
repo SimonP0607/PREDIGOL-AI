@@ -1,21 +1,23 @@
 /**
- * The queue of messages to readers (plan UX, A5): whether sending is on, how many left today, the last seven days by
- * status and the latest messages - the recipient, the template, the fate and the provider's short error code, never
- * the body. A message's preview renders it as it would leave now (subject, text and the button's address).
+ * «Correos» (plan UX, A5; before, «Mensajes»): whether sending is on, the day's cap, the last seven days by what became of them and the
+ * latest e-mails - whom to, which one, its fate and, when it did not leave, why in words. An e-mail opens as it would leave now. How each
+ * template looks waits folded under them (UX-518): it was the first thing on the page, above what had happened.
  */
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Eye, Loader2, Mail, RefreshCw } from "lucide-react";
+import { ChevronDown, Loader2, Mail, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { v1 } from "@/lib/api/v1/client";
 import type { MessageStatus, OutboxMessage, OutboxSummary } from "@/lib/api/v1/types_messaging";
 import { t } from "@/lib/i18n";
+import { fmtInt } from "@/lib/i18n/format";
 import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { Card, ErrorState } from "@/product/shared/States";
 import { EmailFrame, EmailPreview } from "./EmailPreview";
 import { t as te } from "./emailText";
-import { STATUSES, templateName } from "./messages";
+import { Fold } from "./Fold";
+import { failureText, STATUSES, templateName } from "./messages";
 
 const TONE: Readonly<Record<MessageStatus, string>> = {
   queued: "border-border-strong text-muted-foreground",
@@ -62,50 +64,61 @@ function Preview({ id }: { id: number }) {
   );
 }
 
+/** Which e-mail, whom to and what became of it; pressed, the row opens on the e-mail itself. */
 function MessageRow({ message }: { message: OutboxMessage }) {
   const [open, setOpen] = useState(false);
+  const when = message.sent_at
+    ? formatDateTime(message.sent_at)
+    : message.next_attempt_at
+      ? t("admin.messages.nextAt", { date: formatDateTime(message.next_attempt_at) })
+      : formatDateTime(message.created_at);
   return (
-    <li
-      className="space-y-2 rounded-md border border-border p-3"
-      data-testid={`message-${message.id}`}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 space-y-0.5">
-          <p className="text-sm font-medium" data-testid="message-template">
-            {templateName(message.template)}
-          </p>
-          <p className="break-all text-xs text-muted-foreground">
-            {message.user_email} · {message.locale.toUpperCase()} ·{" "}
-            {formatDateTime(message.created_at)}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {t("admin.messages.attempts", { n: message.attempts })}
-            {message.sent_at
-              ? ` · ${t("admin.messages.sentAt", { date: formatDateTime(message.sent_at) })}`
-              : ""}
-            {message.next_attempt_at
-              ? ` · ${t("admin.messages.nextAt", { date: formatDateTime(message.next_attempt_at) })}`
-              : ""}
-          </p>
-          {message.last_error ? (
-            <p className="text-xs text-negative">{message.last_error}</p>
-          ) : null}
+    <li data-testid={`message-${message.id}`}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        data-testid="message-preview-toggle"
+        className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        <span className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-1">
+          <span className="min-w-0 grow basis-52">
+            <span className="block text-sm font-medium" data-testid="message-template">
+              {templateName(message.template)}
+            </span>
+            <span className="block break-all text-caption text-muted-foreground">
+              {message.user_email}
+            </span>
+            {message.last_error ? (
+              <span className="block text-caption text-negative" title={message.last_error}>
+                {failureText(message.last_error)}
+              </span>
+            ) : null}
+          </span>
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="numeric text-caption text-muted-foreground">
+              {when}
+              {/* one attempt is what an e-mail takes: only a second one is worth a word */}
+              {message.attempts > 1
+                ? ` · ${t("admin.messages.attempts", { count: message.attempts })}`
+                : ""}
+            </span>
+            <StatusBadge status={message.status} />
+          </span>
+        </span>
+        <ChevronDown
+          aria-hidden
+          className={cn(
+            "mt-1 h-4 w-4 shrink-0 text-subtle-foreground transition-transform motion-reduce:transition-none",
+            open && "rotate-180",
+          )}
+        />
+      </button>
+      {open ? (
+        <div className="px-4 pb-4">
+          <Preview id={message.id} />
         </div>
-        <div className="flex items-center gap-2">
-          <StatusBadge status={message.status} />
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            data-testid="message-preview-toggle"
-            className="tap-y relative inline-flex h-8 items-center gap-1 rounded-md border border-border-strong px-2 text-xs hover:bg-elevated pointer-coarse:h-11"
-          >
-            <Eye aria-hidden className="h-3.5 w-3.5" />
-            {open ? t("admin.messages.hide") : t("admin.messages.preview")}
-          </button>
-        </div>
-      </div>
-      {open ? <Preview id={message.id} /> : null}
+      ) : null}
     </li>
   );
 }
@@ -139,6 +152,8 @@ export function MessagesPage() {
     queryKey: ["admin", "messages", status ?? "all"],
     queryFn: () => v1.messageQueue(status),
   });
+  // what the week held, and the one being looked at: a button for nothing is a button too many
+  const held = STATUSES.filter((s) => s === status || (q.data?.counts[s] ?? 0) > 0);
   return (
     <div className="space-y-5">
       <PageHeader
@@ -155,8 +170,7 @@ export function MessagesPage() {
           </button>
         }
       />
-      <EmailPreview />
-      <Card className="space-y-4 p-4">
+      <div className="space-y-3">
         {q.isPending ? (
           <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
         ) : q.isError ? (
@@ -164,58 +178,61 @@ export function MessagesPage() {
         ) : (
           <>
             <QueueState summary={q.data} />
-            <div
-              className="flex flex-wrap gap-2"
-              role="group"
-              aria-label={t("admin.messages.filter")}
-            >
-              <button
-                type="button"
-                aria-pressed={status === undefined}
-                onClick={() => setStatus(undefined)}
-                className={cn(
-                  "tap-y relative rounded-md border px-2 py-1 text-xs",
-                  status === undefined
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border-strong",
-                )}
+            {held.length > 0 ? (
+              <div
+                className="flex flex-wrap items-center gap-2"
+                role="group"
+                aria-label={t("admin.messages.filter")}
               >
-                {t("admin.messages.all")}
-              </button>
-              {STATUSES.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={status === s}
-                  onClick={() => setStatus(s)}
-                  data-testid={`messages-filter-${s}`}
-                  className={cn(
-                    "tap-y relative rounded-md border px-2 py-1 text-xs",
-                    status === s
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border-strong",
-                  )}
-                >
-                  {t(`admin.messages.status.${s}`)} · {q.data.counts[s] ?? 0}
-                </button>
-              ))}
-            </div>
-            <p className="text-caption text-muted-foreground">{t("admin.messages.countsHelp")}</p>
+                {[undefined, ...held].map((s) => (
+                  <button
+                    key={s ?? "all"}
+                    type="button"
+                    aria-pressed={status === s}
+                    onClick={() => setStatus(s)}
+                    data-testid={`messages-filter-${s ?? "all"}`}
+                    className={cn(
+                      "tap-y relative min-w-11 rounded-full border px-3 py-1.5 text-xs font-medium pointer-coarse:py-2.5",
+                      status === s
+                        ? "border-primary bg-primary/10 text-foreground"
+                        : "border-border-strong text-muted-foreground hover:bg-elevated",
+                    )}
+                  >
+                    {s
+                      ? `${t(`admin.messages.status.${s}`)} · ${fmtInt(q.data.counts[s] ?? 0)}`
+                      : t("admin.messages.all")}
+                  </button>
+                ))}
+                <span className="text-caption text-muted-foreground">
+                  {t("admin.messages.countsHelp")}
+                </span>
+              </div>
+            ) : null}
             {q.data.messages.length === 0 ? (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Mail aria-hidden className="h-4 w-4" />
                 {t("admin.messages.empty")}
               </p>
             ) : (
-              <ul className="space-y-3" data-testid="messages-list">
-                {q.data.messages.map((m) => (
-                  <MessageRow key={m.id} message={m} />
-                ))}
-              </ul>
+              <Card className="overflow-hidden">
+                <ul className="divide-y divide-border/60" data-testid="messages-list">
+                  {q.data.messages.map((m) => (
+                    <MessageRow key={m.id} message={m} />
+                  ))}
+                </ul>
+              </Card>
             )}
           </>
         )}
-      </Card>
+      </div>
+      <Fold
+        title={te("emailpreview.title")}
+        note={te("emailpreview.intro")}
+        testId="email-preview-fold"
+        lazy
+      >
+        <EmailPreview />
+      </Fold>
     </div>
   );
 }

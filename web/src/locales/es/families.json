@@ -8,12 +8,12 @@
     "shadow": "En shadow",
     "off": "Apagado",
     "none": "Sin pasadas",
-    "offHelp": "El interruptor de las familias (FBI_FAMILY_DECISIONS) está apagado: el trabajador no decide, no liquida ni aprende para ellas. Lo que se ve abajo es lo que ya estaba escrito.",
-    "noneHelp": "El ciclo de las familias no ha corrido en los últimos 7 días. Su interruptor (FBI_FAMILY_DECISIONS) está apagado por defecto: se enciende en shadow solo cuando el dueño lo decide."
+    "offHelp": "El ciclo de las familias está apagado: no decide, no cierra resultados ni aprende. Lo de abajo ya estaba escrito.",
+    "noneHelp": "El ciclo de las familias no ha corrido en los últimos 7 días. Está apagado mientras no decidas encenderlo."
   },
   "cycle": {
     "title": "El ciclo",
-    "help": "Cuatro pasos del trabajador: decidir (una pasada por hora, dentro del trabajo que decide cada cuarto de hora) y, de noche, liquidar, hacer el post-mortem y recordar. Se muestra la última vez que cada uno trabajó de verdad: un cuarto de hora en que no tocaba pasada no cuenta."
+    "help": "Cuatro pasos: decidir (una vez por hora) y, de noche, cerrar resultados, hacer el post-mortem y recordar. Se muestra la última vez que cada uno trabajó de verdad."
   },
   "step": {
     "families": "Decidir",

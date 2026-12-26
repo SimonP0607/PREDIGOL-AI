@@ -17,7 +17,8 @@ export function PageHeader({
 }) {
   return (
     <div className={cn("flex flex-wrap items-end justify-between gap-4", className)}>
-      <div className="min-w-0">
+      {/* a small button stays beside the title on a phone; what does not fit goes under it */}
+      <div className="min-w-0 grow basis-56">
         {breadcrumb?.length ? (
           <nav
             aria-label={t("common.breadcrumb")}

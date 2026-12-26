@@ -221,7 +221,7 @@ describe("the owner's card", () => {
   test("«¿Te sirvió?» per kind and the comments with their score and date - never who wrote them", () => {
     setLocale("es");
     const out = renderToStaticMarkup(<FeedbackView o={OVERVIEW} />);
-    expect(out).toContain("Análisis (datos)");
+    expect(out).toContain("Las cifras del análisis");
     expect(out).toMatch(/70\s%/);
     expect(out).toContain("Me faltó la Liga BetPlay");
     expect(out).toContain("tras ver un resultado");
@@ -242,7 +242,7 @@ describe("the owner's card", () => {
         }}
       />,
     );
-    expect(off).toContain("las respuestas se conservan");
+    expect(off).toContain("lo respondido se conserva");
     expect(off).toContain('data-testid="feedback-empty"');
     expect(off).not.toContain('data-testid="feedback-scores"');
   });

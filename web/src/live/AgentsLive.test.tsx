@@ -270,7 +270,7 @@ describe("what to look at", () => {
       "Hallazgos del registro frente al código: 1",
       "Slices que no caben en su tope en algún estado: 1",
       "El último ciclo del job de estados terminó a medias",
-      "El job de estados está apagado (FBI_AI_PACKAGE)",
+      "La tarea de estados está apagada",
     ].map((line) => html.indexOf(line));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);

@@ -220,6 +220,6 @@
       "blocks": "Así lo vería un lector:",
       "allVisible": "Todo lo de este partido se puede enseñar."
     },
-    "off": "La matriz responde solo con FBI_AVAILABILITY encendido."
+    "off": "La matriz está apagada."
   }
 }

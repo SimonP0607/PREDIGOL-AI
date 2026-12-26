@@ -1,4 +1,4 @@
-import { formatDateTime, formatTime, zoneAbbrev } from "@/lib/time";
+import { formatDateTime, formatTime } from "@/lib/time";
 import { fmtSignedPp, localFixed, localInt, localPct } from "@/lib/i18n/format";
 
 export const EMPTY = "—";
@@ -34,7 +34,7 @@ export function timeOf(iso: string): string {
   return formatTime(iso);
 }
 
-/** "4 oct 18:00 CEST" in the reader's time zone. */
+/** "4 oct 18:00", in the time zone of the reader's profile: every hour is, so none says it (UX-518). */
 export function dateTimeOf(iso: string): string {
-  return `${formatDateTime(iso)} ${zoneAbbrev(iso)}`;
+  return formatDateTime(iso);
 }

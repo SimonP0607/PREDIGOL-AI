@@ -12,6 +12,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { statePath } from "./accounts";
+import { CONSOLE_PAGES } from "./inventory";
 import {
   assertClean,
   barFlags,
@@ -995,30 +996,6 @@ test("from 1024 px the desk's top bar has the same groups and «Filtros» beside
   await assertClean(page, w);
 });
 
-/** Every module of the Admin Console (src/routes/admin.*). */
-const ADMIN_PAGES = [
-  "/admin/overview",
-  "/admin/picks",
-  "/admin/users",
-  "/admin/operation",
-  "/admin/learning",
-  "/admin/performance",
-  "/admin/odds",
-  "/admin/models",
-  "/admin/backtesting",
-  "/admin/analytics",
-  "/admin/competitions",
-  "/admin/teams",
-  "/admin/players",
-  "/admin/rankings",
-  "/admin/data-quality",
-  "/admin/data-truth",
-  "/admin/migration",
-  "/admin/system",
-  "/admin/audit",
-  "/admin/settings",
-];
-
 /**
  * Operación and Aprendizaje keep their sections behind tabs, and a tab is an address: each one has to hold on a phone, not only the first one
  * the page opens on (plan F13: the five pages that talked about the AI are these two).
@@ -1056,8 +1033,8 @@ test.describe("the Admin Console on a phone", () => {
   test("no module scrolls sideways at 320 or 390 px", async ({ context }) => {
     test.setTimeout(360_000);
     for (const width of [320, 390]) {
-      for (const path of ADMIN_PAGES) {
-        // A page of its own for each module: forty-two loads of the dev server's unbundled modules in one page run
+      for (const path of CONSOLE_PAGES) {
+        // A page of its own for each module: fifty-six loads of the dev server's unbundled modules in one page run
         // Chromium out of resources (ERR_INSUFFICIENT_RESOURCES) - a test artefact, not the app's.
         const page = await context.newPage();
         const w = watch(page);

@@ -19,7 +19,7 @@ import { MetricLabel } from "@/components/system/InfoTip";
 import { queries } from "@/lib/api/resources";
 import { DATA_MODE } from "@/lib/api/mode";
 import { DemoRegion } from "@/components/system/DataSources";
-import { OverviewLive } from "@/live/OverviewLive";
+import { SummaryPage } from "@/admin/SummaryPage";
 import { EMPTY, dateTimeOf, int, pct, timeOf } from "@/lib/format";
 import { models as modelList } from "@/mock/data";
 import { consoleTitled } from "@/lib/i18n/consoleHead";
@@ -37,7 +37,7 @@ function OverviewRoute() {
       </DemoRegion>
     );
   }
-  return <OverviewLive />;
+  return <SummaryPage />;
 }
 
 function OverviewDemo() {

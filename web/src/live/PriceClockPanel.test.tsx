@@ -94,7 +94,7 @@ describe("the price clock panel", () => {
   test("says what is structured, what waits and how big it is", () => {
     setLocale("es");
     const out = render(clock());
-    expect(out).toContain("Cuerpos RAW de /odds");
+    expect(out).toContain("Respuestas de cuotas guardadas");
     expect(out).toContain(localInt(48210));
     expect(out).toContain("Por leer");
     expect(out).toContain(localInt(1200));
@@ -108,7 +108,7 @@ describe("the price clock panel", () => {
 
   test("states plainly that it only reads and decides nothing", () => {
     setLocale("es");
-    expect(render(clock())).toContain("Es solo lectura");
+    expect(render(clock())).toContain("Solo se lee");
     setLocale("en");
     expect(render(clock())).toContain("Reading only");
   });
@@ -196,7 +196,7 @@ describe("the price clock panel", () => {
     expect(out).toContain("Mercados nuevos sin clasificar");
     expect(out).toContain("901");
     expect(out).toContain("Brand new bet");
-    expect(out).toContain("siguen en RAW");
+    expect(out).toContain("siguen guardadas");
   });
 
   test("before anything is structured it says the job runs on its own", () => {
@@ -209,7 +209,7 @@ describe("the price clock panel", () => {
         bets: [],
       }),
     );
-    expect(out).toContain("Todavía no se ha estructurado ningún cuerpo");
+    expect(out).toContain("Todavía no se ha leído ninguna respuesta");
   });
 
   test("a family the interface has no name for falls back to the provider's label", () => {
@@ -220,11 +220,11 @@ describe("the price clock panel", () => {
   test("English reads in English", () => {
     setLocale("en");
     const out = render(clock());
-    expect(out).toContain("Raw /odds bodies");
+    expect(out).toContain("Odds answers kept");
     expect(out).toContain("To read");
     expect(out).toContain("Market families");
     expect(out).toContain("Corners");
-    expect(out).not.toContain("Cuerpos");
+    expect(out).not.toContain("Respuestas");
   });
 });
 

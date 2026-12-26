@@ -1,7 +1,9 @@
 /**
  * Accounts: who can sign in, with which role. SUPER_ADMIN only (enforced by the API). From A7 (plan UX), an account is
  * opened by an invitation - an e-mail with a one-use link - while self-service is on; the temporary password stays as
- * the backup. An account is deleted only as anonymisation, its address typed again; the deleted ones hide by default.
+ * the backup. An account is deleted only as anonymisation, its address typed again. The disabled and the deleted wait
+ * behind one button (UX-518): the list opens on who can sign in. The coupons are in «Pagos», and a reader's privacy
+ * request is answered in «Soporte», with the other messages.
  */
 import { Fragment, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
@@ -21,7 +23,6 @@ import {
   ShieldCheck,
   ShieldOff,
   Unlock,
-  UserRound,
   Wand2,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -36,39 +37,42 @@ import type {
   Language,
   RoleKey,
 } from "@/lib/api/v1/types_auth";
-import { t } from "@/lib/i18n";
+import { t, translateOr } from "@/lib/i18n";
 import { t as tu } from "./userText";
 import { detectTimeZone, formatDateTime, formatRelative, listTimeZones } from "@/lib/time";
+import { cityOf } from "@/lib/timeZones";
+import { deviceLabel } from "@/product/profile/device";
 import { Card, ErrorState, SkeletonCards, errorMessage } from "@/product/shared/States";
 import { cn } from "@/lib/utils";
 import { AnonymiseAccount } from "./AnonymiseAccount";
-import { CouponsCard } from "./CouponsCard";
 import { MembershipCell } from "./MembershipCell";
 import { anonymisedSummary } from "./anonymised";
-import { PrivacyRequestsCard } from "./PrivacyRequests";
 import { CustomersList } from "./CustomersList";
 import { CUSTOMER_VIEWS, type CustomerView } from "@/lib/api/v1/types_customers";
 
 const ROLES: RoleKey[] = ["USER", "SUPER_ADMIN"];
 const DUE_STATES: readonly string[] = ["expiring", "grace", "expired"];
+export const LANGUAGES: Readonly<Record<string, string>> = { es: "Español", en: "English" };
+
+/** «Lector» or «Administrador»: what an account may do, never the code its role is kept with. Only the second one is a badge. */
+export function roleName(role: string): string {
+  return translateOr(`admin.users.roles.${role}`, role);
+}
 
 export function RoleBadge({ role }: { role: string }) {
-  const admin = role === "SUPER_ADMIN";
+  if (role !== "SUPER_ADMIN")
+    return (
+      <span data-role={role} className="text-xs text-muted-foreground">
+        {roleName(role)}
+      </span>
+    );
   return (
     <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.65rem] font-bold tracking-wider",
-        admin
-          ? "border-gold/45 bg-gold-soft text-gold-strong"
-          : "border-border-strong text-muted-foreground",
-      )}
+      data-role={role}
+      className="inline-flex items-center gap-1 rounded-full border border-gold/45 bg-gold-soft px-2 py-0.5 text-caption font-semibold text-gold-strong"
     >
-      {admin ? (
-        <ShieldCheck aria-hidden className="h-3 w-3" />
-      ) : (
-        <UserRound aria-hidden className="h-3 w-3" />
-      )}
-      {role}
+      <ShieldCheck aria-hidden className="h-3 w-3" />
+      {roleName(role)}
     </span>
   );
 }
@@ -311,7 +315,7 @@ function CreateForm({ onDone, backup }: { onDone: () => void; backup: boolean })
         >
           {ROLES.map((r) => (
             <option key={r} value={r}>
-              {r}
+              {roleName(r)}
             </option>
           ))}
         </select>
@@ -352,7 +356,7 @@ function CreateForm({ onDone, backup }: { onDone: () => void; backup: boolean })
           />
           <button
             type="button"
-            aria-label="generate"
+            aria-label={t("admin.users.generate")}
             onClick={() => setForm({ ...form, password: generated() })}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border-strong hover:bg-elevated"
           >
@@ -532,7 +536,8 @@ export function RowActions({
             onClick={() => update.mutate({ role: nextRole })}
             className={cn(btn, "border-gold/50 bg-gold-soft text-gold-strong")}
           >
-            {t("common.confirm")} · {nextRole}
+            {t("common.confirm")} ·{" "}
+            {nextRole === "SUPER_ADMIN" ? t("admin.users.makeAdmin") : t("admin.users.makeUser")}
           </button>
         ) : (
           <button
@@ -565,8 +570,8 @@ export function RowActions({
   );
 }
 
-/** An account's open sessions, as the owner reads them (plan UX, B10): when each began, was last used and ends, in which
- * stage, from which browser - no cookie, only what names them. */
+/** An account's open sessions, as the owner reads them (plan UX, B10): from which device, when each was last used, began and
+ * ends, and whether the sign-in was finished - no cookie, only what names them. */
 export function SessionsList({ user }: { user: AdminUser }) {
   const [open, setOpen] = useState(false);
   const q = useQuery({
@@ -602,11 +607,11 @@ export function SessionsList({ user }: { user: AdminUser }) {
           >
             {q.data?.data.map((s) => (
               <li key={s.id} className="break-words">
-                <span className="numeric">{formatDateTime(s.created_at)}</span> ·{" "}
-                {t("admin.users.lastLogin")} {formatRelative(s.last_seen_at)} ·{" "}
-                {t("admin.users.sessionUntil")} {formatDateTime(s.expires_at)} ·{" "}
-                {t("admin.users.sessionStage")} {s.stage}
-                {s.user_agent ? ` · ${s.user_agent.slice(0, 60)}` : ""}
+                <span className="font-medium text-foreground">{deviceLabel(s.user_agent)}</span> ·{" "}
+                {t("admin.users.sessionUsed", { when: formatRelative(s.last_seen_at) })} ·{" "}
+                {t("admin.users.sessionOpened", { when: formatDateTime(s.created_at) })} ·{" "}
+                {t("admin.users.sessionUntil", { when: formatDateTime(s.expires_at) })}
+                {s.stage === "full" ? "" : ` · ${t("admin.users.sessionUnfinished")}`}
               </li>
             ))}
           </ul>
@@ -618,24 +623,22 @@ export function SessionsList({ user }: { user: AdminUser }) {
 
 export function SecurityBadges({ user }: { user: AdminUser }) {
   const chip =
-    "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.65rem] font-semibold";
+    "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-caption font-semibold";
+  if (!user.mfa_enabled && !user.mfa_required && !user.locked_until && !user.must_change_password)
+    return null;
   return (
     <div className="flex flex-wrap gap-1" data-testid={`security-${user.id}`}>
       {user.mfa_enabled ? (
         <span className={cn(chip, "border-positive/40 text-positive")}>
           <ShieldCheck aria-hidden className="h-3 w-3" />
-          2FA
+          {t("admin.users.mfaOn")}
         </span>
       ) : user.mfa_required ? (
         <span className={cn(chip, "border-warning/50 text-warning")}>
           <ShieldOff aria-hidden className="h-3 w-3" />
           {t("admin.users.mfaPending")}
         </span>
-      ) : (
-        <span className={cn(chip, "border-border-strong text-muted-foreground")}>
-          {t("admin.users.mfaOff")}
-        </span>
-      )}
+      ) : null}
       {user.locked_until ? (
         <span className={cn(chip, "border-negative/50 text-negative")}>
           <Lock aria-hidden className="h-3 w-3" />
@@ -793,6 +796,30 @@ export function SecurityActions({ user, self }: { user: AdminUser; self: boolean
   );
 }
 
+/** What is read of an account once its actions are open: its language, its time and since when it is there. */
+function AccountDetails({ user: u }: { user: AdminUser }) {
+  return (
+    <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <span>
+        {t("admin.users.language")}:{" "}
+        <span className="text-foreground">{LANGUAGES[u.language] ?? u.language}</span>
+      </span>
+      <span>
+        {t("admin.users.timezone")}: <span className="text-foreground">{cityOf(u.timezone)}</span>
+      </span>
+      <span data-testid={`user-created-${u.id}`}>
+        {t("admin.users.createdOn")}:{" "}
+        <span className="numeric text-foreground">{formatDateTime(u.created_at)}</span>
+      </span>
+    </p>
+  );
+}
+
+/** Nobody signs in with it: disabled or deleted. */
+function isOff(u: AdminUser): boolean {
+  return u.status === "disabled" || u.status === "deleted";
+}
+
 export function UsersPage() {
   const auth = useAuth();
   const q = useQuery({ ...live.users });
@@ -804,7 +831,7 @@ export function UsersPage() {
   const selfService = options.data?.self_service ?? false;
   const [creating, setCreating] = useState<"invite" | "password" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [showDeleted, setShowDeleted] = useState(false);
+  const [showOff, setShowOff] = useState(false);
   // the accounts whose actions are open (sheet AD8: one button a row); several at once, each closes with its own button
   const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
   const toggleOpen = (id: number) =>
@@ -839,11 +866,16 @@ export function UsersPage() {
   });
   const viewCount = new Map(counts.data?.views.map((v) => [v.view, v.count]));
   const everyone = q.data?.data ?? [];
-  const deleted = everyone.filter((u) => u.status === "deleted").length;
-  const visible = showDeleted ? everyone : everyone.filter((u) => u.status !== "deleted");
+  // one that was just disabled, with its actions still open, does not vanish from under the finger; a deleted one has none
+  const off = everyone.filter((u) => isOff(u) && !(u.status === "disabled" && opened.has(u.id)));
+  const visible = showOff ? everyone : everyone.filter((u) => !off.includes(u));
   const users = dueOnly
     ? visible.filter((u) => DUE_STATES.includes(u.membership?.state ?? "none"))
     : visible;
+  // the views with somebody in them, and the one that is open: a view of nobody is a button for nothing
+  const views = CUSTOMER_VIEWS.filter(
+    (v) => v === "all" || v === view || (viewCount.get(v) ?? 0) > 0,
+  );
   const toggle = (form: "invite" | "password") => {
     setNotice(null);
     setCreating((v) => (v === form ? null : form));
@@ -926,7 +958,7 @@ export function UsersPage() {
         aria-label={tu("userfile.viewsLabel")}
         data-testid="users-views"
       >
-        {(["accounts", ...CUSTOMER_VIEWS] as const).map((v) => (
+        {(["accounts", ...views] as const).map((v) => (
           <button
             key={v}
             type="button"
@@ -953,7 +985,6 @@ export function UsersPage() {
       {view !== "accounts" ? <CustomersList key={view} view={view} /> : null}
       {view === "accounts" ? (
         <>
-          <CouponsCard />
           <Card className="overflow-hidden">
             {q.isPending ? (
               <SkeletonCards className="p-4" />
@@ -961,29 +992,32 @@ export function UsersPage() {
               <ErrorState error={q.error} onRetry={() => void q.refetch()} />
             ) : (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 text-caption text-muted-foreground">
+                <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 border-b border-border px-4 py-1.5 text-caption text-muted-foreground">
                   <span>
                     {dueOnly ? `${t("admin.membership.dueFilterOn")} · ` : ""}
                     {t("admin.users.count", { count: users.length })}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setDueOnly((v) => !v)}
-                    className="tap-y relative text-caption font-medium text-primary"
-                    data-testid="membership-due-filter"
-                  >
-                    {dueOnly ? t("admin.membership.showAll") : t("admin.membership.dueFilter")}
-                  </button>
-                  {deleted > 0 ? (
+                  {/* asked for by the owner's morning notice; from the page itself, the view of those that end is above */}
+                  {dueOnly ? (
                     <button
                       type="button"
-                      onClick={() => setShowDeleted((v) => !v)}
+                      onClick={() => setDueOnly(false)}
                       className="tap-y relative text-caption font-medium text-primary"
-                      data-testid="show-deleted"
+                      data-testid="membership-due-filter"
                     >
-                      {showDeleted
-                        ? t("admin.users.hideDeleted")
-                        : t("admin.users.showDeleted", { count: deleted })}
+                      {t("admin.membership.showAll")}
+                    </button>
+                  ) : null}
+                  {off.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowOff((v) => !v)}
+                      className="tap-y relative text-caption font-medium text-primary"
+                      data-testid="show-off"
+                    >
+                      {showOff
+                        ? t("admin.users.hideOff")
+                        : t("admin.users.showOff", { count: off.length })}
                     </button>
                   ) : null}
                 </div>
@@ -1079,24 +1113,7 @@ export function UsersPage() {
                                 data-testid={`user-panel-${u.id}`}
                               >
                                 <td colSpan={8} className="space-y-3 px-4 pb-4 pt-1">
-                                  <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                                    <span>
-                                      {t("admin.users.language")}:{" "}
-                                      <span className="uppercase text-foreground">
-                                        {u.language}
-                                      </span>
-                                    </span>
-                                    <span>
-                                      {t("admin.users.timezone")}:{" "}
-                                      <span className="text-foreground">{u.timezone}</span>
-                                    </span>
-                                    <span>
-                                      {t("admin.users.createdOn")}:{" "}
-                                      <span className="numeric text-foreground">
-                                        {formatDateTime(u.created_at)}
-                                      </span>
-                                    </span>
-                                  </p>
+                                  <AccountDetails user={u} />
                                   <RowActions
                                     user={u}
                                     self={u.id === auth.user?.id}
@@ -1117,63 +1134,83 @@ export function UsersPage() {
                   className="divide-y divide-border md:grid md:grid-cols-2 md:gap-px md:divide-y-0 md:bg-border xl:hidden"
                   data-testid="users-cards"
                 >
-                  {users.map((u) => (
-                    <li
-                      key={u.id}
-                      className="space-y-2.5 bg-card p-4"
-                      data-testid={`user-card-${u.id}`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="break-words font-medium">
-                            <Link
-                              to="/admin/users/$userId"
-                              params={{ userId: String(u.id) }}
-                              data-testid={`user-file-${u.id}`}
-                              className="tap-y relative text-primary hover:underline"
-                            >
-                              {u.display_name}
-                            </Link>
-                            {u.id === auth.user?.id ? (
-                              <span className="ml-1.5 text-caption text-gold">
-                                ({t("admin.users.you")})
-                              </span>
-                            ) : null}
+                  {users.map((u) => {
+                    const isOpen = opened.has(u.id);
+                    return (
+                      <li
+                        key={u.id}
+                        className="space-y-2.5 bg-card p-4"
+                        data-testid={`user-card-${u.id}`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="break-words font-medium">
+                              <Link
+                                to="/admin/users/$userId"
+                                params={{ userId: String(u.id) }}
+                                data-testid={`user-file-${u.id}`}
+                                className="tap-y relative text-primary hover:underline"
+                              >
+                                {u.display_name}
+                              </Link>
+                              {u.id === auth.user?.id ? (
+                                <span className="ml-1.5 text-caption text-gold">
+                                  ({t("admin.users.you")})
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="break-all text-caption text-muted-foreground">
+                              {u.email}
+                            </div>
                           </div>
-                          <div className="break-all text-caption text-muted-foreground">
-                            {u.email}
-                          </div>
+                          <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            aria-controls={`user-card-panel-${u.id}`}
+                            aria-label={t("admin.users.actionsFor", { name: u.display_name })}
+                            onClick={() => toggleOpen(u.id)}
+                            data-testid={`user-actions-${u.id}`}
+                            className={buttonVariants({ variant: "secondary", size: "icon" })}
+                          >
+                            {isOpen ? <ChevronUp aria-hidden /> : <Ellipsis aria-hidden />}
+                          </button>
                         </div>
-                        <RoleBadge role={u.role} />
-                      </div>
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                        <StatusDot status={u.status} />
-                        <span className="uppercase">{u.language}</span>
-                        <span>{u.timezone}</span>
-                        <span data-testid={`user-card-created-${u.id}`}>
-                          {t("admin.users.createdOn")}: {formatDateTime(u.created_at)}
-                        </span>
-                        <span>
-                          {t("admin.users.lastLogin")}:{" "}
-                          {u.last_login_at
-                            ? formatRelative(u.last_login_at)
-                            : t("admin.users.never")}
-                        </span>
-                      </div>
-                      <SecurityBadges user={u} />
-                      <MembershipCell user={u} />
-                      <RowActions user={u} self={u.id === auth.user?.id} onNotice={setNotice} />
-                      <SecurityActions user={u} self={u.id === auth.user?.id} />
-                      <SessionsList user={u} />
-                    </li>
-                  ))}
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                          <StatusDot status={u.status} />
+                          {u.role === "USER" ? null : <RoleBadge role={u.role} />}
+                          <span>
+                            {t("admin.users.lastLogin")}:{" "}
+                            {u.last_login_at
+                              ? formatRelative(u.last_login_at)
+                              : t("admin.users.never")}
+                          </span>
+                        </div>
+                        <SecurityBadges user={u} />
+                        <MembershipCell user={u} inline />
+                        {isOpen ? (
+                          <div
+                            id={`user-card-panel-${u.id}`}
+                            className="space-y-3 border-t border-border/60 pt-3"
+                          >
+                            <AccountDetails user={u} />
+                            <RowActions
+                              user={u}
+                              self={u.id === auth.user?.id}
+                              onNotice={setNotice}
+                            />
+                            <SecurityActions user={u} self={u.id === auth.user?.id} />
+                            <SessionsList user={u} />
+                          </div>
+                        ) : null}
+                      </li>
+                    );
+                  })}
                 </ul>
               </>
             )}
           </Card>
         </>
       ) : null}
-      {view === "accounts" ? <PrivacyRequestsCard /> : null}
     </div>
   );
 }

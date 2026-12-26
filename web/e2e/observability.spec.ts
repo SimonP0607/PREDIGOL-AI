@@ -59,6 +59,7 @@ test("the owner's two test errors arrive: the API's under its reference, the web
   page,
 }) => {
   await page.goto("/admin/system");
+  await page.getByTestId("system-tests").locator("summary").click();
   await expect(page.getByTestId("synthetic-panel")).toBeVisible();
   await page.getByTestId("obs-api-test").click();
   const result = page.getByTestId("obs-api-result");

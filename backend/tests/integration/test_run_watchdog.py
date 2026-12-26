@@ -98,18 +98,26 @@ def test_a_capped_run_is_not_a_failure_and_a_stuck_run_is_judged_by_its_deadline
     ledger.close(long_backfill, RunCounters())
 
 
-def test_the_notifier_tells_of_recovered_runs_and_of_a_job_failing_three_times(conn: psycopg.Connection) -> None:
+def test_the_notifier_tells_of_a_run_that_never_ended_and_of_a_job_that_fails_every_time(conn: psycopg.Connection) -> None:
     ledger = RunLedger(conn)
     for _ in range(3):
         ledger.close(ledger.open("wd_broken"), RunCounters(errors=["boom"]))
+    # a restart cuts whatever is running: once, there is nothing to tell; every time, it is a task that never gets to its end
+    for job, times in (("wd_cut_once", 1), ("wd_cut", 3)):
+        for _ in range(times):
+            conn.execute("UPDATE raw.ingestion_runs SET status = 'interrupted', finished_at = now(), "
+                         "last_error = 'interrupted: its process is gone; recovered by the run watchdog' WHERE id = %s", (ledger.open(job),))
     hung = ledger.open("live_match_capture")
     conn.execute("UPDATE raw.ingestion_runs SET job_name = 'wd-hung2' WHERE id = %s", (hung,))
     conn.commit()
     recover_runs(conn, at=datetime.now(UTC) + timedelta(minutes=11))
-    drafts = {d.kind: d for d in collect(conn, at=datetime.now(UTC) + timedelta(minutes=12))
+    drafts = {d.title: d for d in collect(conn, at=datetime.now(UTC) + timedelta(minutes=12))
               if d.kind in ("run_recovered", "job_failing")}
-    assert "job_failing" in drafts and "wd_broken" in drafts["job_failing"].title
-    assert "run_recovered" in drafts and "stale" in drafts["run_recovered"].title
+    assert "Detalle técnico: boom" in drafts["Una tarea falla: wd broken"].body
+    assert "Una tarea se corta cada vez: wd cut" in drafts
+    assert not [title for title in drafts if "wd cut once" in title], "one cut is a restart: it runs again at its hour"
+    assert drafts["Una tarea no terminó: Partidos en juego"].kind == "run_recovered"
+    assert not [d for d in drafts.values() if "UTC" in d.body], "the hours are the owner's"
 
 
 def test_the_per_minute_limit_is_shared_by_every_process(conn: psycopg.Connection, migrated_database: str) -> None:

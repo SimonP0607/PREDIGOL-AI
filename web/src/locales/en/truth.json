@@ -26,7 +26,7 @@
     "gate": "Matches the market baseline can price",
     "gateHint": "{pass} of {total} in the next {hours} h"
   },
-  "noAudit": "No truth audit has been run yet (python -m scripts.truth_audit).",
+  "noAudit": "No audit has been made yet.",
   "matrix": {
     "title": "API vs DB matrix",
     "subtitle": "Audit #{id}, {date}. API: what the source showed; DB: what we held for the same scope.",
@@ -103,24 +103,24 @@
     "fixture_lists": "{n} fixtures in {seasons} seasons ({current} current)",
     "stored_for_them": "{stored} stored for them",
     "finished_scores": "scores of the finished fixtures in those lists",
-    "result_rows": "core.fixture_results",
+    "result_rows": "kept results",
     "sampled_fixtures": "{n} sampled fixtures (/fixtures?ids=)",
     "rows_for_them": "the rows stored for them",
     "table_rows": "{n} table rows in {seasons} league seasons",
     "newest_snapshot_rows": "{stored} rows in our newest tables",
     "sampled_teams": "{n} sampled teams",
-    "teams_table": "core.teams + core.venues",
+    "teams_table": "teams and venues",
     "sampled_players": "{n} sampled players",
-    "players_table": "core.players",
+    "players_table": "players",
     "sampled_coaches": "{n} sampled coaches",
-    "coaches_table": "core.coaches",
+    "coaches_table": "coaches",
     "sampled_squads": "{n} sampled squads",
     "not_stored": "not stored",
     "sampled_upcoming": "{n} sampled upcoming fixtures",
-    "absences_table": "core.player_absences",
+    "absences_table": "absences",
     "priced_upcoming": "{priced} of {n} upcoming fixtures priced; {books} bookmakers",
     "newest_prices": "our newest price per bookmaker, market, selection and line",
-    "bookmakers_offered": "{n} bookmakers offered (/odds/bookmakers)",
+    "bookmakers_offered": "{n} bookmakers offered",
     "bookmakers_priced": "{priced} with at least one stored price",
     "finished_fixtures": "finished fixtures",
     "elo_rows": "features.elo_ratings"
@@ -253,8 +253,8 @@
       "capture": "Captured before kick-off",
       "captureHint": "{captured} of {fixtures} played matches - the only prices a pick can use",
       "misses": "Not asked in time",
-      "missesHint": "worker down {down} · known too late {late} · kick-off moved {moved} · missed while running {up}",
-      "downtime": "Worker down",
+      "missesHint": "runner stopped {down} · known too late {late} · kick-off moved {moved} · missed while running {up}",
+      "downtime": "Runner stopped",
       "downtimeHint": "of the window, with no job started (the machine was off)"
     },
     "critical": "Our gaps",
@@ -310,7 +310,7 @@
       "NOT_ASKED": "{fixtures} played matches, none asked for before or after kick-off.",
       "NOT_COVERED": "The source's coverage flag says no odds, and it had none.",
       "UNPRICED_BY_PROVIDER": "Asked for {asked} of {fixtures}; no price came back.",
-      "THIN": "The typical match had {books} bookmaker(s).",
+      "THIN": "Bookmakers in a typical match: {books}.",
       "PARTIAL": "The source priced {priced} of the {asked} matches asked for.",
       "COVERED": "The source priced {priced} of {asked} asked, typically by {books} books."
     },
@@ -331,7 +331,7 @@
       "NOT_IN_PROVIDER": "Not offered at the source."
     },
     "misses": {
-      "worker_down": "worker down",
+      "worker_down": "runner stopped",
       "known_too_late": "known too late",
       "missed_while_up": "missed while running",
       "kickoff_moved": "kick-off moved"
@@ -475,7 +475,7 @@
     }
   },
   "v2": {
-    "none": "No V2 audit has run yet (python -m scripts.audit_standings ...).",
+    "none": "No V2 audit has been made yet.",
     "open": {
       "critical": "Open critical",
       "high": "Open high",
@@ -484,7 +484,7 @@
     },
     "runs": {
       "title": "Latest run of each audit",
-      "subtitle": "Every answer of the source is kept as a NEW raw payload; nothing in core changes.",
+      "subtitle": "Every new answer is kept apart: it changes nothing we already had.",
       "kind": "Audit",
       "when": "When",
       "status": "Status",
@@ -558,7 +558,7 @@
     "dataset": "Dataset",
     "class": "Class",
     "model": "Models",
-    "endpoint": "Endpoint",
+    "endpoint": "Data asked for",
     "capture": "Capture / write",
     "rows": "Rows",
     "coverage": "Coverage",
@@ -606,13 +606,13 @@
       "quotaHintNoProvider": "{share} of our daily budget of {limit} (the plan asks to stay under 45 %). The source has not said today how many remain.",
       "lag": "Extractor lag",
       "lagCaughtUp": "Caught up",
-      "lagHint": "Age of the oldest /odds answer of the last day the extractor has not read yet.",
-      "lagNone": "No /odds answer in the last day.",
+      "lagHint": "How old the oldest odds answer of the last day still to be read is.",
+      "lagNone": "No odds answer in the last day.",
       "book": "Current-price book",
       "bookValue": "{rows} rows",
-      "bookHint": "{mb} MB. Rebuilt every 10 min with FBI_ODDS_BOOK on; empty with the switch off.",
+      "bookHint": "{mb} MB. Rebuilt every 10 min.",
       "quotes": "odds_quotes against its brake",
-      "quotesHint": "The extractor stops when it reaches the brake (FBI_QUOTES_MAX_TABLE_GB)."
+      "quotesHint": "It stops growing when it reaches its cap."
     },
     "horizon": {
       "title": "Age by time to kick-off",
