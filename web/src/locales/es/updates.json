@@ -1,5 +1,9 @@
 {
   "items": {
+    "calendar": {
+      "title": "Tus partidos, en tu calendario",
+      "body": "En Perfil, en «Tu fútbol», creas un enlace con los partidos de tus equipos y lo añades al calendario del teléfono o del computador. Si una hora cambia, se corrige sola."
+    },
     "keepOne": {
       "title": "Guarda una selección tuya",
       "body": "Toca una cuota y, con una sola selección en «Mi parlay», pulsa «Guardar en Mis picks». Allí la sigues hasta que termine el partido."
