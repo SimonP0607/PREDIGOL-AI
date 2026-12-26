@@ -1133,11 +1133,7 @@ def context_news(conn: psycopg.Connection[Any], fixture_id: int, *, home_id: int
            for r in rows[:MAX_CONTEXT]]
     got = team_bank.read(conn, [home_id, away_id], at=at)
     for team in (home_id, away_id):
-        lines = [e for e in team_bank.sheet(got, team, fixture_id=fixture_id).lines
-                 if e.validity == "carried" and e.state == "out" and e.regular in ("usual", "sometimes") and e.evidence
-                 and e.told_at < at]  # only from a match that has been played: «fue baja el…» of a match still ahead is not true yet
-        lines.sort(key=lambda e: (e.regular != "usual", -e.told_at.timestamp()))
-        for e in lines[:MAX_CARRIED]:
+        for e in team_bank.unheard(got, team, fixture_id, at=at)[:MAX_CARRIED]:
             day = e.told_at.astimezone(DAY_TZ).date()  # the day of that match for the reader (Colombia), not the one of UTC
             kind = "injury" if "injury" in e.kinds else e.kinds[0] if e.kinds else "doubtful"
             fact, outlet = e.web[0] if e.web else (e.evidence[0], None)  # the first word of it and who said it; the provider is never named

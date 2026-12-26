@@ -25,19 +25,23 @@ on target by more than 1.7 (3.4 as it is). So these two are born levelled: there
                 table under ``family-own-v1``.
 
 The fouls were measured too and need no level (off by one point at most), but the catalogue has no key for a market of fouls and no
-house of ours prices one: they are not stated until it does. Nothing of this is a price, an edge or a pick, and nothing a reader, a
-packet, a pick, a parlay or a decision reads: the owner's sheet of a match (``fbi.api.services.market_sheet``) shows these figures as
-«con datos», the class no pick comes from, and nothing else asks for the version.
+house of ours prices one: they are not stated until it does. Nothing of this is a price, an edge or a pick, and nothing a packet, a
+pick, a parlay or a decision reads: the owner's sheet of a match (``fbi.api.services.market_sheet``) shows these figures as «con datos»,
+the class no pick comes from, and the board of prices (``fbi.api.services.reader_lines``, IA-571) gives a reader the lines of them that
+passed their measurement.
 
 ``FBI_FAMILY_OWN`` = ``off`` (the default; anything not understood is ``off``) or ``shadow``.
+
+``Edition``: the same week, record and pass under another name and with one thing more in it - the level of each competition on top of the
+week's - state the cards, the yellow cards and the shots for ``fbi.familylevel.league`` (IA-575).
 """
 
 from __future__ import annotations
 
 import os
 from collections import defaultdict
-from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final
@@ -46,7 +50,7 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row
 
-from fbi.families import evaluate, history, rows, score, variants, versioning
+from fbi.families import evaluate, history, referee, rows, score, variants, versioning
 from fbi.families import forecast as family
 from fbi.families.fit import (
     Dispersion,
@@ -55,16 +59,29 @@ from fbi.families.fit import (
     NotEnoughHistoryError,
     Prediction,
     fit_family,
+    known_at,
 )
 from fbi.familylevel import job
-from fbi.familylevel.level import LEVEL_DAYS, STEP_DAYS, WeekLevel, block_start, factor_of, model_of
+from fbi.familylevel.level import (
+    LEAGUE_DAYS,
+    LEAGUE_HALF_LIFE,
+    LEAGUE_HOLD,
+    LEVEL_DAYS,
+    MODEL_SUFFIX,
+    STEP_DAYS,
+    League,
+    WeekLevel,
+    block_start,
+    factor_of,
+    leagues_at,
+)
 from fbi.forecasting.match_forecast import fit_fixtures, says_something_new, store
 from fbi.predictions.forecast import HORIZON, upcoming
 
 log = structlog.get_logger(__name__)
 
 VERSION: Final = "family-own-v1"
-"""The ``version`` of the rows in the forecast table: only the owner's sheet of a match asks for it."""
+"""The ``version`` of the rows in the forecast table: the owner's sheet of a match and the measured lines of the board ask for it."""
 SWITCH: Final = "FBI_FAMILY_OWN"
 DESCRIPTION: Final = ("{what} of the match: a negative binomial per team with an attack and a defence strength, the mean of each side "
                       "multiplied by what was observed over what it predicted in the {days} days before the week (IA-567, family-own-v1). "
@@ -107,9 +124,28 @@ for the shots on target); the description is what the registry says of each (``D
 registered: the count is never stated without its level, and the registered model is ``family-shots_ft-level``."""
 
 
-def mode(env: Mapping[str, str] | None = None) -> str:
+@dataclass(frozen=True, slots=True)
+class Edition:
+    """Under what name a count is stated with a week measured on its own walk-forward, and what goes in that week."""
+
+    version: str
+    """The ``version`` of its rows in the forecast table."""
+    suffix: str
+    """What the name of its model ends with, after the count's."""
+    description: str
+    leagues: bool = False
+    """Whether the level of each competition goes on top of the week's (``fbi.familylevel.level.leagues_at``)."""
+
+    def model(self, spec: family.Spec) -> str:
+        return f"{spec.model}{self.suffix}"
+
+
+OWN: Final = Edition(VERSION, MODEL_SUFFIX, DESCRIPTION)
+
+
+def mode(env: Mapping[str, str] | None = None, switch: str = SWITCH) -> str:
     e = os.environ if env is None else env
-    return "shadow" if e.get(SWITCH, "off").strip().lower() == "shadow" else "off"
+    return "shadow" if e.get(switch, "off").strip().lower() == "shadow" else "off"
 
 
 # ── what a week states with ─────────────────────────────────────────────────────────────────
@@ -122,6 +158,8 @@ class Week:
     level: WeekLevel
     dispersion: Dispersion | None
     matches: int
+    leagues: Mapping[int, League] = field(default_factory=dict)
+    """The level of each competition on top of the week's, in the editions that carry it."""
 
     @property
     def block(self) -> datetime:
@@ -136,62 +174,73 @@ class Week:
     def from_json(cls, block: datetime, hyper: Mapping[str, Any]) -> Week:
         d = dict(hyper["dispersion"])
         measured = None if d["home"] is None else Dispersion(float(d["home"]), float(d["away"]), float(d["total"]))
-        return cls(WeekLevel.from_json(block, dict(hyper["level"])), measured, int(d["matches"]))
+        return cls(WeekLevel.from_json(block, dict(hyper["level"])), measured, int(d["matches"]),
+                   {int(c): League.from_json(x) for c, x in dict(hyper.get("leagues") or {}).items()})
 
 
-def measure(spec: family.Spec, by_competition: Mapping[int, Sequence[Match]], *, block: datetime) -> Week:
+def measure(spec: family.Spec, by_competition: Mapping[int, Sequence[Match]], *, block: datetime, edition: Edition = OWN) -> Week:
     """What the week that begins at ``block`` states with (see the module): one walk-forward of the count over the ``WEEKS`` weeks
     before it, the level from its last ``LEVEL_DAYS`` and the dispersion from its last ``DISPERSION_DAYS``, each week's means
-    multiplied by the level of that week. A competition with more sides than the count fits is left out. Pure: no database."""
+    multiplied by the level of that week; from those same matches, in an edition that carries it, the level of each competition. A
+    competition with more sides than the count fits is left out. Pure: no database."""
     name = spec.measures[0]
     usable = {c: ms for c, ms in by_competition.items() if family.teams(ms) <= family.MAX_TEAMS}
     first = block - timedelta(days=WEEKS * STEP_DAYS)
-    walked = evaluate.walk_forward(usable, measure=name, start=first, end=block, step_days=STEP_DAYS, xi=spec.xi, penalty=spec.penalty)
+    walked = evaluate.walk_forward(usable, measure=name, start=first, end=block, step_days=STEP_DAYS, xi=spec.xi, penalty=spec.penalty,
+                                   referee_kappa=spec.referee_kappa or None)
     window = variants.Window(first, block - timedelta(days=family.DISPERSION_DAYS), block, STEP_DAYS)
     levelled, _ = variants.corrected(walked.rows, VARIANT, window)
     spread = variants.spread_at(levelled, at=block, days=family.DISPERSION_DAYS, minimum=family.MIN_DISPERSION_MATCHES)
     since = block - timedelta(days=family.DISPERSION_DAYS)
     matches = spread.matches if spread is not None else sum(1 for r in levelled if since <= r.kickoff_at and variants.known(r) <= block)
-    return Week(WeekLevel(block, {name: factor_of(walked.rows, block=block)}), None if spread is None else spread.dispersion, matches)
+    return Week(WeekLevel(block, {name: factor_of(walked.rows, block=block)}), None if spread is None else spread.dispersion, matches,
+                leagues_at(levelled, block=block) if edition.leagues else {})
 
 
-def hyper_of(spec: family.Spec, week: Week) -> dict[str, Any]:
-    """What a week's version holds: what the levelled families' hold (``fbi.familylevel.job.hyper_of``) and the dispersion of the week."""
-    return {**job.hyper_of(spec, week.level), "own_version": VERSION, "walk_weeks": WEEKS, "dispersion": week.dispersion_json()}
+def hyper_of(spec: family.Spec, week: Week, edition: Edition = OWN) -> dict[str, Any]:
+    """What a week's version holds: what the levelled families' hold (``fbi.familylevel.job.hyper_of``), the dispersion of the week and,
+    in an edition that carries it, the level of each competition."""
+    out = {**job.hyper_of(spec, week.level), "own_version": edition.version, "walk_weeks": WEEKS, "dispersion": week.dispersion_json()}
+    if edition.leagues:
+        out |= {"league_days": LEAGUE_DAYS, "league_half_life": LEAGUE_HALF_LIFE, "league_hold": LEAGUE_HOLD,
+                "leagues": {str(c): x.as_json() for c, x in sorted(week.leagues.items())}}
+    return out
 
 
-def recorded(conn: psycopg.Connection[Any], spec: family.Spec, block: datetime) -> tuple[int, Week] | None:
+def recorded(conn: psycopg.Connection[Any], spec: family.Spec, block: datetime, edition: Edition = OWN) -> tuple[int, Week] | None:
     """The week that begins at ``block`` as it was recorded (the id of its version and what it states with), or None when no pass has
     measured it yet with the code the counts run today."""
     with conn.cursor() as cur:
-        cur.execute(job.RECORD_SQL, {"model": model_of(spec), "version": versioning.version_string(job.spec_of(spec, block))})
+        cur.execute(job.RECORD_SQL, {"model": edition.model(spec), "version": versioning.version_string(job.spec_of(spec, block))})
         row = cur.fetchone()
     return None if row is None else (int(row[0]), Week.from_json(block, dict(row[1])))
 
 
-def record(conn: psycopg.Connection[Any], spec: family.Spec, week: Week, *, code_version: str) -> int:
+def record(conn: psycopg.Connection[Any], spec: family.Spec, week: Week, *, code_version: str, edition: Edition = OWN) -> int:
     """Write the record of a week and return the id of its version. The window is the walk-forward's and the matches the dispersion's."""
     return versioning.ensure_version(
-        conn, model=model_of(spec), description=DESCRIPTION.format(what=spec.description, days=LEVEL_DAYS),
-        spec=job.spec_of(spec, week.block), hyper=hyper_of(spec, week), feature_names=["team attack", "team defence", "weekly level"],
+        conn, model=edition.model(spec), description=edition.description.format(what=spec.description, days=LEVEL_DAYS),
+        spec=job.spec_of(spec, week.block), hyper=hyper_of(spec, week, edition),
+        feature_names=["team attack", "team defence", *(["referee"] if spec.referee_kappa else []), "weekly level",
+                       *(["competition level"] if edition.leagues else [])],
         train_from=(week.block - timedelta(days=WEEKS * STEP_DAYS)).date(), train_to=week.block.date(),
         n_train=max(week.matches, week.level.matches), repo_commit=code_version)
 
 
 def week_of(conn: psycopg.Connection[Any], spec: family.Spec, measured: Week | None, *, block: datetime,
-            code_version: str) -> tuple[int, Week, bool]:
+            code_version: str, edition: Edition = OWN) -> tuple[int, Week, bool]:
     """The version and the week to state with: its record or, when there is none, ``measured`` recorded now (the flag says which). Two
     passes that measure the same week at once end with one record: the second reads the first's."""
-    found = recorded(conn, spec, block)
+    found = recorded(conn, spec, block, edition)
     if found is not None:
         return found[0], found[1], False
     if measured is None:
         raise LookupError(f"the week of {block:%Y-%m-%d} of {spec.key} is neither recorded nor measured")
     try:
         with conn.transaction():
-            return record(conn, spec, measured, code_version=code_version), measured, True
+            return record(conn, spec, measured, code_version=code_version, edition=edition), measured, True
     except (versioning.VersionConflictError, psycopg.errors.UniqueViolation):
-        found = recorded(conn, spec, block)
+        found = recorded(conn, spec, block, edition)
         if found is None:
             raise
         return found[0], found[1], False
@@ -211,9 +260,12 @@ class Stated:
 
 
 def stated(spec: family.Spec, loaded: job.Loaded, targets: Mapping[int, Sequence[tuple[int, int, int]]], *, at: datetime,
-           week: WeekLevel, dispersion: Dispersion, available: frozenset[str], report: job.SpecReport) -> Iterator[Stated]:
+           week: WeekLevel, dispersion: Dispersion, available: frozenset[str], report: job.SpecReport,
+           leagues: Mapping[int, League] | None = None, referees: Mapping[int, int] | None = None) -> Iterator[Stated]:
     """What ``spec`` states of each match of ``targets`` (by competition: match, home, away) as of ``at``: the fit of the competition,
-    the means of each side multiplied by the week's level and the markets the catalogue has a key for. Writes nothing."""
+    the means of each side multiplied by the week's level and the markets the catalogue has a key for. Writes nothing. With ``leagues``
+    they are multiplied by the competition's own level too, and a count the referee moves (``referee_kappa``) by the multiplier of the
+    match's (``referees``), as its family does."""
     for competition_id, fixtures in sorted(targets.items()):
         fits: list[Fitted] = []
         for name in spec.measures:
@@ -228,8 +280,14 @@ def stated(spec: family.Spec, loaded: job.Loaded, targets: Mapping[int, Sequence
                 break
         else:
             report.competitions_fitted += 1
+            multipliers = (referee.factors([m for m in loaded[spec.measures[0]].get(competition_id, []) if known_at(m) <= at], fits[0],
+                                           kappa=spec.referee_kappa) if spec.referee_kappa else {})
+            league = (leagues or {}).get(competition_id)
             for fixture_id, home_id, away_id in fixtures:
-                predictions = job.levelled(fits, week, home_id, away_id)
+                referee_id = (referees or {}).get(fixture_id) if spec.referee_kappa else None
+                factor = None if referee_id is None else multipliers.get(referee_id)
+                predictions = job.levelled(fits, week, home_id, away_id,
+                                           factor=(1.0 if factor is None else factor) * (1.0 if league is None else league.factor))
                 if predictions is None:
                     report.competitions_skipped["team not known"] += 1
                     continue
@@ -238,13 +296,14 @@ def stated(spec: family.Spec, loaded: job.Loaded, targets: Mapping[int, Sequence
                     continue
                 report.fixtures += 1
                 yield Stated(fixture_id, tuple(markets), predictions[0].mean_home, predictions[0].mean_away,
-                             job.digest_of(family.input_hash(spec, fits, dispersion, home_id, away_id), week))
+                             job.digest_of(family.input_hash(spec, fits, dispersion, home_id, away_id, referee_id=referee_id, factor=factor), week,
+                                           league=None if league is None else league.factor))
 
 
 def history_of(conn: psycopg.Connection[Any], spec: family.Spec, at: datetime) -> job.Loaded:
     """The finished matches a count is fitted on, through the families' door: the last ``HISTORY_DAYS`` days known by ``at``."""
     since = at - timedelta(days=family.HISTORY_DAYS)
-    return {m: history.load(conn, m, since=since, cutoff=at) for m in spec.measures}
+    return {m: history.load(conn, m, since=since, cutoff=at, with_referee=bool(spec.referee_kappa)) for m in spec.measures}
 
 
 def targets_of(conn: psycopg.Connection[Any], ids: Sequence[int]) -> dict[int, list[tuple[int, int, int]]]:
@@ -261,22 +320,24 @@ def targets_of(conn: psycopg.Connection[Any], ids: Sequence[int]) -> dict[int, l
 
 def _write(conn: psycopg.Connection[Any], spec: family.Spec, targets: Mapping[int, Sequence[tuple[int, int, int]]], loaded: job.Loaded,
            measured: Week | None, *, at: datetime, block: datetime, code_version: str, available: frozenset[str],
-           mine: Mapping[job.Key, Any], report: job.SpecReport) -> None:
-    version_id, week, report.measured = week_of(conn, spec, measured, block=block, code_version=code_version)
+           mine: Mapping[job.Key, Any], report: job.SpecReport, edition: Edition = OWN, referees: Mapping[int, int] | None = None) -> None:
+    version_id, week, report.measured = week_of(conn, spec, measured, block=block, code_version=code_version, edition=edition)
     report.level = week.level.as_json()
+    report.leagues = {c: x.factor for c, x in week.leagues.items()}
     report.dispersion = week.dispersion_json()
     if week.dispersion is None:
         report.note = NOT_ENOUGH.format(n=week.matches, days=family.DISPERSION_DAYS, minimum=family.MIN_DISPERSION_MATCHES)
         return
-    for one in stated(spec, loaded, targets, at=at, week=week.level, dispersion=week.dispersion, available=available, report=report):
+    for one in stated(spec, loaded, targets, at=at, week=week.level, dispersion=week.dispersion, available=available, report=report,
+                      leagues=week.leagues, referees=referees):
         for probs in one.markets:
             key = (one.fixture_id, probs.market_key, Decimal(str(probs.line)))
-            forecast = family.market_forecast(one.fixture_id, probs, model=model_of(spec), model_version_id=version_id, at=at,
+            forecast = family.market_forecast(one.fixture_id, probs, model=edition.model(spec), model_version_id=version_id, at=at,
                                               digest=one.digest)
             if not says_something_new(mine.get(key), forecast):
                 report.unchanged += 1
                 continue
-            written = store(conn, forecast, at=at, code_version=code_version, version=VERSION, family=spec.family)
+            written = store(conn, forecast, at=at, code_version=code_version, version=edition.version, family=spec.family)
             if written == 0:
                 report.unchanged += 1
                 continue
@@ -285,12 +346,14 @@ def _write(conn: psycopg.Connection[Any], spec: family.Spec, targets: Mapping[in
 
 
 def run_pass(conn: psycopg.Connection[Any], *, now: datetime, code_version: str, commit: bool = True, horizon: timedelta = HORIZON,
-             fixture_ids: list[int] | None = None, specs: Sequence[family.Spec] = SPECS, may_measure: bool = True) -> job.PassReport:
+             fixture_ids: list[int] | None = None, specs: Sequence[family.Spec] = SPECS, may_measure: bool | Callable[[], bool] = True,
+             edition: Edition = OWN) -> job.PassReport:
     """One pass: every upcoming match fit for a model, its shots and shots on target stated with what the week states with, and what
     is new written. Never raises for a count (it is written whole or not at all, and the other goes on); what can raise is the
     database. With ``commit`` nothing is held open while a week is measured, and each count is committed as it ends. Without
-    ``may_measure`` a week that has no record is left for the next pass (``WAITS``) and that count states nothing in this one."""
-    report = job.PassReport(at=now, block=block_start(now), version=VERSION)
+    ``may_measure`` (asked again before each count when it is a function) a week that has no record is left for the next pass (``WAITS``)
+    and that count states nothing in this one."""
+    report = job.PassReport(at=now, block=block_start(now), version=edition.version)
     ids = fixture_ids if fixture_ids is not None else upcoming(conn, now, horizon)
     report.targets = len(ids)
     if ids:
@@ -303,7 +366,8 @@ def run_pass(conn: psycopg.Connection[Any], *, now: datetime, code_version: str,
         return report
     targets = targets_of(conn, ids)
     available = family.available_keys(conn)
-    mine = job.stored(conn, ids, now, VERSION)
+    mine = job.stored(conn, ids, now, edition.version)
+    referees = job.referees_of(conn, ids, now) if any(s.referee_kappa for s in specs) else {}
     if commit:
         conn.commit()
     for spec in specs:
@@ -311,16 +375,17 @@ def run_pass(conn: psycopg.Connection[Any], *, now: datetime, code_version: str,
         report.specs[spec.key] = sub
         try:
             with conn.transaction():  # the reads: with ``commit`` nothing stays open while the week is measured
-                found = recorded(conn, spec, report.block)
-                loaded = history_of(conn, spec, now) if found is not None or may_measure else {}
-            if found is None and not may_measure:
+                found = recorded(conn, spec, report.block, edition)
+                may = found is not None or (may_measure() if callable(may_measure) else may_measure)
+                loaded = history_of(conn, spec, now) if may else {}
+            if not may:
                 sub.note = WAITS
                 continue
-            measured = None if found is not None else measure(spec, loaded[spec.measures[0]], block=report.block)
+            measured = None if found is not None else measure(spec, loaded[spec.measures[0]], block=report.block, edition=edition)
             with conn.transaction():  # a count is written whole or not at all
                 _write(conn, spec, targets, loaded, measured, at=now, block=report.block, code_version=code_version, available=available,
-                       mine=mine, report=sub)
-        except Exception as exc:  # recorded on the report and logged; the other count goes on
+                       mine=mine, report=sub, edition=edition, referees=referees)
+        except Exception as exc:  # recorded on the report and logged; the other counts go on
             report.specs[spec.key] = job.SpecReport(error=f"{type(exc).__name__}: {exc}"[:300])
             log.error("family_own.failed", family=spec.key, error=type(exc).__name__, detail=str(exc)[:300])
         if commit:
@@ -390,6 +455,7 @@ __all__ = [
     "DESCRIPTION",
     "MEASURE_WITHIN",
     "NOT_ENOUGH",
+    "OWN",
     "SHOTS_SIDE_LINES",
     "SHOTS_TOTAL_LINES",
     "SOT_SIDE_LINES",
@@ -400,6 +466,7 @@ __all__ = [
     "VERSION",
     "WAITS",
     "WEEKS",
+    "Edition",
     "Stated",
     "Week",
     "came_in",

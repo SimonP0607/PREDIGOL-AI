@@ -47,17 +47,13 @@ from fbi.api.services.market_status import (
     load_catalogue,
 )
 from fbi.core.clock import now
-from fbi.core.errors import InvalidDistributionError, InvalidOddsError
-from fbi.domain.market_probability import DevigMethod, devig
-from fbi.domain.odds import DecimalOdds
 from fbi.forecasting import single_figure as sf
 from fbi.forecasting.market_reader import figures_at
 from fbi.forecasting.market_view import CALIBRATED
 from fbi.intel.calibration import CalibrationState, calibration_state
 from fbi.market import half_corners, half_goals, sheet
-from fbi.market.consensus import MAX_TWO_WAY_BOOK
 from fbi.market.in_force import book as book_in_force
-from fbi.market.in_force import group_key, unify
+from fbi.market.in_force import implied, unify
 from fbi.market.rule_text import TEXT_BY_KEY
 from fbi.market.rules import RULES_BY_MEASURE
 from fbi.models.lines import quarter_legs
@@ -145,47 +141,8 @@ class _Priced:
     status: MarketStatus
 
 
-def consensus(quotes: Sequence[CurrentQuote]) -> dict[tuple[str, Decimal], tuple[float, int, datetime]]:
-    """Per (selection, line) of ONE market: the houses' consensus without the margin, the houses it is made of and the newest price's time.
-    Each house's prices of a whole line are de-vigged by Shin's method and the houses averaged, as ``fbi.market.consensus`` does for the five
-    core markets: a house that does not price every selection of the line, one whose prices carry no margin and a two-way book above
-    ``MAX_TWO_WAY_BOOK`` are left out, never guessed at. A double chance is three outcomes that add up to two, not an exclusive set: it
-    keeps the proportional share (``fbi.market.in_force.implied``)."""
-    by_line: dict[Decimal, dict[int, dict[str, CurrentQuote]]] = defaultdict(lambda: defaultdict(dict))
-    for q in quotes:
-        by_line[group_key(q)][q.bookmaker_id][q.selection] = q
-    out: dict[tuple[str, Decimal], tuple[float, int, datetime]] = {}
-    for books in by_line.values():
-        names = sorted(set().union(*(set(b) for b in books.values())))
-        if len(names) < 2:
-            continue
-        sums: dict[str, float] = defaultdict(float)
-        newest: dict[str, datetime] = {}
-        lines: dict[str, Decimal] = {}
-        n = 0
-        for prices in books.values():
-            if sorted(prices) != names:
-                continue
-            if next(iter(prices.values())).kind == "double_chance":
-                inv = {name: 1.0 / float(q.odds) for name, q in prices.items()}
-                fair = {name: 2.0 * v / sum(inv.values()) for name, v in inv.items()}
-            else:
-                try:
-                    found = devig({name: DecimalOdds(prices[name].odds) for name in names}, DevigMethod.SHIN)
-                except (InvalidOddsError, InvalidDistributionError):
-                    continue
-                if len(names) == 2 and found[names[0]].overround > MAX_TWO_WAY_BOOK:
-                    continue
-                fair = {name: float(found[name].probability.value) for name in names}
-            n += 1
-            for name, q in prices.items():
-                sums[name] += fair[name]
-                newest[name] = max(newest.get(name, q.since), q.since)
-                lines[name] = q.line
-        if n:
-            for name in names:
-                out[(name, lines[name])] = (min(1.0, sums[name] / n), n, newest[name])
-    return out
+consensus: Final = implied
+"""The houses' consensus without the margin, by Shin's method: the one of the board of prices since IA-573 (``fbi.market.in_force.implied``)."""
 
 
 def _prices(quotes: Sequence[CurrentQuote], cat: MarketCatalogue, moment: datetime) -> dict[Key, _Priced]:

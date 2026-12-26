@@ -1,6 +1,6 @@
 # IA-570 · Los sitios oficiales de los clubes, los resúmenes que no se enseñaban y los lesionados de larga duración
 
-**Estado (26-dic-2026): construido y probado. Sin migración, sin interruptor y sin cambiar la instrucción de ningún modelo. La lista de sitios se escribe con una orden, después del despliegue, y se deshace con otra.**
+**Estado (26-dic-2026): desplegado a las 19:09 UTC (2:09 p. m. en Colombia), y la lista escrita a las 19:12: 104 direcciones de 103 clubes. Sin migración, sin interruptor y sin cambiar la instrucción de ningún modelo. La lista se deshace con una orden.**
 
 Quinto eje del dueño: «Noticias, investigación y fuentes». Tres cosas que quedaban para cerrarlo, medidas en producción el 26-dic-2026.
 

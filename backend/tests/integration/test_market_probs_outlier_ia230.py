@@ -23,8 +23,8 @@ AT = datetime(2026, 11, 29, 9, 0, tzinfo=UTC)
 KEY = "goals_over_under.FT.match"
 _ids = count(986_000)
 
-PRICES = {"Over": ("13.00", "15.00", "26.00"), "Under": ("1.03", "1.02", "1.01")}
-"""Three houses on «más/menos de 6,5 goles». The consensus of «más» is about 5,8 %; the best price, 26.00, is some 51 % above its fair price."""
+PRICES = {"Over": ("13.00", "15.00", "41.00"), "Under": ("1.03", "1.02", "1.01")}
+"""Three houses on «más/menos de 6,5 goles». The consensus of «más» is about 3.8 %; the best price, 41.00, is some 55 % above its fair price."""
 
 
 def one(c: psycopg.Connection, sql: str, params: tuple[object, ...] | None = None) -> int:

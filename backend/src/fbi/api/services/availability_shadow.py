@@ -7,7 +7,8 @@ Four modules, each read with its own function:
 * ``mercados_parlay`` - C-14's ``parlay.allowed`` of every selection priced now (``market_probs.build``) against Mi parlay's verdict
   of the same selection by the resolver (``fbi.coverage.resolve``);
 * ``cuotas`` - a market C-14 lists (a price in force, whatever its houses) against the matrix's ``price_in_force`` (3 houses or more);
-* ``probabilidad`` - a market where C-14 gives a reader PrediGol's figure against the matrix's ``prob_authorised``;
+* ``probabilidad`` - a market where C-14 gives a reader the figure of the published forecast against the matrix's ``prob_authorised`` (the figure
+  of a line measured on its own - ``reader_lines-v1``, IA-571 - is not the matrix's to authorise: its measurement did, line by line);
 * ``estadisticas`` - a figure the statistics documents publish for the season (C-13, ``analytics.stat_documents``, 80 % of the
   team-matches) against the matrix's cell of its datum (B or more), once per competition season of the sample.
 """
@@ -19,7 +20,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Final
 
-from fbi.api.contracts.intelligence.base import Missing
+from fbi.api.contracts.intelligence.base import Probability
 from fbi.api.repositories import Conn, fetch_all
 from fbi.api.services.availability import parlay_rules
 from fbi.api.services.forecast import VERSION as PUBLISHED_FORECAST_VERSION
@@ -74,7 +75,7 @@ def compare_match(conn: Conn, fixture_id: int, *, at: datetime, catalogue: Any, 
             reasons[subject] = f"{s.parlay.reason}/{(mine[0] if mine else 'ok') if mine is not None else 'sin_estado'}"
         shown_listed[m.key] = True
         matrix_listed[m.key] = bool(state and state.modules["cuotas"].ok)
-        shown_model[m.key] = any(not isinstance(s.model, Missing) for s in m.selections)
+        shown_model[m.key] = any(isinstance(s.model, Probability) and s.model.origin == PUBLISHED_FORECAST_VERSION for s in m.selections)
         matrix_model[m.key] = bool(state and state.prob_authorised)
     listed_reasons = {k: ("sin_precio" if not v else "solo_matriz") for k, v in matrix_listed.items()}
     out = shadow.compare(fixture_id, "mercados_parlay", shown_parlay, matrix_parlay, reasons=reasons)

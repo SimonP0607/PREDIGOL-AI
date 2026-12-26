@@ -446,7 +446,7 @@ def test_each_end_is_told_once_before_at_the_end_and_after_the_grace(fresh: str)
     for _, template, params in queued(fresh):
         check_params(template, params)
         text = render(template, "es", params, {"name": "Ana"}, zone="America/Bogota").text
-        assert "Para renovar" in text and "{" not in text
+        assert "cómo renovar" in text and "{" not in text  # without WhatsApp nor a reply address, the profile says how
     expiring = next(params for _, template, params in queued(fresh) if template == "membership_expiring")
     row = {"email": f"soon@{DOMAIN}", "template": "membership_expiring", "email_status": None, "email_off": None,
            "category": "membership", "created_at": datetime.now(UTC), "params": expiring}

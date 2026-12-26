@@ -1,0 +1,771 @@
+"""What PrediGol would say beside every price, measured against matches already played (IA-571): it writes ``fbi/market/reader_lines.json``.
+
+LAB, on a computer with the exported histories; nothing here reads a database or runs in the server.
+
+    python -m scripts.ia_reader_lines walk MEASURE CSV OUT.pkl
+        the walk-forward of one count - refitted every week on what was known then - on a history exported with ``scripts.families export``
+    python -m scripts.ia_reader_lines measure --walks DIR --forecasts FILE --halves CSV CSV --corners FILE [--out FILE] [--measured-at ISO]
+        grades every market and line and writes the file, with the numbers of each beside the answer
+    python -m scripts.ia_reader_lines leagues --walks DIR [--names FILE] [--worst N]
+        the same counts competition by competition: what was said and what happened at the line in the middle of each, and whether they
+        differ by more than chance
+
+WHAT IS GRADED is what production states: the families' predictions with the level of the week on (``recent-level:28``, what
+``family-level-v1`` stores) and the dispersion measured before each block, and on the cards, the yellow cards and the shots the level of the
+competition (``family-league-v1``, IA-575); the corners of a half as ``fbi.market.half_corners`` reads them
+off the match's; the goals of the match and of its halves as ``fbi.api.services.reader_lines.whole_match`` reads them off the calibrated
+forecast in force at kick-off. Whole lines, double chances and draw no bet are read off the figures they are made of.
+
+THE HOME SIDE'S WINS. The distribution of the score that says a calibrated forecast has the home side winning by two or more too often
+(26 Dec 2026, 4,346 matches: 25.6 % said, 22.6 % happened, alike in November and in December). Two numbers put it right (``home_by``),
+fitted on the scores themselves; the earlier part of the matches is judged with what the later one taught and the other way round, and the
+file keeps the three pairs.
+
+THE SHAPE of a market - logit(p') = a + b logit(p) for each of its lines or outcomes - is tried on the last ``SHAPE_DAYS``, in blocks of
+``BLOCK_DAYS`` each corrected by what was fitted on the matches before it, and is kept only when it says those matches better - by more
+than ``Z`` sampling errors - and misses less by bands. A market with a shape is judged on those days alone, the ones its shape had not seen.
+
+A LINE PASSES with ``fbi.market.reader_lines.LIMITS`` on every one of its outcomes: enough matches, the distance between what was said and
+what happened over the whole window, over its last ``RECENT_DAYS`` and by bands of probability.
+"""
+
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+import math
+import pickle
+import sys
+import time
+from collections import defaultdict
+from collections.abc import Iterable, Mapping, Sequence
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from pathlib import Path
+from typing import Any, Final, cast
+
+import numpy as np
+from numpy.typing import NDArray
+from scipy.optimize import minimize
+
+from fbi.api.services import reader_lines as service
+from fbi.families import evaluate, forecast, variants
+from fbi.families.counts import nb_pmf, normalised
+from fbi.families.fit import NO_DISPERSION, OUTCOME_KNOWN_AFTER, Match, prediction
+from fbi.familylevel import league, own
+from fbi.familylevel.level import leagues_at
+from fbi.forecasting import score_matrix as sm
+from fbi.market import coherence, half_corners
+from fbi.market import reader_lines as rl
+from scripts import families as cli
+
+Array = NDArray[np.float64]
+
+MONTHS: Final = 12
+BURN_IN_DAYS: Final = 140
+LEVEL_DAYS: Final = 28
+SHAPE_DAYS, BLOCK_DAYS, RECENT_DAYS = 180, 30, 60
+Z: Final = 1.64
+"""Sampling errors a shape has to gain by (one side, five in a hundred)."""
+MIN_TRAIN: Final = 2000
+"""Matches a shape is fitted on: with fewer a block keeps the figures as they are."""
+RIDGE: Final = 25.0
+"""What holds a shape to «nothing to put right» (a = 0, b = 1) when there is little to learn from."""
+BANDS, MIN_BAND = 10, 200
+CELLS: Final = 60
+"""The corners, cards or shots of one side that are added up; twice as many for the total."""
+RESULTS: Final = ("Home", "Draw", "Away")
+DOUBLE: Final = {s: coherence.DOUBLE_CHANCE[s] for s in coherence.DC_SELECTIONS}
+COUNTS: Final[Mapping[str, str]] = {"corners_ft": "CORNERS", "cards_lines_ft": "CARDS", "yellow_ft": "YELLOW", "shots_ft": "SHOTS",
+                                    "shots_on_target_ft": "SOT"}
+
+
+# -- a market and its outcomes ----------------------------------------------------------------------------------------------------------------
+
+@dataclass
+class Market:
+    """What is said of one market in many matches and what happened: a line of a total or a handicap on its own (``lines``), or outcomes
+    that exclude each other. ``y`` is 1 or 0, and nan where the stake is given back."""
+
+    unit: str
+    ago: Array
+    """Days between the match and the end of the window."""
+    p: dict[Any, Array]
+    y: dict[Any, Array]
+    lines: bool
+
+    def corrected(self, shapes: Mapping[Any, tuple[float, float]], keep: NDArray[np.bool_]) -> dict[Any, Array]:
+        out = {k: shaped(p[keep], *shapes[k]) for k, p in self.p.items()}
+        if not self.lines and len(out) > 1:
+            total = np.sum(list(out.values()), axis=0)
+            out = {k: q / total for k, q in out.items()}
+        return out
+
+    def loss(self, q: Mapping[Any, Array], keep: NDArray[np.bool_]) -> Array:
+        """The log loss of each match: the mean over the lines, or the one of the outcome that happened."""
+        if self.lines or len(self.p) == 1:
+            each = [log_loss(q[k], self.y[k][keep]) for k in self.p]
+            return np.nanmean(np.vstack(each), axis=0)
+        return cast(Array, -np.sum([self.y[k][keep] * np.log(clipped(q[k])) for k in self.p], axis=0))
+
+
+def clipped(p: Array) -> Array:
+    return np.clip(p, rl.CLIP, 1 - rl.CLIP)
+
+
+def logit(p: Array) -> Array:
+    x = clipped(p)
+    return cast(Array, np.log(x / (1 - x)))
+
+
+def shaped(p: Array, a: float, b: float) -> Array:
+    return p if (a, b) == (0.0, 1.0) else cast(Array, 1 / (1 + np.exp(-(a + b * logit(p)))))
+
+
+def log_loss(p: Array, y: Array) -> Array:
+    x = clipped(p)
+    return -(y * np.log(x) + (1 - y) * np.log(1 - x))
+
+
+def fit_shape(p: Array, y: Array) -> tuple[float, float]:
+    """The logistic regression of what happened on the logit of what was said, held to (0, 1) by ``RIDGE`` (Newton's steps)."""
+    known = ~np.isnan(y)
+    x, y = logit(p[known]), y[known]
+    a, b = 0.0, 1.0
+    for _ in range(50):
+        q = 1 / (1 + np.exp(-(a + b * x)))
+        w = q * (1 - q)
+        ga, gb = float((q - y).sum()) + RIDGE * a, float(((q - y) * x).sum()) + RIDGE * (b - 1)
+        haa, hab, hbb = float(w.sum()) + RIDGE, float((w * x).sum()), float((w * x * x).sum()) + RIDGE
+        det = haa * hbb - hab * hab
+        da, db = (hbb * ga - hab * gb) / det, (haa * gb - hab * ga) / det
+        a, b = a - da, b - db
+        if abs(da) + abs(db) < 1e-10:
+            break
+    return a, b
+
+
+# -- the numbers of a line --------------------------------------------------------------------------------------------------------------------
+
+def by_bands(p: Array, y: Array) -> float:
+    """The mean distance by tenths of probability, each weighing its matches."""
+    which = np.clip((p * BANDS).astype(int), 0, BANDS - 1)
+    far = matches = 0.0
+    for k in range(BANDS):
+        m = which == k
+        n = int(m.sum())
+        if n >= MIN_BAND:
+            far += n * abs(float(p[m].mean()) - float(y[m].mean()))
+            matches += n
+    return far / matches if matches else 0.0
+
+
+def numbers(p: Array, y: Array, ago: Array) -> dict[str, float | int | None]:
+    known = ~np.isnan(y)
+    p, y, ago = p[known], y[known], ago[known]
+    late = ago < RECENT_DAYS
+    return {"matches": int(p.size), "said": round(float(p.mean()), 4), "happened": round(float(y.mean()), 4),
+            "recent_matches": int(late.sum()), "recent": round(float(p[late].mean() - y[late].mean()), 4) if late.any() else None,
+            "bands": round(by_bands(p, y), 4)}
+
+
+@dataclass
+class Judged:
+    """A market after its shape was tried: the matches it is judged on, and what is said of them."""
+
+    market: Market
+    keep: NDArray[np.bool_]
+    q: dict[Any, Array]
+    shapes: dict[Any, tuple[float, float]] | None
+    gain: float = 0.0
+    error: float = 0.0
+
+    def row(self, line: float, selections: Mapping[str, tuple[Array, Array]], shapes: Mapping[str, tuple[float, float]] | None = None,
+            unit: str | None = None) -> dict[str, Any]:
+        """One line of the file: ``selections`` are what is said and what happened, over every match of ``keep``."""
+        ago = self.market.ago[self.keep]
+        found = {}
+        for s, (q, y) in selections.items():
+            a, b = (shapes or {}).get(s, (0.0, 1.0))
+            found[s] = {"a": round(a, 5), "b": round(b, 5), **numbers(q, y, ago)}
+        return {"unit": unit or self.market.unit, "line": round(float(line), 2), "passes": all(rl.passes(m) for m in found.values()),
+                "selections": found}
+
+
+def judge(m: Market, *, shape: bool = True) -> Judged:
+    every = np.ones(m.ago.size, dtype=bool)
+    as_is = Judged(m, every, dict(m.p), None)
+    late = m.ago < SHAPE_DAYS
+    if not shape or (~late).sum() < MIN_TRAIN or not late.any():
+        return as_is
+    q = {k: p.copy() for k, p in m.p.items()}
+    for before in range(SHAPE_DAYS, 0, -BLOCK_DAYS):
+        block, known = (m.ago < before) & (m.ago >= before - BLOCK_DAYS), m.ago >= before
+        if block.any() and known.sum() >= MIN_TRAIN:
+            for k, v in m.corrected({k: fit_shape(p[known], m.y[k][known]) for k, p in m.p.items()}, block).items():
+                q[k][block] = v
+    q = {k: v[late] for k, v in q.items()}
+    old = {k: p[late] for k, p in m.p.items()}
+    better = m.loss(old, late) - m.loss(q, late)
+    gain, error = float(np.nanmean(better)), float(np.nanstd(better) / math.sqrt(better.size))
+    known_late = {k: ~np.isnan(m.y[k][late]) for k in m.p}
+    miss = [np.mean([by_bands(v[k][known_late[k]], m.y[k][late][known_late[k]]) for k in m.p]) for v in (old, q)]
+    if gain <= Z * error or miss[1] >= miss[0]:
+        as_is.gain, as_is.error = gain, error
+        return as_is
+    return Judged(m, late, q, {k: fit_shape(p, m.y[k]) for k, p in m.p.items()}, gain, error)
+
+
+# -- the rows a market gives ------------------------------------------------------------------------------------------------------------------
+
+def rows_of_lines(j: Judged, count: Array, *, sign: int = 1, name: str = "Over") -> list[dict[str, Any]]:
+    """Every half line of a ladder as it is judged, and every whole line between two of them read off its neighbours. ``count`` is what the
+    match gave (goals, corners, or the difference of goals: then a line of the file is the home side's, ``sign`` -1)."""
+    out, seen = [], count[j.keep]
+    lines = sorted(j.market.p)
+    for x in lines:
+        out.append(j.row(sign * x + 0.0, {name: (j.q[x], j.market.y[x][j.keep])}, None if j.shapes is None else {name: j.shapes[x]}))
+        if x + 1 in j.market.p:
+            above, below = j.q[x + 1], j.q[x]
+            y = np.where(seen == x + 0.5, np.nan, (seen > x + 0.5).astype(float))
+            out.append(j.row(sign * (x + 0.5) + 0.0, {name: (above / np.maximum(1 - (below - above), rl.CLIP), y)}))
+    return out
+
+
+def rows_of_outcomes(j: Judged) -> list[dict[str, Any]]:
+    return [j.row(0.0, {k: (j.q[k], j.market.y[k][j.keep]) for k in j.market.p}, j.shapes)]
+
+
+def rows_of_a_result(j: Judged, *, double: str, no_draw: str | None) -> list[dict[str, Any]]:
+    """What is made of the three outcomes of a result: the double chance and draw no bet."""
+    q, y = j.q, {k: v[j.keep] for k, v in j.market.y.items()}
+    out = [j.row(0.0, {s: (q[a] + q[b], y[a] + y[b]) for s, (a, b) in DOUBLE.items()}, unit=double)]
+    if no_draw is not None:
+        settled = np.where(y["Draw"] == 1, np.nan, y["Home"])
+        out.append(j.row(0.0, {"Home": (q["Home"] / np.maximum(1 - q["Draw"], rl.CLIP), settled)}, unit=no_draw))
+    return out
+
+
+def past(pmf: Array, line: float) -> Array:
+    return pmf[:, math.floor(line) + 1:].sum(axis=1)
+
+
+def outcome(p: Mapping[str, Array], winner: Array) -> tuple[dict[Any, Array], dict[Any, Array]]:
+    """The three outcomes of a result from the sign of the difference."""
+    signs = {"Home": 1, "Draw": 0, "Away": -1}
+    return dict(p), {k: (winner == signs[k]).astype(float) for k in p}
+
+
+def ladder(unit: str, ago: Array, pmf: Array, count: Array, lines: Iterable[float]) -> Market:
+    ln = [float(x) for x in lines]
+    return Market(unit, ago, {x: past(pmf, x) for x in ln}, {x: (count > x).astype(float) for x in ln}, True)
+
+
+# -- the counts: corners, cards, shots --------------------------------------------------------------------------------------------------------
+
+def with_leagues(rows: Sequence[evaluate.Row], window: variants.Window) -> list[evaluate.Row]:
+    """The rows with the level of their competition in, as each block would have stated it (``leagues_at``)."""
+    known: dict[datetime, Mapping[int, float]] = {}
+    out = []
+    for r in rows:
+        at = variants.block_start(r.kickoff_at, window)
+        if at not in known:
+            known[at] = {c: x.factor for c, x in leagues_at(rows, block=at).items()}
+        k = known[at].get(r.competition_id, 1.0)
+        out.append(replace(r, mu_home=r.mu_home * k, mu_away=r.mu_away * k))
+    return out
+
+
+@dataclass
+class Walk:
+    """The walk-forward of a count with the level of the week on: what each match was said to give before it was played. ``levelled`` are the
+    rows before the level of the competition goes in, which is what production measures the dispersion on."""
+
+    measure: str
+    rows: list[evaluate.Row]
+    window: variants.Window
+    levelled: list[evaluate.Row]
+
+    def inside(self, r: evaluate.Row) -> bool:
+        return self.window.start <= r.kickoff_at < self.window.end
+
+    def ago(self, r: evaluate.Row) -> float:
+        return (self.window.end - r.kickoff_at) / timedelta(days=1)
+
+    @classmethod
+    def read(cls, path: Path) -> Walk:
+        kept = pickle.loads(path.read_bytes())  # written by ``walk`` below, on this computer
+        window = kept["window"]
+        rows, _ = variants.corrected(kept["rows"], variants.Variant(f"{variants.RECENT_LEVEL}:{LEVEL_DAYS}", LEVEL_DAYS), window)
+        stated = with_leagues(rows, window) if kept["measure"] in league.COUNTS else rows
+        return cls(kept["measure"], stated, window, rows)
+
+
+def spec_of(measure: str) -> forecast.Spec:
+    return next(s for s in (*forecast.SPECS, *own.SPECS) if measure in s.measures)
+
+
+def dispersed(w: Walk) -> list[tuple[evaluate.Row, Any]]:
+    """Each match with the dispersion known before its block; one whose block has none is left out."""
+    spec = spec_of(w.measure)
+    known: dict[datetime, Any] = {}
+    out = []
+    for r in w.rows:
+        if not w.inside(r):
+            continue
+        at = variants.block_start(r.kickoff_at, w.window)
+        if spec.over_dispersed and at not in known:
+            known[at] = variants.spread_at(w.levelled, at=at, days=forecast.DISPERSION_DAYS, minimum=forecast.MIN_DISPERSION_MATCHES)
+        spread = known.get(at)
+        if spec.over_dispersed and spread is None:
+            continue
+        out.append((r, spread.dispersion if spread is not None else NO_DISPERSION))
+    return out
+
+
+def _padded(pmf: Array, size: int) -> Array:
+    return np.pad(pmf, (0, max(0, size - pmf.size)))[:size]
+
+
+def count_rows(w: Walk, lines: Mapping[str, Sequence[float]]) -> list[dict[str, Any]]:
+    """The total, each side's and who takes more, of one count of the match."""
+    prefix = COUNTS[w.measure]
+    said = [(r, prediction(r.mu_home, r.mu_away, d)) for r, d in dispersed(w)]
+    home, away = (np.array([_padded(getattr(p, f), CELLS) for _, p in said]) for f in ("pmf_home", "pmf_away"))
+    total = np.array([_padded(p.pmf_total, 2 * CELLS) for _, p in said])
+    yh, ya = np.array([float(r.y_home) for r, _ in said]), np.array([float(r.y_away) for r, _ in said])
+    ago = np.array([w.ago(r) for r, _ in said])
+    out: list[dict[str, Any]] = []
+    for side, pmf, seen in (("", total, yh + ya), ("_HOME", home, yh), ("_AWAY", away, ya)):
+        out += rows_of_lines(judge(ladder(f"{prefix}_OU{side}", ago, pmf, seen, lines["total" if not side else "side"])), seen)
+    win, draw = (home[:, 1:] * np.cumsum(away, axis=1)[:, :-1]).sum(1), (home * away).sum(1)
+    j = judge(Market(f"{prefix}_1X2", ago, *outcome({"Home": win, "Draw": draw, "Away": 1 - win - draw}, np.sign(yh - ya)), False))
+    return out + rows_of_outcomes(j) + rows_of_a_result(j, double=f"{prefix}_DC", no_draw=None)
+
+
+def corner_half_rows(w: Walk, halves: Mapping[int, tuple[int, int, int, int]]) -> list[dict[str, Any]]:
+    """The corners of each half: the match's count thinned by the share of a half (``half_corners``), on the matches that have both halves."""
+    said = [(r, d) for r, d in dispersed(w) if r.fixture_id in halves]
+    ago = np.array([w.ago(r) for r, _ in said])
+    out: list[dict[str, Any]] = []
+    for i, half in enumerate(("1H", "2H")):
+        share = half_corners.SHARE[half]
+        seen = np.array([[halves[r.fixture_id][2 * i], halves[r.fixture_id][2 * i + 1]] for r, _ in said], dtype=float)
+        for side, means, spread, count, top in (
+                ("", [r.mu_home + r.mu_away for r, _ in said], [d.total for _, d in said], seen.sum(1), 10),
+                ("_HOME", [r.mu_home for r, _ in said], [d.home for _, d in said], seen[:, 0], 6),
+                ("_AWAY", [r.mu_away for r, _ in said], [d.away for _, d in said], seen[:, 1], 6)):
+            pmf = np.array([normalised(nb_pmf(share * m, phi, CELLS)) for m, phi in zip(means, spread, strict=True)])
+            unit = f"CORNERS_OU{side}_{half}"
+            out += rows_of_lines(judge(ladder(unit, ago, pmf, count, np.arange(1.5 if not side else 0.5, top))), count)
+    return out
+
+
+# -- the goals of the whole match ----------------------------------------------------------------------------------------------------------------
+
+STATED: Final = tuple((m, s, line) for m, selections, line in sm.STATED_MARKETS for s in selections)
+
+
+def _nearest(figures: Mapping[str, float]) -> tuple[float, float, float] | None:
+    """The parameters of the matrix nearest to one calibrated forecast."""
+    found = sm.nearest({(m, s, line): figures[f"{m}|{s}"] for m, s, line in STATED})
+    return None if found is None or found.params.rho is None else (found.params.lam_home, found.params.lam_away, found.params.rho)
+
+
+SIDES: Final = {"OU": "total", "OU_HOME": "home", "OU_AWAY": "away", "AH": "margin"}
+"""The ladders of the goals, and where the product keeps each."""
+PERIODS: Final = ("FT", *service.HALVES)
+GOAL_LINES: Final[Mapping[str, Mapping[str, tuple[Decimal, ...]]]] = {
+    "FT": {k: service.MARGIN_LINES if k == "AH" else service.TOTAL_LINES for k in SIDES},
+    **{h: {"OU": service.TOTAL_LINES[:6], "OU_HOME": service.TOTAL_LINES[:5], "OU_AWAY": service.TOTAL_LINES[:5],
+           "AH": tuple(x for x in service.MARGIN_LINES if abs(x) < 5)} for h in service.HALVES}}
+"""The half lines each ladder is judged at: those of a half stop where nothing is left to say."""
+AT: Final = datetime(2026, 1, 1, tzinfo=UTC)
+"""Any time: what is said here is not dated."""
+HALF_TIME_FULL_TIME: Final = tuple(f"{a}/{b}" for a in RESULTS for b in RESULTS)
+BUSIER: Final = ("1st Half", "Draw", "2nd Half")
+
+
+Said = Mapping[str, Sequence[float]]
+"""What is said of one match: unit -> its lines (``GOAL_LINES``) or its outcomes."""
+
+
+def _read(w: service.WholeMatch) -> Said:
+    """What the product reads of the goals of a match and of its halves off one distribution."""
+    out: dict[str, list[float]] = {}
+    for period in PERIODS:
+        goals, end = w.part(period), "" if period == "FT" else f"_{period}"
+        for unit, side in SIDES.items():
+            out[unit + end] = [getattr(goals, side).over[x] for x in GOAL_LINES[period][unit]]
+        out["1X2" + end] = [goals.result.home, goals.result.draw, goals.result.away]
+        out["BTTS" + end], out["OE" + end] = [goals.both_score("Yes") or 0.0], [goals.parity("Odd") or 0.0]
+    both = w.half_time_full_time()
+    out["HTFT"] = [both[k] for k in HALF_TIME_FULL_TIME]
+    for side in ("", "HOME", "AWAY"):
+        busier = w.busier_half(side)
+        out["HSH" + (f"_{side}" if side else "")] = [busier[k] for k in BUSIER]
+    return out
+
+
+def _whole(asked: tuple[Mapping[str, float], tuple[float, float], float]) -> Said | None:
+    """What is said of a match with this calibrated forecast."""
+    figures, home_by, share = asked
+    w = service.whole_match({(m, s, rl.line_of(line)): (figures[f"{m}|{s}"], AT) for m, s, line in STATED}, home_by=home_by, share=share)
+    return None if w is None else _read(w)
+
+
+def _known(home: int, away: int, share: float) -> Said:
+    """What is said of the halves of a match whose final score is known: only how its goals fall in them is left to say."""
+    size = max(home, away, 1) + 1
+    p = np.zeros((size, size))
+    p[home, away] = 1.0
+    return _read(service.WholeMatch(service.Goals.of(sm.from_array(p)), share, AT))
+
+
+class Scores:
+    """The distributions of the score of many matches at once, each saying its own calibrated forecast: ``score_matrix.stating`` for all of them
+    (a test holds the two equal), to fit what the matches played say of the home side's wins."""
+
+    ROUNDS = 80
+
+    def __init__(self, matrices: Array, figures: Sequence[Mapping[str, float]], home: Array, away: Array) -> None:
+        self.n, size, _ = matrices.shape
+        i, j = np.indices((size, size))
+        self.two, self.more = (i - j == 2).ravel(), (i - j > 2).ravel()
+        self.group = (np.sign(j - i) + 1 + 3 * (i + j < 3) + 6 * ((i == 0) | (j == 0))).ravel()
+        self.member = np.zeros((size * size, 12))
+        self.member[np.arange(size * size), self.group] = 1.0
+        self.flat = matrices.reshape(self.n, -1)
+        cell = np.arange(12)
+        self.parts = ((cell % 3, 3), (cell // 3 % 2, 2), (cell // 6, 2))
+        self.targets = [np.array([[f[f"{m}|{s}"] for s in selections] for f in figures]) for m, selections, _ in sm.STATED_MARKETS]
+        self.targets = [t / t.sum(axis=1, keepdims=True) for t in self.targets]
+        self.seen = np.minimum(home, size - 1).astype(int) * size + np.minimum(away, size - 1).astype(int)
+
+    def said(self, home_by: tuple[float, float]) -> Array:
+        """What is said of each match's own score."""
+        p = self.flat * np.exp(home_by[0] * self.two + home_by[1] * self.more)
+        mass = p @ self.member
+        now = mass.copy()
+        for _ in range(self.ROUNDS):
+            for (of, k), target in zip(self.parts, self.targets, strict=True):
+                have = np.stack([now[:, of == c].sum(axis=1) for c in range(k)], axis=1)
+                now = now * (target / np.maximum(have, 1e-300))[:, of]
+        row = np.arange(self.n)
+        cell = self.group[self.seen]
+        return cast(Array, p[row, self.seen] * now[row, cell] / np.maximum(mass[row, cell], 1e-300))
+
+    def fit(self, keep: NDArray[np.bool_]) -> tuple[float, float]:
+        """The two numbers at which the scores of the matches of ``keep`` are the likeliest, held to «as the matrix says» by what one unit of
+        the log scale is worth: with thousands of matches that is nothing, with a few it keeps them near nought."""
+        def loss(x: Array) -> float:
+            said = np.log(clipped(self.said((float(x[0]), float(x[1])))[keep]))
+            return float((0.5 * float((x ** 2).sum()) - said.sum()) / said.size)
+
+        found = minimize(loss, np.zeros(2), method="Nelder-Mead", options={"xatol": 1e-3, "fatol": 1e-7, "maxiter": 200})
+        return round(float(found.x[0]), 3), round(float(found.x[1]), 3)
+
+
+@dataclass(frozen=True, slots=True)
+class HomeWins:
+    """What was learnt of the home side's wins: from every match, and from the earlier and the later part of them, which is what the other part
+    is judged with."""
+
+    every: tuple[float, float]
+    halves: tuple[tuple[float, float], tuple[float, float]]
+    gain: float
+    error: float
+
+    def of(self, late: bool) -> tuple[float, float]:
+        return self.halves[0] if late else self.halves[1]
+
+
+def home_wins(scores: Scores, late: NDArray[np.bool_]) -> HomeWins:
+    halves = (scores.fit(~late), scores.fit(late))
+    judged = np.where(late, scores.said(halves[0]), scores.said(halves[1]))
+    better = np.log(clipped(judged)) - np.log(clipped(scores.said((0.0, 0.0))))
+    return HomeWins(scores.fit(np.ones(scores.n, dtype=bool)), halves, float(better.mean()), float(better.std() / math.sqrt(scores.n)))
+
+
+def first_half_share(first: Mapping[int, Match], second: Mapping[int, Match], *, before: datetime | None = None) -> float:
+    """The part of the goals that falls in the first half, over every match with its half-time score."""
+    pairs = [(first[f], second[f]) for f in first if f in second and (before is None or first[f].kickoff_at < before)]
+    early = sum(a.home + a.away for a, _ in pairs)
+    return early / (early + sum(b.home + b.away for _, b in pairs))
+
+
+def goal_rows(path: Path, end: datetime, halves: tuple[Mapping[int, Match], Mapping[int, Match]], *, days: int = 31 * MONTHS,
+              workers: int = 2) -> tuple[list[dict[str, Any]], HomeWins]:
+    """The goals of the match and of its halves as they are read off the last calibrated forecast before kick-off: totals, each side's,
+    handicaps, the result and what is made of it, both teams to score, odd or even, half time / full time and the half with more goals. The home
+    side's wins of each part of the matches are told apart with what the other part taught, and the share of the first half is the one of
+    the matches played before the window. A row of a half also carries how the goals fall in the halves on its own (``split``): said with the
+    final score known, on every match of the ``days`` of the window."""
+    kept = [d for d in read_lines(path) if len(d["p"]) == len(STATED) and all(c.endswith(":CALIBRATED") for c in d["cal"])]
+    since = min(end - timedelta(days=days), min(datetime.fromisoformat(d["k"]) for d in kept))
+    share = first_half_share(*halves, before=since)
+    with ProcessPoolExecutor(workers) as pool:
+        near = list(pool.map(_nearest, [d["p"] for d in kept], chunksize=50))
+        use = [(d, n) for d, n in zip(kept, near, strict=True) if n is not None]
+        ago = np.array([(end - datetime.fromisoformat(d["k"])) / timedelta(days=1) for d, _ in use])
+        yh, ya = np.array([float(d["h"]) for d, _ in use]), np.array([float(d["a"]) for d, _ in use])
+        late = ago <= float(np.median(ago))
+        wins = home_wins(Scores(np.array([sm.build(sm.Params(*n)).p for _, n in use]), [d["p"] for d, _ in use], yh, ya), late)
+        found = list(pool.map(_whole, [(d["p"], wins.of(bool(x)), share) for (d, _), x in zip(use, late, strict=True)], chunksize=50))
+    said = [w for w in found if w is not None]
+    if len(said) != len(use):
+        raise SystemExit("a forecast with a matrix near it has no distribution that says it")
+    ids = [int(d["f"]) for d, _ in use]
+    known = [i for i, f in enumerate(ids) if f in halves[0] and f in halves[1]]
+    played = [f for f in halves[0] if f in halves[1] and since <= halves[0][f].kickoff_at <= end]
+    print(f"the goals: {len(kept)} matches with the three markets calibrated, {len(use)} with a score matrix near them; the home side by two and by "
+          f"three or more {wins.every}, from each part {wins.halves}: {1000 * wins.gain:+.2f} thousandths a match, error {1000 * wins.error:.2f}; the "
+          f"first half takes {share:.4f} of the goals, seen on its own in {len(played)} matches", file=sys.stderr)
+    of_the_match = _rows_of_goals("FT", said, (yh, ya), ago)
+    finals = [(halves[0][f].home + halves[1][f].home, halves[0][f].away + halves[1][f].away) for f in played]
+    by_score = {k: _known(*k, share) for k in set(finals)}
+    split = [by_score[k] for k in finals]
+    when = np.array([(end - halves[0][f].kickoff_at) / timedelta(days=1) for f in played])
+    of_the_halves = _rows_of_halves([said[i] for i in known], _scores_of([ids[i] for i in known], halves), ago[known])
+    alone = {(r["unit"], r["line"]): r["selections"] for r in _rows_of_halves(split, _scores_of(played, halves), when)}
+    for r in of_the_halves:
+        for s, m in r["selections"].items():
+            m["split"] = {k: v for k, v in alone[(r["unit"], r["line"])][s].items() if k not in ("a", "b")}
+        r["passes"] = all(rl.passes(m) for m in r["selections"].values())
+    return of_the_match + of_the_halves, wins
+
+
+def _scores_of(ids: Sequence[int], halves: tuple[Mapping[int, Match], Mapping[int, Match]]) -> list[tuple[Array, Array]]:
+    """The goals of each side in each half, match by match."""
+    return [(np.array([float(of[f].home) for f in ids]), np.array([float(of[f].away) for f in ids])) for of in halves]
+
+
+def _rows_of_goals(period: str, said: Sequence[Said], y: tuple[Array, Array], ago: Array) -> list[dict[str, Any]]:
+    """Every market of the goals of the match, or of one half. The result, over 2.5 and both teams to score of the MATCH are the forecast's own
+    figures: they are measured where it is calibrated, not here."""
+    (h, a), suffix = y, "" if period == "FT" else f"_{period}"
+    figures = {k: np.array([w[k + suffix] for w in said]) for k in (*SIDES, "1X2", "BTTS", "OE")}
+    out: list[dict[str, Any]] = []
+    for unit, seen in (("OU", h + a), ("OU_HOME", h), ("OU_AWAY", a), ("AH", h - a)):
+        lines = [float(x) for x in GOAL_LINES[period][unit]]
+        m = Market(unit + suffix, ago, {x: figures[unit][:, i] for i, x in enumerate(lines)}, {x: (seen > x).astype(float) for x in lines}, True)
+        out += rows_of_lines(judge(m, shape=False), seen, sign=-1 if unit == "AH" else 1, name="Home" if unit == "AH" else "Over")
+    j = judge(Market("1X2" + suffix, ago, *outcome({k: figures["1X2"][:, i] for i, k in enumerate(RESULTS)}, np.sign(h - a)), False), shape=False)
+    out += rows_of_a_result(j, double="DC" + suffix, no_draw="DNB" + suffix)
+    if period != "FT":
+        out += rows_of_outcomes(j)
+        for unit, name, hit in (("BTTS", "Yes", (h > 0) & (a > 0)), ("OE", "Odd", (h + a) % 2 == 1)):
+            out += rows_of_outcomes(judge(Market(unit + suffix, ago, {name: figures[unit][:, 0]}, {name: hit.astype(float)}, False), shape=False))
+    return out
+
+
+def _rows_of_halves(said: Sequence[Said], y: Sequence[tuple[Array, Array]], ago: Array) -> list[dict[str, Any]]:
+    """Every market of each half, half time / full time, and the half with more goals (of the match and of each side)."""
+    out = [r for i, period in enumerate(service.HALVES) for r in _rows_of_goals(period, said, y[i], ago)]
+    (h1, a1), (h2, a2) = y
+    half, full = np.sign(h1 - a1), np.sign(h1 + h2 - a1 - a2)
+    signs = {"Home": 1, "Draw": 0, "Away": -1}
+    seen = {f"{w1}/{w2}": ((half == s1) & (full == s2)).astype(float) for w1, s1 in signs.items() for w2, s2 in signs.items()}
+    p = np.array([w["HTFT"] for w in said])
+    out += rows_of_outcomes(judge(Market("HTFT", ago, {k: p[:, i] for i, k in enumerate(HALF_TIME_FULL_TIME)}, seen, False), shape=False))
+    for unit, first, second in (("HSH", h1 + a1, h2 + a2), ("HSH_HOME", h1, h2), ("HSH_AWAY", a1, a2)):
+        p = np.array([w[unit] for w in said])
+        out += rows_of_outcomes(judge(Market(unit, ago, {k: p[:, i] for i, k in enumerate(BUSIER)}, {
+            "1st Half": (first > second).astype(float), "Draw": (first == second).astype(float), "2nd Half": (first < second).astype(float)}, False), shape=False))
+    return out
+
+
+# -- the file ---------------------------------------------------------------------------------------------------------------------------------
+
+LINES: Final[Mapping[str, Mapping[str, Sequence[float]]]] = {
+    "corners_ft": {"total": np.arange(4.5, 19).tolist(), "side": np.arange(1.5, 11).tolist()},
+    "cards_lines_ft": {"total": np.arange(1.5, 10).tolist(), "side": np.arange(0.5, 5).tolist()},
+    "yellow_ft": {"total": np.arange(1.5, 9).tolist(), "side": np.arange(0.5, 5).tolist()},
+    "shots_ft": {"total": [float(x) for x in own.SHOTS_TOTAL_LINES], "side": [float(x) for x in own.SHOTS_SIDE_LINES]},
+    "shots_on_target_ft": {"total": [float(x) for x in own.SOT_TOTAL_LINES], "side": [float(x) for x in own.SOT_SIDE_LINES]}}
+"""The half lines each count is stored at."""
+
+
+def read_lines(path: Path) -> list[dict[str, Any]]:
+    """One JSON document per line, gzipped or not."""
+    raw = path.read_bytes()
+    return [json.loads(x) for x in (gzip.decompress(raw) if path.suffix == ".gz" else raw).decode("utf-8").splitlines() if x]
+
+
+def read_halves(path: Path) -> dict[int, tuple[int, int, int, int]]:
+    return {int(d["f"]): (d["h1"], d["a1"], d["h2"], d["a2"]) for d in read_lines(path)}
+
+
+def table(rows: Sequence[Mapping[str, Any]]) -> str:
+    """One line per market: how many of its lines pass and the worst distances, in points."""
+    by: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
+    for r in rows:
+        by[str(r["unit"])].append(r)
+    out = [f"{'market':20} lines pass matches | gap  60d  bands | shape"]
+    for unit, rs in by.items():
+        ms = [m for r in rs for m in r["selections"].values()]
+        out.append(f"{unit:20} {len(rs):5} {sum(r['passes'] for r in rs):4} {min(m['matches'] for m in ms):7} | "
+                   f"{100 * max(abs(m['said'] - m['happened']) for m in ms):4.2f} {100 * max(abs(m['recent'] or 0) for m in ms):4.2f} "
+                   f"{100 * max(m['bands'] for m in ms):4.2f} | {'yes' if any(m['a'] or m['b'] != 1 for m in ms) else '-'}")
+    return "\n".join(out)
+
+
+def measure(args: argparse.Namespace) -> int:
+    walks = {p.stem.removeprefix("walk_"): Walk.read(p) for p in sorted(Path(args.walks).glob("walk_*.pkl")) if p.stem.removeprefix("walk_") in COUNTS}
+    rows: list[dict[str, Any]] = []
+    for name in COUNTS:
+        if name in walks:
+            rows += count_rows(walks[name], LINES[name])
+    if args.corners:
+        rows += corner_half_rows(walks["corners_ft"], read_halves(Path(args.corners)))
+    window = walks["corners_ft"].window
+    wins, share = None, rl.FIRST_HALF
+    if args.forecasts:
+        first, second = ({m.fixture_id: m for ms in cli.read_csv(Path(p)).values() for m in ms} for p in args.halves)
+        goals, wins = goal_rows(Path(args.forecasts), window.end, (first, second))
+        rows, share = rows + goals, first_half_share(first, second)
+    rows.sort(key=lambda r: (r["unit"], r["line"]))
+    if len({(r["unit"], r["line"]) for r in rows}) != len(rows):
+        raise SystemExit("a line was measured twice")
+    body = {"version": rl.VERSION, "measured_at": args.measured_at or datetime.now(UTC).isoformat(timespec="minutes"),
+            "window": [window.start.isoformat(), window.end.isoformat()], "recent_days": RECENT_DAYS, "shape_days": SHAPE_DAYS,
+            "limits": dict(rl.LIMITS), "home_by": list(wins.every) if wins is not None else [0.0, 0.0],
+            "home_by_parts": [list(x) for x in wins.halves] if wins is not None else None, "first_half": round(share, 4),
+            "league_limits": dict(rl.LEAGUE_LIMITS), "quiet": [q for name in COUNTS if name in walks for q in quiet_leagues(walks[name])], "lines": rows}
+    rl.parse(body)
+    head = json.dumps({k: v for k, v in body.items() if k != "lines"}, ensure_ascii=False)
+    text = head[:-1] + ', "lines": [\n' + ",\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n]}\n"
+    Path(args.out).write_text(text, encoding="utf-8")
+    print(table(rows))
+    print(f"{sum(r['passes'] for r in rows)} of {len(rows)} lines pass -> {args.out}", file=sys.stderr)
+    return 0
+
+
+# -- competition by competition (IA-575) ----------------------------------------------------------------------------------------------------------
+
+MIN_LEAGUE: Final = 100
+"""The matches of a competition with fewer than these are not read on their own."""
+
+
+@dataclass(frozen=True, slots=True)
+class LeagueLine:
+    """What was said and what happened in one competition at the half line nearest its mean, in points, and the error of chance alone."""
+
+    competition: int
+    matches: int
+    line: float
+    said: float
+    happened: float
+    error: float
+
+    @property
+    def gap(self) -> float:
+        return self.said - self.happened
+
+
+def _of_each(rows: Iterable[evaluate.Row], spreads: Mapping[int, float]) -> list[tuple[int, list[evaluate.Row]]]:
+    of: dict[int, list[evaluate.Row]] = defaultdict(list)
+    for r in rows:
+        if r.fixture_id in spreads:
+            of[r.competition_id].append(r)
+    return sorted(of.items())
+
+
+def quiet_leagues(w: Walk) -> list[dict[str, Any]]:
+    """The competitions where a count, as it is stated, is off by more than chance (``rl.out_of_step``): it is not said there."""
+    spreads = {r.fixture_id: d.total for r, d in dispersed(w)}
+    out = []
+    for competition, rs in _of_each(w.rows, spreads):
+        mean = np.array([r.mu_home + r.mu_away for r in rs])
+        spread = np.array([spreads[r.fixture_id] for r in rs])
+        ratio, error = sum(r.y_home + r.y_away for r in rs) / float(mean.sum()), math.sqrt(float((mean + spread * mean ** 2).sum())) / float(mean.sum())
+        if rl.out_of_step(len(rs), ratio, error):
+            out.append({"count": COUNTS[w.measure], "competition": competition, "matches": len(rs), "ratio": round(ratio, 4), "error": round(error, 4)})
+    return out
+
+
+def by_league(rows: Sequence[evaluate.Row], spreads: Mapping[int, float], lines: Mapping[int, float] | None = None) -> list[LeagueLine]:
+    """One line per competition with ``MIN_LEAGUE`` matches or more: the total of the count. ``spreads``: the dispersion of the total each
+    match was stated with; ``lines``: the line to read each competition at, when it is not the one nearest its mean."""
+    out = []
+    for competition, rs in _of_each(rows, spreads):
+        if len(rs) >= MIN_LEAGUE:
+            line = (lines or {}).get(competition, math.floor(float(np.mean([r.mu_home + r.mu_away for r in rs]))) + 0.5)
+            p = [normalised(nb_pmf(r.mu_home + r.mu_away, spreads[r.fixture_id], 2 * CELLS))[int(line + 0.5):].sum() for r in rs]
+            y = float(np.mean([r.y_home + r.y_away > line for r in rs]))
+            out.append(LeagueLine(competition, len(rs), line, 100 * float(np.mean(p)), 100 * y, 100 * math.sqrt(y * (1 - y) / len(rs))))
+    return out
+
+
+def beyond_chance(found: Sequence[LeagueLine]) -> float:
+    """The mean of (gap / error)^2: one when the competitions differ by chance alone."""
+    return float(np.mean([(x.gap / x.error) ** 2 for x in found if x.error > 0])) if found else float("nan")
+
+
+def leagues(args: argparse.Namespace) -> int:
+    names = {} if args.names is None else {int(d["id"]): f"{d['name']} ({d['country']})" for d in read_lines(Path(args.names))}
+    for name in COUNTS:
+        path = Path(args.walks) / f"walk_{name}.pkl"
+        if not path.exists():
+            continue
+        w = Walk.read(path)
+        spreads = {r.fixture_id: d.total for r, d in dispersed(w)}
+        before = by_league([r for r in w.levelled if w.inside(r)], spreads)
+        after = {x.competition: x for x in by_league([r for r in w.rows if w.inside(r)], spreads, {x.competition: x.line for x in before})}
+        print(f"{name}: {len(spreads)} matches, {len(before)} competitions with {MIN_LEAGUE} or more; beyond chance {beyond_chance(before):.2f}"
+              + (f" with the week's level, {beyond_chance(list(after.values())):.2f} with the competition's too" if name in league.COUNTS else ""))
+        for x in sorted(before, key=lambda x: -abs(x.gap))[:args.worst]:
+            now = after[x.competition]
+            print(f"   {names.get(x.competition, x.competition)}: {x.matches} matches, more than {x.line}: said {x.said:.1f}, happened {x.happened:.1f} "
+                  f"(chance {x.error:.1f})" + (f"; now said {now.said:.1f}" if name in league.COUNTS else ""))
+        for q in quiet_leagues(w):
+            print(f"   NOT SAID in {names.get(q['competition'], q['competition'])}: happened x{q['ratio']} of what was said in {q['matches']} matches "
+                  f"(chance {q['error']})")
+    return 0
+
+
+def walk(args: argparse.Namespace) -> int:
+    spec = spec_of(args.measure)
+    data = cli.read_csv(Path(args.csv))
+    end = max(m.kickoff_at for ms in data.values() for m in ms)
+    window = variants.plan(end - timedelta(days=31 * MONTHS), end, step_days=variants.STEP_DAYS, burn_in_days=BURN_IN_DAYS)
+    usable = {c: ms for c, ms in data.items() if forecast.teams(ms) <= forecast.MAX_TEAMS}
+    t0 = time.monotonic()
+    ev = evaluate.walk_forward(usable, measure=args.measure, start=window.first, end=window.end, step_days=variants.STEP_DAYS, xi=spec.xi,
+                               penalty=spec.penalty, referee_kappa=spec.referee_kappa or None)
+    rows = sorted(ev.rows, key=lambda r: (r.kickoff_at, r.fixture_id))
+    Path(args.out).write_bytes(pickle.dumps({"measure": args.measure, "rows": rows, "window": window}))
+    print(f"{args.measure}: {len(rows)} matches of {len(usable)} competitions said before they were played ({time.monotonic() - t0:.0f} s); known "
+          f"{OUTCOME_KNOWN_AFTER} after the kick-off", file=sys.stderr)
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    w = commands.add_parser("walk", help="the walk-forward of one count on its exported history")
+    w.add_argument("measure")
+    w.add_argument("csv")
+    w.add_argument("out")
+    m = commands.add_parser("measure", help="grade every line and write the file")
+    m.add_argument("--walks", required=True, help="the folder of the walk-forwards (walk_<measure>.pkl)")
+    m.add_argument("--forecasts", help="the last calibrated forecast before kick-off of each match, one JSON per line (with --halves)")
+    m.add_argument("--halves", nargs=2, metavar=("FIRST", "SECOND"), help="the goals of each half, exported with ``scripts.families export``")
+    m.add_argument("--corners", help="the corners of each half, one JSON per line")
+    m.add_argument("--out", default=str(rl.FILE))
+    m.add_argument("--measured-at", default=None)
+    b = commands.add_parser("leagues", help="the same counts, competition by competition")
+    b.add_argument("--walks", required=True, help="the folder of the walk-forwards (walk_<measure>.pkl)")
+    b.add_argument("--names", help="the competitions, one JSON per line: id, name, country")
+    b.add_argument("--worst", type=int, default=12)
+    args = parser.parse_args(argv)
+    if args.command == "measure" and bool(args.forecasts) != bool(args.halves):
+        parser.error("--forecasts and --halves go together: the goals of the match and the ones of each half")
+    return {"walk": walk, "measure": measure, "leagues": leagues}[args.command](args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

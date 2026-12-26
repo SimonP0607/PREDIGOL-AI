@@ -168,7 +168,7 @@
     "no_ofrecer": "No settlement rule of our own: only the price is shown"
   },
   "methodTitle": "Where everything comes from",
-  "methodBody": "PrediGol: on checked markets only, with its seal and time. Bookmakers: what the current prices of the bookmakers say, without their margin (mean over bookmakers). History: the selection settled with its rule over the home side's last 10 at home and the away side's last 10 away, with its Wilson interval. No arbitrary gauges. On refundable lines (a whole line, draw no bet, a whole handicap) the model's figure is the chance of winning if not refunded, like the implied one and the history; on quarter lines none is shown.",
+  "methodBody": "PrediGol: on checked markets only, with its seal and time. Bookmakers: what the current prices of the bookmakers say, without their margin (mean over bookmakers). History: the selection settled with its rule over the home side's last 10 at home and the away side's last 10 away, with its Wilson interval. No arbitrary gauges. On refundable lines (a whole or a quarter line, draw no bet, a whole handicap) the model's figure is the chance of winning what is not refunded, like the implied one and the history.",
   "lineLabel": "Line",
   "parlay": {
     "interruptor_apagado": "Mi parlay does not take this market yet",

@@ -96,6 +96,24 @@ Cifras de las familias prioritarias (decisión n.º 7):
 - Tarjetas: precio en el 36,9 % de los partidos con precio en 14 días (el registro del 9-nov decía 42,7 % sobre 825 partidos; otra
   ventana).
 
+## 3 bis. Medido de nuevo (26-dic-2026 04:45 UTC, solo lectura; sí del dueño a volver a medir, 26-dic-2026)
+
+Mismo código, mismos umbrales. Es la foto que lee el producto desde IA-571.
+
+| | 17-nov | 26-dic |
+| --- | --- | --- |
+| Partidos con precio (14 días) | 1.185 | 1.328 |
+| Mercados | 337 | 342 (cinco apuestas nuevas de jugadores, fuera de alcance) |
+| Evaluable · en calibración · necesita datos · no ofrecer | 4 · 20 · 18 · 295 | 5 · 19 · 19 · 299 |
+
+Solo dos mercados cambian de estado:
+
+- **Doble oportunidad (DC): de `en_calibracion` a `evaluable · completo`.** Tiene campeones validados (poisson, dixon_coles). Su cifra sale
+  del 1X2 que la página ya enseña, sumando dos resultados.
+- **Córners de la 1.ª mitad (apuesta 77): de `bet_77 · no_ofrecer · sin_regla_liquidacion` a `CORNERS_OU_1H · necesita_datos ·
+  liquidacion_sin_muestra`.** 151 partidos con precio, mediana de 4 casas, 10 jugados y 3 liquidables. Con esto Mi parlay lo acepta
+  cuando lo cotizan tres casas (BE-144, sí del dueño del 24-dic-2026).
+
 ## 4. Cómo se mide de nuevo
 
 Dentro del contenedor del worker (conexión de solo lectura, 95 s por consulta; no escribe en la base):
