@@ -44,13 +44,15 @@ describe("before kick-off", () => {
       "needs", // what each side needs of the other matches (UX-409): an empty cell, hidden, in almost every match
       "prices",
       "facts",
+      "streaks", // what the two arrive repeating (UX-522)
       "news",
     ]);
     const main = html.slice(html.indexOf('class="contents'), html.indexOf("<aside"));
     for (const k of ["forecast", "intelligence", "needs"])
       expect(main).toContain(`data-block="${k}"`);
     const side = html.slice(html.indexOf("<aside"));
-    for (const k of ["prices", "facts", "news"]) expect(side).toContain(`data-block="${k}"`);
+    for (const k of ["prices", "facts", "streaks", "news"])
+      expect(side).toContain(`data-block="${k}"`);
   });
 
   test("two columns at a desk, one on a phone", () => {

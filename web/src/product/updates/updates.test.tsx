@@ -65,6 +65,7 @@ describe("the entries", () => {
       /^\/competitions$/,
       /^\/news$/,
       /^\/transparency$/,
+      /^\/streaks$/,
       /^\/odds$/,
       /^\/inbox$/,
     ];

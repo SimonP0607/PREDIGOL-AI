@@ -1,5 +1,9 @@
 {
   "items": {
+    "streaks": {
+      "title": "Rachas: quién lleva varios partidos igual",
+      "body": "Una página nueva con los equipos que llevan varios partidos ganando, marcando o sin recibir goles, y contra quién juegan. Sus rachas también salen en la página de cada partido."
+    },
     "picksNotice": {
       "title": "Un aviso los días con picks",
       "body": "Pídelo con la campana de «Picks de hoy» y te decimos cuántos hay y cuándo empieza el primero. Uno al día como mucho; los días sin picks no llega nada."
@@ -213,7 +217,8 @@
     "transparency": "Ver cómo le va a PrediGol",
     "odds": "Ver las cuotas",
     "parlays": "Ver los parlays",
-    "inbox": "Ver tus avisos"
+    "inbox": "Ver tus avisos",
+    "streaks": "Ver las rachas"
   },
   "older": "Ver novedades anteriores"
 }
