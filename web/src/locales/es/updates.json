@@ -1,5 +1,9 @@
 {
   "items": {
+    "matchPage": {
+      "title": "La página de un partido, más corta",
+      "body": "Primero quién gana; después, una línea para las bajas, el cara a cara, el descanso y el árbitro, y el detalle a un toque. Cuando termina, una tabla con lo que pasó y lo que se esperaba."
+    },
     "matchList": {
       "title": "Partidos, más fácil de leer",
       "body": "Cada equipo con su probabilidad de ganar, las ligas grandes y las tuyas abiertas, y las demás a un toque. Sigue una liga con la estrella y saldrá primero."

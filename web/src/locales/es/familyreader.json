@@ -1,7 +1,5 @@
 {
   "title": "Córners, tarjetas y mitades",
-  "count_one": "1 línea · calibrada",
-  "count_other": "{count} líneas · todas calibradas",
   "group": {
     "corners": "Córners",
     "cards": "Tarjetas",
@@ -33,5 +31,6 @@
     "champion": "Corregida: PrediGol corrigió la probabilidad del modelo con partidos ya jugados.",
     "verified": "Comprobada: PrediGol comprobó con partidos ya jugados que la probabilidad del modelo no necesitaba corrección."
   },
-  "noRange": "Sin rango medido: estas cifras no llevan intervalo."
+  "count_one": "{count} pronóstico más",
+  "count_other": "{count} pronósticos más"
 }

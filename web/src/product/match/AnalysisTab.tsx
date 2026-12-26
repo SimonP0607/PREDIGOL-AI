@@ -1,8 +1,8 @@
 /**
  * Análisis, the centre of PrediGol's reading of a match (UX-275), told in the order of the match's own moments:
  *
- * before the match  the whole chronicle - or, without one, the structured reading as sentences - with its key figures, then
- *                   the competition's context (form and table as they were known before the kick-off);
+ * before the match  the whole chronicle - or, without one, the structured reading as sentences - with its key figures, then the
+ *                   whole table;
  * during the match  the reading as it was written before the kick-off, kept apart, and what PrediGol says about the match
  *                   under way (nothing written afresh while it is played: the confirmed facts are in the Resumen);
  * after the match   what happened, the forecast against the result, why each pick ended as it did, the owner's post-mortem and
@@ -21,7 +21,7 @@ import type { MatchCtx } from "./context";
 import { StandingsBlock } from "./ContextBlocks";
 import { MatchNeeds } from "./needs/MatchNeeds";
 import { PostmatchAnalysis } from "./PostmatchTab";
-import { MoreButton } from "./ui";
+import { Fold, MoreButton } from "./ui";
 
 /** One moment of the match: its title, a line under it saying what the section is, and what it holds. */
 function Phase({
@@ -47,25 +47,8 @@ function Phase({
   );
 }
 
-function CompetitionContext({ ctx }: { ctx: MatchCtx }) {
-  return (
-    <div className="space-y-3" data-testid="analysis-context">
-      <div>
-        <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-          {t("match.analysisTab.contextTitle")}
-        </h3>
-        <p className="text-caption text-muted-foreground">{t("match.analysisTab.contextBody")}</p>
-      </div>
-      {/* Second audit: no «Forma reciente» here (it is in the Resumen) and the table is whole and in view, not folded. */}
-      <div data-testid="analysis-standings">
-        <StandingsBlock ctx={ctx} full />
-      </div>
-    </div>
-  );
-}
-
 /** The reading written before the kick-off, and the markets PrediGol analysed then - as a reference once the match is on. */
-function PriorReading({ ctx }: { ctx: MatchCtx }) {
+export function PriorReading({ ctx }: { ctx: MatchCtx }) {
   const noPrices = useNoPrices();
   return (
     <div className="space-y-4">
@@ -77,17 +60,17 @@ function PriorReading({ ctx }: { ctx: MatchCtx }) {
 }
 
 export function AnalysisTab({ ctx }: { ctx: MatchCtx }) {
-  const intro = useNoPrices() ? "afterIntroFootball" : "afterIntro";
   switch (ctx.phase) {
     case "scheduled":
       return (
-        <div className="space-y-8" data-testid="analysis-tab" data-phase="before">
-          <Phase phase="before">
-            <ReadingBlock ctx={ctx} />
-            {/* what each side needs of the other matches (UX-409): its last one of a table, almost never */}
-            <MatchNeeds ctx={ctx} />
-            <CompetitionContext ctx={ctx} />
-          </Phase>
+        // one moment only, so no heading of its own (UX-505): the chronicle, and the whole table it speaks of
+        <div className="space-y-4" data-testid="analysis-tab" data-phase="before">
+          <ReadingBlock ctx={ctx} />
+          {/* what each side needs of the other matches (UX-409): its last one of a table, almost never */}
+          <MatchNeeds ctx={ctx} />
+          <div data-testid="analysis-standings">
+            <StandingsBlock ctx={ctx} full />
+          </div>
         </div>
       );
     case "live":
@@ -104,7 +87,7 @@ export function AnalysisTab({ ctx }: { ctx: MatchCtx }) {
               </MoreButton>
             </div>
           </Phase>
-          <Phase phase="before" subtitle={t("match.analysisTab.priorBody")}>
+          <Phase phase="before">
             <PriorReading ctx={ctx} />
           </Phase>
         </div>
@@ -113,12 +96,17 @@ export function AnalysisTab({ ctx }: { ctx: MatchCtx }) {
     case "awaiting":
       return (
         <div className="space-y-8" data-testid="analysis-tab" data-phase="after">
-          <Phase phase="after" subtitle={t(`match.analysisTab.${intro}`)}>
+          <Phase phase="after" subtitle={t("match.analysisTab.afterIntro")}>
             <PostmatchAnalysis ctx={ctx} />
           </Phase>
-          <Phase phase="before" subtitle={t("match.analysisTab.priorBody")}>
+          {/* once it is over, what was written before is one tap away and not three screens of the past (UX-505) */}
+          <Fold
+            title={t("match.analysisTab.priorTitle")}
+            subtitle={t("match.analysisTab.priorBody")}
+            testId="analysis-before"
+          >
             <PriorReading ctx={ctx} />
-          </Phase>
+          </Fold>
         </div>
       );
     default: {

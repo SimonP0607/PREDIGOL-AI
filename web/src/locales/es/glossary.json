@@ -48,7 +48,7 @@
     "range": {
       "name": "Rango",
       "short": "Entre qué valores puede estar de verdad la probabilidad de PrediGol, según la incertidumbre medida. Cuanto más estrecho, más firme es el número.",
-      "long": "Un pronóstico del 55 % con rango entre 49 % y 61 % no puede presumir de más precisión que esa. Cuando no se ha podido medir, la pantalla dice «sin rango medido», y una probabilidad así no entra en los parlays de PrediGol."
+      "long": "Un pronóstico del 55 % con rango entre 49 % y 61 % no puede presumir de más precisión que esa. Cuando no se ha podido medir, no se enseña, y una probabilidad así no entra en los parlays de PrediGol."
     },
     "calibrated": {
       "name": "Calibrado",

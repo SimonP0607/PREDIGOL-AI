@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
 import type { Envelope } from "@/lib/api/v1/types";
 import type { RefereeBlockOut, RefereeFigure } from "@/lib/api/v1/types_referees";
-import { axisMax, figureNumber, leagueSide, refereeToShow, shownFigures } from "./refereeFigures";
+import { figureNumber, leagueSide, refereeToShow, shownFigures } from "./refereeFigures";
 import { RefereeView } from "./RefereeBlock";
 
 afterAll(() => setLocale("es"));
@@ -105,13 +105,6 @@ describe("what may be drawn", () => {
     expect(refereeToShow(answer(none))).toBeNull();
   });
 
-  test("the axis reaches past the largest number; a share never past 100 %", () => {
-    expect(axisMax("rate", [3.905, 4.846, 4.178])).toBe(7);
-    expect(axisMax("rate", [0.4, 0.9, 0.5])).toBe(2);
-    expect(axisMax("share", [0.217, 0.418, 0.24])).toBeCloseTo(0.6);
-    expect(axisMax("share", [0.9, 0.97, 0.5])).toBe(1);
-  });
-
   test("numbers in the reader's language, and where his league falls", () => {
     setLocale("es");
     expect(figureNumber("rate", 3.905)).toBe("3,9");
@@ -128,48 +121,74 @@ describe("what may be drawn", () => {
 });
 
 describe("the block", () => {
-  test("names the referee, his matches, each figure with its interval, sample and league, and the rule", () => {
-    setLocale("es");
-    const shown = refereeToShow(answer(block()));
-    if (!shown) throw new Error("nothing to show");
-    const out = renderToStaticMarkup(<RefereeView block={shown.block} figures={shown.figures} />);
-    expect(out).toContain("Árbitro designado");
-    expect(out).toContain("M. Oliver");
-    expect(out).toContain("Árbitro central · Inglaterra");
-    expect(out).toContain("23 partidos dirigidos en los últimos 400 días");
-    expect(out).toContain("Tarjetas por partido");
-    expect(out).toContain("Partidos con roja");
-    expect(out).toContain("Partidos con penalti");
-    expect(out).toContain("Intervalo del 95\u00a0%: 3,1 a 4,8 · su liga (4,2) queda dentro");
-    expect(out).toContain("Muestra: 23 de sus partidos · su liga, 409 partidos");
-    expect(out).toContain(RULE);
-    expect(out).not.toContain("Muestra corta");
-    // gold is PrediGol's recommendation only: his league's mark is neutral
-    expect(out).not.toContain("gold");
-    // drawn at a phone's width until its box is measured; then at the box's width, never scaled up with it
-    expect(out).toContain('viewBox="0 0 326 34"');
-  });
-
-  test("a short sample says so", () => {
-    setLocale("es");
-    const b = block({
-      figures: [figure({ key: "cards_per_match", kind: "rate", n: 7, state: "muestra_corta" })],
-    });
+  const draw = (b: ReturnType<typeof block>) => {
     const shown = refereeToShow(answer(b));
     if (!shown) throw new Error("nothing to show");
-    const out = renderToStaticMarkup(<RefereeView block={shown.block} figures={shown.figures} />);
-    expect(out).toContain("Muestra corta");
-    expect(out).toContain("Muestra: 7 de sus partidos");
+    const html = renderToStaticMarkup(<RefereeView block={shown.block} figures={shown.figures} />);
+    return {
+      html,
+      text: html
+        .replace(/<[^>]+>/g, " ")
+        .replace(/[\u00a0\u202f]/g, " ")
+        .replace(/\s+/g, " "),
+    };
+  };
+
+  test("names the referee, his matches and each figure beside his league's, in a table (UX-505)", () => {
+    setLocale("es");
+    const { html, text } = draw(block());
+    expect(text).toMatch(
+      /Árbitro M\. Oliver Inglaterra 23 partidos dirigidos en los últimos 400 días/,
+    );
+    expect(text).toContain("Sus partidos Su liga");
+    expect(text).toMatch(/Tarjetas por partido 3,9 4,2/);
+    expect(text).toContain("Partidos con roja");
+    expect(text).toContain("Partidos con penalti");
+    expect(text).toContain("Amarillas y rojas de los dos equipos, sin mirar quiénes jugaban.");
+    // the workshop's words stay in it: neither the interval, nor the sample, nor the method the API explains
+    expect(text).not.toMatch(/Intervalo|Muestra|95 %|409/);
+    expect(html).not.toContain(RULE);
+    // gold is PrediGol's recommendation only
+    expect(html).not.toContain("gold");
+  });
+
+  test("more or less than usual is said only where his league falls outside what his matches allow", () => {
+    setLocale("es");
+    expect(draw(block()).html).not.toContain('data-testid="referee-said"');
+    const against = (value: number) =>
+      draw(
+        block({
+          figures: [figure({ key: "cards_per_match", kind: "rate", league: { n: 409, value } })],
+        }),
+      ).text;
+    expect(against(5.6)).toContain("Menos que en su liga");
+    expect(against(1.1)).toContain("Más que en su liga");
+  });
+
+  test("a few matches: said, and nothing read into them", () => {
+    setLocale("es");
+    const { text } = draw(
+      block({
+        figures: [
+          figure({
+            key: "cards_per_match",
+            kind: "rate",
+            n: 7,
+            state: "muestra_corta",
+            league: { n: 409, value: 5.6 },
+          }),
+        ],
+      }),
+    );
+    expect(text).toContain("Pocos partidos");
+    expect(text).not.toContain("que en su liga");
   });
 
   test("in English", () => {
     setLocale("en");
-    const shown = refereeToShow(answer(block()));
-    if (!shown) throw new Error("nothing to show");
-    const out = renderToStaticMarkup(<RefereeView block={shown.block} figures={shown.figures} />);
-    expect(out).toContain("Appointed referee");
-    expect(out).toContain("23 matches refereed in the last 400 days");
-    expect(out).toContain("95\u00a0% interval: 3.1 to 4.8 · his league (4.2) is inside");
+    const { text } = draw(block());
+    expect(text).toContain("23 matches refereed in the last 400 days");
+    expect(text).toContain("Their matches Their league");
     setLocale("es");
   });
 });

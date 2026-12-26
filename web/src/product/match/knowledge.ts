@@ -83,17 +83,17 @@ export function noKnowledgeText(code: string | null | undefined): string {
     : t("match.note.notAvailable");
 }
 
-/** Is there anything to tell a reader: a section with something in it, or a mark worth a tag. */
+/**
+ * Is there anything to tell a reader: how the score went, or a mark worth a tag. What the bookmakers expected, the best of the match and
+ * the formations are not told here to a reader (UX-505): they are in `Expected`, Estadísticas and Alineaciones.
+ */
 export function hasContent(after: AfterMatch): boolean {
   const result = after.result.data;
   return (
     headlines(after).length > 0 ||
     (result !== null && tieText(result) !== null) ||
     storyOf(after) !== null ||
-    storyUntold(after) ||
-    marketReads(after).length > 0 ||
-    bestPlayers(after) !== null ||
-    lineups(after) !== null
+    storyUntold(after)
   );
 }
 

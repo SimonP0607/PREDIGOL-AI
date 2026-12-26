@@ -1,13 +1,12 @@
 /// <reference types="bun" />
 /**
- * Postpartido (plan UX, B4): the forecast set against the result in three markets, how each published pick ended and why - the
- * match's facts worded from their codes and figures, each for the selection or against it, never a judgement - what the reader
- * saved with its settlement, and the news published once the match had started.
+ * Postpartido (plan UX, B4): the selection the result says in each market, how each published pick ended and why - the match's facts
+ * worded from their codes and figures, each for the selection or against it, never a judgement - what the reader saved with its
+ * settlement, and the news published once the match had started. What was expected against what happened is in `Expected.test.tsx`.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
-import type { ForecastMarket } from "@/lib/api/v1/types_forecast";
 import type { NewsItem } from "@/lib/api/v1/types_news";
 import type { PostmatchCause, PostmatchPick } from "@/lib/api/v1/types_postmatch";
 import type { UserPick } from "@/lib/api/v1/types_records";
@@ -16,8 +15,6 @@ import {
   causeText,
   causesEmptyText,
   chancesText,
-  forecastMarkets,
-  forecastVsResult,
   newsAfterKickoff,
   outcomeText,
   resultSelectionFor,
@@ -63,21 +60,7 @@ function pick(over: Partial<PostmatchPick> = {}): PostmatchPick {
   };
 }
 
-function market(key: string, line: string, likely: string, probability: string): ForecastMarket {
-  return {
-    market: key,
-    line,
-    family: key,
-    model: null,
-    calibration: "CALIBRATED",
-    basis: "champion",
-    known_at: "2031-06-16T12:00:00Z",
-    data_cutoff_at: "2031-06-16T11:00:00Z",
-    outcomes: [{ selection: likely, probability, low: null, high: null, likely: true }],
-  };
-}
-
-describe("the forecast against the result", () => {
+describe("what the result says of each market", () => {
   test("each market reads the score its own way; a score on a whole line says nothing", () => {
     const s = { home: 2, away: 1 };
     expect(resultSelectionFor({ market: "1X2", line: "0" }, s)).toBe("Home");
@@ -86,42 +69,6 @@ describe("the forecast against the result", () => {
     expect(resultSelectionFor({ market: "BTTS", line: "0" }, s)).toBe("Yes");
     expect(resultSelectionFor({ market: "BTTS", line: "0" }, { home: 1, away: 0 })).toBe("No");
     expect(resultSelectionFor({ market: "AH", line: "-0.5" }, s)).toBeNull();
-  });
-
-  test("the result, the goals at 2.5 and both teams to score, in that order", () => {
-    const markets = [
-      market("BTTS", "0", "No", "0.5600"),
-      market("OU", "1.5", "Over", "0.7000"),
-      market("OU", "2.5", "Under", "0.5400"),
-      market("1X2", "0", "Home", "0.4800"),
-    ];
-    expect(forecastMarkets(markets).map((m) => `${m.market} ${m.line}`)).toEqual([
-      "1X2 0",
-      "OU 2.5",
-      "BTTS 0",
-    ]);
-  });
-
-  test("a line per market: what PrediGol saw likeliest, the score and whether it matched", () => {
-    setLocale("es");
-    const over = forecastVsResult(
-      market("OU", "2.5", "Under", "0.5400"),
-      { home: 2, away: 1 },
-      SIDES,
-    );
-    expect(over?.hit).toBe(false);
-    expect(plain(over?.line ?? "")).toBe(
-      "PrediGol veía más probable «Menos de 2,5» (54 %). Terminó 2-1: Más de 2,5.",
-    );
-    const both = forecastVsResult(
-      market("BTTS", "0", "Yes", "0.5800"),
-      { home: 2, away: 1 },
-      SIDES,
-    );
-    expect(both?.hit).toBe(true);
-    expect(
-      forecastVsResult(market("OU", "3", "Over", "0.5"), { home: 2, away: 1 }, SIDES),
-    ).toBeNull();
   });
 });
 

@@ -216,7 +216,32 @@ describe("the context blocks, each alone in its card (UX-275)", () => {
     );
     expect(out).toContain("Zorya Luhansk");
     expect(out).toContain("Forma reciente");
-    expect(out).toContain("Enfrentamientos directos");
+    expect(out).toContain("Cara a cara");
+  });
+
+  test("a match settled on penalties: the score alone in the middle, and how under it (UX-505)", async () => {
+    const pens = {
+      ...meeting(),
+      after_extra_time: true,
+      penalties_home: 4,
+      penalties_away: 3,
+    };
+    const out = await html(
+      <H2HBlock
+        ctx={
+          {
+            ...full,
+            center: {
+              ...full.center,
+              data: { ...full.center.data, h2h: { status: "ok", data: [pens], reason: null } },
+            },
+          } as unknown as MatchCtx
+        }
+      />,
+    );
+    const words = out.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, "|");
+    expect(words).toMatch(/\|1–1\|/);
+    expect(words).toMatch(/Premier League\|+ ?\(pen\. 4–3\)/);
   });
 
   test("one meeting is «1 partido», never «1 partidos»", async () => {
@@ -308,17 +333,15 @@ describe("how long an absent player has not played for the team (BE-141)", () =>
 
   test("he played the last one, or none of the ones counted", () => {
     expect(idleText(idle("2026-12-19T18:00:00Z", 0), KICKOFF)).toBe(
-      "Jugó el partido anterior del equipo, el 19 dic",
+      "Jugó el partido anterior, el 19 dic",
     );
-    expect(idleText(idle(null, 37), KICKOFF)).toBe(
-      "No jugó ninguno de los 37 partidos anteriores del equipo",
-    );
-    expect(idleText(idle(null, 1), KICKOFF)).toBe("No jugó el partido anterior del equipo");
+    expect(idleText(idle(null, 37), KICKOFF)).toBe("No jugó ninguno de los 37 partidos anteriores");
+    expect(idleText(idle(null, 1), KICKOFF)).toBe("No jugó el partido anterior");
   });
 
   test("with a match that does not tell who played, only what is known", () => {
     expect(idleText(idle("2026-05-09T18:00:00Z", 30, 1), KICKOFF)).toBe(
-      "Último partido que consta: 9 may",
+      "Su último partido que consta: 9 may",
     );
     expect(idleText(idle(null, 59, 1), KICKOFF)).toBeNull();
     expect(idleText(idle(null, 0), KICKOFF)).toBeNull();
@@ -326,7 +349,7 @@ describe("how long an absent player has not played for the team (BE-141)", () =>
     expect(idleText(undefined, undefined)).toBeNull();
   });
 
-  test("the list says it under his name, and where it comes from", async () => {
+  test("the list says it under his name, without a note on how it is counted (UX-505)", async () => {
     const out = await html(
       <AbsencesBlock
         ctx={page([
@@ -337,10 +360,9 @@ describe("how long an absent player has not played for the team (BE-141)", () =>
     );
     expect(out.match(/data-testid="absence-idle"/g)).toHaveLength(1);
     expect(out).toContain("Sin jugar desde el 3 nov (4 partidos)");
-    expect(out).toContain("contado en los partidos de su equipo");
+    expect(out).not.toContain("contado en los partidos");
     const before = await html(<AbsencesBlock ctx={page([absence("Berta", {})])} />);
     expect(before).not.toContain("absence-idle");
-    expect(before).not.toContain("contado en los partidos de su equipo");
   });
 
   test("as in P07 and P13: the tag beside his name, and the reason and the rest under it", async () => {

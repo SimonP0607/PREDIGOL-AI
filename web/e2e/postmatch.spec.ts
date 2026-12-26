@@ -187,8 +187,8 @@ test("a finished match explains what the reader saved and why each published pic
       );
     }
 
-    // The forecast against the result: the result and both teams to score matched, the goals at 2.5 did not.
-    const reads = tab.getByTestId("forecast-vs-result");
+    // What happened against what was expected: the result and both teams to score matched, the goals at 2.5 did not.
+    const reads = tab.getByTestId("expected-row");
     await expect(reads).toHaveCount(3);
     expect(
       await reads.evaluateAll((els) =>
@@ -249,7 +249,7 @@ test("on a 320 px phone the Postpartido reads top to bottom and nothing goes sid
       expect(box!.x + box!.width, "inside the screen").toBeLessThanOrEqual(PHONE.width);
     }
     const order = await tab.evaluate((root) =>
-      ["forecast-vs-result", "postmatch-saved"].map((id) => {
+      ["expected-table", "postmatch-saved"].map((id) => {
         const el = root.querySelector(`[data-testid="${id}"]`);
         return el ? el.getBoundingClientRect().top + window.scrollY : -1;
       }),
@@ -257,7 +257,7 @@ test("on a 320 px phone the Postpartido reads top to bottom and nothing goes sid
     expect(order.every((y) => y >= 0)).toBe(true);
     expect(
       [...order].sort((a, b) => a - b),
-      "the forecast against the result first, then what you saved (a phone reads the columns as one)",
+      "what happened against what was expected first, then what you saved (a phone reads the columns as one)",
     ).toEqual(order);
     const over = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
