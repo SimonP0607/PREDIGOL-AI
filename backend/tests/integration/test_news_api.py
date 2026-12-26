@@ -17,8 +17,10 @@ from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
 
 from fbi.api.app import create_app
+from fbi.api.contracts.news import NewsFeed
 from fbi.api.deps import get_db
 from fbi.api.services import news as service
+from fbi.api.services.follows import Follows
 from tests.integration.conftest import Seed
 from tests.integration.helpers import scalar
 from tests.integration.signed_in import SAME_SITE, signed_in
@@ -301,6 +303,55 @@ def test_the_section_is_off_until_its_switch_and_lists_only_what_the_matches_alr
 
     off = client(db, monkeypatch, on=False)
     assert off.get("/api/v1/news").json()["status"] == "not_available", "the owner keeps the news from readers"
+
+
+def test_a_page_by_match_carries_every_item_of_its_matches_the_readers_own_first(
+        db: psycopg.Connection[Any], seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-509: with 366 items of 21 matches, a page of 50 items cut a match in two and said «1 baja» of a team that had eight."""
+    db.execute("UPDATE core.competitions SET is_tracked = true WHERE id = %s", (seed.competition_id,))
+
+    def league(name: str, tier: int) -> int:
+        cid = int(scalar(db.execute(
+            "INSERT INTO core.competitions (provider_league_id, name, type, entity_scope, competition_type, tier, is_tracked) "
+            "VALUES (%s, %s, 'league', 'club', 'domestic_league', %s, true) RETURNING id", (next(_provider_ids), name, tier))))
+        return int(scalar(db.execute("INSERT INTO core.competition_seasons (competition_id, season) VALUES (%s, 2025) RETURNING id", (cid,))))
+
+    noon = (NOW.astimezone(service.DAY_TZ) + timedelta(days=1)).replace(hour=12, minute=0, second=0)
+    second, abroad = league("Championship", 2), league("A-League", 1)
+    club = int(scalar(db.execute("INSERT INTO core.teams (provider_team_id, name) VALUES (%s, 'Wrexham') RETURNING id", (next(_provider_ids),))))
+    top = fixture(db, seed, noon + timedelta(hours=3))
+    early = fixture(db, seed, noon - timedelta(hours=2), season=second)
+    db.execute("UPDATE core.fixtures SET home_team_id = %s WHERE id = %s", (club, early))
+    far_league = fixture(db, seed, noon, season=abroad)
+    for match, players in ((top, ("Uno", "Dos", "Tres")), (early, ("Cuatro", "Cinco")), (far_league, ("Seis",))):
+        for n, player in enumerate(players):
+            evidence(db, match, seed.away_team_id, status="PROBABLE", player=player, published=NOW - timedelta(hours=1 + n * 7 + match % 5),
+                     claim=f"Según Sport, {player} es baja por lesión para este partido.")
+    nobody = Follows(leagues=(seed.competition_id,), teams=(), suggested=True)
+
+    def page(follows: Follows, limit: int = 20, offset: int = 0) -> NewsFeed:
+        data = service.feed(db, follows, by="match", limit=limit, offset=offset).data
+        assert data is not None
+        return data
+
+    whole = page(nobody)
+    assert list(dict.fromkeys(i.match.fixture_id for i in whole.items)) == [top, far_league, early], (
+        "in a day, the leagues in Partidos' order: the first group, then by division")
+    assert [i.item.player for i in whole.items] == ["Uno", "Dos", "Tres", "Seis", "Cuatro", "Cinco"], "and in a match, the newest first"
+    assert (whole.total, whole.matches, whole.next_offset, whole.suggested) == (6, 3, None, True)
+
+    first = page(nobody, limit=1)
+    assert len(first.items) == 3 and first.next_offset == 1 and first.matches == 3, "a match is never cut in two"
+    assert [i.item.player for i in page(nobody, limit=1, offset=2).items] == ["Cuatro", "Cinco"]
+    assert page(nobody, limit=1, offset=2).next_offset is None
+
+    fan = page(Follows(leagues=(), teams=(club,), suggested=False), limit=1)
+    assert {i.match.fixture_id for i in fan.items} == {early} and fan.suggested is False, "the reader's own team opens the page"
+
+    monkeypatch.setenv("FBI_NEWS_FEED", "1")
+    api = client(db, monkeypatch)
+    assert api.get("/api/v1/news", params={"by": "match", "limit": 1}).json()["data"]["matches"] == 3
+    assert api.get("/api/v1/news", params={"by": "league"}).status_code == 422
 
 
 def test_a_match_not_searched_says_exactly_why_and_a_failure_to_tell_never_breaks_the_news_ia263(

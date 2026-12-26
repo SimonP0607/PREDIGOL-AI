@@ -14,7 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MatchStoriesView } from "./MatchStories";
 import { stories } from "./storiesApi";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import type { NewsItem } from "@/lib/api/v1/types_news";
+import type { NewsItem, NewsStatus } from "@/lib/api/v1/types_news";
 import { ChevronRight, Newspaper } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { track } from "@/lib/track";
@@ -23,7 +23,8 @@ import type { MatchCtx } from "@/product/match/context";
 import { TeamLogo } from "@/components/football/Logos";
 import { NewsCard } from "./NewsCard";
 import { SectionChips } from "./SectionChips";
-import { type NewsTopic, emptyText, layoutOfTab, searchLine } from "./news";
+import { type NewsTopic, emptyText, layoutOfTab, onePerPlayer, searchLine, whoPlays } from "./news";
+import { WhoPlays } from "./WhoPlays";
 import { useNews, useTeamNews, type NewsLoad, type TeamNews } from "./useNews";
 
 function Frame({
@@ -77,20 +78,32 @@ export interface TabTeam {
 
 const GRID = "grid items-start gap-2.5 md:grid-cols-2";
 
-/** One team's news under its crest (UX-496, lámina 15): who plays first. A team nobody writes about says so, beside the other's. */
+/**
+ * One team's news under its crest (UX-496, lámina 15): who plays first, in one list (UX-509), then a card for each of the rest. A team
+ * nobody writes about says so, beside the other's.
+ */
 function Side({
   side,
   team,
   items,
+  fixtureId,
+  told,
   now,
 }: {
   side: "home" | "away";
   team: TabTeam;
   items: NewsItem[];
+  fixtureId: string | null;
+  /** The level the group's title says already. */
+  told?: NewsStatus | undefined;
   now?: number | undefined;
 }) {
+  const { groups, rest } = whoPlays(items);
   return (
-    <section className="min-w-0 space-y-2.5" data-testid={`news-side-${side}`}>
+    <section
+      className="min-w-0 space-y-2.5"
+      data-testid={told ? `news-side-${side}-${told.toLowerCase()}` : `news-side-${side}`}
+    >
       <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
         <TeamLogo src={team.logo_url} name={team.name} size={24} />
         <span className="min-w-0 break-words">{team.name}</span>
@@ -99,7 +112,12 @@ function Side({
         </span>
       </h3>
       {items.length ? (
-        items.map((item) => <NewsCard key={item.id} item={item} now={now} underTeam />)
+        <>
+          <WhoPlays groups={groups} fixtureId={fixtureId} told={told} now={now} />
+          {rest.map((item) => (
+            <NewsCard key={item.id} item={item} now={now} underTeam />
+          ))}
+        </>
       ) : (
         <p className="text-sm text-muted-foreground" data-testid="news-side-empty">
           {t("match.news.sideEmpty", { team: team.name })}
@@ -109,19 +127,31 @@ function Side({
   );
 }
 
-/** The rumours or the outdated of both sides, labelled: folded when there is something verified above them. */
+/**
+ * The rumours or the outdated of both sides, labelled: folded when there is something verified above them. Each side's under its crest
+ * too, who plays in one list (UX-509): most of what the press says before a match is a rumour of who is out, and twenty of them were
+ * twenty cards.
+ */
 function Apart({
   group,
   items,
+  sides,
+  fixtureId,
   folded,
   now,
 }: {
   group: "rumor" | "outdated";
   items: NewsItem[];
+  sides: ReadonlyArray<{ side: "home" | "away"; team: TabTeam }>;
+  fixtureId: string | null;
   folded: boolean;
   now?: number | undefined;
 }) {
   if (!items.length) return null;
+  const placed = sides
+    .map((s) => ({ ...s, items: items.filter((i) => i.team?.side === s.side) }))
+    .filter((s) => s.items.length > 0);
+  const loose = items.filter((i) => !placed.some((s) => s.side === i.team?.side));
   const title = (
     <>
       {t(`match.news.group.${group}`)}{" "}
@@ -138,11 +168,28 @@ function Apart({
           {t("match.news.rumorNote")}
         </p>
       ) : null}
-      <div className={GRID}>
-        {items.map((item) => (
-          <NewsCard key={item.id} item={item} now={now} />
-        ))}
-      </div>
+      {loose.length ? (
+        <div className={GRID}>
+          {loose.map((item) => (
+            <NewsCard key={item.id} item={item} now={now} />
+          ))}
+        </div>
+      ) : null}
+      {placed.length ? (
+        <div className="grid items-start gap-5 md:grid-cols-2 md:gap-4">
+          {placed.map((s) => (
+            <Side
+              key={s.side}
+              side={s.side}
+              team={s.team}
+              items={s.items}
+              fixtureId={fixtureId}
+              told={group === "rumor" ? "RUMOR" : "OUTDATED"}
+              now={now}
+            />
+          ))}
+        </div>
+      ) : null}
     </>
   );
   if (!folded)
@@ -199,9 +246,12 @@ export function NewsView({
   now,
   teams,
   teamNews = [],
+  fixtureId = null,
 }: {
   load: NewsLoad;
   now?: number | undefined;
+  /** The match, when each of its news has a page to open (FBI_NEWS_FEED). */
+  fixtureId?: string | null;
   /** The two sides with their crests; without them, the names the news carry. */
   teams?: { home: TabTeam; away: TabTeam };
   /** The latest news of each side, shown when the match has none of its own (AP-P11). */
@@ -239,7 +289,8 @@ export function NewsView({
       </Frame>
     );
   }
-  const items = envelope.data.items;
+  // each player once, in the surest version there is of him (UX-509)
+  const items = onePerPlayer(envelope.data.items, (i) => i);
   const search = envelope.data.search;
   const searched = searchLine(search, now);
   if (!items.length && teamNews.some((s) => s.items.length > 0)) {
@@ -269,6 +320,10 @@ export function NewsView({
     return teams?.[side] ?? (team ? { name: team.name } : null);
   };
   const [home, away] = [named("home"), named("away")];
+  const both = [
+    ...(home ? [{ side: "home" as const, team: home }] : []),
+    ...(away ? [{ side: "away" as const, team: away }] : []),
+  ];
   const sides = layout.home.length + layout.away.length > 0;
   // The rumours and the outdated fold away when there is something verified above them, so the page opens on what is confirmed or
   // probable; open when they are all there is (a page of folded groups reads as empty).
@@ -308,12 +363,25 @@ export function NewsView({
       ) : null}
       {sides ? (
         <div className="grid items-start gap-5 md:grid-cols-2 md:gap-4" data-testid="news-sides">
-          {home ? <Side side="home" team={home} items={layout.home} now={now} /> : null}
-          {away ? <Side side="away" team={away} items={layout.away} now={now} /> : null}
+          {home ? (
+            <Side side="home" team={home} items={layout.home} fixtureId={fixtureId} now={now} />
+          ) : null}
+          {away ? (
+            <Side side="away" team={away} items={layout.away} fixtureId={fixtureId} now={now} />
+          ) : null}
         </div>
       ) : null}
-      <Apart group="rumor" items={layout.rumor} folded={folded} now={now} />
-      <Apart group="outdated" items={layout.outdated} folded={folded} now={now} />
+      {(["rumor", "outdated"] as const).map((group) => (
+        <Apart
+          key={group}
+          group={group}
+          items={layout[group]}
+          sides={both}
+          fixtureId={fixtureId}
+          folded={folded}
+          now={now}
+        />
+      ))}
     </Frame>
   );
 }
@@ -368,6 +436,7 @@ export function NewsTab({ ctx }: { ctx: MatchCtx }) {
         load={load}
         teams={{ home: ctx.match.home, away: ctx.match.away }}
         teamNews={teamNews}
+        fixtureId={user?.news_feed === true ? ctx.fixtureId : null}
       />
     </div>
   );

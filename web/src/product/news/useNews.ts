@@ -49,7 +49,8 @@ export function useTeamNews(
         const seen = new Set<string>();
         const items: NewsItem[] = [];
         for (const e of feed?.items ?? []) {
-          if (seen.has(e.item.id)) continue;
+          // the feed gives the news of its matches, the rival's too
+          if (seen.has(e.item.id) || (e.item.team && e.item.team.id !== sides[i]?.id)) continue;
           seen.add(e.item.id);
           items.push(e.item);
           if (items.length >= TEAM_NEWS_LIMIT) break;

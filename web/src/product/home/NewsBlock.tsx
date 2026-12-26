@@ -18,7 +18,7 @@ import type { Envelope } from "@/lib/api/v1/types";
 import type { TodayNews } from "@/lib/api/v1/types_news";
 import { WhyChip } from "@/product/favorites/WhyChip";
 import { StatusChip } from "@/product/news/NewsCard";
-import { headline, homeNews, summary, summaryLang } from "@/product/news/news";
+import { homeNews, summaryLang, told } from "@/product/news/news";
 import { Card, SectionHeader } from "@/product/shared/States";
 import { whole } from "@/product/shared/whole";
 
@@ -74,6 +74,7 @@ export function NewsBlock({
         <ul className="divide-y divide-border/70" data-testid="home-news-list">
           {shown.map(({ entry: { match, item }, own }, i) => {
             const claim = item.claims[0];
+            const { title, body } = told(item);
             return (
               <li
                 key={`${match.fixture_id}-${item.id}`}
@@ -96,16 +97,14 @@ export function NewsBlock({
                       })}
                     </span>
                   </span>
-                  <span className="block text-sm font-semibold leading-snug">
-                    {whole(headline(item))}
-                  </span>
-                  {claim ? (
+                  <span className="block text-sm font-semibold leading-snug">{whole(title)}</span>
+                  {body && claim ? (
                     <span
                       className="block text-caption leading-snug text-muted-foreground"
                       lang={summaryLang(claim)}
                       data-testid="home-news-summary"
                     >
-                      {whole(summary(item, claim))}
+                      {whole(body)}
                     </span>
                   ) : null}
                   {own && match.followed ? (

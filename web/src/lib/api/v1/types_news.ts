@@ -160,10 +160,13 @@ export interface NewsFeed {
   items: TodayNewsItem[];
   /** How many items the filters leave. */
   total: number;
+  /** How many matches those items are of (UX-509). */
+  matches?: number;
   /** How many of each status before the status filter: the figures on the filters. */
   counts: Record<FeedStatus, number>;
+  /** In items or, with `by: "match"`, in matches. */
   next_offset: number | null;
-  /** With `mine`: the matches are the suggested ones for Colombia. */
+  /** With `mine` or by match: the reader chose nothing, so the matches told as theirs are the suggested ones for Colombia. */
   suggested?: boolean;
 }
 
@@ -172,7 +175,11 @@ export interface NewsFeedQuery {
   status?: FeedStatus | null;
   /** A team's id: the items of its matches (AP-P11: the latest news of each side when the match has none of its own). */
   team?: number;
+  /** What `offset` and `limit` count: items or, with «match», matches - each with every item of its own (UX-509). */
+  by?: "item" | "match";
   offset?: number;
+  /** Items of a page: 20 unless said, 50 at most. */
+  limit?: number;
 }
 
 // ── the owner's diagnosis of a match's news (IA-019; SUPER_ADMIN only) ───────────────────────────────────────────────
