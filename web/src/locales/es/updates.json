@@ -1,5 +1,9 @@
 {
   "items": {
+    "parlaysClear": {
+      "title": "Parlays, más claros",
+      "body": "Arma el tuyo tocando las cuotas que te gusten: Mi parlay te dice en palabras cuántos de cada 100 como ese acertarían. Y PrediGol te arma uno cuando hay con qué."
+    },
     "mineClear": {
       "title": "Mis picks, más claro",
       "body": "Arriba, lo que te falta por jugar, con el marcador en vivo. Después, cuántos has ganado en 7 días, en 30 o en total. Al final, lo que ya terminó: cada parlay en una línea y, con un toque, sus selecciones."
@@ -187,7 +191,8 @@
     "competitions": "Ver las competiciones",
     "news": "Ir a Noticias",
     "transparency": "Ir a Transparencia",
-    "odds": "Ver las cuotas"
+    "odds": "Ver las cuotas",
+    "parlays": "Ver los parlays"
   },
   "older": "Ver novedades anteriores"
 }

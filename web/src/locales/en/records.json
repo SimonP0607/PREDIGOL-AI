@@ -78,30 +78,12 @@
     "orderShort": "Sort"
   },
   "parlay": {
-    "pAllLow": "Chance all legs win",
-    "pAllLowHelp": "Product of each selection's cautious probability (the low end of the model's interval): a careful estimate, not a promise.",
-    "builtAt": "Built {when}",
-    "settledAt": "Settled {when}",
-    "legsWon_one": "{count} won",
-    "legsWon_other": "{count} won",
-    "legsLost_one": "{count} lost",
-    "legsLost_other": "{count} lost",
-    "legsPending_one": "{count} pending",
-    "legsPending_other": "{count} pending",
-    "legsVoid_one": "{count} void",
-    "legsVoid_other": "{count} void",
-    "building": {
-      "title": "Looking for the parlay",
-      "body": "Some selections pass the rules, but no combination of {min} or more grows at their cautious probability."
-    },
-    "none": {
-      "title": "No parlay yet",
-      "body": "It is built when at least {min} selections in its window pass all of PrediGol's rules."
-    },
-    "void": {
-      "title": "There was no parlay this day",
-      "body": "No combination met the criteria before the day ended."
-    }
+    "pAllLow": "All of them right",
+    "pAllLowHelp": "Being cautious with our forecast: it is an estimate, not a promise.",
+    "builtAt": "We built it {when}",
+    "settledAt": "It ended {when}",
+    "ends": "ends on {day}",
+    "oneIn": "According to the bookmakers, it happens 1 time in {n}."
   },
   "actions": {
     "save": "Save",
@@ -109,7 +91,7 @@
     "unsave": "Remove from my picks",
     "started": "The match has started",
     "priceAt": "{odds} at {bookmaker}",
-    "quarterLine": "Quarter lines (.25 / .75) cannot go in a parlay"
+    "quarterLine": "Quarter lines, like 2.25 or 2.75, do not go in a parlay"
   },
   "toast": {
     "saved": "Saved to My picks",
@@ -117,7 +99,7 @@
     "added": "Added to your parlay",
     "replaced": "We changed that match's selection: one per match",
     "removedLeg": "Removed from your parlay",
-    "full": "A parlay takes at most {max} selections",
+    "full": "A parlay takes {max} selections at most",
     "parlaySaved": "Parlay saved",
     "parlayRemoved": "Parlay deleted",
     "oddsSaved": "Price saved",
@@ -129,101 +111,87 @@
   },
   "slip": {
     "title": "My parlay",
-    "subtitle": "One selection per match, {min} to {max}.",
+    "subtitle": "From {min} to {max} selections, one per match.",
     "count": "{count} of {max} selections",
     "open_one": "My parlay · {count}",
     "open_other": "My parlay · {count}",
     "empty": "Your parlay is empty",
-    "name": "Name (optional)",
-    "namePlaceholder": "My parlay",
+    "name": "Give it a name (if you like)",
+    "namePlaceholder": "e.g. Sunday’s one",
     "keepOne": "Save to My picks",
     "keepOneHelp": "Two or more selections make a parlay.",
     "save": "Save parlay",
+    "review": "See and save",
     "saving": "Saving…",
     "clear": "Clear",
-    "history": "View history",
+    "history": "My picks",
     "remove": "Remove",
     "removeLeg": "Remove from parlay: {selection} · {match}",
     "openMatch": "Open match",
-    "viewAnalysis": "View analysis",
-    "priceAt": "Odds from {when}",
-    "legProbability": "PrediGol",
-    "legProbabilityHelp": "PrediGol's probability for this selection",
-    "combined": "Combined odds",
-    "noCombined": "No combined odds: a selection has no price",
+    "legGives": "PrediGol gives it {p}",
+    "legNone": "No PrediGol forecast",
+    "total": "Total odds",
+    "noTotal": "The odds of a selection are missing",
     "checking": "Checking…",
-    "needMore_one": "Add at least {count} more selection",
-    "needMore_other": "Add at least {count} more selections",
-    "priceNow": "Current price",
-    "noPrice": "No price",
-    "note": "Each selection's price is the best current price we know; it is saved with the parlay.",
-    "summary": {
-      "title": "Your parlay in numbers",
-      "estimated": "Estimated probability",
-      "estimatedServer": "PrediGol's estimate, adjusted for dependence between selections.",
-      "estimatedMarket": "Uses the market's where PrediGol's is missing, adjusted for dependence between selections.",
-      "estimatedProvisional": "Provisional: product of PrediGol's probabilities, not yet adjusted.",
-      "estimatedIndependent": "Product of PrediGol's probabilities: the selections are independent.",
-      "estimatedWaiting": "Waiting for the dependence adjustment.",
-      "estimatedNone": "No estimate: a selection has no probability.",
-      "fair": "Market probability",
-      "dependency": "Dependence level",
-      "calculating": "calculating…"
+    "needMore_one": "With {count} more selection it is a parlay.",
+    "needMore_other": "With {count} more selections it is a parlay.",
+    "noPrice": "No odds",
+    "note": "Each price is the best we find now, and it is saved with the parlay.",
+    "readAt": "Odds read {when}.",
+    "sum": {
+      "title": "What your parlay adds up to",
+      "all": "All of them right",
+      "ours": "according to PrediGol",
+      "market": "according to the bookmakers",
+      "of100_other": "Of every 100 parlays like this, about {count} would be right.",
+      "rare": "It is almost impossible that all of them are right.",
+      "gain": "In the long run they would win {n} for every 100 staked, if our forecast is good.",
+      "loss": "In the long run they would lose {n} for every 100 staked.",
+      "even": "In the long run they would end where they began.",
+      "mixed": "Where PrediGol has no forecast, we use the bookmakers’.",
+      "none": "We cannot say how likely it is: the forecast of a selection is missing.",
+      "first": "First sum: we refine it in a moment.",
+      "calculating": "calculating…",
+      "of100_one": "Of every 100 parlays like this, 1 would be right.",
+      "of1000_one": "Of every thousand parlays like this, 1 would be right.",
+      "of1000_other": "Of every thousand parlays like this, about {count} would be right."
     },
-    "dependency": {
-      "level": {
-        "low": "Low",
-        "medium": "Medium",
-        "high": "High"
-      },
-      "reason": {
-        "shared_team": "Two selections share a team: their results are linked.",
-        "measured_dependence": "Correlated results: dependence measured within the same competition and day.",
-        "same_competition_day": "Some selections are from the same competition and day."
-      },
-      "pending": "Checking whether the selections depend on each other…"
+    "together": {
+      "low": "The selections do not depend on each other.",
+      "sharedTeam": "Selections {legs} share a team: what happens in one weighs on the other.",
+      "sameDay": "Selections {legs} are of the same competition and day, and those results tend to go together.",
+      "team": "Two of them share a team: what happens in one weighs on the other.",
+      "some": "There are selections that may depend on each other.",
+      "pending": "Checking whether some depend on others…"
     },
     "risk": {
-      "moderate": "Moderate",
-      "high": "High",
-      "very_high": "Very high"
+      "moderate": "Moderate risk",
+      "high": "High risk",
+      "very_high": "Very high risk"
     },
     "guide": {
-      "how": "Tap “Add to my parlay +” on a selection in:",
-      "picks": "PrediGol's picks",
-      "odds": "The best odds for each market",
-      "match": "A match's analysis",
-      "parlays": "PrediGol's parlays",
-      "rules": "Rules",
-      "ruleCount": "{min} to {max} selections, one per match.",
-      "ruleReplace": "Adding another selection from the same match replaces the previous one.",
-      "ruleKickoff": "Nothing after kick-off."
+      "how": "Tap the odds you like and they come together here.",
+      "odds": "The best odds of each match",
+      "match": "Open one and choose in “Markets”",
+      "picks": "What PrediGol recommends today",
+      "rules": "You can add from {min} to {max} selections, one per match. If you choose another one of the same match, it replaces the first. It can be saved until the first one begins."
     },
     "error": {
-      "leg_count": "A parlay needs between {min} and {max} selections.",
-      "invalid_selection": "Selection {leg}: not a selection we settle.",
-      "quarter_line": "Selection {leg}: quarter lines (.25 / .75) are not allowed in a parlay.",
-      "outlier_price": "Selection {leg}: its best price is unusual (far above the market) and is not allowed in a parlay.",
-      "unknown_fixture": "Selection {leg}: that match does not exist.",
-      "started": "Selection {leg}: the match has started.",
-      "same_fixture": "Selections {with} and {leg}: they are the same match."
+      "leg_count": "A parlay takes from {min} to {max} selections.",
+      "invalid_selection": "Selection {leg}: we cannot check its result yet, so it does not go in a parlay.",
+      "quarter_line": "Selection {leg}: quarter lines, like 2.25 or 2.75, do not go in a parlay.",
+      "outlier_price": "Selection {leg}: its odds are far above the other bookmakers’ and may be a mistake. It does not go in a parlay.",
+      "unknown_fixture": "Selection {leg}: that match is no longer there.",
+      "started": "Selection {leg}: its match has already begun.",
+      "same_fixture": "Selections {with} and {leg}: they are of the same match, and only one goes."
     },
     "warning": {
-      "shared_team": "Selections {with} and {leg} share a team: their results are related.",
-      "no_price": "Selection {leg}: we have no current price.",
-      "same_competition_day": "Selections {legs}: same competition and day; the measured dependence is not significant.",
-      "same_competition_day_measured": "Selections {legs}: same competition and day; their results are correlated (ρ {rho}).",
-      "very_unlikely": "All of them winning is very unlikely ({probability})."
-    },
-    "measures": {
-      "ev": "Expected value",
-      "risk": "Risk",
-      "independent": "No selections depend on each other.",
-      "dependent": "Some selections may depend on each other."
+      "no_price": "Selection {leg}: we do not have its odds now."
     },
     "undo": "Undo",
     "undoRemoved": "Selection removed.",
-    "undoCleared": "Your parlay is empty."
+    "undoCleared": "Your parlay is empty.",
+    "begun": "It has begun"
   },
   "mine": {
     "title": "My picks",

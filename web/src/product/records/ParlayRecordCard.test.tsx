@@ -1,10 +1,7 @@
 /// <reference types="bun" />
 /**
- * The compact parlay card of Inicio, one row per leg (UX-100). While a leg's match is in play its row carries a chip
- * («En juego · 4' · 0–0») that is wider than what a phone leaves next to the leg's text: in a row that could not wrap it
- * squeezed the text to a few letters per line and a leg grew to ~450-590 px. The row now wraps - the price and the state go
- * under the text, to the right, when they do not fit - and a leg without a chip keeps its row as it was.
- * Without a browser the layout is pinned by its classes; the widths were measured in a browser (see the PR).
+ * The card of a parlay PrediGol recorded (sheet L01; UX-513): how it is going and its total odds first, each selection in view with its match
+ * and why it is there, and how likely it is that all of them are right. Its rows read as the reader's own in Mis picks.
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ReactNode } from "react";
@@ -119,7 +116,7 @@ const LIVE = (): MatchRef =>
     live_away: 0,
   });
 
-const SETTLING = (): MatchRef =>
+const OVER = (): MatchRef =>
   match({
     kickoff_at: new Date(Date.now() - 115 * MINUTE).toISOString(),
     status_group: "finished",
@@ -129,131 +126,83 @@ const SETTLING = (): MatchRef =>
     score_away: 0,
   });
 
-async function render(legs: ParlayRecordLeg[]): Promise<string[]> {
-  const out = await html(<ParlayRecordCard kind="daily" parlay={parlay(legs)} variant="compact" />);
-  return out.match(/<li\b[^>]*data-testid="parlay-leg"[\s\S]*?<\/li>/g) ?? [];
-}
+const row = (markup: string, n: number): string =>
+  markup.match(/<li\b[^>]*data-testid="parlay-leg"[\s\S]*?<\/li>/g)?.[n] ?? "";
 
-function tag(markup: string, testid: string): string {
-  const found = markup.match(new RegExp(`<[a-z]+\\b[^>]*${testid}[^>]*>`));
-  if (!found) throw new Error(`no ${testid} in the leg`);
-  return found[0];
-}
+const card = (p: ParlayRecord, kind: "daily" | "multiday" = "daily") =>
+  html(<ParlayRecordCard kind={kind} parlay={p} />);
 
-describe("compact parlay legs, UX-100", () => {
-  test("a leg in play says so with its minute and score, and its row can wrap", async () => {
-    const [row] = await render([leg(1, "PENDING", LIVE()), leg(2, "PENDING", match({}))]);
-    expect(row).toBeDefined();
-    expect(text(row!)).toContain("En juego · 4' · 0–0");
-    // The row wraps; the text is given a basis so that it, not the chip, is what ends up on the first line.
-    expect(row!.match(/<li\b[^>]*>/)![0]).toContain("flex-wrap");
-    expect(row!.match(/<a\b[^>]*>/)![0]).toContain("basis-48");
-  });
-
-  test("the state sits to the left of the price, in a group that goes to the right of the row", async () => {
-    const [row] = await render([leg(1, "PENDING", LIVE()), leg(2, "PENDING", match({}))]);
-    const column = row!.match(/<div class="[^"]*ml-auto[^"]*"/)?.[0] ?? "";
-    expect(column).toContain("shrink-0");
-    expect(column).toContain("items-center");
-    expect(tag(row!, "match-state")).toContain('data-phase="live"');
-  });
-
-  test("a finished leg that is still settling and a settled one use the same row", async () => {
-    const rows = await render([
-      leg(1, "PENDING", SETTLING()),
-      leg(2, "WIN", SETTLING()),
-      leg(3, "PENDING", match({})),
-    ]);
-    expect(rows).toHaveLength(3);
-    expect(text(rows[0]!)).toContain("Terminado · por confirmar");
-    expect(tag(rows[1]!, "result-badge")).toContain('data-status="WIN"');
-    for (const row of rows) {
-      expect(row.match(/<li\b[^>]*>/)![0]).toContain("flex-wrap");
-    }
-  });
-
-  test("a leg that has not started shows no chip: only its price", async () => {
-    const [row] = await render([leg(1, "PENDING", match({})), leg(2, "PENDING", match({}))]);
-    expect(row).not.toContain("match-state");
-    expect(row).not.toContain("result-badge");
-    expect(row).toContain("selectable-price");
-  });
-});
-
-describe("the three totals go by the card's width, AP-K02", () => {
-  test("combined odds, probability and result sit three across from 26 rem of card, one under the other below", async () => {
-    const markup = await html(
-      <ParlayRecordCard
-        kind="daily"
-        parlay={parlay([leg(1, "PENDING", match({})), leg(2, "PENDING", match({}))])}
-      />,
-    );
-    const dl = markup.match(/<dl class="([^"]*)"/)?.[1] ?? "";
-    expect(dl).toContain("grid-cols-1");
-    expect(dl).toContain("@[26rem]:grid-cols-3");
-    // by the screen it used to be: a 380 px phone crowded the combined odds against the next figure
-    expect(dl).not.toContain("sm:grid-cols-3");
-  });
-});
-
-describe("the Parlays page: the day's selections in view, then the price (sheet L01)", () => {
+describe("the card of PrediGol's parlay", () => {
   const two = () => [leg(1, "PENDING", match({})), leg(2, "PENDING", match({}))];
 
-  test("the selections come first and the price, the probability and the result after them", async () => {
-    const markup = await html(<ParlayRecordCard kind="daily" parlay={parlay(two())} />);
-    expect(markup.indexOf('data-testid="parlay-legs"')).toBeGreaterThan(-1);
-    expect(markup.indexOf('data-testid="parlay-legs"')).toBeLessThan(
-      markup.indexOf('data-testid="parlay-summary"'),
-    );
-    expect(markup).toContain('data-testid="parlay-combined-odds"');
+  test("its name, how many selections and the total odds come before the selections; the chance of all of them, after", async () => {
+    const markup = await card(parlay(two()));
+    const at = (id: string) => markup.indexOf(`data-testid="${id}"`);
+    expect(at("parlay-combined-odds")).toBeGreaterThan(-1);
+    expect(at("parlay-combined-odds")).toBeLessThan(at("parlay-legs"));
+    expect(at("parlay-legs")).toBeLessThan(at("parlay-all"));
+    const said = text(markup);
+    expect(said).toContain("Parlay del día 2 selecciones");
+    expect(said).toContain("5,20 Cuota total");
+    expect(said).toContain("Que acierten todas 18 %");
+    // the figures of a statistics book stay out of it
+    expect(said).not.toMatch(/VE|valor esperado|combinada|estimada/);
+  });
+
+  test("the selections are never folded: only why each one is there is one tap away", async () => {
+    const markup = await card(parlay(two()));
     expect(markup.match(/data-testid="parlay-leg"/g)).toHaveLength(2);
-    // lámina L01: the selections are never folded; only each one's «Por qué está» is one tap away
     expect(markup.match(/<details/g)).toHaveLength(2);
+    expect(markup.match(/data-testid="leg-why"/g)).toHaveLength(2);
+    // before its match the odds are chosen as in Cuotas, and the row says when it starts
+    expect(row(markup, 0)).toContain("selectable-price");
+    expect(text(row(markup, 0))).toMatch(/\d{1,2}:\d{2}/);
+    expect(row(markup, 0)).toContain('href="/matches/');
   });
 
-  test("a long name keeps its room, and the hour goes with its clock, with no dot left alone (UX-477)", async () => {
-    const markup = await html(<ParlayRecordCard kind="daily" parlay={parlay(two())} />);
-    const row = markup.match(/<li\b[^>]*data-testid="parlay-leg"[\s\S]*?<\/li>/)?.[0] ?? "";
-    // the selection's column is never narrower than «Mönchengladbach»: the price goes under it instead
-    expect(row.match(/<a\b[^>]*>/)![0]).toContain("min-w-[min(100%,8.875rem)]");
-    expect(row).toContain("flex-wrap");
-    expect(text(row)).not.toMatch(/·\s*(Hoy|Mañana|\d{1,2}:\d{2})/);
+  test("a selection in play says its score and its minute; its odds are no longer to be chosen", async () => {
+    const markup = await card(parlay([leg(1, "PENDING", LIVE()), leg(2, "PENDING", match({}))]));
+    const said = text(row(markup, 0));
+    expect(said).toContain("Nacional 0–0 Millonarios");
+    expect(said).toContain("4'");
+    expect(row(markup, 0)).not.toContain("selectable-price");
   });
 
-  test("once it ended the selections stay in view, each with how it ended; the result is in the summary", async () => {
-    const ended = {
-      ...parlay([leg(1, "WIN", match({})), leg(2, "LOSS", match({}))]),
+  test("once it ended each selection says how it ended, and the card what it left", async () => {
+    const markup = await card({
+      ...parlay([leg(1, "WIN", OVER()), leg(2, "LOSS", OVER())]),
       status: "LOST" as const,
-    };
-    const markup = await html(<ParlayRecordCard kind="daily" parlay={ended} />);
-    expect(markup.match(/<details/g)).toHaveLength(2);
-    expect(markup.match(/data-testid="parlay-leg"/g)).toHaveLength(2);
-    expect(markup).toContain('data-testid="parlay-summary"');
+      profit_units: "-1.00",
+      settled_at: new Date(Date.now() - 60 * MINUTE).toISOString(),
+    });
+    expect(markup.match(/data-testid="parlay-leg-mark"/g)).toHaveLength(2);
+    const said = text(markup);
+    expect(said).toContain("1 de 2 acertadas");
+    expect(said).toContain("Perdido");
+    expect(said).toMatch(/[−-]1,00/);
+    // how it ended is what its match opens on
+    expect(row(markup, 0)).toContain("#postmatch");
   });
 
-  test("a multi-day parlay has one disclosure per day, open", async () => {
+  test("one over several days goes by days, every selection in view", async () => {
     const day = (d: number) =>
       match({ kickoff_at: new Date(Date.UTC(2026, 10, d, 20, 0, 0)).toISOString() });
-    const multi = {
-      ...parlay([
-        leg(1, "PENDING", day(27)),
-        leg(2, "PENDING", day(28)),
-        leg(3, "PENDING", day(28)),
-      ]),
-      kind: "multiday" as const,
-    };
-    const markup = await html(<ParlayRecordCard kind="multiday" parlay={multi} />);
-    expect(markup.match(/<details\b[^>]*data-testid="parlay-day"[^>]*>/g)).toHaveLength(2);
-    expect(markup.match(/<details\b[^>]*\bopen\b[^>]*data-testid="parlay-day"/g)).toHaveLength(2);
-  });
-
-  test("Inicio's compact card keeps its order: legs, then the summary", async () => {
-    const markup = await html(
-      <ParlayRecordCard kind="daily" parlay={parlay(two())} variant="compact" />,
+    const markup = await card(
+      {
+        ...parlay([
+          leg(1, "PENDING", day(27)),
+          leg(2, "PENDING", day(28)),
+          leg(3, "PENDING", day(28)),
+        ]),
+        kind: "multiday" as const,
+      },
+      "multiday",
     );
-    expect(markup).not.toContain("<details");
-    expect(markup.indexOf('data-testid="parlay-leg"')).toBeLessThan(
-      markup.indexOf('data-testid="parlay-summary"'),
-    );
+    expect(markup.match(/data-testid="parlay-day"/g)).toHaveLength(2);
+    expect(markup.match(/data-testid="parlay-leg"/g)).toHaveLength(3);
+    expect(markup).not.toMatch(/<details\b[^>]*data-testid="parlay-day"/);
+    // nothing of it is decided yet: from when to when is in its header, and there is no «0 de 3»
+    expect(text(markup)).toContain("3 selecciones · vie, 27 nov – sáb, 28 nov");
+    expect(markup).not.toContain('data-testid="parlay-progress"');
   });
 });

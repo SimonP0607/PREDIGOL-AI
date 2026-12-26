@@ -250,18 +250,8 @@ function Ours({ groups, all }: { groups: History["groups"]; all: boolean }) {
   );
 }
 
-export function HowYouDoView({
-  history,
-  period,
-  only,
-}: {
-  history: History;
-  period: Period;
-  only?: "parlays" | undefined;
-}) {
-  const mine = KINDS.filter((k) => !only || k === only).filter(
-    (k) => over(history.groups[`my_${k}`]) > 0,
-  );
+export function HowYouDoView({ history, period }: { history: History; period: Period }) {
+  const mine = KINDS.filter((k) => over(history.groups[`my_${k}`]) > 0);
   return (
     <div className="space-y-4">
       {mine.map((k) => (
@@ -287,12 +277,12 @@ export function HowYouDoView({
           {t("records.mine.how.noMoney")}
         </p>
       )}
-      {only ? null : <Ours groups={history.groups} all={period === "all"} />}
+      <Ours groups={history.groups} all={period === "all"} />
     </div>
   );
 }
 
-export function HowYouDo({ only }: { only?: "parlays" | undefined }) {
+export function HowYouDo() {
   const preview = usePreviewParam();
   const [period, setPeriod] = useState<Period>("30d");
   const q = useQuery(live.history(period, preview));
@@ -322,7 +312,7 @@ export function HowYouDo({ only }: { only?: "parlays" | undefined }) {
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : history ? (
           <div className={cn("transition-opacity", q.isFetching && "opacity-80")}>
-            <HowYouDoView history={history} period={period} only={only} />
+            <HowYouDoView history={history} period={period} />
           </div>
         ) : (
           <LoadingBlock className="h-40" />

@@ -4,11 +4,10 @@
   "picks": {
     "allTile": "Ver todos los picks"
   },
-  "parlaysNone": "Hoy todavía no hay parlays de PrediGol: solo se arman con selecciones que pasan todas sus reglas, y nunca los rellenamos.",
+  "parlaysNone": "Hoy PrediGol no tiene parlay: se arma con los picks del día, y no hay con qué.",
   "parlaysLink": "Ver parlays",
   "parlays": {
-    "seeDetail": "Ver detalle",
-    "versus": "{home} contra {away}"
+    "seeDetail": "Ver detalle"
   },
   "live": {
     "title": "En vivo ahora"

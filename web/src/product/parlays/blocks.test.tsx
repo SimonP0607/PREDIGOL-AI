@@ -1,0 +1,309 @@
+/// <reference types="bun" />
+/**
+ * The blocks of the Parlays page (UX-513): PrediGol's own - one card, or a line that says why there is none -, and one's own: where to begin,
+ * what is already in Mi parlay and the ones still to play.
+ */
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import type {
+  DailyBoard,
+  MatchRef,
+  ParlayRecord,
+  ParlayRecordLeg,
+  UserParlay,
+} from "@/lib/api/v1/types_records";
+import { setLocale } from "@/lib/i18n";
+import { setTimeZone } from "@/lib/time";
+import type { SlipLeg } from "@/product/records/model";
+import { SlipContext } from "@/product/records/slipContext";
+import { availableText } from "./BuilderSheet";
+import { windowText } from "./Builder";
+import { builtKinds, OursView } from "./OursBlock";
+import { MineView, OwnCard } from "./OwnBlock";
+import { OneIn } from "./OneIn";
+import { EntriesView } from "./ParlaysHistoryPage";
+
+setLocale("es");
+beforeEach(() => setTimeZone("America/Bogota"));
+afterEach(() => setTimeZone("UTC"));
+
+async function html(
+  node: ReactNode,
+  legs: SlipLeg[] = [],
+  qc = new QueryClient(),
+): Promise<string> {
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => (
+        <QueryClientProvider client={qc}>
+          <SlipContext.Provider
+            value={{
+              legs,
+              has: () => false,
+              toggle: () => undefined,
+              remove: () => undefined,
+              clear: () => undefined,
+              load: () => undefined,
+              undo: null,
+              restore: () => undefined,
+              open: false,
+              setOpen: () => undefined,
+              panel: null,
+              registerPanel: () => () => undefined,
+            }}
+          >
+            {node}
+          </SlipContext.Provider>
+        </QueryClientProvider>
+      ),
+    }),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
+  await router.load();
+  return renderToStaticMarkup(<RouterProvider router={router} />);
+}
+
+const text = (m: string) =>
+  m
+    .replace(/<[^>]+>/g, " ")
+    .replace(/[\u00a0\u202f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const HOUR = 60 * 60_000;
+
+function match(id: number, hours: number): MatchRef {
+  return {
+    fixture_id: id,
+    kickoff_at: new Date(Date.now() + hours * HOUR).toISOString(),
+    status_group: "scheduled",
+    status_short: "NS",
+    phase: "scheduled",
+    competition: { id: 1, name: "Liga", country: "Chile", logo_url: null, flag_url: null },
+    home: { id: id * 10, name: `Local ${id}`, logo_url: null },
+    away: { id: id * 10 + 1, name: `Visita ${id}`, logo_url: null },
+    score_home: null,
+    score_away: null,
+  };
+}
+
+const leg = (n: number, status: ParlayRecordLeg["status"] = "PENDING"): ParlayRecordLeg => ({
+  leg_no: n,
+  pick_id: 9000 + n,
+  match: match(n, n),
+  market_key: "OU",
+  selection: "Over",
+  line: "2.5",
+  odds: "1.92",
+  bookmaker: "Casa Uno",
+  p_model: "0.58",
+  p_low: "0.52",
+  p_market: "0.5",
+  ev: "0.1",
+  status,
+  why: null,
+});
+
+const parlay = (kind: ParlayRecord["kind"], over: Partial<ParlayRecord> = {}): ParlayRecord => ({
+  id: kind === "daily" ? 1 : 2,
+  kind,
+  day: "2026-10-12",
+  source: "qualified",
+  rule_version: "parlay-v1",
+  status: "READY",
+  min_legs: 2,
+  max_legs: 5,
+  window_from: "2026-10-12T05:00:00Z",
+  window_to: "2026-10-13T05:00:00Z",
+  combined_odds: "3.69",
+  p_all_low: "0.27",
+  expected_log_growth: null,
+  ready_at: null,
+  settled_at: null,
+  profit_units: null,
+  legs: [leg(1), leg(2)],
+  ...over,
+});
+
+const board = (over: Partial<DailyBoard> = {}): DailyBoard =>
+  ({
+    day: "2026-10-12",
+    evaluation_mode: false,
+    set: null,
+    daily_parlay: null,
+    multiday_parlay: null,
+    reason: null,
+    previous_day_open: false,
+    ...over,
+  }) as unknown as DailyBoard;
+
+describe("«Los de PrediGol»", () => {
+  test("both: a switch, and one card at a time", async () => {
+    const both = board({ daily_parlay: parlay("daily"), multiday_parlay: parlay("multiday") });
+    expect(builtKinds(both)).toEqual(["daily", "multiday"]);
+    const out = await html(<OursView board={both} />);
+    expect(out).toContain('data-testid="parlay-kind"');
+    expect(out).toContain('data-testid="parlay-record-daily"');
+    expect(out).not.toContain('data-testid="parlay-record-multiday"');
+  });
+
+  test("one alone: its card, no switch, and a line for the other", async () => {
+    const out = await html(<OursView board={board({ multiday_parlay: parlay("multiday") })} />);
+    expect(out).not.toContain('data-testid="parlay-kind"');
+    expect(out).toContain('data-testid="parlay-record-multiday"');
+    expect(text(out)).toContain("Del día, por ahora no hay.");
+  });
+
+  test("none: why, in a line, and never an empty card for each", async () => {
+    const out = await html(<OursView board={board()} />);
+    expect(text(out)).toBe(
+      "Hoy PrediGol no tiene parlay Se arma con los picks del día, y hoy no hay ninguno. Ver por qué",
+    );
+    expect(out).toContain('href="/picks"');
+    // picks there are, but none that go together: no door to a reason that is another
+    const some = await html(
+      <OursView board={board({ set: { items: [{}] } as unknown as DailyBoard["set"] })} />,
+    );
+    expect(text(some)).toBe(
+      "Hoy PrediGol no tiene parlay Se arma con dos picks o más que se puedan combinar, y hoy no los hay.",
+    );
+    const building = await html(
+      <OursView
+        board={board({ daily_parlay: parlay("daily", { status: "BUILDING", legs: [] }) })}
+      />,
+    );
+    expect(text(building)).toContain("Lo estamos armando");
+  });
+});
+
+describe("how often all of them are right, by the bookmakers", () => {
+  const why = (over: object) => {
+    const qc = new QueryClient();
+    const data = {
+      version: "parlay-why-v2",
+      kind: "daily",
+      status: "ok",
+      legs: [],
+      one_in: 5,
+      ...over,
+    };
+    qc.setQueryData(["v1", "parlay-why", "daily"], { status: "ok", data, reason: null, meta: {} });
+    return qc;
+  };
+  test("one line, and none without a figure or a parlay", async () => {
+    expect(text(await html(<OneIn kind="daily" />, [], why({})))).toBe(
+      "Según las casas, pasa 1 de cada 5 veces.",
+    );
+    expect(await html(<OneIn kind="daily" />, [], why({ one_in: null }))).toBe("");
+    expect(await html(<OneIn kind="daily" />, [], why({ status: "no_valid_parlay" }))).toBe("");
+    expect(await html(<OneIn kind="daily" />)).toBe("");
+  });
+});
+
+describe("«Arma el tuyo»", () => {
+  test("with nothing in Mi parlay it says how, and leads to the odds and the matches", async () => {
+    const out = await html(<OwnCard />);
+    expect(text(out)).toContain("Toca las cuotas que te gusten");
+    expect(out).toContain('href="/odds"');
+    expect(out).toContain('href="/matches"');
+    // what a parlay risks is in view, never folded
+    expect(out).toContain('data-testid="parlays-risk"');
+    // a button that opened an empty sheet is not offered
+    expect(out).not.toContain('data-testid="parlays-build-own"');
+  });
+
+  test("with selections in Mi parlay it says how many and what they pay together, and opens it", async () => {
+    const pick = (id: number, odds: string) =>
+      ({
+        key: String(id),
+        fixture_id: id,
+        market_key: "1X2",
+        selection: "Home",
+        line: "0",
+        odds,
+        home: "Nacional",
+        away: "Millonarios",
+        kickoff_at: "2032-10-15T20:00:00Z",
+      }) as SlipLeg;
+    const one = text(await html(<OwnCard />, [pick(1, "2.00")]));
+    expect(one).toContain("Ya tienes 1 selección en Mi parlay. Con una más, ya es un parlay.");
+    const out = await html(<OwnCard />, [pick(1, "2.00"), pick(2, "1.85")]);
+    expect(text(out)).toContain("Ya tienes 2 selecciones en Mi parlay.");
+    expect(text(out)).toContain("3,70 Cuota total");
+    expect(text(out)).not.toContain("Con una más");
+    expect(out).toContain('data-testid="parlays-build-own"');
+  });
+
+  test("the reader's still to play: the soonest first, three at most, each a way to Mis picks; none, nothing", async () => {
+    const mine = (id: number, hours: number) =>
+      ({
+        id,
+        name: `Mío ${id}`,
+        status: "READY",
+        combined_odds: "4.10",
+        legs: [
+          { leg_no: 1, status: "PENDING", match: match(id, hours) },
+          { leg_no: 2, status: "PENDING", match: match(id + 50, hours + 2) },
+        ],
+      }) as unknown as UserParlay;
+    expect(await html(<MineView parlays={[]} />)).toBe("");
+    const out = await html(
+      <MineView parlays={[mine(1, 40), mine(2, 3), mine(3, 20), mine(4, 90)]} />,
+    );
+    expect(out.match(/data-testid="parlays-mine-row"/g)).toHaveLength(3);
+    const said = text(out);
+    expect(said.indexOf("Mío 2")).toBeLessThan(said.indexOf("Mío 3"));
+    expect(said.indexOf("Mío 3")).toBeLessThan(said.indexOf("Mío 1"));
+    expect(said).not.toContain("Mío 4");
+    expect(said).toContain("4,10");
+  });
+});
+
+describe("«Que lo arme PrediGol»", () => {
+  test("how many selections there are now, and a window in hours or in days", () => {
+    expect(availableText({ combinable: 12, matches: 9 })).toBe(
+      "Ahora hay 12 selecciones para combinar, en 9 partidos.",
+    );
+    expect(windowText(6)).toBe("6 h");
+    expect(windowText(24)).toBe("24 h");
+    expect(windowText(72)).toBe("3 días");
+  });
+});
+
+describe("PrediGol's earlier parlays (L05)", () => {
+  test("by day, a line each, with how it ended; its selections one tap away", async () => {
+    const won = parlay("daily", {
+      status: "WON",
+      profit_units: "2.69",
+      legs: [leg(1, "WIN"), leg(2, "WIN")],
+    });
+    const out = await html(
+      <EntriesView
+        entries={[
+          { day: "2026-10-12", kind: "daily", parlay: won, evaluation: false },
+          { day: "2026-10-11", kind: "multiday", parlay: parlay("multiday"), evaluation: false },
+        ]}
+      />,
+    );
+    const said = text(out);
+    expect(said).toContain("1 de 1 ganado · 1 por terminar");
+    expect(out.match(/data-testid="parlays-history-day"/g)).toHaveLength(2);
+    expect(said).toContain("Ganado · Acertó 2 de 2");
+    expect(said).toMatch(/\+2,69/);
+    expect(out.match(/<details/g)).toHaveLength(2);
+  });
+
+  test("none in those days: it says when PrediGol builds one", async () => {
+    const said = text(await html(<EntriesView entries={[]} />));
+    expect(said).toContain("PrediGol no armó parlays en estos días");
+    expect(said).toContain("Solo arma uno cuando hay picks que se puedan combinar.");
+  });
+});

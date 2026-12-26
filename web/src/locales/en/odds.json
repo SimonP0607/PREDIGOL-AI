@@ -117,10 +117,6 @@
       "stale": "Delayed price",
       "btts": "BTTS: both teams score"
     },
-    "slipEmpty": "Tap a price to start your parlay. One selection per match.",
-    "combined": "Combined odds",
-    "estimated": "Estimated probability",
-    "save": "Save parlay",
     "sheet": {
       "open": "Markets and movement",
       "selection": "Selection",

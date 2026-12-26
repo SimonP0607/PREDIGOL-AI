@@ -132,16 +132,16 @@
   },
   "parlays": {
     "official": {
-      "title": "PrediGol's parlays",
-      "body": "The daily and the multi-day parlay only hold selections that pass every rule, and are never padded."
+      "title": "PrediGol's own",
+      "body": "The one of the day and the one over several days are built from picks only. With nothing to build from, there is no parlay."
     },
     "builder": {
-      "title": "Automatic builder",
-      "body": "Tell it what you want and PrediGol builds it with its rules, or says there is none worth making."
+      "title": "Let PrediGol build it",
+      "body": "You say how many selections and for when, and PrediGol picks them. If none is worth it, it tells you."
     },
     "own": {
       "title": "Build your own",
-      "body": "Add selections from Picks, Odds or a match. Odds multiply: one selection failing is enough to lose it."
+      "body": "Tap the odds you like and they come together in My parlay, with the total odds and how likely it is that all of them win."
     }
   },
   "odds": {

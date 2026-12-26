@@ -132,16 +132,16 @@
   },
   "parlays": {
     "official": {
-      "title": "Parlays de PrediGol",
-      "body": "El del día y el multi-día solo llevan selecciones que pasan todas las reglas, y nunca se rellenan."
+      "title": "Los de PrediGol",
+      "body": "El del día y el de varios días se arman solo con picks. Si no hay con qué, no hay parlay."
     },
     "builder": {
-      "title": "Armador automático",
-      "body": "Dices qué buscas y PrediGol lo arma con sus reglas, o te dice que no hay uno que valga la pena."
+      "title": "Que lo arme PrediGol",
+      "body": "Dices cuántas selecciones y para cuándo, y PrediGol las elige. Si no sale uno que valga la pena, te lo dice."
     },
     "own": {
       "title": "Arma el tuyo",
-      "body": "Agrega selecciones desde Picks, Cuotas o un partido. Las cuotas se multiplican: basta una que falle para perderlo."
+      "body": "Toca las cuotas que te gusten y se juntan en Mi parlay, con la cuota total y qué tan probable es que acierten todas."
     }
   },
   "odds": {

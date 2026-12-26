@@ -1,5 +1,5 @@
 /**
- * «Añadir a Mi parlay» under a parlay PrediGol recorded (plan AP-L03): the legs that are still to be played go into the
+ * «Agregar a Mi parlay» under a parlay PrediGol recorded (plan AP-L03): the legs that are still to be played go into the
  * reader's slip beside what is already there, and the slip opens. It says what it left out and why. Shown only while at
  * least one leg can still be added. Mi parlay is called as it is: its own context, no second slip.
  */
@@ -11,14 +11,7 @@ import { track } from "@/lib/track";
 import { useSlip } from "@/product/records/slipContext";
 import { addable, mergeParlay } from "./addToSlip";
 
-export function AddToSlipButton({
-  parlay,
-  bare = false,
-}: {
-  parlay: ParlayRecord | null;
-  /** Only the button, to sit beside another one (the page puts «Copiar» next to it). */
-  bare?: boolean;
-}) {
+export function AddToSlipButton({ parlay }: { parlay: ParlayRecord | null }) {
   const slip = useSlip();
   if (!parlay || parlay.legs.length === 0) return null;
   if (addable(slip.legs, parlay.legs) === 0) return null;
@@ -35,7 +28,7 @@ export function AddToSlipButton({
         : t("parlays.addToSlip.added", { count: merge.added }),
     );
   };
-  const button = (
+  return (
     <button
       type="button"
       onClick={add}
@@ -46,6 +39,4 @@ export function AddToSlipButton({
       {t("parlays.addToSlip.button")}
     </button>
   );
-  if (bare) return button;
-  return <div className="border-t border-gold/20 px-4 py-3 sm:px-5">{button}</div>;
 }

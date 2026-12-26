@@ -104,21 +104,10 @@ test("navigation is the product's five destinations, in the account's language",
   await expect(page.getByTestId("go-admin")).toHaveCount(0);
 });
 
-/** A recorded parlay on screen says what the record says: legs, still being built, or none. */
-async function expectParlay(
-  card: ReturnType<Page["getByTestId"]>,
-  record: ParlayRecordBody | null,
-) {
-  if (record === null) {
-    await expect(card.getByTestId("parlay-none")).toBeVisible();
-  } else if (record.legs.length === 0) {
-    await expect(
-      card.getByTestId(record.status === "BUILDING" ? "parlay-building" : "parlay-void"),
-    ).toBeVisible();
-  } else {
-    await expect(card.getByTestId("parlay-leg")).toHaveCount(record.legs.length);
-    await expect(card.getByTestId("parlay-status")).toHaveAttribute("data-status", record.status);
-  }
+/** A recorded parlay on screen says what the record says: its selections and how it is going. */
+async function expectParlay(card: ReturnType<Page["getByTestId"]>, record: ParlayRecordBody) {
+  await expect(card.getByTestId("parlay-leg")).toHaveCount(record.legs.length);
+  await expect(card.getByTestId("parlay-status")).toHaveAttribute("data-status", record.status);
 }
 
 interface TodayBody {
@@ -327,7 +316,7 @@ test("Picks: the day's recorded picks (kept after kick-off) and the qualified li
   }
 });
 
-test("Parlays: both recorded parlays, built or honestly absent, and how they are chosen", async ({
+test("Parlays: PrediGol's own as recorded, or why there is none; one's own, the builder and how they are chosen", async ({
   page,
 }) => {
   const w = watch(page);
@@ -335,13 +324,46 @@ test("Parlays: both recorded parlays, built or honestly absent, and how they are
   const { body } = await getJson<{ data: BoardBody }>(page.request, "/api/v1/daily");
   await open(page, w, "/parlays");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.nav.parlays);
-  await expectParlay(page.getByTestId("parlay-record-daily"), body.data.daily_parlay);
-  // one parlay at a time at every width (lámina L01): the switch brings the other
-  await page.getByTestId("parlay-kind-multiday").click();
-  await expectParlay(page.getByTestId("parlay-record-multiday"), body.data.multiday_parlay);
+  const built = (["daily", "multiday"] as const).flatMap((kind) => {
+    const record = kind === "daily" ? body.data.daily_parlay : body.data.multiday_parlay;
+    return record && record.legs.length > 0 ? [{ kind, record }] : [];
+  });
+  // the switch is there only while both are (UX-513): one alone is shown as it is, and with none a line says why
+  await expect(page.getByTestId("parlay-kind")).toHaveCount(built.length > 1 ? 1 : 0);
+  for (const { kind, record } of built) {
+    if (built.length > 1) await page.getByTestId(`parlay-kind-${kind}`).click();
+    await expectParlay(page.getByTestId(`parlay-record-${kind}`), record);
+  }
+  if (built.length === 0)
+    await expect(
+      page.getByTestId("parlays-cards").getByTestId(/^parlay-(none|building)$/),
+    ).toBeVisible();
+  // one's own is always there, with what a parlay risks in view
+  await expect(page.getByTestId("parlays-arma")).toBeVisible();
+  await expect(page.getByTestId("parlays-risk")).toBeVisible();
+  // the builder opens when there is something to build with; when there is not, it says so and opens nothing
+  const door = page.getByTestId(/^parlay-builder-(open|none)$/);
+  await expect(page.getByTestId("builder-available")).toBeVisible();
+  if ((await door.getAttribute("data-testid")) === "parlay-builder-open") {
+    await door.click();
+    const sheet = page.getByTestId("parlay-builder-sheet");
+    await sheet.getByTestId("builder-build").click();
+    await expect(sheet.getByTestId("builder-result")).toBeVisible();
+    await assertClean(page, w);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+  } else {
+    note(test.info(), `nothing to build with: ${await door.getAttribute("data-reason")}`);
+  }
   await page.getByTestId("parlays-how").locator("summary").click();
-  await expect(page.getByText(t.parlays.how.noPadding.title)).toBeVisible();
-  await expect(page.getByText(t.parlays.how.choice.title)).toBeVisible();
+  await expect(page.getByText(t.parlays.how.picks)).toBeVisible();
+  await expect(page.getByText(t.parlays.how.none)).toBeVisible();
+  // the ones of the last days, and the reader's own only as a way to Mis picks
+  await page.getByTestId("parlays-history-link").click();
+  await expect(page.getByTestId("parlays-history")).toBeVisible();
+  await expect(page.getByTestId("parlays-history-mine")).toHaveAttribute("href", "/my-picks");
+  await expect(page.getByTestId("parlays-history").getByTestId("open-records")).toHaveCount(0);
+  await assertClean(page, w);
 });
 
 /** Upcoming matches with pre-match prices, far enough from kick-off for a test to finish. */

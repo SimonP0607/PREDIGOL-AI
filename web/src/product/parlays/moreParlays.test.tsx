@@ -1,5 +1,5 @@
 /// <reference types="bun" />
-/** What UX-279 adds to the Parlays page (sheets L01/L02): «Copiar», the progress of a multi-day parlay and what to look at in one. */
+/** The Parlays page beside its selections (sheets L01/L02): «Copiar», how far one over several days is and what is different in one. */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -15,7 +15,6 @@ import type { MatchRef, ParlayRecord, ParlayRecordLeg } from "@/lib/api/v1/types
 import { ParlayRecordCard } from "@/product/records/ParlayRecordCard";
 import { parlayCopyText } from "./copyText";
 import { MultiDayNotes } from "./MultiDayNotes";
-import { MultiDayProgress } from "./MultiDayProgress";
 import { CopyParlayButton } from "./CopyParlayButton";
 
 setLocale("es");
@@ -104,42 +103,46 @@ const THREE = () =>
     leg(3, "PENDING", match(3, 2, "Los Nevados", "Unión Caribe")),
   ]);
 
-describe("the multi-day parlay says how far it is (L02)", () => {
-  test("«Va 1 de 3», a segment per selection and the day it closes", async () => {
-    const out = await html(<MultiDayProgress parlay={THREE()} />);
-    expect(text(out)).toContain("Va 1 de 3");
-    expect(text(out)).toContain("cierra el");
-    expect(out.match(/<i class="h-2 flex-1/g)).toHaveLength(3);
-    expect(out.match(/bg-primary/g)).toHaveLength(1);
+/** The line under the header that says how far a parlay is; none: "". */
+const progress = (out: string) =>
+  text(out.match(/data-testid="parlay-progress"[\s\S]*?<\/p>/)?.[0].replace(/^[^>]*>/, "") ?? "");
+
+describe("a parlay says how far it is (L02)", () => {
+  test("one over several days: how many are right, a bar per selection and the day it ends", async () => {
+    const out = await html(<ParlayRecordCard kind="multiday" parlay={THREE()} />);
+    expect(progress(out)).toMatch(/^1 de 3 acertadas · termina el .*14 oct/);
+    expect(out.match(/h-1\.5 max-w-7/g)).toHaveLength(3);
   });
 
-  test("once every selection is decided it no longer says when it closes", async () => {
+  test("once every selection is decided it no longer says when it ends", async () => {
     const done = THREE();
     done.legs = done.legs.map((l) => ({ ...l, status: "WIN" as const }));
-    const out = await html(<MultiDayProgress parlay={done} />);
-    expect(text(out)).toContain("Va 3 de 3");
-    expect(text(out)).not.toContain("cierra el");
+    const out = await html(<ParlayRecordCard kind="multiday" parlay={done} />);
+    expect(progress(out)).toBe("3 de 3 acertadas");
   });
 
-  test("the multi-day card shows it, the day's card does not", async () => {
-    const multi = await html(<ParlayRecordCard kind="multiday" parlay={THREE()} />);
-    expect(multi).toContain('data-testid="parlay-progress"');
-    const day = await html(
-      <ParlayRecordCard kind="daily" parlay={parlay("daily", THREE().legs.slice(1))} />,
+  test("the day's says it only once it has begun", async () => {
+    const legs = THREE().legs;
+    const still = await html(
+      <ParlayRecordCard kind="daily" parlay={parlay("daily", legs.slice(1))} />,
     );
-    expect(day).not.toContain('data-testid="parlay-progress"');
+    expect(progress(still)).toBe("");
+    const begun = await html(
+      <ParlayRecordCard kind="daily" parlay={parlay("daily", legs.slice(0, 2))} />,
+    );
+    expect(progress(begun)).toBe("1 de 2 acertadas");
   });
 });
 
 describe("«Copiar» (L01)", () => {
-  test("the text has the title, each selection with its match and price, and the combined price", () => {
+  test("the text has the title, each selection with its match and odds, and the total odds", () => {
     const out = parlayCopyText(parlay("daily", THREE().legs.slice(1)), "daily");
     const lines = out.split("\n");
     expect(lines[0]).toBe("Parlay del día");
     expect(lines).toHaveLength(4);
     expect(lines[1]).toContain("Cordillera – Altiplano");
     expect(lines[1]).toContain("1,92");
-    expect(lines[3]).toBe("Cuota combinada 5,92");
+    expect(lines[3]).toBe("Cuota total 5,92");
   });
 
   test("there is no button without a parlay", async () => {
@@ -150,12 +153,12 @@ describe("«Copiar» (L01)", () => {
   });
 });
 
-describe("what to look at in a multi-day parlay (L02)", () => {
-  test("three facts, the last one a warning, with nothing about a result", async () => {
+describe("what is different in one over several days (L02)", () => {
+  test("two facts, with nothing about a result", async () => {
     const out = text(await html(<MultiDayNotes />));
-    expect(out).toContain("Qué mirar en un multi-día");
-    expect(out).toContain("Tarda más en cerrarse.");
-    expect(out).toContain("Hay menos información.");
-    expect(out).toContain("Si una falla, se pierde todo,");
+    expect(out).toBe(
+      "En uno de varios días Tarda más. Hasta el último partido no sabes si ganaste. " +
+        "Se sabe menos. De los últimos partidos puede no haber todavía alineaciones ni noticias.",
+    );
   });
 });

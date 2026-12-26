@@ -363,11 +363,14 @@ export function dependencyOf(server: ServerCheck): DependencyView | null {
   return null;
 }
 
-/** The reasons worth saying: a measured dependence already says the legs share a competition and day. */
-export function explainedReasons(reasons: readonly DependencyReason[]): DependencyReason[] {
-  return reasons.includes("measured_dependence")
-    ? reasons.filter((r) => r !== "same_competition_day")
-    : [...reasons];
+/**
+ * A probability said in parlays: of every hundred like this, how many would be right - of every thousand when they are fewer than one in a
+ * hundred, and null when not even that: it is almost impossible.
+ */
+export function inHundreds(p: number): { of: 100 | 1000; count: number } | null {
+  if (p >= 0.01) return { of: 100, count: Math.round(p * 100) };
+  const count = Math.round(p * 1000);
+  return count >= 1 ? { of: 1000, count } : null;
 }
 
 export interface SlipEstimate {

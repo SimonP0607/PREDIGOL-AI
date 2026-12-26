@@ -63,7 +63,7 @@ describe("parlayBlock: the 'can add to parlay' rule", () => {
     setLocale("es");
     expect(blockedText(state("outlier", false))).toBe("Los precios atípicos no van en un parlay");
     expect(blockedText(state("quarter", false))).toBe(
-      "Las líneas de cuarto (.25 / .75) no van en un parlay",
+      "Las líneas de cuarto, como 2,25 o 2,75, no van en un parlay",
     );
     expect(blockedText(state("started", false))).toBe("El partido ya empezó");
     expect(blockedText(state("started", true))).toBe(null);

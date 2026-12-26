@@ -40,7 +40,6 @@ import "@/product/explain/probIconsText";
 import "@/product/transparency/indexText";
 import "@/product/odds/match/oddsPageText";
 import "@/product/parlays/parlayHistText";
-import "@/product/parlays/parlayWhyText";
 import "@/product/parlays/builderOptText";
 import "@/product/teams/teamTableText";
 import "@/product/picks/selectionsText";

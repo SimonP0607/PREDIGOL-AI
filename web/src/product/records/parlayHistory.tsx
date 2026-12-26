@@ -3,8 +3,11 @@
  * and drawn. Everything is read from what the API answered (GET /me/parlays).
  */
 import { cn } from "@/lib/utils";
-import type { UserParlay } from "@/lib/api/v1/types_records";
+import type { UserParlay, UserParlayLeg } from "@/lib/api/v1/types_records";
 import { dayKey } from "@/lib/time";
+
+/** The selections of a parlay, the reader's or PrediGol's, by how each ended. */
+export type WithLegs = { legs: ReadonlyArray<Pick<UserParlayLeg, "leg_no" | "status">> };
 
 const SETTLED = new Set(["WON", "LOST", "VOID", "PARTIAL_VOID"]);
 
@@ -43,7 +46,7 @@ const LEG_TONE: Record<LegEnd, string> = {
 };
 
 /** How the legs stand. A leg given back is neither right nor missed: it counted as right until UX-479. */
-export function legTally(p: Pick<UserParlay, "legs">): Record<LegEnd | "total", number> {
+export function legTally(p: WithLegs): Record<LegEnd | "total", number> {
   const tally = { won: 0, lost: 0, back: 0, open: 0, total: p.legs.length };
   for (const l of p.legs) tally[legEnd(l.status)] += 1;
   return tally;
@@ -54,7 +57,7 @@ export function LegBars({
   parlay,
   className,
 }: {
-  parlay: Pick<UserParlay, "legs">;
+  parlay: WithLegs;
   className?: string | undefined;
 }) {
   return (

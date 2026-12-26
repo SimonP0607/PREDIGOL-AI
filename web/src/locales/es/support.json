@@ -164,8 +164,8 @@
       "a": "Es una selección que tú guardas por tu cuenta, aunque PrediGol no la haya publicado como pick. Siempre lleva el rótulo «Tu selección» para que nunca se confunda con un pick de PrediGol, y no cuenta en sus resultados."
     },
     "parlay": {
-      "q": "¿Cómo funciona una combinada (parlay)?",
-      "a": "Una combinada une varias selecciones en una sola apuesta: la cuota se multiplica, pero basta que una falle para perderla, así que el riesgo crece con cada selección. Al armarla, PrediGol te muestra la cuota combinada, su riesgo y si dos selecciones dependen entre sí."
+      "q": "¿Cómo funciona un parlay o combinada?",
+      "a": "Junta varias selecciones en una sola apuesta. Las cuotas se multiplican, pero basta que una falle para perderlo: con cada selección que agregas paga más y sube el riesgo. En «Mi parlay» ves la cuota total, cuántos de cada 100 como ese acertarían y si alguna selección depende de otra."
     },
     "when_settled": {
       "q": "¿Cuándo sé si un pick ganó?",
@@ -189,7 +189,7 @@
     },
     "my_data": {
       "q": "¿Qué datos guarda PrediGol de mí?",
-      "a": "Los de tu cuenta, tus consentimientos, lo que guardas (picks, combinadas, favoritos), tus mensajes a soporte y tu membresía. En tu perfil, en «Privacidad y datos», puedes descargarlo todo en un archivo (te pedimos tu contraseña) y pedir que se corrija."
+      "a": "Los de tu cuenta, tus consentimientos, lo que guardas (picks, parlays, favoritos), tus mensajes a soporte y tu membresía. En tu perfil, en «Privacidad y datos», puedes descargarlo todo en un archivo (te pedimos tu contraseña) y pedir que se corrija."
     },
     "delete_account": {
       "q": "¿Cómo borro mi cuenta?",
@@ -521,8 +521,8 @@
       },
       "parlays": {
         "title": "Parlays",
-        "what": "Una combinación de selecciones que solo gana si aciertan todas. PrediGol arma el parlay del día y el multi-día solo con selecciones que pasan todas sus reglas, sin selecciones relacionadas entre sí y sin relleno. También puedes armar el tuyo, con el armador automático o tocando cuotas.",
-        "read": "Las cuotas se multiplican, y también lo difícil que es acertar. Una sola selección perdida lo pierde entero; una devuelta o anulada cuenta como cuota 1 y el parlay sigue con las demás.",
+        "what": "Varias selecciones en una sola cuota: ganas si aciertan todas. Aquí armas el tuyo, tocando cuotas o pidiéndoselo a PrediGol, y ves los de PrediGol: el del día y el de varios días, que solo llevan picks.",
+        "read": "Las cuotas se multiplican, y también lo difícil que es acertar. Una sola selección perdida lo pierde entero; si una se devuelve o se anula, el parlay sigue con las demás.",
         "example": "Tres selecciones a 1,80, 2,00 y 1,50 dan una cuota de 5,40 (1,80 × 2,00 × 1,50). Si las tres aciertan, gana; si una falla, pierde."
       },
       "odds": {

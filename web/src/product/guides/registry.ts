@@ -142,11 +142,18 @@ export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
     ],
     { version: 2 },
   ),
-  parlays: built("parlays", "/parlays", "parlays", [
-    ["official", "parlays-official"],
-    ["builder", "parlays-builder"],
-    ["own", "parlays-own"],
-  ]),
+  parlays: built(
+    "parlays",
+    "/parlays",
+    "parlays",
+    [
+      // the order of most days, when PrediGol has none of its own (UX-513)
+      ["own", "parlays-own"],
+      ["builder", "parlays-builder"],
+      ["official", "parlays-official"],
+    ],
+    { version: 2 },
+  ),
   odds: built("odds", "/odds", "odds", [
     // the markets to choose from; at a desk «Por partido» shows the three at once, and the step rests on the way to «Por mercado»
     ["tabs", "odds-tabs", "odds-view"],

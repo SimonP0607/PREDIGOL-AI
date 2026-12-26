@@ -4,9 +4,13 @@
  */
 import type { Dec } from "@/lib/api/v1/types";
 import type { BuilderLeg } from "@/lib/api/v1/types_builder";
-import type { CompetitionBadge, TeamBadge } from "@/lib/api/v1/types_product";
 import type { ReadingFact } from "@/lib/api/v1/types_reading";
-import type { MarketKey, ParlayRecordLeg } from "@/lib/api/v1/types_records";
+import type {
+  MarketKey,
+  MatchRef,
+  ParlayRecordLeg,
+  ResultStatus,
+} from "@/lib/api/v1/types_records";
 import type { Pickable } from "@/product/records/pickable";
 import { selectionLabel } from "@/product/shared/markets";
 import { serverWhy } from "@/product/shared/serverWhy";
@@ -14,13 +18,9 @@ import type { WhyNumbers } from "./LegWhy";
 
 export interface LegView {
   n: number;
-  fixture_id: number;
-  kickoff_at: string;
-  status_group?: string | null | undefined;
-  competition: CompetitionBadge;
-  home: TeamBadge;
-  away: TeamBadge;
-  score: { home: number; away: number } | null;
+  match: MatchRef;
+  /** How it ended; the builder's are always still to be decided. */
+  status: ResultStatus;
   market_key: string;
   selection: string;
   line: Dec;
@@ -32,32 +32,28 @@ export interface LegView {
   fact?: ReadingFact | null | undefined;
   /** IA-295: Intelligence's short why of the leg, in the reader's language; it replaces the reading's fact when present. */
   serverWhy?: string | null | undefined;
-  /** PrediGol's recorded parlay: the price it was taken at. */
-  frozen: boolean;
 }
 
-export function legLabel(
-  leg: Pick<LegView, "market_key" | "selection" | "line" | "home" | "away">,
-) {
+export function legLabel(leg: Pick<LegView, "market_key" | "selection" | "line" | "match">) {
   return selectionLabel({
     market_key: leg.market_key,
     selection: leg.selection,
     line: leg.line,
-    home: leg.home.name,
-    away: leg.away.name,
+    home: leg.match.home.name,
+    away: leg.match.away.name,
   });
 }
 
 export function pickableOfView(leg: LegView): Pickable {
   return {
-    fixture_id: leg.fixture_id,
+    fixture_id: leg.match.fixture_id,
     market_key: leg.market_key as MarketKey,
     selection: leg.selection,
     line: leg.line,
-    kickoff_at: leg.kickoff_at,
-    status_group: leg.status_group,
-    home: leg.home.name,
-    away: leg.away.name,
+    kickoff_at: leg.match.kickoff_at,
+    status_group: leg.match.status_group,
+    home: leg.match.home.name,
+    away: leg.match.away.name,
     odds: leg.odds,
     bookmaker: leg.bookmaker,
     pick_id: leg.pick_id ?? null,
@@ -66,19 +62,10 @@ export function pickableOfView(leg: LegView): Pickable {
 }
 
 export function viewOfRecord(leg: ParlayRecordLeg): LegView {
-  const m = leg.match;
   return {
     n: leg.leg_no,
-    fixture_id: m.fixture_id,
-    kickoff_at: m.kickoff_at,
-    status_group: m.status_group,
-    competition: m.competition,
-    home: m.home,
-    away: m.away,
-    score:
-      m.score_home !== null && m.score_away !== null
-        ? { home: m.score_home, away: m.score_away }
-        : null,
+    match: leg.match,
+    status: leg.status,
     market_key: leg.market_key,
     selection: leg.selection,
     line: leg.line,
@@ -90,24 +77,28 @@ export function viewOfRecord(leg: ParlayRecordLeg): LegView {
       p_low: leg.p_low,
       p_market: leg.p_market,
       odds: leg.odds,
-      ev: leg.ev,
+      bookmaker: leg.bookmaker,
       ai: leg.ai ?? null,
     },
     fact: leg.why ?? null,
     serverWhy: serverWhy(leg.why_short),
-    frozen: true,
   };
 }
 
 export function viewOfBuilt(leg: BuilderLeg, n: number): LegView {
   return {
     n,
-    fixture_id: leg.fixture_id,
-    kickoff_at: leg.kickoff_at,
-    competition: leg.competition,
-    home: leg.home,
-    away: leg.away,
-    score: null,
+    match: {
+      fixture_id: leg.fixture_id,
+      kickoff_at: leg.kickoff_at,
+      status_group: "scheduled",
+      competition: leg.competition,
+      home: leg.home,
+      away: leg.away,
+      score_home: null,
+      score_away: null,
+    } as MatchRef,
+    status: "PENDING",
     market_key: leg.market_key,
     selection: leg.selection,
     line: leg.line,
@@ -119,10 +110,9 @@ export function viewOfBuilt(leg: BuilderLeg, n: number): LegView {
       p_low: leg.p_low,
       p_market: leg.p_market,
       odds: leg.odds,
-      ev: leg.ev,
+      bookmaker: leg.bookmaker,
       books: leg.n_bookmakers,
       ai: leg.ai ?? null,
     },
-    frozen: false,
   };
 }

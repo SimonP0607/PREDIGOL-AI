@@ -165,7 +165,7 @@
     },
     "parlay": {
       "q": "How does a parlay work?",
-      "a": "A parlay joins several selections into one bet: the odds multiply, but a single miss loses it, so the risk grows with every selection. While you build it, PrediGol shows the combined odds, its risk and whether two selections depend on each other."
+      "a": "It joins several selections into one bet. The odds multiply, but a single miss loses it: with each selection you add it pays more and is harder to win. In “My parlay” you see the total odds, how many of every 100 like it would win and whether a selection depends on another."
     },
     "when_settled": {
       "q": "When do I know whether a pick won?",
@@ -521,8 +521,8 @@
       },
       "parlays": {
         "title": "Parlays",
-        "what": "A combination of selections that wins only if all of them win. PrediGol builds the daily and the multi-day parlay only from selections that pass all its rules, with no related selections and no padding. You can also build your own, with the automatic builder or by tapping odds.",
-        "read": "The odds multiply, and so does how hard it is to win. One lost selection loses it all; a refunded or void one counts as odds of 1 and the parlay goes on with the rest.",
+        "what": "Several selections at one set of odds: you win if all of them do. Here you build your own, by tapping odds or by asking PrediGol, and see PrediGol's: the one of the day and the one over several days, which hold only picks.",
+        "read": "The odds multiply, and so does how hard it is to win. A single lost selection loses it all; if one is refunded or voided, the parlay goes on with the rest.",
         "example": "Three selections at 1.80, 2.00 and 1.50 give odds of 5.40 (1.80 × 2.00 × 1.50). If all three win, it wins; if one fails, it loses."
       },
       "odds": {

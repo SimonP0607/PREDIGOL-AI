@@ -117,10 +117,6 @@
       "stale": "Precio con retraso",
       "btts": "AM: ambos marcan"
     },
-    "slipEmpty": "Toca una cuota para empezar tu parlay. Una selección por partido.",
-    "combined": "Cuota combinada",
-    "estimated": "Probabilidad estimada",
-    "save": "Guardar parlay",
     "sheet": {
       "open": "Mercados y movimiento",
       "selection": "Selección",

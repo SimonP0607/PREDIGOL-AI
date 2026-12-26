@@ -94,7 +94,7 @@
     "parlay_invalid": "Así no se puede calcular: el parlay no cumple una regla.",
     "parlay_issue": "La selección {leg} no cumple una regla.",
     "parlay_single": "Con una sola selección, la probabilidad es la de esa selección.",
-    "parlay_all_win": "Un parlay solo se gana si aciertan las {legs} selecciones: cada una que añades es otra condición que se tiene que cumplir.",
+    "parlay_all_win": "Un parlay solo se gana si aciertan las {legs} selecciones: cada una que agregas es otra condición que se tiene que cumplir.",
     "parlay_leg": "{leg}. {match} · {selection}: {pct} ({source}).",
     "parlay_leg_missing_one": "No tengo la probabilidad de la selección {legs}: sin ese dato no puedo calcular el parlay.",
     "parlay_leg_missing_other": "No tengo la probabilidad de las selecciones {legs}: sin ese dato no puedo calcular el parlay.",
