@@ -1,5 +1,9 @@
 {
   "items": {
+    "matchList": {
+      "title": "Matches, easier to read",
+      "body": "Each team with its chance of winning, the big leagues and yours open, and the rest a tap away. Follow a league with the star and it will come first."
+    },
     "homeShort": {
       "title": "Home, shorter",
       "body": "First, the day's picks; then your matches, what is live and what comes next. Each match appears only once, and if it is about to start we tell you how many minutes are left."

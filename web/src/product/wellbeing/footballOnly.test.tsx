@@ -17,7 +17,7 @@ import { ForecastView } from "@/product/match/ForecastBlock";
 import { phaseCtx, renderPage } from "@/product/match/phaseFixtures";
 import { SummaryTab } from "@/product/match/SummaryTab";
 import type { MatchItem } from "@/product/matches/model";
-import { RowMarks } from "@/product/matches/RowMarks";
+import { MatchRow } from "@/product/matches/MatchRow";
 import { factText } from "@/product/reading/text";
 import { t as tw } from "./wellbeingText";
 
@@ -240,7 +240,7 @@ describe("the forecast and the rows of Partidos", () => {
   });
 
   test("a row keeps the percent of its forecast and loses the «Pick» mark", async () => {
-    const row = <RowMarks item={rowWithPick} />;
+    const row = <MatchRow item={rowWithPick} />;
     expect(await renderPage(row)).toContain('data-testid="match-pick"');
     const mine = await renderPage(row, inTheMode);
     expect(mine).not.toContain('data-testid="match-pick"');

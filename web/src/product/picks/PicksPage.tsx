@@ -563,7 +563,6 @@ function AllPicks({
           mine={own.length}
           all={picks.length}
           suggested={follow.suggested}
-          ns="picks"
           testId="picks-scope"
         />
       ) : null}

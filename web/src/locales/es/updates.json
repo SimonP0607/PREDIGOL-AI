@@ -1,5 +1,9 @@
 {
   "items": {
+    "matchList": {
+      "title": "Partidos, más fácil de leer",
+      "body": "Cada equipo con su probabilidad de ganar, las ligas grandes y las tuyas abiertas, y las demás a un toque. Sigue una liga con la estrella y saldrá primero."
+    },
     "homeShort": {
       "title": "Inicio, más corto",
       "body": "Primero, los picks del día; después, tus partidos, lo que está en vivo y lo que viene. Cada partido sale una sola vez, y si está por empezar te decimos cuántos minutos faltan."
