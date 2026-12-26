@@ -44,8 +44,9 @@ import unicodedata
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Final, Literal, cast, get_args
+from zoneinfo import ZoneInfo
 
 import psycopg
 import structlog
@@ -56,6 +57,7 @@ from fbi.ai.news_certainty import NOT_LISTED
 from fbi.api.cache import shared
 from fbi.api.contracts.news import (
     Assertion,
+    FeedBy,
     FeedStatus,
     MatchNews,
     NewsClaim,
@@ -79,6 +81,7 @@ from fbi.api.services.follows import Follows, follow_reason
 from fbi.api.services.reading import narrative_mode
 from fbi.api.switches import user_switch
 from fbi.core.clock import now
+from fbi.intel.day_priority import group_of
 
 log = structlog.get_logger(__name__)
 
@@ -674,11 +677,12 @@ FEED_BEFORE: Final = timedelta(hours=3)
 FEED_AFTER: Final = timedelta(hours=72)
 FEED_MATCHES: Final = 300
 FEED_STATUSES: Final[tuple[FeedStatus, ...]] = ("CONFIRMED", "PROBABLE", "CONTRADICTORY", "RUMOR")
+DAY_TZ: Final = ZoneInfo("America/Bogota")
 
 FEED_MATCHES_SQL = """
 SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, th.name AS home_name, th.logo_url AS home_logo,
        f.away_team_id, ta.name AS away_name, ta.logo_url AS away_logo,
-       c.id AS competition_id, c.name AS competition, c.country AS competition_country
+       c.id AS competition_id, c.name AS competition, c.country AS competition_country, c.provider_league_id, c.tier
   FROM core.fixtures f
   JOIN core.teams th ON th.id = f.home_team_id
   JOIN core.teams ta ON ta.id = f.away_team_id
@@ -710,15 +714,27 @@ def _feed_items(conn: Conn, *, at: datetime) -> list[tuple[Mapping[str, Any], Ne
     return found
 
 
+def _match_order(f: Mapping[str, Any], match: TodayNewsMatch, follows: Follows) -> tuple[int, date, int, int, str, datetime, int]:
+    """Where a match goes in the page by match (UX-509): the reader's own teams first, then their leagues; then by day and, in a day, the
+    leagues in Partidos' order (``priority_group``, then their division), each one's matches by the hour. The suggested leagues of a reader
+    who chose none are not theirs."""
+    mine = 2 if match.followed is None or follows.suggested else 0 if match.followed.kind == "team" else 1
+    return (mine, match.kickoff_at.astimezone(DAY_TZ).date(), group_of(f["provider_league_id"]), int(f["tier"] or 99),
+            f"{match.competition} {f['competition_id']}", match.kickoff_at, match.fixture_id)
+
+
 def feed(conn: Conn, follows: Follows, *, mine: bool = False, status: FeedStatus | None = None, kind: str | None = None,
-         team: int | None = None, limit: int = 20, offset: int = 0, at: datetime | None = None) -> Envelope[NewsFeed | None]:
+         team: int | None = None, by: FeedBy = "item", limit: int = 20, offset: int = 0,
+         at: datetime | None = None) -> Envelope[NewsFeed | None]:
     """The Noticias section: the items of the matches not yet over, newest first, with the filters of the page - the reader's
-    own matches (``mine``), a status, a kind, a team. Read only: nothing is searched and nothing of PrediGol Intelligence
-    changes. ``not_available`` while the owner keeps the news from readers (FBI_NEWS_USERS=0)."""
+    own matches (``mine``), a status, a kind, a team. ``by=match`` pages over the matches instead (UX-509): each with every item of
+    its own, so a page never says «1 baja» of a team that has eight. Read only: nothing is searched and nothing of PrediGol
+    Intelligence changes. ``not_available`` while the owner keeps the news from readers (FBI_NEWS_USERS=0)."""
     if not users_may_see():
         return unavailable(None, "The news are not shown to users at the moment.")
     moment = at or now()
     listed: list[tuple[TodayNewsMatch, NewsItem]] = []
+    order: dict[int, tuple[int, date, int, int, str, datetime, int]] = {}
     for f, card in _feed_items(conn, at=moment.replace(second=0, microsecond=0)):
         reason = follow_reason((int(f["home_team_id"]), str(f["home_name"])), (int(f["away_team_id"]), str(f["away_name"])),
                                (int(f["competition_id"]), str(f["competition"])), follows)
@@ -728,19 +744,30 @@ def feed(conn: Conn, follows: Follows, *, mine: bool = False, status: FeedStatus
             continue
         if team is not None and team not in (int(f["home_team_id"]), int(f["away_team_id"])):
             continue
-        listed.append((TodayNewsMatch(fixture_id=int(f["id"]), kickoff_at=f["kickoff_at"],
-                                      status_group=str(f["status_group"]), home=f["home_name"], away=f["away_name"],
-                                      competition=f["competition"], competition_country=f["competition_country"], home_id=int(f["home_team_id"]),
-                                      away_id=int(f["away_team_id"]), home_logo=f.get("home_logo"),
-                                      away_logo=f.get("away_logo"), followed=reason), card))
+        match = TodayNewsMatch(fixture_id=int(f["id"]), kickoff_at=f["kickoff_at"], status_group=str(f["status_group"]),
+                               home=f["home_name"], away=f["away_name"], competition=f["competition"],
+                               competition_country=f["competition_country"], home_id=int(f["home_team_id"]),
+                               away_id=int(f["away_team_id"]), home_logo=f.get("home_logo"), away_logo=f.get("away_logo"),
+                               followed=reason)
+        order.setdefault(match.fixture_id, _match_order(f, match, follows))
+        listed.append((match, card))
     by_status: dict[FeedStatus, int] = dict.fromkeys(FEED_STATUSES, 0)
     for _, card in listed:
         by_status[cast(FeedStatus, card.status)] += 1
     shown = [pair for pair in listed if status is None or pair[1].status == status]
-    page = shown[offset:offset + limit]
-    body = NewsFeed(items=[TodayNewsItem(match=m, item=c) for m, c in page], total=len(shown), counts=by_status,
-                    next_offset=offset + limit if offset + limit < len(shown) else None,
-                    suggested=follows.suggested if mine else False)
+    matches: dict[int, list[tuple[TodayNewsMatch, NewsItem]]] = defaultdict(list)
+    for pair in shown:
+        matches[pair[0].fixture_id].append(pair)
+    if by == "match":
+        ids = sorted(matches, key=lambda i: order[i])
+        page = [pair for i in ids[offset:offset + limit] for pair in matches[i]]
+        length = len(ids)
+    else:
+        page = shown[offset:offset + limit]
+        length = len(shown)
+    body = NewsFeed(items=[TodayNewsItem(match=m, item=c) for m, c in page], total=len(shown), matches=len(matches),
+                    counts=by_status, next_offset=offset + limit if offset + limit < length else None,
+                    suggested=follows.suggested if mine or by == "match" else False)
     if not shown:
         return unavailable(body, "No news of the matches not yet over.", status=DataStatus.EMPTY, count=0)
     return ok(body, count=len(page), data_as_of=max((c.seen_at for _, c in page), default=None))

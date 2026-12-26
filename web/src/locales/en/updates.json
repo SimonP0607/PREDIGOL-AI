@@ -1,5 +1,9 @@
 {
   "items": {
+    "newsByMatch": {
+      "title": "News, by match",
+      "body": "Each match's news, together: who is missing, what the coach said and what changed in the squad. Yours come first. On each, who says it and how sure it is."
+    },
     "keepOne": {
       "title": "Save a selection of your own",
       "body": "Tap a price and, with a single selection in “My parlay”, press “Save to My picks”. You follow it there until the match ends."

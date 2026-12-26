@@ -152,19 +152,23 @@ class TodayNews(Contract):
 
 
 FeedStatus = Literal["CONFIRMED", "PROBABLE", "CONTRADICTORY", "RUMOR"]
+FeedBy = Literal["item", "match"]
 
 
 class NewsFeed(Contract):
     """The Noticias section (plan maestro UX/UI 2026, decision 2): the items the matches' news already show, of the matches not
     yet over, newest first - read only. An outdated item is never listed."""
 
-    items: list[TodayNewsItem] = Field(description="A page of the list, each item with its match.")
+    items: list[TodayNewsItem] = Field(description="A page of the list, each item with its match. With ``by=match``, every item of a "
+                                                   "page of matches: the reader's own matches first, then by day, league and hour.")
     total: int = Field(description="How many items the filters leave.")
+    matches: int = Field(default=0, description="How many matches those items are of (UX-509).")
     counts: dict[FeedStatus, int] = Field(description="How many items of each status BEFORE the status filter: the figures "
                                                       "on the filters themselves.")
-    next_offset: int | None = Field(description="The offset of the next page; null on the last one.")
-    suggested: bool = Field(default=True, description="With ``mine``: the matches are the suggested ones for Colombia (the "
-                                                      "reader chose none), labelled so.")
+    next_offset: int | None = Field(description="The offset of the next page, in items or, with ``by=match``, in matches; null on "
+                                                "the last one.")
+    suggested: bool = Field(default=True, description="With ``mine`` or ``by=match``: the reader chose no team and no league, so what "
+                                                      "the matches carry as ``followed`` are the suggested ones for Colombia.")
 
 
 # ── the owner's diagnosis of a match's news (IA-019) ─────────────────────────────────────────────────────────────────

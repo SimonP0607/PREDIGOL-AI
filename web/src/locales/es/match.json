@@ -1460,32 +1460,26 @@
   },
   "news": {
     "title": "Noticias",
-    "note": "Lo que PrediGol encontró en la prensa sobre este partido, con su fuente y su estado. El resumen es nuestro; el artículo está en el enlace.",
+    "note": "Lo que dice la prensa de este partido, resumido por nosotros.",
     "count_one": "{count} noticia",
     "count_other": "{count} noticias",
-    "empty": "No encontramos noticias relevantes para este partido.",
-    "emptyNotSearched": "Aún no se ha buscado ninguna noticia de este partido. Buscamos el día del partido.",
+    "empty": "No encontramos noticias de este partido.",
+    "emptyNotSearched": "Todavía no hay noticias de este partido: las buscamos el día que se juega.",
     "plan": {
-      "scheduledAt": "Aún no se ha buscado ninguna noticia de este partido. La búsqueda empieza el {date}.",
-      "outside_coverage": "Aún no se ha buscado ninguna noticia de este partido: hoy no entra en la cobertura diaria de noticias de PrediGol. La lectura con los datos del partido sigue disponible.",
-      "budget": "Hoy hay poca cobertura de noticias para este partido. La lectura con los datos del partido sigue disponible.",
-      "no_market": "No se buscan noticias de este partido: hoy no tiene mercado.",
-      "not_tracked": "No se buscan noticias de este partido: su competición no está en seguimiento.",
-      "kicked_off": "Este partido empezó sin que se buscaran noticias."
+      "scheduledAt": "Todavía no hay noticias de este partido: empezamos a buscarlas el {date}.",
+      "outside_coverage": "Este partido tiene poca cobertura de noticias.",
+      "budget": "Este partido tiene poca cobertura de noticias.",
+      "no_market": "Este partido tiene poca cobertura de noticias.",
+      "not_tracked": "Este partido tiene poca cobertura de noticias.",
+      "kicked_off": "Este partido empezó sin noticias."
     },
-    "emptySearched": "Buscamos el {date} y no encontramos noticias relevantes para este partido.",
+    "emptySearched": "Buscamos el {date} y no encontramos noticias de este partido.",
     "search": {
       "never": "Aún no se ha buscado",
       "last": "Última búsqueda {when}",
       "read_one": "{count} fuente leída",
       "read_other": "{count} fuentes leídas"
     },
-    "relation": {
-      "home": "{topic} · equipo local",
-      "away": "{topic} · equipo visitante",
-      "match": "{topic} · el partido"
-    },
-    "relationHelp": "Qué relación tiene con el partido: de qué trata y a qué equipo afecta.",
     "unavailable": "Las noticias no están disponibles en este momento.",
     "group": {
       "rumor": "Rumores",
@@ -1522,12 +1516,6 @@
         "help": "Una noticia más reciente lo superó, es demasiado antigua para este partido o el jugador sí está convocado."
       }
     },
-    "relevance": {
-      "high": "Relevancia alta",
-      "medium": "Relevancia media",
-      "low": "Relevancia baja",
-      "help": "Cuánto afecta al partido: alta si dice quién juega o si cambia el entrenador; media si habla del equipo o del entrenador sin nombrar a un jugador; baja si es contexto, como una declaración."
-    },
     "tier": {
       "official": "fuente oficial",
       "competition": "la competición",
@@ -1537,19 +1525,18 @@
       "media": "medio de comunicación",
       "aggregator": "agregador",
       "social": "red social",
-      "unknown": "fuente sin clasificar"
+      "unknown": "sin contrastar"
     },
     "time": {
       "published": "Publicada {when}",
       "day": "Publicada el {date}",
-      "seen": "Vista por PrediGol {when}"
+      "seen": "Vista por PrediGol {when}",
+      "dayBrief": "el {date}",
+      "seenBrief": "la vimos {when}"
     },
     "source": "Fuente:",
-    "sources": "Fuentes:",
     "someSource": "una fuente",
     "theTeam": "el equipo",
-    "read": "Leer en la fuente",
-    "readDetail": "{source}, se abre en una pestaña nueva",
     "noLink": "Sin enlace público",
     "inSpanish": "(en español)",
     "kind": {
@@ -1624,6 +1611,38 @@
       "schedule": "Calendario",
       "other": "Noticia"
     },
+    "told": {
+      "contradiction": "Las fuentes no coinciden sobre {who}",
+      "contradictionAlone": "Las fuentes no coinciden",
+      "injury": {
+        "out": "{who}, baja por lesión",
+        "doubtful": "{who}, en duda por lesión",
+        "available": "{who} se recupera de su lesión",
+        "starts": "{who} se recupera de su lesión",
+        "info": "La lesión de {who}"
+      },
+      "suspension": {
+        "out": "{who}, baja por sanción",
+        "doubtful": "{who}, pendiente de una sanción",
+        "available": "{who} ya cumplió su sanción",
+        "starts": "{who} ya cumplió su sanción",
+        "info": "La sanción de {who}"
+      },
+      "doubtful": {
+        "out": "{who}, baja",
+        "doubtful": "{who}, en duda",
+        "available": "{who} puede jugar",
+        "starts": "{who} puede jugar",
+        "info": "{who}, en duda"
+      },
+      "lineup": {
+        "out": "{who}, fuera de la alineación",
+        "doubtful": "{who}, en duda como titular",
+        "available": "{who}, en la convocatoria",
+        "starts": "{who}, titular",
+        "info": "La alineación: {who}"
+      }
+    },
     "fallback": {
       "out": {
         "player": "{who} no jugará, según {source}.",
@@ -1656,7 +1675,23 @@
     "teamLatest": {
       "note": "Este partido todavía no tiene noticias propias. Estas son las últimas de cada equipo, con su fecha.",
       "of": "Últimas noticias de {team}"
-    }
+    },
+    "by": {
+      "line": "Según {names}",
+      "standing": "{name} ({tier})",
+      "more_one": "{count} más",
+      "more_other": "{count} más"
+    },
+    "who": {
+      "title": "Quién juega",
+      "out": "Bajas",
+      "doubtful": "En duda",
+      "available": "Disponibles",
+      "starts": "Titulares",
+      "info": "Sin decir si juega"
+    },
+    "readAt": "Leer en {source}",
+    "newTab": ", se abre en una pestaña nueva"
   },
   "catalog": {
     "featured": "Destacados",
@@ -1754,20 +1789,12 @@
   },
   "newsFeed": {
     "title": "Noticias",
-    "subtitle": "Lo que dicen las fuentes sobre los próximos partidos: bajas, dudas, regresos y alineaciones, cada una con su fuente y su grado de certeza.",
+    "subtitle": "Lo que dice la prensa de los próximos partidos, resumido por nosotros.",
     "mineSuggested": "Todavía no sigues equipos ni ligas: te mostramos las sugeridas para Colombia.",
-    "more": "Ver más noticias",
     "empty": "No hay noticias de los próximos partidos por ahora.",
     "emptyFilter": "Ninguna noticia con este filtro.",
     "emptyBody": "PrediGol lee la prensa de cada partido el día en que se juega. Si no hay nada confirmado, no rellenamos.",
-    "closed": "Esta sección todavía no está disponible.",
-    "count_one": "{count} noticia",
-    "count_other": "{count} noticias",
-    "v2": {
-      "lead": "Principal",
-      "mine": "Tus equipos",
-      "recent": "Más recientes"
-    }
+    "closed": "Esta sección todavía no está disponible."
   },
   "keyFigures": {
     "title": "Cifras clave",

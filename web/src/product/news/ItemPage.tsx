@@ -1,8 +1,10 @@
 /**
- * One news item (maqueta 09), from the match's news the API already gives - no News v2 needed: its headline and how confirmed it
- * is, PrediGol's own summary with its dates, the four levels and why this one, who it is about, how it bears on the match, every
- * source with its time and its link, how it came to be known and the match's other news. Never an article's text, title or
- * picture. Behind FBI_NEWS_FEED.
+ * One news item (maqueta 09; UX-509), from the match's news the API already gives - no News v2 needed: the news as its title and what is
+ * left of PrediGol's own summary, how sure it is and why, every source in the order they told it with its time and its link, the match
+ * and its team, and the match's other news. Never an article's text, title or picture. Behind FBI_NEWS_FEED.
+ *
+ * It said each source four times - under the title, in the list, in the four levels and in «Cómo se fue sabiendo» -, and the three levels
+ * that were not its own.
  */
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -11,21 +13,19 @@ import { CompetitionName } from "@/components/football/Logos";
 import { live } from "@/lib/api/v1/queries";
 import { t as tg } from "@/lib/i18n";
 import type { MatchSummary } from "@/lib/api/v1/types";
-import type { NewsItem, NewsSource, NewsStatus } from "@/lib/api/v1/types_news";
+import type { NewsClaim, NewsItem, NewsSource } from "@/lib/api/v1/types_news";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { formatDateTime, formatKickoff, getTimeZone } from "@/lib/time";
-import { cn } from "@/lib/utils";
+import { track } from "@/lib/track";
 import { EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 import { whole } from "@/product/shared/whole";
-import { StatusChip } from "./NewsCard";
-import { Crest, Monogram } from "./FrontParts";
+import { InSpanish, StatusChip } from "./NewsCard";
+import { Crest } from "./FrontParts";
 import {
+  confirmedByList,
   distinctSources,
   firstLink,
-  isOfficial,
   itemOf,
-  itemPath,
-  confirmedByList,
   officialCount,
   relatedOf,
   timelineOf,
@@ -33,275 +33,192 @@ import {
 import { t } from "./itemText";
 import {
   headline,
-  itemLabel,
-  relation,
-  sourceLine,
+  kindBeside,
+  kindLabel,
   statusHelp,
-  statusLabel,
   summary,
   summaryLang,
-  whenText,
+  told,
+  whenBrief,
   whenTitle,
 } from "./news";
 import { useNews } from "./useNews";
 
-const LEVELS: readonly NewsStatus[] = ["CONFIRMED", "PROBABLE", "CONTRADICTORY", "RUMOR"];
-
 function Section({
   title,
   testId,
-  side,
-  note,
   children,
 }: {
   title: string;
   testId: string;
-  side?: string | undefined;
-  note?: string | undefined;
   children: React.ReactNode;
 }) {
   return (
     <section aria-label={title} data-testid={testId} className="space-y-2">
-      <div className="flex items-baseline justify-between gap-3 px-1">
-        <h2 className="text-subheading">{title}</h2>
-        {side ? <span className="text-caption text-muted-foreground">{side}</span> : null}
-      </div>
-      {note ? <p className="px-1 text-caption text-muted-foreground">{note}</p> : null}
-      <div className="card-surface rounded-card p-4">{children}</div>
+      <h2 className="px-1 text-subheading">{title}</h2>
+      <div className="card-surface overflow-hidden rounded-card">{children}</div>
     </section>
   );
 }
 
-function SourceLink({ source }: { source: NewsSource }) {
-  if (!source.url)
-    return (
-      <span className="text-caption text-muted-foreground">{t("newsitem.sources.noLink")}</span>
-    );
-  return (
-    <a
-      href={source.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="tap-y relative inline-flex items-center gap-1 text-caption font-semibold text-primary hover:underline"
-    >
-      {t("newsitem.sources.read")}
-      <span className="sr-only">{tg("match.news.readDetail", { source: source.name })}</span>
-      <ExternalLink aria-hidden className="h-3 w-3 shrink-0" />
-    </a>
-  );
-}
-
-function SourceRow({ source, now }: { source: NewsSource; now: number }) {
-  return (
-    <li data-testid="item-source" className="space-y-1 py-3 first:pt-0 last:pb-0">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-semibold">{source.name}</span>
-        {isOfficial(source.tier) ? (
-          <span className="rounded-full border border-positive/40 bg-positive-soft px-2 py-0.5 text-micro font-semibold text-positive">
-            {tg(`match.news.tier.${source.tier}`)}
-          </span>
-        ) : null}
-      </div>
-      <p className="text-caption text-muted-foreground" title={whenTitle(source)}>
-        {sourceLine(source)} · {whenText(source, now)}
-      </p>
-      <SourceLink source={source} />
-    </li>
-  );
-}
-
-function Levels({ item }: { item: NewsItem }) {
-  const shown: readonly NewsStatus[] = LEVELS.includes(item.status)
-    ? LEVELS
-    : [...LEVELS, item.status];
+/** How sure it is, and what that rests on: its own level alone, in two sentences. */
+function Level({ item }: { item: NewsItem }) {
   const count = distinctSources(item).length;
   const official = officialCount(item);
   return (
-    <Section title={t("newsitem.level.title")} testId="item-levels">
-      <ul className="space-y-1.5">
-        {shown.map((s) => {
-          const current = s === item.status;
-          return (
-            <li
-              key={s}
-              data-testid="item-level"
-              data-current={current}
-              aria-current={current ? "true" : undefined}
-              className={cn(
-                "rounded-control border px-3 py-2",
-                current ? "border-primary/50 bg-primary-soft" : "border-transparent",
-              )}
-            >
-              <p className={cn("text-sm font-semibold", current && "text-primary")}>
-                {statusLabel(s)}{" "}
-                {current ? (
-                  <span className="ml-1 text-caption font-normal text-muted-foreground">
-                    · {t("newsitem.level.current")}
-                  </span>
-                ) : null}
-              </p>
-              <p className="text-caption text-muted-foreground">{statusHelp(s)}</p>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="mt-3 border-t border-border pt-3 text-caption text-muted-foreground">
-        <p className="font-semibold text-foreground">
-          {t("newsitem.level.why", { level: statusLabel(item.status) })}
-        </p>
-        <p>
+    <Section title={t("newsitem.level.title")} testId="item-level">
+      <div className="space-y-2 p-4">
+        <StatusChip status={item.status} bare />
+        <p className="text-sm leading-relaxed text-foreground/90">{statusHelp(item.status)}</p>
+        <p className="text-caption text-muted-foreground" data-testid="item-basis">
           {t("newsitem.level.basis", { count })}{" "}
           {official > 0
             ? t("newsitem.level.official", { count: official })
             : confirmedByList(item)
               ? null
-              : t("newsitem.level.noOfficial")}{" "}
-          {t("newsitem.level.rule")}
+              : t("newsitem.level.noOfficial")}
         </p>
       </div>
     </Section>
   );
 }
 
-function Sources({ item, now }: { item: NewsItem; now: number }) {
-  const many = item.claims.length > 1;
-  const all = distinctSources(item);
-  return (
-    <Section
-      title={t("newsitem.sources.title")}
-      testId="item-sources"
-      side={t("newsitem.sources.count", { count: all.length })}
-      note={many ? t("newsitem.sources.versions") : undefined}
-    >
-      {many ? (
-        <div className="space-y-4">
-          {item.claims.map((c, i) => (
-            <div key={i} data-testid="item-version" className="space-y-2">
-              <p className="text-sm font-semibold">{t("newsitem.sources.version", { n: i + 1 })}</p>
-              <p className="text-sm text-foreground/90" lang={summaryLang(c)}>
-                {whole(summary(item, c))}
-              </p>
-              <ul className="divide-y divide-border">
-                {c.sources.map((s) => (
-                  <SourceRow key={s.name} source={s} now={now} />
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <ul className="divide-y divide-border">
-          {all.map((s) => (
-            <SourceRow key={s.name} source={s} now={now} />
-          ))}
-        </ul>
-      )}
-    </Section>
-  );
-}
-
-function Affects({ match, item, now }: { match: MatchSummary; item: NewsItem; now: number }) {
-  return (
-    <Section
-      title={t("newsitem.affects.title")}
-      testId="item-affects"
-      note={t("newsitem.affects.note")}
-    >
-      <p className="mb-2 text-caption text-muted-foreground">{relation(item)}</p>
-      <Link
-        to="/matches/$fixtureId"
-        params={{ fixtureId: String(match.id) }}
-        className="flex items-center gap-3 rounded-control border border-border px-3 py-2.5 hover:bg-elevated/60"
-      >
-        <Crest name={match.home.name} logo={match.home.logo_url} size={32} />
-        <Crest name={match.away.name} logo={match.away.logo_url} size={32} />
-        <span className="min-w-0 flex-1">
-          <span className="block break-words text-sm font-semibold">
-            {match.home.name} – {match.away.name}
-          </span>
-          <span className="block break-words text-caption text-muted-foreground">
-            <CompetitionName competition={match.competition} /> ·{" "}
-            {formatKickoff(match.kickoff_at, undefined, now)}
-          </span>
+/** A source: who, its standing where it says something, when it told it and the way to it. */
+function SourceRow({ source }: { source: NewsSource }) {
+  const body = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-sm font-semibold">{source.name}</span>
+        <span className="block text-caption text-muted-foreground">
+          {[
+            source.tier === "media" ? null : tg(`match.news.tier.${source.tier}`),
+            source.published_at ? whenTitle(source) : null,
+            source.url ? null : t("newsitem.sources.noLink"),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
-        <span className="sr-only">{t("newsitem.affects.open")}</span>
-        <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
-      </Link>
+      </span>
+      {source.url ? (
+        <span className="inline-flex shrink-0 items-center gap-1 text-caption font-semibold text-primary">
+          {t("newsitem.sources.read")}
+          <span className="sr-only">{tg("match.news.newTab")}</span>
+          <ExternalLink aria-hidden className="h-3 w-3" />
+        </span>
+      ) : null}
+    </>
+  );
+  const shape = "flex min-h-12 items-center gap-3 px-4 py-2.5";
+  return (
+    <li data-testid="item-source">
+      {source.url ? (
+        <a
+          href={source.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => track("news_link_clicked")}
+          className={`${shape} transition-colors hover:bg-elevated/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring`}
+        >
+          {body}
+        </a>
+      ) : (
+        <div className={shape}>{body}</div>
+      )}
+    </li>
+  );
+}
+
+/** What each side of a contradiction says, with its own sources. */
+function Version({ item, claim }: { item: NewsItem; claim: NewsClaim }) {
+  return (
+    <div data-testid="item-version" className="border-b border-border/70 last:border-0">
+      <p className="px-4 pt-3 text-caption font-semibold text-muted-foreground">
+        {kindLabel(item.kind, claim.assertion)}
+      </p>
+      <p
+        className="px-4 pt-0.5 text-sm leading-relaxed text-foreground/90"
+        lang={summaryLang(claim)}
+      >
+        {whole(summary(item, claim))}
+        <InSpanish claim={claim} />
+      </p>
+      <ul className="divide-y divide-border/60">
+        {claim.sources.map((s, i) => (
+          <SourceRow key={`${s.name}-${i}`} source={s} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Sources({ item }: { item: NewsItem }) {
+  if (item.claims.length > 1)
+    return (
+      <Section title={t("newsitem.sources.versions")} testId="item-sources">
+        {item.claims.map((c, i) => (
+          <Version key={i} item={item} claim={c} />
+        ))}
+      </Section>
+    );
+  const sources = timelineOf(item);
+  return (
+    <Section title={t("newsitem.sources.title")} testId="item-sources">
+      <ol className="divide-y divide-border/60">
+        {sources.map((s) => (
+          <SourceRow key={s.name} source={s} />
+        ))}
+      </ol>
     </Section>
   );
 }
 
-function About({ match, item }: { match: MatchSummary; item: NewsItem }) {
+const ROW =
+  "flex min-h-12 items-center gap-3 px-4 py-2.5 transition-colors hover:bg-elevated/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring";
+
+/** The match it is about and the team it touches, each one tap away. */
+function Match({ match, item, now }: { match: MatchSummary; item: NewsItem; now: number }) {
   const team = item.team;
   return (
-    <Section title={t("newsitem.about.title")} testId="item-about">
-      <ul className="divide-y divide-border">
-        {item.player ? (
-          <li className="flex items-center gap-3 py-2.5 first:pt-0">
-            <Monogram name={item.player} className="h-9 w-9 rounded-full" />
-            <span className="min-w-0 flex-1 break-words text-sm font-semibold">{item.player}</span>
-            <span className="text-caption text-muted-foreground">{t("newsitem.about.player")}</span>
-          </li>
-        ) : null}
-        {team ? (
-          <li className="flex items-center gap-3 py-2.5 first:pt-0">
-            {/* the team's own crest, found by its id among the match's two - never by its name */}
-            <Crest
-              name={team.name}
-              logo={[match.home, match.away].find((side) => side.id === team.id)?.logo_url}
-              size={36}
-            />
-            <Link
-              to="/teams/$teamId"
-              params={{ teamId: String(team.id) }}
-              className="min-w-0 flex-1 break-words text-sm font-semibold text-primary hover:underline"
-            >
-              {team.name}
-            </Link>
-            <span className="text-caption text-muted-foreground">{t("newsitem.about.team")}</span>
-          </li>
-        ) : null}
-        <li className="flex items-center gap-3 py-2.5 last:pb-0">
+    <Section title={t("newsitem.match.title")} testId="item-match">
+      <ul className="divide-y divide-border/60">
+        <li>
           <Link
             to="/matches/$fixtureId"
             params={{ fixtureId: String(match.id) }}
-            className="min-w-0 flex-1 break-words text-sm font-semibold text-primary hover:underline"
+            hash="news"
+            className={ROW}
           >
-            {match.home.name} – {match.away.name}
+            <span className="flex shrink-0 -space-x-1.5">
+              <Crest name={match.home.name} logo={match.home.logo_url} size={28} />
+              <Crest name={match.away.name} logo={match.away.logo_url} size={28} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-sm font-semibold">
+                {match.home.name} – {match.away.name}
+              </span>
+              <span className="block break-words text-caption text-muted-foreground">
+                <CompetitionName competition={match.competition} /> ·{" "}
+                {formatKickoff(match.kickoff_at, undefined, now)}
+              </span>
+            </span>
+            <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
           </Link>
-          <span className="text-caption text-muted-foreground">{t("newsitem.about.match")}</span>
         </li>
-      </ul>
-    </Section>
-  );
-}
-
-function Timeline({ item, now }: { item: NewsItem; now: number }) {
-  const events = timelineOf(item);
-  if (events.length < 2) return null;
-  return (
-    <Section
-      title={t("newsitem.timeline.title")}
-      testId="item-timeline"
-      note={t("newsitem.timeline.note")}
-    >
-      <ol className="space-y-3 border-l border-border pl-4">
-        {events.map((s) => (
-          <li key={s.name} className="relative" data-testid="item-event">
-            <span
-              aria-hidden
-              className={cn(
-                "absolute -left-[1.3125rem] top-1.5 h-2 w-2 rounded-full",
-                isOfficial(s.tier) ? "bg-primary" : "bg-muted-foreground",
-              )}
-            />
-            <p className="text-sm font-semibold">{s.name}</p>
-            <p className="text-caption text-muted-foreground">
-              {sourceLine(s)} · {whenText(s, now)}
-            </p>
+        {team ? (
+          <li>
+            <Link to="/teams/$teamId" params={{ teamId: String(team.id) }} className={ROW}>
+              {/* the team's own crest, found by its id among the match's two - never by its name */}
+              <Crest
+                name={team.name}
+                logo={[match.home, match.away].find((side) => side.id === team.id)?.logo_url}
+                size={28}
+              />
+              <span className="min-w-0 flex-1 break-words text-sm font-semibold">{team.name}</span>
+              <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
+            </Link>
           </li>
-        ))}
-      </ol>
+        ) : null}
+      </ul>
     </Section>
   );
 }
@@ -309,24 +226,25 @@ function Timeline({ item, now }: { item: NewsItem; now: number }) {
 function Related({ items, fixtureId, now }: { items: NewsItem[]; fixtureId: string; now: number }) {
   if (items.length === 0) return null;
   return (
-    <Section
-      title={t("newsitem.related.title")}
-      testId="item-related"
-      side={t("newsitem.related.match")}
-    >
-      <ul className="divide-y divide-border">
+    <Section title={t("newsitem.related.title")} testId="item-related">
+      <ul className="divide-y divide-border/60">
         {items.map((i) => (
           <li key={i.id} data-testid="item-related-row">
             <Link
               to="/news/item/$fixtureId/$itemId"
               params={{ fixtureId, itemId: i.id }}
-              className="block space-y-1 py-2.5 first:pt-0 last:pb-0 hover:text-primary"
+              className={ROW}
             >
-              <span className="block text-sm font-semibold leading-snug">{whole(headline(i))}</span>
-              <span className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
-                <StatusChip status={i.status} bare />
-                {whenText(i, now)}
+              <span className="min-w-0 flex-1 space-y-1">
+                <span className="block break-words text-sm font-semibold leading-snug">
+                  {whole(headline(i))}
+                </span>
+                <span className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
+                  <StatusChip status={i.status} bare />
+                  {whenBrief(i, now)}
+                </span>
               </span>
+              <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
             </Link>
           </li>
         ))}
@@ -349,90 +267,50 @@ export function ItemBody({
   const now = Date.now();
   const claim = item.claims[0];
   const link = firstLink(item);
-  const by = distinctSources(item)[0];
+  const { title, body } = told(item);
+  const kind = kindBeside(item);
   return (
     <article className="flex flex-col gap-5" data-testid="item-view" data-status={item.status}>
-      <header className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
-          {match ? (
-            <span>
-              <CompetitionName competition={match.competition} />
-            </span>
-          ) : null}
-          <span>{itemLabel(item)}</span>
-          <StatusChip status={item.status} />
-        </div>
+      <header className="space-y-2.5">
         {/* lámina 09: the headline is the page's title, in display size */}
-        <h1 className="text-pretty font-display text-[1.5rem] font-semibold leading-tight tracking-[-0.01em] md:text-[1.75rem]">
-          {whole(headline(item))}
+        <h1 className="text-pretty break-words font-display text-[1.5rem] font-semibold leading-tight tracking-[-0.01em] md:text-[1.75rem]">
+          {whole(title)}
         </h1>
-        <p className="text-caption text-muted-foreground" title={whenTitle(item)}>
-          {by ? `${by.name} · ` : ""}
-          {whenText(item, now)}
+        {body && claim ? (
+          <p className="leading-relaxed text-foreground/90" lang={summaryLang(claim)}>
+            {whole(body)}
+            <InSpanish claim={claim} />
+          </p>
+        ) : null}
+        <p
+          className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground"
+          title={whenTitle(item)}
+        >
+          <StatusChip status={item.status} />
+          {kind ? <span>{kind}</span> : null}
+          <span>{whenBrief(item, now)}</span>
         </p>
-        <div className="flex flex-wrap gap-3 pt-1">
-          {link?.url ? (
-            <a
-              href={link.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-control border border-border-strong px-4 text-sm font-semibold hover:bg-elevated/60"
-              data-testid="item-read"
-            >
-              {t("newsitem.actions.read")}
-              <span className="sr-only">{tg("match.news.readDetail", { source: link.name })}</span>
-              <ExternalLink aria-hidden className="h-4 w-4" />
-            </a>
-          ) : null}
-          {match ? (
-            <Link
-              to="/matches/$fixtureId"
-              params={{ fixtureId }}
-              hash="news"
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-control border border-border-strong px-4 text-sm font-semibold hover:bg-elevated/60"
-            >
-              {t("newsitem.actions.match")}
-            </Link>
-          ) : null}
-        </div>
+        {link?.url ? (
+          <a
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => track("news_link_clicked")}
+            className="inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-control border border-border-strong px-4 py-2 text-sm font-semibold hover:bg-elevated/60 max-sm:w-full"
+            data-testid="item-read"
+          >
+            <span className="min-w-0 break-words">
+              {tg("match.news.readAt", { source: link.name })}
+              <span className="sr-only">{tg("match.news.newTab")}</span>
+            </span>
+            <ExternalLink aria-hidden className="h-4 w-4 shrink-0" />
+          </a>
+        ) : null}
       </header>
 
-      <Section
-        title={t("newsitem.essential.title")}
-        testId="item-essential"
-        side={t("newsitem.essential.by")}
-      >
-        {item.claims.length === 1 && claim ? (
-          <p className="text-sm leading-relaxed" lang={summaryLang(claim)}>
-            {whole(summary(item, claim))}
-          </p>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t("newsitem.sources.versions")}</p>
-        )}
-        <dl className="mt-3 divide-y divide-border text-sm">
-          <div className="flex justify-between gap-3 py-2">
-            <dt className="text-muted-foreground">{t("newsitem.essential.published")}</dt>
-            <dd className="numeric font-semibold">
-              {item.published_at
-                ? item.published_day_only
-                  ? whenText(item, now)
-                  : formatDateTime(item.published_at, getTimeZone())
-                : "—"}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-3 py-2">
-            <dt className="text-muted-foreground">{t("newsitem.essential.seen")}</dt>
-            <dd className="numeric font-semibold">{formatDateTime(item.seen_at, getTimeZone())}</dd>
-          </div>
-        </dl>
-        <p className="mt-2 text-caption text-muted-foreground">{t("newsitem.essential.note")}</p>
-      </Section>
-
-      <Levels item={item} />
-      <Sources item={item} now={now} />
-      {match ? <Affects match={match} item={item} now={now} /> : null}
-      {match ? <About match={match} item={item} /> : null}
-      <Timeline item={item} now={now} />
+      <Level item={item} />
+      <Sources item={item} />
+      {match ? <Match match={match} item={item} now={now} /> : null}
       <Related items={related} fixtureId={fixtureId} now={now} />
 
       <p className="px-1 text-caption text-muted-foreground" data-testid="item-rights">

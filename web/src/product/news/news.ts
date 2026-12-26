@@ -6,7 +6,7 @@
  * (UX-496: by team and by topic, who plays first; the rumours and the outdated apart). From A11 the API may send the card's own headline in both languages and the
  * summary in English, checked where they were written: shown when the page is in that language, the words above otherwise.
  */
-import { getLocale, t, translateOr } from "@/lib/i18n";
+import { getLocale, intlTag, t, translateOr } from "@/lib/i18n";
 import { formatDate, formatDateTime, formatRelative, getTimeZone, relativeDay } from "@/lib/time";
 import type {
   NewsAssertion,
@@ -47,6 +47,19 @@ export function itemLabel(item: Pick<NewsItem, "kind" | "news_type" | "claims">)
   return typeLabel(item) ?? kindLabel(item.kind, item.claims[0]?.assertion ?? "info");
 }
 
+/** The kinds whose name says nothing: «Noticia» beside a piece of news. */
+const NAMELESS: ReadonlySet<NewsKind> = new Set(["news", "other"]);
+
+/**
+ * What kind of news it is, beside its status (UX-509): «Declaración», «Entrenador». Null where the title says it already - «Viktor
+ * Lund, baja por lesión» - and where the kind has no name of its own.
+ */
+export function kindBeside(item: NewsItem): string | null {
+  const said = item.player && BY_ASSERTION.has(item.kind) && !ownHeadline(item);
+  if (said || (NAMELESS.has(item.kind) && !typeLabel(item))) return null;
+  return item.claims.length > 1 ? topicLabel(item.kind) : itemLabel(item);
+}
+
 /** What a contradiction is about, without taking either side: «Sanción», «Alineación»... */
 export function topicLabel(kind: NewsKind): string {
   return translateOr(`match.news.topic.${kind}`, t("match.news.topic.other"));
@@ -59,31 +72,64 @@ export function who(item: Pick<NewsItem, "player" | "person" | "team">): string 
   return name ?? item.team?.name ?? null;
 }
 
-/**
- * The headline: PrediGol's own one in the page's language when the API sends it (A11; never for a contradiction), otherwise
- * the kind and its protagonist - «Baja por lesión · Bruno Fernandes (Manchester United)».
- */
-export function headline(item: NewsItem, underTeam = false): string {
-  const own = ownHeadline(item);
-  if (own) return own;
-  const label = item.claims.length > 1 || !item.claims[0] ? topicLabel(item.kind) : itemLabel(item);
-  // under its team's crest (UX-496) the team is said already: «Baja por lesión · Bruno Fernandes»
-  const about = underTeam && item.team ? (item.player ?? item.person) : who(item);
-  return about ? `${label} · ${about}` : label;
+/** A first sentence and what follows it: a full stop after a word, before a capital - never the one of «J. Ramírez» or «Atl. Nacional». */
+const FIRST = /^(.*?[\p{Ll}\d»)%]{3}[.!?])\s+(?=[\p{Lu}¿¡«"])/su;
+
+/** A title has no full stop; the one of «a. m.» is not one. */
+const untitled = (text: string): string => text.replace(/([\p{Ll}\d»)%]{2})\.$/u, "$1");
+
+/** The summary in the page's own language; null when there is none, or when it is only in Spanish on another page. */
+function saidHere(claim: NewsClaim): string | null {
+  return (getLocale() === "es" ? claim.text : claim.text_en) || null;
 }
+
+/**
+ * A piece of news as it is told (UX-509): the news itself is its title. It was «Declaración · Hugo Salinas (Envigado)» with the news
+ * under it, so a list of titles said nothing. In order: PrediGol's own headline (A11); what the sources do not agree on; who plays, by
+ * his name - «Viktor Lund (Aston Villa), baja por lesión» -; and the first sentence of the summary for the rest. `body` is what is left
+ * to say under the title, or null.
+ */
+export function told(item: NewsItem, underTeam = false): { title: string; body: string | null } {
+  const claim = item.claims[0];
+  const words = claim && (claim.text || saidHere(claim)) ? summary(item, claim) : null;
+  const own = ownHeadline(item);
+  if (own) return { title: own, body: item.claims.length > 1 ? null : words };
+  // under its team's crest (UX-496) the team is said already
+  const about = underTeam && item.team ? (item.player ?? item.person ?? null) : who(item);
+  if (item.claims.length > 1)
+    return {
+      title: about
+        ? t("match.news.told.contradiction", { who: about })
+        : t("match.news.told.contradictionAlone"),
+      body: null,
+    };
+  const label = claim ? itemLabel(item) : topicLabel(item.kind);
+  const named = about ? `${label} · ${about}` : label;
+  if (!claim) return { title: named, body: null };
+  if (item.player && about && BY_ASSERTION.has(item.kind))
+    return {
+      title: translateOr(`match.news.told.${item.kind}.${claim.assertion}`, named, { who: about }),
+      body: words,
+    };
+  const said = saidHere(claim);
+  if (said) {
+    const first = FIRST.exec(said)?.[1] ?? said;
+    return {
+      title: untitled(first),
+      body: said.slice(first.length).trim() || null,
+    };
+  }
+  // the words are in Spanish alone on an English page: what it is and about whom, and they go under it, labelled
+  if (words) return { title: named, body: words };
+  return { title: untitled(summary(item, claim)), body: null };
+}
+
+/** The title alone, for a list. */
+export const headline = (item: NewsItem, underTeam = false): string => told(item, underTeam).title;
 
 /** PrediGol's own headline in the page's language, when the API sends one: it does not name the kind of news. */
 export function ownHeadline(item: Pick<NewsItem, "headline_es" | "headline_en">): string | null {
   return (getLocale() === "es" ? item.headline_es : item.headline_en) ?? null;
-}
-
-/**
- * How the card relates to the match (IA-016), from what it already carries: what it is about and whom it touches - «Sanción · equipo
- * visitante», «Alineación · equipo local», «Noticia · el partido».
- */
-export function relation(item: Pick<NewsItem, "kind" | "news_type" | "team">): string {
-  const topic = typeLabel(item) ?? topicLabel(item.kind);
-  return t(`match.news.relation.${item.team?.side ?? "match"}`, { topic });
 }
 
 /**
@@ -141,6 +187,51 @@ export function sourceLine(source: NewsSource): string {
   return `${source.name} · ${t(`match.news.tier.${source.tier}`)}`;
 }
 
+/** The outlets named in a line; the rest are counted. */
+const NAMED = 3;
+
+/** Who is named first: who speaks for the club, the league or himself, then the press, and what nobody has checked last. */
+const STANDING: Readonly<Record<NewsSource["tier"], number>> = {
+  official: 0,
+  club: 0,
+  competition: 1,
+  journalist: 2,
+  media: 2,
+  provider: 3,
+  aggregator: 4,
+  social: 5,
+  unknown: 6,
+};
+
+export function byStanding(sources: readonly NewsSource[]): NewsSource[] {
+  return [...sources].sort((a, b) => (STANDING[a.tier] ?? 9) - (STANDING[b.tier] ?? 9));
+}
+
+/**
+ * Who says it, in a line (UX-509): «Según sport.es, avfc.co.uk (el club) y 2 más». The standing goes only where it says something - who
+ * speaks for the club or the league, and what nobody has checked -: «sport.es · medio de comunicación» said what the name already did.
+ */
+export function sourcesLine(sources: readonly NewsSource[]): string {
+  const names = [
+    ...new Map(
+      byStanding(sources).map((s) => [
+        s.name,
+        s.tier === "media"
+          ? s.name
+          : t("match.news.by.standing", { name: s.name, tier: t(`match.news.tier.${s.tier}`) }),
+      ]),
+    ).values(),
+  ];
+  if (names.length === 0) return t("match.news.by.line", { names: t("match.news.someSource") });
+  const said = names.length > NAMED + 1 ? names.slice(0, NAMED) : names;
+  const more = names.length - said.length;
+  return t("match.news.by.line", {
+    names: new Intl.ListFormat(intlTag(), { type: "conjunction" }).format(
+      more > 0 ? [...said, t("match.news.by.more", { count: more })] : said,
+    ),
+  });
+}
+
 /**
  * When it was published, in the reader's zone: «Publicada hace 3 h»; «Publicada el vie 24 oct» when the source gave only
  * the day (read in UTC, the day the source wrote - never the evening before in America); «Vista por PrediGol hace 2 h»
@@ -156,6 +247,17 @@ export function whenText(
   if (at.published_at)
     return t("match.news.time.published", { when: formatRelative(at.published_at, now) });
   return t("match.news.time.seen", { when: formatRelative(at.seen_at ?? null, now) });
+}
+
+/** The same, beside its source or its status (UX-509): «hace 3 h», «el vie 24 oct», «la vimos hace 2 h». */
+export function whenBrief(
+  at: { published_at: string | null; published_day_only: boolean; seen_at?: string },
+  now: number = Date.now(),
+): string {
+  if (at.published_at && at.published_day_only)
+    return t("match.news.time.dayBrief", { date: formatDate(at.published_at, "UTC") });
+  if (at.published_at) return formatRelative(at.published_at, now);
+  return t("match.news.time.seenBrief", { when: formatRelative(at.seen_at ?? null, now) });
 }
 
 /** The exact time behind «hace 3 h», for a pointer or a tap: «24 oct 13:04». */
@@ -199,7 +301,7 @@ export function shownInSpanish(claim: NewsClaim): boolean {
 
 /** What a piece of news is about, for the tab's chips and its order (UX-496): who plays, the coach and the squad, what they say, the rest. */
 export type NewsTopic = "plays" | "changes" | "said" | "rest";
-const TOPICS: readonly NewsTopic[] = ["plays", "changes", "said", "rest"];
+export const TOPICS: readonly NewsTopic[] = ["plays", "changes", "said", "rest"];
 const CHANGES: ReadonlySet<NewsKind> = new Set(["coach", "transfer"]);
 
 export function topicOf(item: Pick<NewsItem, "kind" | "news_type">): NewsTopic {
@@ -261,12 +363,102 @@ export function layoutOfTab(
   };
 }
 
-/** The press's absences for Alineaciones: what is said about who will not play or is in doubt - never a rumour. */
+/** How a player stands, for the list of who plays (UX-509); «info»: something is said of him, but not whether he plays. */
+export type Standing = "out" | "doubtful" | "available" | "starts" | "info";
+const STANDINGS: readonly Standing[] = ["out", "doubtful", "available", "starts", "info"];
+
+/** How the player of an item stands, or null when it is told as a card: it names no player, or the sources do not agree on him. */
+export function standingOf(item: NewsItem): Standing | null {
+  if (!item.player || item.claims.length !== 1 || !BY_ASSERTION.has(item.kind)) return null;
+  const said = item.claims[0]!.assertion;
+  if (said === "info" && item.kind === "doubtful") return "doubtful";
+  return STANDINGS.includes(said) ? said : null;
+}
+
+/** A name to tell people apart: no accents, no case, no punctuation. */
+const nameKey = (name: string): string =>
+  name
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+/** Whether two names of one team are the same player: the same words, or the same surname with the first name missing, cut or in short. */
+export function samePlayer(a: string, b: string): boolean {
+  const [x, y] = [nameKey(a), nameKey(b)];
+  if (x === y) return true;
+  const [xs, ys] = [x.split(" "), y.split(" ")];
+  if (xs.at(-1) !== ys.at(-1)) return false;
+  if (xs.length === 1 || ys.length === 1) return true;
+  const [f, g] = [xs[0]!, ys[0]!];
+  return f.startsWith(g) || g.startsWith(f) || f.slice(0, 3) === g.slice(0, 3);
+}
+
+/** The surest first; that the sources do not agree is known better than what one outlet says. */
+const SUREST: Readonly<Partial<Record<NewsStatus, number>>> = {
+  CONFIRMED: 0,
+  CONTRADICTORY: 1,
+  PROBABLE: 2,
+  RUMOR: 3,
+  OUTDATED: 4,
+};
+
+const seenAt = (i: NewsItem): number => Date.parse(i.published_at ?? i.seen_at) || 0;
+const outlets = (i: NewsItem): number => i.claims.reduce((n, c) => n + c.sources.length, 0);
+
+function surer(a: NewsItem, b: NewsItem): boolean {
+  const by = (SUREST[a.status] ?? 9) - (SUREST[b.status] ?? 9) || outlets(b) - outlets(a);
+  return by < 0 || (by === 0 && seenAt(a) > seenAt(b));
+}
+
+/**
+ * Who plays, each player once (UX-509): with every outlet read, a player came as «baja», as «en duda» and as a rumour of the same, three
+ * lines one under the other, and his team counted three. The surest version stands - then the one more outlets tell, then the newest -;
+ * the others are on its page. The rest of the news is left as it comes.
+ */
+export function onePerPlayer<T>(
+  list: readonly T[],
+  itemOf: (x: T) => NewsItem,
+  matchOf: (x: T) => string | number = () => "",
+): T[] {
+  const about = (x: T) => {
+    const i = itemOf(x);
+    return i.player && BY_ASSERTION.has(i.kind) ? i.player : null;
+  };
+  const teams = new Map<string, T[]>();
+  for (const x of list) {
+    const name = about(x);
+    if (!name) continue;
+    const key = `${matchOf(x)} ${itemOf(x).team?.side ?? ""}`;
+    const team = teams.get(key) ?? [];
+    teams.set(key, team);
+    const at = team.findIndex((y) => samePlayer(about(y)!, name));
+    if (at < 0) team.push(x);
+    else if (surer(itemOf(x), itemOf(team[at]!))) team[at] = x;
+  }
+  const kept = new Set([...teams.values()].flat());
+  return list.filter((x) => about(x) === null || kept.has(x));
+}
+
+/** Who plays, in one list (UX-509): the ones out, the doubts, the ones back, the starters and those only said to be hurt; the rest apart. */
+export function whoPlays(items: readonly NewsItem[]): {
+  groups: Array<{ standing: Standing; items: NewsItem[] }>;
+  rest: NewsItem[];
+} {
+  const groups = STANDINGS.map((standing) => ({
+    standing,
+    items: items.filter((i) => standingOf(i) === standing),
+  })).filter((g) => g.items.length > 0);
+  return { groups, rest: items.filter((i) => standingOf(i) === null) };
+}
+
+/** The press's absences for Alineaciones: what is said about who will not play or is in doubt - never a rumour, and each player once. */
 const ABSENCE_KINDS: ReadonlySet<NewsKind> = new Set(["injury", "suspension", "doubtful"]);
 const SAID: ReadonlySet<NewsStatus> = new Set(["CONFIRMED", "PROBABLE", "CONTRADICTORY"]);
 
 export function pressAbsences(items: NewsItem[]): NewsItem[] {
-  return items.filter(
+  return onePerPlayer(items, (i) => i).filter(
     (i) =>
       ABSENCE_KINDS.has(i.kind) &&
       SAID.has(i.status) &&

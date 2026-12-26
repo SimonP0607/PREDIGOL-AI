@@ -1,11 +1,11 @@
 /// <reference types="bun" />
 /**
  * The news cards (plan UX, A10; section 27): every status with its label and its explanation in both languages (the status
- * reads without the colour); the headline from the kind and its protagonist - a contradiction by its topic, taking neither
- * side -; the time relative, a day-only date as the source's own day, or when PrediGol saw it; PrediGol's own summary, or a
- * sentence from the card's facts when it could not be sent - never empty -, labelled «(in Spanish)» on an English page; the
- * groups of the order; and each card's seven elements, the link in a new tab without the opener, the exact sentence when
- * there is no coverage and the owner's switch said, never hidden.
+ * reads without the colour); the news itself as its title (UX-509) - a contradiction takes neither side -; the time relative, a
+ * day-only date as the source's own day, or when PrediGol saw it; PrediGol's own summary, or a sentence from the card's facts when it
+ * could not be sent - never empty -, labelled «(in Spanish)» on an English page; the groups of the order and who plays in one list; and
+ * what each card says, the link in a new tab without the opener, the sentence when there is no coverage and the owner's switch said,
+ * never hidden.
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -18,6 +18,7 @@ import type {
   MatchNews,
   NewsItem,
   NewsSearch,
+  NewsSource,
   NewsStatus,
   TodayNews,
   TodayNewsItem,
@@ -35,16 +36,20 @@ import {
   emptyText,
   headline,
   homeNews,
+  kindBeside,
   layoutOfTab,
   pressAbsences,
-  relation,
   searchLine,
   shownInSpanish,
+  sourcesLine,
   summaryLang,
   statusHelp,
   statusLabel,
   summary,
+  told,
+  whenBrief,
   whenText,
+  whoPlays,
 } from "./news";
 import { NewsView } from "./NewsTab";
 
@@ -117,17 +122,16 @@ function ok(items: NewsItem[], search?: NewsSearch | null): Envelope<MatchNews |
   } as unknown as Envelope<MatchNews | null>;
 }
 
-test("a kind or a relevance this page has no word for yet leaves the card whole: «Noticia», and no chip (UX-495)", () => {
+test("a kind or a relevance this page has no word for yet leaves the card whole (UX-495)", () => {
   const odd = item({ kind: "statement" as never, relevance: "none" as never });
   const html = renderToStaticMarkup(
     <NewsView load={{ status: "success", envelope: ok([odd, item()]) }} now={NOW} />,
   );
   const said = text(html);
-  expect(said).toContain("Noticia");
-  expect(said).toContain("Baba Diocou");
+  // the news itself is its title, whatever its kind is called
+  expect(said).toContain("Según Sport, Baba Diocou es baja por lesión para este partido Probable");
   expect(said).not.toContain("match.news");
-  expect(html).not.toContain('data-relevance="none"');
-  expect(html.match(/data-testid="news-relevance"/g)).toHaveLength(1);
+  expect(html.match(/data-testid="news-card"/g)).toHaveLength(2);
 });
 
 describe("the status, in words", () => {
@@ -160,20 +164,31 @@ describe("the status, in words", () => {
   test("a card shows its status as text, with the explanation for a tap and for a screen reader", () => {
     const html = renderToStaticMarkup(
       <NewsView
-        load={{ status: "success", envelope: ok([item({ status: "RUMOR" })]) }}
+        load={{
+          status: "success",
+          envelope: ok([item(), item({ status: "RUMOR", player: "Uno" })]),
+        }}
         now={NOW}
       />,
     );
-    expect(html).toContain('data-status="RUMOR"');
-    expect(text(html)).toContain("Rumor");
-    expect(html).toContain(`data-hint="${statusHelp("RUMOR")}"`);
+    expect(text(html)).toContain("Baba Diocou Probable");
+    expect(html).toContain(`data-hint="${statusHelp("PROBABLE")}"`);
     expect(html).toContain('class="sr-only"');
+    // the rumours' own title says what they are: not each of their lines too (UX-509)
+    expect(html).toContain('data-status="RUMOR"');
+    expect(text(html)).toContain("Rumores 1");
+    expect(html).not.toContain(`data-hint="${statusHelp("RUMOR")}"`);
   });
 });
 
 describe("the headline, the time and the summary", () => {
-  test("the kind and its protagonist; a contradiction by its topic; the team alone; nobody", () => {
-    expect(headline(item())).toBe("Baja por lesión · Baba Diocou (Tenerife)");
+  test("the news itself is its title (UX-509): who plays by his name, the rest by what is said of it, and a contradiction takes no side", () => {
+    expect(headline(item())).toBe("Baba Diocou (Tenerife), baja por lesión");
+    expect(headline(item(), true)).toBe("Baba Diocou, baja por lesión");
+    // under it, what is left to say
+    expect(told(item()).body).toBe(
+      "Según Sport, Baba Diocou es baja por lesión para este partido.",
+    );
     const both = item({
       status: "CONTRADICTORY",
       kind: "suspension",
@@ -182,11 +197,59 @@ describe("the headline, the time and the summary", () => {
         { ...item().claims[0]!, assertion: "out" },
       ],
     });
-    expect(headline(both)).toBe("Sanción · Baba Diocou (Tenerife)");
-    expect(headline(item({ player: null }))).toBe("Baja por lesión · Tenerife");
-    expect(headline(item({ player: null, team: null, kind: "news" }))).toBe("Noticia");
+    expect(headline(both)).toBe("Las fuentes no coinciden sobre Baba Diocou (Tenerife)");
+    const says = (text: string | null, over: Partial<NewsItem> = {}) =>
+      told(
+        item({
+          kind: "coach",
+          player: null,
+          claims: [{ ...item().claims[0]!, assertion: "info", text }],
+          ...over,
+        }),
+      );
+    // the first sentence is the title, without its full stop, and the rest goes under it
+    expect(says("El Tenerife nombró a Óscar Lleras. Llega hasta junio de 2028.")).toEqual({
+      title: "El Tenerife nombró a Óscar Lleras",
+      body: "Llega hasta junio de 2028.",
+    });
+    // the full stop of an initial or of a short name ends no sentence
+    expect(says("Se despide J. Ramírez, que fue del Atl. Nacional.")).toEqual({
+      title: "Se despide J. Ramírez, que fue del Atl. Nacional",
+      body: null,
+    });
+    expect(says("Empezará a las 9:30 a. m.").title).toBe("Empezará a las 9:30 a. m.");
+    // words that could not be sent: a sentence from the card's facts
+    expect(says(null)).toEqual({
+      title: "sport.es publica información sobre Tenerife",
+      body: null,
+    });
     setLocale("en");
-    expect(headline(item())).toBe("Out injured · Baba Diocou (Tenerife)");
+    expect(headline(item())).toBe("Baba Diocou (Tenerife), out injured");
+    // in Spanish alone: what it is and about whom, and the words under it, labelled
+    expect(says("El Tenerife nombró a Óscar Lleras.")).toEqual({
+      title: "Coach · Tenerife",
+      body: "El Tenerife nombró a Óscar Lleras.",
+    });
+  });
+
+  test("who says it, in a line: its standing only where it says something, each outlet once, and the rest counted", () => {
+    const from = (name: string, tier: NewsSource["tier"] = "media"): NewsSource => ({
+      name,
+      tier,
+      url: null,
+      published_at: null,
+      published_day_only: false,
+    });
+    expect(sourcesLine([from("sport.es"), from("sport.es")])).toBe("Según sport.es");
+    // who speaks for the club goes first, and what nobody has checked last
+    expect(
+      sourcesLine([from("blog.net", "unknown"), from("sport.es"), from("cdt.es", "club")]),
+    ).toBe("Según cdt.es (el club), sport.es y blog.net (sin contrastar)");
+    expect(sourcesLine(["a", "b", "c", "d"].map((n) => from(n)))).toBe("Según a, b, c y d");
+    expect(sourcesLine(["a", "b", "c", "d", "e"].map((n) => from(n)))).toBe(
+      "Según a, b, c y 2 más",
+    );
+    expect(sourcesLine([])).toBe("Según una fuente");
   });
 
   test("relative; a day-only date is the source's own day, never the evening before in America; or when PrediGol saw it", () => {
@@ -202,6 +265,9 @@ describe("the headline, the time and the summary", () => {
         NOW,
       ),
     ).toBe("Vista por PrediGol hace 2 h");
+    // beside its status or its source, without the word
+    expect(whenBrief(item(), NOW)).toBe("hace 3 h");
+    expect(whenBrief(dayOnly, NOW)).toMatch(/^el .*24 oct/);
   });
 
   test("PrediGol's own summary; when it could not be sent, a sentence from the card's facts - never empty", () => {
@@ -238,7 +304,7 @@ describe("the headline, the time and the summary", () => {
     setLocale("en");
     expect(headline(own)).toBe("Baba Diocou out injured");
     expect(headline(item({ headline_es: "Solo en español" }))).toBe(
-      "Out injured · Baba Diocou (Tenerife)",
+      "Baba Diocou (Tenerife), out injured",
     );
     expect(summary(own, translated)).toBe("According to Sport, Baba Diocou is out injured.");
     expect(shownInSpanish(translated)).toBe(false);
@@ -252,8 +318,8 @@ describe("the headline, the time and the summary", () => {
         now={NOW}
       />,
     );
-    expect(text(html)).toContain("According to Sport, Baba Diocou is out injured.");
-    expect(text(html)).toContain("Baba Diocou out injured");
+    // in the list of who plays he goes by his name, under «Out», with PrediGol's own headline of it
+    expect(text(html)).toMatch(/Out 1 Baba Diocou Probable : [^.]+\. Baba Diocou out injured/);
     expect(text(html)).not.toContain("(in Spanish)");
   });
 
@@ -318,27 +384,50 @@ describe("the order and where else they show", () => {
     expect([gone.topic, ids(gone.home)]).toEqual([null, ["one"]]);
   });
 
-  test("a statement is «Declaración» and a contract «Plantilla»; a type without a name of its own keeps its kind's", () => {
+  test("what kind of news it is, beside its status, only where the title does not say it", () => {
     const claims = [{ ...item().claims[0]!, assertion: "info" as const }];
     const said = item({ kind: "news", news_type: "statement", player: null, claims });
-    expect(headline({ ...said, person: "Hugo Salinas" })).toBe(
-      "Declaración · Hugo Salinas (Tenerife)",
-    );
-    expect(headline({ ...said, person: "Hugo Salinas" }, true)).toBe("Declaración · Hugo Salinas");
-    expect(headline(said, true)).toBe("Declaración");
-    expect(headline(said)).toBe("Declaración · Tenerife");
-    expect(relation(said)).toBe("Declaración · equipo local");
+    expect(kindBeside(said)).toBe("Declaración");
     expect(
-      headline(
-        item({ kind: "transfer", news_type: "transfer", player: null, person: "R. Manaj", claims }),
-      ),
-    ).toBe("Plantilla · R. Manaj (Tenerife)");
-    expect(headline(item({ kind: "transfer", player: null, claims }))).toBe("Fichaje · Tenerife");
-    expect(headline(item({ kind: "news", news_type: "opinion", player: null, claims }))).toBe(
-      "Noticia · Tenerife",
+      kindBeside(item({ kind: "transfer", news_type: "transfer", player: null, claims })),
+    ).toBe("Plantilla");
+    expect(kindBeside(item({ kind: "transfer", player: null, claims }))).toBe("Fichaje");
+    // «Viktor Lund, baja por lesión» says it, and «Noticia» says nothing
+    expect(kindBeside(item())).toBeNull();
+    expect(
+      kindBeside(item({ kind: "news", news_type: "opinion", player: null, claims })),
+    ).toBeNull();
+    // PrediGol's own headline does not name it
+    expect(kindBeside(item({ headline_es: "El Tenerife pierde a su central" }))).toBe(
+      "Baja por lesión",
     );
     setLocale("en");
-    expect(headline(said)).toBe("Statement · Tenerife");
+    expect(kindBeside(said)).toBe("Statement");
+  });
+
+  test("who plays, in one list: out, in doubt, back and starting; what the sources do not agree on or names nobody, apart", () => {
+    const says = (id: string, assertion: NewsItem["claims"][number]["assertion"], over = {}) =>
+      item({ id, claims: [{ ...item().claims[0]!, assertion }], ...over });
+    const both = item({ id: "both", status: "CONTRADICTORY" });
+    both.claims = [both.claims[0]!, { ...both.claims[0]!, assertion: "available" }];
+    const { groups, rest } = whoPlays([
+      says("doubt", "doubtful", { kind: "doubtful" }),
+      says("out", "out"),
+      both,
+      says("in", "starts", { kind: "lineup" }),
+      says("news", "info"),
+      says("team", "out", { player: null }),
+      says("back", "available"),
+    ]);
+    expect(groups.map((g) => [g.standing, ids(g.items)])).toEqual([
+      ["out", ["out"]],
+      ["doubtful", ["doubt"]],
+      ["available", ["back"]],
+      ["starts", ["in"]],
+      // hurt, and nobody says whether he plays
+      ["info", ["news"]],
+    ]);
+    expect(ids(rest)).toEqual(["both", "team"]);
   });
 
   test("where only two fit, who plays goes first: a confirmed statement does not take the place of a probable absence", () => {
@@ -362,37 +451,32 @@ describe("the order and where else they show", () => {
       );
     const claims = [{ ...item().claims[0]!, assertion: "info" as const }];
     const said = item({ kind: "news", news_type: "statement", player: null, claims });
-    const html = view([said, item(), item(), item({ status: "RUMOR" })]);
+    const html = view([
+      said,
+      item(),
+      item({ player: "Uno" }),
+      item({ player: "Dos", status: "RUMOR" }),
+      // the same player as a rumour too: he is already there, in a surer version
+      item({ status: "RUMOR" }),
+    ]);
     const page = text(html);
     expect(page).toContain("Todas 4 Quién juega 3 Declaraciones 1");
-    expect(page).toContain("Tenerife 3 Baja por lesión · Baba Diocou Probable");
+    // who plays in one list, a line each, and then what is said; the rumours are lists too, under their team
+    expect(page).toContain("Tenerife 3 Bajas 2 Baba Diocou Probable");
+    expect(html.match(/data-form="line"/g)).toHaveLength(3);
+    expect(page).toContain("Rumores 1");
+    expect(page).toMatch(/Tenerife 1 Bajas 1 Dos/);
     expect(page).toContain("Zaragoza 0 Nada de Zaragoza por ahora.");
-    // under its team the title does not name it again; a rumour, apart from both, does
-    expect(page.match(/Baba Diocou \(Tenerife\)/g)).toHaveLength(1);
-    expect(html.indexOf("Declaración")).toBeGreaterThan(
-      html.lastIndexOf("Baja por lesión · Baba Diocou<"),
+    expect(page).not.toContain("(Tenerife)");
+    const known = html.slice(0, html.indexOf('data-testid="news-group-rumor"'));
+    expect(known.indexOf("Declaración")).toBeGreaterThan(known.lastIndexOf('data-form="line"'));
+    expect(view([item(), item({ player: "Uno", status: "RUMOR" })])).not.toContain(
+      'data-testid="news-topics"',
     );
-    expect(view([item(), item({ status: "RUMOR" })])).not.toContain('data-testid="news-topics"');
     // nothing about either side but something of the match: no empty sides
     const only = view([item({ kind: "schedule", team: null, player: null, claims })]);
     expect(text(only)).toContain("Del partido 1");
     expect(only).not.toContain('data-testid="news-side-empty"');
-  });
-
-  test("PrediGol's own headline keeps the kind of news beside it", () => {
-    const html = renderToStaticMarkup(
-      <NewsView
-        load={{
-          status: "success",
-          envelope: ok([item({ headline_es: "El Tenerife pierde a su central" })]),
-        }}
-        now={NOW}
-      />,
-    );
-    const page = text(html);
-    expect(page).toContain("El Tenerife pierde a su central Probable");
-    expect(page).toContain("Baja por lesión");
-    expect(page).not.toContain("Lesión · equipo local");
   });
 
   test("Alineaciones gets the press's absences and doubts - never a rumour, an outdated item or a return", () => {
@@ -400,9 +484,19 @@ describe("the order and where else they show", () => {
       item({ status: "CONFIRMED" }),
       item({ status: "RUMOR" }),
       item({ status: "OUTDATED" }),
+      item({
+        player: "Uno",
+        kind: "doubtful",
+        claims: [{ ...item().claims[0]!, assertion: "doubtful" }],
+      }),
+      item({ player: "Dos", claims: [{ ...item().claims[0]!, assertion: "available" }] }),
+      item({
+        player: "Tres",
+        kind: "lineup",
+        claims: [{ ...item().claims[0]!, assertion: "starts" }],
+      }),
+      // the same man once: the club says he is out, an outlet had him in doubt (UX-509)
       item({ kind: "doubtful", claims: [{ ...item().claims[0]!, assertion: "doubtful" }] }),
-      item({ claims: [{ ...item().claims[0]!, assertion: "available" }] }),
-      item({ kind: "lineup", claims: [{ ...item().claims[0]!, assertion: "starts" }] }),
     ];
     expect(pressAbsences(list).map((i) => [i.status, i.kind])).toEqual([
       ["CONFIRMED", "injury"],
@@ -436,24 +530,44 @@ describe("the order and where else they show", () => {
 });
 
 describe("what the section says", () => {
-  test("each card has its seven elements, and the link opens the source in a new tab without the opener", () => {
+  test("each card says the news, how sure it is, what kind, when and who, and the link opens the source in a new tab without the opener", () => {
+    const claims = [
+      {
+        ...item().claims[0]!,
+        assertion: "info" as const,
+        text: "El Tenerife nombró a Óscar Lleras. Llega hasta 2028.",
+      },
+    ];
     const html = renderToStaticMarkup(
       <NewsView
-        load={{ status: "success", envelope: ok([item({ status: "CONFIRMED" })]) }}
+        load={{
+          status: "success",
+          envelope: ok([item({ status: "CONFIRMED", kind: "coach", player: null, claims })]),
+        }}
         now={NOW}
       />,
     );
     const page = text(html);
-    expect(page).toContain("Tenerife 1 Baja por lesión · Baba Diocou"); // its team, what it is and about whom
-    expect(page).toContain("Fuente: sport.es · medio de comunicación"); // source and standing
-    expect(page).toContain("Publicada hace 3 h"); // time
-    expect(page).toContain("Según Sport, Baba Diocou es baja por lesión para este partido."); // own summary
-    expect(page).toContain("Relevancia alta"); // relevance
-    expect(page).toContain("Confirmado"); // status
-    expect(page).toContain("Leer en la fuente"); // link
+    expect(page).toContain("Tenerife 1 El Tenerife nombró a Óscar Lleras Llega hasta 2028.");
+    expect(page).toMatch(/Confirmado : [^.]+\. Entrenador hace 3 h Según sport\.es/);
+    expect(page).toContain("Leer en sport.es , se abre en una pestaña nueva");
+    // it was on every card, so it said nothing (UX-509)
+    expect(page).not.toContain("Relevancia");
     expect(html).toContain('href="https://www.sport.es/es/noticias/1"');
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
+  });
+
+  test("a line of who plays: his name, how sure it is and what is said of him; without a page to open, its own source", () => {
+    const html = renderToStaticMarkup(
+      <NewsView load={{ status: "success", envelope: ok([item()]) }} now={NOW} />,
+    );
+    const page = text(html);
+    expect(page).toMatch(
+      /Bajas 1 Baba Diocou Probable : [^.]+\. Según Sport, Baba Diocou es baja por lesión para este partido\. Según sport\.es · hace 3 h Leer en sport\.es/,
+    );
+    expect(html).toContain("data-item=");
+    expect(html).toContain('href="https://www.sport.es/es/noticias/1"');
   });
 
   test("a contradiction shows each claim with its own source", () => {
@@ -498,8 +612,8 @@ describe("what the section says", () => {
     const page = text(html);
     expect(page).toContain("Disponible tras su sanción");
     expect(page).toContain("Baja por sanción");
-    expect(page).toContain("Fuente: as.com · medio de comunicación");
-    expect(page).toContain("Fuente: marca.com · medio de comunicación");
+    expect(page).toContain("Según as.com");
+    expect(page).toContain("Según marca.com");
     expect(page).toContain(statusLabel("CONTRADICTORY"));
   });
 
@@ -510,8 +624,8 @@ describe("what the section says", () => {
           status: "success",
           envelope: ok([
             item({ status: "PROBABLE" }),
-            item({ status: "RUMOR" }),
-            item({ status: "OUTDATED" }),
+            item({ status: "RUMOR", player: "Uno" }),
+            item({ status: "OUTDATED", player: "Dos" }),
           ]),
         }}
         now={NOW}
@@ -535,12 +649,12 @@ describe("what the section says", () => {
     const unknown = text(
       renderToStaticMarkup(<NewsView load={{ status: "success", envelope: ok([]) }} />),
     );
-    expect(unknown).toContain("No encontramos noticias relevantes para este partido.");
+    expect(unknown).toContain("No encontramos noticias de este partido.");
     expect(unknown).not.toContain("verificadas");
     const never = renderToStaticMarkup(
       <NewsView load={{ status: "success", envelope: ok([], { searched: "no" }) }} now={NOW} />,
     );
-    expect(text(never)).toContain("Aún no se ha buscado ninguna noticia de este partido.");
+    expect(text(never)).toContain("Todavía no hay noticias de este partido");
     expect(never).toContain('data-searched="no"');
     expect(text(never)).not.toContain("No encontramos");
     const searched = renderToStaticMarkup(
@@ -558,7 +672,7 @@ describe("what the section says", () => {
       />,
     );
     expect(text(searched)).toContain(
-      "Buscamos el 25 oct 10:00 y no encontramos noticias relevantes para este partido.",
+      "Buscamos el 25 oct 10:00 y no encontramos noticias de este partido.",
     );
     expect(text(searched)).toContain("Última búsqueda hace 3 h · 6 fuentes leídas");
     const off = {
@@ -618,63 +732,35 @@ describe("what the section says", () => {
       ),
     ).toContain("3 sources read");
     expect(emptyText({ searched: "no" })).toBe(
-      "This match has not been searched for news yet. We search on match day.",
+      "There is no news of this match yet: we look for it on match day.",
     );
-    expect(emptyText(null)).toBe("We found no news relevant to this match.");
+    expect(emptyText(null)).toBe("We found no news of this match.");
   });
 
-  test("a match not searched says exactly why, and promises a search only when one is planned (IA-263)", () => {
+  test("a match not searched promises a search only when one is planned (IA-263)", () => {
     setLocale("es");
-    expect(emptyText({ searched: "no", plan: "outside_coverage" })).toContain(
-      "hoy no entra en la cobertura diaria de noticias de PrediGol",
-    );
-    expect(emptyText({ searched: "no", plan: "outside_coverage" })).not.toContain(
-      "Buscamos el día del partido",
-    );
+    // whatever keeps it out of today's, the reader is told the same, in his words (UX-509)
+    for (const plan of ["outside_coverage", "budget", "no_market", "not_tracked"] as const)
+      expect(emptyText({ searched: "no", plan })).toBe(
+        "Este partido tiene poca cobertura de noticias.",
+      );
     const planned = {
       searched: "no",
       plan: "scheduled",
       planned_from: "2026-12-03T05:05:00Z",
     } as const;
     expect(emptyText(planned, Date.parse("2026-12-02T18:00:00Z"))).toContain(
-      "La búsqueda empieza el",
+      "empezamos a buscarlas el",
     );
     // the hour has passed and nothing has run yet: no start is announced for a time already gone
     expect(emptyText(planned, Date.parse("2026-12-03T05:15:00Z"))).toBe(
-      "Aún no se ha buscado ninguna noticia de este partido. Buscamos el día del partido.",
+      "Todavía no hay noticias de este partido: las buscamos el día que se juega.",
     );
     expect(emptyText({ searched: "no", plan: "kicked_off" })).toBe(
-      "Este partido empezó sin que se buscaran noticias.",
+      "Este partido empezó sin noticias.",
     );
     // an older API without the plan keeps the old sentence
-    expect(emptyText({ searched: "no" })).toContain("Aún no se ha buscado");
-  });
-
-  test("each card says its relation with the match: what it is about and the side it touches (IA-016)", () => {
-    expect(
-      relation({ kind: "suspension", team: { id: 2, name: "Real Madrid", side: "away" } }),
-    ).toBe("Sanción · equipo visitante");
-    expect(relation({ kind: "lineup", team: { id: 1, name: "Valencia", side: "home" } })).toBe(
-      "Alineación · equipo local",
-    );
-    expect(relation({ kind: "news", team: null })).toBe("Noticia · el partido");
-    // on its own - a rumour, Inicio - the card says it; under its team's crest (UX-496) the heading and the title do
-    const alone = renderToStaticMarkup(
-      <NewsView
-        load={{ status: "success", envelope: ok([item({ status: "RUMOR" })]) }}
-        now={NOW}
-      />,
-    );
-    expect(text(alone)).toContain("Lesión · equipo local");
-    const under = renderToStaticMarkup(
-      <NewsView load={{ status: "success", envelope: ok([item()]) }} now={NOW} />,
-    );
-    expect(under).toContain('data-testid="news-side-home"');
-    expect(under).not.toContain('data-testid="news-relation"');
-    setLocale("en");
-    expect(
-      relation({ kind: "suspension", team: { id: 2, name: "Real Madrid", side: "away" } }),
-    ).toBe("Suspension · away side");
+    expect(emptyText({ searched: "no" })).toContain("las buscamos el día que se juega");
   });
 
   test("no word of certainty or of betting in what the news say", () => {
@@ -768,67 +854,17 @@ describe("Home's news are the reader's (plan UX, B2)", () => {
   });
 });
 
-describe("the front of Noticias (UX-158, maqueta 08)", () => {
-  const entry = (
-    id: string,
-    relevance: "high" | "low",
-    status: "CONFIRMED" | "PROBABLE",
-    at: string,
-  ) =>
-    ({
-      match: { fixture_id: 1, home: "A", away: "B", competition: "L", kickoff_at: at },
-      item: {
-        id,
-        relevance,
-        status,
-        published_at: at,
-        seen_at: at,
-        claims: [],
-        kind: "injury",
-        team: null,
-        player: null,
-        published_day_only: false,
-      },
-    }) as unknown as import("@/lib/api/v1/types_news").TodayNewsItem;
-
-  test("the lead is the high-relevance confirmed item, the next four by time are «Última hora», the rest follows", async () => {
-    const { frontOf } = await import("./NewsFeedPage");
-    const items = [
-      entry("a", "low", "PROBABLE", "2026-11-16T10:00:00Z"),
-      entry("b", "high", "CONFIRMED", "2026-11-16T08:00:00Z"),
-      entry("c", "low", "CONFIRMED", "2026-11-16T12:00:00Z"),
-      entry("d", "low", "PROBABLE", "2026-11-16T07:00:00Z"),
-      entry("e", "low", "PROBABLE", "2026-11-16T06:00:00Z"),
-      entry("f", "low", "PROBABLE", "2026-11-16T05:00:00Z"),
-    ];
-    const front = frontOf(items);
-    expect(front.lead?.item.id).toBe("b");
-    expect(front.breaking.map((e) => e.item.id)).toEqual(["c", "a", "d", "e"]);
-    expect(front.rest.map((e) => e.item.id)).toEqual(["f"]);
-    expect(frontOf([])).toEqual({ lead: null, breaking: [], rest: [] });
-    // a rumour is never up front
-    const rumour = {
-      ...items[2]!,
-      item: { ...items[2]!.item, id: "r", status: "RUMOR" },
-    } as (typeof items)[number];
-    const withRumour = frontOf([rumour, ...items]);
-    expect(withRumour.lead?.item.id).toBe("b");
-    expect(withRumour.breaking.map((e) => e.item.id)).not.toContain("r");
-    expect(withRumour.rest.map((e) => e.item.id)).toContain("r");
-  });
-
-  test("the front does not wait for FBI_NEWS_V2: the feed without a search or a filter has it, a search, a filter or «Solo lo que sigo» keeps the plain list", async () => {
-    const { withFront } = await import("./NewsFeedPage");
-    const { EMPTY_FIND } = await import("./find");
-    expect(withFront(EMPTY_FIND, false)).toBe(true);
-    expect(withFront({ ...EMPTY_FIND, levels: ["CONFIRMED"] }, false)).toBe(false);
-    expect(withFront({ ...EMPTY_FIND, query: "cordillera" }, false)).toBe(false);
-    expect(withFront({ ...EMPTY_FIND, sort: "relevant" }, false)).toBe(false);
-    expect(withFront(EMPTY_FIND, true)).toBe(false);
-    const source = await Bun.file(new URL("./NewsFeedPage.tsx", import.meta.url)).text();
-    expect(source).toContain("{withFront(find, mine) ? (");
-    expect(source).not.toContain("v2 && status");
-  });
+test("the page by match does not wait for FBI_NEWS_V2: the feed without a search or a filter has it, a search, a filter or «Solo lo que sigo» keeps the plain list", async () => {
+  const { withFront } = await import("./NewsFeedPage");
+  const { EMPTY_FIND } = await import("./find");
+  expect(withFront(EMPTY_FIND, false)).toBe(true);
+  expect(withFront({ ...EMPTY_FIND, levels: ["CONFIRMED"] }, false)).toBe(false);
+  expect(withFront({ ...EMPTY_FIND, query: "cordillera" }, false)).toBe(false);
+  expect(withFront({ ...EMPTY_FIND, sort: "relevant" }, false)).toBe(false);
+  expect(withFront(EMPTY_FIND, true)).toBe(false);
+  const source = await Bun.file(new URL("./NewsFeedPage.tsx", import.meta.url)).text();
+  expect(source).toContain("{withFront(find, mine) ? (");
+  expect(source).not.toContain("v2 && status");
 });
 
 describe("a match with no news of its own (AP-P11)", () => {
@@ -854,7 +890,7 @@ describe("a match with no news of its own (AP-P11)", () => {
     expect(page).toContain("Este partido todavía no tiene noticias propias");
     expect(page).toContain("Últimas noticias de Tenerife");
     expect(page).not.toContain("Últimas noticias de Racing");
-    expect(page).not.toContain("No encontramos noticias relevantes");
+    expect(page).not.toContain("No encontramos noticias de este partido");
     expect(html).toContain('data-testid="news-search"');
     expect(page).toContain("12 fuentes leídas");
   });
@@ -871,7 +907,7 @@ describe("a match with no news of its own (AP-P11)", () => {
       />,
     );
     expect(html).not.toContain('data-testid="news-team-latest"');
-    expect(text(html)).toContain("y no encontramos noticias relevantes para este partido");
+    expect(text(html)).toContain("y no encontramos noticias de este partido");
   });
 
   test("a match that has its own news never shows the sides' latest", () => {
