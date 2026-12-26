@@ -145,9 +145,10 @@ def compare(as_is: Sequence[score.Row], levelled: Sequence[score.Row], counts: M
             "families": families}
 
 
-def levels(conn: psycopg.Connection[Any], *, since: datetime) -> list[dict[str, Any]]:
-    """The level of each week from ``since`` on, as it was recorded: the family, the Monday the week began and the factors of each count."""
-    names = {model_of(s): s.key for s in family.SPECS}
+def levels(conn: psycopg.Connection[Any], *, since: datetime, specs: Sequence[family.Spec] = family.SPECS) -> list[dict[str, Any]]:
+    """The level of each week from ``since`` on, as it was recorded: the family, the Monday the week began and the factors of each count.
+    ``specs``: the families' own or the counts no family states (``fbi.familylevel.own.SPECS``, IA-567)."""
+    names = {model_of(s): s.key for s in specs}
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(LEVELS_SQL, {"models": list(names), "version": VERSION, "since": since})
         return [{"family": names[str(r["model"])], "block": str(dict(r["hyper"])["level_block"])[:10], "level": dict(r["hyper"])["level"],

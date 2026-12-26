@@ -71,6 +71,8 @@ IMPORTS_THE_WRITER = {
     "familylevel/job.py": "IA-564 (shadow): each family with the mean of each side multiplied by the week's level, written through the writer under a version of its own "
                           "(`family-level-v1`) that no reader asks for, and only beside a market the family has stated; a measure for the owner's decision, "
                           "never an input of a pick or a decision",
+    "familylevel/own.py": "IA-567 (shadow): the shots and the shots on target, which no family states, written through the writer under a version of its own "
+                         "(`family-own-v1`) that only the owner's sheet of a match asks for; never an input of a pick or a decision",
 }
 """(``api/services/forecast.py``, ``ai/packet.py`` and ``ai/package.py`` do not import it: they duplicate its constants and a test holds
 them equal, so that neither the API nor the AI layer depends on the worker's package.)"""

@@ -14,6 +14,9 @@ with a weekly scoreboard, and decide with two weeks of it whether it becomes the
               match, its means multiplied by the week's factor, stated with the family's own dispersion and written in the forecast
               table under a version of its own, only beside a market the family has stated.
 * ``board``   the scoreboard: the two versions on the same matches, lines and selections, against what happened.
+* ``own``     the counts NO family states - the shots and the shots on target (IA-567, ``family-own-v1``, switch ``FBI_FAMILY_OWN``):
+              the same kind of count, born with the week's level because as it is it sits 3 % low, written under a version of its
+              own that only the owner's sheet of a match reads. It has nothing to be kept beside; see its own module.
 
 WHY A PACKAGE OF ITS OWN. Not ``fbi.families``: the version of a family's model is keyed by the fingerprint of the sources of that
 package (``fbi.families.versioning``), so a file added there renews the version of the four families and the record they gather starts
@@ -24,5 +27,8 @@ dispersion, their markets), and nothing under ``src/fbi`` imports it: the worker
 WHAT NOBODY SEES. The rows carry the version ``family-level-v1``. Every reader of the forecast table asks for a version by name
 (``forecast-v1``, ``family-v1``), so no page, packet, pick, parlay, chronicle or decision reads them; the two readers that ask for no
 version (whether a market has a forecast at all) find the same markets the family already wrote, because a levelled market is only ever
-written beside the family's.
+written beside the family's. The shots of ``own`` are markets nothing else states, so those two readers do see that a forecast exists:
+the administrator's availability console says of a market of shots «probabilidad calculada: sí, autorizada: no», and the weekly
+measurement of the catalogue counts its matches with a model - neither changes the state of the market (one house prices it, and
+``evaluable`` needs three and a validated calibrator), and no figure of theirs reaches a page, a packet, a pick, a parlay or a decision.
 """

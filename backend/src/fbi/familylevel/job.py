@@ -204,6 +204,9 @@ class SpecReport:
     without_family: int = 0
     """Markets the family has not stated: nothing is written beside nothing."""
     level: dict[str, Any] = field(default_factory=dict)
+    dispersion: dict[str, Any] = field(default_factory=dict)
+    """The dispersion the week states with, when the week holds its own (the counts no family states, IA-567): a levelled family
+    states with the family's and leaves this empty."""
     measured: bool = False
     """This pass measured the week's level and recorded it (the first of the week, or the first with a new code of the families)."""
     note: str = ""
@@ -217,6 +220,8 @@ class PassReport:
     targets: int = 0
     not_fit: int = 0
     specs: dict[str, SpecReport] = field(default_factory=dict)
+    version: str = VERSION
+    """The version the pass writes under: the levelled families' or, for the counts no family states, ``family-own-v1`` (IA-567)."""
 
     @property
     def rows_written(self) -> int:
@@ -228,13 +233,15 @@ class PassReport:
 
     def as_log(self) -> dict[str, Any]:
         """The pass in one line of the worker's log: what it wrote, family by family, and the factors of the week."""
-        out: dict[str, Any] = {"version": VERSION, "block": self.block.date().isoformat(), "targets": self.targets, "not_fit": self.not_fit,
+        out: dict[str, Any] = {"version": self.version, "block": self.block.date().isoformat(), "targets": self.targets, "not_fit": self.not_fit,
                                "rows": self.rows_written, "failed": len(self.failed)}
         for key, r in self.specs.items():
             out[f"{key}_markets"] = r.markets_written
             out[f"{key}_unchanged"] = r.unchanged
             out[f"{key}_without_family"] = r.without_family
             out[f"{key}_level"] = {m: [f["home"], f["away"], f["matches"]] for m, f in r.level.items()}
+            if r.dispersion:
+                out[f"{key}_dispersion"] = [r.dispersion.get(k) for k in ("home", "away", "total", "matches")]
             if r.measured:
                 out[f"{key}_measured"] = True
             if r.note:
@@ -254,7 +261,7 @@ class PassReport:
                          f"{f', {r.without_family} without the family' if r.without_family else ''}"
                          f"{' - level' + (' measured' if r.measured else '') + ': ' + levels if levels else ''}"
                          f"{' - ' + r.note if r.note else ''}{' - FAILED: ' + r.error if r.error else ''}")
-        return (f"family level, week of {self.block:%Y-%m-%d} ({self.targets} targets, {self.not_fit} not fit): " + "; ".join(parts))
+        return (f"{self.version}, week of {self.block:%Y-%m-%d} ({self.targets} targets, {self.not_fit} not fit): " + "; ".join(parts))
 
 
 def _run_spec(conn: psycopg.Connection[Any], spec: family.Spec, targets: Mapping[int, Sequence[tuple[int, int, int]]], *, at: datetime,

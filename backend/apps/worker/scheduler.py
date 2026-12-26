@@ -1147,9 +1147,11 @@ def _family_forecasts_now() -> None:
     from fbi.families.job import run_job
 
     moment = now()
+    started = time.monotonic()
     with _connect() as conn:
         run_job(conn, now=moment, code_version=code_version())
     _family_level_now(moment)
+    _family_own_now(moment, spent=time.monotonic() - started)
 
 
 def _family_level_now(moment: datetime) -> None:
@@ -1166,6 +1168,23 @@ def _family_level_now(moment: datetime) -> None:
         log.info("family_level.pass", **report.as_log())
     except Exception as exc:
         log.error("family_level.pass_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+def _family_own_now(moment: datetime, *, spent: float = 0.0) -> None:
+    """The shots and the shots on target of each match, which no family states (IA-567, ``family-own-v1``): one pass after the families'
+    and the level's, with the same moment, only while ``FBI_FAMILY_OWN`` is ``shadow`` (off by default). Never raises; writes only the
+    forecast table under its own version and one model version a week and count; only the owner's sheet of a match reads it.
+    ``spent``: the seconds the job has run before it - a week is measured (minutes, once a week) only when they left the time for it."""
+    from fbi.familylevel import own
+
+    if own.mode() != "shadow":
+        return
+    try:
+        with _connect() as conn:
+            report = own.run_pass(conn, now=moment, code_version=code_version(), may_measure=spent <= own.MEASURE_WITHIN)
+        log.info("family_own.pass", **report.as_log())
+    except Exception as exc:
+        log.error("family_own.pass_failed", error=f"{type(exc).__name__}: {exc}"[:300])
 
 
 @_booked("scenarios_shadow")
