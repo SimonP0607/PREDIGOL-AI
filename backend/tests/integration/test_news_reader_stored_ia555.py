@@ -26,7 +26,7 @@ from fbi.api.services import news as news_api
 
 from .conftest import Seed
 from .test_ai_research_entities import AT, MODEL, Web, World, build, page
-from .test_web_fact_schema_writer import DATED, OUT, rows
+from .test_web_fact_schema_writer import DATED, OUT, rights, rows
 
 pytestmark = pytest.mark.integration
 H = timedelta(hours=1)
@@ -94,7 +94,7 @@ def test_on_the_news_is_stored_beside_the_facts_with_its_type_its_level_and_its_
     assert said["attributes"] == {
         "news_type": "statement", "news_level": "baja", "level_version": news_reader.LEVEL_VERSION, "stated_as": "official",
         "applies_to": "this_match", "extract_version": "extract-v5", "speaker": "Pedro Míster", "speaker_role": "coach", "event_day": "2026-10-25",
-        "result_title": PRESS.title, "query_bucket": "early", "about_as_written": "away", "assertion": "info"}
+        "result_title": PRESS.title, "query_bucket": "early", "about_as_written": "away", "assertion": "info"} | rights(world.db, PRESS.url, "news")
     assert (signed["kind"], signed["team_id"], signed["story_key"]) == ("transfer", world.alfa, f"web-news:{world.a}:home:transfer:portero uno")
     assert signed["attributes"]["news_level"] == "baja" and "player_name" not in signed["attributes"] and signed["provider_player_id"] is None
     assert float(said["relevance"]) < 0.6, "never read before an absence wherever something is ordered by it"
