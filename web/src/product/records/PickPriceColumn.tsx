@@ -1,16 +1,19 @@
 /**
- * The price of a pick of the day (plan AP-K05, decision D4): the price now in big with its hour, the one of publication small
- * beside it, and - only when the expected value at the price now is not positive - «A este precio ya no hay valor». An old
- * price never passes as the current one. See `pickPrice.ts`.
+ * The price of a pick of the day (plan AP-K05, decision D4): the price now in big, or the one of publication when there is no current
+ * one, and under it where it is found - its bookmaker, or that it is the best now (UX-510: before, «Cuota de referencia · Casa Dos»
+ * took half the card and broke the selection in two lines). What it paid when it was chosen goes in a line of its own, `PriceStory`.
+ * An old price never passes as the current one. See `pickPrice.ts`.
  */
 import { t } from "@/lib/i18n";
-import { formatOdds, localFixed } from "@/lib/i18n/format";
+import { formatOdds } from "@/lib/i18n/format";
+import { useNoPrices } from "@/lib/auth/AuthProvider";
 import type { DailyItem } from "@/lib/api/v1/types_records";
-import { Freshness, OddsPill } from "@/product/shared/Bits";
+import { OddsPill } from "@/product/shared/Bits";
 import { SelectablePrice } from "@/product/odds/SelectablePrice";
 import type { Pickable } from "./pickable";
-import { PriceNowLine } from "@/product/shared/PriceNowLine";
 import { pickPrice } from "./pickPrice";
+
+type Priced = Pick<DailyItem, "odds" | "p_model" | "price_now">;
 
 export function PickPriceColumn({
   item,
@@ -18,7 +21,7 @@ export function PickPriceColumn({
   compact,
   selectable,
 }: {
-  item: Pick<DailyItem, "odds" | "p_model" | "price_now"> & { bookmaker?: string | null };
+  item: Priced & { bookmaker?: string | null };
   settled: boolean;
   compact: boolean;
   /**
@@ -29,7 +32,11 @@ export function PickPriceColumn({
 }) {
   const price = pickPrice(item);
   // The house is named only beside the price of publication: the price now is the best of several houses.
-  const house = !price.current && item.bookmaker ? item.bookmaker : null;
+  const where = price.current
+    ? t("records.card.priceCurrent")
+    : item.bookmaker
+      ? t("records.card.at", { bookmaker: item.bookmaker })
+      : null;
   return (
     <>
       {selectable ? (
@@ -37,49 +44,37 @@ export function PickPriceColumn({
       ) : (
         <OddsPill odds={price.shown} best={!settled} size={compact ? "md" : "lg"} />
       )}
-      <span className="text-caption text-muted-foreground" data-testid="pick-reference-odds">
-        {price.current ? t("records.card.priceCurrent") : t("records.card.referenceOdds")}
-        {house ? ` · ${house}` : ""}
-      </span>
-      {price.current && price.now ? (
-        <>
-          <span
-            className="numeric text-right text-caption text-muted-foreground"
-            data-testid="pick-published"
-          >
-            {t("records.card.published", { odds: formatOdds(price.published) })}
-            {price.delta ? (
-              <>
-                {" · "}
-                <span
-                  role="img"
-                  aria-label={t(price.delta > 0 ? "records.card.up" : "records.card.down", {
-                    delta: localFixed(Math.abs(price.delta), 2),
-                  })}
-                >
-                  {price.delta > 0 ? "▲" : "▼"} {localFixed(Math.abs(price.delta), 2)}
-                </span>
-              </>
-            ) : null}
-          </span>
-          <Freshness
-            at={price.now.as_of}
-            level={price.now.freshness}
-            hint={false}
-            className="justify-end"
-          />
-          {price.noValue ? (
-            <span
-              className="max-w-[10rem] text-right text-caption text-warning"
-              data-testid="pick-no-value"
-            >
-              {t("records.card.noValueNow")}
-            </span>
-          ) : null}
-        </>
-      ) : (
-        <PriceNowLine now={item.price_now} />
-      )}
+      {where ? (
+        <span
+          className="max-w-[9rem] break-words text-center text-caption text-muted-foreground"
+          data-testid="pick-reference-odds"
+        >
+          {where}
+        </span>
+      ) : null}
     </>
+  );
+}
+
+/**
+ * «Cuando lo elegimos pagaba 1,95. A 1,70 ya no paga más de lo que vale.»: what the price did since, only while the one in big is the
+ * current one and it moved.
+ */
+export function PriceStory({ item }: { item: Priced }) {
+  const noPrices = useNoPrices();
+  const price = pickPrice(item);
+  if (noPrices || !price.current || (!price.delta && !price.noValue)) return null;
+  return (
+    <p className="text-caption text-muted-foreground" data-testid="pick-published">
+      {price.delta ? t("records.card.published", { odds: formatOdds(price.published) }) : null}
+      {price.noValue ? (
+        <>
+          {" "}
+          <span className="text-warning" data-testid="pick-no-value">
+            {t("records.card.noValueNow", { odds: formatOdds(price.shown) })}
+          </span>
+        </>
+      ) : null}
+    </p>
   );
 }

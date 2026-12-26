@@ -34,20 +34,17 @@ function opened(page: Page): Locator {
 }
 
 /**
- * A term inside a card: the expected value of a pick card (Picks), or - when the QA data has no pick today - the
+ * A term inside a card: «9 puntos más que las casas» of a pick (Picks), or - when the QA data has no pick today - the
  * return of a group card in Mis picks, which is always there.
  */
 async function termInACard(page: Page): Promise<{ term: Locator; key: Term }> {
   await page.goto("/picks");
   await settle(page);
-  // lámina K01: a selection's card opens from its row of the compact table
+  // lámina K01: what a pick is opens from its row of the compact table
   const row = page.getByTestId("selections-toggle").first();
   if (await row.count()) await row.click();
-  const inPick = page
-    .getByTestId("pick-card-figures")
-    .locator('[data-glossary="expectedValue"]')
-    .first();
-  if (await inPick.count()) return { term: inPick, key: "expectedValue" };
+  const inPick = page.getByTestId("pick-card-figures").locator('[data-glossary="edge"]').first();
+  if (await inPick.count()) return { term: inPick, key: "edge" };
   note(test.info(), "no pick card today: the term of a Mis picks card instead");
   await page.goto("/my-picks");
   await settle(page);

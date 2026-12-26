@@ -113,21 +113,21 @@
     },
     "tabs": {
       "title": "Las pestañas",
-      "body": "Empieza por Resumen; luego Análisis, Estadísticas, Mercados, Alineaciones, Noticias y Postpartido."
+      "body": "El Resumen va a lo importante. El detalle está en Análisis, Estadísticas, Mercados, Alineaciones y Noticias."
     },
     "forecast": {
       "title": "El pronóstico",
-      "body": "Toca cualquier término para ver qué significa. Un pronóstico nunca garantiza un resultado."
+      "body": "Quién gana y cuántos goles, según PrediGol. Un pronóstico nunca garantiza un resultado."
     }
   },
   "picks": {
     "list": {
       "title": "Solo lo recomendado",
-      "body": "Un pick sale solo cuando medimos ventaja frente al precio del mercado. Si nada cumple, hoy no hay picks."
+      "body": "Un pick sale solo cuando su cuota paga más de lo que vale, según PrediGol. Si ninguna lo hace, ese día no hay picks."
     },
     "filters": {
       "title": "Filtros",
-      "body": "Filtra por competición o por los que ya empezaron hoy. En cada pick puedes guardarlo o agregarlo a tu parlay."
+      "body": "Elige una liga, un mercado, una cuota o cuándo empiezan. Toca una cuota para agregarla a tu parlay."
     }
   },
   "parlays": {

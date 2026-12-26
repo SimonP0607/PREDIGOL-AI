@@ -1,5 +1,17 @@
 {
   "items": {
+    "picksClear": {
+      "title": "Picks, clearer",
+      "body": "Each pick says what to choose, the odds and who pays them, and what PrediGol gives it against the bookmakers. With a tap you see why it has value and what can go wrong. If there are none one day, we tell you why."
+    },
+    "newsByMatch": {
+      "title": "News, by match",
+      "body": "Each match's news, together: who is missing, what the coach said and what changed in the squad. Yours come first. On each, who says it and how sure it is."
+    },
+    "matchPage": {
+      "title": "A match's page, shorter",
+      "body": "First, who wins; then a line each for who is missing, the head to head, the rest and the referee, with the detail a tap away. When it is over, a table with what happened and what was expected."
+    },
     "matchList": {
       "title": "Matches, easier to read",
       "body": "Each team with its chance of winning, the big leagues and yours open, and the rest a tap away. Follow a league with the star and it will come first."

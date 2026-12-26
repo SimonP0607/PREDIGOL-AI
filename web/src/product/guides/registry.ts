@@ -120,7 +120,8 @@ export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
     ["forecast", "match-forecast"],
   ]),
   picks: built("picks", "/picks", "picks", [
-    ["list", "picks-list", "picks-empty"],
+    // the day's picks, or why there are none; the filters come with a list long enough to need them (UX-510)
+    ["list", "picks-day"],
     ["filters", "picks-filters"],
   ]),
   parlays: built("parlays", "/parlays", "parlays", [

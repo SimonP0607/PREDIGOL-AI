@@ -321,7 +321,11 @@ export function AnswerView({
           <ul className="space-y-0.5">
             {answer.links.includes("why_pick") && answer.entity === "pick" && answer.item_id ? (
               <li>
-                <WhyPickButton pickId={answer.item_id} testId="explain-why-pick" />
+                <WhyPickButton
+                  pickId={answer.item_id}
+                  testId="explain-why-pick"
+                  questions={false}
+                />
               </li>
             ) : null}
             {answer.links.includes("transparency") && transparency ? (

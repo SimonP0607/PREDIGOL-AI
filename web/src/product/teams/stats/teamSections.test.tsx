@@ -27,7 +27,9 @@ describe("the team's charts in the reader's language", () => {
     expect(html.match(/¿Qué significa\?/g)?.length).toBeGreaterThanOrEqual(3);
     expect(html).toContain(body.team.name);
     expect(html).toContain("¿En qué minutos marca más que su liga?");
-    expect(html).toContain("Horizontal: minuto del partido");
+    // how each one is read, in a sentence and not axis by axis (UX-505)
+    expect(html).toContain("La línea punteada es la media de su liga en cada minuto");
+    expect(html).not.toContain("Horizontal: minuto del partido. Vertical: goles");
     expect(html).not.toMatch(/>p\d{2}</);
     expect(html).not.toMatch(/bootstrap|Kaplan|pulso-v/i);
   });
@@ -48,8 +50,12 @@ describe("the team's charts in the reader's language", () => {
     expect(at).toBeGreaterThan(-1);
     expect(at).toBeLessThan(html.indexOf('data-testid="stats-performance"'));
     expect(html).toContain(`Forma: ${body.team.name} ha jugado ${body.record.matches} partidos`);
-    expect(html).toContain("Punto fuerte: xG a favor, mejor que el 90\u00a0% de su liga.");
-    expect(html).toContain("Punto débil: xG en contra, peor que el 90\u00a0% de su liga.");
+    expect(html).toContain(
+      "Punto fuerte: Goles esperados a favor, mejor que el 90\u00a0% de su liga.",
+    );
+    expect(html).toContain(
+      "Punto débil: Goles esperados en contra, peor que el 90\u00a0% de su liga.",
+    );
   });
 
   test("a chart with no figures is not drawn: the reason is said instead", () => {

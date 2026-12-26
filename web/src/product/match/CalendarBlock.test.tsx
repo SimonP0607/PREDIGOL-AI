@@ -1,8 +1,8 @@
 /// <reference types="bun" />
 /**
- * Plan F4, CALENDARIO Y DESCANSO in the Resumen: what each team played and has coming in every competition, how sure that is
- * ("Completo" / "Parcial", rest "como máximo" when the list is not whole), no price and no pick anywhere, and nothing at all for a
- * user until the owner decides. The Admin Console's preview sees every state.
+ * Plan F4, DESCANSO Y PRÓXIMOS PARTIDOS in Estadísticas (UX-505): how much each team rested, in whole days, and what it plays after the
+ * match in every competition; what is not whole says so ("como máximo", "al menos" and a sentence), no price and no pick anywhere, and
+ * nothing at all for a user until the owner decides. The Admin Console's preview sees every state.
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -18,7 +18,6 @@ import {
   distanceText,
   fortnightText,
   incompleteNote,
-  kindLabel,
   matchTitle,
   opponentText,
   outsideText,
@@ -134,15 +133,14 @@ const whole = (): CalendarLoad => ({
 describe("what a user sees once the owner lets users see the calendar", () => {
   const out = render(whole(), false);
 
-  test("the title, and the words that say it is context and not a recommendation", () => {
+  test("its title, and no paragraph that explains the block (UX-505)", () => {
     expect(out).toContain('data-testid="calendar-block"');
-    expect(out).toContain("Calendario y descanso");
-    expect(out).toContain("en todas sus competiciones y no solo en la de este partido");
-    expect(out).toContain("Es contexto, no una recomendación");
+    expect(out).toContain("Descanso y próximos partidos");
+    expect(out).not.toMatch(/Es contexto|todas sus competiciones|leído/);
     expect(out).not.toContain('data-preview="true"');
   });
 
-  test("both sides, each with its team and a «Completo» tag", () => {
+  test("both sides, each with its team; a whole list has no tag that says so", () => {
     const sides = [
       ...out.matchAll(/data-testid="calendar-side" data-side="([^"]+)" data-complete="([^"]+)"/g),
     ];
@@ -152,8 +150,7 @@ describe("what a user sees once the owner lets users see the calendar", () => {
     ]);
     expect(out).toContain("Nashville SC");
     expect(out).toContain("Inter Miami");
-    expect(out.match(/Completo/g)?.length).toBe(2);
-    expect(out).not.toContain("Parcial");
+    expect(out).not.toMatch(/Completo|Parcial/);
   });
 
   test("each side under its crest (UX-450)", () => {
@@ -166,42 +163,55 @@ describe("what a user sees once the owner lets users see the calendar", () => {
     expect(away).toContain('src="/media/football/teams/8.png"');
   });
 
-  test("the rest in days, exact, with the matches of the last fortnight and how many were elsewhere", () => {
-    expect(out).toContain("2,3 días desde su último partido");
-    expect(out).toContain("7 días desde su último partido");
-    expect(out).toContain("3 partidos");
-    expect(out).toContain("1 en una competición que PrediGol no sigue");
-    expect(out).not.toContain("como máximo");
-    expect(out).not.toContain("al menos");
+  test("the rest in whole days, with the matches of the last fortnight and how many were elsewhere", () => {
+    expect(out).toContain("2 días de descanso");
+    expect(out).toContain("7 días de descanso");
+    expect(out).toContain(
+      "3 partidos en los últimos 14 días · 1 en una competición que PrediGol no sigue",
+    );
+    expect(out).not.toMatch(/como máximo|al menos|2,3/i);
   });
 
-  test("the matches played: competition and round, how long before, the kind, the rival, where, and the score", () => {
+  test("of the matches played, only the ones where PrediGol does not look: the rest are in «Resultados»", () => {
     const recent = [...out.matchAll(/data-testid="calendar-recent" data-followed="([^"]+)"/g)].map(
       (m) => m[1],
     );
-    expect(recent).toEqual(["false", "true", "false", "true"]);
-    expect(out).toContain("Copa del Rey · Octavos de final");
-    expect(out).not.toContain("Round of 16");
-    expect(out).toContain("2,3 días antes");
-    expect(out).toContain("8 días antes");
+    expect(recent).toEqual(["false", "false"]);
+    expect(out).toContain("Antes, en otra competición");
     expect(out).toContain("vs Other FC (local)");
-    expect(out).toContain("vs Rival FC (visitante)");
-    expect(out).toContain(">2-1<");
-    expect(out).toContain(">1-0<");
-    expect(out).toContain(">Copa<");
-    expect(out).toContain(">Liga<");
+    expect(out).toContain("Copa del Rey");
+    expect(out).toContain("2 días antes");
+    expect(out).toMatch(/data-testid="calendar-result"[^>]*>2-1 </);
+    expect(out).not.toContain("Rival FC");
   });
 
-  test("the next match: competition, how long after, the rival, and no score", () => {
-    expect(out).toContain("Champions League");
-    expect(out).toContain("4 días después");
+  test("the next match: the rival, where, how long after, and no score", () => {
+    expect(out).toContain("Después de este partido");
     expect(out).toContain("vs Third FC (visitante)");
-    expect(out).toContain(">Continental<");
+    expect(out).toContain("4 días después");
     const upcoming = [...out.matchAll(/<li data-testid="calendar-upcoming".*?<\/li>/g)].map(
       (m) => m[0],
     );
     expect(upcoming.length).toBe(2);
     for (const html of upcoming) expect(html).not.toContain('data-testid="calendar-result"');
+  });
+
+  test("a competition is named when it is not the one of the page's match", () => {
+    const draw = (competition: string) =>
+      renderToStaticMarkup(
+        <CalendarView load={whole()} preview={false} competition={competition} />,
+      );
+    expect(draw("Calendar League")).toContain("Champions League");
+    expect(draw("Champions League")).not.toContain("Champions League");
+    // a rival nobody named: the competition and its round say which match it is, once
+    const nameless = side({ upcoming: [entry({ opponent: null, result: null, days: 4 })] });
+    const html = render(
+      { status: "success", envelope: envelope(calendar(nameless, side())) },
+      false,
+    );
+    const row = /<li data-testid="calendar-upcoming".*?<\/li>/.exec(html)?.[0] ?? "";
+    expect(row).toContain("Copa del Rey · Octavos de final");
+    expect(row.split("Copa del Rey")).toHaveLength(2);
   });
 
   test("across the width of «Profundizar»: a team in each column from a tablet up, each as tall as what it holds", () => {
@@ -240,31 +250,27 @@ describe("a side whose calendar is not whole says so", () => {
   };
   const out = render(load, false);
 
-  test("«Parcial», the rest as a maximum and the matches as a minimum", () => {
+  test("the rest as a maximum and the matches as a minimum", () => {
     expect(out).toContain('data-side="home" data-complete="false"');
-    expect(out).toContain("Parcial");
-    expect(out).toContain("como máximo 8 días desde su último partido");
-    expect(out).toContain("al menos 2 partidos");
+    expect(out).toContain("8 días de descanso, como máximo");
+    expect(out).toContain("Al menos 2 partidos en los últimos 14 días");
   });
 
-  test("a sentence names the team and why", () => {
-    expect(out).toContain("PrediGol todavía no ha leído el calendario completo de Nashville SC");
+  test("a sentence names the team and why, once", () => {
+    expect(out).toContain(
+      "Todavía no tenemos el calendario completo de Nashville SC: puede haber descansado menos.",
+    );
     expect(out).toContain("Nada conocido en los 7 días siguientes.");
-    expect(out).toContain("Cuando el calendario de un equipo no está completo");
-  });
-
-  test("the side that is whole is still said to be", () => {
-    expect(out).toContain('data-side="away" data-complete="true"');
     expect(out.match(/data-testid="calendar-note"/g)?.length).toBe(1);
   });
 
   test("each reason has its own sentence, with the age in days for a list read too long ago", () => {
     const base = { team: "Nashville SC", complete: false } as const;
     expect(incompleteNote({ ...base, reason: "never_fetched", age_hours: null })).toContain(
-      "todavía no ha leído",
+      "Todavía no tenemos el calendario completo",
     );
     expect(incompleteNote({ ...base, reason: "stale", age_hours: 144 })).toContain(
-      "se leyó hace 6 días",
+      "es de hace 6 días",
     );
     expect(incompleteNote({ ...base, reason: "unconfirmed_match", age_hours: 20 })).toContain(
       "Falta confirmar un partido reciente de Nashville SC",
@@ -276,8 +282,7 @@ describe("a side whose calendar is not whole says so", () => {
     const none = side({ rest_days: null, recent: [], upcoming: [] });
     const html = render({ status: "success", envelope: envelope(calendar(none, side())) }, false);
     expect(html).toContain("Sin partido anterior conocido");
-    expect(html).toContain("Ningún partido anterior conocido.");
-    expect(html).toContain("Nada en los 7 días siguientes.");
+    expect(html).toContain("No juega en los 7 días siguientes.");
   });
 });
 
@@ -328,68 +333,59 @@ describe("in English", () => {
   test("the same block, in the reader's language", () => {
     setLocale("en");
     const out = render(whole(), false);
-    expect(out).toContain("Schedule and rest");
-    expect(out).toContain("2.3 days since its last match");
-    expect(out).toContain("3 matches");
+    expect(out).toContain("Rest and next matches");
+    expect(out).toContain("2 days");
     expect(out).toContain("1 in a competition PrediGol does not follow");
-    expect(out).toContain("2.3 days before");
+    expect(out).toContain("2 days before");
     expect(out).toContain("4 days after");
-    expect(out).toContain("vs Rival FC (away)");
-    expect(out).toContain("Copa del Rey · Round of 16");
-    expect(out).toContain("This is context, not a recommendation");
-    expect(out).not.toContain("Calendario");
+    expect(out).toContain("vs Third FC (away)");
+    expect(out).not.toMatch(/Descanso|partidos/);
   });
 
   test("a partial side in English", () => {
     setLocale("en");
     const partial = side({ complete: false, reason: "stale", age_hours: 144, rest_days: 8 });
     const out = render({ status: "success", envelope: envelope(calendar(partial, side())) }, false);
-    expect(out).toContain("Partial");
-    expect(out).toContain("at most 8 days since its last match");
-    expect(out).toContain("at least 3 matches");
-    expect(out).toContain("The calendar of Nashville SC was read 6 days ago");
+    expect(out).toMatch(/8 days/);
+    expect(out).toMatch(/at most/i);
+    expect(out).toMatch(/At least 3 matches/);
+    expect(out).toContain("6 days");
   });
 });
 
 describe("the words", () => {
-  test("days: whole or with one decimal, singular and plural, in both languages", () => {
+  test("days: whole, as a reader counts them, singular and plural, in both languages (UX-505)", () => {
     expect(daysText(1)).toBe("1 día");
-    expect(daysText(2)).toBe("2 días");
-    expect(daysText(2.5)).toBe("2,5 días");
+    expect(daysText(1.3)).toBe("1 día");
+    expect(daysText(4.7)).toBe("5 días");
     setLocale("en");
     expect(daysText(1)).toBe("1 day");
-    expect(daysText(2.5)).toBe("2.5 days");
+    expect(daysText(6.9)).toBe("7 days");
   });
 
   test("how far from the match: before for a match played, after for one to come", () => {
     expect(distanceText({ days: 3 }, false)).toBe("3 días antes");
     expect(distanceText({ days: 1 }, false)).toBe("1 día antes");
     expect(distanceText({ days: 4 }, true)).toBe("4 días después");
-    expect(distanceText({ days: 0.25 }, true)).toBe("0,3 días después");
+    expect(distanceText({ days: 3.6 }, true)).toBe("4 días después");
   });
 
   test("rest: exact when whole, a maximum when not, and none when no match is known", () => {
-    expect(restText({ rest_days: 3, complete: true })).toBe("3 días desde su último partido");
-    expect(restText({ rest_days: 3, complete: false })).toBe(
-      "como máximo 3 días desde su último partido",
-    );
+    expect(restText({ rest_days: 3, complete: true })).toBe("3 días de descanso");
+    expect(restText({ rest_days: 3, complete: false })).toBe("3 días de descanso, como máximo");
     expect(restText({ rest_days: null, complete: true })).toBe("Sin partido anterior conocido");
   });
 
   test("the fortnight: a count when whole, a minimum when not, and the outside part only when there is one", () => {
-    expect(fortnightText({ matches_last_14d: 1, complete: true })).toBe("1 partido");
-    expect(fortnightText({ matches_last_14d: 1, complete: false })).toBe("al menos 1 partido");
+    expect(fortnightText({ matches_last_14d: 1, complete: true })).toBe(
+      "1 partido en los últimos 14 días",
+    );
+    expect(fortnightText({ matches_last_14d: 1, complete: false })).toBe(
+      "Al menos 1 partido en los últimos 14 días",
+    );
     expect(outsideText({ outside_last_14d: 0 })).toBe("");
     expect(outsideText({ outside_last_14d: 1 })).toBe("1 en una competición que PrediGol no sigue");
     expect(outsideText({ outside_last_14d: 2 })).toBe("2 en competiciones que PrediGol no sigue");
-  });
-
-  test("the kind of a competition is PrediGol's own; an unknown one has no label, not a key", () => {
-    expect(kindLabel("domestic_cup")).toBe("Copa");
-    expect(kindLabel("continental")).toBe("Continental");
-    expect(kindLabel("international")).toBe("Selecciones");
-    expect(kindLabel(null)).toBe("");
-    expect(kindLabel("something_new")).toBe("");
   });
 
   test("the title carries the round when there is one, and the rival only when the provider named it", () => {
@@ -437,7 +433,7 @@ describe("the round, as the header names it (plan Partidos y Match Center, C2)",
 
   test("in the block itself", () => {
     const played = side({
-      recent: [entry({ competition: "La Liga", round: "Regular Season - 11" })],
+      recent: [entry({ competition: "La Liga", round: "Regular Season - 11", opponent: null })],
     });
     const out = render({ status: "success", envelope: envelope(calendar(played, side())) }, false);
     expect(out).toContain("La Liga · Jornada 11");

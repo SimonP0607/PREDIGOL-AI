@@ -143,10 +143,10 @@
     "title": "Cómo se decide",
     "intro": "Para que haya un pick tiene que pasar todo esto. Si nada lo cumple, ese día no se publica.",
     "steps": {
-      "model": "Un modelo que haya superado al mercado en su propia prueba.",
-      "value": "Una cuota que pague más de lo que dice la probabilidad, con un precio reciente de varias casas.",
-      "risk": "Un riesgo acotado: sin cuotas demasiado altas ni probabilidades demasiado inciertas.",
-      "context": "El partido leído por PrediGol Intelligence ese mismo día, con sus noticias.",
+      "model": "Un pronóstico que ya les ganó a las casas en partidos pasados.",
+      "value": "Una cuota reciente, de varias casas, que pague más de lo que vale.",
+      "risk": "Sin cuotas demasiado altas ni pronósticos con demasiada duda.",
+      "context": "Las noticias del partido, revisadas ese mismo día.",
       "one": "Como mucho un pick por partido, y nunca para llenar el día."
     }
   },

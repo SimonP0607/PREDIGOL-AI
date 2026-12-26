@@ -11,7 +11,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { MatchReading } from "@/lib/api/v1/types_reading";
 import { setPricesOff } from "@/lib/display";
 import { setLocale, t } from "@/lib/i18n";
-import { AnalysisTab } from "@/product/match/AnalysisTab";
+import { AnalysisTab, PriorReading } from "@/product/match/AnalysisTab";
 import type { ForecastLoad } from "@/product/match/forecast";
 import { ForecastView } from "@/product/match/ForecastBlock";
 import { phaseCtx, renderPage } from "@/product/match/phaseFixtures";
@@ -84,7 +84,7 @@ describe("the Resumen of a match", () => {
   const TITLES = {
     scheduled: "Mejores cuotas",
     live: "Cuotas en vivo",
-    finished: "Cuotas de referencia",
+    finished: "Las cuotas antes del partido",
   } as const;
   for (const phase of ["scheduled", "live", "finished"] as const)
     test(`${phase}: the block of prices is there for everyone else and not in the mode, houses and all`, async () => {
@@ -167,9 +167,15 @@ describe("the Análisis of a match (UX-456)", () => {
     );
   };
 
-  for (const phase of ["scheduled", "live", "finished", "postponed"] as const)
+  // once it is over what was written before is one tap away (UX-505): drawn here as it opens
+  const pages = {
+    scheduled: <AnalysisTab ctx={phaseCtx("scheduled")} />,
+    live: <AnalysisTab ctx={phaseCtx("live")} />,
+    finished: <PriorReading ctx={phaseCtx("finished")} />,
+    postponed: <AnalysisTab ctx={phaseCtx("postponed")} />,
+  } as const;
+  for (const [phase, page] of Object.entries(pages))
     test(`${phase}: the whole chronicle and the forecast in words, without its markets or a word on the picks`, async () => {
-      const page = <AnalysisTab ctx={phaseCtx(phase)} />;
       const theirs = words(await renderPage(page, seeded(true, false)));
       expect(theirs).toContain("Mercados a mirar");
       expect(theirs).toMatch(MONEY);
@@ -181,8 +187,7 @@ describe("the Análisis of a match (UX-456)", () => {
         "Altiplano ganó dos.",
         "Lo más probable es que gane Cordillera: 5 de cada 10",
         "Su portero es duda.",
-        "Conclusión de PrediGol",
-        "Es una probabilidad, no una recomendación.",
+        "Es lo más probable, no una recomendación.",
       ])
         expect(mine).toContain(kept);
       expect(mine).not.toContain("Mercados a mirar");
@@ -208,17 +213,17 @@ describe("the Análisis of a match (UX-456)", () => {
   test("after the match: what happened and the forecast against it, in one column; no pick, saved or published", async () => {
     const page = <AnalysisTab ctx={phaseCtx("finished")} />;
     const theirs = await renderPage(page, seeded(true, false));
-    for (const block of ["reasons", "after", "mine"])
+    for (const block of ["reasons", "saved", "track"])
       expect(theirs).toContain(`data-block="${block}"`);
     const mine = await renderPage(page, seeded(true, true));
     expect([...mine.matchAll(/data-block="(\w+)"/g)].map((m) => m[1])).toEqual([
-      "knowledge",
       "forecast",
       "news",
+      "knowledge",
     ]);
-    expect(mine).toContain('data-testid="forecast-vs-result"');
-    expect(mine.slice(mine.indexOf('data-testid="postmatch"'))).not.toContain("<aside");
-    expect(words(mine)).toContain("El pronóstico no se reescribe con el resultado.");
+    expect(mine).toContain('data-testid="expected-table"');
+    expect(words(mine)).toContain("Qué probabilidad le daba PrediGol antes del partido.");
+    expect(words(mine)).not.toMatch(/casas|picks?\b/i);
   });
 
   test("the Resumen offers the way to it again", async () => {
@@ -229,13 +234,14 @@ describe("the Análisis of a match (UX-456)", () => {
 });
 
 describe("the forecast and the rows of Partidos", () => {
-  test("«Pronóstico · Valor · Pick» leaves with the pick; the forecast stays", async () => {
+  test("«Lo que recomendamos son los picks» leaves with the pick; the forecast stays", async () => {
     const view = (
       <ForecastView load={forecastLoad} home="Junior" away="Millonarios" preview={false} />
     );
-    expect(await renderPage(view)).toContain('data-testid="explain-steps"');
+    expect(words(await renderPage(view))).toContain("Lo que recomendamos son los picks");
     const mine = await renderPage(view, inTheMode);
-    expect(mine).not.toContain('data-testid="explain-steps"');
+    expect(words(mine)).not.toMatch(/picks?\b/i);
+    expect(words(mine)).toContain("Es lo más probable, no una recomendación.");
     expect(mine).toContain('data-testid="forecast-markets"');
   });
 

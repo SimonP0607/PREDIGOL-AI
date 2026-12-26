@@ -1,4 +1,5 @@
 /** Formations on a pitch, then each side's starting XI and substitutes. */
+import { useState } from "react";
 import { Shirt } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t, translateOr } from "@/lib/i18n";
@@ -20,7 +21,8 @@ import { layerFigures, layersReady } from "./layers";
 import { Pitch, type CardOf } from "./Pitch";
 import { blockAllows, useMatchBlocks } from "./stats/coverage";
 import { PlayerSummary, type PlayerCardProps } from "./PlayerSummary";
-import { BallIcon, Block, CardIcon, CenterSection, RatingBadge } from "./ui";
+import { Segmented } from "@/components/ui/segmented";
+import { BallIcon, Block, CardIcon, CenterSection, Fold, RatingBadge } from "./ui";
 import { plainName } from "@/lib/plainName";
 
 function position(code: string | null): string {
@@ -205,6 +207,8 @@ function ratingMap(players: PlayerLine[]): Map<number, number> {
 
 export function LineupsTab({ ctx }: { ctx: MatchCtx }) {
   const { match: m, center } = ctx;
+  // on a phone, one team's list at a time: the two, one under the other, were forty lines (UX-505)
+  const [side, setSide] = useState<Side>("home");
   const c = center.data;
   // a kick of the shoot-out is no goal of the match (UX-398): a player took it, he did not score in the game
   const events = c?.events.status === "ok" ? inPlay(c.events.data) : [];
@@ -217,101 +221,136 @@ export function LineupsTab({ ctx }: { ctx: MatchCtx }) {
 
   return (
     <div className="space-y-4">
-      <CenterSection
-        center={center}
-        pick={(x) => x.lineups}
-        skeleton={<div className="h-96 animate-pulse rounded-xl bg-muted/70" aria-hidden />}
-        empty={(_, code) => (
-          <Card>
-            <EmptyState
-              icon={<Shirt aria-hidden className="h-6 w-6" />}
-              title={t("match.lineups.unavailable")}
-              // The API says why for this moment: "about an hour before" is wrong 13 minutes before (REVIEW pt 7).
-              body={sectionCodeText(code) ?? undefined}
-            />
-          </Card>
-        )}
-      >
-        {(lineups) => {
-          const home = lineups.find((l) => l.side === "home");
-          const away = lineups.find((l) => l.side === "away");
-          const marks = marksByPlayer(events);
-          const ratings = ratingMap(players);
-          const lines = new Map(players.map((pl) => [pl.provider_player_id, pl]));
-          const moments = momentsByPlayer(events);
-          const teamOf = { home: m.home, away: m.away };
-          // lámina J05: the same card from his name in the list and from his marker on the pitch
-          const cardFor = (p: LineupPlayer, side: Side): PlayerCardProps => ({
-            name: p.name,
-            photo: p.photo_url,
-            position: p.position,
-            number: p.number,
-            team: teamOf[side].name,
-            season: p.season,
-            competition: m.competition.name,
-            line: lines.get(p.provider_player_id),
-            moments: p.player_id !== null ? moments.get(p.player_id) : undefined,
-            finished: m.status_group === "finished",
-            playerId: p.player_id,
-            admin: ctx.showAdmin,
-          });
-          const cardOf: CardOf = (p, side, marker) => (
-            <PlayerSummary
-              {...cardFor(p, side)}
-              onPitch
-              className="block w-full rounded-lg text-center data-[shown=true]:[&>span>span:first-child]:ring-[3px] data-[shown=true]:[&>span>span:first-child]:ring-primary-strong"
-            >
-              {marker}
-            </PlayerSummary>
-          );
-          const sheet = (side: Side) => (
-            <TeamSheet
-              lineup={side === "home" ? home : away}
-              team={teamOf[side]}
-              side={side}
-              marks={marks}
-              ratings={ratings}
-              card={(p) => cardFor(p, side)}
-            />
-          );
-          const canDraw =
-            home !== undefined &&
-            away !== undefined &&
-            pitchSpots(home, "bottom") !== null &&
-            pitchSpots(away, "top") !== null;
-          if (!canDraw || !home || !away) {
+      {/* the two pieces a line of the Resumen leads to have their name, as in Estadísticas (`goTo`) */}
+      <div data-block="lineups" className="min-w-0 scroll-mt-32">
+        <CenterSection
+          center={center}
+          pick={(x) => x.lineups}
+          skeleton={<div className="h-96 animate-pulse rounded-xl bg-muted/70" aria-hidden />}
+          empty={(_, code) => (
+            <Card>
+              <EmptyState
+                icon={<Shirt aria-hidden className="h-6 w-6" />}
+                title={t("match.lineups.unavailable")}
+                // The API says why for this moment: "about an hour before" is wrong 13 minutes before (REVIEW pt 7).
+                body={sectionCodeText(code) ?? undefined}
+              />
+            </Card>
+          )}
+        >
+          {(lineups) => {
+            const home = lineups.find((l) => l.side === "home");
+            const away = lineups.find((l) => l.side === "away");
+            const marks = marksByPlayer(events);
+            const ratings = ratingMap(players);
+            const lines = new Map(players.map((pl) => [pl.provider_player_id, pl]));
+            const moments = momentsByPlayer(events);
+            const teamOf = { home: m.home, away: m.away };
+            // lámina J05: the same card from his name in the list and from his marker on the pitch
+            const cardFor = (p: LineupPlayer, side: Side): PlayerCardProps => ({
+              name: p.name,
+              photo: p.photo_url,
+              position: p.position,
+              number: p.number,
+              team: teamOf[side].name,
+              season: p.season,
+              competition: m.competition.name,
+              line: lines.get(p.provider_player_id),
+              moments: p.player_id !== null ? moments.get(p.player_id) : undefined,
+              finished: m.status_group === "finished",
+              playerId: p.player_id,
+              admin: ctx.showAdmin,
+            });
+            const cardOf: CardOf = (p, side, marker) => (
+              <PlayerSummary
+                {...cardFor(p, side)}
+                onPitch
+                className="block w-full rounded-lg text-center data-[shown=true]:[&>span>span:first-child]:ring-[3px] data-[shown=true]:[&>span>span:first-child]:ring-primary-strong"
+              >
+                {marker}
+              </PlayerSummary>
+            );
+            const sheet = (side: Side) => (
+              <TeamSheet
+                lineup={side === "home" ? home : away}
+                team={teamOf[side]}
+                side={side}
+                marks={marks}
+                ratings={ratings}
+                card={(p) => cardFor(p, side)}
+              />
+            );
+            const chooser = (
+              <Segmented<Side>
+                value={side}
+                onChange={setSide}
+                label={t("match.lineups.chooseTeam")}
+                full
+                className="md:hidden"
+                testId="lineup-team"
+                options={(["home", "away"] as const).map((s) => ({
+                  value: s,
+                  label: <span className="truncate">{teamOf[s].name}</span>,
+                }))}
+              />
+            );
+            const only = (s: Side) => (s === side ? undefined : "max-md:hidden");
+            const canDraw =
+              home !== undefined &&
+              away !== undefined &&
+              pitchSpots(home, "bottom") !== null &&
+              pitchSpots(away, "top") !== null;
+            if (!canDraw || !home || !away) {
+              return (
+                <div className="grid items-start gap-4 md:grid-cols-2">
+                  {chooser}
+                  <div className={cn("min-w-0", only("home"))}>{sheet("home")}</div>
+                  <div className={cn("min-w-0", only("away"))}>{sheet("away")}</div>
+                </div>
+              );
+            }
             return (
-              <div className="grid items-start gap-4 md:grid-cols-2">
-                <div className="min-w-0">{sheet("home")}</div>
-                <div className="min-w-0">{sheet("away")}</div>
+              <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,25rem)_minmax(0,1fr)]">
+                <div className="min-w-0 md:col-span-2 lg:order-2 lg:col-span-1">
+                  {layersAllowed && layersReady(lineups, layerFigures(lineups, players, events)) ? (
+                    <LineupLayers
+                      home={home}
+                      away={away}
+                      teams={teamOf}
+                      players={players}
+                      events={c?.events.status === "ok" ? events : null}
+                      ratings={ratings}
+                      cardOf={cardOf}
+                    />
+                  ) : (
+                    <Pitch
+                      home={home}
+                      away={away}
+                      teams={teamOf}
+                      ratings={ratings}
+                      cardOf={cardOf}
+                    />
+                  )}
+                </div>
+                {chooser}
+                <div className={cn("min-w-0 lg:order-1", only("home"))}>{sheet("home")}</div>
+                <div className={cn("min-w-0 lg:order-3", only("away"))}>{sheet("away")}</div>
               </div>
             );
-          }
-          return (
-            <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,25rem)_minmax(0,1fr)]">
-              <div className="min-w-0 md:col-span-2 lg:order-2 lg:col-span-1">
-                {layersAllowed && layersReady(lineups, layerFigures(lineups, players, events)) ? (
-                  <LineupLayers
-                    home={home}
-                    away={away}
-                    teams={teamOf}
-                    players={players}
-                    events={c?.events.status === "ok" ? events : null}
-                    ratings={ratings}
-                    cardOf={cardOf}
-                  />
-                ) : (
-                  <Pitch home={home} away={away} teams={teamOf} ratings={ratings} cardOf={cardOf} />
-                )}
-              </div>
-              <div className="min-w-0 lg:order-1">{sheet("home")}</div>
-              <div className="min-w-0 lg:order-3">{sheet("away")}</div>
-            </div>
-          );
-        }}
-      </CenterSection>
-      {hasAbsences ? <AbsencesBlock ctx={ctx} /> : null}
-      <PressAbsences ctx={ctx} />
+          }}
+        </CenterSection>
+      </div>
+      {/* over, who was missing is one tap away; before it, it is what the tab is for */}
+      {!hasAbsences ? null : ctx.phase === "finished" ? (
+        <Fold title={t("match.absences.after")} testId="absences-after">
+          <AbsencesBlock ctx={ctx} />
+        </Fold>
+      ) : (
+        <div data-block="absences" className="min-w-0 scroll-mt-32">
+          <AbsencesBlock ctx={ctx} />
+        </div>
+      )}
+      {ctx.phase === "scheduled" ? <PressAbsences ctx={ctx} /> : null}
     </div>
   );
 }

@@ -113,21 +113,21 @@
     },
     "tabs": {
       "title": "The tabs",
-      "body": "Start with Summary; then Analysis, Statistics, Markets, Line-ups, News and Post-match."
+      "body": "Summary goes to what matters. The detail is in Analysis, Statistics, Markets, Line-ups and News."
     },
     "forecast": {
       "title": "The forecast",
-      "body": "Tap any term to see what it means. A forecast never guarantees a result."
+      "body": "Who wins and how many goals, as PrediGol sees it. A forecast never guarantees a result."
     }
   },
   "picks": {
     "list": {
       "title": "Only what is recommended",
-      "body": "A pick appears only when we measure an edge over the market price. If none qualifies, there are no picks today."
+      "body": "A pick comes out only when it pays more than it is worth, according to PrediGol. If none does, there are no picks that day."
     },
     "filters": {
       "title": "Filters",
-      "body": "Filter by competition or by those already started today. On each pick you can save it or add it to your parlay."
+      "body": "Choose a league, a market, odds or when they start. Tap odds to add them to your parlay."
     }
   },
   "parlays": {

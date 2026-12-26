@@ -260,28 +260,39 @@ test("two readers with different favourites: Partidos opens on each one's own, w
       ((sameB.body as { data: { set: { items: unknown[] } | null } }).data.set?.items ?? []).length,
     );
     // the list as the page opens it: the next 24 hours (REVIEW point 13)
+    interface Selection {
+      market_key: string;
+      selection: string;
+      line: string;
+    }
+    type DayItem = Selection & { match: { fixture_id: number } };
     const shown = await getJson<{
-      data: { picks: Array<{ competition: Side; home: Side; away: Side }> };
+      data: { picks: Array<Selection & { fixture_id: number; competition: Side }> };
     }>(pageB.request, "/api/v1/picks?hours=24");
-    const all = shown.body.data.picks;
+    // the day's picks are on their cards, over it, and are not said again in the list (UX-510)
+    const key = (fixture: number, x: Selection) =>
+      [fixture, x.market_key, x.selection, Number(x.line)].join("|");
+    const ofDay = new Set(
+      ((sameB.body as { data: { set: { items: DayItem[] } | null } }).data.set?.items ?? []).map(
+        (i) => key(i.match.fixture_id, i),
+      ),
+    );
+    const all = shown.body.data.picks.filter((x) => !ofDay.has(key(x.fixture_id, x)));
     if (all.length > 0) {
-      await expect(pageB.getByTestId("picks-scope")).toHaveAttribute("data-scope", "mine");
       const theirs = all.filter((x) => x.competition.id === q[0]).length;
-      expect(count(await pageB.getByTestId("picks-scope-mine").textContent())).toBe(theirs);
-      expect(count(await pageB.getByTestId("picks-scope-all").textContent())).toBe(all.length);
-      if (theirs === 0) {
-        const empty = pageB.getByTestId("picks-mine-empty");
-        await expect(empty, "never «no picks» while there are some").toContainText(
-          String(all.length),
-        );
-        await empty.getByTestId("picks-mine-see-all").click();
+      const scope = pageB.getByTestId("picks-scope");
+      if (theirs === 0 || theirs === all.length) {
+        await expect(scope, "nothing to choose between").toHaveCount(0);
       } else {
+        await expect(scope).toHaveAttribute("data-scope", "mine");
+        expect(count(await pageB.getByTestId("picks-scope-mine").textContent())).toBe(theirs);
+        expect(count(await pageB.getByTestId("picks-scope-all").textContent())).toBe(all.length);
         await expect(pageB.getByTestId("pick-why").first()).toHaveText(t.home.today.whyLeague);
         await pageB.getByTestId("picks-scope-all").click();
+        await expect(scope).toHaveAttribute("data-scope", "all");
       }
-      await expect(pageB.getByTestId("picks-scope")).toHaveAttribute("data-scope", "all");
-      // lámina K01: «Todas las selecciones» is a compact table, one row per selection
-      await expect(pageB.getByTestId("selections-row").first()).toBeVisible();
+      // lámina K01: a compact table, one row per pick, in pages of 15
+      await expect(pageB.getByTestId("selections-row")).toHaveCount(Math.min(all.length, 15));
     } else {
       test.info().annotations.push({
         type: "data",

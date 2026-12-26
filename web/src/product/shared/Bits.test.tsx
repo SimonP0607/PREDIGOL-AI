@@ -43,9 +43,7 @@ describe("the price chip (plan maestro UX/UI 2026, PR-12)", () => {
 describe("PrediGol against the market, as one bar", () => {
   test("both figures are written; the bar and its mark only draw them", () => {
     const html = renderToStaticMarkup(<ProbCompare model="0.56" market="0.47" />);
-    expect(words(<ProbCompare model="0.56" market="0.47" />)).toBe(
-      "Prob. modelo 56,0 % Prob. mercado 47,0 %",
-    );
+    expect(words(<ProbCompare model="0.56" market="0.47" />)).toBe("PrediGol 56 % Las casas 47 %");
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain("width:56%");
     expect(html).toContain("left:47%");
@@ -55,9 +53,7 @@ describe("PrediGol against the market, as one bar", () => {
     const html = renderToStaticMarkup(<ProbCompare model={null} market="0.47" />);
     expect(html).not.toContain("width:");
     expect(html).toContain("left:47%");
-    expect(words(<ProbCompare model={null} market={null} />)).toBe(
-      "Prob. modelo — Prob. mercado —",
-    );
+    expect(words(<ProbCompare model={null} market={null} />)).toBe("PrediGol — Las casas —");
   });
 
   test("a figure outside 0-100 % never draws outside the bar", () => {

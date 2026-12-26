@@ -4,10 +4,7 @@
  * It orders and counts; it writes no headline, no summary and no source of its own.
  */
 import type { NewsItem, NewsSource, NewsTier } from "@/lib/api/v1/types_news";
-
-/** The address of an item's page. */
-export const itemPath = (fixtureId: number | string, itemId: string): string =>
-  `/news/item/${fixtureId}/${encodeURIComponent(itemId)}`;
+import { samePlayer } from "./news";
 
 export function itemOf(items: readonly NewsItem[], id: string): NewsItem | null {
   return items.find((i) => i.id === id) ?? null;
@@ -68,10 +65,18 @@ export function timelineOf(item: NewsItem): NewsSource[] {
 
 const stamp = (i: NewsItem): number => Date.parse(i.published_at ?? i.seen_at) || 0;
 
-/** The match's other items, the newest first: never the outdated ones, at most `max`. */
+/**
+ * The match's other items: first what others say of the same player - the match's list keeps the surest version of each (UX-509) -, then the
+ * newest; never the outdated ones, at most `max`.
+ */
 export function relatedOf(items: readonly NewsItem[], id: string, max = 3): NewsItem[] {
+  const own = itemOf(items, id);
+  const same = (i: NewsItem) =>
+    Boolean(own?.player && i.player) &&
+    own!.team?.side === i.team?.side &&
+    samePlayer(own!.player!, i.player!);
   return items
     .filter((i) => i.id !== id && i.status !== "OUTDATED")
-    .sort((a, b) => stamp(b) - stamp(a))
+    .sort((a, b) => Number(same(b)) - Number(same(a)) || stamp(b) - stamp(a))
     .slice(0, max);
 }

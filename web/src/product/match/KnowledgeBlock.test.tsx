@@ -340,38 +340,30 @@ describe("what a user sees once the owner lets users see the summary", () => {
   const html = render(loaded(golden()), false);
   const words = plain(html);
 
-  test("the title, and the words that say it is facts and not a recommendation", () => {
+  test("its title says what it is", () => {
     expect(html).toContain('data-testid="knowledge-block"');
     expect(html).toContain('data-screen="knowledge"');
     expect(html).toContain('data-preview="false"');
-    expect(words).toContain("Postpartido");
-    expect(words).toContain("Son hechos, no una recomendación");
+    expect(words).toMatch(/^El marcador, minuto a minuto/);
+    expect(words).not.toContain("Postpartido");
   });
 
-  test("in «solo fútbol», without what the market gave (UX-456)", () => {
-    const user = { wellbeing: { available: true, active: true } };
-    const mine = renderToStaticMarkup(
-      <AuthContextForTests.Provider value={{ user } as never}>
-        <KnowledgeView load={loaded(golden())} home={HOME} away={AWAY} preview={false} />
-      </AuthContextForTests.Provider>,
-    );
-    expect(html).toContain('data-testid="knowledge-markets"');
-    expect(mine).not.toContain('data-testid="knowledge-markets"');
-    for (const part of ["story", "players", "lineups", "quality"])
-      expect(mine).toContain(`data-testid="knowledge-${part}"`);
-    expect(plain(mine)).not.toMatch(/mercado|casas? de apuestas|cuota/i);
+  test("how the score went and nothing else: the rest is told once, in its own tab (UX-505)", () => {
+    expect(html).toContain('data-testid="knowledge-story"');
+    for (const part of ["markets", "players", "lineups", "quality"])
+      expect(html).not.toContain(`data-testid="knowledge-${part}"`);
+    expect(words).not.toMatch(/mercado|casas|cuota|valorad|Formación|datos fiables|Actualizado/i);
   });
 
-  test("the parts come in order: the story, the market, the best of the match, the formations, the trust", () => {
-    const order = [
-      "knowledge-story",
-      "knowledge-markets",
-      "knowledge-players",
-      "knowledge-lineups",
-      "knowledge-quality",
-    ].map((id) => html.indexOf(`data-testid="${id}"`));
-    expect(order.every((at) => at >= 0)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  test("a match without a story is not a card with a title and nothing under it", () => {
+    const untold: AfterMatch = {
+      ...golden(),
+      events: missing(["no_events"]),
+      quality: { events_give_the_score: null, doubts: [] },
+      tactics: layer({ ...TACTICS, story: null }),
+    };
+    expect(render(loaded(untold), false)).toBe("");
+    expect(render(loaded(untold), true)).toContain("knowledge-markets");
   });
 
   test("the story: who led, in the order it happened, drawn where the numbers say", () => {
@@ -411,6 +403,57 @@ describe("what a user sees once the owner lets users see the summary", () => {
     expect(words).toContain("Último gol 85'");
     expect(words).toContain("Cambios de ventaja 0");
     expect(words).toContain("Primera expulsión Inter Miami, 60' (perdiendo por 1)");
+  });
+
+  test("no price, no pick, no recommendation and nothing of the row as stored", () => {
+    for (const hidden of [
+      "knowledge-admin",
+      "knowledge-finals",
+      "knowledge-stored-layer",
+      "knowledge-chain",
+      "c8_picks",
+      "c9_postmortem",
+      "Últimos precios",
+      "1,85",
+      "3,60",
+      "Modo de evaluación",
+    ]) {
+      expect(html).not.toContain(hidden);
+    }
+  });
+
+  test("a user is shown nothing of the row as stored even if the payload carried it", () => {
+    // Defence in depth: the API sends it to the preview alone; the view shows it to the preview alone.
+    const leaky = render(loaded(golden(), { stored: STORED }), false);
+    for (const hidden of [
+      "knowledge-admin",
+      "c8_picks",
+      "sound_process_bad_luck",
+      "0f9e8d7c6b5a",
+    ]) {
+      expect(leaky).not.toContain(hidden);
+    }
+    expect(leaky).toBe(html);
+  });
+});
+
+// ── the whole summary: the owner's preview ──────────────────────────────────
+
+describe("the whole summary, in the owner's preview", () => {
+  const html = render(loaded(golden()), true);
+  const words = plain(html);
+
+  test("the parts come in order: the story, the market, the best of the match, the formations, the trust", () => {
+    const order = [
+      "knowledge-story",
+      "knowledge-markets",
+      "knowledge-players",
+      "knowledge-lineups",
+      "knowledge-quality",
+    ].map((id) => html.indexOf(`data-testid="${id}"`));
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(words).toContain("Postpartido");
   });
 
   test("the market: the three core markets in the board's order, a handicap left to the Markets tab", () => {
@@ -481,37 +524,6 @@ describe("what a user sees once the owner lets users see the summary", () => {
     expect(words).toContain("todos con datos fiables");
     expect(html).not.toContain("knowledge-doubts");
     expect(words).toContain("Actualizado");
-  });
-
-  test("no price, no pick, no recommendation and nothing of the row as stored", () => {
-    for (const hidden of [
-      "knowledge-admin",
-      "knowledge-finals",
-      "knowledge-stored-layer",
-      "knowledge-chain",
-      "c8_picks",
-      "c9_postmortem",
-      "Últimos precios",
-      "1,85",
-      "3,60",
-      "Modo de evaluación",
-    ]) {
-      expect(html).not.toContain(hidden);
-    }
-  });
-
-  test("a user is shown nothing of the row as stored even if the payload carried it", () => {
-    // Defence in depth: the API sends it to the preview alone; the view shows it to the preview alone.
-    const leaky = render(loaded(golden(), { stored: STORED }), false);
-    for (const hidden of [
-      "knowledge-admin",
-      "c8_picks",
-      "sound_process_bad_luck",
-      "0f9e8d7c6b5a",
-    ]) {
-      expect(leaky).not.toContain(hidden);
-    }
-    expect(leaky).toBe(html);
   });
 });
 
@@ -764,8 +776,9 @@ describe("the story of the score", () => {
     expect(html).toContain('data-testid="knowledge-story-untold"');
     expect(html).not.toContain("knowledge-bar");
     expect(words).toContain("No se puede contar cómo fue el marcador");
-    expect(html).toContain('data-completeness="partial"');
-    expect(words).toContain("Parcial");
+    // how complete the row is, is the owner's; what could not be confirmed, everybody's
+    expect(html).not.toContain("data-completeness");
+    expect(render(loaded(untold), true)).toContain('data-completeness="partial"');
     expect(words).toContain("Lo que no pudimos confirmar");
     expect(words).toContain("Los goles registrados no suman el resultado.");
     expect(words).toContain("Algún evento trae un minuto fuera de lo normal.");
@@ -818,13 +831,13 @@ describe("the market against what happened", () => {
         markets: { OU: market({ Over: [0.45, 0.5], Under: [0.55, 0.5] }, { line: 3 }) },
       }),
     };
-    const html = render(loaded(after), false);
+    const html = render(loaded(after), true);
     expect(plain(html)).toContain("La línea quedó justa: ninguna opción ganó.");
     expect(html).not.toContain('data-happened="true"');
     expect(plain(html)).toContain("Más de 3");
   });
 
-  test("a market read only from the provider's last prices has no probabilities: a user sees none of it", () => {
+  test("a market read only from the provider's last prices has no probabilities: it is not among the readings", () => {
     const only = market(
       {},
       {
@@ -841,7 +854,7 @@ describe("the market against what happened", () => {
       market: layer({ markets: { "1X2": only } }, "partial"),
     };
     expect(marketReads(after)).toEqual([]);
-    const html = render(loaded(after), false);
+    const html = render(loaded(after), true);
     expect(html).not.toContain("knowledge-markets");
     expect(html).not.toContain("1,90");
   });
@@ -882,7 +895,7 @@ describe("the market against what happened", () => {
         },
       }),
     };
-    const html = render(loaded(after), false);
+    const html = render(loaded(after), true);
     expect(html).not.toContain("knowledge-closing");
     const bare: AfterMatch = {
       ...after,
@@ -895,9 +908,7 @@ describe("the market against what happened", () => {
         },
       }),
     };
-    expect(plain(render(loaded(bare), false))).toContain(
-      "Lectura de cierre: 2 h antes del inicio.",
-    );
+    expect(plain(render(loaded(bare), true))).toContain("Lectura de cierre: 2 h antes del inicio.");
   });
 });
 
@@ -936,7 +947,7 @@ describe("the best of the match and the formations", () => {
       ...golden(),
       players: layer({ ...PLAYERS, away: null }, "partial", ["no_away"]),
     };
-    const html = render(loaded(oneSide), false);
+    const html = render(loaded(oneSide), true);
     const section = html.slice(
       html.indexOf('data-testid="knowledge-players"'),
       html.indexOf('data-testid="knowledge-lineups"'),
@@ -945,7 +956,7 @@ describe("the best of the match and the formations", () => {
     expect(section).not.toContain('data-side="away"');
     const none: AfterMatch = { ...golden(), players: missing() };
     expect(bestPlayers(none)).toBeNull();
-    expect(render(loaded(none), false)).not.toContain("knowledge-players");
+    expect(render(loaded(none), true)).not.toContain("knowledge-players");
   });
 
   test("a man the provider could not identify (id 0) is shown by name and has no page to link to", () => {
@@ -969,7 +980,7 @@ describe("the best of the match and the formations", () => {
     expect(bestPlayers(after)?.home.map((p) => [p.id, p.name, p.best])).toEqual([
       [0, "Man 0", true],
     ]);
-    expect(plain(render(loaded(after), false))).toContain("Man 0");
+    expect(plain(render(loaded(after), true))).toContain("Man 0");
   });
 
   test("a rating the provider did not give is a dash, never a zero", () => {
@@ -984,7 +995,7 @@ describe("the best of the match and the formations", () => {
         away: null,
       }),
     };
-    const words = plain(render(loaded(after), false));
+    const words = plain(render(loaded(after), true));
     expect(words).toContain("Man 9");
     expect(words).not.toContain("0,0");
   });
@@ -998,14 +1009,14 @@ describe("the best of the match and the formations", () => {
         story: STORY,
       }),
     };
-    expect(plain(render(loaded(quiet), false))).toContain("Sin cambios");
-    expect(plain(render(loaded(quiet), false))).toContain("Formación no informada");
+    expect(plain(render(loaded(quiet), true))).toContain("Sin cambios");
+    expect(plain(render(loaded(quiet), true))).toContain("Formación no informada");
     const noEvents: AfterMatch = {
       ...quiet,
       events: missing(["no_events"]),
       quality: { events_give_the_score: null, doubts: [] },
     };
-    expect(plain(render(loaded(noEvents), false))).not.toContain("Sin cambios");
+    expect(plain(render(loaded(noEvents), true))).not.toContain("Sin cambios");
   });
 
   test("a side with neither formation nor changes is not a part of the page", () => {
@@ -1014,7 +1025,7 @@ describe("the best of the match and the formations", () => {
       tactics: layer({ home: null, away: null, story: STORY }),
     };
     expect(lineups(after)).toBeNull();
-    expect(render(loaded(after), false)).not.toContain("knowledge-lineups");
+    expect(render(loaded(after), true)).not.toContain("knowledge-lineups");
   });
 
   test("changes whose score the events do not give are only a minute", () => {
@@ -1026,7 +1037,7 @@ describe("the best of the match and the formations", () => {
         story: null,
       }),
     };
-    const words = plain(render(loaded(after), false));
+    const words = plain(render(loaded(after), true));
     expect(words).toContain("58'");
     expect(words).not.toContain("58' (");
   });
@@ -1154,23 +1165,22 @@ describe("in English", () => {
   test("the same block, in the reader's language", () => {
     setLocale("en");
     const words = plain(render(loaded(golden()), false));
-    expect(words).toContain("After the match");
-    expect(words).toContain("Facts, not a recommendation");
-    expect(words).toContain("How the score went");
+    expect(words).toMatch(/^The score, minute by minute/);
     expect(words).toContain("Nashville SC ahead 63 min");
     expect(words).toContain("First sending-off Inter Miami, 60' (trailing by 1)");
-    expect(words).toContain("What the market expected");
-    expect(words).toContain("Happened");
-    expect(words).toMatch(
+    expect(words).not.toContain("por delante");
+    const whole = plain(render(loaded(golden()), true));
+    expect(whole).toContain("After the match");
+    expect(whole).toContain("What the market expected");
+    expect(whole).toMatch(
       /At the close, the market gave 52% to what happened \(it had opened at 48%\)\./,
     );
-    expect(words).toContain("Closing reading: 2 h 55 min before kick-off, from 14 bookmakers.");
-    expect(words).toContain("Best of the match");
-    expect(words).toContain("Formation 4-3-3");
-    expect(words).toContain("58' (leading by 1)");
-    expect(words).toContain("Complete");
-    expect(words).not.toContain("Postpartido");
-    expect(words).not.toContain("por delante");
+    expect(whole).toContain("Closing reading: 2 h 55 min before kick-off, from 14 bookmakers.");
+    expect(whole).toContain("Best of the match");
+    expect(whole).toContain("Formation 4-3-3");
+    expect(whole).toContain("58' (leading by 1)");
+    expect(whole).toContain("Complete");
+    expect(whole).not.toContain("Postpartido");
   });
 
   test("a mark, a doubt and a reason each have their words", () => {

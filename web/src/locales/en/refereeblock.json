@@ -1,31 +1,17 @@
 {
-  "title": "Appointed referee",
-  "role": "Referee",
+  "title": "Referee",
   "matches_one": "1 match refereed in the last 400 days",
   "matches_other": "{count} matches refereed in the last 400 days",
+  "figure": "Figure",
+  "his": "Their matches",
+  "league": "Their league",
   "fig": {
     "cards_per_match": "Cards per match",
     "red_card_share": "Matches with a red card",
     "penalty_share": "Matches with a penalty"
   },
-  "figHint": {
-    "cards_per_match": "Yellow and red cards of both teams.",
-    "red_card_share": "Matches in which he showed at least one red card.",
-    "penalty_share": "Matches in which he awarded at least one penalty."
-  },
-  "shortSample": "Short sample",
-  "interval": "95 % interval: {low} to {high}",
-  "leagueInside": "his league ({league}) is inside",
-  "leagueAbove": "his league ({league}) is above",
-  "leagueBelow": "his league ({league}) is below",
-  "sample_one": "Sample: 1 of his matches",
-  "sample_other": "Sample: {count} of his matches",
-  "leagueSample": "his league, {n} matches",
-  "aria": "{figure}: {value}, 95 % interval from {low} to {high}",
-  "ariaLeague": "; his league's average, {league}",
-  "legend": {
-    "referee": "Referee",
-    "interval": "95 % interval",
-    "league": "His league's average"
-  }
+  "more": "More than in his league",
+  "less": "Less than in his league",
+  "shortSample": "Few matches",
+  "note": "Yellow and red cards of both teams, whoever was playing."
 }

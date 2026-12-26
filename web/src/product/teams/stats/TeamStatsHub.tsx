@@ -52,7 +52,6 @@ function Missingly({ value }: { value: unknown }) {
 export function StatsFooter({ entity }: { entity: StatsEntity }) {
   return (
     <p className="text-small text-subtle-foreground" data-testid="stats-footer">
-      {t("stats.source", { version: entity.calc_version })} ·{" "}
       {t("stats.updated", { when: formatRelative(entity.computed_at) })}
     </p>
   );
@@ -235,7 +234,6 @@ export function TeamSections({ entity, body }: { entity: StatsEntity; body: Team
           axes={r("readchart.pulse.axis")}
           reading={pulseReading(name, pulseFor, pulseAgainst)}
           terms={["goalPulse"]}
-          footer={r("readchart.pulse.note")}
           testId="stats-pulse"
         >
           <PulseChart

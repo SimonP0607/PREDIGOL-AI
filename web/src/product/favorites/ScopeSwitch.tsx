@@ -1,7 +1,8 @@
 /**
- * The reader's own or everything, in Picks (plan UX, B2; section 38): two buttons with their counts - «Tus ligas · 12» and «Todas · 340»
- * (or «Sugeridas» while the reader chose none). The reader's own come first by default; everything else is one tap away and always
- * counted, so nothing is hidden without saying so. (In Partidos it is one more chip of the row of filters since UX-508.)
+ * The reader's own or everything, in Picks (plan UX, B2; section 38): two buttons with their counts - «Tus ligas · 12» and «Todos · 40».
+ * The reader's own come first by default; everything else is one tap away and always counted, so nothing is hidden without saying so.
+ * Only for who chose leagues or teams, and only when it changes something (UX-510): the suggested ones are nobody's. (In Partidos it is
+ * one more chip of the row of filters since UX-508.)
  */
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -15,7 +16,6 @@ export function ScopeSwitch({
   onChange,
   mine,
   all,
-  suggested,
   testId,
 }: {
   value: Scope;
@@ -23,7 +23,6 @@ export function ScopeSwitch({
   /** How many the reader's own are, and how many in all. */
   mine: number;
   all: number;
-  suggested: boolean;
   testId: string;
 }) {
   const option = (scope: Scope, label: string) => (
@@ -50,7 +49,7 @@ export function ScopeSwitch({
       data-scope={value}
       className="inline-flex max-w-full shrink-0 items-center gap-0.5 rounded-full border border-border bg-card p-0.5"
     >
-      {option("mine", t(suggested ? "picks.scope.suggested" : "picks.scope.mine", { count: mine }))}
+      {option("mine", t("picks.scope.mine", { count: mine }))}
       {option("all", t("picks.scope.all", { count: all }))}
     </div>
   );

@@ -48,7 +48,7 @@
     "range": {
       "name": "Rango",
       "short": "Entre qué valores puede estar de verdad la probabilidad de PrediGol, según la incertidumbre medida. Cuanto más estrecho, más firme es el número.",
-      "long": "Un pronóstico del 55 % con rango entre 49 % y 61 % no puede presumir de más precisión que esa. Cuando no se ha podido medir, la pantalla dice «sin rango medido», y una probabilidad así no entra en los parlays de PrediGol."
+      "long": "Un pronóstico del 55 % con rango entre 49 % y 61 % no puede presumir de más precisión que esa. Cuando no se ha podido medir, no se enseña, y una probabilidad así no entra en los parlays de PrediGol."
     },
     "calibrated": {
       "name": "Calibrado",
@@ -67,13 +67,13 @@
     },
     "edge": {
       "name": "Ventaja",
-      "short": "Cuántos puntos porcentuales separan la probabilidad de PrediGol de la del mercado sin margen.",
-      "long": "Una ventaja de +4 pp significa que PrediGol ve la opción 4 puntos más probable que las casas. Necesita las dos probabilidades y, por sí sola, no dice si la cuota paga lo suficiente: eso lo dice el valor esperado."
+      "short": "Cuántos puntos más le da PrediGol a una opción que las casas.",
+      "long": "«9 puntos más que las casas» quiere decir, por ejemplo, que PrediGol le da un 56 % y las casas, un 47 %. Por sí solos no dicen si la cuota paga lo suficiente: eso lo dice el valor esperado."
     },
     "pick": {
       "name": "Pick",
-      "short": "La selección que PrediGol recomienda: la que tiene valor y pasa todas sus reglas a un precio que se puede tomar.",
-      "long": "No basta con que algo sea probable: el modelo tiene que haber superado al mercado sin margen en su propio histórico, la cuota tiene que ofrecerse en varias casas y dejar valor esperado positivo. Si ninguna selección lo cumple, ese día no hay pick: PrediGol nunca rellena."
+      "short": "Lo que PrediGol recomienda en un partido: una selección cuya cuota paga más de lo que vale y que cumple todo lo que pedimos.",
+      "long": "No basta con que algo sea probable: el pronóstico tiene que haberles ganado a las casas en partidos pasados, varias casas tienen que ofrecer la cuota y esta tiene que pagar más de lo que vale. Si nada lo cumple, ese día no hay picks: nunca rellenamos."
     },
     "probability": {
       "name": "Probabilidad",

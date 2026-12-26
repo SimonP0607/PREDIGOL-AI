@@ -48,7 +48,7 @@
     "range": {
       "name": "Range",
       "short": "Where PrediGol's probability may truly lie, given the uncertainty measured. The narrower it is, the firmer the number.",
-      "long": "A forecast of 55% with a range between 49% and 61% cannot claim more precision than that. When it could not be measured, the screen says “no range measured”, and such a probability never goes into PrediGol's parlays."
+      "long": "A forecast of 55% with a range between 49% and 61% cannot claim more precision than that. When it could not be measured, it is not shown, and such a probability never goes into PrediGol's parlays."
     },
     "calibrated": {
       "name": "Calibrated",
@@ -67,13 +67,13 @@
     },
     "edge": {
       "name": "Edge",
-      "short": "How many percentage points separate PrediGol's probability from the market's, margin removed.",
-      "long": "An edge of +4 pp means PrediGol sees the option 4 points more likely than the bookmakers. It needs both probabilities and, on its own, does not say whether the odds pay enough: the expected value does."
+      "short": "How many points more PrediGol gives an option than the bookmakers.",
+      "long": "“9 points above the bookmakers” means, for example, that PrediGol gives it 56% and the bookmakers 47%. On their own they do not say whether the odds pay enough: the expected value does."
     },
     "pick": {
       "name": "Pick",
-      "short": "The selection PrediGol recommends: one with value that passes every rule at a price that can be taken.",
-      "long": "Being likely is not enough: the model must have beaten the margin-free market in its own history, and the price must be offered by several bookmakers and leave a positive expected value. When no selection passes, there is no pick that day: PrediGol never pads."
+      "short": "What PrediGol recommends in a match: a selection that pays more than it is worth and meets everything we ask.",
+      "long": "It is not enough for something to be likely: the forecast has to have beaten the bookmakers in past matches, several bookmakers have to offer the odds and those have to pay more than it is worth. If nothing does, there are no picks that day: we never pad the list."
     },
     "probability": {
       "name": "Probability",

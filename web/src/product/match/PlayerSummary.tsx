@@ -167,15 +167,17 @@ export function SeasonLine({ season }: { season: MatchPlayerSeason | null | unde
   if (!season) return null;
   const share = seasonShare(season);
   const parts = [
-    season.appearances === null
-      ? null
-      : share
-        ? t("match.absences.seasonApps", { count: season.appearances })
-        : t("match.absences.seasonLine", { apps: season.appearances, starts: season.lineups ?? 0 }),
-    season.goals !== null
+    share ??
+      (season.appearances === null
+        ? null
+        : t("match.absences.seasonLine", {
+            count: season.appearances,
+            starts: season.lineups ?? 0,
+          })),
+    // a goal is worth a word; none, not one
+    season.goals
       ? `${localInt(season.goals)} ${ts("matchsheets.playerCard.fig.goals", { count: season.goals })}`
       : null,
-    share,
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return (

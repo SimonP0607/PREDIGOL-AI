@@ -1,17 +1,16 @@
 {
-  "subtitle": "Selecciones con valor frente al mercado, al mejor precio disponible ahora.",
-  "whyLine": "PrediGol le da {model} y el mercado, {market}.",
-  "riskChips": "Riesgos que vio la revisión de contexto",
+  "subtitle": "Lo que PrediGol recomienda cada día, y por qué.",
+  "whyLine": "PrediGol le da un {model}; las casas, un {market}.",
+  "riskChips": "Lo que pesa en contra",
   "waitingKickoff": "Esperando el inicio",
   "all": {
-    "title": "Todas las selecciones que cumplen la regla",
-    "subtitle": "Filtra por competición, mercado, cuota y hora de inicio.",
-    "emptyBody": "Cuando haya selecciones que cumplan la regla en esta ventana de tiempo, aparecerán aquí.",
-    "widen": "Ver los próximos {days} días"
+    "title": "Más picks con valor",
+    "subtitle": "Su cuota paga más de lo que vale, pero les falta algo de lo que pedimos a un pick del día.",
+    "wide": "Para las próximas 24 horas no hay más. Estos son de los próximos 7 días."
   },
-  "count_one": "{count} selección",
-  "count_other": "{count} selecciones",
-  "pricesUpdated": "Precios actualizados {when}",
+  "count_one": "{count} pick",
+  "count_other": "{count} picks",
+  "pricesUpdated": "Cuotas leídas {when}",
   "filters": {
     "competition": "Competición",
     "allCompetitions": "Todas las competiciones",
@@ -25,137 +24,142 @@
     "days_one": "{count} día",
     "days_other": "{count} días",
     "reset": "Quitar filtros",
-    "show_one": "Ver {count} selección",
-    "show_other": "Ver {count} selecciones"
+    "show_one": "Ver {count} pick",
+    "show_other": "Ver {count} picks"
   },
   "started": {
-    "title": "Ya empezaron hoy",
-    "subtitle": "Los picks prepartido de los partidos de hoy que ya comenzaron: la cuota y la hora en que se tomaron, el estado del partido y su resultado. No se recalculan.",
-    "count_one": "{count} pick ya empezó",
-    "count_other": "{count} picks ya empezaron",
-    "empty": "Ningún pick de hoy ha empezado todavía.",
-    "emptyFiltered": "Ningún pick que ya empezó coincide con estos filtros.",
+    "title": "Picks que ya empezaron",
+    "subtitle": "Con la cuota y la probabilidad de antes del partido.",
+    "count_one": "{count} pick",
+    "count_other": "{count} picks",
+    "emptyFiltered": "Ningún pick con estos filtros.",
     "state": "Estado",
     "states": {
       "all": "Todos",
       "live": "En juego",
       "won": "Ganados",
       "lost": "Perdidos",
-      "other": "Nulos y pendientes"
+      "other": "Anulados o sin terminar"
     },
     "show_one": "Ver {count} pick",
     "show_other": "Ver {count} picks",
     "matches_one": "{count} partido",
     "matches_other": "{count} partidos",
-    "inMatch_one": "{count} pick en este partido",
-    "inMatch_other": "{count} picks en este partido",
-    "filtersTitle": "Filtros de los picks que ya empezaron"
+    "filtersTitle": "Filtros de los picks que ya empezaron",
+    "others": "Otros picks que ya empezaron",
+    "more": "Ver más de {selection}",
+    "less": "Cerrar {selection}",
+    "taken": "Lo elegimos a las {time}, cuando pagaba {odds}.",
+    "closeBetter": "Antes de empezar pagaba {odds}: lo elegimos a mejor cuota.",
+    "closeWorse": "Antes de empezar pagaba {odds}, más que cuando lo elegimos.",
+    "closeSame": "Antes de empezar pagaba lo mismo."
   },
   "whatIsPick": "¿Qué es un pick?",
   "scope": {
-    "label": "Qué selecciones ver",
+    "label": "Qué picks ver",
     "mine": "Tus ligas · {count}",
-    "suggested": "Sugeridas · {count}",
-    "all": "Todas · {count}"
+    "all": "Todos · {count}"
   },
   "mine": {
-    "empty": "Ninguna de tus ligas ni de tus equipos con estos filtros.",
-    "emptySuggested": "Ninguna de las ligas sugeridas con estos filtros.",
+    "empty": "Ningún pick de tus ligas ni de tus equipos con estos filtros.",
     "others_one": "Hay {count} en otras ligas.",
     "others_other": "Hay {count} en otras ligas.",
-    "seeAll_one": "Ver la de otras ligas",
-    "seeAll_other": "Ver las {count} de otras ligas"
+    "seeAll_one": "Ver el de otras ligas",
+    "seeAll_other": "Ver los {count} de otras ligas"
   },
   "status": {
     "RECOMMENDED": "Recomendado",
     "CAUTION": "Cautela",
     "NOT_RECOMMENDED": "No recomendado",
     "EVALUATION": "En evaluación",
-    "contextPending": "Revisión de contexto aún no aplicada",
+    "contextPending": "Sin revisar sus noticias",
     "reason": {
-      "approved": "Pasa la regla de valor y la revisión de contexto lo confirma.",
-      "value": "Pasa la regla de valor a su cuota. La revisión de contexto de PrediGol Intelligence todavía no se aplica a los picks.",
-      "not_reviewed": "Pasa la regla de valor; la revisión de contexto todavía no se ha pronunciado sobre esta selección.",
-      "downgraded": "Pasa la regla de valor, pero la revisión de contexto encontró motivos para tomarlo con cautela.",
-      "rejected": "La revisión de contexto encontró motivos en contra: no se recomienda.",
-      "no_value_now": "Con la mejor cuota de ahora ya no paga más de lo que dice su probabilidad: no se recomienda.",
+      "approved": "Su cuota paga más de lo que vale, y las noticias del partido no dicen lo contrario.",
+      "value": "Su cuota paga más de lo que vale, según PrediGol. Todavía no cuenta las noticias del partido.",
+      "not_reviewed": "Su cuota paga más de lo que vale, según PrediGol. Todavía no hemos revisado las noticias de su partido.",
+      "downgraded": "Su cuota paga más de lo que vale, pero las noticias del partido piden cautela.",
+      "rejected": "Las noticias del partido están en contra: no lo recomendamos.",
+      "no_value_now": "Con la cuota de ahora ya no paga más de lo que vale: no lo recomendamos.",
       "evaluation": "Su modelo todavía no ha superado al mercado en su propia prueba: se mide, nunca se recomienda."
     }
   },
-  "withheld_one": "{count} selección más no se recomienda ahora y no se muestra.",
-  "withheld_other": "{count} selecciones más no se recomiendan ahora y no se muestran.",
+  "withheld_one": "Hay {count} más que ahora no recomendamos.",
+  "withheld_other": "Hay {count} más que ahora no recomendamos.",
   "why": {
     "open": "¿Por qué este pick?",
     "close": "Cerrar",
-    "title": "¿Por qué PrediGol eligió este pick?",
-    "subtitle": "Conclusión, contexto, mercado, riesgos y cómo se decide.",
+    "title": "¿Por qué este pick?",
+    "subtitle": "En una frase, por qué tiene valor, los datos del partido y qué puede salir mal.",
     "full": {
       "before": "Escrito antes del partido, con datos de las {time}.",
       "beforeDay": "Escrito antes del partido, con datos del {date}.",
       "beforePlain": "Escrito antes del partido.",
       "after": "Escrito antes del partido; no se cambia después."
     },
-    "startedState": "El partido ya empezó: así estaba cuando se tomó.",
-    "day": "Pick del día n.º {rank}, elegido a las {time} a {odds}.",
+    "startedState": "El partido ya empezó: esto es lo que vimos antes.",
+    "day": "Pick del día: lo elegimos a las {time}, cuando pagaba {odds}.",
     "dayEvaluation": "En la selección de evaluación del día (n.º {rank}), elegida a las {time} a {odds}.",
     "layers": {
-      "conclusion": "Conclusión",
-      "context": "Contexto y datos",
-      "market": "Mercado",
-      "risks": "Riesgos",
+      "conclusion": "En una frase",
+      "context": "Los datos del partido",
+      "market": "Por qué tiene valor",
+      "risks": "Qué puede salir mal",
       "how": "Cómo lo decidimos"
     },
     "conclusion": {
-      "text": "PrediGol espera «{selection}»: le da un {p} de probabilidad; el mercado, sin su margen, un {market}.",
-      "alone": "PrediGol espera «{selection}»: le da un {p} de probabilidad."
+      "text": "PrediGol le da un {p} a «{selection}»; las casas, un {market}.",
+      "alone": "PrediGol le da un {p} a «{selection}»."
     },
     "card": {
-      "noneInFavour": "La lectura no trae un dato a favor de esta selección: solo lo que pesa en contra."
+      "noneInFavour": "No tenemos un dato a favor de este pick: solo lo que pesa en contra."
     },
     "context": {
-      "hidden": "La lectura del partido no está disponible ahora.",
-      "notYet": "PrediGol todavía no ha reunido el contexto de este partido.",
-      "none": "La lectura de este partido no destaca nada de su contexto.",
-      "narrative": "Redactado con IA y validado contra los datos de PrediGol."
+      "hidden": "Ahora no podemos mostrar los datos de este partido.",
+      "notYet": "Todavía estamos reuniendo los datos de este partido.",
+      "none": "No hay nada que destacar de este partido.",
+      "narrative": "Escrito con IA y comprobado con los datos de PrediGol."
     },
     "market": {
-      "publishedAt": "Se publicó a {odds} ({bookmaker}), el {when}.",
-      "published": "Se publicó a {odds}, el {when}.",
-      "nowAt": "Mejor cuota ahora: {odds} ({bookmaker}).",
-      "now": "Mejor cuota ahora: {odds}.",
-      "noPriceNow": "Ahora no hay una cuota reciente de varias casas.",
-      "valueNow": "Con la mejor cuota de ahora sigue pagando más de lo que dice su probabilidad.",
-      "noValueNow": "Con la mejor cuota de ahora ya no paga más de lo que dice su probabilidad.",
-      "started": "El partido ya empezó: no se vuelve a calcular con las cuotas de ahora."
+      "nowAt": "La mejor cuota de ahora es {odds}, en {bookmaker}: {verdict}",
+      "now": "La mejor cuota de ahora es {odds}: {verdict}",
+      "noPriceNow": "Ahora no tenemos una cuota reciente.",
+      "valueNow": "todavía paga más de lo que vale.",
+      "noValueNow": "ya no paga más de lo que vale.",
+      "started": "El partido ya empezó: esto no se vuelve a calcular.",
+      "worth": "Para PrediGol su cuota debería ser {worth}. Cuando lo elegimos pagaba {odds}.",
+      "worthAt": "Para PrediGol su cuota debería ser {worth}. Cuando lo elegimos pagaba {odds} en {bookmaker}.",
+      "ev": "Valor esperado al elegirlo"
     },
     "risks": {
-      "interval": "El modelo duda: la sitúa entre el {low} y el {high}.",
-      "review": "La revisión de contexto señala:"
+      "interval": "PrediGol no está del todo seguro: la probabilidad podría estar entre el {low} y el {high}.",
+      "review": "Lo que vimos al revisar las noticias:",
+      "fails": "Un pick así falla unas {n} de cada 10 veces."
     },
     "how": {
-      "dayPick": "Es el pick del día n.º {rank}: pasó todos estos pasos.",
-      "listPick": "Cumple la regla de valor con la mejor cuota de ahora. Los picks del día son los que, además, pasan todos estos pasos.",
-      "noValue": "Pasó la regla de valor cuando se tomó; con la mejor cuota de ahora ya no la pasa.",
-      "taken": "Cumplía la regla de valor cuando se tomó. Los picks del día son los que, además, pasan todos estos pasos.",
+      "dayPick": "Este pick pasó los cinco pasos.",
+      "listPick": "Tiene valor con la cuota de ahora, pero no está entre los picks del día: esos pasan los cinco pasos.",
+      "noValue": "Tenía valor cuando lo elegimos; con la cuota de ahora, ya no.",
+      "taken": "Tenía valor cuando lo elegimos. Los picks del día, además, pasan los cinco pasos.",
       "evaluation": "Su modelo todavía no ha superado al mercado: no pasa el primer paso, así que nunca se recomienda.",
       "more": "Cómo le va a PrediGol"
-    }
+    },
+    "page": "Ver la página de este pick"
   },
   "detail": {
     "title": "Detalle del pick",
-    "open": "Ver detalle",
-    "phrase": "En una frase",
-    "value": "Por qué tiene valor",
-    "risks": "Qué puede salir mal",
-    "how": "Cómo lo decidimos",
     "sheet": "Ficha del pick",
     "market": "Mercado",
-    "publishedOdds": "Cuota publicada",
-    "publishedAt": "Publicado",
-    "daySet": "En el día",
+    "publishedOdds": "Cuota al elegirlo",
+    "publishedAt": "Lo elegimos",
     "openMatch": "Abrir partido",
     "missing": "No encontramos este pick",
     "missingBody": "Puede que el enlace esté incompleto o que el pick ya no esté disponible."
   },
-  "updatedAt": "Actualizado {time}."
+  "updatedAt": "Actualizado {time}.",
+  "probs": {
+    "model": "PrediGol",
+    "market": "Las casas"
+  },
+  "edge_one": "{count} punto más que las casas",
+  "edge_other": "{count} puntos más que las casas"
 }

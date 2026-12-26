@@ -1,6 +1,6 @@
 /**
  * The goal pulse (plan EA, catalogue n.º 1; V2·5, V2·1, V2·11): ``pulso-v1`` drawn in SVG - the index per 5' bin against the league's
- * 100 (dashed), its bootstrap band (10th-90th percentile) shaded, the added minutes 45+ and 90+ as narrow bins of their own. One or two
+ * average (dashed), its bootstrap band (10th-90th percentile) shaded, the added minutes 45+ and 90+ as narrow bins of their own. One or two
  * series. A table with the same numbers sits under it for a screen reader.
  */
 import { t } from "@/lib/i18n";
@@ -17,8 +17,8 @@ export interface PulseSeries {
 }
 
 const PHONE = 340;
-/** «90+», centred on the last bin, ends inside. */
-const PAD = { left: 30, right: 10, top: 8, bottom: 18 };
+/** «0–5» and «90+», centred on the first and the last bin, are whole. */
+const PAD = { left: 10, right: 10, top: 8, bottom: 18 };
 
 /** x of each of the 20 bins: the 18 regular ones share the width, 45+ and 90+ take half a bin each. */
 function xs(W: number): number[] {
@@ -44,7 +44,7 @@ export function PulseChart({
   label: string;
   testId?: string;
 }) {
-  const [box, W] = useBoxWidth<HTMLElement>(PHONE);
+  const [box, W] = useBoxWidth<HTMLElement>(PHONE, 200);
   const H = W < 480 ? 120 : 170;
   const x = xs(W);
   const values = series.flatMap((s) =>
@@ -71,27 +71,9 @@ export function PulseChart({
         role="img"
         aria-label={label}
       >
-        {[0, 100, top].map((v) => (
-          <g key={v}>
-            <line
-              x1={PAD.left}
-              x2={W - PAD.right}
-              y1={y(v)}
-              y2={y(v)}
-              stroke="var(--color-border)"
-              strokeWidth={v === 100 ? 0 : 1}
-            />
-            <text
-              x={PAD.left - 4}
-              y={y(v) + 3}
-              textAnchor="end"
-              fontSize="12"
-              fill="var(--color-subtle-foreground)"
-            >
-              {v}
-            </text>
-          </g>
-        ))}
+        {/* no numbers up the side: «0, 100, 300» was our index, not something a reader knows; what is read is above or below the league's
+            line (UX-505) */}
+        <line x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} stroke="var(--color-border)" />
         <line
           x1={PAD.left}
           x2={W - PAD.right}
@@ -162,7 +144,7 @@ export function PulseChart({
       </figcaption>
       <div className="sr-only">
         <table>
-          <caption>{label}</caption>
+          <caption>{t("stats.pulseCaption", { label })}</caption>
           <thead>
             <tr>
               <th scope="col">min</th>

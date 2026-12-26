@@ -164,10 +164,9 @@
   "idleTeams_other": "{teams} no tienen partidos en las ligas que seguimos. Aparecerán aquí cuando los tengan.",
   "dayHighlights": {
     "title": "Lo más interesante de hoy",
-    "label": "Análisis del día · no es un pick",
+    "label": "Para leer, no son picks: los elegimos por lo que se juegan los equipos y por tus favoritos.",
     "yours": "Tuyo",
-    "forecast": "Pronóstico de PrediGol",
-    "how": "Elegimos por lo que se juegan los equipos y por tus favoritos, nunca por la cuota. Es algo para leer, no una recomendación."
+    "forecast": "Pronóstico de PrediGol"
   },
   "forecastNote": "El pronóstico dice qué es más probable; no es una recomendación. Lo que recomendamos son los picks.",
   "upcoming": {

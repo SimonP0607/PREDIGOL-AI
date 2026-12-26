@@ -17,9 +17,8 @@ import { DailySetBlock } from "@/product/records/DailySetBlock";
 import { PicksTab } from "@/product/match/PicksTab";
 import { MatchPickSlide, TakenPickSlide } from "@/product/match/MatchPickSlide";
 import { tabsFor, tabsForCoverage } from "@/product/match/useMatchTab";
-import { PickCard } from "@/product/shared/PickCard";
 import { PriceNowLine } from "@/product/shared/PriceNowLine";
-import { StartedPickCard } from "@/product/shared/StartedPickCard";
+import { StartedMatchCard } from "@/product/shared/StartedMatchCard";
 
 setLocale("es");
 afterEach(() => setPricesOff(false));
@@ -55,8 +54,7 @@ describe("what a reader in the mode is not shown", () => {
     const now = { odds: "2.07", as_of: new Date().toISOString(), freshness: "fresh", change: "0" };
     expect(reader(true, <PriceNowLine now={now as never} />)).toBe("");
     expect(reader(false, <PriceNowLine now={now as never} />)).not.toBe("");
-    expect(reader(true, <PickCard pick={{} as never} />)).toBe("");
-    expect(reader(true, <StartedPickCard pick={{} as never} />)).toBe("");
+    expect(reader(true, <StartedMatchCard group={{} as never} />)).toBe("");
     expect(reader(true, <MatchPickSlide pick={{} as never} />)).toBe("");
     expect(reader(true, <TakenPickSlide pick={{} as never} />)).toBe("");
     expect(reader(true, <DailySetBlock query={{} as never} />)).toBe("");
