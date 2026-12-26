@@ -82,9 +82,9 @@ test("a new account: authenticator from the QR's key, recovery codes, its own pa
     await settle(page);
     await assertClean(page, w);
 
-    // 4. the profile shows it
+    // 4. the profile shows it (the owner asked for it: on and required)
     await page.goto("/profile/security");
-    await expect(page.getByTestId("two-factor-panel")).toContainText(t.profile.securityPanel.mfaOn);
+    await expect(page.getByTestId("mfa-state")).toHaveText(t.profile.securityPanel.mfaRequired);
     await expect(page.getByTestId("sessions-panel")).toContainText(
       t.profile.securityPanel.thisDevice,
     );

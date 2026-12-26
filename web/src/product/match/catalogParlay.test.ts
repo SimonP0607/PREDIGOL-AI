@@ -151,7 +151,7 @@ describe("catalogue markets in Mi parlay", () => {
   });
 
   test("a saved catalogue leg read back without its page still reads in words", () => {
-    expect(marketName("corners_over_under.1H.home")).toContain("1.ª parte");
+    expect(marketName("corners_over_under.1H.home")).toContain("1.er tiempo");
     expect(selectionLabel({ market_key: KEY, selection: "Over", line: "9.5" })).toBe("Más de 9,5");
     expect(selectionLabel({ market_key: "OU", selection: "Over", line: "2.5" })).toBe(
       "Más de 2,5 goles",

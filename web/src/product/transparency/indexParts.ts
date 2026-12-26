@@ -10,25 +10,18 @@ export interface IndexItem {
   label: string;
 }
 
-/** The parts of «Cómo le va a PrediGol» the index names, in the order a phone reads them. */
+/** The parts of «Cómo le va a PrediGol» once there are picks, in the order a phone reads them: without any, two blocks need no index. */
 export function transparencyParts({
-  zero,
-  picks,
+  list,
 }: {
-  /** Nothing published yet: the page opens with its plain statement, not with the period's summary. */
-  zero: boolean;
   /** The picks one by one are on the page (the list reads its own pages; a caller may leave it out). */
-  picks: boolean;
+  list: boolean;
 }): IndexItem[] {
   return [
-    {
-      id: zero ? "transparency-zero" : "transparency-summary",
-      label: t("transparencyindex.summary"),
-    },
-    { id: "transparency-parlays", label: t("transparencyindex.parlays") },
-    ...(picks ? [{ id: "transparency-picks", label: t("transparency.picks.title") }] : []),
-    { id: "transparency-forecast", label: t("transparency.forecast.title") },
-    { id: "transparency-how", label: t("transparency.how.title") },
+    { id: "transparency-picks", label: t("transparencyindex.picks") },
+    { id: "transparency-said", label: t("transparencyindex.said") },
+    ...(list ? [{ id: "transparency-list", label: t("transparencyindex.list") }] : []),
+    { id: "transparency-days", label: t("transparencyindex.days") },
   ];
 }
 

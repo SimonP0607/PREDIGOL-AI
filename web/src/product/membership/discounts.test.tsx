@@ -30,31 +30,34 @@ const PRICES = [
 ];
 
 describe("the reader's discounts", () => {
-  test("nothing offered, no loyalty rule: it says none, and still has the field for a code", () => {
+  test("nothing offered, no loyalty rule: one button, and nothing about what there is not", () => {
     setLocale("es");
     const out = html(<MembershipDiscounts discounts={NOTHING} />);
-    expect(out).toContain('data-testid="membership-no-offer"');
-    expect(out).toContain(t("profile.membership.discount.none"));
-    expect(out).not.toContain('data-testid="membership-loyalty"');
-    expect(out).not.toContain('data-testid="membership-coupons"');
-    expect(out).toContain('data-testid="coupon-code"');
-    expect(out).toContain('data-testid="coupon-submit"');
+    expect(out).toContain('data-testid="coupon-open"');
+    expect(out).toContain("Tengo un cupón");
+    for (const id of [
+      "membership-offer",
+      "membership-loyalty",
+      "membership-coupons",
+      "coupon-code",
+    ])
+      expect(out, id).not.toContain(`data-testid="${id}"`);
   });
 
   test("the loyalty rule, with where the reader stands, while it is not reached", () => {
     setLocale("es");
     const out = html(<MembershipDiscounts discounts={{ ...NOTHING, loyalty: LOYALTY }} />);
-    expect(out).toContain("20% en cada renovación");
-    expect(out).toContain("2 meses de membresía pagados");
-    expect(out).toContain("Llevas 1 mes pagado.");
+    expect(out).toContain(
+      "Con 2 meses pagados, cada renovación te cuesta 20\u00a0% menos. Llevas 1.",
+    );
     expect(out).not.toContain('data-testid="membership-offer"');
     setLocale("en");
     expect(html(<MembershipDiscounts discounts={{ ...NOTHING, loyalty: LOYALTY }} />)).toContain(
-      "You have paid 1 month so far.",
+      "You have 1.",
     );
   });
 
-  test("the loyalty discount in force: the percentage, the prices with it, and how it is applied", () => {
+  test("the loyalty discount in force: how much comes off and that it is theirs", () => {
     setLocale("es");
     const out = html(
       <MembershipDiscounts
@@ -65,12 +68,9 @@ describe("the reader's discounts", () => {
         }}
       />,
     );
-    expect(out).toContain("20% de descuento por tu fidelidad");
-    expect(out).toContain("120.000 COP o 40 USD al mes");
+    expect(out).toContain("20\u00a0% de descuento por tu fidelidad");
     expect(out).toContain('data-kind="loyalty"');
     expect(out).toContain("Ya lo tienes.");
-    expect(out).toContain(t("profile.membership.discount.how"));
-    expect(out).toContain("No se cobra nada automáticamente");
   });
 
   test("a coupon: its code in the sentence, the coupons held, and the rule that they do not add up", () => {
@@ -87,26 +87,11 @@ describe("the reader's discounts", () => {
         }}
       />,
     );
-    expect(out).toContain("30% de descuento por el cupón BIENVENIDA");
+    expect(out).toContain("30\u00a0% de descuento por el cupón BIENVENIDA");
     expect(out).toContain('data-kind="coupon"');
-    expect(out).toContain("BIENVENIDA · 30%");
-    expect(out).toContain("OTRO · 10%");
-    expect(out).toContain("no se suma al descuento por fidelidad: se aplica el mayor");
-  });
-
-  test("a price is not said when the owner offers none", () => {
-    setLocale("es");
-    const out = html(
-      <MembershipDiscounts
-        discounts={{
-          offer: { kind: "coupon", percent: 30, code: "X1Y2", prices: [] },
-          coupons: [],
-          loyalty: null,
-        }}
-      />,
-    );
-    expect(out).toContain("30% de descuento");
-    expect(out).not.toContain('data-testid="membership-offer-price"');
+    expect(out).toContain("BIENVENIDA · 30\u00a0%");
+    expect(out).toContain("OTRO · 10\u00a0%");
+    expect(out).toContain("se aplica el mayor");
   });
 
   test("where a discount comes from, in both languages", () => {
@@ -215,12 +200,10 @@ describe("the owner's coupons", () => {
         "offer",
         "sourceCoupon",
         "sourceLoyalty",
-        "offerPrice",
-        "how",
-        "none",
         "loyalty",
         "loyaltyActive",
         "held",
+        "coupon",
         "rule",
         "haveOne",
         "placeholder",

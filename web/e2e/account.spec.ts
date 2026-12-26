@@ -199,6 +199,9 @@ test.describe("self-service on, with the QA messenger", () => {
         "",
       );
       await expect(page.getByTestId("account-email")).toHaveValue(email);
+      // the language and the hour that were guessed are said in a line; changing them, on request (UX-515)
+      await expect(page.getByTestId("activate-language")).toBeHidden();
+      await page.locator("details > summary").click();
       await expect(page.getByTestId("activate-language")).toHaveValue("es");
       await expect(page.getByTestId("activate-timezone")).toHaveValue("America/Bogota");
       await sixteen(page, [

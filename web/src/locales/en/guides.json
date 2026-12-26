@@ -12,11 +12,11 @@
     "no": "No, thanks"
   },
   "names": {
-    "general": "Welcome tour",
+    "general": "The welcome",
     "home": "Home",
     "matches": "Matches",
     "live": "Live",
-    "match": "Match center",
+    "match": "A match's page",
     "picks": "Picks",
     "parlays": "Parlays",
     "odds": "Odds",
@@ -51,18 +51,12 @@
     }
   },
   "panel": {
-    "title": "Guides",
-    "intro": "Short tours to get to know PrediGol. You can watch them again whenever you like.",
-    "auto": "Show the guide the first time I open a screen",
+    "title": "Tours",
+    "intro": "Short ones, to get to know each screen",
+    "auto": "Show them the first time I open a screen",
     "autoFailed": "We could not save this setting. Please try again.",
     "view": "View",
-    "repeat": "Repeat",
-    "state": {
-      "pending": "Not seen",
-      "in_progress": "Half way",
-      "completed": "Completed",
-      "skipped": "Skipped"
-    }
+    "repeat": "See again"
   },
   "more": "More detail",
   "help": {
@@ -146,12 +140,16 @@
   },
   "odds": {
     "tabs": {
-      "title": "One market at a time",
-      "body": "Switch between 1X2, goals, both teams to score and more. Each board shows the best odds for each selection."
+      "title": "Choose which odds to see",
+      "body": "Who wins, the goals and whether both score. «More» has every other market: corners, cards, goalscorers…"
     },
-    "fair": {
-      "title": "What are fair odds?",
-      "body": "They are the odds without the bookmaker's margin. They show whether the best odds pay more than they are worth."
+    "match": {
+      "title": "Tap a match",
+      "body": "All of its odds open: compare what each bookmaker pays and see whether they went up or down."
+    },
+    "price": {
+      "title": "Tap a price",
+      "body": "It goes into your parlay. Tap it again to take it out."
     }
   },
   "my_picks": {
@@ -171,34 +169,23 @@
   "profile": {
     "account": {
       "title": "Your account",
-      "body": "Here are your alias (how PrediGol greets you), your e-mail —which is not changed here— and your account's status.",
-      "tap": "Tap a block to open it."
+      "body": "Your nickname, your password and who has signed in to your account.",
+      "membership": "Below it, your membership: until when it runs and how to renew it."
     },
     "football": {
-      "title": "Your football, language and zone",
-      "body": "The leagues, teams, players and markets you follow set what you see; they never change a pick, a probability or odds.",
-      "region": "In Language and zone you choose Spanish or English and your time zone: every time is shown in your zone."
+      "title": "Teams and leagues",
+      "body": "The ones you follow come first across the site. They never change a pick or a forecast."
     },
     "notifications": {
-      "title": "Notifications",
-      "body": "Account, security, privacy and legal-change e-mails always arrive. Membership reminders, support replies and service notices are up to you.",
-      "digest": "You can also ask for the weekly summary by e-mail.",
-      "device": "And turn on notices on this device."
-    },
-    "privacy": {
-      "title": "Privacy",
-      "body": "What you accepted and when, usage statistics (off unless you turn them on), a copy of your data and how to make enquiries, claims or delete your account."
-    },
-    "security": {
-      "title": "Security",
-      "body": "Change your password, turn on two-step verification, close sessions you do not recognise and check your recent activity."
+      "title": "Notices and e-mails",
+      "body": "What we tell you about on your device and which e-mails you get.",
+      "digest": "You can also ask for a weekly summary by e-mail."
     },
     "last": {
-      "title": "Membership and Help",
-      "titleHelp": "Help",
-      "membership": "Your membership: its status, the days left and how to renew.",
-      "help": "In Help: the frequent questions, “Report a problem”, your messages and the guides.",
-      "whatsapp": "There is also a WhatsApp number to write to us."
+      "title": "Your data and help",
+      "body": "In “Privacy and data” you see what you accepted, download what we keep about you or ask us to delete it.",
+      "wellbeing": "If you would rather not see betting, there is “Football only, or a break”.",
+      "help": "And in “Help”, the common questions and how to write to us."
     }
   }
 }

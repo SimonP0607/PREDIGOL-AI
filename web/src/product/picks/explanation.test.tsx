@@ -366,11 +366,11 @@ describe("the explanation's sheet", () => {
     expect(view(explanation())).toContain("PrediGol le da un");
   });
 
-  test("layer 5 links to «Cómo se decide» in Transparencia only when that page is open to the reader", async () => {
+  test("layer 5 links to «Cómo le va a PrediGol» only when that page is open to the reader", async () => {
     setLocale("es");
     const open = await inRouter(<PickExplanationView e={explanation()} transparency />);
     const link = /<a [^>]*data-testid="why-how-more"[^>]*>/.exec(open)?.[0] ?? "";
-    expect(link).toContain('href="/transparency#transparency-how"');
+    expect(link).toContain('href="/transparency"');
     const closed = await inRouter(<PickExplanationView e={explanation()} transparency={false} />);
     expect(closed).not.toContain('data-testid="why-how-more"');
   });

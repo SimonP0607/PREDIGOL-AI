@@ -161,7 +161,6 @@
     "notAvailable": "No disponible para este partido"
   },
   "picks": {
-    "none": "No hay picks de PrediGol para este partido.",
     "noneShadow": "No hay picks shadow para este partido.",
     "takenAt": "Lo elegimos a las {time}",
     "noneStarted": "Este partido no tuvo picks antes del inicio.",
@@ -196,7 +195,7 @@
     "lastCapture": "Última actualización: {when}",
     "bestHelp": "El mejor precio de cada opción entre todas las casas que la ofrecen.",
     "none": "Todavía no hay cuotas para este partido.",
-    "movement": "Ver movimiento en Cuotas",
+    "movement": "Ver subidas y bajadas",
     "chooseHelp": "Toca una cuota para agregarla a tu parlay o quitarla; el marcador la guarda en Mis picks.",
     "allError": "No pudimos cargar las cuotas de cada casa: abajo siguen las mejores del partido.",
     "order": {
@@ -1706,7 +1705,7 @@
     "category": {
       "result": "Resultado",
       "goals": "Goles",
-      "goals_half": "Mitades",
+      "goals_half": "Por tiempos",
       "corners": "Córners",
       "cards": "Tarjetas",
       "shots": "Tiros"
@@ -1728,7 +1727,7 @@
       "goals_btts": "Ambos marcan",
       "goals_odd_even": "Goles: par o impar",
       "half_time_full_time": "Descanso/final",
-      "highest_scoring_half": "Mitad con más goles",
+      "highest_scoring_half": "Tiempo con más goles",
       "corners_over_under": "Más/menos córners",
       "corners_1x2": "Más córners (1X2)",
       "corners_double_chance": "Más córners: doble oportunidad",
@@ -1745,8 +1744,8 @@
     },
     "period": {
       "FT": "90'",
-      "1H": "1.ª parte",
-      "2H": "2.ª parte",
+      "1H": "1.er tiempo",
+      "2H": "2.º tiempo",
       "other": "Otro período"
     },
     "subject": {
@@ -1785,8 +1784,8 @@
         "Away": "{away} {line}"
       },
       "highest_scoring_half": {
-        "1st Half": "1.ª parte",
-        "2nd Half": "2.ª parte",
+        "1st Half": "1.er tiempo",
+        "2nd Half": "2.º tiempo",
         "Draw": "Igual en las dos",
         "X": "Igual en las dos"
       },

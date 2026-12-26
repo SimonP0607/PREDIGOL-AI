@@ -1,88 +1,144 @@
 {
   "page": {
     "title": "Cómo le va a PrediGol",
-    "subtitle": "Lo que publicamos y cómo ha ido, los días sin picks y lo que sigue en evaluación. Siempre con su muestra.",
-    "preview": "Vista previa: los lectores todavía no ven esta página. Se publica cuando tú la revises.",
-    "dataAsOf": "Última liquidación contada: {time}",
+    "subtitle": "Lo que dijimos, al lado de lo que pasó.",
+    "preview": "Vista previa: los lectores todavía no ven esta página.",
+    "dataAsOf": "Contado hasta el {time}.",
     "notAvailable": "Esta página todavía no está publicada.",
-    "error": "No pudimos cargar la página.",
     "link": "Cómo le va a PrediGol",
-    "linkHint": "Lo publicado, los días sin picks y lo que sigue en evaluación, con su muestra"
+    "linkHint": "Lo que dijimos, al lado de lo que pasó"
   },
-  "published": {
-    "title": "Picks publicados",
-    "subtitle": "Solo lo que publicamos, contado como en Mis picks: una unidad por pick.",
-    "periods": {
-      "7d": "Últimos 7 días",
-      "30d": "Últimos 30 días",
-      "all": "Todo el histórico"
+  "said": {
+    "title": "¿Se cumplen nuestros porcentajes?",
+    "intro": "Un 55 % no es una promesa: de cada 100 casos así, deberían pasar unos 55. Esto es lo que pasó en los últimos {days} días.",
+    "which": "Qué pronóstico ver",
+    "tabs": {
+      "1X2": "Quién gana",
+      "OU": "Goles",
+      "BTTS": "Ambos marcan",
+      "picks": "Picks"
     },
-    "range": "{since} – {until}",
-    "rangeAll": "hasta el {until}",
-    "none": "Todavía no hemos publicado ningún pick.",
-    "published_one": "{count} pick publicado",
-    "published_other": "{count} picks publicados",
-    "counts": {
-      "won": "Ganados",
-      "lost": "Perdidos",
-      "half_won": "Medio ganados",
-      "half_lost": "Medio perdidos",
-      "push": "Devueltos",
-      "void": "Anulados",
-      "pending": "Pendientes"
+    "names": {
+      "1X2": "Quién gana",
+      "OU": "Más de 2,5 goles",
+      "BTTS": "Ambos marcan",
+      "picks": "Nuestros picks"
     },
-    "settled_one": "{count} liquidado",
-    "settled_other": "{count} liquidados",
-    "units": "Unidades",
-    "roi": "Rentabilidad",
-    "roiValue": "{roi} ± {margin} puntos",
-    "small_one": "Con {count} pick liquidado todavía no mostramos rentabilidad: la muestra es demasiado pequeña para saber si PrediGol gana a largo plazo.",
-    "small_other": "Con {count} picks liquidados todavía no mostramos rentabilidad: la muestra es demasiado pequeña para saber si PrediGol gana a largo plazo.",
-    "inconclusive": "Con menos de {count} picks liquidados la muestra todavía no permite concluir.",
-    "margin": "El margen es un error estándar: la rentabilidad real puede estar unos {points} puntos por encima o por debajo."
+    "lead": {
+      "1X2": "Cuando le dimos {said} % a un resultado, salió {happened} de cada 100 veces.",
+      "OU": "Cuando le dimos {said} % a «más de 2,5 goles», los hubo {happened} de cada 100 veces.",
+      "BTTS": "Cuando le dimos {said} % a que marcaran los dos, lo hicieron {happened} de cada 100 veces.",
+      "picks": "Cuando le dimos {said} % a un pick, ganó {happened} de cada 100 veces."
+    },
+    "said": "Dijimos",
+    "happened": "Pasó",
+    "cases": "Casos",
+    "legend": "La barra es lo que dijimos; la raya, lo que pasó.",
+    "matches_one": "{n} partido terminado.",
+    "matches_other": "{n} partidos terminados.",
+    "three": "Cada uno cuenta tres veces: gana el local, empatan o gana el visitante.",
+    "omitted": "No salen los grupos con menos de {min} casos.",
+    "off": "Este pronóstico todavía no se publica: no lo hemos comprobado con suficientes partidos.",
+    "small": "Todavía son pocos partidos para mostrarlo: hacen falta {count}."
+  },
+  "none": {
+    "title": "Todavía no hemos publicado ningún pick",
+    "body": "En los últimos {days} días revisamos {options} opciones de {matches} partidos. Ninguna cumplió todo lo que pedimos, y preferimos eso a llenar el día.",
+    "bodyShort": "Ninguna opción ha cumplido todo lo que pedimos, y preferimos eso a llenar el día.",
+    "beat": "De {markets} tipos de apuesta que medimos, en {passed} nuestros pronósticos ya les ganan a las casas. Solo de ahí puede salir un pick.",
+    "beatNone": "Medimos {markets} tipos de apuesta y en ninguno les ganan todavía nuestros pronósticos a las casas. Por eso no hay picks."
   },
   "days": {
     "title": "Días sin picks",
-    "subtitle": "Un día sin picks es un día en que ningún partido cumplió las condiciones para publicar. Preferimos no publicar a publicar por publicar.",
-    "summary": "{without} de {days} días sin picks, del {since} al {until}.",
-    "noneYet": "Todavía no hay días que contar.",
-    "allPicked": "Hubo picks todos los días, del {since} al {until}.",
+    "summary": "{without} de los últimos {days} días.",
+    "allPicked": "En los últimos {days} días hubo picks todos los días.",
+    "missing": "Lo que más faltó cada día",
     "reasons": {
-      "no_matches": "No hubo partidos de las competiciones que seguimos",
-      "no_qualified_candidates": "Ningún modelo había superado todavía al mercado en su prueba: no hubo candidatos que publicar",
-      "not_chosen": "Hubo candidatos, pero ninguno cumplió el resto de las condiciones"
+      "no_matches": "No hubo partidos de las ligas que seguimos",
+      "no_qualified_candidates": "Nuestros pronósticos todavía no les ganaban a las casas en esas apuestas",
+      "not_chosen": "Hubo opciones, pero ninguna cumplió todo"
     },
-    "reasonDays_one": "{count} día",
-    "reasonDays_other": "{count} días",
-    "measured_one": "Esos días PrediGol Intelligence midió {count} selección en evaluación.",
-    "measured_other": "Esos días PrediGol Intelligence midió {count} selecciones en evaluación.",
-    "stopCommon": "La parada más común: {stop}.",
-    "reconstructed": "Reconstruido con las decisiones guardadas de cada día.",
     "stops": {
-      "data": "datos insuficientes o partido no apto",
-      "model": "sin probabilidad del modelo",
-      "market": "sin un precio suficiente del mercado",
-      "calibration": "sin una calibración validada para ese mercado",
-      "ev": "la cuota no pagaba lo suficiente",
-      "context": "el contexto lo desaconsejó",
-      "risk": "riesgo demasiado alto",
-      "correlation": "otra selección del mismo partido",
-      "price": "un precio desactualizado",
-      "final": "un mercado que aún no ha superado al mercado"
+      "data": "Había pocos datos de los partidos",
+      "model": "No teníamos pronóstico",
+      "market": "Faltaba una cuota reciente de varias casas",
+      "calibration": "El pronóstico no estaba comprobado",
+      "ev": "La cuota no pagaba lo suficiente",
+      "context": "Las noticias lo desaconsejaban",
+      "risk": "El riesgo era demasiado alto",
+      "correlation": "Ya había otra selección del mismo partido",
+      "price": "La cuota ya era vieja",
+      "final": "En esa apuesta todavía no les ganábamos a las casas"
     },
+    "count_one": "{count} día",
+    "count_other": "{count} días",
     "list_one": "Ver el día",
     "list_other": "Ver los {count} días",
-    "matches_one": "{count} partido",
-    "matches_other": "{count} partidos",
-    "measuredDay_one": "{count} selección medida",
-    "measuredDay_other": "{count} selecciones medidas"
+    "matches_one": "{n} partido",
+    "matches_other": "{n} partidos",
+    "options_one": "{n} opción",
+    "options_other": "{n} opciones"
   },
-  "markets": {
+  "picks": {
+    "title": "Nuestros picks",
+    "period": "Periodo",
+    "periods": {
+      "7d": "7 días",
+      "30d": "30 días",
+      "all": "Todos"
+    },
+    "published_one": "pick",
+    "published_other": "picks",
+    "none": "Ningún pick en estos días.",
+    "counts": {
+      "won_one": "{count} ganado",
+      "won_other": "{count} ganados",
+      "lost_one": "{count} perdido",
+      "lost_other": "{count} perdidos",
+      "half_won_one": "{count} medio ganado",
+      "half_won_other": "{count} medio ganados",
+      "half_lost_one": "{count} medio perdido",
+      "half_lost_other": "{count} medio perdidos",
+      "push_one": "{count} devuelto",
+      "push_other": "{count} devueltos",
+      "void_one": "{count} anulado",
+      "void_other": "{count} anulados",
+      "pending_one": "{count} por jugar",
+      "pending_other": "{count} por jugar"
+    },
+    "hit": "Acierto",
+    "hitOf": "{won} de {count}",
+    "units": "Unidades",
+    "roi": "Rentabilidad",
+    "margin": "± {points} puntos",
+    "small_one": "Con {count} pick terminado no damos unidades ni rentabilidad: es muy poco y la suerte pesa mucho.",
+    "small_other": "Con {count} picks terminados no damos unidades ni rentabilidad: son pocos y la suerte pesa mucho.",
+    "inconclusive": "Con menos de {count} picks terminados, la suerte todavía pesa mucho."
+  },
+  "units": {
+    "title": "Unidades, día a día",
+    "subtitle": "Como si cada pick llevara 1 unidad.",
+    "axis": "{value} u",
+    "summary": "Unidades del {from} al {to}: van {last}; lo más bajo fue {low}, el {lowDay}.",
+    "now": "Van",
+    "lowest": "Lo más bajo: {value}, el {day}",
+    "asTable": "Ver los números",
+    "day": "Día",
+    "settled": "Terminados",
+    "total": "Van"
+  },
+  "byMarket": {
     "title": "Por tipo de apuesta",
-    "subtitle": "Todo el histórico. Los tipos con menos de {count} picks liquidados van juntos en «Otros».",
-    "none": "Sin picks publicados todavía.",
+    "others": "En «Otros», los que tienen menos de {count} picks terminados.",
+    "market": "Apuesta",
+    "picks": "Picks",
+    "wonLost": "G – P",
+    "units": "Unidades",
+    "roi": "Rentabilidad",
+    "pending_one": "{count} por jugar",
+    "pending_other": "{count} por jugar",
     "names": {
-      "1X2": "Resultado (1X2)",
+      "1X2": "Quién gana",
       "OU": "Más o menos goles",
       "BTTS": "Ambos marcan",
       "AH": "Hándicap asiático",
@@ -90,58 +146,40 @@
       "other": "Otros"
     }
   },
+  "list": {
+    "title": "Uno a uno",
+    "subtitle": "Con la cuota y el pronóstico con que salieron. Después no se cambian.",
+    "said": "PrediGol {ours} · casas {theirs}",
+    "at": "{selection} a {odds}",
+    "shown": "{shown} de {total}",
+    "more": "Ver más picks"
+  },
+  "export": {
+    "title": "Descargar los picks",
+    "note": "Los mismos de esta lista, para que hagas tus cuentas.",
+    "picks": "Picks (CSV)",
+    "calibration": "Porcentajes (CSV)",
+    "json": "Todo (JSON)"
+  },
+  "parlays": {
+    "title": "Parlays de PrediGol",
+    "kinds": {
+      "daily": "Parlay del día",
+      "multiday": "De varios días"
+    },
+    "partial_one": "{count} ganado con una selección devuelta o anulada.",
+    "partial_other": "{count} ganados con una selección devuelta o anulada."
+  },
   "lineValue": {
     "title": "Valor de línea",
-    "definition": "Compara la cuota que publicamos con la probabilidad sin margen del consenso de las casas en la última lectura antes del inicio. Positivo: publicamos por encima de ese precio justo.",
-    "version": "Definición {version}, vigente desde el {since}.",
-    "none": "Todavía no hay picks publicados con su referencia de cierre.",
-    "mean": "Valor de línea medio",
+    "text": "Nuestra cuota frente a la cuota justa al empezar el partido. Por encima de cero, publicamos una buena cuota.",
+    "mean": "En promedio",
     "positive": "Por encima de cero",
-    "n_one": "{count} pick con referencia",
-    "n_other": "{count} picks con referencia",
-    "minutes": "La referencia se tomó, de mediana, {minutes} minutos antes del inicio.",
-    "small_one": "{count} pick con su referencia: todavía no mostramos la media.",
-    "small_other": "{count} picks con su referencia: todavía no mostramos la media."
-  },
-  "forecast": {
-    "title": "Pronóstico",
-    "subtitle": "La última probabilidad antes del inicio frente al resultado, en los partidos terminados de los últimos {days} días.",
-    "markets": {
-      "1X2": "Resultado (1X2)",
-      "OU": "Más o menos de 2,5 goles",
-      "BTTS": "Ambos marcan"
-    },
-    "calibrated": "Calibrado",
-    "uncalibrated": "No se publica todavía",
-    "uncalibratedNote": "Este mercado todavía no tiene una calibración comprobada, así que PrediGol no publica su cifra en los partidos.",
-    "matches_one": "{count} partido",
-    "matches_other": "{count} partidos",
-    "calibratedOf": "{calibrated} de {matches} calibrados",
-    "small": "La muestra calibrada todavía no permite mostrarlo (hacen falta {count} partidos).",
-    "side": {
-      "Over": "Más de 2,5 goles",
-      "Yes": "Ambos marcan: sí"
-    },
-    "allOutcomes": "Los tres resultados",
-    "said": "Dijimos",
-    "happened": "Ocurrió",
-    "cases": "Casos",
-    "bin": "{low}–{high} %",
-    "binLine": "Cuando dijimos entre {low} % y {high} %, ocurrió el {observed} % ({count} casos).",
-    "omitted": "{count} casos en tramos con menos de {min} no se muestran."
-  },
-  "evaluation": {
-    "title": "En evaluación",
-    "summary": "De {markets} tipos de apuesta que medimos frente al mercado ({pairs} combinaciones de modelo y mercado), {passed} lo han superado fuera de muestra.",
-    "noneYet": "Ningún tipo de apuesta ha superado todavía al mercado de forma sostenida; por eso hoy publicamos poco.",
-    "since": "Medido desde el {since}.",
-    "qualified": "Pronósticos de modelos que superaron al mercado en su prueba (los únicos que pueden ser pick), del {since} al {until}: {count}.",
-    "nothing": "Todavía no hay mediciones guardadas.",
-    "never": "Nunca mostramos selecciones, cuotas ni resultados de evaluación: solo estos recuentos."
+    "n_one": "{count} pick",
+    "n_other": "{count} picks",
+    "minutes": "La cuota justa se toma unos {minutes} minutos antes de empezar."
   },
   "how": {
-    "title": "Cómo se decide",
-    "intro": "Para que haya un pick tiene que pasar todo esto. Si nada lo cumple, ese día no se publica.",
     "steps": {
       "model": "Un pronóstico que ya les ganó a las casas en partidos pasados.",
       "value": "Una cuota reciente, de varias casas, que pague más de lo que vale.",
@@ -150,171 +188,71 @@
       "one": "Como mucho un pick por partido, y nunca para llenar el día."
     }
   },
-  "definitions": {
-    "title": "Definiciones vigentes",
-    "subtitle": "Si una cambia, lo decimos aquí y recalculamos el histórico con la nueva.",
-    "line": "{name}: {version}, desde el {since}",
-    "names": {
-      "roi": "Rentabilidad (una unidad por pick)",
-      "sample": "Muestra y margen",
-      "no_pick_day": "Día sin picks",
-      "line_value": "Valor de línea",
-      "calibration": "Pronóstico y calibración",
-      "evaluation": "Prueba frente al mercado"
-    }
-  },
-  "zero": {
-    "title": "Hasta hoy no hemos publicado ningún pick",
-    "body": "Esta página lo dice tal cual: PrediGol publica solo cuando un partido cumple todas las condiciones y, de momento, ninguno las ha cumplido. Preferimos no publicar a publicar por publicar.",
-    "reason": "El motivo más común: {reason}.",
-    "forecast": "Lo que sí medimos es el pronóstico de los partidos que ya terminaron, con su calibración, más abajo.",
-    "toDays": "Ver los días sin picks",
-    "toForecast": "Ver el pronóstico"
-  },
-  "parlays": {
-    "title": "Parlays de PrediGol",
-    "subtitle": "El parlay del día y el de varios días, contados como los picks. Un parlay existe cuando tiene sus selecciones: un día sin parlay no cuenta.",
-    "kinds": {
-      "daily": "Parlay del día",
-      "multiday": "Parlay de varios días"
-    },
-    "created_one": "{count} parlay creado",
-    "created_other": "{count} parlays creados",
-    "settled_one": "{count} liquidado",
-    "settled_other": "{count} liquidados",
-    "none": "Todavía no hemos creado ningún parlay de este tipo.",
-    "small_one": "Con {count} parlay liquidado todavía no mostramos rentabilidad: la muestra es demasiado pequeña.",
-    "small_other": "Con {count} parlays liquidados todavía no mostramos rentabilidad: la muestra es demasiado pequeña.",
-    "inconclusive": "Con menos de {count} parlays liquidados la muestra todavía no permite concluir.",
-    "partial_one": "{count} ganado con alguna selección anulada, devuelta o a medias.",
-    "partial_other": "{count} ganados con alguna selección anulada, devuelta o a medias.",
-    "how": "Un parlay gana si todas sus selecciones ganan y pierde si una pierde. Una selección anulada o devuelta no cuenta como perdida: el parlay sigue con las demás."
-  },
-  "picks": {
-    "title": "Pick a pick",
-    "subtitle": "Cada pick que publicamos, con la cuota y la probabilidad con que se publicó y cómo terminó. Se queda como se publicó: no se cambia después.",
-    "none": "Todavía no hay picks publicados que listar.",
-    "shown": "Mostrando {shown} de {total}",
-    "more": "Ver más picks",
-    "odds": "Cuota",
-    "said": "PrediGol dijo",
-    "market": "Mercado",
-    "units": "Unidades",
-    "score": "Marcador",
-    "pending": "Pendiente",
-    "legend": "La cuota es la que había cuando se eligió el pick. «PrediGol dijo» es la probabilidad de PrediGol; «Mercado», la que daban las casas sin su margen."
-  },
-  "reading": {
-    "pick": {
-      "title": "Qué es un pick",
-      "what": "Un pick es una selección concreta de un partido, por ejemplo «más de 2,5 goles» o «gana el local», que PrediGol publica porque, según su análisis, la cuota paga más de lo que dice la probabilidad.",
-      "notSure": "No es una predicción segura: es una apuesta con valor. Puede perder y perderá muchas veces. Lo que cuenta es el resultado de muchos picks, no el de uno.",
-      "frozen": "Se publica antes de que empiece el partido, con la cuota de ese momento, y no se cambia después: se queda como se publicó y luego se le añade el resultado. PrediGol no recibe dinero de apuestas.",
-      "filters": "Un pronóstico no es un valor y un valor no es un pick: solo lo que pasa todos los filtros de «Cómo se decide» se publica."
-    },
+  "methodology": {
+    "title": "Cómo se decide un pick",
+    "subtitle": "Cinco pasos. Si una opción no pasa uno, no es un pick.",
+    "link": "Cómo se decide un pick",
+    "after": "Un pick puede perder, y muchos van a perder: cuenta el resultado de todos, no el de uno. Sale antes del partido, con la cuota de ese momento, y después no se cambia.",
     "read": {
-      "title": "Cómo leer probabilidades y cuotas",
-      "intro": "Los números de esta explicación son solo un ejemplo para entender cómo se leen: no son un pick.",
+      "title": "Cómo se leen sus números",
+      "example": "Con un ejemplo: cuota 2,00; PrediGol le da 55 % y las casas, 50 %.",
       "terms": {
         "odds": {
-          "name": "Cuota",
-          "text": "Es el precio de la casa. Con una cuota de 2,00, por cada 1 apostado recibirías 2 si gana (1 de ganancia más tu apuesta). Con 1,50 recibirías 1,50."
+          "name": "La cuota",
+          "text": "Lo que paga la casa. A 2,00, por cada 1 que apuestas recibes 2 si ganas: lo tuyo y 1 más."
         },
         "said": {
-          "name": "PrediGol dijo",
-          "text": "Cuánta probabilidad le da PrediGol a que ocurra esa selección. Un 55 % no es una promesa: de cada 100 casos así esperamos que ocurran unos 55, no todos."
+          "name": "PrediGol",
+          "text": "Lo que le damos nosotros. Con 55 %, de cada 100 casos así deberían pasar unos 55."
         },
         "market": {
-          "name": "Mercado",
-          "text": "Lo que dicen las casas una vez quitado su margen. Una cuota de 2,00 equivale, más o menos, a un 50 %."
+          "name": "Las casas",
+          "text": "Lo que dicen sus cuotas, sin lo que se quedan ellas. 2,00 equivale, más o menos, a 50 %."
         },
         "value": {
-          "name": "Valor",
-          "text": "Hay valor cuando PrediGol da más probabilidad que el mercado: con 55 % frente a 50 %, una cuota de 2,00 pagaría más de lo que arriesga si la probabilidad de PrediGol es la correcta. Por eso importan la calibración y la muestra: miden si esos porcentajes se cumplen."
+          "name": "El valor",
+          "text": "Lo hay cuando le damos más que las casas. Aquí, la cuota de 2,00 paga más de lo que vale."
         },
         "units": {
-          "name": "Unidades",
-          "text": "Contamos como si en cada pick apostaras 1 unidad. +1,00 u es ganar una unidad; −1,00 u, perderla. PrediGol no maneja dinero."
+          "name": "Las unidades",
+          "text": "Contamos 1 unidad por pick: +1,00 es ganar una y −1,00, perderla. PrediGol no maneja dinero."
         },
         "results": {
-          "name": "Resultados",
-          "text": "Ganado y Perdido; Medio ganado y Medio perdido, en las líneas asiáticas; Devuelto, cuando se devuelve la apuesta; Anulado, cuando no hubo apuesta (por ejemplo, un partido que no se jugó); Pendiente, hasta que termina el partido."
+          "name": "El resultado",
+          "text": "Ganado, perdido o devuelto, si cae justo en la línea. Medio ganado o medio perdido, en líneas como 2,25. Anulado, si el partido no se jugó."
         }
-      },
-      "example": "Ejemplo ilustrativo: cuota 2,00, PrediGol dijo 55 %, el mercado 50 %."
+      }
+    },
+    "rules": {
+      "title": "Cómo contamos",
+      "subtitle": "Si cambiamos una de estas reglas, lo decimos aquí y volvemos a contar todo.",
+      "since": "Desde el {date}",
+      "items": {
+        "roi": {
+          "name": "Rentabilidad",
+          "text": "Lo ganado entre lo apostado, con 1 unidad por pick."
+        },
+        "sample": {
+          "name": "Cuántos picks hacen falta",
+          "text": "Con menos de {min} terminados no damos unidades ni rentabilidad. Hasta {conclusive}, avisamos que la suerte pesa mucho."
+        },
+        "no_pick_day": {
+          "name": "Día sin picks",
+          "text": "Un día en que ninguna opción pasó los cinco pasos."
+        },
+        "line_value": {
+          "name": "Valor de línea",
+          "text": "La cuota que publicamos, frente a la cuota justa poco antes de empezar."
+        },
+        "calibration": {
+          "name": "Nuestros porcentajes",
+          "text": "El último pronóstico antes del partido, frente al resultado, en los últimos {days} días."
+        },
+        "evaluation": {
+          "name": "Ganarles a las casas",
+          "text": "Un pronóstico lo logra cuando se acerca más que ellas a lo que pasó, en partidos que no había visto."
+        }
+      }
     }
-  },
-  "changes": {
-    "title": "Qué ha cambiado",
-    "subtitle": "Las novedades de PrediGol y las definiciones de esta página, con su fecha. Si cambia una definición, lo decimos aquí y recalculamos el histórico.",
-    "kinds": {
-      "novelty": "Novedad",
-      "definition": "Definición"
-    },
-    "definitionLine": "{name}: versión {version}",
-    "more": "Ver todo el historial ({count})",
-    "toUpdates": "Ver todas las Novedades"
-  },
-  "methodology": {
-    "title": "Metodología",
-    "subtitle": "Cómo se decide un pick, cómo se leen sus números y qué definiciones están vigentes.",
-    "link": "Ver la metodología"
-  },
-  "summary": {
-    "label": "Resumen del periodo",
-    "published": "Picks publicados",
-    "period": "Periodo",
-    "periods": {
-      "7d": "7 días",
-      "30d": "30 días",
-      "all": "Histórico"
-    },
-    "breakdown": "{won} ganados · {lost} perdidos · {other} devueltos o anulados · {pending} pendientes",
-    "hit": "Acierto",
-    "hitSample_one": "sobre {count} pick decidido",
-    "hitSample_other": "sobre {count} picks decididos",
-    "units": "Unidades",
-    "roi": "ROI"
-  },
-  "units": {
-    "title": "Unidades acumuladas",
-    "subtitle": "Todo el histórico: lo que sumó una unidad por pick liquidado, día a día.",
-    "axis": "{value} u",
-    "summary": "Unidades acumuladas del {from} al {to}: van {last}; el punto más bajo fue {low}, el {lowDay}.",
-    "small": "La gráfica aparece desde {min} picks liquidados; van {count}.",
-    "now": "Van",
-    "lowest": "Punto más bajo: {value}, el {day}",
-    "same": "Los días malos se muestran igual que los buenos.",
-    "asTable": "Ver como tabla",
-    "day": "Día",
-    "settled": "Liquidados",
-    "total": "Acumulado"
-  },
-  "estimate": {
-    "title": "¿Estima bien?",
-    "subtitle": "Si PrediGol dice 55 %, debería acertar cerca de 55 de cada 100. Así va con los picks publicados.",
-    "said": "Cuando dijo",
-    "picks_one": "{count} pick",
-    "picks_other": "{count} picks",
-    "hit": "acertó",
-    "legend": "Barra: lo que estimó al publicar. Marca blanca: lo que pasó. Con pocos picks por tramo, unos puntos de diferencia son normales. Solo cuentan los ganados y los perdidos.",
-    "small": "Lo mostramos desde {min} picks ganados o perdidos; van {count}.",
-    "noRange": "Aún no hay un tramo con {min} picks o más."
-  },
-  "marketsTable": {
-    "market": "Mercado",
-    "picks": "Picks",
-    "wonLost": "G – P",
-    "units": "Unidades",
-    "roi": "Retorno",
-    "pending_one": "{count} pendiente",
-    "pending_other": "{count} pendientes"
-  },
-  "export": {
-    "title": "Descargar lo publicado",
-    "note": "Los mismos picks de esta lista, tal como se publicaron, y la calibración de lo que PrediGol dijo con su intervalo del 95 %. No es una promesa: con pocos casos una cifra no concluye nada.",
-    "picks": "Picks (CSV)",
-    "calibration": "Calibración (CSV)",
-    "json": "Todo (JSON)"
   }
 }

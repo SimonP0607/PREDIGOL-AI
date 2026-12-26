@@ -33,7 +33,7 @@ describe("the download of the published picks", () => {
     const html = renderToStaticMarkup(<ExportLinksView />);
     expect(html.match(/<a /g)).toHaveLength(3);
     expect(html).toContain('href="/api/v1/transparency/export?part=calibration"');
-    expect(html).toContain("intervalo del 95");
+    expect(html).toContain("Porcentajes (CSV)");
     expect(html.toLowerCase()).not.toContain("roi");
     expect(html.toLowerCase()).not.toContain("rentab");
   });

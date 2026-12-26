@@ -108,6 +108,8 @@ export interface OddsBoardRow {
   selections: OddsSelectionPrice[];
   /** When the body in force was first fetched. */
   captured_at: Iso;
+  /** When that body was last the answer (UX-501): the row's age for a reader. Absent from an API older than the page. */
+  checked_at?: Iso;
   /** The provider's own update stamp of that body. */
   provider_update_at: Iso | null;
   state: OddsRowState;
@@ -119,6 +121,14 @@ export interface OddsBookmaker {
   name: string;
 }
 
+/** A competition of the board with what a list of the day is ordered by (UX-514): the same order as Partidos. */
+export interface OddsCompetition extends CompetitionBadge {
+  /** The league's number in the match feed, as in `CompetitionRef`: an ordering hint. Absent from an API older than the page. */
+  provider_league_id?: number;
+  /** The owner's priority group, 1 to 4. */
+  priority_group?: number;
+}
+
 export interface OddsBoardPage {
   market: OddsMarketInfo;
   period: OddsPeriod;
@@ -128,7 +138,7 @@ export interface OddsBoardPage {
   /** Pass back as `cursor` for the next page; null on the last one. */
   next_cursor: string | null;
   /** The competitions of the rows (a dictionary). */
-  competitions: CompetitionBadge[];
+  competitions: OddsCompetition[];
   /** The bookmakers the rows name (a dictionary). */
   bookmakers: OddsBookmaker[];
   generated_at: Iso;

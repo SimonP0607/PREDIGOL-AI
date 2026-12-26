@@ -6,14 +6,14 @@ import type { Locale } from "./i18n/catalogs";
 
 const TEXT: Record<Locale, { title: string; body: string; retry: string; home: string }> = {
   es: {
-    title: "Esta página no se ha podido cargar",
-    body: "Algo ha fallado de nuestro lado. Puedes reintentar o volver al inicio.",
+    title: "No pudimos cargar esta página",
+    body: "El fallo es nuestro. Reintenta o vuelve al inicio.",
     retry: "Reintentar",
     home: "Ir al inicio",
   },
   en: {
-    title: "This page didn't load",
-    body: "Something went wrong on our end. You can try refreshing or head back home.",
+    title: "We could not load this page",
+    body: "The problem is on our side. Try again or go back home.",
     retry: "Try again",
     home: "Go home",
   },

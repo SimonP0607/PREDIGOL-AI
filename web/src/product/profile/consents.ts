@@ -1,6 +1,6 @@
 /**
  * The consents as the profile shows them (plan UX, A4 and B8): which purposes the Privacy block lists, and the weekly
- * summary by e-mail as Notificaciones shows it - only while the API offers it to the reader, or to leave it.
+ * summary by e-mail as «Avisos y correos» shows it - only while the API offers it to the reader, or to leave it.
  */
 import type { ConsentPurpose, ConsentRecord, ConsentState } from "@/lib/api/v1/types_customer";
 
@@ -23,6 +23,22 @@ export function shownPurposes(state: Pick<ConsentState, "purposes" | "history">)
   return state.purposes.filter(
     (p) => p.kind !== ANALYTICS_PURPOSE && (p.required || latestOf(state.history, p.kind)),
   );
+}
+
+/**
+ * Since when every text the gate asks for is accepted as it stands today: the last of those answers. Null while one is missing,
+ * was withdrawn or changed since - then «Privacidad y datos» lists them all, open (UX-515).
+ */
+export function settledOn(state: Pick<ConsentState, "purposes" | "history">): string | null {
+  const asked = state.purposes.filter((p) => p.required);
+  if (asked.length === 0) return null;
+  let last = "";
+  for (const p of asked) {
+    const latest = latestOf(state.history, p.kind);
+    if (!latest?.granted || (latest.version !== p.version && p.changes)) return null;
+    if (latest.at > last) last = latest.at;
+  }
+  return last;
 }
 
 export interface OptionalState {

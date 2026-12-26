@@ -161,7 +161,6 @@
     "notAvailable": "Not available for this match"
   },
   "picks": {
-    "none": "No PrediGol picks for this match.",
     "noneShadow": "No shadow picks for this match.",
     "takenAt": "We chose it at {time}",
     "noneStarted": "This match had no picks before kick-off.",
@@ -196,7 +195,7 @@
     "lastCapture": "Last update: {when}",
     "bestHelp": "The best price for each option among every bookmaker offering it.",
     "none": "No odds for this match yet.",
-    "movement": "See price movement in Odds",
+    "movement": "See ups and downs",
     "chooseHelp": "Tap a price to add it to your parlay or take it out; the bookmark saves it to My picks.",
     "allError": "We could not load each bookmaker's odds: the match's best ones are still below.",
     "order": {

@@ -9,7 +9,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
 import { CATALOGS } from "@/lib/i18n/catalogs";
 import { Disclaimer } from "@/components/system/Disclaimer";
-import { dayOf, documentOfSlug, isLegalPath, LEGAL_DOCUMENTS, legalPath } from "./links";
+import type { ConsentPurpose } from "@/lib/api/v1/types_customer";
+import { ConsentBox } from "./ConsentBox";
+import {
+  dayOf,
+  documentOfSlug,
+  isLegalPath,
+  LEGAL_DOCUMENTS,
+  legalPath,
+  versionDay,
+} from "./links";
 
 describe("the legal texts' addresses", () => {
   test("a hyphen in the address, an underscore in the API, and nothing else is a text", () => {
@@ -28,6 +37,54 @@ describe("the legal texts' addresses", () => {
     expect(dayOf("2026-10-25")).toContain("25");
     expect(dayOf("2026-10-25")).toContain("2026");
     expect(dayOf("2026-01-01T00:00:00")).toContain("1");
+  });
+
+  test("a version is said by its day, not by its name in the files (UX-515)", () => {
+    setLocale("es");
+    expect(versionDay("2026-11-05")).toBe("5 nov 2026");
+    expect(versionDay("2026-10-27-draft2")).toBe("27 oct 2026");
+    expect(versionDay("v3")).toBe("v3");
+  });
+});
+
+describe("a box to tick (UX-515): the same one in the registration, the gate and the optional statistics", () => {
+  const purpose = (over: Partial<ConsentPurpose> = {}): ConsentPurpose => ({
+    kind: "terms",
+    document: "terms",
+    version: "2026-12-01",
+    sha256: "a".repeat(64),
+    statement: "Acepto los Términos y condiciones.",
+    required: true,
+    withdrawable: false,
+    changes: null,
+    ...over,
+  });
+  const box = (p: ConsentPurpose, note?: string) =>
+    renderToStaticMarkup(
+      <ConsentBox purpose={p} ticked={false} onToggle={() => {}} testId="b" note={note} />,
+    );
+
+  test("the server's own sentence, never ticked beforehand, and the text it is about beside it", () => {
+    setLocale("es");
+    const html = box(purpose());
+    expect(html).toContain("Acepto los Términos y condiciones.");
+    expect(html).not.toContain("checked");
+    expect(html).toContain('href="/legal/terms"');
+    expect(html).toContain('rel="noopener noreferrer"');
+  });
+
+  test("being of age is a declaration: it does not repeat the link of the terms above it", () => {
+    setLocale("es");
+    const html = box(purpose({ kind: "age_18", statement: "Tengo 18 años o más." }));
+    expect(html).toContain("Tengo 18 años o más.");
+    expect(html).not.toContain("href=");
+  });
+
+  test("only the optional one says what leaving it means", () => {
+    setLocale("es");
+    expect(box(purpose({ kind: "analytics", required: false }), "Es opcional.")).toContain(
+      "Es opcional.",
+    );
   });
 });
 

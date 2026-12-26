@@ -1,5 +1,5 @@
 /**
- * The words of the block «Córners, tarjetas y mitades» (namespace `familyreader`, IA-479; UX-334): they travel in the match page's
+ * The words of the block «Córners, tarjetas y tiempos» (namespace `familyreader`, IA-479; UX-334): they travel in the match page's
  * chunk, not in the first visit's JS. Translate through this `t`, which adds the namespace before the first lookup.
  */
 import { addCatalog, t as translate } from "@/lib/i18n";

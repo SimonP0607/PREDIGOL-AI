@@ -47,8 +47,8 @@ function summary(state: MembershipSummary["state"]): MembershipSummary {
 
 describe("the limited screen says why", () => {
   test.each([
-    ["none", "Tu cuenta está creada", "Todavía no tiene el acceso a PrediGol activado"],
-    ["expired", "Tu membresía terminó", "Al renovar vuelve todo"],
+    ["none", "Tu cuenta está creada", "paga tu primer mes y avísanos"],
+    ["expired", "Tu membresía terminó", "Renuévala y vuelves a ver todo"],
     ["suspended", "Tu cuenta está suspendida", "Escríbenos"],
   ] as const)("%s", async (state, title, body) => {
     setLocale("es");

@@ -175,7 +175,6 @@ function Detail({ e, pickId }: { e: PickExplanation; pickId: number }) {
         {transparency ? (
           <Link
             to="/transparency"
-            hash="transparency-how"
             className="tap-y relative inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-primary underline-offset-2 hover:underline"
           >
             {t("picks.why.how.more")}

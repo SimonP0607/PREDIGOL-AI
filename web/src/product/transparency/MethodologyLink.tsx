@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { t } from "@/lib/i18n";
 
-/** The way to Metodología (decision 10): the same texts, on a page of their own. */
+/** The way to «Cómo se decide un pick» (decision 10): the five steps, how its numbers are read and how PrediGol counts. */
 export function MethodologyLink() {
   return (
     <Link

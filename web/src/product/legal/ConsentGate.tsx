@@ -25,6 +25,7 @@ import { LanguageSwitch } from "@/components/layout/HeaderControls";
 import { Card, ErrorState, errorMessage, SkeletonCards } from "@/product/shared/States";
 import { gateOptional } from "@/product/profile/consents";
 import { legalPath } from "./links";
+import { ConsentBox } from "./ConsentBox";
 import { OptionalConsent } from "./OptionalConsent";
 
 export function ConsentGate({
@@ -135,31 +136,16 @@ export function ConsentGate({
               ) : (
                 <p className="text-sm text-muted-foreground">{t("legal.gate.intro")}</p>
               )}
-              <fieldset className="space-y-3">
+              <fieldset className="divide-y divide-border border-t border-border">
                 <legend className="sr-only">{t("legal.gate.title")}</legend>
                 {owed.map((p) => (
-                  <div key={p.kind} className="rounded-md border border-border p-3">
-                    {/* The whole row is the box's label: 44 px tall at least to a finger. */}
-                    <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-relaxed">
-                      <input
-                        type="checkbox"
-                        name={p.kind}
-                        data-testid={`consent-${p.kind}`}
-                        checked={ticked.has(p.kind)}
-                        onChange={(e) => toggle(p.kind, e.currentTarget.checked)}
-                        className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
-                      />
-                      <span>{p.statement}</span>
-                    </label>
-                    <a
-                      href={legalPath(p.document)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="tap-y relative ml-8 inline-block text-xs text-primary underline-offset-2 hover:underline"
-                    >
-                      {t("legal.gate.read", { document: t(`legal.doc.${p.document}`) })}
-                    </a>
-                  </div>
+                  <ConsentBox
+                    key={p.kind}
+                    purpose={p}
+                    ticked={ticked.has(p.kind)}
+                    onToggle={(on) => toggle(p.kind, on)}
+                    testId={`consent-${p.kind}`}
+                  />
                 ))}
               </fieldset>
               {optional ? (

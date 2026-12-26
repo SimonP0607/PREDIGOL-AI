@@ -105,10 +105,10 @@
   },
   "movement": {
     "title": "¿Ha subido o bajado la cuota?",
-    "axis": "Horizontal: hora de la primera y de la última lectura. Vertical: la mejor cuota disponible en ese momento; cada gráfica tiene su propia escala.",
+    "axis": "Cada línea es la mejor cuota entre todas las casas. Cada gráfica tiene su propia escala.",
     "line": "{title}: la mejor cuota pasó de {from} a {to} ({change}) en {n} lecturas.",
     "single": "{title}: la mejor cuota es {odds}.",
-    "thin": "Con una sola lectura todavía no hay movimiento que ver."
+    "thin": "Con una sola lectura todavía no se sabe si sube o baja."
   },
   "recap": {
     "cumulative": {

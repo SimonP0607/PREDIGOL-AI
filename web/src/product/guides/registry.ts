@@ -154,11 +154,18 @@ export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
     ],
     { version: 2 },
   ),
-  odds: built("odds", "/odds", "odds", [
-    // the markets to choose from; at a desk «Por partido» shows the three at once, and the step rests on the way to «Por mercado»
-    ["tabs", "odds-tabs", "odds-view"],
-    ["fair", "odds-fair"],
-  ]),
+  odds: built(
+    "odds",
+    "/odds",
+    "odds",
+    [
+      // what to see, a match and all of its prices, and a price into «Mi parlay» (UX-514)
+      ["tabs", "odds-tabs"],
+      ["match", "odds-match"],
+      ["price", "odds-price"],
+    ],
+    { version: 2 },
+  ),
   my_picks: built(
     "my_picks",
     "/my-picks",
@@ -173,7 +180,7 @@ export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
   ),
   profile: {
     key: "profile",
-    version: 1,
+    version: 2,
     reshowFrom: 1,
     mandatory: true,
     screen: "profile",
@@ -181,11 +188,9 @@ export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
     welcome: false,
     steps: [
       { id: "account", anchors: ["profile-account"] },
-      { id: "football", anchors: ["profile-football", "profile-region"] },
+      { id: "football", anchors: ["profile-football"] },
       { id: "notifications", anchors: ["profile-notifications"] },
-      { id: "privacy", anchors: ["profile-privacy"] },
-      { id: "security", anchors: ["profile-security"] },
-      { id: "last", anchors: ["profile-membership", "profile-help"] },
+      { id: "last", anchors: ["profile-privacy", "profile-help"] },
     ],
   },
 };

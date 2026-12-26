@@ -234,7 +234,7 @@ for (const width of [320, 360, 375, 390, 430, 600, 640, 768, 820, 1024]) {
       await settle(page);
       expect(await ellipsized(page, "main h2"), `${path}: a title cut at ${width} px`).toEqual([]);
       expect(
-        await ellipsized(page, '[data-testid="explorer-price"]'),
+        await ellipsized(page, '[data-testid="odds-price"]'),
         `${path}: a bookmaker cut at ${width} px`,
       ).toEqual([]);
       expect(await ellipsized(page, "header"), `${path}: the top bar cut at ${width} px`).toEqual(
@@ -508,7 +508,7 @@ test("a match's chronicle (A11, UX-025) at every phone width: the lead first, on
   await assertClean(page, w);
 });
 
-test("«Cómo le va a PrediGol» (A12) at every phone width: the blocks stacked as cards, each figure with its n, the list of days under a 44 px fold, nothing sideways", async ({
+test("«Cómo le va a PrediGol» (A12) at every phone width: one block under the other, the list of days under a 44 px fold, nothing sideways", async ({
   page,
 }) => {
   // Plan UX, A12: «MÓVIL: bloques en tarjetas con la cifra y su n juntas»; «RESPONSIVE: tablas convertidas en tarjetas a 320 px».
@@ -524,17 +524,6 @@ test("«Cómo le va a PrediGol» (A12) at every phone width: the blocks stacked 
     await page.goto("/transparency");
     await settle(page);
     await expect(page.getByTestId("transparency-body")).toBeVisible();
-    // the three periods one under the other: a card per period, never a table squeezed sideways
-    const tops = await page
-      .locator('[data-testid^="transparency-period-"]')
-      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
-    tops
-      .slice(1)
-      .forEach((top, i) =>
-        expect(top, `${width} px: period ${i + 2} under the one before`).toBeGreaterThan(
-          tops[i] ?? 0,
-        ),
-      );
     const list = page.getByTestId("transparency-day-list");
     if ((await list.count()) > 0) {
       const summary = list.locator("summary");
@@ -544,7 +533,7 @@ test("«Cómo le va a PrediGol» (A12) at every phone width: the blocks stacked 
       ).toBeGreaterThanOrEqual(43.5);
       await summary.click();
     }
-    // plan de cierre UX, 1.5: the picks one by one stacked as cards, «ver más» and the history's fold under a finger
+    // plan de cierre UX, 1.5: the picks one by one, one under the other
     const rows = page.getByTestId("published-pick");
     if ((await rows.count()) > 1) {
       const tops = await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
@@ -555,14 +544,6 @@ test("«Cómo le va a PrediGol» (A12) at every phone width: the blocks stacked 
             tops[i] ?? 0,
           ),
         );
-    }
-    const folds = page.getByTestId("transparency-changes-more");
-    if ((await folds.count()) > 0) {
-      expect(
-        (await folds.locator("summary").boundingBox())!.height,
-        `${width} px: the history's fold under a finger`,
-      ).toBeGreaterThanOrEqual(43.5);
-      await folds.locator("summary").click();
     }
     const sideways = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -933,16 +914,9 @@ test("the filters come up from the bottom on a 320 px phone: «Filtros» says ho
   test.setTimeout(150_000);
   const w = watch(page);
   await page.setViewportSize({ width: 320, height: 640 });
-  // Cuotas' own filters are the screen of always: with the explorer by families on (FBI_ODDS_EXPLORER, and «Por
-  // mercado» under FBI_ODDS_BY_MATCH) the explorer has its own sheet and its own tests (OddsExplorer.test.tsx).
-  const { explorer } = await barFlags(page);
-  if (explorer)
-    note(test.info(), "the odds explorer is on: only Partidos' filters are walked here");
   for (const [path, base, field, show] of [
     ["/matches", "matches-filters", "match-search", L.es.matches.filters.show_other],
-    ...(explorer
-      ? []
-      : ([["/odds", "odds-filters", "odds-search", L.es.odds.filters.show_other]] as const)),
+    ["/odds", "odds-filters", "odds-search", L.es.oddspage.filters.show_other],
   ] as const) {
     await page.goto(path);
     await settle(page);
@@ -1017,14 +991,7 @@ test("from 1024 px the desk's top bar has the same groups and «Filtros» beside
   await page.setViewportSize({ width: 768, height: 1024 });
   await expect(page.getByTestId("tab-more")).toBeVisible();
   await expect(page.getByTestId("tab-more")).toHaveAttribute("data-active", "");
-  // Cuotas opens «Por partido» with FBI_ODDS_BY_MATCH (the explorer one tap further); the explorer by families has its
-  // own filters button
-  const odds = await barFlags(page);
-  await expect(
-    page.getByTestId(
-      odds.byMatch ? "odds-view" : odds.explorer ? "explorer-filters-open" : "odds-filters-open",
-    ),
-  ).toBeVisible();
+  await expect(page.getByTestId("odds-filters-open")).toBeVisible();
   await assertClean(page, w);
 });
 

@@ -22,16 +22,16 @@
   "more": "Más",
   "moreTitle": "Más",
   "moreDescription": "Lo que no cabe en la barra: a un toque desde cualquier pantalla.",
-  "transparency": "Transparencia",
+  "transparency": "Cómo le va a PrediGol",
   "moreHint": {
     "parlays": "Varias selecciones en una sola cuota",
-    "odds": "La mejor cuota de cada selección",
-    "transparency": "Cómo le va a PrediGol",
-    "help": "Preguntas frecuentes, tus mensajes y contacto",
+    "odds": "La mejor cuota de cada partido",
+    "transparency": "Lo que dijimos, al lado de lo que pasó",
+    "help": "Respuestas, tus mensajes y cómo escribirnos",
     "profile": "Cuenta, membresía, avisos y privacidad",
     "glossary": "Qué significa cada palabra",
     "updates": "Lo que cambió en PrediGol",
-    "news": "Lo que dicen las fuentes de los próximos partidos",
+    "news": "Lo que dice la prensa de los próximos partidos",
     "myPicks": "Lo que guardaste y cómo te fue",
     "teams": "Clubes, selecciones y jugadores"
   },
@@ -47,7 +47,7 @@
   "moreUnread": "hay novedades",
   "whatsapp": {
     "label": "Escríbenos por WhatsApp",
-    "hint": "Una persona te responde; con el código de dónde estabas"
+    "hint": "Te responde una persona"
   },
   "news": "Noticias",
   "teams": "Equipos",
@@ -61,7 +61,7 @@
     "open": "Buscar",
     "openHint": "Buscar ( / o Ctrl K )",
     "placeholder": "Equipos, competiciones o partidos",
-    "recent": "Recientes en este aparato",
+    "recent": "Recientes en este dispositivo",
     "forget": "Borrar los recientes",
     "goTo": "Ir a",
     "go": {

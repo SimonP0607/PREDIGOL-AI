@@ -629,50 +629,68 @@ test("the global search: the magnifier only while FBI_SEARCH is on; «/» opens 
   await assertClean(page, w);
 });
 
-test("Odds: by match, a market at a time, and the explorer by families one tap away", async ({
+test("Odds: one list for every market, a match opens all of its prices, and each has its address", async ({
   page,
 }) => {
   const w = watch(page);
   const t = L[lang()];
   await open(page, w, "/odds");
-  const { byMatch, explorer } = await barFlags(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.nav.odds);
-  if (byMatch) {
-    // UX-141 (FBI_ODDS_BY_MATCH): Cuotas opens by match - at a desk the three markets side by side -; its guide is guides.spec.ts's
-    await expect(page.getByTestId("odds-by-match")).toBeVisible();
-    await expect(page.getByTestId("odds-explorer")).toHaveCount(0);
-    await page.getByTestId("odds-view-mercado").click();
-    await expect(page).toHaveURL(/[?&]v=mercado/);
+  await expect(page.getByTestId("odds-page")).toBeVisible();
+  // the first day that has prices
+  for (const day of ["today", "tomorrow", "day_after"]) {
+    await page.getByTestId(`odds-day-${day}`).click();
+    await settle(page);
+    if ((await page.getByTestId("odds-row").count()) > 0) break;
   }
-  if (byMatch || explorer) {
-    // Plan Cuotas, UX-069 (FBI_ODDS_EXPLORER): the family tabs, the choice in the URL, the comparison of every bookmaker,
-    // and the product's own way back to the slip - never a second «Mi parlay» bar.
-    await expect(page.getByTestId("odds-explorer")).toBeVisible();
-    const families = page.getByTestId("explorer-tabs").getByRole("tab");
-    if ((await families.count()) === 0) {
-      note(test.info(), "no family with prices in the window");
-      return;
-    }
-    if ((await families.count()) > 1) {
-      await families.nth(1).click();
-      await expect(page).toHaveURL(/[?&]f=/);
-      await settle(page);
-      await assertClean(page, w);
-    }
-    const rows = page.getByTestId("explorer-row");
-    if ((await rows.count()) === 0) note(test.info(), "no match with prices for the market");
-    else {
-      // a match with one bookmaker has nothing to compare
-      const compare = page.getByTestId("explorer-compare-toggle");
-      if ((await compare.count()) === 0) note(test.info(), "one bookmaker per match");
-      else {
-        await compare.first().click();
-        await settle(page);
-        await assertClean(page, w);
-      }
-    }
-    await expect(page.getByTestId("explorer-parlay-bar")).toHaveCount(0);
+  if ((await page.getByTestId("odds-row").count()) === 0) {
+    note(test.info(), "no match with prices in three days");
+    await assertClean(page, w);
+    return;
   }
+  // a match opens every price it has, over the list
+  await page.getByTestId("odds-match").first().click();
+  const sheet = page.getByTestId("odds-match-sheet");
+  await expect(sheet.getByTestId("odds-match-market").first()).toBeVisible();
+  const compare = sheet.getByTestId("odds-compare-open");
+  // a match with one bookmaker has nothing to compare
+  if ((await compare.count()) === 0) note(test.info(), "one bookmaker per match");
+  else {
+    await compare.first().click();
+    await expect(sheet.getByTestId("odds-compare-row").first()).toBeVisible();
+  }
+  await settle(page);
+  await assertClean(page, w);
+  await sheet.getByTestId("odds-match-tab-moves").click();
+  await settle(page);
+  await assertClean(page, w);
+  const match = await sheet.getByTestId("odds-match-page").getAttribute("href");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+
+  // any other market takes the same list, and the address says which
+  await page.getByTestId("odds-market-more").click();
+  const markets = page.getByTestId("odds-markets-sheet");
+  const others = markets.locator('[data-testid="odds-market-option"][aria-pressed="false"]');
+  if ((await others.count()) === 0) {
+    note(test.info(), "the day has the main markets alone");
+    await page.keyboard.press("Escape");
+  } else {
+    await others.first().click();
+    await expect(markets).toHaveCount(0);
+    await expect(page).toHaveURL(/[?&]m=/);
+    await expect(page.getByTestId("odds-market-heading")).toBeVisible();
+    await settle(page);
+    await assertClean(page, w);
+  }
+
+  // and the same prices of a match, at its own address
+  const id = /\/matches\/(\d+)/.exec(match ?? "")?.[1];
+  expect(id, "the way from its prices to the match").toBeTruthy();
+  await page.goto(`/odds/${id}`);
+  await settle(page);
+  await expect(page.getByTestId("odds-match-market").first()).toBeVisible();
+  await assertClean(page, w);
 });
 
 test("Matches: today in the reader's zone, and a match opens its centre", async ({ page }) => {
@@ -1481,10 +1499,13 @@ test("Profile shows the account's language and time zone", async ({ page }) => {
   // decision 7: each section on its own screen
   await open(page, w, "/profile/region");
   const tz = lang() === "es" ? "America/Bogota" : "Europe/Madrid";
-  await expect(page.getByTestId("current-timezone")).toContainText(tz);
+  await expect(page.getByTestId("current-timezone")).toHaveAttribute("data-zone", tz);
   await expect(page.getByTestId(`profile-lang-${lang()}`)).toHaveAttribute("aria-checked", "true");
-  // The time zones are a listbox that owns its options: every item is a wrapper, every option a button inside it (the
-  // three findings of axe on this page in the line base of A0).
+  // The time zones show when the reader asks to change theirs (UX-515), and are a listbox that owns its options: every item is a
+  // wrapper, every option a button inside it (the three findings of axe on this page in the line base of A0).
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await page.getByTestId("timezone-change").click();
+  await page.getByTestId("timezone-search").fill("madrid");
   const zones = page.getByRole("listbox");
   await expect(zones.getByRole("option").first()).toBeVisible();
   await expect(zones.locator("> li:not([role='presentation'])")).toHaveCount(0);
@@ -1550,7 +1571,7 @@ interface TransparencyBody {
     };
     markets: Array<{ market: string }>;
     line_value: { n: number; mean: string | null };
-    forecasts: Array<{ market: string; state: string; bins: unknown[] }>;
+    forecasts: Array<{ market: string; state: string; matches: number; bins: unknown[] }>;
     evaluation: { markets: number; pairs: number; passed_markets: number; qualified: number };
   };
 }
@@ -1567,11 +1588,11 @@ interface PublishedPicksBody {
   meta: { total?: number; next_cursor?: string | null };
 }
 
-test("«Cómo le va a PrediGol» (A12): the seven blocks, every figure as the API counted it with its sample, reached from the account menu and from a day without picks - only once readers can open it", async ({
+test("«Cómo le va a PrediGol» (A12, UX-516): every figure as the API counted it with its sample, a block only when it has something to show, reached from the account menu and from a day without picks - only once readers can open it", async ({
   page,
 }) => {
-  // Plan UX, A12 (section 31): what PrediGol published and how it went, the days without picks and why, the evaluation in
-  // counts - and, while the owner has not opened it (FBI_TRANSPARENCY off, as production starts), no way to it at all.
+  // Plan UX, A12 (section 31): what PrediGol said next to what happened, how its picks are going and the days without picks
+  // and why - and, while the owner has not opened it (FBI_TRANSPARENCY off, as production starts), no way to it at all.
   const w = watch(page);
   const t = L[lang()];
   const { body } = await getJson<TransparencyBody>(page.request, "/api/v1/transparency");
@@ -1599,99 +1620,82 @@ test("«Cómo le va a PrediGol» (A12): the seven blocks, every figure as the AP
   await assertClean(page, w);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.transparency.page.title);
   await expect(page.getByTestId("transparency-preview")).toHaveCount(0);
-  for (const block of [
-    "published",
-    "parlays",
-    "picks",
-    "days",
-    "markets",
-    "line-value",
-    "forecast",
-    "evaluation",
-    "how",
-    "what-is-a-pick",
-    "how-to-read",
-    "definitions",
-    "changes",
-  ])
-    await expect(page.getByTestId(`transparency-${block}`)).toBeVisible();
-  // plan de cierre UX, 1.5: with nothing published the page says so, as it is - and only then
-  await expect(page.getByTestId("transparency-zero")).toHaveCount(
-    data.periods.find((p) => p.period === "all")?.published === 0 ? 1 : 0,
+  const all = data.periods.find((p) => p.period === "all")?.published ?? 0;
+  await expect(page.getByTestId("transparency-body")).toHaveAttribute(
+    "data-picks",
+    all === 0 ? "none" : "some",
   );
-  // PrediGol's parlays, by kind, as the API counted them
-  for (const p of data.parlays)
-    await expect(page.getByTestId(`transparency-parlay-tally-${p.kind}`)).toHaveAttribute(
-      "data-settled",
-      String(p.settled),
+  await expect(page.getByTestId("transparency-picks")).toBeVisible();
+  // whether the percentages hold up: a table for each forecast with ranges to show, once it has been proven
+  const measured = data.forecasts.filter((f) => f.matches > 0);
+  await expect(page.getByTestId("transparency-said")).toHaveCount(measured.length > 0 ? 1 : 0);
+  const which = page.getByTestId("said-which");
+  for (const f of measured) {
+    if (await which.isVisible()) await which.getByTestId(`said-which-${f.market}`).click();
+    const proven = f.state === "CALIBRATED" && f.bins.length > 0;
+    await expect(page.getByTestId(`said-${f.market}`)).toHaveAttribute(
+      "data-state",
+      f.state !== "CALIBRATED" ? "off" : proven ? "ok" : "small",
     );
+    const table = page.getByTestId(`said-bins-${f.market}`);
+    await expect(table).toHaveCount(proven ? 1 : 0);
+    if (proven) await expect(table.locator("tbody tr")).toHaveCount(f.bins.length);
+  }
   // the published picks one by one: a page of them, as many as the counts say, and «ver más» only while there are more
   const listed = (
-    await getJson<PublishedPicksBody>(page.request, "/api/v1/transparency/picks?limit=20")
+    await getJson<PublishedPicksBody>(page.request, "/api/v1/transparency/picks?limit=10")
   ).body;
   expect(listed.status === "ok" || listed.status === "empty").toBe(true);
   const total = listed.meta.total ?? 0;
-  expect(total).toBe(data.periods.find((p) => p.period === "all")?.published);
-  if (total === 0) {
-    await expect(page.getByTestId("transparency-picks-none")).toBeVisible();
-  } else {
-    const rows = page.getByTestId("published-pick");
+  expect(total).toBe(all);
+  const rows = page.getByTestId("published-pick");
+  await expect(rows).toHaveCount(Math.min(10, total));
+  const more = page.getByTestId("transparency-list-more");
+  await expect(more).toHaveCount(total > 10 ? 1 : 0);
+  if (total > 10) {
+    await expect(page.getByTestId("transparency-list-shown")).toContainText(String(total));
+    expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    await more.click();
     await expect(rows).toHaveCount(Math.min(20, total));
-    await expect(page.getByTestId("transparency-picks-shown")).toContainText(String(total));
-    const more = page.getByTestId("transparency-picks-more");
-    await expect(more).toHaveCount(total > 20 ? 1 : 0);
-    if (total > 20) {
-      expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
-      await more.click();
-      await expect(rows).toHaveCount(Math.min(40, total));
+  }
+  // each period: what the API counted, and units only from the sample
+  if (all > 0)
+    for (const p of data.periods) {
+      await page.getByTestId(`transparency-period-${p.period}`).click();
+      await expect(page.getByTestId("transparency-published")).toHaveCount(p.published > 0 ? 1 : 0);
+      if (p.published > 0)
+        await expect(page.getByTestId("transparency-published")).toHaveText(String(p.published));
+      await expect(page.getByTestId("transparency-units-total")).toHaveCount(
+        p.units === null || p.published === 0 ? 0 : 1,
+      );
     }
-  }
-  // the periods: what the API counted, and units only from the sample
-  for (const p of data.periods) {
-    await expect(page.getByTestId(`transparency-tally-${p.period}`)).toHaveAttribute(
-      "data-settled",
-      String(p.settled),
+  // PrediGol's parlays, only the kinds there have been
+  for (const p of data.parlays)
+    await expect(page.getByTestId(`transparency-parlay-${p.kind}`)).toHaveCount(
+      all > 0 && p.published > 0 ? 1 : 0,
     );
-    await expect(page.getByTestId(`transparency-tally-${p.period}-units`)).toHaveCount(
-      p.units === null ? 0 : 1,
-    );
-  }
-  if (data.periods.every((p) => p.published === 0))
-    await expect(page.getByText(t.transparency.published.none).first()).toBeVisible();
-  // the days without picks, why, and the list of days under a finger
-  if (data.days.without > 0) {
-    await expect(page.getByTestId("transparency-days-summary")).toContainText(
-      String(data.days.without),
-    );
-    for (const [reason, n] of Object.entries(data.days.reasons))
-      if (n > 0) await expect(page.getByTestId(`transparency-reason-${reason}`)).toBeVisible();
+  // what was missing on the days without picks, and the list of days under a finger
+  if (data.days.items.length > 0) {
+    await expect(page.getByTestId("transparency-missing")).toBeVisible();
     const list = page.getByTestId("transparency-day-list");
     await list.locator("summary").click();
     await expect(list.getByTestId("transparency-day")).toHaveCount(data.days.items.length);
   }
-  if (data.markets.length === 0)
-    await expect(page.getByTestId("transparency-markets-none")).toBeVisible();
-  await expect(page.getByTestId("transparency-line-value-version")).toBeVisible();
-  if (data.line_value.n === 0)
-    await expect(page.getByTestId("transparency-line-value-none")).toBeVisible();
-  for (const f of data.forecasts) {
-    await expect(page.getByTestId(`transparency-forecast-state-${f.market}`)).toHaveText(
-      f.state === "CALIBRATED"
-        ? t.transparency.forecast.calibrated
-        : t.transparency.forecast.uncalibrated,
-    );
-    await expect(page.getByTestId(`transparency-bins-${f.market}`)).toHaveCount(
-      f.state === "CALIBRATED" && f.bins.length > 0 ? 1 : 0,
-    );
-  }
-  if (data.evaluation.pairs > 0)
-    await expect(page.getByTestId("transparency-evaluation-summary")).toContainText(
-      String(data.evaluation.pairs),
-    );
-  await expect(page.getByTestId("transparency-evaluation-qualified")).toContainText(
-    String(data.evaluation.qualified),
+  // nothing empty: the kinds of bet and the line value wait for their sample
+  await expect(page.getByTestId("transparency-markets")).toHaveCount(
+    data.markets.some((m) => m.market !== "other") ? 1 : 0,
+  );
+  await expect(page.getByTestId("transparency-line-value")).toHaveCount(
+    all > 0 && data.line_value.mean !== null ? 1 : 0,
   );
   expect(await page.getByTestId("transparency-page").innerText()).not.toMatch(NEVER_SAID[lang()]);
+  // how a pick is decided, one tap away: the five steps, the numbers and the rules with their day
+  await page.getByTestId("to-methodology").first().click();
+  await expect(page).toHaveURL(/\/transparency\/methodology$/);
+  await settle(page);
+  await expect(page.getByTestId("decision-steps").locator("li")).toHaveCount(5);
+  await expect(page.getByTestId("count-rules")).toBeVisible();
+  await assertClean(page, w);
   // a day without picks leads there (Picks, today) - once the day is decided, not while it is still being read
   await open(page, w, "/picks");
   const empty = page.getByTestId("no-pick");

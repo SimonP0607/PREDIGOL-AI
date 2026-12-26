@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 /**
- * The plan in the profile's Membership block (UX-004): the owner's price in each currency, the trial, what the plan
- * includes and how it is paid - and no price at all while none is set.
+ * What the membership includes (UX-004, UX-515): the owner's price in each currency, what it opens and that nothing is charged by
+ * itself - and no price at all while none is set.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -40,42 +40,44 @@ describe("the price in words", () => {
   });
 });
 
-describe("the plan block", () => {
-  test("price, trial, what it includes and how it is paid", () => {
+describe("what it includes", () => {
+  test("open for whoever is deciding: six lines, the price and that nothing is charged by itself", () => {
     setLocale("es");
     const out = renderToStaticMarkup(<MembershipPlan plan={PLAN} />);
     expect(out).toContain("150.000 COP o 50 USD al mes");
-    expect(out).toContain("20 días de prueba");
     expect(out).toContain('data-testid="membership-includes"');
     expect(out.match(/<li /g)).toHaveLength(6);
-    // under the page's own title: its name and, one level below, what it includes (UX-470)
-    expect([...out.matchAll(/<h(\d)/g)].map((m) => m[1])).toEqual(["2", "3"]);
+    expect(out).not.toContain("<details");
+    // one title under the page's own (UX-470)
+    expect([...out.matchAll(/<h(\d)/g)].map((m) => m[1])).toEqual(["2"]);
     expect(out).toContain(t("profile.membership.plan.how"));
-    expect(out).toContain("nunca se inventa uno para llenar el espacio");
+    expect(out).toContain("Hay días sin picks");
+    // a registered account has no trial: the page promised one to whoever had to pay first (UX-515)
+    expect(out).not.toContain("de prueba");
   });
 
-  test("who already pays is not told how a trial begins", () => {
+  test("on request for whoever already pays", () => {
     setLocale("es");
     const out = renderToStaticMarkup(<MembershipPlan plan={PLAN} member />);
-    expect(out).not.toContain("días de prueba");
+    expect(out).toContain("<details");
     expect(out).toContain('data-testid="membership-includes"');
   });
 
-  test("with no price set it shows none and still tells the trial", () => {
+  test("with no price set it shows none", () => {
     setLocale("es");
     const out = renderToStaticMarkup(<MembershipPlan plan={{ trial_days: 20, prices: [] }} />);
     expect(out).not.toContain('data-testid="membership-price"');
-    expect(out).toContain("20 días de prueba");
+    expect(out).toContain('data-testid="membership-includes"');
   });
 
   test("every line exists in both languages", () => {
     for (const locale of ["es", "en"] as const) {
       setLocale(locale);
-      for (const key of ["title", "price", "or", "priceHelp", "trial", "includesTitle", "how"])
-        expect(t(`profile.membership.plan.${key}`, { prices: "x", days: 1 })).not.toContain(
+      for (const key of ["title", "price", "or", "how", "notBets"])
+        expect(t(`profile.membership.plan.${key}`, { prices: "x" })).not.toContain(
           "profile.membership.plan",
         );
-      for (const key of ["analysis", "forecast", "explain", "picks", "myPicks", "help"])
+      for (const key of ["matches", "picks", "odds", "news", "myPicks", "explain"])
         expect(t(`profile.membership.plan.includes.${key}`)).not.toContain("profile.membership");
     }
   });

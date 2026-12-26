@@ -371,7 +371,7 @@ describe("a database where the families have never run", () => {
   test("shows the four families with nothing in them, and says why", () => {
     const html = render(data());
     const page = norm(text(html));
-    for (const name of ["Goles por mitad", "Córners", "Tarjetas", "Amarillas"]) {
+    for (const name of ["Goles por tiempo", "Córners", "Tarjetas", "Amarillas"]) {
       expect(page).toContain(name);
     }
     for (const family of ["GOALS_HALF", "CORNERS", "CARDS", "YELLOW"]) {

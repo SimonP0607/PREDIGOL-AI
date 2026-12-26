@@ -227,6 +227,7 @@ test.describe("born off (production's default)", () => {
     expect([r.status, r.body.error.code]).toEqual([422, "not_offered"]);
     expect(decisions(reader.id)).toEqual([]);
     await page.goto("/profile#privacy");
+    await page.getByTestId("privacy-consents-open").click();
     await expect(page.getByTestId("privacy-consent-privacy")).toBeVisible();
     await expect(page.getByTestId("privacy-consent-marketing_email")).toHaveCount(0);
     await close();
@@ -347,6 +348,7 @@ test.describe("on, with the QA messenger", () => {
     // Privacy lists the decision and sends its change to Notificaciones
     await page.goto("about:blank");
     await page.goto("/profile#privacy");
+    await page.getByTestId("privacy-consents-open").click();
     const row = page.getByTestId("privacy-consent-marketing_email");
     await expect(row).toBeVisible();
     await expect(row.getByTestId("privacy-optional")).toContainText(t.legal.privacy.optional);

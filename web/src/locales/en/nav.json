@@ -22,16 +22,16 @@
   "more": "More",
   "moreTitle": "More",
   "moreDescription": "What does not fit in the bar: one tap away from any screen.",
-  "transparency": "Transparency",
+  "transparency": "How PrediGol is doing",
   "moreHint": {
     "parlays": "Several selections at one set of odds",
-    "odds": "The best price of every selection",
-    "transparency": "How PrediGol is doing",
-    "help": "Common questions, your messages and contact",
+    "odds": "The best odds of every match",
+    "transparency": "What we said, next to what happened",
+    "help": "Answers, your messages and how to write to us",
     "profile": "Account, membership, notices and privacy",
     "glossary": "What every word means",
     "updates": "What changed in PrediGol",
-    "news": "What the sources say about the coming matches",
+    "news": "What the press says about the next matches",
     "myPicks": "What you saved and how it went",
     "teams": "Clubs, national teams and players"
   },
@@ -47,7 +47,7 @@
   "moreUnread": "something new",
   "whatsapp": {
     "label": "Write to us on WhatsApp",
-    "hint": "A person answers; with a code of where you were"
+    "hint": "A person answers you"
   },
   "news": "News",
   "teams": "Teams",
