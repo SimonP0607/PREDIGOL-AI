@@ -1,5 +1,9 @@
 {
   "items": {
+    "calendar": {
+      "title": "Your matches, in your calendar",
+      "body": "In Profile, under “Your football”, you create a link with your teams' matches and add it to the calendar on your phone or computer. If a time changes, it corrects itself."
+    },
     "keepOne": {
       "title": "Save a selection of your own",
       "body": "Tap a price and, with a single selection in “My parlay”, press “Save to My picks”. You follow it there until the match ends."
