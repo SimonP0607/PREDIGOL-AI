@@ -5,10 +5,11 @@
  * as «Otro mercado», never as the provider's key. Pure, no state.
  */
 import { t, translateOr } from "@/lib/i18n";
+import { catalogueMarket } from "@/product/shared/markets";
 
 export function catalogKeyName(key: string): string {
   const [code = "", period = "FT", subject = "match"] = key.split(".");
-  const name = translateOr(`match.catalog.market.${code}`, t("match.catalog.market.other"));
+  const name = catalogueMarket(code, period);
   const side =
     subject === "home"
       ? ` · ${t("onboarding.follow.catalogSideHome")}`

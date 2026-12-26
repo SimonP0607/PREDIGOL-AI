@@ -16,6 +16,7 @@ export function ChipGroup<T extends string | number>({
   onChange,
   className,
   testId,
+  quiet = false,
 }: {
   /** What the group chooses, for assistive technology. */
   label: string;
@@ -24,6 +25,8 @@ export function ChipGroup<T extends string | number>({
   onChange: (value: T) => void;
   className?: string | undefined;
   testId?: string | undefined;
+  /** A choice inside a card, under the page's own chips: the one on is light, not green (UX-524). */
+  quiet?: boolean;
 }) {
   return (
     <div
@@ -44,9 +47,11 @@ export function ChipGroup<T extends string | number>({
             onClick={() => onChange(o.value)}
             className={cn(
               "tap-y relative inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              on
-                ? "border-primary/50 bg-primary/12 text-primary"
-                : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground",
+              on && quiet
+                ? "border-border-strong bg-elevated text-foreground"
+                : on
+                  ? "border-primary/50 bg-primary/12 text-primary"
+                  : "border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground",
             )}
           >
             {o.label}

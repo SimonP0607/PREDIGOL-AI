@@ -245,7 +245,7 @@ export function MarketCard({ m, sides, owner }: { m: MarketMarks; sides: Sides; 
   const shown = withLines ? m.selections.filter((s) => s.line === line) : m.selections;
   const state = shownState(m);
   const code = m.key.split(".")[0] ?? "";
-  const title = `${catalogTitle({ code, subject: m.subject }, sides)}${m.period !== "FT" ? ` · ${periodLabel(m.period)}` : ""}`;
+  const title = `${catalogTitle({ code, subject: m.subject, period: m.period }, sides)}${m.period !== "FT" ? ` · ${periodLabel(m.period)}` : ""}`;
   const samples = shown.map((s) => present(s.history)?.n ?? 0);
   const n = Math.max(0, ...samples);
   const rows = shown.map((s, i) => ({

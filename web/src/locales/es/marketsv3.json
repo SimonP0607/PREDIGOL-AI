@@ -19,5 +19,14 @@
   "personalize": "Personalizar mercados",
   "help": "La mejor cuota de cada opción entre las casas que miramos.",
   "lookup": "Solo para consultar",
-  "lookupDefault": "Este mercado no entra en Mi parlay."
+  "lookupDefault": "Este mercado no entra en Mi parlay.",
+  "part": {
+    "who": "De quién se cuenta",
+    "both": "Entre los dos",
+    "when": "Qué parte del partido",
+    "FT": "Partido",
+    "1H": "1.er tiempo",
+    "2H": "2.º tiempo"
+  },
+  "scoreWins": "Gana {team}"
 }

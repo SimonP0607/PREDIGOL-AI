@@ -190,7 +190,7 @@ export function gridOf(columns: readonly ColumnGroup[], aside: RowsEnv["aside"])
 export function WideRow({ line, env }: { line: OddsLine; env: RowsEnv }) {
   return (
     <li className="px-3 py-2" data-testid="odds-row" data-fixture={line.id}>
-      <div className="grid items-center gap-x-2.5" style={gridOf(env.columns, env.aside)}>
+      <div className="grid items-center gap-x-2" style={gridOf(env.columns, env.aside)}>
         {env.aside === "time" ? (
           <span className="text-caption text-muted-foreground">
             <Aside line={line} aside="time" />

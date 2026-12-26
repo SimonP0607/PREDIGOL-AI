@@ -131,6 +131,10 @@ def test_a_market_of_the_catalogue_says_its_team_and_its_half() -> None:
     assert words.market("corners_over_under.FT.match", "es") == "Más/menos córners"
     assert words.market("corners_over_under.1H.home", "es") == "Más/menos córners · Local · 1.er tiempo"
     assert words.market("nobody_named_it.2H.match", "en") == "Other market · 2nd half"
+    # the result of a half is not the final one (UX-524)
+    assert words.market("result_1x2.FT.match", "es") == "Resultado final (1X2)"
+    assert words.market("result_1x2.1H.match", "es") == "Resultado (1X2) · 1.er tiempo"
+    assert words.market("result_1x2.2H.match", "en") == "Result (1X2) · 2nd half"
 
 
 ROW: dict[str, Any] = {
