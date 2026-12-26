@@ -85,6 +85,25 @@ def test_without_the_squad_of_the_written_team_nothing_is_moved() -> None:
     assert none.members == {10: frozenset(), 20: frozenset()}
 
 
+def test_a_player_neither_squad_has_is_told_by_what_the_provider_put_in_the_written_team() -> None:
+    """IA-570: the stored squad of a club leaves out who has been injured for months."""
+    seen = [member(10, 150, "S. Largo", "Stefan Largo"), member(20, 151, "E. Antiguo", "Evan Antiguo"),
+            member(10, 201, "Y. Hör", "Yannis Hör"),  # Mannheim's squad has him: where he was before counts for nothing
+            member(10, 160, "R. Doble", "Rui Doble"), member(10, 161, "R. Doble", "Rafa Doble")]
+    known = squads(KOLN, MANNHEIM, ROWS, competition="3. Liga", seen=seen)
+    assert known.members == KNOWN.members and known.seen == {10: frozenset({150, 160, 161}), 20: frozenset({151})}
+    assert place("Stefan Largo", "Stefan Largo sigue de baja.", side="home", known=known) == Placed("home", 10, 150, "seen")
+    assert place("Largo", "Largo sigue de baja.", side="home", known=known).player_id == 150, "by his surname too"
+    assert place("Evan Antiguo", "Evan Antiguo es baja.", side="home", known=known) == Placed("home", 10, None, "nobody"), \
+        "he was put in the other team: that never moves a fact"
+    assert place("Doble", "Doble es baja.", side="home", known=known).player_id is None, "two of them, and no second signal"
+    assert place("Yannis Hör", "Yannis Hör es baja.", side="home", known=known).how == "moved", "the squads are asked first, and as before"
+    assert place("Lars Dietz", "Lars Dietz es baja.", side="home", known=known) == Placed("home", 10, 102, "own")
+    assert KNOWN.wider is None and KNOWN.seen == {}, "without them nothing is different"
+    without_squad = squads(KOLN, MANNHEIM, [], seen=seen[:1])
+    assert place("Stefan Largo", "Stefan Largo es baja.", side="home", known=without_squad).how == "seen"
+
+
 def test_every_outcome_keeps_its_word() -> None:
     cases = [("Yannis Hör", "x", "away"), ("Yannis Hör", "Yannis Hör es baja.", "home"), ("Weslley Patati", "Patati (Viktoria Köln) vuelve.", "home"),
              ("Kevin Loan", "x", "home"), ("Schmidt", "x", "home"), ("Lars Dietz / Alexander Prokopenko", "x", "home"), ("Nadie", "x", "home"),
@@ -115,3 +134,4 @@ def test_the_collector_asks_the_squads_only_about_a_player() -> None:
     assert frozenset({"injury", "suspension", "doubtful", "lineup"}) == ABOUT_A_PLAYER
     assert "coach" not in ABOUT_A_PLAYER and "news" not in ABOUT_A_PLAYER
     assert web_players.SQUADS_SQL.lstrip().upper().startswith("SELECT"), "it reads"
+    assert web_players.SEEN_SQL.lstrip().upper().startswith("WITH") and "SELECT" in web_players.SEEN_SQL

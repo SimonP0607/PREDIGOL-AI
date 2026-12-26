@@ -143,7 +143,7 @@ def test_the_owners_list_goes_in_as_club_names_the_seeded_ones_and_never_re_tier
 
 
 def _args(**kw: Any) -> argparse.Namespace:
-    base: dict[str, Any] = {"apply": False, "revert": False, "confirm_owner": False}
+    base: dict[str, Any] = {"apply": False, "revert": False, "confirm_owner": False, "supplement": False}
     return argparse.Namespace(**(base | kw))
 
 

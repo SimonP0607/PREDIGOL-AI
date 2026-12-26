@@ -77,6 +77,7 @@ from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services.follows import Follows, follow_reason
 from fbi.api.services.reading import narrative_mode
+from fbi.api.services.spanish import reads_as_spanish
 from fbi.api.switches import user_switch
 from fbi.core.clock import now
 
@@ -117,47 +118,6 @@ RUMORS_MAX: Final = 1
 PER_MATCH_MAX: Final = 2
 """A match fills no more than two of the summary's places, so one busy match does not become the whole block."""
 """Home's block 4 shows only what is confirmed or probable (plan section 24)."""
-
-# ── does a summary read as Spanish? ──────────────────────────────────────────────────────────────────────────────────
-
-SPANISH: Final = frozenset({
-    "el", "la", "los", "las", "del", "de", "en", "y", "es", "una", "un", "que", "por", "para", "con", "según", "segun",
-    "se", "su", "sus", "al", "lo", "este", "esta", "está", "será", "sera", "pero", "sin", "como", "más", "tras", "ante",
-    "sobre", "desde", "hasta", "también", "tambien", "ya", "aunque", "porque", "cuando", "donde", "partido", "baja",
-    "bajas", "lesión", "lesion", "jugará", "jugara", "jugador", "equipo", "alineación", "alineacion", "titular", "duda",
-    "entrenador", "convocatoria", "estará", "estara", "podría", "podria", "fuente", "indica", "informa"})
-"""Common Spanish words: a summary needs two of them..."""
-SPANISH_ONLY: Final = frozenset({
-    "el", "los", "las", "y", "según", "segun", "está", "será", "jugará", "lesión", "alineación", "también", "aunque",
-    "partido", "baja", "bajas", "entrenador", "convocatoria", "estará", "podría"})
-"""...and one that the neighbouring languages do not use..."""
-OTHER: Final = frozenset({
-    # English
-    "the", "is", "are", "and", "of", "to", "will", "has", "have", "with", "for", "from", "his", "he", "be", "was", "not",
-    "that", "this", "after", "at", "by", "on", "in",
-    # Portuguese
-    "não", "nao", "uma", "com", "em", "os", "do", "da", "dos", "é", "ele", "foi", "pelo", "pela", "ao", "também",
-    # Italian
-    "il", "di", "che", "è", "non", "gli", "della", "sono", "per", "nel", "alla", "dei", "anche", "ha",
-    # French
-    "le", "les", "des", "est", "une", "pas", "du", "au", "avec", "selon", "pour", "sur", "qui",
-    # German and Dutch
-    "der", "die", "das", "und", "ist", "nicht", "mit", "von", "het", "een", "van", "niet", "op", "zijn", "ook",
-    # Turkish
-    "ve", "bir", "ile", "için", "icin", "olarak"})
-"""...and at least twice as many as the words of another language."""
-WORD: Final = re.compile(r"[^\W\d_]+")
-
-
-def reads_as_spanish(text: str) -> bool:
-    """Whether a summary reads as Spanish (pure): two common Spanish words, one only Spanish uses, and at least twice as many
-    as the words of English, Portuguese, Italian, French, German, Dutch or Turkish. A name never decides it either way."""
-    words = WORD.findall(text.lower())
-    spanish = sum(1 for w in words if w in SPANISH)
-    only = sum(1 for w in words if w in SPANISH_ONLY)
-    other = sum(1 for w in words if w in OTHER)
-    return spanish >= 2 and only >= 1 and spanish >= 2 * other
-
 
 def own_summary(claim: str | None, title: str | None) -> str | None:
     """The summary a reader may get (pure): PrediGol's own sentence when it reads as Spanish, carries no link and does not

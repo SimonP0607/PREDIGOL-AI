@@ -124,7 +124,8 @@ from fbi.api.services import absence_words, competition_words, market_patterns
 from fbi.api.services import forecast as forecast_service
 from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
-from fbi.api.services.news import TITLE_MIN, reads_as_spanish
+from fbi.api.services.news import TITLE_MIN
+from fbi.api.services.spanish import reads_as_spanish
 from fbi.api.services.story import Fact
 from fbi.competitions import rivalries, round_words, side_division, tie_rules
 from fbi.competitions.confederation import EUROPEAN, confederation, names_europe_wrongly
