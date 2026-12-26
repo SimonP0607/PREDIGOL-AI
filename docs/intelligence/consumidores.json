@@ -731,7 +731,6 @@
     "backend/src/fbi/families/forecast.py",
     "backend/src/fbi/families/score.py",
     "backend/src/fbi/familydecisions/decide.py",
-    "backend/src/fbi/familylevel/__init__.py",
     "backend/src/fbi/forecasting/market_reader.py",
     "backend/src/fbi/forecasting/market_view.py",
     "backend/src/fbi/forecasting/match_forecast.py",
@@ -760,7 +759,6 @@
     "decision": 2,
     "families": 2,
     "familydecisions": 1,
-    "familylevel": 1,
     "forecasting": 5,
     "intel": 1,
     "outcomecal": 1,
@@ -768,12 +766,12 @@
     "scripts": 7
    },
    "por_clase": {
-    "módulo": 26,
-    "prueba": 52,
+    "módulo": 25,
+    "prueba": 53,
     "ruta": 10,
     "script": 7
    },
-   "sin_pruebas": 43
+   "sin_pruebas": 42
   },
   "forecast_v2": {
    "archivos": 51,

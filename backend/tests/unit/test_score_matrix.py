@@ -112,6 +112,45 @@ def test_a_matrix_must_be_a_distribution() -> None:
     assert float(built.p.sum()) == pytest.approx(1.0, abs=1e-12) and 0 < built.truncated_mass < 1e-4
 
 
+SEVEN = tuple((m, s, line) for m, selections, line in sm.STATED_MARKETS for s in selections)
+
+
+def seven(**changes: float) -> dict[tuple[str, str, Decimal], float]:
+    """A calibrated forecast: the seven figures of a real matrix with some of them put right on their own."""
+    prices = sm.derive(sm.build(sm.Params(1.5, 1.2, -0.05)))
+    return {k: prices[k].win + changes.get(f"{k[0].replace('1X2', 'R')}_{k[1]}", 0.0) for k in SEVEN}
+
+
+FORECAST = seven(R_Home=0.02, R_Draw=-0.012, R_Away=-0.008, OU_Over=-0.015, OU_Under=0.015, BTTS_Yes=0.01, BTTS_No=-0.01)
+
+
+def test_a_calibrated_forecast_is_said_to_the_digit_by_the_distribution_closest_to_its_matrix() -> None:
+    """IA-571: three markets put right one by one, which no matrix of the models says; the distribution that says them is still one."""
+    found = sm.nearest(FORECAST)
+    assert found is not None and 0.001 < found.residual < 0.02 and sm.invert(FORECAST, "dixon_coles") is None, "no matrix of the model says these"
+    near = sm.build(found.params)
+    exact = sm.stating(near, FORECAST)
+    assert exact is not None and float(exact.p.sum()) == pytest.approx(1.0, abs=1e-9) and bool(np.all(exact.p >= 0))
+    prices = sm.derive(exact)
+    assert max(abs(prices[k].win - v) for k, v in FORECAST.items()) < 1e-8 and sm.coherence(prices, tol=1e-8) == []
+    assert float(np.abs(exact.p - near.p).max()) < 0.02, "it moves the matrix by what it missed, no more"
+
+
+def test_a_matrix_that_already_says_the_forecast_is_not_moved() -> None:
+    m = sm.build(sm.Params(1.5, 1.2, -0.05))
+    same = sm.stating(m, seven())
+    assert same is not None and float(np.abs(same.p - m.p).max()) < 1e-9
+
+
+def test_no_distribution_is_made_up_for_figures_that_cannot_be_together() -> None:
+    m = sm.build(sm.Params(1.5, 1.2))
+    assert sm.stating(m, {k: v for k, v in FORECAST.items() if k[0] != "BTTS"}) is None, "a market is missing"
+    never = {**FORECAST, ("OU", "Over", Decimal("2.5")): 0.05, ("OU", "Under", Decimal("2.5")): 0.95, ("BTTS", "Yes", Decimal(0)): 0.7,
+             ("BTTS", "No", Decimal(0)): 0.3}
+    assert sm.stating(m, never) is None, "both score 70 % of the time and three goals 5 %: more 1-1 than there are draws"
+    assert sm.nearest(never) is None and sm.stating(m, {**FORECAST, ("BTTS", "No", Decimal(0)): 0.0}) is None
+
+
 def test_lines_must_be_quarters_and_a_european_handicap_whole() -> None:
     m = sm.build(sm.Params(1.2, 1.2))
     with pytest.raises(ValueError, match=r"multiple of 0\.25"):

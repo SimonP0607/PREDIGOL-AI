@@ -1,11 +1,12 @@
 /// <reference types="bun" />
 /**
  * Plan EA (EA-101): the statistics' components draw the contract's examples (the backend's own fixtures of C-13 and C-14, copied
- * here) without recomputing them, say why a value is missing, and never show a model's figure on a market that is not evaluable.
+ * here) without recomputing them, say why a value is missing, and show a model's figure only where the server sends one for the reader.
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
+import type { Probability } from "@/lib/api/v1/types_intelligence";
 import type { MarketProbs, StatsProfile, TeamBody, PlayerBody } from "@/lib/api/v1/types_stats";
 import preview from "./fixtures/c13_preview.json";
 import player from "./fixtures/c13_player.json";
@@ -205,6 +206,27 @@ describe("the probabilities of a market inside EvidenceChart (UX-231)", () => {
 
   test("a market in calibration says it has no published probability of PrediGol", () => {
     expect(draw("CORNERS_OU")).toContain("aún no tiene probabilidad de PrediGol publicada");
+  });
+
+  test("a market in calibration whose line was measured carries its figure and says so (C-14 1.5.0, IA-571)", () => {
+    const corners = reader.markets.items.find((m) => m.unit === "CORNERS_OU")!;
+    const figure = {
+      ...(reader.markets.items.find((m) => m.unit === "1X2")!.selections[0]!.model as Probability),
+      value: 0.52,
+      pct: 52,
+      calibration: "calibrada" as const,
+      origin: "reader_lines-v1",
+    };
+    const measured = {
+      ...corners,
+      selections: corners.selections.map((s) => ({ ...s, model: figure })),
+    };
+    const html = renderToStaticMarkup(<MarketCard m={measured} sides={sides} owner={false} />);
+    expect(measured.state).toBe("en_calibracion");
+    expect(html).toContain("52\u00a0%");
+    expect(html).toContain("la barra es la probabilidad de PrediGol");
+    expect(html).not.toContain("aún no tiene probabilidad de PrediGol publicada");
+    expect(html).not.toContain("En validación");
   });
 });
 
