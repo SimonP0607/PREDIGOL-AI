@@ -18,13 +18,16 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import http.client
 import json
 import os
 import posixpath
 import re
 import shutil
+import socket
 import subprocess
 import threading
+import time
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -254,15 +257,18 @@ def test_the_log_of_the_front_door_does_not_write_the_addresses_that_are_a_secre
     # SEG-040: the console too. A request that fails is told there, whole: with the API away, the secret of a calendar was in it
     assert len({json.dumps(log["encoder"], sort_keys=True) for log in logs.values()}) == 1, "the same filter in both"
     encoder = logs["default"]["encoder"]
-    assert encoder["format"] == "filter" and encoder["wrap"] == {"format": "json"} and list(encoder["fields"]) == ["request>uri"]
+    assert encoder["format"] == "filter" and encoder["wrap"] == {"format": "json"}
+    # OPS-037: and where a request is sent on to. One without encryption (a calendar opened by `webcal://`) gets a 308 with the whole address in it
+    assert sorted(encoder["fields"]) == ["request>uri", "resp_headers>Location"]
     rule = encoder["fields"]["request>uri"]
-    assert rule["filter"] == "regexp"
+    assert rule["filter"] == "regexp" and encoder["fields"]["resp_headers>Location"] == rule, "the same rule for the two"
 
     def written(uri: str) -> str:
         return re.sub(rule["regexp"], rule["value"].replace("${1}", r"\1"), uri)
 
     secret = "Ab3_" * 10 + "xyz"
     assert written(f"/api/v1/calendar/feed/{secret}.ics") == "/api/v1/calendar/feed/REDACTED"
+    assert written(f"https://predigol.example.com/api/v1/calendar/feed/{secret}.ics") == "https://predigol.example.com/api/v1/calendar/feed/REDACTED"
     assert written(f"/api/v1/email/unsubscribe?t={secret}") == "/api/v1/email/unsubscribe?t=REDACTED"
     assert written(f"/api/v1/email/unsubscribe?a=1&t={secret}&b=2") == "/api/v1/email/unsubscribe?a=1&t=REDACTED&b=2"
     for uri in ("/api/v1/admin/users?limit=20&offset=40", "/api/v1/matches/12/odds-book", "/picks?date=2026-12-22&sort=t", "/api/v1/me/calendar-feed"):
@@ -270,10 +276,62 @@ def test_the_log_of_the_front_door_does_not_write_the_addresses_that_are_a_secre
 
 
 def test_the_console_of_caddy_has_the_filter_of_the_log_of_the_site() -> None:
-    """The same, for the machines where there is no caddy to ask (SEG-040)."""
+    """The same, for the machines where there is no caddy to ask (SEG-040); and the address a request is sent on to, with the same rule (OPS-037)."""
     rules = re.findall(r"^\s*request>uri regexp .*$", _code(), flags=re.M)
     assert len(rules) == 2 and len({rule.strip() for rule in rules}) == 1
+    onward = re.findall(r"^\s*resp_headers>Location regexp .*$", _code(), flags=re.M)
+    assert [line.strip().partition(" ")[2] for line in onward] == [rule.strip().partition(" ")[2] for rule in rules]
     assert _code().index(rules[0]) < _code().index("(security_headers)"), "one of them in the options of the whole server"
+
+
+@needs_caddy
+def test_a_calendar_asked_without_encryption_leaves_no_secret_in_the_log(tmp_path: Path) -> None:
+    """OPS-037, with a Caddy that runs and nobody behind it. Seen in production on 26-dec-2026 with a made-up link: the 308 from http to https was written down with
+    its Location, and that is the whole address, the secret of the calendar in it."""
+    caddy, log = _caddy(), tmp_path / "access.log"
+    assert caddy
+    with socket.socket() as plain, socket.socket() as secure:
+        plain.bind(("127.0.0.1", 0))
+        secure.bind(("127.0.0.1", 0))
+        http_port, https_port = plain.getsockname()[1], secure.getsockname()[1]
+    text = CADDYFILE.read_text(encoding="utf-8").replace("/etc/caddy/snippets", str(KIT / "caddy")).replace("/data/access.log", str(log))
+    options = f"{{\n\tadmin off\n\tskip_install_trust\n\thttp_port {http_port}\n\thttps_port {https_port}\n"
+    config = tmp_path / "Caddyfile"
+    config.write_text(re.sub(r"^\{\n", lambda _: options, text, count=1, flags=re.M), encoding="utf-8")
+    env = {**os.environ, "HOME": str(tmp_path), "XDG_DATA_HOME": str(tmp_path / "data"), **SITE_ENV}
+    secret = "Ab3_" * 10 + "xyz"
+    with subprocess.Popen([caddy, "run", "--config", str(config), "--adapter", "caddyfile"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env) as server:
+        try:
+            for address, answer in ((f"/api/v1/calendar/feed/{secret}.ics", 308), ("/matches/12", 308)):
+                assert _ask(http_port, address) == answer
+            written = _lines(log, 2)
+        finally:
+            server.terminate()
+    assert all(secret not in line for line in written)
+    onward = [json.loads(line)["resp_headers"]["Location"] for line in written]
+    site = f"https://{SITE_ENV['PREDIGOL_SITE']}"
+    assert [where[0].replace(f":{https_port}", "") for where in onward] == [f"{site}/api/v1/calendar/feed/REDACTED", f"{site}/matches/12"], "and only the secret is left out"
+
+
+def _ask(port: int, path: str) -> int:
+    """The answer to a request without encryption, waiting for the server to be there (ten seconds at most)."""
+    for _ in range(100):
+        try:
+            connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            connection.request("GET", path, headers={"Host": SITE_ENV["PREDIGOL_SITE"]})
+            return connection.getresponse().status
+        except ConnectionError:
+            time.sleep(0.1)
+    raise AssertionError("caddy did not start")
+
+
+def _lines(log: Path, wanted: int) -> list[str]:
+    for _ in range(50):
+        lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+        if len(lines) >= wanted:
+            return lines
+        time.sleep(0.1)
+    raise AssertionError(f"{wanted} lines in the log")
 
 
 @needs_caddy

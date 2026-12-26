@@ -24,11 +24,13 @@
 	}
 	# What Caddy says on its own console. A request that fails (the API away for longer than the wait below) is told there with its whole address, and two addresses
 	# ARE a secret: the same filter as the log of the site, at the end of this file (SEG-040).
+	# And the address a request is sent on to: one that comes without encryption (`webcal://` may) is answered «go to https», with the whole address again (OPS-037).
 	log {
 		format filter {
 			wrap json
 			fields {
 				request>uri regexp "(/calendar/feed/|[?&]t=)[^&?#/]+" "${1}REDACTED"
+				resp_headers>Location regexp "(/calendar/feed/|[?&]t=)[^&?#/]+" "${1}REDACTED"
 			}
 		}
 	}
@@ -184,6 +186,7 @@
 			wrap json
 			fields {
 				request>uri regexp "(/calendar/feed/|[?&]t=)[^&?#/]+" "${1}REDACTED"
+				resp_headers>Location regexp "(/calendar/feed/|[?&]t=)[^&?#/]+" "${1}REDACTED"
 			}
 		}
 	}
