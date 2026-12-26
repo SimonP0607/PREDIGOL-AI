@@ -13,7 +13,7 @@
       "account": "Account and access",
       "membership": "Membership and payments",
       "picks": "Picks and parlays",
-      "settlement": "My picks and settlement",
+      "settlement": "My picks and results",
       "notices": "Notifications and installing",
       "privacy": "Privacy and data",
       "responsible": "Responsible gambling"
@@ -165,11 +165,11 @@
     },
     "parlay": {
       "q": "How does a parlay work?",
-      "a": "A parlay joins several selections into one bet: the odds multiply, but a single miss loses it, so the risk grows with every selection. While you build it, PrediGol shows the combined odds, its risk and whether two selections depend on each other."
+      "a": "It joins several selections into one bet. The odds multiply, but a single miss loses it: with each selection you add it pays more and is harder to win. In “My parlay” you see the total odds, how many of every 100 like it would win and whether a selection depends on another."
     },
     "when_settled": {
-      "q": "When is a pick settled?",
-      "a": "When the match ends and its result is confirmed, usually minutes after the final whistle. If a result is corrected later, PrediGol settles that match's picks again and you will see the change in My picks."
+      "q": "When do I know whether a pick won?",
+      "a": "When the match ends and its result is confirmed, usually a few minutes after the final whistle. If a score is corrected later, your pick is corrected too, and My picks keeps what it said before."
     },
     "void_half": {
       "q": "What do refunded, void and half won mean?",
@@ -521,21 +521,21 @@
       },
       "parlays": {
         "title": "Parlays",
-        "what": "A combination of selections that wins only if all of them win. PrediGol builds the daily and the multi-day parlay only from selections that pass all its rules, with no related selections and no padding. You can also build your own, with the automatic builder or by tapping odds.",
-        "read": "The odds multiply, and so does how hard it is to win. One lost selection loses it all; a refunded or void one counts as odds of 1 and the parlay goes on with the rest.",
+        "what": "Several selections at one set of odds: you win if all of them do. Here you build your own, by tapping odds or by asking PrediGol, and see PrediGol's: the one of the day and the one over several days, which hold only picks.",
+        "read": "The odds multiply, and so does how hard it is to win. A single lost selection loses it all; if one is refunded or voided, the parlay goes on with the rest.",
         "example": "Three selections at 1.80, 2.00 and 1.50 give odds of 5.40 (1.80 × 2.00 × 1.50). If all three win, it wins; if one fails, it loses."
       },
       "odds": {
         "title": "Odds",
-        "what": "The best odds of each selection among the bookmakers PrediGol follows, compared with its fair odds: what it would pay if bookmakers charged no margin.",
-        "read": "If the best odds are above the fair ones, they pay more than the market as a whole. Odds change, so each one carries the time it was read, and one far above the rest is usually a stale or wrong price from a single bookmaker.",
-        "example": "If the market's probability, without margin, is 50 %, the fair odds are 2.00. Best odds of 2.10 pay 5 % more than the fair ones."
+        "what": "The best odds of every match and the bookmaker that pays them: who wins, the goals, whether both score and many more markets.",
+        "read": "Tap a price and it goes into your parlay. Tap the name of a match to see all of its odds, compare the bookmakers and see whether they went up or down. Odds change all the time: check yours at your bookmaker before you bet.",
+        "example": "If one bookmaker pays 2.10 for a result and the others 2.00, here you see the 2.10 and that bookmaker's name."
       },
       "myPicks": {
         "title": "My picks",
-        "what": "What you save: your picks, your selections and your parlays. They settle by themselves with the official result, and your figures come from there.",
-        "read": "Each one starts pending and, when the match ends, becomes won, lost, refunded, half won, half lost or void. Your figures count only the ones that have odds.",
-        "example": "A saved pick at 2.10 that wins settles as “Won” and adds 1.10 units; if the match ends exactly on the line, it is “Refunded” and the unit comes back whole."
+        "what": "Everything you save: first what is still to play, with its score; then how you are doing and, at the end, what is over.",
+        "read": "When the match ends, each pick turns by itself into won, lost, refunded, half won, half lost or void. Your figures count only the ones that have odds.",
+        "example": "A saved pick at 2.10 that wins becomes “Won” and adds 1.10 units; if the match ends exactly on the line, it is “Refunded” and the unit comes back whole."
       },
       "favorites": {
         "title": "Favourites",

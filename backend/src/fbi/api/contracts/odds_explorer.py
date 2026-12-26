@@ -113,13 +113,20 @@ class OddsBookmaker(Contract):
     name: str
 
 
+class OddsCompetition(CompetitionBadge):
+    """A competition of the board with what a list of the day is ordered by (UX-514): the same order as Partidos."""
+
+    provider_league_id: int = Field(description="The league's number in the match feed, as in ``CompetitionRef``: an ordering hint.")
+    priority_group: int = Field(ge=1, le=4, description="The owner's priority group (``fbi.intel.day_priority``): 1 to 4.")
+
+
 class OddsBoardPage(Contract):
     market: OddsMarketInfo
     period: Period
     rows: list[OddsBoardRow]
     total: int = Field(description="Rows matching the filters (under sort=edge: current rows with a fair price only).")
     next_cursor: str | None = Field(description="Pass back as ``cursor`` for the next page; null on the last one. Opaque.")
-    competitions: list[CompetitionBadge] = Field(description="The competitions of the rows (a dictionary).")
+    competitions: list[OddsCompetition] = Field(description="The competitions of the rows (a dictionary).")
     bookmakers: list[OddsBookmaker] = Field(description="The bookmakers the rows name (a dictionary).")
     generated_at: datetime
 

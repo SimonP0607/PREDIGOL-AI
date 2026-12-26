@@ -1,28 +1,25 @@
 /**
- * «Historial de parlays» (lámina L05): «Mis parlays» - the reader's own, as Mis picks keeps them - and «De PrediGol» - the parlays
- * PrediGol built in the last days, read day by day from the daily board (there is no history route of PrediGol's parlays yet),
- * grouped by day with their result. Nothing is computed beyond counting the statuses that come.
+ * «Parlays anteriores de PrediGol» (lámina L05; UX-513): the ones it built in the last days, read day by day from the daily board (there is
+ * no history route of them yet), by day and a line each, with how they ended and their selections one tap away. The reader's own are in Mis
+ * picks, and this page leads there: until UX-513 it repeated them whole. Nothing is computed beyond counting the statuses that come.
  */
-import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ChevronRight, Layers } from "lucide-react";
 import { live } from "@/lib/api/v1/queries";
 import { usePreviewParam } from "@/lib/auth/AuthProvider";
 import type { ParlayRecord } from "@/lib/api/v1/types_records";
 import { formatDateLong } from "@/lib/time";
-import { Segmented } from "@/components/ui/segmented";
-import { ParlayRecordCard } from "@/product/records/ParlayRecordCard";
-import { MyParlays } from "@/product/records/MyPicksPage";
+import { EvaluationBadge } from "@/product/records/Badges";
+import { ParlayLine } from "@/product/records/mine/ParlayLine";
+import { parlayOutcome } from "@/product/records/model";
+import { isSettled } from "@/product/records/ParlayRecordCard";
 import { PAGE_TITLE_QUIET } from "@/product/shared/pageTitle";
-import { EmptyState, LoadingBlock } from "@/product/shared/States";
+import { Card, EmptyState, LoadingBlock } from "@/product/shared/States";
 import { t } from "./parlayHistText";
+import { parlayTitle } from "./parlayText";
 
 const DAYS = 7;
-type Who = "mine" | "ours";
-type Filter = "all" | "pending" | "settled";
-
-const SETTLED = new Set(["WON", "LOST", "VOID", "PARTIAL_VOID"]);
 
 /** The last `n` product days, newest first, as YYYY-MM-DD in the product's zone (America/Bogota). */
 export function lastDays(n: number, now = Date.now()): string[] {
@@ -30,7 +27,7 @@ export function lastDays(n: number, now = Date.now()): string[] {
   return Array.from({ length: n }, (_, i) => fmt.format(new Date(now - i * 864e5)));
 }
 
-interface Entry {
+export interface Entry {
   day: string;
   kind: "daily" | "multiday";
   parlay: ParlayRecord;
@@ -65,81 +62,66 @@ export function ourEntries(
   return out;
 }
 
-function Ours() {
-  const preview = usePreviewParam();
-  const days = lastDays(DAYS);
-  const qs = useQueries({ queries: days.map((d) => live.daily(preview, d)) });
-  const [filter, setFilter] = useState<Filter>("all");
-  const pending = qs.some((q) => q.isPending);
-  const entries = ourEntries(days.map((day, i) => ({ day, data: qs[i]?.data?.data })));
-  const settled = entries.filter((e) => SETTLED.has(e.parlay.status));
-  const won = entries.filter((e) => e.parlay.status === "WON").length;
-  const shown = entries.filter((e) =>
-    filter === "all"
-      ? true
-      : filter === "settled"
-        ? SETTLED.has(e.parlay.status)
-        : !SETTLED.has(e.parlay.status),
-  );
+export function EntriesView({ entries }: { entries: readonly Entry[] }) {
+  const settled = entries.filter((e) => isSettled(e.parlay.status)).length;
+  const won = entries.filter((e) => ["WON", "PARTIAL_VOID"].includes(e.parlay.status)).length;
+  const open = entries.length - settled;
+  if (entries.length === 0)
+    return (
+      <Card>
+        <EmptyState
+          compact
+          icon={<Layers aria-hidden className="h-5 w-5" />}
+          title={t("parlayhist.none")}
+          body={t("parlayhist.noneBody")}
+        />
+      </Card>
+    );
   return (
     <div className="space-y-4" data-testid="parlays-history-ours">
-      <Segmented
-        label={t("parlayhist.title")}
-        value={filter}
-        onChange={setFilter}
-        options={[
-          { value: "all", label: `${t("parlayhist.all")} · ${entries.length}` },
-          {
-            value: "pending",
-            label: `${t("parlayhist.pending")} · ${entries.length - settled.length}`,
-          },
-          { value: "settled", label: `${t("parlayhist.settled")} · ${settled.length}` },
-        ]}
-        testId="parlays-history-filter"
-        className="max-[339px]:flex max-[339px]:flex-wrap max-[339px]:rounded-2xl"
-      />
-      <div className="card-surface rounded-xl p-4">
-        <p className="text-caption text-muted-foreground">
-          {t("parlayhist.days", { count: DAYS })}
-        </p>
-        <p className="numeric mt-1 font-display text-lg font-bold">
-          {t("parlayhist.summary", { settled: settled.length, won })}
-        </p>
-      </div>
-      {pending && entries.length === 0 ? (
-        <LoadingBlock className="h-48 rounded-xl" />
-      ) : shown.length === 0 ? (
-        <EmptyState
-          title={t(entries.length === 0 ? "parlayhist.none" : "parlayhist.none_filter")}
-        />
-      ) : (
-        <div className="space-y-5">
-          {[...new Set(shown.map((e) => e.day))].map((day) => (
-            <section key={day} className="space-y-2" data-testid="parlays-history-day">
-              <h2 className="text-overline text-muted-foreground">
-                {formatDateLong(`${day}T12:00:00-05:00`)}
-              </h2>
-              {shown
-                .filter((e) => e.day === day)
-                .map((e) => (
-                  <ParlayRecordCard
-                    key={e.parlay.id}
-                    kind={e.kind}
+      <p className="numeric font-display text-lg font-bold" data-testid="parlays-history-summary">
+        {[
+          settled > 0 ? t("parlayhist.summary", { count: settled, settled, won }) : null,
+          open > 0 ? t("parlayhist.open", { count: open }) : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+      {[...new Set(entries.map((e) => e.day))].map((day) => (
+        <section key={day} className="space-y-2" data-testid="parlays-history-day">
+          <h2 className="text-overline text-subtle-foreground">
+            {formatDateLong(`${day}T12:00:00-05:00`)}
+          </h2>
+          <Card className="divide-y divide-border/70 overflow-hidden">
+            {entries
+              .filter((e) => e.day === day)
+              .map((e) => (
+                <div key={e.parlay.id}>
+                  {e.evaluation ? (
+                    <div className="px-4 pt-3 sm:px-5">
+                      <EvaluationBadge />
+                    </div>
+                  ) : null}
+                  <ParlayLine
+                    name={parlayTitle(e.kind)}
+                    outcome={parlayOutcome(e.parlay.status, e.parlay.progress)}
                     parlay={e.parlay}
-                    evaluation={e.evaluation}
-                    variant="compact"
+                    testId={`parlay-record-${e.kind}`}
                   />
-                ))}
-            </section>
-          ))}
-        </div>
-      )}
+                </div>
+              ))}
+          </Card>
+        </section>
+      ))}
     </div>
   );
 }
 
 export function ParlaysHistoryPage() {
-  const [who, setWho] = useState<Who>("mine");
+  const preview = usePreviewParam();
+  const days = lastDays(DAYS);
+  const qs = useQueries({ queries: days.map((d) => live.daily(preview, d)) });
+  const entries = ourEntries(days.map((day, i) => ({ day, data: qs[i]?.data?.data })));
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5" data-testid="parlays-history">
       <Link
@@ -149,20 +131,26 @@ export function ParlaysHistoryPage() {
         <ChevronLeft aria-hidden className="h-4 w-4" />
         {t("parlayhist.back")}
       </Link>
-      <h1 className={PAGE_TITLE_QUIET}>{t("parlayhist.title")}</h1>
-      <Segmented
-        label={t("parlayhist.title")}
-        value={who}
-        onChange={setWho}
-        size="lg"
-        full
-        options={[
-          { value: "mine", label: t("parlayhist.mine") },
-          { value: "ours", label: t("parlayhist.ours") },
-        ]}
-        testId="parlays-history-who"
-      />
-      {who === "mine" ? <MyParlays /> : <Ours />}
+      <div>
+        <h1 className={PAGE_TITLE_QUIET}>{t("parlayhist.title")}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t("parlayhist.days", { count: DAYS })}
+        </p>
+      </div>
+      {/* a day that could not be read is left out; while one is on its way, what is here is not all */}
+      {qs.some((q) => q.isPending) && entries.length === 0 ? (
+        <LoadingBlock className="h-48 rounded-xl" />
+      ) : (
+        <EntriesView entries={entries} />
+      )}
+      <Link
+        to="/my-picks"
+        className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        data-testid="parlays-history-mine"
+      >
+        {t("parlayhist.mine")}
+        <ChevronRight aria-hidden className="h-4 w-4" />
+      </Link>
     </div>
   );
 }

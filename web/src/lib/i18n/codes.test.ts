@@ -63,7 +63,9 @@ const SLIP_ERRORS = [
   "started",
   "unknown_fixture",
 ];
-const SLIP_WARNINGS = ["shared_team", "no_price", "same_competition_day", "very_unlikely"];
+/** The other warnings - `shared_team`, `same_competition_day`, `very_unlikely` - are said by the summary of Mi parlay (UX-513): see below. */
+const SLIP_WARNINGS = ["no_price"];
+const SLIP_TOGETHER = ["low", "sharedTeam", "sameDay", "team", "some", "pending"];
 
 const EXPECTED: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["records.status", RESULT],
@@ -74,6 +76,7 @@ const EXPECTED: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["markets.reason", EMPTY_REASONS],
   ["records.slip.error", SLIP_ERRORS],
   ["records.slip.warning", SLIP_WARNINGS],
+  ["records.slip.together", SLIP_TOGETHER],
 ];
 
 describe("every code the API can show a reader has its words", () => {

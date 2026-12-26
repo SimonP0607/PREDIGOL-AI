@@ -26,7 +26,6 @@ import {
   useRef,
   useState,
   type ReactNode,
-  type RefObject,
 } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -41,6 +40,8 @@ import { formatDateLong, shiftDay, todayKey, zonedInstant } from "@/lib/time";
 import { useHold } from "@/lib/useHold";
 import { Card, EmptyState, ErrorState, PageTitle, SkeletonBlock } from "@/product/shared/States";
 import { FilterSheet, SheetField } from "@/product/shared/FilterSheet";
+import { useSearchDraft } from "@/product/shared/useSearchDraft";
+import { useStickyHeight } from "@/product/shared/useStickyHeight";
 import {
   followFirst,
   followSet,
@@ -82,8 +83,6 @@ import { useGuideScreen } from "@/product/guides/context";
 const NO_ROWS: MatchSummary[] = [];
 const NO_LIVE: LiveMatch[] = [];
 const NO_FOLDS: ReadonlyMap<number, boolean> = new Map();
-/** The search waits this long after the last keystroke before the list follows (plan Partidos, P5). */
-export const SEARCH_WAIT_MS = 200;
 /** A filter change rewrites the list's own entry of the history: no new entry, no jump to the top, no cross-fade. */
 const IN_PLACE = { replace: true, resetScroll: false, viewTransition: false } as const;
 /** The buttons of the empty states: 44 px tall, like every control a thumb reaches (plan UX, A15). */
@@ -173,58 +172,6 @@ function NextOfMine() {
       </Card>
     </div>
   );
-}
-
-/**
- * The search as it is typed, and the search the list follows: the list follows 200 ms after the last keystroke, and a
- * cleared box at once. A change from outside (Limpiar, a chip's «×», the back button) replaces what is typed - unless
- * it is only what is typed without its trailing space.
- */
-function useSearchDraft(committed: string, commit: (query: string) => void) {
-  const [draft, setDraft] = useState(committed);
-  const [seen, setSeen] = useState(committed);
-  if (committed !== seen) {
-    setSeen(committed);
-    if (committed !== draft.trim()) setDraft(committed);
-  }
-  useEffect(() => {
-    if (draft.trim() === committed) return;
-    if (!draft.trim()) {
-      commit("");
-      return;
-    }
-    const id = window.setTimeout(() => commit(draft), SEARCH_WAIT_MS);
-    return () => window.clearTimeout(id);
-  }, [draft, committed, commit]);
-  return [draft, setDraft] as const;
-}
-
-/**
- * The bar of days and states sticks under the app bar; the competitions' headers stick under it. Its height goes to
- * --matches-bar-h on the page, measured as it changes (a wrapped row, a rotated phone) - and 0 where it does not stick
- * (a phone held sideways, where the app bar scrolls away too).
- */
-function useStickyHeight(
-  page: RefObject<HTMLDivElement | null>,
-  bar: RefObject<HTMLDivElement | null>,
-) {
-  useEffect(() => {
-    const root = page.current;
-    const el = bar.current;
-    if (!root || !el || typeof ResizeObserver === "undefined") return;
-    const measure = () => {
-      const sticky = getComputedStyle(el).position === "sticky";
-      root.style.setProperty("--matches-bar-h", `${sticky ? el.offsetHeight : 0}px`);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    window.addEventListener("resize", measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [page, bar]);
 }
 
 export function MatchesPage() {
@@ -417,7 +364,7 @@ export function MatchesPage() {
 
   const page = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
-  useStickyHeight(page, bar);
+  useStickyHeight("--matches-bar-h", page, bar);
 
   let body: ReactNode;
   if (matches.isPending || undecided) {

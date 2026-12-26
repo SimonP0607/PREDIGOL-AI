@@ -977,7 +977,9 @@ export function MarketsTab({ ctx }: { ctx: MatchCtx }) {
 
       <div className="flex justify-center">
         <Link
-          to="/odds"
+          to="/odds/$fixtureId"
+          params={{ fixtureId: String(ctx.fixtureId) }}
+          search={{ v: "movement" }}
           className="tap-y relative inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border-strong px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground"
         >
           <LineChart aria-hidden className="h-4 w-4" />

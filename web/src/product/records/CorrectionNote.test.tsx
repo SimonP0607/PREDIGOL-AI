@@ -90,19 +90,19 @@ describe("a result corrected after it was settled says so (plan F0, defect 5)", 
       ).match(/<li[^>]*title="([^"]*)"/)?.[1];
     setLocale("es");
     expect(title("result_corrected")).toBe(
-      "Se corrigió el marcador del partido y este registro se liquidó de nuevo.",
+      "Se corrigió el marcador del partido, y con él este resultado.",
     );
     expect(title("status_changed")).toContain("Cambió el estado del partido");
-    expect(title("audit")).toContain("Una revisión comprobó");
+    expect(title("audit")).toContain("Una revisión encontró");
     setLocale("en");
     expect(title("result_corrected")).toBe(
-      "The match score was corrected and this record was settled again.",
+      "The match score was corrected, and this result with it.",
     );
     expect(title("status_changed")).toContain("The match status changed");
     expect(title("audit")).toContain("A review found");
     // a cause this screen does not know yet: the note's own explanation, not a raw key
     expect(title("something_new" as never)).toBe(
-      "This record changed result after it was settled: it was settled again and what it said before is kept here.",
+      "The result changed after the match ended; what it said before is kept here.",
     );
     setLocale("es");
   });

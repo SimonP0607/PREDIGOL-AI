@@ -78,7 +78,7 @@ export interface MarketView {
   /** The catalogue's key (`code.period.subject`): what a link from Cuotas names. Empty for the match's own highlights. */
   key: string;
   title: string;
-  /** 90', 1.ª parte, 2.ª parte (the catalogue's markets). */
+  /** 90', 1.er tiempo, 2.º tiempo (the catalogue's markets). */
   period: string | null;
   /** One of the five settled markets: its prices go to the parlay and can be saved. Null: shown, never settled. */
   parlay: string | null;
@@ -132,7 +132,7 @@ export function catalogTitle(
   return `${name} · ${t(`match.catalog.subject.${m.subject}`, { team })}`;
 }
 
-/** 90', 1.ª parte, 2.ª parte; a period without a translation reads as «Otro período». */
+/** 90', 1.er tiempo, 2.º tiempo; a period without a translation reads as «Otro período». */
 export function periodLabel(period: string): string {
   return translateOr(`match.catalog.period.${period}`, t("match.catalog.period.other"));
 }

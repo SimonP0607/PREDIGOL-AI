@@ -1,5 +1,17 @@
 {
   "items": {
+    "oddsClear": {
+      "title": "Cuotas, más fáciles de comparar",
+      "body": "Todos los partidos en una sola lista, con las ligas grandes y las tuyas arriba. Elige qué ver: quién gana, los goles o cualquier otro mercado. Toca un partido para comparar lo que paga cada casa, y una cuota para llevarla a tu parlay."
+    },
+    "parlaysClear": {
+      "title": "Parlays, más claros",
+      "body": "Arma el tuyo tocando las cuotas que te gusten: Mi parlay te dice en palabras cuántos de cada 100 como ese acertarían. Y PrediGol te arma uno cuando hay con qué."
+    },
+    "mineClear": {
+      "title": "Mis picks, más claro",
+      "body": "Arriba, lo que te falta por jugar, con el marcador en vivo. Después, cuántos has ganado en 7 días, en 30 o en total. Al final, lo que ya terminó: cada parlay en una línea y, con un toque, sus selecciones."
+    },
     "clubsClear": {
       "title": "Ligas, equipos y jugadores, más claros",
       "body": "En cada liga, su tabla, sus partidos y sus líderes. En cada equipo, cuándo juega, quién falta, cómo llega y sus noticias. Toca «Seguir» en la página de una liga, un equipo o un jugador para tenerlos entre los tuyos."
@@ -90,7 +102,7 @@
     },
     "matchStats": {
       "title": "Estadísticas que cuentan el partido",
-      "body": "Cuántos tiros fueron a puerta y cuántos acabaron en gol, el partido por mitades y quién iba por delante durante los 90 minutos."
+      "body": "Cuántos tiros fueron a puerta y cuántos acabaron en gol, el partido por tiempos y quién iba por delante durante los 90 minutos."
     },
     "competitionPages": {
       "title": "Una página para cada competición",
@@ -183,7 +195,8 @@
     "competitions": "Ver las competiciones",
     "news": "Ir a Noticias",
     "transparency": "Ir a Transparencia",
-    "odds": "Ver las cuotas"
+    "odds": "Ver las cuotas",
+    "parlays": "Ver los parlays"
   },
   "older": "Ver novedades anteriores"
 }

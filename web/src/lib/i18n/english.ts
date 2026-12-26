@@ -8,7 +8,6 @@ import center from "@/locales/en/center.json";
 import common from "@/locales/en/common.json";
 import errors from "@/locales/en/errors.json";
 import explain from "@/locales/en/explain.json";
-import explorer from "@/locales/en/explorer.json";
 import glossary from "@/locales/en/glossary.json";
 import guides from "@/locales/en/guides.json";
 import home from "@/locales/en/home.json";
@@ -62,7 +61,6 @@ const ENGLISH: Record<string, Catalog> = {
   notices,
   center,
   explain,
-  explorer,
 };
 
 /** Puts the words where `translate` looks. A namespace already there stays. */

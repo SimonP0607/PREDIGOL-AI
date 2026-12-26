@@ -34,8 +34,8 @@ function opened(page: Page): Locator {
 }
 
 /**
- * A term inside a card: «9 puntos más que las casas» of a pick (Picks), or - when the QA data has no pick today - the
- * return of a group card in Mis picks, which is always there.
+ * A term inside a card: «9 puntos más que las casas» of a pick (Picks), or - when the QA data has no pick today - what a unit is,
+ * under how the reader is doing in Mis picks; without anything of his over, what a parlay is, which Parlays always says.
  */
 async function termInACard(page: Page): Promise<{ term: Locator; key: Term }> {
   await page.goto("/picks");
@@ -48,7 +48,12 @@ async function termInACard(page: Page): Promise<{ term: Locator; key: Term }> {
   note(test.info(), "no pick card today: the term of a Mis picks card instead");
   await page.goto("/my-picks");
   await settle(page);
-  return { term: page.locator('article [data-glossary="roi"]').first(), key: "roi" };
+  const unit = page.getByTestId("my-results").locator('[data-glossary="units"]').first();
+  if (await unit.count()) return { term: unit, key: "units" };
+  note(test.info(), "nothing of this account is over: what a parlay is instead");
+  await page.goto("/parlays");
+  await settle(page);
+  return { term: page.locator('main [data-glossary="parlay"]').first(), key: "parlay" };
 }
 
 test("a term inside a card opens its definition, by click and by keyboard, and leads to its entry", async ({

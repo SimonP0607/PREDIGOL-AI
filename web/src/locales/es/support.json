@@ -13,7 +13,7 @@
       "account": "Cuenta y acceso",
       "membership": "Membresía y pagos",
       "picks": "Picks y parlays",
-      "settlement": "Mis picks y liquidación",
+      "settlement": "Mis picks y resultados",
       "notices": "Notificaciones e instalación",
       "privacy": "Privacidad y datos",
       "responsible": "Juego responsable"
@@ -164,12 +164,12 @@
       "a": "Es una selección que tú guardas por tu cuenta, aunque PrediGol no la haya publicado como pick. Siempre lleva el rótulo «Tu selección» para que nunca se confunda con un pick de PrediGol, y no cuenta en sus resultados."
     },
     "parlay": {
-      "q": "¿Cómo funciona una combinada (parlay)?",
-      "a": "Una combinada une varias selecciones en una sola apuesta: la cuota se multiplica, pero basta que una falle para perderla, así que el riesgo crece con cada selección. Al armarla, PrediGol te muestra la cuota combinada, su riesgo y si dos selecciones dependen entre sí."
+      "q": "¿Cómo funciona un parlay o combinada?",
+      "a": "Junta varias selecciones en una sola apuesta. Las cuotas se multiplican, pero basta que una falle para perderlo: con cada selección que agregas paga más y sube el riesgo. En «Mi parlay» ves la cuota total, cuántos de cada 100 como ese acertarían y si alguna selección depende de otra."
     },
     "when_settled": {
-      "q": "¿Cuándo se liquida un pick?",
-      "a": "Cuando el partido termina y el resultado queda confirmado, normalmente minutos después del final. Si más tarde se corrige un resultado, PrediGol vuelve a liquidar los picks de ese partido y verás el cambio en Mis picks."
+      "q": "¿Cuándo sé si un pick ganó?",
+      "a": "Cuando el partido termina y el resultado queda confirmado, normalmente pocos minutos después del final. Si más tarde se corrige un marcador, corregimos también tu pick, y en Mis picks queda lo que decía antes."
     },
     "void_half": {
       "q": "¿Qué significan devuelto, anulado o medio ganado?",
@@ -189,7 +189,7 @@
     },
     "my_data": {
       "q": "¿Qué datos guarda PrediGol de mí?",
-      "a": "Los de tu cuenta, tus consentimientos, lo que guardas (picks, combinadas, favoritos), tus mensajes a soporte y tu membresía. En tu perfil, en «Privacidad y datos», puedes descargarlo todo en un archivo (te pedimos tu contraseña) y pedir que se corrija."
+      "a": "Los de tu cuenta, tus consentimientos, lo que guardas (picks, parlays, favoritos), tus mensajes a soporte y tu membresía. En tu perfil, en «Privacidad y datos», puedes descargarlo todo en un archivo (te pedimos tu contraseña) y pedir que se corrija."
     },
     "delete_account": {
       "q": "¿Cómo borro mi cuenta?",
@@ -521,21 +521,21 @@
       },
       "parlays": {
         "title": "Parlays",
-        "what": "Una combinación de selecciones que solo gana si aciertan todas. PrediGol arma el parlay del día y el multi-día solo con selecciones que pasan todas sus reglas, sin selecciones relacionadas entre sí y sin relleno. También puedes armar el tuyo, con el armador automático o tocando cuotas.",
-        "read": "Las cuotas se multiplican, y también lo difícil que es acertar. Una sola selección perdida lo pierde entero; una devuelta o anulada cuenta como cuota 1 y el parlay sigue con las demás.",
+        "what": "Varias selecciones en una sola cuota: ganas si aciertan todas. Aquí armas el tuyo, tocando cuotas o pidiéndoselo a PrediGol, y ves los de PrediGol: el del día y el de varios días, que solo llevan picks.",
+        "read": "Las cuotas se multiplican, y también lo difícil que es acertar. Una sola selección perdida lo pierde entero; si una se devuelve o se anula, el parlay sigue con las demás.",
         "example": "Tres selecciones a 1,80, 2,00 y 1,50 dan una cuota de 5,40 (1,80 × 2,00 × 1,50). Si las tres aciertan, gana; si una falla, pierde."
       },
       "odds": {
         "title": "Cuotas",
-        "what": "La mejor cuota de cada selección entre las casas que PrediGol sigue, comparada con su cuota justa: la que pagaría si las casas no cobraran margen.",
-        "read": "Si la mejor cuota está por encima de la justa, paga más que el mercado en conjunto. Las cuotas cambian, por eso cada una lleva la hora a la que se leyó, y una muy por encima de las demás suele ser el precio desactualizado o erróneo de una sola casa.",
-        "example": "Si la probabilidad del mercado, sin margen, es del 50 %, la cuota justa es 2,00. Una mejor cuota de 2,10 paga un 5 % más que la justa."
+        "what": "La mejor cuota de cada partido y la casa que la paga: quién gana, los goles, si ambos marcan y muchos mercados más.",
+        "read": "Toca una cuota y entra en tu parlay. Toca el nombre de un partido para ver todas sus cuotas, comparar las casas y saber si subieron o bajaron. Las cuotas cambian a cada momento: confirma la tuya en tu casa antes de apostar.",
+        "example": "Si una casa paga 2,10 por un resultado y las demás 2,00, aquí ves el 2,10 y el nombre de esa casa."
       },
       "myPicks": {
         "title": "Mis picks",
-        "what": "Lo que guardas: tus picks, tus selecciones y tus parlays. Se liquidan solos con el resultado oficial, y tus cifras salen de ahí.",
-        "read": "Cada uno empieza pendiente y, al terminar el partido, pasa a ganado, perdido, devuelto, medio ganado, medio perdido o anulado. Tus cifras cuentan solo los que tienen cuota.",
-        "example": "Un pick guardado a 2,10 que acierta se liquida «Ganado» y suma 1,10 unidades; si el partido termina justo en la línea, queda «Devuelto» y la unidad vuelve entera."
+        "what": "Todo lo que guardas: primero lo que falta por jugar, con su marcador; después cómo vas y, al final, lo que ya terminó.",
+        "read": "Al terminar el partido, cada pick pasa solo a ganado, perdido, devuelto, medio ganado, medio perdido o anulado. Tus cifras cuentan solo los que tienen cuota.",
+        "example": "Un pick guardado a 2,10 que acierta queda «Ganado» y suma 1,10 unidades; si el partido termina justo en la línea, queda «Devuelto» y la unidad vuelve entera."
       },
       "favorites": {
         "title": "Favoritos",

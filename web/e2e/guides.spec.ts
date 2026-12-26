@@ -17,7 +17,16 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { consents, guidesDone, owner, remove, signIn, account, todaysTeam } from "./readers";
+import {
+  account,
+  consents,
+  guidesDone,
+  keepAPick,
+  owner,
+  remove,
+  signIn,
+  todaysTeam,
+} from "./readers";
 import { L, assertClean, settle, skipWelcome, watch } from "./support";
 
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
@@ -319,6 +328,7 @@ test("two skips in a row stop the automatic guides of the session; «?» still b
     await skipWelcome(page.request, { guides: "keep" });
     await guidesDone(page.request, ["general", "home", "profile"]);
     await consents(page);
+    await keepAPick(page.request, (await todaysTeam(page.request)).fixture);
     // moving by the bar's links keeps the session (a reload would start it again)
     const go = async (href: string) => {
       await page
@@ -591,6 +601,7 @@ function responsive(name: string, size: { width: number; height: number }): void
       await guidesDone(page.request, MORE); // none by itself: each is brought by hand below
       await consents(page);
       const team = await todaysTeam(page.request);
+      await keepAPick(page.request, team.fixture);
       const bad: string[] = [];
       let steps = 0;
       // the welcome tour, from Ayuda > Guías

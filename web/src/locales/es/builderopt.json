@@ -1,14 +1,14 @@
 {
   "reason": {
-    "no_candidates": "Sin selecciones que pasen las reglas",
-    "risk_cap": "Sus cuotas superan el límite de riesgo",
-    "not_reviewed": "Aún sin revisión de Intelligence",
+    "no_candidates": "Ninguna selección cumple lo que pedimos",
+    "risk_cap": "Sus cuotas son demasiado altas",
+    "not_reviewed": "Todavía no revisamos sus noticias",
     "no_match": "Ninguna cumple tus otros filtros",
-    "too_few_legs": "Muy pocos partidos para tu mínimo",
-    "total_odds_cap": "No cabe en tu cuota total máxima",
-    "no_growth": "Ninguna combinación crece en conjunto"
+    "too_few_legs": "Tiene menos partidos de los que pides",
+    "total_odds_cap": "No cabe en la cuota total que pides",
+    "no_growth": "Sus selecciones no valen la pena juntas"
   },
   "matches_one": "{count} partido",
   "matches_other": "{count} partidos",
-  "none": "No se puede armar solo con esta"
+  "none": "Sola no alcanza para un parlay"
 }

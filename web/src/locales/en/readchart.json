@@ -105,22 +105,22 @@
   },
   "movement": {
     "title": "Has the price gone up or down?",
-    "axis": "Horizontal: time of the first and the last reading. Vertical: the best price available at that moment; each chart has its own scale.",
+    "axis": "Each line is the best odds of all the bookmakers. Each chart has its own scale.",
     "line": "{title}: the best price went from {from} to {to} ({change}) over {n} readings.",
     "single": "{title}: the best price is {odds}.",
-    "thin": "With a single reading there is no movement to see yet."
+    "thin": "With a single reading there is no telling yet whether it goes up or down."
   },
   "recap": {
     "cumulative": {
-      "title": "How is your result going overall?",
-      "axis": "Horizontal: day. Vertical: units won or lost, adding day after day (one unit per record).",
-      "read": "Your running result is {total} after {n} settled records over {days} days."
+      "title": "How are you doing overall?",
+      "axis": "The line adds up what you win and what you lose, day after day. One unit on each.",
+      "read": "You are at {total} with {n} finished, over {days} days."
     },
     "daily": {
       "title": "Which days did you win and which did you lose?",
-      "axis": "Horizontal: day. Vertical: units of that day, green if you won and red if you lost.",
-      "read": "Your best day was {best} ({bestProfit}) and your worst, {worst} ({worstProfit}), among {days} days with settled records.",
-      "one": "There is {days} day with settled records."
+      "axis": "Each bar is a day: green if you won, red if you lost.",
+      "read": "Your best day was {best} ({bestProfit}) and the worst, {worst} ({worstProfit}).",
+      "one": "They all ended on the same day."
     }
   },
   "with": "Over {n} matches.",

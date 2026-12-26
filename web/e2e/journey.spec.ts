@@ -558,19 +558,20 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
       );
       const row = mine.first();
       await expect(row).toBeVisible();
-      await expect(row.getByTestId("origin-mine")).toHaveText(t.records.labels.mine);
-      await expect(row.getByTestId("result-badge")).toHaveAttribute("data-status", "PENDING");
-      await expect(page.getByTestId("my-parlay").filter({ hasText: parlayName })).toBeVisible();
-      // the summary, as the API counts it (the page opens on 7 days)
-      const history = await getJson<{ data: { groups: Record<string, { total: number }> } }>(
-        page.request,
-        "/api/v1/me/history?period=7d",
-      );
-      const fmt = new Intl.NumberFormat("es-ES");
-      for (const group of ["predigol_picks", "my_picks", "predigol_parlays", "my_parlays"])
-        await expect(page.getByTestId(`history-${group}-total`)).toHaveText(
-          fmt.format(history.body.data.groups[group]?.total ?? 0),
-        );
+      await expect(row).toHaveAttribute("data-status", "PENDING");
+      // both are among the ones still to play, which open the page (UX-512)
+      await expect(page.getByTestId("open-picks").locator(row)).toHaveCount(1);
+      await expect(
+        page.getByTestId("open-parlays").getByTestId("my-parlay").filter({ hasText: parlayName }),
+      ).toBeVisible();
+      // how he does, as the API counts it (the page opens on 30 days); a kind with nothing over is not drawn at zero
+      const history = await getJson<{
+        data: { groups: Record<string, { total: number; pending: number }> };
+      }>(page.request, "/api/v1/me/history?period=30d");
+      for (const group of ["my_parlays", "my_picks"]) {
+        const g = history.body.data.groups[group]!;
+        await expect(page.getByTestId(`history-${group}`)).toHaveCount(g.total > g.pending ? 1 : 0);
+      }
       // taking it out asks first: cancel keeps it, confirm removes it
       await row.getByTestId("saved-pick-remove").click();
       await expect(page.getByTestId("confirm-remove-pick")).toBeVisible();

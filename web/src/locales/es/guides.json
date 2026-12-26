@@ -43,7 +43,7 @@
     },
     "myPicks": {
       "title": "Mis picks",
-      "body": "Lo que guardas se liquida solo con el resultado oficial, y ves cómo te va."
+      "body": "Lo que guardas: lo que falta por jugar, cómo vas y lo que ya terminó."
     },
     "more": {
       "title": "Más",
@@ -132,40 +132,44 @@
   },
   "parlays": {
     "official": {
-      "title": "Parlays de PrediGol",
-      "body": "El del día y el multi-día solo llevan selecciones que pasan todas las reglas, y nunca se rellenan."
+      "title": "Los de PrediGol",
+      "body": "El del día y el de varios días se arman solo con picks. Si no hay con qué, no hay parlay."
     },
     "builder": {
-      "title": "Armador automático",
-      "body": "Dices qué buscas y PrediGol lo arma con sus reglas, o te dice que no hay uno que valga la pena."
+      "title": "Que lo arme PrediGol",
+      "body": "Dices cuántas selecciones y para cuándo, y PrediGol las elige. Si no sale uno que valga la pena, te lo dice."
     },
     "own": {
       "title": "Arma el tuyo",
-      "body": "Agrega selecciones desde Picks, Cuotas o un partido. Las cuotas se multiplican: basta una que falle para perderlo."
+      "body": "Toca las cuotas que te gusten y se juntan en Mi parlay, con la cuota total y qué tan probable es que acierten todas."
     }
   },
   "odds": {
     "tabs": {
-      "title": "Un mercado a la vez",
-      "body": "Cambia entre 1X2, goles, ambos marcan y más. Cada tablero muestra la mejor cuota de cada selección."
+      "title": "Elige qué cuotas ver",
+      "body": "Quién gana, los goles y si ambos marcan. En «Más» están todos los demás mercados: córners, tarjetas, goleadores…"
     },
-    "fair": {
-      "title": "¿Qué es la cuota justa?",
-      "body": "Es la cuota sin el margen de la casa. Sirve para ver si la mejor cuota paga más de lo que vale."
+    "match": {
+      "title": "Toca un partido",
+      "body": "Se abren todas sus cuotas: puedes comparar lo que paga cada casa y ver si subieron o bajaron."
+    },
+    "price": {
+      "title": "Toca una cuota",
+      "body": "Entra en tu parlay. Tócala otra vez para quitarla."
     }
   },
   "my_picks": {
     "results": {
-      "title": "Tus resultados",
-      "body": "Hoy, 7 y 30 días, en unidades: PrediGol no maneja dinero. Cuentan solo los picks con cuota."
+      "title": "Cómo vas",
+      "body": "Cuántos ganaste en 7 días, en 30 o en total. PrediGol no maneja dinero: contamos en unidades."
     },
     "saved": {
-      "title": "Picks guardados",
-      "body": "Se liquidan solos con el resultado oficial. En cada uno puedes anotar la cuota que tomaste."
+      "title": "Por jugar",
+      "body": "Tus picks y tus parlays que faltan por terminar, con el marcador mientras se juegan."
     },
     "parlays": {
-      "title": "Tus parlays",
-      "body": "Aquí quedan los parlays que armas; se liquidan igual, con el resultado oficial."
+      "title": "Terminados",
+      "body": "Cómo terminó cada uno. Toca un parlay para ver sus selecciones."
     }
   },
   "profile": {

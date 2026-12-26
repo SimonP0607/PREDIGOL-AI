@@ -1,119 +1,120 @@
 {
-  "subtitle": "Combinations built only from selections that have value.",
+  "subtitle": "Several selections in a single price: you win if all of them are right.",
+  "whatIsParlay": "What is a parlay?",
   "kind": {
     "daily": "Parlay of the day",
-    "multiday": "Multi-day parlay"
+    "multiday": "Parlay over several days"
+  },
+  "kindSwitch": {
+    "label": "Which parlay to see",
+    "daily": "Of the day",
+    "multiday": "Several days"
   },
   "legs_one": "{count} selection",
   "legs_other": "{count} selections",
-  "legsRange": "{min}–{max} selections",
-  "legsList": "Parlay selections",
-  "combinedOdds": "Combined odds",
-  "empty": {
-    "never": "We never pad a parlay with selections that do not pass the rules.",
-    "what": "What is a parlay?"
-  },
-  "how": {
-    "title": "How we build the parlays",
-    "value": {
-      "title": "Value filter on every selection",
-      "qualified": "Passes the rule: its model has beaten the market",
-      "fresh": "Current price ≤ 3 h old",
-      "ev": "Positive expected value at the current price",
-      "consensus": "Market consensus from ≥ 2 bookmakers",
-      "interval": "A probability without a measured interval is left out, and so is one more than 40 points uncertain",
-      "books": "Every selection quoted by 3 bookmakers or more",
-      "ai": "Every selection goes through PrediGol Intelligence's context review; only when that review is active does it leave out what it rejects or downgrades",
-      "risk": "No selection above 3.00: in our history, long odds lose money"
-    },
-    "independence": {
-      "title": "No related selections",
-      "oneMatch": "At most 1 selection per match",
-      "noTeam": "No team appears twice",
-      "noQuarter": "No quarter lines (.25 / .75)",
-      "perCompetition": "At most 2 selections from the same competition",
-      "measured": "The measured dependence between matches of the same competition and day can only lower the joint probability, never raise it"
-    },
-    "noPadding": {
-      "title": "No padding",
-      "body": "If there are not enough selections with value, we show no parlay: we never pad."
-    },
-    "choice": {
-      "title": "How they are chosen",
-      "growth": "By expected growth at each selection's cautious probability (the low end of the model's interval)",
-      "positive": "Built only if that growth is positive, and each added selection has to raise it",
-      "frozen": "Frozen once built: prices and probabilities do not change afterwards, and it is followed to its result"
+  "legsList": "Selections of the parlay",
+  "totalOdds": "Total odds",
+  "risk": "A parlay pays more because it fails more: a single lost selection loses it all.",
+  "ours": {
+    "title": "PrediGol’s own",
+    "none": "PrediGol has no parlay today",
+    "noPicks": "It is built with the day’s picks, and today there are none.",
+    "noMix": "It is built with two or more picks that can go together, and today there are none.",
+    "building": "We are building it",
+    "buildingBody": "It appears here as soon as there are picks that can go together.",
+    "why": "See why",
+    "only": {
+      "daily": "Over several days, there is none for now.",
+      "multiday": "Of the day, there is none for now."
     }
   },
   "own": {
-    "title": "Rather build your own?",
-    "body": "Tap prices in Picks, Matches or Odds and they are added to My parlay: we check the rules and keep it in My picks."
+    "title": "Build your own",
+    "how": "Tap the odds you like, in a match or in Odds, and they come together in My parlay. There you see the total odds and how likely it is that all of them are right.",
+    "odds": "See the odds",
+    "matches": "See the matches",
+    "going_one": "You already have {count} selection in My parlay.",
+    "going_other": "You already have {count} selections in My parlay.",
+    "one": "With one more it is a parlay.",
+    "open": "Open My parlay"
+  },
+  "mine": {
+    "title": "Yours, still to play",
+    "all": "See them all in My picks"
+  },
+  "how": {
+    "title": "How PrediGol builds its parlays",
+    "picks": "Only with picks: selections that already passed everything we ask for.",
+    "apart": "From different matches and teams, and at most two from the same competition.",
+    "cap": "None with odds above 3.00: in our history, high odds lose money.",
+    "better": "Each one added has to make the parlay better, being cautious with our forecast.",
+    "frozen": "Once built we do not change it, and we follow it to the end.",
+    "none": "If there is nothing to build it with, there is no parlay that day: we never pad it."
   },
   "why": {
-    "title": "Why it's here",
-    "model": "PrediGol gives it {model} (at least {low} in the prudent case); the market, {market}.",
-    "modelNoLow": "PrediGol gives it {model}; the market, {market}.",
-    "price": "Odds {odds} against fair odds of {fair} ({edge} against fair).",
-    "evFrozen": "Expected value {ev} per unit, at the odds it was taken at.",
-    "evNow": "Expected value {ev} per unit, at today's odds.",
-    "books_one": "Quoted now by {count} bookmaker, no outlier prices.",
-    "books_other": "Quoted now by {count} bookmakers, no outlier prices.",
-    "noReview": "No PrediGol Intelligence review recorded for this selection."
+    "title": "Why it is here",
+    "model": "PrediGol gives it {model}; the bookmakers, {market}.",
+    "low": "Being cautious with our forecast, at least {low}.",
+    "price": "It pays {odds} and, according to the bookmakers, it is worth {fair}.",
+    "priceAt": "It pays {odds} at {book} and, according to the bookmakers, it is worth {fair}.",
+    "books_one": "{count} bookmaker offers it.",
+    "books_other": "{count} bookmakers offer it."
   },
   "builder": {
-    "title": "Automatic builder",
-    "subtitle": "Tell us what you are after and PrediGol builds the parlay with the same rules as its own. If there is none worth it, it says so.",
-    "window": "Starting within",
+    "title": "Let PrediGol build it",
+    "subtitle": "You say how many selections and for when, and PrediGol chooses them with the same rules as its own.",
+    "available_one": "There is {count} selection to combine now.",
+    "available_other": "There are {count} selections to combine now, in {matches} matches.",
+    "nothing": "There is nothing to build with now: no match of the next 3 days meets what we ask of a pick.",
+    "window": "Matches starting within",
     "hours": "{count} h",
-    "legs": "Selections",
-    "legsMin": "Minimum selections",
-    "legsMax": "Maximum selections",
-    "legsFrom": "from",
+    "days_one": "{count} day",
+    "days_other": "{count} days",
+    "legs": "How many selections",
+    "legsMin": "Fewest selections",
+    "legsMax": "Most selections",
+    "legsFrom": "From",
     "legsTo": "to",
+    "more": "More filters",
     "markets": "Markets",
     "allMarkets": "All",
-    "competitions": "Competitions",
+    "competitions": "Leagues and cups",
     "allCompetitions": "All competitions",
     "someCompetitions_one": "{count} competition",
     "someCompetitions_other": "{count} competitions",
-    "searchCompetition": "Search competition",
-    "noCompetitions": "No competitions with selections in this window yet.",
+    "searchCompetition": "Search a competition",
+    "noCompetitions": "No competition has selections in those hours.",
     "clearCompetitions": "All",
-    "legOdds": "Odds per selection",
+    "legOdds": "Odds of each one",
     "oddsFrom": "from",
     "oddsTo": "to",
-    "maxTotal": "Maximum total odds",
-    "optional": "optional",
-    "build": "Build parlay",
+    "maxTotal": "Total odds, at most",
+    "build": "Build the parlay",
     "building": "Building…",
-    "reset": "Reset",
-    "hint": "Choose what you are after and press “Build parlay”: PrediGol builds it with its rules and explains every selection.",
+    "reset": "Clear filters",
     "issue": {
-      "minOdds": "The minimum odds must be a number between 1.01 and 1000.",
-      "maxOdds": "The maximum odds must be a number between 1.01 and 1000.",
-      "oddsOrder": "The minimum odds cannot be above the maximum.",
-      "maxTotal": "The maximum total odds must be a number above 1.",
-      "legs": "The minimum of selections cannot be above the maximum."
+      "minOdds": "The lowest odds go from 1.01 to 1000.",
+      "maxOdds": "The highest odds go from 1.01 to 1000.",
+      "oddsOrder": "The lowest odds cannot be above the highest.",
+      "maxTotal": "The total odds must be above 1.",
+      "legs": "The fewest selections cannot be more than the most."
     },
     "result": {
       "title": "Your parlay",
-      "combined": "Combined odds",
-      "pAll": "All win (prudent)",
-      "pAllHelp": "With each selection's prudent probability, corrected for the measured dependence between selections of the same competition and day.",
-      "pMarket": "By the market",
-      "risk": "Risk",
-      "pricesAt": "Prices from {when}",
-      "shadow": "Preview with shadow picks (admin only): not a recommendation.",
-      "funnel": "Of {passing} selections with value in your window, {risk} are priced {max} or less, {reviewed} went through PrediGol Intelligence, {matching} match your filters and {combinable} can be combined ({matches} matches).",
+      "all": "All of them right",
+      "allHelp": "Being cautious with our forecast, and allowing for results of the same competition and day that tend to go together.",
+      "pricesAt": "Odds read {when}.",
+      "shadow": "Preview with shadow picks (administration only): not a recommendation.",
       "why": {
-        "title": "Why this parlay",
-        "gate": "Every selection passes the value filter at today's price: quoted by 3 bookmakers or more, no outlier prices, positive expected value.",
-        "independent": "Different matches and teams, and at most two selections from the same competition.",
-        "growth": "Chosen by expected growth at each selection's prudent probability, not by the highest odds: it is built only if that growth is positive.",
-        "correlated_one": "The measured dependence between selections of the same competition and day lowers the joint probability in {count} pair.",
-        "correlated_other": "The measured dependence between selections of the same competition and day lowers the joint probability in {count} pairs.",
-        "risk": "No selection above odds of {max}: in our history, long odds lose money.",
-        "context": "Every selection went through PrediGol Intelligence, which reviewed its context and the match's news."
+        "title": "How we chose them",
+        "funnel": "Of {passing} with value in those hours, {combinable} can be combined, in {matches} matches.",
+        "value": "Each one pays more than it is worth, according to our forecast, and 3 bookmakers or more offer it.",
+        "apart": "They are from different matches and teams, and at most two from the same competition.",
+        "cap": "None pays more than {max}: in our history, high odds lose money.",
+        "better": "We do not look for the highest odds: each one has to make the parlay better, being cautious with our forecast.",
+        "news": "We reviewed the news of their matches.",
+        "together_one": "{count} pair of selections tends to go together, so we lower the probability.",
+        "together_other": "{count} pairs of selections tend to go together, so we lower the probability."
       }
     },
     "save": "Save to My picks",
@@ -121,44 +122,34 @@
     "saved": "Saved to My picks",
     "savedName": "Automatic parlay · {date}",
     "savedToast": "Parlay saved to My picks",
-    "seeMine": "View",
-    "openSlip": "Edit in My parlay",
-    "loadedToast": "Loaded into My parlay: change it if you like and save it from there.",
+    "seeMine": "See it",
+    "openSlip": "Change it in My parlay",
+    "loadedToast": "It is in My parlay: change it if you like and save it from there.",
     "replacedSlip": "It replaced the selections you had in My parlay.",
     "none": {
-      "title": "No parlay for these filters",
-      "no_candidates": "No match in the next {hours} hours met PrediGol's conditions. We would rather not publish than publish for the sake of it.",
-      "no_match": "Some selections pass the rules, but none matches your filters.",
-      "too_few_legs_one": "With your filters there are combinable selections in only {count} match: short of the minimum of {min}.",
-      "too_few_legs_other": "With your filters there are combinable selections in only {count} matches: short of the minimum of {min}.",
-      "total_odds_cap": "With maximum total odds of {cap} there are not {min} selections worth combining.",
-      "no_growth": "There are enough selections, but no combination of {min} or more grows together within the independence rules.",
-      "risk_cap": "Every selection with value in your window pays more than {max}: PrediGol's risk rule leaves them out, because in our history long odds lose money.",
-      "not_reviewed": "The selections with value in your window have not been through PrediGol Intelligence yet: the review runs during the day."
+      "title": "No parlay comes out like that",
+      "no_candidates": "No match of the next {hours} hours meets what we ask of a pick.",
+      "no_match": "There are selections, but none meets your filters.",
+      "too_few_legs_one": "With your filters there are selections from only {count} match, and you asked for at least {min}.",
+      "too_few_legs_other": "With your filters there are selections from only {count} matches, and you asked for at least {min}.",
+      "total_odds_cap": "With total odds of {cap} at most there is no room for {min} selections worth combining.",
+      "no_growth": "There are selections, but no combination of {min} or more is worth it.",
+      "risk_cap": "Every selection of those hours pays more than {max}, and in our history high odds lose money.",
+      "not_reviewed": "We have not reviewed the news of those matches yet: we do it during the day."
     },
     "advice": {
-      "widen": "Try a wider window or fewer minimum selections.",
-      "filters": "Try removing a market, competition or odds filter.",
-      "cap": "Try raising the maximum total odds or lowering the minimum of selections.",
-      "wait": "Come back later: prices and selections update during the day."
+      "widen": "Try with more hours or fewer selections.",
+      "filters": "Try taking a filter off.",
+      "cap": "Try higher total odds or fewer selections.",
+      "wait": "Come back later: the odds and the selections change during the day."
     },
-    "more": "More on:"
-  },
-  "whatIsParlay": "What is a parlay?",
-  "kindSwitch": {
-    "label": "Parlay type",
-    "daily": "Daily",
-    "multiday": "Multi-day"
+    "more_about": "More about:"
   },
   "addToSlip": {
     "button": "Add to My parlay",
-    "added_one": "Added {count} selection to My parlay.",
-    "added_other": "Added {count} selections to My parlay.",
-    "addedSome_one": "Added {count} selection; {left} could not be added (already started, another one of the same match, or the parlay is full).",
-    "addedSome_other": "Added {count} selections; {left} could not be added (already started, another one of the same match, or the parlay is full)."
-  },
-  "arma": {
-    "title": "Build yours"
-  },
-  "risk": "A parlay pays more because it fails more: one lost selection loses the whole parlay."
+    "added_one": "We added {count} selection to My parlay.",
+    "added_other": "We added {count} selections to My parlay.",
+    "addedSome_one": "We added {count} selection. {left} stayed out: its match has begun, you already have another one of that match or there is no more room.",
+    "addedSome_other": "We added {count} selections. {left} stayed out: its match has begun, you already have another one of that match or there is no more room."
+  }
 }

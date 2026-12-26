@@ -810,7 +810,7 @@ export const v1 = {
    */
   myPicks: (
     q: {
-      status?: "open" | "settled";
+      status?: "open" | "settled" | undefined;
       limit?: number;
       cursor?: string | undefined;
       filter?: MyPicksFilter | undefined;
@@ -834,9 +834,19 @@ export const v1 = {
     postJson<Envelope<ParlayValidation>>("/me/parlays/validate", { legs }),
   createParlay: (body: ParlayIn) =>
     postJson<Envelope<{ id: number; combined_odds: string | null }>>("/me/parlays", body),
-  /** A page of the user's parlays (`meta.total`, `meta.next_cursor`). */
-  myParlays: (q: { limit?: number; cursor?: string | undefined } = {}) =>
-    getJson<Envelope<UserParlay[]>>("/me/parlays", { limit: q.limit ?? 200, cursor: q.cursor }),
+  /** A page of the user's parlays, all of them or only the open or the settled ones (`meta.total`, `meta.next_cursor`). */
+  myParlays: (
+    q: {
+      limit?: number;
+      cursor?: string | undefined;
+      status?: "open" | "settled" | undefined;
+    } = {},
+  ) =>
+    getJson<Envelope<UserParlay[]>>("/me/parlays", {
+      status: q.status,
+      limit: q.limit ?? 200,
+      cursor: q.cursor,
+    }),
   removeParlay: (id: number) => deleteJson<void>(`/me/parlays/${id}`),
   history: (period: HistoryPeriod, q: Preview = {}) =>
     getJson<Envelope<History>>("/me/history", { period, ...q }),

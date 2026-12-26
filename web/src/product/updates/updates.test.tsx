@@ -54,6 +54,7 @@ describe("the entries", () => {
   test("every entry has its words in Spanish and English, and a link only to a page that exists", () => {
     const pages = [
       /^\/my-picks$/,
+      /^\/parlays$/,
       /^\/matches$/,
       /^\/picks$/,
       /^\/profile(#football|#wellbeing)?$/,
@@ -145,6 +146,9 @@ describe("a reader who chose «Solo fútbol» or a pause (UX-464)", () => {
   test("is not told of odds, picks or parlays, nor sent to a page the choice closes", () => {
     expect(toldTo(false, UPDATES)).toBe(UPDATES);
     expect(out).toEqual([
+      "oddsClear",
+      "parlaysClear",
+      "mineClear",
       "picksClear",
       "homeShort",
       "keepOne",

@@ -16,10 +16,9 @@ import { toNumber } from "@/lib/i18n/format";
 import type { MatchPhase } from "@/lib/api/v1/types";
 import type { ParlayProgress, ParlayStatus, ResultStatus } from "@/lib/api/v1/types_records";
 import { matchPhaseOf, minuteText, shortStatus } from "@/product/matches/status";
-import { parlayOutcome, parlayTone, resultTone, type ParlayOutcome, type Tone } from "./model";
+import { parlayOutcome, RESULT_TERM, resultTone, type ParlayOutcome, type Tone } from "./model";
 import { fmtUnits } from "./units";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
-import type { TermKey } from "@/lib/glossary";
 
 /**
  * The seal of a result («Noche de partido», the system's sheet 4): a 28 px pill in Archivo. Won is the only filled one;
@@ -48,13 +47,6 @@ const RESULT_SEAL: Record<ResultStatus, { tone: string; icon: LucideIcon }> = {
 
 /** The results a reader may not know (plan UX, A3): the badge's word opens its definition. Never inside a link: every
  * result badge sits beside a card's link, not in it. */
-const RESULT_TERM: Partial<Record<ResultStatus, TermKey>> = {
-  PUSH: "push",
-  VOID: "void",
-  HALF_WIN: "halfWon",
-  HALF_LOSS: "halfLost",
-};
-
 export function ResultBadge({
   status,
   className,
@@ -78,36 +70,6 @@ export function ResultBadge({
       ) : (
         t(`records.status.${status}`)
       )}
-    </span>
-  );
-}
-
-/** Sheet L05: a parlay's seal carries the icon of its result, as a leg's does; one in play has none, its outline says it. */
-const PARLAY_ICON: Partial<Record<ParlayStatus, LucideIcon>> = {
-  BUILDING: Hourglass,
-  READY: Hourglass,
-  WON: Check,
-  PARTIAL_VOID: Check,
-  LOST: X,
-  VOID: Ban,
-};
-
-export function ParlayStatusBadge({
-  status,
-  className,
-}: {
-  status: ParlayStatus;
-  className?: string | undefined;
-}) {
-  const Icon = PARLAY_ICON[status];
-  return (
-    <span
-      data-testid="parlay-status"
-      data-status={status}
-      className={cn(BADGE, TONE[parlayTone(status)], className)}
-    >
-      {Icon ? <Icon aria-hidden className="h-3.5 w-3.5 shrink-0" /> : null}
-      {t(`records.parlayStatus.${status}`)}
     </span>
   );
 }
@@ -150,7 +112,7 @@ export function ParlayOutcomeBadge({
 
 /**
  * What a record's match is doing while its result is still pending: "En juego · 63' · 1-0",
- * "Suspendido", "Terminado · liquidando", "Aplazado"... (fbi.core.match_state). Nothing before
+ * "Suspendido", "Terminado · por confirmar", "Aplazado"... (fbi.core.match_state). Nothing before
  * kick-off, and nothing once the record is settled - the result badge says it then.
  */
 export function MatchStateBadge({
@@ -239,12 +201,9 @@ export function RecordState({
 /** "PrediGol Pick" or "Guardado por mí": whose choice a record is. */
 export function OriginLabel({
   origin,
-  kind = "pick",
   className,
 }: {
   origin: "predigol" | "mine";
-  /** A user's own record says what it is: «Tu selección» or «Tu parlay» (plan UX, A1). */
-  kind?: "pick" | "parlay";
   className?: string | undefined;
 }) {
   const Icon = origin === "predigol" ? BadgeCheck : Bookmark;
@@ -258,11 +217,7 @@ export function OriginLabel({
       )}
     >
       <Icon aria-hidden className="h-3 w-3" />
-      {origin === "predigol"
-        ? t("records.labels.predigolPick")
-        : kind === "parlay"
-          ? t("records.labels.mineParlay")
-          : t("records.labels.mine")}
+      {t(origin === "predigol" ? "records.labels.predigolPick" : "records.labels.mine")}
     </span>
   );
 }

@@ -220,16 +220,26 @@ export const live = {
     queryFn: () => v1.myPicks(),
     refetchInterval: 2 * MINUTE,
   },
+  /** «Por jugar» of Mis picks (UX-512): the reader's picks and parlays still to be decided, the most the API serves at once. */
+  myOpenPicks: {
+    queryKey: ["v1", "me", "picks", "open"],
+    queryFn: () => v1.myPicks({ status: "open", limit: 200 }),
+    refetchInterval: MINUTE,
+  },
+  myOpenParlays: {
+    queryKey: ["v1", "me", "parlays", "open"],
+    queryFn: () => v1.myParlays({ status: "open", limit: 100 }),
+    refetchInterval: MINUTE,
+  },
   /**
-   * The saved picks a page at a time (plan UX, A1: "Todo" was cut at 500 and called everything): `size` per page,
-   * the next page from `meta.next_cursor`. Mis picks lists with pages of 25 (parlays: 10); the recap reads every
-   * page, of 500 (parlays: 200, the most the API serves).
+   * The saved picks a page at a time (plan UX, A1: "Todo" was cut at 500 and called everything), under the filter of Mis picks when one
+   * is given (plan UX, B5) and only the settled ones for «Terminados»: `size` per page, the next page from `meta.next_cursor`. The charts
+   * read every page, of 500 (parlays: 200, the most the API serves).
    */
-  /** The reader's saved picks a page at a time, under the filter of Mis picks when one is given (plan UX, B5). */
-  myPicksPages: (size: number, filter?: MyPicksFilter) =>
+  myPicksPages: (size: number, filter?: MyPicksFilter, status?: "open" | "settled") =>
     infiniteQueryOptions({
-      queryKey: ["v1", "me", "picks", "pages", size, filterParams(filter)],
-      queryFn: ({ pageParam }) => v1.myPicks({ limit: size, cursor: pageParam, filter }),
+      queryKey: ["v1", "me", "picks", "pages", size, filterParams(filter), status ?? "all"],
+      queryFn: ({ pageParam }) => v1.myPicks({ limit: size, cursor: pageParam, filter, status }),
       initialPageParam: undefined as string | undefined,
       getNextPageParam: (last) => last.meta.next_cursor ?? undefined,
       refetchInterval: 2 * MINUTE,
@@ -240,10 +250,10 @@ export const live = {
     queryFn: () => v1.myPicksSummary(filter),
     refetchInterval: 2 * MINUTE,
   }),
-  myParlaysPages: (size: number) =>
+  myParlaysPages: (size: number, status?: "open" | "settled") =>
     infiniteQueryOptions({
-      queryKey: ["v1", "me", "parlays", "pages", size],
-      queryFn: ({ pageParam }) => v1.myParlays({ limit: size, cursor: pageParam }),
+      queryKey: ["v1", "me", "parlays", "pages", size, status ?? "all"],
+      queryFn: ({ pageParam }) => v1.myParlays({ limit: size, cursor: pageParam, status }),
       initialPageParam: undefined as string | undefined,
       getNextPageParam: (last) => last.meta.next_cursor ?? undefined,
       refetchInterval: 2 * MINUTE,

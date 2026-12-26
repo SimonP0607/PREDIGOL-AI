@@ -115,7 +115,7 @@ describe("Mi parlay with one selection", () => {
     expect(html).toContain("Guardar en Mis picks");
     expect(html).toContain("Con dos o más selecciones armas un parlay.");
     expect(button(html)).not.toContain('disabled=""');
-    expect(html).not.toContain("Un parlay necesita entre 2 y 10 selecciones.");
+    expect(html).not.toContain("Un parlay lleva de 2 a 10 selecciones.");
     expect(html).not.toContain('data-testid="slip-name"');
     expect(html).not.toContain('data-testid="slip-need-more"');
   });
@@ -128,8 +128,8 @@ describe("Mi parlay with one selection", () => {
       ],
     });
     expect(button(html)).toContain('disabled=""');
-    expect(html).toContain("Selección 1: el partido ya empezó.");
-    expect(html).not.toContain("Un parlay necesita entre 2 y 10 selecciones.");
+    expect(html).toContain("Selección 1: su partido ya empezó.");
+    expect(html).not.toContain("Un parlay lleva de 2 a 10 selecciones.");
   });
 
   test("two selections are a parlay again: its name and «Guardar parlay»", async () => {
@@ -142,7 +142,7 @@ describe("Mi parlay with one selection", () => {
   test("a catalogue market's price is not of Mis picks: one more selection is asked for, as before", async () => {
     const html = await draw(sheet, [leg(1, "corners.total" as SlipLeg["market_key"])]);
     expect(button(html)).toBe("");
-    expect(html).toContain("Agrega al menos 1 selección más");
+    expect(html).toContain("Con 1 selección más, ya es un parlay.");
   });
 
   test("the panel of a desk does the same", async () => {
@@ -155,16 +155,58 @@ describe("Mi parlay with one selection", () => {
   });
 });
 
-describe("whose estimate it is", () => {
-  test("PrediGol's when it has a figure for every selection", async () => {
-    const html = await draw(sheet, [leg(1), leg(2)]);
-    expect(html).toContain("Estimación de PrediGol, ajustada por la dependencia");
-    expect(html).not.toContain("Usa la del mercado");
+/** What the summary says, as a reader sees it. */
+const said = (html: string) =>
+  (/<section[^>]*data-testid="slip-summary"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/[\u00a0\u202f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+describe("what the figures of Mi parlay mean (UX-513)", () => {
+  test("how many of every hundred would be right, and what they leave in the long run", async () => {
+    const html = await draw(sheet, [leg(1), leg(2)], {
+      combined_odds: "4.10",
+      fair_probability: "0.22",
+      estimated_probability: "0.2146",
+      expected_value: "-0.12",
+      risk: "moderate",
+    });
+    expect(said(html)).toContain("Cuota total 4,10");
+    expect(said(html)).toContain("Que acierten todas 21,5 % según PrediGol 22,0 % según las casas");
+    expect(said(html)).toContain("De cada 100 parlays así acertarían unos 21.");
+    expect(said(html)).toContain("A la larga, por cada 100 apostados perderían 12.");
+    expect(said(html)).toContain("Las selecciones no dependen unas de otras.");
+    // the words of a statistics book stay out
+    expect(said(html)).not.toMatch(/valor esperado|VE\b|estimad|combinad|ρ/i);
+    expect(said(html)).not.toContain("usamos el de las casas");
   });
 
-  test("the market's where PrediGol has none: it says so", async () => {
+  test("under one of every hundred it is said in thousands; a gain, only if PrediGol's forecast is good", async () => {
+    const html = await draw(sheet, [leg(1), leg(2)], {
+      fair_probability: "0.0040",
+      estimated_probability: "0.0042",
+      expected_value: "0.05",
+      risk: "very_high",
+    });
+    expect(said(html)).toContain("De cada mil parlays así acertarían unos 4.");
+    expect(said(html)).toContain(
+      "A la larga, por cada 100 apostados ganarían 5, si nuestro pronóstico es bueno.",
+    );
+    expect(said(html)).toContain("Riesgo muy alto");
+  });
+
+  test("the bookmakers' where PrediGol has no forecast: it says so", async () => {
     const html = await draw(sheet, [leg(1), leg(2)], {}, null);
-    expect(html).toContain("Usa la del mercado donde falta la de PrediGol");
-    expect(html).not.toContain("Estimación de PrediGol, ajustada");
+    expect(said(html)).toContain("Donde PrediGol no tiene pronóstico, usamos el de las casas.");
+  });
+
+  test("which selections go together is named once, in the summary and not as an alert too", async () => {
+    const html = await draw(sheet, [leg(1), leg(2)], {
+      dependency: { level: "medium", reasons: ["measured_dependence"] },
+      warnings: [{ code: "same_competition_day", legs: [1, 2], significant: true }],
+    });
+    expect(said(html)).toContain("Las selecciones 1 y 2 son de la misma competición y día");
+    expect(html).not.toContain('data-testid="slip-issues"');
   });
 });

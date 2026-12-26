@@ -47,8 +47,6 @@
       "passes_other": "passes"
     }
   },
-  "houses_one": "At 1 bookmaker",
-  "houses_other": "At {count} bookmakers",
   "injury": {
     "word": {
       "injury": "Injury",

@@ -15,7 +15,7 @@ const status: OddsStatus = {
   tolerance_minutes: 20,
 };
 
-describe("«Estado de los precios»", () => {
+describe("«De dónde salen las cuotas»", () => {
   test("the figures on top are the sums of the horizons the API answered", () => {
     expect(totals(status)).toEqual({ fixtures: 34, priced: 24, late: 3 });
   });

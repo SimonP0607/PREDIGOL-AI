@@ -80,16 +80,14 @@ export function ParlayOfDayCompact({
       </ol>
       <div className="flex items-end justify-between gap-3 border-t border-border/70 pt-3">
         <div>
-          <div className="text-overline text-muted-foreground">{t("parlays.combinedOdds")}</div>
+          <div className="text-overline text-muted-foreground">{t("parlays.totalOdds")}</div>
           <div className="numeric font-display text-3xl font-extrabold text-gold">
             {formatOdds(parlay.combined_odds)}
           </div>
         </div>
         {p !== null ? (
           <div className="text-right">
-            <div className="text-caption text-muted-foreground">
-              {t("parlays.builder.result.pAll")}
-            </div>
+            <div className="text-caption text-muted-foreground">{t("records.parlay.pAllLow")}</div>
             <div className="numeric font-semibold">{localPct(p, 0)}</div>
           </div>
         ) : null}

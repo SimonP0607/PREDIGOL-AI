@@ -550,7 +550,7 @@ describe("the picker shows players and markets", () => {
     expect(html).toContain('data-kind="catalog"');
     expect(html).toContain('data-id="corners_over_under.FT.match"');
     expect(html).toContain('aria-label="Quitar Más/menos córners"');
-    expect(html).toContain("1.ª parte");
+    expect(html).toContain("1.er tiempo");
     expect(html).toContain("local");
     expect(html).not.toContain("corners_over_under</span>");
   });
@@ -572,7 +572,7 @@ describe("a catalogue market in the reader's words", () => {
     expect(catalogKeyName("corners_over_under.FT.match")).toBe("Más/menos córners");
     expect(catalogKeyName("yellow_cards_1x2.FT.home")).toContain("local");
     expect(catalogKeyName("yellow_cards_1x2.FT.away")).toContain("visitante");
-    expect(catalogKeyName("goals_btts.1H.match")).toContain("1.ª parte");
+    expect(catalogKeyName("goals_btts.1H.match")).toContain("1.er tiempo");
     const strange = catalogKeyName("bet_999.FT.match");
     expect(strange).not.toContain("bet_999");
   });
