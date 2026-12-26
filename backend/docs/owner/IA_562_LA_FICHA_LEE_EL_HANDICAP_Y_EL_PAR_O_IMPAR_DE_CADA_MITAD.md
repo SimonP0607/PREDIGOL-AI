@@ -54,7 +54,7 @@ Una fila de ejemplo, el Manchester City −0,5 al descanso: mejor cuota 2,40 (ci
 
 En el Newcastle – Manchester City quedan 30 de 482: córners de la 1.ª mitad (18) y tiros y tiros a puerta (12).
 
-- **Córners de cada mitad.** No salen de los córners del partido sin un reparto medido. Ese reparto ya está medido (26-dic, 8.136 partidos de 79 competiciones con los córners de las dos mitades): el 46,9 % de los córners de un partido cae en la 1.ª mitad, igual en todas las competiciones y estable semana a semana. Va en el siguiente PR, con su error por línea.
+- **Córners de cada mitad.** No salen de los córners del partido sin un reparto medido. Ese reparto ya está medido (47.033 partidos de 95 competiciones con los córners de las dos mitades, de 2024 a 2026): el 47,25 % de los córners de un partido cae en la 1.ª mitad, igual en todas las competiciones y estable semana a semana. Es IA-563, con su error por línea.
 - **Tiros y tiros a puerta.** Van el 3-ene, con su propio modelo y su propia medición.
 
 ## Dónde está

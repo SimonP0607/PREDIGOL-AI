@@ -3,6 +3,7 @@ and its class. Read-only.
 
     python -m scripts.ia_market_sheet show --fixture 7890
     python -m scripts.ia_market_sheet show --fixture 7890 --fixture 23951 --errors errors.json --json
+    python -m scripts.ia_market_sheet show --fixture 7890 --catalogue catalogue.json
 
 For each match: what our houses price now (best odds, houses, the probability the odds imply and the market's without the margin), PrediGol's
 figure for EVERY line - priced or not - with what it rests on, the odds PrediGol would set (``own``), the lowest odds with value once the
@@ -11,6 +12,11 @@ measured error is taken off (``min``) and the class of the owner's point 9.4 the
 ``--errors`` is a JSON list of measured errors for the figures that have no champion of their own - the model's own number of a goals line
 without a price, the families: ``{"origin": "family-v1", "unit": "CORNERS_OU", "line": 9.5, "error": 0.025, "n": 1694, "source": "..."}``
 (``line`` null: every line of the unit; ``origin`` ``family-v1:signed`` for a signed line). A figure without a measured error has no ``min``.
+
+``--catalogue`` is a measurement of the catalogue of markets taken now (``python -m scripts.ia_market_states report --json``), read
+in place of the one the product reads (``market_states.json``, which only changes in a reviewed commit): the sheet then gives each market
+the state it has TODAY - a bet the provider's prices are read from since the last snapshot, a market that got its champion - without
+touching what a reader sees. Every market is judged again under this code, as the product's own snapshot is.
 
 The connection is READ ONLY with a 95-second statement timeout; nothing is asked of a provider or a model and nothing is written. Exit 0 with
 a report, 2 when it cannot run.
@@ -30,7 +36,7 @@ from typing import Any, Final
 import psycopg
 
 from fbi.api.problem import ApiError
-from fbi.api.services import market_sheet
+from fbi.api.services import market_sheet, market_status
 from fbi.forecasting.single_figure import line_of
 
 OK, CANNOT = 0, 2
@@ -43,6 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("command", choices=("show",))
     ap.add_argument("--fixture", type=int, action="append", required=True, help="a match (repeat for several)")
     ap.add_argument("--errors", help="a JSON file of measured errors (see above)")
+    ap.add_argument("--catalogue", help="a measurement of the catalogue of markets to read in place of the product's (see above)")
     ap.add_argument("--json", action="store_true", dest="as_json", help="print the sheets as JSON")
     ap.add_argument("--dsn", help="the database (default: the worker's own)")
     return ap
@@ -61,6 +68,17 @@ def read_errors(path: str | None) -> market_sheet.Errors:
         entries[(str(item["origin"]), str(item["unit"]), line)] = market_sheet.Measured(
             error, None if item.get("n") is None else int(item["n"]), str(item.get("source") or path))
     return market_sheet.Errors(entries)
+
+
+def read_catalogue(path: str | None) -> market_status.MarketCatalogue | None:
+    """The catalogue of a measurement file, every market judged again under this code; None (the product's own) without one. A file
+    of another version of the rules is refused: its states would not mean what this code's do."""
+    if not path:
+        return None
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if data.get("catalog_version") != market_status.CATALOG_VERSION:
+        raise ValueError(f"the catalogue of {path} is {data.get('catalog_version')!r}, not {market_status.CATALOG_VERSION}")
+    return market_status.parse_snapshot(data)
 
 
 def _num(x: Any, width: int, digits: int = 1) -> str:
@@ -91,6 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         errors = read_errors(args.errors)
+        catalogue = read_catalogue(args.catalogue)
         if args.dsn:
             dsn = args.dsn
         else:
@@ -98,7 +117,8 @@ def main(argv: list[str] | None = None) -> int:
             dsn = settings.database.psycopg_url
         at = datetime.now(UTC)
         with psycopg.connect(dsn, options=READ_ONLY) as conn:
-            sheets = [market_sheet.as_json(market_sheet.build(conn, fid, at=at, errors=errors)) for fid in args.fixture]
+            sheets = [market_sheet.as_json(market_sheet.build(conn, fid, at=at, errors=errors, catalogue=catalogue))
+                      for fid in args.fixture]
     except (psycopg.Error, ValueError, OSError, KeyError, ApiError) as exc:
         sys.stderr.write(f"cannot run: {type(exc).__name__}: {exc}\n")
         return CANNOT
