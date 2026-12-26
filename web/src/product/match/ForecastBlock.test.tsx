@@ -520,7 +520,7 @@ describe("what the families forecast, in the preview's block of their own", () =
       (m) => m[1],
     );
     expect(groups).toEqual(["GOALS_HALF", "CORNERS", "CARDS", "YELLOW"]);
-    for (const name of ["Goles por mitad", "Córners", "Tarjetas", "Amarillas"]) {
+    for (const name of ["Goles por tiempo", "Córners", "Tarjetas", "Amarillas"]) {
       expect(block).toContain(name);
     }
     expect(block).toContain("Mercados: 2");
@@ -560,16 +560,16 @@ describe("what the families forecast, in the preview's block of their own", () =
     expect(htft).toContain("Descanso/final");
     expect(htft).toMatch(/Nashville SC \/ Nashville SC\s31\s%/);
     expect(htft).toMatch(/Nashville SC \/ Inter Miami\s2,1\s%/);
-    expect(marketHtml(out, "OU_1H")).toContain("Goles · más/menos · 1.ª parte");
+    expect(marketHtml(out, "OU_1H")).toContain("Goles · más/menos · 1.er tiempo");
     expect(marketHtml(out, "YELLOW_OU")).toContain("Amarillas · más/menos");
   });
 
   test("each market says the rule that grades a bet on it", () => {
     expect(marketHtml(out, "CORNERS_OU")).toContain("Se liquida con: Córners del partido");
     expect(marketHtml(out, "OU_1H")).toContain(
-      "Se liquida con: Goles de la 1.ª parte: el marcador al descanso.",
+      "Se liquida con: Goles del 1.er tiempo: el marcador al descanso.",
     );
-    expect(marketHtml(out, "HTFT")).toContain("Se liquida con: Las dos mitades");
+    expect(marketHtml(out, "HTFT")).toContain("Se liquida con: Los dos tiempos");
     expect(marketHtml(out, "CARDS_OU")).toContain("Cada tarjeta mostrada cuenta uno");
     expect(marketHtml(out, "YELLOW_OU")).toContain("Solo tarjetas amarillas");
   });
@@ -637,7 +637,7 @@ describe("what the families forecast, in the preview's block of their own", () =
       "family-group",
       "Familias de este partido",
       "Se liquida con",
-      "Goles por mitad",
+      "Goles por tiempo",
       "Córners",
     ]) {
       expect(seen).not.toContain(word);
@@ -844,7 +844,7 @@ describe("the data the Resumen says it does not have", () => {
 
 // ── UX-334: a reader's corners, cards and halves (IA-479, FBI_FAMILY_READERS) ──
 
-describe("UX-334: «Córners, tarjetas y mitades» for a reader", () => {
+describe("UX-334: «Córners, tarjetas y tiempos» for a reader", () => {
   const cal = (
     family: string,
     key: string,
@@ -964,16 +964,16 @@ describe("UX-334: «Córners, tarjetas y mitades» for a reader", () => {
     expect(at).toBeGreaterThan(out.lastIndexOf('data-testid="forecast-market"'));
     const block = out.slice(at);
     expect(block).not.toMatch(/<details[^>]*\bopen\b/);
-    expect(block).toContain("Córners, tarjetas y mitades");
+    expect(block).toContain("Córners, tarjetas y tiempos");
     expect(block).toContain("7 pronósticos más");
     expect(block).toContain("Córners totales");
     expect(block).toContain("Córners de Nashville SC");
     expect(block).toContain("Amarillas de Inter Miami");
     expect(block).toContain("Quién tiene más córners");
     expect(block).toContain("Nashville SC 52\u00a0%");
-    expect(block).toContain("Mitad con más goles");
-    expect(block).toContain("1.ª parte 32\u00a0%");
-    expect(block).toContain("2.ª parte 42\u00a0%");
+    expect(block).toContain("Tiempo con más goles");
+    expect(block).toContain("1.er tiempo 32\u00a0%");
+    expect(block).toContain("2.º tiempo 42\u00a0%");
     expect(block).toContain("Más de");
     expect(block).toContain("Menos de");
     expect(block).toContain("Corregida");

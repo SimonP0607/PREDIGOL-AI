@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from "react";
 import { Ban, Check, ChevronRight, Undo2, X, type LucideIcon } from "lucide-react";
-import { TeamLogo } from "@/components/football/Logos";
+import { TeamInline } from "@/components/football/TeamInline";
 import type { MatchRef, ResultStatus } from "@/lib/api/v1/types_records";
 import { t } from "@/lib/i18n";
 import { formatDate, formatTime, relativeDay } from "@/lib/time";
@@ -73,25 +73,6 @@ export function ResultMark({
 /** A match that did not go as planned: said with its word, whatever became of the pick. */
 const ODD = new Set(["postponed", "cancelled", "abandoned", "not_played", "suspended"]);
 
-/** A side with its crest before the first word of its name: the two never part at the end of a line. */
-function Side({ team }: { team: MatchRef["home"] }) {
-  const [first = "", ...rest] = team.name.split(" ");
-  return (
-    <>
-      <span className="whitespace-nowrap">
-        <TeamLogo
-          src={team.logo_url}
-          name={team.name}
-          size={15}
-          className="mr-1 inline-flex align-[-0.1875rem]"
-        />
-        {first}
-      </span>
-      {rest.length > 0 ? ` ${rest.join(" ")}` : ""}
-    </>
-  );
-}
-
 /** The two sides, with the score once there is one; why it was not played, when the pick is already decided without it. */
 export function MatchSides({ match: m, status }: { match: MatchRef; status: ResultStatus }) {
   const phase = phaseNow(m);
@@ -100,7 +81,7 @@ export function MatchSides({ match: m, status }: { match: MatchRef; status: Resu
   const known = home !== null && home !== undefined && away !== null && away !== undefined;
   return (
     <>
-      <Side team={m.home} />{" "}
+      <TeamInline team={m.home} />{" "}
       {known ? (
         <b className="numeric whitespace-nowrap text-foreground">
           {home}–{away}
@@ -108,7 +89,7 @@ export function MatchSides({ match: m, status }: { match: MatchRef; status: Resu
       ) : (
         "–"
       )}{" "}
-      <Side team={m.away} />
+      <TeamInline team={m.away} />
       {status !== "PENDING" && ODD.has(phase) ? (
         <span className="whitespace-nowrap text-warning">
           {"\u00a0· "}

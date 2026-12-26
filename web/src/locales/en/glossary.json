@@ -98,7 +98,7 @@
     "bestOdds": {
       "name": "Best odds",
       "short": "The highest odds PrediGol has read for an option among the bookmakers it follows, with the bookmaker offering them and when they were read.",
-      "long": "Odds move: that is why each one carries the time it was read. A price from a single bookmaker far above the rest is marked as an outlier, since it is usually stale or a mistake."
+      "long": "Odds change all the time: the time they were read is over the list. When one bookmaker pays far above the rest we say so: it is usually an old price or a mistake."
     },
     "margin": {
       "name": "Margin",

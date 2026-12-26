@@ -1,5 +1,9 @@
 {
   "items": {
+    "oddsClear": {
+      "title": "Odds, easier to compare",
+      "body": "Every match in one list, with the big leagues and yours at the top. Choose what to see: who wins, the goals or any other market. Tap a match to compare what each bookmaker pays, and a price to take it to your parlay."
+    },
     "parlaysClear": {
       "title": "Parlays, clearer",
       "body": "Build your own by tapping the odds you like: My parlay tells you in words how many of every 100 like it would be right. And PrediGol builds you one when there is something to build it with."

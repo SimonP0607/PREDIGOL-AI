@@ -1,5 +1,9 @@
 {
   "items": {
+    "oddsClear": {
+      "title": "Cuotas, más fáciles de comparar",
+      "body": "Todos los partidos en una sola lista, con las ligas grandes y las tuyas arriba. Elige qué ver: quién gana, los goles o cualquier otro mercado. Toca un partido para comparar lo que paga cada casa, y una cuota para llevarla a tu parlay."
+    },
     "parlaysClear": {
       "title": "Parlays, más claros",
       "body": "Arma el tuyo tocando las cuotas que te gusten: Mi parlay te dice en palabras cuántos de cada 100 como ese acertarían. Y PrediGol te arma uno cuando hay con qué."
@@ -98,7 +102,7 @@
     },
     "matchStats": {
       "title": "Estadísticas que cuentan el partido",
-      "body": "Cuántos tiros fueron a puerta y cuántos acabaron en gol, el partido por mitades y quién iba por delante durante los 90 minutos."
+      "body": "Cuántos tiros fueron a puerta y cuántos acabaron en gol, el partido por tiempos y quién iba por delante durante los 90 minutos."
     },
     "competitionPages": {
       "title": "Una página para cada competición",

@@ -40,6 +40,7 @@ export function EvidenceChart({
   subtitle,
   evidence,
   reading,
+  readingBeside = false,
   review,
   method,
   terms,
@@ -56,6 +57,8 @@ export function EvidenceChart({
   evidence: EvidenceLevel;
   /** The figures the sentence says, as the contract gives them. */
   reading: Reading;
+  /** Each drawing has its own words beside it (UX-514): the whole sentence would say them twice, and is for who cannot see them. */
+  readingBeside?: boolean;
   /** The hand review of the 14 checks; an incomplete one fails the piece's test (`reviewProblems`). */
   review: ChartReview;
   method?: string | undefined;
@@ -111,7 +114,11 @@ export function EvidenceChart({
         {/* one match's figures say themselves (UX-505): «lo que pasó en este partido» is for who cannot see them */}
         <p
           id={id}
-          className={reading.kind === "match" ? "sr-only" : "text-small text-foreground-soft"}
+          className={
+            reading.kind === "match" || readingBeside
+              ? "sr-only"
+              : "text-small text-foreground-soft"
+          }
         >
           {whole(sentence)}
         </p>

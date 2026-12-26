@@ -6,8 +6,14 @@
  * Nothing of it depends on what is in play or on what the reader folds: during the day no competition opens, closes or changes of
  * column by itself.
  */
-import type { CompetitionGroup, MatchItem } from "./model";
 import { isMain } from "./order";
+
+/** A competition of a day with its rows: the matches of Partidos, the prices of Cuotas (UX-514). */
+export interface DayGroup<T = unknown> {
+  id: number;
+  competition: Parameters<typeof isMain>[0];
+  items: readonly T[];
+}
 
 /** A day with this many matches or fewer is read whole: everything open. */
 export const SMALL_DAY = 20;
@@ -18,7 +24,7 @@ const MAIN_LIMIT = 10;
 const OTHER_LIMIT = 6;
 
 /** The limit of a competition that opened by itself; a league the reader follows has none (`DayList`). */
-export function limitOf(group: CompetitionGroup): number {
+export function limitOf(group: Pick<DayGroup, "competition">): number {
   return isMain(group.competition) ? MAIN_LIMIT : OTHER_LIMIT;
 }
 
@@ -26,30 +32,30 @@ export function limitOf(group: CompetitionGroup): number {
  * The matches an open competition shows before «Ver los N partidos»: the first ones by kick-off, and any of the reader's own (`keep`)
  * wherever it is. One match beyond the limit is not worth a button.
  */
-export function firstOf(
-  group: CompetitionGroup,
+export function firstOf<T>(
+  group: Pick<DayGroup<T>, "items">,
   limit: number | undefined,
-  keep: (item: MatchItem) => boolean = () => false,
-): MatchItem[] {
+  keep: (item: T) => boolean = () => false,
+): readonly T[] {
   if (limit === undefined || group.items.length <= limit + 1) return group.items;
   return group.items.filter((it, i) => i < limit || keep(it));
 }
 
 /** How many they are, more or less: the reader's own beyond the limit are not counted. */
-export function shownOf(group: CompetitionGroup, limit: number | undefined): number {
+export function shownOf(group: Pick<DayGroup, "items">, limit: number | undefined): number {
   return firstOf(group, limit).length;
 }
 
 /** The competitions that open by themselves: the big ones and the reader's own (`own`), then the next ones until there is enough to read. */
-export function openByDefault(
-  groups: readonly CompetitionGroup[],
-  own: (group: CompetitionGroup) => boolean,
+export function openByDefault<G extends DayGroup>(
+  groups: readonly G[],
+  own: (group: G) => boolean,
 ): ReadonlySet<number> {
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   if (total <= SMALL_DAY) return new Set(groups.map((g) => g.id));
   const open = new Set<number>();
   let seen = 0;
-  const add = (g: CompetitionGroup) => {
+  const add = (g: G) => {
     open.add(g.id);
     seen += shownOf(g, limitOf(g));
   };
@@ -69,9 +75,9 @@ const ROW = 66;
  * Where the second column begins: the list goes down the first one and goes on in the second, each about half of it. Counted with the
  * matches of each competition alone, so it stays where it is while they are played and while the reader opens and closes others.
  */
-export function secondColumn(
-  groups: readonly CompetitionGroup[],
-  isOpen: (group: CompetitionGroup) => boolean,
+export function secondColumn<G extends DayGroup>(
+  groups: readonly G[],
+  isOpen: (group: G) => boolean,
   limited: boolean,
 ): number {
   const heights = groups.map((g) =>

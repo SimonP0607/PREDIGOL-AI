@@ -527,9 +527,9 @@
       },
       "odds": {
         "title": "Cuotas",
-        "what": "La mejor cuota de cada selección entre las casas que PrediGol sigue, comparada con su cuota justa: la que pagaría si las casas no cobraran margen.",
-        "read": "Si la mejor cuota está por encima de la justa, paga más que el mercado en conjunto. Las cuotas cambian, por eso cada una lleva la hora a la que se leyó, y una muy por encima de las demás suele ser el precio desactualizado o erróneo de una sola casa.",
-        "example": "Si la probabilidad del mercado, sin margen, es del 50 %, la cuota justa es 2,00. Una mejor cuota de 2,10 paga un 5 % más que la justa."
+        "what": "La mejor cuota de cada partido y la casa que la paga: quién gana, los goles, si ambos marcan y muchos mercados más.",
+        "read": "Toca una cuota y entra en tu parlay. Toca el nombre de un partido para ver todas sus cuotas, comparar las casas y saber si subieron o bajaron. Las cuotas cambian a cada momento: confirma la tuya en tu casa antes de apostar.",
+        "example": "Si una casa paga 2,10 por un resultado y las demás 2,00, aquí ves el 2,10 y el nombre de esa casa."
       },
       "myPicks": {
         "title": "Mis picks",

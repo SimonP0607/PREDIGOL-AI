@@ -1,19 +1,503 @@
 {
-  "back": "Cuotas",
-  "compare": "Comparar casas",
-  "movement": "Movimiento",
-  "views": "Vista",
-  "markets": "Mercado",
-  "openMatch": "Ver el partido",
-  "bestTitle": "Si tomas lo mejor de cada casa",
-  "bestLabel": "Margen combinado",
-  "bestVs": "Frente a {from} – {to} si te quedas en una sola casa.",
-  "bestHint": "Cuanto menor es el margen, más cerca está el precio de la probabilidad real. Comparar casas es la forma más simple de pagar menos.",
-  "noMarket": "Este partido no tiene cuotas de este mercado en este momento.",
-  "openPage": "Comparar casas y movimiento",
+  "subtitle": "La mejor cuota entre {count} casas",
+  "subtitleNone": "La mejor cuota de cada partido",
+  "tap": "Toca una cuota para llevarla a tu parlay",
+  "read": "Leídas {when}",
+  "refresh": "Las cuotas se actualizan solas.",
+  "match": "Partido",
+  "openMatch": "Ver todas sus cuotas",
+  "seeMatch": "Ver el partido",
+  "seeAll": "Ver las {count}",
+  "seeFewer": "Ver menos",
+  "more": "Ver más partidos",
+  "noPrice": "Sin cuota",
+  "noMarket": "Todavía sin cuotas",
+  "lookupOnly": "Es solo para consultar: no entra en tu parlay.",
+  "day": {
+    "label": "Día",
+    "today": "Hoy",
+    "tomorrow": "Mañana",
+    "day_after": "Pasado mañana",
+    "count_one": ", {count} partido",
+    "count_other": ", {count} partidos",
+    "next": "Ver {day} ({count})"
+  },
   "market": {
-    "result": "1X2",
-    "goals": "Goles 2,5",
+    "label": "Qué cuotas ver",
+    "main": "Los principales",
+    "result": "Quién gana",
+    "goals": "Goles",
+    "btts": "Ambos marcan",
+    "total": "Más o menos goles",
+    "more": "Más mercados",
+    "moreShort": "Más"
+  },
+  "picker": {
+    "body": "Elige cuál quieres ver en todos los partidos.",
+    "search": "Buscar un mercado",
+    "placeholder": "Córners, hándicap, goleador…",
+    "none": "Ningún mercado con ese nombre.",
+    "empty": "Todavía no hay cuotas para {day}.",
+    "chosen": "Mercado: {market}."
+  },
+  "line": {
+    "label": "Cifra",
+    "own": "La de cada partido",
+    "more": "Más cifras",
+    "fewer": "Menos cifras"
+  },
+  "note": {
+    "late": "Cuotas de {age}: no entran en tu parlay.",
+    "outlier": "{odds} de {bookmaker} está muy por encima de las demás: puede ser un error, y no entra en tu parlay.",
+    "quarter": "Con ,25 o ,75 no entra en un parlay: podría acertar solo la mitad.",
+    "refused": "Tu parlay no admite esta cuota."
+  },
+  "above": {
+    "open_one": "{count} cuota paga más de lo justo",
+    "open_other": "{count} cuotas pagan más de lo justo",
+    "title": "Pagan más de lo justo",
+    "body": "La cuota justa es la que quedaría si las casas no se quedaran con nada. Estas pagan más que eso: alguna casa se salió de lo que ofrecen las demás. Compara casas; no es un pick ni dice qué va a pasar.",
+    "figure": "La justa sería {fair} · paga {pct} más"
+  },
+  "empty": {
+    "dayTitle": "Todavía no hay cuotas para {day}",
+    "dayBody": "Aparecen en cuanto las casas las publican.",
+    "marketTitle": "{day} ninguna casa ofrece este mercado",
+    "marketBody": "Prueba con otro día o con otro mercado.",
+    "toMain": "Ver los principales",
+    "toOwnLine": "Ver la cifra de cada partido",
+    "filteredTitle": "Ningún partido coincide",
+    "filteredBody": "Prueba con otro nombre o quita los filtros.",
+    "market": "No es un equipo ni una liga. ¿Buscas este mercado?"
+  },
+  "filters": {
+    "search": "Equipo o liga",
+    "example": "Millonarios, Premier League…",
+    "order": "Ordenar los partidos",
+    "byLeague": "Por liga",
+    "byTime": "Por hora",
+    "bookmaker": "Donde más paga",
+    "anyBookmaker": "Cualquier casa",
+    "range": "Cuota",
+    "from": "Desde",
+    "to": "Hasta",
+    "mine": "Solo mis equipos y ligas",
+    "show_one": "Ver {count} partido",
+    "show_other": "Ver {count} partidos"
+  },
+  "tabs": {
+    "label": "Qué ver del partido",
+    "odds": "Cuotas",
+    "moves": "Subidas y bajadas"
+  },
+  "sheet": {
+    "title": "Cuotas de {home} – {away}",
+    "noBook": "Este partido no tiene cuotas ahora.",
+    "search": "Buscar un mercado o un jugador",
+    "markets_one": "{count} mercado",
+    "markets_other": "{count} mercados",
+    "tapHelp": "Toca una cuota para llevarla a tu parlay. Las de borde punteado son solo para consultar."
+  },
+  "compare": {
+    "open": "Comparar las {count} casas",
+    "region": "Lo que paga cada casa: {market}",
+    "best": "(la más alta)",
+    "margin": "Margen",
+    "fair": "Cuota justa",
+    "marginHelp": "Margen: de cada 100 que se apuestan, lo que se queda la casa.",
+    "fairHelp": "Cuota justa: la que quedaría si no se quedara con nada.",
+    "bestOfEach": "Tomando la más alta de cada opción, el margen baja a {combined}; en una sola casa va de {from} a {to}."
+  },
+  "moves": {
+    "market": "Mercado",
+    "up": "Subió desde {odds} ({change})",
+    "down": "Bajó desde {odds} ({change})",
+    "flat": "Sin cambios desde {odds}",
+    "none": "De este mercado no guardamos cómo se ha movido.",
+    "empty": "Todavía no hay suficientes lecturas para ver si subió o bajó.",
+    "time": "Hora",
+    "help": "Si una cuota baja, las casas ven más probable ese resultado. Es información, no una razón para apostar más.",
+    "single": "Solo la hemos leído una vez."
+  },
+  "sources": {
+    "subtitle": "Comparamos lo que pagan estas casas de apuestas y te mostramos la cuota más alta.",
+    "upToDate": "Cuotas al día",
+    "someLate": "Algunas cuotas llevan retraso",
+    "none": "Todavía no hay cuotas",
+    "lastRead": "Las leímos por última vez {when}, a las {exact}.",
+    "neverRead": "Todavía no hemos leído las cuotas de los próximos tres días.",
+    "priced": "{n} de los {total} partidos de los próximos tres días tienen cuotas.",
+    "late_one": "{count} partido lleva retraso.",
+    "late_other": "{count} partidos llevan retraso.",
+    "books": "Las casas que comparamos",
+    "matches_one": "en {count} partido",
+    "matches_other": "en {count} partidos",
+    "bookLate_one": "{count} con retraso",
+    "bookLate_other": "{count} con retraso",
+    "know": "Antes de apostar",
+    "clock": "Un reloj junto a un partido dice que sus cuotas llevan rato sin actualizarse: no entran en los picks ni en tu parlay.",
+    "change": "Las cuotas cambian a cada momento. Confirma la cuota en tu casa antes de apostar.",
+    "own": "PrediGol no es una casa de apuestas ni recibe apuestas: solo compara lo que pagan las casas.",
+    "without_one": "{count} partido de las próximas 24 horas sigue sin cuotas",
+    "without_other": "{count} partidos de las próximas 24 horas siguen sin cuotas",
+    "withoutMore_one": "y {count} más",
+    "withoutMore_other": "y {count} más",
+    "closed": "Esta página todavía no está disponible."
+  },
+  "update": {
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "paused": "La actualización está en pausa.",
+    "resumed": "Las cuotas se vuelven a actualizar."
+  },
+  "price": {
+    "best": "Mejor cuota",
+    "bookmaker": "Casa",
+    "sr_one": "{selection}: {odds} en {bookmaker}, la única casa que la ofrece.",
+    "sr_other": "{selection}: {odds} en {bookmaker}, la más alta entre {count} casas.",
+    "srFair": "La justa sería {fair}.",
+    "overFair": "Paga {pct} más que la justa",
+    "underFair": "Paga {pct} menos que la justa",
+    "evenWithFair": "Paga lo mismo que la justa",
+    "moved": {
+      "up": "Subió en la última actualización",
+      "down": "Bajó en la última actualización"
+    }
+  },
+  "slip": {
+    "legAt": "{label} a {odds}",
+    "count_one": "Mi parlay: {count} selección.",
+    "count_other": "Mi parlay: {count} selecciones.",
+    "added": "Agregada: {leg}.",
+    "replaced": "Agregada: {leg}, en lugar de la otra selección de ese partido.",
+    "removed": "Quitada: {leg}."
+  },
+  "tab": {
+    "main": "Los más buscados",
+    "goals": "Goles",
+    "halves": "Primer y segundo tiempo",
+    "handicaps": "Hándicaps",
+    "corners": "Córners",
+    "cards": "Tarjetas",
+    "players": "Jugadores",
+    "more": "Otros"
+  },
+  "family": {
+    "result": "Resultado",
+    "goals": "Goles",
+    "goals_half": "Primer y segundo tiempo",
+    "corners": "Córners",
+    "cards": "Tarjetas",
+    "shots": "Tiros",
+    "players": "Jugadores",
+    "saves": "Porteros",
+    "offsides": "Fueras de juego",
+    "tackles": "Entradas",
+    "fouls": "Faltas",
+    "special": "Especiales",
+    "timing": "Quién llega primero y por minutos",
+    "advance": "Clasificación",
+    "other": "Otros"
+  },
+  "subject": {
+    "home": "Local",
+    "away": "Visitante"
+  },
+  "interval": "minutos {from} a {to}",
+  "period": {
+    "label": "Qué parte del partido",
+    "FT": "Todo el partido",
+    "1H": "1.er tiempo",
+    "2H": "2.º tiempo",
+    "INTERVAL": "Por minutos"
+  },
+  "sel": {
+    "home": "Local",
+    "away": "Visitante",
+    "draw": "Empate",
+    "over": "Más de",
+    "under": "Menos de",
+    "exactly": "Exactamente",
+    "yes": "Sí",
+    "no": "No",
+    "odd": "Impar",
+    "even": "Par",
+    "noGoal": "Sin goles",
+    "firstHalf": "1.er tiempo",
+    "secondHalf": "2.º tiempo",
+    "scoreDraw": "Empate con goles",
+    "shot": "De jugada",
+    "header": "De cabeza",
+    "penalty": "De penalti",
+    "freeKick": "De falta",
+    "ownGoal": "En propia puerta",
+    "noGoalscorer": "Sin goleador",
+    "noCard": "Ninguno",
+    "tie": "Igual",
+    "short1X": "Local o empate",
+    "short12": "Local o visitante",
+    "shortX2": "Empate o visitante",
+    "dc1X": "{home} o empate",
+    "dc12": "{home} o {away}",
+    "dcX2": "Empate o {away}",
+    "byGoals": "{team} por {n}",
+    "drawAt": "Empate ({line})",
+    "raceFirst": "{team} llega antes a {n}",
+    "raceNone": "Nadie llega a {n}",
+    "atLeast": "{name}: {n} o más",
+    "more": "Más",
+    "fewer": "Menos"
+  },
+  "nameUnknown": "Otro mercado",
+  "name": {
+    "result": {
+      "draw_no_bet": "Empate no válido",
+      "european_handicap": "Hándicap europeo"
+    },
+    "advance": {
+      "to_qualify": "Pasa de ronda"
+    },
+    "goals": {
+      "correct_score": "Marcador exacto",
+      "odd_even": "Goles: par o impar",
+      "result_btts": "Quién gana y ambos marcan",
+      "result_total": "Quién gana y cuántos goles",
+      "clean_sheet": "Portería a cero",
+      "win_to_nil": "Gana sin recibir goles",
+      "exact_total": "Número exacto de goles",
+      "team_scores": "Marca gol",
+      "winning_margin": "Por cuántos goles gana",
+      "total_btts": "Cuántos goles y ambos marcan",
+      "goal_line": "Línea de goles",
+      "score_draw": "Empate con goles",
+      "total_bands": "Goles por tramos",
+      "first_team_to_score": "Primero en marcar",
+      "last_team_to_score": "Último en marcar"
+    },
+    "halves": {
+      "ht_ft": "Descanso y final",
+      "highest_scoring": "Tiempo con más goles",
+      "win_both": "Gana los dos tiempos",
+      "win_either": "Gana al menos un tiempo",
+      "score_both": "Marca en los dos tiempos",
+      "btts_both": "Ambos marcan en los dos tiempos",
+      "goal_both": "Gol en los dos tiempos"
+    },
+    "corners": {
+      "total": "Córners: más o menos",
+      "1x2": "Quién tiene más córners",
+      "asian_handicap": "Córners: hándicap asiático",
+      "total_3way": "Córners: más, menos o exactos",
+      "european_handicap": "Córners: hándicap europeo",
+      "total_bands": "Córners por tramos",
+      "odd_even": "Córners: par o impar",
+      "double_chance": "Córners: doble oportunidad",
+      "multicorners": "Multicórners",
+      "race": "Carrera de córners"
+    },
+    "cards": {
+      "total": "Tarjetas: más o menos",
+      "asian_handicap": "Tarjetas: hándicap asiático",
+      "european_handicap": "Tarjetas: hándicap europeo",
+      "first_card": "Primera tarjeta"
+    },
+    "shots": {
+      "on_target": "Tiros a puerta: más o menos",
+      "total": "Tiros: más o menos",
+      "on_target_1x2": "Quién tira más a puerta",
+      "1x2": "Quién tira más"
+    },
+    "offsides": {
+      "total": "Fueras de juego: más o menos"
+    },
+    "tackles": {
+      "total": "Entradas: más o menos"
+    },
+    "keeper": {
+      "saves": "Paradas del portero"
+    },
+    "player": {
+      "anytime_scorer": "Marca un gol",
+      "first_scorer": "Primer goleador",
+      "last_scorer": "Último goleador",
+      "score_or_assist": "Marca o asiste",
+      "shots": "Tiros del jugador",
+      "fouls": "Faltas del jugador",
+      "shots_on_target": "Tiros a puerta del jugador",
+      "header_goal": "Gol de cabeza",
+      "outside_box_goal": "Gol desde fuera del área"
+    },
+    "special": {
+      "own_goal": "Gol en propia puerta",
+      "first_goal_method": "Cómo llega el primer gol",
+      "penalty_scored": "Marca un penalti",
+      "penalty_missed": "Falla un penalti",
+      "win_from_behind": "Gana remontando",
+      "decided_by_penalties": "Se decide en los penaltis",
+      "decided_in_extra_time": "Se decide en la prórroga",
+      "method_of_victory": "Cómo gana"
+    }
+  },
+  "about": {
+    "result": {
+      "1x2": "Gana el local, empatan o gana el visitante.",
+      "draw_no_bet": "Eliges quién gana. Si empatan, te devuelven lo apostado.",
+      "asian_handicap": "A un equipo se le suman o se le restan goles antes de contar el resultado.",
+      "european_handicap": "Como el asiático, pero también se puede elegir el empate.",
+      "double_chance": "Dos de los tres resultados en una sola selección."
+    },
+    "advance": {
+      "to_qualify": "Quién sigue en la copa, aunque se decida en los penaltis."
+    },
+    "goals": {
+      "total": "Si habrá más o menos goles que la cifra que elijas.",
+      "btts": "Si los dos equipos marcan al menos un gol.",
+      "correct_score": "El resultado exacto del partido.",
+      "odd_even": "Si la suma de goles es par o impar. Sin goles cuenta como par.",
+      "result_btts": "Quién gana y, además, si los dos marcan.",
+      "result_total": "Quién gana y, además, si hay más o menos goles que la cifra.",
+      "clean_sheet": "Si termina sin recibir goles.",
+      "win_to_nil": "Si gana y no recibe goles.",
+      "exact_total": "Cuántos goles habrá, ni uno más ni uno menos.",
+      "team_scores": "Si marca al menos un gol.",
+      "winning_margin": "Quién gana y con cuántos goles de diferencia.",
+      "total_btts": "Más o menos goles que la cifra y, además, si los dos marcan.",
+      "goal_line": "Más o menos goles; con algunas cifras pueden devolverte todo o la mitad.",
+      "score_draw": "Si empatan, pero no 0–0.",
+      "total_bands": "En qué tramo cae el total de goles: de 0 a 1, de 2 a 3…",
+      "first_team_to_score": "Qué equipo hace el primer gol.",
+      "last_team_to_score": "Qué equipo hace el último gol."
+    },
+    "halves": {
+      "ht_ft": "Cómo van al descanso y cómo termina el partido.",
+      "highest_scoring": "En cuál de los dos tiempos hay más goles.",
+      "win_both": "Si un equipo gana el primer tiempo y también el segundo.",
+      "win_either": "Si un equipo gana el primer tiempo, el segundo o los dos.",
+      "score_both": "Si un equipo marca en el primer tiempo y también en el segundo.",
+      "btts_both": "Si los dos equipos marcan en cada uno de los tiempos.",
+      "goal_both": "Si hay al menos un gol en cada tiempo."
+    },
+    "corners": {
+      "total": "Si habrá más o menos córners que la cifra que elijas.",
+      "1x2": "Qué equipo lanza más córners, o si quedan iguales.",
+      "asian_handicap": "A un equipo se le suman o se le restan córners antes de contar.",
+      "total_3way": "Más, menos o exactamente esa cantidad de córners.",
+      "european_handicap": "Como el asiático, pero también se puede elegir el empate.",
+      "total_bands": "En qué tramo cae el total de córners.",
+      "odd_even": "Si la suma de córners es par o impar.",
+      "double_chance": "Quién lanza más córners, con dos de las tres opciones a la vez.",
+      "multicorners": "Los córners del primer tiempo multiplicados por los del segundo.",
+      "race": "Qué equipo llega primero a esa cantidad de córners."
+    },
+    "cards": {
+      "total": "Si habrá más o menos tarjetas que la cifra que elijas.",
+      "asian_handicap": "A un equipo se le suman o se le restan tarjetas antes de contar.",
+      "european_handicap": "Como el asiático, pero también se puede elegir el empate.",
+      "first_card": "A qué equipo le sacan la primera tarjeta."
+    },
+    "shots": {
+      "on_target": "Si habrá más o menos tiros a puerta que la cifra que elijas.",
+      "total": "Si habrá más o menos tiros que la cifra que elijas.",
+      "on_target_1x2": "Qué equipo tira más veces a puerta, o si quedan iguales.",
+      "1x2": "Qué equipo tira más veces, o si quedan iguales."
+    },
+    "offsides": {
+      "total": "Si habrá más o menos fueras de juego que la cifra que elijas."
+    },
+    "tackles": {
+      "total": "Si habrá más o menos entradas que la cifra que elijas."
+    },
+    "keeper": {
+      "saves": "Cuántas paradas hace el portero: esa cantidad o más."
+    },
+    "player": {
+      "anytime_scorer": "Si ese jugador marca en cualquier momento del partido.",
+      "first_scorer": "Qué jugador hace el primer gol.",
+      "last_scorer": "Qué jugador hace el último gol.",
+      "score_or_assist": "Si ese jugador marca un gol o da el pase de uno.",
+      "shots": "Cuántas veces tira ese jugador: esa cantidad o más.",
+      "fouls": "Cuántas faltas comete ese jugador: esa cantidad o más.",
+      "shots_on_target": "Cuántas veces tira a puerta ese jugador: esa cantidad o más.",
+      "header_goal": "Si ese jugador marca de cabeza.",
+      "outside_box_goal": "Si ese jugador marca desde fuera del área."
+    },
+    "special": {
+      "own_goal": "Si alguien marca en su propia puerta.",
+      "first_goal_method": "De qué manera llega el primer gol: de cabeza, de penalti, de falta…",
+      "penalty_scored": "Qué equipo marca un penalti durante el partido.",
+      "penalty_missed": "Qué equipo falla un penalti durante el partido.",
+      "win_from_behind": "Qué equipo gana después de ir perdiendo.",
+      "decided_by_penalties": "Si la eliminatoria termina en los penaltis.",
+      "decided_in_extra_time": "Si la eliminatoria se resuelve en la prórroga.",
+      "method_of_victory": "Quién pasa y cómo: en los 90 minutos, en la prórroga o en los penaltis."
+    }
+  },
+  "aboutTeam": {
+    "goals": {
+      "total": "Si ese equipo marca más o menos goles que la cifra que elijas.",
+      "exact_total": "Cuántos goles marca ese equipo, ni uno más ni uno menos.",
+      "odd_even": "Si los goles de ese equipo son par o impar."
+    },
+    "corners": {
+      "total": "Si ese equipo lanza más o menos córners que la cifra que elijas."
+    },
+    "cards": {
+      "total": "Si a ese equipo le sacan más o menos tarjetas que la cifra que elijas."
+    },
+    "offsides": {
+      "total": "Si ese equipo cae más o menos veces en fuera de juego que la cifra que elijas."
+    },
+    "halves": {
+      "highest_scoring": "En cuál de los dos tiempos marca más goles ese equipo."
+    }
+  },
+  "wide": {
+    "result": "Quién gana",
+    "goals": "2,5 goles",
     "btts": "Ambos marcan"
+  },
+  "also": {
+    "result": {
+      "1x2": "1x2 ganador resultado final",
+      "draw_no_bet": "dnb sin empate",
+      "double_chance": "1x x2 12"
+    },
+    "advance": {
+      "to_qualify": "clasifica avanza"
+    },
+    "goals": {
+      "total": "over under más/menos altas bajas",
+      "btts": "btts marcan los dos",
+      "correct_score": "resultado exacto",
+      "clean_sheet": "arco en cero valla invicta"
+    },
+    "halves": {
+      "ht_ft": "ht ft medio tiempo"
+    },
+    "corners": {
+      "total": "over under más/menos tiros de esquina",
+      "1x2": "tiros de esquina",
+      "asian_handicap": "tiros de esquina"
+    },
+    "cards": {
+      "total": "over under más/menos amarillas rojas"
+    },
+    "shots": {
+      "on_target": "tiros al arco remates",
+      "total": "remates"
+    },
+    "offsides": {
+      "total": "fuera de lugar offside"
+    },
+    "keeper": {
+      "saves": "arquero atajadas"
+    },
+    "player": {
+      "anytime_scorer": "goleador anotador",
+      "first_scorer": "anotador",
+      "last_scorer": "anotador",
+      "shots_on_target": "tiros al arco remates",
+      "shots": "remates"
+    }
   }
 }

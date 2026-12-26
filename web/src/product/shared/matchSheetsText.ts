@@ -1,6 +1,6 @@
 /**
- * The words of a player's card in the line-ups (lámina J05, UX-341) and of the houses behind a price in Cuotas (UX-340) (namespace
- * `matchsheets`): they travel in their pages' chunks, not in the first visit's JS.
+ * The words of a player's card in the line-ups (lámina J05, UX-341), namespace `matchsheets`: they travel in their pages' chunks, not in
+ * the first visit's JS.
  */
 import { addCatalog, t as translate } from "@/lib/i18n";
 import es from "@/locales/es/matchsheets.json";

@@ -146,12 +146,16 @@
   },
   "odds": {
     "tabs": {
-      "title": "Un mercado a la vez",
-      "body": "Cambia entre 1X2, goles, ambos marcan y más. Cada tablero muestra la mejor cuota de cada selección."
+      "title": "Elige qué cuotas ver",
+      "body": "Quién gana, los goles y si ambos marcan. En «Más» están todos los demás mercados: córners, tarjetas, goleadores…"
     },
-    "fair": {
-      "title": "¿Qué es la cuota justa?",
-      "body": "Es la cuota sin el margen de la casa. Sirve para ver si la mejor cuota paga más de lo que vale."
+    "match": {
+      "title": "Toca un partido",
+      "body": "Se abren todas sus cuotas: puedes comparar lo que paga cada casa y ver si subieron o bajaron."
+    },
+    "price": {
+      "title": "Toca una cuota",
+      "body": "Entra en tu parlay. Tócala otra vez para quitarla."
     }
   },
   "my_picks": {

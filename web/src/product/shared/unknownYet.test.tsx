@@ -15,7 +15,7 @@ import type { MatchCtx } from "@/product/match/context";
 import { phaseCtx, renderPage } from "@/product/match/phaseFixtures";
 import { MatchFacts } from "@/product/match/MatchFacts";
 import { NewsPreview } from "@/product/match/SummaryTab";
-import { MatchOddsPage } from "@/product/odds/match/MatchOddsPage";
+import { MatchOddsPage } from "@/product/odds/board/MatchOddsPage";
 import { TeamsPage } from "@/product/teams/TeamsPage";
 
 setLocale("es");

@@ -171,7 +171,7 @@ describe("a catalogue market as shown", () => {
       sides,
     );
     expect(v.lines).toBe("ah");
-    expect(v.period).toBe("1.ª parte");
+    expect(v.period).toBe("1.er tiempo");
     expect(v.columns.map((c) => c.label)).toEqual(["Valencia", "Real Madrid"]);
     expect(v.rows.map((r) => r.line)).toEqual([-0.5, 0]);
     expect(v.rows[0]!.cells.map((c: BestPrice | null) => c?.odds)).toEqual(["2.10", "1.75"]);
@@ -186,11 +186,11 @@ describe("the words of the catalogue", () => {
     expect(catalogTitle({ code: "yellow_cards_1x2", subject: "match" }, sides)).toBe(
       "Más amarillas (1X2)",
     );
-    expect(periodLabel("2H")).toBe("2.ª parte");
+    expect(periodLabel("2H")).toBe("2.º tiempo");
     expect(catalogSelection("double_chance", "1X", null, sides, 0)).toBe("Valencia o empate");
     expect(catalogSelection("odd_even", "Even", null, sides, 1)).toBe("Par");
     expect(catalogSelection("one_x_two", "Draw", null, sides, 1)).toBe("Empate");
-    expect(catalogSelection("highest_scoring_half", "2nd Half", null, sides, 1)).toBe("2.ª parte");
+    expect(catalogSelection("highest_scoring_half", "2nd Half", null, sides, 1)).toBe("2.º tiempo");
     expect(catalogSelection("half_time_full_time", "Home/Draw", null, sides, 0)).toBe(
       "Valencia / Empate",
     );

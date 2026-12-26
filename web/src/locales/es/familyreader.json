@@ -1,9 +1,9 @@
 {
-  "title": "Córners, tarjetas y mitades",
+  "title": "Córners, tarjetas y tiempos",
   "group": {
     "corners": "Córners",
     "cards": "Tarjetas",
-    "halves": "Mitades"
+    "halves": "Por tiempos"
   },
   "market": {
     "CORNERS_OU": "Córners totales",
@@ -16,9 +16,9 @@
     "YELLOW_OU": "Amarillas totales",
     "YELLOW_OU_HOME": "Amarillas de {team}",
     "YELLOW_OU_AWAY": "Amarillas de {team}",
-    "HSH": "Mitad con más goles",
-    "HSH_HOME": "Mitad con más goles de {team}",
-    "HSH_AWAY": "Mitad con más goles de {team}"
+    "HSH": "Tiempo con más goles",
+    "HSH_HOME": "Tiempo con más goles de {team}",
+    "HSH_AWAY": "Tiempo con más goles de {team}"
   },
   "line": "Línea",
   "over": "Más de",

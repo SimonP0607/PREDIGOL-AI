@@ -527,9 +527,9 @@
       },
       "odds": {
         "title": "Odds",
-        "what": "The best odds of each selection among the bookmakers PrediGol follows, compared with its fair odds: what it would pay if bookmakers charged no margin.",
-        "read": "If the best odds are above the fair ones, they pay more than the market as a whole. Odds change, so each one carries the time it was read, and one far above the rest is usually a stale or wrong price from a single bookmaker.",
-        "example": "If the market's probability, without margin, is 50 %, the fair odds are 2.00. Best odds of 2.10 pay 5 % more than the fair ones."
+        "what": "The best odds of every match and the bookmaker that pays them: who wins, the goals, whether both score and many more markets.",
+        "read": "Tap a price and it goes into your parlay. Tap the name of a match to see all of its odds, compare the bookmakers and see whether they went up or down. Odds change all the time: check yours at your bookmaker before you bet.",
+        "example": "If one bookmaker pays 2.10 for a result and the others 2.00, here you see the 2.10 and that bookmaker's name."
       },
       "myPicks": {
         "title": "My picks",

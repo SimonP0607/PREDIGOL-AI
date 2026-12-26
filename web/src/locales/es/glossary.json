@@ -98,7 +98,7 @@
     "bestOdds": {
       "name": "Mejor cuota",
       "short": "La cuota más alta que PrediGol ha leído para una opción entre las casas que sigue, con la casa que la ofrece y cuándo se leyó.",
-      "long": "Las cuotas cambian: por eso cada una lleva la hora a la que se leyó. Un precio de una sola casa muy por encima de las demás se marca como atípico, porque suele estar desactualizado o ser un error."
+      "long": "Las cuotas cambian a cada momento: sobre la lista dice cuándo se leyeron. Si una casa paga muy por encima de las demás, lo avisamos: suele ser un dato viejo o un error."
     },
     "margin": {
       "name": "Margen",

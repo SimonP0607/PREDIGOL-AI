@@ -105,10 +105,10 @@
   },
   "movement": {
     "title": "Has the price gone up or down?",
-    "axis": "Horizontal: time of the first and the last reading. Vertical: the best price available at that moment; each chart has its own scale.",
+    "axis": "Each line is the best odds of all the bookmakers. Each chart has its own scale.",
     "line": "{title}: the best price went from {from} to {to} ({change}) over {n} readings.",
     "single": "{title}: the best price is {odds}.",
-    "thin": "With a single reading there is no movement to see yet."
+    "thin": "With a single reading there is no telling yet whether it goes up or down."
   },
   "recap": {
     "cumulative": {

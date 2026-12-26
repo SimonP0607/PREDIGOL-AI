@@ -38,7 +38,7 @@ import "@/product/match/familyReaderText";
 import "@/product/teams/difficultyText";
 import "@/product/explain/probIconsText";
 import "@/product/transparency/indexText";
-import "@/product/odds/match/oddsPageText";
+import "@/product/odds/oddsText";
 import "@/product/parlays/parlayHistText";
 import "@/product/parlays/builderOptText";
 import "@/product/teams/teamTableText";

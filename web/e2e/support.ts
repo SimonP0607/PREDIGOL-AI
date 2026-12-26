@@ -33,6 +33,7 @@ const NAMESPACES = [
   "matches",
   "nav",
   "odds",
+  "oddspage",
   "parlays",
   "picks",
   "profile",
@@ -61,6 +62,7 @@ interface Catalogs {
   matches: typeof import("../src/locales/es/matches.json");
   nav: typeof import("../src/locales/es/nav.json");
   odds: typeof import("../src/locales/es/odds.json");
+  oddspage: typeof import("../src/locales/es/oddspage.json");
   parlays: typeof import("../src/locales/es/parlays.json");
   picks: typeof import("../src/locales/es/picks.json");
   profile: typeof import("../src/locales/es/profile.json");
@@ -98,7 +100,7 @@ const LEAKS: ReadonlyArray<readonly [string, RegExp]> = [
   ["Infinity", /\bInfinity\b/],
   [
     "an untranslated key",
-    /\b(common|nav|home|picks|parlays|odds|matches|live|match|markets|admin|profile|auth|errors|system|ops|research|analytics|catalog|center|truth|records|ai|glossary|legal|transparency|onboarding|support|push|explain)\.[a-z][\w.]+[a-z]\b/,
+    /\b(common|nav|home|picks|parlays|odds|oddspage|matches|live|match|markets|admin|profile|auth|errors|system|ops|research|analytics|catalog|center|truth|records|ai|glossary|legal|transparency|onboarding|support|push|explain)\.[a-z][\w.]+[a-z]\b/,
   ],
 ];
 
@@ -247,24 +249,17 @@ export async function getJson<T>(
 }
 
 /**
- * The switches that change the bars and Cuotas (GET /auth/me): the unified plan's bars (FBI_NAV_V2, with Noticias open), Cuotas
- * «Por partido» (FBI_ODDS_BY_MATCH) and the explorer by families (FBI_ODDS_EXPLORER). Off on a bare database; production, and a
- * QA run with them on, show the new shape: the suite reads both.
+ * The switches that change the bars (GET /auth/me): the unified plan's (FBI_NAV_V2, with Noticias open). Off on a bare database;
+ * production, and a QA run with them on, show the new shape: the suite reads both.
  */
-export async function barFlags(
-  page: Page,
-): Promise<{ v2: boolean; byMatch: boolean; explorer: boolean; profiles: boolean }> {
+export async function barFlags(page: Page): Promise<{ v2: boolean; profiles: boolean }> {
   const { body } = await getJson<{
     nav_v2?: boolean;
     news_feed?: boolean;
-    odds_by_match?: boolean;
-    odds_explorer?: boolean;
     profiles?: boolean;
   }>(page.request, "/api/v1/auth/me");
   return {
     v2: body.nav_v2 === true && body.news_feed === true,
-    byMatch: body.odds_by_match === true,
-    explorer: body.odds_explorer === true,
     profiles: body.profiles === true,
   };
 }
