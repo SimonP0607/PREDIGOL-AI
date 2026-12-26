@@ -18,6 +18,8 @@ is and the six classes of the owner's point 9.4):
   (IA-560: every one our houses price); a whole or a quarter line that a house prices is read off its neighbours (``ladder_estimate``);
   the Asian handicap and odd/even of a HALF, which the family does not store, are read off the two means it does state (IA-562,
   ``half_estimate``);
+* the shots and the shots on target, which no family states, are the newest sets of ``family-own-v1`` (IA-567: a count per team with the
+  week's level, kept in shadow): the model's own number, never sealed - nobody has signed one - so a row of theirs stops at «con datos»;
 * the state of each market is the catalogue's (``market-states-v1``, decision n.º 7), read and never edited;
 * the measured error of a sealed figure of the five core markets is its champion's own walk-forward error (``intel.calibration``); any
   other error is the caller's to give (``Errors``): the sheet never makes one up, and a figure without one has no ``min_odds``.
@@ -63,6 +65,9 @@ from fbi.odds.quote_current import CurrentQuote, market_key
 
 FIGURE_ORIGIN: Final = sf.VERSION
 FAMILY_ORIGIN: Final = forecast_service.FAMILY_VERSION
+OWN_ORIGIN: Final = "family-own-v1"
+"""The version of the counts no family states - the shots and the shots on target (IA-567, ``fbi.familylevel.own.VERSION``: the API does
+not import that package, and a test holds the two equal)."""
 SIGNED: Final = "signed"
 """The suffix of the origin of a family figure the owner signed (``family-v1:signed``): its error is not the raw model's."""
 
@@ -238,21 +243,22 @@ def _figure_estimate(fig: sf.Figure, cal: CalibrationState, errors: Errors) -> s
         error_source=None if measured is None else measured.source)
 
 
-def _family_estimates(rows: Sequence[Mapping[str, Any]], signed: Sequence[Mapping[str, Any]], errors: Errors
-                      ) -> dict[Key, sheet.Estimate]:
-    """The newest sets of ``family-v1``: the signed number where the owner signed one, the model's own everywhere else."""
+def _family_estimates(rows: Sequence[Mapping[str, Any]], signed: Sequence[Mapping[str, Any]], errors: Errors, *,
+                      version: str = FAMILY_ORIGIN) -> dict[Key, sheet.Estimate]:
+    """The newest sets of ``family-v1``: the signed number where the owner signed one, the model's own everywhere else. With another
+    ``version`` (``family-own-v1``: the shots, IA-567), the sets of that one, whose errors are asked for under its own name."""
     sealed = {(str(r["market_key"]), str(r["selection"]), sf.line_of(r["line"])): r for r in signed}
     out: dict[Key, sheet.Estimate] = {}
     for r in rows:
         key = (str(r["market_key"]), str(r["selection"]), sf.line_of(r["line"]))
         raw = float(r["p_model"]) if r.get("p_model") is not None else float(r["p"])
         s = sealed.get(key)
-        origin = FAMILY_ORIGIN if s is None else f"{FAMILY_ORIGIN}:{SIGNED}"
+        origin = version if s is None else f"{version}:{SIGNED}"
         measured = errors.lookup(origin, key[0], key[2])
         out[key] = sheet.Estimate(
             win=float(r["p"]) if s is None else float(s["p"]), push=0.0, win_model=raw, sealed=s is not None,
-            basis=str(r.get("basis") or "no_champion") if s is None else str(s["basis"]), origin=FAMILY_ORIGIN,
-            model=str(r.get("model_name") or FAMILY_ORIGIN), source="family", error=None if measured is None else measured.error,
+            basis=str(r.get("basis") or "no_champion") if s is None else str(s["basis"]), origin=version,
+            model=str(r.get("model_name") or version), source="family", error=None if measured is None else measured.error,
             error_n=None if measured is None else measured.n, error_source=None if measured is None else measured.source)
     return out
 
@@ -549,6 +555,9 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, errors: Er
                     of_corners = corner_half_estimate(k, counts_of_corners, errors)
                     if of_corners is not None:
                         estimates[k] = of_corners
+        own_rows = fetch_all(conn, forecast_service.FORECAST_SQL, {"f": fixture_id, "version": OWN_ORIGIN, "at": moment})
+        for k, e in _family_estimates(own_rows, (), errors, version=OWN_ORIGIN).items():  # IA-567: the shots, which no family states
+            estimates.setdefault(k, e)
     return Sheet(
         fixture_id=fixture_id, kickoff_at=fx["kickoff_at"], home=str(fx["home_name"]), away=str(fx["away_name"]),
         competition=str(fx["competition"]), data_class=fx["data_class"], quarantined=bool(fx["quarantined"]), moment=moment,

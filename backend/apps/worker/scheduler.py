@@ -59,7 +59,9 @@ at worst, and a duplicated tick costs nothing at all.
   * ``family_forecasts``  every 3 hours (``FBI_FAMILY_FORECAST_MINUTES``): the goals of each half, the corners and the cards of the
     upcoming matches (``fbi.families``, plan F10), a negative binomial per team, written to the forecast table under ``family-v1``.
     Research: the forecast of a match reads none of it; only the Admin Console's preview of a match shows it, in a section of its own.
-    Database only; ``FBI_FAMILY_FORECASTS=0`` switches it off.
+    Database only; ``FBI_FAMILY_FORECASTS=0`` switches it off. While ``FBI_FAMILY_LEVEL`` is ``shadow`` (off by default) the same job
+    then runs the pass of ``fbi.familylevel`` (IA-564, ``family-level-v1``) with the same moment: each family with the mean of each
+    side multiplied by the week's level, written under a version no reader asks for, only beside a market the family has stated.
   * ``odds_book_build``  every 10 min (``FBI_ODDS_BOOK_MINUTES``), only while ``FBI_ODDS_BOOK`` is on (off by default): the
     current-price book (``fbi.odds.book``, plan Cuotas BE-010) of the matches whose asks or extractions changed, read back from
     RAW for every bet type tax-v3 can read, and the rows of matches that kicked off more than 6 h ago deleted. Database and RAW
@@ -1144,8 +1146,45 @@ async def _match_knowledge() -> None:
 def _family_forecasts_now() -> None:
     from fbi.families.job import run_job
 
+    moment = now()
+    started = time.monotonic()
     with _connect() as conn:
-        run_job(conn, now=now(), code_version=code_version())
+        run_job(conn, now=moment, code_version=code_version())
+    _family_level_now(moment)
+    _family_own_now(moment, spent=time.monotonic() - started)
+
+
+def _family_level_now(moment: datetime) -> None:
+    """The families with their level re-adjusted every week, kept beside them (IA-564, ``family-level-v1``): one pass right after the
+    families' own, with the same moment, only while ``FBI_FAMILY_LEVEL`` is ``shadow`` (off by default). Never raises; writes only the
+    forecast table under its own version and one model version a week and family; nothing a reader, a pick or a decision reads."""
+    from fbi.familylevel import job as family_level
+
+    if family_level.mode() != "shadow":
+        return
+    try:
+        with _connect() as conn:
+            report = family_level.run_pass(conn, now=moment, code_version=code_version())
+        log.info("family_level.pass", **report.as_log())
+    except Exception as exc:
+        log.error("family_level.pass_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+def _family_own_now(moment: datetime, *, spent: float = 0.0) -> None:
+    """The shots and the shots on target of each match, which no family states (IA-567, ``family-own-v1``): one pass after the families'
+    and the level's, with the same moment, only while ``FBI_FAMILY_OWN`` is ``shadow`` (off by default). Never raises; writes only the
+    forecast table under its own version and one model version a week and count; only the owner's sheet of a match reads it.
+    ``spent``: the seconds the job has run before it - a week is measured (minutes, once a week) only when they left the time for it."""
+    from fbi.familylevel import own
+
+    if own.mode() != "shadow":
+        return
+    try:
+        with _connect() as conn:
+            report = own.run_pass(conn, now=moment, code_version=code_version(), may_measure=spent <= own.MEASURE_WITHIN)
+        log.info("family_own.pass", **report.as_log())
+    except Exception as exc:
+        log.error("family_own.pass_failed", error=f"{type(exc).__name__}: {exc}"[:300])
 
 
 @_booked("scenarios_shadow")

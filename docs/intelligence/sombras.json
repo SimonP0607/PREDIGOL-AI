@@ -431,6 +431,14 @@
   {
    "interruptor": "FBI_OUTCOME_CAL",
    "motivo": "IA-408 (16-dic-2026): nace en sombra, su valor de serie; escribe cada día en intel.outcome_calibrators el ajuste de los calibradores con todos los resultados que pasaron AD-B11, y off lo detiene. Nadie los lee hasta la firma del dueño y un cambio posterior con su propio interruptor. Se registra aquí hasta que producción lo tenga en sombra"
+  },
+  {
+   "interruptor": "FBI_FAMILY_LEVEL",
+   "motivo": "IA-564 (26-dic-2026): nace apagado; su modo shadow guarda, al lado de cada familia y con la versión family-level-v1, sus mismos mercados con la media de cada equipo multiplicada por el nivel de la semana (lo ocurrido entre lo que la familia dijo en los 28 días anteriores). Nadie lee esas filas: el marcador (scripts/ia_family_level.py score) compara las dos versiones y el dueño decide el 9-ene-2027 si la reajustada pasa a ser la que se usa. Se registra aquí hasta que producción lo tenga en sombra"
+  },
+  {
+   "interruptor": "FBI_FAMILY_OWN",
+   "motivo": "IA-567 (26-dic-2026): nace apagado; su modo shadow guarda, con la versión family-own-v1, los tiros y los tiros a puerta de cada partido (total, por equipo y quién hace más), que ninguna familia enuncia: un conteo por equipo con la media multiplicada por el nivel de la semana. Solo los lee la ficha del dueño (scripts/ia_market_sheet.py), como «con datos»: ninguna página, pick, parlay ni decisión pide esa versión. Se mide cada semana con scripts/ia_family_own.py score. Se registra aquí hasta que producción lo tenga en sombra"
   }
  ]
 }
