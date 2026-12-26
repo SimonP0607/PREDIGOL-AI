@@ -31,6 +31,7 @@ import type {
   LeaderListName,
 } from "@/lib/api/v1/types_center";
 import type { MatchSummary } from "@/lib/api/v1/types";
+import type { SeasonTables } from "@/lib/api/v1/types_season_tables";
 import { useAuth, usePmReaderSwitches, useUxFixSwitches } from "@/lib/auth/AuthProvider";
 import { formatKickoff } from "@/lib/time";
 import { useHold } from "@/lib/useHold";
@@ -71,7 +72,7 @@ import { ExpectedTableView } from "./ExpectedTableBlock";
 import { expectedToShow } from "./expectedModel";
 import { FormatTab } from "./FormatTab";
 import { matchdayText } from "./matchday";
-import { SeasonTablesBlock } from "./SeasonTables";
+import { SeasonTablesBlock, tableViews } from "./SeasonTables";
 import { WhatIf } from "./WhatIf";
 import { t } from "./text";
 
@@ -232,6 +233,35 @@ export function LastSeasonNote({
   );
 }
 
+/**
+ * The card of the tables PrediGol computes. FE-014: nothing at all when none of them is one the block shows - Scotland, Denmark or
+ * Argentina compute only the league's own final table, which «Tabla» already is, and their page opened on an empty box.
+ */
+export function OwnTables({
+  data,
+  current,
+  whatIf,
+}: {
+  data: SeasonTables;
+  current: number | null;
+  whatIf: boolean;
+}) {
+  if (tableViews(data).length === 0) return null;
+  return (
+    <Card className="p-4 sm:p-5">
+      <SeasonTablesBlock
+        data={data}
+        note={<LastSeasonNote of={data.season} current={current} what="tables" />}
+      >
+        {/* plan PM, PM-09-03 (UX-181): the reader's own calculation, behind FBI_WHAT_IF (DM-14) */}
+        {(table, places) =>
+          whatIf && !places ? <WhatIf key={table.key} data={data} table={table} /> : null
+        }
+      </SeasonTablesBlock>
+    </Card>
+  );
+}
+
 export function TableTab({
   id,
   season,
@@ -270,19 +300,7 @@ export function TableTab({
           <SkeletonCards count={6} />
         </Card>
       ) : null}
-      {computed ? (
-        <Card className="p-4 sm:p-5">
-          <SeasonTablesBlock
-            data={computed}
-            note={<LastSeasonNote of={computed.season} current={current} what="tables" />}
-          >
-            {/* plan PM, PM-09-03 (UX-181): the reader's own calculation, behind FBI_WHAT_IF (DM-14) */}
-            {(table, places) =>
-              whatIf && !places ? <WhatIf key={table.key} data={computed} table={table} /> : null
-            }
-          </SeasonTablesBlock>
-        </Card>
-      ) : null}
+      {computed ? <OwnTables data={computed} current={current} whatIf={whatIf} /> : null}
       <Block title={t("competitions.table.title")} icon={<ListOrdered className="h-4 w-4" />}>
         {standings.isPending || groupsPending ? (
           <SkeletonCards count={1} />
