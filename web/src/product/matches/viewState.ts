@@ -8,7 +8,7 @@
  * - The same view is kept for this browser tab (sessionStorage) as a fallback: a bare `/matches` - the menu's link -
  *   opens on it. The URL wins whenever it says anything. A view saved on another calendar day is dropped: "today" has
  *   moved on. The scope (Tus ligas / Todos) is kept there only.
- * - The folded competitions are kept for this tab too.
+ * - The competitions the reader opened and closed are kept for this tab too.
  */
 import { todayKey } from "@/lib/time";
 import type { Scope } from "@/product/favorites/follow";
@@ -41,7 +41,7 @@ export interface MatchesSearch {
 }
 
 const KEY = "predigol.matches.view";
-const FOLDED = "predigol.matches.collapsed";
+const FOLDS = "predigol.matches.folds";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_QUERY = 80;
 const MAX_COUNTRY = 40;
@@ -171,24 +171,30 @@ export function writeView(view: MatchesView): void {
   }
 }
 
-/** The competitions the reader folded away in this tab (by id). */
-export function readCollapsed(): Set<number> {
+/** What the reader opened (true) and closed (false) in this tab, by competition: the rest opens or not by itself (./open). */
+export function readFolds(): Map<number, boolean> {
   try {
-    const raw = window.sessionStorage.getItem(FOLDED);
-    if (!raw) return new Set();
-    const ids: unknown = JSON.parse(raw);
-    if (!Array.isArray(ids)) return new Set();
-    return new Set(ids.filter((id): id is number => Number.isSafeInteger(id)).slice(0, 500));
+    const raw = window.sessionStorage.getItem(FOLDS);
+    const saved: unknown = raw ? JSON.parse(raw) : null;
+    if (!Array.isArray(saved)) return new Map();
+    return new Map(
+      saved
+        .filter(
+          (x): x is [number, boolean] =>
+            Array.isArray(x) && Number.isSafeInteger(x[0]) && typeof x[1] === "boolean",
+        )
+        .slice(0, 500),
+    );
   } catch {
-    return new Set();
+    return new Map();
   }
 }
 
-export function writeCollapsed(ids: ReadonlySet<number>): void {
+export function writeFolds(folds: ReadonlyMap<number, boolean>): void {
   try {
-    if (ids.size === 0) window.sessionStorage.removeItem(FOLDED);
-    else window.sessionStorage.setItem(FOLDED, JSON.stringify([...ids]));
+    if (folds.size === 0) window.sessionStorage.removeItem(FOLDS);
+    else window.sessionStorage.setItem(FOLDS, JSON.stringify([...folds]));
   } catch {
-    /* storage unavailable: the folds last for this visit only */
+    /* storage unavailable: what is open lasts for this visit only */
   }
 }

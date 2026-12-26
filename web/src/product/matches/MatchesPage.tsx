@@ -5,18 +5,18 @@
  * REVIEW PREDIGOL, point 3: the day chips read Hoy, Mañana and the date after; the list
  * narrows by country, category and a team's name (and still by competition).
  *
- * Plan UX, B2 (section 38): the reader's own come first - by default, once they chose
- * favourites, the day of their leagues and teams, everything one tap away and counted (while
- * they are the suggested ones, every match, the suggested a tap away); their leagues lead the
- * list in their order, after what is in play; each of their competitions and each match of a
- * team they follow says why. A day without theirs says so and shows their next matches.
- * FBI_PERSONALIZATION=0: the common list.
+ * Plan UX, B2 (section 38): the reader's own come first - by default, once they chose favourites, the day of their leagues
+ * and teams, everything one tap away and counted; their leagues lead the list in their order; each match of a team they follow
+ * says why. A day without theirs says so and shows their next matches. FBI_PERSONALIZATION=0: the common list.
  *
- * Plan Partidos, F1 (UX-029): the competitions in the owner's priority after what is in play and the reader's own
- * (P1); a category that does not play that day is ignored, as a country is (P2); the state counts read the other
- * filters (P3); the day and the filters in the URL, the folds in the tab, and «‹ Partidos» back to the same place (P4);
- * one search box for a team or a competition, the filters on as chips, the bar of days and states kept in sight (P3,
- * P6); a search that waits 200 ms and rows drawn again only when they change (P5).
+ * UX-508 (the owner's review of 25-dic, module 2): the big competitions and the reader's own come open and the rest closed, one line each
+ * (./open), in an order that does not move during the day (./order); each team with its chance of winning; only the filters that have
+ * something that day, in one row; and two columns where there is room.
+ *
+ * Plan Partidos, F1 (UX-029): a category that does not play that day is ignored, as a country is (P2); the state counts read the other
+ * filters (P3); the day and the filters in the URL, what is open in the tab, and «‹ Partidos» back to the same place (P4); one search box
+ * for a team or a competition, the filters on as chips, the bar of days and states kept in sight (P3, P6); a search that waits 200 ms
+ * and rows drawn again only when they change (P5).
  */
 import {
   useCallback,
@@ -46,13 +46,13 @@ import {
   followSet,
   defaultScope,
   reasonOf,
+  type FollowSet,
   type Scope,
 } from "@/product/favorites/follow";
-import { ScopeSwitch, ScopeSwitchSkeleton } from "@/product/favorites/ScopeSwitch";
 import { NextRow } from "@/product/home/TodayBlocks";
-import { DayList, type DayListView } from "./DayList";
-import { rowHasPick } from "./rowForecast";
-import type { Category } from "./facets";
+import { DayList, ownGroup, type DayListView } from "./DayList";
+import { rowForecast, rowHasPick } from "./rowForecast";
+import { inFacets, type Category } from "./facets";
 import {
   AppliedFilters,
   CompetitionPicker,
@@ -63,33 +63,25 @@ import {
   StatusChips,
   type AppliedFilter,
 } from "./Filters";
-import {
-  groupByCompetition,
-  toItems,
-  wantsLiveBoard,
-  type MatchItem,
-  type StatusFilter,
-} from "./model";
+import { groupByCompetition, toItems, wantsLiveBoard, type MatchItem } from "./model";
 import { narrowDay } from "./narrow";
 import { dayMatchesQuery } from "./query";
 import {
   hasFilters,
-  readCollapsed,
+  readFolds,
   readView,
   searchOf,
   viewOf,
-  writeCollapsed,
+  writeFolds,
   writeView,
   type MatchesSearch,
   type MatchesView,
 } from "./viewState";
 import { useGuideScreen } from "@/product/guides/context";
 
-/** Matches a competition shows before «Ver los N partidos» (lámina P01), while nothing is searched or filtered. */
-const GROUP_LIMIT = 3;
-
 const NO_ROWS: MatchSummary[] = [];
 const NO_LIVE: LiveMatch[] = [];
+const NO_FOLDS: ReadonlyMap<number, boolean> = new Map();
 /** The search waits this long after the last keystroke before the list follows (plan Partidos, P5). */
 export const SEARCH_WAIT_MS = 200;
 /** A filter change rewrites the list's own entry of the history: no new entry, no jump to the top, no cross-fade. */
@@ -277,27 +269,15 @@ export function MatchesPage() {
 
   // «Con pick» (lámina P01): the matches whose Picks tab shows a pick; a view of this visit, not one of the address.
   const [onlyPick, setOnlyPick] = useState(false);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(readCollapsed);
-  useEffect(() => writeCollapsed(collapsed), [collapsed]);
-  const toggle = useCallback(
-    (id: number) =>
-      setCollapsed((prev) => {
-        const next = new Set(prev);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        return next;
-      }),
-    [],
-  );
+  // What the reader opens and closes: in the whole day, kept for the tab; in what a search or a filter found, while it is on.
+  const [folds, setFolds] = useState<ReadonlyMap<number, boolean>>(readFolds);
+  useEffect(() => writeFolds(folds), [folds]);
+  const [found, setFound] = useState<{ key: string; folds: ReadonlyMap<number, boolean> }>({
+    key: "",
+    folds: NO_FOLDS,
+  });
 
-  const commitQuery = useCallback(
-    (query: string) => {
-      // A search shows every hit: folded competitions open again.
-      if (query.trim()) setCollapsed((prev) => (prev.size === 0 ? prev : new Set()));
-      update({ query });
-    },
-    [update],
-  );
+  const commitQuery = useCallback((query: string) => update({ query }), [update]);
   const [draft, setDraft] = useSearchDraft(view.query, commitQuery);
 
   const matches = useQuery(dayMatchesQuery(view.day));
@@ -313,17 +293,28 @@ export function MatchesPage() {
     () => (reader ? followSet(favorites.data) : null),
     [reader, favorites.data],
   );
-  // which list it opens on, and the row that says so, are known with the favourites: both keep their place until then
+  // which list it opens on is known with the favourites: the list keeps its place until then
   const undecided = useHold(reader && favorites.isPending);
+  // Following a league from its star lights it and counts it at once; the order and what is open stay as they are until another day is
+  // chosen or the page is opened again: nothing leaves from under the finger.
+  const [settled, setSettled] = useState<{ day: string; follow: FollowSet | null } | null>(null);
+  if (!undecided && settled?.day !== view.day) setSettled({ day: view.day, follow });
+  const placed = settled?.day === view.day ? settled.follow : follow;
   const allItems = useMemo(() => toItems(rows, followed), [rows, followed]);
   const ownItems = useMemo(
     () => (follow ? allItems.filter((it) => reasonOf(it.match, follow) !== null) : allItems),
     [allItems, follow],
   );
-  // «Todos · Mis favoritos» (AP-P04): it opens on «Todos» unless a favourite plays that day - a page that looks empty is
-  // never the first thing a reader sees - and what the reader chose stays. While the favourites are the suggested ones,
-  // every match, with the suggested a tap away; without favourites known or with personalisation off, every match.
-  const scope = defaultScope(follow, view.scope, ownItems.length);
+  // «Mis favoritos» (AP-P04): it opens on every match unless a favourite plays that day - a page that looks empty is never the first
+  // thing a reader sees - and what the reader chose stays. While the favourites are the suggested ones - the first of the list
+  // already, and open -, without favourites known or with personalisation off, every match.
+  const chosen =
+    follow !== null &&
+    !follow.suggested &&
+    follow.leagues.size + follow.teams.size + follow.playerTeams.size > 0;
+  const scope: Scope = chosen
+    ? defaultScope(placed, view.scope, placed && !placed.suggested ? ownItems.length : 0)
+    : "all";
   const scoped = scope === "mine" ? ownItems : allItems;
   const noPrices = useNoPrices();
   const pickCount = useMemo(
@@ -354,9 +345,17 @@ export function MatchesPage() {
   );
   const { countries, categories, options, country, category, competition, query, counts } = day;
   const searching = query.length > 0;
+  // what «Todos» and «Mis favoritos» would show, with the country, the category, the competition and the search that are on
+  const reach = useMemo(() => {
+    const passes = (it: MatchItem) => inFacets(it.match, { country, category, competition, query });
+    return {
+      all: allItems.filter(passes).length,
+      mine: chosen ? ownItems.filter(passes).length : null,
+    };
+  }, [allItems, ownItems, chosen, country, category, competition, query]);
   const groups = useMemo(
-    () => followFirst(groupByCompetition(day.visible, locale), follow),
-    [day.visible, locale, follow],
+    () => followFirst(groupByCompetition(day.visible, locale), placed, ownGroup(placed)),
+    [day.visible, locale, placed],
   );
 
   const filtered =
@@ -366,19 +365,38 @@ export function MatchesPage() {
     country !== null ||
     category !== null ||
     onlyPick;
+  const listKey = JSON.stringify([view, scope, onlyPick]);
   // The bar, the filters and the counts answer the finger at once; the list, up to a thousand rows, comes right behind (UX-489)
   const list = useMemo<DayListView>(
-    () => ({
-      groups,
-      follow,
-      limit: filtered ? undefined : GROUP_LIMIT,
-      key: JSON.stringify([view, scope, onlyPick]),
-    }),
-    [groups, follow, filtered, view, scope, onlyPick],
+    () => ({ groups, follow: placed, whole: !filtered, key: listKey }),
+    [groups, placed, filtered, listKey],
   );
   const drawn = useDeferredValue(list);
+  // whether some row carries percents, and whether one of them is a preliminary one: the note above the list says what they are
+  const percents = useMemo(() => {
+    const found = drawn.groups.flatMap((g) => g.items.flatMap((it) => rowForecast(it) ?? []));
+    return found.length > 0 ? { preliminary: found.some((f) => f.preliminary) } : null;
+  }, [drawn]);
   // the guide rests on the list: it comes up once it is drawn
   useGuideScreen("matches", { ready: !matches.isPending && !undecided && drawn === list });
+  const toggle = useCallback(
+    (id: number, open: boolean) => {
+      const put = (prev: ReadonlyMap<number, boolean>) => new Map(prev).set(id, open);
+      if (!filtered) setFolds(put);
+      else
+        setFound((prev) => ({
+          key: listKey,
+          folds: put(prev.key === listKey ? prev.folds : NO_FOLDS),
+        }));
+    },
+    [filtered, listKey],
+  );
+  // a league followed from its star does not change which list is on the screen
+  const keepScope = useCallback(() => update({ scope }), [update, scope]);
+  const showAll = useCallback(() => {
+    setOnlyPick(false);
+    update({ status: "all", scope: "all" });
+  }, [update]);
   const clearFilters = useCallback(() => {
     setDraft("");
     setOnlyPick(false);
@@ -428,27 +446,18 @@ export function MatchesPage() {
       </Card>
     );
   } else if (scope === "mine" && ownItems.length === 0) {
-    const suggested = follow?.suggested ?? false;
     body = (
       <div className="space-y-3">
         <div data-testid="matches-mine-empty">
           <Card>
             <EmptyState
               icon={<CalendarX2 aria-hidden className="h-6 w-6" />}
-              title={t(
-                view.day === today
-                  ? suggested
-                    ? "matches.mine.emptyTodaySuggested"
-                    : "matches.mine.emptyToday"
-                  : suggested
-                    ? "matches.mine.emptyDaySuggested"
-                    : "matches.mine.emptyDay",
-              )}
+              title={t(view.day === today ? "matches.mine.emptyToday" : "matches.mine.emptyDay")}
               body={t("matches.mine.others", { count: allItems.length })}
               action={
                 <button
                   type="button"
-                  onClick={() => update({ scope: "all" })}
+                  onClick={showAll}
                   data-testid="matches-mine-see-all"
                   className={EMPTY_ACTION}
                 >
@@ -479,7 +488,23 @@ export function MatchesPage() {
   } else if (drawn.groups.length === 0) {
     body = <ListSkeleton />;
   } else {
-    body = <DayList view={drawn} collapsed={collapsed} onToggle={toggle} behind={drawn !== list} />;
+    body = (
+      <div className="space-y-2">
+        {percents !== null ? (
+          <p className="text-caption text-muted-foreground" data-testid="matches-chances-note">
+            {t("matches.row.note")}
+            {percents.preliminary ? ` ${t("matches.row.notePreliminary")}` : null}
+          </p>
+        ) : null}
+        <DayList
+          view={drawn}
+          folds={drawn.whole ? folds : found.key === drawn.key ? found.folds : NO_FOLDS}
+          onToggle={toggle}
+          onStar={keepScope}
+          behind={drawn !== list}
+        />
+      </div>
+    );
   }
 
   // The four facets - a team or a competition, the country, the category, the competition: in a row from 1024 px, in the
@@ -573,7 +598,18 @@ export function MatchesPage() {
         quiet
         guide="matches"
         title={t("nav.matches")}
-        subtitle={dayTitle(view.day, today)}
+        subtitle={
+          <>
+            {dayTitle(view.day, today)}
+            {rows.length > 0 ? (
+              // on a phone it would take a line of its own: the chips and the competitions say it
+              <span className="max-sm:hidden">
+                {" · "}
+                {t("matches.group.count", { count: rows.length })}
+              </span>
+            ) : null}
+          </>
+        }
         right={
           <FilterSheet
             testId="matches-filters"
@@ -592,20 +628,6 @@ export function MatchesPage() {
         }
       />
 
-      {follow ? (
-        <ScopeSwitch
-          value={scope}
-          onChange={(next) => update({ scope: next })}
-          mine={ownItems.length}
-          all={allItems.length}
-          suggested={follow.suggested}
-          ns="matches"
-          testId="matches-scope"
-          favorites
-        />
-      ) : undecided ? (
-        <ScopeSwitchSkeleton />
-      ) : null}
       {/* The days and the states stay in sight while the list scrolls (plan Partidos, P3); held sideways, a phone
           keeps its little height for the list. */}
       <div
@@ -616,24 +638,25 @@ export function MatchesPage() {
         className="top-sticky sticky z-20 -mx-4 space-y-2 bg-background/95 px-4 py-2 backdrop-blur short:static"
       >
         <DayNav day={view.day} today={today} onChange={(day) => update({ day })} />
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="min-w-0 flex-1">
-            <StatusChips
-              value={view.status}
-              counts={matches.data && !undecided ? counts : null}
-              onChange={(status: StatusFilter) => update({ status })}
-              pick={
-                matches.data && !undecided && pickCount > 0
-                  ? { on: onlyPick, count: pickCount, onToggle: () => setOnlyPick((v) => !v) }
-                  : undefined
-              }
-              className="mr-0 pr-1"
-            />
-          </div>
-        </div>
+        <StatusChips
+          status={view.status}
+          counts={matches.data && !undecided ? counts : null}
+          total={reach.all}
+          mine={reach.mine}
+          scope={scope}
+          picks={matches.data && !undecided ? pickCount : 0}
+          onlyPick={onlyPick}
+          // today there is nearly always more than one state: its row keeps its place while the day is read
+          expected={view.day === today}
+          onAll={showAll}
+          onMine={() => update({ scope: scope === "mine" ? "all" : "mine" })}
+          onStatus={(status) => update({ status })}
+          onPick={() => setOnlyPick((v) => !v)}
+        />
       </div>
       {rows.length > 0 ? (
-        <AppliedFilters filters={applied} onClear={clearFilters} showClear={filtered} />
+        // the filters of the sheet that are on; a chip of the row above goes with «Todos»
+        <AppliedFilters filters={applied} onClear={clearFilters} />
       ) : null}
 
       {view.status === "live" && view.day === today && counts.live > 0 ? <LiveBoardLink /> : null}

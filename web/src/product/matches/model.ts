@@ -8,6 +8,7 @@ import type { LiveMatch } from "@/lib/api/v1/types_center";
 import { fold } from "@/lib/fold";
 import { competitionLabel, countryLabel } from "./country";
 import { matchesTeamOrCompetition } from "./facets";
+import { placeOf } from "./order";
 import { isInPlay, isOffPhase, matchPhaseOf, shortStatus } from "./status";
 
 /** A row's state for the reader: the stored group, unless the live follow knows better. */
@@ -138,19 +139,9 @@ function kickoffOrder(a: MatchItem, b: MatchItem): number {
 }
 
 /**
- * The owner's priority group of a competition (comp-priority-v1, sent by GET /matches): 1 the Champions League and
- * the top leagues, 2 the continental club cups, 3 the national teams' tournaments, 4 the rest. An API older than the
- * field sends none: every competition is then in group 4 and the list is ordered by name, as before.
- */
-export function priorityOf(c: Pick<CompetitionRef, "priority_group">): number {
-  const g = c.priority_group;
-  return typeof g === "number" && Number.isInteger(g) && g >= 1 && g <= 4 ? g : 4;
-}
-
-/**
- * Competitions with a match in play first, then the owner's priority groups 1, 2 and 3, then the rest (group 4);
- * the tracked ones first and then by name within a group, kick-off inside (plan Partidos, P1). The reader's own leagues go before the groups
- * (followFirst, applied after this). LaLiga or the Champions League no longer fall under «1. Division» (Cyprus).
+ * The day by competition, in the reader's order (`./order`): a competition keeps its place from the first match to the last, whatever is
+ * in play - its header says it, and «En vivo» brings those matches alone (UX-508; before, the ones in play jumped to the top). Inside, the
+ * kick-off. The reader's own go before all of them (followFirst, applied after this).
  */
 export function groupByCompetition(
   items: readonly MatchItem[],
@@ -171,8 +162,7 @@ export function groupByCompetition(
   for (const g of groups) g.items.sort(kickoffOrder);
   return groups.sort(
     (a, b) =>
-      Number(b.live > 0) - Number(a.live > 0) ||
-      priorityOf(a.competition) - priorityOf(b.competition) ||
+      placeOf(a.competition) - placeOf(b.competition) ||
       Number(b.competition.is_tracked) - Number(a.competition.is_tracked) ||
       a.competition.name.localeCompare(b.competition.name, locale) ||
       (a.competition.country ?? "").localeCompare(b.competition.country ?? "", locale) ||
@@ -199,14 +189,6 @@ function sameLive(a: LiveMatch | null, b: LiveMatch | null): boolean {
  */
 export function sameItem(a: MatchItem, b: MatchItem): boolean {
   return a.match === b.match && a.group === b.group && sameLive(a.live, b.live);
-}
-
-/**
- * How many houses price the match, as its page and Cuotas say it (UX-502): the ones of the current prices, or the ones captured while
- * nothing else is held (or with an API that does not say it).
- */
-export function houses(match: MatchSummary): number {
-  return match.odds.books_now ?? match.odds.bookmakers;
 }
 
 /** Goals to show for a row: the live follow while in play, the stored result once over. */

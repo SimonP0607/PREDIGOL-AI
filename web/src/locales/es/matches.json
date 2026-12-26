@@ -9,9 +9,10 @@
   "status": {
     "label": "Estado del partido",
     "all": "Todos",
+    "mine": "Mis favoritos",
     "live": "En vivo",
     "upcoming": "Próximos",
-    "finished": "Finalizados"
+    "finished": "Terminados"
   },
   "filters": {
     "competition": "Competición",
@@ -71,13 +72,13 @@
   "row": {
     "pens": "pen. {home}-{away}",
     "aet": "Prórroga",
-    "bookmakers_one": "{count} casa",
-    "bookmakers_other": "{count} casas",
-    "oddsHelp_one": "Cuotas de {count} casa de apuestas",
-    "oddsHelp_other": "Cuotas de {count} casas de apuestas",
-    "oddsOpen": "Ver sus cuotas en Mercados",
+    "soon": "en {count} min",
     "pick": "Pick",
     "top": "Más probable: {what} ({pct})",
+    "chances": "Probabilidades",
+    "draw": "Empate {pct}",
+    "note": "% de ganar, según PrediGol. Lo que falta hasta 100 es el empate.",
+    "notePreliminary": "Con ≈, el pronóstico es preliminar.",
     "stake": {
       "title": "Por el título",
       "promotion": "Por el ascenso",
@@ -236,22 +237,12 @@
     "youth": "Juveniles"
   },
   "liveBoard": {
-    "title": "Tablero en vivo",
-    "body": "Cada partido en juego con sus estadísticas y los picks de PrediGol primero; se actualiza cada 15 segundos.",
-    "open": "Abrir el tablero en vivo"
-  },
-  "scope": {
-    "label": "Qué partidos ver",
-    "mine": "Tus ligas · {count}",
-    "suggested": "Sugeridas · {count}",
-    "all": "Todos · {count}",
-    "favorites": "Mis favoritos · {count}"
+    "open": "Ver cada partido en vivo",
+    "body": "Goles, tarjetas y estadísticas, al minuto."
   },
   "mine": {
     "emptyToday": "Hoy no juegan tus ligas ni tus equipos.",
     "emptyDay": "Ese día no juegan tus ligas ni tus equipos.",
-    "emptyTodaySuggested": "Hoy no juegan las ligas sugeridas.",
-    "emptyDaySuggested": "Ese día no juegan las ligas sugeridas.",
     "others_one": "Hay {count} partido de otras ligas.",
     "others_other": "Hay {count} partidos de otras ligas.",
     "seeAll": "Ver todos los partidos",

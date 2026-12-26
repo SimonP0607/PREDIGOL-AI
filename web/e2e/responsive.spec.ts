@@ -906,24 +906,24 @@ test("the bar's cells name themselves and the page's own says so; En vivo is Par
   await expect(page).toHaveURL(/\/matches$/);
   // En vivo, a filter of Partidos at one tap, in view at once
   await settle(page);
-  const chips = page.getByTestId("status-chips");
-  const live = chips.getByRole("button", { name: new RegExp(`^${L.es.matches.status.live}`) });
-  await expect(live).toBeInViewport();
-  await live.click();
-  await expect(live).toHaveAttribute("aria-pressed", "true");
+  const live = page.getByTestId("matches-status-live");
   const { body } = await getJson<{ data: { matches: Array<unknown> } }>(
     page.request,
     "/api/v1/live",
   );
   if (body.data.matches.length > 0) {
+    await expect(live).toBeInViewport();
+    await live.click();
+    await expect(live).toHaveAttribute("aria-pressed", "true");
     // live now: the board is one tap further
     await expect(page.getByTestId("matches-live-board")).toBeVisible();
+    await page.getByTestId("matches-all").click();
+    await expect(live).toHaveAttribute("aria-pressed", "false");
   } else {
-    note(test.info(), "no match in play on this database: the board's link is not offered");
+    note(test.info(), "no match in play on this database: neither the chip nor the board's link");
+    await expect(live).toHaveCount(0);
     await expect(page.getByTestId("matches-live-board")).toHaveCount(0);
   }
-  // back to «Todos» for the next test of this account
-  await chips.getByRole("button", { name: new RegExp(`^${L.es.matches.status.all}`) }).click();
   await assertClean(page, w);
 });
 

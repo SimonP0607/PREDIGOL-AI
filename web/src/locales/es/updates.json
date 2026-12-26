@@ -1,5 +1,9 @@
 {
   "items": {
+    "matchList": {
+      "title": "Partidos, más fácil de leer",
+      "body": "Cada equipo con su probabilidad de ganar, las ligas grandes y las tuyas abiertas, y las demás a un toque. Sigue una liga con la estrella y saldrá primero."
+    },
     "keepOne": {
       "title": "Guarda una selección tuya",
       "body": "Toca una cuota y, con una sola selección en «Mi parlay», pulsa «Guardar en Mis picks». Allí la sigues hasta que termine el partido."

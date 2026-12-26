@@ -10,10 +10,10 @@ import {
   hasFilters,
   isDay,
   parseMatchesSearch,
-  readCollapsed,
+  readFolds,
   searchOf,
   viewOf,
-  writeCollapsed,
+  writeFolds,
   type MatchesView,
 } from "./viewState";
 
@@ -143,15 +143,26 @@ describe("the URL of the list", () => {
 describe("what the tab keeps", () => {
   test("the folded competitions", () => {
     withStorage((store) => {
-      expect(readCollapsed().size).toBe(0);
-      writeCollapsed(new Set([140, 2]));
-      expect([...readCollapsed()].sort((a, b) => a - b)).toEqual([2, 140]);
-      store.set("predigol.matches.collapsed", JSON.stringify([3, "x", 1.5, null]));
-      expect([...readCollapsed()]).toEqual([3]);
-      store.set("predigol.matches.collapsed", "{not json");
-      expect(readCollapsed().size).toBe(0);
-      writeCollapsed(new Set());
-      expect(store.has("predigol.matches.collapsed")).toBe(false);
+      expect(readFolds().size).toBe(0);
+      writeFolds(
+        new Map([
+          [140, false],
+          [2, true],
+        ]),
+      );
+      expect([...readFolds()]).toEqual([
+        [140, false],
+        [2, true],
+      ]);
+      store.set(
+        "predigol.matches.folds",
+        JSON.stringify([[3, true], ["x", true], [4, "no"], 5, null]),
+      );
+      expect([...readFolds()]).toEqual([[3, true]]);
+      store.set("predigol.matches.folds", "{not json");
+      expect(readFolds().size).toBe(0);
+      writeFolds(new Map());
+      expect(store.has("predigol.matches.folds")).toBe(false);
     });
   });
 

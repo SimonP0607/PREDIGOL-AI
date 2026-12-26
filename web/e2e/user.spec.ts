@@ -634,16 +634,15 @@ test("Matches: today in the reader's zone, and a match opens its centre", async 
   }
 });
 
-test("a match opened by one of its tabs from far down the list opens at its top, and the way back is to the same row", async ({
+test("a match opened from far down the list opens at its top, and the way back is to the same row", async ({
   page,
 }) => {
-  // UX-493: the tab goes in the address where a page writes a place of its own, and the match opened as far down as the list was
   const w = watch(page);
   await page.setViewportSize({ width: 390, height: 600 });
   await open(page, w, "/matches");
-  const last = page.getByTestId("match-odds").last();
+  const last = page.getByTestId("match-row").last();
   if ((await last.count()) === 0) {
-    note(test.info(), "no match of today has prices: the list has no link to a match's Mercados");
+    note(test.info(), "no match today");
     return;
   }
   const scrolled = () => page.evaluate(() => Math.round(window.scrollY));
@@ -651,10 +650,10 @@ test("a match opened by one of its tabs from far down the list opens at its top,
   const from = await scrolled();
   expect(from, "the list is longer than the phone").toBeGreaterThan(100);
   await last.evaluate((a: HTMLElement) => a.click());
-  await expect(page).toHaveURL(/\/matches\/\d+#markets$/);
-  await expect(page.locator("#match-tab-markets")).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/\/matches\/\d+$/);
+  await expect(page.getByTestId("match-center")).toBeVisible();
   await settle(page);
-  expect(await scrolled()).toBe(0);
+  await expect.poll(scrolled).toBe(0);
   await page.goBack();
   await expect(last).toBeVisible();
   await expect.poll(scrolled).toBe(from);

@@ -14,7 +14,6 @@ import {
   competitionOptions,
   groupByCompetition,
   matchesText,
-  priorityOf,
   sameItem,
   rowScore,
   rowWinner,
@@ -275,110 +274,62 @@ describe("winner", () => {
 });
 
 describe("grouping and search", () => {
-  test("live competitions first, then by name within a priority group; kick-off order inside", () => {
+  test("in the reader's order, whatever is in play (UX-508); the tracked ones first, then by name; the kick-off inside", () => {
+    const late = "2026-10-03T20:00:00Z";
     const items = toItems(
       [
-        match({ id: 1, comp: { id: 3, name: "Zeta League", is_tracked: true } }),
-        match({ id: 2, comp: { id: 2, name: "Alpha Cup", is_tracked: false } }),
+        match({ id: 1, comp: { id: 1, name: "Zeta League", provider_league_id: 9001 } }),
+        match({
+          id: 2,
+          comp: { id: 2, name: "Alpha Cup", provider_league_id: 9002, is_tracked: false },
+        }),
         match({
           id: 3,
-          kickoff_at: "2026-10-03T20:00:00Z",
-          comp: { id: 4, name: "Beta League", is_tracked: true },
+          kickoff_at: late,
+          comp: { id: 3, name: "Beta League", provider_league_id: 9003 },
         }),
-        match({
-          id: 4,
-          kickoff_at: "2026-10-03T16:00:00Z",
-          comp: { id: 4, name: "Beta League", is_tracked: true },
-        }),
+        match({ id: 4, comp: { id: 3, name: "Beta League", provider_league_id: 9003 } }),
         match({
           id: 5,
           status_group: "live",
-          status_short: "1H",
-          comp: { id: 5, name: "Omega League", is_tracked: false },
+          status_short: "2H",
+          comp: { id: 4, name: "Omega League", provider_league_id: 9004 },
         }),
+        match({ id: 6, comp: { id: 239, name: "Primera A", provider_league_id: 239 } }),
       ],
       [],
     );
     const groups = groupByCompetition(items, "es-ES");
-    // no priority sent (an API older than the field): every competition is in group 4 - after what is in play, the
-    // tracked ones first, then by name
     expect(groups.map((g) => g.competition.name)).toEqual([
-      "Omega League",
+      "Primera A",
       "Beta League",
+      "Omega League", // in play, and in its place: its header says it
       "Zeta League",
       "Alpha Cup",
     ]);
     expect(groups[1]?.items.map((i) => i.match.id)).toEqual([4, 3]);
-    expect(groups[0]?.live).toBe(1);
+    expect(groups[2]?.live).toBe(1);
   });
 
-  test("the owner's priority (plan Partidos, P1): LaLiga and the Champions League before «1. Division»", () => {
+  test("the reader's own leagues go before all of them, and then where a team of theirs plays", () => {
     const items = toItems(
       [
-        match({ id: 1, comp: { id: 318, name: "1. Division", priority_group: 4 } }),
-        match({ id: 2, comp: { id: 140, name: "La Liga", priority_group: 1 } }),
-        match({ id: 3, comp: { id: 2, name: "UEFA Champions League", priority_group: 1 } }),
-        match({ id: 4, comp: { id: 3, name: "UEFA Europa League", priority_group: 2 } }),
-        match({
-          id: 5,
-          comp: { id: 32, name: "World Cup - Qualification Europe", priority_group: 3 },
-        }),
-        match({ id: 6, comp: { id: 203, name: "1. Lig", priority_group: 4 } }),
-        match({
-          id: 7,
-          status_group: "live",
-          status_short: "2H",
-          comp: { id: 79, name: "2. Bundesliga", priority_group: 4 },
-        }),
-      ],
-      [],
-    );
-    const names = groupByCompetition(items, "es-ES").map((g) => g.competition.name);
-    expect(names).toEqual([
-      "2. Bundesliga", // in play: still first
-      "La Liga",
-      "UEFA Champions League",
-      "UEFA Europa League",
-      "World Cup - Qualification Europe",
-      "1. Division",
-      "1. Lig",
-    ]);
-    expect(names.indexOf("La Liga")).toBeLessThan(names.indexOf("1. Division"));
-  });
-
-  test("the reader's own leagues go before the priority groups, after what is in play", () => {
-    const items = toItems(
-      [
-        match({ id: 1, comp: { id: 140, name: "La Liga", priority_group: 1 } }),
-        match({ id: 2, comp: { id: 239, name: "Primera A", priority_group: 4 } }),
-        match({
-          id: 3,
-          status_group: "live",
-          status_short: "1H",
-          comp: { id: 79, name: "2. Bundesliga", priority_group: 4 },
-        }),
+        match({ id: 1, comp: { id: 140, name: "La Liga", provider_league_id: 140 } }),
+        match({ id: 2, comp: { id: 40, name: "Championship", provider_league_id: 40 } }),
+        match({ id: 3, comp: { id: 79, name: "2. Bundesliga", provider_league_id: 79 } }),
       ],
       [],
     );
     const mine: FollowSet = {
-      leagues: new Map([[239, 0]]),
+      leagues: new Map([[79, 0]]),
       teams: new Set(),
       playerTeams: new Map(),
       suggested: false,
     };
-    const names = followFirst(groupByCompetition(items, "es-ES"), mine).map(
-      (g) => g.competition.name,
-    );
-    expect(names).toEqual(["2. Bundesliga", "Primera A", "La Liga"]);
-  });
-
-  test("a priority the page cannot read is group 4", () => {
-    expect(priorityOf({ priority_group: 1 })).toBe(1);
-    expect(priorityOf({ priority_group: 3 })).toBe(3);
-    expect(priorityOf({})).toBe(4);
-    expect(priorityOf({ priority_group: 0 })).toBe(4);
-    expect(priorityOf({ priority_group: 9 })).toBe(4);
-    expect(priorityOf({ priority_group: 1.5 })).toBe(4);
+    const names = (own?: (g: { id: number }) => boolean) =>
+      followFirst(groupByCompetition(items, "es-ES"), mine, own).map((g) => g.competition.name);
+    expect(names()).toEqual(["2. Bundesliga", "La Liga", "Championship"]);
+    expect(names((g) => g.id === 40)).toEqual(["2. Bundesliga", "Championship", "La Liga"]);
   });
 
   test("a row draws the same while its match, state, score and minute stay put (plan Partidos, P5)", () => {
