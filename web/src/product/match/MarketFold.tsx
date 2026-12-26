@@ -190,7 +190,7 @@ export function BooksTable({ view }: { view: MarketView }) {
           </select>
         </label>
       ) : null}
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-0 text-xs">
           <thead>
             <tr className="text-caption text-subtle-foreground">

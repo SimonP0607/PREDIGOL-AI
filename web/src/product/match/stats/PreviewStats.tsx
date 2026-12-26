@@ -117,7 +117,7 @@ export function PreviewStats({ fixtureId }: { fixtureId: string }) {
         value={view}
         onChange={setPicked}
         testId="stats-preview-views"
-        className="lg:hidden max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0"
+        className="relative lg:hidden max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0"
         options={views.map((v) => ({ value: v, label: t(`stats.previewView.${v}`) }))}
       />
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-small font-semibold" aria-hidden>

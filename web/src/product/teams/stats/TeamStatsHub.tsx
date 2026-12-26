@@ -380,7 +380,7 @@ export function TeamSections({ entity, body }: { entity: StatsEntity; body: Team
         value={view}
         onChange={setPicked}
         testId="stats-views"
-        className="lg:hidden max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0"
+        className="relative lg:hidden max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0"
         options={views.map((v) => ({ value: v, label: t(`stats.view.${v}`) }))}
       />
       <div className="grid items-start gap-4 lg:grid-cols-2">

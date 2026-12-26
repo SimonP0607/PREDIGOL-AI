@@ -1,5 +1,9 @@
 {
   "items": {
+    "noticesTell": {
+      "title": "Notices that say what happened",
+      "body": "Each notice says which selection won or lost and how the match ended; a parlay’s, how many you got right. Tap it and that parlay opens."
+    },
     "percentages": {
       "title": "Do our percentages hold up?",
       "body": "In “How PrediGol is doing” you see, for each percentage we gave, how many times it really happened. And while there are no picks, what was missing most each day."
@@ -204,7 +208,8 @@
     "news": "Go to News",
     "transparency": "See how PrediGol is doing",
     "odds": "See the odds",
-    "parlays": "See the parlays"
+    "parlays": "See the parlays",
+    "inbox": "See your notices"
   },
   "older": "See earlier updates"
 }

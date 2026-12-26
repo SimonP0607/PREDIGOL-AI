@@ -54,7 +54,7 @@ export function StorageView({ data, stale }: { data: StorageOverview; stale: boo
             </p>
           ) : null}
           <p className="text-caption text-subtle-foreground">
-            {t("storage.measuredAt", { when: relative(r.measured_at), host: r.host })}
+            {t("storage.measuredAt", { when: relative(r.measured_at) })}
           </p>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <MetricCard

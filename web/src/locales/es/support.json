@@ -311,25 +311,20 @@
   },
   "admin": {
     "title": "Soporte",
-    "subtitle": "Los mensajes de los lectores y sus solicitudes de privacidad, en una sola bandeja: primero lo que espera respuesta, por prioridad.",
-    "counts": {
-      "waiting": "Esperan respuesta",
-      "late": "Fuera de plazo",
-      "urgent": "Urgentes",
-      "open": "Abiertos"
-    },
+    "subtitle": "Los mensajes de los lectores. Primero, los que esperan respuesta.",
     "filters": {
       "status": "Estado",
       "category": "Categoría",
       "priority": "Prioridad",
-      "all": "Todas",
       "statusValue": {
         "open": "Abiertos",
         "waiting": "Esperan respuesta",
         "answered": "Respondidos",
         "closed": "Cerrados",
         "all": "Todos"
-      }
+      },
+      "anyCategory": "De todo tipo",
+      "anyPriority": "Con cualquier prioridad"
     },
     "empty": "No hay mensajes con este filtro.",
     "category": {
@@ -354,37 +349,37 @@
     },
     "respondBy": "Responder antes del {date}",
     "late": "Fuera de plazo",
-    "deadline": "Plazo legal: {date}",
-    "extended": "prorrogado",
+    "deadline": "Plazo de ley: {date}",
+    "extended": "ampliado",
     "firstAnswer": "Primera respuesta: {date}",
     "opened": "Abierto el {date}",
-    "deleted": "Cuenta eliminada",
-    "effort": "Facilidad según el lector: {value} de 5",
+    "deleted": "Cuenta borrada",
+    "effort": "Qué tan fácil le pareció: {value} de 5",
     "context": {
-      "title": "Contexto",
-      "route": "Pantalla",
+      "title": "Desde dónde escribió",
+      "route": "Página",
       "request": "Referencia del error",
       "version": "Versión",
       "device": "Dispositivo",
       "pwa": "App instalada",
       "match": "Partido",
       "yes": "Sí",
-      "no": "No, una pestaña",
+      "no": "No, en el navegador",
       "devices": {
         "phone": "Teléfono",
         "tablet": "Tableta",
         "desktop": "Computador"
       },
-      "none": "Sin contexto"
+      "none": "Sin más datos"
     },
     "answer": {
       "label": "Tu respuesta",
       "placeholder": "Escribe la respuesta al lector…",
       "channel": "Cómo",
       "channels": {
-        "web": "Responder aquí (le avisamos por correo)",
-        "whatsapp": "Anotar lo hablado por WhatsApp (sin correo)",
-        "email": "Anotar un correo recibido o enviado (sin correo)"
+        "web": "Aquí, y le avisamos por correo",
+        "whatsapp": "Anotar lo hablado por WhatsApp",
+        "email": "Anotar un correo ya enviado"
       },
       "status": "Dejarlo",
       "statuses": {
@@ -394,10 +389,19 @@
       },
       "send": "Guardar respuesta"
     },
-    "privacyNote": "Solicitud de privacidad: se responde con sus reglas legales (plazo y una sola prórroga).",
+    "privacyNote": "La ley da 10 días hábiles para una consulta (5 más si los amplías) y 15 para un reclamo o un borrado (8 más). Se amplía una sola vez, y en la respuesta va el porqué y la fecha.",
     "notice": "Respuesta guardada.",
     "atRisk": "Lector en riesgo",
-    "atRiskHint": "Su estado en el ciclo de vida es «en riesgo»: su solicitud va primero dentro de su prioridad."
+    "atRiskHint": "Está en riesgo de irse: su mensaje va primero entre los de su prioridad.",
+    "counts": {
+      "waiting_one": "{count} espera respuesta",
+      "waiting_other": "{count} esperan respuesta",
+      "late_one": "{count} fuera de plazo",
+      "late_other": "{count} fuera de plazo",
+      "urgent_one": "{count} urgente",
+      "urgent_other": "{count} urgentes",
+      "none": "Nadie espera respuesta."
+    }
   },
   "feedback": {
     "survey": {

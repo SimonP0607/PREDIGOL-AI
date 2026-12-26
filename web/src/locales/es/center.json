@@ -200,8 +200,8 @@
     "provider": "Fuente de datos",
     "providerDetail": "Partido {id} según lo identifica la fuente.",
     "providerRef": "partido {id}",
-    "payload": "Payload en bruto",
-    "payloadDetail": "{endpoint} {params}, guardado comprimido con gzip e indexado por su hash.",
+    "payload": "Respuesta original",
+    "payloadDetail": "{endpoint} {params}, guardada tal como llegó.",
     "notRecorded": "No registrado.",
     "notLinked": "sin vincular",
     "run": "Ejecución de ingesta",
@@ -209,9 +209,9 @@
     "aRun": "una ejecución",
     "noRun": "Ninguna ejecución vinculada a esta fila.",
     "runRef": "ejecución {id}",
-    "rowDetail": "Fila normalizada. Las escrituras son monótonas respecto a la hora de descarga del payload: un payload más antiguo nunca sobrescribe uno más reciente.",
+    "rowDetail": "Datos ya ordenados. Una respuesta vieja nunca reemplaza a una más reciente.",
     "updated": "actualizado {when}",
-    "scoreFromPayload": "El marcador se leyó de este payload.",
+    "scoreFromPayload": "El marcador se leyó de esta respuesta.",
     "scoreBeforeLineage": "Marcador escrito antes de que se registrara el linaje (revisión 0015)."
   },
   "stats": {
@@ -336,7 +336,7 @@
   },
   "audit": {
     "title": "Auditoría",
-    "subtitle": "Fuente → payload en bruto → filas normalizadas → variables → modelo → predicción → mercado → pick → liquidación, solo a partir de hashes e identificadores guardados",
+    "subtitle": "De la respuesta original al pick, cada paso con lo que quedó guardado",
     "complete": "Cadena completa: no falta nada de lo esperado",
     "gaps_one": "{count} paso incompleto: {steps}. El motivo se indica más abajo.",
     "gaps_other": "{count} pasos incompletos: {steps}. Cada uno indica el motivo más abajo.",

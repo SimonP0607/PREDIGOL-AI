@@ -111,20 +111,9 @@
     }
   },
   "admin": {
-    "title": "Privacy requests",
-    "help": "Queries: 10 business days (extendable by 5). Claims and deletion: 15 (extendable by 8). One extension only, saying in the answer why and until when.",
-    "empty": "No open requests.",
-    "showAll": "Show closed ones too",
-    "showOpen": "Show open ones only",
-    "answerPlaceholder": "Your answer to the data subject",
-    "status": "Status after answering",
-    "extend": "Use the extension",
-    "send": "Send answer",
-    "overdue": "Overdue",
-    "author": {
-      "customer": "The data subject",
-      "owner": "You (PrediGol)",
-      "system": "PrediGol"
-    }
+    "answerPlaceholder": "Write the answer…",
+    "status": "Leave it",
+    "extend": "Extend the deadline",
+    "send": "Send answer"
   }
 }

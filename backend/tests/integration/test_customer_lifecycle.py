@@ -277,7 +277,7 @@ def test_the_morning_count_has_numbers_and_a_link_and_no_names(world: str) -> No
     assert draft.kind == "lifecycle_daily" and draft.dedup_key == "lifecycle_daily:2026-11-03"
     assert "3 clientes están en riesgo" in draft.body and "1 cliente está por vencer" in draft.body
     assert "1 invitación sigue sin activar" in draft.body
-    assert "/admin/customers" in draft.body
+    assert "/admin/users?view=at_risk" in draft.body
     assert not any(name in draft.body + draft.title for name in ("habito", "silencio", "triste", ".org", "@"))
     assert draft.payload == {"expiring": 1, "at_risk": 3, "invited": 1}
     with psycopg.connect(world) as conn:

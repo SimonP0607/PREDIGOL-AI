@@ -387,7 +387,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
         ) : (
           // Sheet E01: a strip of cards of one width, to scroll sideways, never a wall of them.
           <ul
-            className="scroll-strip flex snap-x gap-2 overflow-x-auto pb-1"
+            className="relative scroll-strip flex snap-x gap-2 overflow-x-auto pb-1"
             data-testid="teams-mine-list"
           >
             {mine.map((team) => {

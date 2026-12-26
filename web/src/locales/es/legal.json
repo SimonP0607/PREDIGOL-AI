@@ -111,20 +111,9 @@
     }
   },
   "admin": {
-    "title": "Solicitudes de privacidad",
-    "help": "Consultas: 10 días hábiles (ampliables 5). Reclamos y borrado: 15 (ampliables 8). Una sola ampliación, diciendo en la respuesta por qué y hasta cuándo.",
-    "empty": "No hay solicitudes abiertas.",
-    "showAll": "Ver también las cerradas",
-    "showOpen": "Ver solo las abiertas",
-    "answerPlaceholder": "Tu respuesta al titular",
-    "status": "Estado tras responder",
-    "extend": "Usar la ampliación",
-    "send": "Enviar respuesta",
-    "overdue": "Vencida",
-    "author": {
-      "customer": "El titular",
-      "owner": "Tú (PrediGol)",
-      "system": "PrediGol"
-    }
+    "answerPlaceholder": "Escribe la respuesta…",
+    "status": "Dejarla",
+    "extend": "Ampliar el plazo",
+    "send": "Enviar respuesta"
   }
 }

@@ -26,7 +26,7 @@
     "gate": "Partidos que el baseline de mercado puede valorar",
     "gateHint": "{pass} de {total} en las próximas {hours} h"
   },
-  "noAudit": "Aún no se ha ejecutado ninguna auditoría de verdad (python -m scripts.truth_audit).",
+  "noAudit": "Todavía no se ha hecho ninguna auditoría.",
   "matrix": {
     "title": "Matriz API frente a BD",
     "subtitle": "Auditoría #{id}, {date}. API: lo que mostró la fuente; BD: lo que teníamos para el mismo alcance.",
@@ -103,24 +103,24 @@
     "fixture_lists": "{n} partidos en {seasons} temporadas ({current} actuales)",
     "stored_for_them": "{stored} guardados para ellas",
     "finished_scores": "marcadores de los partidos terminados de esas listas",
-    "result_rows": "core.fixture_results",
+    "result_rows": "resultados guardados",
     "sampled_fixtures": "{n} partidos de muestra (/fixtures?ids=)",
     "rows_for_them": "las filas guardadas para ellos",
     "table_rows": "{n} filas de tabla en {seasons} temporadas de liga",
     "newest_snapshot_rows": "{stored} filas en nuestras tablas más recientes",
     "sampled_teams": "{n} equipos de muestra",
-    "teams_table": "core.teams + core.venues",
+    "teams_table": "equipos y estadios",
     "sampled_players": "{n} jugadores de muestra",
-    "players_table": "core.players",
+    "players_table": "jugadores",
     "sampled_coaches": "{n} entrenadores de muestra",
-    "coaches_table": "core.coaches",
+    "coaches_table": "técnicos",
     "sampled_squads": "{n} plantillas de muestra",
     "not_stored": "no se guarda",
     "sampled_upcoming": "{n} próximos partidos de muestra",
-    "absences_table": "core.player_absences",
+    "absences_table": "bajas",
     "priced_upcoming": "{priced} de {n} próximos partidos con cuotas; {books} casas",
     "newest_prices": "nuestro último precio por casa, mercado, selección y línea",
-    "bookmakers_offered": "{n} casas ofrecidas (/odds/bookmakers)",
+    "bookmakers_offered": "{n} casas ofrecidas",
     "bookmakers_priced": "{priced} con al menos un precio guardado",
     "finished_fixtures": "partidos terminados",
     "elo_rows": "features.elo_ratings"
@@ -253,8 +253,8 @@
       "capture": "Capturados antes del inicio",
       "captureHint": "{captured} de {fixtures} partidos jugados: los únicos precios que un pick puede usar",
       "misses": "No consultados a tiempo",
-      "missesHint": "worker apagado {down} · conocido tarde {late} · hora cambiada {moved} · perdido con el worker en marcha {up}",
-      "downtime": "Worker apagado",
+      "missesHint": "motor detenido {down} · conocido tarde {late} · hora cambiada {moved} · perdido con el motor en marcha {up}",
+      "downtime": "Motor detenido",
       "downtimeHint": "de la ventana, sin ningún trabajo iniciado (el equipo estaba apagado)"
     },
     "critical": "Brechas nuestras",
@@ -310,7 +310,7 @@
       "NOT_ASKED": "{fixtures} partidos jugados, ninguno consultado antes ni después del inicio.",
       "NOT_COVERED": "El indicador de cobertura de la fuente dice que no hay cuotas, y no las tuvo.",
       "UNPRICED_BY_PROVIDER": "Se consultaron {asked} de {fixtures}; no volvió ningún precio.",
-      "THIN": "El partido típico tuvo {books} casa(s).",
+      "THIN": "Casas en un partido típico: {books}.",
       "PARTIAL": "La fuente cotizó {priced} de los {asked} partidos consultados.",
       "COVERED": "La fuente cotizó {priced} de {asked} consultados, normalmente con {books} casas."
     },
@@ -331,9 +331,9 @@
       "NOT_IN_PROVIDER": "La fuente no la ofrece."
     },
     "misses": {
-      "worker_down": "worker apagado",
+      "worker_down": "motor detenido",
       "known_too_late": "conocido tarde",
-      "missed_while_up": "perdido con el worker en marcha",
+      "missed_while_up": "perdido con el motor en marcha",
       "kickoff_moved": "hora cambiada"
     },
     "access": {
@@ -475,7 +475,7 @@
     }
   },
   "v2": {
-    "none": "Todavía no corre ninguna auditoría V2 (python -m scripts.audit_standings ...).",
+    "none": "Todavía no se ha hecho ninguna auditoría V2.",
     "open": {
       "critical": "Abiertas críticas",
       "high": "Abiertas altas",
@@ -484,7 +484,7 @@
     },
     "runs": {
       "title": "Últimas corridas por auditoría",
-      "subtitle": "Cada respuesta de la fuente queda como payload RAW nuevo; nada en core cambia.",
+      "subtitle": "Cada respuesta nueva se guarda aparte: no cambia nada de lo que ya teníamos.",
       "kind": "Auditoría",
       "when": "Cuándo",
       "status": "Estado",
@@ -558,7 +558,7 @@
     "dataset": "Dataset",
     "class": "Clase",
     "model": "Modelos",
-    "endpoint": "Endpoint",
+    "endpoint": "Dato pedido",
     "capture": "Captura / escritura",
     "rows": "Filas",
     "coverage": "Cobertura",
@@ -606,13 +606,13 @@
       "quotaHintNoProvider": "{share} de nuestro tope diario de {limit} (el plan pide quedarse por debajo del 45 %). La fuente aún no ha dicho hoy cuántas quedan.",
       "lag": "Retraso del extractor",
       "lagCaughtUp": "Al día",
-      "lagHint": "Antigüedad de la respuesta de /odds más antigua del último día que el extractor aún no ha leído.",
-      "lagNone": "Ninguna respuesta de /odds en el último día.",
+      "lagHint": "Qué tan vieja es la respuesta de cuotas más antigua del último día que aún no se ha leído.",
+      "lagNone": "Ninguna respuesta de cuotas en el último día.",
       "book": "Libro vigente",
       "bookValue": "{rows} filas",
-      "bookHint": "{mb} MB. Se reconstruye cada 10 min con FBI_ODDS_BOOK encendido; vacío con el interruptor apagado.",
+      "bookHint": "{mb} MB. Se rehace cada 10 min.",
       "quotes": "odds_quotes frente a su freno",
-      "quotesHint": "El extractor se detiene al llegar al freno (FBI_QUOTES_MAX_TABLE_GB)."
+      "quotesHint": "Deja de crecer al llegar a su tope."
     },
     "horizon": {
       "title": "Antigüedad por distancia al inicio",

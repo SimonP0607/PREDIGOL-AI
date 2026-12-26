@@ -1,5 +1,5 @@
 import { EMPTY } from "@/lib/format";
-import { formatDateTime, formatDateYear, formatRelative, zoneAbbrev } from "@/lib/time";
+import { formatDateTime, formatDateYear, formatRelative } from "@/lib/time";
 import type { Dec } from "@/lib/api/v1/types";
 import { localFixed, localPct } from "@/lib/i18n/format";
 
@@ -27,10 +27,10 @@ export function utcDate(iso: string | null | undefined): string {
   return formatDateYear(iso);
 }
 
-/** Date and time in the reader's time zone, with the zone's abbreviation. */
+/** Date and time in the reader's time zone: every hour of the console is, so none says «GMT-5» beside it (UX-518). */
 export function utcDateTime(iso: string | null | undefined): string {
   if (!iso) return EMPTY;
-  return `${formatDateTime(iso)} ${zoneAbbrev(iso)}`;
+  return formatDateTime(iso);
 }
 
 /** "12 min ago" / "in 3 h" relative to now, in the reader's language. */

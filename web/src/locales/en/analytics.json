@@ -145,7 +145,7 @@
   "migration": {
     "plan": {
       "title": "Plan",
-      "subtitle": "The newest stored migration plan (python -m scripts.migration seed)",
+      "subtitle": "The newest plan.",
       "name": "Plan",
       "none": "No plan stored yet - units seeded directly",
       "created": "Created",

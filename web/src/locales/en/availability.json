@@ -220,6 +220,6 @@
       "blocks": "How a reader would see it:",
       "allVisible": "Everything in this match can be shown."
     },
-    "off": "The matrix answers only with FBI_AVAILABILITY on."
+    "off": "The matrix is off."
   }
 }

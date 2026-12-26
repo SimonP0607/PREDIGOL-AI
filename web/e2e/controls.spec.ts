@@ -208,3 +208,32 @@ for (const [name, size] of [
     expect([...new Set(lost)]).toEqual([]);
   });
 }
+
+test("«Saltar al contenido» is the first thing the Tab key finds, and what follows is the page's own (UX-500)", async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [320, 760],
+    [1280, 800],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/matches");
+    await settle(page);
+    const skip = page.getByTestId("skip-to-content");
+    await expect(skip, "nobody sees it until the Tab key").not.toBeInViewport();
+    await page.keyboard.press("Tab");
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Enter");
+    await expect(page.locator("main")).toBeFocused();
+    await expect(skip).not.toBeInViewport();
+    await page.keyboard.press("Tab");
+    expect(
+      await page.evaluate(() => {
+        const main = document.querySelector("main");
+        return main !== document.activeElement && !!main?.contains(document.activeElement);
+      }),
+      `${width} px: the next stop is inside the page`,
+    ).toBe(true);
+  }
+});

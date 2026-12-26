@@ -615,10 +615,11 @@ def test_the_owners_notices_carry_counts_and_a_link_never_a_readers_data(fresh: 
         assert "https://predigol.example/admin/" in d.body, d.kind
     by_kind = {d.kind: d for d in drafts}
     assert "2 solicitudes nuevas" in by_kind["ticket_new"].title
-    assert "falta la clave o el remitente" in by_kind["outbox_failing"].body
+    assert "falta conectar el servicio de correo" in by_kind["outbox_failing"].body and "FBI_" not in by_kind["outbox_failing"].body
     assert "1 correo falló" in by_kind["outbox_failing"].body and "1 correo espera" in by_kind["outbox_failing"].body
     assert "resend 422 validation_error" in by_kind["outbox_failing"].body
-    assert "2 veces seguidas" in by_kind["synthetic_failed"].title
+    assert by_kind["synthetic_failed"].title == "La visita de prueba falló 2 veces seguidas"
+    assert "UTC" not in by_kind["synthetic_failed"].body, "the owner's own hour (UX-518)"
     assert notices.write(conn, drafts) == 4
     assert notices.write(conn, notices.collect(conn, at=datetime.now(UTC), sending=True, provider=False)) == 0
     rows = conn.execute("SELECT kind, status FROM audit.notifications WHERE kind IN ('ticket_new', 'privacy_due', "

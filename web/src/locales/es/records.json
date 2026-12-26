@@ -259,7 +259,7 @@
       "count": "{shown} de {total}",
       "allPicks_one": "{n} pick, a la vista.",
       "allPicks_other": "Los {n} picks, todos a la vista.",
-      "export": "Descargar CSV"
+      "export": "Descargar en Excel"
     },
     "picks": {
       "cancel": "Cancelar",

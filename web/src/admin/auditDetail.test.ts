@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { setLocale } from "@/lib/i18n";
 import en from "@/locales/en/admin.json";
 import es from "@/locales/es/admin.json";
-import { actionLabel, detailText } from "./auditDetail";
+import { actionLabel, detailRows, detailText, deviceOf } from "./auditDetail";
 
 describe("audit detail", () => {
   afterAll(() => setLocale("es"));
@@ -14,15 +14,31 @@ describe("audit detail", () => {
     setLocale("es");
     expect(detailText({ fields: ["language", "timezone"] })).toBe("campos: idioma, zona horaria");
     expect(detailText({ to: "USER", from: "SUPER_ADMIN" })).toBe(
-      "antes: SUPER_ADMIN · ahora: USER",
+      "antes: administrador · ahora: lector",
     );
-    expect(detailText({ reason: "unknown_email" })).toBe("motivo: email desconocido");
+    expect(detailText({ reason: "unknown_email" })).toBe("motivo: ese correo no tiene cuenta");
   });
 
   test("an action by its name, never by its code", () => {
     setLocale("es");
-    expect(actionLabel("admin.write")).toBe("Acción en la consola de administración");
-    expect(actionLabel("user.role_changed")).toBe("Cambio de rol");
+    expect(actionLabel("admin.write")).toBe("Cambio desde la consola");
+    expect(actionLabel("user.role_changed")).toBe("Cambio de permisos");
+  });
+
+  test("a sign-in names its device apart; what the machine wrote for itself waits inside the row", () => {
+    setLocale("es");
+    const ua =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
+    const signIn = { user_agent: ua, second_factor: true };
+    expect(deviceOf(signIn)).toBe("Safari en iPhone");
+    expect(deviceOf({})).toBeNull();
+    expect(detailText(signIn)).toBe("verificación en dos pasos: sí");
+    expect(detailText({ method: "POST", path: "/api/v1/admin/users", status: 201 })).toBe("");
+    expect(detailRows({ method: "POST", path: "/api/v1/admin/users", status: 201 })).toEqual([
+      ["método", "POST"],
+      ["página", "/api/v1/admin/users"],
+      ["resultado", "201"],
+    ]);
   });
 
   test("English, and unknown keys or values shown as they came", () => {

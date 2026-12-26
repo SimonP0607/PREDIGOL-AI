@@ -56,7 +56,7 @@ function WholeTable({ data }: { data: ExpectedTableOut }) {
   return (
     <div className="space-y-3" data-testid="expected-whole">
       {/* the room above the column names is a finger's: the box cut it at 30 px (UX-438) */}
-      <div className="-mx-4 -mt-2.5 overflow-x-auto px-4 pt-3.5 [scrollbar-width:thin] sm:mx-0 sm:px-0">
+      <div className="relative -mx-4 -mt-2.5 overflow-x-auto px-4 pt-3.5 [scrollbar-width:thin] sm:mx-0 sm:px-0">
         <table className="w-max min-w-full text-xs">
           <caption className="sr-only">{t("competitions.expected.caption")}</caption>
           <thead>

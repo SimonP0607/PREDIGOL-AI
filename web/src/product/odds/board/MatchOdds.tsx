@@ -192,7 +192,7 @@ function CompareTable({
         aria-label={t("oddspage.compare.region", { market: marketNameOf(m.info) })}
         // a keyboard scrolls it sideways (WCAG 2.1.1); the bookmaker's column stays put
         tabIndex={0}
-        className="scroll-fade overflow-x-auto rounded-control border border-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative scroll-fade overflow-x-auto rounded-control border border-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <table className="w-full min-w-max border-collapse text-small">
           <thead>

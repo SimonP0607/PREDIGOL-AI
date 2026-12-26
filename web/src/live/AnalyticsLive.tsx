@@ -28,6 +28,7 @@ import { ApiErrorNotice, StatusNotice } from "@/components/system/LiveState";
 import { live } from "@/lib/api/v1/queries";
 import type { Envelope, ExperimentSummary, TeamAnalytics } from "@/lib/api/v1/types";
 import { int } from "@/lib/format";
+import { countryLabel } from "@/product/matches/country";
 import { ratio, shortHash, utcDate, utcDateTime } from "./format";
 import { localFixed, localPct } from "@/lib/i18n/format";
 import { useUrlTab } from "@/lib/useUrlTab";
@@ -158,7 +159,8 @@ function CompetitionsTab() {
                           ) : null}
                         </div>
                         <div className="text-caption text-subtle-foreground">
-                          {r.country ?? t("analytics.competitions.international")}
+                          {countryLabel(r.country, null) ??
+                            t("analytics.competitions.international")}
                         </div>
                       </TD>
                       <TD align="right">

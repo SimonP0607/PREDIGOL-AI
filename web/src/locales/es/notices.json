@@ -10,7 +10,7 @@
   },
   "admin": {
     "title": "Comunicados",
-    "description": "Avisos del dueño a los lectores: mantenimiento, incidencia, actualización o comunicado general. Siempre un borrador, una vista previa y una frase para publicar.",
+    "description": "Lo que les cuentas a los lectores. Se guarda como borrador, lo miras y lo publicas.",
     "new": "Nuevo comunicado",
     "edit": "Editar borrador",
     "save": "Guardar borrador",
@@ -19,20 +19,20 @@
     "fields": {
       "kind": "Tipo",
       "titleEs": "Título (español)",
-      "titleEn": "Title (English)",
+      "titleEn": "Título (inglés)",
       "bodyEs": "Texto (español)",
-      "bodyEn": "Text (English)",
+      "bodyEn": "Texto (inglés)",
       "starts": "Desde",
       "ends": "Hasta",
       "destinations": "Dónde se publica",
-      "critical": "Crítico (maintenance o incident)"
+      "critical": "Es urgente (solo mantenimiento o incidencia)"
     },
     "dest": {
-      "banner": "Banner en la app, con fechas",
+      "banner": "Arriba en la app, entre dos fechas",
       "updates": "Novedades (solo actualizaciones)",
       "telegram": "Canal de Telegram",
-      "telegramOff": "Canal de Telegram (sin configurar: no saldrá)",
-      "email": "Correo (solo si es crítico)"
+      "telegramOff": "Canal de Telegram (sin conectar: no saldrá)",
+      "email": "Correo (solo si es urgente)"
     },
     "counter": "{n} de {max}",
     "problem": {
@@ -40,8 +40,8 @@
       "dates": "Termina después de empezar y dura 90 días como máximo.",
       "destination": "Elige al menos un destino.",
       "updates": "Solo una actualización va a Novedades.",
-      "critical": "Solo mantenimiento o incidencia puede ser crítico.",
-      "email": "El correo sale solo si es crítico, con textos de 200 caracteres como máximo."
+      "critical": "Solo un mantenimiento o una incidencia puede ser urgente.",
+      "email": "El correo sale solo si es urgente, con textos de 200 letras como máximo."
     },
     "status": {
       "draft": "Borrador",
@@ -50,29 +50,29 @@
     },
     "today": "Publicados hoy: {n} de {max}.",
     "telegramState": "Telegram: {state}",
-    "telegramOn": "configurado",
-    "telegramNo": "sin configurar (todo sirve igual)",
+    "telegramOn": "conectado",
+    "telegramNo": "sin conectar",
     "preview": "Vista previa y publicar",
     "previewTitle": "Esto es lo que saldrá",
-    "previewBanner": "Banner del {from} al {until}",
+    "previewBanner": "Arriba en la app, del {from} al {until}",
     "previewUpdates": "Novedades: {title}",
     "previewTelegram": "Telegram: {title}",
-    "previewTelegramOff": "Telegram sin configurar: no saldrá.",
-    "previewEmail": "Correo crítico a {n} lectores.",
+    "previewTelegramOff": "Telegram sin conectar: no saldrá.",
+    "previewEmail": "Correo urgente a {n} lectores.",
     "confirmLabel": "Escribe PUBLICAR para confirmar",
     "publish": "Publicar",
-    "published": "Publicado. Correos en cola: {emails}. Telegram: {telegram}.",
+    "published": "Publicado. Correos por salir: {emails}. Telegram: {telegram}.",
     "expires": "El código vale hasta las {time}.",
     "telegram": {
       "sent": "enviado",
       "failed": "falló (lo demás sí salió)",
-      "not_configured": "sin configurar",
+      "not_configured": "sin conectar",
       "not_requested": "no pedido"
     },
     "retract": "Retirar",
-    "retracted": "Comunicado retirado. El registro se conserva.",
-    "log": "Registro",
-    "hideLog": "Ocultar registro",
+    "retracted": "Comunicado retirado.",
+    "log": "Historia",
+    "hideLog": "Ocultar la historia",
     "empty": "Todavía no hay comunicados.",
     "action": {
       "created": "Creado",
@@ -83,6 +83,7 @@
       "telegram": "Telegram",
       "emails": "Correos"
     },
-    "never": "Nunca se borra un comunicado: se retira y queda en el registro."
+    "never": "Un comunicado no se borra: se retira y queda en su historia.",
+    "between": "del {from} al {until}"
   }
 }

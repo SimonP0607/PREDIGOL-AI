@@ -70,7 +70,7 @@ export function LineupLayers({
           onChange={setLayer}
           label={t("matchviz.layers.choose")}
           testId="lineup-layer-choice"
-          className="max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0"
+          className="relative max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0"
         />
         <div data-layer={layer}>
           <Pitch

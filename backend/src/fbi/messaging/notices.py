@@ -36,7 +36,7 @@ from psycopg.rows import dict_row
 from fbi.customer import events, lifecycle, membership, support, workdays
 from fbi.customer.privacy import bogota_today
 from fbi.messaging.templates import long_date, web_base
-from fbi.notify.service import Draft
+from fbi.notify.service import Draft, owner_time, technical
 
 log = structlog.get_logger(__name__)
 
@@ -153,18 +153,16 @@ def outbox_failing(conn: psycopg.Connection[Any], *, at: datetime, sending: bool
     stuck = int(row["stuck"] or 0) if sending else 0
     lines = []
     if sending and not provider:
-        lines.append("El envío está encendido (FBI_EMAIL_SEND) pero falta la clave o el remitente de Resend: "
-                     "nada sale.")
+        lines.append("El envío está encendido, pero falta conectar el servicio de correo: nada sale.")
     if failed:
         lines.append(f"{_n(failed, 'correo falló', 'correos fallaron')} en las últimas 24 h.")
     if stuck:
-        lines.append(f"{_n(stuck, 'correo espera', 'correos esperan')} en la cola desde hace más de una hora.")
+        lines.append(f"{_n(stuck, 'correo espera', 'correos esperan')} desde hace más de una hora.")
     if not lines:
         return []
-    cause = f" Última causa: {row['last_error']}." if row["last_error"] else ""
     return [Draft(
-        "outbox_failing", f"outbox_failing:{at:%Y-%m-%d}", "Correo a lectores: hay envíos con problemas",
-        " ".join(lines) + cause + f" Mira la cola en la consola: {web_base()}/admin/messages",
+        "outbox_failing", f"outbox_failing:{at:%Y-%m-%d}", "Hay correos a los lectores que no salen",
+        " ".join(lines) + f" Míralos en la consola: {web_base()}/admin/messages{technical(row['last_error'])}",
         {"failed": failed, "stuck": stuck, "provider": provider})]
 
 
@@ -182,12 +180,11 @@ def synthetic_failed(conn: psycopg.Connection[Any]) -> list[Draft]:
     if len(streak) < SYNTHETIC_STREAK:
         return []
     first, last = streak[-1], streak[0]
-    error = str(last["last_error"] or "")[:200]
     return [Draft(
         "synthetic_failed", f"synthetic_failed:{first['id']}",
-        f"El recorrido sintético falló {len(streak)} veces seguidas",
-        f"Desde {first['started_at']:%d %b %H:%M} UTC un lector no podría completar el recorrido (entrar, Inicio, "
-        f"partido, Picks, Mis picks). Último error: {error or '—'}. Corridas: {web_base()}/admin/system",
+        f"La visita de prueba falló {len(streak)} veces seguidas",
+        f"Desde el {owner_time(first['started_at'])} un lector podría no poder entrar, o no ver Inicio, un partido, los picks "
+        f"o sus picks. Avísale a PM. {web_base()}/admin/system{technical(last['last_error'])}",
         {"runs": len(streak), "first_run_id": int(first["id"])})]
 
 
@@ -236,7 +233,7 @@ def lifecycle_daily(conn: psycopg.Connection[Any], *, at: datetime) -> list[Draf
         lines.append(f"{_n(wanted['invited'], 'invitación sigue', 'invitaciones siguen')} sin activar.")
     return [Draft(
         "lifecycle_daily", f"lifecycle_daily:{today.isoformat()}", "Clientes que piden tu atención hoy",
-        " ".join(lines) + f" Los nombres, en la consola: {web_base()}/admin/customers", wanted)]
+        " ".join(lines) + f" Los nombres, en la consola: {web_base()}/admin/users{'?view=at_risk' if wanted['at_risk'] else ''}", wanted)]
 
 
 def collect(conn: psycopg.Connection[Any], *, at: datetime, sending: bool, provider: bool) -> list[Draft]:

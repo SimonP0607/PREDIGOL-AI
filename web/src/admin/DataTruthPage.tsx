@@ -6,6 +6,7 @@
  * `python -m scripts.truth_audit` on the machine.
  */
 import { useMemo, useState } from "react";
+import { spokenReason } from "@/components/system/sectionCode";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { MetricCard, Panel } from "@/components/primitives/Panel";
@@ -458,7 +459,8 @@ function StandingsTab() {
   const rows = q.data?.data ?? [];
   if (q.isPending) return <TableSkeleton rows={12} cols={8} />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
-  if (rows.length === 0) return <EmptyState title={q.data?.reason ?? t("common.noData")} />;
+  if (rows.length === 0)
+    return <EmptyState title={spokenReason(q.data?.reason) ?? t("common.noData")} />;
   return (
     <Panel
       title={t("truth.standings.title")}
@@ -704,7 +706,7 @@ function FindingsTab({ summary }: { summary: TruthSummary | null }) {
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : rows.length === 0 ? (
-        <EmptyState title={q.data?.reason ?? t("common.noData")} />
+        <EmptyState title={spokenReason(q.data?.reason) ?? t("common.noData")} />
       ) : (
         <>
           <TableShell>
@@ -784,7 +786,8 @@ function RepairsTab() {
   const rows = q.data?.data ?? [];
   if (q.isPending) return <TableSkeleton rows={8} cols={6} />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
-  if (rows.length === 0) return <EmptyState title={q.data?.reason ?? t("common.noData")} />;
+  if (rows.length === 0)
+    return <EmptyState title={spokenReason(q.data?.reason) ?? t("common.noData")} />;
   return (
     <Panel title={t("truth.repairs.title")} subtitle={t("truth.repairs.subtitle")} bodyClassName="">
       <LimitedRows rows={rows} step={50}>
