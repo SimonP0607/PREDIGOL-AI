@@ -143,9 +143,14 @@ describe("the key figures read from the facts", () => {
       expect(sentence("xg", away)).toContain(localFixed(f?.away.xg?.against ?? NaN, 2));
       // days of rest
       expect(sentence("rest_days", home)).toContain(`${f?.home.rest?.days}`);
-      // the form's letters are the sentence's letters
-      const letters = (f?.home.form?.letters ?? []).map((l) => ({ W: "G", D: "E", L: "P" })[l]);
-      expect(sentence("form", home)).toContain(letters.join(""));
+      // the form's letters are the wins, draws and losses the sentence counts
+      const letters = f?.home.form?.letters ?? [];
+      const verbs = { W: "ganó", D: "empató", L: "perdió" } as const;
+      for (const l of ["W", "D", "L"] as const) {
+        const count = letters.filter((x) => x === l).length;
+        if (count > 0) expect(sentence("form", home)).toContain(`${verbs[l]} ${count}`);
+        else expect(sentence("form", home)).not.toContain(verbs[l]);
+      }
       // the table: the three scenarios, with the sentence's points
       expect(f?.table.map((s) => s.result)).toEqual(["home_win", "draw", "away_win"]);
       for (const s of f?.table ?? []) {

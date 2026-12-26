@@ -55,7 +55,6 @@ export function PicksSide({ board }: { board: UseQueryResult<Envelope<DailyBoard
           </span>
         </p>
       )}
-      <p className="text-caption text-subtle-foreground">{t("common.disclaimer")}</p>
     </aside>
   );
 }

@@ -45,6 +45,12 @@ function reading(
   };
 }
 
+/** A figure's name inside a sentence: «goles a favor», not «Goles a favor». */
+const inside = (key: string): string => {
+  const name = figName(key);
+  return name.charAt(0).toLowerCase() + name.slice(1);
+};
+
 /** «mejor que el 63 % de su liga»: the place of a figure in its league, said in words (the percentile is higher-is-better). */
 export function placeInWords(good: number, short = false): string {
   const rounded = Math.round(good);
@@ -79,7 +85,7 @@ export function performanceReading(
     return reading(
       t("readchart.perf.one", {
         team,
-        fig: figName(best.f.key),
+        fig: inside(best.f.key),
         words: placeInWords(best.good),
         teams: n,
         n: localInt(matches),
@@ -89,9 +95,9 @@ export function performanceReading(
   return reading(
     t("readchart.perf.read", {
       team,
-      best: figName(best.f.key),
+      best: inside(best.f.key),
       bestWords: placeInWords(best.good),
-      worst: figName(worst.f.key),
+      worst: inside(worst.f.key),
       worstWords: placeInWords(worst.good),
       teams: n,
       n: localInt(matches),
@@ -242,12 +248,18 @@ export function radarReading(team: string, axes: RadarAxis[], matches: number): 
   if (placed.length < 2) return reading(t("readchart.perf.none", { team }), matches);
   const best = placed.reduce((a, b) => (b.percentile > a.percentile ? b : a));
   const worst = placed.reduce((a, b) => (b.percentile < a.percentile ? b : a));
+  // all in the same place (a season just begun): the best and the lowest would be the same one, said twice
+  if (best.percentile === worst.percentile)
+    return reading(
+      t("readchart.radar.even", { team, words: placeInWords(best.percentile) }),
+      matches,
+    );
   return reading(
     t("readchart.radar.read", {
       team,
-      best: translate(`stats.axis.${best.key}`),
+      best: translate(`stats.axis.${best.key}`).toLowerCase(),
       bestWords: placeInWords(best.percentile),
-      worst: translate(`stats.axis.${worst.key}`),
+      worst: translate(`stats.axis.${worst.key}`).toLowerCase(),
       worstWords: placeInWords(worst.percentile),
     }),
     matches,
@@ -307,10 +319,10 @@ export function playerReading(p: PlayerBody, position: string): TextReading {
     t(e.best.f.key === e.worst.f.key ? "readchart.player.one" : "readchart.player.read", {
       name: p.player.name,
       position,
-      best: figName(e.best.f.key),
-      bestWords: placeInWords(e.best.good),
-      worst: figName(e.worst.f.key),
-      worstWords: placeInWords(e.worst.good),
+      best: inside(e.best.f.key),
+      bestWords: placeInWords(e.best.good, true),
+      worst: inside(e.worst.f.key),
+      worstWords: placeInWords(e.worst.good, true),
       n: localInt(nineties),
     }),
     nineties,
@@ -325,11 +337,11 @@ export function lastFiveReading(name: string, strip: StripItem[], metric: string
   const known = values.filter((v): v is number => typeof v === "number");
   const mean = known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;
   if (mean === null)
-    return reading(t("readchart.last5.none", { name, fig: figName(metric) }), known.length, 3);
+    return reading(t("readchart.last5.none", { name, fig: inside(metric) }), known.length, 3);
   return reading(
     t("readchart.last5.read", {
       name,
-      fig: figName(metric),
+      fig: inside(metric),
       n: localInt(known.length),
       values: values
         .map((v) => (typeof v === "number" ? localFixed(v, v % 1 ? 1 : 0) : "—"))
@@ -453,32 +465,14 @@ export function together(readings: TextReading[]): TextReading {
   };
 }
 
-/** The three sentences at the top of a team's statistics (AP-E03): its form, its strength and its weak point, from the contract's own figures. */
-export function teamSummary(
-  team: string,
-  record: TeamRecord,
-  figures: StatFigure[],
-): { form: string; strength: string | null; weakness: string | null } {
-  const e = extremes(figures);
-  const form = t("readchart.summary.form", {
-    team,
-    n: localInt(record.matches),
+/** The sentence at the top of a team's statistics (AP-E03): how it did in the matches chosen. Its best and its weakest are the chart's own. */
+export function teamForm(record: TeamRecord): string {
+  return t("readchart.form", {
+    count: record.matches,
     won: localInt(record.wins),
     drawn: localInt(record.draws),
     lost: localInt(record.losses),
     gf: localInt(record.goals_for),
     ga: localInt(record.goals_against),
   });
-  if (!e || e.best.f.key === e.worst.f.key) return { form, strength: null, weakness: null };
-  return {
-    form,
-    strength: t("readchart.summary.strength", {
-      fig: figName(e.best.f.key),
-      words: placeInWords(e.best.good),
-    }),
-    weakness: t("readchart.summary.weakness", {
-      fig: figName(e.worst.f.key),
-      words: placeInWords(e.worst.good),
-    }),
-  };
 }

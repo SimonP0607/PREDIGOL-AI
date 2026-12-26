@@ -16,7 +16,6 @@
   "club": "Club",
   "nation": "Selección",
   "stadium": "Estadio",
-  "country": "País",
   "capacity": "Aforo",
   "today": "Hoy",
   "tomorrow": "Mañana",
@@ -55,10 +54,10 @@
     }
   },
   "absences": {
-    "title": "Bajas y sancionados",
-    "none": "Nadie figura en el parte de bajas para el próximo partido.",
-    "source": "Parte de bajas para el próximo partido, revisado {when}.",
-    "hint": "Toca un jugador para ver el motivo en su perfil."
+    "title": "Quién falta en el próximo partido",
+    "none": "Por ahora no falta nadie.",
+    "source": "Revisado {when}.",
+    "hint": "Toca un jugador para ver el motivo."
   },
   "state": {
     "baja": "Baja",
@@ -74,5 +73,11 @@
     "title": "Ligas ganadas",
     "since": "desde {year}",
     "note": "Terminó primero en la tabla final de esas temporadas. Cada temporada lleva el año en que empezó."
-  }
+  },
+  "news": {
+    "none": "Todavía no hay noticias de {team}.",
+    "noneBody": "Salen aquí cuando la prensa habla de su próximo partido.",
+    "all": "Ver todas las noticias"
+  },
+  "standingOnly": "{competition} · {rank}.º"
 }

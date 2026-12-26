@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
-import { TeamName } from "@/components/football/Logos";
+import { CompetitionLogo, TeamName } from "@/components/football/Logos";
 import { live } from "@/lib/api/v1/queries";
 import type { CompetitionSummary, TeamSummary } from "@/lib/api/v1/types";
 import { t } from "@/lib/i18n";
@@ -67,15 +67,18 @@ function LeagueTeams({ id }: { id: number }) {
 }
 
 /**
- * One league of a country: its name opens (a native disclosure: the browser says «expandido/contraído» to a screen reader and
+ * One league, under its country or - with `country` - on its own: its name opens (a native disclosure: the browser says «expandido/contraído» to a screen reader and
  * the keyboard opens it) onto its teams, and a quiet link to its table and calendar when PM has that page on.
  */
 export function LeagueRow({
   competition,
   competitionPage,
+  country,
 }: {
   competition: CompetitionSummary;
   competitionPage: boolean;
+  /** Its country, where the list does not say it. */
+  country?: string | null | undefined;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -86,9 +89,15 @@ export function LeagueRow({
       >
         <summary
           data-testid="league-summary"
-          className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-6 py-2 text-sm hover:bg-elevated [&::-webkit-details-marker]:hidden"
+          className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 text-sm hover:bg-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
         >
-          <span className="min-w-0 flex-1">{competition.name}</span>
+          <CompetitionLogo src={competition.logo_url} name={competition.name} size={24} />
+          <span className="min-w-0 flex-1">
+            <span className="block break-words font-semibold leading-snug">{competition.name}</span>
+            {country ? (
+              <span className="block text-caption text-muted-foreground">{country}</span>
+            ) : null}
+          </span>
           <ChevronRight
             aria-hidden
             className="h-4 w-4 shrink-0 text-subtle-foreground transition-transform group-open/l:rotate-90"

@@ -10,11 +10,11 @@ import { CircleHelp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
-import { fmtSignedPp } from "@/lib/i18n/format";
 import { formatRelative, formatTime } from "@/lib/time";
 import type { PickCard as PickCardData, StartedPick } from "@/lib/api/v1/types_product";
 import { MatchStateBadge, ResultBadge, Units } from "@/product/records/Badges";
 import { OddsPill } from "@/product/shared/Bits";
+import { edgePoints } from "@/product/shared/EdgeWords";
 import type { ResultStatus } from "@/lib/api/v1/types_records";
 import { matchPhaseOf } from "@/product/matches/status";
 import { WhyPickButton } from "@/product/picks/WhyPick";
@@ -82,6 +82,21 @@ function CardWhy({
   );
 }
 
+/** «en Casa Dos · 9 puntos más que las casas»: who pays it and what separates PrediGol from the bookmakers (UX-510). */
+function factsOf(
+  bookmaker: string | null,
+  model: string | number,
+  market: string | number | null,
+): string {
+  const points = edgePoints(model, market);
+  return [
+    bookmaker ? t("records.card.at", { bookmaker }) : null,
+    points !== null ? t("picks.edge", { count: points }) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function MatchPickSlide(props: {
   pick: PickCardData;
   autoOpenWhy?: boolean;
@@ -112,13 +127,8 @@ function PlannedSlide({
   });
   const why = below ? null : serverWhy(pick.why);
   // a price flagged as a data problem says nothing of its edge (IA-279), as on every pick card
-  const edge = pick.plausibility === "anomalia_datos" || pick.edge === null ? null : pick.edge;
-  const facts = [
-    pick.bookmaker,
-    edge !== null ? `${t("common.edge").toLowerCase()} ${fmtSignedPp(edge)}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const market = pick.plausibility === "anomalia_datos" ? null : pick.p_market;
+  const facts = factsOf(pick.bookmaker, pick.p_model, market);
   return (
     <article
       data-testid="match-pick-slide"
@@ -204,9 +214,7 @@ function TakenSlide({
   });
   const result = pick.result_status ? RESULTS[pick.result_status] : undefined;
   const phaseNow = matchPhaseOf(pick.status_short, pick.kickoff_at, Date.now(), pick.phase);
-  const facts = [pick.bookmaker, `${t("common.edge").toLowerCase()} ${fmtSignedPp(pick.edge)}`]
-    .filter(Boolean)
-    .join(" · ");
+  const facts = factsOf(pick.bookmaker, pick.p_model, pick.p_market);
   return (
     <article
       data-testid="taken-pick-slide"
@@ -238,7 +246,7 @@ function TakenSlide({
         </p>
         <OddsPill odds={pick.odds_taken} best={gold} size="md" />
       </div>
-      <p className="text-caption text-muted-foreground">{facts}</p>
+      {facts ? <p className="text-caption text-muted-foreground">{facts}</p> : null}
       <p className="flex flex-wrap items-center gap-x-1.5 text-caption text-muted-foreground">
         <span data-testid="taken-pick-at">
           {t("match.picks.takenAt", { time: formatTime(pick.taken_at) })}

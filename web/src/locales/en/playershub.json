@@ -23,9 +23,9 @@
   "leaders": {
     "title": "Leaders",
     "season": "Season {season}",
-    "matches": "{n} matches with player statistics",
-    "matchesOf": "{n} of {m} matches with player statistics",
-    "partly": "Goals, assists and yellow cards are of every match; the rest, of the ones with player statistics.",
+    "matches": "In {n} matches",
+    "matchesOf": "In {n} of {m} matches",
+    "partly": "Goals, assists and yellow cards are from every match; the rest, from the matches with more detail.",
     "choose": "Choose the list",
     "mode": "Total or per 90 minutes",
     "total": "Total",
@@ -50,8 +50,7 @@
     "per90Rule": "«Per 90 minutes» and the rating only count players with {n} minutes or more.",
     "unnamed_one": "{count} goal has no scorer on record.",
     "unnamed_other": "{count} goals have no scorer on record.",
-    "none": "This competition does not have player statistics for enough of this season's matches.",
-    "noneMore": "You see what the matches tell; what is not available is never shown as 0.",
+    "none": "Limited coverage: this competition only has goals, assists and cards.",
     "empty": "No leaders in this competition yet."
   },
   "highlights": {
@@ -77,7 +76,7 @@
     "and": "{a} and {b}"
   },
   "explore": {
-    "title": "Explore",
+    "title": "All the players",
     "count_one": "{count} player",
     "count_other": "{count} players",
     "sortedBy": "sorted by {col}",
@@ -88,32 +87,6 @@
       "Defender": "Def.",
       "Midfielder": "Mid.",
       "Attacker": "Fwd."
-    },
-    "short": {
-      "matches": "MP",
-      "minutes": "Min",
-      "goals": "G",
-      "assists": "A",
-      "shots_total": "Shots",
-      "shots_on_target": "On t.",
-      "shots_on_target_pct": "% on t.",
-      "passes_key": "Key p.",
-      "dribbles_success": "Dribbles",
-      "yellow_cards": "Yel.",
-      "rating": "Rtg"
-    },
-    "long": {
-      "matches": "MP",
-      "minutes": "Minutes",
-      "goals": "Goals",
-      "assists": "Assists",
-      "shots_total": "Shots",
-      "shots_on_target": "On target",
-      "shots_on_target_pct": "% on target",
-      "passes_key": "Key passes",
-      "dribbles_success": "Dribbles",
-      "yellow_cards": "Yellow cards",
-      "rating": "Rating"
     },
     "name": {
       "matches": "matches played",
@@ -128,10 +101,23 @@
       "yellow_cards": "yellow cards",
       "rating": "rating"
     },
-    "hint": "Tap a header to sort. «Rtg»: mean rating, 1 to 10.",
-    "hintPhone": "Swipe for more columns; tap a header to sort. «Rtg»: mean rating, 1 to 10.",
-    "hintDesktop": "Click a header to sort. A player opens his profile. «Rating»: the mean of his matches, 1 to 10.",
-    "more": "Show {n} more"
+    "hint": "Tap a column to sort. The rating goes from 1 to 10.",
+    "hintPhone": "Swipe to see more columns; tap one to sort. The rating goes from 1 to 10.",
+    "hintDesktop": "Click a column to sort, or a player to open his profile. The rating goes from 1 to 10.",
+    "more": "Show {n} more",
+    "head": {
+      "matches": "MP",
+      "minutes": "Minutes",
+      "goals": "Goals",
+      "assists": "Assists",
+      "shots_total": "Shots",
+      "shots_on_target": "On target",
+      "shots_on_target_pct": "% on target",
+      "passes_key": "Key passes",
+      "dribbles_success": "Dribbles",
+      "yellow_cards": "Yellow cards",
+      "rating": "Rating"
+    }
   },
   "updated": "Figures updated when each match ends."
 }

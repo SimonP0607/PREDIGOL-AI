@@ -347,6 +347,10 @@ export interface CompetitionSummary {
   current_season: number | null;
   fixtures: number;
   teams: number;
+  /** Its matches of the product's day (America/Bogota), those called off apart (UX-511). */
+  today?: number;
+  /** The owner's order of the competitions, 1 to 4 (as in `CompetitionRef`). */
+  priority_group?: number;
   logo_url?: string | null;
   flag_url?: string | null;
   country_code?: string | null;

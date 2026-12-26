@@ -1,6 +1,6 @@
 /** Small, shared pieces of the product screens: prices, value, freshness, match state. */
 import { useNoPrices } from "@/lib/auth/AuthProvider";
-import { Clock, FlaskConical, Radio } from "lucide-react";
+import { Clock, FlaskConical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { formatOdds, fmtPct, fmtSignedPct, toNumber } from "@/lib/i18n/format";
@@ -43,10 +43,7 @@ export function OddsPill({
 export const TAG =
   "numeric inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-foreground/7 px-[0.5625rem] text-xs font-semibold leading-none text-foreground-soft";
 
-/**
- * The two questions under a pick («¿Por qué este pick?», «Explícame»), as the card's small secondary buttons: they
- * share the row and each takes a whole line on a narrow phone. Only the look of the trigger; what opens is not touched.
- */
+/** The buttons at the foot of a pick's page («Abrir partido», «Explícame»): they share the row, and each takes a whole line on a narrow phone. */
 export const ASK_BUTTON =
   "h-10 min-h-0 flex-1 basis-auto justify-center whitespace-nowrap rounded-field bg-elevated/60 px-3.5 text-[0.8125rem]";
 
@@ -85,25 +82,17 @@ export function EvBadge({
 }
 
 /**
- * Model probability against the market's, as the system's probability bar (sheet 4): the bar is what PrediGol
- * estimates, the mark is what the market pays. The two figures are written above it; the drawing adds nothing a
- * screen reader needs.
+ * PrediGol's probability against the bookmakers', as the system's probability bar (sheet 4): the bar is what PrediGol gives it, the
+ * mark is what the bookmakers do. The two figures are written above it, in whole points (UX-510); the drawing adds nothing a screen
+ * reader needs.
  */
 export function ProbCompare({
   model,
   market,
-  modelLabel,
-  marketLabel,
-  digits,
   className,
 }: {
   model: string | number | null | undefined;
   market: string | number | null | undefined;
-  /** Decimals of the two figures; one when it is not said. */
-  digits?: number | undefined;
-  /** The words before each figure; the default is the shared «Prob. modelo» / «Prob. mercado». */
-  modelLabel?: string | undefined;
-  marketLabel?: string | undefined;
   className?: string | undefined;
 }) {
   const m = toNumber(model);
@@ -114,12 +103,12 @@ export function ProbCompare({
     <div className={cn("space-y-2", className)} data-testid="prob-compare">
       <div className="flex items-baseline justify-between gap-3 text-[0.8125rem] leading-tight text-muted-foreground">
         <span>
-          {modelLabel ?? t("common.modelProbability")}{" "}
-          <b className="numeric font-bold text-foreground">{fmtPct(m, digits)}</b>
+          {t("picks.probs.model")}{" "}
+          <b className="numeric font-bold text-foreground">{fmtPct(m, 0)}</b>
         </span>
         <span className="text-right">
-          {marketLabel ?? t("common.marketProbability")}{" "}
-          <b className="numeric font-bold text-foreground">{fmtPct(k, digits)}</b>
+          {t("picks.probs.market")}{" "}
+          <b className="numeric font-bold text-foreground">{fmtPct(k, 0)}</b>
         </span>
       </div>
       <div aria-hidden className="relative h-2.5 rounded-full bg-elevated">
@@ -314,25 +303,5 @@ export function Kickoff({
   );
 }
 
-/** A small "live data" marker for blocks that refresh themselves. */
-export function LiveDot({ className }: { className?: string | undefined }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 text-caption font-medium text-primary",
-        className,
-      )}
-    >
-      <Radio aria-hidden className="h-3 w-3" />
-      {t("common.status.live")}
-    </span>
-  );
-}
-
-/**
- * A grid of pick cards by the room its CONTAINER gives, not the screen's width (a panel in a side column of a wide screen
- * is still narrow): one card per row under 40rem, two from there, three from 64rem. A card is never narrower than its
- * content needs. Wrap it in `PICK_GRID_HOST`.
- */
+/** The room a match's picks lay out by is their CONTAINER's, not the screen's width (a panel in a side column of a wide screen is still narrow). */
 export const PICK_GRID_HOST = "@container";
-export const PICK_GRID = "grid grid-cols-1 gap-3 @[40rem]:grid-cols-2 @[64rem]:grid-cols-3";

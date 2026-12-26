@@ -125,9 +125,10 @@ describe("C-13 drawn", () => {
     const st = home.states as Exclude<TeamBody["states"], { missing_reason: string }>;
     expect(renderToStaticMarkup(<StateBar states={st} />)).toContain("puntos rescatados");
     const row = home.trends.items[0]!;
-    expect(renderToStaticMarkup(<WilsonRow label="x" row={row} />)).toContain(
-      `${row.hits}/${row.n}`,
-    );
+    const drawn = renderToStaticMarkup(<WilsonRow label="x" row={row} />);
+    // «7 de 10», as it is said, and no «IC» (UX-511)
+    expect(drawn).toContain(`${row.hits} de ${row.n}`);
+    expect(drawn).not.toMatch(/IC|95/);
     const matrix = renderToStaticMarkup(
       <TrendMatrix
         columns={[{ context: "all", matches: 5, rows: home.trends.items }]}

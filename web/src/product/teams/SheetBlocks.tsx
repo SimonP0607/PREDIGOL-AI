@@ -590,11 +590,12 @@ function CellValue({ v, mode }: { v: CellView; mode: Mode }) {
   return <>{rate(v.value)}</>;
 }
 
-function cellUnder(v: CellView): string | null {
+function cellUnder(v: CellView, mode: Mode): string | null {
   if (v.of)
     return t("playerprofile.sheet.ofN", { a: fmtInt(v.of.numerator), b: fmtInt(v.of.denominator) });
+  // among rates, a count says that it is one; among counts, «0 · 0 en total» said it twice (UX-511)
   if (v.cell.kind === "count" && v.cell.totalOnly)
-    return t("playerprofile.sheet.inTotal", { n: fmtInt(v.value) });
+    return mode === "total" ? null : t("playerprofile.sheet.inTotal", { n: fmtInt(v.value) });
   if (v.total !== null) return t("playerprofile.sheet.inTotal", { n: fmtInt(v.total) });
   return null;
 }
@@ -685,6 +686,8 @@ function DivisionsTable({
   );
 }
 
+const allZero = (cells: readonly CellView[]): boolean => cells.every((v) => v.value === 0);
+
 function Families({
   split,
   position,
@@ -696,7 +699,8 @@ function Families({
 }) {
   const families = familiesFor(position)
     .map((f) => ({ f, cells: familyCells(split, f, mode) }))
-    .filter((x) => x.cells.length > 0);
+    // a player who has nothing to do with penalties is not told four zeros of them
+    .filter((x) => x.cells.length > 0 && !(x.f.key === "penalties" && allZero(x.cells)));
   if (families.length === 0)
     return (
       <Card className="p-4">
@@ -708,18 +712,19 @@ function Families({
       {families.map(({ f, cells }) => (
         <Card key={f.key} className="space-y-2 p-4" data-testid={`sheet-family-${f.key}`}>
           <h2 className="text-subheading">{t(`playerprofile.sheet.family.${f.key}`)}</h2>
-          <dl className="divide-y divide-border">
+          {/* two by two: one figure per line was three screens of a phone (UX-511) */}
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
             {cells.map((v) => {
-              const under = cellUnder(v);
+              const under = cellUnder(v, mode);
               return (
-                <div key={v.cell.key} className="flex items-baseline justify-between gap-3 py-1.5">
-                  <dt className="min-w-0 text-sm text-muted-foreground">
+                <div key={v.cell.key} className="min-w-0">
+                  <dt className="break-words text-caption text-muted-foreground">
                     <CellLabel v={v} />
                   </dt>
-                  <dd className="shrink-0 text-right">
+                  <dd className="flex flex-wrap items-baseline gap-x-1.5">
                     <span
                       className={cn(
-                        "numeric block font-display text-lg font-semibold",
+                        "numeric font-display text-lg font-semibold",
                         v.short && "text-subtle-foreground",
                       )}
                       data-short={v.short ? "1" : undefined}
@@ -727,9 +732,7 @@ function Families({
                       <CellValue v={v} mode={mode} />
                     </span>
                     {under ? (
-                      <span className="numeric block text-caption text-muted-foreground">
-                        {under}
-                      </span>
+                      <span className="numeric text-caption text-muted-foreground">{under}</span>
                     ) : null}
                   </dd>
                 </div>
@@ -743,19 +746,23 @@ function Families({
 }
 
 /**
- * Lámina J04: a competition season of his, in total, per match or per 90 («Por 90» first), for the season or his last 5 or
- * 10; the families of his position and the splits. Nothing when the sheets do not answer (the tab keeps its other blocks).
+ * Lámina J04: a competition season of his, in total (first, UX-511), per match or per 90, for the season or his last 5 or 10;
+ * the families of his position and the splits. Nothing when the sheets do not answer (the tab keeps its other blocks).
  */
 export function SheetStats({
   playerId,
   position,
-  initialMode = "p90",
+  initialMode = "total",
   initialWindow = "season",
+  view = "figures",
 }: {
   playerId: string;
   position: PositionKey | null;
+  /** Whole counts first (UX-511): «15 goles» is what a reader looks for; the rates, one tap away. */
   initialMode?: Mode;
   initialWindow?: SheetWindow;
+  /** The part on screen on a phone and a tablet, where they go one at a time; at the desk, both. */
+  view?: "figures" | "splits" | null;
 }) {
   const [choice, setChoice] = useState<ChoiceRef | null>(null);
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -776,13 +783,21 @@ export function SheetStats({
       ].join(" · ")
     : null;
   return (
-    <section className="flex min-w-0 flex-col gap-4" data-testid="sheet-stats">
+    <section
+      className={cn("flex min-w-0 flex-col gap-4", view === null && "max-lg:hidden")}
+      data-testid="sheet-stats"
+    >
       <Card className="space-y-3 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
           <SheetPicker out={out} onChange={(c) => c !== "all" && setChoice(c)} />
         </div>
         {known ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div
+            className={cn(
+              "flex flex-wrap items-center gap-2",
+              view !== "figures" && "max-lg:hidden",
+            )}
+          >
             <Segmented<Mode>
               value={mode}
               onChange={setMode}
@@ -791,6 +806,8 @@ export function SheetStats({
               testId="sheet-mode"
             />
             <Segmented<SheetWindow>
+              full
+              className="w-full sm:w-72"
               value={span}
               onChange={setSpan}
               label={t("playerprofile.sheet.windowLabel")}
@@ -802,23 +819,40 @@ export function SheetStats({
             />
           </div>
         ) : null}
-        {meta ? (
-          <p className="text-sm text-muted-foreground" data-testid="sheet-meta">
-            {meta}
-          </p>
-        ) : null}
-        <p className="text-caption text-muted-foreground">
-          {t(known ? `playerprofile.sheet.note.${shown}` : "playerprofile.sheet.partly")}{" "}
-          {shown !== "total"
-            ? t("playerprofile.sheet.shortNote", { min: fmtInt(out.min_minutes) })
-            : null}
-        </p>
+        <div className={cn("space-y-1", view !== "figures" && "max-lg:hidden")}>
+          {meta ? (
+            <p className="text-sm text-muted-foreground" data-testid="sheet-meta">
+              {meta}
+            </p>
+          ) : null}
+          {!known || shown !== "total" ? (
+            <p className="text-caption text-muted-foreground">
+              {t(known ? `playerprofile.sheet.note.${shown}` : "playerprofile.sheet.partly")}{" "}
+              {shown !== "total" && (split?.minutes ?? 0) < out.min_minutes
+                ? t("playerprofile.sheet.shortNote", { min: fmtInt(out.min_minutes) })
+                : null}
+            </p>
+          ) : null}
+        </div>
       </Card>
-      {split ? <Families split={split} position={position} mode={shown} /> : null}
-      <DivisionsTable out={out} position={position} />
-      <p className="text-caption text-muted-foreground">
-        <ApiText said={out.rule} /> <ApiText said={out.rating_label} />
-      </p>
+      {split ? (
+        <div className={cn("min-w-0", view !== "figures" && "max-lg:hidden")}>
+          <Families split={split} position={position} mode={shown} />
+        </div>
+      ) : null}
+      <div className={cn("min-w-0 empty:hidden", view !== "splits" && "max-lg:hidden")}>
+        <DivisionsTable out={out} position={position} />
+      </div>
+      {/* how the figures are counted, for who asks: it was three lines of method under every player */}
+      <details className="group text-caption text-muted-foreground">
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 font-semibold focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          <ChevronDown aria-hidden className="h-4 w-4 transition-transform group-open:rotate-180" />
+          {t("playerprofile.sheet.howCounted")}
+        </summary>
+        <p className="pt-1">
+          <ApiText said={out.rule} /> <ApiText said={out.rating_label} />
+        </p>
+      </details>
     </section>
   );
 }

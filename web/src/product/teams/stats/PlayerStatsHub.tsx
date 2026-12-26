@@ -5,12 +5,11 @@
  */
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { ArrowLeftRight } from "lucide-react";
 import { live } from "@/lib/api/v1/queries";
 import { LiveApiError } from "@/lib/api/v1/client";
-import { isMissing, present } from "@/lib/api/v1/types_intelligence";
+import { present } from "@/lib/api/v1/types_intelligence";
 import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
 import { EvidenceChart } from "@/components/analytics/EvidenceChart";
 import { READER_REVIEW } from "@/components/analytics/readerReview";
@@ -28,7 +27,14 @@ import { StatsFooter } from "./TeamStatsHub";
 import { usePmReaderSwitches } from "@/lib/auth/AuthProvider";
 import { PlayerExtras } from "./PlayerExtras";
 
-export function PlayerStatsHub({ playerId }: { playerId: string }) {
+export function PlayerStatsHub({
+  playerId,
+  view = "rank",
+}: {
+  playerId: string;
+  /** The part on screen on a phone and a tablet, where they go one at a time (UX-511); at the desk, both. */
+  view?: "rank" | "last" | null;
+}) {
   const q = useQuery(live.playerStats(playerId));
   const { playerExtras } = usePmReaderSwitches();
   const [metric, setMetric] = useState<string | null>(null);
@@ -58,24 +64,17 @@ export function PlayerStatsHub({ playerId }: { playerId: string }) {
   const name = body.player.name;
   const common = { evidence: "E1", review: READER_REVIEW } as const;
   return (
-    <div className="grid gap-4 lg:grid-cols-2" data-testid="player-stats-hub">
+    <div
+      className={cn("grid items-start gap-4 lg:grid-cols-2", view === null && "max-lg:hidden")}
+      data-testid="player-stats-hub"
+    >
       <EvidenceChart
         {...common}
         title={r("readchart.player.title")}
         axes={r("readchart.player.axis")}
         reading={playerReading(body, posName)}
-        terms={["percentile"]}
-        footer={t("stats.templateNote")}
+        className={view === "rank" ? undefined : "max-lg:hidden"}
         testId="player-distribution"
-        actions={
-          <Link
-            to="/compare/players"
-            search={{ a: Number(playerId) }}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-elevated px-3 text-small font-semibold text-foreground-soft hover:border-primary"
-          >
-            <ArrowLeftRight aria-hidden className="h-4 w-4" /> {t("stats.compareWith")}
-          </Link>
-        }
       >
         <div className="space-y-3">
           {body.figures.map((f) => (
@@ -86,7 +85,7 @@ export function PlayerStatsHub({ playerId }: { playerId: string }) {
           ))}
         </div>
       </EvidenceChart>
-      <div className="flex flex-col gap-4">
+      <div className={cn("flex min-w-0 flex-col gap-4", view !== "last" && "max-lg:hidden")}>
         {chosen ? (
           <EvidenceChart
             {...common}
@@ -115,14 +114,11 @@ export function PlayerStatsHub({ playerId }: { playerId: string }) {
             <MinutesBars items={body.recent_minutes} />
           </EvidenceChart>
         ) : null}
-        {isMissing(body.position) ? null : (
-          <p className="text-small text-subtle-foreground">{t("stats.playerNote")}</p>
-        )}
         <StatsFooter entity={entity} />
       </div>
       {/* plan PM, PM-08-06 (UX-180): the goalkeeper's and every player's new data, behind FBI_PLAYER_PROFILE_EXTRAS */}
       {playerExtras ? (
-        <div className="lg:col-span-2">
+        <div className={cn("lg:col-span-2", view !== "rank" && "max-lg:hidden")}>
           <PlayerExtras entity={entity} body={body} />
         </div>
       ) : null}

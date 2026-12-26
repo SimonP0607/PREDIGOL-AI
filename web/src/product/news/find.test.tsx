@@ -15,10 +15,10 @@ import { setLocale } from "@/lib/i18n";
 import { setTimeZone } from "@/lib/time";
 import type { NewsKind, NewsStatus, TodayNewsItem } from "@/lib/api/v1/types_news";
 import {
+  CATEGORIES,
   EMPTY_FIND,
   activeCount,
   appliedChips,
-  categoryOf,
   cleared,
   facetsOf,
   findEntries,
@@ -126,8 +126,9 @@ describe("what a search leaves", () => {
     expect(ids(findEntries(ITEMS, { ...EMPTY_FIND, competition: "Copa" }, NOW))).toEqual(["d"]);
     expect(ids(findEntries(ITEMS, { ...EMPTY_FIND, team: "Otro FC" }, NOW))).toEqual(["c"]);
     expect(ids(findEntries(ITEMS, { ...EMPTY_FIND, player: "pineda" }, NOW))).toEqual(["b"]);
-    expect(ids(findEntries(ITEMS, { ...EMPTY_FIND, categories: ["absences"] }, NOW))).toEqual([
+    expect(ids(findEntries(ITEMS, { ...EMPTY_FIND, categories: ["plays"] }, NOW))).toEqual([
       "d",
+      "e",
     ]);
     expect(ids(findEntries(ITEMS, { ...EMPTY_FIND, levels: ["RUMOR", "PROBABLE"] }, NOW))).toEqual([
       "c",
@@ -155,11 +156,13 @@ describe("what a search leaves", () => {
     expect(isFinding({ ...EMPTY_FIND, sort: "relevant" })).toBe(true);
   });
 
-  test("the kinds read as categories", () => {
-    expect(categoryOf("injury")).toBe("absences");
-    expect(categoryOf("suspension")).toBe("absences");
-    expect(categoryOf("weather")).toBe("other");
-    expect(categoryOf("transfer")).toBe("transfer");
+  test("the topics are the page's and the match's: one set of words for the three (UX-509)", () => {
+    expect(CATEGORIES).toEqual(["plays", "changes", "said", "rest"]);
+    expect(ids(findEntries(ITEMS, { ...EMPTY_FIND, categories: ["changes"] }, NOW))).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
   });
 
   test("the filters in force are counted, the words and the order are not", () => {
@@ -179,7 +182,7 @@ describe("the counts and what would widen a search", () => {
     // competitions: with the level and the range applied (only a)
     expect(facets.competitions).toEqual([{ name: "Liga Andina", count: 1 }]);
     // categories: with the level and the range applied, without the category filter
-    expect(facets.categories).toMatchObject({ transfer: 1, absences: 0 });
+    expect(facets.categories).toEqual({ plays: 0, changes: 1, said: 0, rest: 0 });
   });
 
   test("UX-475: England's «Premier League» and Egypt's are two options, and choosing one leaves the other out", () => {
@@ -232,7 +235,7 @@ describe("the chips", () => {
     team: "Academia del Sur",
     player: " W. Pineda ",
     range: "24h" as const,
-    categories: ["transfer" as const],
+    categories: ["changes" as const],
     levels: ["CONFIRMED" as const],
   };
 
@@ -310,17 +313,15 @@ describe("the pieces", () => {
       "Equipo",
       "Jugador",
       "Fecha",
-      "Categoría",
-      "Nivel de confirmación",
-      "Avisos",
+      "Tema",
+      "Qué tan segura",
       "Limpiar",
       "Ver 1 noticia",
-      "Los filtros se aplican al momento.",
     ])
       expect(html).toContain(word);
     expect(html).toContain("Liga Andina (1)");
     expect(html.match(/data-testid="news-f-level-/g)).toHaveLength(4);
-    expect(html).toContain("Bajas y sanciones");
+    expect(html).toContain("Quién juega");
   });
 
   test("the result line", async () => {

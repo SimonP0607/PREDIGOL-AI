@@ -143,10 +143,10 @@
     "title": "How a pick is decided",
     "intro": "All of this must happen for there to be a pick. If nothing meets it, nothing is published that day.",
     "steps": {
-      "model": "A model that has beaten the market in its own test.",
-      "value": "Odds that pay more than the probability says, with a recent price from several bookmakers.",
-      "risk": "A bounded risk: no odds too high and no probability too uncertain.",
-      "context": "The match read by PrediGol Intelligence that same day, with its news.",
+      "model": "A forecast that already beat the bookmakers in past matches.",
+      "value": "Recent odds, from several bookmakers, that pay more than it is worth.",
+      "risk": "No odds that are too high, no forecast with too much doubt.",
+      "context": "The match's news, reviewed that same day.",
       "one": "At most one pick per match, and never to fill the day."
     }
   },

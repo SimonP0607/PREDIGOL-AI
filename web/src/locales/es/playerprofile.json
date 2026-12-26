@@ -64,7 +64,7 @@
   },
   "clubs": "Clubes",
   "transfers": "Traspasos",
-  "transfersNone": "Sin traspasos en los datos guardados.",
+  "transfersNone": "No hay traspasos registrados.",
   "transferLine": "De {from} a {to}",
   "transferType": {
     "loan": "Cesión",
@@ -72,7 +72,7 @@
     "backFromLoan": "Vuelta de cesión"
   },
   "trophies": "Palmarés",
-  "trophiesNone": "Sin títulos en los datos guardados.",
+  "trophiesNone": "No hay títulos registrados.",
   "trophyPlace": {
     "winner": "Campeón",
     "second": "Subcampeón"
@@ -203,13 +203,12 @@
     "inTotal": "{n} en total",
     "ofN": "{a} de {b}",
     "note": {
-      "total": "Cada cifra es la suma de los partidos elegidos. Las tarjetas y los penaltis se cuentan siempre en total.",
-      "match": "Cifra grande: media por partido; debajo, el total. Las tarjetas y los penaltis se cuentan siempre en total.",
-      "p90": "Cifra grande: por 90 minutos; debajo, el total. Las tarjetas y los penaltis se cuentan siempre en total."
+      "match": "Media por partido; debajo, el total. Tarjetas y penaltis, siempre en total.",
+      "p90": "Por 90 minutos; debajo, el total. Tarjetas y penaltis, siempre en total."
     },
-    "partly": "Faltan alineaciones de esta competición: de muchos partidos solo se sabe quién marcó, asistió, entró o salió.",
-    "shortNote": "Con menos de {min} minutos, la media va en gris: un solo partido la mueve mucho.",
-    "divisions": "Divisiones",
+    "partly": "Cobertura limitada: de muchos partidos solo se sabe quién marcó, asistió, entró o salió.",
+    "shortNote": "En gris, con menos de {min} minutos: un solo partido mueve mucho la media.",
+    "divisions": "Según el partido",
     "split": {
       "home": "Local",
       "away": "Visitante",
@@ -220,11 +219,20 @@
       "season": "Temporada"
     },
     "divCol": {
-      "split": "Tramo",
+      "split": "Partidos",
       "minutes": "Min"
     },
-    "shortSample": "muestra corta",
-    "divNote": "Por 90 minutos. Con menos de {min} minutos, en gris: un solo partido las mueve mucho y sirven de contexto, no para comparar.",
-    "empty": "Cobertura limitada: en esta competición solo hay minutos."
+    "shortSample": "pocos minutos",
+    "divNote": "Por 90 minutos. En gris, con menos de {min} minutos: un solo partido las mueve mucho.",
+    "empty": "Cobertura limitada: en esta competición solo hay minutos.",
+    "howCounted": "Cómo se cuentan estas cifras"
+  },
+  "viewLabel": "Qué ver",
+  "view": {
+    "figures": "Sus cifras",
+    "rank": "Frente a su puesto",
+    "splits": "Casa y fuera",
+    "last": "Últimos partidos",
+    "seasons": "Temporadas"
   }
 }

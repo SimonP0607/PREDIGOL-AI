@@ -3,7 +3,7 @@
   "source": "Source: {source} · {when}",
   "anomaly": {
     "tag": "Data to review",
-    "hint": "The model is 20 points or more from the market: usually bad data, not an opportunity. That is why no edge is shown."
+    "hint": "PrediGol and the bookmakers are far apart (20 points or more): that is usually bad data, not an opportunity. That is why we do not say how much value it has."
   },
   "news": {
     "title": "Match news",

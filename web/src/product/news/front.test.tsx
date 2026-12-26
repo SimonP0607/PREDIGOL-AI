@@ -1,14 +1,14 @@
 /// <reference types="bun" />
 /**
- * Noticias' front page (maqueta 08, UX-260): the layout puts each item in one block only, never a rumour as the banner or the
- * lead; the search folds accents; the sections are the front, the latest, the reader's teams and the busiest competitions;
- * the parts draw monograms (no third-party picture), the levels in words and the figures of the front. Both languages.
+ * Noticias (maqueta 08, UX-260; UX-509): the news of each match together, with who is missing in one line for each side; what opens the
+ * page is something that happened, never a rumour, an absence or what somebody said; the search folds accents; the parts draw crests or
+ * monograms (no third-party picture) and the levels in words. Both languages.
  */
 import { beforeEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
 import { setTimeZone } from "@/lib/time";
-import type { NewsKind, NewsStatus, TodayNewsItem } from "@/lib/api/v1/types_news";
+import type { NewsItem, NewsKind, NewsStatus, TodayNewsItem } from "@/lib/api/v1/types_news";
 import {
   RouterProvider,
   createMemoryHistory,
@@ -16,26 +16,25 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 import {
+  byMatch,
+  each,
   fold,
   hueOf,
-  frontOf,
-  layoutOf,
+  leadOf,
   matchesQuery,
   monogram,
-  officialSources,
-  sectionKey,
   sourceNames,
-  topCompetitions,
+  topicsOf,
+  type Entry,
 } from "./front";
 import {
-  Banner,
-  Legend,
   LeadCard,
+  Legend,
+  MatchNewsCard,
   Monogram,
-  Origin,
   SearchBox,
-  TeamRow,
   Timeline,
+  namesOf,
 } from "./FrontParts";
 import { SectionChips } from "./SectionChips";
 import { NEWSFRONT_CATALOG } from "./frontText";
@@ -54,15 +53,22 @@ function entry(
     away?: string;
     player?: string | null;
     source?: { name: string; tier: "club" | "media" | "official" };
+    fixture?: number;
+    side?: "home" | "away";
+    assertion?: "out" | "doubtful" | "available" | "starts" | "info";
+    type?: NewsItem["news_type"];
+    own?: boolean;
   } = {},
 ): TodayNewsItem {
+  const home = extra.home ?? "Atlético Cordillera";
+  const away = extra.away ?? "Real Altiplano";
   return {
     match: {
-      fixture_id: Number(id.replace(/\D/g, "")) || 1,
+      fixture_id: extra.fixture ?? (Number(id.replace(/\D/g, "")) || 1),
       kickoff_at: "2026-12-01T20:00:00Z",
       status_group: "scheduled",
-      home: extra.home ?? "Atlético Cordillera",
-      away: extra.away ?? "Real Altiplano",
+      home,
+      away,
       competition: extra.competition ?? "Liga Andina",
     },
     item: {
@@ -70,13 +76,17 @@ function entry(
       kind: extra.kind ?? "injury",
       status: extra.status ?? "PROBABLE",
       relevance: "medium",
-      team: { id: 1, name: extra.home ?? "Atlético Cordillera", side: "home" },
+      team:
+        extra.side === "away"
+          ? { id: 2, name: away, side: "away" }
+          : { id: 1, name: home, side: "home" },
+      ...(extra.type === undefined ? {} : { news_type: extra.type }),
       player: extra.player === undefined ? "J. Ramírez" : extra.player,
       claims: [
         {
           text: `Resumen de ${id}`,
           lang: "es",
-          assertion: "out",
+          assertion: extra.assertion ?? "out",
           sources: [
             {
               name: extra.source?.name ?? "fc.de",
@@ -88,8 +98,9 @@ function entry(
           ],
         },
       ],
-      headline_es: `Titular ${id}`,
-      headline_en: `Headline ${id}`,
+      ...(extra.own === false
+        ? {}
+        : { headline_es: `Titular ${id}`, headline_en: `Headline ${id}` }),
       published_at: at,
       published_day_only: false,
       seen_at: at,
@@ -111,119 +122,189 @@ beforeEach(() => {
   setTimeZone("America/Bogota");
 });
 
-describe("the layout of the front", () => {
-  const many = [
-    entry("a1", "2026-12-01T17:50:00Z", { status: "CONFIRMED" }),
-    entry("a2", "2026-12-01T17:40:00Z"),
-    entry("a3", "2026-12-01T17:30:00Z"),
-    entry("a4", "2026-12-01T17:20:00Z", { competition: "Copa", kind: "suspension" }),
-    entry("a5", "2026-12-01T17:10:00Z", { competition: "Copa" }),
-    entry("a6", "2026-12-01T17:00:00Z", { kind: "transfer", status: "RUMOR" }),
-    entry("a7", "2026-12-01T16:50:00Z", { competition: "Copa", kind: "doubtful" }),
-    entry("a8", "2026-12-01T16:40:00Z"),
-    entry("a9", "2026-12-01T16:30:00Z"),
-    entry("a10", "2026-12-01T16:20:00Z", { kind: "lineup" }),
-    entry("a11", "2026-12-01T16:10:00Z", { competition: "Copa" }),
-    entry("a12", "2026-12-01T16:00:00Z"),
+const words = (html: string) =>
+  html
+    .replace(/<!-- -->/g, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/[\u00a0\u202f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+describe("the news of each match together (UX-509)", () => {
+  const absent = (id: string, player: string, extra: Parameters<typeof entry>[2] = {}) =>
+    entry(id, "2026-12-01T12:00:00Z", { fixture: 7, player, own: false, ...extra });
+  const items = [
+    entry("c1", "2026-12-01T17:00:00Z", { fixture: 9, kind: "coach", player: null }),
+    absent("a1", "Viktor Lund", { status: "CONFIRMED" }),
+    absent("a2", "Adama Okoro", { status: "CONFIRMED", kind: "suspension" }),
+    absent("a3", "Evan Marsh", { side: "away" }),
+    absent("a4", "Arne Stein", { side: "away", kind: "doubtful", assertion: "doubtful" }),
+    absent("a5", "Rumoreado", { status: "RUMOR" }),
+    absent("a6", "Recuperado", { assertion: "available" }),
+    entry("s1", "2026-12-01T13:00:00Z", {
+      fixture: 7,
+      kind: "news",
+      type: "statement",
+      player: null,
+      assertion: "info",
+      own: false,
+    }),
   ];
 
-  test("each item is in one block only, and the banner and the lead are never a rumour", () => {
-    const layout = layoutOf(many);
-    const ids = [
-      layout.lead,
-      layout.banner,
-      ...layout.recent,
-      ...layout.competitions.flatMap((c) => c.items),
-      ...layout.absences,
-      ...layout.kinds.flatMap((k) => k.items),
-    ]
-      .filter((e): e is TodayNewsItem => e !== null)
-      .map((e) => e.item.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(layout.lead?.item.id).toBe("a1");
-    expect(layout.banner?.item.id).toBe("a2");
-    expect(layout.recent.map((e) => e.item.id)).toEqual(["a3", "a4", "a5", "a6", "a7", "a8"]);
-    // the recent ones are newest first
-    const at = layout.recent.map((e) => Date.parse(e.item.published_at!));
-    expect([...at].sort((x, y) => y - x)).toEqual(at);
-  });
-
-  test("what somebody said is neither the banner nor «Última hora», however new; alone, it is the front (UX-496)", () => {
-    const said = entry("s1", "2026-12-01T18:00:00Z", { status: "CONFIRMED", kind: "news" });
-    said.item.news_type = "statement";
-    const layout = layoutOf([said, ...many]);
-    expect(layout.lead?.item.id).toBe("a1");
-    expect(layout.banner?.item.id).toBe("a2");
-    expect(layout.recent[0]?.item.id).toBe("s1");
-    const { lead, breaking, rest } = frontOf([said, ...many]);
-    expect(lead?.item.id).toBe("a1");
-    expect(breaking.map((e) => e.item.id)).not.toContain("s1");
-    expect(rest.map((e) => e.item.id)).toContain("s1");
-    expect(layoutOf([said]).lead?.item.id).toBe("s1");
-  });
-
-  test("a rumour is never the banner or the lead; with only rumours there is neither", () => {
-    const only = [entry("r1", "2026-12-01T17:00:00Z", { status: "RUMOR" })];
-    const layout = layoutOf(only);
-    expect(layout.lead).toBeNull();
-    expect(layout.banner).toBeNull();
-    expect(layout.recent.map((e) => e.item.id)).toEqual(["r1"]);
-  });
-
-  test("absences are the availability kinds; the kinds are transfers, line-ups and coaches; competitions the busiest", () => {
-    const layout = layoutOf(many, {
-      recent: 1,
-      competition: 2,
-      competitions: 2,
-      absences: 5,
-      kind: 3,
-    });
+  test("a match once, in the order they come; who is missing by side, the home one first, and the rumours counted", () => {
+    const groups = byMatch(items);
+    expect(groups.map((g) => [g.match.fixture_id, g.count])).toEqual([
+      [9, 1],
+      [7, 7],
+    ]);
+    const match = groups[1]!;
+    const ids = (list: Entry[]) => list.map((e) => e.item.id);
+    expect(match.missing.map((m) => [m.team.side, ids(m.out), ids(m.doubtful), m.rumours])).toEqual(
+      [
+        ["home", ["a1", "a2"], [], 1],
+        ["away", ["a3"], ["a4"], 0],
+      ],
+    );
+    // who is back is on the match's own page, and counted: here, only what is not about who plays
+    expect(ids(match.others)).toEqual(["s1"]);
+    expect(byMatch([])).toEqual([]);
+    // of the rest, a rumour goes after what is known, however new it is
+    const coach = (id: string, at: string, status: NewsStatus) =>
+      entry(id, at, { fixture: 3, kind: "coach", player: null, status });
     expect(
-      layout.absences.every((e) => ["injury", "suspension", "doubtful"].includes(e.item.kind)),
-    ).toBe(true);
-    expect(layout.competitions.length).toBeGreaterThan(0);
-    expect(topCompetitions(many, 2)).toEqual(["Liga Andina", "Copa"]);
-    // without competition blocks the kinds take what is left
-    const kinds = layoutOf(many, {
-      recent: 1,
-      competition: 2,
-      competitions: 0,
-      absences: 5,
-      kind: 3,
-    });
-    expect(kinds.kinds.map((k) => k.kind)).toEqual(["transfer", "lineup"]);
+      ids(
+        byMatch([
+          coach("r", "2026-12-01T17:00:00Z", "RUMOR"),
+          coach("p", "2026-12-01T09:00:00Z", "PROBABLE"),
+        ])[0]!.others,
+      ),
+    ).toEqual(["p", "r"]);
   });
 
-  test("UX-475: two leagues of one name are two blocks, each with its country, and the search finds them by it", () => {
-    const of = (id: string, at: string, country: string) => {
-      const e = entry(id, at, { competition: "Premier League" });
+  test("its card: its two sides in a line each, how many are still to be confirmed, and the way to the rest", async () => {
+    const group = byMatch([
+      ...items,
+      entry("x1", "2026-12-01T10:00:00Z", { fixture: 7, kind: "transfer", player: null }),
+    ]).find((g) => g.match.fixture_id === 7)!;
+    const html = await wrap(<MatchNewsCard group={group} now={NOW} />);
+    const page = words(html);
+    expect(page).toContain(
+      "2 bajas en Atlético Cordillera Viktor Lund y Adama Okoro Confirmado 1 rumor más",
+    );
+    expect(page).toContain("1 baja y 1 duda en Real Altiplano Evan Marsh En duda: Arne Stein");
+    // both of the away side are «Probable»
+    expect(html).toMatch(/data-side="away".*?data-status="PROBABLE"/s);
+    expect(html.match(/data-testid="news-row"/g)).toHaveLength(2);
+    expect(page).toContain("Ver las 8 noticias");
+    expect(html).toContain('href="/matches/7#news"');
+    expect(html).toContain('href="/news/item/7/s1"');
+    // one of the two confirmed: how many are left, not a level that is not everyone's
+    const mixed = byMatch([
+      absent("m2", "Dos", { status: "PROBABLE" }),
+      absent("m1", "Uno", { status: "CONFIRMED" }),
+    ])[0]!;
+    const all = words(await wrap(<MatchNewsCard group={mixed} now={NOW} />));
+    expect(all).toContain("2 bajas en Atlético Cordillera Uno y Dos 1 por confirmar");
+    // everything it has is on the card: there is no «Ver las 2 noticias»
+    expect(all).not.toContain("Ver las");
+    setLocale("en");
+    expect(words(await wrap(<MatchNewsCard group={group} now={NOW} />))).toContain(
+      "1 out and 1 doubt at Real Altiplano",
+    );
+  });
+
+  test("a side with rumours and nothing else says that nothing is confirmed, and names nobody", async () => {
+    const group = byMatch([
+      absent("r1", "Rumoreado", { status: "RUMOR" }),
+      absent("r2", "Otro", { status: "RUMOR", kind: "doubtful", assertion: "doubtful" }),
+    ])[0]!;
+    const page = words(await wrap(<MatchNewsCard group={group} now={NOW} />));
+    expect(page).toContain(
+      "Nada confirmado en Atlético Cordillera 2 rumores de bajas o dudas Ver las 2 noticias",
+    );
+    expect(page).not.toContain("Rumoreado");
+  });
+
+  test("a rumour of the rest is told only where there is nothing else to say of the match", async () => {
+    const rumour = entry("z1", "2026-12-01T17:00:00Z", {
+      fixture: 7,
+      kind: "coach",
+      player: null,
+      status: "RUMOR",
+    });
+    const card = async (list: Entry[]) =>
+      words(await wrap(<MatchNewsCard group={byMatch(list)[0]!} now={NOW} />));
+    expect(await card([rumour])).toContain("Titular z1 Rumor");
+    const beside = await card([rumour, absent("a1", "Viktor Lund")]);
+    expect(beside).not.toContain("Titular z1");
+    expect(beside).toContain("Ver las 2 noticias");
+  });
+
+  test("each player once, whatever the outlets call him: the surest version stands, and nobody else is lost", () => {
+    const list = [
+      absent("p1", "K. Landa", { status: "RUMOR", kind: "doubtful", assertion: "doubtful" }),
+      absent("p2", "Kevin Landa"),
+      absent("p3", "Kévin Landa", { status: "RUMOR", assertion: "available" }),
+      absent("p4", "Kevin Landa", { side: "away" }),
+      absent("p5", "Óscar Landa"),
+      entry("p6", "2026-12-01T12:00:00Z", { fixture: 8, player: "Kevin Landa", own: false }),
+      // what he said is another piece of news, not who plays
+      absent("p7", "Kevin Landa", { kind: "news", type: "statement", assertion: "info" }),
+    ];
+    expect(each(list).map((e) => e.item.id)).toEqual(["p2", "p4", "p5", "p6", "p7"]);
+    // of two as sure, the one more outlets tell; then the newest
+    const newer = entry("n2", "2026-12-01T16:00:00Z", { fixture: 7, player: "Uno", own: false });
+    const older = absent("n1", "Uno");
+    expect(each([older, newer]).map((e) => e.item.id)).toEqual(["n2"]);
+    older.item.claims[0]!.sources.push({ ...older.item.claims[0]!.sources[0]!, name: "otro.es" });
+    expect(each([older, newer]).map((e) => e.item.id)).toEqual(["n1"]);
+  });
+
+  test("the names: three, and the rest counted; four are said whole", () => {
+    const of = (n: number) =>
+      namesOf(Array.from({ length: n }, (_, i) => absent(`n${i}`, `J${i}`)));
+    expect(of(4)).toBe("J0, J1, J2 y J3");
+    expect(of(6)).toBe("J0, J1, J2 y 3 más");
+  });
+
+  test("what opens the page is something that happened: never a rumour, an absence, what somebody said or context", () => {
+    const at = "2026-12-01T17:30:00Z";
+    const coach = entry("k", "2026-12-01T09:00:00Z", { kind: "coach", player: null });
+    expect(leadOf([...items.slice(1), coach])?.item.id).toBe("k");
+    expect(leadOf([entry("r", at, { kind: "coach", status: "RUMOR" }), coach])?.item.id).toBe("k");
+    const context = entry("w", at, { kind: "weather", player: null });
+    context.item.relevance = "low";
+    expect(leadOf([context, coach])?.item.id).toBe("k");
+    // nothing but absences: the page opens on the matches
+    expect(leadOf(items.slice(1))).toBeNull();
+  });
+
+  test("the topics there are, in their order", () => {
+    expect(topicsOf(items)).toEqual([
+      { topic: "plays", count: 6 },
+      { topic: "changes", count: 1 },
+      { topic: "said", count: 1 },
+    ]);
+  });
+
+  test("UX-475: two leagues of one name are told with their country, and the search finds them by it", async () => {
+    const of = (id: string, country: string) => {
+      const e = entry(id, "2026-12-01T10:00:00Z", { competition: "Premier League" });
       return { ...e, match: { ...e.match, competition_country: country } };
     };
-    const items = [
-      of("e1", "2026-12-01T10:00:00Z", "England"),
-      of("e2", "2026-12-01T11:00:00Z", "England"),
-      of("e3", "2026-12-01T12:00:00Z", "Egypt"),
-    ];
-    expect(topCompetitions(items)).toEqual([
-      "Premier League · Inglaterra",
-      "Premier League · Egipto",
-    ]);
-    expect(items.filter((e) => matchesQuery(e, "egipto")).map((e) => e.item.id)).toEqual(["e3"]);
-  });
-
-  test("an empty or short feed fills fewer blocks and breaks nothing", () => {
-    const layout = layoutOf([]);
-    expect(layout).toEqual({
-      banner: null,
-      lead: null,
-      recent: [],
-      competitions: [],
-      absences: [],
-      kinds: [],
-    });
-    const one = layoutOf([entry("z", "2026-12-01T10:00:00Z")]);
-    expect(one.lead?.item.id).toBe("z");
-    expect(one.banner).toBeNull();
+    const two = [of("e1", "England"), of("e3", "Egypt")];
+    const page = words(
+      await wrap(
+        <>
+          {byMatch(two).map((g) => (
+            <MatchNewsCard key={g.match.fixture_id} group={g} now={NOW} />
+          ))}
+        </>,
+      ),
+    );
+    expect(page).toContain("Premier League · Inglaterra");
+    expect(page).toContain("Premier League · Egipto");
+    expect(two.filter((e) => matchesQuery(e, "egipto")).map((e) => e.item.id)).toEqual(["e3"]);
   });
 });
 
@@ -244,11 +325,6 @@ describe("the search and the sections", () => {
     expect(matchesQuery(e, "   ")).toBe(true);
   });
 
-  test("the section key is stable", () => {
-    expect(sectionKey({ kind: "front" })).toBe("front");
-    expect(sectionKey({ kind: "competition", name: "Copa" })).toBe("competition:Copa");
-  });
-
   test("monograms and hues depend only on the name", () => {
     expect(monogram("Atlético Cordillera")).toBe("AC");
     expect(monogram("Junior")).toBe("JU");
@@ -257,142 +333,93 @@ describe("the search and the sections", () => {
     expect(hueOf("Junior")).toBeLessThan(360);
   });
 
-  test("the figures of the origin count outlets once and the official ones apart", () => {
+  test("the outlets of the items, each once", () => {
     const items = [
       entry("o1", "2026-12-01T10:00:00Z", { source: { name: "Club A", tier: "club" } }),
       entry("o2", "2026-12-01T10:00:00Z", { source: { name: "Club A", tier: "club" } }),
       entry("o3", "2026-12-01T10:00:00Z", { source: { name: "Diario", tier: "media" } }),
     ];
     expect(sourceNames(items)).toEqual(["Club A", "Diario"]);
-    expect(officialSources(items)).toBe(1);
   });
 });
 
 describe("the parts", async () => {
   const e = entry("p1", "2026-12-01T17:40:00Z", { status: "CONFIRMED" });
 
-  test("the lead has its own graphic; without crests it draws the app's shield with the initials of both teams", async () => {
+  const crests = {
+    home_id: 1,
+    away_id: 2,
+    home_logo: "https://media.api-sports.io/football/teams/1.png",
+    away_logo: "https://media.api-sports.io/football/teams/2.png",
+  };
+
+  test("the lead: its match, the news as its title, who says it and the way to it; without crests, the app's shield with the initials", async () => {
     const html = await wrap(<LeadCard entry={e} now={NOW} />);
-    expect(html).toContain('data-testid="news-lead-graphic"');
+    const page = words(html);
+    expect(page).toContain("Titular p1 Resumen de p1");
+    expect(page).toContain("Según fc.de");
+    expect(page).toContain("Leer en fc.de");
+    expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).toContain('href="/news/item/1/p1"');
     expect(html).not.toContain("<img");
     expect(html).toContain('data-has-logo="false"');
-    // the lead's 64 px crests carry the canvas's three-letter code
-    expect(html).toContain('data-initials="ACO"');
-    expect(html).toContain('data-initials="RAL"');
-    expect(html).toContain("Titular p1");
-    expect(html).toContain("Resumen de p1");
-    expect(html).toContain('rel="noopener noreferrer"');
+    const withCrests = { ...e, match: { ...e.match, ...crests } };
+    const drawn = await wrap(<LeadCard entry={withCrests} now={NOW} />);
+    expect(drawn).toContain('src="/media/football/teams/1.png"');
+    expect(drawn).toContain('src="/media/football/teams/2.png"');
   });
 
-  test("the lead, the team row and the match link draw each team's own crest when the server gave it", async () => {
-    const withCrests: TodayNewsItem = {
-      ...e,
-      match: {
-        ...e.match,
-        home_id: 1,
-        away_id: 2,
-        home_logo: "https://media.api-sports.io/football/teams/1.png",
-        away_logo: "https://media.api-sports.io/football/teams/2.png",
-      },
-    };
-    const lead = await wrap(<LeadCard entry={withCrests} now={NOW} />);
-    expect(lead).toContain('src="/media/football/teams/1.png"');
-    expect(lead).toContain('src="/media/football/teams/2.png"');
-    expect(lead).not.toContain('data-initials="ACO"');
-    // the lead shows each crest twice: on its graphic and on the link to the match, home first
-    expect(lead.split('src="/media/football/teams/1.png"').length - 1).toBe(2);
-    // the row of a team that hosts shows the home crest; one that visits, the away one
-    const hosts = await wrap(<TeamRow entry={withCrests} now={NOW} />);
-    expect(hosts).toContain('src="/media/football/teams/1.png"');
-    expect(hosts).not.toContain("teams/2.png");
-    const visits = await wrap(
-      <TeamRow
-        entry={{
-          ...withCrests,
-          item: { ...withCrests.item, team: { id: 2, name: "Real Altiplano", side: "away" } },
-        }}
-        now={NOW}
-      />,
-    );
-    expect(visits).toContain('src="/media/football/teams/2.png"');
-    expect(visits).not.toContain("teams/1.png");
-  });
-
-  test("a crest the server did not give is never borrowed from the other team", async () => {
-    const onlyHome: TodayNewsItem = {
-      ...e,
-      match: {
-        ...e.match,
-        home_logo: "https://media.api-sports.io/football/teams/1.png",
-        away_logo: null,
-      },
-    };
-    const html = await wrap(<LeadCard entry={onlyHome} now={NOW} />);
-    expect(html).toContain('data-initials="RA"');
-    expect(html.match(/<img/g)?.length).toBe(2); // the home crest, on the graphic and on the link
-  });
-
-  test("a timeline line names the match with a crest per team, and keeps both names when there is none", async () => {
-    const withCrests: TodayNewsItem = {
-      ...e,
-      match: {
-        ...e.match,
-        home_logo: "https://media.api-sports.io/football/teams/1.png",
-        away_logo: "https://media.api-sports.io/football/teams/2.png",
-      },
-    };
-    const html = await wrap(<Timeline entries={[withCrests]} now={NOW} />);
-    expect(html).toContain('data-testid="news-match-line"');
-    expect(html).toContain('src="/media/football/teams/1.png"');
-    expect(html).toContain('src="/media/football/teams/2.png"');
-    const bare = await wrap(<Timeline entries={[e]} now={NOW} />);
+  test("a line has the crest of the team it is about, never borrowed from the other", async () => {
+    const line = (over: Partial<TodayNewsItem["match"]>, side: "home" | "away" = "home") =>
+      wrap(
+        <Timeline
+          entries={[
+            { ...entry("p1", "2026-12-01T17:40:00Z", { side }), match: { ...e.match, ...over } },
+          ]}
+          now={NOW}
+        />,
+      );
+    expect(await line(crests)).toContain('src="/media/football/teams/1.png"');
+    expect(await line(crests)).not.toContain("teams/2.png");
+    expect(await line(crests, "away")).toContain('src="/media/football/teams/2.png"');
+    const bare = await line({ ...crests, away_logo: null }, "away");
     expect(bare).not.toContain("<img");
-    expect(bare).toContain("Atlético Cordillera");
-    expect(bare).toContain("Real Altiplano");
+    expect(bare).toContain('data-initials="RA"');
+    // away from its match's card, the line says which match it is of
+    expect(words(bare)).toContain("Atlético Cordillera – Real Altiplano");
   });
 
-  test("the banner says «Última hora» and leads to the item's page", async () => {
-    const html = await wrap(<Banner entry={e} now={NOW} />);
-    expect(html).toContain("Última hora");
-    expect(html).toContain("Titular p1");
-    expect(html).toContain("/news/item/");
-  });
-
-  test("a team row says whether the team hosts or visits and shows its crest", async () => {
-    const html = await wrap(<TeamRow entry={e} now={NOW} />);
-    expect(html).toContain("recibe a Real Altiplano");
-    expect(html).toContain('data-testid="news-crest"');
-    const away = {
-      ...e,
-      item: { ...e.item, team: { id: 2, name: "Real Altiplano", side: "away" as const } },
-    };
-    expect(await wrap(<TeamRow entry={away} now={NOW} />)).toContain(
-      "visita a Atlético Cordillera",
-    );
-  });
-
-  test("the legend gives the four levels in words and the origin its figures", async () => {
+  test("the levels, in words and folded", async () => {
     const legend = await wrap(<Legend />);
+    expect(legend).toMatch(/^<details(?![^>]* open)/);
     for (const word of ["Confirmado", "Probable", "Contradictorio", "Rumor"])
       expect(legend).toContain(word);
-    const origin = await wrap(<Origin total={144} entries={[e]} />);
-    expect(origin).toContain("144");
-    expect(origin).toContain("De dónde sale la portada de hoy");
   });
 
   test("the search and the chips are labelled and the chosen section is checked", async () => {
-    const search = await wrap(<SearchBox value="" onChange={() => {}} />);
+    const box = (value: string, filters = 0) =>
+      wrap(
+        <SearchBox
+          value={value}
+          onChange={() => {}}
+          filters={filters}
+          filtersOpen={false}
+          onFilters={() => {}}
+        />,
+      );
+    const search = await box("");
     expect(search).toContain('role="search"');
     expect(search).toContain("Equipo, jugador o tema");
     expect(search).not.toContain("news-search-clear");
-    expect(await wrap(<SearchBox value="kiel" onChange={() => {}} />)).toContain(
-      "news-search-clear",
-    );
+    expect(await box("kiel")).toContain("news-search-clear");
+    // the filters are beside it, with how many are on
+    expect(search).toMatch(/aria-expanded="false"[^>]*data-testid="news-filters-toggle"/);
+    expect(await box("", 2)).toContain("Filtros · 2");
     const chips = await wrap(
       <SectionChips
-        label={tf("newsfront.sections.label")}
+        label="Elegir un tema"
         options={[
-          { key: "front", label: "Portada" },
+          { key: "all", label: "Todas" },
           { key: "mine", label: "Tus equipos" },
         ]}
         value="mine"
@@ -418,9 +445,8 @@ describe("the words", () => {
       );
     expect(keys(NEWSFRONT_CATALOG.en)).toEqual(keys(NEWSFRONT_CATALOG.es));
     setLocale("en");
-    expect(tf("newsfront.sections.breaking")).toBe("Latest");
-    expect(tf("newsfront.origin.title")).toBe("Where today's front page comes from");
+    expect(tf("newsfront.matches.title")).toBe("By match");
     setLocale("es");
-    expect(tf("newsfront.sections.breaking")).toBe("Última hora");
+    expect(tf("newsfront.matches.title")).toBe("Por partido");
   });
 });

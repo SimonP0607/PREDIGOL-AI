@@ -1,5 +1,17 @@
 {
   "items": {
+    "clubsClear": {
+      "title": "Ligas, equipos y jugadores, más claros",
+      "body": "En cada liga, su tabla, sus partidos y sus líderes. En cada equipo, cuándo juega, quién falta, cómo llega y sus noticias. Toca «Seguir» en la página de una liga, un equipo o un jugador para tenerlos entre los tuyos."
+    },
+    "picksClear": {
+      "title": "Picks, más claros",
+      "body": "Cada pick dice qué elegir, la cuota y quién la paga, y cuánto le da PrediGol frente a las casas. Con un toque ves por qué tiene valor y qué puede salir mal. Si un día no hay, te decimos el motivo."
+    },
+    "newsByMatch": {
+      "title": "Noticias, por partido",
+      "body": "Las noticias de cada partido, juntas: quién falta, qué dijo el técnico y qué cambió en el equipo. Arriba, las de tus equipos. En cada una, quién lo cuenta y qué tan segura es."
+    },
     "matchPage": {
       "title": "La página de un partido, más corta",
       "body": "Primero quién gana; después, una línea para las bajas, el cara a cara, el descanso y el árbitro, y el detalle a un toque. Cuando termina, una tabla con lo que pasó y lo que se esperaba."

@@ -1,6 +1,7 @@
 /**
  * Trends (plan EA, catalogue n.º 9 and 10; V2·7): the market x context matrix - every cell n/N, its colour the deviation from the
- * league (never a recommendation) - and the streaks with their 95 % Wilson interval, so that a run of ten reads as what it is.
+ * league (never a recommendation) - and the streaks with their 95 % Wilson interval drawn behind the dot, so that a run of ten reads as
+ * what it is. The numbers of the interval are not written (UX-511): «IC 40–89 %» said nothing to who reads «7 de 10».
  */
 import { t } from "@/lib/i18n";
 import { isMissing } from "@/lib/api/v1/types_intelligence";
@@ -59,18 +60,17 @@ export function TrendMatrix({
                   <td
                     key={c.context}
                     className={cn("numeric rounded-lg px-1.5 py-2 text-center", tone(r))}
-                    title={
-                      r
-                        ? t("stats.wilson", {
-                            hits: r.hits,
-                            n: r.n,
-                            low: r.wilson_low,
-                            high: r.wilson_high,
-                          })
-                        : undefined
-                    }
                   >
-                    {r ? `${r.hits}/${r.n}` : "—"}
+                    {r ? (
+                      <>
+                        <span aria-hidden>{`${r.hits}/${r.n}`}</span>
+                        <span className="sr-only">
+                          {t("stats.previewOf", { hits: r.hits, n: r.n })}
+                        </span>
+                      </>
+                    ) : (
+                      "—"
+                    )}
                   </td>
                 );
               })}
@@ -106,7 +106,7 @@ export function TrendMatrix({
 export function WilsonRow({ label, row }: { label: string; row: TrendRow }) {
   return (
     // the same columns in every row, so the bars line up; the name whole, on two lines if it needs them
-    <div className="grid grid-cols-[6rem_minmax(0,1fr)_7.25rem] items-center gap-2 text-small sm:grid-cols-[minmax(0,1fr)_minmax(0,9rem)_7.25rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,7rem)_3.75rem] items-center gap-2 text-small sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)_4rem]">
       <span className="leading-snug text-foreground-soft">{label}</span>
       <span className="relative h-3 rounded-full bg-elevated" aria-hidden>
         <span
@@ -121,13 +121,8 @@ export function WilsonRow({ label, row }: { label: string; row: TrendRow }) {
           style={{ left: `${row.pct}%` }}
         />
       </span>
-      <span className="numeric text-right text-muted-foreground">
-        {t("stats.wilson", {
-          hits: row.hits,
-          n: row.n,
-          low: row.wilson_low,
-          high: row.wilson_high,
-        })}
+      <span className="numeric whitespace-nowrap text-right font-semibold">
+        {t("stats.previewOf", { hits: row.hits, n: row.n })}
       </span>
     </div>
   );

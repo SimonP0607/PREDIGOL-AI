@@ -15,9 +15,9 @@
   },
   "perf": {
     "title": "How does it compare with its league?",
-    "axis": "Each bar says where the figure sits in its league; the grey mark is the league's middle. On the right, the place in words.",
-    "read": "{team}: its best is {best} ({bestWords}) and its weakest, {worst} ({worstWords}). Compared with {teams} teams of its league, over {n} matches.",
-    "one": "{team}: in {fig}, {words}. Compared with {teams} teams of its league, over {n} matches.",
+    "axis": "The bar is its place in the league; the grey line, the middle of the league.",
+    "read": "The best of {team}: {best}, {bestWords}. The weakest: {worst}, {worstWords}. Against {teams} teams, in {n} matches.",
+    "one": "{team}, in {fig}: {words}. Against {teams} teams, in {n} matches.",
     "none": "{team}: there are not enough figures yet to compare it with its league."
   },
   "states": {
@@ -35,7 +35,7 @@
   "intervals": {
     "title": "When do its goals come?",
     "axis": "Above, the goals it scores; below, the ones it concedes. The grey mark is its league average.",
-    "read": "In {slot}, {team} has scored {gf} goals and conceded {ga}. In all, {tf} for and {ta} against over {n} matches."
+    "read": "Its best stretch to score: {slot}, with {gf} for and {ga} against. In all, {tf} for and {ta} against in {n} matches."
   },
   "survival": {
     "title": "How long until the match opens?",
@@ -44,33 +44,33 @@
     "none": "More than half of {team}'s matches never open: still 0-0 at the end. Over {n} matches."
   },
   "xg": {
-    "title": "Does it create more chances than it concedes?",
-    "axis": "Horizontal: matches, oldest to newest. Vertical: xG per match (average of the last 5).",
-    "read": "In its latest matches, {team} creates {xf} xG per match and concedes {xa}.",
-    "empty": "No xG data for this league."
+    "title": "Does it create more chances than it allows?",
+    "axis": "Each point is the average of its last 5 matches, from the oldest to the latest.",
+    "read": "Lately, {team} creates chances for {xf} goals a match and allows {xa}."
   },
   "halves": {
     "title": "Does it score more in the first or the second half?",
     "axis": "Two bars per half: goals for and against.",
-    "read": "{team} has scored {f1} goals in the first half and {f2} in the second; it has conceded {a1} and {a2}. Data from {n} matches."
+    "read": "In the first half, {f1} goals for and {a1} against; in the second, {f2} and {a2}. With {n} matches."
   },
   "radar": {
     "title": "What is its profile against its league?",
     "axis": "Its place in its league in each aspect: 100 is the best.",
-    "read": "{team}: its strongest aspect is {best} ({bestWords}) and its lowest, {worst} ({worstWords}).",
-    "how": "Attack: the chances it creates · Finishing: what it scores of what it creates · Volume: how much it shoots · Presence: corners for minus against · Defence: how few chances it concedes · Discipline: how few cards it gets"
+    "read": "The strongest of {team}: {best}, {bestWords}. The lowest: {worst}, {worstWords}.",
+    "how": "Attack: the chances it creates · Finishing: what it scores of what it creates · Volume: how much it shoots · Presence: corners for minus against · Defence: how few chances it concedes · Discipline: how few cards it gets",
+    "even": "{team}, in every aspect: {words}."
   },
   "trends": {
     "title": "What repeats in its matches?",
-    "axis": "Each row: in how many of its matches it happened. The light stretch is what it could really be with this sample.",
-    "read": "{team}: what differs most from its league is “{label}”, in {pct} % of {n} matches; in its league, {league} %."
+    "axis": "In how many of its matches it happened. The light part: how far it could change with more matches.",
+    "read": "What sets {team} apart from its league the most: “{label}”, in {pct}% of its {n} matches; in the league, in {league}%."
   },
   "thinPlayer": "Few minutes played ({n} full matches): treat it as an anecdote, not a trend.",
   "player": {
-    "title": "How does he compare with players in his position?",
-    "axis": "Each row is a figure per 90 minutes. The light band is where most players of his position in the league sit; the grey mark, the middle of them. The dot is the player.",
-    "read": "{name}: among players of his position ({position}) his best is {best} ({bestWords}) and his weakest, {worst} ({worstWords}). Over {n} full matches played.",
-    "one": "{name}: in {best}, {bestWords}, among players of his position ({position}). Over {n} full matches played.",
+    "title": "How does he do against the players of his position?",
+    "axis": "Figures per 90 minutes. The light band is where most players of his position are; the grey line, the middle; the dot is him.",
+    "read": "The best of {name} among his position ({position}): {best}, {bestWords}. The weakest: {worst}, {worstWords}. With {n} full matches.",
+    "one": "{name}, in {best}: {bestWords}, among his position ({position}). With {n} full matches.",
     "none": "{name}: there are not enough figures yet to compare him with his position."
   },
   "last5": {
@@ -123,11 +123,7 @@
       "one": "There is {days} day with settled records."
     }
   },
-  "summary": {
-    "title": "In short",
-    "form": "Form: {team} has played {n} matches with {won} won, {drawn} drawn and {lost} lost ({gf} goals for and {ga} against).",
-    "strength": "Strength: {fig}, {words}.",
-    "weakness": "Weak point: {fig}, {words}."
-  },
-  "with": "Over {n} matches."
+  "with": "Over {n} matches.",
+  "form_one": "In {count} match: {won} won, {drawn} drawn and {lost} lost; {gf} goals for and {ga} against.",
+  "form_other": "In {count} matches: {won} won, {drawn} drawn and {lost} lost; {gf} goals for and {ga} against."
 }

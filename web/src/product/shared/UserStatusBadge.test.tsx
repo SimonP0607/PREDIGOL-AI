@@ -62,7 +62,7 @@ describe("the state of a pick", () => {
   test("the pending line goes only with a recommendation by the value rule alone", () => {
     setLocale("es");
     expect(renderToStaticMarkup(<UserStatusBadge state={state("RECOMMENDED", true)} />)).toContain(
-      "Revisión de contexto aún no aplicada",
+      "Sin revisar sus noticias",
     );
     expect(
       renderToStaticMarkup(<UserStatusBadge state={state("RECOMMENDED", false)} />),

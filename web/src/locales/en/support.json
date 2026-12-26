@@ -515,8 +515,8 @@
       },
       "picks": {
         "title": "Picks",
-        "what": "A selection with value against the market price, at the best odds available now. Only the ones PrediGol recommends are shown; if none passes every rule, there are no picks that day and it is not padded with others.",
-        "read": "Each pick brings its match, its market and its odds, and “Why this pick?” sums up the conclusion, the context, the market and the risks. The filters sort by competition, market, odds and start time. Tap the odds to add them to your parlay.",
+        "what": "What PrediGol recommends: selections that pay more than they are worth, according to our forecast. If none meets everything we ask, there are no picks that day.",
+        "read": "On each pick you see the match, what to choose, the odds and who pays them, and what PrediGol gives it against the bookmakers. “Why this pick?” tells why it has value, the facts of the match and what can go wrong. Tap the odds to add them to your parlay.",
         "example": "PrediGol gives the home side a 55 % chance, so that option is “worth” odds of 1.82 (1 ÷ 0.55). At odds of 2.00 it pays more than it is worth and there is value; at 1.70 there is none, even if the home side is the favourite. To be a pick it also has to pass the rest of the rules."
       },
       "parlays": {
@@ -539,7 +539,7 @@
       },
       "favorites": {
         "title": "Favourites",
-        "what": "The leagues and teams you follow. You choose them when you join or in Profile, under “Your football”, and also with the star in a match's header.",
+        "what": "The leagues, the teams and the players you follow. You choose them when you join or in Profile, under “Your football”, and also with “Follow”, on each one’s page.",
         "read": "Home shows their matches first and says why each one is there. Until you choose, you see the leagues suggested for Colombia.",
         "example": "If you follow a team, its matches come first on Home. Following a team never changes a pick, a probability or odds."
       },
@@ -568,10 +568,10 @@
         "example": "A “Recommended” pick at 2.10 that wins is “Won” and adds 1.10 units; one that lands exactly on the line is “Refunded”; one whose match is cancelled is “Void” and adds or subtracts nothing."
       },
       "stats": {
-        "title": "Advanced statistics",
-        "what": "Each team's and player's profile and each match preview are computed every night from the season's finished matches: nothing is made up or written by an AI.",
-        "read": "Percentile: the standing against the league (90 beats nine in ten). Goal pulse: when a team scores and concedes, minute by minute, against the league average (100); the band is its margin of error. Trends: «7/10» with its Wilson interval. In «Markets», three marks: the model's probability (only on validated markets), the bookmakers' implied probability without their margin and the two teams' history. A metric with under 80 % of the league's data is not published.",
-        "example": "«Over 2.5 goals: 7/10 (40–89 %)» means it happened in 7 of the last 10 matches, and with so few matches the expected rate lies between 40 and 89 %."
+        "title": "Team and player statistics",
+        "what": "How each team and each player performs, compared with its league or with those in the same position. We work them out every night from the finished matches of the season.",
+        "read": "“Better than 90 % of its league” means that only one in ten does it better. “7 of 10” is in how many of its last matches something happened; the light part of the bar, how far it could change with more matches. If there are few matches, we tell you.",
+        "example": "If “Over 2.5 goals” happened in 7 of the last 10 matches of a team, and in its league it happens in 5 of every 10, its matches bring more goals than usual."
       }
     }
   },

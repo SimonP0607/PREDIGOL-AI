@@ -1,8 +1,8 @@
 /// <reference types="bun" />
 /**
- * «¿Por qué PrediGol eligió este pick?» (plan UX, B3): the five layers written from the API's values with the reader's templates,
- * the conclusion first and open, the state in words with its reason, a pick of the day's state when it was chosen, the review
- * only while it is applied, and the notice «no garantiza · +18» closing every explanation.
+ * «¿Por qué este pick?» (plan UX, B3; UX-510): the five layers written from the API's values with the reader's templates, the
+ * conclusion and why it has value first and in view, the state in words with its reason, a pick of the day's state when it was chosen,
+ * the review only while it is applied, and the notice «no garantiza · +18» closing every explanation.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ReactNode } from "react";
@@ -20,8 +20,8 @@ import {
   LAYERS,
   conclusionText,
   contextEmptyText,
-  cardReasonLists,
   cardReasons,
+  chosenEv,
   contextLines,
   dayText,
   factSubject,
@@ -148,12 +148,11 @@ describe("what PrediGol does not have of a match is no reason for a pick nor aga
     expect(cardReasons(e)).toEqual({
       why: null,
       against: {
-        text: "Aun así, esta selección falla aproximadamente 5 de cada 10 veces",
+        text: "Un pick así falla unas 5 de cada 10 veces.",
         subject: null,
       },
-      empty: "La lectura de este partido no destaca nada de su contexto.",
+      empty: "No hay nada que destacar de este partido.",
     });
-    expect(cardReasonLists(e)).toEqual({ why: [], against: [] });
   });
 
   test("the chronicle's own risk and the other side's facts stay", () => {
@@ -165,10 +164,6 @@ describe("what PrediGol does not have of a match is no reason for a pick nor aga
     });
     expect(cardReasons(e).why?.text).toBe("Nacional perdió sus dos últimos partidos.");
     expect(cardReasons(e).against?.text).toBe("Hay un rumor sin confirmar.");
-    expect(cardReasonLists(e)).toEqual({
-      why: [{ text: "Nacional perdió sus dos últimos partidos.", subject: null }],
-      against: [{ text: "Hay un rumor sin confirmar.", subject: null }],
-    });
   });
 
   test("the counts of the markets to watch are no reason, for nor against (UX-418, IA-538)", () => {
@@ -181,7 +176,7 @@ describe("what PrediGol does not have of a match is no reason for a pick nor aga
       risks: [],
       narrative: { ...chronicle, es: [...chronicle.es, markets] },
     });
-    const said = JSON.stringify([cardReasons(e), cardReasonLists(e), riskLines(e)]);
+    const said = JSON.stringify([cardReasons(e), riskLines(e)]);
     expect(said).toContain("Hay un rumor sin confirmar.");
     expect(said).not.toContain("2,5 goles");
   });
@@ -201,20 +196,18 @@ describe("the five layers' lines", () => {
   test("the conclusion is one sentence over PrediGol's probability and the market's", () => {
     setLocale("es");
     expect(plain(conclusionText(explanation()))).toBe(
-      "PrediGol espera «Gana Millonarios»: le da un 50 % de probabilidad; el mercado, sin su margen, un 43 %.",
+      "PrediGol le da un 50 % a «Gana Millonarios»; las casas, un 43 %.",
     );
     const alone = explanation({ market: { ...explanation().market, p_market: null } });
-    expect(plain(conclusionText(alone))).toBe(
-      "PrediGol espera «Gana Millonarios»: le da un 50 % de probabilidad.",
-    );
+    expect(plain(conclusionText(alone))).toBe("PrediGol le da un 50 % a «Gana Millonarios».");
     setLocale("en");
-    expect(conclusionText(explanation())).toContain("PrediGol expects «");
+    expect(conclusionText(explanation())).toContain("the bookmakers, 43%");
   });
 
   test("the context is the chronicle when there is one, otherwise the reading's facts, and says why it is empty", () => {
     setLocale("es");
     expect(contextLines(explanation())).toEqual([
-      "Millonarios: GGEPG en sus últimos 5 partidos (2,00 puntos por partido; 1,8 goles a favor y 0,6 en contra por partido).",
+      "Millonarios ganó 3, empató 1 y perdió 1 de sus últimos 5 partidos: 1,8 goles a favor y 0,6 en contra por partido.",
     ]);
     const narrated = explanation({
       narrative: {
@@ -257,61 +250,63 @@ describe("the five layers' lines", () => {
     expect(contextLines(narrated)).toEqual(["Millonarios are fourth."]);
     setLocale("es");
     expect(contextEmptyText(explanation({ context: [], reading_shown: false }))).toBe(
-      "La lectura del partido no está disponible ahora.",
+      "Ahora no podemos mostrar los datos de este partido.",
     );
     expect(contextEmptyText(explanation({ context: [], reading_complete: false }))).toBe(
-      "PrediGol todavía no ha reunido el contexto de este partido.",
+      "Todavía estamos reuniendo los datos de este partido.",
     );
   });
 
-  test("the market: the published price, the best price now and whether it still has value", () => {
+  test("why it has value: what its odds should be for PrediGol, what it paid when it was chosen and what it pays now", () => {
     setLocale("es");
-    const lines = marketLines(explanation());
-    expect(lines[0]).toStartWith("Se publicó a 2,30 (Betplay), el ");
-    expect(lines[1]).toBe("Mejor cuota ahora: 2,25 (Wplay).");
-    expect(lines[2]).toBe(
-      "Con la mejor cuota de ahora sigue pagando más de lo que dice su probabilidad.",
-    );
-    const gone = marketLines(
-      explanation({ market: { ...explanation().market, value_now: false, odds_now: null } }),
-    );
-    expect(gone.slice(1)).toEqual([
-      "Ahora no hay una cuota reciente de varias casas.",
-      "Con la mejor cuota de ahora ya no paga más de lo que dice su probabilidad.",
+    expect(marketLines(explanation())).toEqual([
+      "Para PrediGol su cuota debería ser 2,00. Cuando lo elegimos pagaba 2,30 en Betplay.",
+      "La mejor cuota de ahora es 2,25, en Wplay: todavía paga más de lo que vale.",
     ]);
-    const started = marketLines(
+    const market = explanation().market;
+    const less = marketLines(
       explanation({
-        started: true,
-        market: { ...explanation().market, odds_now: null, value_now: null },
+        market: { ...market, odds_now: "1.95", bookmaker_now: null, value_now: false },
       }),
     );
-    expect(started).toHaveLength(2);
-    expect(started[1]).toBe(
-      "El partido ya empezó: no se vuelve a calcular con las cuotas de ahora.",
+    expect(less[1]).toBe("La mejor cuota de ahora es 1,95: ya no paga más de lo que vale.");
+    // without odds now nothing is said of what they pay
+    const gone = marketLines(
+      explanation({ market: { ...market, value_now: false, odds_now: null } }),
     );
+    expect(gone.slice(1)).toEqual(["Ahora no tenemos una cuota reciente."]);
+    const started = marketLines(
+      explanation({ started: true, market: { ...market, odds_now: null, value_now: null } }),
+    );
+    expect(started).toEqual([
+      "Para PrediGol su cuota debería ser 2,00. Cuando lo elegimos pagaba 2,30 en Betplay.",
+      "El partido ya empezó: esto no se vuelve a calcular.",
+    ]);
+    // the expected value, by the glossary's own sum: 0,50 × 2,30 − 1
+    expect(chosenEv(explanation())).toBeCloseTo(0.15, 6);
   });
 
   test("the risks: how often it fails, the model's doubt, then the reading's", () => {
     setLocale("es");
     const lines = riskLines(explanation());
-    expect(lines[0]).toBe("Aun así, esta selección falla aproximadamente 5 de cada 10 veces");
-    expect(plain(lines[1] ?? "")).toBe("El modelo duda: la sitúa entre el 45 % y el 55 %.");
+    expect(lines[0]).toBe("Un pick así falla unas 5 de cada 10 veces.");
+    expect(plain(lines[1] ?? "")).toBe(
+      "PrediGol no está del todo seguro: la probabilidad podría estar entre el 45 % y el 55 %.",
+    );
     expect(lines.length).toBe(3);
     const noInterval = riskLines(explanation({ market: { ...explanation().market, p_low: null } }));
-    expect(noInterval.some((l) => l.startsWith("El modelo duda"))).toBe(false);
+    expect(noInterval.some((l) => l.includes("no está del todo seguro"))).toBe(false);
   });
 
   test("how it was decided says what this pick passed - never more", () => {
     setLocale("es");
-    expect(howText(explanation())).toStartWith(
-      "Cumple la regla de valor con la mejor cuota de ahora.",
+    expect(howText(explanation())).toBe(
+      "Tiene valor con la cuota de ahora, pero no está entre los picks del día: esos pasan los cinco pasos.",
     );
     expect(howText(explanation({ market: { ...explanation().market, value_now: false } }))).toBe(
-      "Pasó la regla de valor cuando se tomó; con la mejor cuota de ahora ya no la pasa.",
+      "Tenía valor cuando lo elegimos; con la cuota de ahora, ya no.",
     );
-    expect(howText(explanation({ started: true }))).toStartWith(
-      "Cumplía la regla de valor cuando se tomó.",
-    );
+    expect(howText(explanation({ started: true }))).toStartWith("Tenía valor cuando lo elegimos.");
     const day = {
       day: "2031-06-16",
       rank: 2,
@@ -323,8 +318,10 @@ describe("the five layers' lines", () => {
       status_reason: "downgraded" as const,
       context_pending: false,
     };
-    expect(howText(explanation({ day }))).toBe("Es el pick del día n.º 2: pasó todos estos pasos.");
-    expect(dayText(explanation({ day }))).toStartWith("Pick del día n.º 2, elegido a las ");
+    expect(howText(explanation({ day }))).toBe("Este pick pasó los cinco pasos.");
+    expect(dayText(explanation({ day }))).toMatch(
+      /^Pick del día: lo elegimos a las .+, cuando pagaba 2,20\.$/,
+    );
     const evaluation = explanation({
       user_status: "EVALUATION",
       status_reason: "evaluation",
@@ -338,23 +335,35 @@ describe("the five layers' lines", () => {
 });
 
 describe("the explanation's sheet", () => {
-  test("the state in words, the conclusion first and open, the other layers folded in order, the notice last", () => {
+  test("the state in words; the sentence and why it has value in view; the other layers folded, in order; the notice last", () => {
     setLocale("es");
     const html = view(explanation());
     expect(html).toContain('data-testid="why-status"');
     expect(html).toContain("Recomendado");
-    expect(html).toContain("Revisión de contexto aún no aplicada");
-    expect(html).toContain(
-      "La revisión de contexto de PrediGol Intelligence todavía no se aplica a los picks.",
-    );
+    expect(html).toContain("Sin revisar sus noticias");
+    expect(html).toContain("Todavía no cuenta las noticias del partido.");
     const order = LAYERS.map((l) => html.indexOf(`data-testid="why-layer-${l}"`));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(html).not.toMatch(/<details[^>]*open=""[^>]*data-testid="why-layer-context"/);
+    expect(html).toMatch(/<details[^>]*open=""[^>]*data-testid="why-layer-market"/);
+    expect(html).toContain('data-testid="why-ev"');
+    for (const folded of ["context", "risks", "how"])
+      expect(html).not.toMatch(
+        new RegExp(`<details[^>]*open=""[^>]*data-testid="why-layer-${folded}"`),
+      );
     expect(html).toContain('data-testid="disclaimer"');
     expect(html.indexOf('data-testid="disclaimer"')).toBeGreaterThan(order[order.length - 1] ?? 0);
     expect(html).not.toContain('data-testid="why-review"');
     expect(html).not.toContain('data-testid="why-how-more"');
+  });
+
+  test("opened from a card, it starts with the reason that card gives; without one, with the two figures (UX-510)", () => {
+    setLocale("es");
+    const lead = "Millonarios ganó cinco de cinco.";
+    const html = renderToStaticMarkup(<PickExplanationView e={explanation()} lead={lead} />);
+    const said = /data-testid="why-conclusion">([^<]*)</.exec(html)?.[1];
+    expect(said).toBe(lead);
+    expect(view(explanation())).toContain("PrediGol le da un");
   });
 
   test("layer 5 links to «Cómo se decide» in Transparencia only when that page is open to the reader", async () => {
@@ -474,7 +483,7 @@ describe("the explanation's sheet", () => {
     setLocale("en");
     const html = view(explanation());
     expect(html).toContain("Recommended");
-    expect(html).toContain("Context review not applied yet");
+    expect(html).toContain("News not reviewed yet");
     expect(html).toContain("How we decided");
   });
 });
@@ -494,7 +503,7 @@ describe("the reasons on a pick's card (level one)", () => {
     });
     const r = cardReasons(e);
     expect(r.why?.subject).toBe("chosen");
-    expect(r.why?.text).toStartWith("Millonarios: GGEPG");
+    expect(r.why?.text).toStartWith("Millonarios ganó 3, empató 1 y perdió 1");
     expect(r.empty).toBeNull();
   });
 
@@ -517,27 +526,6 @@ describe("the reasons on a pick's card (level one)", () => {
     expect(factSubject({ market_key: "1X2", selection: "Draw" }, e.context[0]!)).toBeNull();
   });
 
-  test("cardReasonLists gives every reason in favour (never a repeat, never one that weighs against) and what weighs against", () => {
-    setLocale("es");
-    const winless = {
-      code: "streak_winless",
-      params: { side: "home", team: "Millonarios", n: 6 },
-      ref: "packet:streak.home",
-    };
-    const rest = {
-      code: "rest_days",
-      params: { team: "Millonarios", days: 5 },
-      ref: "packet:rest",
-    };
-    const e = explanation({ context: [winless, rest], risks: [] });
-    const lists = cardReasonLists(e);
-    expect(lists.why.map((r) => r.text).some((x) => x.includes("sin ganar"))).toBe(false);
-    expect(lists.why.length).toBeGreaterThan(0);
-    expect(new Set(lists.why.map((r) => r.text)).size).toBe(lists.why.length);
-    expect(lists.against.map((r) => r.text)).toContain("Millonarios lleva 6 partidos sin ganar.");
-    expect(cardReasonLists(e, 1).why.length).toBe(1);
-  });
-
   test("a run of the backed side without a win is never the reason for the pick: it is what weighs against it", () => {
     setLocale("es");
     const winless = {
@@ -548,9 +536,7 @@ describe("the reasons on a pick's card (level one)", () => {
     const e = explanation({ context: [winless], risks: [] });
     const r = cardReasons(e);
     expect(r.why).toBeNull();
-    expect(r.empty).toBe(
-      "La lectura no trae un dato a favor de esta selección: solo lo que pesa en contra.",
-    );
+    expect(r.empty).toBe("No tenemos un dato a favor de este pick: solo lo que pesa en contra.");
     expect(r.against).toEqual({
       text: "Millonarios lleva 6 partidos sin ganar.",
       subject: "chosen",
@@ -597,9 +583,7 @@ describe("the reasons on a pick's card (level one)", () => {
       explanation({ context: [winless], risks: [], narrative: narrative([contrary]) }),
     );
     expect(only.why).toBeNull();
-    expect(only.empty).toBe(
-      "La lectura no trae un dato a favor de esta selección: solo lo que pesa en contra.",
-    );
+    expect(only.empty).toBe("No tenemos un dato a favor de este pick: solo lo que pesa en contra.");
     // the same sentence about the rival's run (which favours the pick) is kept
     const rivalWinless = { ...winless, params: { ...winless.params, side: "away" } };
     const kept = cardReasons(
@@ -642,7 +626,7 @@ describe("the reasons on a pick's card (level one)", () => {
     const e = explanation({ context: [], risks: [], reading_complete: false });
     const r = cardReasons(e);
     expect(r.why).toBeNull();
-    expect(r.empty).toBe("PrediGol todavía no ha reunido el contexto de este partido.");
+    expect(r.empty).toBe("Todavía estamos reuniendo los datos de este partido.");
     expect(r.against?.text).toContain("de cada 10 veces");
   });
 

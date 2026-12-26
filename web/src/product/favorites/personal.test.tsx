@@ -179,28 +179,18 @@ describe("Partidos: «Todos · Mis favoritos» (AP-P04)", () => {
 });
 
 describe("the switch of Picks: the reader's own or all, both counted", () => {
-  const drawn = (value: "mine" | "all", mine: number, all: number, suggested = false) =>
+  const drawn = (value: "mine" | "all", mine: number, all: number) =>
     renderToStaticMarkup(
-      <ScopeSwitch
-        value={value}
-        onChange={() => {}}
-        mine={mine}
-        all={all}
-        suggested={suggested}
-        testId="s"
-      />,
+      <ScopeSwitch value={value} onChange={() => {}} mine={mine} all={all} testId="s" />,
     );
 
-  test("«Tus ligas · 3» and «Todas · 12» - «Sugeridas» while they chose none - the pressed one said", () => {
+  test("«Tus ligas · 3» and «Todos · 12», the pressed one said", () => {
     setLocale("es");
     const html = drawn("mine", 3, 12);
     expect(html).toContain("Tus ligas · 3");
-    expect(html).toContain("Todas · 12");
+    expect(html).toContain("Todos · 12");
     expect(html).toMatch(/aria-pressed="true"[^>]*data-testid="s-mine"/);
     expect(html).toMatch(/aria-pressed="false"[^>]*data-testid="s-all"/);
-    const none = drawn("all", 0, 5, true);
-    expect(none).toContain("Sugeridas · 0");
-    expect(none).toContain("Todas · 5");
     setLocale("en");
     expect(drawn("mine", 2, 9)).toContain("Your leagues · 2");
     setLocale("es");

@@ -10,6 +10,7 @@ from __future__ import annotations
 import ast
 import json
 from pathlib import Path
+from typing import Any
 
 from fbi.api.services import today
 from fbi.picks import daily, funnel
@@ -57,9 +58,13 @@ def reasons() -> set[str]:
     return out
 
 
+def records(lang: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads((LOCALES / lang / "records.json").read_text(encoding="utf-8"))
+    return data
+
+
 def sentences(lang: str) -> dict[str, dict[str, str]]:
-    data = json.loads((LOCALES / lang / "records.json").read_text(encoding="utf-8"))
-    no_pick: dict[str, dict[str, str]] = data["noPick"]
+    no_pick: dict[str, dict[str, str]] = records(lang)["noPick"]
     return no_pick
 
 
@@ -75,7 +80,9 @@ def test_every_reason_of_an_empty_day_has_its_sentence_in_both_languages() -> No
         # no_matches is said whole by its own sentence (records.noPick.noMatches), not as a reason
         missing = sorted(reasons() - ONLY_WITH_PICKS - {"no_matches"} - set(written["reason"]))
         assert not missing, f"{lang}: reasons without a sentence: {missing}"
-        assert written["noMatches"] and written["honest"] and written["reviewing"]
+        # and what the page says over them: that there are none today, that no followed league plays, or that they are being reviewed
+        assert written["noMatches"] and written["noMatchesBody"] and written["reviewing"] and written["reviewingBody"]
+        assert records(lang)["daily"]["reason"]["no_qualified_picks"] and records(lang)["daily"]["emptyBody"]
 
 
 def test_every_stage_has_a_sentence_to_fall_back_on() -> None:

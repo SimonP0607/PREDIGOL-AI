@@ -66,6 +66,22 @@ def test_the_competitions_with_their_seasons_matches_and_teams(db: psycopg.Conne
     assert (detail.fixtures, detail.teams, detail.seasons) == (4, 4, 2)
 
 
+def test_each_competition_says_how_many_matches_it_has_today(db: psycopg.Connection[Any]) -> None:
+    """UX-511: the list says what is on, by the product's day - 11 p. m. in Bogotá is today, one in the morning is tomorrow."""
+    w = World(db)
+    night = datetime.now(UTC).astimezone(catalog.DAY_TZ).replace(hour=23, minute=0, second=0, microsecond=0)
+    season = w.season(w.empty, 2035, True)
+    for at, group in ((night, "scheduled"), (night - timedelta(hours=22), "finished"), (night + timedelta(hours=2), "scheduled"),
+                      (night - timedelta(hours=24), "finished"), (night - timedelta(hours=3), "postponed")):
+        w.n += 1
+        db.execute("INSERT INTO core.fixtures (provider_fixture_id, competition_season_id, home_team_id, away_team_id, kickoff_at, status_group) "
+                   "VALUES (%s, %s, %s, %s, %s, %s)", (w.n, season, w.a, w.b, at, group))
+    clear_cache()
+    listed = {c.name: (c.today, c.priority_group) for c in catalog.list_competitions(db, tracked=None, q="Lista", limit=50, offset=0).data}
+    assert listed == {"Vacía Lista": (2, 4), "Liga Lista": (0, 4), "Copa Lista": (0, 4)}, "the one of tomorrow and the one called off apart"
+    assert catalog.competition_detail(db, w.empty).data.competition.today == 2
+
+
 def test_the_teams_with_their_matches_and_their_results(db: psycopg.Connection[Any]) -> None:
     w = World(db)
 

@@ -55,7 +55,7 @@ export function ExploreTable({
   const locale = intlTag();
   const all = COLUMNS.filter((c) => desk || c !== "yellow_cards");
   const columns = tablet ? all : [sort, ...all.filter((c) => c !== sort)];
-  const head = (c: SeasonSort) => t(`playershub.explore.${desk ? "long" : "short"}.${c}`);
+  const head = (c: SeasonSort) => t(`playershub.explore.head.${c}`);
   const grey = rows.some((r) => r.short_sample);
   return (
     <section aria-labelledby="hub-explore-title" className="space-y-3" data-testid="hub-explore">

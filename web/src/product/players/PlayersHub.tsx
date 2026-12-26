@@ -1,10 +1,10 @@
 /**
  * «Jugadores», the tab beside «Equipos» (módulo Jugadores, fase 3; lámina J01, approved by the owner on 18-dic-2026; UX-339, UX-373),
  * behind FBI_PLAYERS_HUB. A competition at a time, in its newest season with player statistics:
- * - a search by name (GET /players?q) and the filters: competition, team, position and nationality, which hold for the leaders and for
- *   the table;
+ * - a search by name (GET /players?q) and the filters: the competition in sight and, on a phone, the team, the position and the
+ *   nationality in a sheet (UX-511: four lists before the first player), which hold for the leaders and for the table;
  * - «Líderes», in total or per 90 minutes, and «Destacados», the best rated of the latest round;
- * - «Explorar», every player of the season in one table that sorts by column.
+ * - every player of the season in one table that sorts by column, the scorers first.
  * A league without player statistics of enough of its matches has the lists of goals, assists and yellow cards of its page, and says so.
  * Since UX-342 the provider's photo (decision of the owner of 21-dic). No probability of a player.
  */
@@ -13,7 +13,6 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ChevronRight, Search } from "lucide-react";
 import { useDebounced } from "@/lib/useDebounced";
 import { fieldVariants } from "@/components/ui/field";
-import { ScrollStrip } from "@/components/ui/ScrollStrip";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import type { CompetitionSummary } from "@/lib/api/v1/types";
@@ -23,6 +22,7 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import { countryFromEnglish, countryLabel } from "@/product/matches/country";
 import { ApiText } from "@/product/shared/ApiText";
+import { FilterSheet } from "@/product/shared/FilterSheet";
 import { Card, ErrorState, SkeletonCards } from "@/product/shared/States";
 import { t as tp } from "@/product/teams/profileText";
 import type { PositionKey } from "@/product/teams/playerTabs";
@@ -48,6 +48,8 @@ export interface HubSearch {
 }
 
 const POSITIONS: readonly PositionKey[] = ["Goalkeeper", "Defender", "Midfielder", "Attacker"];
+/** The order the table opens with: what everybody looks for first. */
+const FIRST_SORT: SeasonSort = "goals";
 
 function nationLabel(english: string): string {
   return countryFromEnglish(english) ?? english;
@@ -136,7 +138,7 @@ function CountedOnly({ competitionId }: { competitionId: number }) {
     return (
       <Card className="p-4">
         <p className="text-sm text-muted-foreground" data-testid="hub-leaders-empty">
-          {t("playershub.leaders.none")}
+          {t("playershub.leaders.empty")}
         </p>
       </Card>
     );
@@ -148,14 +150,14 @@ function CountedOnly({ competitionId }: { competitionId: number }) {
       season={data?.season ?? null}
       told={null}
       unnamed={counted.find((l) => l.kind === "topscorers")?.unnamed ?? 0}
-      note={`${t("playershub.leaders.none")} ${t("playershub.leaders.noneMore")}`}
+      note={t("playershub.leaders.none")}
     />
   );
 }
 
 function Season({ competitionId, filters }: { competitionId: number; filters: HubFilters }) {
   const [mode, setMode] = useState<HubMode>("total");
-  const [sort, setSort] = useState<SeasonSort>("shots_on_target");
+  const [sort, setSort] = useState<SeasonSort>(FIRST_SORT);
   const leaders = useQuery(playersHubApi.leaders(competitionId, filters));
   const best = useQuery(playersHubApi.highlights(competitionId));
   const table = useInfiniteQuery(playersHubApi.table(competitionId, filters, sort));
@@ -213,16 +215,25 @@ function Season({ competitionId, filters }: { competitionId: number; filters: Hu
         />
       )}
       {out ? (
-        <p
-          className="rounded-card border border-border px-4 py-3 text-[0.8125rem] leading-relaxed text-muted-foreground"
+        <details
+          className="group text-[0.8125rem] leading-relaxed text-muted-foreground"
           data-testid="hub-note"
         >
-          {t("playershub.updated")}{" "}
-          {out.played !== undefined && out.matches < out.played
-            ? `${t("playershub.leaders.partly")} `
-            : null}
-          <ApiText said={out.rule} />
-        </p>
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 font-semibold focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            <ChevronRight
+              aria-hidden
+              className="h-4 w-4 transition-transform group-open:rotate-90"
+            />
+            {tp("playerprofile.sheet.howCounted")}
+          </summary>
+          <p>
+            {t("playershub.updated")}{" "}
+            {out.played !== undefined && out.matches < out.played
+              ? `${t("playershub.leaders.partly")} `
+              : null}
+            <ApiText said={out.rule} />
+          </p>
+        </details>
       ) : null}
     </>
   );
@@ -254,7 +265,7 @@ export function PlayersHub({
     ...playersHubApi.table(
       chosen?.id ?? 0,
       { team: null, position: null, nationality: null },
-      "shots_on_target",
+      FIRST_SORT,
     ),
     enabled: chosen !== undefined,
   });
@@ -267,6 +278,52 @@ export function PlayersHub({
   );
   const team = teams.find((x) => x.id === search.team);
   const searching = term.length >= 2;
+  // the team, the position and the nationality: in a sheet on a phone and a tablet, in their row at the desk
+  const more = (inSheet: boolean) => (
+    <>
+      <PillSelect
+        label={t("playershub.filters.team")}
+        text={team?.name ?? t("playershub.filters.team")}
+        value={team ? String(team.id) : ""}
+        on={team !== undefined}
+        options={[
+          { value: "", label: t("playershub.filters.teamAll") },
+          ...teams.map((x) => ({ value: String(x.id), label: x.name })),
+        ]}
+        onChange={(v) => onSearch({ c: chosen?.id, team: v ? Number(v) : undefined })}
+        disabled={teams.length === 0 || searching}
+        testId={`hub-team${inSheet ? "-sheet" : ""}`}
+        wide={inSheet}
+      />
+      <PillSelect
+        label={t("playershub.filters.position")}
+        text={
+          position ? tp(`playerprofile.position.${position}`) : t("playershub.filters.position")
+        }
+        value={position ?? ""}
+        on={position !== null}
+        options={[
+          { value: "", label: t("playershub.filters.positionAll") },
+          ...POSITIONS.map((p) => ({ value: p, label: tp(`playerprofile.position.${p}`) })),
+        ]}
+        onChange={(v) => setPosition(v ? (v as PositionKey) : null)}
+        disabled={season === undefined && !searching}
+        testId={`hub-position${inSheet ? "-sheet" : ""}`}
+        wide={inSheet}
+      />
+      <PillSelect
+        label={t("playershub.filters.nationality")}
+        text={nationality ? nationLabel(nationality) : t("playershub.filters.nationality")}
+        value={nationality ?? ""}
+        on={nationality !== null}
+        options={[{ value: "", label: t("playershub.filters.nationalityAll") }, ...nations]}
+        onChange={(v) => setNationality(v || null)}
+        disabled={nations.length === 0}
+        testId={`hub-nationality${inSheet ? "-sheet" : ""}`}
+        wide={inSheet}
+      />
+    </>
+  );
   return (
     <div className="flex flex-col gap-6" data-testid="players-hub">
       <div
@@ -293,7 +350,7 @@ export function PlayersHub({
             className={cn(fieldVariants(), "pl-11")}
           />
         </label>
-        <ScrollStrip className="-mx-4 flex gap-2 px-4 sm:mx-0 sm:px-0" wrapperClassName="min-w-0">
+        <div className="flex min-w-0 items-center gap-2">
           <PillSelect
             label={t("playershub.filters.competition")}
             text={chosen ? competitionLabel(chosen) : t("playershub.filters.competition")}
@@ -307,45 +364,20 @@ export function PlayersHub({
             disabled={options.length === 0 || searching}
             testId="hub-competition"
           />
-          <PillSelect
-            label={t("playershub.filters.team")}
-            text={team?.name ?? t("playershub.filters.team")}
-            value={team ? String(team.id) : ""}
-            on={team !== undefined}
-            options={[
-              { value: "", label: t("playershub.filters.teamAll") },
-              ...teams.map((x) => ({ value: String(x.id), label: x.name })),
-            ]}
-            onChange={(v) => onSearch({ c: chosen?.id, team: v ? Number(v) : undefined })}
-            disabled={teams.length === 0 || searching}
-            testId="hub-team"
-          />
-          <PillSelect
-            label={t("playershub.filters.position")}
-            text={
-              position ? tp(`playerprofile.position.${position}`) : t("playershub.filters.position")
-            }
-            value={position ?? ""}
-            on={position !== null}
-            options={[
-              { value: "", label: t("playershub.filters.positionAll") },
-              ...POSITIONS.map((p) => ({ value: p, label: tp(`playerprofile.position.${p}`) })),
-            ]}
-            onChange={(v) => setPosition(v ? (v as PositionKey) : null)}
-            disabled={season === undefined && !searching}
-            testId="hub-position"
-          />
-          <PillSelect
-            label={t("playershub.filters.nationality")}
-            text={nationality ? nationLabel(nationality) : t("playershub.filters.nationality")}
-            value={nationality ?? ""}
-            on={nationality !== null}
-            options={[{ value: "", label: t("playershub.filters.nationalityAll") }, ...nations]}
-            onChange={(v) => setNationality(v || null)}
-            disabled={nations.length === 0}
-            testId="hub-nationality"
-          />
-        </ScrollStrip>
+          <FilterSheet
+            testId="hub"
+            active={[team, position, nationality].filter(Boolean).length}
+            onReset={() => {
+              setPosition(null);
+              setNationality(null);
+              onSearch({ c: chosen?.id });
+            }}
+            className="ml-auto h-11"
+          >
+            <div className="space-y-4">{more(true)}</div>
+          </FilterSheet>
+          <div className="hidden min-w-0 flex-wrap items-center gap-2 lg:flex">{more(false)}</div>
+        </div>
       </div>
       {searching ? (
         <Found term={term} filters={filters} />
