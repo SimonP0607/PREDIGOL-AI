@@ -4,7 +4,8 @@ LAB, on a computer with the exported histories; nothing here reads a database or
 
     python -m scripts.ia_reader_lines walk MEASURE CSV OUT.pkl
         the walk-forward of one count - refitted every week on what was known then - on a history exported with ``scripts.families export``
-    python -m scripts.ia_reader_lines measure --walks DIR --forecasts FILE --halves CSV CSV --corners FILE [--out FILE] [--measured-at ISO]
+    python -m scripts.ia_reader_lines measure --walks DIR --forecasts FILE --halves CSV CSV [--corners FILE] [--shots FILE] [--on-target FILE]
+                                              [--out FILE] [--measured-at ISO]
         grades every market and line and writes the file, with the numbers of each beside the answer
     python -m scripts.ia_reader_lines leagues --walks DIR [--names FILE] [--worst N]
         the same counts competition by competition: what was said and what happened at the line in the middle of each, and whether they
@@ -12,7 +13,7 @@ LAB, on a computer with the exported histories; nothing here reads a database or
 
 WHAT IS GRADED is what production states: the families' predictions with the level of the week on (``recent-level:28``, what
 ``family-level-v1`` stores) and the dispersion measured before each block, and on the cards, the yellow cards and the shots the level of the
-competition (``family-league-v1``, IA-575); the corners of a half as ``fbi.market.half_corners`` reads them
+competition (``family-league-v1``, IA-575); the corners and the shots of a half as ``fbi.market.half_counts`` reads them
 off the match's; the goals of the match and of its halves as ``fbi.api.services.reader_lines.whole_match`` reads them off the calibrated
 forecast in force at kick-off. Whole lines, double chances and draw no bet are read off the figures they are made of.
 
@@ -52,14 +53,16 @@ from numpy.typing import NDArray
 from scipy.optimize import minimize
 
 from fbi.api.services import reader_lines as service
+from fbi.api.services.market_sheet import HALF_LADDERS
 from fbi.families import evaluate, forecast, variants
 from fbi.families.counts import nb_pmf, normalised
 from fbi.families.fit import NO_DISPERSION, OUTCOME_KNOWN_AFTER, Match, prediction
 from fbi.familylevel import league, own
 from fbi.familylevel.level import leagues_at
 from fbi.forecasting import score_matrix as sm
-from fbi.market import coherence, half_corners
+from fbi.market import coherence, half_counts
 from fbi.market import reader_lines as rl
+from fbi.picks.count_settlement import score_of
 from scripts import families as cli
 
 Array = NDArray[np.float64]
@@ -78,9 +81,13 @@ BANDS, MIN_BAND = 10, 200
 CELLS: Final = 60
 """The corners, cards or shots of one side that are added up; twice as many for the total."""
 RESULTS: Final = ("Home", "Draw", "Away")
+SCORES: Final = tuple(f"{h}:{a}" for h in range(6) for a in range(6))
+"""The exact scores that are measured, each on its own: up to five goals a side."""
+EUROPEAN: Final = (-5, -4, -3, -2, -1, 1, 2, 3, 4, 5)
+"""The home side's lines of a European handicap."""
 DOUBLE: Final = {s: coherence.DOUBLE_CHANCE[s] for s in coherence.DC_SELECTIONS}
 COUNTS: Final[Mapping[str, str]] = {"corners_ft": "CORNERS", "cards_lines_ft": "CARDS", "yellow_ft": "YELLOW", "shots_ft": "SHOTS",
-                                    "shots_on_target_ft": "SOT"}
+                                    "shots_on_target_ft": "SOT", "fouls_ft": "FOULS"}
 
 
 # -- a market and its outcomes ----------------------------------------------------------------------------------------------------------------
@@ -346,21 +353,26 @@ def count_rows(w: Walk, lines: Mapping[str, Sequence[float]]) -> list[dict[str, 
     return out + rows_of_outcomes(j) + rows_of_a_result(j, double=f"{prefix}_DC", no_draw=None)
 
 
-def corner_half_rows(w: Walk, halves: Mapping[int, tuple[int, int, int, int]]) -> list[dict[str, Any]]:
-    """The corners of each half: the match's count thinned by the share of a half (``half_corners``), on the matches that have both halves."""
+HALF_SPANS: Final = {**HALF_LADDERS, "CORNERS": {"1H": ((1, 9), (0, 5)), "2H": ((1, 9), (0, 5))}}
+"""The half lines each count of a half is judged at, of the total and of a side's: the ones the owner's sheet states and, of the corners, one more."""
+
+
+def count_half_rows(w: Walk, halves: Mapping[int, tuple[int, int, int, int]]) -> list[dict[str, Any]]:
+    """The corners or the shots of each half: the match's count thinned by the share of a half (``half_counts``), on the matches that have both
+    halves (home and away of the first, home and away of the second)."""
     said = [(r, d) for r, d in dispersed(w) if r.fixture_id in halves]
     ago = np.array([w.ago(r) for r, _ in said])
     out: list[dict[str, Any]] = []
-    for i, half in enumerate(("1H", "2H")):
-        share = half_corners.SHARE[half]
+    for i, period in enumerate(half_counts.HALVES):
         seen = np.array([[halves[r.fixture_id][2 * i], halves[r.fixture_id][2 * i + 1]] for r, _ in said], dtype=float)
-        for side, means, spread, count, top in (
-                ("", [r.mu_home + r.mu_away for r, _ in said], [d.total for _, d in said], seen.sum(1), 10),
-                ("_HOME", [r.mu_home for r, _ in said], [d.home for _, d in said], seen[:, 0], 6),
-                ("_AWAY", [r.mu_away for r, _ in said], [d.away for _, d in said], seen[:, 1], 6)):
-            pmf = np.array([normalised(nb_pmf(share * m, phi, CELLS)) for m, phi in zip(means, spread, strict=True)])
-            unit = f"CORNERS_OU{side}_{half}"
-            out += rows_of_lines(judge(ladder(unit, ago, pmf, count, np.arange(1.5 if not side else 0.5, top))), count)
+        for side, means, spread, count in (
+                ("", [r.mu_home + r.mu_away for r, _ in said], [d.total for _, d in said], seen.sum(1)),
+                ("_HOME", [r.mu_home for r, _ in said], [d.home for _, d in said], seen[:, 0]),
+                ("_AWAY", [r.mu_away for r, _ in said], [d.away for _, d in said], seen[:, 1])):
+            half = half_counts.UNITS[f"{COUNTS[w.measure]}_OU{side}_{period}"]
+            pmf = np.array([normalised(nb_pmf(half.share * m, phi, CELLS)) for m, phi in zip(means, spread, strict=True)])
+            first, last = HALF_SPANS[half.count][period][bool(side)]
+            out += rows_of_lines(judge(ladder(half.unit, ago, pmf, count, np.arange(first + 0.5, last + 1))), count)
     return out
 
 
@@ -402,6 +414,7 @@ def _read(w: service.WholeMatch) -> Said:
             out[unit + end] = [getattr(goals, side).over[x] for x in GOAL_LINES[period][unit]]
         out["1X2" + end] = [goals.result.home, goals.result.draw, goals.result.away]
         out["BTTS" + end], out["OE" + end] = [goals.both_score("Yes") or 0.0], [goals.parity("Odd") or 0.0]
+    out["CS"] = [w.goals.exactly(s) or 0.0 for s in SCORES]
     both = w.half_time_full_time()
     out["HTFT"] = [both[k] for k in HALF_TIME_FULL_TIME]
     for side in ("", "HOME", "AWAY"):
@@ -555,11 +568,31 @@ def _rows_of_goals(period: str, said: Sequence[Said], y: tuple[Array, Array], ag
         out += rows_of_lines(judge(m, shape=False), seen, sign=-1 if unit == "AH" else 1, name="Home" if unit == "AH" else "Over")
     j = judge(Market("1X2" + suffix, ago, *outcome({k: figures["1X2"][:, i] for i, k in enumerate(RESULTS)}, np.sign(h - a)), False), shape=False)
     out += rows_of_a_result(j, double="DC" + suffix, no_draw="DNB" + suffix)
+    yes_or_no = [("OE", "Odd", (h + a) % 2 == 1)]
     if period != "FT":
         out += rows_of_outcomes(j)
-        for unit, name, hit in (("BTTS", "Yes", (h > 0) & (a > 0)), ("OE", "Odd", (h + a) % 2 == 1)):
-            out += rows_of_outcomes(judge(Market(unit + suffix, ago, {name: figures[unit][:, 0]}, {name: hit.astype(float)}, False), shape=False))
+        yes_or_no.append(("BTTS", "Yes", (h > 0) & (a > 0)))
+    for unit, name, hit in yes_or_no:
+        out += rows_of_outcomes(judge(Market(unit + suffix, ago, {name: figures[unit][:, 0]}, {name: hit.astype(float)}, False), shape=False))
+    return out if period != "FT" else out + _european(figures["AH"], h - a, ago) + _exact(np.array([w["CS"] for w in said]), h, a, ago)
+
+
+def _european(margins: Array, margin: Array, ago: Array) -> list[dict[str, Any]]:
+    """The result once the home side is given ``line`` goals: it wins by more than -line, and level is by exactly that."""
+    at = {float(x): margins[:, i] for i, x in enumerate(GOAL_LINES["FT"]["AH"])}
+    out = []
+    for line in EUROPEAN:
+        up, down = at[-line + 0.5], at[-line - 0.5]
+        j = judge(Market("EH", ago, *outcome({"Home": up, "Draw": down - up, "Away": 1 - down}, np.sign(margin + line)), False), shape=False)
+        out.append(j.row(line, {k: (j.q[k], j.market.y[k]) for k in RESULTS}))
     return out
+
+
+def _exact(cells: Array, h: Array, a: Array, ago: Array) -> list[dict[str, Any]]:
+    """Every exact score on its own: the row holds them all, and a reader gets the ones that passed (``rl.OPEN_UNITS``)."""
+    one = {s: (cells[:, i], ((h == x) & (a == y)).astype(float)) for i, (s, (x, y)) in enumerate(zip(SCORES, map(score_of, SCORES), strict=True))}
+    j = Judged(Market("CS", ago, {s: p for s, (p, _) in one.items()}, {s: y for s, (_, y) in one.items()}, False), np.ones(ago.size, dtype=bool), {}, None)
+    return [j.row(0.0, one)]
 
 
 def _rows_of_halves(said: Sequence[Said], y: Sequence[tuple[Array, Array]], ago: Array) -> list[dict[str, Any]]:
@@ -585,7 +618,8 @@ LINES: Final[Mapping[str, Mapping[str, Sequence[float]]]] = {
     "cards_lines_ft": {"total": np.arange(1.5, 10).tolist(), "side": np.arange(0.5, 5).tolist()},
     "yellow_ft": {"total": np.arange(1.5, 9).tolist(), "side": np.arange(0.5, 5).tolist()},
     "shots_ft": {"total": [float(x) for x in own.SHOTS_TOTAL_LINES], "side": [float(x) for x in own.SHOTS_SIDE_LINES]},
-    "shots_on_target_ft": {"total": [float(x) for x in own.SOT_TOTAL_LINES], "side": [float(x) for x in own.SOT_SIDE_LINES]}}
+    "shots_on_target_ft": {"total": [float(x) for x in own.SOT_TOTAL_LINES], "side": [float(x) for x in own.SOT_SIDE_LINES]},
+    "fouls_ft": {"total": [float(x) for x in own.FOULS_TOTAL_LINES], "side": [float(x) for x in own.FOULS_SIDE_LINES]}}
 """The half lines each count is stored at."""
 
 
@@ -619,8 +653,9 @@ def measure(args: argparse.Namespace) -> int:
     for name in COUNTS:
         if name in walks:
             rows += count_rows(walks[name], LINES[name])
-    if args.corners:
-        rows += corner_half_rows(walks["corners_ft"], read_halves(Path(args.corners)))
+    for name, path in (("corners_ft", args.corners), ("shots_ft", args.shots), ("shots_on_target_ft", args.on_target)):
+        if path:
+            rows += count_half_rows(walks[name], read_halves(Path(path)))
     window = walks["corners_ft"].window
     wins, share = None, rl.FIRST_HALF
     if args.forecasts:
@@ -755,6 +790,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     m.add_argument("--forecasts", help="the last calibrated forecast before kick-off of each match, one JSON per line (with --halves)")
     m.add_argument("--halves", nargs=2, metavar=("FIRST", "SECOND"), help="the goals of each half, exported with ``scripts.families export``")
     m.add_argument("--corners", help="the corners of each half, one JSON per line")
+    m.add_argument("--shots", help="the shots of each half, the same")
+    m.add_argument("--on-target", help="the shots on target of each half, the same")
     m.add_argument("--out", default=str(rl.FILE))
     m.add_argument("--measured-at", default=None)
     b = commands.add_parser("leagues", help="the same counts, competition by competition")

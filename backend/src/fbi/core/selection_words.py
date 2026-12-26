@@ -31,8 +31,10 @@ SELECTIONS: Final[Words] = {
 CATALOGUE: Final[Words] = {
     "result_1x2": ("Resultado final (1X2)", "Match result (1X2)"), "result_asian_handicap": ("Hándicap asiático", "Asian handicap"),
     "result_double_chance": ("Doble oportunidad", "Double chance"), "result_draw_no_bet": ("Empate no válido", "Draw no bet"),
+    "result_european_handicap": ("Hándicap europeo", "European handicap"),
     "goals_over_under": ("Más/menos goles", "Goals over/under"), "goals_btts": ("Ambos marcan", "Both teams to score"),
-    "goals_odd_even": ("Goles: par o impar", "Goals: odd or even"), "half_time_full_time": ("Descanso/final", "Half time/full time"),
+    "goals_odd_even": ("Goles: par o impar", "Goals: odd or even"), "goals_exact_score": ("Marcador exacto", "Correct score"),
+    "half_time_full_time": ("Descanso/final", "Half time/full time"),
     "highest_scoring_half": ("Tiempo con más goles", "Highest scoring half"),
     "corners_over_under": ("Más/menos córners", "Corners over/under"), "corners_1x2": ("Más córners (1X2)", "Most corners (1X2)"),
     "corners_double_chance": ("Más córners: doble oportunidad", "Most corners: double chance"),
@@ -43,6 +45,7 @@ CATALOGUE: Final[Words] = {
     "shots_over_under": ("Más/menos tiros", "Shots over/under"),
     "shots_on_target_over_under": ("Más/menos tiros al arco", "Shots on target over/under"),
     "shots_1x2": ("Más tiros (1X2)", "Most shots (1X2)"), "shots_on_target_1x2": ("Más tiros al arco (1X2)", "Most shots on target (1X2)"),
+    "fouls_over_under": ("Más/menos faltas", "Fouls over/under"), "fouls_1x2": ("Más faltas (1X2)", "Most fouls (1X2)"),
     "other": ("Otro mercado", "Other market"),
 }
 PERIODS: Final[Words] = {"1H": ("1.er tiempo", "1st half"), "2H": ("2.º tiempo", "2nd half")}
@@ -55,16 +58,21 @@ ANSWERS: Final[Words] = {
     "odd_even.Odd": ("Impar", "Odd"), "odd_even.Even": ("Par", "Even"),
     "over_under.Over": ("Más de {line}", "Over {line}"), "over_under.Under": ("Menos de {line}", "Under {line}"),
     "asian_handicap.Home": ("{home} {line}", "{home} {line}"), "asian_handicap.Away": ("{away} {line}", "{away} {line}"),
+    "european_handicap.Home": ("{home}", "{home}"), "european_handicap.Draw": ("Empate", "Draw"),
+    "european_handicap.Away": ("{away}", "{away}"),
     "highest_scoring_half.1st Half": ("1.er tiempo", "1st half"), "highest_scoring_half.2nd Half": ("2.º tiempo", "2nd half"),
     "highest_scoring_half.Draw": ("Igual en las dos", "Both the same"), "highest_scoring_half.X": ("Igual en las dos", "Both the same"),
 }
 """The answers of a market of the catalogue by their kind, which its code ends with (``KINDS``)."""
-KINDS: Final = (("over_under", "over_under"), ("1x2", "one_x_two"), ("double_chance", "double_chance"), ("handicap", "asian_handicap"),
+KINDS: Final = (("over_under", "over_under"), ("1x2", "one_x_two"), ("double_chance", "double_chance"),
+                ("european_handicap", "european_handicap"), ("handicap", "asian_handicap"),
                 ("draw_no_bet", "draw_no_bet"), ("btts", "both_teams_score"), ("odd_even", "odd_even"),
                 ("highest_scoring_half", "highest_scoring_half"))
 DRAW: Final = ("Empate", "Draw")
 SIDES: Final[Words] = {"home": ("Local", "Home"), "away": ("Visitante", "Away")}
 CATALOGUE_KEY: Final = re.compile(r"^([a-z0-9_]{3,48})\.(FT|1H|2H)\.(match|home|away)$")
+SCORE: Final = re.compile(r"^\d{1,2}:\d{1,2}$")
+"""An exact score as the price tables write it («2:1»); the page writes «2-1»."""
 
 
 MINUS: Final = "\u2212"
@@ -100,8 +108,17 @@ def market(key: str, lang: Language) -> str:
     return " · ".join(parts)
 
 
+def _european(chosen: str, line: Decimal, *, home: str, away: str, lang: Language) -> str:
+    """«Valencia -1», «Empate (Valencia -1)», «Betis +1»: its number is the home side's on the three selections, so the visitors read it the
+    other way round and the draw says whose it is (``europeanLabel`` of the page)."""
+    if chosen == "Away":
+        return f"{away} {line_text(-line, signed=True, lang=lang)}"
+    given = f"{home} {line_text(line, signed=True, lang=lang)}"
+    return given if chosen == "Home" else f"{_in(DRAW, lang)} ({given})"
+
+
 def selection(key: str, chosen: str, line: Decimal | None, *, home: str, away: str, lang: Language) -> str:
-    """«Gana Real Madrid», «Más de 2,5 goles», «Barcelona +0,5», «Más de 9,5», «Junior / Empate»."""
+    """«Gana Real Madrid», «Más de 2,5 goles», «Barcelona +0,5», «Más de 9,5», «Junior / Empate», «2-1»."""
     if (found := CATALOGUE_KEY.match(key)) is not None:
         code = found.group(1)
         if code == "half_time_full_time":
@@ -109,6 +126,10 @@ def selection(key: str, chosen: str, line: Decimal | None, *, home: str, away: s
             halves = [sides.get(half.strip()) for half in chosen.split("/")]
             if len(halves) == 2 and all(halves):
                 return " / ".join(h for h in halves if h)
+        if code == "goals_exact_score" and SCORE.match(chosen):
+            return chosen.replace(":", "-")
+        if code == "result_european_handicap" and line and chosen in ("Home", "Draw", "Away"):
+            return _european(chosen, line, home=home, away=away, lang=lang)
         at = line_text(line, signed="handicap" in code, lang=lang) if line else ""
         kind = next((k for end, k in KINDS if code.endswith(end)), "")
         said = ANSWERS.get(f"{kind}.{chosen}")

@@ -1708,7 +1708,8 @@
       "goals_half": "Halves",
       "corners": "Corners",
       "cards": "Cards",
-      "shots": "Shots"
+      "shots": "Shots",
+      "fouls": "Fouls"
     },
     "loading": "Loading the markets…",
     "error": "We could not load the markets in this category.",
@@ -1718,14 +1719,19 @@
     "moreLines_one": "See {count} more line",
     "moreLines_other": "See {count} more lines",
     "mainLineOnly": "Main line only",
+    "moreScores_one": "See {count} more score",
+    "moreScores_other": "See {count} more scores",
+    "likeliestOnly": "Likeliest only",
     "market": {
       "result_1x2": "Match result (1X2)",
       "result_asian_handicap": "Asian handicap",
       "result_double_chance": "Double chance",
       "result_draw_no_bet": "Draw no bet",
+      "result_european_handicap": "European handicap",
       "goals_over_under": "Goals over/under",
       "goals_btts": "Both teams to score",
       "goals_odd_even": "Goals: odd or even",
+      "goals_exact_score": "Correct score",
       "half_time_full_time": "Half time/full time",
       "highest_scoring_half": "Highest scoring half",
       "corners_over_under": "Corners over/under",
@@ -1740,6 +1746,8 @@
       "shots_on_target_over_under": "Shots on target over/under",
       "shots_1x2": "Most shots (1X2)",
       "shots_on_target_1x2": "Most shots on target (1X2)",
+      "fouls_over_under": "Fouls over/under",
+      "fouls_1x2": "Most fouls (1X2)",
       "other": "Other market"
     },
     "period": {
@@ -1778,6 +1786,11 @@
       "over_under": {
         "Over": "Over {line}",
         "Under": "Under {line}"
+      },
+      "european_handicap": {
+        "Home": "{home}",
+        "Draw": "Draw",
+        "Away": "{away}"
       },
       "asian_handicap": {
         "Home": "{home} {line}",

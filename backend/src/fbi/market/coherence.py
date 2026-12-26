@@ -29,6 +29,9 @@ from decimal import Decimal
 from typing import Final, TypeVar
 
 PUSH_KINDS: Final = frozenset({"over_under", "asian_handicap", "draw_no_bet"})
+OPEN_KINDS: Final = frozenset({"exact_score"})
+"""The kinds whose prices never cover every outcome (IA-574): a house lists the exact scores it wants and no «any other», so its margin cannot be
+told from the scores it leaves out and no probability is implied by its prices."""
 DOUBLE_CHANCE: Final = {"1X": ("Home", "Draw"), "12": ("Home", "Away"), "X2": ("Draw", "Away"),
                         "Home/Draw": ("Home", "Draw"), "Home/Away": ("Home", "Away"), "Draw/Away": ("Draw", "Away")}
 DC_SUM_TOLERANCE: Final = 0.05

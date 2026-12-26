@@ -52,7 +52,7 @@ def quote(house: int, bet: int, family: str, kind: str, key: str | None, selecti
 
 
 def book(fid: int) -> CurrentBook:
-    """Three houses on the result and on «más/menos de 2,5»; two on the corners at 9,5; one on the exact score (never offered)."""
+    """Three houses on the result and on «más/menos de 2,5»; two on the corners at 9,5; one on the winning margin (never offered)."""
     quotes: list[CurrentQuote] = []
     for n, house in enumerate(HOUSES):
         for sel, odds in (("Home", ("2.05", "2.10", "2.08")), ("Draw", ("3.60", "3.50", "3.55")), ("Away", ("3.80", "3.75", "3.70"))):
@@ -62,7 +62,7 @@ def book(fid: int) -> CurrentBook:
     for house in HOUSES[:2]:
         quotes += [quote(house, 45, "corners", "over_under", None, "Over", "9.5", "1.85"),
                    quote(house, 45, "corners", "over_under", None, "Under", "9.5", "1.95")]
-    quotes.append(quote(HOUSES[0], 10, "goals", "exact_score", None, "1:0", "0", "7.50"))
+    quotes.append(quote(HOUSES[0], 28, "goals", "winning_margin", None, "1 by 1", "0", "7.50"))
     return CurrentBook(fixture_id=fid, kickoff_at=AT, in_force=None, quotes=tuple(quotes))  # type: ignore[arg-type]
 
 
@@ -87,7 +87,7 @@ def scene(w: World, monkeypatch: pytest.MonkeyPatch) -> int:
     for family, key, line, over in (("CORNERS", "CORNERS_OU", "9.5", "0.52"), ("YELLOW", "YELLOW_OU", "2.5", "0.80")):
         for sel, p in (("Over", Decimal(over)), ("Under", 1 - Decimal(over))):
             w.db.execute(FAMILY_SQL, (AT - timedelta(hours=2), fid, family, key, sel, Decimal(line), w.version["poisson"], CUT, p, p))
-    monkeypatch.setattr(ms, "book_in_force", lambda conn, fixture_id: book(fixture_id) if fixture_id == fid else None)
+    monkeypatch.setattr(ms, "book_in_force", lambda conn, fixture_id, **_: book(fixture_id) if fixture_id == fid else None)
     return fid
 
 
@@ -141,8 +141,8 @@ def test_the_sheet_states_every_line_priced_or_not_and_writes_nothing(db: psycop
     assert (yellow.verdict.klass, yellow.verdict.why, yellow.own_odds) == (s.CALIBRATED, s.WHY_NO_PRICE, 1.25)
 
     # a market that can never be evaluated: listed, never classed above 6
-    exact = next(r for r in found.rows if r.selection == "1:0")
-    assert (exact.verdict.klass, exact.verdict.why, exact.estimate) == (s.NOT_RECOMMENDED, s.WHY_NOT_OFFERED, None)
+    margin = next(r for r in found.rows if r.selection == "1 by 1")
+    assert (margin.verdict.klass, margin.verdict.why, margin.estimate) == (s.NOT_RECOMMENDED, s.WHY_NOT_OFFERED, None)
 
 
 def test_the_errors_the_caller_measured_give_the_lines_without_a_champion_their_lowest_odds(

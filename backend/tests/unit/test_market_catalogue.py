@@ -104,9 +104,10 @@ def test_the_keys_follow_from_the_taxonomy_and_never_collide() -> None:
     assert len(keys) >= 40
     for k, kd in keys.items():
         assert re.fullmatch(r"[A-Z0-9][A-Z0-9_]*", k), k
-        assert kd.key == k and kd.n_outcomes in (2, 3, 9)
+        assert kd.key == k and kd.n_outcomes in ((2, 3, 9) if k != "CS" else (catalogue.OPEN_OUTCOMES,))
     assert not {"1X2", "OU", "BTTS", "DC", "AH"} & set(keys), "the five markets of the pipeline keep the keys they have"
-    for example in ("OU_1H", "OU_HOME_2H", "1X2_1H", "HTFT", "CORNERS_OU", "CARDS_OU_HOME", "YELLOW_OU_1H", "SOT_1X2", "DNB", "BTTS_2H"):
+    for example in ("OU_1H", "OU_HOME_2H", "1X2_1H", "HTFT", "CORNERS_OU", "CARDS_OU_HOME", "YELLOW_OU_1H", "SOT_1X2", "DNB", "BTTS_2H",
+                    "EH", "OE", "CS"):
         assert example in keys, example
 
 

@@ -93,7 +93,7 @@ class Open(rl.Gate):
 
 @pytest.fixture()
 def marks(world: World, monkeypatch: pytest.MonkeyPatch) -> Read:  # noqa: F811
-    monkeypatch.setattr(market_probs, "book_in_force", lambda conn, fixture_id: quotes(fixture_id))
+    monkeypatch.setattr(market_probs, "book_in_force", lambda conn, fixture_id, **_: quotes(fixture_id))
     monkeypatch.setenv("FBI_MARKET_PROBS", "1")
     monkeypatch.setenv(READER_LINES, "on")
     monkeypatch.setattr(rl, "load", Open)

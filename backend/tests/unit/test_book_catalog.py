@@ -18,12 +18,14 @@ from fbi.odds.book import read_answer, summarize
 from fbi.odds.book_catalog import Bookmaker, build_book, quotes_of_rows, structured_specs
 from fbi.odds.quote_current import CATALOG_FAMILIES, CurrentQuote, InForce
 from fbi.odds.quote_extract import parse_body
-from fbi.odds.quote_taxonomy import extracted_specs, known_bet_ids
+from fbi.odds.quote_taxonomy import SHOWN, extracted_specs, known_bet_ids
 
 ANSWERS = Path(__file__).parents[1] / "fixtures" / "odds_book" / "real_answers.json"
 AT = datetime(2026, 11, 13, 10, 0, tzinfo=UTC)
 SINCE = datetime(2026, 11, 13, 9, 0, tzinfo=UTC)
 KO = datetime(2026, 11, 14, 15, 0, tzinfo=UTC)
+BOOK_ONLY = {s.bet_id for s in SHOWN}
+"""The bets the page reads off the book and the extractor does not store (IA-574)."""
 
 
 def entry(name: str) -> dict[str, Any]:
@@ -49,12 +51,12 @@ def legacy_quotes(answer: dict[str, Any], ids: dict[int, int]) -> list[CurrentQu
     return quotes
 
 
-def book_quotes(answer: dict[str, Any], ids: dict[int, int]) -> list[CurrentQuote]:
+def book_quotes(answer: dict[str, Any], ids: dict[int, int], *, shown: bool = False) -> list[CurrentQuote]:
     """What the book would hold for the same answer, folded back by ``book_catalog``."""
     names = {int(b["id"]): str(b["name"]) for b in answer["bookmakers"]}
     bookmakers = {p: Bookmaker(ids[p], names[p]) for p in ids}
     rows = [(bet_id, summarize(t.spec, t.prices), AT, SINCE) for bet_id, t in read_answer(answer).shown().items()]
-    return quotes_of_rows(rows, bookmakers)
+    return quotes_of_rows(rows, bookmakers, shown=shown)
 
 
 def catalog(quotes: list[CurrentQuote], category: Any = None) -> MarketCatalog:
@@ -76,7 +78,7 @@ def test_the_same_answer_gives_the_same_categories_and_markets_through_the_book(
     answer = entry(name)
     ids = {int(b["id"]): 1000 + int(b["id"]) for b in answer["bookmakers"]}
     old, new = legacy_quotes(answer, ids), book_quotes(answer, ids)
-    assert old and new
+    assert old and new and not {q.bet_id for q in new} & BOOK_ONLY, "the bets on the score come only to who asks for them"
     assert [c.model_dump() for c in catalog(old).categories] == [c.model_dump() for c in catalog(new).categories]
     for family in CATALOG_FAMILIES:
         old_markets = {m[0]: m for m in shape(catalog(old, family))}
@@ -85,6 +87,30 @@ def test_the_same_answer_gives_the_same_categories_and_markets_through_the_book(
         for key, market in new_markets.items():
             assert market == old_markets[key], key
     assert sum(len(catalog(new, f).markets) for f in CATALOG_FAMILIES) >= 24  # not an empty comparison
+
+
+def test_the_bets_on_the_score_come_from_the_book_alone() -> None:
+    """IA-574 on the provider's real answers: the European handicap (the same line on its three selections), odd or even and the exact scores
+    of every house, in the families of the page - and the extractor, which does not store them, gives none."""
+    for name in ("premier_league", "serie_a", "primera_a", "copa_del_rey"):
+        answer = entry(name)
+        ids = {int(b["id"]): 1000 + int(b["id"]) for b in answer["bookmakers"]}
+        assert not {q.bet_id for q in legacy_quotes(answer, ids)} & BOOK_ONLY
+        quotes = book_quotes(answer, ids, shown=True)
+        goals = {m.key: m for m in catalog(quotes, "goals").markets}
+        parity, score = goals["goals_odd_even.FT.match"], goals["goals_exact_score.FT.match"]
+        assert {s.selection for s in parity.selections} == {"Odd", "Even"} and not score.has_line and score.kind == "exact_score"
+        assert all(s.selection.replace(":", "").isdigit() and Decimal(s.line) == 0 for s in score.selections)
+        keys = list(goals)
+        assert keys.index("goals_btts.FT.match") < keys.index("goals_odd_even.FT.match") < keys.index("goals_exact_score.FT.match")
+    answer = entry("premier_league")
+    ids = {int(b["id"]): 1000 + int(b["id"]) for b in answer["bookmakers"]}
+    european = {m.key: m for m in catalog(book_quotes(answer, ids, shown=True), "result").markets}["result_european_handicap.FT.match"]
+    by_line: dict[Decimal, set[str]] = {}
+    for s in european.selections:
+        by_line.setdefault(Decimal(s.line), set()).add(s.selection)
+    assert {Decimal(-1), Decimal(1)} <= set(by_line) and Decimal(0) not in by_line and european.bookmakers >= 3
+    assert by_line[Decimal(-1)] == by_line[Decimal(1)] == {"Home", "Draw", "Away"}
 
 
 def test_the_corners_of_the_first_half_are_a_market_of_their_own_at_half_lines() -> None:
@@ -111,7 +137,7 @@ def test_the_corners_of_the_first_half_are_a_market_of_their_own_at_half_lines()
 
 
 def test_the_catalogue_structures_the_five_classic_markets_and_their_halves() -> None:
-    assert {1, 4, 5, 8, 12} <= set(structured_specs())
+    assert {1, 4, 5, 8, 12} <= set(structured_specs()) and set(structured_specs(shown=True)) - set(structured_specs()) == BOOK_ONLY == {9, 10, 21}
 
 
 def test_a_bookmaker_we_cannot_name_is_left_out_and_the_rest_stays() -> None:

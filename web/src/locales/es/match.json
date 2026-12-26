@@ -1708,7 +1708,8 @@
       "goals_half": "Por tiempos",
       "corners": "Córners",
       "cards": "Tarjetas",
-      "shots": "Tiros"
+      "shots": "Tiros",
+      "fouls": "Faltas"
     },
     "loading": "Cargando los mercados…",
     "error": "No pudimos cargar los mercados de esta categoría.",
@@ -1718,14 +1719,19 @@
     "moreLines_one": "Ver {count} línea más",
     "moreLines_other": "Ver {count} líneas más",
     "mainLineOnly": "Ver solo la línea principal",
+    "moreScores_one": "Ver {count} marcador más",
+    "moreScores_other": "Ver {count} marcadores más",
+    "likeliestOnly": "Ver solo los más probables",
     "market": {
       "result_1x2": "Resultado final (1X2)",
       "result_asian_handicap": "Hándicap asiático",
       "result_double_chance": "Doble oportunidad",
       "result_draw_no_bet": "Empate no válido",
+      "result_european_handicap": "Hándicap europeo",
       "goals_over_under": "Más/menos goles",
       "goals_btts": "Ambos marcan",
       "goals_odd_even": "Goles: par o impar",
+      "goals_exact_score": "Marcador exacto",
       "half_time_full_time": "Descanso/final",
       "highest_scoring_half": "Tiempo con más goles",
       "corners_over_under": "Más/menos córners",
@@ -1740,6 +1746,8 @@
       "shots_on_target_over_under": "Más/menos tiros al arco",
       "shots_1x2": "Más tiros (1X2)",
       "shots_on_target_1x2": "Más tiros al arco (1X2)",
+      "fouls_over_under": "Más/menos faltas",
+      "fouls_1x2": "Más faltas (1X2)",
       "other": "Otro mercado"
     },
     "period": {
@@ -1778,6 +1786,11 @@
       "over_under": {
         "Over": "Más de {line}",
         "Under": "Menos de {line}"
+      },
+      "european_handicap": {
+        "Home": "{home}",
+        "Draw": "Empate",
+        "Away": "{away}"
       },
       "asian_handicap": {
         "Home": "{home} {line}",

@@ -42,8 +42,8 @@ from psycopg.rows import tuple_row
 log = structlog.get_logger(__name__)
 
 TAXONOMY_VERSION = "tax-v2"
-AMENDED: dict[int, str] = {77: "tax-v2/77"}
-"""Bets reclassified AFTER ``TAXONOMY_VERSION`` was written, each with the version its own row carries (BE-144). A new taxonomy version makes the
+AMENDED: dict[int, str] = {n: f"tax-v2/{n}" for n in (77, 9, 10, 21, 170, 171, 173, 175)}
+"""Bets reclassified AFTER ``TAXONOMY_VERSION`` was written, each with the version its own row carries (BE-144, IA-574, IA-568). A new taxonomy version makes the
 extractor read every payload ever stored again (``quote_extract.EXTRACTOR_VERSION``) and rewrite its rows: right when the way of reading changes,
 wasteful when one more bet is switched on. An amended bet moves only its own row of ``market.market_definitions``, once; its prices are
 structured from then on, and the ones before stay in RAW like any other parked bet's. The next ``TAXONOMY_VERSION`` empties this table."""
@@ -70,6 +70,8 @@ class BetSpec:
     status: str = "CANDIDATE"
     extract: bool = False
     market_key: str | None = None
+    shown: bool = False
+    """Read by the page of the match off the current-price book, never structured into ``market.odds_quotes`` (IA-574)."""
 
 
 def _s(bet_id: int, name: str, family: str, period: str, subject: str, kind: str, schema: str, *,
@@ -182,17 +184,38 @@ _SHOTS: tuple[BetSpec, ...] = (
     _s(340, "Shots.1x2", "shots", "FT", "match", "one_x_two", "hda", status="CANDIDATE"),
 )
 
-EXTRACTED: tuple[BetSpec, ...] = (*_LEGACY, *_RESULT_GOALS, *_GOALS_HALF, *_CORNERS, *_CARDS, *_SHOTS)
+# Fouls (IA-568, the owner's sixth axis): the total, each side's and who commits more, which PrediGol states with its own odds. No house priced one
+# in the 1,328 matches of the last measurement; the day one does, its prices are structured like the shots'.
+_FOULS: tuple[BetSpec, ...] = (
+    _s(173, "Fouls. Total", "fouls", "FT", "match", "over_under", "ou", line=True, status="CANDIDATE"),
+    _s(171, "Fouls. Home Total", "fouls", "FT", "home", "over_under", "ou", line=True, status="CANDIDATE"),
+    _s(170, "Fouls. Away Total", "fouls", "FT", "away", "over_under", "ou", line=True, status="CANDIDATE"),
+    _s(175, "Fouls. 1x2", "fouls", "FT", "match", "one_x_two", "hda", status="CANDIDATE"),
+)
+
+EXTRACTED: tuple[BetSpec, ...] = (*_LEGACY, *_RESULT_GOALS, *_GOALS_HALF, *_CORNERS, *_CARDS, *_SHOTS, *_FOULS)
+
+# The score itself (IA-574, the owner's sixth axis): the European handicap, whether the goals add up to an odd number and the exact score. The page
+# of the match reads them off the current-price book (``fbi.odds.book_catalog``), where they already are, and nothing of them is written to
+# ``market.odds_quotes``: an exact score alone is some 90 more prices per answer, and no decision reads its history (every price stays in RAW).
+# How their values are read was validated there on real answers (``fbi.odds.book_taxonomy``, tax-v3): the three rows of a European handicap
+# carry the same printed number, the HOME handicap of a three-way market (every complete group of the samples is a believable three-way
+# book), and an exact score lists the scores a house prices and no «any other».
+SHOWN: tuple[BetSpec, ...] = (
+    BetSpec(9, "Handicap Result", "result", kind="european_handicap", schema="eh", has_line=True, line_is_signed=True, shown=True),
+    BetSpec(21, "Odd/Even", "goals", kind="odd_even", schema="oe", shown=True),
+    BetSpec(10, "Exact Score", "goals", kind="exact_score", schema="score", shown=True),
+)
 
 # ── the bets that stay in RAW (extract = false) ──────────────────────────────────────────────────────────────────
 # (family, status, bet ids). Period, subject and a name come from the catalogue text when the row is written.
 _PARKED: tuple[tuple[str, str, tuple[int, ...]], ...] = (
-    # Handicaps and goal-market relatives whose sign convention has not been measured on their own prices yet, combos that
-    # the goal distribution already contains, and markets whose value is not informative (odd/even, exact score).
-    ("result", "CANDIDATE", (9, 206, 207)),
+    # Handicaps and goal-market relatives whose sign convention has not been measured on their own prices yet, and combos that
+    # the goal distribution already contains.
+    ("result", "CANDIDATE", (206, 207)),
     ("advance", "NOT_MODELABLE", (61, 189)),
     ("goals", "CANDIDATE", (
-        10, 21, 23, 24, 25, 27, 28, 29, 30, 36, 38, 40, 41, 43, 44, 47, 49, 50, 60, 91, 110, 118, 119, 120, 121,
+        23, 24, 25, 27, 28, 29, 30, 36, 38, 40, 41, 43, 44, 47, 49, 50, 60, 91, 110, 118, 119, 120, 121,
         183, 186, 188, 195, 196, 223, 282, 330, 331, 332, 333, 336, 349)),
     ("goals_half", "CANDIDATE", (
         18, 31, 32, 37, 39, 42, 46, 48, 51, 52, 53, 62, 72, 73, 111, 112, 113, 114, 115, 116, 117, 122, 123,
@@ -202,7 +225,7 @@ _PARKED: tuple[tuple[str, str, tuple[int, ...]], ...] = (
     ("cards", "CANDIDATE", (
         79, 81, 86, 152, 157, 159, 160, 161, 162, 203, 204, 250, 252, 299, 300, 309, 310, 342)),
     ("shots", "CANDIDATE", (78, 177, 178, 243, 244)),
-    ("fouls", "CANDIDATE", (170, 171, 172, 173, 174, 175, 314, 343)),
+    ("fouls", "CANDIDATE", (172, 174, 314, 343)),
     ("tackles", "CANDIDATE", (281, 301, 302)),
     ("offsides", "NOT_MODELABLE", (164, 165, 166, 167, 168, 169, 313)),
     ("saves", "NOT_MODELABLE", (267, 268, 274, 315, 316, 317, 318, 319, 320, 323)),
@@ -261,31 +284,37 @@ def _build_index() -> dict[int, tuple[str, str]]:
             if bet_id in index:
                 raise RuntimeError(f"bet {bet_id} is parked twice ({index[bet_id][0]} and {family})")
             index[bet_id] = (family, status)
-    overlap = sorted(set(index) & {s.bet_id for s in EXTRACTED})
+    overlap = sorted(set(index) & {s.bet_id for s in (*EXTRACTED, *SHOWN)})
     if overlap:
-        raise RuntimeError(f"bets both extracted and parked: {overlap}")
+        raise RuntimeError(f"bets both read and parked: {overlap}")
     return index
 
 
 _PARKED_INDEX = _build_index()
-_EXTRACTED_BY_ID: dict[int, BetSpec] = {}
-for _spec in EXTRACTED:
-    if _spec.bet_id in _EXTRACTED_BY_ID:
-        raise RuntimeError(f"bet {_spec.bet_id} is extracted twice")
-    _EXTRACTED_BY_ID[_spec.bet_id] = _spec
+_READ_BY_ID: dict[int, BetSpec] = {}
+for _spec in (*EXTRACTED, *SHOWN):
+    if _spec.bet_id in _READ_BY_ID:
+        raise RuntimeError(f"bet {_spec.bet_id} is read twice")
+    _READ_BY_ID[_spec.bet_id] = _spec
 
 
 def extracted_specs() -> tuple[BetSpec, ...]:
+    """The bets whose prices are structured into ``market.odds_quotes``."""
     return EXTRACTED
 
 
+def catalogue_specs() -> tuple[BetSpec, ...]:
+    """The bets the page of the match shows: the extracted ones and the ones it reads off the current-price book."""
+    return (*EXTRACTED, *SHOWN)
+
+
 def known_bet_ids() -> frozenset[int]:
-    return frozenset(_EXTRACTED_BY_ID) | frozenset(_PARKED_INDEX)
+    return frozenset(_READ_BY_ID) | frozenset(_PARKED_INDEX)
 
 
 def spec_for(bet_id: int, name: str = "") -> BetSpec:
     """The classification of one bet. A bet the taxonomy has never seen is ``unclassified`` and not extracted."""
-    spec = _EXTRACTED_BY_ID.get(bet_id)
+    spec = _READ_BY_ID.get(bet_id)
     if spec is not None:
         return spec
     parked = _PARKED_INDEX.get(bet_id)
@@ -323,13 +352,12 @@ def sync_definitions(conn: psycopg.Connection, *, names: Mapping[int, str] | Non
         all_names: dict[int, str] = dict(names)
         for bet_id, name in observed:
             all_names.setdefault(int(bet_id), name)
-        wanted = set(all_names) | set(_EXTRACTED_BY_ID) | set(_PARKED_INDEX)
+        wanted = set(all_names) | set(_READ_BY_ID) | set(_PARKED_INDEX)
         cur.execute("SELECT provider_bet_id, taxonomy_version FROM market.market_definitions WHERE provider = %s AND scope = %s",
                     (PROVIDER, SCOPE))
         current = {int(b) for b, version in cur.fetchall() if version == version_of(int(b))}
         for bet_id in sorted(wanted - current):
-            spec = spec_for(bet_id, _EXTRACTED_BY_ID[bet_id].name if bet_id in _EXTRACTED_BY_ID
-                            else all_names.get(bet_id, ""))
+            spec = spec_for(bet_id, _READ_BY_ID[bet_id].name if bet_id in _READ_BY_ID else all_names.get(bet_id, ""))
             cur.execute(
                 "INSERT INTO market.market_definitions (provider, scope, provider_bet_id, name, family, period, "
                 " subject, kind, schema, has_line, line_is_signed, away_line_negated, status, extract, market_key, "

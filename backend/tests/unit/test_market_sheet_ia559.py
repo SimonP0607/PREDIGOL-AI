@@ -340,14 +340,16 @@ def test_the_sheet_is_one_row_per_selection_that_has_a_price_or_a_figure() -> No
     cat = market_status.load_catalogue()
     estimates = {("OU", "Over", Decimal("7.50")): estimate(0.03, sealed=False, error=None, source="matrix", basis="needs_price"),
                  ("YELLOW_OU", "Over", Decimal("2.50")): estimate(0.80, error=0.03, basis="verified"),
-                 ("EH", "Home", Decimal("-1.00")): estimate(0.30, sealed=False, error=None, source="matrix", basis="no_champion")}
+                 ("EH", "Home", Decimal("-1.00")): estimate(0.30, sealed=False, error=None, source="matrix", basis="no_champion"),
+                 ("bet_100", "Over", Decimal("1.50")): estimate(0.30, sealed=False, error=None, source="matrix", basis="no_champion")}
     rows = ms.assemble(priced={}, estimates=estimates, cat=cat, data_fit=True)
     by_unit = {r.unit: r for r in rows}
-    assert [r.unit for r in rows] == ["EH", "OU", "YELLOW_OU"]
+    assert [r.unit for r in rows] == ["EH", "OU", "YELLOW_OU", "bet_100"]
     assert by_unit["OU"].verdict.klass == s.WITH_DATA and by_unit["OU"].own_odds == round(1 / 0.03, 3) and by_unit["OU"].min_odds is None
     assert by_unit["OU"].rule_key == "goals_ft@v1"
-    # the European handicap has no settlement rule: never evaluated, whatever the matrix says of it
-    assert (by_unit["EH"].verdict.klass, by_unit["EH"].verdict.why) == (s.NOT_RECOMMENDED, s.WHY_NOT_OFFERED)
+    # a bet with no settlement rule is never evaluated, whatever the matrix says of it; the European handicap has one since IA-574
+    assert (by_unit["bet_100"].verdict.klass, by_unit["bet_100"].verdict.why) == (s.NOT_RECOMMENDED, s.WHY_NOT_OFFERED)
+    assert (by_unit["EH"].rule_key, by_unit["EH"].verdict.klass, by_unit["EH"].verdict.why) == ("goals_ft@v1", s.WITH_DATA, s.WHY_UNSEALED)
     # the yellow cards: a rule, a signed line and no price in our houses - the odds PrediGol would set, and the lowest with value
     yellow = by_unit["YELLOW_OU"]
     assert yellow.rule_key == "yellow_ft@v1"

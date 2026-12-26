@@ -74,12 +74,13 @@ function LinesTable({
   choose: Choose | undefined;
 }) {
   const mainKey = view.rows[view.main]?.key;
-  const isOU = view.lines === "ou";
+  // a total's line, or a European handicap's: one number for the whole row
+  const byRow = view.lines === "ou" || view.lines === "eh";
   return (
     <table className="w-full table-fixed">
       <thead>
         <tr className="text-caption text-subtle-foreground">
-          {isOU ? (
+          {byRow ? (
             <th scope="col" className="w-14 pb-1.5 text-left font-medium">
               <GlossaryTerm term="line">{t("match.markets.line")}</GlossaryTerm>
             </th>
@@ -101,10 +102,10 @@ function LinesTable({
               className={cn(isMain && "bg-elevated/50")}
               title={isMain ? t("match.markets.mainLineHelp") : undefined}
             >
-              {isOU ? (
+              {byRow ? (
                 <th scope="row" className="py-2 pl-1 text-left font-normal">
                   <span className={cn("numeric text-sm", isMain && "font-semibold text-primary")}>
-                    {fmtLine(line)}
+                    {fmtLine(line, view.lines === "eh")}
                   </span>
                   {isMain ? (
                     <span className="sr-only"> ({t("match.markets.mainLine")})</span>
@@ -118,7 +119,7 @@ function LinesTable({
                     <PriceInline
                       price={price}
                       prefix={
-                        isOU ? null : (
+                        byRow ? null : (
                           <LineTag value={c.selection === "Away" ? -line : line} main={isMain} />
                         )
                       }
@@ -184,7 +185,7 @@ export function BooksTable({ view }: { view: MarketView }) {
           >
             {view.rows.map((r) => (
               <option key={r.key} value={r.key}>
-                {fmtLine(r.line ?? 0, view.lines === "ah")}
+                {fmtLine(r.line ?? 0, view.lines !== "ou")}
               </option>
             ))}
           </select>

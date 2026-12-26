@@ -31,10 +31,28 @@ def digest(selected: list[rules.Rule]) -> str:
     return h.hexdigest()
 
 
+SHOTS_OF_A_HALF = {f"{measure}_{period}" for measure in ("shots", "shots_on_target") for period in ("1h", "2h")}
+"""The measures born with IA-568: nobody was told before that they could not be graded, so they begin at version 1."""
+
+
 def test_the_first_version_of_every_rule_is_never_edited() -> None:
     v1 = [r for r in RULES if r.version == 1]
-    assert len(v1) == 20, "a rule is added as a new version, never by changing the first one"
-    assert digest(v1) == PINNED_V1
+    first, later = [r for r in v1 if r.measure not in SHOTS_OF_A_HALF], [r for r in v1 if r.measure in SHOTS_OF_A_HALF]
+    assert (len(first), len(later)) == (20, 4), "a rule is added as a new version, never by changing the first one"
+    assert digest(first) == PINNED_V1 and digest(later) == PINNED_SHOTS
+
+
+def test_the_shots_of_a_half_are_graded_on_their_own_columns() -> None:
+    """IA-568: known by the proof of the corners of a half (migration 0200), and with no switch: no bet is on them."""
+    for measure in sorted(SHOTS_OF_A_HALF):
+        rule = RULES_BY_MEASURE[measure]
+        assert (rule.key, rule.family, rule.period, rule.switch) == (f"{measure}@v1", "shots", measure[-2:].upper(), None)
+        assert rule.liquidable and rule.columns == (f"{measure}_home", f"{measure}_away")
+        assert ("extra time" in rule.convention) == (rule.period == "2H")
+        assert settle_numbers(rule, "over_under", "match", "Over", Decimal("9.5"), {f"{measure}_home": 7, f"{measure}_away": 3}) == Status.WIN
+        assert settle_numbers(rule, "over_under", "home", "Over", Decimal("7.5"), {f"{measure}_home": 7, f"{measure}_away": 3}) == Status.LOSS
+        assert settle_numbers(rule, "over_under", "match", "Over", Decimal("9.5"), {f"{measure}_home": 7, f"{measure}_away": None}) is None
+    assert not [s for s in ALL_SPECS if s.family == "shots" and s.period in ("1H", "2H")], "the provider's catalogue has no such bet"
 
 
 def test_the_new_version_is_born_behind_a_switch_and_the_old_one_stays() -> None:
@@ -99,3 +117,4 @@ def test_a_half_is_graded_on_its_own_pair_of_counts_and_an_unknown_count_is_neve
 
 
 PINNED_V1 = "57636615be2183f57bf91e52ac437ee4d882b95b55f9e72c9e82a000c30f2ec1"
+PINNED_SHOTS = "61c088e1abcca2cb528eab6ff41fa58e1390b843f3454179fdea1d8872fab692"

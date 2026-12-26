@@ -23,6 +23,9 @@ The first version of those two rules is NOT edited - it still says what it said,
 second version (``corners_1h@v2``, ``corners_2h@v2``) reads the columns ``market.fixture_outcomes`` got in migration 0177, known only when the
 four figures came and the halves add up to the match total. ``RULES_BY_MEASURE`` answers with the version in force; ``RULES`` and
 ``RULES_BY_KEY`` hold every version, because a bet already linked to ``@v1`` keeps its key.
+
+The shots and the shots on target of a half (IA-568) come from the same answer and are known by the same proof (migration 0200). The provider's
+catalogue has no bet on them, so nobody was ever told they could not be graded: their rules begin at version 1.
 """
 
 from __future__ import annotations
@@ -53,9 +56,9 @@ OUT_OF_SCOPE: Final = "out_of_scope"  # timing, specials, other sports: outside 
 # The kinds of selection a grader can read (``fbi.odds.quote_taxonomy`` ``kind``).
 GRADABLE_KINDS: Final = frozenset({
     "over_under", "one_x_two", "double_chance", "draw_no_bet", "both_teams_score", "asian_handicap", "odd_even",
-    "half_time_full_time", "highest_scoring_half",
+    "half_time_full_time", "highest_scoring_half", "european_handicap", "exact_score",
 })
-_GOALS_ONLY_KINDS: Final = frozenset({"both_teams_score", "half_time_full_time", "highest_scoring_half"})
+_GOALS_ONLY_KINDS: Final = frozenset({"both_teams_score", "half_time_full_time", "highest_scoring_half", "exact_score"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +132,12 @@ RULES: Final[tuple[Rule, ...]] = (
     # ── shots, fouls, offsides, saves: totals of the match
     Rule("shots_ft", 1, "shots", "FT", "total shots of the match", _pair("shots_ft")),
     Rule("shots_on_target_ft", 1, "shots", "FT", "shots on target of the match", _pair("shots_on_target_ft")),
+    # ── the shots of a half (IA-568), read and proved like the corners of a half: ``core.fixture_team_stats_period``, migration 0200
+    *(Rule(f"{measure}_{period.lower()}", 1, "shots", period, f"{what} of the {half} half, as the provider gives them for that half; known only when "
+           "the four figures of the match came and the two halves add up to the match total"
+           + (", and never after extra time" if period == "2H" else ""), _pair(f"{measure}_{period.lower()}"),
+           note="NULL when a figure is missing or the halves do not add up to the total" + (", or after extra time." if period == "2H" else "."))
+      for measure, what in (("shots", "shots"), ("shots_on_target", "shots on target")) for period, half in (("1H", "first"), ("2H", "second"))),
     Rule("fouls_ft", 1, "fouls", "FT", "fouls committed", _pair("fouls_ft")),
     Rule("offsides_ft", 1, "offsides", "FT", "offsides", _pair("offsides_ft")),
     Rule("saves_ft", 1, "saves", "FT", "goalkeeper saves of the team", _pair("saves_ft")),

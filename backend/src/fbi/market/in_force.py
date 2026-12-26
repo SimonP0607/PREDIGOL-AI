@@ -26,6 +26,7 @@ from fbi.core.config import settings
 from fbi.core.errors import InvalidDistributionError, InvalidOddsError
 from fbi.domain.market_probability import DevigMethod, devig
 from fbi.domain.odds import DecimalOdds
+from fbi.market.coherence import OPEN_KINDS
 from fbi.market.consensus import MAX_TWO_WAY_BOOK
 from fbi.odds.book_catalog import read_book_in_force
 from fbi.odds.quote_current import CurrentBook, CurrentQuote, market_key, read_in_force
@@ -47,10 +48,10 @@ def unify(quotes: Iterable[CurrentQuote]) -> list[CurrentQuote]:
     return list(best.values())
 
 
-def book(conn: psycopg.Connection[Any], fixture_id: int) -> CurrentBook | None:
+def book(conn: psycopg.Connection[Any], fixture_id: int, *, shown: bool = False) -> CurrentBook | None:
     """The match's prices in force: the book when its refreshes are on and it holds the match (the Cuotas page's reading), else the
-    reading of the structured quotes."""
-    return (read_book_in_force(conn, fixture_id) if settings.odds.book_refresh_enabled else None) or read_in_force(conn, fixture_id)
+    reading of the structured quotes. ``shown``: with the bets on the score, which only the book holds (IA-574)."""
+    return (read_book_in_force(conn, fixture_id, shown=shown) if settings.odds.book_refresh_enabled else None) or read_in_force(conn, fixture_id)
 
 
 def group_key(q: CurrentQuote) -> Decimal:
@@ -63,10 +64,11 @@ def implied(quotes: Sequence[CurrentQuote]) -> dict[tuple[str, Decimal], tuple[f
     Each house's prices of a whole line are de-vigged by Shin's method and the houses averaged, as ``fbi.market.consensus`` does for the five
     core markets: a house that does not price every selection of the line, one whose prices carry no margin and a two-way book above
     ``MAX_TWO_WAY_BOOK`` are left out, never guessed at. A double chance is three outcomes that add up to two, not an exclusive set: each
-    house's prices keep their proportional share of two."""
+    house's prices keep their proportional share of two. A market no house lists whole (``coherence.OPEN_KINDS``) implies nothing."""
     by_line: dict[Decimal, dict[int, dict[str, CurrentQuote]]] = defaultdict(lambda: defaultdict(dict))
     for q in quotes:
-        by_line[group_key(q)][q.bookmaker_id][q.selection] = q
+        if q.kind not in OPEN_KINDS:
+            by_line[group_key(q)][q.bookmaker_id][q.selection] = q
     out: dict[tuple[str, Decimal], tuple[float, int, datetime]] = {}
     for books in by_line.values():
         names = sorted(set().union(*(set(b) for b in books.values())))

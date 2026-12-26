@@ -25,10 +25,28 @@
       "catalog": "result_draw_no_bet.FT.match"
     },
     {
+      "key": "result.european_handicap",
+      "period": "FT",
+      "category": "result",
+      "catalog": "result_european_handicap.FT.match"
+    },
+    {
       "key": "goals.btts",
       "period": "FT",
       "category": "goals",
       "catalog": "goals_btts.FT.match"
+    },
+    {
+      "key": "goals.correct_score",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_exact_score.FT.match"
+    },
+    {
+      "key": "goals.odd_even",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_odd_even.FT.match"
     },
     {
       "key": "goals.total",
