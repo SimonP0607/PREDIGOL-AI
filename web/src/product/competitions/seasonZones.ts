@@ -31,3 +31,15 @@ export function averageText(cut: string | null): string {
   if (cut === null) return "—";
   return getLocale() === "en" ? cut : cut.replace(".", ",");
 }
+
+/** The average of a scenario: cut to three decimals as the API cuts the table's own, in the reader's language (FE-014). */
+export function scenarioAverage(points: number, played: number): string {
+  if (played === 0) return averageText(null);
+  return averageText((Math.trunc((points / played) * 1000) / 1000).toFixed(3));
+}
+
+/** A zone in the reader's words, one for the table and the calculator: an «Ascenso» is not an international place. */
+export function zoneText(zone: SeasonTable["zones"][number]): string {
+  const word = ZONE_WORD[zone.kind];
+  return word ? t(`competitions.tables.zone.${word}`) : (zone.target ?? zone.kind);
+}

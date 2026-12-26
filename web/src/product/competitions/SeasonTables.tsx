@@ -21,7 +21,7 @@ import type {
   ZoneState,
 } from "@/lib/api/v1/types_season_tables";
 import { cn } from "@/lib/utils";
-import { averageText, noZoneWord, ZONE_WORD } from "./seasonZones";
+import { averageText, noZoneWord, zoneText } from "./seasonZones";
 import { t } from "./text";
 
 const ZONE_TONE: Record<ZoneState, BadgeTone> = {
@@ -91,7 +91,6 @@ function ZoneTag({ table, row }: { table: SeasonTable; row: SeasonTableRow }) {
   const zone = zoneOf(table, row);
   if (!zone)
     return <span className="text-caption text-subtle-foreground">{noZoneWord(table)}</span>;
-  const word = ZONE_WORD[zone.kind];
   // the rulebook's own note (`zone.note`, in English, with its articles) is for who keeps the rules: it is not shown (IA-510)
   return (
     <span>
@@ -101,7 +100,7 @@ function ZoneTag({ table, row }: { table: SeasonTable; row: SeasonTableRow }) {
         dot={false}
         className="h-auto min-h-6 max-w-full whitespace-normal rounded-lg py-0.5 leading-tight"
       >
-        {word ? t(`competitions.tables.zone.${word}`) : (zone.target ?? zone.kind)}
+        {zoneText(zone)}
         <span className="sr-only"> · {t(`competitions.tables.zoneState.${zone.state}`)}</span>
       </StatusBadge>
     </span>
