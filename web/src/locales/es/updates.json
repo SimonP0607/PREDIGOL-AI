@@ -1,5 +1,9 @@
 {
   "items": {
+    "picksNotice": {
+      "title": "Un aviso los días con picks",
+      "body": "Pídelo con la campana de «Picks de hoy» y te decimos cuántos hay y cuándo empieza el primero. Uno al día como mucho; los días sin picks no llega nada."
+    },
     "noticesTell": {
       "title": "Avisos que dicen qué pasó",
       "body": "Cada aviso dice qué selección ganó o perdió y cómo quedó el partido; el de un parlay, cuántas acertaste. Tócalo y se abre ese parlay."

@@ -144,7 +144,7 @@ def fresh(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     with psycopg.connect(database, autocommit=True) as conn:
         for table in ("customer.push_notices", "customer.match_alerts", "customer.push_subscriptions"):
             conn.execute(f"DELETE FROM {table}")
-        conn.execute("UPDATE customer.preferences SET push_off = '{}'")
+        conn.execute("UPDATE customer.preferences SET push_off = '{}', push_on = '{}'")
         conn.execute("DELETE FROM picks.user_parlays")
         conn.execute("DELETE FROM picks.user_picks")
         conn.execute("DELETE FROM customer.favorites")
@@ -223,7 +223,7 @@ def test_without_the_owners_key_or_with_the_switch_off_nothing_is_offered_nor_su
     state = reader.get("/api/v1/me/push").json()
     assert state["available"] is True and len(push.b64url_decode(state["public_key"])) == 65
     assert (state["quiet_start"], state["quiet_end"], state["daily_cap"]) == ("22:00", "08:00", 3)
-    assert state["categories"] == {"result": True, "lineup": True, "digest": True, "account": True}
+    assert state["categories"] == {"result": True, "lineup": True, "digest": True, "picks": False, "account": True}, "the days with picks, asked for"
     monkeypatch.delenv(push.KEY_ENV)
     state = reader.get("/api/v1/me/push").json()
     assert (state["available"], state["public_key"]) == (False, None), "no key (P12): nothing offered"
@@ -282,8 +282,12 @@ def test_at_most_ten_live_browsers_the_oldest_gives_way(fresh: str) -> None:
 def test_categories_the_test_and_the_bell(fresh: str, world: World) -> None:
     reader = client(READER)
     r = reader.put("/api/v1/me/push/categories", json={"digest": False, "lineup": False})
-    assert r.json() == {"result": True, "lineup": False, "digest": False, "account": True}
+    assert r.json() == {"result": True, "lineup": False, "digest": False, "picks": False, "account": True}
     assert reader.put("/api/v1/me/push/categories", json={"lineup": True}).json()["lineup"] is True
+    asked = {"result": True, "lineup": True, "digest": False, "picks": True, "account": True}
+    assert reader.put("/api/v1/me/push/categories", json={"picks": True}).json() == asked == reader.get("/api/v1/me/push").json()["categories"]
+    assert reader.put("/api/v1/me/push/categories", json={"result": False}).json()["picks"] is True, "leaving one says nothing of another"
+    assert reader.put("/api/v1/me/push/categories", json={"picks": False}).json()["picks"] is False
     assert reader.put("/api/v1/me/push/categories", json={"spam": True}).status_code == 422
     r = reader.post("/api/v1/me/push/test")
     assert (r.status_code, code(r)) == (409, "no_device")
@@ -620,6 +624,7 @@ def test_quiet_hours_postpone_the_expiry_and_a_category_off_drop_the_ceiling_spa
     morning = datetime(2026, 11, 6, 13, 5, tzinfo=UTC)
     reader.put("/api/v1/me/push/categories", json={"digest": False})
     queue(fresh, me, "digest", "digest:2026-11-06", morning)
+    queue(fresh, me, "picks", "picks:2026-11-06", morning)
     for i in range(3):
         queue(fresh, me, "result", f"result:pick:{100 + i}", morning)
     queue(fresh, me, "account", "account:membership:9", morning)
@@ -627,6 +632,7 @@ def test_quiet_hours_postpone_the_expiry_and_a_category_off_drop_the_ceiling_spa
     report, seen = dispatch(fresh, morning)
     by_key = {n["dedup_key"]: n for n in notices(fresh, me)}
     assert by_key["digest:2026-11-06"]["dropped"] == "category_off"
+    assert by_key["picks:2026-11-06"]["dropped"] == "category_off", "asked for and taken back before it went (UX-521)"
     # three a day of results, line-ups and summaries - the line-ups waiting since the night first
     assert [by_key[k]["status"] for k in ("lineup:1", "result:pick:100", "result:pick:101", "result:pick:102")] == [
         "sent", "sent", "sent", "dropped"]

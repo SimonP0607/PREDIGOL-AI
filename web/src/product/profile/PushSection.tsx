@@ -23,11 +23,12 @@ import { formatRelative, wallClock } from "@/lib/time";
 import { track } from "@/lib/track";
 import { InstallGuide } from "@/product/push/InstallGuide";
 import { usePush } from "@/product/push/usePush";
+import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { errorMessage } from "@/product/shared/States";
 import { Group } from "./Block";
 import { SwitchRow } from "./SwitchRow";
 
-const CATEGORIES: readonly PushCategory[] = ["result", "lineup", "digest", "account"];
+const CATEGORIES: readonly PushCategory[] = ["result", "picks", "lineup", "digest", "account"];
 
 function deviceName(d: PushDevice): string {
   return t("push.profile.device", {
@@ -67,6 +68,8 @@ export function PushSectionView({
   onTest: () => void;
 }) {
   const on = here === "on";
+  // «Hoy hay picks» (UX-521): not for who chose to see no picks, nor from an API that does not have it yet
+  const noPicks = useNoPrices() || state.categories.picks === undefined;
   return (
     <div className="space-y-5" data-testid="push-section">
       <Group title={t("push.profile.thisDevice")}>
@@ -126,10 +129,10 @@ export function PushSectionView({
 
       <Group title={t("push.profile.categories")} className="space-y-0 py-1.5">
         <ul className="divide-y divide-border">
-          {CATEGORIES.map((category) => (
+          {CATEGORIES.filter((c) => c !== "picks" || !noPicks).map((category) => (
             <li key={category} data-testid={`push-category-${category}`}>
               <SwitchRow
-                on={state.categories[category]}
+                on={state.categories[category] === true}
                 busy={busy === category}
                 disabled={busy !== null}
                 onToggle={() => onToggle(category)}

@@ -58,11 +58,22 @@ def test_without_the_owners_key_nothing_is_offered(monkeypatch: pytest.MonkeyPat
 
 
 def test_the_plans_categories_and_limits() -> None:
-    assert push.CATEGORIES == ("result", "lineup", "digest", "account")
-    assert push.CAPPED == ("result", "lineup", "digest") and push.DAILY_CAP == 3
+    assert push.CATEGORIES == ("result", "lineup", "digest", "picks", "account")
+    assert push.CAPPED == ("result", "lineup", "digest", "picks") and push.DAILY_CAP == 3
     assert (push.QUIET_START.hour, push.QUIET_END.hour) == (22, 8)
     assert push.ALERT_MINUTES == (15, 30, 60) and push.ALERT_AHEAD.days == 7
     assert push.RETENTION.days == 90
+
+
+def test_the_days_picks_are_off_until_asked_for_and_the_rest_on_until_left() -> None:
+    """UX-521: ``push_on`` names what a reader asked for; ``push_off``, what they left. Neither list says anything of the other's."""
+    assert push.ASKED == ("picks",) and set(push.ASKED) < set(push.CATEGORIES)
+    for c in push.CATEGORIES:
+        asked = c in push.ASKED
+        assert push.wants(c, off=(), on=()) is not asked
+        assert push.wants(c, off=(c,), on=()) is False
+        assert push.wants(c, off=(), on=(c,)) is True
+        assert push.wants(c, off=(c,), on=(c,)) is asked
 
 
 KICKOFF = datetime(2026, 10, 27, 23, 30, tzinfo=UTC)
@@ -84,6 +95,7 @@ def every_notice(locale: Locale) -> list[texts.Words]:
         *(texts.reminder(m, "Atlético Nacional", "Millonarios", locale) for m in push.ALERT_MINUTES),
         *(texts.digest(teams, "Atlético Nacional", "Millonarios", others, KICKOFF, "America/Bogota", locale)
           for teams, others in (([], 0), (["Millonarios"], 1), (["Atlético Nacional", "Millonarios"], 5), (["A", "B", "C"], 9))),
+        *(texts.picks_today(n, "Atlético Nacional", "Millonarios", KICKOFF, "America/Bogota", locale) for n in (1, 3)),
         *(texts.membership_ends(trial=trial, today=today, locale=locale) for trial in (False, True) for today in (False, True)),
         texts.new_sign_in("Chrome en Android" if locale == "es" else "Chrome on Android", locale),
         texts.test_notice(locale),
@@ -138,11 +150,13 @@ def test_the_words_say_what_happened() -> None:
     assert (today.title, today.body) == ("Hoy juega B", "A\u2013B, a las 18:30. Y 2 partidos más de lo que sigues.")
     assert texts.digest([], "A", "B", 0, KICKOFF, "America/Bogota", "es") == texts.Words(
         "Hoy hay partidos de tus ligas", "A\u2013B, a las 18:30.")
+    assert texts.picks_today(1, "A", "B", KICKOFF, "America/Bogota", "es") == texts.Words("Hoy hay un pick", "A\u2013B, a las 18:30.")
+    assert texts.picks_today(3, "A", "B", KICKOFF, "America/Bogota", "es") == texts.Words("Hoy hay 3 picks", "El primero: A\u2013B, a las 18:30.")
     assert texts.membership_ends(trial=False, today=True, locale="es").title == "Tu membresía termina hoy"
     assert texts.locale_of("en-GB") == "en" and texts.locale_of(None) == "es" and texts.locale_of("es") == "es"
 
 
-@pytest.mark.parametrize("url", ["/matches/123#postmatch", "/matches/123#lineups", "/matches/123", "/my-picks", "/my-picks#parlay-123", "/home",
+@pytest.mark.parametrize("url", ["/matches/123#postmatch", "/matches/123#lineups", "/matches/123", "/my-picks", "/my-picks#parlay-123", "/home", "/picks",
                                  "/profile#membership", "/profile#security", "/profile#notifications"])
 def test_every_page_a_notice_opens_is_one_the_queue_accepts(url: str) -> None:
     assert URL.fullmatch(url) and push.PAGE.fullmatch(url)
@@ -155,7 +169,7 @@ def test_a_notice_never_opens_another_site(url: str) -> None:
     assert not URL.fullmatch(url) and not push.PAGE.fullmatch(url)
 
 
-@pytest.mark.parametrize("key", ["result:pick:123", "result:parlay:9", "lineup:456", "reminder:456:30", "digest:2026-10-27",
+@pytest.mark.parametrize("key", ["result:pick:123", "result:parlay:9", "lineup:456", "reminder:456:30", "digest:2026-10-27", "picks:2026-10-27",
                                  "account:membership:12", "account:sign_in:Ab_9-xY", "test:1793065148099"])
 def test_every_deduplication_key_is_one_the_queue_accepts(key: str) -> None:
     assert KEY.fullmatch(key)

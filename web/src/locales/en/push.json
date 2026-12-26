@@ -56,6 +56,16 @@
       "60": "1 hour"
     }
   },
+  "picks": {
+    "add": "Notify me",
+    "title": "Notify me on days with picks",
+    "help": "One notice a day, when PrediGol publishes the picks. On days without picks nothing arrives.",
+    "hours": "Never from {from} to {to}.",
+    "inbox": "Meanwhile it waits for you in «Notices», PrediGol's bell.",
+    "onShort": "We tell you",
+    "on": "We tell you on days with picks",
+    "saved": "We'll tell you on days with picks."
+  },
   "profile": {
     "thisDevice": "This device",
     "status": {
@@ -70,12 +80,14 @@
     "categories": "What we notify you about",
     "category": {
       "result": "How what you save ended",
+      "picks": "Picks today",
       "lineup": "Your teams' line-ups",
       "digest": "Summary of the day",
       "account": "Your account"
     },
     "categoryHelp": {
       "result": "Whether your pick or your parlay won or lost, as soon as the result is official.",
+      "picks": "One notice a day, when PrediGol publishes the picks. On days without picks nothing arrives.",
       "lineup": "As soon as the ones of your teams' match are confirmed.",
       "digest": "In the morning: today's matches of your teams and leagues.",
       "account": "A day before your membership ends and when you sign in from a new device."
@@ -107,7 +119,7 @@
       "linux": "Linux",
       "other": "another system"
     },
-    "rules": "From {from} to {to} we do not notify you, except for the reminders you set on the bell of a match. Results, line-ups and summary: {cap} a day at most."
+    "rules": "From {from} to {to} we do not notify you, except for the reminders you set on the bell of a match. Results, picks, line-ups and summary: {cap} a day at most."
   },
   "inbox": {
     "title": "Notices",

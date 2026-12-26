@@ -3,14 +3,15 @@
     devices      the browsers the reader allowed: subscribed with a known push service only (no request to an address a
                  client chose), listed, revoked by the reader; at most MAX_DEVICES live at once
     categories   the result of what they saved, their teams' line-ups, the day's summary and their account: on until the
-                 reader switches one off. Reminders exist only when the reader rings a match's bell
+                 reader switches one off. The day's picks (UX-521), the other way round: off until they ask for them.
+                 Reminders exist only when the reader rings a match's bell
     bells        «avísame N minutos antes» (15, 30 or 60) on a match that has not started and starts within 7 days; at
                  most MAX_ALERTS at once
     queue        ``queue`` writes a notice once per reader and key, with its quiet hours and its expiry; the messenger
                  sends it (``fbi.messaging.push_jobs.dispatch``)
     rules        quiet hours 22:00-08:00 in the reader's zone: what falls inside waits for 08:00 and is dropped if it is
                  no longer useful by then - a reminder the reader asked for goes anyway; at most DAILY_CAP a day of
-                 results, line-ups and summaries; the account's notices and the reader's own test are not counted
+                 results, line-ups, summaries and the day's picks; the account's notices and the reader's own test are not counted
 
 Nothing is offered or sent unless FBI_PUSH is on (on while the line is absent: the owner approved the plan; =0 stops
 everything without a deploy) AND the owner has set PrediGol's VAPID key (P12). Nothing of PrediGol Intelligence reads
@@ -20,7 +21,7 @@ any of this; the words of a notice come from what the reader saved or follows an
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Final, Literal
@@ -41,9 +42,12 @@ from fbi.messaging.templates import SYSTEMS as SYSTEM_WORDS
 log = structlog.get_logger("customer.push")
 
 SWITCH: Final = "FBI_PUSH"
-CATEGORIES: Final = ("result", "lineup", "digest", "account")
-"""What a reader can switch off. ``reminder`` exists only when they ring a bell; ``test`` is their own."""
-CAPPED: Final = ("result", "lineup", "digest")
+CATEGORIES: Final = ("result", "lineup", "digest", "picks", "account")
+"""What a reader can switch on and off. ``reminder`` exists only when they ring a bell; ``test`` is their own."""
+ASKED: Final = ("picks",)
+"""The ones that are off until the reader asks for them (``preferences.push_on``, UX-521); the others are on until they leave them
+(``push_off``)."""
+CAPPED: Final = ("result", "lineup", "digest", "picks")
 DAILY_CAP: Final = 3
 QUIET_START: Final = time(22, 0)
 QUIET_END: Final = time(8, 0)
@@ -59,7 +63,7 @@ FAMILIES: Final = ("chrome", "firefox", "safari", "edge", "other")
 SYSTEMS: Final = ("android", "ios", "windows", "macos", "linux", "other")
 _ON: Final = frozenset({"1", "on", "true", "yes"})
 
-Category = Literal["result", "lineup", "digest", "reminder", "account", "test"]
+Category = Literal["result", "lineup", "digest", "picks", "reminder", "account", "test"]
 PAGE: Final = re.compile(r"^/([A-Za-z0-9_?=&#.-][A-Za-z0-9/_?=&#.-]{0,198})?$")
 """The page of PrediGol a notice opens: a path, never another site (not even ``//host``) - customer.push_notices.url."""
 
@@ -195,6 +199,18 @@ def push_off(conn: psycopg.Connection[Any], user_id: int) -> frozenset[str]:
     return frozenset(row[0] or ()) if row else frozenset()
 
 
+def wants(category: str, *, off: Collection[str], on: Collection[str]) -> bool:
+    """Whether a reader gets this category: one of ``ASKED`` only if they asked for it, any other unless they left it."""
+    return category in on if category in ASKED else category not in off
+
+
+def chosen(conn: psycopg.Connection[Any], user_id: int) -> dict[str, bool]:
+    """Every category a reader can switch, and whether it is on for them."""
+    row = conn.execute("SELECT push_off, push_on FROM customer.preferences WHERE user_id = %s", (user_id,)).fetchone()
+    off, on = (row[0] or (), row[1] or ()) if row else ((), ())
+    return {c: wants(c, off=off, on=on) for c in CATEGORIES}
+
+
 def state(conn: psycopg.Connection[Any], user_id: int) -> State:
     """The reader's devices and categories, and whether push can be offered at all (with the key the browser subscribes
     with)."""
@@ -202,9 +218,7 @@ def state(conn: psycopg.Connection[Any], user_id: int) -> State:
     vapid = protocol.vapid_from_env() if on else None
     with conn.cursor(row_factory=dict_row) as cur:
         devices = [Device(**r) for r in cur.execute(DEVICES_SQL, (user_id,)).fetchall()]
-    off = push_off(conn, user_id)
-    return State(available=on, public_key=vapid.public if vapid else None, devices=devices,
-                 categories={c: c not in off for c in CATEGORIES})
+    return State(available=on, public_key=vapid.public if vapid else None, devices=devices, categories=chosen(conn, user_id))
 
 
 def _off() -> CustomerError:
@@ -279,14 +293,14 @@ def set_categories(user_id: int, values: Mapping[str, bool]) -> dict[str, bool]:
     if unknown:
         raise CustomerError(422, "unknown_category", f"no category {unknown[0]!r}")
     with write_connection() as conn:
-        off = set(push_off(conn, user_id))
-        for category, on in values.items():
-            (off.discard if on else off.add)(category)
+        now_on = {**chosen(conn, user_id), **values}
+        off = sorted(c for c, on in now_on.items() if c not in ASKED and not on)
+        asked = sorted(c for c, on in now_on.items() if c in ASKED and on)
         conn.execute("""
-            INSERT INTO customer.preferences (user_id, push_off) VALUES (%s, %s)
-            ON CONFLICT (user_id) DO UPDATE SET push_off = EXCLUDED.push_off, updated_at = now()
-        """, (user_id, sorted(off)))
-    return {c: c not in off for c in CATEGORIES}
+            INSERT INTO customer.preferences (user_id, push_off, push_on) VALUES (%s, %s, %s)
+            ON CONFLICT (user_id) DO UPDATE SET push_off = EXCLUDED.push_off, push_on = EXCLUDED.push_on, updated_at = now()
+        """, (user_id, off, asked))
+    return now_on
 
 
 def send_test(user_id: int, *, title: str, body: str, at: datetime) -> int:
@@ -437,8 +451,8 @@ def purge(conn: psycopg.Connection[Any], *, at: datetime, mode: Literal["off", "
 
 INBOX_DAYS: Final = 30
 INBOX_FILTERS: Final[dict[str, tuple[str, ...]]] = {
-    "all": ("result", "digest", "lineup", "reminder", "account"),
-    "picks": ("result", "digest"),
+    "all": ("result", "digest", "picks", "lineup", "reminder", "account"),
+    "picks": ("result", "picks", "digest"),
     "matches": ("lineup", "reminder"),
     "account": ("account",),
 }
@@ -453,10 +467,11 @@ device, the day's ceiling, expired, a failure) - never one whose category the re
 
 
 def _inbox_kinds(conn: psycopg.Connection[Any], user_id: int, kind: str, at: datetime) -> list[str]:
-    """What a filter lists to this reader. In «solo fútbol» or a pause (PM-14-07) not the results of their picks and parlays: no new one is
-    made (``wellbeing.hidden_prices``), and one made before is not listed while it lasts. The day's summary is football and stays."""
+    """What a filter lists to this reader. In «solo fútbol» or a pause (PM-14-07) not the results of their picks and parlays nor the day's
+    picks: no new one is made (``wellbeing.hidden_prices``), and one made before is not listed while it lasts. The day's summary is football
+    and stays."""
     hide = wellbeing.enabled() and wellbeing.read(conn, user_id).active(at)
-    return [c for c in INBOX_FILTERS[kind] if not (hide and c == "result")]
+    return [c for c in INBOX_FILTERS[kind] if not (hide and c in ("result", "picks"))]
 
 
 def inbox(conn: psycopg.Connection[Any], user_id: int, *, at: datetime, kind: str = "all", limit: int = 30,

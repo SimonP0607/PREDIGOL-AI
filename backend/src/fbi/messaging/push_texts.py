@@ -179,6 +179,15 @@ def digest(teams: Sequence[str], first_home: str, first_away: str, others: int, 
     return Words(title, f"{match}, {at}.{more}")
 
 
+def picks_today(count: int, first_home: str, first_away: str, kickoff: datetime, zone: str | None, locale: Locale,
+                time_format: TimeFormat = "24h") -> Words:
+    """How many picks there are today and which match is the first (UX-521): never a selection, a price nor a reason to hurry."""
+    match, at = match_name(first_home, first_away), at_words(kickoff, zone, time_format, locale)
+    if locale == "es":
+        return Words("Hoy hay un pick", f"{match}, {at}.") if count == 1 else Words(f"Hoy hay {count} picks", f"El primero: {match}, {at}.")
+    return Words("1 pick today", f"{match}, {at}.") if count == 1 else Words(f"{count} picks today", f"The first: {match}, {at}.")
+
+
 def membership_ends(*, trial: bool, today: bool, locale: Locale) -> Words:
     if locale == "es":
         what, when = "Tu prueba" if trial else "Tu membresía", "hoy" if today else "mañana"
