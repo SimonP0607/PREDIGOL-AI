@@ -68,6 +68,9 @@ NAMES_THE_TABLE = {
 IMPORTS_THE_WRITER = {
     "picks/pipeline.py": "runs the writer as a step of its own, in a savepoint, after the forecasts of the models",
     "families/forecast.py": "the counts of F10 (halves, corners, cards): same table, version `family-v1` that the forecast of the page of the match never reads (only the Admin Console's preview does, apart)",
+    "familylevel/job.py": "IA-564 (shadow): each family with the mean of each side multiplied by the week's level, written through the writer under a version of its own "
+                          "(`family-level-v1`) that no reader asks for, and only beside a market the family has stated; a measure for the owner's decision, "
+                          "never an input of a pick or a decision",
 }
 """(``api/services/forecast.py``, ``ai/packet.py`` and ``ai/package.py`` do not import it: they duplicate its constants and a test holds
 them equal, so that neither the API nor the AI layer depends on the worker's package.)"""
