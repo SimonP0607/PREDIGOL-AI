@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Crown,
   Search,
+  Star,
   Trophy,
   X,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import { intlTag, t } from "@/lib/i18n";
 import { useScrollCue } from "@/lib/scrollCue";
 import { formatDate, getTimeZone, shiftDay, zonedInstant } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import type { Scope } from "@/product/favorites/follow";
 import type { CompetitionOption, StatusFilter } from "./model";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -250,83 +252,161 @@ function statusLabel(filter: StatusFilter): string {
   }
 }
 
-export function StatusChips({
-  value,
-  counts,
-  onChange,
-  pick,
-  className,
+const STATES = ["live", "upcoming", "finished"] as const;
+
+/** One chip of the row: its icon, its word and how many matches it shows (no number while the day is being read: none beats a wrong 0). */
+function Chip({
+  on,
+  count,
+  onClick,
+  testId,
+  icon,
+  children,
 }: {
-  value: StatusFilter;
-  /** Null while the day is loading (or failed): no count beats a wrong 0. */
-  counts: Record<StatusFilter, number> | null;
-  onChange: (value: StatusFilter) => void;
-  /** «Con pick» (lámina P01): the matches whose Picks tab shows a pick; a chip of its own, on or off beside the state. */
-  pick?: { on: boolean; count: number; onToggle: () => void } | undefined;
-  className?: string | undefined;
+  on: boolean;
+  count: number | null;
+  onClick: () => void;
+  testId: string;
+  icon?: ReactNode;
+  children: ReactNode;
 }) {
-  const filters: StatusFilter[] = ["all", "live", "upcoming", "finished"];
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={chipClass(on)}
+      data-testid={testId}
+    >
+      {icon}
+      {children}
+      {count === null ? null : (
+        <span
+          className={cn(
+            "numeric rounded-full px-1.5 py-[3px] text-xs font-bold leading-none tabular-nums",
+            on ? "bg-primary/20" : "bg-foreground/8",
+          )}
+        >
+          {count}
+        </span>
+      )}
+    </button>
+  );
+}
+
+/**
+ * The row of chips under the days (UX-508): every match, the reader's own, what is in play, what has a pick, what is to come and what is
+ * over - only the ones that have something that day. A day with nothing to tell apart (tomorrow, for a reader without favourites) has no
+ * row. Every chip that is on narrows the list; «Todos» takes them all off, and a second tap takes one off.
+ */
+export function StatusChips({
+  status,
+  counts,
+  total,
+  mine,
+  scope,
+  picks,
+  onlyPick,
+  expected,
+  onAll,
+  onMine,
+  onStatus,
+  onPick,
+}: {
+  status: StatusFilter;
+  /** Null while the day is loading (or failed). */
+  counts: Record<StatusFilter, number> | null;
+  /** Every match of the day (with the filters of the sheet that are on). */
+  total: number;
+  /** The reader's own among them; null for who has chosen no favourites. */
+  mine: number | null;
+  scope: Scope;
+  /** The matches whose Picks tab shows a pick («Con pick», lámina P01). */
+  picks: number;
+  onlyPick: boolean;
+  /** While the day is read: whether the row is going to be there. */
+  expected: boolean;
+  onAll: () => void;
+  onMine: () => void;
+  onStatus: (status: StatusFilter) => void;
+  onPick: () => void;
+}) {
   const strip = useRef<HTMLDivElement>(null);
   useScrollCue(strip);
+  const has = (s: StatusFilter) => counts === null || counts[s] > 0;
+  // one state only (tomorrow, everything is to come) says the same as «Todos»; what is in play is always worth its chip
+  const several = counts === null || STATES.filter((s) => counts[s] > 0).length > 1;
+  const states = STATES.filter((s) => status === s || (has(s) && (several || s === "live")));
+  const withPicks = onlyPick || picks > 0;
+  if (counts === null && !expected && mine === null) return null;
+  if (counts !== null && states.length === 0 && mine === null && !withPicks) return null;
+  const chip = (s: (typeof STATES)[number]) =>
+    states.includes(s) ? (
+      <Chip
+        key={s}
+        on={status === s}
+        count={counts ? counts[s] : null}
+        onClick={() => onStatus(status === s ? "all" : s)}
+        testId={`matches-status-${s}`}
+        icon={
+          s === "live" && counts && counts.live > 0 ? (
+            <span aria-hidden className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
+            </span>
+          ) : null
+        }
+      >
+        {statusLabel(s)}
+      </Chip>
+    ) : null;
   return (
     <div
       ref={strip}
       role="group"
       aria-label={t("matches.status.label")}
-      className={cn(
-        "scroll-strip -mx-4 -my-1 flex gap-2 px-4 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0",
-        className,
-      )}
+      className="scroll-strip -my-1 flex gap-2 py-1 pr-1 sm:flex-wrap sm:overflow-visible"
       data-testid="status-chips"
       data-guide="matches-status"
     >
-      {filters.map((f) => (
-        <button
-          key={f}
-          type="button"
-          aria-pressed={value === f}
-          onClick={() => onChange(f)}
-          className={chipClass(value === f)}
+      <Chip
+        on={status === "all" && scope === "all" && !onlyPick}
+        count={counts ? total : null}
+        onClick={onAll}
+        testId="matches-all"
+      >
+        {statusLabel("all")}
+      </Chip>
+      {mine === null ? null : (
+        <Chip
+          on={scope === "mine"}
+          count={counts ? mine : null}
+          onClick={onMine}
+          testId="matches-mine"
+          icon={
+            <Star
+              aria-hidden
+              className={cn("h-3.5 w-3.5 text-gold-strong", scope === "mine" && "fill-current")}
+            />
+          }
         >
-          {f === "live" && counts && counts.live > 0 ? (
-            <span aria-hidden className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
-            </span>
-          ) : null}
-          {statusLabel(f)}
-          {counts ? (
-            <span
-              className={cn(
-                "numeric rounded-full px-1.5 py-[3px] text-xs font-bold leading-none tabular-nums",
-                value === f ? "bg-primary/20" : "bg-foreground/8",
-              )}
-            >
-              {counts[f]}
-            </span>
-          ) : null}
-        </button>
-      ))}
-      {pick ? (
-        <button
-          type="button"
-          aria-pressed={pick.on}
-          onClick={pick.onToggle}
-          className={chipClass(pick.on)}
-          data-testid="matches-only-pick"
+          {t("matches.status.mine")}
+        </Chip>
+      )}
+      {chip("live")}
+      {withPicks ? (
+        <Chip
+          on={onlyPick}
+          count={picks}
+          onClick={onPick}
+          testId="matches-only-pick"
+          icon={<Crown aria-hidden className="h-3.5 w-3.5 text-gold-strong" />}
         >
-          <Crown aria-hidden className="h-3.5 w-3.5 text-gold-strong" />
           {t("matches.group.onlyPick")}
-          <span
-            className={cn(
-              "numeric rounded-full px-1.5 py-[3px] text-xs font-bold leading-none tabular-nums",
-              pick.on ? "bg-primary/20" : "bg-foreground/8",
-            )}
-          >
-            {pick.count}
-          </span>
-        </button>
+        </Chip>
       ) : null}
+      {chip("upcoming")}
+      {chip("finished")}
     </div>
   );
 }
@@ -532,14 +612,11 @@ export interface AppliedFilter {
 export function AppliedFilters({
   filters,
   onClear,
-  showClear,
 }: {
   filters: readonly AppliedFilter[];
   onClear: () => void;
-  /** «Limpiar» also when only the state is chosen (the state is not a chip: its own control shows it). */
-  showClear: boolean;
 }) {
-  if (filters.length === 0 && !showClear) return null;
+  if (filters.length === 0) return null;
   return (
     <div
       role="group"
@@ -560,16 +637,14 @@ export function AppliedFilters({
           <X aria-hidden className="h-3.5 w-3.5 shrink-0" />
         </button>
       ))}
-      {showClear ? (
-        <button
-          type="button"
-          onClick={onClear}
-          data-testid="matches-clear"
-          className="tap-y relative inline-flex h-9 shrink-0 items-center rounded-md px-2 text-[0.8125rem] font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        >
-          {t("matches.filters.clear")}
-        </button>
-      ) : null}
+      <button
+        type="button"
+        onClick={onClear}
+        data-testid="matches-clear"
+        className="tap-y relative inline-flex h-9 shrink-0 items-center rounded-md px-2 text-[0.8125rem] font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      >
+        {t("matches.filters.clear")}
+      </button>
     </div>
   );
 }

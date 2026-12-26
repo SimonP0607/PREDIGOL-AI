@@ -6,42 +6,45 @@
  */
 import type { CSSProperties } from "react";
 import { rivalryTag } from "@/product/shared/rivalry";
-import { houses, type MatchItem } from "./model";
-import { rowForecast } from "./rowForecast";
+import type { MatchItem } from "./model";
+import { rowForecast, rowHasPick } from "./rowForecast";
 import { rowStake } from "./rowStake";
 
 /** The header of a competition and its «Ver los N partidos», each with its line. */
 const HEAD = 45;
 const MORE = 45;
 
-/** A row: its two names and its margins, the forecast's bar, a line of tags and, on a phone, what does not fit beside the names. */
-function rowSize(item: MatchItem, phone: boolean): number {
-  const forecast = rowForecast(item) !== null;
-  const tags = rowStake(item) !== null || rivalryTag(item.match) !== null;
-  const under = phone && (forecast || houses(item.match) > 0);
-  return (phone ? 71 : 67) + (forecast ? 13 : 0) + (tags ? 24 : 0) + (under ? 28 : 0);
+/** A row: its two names and its margins, and a line of tags when it has something to say under them. */
+const ROW = 67;
+const TAGS = 24;
+
+function rowSize(item: MatchItem): number {
+  const tags =
+    rowStake(item) !== null ||
+    rivalryTag(item.match) !== null ||
+    rowHasPick(item) ||
+    rowForecast(item)?.top === "draw";
+  return ROW + (tags ? TAGS : 0);
 }
 
 export function sectionSize(
   items: readonly MatchItem[],
-  { more, folded, phone }: { more: boolean; folded: boolean; phone: boolean },
+  { more, folded }: { more: boolean; folded: boolean },
 ): number {
   if (folded) return HEAD;
-  return items.reduce((sum, it) => sum + rowSize(it, phone), HEAD + (more ? MORE : 0));
+  return items.reduce((sum, it) => sum + rowSize(it), HEAD + (more ? MORE : 0));
 }
 
-/** The two heights, a phone's and from 640 px on, for the class that reads them (`SIZED`); `kept`: the one it had. */
+/** The height, for the class that reads it (`SIZED`); `kept`: the one it had. */
 export function sizeStyle(
   items: readonly MatchItem[],
   state: { more: boolean; folded: boolean },
   kept: number | undefined,
 ): CSSProperties {
-  const px = (phone: boolean) => `${kept ?? sectionSize(items, { ...state, phone })}px`;
-  return { "--size": px(true), "--size-sm": px(false) } as CSSProperties;
+  return { "--size": `${kept ?? sectionSize(items, state)}px` } as CSSProperties;
 }
 
-export const SIZED =
-  "[contain-intrinsic-block-size:auto_var(--size)] [content-visibility:auto] sm:[contain-intrinsic-block-size:auto_var(--size-sm)]";
+export const SIZED = "[contain-intrinsic-block-size:auto_var(--size)] [content-visibility:auto]";
 
 /** The list as it was left: what it showed (its day and its filters) and how tall each competition was. */
 let left: { view: string; sizes: ReadonlyMap<number, number> } | null = null;

@@ -1,5 +1,9 @@
 {
   "items": {
+    "matchList": {
+      "title": "Matches, easier to read",
+      "body": "Each team with its chance of winning, the big leagues and yours open, and the rest a tap away. Follow a league with the star and it will come first."
+    },
     "keepOne": {
       "title": "Save a selection of your own",
       "body": "Tap a price and, with a single selection in “My parlay”, press “Save to My picks”. You follow it there until the match ends."

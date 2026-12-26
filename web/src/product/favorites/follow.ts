@@ -156,14 +156,16 @@ export function mine<T extends Followable>(items: readonly T[], follow: FollowSe
 }
 
 /**
- * The reader's order of the day's competitions: the ones with a match in play first (as always), then their leagues in
- * the order they chose them, then the rest - the competitions of a followed team - as they came. Stable.
+ * The reader's order of the day's competitions: their leagues in the order they chose them, then the ones where a team or a player they
+ * follow plays (`own`), then the rest as they came. Stable, and nothing moves when a match starts (UX-508).
  */
-export function followFirst<G extends { competition: { id: number }; live: number }>(
+export function followFirst<G extends { competition: { id: number } }>(
   groups: readonly G[],
   follow: FollowSet | null,
+  own: (group: G) => boolean = () => false,
 ): G[] {
   if (!follow) return [...groups];
-  const rank = (g: G) => follow.leagues.get(g.competition.id) ?? Number.MAX_SAFE_INTEGER;
-  return [...groups].sort((a, b) => Number(b.live > 0) - Number(a.live > 0) || rank(a) - rank(b));
+  const last = Number.MAX_SAFE_INTEGER;
+  const rank = (g: G) => follow.leagues.get(g.competition.id) ?? (own(g) ? last - 1 : last);
+  return [...groups].sort((a, b) => rank(a) - rank(b));
 }

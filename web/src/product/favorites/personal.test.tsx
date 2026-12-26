@@ -113,14 +113,18 @@ describe("why a match is the reader's (the API's rule: fbi.api.services.follows)
 });
 
 describe("the day in the reader's order", () => {
-  test("what is in play first, then their leagues in the order they chose, then the rest as they came", () => {
+  test("their leagues in the order they chose, where a team of theirs plays, and the rest as they came; nothing moves when a match starts", () => {
     const follow = followSet(
       view({ leagues: [league(2, "Premier League"), league(1, "Liga BetPlay")] }),
     );
     const g = (id: number, live = 0) => ({ competition: { id }, live });
     const groups = [g(5), g(1), g(9, 1), g(2), g(6)];
-    expect(followFirst(groups, follow).map((x) => x.competition.id)).toEqual([9, 2, 1, 5, 6]);
-    expect(followFirst(groups, null).map((x) => x.competition.id)).toEqual([5, 1, 9, 2, 6]);
+    const ids = (found: { competition: { id: number } }[]) => found.map((x) => x.competition.id);
+    expect(ids(followFirst(groups, follow))).toEqual([2, 1, 5, 9, 6]);
+    expect(ids(followFirst(groups, follow, (x) => x.competition.id === 6))).toEqual([
+      2, 1, 6, 5, 9,
+    ]);
+    expect(ids(followFirst(groups, null))).toEqual([5, 1, 9, 2, 6]);
   });
 
   test("the reader's own among all, in the same order", () => {
@@ -172,88 +176,33 @@ describe("Partidos: «Todos · Mis favoritos» (AP-P04)", () => {
     expect(defaultScope(chosen, "mine", 0)).toBe("mine");
     expect(defaultScope(null, "mine", 3)).toBe("all");
   });
-
-  test("el selector pone «Todos» primero y dice «Mis favoritos», con sus recuentos", () => {
-    setLocale("es");
-    const html = renderToStaticMarkup(
-      <ScopeSwitch
-        value="all"
-        onChange={() => {}}
-        mine={2}
-        all={23}
-        suggested={false}
-        ns="matches"
-        testId="s"
-        favorites
-      />,
-    );
-    expect(html.indexOf("Todos · 23")).toBeGreaterThan(-1);
-    expect(html.indexOf("Todos · 23")).toBeLessThan(html.indexOf("Mis favoritos · 2"));
-    expect(html).not.toContain("Tus ligas");
-    setLocale("en");
-    expect(
-      renderToStaticMarkup(
-        <ScopeSwitch
-          value="all"
-          onChange={() => {}}
-          mine={2}
-          all={23}
-          suggested={false}
-          ns="matches"
-          testId="s"
-          favorites
-        />,
-      ),
-    ).toContain("My favourites · 2");
-    setLocale("es");
-  });
 });
 
-describe("the switch: the reader's own or all, both counted", () => {
-  test("«Tus ligas · 3» and «Todos · 12» - «Sugeridas» while they chose none - the pressed one said", () => {
-    setLocale("es");
-    const html = renderToStaticMarkup(
+describe("the switch of Picks: the reader's own or all, both counted", () => {
+  const drawn = (value: "mine" | "all", mine: number, all: number, suggested = false) =>
+    renderToStaticMarkup(
       <ScopeSwitch
-        value="mine"
+        value={value}
         onChange={() => {}}
-        mine={3}
-        all={12}
-        suggested={false}
-        ns="matches"
+        mine={mine}
+        all={all}
+        suggested={suggested}
         testId="s"
       />,
     );
+
+  test("«Tus ligas · 3» and «Todas · 12» - «Sugeridas» while they chose none - the pressed one said", () => {
+    setLocale("es");
+    const html = drawn("mine", 3, 12);
     expect(html).toContain("Tus ligas · 3");
-    expect(html).toContain("Todos · 12");
+    expect(html).toContain("Todas · 12");
     expect(html).toMatch(/aria-pressed="true"[^>]*data-testid="s-mine"/);
     expect(html).toMatch(/aria-pressed="false"[^>]*data-testid="s-all"/);
-    const picks = renderToStaticMarkup(
-      <ScopeSwitch
-        value="all"
-        onChange={() => {}}
-        mine={0}
-        all={5}
-        suggested
-        ns="picks"
-        testId="p"
-      />,
-    );
-    expect(picks).toContain("Sugeridas · 0");
-    expect(picks).toContain("Todas · 5");
+    const none = drawn("all", 0, 5, true);
+    expect(none).toContain("Sugeridas · 0");
+    expect(none).toContain("Todas · 5");
     setLocale("en");
-    expect(
-      renderToStaticMarkup(
-        <ScopeSwitch
-          value="mine"
-          onChange={() => {}}
-          mine={2}
-          all={9}
-          suggested={false}
-          ns="matches"
-          testId="s"
-        />,
-      ),
-    ).toContain("Your leagues · 2");
+    expect(drawn("mine", 2, 9)).toContain("Your leagues · 2");
     setLocale("es");
   });
 });
