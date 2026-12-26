@@ -68,7 +68,7 @@ export function DistributionRow({ players, testId }: { players: DistPlayer[]; te
       <p className="text-small text-subtle-foreground">
         {players
           .map((p) => {
-            const place = figurePlace(p.figure);
+            const place = figurePlace(p.figure, true);
             return place === null ? null : players.length > 1 ? `${p.name}: ${place}` : place;
           })
           .filter((x) => x !== null)

@@ -17,7 +17,6 @@ import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { PICK_GRID_HOST, ShadowBadge } from "@/product/shared/Bits";
 import { Carousel } from "@/product/shared/Carousel";
-import { PickCard } from "@/product/shared/PickCard";
 import type { PickCard as PickCardData, StartedPick } from "@/lib/api/v1/types_product";
 import { ErrorState, SkeletonBlock, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
@@ -208,21 +207,9 @@ function Upcoming({ ctx, band = false }: { ctx: MatchCtx; band?: boolean }) {
       load={load}
       focused={focused}
       band={band}
-      renderPick={(p, rank, shadow, isFocused, below) =>
-        band ? (
-          <MatchPickSlide pick={p} autoOpenWhy={isFocused} below={below} />
-        ) : (
-          <PickCard
-            pick={p}
-            rank={rank}
-            shadow={shadow}
-            autoOpenWhy={isFocused}
-            hideMatch
-            onMatch
-            className="h-full"
-          />
-        )
-      }
+      renderPick={(p, _rank, _shadow, isFocused, below) => (
+        <MatchPickSlide pick={p} autoOpenWhy={isFocused} below={below} />
+      )}
     />
   );
 }

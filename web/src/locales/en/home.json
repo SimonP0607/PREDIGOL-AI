@@ -164,10 +164,9 @@
   "idleTeams_other": "{teams} have no matches in the leagues we follow. They will appear here when they do.",
   "dayHighlights": {
     "title": "Worth a look today",
-    "label": "Analysis of the day · not a pick",
+    "label": "To read, not picks: we choose them by what the teams play for and by your favourites.",
     "yours": "Yours",
-    "forecast": "PrediGol's forecast",
-    "how": "We choose by what the teams play for and by your favourites, never by the price. It is something to read, not a recommendation."
+    "forecast": "PrediGol's forecast"
   },
   "forecastNote": "The forecast says what is likeliest; it is not a recommendation. What we recommend are the picks.",
   "upcoming": {

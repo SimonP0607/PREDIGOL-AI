@@ -1,9 +1,9 @@
 /// <reference types="bun" />
-/** The history of the reader's parlays (UX-148, sheet L05): filters, days, and how the legs stand. */
+/** How the reader's parlays stand (UX-148, sheet L05): which are over, their days and their selections counted. */
 import { describe, expect, test } from "bun:test";
 import { setTimeZone } from "@/lib/time";
 import type { UserParlay, UserParlayLeg } from "@/lib/api/v1/types_records";
-import { filterParlays, isSettled, legTally, parlaysByDay } from "./parlayHistory";
+import { isSettled, legTally, parlaysByDay } from "./parlayHistory";
 
 setTimeZone("America/Bogota");
 
@@ -32,10 +32,8 @@ const list = [
 ];
 
 describe("the parlays' history", () => {
-  test("pending and settled split by the parlay's own state", () => {
-    expect(filterParlays(list, "pending").map((p) => p.id)).toEqual([3]);
-    expect(filterParlays(list, "settled").map((p) => p.id)).toEqual([2, 1]);
-    expect(filterParlays(list, "all")).toHaveLength(3);
+  test("which are over goes by the parlay's own state", () => {
+    expect(list.filter(isSettled).map((p) => p.id)).toEqual([2, 1]);
     expect(isSettled({ status: "PARTIAL_VOID" })).toBe(true);
     expect(isSettled({ status: "READY" })).toBe(false);
   });

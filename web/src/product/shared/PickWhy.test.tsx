@@ -17,10 +17,10 @@ describe("the line of why", () => {
   test("PrediGol's probability beside the market's, from the pick's own numbers (strings or numbers)", () => {
     const html = plain(renderToStaticMarkup(<PickWhyLine model="0.523" market={0.452} />));
     expect(html).toContain('data-testid="pick-why-line"');
-    expect(html).toContain("PrediGol le da 52 % y el mercado, 45 %.");
+    expect(html).toContain("PrediGol le da un 52 %; las casas, un 45 %.");
     setLocale("en");
     expect(plain(renderToStaticMarkup(<PickWhyLine model={0.523} market={0.452} />))).toContain(
-      "PrediGol gives it 52%; the market, 45%.",
+      "PrediGol gives it 52%; the bookmakers, 45%.",
     );
   });
 
@@ -53,7 +53,7 @@ describe("the risk chips", () => {
     expect(html.match(/<li /g)?.length).toBe(MAX_RISK_CHIPS);
     expect(html).toContain('title="Alineaciones sin confirmar"');
     expect(html).not.toContain("Un tercero");
-    expect(html).toContain('aria-label="Riesgos que vio la revisión de contexto"');
+    expect(html).toContain('aria-label="Lo que pesa en contra"');
   });
 
   test("none without risks - or with only blanks: never a chip that says nothing", () => {

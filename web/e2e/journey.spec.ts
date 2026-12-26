@@ -260,15 +260,17 @@ async function dayWithoutPicksOrPicks(page: Page, scope: Locator): Promise<strin
   } else if (reason.reason === "no_matches") {
     await expect(empty.getByTestId("no-pick-title")).toHaveText(t.records.noPick.noMatches);
   } else {
-    await expect(empty.getByTestId("no-pick-title")).toHaveText(t.records.noPick.honest);
+    await expect(empty.getByTestId("no-pick-title")).toHaveText(
+      t.records.daily.reason.no_qualified_picks,
+    );
     const known = reason.reason
       ? (t.records.noPick.reason as Record<string, string>)[reason.reason]
       : undefined;
     if (known) await expect(empty.getByTestId("no-pick-reason")).toContainText(known);
   }
-  // the sentence of an empty day is the owner's (UX-213): the one place that says «valor», and only to deny it
-  const said = (await empty.innerText()).replace(t.records.noPick.honest, "");
-  expect(said, "a day without picks promises no «valor»").not.toMatch(/\bvalor\b/i);
+  expect(await empty.innerText(), "a day without picks promises no «valor»").not.toMatch(
+    /\bvalor\b/i,
+  );
   return `no pick (${reason.state}, ${reason.reason ?? "-"})`;
 }
 
@@ -556,19 +558,20 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
       );
       const row = mine.first();
       await expect(row).toBeVisible();
-      await expect(row.getByTestId("origin-mine")).toHaveText(t.records.labels.mine);
-      await expect(row.getByTestId("result-badge")).toHaveAttribute("data-status", "PENDING");
-      await expect(page.getByTestId("my-parlay").filter({ hasText: parlayName })).toBeVisible();
-      // the summary, as the API counts it (the page opens on 7 days)
-      const history = await getJson<{ data: { groups: Record<string, { total: number }> } }>(
-        page.request,
-        "/api/v1/me/history?period=7d",
-      );
-      const fmt = new Intl.NumberFormat("es-ES");
-      for (const group of ["predigol_picks", "my_picks", "predigol_parlays", "my_parlays"])
-        await expect(page.getByTestId(`history-${group}-total`)).toHaveText(
-          fmt.format(history.body.data.groups[group]?.total ?? 0),
-        );
+      await expect(row).toHaveAttribute("data-status", "PENDING");
+      // both are among the ones still to play, which open the page (UX-512)
+      await expect(page.getByTestId("open-picks").locator(row)).toHaveCount(1);
+      await expect(
+        page.getByTestId("open-parlays").getByTestId("my-parlay").filter({ hasText: parlayName }),
+      ).toBeVisible();
+      // how he does, as the API counts it (the page opens on 30 days); a kind with nothing over is not drawn at zero
+      const history = await getJson<{
+        data: { groups: Record<string, { total: number; pending: number }> };
+      }>(page.request, "/api/v1/me/history?period=30d");
+      for (const group of ["my_parlays", "my_picks"]) {
+        const g = history.body.data.groups[group]!;
+        await expect(page.getByTestId(`history-${group}`)).toHaveCount(g.total > g.pending ? 1 : 0);
+      }
       // taking it out asks first: cancel keeps it, confirm removes it
       await row.getByTestId("saved-pick-remove").click();
       await expect(page.getByTestId("confirm-remove-pick")).toBeVisible();

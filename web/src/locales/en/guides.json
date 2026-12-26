@@ -43,7 +43,7 @@
     },
     "myPicks": {
       "title": "My picks",
-      "body": "What you save is settled by the official result alone, and you see how you are doing."
+      "body": "What you save: what is still to play, how you are doing and what is over."
     },
     "more": {
       "title": "More",
@@ -123,11 +123,11 @@
   "picks": {
     "list": {
       "title": "Only what is recommended",
-      "body": "A pick appears only when we measure an edge over the market price. If none qualifies, there are no picks today."
+      "body": "A pick comes out only when it pays more than it is worth, according to PrediGol. If none does, there are no picks that day."
     },
     "filters": {
       "title": "Filters",
-      "body": "Filter by competition or by those already started today. On each pick you can save it or add it to your parlay."
+      "body": "Choose a league, a market, odds or when they start. Tap odds to add them to your parlay."
     }
   },
   "parlays": {
@@ -156,16 +156,16 @@
   },
   "my_picks": {
     "results": {
-      "title": "Your results",
-      "body": "Today, 7 and 30 days, in units: PrediGol does not handle money. Only picks with odds count."
+      "title": "How you are doing",
+      "body": "How many you won in 7 days, in 30 or in all. PrediGol handles no money: we count in units."
     },
     "saved": {
-      "title": "Saved picks",
-      "body": "They settle by themselves with the official result. On each one you can note the odds you took."
+      "title": "Still to play",
+      "body": "Your picks and parlays that have not ended yet, with the score while they are played."
     },
     "parlays": {
-      "title": "Your parlays",
-      "body": "The parlays you build stay here; they settle the same way, with the official result."
+      "title": "Finished",
+      "body": "How each one ended. Tap a parlay to see its selections."
     }
   },
   "profile": {

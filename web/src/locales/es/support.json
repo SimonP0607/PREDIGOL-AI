@@ -13,7 +13,7 @@
       "account": "Cuenta y acceso",
       "membership": "Membresía y pagos",
       "picks": "Picks y parlays",
-      "settlement": "Mis picks y liquidación",
+      "settlement": "Mis picks y resultados",
       "notices": "Notificaciones e instalación",
       "privacy": "Privacidad y datos",
       "responsible": "Juego responsable"
@@ -168,8 +168,8 @@
       "a": "Una combinada une varias selecciones en una sola apuesta: la cuota se multiplica, pero basta que una falle para perderla, así que el riesgo crece con cada selección. Al armarla, PrediGol te muestra la cuota combinada, su riesgo y si dos selecciones dependen entre sí."
     },
     "when_settled": {
-      "q": "¿Cuándo se liquida un pick?",
-      "a": "Cuando el partido termina y el resultado queda confirmado, normalmente minutos después del final. Si más tarde se corrige un resultado, PrediGol vuelve a liquidar los picks de ese partido y verás el cambio en Mis picks."
+      "q": "¿Cuándo sé si un pick ganó?",
+      "a": "Cuando el partido termina y el resultado queda confirmado, normalmente pocos minutos después del final. Si más tarde se corrige un marcador, corregimos también tu pick, y en Mis picks queda lo que decía antes."
     },
     "void_half": {
       "q": "¿Qué significan devuelto, anulado o medio ganado?",
@@ -515,8 +515,8 @@
       },
       "picks": {
         "title": "Picks",
-        "what": "Una selección con valor frente al precio del mercado, a la mejor cuota disponible ahora. Solo se muestran las que PrediGol recomienda; si ninguna cumple todas sus reglas, ese día no hay picks y no se rellena con otras.",
-        "read": "Cada pick trae su partido, su mercado y su cuota, y «¿Por qué este pick?» resume la conclusión, el contexto, el mercado y los riesgos. Los filtros ordenan por competición, mercado, cuota y hora de inicio. Toca una cuota para agregarla a tu parlay.",
+        "what": "Lo que PrediGol recomienda: selecciones cuya cuota paga más de lo que vale, según nuestro pronóstico. Si ninguna cumple todo lo que pedimos, ese día no hay picks.",
+        "read": "En cada pick ves el partido, qué elegir, la cuota y quién la paga, y cuánto le da PrediGol frente a las casas. «¿Por qué este pick?» cuenta por qué tiene valor, los datos del partido y qué puede salir mal. Toca la cuota para agregarla a tu parlay.",
         "example": "PrediGol da un 55 % a que gane el local, así que esa opción «vale» una cuota de 1,82 (1 ÷ 0,55). Con una cuota de 2,00 paga más de lo que vale y hay valor; con 1,70 no lo hay, aunque el local sea favorito. Para ser pick, además, tiene que pasar el resto de las reglas."
       },
       "parlays": {
@@ -533,13 +533,13 @@
       },
       "myPicks": {
         "title": "Mis picks",
-        "what": "Lo que guardas: tus picks, tus selecciones y tus parlays. Se liquidan solos con el resultado oficial, y tus cifras salen de ahí.",
-        "read": "Cada uno empieza pendiente y, al terminar el partido, pasa a ganado, perdido, devuelto, medio ganado, medio perdido o anulado. Tus cifras cuentan solo los que tienen cuota.",
-        "example": "Un pick guardado a 2,10 que acierta se liquida «Ganado» y suma 1,10 unidades; si el partido termina justo en la línea, queda «Devuelto» y la unidad vuelve entera."
+        "what": "Todo lo que guardas: primero lo que falta por jugar, con su marcador; después cómo vas y, al final, lo que ya terminó.",
+        "read": "Al terminar el partido, cada pick pasa solo a ganado, perdido, devuelto, medio ganado, medio perdido o anulado. Tus cifras cuentan solo los que tienen cuota.",
+        "example": "Un pick guardado a 2,10 que acierta queda «Ganado» y suma 1,10 unidades; si el partido termina justo en la línea, queda «Devuelto» y la unidad vuelve entera."
       },
       "favorites": {
         "title": "Favoritos",
-        "what": "Las ligas y los equipos que sigues. Los eliges al entrar o en Perfil, en «Tu fútbol», y también con la estrella de la cabecera de un partido.",
+        "what": "Las ligas, los equipos y los jugadores que sigues. Los eliges al entrar o en Perfil, en «Tu fútbol», y también con «Seguir», en la página de cada uno.",
         "read": "Inicio muestra primero sus partidos y dice por qué cada uno está ahí. Mientras no elijas, ves las ligas sugeridas para Colombia.",
         "example": "Si sigues a un equipo, sus partidos salen primero en Inicio. Seguir a un equipo nunca cambia un pick, una probabilidad ni una cuota."
       },
@@ -568,10 +568,10 @@
         "example": "Un pick «Recomendado» a 2,10 que acierta queda «Ganado» y suma 1,10 unidades; uno que cae justo en la línea queda «Devuelto»; uno cuyo partido se cancela queda «Anulado» y no suma ni resta."
       },
       "stats": {
-        "title": "Estadísticas avanzadas",
-        "what": "El perfil de cada equipo y jugador y la previa de cada partido se calculan cada noche con los partidos terminados de la temporada: nada se inventa ni lo escribe una IA.",
-        "read": "Percentil: el puesto frente a la liga (el 90 es mejor que nueve de cada diez). Pulso de goles: cuándo marca y recibe un equipo, minuto a minuto, contra la media de la liga (100); la banda es su margen de error. Tendencias: «7/10» con su intervalo de Wilson. En «Mercados», tres marcas: la probabilidad del modelo (solo en mercados validados), la implícita de las casas sin su margen y el histórico de los dos equipos. Una métrica con menos del 80 % de datos en la liga no se publica.",
-        "example": "«Más de 2,5 goles: 7/10 (40–89 %)» quiere decir que pasó en 7 de los 10 últimos partidos, y que con tan pocos partidos lo esperable está entre el 40 y el 89 %."
+        "title": "Estadísticas de equipos y jugadores",
+        "what": "Cómo juega cada equipo y cada jugador, comparado con su liga o con los de su puesto. Las calculamos cada noche con los partidos terminados de la temporada.",
+        "read": "«Mejor que el 90 % de su liga» quiere decir que solo uno de cada diez lo hace mejor. «7 de 10» es en cuántos de sus últimos partidos pasó algo; la parte clara de la barra, hasta dónde podría cambiar con más partidos. Si hay pocos partidos, te lo decimos.",
+        "example": "Si «Más de 2,5 goles» se dio en 7 de los últimos 10 partidos de un equipo y en su liga se da en 5 de cada 10, en sus partidos caen más goles de lo normal."
       }
     }
   },

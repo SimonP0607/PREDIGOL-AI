@@ -27,6 +27,7 @@ import {
   NATION_SHORTCUTS,
   NATIONS_SHOWN,
   countsCountries,
+  firstLeagues,
   nationOf,
 } from "./TeamsPage";
 import { REGIONS } from "@/product/competitions/region";
@@ -249,9 +250,10 @@ describe("Equipos · selecciones con escudo y título de la lista por región (U
     expect(nationOf([team(2, "Brazil FC", "Brazil")], "Brazil")).toBeNull();
   });
 
-  test("cada atajo es un país conocido y el título de la lista nombra región y país", () => {
+  test("cada atajo es un país conocido y el título de la lista dice que va por región", () => {
     expect(NATION_SHORTCUTS.length).toBe(8);
-    expect(t("profiles.teams.competitions")).toMatch(/región y país|region and country/i);
+    setLocale("es");
+    expect(t("profiles.teams.competitions")).toBe("Todas las ligas, por región");
   });
 });
 
@@ -279,6 +281,46 @@ describe("Equipos · portada según la lámina E01 (UX-280)", () => {
     setLocale("en");
     expect(t("profiles.teams.leaguesCount", { count: 24 })).toBe("24 leagues");
     setLocale("es");
+  });
+});
+
+describe("Equipos · las ligas a la vista (UX-511)", () => {
+  const c = (
+    id: number,
+    provider_league_id: number,
+    country: string,
+    type = "league",
+    is_tracked = true,
+  ) =>
+    ({
+      id,
+      provider_league_id,
+      name: `C${id}`,
+      country,
+      type,
+      is_tracked,
+      tier: 1,
+    }) as CompetitionSummary;
+  // the owner's first list has the Premier League (39) and the Primera A (239); not the J1 League (98)
+  const list = [
+    c(1, 98, "Japan"),
+    c(2, 39, "England"),
+    c(3, 239, "Colombia"),
+    c(4, 241, "Colombia", "cup"),
+    c(5, 140, "Spain", "league", false),
+  ];
+
+  test("las que sigue el lector, en su orden, y después las principales; ninguna dos veces", () => {
+    expect(firstLeagues(list, []).map((x) => x.id)).toEqual([3, 2]);
+    expect(firstLeagues(list, [1, 2]).map((x) => x.id)).toEqual([1, 2, 3]);
+  });
+
+  test("ni copas ni ligas que PrediGol no sigue: los equipos de una copa son los de sus ligas", () => {
+    expect(firstLeagues(list, [4, 5]).map((x) => x.id)).toEqual([3, 2]);
+    const colombia = byCountry(list).find((g) => g.country === "Colombia");
+    expect(colombia?.competitions.map((x) => x.id)).toEqual([3]);
+    // un país que solo trae su copa la conserva
+    expect(byCountry([list[3]!])[0]?.competitions.map((x) => x.id)).toEqual([4]);
   });
 });
 

@@ -83,6 +83,16 @@ export async function todaysTeam(
   return { fixture: match?.fixture_id ?? 0, id: match?.home.id ?? 0, name: match?.home.name ?? "" };
 }
 
+/** Keeps «Local» of the given match in the signed-in account's Mis picks: a page with nothing kept has no guide (UX-512). */
+export async function keepAPick(api: APIRequestContext, fixture: number): Promise<void> {
+  const saved = await sendJson(api, "POST", "/api/v1/me/picks", {
+    fixture_id: fixture,
+    market_key: "1X2",
+    selection: "Home",
+  });
+  expect(saved.status, "the pick is saved").toBe(201);
+}
+
 /** The given guides recorded as completed (version 1) for the signed-in account: those a test is not about. */
 export async function guidesDone(
   request: APIRequestContext,

@@ -3,7 +3,7 @@
   "source": "Fuente: {source} · {when}",
   "anomaly": {
     "tag": "Dato por revisar",
-    "hint": "El modelo se aleja 20 puntos o más del mercado: suele ser un dato malo, no una oportunidad. Por eso no mostramos ventaja."
+    "hint": "PrediGol y las casas están muy lejos (20 puntos o más): suele ser un dato malo, no una oportunidad. Por eso no decimos cuánto valor tiene."
   },
   "news": {
     "title": "Noticias del partido",

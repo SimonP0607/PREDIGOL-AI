@@ -38,6 +38,7 @@ const PAGES = [
   /^\/odds$/,
   /^\/my-picks$/,
   /^\/profile$/,
+  /^\/teams$/,
 ];
 
 describe("the cards", () => {

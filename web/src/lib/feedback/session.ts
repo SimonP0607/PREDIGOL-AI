@@ -15,7 +15,7 @@ const OFFERED = "predigol.feedback.offered";
 /** How long after a useful moment the survey may come up: the reader has read what they opened, never mid-sentence. */
 export const OFFER_AFTER_MS = 12_000;
 
-const memory = { trouble: false, offered: false };
+const memory = { trouble: false, offered: false, leaving: false };
 
 function read(key: string): boolean {
   try {
@@ -33,8 +33,21 @@ function write(key: string): void {
   }
 }
 
+/**
+ * The page is leaving - a reload, a link that loads another page - and the browser drops what it was still asking for: that is not
+ * the API out of reach. It used to count as a failure, and a reader who pulled to refresh was not asked for the rest of the visit.
+ */
+export function setLeaving(leaving: boolean): void {
+  memory.leaving = leaving;
+}
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => setLeaving(true));
+  window.addEventListener("pageshow", () => setLeaving(false)); // back from the browser's cache: the same page goes on
+}
+
 /** Something failed in front of the reader (or under them): no survey for the rest of this visit. */
 export function markTrouble(): void {
+  if (memory.leaving) return;
   memory.trouble = true;
   write(TROUBLE);
 }
@@ -60,6 +73,7 @@ export function wasOffered(): boolean {
 export function resetFeedbackSession(): void {
   memory.trouble = false;
   memory.offered = false;
+  memory.leaving = false;
   try {
     if (typeof window !== "undefined") {
       window.sessionStorage.removeItem(TROUBLE);

@@ -1,8 +1,7 @@
 /**
- * A day without picks, told honestly (plan UX, A9; section 24): «Hoy ningún partido cumplió las condiciones para publicar
- * un pick. Preferimos no publicar a publicar por publicar», and under it the reason - the furthest stage the day's
- * selections reached in the published set's own funnel and its commonest reason (GET /today's no_pick, qualified only).
- * While the day's set does not exist yet: «Todavía estamos revisando los partidos de hoy», with no hour promised.
+ * A day without picks, told honestly (plan UX, A9; section 24; UX-510 in plain words): «Hoy no hay picks» and why - the furthest stage
+ * the day's selections reached in the published set's own funnel and its commonest reason (GET /today's no_pick, qualified only).
+ * While the day's set does not exist yet: «Estamos revisando los partidos de hoy», with no hour promised.
  *
  * Never filled with evaluation picks, never «valor»: a reason this page has no sentence for is left out, not shown raw.
  */
@@ -29,7 +28,7 @@ export function noPickLoad<T>(
 }
 
 export type NoPickView =
-  /** The day has picks after all (the set was chosen since the board was read): the list's own empty state. */
+  /** Why it is empty is not known: said without a reason. */
   | { kind: "generic" }
   | { kind: "reviewing" }
   | { kind: "no_matches" }
@@ -46,8 +45,9 @@ export function reasonText(n: Pick<NoPick, "stage" | "reason">): string | null {
 }
 
 export function noPickView(n: NoPick | null): NoPickView {
-  if (n === null || n.state === "picks") return { kind: "generic" };
-  if (n.state === "reviewing") return { kind: "reviewing" };
+  if (n === null) return { kind: "generic" };
+  // «picks» while the board has none: they were chosen since it was read and the next reading brings them (as on Inicio, UX-506)
+  if (n.state === "reviewing" || n.state === "picks") return { kind: "reviewing" };
   if (n.reason === "no_matches") return { kind: "no_matches" };
   return { kind: "none", why: reasonText(n) };
 }

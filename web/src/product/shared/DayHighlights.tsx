@@ -1,7 +1,7 @@
 /**
- * AP-K04: «Lo más interesante de hoy · Análisis del día · no es un pick». Two or three matches of the day with what each side
- * plays for and PrediGol's forecast with its seal. No unit, no price, no Mi parlay button: it is something to read, said so in
- * its label (see ./dayHighlightsModel.ts for how the matches are chosen). It shows only on a day without picks, with FBI_DAY_HIGHLIGHTS on.
+ * AP-K04: «Lo más interesante de hoy». Two or three matches of the day with what each side
+ * plays for and PrediGol's forecast with its seal. No unit, no price, no Mi parlay button: it is something to read, said so - and how
+ * the matches are chosen (./dayHighlightsModel.ts) - in one sentence under its title (UX-510). It shows only on a day without picks, with FBI_DAY_HIGHLIGHTS on.
  */
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -107,9 +107,6 @@ export function DayHighlightsView({
           })}
         </ul>
       </Card>
-      <p className="mt-2 text-caption text-subtle-foreground" data-testid="day-highlights-how">
-        {t("home.dayHighlights.how")}
-      </p>
     </section>
   );
 }

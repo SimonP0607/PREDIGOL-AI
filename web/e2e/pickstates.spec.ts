@@ -177,15 +177,16 @@ async function fixtures(admin: APIRequestContext): Promise<Record<Name, number>>
   return out;
 }
 
-/** Lámina K01: «Todas las selecciones» is a compact table; a row opens in place to its whole card. Opens it, returns the card. */
+/** Lámina K01: «Más picks con valor» is a compact table; a row opens in place to what it does not say. Opens it, returns that. */
 async function listed(page: Page, name: Name): Promise<Locator> {
   const list = page.getByTestId("picks-list");
   const row = list.getByTestId("selections-row").filter({ hasText: HOME_OF[name] });
-  if ((await row.count()) > 0) {
-    const toggle = row.first().getByTestId("selections-toggle");
-    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
-  }
-  return list.getByTestId("pick-card").filter({ hasText: HOME_OF[name] });
+  if ((await row.count()) === 0) return row.getByTestId("pick-card"); // not listed: none
+  const toggle = row.first().getByTestId("selections-toggle");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  return list
+    .locator(`#selection-${await row.first().getAttribute("data-pick")}`)
+    .getByTestId("pick-card");
 }
 
 async function expectState(
@@ -220,12 +221,16 @@ async function layersInOrder(sheet: Locator): Promise<void> {
     .evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
   expect(ids).toEqual([
     "why-layer-conclusion",
-    "why-layer-context",
     "why-layer-market",
+    "why-layer-context",
     "why-layer-risks",
     "why-layer-how",
   ]);
-  for (const layer of ["context", "market", "risks", "how"])
+  await expect(sheet.getByTestId("why-layer-market"), "why it has value: in view").toHaveAttribute(
+    "open",
+    "",
+  );
+  for (const layer of ["context", "risks", "how"])
     await expect(sheet.getByTestId(`why-layer-${layer}`), `${layer}: folded`).not.toHaveAttribute(
       "open",
       "",
@@ -257,18 +262,9 @@ test("Picks lists only what a reader may be recommended, the state in words, and
       "approved",
       t.picks.status.RECOMMENDED,
     );
-    await expectState(
-      await listed(page, "D"),
-      "RECOMMENDED",
-      "not_reviewed",
-      t.picks.status.RECOMMENDED,
-    );
-    await expect(
-      (await listed(page, "D")).getByTestId("pick-status-pending"),
-      "a recommendation the review has not looked at says so",
-    ).toHaveText(t.picks.status.contextPending);
     await expect((await listed(page, "A")).getByTestId("pick-status-pending")).toHaveCount(0);
-    for (const name of ["B", "C", "E", "S"] as const)
+    // D is a pick of the day: it is on its card, over the list, and not said again in it (UX-510)
+    for (const name of ["B", "C", "D", "E", "S"] as const)
       await expect(await listed(page, name)).toHaveCount(0);
     await expect(
       page
@@ -285,6 +281,13 @@ test("Picks lists only what a reader may be recommended, the state in words, and
     await expect(page.getByTestId("daily-item").filter({ hasText: HOME_OF.A })).toHaveCount(0);
     const dayD = page.getByTestId("daily-item").filter({ hasText: HOME_OF.D });
     await expectState(dayD, "RECOMMENDED", "value", t.picks.status.RECOMMENDED);
+    await dayD.getByTestId("pick-why-open").click();
+    await expect(
+      page.getByTestId("why-sheet").getByTestId("why-status-pending"),
+      "a recommendation the review has not looked at says so",
+    ).toHaveText(t.picks.status.contextPending);
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("why-sheet")).toHaveCount(0);
     await accessible(page, "Picks with its states");
     await assertClean(page, w);
   } finally {
@@ -293,7 +296,7 @@ test("Picks lists only what a reader may be recommended, the state in words, and
   }
 });
 
-test("«¿Por qué este pick?» at a desk: from the side, five layers, the conclusion open, the notice last, by keyboard too", async ({
+test("«¿Por qué este pick?» at a desk: from the side, five layers, the sentence and the value in view, the notice last, by keyboard too", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -329,13 +332,19 @@ test("«¿Por qué este pick?» at a desk: from the side, five layers, the concl
     ).toHaveCount(0);
     await layersInOrder(sheet);
     expect(plain(await sheet.getByTestId("why-layer-conclusion").innerText())).toContain(
-      `PrediGol espera «Gana ${HOME_OF.A}»: le da un 50 % de probabilidad; el mercado, sin su margen, un 43 %.`,
+      `PrediGol le da un 50 % a «Gana ${HOME_OF.A}»; las casas, un 43 %.`,
     );
-    await sheet.getByTestId("why-layer-market").locator("summary").click();
     const market = sheet.getByTestId("why-market");
     await expect(market).toBeVisible();
-    await expect(market).toContainText("Mejor cuota ahora: 2,30");
+    await expect(market).toContainText("Para PrediGol su cuota debería ser 2,00.");
+    await expect(market).toContainText("La mejor cuota de ahora es 2,30");
     await expect(market).toContainText(t.picks.why.market.valueNow);
+    await expect(sheet.getByTestId("why-ev")).toBeVisible();
+    // the pick's own page and «Explícame» are at its end (UX-510)
+    await expect(sheet.getByTestId("pick-detail-link")).toHaveAttribute(
+      "href",
+      `/picks/${must(api, "A").pick_id}`,
+    );
     await sheet.getByTestId("why-layer-how").locator("summary").click();
     await expect(sheet.getByTestId("why-how-steps").locator("li")).toHaveCount(5);
     await expect(sheet.getByTestId("why-how")).toHaveText(t.picks.why.how.listPick);
@@ -506,9 +515,11 @@ test("a match never shows a reader a pick that is not green; the owner's preview
     const ownerText = (await op.locator("html").getAttribute("lang"))?.startsWith("en")
       ? L.en
       : L.es;
-    const s = await listed(op, "S");
+    // it is the day's evaluation pick: up there, and not again in the list below (UX-510: each pick once)
+    await expect(await listed(op, "S")).toHaveCount(0);
+    const s = op.getByTestId("daily-item").filter({ hasText: HOME_OF.S });
     await expectState(s, "EVALUATION", "evaluation", ownerText.picks.status.EVALUATION);
-    await s.getByTestId("why-pick").click();
+    await s.getByTestId("pick-why-open").click();
     const ownerSheet = op.getByTestId("why-sheet");
     await expect(ownerSheet.getByTestId("why-status")).toHaveAttribute("data-status", "EVALUATION");
     await ownerSheet.getByTestId("why-layer-how").locator("summary").click();

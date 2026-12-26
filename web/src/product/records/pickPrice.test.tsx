@@ -1,14 +1,14 @@
 /// <reference types="bun" />
 /**
- * The price on a pick of the day (plan AP-K05, decision D4): the price now in big with its hour, the published one small
- * beside it, «A este precio ya no hay valor» only when the expected value at the price now is not positive, an old price
- * never as the current one; and the history keeps the price of publication.
+ * The price on a pick of the day (plan AP-K05, decision D4; UX-510): the price now in big and that it is the best now, or the published
+ * one and its bookmaker; what it paid when it was chosen in a line of its own, and that it no longer pays more than it is worth only
+ * when the expected value at the price now is not positive; an old price never as the current one.
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
 import type { DailyItem, PriceNow } from "@/lib/api/v1/types_records";
-import { PickPriceColumn } from "./PickPriceColumn";
+import { PickPriceColumn, PriceStory } from "./PickPriceColumn";
 import { pickPrice } from "./pickPrice";
 import { restatesFigures, whyLines } from "./cardWhy";
 
@@ -62,49 +62,41 @@ describe("which price is in big", () => {
 });
 
 describe("the price column", () => {
-  const column = (it: DailyItem, settled = false) =>
-    renderToStaticMarkup(<PickPriceColumn item={it} settled={settled} compact={false} />);
+  const column = (it: DailyItem & { bookmaker?: string | null }, settled = false) =>
+    text(renderToStaticMarkup(<PickPriceColumn item={it} settled={settled} compact={false} />));
+  const story = (it: DailyItem) => text(renderToStaticMarkup(<PriceStory item={it} />));
 
-  test("«Cuota actual», «Publicado a 1,47 · ▼ 0,06» and its hour", () => {
-    const html = column(item("1.47", now("1.41"), "0.80"));
-    const words = text(html);
-    expect(words).toContain("1,41");
-    expect(words).toContain("Cuota actual");
-    expect(words).toContain("Publicado a 1,47");
-    expect(words).toContain("▼ 0,06");
-    expect(html).toContain('aria-label="bajó 0,06"');
-    expect(html).not.toContain('data-testid="pick-no-value"');
+  test("the price now is the best of now; what it paid when it was chosen goes apart, in words", () => {
+    const moved = item("1.47", now("1.41"), "0.80");
+    expect(column(moved)).toBe("1,41 la mejor de ahora");
+    expect(story(moved)).toBe("Cuando lo elegimos pagaba 1,47.");
+    // it did not move: there is nothing to tell
+    expect(story(item("1.47", now("1.47"), "0.80"))).toBe("");
   });
 
-  test("it says when the price now has no value, and in English too", () => {
-    expect(text(column(item("1.80", now("1.66"))))).toContain("A este precio ya no hay valor");
+  test("it says when the price now no longer pays more than it is worth, and in English too", () => {
+    expect(story(item("1.80", now("1.66")))).toBe(
+      "Cuando lo elegimos pagaba 1,80. A 1,66 ya no paga más de lo que vale.",
+    );
     setLocale("en");
-    const words = text(column(item("1.80", now("1.66"))));
-    expect(words).toContain("Current odds");
-    expect(words).toContain("Published at 1.80");
-    expect(words).toContain("At this price there is no longer value");
+    expect(column(item("1.80", now("1.66")))).toContain("the best now");
+    expect(story(item("1.80", now("1.66")))).toBe(
+      "When we chose it, it paid 1.80. At 1.66 it no longer pays more than it is worth.",
+    );
   });
 
   test("design K01: the house is named beside the price of publication, never beside the price now", () => {
-    const published = { ...item("2.05", null), bookmaker: "Casa Dos" };
-    expect(
-      text(
-        renderToStaticMarkup(<PickPriceColumn item={published} settled={false} compact={false} />),
-      ),
-    ).toContain("Cuota de referencia · Casa Dos");
-    const current = { ...item("2.05", now("2.10")), bookmaker: "Casa Dos" };
-    expect(
-      text(
-        renderToStaticMarkup(<PickPriceColumn item={current} settled={false} compact={false} />),
-      ),
-    ).not.toContain("Casa Dos");
+    expect(column({ ...item("2.05", null), bookmaker: "Casa Dos" })).toBe("2,05 en Casa Dos");
+    expect(column({ ...item("2.05", now("2.10")), bookmaker: "Casa Dos" })).not.toContain(
+      "Casa Dos",
+    );
   });
 
-  test("without a price now it is the reference price, the published one, as before", () => {
-    const words = text(column(item("1.47", null), true));
-    expect(words).toContain("1,47");
-    expect(words).toContain("Cuota de referencia");
-    expect(words).not.toContain("Publicado a");
+  test("without a price now, or with an old one, it is the price of publication and nothing else is told", () => {
+    expect(column(item("1.47", null), true)).toBe("1,47");
+    const old = item("1.47", now("1.41", "stale"));
+    expect(column(old)).toBe("1,47");
+    expect(story(old)).toBe("");
   });
 });
 

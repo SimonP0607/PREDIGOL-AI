@@ -6,7 +6,6 @@ import {
   hasStarted,
   isQuarterLine,
   normLine,
-  parlayTone,
   parseSlip,
   resultTone,
   selectionKey,
@@ -68,9 +67,6 @@ describe("selections", () => {
     expect(resultTone("HALF_WIN")).toBe("win");
     expect(resultTone("PUSH")).toBe("neutral");
     expect(resultTone("PENDING")).toBe("pending");
-    expect(parlayTone("PARTIAL_VOID")).toBe("win");
-    expect(parlayTone("ACTIVE")).toBe("live");
-    expect(parlayTone("BUILDING")).toBe("pending");
   });
 
   test("a match has started at kick-off or once it is no longer scheduled", () => {

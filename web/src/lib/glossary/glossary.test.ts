@@ -136,6 +136,13 @@ describe("«cuota justa» means the market's fair price on every reader's screen
     "match.understand.price.both":
       "value_price: fair_market = 1 / p_market (the market's fair odds), fair_model = 1 / p_model (PrediGol's, named as such)",
     "match.understand.price.market": "value_price: fair_market = 1 / p_market",
+    // Mis picks (UX-512): what the odds of the saved picks were worth when their matches began
+    ...Object.fromEntries(
+      ["small", "better", "worse", "how"].map((k) => [
+        `records.mine.summary.odds.${k}`,
+        "clv-v1: 1 / p_close, the market's fair odds at its last reading before kick-off",
+      ]),
+    ),
     "match.knowledge.market.pushed": "«la línea quedó justa»: exact, a push - not a price",
     "match.analysis.brief.quality.fair": "«Data quality: fair» (English: middling) - not a price",
   };

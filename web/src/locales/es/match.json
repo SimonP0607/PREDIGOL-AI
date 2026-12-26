@@ -163,15 +163,9 @@
   "picks": {
     "none": "No hay picks de PrediGol para este partido.",
     "noneShadow": "No hay picks shadow para este partido.",
-    "prematchBadge": "PICK PREPARTIDO",
-    "takenAt": "Tomado a las {time}",
-    "stateNow": "Estado actual",
-    "evaluations": "Última de {count} evaluaciones antes del inicio",
-    "closeOdds": "Último precio prepartido {odds}",
-    "clv": "Valor de línea {value}",
-    "seeAnalysis": "Ver el análisis completo",
+    "takenAt": "Lo elegimos a las {time}",
     "noneStarted": "Este partido no tuvo picks antes del inicio.",
-    "prematchHelp": "Lo que PrediGol decidió antes del inicio, con la cuota y la hora en que se tomó. No se recalcula durante el partido."
+    "prematchHelp": "Lo que PrediGol decidió antes del inicio, con la cuota y la hora de ese momento. No cambia durante el partido."
   },
   "prices": {
     "probLabel": "Probabilidad",
@@ -1320,23 +1314,21 @@
       "books_one": "{count} casa",
       "books_other": "{count} casas",
       "days_one": "{days} día",
-      "days_other": "{days} días",
-      "last_matches_one": "en su último partido",
-      "last_matches_other": "en sus últimos {count} partidos"
+      "days_other": "{days} días"
     },
     "rest_days": "{team} llega con {days} de descanso.",
     "rest_days_matches": "{team} llega con {days} de descanso y {matches} en los últimos 14 días.",
     "next_match": "{team} vuelve a jugar en {days}.",
     "next_match_comp": "{team} vuelve a jugar en {days} ({competition}).",
-    "form": "{team}: {sequence} {last} ({ppg} puntos por partido; {gf} goles a favor y {ga} en contra por partido).",
+    "form": "{team} {record}: {gf} goles a favor y {ga} en contra por partido.",
     "formLetters": {
       "W": "G",
       "D": "E",
       "L": "P"
     },
     "venue_record": {
-      "home": "{team} en casa: {w}G {d}E {l}P en {matches}.",
-      "away": "{team} fuera: {w}G {d}E {l}P en {matches}."
+      "home": "En casa, {team} {record}.",
+      "away": "Fuera, {team} {record}."
     },
     "xg": "{team} crea ocasiones para {xg_for} goles por partido y permite {xg_against}, en {matches} con estadísticas.",
     "xg_plain": "{team} crea ocasiones para {xg_for} goles por partido y permite {xg_against}.",
@@ -1400,7 +1392,27 @@
       "yes": "marquen los dos",
       "no": "no marquen los dos"
     },
-    "and": " y "
+    "and": " y ",
+    "record": {
+      "W": "ganó {count}",
+      "D": "empató {count}",
+      "L": "perdió {count}"
+    },
+    "recordAll": {
+      "W": "ganó",
+      "D": "empató",
+      "L": "perdió"
+    },
+    "last": {
+      "some": "{record} de sus últimos {count} partidos",
+      "all_one": "{record} su último partido",
+      "all_other": "{record} sus últimos {count} partidos"
+    },
+    "played": {
+      "some": "{record} de sus {count} partidos",
+      "all_one": "{record} su único partido",
+      "all_other": "{record} sus {count} partidos"
+    }
   },
   "postmatch": {
     "none": "PrediGol no tenía pronóstico de resultado para este partido.",
@@ -1905,7 +1917,7 @@
   "picksBand": {
     "title": "Picks de PrediGol para este partido",
     "subtitle": "Los de más valor primero. Cada uno con su cuota y su estado.",
-    "priceAt": "Cuota de referencia · {ago}"
+    "priceAt": "Cuota de {ago}"
   },
   "brief": {
     "title": "Antes del partido",

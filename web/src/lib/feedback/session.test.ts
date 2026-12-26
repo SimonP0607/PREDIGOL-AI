@@ -16,6 +16,7 @@ import {
   markTrouble,
   mayOffer,
   resetFeedbackSession,
+  setLeaving,
   wasOffered,
   type OfferFacts,
 } from "./session";
@@ -75,6 +76,15 @@ describe("the visit", () => {
     resetFeedbackSession();
     expect([wasOffered(), hadTrouble()]).toEqual([false, false]);
   });
+
+  test("what a page drops as it leaves is not a failure; what fails once back is (UX-510)", () => {
+    setLeaving(true); // a reload while something was loading: the browser drops the requests
+    markTrouble();
+    expect(hadTrouble()).toBe(false);
+    setLeaving(false); // back from the browser's cache
+    markTrouble();
+    expect(hadTrouble()).toBe(true);
+  });
 });
 
 test("frequency: 120 days of daily visits with useful moments - one survey every 30 days, none on a day with an error", () => {
@@ -118,7 +128,7 @@ describe("only the plan's useful moments bring it", () => {
     expect(uses.sort()).toEqual([
       ["product/match/PostmatchTab.tsx", "result_seen"],
       ["product/reading/ReadingBlock.tsx", "analysis_opened"],
-      ["product/records/MyPicksPage.tsx", "result_seen"],
+      ["product/records/mine/Finished.tsx", "result_seen"],
     ]);
   });
 });

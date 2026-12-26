@@ -379,6 +379,7 @@ describe("the guides of the screens", () => {
       "match/MatchPage.tsx",
       "match/ForecastBlock.tsx",
       "picks/PicksPage.tsx",
+      "picks/MorePicks.tsx",
       "parlays/Builder.tsx",
       "parlays/ParlaysPage.tsx",
       "records/ParlayRecordCard.tsx",
@@ -387,7 +388,9 @@ describe("the guides of the screens", () => {
       "odds/explorer/Navigation.tsx",
       "odds/explorer/MarketCard.tsx",
       "odds/explorer/OddsExplorer.tsx",
-      "records/MyPicksPage.tsx",
+      "records/mine/OpenRecords.tsx",
+      "records/mine/HowYouDo.tsx",
+      "records/mine/Finished.tsx",
       "../components/layout/Bars.tsx",
       "../components/layout/MoreSheet.tsx",
     ]

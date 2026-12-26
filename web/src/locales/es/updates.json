@@ -1,5 +1,17 @@
 {
   "items": {
+    "mineClear": {
+      "title": "Mis picks, más claro",
+      "body": "Arriba, lo que te falta por jugar, con el marcador en vivo. Después, cuántos has ganado en 7 días, en 30 o en total. Al final, lo que ya terminó: cada parlay en una línea y, con un toque, sus selecciones."
+    },
+    "clubsClear": {
+      "title": "Ligas, equipos y jugadores, más claros",
+      "body": "En cada liga, su tabla, sus partidos y sus líderes. En cada equipo, cuándo juega, quién falta, cómo llega y sus noticias. Toca «Seguir» en la página de una liga, un equipo o un jugador para tenerlos entre los tuyos."
+    },
+    "picksClear": {
+      "title": "Picks, más claros",
+      "body": "Cada pick dice qué elegir, la cuota y quién la paga, y cuánto le da PrediGol frente a las casas. Con un toque ves por qué tiene valor y qué puede salir mal. Si un día no hay, te decimos el motivo."
+    },
     "newsByMatch": {
       "title": "Noticias, por partido",
       "body": "Las noticias de cada partido, juntas: quién falta, qué dijo el técnico y qué cambió en el equipo. Arriba, las de tus equipos. En cada una, quién lo cuenta y qué tan segura es."

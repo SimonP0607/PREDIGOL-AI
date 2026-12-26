@@ -4,7 +4,7 @@
  * the focus; «2 de 5» and a dot for each slide say where the reader is. It never advances by itself.
  *
  * How many slides are in view follows the width of the CONTAINER, not the screen's: one under 40 rem, two from there, three
- * from 64 rem (the same steps as `PICK_GRID`). The slides are the caller's cards; the carousel adds nothing to them.
+ * from 64 rem. The slides are the caller's cards; the carousel adds nothing to them.
  *
  * The strip is `relative` (UX-278): an `overflow` box clips only the descendants it is the containing block of, so without
  * it the cards' absolutely placed parts (the probability bars, `sr-only` text) of the slides still to scroll to stuck out of

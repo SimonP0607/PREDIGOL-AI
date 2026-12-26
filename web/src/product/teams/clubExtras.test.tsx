@@ -117,12 +117,12 @@ describe("the club's page (lámina 11)", () => {
     expect(html).toContain("G. Moreno");
     expect(html).toContain("1947");
     const block = html.slice(html.indexOf('data-testid="profile-absences"'));
-    expect(block).toContain("Bajas y sancionados");
+    expect(block).toContain("Quién falta en el próximo partido");
     expect(block).toContain('href="/players/14"');
     expect(block).toContain("Sancionado");
     expect(block).toContain("Centrocampista");
     expect(block).toContain("Un medio · Diario Ejemplo · hace 20 h");
-    expect(block).toContain("revisado hace 10 h");
+    expect(block).toContain("Revisado hace 10 h.");
     expect(html).toContain("Ligas ganadas");
     expect(html).toContain("desde 2018");
     expect(html).toContain("2025, 2022");
@@ -133,18 +133,16 @@ describe("the club's page (lámina 11)", () => {
       report_checked_at: hoursAgo(10),
       unavailable: { items: [], missing_reason: "sin_resultados" },
     };
-    expect(await page(answer({ availability: report }))).toContain(
-      "Nadie figura en el parte de bajas para el próximo partido.",
-    );
+    expect(await page(answer({ availability: report }))).toContain("Por ahora no falta nadie.");
     const without = await page(answer({ availability: missing("sin_cobertura") }));
-    expect(without).not.toContain("Bajas y sancionados");
+    expect(without).not.toContain("Quién falta en el próximo partido");
   });
 
   test("while C-09 answers, its facts keep their place", async () => {
     const html = await page(null);
     expect(html).toContain("Entrenador");
     expect(html).toContain("Fundación");
-    expect(html).not.toContain("Bajas y sancionados");
+    expect(html).not.toContain("Quién falta en el próximo partido");
   });
 });
 

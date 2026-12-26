@@ -245,17 +245,17 @@ function Places({ table }: { table: SeasonTable }) {
   );
 }
 
-function Notes({ data, table }: { data: SeasonTables; table: SeasonTable }) {
+function Notes({ table }: { table: SeasonTable }) {
   const notes: string[] = [];
   notes.push(
     table.complete
       ? t("competitions.tables.complete")
-      : t("competitions.tables.pending", { n: table.pending_matches }),
+      : t("competitions.tables.pending", { count: table.pending_matches }),
   );
   if (table.kind === "average") notes.push(t("competitions.tables.averageNote"));
   if (table.unverified_decisions > 0)
-    notes.push(t("competitions.tables.unverified", { n: table.unverified_decisions }));
-  notes.push(t("competitions.tables.source", { version: data.rules_version }));
+    notes.push(t("competitions.tables.unverified", { count: table.unverified_decisions }));
+  notes.push(t("competitions.tables.source"));
   return (
     <ul className="space-y-1 text-caption text-muted-foreground" data-testid="season-table-notes">
       {notes.map((n) => (
@@ -320,7 +320,7 @@ export function SeasonTablesBlock({
       ) : (
         <Rows table={chosen.table} highlight={highlight} />
       )}
-      <Notes data={data} table={chosen.table} />
+      <Notes table={chosen.table} />
       {typeof children === "function" ? children(chosen.table, chosen.places) : children}
     </section>
   );

@@ -67,13 +67,13 @@
     },
     "edge": {
       "name": "Ventaja",
-      "short": "Cuántos puntos porcentuales separan la probabilidad de PrediGol de la del mercado sin margen.",
-      "long": "Una ventaja de +4 pp significa que PrediGol ve la opción 4 puntos más probable que las casas. Necesita las dos probabilidades y, por sí sola, no dice si la cuota paga lo suficiente: eso lo dice el valor esperado."
+      "short": "Cuántos puntos más le da PrediGol a una opción que las casas.",
+      "long": "«9 puntos más que las casas» quiere decir, por ejemplo, que PrediGol le da un 56 % y las casas, un 47 %. Por sí solos no dicen si la cuota paga lo suficiente: eso lo dice el valor esperado."
     },
     "pick": {
       "name": "Pick",
-      "short": "La selección que PrediGol recomienda: la que tiene valor y pasa todas sus reglas a un precio que se puede tomar.",
-      "long": "No basta con que algo sea probable: el modelo tiene que haber superado al mercado sin margen en su propio histórico, la cuota tiene que ofrecerse en varias casas y dejar valor esperado positivo. Si ninguna selección lo cumple, ese día no hay pick: PrediGol nunca rellena."
+      "short": "Lo que PrediGol recomienda en un partido: una selección cuya cuota paga más de lo que vale y que cumple todo lo que pedimos.",
+      "long": "No basta con que algo sea probable: el pronóstico tiene que haberles ganado a las casas en partidos pasados, varias casas tienen que ofrecer la cuota y esta tiene que pagar más de lo que vale. Si nada lo cumple, ese día no hay picks: nunca rellenamos."
     },
     "probability": {
       "name": "Probabilidad",
@@ -141,9 +141,9 @@
       "long": "Pasa, por ejemplo, con selecciones del mismo partido o de la misma competición y día. PrediGol mide esa dependencia y, cuando la hay, solo la usa para bajar la probabilidad conjunta de un parlay, nunca para subirla."
     },
     "settlement": {
-      "name": "Liquidación",
-      "short": "Cuando termina el partido, PrediGol decide el resultado de cada pick con el marcador de los 90 minutos y la cuota que quedó registrada.",
-      "long": "Tu pick se liquida a la cuota que indicaste o, si no indicaste ninguna, a la que se mostraba al guardarlo. Si se corrige un marcador, se liquida de nuevo y queda constancia de lo que decía antes."
+      "name": "Resultado de un pick",
+      "short": "Cuando termina el partido, cada pick se decide con el marcador de los 90 minutos y con la cuota que quedó registrada.",
+      "long": "Cuenta la cuota que anotaste o, si no anotaste ninguna, la que mostrábamos al guardarlo. Si más tarde se corrige el marcador, se corrige también el pick y queda lo que decía antes."
     },
     "push": {
       "name": "Devuelto",
@@ -172,18 +172,18 @@
     },
     "roi": {
       "name": "Rentabilidad (ROI)",
-      "short": "La ganancia dividida entre lo apostado, sobre los picks ya liquidados: un 5 % quiere decir 5 unidades ganadas por cada 100 apostadas.",
-      "long": "Cuentan los picks liquidados: un devuelto cuenta como apostado sin ganancia y un anulado no cuenta. Con pocos picks puede subir o bajar mucho por suerte: mírala siempre junto a la muestra."
+      "short": "Lo que ganas o pierdes por cada 100 apostados: un +5 % quiere decir 5 unidades ganadas por cada 100.",
+      "long": "Cuentan los picks que ya terminaron: uno devuelto cuenta como apostado sin ganancia y uno anulado no cuenta. Con pocos picks sube o baja mucho por suerte: mírala siempre con cuántos hay detrás."
     },
     "sample": {
       "name": "Muestra",
       "short": "Cuántos casos hay detrás de una cifra. Con pocos, la suerte pesa tanto como el acierto.",
-      "long": "Una rentabilidad del 20 % con 15 picks dice poco; con 500, mucho más. Por eso PrediGol muestra cuántos picks liquidados hay detrás de cada resultado."
+      "long": "Una rentabilidad del 20 % con 15 picks dice poco; con 500, mucho más. Por eso decimos siempre cuántos picks hay detrás de cada resultado."
     },
     "lineValue": {
       "name": "Valor de línea",
-      "short": "Lo que valía tu cuota frente al precio justo del cierre: la cuota por la probabilidad sin margen del consenso de las casas en la última lectura antes del inicio, menos uno.",
-      "long": "Positivo: tomaste una cuota mejor que la del cierre sin margen. Se calcula cuando el partido ya empezó, con tu cuota si la indicaste. Dice si el precio era bueno, no si el pick ganó: también tiene su muestra."
+      "short": "Si tu cuota pagaba más o menos que la cuota justa al empezar el partido. La cuota justa es la que darían las casas sin su margen.",
+      "long": "Se calcula con la última lectura antes del inicio y con tu cuota, si la anotaste. Dice si la cuota era buena, no si el pick ganó, y con pocos picks todavía no dice mucho."
     },
     "market1x2": {
       "name": "Resultado final (1X2)",
@@ -218,7 +218,7 @@
     "pending": {
       "name": "Pendiente",
       "short": "El partido todavía no terminó y el pick aún no tiene resultado.",
-      "long": "Cuando el partido termina y hay marcador oficial, el pick se liquida. Si no hay resultado oficial en las 72 horas siguientes al inicio, queda anulado."
+      "long": "Cuando el partido termina y hay marcador oficial, el pick queda ganado, perdido o devuelto. Si a las 72 horas del inicio no hay resultado oficial, queda anulado."
     },
     "inPlay": {
       "name": "En juego",

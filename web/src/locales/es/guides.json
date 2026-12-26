@@ -43,7 +43,7 @@
     },
     "myPicks": {
       "title": "Mis picks",
-      "body": "Lo que guardas se liquida solo con el resultado oficial, y ves cómo te va."
+      "body": "Lo que guardas: lo que falta por jugar, cómo vas y lo que ya terminó."
     },
     "more": {
       "title": "Más",
@@ -123,11 +123,11 @@
   "picks": {
     "list": {
       "title": "Solo lo recomendado",
-      "body": "Un pick sale solo cuando medimos ventaja frente al precio del mercado. Si nada cumple, hoy no hay picks."
+      "body": "Un pick sale solo cuando su cuota paga más de lo que vale, según PrediGol. Si ninguna lo hace, ese día no hay picks."
     },
     "filters": {
       "title": "Filtros",
-      "body": "Filtra por competición o por los que ya empezaron hoy. En cada pick puedes guardarlo o agregarlo a tu parlay."
+      "body": "Elige una liga, un mercado, una cuota o cuándo empiezan. Toca una cuota para agregarla a tu parlay."
     }
   },
   "parlays": {
@@ -156,16 +156,16 @@
   },
   "my_picks": {
     "results": {
-      "title": "Tus resultados",
-      "body": "Hoy, 7 y 30 días, en unidades: PrediGol no maneja dinero. Cuentan solo los picks con cuota."
+      "title": "Cómo vas",
+      "body": "Cuántos ganaste en 7 días, en 30 o en total. PrediGol no maneja dinero: contamos en unidades."
     },
     "saved": {
-      "title": "Picks guardados",
-      "body": "Se liquidan solos con el resultado oficial. En cada uno puedes anotar la cuota que tomaste."
+      "title": "Por jugar",
+      "body": "Tus picks y tus parlays que faltan por terminar, con el marcador mientras se juegan."
     },
     "parlays": {
-      "title": "Tus parlays",
-      "body": "Aquí quedan los parlays que armas; se liquidan igual, con el resultado oficial."
+      "title": "Terminados",
+      "body": "Cómo terminó cada uno. Toca un parlay para ver sus selecciones."
     }
   },
   "profile": {

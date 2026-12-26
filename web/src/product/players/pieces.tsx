@@ -51,6 +51,7 @@ export function PillSelect({
   onChange,
   testId,
   disabled = false,
+  wide = false,
 }: {
   /** What is being chosen, for a screen reader. */
   label: string;
@@ -62,13 +63,17 @@ export function PillSelect({
   onChange: (value: string) => void;
   testId: string;
   disabled?: boolean;
+  /** As wide as its box: in the sheet of the filters. */
+  wide?: boolean;
 }) {
   return (
     <span
       className={cn(
         PILL,
         pillColor(on),
-        "max-w-[17rem] pr-2.5 focus-within:ring-2 focus-within:ring-ring",
+        "pr-2.5 focus-within:ring-2 focus-within:ring-ring",
+        // beside «Filtros» it gives its room before the page grows wider than a phone of 277 px
+        wide ? "w-full justify-between" : "min-w-0 max-w-[17rem] shrink",
         disabled && "opacity-50",
       )}
     >

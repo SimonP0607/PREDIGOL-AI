@@ -1,5 +1,17 @@
 {
   "items": {
+    "mineClear": {
+      "title": "My picks, clearer",
+      "body": "At the top, what you still have to play, with the live score. Then, how many you have won in 7 days, in 30 or in all. At the end, what is over: each parlay in a line and, with a tap, its selections."
+    },
+    "clubsClear": {
+      "title": "Leagues, teams and players, clearer",
+      "body": "On each league, its table, its matches and its leaders. On each team, when it plays, who is missing, its form and its news. Tap “Follow” on the page of a league, a team or a player to keep them among yours."
+    },
+    "picksClear": {
+      "title": "Picks, clearer",
+      "body": "Each pick says what to choose, the odds and who pays them, and what PrediGol gives it against the bookmakers. With a tap you see why it has value and what can go wrong. If there are none one day, we tell you why."
+    },
     "newsByMatch": {
       "title": "News, by match",
       "body": "Each match's news, together: who is missing, what the coach said and what changed in the squad. Yours come first. On each, who says it and how sure it is."

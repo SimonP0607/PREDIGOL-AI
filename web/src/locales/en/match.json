@@ -163,15 +163,9 @@
   "picks": {
     "none": "No PrediGol picks for this match.",
     "noneShadow": "No shadow picks for this match.",
-    "prematchBadge": "PRE-MATCH PICK",
-    "takenAt": "Taken at {time}",
-    "stateNow": "Current state",
-    "evaluations": "Last of {count} evaluations before kick-off",
-    "closeOdds": "Last pre-match price {odds}",
-    "clv": "Line value {value}",
-    "seeAnalysis": "See the full analysis",
+    "takenAt": "We chose it at {time}",
     "noneStarted": "This match had no picks before kick-off.",
-    "prematchHelp": "What PrediGol decided before kick-off, with the odds and the time they were taken. Not recalculated during the match."
+    "prematchHelp": "What PrediGol decided before kick-off, with the odds and the time of that moment. It does not change during the match."
   },
   "prices": {
     "probLabel": "Probability",
@@ -1320,23 +1314,21 @@
       "books_one": "{count} bookmaker",
       "books_other": "{count} bookmakers",
       "days_one": "{days} day",
-      "days_other": "{days} days",
-      "last_matches_one": "in the last match",
-      "last_matches_other": "in the last {count} matches"
+      "days_other": "{days} days"
     },
     "rest_days": "{team} comes in with {days} of rest.",
     "rest_days_matches": "{team} comes in with {days} of rest and {matches} in the last 14 days.",
     "next_match": "{team} plays again in {days}.",
     "next_match_comp": "{team} plays again in {days} ({competition}).",
-    "form": "{team}: {sequence} {last} ({ppg} points a match; {gf} goals scored and {ga} conceded a match).",
+    "form": "{team} {record}: {gf} goals for and {ga} against per match.",
     "formLetters": {
       "W": "W",
       "D": "D",
       "L": "L"
     },
     "venue_record": {
-      "home": "{team} at home: {w}W {d}D {l}L in {matches}.",
-      "away": "{team} away: {w}W {d}D {l}L in {matches}."
+      "home": "At home, {team} {record}.",
+      "away": "Away, {team} {record}."
     },
     "xg": "{team} creates chances worth {xg_for} goals per match and allows {xg_against}, in {matches} with statistics.",
     "xg_plain": "{team} creates chances worth {xg_for} goals per match and allows {xg_against}.",
@@ -1400,7 +1392,27 @@
       "yes": "both score",
       "no": "not both score"
     },
-    "and": " and "
+    "and": " and ",
+    "record": {
+      "W": "won {count}",
+      "D": "drew {count}",
+      "L": "lost {count}"
+    },
+    "recordAll": {
+      "W": "won",
+      "D": "drew",
+      "L": "lost"
+    },
+    "last": {
+      "some": "{record} of their last {count} matches",
+      "all_one": "{record} their last match",
+      "all_other": "{record} their last {count} matches"
+    },
+    "played": {
+      "some": "{record} of their {count} matches",
+      "all_one": "{record} their only match",
+      "all_other": "{record} their {count} matches"
+    }
   },
   "postmatch": {
     "none": "PrediGol had no result forecast for this match.",
@@ -1905,7 +1917,7 @@
   "picksBand": {
     "title": "PrediGol picks for this match",
     "subtitle": "Best value first. Each with its price and its state.",
-    "priceAt": "Reference price · {ago}"
+    "priceAt": "Odds from {ago}"
   },
   "brief": {
     "title": "Before the match",
