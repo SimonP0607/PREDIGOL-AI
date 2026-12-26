@@ -7,7 +7,7 @@
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { hasKey, t } from "@/lib/i18n";
-import { localFixed } from "@/lib/i18n/format";
+import { localFixed, localInt } from "@/lib/i18n/format";
 import {
   keyFigures,
   type FormLetter,
@@ -18,7 +18,7 @@ import {
 import type { MatchReading } from "@/lib/api/v1/types_reading";
 import { TeamLogo } from "@/components/football/Logos";
 import { NO_SPOTS, type SpotMap } from "./spots";
-import { placeShort } from "./places";
+import { placeKey } from "./places";
 
 interface Crests {
   homeLogo?: string | null | undefined;
@@ -42,7 +42,7 @@ function FormChips({ letters }: { letters: FormLetter[] }) {
         <span
           key={i}
           className={cn(
-            "inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border px-0.5 text-[0.6875rem] font-semibold leading-none max-[379px]:h-4 max-[379px]:min-w-4 max-[379px]:px-0",
+            "inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border px-0.5 text-xs font-semibold leading-none max-[379px]:h-4 max-[379px]:min-w-4 max-[379px]:px-0",
             CHIP[l],
           )}
         >
@@ -53,15 +53,25 @@ function FormChips({ letters }: { letters: FormLetter[] }) {
   );
 }
 
-/** The zone's word for a cell («ascenso», «la siguiente fase»), or null for one the page does not know: never the raw code. */
-function zoneName(zone: string): string | null {
-  for (const key of [`match.keyFigures.zones.${zone}`, `match.facts.zone.${zone}`])
-    if (hasKey(key)) return t(key);
-  return null;
+/**
+ * What a distance is counted from, with its preposition («de Europa League», «del descenso directo», «de la siguiente fase»), or null for
+ * a zone the page does not know: never the raw code. First the concrete place of the reading (FBI_CONTEXT_PLACES on), then the one the
+ * table names, and last the zone.
+ */
+function from(place: string | null, spot: string | null, zone: string): string | null {
+  const key = placeKey(place, zone);
+  if (key && hasKey(`match.keyFigures.fromPlace.${key}`))
+    return t(`match.keyFigures.fromPlace.${key}`);
+  if (spot) return t("match.keyFigures.fromName", { name: spot });
+  return hasKey(`match.keyFigures.fromZone.${zone}`)
+    ? t(`match.keyFigures.fromZone.${zone}`)
+    : null;
 }
 
+/** Whole days, as the reader counts them and as the rest of the page says them (UX-505): «5 días», not «4,7 días». */
 function days(d: number): string {
-  return t("match.keyFigures.days", { count: d, days: localFixed(d, d % 1 === 0 ? 0 : 1) });
+  const n = Math.round(d);
+  return t("match.keyFigures.days", { count: n, days: localInt(n) });
 }
 
 interface Row {
@@ -83,17 +93,15 @@ function rows(h: SideFigures, a: SideFigures, spots: SpotMap = NO_SPOTS): Row[] 
   add("rank", t("match.keyFigures.rank"), rank(h), rank(a));
   const gap = (s: SideFigures) => {
     if (!s.gap) return null;
-    // the concrete place when the reading carries it (FBI_CONTEXT_PLACES on); else a general «plazas internacionales» says which
-    // one when the table does: the team's own spot or the nearest above it
-    const place = placeShort(s.gap.place, s.gap.zone);
+    // a general «plazas internacionales» says which one when the table does: the team's own spot or the nearest above it
     const spot = s.gap.zone === "europe" && s.rank !== null ? spots.toward(s.rank) : null;
-    const zone = place ?? spot ?? zoneName(s.gap.zone);
-    if (zone === null) return null;
+    const where = from(s.gap.place, spot, s.gap.zone);
+    if (where === null) return null;
     // UX-325: level on points, not «0 a título»
-    if (s.gap.points === 0) return t("match.keyFigures.gapTied", { zone });
+    if (s.gap.points === 0) return t("match.keyFigures.gapTied", { from: where });
     return t(s.gap.direction === "up" ? "match.keyFigures.gapUp" : "match.keyFigures.gapDown", {
       count: s.gap.points,
-      zone,
+      from: where,
     });
   };
   add("gap", t("match.keyFigures.gap"), gap(h), gap(a));
@@ -331,9 +339,9 @@ export function KeyFiguresView({
               </tbody>
             </table>
           </div>
+          <p className="text-caption text-subtle-foreground">{t("match.keyFigures.note")}</p>
         </section>
       ) : null}
-      <p className="text-caption text-subtle-foreground">{t("match.keyFigures.note")}</p>
     </div>
   );
 }

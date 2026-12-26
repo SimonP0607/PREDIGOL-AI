@@ -68,17 +68,18 @@ describe("the chip «Cobertura X» of the Match Center's head", () => {
   });
 });
 
-describe("the link to the competition's table", () => {
-  test("goes to the competition's page", async () => {
+describe("the link to the competition's page", () => {
+  test("goes there and names it", async () => {
     const router = createRouter({
       routeTree: createRootRoute({
-        component: () => <CompetitionTableLinkTo competitionId={271} />,
+        component: () => <CompetitionTableLinkTo competitionId={271} name="NB I" />,
       }),
       history: createMemoryHistory({ initialEntries: ["/"] }),
     });
     await router.load();
     const html = renderToStaticMarkup(<RouterProvider router={router} />);
     expect(html).toContain("competition-table-link");
-    expect(html).toContain("Tabla completa de la competición");
+    expect(html).toContain('href="/competitions/271"');
+    expect(html).toContain("Más de NB I");
   });
 });

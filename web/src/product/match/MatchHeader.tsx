@@ -452,7 +452,8 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
         <span className="inline-flex items-center gap-1.5">
           <CalendarDays aria-hidden className="h-3.5 w-3.5 text-subtle-foreground" />
           {capitalize(formatDateLong(m.kickoff_at))}
-          {m.status_short === "TBD" ? null : (
+          {/* before the kick-off the hour is the big figure above: once is enough (UX-505) */}
+          {m.status_short === "TBD" || phase === "scheduled" ? null : (
             <span className="numeric">· {formatTime(m.kickoff_at)}</span>
           )}
         </span>

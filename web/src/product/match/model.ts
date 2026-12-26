@@ -1102,7 +1102,9 @@ export function keyAbsences(rows: readonly Absence[]): Map<Absence, KeyAbsence> 
     for (const a of team) {
       // IA-275: when the server judged the weight (keeper, scorer, starter in order) it rules; the local reading is the fallback.
       if (Array.isArray(a.importance)) {
-        if (a.importance.length > 0) out.set(a, a.importance[0]!);
+        // UX-505: «Goleador» of a player with one goal said nothing; he is told for what else he weighs, if he does
+        const weight = a.importance.find((k) => k !== "scorer" || (a.season?.goals ?? 0) >= 3);
+        if (weight) out.set(a, weight);
         continue;
       }
       const se = a.season;

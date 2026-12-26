@@ -15,8 +15,11 @@ export interface FigureSide {
 export function FigurePairs({
   keys,
   sides,
+  short = false,
 }: {
   keys: readonly string[];
+  /** The section already says that each one is measured against its league (UX-505): «peor que el 60 %». */
+  short?: boolean;
   sides: readonly [FigureSide, FigureSide];
 }) {
   return (
@@ -34,7 +37,7 @@ export function FigurePairs({
             </span>
             {sides.map((side, i) => {
               const figure = pair[i];
-              const place = figure ? figurePlace(figure) : null;
+              const place = figure ? figurePlace(figure, short) : null;
               return (
                 <span key={side.name} className="min-w-0">
                   <span className="sr-only">{side.name}: </span>

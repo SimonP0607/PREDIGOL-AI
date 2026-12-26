@@ -1,15 +1,15 @@
 /// <reference types="bun" />
 /**
- * The Resumen in its three moments (UX-275): before kick-off (the picks band under the header, lámina P13, then two columns), in play
- * and after the match (events on the left; figures, table, prices and picks on the right, «Antes del partido» below). The
- * result is not told again in the Resumen, and the news and the line-ups are one card each.
+ * The Resumen in its three moments (UX-275; UX-505): before kick-off (the picks band under the header, lámina P13, then two columns: the
+ * forecast and the chronicle, and beside them the best prices, «Antes del partido» and the news), in play and after the match (events on
+ * the left; figures, table, prices and picks on the right, how the two arrived below, closed). The result is not told again in it.
  */
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { setLocale } from "@/lib/i18n";
 import type { MatchCtx } from "./context";
 import { phaseCtx, renderPage } from "./phaseFixtures";
-import { LineupsPreview, NewsPreview, PreMatchContext, SummaryTab } from "./SummaryTab";
+import { NewsPreview, PreMatchRow, SummaryTab } from "./SummaryTab";
 
 setLocale("es");
 afterEach(() => setLocale("es"));
@@ -18,6 +18,11 @@ const ctxOf = (phase: MatchCtx["phase"]) => phaseCtx(phase);
 const render = renderPage;
 
 const order = (html: string, ids: string[]) => ids.map((id) => html.indexOf(`data-testid="${id}"`));
+/** The blocks of a page as a phone reads them, one under another. */
+const phoneOrder = (html: string) =>
+  [...html.matchAll(/data-block="(\w+)" class="[^"]*\border-(\d+)\b/g)]
+    .sort((a, b) => Number(a[2]) - Number(b[2]))
+    .map((m) => m[1]);
 
 describe("before kick-off", () => {
   let html = "";
@@ -32,38 +37,33 @@ describe("before kick-off", () => {
     expect(html).not.toContain('data-block="picks"');
   });
 
-  test("left: Intelligence, forecast, head to head, calendar, absences, the referee; right: prices, news, line-ups - in the phone's order", () => {
-    const blocks = [...html.matchAll(/data-block="(\w+)" class="[^"]*\border-(\d+)\b/g)];
-    const byOrder = blocks.sort((a, b) => Number(a[2]) - Number(b[2])).map((m) => m[1]);
-    expect(byOrder).toEqual([
+  test("left: the forecast and the chronicle; right: prices, what to know before it and the news - in the phone's order (UX-505)", () => {
+    expect(phoneOrder(html)).toEqual([
+      "forecast",
       "intelligence",
       "needs", // what each side needs of the other matches (UX-409): an empty cell, hidden, in almost every match
-      "forecast",
       "prices",
-      "h2h",
-      "calendar",
-      "absences",
-      "referee",
+      "facts",
       "news",
-      "lineups",
     ]);
     const main = html.slice(html.indexOf('class="contents'), html.indexOf("<aside"));
-    for (const k of ["intelligence", "forecast", "h2h", "calendar", "absences", "referee"])
+    for (const k of ["forecast", "intelligence", "needs"])
       expect(main).toContain(`data-block="${k}"`);
     const side = html.slice(html.indexOf("<aside"));
-    for (const k of ["prices", "news", "lineups"]) expect(side).toContain(`data-block="${k}"`);
+    for (const k of ["prices", "facts", "news"]) expect(side).toContain(`data-block="${k}"`);
   });
 
   test("two columns at a desk, one on a phone", () => {
     expect(html).toContain("lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]");
   });
 
-  test("news and line-ups: one card each, no duplicated table", () => {
+  test("what has its own tab is a line here, not a block: no head to head, calendar, absences, referee or table (UX-505)", () => {
     expect(html.match(/data-testid="summary-news-card"/g)).toHaveLength(1);
-    expect(html.match(/data-testid="summary-lineups-card"/g)).toHaveLength(1);
-    expect(html).not.toContain('data-testid="match-deepen"');
+    expect(html.match(/data-testid="match-facts"/g)).toHaveLength(1);
+    expect(html).toContain('data-testid="fact-h2h"');
+    for (const id of ["calendar-block", "referee-block", "absence", "table-state", "match-deepen"])
+      expect(html).not.toContain(`data-testid="${id}"`);
     expect(html).not.toContain("Profundizar");
-    expect(html).not.toContain('data-testid="table-state"');
   });
 });
 
@@ -83,12 +83,16 @@ describe("in play", () => {
     expect(html.indexOf('data-testid="summary-prematch"')).toBeGreaterThan(html.indexOf("<aside"));
   });
 
+  test("on a phone: the picks, what happened, its figures, the table and the prices (UX-505)", () => {
+    expect(phoneOrder(html)).toEqual(["picks", "events", "stats", "table", "odds"]);
+  });
+
   test("never the forecast block, the news or the line-ups, and no second table below", () => {
     expect(html).not.toContain('data-testid="summary-news-card"');
-    expect(html).not.toContain('data-testid="summary-lineups-card"');
+    expect(html).not.toContain('data-testid="match-facts"');
     const below = html.slice(html.indexOf('data-testid="summary-prematch"'));
     expect(below).not.toContain("Tabla de posiciones");
-    expect(below).toContain("Antes del partido");
+    expect(below).toContain("Cómo llegaban los dos equipos");
   });
 });
 
@@ -111,8 +115,14 @@ describe("after the match", () => {
     expect(html).not.toContain('data-testid="postmatch-columns"');
   });
 
-  test("the pre-match form and head to head sit below", () => {
+  test("how the two arrived sits below, closed until it is asked for (UX-505)", () => {
     expect(html.indexOf('data-testid="summary-prematch"')).toBeGreaterThan(html.indexOf("<aside"));
+    expect(html).toContain('data-testid="summary-prematch" data-open="false"');
+    expect(html).not.toContain('data-testid="prematch-row"');
+  });
+
+  test("on a phone: the picks, how it went, its figures, the table and the prices (UX-505)", () => {
+    expect(phoneOrder(html)).toEqual(["picks", "events", "stats", "table", "odds"]);
   });
 });
 
@@ -128,7 +138,7 @@ describe("not played", () => {
 
 describe("the context under the live and the final Resumen", () => {
   test("form and head to head side by side from 40 rem, one column under it - and no table", async () => {
-    const html = await render(<PreMatchContext ctx={ctxOf("live")} />);
+    const html = await render(<PreMatchRow ctx={ctxOf("live")} />);
     expect(html).toContain("@[40rem]:grid-cols-2");
     expect(html).not.toMatch(/(?:^|\s)(?:sm|md|lg|xl):grid-cols/);
     expect(html).not.toContain("Tabla de posiciones");
@@ -140,19 +150,15 @@ describe("the cards that open another tab", () => {
     const html = await render(<NewsPreview ctx={ctxOf("scheduled")} />);
     expect(html).toContain("Noticias del partido");
   });
-  test("line-ups: pending when nothing is confirmed", async () => {
-    const html = await render(<LineupsPreview ctx={ctxOf("scheduled")} />);
-    expect(html).toContain("Alineaciones");
-  });
   test("a section this match does not have is not offered, nor its line-up promised (UX-457)", async () => {
     const open = await render(<SummaryTab ctx={ctxOf("scheduled")} />);
     expect(open).toContain('data-testid="reading-see-all"');
-    expect(open).toContain('data-testid="summary-lineups-card"');
+    expect(open).toContain('data-testid="fact-lineups"');
     const tabs = ["summary", "stats", "news"] as const;
     const without = await render(<SummaryTab ctx={{ ...ctxOf("scheduled"), tabs }} />);
     expect(without).toContain('data-testid="intelligence-block"');
     expect(without).not.toContain('data-testid="reading-see-all"');
-    expect(without).not.toContain('data-testid="summary-lineups-card"');
+    expect(without).not.toContain('data-testid="fact-lineups"');
   });
 });
 
@@ -210,8 +216,8 @@ describe("the odds in each moment (UX-275)", () => {
     const html = await render(<SummaryTab ctx={phaseCtx("finished", { withQuotes: true })} />);
     expect(html).toContain('data-testid="historic-prices"');
     expect(html).toContain('data-readonly="true"');
-    expect(html).toContain("Cuotas de referencia");
-    expect(html).toContain("Son un histórico");
+    expect(html).toContain("Las cuotas antes del partido");
+    expect(html).toContain("ya no se puede apostar a ellas");
     expect(html).not.toContain('data-testid="match-live-odds"');
   });
 
@@ -235,21 +241,21 @@ describe("decisiones D1 y D2 del dueño (5-dic-2026)", () => {
     }
   });
 
-  test("D2: the events are one list, the newest first, with the final whistle and the kick-off as rows", async () => {
+  test("D2: the events are one list, with the kick-off and the final whistle as rows; once over, in the order they happened (UX-505)", async () => {
     const html = await render(<SummaryTab ctx={phaseCtx("finished")} />);
     expect(html).toContain("Cómo fue el partido");
     expect(html).toContain('data-testid="events-list"');
     const ft = html.indexOf("Final ·");
     const kickoff = html.indexOf('data-testid="events-kickoff"');
-    expect(ft).toBeGreaterThan(-1);
-    expect(kickoff).toBeGreaterThan(ft);
+    expect(kickoff).toBeGreaterThan(-1);
+    expect(ft).toBeGreaterThan(kickoff);
     expect(html).not.toContain("left-1/2 top-3 w-px");
   });
 });
 
 describe("the context below is what was known before the kick-off (UX-275)", () => {
   test("the meeting being played and the ones after it are not in the head to head", async () => {
-    const html = await render(<PreMatchContext ctx={phaseCtx("finished")} />);
+    const html = await render(<PreMatchRow ctx={phaseCtx("finished")} />);
     // three meetings in the fixture: one before, this one, one after the kick-off -> «1 partido»
     expect(html).toContain(">1 partido<");
   });

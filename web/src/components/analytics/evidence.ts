@@ -97,16 +97,14 @@ export interface MeanReading {
 }
 
 /**
- * What one match delivered (plan PM, PM-10-01; FE-005): the figures of a single match as the provider gave them. Its sample is
- * the match itself (n = 1) and its origin is said; the sentence says it is what happened, never a tendency.
+ * What one match delivered (plan PM, PM-10-01; FE-005): the figures of a single match. Its sample is the match itself (n = 1); the
+ * sentence says it is what happened, for who cannot see the figures.
  */
 export interface MatchReading {
   kind: "match";
   subject: string;
   /** Matches the figures come from: 1 for one match's own figures. */
   n: number;
-  /** Where the figures come from, in the reader's words («estadísticas del partido de API-Football»). */
-  source: string;
   minSample: number;
 }
 
@@ -137,8 +135,7 @@ export function cappedLevel(level: EvidenceLevel, reading: Reading): EvidenceLev
 export function readingSentence(r: Reading): string {
   if (r.kind === "text") return r.sentence;
   const n = localInt(r.n);
-  if (r.kind === "match")
-    return t("evidence.sentence.match", { subject: r.subject, n, source: r.source });
+  if (r.kind === "match") return t("evidence.sentence.match", { subject: r.subject });
   if (r.kind === "rate") {
     if (r.n < r.minSample)
       return t("evidence.sentence.rateThin", { subject: r.subject, k: localInt(r.k), n });
@@ -165,12 +162,4 @@ export function readingSentence(r: Reading): string {
         n,
         league: localFixed(r.league, digits),
       });
-}
-
-export function levelTag(level: EvidenceLevel): string {
-  return t(`evidence.level.${level}.tag`);
-}
-
-export function levelText(level: EvidenceLevel): string {
-  return t(`evidence.level.${level}.text`);
 }

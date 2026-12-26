@@ -905,7 +905,10 @@ test("A match's Análisis PrediGol: six sections of facts with their references,
   expect(words, "no certainty, no «valor»").not.toMatch(VETOED[lang()]);
   await expect(block.getByTestId("reading-caveat")).toHaveText(t.match.readingBlock.caveat);
   if (target.withPacket) {
-    await expect(block.getByTestId("reading-data-at")).toBeVisible();
+    // one line: what it is written from and of when (UX-505)
+    await expect(block.getByTestId("reading-label")).toContainText(
+      t.match.readingBlock.written.data,
+    );
     expect(reading.sections.map((x) => x.key)).toEqual(
       expect.arrayContaining(["summary", "context", "data", "risks", "conclusion"]),
     );
@@ -985,8 +988,7 @@ test("A match's chronicle written with AI (A11, UX-025): a paragraph for each si
   const block = page.getByTestId("match-reading");
   const chronicle = block.getByTestId("reading-narrative");
   await expect(chronicle).toBeVisible();
-  await expect(block.getByTestId("reading-label")).toHaveText(t.match.readingBlock.narrative.label);
-  await expect(block.getByTestId("reading-data-at")).toBeVisible();
+  await expect(block.getByTestId("reading-label")).toContainText(t.match.readingBlock.written.ai);
   await expect(chronicle.getByTestId("reading-fact")).toHaveCount(0);
   // the lead, a paragraph for each side, the head-to-head and the risks - in that order, each only when it has something
   const order = await chronicle
@@ -1015,7 +1017,6 @@ test("A match's chronicle written with AI (A11, UX-025): a paragraph for each si
   } else {
     await expect(chronicle.getByTestId("narrative-sources")).toHaveCount(0);
   }
-  await expect(chronicle.getByTestId("narrative-apart")).toBeVisible();
   // the forecast and the market are not the chronicle's: they keep their own sections, from the reading's templates
   if (reading.sections.some((x) => x.key === "conclusion")) {
     await expect(block.getByTestId("reading-caveat")).toHaveText(t.match.readingBlock.caveat);
@@ -1035,7 +1036,9 @@ test("A match's chronicle written with AI (A11, UX-025): a paragraph for each si
     await open(page, w, `/matches/${withFacts}?s=analisis`);
     await expect(block.getByTestId("reading-fact").first()).toBeVisible();
     await expect(block.getByTestId("reading-narrative")).toHaveCount(0);
-    await expect(block.getByTestId("reading-label")).toHaveText(t.match.readingBlock.label);
+    await expect(block.getByTestId("reading-label")).toContainText(
+      t.match.readingBlock.written.data,
+    );
   }
   await assertClean(page, w);
 });
@@ -1065,7 +1068,7 @@ test("A finished match opens on its Postpartido: the result and what the forecas
   );
   await page.getByRole("tab", { name: t.match.tabs.analysis }).click();
   await expect(
-    page.getByRole("heading", { name: t.match.postmatch.title, exact: true }),
+    page.getByRole("heading", { name: t.match.expected.title, exact: true }),
   ).toBeVisible();
   // an old link to the picks opens the Resumen, where the picks of the match now live
   await page.goto(`/matches/${id}#picks`);
@@ -1262,13 +1265,16 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
   }
   await lineups.click();
   await settle(page);
-  if (said.length > 0) {
-    const press = page.getByTestId("press-absences");
-    await expect(press.getByTestId("press-absence")).toHaveCount(said.length);
+  // only who is not in the list of absences above, and only before the kick-off (UX-505): the ten of the list are not said twice
+  const press = page.getByTestId("press-absences");
+  if (said.length > 0 && (await press.count()) > 0) {
+    const named = await press.getByTestId("press-absence").count();
+    expect(named).toBeGreaterThan(0);
+    expect(named).toBeLessThanOrEqual(said.length);
     await press.getByTestId("press-absences-more").click();
     await expect(tab).toHaveAttribute("aria-selected", "true");
-  } else {
-    await expect(page.getByTestId("press-absences")).toHaveCount(0);
+  } else if (said.length === 0) {
+    await expect(press).toHaveCount(0);
   }
   note(
     test.info(),

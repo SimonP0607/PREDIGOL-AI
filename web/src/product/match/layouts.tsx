@@ -53,7 +53,8 @@ export function OrderedColumns({
       key={b.key}
       data-block={b.key}
       className={cn(
-        "min-w-0 empty:hidden",
+        // brought into sight from another tab (`goTo`), it stops under the page's own bars
+        "min-w-0 scroll-mt-32 empty:hidden",
         ORDER_CLASS[b.order - 1],
         holding && b.order !== first && "max-lg:invisible",
       )}

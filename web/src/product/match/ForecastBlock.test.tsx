@@ -178,65 +178,59 @@ const adminSees = (): ForecastLoad => ({
 describe("what a user sees once the owner lets users see the forecast", () => {
   const out = render(userSees(), false);
 
-  test("the title, and the words that say it is not a recommendation nor a price", () => {
+  const text = out.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+  test("the title, when it was said, and once that it is not a recommendation: what PrediGol recommends are the picks", () => {
     expect(out).toContain('data-testid="forecast-block"');
-    expect(out).toContain("Pronóstico PrediGol");
-    expect(out).toContain("no una recomendación ni una cuota para apostar");
-    // forecast ≠ value ≠ pick (plan UX, A3): the three questions under the forecast, each word opening its definition
-    expect(out).toContain('data-testid="explain-steps"');
-    expect(out).toContain("¿Está bien pagado?");
-    expect(out).toContain('data-glossary="calibrated"');
+    expect(text).toContain("Pronóstico PrediGol");
+    expect(text).toMatch(/Pronóstico PrediGol hace \d+/);
+    expect(text.split("Es lo más probable, no una recomendación.")).toHaveLength(2);
+    // forecast ≠ pick (plan UX, A3): the word opens its definition; the three steps are Help's
+    expect(out).toContain('data-glossary="pick"');
+    expect(out).not.toContain("explain-steps");
   });
 
-  test("the three markets in order, each with its title", () => {
-    const keys = [...out.matchAll(/data-testid="forecast-market" data-market="([^"]+)"/g)].map(
-      (m) => m[1],
+  test("who wins, a line for each: his name whole, his bar and his whole percent, the likeliest in bold", () => {
+    expect(out).toMatch(/data-testid="forecast-market" data-market="1X2"/);
+    expect(text).toMatch(
+      /¿Quién gana\? Nashville SC preliminar 52\s% Empate 26\s% Inter Miami 22\s%/,
     );
-    expect(keys).toEqual(["1X2", "OU", "BTTS"]);
-    expect(out).toContain("Resultado final (1X2)");
-    expect(out).toContain("Goles: más/menos de 2,5");
-    expect(out).toContain("Ambos marcan");
-  });
-
-  test("outcomes are named in full, probabilities are whole percentages with their interval", () => {
-    expect(out).toContain("Gana Nashville SC");
-    expect(out).toContain("Empate");
-    expect(out).toContain("Gana Inter Miami");
-    expect(out).toContain("Más de 2,5");
-    expect(out).toMatch(/52\s%/);
-    expect(out).toMatch(/entre 44\s% y 60\s%/);
-    expect(out).toMatch(/entre 50\s% y 64\s%/);
+    expect(out).toContain("width:52%");
+    expect(out).toContain("width:26%");
     // no false precision: no decimals in a probability
     expect(out).not.toMatch(/52,\d\s%/);
   });
 
-  test("exactly one outcome per market is the most likely", () => {
+  test("of the goals, the likelier answer of each question, which says its market too", () => {
+    expect(text).toMatch(
+      /¿Y los goles\? Más de 2,5 goles 57\s% No marcan los dos preliminar 52\s%/,
+    );
+    expect(text).not.toContain("Menos de 2,5");
     const rows = [
       ...out.matchAll(/data-testid="forecast-outcome"[^>]*data-likely="(true|false)"/g),
     ];
-    expect(rows.length).toBe(7);
-    expect(rows.filter((r) => r[1] === "true").length).toBe(3);
-    expect(out.match(/Lo más probable/g)?.length).toBe(3);
+    expect(rows.map((r) => r[1])).toEqual(["true", "false", "false", "true", "true"]);
   });
 
-  test("calibrated only where a champion calibrator exists, and the others say so, with the reason", () => {
-    expect(out.match(/Estimación preliminar/g)?.length).toBe(2);
-    expect(out.match(/Calibrada/g)?.length).toBe(1);
-    expect(out).toContain("todavía no hay una corrección comprobada");
-    expect(out).toContain("necesita un precio reciente");
-    expect(out).toContain("corrigió la probabilidad del modelo con partidos ya jugados");
-    expect(out).toMatch(/data-market="OU" data-calibration="CALIBRATED"/);
+  test("one not checked against results yet says so on its line, and what each rests on is told once", () => {
     expect(out).toMatch(/data-market="1X2" data-calibration="UNCALIBRATED"/);
+    expect(text.match(/preliminar(?!»)/g)).toHaveLength(2);
+    expect(
+      text.split("PrediGol ajusta estas cifras con los resultados de partidos ya jugados."),
+    ).toHaveLength(2);
+    expect(text).toContain("Las que dicen «preliminar» aún no están comprobadas con resultados.");
   });
 
-  test("the model and when it was said", () => {
-    expect(out).toContain("Modelo: Modelo de goles con ajuste de marcadores bajos");
-    expect(out).toContain("Actualizado");
-  });
-
-  test("the bar of a probability and the line of its interval sit where the numbers say", () => {
-    expect(out).toContain("width:52%");
-    expect(out).toContain("left:44%;width:16%");
+  test("neither the model, nor a range, nor the words of the workshop", () => {
+    for (const word of [
+      "Modelo",
+      "rango",
+      "entre 44",
+      "Calibrada",
+      "corrección",
+      "Lo más probable",
+    ])
+      expect(text).not.toContain(word);
   });
 
   test("no odds, no edge, no value, no pick, no preview badge", () => {
@@ -263,7 +257,29 @@ describe("what a user sees once the owner lets users see the forecast", () => {
     expect(seen).not.toContain("1,92");
     expect(seen).not.toContain("forecast-admin");
     expect(seen).not.toContain("RECHAZADO");
-    expect(seen).not.toContain("shadow");
+    expect(seen).not.toContain("· shadow");
+  });
+
+  test("a match whose figures are all checked has no word of «preliminar»", () => {
+    const all = threeMarkets().map((m) => ({
+      ...m,
+      calibration: "CALIBRATED" as const,
+      basis: "champion" as const,
+    }));
+    const seen = render({ status: "success", envelope: envelope(forecast(all, false)) }, false);
+    expect(seen).not.toContain("preliminar");
+    expect(seen).toContain("PrediGol ajusta estas cifras");
+  });
+
+  test("the crests go with the names, and a match without the result forecast has only the goals", () => {
+    expect(out).toMatch(/data-initials="[^"]+"[^>]*><\/span><span[^>]*>Nashville SC/);
+    expect(out).toMatch(/data-initials="[^"]+"[^>]*><\/span><span[^>]*>Inter Miami/);
+    const goals = render(
+      { status: "success", envelope: envelope(forecast(threeMarkets().slice(1), false)) },
+      false,
+    );
+    expect(goals).not.toContain("¿Quién gana?");
+    expect(goals).toContain("¿Y los goles?");
   });
 });
 
@@ -701,12 +717,10 @@ describe("in English", () => {
     setLocale("en");
     const out = render(userSees(), false);
     expect(out).toContain("PrediGol forecast");
-    expect(out).toContain("Preliminary estimate");
-    expect(out).toContain("Calibrated");
-    expect(out).toContain("Most likely");
-    expect(out).toContain("Over 2.5");
-    expect(out).toMatch(/between 44%\sand 60%/);
-    expect(out).not.toContain("Estimación preliminar");
+    expect(out).toContain("Who wins?");
+    expect(out).toContain("preliminary");
+    expect(out).toContain("2.5 goals");
+    expect(out).not.toMatch(/preliminar\b|goles|gana/);
   });
 });
 
@@ -741,7 +755,7 @@ describe("the words and the bar", () => {
     expect(intervalSpan({ low: "0.7000", high: "0.6000" })).toBeNull();
   });
 
-  test("a missing interval is said, not drawn as a point", () => {
+  test("a missing interval is not drawn as a point; the preview says it is missing, a reader is not told (UX-505)", () => {
     expect(intervalText({ low: null, high: null })).toBe("sin rango medido");
     expect(intervalText({ low: "0.4400", high: "0.6000" })).toMatch(/^entre 44\s% y 60\s%$/);
     const noRange: ForecastMarket = market("BTTS", "0.00", "UNCALIBRATED", "no_champion", [
@@ -750,11 +764,23 @@ describe("the words and the bar", () => {
     ]);
     const data = forecast([noRange], false);
     const out = render({ status: "success", envelope: envelope(data) }, false);
-    expect(out).toContain("sin rango medido");
+    expect(out).not.toContain("rango");
     expect(out).not.toContain("left:");
+    const mine = render({ status: "success", envelope: envelope(forecast([noRange], true)) }, true);
+    expect(mine.match(/sin rango medido/g)).toHaveLength(2);
   });
 
-  test("an interval whose two ends read the same percentage is no range: said, and no line drawn (R4)", () => {
+  test("in the preview, each market says what its figure rests on", () => {
+    const seen = render(adminSees(), true);
+    expect(seen).toContain("PrediGol corrigió la probabilidad del modelo con partidos ya jugados.");
+    expect(seen).toContain("todavía no hay una corrección comprobada");
+    expect(seen).toContain("necesita un precio reciente");
+    expect(seen).toContain("Modelo: Modelo de goles con ajuste de marcadores bajos");
+    expect(seen).toMatch(/entre 44\s% y 60\s%/);
+    expect(seen).toContain("left:44%;width:16%");
+  });
+
+  test("an interval whose two ends read the same percentage is no range: no line drawn (R4)", () => {
     // production: «entre 9 % y 9 %»
     expect(intervalText({ low: "0.0912", high: "0.0948" })).toBe("sin rango medido");
     expect(intervalSpan({ low: "0.0912", high: "0.0948" })).toBeNull();
@@ -768,26 +794,11 @@ describe("the words and the bar", () => {
       outcome("No", 0.91, 0.9052, 0.9088, true),
     ]);
     const out = render({ status: "success", envelope: envelope(forecast([flat], false)) }, false);
-    expect(out).toContain("sin rango medido");
     expect(out).not.toMatch(/entre 9\s% y 9\s%/);
     expect(out).not.toContain("left:");
     setLocale("en");
     expect(intervalText({ low: "0.0912", high: "0.0948" })).toBe("no range measured");
     setLocale("es");
-  });
-
-  test("its markets side by side on a wide screen - up to three - with the same numbers", () => {
-    const one = render(
-      { status: "success", envelope: envelope(forecast([threeMarkets()[0]!], false)) },
-      false,
-    );
-    expect(one).not.toContain("lg:grid-cols-3");
-    const all = render(
-      { status: "success", envelope: envelope(forecast(threeMarkets(), false)) },
-      false,
-    );
-    expect(all).toContain('data-testid="forecast-markets"');
-    expect(all).toContain("lg:grid-cols-3");
   });
 
   test("a basis this page does not know is blank, a model it does not know is named as it is", () => {
@@ -954,7 +965,7 @@ describe("UX-334: «Córners, tarjetas y mitades» for a reader", () => {
     const block = out.slice(at);
     expect(block).not.toMatch(/<details[^>]*\bopen\b/);
     expect(block).toContain("Córners, tarjetas y mitades");
-    expect(block).toContain("7 líneas · todas calibradas");
+    expect(block).toContain("7 pronósticos más");
     expect(block).toContain("Córners totales");
     expect(block).toContain("Córners de Nashville SC");
     expect(block).toContain("Amarillas de Inter Miami");
@@ -970,8 +981,7 @@ describe("UX-334: «Córners, tarjetas y mitades» for a reader", () => {
     expect(block).toContain(
       "PrediGol comprobó con partidos ya jugados que la probabilidad del modelo no necesitaba corrección.",
     );
-    expect(block).toContain("Sin rango medido: estas cifras no llevan intervalo.");
-    expect(block.match(/Sin rango medido/g)).toHaveLength(1);
+    expect(block).not.toContain("rango");
     // nothing uncalibrated, nothing the page does not know, no model and no fair odds
     expect(block).not.toContain("Tarjetas totales");
     expect(block).not.toContain("SHOTS");
@@ -1012,7 +1022,7 @@ describe("UX-334: «Córners, tarjetas y mitades» for a reader", () => {
       false,
     );
     expect(out).toContain("Corners, cards and halves");
-    expect(out).toContain("7 lines · all calibrated");
+    expect(out).toContain("7 more forecasts");
     expect(out).toContain("Nashville SC corners");
     expect(out).toContain("Checked: PrediGol checked with matches already played");
     setLocale("es");

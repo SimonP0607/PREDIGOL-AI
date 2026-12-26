@@ -174,13 +174,12 @@ describe("PrediGol Intelligence, before kick-off", () => {
     const html = render(NONE, reading({ ...READING, narrative: NARRATIVE }));
     expect(html).toContain('data-testid="reading-narrative-lead"');
     expect(html).toContain("Un clásico con la tabla en juego.");
-    expect(html).toContain("Escrito con datos de");
     expect(html).not.toContain("El Valencia llega con dudas.");
     expect(html).not.toContain('data-testid="reading-fact"');
     expect(html.split('data-testid="reading-lead"').length - 1).toBe(1);
     // the AI's chronicle says so, and the way to Análisis is to «la crónica completa»
     expect(html).toContain('data-level="full"');
-    expect(html).toContain("Redactado con IA");
+    expect(html).toContain("Escrito con IA y comprobado con los datos de PrediGol de");
     expect(html).toContain("Ver la crónica completa");
   });
 
@@ -189,8 +188,8 @@ describe("PrediGol Intelligence, before kick-off", () => {
     const html = render(NONE, reading({ ...READING, narrative: basic }));
     expect(html).toContain('data-testid="reading-narrative-lead"');
     expect(html).toContain('data-level="basic"');
-    expect(html).toContain("Resumen de datos de PrediGol, sin redacción de IA");
-    expect(html).not.toContain("Redactado con IA");
+    expect(html).toContain("Escrito con los datos de PrediGol de");
+    expect(html).not.toContain("con IA");
     expect(html).toContain("Ver el resumen completo");
     expect(html).not.toContain("Ver la crónica completa");
   });
@@ -230,7 +229,7 @@ describe("PrediGol Intelligence, before kick-off", () => {
     const html = render({ status: "success", picks: [pick(11)], shadow: false, top: [] });
     expect(html).toContain("Published picks");
     expect(html).toContain("See the full analysis");
-    expect(html).toContain("PrediGol&#x27;s reading of this match");
+    expect(html).toContain("Written from PrediGol&#x27;s data");
     expect(html).toContain("A La Liga match (Matchday 12).");
   });
 });

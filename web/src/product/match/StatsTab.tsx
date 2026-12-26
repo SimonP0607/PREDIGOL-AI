@@ -1,16 +1,20 @@
 /** Every team figure we have for the match side by side, and the best-rated players. */
 import { useState } from "react";
-import { BarChart3, Star, Trophy } from "lucide-react";
+import { Star, Trophy } from "lucide-react";
 import { t, translateOr } from "@/lib/i18n";
 import { toNumber } from "@/lib/i18n/format";
 import type { PlayerLine } from "@/lib/api/v1/types_center";
 import { PlayerPhoto, TeamLogo } from "@/components/football/Logos";
 import type { MatchCtx } from "./context";
-import { ageLevel, notPlayed, ratedPlayers, seasonRows, statRows } from "./model";
+import { notPlayed, ratedPlayers, seasonRows } from "./model";
+import { CalendarBlock } from "./CalendarBlock";
+import { H2HBlock } from "./ContextBlocks";
+import { OrderedColumns } from "./layouts";
 import { ProfileBlock } from "./ProfileBlock";
+import { RefereeBlock } from "./RefereeBlock";
 import { PreviewStats } from "./stats/PreviewStats";
 import { RecentResults } from "./stats/RecentResults";
-import { preMatchBlocks } from "./stats/order";
+import { MatchStats } from "./stats/MatchStats";
 import { MatchVizSection } from "./stats/MatchVizSection";
 import { useMatchVizSwitches, useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { blockAllows, useMatchBlocks } from "./stats/coverage";
@@ -18,7 +22,6 @@ import { CoverageStats } from "./stats/CoverageStats";
 import {
   Block,
   CenterSection,
-  FreshnessLabel,
   MoreButton,
   PlayerName,
   RatingBadge,
@@ -103,14 +106,16 @@ function TopPlayersBlock({ ctx }: { ctx: MatchCtx }) {
 }
 
 /**
- * Before kick-off (REVIEW PREDIGOL, point 5): how the two teams come in - every result and average we hold, by
- * coverage - then the season from the league table, then the cross of the two in charts (AP-P05: that order, no line of waiting).
+ * Before kick-off (REVIEW PREDIGOL, point 5; plan UX, AP-P05; sheet P05; UX-505), in the order a reader reads them: how the two teams come
+ * in, their last results one by line, how they did against each other, the season from the league table, how long they rested and what
+ * they play next, the referee, and last the cross of the two in charts (FBI_STATS_V2). At the desk, in two columns. A block without data
+ * is not drawn by its own component, and each one has its name (`data-block`), so that a line of the Resumen can bring it into sight.
  */
 function PreMatchStats({ ctx }: { ctx: MatchCtx }) {
   const { home, away } = ctx.match;
   const { stats: statsV2 } = useStatsSwitches();
   const season = (
-    <Block key="season" title={t("match.stats.season")} icon={<Trophy />}>
+    <Block title={t("match.stats.season")} icon={<Trophy />}>
       <CenterSection center={ctx.center} pick={(c) => c.standings}>
         {(rows) => {
           const h = rows.find((r) => r.side === "home");
@@ -140,17 +145,20 @@ function PreMatchStats({ ctx }: { ctx: MatchCtx }) {
   );
   return (
     <div className="space-y-4" data-testid="stats-prematch">
-      {preMatchBlocks(statsV2).map((block) =>
-        block === "profile" ? (
-          <ProfileBlock key={block} ctx={ctx} />
-        ) : block === "results" ? (
-          <RecentResults key={block} ctx={ctx} />
-        ) : block === "season" ? (
-          season
-        ) : (
-          <PreviewStats key={block} fixtureId={ctx.fixtureId} />
-        ),
-      )}
+      <OrderedColumns
+        testId="stats-columns"
+        main={[
+          { key: "profile", node: <ProfileBlock ctx={ctx} />, order: 1 },
+          { key: "season", node: season, order: 4 },
+          { key: "rest", node: <CalendarBlock ctx={ctx} />, order: 5 },
+        ]}
+        side={[
+          { key: "results", node: <RecentResults ctx={ctx} />, order: 2 },
+          { key: "h2h", node: <H2HBlock ctx={ctx} />, order: 3 },
+          { key: "referee", node: <RefereeBlock ctx={ctx} />, order: 6 },
+        ]}
+      />
+      {statsV2 ? <PreviewStats fixtureId={ctx.fixtureId} /> : null}
     </div>
   );
 }
@@ -172,34 +180,15 @@ export function StatsTab({ ctx }: { ctx: MatchCtx }) {
     );
   }
   const players = !(coverage && blockAllows(blocks, "player_stats") === false);
-  const { home, away } = ctx.match;
-  const lines = ctx.center.data?.statistics.status === "ok" ? ctx.center.data.statistics.data : [];
-  const at = lines[0]?.fetched_at ?? null;
   return (
     <div className="space-y-4">
-      {/* plan PM, block 10 (lámina I01): each piece behind its own switch, off by default - off, nothing is drawn here */}
-      <MatchVizSection ctx={ctx} />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Block
-          title={t("match.stats.title")}
-          icon={<BarChart3 />}
-          right={
-            at && ctx.phase === "live" ? (
-              <FreshnessLabel at={at} level={ageLevel(at, 3, 10)} />
-            ) : null
-          }
-        >
-          <CenterSection center={ctx.center} pick={(c) => c.statistics}>
-            {(data) => (
-              <div className="space-y-4">
-                <TeamsLegend home={home} away={away} />
-                <StatBars rows={statRows(data)} />
-              </div>
-            )}
-          </CenterSection>
-        </Block>
+      {/* what a reader comes for first (UX-505): the match's figures and who was the best; the charts of the shots, after */}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <MatchStats ctx={ctx} />
         {players ? <TopPlayersBlock ctx={ctx} /> : null}
       </div>
+      {/* plan PM, block 10 (lámina I01): behind its own switch - off, nothing is drawn here */}
+      <MatchVizSection ctx={ctx} />
     </div>
   );
 }

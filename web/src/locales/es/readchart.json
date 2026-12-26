@@ -1,9 +1,12 @@
 {
-  "thin": "Muestra pequeña ({n} partidos): tómalo como una anécdota, no como una tendencia.",
+  "thin": "Son pocos partidos ({n}): tómalo como una anécdota, no como una tendencia.",
   "words": {
     "better": "mejor que el {pct} % de su liga",
     "worse": "peor que el {pct} % de su liga",
-    "middle": "justo en la mitad de su liga"
+    "middle": "justo en la mitad de su liga",
+    "betterShort": "mejor que el {pct} %",
+    "worseShort": "peor que el {pct} %",
+    "middleShort": "en la mitad"
   },
   "slot": {
     "range": "los minutos {label}",
@@ -24,20 +27,19 @@
   },
   "pulse": {
     "title": "¿En qué minutos marca más que su liga?",
-    "axis": "Horizontal: minuto del partido. Vertical: goles cada 90 minutos, 100 = la media de su liga. La banda clara marca cuánto podría cambiar la cifra con otros partidos.",
-    "readFor": "{team} marca un {pct} % más de goles que la media de su liga en {slot}, su mejor tramo, y es en {low} cuando menos marca. Hecho con {n} partidos.",
-    "readAgainst": "{team} encaja un {pct} % más de goles que la media de su liga en {slot}, su peor tramo. Hecho con {n} partidos.",
-    "flat": "{team} no supera a la media de su liga en ningún tramo del partido. Hecho con {n} partidos.",
-    "note": "Cuenta solo goles con minuto. Es historia del equipo, no lo que pasa ahora en el partido."
+    "axis": "La línea punteada es la media de su liga en cada minuto: por encima de ella, marca más.",
+    "readFor": "{team} marca más que la media de su liga entre los minutos {from} y {to}.",
+    "readAgainst": "{team} recibe más goles que la media de su liga entre los minutos {from} y {to}.",
+    "flat": "{team} va al ritmo de su liga todo el partido: ningún tramo se sale de lo normal."
   },
   "intervals": {
     "title": "¿Cuándo caen sus goles?",
-    "axis": "Horizontal: tramo de minutos. Vertical: goles; arriba los que marca, abajo los que encaja, y la marca gris es lo que sería la media de su liga.",
-    "read": "En {slot}, {team} marca {gf} goles y encaja {ga}; la media de su liga en ese tramo, con los mismos partidos, sería de {lf} a favor. En total, {tf} a favor y {ta} en contra en {n} partidos."
+    "axis": "Arriba, los goles que marca; abajo, los que recibe. La raya gris es la media de su liga.",
+    "read": "En {slot}, {team} ha marcado {gf} goles y ha recibido {ga}. En total, {tf} a favor y {ta} en contra en {n} partidos."
   },
   "survival": {
     "title": "¿Cuánto tarda en abrirse el partido?",
-    "axis": "Horizontal: minuto del partido. Vertical: partidos que siguen 0-0 en ese minuto (%). La línea discontinua es la media de su liga.",
+    "axis": "La línea baja cuando cae el primer gol.",
     "read": "En la mitad de los partidos de {team} ya hay un gol hacia el minuto {median}; el {half} % sigue 0-0 al descanso. Con {n} partidos.",
     "none": "Más de la mitad de los partidos de {team} no se abre: sigue 0-0 al terminar. Con {n} partidos."
   },
@@ -54,9 +56,9 @@
   },
   "radar": {
     "title": "¿Cómo es su perfil frente a su liga?",
-    "axis": "Seis aspectos del juego, siempre en el mismo orden. Cada uno dice en qué lugar de su liga está el equipo (100 = el mejor).",
+    "axis": "El lugar que ocupa en su liga en cada aspecto: 100 es el mejor.",
     "read": "{team}: su aspecto más fuerte es {best} ({bestWords}) y el más bajo, {worst} ({worstWords}).",
-    "how": "Ataque = xG a favor por partido · Pegada = goles menos xG · Volumen = tiros por partido · Presencia = córners a favor menos en contra · Defensa = lo bien que concede pocas ocasiones · Disciplina = lo bien que evita tarjetas"
+    "how": "Ataque: las ocasiones que crea · Pegada: lo que marca de lo que crea · Volumen: cuánto tira · Presencia: córners a favor menos en contra · Defensa: las pocas ocasiones que concede · Disciplina: las pocas tarjetas que recibe"
   },
   "trends": {
     "title": "¿Qué se repite en sus partidos?",
@@ -126,5 +128,6 @@
     "form": "Forma: {team} ha jugado {n} partidos con {won} ganados, {drawn} empatados y {lost} perdidos ({gf} goles a favor y {ga} en contra).",
     "strength": "Punto fuerte: {fig}, {words}.",
     "weakness": "Punto débil: {fig}, {words}."
-  }
+  },
+  "with": "Con {n} partidos."
 }

@@ -1,11 +1,15 @@
 /**
- * The absences in the press, for Alineaciones (plan UX, A10; section 25: «A10 añade las bajas con su fuente»): what the
- * outlets say about who will not play or is in doubt - confirmed, probable or contradicted, never a rumour -, each line with
- * its status in words, its source and its standing, and the way to the whole card in Noticias. Nothing when there is none,
- * when the news cannot be read or when the owner turned them off: the line-ups stand on their own.
+ * Who else may be missing, according to the press, under the match's list of absences in Alineaciones (plan UX, A10; section 25: «A10
+ * añade las bajas con su fuente»): what the outlets say about who will not play or is in doubt - confirmed, probable or contradicted,
+ * never a rumour -, each line with its status in words, its source and its standing, and the way to the whole card in Noticias.
+ *
+ * Only who is not in that list (UX-505): the same ten players came twice, one list under the other. Nothing when there is none, when
+ * the news cannot be read or when the owner turned them off: the line-ups stand on their own.
  */
 import { Newspaper } from "lucide-react";
+import { fold } from "@/lib/fold";
 import { t } from "@/lib/i18n";
+import type { Absence } from "@/lib/api/v1/types_center";
 import type { NewsItem } from "@/lib/api/v1/types_news";
 import { Block } from "@/product/match/ui";
 import type { MatchCtx } from "@/product/match/context";
@@ -14,8 +18,30 @@ import { StatusChip } from "./NewsCard";
 import { headline, pressAbsences, sourceLine } from "./news";
 import { useNews } from "./useNews";
 
-export function PressAbsencesView({ items, onMore }: { items: NewsItem[]; onMore: () => void }) {
-  const said = pressAbsences(items);
+/** «Viktor Lund» of the press and «V. Lund» of the list: the same side, the same surname and the same first letter. */
+export function samePlayer(a: string, b: string): boolean {
+  const parts = (name: string) => fold(name).split(/\s+/).filter(Boolean);
+  const [x, y] = [parts(a), parts(b)];
+  if (x.length === 0 || y.length === 0 || x.at(-1) !== y.at(-1)) return false;
+  return x.length === 1 || y.length === 1 || x[0]?.[0] === y[0]?.[0];
+}
+
+export function PressAbsencesView({
+  items,
+  listed = [],
+  onMore,
+}: {
+  items: NewsItem[];
+  /** The match's own list of absences, above. */
+  listed?: readonly Pick<Absence, "side" | "player">[];
+  onMore: () => void;
+}) {
+  const said = pressAbsences(items).filter(
+    (i) =>
+      !listed.some(
+        (a) => i.player && a.player && a.side === i.team?.side && samePlayer(i.player, a.player),
+      ),
+  );
   if (!said.length) return null;
   return (
     <Block title={t("match.news.press.title")} icon={<Newspaper />}>
@@ -65,5 +91,12 @@ export function PressAbsences({ ctx }: { ctx: MatchCtx }) {
   const load = useNews(ctx.fixtureId);
   if (load.status !== "success" || load.envelope.status !== "ok" || !load.envelope.data)
     return null;
-  return <PressAbsencesView items={load.envelope.data.items} onMore={() => ctx.goTo("news")} />;
+  const absences = ctx.center.data?.absences;
+  return (
+    <PressAbsencesView
+      items={load.envelope.data.items}
+      listed={absences?.status === "ok" ? absences.data : []}
+      onMore={() => ctx.goTo("news")}
+    />
+  );
 }

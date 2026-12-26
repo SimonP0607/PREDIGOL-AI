@@ -9,15 +9,14 @@
     "result": "More"
   },
   "familiesLabel": "Market families",
-  "model": "PrediGol {pct}%",
-  "houses": "Bookmakers {pct}%",
-  "history_one": "Last {n}: {count} time",
-  "history_other": "Last {n}: {count} times",
+  "houses": "the bookmakers give it {pct} %",
+  "history_one": "it happened in {count} of the last {n} matches",
+  "history_other": "it happened in {count} of the last {n} matches",
   "preliminary": "Preliminary estimate",
   "compare": "Compare bookmakers",
   "hideBooks": "Hide bookmakers",
   "personalize": "Personalize markets",
-  "help": "Each price is the best among the bookmakers we read, with the time it was read. «Preliminary estimate»: PrediGol's figure for that market is not yet checked.",
+  "help": "The best odds of each option among the bookmakers we check.",
   "lookup": "Look-up only",
   "lookupDefault": "This market is not part of My parlay."
 }

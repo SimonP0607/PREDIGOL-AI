@@ -1,5 +1,9 @@
 {
   "items": {
+    "matchPage": {
+      "title": "A match's page, shorter",
+      "body": "First, who wins; then a line each for who is missing, the head to head, the rest and the referee, with the detail a tap away. When it is over, a table with what happened and what was expected."
+    },
     "keepOne": {
       "title": "Save a selection of your own",
       "body": "Tap a price and, with a single selection in “My parlay”, press “Save to My picks”. You follow it there until the match ends."

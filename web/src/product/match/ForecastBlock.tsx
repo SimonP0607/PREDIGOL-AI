@@ -20,7 +20,7 @@ import { t } from "@/lib/i18n";
 import { formatOdds, fmtPct, fmtSignedPct, toNumber } from "@/lib/i18n/format";
 import { formatRelative } from "@/lib/time";
 import { live } from "@/lib/api/v1/queries";
-import { useMatchVizSwitches, useNoPrices, usePreviewParam } from "@/lib/auth/AuthProvider";
+import { useMatchVizSwitches, usePreviewParam } from "@/lib/auth/AuthProvider";
 import { track } from "@/lib/track";
 import type { Section } from "@/lib/api/v1/types";
 import type {
@@ -40,8 +40,8 @@ import {
   type ForecastViewMode,
 } from "@/product/explain/ProbabilityIcons";
 import { ShadowBadge } from "@/product/shared/Bits";
-import { ExplainSteps } from "@/product/shared/ExplainLayers";
 import { FamilyReaderBlock } from "./FamilyReaderBlock";
+import { ForecastShort, type Crests } from "./ForecastShort";
 import { readerGroups } from "./familyReaderModel";
 import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
@@ -130,6 +130,8 @@ function OutcomeRow({
     preview && market.calibration === "CALIBRATED" && outcome.model_probability
       ? outcome.model_probability
       : null;
+  // a reader's figure has no range (IA-476), and the page does not say so seven times (UX-505); the preview says when one is missing
+  const range = preview || intervalSpan(outcome) !== null;
   return (
     <li
       data-testid="forecast-outcome"
@@ -147,27 +149,41 @@ function OutcomeRow({
         </span>
       </div>
       <RangeBar outcome={outcome} />
-      <p className="mt-1 flex flex-wrap gap-x-2 text-caption text-muted-foreground">
-        <GlossaryTerm term="range">{intervalText(outcome)}</GlossaryTerm>
-        {fair ? (
-          <span className="numeric">
-            · {t("match.forecast.admin.fairOdds", { odds: formatOdds(fair) })}
-          </span>
-        ) : null}
-        {model ? (
-          <span className="numeric">
-            · {t("match.forecast.admin.modelNumber", { p: fmtPct(model, 0) })}
-          </span>
-        ) : null}
-      </p>
+      {range ? (
+        <p className="mt-1 flex flex-wrap gap-x-2 text-caption text-muted-foreground">
+          <GlossaryTerm term="range">{intervalText(outcome)}</GlossaryTerm>
+          {fair ? (
+            <span className="numeric">
+              · {t("match.forecast.admin.fairOdds", { odds: formatOdds(fair) })}
+            </span>
+          ) : null}
+          {model ? (
+            <span className="numeric">
+              · {t("match.forecast.admin.modelNumber", { p: fmtPct(model, 0) })}
+            </span>
+          ) : null}
+        </p>
+      ) : null}
     </li>
   );
 }
 
-/** The home side's figure as its bar shows it, with its interval: the sentence under the icons repeats it. */
-function homeFigure(market: ForecastMarket): string {
+/** The home side's figure as its bar shows it, with its interval when it has one: the sentence under the icons repeats it. */
+function homeFigure(market: ForecastMarket, preview: boolean): string {
   const home = market.outcomes.find((o) => sideOf(o.selection) === "home");
-  return home ? `${fmtPct(home.probability, 0)}, ${intervalText(home)}` : "";
+  if (!home) return "";
+  const p = fmtPct(home.probability, 0);
+  return preview || intervalSpan(home) !== null ? `${p}, ${intervalText(home)}` : p;
+}
+
+/** When the forecast was last updated: the newest hour of its markets. */
+function newest(markets: readonly ForecastMarket[]): string {
+  return (
+    markets
+      .map((m) => m.known_at)
+      .sort()
+      .at(-1) ?? ""
+  );
 }
 
 function MarketView({
@@ -208,7 +224,7 @@ function MarketView({
           counts={counts}
           home={sides.home}
           away={sides.away}
-          figure={homeFigure(market)}
+          figure={homeFigure(market, preview)}
         />
       ) : (
         <ul className="space-y-3">
@@ -481,6 +497,7 @@ export function ForecastView({
   away,
   preview,
   icons = false,
+  crests,
 }: {
   load: ForecastLoad;
   home: string;
@@ -488,9 +505,9 @@ export function ForecastView({
   preview: boolean;
   /** `FBI_PROB_ICONS` (PM-10-07, UX-182): the result forecast may also be read in 100 icons. */
   icons?: boolean;
+  crests?: Crests | undefined;
 }) {
   const titleId = useId();
-  const noPrices = useNoPrices();
   const screen = forecastScreen(load, preview);
   if (screen.kind === "nothing") return null;
   const sides: Sides = { home, away };
@@ -519,9 +536,17 @@ export function ForecastView({
             <Gauge aria-hidden className="h-4 w-4 shrink-0 text-primary" />
             <span className="min-w-0 break-words">{t("match.forecast.title")}</span>
           </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">{t("match.forecast.subtitle")}</p>
+          {preview ? (
+            <p className="mt-0.5 text-xs text-muted-foreground">{t("match.forecast.subtitle")}</p>
+          ) : null}
         </div>
-        {preview ? <ShadowBadge compact /> : null}
+        {preview ? (
+          <ShadowBadge compact />
+        ) : screen.kind === "forecast" ? (
+          <span className="shrink-0 pt-0.5 text-caption text-subtle-foreground">
+            {formatRelative(newest(screen.markets))}
+          </span>
+        ) : null}
       </header>
       <div className="space-y-3 px-4 pb-4 pt-3">
         {screen.kind === "loading" ? <LoadingBlock className="h-40" /> : null}
@@ -542,30 +567,29 @@ export function ForecastView({
         ) : null}
         {screen.kind === "forecast" ? (
           <>
-            {/* Full width in the Resumen (plan Partidos y Match Center, R1): the markets side by side, up to three. */}
-            <div
-              data-testid="forecast-markets"
-              className={cn(
-                "grid items-start gap-3",
-                screen.markets.length >= 2 && "md:grid-cols-2",
-                screen.markets.length >= 3 && "lg:grid-cols-3",
-              )}
-            >
-              {screen.markets.map((m) => (
-                <MarketView
-                  key={`${m.market}-${m.line}`}
-                  market={m}
-                  sides={sides}
-                  preview={preview}
-                  icons={icons}
-                />
-              ))}
-            </div>
+            {preview ? (
+              <div
+                data-testid="forecast-markets"
+                className={cn(
+                  "grid items-start gap-3",
+                  screen.markets.length >= 2 && "md:grid-cols-2",
+                  screen.markets.length >= 3 && "lg:grid-cols-3",
+                )}
+              >
+                {screen.markets.map((m) => (
+                  <MarketView
+                    key={`${m.market}-${m.line}`}
+                    market={m}
+                    sides={sides}
+                    preview={preview}
+                    icons={icons}
+                  />
+                ))}
+              </div>
+            ) : (
+              <ForecastShort markets={screen.markets} sides={sides} crests={crests} icons={icons} />
+            )}
             <FamilyReaderBlock groups={families} sides={sides} />
-            {/* forecast ≠ value ≠ pick (plan UX, A3): the three answers told apart, as three numbered tiles (plan
-                maestro UX/UI 2026, sheets P03 and P11); each word opens its definition. Not in «solo fútbol» (PM-14-07):
-                two of the three are the price and the pick */}
-            {noPrices ? null : <ExplainSteps className="mt-1" />}
           </>
         ) : null}
         {preview && data ? <AdminDetails data={data} sides={sides} /> : null}
@@ -599,6 +623,7 @@ export function ForecastBlock({ ctx }: { ctx: MatchCtx }) {
       away={ctx.match.away.name}
       preview={shadow === "shadow"}
       icons={probIcons}
+      crests={{ home: ctx.match.home.logo_url, away: ctx.match.away.logo_url }}
     />
   );
 }

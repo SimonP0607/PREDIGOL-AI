@@ -15,8 +15,19 @@ import { MarksLegend, RowMark } from "./zoneMarks";
 
 /** Widths of the figure columns. The tables are `table-fixed`: the header row is the first row, so it is what sets them. */
 const COLUMN_WIDTHS = {
-  regular: { rank: "w-8", played: "w-9", diff: "w-11", points: "w-10" },
-  compact: { rank: "w-7", played: "w-8", diff: "w-10", points: "w-9" },
+  // under 300 px each figure keeps only what it needs: «Bournemouth» and «Manchester» were cut in two (UX-505)
+  regular: {
+    rank: "w-8 max-[299px]:w-6",
+    played: "w-9 max-[299px]:w-7",
+    diff: "w-11 max-[299px]:w-9",
+    points: "w-10 max-[299px]:w-8",
+  },
+  compact: {
+    rank: "w-7 max-[299px]:w-6",
+    played: "w-8 max-[299px]:w-7",
+    diff: "w-10 max-[299px]:w-9",
+    points: "w-9 max-[299px]:w-8",
+  },
 } as const;
 
 /**

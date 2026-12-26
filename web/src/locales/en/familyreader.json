@@ -1,7 +1,5 @@
 {
   "title": "Corners, cards and halves",
-  "count_one": "1 line · calibrated",
-  "count_other": "{count} lines · all calibrated",
   "group": {
     "corners": "Corners",
     "cards": "Cards",
@@ -33,5 +31,6 @@
     "champion": "Corrected: PrediGol corrected the model's probability with matches already played.",
     "verified": "Checked: PrediGol checked with matches already played that the model's probability needed no correction."
   },
-  "noRange": "No measured range: these figures carry no interval."
+  "count_one": "{count} more forecast",
+  "count_other": "{count} more forecasts"
 }

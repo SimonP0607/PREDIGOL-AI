@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
 import type { Envelope } from "@/lib/api/v1/types";
 import type { MatchReading } from "@/lib/api/v1/types_reading";
-import { ReadingLeadView, ReadingView } from "./ReadingBlock";
+import { ReadingLeadView, ReadingView, shortLead } from "./ReadingBlock";
 import type { ReadingLoad } from "./useReading";
 
 setLocale("es");
@@ -99,13 +99,13 @@ describe("the reading's states", () => {
       <ReadingView load={{ status: "success", envelope: envelope(null, "not_available") }} />,
     );
     expect(html).toContain('data-testid="reading-unavailable"');
-    expect(html).toContain("La lectura de este partido no está disponible.");
+    expect(html).toContain("El análisis de este partido no está disponible.");
   });
 
   test("the sections in order with their sentences, the data's time, the caveat - and an unknown code left out", () => {
     const html = renderToStaticMarkup(<ReadingView load={ok()} />);
-    expect(html).toContain("Lectura automática con los datos de PrediGol");
-    expect(html).toContain('data-testid="reading-data-at"');
+    // one line says what it is made of and of when (UX-505)
+    expect(html).toMatch(/data-testid="reading-label">Escrito con los datos de PrediGol de/);
     const order = ["summary", "market", "risks", "conclusion"].map((k) =>
       html.indexOf(`data-testid="reading-section-${k}"`),
     );
@@ -114,7 +114,7 @@ describe("the reading's states", () => {
     expect(html).toContain("Hay 2 rumores sin confirmar: no cuentan como hechos.");
     expect(html).not.toContain("a_code_from_the_future");
     expect(html).toContain('data-testid="reading-caveat"');
-    expect(html).not.toContain("La probabilidad implícita es la cuota sin el margen"); // the market had no price
+    expect(html).not.toContain("Sale de sus cuotas"); // the market had no price
     expect(html).not.toContain('data-testid="reading-partial"');
   });
 
@@ -246,9 +246,9 @@ describe("the chronicle (A11, UX-025)", () => {
       <ReadingView load={ok({ ...READING, narrative: NARRATIVE })} teams={TEAMS} />,
     );
     expect(html).toContain('data-testid="reading-narrative"');
-    expect(html).toContain("Redactado con IA y validado contra los datos de PrediGol");
-    expect(html).not.toContain("Lectura automática con los datos de PrediGol");
-    expect(html).toContain("Escrito con datos de");
+    expect(html).toContain("Escrito con IA y comprobado con los datos de PrediGol de");
+    expect(html).not.toContain("Escrito con los datos de PrediGol");
+    expect(html.split("Escrito con")).toHaveLength(2);
     // a score never ends a line in half (UX-421)
     expect(html).toContain(
       'Nacional viene de ganar <span class="whitespace-nowrap">2-1</span> al Junior.',
@@ -319,7 +319,7 @@ describe("the chronicle (A11, UX-025)", () => {
     expect(block.indexOf("62 de cada 100")).toBeLessThan(block.indexOf("</p>"));
   });
 
-  test("what may be expected goes between the markets and the risks, a paragraph a market, and the note does not deny it (UX-447)", () => {
+  test("what may be expected goes between the markets and the risks, a paragraph a market, and it is the only one that says the forecast (UX-447, UX-505)", () => {
     const say = (text: string, ...refs: string[]) => ({ text, refs });
     const [RESULT, GOALS] = ["P:forecast.1X2", "P:forecast.OU"];
     const outlook = {
@@ -345,15 +345,15 @@ describe("the chronicle (A11, UX-025)", () => {
     expect(html).toContain(">Qué puede esperarse</h3>");
     const block = html.slice(at("outlook"), html.indexOf("</section>", at("outlook")));
     expect(block.match(/<p /g)).toHaveLength(3);
-    expect(html).toContain("dice en palabras el pronóstico de PrediGol");
-    expect(html).not.toContain("El pronóstico, el mercado y los picks de PrediGol van aparte");
-    expect(page([...NARRATIVE.es, outlook], "basic")).toContain(
-      "El resumen cuenta lo que dicen los datos del partido y dice en palabras el pronóstico",
-    );
-    // without it, the note of always
-    expect(page([...NARRATIVE.es, markets])).toContain(
-      "El pronóstico, el mercado y los picks de PrediGol van aparte",
-    );
+    // it says the forecast in words: «Conclusión de PrediGol» would say it again, and with another rounding
+    expect(html).not.toContain('data-testid="reading-section-conclusion"');
+    expect(page([...NARRATIVE.es, markets])).toContain('data-testid="reading-section-conclusion"');
+    // and once, at the foot of the page, that it is not a recommendation
+    for (const seen of [html, page([...NARRATIVE.es, outlook], "basic"), page(NARRATIVE.es)]) {
+      expect(seen.split("Es lo más probable, no una recomendación.")).toHaveLength(2);
+      expect(seen.split('data-testid="reading-caveat"')).toHaveLength(2);
+      expect(seen).not.toContain("van aparte");
+    }
   });
 
   test("at the desk what is read against each other goes side by side, and what is alone keeps a readable line (UX-448)", () => {
@@ -416,7 +416,7 @@ describe("the chronicle (A11, UX-025)", () => {
       ["narrative-section-markets", "chart-column"],
       ["narrative-section-outlook", "telescope"],
       ["narrative-section-risks", "triangle-alert"],
-      ["reading-section-conclusion", "gauge"],
+      ["reading-section-market", "trending-up"],
     ] as const)
       expect(head(id)).toContain(`lucide-${icon}`);
     // it is decoration: the heading beside it says it in words
@@ -490,12 +490,11 @@ describe("the chronicle (A11, UX-025)", () => {
     expect(html).toContain(">Visitante</h3>");
   });
 
-  test("the outlets of its news, once, and where the forecast and the market are", () => {
+  test("the outlets of its news, once; what the bookmakers say and the conclusion keep their own sections", () => {
     const html = renderToStaticMarkup(
       <ReadingView load={ok({ ...READING, narrative: NARRATIVE })} teams={TEAMS} />,
     );
     expect(html).toContain("Fuentes: Win Sports, rumores.example.");
-    expect(html).toContain('data-testid="narrative-apart"');
     // the forecast and the market keep their own sections, written from the reading's templates, after the chronicle
     const chronicle = html.indexOf('data-testid="reading-narrative"');
     const conclusion = html.indexOf('data-testid="reading-section-conclusion"');
@@ -541,12 +540,8 @@ describe("the chronicle (A11, UX-025)", () => {
     );
     expect(html).toContain('data-testid="reading-narrative"');
     expect(html).toContain('data-level="basic"');
-    expect(html).toContain("Resumen de datos de PrediGol, sin redacción de IA");
-    expect(html).not.toContain("Redactado con IA");
-    expect(html).toContain("Escrito con datos de");
-    // its closing note speaks of a summary of the data, never of a chronicle
-    expect(html).toContain("El resumen cuenta lo que dicen los datos del partido.");
-    expect(html).not.toContain("La crónica cuenta el contexto");
+    expect(html).toContain("Escrito con los datos de PrediGol de");
+    expect(html).not.toMatch(/con IA|lucide-sparkles/);
   });
 
   test("a match without data enough for a story: said above the facts, never as a chronicle", () => {
@@ -556,7 +551,7 @@ describe("the chronicle (A11, UX-025)", () => {
     expect(html).toContain('data-testid="reading-insufficient"');
     expect(html).toContain("Todavía no hay datos suficientes para contar este partido.");
     expect(html).not.toContain('data-testid="reading-narrative"');
-    expect(html).toContain("Lectura automática con los datos de PrediGol");
+    expect(html).toContain("Escrito con los datos de PrediGol de");
     expect(html.indexOf('data-testid="reading-insufficient"')).toBeLessThan(
       html.indexOf('data-testid="reading-fact"'),
     );
@@ -579,7 +574,7 @@ describe("the chronicle (A11, UX-025)", () => {
     for (const reading of [{ ...READING, narrative: null }, READING]) {
       const html = renderToStaticMarkup(<ReadingView load={ok(reading)} />);
       expect(html).not.toContain('data-testid="reading-narrative"');
-      expect(html).toContain("Lectura automática con los datos de PrediGol");
+      expect(html).toContain("Escrito con los datos de PrediGol de");
       expect(html).toContain('data-testid="reading-fact"');
     }
   });
@@ -742,8 +737,7 @@ describe("the Resumen's one reading (plan Partidos y Match Center, R2)", () => {
     expect(html).not.toContain('data-code="value_pick"');
     expect(html).not.toContain('data-code="value_price"');
     expect(html).toContain('data-testid="reading-caveat"');
-    expect(html).toContain('data-testid="reading-data-at"');
-    expect(html).toContain("Lectura automática con los datos de PrediGol");
+    expect(html).toContain("Escrito con los datos de PrediGol de");
   });
 
   test("«Qué puede salir mal» with the two main risks, inside the text", () => {
@@ -775,13 +769,22 @@ describe("the Resumen's one reading (plan Partidos y Match Center, R2)", () => {
     expect(html).toContain('data-kind="narrative"');
     expect(html).toContain('data-testid="reading-narrative-lead" data-section="summary"');
     expect(html).toContain("Partido de la Liga BetPlay en Medellín.");
-    expect(html).toContain("Escrito con datos de");
-    expect(html).toContain("Redactado con IA y validado contra los datos de PrediGol");
+    expect(html).toContain("Escrito con IA y comprobado con los datos de PrediGol de");
     // only the first stretch: the sides' paragraphs and the risks are read in Análisis
     expect(html).not.toContain("Nacional viene de ganar 2-1 al Junior.");
     expect(html).not.toContain("Hay un rumor sin confirmar sobre el portero.");
     expect(html).not.toContain('data-testid="reading-fact"');
-    expect(html).not.toContain("Lectura automática con los datos de PrediGol");
+    expect(html).not.toContain("Escrito con los datos de PrediGol");
+  });
+
+  test("the lead is short: whole sentences up to some 230 letters, two at the least (UX-505)", () => {
+    const say = (text: string) => ({ text, refs: ["P:x"] });
+    const long = (n: number) => say(`${"a".repeat(n - 1)}.`);
+    const kept = (...lengths: number[]) => shortLead(lengths.map(long)).map((x) => x.text.length);
+    expect(kept(60)).toEqual([60]);
+    expect(kept(60, 70, 80, 90)).toEqual([60, 70, 80]);
+    expect(kept(200, 190, 60)).toEqual([200, 190]);
+    expect(kept(300, 40)).toEqual([300, 40]);
   });
 
   test("a chronicle without a lead starts at its first section; in the page's language", () => {
@@ -819,7 +822,7 @@ describe("the Resumen's one reading (plan Partidos y Match Center, R2)", () => {
     const off = renderToStaticMarkup(
       <ReadingLeadView load={{ status: "success", envelope: envelope(null, "not_available") }} />,
     );
-    expect(off).toContain("La lectura de este partido no está disponible.");
+    expect(off).toContain("El análisis de este partido no está disponible.");
     const partial = renderToStaticMarkup(
       <ReadingLeadView load={ok({ ...READING, complete: false })} />,
     );
@@ -830,7 +833,7 @@ describe("the Resumen's one reading (plan Partidos y Match Center, R2)", () => {
     setLocale("en");
     const html = plain(renderToStaticMarkup(<ReadingLeadView load={ok(ARRIVING)} />));
     expect(html).toContain("What could go wrong:");
-    expect(html).toContain("An automatic reading of PrediGol&#x27;s data");
+    expect(html).toContain("Written from PrediGol&#x27;s data");
     expect(html).not.toContain("Qué puede salir mal");
   });
 });

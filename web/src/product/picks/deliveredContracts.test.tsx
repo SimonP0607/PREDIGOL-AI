@@ -60,11 +60,20 @@ describe("the weight of an absence (IA-275)", () => {
     ({ side: "home", player_id: 1, player: "X", ...over }) as Absence;
 
   test("the server's judgement rules, first in its order", () => {
-    const a = abs({ importance: ["scorer", "starter"] });
+    const season = (goals: number) => ({ appearances: 12, lineups: 10, minutes: 900, goals });
+    const a = abs({ importance: ["scorer", "starter"], season: season(3) } as Partial<Absence>);
     const b = abs({ player_id: 2, importance: [] });
-    const marks = keyAbsences([a, b]);
+    // UX-505: the side's best scorer among its absent men, but one goal does not make him «Goleador»: he is what comes next
+    const c = abs({
+      player_id: 3,
+      side: "away",
+      importance: ["scorer", "starter"],
+      season: season(1),
+    } as Partial<Absence>);
+    const marks = keyAbsences([a, b, c]);
     expect(marks.get(a)).toBe("scorer");
     expect(marks.has(b)).toBe(false);
+    expect(marks.get(c)).toBe("starter");
   });
 });
 

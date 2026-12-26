@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CheckCircle2, Shirt, Swords, TrendingUp, Trophy, UserX } from "lucide-react";
+import { CheckCircle2, ChevronRight, Shirt, Swords, TrendingUp, Trophy, UserX } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
@@ -122,7 +122,7 @@ function FormBody({ ctx }: { ctx: MatchCtx }) {
           const ga = withGoals.reduce((n, x) => n + (x.goalsAgainst ?? 0), 0);
           return (
             <li key={side} className="py-3 first:pt-0">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-3 max-[299px]:flex-col max-[299px]:items-start max-[299px]:gap-1.5">
                 <div className="min-w-0">
                   <TeamName
                     name={team.name}
@@ -235,34 +235,39 @@ function GroupTable({
   return <FullTable rows={shown} mine={mine} label={tableLabel(label)} marks reviewed={reviewed} />;
 }
 
+/** Whether the page has the whole table and not only the two rows of the match. */
+function wholeTables(ctx: MatchCtx, rows: StandingLine[]): boolean {
+  return matchTables(rows, ctx.center.data?.standings_tables).some((tb) => tb.rows.length > 2);
+}
+
 /** The whole table(s) the two rows come from, opened on demand; both teams highlighted. */
 function FullTables({
   ctx,
   rows,
-  always = false,
+  open,
+  onToggle,
 }: {
   ctx: MatchCtx;
   rows: StandingLine[];
-  /** The Análisis shows the whole table without asking for it (second audit); elsewhere it opens on demand. */
-  always?: boolean;
+  open: boolean;
+  /** The Análisis shows the whole table without asking for it (second audit): there, no button. */
+  onToggle?: (() => void) | undefined;
 }) {
-  const [asked, setOpen] = useState(false);
-  const open = always || asked;
   const tables = matchTables(rows, ctx.center.data?.standings_tables);
-  if (tables.length === 0 || tables.every((tb) => tb.rows.length <= 2)) return null;
+  if (!wholeTables(ctx, rows)) return null;
   const mine = new Set([ctx.match.home.id, ctx.match.away.id]);
   return (
     <div className="mt-2">
-      {always ? null : (
+      {onToggle ? (
         <button
           type="button"
           className="tap relative inline-flex min-h-8 items-center text-caption text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
+          onClick={onToggle}
         >
           {open ? t("match.standings.hideFull") : t("match.standings.showFull")}
         </button>
-      )}
+      ) : null}
       {open
         ? tables.map((tb) => (
             <div key={tb.key} className="mt-2">
@@ -296,16 +301,23 @@ function FullTables({
   );
 }
 
-/** The link to the competition's own table (plan PM, lámina I04; UX-243): the page the whole table lives on. */
-export function CompetitionTableLinkTo({ competitionId }: { competitionId: number }) {
+/** The way to the competition's own page (plan PM, lámina I04; UX-243): its results, its scorers and its rules beside the table. */
+export function CompetitionTableLinkTo({
+  competitionId,
+  name,
+}: {
+  competitionId: number;
+  name: string;
+}) {
   return (
     <Link
       to="/competitions/$competitionId"
       params={{ competitionId: String(competitionId) }}
-      className="tap relative mt-1 inline-flex min-h-8 items-center text-caption text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      className="tap relative mt-1 inline-flex min-h-8 items-center gap-1 text-caption text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       data-testid="competition-table-link"
     >
-      {t("match.standings.competitionTable")}
+      {t("match.standings.competitionMore", { competition: name })}
+      <ChevronRight aria-hidden className="h-3.5 w-3.5" />
     </Link>
   );
 }
@@ -314,7 +326,8 @@ export function CompetitionTableLinkTo({ competitionId }: { competitionId: numbe
 function CompetitionTableLink({ ctx }: { ctx: MatchCtx }) {
   const { competitionPage } = usePmReaderSwitches();
   if (!competitionPage) return null;
-  return <CompetitionTableLinkTo competitionId={ctx.match.competition.id} />;
+  const { id, name } = ctx.match.competition;
+  return <CompetitionTableLinkTo competitionId={id} name={name} />;
 }
 
 /**
@@ -342,6 +355,9 @@ function StandingsTable({
   rows: StandingLine[];
   full?: boolean;
 }) {
+  const [asked, setAsked] = useState(false);
+  const whole = wholeTables(ctx, rows);
+  const open = full || asked;
   const sorted = [...rows].sort((a, b) => a.rank - b.rank);
   const state = standingsState(ctx.phase, rows);
   return (
@@ -366,38 +382,48 @@ function StandingsTable({
           {t(`match.standingsState.${state}`)}
         </p>
       ) : null}
-      <table className="w-full table-fixed text-sm">
-        <StandingsHead size="regular" />
-        <tbody className="divide-y divide-border/60">
-          {sorted.map((s) => {
-            const team = teamOf(ctx, s.side);
-            return (
-              <tr key={s.side}>
-                <td className="numeric py-2 text-muted-foreground">{s.rank}</td>
-                <td className="py-2 pr-2">
-                  {/* Whole, wrapping: beside the form chips or in a fixed table, "Zorya Luh…" at 320 px. */}
-                  <TeamName
-                    name={team.name}
-                    logo={team.logo_url}
-                    size={20}
-                    wrap
-                    yields
-                    className="min-w-0 max-[359px]:text-xs"
-                  />
-                </td>
-                <td className="numeric py-2 text-right text-muted-foreground">{s.played}</td>
-                <td className="numeric py-2 text-right">
-                  {fmtLine(s.goals_for - s.goals_against, true)}
-                </td>
-                <td className="numeric py-2 text-right font-semibold">{s.points}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      {/* where the whole table is in view, the two teams are in it, marked: their two rows above it said it twice (UX-505) */}
+      {full && whole ? null : (
+        <table className="w-full table-fixed text-sm">
+          <StandingsHead size="regular" />
+          <tbody className="divide-y divide-border/60">
+            {sorted.map((s) => {
+              const team = teamOf(ctx, s.side);
+              return (
+                <tr key={s.side}>
+                  <td className="numeric py-2 text-muted-foreground">{s.rank}</td>
+                  <td className="py-2 pr-2">
+                    {/* Whole, wrapping: beside the form chips or in a fixed table, "Zorya Luh…" at 320 px. */}
+                    <TeamName
+                      name={team.name}
+                      logo={team.logo_url}
+                      size={20}
+                      wrap
+                      yields
+                      className="min-w-0 max-[359px]:text-xs"
+                    />
+                  </td>
+                  <td className="numeric py-2 text-right text-muted-foreground">{s.played}</td>
+                  <td className="numeric py-2 text-right">
+                    {fmtLine(s.goals_for - s.goals_against, true)}
+                  </td>
+                  <td className="numeric py-2 text-right font-semibold">{s.points}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      <FullTables
+        ctx={ctx}
+        rows={rows}
+        open={open}
+        onToggle={full ? undefined : () => setAsked((v) => !v)}
+      />
       <TableFreshness rows={rows} />
-      <FullTables ctx={ctx} rows={rows} always={full} />
-      <CompetitionTableLink ctx={ctx} />
+      {/* «Ver tabla completa» and «Tabla completa de la competición», one under the other, were two ways to the same thing (UX-505): while
+          the whole table can still be opened here, that is the only one */}
+      {whole && !open ? null : <CompetitionTableLink ctx={ctx} />}
     </>
   );
 }
@@ -496,14 +522,7 @@ function H2HBody({ ctx, rows: all }: { ctx: MatchCtx; rows: H2HMatch[] }) {
                   {r.home}
                 </span>
                 <span className="numeric rounded-md bg-elevated px-2 py-0.5 text-xs font-semibold">
-                  {r.goals_home}–{r.goals_away}{" "}
-                  {r.after_extra_time ? (
-                    <span className="font-normal text-subtle-foreground">
-                      {r.penalties_home !== null && r.penalties_away !== null
-                        ? t("match.h2h.pens", { home: r.penalties_home, away: r.penalties_away })
-                        : t("match.h2h.aet")}
-                    </span>
-                  ) : null}
+                  {r.goals_home}–{r.goals_away}
                 </span>
                 <span
                   className={cn(
@@ -514,8 +533,17 @@ function H2HBody({ ctx, rows: all }: { ctx: MatchCtx; rows: H2HMatch[] }) {
                   {r.away}
                 </span>
               </div>
+              {/* how it was settled goes with the competition: beside the score it left «Manchester» no room on a phone (UX-505) */}
               <div className="mt-0.5 break-words text-center text-caption text-subtle-foreground">
                 {formatDateYear(r.kickoff_at)} · {r.competition}
+                {r.after_extra_time ? (
+                  <span className="whitespace-nowrap">
+                    {" "}
+                    {r.penalties_home !== null && r.penalties_away !== null
+                      ? t("match.h2h.pens", { home: r.penalties_home, away: r.penalties_away })
+                      : t("match.h2h.aet")}
+                  </span>
+                ) : null}
               </div>
             </Link>
           </li>
@@ -691,27 +719,21 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
   );
 }
 
-/**
- * Where the absences come from (plan UX, A10: «las bajas con su fuente»): the data provider's absence report, with when it
- * last reported one. What the press says, with its own sources, is in Alineaciones and Noticias.
- */
+/** When the list was last read (plan UX, A10). What the press says, with its own sources, is in Alineaciones and Noticias. */
 function AbsenceSource({ rows }: { rows: Absence[] }) {
   const newest = rows.reduce<string | null>(
     (best, a) =>
       a.fetched_at && (!best || Date.parse(a.fetched_at) > Date.parse(best)) ? a.fetched_at : best,
     null,
   );
-  return (
+  return newest ? (
     <p
       className="mt-2 text-caption leading-snug text-subtle-foreground"
       data-testid="absences-source"
     >
-      {newest
-        ? t("match.absences.source", { when: formatRelative(newest) })
-        : t("match.absences.sourceNoTime")}
-      {rows.some((a) => idleText(a.idle, null)) ? ` ${t("match.absences.idle.source")}` : null}
+      {t("match.absences.source", { when: formatRelative(newest) })}
     </p>
-  );
+  ) : null;
 }
 
 export function AbsencesBlock({ ctx }: { ctx: MatchCtx }) {

@@ -1,20 +1,19 @@
 /**
  * Postpartido (plan UX, A9 - the base - and B4), since UX-275 the third part of the Análisis tab: what happened in a match that
  * is over, set against what PrediGol said before it. The result itself is in the header and how each pick ended in the
- * Resumen's carousel, so neither is told again here. It holds: the result; what PrediGol's forecast said against what
- * happened (the result, the goals at 2.5 and both teams to score); how what the reader saved ended, with its units; how each pick
- * PrediGol published ended and why - the match's own facts as the post-mortem found them, never what it judges; what happened put
- * together in layers (plan F7: c1 to c6 - the internal layers stay the owner's); and the news published once it had started.
+ * Resumen's carousel, so neither is told again here. It holds: what happened against what PrediGol and the bookmakers expected
+ * (`Expected`, one table since UX-505); what happened put together (plan F7: the score and the best of the match - the internal layers
+ * stay the owner's); how each pick PrediGol published ended and why - the match's own facts as the post-mortem found them, never what
+ * it judges; how what the reader saved ended, with its units; and the news published once it had started.
  * Facts only: the forecast is not re-written after the fact and a pick is never re-priced.
  */
 import { lazy, Suspense } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BookmarkCheck, ChevronRight, Clock3, Newspaper, Scale } from "lucide-react";
+import { BookmarkCheck, ChevronRight, Newspaper, Scale } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { formatOdds } from "@/lib/i18n/format";
-import { formatDateTime } from "@/lib/time";
 import { live } from "@/lib/api/v1/queries";
 import { useNoPrices, usePreviewParam } from "@/lib/auth/AuthProvider";
 import type { PostmatchPick } from "@/lib/api/v1/types_postmatch";
@@ -25,13 +24,11 @@ import { OriginLabel, ResultBadge, Units } from "@/product/records/Badges";
 import { selectionLabel } from "@/product/shared/markets";
 import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
-import { marketTitle } from "./intelligence";
+import { ExpectedBlock } from "./Expected";
 import {
   causeLines,
   causesEmptyText,
   chancesText,
-  forecastMarkets,
-  forecastVsResult,
   newsAfterKickoff,
   outcomeText,
   type Sides,
@@ -40,76 +37,13 @@ import { useUsefulMoment } from "@/product/feedback/moments";
 import { KnowledgeBlock } from "./KnowledgeBlock";
 import { OrderedColumns, type OrderedBlock } from "./layouts";
 import { useTransparencyOpen } from "@/product/transparency/useTransparencyOpen";
-import { Block, SectionNote } from "./ui";
+import { Block } from "./ui";
 
 // only the admin sees them: a reader does not download them (UX-349)
 const Postmortems = lazy(() => import("./Postmortems").then((m) => ({ default: m.Postmortems })));
 
 function sidesOf(ctx: MatchCtx): Sides {
   return { home: ctx.match.home.name, away: ctx.match.away.name };
-}
-
-function ForecastVsResult({ ctx }: { ctx: MatchCtx }) {
-  const preview = usePreviewParam();
-  const q = useQuery(live.matchForecast(ctx.fixtureId, preview));
-  const score = ctx.score;
-  const sides = sidesOf(ctx);
-  let body;
-  if (!score) {
-    body = <SectionNote>{t("match.postmatch.pending")}</SectionNote>;
-  } else if (q.isPending) {
-    body = <LoadingBlock className="h-16" />;
-  } else if (q.isError) {
-    body = <ErrorState error={q.error} onRetry={() => void q.refetch()} className="py-4" />;
-  } else if (q.data.status !== "ok" || !q.data.data) {
-    // the owner has not let readers see the forecast (FBI_FORECAST_USERS=0): nothing to set against the result
-    return null;
-  } else {
-    const markets =
-      q.data.data.forecast.status === "ok" ? forecastMarkets(q.data.data.forecast.data) : [];
-    const reads = markets.flatMap((market) => {
-      const read = forecastVsResult(market, score, sides);
-      return read ? [{ market, read }] : [];
-    });
-    body = reads.length ? (
-      <div className="space-y-3">
-        {reads.map(({ market, read }) => (
-          <div
-            key={market.market}
-            className="space-y-1.5"
-            data-testid="forecast-vs-result"
-            data-market={market.market}
-            data-hit={read.hit ? "true" : "false"}
-          >
-            <p className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
-              {marketTitle(market.market, market.line)}
-            </p>
-            <p className="text-sm leading-relaxed">{read.line}</p>
-            <p
-              className={cn(
-                "inline-flex rounded-full border px-2 py-0.5 text-caption font-semibold",
-                read.hit
-                  ? "border-positive/40 text-positive"
-                  : "border-border-strong text-muted-foreground",
-              )}
-            >
-              {read.hit ? t("match.postmatch.hit") : t("match.postmatch.miss")}
-            </p>
-          </div>
-        ))}
-        <p className="text-caption text-subtle-foreground">
-          {t("match.postmatch.said", { date: formatDateTime(reads[0]?.market.known_at) })}
-        </p>
-      </div>
-    ) : (
-      <SectionNote>{t("match.postmatch.none")}</SectionNote>
-    );
-  }
-  return (
-    <Block title={t("match.postmatch.title")} icon={<Scale />}>
-      {body}
-    </Block>
-  );
 }
 
 /** A saved pick's line: what, at what price, and how it ended - or that it waits for the official result. */
@@ -226,6 +160,7 @@ function SavedBlock({ saved, sides }: { saved: UserPick[]; sides: Sides }) {
           <SavedOutcome key={pick.id} pick={pick} sides={sides} />
         ))}
       </ul>
+      <MyPicksLink />
     </Block>
   );
 }
@@ -246,19 +181,6 @@ function NewsAfter({ ctx }: { ctx: MatchCtx }) {
         ))}
       </div>
     </Block>
-  );
-}
-
-/** «Después del inicio» (sheet P10): PrediGol publishes only before kick-off - said, so no one waits for a later pick. */
-function AfterKickoffNote() {
-  return (
-    <p
-      className="flex items-start gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground"
-      data-testid="postmatch-after-kickoff"
-    >
-      <Clock3 aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-subtle-foreground" />
-      {t("match.postmatch.afterKickoff")}
-    </p>
   );
 }
 
@@ -288,16 +210,10 @@ function MyPicksLink() {
     <Link
       to="/my-picks"
       data-testid="postmatch-my-picks"
-      className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2 text-left transition-colors hover:bg-elevated/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      className="tap-y relative mt-2 inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
-      <span className="flex items-center gap-2 text-sm">
-        <BookmarkCheck aria-hidden className="h-4 w-4 shrink-0 text-primary" />
-        {t("match.postmatch.myPicks")}
-      </span>
-      <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary">
-        {t("match.postmatch.myPicksAction")}
-        <ChevronRight aria-hidden className="h-3.5 w-3.5" />
-      </span>
+      {t("match.postmatch.myPicksAction")}
+      <ChevronRight aria-hidden className="h-3.5 w-3.5" />
     </Link>
   );
 }
@@ -305,35 +221,35 @@ function MyPicksLink() {
 /** Each pick PrediGol published before the match, with why it ended as it did - the match's own facts, never a re-pricing. */
 function PickReasons({ ctx, picks }: { ctx: MatchCtx; picks: PostmatchPick[] }) {
   const sides = sidesOf(ctx);
+  // with none, one line (UX-505): it was a card with a title, a box and a note on how the reasons are found
+  if (picks.length === 0)
+    return (
+      <p className="px-1 text-sm text-muted-foreground" data-testid="postmatch-no-picks">
+        {t("match.analysisTab.pickWhyNone")}
+      </p>
+    );
   return (
     <Block title={t("match.analysisTab.pickWhyTitle")} icon={<Scale />}>
-      {picks.length === 0 ? (
-        <SectionNote>{t("match.analysisTab.pickWhyNone")}</SectionNote>
-      ) : (
-        <ul className="space-y-4" data-testid="postmatch-pick-reasons">
-          {picks.map((pick) => (
-            <li
-              key={pick.pick_id}
-              className="space-y-2 border-t border-border/70 pt-3 first:border-t-0 first:pt-0"
-              data-testid="postmatch-pick-reason"
-            >
-              <p className="break-words text-sm font-semibold">
-                {selectionLabel({
-                  market_key: pick.market_key,
-                  selection: pick.selection,
-                  line: pick.line,
-                  home: sides.home,
-                  away: sides.away,
-                })}
-              </p>
-              <PublishedWhy pick={pick} sides={sides} />
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="mt-3 text-caption text-subtle-foreground" data-testid="postmatch-limits">
-        {t("match.analysisTab.limits")}
-      </p>
+      <ul className="space-y-4" data-testid="postmatch-pick-reasons">
+        {picks.map((pick) => (
+          <li
+            key={pick.pick_id}
+            className="space-y-2 border-t border-border/70 pt-3 first:border-t-0 first:pt-0"
+            data-testid="postmatch-pick-reason"
+          >
+            <p className="break-words text-sm font-semibold">
+              {selectionLabel({
+                market_key: pick.market_key,
+                selection: pick.selection,
+                line: pick.line,
+                home: sides.home,
+                away: sides.away,
+              })}
+            </p>
+            <PublishedWhy pick={pick} sides={sides} />
+          </li>
+        ))}
+      </ul>
     </Block>
   );
 }
@@ -355,13 +271,12 @@ export function PostmatchAnalysis({ ctx }: { ctx: MatchCtx }) {
   const data = q.data?.status === "ok" ? q.data.data : null;
   const sides = sidesOf(ctx);
   const news: OrderedBlock = { key: "news", node: <NewsAfter ctx={ctx} />, order: 6 };
-  const facts: OrderedBlock[] = [
-    // what happened, put together once the provider stopped changing it (plan F7)
-    { key: "knowledge", node: <KnowledgeBlock ctx={ctx} />, order: 1 },
-    { key: "forecast", node: <ForecastVsResult ctx={ctx} />, order: 2 },
-  ];
+  // what was expected against what happened, first: it is what this tab is for (UX-505)
+  const expected: OrderedBlock = { key: "forecast", node: <ExpectedBlock ctx={ctx} />, order: 1 };
+  // what happened, put together once its data stopped changing (plan F7)
+  const score: OrderedBlock = { key: "knowledge", node: <KnowledgeBlock ctx={ctx} />, order: 2 };
   const main: OrderedBlock[] = [
-    ...facts,
+    expected,
     {
       key: "reasons",
       node: q.isPending ? (
@@ -384,22 +299,22 @@ export function PostmatchAnalysis({ ctx }: { ctx: MatchCtx }) {
     },
   ];
   const side: OrderedBlock[] = [
+    score,
     {
       key: "saved",
       node: data ? <SavedBlock saved={data.saved} sides={sides} /> : null,
       order: 5,
     },
     news,
-    { key: "after", node: <AfterKickoffNote />, order: 7 },
-    { key: "track", node: <TrackRecordLink />, order: 8 },
-    { key: "mine", node: <MyPicksLink />, order: 9 },
+    // the record counts published picks: under a match without any it led to nothing of this match (UX-505)
+    { key: "track", node: data?.published.length ? <TrackRecordLink /> : null, order: 7 },
   ];
   return (
     <div data-testid="postmatch">
       <OrderedColumns
         testId="postmatch-columns"
-        main={noPrices ? [...facts, news] : main}
-        side={noPrices ? [] : side}
+        main={noPrices ? [expected, news] : main}
+        side={noPrices ? [score] : side}
       />
     </div>
   );

@@ -163,23 +163,23 @@ describe("the block", () => {
       />,
     );
 
-  test("switch off: no toggle, the bars as they were", () => {
+  test("switch off: no way to the icons, the bars as they were", () => {
     const out = view([result([0.56, 0.24, 0.2])], false);
-    expect(out).not.toContain("forecast-view-toggle");
+    expect(out).not.toContain("forecast-view-");
     expect(out).toContain('data-testid="forecast-outcome"');
   });
 
-  test("switch on, calibrated result: the toggle, bars first (the default view does not change)", () => {
+  test("switch on, calibrated result: one link to the icons, bars first (the default view does not change)", () => {
     const out = view([result([0.56, 0.24, 0.2])], true);
-    expect(out).toContain('data-testid="forecast-view-toggle"');
-    expect(out).toMatch(/aria-pressed="true"[^>]*data-testid="forecast-view-bars"/);
-    expect(out).toMatch(/aria-pressed="false"[^>]*data-testid="forecast-view-icons"/);
+    expect(out).toContain('data-testid="forecast-view-icons"');
+    expect(out).toContain("Verlo en iconos");
+    expect(out).not.toContain('data-testid="forecast-view-bars"');
     expect(out).toContain('data-testid="forecast-outcome"');
   });
 
-  test("switch on, uncalibrated result: no toggle", () => {
+  test("switch on, uncalibrated result: no way to the icons", () => {
     const out = view([result([0.56, 0.24, 0.2], "UNCALIBRATED", "no_champion")], true);
-    expect(out).not.toContain("forecast-view-toggle");
+    expect(out).not.toContain("forecast-view-");
   });
 });
 

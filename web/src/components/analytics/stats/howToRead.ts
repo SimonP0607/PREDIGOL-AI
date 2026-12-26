@@ -46,12 +46,13 @@ function reading(
 }
 
 /** «mejor que el 63 % de su liga»: the place of a figure in its league, said in words (the percentile is higher-is-better). */
-export function placeInWords(good: number): string {
+export function placeInWords(good: number, short = false): string {
   const rounded = Math.round(good);
-  if (rounded === 50) return t("readchart.words.middle");
+  const words = (k: "better" | "worse" | "middle") => `readchart.words.${k}${short ? "Short" : ""}`;
+  if (rounded === 50) return t(words("middle"));
   return rounded > 50
-    ? t("readchart.words.better", { pct: localInt(rounded) })
-    : t("readchart.words.worse", { pct: localInt(100 - rounded) });
+    ? t(words("better"), { pct: localInt(rounded) })
+    : t(words("worse"), { pct: localInt(100 - rounded) });
 }
 
 /** The label of a pulse or interval bin as a reader says it: «los minutos 46–50», «el tiempo añadido del primer tiempo». */
@@ -112,43 +113,47 @@ export function statesReading(team: string, s: GameStates): TextReading {
   );
 }
 
-function indexed(p: Pulse): Array<PulseBin & { index: number }> {
-  return p.bins.filter((b): b is PulseBin & { index: number } => !isMissing(b.index));
+/** Where a stretch stands out: from what minute to what minute. */
+interface Stretch {
+  from: number;
+  to: number;
 }
 
-/** The team's goals (scored, then conceded): its best stretch against the league's 100, or that it never beats it. */
+/**
+ * The stretch of the match where a team is above its league's 100 for sure: the five minutes with the most and the ones beside them,
+ * as long as the whole of their band stays above 100 (UX-505). It used to be the highest five minutes whatever their band, and one
+ * goal in the added time was «un 397 % más de goles que la media de su liga». The added time has no length of its own, so it is never
+ * the stretch.
+ */
+export function standsOut(p: Pulse): Stretch | null {
+  const sure = (b: PulseBin | undefined) =>
+    b !== undefined && !b.label.endsWith("+") && !isMissing(b.low) && Number(b.low) > 100;
+  const bins = p.bins.filter((b) => !b.label.endsWith("+"));
+  const top = bins.reduce<number>((best, b, i) => {
+    if (!sure(b)) return best;
+    const index = (x: PulseBin) => (isMissing(x.index) ? 0 : x.index);
+    return best < 0 || index(b) > index(bins[best] as PulseBin) ? i : best;
+  }, -1);
+  if (top < 0) return null;
+  let from = top;
+  let to = top;
+  while (sure(bins[from - 1])) from -= 1;
+  while (sure(bins[to + 1])) to += 1;
+  const end = /-(\d+)$/.exec((bins[to] as PulseBin).label);
+  return { from: (bins[from] as PulseBin).start, to: end ? Number(end[1]) : 90 };
+}
+
+/** The team's goals (scored, then conceded): where it is above its league for sure, or that nowhere it is. */
 export function pulseReading(team: string, scored: Pulse, conceded: Pulse | null): TextReading {
-  const bins = indexed(scored);
   const n = scored.matches;
-  const top = bins.reduce<(PulseBin & { index: number }) | null>(
-    (a, b) => (a === null || b.index > a.index ? b : a),
-    null,
-  );
-  if (!top || top.index <= 100)
-    return reading(t("readchart.pulse.flat", { team, n: localInt(n) }), n);
-  const low = bins.reduce((a, b) => (b.index < a.index ? b : a));
-  const sentence = t("readchart.pulse.readFor", {
-    team,
-    pct: localInt(Math.round(top.index - 100)),
-    slot: slotWords(top.label),
-    low: slotWords(low.label),
-    n: localInt(n),
-  });
-  const worst = conceded
-    ? indexed(conceded).reduce<(PulseBin & { index: number }) | null>(
-        (a, b) => (a === null || b.index > a.index ? b : a),
-        null,
-      )
-    : null;
+  const good = standsOut(scored);
+  const bad = conceded ? standsOut(conceded) : null;
+  const said = [
+    good ? t("readchart.pulse.readFor", { team, from: good.from, to: good.to }) : null,
+    bad ? t("readchart.pulse.readAgainst", { team, from: bad.from, to: bad.to }) : null,
+  ].filter((x): x is string => x !== null);
   return reading(
-    worst && worst.index > 100
-      ? `${sentence} ${t("readchart.pulse.readAgainst", {
-          team,
-          pct: localInt(Math.round(worst.index - 100)),
-          slot: slotWords(worst.label),
-          n: localInt(conceded?.matches ?? n),
-        })}`
-      : sentence,
+    `${said.length ? said.join(" ") : t("readchart.pulse.flat", { team })} ${t("readchart.with", { n: localInt(n) })}`,
     n,
   );
 }
@@ -269,9 +274,9 @@ export function trendsReading(team: string, rows: TrendRow[], matches: number): 
 }
 
 /** The place of one figure in words, turned round for a figure where less is better; null when the server sent no percentile. */
-export function figurePlace(f: StatFigure): string | null {
+export function figurePlace(f: StatFigure, short = false): string | null {
   const good = goodness(f);
-  return good === null ? null : placeInWords(good);
+  return good === null ? null : placeInWords(good, short);
 }
 
 function extremes(figures: StatFigure[]) {

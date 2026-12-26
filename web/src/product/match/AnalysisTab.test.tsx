@@ -17,9 +17,13 @@ describe("before the match", () => {
   beforeAll(async () => {
     html = await renderPage(<AnalysisTab ctx={phaseCtx("scheduled")} />);
   });
-  test("the chronicle's moment and the competition's context, no «análisis en frases» fold", () => {
-    expect(html).toContain('data-testid="analysis-before"');
-    expect(html).toContain('data-testid="analysis-context"');
+  test("the chronicle and the whole table, no «análisis en frases» fold and no heading for the only moment there is", () => {
+    expect(html).toContain('data-phase="before"');
+    const reading = html.indexOf('data-testid="match-reading"');
+    expect(reading).toBeGreaterThan(-1);
+    expect(html.indexOf('data-testid="analysis-standings"')).toBeGreaterThan(reading);
+    expect(html).not.toContain('data-testid="analysis-before"');
+    expect(html).not.toContain("Contexto de competición");
     expect(html).not.toContain("Ver el análisis en frases");
     expect(html).not.toContain("<details");
     expect(html).not.toContain('data-testid="analysis-after"');
@@ -46,11 +50,13 @@ describe("after the match", () => {
   beforeAll(async () => {
     html = await renderPage(<AnalysisTab ctx={phaseCtx("finished")} />);
   });
-  test("what happened comes first; the reading from before the kick-off after it", () => {
+  test("what happened comes first; the reading from before the kick-off after it, one tap away", () => {
     const after = html.indexOf('data-testid="analysis-after"');
     const before = html.indexOf('data-testid="analysis-before"');
     expect(after).toBeGreaterThan(-1);
     expect(before).toBeGreaterThan(after);
+    expect(html).toContain('data-testid="analysis-before" data-open="false"');
+    expect(html).toContain("Lo que escribimos antes del partido");
     expect(html).not.toContain("Ver el análisis en frases");
   });
   test("the owner's post-mortem is not drawn for a reader", () => {

@@ -299,35 +299,69 @@ describe("«Cómo fue el partido», as the reader sees it", () => {
     expect(scores.every((m) => (m[1] ?? "").includes("whitespace-nowrap"))).toBe(true);
   });
 
-  test("the newest first: the whistle, the kicks from the last to the first, the mark of the shoot-out, and then the match", () => {
-    const out = lines(renderToStaticMarkup(<EventsBlock ctx={ctx} />));
-    expect(out.slice(0, 13)).toEqual([
+  test("once over it is a story: from the kick-off to the whistle, the shoot-out in its order; cards and changes one tap away (UX-505)", () => {
+    const html = renderToStaticMarkup(<EventsBlock ctx={ctx} />);
+    const out = lines(html);
+    expect(out).toEqual([
+      "1' Empieza el partido",
+      "45+2' Gol de D. Moreno · 1–0",
+      "45' Descanso · 1–0",
+      "Tanda de penaltis · 4–3",
+      "Anota J. Escobar · 0–1",
+      "Anota D. Moreno · 1–1",
+      "Falla J. Palacios · 1–1",
+      "Falla D. Londono · 1–1",
+      "Falla N. Hernandez · 1–1",
+      "Anota M. Barrios · 2–1",
+      "Anota L. Quinones · 2–2",
+      "Anota P. Gomez · 3–2",
+      "Anota D. Valencia · 3–3",
+      "Anota J. Patino · 4–3",
       "90' Final · 1–0",
+    ]);
+    const hidden = FINAL.filter((e) => e.type === "subst" || e.detail === "Yellow Card").length;
+    expect(hidden).toBeGreaterThan(3);
+    expect(html.replace(/<[^>]+>/g, "")).toContain(`Ver también tarjetas y cambios (${hidden})`);
+    expect(html).not.toMatch(/Gol de penalti|Penalti fallado|Prórroga|120\+/);
+  });
+
+  test("while it is played, the newest first: the last six, and what came before one tap away (UX-505)", () => {
+    const now = { ...ctx, phase: "live", match: { ...ctx.match, status_short: "P" } } as MatchCtx;
+    const html = renderToStaticMarkup(<EventsBlock ctx={now} />);
+    const out = lines(html);
+    expect(out).toEqual([
       "Anota J. Patino · 4–3",
       "Anota D. Valencia · 3–3",
       "Anota P. Gomez · 3–2",
       "Anota L. Quinones · 2–2",
       "Anota M. Barrios · 2–1",
       "Falla N. Hernandez · 1–1",
-      "Falla D. Londono · 1–1",
-      "Falla J. Palacios · 1–1",
-      "Anota D. Moreno · 1–1",
-      "Anota J. Escobar · 0–1",
-      "Tanda de penaltis · 4–3",
-      "90+2' Cambio en Once Caldas: entra H. Guzman Sale M. Zuleta",
     ]);
-    expect(out).toContain("45+2' Gol de D. Moreno · 1–0");
-    const all = out.join(" | ");
-    expect(all).not.toContain("Gol de penalti");
-    expect(all).not.toContain("Penalti fallado");
-    expect(all).not.toContain("Prórroga");
-    expect(all).not.toContain("120+");
+    expect(html).toMatch(/Ver lo que pasó antes \(\d+\)/);
+    expect(html).toContain("Lo más reciente arriba");
+    expect(html).not.toContain("Empieza el partido");
+  });
+
+  test("a match with little to tell has no button: everything is there", () => {
+    const few = {
+      ...ctx,
+      center: {
+        ...ctx.center,
+        data: {
+          ...ctx.center.data,
+          events: { status: "ok", data: FINAL.filter((e) => e.type === "Goal").slice(0, 1) },
+        },
+      },
+    } as unknown as MatchCtx;
+    expect(renderToStaticMarkup(<EventsBlock ctx={few} />)).not.toContain(
+      'data-testid="events-all"',
+    );
   });
 
   test("in English", () => {
     setLocale("en");
     const out = lines(renderToStaticMarkup(<EventsBlock ctx={ctx} />));
-    expect(out.slice(1, 3)).toEqual(["J. Patino scores · 4–3", "D. Valencia scores · 3–3"]);
+    expect(out.slice(-3, -1)).toEqual(["D. Valencia scores · 3–3", "J. Patino scores · 4–3"]);
     expect(out).toContain("N. Hernandez misses · 1–1");
     expect(out).toContain("Penalty shoot-out · 4–3");
   });
@@ -345,7 +379,7 @@ describe("«Cómo fue el partido», as the reader sees it", () => {
       },
     } as unknown as MatchCtx;
     const out = lines(renderToStaticMarkup(<EventsBlock ctx={after} />));
-    expect(out[0]).toBe("120' Final · 1–0");
+    expect(out.at(-1)).toBe("120' Final · 1–0");
     expect(out).toContain("90' Prórroga");
   });
 });
