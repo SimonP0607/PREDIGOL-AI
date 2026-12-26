@@ -1,6 +1,6 @@
 # IA-569 · La crónica cuenta las noticias del partido y la baja sin noticia nueva
 
-**Estado (26-dic-2026): hecho en código y probado en local y en laboratorio con partidos reales. El dueño leyó la muestra (`claude/MUESTRA_CRONICA_CON_NOTICIAS_PARA_EL_DUENO_20261226.md`) y dijo sí el 26-dic-2026 («Si claro super importante eso»): se enciende con `FBI_NARRATIVE_NEWS` en cuanto llegue el despliegue. Sin migración. Apagado no lee ni escribe nada nuevo.**
+**Estado (26-dic-2026): desplegado y encendido desde las 18:47 UTC (1:47 p. m. en Colombia). El dueño leyó la muestra (`claude/MUESTRA_CRONICA_CON_NOTICIAS_PARA_EL_DUENO_20261226.md`) y dijo sí el 26-dic-2026 («Si claro super importante eso»). Interruptor `FBI_NARRATIVE_NEWS`. Sin migración. Apagado no lee ni escribe nada nuevo.**
 
 Quinto eje del dueño («Noticias, investigación y fuentes»), paso 7. De su pedido del 24-dic-2026: «…noticias de última hora… y eso es lo que quiero mostrar en Predigol, y que también influya a la hora de hacer las crónicas».
 

@@ -268,7 +268,8 @@ export interface Implied {
   pct: number;
   books: number;
   as_of: string;
-  method: "proporcional_media_casas";
+  /** How each house's margin was taken out: Shin's method since C-14 1.5.0 (IA-573); a double chance keeps the proportional share. */
+  method: "proporcional_media_casas" | "shin_media_casas";
 }
 
 export interface HistoryMark {

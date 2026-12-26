@@ -115,12 +115,38 @@ export interface NewsSearch {
   planned_from?: Iso | null;
 }
 
+/**
+ * «Sin noticia nueva» (IA-572): a player told out for an EARLIER match of his team whom nobody has spoken of again. Not news of this match:
+ * shown apart from the items, with this label and never «confirmed», «probable» or «rumour».
+ */
+export interface CarriedAbsence {
+  team: NewsTeam;
+  player: string;
+  /** injury: told out injured; doubtful: told out, with no cause told. */
+  kind: "injury" | "doubtful";
+  /** The day of the match of the last word about him (Colombia's), «2026-12-19». */
+  last_word_on: string;
+  rival: string;
+  /** The official matchday squads known since that did not name him. */
+  missed_squads: number;
+  /** Who told it then, newest first; empty when no outlet did: nothing is said of it. */
+  sources: NewsSource[];
+  /** The two sentences under the name, written by the server; the name and the team are not in them. */
+  text_es: string;
+  text_en: string;
+}
+
 export interface MatchNews {
   fixture_id: number;
   items: NewsItem[];
   counts: Record<NewsStatus, number>;
   /** Whether and when the web was searched (IA-016); absent from an older API. */
   search?: NewsSearch | null;
+  /**
+   * IA-572: who was out for an earlier match and has had no news since, also when there are no items. Absent or null while its switch is
+   * off, once the match has started or from an older API; empty when there is nobody.
+   */
+  carried?: CarriedAbsence[] | null;
 }
 
 export interface TodayNewsMatch {

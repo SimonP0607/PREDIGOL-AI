@@ -110,12 +110,30 @@ class NewsSearch(Contract):
     planned_from: datetime | None = Field(default=None, description="With plan scheduled: from when its first search may run.")
 
 
+class CarriedAbsence(Contract):
+    """«Sin noticia nueva» (IA-572): a player told out for an EARLIER match of his team whom nobody has spoken of again. It is not news of this
+    match and has no status: measured, four of five of these players are still out, seven of ten of the ones the team usually names. The web
+    shows it apart from the items, with this label and never «confirmed», «probable» or «rumour»."""
+    team: NewsTeam
+    player: str = Field(description="The player as the last source wrote him.")
+    kind: Literal["injury", "doubtful"] = Field(description="injury: told out injured; doubtful: told out, with no cause told.")
+    last_word_on: date = Field(description="The day of the match of the last word about him (Colombia's).")
+    rival: str = Field(description="Against whom that match was.")
+    missed_squads: int = Field(ge=0, description="The official matchday squads of the team known since that did not name him.")
+    sources: list[NewsSource] = Field(description="Who told it then, newest first (at most four); empty when no outlet did: say nothing of it.")
+    text_es: str = Field(description="The two sentences to show under the name, in Spanish; the name and the team are not in them.")
+    text_en: str = Field(description="The same in English.")
+
+
 class MatchNews(Contract):
     fixture_id: int
     items: list[NewsItem] = Field(description="Confirmed and most relevant first, then probable, contradictions, rumours and "
                                               "the outdated last.")
     counts: dict[NewsStatus, int] = Field(description="How many items of each status.")
     search: NewsSearch | None = Field(default=None, description="Whether and when the web was searched for this match (IA-016).")
+    carried: list[CarriedAbsence] | None = Field(default=None, description=(
+        "IA-572: the absences of an earlier match with no news since, home side first, the players the team names most first; also with no "
+        "items (status empty). Empty: none. Null while FBI_NEWS_CARRIED is off, once the match has started or when it could not be read."))
 
 
 class TodayNewsMatch(Contract):

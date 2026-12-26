@@ -1,6 +1,6 @@
 {
   "contract": "C-14",
-  "contract_version": "1.4.0",
+  "contract_version": "1.5.0",
   "projection": "public",
   "freshness": {
     "generated_at": "2034-03-01T12:00:00Z",
@@ -61,7 +61,7 @@
               "pct": 45,
               "books": 7,
               "as_of": "2034-03-01T12:00:00Z",
-              "method": "proporcional_media_casas",
+              "method": "shin_media_casas",
               "reference": "consenso_vigente",
               "fair_odds": 2.222,
               "age_minutes": 0
@@ -109,7 +109,7 @@
               "pct": 29,
               "books": 7,
               "as_of": "2034-03-01T12:00:00Z",
-              "method": "proporcional_media_casas",
+              "method": "shin_media_casas",
               "reference": "consenso_vigente",
               "fair_odds": 3.448,
               "age_minutes": 0
@@ -156,7 +156,7 @@
               "pct": 26,
               "books": 7,
               "as_of": "2034-03-01T12:00:00Z",
-              "method": "proporcional_media_casas",
+              "method": "shin_media_casas",
               "reference": "consenso_vigente",
               "fair_odds": 3.846,
               "age_minutes": 0
@@ -195,7 +195,7 @@
         "state": "en_calibracion",
         "state_reason": "sin_calibrador_validado",
         "rule_key": "corners_ft@v1",
-        "model_origin": "family-v1",
+        "model_origin": "reader_lines-v1",
         "distribution": {
           "missing_reason": "sin_datos"
         },
@@ -206,14 +206,27 @@
             "best_odds": 1.95,
             "bookmaker": "Casa A",
             "model": {
-              "missing_reason": "sin_datos"
+              "value": 0.48,
+              "pct": 48,
+              "interval_pct": {
+                "missing_reason": "sin_datos"
+              },
+              "calibration": "calibrada",
+              "as_of": "2034-03-01T12:00:00Z",
+              "evaluation": {
+                "missing_reason": "sin_datos"
+              },
+              "evaluation_version": {
+                "missing_reason": "sin_datos"
+              },
+              "origin": "reader_lines-v1"
             },
             "implied": {
               "value": 0.5,
               "pct": 50,
               "books": 7,
               "as_of": "2034-03-01T12:00:00Z",
-              "method": "proporcional_media_casas",
+              "method": "shin_media_casas",
               "reference": "consenso_vigente",
               "fair_odds": 2.0,
               "age_minutes": 0
@@ -226,7 +239,8 @@
               "reason": "interruptor_apagado"
             },
             "best_implied": 0.5128,
-            "price_age_minutes": 0
+            "price_age_minutes": 0,
+            "figure_base": "calibrated_no_market"
           },
           {
             "selection": "Under",
@@ -234,14 +248,27 @@
             "best_odds": 1.85,
             "bookmaker": "Casa A",
             "model": {
-              "missing_reason": "sin_datos"
+              "value": 0.52,
+              "pct": 52,
+              "interval_pct": {
+                "missing_reason": "sin_datos"
+              },
+              "calibration": "calibrada",
+              "as_of": "2034-03-01T12:00:00Z",
+              "evaluation": {
+                "missing_reason": "sin_datos"
+              },
+              "evaluation_version": {
+                "missing_reason": "sin_datos"
+              },
+              "origin": "reader_lines-v1"
             },
             "implied": {
               "value": 0.5,
               "pct": 50,
               "books": 7,
               "as_of": "2034-03-01T12:00:00Z",
-              "method": "proporcional_media_casas",
+              "method": "shin_media_casas",
               "reference": "consenso_vigente",
               "fair_odds": 2.0,
               "age_minutes": 0
@@ -254,7 +281,8 @@
               "reason": "interruptor_apagado"
             },
             "best_implied": 0.5405,
-            "price_age_minutes": 0
+            "price_age_minutes": 0,
+            "figure_base": "calibrated_no_market"
           }
         ],
         "settlement": {
@@ -296,7 +324,7 @@
               "pct": 5,
               "books": 7,
               "as_of": "2034-03-01T12:00:00Z",
-              "method": "proporcional_media_casas",
+              "method": "shin_media_casas",
               "reference": "consenso_vigente",
               "fair_odds": 20.0,
               "age_minutes": 0
@@ -324,7 +352,7 @@
               "pct": 95,
               "books": 7,
               "as_of": "2034-03-01T12:00:00Z",
-              "method": "proporcional_media_casas",
+              "method": "shin_media_casas",
               "reference": "consenso_vigente",
               "fair_odds": 1.053,
               "age_minutes": 0

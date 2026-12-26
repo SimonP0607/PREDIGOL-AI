@@ -200,6 +200,118 @@ def invert(rows: Mapping[tuple[str, str, Decimal], float], model: str, *, model_
     return Inversion(Params(lh, la, rho, model, model_version_id), residual)
 
 
+NEAREST_TOLERANCE: Final = 0.05
+"""How far the seven figures of the matrix nearest to a calibrated forecast may sit from them (``nearest``): past five points the forecast is
+no score matrix's, and nothing is read off one."""
+
+
+def nearest(rows: Mapping[tuple[str, str, Decimal], float], *, tolerance: float = NEAREST_TOLERANCE) -> Inversion | None:
+    """IA-571: the parameters whose seven rows (``MARKET_ROWS``) are the closest to ``rows``, or None: a row missing, or the closest is
+    further than ``tolerance``. Unlike ``invert`` - which gives a model's own rows back to four places - these rows are a CALIBRATED
+    forecast: three markets put right one by one, which no matrix says exactly. ``residual`` is how far it is."""
+    target: list[float] = []
+    for m, s, line in MARKET_ROWS:
+        v = rows.get((m, s, Decimal(str(line))))
+        if v is None:
+            return None
+        target.append(round(float(v), 6))
+    lh, la, rho, residual = _solve(tuple(target), True)
+    if residual > tolerance or rho is None or not dc_valid(lh, la, rho):
+        return None
+    return Inversion(Params(lh, la, rho, "dixon_coles"), residual)
+
+
+STATED_MARKETS: Final = (("1X2", ("Home", "Draw", "Away"), Decimal(0)), ("OU", ("Over", "Under"), Decimal("2.5")), ("BTTS", ("Yes", "No"), Decimal(0)))
+"""The three markets of a calibrated forecast: each is a partition of the scores, and its outcomes add up to one."""
+STATING_ROUNDS: Final = 2000
+STATING_TOLERANCE: Final = 1e-9
+
+
+def stating(matrix: ScoreMatrix, rows: Mapping[tuple[str, str, Decimal], float], *, home_by: tuple[float, float] = (0.0, 0.0)) -> ScoreMatrix | None:
+    """IA-571: the distribution over the score closest to ``matrix`` that says the seven ``rows`` EXACTLY (least relative entropy, found by
+    iterative proportional fitting: the outcomes of each market are scaled in turn to what the rows say, until nothing moves).
+
+    A calibrated forecast is three markets put right one by one, and the matrix nearest to it (``nearest``) misses them by a little. Read
+    off this one, every other market of the goals - a total, a handicap, a score - belongs to the same distribution as the figures the
+    page already states, to the digit. None: a row is missing, or no distribution over scores says the three markets at once.
+
+    ``home_by`` is what the matches played say of the home side's wins and no matrix of the models has (``fbi.market.reader_lines``, where
+    it is measured): how much likelier, on the log scale, winning by two and by three or more are beside winning by one."""
+    n = matrix.p.shape[0]
+    i, j = np.indices((n, n))
+    p = matrix.p * np.exp(home_by[0] * (i - j == 2) + home_by[1] * (i - j > 2)) if home_by != (0.0, 0.0) else matrix.p
+    group = np.sign(j - i) + 1 + 3 * (i + j < 3) + 6 * ((i == 0) | (j == 0))  # Home/Draw/Away, then Under, then No
+    mass = np.bincount(group.ravel(), weights=p.ravel(), minlength=12)
+    cell = np.arange(12)
+    parts = ((cell % 3, 3), (cell // 3 % 2, 2), (cell // 6, 2))
+    targets = []
+    for (market, selections, line), (_, k) in zip(STATED_MARKETS, parts, strict=True):
+        said = [rows.get((market, s, line)) for s in selections]
+        if any(v is None or not 0.0 < v < 1.0 for v in said) or len(said) != k:
+            return None
+        values = np.array([float(v) for v in said if v is not None])
+        targets.append(values / values.sum())
+    now = mass.copy()
+    for _ in range(STATING_ROUNDS):
+        for (of, k), target in zip(parts, targets, strict=True):
+            have = np.bincount(of, weights=now, minlength=k)
+            if bool(np.any(have <= 0.0)):
+                return None
+            now = now * (target / have)[of]
+        off = max(float(np.abs(np.bincount(of, weights=now, minlength=k) - target).max()) for (of, k), target in zip(parts, targets, strict=True))
+        if off <= STATING_TOLERANCE:
+            scale = np.divide(now, mass, out=np.zeros_like(now), where=mass > 0.0)
+            return ScoreMatrix(p * scale[group], matrix.params, matrix.truncated_mass)
+    return None
+
+
+# -- the two halves ------------------------------------------------------------------------------------------------------------------------
+
+@lru_cache(maxsize=8)
+def _falls(share: float, size: int) -> NDArray[np.float64]:
+    """P(k of m goals fall in a half that takes ``share`` of them), as [k, m]."""
+    if not 0.0 < share < 1.0:
+        raise ValueError(f"the share of a half is between 0 and 1, not {share}")
+    out = np.zeros((size, size))
+    for m in range(size):
+        for k in range(m + 1):
+            out[k, m] = math.comb(m, k) * share ** k * (1.0 - share) ** (m - k)
+    return out
+
+
+def half(matrix: ScoreMatrix, share: float) -> ScoreMatrix:
+    """IA-571: the score of a half of the match in which each goal falls with probability ``share``, whoever scores it and whatever the
+    rest. The two halves (``share`` and one minus it) are read off the match's own distribution, so they say with it who wins."""
+    t = _falls(share, matrix.p.shape[0])
+    return ScoreMatrix(t @ matrix.p @ t.T, matrix.params, matrix.truncated_mass)
+
+
+RESULTS: Final = ("Home", "Draw", "Away")
+
+
+def half_time_full_time(matrix: ScoreMatrix, share: float) -> dict[tuple[str, str], float]:
+    """(result at half time, result at the end) -> its probability, the first half taking ``share`` of the goals. Whatever the half time, the
+    three ends add up to the result of the match."""
+    n = matrix.p.shape[0]
+    t = _falls(share, n)
+    i, j = np.indices((n, n))
+    ahead = np.sign(i - j)
+    out: dict[tuple[str, str], float] = {}
+    for first, a in zip(RESULTS, (1, 0, -1), strict=True):
+        at_half = t.T @ (ahead == a).astype(np.float64) @ t  # P(this half time | the final score)
+        for last, b in zip(RESULTS, (1, 0, -1), strict=True):
+            out[(first, last)] = float((at_half * matrix.p * (ahead == b)).sum())
+    return out
+
+
+def busier_half(goals: NDArray[np.float64], share: float) -> tuple[float, float, float]:
+    """(more goals in the first half, as many in each, more in the second) of a count of goals whose distribution is ``goals``."""
+    n = goals.shape[0]
+    k, m = np.indices((n, n))
+    p = _falls(share, n) * goals
+    return float(p[2 * k > m].sum()), float(p[2 * k == m].sum()), float(p[(2 * k < m)].sum())
+
+
 # -- the markets -----------------------------------------------------------------------------------------------------------------------------
 
 def _side_matrix(p: NDArray[np.float64], side: str) -> NDArray[np.float64]:

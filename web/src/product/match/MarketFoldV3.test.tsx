@@ -126,14 +126,14 @@ const CORNERS_MARKS = {
 
 const view = (): MarketView => catalogView(CORNERS, SIDES);
 
-function client(withMarks: boolean): QueryClient {
+function client(withMarks: boolean, items: MarketMarks[] = [CORNERS_MARKS]): QueryClient {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   if (withMarks) {
     qc.setQueryData(["v1", "match-market-probs", "7", false], {
       status: "ok",
       reason: null,
       meta: {},
-      data: { markets: { items: [CORNERS_MARKS] } },
+      data: { markets: { items } },
     });
   }
   return qc;
@@ -261,6 +261,28 @@ describe("the market as rows", () => {
     expect(fold(true)).toContain('data-testid="market-marks"');
     expect(fold(true)).toContain("las casas le dan un 51\u00a0%");
     expect(fold(false)).not.toContain('data-testid="market-marks"');
+  });
+});
+
+describe("the probability beside every price (C-14 1.5.0, IA-571)", () => {
+  test("a measured line carries it whatever the state of its market; the line that was not measured shows its price alone", () => {
+    const measured = {
+      ...CORNERS_MARKS,
+      state: "en_calibracion",
+      selections: [
+        marks({ selection: "Over", line: 9.5, model: probability(52) }),
+        marks({ selection: "Under", line: 9.5 }),
+      ],
+    } as unknown as MarketMarks;
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={client(true, [measured])}>
+        <MarketFoldV3 view={view()} fixtureId="7" defaultOpen />
+      </QueryClientProvider>,
+    );
+    expect(html.match(/data-testid="row-prob"/g)).toHaveLength(1);
+    expect(html).toContain("52\u00a0%");
+    expect(html).not.toContain("*");
+    expect(html).toContain("Menos de 9,5");
   });
 });
 

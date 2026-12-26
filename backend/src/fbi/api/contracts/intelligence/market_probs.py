@@ -3,11 +3,14 @@
 For every market of the match with a price in force (the same markets, keys and selections as ``/matches/{id}/markets/catalog``) and
 every selection and line:
 
-* ``model`` ▮ - PrediGol's probability, sealed (``Probability``). The public projection carries it ONLY for a market the catalogue
-  (IA-070) holds ``evaluable`` and from the published forecast (``forecast-v1``); every other market says why not (owner's decision
-  D-EA-2, 18-nov-2026). The private projection adds ``model_shadow``: the figure of the model still in calibration, labelled.
-* ``implied`` │ - the consensus without margin of the houses whose price is in force (proportional per house, mean over houses), with
-  how many houses and since when.
+* ``model`` ▮ - PrediGol's probability, sealed (``Probability``). The public projection carries it for a market the catalogue
+  (IA-070) holds ``evaluable``, from the published forecast (``forecast-v1``), and since 1.5 for every line that was measured on its own
+  against matches already played and passed (``reader_lines-v1``, IA-571, the owner's decision of 26-dec-2026: «quiero que cada cuota
+  tenga su probabilidad…, siempre y cuando pase por todos los análisis y todas las correcciones»), whatever the state of its market: the
+  state says whether the market can be offered, never whether a measured figure may be read. Any other selection says why it has none
+  (D-EA-2, 18-nov-2026). The private projection adds ``model_shadow``: the figure of the model still in calibration, labelled.
+* ``implied`` │ - the consensus without margin of the houses whose price is in force (the margin taken out of each house by Shin's method since
+  1.5, IA-573 - a double chance, whose outcomes overlap, keeps the proportional share -, mean over houses), with how many houses and since when.
 * ``history`` ● - how often the selection would have won in the last ``window`` matches of the home side at home and of the away side
   away (a market of one side: that side's only), counted with the settlement rule of IA-070, with its Wilson interval.
 
@@ -35,6 +38,9 @@ from fbi.api.contracts.intelligence.base import (
 from fbi.api.contracts.intelligence.stats_profile import Ref
 from fbi.api.contracts.intelligence.vocab import FigureBase, MarketState
 
+MEASURED_ORIGIN = "reader_lines-v1"
+"""The ``origin`` of a figure whose own line passed its measurement (``fbi.market.reader_lines.VERSION``; a test holds the two equal)."""
+
 ParlayReason = Literal["ok", "interruptor_apagado", "sin_regla", "no_ofrecer", "menos_de_3_casas", "linea_de_cuarto",
                        "empezado", "sin_cobertura", "precio_atipico"]
 """Why Mi parlay would not take a selection; ``ok`` when it would. ``precio_atipico`` (1.4, IA-230): the best price is more than 25 % above
@@ -52,7 +58,10 @@ class Implied(IntelligenceModel):
     pct: int = Field(ge=0, le=100)
     books: int = Field(ge=1)
     as_of: UtcDatetime = Field(description="The newest price among the houses it averages.")
-    method: Literal["proporcional_media_casas"] = "proporcional_media_casas"
+    method: Literal["proporcional_media_casas", "shin_media_casas"] = Field(
+        default="shin_media_casas",
+        description="How each house's margin is taken out before the mean: Shin's method since 1.5 (IA-573), which leaves more of it on what "
+                    "hardly ever happens; the proportional share for a double chance and in answers of before.")
     reference: PriceReference | None = Field(
         default=None, exclude_if=_absent,
         description="1.3: which reference of the market this is (RP-10.1): the consensus in force now. The previous reference (about three hours "
@@ -150,7 +159,8 @@ class MarketMarks(IntelligenceModel):
     state: MarketState
     state_reason: str = Field(min_length=1)
     rule_key: str | Missing
-    model_origin: str | Missing = Field(description="What would compute the model's figure: forecast-v1, family-v1 ...")
+    model_origin: str | Missing = Field(description="What would compute the model's figure: forecast-v1, family-v1 ... Each figure of ``model`` "
+                                                    "says its own (``origin``): a market can carry the forecast's and the measured lines'.")
     distribution: list[DistBin] | Missing = Field(description="The model's distribution of the total, when it gives one and the "
                                                               "figure is published.")
     selections: list[SelectionMarks] = Field(min_length=1)
@@ -159,9 +169,9 @@ class MarketMarks(IntelligenceModel):
         description="1.3: the settlement rule of the market in the reader's words, and where the houses may count differently (RP-10.4).")
 
     @model_validator(mode="after")
-    def _model_only_when_evaluable(self) -> MarketMarks:
-        if self.state != "evaluable" and any(not isinstance(s.model, Missing) for s in self.selections):
-            raise ValueError(f"{self.unit} is {self.state}: no model figure reaches a reader")
+    def _model_only_when_evaluable_or_measured(self) -> MarketMarks:
+        if self.state != "evaluable" and any(isinstance(s.model, Probability) and s.model.origin != MEASURED_ORIGIN for s in self.selections):
+            raise ValueError(f"{self.unit} is {self.state}: no model figure reaches a reader but the one of a measured line")
         return self
 
 
@@ -172,7 +182,7 @@ class MarketMarksPrivate(MarketMarks):
 
 class MarketProbs(IntelligenceContract):
     CONTRACT_ID: ClassVar[str] = "C-14"
-    CONTRACT_VERSION: ClassVar[str] = "1.4.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.5.0"
 
     fixture_id: int
     kickoff_at: UtcDatetime

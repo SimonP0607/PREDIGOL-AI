@@ -245,10 +245,23 @@ def test_each_word_of_the_web_keeps_which_outlet_told_which_fact() -> None:
 
 # ── in shadow ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+def test_what_a_reader_may_be_told_of_the_bank() -> None:
+    """``unheard``: carried, still out, a player the team was naming, from a match already played; the ones it named most first."""
+    matches = [Match(n, T0 + n * D, f"Rival {n}", frozenset({STRIKER, WINGER, *range(900, 917)}) if n < 3 else None) for n in range(1, 4)]
+    matches += [Match(4, T0 + 4 * D, "Rival 4", None), Match(5, T0 + 6 * D, "Rival 5", None, ahead=True)]
+    words = {4: (word(1, 4, STRIKER), word(2, 4, WINGER, kind="suspension"), word(3, 4, 77)), 5: ()}
+    got = Read(T0 + 5 * D, {7: tuple(matches)}, {7: words}, {})
+    assert [(e.player, e.regular) for e in team_bank.unheard(got, 7, 5, at=T0 + 5 * D)] == [(STRIKER, "usual")], (
+        "neither the suspended one nor the one the team never named")
+    assert team_bank.unheard(got, 7, 5, at=T0 + 4 * D) == [], "the match of the last word has not been played: «fue baja» is not true yet"
+    again = Read(got.at, got.matches, {7: {**words, 5: (word(4, 5, STRIKER, state="doubtful", kind="doubtful"),)}}, {})
+    assert team_bank.unheard(again, 7, 5, at=got.at) == [], "somebody has spoken of him for this match: that is the match's own news"
+
+
 def test_nothing_of_the_code_that_serves_decides_or_writes_reads_the_bank() -> None:
-    """The bank is read by its own command line and - IA-569, with the owner's yes to its sample of 26-dic-2026 - by the readers'
-    chronicle, only while ``FBI_NARRATIVE_NEWS`` is on: no API, no packet, no decision, no pick. Whoever makes one of them read it
-    changes this list, with what was measured for it and the owner's yes."""
+    """The bank is read by its own command line and, each with the owner's yes to its sample of 26-dic-2026, by the readers' chronicle
+    (IA-569, only while ``FBI_NARRATIVE_NEWS`` is on) and by the news of the match (IA-572, only while ``FBI_NEWS_CARRIED`` is): no
+    packet, no decision, no pick. Whoever makes one of them read it changes this list, with what was measured for it and the owner's yes."""
     root = Path(fbi.__file__).resolve().parent
     readers = set()
     for path in root.rglob("*.py"):
@@ -258,7 +271,7 @@ def test_nothing_of_the_code_that_serves_decides_or_writes_reads_the_bank() -> N
                      [f"{node.module or ''}.{a.name}" for a in node.names] if isinstance(node, ast.ImportFrom) else [])
             if any("team_bank" in n.split(".") for n in names):  # absolute or relative, the module or a name of it
                 readers.add(path.relative_to(root).as_posix())
-    assert readers == {"narrative/job.py"}, f"read by {sorted(readers)}"
+    assert readers == {"narrative/job.py", "api/services/news.py"}, f"read by {sorted(readers)}"
     assert team_bank.VERSION == "team-bank-v1"
     job = ast.parse((root / "narrative" / "job.py").read_text(encoding="utf-8"))
     functions = {f.name: f for f in ast.walk(job) if isinstance(f, ast.FunctionDef)}

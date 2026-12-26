@@ -168,7 +168,7 @@
     "no_ofrecer": "Sin regla de liquidación propia: solo se muestra la cuota"
   },
   "methodTitle": "De dónde sale todo",
-  "methodBody": "PrediGol: solo en mercados comprobados, con su sello y su hora. Casas: lo que dicen los precios vigentes de las casas de apuestas, sin su margen (media entre casas). Histórico: la selección liquidada con su regla en los últimos 10 de local del equipo de casa y de visitante del de fuera, con su intervalo de Wilson. Nada de medidores arbitrarios. En líneas con devolución (una línea entera, apuesta sin empate, hándicap entero) la cifra del modelo es la de ganar si no hay devolución, como la implícita y el histórico; en líneas de cuarto no se muestra.",
+  "methodBody": "PrediGol: solo en mercados comprobados, con su sello y su hora. Casas: lo que dicen los precios vigentes de las casas de apuestas, sin su margen (media entre casas). Histórico: la selección liquidada con su regla en los últimos 10 de local del equipo de casa y de visitante del de fuera, con su intervalo de Wilson. Nada de medidores arbitrarios. En líneas con devolución (una línea entera o de cuarto, apuesta sin empate, hándicap entero) la cifra del modelo es la de ganar lo que no se devuelve, como la implícita y el histórico.",
   "lineLabel": "Línea",
   "parlay": {
     "interruptor_apagado": "Mi parlay aún no acepta este mercado",

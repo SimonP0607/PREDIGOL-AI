@@ -262,12 +262,13 @@ def test_the_pass_says_its_own_version_in_the_log() -> None:
 
 # ── who reads it ────────────────────────────────────────────────────────────────────────�
 
-def test_only_the_owners_sheet_asks_for_the_version() -> None:
-    """Every reader of the forecast table asks for a version by name: the name of this one is written in the package that writes it and
-    in the sheet of a match, which is the owner's, and nowhere else under ``src/fbi``."""
+def test_only_the_owners_sheet_and_the_measured_lines_ask_for_the_version() -> None:
+    """Every reader of the forecast table asks for a version by name: the name of this one is written in the package that writes it, in the
+    sheet of a match, which is the owner's, and in the lines a reader gets once each was measured (IA-571), and nowhere else under
+    ``src/fbi``."""
     holders = sorted(str(p.relative_to(SRC)) for p in SRC.rglob("*.py") if "__pycache__" not in p.parts
                      and own.VERSION in p.read_text(encoding="utf-8"))
-    assert [h for h in holders if not h.startswith("familylevel/")] == ["api/services/market_sheet.py"]
+    assert [h for h in holders if not h.startswith("familylevel/")] == ["api/services/market_sheet.py", "api/services/reader_lines.py"]
     assert "familylevel/own.py" in holders
     assert market_sheet.OWN_ORIGIN == own.VERSION, "the API does not import the package: the two names are held equal here"
 

@@ -6,8 +6,11 @@
   it is not calibrated, UX-504), ONLY on an ``evaluable`` market, ONLY a calibrated figure (IA-394) and while ``FBI_FORECAST_USERS`` lets readers
   see the forecast; the owner also gets ``model_shadow`` - ``family-v1`` or ``forecast-v1`` on a market still in calibration, or a figure not
   calibrated;
-* the implied probability: per house, its prices of one line normalised to their total (2 for a double chance, 1 otherwise), then
-  the mean over the houses that price the whole line;
+* the lines (IA-571, ``FBI_READER_LINES``): every other price whose line was measured against matches already played and passed carries the
+  one figure ``fbi.api.services.reader_lines`` gives it, whatever the state of its market - the state says whether the market can be offered,
+  the measurement whether its figure may be read;
+* the implied probability: per house, the margin taken out of its prices of one line by Shin's method (IA-573; a double chance keeps its
+  proportional share of two), then the mean over the houses that price the whole line;
 * the history: the selection settled by its rule (``settle_numbers``) on the last ``HISTORY`` matches of the home side at home and of
   the away side away, before the kick-off.
 """
@@ -37,6 +40,7 @@ from fbi.api.contracts.intelligence.stats_profile import Ref
 from fbi.api.envelope import Envelope, ok
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
+from fbi.api.services import reader_lines
 from fbi.api.services.forecast import (
     CALIBRATED,
     FAMILY_VERSION,
@@ -45,9 +49,10 @@ from fbi.api.services.forecast import (
     users_may_see,
 )
 from fbi.api.services.market_status import MarketCatalogue, load_catalogue
-from fbi.api.switches import market_probs_on, parlay_markets_v2_on
+from fbi.api.switches import market_probs_on, parlay_markets_v2_on, reader_lines_on
 from fbi.core.clock import now
 from fbi.market import coherence
+from fbi.market.catalogue import market_key_for
 from fbi.market.eligibility import Verdict, verdict
 from fbi.market.in_force import book as book_in_force
 from fbi.market.in_force import group_key, implied, unify
@@ -195,14 +200,21 @@ def _rescaled(p: Probability, value: float) -> Probability:
                           evaluation_version=p.evaluation_version, interval=interval)
 
 
+def _line_probability(fig: reader_lines.Figure) -> Probability:
+    """The figure of a measured line (IA-571): already on the terms of the price - what would be given back left out - and with no interval."""
+    return Probability.of(fig.p, calibration="calibrada", as_of=fig.as_of, origin=reader_lines.ORIGIN, evaluation=_missing("sin_datos"),
+                          evaluation_version=_missing("sin_datos"), interval=_missing("sin_datos"))
+
+
 def _coherent(kind: str, selections: list[SelectionMarksPrivate]) -> list[SelectionMarksPrivate]:
-    """Each model figure on the terms of the implied probability and the history (``fbi.market.coherence.conditional``)."""
+    """Each model figure on the terms of the implied probability and the history (``fbi.market.coherence.conditional``). The figures of the
+    measured lines come on those terms already."""
     if kind not in coherence.PUSH_KINDS:
         return selections
     out = selections
     for field in ("model", "model_shadow"):
-        figures = {(s.selection, Decimal(str(s.line))): getattr(s, field) for s in out
-                   if isinstance(getattr(s, field), Probability)}
+        figures = {(s.selection, Decimal(str(s.line))): p for s in out
+                   if isinstance(p := getattr(s, field), Probability) and p.origin != reader_lines.ORIGIN}
         if not figures:
             continue
         fixed = coherence.conditional(kind, {k: p.value for k, p in figures.items()})
@@ -237,13 +249,14 @@ def _age_minutes(captured: datetime, moment: datetime) -> int:
     return max(0, int((moment - captured).total_seconds() // 60))
 
 
-def _implied(i: tuple[Any, ...], moment: datetime) -> Implied:
+def _implied(i: tuple[Any, ...], moment: datetime, *, kind: str = "") -> Implied:
     """The consensus of the houses as a figure, the fair odds it is equivalent to and how old it is (RP-10.1). The fair odds is said only when
     three houses at least make the consensus (``price_glossary.FAIR_PRICE_HOUSES``): with one or two, the figure and its houses travel without it."""
     value = float(i[0])
     fair = round(1 / value, 3) if 0 < value < 1 and int(i[1]) >= FAIR_PRICE_HOUSES else None
     return Implied(value=fx.half_up(i[0], 4), pct=fx.pct_int(i[0]), books=i[1], as_of=i[2], reference="consenso_vigente",
-                   fair_odds=fair, age_minutes=_age_minutes(i[2], moment))
+                   fair_odds=fair, age_minutes=_age_minutes(i[2], moment),
+                   method="proporcional_media_casas" if kind == "double_chance" else "shin_media_casas")
 
 
 def _settlement(rule_key: str | None) -> SettlementRule | None:
@@ -283,6 +296,7 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
     stated: dict[ForecastKey, dict[str, Any]] = {
         (str(r["market_key"]), str(r["selection"]), Decimal(r["line"])): r for r in stated_rows(conn, fixture_id, at=moment)
         if r["calibration"] == CALIBRATED} if users_may_see() else {}  # IA-394: a reader, never uncalibrated
+    lines = reader_lines.read(conn, fixture_id, at=moment, stated=list(stated.values())) if users_may_see() and reader_lines_on() else None
     switch = parlay_markets_v2_on()
     coverage = SeasonCoverage.of_fixture(cast(Any, conn), fixture_id)
     by_key: dict[str, list[CurrentQuote]] = defaultdict(list)
@@ -296,6 +310,7 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
         unit = status.key
         published_key = lead.market_key if lead.period == "FT" and lead.subject == "match" else None
         evaluable = status.state == "evaluable"
+        measured_unit = market_key_for(spec)  # the code's key: the catalogue of the last measurement may not have it yet
         family_1x2: dict[str, dict[str, Any]] = {}
         if lead.kind == "double_chance":
             u = _one_x_two_unit(cat, status.entry.family, lead.period, lead.subject)
@@ -346,12 +361,17 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
                     shadow_p, shadow_base = _figure_probability(fig), fig.base.label
                     if isinstance(origin, Missing):
                         origin = SINGLE_FIGURE
+            measured = lines.figure(measured_unit, sel, line) if lines is not None and measured_unit and isinstance(model, Missing) else None
+            if measured is not None:
+                model, base = _line_probability(measured), measured.base
+                if origin != VERSION:
+                    origin = reader_lines.ORIGIN
             i = imp.get((sel, line))
             v = verdict(spec, line=line, books=len({q.bookmaker_id for q in qs}), state=status.state, started=started,
                         switch_on=switch, covered=coverage.covered)
             selections.append(SelectionMarksPrivate(
                 selection=sel, line=float(line), best_odds=float(top.odds), bookmaker=top.bookmaker, model=model,
-                implied=_implied(i, moment) if i else _missing("sin_datos"),
+                implied=_implied(i, moment, kind=lead.kind) if i else _missing("sin_datos"),
                 history=history(home_rows, away_rows, top), parlay=_parlay_flag(v, top, i),
                 model_shadow=shadow_p, figure_base=cast(Any, base), shadow_base=cast(Any, shadow_base),
                 best_implied=round(1 / float(top.odds), 4), price_age_minutes=_age_minutes(top.captured_at, moment)))

@@ -89,7 +89,7 @@ def test_the_consensus_of_every_line_is_the_one_its_definition_gives() -> None:
         if fair is None:
             assert priced.fair_probability is None and priced.books == 0 and priced.as_of is None
         else:
-            assert priced.fair_probability == pytest.approx(fair.probability, abs=1e-12) and priced.books == fair.books
+            assert priced.fair_probability == pytest.approx(fair.probability, abs=1e-8) and priced.books == fair.books
             assert priced.as_of == SEEN
             with_fair += 1
     assert with_fair == 29, "25 selections with three houses or more and four with two"
@@ -116,8 +116,9 @@ def test_a_market_under_two_provider_ids_counts_each_house_once_with_the_lower_i
 
 
 def test_a_line_that_gives_the_stake_back_is_compared_with_its_break_even_odds() -> None:
-    """With the houses' prices to every decimal, the consensus of a whole or a quarter line is one over the odds at which a stake on it
-    neither wins nor loses UNDER ITS RULE (the stake back, or half of it won or lost): that is the fair odds the reader is compared with."""
+    """With the houses' prices to every decimal (the product keeps the thousandth of a price), the consensus of a whole or a quarter line is
+    one over the odds at which a stake on it neither wins nor loses UNDER ITS RULE (the stake back, or half of it won or lost): that is the
+    fair odds the reader is compared with."""
     board = a_board(exact=True).selections
     seen = 0
     for g in rc.groups(exact=True):
@@ -129,8 +130,8 @@ def test_a_line_that_gives_the_stake_back_is_compared_with_its_break_even_odds()
                 continue
             refund = any(abs(rc.settle(g.kind, selection, line, h, a)) < 1.0 for h, a in rc.scores())
             fair_odds = 1.0 / priced.fair_probability
-            assert fair_odds == pytest.approx(rc.break_even(g.kind, selection, line), rel=1e-9), (g.market, selection, line)
-            assert rc.expected_profit(g.kind, selection, line, fair_odds) == pytest.approx(0.0, abs=1e-9)
+            assert fair_odds == pytest.approx(rc.break_even(g.kind, selection, line), rel=5e-4), (g.market, selection, line)
+            assert rc.expected_profit(g.kind, selection, line, fair_odds) == pytest.approx(0.0, abs=5e-4)
             if priced.books >= pure.MIN_HOUSES:
                 got = pure.compare(fair_odds * 1.05, priced.fair_probability, books=priced.books)
                 assert got.distance_pct == pytest.approx(5.0, abs=0.006) and got.fair_odds == pytest.approx(fair_odds, abs=0.0005)
@@ -202,19 +203,21 @@ def test_the_fair_odds_are_computed_as_the_board_of_prices_computes_them() -> No
 
 
 def test_a_selection_the_houses_hold_all_but_certain_is_answered_and_never_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Three houses at 1.001 against 9000: a consensus past 99.95 %, whose fair odds round to 1.0. The answer says so."""
+    """Three houses at 1.001 against 900, the ends of what a price can be: a consensus of 99.9 %. The answer says so."""
     monkeypatch.setenv(switches.READER_ODDS, "1")
     monkeypatch.setenv(switches.MARKET_PROBS, "1")
     rows = [CurrentQuote(bookmaker_id=n, bookmaker=f"Casa {n}", bet_id=5, family="goals", period="FT", subject="match", kind="over_under",
                          has_line=True, market_key="OU", provider_name="Goals Over/Under", selection=selection, line=Decimal("9.5"),
                          odds=Decimal(odds), captured_at=SEEN, since=SEEN)
-            for n in (1, 2, 3) for selection, odds in (("Under", "1.001"), ("Over", "9000"))]
+            for n in (1, 2, 3) for selection, odds in (("Under", "1.001"), ("Over", "900"))]
     board = svc.Board(kickoff_at=KO, scheduled=True, selections=svc.consensus(unify(rows)))
     monkeypatch.setattr(svc, "board", lambda conn, fixture_id: board)
     sure = ask(rc.Case(0, rc.OU, "Under", 9.5, 1.01, None, "ok", "suficiente", "sin_casa", None, None, None, None, None, 3))
-    assert sure["reference"] == "suficiente" and sure["fair_odds"] == 1.0 and sure["fair_probability"] == 0.9999 and not sure["atypical"]
+    by_hand = rc.without_margin({0: 1 / 1.001, 1: 1 / 900}, 1.0)
+    assert sure["reference"] == "suficiente" and sure["fair_probability"] == round(by_hand[0], 4) == 0.9989 and not sure["atypical"]
+    assert sure["fair_odds"] == round(1 / by_hand[0], 3) == 1.001
     long_shot = ask(rc.Case(0, rc.OU, "Over", 9.5, 1000.0, None, "ok", "suficiente", "sin_casa", None, None, None, None, None, 3))
-    assert long_shot["fair_odds"] == pytest.approx(8992.009, abs=0.001) and long_shot["distance_pct"] < 0 and long_shot["fair_probability"] == 0.0001
+    assert long_shot["fair_odds"] == pytest.approx(1 / by_hand[1], rel=1e-3) and long_shot["fair_probability"] == round(by_hand[1], 4) == 0.0011
 
 
 # ── when nothing is compared ───────────────────────────────────────────────────────────────────────────────

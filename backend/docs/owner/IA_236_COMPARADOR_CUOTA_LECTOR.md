@@ -138,57 +138,57 @@ La hoja no envejece: una prueba la reconstruye con lo que responde el servidor y
 <!-- hoja:inicio -->
 | N.º | Mercado | Selección | Cuota del lector | Casa → estado | Casas | Implícita | Cuota justa | Distancia (%) | Margen (pts) | Referencia | ¿Coinciden? |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 1X2 | Local | 1,89 | Betplay → cotizada | 4 | 0,5291 · 0,5291 | 2,098 · 2,098 | -9,91 · -9,91 | 5,24 · 5,24 | suficiente | sí |
-| 2 | 1X2 | Local | 2,10 | BETPLAY → cotizada | 4 | 0,4762 · 0,4762 | 2,098 · 2,098 | 0,10 · 0,10 | -0,05 · -0,05 | suficiente | sí |
-| 3 | 1X2 | Local | 2,27 | Rush Bet → cotizada | 4 | 0,4405 · 0,4405 | 2,098 · 2,098 | 8,21 · 8,21 | -3,62 · -3,62 | suficiente | sí |
-| 4 | 1X2 | Empate | 3,55 | Wplay → no_cotizada | 4 | 0,2817 · 0,2817 | 3,944 · 3,944 | -9,98 · -9,98 | 2,81 · 2,81 | suficiente | sí |
-| 5 | 1X2 | Empate | 3,94 | Bet365 → no_licenciada | 4 | 0,2538 · 0,2538 | 3,944 · 3,944 | -0,09 · -0,09 | 0,02 · 0,02 | suficiente | sí |
-| 6 | 1X2 | Empate | 5,13 | Betsson → no_cotizada | 4 | 0,1949 · 0,1949 | 3,944 · 3,944 | 30,08 · 30,08 | -5,86 · -5,86 | suficiente, atípica | sí |
-| 7 | 1X2 | Visitante | 3,34 | Casa Inventada → no_licenciada | 4 | 0,2994 · 0,2994 | 3,707 · 3,707 | -9,91 · -9,91 | 2,97 · 2,97 | suficiente | sí |
-| 8 | 1X2 | Visitante | 3,71 | — → sin_casa | 4 | 0,2695 · 0,2695 | 3,707 · 3,707 | 0,07 · 0,07 | -0,02 · -0,02 | suficiente | sí |
-| 9 | 1X2 | Visitante | 4,60 | Betplay → cotizada | 4 | 0,2174 · 0,2174 | 3,707 · 3,707 | 24,08 · 24,08 | -5,23 · -5,23 | suficiente | sí |
-| 10 | Goles | Más de 2,5 | 1,82 | BETPLAY → cotizada | 5 | 0,5495 · 0,5495 | 2,024 · 2,024 | -10,06 · -10,06 | 5,53 · 5,53 | suficiente | sí |
-| 11 | Goles | Más de 2,5 | 2,02 | Rush Bet → cotizada | 5 | 0,4950 · 0,4950 | 2,024 · 2,024 | -0,17 · -0,17 | 0,09 · 0,09 | suficiente | sí |
-| 12 | Goles | Más de 2,5 | 2,19 | Wplay → no_cotizada | 5 | 0,4566 · 0,4566 | 2,024 · 2,024 | 8,23 · 8,23 | -3,76 · -3,76 | suficiente | sí |
-| 13 | Goles | Menos de 2,5 | 1,78 | Bet365 → no_licenciada | 5 | 0,5618 · 0,5618 | 1,977 · 1,977 | -9,96 · -9,96 | 5,60 · 5,60 | suficiente | sí |
-| 14 | Goles | Menos de 2,5 | 1,98 | Betsson → cotizada | 5 | 0,5051 · 0,5051 | 1,977 · 1,977 | 0,15 · 0,15 | -0,08 · -0,08 | suficiente | sí |
-| 15 | Goles | Menos de 2,5 | 2,49 | Casa Inventada → no_licenciada | 5 | 0,4016 · 0,4016 | 1,977 · 1,977 | 25,95 · 25,95 | -10,42 · -10,42 | suficiente, atípica | sí |
-| 16 | Goles | Más de 2 ↺ | 1,37 | — → sin_casa | 3 | 0,7299 · 0,7299 | 1,522 · 1,522 | -9,99 · -9,99 | 7,29 · 7,29 | suficiente | sí |
-| 17 | Goles | Más de 2 ↺ | 1,52 | Betplay → cotizada | 3 | 0,6579 · 0,6579 | 1,522 · 1,522 | -0,14 · -0,14 | 0,09 · 0,09 | suficiente | sí |
-| 18 | Goles | Más de 2 ↺ | 1,64 | BETPLAY → cotizada | 3 | 0,6098 · 0,6098 | 1,522 · 1,522 | 7,74 · 7,74 | -4,72 · -4,72 | suficiente | sí |
-| 19 | Goles | Menos de 2 ↺ | 2,62 | Rush Bet → no_cotizada | 3 | 0,3817 · 0,3817 | 2,915 · 2,915 | -10,13 · -10,13 | 3,87 · 3,87 | suficiente | sí |
-| 20 | Goles | Menos de 2 ↺ | 2,92 | Wplay → no_cotizada | 3 | 0,3425 · 0,3425 | 2,915 · 2,915 | 0,16 · 0,16 | -0,06 · -0,06 | suficiente | sí |
-| 21 | Goles | Menos de 2 ↺ | 3,79 | Bet365 → no_licenciada | 3 | 0,2639 · 0,2639 | 2,915 · 2,915 | 30,00 · 30,00 | -7,92 · -7,92 | suficiente, atípica | sí |
-| 22 | Goles | Más de 2,25 ↺ | 1,60 | Betsson → no_cotizada | 3 | 0,6250 · 0,6250 | 1,774 · 1,774 | -9,83 · -9,83 | 6,14 · 6,14 | suficiente | sí |
-| 23 | Goles | Más de 2,25 ↺ | 1,77 | Casa Inventada → no_licenciada | 3 | 0,5650 · 0,5650 | 1,774 · 1,774 | -0,25 · -0,25 | 0,14 · 0,14 | suficiente | sí |
-| 24 | Goles | Más de 2,25 ↺ | 2,20 | — → sin_casa | 3 | 0,4545 · 0,4545 | 1,774 · 1,774 | 23,98 · 23,98 | -10,90 · -10,90 | suficiente | sí |
-| 25 | Goles | Menos de 2,25 ↺ | 2,06 | Betplay → no_cotizada | 3 | 0,4854 · 0,4854 | 2,291 · 2,291 | -10,09 · -10,09 | 4,90 · 4,90 | suficiente | sí |
-| 26 | Goles | Menos de 2,25 ↺ | 2,29 | BETPLAY → no_cotizada | 3 | 0,4367 · 0,4367 | 2,291 · 2,291 | -0,06 · -0,06 | 0,02 · 0,02 | suficiente | sí |
-| 27 | Goles | Menos de 2,25 ↺ | 2,47 | Rush Bet → cotizada | 3 | 0,4049 · 0,4049 | 2,291 · 2,291 | 7,80 · 7,80 | -3,16 · -3,16 | suficiente | sí |
-| 28 | Hándicap asiático | Local -1 ↺ | 2,83 | Wplay → no_cotizada | 3 | 0,3534 · 0,3534 | 3,147 · 3,147 | -10,08 · -10,08 | 3,56 · 3,56 | suficiente | sí |
-| 29 | Hándicap asiático | Local -1 ↺ | 3,15 | Bet365 → no_licenciada | 3 | 0,3175 · 0,3175 | 3,147 · 3,147 | 0,09 · 0,09 | -0,03 · -0,03 | suficiente | sí |
-| 30 | Hándicap asiático | Local -1 ↺ | 3,97 | Betsson → no_cotizada | 3 | 0,2519 · 0,2519 | 3,147 · 3,147 | 26,14 · 26,14 | -6,58 · -6,58 | suficiente, atípica | sí |
-| 31 | Hándicap asiático | Visitante +1 ↺ | 1,32 | Casa Inventada → no_licenciada | 3 | 0,7576 · 0,7576 | 1,466 · 1,466 | -9,94 · -9,94 | 7,53 · 7,53 | suficiente | sí |
-| 32 | Hándicap asiático | Visitante +1 ↺ | 1,47 | — → sin_casa | 3 | 0,6803 · 0,6803 | 1,466 · 1,466 | 0,29 · 0,29 | -0,20 · -0,20 | suficiente | sí |
-| 33 | Hándicap asiático | Visitante +1 ↺ | 1,58 | Betplay → cotizada | 3 | 0,6329 · 0,6329 | 1,466 · 1,466 | 7,80 · 7,80 | -4,94 · -4,94 | suficiente | sí |
-| 34 | Hándicap asiático | Local 0 ↺ | 1,41 | BETPLAY → no_cotizada | 3 | 0,7092 · 0,7092 | 1,565 · 1,565 | -9,90 · -9,90 | 7,02 · 7,02 | suficiente | sí |
-| 35 | Hándicap asiático | Local 0 ↺ | 1,56 | Rush Bet → cotizada | 3 | 0,6410 · 0,6410 | 1,565 · 1,565 | -0,31 · -0,31 | 0,20 · 0,20 | suficiente | sí |
-| 36 | Hándicap asiático | Local 0 ↺ | 2,03 | Wplay → no_cotizada | 3 | 0,4926 · 0,4926 | 1,565 · 1,565 | 29,72 · 29,72 | -14,64 · -14,64 | suficiente, atípica | sí |
-| 37 | Hándicap asiático | Visitante 0 ↺ | 2,49 | Bet365 → no_licenciada | 3 | 0,4016 · 0,4016 | 2,770 · 2,770 | -10,11 · -10,11 | 4,06 · 4,06 | suficiente | sí |
-| 38 | Hándicap asiático | Visitante 0 ↺ | 2,77 | Betsson → no_cotizada | 3 | 0,3610 · 0,3610 | 2,770 · 2,770 | -0,01 · -0,01 | 0,00 · 0,00 | suficiente | sí |
-| 39 | Hándicap asiático | Visitante 0 ↺ | 3,43 | Casa Inventada → no_licenciada | 3 | 0,2915 · 0,2915 | 2,770 · 2,770 | 23,82 · 23,82 | -6,94 · -6,94 | suficiente | sí |
-| 40 | Hándicap asiático | Local -0,25 ↺ | 1,65 | — → sin_casa | 3 | 0,6061 · 0,6061 | 1,831 · 1,831 | -9,91 · -9,91 | 6,00 · 6,00 | suficiente | sí |
-| 41 | Hándicap asiático | Local -0,25 ↺ | 1,83 | Betplay → cotizada | 3 | 0,5464 · 0,5464 | 1,831 · 1,831 | -0,08 · -0,08 | 0,04 · 0,04 | suficiente | sí |
-| 42 | Hándicap asiático | Local -0,25 ↺ | 1,98 | BETPLAY → cotizada | 3 | 0,5051 · 0,5051 | 1,831 · 1,831 | 8,11 · 8,11 | -4,10 · -4,10 | suficiente | sí |
-| 43 | Hándicap asiático | Visitante +0,25 ↺ | 1,98 | Rush Bet → cotizada | 3 | 0,5051 · 0,5051 | 2,203 · 2,203 | -10,11 · -10,11 | 5,11 · 5,11 | suficiente | sí |
-| 44 | Hándicap asiático | Visitante +0,25 ↺ | 2,20 | Wplay → no_cotizada | 3 | 0,4545 · 0,4545 | 2,203 · 2,203 | -0,12 · -0,12 | 0,06 · 0,06 | suficiente | sí |
-| 45 | Hándicap asiático | Visitante +0,25 ↺ | 2,78 | Bet365 → no_licenciada | 3 | 0,3597 · 0,3597 | 2,203 · 2,203 | 26,21 · 26,21 | -9,43 · -9,43 | suficiente, atípica | sí |
-| 46 | Hándicap asiático | Local -0,75 ↺ | 2,20 | Betsson → cotizada | 3 | 0,4545 · 0,4545 | 2,450 · 2,450 | -10,19 · -10,19 | 4,63 · 4,63 | suficiente | sí |
-| 47 | Hándicap asiático | Local -0,75 ↺ | 2,45 | Casa Inventada → no_licenciada | 3 | 0,4082 · 0,4082 | 2,450 · 2,450 | 0,02 · 0,02 | -0,01 · -0,01 | suficiente | sí |
-| 48 | Hándicap asiático | Local -0,75 ↺ | 2,65 | — → sin_casa | 3 | 0,3774 · 0,3774 | 2,450 · 2,450 | 8,19 · 8,19 | -3,09 · -3,09 | suficiente | sí |
-| 49 | Hándicap asiático | Visitante +0,75 ↺ | 1,52 | Betplay → cotizada | 3 | 0,6579 · 0,6579 | 1,690 · 1,690 | -10,05 · -10,05 | 6,61 · 6,61 | suficiente | sí |
-| 50 | Hándicap asiático | Visitante +0,75 ↺ | 1,69 | BETPLAY → cotizada | 3 | 0,5917 · 0,5917 | 1,690 · 1,690 | 0,01 · 0,01 | -0,00 · -0,00 | suficiente | sí |
-| 51 | Hándicap asiático | Visitante +0,75 ↺ | 2,20 | Rush Bet → no_cotizada | 3 | 0,4545 · 0,4545 | 1,690 · 1,690 | 30,19 · 30,19 | -13,72 · -13,72 | suficiente, atípica | sí |
+| 1 | 1X2 | Local | 1,87 | Betplay → cotizada | 4 | 0,5348 · 0,5348 | 2,074 · 2,074 | -9,85 · -9,85 | 5,27 · 5,27 | suficiente | sí |
+| 2 | 1X2 | Local | 2,07 | BETPLAY → cotizada | 4 | 0,4831 · 0,4831 | 2,074 · 2,074 | -0,21 · -0,21 | 0,10 · 0,10 | suficiente | sí |
+| 3 | 1X2 | Local | 2,24 | Rush Bet → cotizada | 4 | 0,4464 · 0,4464 | 2,074 · 2,074 | 7,98 · 7,98 | -3,56 · -3,56 | suficiente | sí |
+| 4 | 1X2 | Empate | 3,59 | Wplay → no_cotizada | 4 | 0,2786 · 0,2786 | 3,991 · 3,991 | -10,04 · -10,04 | 2,80 · 2,80 | suficiente | sí |
+| 5 | 1X2 | Empate | 3,99 | Bet365 → no_licenciada | 4 | 0,2506 · 0,2506 | 3,991 · 3,991 | -0,01 · -0,01 | 0,00 · 0,00 | suficiente | sí |
+| 6 | 1X2 | Empate | 5,19 | Betsson → no_cotizada | 4 | 0,1927 · 0,1927 | 3,991 · 3,991 | 30,06 · 30,06 | -5,79 · -5,79 | suficiente, atípica | sí |
+| 7 | 1X2 | Visitante | 3,37 | Casa Inventada → no_licenciada | 4 | 0,2967 · 0,2967 | 3,740 · 3,740 | -9,90 · -9,90 | 2,94 · 2,94 | suficiente | sí |
+| 8 | 1X2 | Visitante | 3,74 | — → sin_casa | 4 | 0,2674 · 0,2674 | 3,740 · 3,740 | -0,01 · -0,01 | 0,00 · 0,00 | suficiente | sí |
+| 9 | 1X2 | Visitante | 4,64 | Betplay → cotizada | 4 | 0,2155 · 0,2155 | 3,740 · 3,740 | 24,05 · 24,05 | -5,18 · -5,18 | suficiente | sí |
+| 10 | Goles | Más de 2,5 | 1,82 | BETPLAY → cotizada | 5 | 0,5495 · 0,5495 | 2,025 · 2,025 | -10,12 · -10,12 | 5,56 · 5,56 | suficiente | sí |
+| 11 | Goles | Más de 2,5 | 2,02 | Rush Bet → cotizada | 5 | 0,4950 · 0,4950 | 2,025 · 2,025 | -0,24 · -0,24 | 0,12 · 0,12 | suficiente | sí |
+| 12 | Goles | Más de 2,5 | 2,19 | Wplay → no_cotizada | 5 | 0,4566 · 0,4566 | 2,025 · 2,025 | 8,15 · 8,15 | -3,72 · -3,72 | suficiente | sí |
+| 13 | Goles | Menos de 2,5 | 1,78 | Bet365 → no_licenciada | 5 | 0,5618 · 0,5618 | 1,976 · 1,976 | -9,91 · -9,91 | 5,56 · 5,56 | suficiente | sí |
+| 14 | Goles | Menos de 2,5 | 1,98 | Betsson → cotizada | 5 | 0,5051 · 0,5051 | 1,976 · 1,976 | 0,22 · 0,22 | -0,11 · -0,11 | suficiente | sí |
+| 15 | Goles | Menos de 2,5 | 2,49 | Casa Inventada → no_licenciada | 5 | 0,4016 · 0,4016 | 1,976 · 1,976 | 26,03 · 26,03 | -10,45 · -10,45 | suficiente, atípica | sí |
+| 16 | Goles | Más de 2 ↺ | 1,36 | — → sin_casa | 3 | 0,7353 · 0,7353 | 1,506 · 1,506 | -9,69 · -9,69 | 7,12 · 7,12 | suficiente | sí |
+| 17 | Goles | Más de 2 ↺ | 1,51 | Betplay → cotizada | 3 | 0,6623 · 0,6623 | 1,506 · 1,506 | 0,27 · 0,27 | -0,18 · -0,18 | suficiente | sí |
+| 18 | Goles | Más de 2 ↺ | 1,63 | BETPLAY → cotizada | 3 | 0,6135 · 0,6135 | 1,506 · 1,506 | 8,24 · 8,24 | -5,06 · -5,06 | suficiente | sí |
+| 19 | Goles | Menos de 2 ↺ | 2,68 | Rush Bet → no_cotizada | 3 | 0,3731 · 0,3731 | 2,977 · 2,977 | -9,97 · -9,97 | 3,72 · 3,72 | suficiente | sí |
+| 20 | Goles | Menos de 2 ↺ | 2,98 | Wplay → no_cotizada | 3 | 0,3356 · 0,3356 | 2,977 · 2,977 | 0,11 · 0,11 | -0,04 · -0,04 | suficiente | sí |
+| 21 | Goles | Menos de 2 ↺ | 3,87 | Bet365 → no_licenciada | 3 | 0,2584 · 0,2584 | 2,977 · 2,977 | 30,01 · 30,01 | -7,75 · -7,75 | suficiente, atípica | sí |
+| 22 | Goles | Más de 2,25 ↺ | 1,59 | Betsson → no_cotizada | 3 | 0,6289 · 0,6289 | 1,765 · 1,765 | -9,91 · -9,91 | 6,23 · 6,23 | suficiente | sí |
+| 23 | Goles | Más de 2,25 ↺ | 1,76 | Casa Inventada → no_licenciada | 3 | 0,5682 · 0,5682 | 1,765 · 1,765 | -0,27 · -0,27 | 0,16 · 0,16 | suficiente | sí |
+| 24 | Goles | Más de 2,25 ↺ | 2,19 | — → sin_casa | 3 | 0,4566 · 0,4566 | 1,765 · 1,765 | 24,09 · 24,09 | -11,00 · -11,00 | suficiente | sí |
+| 25 | Goles | Menos de 2,25 ↺ | 2,08 | Betplay → no_cotizada | 3 | 0,4808 · 0,4808 | 2,307 · 2,307 | -9,86 · -9,86 | 4,74 · 4,74 | suficiente | sí |
+| 26 | Goles | Menos de 2,25 ↺ | 2,31 | BETPLAY → no_cotizada | 3 | 0,4329 · 0,4329 | 2,307 · 2,307 | 0,11 · 0,11 | -0,05 · -0,05 | suficiente | sí |
+| 27 | Goles | Menos de 2,25 ↺ | 2,49 | Rush Bet → cotizada | 3 | 0,4016 · 0,4016 | 2,307 · 2,307 | 7,91 · 7,91 | -3,18 · -3,18 | suficiente | sí |
+| 28 | Hándicap asiático | Local -1 ↺ | 2,91 | Wplay → no_cotizada | 3 | 0,3436 · 0,3436 | 3,230 · 3,230 | -9,91 · -9,91 | 3,41 · 3,41 | suficiente | sí |
+| 29 | Hándicap asiático | Local -1 ↺ | 3,23 | Bet365 → no_licenciada | 3 | 0,3096 · 0,3096 | 3,230 · 3,230 | -0,00 · -0,00 | 0,00 · 0,00 | suficiente | sí |
+| 30 | Hándicap asiático | Local -1 ↺ | 4,07 | Betsson → no_cotizada | 3 | 0,2457 · 0,2457 | 3,230 · 3,230 | 26,00 · 26,00 | -6,39 · -6,39 | suficiente, atípica | sí |
+| 31 | Hándicap asiático | Visitante +1 ↺ | 1,30 | Casa Inventada → no_licenciada | 3 | 0,7692 · 0,7692 | 1,448 · 1,448 | -10,25 · -10,25 | 7,88 · 7,88 | suficiente | sí |
+| 32 | Hándicap asiático | Visitante +1 ↺ | 1,45 | — → sin_casa | 3 | 0,6897 · 0,6897 | 1,448 · 1,448 | 0,11 · 0,11 | -0,08 · -0,08 | suficiente | sí |
+| 33 | Hándicap asiático | Visitante +1 ↺ | 1,56 | Betplay → cotizada | 3 | 0,6410 · 0,6410 | 1,448 · 1,448 | 7,70 · 7,70 | -4,94 · -4,94 | suficiente | sí |
+| 34 | Hándicap asiático | Local 0 ↺ | 1,39 | BETPLAY → no_cotizada | 3 | 0,7194 · 0,7194 | 1,549 · 1,549 | -10,24 · -10,24 | 7,37 · 7,37 | suficiente | sí |
+| 35 | Hándicap asiático | Local 0 ↺ | 1,55 | Rush Bet → cotizada | 3 | 0,6452 · 0,6452 | 1,549 · 1,549 | 0,09 · 0,09 | -0,06 · -0,06 | suficiente | sí |
+| 36 | Hándicap asiático | Local 0 ↺ | 2,01 | Wplay → no_cotizada | 3 | 0,4975 · 0,4975 | 1,549 · 1,549 | 29,79 · 29,79 | -14,82 · -14,82 | suficiente, atípica | sí |
+| 37 | Hándicap asiático | Visitante 0 ↺ | 2,54 | Bet365 → no_licenciada | 3 | 0,3937 · 0,3937 | 2,823 · 2,823 | -10,02 · -10,02 | 3,94 · 3,94 | suficiente | sí |
+| 38 | Hándicap asiático | Visitante 0 ↺ | 2,82 | Betsson → no_cotizada | 3 | 0,3546 · 0,3546 | 2,823 · 2,823 | -0,10 · -0,10 | 0,03 · 0,03 | suficiente | sí |
+| 39 | Hándicap asiático | Visitante 0 ↺ | 3,50 | Casa Inventada → no_licenciada | 3 | 0,2857 · 0,2857 | 2,823 · 2,823 | 23,99 · 23,99 | -6,86 · -6,86 | suficiente | sí |
+| 40 | Hándicap asiático | Local -0,25 ↺ | 1,64 | — → sin_casa | 3 | 0,6098 · 0,6098 | 1,824 · 1,824 | -10,07 · -10,07 | 6,14 · 6,14 | suficiente | sí |
+| 41 | Hándicap asiático | Local -0,25 ↺ | 1,82 | Betplay → cotizada | 3 | 0,5495 · 0,5495 | 1,824 · 1,824 | -0,20 · -0,20 | 0,11 · 0,11 | suficiente | sí |
+| 42 | Hándicap asiático | Local -0,25 ↺ | 1,97 | BETPLAY → cotizada | 3 | 0,5076 · 0,5076 | 1,824 · 1,824 | 8,03 · 8,03 | -4,07 · -4,07 | suficiente | sí |
+| 43 | Hándicap asiático | Visitante +0,25 ↺ | 1,99 | Rush Bet → cotizada | 3 | 0,5025 · 0,5025 | 2,214 · 2,214 | -10,12 · -10,12 | 5,09 · 5,09 | suficiente | sí |
+| 44 | Hándicap asiático | Visitante +0,25 ↺ | 2,21 | Wplay → no_cotizada | 3 | 0,4525 · 0,4525 | 2,214 · 2,214 | -0,19 · -0,19 | 0,08 · 0,08 | suficiente | sí |
+| 45 | Hándicap asiático | Visitante +0,25 ↺ | 2,79 | Bet365 → no_licenciada | 3 | 0,3584 · 0,3584 | 2,214 · 2,214 | 26,01 · 26,01 | -9,32 · -9,32 | suficiente, atípica | sí |
+| 46 | Hándicap asiático | Local -0,75 ↺ | 2,23 | Betsson → cotizada | 3 | 0,4484 · 0,4484 | 2,475 · 2,475 | -9,89 · -9,89 | 4,44 · 4,44 | suficiente | sí |
+| 47 | Hándicap asiático | Local -0,75 ↺ | 2,47 | Casa Inventada → no_licenciada | 3 | 0,4049 · 0,4049 | 2,475 · 2,475 | -0,20 · -0,20 | 0,08 · 0,08 | suficiente | sí |
+| 48 | Hándicap asiático | Local -0,75 ↺ | 2,67 | — → sin_casa | 3 | 0,3745 · 0,3745 | 2,475 · 2,475 | 7,89 · 7,89 | -2,95 · -2,95 | suficiente | sí |
+| 49 | Hándicap asiático | Visitante +0,75 ↺ | 1,51 | Betplay → cotizada | 3 | 0,6623 · 0,6623 | 1,678 · 1,678 | -10,01 · -10,01 | 6,63 · 6,63 | suficiente | sí |
+| 50 | Hándicap asiático | Visitante +0,75 ↺ | 1,68 | BETPLAY → cotizada | 3 | 0,5952 · 0,5952 | 1,678 · 1,678 | 0,12 · 0,12 | -0,07 · -0,07 | suficiente | sí |
+| 51 | Hándicap asiático | Visitante +0,75 ↺ | 2,18 | Rush Bet → no_cotizada | 3 | 0,4587 · 0,4587 | 1,678 · 1,678 | 29,91 · 29,91 | -13,72 · -13,72 | suficiente, atípica | sí |
 | 52 | Doble oportunidad | 1X | 1,23 | Wplay → no_cotizada | 3 | 0,8130 · 0,8130 | 1,368 · 1,368 | -10,10 · -10,10 | 8,21 · 8,21 | suficiente | sí |
 | 53 | Doble oportunidad | 1X | 1,37 | Bet365 → no_licenciada | 3 | 0,7299 · 0,7299 | 1,368 · 1,368 | 0,13 · 0,13 | -0,09 · -0,09 | suficiente | sí |
 | 54 | Doble oportunidad | 1X | 1,70 | Betsson → no_cotizada | 3 | 0,5882 · 0,5882 | 1,368 · 1,368 | 24,25 · 24,25 | -14,26 · -14,26 | suficiente | sí |
@@ -198,12 +198,12 @@ La hoja no envejece: una prueba la reconstruye con lo que responde el servidor y
 | 58 | Doble oportunidad | X2 | 1,72 | BETPLAY → cotizada | 3 | 0,5814 · 0,5814 | 1,913 · 1,913 | -10,07 · -10,07 | 5,86 · 5,86 | suficiente | sí |
 | 59 | Doble oportunidad | X2 | 1,91 | Rush Bet → cotizada | 3 | 0,5236 · 0,5236 | 1,913 · 1,913 | -0,14 · -0,14 | 0,07 · 0,07 | suficiente | sí |
 | 60 | Doble oportunidad | X2 | 2,41 | Wplay → no_cotizada | 3 | 0,4149 · 0,4149 | 1,913 · 1,913 | 26,00 · 26,00 | -10,79 · -10,79 | suficiente, atípica | sí |
-| 61 | Empate no apuesta | Local ↺ | 1,41 | Bet365 → no_licenciada | 3 | 0,7092 · 0,7092 | 1,566 · 1,566 | -9,95 · -9,95 | 7,05 · 7,05 | suficiente | sí |
-| 62 | Empate no apuesta | Local ↺ | 1,57 | Betsson → cotizada | 3 | 0,6369 · 0,6369 | 1,566 · 1,566 | 0,27 · 0,27 | -0,17 · -0,17 | suficiente | sí |
-| 63 | Empate no apuesta | Local ↺ | 1,69 | Casa Inventada → no_licenciada | 3 | 0,5917 · 0,5917 | 1,566 · 1,566 | 7,94 · 7,94 | -4,70 · -4,70 | suficiente | sí |
-| 64 | Empate no apuesta | Visitante ↺ | 2,49 | — → sin_casa | 3 | 0,4016 · 0,4016 | 2,768 · 2,768 | -10,03 · -10,03 | 4,03 · 4,03 | suficiente | sí |
-| 65 | Empate no apuesta | Visitante ↺ | 2,77 | Betplay → cotizada | 3 | 0,3610 · 0,3610 | 2,768 · 2,768 | 0,08 · 0,08 | -0,03 · -0,03 | suficiente | sí |
-| 66 | Empate no apuesta | Visitante ↺ | 3,60 | BETPLAY → cotizada | 3 | 0,2778 · 0,2778 | 2,768 · 2,768 | 30,07 · 30,07 | -8,35 · -8,35 | suficiente, atípica | sí |
+| 61 | Empate no apuesta | Local ↺ | 1,39 | Bet365 → no_licenciada | 3 | 0,7194 · 0,7194 | 1,542 · 1,542 | -9,87 · -9,87 | 7,10 · 7,10 | suficiente | sí |
+| 62 | Empate no apuesta | Local ↺ | 1,54 | Betsson → cotizada | 3 | 0,6494 · 0,6494 | 1,542 · 1,542 | -0,15 · -0,15 | 0,10 · 0,10 | suficiente | sí |
+| 63 | Empate no apuesta | Local ↺ | 1,67 | Casa Inventada → no_licenciada | 3 | 0,5988 · 0,5988 | 1,542 · 1,542 | 8,28 · 8,28 | -4,96 · -4,96 | suficiente | sí |
+| 64 | Empate no apuesta | Visitante ↺ | 2,56 | — → sin_casa | 3 | 0,3906 · 0,3906 | 2,844 · 2,844 | -9,99 · -9,99 | 3,90 · 3,90 | suficiente | sí |
+| 65 | Empate no apuesta | Visitante ↺ | 2,84 | Betplay → cotizada | 3 | 0,3521 · 0,3521 | 2,844 · 2,844 | -0,15 · -0,15 | 0,05 · 0,05 | suficiente | sí |
+| 66 | Empate no apuesta | Visitante ↺ | 3,70 | BETPLAY → cotizada | 3 | 0,2703 · 0,2703 | 2,844 · 2,844 | 30,09 · 30,09 | -8,13 · -8,13 | suficiente, atípica | sí |
 | 67 | Córners, doble oportunidad | 1X | 1,23 | Rush Bet → no_cotizada | 4 | 0,8130 · 0,8130 | 1,367 · 1,367 | -10,02 · -10,02 | 8,15 · 8,15 | suficiente | sí |
 | 68 | Córners, doble oportunidad | 1X | 1,37 | Wplay → no_cotizada | 4 | 0,7299 · 0,7299 | 1,367 · 1,367 | 0,22 · 0,22 | -0,16 · -0,16 | suficiente | sí |
 | 69 | Córners, doble oportunidad | 1X | 1,70 | Bet365 → no_licenciada | 4 | 0,5882 · 0,5882 | 1,367 · 1,367 | 24,36 · 24,36 | -14,33 · -14,33 | suficiente | sí |
@@ -213,20 +213,20 @@ La hoja no envejece: una prueba la reconstruye con lo que responde el servidor y
 | 73 | Córners, doble oportunidad | X2 | 1,84 | Betplay → cotizada | 4 | 0,5435 · 0,5435 | 2,049 · 2,049 | -10,19 · -10,19 | 5,54 · 5,54 | suficiente | sí |
 | 74 | Córners, doble oportunidad | X2 | 2,05 | BETPLAY → cotizada | 4 | 0,4878 · 0,4878 | 2,049 · 2,049 | 0,05 · 0,05 | -0,03 · -0,03 | suficiente | sí |
 | 75 | Córners, doble oportunidad | X2 | 2,58 | Rush Bet → no_cotizada | 4 | 0,3876 · 0,3876 | 2,049 · 2,049 | 25,92 · 25,92 | -10,05 · -10,05 | suficiente, atípica | sí |
-| 76 | Goles | Más de 2 ↺ | 1,48 | Wplay → no_cotizada | 3 | 0,6757 · 0,6757 | 1,522 · 1,522 | -2,77 · -2,77 | 1,87 · 1,87 | suficiente | sí |
-| 77 | Goles | Menos de 2 ↺ | 2,84 | Bet365 → no_licenciada | 3 | 0,3521 · 0,3521 | 2,915 · 2,915 | -2,58 · -2,58 | 0,91 · 0,91 | suficiente | sí |
-| 78 | Goles | Más de 2,25 ↺ | 1,73 | Betsson → no_cotizada | 3 | 0,5780 · 0,5780 | 1,774 · 1,774 | -2,50 · -2,50 | 1,45 · 1,45 | suficiente | sí |
-| 79 | Goles | Menos de 2,25 ↺ | 2,24 | Casa Inventada → no_licenciada | 3 | 0,4464 · 0,4464 | 2,291 · 2,291 | -2,24 · -2,24 | 1,00 · 1,00 | suficiente | sí |
-| 80 | Hándicap asiático | Local -1 ↺ | 3,07 | — → sin_casa | 3 | 0,3257 · 0,3257 | 3,147 · 3,147 | -2,46 · -2,46 | 0,80 · 0,80 | suficiente | sí |
-| 81 | Hándicap asiático | Visitante +1 ↺ | 1,43 | Betplay → cotizada | 3 | 0,6993 · 0,6993 | 1,466 · 1,466 | -2,44 · -2,44 | 1,70 · 1,70 | suficiente | sí |
-| 82 | Hándicap asiático | Local 0 ↺ | 1,53 | BETPLAY → no_cotizada | 3 | 0,6536 · 0,6536 | 1,565 · 1,565 | -2,23 · -2,23 | 1,46 · 1,46 | suficiente | sí |
-| 83 | Hándicap asiático | Visitante 0 ↺ | 2,70 | Rush Bet → cotizada | 3 | 0,3704 · 0,3704 | 2,770 · 2,770 | -2,53 · -2,53 | 0,94 · 0,94 | suficiente | sí |
-| 84 | Hándicap asiático | Local -0,25 ↺ | 1,79 | Wplay → no_cotizada | 3 | 0,5587 · 0,5587 | 1,831 · 1,831 | -2,26 · -2,26 | 1,26 · 1,26 | suficiente | sí |
-| 85 | Hándicap asiático | Visitante +0,25 ↺ | 2,15 | Bet365 → no_licenciada | 3 | 0,4651 · 0,4651 | 2,203 · 2,203 | -2,39 · -2,39 | 1,11 · 1,11 | suficiente | sí |
-| 86 | Hándicap asiático | Local -0,75 ↺ | 2,39 | Betsson → cotizada | 3 | 0,4184 · 0,4184 | 2,450 · 2,450 | -2,43 · -2,43 | 1,02 · 1,02 | suficiente | sí |
-| 87 | Hándicap asiático | Visitante +0,75 ↺ | 1,65 | Casa Inventada → no_licenciada | 3 | 0,6061 · 0,6061 | 1,690 · 1,690 | -2,36 · -2,36 | 1,43 · 1,43 | suficiente | sí |
-| 88 | Empate no apuesta | Local ↺ | 1,48 | — → sin_casa | 3 | 0,6757 · 0,6757 | 1,566 · 1,566 | -5,47 · -5,47 | 3,70 · 3,70 | suficiente | sí |
-| 89 | Empate no apuesta | Visitante ↺ | 2,61 | Betplay → cotizada | 3 | 0,3831 · 0,3831 | 2,768 · 2,768 | -5,70 · -5,70 | 2,18 · 2,18 | suficiente | sí |
+| 76 | Goles | Más de 2 ↺ | 1,48 | Wplay → no_cotizada | 3 | 0,6757 · 0,6757 | 1,506 · 1,506 | -1,72 · -1,72 | 1,16 · 1,16 | suficiente | sí |
+| 77 | Goles | Menos de 2 ↺ | 2,84 | Bet365 → no_licenciada | 3 | 0,3521 · 0,3521 | 2,977 · 2,977 | -4,59 · -4,59 | 1,62 · 1,62 | suficiente | sí |
+| 78 | Goles | Más de 2,25 ↺ | 1,73 | Betsson → no_cotizada | 3 | 0,5780 · 0,5780 | 1,765 · 1,765 | -1,97 · -1,97 | 1,14 · 1,14 | suficiente | sí |
+| 79 | Goles | Menos de 2,25 ↺ | 2,24 | Casa Inventada → no_licenciada | 3 | 0,4464 · 0,4464 | 2,307 · 2,307 | -2,92 · -2,92 | 1,30 · 1,30 | suficiente | sí |
+| 80 | Hándicap asiático | Local -1 ↺ | 3,07 | — → sin_casa | 3 | 0,3257 · 0,3257 | 3,230 · 3,230 | -4,96 · -4,96 | 1,61 · 1,61 | suficiente | sí |
+| 81 | Hándicap asiático | Visitante +1 ↺ | 1,43 | Betplay → cotizada | 3 | 0,6993 · 0,6993 | 1,448 · 1,448 | -1,27 · -1,27 | 0,89 · 0,89 | suficiente | sí |
+| 82 | Hándicap asiático | Local 0 ↺ | 1,53 | BETPLAY → no_cotizada | 3 | 0,6536 · 0,6536 | 1,549 · 1,549 | -1,20 · -1,20 | 0,79 · 0,79 | suficiente | sí |
+| 83 | Hándicap asiático | Visitante 0 ↺ | 2,70 | Rush Bet → cotizada | 3 | 0,3704 · 0,3704 | 2,823 · 2,823 | -4,35 · -4,35 | 1,61 · 1,61 | suficiente | sí |
+| 84 | Hándicap asiático | Local -0,25 ↺ | 1,79 | Wplay → no_cotizada | 3 | 0,5587 · 0,5587 | 1,824 · 1,824 | -1,84 · -1,84 | 1,03 · 1,03 | suficiente | sí |
+| 85 | Hándicap asiático | Visitante +0,25 ↺ | 2,15 | Bet365 → no_licenciada | 3 | 0,4651 · 0,4651 | 2,214 · 2,214 | -2,90 · -2,90 | 1,35 · 1,35 | suficiente | sí |
+| 86 | Hándicap asiático | Local -0,75 ↺ | 2,39 | Betsson → cotizada | 3 | 0,4184 · 0,4184 | 2,475 · 2,475 | -3,43 · -3,43 | 1,43 · 1,43 | suficiente | sí |
+| 87 | Hándicap asiático | Visitante +0,75 ↺ | 1,65 | Casa Inventada → no_licenciada | 3 | 0,6061 · 0,6061 | 1,678 · 1,678 | -1,67 · -1,67 | 1,01 · 1,01 | suficiente | sí |
+| 88 | Empate no apuesta | Local ↺ | 1,48 | — → sin_casa | 3 | 0,6757 · 0,6757 | 1,542 · 1,542 | -4,04 · -4,04 | 2,73 · 2,73 | suficiente | sí |
+| 89 | Empate no apuesta | Visitante ↺ | 2,61 | Betplay → cotizada | 3 | 0,3831 · 0,3831 | 2,844 · 2,844 | -8,23 · -8,23 | 3,15 · 3,15 | suficiente | sí |
 | 90 | Ambos marcan | Sí | 1,85 | BETPLAY → cotizada | 2 | 0,5405 · 0,5405 | — · — | — · — | — · — | insuficiente | sí |
 | 91 | Goles | Más de 3,5 | 3,40 | Rush Bet → no_cotizada | 2 | 0,2941 · 0,2941 | — · — | — · — | — · — | insuficiente | sí |
 | 92 | Goles | Más de 4,5 | 6,50 | Wplay → no_cotizada | 0 | 0,1538 · 0,1538 | — · — | — · — | — · — | sin_dato | sí |
@@ -236,6 +236,6 @@ La hoja no envejece: una prueba la reconstruye con lo que responde el servidor y
 | 96 | 1X2 | Local | 1,00 | — → sin_casa | 0 | — · — | — · — | — · — | — · — | cuota_invalida | sí |
 | 97 | Goles | Más de 2,5 | 1000,50 | Betplay → cotizada | 0 | — · — | — · — | — · — | — · — | cuota_invalida | sí |
 | 98 | Hándicap asiático | Local -1 ↺ | 0,50 | BETPLAY → cotizada | 0 | — · — | — · — | — · — | — · — | cuota_invalida | sí |
-| 99 | 1X2 | Visitante | 1,01 | Rush Bet → cotizada | 4 | 0,9901 · 0,9901 | 3,707 · 3,707 | -72,76 · -72,76 | 72,04 · 72,04 | suficiente | sí |
-| 100 | 1X2 | Empate | 1000,00 | Wplay → no_cotizada | 4 | 0,0010 · 0,0010 | 3,944 · 3,944 | 25257,49 · 25257,49 | -25,26 · -25,26 | suficiente, atípica | sí |
+| 99 | 1X2 | Visitante | 1,01 | Rush Bet → cotizada | 4 | 0,9901 · 0,9901 | 3,740 · 3,740 | -73,00 · -73,00 | 72,28 · 72,28 | suficiente | sí |
+| 100 | 1X2 | Empate | 1000,00 | Wplay → no_cotizada | 4 | 0,0010 · 0,0010 | 3,991 · 3,991 | 24959,01 · 24959,01 | -24,96 · -24,96 | suficiente, atípica | sí |
 <!-- hoja:fin -->
