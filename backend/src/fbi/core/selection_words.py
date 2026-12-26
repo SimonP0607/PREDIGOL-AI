@@ -109,7 +109,7 @@ def market(key: str, lang: Language) -> str:
 
 
 def _european(chosen: str, line: Decimal, *, home: str, away: str, lang: Language) -> str:
-    """«Valencia −1», «Empate (Valencia −1)», «Betis +1»: its number is the home side's on the three selections, so the visitors read it the
+    """«Valencia -1», «Empate (Valencia -1)», «Betis +1»: its number is the home side's on the three selections, so the visitors read it the
     other way round and the draw says whose it is (``europeanLabel`` of the page)."""
     if chosen == "Away":
         return f"{away} {line_text(-line, signed=True, lang=lang)}"
