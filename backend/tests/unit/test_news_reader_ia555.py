@@ -482,6 +482,7 @@ COUNTS_IT: dict[str, str] = {
     "fbi/ai/learning.py": "the display of what each source gave (ai.source_stats)",
     "fbi/ai/label_bank_readers.py": "the LAB's bank of labels",
     "fbi/news/evidence_reads.py": "the owner's replay of the grouping by address; the pipeline itself reads by article",
+    "fbi/ai/team_bank.py": "IA-561, the bank of a team, in shadow: the news of a team's matches, for the owner's command line alone",
 }
 """The owner's measures and pages, where a piece of news counts as what it is - evidence of the web. None decides anything."""
 

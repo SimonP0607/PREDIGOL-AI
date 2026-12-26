@@ -21,7 +21,7 @@ from fbi.ai.providers.fake import FakeProvider
 
 from .conftest import Seed
 from .test_ai_research_entities import AT, STRIKER, WINGER, World, build
-from .test_web_fact_schema_writer import DATED, UNDATED, collect, rows
+from .test_web_fact_schema_writer import DATED, UNDATED, collect, rights, rows
 
 pytestmark = pytest.mark.integration
 H = timedelta(hours=1)
@@ -74,7 +74,8 @@ def test_without_squads_the_fact_is_stored_exactly_as_it_always_was(world: World
     plain = EvidenceIn(
         fixture_id=world.a, team_id=world.alfa, kind="injury", claim=OWN["claim"], origin="web", source_name="www.elespectador.com", retrieved_at=AT,
         source_url=DATED.url, published_at=AT - 5 * H, story_key=f"web:{world.a}:home:delantero uno:injury:out", assertion="out",
-        attributes={"player_name": "Delantero Uno", "result_title": DATED.title, "extract_version": EXTRACT_VERSION, "query_bucket": "early"})
+        attributes={"player_name": "Delantero Uno", "result_title": DATED.title, "extract_version": EXTRACT_VERSION, "query_bucket": "early"}
+        | rights(world.db, DATED.url, "injury"))  # IA-561: what may be done with its source is kept beside every fact of the web
     assert (row["story_key"], row["content_hash"]) == (plain.story_key, plain.content_hash()), "the hash of before: nothing of IA-553 in it"
 
 

@@ -200,6 +200,16 @@ def can_publish(source: Standing, claim_type: str | None = None) -> Publication:
     return Publication(level, word, authority, None if note is None else str(note))
 
 
+def rights(source: Standing, claim_type: str | None = None) -> dict[str, Any]:
+    """What may be done with a page of this source, as a FACT keeps it beside its sentence (IA-561, ``attributes.rights``; the owner's
+    fifth axis, 8.2 «derechos y permisos de uso»): the state of the source in the directory, whether the owner signed it, what of it
+    may be kept and what may be shown, its authority for this type of claim, and the version of the registry that said so. It is a
+    copy of the moment the fact was written and decides nothing: whatever is shown asks the policy in force again."""
+    shown = can_publish(source, claim_type)
+    return {"state": source.state, "signed": source.signed, "store": can_store(source), "publish": shown.level, "authority": shown.authority,
+            "registry": source.registry_version}
+
+
 class SourcePolicy:
     """The registry as the policy reads it: the strictest record per domain, the exclusion rules, the owner's signatures."""
 
@@ -425,4 +435,4 @@ def guard(conn: psycopg.Connection[Any] | None, results: Sequence[SearchResult],
 
 __all__ = ["EXCLUSION_ENV", "POLICY_ENV", "VERSION", "Event", "Permission", "Publication", "Screened", "SourcePolicy", "Standing",
            "can_extract", "can_fetch", "can_publish", "can_store", "exclusion_mode", "for_storage", "guard", "host_of", "load",
-           "policy_mode", "record", "reset_cache", "screen"]
+           "policy_mode", "record", "reset_cache", "rights", "screen"]
