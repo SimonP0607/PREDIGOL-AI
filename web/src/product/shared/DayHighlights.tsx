@@ -21,8 +21,8 @@ function forecastLine(h: Highlight): string | null {
   const pct = Math.round(Math.min(1, Math.max(0, Number(f.probability))) * 100);
   const who =
     f.outcome === "draw"
-      ? t("home.atStake.draw")
-      : t("home.atStake.wins", {
+      ? t("home.upcoming.draw")
+      : t("home.upcoming.wins", {
           team: f.outcome === "home" ? h.stake.home.name : h.stake.away.name,
         });
   return `${pct}\u00a0% ${who}`;
@@ -98,7 +98,7 @@ export function DayHighlightsView({
                         ) : null}
                       </>
                     ) : (
-                      t("home.atStake.noForecast")
+                      t("home.upcoming.noForecast")
                     )}
                   </p>
                 </Link>

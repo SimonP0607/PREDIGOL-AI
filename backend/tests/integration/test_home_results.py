@@ -1,6 +1,6 @@
-"""«Últimos resultados» of Inicio's general layer (plan de Inicio, 3.1): the matches that ended in the last 24 hours, the most
-recent first, six at most - read from the match feed's results or, the moment it says so, from the fixture feed's final, so a
-match the live board dropped is never in neither block. Every test runs in a transaction that is rolled back."""
+"""«Últimos resultados» of Inicio (plan de Inicio, 3.1; UX-506): of the matches that ended in the last 24 hours, the six of the
+competitions that come first, the most recent first - read from the match feed's results or, the moment it says so, from the fixture
+feed's final, so a match the live board dropped is never in neither block. Every test runs in a transaction that is rolled back."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from psycopg.types.json import Jsonb
 
 from fbi.api.services import home_board, home_lines, product, reading
 from tests.integration.conftest import Seed
-from tests.integration.neutral_world import World, add_fixture, make_world
+from tests.integration.neutral_world import World, add_fixture, make_world, one
 
 pytestmark = pytest.mark.integration
 
@@ -52,6 +52,16 @@ def test_the_last_24_hours_newest_first(db: psycopg.Connection[Any], world: Worl
 def test_six_at_most_the_most_recent_six(db: psycopg.Connection[Any], world: World) -> None:
     made = [over(db, world, TEAMS[i % 4], TEAMS[(i + 1) % 4], 2 + i) for i in range(8)]
     assert shown(db) == made[:6]
+
+
+def test_the_leagues_that_matter_come_before_the_latest_ones(db: psycopg.Connection[Any], world: World) -> None:
+    """UX-506: with more than six results, a big league's of the morning is there and the latest of a league that is not is left out."""
+    big = one(db, "UPDATE core.competitions SET is_tracked = true WHERE provider_league_id = 39 RETURNING id")  # the Premier League
+    season = int(one(db, "INSERT INTO core.competition_seasons (competition_id, season) VALUES (%s, 2033) RETURNING id", (big,)))
+    small = [over(db, world, TEAMS[i % 4], TEAMS[(i + 1) % 4], 2 + i) for i in range(7)]
+    morning = add_fixture(db, world, season, "Blues", "Greens", NOW - timedelta(hours=12), round_="Regular Season - 18",
+                          venue=None, score=(2, 1))
+    assert shown(db) == [*small[:5], morning]
 
 
 def test_a_match_not_over_is_not_a_result(db: psycopg.Connection[Any], world: World) -> None:

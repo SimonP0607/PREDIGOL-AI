@@ -1,25 +1,25 @@
 /**
- * «Últimos resultados» (plan de Inicio, 3.1), the last block of the general layer: the matches that ended in the last 24 hours,
- * the most recent first, six at most - chosen by the server (GET /home), the same for everyone. Each row says when it was
+ * «Últimos resultados» (plan de Inicio, 3.1; UX-506), the last block of the page: the matches that ended in the last 24 hours, six at
+ * most, of the competitions that come first - chosen by the server (GET /home), the most recent first. One of the reader's that
+ * «Tus partidos» already shows is left out. Each row says when it was
  * played («Hoy · 18:00», «Ayer · 21:30»), who against whom with the score, the competition and how it ended («Final», «Final
  * (prór.)», «Final (pen.)» and the shoot-out), and opens the match on its Postpartido. A refresh that fails keeps the rows
  * with a small notice (plan de Inicio, 1.4); a day without results says so.
  */
 import { Link } from "@tanstack/react-router";
-import type { UseQueryResult } from "@tanstack/react-query";
 import { History } from "lucide-react";
 import { Loading } from "@/components/system/Loading";
 import { CompetitionTag, Matchup } from "@/components/football/Logos";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import type { Envelope } from "@/lib/api/v1/types";
-import type { Home, HomeResult } from "@/lib/api/v1/types_product";
+import type { HomeResult } from "@/lib/api/v1/types_product";
 import { formatDate, formatTime, relativeDay } from "@/lib/time";
 import { Card, ErrorState, SectionHeader, SkeletonBlock, StaleNote } from "@/product/shared/States";
 import { whole } from "@/product/shared/whole";
 import { useFold } from "./fold";
+import type { HomeQuery } from "./LiveBlock";
 
-export type HomeQuery = UseQueryResult<Envelope<Home>>;
+const NONE: ReadonlySet<number> = new Set();
 
 /** «Hoy», «Ayer» or «sáb 4 oct», then the hour: «Hoy · 18:00». */
 export function playedAt(at: string, now: number = Date.now()): string {
@@ -45,7 +45,8 @@ function ResultRow({ r, now }: { r: HomeResult; now: number }) {
       data-fixture={r.fixture_id}
       className="flex h-full items-start gap-3 px-4 py-3 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring max-[299px]:gap-2 max-[299px]:px-3 sm:px-5"
     >
-      <div className="min-w-14 shrink-0 pt-0.5">
+      {/* the column of every list of Inicio, whatever the way of ending: the teams of all the rows start at the same place (UX-506) */}
+      <div className="w-14 shrink-0 pt-0.5">
         <span className="flex flex-col leading-tight">
           <span className="text-xs font-medium text-muted-foreground">
             {t(`matches.clock.${r.status}`)}
@@ -80,7 +81,7 @@ function ResultRow({ r, now }: { r: HomeResult; now: number }) {
           </span>
         </div>
         {r.highlight ? (
-          <p className="text-sm leading-snug text-muted-foreground" data-testid="result-highlight">
+          <p className="text-xs leading-snug text-muted-foreground" data-testid="result-highlight">
             {whole(r.highlight)}
           </p>
         ) : null}
@@ -89,11 +90,23 @@ function ResultRow({ r, now }: { r: HomeResult; now: number }) {
   );
 }
 
-export function ResultsBlock({ query, now }: { query: HomeQuery; now: number }) {
+export function ResultsBlock({
+  query,
+  now,
+  hide = NONE,
+}: {
+  query: HomeQuery;
+  now: number;
+  /** The matches «Tus partidos» already shows. */
+  hide?: ReadonlySet<number>;
+}) {
   const home = query.data?.data ?? null;
-  const rows = home?.results?.data ?? [];
+  const all = home?.results?.data ?? [];
+  const rows = all.filter((r) => !hide.has(r.fixture_id));
   // A phone keeps four of the six (plan de Inicio, 4.1).
   const fold = useFold(rows.length, 4);
+  // the only ones are the reader's, said above: nothing is missing, so nothing is said
+  if (all.length > 0 && rows.length === 0) return null;
   let body;
   if (query.isPending) {
     body = (
@@ -127,7 +140,7 @@ export function ResultsBlock({ query, now }: { query: HomeQuery; now: number }) 
       <>
         <Card className="mt-3 overflow-hidden">
           <ul
-            className="grid grid-cols-1 gap-px bg-border/70 @3xl:grid-cols-2"
+            className="grid grid-cols-1 gap-px bg-border/70 @2xl:grid-cols-2"
             data-testid="results-list"
           >
             {rows.map((r, i) => (
@@ -136,7 +149,7 @@ export function ResultsBlock({ query, now }: { query: HomeQuery; now: number }) 
               </li>
             ))}
             {rows.length % 2 === 1 ? (
-              <li aria-hidden className="hidden bg-card @3xl:block" />
+              <li aria-hidden className="hidden bg-card @2xl:block" />
             ) : null}
           </ul>
         </Card>
@@ -148,7 +161,6 @@ export function ResultsBlock({ query, now }: { query: HomeQuery; now: number }) 
     <section data-testid="home-results" data-guide="home-results">
       <SectionHeader
         title={t("home.results.title")}
-        subtitle={t("home.results.subtitle")}
         icon={<History aria-hidden className="h-4 w-4 shrink-0 text-primary" />}
       />
       {query.isError && home ? (

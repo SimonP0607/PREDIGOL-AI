@@ -2,10 +2,8 @@
  * Today, in the reader's zone, and — only when it matters — how late what is in play is (the one freshness line of the
  * page, plan UX AP-I02): a reader hears of a delay; the administrator always sees the hour.
  */
-import type { ReactNode } from "react";
 import { Clock } from "lucide-react";
 import { t } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import { isDelayed } from "@/lib/freshness";
 import { formatDateLong, formatRelative, formatTime } from "@/lib/time";
 import { GuideButton } from "@/product/guides/GuideButton";
@@ -22,7 +20,6 @@ export function HomeHeader({
   admin = false,
   loading,
   name,
-  selector,
 }: {
   /** Null until the page has data: nothing is claimed about what it could not load. */
   freshness: { live_at: string | null } | null;
@@ -33,8 +30,6 @@ export function HomeHeader({
   loading: boolean;
   /** How the reader is greeted (their name's first word); without it, the page's title is the day. */
   name?: string | null | undefined;
-  /** «Para ti / Todo», beside the greeting at a desk and under it on a phone (sheets I02 and I06). */
-  selector?: ReactNode;
 }) {
   // the name's first word; a long one without spaces is an address or a handle, not how anybody is greeted
   const word = name?.trim().split(/\s+/)[0] ?? "";
@@ -61,14 +56,7 @@ export function HomeHeader({
         <HomeFreshness freshness={freshness} inPlay={inPlay} admin={admin} loading={loading} />
       </div>
       {/* The «?» of Inicio (UX-070): its own guide again, at the end of the header as on every screen with a guide. */}
-      <div
-        className={cn(
-          "flex flex-wrap items-center gap-2",
-          // with the selector the group takes its own line on a phone, the selector across it
-          selector ? "max-sm:w-full max-sm:justify-end" : "",
-        )}
-      >
-        {selector}
+      <div className="flex flex-wrap items-center gap-2">
         <ShadowToggle />
         <GuideButton guide="home" />
       </div>

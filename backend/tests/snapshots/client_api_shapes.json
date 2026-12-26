@@ -155,6 +155,10 @@
   {
    "date": "2026-12-24",
    "reason": "BE-141 (PM-05-06): each absence of a match says how long the man had not played for his team (idle: last_played_at, missed, unknown)"
+  },
+  {
+   "date": "2026-12-26",
+   "reason": "UX-506: /home's results are the six of the competitions that come first, still newest first (only the description changes)"
   }
  ],
  "routes": {
@@ -2081,7 +2085,7 @@
       },
       "results": {
        "$ref": "#/components/schemas/Section_list_HomeResult__",
-       "description": "The matches that ended in the last 24 hours, the most recent first, six at most (``home_board.results``)."
+       "description": "Of the matches that ended in the last 24 hours, six at most, of the competitions that come first; the most recent first (``home_board.results``)."
       },
       "source": {
        "enum": [

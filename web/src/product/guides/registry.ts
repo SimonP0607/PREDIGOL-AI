@@ -79,14 +79,14 @@ const built = (
 export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
   general: {
     key: "general",
-    version: 1,
+    version: 2,
     reshowFrom: 1,
     mandatory: false,
     screen: "home",
     path: "/home",
     welcome: true,
     steps: [
-      { id: "home", anchors: ["layer-for-you", "layer-predigol", "nav-home"] },
+      { id: "home", anchors: ["home-day", "nav-home"] },
       { id: "matches", anchors: ["nav-matches"] },
       { id: "picks", anchors: ["nav-picks"] },
       { id: "myPicks", anchors: ["nav-my-picks"] },
@@ -98,11 +98,12 @@ export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
     "/home",
     "home",
     [
-      ["layers", "layer-for-you", "layer-predigol"],
-      ["today", "home-today"],
+      ["day", "home-day"],
+      // without teams or leagues of their own, the matches start at «Próximos partidos»
+      ["today", "home-today", "home-upcoming"],
       ["results", "home-results"],
     ],
-    { coveredBy: "general" },
+    { coveredBy: "general", version: 2 },
   ),
   matches: built("matches", "/matches", "matches", [
     ["days", "matches-days"],

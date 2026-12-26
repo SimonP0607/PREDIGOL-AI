@@ -31,7 +31,7 @@
     },
     "home": {
       "title": "Inicio",
-      "body": "Lo de hoy para ti: tus partidos primero, los picks del día —o por qué no hay— y tus resultados."
+      "body": "Lo de hoy: los picks del día, o por qué no hay, y después tus partidos."
     },
     "matches": {
       "title": "Partidos",
@@ -69,17 +69,17 @@
     "label": "Ver la guía de esta pantalla"
   },
   "home": {
-    "layers": {
-      "title": "Tus partidos primero",
-      "body": "«Para ti» reúne tus ligas y equipos; «PrediGol» es igual para todos. Aquí empieza tu día."
+    "day": {
+      "title": "El día en PrediGol",
+      "body": "Cuántos picks recomendamos hoy. Si no hay ninguno, te decimos por qué."
     },
     "today": {
-      "title": "Hoy en tus ligas",
-      "body": "Toca un partido para ver su análisis: el pronóstico, el contexto y, cuando lo hay, el pick con su estado real."
+      "title": "Los partidos",
+      "body": "Primero los de tus equipos y ligas; después, los que vale la pena ver. Toca uno para ver su pronóstico y su análisis."
     },
     "results": {
-      "title": "Resultados",
-      "body": "Aquí ves cómo salieron los partidos y los picks recientes, siempre con el resultado oficial."
+      "title": "Últimos resultados",
+      "body": "Cómo terminaron los partidos de las últimas 24 horas."
     }
   },
   "matches": {

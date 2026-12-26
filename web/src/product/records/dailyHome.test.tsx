@@ -1,10 +1,13 @@
 /**
- * Inicio's «Picks del día»: every pick on its full card - the owner's decision of 13-dic-2026 over láminas I01/I06, which drew the
- * best one full and the others compact (UX-315) -, «Ver los N», the way to Picks at the end of the list, and how a price reaches
- * Mi parlay under it.
+ * Inicio's picks of the day, under «El día en PrediGol» (UX-506): every pick on its full card - the owner's decision of 13-dic-2026 over
+ * láminas I01/I06, which drew the best one full and the others compact (UX-315) -, the way to Picks at the end of the list, how a
+ * price reaches Mi parlay under it and, on the reader's own, why it is theirs. A day without picks is said once, above: here
+ * there is nothing; a failure is never that nothing.
  */
 import { describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
+import { LiveApiError } from "@/lib/api/v1/client";
+import type { RelatedPick } from "@/lib/api/v1/types_me_today";
 import type { DailyItem } from "@/lib/api/v1/types_records";
 import { renderPage } from "@/product/match/phaseFixtures";
 import { DailySetBlock } from "./DailySetBlock";
@@ -70,8 +73,14 @@ const board = (items: DailyItem[]) =>
     },
   }) as never;
 
+const words = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
 describe("Inicio's picks of the day", () => {
-  test("every pick on its full card - none compact -, «Ver los N», the way to Picks and the hint", async () => {
+  test("every pick on its full card - none compact -, the way to Picks and the hint; its title is the one above", async () => {
     const html = await renderPage(
       <DailySetBlock query={board([item(1), item(2), item(3)])} variant="home" />,
     );
@@ -82,11 +91,79 @@ describe("Inicio's picks of the day", () => {
     expect(html).toContain("Gana Local 3");
     expect(html.match(/data-testid="pick-probs"/g)).toHaveLength(3);
     expect(html.match(/data-testid="pick-chips"/g)).toHaveLength(3);
-    expect(html).toContain("Ver los 3");
     expect(html).toContain('data-testid="daily-all-tile"');
     expect(html).toContain("Ver todos los picks");
     expect(html).toContain('data-testid="daily-hint"');
-    expect(html).not.toContain("daily-count");
+    // «El día en PrediGol» already says how many and links to them: here the title is only for whoever hears the page
+    expect(html).toMatch(/<h2 class="sr-only">[^<]+<\/h2>/);
+    expect(html).not.toContain("Ver los 3");
+  });
+
+  test("yesterday's picks still to settle keep a title of their own", async () => {
+    const html = await renderPage(
+      <DailySetBlock query={board([item(1)])} variant="home" title="Los de ayer" />,
+    );
+    expect(words(html)).toContain("Los de ayer");
+    expect(html).not.toContain('class="sr-only">Los de ayer');
+  });
+
+  test("the way to Picks closes an odd count of the grid of two, and does not sit alone after an even one", async () => {
+    const tile = async (n: number) => {
+      const items = Array.from({ length: n }, (_, i) => item(i + 1));
+      const html = await renderPage(<DailySetBlock query={board(items)} variant="home" />);
+      const all = html.slice(0, html.indexOf('data-testid="daily-all-tile"'));
+      return all.slice(all.lastIndexOf("<li"));
+    };
+    expect(await tile(3)).not.toContain("md:hidden");
+    expect(await tile(2)).toContain("md:hidden");
+  });
+
+  test("a pick of the reader's says why it is theirs - never one the set gave to another match", async () => {
+    const mine = (rank: number, fixture: number): RelatedPick => ({
+      rank,
+      fixture_id: fixture,
+      market_key: "1X2",
+      followed: { kind: "team", names: ["Local"] },
+      market_followed: false,
+    });
+    const html = await renderPage(
+      <DailySetBlock
+        query={board([item(1), item(2)])}
+        variant="home"
+        mine={
+          new Map([
+            [1, mine(1, 501)],
+            // the set moved between the two answers: rank 2 is another match now
+            [2, mine(2, 999)],
+          ])
+        }
+      />,
+    );
+    expect(html.match(/data-mine="true"/g)).toHaveLength(1);
+    expect(html.match(/data-testid="mine-chips"/g)).toHaveLength(1);
+    expect(words(html)).toContain("Tu equipo");
+    // under its chip the card keeps the height that is left: taking all of it, the sliding row cut its foot
+    expect(html).toMatch(/<li [^>]*data-mine="true"[^>]*class="flex [^"]*flex-col[^"]*"/);
+    expect(html).toContain('<div class="min-h-0 flex-1">');
+  });
+
+  test("a day without picks, or one not known yet, leaves nothing here", async () => {
+    expect(await renderPage(<DailySetBlock query={board([])} variant="home" />)).toBe("");
+    const loading = { isPending: true, isError: false, data: undefined } as never;
+    expect(await renderPage(<DailySetBlock query={loading} variant="home" />)).toBe("");
+  });
+
+  test("a failure says so, with its reference and a retry: never the nothing of an empty day", async () => {
+    const failed = {
+      isPending: false,
+      isError: true,
+      data: undefined,
+      error: new LiveApiError("down", 503, "unavailable", "req-88"),
+      refetch: () => Promise.resolve(),
+    } as never;
+    const html = await renderPage(<DailySetBlock query={failed} variant="home" />);
+    expect(html).toContain('role="alert"');
+    expect(words(html)).toContain("req-88");
   });
 
   test("an evaluation record says so and is never «Recomendado»", async () => {

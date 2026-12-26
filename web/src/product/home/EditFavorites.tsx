@@ -122,7 +122,7 @@ function Body() {
   return <Editor view={first} />;
 }
 
-/** The «Editar favoritos» action of «Para ti» and the sheet it opens. */
+/** «Editar favoritos», beside the title of the first block of the reader's own, and the sheet it opens. */
 export function EditFavorites() {
   const mobile = useIsMobile();
   const [open, setOpen] = useState(false);
@@ -132,10 +132,10 @@ export function EditFavorites() {
         <button
           type="button"
           data-testid="layer-edit"
-          className="relative inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2.5 text-sm font-medium text-primary hover:bg-primary/10"
+          className="tap-y relative -my-2 inline-flex min-h-9 shrink-0 items-center gap-1 rounded-chip px-2 text-sm font-semibold text-primary hover:bg-primary-soft"
         >
           <Pencil aria-hidden className="h-3.5 w-3.5" />
-          {t("home.layers.edit")}
+          {t("home.editFavorites.open")}
         </button>
       </SheetTrigger>
       <SheetContent
