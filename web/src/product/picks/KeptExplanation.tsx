@@ -186,7 +186,7 @@ function Chronicle({ row, locale }: { row: Kept; locale: "es" | "en" }) {
   if (!chronicle || chronicle.sections.length === 0) return null;
   return (
     <details className="group rounded-card border border-border/70" data-testid="kept-chronicle">
-      <summary className="tap-y flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-semibold">
+      <summary className="tap-y relative flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-semibold">
         <span>{t("keptexplanation.chronicle.title")}</span>
         <ChevronDown
           aria-hidden
@@ -281,7 +281,7 @@ export function KeptExplanationCard({
             className="rounded-card border border-dashed border-border-strong bg-elevated/40"
             data-testid="kept-audit"
           >
-            <summary className="tap-y cursor-pointer px-3 py-2 text-[0.8125rem] font-semibold text-muted-foreground">
+            <summary className="tap-y relative cursor-pointer px-3 py-2 text-[0.8125rem] font-semibold text-muted-foreground">
               {t("keptexplanation.audit.title")}
             </summary>
             <div className="space-y-2 border-t border-border/70 px-3 py-2">
