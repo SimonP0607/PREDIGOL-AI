@@ -1,5 +1,9 @@
 {
   "items": {
+    "homeShort": {
+      "title": "Inicio, más corto",
+      "body": "Primero, los picks del día; después, tus partidos, lo que está en vivo y lo que viene. Cada partido sale una sola vez, y si está por empezar te decimos cuántos minutos faltan."
+    },
     "keepOne": {
       "title": "Guarda una selección tuya",
       "body": "Toca una cuota y, con una sola selección en «Mi parlay», pulsa «Guardar en Mis picks». Allí la sigues hasta que termine el partido."

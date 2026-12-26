@@ -390,7 +390,8 @@ class Home(Contract):
     live: Section[list[LiveMatch]] = Field(description=(
         "What else is in play: the matches of ``relevant`` are not repeated here; six at most."))
     results: Section[list[HomeResult]] = Field(description=(
-        "The matches that ended in the last 24 hours, the most recent first, six at most (``home_board.results``)."))
+        "Of the matches that ended in the last 24 hours, six at most, of the competitions that come first; the most recent first "
+        "(``home_board.results``)."))
     featured_analyses: FeaturedAnalyses | None = Field(
         default=None, exclude_if=lambda v: v is None,
         description="Contract C-12 «Inicio», public projection (AD-J09, IA-134): the published analyses Home features, each the summary "

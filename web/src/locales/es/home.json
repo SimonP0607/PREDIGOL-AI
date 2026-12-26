@@ -2,82 +2,49 @@
   "liveUpdatedAt": "Datos en vivo de las {time} · {when}",
   "liveNone": "Sin datos en vivo recientes",
   "picks": {
-    "seeAll": "Ver todos",
-    "allTile": "Ver todos los picks",
-    "seeCount": "Ver los {count}"
+    "allTile": "Ver todos los picks"
   },
+  "parlaysNone": "Hoy todavía no hay parlays de PrediGol: solo se arman con selecciones que pasan todas sus reglas, y nunca los rellenamos.",
+  "parlaysLink": "Ver parlays",
   "parlays": {
     "seeDetail": "Ver detalle",
     "versus": "{home} contra {away}"
   },
   "live": {
-    "title": "En vivo ahora",
-    "updated": "Actualizado {when}",
-    "empty": "No hay partidos en juego ahora mismo.",
-    "notStarted": "Por empezar",
-    "finished": "Final"
+    "title": "En vivo ahora"
   },
   "today": {
-    "title": "Hoy en las ligas sugeridas",
-    "subtitle": "Mientras no elijas tus ligas, las que más se siguen en Colombia",
-    "why": "Sugerida",
-    "whyHelp": "Mientras no elijas tus ligas, te sugerimos las que más se siguen en Colombia: la Liga BetPlay, la Selección, la Libertadores, la Champions y las grandes ligas de Europa.",
-    "updated": "Actualizado a las {time}",
-    "zone": "Horas en {zone}",
-    "seeAll": "Ver todos los partidos",
-    "more_one": "Hoy juega {count} partido más de las ligas sugeridas",
-    "more_other": "Hoy juegan {count} partidos más de las ligas sugeridas",
-    "empty": "Hoy no juegan las ligas sugeridas.",
-    "played_one": "El partido de hoy de las ligas sugeridas ya terminó: su resultado está en Resultados.",
-    "played_other": "Los {count} partidos de hoy de las ligas sugeridas ya terminaron: sus resultados están en Resultados.",
-    "next": "Próximos partidos de las ligas sugeridas",
+    "title": "Tus partidos de hoy",
+    "titleNext": "Tus próximos partidos",
+    "then": "Lo que viene",
+    "none": "Tus ligas y equipos no tienen partidos próximos.",
+    "more_one": "Ver el otro partido de hoy",
+    "more_other": "Ver los otros {count} de hoy",
+    "soon": "en {count} min",
     "forecast": {
       "home": "Pronóstico: gana {team}",
       "away": "Pronóstico: gana {team}",
       "draw": "Pronóstico: empate"
     },
     "uncalibrated": "estimación preliminar",
-    "forecastNote": "El pronóstico dice qué resultado es más probable; no es una recomendación. Lo que PrediGol recomienda es el pick.",
-    "titleMine": "Hoy en tus ligas",
-    "subtitleMine": "Tus ligas y equipos: los partidos de hoy, en vivo primero",
+    "why": "Sugerida",
+    "whyHelp": "Mientras no elijas tus ligas, te sugerimos las que más se siguen en Colombia: la Liga BetPlay, la Selección, la Libertadores, la Champions y las grandes ligas de Europa.",
     "whyLeague": "Tu liga",
     "whyTeam": "Sigues a {team}",
+    "whyPlayer": "Sigues a {player}",
     "whyLeagueHelp": "Te mostramos este partido porque sigues esta liga.",
     "whyTeamHelp": "Te mostramos este partido porque sigues a {team}.",
-    "emptyMine": "Hoy no juegan tus ligas.",
-    "playedMine_one": "El partido de hoy de tus ligas ya terminó: su resultado está en Resultados.",
-    "playedMine_other": "Los {count} partidos de hoy de tus ligas ya terminaron: sus resultados están en Resultados.",
-    "moreMine_one": "Hoy juega {count} partido más de tus ligas",
-    "moreMine_other": "Hoy juegan {count} partidos más de tus ligas",
-    "nextMine": "Lo próximo de tus favoritos",
-    "nextOf": "Próximo de {name}",
-    "mineLabel": "Tus ligas y equipos",
-    "choose": "Elegir mis ligas",
-    "edit": "Cambiar",
-    "whyPlayer": "Sigues a {player}",
-    "whyPlayerHelp": "Te mostramos este partido porque juega el equipo de {player}, a quien sigues."
-  },
-  "relevant": {
-    "title": "Partidos relevantes",
-    "subtitle": "En juego ahora, con el motivo por el que vale la pena mirarlos"
-  },
-  "context": {
-    "title": "Qué se juega",
-    "subtitle": "Los próximos partidos de las ligas sugeridas: tabla o eliminatoria, descanso y próximo partido",
-    "subtitleMine": "Los próximos partidos de tus ligas y equipos: tabla o eliminatoria, descanso y próximo partido"
+    "whyPlayerHelp": "Te mostramos este partido porque juega el equipo de {player}, a quien sigues.",
+    "nextOf": "Próximo de {name}"
   },
   "results": {
     "title": "Últimos resultados",
-    "subtitle": "Partidos terminados en las últimas 24 horas",
-    "empty": "Hoy todavía no hay resultados de las últimas 24 horas."
+    "empty": "No hay resultados de las últimas 24 horas."
   },
-  "parlaysNone": "Hoy todavía no hay parlays de PrediGol: solo se arman con selecciones que pasan todas sus reglas, y nunca los rellenamos.",
-  "parlaysLink": "Ver parlays",
   "news": {
     "title": "Noticias",
-    "subtitle": "Confirmadas o probables, de los partidos de hoy de las ligas sugeridas",
-    "match": "{home} – {away} · {time}",
-    "subtitleMine": "Confirmadas o probables, de los partidos de tus ligas y equipos"
+    "all": "Ver todas",
+    "match": "{home} – {away} · {when}"
   },
   "suggest": {
     "titleLeague": "¿Agregas {name} a tus ligas?",
@@ -90,27 +57,12 @@
     "failed": "No se pudo guardar. Inténtalo de nuevo.",
     "added": "{name} ya está entre tus favoritos."
   },
-  "view": {
-    "label": "Qué ver en Inicio",
-    "all": "Todo",
-    "mineNote": "Los picks son los mismos para todos. En «Todo» están los picks del día, los parlays y lo que pasa ahora."
-  },
-  "layers": {
-    "forYou": "Para ti",
-    "forYouHint": "Lo que elegiste seguir",
-    "predigol": "PrediGol",
-    "predigolHint": "Lo mismo para todos: los picks del día, los parlays y lo que pasa ahora",
-    "edit": "Editar favoritos"
-  },
   "choose": {
-    "title": "Elige tus favoritos",
-    "body": "Inicio te muestra primero lo tuyo; los picks son los mismos para todos.",
-    "action": "Elegir favoritos"
+    "body": "Elige tus equipos y verás primero sus partidos y noticias.",
+    "action": "Elegir"
   },
   "players": {
     "title": "Tus jugadores",
-    "subtitle": "Qué dice el próximo partido de su equipo: alineación, bajas o aún nada",
-    "note": "La alineación sale poco antes del partido; las bajas son las del último parte.",
     "next": "{home} – {away} · {when}",
     "state": {
       "starter": "Titular",
@@ -118,45 +70,20 @@
       "left_out": "Fuera de la alineación",
       "absent": "Baja",
       "doubtful": "Duda",
-      "waiting": "Aún sin alineación ni bajas",
+      "waiting": "Alineación por confirmar",
       "no_match": "Sin partido próximo"
     }
   },
-  "related": {
-    "title": "Picks de tus partidos",
-    "subtitle": "Los picks publicados hoy que coinciden con tus equipos, ligas, jugadores o mercados",
-    "none_one": "El pick publicado hoy no es de tus equipos, ligas, jugadores ni mercados. Está en PrediGol, más abajo.",
-    "none_other": "Ninguno de los {count} picks publicados hoy es de tus equipos, ligas, jugadores ni mercados. Están en PrediGol, más abajo.",
-    "noDay": "Hoy no hay picks publicados, tengas lo que tengas en favoritos. En PrediGol, más abajo, está el motivo.",
-    "coincide_one": "1 pick de hoy coincide con tus favoritos",
-    "coincide_other": "{count} picks de hoy coinciden con tus favoritos",
-    "coincideHint": "Tocas uno y bajas a su tarjeta, en PrediGol; no se repite aquí.",
-    "go": "Ir al pick de {match}",
-    "player": "Juega {players}"
-  },
   "notices": {
     "title": "Tus avisos",
-    "subtitle": "Los que pusiste para partidos y las alineaciones de tus equipos",
-    "noDevice": "No recibes avisos en ningún dispositivo: las alineaciones de tus equipos no te llegan.",
-    "lineupOn": "Te avisamos de las alineaciones de tus equipos en tus dispositivos.",
-    "lineupOff": "Tienes apagados los avisos de alineaciones.",
+    "noDevice": "Los avisos están apagados en todos tus dispositivos.",
+    "lineupOn": "Te avisamos cuando salen las alineaciones de tus equipos.",
+    "lineupOff": "Los avisos de alineaciones están apagados.",
     "enable": "Activar avisos",
     "manage": "Cambiar",
     "bell": "{minutes} · {when}",
     "more_one": "Y {count} aviso más, en tus partidos.",
     "more_other": "Y {count} avisos más, en tus partidos."
-  },
-  "atStake": {
-    "title": "Qué se juega",
-    "subtitle": "Los próximos partidos con algo en juego, en las próximas 36 horas",
-    "all": "Ver todos los partidos",
-    "time": "Hora",
-    "match": "Partido",
-    "forecast": "Pronóstico",
-    "stakes": "Qué se juega",
-    "wins": "gana {team}",
-    "draw": "empate",
-    "noForecast": "Sin pronóstico todavía"
   },
   "reason": {
     "final": "Es una final.",
@@ -199,8 +126,9 @@
     "marketHelp": "Es un pick del mercado {names}, que sigues."
   },
   "editFavorites": {
+    "open": "Editar favoritos",
     "title": "Tus favoritos",
-    "description": "Cada cambio se guarda al instante y Inicio se actualiza detrás, sin recargar la página. Nunca cambian un pick, una probabilidad ni una cuota.",
+    "description": "Cada cambio se guarda solo. No cambia ningún pick, probabilidad ni cuota.",
     "saving": "Guardando…",
     "saved": "Guardado. Inicio ya los usa.",
     "failed": "No pudimos guardar el último cambio.",
@@ -211,54 +139,46 @@
   "fold": {
     "more": "Ver {count} más"
   },
-  "offline": "Sin conexión: te enseñamos lo último que se cargó. Se actualiza solo al volver.",
+  "offline": "Sin conexión: esto es lo último que se cargó. Se actualiza solo al volver la conexión.",
   "hello": "Hola, {name}",
-  "sideLabel": "Parlays, noticias y resultados",
+  "sideLabel": "Parlay, tus jugadores, noticias y resultados",
   "hero": {
     "overline": "El día en PrediGol",
     "picks_one": "pick recomendado",
     "picks_other": "picks recomendados",
     "evaluation_one": "pick en evaluación",
     "evaluation_other": "picks en evaluación",
-    "none": "Hoy no hay pick",
-    "noneBody": "Ningún partido pasó todas las reglas. Preferimos no publicar a publicar por publicar.",
     "parlay": "1 parlay del día",
-    "matchesShort_one": "{count} partido",
-    "matchesShort_other": "{count} partidos",
-    "live": "{count} en vivo",
+    "none": "Hoy no hay picks",
+    "noneBody_one": "El único partido de hoy no cumple todo lo que pedimos para recomendarlo.",
+    "noneBody_other": "De los {count} partidos de hoy, ninguno cumple todo lo que pedimos para recomendarlo.",
+    "reviewing": "Estamos revisando los partidos de hoy",
+    "reviewingBody": "Los picks salen cuando terminemos. Mientras tanto, mira los pronósticos.",
+    "noMatches": "Hoy no hay partidos",
+    "noMatchesBody": "No juega ninguna de las ligas que seguimos.",
     "seePicks": "Ver los picks",
-    "how": "Cómo se decide",
-    "forecasts": "con pronóstico",
-    "matchesLabel_one": "partido hoy",
-    "matchesLabel_other": "partidos hoy",
-    "liveLabel": "en vivo",
     "why": "Ver por qué",
-    "matchesToday": "Partidos de hoy",
-    "updated": "Actualizado {time}"
+    "seeMatches": "Ver los partidos"
   },
-  "todayMatches": {
-    "title": "Partidos de hoy",
-    "all": "Todos ({count})",
-    "live": "En vivo",
-    "final": "Final",
-    "withReading": "Con análisis"
-  },
-  "idleTeams_one": "Todavía sin partidos que sigamos: {teams}. Sigue en tus favoritos y aparecerá aquí cuando juegue una liga que seguimos.",
-  "idleTeams_other": "Todavía sin partidos que sigamos: {teams}. Siguen en tus favoritos y aparecerán aquí cuando jueguen una liga que seguimos.",
-  "unified": {
-    "title": "Tus favoritos",
-    "hint": "Lo que sigues: sus partidos, noticias y picks, cada uno con su motivo"
-  },
-  "chooseTeams": {
-    "title": "Elige tus equipos",
-    "body": "Te mostramos primero sus partidos y noticias; los picks son los mismos para todos.",
-    "action": "Elegir equipos"
-  },
+  "idleTeams_one": "{teams} no tiene partidos en las ligas que seguimos. Aparecerá aquí cuando los tenga.",
+  "idleTeams_other": "{teams} no tienen partidos en las ligas que seguimos. Aparecerán aquí cuando los tengan.",
   "dayHighlights": {
     "title": "Lo más interesante de hoy",
     "label": "Análisis del día · no es un pick",
     "yours": "Tuyo",
     "forecast": "Pronóstico de PrediGol",
     "how": "Elegimos por lo que se juegan los equipos y por tus favoritos, nunca por la cuota. Es algo para leer, no una recomendación."
+  },
+  "forecastNote": "El pronóstico dice qué es más probable; no es una recomendación. Lo que recomendamos son los picks.",
+  "upcoming": {
+    "title": "Próximos partidos",
+    "all": "Ver todos",
+    "time": "Hora",
+    "match": "Partido",
+    "forecast": "Pronóstico",
+    "stakes": "Qué se juega",
+    "wins": "gana {team}",
+    "draw": "empate",
+    "noForecast": "Sin pronóstico todavía"
   }
 }

@@ -1,175 +1,98 @@
 /**
- * Inicio (plan UX, A9 and A10; section 24; closing plan 3.2): «qué hay hoy para mí» in five seconds, with or without picks, in
- * two layers - each a landmark named by its band:
+ * Inicio (plan UX, A9 and A10; section 24; closing plan 3.2; UX-506): «qué hay hoy para mí» in five seconds. One page for everyone, where each
+ * thing is said once and what is the reader's goes before the rest. On a phone and a tablet, top to bottom:
  *
- *   Para ti    only once the reader chose a league, a team, a player or a market (GET /me/today): their next matches, their
- *              news, their players (starter, bench, left out, missing or doubtful), what is at stake, the day's picks that are
- *              theirs - or that none is -, their notices and their results (./ParaTi)
- *   PrediGol   the same for everyone, whatever they follow; nothing of the product is hidden. Top to bottom:
+ *   1  El día en PrediGol       the day's picks - or, in one sentence, why there are none - with their cards under it
+ *   2  Tus partidos             only once the reader follows a league or a team: today's, live first, or what comes next; without
+ *                               favourites, one line that asks for their teams (it can be closed)
+ *   3  Tus jugadores            the ones they follow: starter, bench, left out, missing or doubtful
+ *   4  Parlay del día           PrediGol's parlay, compact, on the days there is one (láminas I01/I06/I07)
+ *   5  En vivo ahora            what is in play: the matches with a reason to look at them first (a final, a second leg, a fight for the
+ *                               title / Europe / relegation / promotion, a comeback), then the others
+ *   6  Próximos partidos        the next 36 hours: the matches with something at stake and the leagues most followed in Colombia
+ *   7  Noticias                 the reader's first, then the ones that matter most (one labelled rumour at most)
+ *   8  Tus avisos               the bells they rang, and whether the line-ups can reach them
+ *   9  Últimos resultados       the last 24 hours
  *
- *     1  Picks del día                the published set with its real state - or why there is none
- *     2  Parlays                      PrediGol's parlay of the day, compact (láminas I01/I06/I07)
- *     3  Partidos relevantes          the matches in play with a reason the server chose (final, second leg, a fight for the
- *                                     title / Europe / relegation / promotion, a comeback) - only when there are some
- *     4  Qué se juega                 the matches of the next 36 hours with something at stake, one sentence each (only
- *                                     with content)
- *     5  Noticias                     a summary of three (confirmed or probable, one labelled rumour at most; only with content)
- *     6  En vivo, Últimos resultados  what else is in play, and the last 24 hours' results
- *
- *   «Hoy en las ligas sugeridas» is no longer in this layer (plan de Inicio, D2): it is the same for everyone, so it starts at the
- *   picks, ordered by PrediGol's competition priority. The reader's own matches and news sit in «Para ti» once they chose leagues
- *   or teams. Without favourites, one discreet line, «Elige tus favoritos» (it can be closed), sits on top of this layer. Every block loads, fails and retries on its own: a failure never reads as
- *   an empty list, and an empty block says why in plain words. A reader's page is painted at once: until /me/today, /today, /home
- *   and /daily answer (at most 1.5 s) it shows one block, so «Para ti», the line and the day's picks never push down what is
- *   already painted. Nothing here calls the AI.
+ * At a desk they are two columns: 1, 2, 5 and 6 on the left; the parlay, the players, the news, the notices and the results in a
+ * side column of 380 px (sheet I06). A match shown in «Tus partidos» is not said again by 5 or 6. A block with nothing to show stays
+ * out of the page; a failure never reads as an empty list, and each block loads, fails and retries on its own. A reader's page is
+ * painted at once: until /me/today, /today, /home and /daily answer (at most 1.5 s) it shows one block, so nothing pushes down what is
+ * already painted. Nothing here calls the AI.
  */
-import { Loading } from "@/components/system/Loading";
-import { getDisplay } from "@/lib/display";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ChevronRight, Layers, Radio } from "lucide-react";
 import { t } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
-import { Segmented } from "@/components/ui/segmented";
 import { live } from "@/lib/api/v1/queries";
-import { shiftDay, todayKey } from "@/lib/time";
-import { useAuth, useNoPrices, usePreviewParam, useUxFixSwitches } from "@/lib/auth/AuthProvider";
+import { getTimeZone, shiftDay, todayKey } from "@/lib/time";
+import { useAuth, useNoPrices, usePreviewParam } from "@/lib/auth/AuthProvider";
 import type { Envelope } from "@/lib/api/v1/types";
-import type { Home } from "@/lib/api/v1/types_product";
 import type { DailyBoard, ParlayRecord, RecordKind } from "@/lib/api/v1/types_records";
-import {
-  Card,
-  ErrorState,
-  SectionHeader,
-  SkeletonBlock,
-  LoadingBlock,
-} from "@/product/shared/States";
+import { LoadingBlock, SectionHeader } from "@/product/shared/States";
 import { PARLAY_ICON, parlayTitle } from "@/product/parlays/parlayText";
 import { DailySetBlock } from "@/product/records/DailySetBlock";
-import { noPickLoad } from "@/product/records/noPick";
 import { ParlayOfDayCompact } from "@/product/picks/ParlayOfDayCompact";
+import { SuggestionCard } from "@/product/favorites/SuggestionCard";
+import { useGuideScreen } from "@/product/guides/context";
+import { useNow } from "@/product/live/useNow";
 import { HomeHeader } from "./HomeHeader";
 import { heroFacts, HomeHero } from "./HomeHero";
-import { LiveTiles } from "./LiveTiles";
+import { linesOf } from "./HomeStakes";
+import { inPlayNow, LiveBlock } from "./LiveBlock";
 import { OfflineNote } from "./offline";
 import { NewsBlock } from "./NewsBlock";
-import { SuggestionCard } from "@/product/favorites/SuggestionCard";
-import { ContextBlock, TodayBlock } from "./TodayBlocks";
-import { ofToday, TodayMatchesBlock } from "./TodayMatches";
-import { useMediaQuery } from "@/lib/useMediaQuery";
-import { AtStakeBlock, RelevantNowBlock } from "./HomeStakes";
+import { TodayBlock } from "./TodayBlocks";
+import { idsOf, myMatches } from "./today";
+import { UpcomingBlock } from "./UpcomingBlock";
+import { upcoming } from "./upcoming";
 import { ResultsBlock } from "./ResultsBlock";
-import { holdsLayers, LAYERS_HOLD_MS, layersOf, shownLayers, type HomeView } from "./layers";
+import { holdsLayers, LAYERS_HOLD_MS, layersOf } from "./layers";
 import { wantsYesterday } from "./yesterday";
 import { mineByRank } from "./related";
 import { EditFavorites } from "./EditFavorites";
 import { IdleTeamsNote } from "./IdleTeams";
-import { ChoosePrompt, ForYouPart, Layer, LayersHold } from "./ParaTi";
-import { useGuideScreen } from "@/product/guides/context";
+import { ChoosePrompt, LayersHold, MineFailed, NoticesBlock, PlayersBlock } from "./ParaTi";
 
 type BoardQuery = UseQueryResult<Envelope<DailyBoard>>;
-type HomeQuery = UseQueryResult<Envelope<Home>>;
+
+const NONE: ReadonlySet<number> = new Set();
 
 function built(p: ParlayRecord | null | undefined): boolean {
   return Boolean(p && p.legs.length > 0);
 }
 
 /**
- * PrediGol's two parlays, after the day's picks. Neither built: one honest line and the way to the Parlays page (each
- * card's own empty state is there), never two empty cards in the way of the day's matches.
+ * PrediGol's parlay (láminas I01/I06/I07): the day's, as the compact card - its picks with their prices, the combined price, the way to
+ * Parlays -; the multi-day one when it is the only one built. With none built, or while they are not known, nothing: a day
+ * without them is told once, by «El día en PrediGol», and what a parlay is lives in Parlays.
  */
-function HomeParlays({ board }: { board: BoardQuery }) {
+function HomeParlay({ board }: { board: BoardQuery }) {
   // «solo fútbol» or a pause (PM-14-07): PrediGol's parlays are bets, not shown
   const noPrices = useNoPrices();
   const data = board.data?.data;
-  if (noPrices) return null;
-  if (data && !built(data.daily_parlay) && !built(data.multiday_parlay)) {
-    return (
-      <p
-        data-empty-state
-        data-testid="home-parlays-none"
-        className="flex items-start gap-2.5 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground"
-      >
-        <Layers aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-        <span className="min-w-0">
-          {t("home.parlaysNone")}{" "}
-          <Link
-            to="/parlays"
-            className="tap-y relative inline-flex items-center gap-0.5 whitespace-nowrap font-medium text-primary hover:underline"
-          >
-            {t("home.parlaysLink")}
-            <ChevronRight aria-hidden className="h-3.5 w-3.5" />
-          </Link>
-        </span>
-      </p>
-    );
-  }
-  // láminas I01/I06/I07: Inicio shows one parlay, the day's, as the compact card (its picks with their prices, the combined
-  // price, the way to Parlays); the multi-day one is shown when it is the only one built, and lives in Parlays otherwise.
-  const kind: RecordKind = !data || built(data.daily_parlay) ? "daily" : "multiday";
-  const parlay = data ? (kind === "daily" ? data.daily_parlay : data.multiday_parlay) : null;
+  if (noPrices || !data) return null;
+  const kind: RecordKind = built(data.daily_parlay) ? "daily" : "multiday";
+  const parlay = kind === "daily" ? data.daily_parlay : data.multiday_parlay;
+  if (!parlay || !built(parlay)) return null;
   const Icon = PARLAY_ICON[kind];
   return (
     <section data-testid={`home-parlay-${kind}`}>
       <SectionHeader
         title={parlayTitle(kind)}
         icon={<Icon aria-hidden className="h-4 w-4 shrink-0 text-gold" />}
-        action={{ label: t("home.parlays.seeDetail"), to: "/parlays" }}
       />
-      {data && parlay ? (
-        <div className="mt-3">
-          <ParlayOfDayCompact parlay={parlay} evaluation={data.evaluation_mode} />
-        </div>
-      ) : board.isError ? (
-        <Card className="mt-3">
-          <ErrorState error={board.error} onRetry={() => void board.refetch()} />
-        </Card>
-      ) : (
-        <LoadingBlock className="mt-3 h-56 rounded-xl" />
-      )}
+      <div className="mt-3">
+        <ParlayOfDayCompact parlay={parlay} evaluation={data.evaluation_mode} />
+      </div>
     </section>
   );
 }
 
-/** What is in play everywhere (GET /home), with its own loading and failure. */
-function LiveNow({ query }: { query: HomeQuery }) {
-  const home = query.data?.data;
-  if (home) {
-    return (
-      <LiveTiles
-        section={home.live}
-        liveAt={home.data_freshness.live_at}
-        elsewhere={(home.relevant?.data.length ?? 0) > 0}
-      />
-    );
-  }
+function ForecastNote() {
   return (
-    <section data-testid="home-live">
-      <SectionHeader
-        title={t("home.live.title")}
-        icon={<Radio aria-hidden className="h-4 w-4 shrink-0 text-primary" />}
-        action={{ label: t("common.seeAll"), to: "/live" }}
-      />
-      {query.isError ? (
-        <Card className="mt-3">
-          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-        </Card>
-      ) : (
-        // As the live tiles lay out: a sliding row on a phone, a grid from the tablet up.
-        <Loading className="-mx-4 mt-3 flex gap-2.5 overflow-hidden px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:px-0 @5xl:grid-cols-3">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <SkeletonBlock
-              key={i}
-              className={cn(
-                "h-[5.5rem] w-[82%] max-w-[19rem] shrink-0 rounded-xl sm:w-auto sm:max-w-none",
-                i >= 3 && "hidden sm:block",
-              )}
-            />
-          ))}
-        </Loading>
-      )}
-    </section>
+    <p className="text-caption text-subtle-foreground" data-testid="forecast-note">
+      {t("home.forecastNote")}
+    </p>
   );
 }
 
@@ -179,19 +102,19 @@ function LiveNow({ query }: { query: HomeQuery }) {
  */
 const ON_RETURN = { refetchOnWindowFocus: true } as const;
 
+const MINUTE_MS = 60_000;
+
 /**
  * A column of Inicio at a desk; on a phone and a tablet its blocks are the page's own (`contents`), in the order each one
  * says. A container, so that a block lays its rows out by the column's room and not by the screen's.
  */
-const COLUMN = "contents lg:@container lg:flex lg:min-w-0 lg:flex-col lg:gap-6 lg:*:order-none";
+const COLUMN = "contents lg:@container lg:flex lg:min-w-0 lg:flex-col lg:gap-8 lg:*:order-none";
 
 export function HomePage() {
   const preview = usePreviewParam();
   const noPrices = useNoPrices();
   const { user } = useAuth();
   const reader = user?.role === "USER";
-  // One Inicio for everyone (AP-I01, D1): behind FBI_HOME_UNIFIED, off → Inicio as it was.
-  const { homeUnified: unified } = useUxFixSwitches();
   const home = useQuery({ ...live.home(preview), ...ON_RETURN });
   const today = useQuery({ ...live.today, ...ON_RETURN });
   const news = useQuery({ ...live.todayNews, ...ON_RETURN });
@@ -203,30 +126,30 @@ export function HomePage() {
     ...ON_RETURN,
     enabled: wantsYesterday(board.data?.data),
   });
+  // «en 25 min» counts down while the page is open, whether or not an answer changes: it is drawn again every minute
+  useNow(MINUTE_MS);
   const now = Date.now();
   // Yesterday's picks do not vanish at midnight while one of them is still to finish or settle.
   const openYesterday = (yesterday.data?.data?.set?.items ?? []).some(
     (i) => i.status === "PENDING",
   );
-  // Two layers (closing plan 3.2): «Para ti» only once the reader chose something; PrediGol is the same for everyone. The
-  // leagues and the team suggested until they choose are PrediGol's, labelled as suggested - never «tuyas».
-  const layers = layersOf(me.data, today.data?.data);
-  // «Partidos de hoy» and the forecasts of «Qué se juega» (maqueta 01, sheet I06): what GET /today already says.
-  const todayMatches = today.data?.data?.matches.data ?? [];
-  const forecasts = new Map(
-    todayMatches.flatMap((m) => (m.forecast ? [[m.fixture_id, m.forecast] as const] : [])),
+  const day = today.data?.data;
+  const layers = layersOf(me.data, day);
+  // The general news are the suggested matches' whatever the reader follows: with favourites they are a second request (the first is the
+  // reader's own); without, the one request is already the general one.
+  const general = useQuery({ ...live.todayNewsGeneral, ...ON_RETURN, enabled: layers.mine });
+  const mine = layers.mine && day ? myMatches(day, getTimeZone(), now) : null;
+  const shown = mine ? idsOf(mine) : NONE;
+  const next = upcoming(home.data?.data?.at_stake?.data ?? [], day, shown, now);
+  // why a match in play is worth a look: a row of «Tus partidos» says it, as it is left out of «En vivo ahora»
+  const lines = new Map(
+    (home.data?.data?.relevant?.data ?? []).flatMap((x) => {
+      const line = linesOf(x.reasons)[0];
+      return line ? [[x.match.fixture_id, line] as const] : [];
+    }),
   );
-  // At a desk the news are the side column's compact list; a phone and a tablet keep their cards.
-  const desk = useMediaQuery("(min-width: 1024px)");
-  // «Para ti / Todo» (plan maestro UX/UI 2026, PR-14). Where it opens is the reader's setting (decision 8): «Para ti» or
-  // «Todo» as they chose in their profile and, until they choose, «Para ti» for a reader who follows something (the
-  // selector only exists for them: without a layer of their own, Inicio is PrediGol's, as always).
-  const [chosenView, setView] = useState<HomeView | null>(null);
-  const view: HomeView = unified ? "all" : (chosenView ?? getDisplay().home_default ?? "mine");
-  const shown = shownLayers(view, layers, unified);
-  // A reader's layers go on top of PrediGol, so they are painted together with it, not after it (they would push it down), and
-  // the day's picks and the board change height when they arrive: the page waits for /me/today, /today, /home and /daily - at
-  // most LAYERS_HOLD_MS - and shows one block meanwhile. The owner is never held.
+  // A reader's own blocks go near the top, so they are painted together with the rest, not after it (they would push it down): the page
+  // waits for /me/today, /today, /home and /daily - at most LAYERS_HOLD_MS - and shows one block meanwhile. The owner is never held.
   const [holdExpired, setHoldExpired] = useState(false);
   const hold = holdsLayers({
     reader,
@@ -241,161 +164,128 @@ export function HomePage() {
     const timer = window.setTimeout(() => setHoldExpired(true), LAYERS_HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [hold]);
-  // «El día en PrediGol»: counted from what the page already has (sheets I01, I03, I06)
-  const hero = heroFacts(
-    board.data?.data,
-    today.data?.data ? ofToday(todayMatches).length : null,
-    home.data?.data
-      ? (home.data.data.live.data?.length ?? 0) + (home.data.data.relevant?.data?.length ?? 0)
-      : null,
-    today.data?.data ? forecasts.size : null,
-  );
-  // Sheet I03: a day without picks reads the matches once. "Lo más interesante de hoy" is chosen from the very matches of
-  // "Qué se juega" (same sentence, same forecast), so on Inicio it shows only when that block has nothing to show; /picks keeps it.
-  const highlights = !home.isPending && (home.data?.data?.at_stake?.data.length ?? 0) === 0;
-  const teams = layers.mine && (today.data?.data?.following?.teams.length ?? 0) > 0;
-  const common = { query: today, now } as const;
-  // The general layer's news are the suggested matches' whatever the reader follows: with favourites they are a second
-  // request (the first, «mine», feeds «Para ti»); without, the one request is already the general one.
-  const general = useQuery({ ...live.todayNewsGeneral, ...ON_RETURN, enabled: layers.mine });
   // The screen's guide (plan UX-051) may launch once Inicio has what it draws.
   useGuideScreen("home", {
     ready: !home.isPending && !today.isPending && (!reader || !me.isPending),
   });
+  const header = (
+    <HomeHeader
+      freshness={home.data?.data?.data_freshness ?? null}
+      inPlay={Boolean(home.data?.data && inPlayNow(home.data.data, NONE).length > 0)}
+      admin={!reader}
+      loading={home.isPending}
+      name={user?.display_name}
+    />
+  );
   if (hold) {
     return (
-      <div className="space-y-9 sm:space-y-10" data-testid="home-page">
-        <HomeHeader
-          freshness={home.data?.data?.data_freshness ?? null}
-          inPlay={(home.data?.data?.live?.data?.length ?? 0) > 0}
-          admin={!reader}
-          loading={home.isPending}
-          name={user?.display_name}
-        />
+      <div className="space-y-6 sm:space-y-8" data-testid="home-page">
+        {header}
         <OfflineNote />
         <LayersHold />
       </div>
     );
   }
+  const hero = heroFacts(board.data?.data, day?.no_pick.data);
+  // a day without picks is explained by /today: until it answers, or fails, there is nothing to say yet
+  const heroWaits = board.isPending || (hero?.state === "unknown" && today.isPending);
+  // while the day's matches are not known - still being read, or not read at all - it is said where they would be: in «Tus partidos» for a
+  // reader who follows something, in «Próximos partidos» for the rest
+  const showMine = layers.mine || (layers.forYou && !day);
+  // what a forecast is, once on the page: under the last list that has one («solo fútbol» or a pause: it speaks of picks)
+  const noteIn = noPrices
+    ? null
+    : next.some((x) => x.match.forecast)
+      ? "next"
+      : mine?.today.some((m) => m.forecast)
+        ? "mine"
+        : null;
   return (
-    <div className="space-y-9 sm:space-y-10" data-testid="home-page">
-      <HomeHeader
-        freshness={home.data?.data?.data_freshness ?? null}
-        inPlay={(home.data?.data?.live?.data?.length ?? 0) > 0}
-        admin={!reader}
-        loading={home.isPending}
-        name={user?.display_name}
-        selector={
-          shown.selector ? (
-            <Segmented
-              value={view}
-              onChange={setView}
-              label={t("home.view.label")}
-              size="lg"
-              testId="home-view"
-              className="max-sm:order-last max-sm:w-full"
-              full
-              options={[
-                { value: "mine", label: t("home.layers.forYou") },
-                { value: "all", label: t("home.view.all") },
-              ]}
-            />
-          ) : null
-        }
-      />
+    <div className="space-y-6 sm:space-y-8" data-testid="home-page">
+      {header}
       <OfflineNote />
-      {shown.forYou ? (
-        <Layer
-          id="for-you"
-          title={t(unified ? "home.unified.title" : "home.layers.forYou")}
-          hint={t(unified ? "home.unified.hint" : "home.layers.forYouHint")}
-          tone="primary"
-          action={<EditFavorites />}
-        >
-          {layers.mine ? (
-            <TodayBlock {...common} suggestion={<SuggestionCard />} choose={false} />
-          ) : null}
-          {layers.mine ? <NewsBlock mine query={news} now={now} /> : null}
-          <ForYouPart part="players" query={me} board={board} teams={teams} now={now} />
-          {layers.mine ? <ContextBlock {...common} /> : null}
-          <ForYouPart part="picks" query={me} board={board} teams={teams} now={now} />
-          <ForYouPart part="notices" query={me} board={board} teams={teams} now={now} />
-          <IdleTeamsNote reader={reader} />
-        </Layer>
-      ) : null}
-      {shown.predigol ? (
-        <Layer
-          id="predigol"
-          title={t("home.layers.predigol")}
-          hint={unified ? undefined : t("home.layers.predigolHint")}
-          tone="gold"
-          quiet={unified}
-        >
-          {layers.prompt && reader ? <ChoosePrompt teams={unified} /> : null}
-          {/* At a desk (sheet I06) the day reads in two columns: what PrediGol recommends and what is played on the
-              left, the parlays, the news and the results in a side column of 380 px. On a phone and a tablet the blocks
-              keep the one column and the order they always had (`order-*`; the columns are not boxes there). */}
-          <div
-            className="flex flex-col gap-9 sm:gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:items-start lg:gap-6"
-            data-testid="home-columns"
-          >
-            <div className={COLUMN} data-testid="home-main">
-              {hero ? (
-                <HomeHero
-                  facts={hero}
-                  updatedAt={board.dataUpdatedAt || undefined}
-                  className="order-0"
-                />
+      {/* on a phone and a tablet the blocks lay their rows out by the page's room (`@container`), at a desk by their column's */}
+      <div className="@container" data-testid="home-columns">
+        <div className="flex flex-col gap-8 sm:gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:items-start lg:gap-8">
+          <div className={COLUMN} data-testid="home-main">
+            <div className="order-1 min-w-0 space-y-4 empty:hidden">
+              {noPrices ? null : heroWaits ? (
+                <LoadingBlock className="h-40 rounded-feature" />
+              ) : hero ? (
+                <HomeHero facts={hero} />
               ) : null}
+              <DailySetBlock
+                query={board}
+                variant="home"
+                mine={layers.forYou ? mineByRank(me.data?.picks) : undefined}
+              />
               {openYesterday ? (
-                <div className="order-1 min-w-0">
-                  <DailySetBlock
-                    query={yesterday}
-                    variant="home"
-                    title={t("records.daily.yesterdayOpen")}
-                  />
-                </div>
-              ) : null}
-              <div className="order-2 min-w-0">
                 <DailySetBlock
-                  query={board}
+                  query={yesterday}
                   variant="home"
-                  noPick={noPickLoad(today, (d) => d.no_pick.data)}
-                  highlights={highlights}
-                  mine={layers.forYou ? mineByRank(me.data?.picks) : undefined}
+                  title={t("records.daily.yesterdayOpen")}
                 />
-              </div>
-              <div className="order-4 min-w-0 empty:hidden">
-                <RelevantNowBlock query={home} />
-              </div>
-              <div className="order-5 min-w-0 empty:hidden">
-                <AtStakeBlock query={home} now={now} forecasts={forecasts} />
-              </div>
-              <div className="order-7 min-w-0">
-                <LiveNow query={home} />
-              </div>
+              ) : null}
             </div>
-            <aside className={COLUMN} data-testid="home-side" aria-label={t("home.sideLabel")}>
-              <div className="order-3 min-w-0">
-                <HomeParlays board={board} />
-              </div>
-              <div className="order-6 min-w-0 empty:hidden">
-                <NewsBlock query={layers.mine ? general : news} now={now} compact={desk} />
-              </div>
-              <div className="order-7 min-w-0 empty:hidden">
-                <TodayMatchesBlock matches={todayMatches} />
-              </div>
-              <div className="order-8 min-w-0">
-                <ResultsBlock query={home} now={now} />
-              </div>
-            </aside>
+            <div className="order-2 min-w-0 space-y-3 empty:hidden">
+              {showMine ? (
+                <TodayBlock
+                  query={today}
+                  mine={mine}
+                  now={now}
+                  lines={lines}
+                  action={<EditFavorites />}
+                  suggestion={<SuggestionCard />}
+                />
+              ) : null}
+              {noteIn === "mine" ? <ForecastNote /> : null}
+              {layers.prompt && reader ? <ChoosePrompt /> : null}
+              {reader ? <MineFailed query={me} /> : null}
+              {layers.forYou ? <IdleTeamsNote reader={reader} /> : null}
+            </div>
+            <div className="order-5 min-w-0 empty:hidden">
+              <LiveBlock query={home} hide={shown} />
+            </div>
+            <div className="order-6 min-w-0 space-y-3 empty:hidden">
+              <UpcomingBlock rows={next} now={now} query={showMine ? null : today} />
+              {noteIn === "next" ? <ForecastNote /> : null}
+            </div>
           </div>
-        </Layer>
-      ) : noPrices ? null : (
-        <p className="text-caption text-muted-foreground" data-testid="home-view-note">
-          {t("home.view.mineNote")}
-        </p>
-      )}
+          <aside className={COLUMN} data-testid="home-side" aria-label={t("home.sideLabel")}>
+            <div className="order-4 min-w-0 empty:hidden">
+              <HomeParlay board={board} />
+            </div>
+            <div className="order-3 min-w-0 empty:hidden">
+              {me.data ? (
+                <PlayersBlock
+                  players={me.data.players}
+                  now={now}
+                  action={layers.mine ? null : <EditFavorites />}
+                />
+              ) : null}
+            </div>
+            <div className="order-7 min-w-0 empty:hidden">
+              <NewsBlock
+                mine={layers.mine ? news : null}
+                general={layers.mine ? general : news}
+                now={now}
+              />
+            </div>
+            <div className="order-8 min-w-0 empty:hidden">
+              {me.data ? (
+                <NoticesBlock
+                  me={me.data}
+                  teams={layers.mine && (day?.following?.teams.length ?? 0) > 0}
+                  now={now}
+                />
+              ) : null}
+            </div>
+            <div className="order-9 min-w-0">
+              <ResultsBlock query={home} now={now} hide={shown} />
+            </div>
+          </aside>
+        </div>
+      </div>
     </div>
   );
 }

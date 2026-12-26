@@ -17,7 +17,8 @@ import { setLocale } from "@/lib/i18n";
 import { setTimeZone } from "@/lib/time";
 import { LiveApiError } from "@/lib/api/v1/client";
 import type { Home, HomeResult } from "@/lib/api/v1/types_product";
-import { ResultsBlock, playedAt, type HomeQuery } from "./ResultsBlock";
+import type { HomeQuery } from "./LiveBlock";
+import { ResultsBlock, playedAt } from "./ResultsBlock";
 
 setLocale("es");
 beforeEach(() => setTimeZone("America/Bogota"));
@@ -126,8 +127,27 @@ describe("Últimos resultados", () => {
 
   test("none: said, never a blank block", async () => {
     const page = text(await html(<ResultsBlock query={query({ data: home([]) })} now={NOW} />));
-    expect(page).toContain("Últimos resultados");
-    expect(page).toContain("no hay resultados de las últimas 24 horas");
+    expect(page).toBe("Últimos resultados No hay resultados de las últimas 24 horas.");
+  });
+
+  test("one that «Tus partidos» shows is not said again; with no other, the block goes - nothing is missing", async () => {
+    const [mine, other] = [result({ at: NOW - 3 * H }), result({ at: NOW - 4 * H })];
+    const hide = new Set([mine.fixture_id]);
+    const both = query({ data: home([mine, other]) });
+    const markup = await html(<ResultsBlock query={both} now={NOW} hide={hide} />);
+    expect(markup).not.toContain(`data-fixture="${mine.fixture_id}"`);
+    expect(markup).toContain(`data-fixture="${other.fixture_id}"`);
+    const alone = query({ data: home([mine]) });
+    expect(await html(<ResultsBlock query={alone} now={NOW} hide={hide} />)).toBe("");
+  });
+
+  test("the teams of every row start at the same place, however the match ended", async () => {
+    const rows = [
+      result({ at: NOW - 3 * H }),
+      result({ at: NOW - 5 * H, status: "AET", goals_home: 2, goals_away: 2 }),
+    ];
+    const markup = await html(<ResultsBlock query={query({ data: home(rows) })} now={NOW} />);
+    expect(markup.match(/<div class="w-14 shrink-0 /g)).toHaveLength(2);
   });
 
   test("a failure: its retry, never «no results»", async () => {
@@ -154,7 +174,7 @@ describe("Últimos resultados", () => {
     const old = home([]);
     delete old.results;
     const page = text(await html(<ResultsBlock query={query({ data: old })} now={NOW} />));
-    expect(page).toContain("no hay resultados de las últimas 24 horas");
+    expect(page).toContain("No hay resultados de las últimas 24 horas.");
   });
 });
 

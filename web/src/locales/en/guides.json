@@ -31,7 +31,7 @@
     },
     "home": {
       "title": "Home",
-      "body": "Today, for you: your matches first, the day's picks —or why there are none— and your results."
+      "body": "Today: the day's picks, or why there are none, and then your matches."
     },
     "matches": {
       "title": "Matches",
@@ -69,17 +69,17 @@
     "label": "Show this screen's guide"
   },
   "home": {
-    "layers": {
-      "title": "Your matches first",
-      "body": "“For you” gathers your leagues and teams; “PrediGol” is the same for everyone. Your day starts here."
+    "day": {
+      "title": "The day in PrediGol",
+      "body": "How many picks we recommend today. If there are none, we tell you why."
     },
     "today": {
-      "title": "Today in your leagues",
-      "body": "Tap a match to see its analysis: the forecast, the context and, when there is one, the pick with its real status."
+      "title": "The matches",
+      "body": "First the ones of your teams and leagues; then, the ones worth watching. Tap one to see its forecast and its analysis."
     },
     "results": {
-      "title": "Results",
-      "body": "Here you see how recent matches and picks ended, always with the official result."
+      "title": "Latest results",
+      "body": "How the matches of the last 24 hours ended."
     }
   },
   "matches": {
