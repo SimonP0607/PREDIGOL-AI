@@ -12,7 +12,7 @@ from psycopg.rows import dict_row
 
 from fbi.market import catalogue, matrix, rules
 from fbi.market.rules import RULES
-from fbi.odds.quote_taxonomy import sync_definitions
+from fbi.odds.quote_taxonomy import SHOWN, sync_definitions
 
 from .conftest import Seed
 from .knowledge_world import FETCHED, KICKOFF, World
@@ -73,7 +73,8 @@ def test_every_extracted_definition_is_linked_to_a_key_and_a_rule(catalogued: ps
                            "AND (market_key IS NULL OR settle_rule IS NULL)") == 0
     assert one(catalogued, "SELECT settle_rule FROM market.market_definitions WHERE provider_bet_id = 6") == "goals_1h@v1"
     assert one(catalogued, "SELECT market_key FROM market.market_definitions WHERE provider_bet_id = 6") == "OU_1H"
-    assert one(catalogued, "SELECT count(*) FROM market.market_definitions WHERE settle_rule IS NOT NULL AND NOT extract") == 0
+    assert one(catalogued, "SELECT count(*) FROM market.market_definitions WHERE settle_rule IS NOT NULL AND NOT extract AND provider_bet_id <> ALL(%s)",
+               [s.bet_id for s in SHOWN]) == 0, "of the ones that are not stored, only those the page reads off the book have a rule (IA-574)"
     for bet_id in NAMES:
         assert one(catalogued, "SELECT settle_rule FROM market.market_definitions WHERE provider_bet_id = %s", bet_id) is None, (
             "no rule can grade the corners of a half while FBI_CORNERS_BY_HALF is off")

@@ -31,9 +31,9 @@ from fbi.api.contracts.market_catalog import (
 )
 from fbi.api.envelope import DataStatus, Envelope, ok, unavailable
 from fbi.api.repositories import Conn
-from fbi.core.config import settings
+from fbi.api.switches import score_markets_on
+from fbi.market.in_force import book as book_in_force
 from fbi.market.in_force import unify as unify
-from fbi.odds.book_catalog import read_book_in_force
 from fbi.odds.quote_current import (
     CATALOG_FAMILIES,
     CurrentQuote,
@@ -41,7 +41,6 @@ from fbi.odds.quote_current import (
     market_code,
     market_key,
     market_rank,
-    read_in_force,
 )
 
 CACHE_SECONDS = 60
@@ -129,8 +128,9 @@ def build(fixture_id: int, kickoff_at: datetime, in_force: InForce, quotes: Sequ
 def match_market_catalog(conn: Conn, fixture_id: int, category: CatalogCategory | None = None) -> Envelope[MarketCatalog]:
     """GET /matches/{id}/markets/catalog: the categories with prices in force, and the markets of ``category``."""
     # With the book refreshes on, Cuotas shows the newer answer of the two tables (BE-011); this tab reads the book then, so the same
-    # match shows the same price on both screens (BE-020). No row in the book for the match: the reading it always had.
-    book = (read_book_in_force(conn, fixture_id) if settings.odds.book_refresh_enabled else None) or read_in_force(conn, fixture_id)
+    # match shows the same price on both screens (BE-020). No row in the book for the match: the reading it always had. The bets on the
+    # score (IA-574) are only in the book.
+    book = book_in_force(conn, fixture_id, shown=score_markets_on())
     if book is None:
         raise HTTPException(status_code=404, detail=f"fixture {fixture_id} not found")
     view = build(fixture_id, book.kickoff_at, book.in_force, book.quotes, category)

@@ -33,7 +33,8 @@ SECOND_HALF: Final = "2nd Half"
 TIE: Final = "Draw"
 """The selections of the highest scoring half, in the words of the price tables."""
 
-KINDS: Final = frozenset({"over_under", "odd_even", "one_x_two", "double_chance", "draw_no_bet", "both_teams_score", "asian_handicap"})
+KINDS: Final = frozenset({"over_under", "odd_even", "one_x_two", "double_chance", "draw_no_bet", "both_teams_score", "asian_handicap",
+                          "european_handicap", "exact_score"})
 HALVES_KINDS: Final = frozenset({"half_time_full_time", "highest_scoring_half"})
 
 
@@ -68,12 +69,26 @@ def count_outcome(kind: str, subject: str, selection: str, line: Decimal, home: 
         return market_outcome("BTTS", selection, line, home, away)
     if kind == "asian_handicap":
         return market_outcome("AH", selection, line, home, away)
+    if kind == "european_handicap":  # the result once the home side is given the line, the same line on its three selections; nothing comes back
+        if line % 1 != 0:
+            raise ValueError(f"a European handicap is a whole number of goals, not {line}")
+        return market_outcome("1X2", selection, Decimal(0), home + int(line), away)
+    if kind == "exact_score":
+        return Status.WIN if score_of(selection) == (home, away) else Status.LOSS
     # draw no bet: the stake comes back when the two counts are level
     if selection not in ("Home", "Away"):
         raise ValueError(f"unknown draw-no-bet selection {selection!r}")
     if home == away:
         return Status.PUSH
     return Status.WIN if (selection == "Home") == (home > away) else Status.LOSS
+
+
+def score_of(selection: str) -> tuple[int, int]:
+    """The two goals of an exact score as the price tables write it ("2:1", the home side first)."""
+    home, colon, away = selection.partition(":")
+    if not (colon and home.isdigit() and away.isdigit()):
+        raise ValueError(f"unknown exact score {selection!r}")
+    return int(home), int(away)
 
 
 def _result_word(home: int, away: int) -> str:

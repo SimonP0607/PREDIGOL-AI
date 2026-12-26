@@ -49,7 +49,7 @@ def goals(w: World, seed: Seed, name: str, market: str, p: dict[str, str]) -> No
 
 @pytest.fixture()
 def marks(world: World, monkeypatch: pytest.MonkeyPatch):  # noqa: F811
-    monkeypatch.setattr(market_probs, "book_in_force", lambda conn, fixture_id: quotes(fixture_id))
+    monkeypatch.setattr(market_probs, "book_in_force", lambda conn, fixture_id, **_: quotes(fixture_id))
     monkeypatch.setenv(forecast_service.SEAL_SWITCH, "on")
     monkeypatch.setenv("FBI_MARKET_PROBS", "1")
 

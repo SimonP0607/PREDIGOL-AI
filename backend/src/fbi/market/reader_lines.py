@@ -65,6 +65,11 @@ four months of them. The file of the measurement says the one in use."""
 LEAD: Final[Mapping[frozenset[str], str]] = {
     frozenset({"Over", "Under"}): "Over", frozenset({"Yes", "No"}): "Yes", frozenset({"Odd", "Even"}): "Odd", frozenset({"Home", "Away"}): "Home"}
 """Of a market of two outcomes, the one that is measured and corrected: the other is what is left."""
+LEAD_OF: Final[Mapping[str, str]] = {s: lead for pair, lead in LEAD.items() for s in pair}
+
+
+OPEN_UNITS: Final = frozenset({"CS"})
+"""The markets nobody lists whole (``coherence.OPEN_KINDS``): of the exact score, each score is measured and let through on its own."""
 
 
 def line_of(x: Decimal | float | str | int) -> Decimal:
@@ -111,6 +116,13 @@ def passes(m: Mapping[str, Any]) -> bool:
     return max(x["matches"] for x in told) >= LIMITS["matches"] and all(_near(x) for x in told)
 
 
+def error_of(m: Mapping[str, Any]) -> tuple[float, int]:
+    """(error, matches) of one outcome of a line: the largest distance it was found at, of the whole window or by tenths of probability - and,
+    of a bet measured twice, of the two times -, over the matches it was said of (IA-576)."""
+    told = [m] if m.get("split") is None else [m, m["split"]]
+    return max(max(abs(float(x["said"]) - float(x["happened"])), float(x["bands"])) for x in told), int(m["matches"])
+
+
 def sayable(p: float) -> bool:
     return SAYABLE[0] <= p < SAYABLE[1]
 
@@ -143,9 +155,20 @@ class Gate:
     first_half: float = FIRST_HALF
     quiet: frozenset[tuple[str, int]] = frozenset()
     """(count, competition): what is not said there, by the word its units begin with (``CARDS``, ``SHOTS``)."""
+    scores: frozenset[tuple[str, str]] = frozenset()
+    """(market, selection) of a market with no list of outcomes - the exact score -, where each one is judged on its own."""
+    errors: Mapping[tuple[str, Decimal, str], tuple[float, int]] = field(default_factory=dict)
+    """(error, matches) of each outcome that was measured: the larger of its two distances, of the whole window and by bands."""
 
     def allows(self, unit: str, line: Decimal) -> bool:
         return (unit, line) in self.passed
+
+    def allows_one(self, unit: str, selection: str) -> bool:
+        return (unit, selection) in self.scores
+
+    def error(self, unit: str, line: Decimal, selection: str) -> tuple[float, int] | None:
+        """The error measured for one outcome of a line; of a market of two outcomes, that of the one that was measured."""
+        return self.errors.get((unit, line, selection)) or self.errors.get((unit, line, LEAD_OF.get(selection, selection)))
 
     def speaks(self, unit: str, competition: int) -> bool:
         """Whether the count of ``unit`` is said in a competition."""
@@ -169,15 +192,20 @@ def parse(body: Mapping[str, Any]) -> Gate:
         raise ValueError(f"the measurement is of {body.get('version')!r}, not of {VERSION}")
     shapes: dict[tuple[str, Decimal, str], Shape] = {}
     passed: set[tuple[str, Decimal]] = set()
+    scores: set[tuple[str, str]] = set()
+    errors: dict[tuple[str, Decimal, str], tuple[float, int]] = {}
     for row in body["lines"]:
         unit, line = str(row["unit"]), line_of(row["line"])
         for selection, m in row["selections"].items():
             shapes[(unit, line, str(selection))] = Shape(float(m["a"]), float(m["b"]))
-        if row["passes"]:
+            errors[(unit, line, str(selection))] = error_of(m)
+        if unit in OPEN_UNITS:
+            scores |= {(unit, str(selection)) for selection, m in row["selections"].items() if passes(m)}
+        elif row["passes"]:
             passed.add((unit, line))
     two, more = body.get("home_by") or (0.0, 0.0)
     return Gate(shapes, frozenset(passed), (float(two), float(more)), float(body.get("first_half") or FIRST_HALF),
-                frozenset((str(x["count"]), int(x["competition"])) for x in body.get("quiet") or ()))
+                frozenset((str(x["count"]), int(x["competition"])) for x in body.get("quiet") or ()), frozenset(scores), errors)
 
 
 @lru_cache(maxsize=1)
@@ -286,5 +314,5 @@ class Result:
         return combine([x for x in found if x is not None]) if None not in found else None
 
 
-__all__ = ["CLIP", "FILE", "HALF", "LEAD", "LEAGUE_LIMITS", "LIMITS", "SAYABLE", "VERSION", "Gate", "Ladder", "Result", "Shape", "combine",
-           "decided", "is_half", "ladder", "legs", "line_of", "load", "out_of_step", "parse", "passes", "sayable"]
+__all__ = ["CLIP", "FILE", "HALF", "LEAD", "LEAGUE_LIMITS", "LIMITS", "OPEN_UNITS", "SAYABLE", "VERSION", "Gate", "Ladder", "Result", "Shape",
+           "combine", "decided", "is_half", "ladder", "legs", "line_of", "load", "out_of_step", "parse", "passes", "sayable"]

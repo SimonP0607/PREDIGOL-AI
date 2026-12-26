@@ -12,9 +12,11 @@ from fbi.odds.quote_taxonomy import (
     AMENDED,
     EXTRACTED,
     PERIODS,
+    SHOWN,
     STATUSES,
     SUBJECTS,
     TAXONOMY_VERSION,
+    catalogue_specs,
     extracted_specs,
     known_bet_ids,
     same_name,
@@ -76,9 +78,9 @@ def test_every_extracted_bet_has_a_reader_and_a_consistent_line_policy() -> None
 def test_a_bet_reclassified_after_the_version_carries_its_own_and_the_extractor_does_not_start_again() -> None:
     """BE-144: a new ``TAXONOMY_VERSION`` reads every payload ever stored again and rewrites its rows (8.9 GiB). One more bet switched on moves
     only its own row."""
-    assert AMENDED == {77: "tax-v2/77"} and f"qx-1/{TAXONOMY_VERSION}" == EXTRACTOR_VERSION
+    assert set(AMENDED) == {77, 9, 10, 21, 170, 171, 173, 175} and f"qx-1/{TAXONOMY_VERSION}" == EXTRACTOR_VERSION
     for bet_id, version in AMENDED.items():
-        assert bet_id in known_bet_ids() and version.startswith(f"{TAXONOMY_VERSION}/") and version_of(bet_id) == version
+        assert bet_id in known_bet_ids() and version == f"{TAXONOMY_VERSION}/{bet_id}" and version_of(bet_id) == version
     assert version_of(45) == TAXONOMY_VERSION
 
 
@@ -89,16 +91,30 @@ def test_the_corners_of_the_first_half_are_the_only_half_extracted_and_only_at_h
     assert market_key(77, "1H", "match") == "corners_over_under.1H.match" and market_rank(58) < market_rank(77) < market_rank(307)
 
 
+def test_the_bets_on_the_score_are_read_off_the_book_and_never_stored_as_history() -> None:
+    """IA-574: the page of the match shows them; ``market.odds_quotes`` does not grow by them."""
+    assert [(s.bet_id, s.family, s.kind, s.schema, s.has_line, s.line_is_signed, s.away_line_negated) for s in SHOWN] == [
+        (9, "result", "european_handicap", "eh", True, True, False), (21, "goals", "odd_even", "oe", False, False, False),
+        (10, "goals", "exact_score", "score", False, False, False)]
+    names = catalogue()
+    for spec in SHOWN:
+        assert spec.shown and not spec.extract and spec_for(spec.bet_id) == spec and spec.schema in SCHEMAS and same_name(spec.name, names[spec.bet_id])
+        assert (spec.period, spec.subject) == ("FT", "match") and spec.bet_id in AMENDED
+    assert set(catalogue_specs()) == {*EXTRACTED, *SHOWN} and not any(s.shown for s in extracted_specs())
+    assert market_key(9, "FT", "match") == "result_european_handicap.FT.match" and market_key(21, "FT", "match") == "goals_odd_even.FT.match"
+    assert market_key(10, "FT", "match") == "goals_exact_score.FT.match" and market_rank(2) < market_rank(9) < market_rank(5) < market_rank(21) < market_rank(10)
+
+
 def test_no_bet_is_extracted_twice() -> None:
     ids = [s.bet_id for s in EXTRACTED]
     assert len(ids) == len(set(ids))
 
 
 def test_the_extracted_set_is_the_plans_families_and_nothing_else() -> None:
-    """Result and goals markets around the five, goals by half, corners, cards and team shots. Players, goalkeepers,
+    """Result and goals markets around the five, goals by half, corners, cards, team shots and fouls (IA-568). Players, goalkeepers,
     timing and the other sports stay in RAW (extracting is a cost, not-extracting loses nothing)."""
     families = {s.family for s in EXTRACTED}
-    assert families <= {"result", "goals", "goals_half", "corners", "cards", "shots"}, families
+    assert families <= {"result", "goals", "goals_half", "corners", "cards", "shots", "fouls"}, families
     for spec in EXTRACTED:
         assert spec.subject in {"match", "home", "away"}, f"a player or a goalkeeper must not be extracted: {spec}"
 

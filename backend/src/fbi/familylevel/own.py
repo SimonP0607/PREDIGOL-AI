@@ -1,4 +1,4 @@
-"""The shots and the shots on target of a match, stated in shadow (sixth axis, IA-567): ``family-own-v1``.
+"""The shots, the shots on target and the fouls of a match, stated in shadow (sixth axis, IA-567 and IA-568): ``family-own-v1``.
 
 WHAT IT IS. The owner asked (25-dec-2026) for the probability of everything that has a total - «también lo mismo para córners, tiros,
 todos los mercados los cuales tienen que ver con un total» - with a price or without one. No family of ``fbi.families`` states the
@@ -8,8 +8,10 @@ a match than the competition's average does (+0.097 a match for the home side's,
 low: as it is, the total lines are off by up to 5.5 points. With the mean of each side multiplied by the week's level
 (``fbi.familylevel.level``) and the dispersion measured with it, no line of the total is off by more than 1.5, and none of the shots
 on target by more than 1.7 (3.4 as it is). So these two are born levelled: there is no «as it is» version of them to keep beside.
+The fouls (IA-568) are the same kind of count: 18,231 matches of 96 competitions graded over the same twelve months, no line off by more than
+1.0 point with the week's level nor without it.
 
-* ``SPECS``     the two counts, with the time decay and the penalty tuned on a window BEFORE the one they were graded on
+* ``SPECS``     the three counts, with the time decay and the penalty tuned on a window BEFORE the one they were graded on
                 (``fbi.families.evaluate.tune``), and the lines they state: every half line the measurement graded.
 * ``measure``   what a week states with, from ONE walk-forward of the count over the 22 weeks before it, refitted every week on what
                 was known then: the LEVEL of each side (what was observed over what it predicted in the last 28 days) and the
@@ -24,11 +26,11 @@ on target by more than 1.7 (3.4 as it is). So these two are born levelled: there
                 by the week's level, the week's dispersion and the markets the catalogue has a key for, written in the forecast
                 table under ``family-own-v1``.
 
-The fouls were measured too and need no level (off by one point at most), but the catalogue has no key for a market of fouls and no
-house of ours prices one: they are not stated until it does. Nothing of this is a price, an edge or a pick, and nothing a packet, a
-pick, a parlay or a decision reads: the owner's sheet of a match (``fbi.api.services.market_sheet``) shows these figures as «con datos»,
-the class no pick comes from, and the board of prices (``fbi.api.services.reader_lines``, IA-571) gives a reader the lines of them that
-passed their measurement.
+No house of ours prices a market of fouls: they are stated because the owner asked for the probability of everything that can be counted, with a
+price or without one (their keys come from the provider's own bets 170, 171 and 173). Nothing of this is a price, an edge or a pick, and nothing a packet, a
+pick, a parlay or a decision reads: the board of prices (``fbi.api.services.reader_lines``, IA-571) gives a reader the lines of them that
+passed their measurement, and the owner's sheet of a match (``fbi.api.services.market_sheet``) says the same of those (IA-576) and shows
+the rest as «con datos», the class no pick comes from.
 
 ``FBI_FAMILY_OWN`` = ``off`` (the default; anything not understood is ``off``) or ``shadow``.
 
@@ -91,7 +93,9 @@ SHOTS_TOTAL_LINES: Final = rows.half_lines(17.5, 33.5)
 SHOTS_SIDE_LINES: Final = rows.half_lines(7.5, 18.5)
 SOT_TOTAL_LINES: Final = rows.half_lines(4.5, 13.5)
 SOT_SIDE_LINES: Final = rows.half_lines(1.5, 7.5)
-"""The lines the twelve months of IA-567 graded, one by one: a line outside them has no measured error and is not stated."""
+FOULS_TOTAL_LINES: Final = rows.half_lines(14.5, 34.5)
+FOULS_SIDE_LINES: Final = rows.half_lines(6.5, 17.5)
+"""The lines that were graded one by one on twelve months of matches: a line outside them has no measured error and is not stated."""
 
 VARIANT: Final = variants.Variant(f"{variants.RECENT_LEVEL}:{LEVEL_DAYS}", LEVEL_DAYS)
 """The research variant the twelve months were graded with: each week's means multiplied by the level of the ``LEVEL_DAYS`` before it."""
@@ -114,13 +118,18 @@ def _on_target(p: Sequence[Prediction], available: frozenset[str]) -> list[rows.
     return rows.count_markets(p[0], prefix="SOT", total_lines=SOT_TOTAL_LINES, side_lines=SOT_SIDE_LINES, available=available)
 
 
+def _fouls(p: Sequence[Prediction], available: frozenset[str]) -> list[rows.MarketProbs]:
+    return rows.count_markets(p[0], prefix="FOULS", total_lines=FOULS_TOTAL_LINES, side_lines=FOULS_SIDE_LINES, available=available)
+
+
 SPECS: Final = (
     family.Spec("shots_ft", "family-shots_ft", "Shots", ("shots_ft",), "SHOTS", 0.004, 32.0, True, _shots),
     family.Spec("shots_on_target_ft", "family-shots_on_target_ft", "Shots on target", ("shots_on_target_ft",), "SOT", 0.004, 8.0, True,
                 _on_target),
+    family.Spec("fouls_ft", "family-fouls_ft", "Fouls", ("fouls_ft",), "FOULS", 0.004, 32.0, True, _fouls),
 )
-"""``xi`` and ``penalty`` are the ones the tuning chose on the 180 days before the graded year (0.004 and 32 for the shots, 0.004 and 8
-for the shots on target); the description is what the registry says of each (``DESCRIPTION``). No model ``family-shots_ft`` is ever
+"""``xi`` and ``penalty`` are the ones the tuning chose on the 180 days before the graded year (0.004 and 32 for the shots and the fouls, 0.004 and
+8 for the shots on target); the description is what the registry says of each (``DESCRIPTION``). No model ``family-shots_ft`` is ever
 registered: the count is never stated without its level, and the registered model is ``family-shots_ft-level``."""
 
 
@@ -348,7 +357,7 @@ def _write(conn: psycopg.Connection[Any], spec: family.Spec, targets: Mapping[in
 def run_pass(conn: psycopg.Connection[Any], *, now: datetime, code_version: str, commit: bool = True, horizon: timedelta = HORIZON,
              fixture_ids: list[int] | None = None, specs: Sequence[family.Spec] = SPECS, may_measure: bool | Callable[[], bool] = True,
              edition: Edition = OWN) -> job.PassReport:
-    """One pass: every upcoming match fit for a model, its shots and shots on target stated with what the week states with, and what
+    """One pass: every upcoming match fit for a model, its shots, shots on target and fouls stated with what the week states with, and what
     is new written. Never raises for a count (it is written whole or not at all, and the other goes on); what can raise is the
     database. With ``commit`` nothing is held open while a week is measured, and each count is committed as it ends. Without
     ``may_measure`` (asked again before each count when it is a function) a week that has no record is left for the next pass (``WAITS``)
@@ -453,6 +462,8 @@ def scoreboard(conn: psycopg.Connection[Any], *, now: datetime, days: int = 14, 
 
 __all__ = [
     "DESCRIPTION",
+    "FOULS_SIDE_LINES",
+    "FOULS_TOTAL_LINES",
     "MEASURE_WITHIN",
     "NOT_ENOUGH",
     "OWN",

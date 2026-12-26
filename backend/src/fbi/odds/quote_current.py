@@ -54,14 +54,14 @@ PAGE_SPREAD = timedelta(minutes=2)
 MAX_ASKS = 200
 """Asks of one match read at most (six windows plus catch-ups in 4 days: a few dozen at the very most)."""
 
-CATALOG_FAMILIES: tuple[str, ...] = ("result", "goals", "goals_half", "corners", "cards", "shots")
+CATALOG_FAMILIES: tuple[str, ...] = ("result", "goals", "goals_half", "corners", "cards", "shots", "fouls")
 """The families of ``fbi.odds.quote_taxonomy`` whose prices are structured, in the order the product lists them."""
 
 MARKET_CODES: dict[int, str] = {
     # result
-    1: "result_1x2", 4: "result_asian_handicap", 12: "result_double_chance", 2: "result_draw_no_bet",
+    1: "result_1x2", 4: "result_asian_handicap", 12: "result_double_chance", 2: "result_draw_no_bet", 9: "result_european_handicap",
     # goals
-    5: "goals_over_under", 8: "goals_btts", 16: "goals_over_under", 17: "goals_over_under",
+    5: "goals_over_under", 8: "goals_btts", 16: "goals_over_under", 17: "goals_over_under", 21: "goals_odd_even", 10: "goals_exact_score",
     # goals by half (the same codes as full time: the period tells them apart)
     6: "goals_over_under", 26: "goals_over_under", 13: "result_1x2", 3: "result_1x2", 34: "goals_btts", 35: "goals_btts",
     7: "half_time_full_time", 105: "goals_over_under", 106: "goals_over_under", 107: "goals_over_under",
@@ -78,6 +78,8 @@ MARKET_CODES: dict[int, str] = {
     # team shots
     87: "shots_on_target_over_under", 88: "shots_on_target_over_under", 89: "shots_on_target_over_under",
     211: "shots_over_under", 221: "shots_over_under", 220: "shots_over_under", 176: "shots_on_target_1x2", 340: "shots_1x2",
+    # fouls (IA-568): no house prices them yet
+    173: "fouls_over_under", 171: "fouls_over_under", 170: "fouls_over_under", 175: "fouls_1x2",
 }
 """Provider bet id -> the stable code of the market it prices. With the period and the subject of its definition it makes the
 market's key (``corners_double_chance.FT.match``), which the web translates; the API never carries words in a language.

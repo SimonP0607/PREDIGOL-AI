@@ -1,6 +1,6 @@
 # IA-571 · La probabilidad al lado de cada cuota
 
-**Estado (26-dic-2026): construido y probado. Interruptor nuevo `FBI_READER_LINES`, apagado por defecto. Sin migración.**
+**Estado (26-dic-2026): desplegado (#1151). Interruptor `FBI_READER_LINES`, apagado hasta que el dueño vea la muestra. Sin migración.**
 
 Sexto eje del dueño. Su pedido del 26-dic-2026: «quiero que cada cuota tenga su probabilidad para enseñársela al lector, siempre y cuando pues pase por todos los análisis y todas las correcciones que se han hecho por este eje».
 
