@@ -313,12 +313,12 @@ describe("the Análisis with key figures", () => {
     // FBI_CONTEXT_PLACES on: the play-off of a division that sends teams up
     expect(
       html([gap("Blackburn", "promotion", "playoff"), gap("Pumas", "europe", "uel")]),
-    ).toContain("4 a playoff de ascenso");
+    ).toContain("a 4 puntos del playoff de ascenso");
     expect(
       html([gap("Blackburn", "promotion", "playoff"), gap("Pumas", "europe", "uel")]),
-    ).toContain("4 a Europa League");
+    ).toContain("a 4 puntos de Europa League");
     // the own tournament's next phase, once Intelligence sends it
-    expect(html([gap("Pumas", "playoff")])).toContain("4 a la siguiente fase");
+    expect(html([gap("Pumas", "playoff")])).toContain("a 4 puntos de la siguiente fase");
     // a zone this page does not know: no cell with a raw code
     const unknown = html([gap("Pumas", "galactic_zone")]);
     expect(unknown).not.toContain("galactic_zone");
@@ -337,8 +337,8 @@ describe("the Análisis with key figures", () => {
         teams={{ home: "Al-Hilal", away: "Al-Nassr" }}
       />,
     );
-    expect(level).toContain("Igualado con título");
-    expect(level).not.toContain("0 a título");
+    expect(level).toContain("a la par del título");
+    expect(level).not.toContain("0 puntos");
     // UX-326 (IA-390): a side in no zone takes its rank from its distance (Colchester, 22.º, in production on 15-dic)
     const ranked = renderToStaticMarkup(
       <ReadingView
@@ -367,6 +367,16 @@ describe("the Análisis with key figures", () => {
     );
     expect(ranked).toContain("22.º");
     expect(ranked).toContain("7.º");
+    expect(ranked).toContain("a la par del descenso directo");
+    // above the place it could fall to: how far, with its article (UX-505)
+    const above = html([
+      {
+        code: "stakes_gap_down",
+        params: { team: "Pumas", gap: 1, zone: "relegation", place: "relegation" },
+        ref: "packet:table",
+      },
+    ]);
+    expect(above).toContain("1 punto por encima del descenso directo");
   });
 
   test("in English", () => {

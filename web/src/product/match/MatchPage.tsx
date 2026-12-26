@@ -93,6 +93,38 @@ function BackLink() {
   );
 }
 
+/** What says that the reader has taken the page in hand. */
+const TAKEN = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+
+/**
+ * Brings a block of the section that is opening to the top of the screen and keeps it there for two seconds, while the ones over it
+ * arrive with their data - or until the reader moves the page, which is theirs from then on. At once: the section is new, there is
+ * nothing to travel through.
+ */
+function bringBlock(block: string): void {
+  const until = Date.now() + 2_000;
+  let timer = 0;
+  const stop = () => {
+    window.clearTimeout(timer);
+    for (const e of TAKEN) window.removeEventListener(e, stop);
+  };
+  const look = () => {
+    const el = document.querySelector<HTMLElement>(`[role="tabpanel"] [data-block="${block}"]`);
+    if (el && el.getClientRects().length > 0) {
+      // the line that was tapped is gone with its section: a keyboard and a screen reader go on from the block
+      if (!el.contains(document.activeElement)) {
+        el.tabIndex = -1;
+        el.focus({ preventScroll: true });
+      }
+      el.scrollIntoView({ block: "start" });
+    }
+    if (Date.now() < until) timer = window.setTimeout(look, 80);
+    else stop();
+  };
+  for (const e of TAKEN) window.addEventListener(e, stop, { passive: true });
+  timer = window.setTimeout(look, 0);
+}
+
 function PageSkeleton() {
   return (
     <Loading className="space-y-4">
@@ -318,10 +350,11 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
   }, [fixtureId, valid]);
   // the names of the sections are the ones the figures always had (decision 11): «postmatch» is still counted when a
   // link or a button asks for it, though it now opens on top of the Resumen
-  const openSection = (key: TabKey) => {
+  const openSection = (key: TabKey, block?: string) => {
     if (valid && key !== tab)
       track("match_section_opened", { section: key, match_id: Number(fixtureId) });
     setTab(key);
+    if (block) bringBlock(block);
   };
 
   if (!valid) return <NotFound />;

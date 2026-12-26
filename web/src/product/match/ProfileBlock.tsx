@@ -14,7 +14,7 @@ import { TeamName } from "@/components/football/Logos";
 import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
 import { profileText } from "./profile";
-import { Block, SectionNote } from "./ui";
+import { Block, MoreButton, SectionNote } from "./ui";
 
 function Cell({
   m,
@@ -85,8 +85,32 @@ function better(m: ProfileMetric): "home" | "away" | null {
   return null;
 }
 
-function Table({ title, scope, kinds }: { title: string; scope: ProfileScope; kinds: string[] }) {
-  const rows = scope.metrics.filter((m) => kinds.includes(m.kind));
+/** The figures a reader looks for first (UX-505): the rest, some fifteen lines more, behind «Ver todas las cifras». */
+const FIRST: ReadonlySet<string> = new Set([
+  "wins",
+  "btts",
+  "over_2_5",
+  "clean_sheets",
+  "goals_for",
+  "goals_against",
+  "shots_on_target",
+  "corners",
+  "cards",
+]);
+
+function Table({
+  title,
+  scope,
+  kinds,
+  all,
+}: {
+  title: string;
+  scope: ProfileScope;
+  kinds: string[];
+  all: boolean;
+}) {
+  const rows = scope.metrics.filter((m) => kinds.includes(m.kind) && (all || FIRST.has(m.key)));
+  if (rows.length === 0) return null;
   return (
     <div className="min-w-0">
       <h3 className="mb-1 text-label text-subtle-foreground">{title}</h3>
@@ -97,7 +121,7 @@ function Table({ title, scope, kinds }: { title: string; scope: ProfileScope; ki
             <li
               key={m.key}
               data-metric={m.key}
-              className="grid grid-cols-[minmax(4.5rem,auto)_minmax(0,1fr)_minmax(4.5rem,auto)] items-center gap-2 py-2"
+              className="grid grid-cols-[minmax(4.5rem,auto)_minmax(0,1fr)_minmax(4.5rem,auto)] items-center gap-2 py-2 max-[299px]:grid-cols-[minmax(3.25rem,auto)_minmax(0,1fr)_minmax(3.25rem,auto)] max-[299px]:gap-1"
             >
               <Cell
                 m={m}
@@ -127,6 +151,7 @@ function Table({ title, scope, kinds }: { title: string; scope: ProfileScope; ki
 export function ProfileBlock({ ctx }: { ctx: MatchCtx }) {
   const q = useQuery(live.matchProfile(ctx.fixtureId));
   const [scopeName, setScopeName] = useState<"all" | "competition">("all");
+  const [all, setAll] = useState(false);
   const profile = q.data?.data ?? null;
   const scope = profile?.scopes.find((s) => s.scope === scopeName) ?? profile?.scopes[0] ?? null;
   const { home, away } = ctx.match;
@@ -192,10 +217,21 @@ export function ProfileBlock({ ctx }: { ctx: MatchCtx }) {
             </div>
           </div>
           <div className="grid gap-6 lg:grid-cols-2">
-            <Table title={t("match.profile.results")} scope={scope} kinds={["count"]} />
-            <Table title={t("match.profile.averages")} scope={scope} kinds={["average", "ratio"]} />
+            <Table title={t("match.profile.results")} scope={scope} kinds={["count"]} all={all} />
+            <Table
+              title={t("match.profile.averages")}
+              scope={scope}
+              kinds={["average", "ratio"]}
+              all={all}
+            />
           </div>
-          <p className="text-caption text-subtle-foreground">{t("match.profile.note")}</p>
+          {scope.metrics.some((m) => !FIRST.has(m.key)) ? (
+            <MoreButton expanded={all} onClick={() => setAll((v) => !v)}>
+              {all
+                ? t("match.profile.less")
+                : t("match.profile.more", { count: scope.metrics.length })}
+            </MoreButton>
+          ) : null}
         </div>
       )}
     </Block>

@@ -3,19 +3,18 @@
  * match, two columns each at a desk):
  *
  * before kick-off - the pre-match picks in a carousel under the header; left: PrediGol Intelligence (short, the whole
- *                   chronicle is in Análisis), head to head, the forecast, rest and calendar, absences; right: the best
- *                   prices, the match's news and the line-ups - one card each;
+ *                   chronicle is in Análisis) and the forecast; right: the best prices, «Antes del partido» (a line for each
+ *                   thing to know, with the way to the whole of it) and the match's news;
  * in play        - left: the match events, minute by minute; right: key figures, the table (live or provisional, with its
  *                  hour), in-play prices (suspended ones locked) and the pre-match picks as they were taken; below,
- *                  «Antes del partido»: form and head to head;
+ *                  closed, how the two arrived: form and head to head;
  * after          - the same frame: events; final figures, the table, reference odds from before kick-off, and the picks
- *                  with how they ended; below, form and head to head as they were before the kick-off. The result is
- *                  not told again (the header has it) and the forecast against the result, the post-mortem and the
- *                  chronicle are the Análisis';
+ *                  with how they ended; below, closed, form and head to head as they were before the kick-off. The
+ *                  result is not told again (the header has it) and the forecast against the result, the post-mortem and
+ *                  the chronicle are the Análisis';
  * not played     - what happened (postponed, cancelled, abandoned, awarded), the picks and the match's context.
  */
-import { useId } from "react";
-import { BarChart3, CalendarX2, Newspaper, Shirt } from "lucide-react";
+import { BarChart3, CalendarX2, Newspaper } from "lucide-react";
 import { Loading } from "@/components/system/Loading";
 import { t } from "@/lib/i18n";
 import { Card, EmptyState, ErrorState, SkeletonBlock } from "@/product/shared/States";
@@ -23,20 +22,19 @@ import { useNews } from "@/product/news/useNews";
 import { byTopic, headline, whenText } from "@/product/news/news";
 import { StatusChip } from "@/product/news/NewsCard";
 import { whole } from "@/product/shared/whole";
-import { CalendarBlock } from "./CalendarBlock";
-import { hasTab, type MatchCtx } from "./context";
-import { AbsencesBlock, FormBlock, H2HBlock, StandingsBlock } from "./ContextBlocks";
+import type { MatchCtx } from "./context";
+import { FormBlock, H2HBlock, StandingsBlock } from "./ContextBlocks";
 import { EventsBlock } from "./EventsTimeline";
 import { ForecastBlock } from "./ForecastBlock";
 import { IntelligenceBlock } from "./IntelligenceBlock";
 import { OrderedColumns, type OrderedBlock } from "./layouts";
 import { KEY_STATS, statRows } from "./model";
+import { MatchFacts } from "./MatchFacts";
 import { MatchNeeds } from "./needs/MatchNeeds";
 import { usePicksPending } from "./picks";
 import { PicksTab, UpcomingPicks } from "./PicksTab";
 import { HistoricPricesBlock, LiveOddsBlock, QuickPricesBlock } from "./prices";
-import { RefereeBlock } from "./RefereeBlock";
-import { Block, CenterSection, MoreButton, StatBars, TeamsLegend } from "./ui";
+import { Block, CenterSection, Fold, MoreButton, StatBars, TeamsLegend } from "./ui";
 
 export { OrderedColumns, type OrderedBlock } from "./layouts";
 
@@ -62,7 +60,7 @@ export function KeyStatsBlock({ ctx, final = false }: { ctx: MatchCtx; final?: b
   );
 }
 
-// ── The cards that open another tab: news and line-ups, ONE of each ─────────
+// ── The card that opens another tab: the news ──────────────────────────────
 
 /** The match's latest headlines, with how many there are (nothing else of the news is told here). */
 export function NewsPreview({ ctx }: { ctx: MatchCtx }) {
@@ -107,71 +105,48 @@ export function NewsPreview({ ctx }: { ctx: MatchCtx }) {
   );
 }
 
-/** Whether the line-ups are confirmed, and the way to the tab that has them; nothing where the competition does not bring them. */
-export function LineupsPreview({ ctx }: { ctx: MatchCtx }) {
-  if (!hasTab(ctx, "lineups")) return null;
-  const lineups = ctx.center.data?.lineups;
-  const confirmed = lineups?.status === "ok" && lineups.data.length > 0;
-  return (
-    <div data-testid="summary-lineups-card">
-      <Block title={t("match.lineups.title")} icon={<Shirt />}>
-        {ctx.center.loading ? (
-          <Loading>
-            <SkeletonBlock className="h-5 w-4/5" />
-          </Loading>
-        ) : ctx.center.error ? (
-          <ErrorState error={ctx.center.error} onRetry={ctx.center.retry} className="py-3" />
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {confirmed ? t("match.lineups.confirmed") : t("match.deepen.lineupsPending")}
-          </p>
-        )}
-        <MoreButton onClick={() => ctx.goTo("lineups")}>{t("match.lineups.view")}</MoreButton>
-      </Block>
-    </div>
-  );
-}
-
 // ── Before the match (form and head to head), under the live and the final Resumen ──
 
 /**
- * «Antes del partido»: form and head to head, side by side, as they were known before the kick-off (the table is not here:
- * the Resumen already shows it in its side column). One column on a phone, two from a container of 40 rem.
+ * «Cómo llegaban los dos equipos»: form and head to head, side by side, as they were known before the kick-off (the table is not here:
+ * the Resumen already shows it in its side column). One column on a phone, two from a container of 40 rem. Closed until it is asked for
+ * (UX-505): it was four screens of the past under a match that is being played or over.
  */
 export function PreMatchContext({ ctx }: { ctx: MatchCtx }) {
-  const titleId = useId();
   return (
-    <section aria-labelledby={titleId} className="space-y-3" data-testid="summary-prematch">
-      <header>
-        <h2 id={titleId} className="font-display text-lg font-semibold tracking-tight">
-          {t("match.context.title")}
-        </h2>
-        <p className="text-caption text-muted-foreground">{t("match.context.subtitle")}</p>
-      </header>
-      <div className="@container">
-        <div
-          className="grid grid-cols-1 items-start gap-4 @[40rem]:grid-cols-2"
-          data-testid="prematch-row"
-        >
-          <div className="min-w-0">
-            <FormBlock ctx={ctx} />
-          </div>
-          <div className="min-w-0">
-            <H2HBlock ctx={ctx} />
-          </div>
+    <Fold title={t("match.context.title")} testId="summary-prematch">
+      <PreMatchRow ctx={ctx} />
+    </Fold>
+  );
+}
+
+/** What it opens. */
+export function PreMatchRow({ ctx }: { ctx: MatchCtx }) {
+  return (
+    <div className="@container">
+      <div
+        className="grid grid-cols-1 items-start gap-4 @[40rem]:grid-cols-2"
+        data-testid="prematch-row"
+      >
+        <div className="min-w-0">
+          <FormBlock ctx={ctx} />
+        </div>
+        <div className="min-w-0">
+          <H2HBlock ctx={ctx} />
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 
 // ── By state ────────────────────────────────────────────────────────────────
 
 /**
- * Before kick-off, two columns (UX-275; second audit): on the left PrediGol Intelligence, head to head, the forecast, rest and
- * calendar and absences; on the right the picks, one at a time with arrows, then the best prices, the news and the line-ups.
- * On a phone the blocks read in this order: the picks, the reading, what each side needs of the other matches (UX-409, the last day of
- * a table), the forecast, the best prices, head to head, rest and calendar, absences, the news and the line-ups.
+ * Before kick-off (UX-275; UX-505, the owner's review of 25-dic): what matters first and nothing twice. On the left the forecast - who
+ * wins is what a reader comes for - and the chronicle; on the right the best prices, «Antes del partido» - who is missing, head to head,
+ * rest, the referee and the line-ups, a line each with the way to the whole of it - and the news. On a phone they read in this order: the
+ * picks, the forecast, the chronicle, what each side needs of the other matches (UX-409, the last day of a table), the best prices,
+ * «Antes del partido» and the news.
  */
 function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
   return (
@@ -184,20 +159,15 @@ function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
       <OrderedColumns
         testId="summary-columns"
         main={[
-          { key: "intelligence", node: <IntelligenceBlock ctx={ctx} picks={false} />, order: 2 },
+          { key: "forecast", node: <ForecastBlock ctx={ctx} />, order: 2 },
+          { key: "intelligence", node: <IntelligenceBlock ctx={ctx} picks={false} />, order: 3 },
           // UX-409: what each side needs of the other matches, on the last day of a table; nothing in almost every match
-          { key: "needs", node: <MatchNeeds ctx={ctx} lead />, order: 3 },
-          { key: "h2h", node: <H2HBlock ctx={ctx} />, order: 6 },
-          { key: "forecast", node: <ForecastBlock ctx={ctx} />, order: 4 },
-          { key: "calendar", node: <CalendarBlock ctx={ctx} />, order: 7 },
-          { key: "absences", node: <AbsencesBlock ctx={ctx} />, order: 8 },
-          // lámina I03 (BE-122, UX-330): the appointed referee, after the absences; nothing while FBI_REFEREE_BLOCK is off
-          { key: "referee", node: <RefereeBlock ctx={ctx} />, order: 8 },
+          { key: "needs", node: <MatchNeeds ctx={ctx} lead />, order: 4 },
         ]}
         side={[
           { key: "prices", node: <QuickPricesBlock ctx={ctx} />, order: 5 },
-          { key: "news", node: <NewsPreview ctx={ctx} />, order: 9 },
-          { key: "lineups", node: <LineupsPreview ctx={ctx} />, order: 10 },
+          { key: "facts", node: <MatchFacts ctx={ctx} />, order: 6 },
+          { key: "news", node: <NewsPreview ctx={ctx} />, order: 7 },
         ]}
       />
     </div>
@@ -206,8 +176,8 @@ function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
 
 /**
  * In play: the events on the left; key figures, the table, in-play prices and the pre-match picks on the right. On a phone
- * the picks come first - as they were taken, with what the match is doing -, then the figures, the events, the table and the
- * prices.
+ * the picks come first - as they were taken, with what the match is doing -, then the events (what happened, before how much of it
+ * there was; UX-505), the figures, the table and the prices.
  */
 function InPlay({ ctx }: { ctx: MatchCtx }) {
   const holding = usePicksPending(ctx);
@@ -216,9 +186,9 @@ function InPlay({ ctx }: { ctx: MatchCtx }) {
       <OrderedColumns
         testId="summary-live"
         holding={holding}
-        main={[{ key: "events", node: <EventsBlock ctx={ctx} />, order: 3 }]}
+        main={[{ key: "events", node: <EventsBlock ctx={ctx} />, order: 2 }]}
         side={[
-          { key: "stats", node: <KeyStatsBlock ctx={ctx} />, order: 2 },
+          { key: "stats", node: <KeyStatsBlock ctx={ctx} />, order: 3 },
           { key: "table", node: <StandingsBlock ctx={ctx} />, order: 4 },
           { key: "odds", node: <LiveOddsBlock ctx={ctx} />, order: 5 },
           { key: "picks", node: <PicksTab ctx={ctx} />, order: 1 },
@@ -237,9 +207,9 @@ function AfterMatch({ ctx }: { ctx: MatchCtx }) {
       <OrderedColumns
         testId="summary-final"
         holding={holding}
-        main={[{ key: "events", node: <EventsBlock ctx={ctx} />, order: 3 }]}
+        main={[{ key: "events", node: <EventsBlock ctx={ctx} />, order: 2 }]}
         side={[
-          { key: "stats", node: <KeyStatsBlock ctx={ctx} final />, order: 2 },
+          { key: "stats", node: <KeyStatsBlock ctx={ctx} final />, order: 3 },
           { key: "table", node: <StandingsBlock ctx={ctx} />, order: 4 },
           { key: "odds", node: <HistoricPricesBlock ctx={ctx} />, order: 5 },
           { key: "picks", node: <PicksTab ctx={ctx} />, order: 1 },

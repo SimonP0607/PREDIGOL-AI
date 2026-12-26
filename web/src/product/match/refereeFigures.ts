@@ -15,19 +15,10 @@ export interface ShownFigure {
   high: number;
   /** His league's figure in the same window; null when the API has none. */
   league: number | null;
-  /** The axis runs from 0 to this. */
-  max: number;
 }
 
 function finite(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
-}
-
-/** Where the axis ends: a little past the largest number drawn, so nothing touches the edge. */
-export function axisMax(kind: RefereeFigure["kind"], values: readonly number[]): number {
-  const hi = Math.max(0, ...values);
-  if (kind === "rate") return Math.max(2, Math.ceil(hi * 1.25));
-  return Math.min(1, Math.max(0.4, Math.ceil(hi * 1.25 * 10) / 10));
 }
 
 /** The figures to draw, in the API's order: visible, with a value and its 95 % interval. */
@@ -44,7 +35,6 @@ export function shownFigures(block: RefereeBlockOut): ShownFigure[] {
       low,
       high,
       league,
-      max: axisMax(f.kind, [f.value, high, league ?? 0]),
     });
   }
   return out;

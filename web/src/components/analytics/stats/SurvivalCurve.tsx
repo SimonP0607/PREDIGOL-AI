@@ -23,7 +23,7 @@ function at(p: SurvivalPoint): number {
 }
 
 export function SurvivalCurve({ series, testId }: { series: SurvivalSeries[]; testId?: string }) {
-  const [box, W] = useBoxWidth<HTMLElement>(PHONE);
+  const [box, W] = useBoxWidth<HTMLElement>(PHONE, 200);
   const H = W < 480 ? 116 : 160;
   const x = (m: number) => P.left + (m / 92) * (W - P.left - P.right);
   const y = (s: number) => P.top + (1 - s) * (H - P.top - P.bottom);

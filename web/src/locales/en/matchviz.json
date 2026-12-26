@@ -1,85 +1,41 @@
 {
-  "source": "match statistics",
-  "table": {
-    "show": "Show as a table",
-    "datum": "Figure"
-  },
   "funnel": {
-    "title": "Shot funnel",
-    "subtitle": "Of every shot, how many were on target and how many ended in a goal.",
-    "subject": "Shot funnel of {home} and {away}",
+    "title": "What they made of their shots",
+    "subject": "Shots, shots on target and goals of {home} and {away}",
     "shots": "Shots",
     "onTarget": "On target",
     "goals": "Goals",
-    "note": "The percentage is the part of each team's shots that reached that step.",
-    "ownGoals": "Own goals do not come from a shot of the team: they are not counted here ({count}).",
-    "goalsFromScore": "Goals taken from the score: the match events do not tell own goals apart.",
-    "method": "Shots, shots on target and goals of each team in this match. Each step is compared with the same team's shots. Goals come from the match events; if they do not add up to the score, from the score.",
+    "note": "The percentage is over each team's shots.",
+    "ownGoals": "Own goals not counted ({count}).",
+    "goalsFromScore": "The goals are the ones on the scoreboard.",
     "aria": "{team}: {shots} shots, {onTarget} on target, {goals} goals"
   },
   "zones": {
-    "title": "Shot zone · 2 zones",
-    "subtitle": "Shots from inside and outside the box.",
+    "title": "Where they shot from",
     "subject": "Shots inside and outside the box of {home} and {away}",
     "inside": "inside",
     "outside": "outside",
-    "insideLong": "Inside the box",
-    "outsideLong": "Outside the box",
     "blocked": "Blocked shots",
     "xg": "Match xG",
     "xgPerShot": "xG per shot",
-    "xgSource": "xG from the match data.",
-    "honest": "This is not a shot map: all that is known is whether each shot was taken inside or outside the box.",
-    "method": "Each team's shots inside and outside the box; the percentage is the part of that team's shots in each zone. Where each shot was taken is not known, so there is no map: only these two zones.",
     "aria": "{team}: {inside} shots inside the box ({insidePct} %) and {outside} outside ({outsidePct} %)"
   },
-  "footer": "Source: {source} · {n} match.",
-  "balance": {
-    "title": "Match balance",
-    "badge": "Approximate dominance; not field tilt",
-    "subject": "Share of possession, shots and corners between {home} and {away}",
-    "possession": "Possession",
-    "shots": "Shots",
-    "shotsInsideBox": "Shots in the box",
-    "corners": "Corners",
-    "note": "It shares out the match's totals between the two sides. It does not measure where on the pitch the match was played.",
-    "method": "Each bar is each side's part of the match's total of that figure (possession, shots, shots inside the box and corners). It says who had more of each, not where it was played: hence an approximate dominance and not a «field tilt», which would need to know where each action happened.",
-    "aria": "{label}: {home} {homeValue} and {away} {awayValue}"
-  },
-  "scoreState": {
-    "title": "State of the score",
-    "subtitle": "Who was ahead during the 90 minutes.",
-    "subject": "Minutes ahead of {home} and {away}",
-    "source": "match events",
-    "beyond90": "The strip covers the 90 minutes: extra time and penalties are not drawn.",
-    "method": "The goals of the match events are put in order and, minute by minute, it is counted who was ahead, who behind or whether they were level. Stoppage time counts as minute 90 (45 in the first half). Drawn only when the goals of the events add up to the final score."
-  },
   "layers": {
-    "title": "Line-up layers",
-    "subtitle": "Choose which figure of the match each starter carries.",
-    "choose": "Data layer",
-    "team": "Team in the table",
+    "title": "Each starter's figures",
+    "subtitle": "Choose the figure you want to see on the pitch.",
+    "choose": "Figure",
     "rating": "Rating",
     "minutes": "Minutes",
     "cards": "Cards",
     "goalsAssists": "Goals and assists",
-    "nominal": "Nominal position of the formation, not the real position on the pitch. It is the box the team sheet declares; starters only.",
+    "nominal": "Each starter, in his place in the line-up.",
     "bestNote": "Gold edge: the team's highest rating, 1 to 10.",
     "subject": "Rating, minutes, cards and goals with assists of the starters of {home} and {away}",
-    "source": "player statistics and match events",
-    "tableTitle": "The four layers, as a table",
-    "player": "Player",
-    "val": "Rat.",
-    "min": "Min",
-    "cardsShort": "Cards",
-    "ga": "G + A",
     "yellowShort": "1 Y",
     "redShort": "R",
     "yellowLong": "yellow",
     "redLong": "red",
-    "cardsLegend": "«Y» is yellow and «R», red.",
-    "teamFormation": "{team} · {formation}",
-    "method": "Each starter stands at the box the match's team sheet declares (the formation), not where he played. The chosen layer puts on his marker a figure of his match: the rating (1 to 10), the minutes, the card, or the goals and assists. Substitutes have no box in the formation."
+    "cardsLegend": "«Y» is yellow and «R», red."
   },
   "coverage": {
     "facts": "Match sheet facts",
@@ -111,20 +67,7 @@
     "tableCaption": "Probabilities of {market}, selection by selection",
     "selection": "Selection"
   },
-  "periods": {
-    "title": "Statistics by half",
-    "subtitle": "The match, the first half and the second half",
-    "subject": "Statistics of {home} and {away} by half",
-    "choose": "Period of the match",
-    "total": "Match",
-    "h1": "1st half",
-    "h2": "2nd half",
-    "source": "statistics by half",
-    "method": "Each figure is the one recorded in that half; nothing is added or shared out by us. Only the statistics this competition has by half in nearly every match are shown (at least 90 %, minimum five). A figure that is not available is shown as «—», never as zero.",
-    "note": "Figures recorded in each half.",
-    "noMatch": "The two halves do not add up to the match total in at least one figure: they are recorded separately and we do not reconcile them.",
-    "subjectNone": "the statistics by half",
-    "subjectPending": "Statistics by half of this match",
-    "aria": "{label}, {period}: {home} {homeValue} and {away} {awayValue}"
+  "table": {
+    "show": "Show as a table"
   }
 }

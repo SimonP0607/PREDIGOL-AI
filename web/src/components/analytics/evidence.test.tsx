@@ -58,26 +58,26 @@ describe("reading sentences (snapshots of the reviewed templates)", () => {
   test("Spanish", () => {
     setLocale("es");
     expect(readingSentence(EIGHT_OF_TEN)).toBe(
-      "Ambos marcan: 8 de 10 partidos (80\u00a0%). Con esta muestra, el valor real puede estar entre el 49\u00a0% y el 94\u00a0%.",
+      "Ambos marcan: 8 de 10 partidos (80\u00a0%). Con más partidos podría estar entre el 49\u00a0% y el 94\u00a0%.",
     );
     expect(readingSentence(SEASON)).toBe(
-      "Más de 2,5 goles: 21 de 38 partidos (55\u00a0%). Con esta muestra, el valor real puede estar entre el 40\u00a0% y el 70\u00a0%; en la liga, 52\u00a0%.",
+      "Más de 2,5 goles: 21 de 38 partidos (55\u00a0%); en la liga, 52\u00a0%. Con más partidos podría estar entre el 40\u00a0% y el 70\u00a0%.",
     );
     expect(readingSentence(CORNERS)).toBe(
       "Córners a favor: 5,43 por partido en 38 partidos; en la liga, 4,90.",
     );
     expect(readingSentence(THIN)).toBe(
-      "Tarjetas: 2,50 por partido en solo 4 partidos. Muestra pequeña: no es una tendencia.",
+      "Tarjetas: 2,50 por partido en solo 4 partidos. Son pocos: no es una tendencia.",
     );
     expect(readingSentence({ ...EIGHT_OF_TEN, n: 6, k: 5 })).toBe(
-      "Ambos marcan: 5 de 6 partidos. Muestra pequeña: no es una tendencia.",
+      "Ambos marcan: 5 de 6 partidos. Son pocos: no es una tendencia.",
     );
   });
 
   test("English", () => {
     setLocale("en");
     expect(readingSentence(EIGHT_OF_TEN)).toBe(
-      "Ambos marcan: 8 of 10 matches (80\u00a0%). With this sample, the true value may lie between 49\u00a0% and 94\u00a0%.",
+      "Ambos marcan: 8 of 10 matches (80\u00a0%). With more matches it could be between 49\u00a0% and 94\u00a0%.",
     );
     expect(readingSentence(CORNERS)).toBe(
       "Córners a favor: 5.43 per match over 38 matches; in the league, 4.90.",
@@ -122,17 +122,15 @@ describe("evidence and review", () => {
 });
 
 describe("EvidenceChart", () => {
-  test("the tag, the sentence as the chart's description and the review's state", () => {
+  test("the sentence as the chart's description and the review's state; the level is the page's, not a word for the reader (UX-505)", () => {
     setLocale("es");
     const html = renderToStaticMarkup(
       <EvidenceChart title="Ambos marcan" evidence="E1" reading={EIGHT_OF_TEN} review={REVIEW}>
         <svg role="img" aria-label="barras" />
       </EvidenceChart>,
     );
-    expect(html).toContain("E1 · descriptivo");
-    expect(html).toContain(
-      "Nivel de evidencia E1 · descriptivo: Lo que pasó, con su muestra y su intervalo.",
-    );
+    expect(html).toContain('data-evidence="E1"');
+    expect(html.replace(/<[^>]+>/g, " ")).not.toMatch(/E1|descriptivo|evidencia|Pocos partidos/);
     const id = /<p id="([^"]+)"/.exec(html)?.[1];
     expect(id).toBeTruthy();
     expect(html).toContain(`aria-describedby="${id}"`);
@@ -141,7 +139,7 @@ describe("EvidenceChart", () => {
     expect(html).toContain('8 de 10 partidos (<span class="whitespace-nowrap">80\u00a0%</span>)');
   });
 
-  test("a thin sample shows E0 even when the piece claims more", () => {
+  test("a thin sample is E0 even when the piece claims more, and the reader is told in words", () => {
     setLocale("es");
     const html = renderToStaticMarkup(
       <EvidenceChart title="Tarjetas" evidence="E2" reading={THIN} review={REVIEW}>
@@ -149,10 +147,28 @@ describe("EvidenceChart", () => {
       </EvidenceChart>,
     );
     expect(html).toContain('data-evidence="E0"');
-    expect(html).toContain("E0 · anécdota");
+    expect(html).toContain("Pocos partidos");
+    expect(html).not.toContain("anécdota");
   });
 
-  test("the tags read at 4.5:1 on their card", () => {
+  test("what happened in one match is said by its figures; the sentence is for who cannot see them (UX-505)", () => {
+    const html = renderToStaticMarkup(
+      <EvidenceChart
+        title="Tiros"
+        evidence="E1"
+        reading={{ kind: "match", subject: "Tiros de A y B", n: 1, minSample: 1 }}
+        review={REVIEW}
+      >
+        <svg />
+      </EvidenceChart>,
+    );
+    expect(html).toMatch(
+      /<p id="[^"]+" class="sr-only">Tiros de A y B: lo que pasó en este partido\.<\/p>/,
+    );
+    expect(html).not.toContain("Pocos partidos");
+  });
+
+  test("«Pocos partidos» and the badges of its family read at 4.5:1 on their card", () => {
     const tok = rootTokens(readFileSync(join(import.meta.dir, "..", "..", "styles.css"), "utf8"));
     const card = tok["card"]!.rgb;
     const pairs: Array<[string, number]> = (["info", "primary", "positive"] as const).map(

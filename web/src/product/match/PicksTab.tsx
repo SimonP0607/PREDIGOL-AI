@@ -234,6 +234,8 @@ function Taken({ ctx, why }: { ctx: MatchCtx; why?: ((pickId: number) => ReactNo
   const picks = (board?.started ?? []).filter((p) => p.fixture_id === Number(ctx.fixtureId));
   const focused = useFocusedPick();
   const { told, several, below, onView } = useToldPick(picks, focused);
+  // UX-505: a reader who opens a match that had none does not start by reading so; the owner's preview does say it
+  if (q.isSuccess && picks.length === 0 && !shadow) return null;
   const cards = (
     <Block
       title={t("match.picksTab.takenTitle")}
@@ -312,9 +314,5 @@ export function PicksTab({
   // «solo fútbol» or a pause (PM-14-07): the picks of the match are not shown (and not asked for: their route answers 403)
   if (useNoPrices()) return null;
   if (ctx.phase === "scheduled") return <UpcomingPicks ctx={ctx} />;
-  return (
-    <div className="space-y-4">
-      <Taken ctx={ctx} why={why} />
-    </div>
-  );
+  return <Taken ctx={ctx} why={why} />;
 }

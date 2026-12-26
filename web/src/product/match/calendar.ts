@@ -8,7 +8,7 @@
  * team's real one.
  */
 import { t, translateOr } from "@/lib/i18n";
-import { localFixed } from "@/lib/i18n/format";
+import { localInt } from "@/lib/i18n/format";
 import type { Envelope } from "@/lib/api/v1/types";
 import type {
   CalendarMatch,
@@ -53,17 +53,16 @@ export function calendarScreen(load: CalendarLoad, preview: boolean): CalendarSc
 
 // ── the words ───────────────────────────────────────────────────────────────
 
-/** A number of days as the reader says it: "1 día", "2,3 días", "2 days". */
+/** A number of days as the reader counts them, whole (UX-505): "1 día", "5 días" for 4,7, "2 days". */
 export function daysText(days: number): string {
-  const whole = Number.isInteger(days);
-  return t("match.calendar.days", { count: days, days: localFixed(days, whole ? 0 : 1) });
+  const n = Math.round(days);
+  return t("match.calendar.days", { count: n, days: localInt(n) });
 }
 
 /** How far from the match of the page a calendar entry is: "3 días antes" for a match played, "4 días después" for one to come. */
 export function distanceText(match: Pick<CalendarMatch, "days">, ahead: boolean): string {
-  const days = Math.round(match.days * 10) / 10;
-  const whole = Number.isInteger(days);
-  const vars = { count: days, days: localFixed(days, whole ? 0 : 1) };
+  const days = Math.round(match.days);
+  const vars = { count: days, days: localInt(days) };
   return ahead ? t("match.calendar.after", vars) : t("match.calendar.before", vars);
 }
 
@@ -85,11 +84,6 @@ export function outsideText(side: Pick<TeamCalendar, "outside_last_14d">): strin
   return side.outside_last_14d > 0
     ? t("match.calendar.outside", { count: side.outside_last_14d })
     : "";
-}
-
-/** "Copa", "Continental"...: PrediGol's own classification where it has one, nothing for a competition it was never told about. */
-export function kindLabel(type: string | null): string {
-  return type ? translateOr(`match.calendar.kind.${type}`, "") : "";
 }
 
 /** "local" / "visitante". */

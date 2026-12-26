@@ -9,15 +9,14 @@
     "result": "Más"
   },
   "familiesLabel": "Familias de mercados",
-  "model": "PrediGol {pct} %",
-  "houses": "Casas {pct} %",
-  "history_one": "Últimos {n}: {count} vez",
-  "history_other": "Últimos {n}: {count} veces",
+  "houses": "las casas le dan un {pct} %",
+  "history_one": "pasó en {count} de los últimos {n} partidos",
+  "history_other": "pasó en {count} de los últimos {n} partidos",
   "preliminary": "Estimación preliminar",
   "compare": "Comparar casas",
   "hideBooks": "Ocultar casas",
   "personalize": "Personalizar mercados",
-  "help": "Cada cuota es la mejor entre las casas que leemos, con su hora de lectura. «Estimación preliminar»: la cifra de PrediGol de ese mercado todavía no está comprobada.",
+  "help": "La mejor cuota de cada opción entre las casas que miramos.",
   "lookup": "Solo consulta",
   "lookupDefault": "Este mercado no entra en Mi parlay."
 }

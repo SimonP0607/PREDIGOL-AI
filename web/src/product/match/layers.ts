@@ -144,23 +144,6 @@ export function layerBadge(
   }
 }
 
-/** A side's starters for the table, best rated first (the lámina's order); unrated after, by shirt number. */
-export function tableRows(
-  lineup: TeamLineup,
-  figures: Map<number, LayerFigures>,
-): { player: LineupPlayer; f: LayerFigures }[] {
-  return starters(lineup)
-    .flatMap((p) => {
-      const f = figures.get(p.provider_player_id);
-      return f ? [{ player: p, f }] : [];
-    })
-    .sort(
-      (a, b) =>
-        (b.f.rating ?? -1) - (a.f.rating ?? -1) ||
-        (a.player.number ?? 99) - (b.player.number ?? 99),
-    );
-}
-
 /** The hand review of the 14 checks (PM-10-06) for the layered pitch: the layer and team choices are radio buttons. */
 export const LINEUP_LAYERS_REVIEW: ChartReview = {
   checks: {

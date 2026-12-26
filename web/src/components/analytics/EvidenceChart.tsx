@@ -1,22 +1,20 @@
 /**
  * The card every NEW chart lives in (plan PM, PM-10-06, OP-16; FE-004): the advanced statistics' `ChartCard` (plan EA, EA-101) plus
- * the three things a chart may not go without - its evidence level E0-E4 as a tag, its reading sentence (visible, and the chart's
- * description for a screen reader) and its accessibility review of the 14 critical checks. `evidence`, `reading` and `review` are
+ * the three things a chart may not go without - its evidence level E0-E4, its reading sentence (visible, and the chart's description
+ * for a screen reader) and its accessibility review of the 14 critical checks. `evidence`, `reading` and `review` are
  * required props, so a chart without them does not compile; `chartGuard.test.ts` makes every new chart file use this card.
  *
- * Nothing new to look at: the tag is the system's `StatusBadge`, the sentence is the card's caption type. The level shown is capped
- * by the sample (`cappedLevel`): under the minimum a chart is an anecdote (E0) whatever it claims.
+ * Nothing new to look at: the sentence is the card's caption type. The level is capped by the sample (`cappedLevel`): under the minimum
+ * a chart is an anecdote (E0) whatever it claims, and the reader is told «Pocos partidos».
  */
 import { useId, type ReactNode } from "react";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import type { TermKey } from "@/lib/glossary";
-import { StatusBadge, type BadgeTone } from "@/components/primitives/StatusBadge";
+import { StatusBadge } from "@/components/primitives/StatusBadge";
 import { whole } from "@/product/shared/whole";
 import { ChartCard } from "./stats/ChartCard";
 import {
   cappedLevel,
-  levelTag,
-  levelText,
   readingSentence,
   reviewProblems,
   type ChartReview,
@@ -25,21 +23,14 @@ import {
 } from "./evidence";
 import { t } from "./evidenceText";
 
-const TONE: Record<EvidenceLevel, BadgeTone> = {
-  E0: "neutral",
-  E1: "info",
-  E2: "info",
-  E3: "brand",
-  E4: "positive",
-};
-
-export function EvidenceBadge({ level }: { level: EvidenceLevel }) {
+/**
+ * What a reader is told of the level (UX-505): only that the matches are few, in words. «E1 · descriptivo» on every chart said nothing
+ * to who reads it; the level stays in the page (`data-evidence`), where the review and the tests read it.
+ */
+export function FewMatches() {
   return (
-    <StatusBadge tone={TONE[level]} dot={false}>
-      <span aria-hidden>{levelTag(level)}</span>
-      <span className="sr-only">
-        {t("evidence.badgeLabel", { tag: levelTag(level), text: levelText(level) })}
-      </span>
+    <StatusBadge tone="neutral" dot={false}>
+      {t("evidence.few")}
     </StatusBadge>
   );
 }
@@ -107,7 +98,7 @@ export function EvidenceChart({
       testId={testId}
       actions={
         <>
-          <EvidenceBadge level={level} />
+          {level === "E0" ? <FewMatches /> : null}
           {actions}
         </>
       }
@@ -117,7 +108,11 @@ export function EvidenceChart({
         data-review={reviewProblems(review).length === 0 ? "completa" : "incompleta"}
         className="space-y-3"
       >
-        <p id={id} className="text-small text-foreground-soft">
+        {/* one match's figures say themselves (UX-505): «lo que pasó en este partido» is for who cannot see them */}
+        <p
+          id={id}
+          className={reading.kind === "match" ? "sr-only" : "text-small text-foreground-soft"}
+        >
           {whole(sentence)}
         </p>
         <figure aria-describedby={id}>{children}</figure>

@@ -48,7 +48,7 @@
     "range": {
       "name": "Range",
       "short": "Where PrediGol's probability may truly lie, given the uncertainty measured. The narrower it is, the firmer the number.",
-      "long": "A forecast of 55% with a range between 49% and 61% cannot claim more precision than that. When it could not be measured, the screen says “no range measured”, and such a probability never goes into PrediGol's parlays."
+      "long": "A forecast of 55% with a range between 49% and 61% cannot claim more precision than that. When it could not be measured, it is not shown, and such a probability never goes into PrediGol's parlays."
     },
     "calibrated": {
       "name": "Calibrated",

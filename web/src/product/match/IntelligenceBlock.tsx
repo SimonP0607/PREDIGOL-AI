@@ -56,9 +56,8 @@ export function IntelligenceView({
           <BrainCircuit aria-hidden className="h-4 w-4 shrink-0 text-primary" />
           <span className="min-w-0 break-words">{t("match.analysis.title")}</span>
         </h2>
-        <p className="mt-0.5 text-xs text-muted-foreground">{t("match.intelligence.subtitle")}</p>
       </header>
-      <div className="space-y-4 px-4 pb-4 pt-3">
+      <div className="space-y-2.5 px-4 pb-3 pt-1">
         <ReadingLeadView load={reading} compact />
         {picks}
         {onMore ? (

@@ -63,20 +63,19 @@ describe("«Cómo fue el partido»", () => {
 
   test("without a line-up: Coman comes on, Ronaldo goes off", () => {
     const out = words([ev({}), RONALDO_OFF]);
-    expect(out).toContain("Cambio en Al-Nassr: entra K. Coman Sale C. Ronaldo");
-    expect(out).not.toContain("entra C. Ronaldo");
+    // whose change it is, the crest at the end of the row says (UX-505)
+    expect(out).toContain("Entra K. Coman Sale C. Ronaldo");
+    expect(out).not.toContain("Entra C. Ronaldo");
   });
 
   test("in English", () => {
     setLocale("en");
-    expect(words([ev({}), RONALDO_OFF])).toContain(
-      "Substitution for Al-Nassr: K. Coman on C. Ronaldo off",
-    );
+    expect(words([ev({}), RONALDO_OFF])).toContain("K. Coman comes on C. Ronaldo off");
   });
 
   test("a man the list does not name says so, and nothing is made up of who goes off", () => {
     const out = words([ev({ ...RONALDO_OFF, player: null, player_id: null, assist: null })]);
-    expect(out).toContain("entra Jugador sin identificar");
+    expect(out).toContain("Entra Jugador sin identificar");
     expect(out).not.toContain("Sale ");
   });
 });

@@ -1,9 +1,12 @@
 {
-  "thin": "Small sample ({n} matches): treat it as an anecdote, not a trend.",
+  "thin": "Only {n} matches: take it as an anecdote, not as a trend.",
   "words": {
     "better": "better than {pct} % of its league",
     "worse": "worse than {pct} % of its league",
-    "middle": "right in the middle of its league"
+    "middle": "right in the middle of its league",
+    "betterShort": "better than {pct} %",
+    "worseShort": "worse than {pct} %",
+    "middleShort": "in the middle"
   },
   "slot": {
     "range": "minutes {label}",
@@ -24,20 +27,19 @@
   },
   "pulse": {
     "title": "In which minutes does it score more than its league?",
-    "axis": "Horizontal: minute of the match. Vertical: goals per 90 minutes, 100 = its league's average. The light band shows how much the figure could change with other matches.",
-    "readFor": "{team} scores {pct} % more goals than its league's average in {slot}, its best stretch, and {low} is when it scores least. Based on {n} matches.",
-    "readAgainst": "{team} concedes {pct} % more goals than its league's average in {slot}, its worst stretch. Based on {n} matches.",
-    "flat": "{team} does not beat its league's average in any stretch of the match. Based on {n} matches.",
-    "note": "Only goals with a minute count. It is the team's history, not what is happening in the match now."
+    "axis": "The dashed line is its league average in each minute: above it, it scores more.",
+    "readFor": "{team} scores more than its league average between minutes {from} and {to}.",
+    "readAgainst": "{team} concedes more than its league average between minutes {from} and {to}.",
+    "flat": "{team} keeps the pace of its league all match long: no stretch stands out."
   },
   "intervals": {
     "title": "When do its goals come?",
-    "axis": "Horizontal: stretch of minutes. Vertical: goals; above, those it scores, below, those it concedes, and the grey mark is what its league's average would be.",
-    "read": "In {slot}, {team} scores {gf} goals and concedes {ga}; its league's average in that stretch, over the same matches, would be {lf} scored. In all, {tf} for and {ta} against in {n} matches."
+    "axis": "Above, the goals it scores; below, the ones it concedes. The grey mark is its league average.",
+    "read": "In {slot}, {team} has scored {gf} goals and conceded {ga}. In all, {tf} for and {ta} against over {n} matches."
   },
   "survival": {
     "title": "How long until the match opens?",
-    "axis": "Horizontal: minute of the match. Vertical: matches still 0-0 at that minute (%). The dashed line is its league's average.",
+    "axis": "The line drops when the first goal comes.",
     "read": "In half of {team}'s matches there is already a goal by minute {median}; {half} % are still 0-0 at half-time. Over {n} matches.",
     "none": "More than half of {team}'s matches never open: still 0-0 at the end. Over {n} matches."
   },
@@ -54,9 +56,9 @@
   },
   "radar": {
     "title": "What is its profile against its league?",
-    "axis": "Six aspects of the game, always in the same order. Each says where the team sits in its league (100 = the best).",
+    "axis": "Its place in its league in each aspect: 100 is the best.",
     "read": "{team}: its strongest aspect is {best} ({bestWords}) and its lowest, {worst} ({worstWords}).",
-    "how": "Attack = xG for per match · Finishing = goals minus xG · Volume = shots per match · Presence = corners for minus against · Defence = how few chances it concedes · Discipline = how well it avoids cards"
+    "how": "Attack: the chances it creates · Finishing: what it scores of what it creates · Volume: how much it shoots · Presence: corners for minus against · Defence: how few chances it concedes · Discipline: how few cards it gets"
   },
   "trends": {
     "title": "What repeats in its matches?",
@@ -126,5 +128,6 @@
     "form": "Form: {team} has played {n} matches with {won} won, {drawn} drawn and {lost} lost ({gf} goals for and {ga} against).",
     "strength": "Strength: {fig}, {words}.",
     "weakness": "Weak point: {fig}, {words}."
-  }
+  },
+  "with": "Over {n} matches."
 }

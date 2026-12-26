@@ -1,5 +1,9 @@
 {
   "items": {
+    "matchPage": {
+      "title": "La página de un partido, más corta",
+      "body": "Primero quién gana; después, una línea para las bajas, el cara a cara, el descanso y el árbitro, y el detalle a un toque. Cuando termina, una tabla con lo que pasó y lo que se esperaba."
+    },
     "keepOne": {
       "title": "Guarda una selección tuya",
       "body": "Toca una cuota y, con una sola selección en «Mi parlay», pulsa «Guardar en Mis picks». Allí la sigues hasta que termine el partido."

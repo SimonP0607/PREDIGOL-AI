@@ -1,85 +1,41 @@
 {
-  "source": "estadísticas del partido",
-  "table": {
-    "show": "Ver como tabla",
-    "datum": "Dato"
-  },
   "funnel": {
-    "title": "Embudo de tiro",
-    "subtitle": "De cada tiro, cuántos fueron a puerta y cuántos acabaron en gol.",
-    "subject": "Embudo de tiro de {home} y {away}",
+    "title": "Qué hicieron con sus tiros",
+    "subject": "Tiros, tiros a puerta y goles de {home} y {away}",
     "shots": "Tiros",
     "onTarget": "A puerta",
     "goals": "Goles",
-    "note": "El porcentaje es la parte de los tiros de cada equipo que llega a ese paso.",
-    "ownGoals": "Los goles en propia puerta no salen de un tiro del equipo: no se cuentan aquí ({count}).",
-    "goalsFromScore": "Goles tomados del marcador: los eventos del partido no permiten separar los goles en propia puerta.",
-    "method": "Tiros, tiros a puerta y goles de cada equipo en este partido. Cada paso se compara con los tiros del mismo equipo. Los goles salen de los eventos del partido; si no cuadran con el marcador, del marcador.",
+    "note": "El porcentaje es sobre los tiros de cada equipo.",
+    "ownGoals": "Sin contar los autogoles ({count}).",
+    "goalsFromScore": "Los goles son los del marcador.",
     "aria": "{team}: {shots} tiros, {onTarget} a puerta, {goals} goles"
   },
   "zones": {
-    "title": "Zona de tiro · 2 zonas",
-    "subtitle": "Tiros desde dentro y desde fuera del área.",
+    "title": "Desde dónde tiraron",
     "subject": "Tiros dentro y fuera del área de {home} y {away}",
     "inside": "dentro",
     "outside": "fuera",
-    "insideLong": "Dentro del área",
-    "outsideLong": "Fuera del área",
     "blocked": "Tiros bloqueados",
-    "xg": "xG del partido",
-    "xgPerShot": "xG por tiro",
-    "xgSource": "xG según los datos del partido.",
-    "honest": "No es un mapa de tiros: solo se sabe si cada tiro fue desde dentro o desde fuera del área.",
-    "method": "Los tiros de cada equipo dentro y fuera del área; el porcentaje es la parte de los tiros de ese equipo en cada zona. No se conoce el punto de cada tiro, así que no hay mapa: solo estas dos zonas.",
+    "xg": "Goles esperados",
+    "xgPerShot": "Goles esperados por tiro",
     "aria": "{team}: {inside} tiros dentro del área ({insidePct} %) y {outside} fuera ({outsidePct} %)"
   },
-  "footer": "Fuente: {source} · {n} partido.",
-  "balance": {
-    "title": "Balanza del partido",
-    "badge": "Dominio aproximado; no es field tilt",
-    "subject": "Reparto de posesión, tiros y córners entre {home} y {away}",
-    "possession": "Posesión",
-    "shots": "Tiros",
-    "shotsInsideBox": "Tiros en el área",
-    "corners": "Córners",
-    "note": "Reparte entre los dos equipos los totales del partido. No mide en qué zona del campo se jugó.",
-    "method": "Cada barra es la parte de cada equipo en el total del partido de esa cifra (posesión, tiros, tiros dentro del área y córners). Dice quién tuvo más de cada cosa, no dónde se jugó: por eso es un dominio aproximado y no un «field tilt», que necesitaría saber en qué zona pasó cada acción.",
-    "aria": "{label}: {home} {homeValue} y {away} {awayValue}"
-  },
-  "scoreState": {
-    "title": "Estado del marcador",
-    "subtitle": "Quién iba por delante durante los 90 minutos.",
-    "subject": "Minutos por delante de {home} y {away}",
-    "source": "eventos del partido",
-    "beyond90": "La franja cubre los 90 minutos: la prórroga y los penaltis no se dibujan.",
-    "method": "Se ordenan los goles de los eventos del partido y se cuenta, minuto a minuto, quién iba por delante, quién por detrás o si iban empatados. El tiempo añadido cuenta como el minuto 90 (45 en la primera parte). Solo se dibuja cuando los goles de los eventos suman el resultado final."
-  },
   "layers": {
-    "title": "Capas de la alineación",
-    "subtitle": "Elige qué cifra del partido lleva cada titular.",
-    "choose": "Capa de datos",
-    "team": "Equipo de la tabla",
+    "title": "Las cifras de cada titular",
+    "subtitle": "Elige la cifra que quieres ver en el campo.",
+    "choose": "Cifra",
     "rating": "Valoración",
     "minutes": "Minutos",
     "cards": "Tarjetas",
     "goalsAssists": "Goles y asistencias",
-    "nominal": "Posición nominal de formación, no posición real en el campo. Es la casilla que declara el acta; solo titulares.",
+    "nominal": "Cada titular, en su puesto de la alineación.",
     "bestNote": "Borde dorado: valoración más alta del equipo, de 1 a 10.",
     "subject": "Valoración, minutos, tarjetas y goles con asistencias de los titulares de {home} y {away}",
-    "source": "estadísticas por jugador y eventos del partido",
-    "tableTitle": "Las cuatro capas, en tabla",
-    "player": "Jugador",
-    "val": "Val.",
-    "min": "Min",
-    "cardsShort": "Tarj.",
-    "ga": "G + A",
     "yellowShort": "1 A",
     "redShort": "R",
     "yellowLong": "amarilla",
     "redLong": "roja",
-    "cardsLegend": "«A» es amarilla y «R», roja.",
-    "teamFormation": "{team} · {formation}",
-    "method": "Cada titular está en la casilla que declara el acta del partido (la formación), no donde jugó. La capa elegida pone en su marca una cifra de su partido: la valoración (de 1 a 10), los minutos, la tarjeta o los goles y asistencias. Los suplentes no tienen casilla en la formación."
+    "cardsLegend": "«A» es amarilla y «R», roja."
   },
   "coverage": {
     "facts": "Hechos del acta",
@@ -111,20 +67,7 @@
     "tableCaption": "Probabilidades de {market}, selección por selección",
     "selection": "Selección"
   },
-  "periods": {
-    "title": "Estadísticas por mitad",
-    "subtitle": "El partido, el primer tiempo y el segundo tiempo",
-    "subject": "Estadísticas de {home} y {away} por mitad",
-    "choose": "Periodo del partido",
-    "total": "Partido",
-    "h1": "1.er tiempo",
-    "h2": "2.º tiempo",
-    "source": "estadísticas por mitad",
-    "method": "Cada cifra es la registrada en ese tiempo, sin sumar ni repartir nada por nuestra cuenta. Solo se muestran las estadísticas que esta competición tiene por mitad en casi todos sus partidos (al menos el 90 %, con un mínimo de cinco). Una cifra que no está disponible se muestra como «—», nunca como cero.",
-    "note": "Cifras registradas en cada tiempo.",
-    "noMatch": "La suma de los dos tiempos no coincide con el total del partido en alguna cifra: se registran por separado y no las cuadramos.",
-    "subjectNone": "las estadísticas por mitad",
-    "subjectPending": "Estadísticas por mitad de este partido",
-    "aria": "{label}, {period}: {home} {homeValue} y {away} {awayValue}"
+  "table": {
+    "show": "Ver como tabla"
   }
 }

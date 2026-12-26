@@ -86,7 +86,6 @@ function goal(
 
 const EVENTS = [goal(1, 23, "home"), goal(2, 58, "away"), goal(3, 71, "home")];
 const TEAMS = { home: { name: "Atlético Cordillera" }, away: { name: "Real Altiplano" } };
-const SOURCE = "estadísticas del partido";
 
 describe("the funnel (pure)", () => {
   test("lámina I01: 16 · 6 · 2 against 9 · 3 · 1, goals from the events", () => {
@@ -145,15 +144,11 @@ describe("the cards", () => {
   const funnel = shotFunnel(LINES, EVENTS, { home: 2, away: 1 })!;
   const zones = shotZones(LINES)!;
 
-  test("the funnel: its steps and shares, sample and origin, E1, the ficha and the table", () => {
-    const html = renderToStaticMarkup(
-      <ShotFunnelCard funnel={funnel} teams={TEAMS} source={SOURCE} />,
-    );
-    expect(html).toContain("Embudo de tiro");
+  test("the funnel: its steps and shares, each side's figures as a sentence, and no words of the workshop", () => {
+    const html = renderToStaticMarkup(<ShotFunnelCard funnel={funnel} teams={TEAMS} />);
+    expect(html).toContain("Qué hicieron con sus tiros");
     expect(html).toContain('data-evidence="E1"');
     expect(html).toContain('data-review="completa"');
-    expect(html).toContain("1 partido; estadísticas del partido");
-    expect(html).toContain("Fuente: estadísticas del partido · 1 partido.");
     for (const s of [
       "Tiros",
       "A puerta",
@@ -166,50 +161,47 @@ describe("the cards", () => {
     ]) {
       expect(html).toContain(s);
     }
-    expect(html).toContain("Ver como tabla");
-    expect(html).toContain("<table");
-    expect(html).toContain("6 (38\u00a0%)");
+    expect(html).toContain("El porcentaje es sobre los tiros de cada equipo.");
     expect(html).toContain("Atlético Cordillera: 16 tiros, 6 a puerta, 2 goles");
+    // every figure is written beside its bar: no level of evidence, no origin and no table saying it again (UX-505)
+    expect(html).not.toMatch(/descriptivo|Embudo|Fuente|Ver como tabla|<table/);
     expect(html).not.toContain("shot-funnel-own-goals");
     expect(html).not.toContain("shot-funnel-from-score");
   });
 
-  test("the zones: «2 zonas», not a map, blocked shots and the provider's xG", () => {
+  test("the zones: from inside and from outside, blocked shots and the expected goals", () => {
     const html = renderToStaticMarkup(
-      <ShotZonesCard zones={zones} teams={TEAMS} source={SOURCE} shots={{ home: 16, away: 9 }} />,
+      <ShotZonesCard zones={zones} teams={TEAMS} shots={{ home: 16, away: 9 }} />,
     );
-    expect(html).toContain("Zona de tiro · 2 zonas");
-    expect(html).toContain("No es un mapa de tiros");
-    expect(html).toContain("xG según los datos del partido.");
+    expect(html).toContain("Desde dónde tiraron");
     expect(html).toContain("dentro · 63\u00a0%");
     expect(html).toContain("fuera · 38\u00a0%");
     expect(html).toContain("dentro · 44\u00a0%");
     expect(html).toContain("fuera · 56\u00a0%");
     expect(html).toContain("Tiros bloqueados");
+    expect(html).toContain("Goles esperados por tiro");
     expect(html).toContain("1,84");
     expect(html).toContain("0,12");
     expect(html).toContain("0,08");
     expect(html).toContain('data-evidence="E1"');
+    expect(html).not.toMatch(/2 zonas|No es un mapa|xG/);
   });
 
-  test("without xG or blocked shots the rows are not drawn, never a zero", () => {
+  test("without expected goals or blocked shots the rows are not drawn, never a zero", () => {
     const bare = shotZones([
       line("home", { shots_inside_box: 3, shots_outside_box: 2 }),
       line("away", { shots_inside_box: 1, shots_outside_box: 1 }),
     ])!;
-    const html = renderToStaticMarkup(<ShotZonesCard zones={bare} teams={TEAMS} source={SOURCE} />);
+    const html = renderToStaticMarkup(<ShotZonesCard zones={bare} teams={TEAMS} />);
     expect(html).not.toContain("shot-zones-figures");
-    expect(html).not.toContain("xG");
+    expect(html).not.toMatch(/xG|Goles esperados/);
   });
 
   test("in English", () => {
     setLocale("en");
-    const html = renderToStaticMarkup(
-      <ShotFunnelCard funnel={funnel} teams={TEAMS} source="match statistics" />,
-    );
-    expect(html).toContain("Shot funnel");
+    const html = renderToStaticMarkup(<ShotFunnelCard funnel={funnel} teams={TEAMS} />);
+    expect(html).toContain("What they made of their shots");
     expect(html).toContain("On target");
-    expect(html).toContain("Show as a table");
   });
 
   test("the review is complete (the notes use muted-foreground, AA on a card: Unavailable.test.tsx)", () => {

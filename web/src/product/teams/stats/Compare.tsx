@@ -374,9 +374,9 @@ export function ComparePage({
           ) : (
             <PlayersBody entities={q.data.data.entities} />
           )}
-          <p className="text-center text-small text-subtle-foreground">
-            {kind === "teams" ? t("stats.radarSame") : t("stats.playerNote")}
-          </p>
+          {kind === "teams" ? null : (
+            <p className="text-center text-small text-subtle-foreground">{t("stats.playerNote")}</p>
+          )}
         </>
       ) : null}
     </div>
