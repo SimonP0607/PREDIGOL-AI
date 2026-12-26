@@ -13,6 +13,7 @@
   "cancel": "Cancelar",
   "confirm": "Confirmar",
   "back": "Volver",
+  "skipToContent": "Saltar al contenido",
   "seeAll": "Ver todo",
   "more": "Más",
   "less": "Menos",
@@ -68,10 +69,10 @@
     "unknown": "Sin estado"
   },
   "freshnessLevel": {
-    "fresh": "Precio reciente",
-    "aging": "Precio de hace un rato",
-    "stale": "Precio antiguo",
-    "none": "Sin precio"
+    "fresh": "Cuota reciente",
+    "aging": "Cuota de hace un rato",
+    "stale": "Cuota antigua",
+    "none": "Sin cuota"
   },
   "source": {
     "shadowPreview": "Modo de evaluación: modelos que todavía no han superado al mercado. No es una recomendación.",
@@ -114,7 +115,7 @@
     }
   },
   "sectionCode": {
-    "not_started": "El partido aún no ha empezado: este dato no existe antes del saque.",
+    "not_started": "El partido aún no ha empezado: este dato llega después.",
     "no_detail_yet": "Cobertura limitada: el detalle de este partido no está disponible por ahora.",
     "no_events": "No hay eventos registrados.",
     "lineups_usually_60m": "Las alineaciones suelen publicarse alrededor de una hora antes del inicio.",
@@ -157,9 +158,9 @@
   },
   "whyNoStatistics": "Datos insuficientes para explicar esta selección.",
   "position": {
-    "goalkeeper": "Portero",
+    "goalkeeper": "Arquero",
     "defender": "Defensa",
-    "midfielder": "Centrocampista",
+    "midfielder": "Mediocampista",
     "attacker": "Delantero"
   },
   "breadcrumb": "Ruta de navegación"

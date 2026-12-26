@@ -785,7 +785,7 @@ function Seasons({ d }: { d: PlayerDetail }) {
   if (rows.length === 0) return <None text={t("profiles.player.none")} />;
   const cols = SEASON_COLUMNS.filter(([, field]) => rows.some((s) => s[field] !== null));
   return (
-    <div className="-mx-1 overflow-x-auto px-1">
+    <div className="relative -mx-1 overflow-x-auto px-1">
       <table
         className={cn("w-full text-sm", cols.length > 5 && "min-w-[28rem]")}
         data-testid="player-seasons"
@@ -871,7 +871,7 @@ function StatsTab({
         value={view}
         onChange={setView}
         testId="player-stats-views"
-        className="lg:hidden max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0"
+        className="relative lg:hidden max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0"
         options={views.map((v) => ({ value: v, label: t(`playerprofile.view.${v}`) }))}
       />
       <SheetStats

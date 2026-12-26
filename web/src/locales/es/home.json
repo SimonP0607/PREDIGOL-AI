@@ -25,7 +25,7 @@
       "away": "Pronóstico: gana {team}",
       "draw": "Pronóstico: empate"
     },
-    "uncalibrated": "estimación preliminar",
+    "uncalibrated": "pronóstico preliminar",
     "why": "Sugerida",
     "whyHelp": "Mientras no elijas tus ligas, te sugerimos las que más se siguen en Colombia: la Liga BetPlay, la Selección, la Libertadores, la Champions y las grandes ligas de Europa.",
     "whyLeague": "Tu liga",

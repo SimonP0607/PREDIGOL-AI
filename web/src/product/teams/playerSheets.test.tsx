@@ -388,17 +388,17 @@ describe("UX-335 · lámina J03, Partidos", () => {
     expect(html).toContain('data-testid="sheet-pick"');
     expect(html).toContain("UEFA Champions League · 2026");
     expect(html).toContain('data-testid="sheet-venue"');
-    expect(html).toContain("3 partidos · 160 minutos · 1 gol · 1 asistencia · 4 tiros, 1 a puerta");
+    expect(html).toContain("3 partidos · 160 minutos · 1 gol · 1 asistencia · 4 tiros, 1 al arco");
     expect(html).toContain("Rival 3 0 – 2 Manchester City");
-    expect(html).toContain("90′ · 1 gol · 3 tiros, 1 a puerta");
-    expect(html).toContain("24′ desde el banquillo · 1 asistencia · 1 tiro, 0 a puerta");
+    expect(html).toContain("90′ · 1 gol · 3 tiros, 1 al arco");
+    expect(html).toContain("24′ desde la banca · 1 asistencia · 1 tiro, 0 al arco");
     expect(html).toContain("Victoria");
     expect(html).toContain("Derrota");
     expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain('data-testid="sheet-detail"');
-    for (const head of ["Tiros", "A puerta", "Pases clave", "Regates", "Faltas rec.", "Tarj."])
+    for (const head of ["Tiros", "Al arco", "Pases clave", "Regates", "Faltas rec.", "Tarj."])
       expect(html).toContain(head);
-    expect(html).not.toContain("Paradas");
+    expect(html).not.toContain("Atajadas");
     expect(html).not.toContain('data-testid="sheet-more"');
   });
 
@@ -447,7 +447,7 @@ describe("UX-335 · lámina J03, Partidos", () => {
     expect(html).toContain("2 de 3");
     expect(html).toContain("7 de 15");
     expect(html).toContain("Duelos ganados");
-    expect(html).not.toContain("Fueras de juego");
+    expect(html).not.toContain("Fueras de lugar");
     expect(html).toContain('href="/matches/3"');
     expect(html).toContain("Ver el partido");
     expect(html).toContain("Titular · Cifras al terminar el partido.");
@@ -480,8 +480,8 @@ describe("UX-335 · lámina J03, Partidos", () => {
       seed(sheet(twelve)),
     );
     expect(many).toContain("Ver 2 partidos más");
-    expect(many).toContain("Paradas");
-    expect(many).toContain("Encajados");
+    expect(many).toContain("Atajadas");
+    expect(many).toContain("Recibidos");
     expect(many).not.toContain("Pases clave");
     expect((many.match(/data-testid="sheet-list"/g) ?? []).length).toBe(1);
     const none = await renderPage(
@@ -548,7 +548,7 @@ describe("UX-335 · lámina J04, Estadísticas", () => {
     expect(html).toContain("9 de 52");
     expect(html).toContain("14 de 31");
     expect(html).toContain("3 en total");
-    expect(html).not.toContain("Fueras de juego");
+    expect(html).not.toContain("Fueras de lugar");
     expect(html).toContain(
       "Por 90 minutos; debajo, el total. Tarjetas y penaltis, siempre en total.",
     );
@@ -563,8 +563,8 @@ describe("UX-335 · lámina J04, Estadísticas", () => {
     const at = (s: string) => html.indexOf(s, html.indexOf('data-testid="sheet-divisions"'));
     expect(at("Local")).toBeLessThan(at("Visitante"));
     expect(at("Visitante")).toBeLessThan(at("Titular"));
-    expect(at("Titular")).toBeLessThan(at("Desde el banquillo"));
-    expect(at("Desde el banquillo")).toBeLessThan(at("Últimos 10"));
+    expect(at("Titular")).toBeLessThan(at("Desde la banca"));
+    expect(at("Desde la banca")).toBeLessThan(at("Últimos 10"));
     expect(html).toContain("3 partidos · pocos minutos");
     expect(html).toContain('data-short="1"');
     expect(html).toContain("3,33");
@@ -660,7 +660,7 @@ describe("UX-335 · lámina J02, «Temporada» with his shots", () => {
     });
     expect(withSheet).toContain('data-testid="player-season-figures"');
     expect(withSheet).toContain("tiros");
-    expect(withSheet).toContain("a puerta");
+    expect(withSheet).toContain("al arco");
     expect(withSheet).toContain(">52<");
     expect(withSheet).toContain("grid-cols-4");
     const without = await renderPage(<PlayerPage playerId="4168" />, (c) => {
@@ -717,16 +717,16 @@ describe("UX-335 · lámina J02, «Temporada» with his shots", () => {
       "goles",
       "asistencias",
       "tiros",
-      "a puerta",
+      "al arco",
     ]);
     expect(forward).toContain('data-testid="player-form-coming"');
     expect(forward).not.toContain('data-testid="player-form-chart"');
     const keeper = await waiting("G", "6.9");
     expect(labels(keeper).slice(4)).toEqual([
-      "paradas",
-      "encajados",
-      "% de paradas",
-      "porterías a cero",
+      "atajadas",
+      "goles recibidos",
+      "% de atajadas",
+      "arcos en cero",
     ]);
     expect(keeper).not.toContain(">goles<");
     expect(labels(await waiting("F", null)).slice(-2)).toEqual(["goles", "asistencias"]);
@@ -801,9 +801,9 @@ describe("UX-335 · BE-133, every competition", () => {
     expect(withShots).toContain('data-testid="player-form-shots"');
     expect(withShots).not.toContain('data-testid="player-form-chart"');
     expect(withShots).toContain(
-      "Todas las competiciones · 160 minutos · titular en 2 de 3 · 1 gol · 4 tiros, 1 a puerta",
+      "Todas las competiciones · 160 minutos · titular en 2 de 3 · 1 gol · 4 tiros, 1 al arco",
     );
-    expect(withShots).toContain("A puerta");
+    expect(withShots).toContain("Al arco");
     const before = await renderPage(<PlayerPage playerId="4168" />, (c) => {
       seed(sheet(THREE))(c);
       c.setQueryData(["v1", "player", "4168"], { status: "ok", data: detail });
@@ -944,12 +944,12 @@ describe("UX-379 · a league whose matches come without the provider's sheets of
       { ...all, matches: [clean] },
     );
     expect(kept).toContain(">21<");
-    expect(kept).toContain("porterías a cero");
-    expect(kept).not.toContain("% de paradas");
+    expect(kept).toContain("arcos en cero");
+    expect(kept).not.toContain("% de atajadas");
     expect(kept).toContain('data-testid="player-form-keeper"');
-    expect(kept).not.toContain(">Paradas<");
+    expect(kept).not.toContain(">Atajadas<");
     const unknown = await page("G");
-    expect(unknown).not.toContain("porterías a cero");
+    expect(unknown).not.toContain("arcos en cero");
     expect(unknown).toContain('data-testid="player-form-chart"');
   });
 
@@ -959,7 +959,7 @@ describe("UX-379 · a league whose matches come without the provider's sheets of
       seed(out, all),
     );
     expect(html).toContain("70′ · 2 goles<");
-    expect(html).toContain("29′ desde el banquillo<");
+    expect(html).toContain("29′ desde la banca<");
     expect(html).toContain(">Amarillas<");
     expect(html).not.toContain("solo los minutos");
     const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
@@ -1028,7 +1028,7 @@ describe("UX-379 · a league whose matches come without the provider's sheets of
     for (const name of ["PJ", "Tit.", "Min"]) expect(heads).not.toContain(`>${name}<`);
   });
 
-  test("a match nobody wrote his minutes of: his goals, and neither «0′» nor «desde el banquillo»", async () => {
+  test("a match nobody wrote his minutes of: his goals, and neither «0′» nor «desde la banca»", async () => {
     const html = await renderPage(
       <SheetMatches playerId="4168" position="Attacker" fallback={null} initialOpen={[5]} />,
       seed(
@@ -1039,7 +1039,7 @@ describe("UX-379 · a league whose matches come without the provider's sheets of
     expect(html).toContain(">2 goles<");
     expect(html).not.toContain("0′");
     expect(html).not.toContain("null");
-    expect(html).not.toContain("desde el banquillo");
+    expect(html).not.toContain("desde la banca");
     expect(html).not.toContain("De titular");
   });
 

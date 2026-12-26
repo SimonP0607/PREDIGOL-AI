@@ -304,7 +304,7 @@ export function MarketsBlock({ data }: { data: Transparency }) {
 
 function MarketsTable({ data }: { data: Transparency }) {
   return (
-    <div className="@container -mx-1 overflow-x-auto px-1">
+    <div className="relative @container -mx-1 overflow-x-auto px-1">
       <table
         className="w-full min-w-[17rem] text-sm max-[339px]:min-w-0 max-[339px]:text-[0.8125rem] max-[319px]:[&_:is(td,th):not(:first-child)]:pl-2 max-[319px]:[&_thead_th]:tracking-normal max-[299px]:text-xs max-[299px]:[&_:is(td,th):not(:first-child)]:pl-1"
         data-testid="transparency-markets-table"

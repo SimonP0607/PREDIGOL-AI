@@ -131,7 +131,7 @@ describe("what it shows", () => {
     expect(page).toContain("Es una final.");
     expect(page).toContain("55 % gana Local 1");
     expect(page).toContain("31 % empate");
-    expect(page).toContain("Estimación preliminar");
+    expect(page).toContain("Pronóstico preliminar");
     expect(page).toContain("Tuyo");
     expect((html.match(/data-testid="day-highlight"/g) ?? []).length).toBe(2);
   });

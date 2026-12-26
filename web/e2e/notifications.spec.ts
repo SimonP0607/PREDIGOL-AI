@@ -12,6 +12,8 @@
  *   «Ahora no» keeps it away; on another device «Activar avisos» turns notices on from the card.
  * * The bell of a match that starts within 7 days: 15 minutes before, saved and kept, then removed; the star only
  *   follows.
+ * * «Avisos» (UX-517): opening it reads what is new; a result wears its mark and opens its own parlay, however far back;
+ *   a device that receives no notice is told so first, with the button that changes it.
  * * An iPhone in Safari is shown how to install PrediGol (notices reach the installed app only), never a button that
  *   cannot work; a browser that blocked notices is told how to allow them, and no offer comes to it.
  * * The owner's card in /admin/product: available, the devices and the week's notices - counts, never who.
@@ -612,6 +614,73 @@ test.describe("with PrediGol's key", () => {
     }
   });
 
+  test("«Avisos»: opening it reads what is new, a result wears its mark and opens its own parlay however far back, and a device that gets none is told so first", async ({
+    browser,
+  }) => {
+    test.setTimeout(180_000);
+    const fan = await account("inbox");
+    // thirty parlays that are over, the oldest one with a name: two pages of «Terminados»
+    const parlay = sql(`
+      WITH made AS (
+        INSERT INTO picks.user_parlays (user_id, name, created_at, combined_odds, validation, status, profit_units, settled_at)
+        SELECT ${fan.id}, CASE WHEN n = 30 THEN 'El del domingo' END, now() - n * interval '7 hours' - interval '1 day', 3.61,
+               '{}', 'LOST', -1, now() - n * interval '7 hours'
+          FROM generate_series(1, 30) n RETURNING id, name, settled_at),
+      legs AS (
+        INSERT INTO picks.user_parlay_legs (user_parlay_id, leg_no, fixture_id, market_key, selection, line, odds, snapshot, status,
+                                            settled_at)
+        SELECT m.id, f.n, f.id, '1X2', 'Home', 0, 1.9, '{}', CASE WHEN f.n = 1 THEN 'WIN' ELSE 'LOSS' END, m.settled_at
+          FROM made m, (SELECT id, row_number() OVER (ORDER BY kickoff_at DESC, id) AS n
+                          FROM core.fixtures WHERE status_group = 'finished' LIMIT 2) f)
+      SELECT id FROM made WHERE name IS NOT NULL`);
+    sql(`INSERT INTO customer.push_notices (user_id, category, dedup_key, title, body, url, created_at, not_before, expires_at,
+                                            status, dropped)
+         VALUES (${fan.id}, 'result', 'parlay_result:${parlay}', 'Perdido · Tu parlay «El del domingo»', 'Acertó 1 de 2 selecciones.',
+                 '/my-picks#parlay-${parlay}', now() - interval '3 hours', now() - interval '3 hours', now(), 'dropped', 'no_device'),
+                (${fan.id}, 'digest', 'digest:e2e', 'Hoy hay partidos de tus ligas', 'Uno–Otro, a las 18:30.', '/home',
+                 now() - interval '2 hours', now() - interval '2 hours', now(), 'dropped', 'no_device')`);
+    const { context, page } = await device(browser);
+    try {
+      await signIn(page, fan.email);
+      const bell = page.getByTestId("inbox-bell");
+      await expect(bell).toHaveAttribute("data-unread", /^[2-9]$/);
+      await bell.click();
+      await expect(page).toHaveURL(/\/inbox$/);
+      const lost = page.getByTestId("inbox-item").filter({ hasText: "El del domingo" });
+      const day = page.getByTestId("inbox-item").filter({ hasText: "tus ligas" });
+      await expect(lost).toHaveAttribute("data-outcome", "LOSS");
+      await expect(lost).toHaveAttribute("data-new", "true");
+      await expect(day).not.toHaveAttribute("data-outcome");
+      // seen: the bell goes to zero and what was new keeps its dot while the page is open
+      await expect(bell).toHaveAttribute("data-unread", "0");
+      await expect(lost).toHaveAttribute("data-new", "true");
+      expect(
+        sql(
+          `SELECT count(*) FROM customer.push_notices WHERE user_id = ${fan.id} AND read_at IS NULL AND not_before <= now()`,
+        ),
+      ).toBe("0");
+
+      // nothing rings on this device: said first, and one tap away
+      const here = page.getByTestId("inbox-device");
+      await expect(here).toHaveAttribute("data-status", "off");
+      expect(await smallTargets(page, '[data-testid="inbox"]')).toEqual([]);
+      await here.getByTestId("inbox-enable").click();
+      await expect(here).toHaveCount(0);
+
+      // its own parlay, open and in sight, though it is on the second page of what is over
+      await lost.getByRole("link").click();
+      await expect(page).toHaveURL(new RegExp(`/my-picks#parlay-${parlay}$`));
+      const row = page.locator(`#parlay-${parlay}`);
+      await expect(row).toHaveAttribute("open", "");
+      await expect(row).toBeInViewport();
+      await expect(row).toContainText("El del domingo");
+      await page.goBack();
+      await expect(lost).toHaveAttribute("data-new", "false");
+    } finally {
+      await context.close();
+    }
+  });
+
   test("an iPhone in Safari is shown how to install PrediGol; a blocked browser how to allow notices - and no offer comes to either", async ({
     browser,
   }) => {
@@ -625,12 +694,21 @@ test.describe("with PrediGol's key", () => {
       await expect(here).toHaveAttribute("data-status", "needs_install");
       await expect(here.getByTestId("install-guide")).toContainText(t.push.install.iosStep2);
       await expect(iphone.page.getByTestId("push-enable")).toHaveCount(0);
+      // «Avisos» says it too, with the steps folded
+      await iphone.page.goto("/inbox");
+      const inbox = iphone.page.getByTestId("inbox-device");
+      await expect(inbox).toHaveAttribute("data-status", "needs_install");
+      await expect(inbox.getByTestId("install-guide")).toBeHidden();
+      await inbox.locator("summary").click();
+      await expect(inbox.getByTestId("install-guide")).toBeVisible();
       const match = await laterToday(iphone.page.request);
       await iphone.page.goto(`/matches/${match.fixture}`);
       await iphone.page.getByTestId("match-bell").click();
       const sheet = iphone.page.getByTestId("match-bell-sheet");
       await expect(sheet.getByTestId("install-guide")).toBeVisible();
-      await expect(sheet.getByTestId("match-bell-save")).toBeDisabled();
+      // nothing to choose or save that would not work
+      await expect(sheet.getByTestId("match-bell-30")).toHaveCount(0);
+      await expect(sheet.getByTestId("match-bell-save")).toHaveCount(0);
     } finally {
       await iphone.context.close();
     }

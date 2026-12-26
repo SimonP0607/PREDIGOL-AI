@@ -53,7 +53,7 @@
   },
   "daily": {
     "title": "Picks of the day",
-    "subtitle": "Chosen by PrediGol for {date}: they stay after kick-off and are settled when the match ends.",
+    "subtitle": "Chosen by PrediGol for {date}: they stay after kick-off, and when the match ends you see how they did.",
     "count": "{count} of 5",
     "partial_one": "Only {count} met everything we ask today. We never pad the list.",
     "partial_other": "Only {count} met everything we ask today. We never pad the list.",
@@ -79,7 +79,7 @@
   },
   "parlay": {
     "pAllLow": "All of them right",
-    "pAllLowHelp": "Being cautious with our forecast: it is an estimate, not a promise.",
+    "pAllLowHelp": "Being cautious with our forecast: it is a calculation, not a promise.",
     "builtAt": "We built it {when}",
     "settledAt": "It ended {when}",
     "ends": "ends on {day}",
@@ -259,7 +259,7 @@
       "count": "{shown} of {total}",
       "allPicks_one": "{n} pick, in sight.",
       "allPicks_other": "All {n} picks in sight.",
-      "export": "Download CSV"
+      "export": "Download for Excel"
     },
     "picks": {
       "cancel": "Cancel",
@@ -359,7 +359,7 @@
         "small": "From {min} picks we tell you whether you take them better or worse than the fair ones. You have {n}.",
         "better": "They paid, on average, {pct} more than the fair odds at kick-off. In {positive} of every 100 yours were better.",
         "worse": "They paid, on average, {pct} less than the fair odds at kick-off. In {positive} of every 100 yours were better.",
-        "how": "The fair odds are what the bookmakers would give without their margin, at the last reading before kick-off."
+        "how": "The fair odds are what the bookmakers would give without their margin, right before kick-off."
       },
       "breakdown": "See it by market, league and odds",
       "breakdownNote": "The units and the return of a row show from {min} finished.",

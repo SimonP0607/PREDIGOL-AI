@@ -380,7 +380,7 @@ describe("a database where the families have never run", () => {
       expect(card).toContain("Aún no recuerda nada");
     }
     expect(text(block(html, "families-mode"))).toContain("Sin pasadas");
-    expect(text(block(html, "families-mode-help"))).toContain("FBI_FAMILY_DECISIONS");
+    expect(text(block(html, "families-mode-help"))).toContain("mientras no decidas encenderlo");
     for (const step of ["families", "family_outcomes", "family_postmortems", "family_memory"]) {
       expect(text(block(html, `families-step-${step}`))).toContain(
         "Sin pasadas en los últimos 7 días",
@@ -486,7 +486,7 @@ describe("a family that completed the cycle", () => {
     expect(first).toContain(norm(fmtPct(0.5)));
     expect(first).toContain(norm(fmtSignedPct(0.131)));
     expect(first).toContain("Investigación");
-    expect(first).toContain("Estimación preliminar");
+    expect(first).toContain("Pronóstico preliminar");
     expect(first).not.toContain("Familia en investigación");
     expect(first).toContain("corners_ft@v1");
     expect(first).toContain("Ganada");

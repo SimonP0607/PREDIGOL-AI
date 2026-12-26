@@ -417,8 +417,8 @@ describe("the matches, by day (UX-511)", () => {
       match(2, "2034-08-26T18:00:00Z", "Regular Season - 17"),
       match(3, "2034-08-27T15:00:00Z", "Clausura - Quadrangular - 5"),
     ]);
-    expect(out.match(/Jornada 17/g)).toHaveLength(1);
-    expect(out).toContain("Clausura · Cuadrangular · Jornada 5");
+    expect(out.match(/Fecha 17/g)).toHaveLength(1);
+    expect(out).toContain("Clausura · Cuadrangular · Fecha 5");
     expect(out.match(/data-testid="match-row"/g)).toHaveLength(3);
     expect(out).toContain('href="/matches/1"');
     // the provider's stage is the competition's own name: only the matchday (IA-510)
@@ -426,7 +426,7 @@ describe("the matches, by day (UX-511)", () => {
       [match(4, "2034-08-26T15:00:00Z", "Caf Confederation Cup - 4")],
       "CAF Confederation Cup",
     );
-    expect(caf).toContain("Jornada 4");
+    expect(caf).toContain("Fecha 4");
     expect(caf).not.toContain("Caf Confederation Cup");
   });
 
@@ -435,7 +435,7 @@ describe("the matches, by day (UX-511)", () => {
       match(1, "2034-08-26T15:00:00Z", "Regular Season - 17"),
       match(2, "2034-08-26T18:00:00Z", "Regular Season - 12"),
     ]);
-    expect(out).not.toContain("Jornada");
+    expect(out).not.toContain("Fecha");
   });
 
   test("the first days whole, never one cut in two; the rest under its button", async () => {
@@ -617,7 +617,7 @@ describe("IA-348: the cuadrangulares that come as one table", () => {
   });
 });
 
-describe("BE-121 (UX-330): «Jornada X de Y» in the table's head", () => {
+describe("BE-121 (UX-330): «Fecha X de Y» in the table's head", () => {
   const base = {
     key: "l",
     label: "Premier League",
@@ -641,11 +641,9 @@ describe("BE-121 (UX-330): «Jornada X de Y» in the table's head", () => {
     }) as never;
 
   test("the words, from the API's numbers only", () => {
-    expect(matchdayText({ current: 17, total: 38, basis: "current_round" })).toBe(
-      "Jornada 17 de 38",
-    );
+    expect(matchdayText({ current: 17, total: 38, basis: "current_round" })).toBe("Fecha 17 de 38");
     expect(matchdayText({ current: 38, total: 38, basis: "stage_finished" })).toBe(
-      "Fase terminada · 38 jornadas",
+      "Fase terminada · 38 fechas",
     );
     expect(matchdayText(null)).toBeNull();
     expect(matchdayText(undefined)).toBeNull();
@@ -660,10 +658,10 @@ describe("BE-121 (UX-330): «Jornada X de Y» in the table's head", () => {
       <ProviderTables table={tableWith({ current: 17, total: 38, basis: "current_round" })} />,
     );
     expect(out).toContain('data-testid="table-matchday"');
-    expect(out).toContain("Jornada 17 de 38");
+    expect(out).toContain("Fecha 17 de 38");
     const none = await html(<ProviderTables table={tableWith(null)} />);
     expect(none).not.toContain('data-testid="table-matchday"');
-    expect(none).not.toContain("Jornada");
+    expect(none).not.toContain("Fecha");
   });
 
   test("IA-514: a table PrediGol computes says so; any other says nothing of whose it is (UX-401)", async () => {
@@ -687,7 +685,7 @@ describe("BE-121 (UX-330): «Jornada X de Y» in the table's head", () => {
       />,
     );
     expect(out).toContain("Premier League · <span");
-    expect(out).toContain("Jornada 5 de 6");
+    expect(out).toContain("Fecha 5 de 6");
     expect(out).toContain("Grupo B");
   });
 });

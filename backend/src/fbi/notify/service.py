@@ -9,7 +9,10 @@ A message the channel did not take because it did not answer stays queued and
 is tried again on the next run, for a day; only then is it 'failed'.
 
 Messages are informational. A shadow pick is announced as research output
-with its reasons for not qualifying, never as a bet to place.
+with its reasons for not qualifying, never as a bet to place. The ones about
+the system are written for the owner (UX-518): in Spanish, in his own hour,
+with each task called as the console calls it and what he has to do, if
+anything; the machine's words go last, apart.
 """
 
 from __future__ import annotations
@@ -19,7 +22,9 @@ import os
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Any, Protocol
+from pathlib import Path
+from typing import Any, Final, Protocol, cast
+from zoneinfo import ZoneInfo
 
 import httpx
 import psycopg
@@ -142,14 +147,16 @@ SELECT id, title, body, created_at FROM audit.notifications
 recorded is changed or deleted - and the operational messages go out alone."""
 
 REPEATED_FAILURES_SQL = """
-SELECT job_type, max(started_at) AS last_at, (array_agg(last_error ORDER BY started_at DESC))[1] AS last_error
+SELECT job_type, max(started_at) AS last_at, (array_agg(last_error ORDER BY started_at DESC))[1] AS last_error,
+       bool_and(status = 'interrupted') AS cut
   FROM (SELECT job_type, status, started_at, last_error,
                row_number() OVER (PARTITION BY job_type ORDER BY started_at DESC) AS rn
           FROM raw.ingestion_runs WHERE started_at > %s - interval '2 days' AND status <> 'running') x
  WHERE rn <= 3
- GROUP BY job_type HAVING count(*) = 3 AND bool_and(status = 'failed')
+ GROUP BY job_type HAVING count(*) = 3 AND bool_and(status IN ('failed', 'interrupted'))
 """
-"""A job whose last three runs all failed: one failure is noise, three in a row is a broken job."""
+"""A job whose last three runs all failed or were cut: one is noise - a restart cuts whatever is running, and it runs again at its hour -,
+three in a row is a broken job."""
 
 
 BUDGET_SCOPES = {"production": "Claude de producción", "lab": "Claude del LAB", "exa": "Exa"}
@@ -180,6 +187,50 @@ def budget_draft(r: dict[str, Any]) -> Draft:
                  + ("Cuando se agota, lo que depende de ese sobre espera al próximo mes; producción sigue con el suyo."
                     if threshold >= 100 else "Es un aviso: no se recorta nada por él."),
                  {"threshold": threshold, "scope": scope})
+
+
+TASK_NAMES: Final[dict[str, str]] = cast("dict[str, str]", json.loads(
+    (Path(__file__).resolve().parent / "tasks_es.json").read_text(encoding="utf-8")))
+"""Each job type as the console's «Estado del sistema» calls it (web/src/locales/es/admin.json, ``jobs``; a test holds the two equal)."""
+
+
+def task_name(job_type: str) -> str:
+    """«Cuotas en vivo», never ``live_odds_capture``; a job without a name yet is said by its code in words."""
+    return TASK_NAMES.get(job_type, job_type.replace("_", " "))
+
+
+OWNER_ZONE: Final = ZoneInfo("America/Bogota")
+_MONTHS: Final = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic")
+
+
+def owner_time(at: datetime) -> str:
+    """«26 dic, 9:40 a. m.»: the hour the owner lives in. The messages gave UTC, five hours ahead of his clock. Its last point ends a
+    sentence too: none is written after it."""
+    d = at.astimezone(OWNER_ZONE)
+    return f"{d.day} {_MONTHS[d.month - 1]}, {d.hour % 12 or 12}:{d:%M}\u00a0{'a.' if d.hour < 12 else 'p.'}\u00a0m."
+
+
+def technical(error: str | None) -> str:
+    """The machine's own words, apart and last: what the owner forwards, not what he has to read."""
+    return f"\nDetalle técnico: {error[:300]}" if error else ""
+
+
+def recovered_draft(r: dict[str, Any]) -> Draft:
+    """A run that never ended, closed by the watchdog. One that a restart cut is not told one by one (37 of the owner's last 50 messages were
+    of those, and he had nothing to do about them): it goes on by itself, and if it does not, ``failing_draft`` says so. The watchdog's
+    sentence, with its process and its heartbeat, stays in the ledger and in the console."""
+    return Draft("run_recovered", f"run:{r['id']}:{r['status']}", f"Una tarea no terminó: {task_name(str(r['job_type']))}",
+                 f"Se pasó de su tiempo y se cerró. Vuelve a correr a su hora; si se repite, avísale a PM.\n{WEB_BASE}/admin/system",
+                 {"run_id": r["id"], "job_type": r["job_type"]})
+
+
+def failing_draft(r: dict[str, Any]) -> Draft:
+    """A task whose last three runs failed, or were cut every time (``REPEATED_FAILURES_SQL``)."""
+    job, name, at = str(r["job_type"]), task_name(str(r["job_type"])), owner_time(r["last_at"])
+    title, what = (f"Una tarea se corta cada vez: {name}", "Se cortó") if r["cut"] else (f"Una tarea falla: {name}", "Falló")
+    return Draft("job_failing", f"job_failing:{job}:{r['last_at']:%Y%m%d%H}", title,
+                 f"{what} las últimas 3 veces; la última, el {at} Avísale a PM.{technical(r['last_error'])}\n{WEB_BASE}/admin/system",
+                 {"job_type": job})
 
 
 def collect(conn: psycopg.Connection, *, at: datetime) -> list[Draft]:
@@ -225,27 +276,21 @@ def collect(conn: psycopg.Connection, *, at: datetime) -> list[Draft]:
         cur.execute("SELECT min(captured_at) AS first, count(*) AS n FROM market.odds_snapshots")
         first = cur.fetchone()
         if first and first["n"]:
-            drafts.append(Draft("first_capture", "first_capture", "First real odds captured",
-                                f"{first['n']} price(s) stored; the first at {first['first']:%d %b %H:%M} UTC. "
-                                f"Lineage: raw payload -> hash -> snapshot.\n{WEB_BASE}/odds", {}))
+            drafts.append(Draft("first_capture", "first_capture", "Primeras cuotas guardadas",
+                                f"Van {first['n']}; la primera, el {owner_time(first['first'])}\n{WEB_BASE}/odds", {}))
         cur.execute("SELECT id, started_at, last_error FROM raw.ingestion_runs WHERE job_type = 'odds_capture' "
                     "AND status = 'failed' AND started_at > %s - interval '2 days'", (at,))
         for r in cur.fetchall():
-            drafts.append(Draft("capture_failed", f"run:{r['id']}:failed", f"Odds capture run {r['id']} failed",
-                                f"At {r['started_at']:%d %b %H:%M} UTC: {(r['last_error'] or '')[:300]}", {}))
+            drafts.append(Draft("capture_failed", f"run:{r['id']}:failed", "No se pudieron leer las cuotas",
+                                f"El {owner_time(r['started_at'])} Se intenta otra vez en unos minutos."
+                                f"{technical(r['last_error'])}", {"run_id": r["id"]}))
         cur.execute("SELECT id, job_type, status, last_error, finished_at FROM raw.ingestion_runs "
-                    "WHERE status IN ('interrupted', 'stale') AND finished_at > %s - interval '2 days' "
+                    "WHERE status = 'stale' AND finished_at > %s - interval '2 days' "
                     "AND last_error LIKE '%%run watchdog%%'", (at,))
         for r in cur.fetchall():
-            drafts.append(Draft("run_recovered", f"run:{r['id']}:{r['status']}",
-                                f"Run {r['id']} ({r['job_type']}) closed as {r['status']} by the run watchdog",
-                                (r["last_error"] or "")[-400:], {"run_id": r["id"]}))
+            drafts.append(recovered_draft(r))
         cur.execute(REPEATED_FAILURES_SQL, (at,))
-        for r in cur.fetchall():
-            drafts.append(Draft("job_failing", f"job_failing:{r['job_type']}:{r['last_at']:%Y%m%d%H}",
-                                f"{r['job_type']}: the last 3 runs failed",
-                                f"Last at {r['last_at']:%d %b %H:%M} UTC: {(r['last_error'] or '')[:300]}",
-                                {"job_type": r["job_type"]}))
+        drafts += [failing_draft(r) for r in cur.fetchall()]
         # ai.budget_alerts_all (migration 0110) reads the old table - production's month - and the envelopes' alerts; before 0110
         # only the old table exists, and every row of it is production's month.
         cur.execute("SELECT to_regclass('ai.budget_alerts_all') IS NOT NULL AS wide, "
@@ -266,8 +311,9 @@ def collect(conn: psycopg.Connection, *, at: datetime) -> list[Draft]:
         hb = cur.fetchone()
         if hb and hb["last_beat_at"] < at - timedelta(seconds=2 * int(hb["tick_interval_s"]) + 300):
             drafts.append(Draft("worker_down", f"worker_down:{hb['last_beat_at']:%Y%m%d%H}",
-                                "Worker silent", f"No heartbeat since {hb['last_beat_at']:%d %b %H:%M} UTC: "
-                                "captures and syncs are not running.", {}))
+                                "El motor de tareas está detenido",
+                                f"Sin señal desde el {owner_time(hb['last_beat_at'])}: no se recogen datos nuevos. "
+                                f"Avísale a PM.\n{WEB_BASE}/admin/system", {}))
     return drafts
 
 

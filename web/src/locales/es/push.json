@@ -16,11 +16,11 @@
     "done": "Listo: te avisaremos en este dispositivo.",
     "denied": "Bloqueaste los avisos de PrediGol en este navegador. Si cambias de idea, permítelos en sus ajustes y actívalos en tu perfil, en «Avisos y correos».",
     "failed": "No pudimos activar los avisos. Inténtalo desde tu perfil, en «Avisos y correos».",
-    "installTitle": "En iPhone, los avisos llegan a la app instalada",
+    "installTitle": "En iPhone y iPad, los avisos llegan a PrediGol instalada",
     "understood": "Entendido"
   },
   "install": {
-    "iosWhy": "En iPhone y iPad los avisos llegan solo a PrediGol instalada en tu pantalla de inicio, no a Safari:",
+    "iosWhy": "Así la instalas, desde Safari:",
     "iosIntro": "En iPhone y iPad, PrediGol se instala desde Safari:",
     "iosStep1": "En Safari, toca Compartir (el cuadrado con la flecha hacia arriba).",
     "iosStep2": "Baja y elige «Agregar a Inicio». Si ves «Abrir como app web», déjalo activado y toca «Agregar».",
@@ -45,12 +45,16 @@
     "save": "Guardar aviso",
     "saveEnable": "Activar avisos y guardar",
     "remove": "Quitar aviso",
-    "night": "Este aviso llega aunque sea de noche: lo pediste tú.",
-    "elsewhere": "Te llegará a tus dispositivos con los avisos activados.",
+    "night": "Te llega aunque sea de noche.",
+    "elsewhere": "Te llega a tus dispositivos con avisos.",
     "needsDevice": "Para recibirlo, activa los avisos en este dispositivo.",
-    "saved": "Te avisaremos {minutes}.",
+    "saved": "Te avisamos {minutes}.",
     "removed": "Aviso quitado.",
-    "following": "Seguir a un equipo (la estrella) ordena tu Inicio; la campana te avisa de este partido."
+    "choice": {
+      "15": "15 minutos",
+      "30": "30 minutos",
+      "60": "1 hora"
+    }
   },
   "profile": {
     "thisDevice": "Este dispositivo",
@@ -107,40 +111,31 @@
   },
   "inbox": {
     "title": "Avisos",
-    "subtitle": "Lo que PrediGol te avisó en los últimos 30 días, lo recibiera tu dispositivo o no.",
+    "subtitle": "Los de los últimos 30 días.",
     "bell": "Avisos",
-    "bellUnread_one": "Avisos: {count} sin leer",
-    "bellUnread_other": "Avisos: {count} sin leer",
+    "bellUnread_one": "Avisos: {count} nuevo",
+    "bellUnread_other": "Avisos: {count} nuevos",
     "filterLabel": "Qué avisos ver",
     "filter": {
       "all": "Todos",
-      "picks": "Picks",
+      "picks": "Tus picks",
       "matches": "Partidos",
       "account": "Cuenta"
     },
-    "readAll": "Marcar leídos",
     "group": {
       "today": "Hoy",
       "yesterday": "Ayer",
       "week": "Esta semana",
       "earlier": "Antes"
     },
-    "unreadMark": "sin leer",
     "more": "Ver más avisos",
     "empty": "Todavía no tienes avisos",
     "emptyFilter": "Ningún aviso de este tipo",
-    "emptyBody": "Aquí aparecen los resultados de lo que guardas, las alineaciones de tus equipos, el resumen del día y los avisos de tu cuenta, según lo que tengas encendido.",
+    "emptyBody": "Aquí llegan el resultado de lo que guardas, las alineaciones de tus equipos y el resumen del día.",
     "closed": "Esta sección todavía no está disponible.",
-    "note": "Un aviso aparece aquí solo si su tipo está encendido en tus notificaciones.",
-    "toSettings": "Cambiar qué te avisamos",
+    "toSettings": "Elegir cuáles",
     "row": "Tus avisos",
     "rowHelp": "Todo lo que te avisamos en los últimos 30 días.",
-    "category": {
-      "result": "Resultado de lo que guardas",
-      "lineup": "Alineaciones de tus equipos",
-      "digest": "Resumen del día",
-      "reminder": "Recordatorio de partido",
-      "account": "Tu cuenta"
-    }
+    "newMark": "nuevo"
   }
 }

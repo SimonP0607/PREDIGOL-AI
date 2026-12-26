@@ -5,9 +5,9 @@
  * notices available: a tap opens a sheet with 15 minutes, 30 minutes or 1 hour before, and «Quitar aviso» once it rings.
  *
  * The reminder reaches the account's devices that receive notices; when the account has none, the sheet turns them on
- * here first (the browser's question comes from that tap) - or, on an iPhone in Safari, shows how to install PrediGol,
- * and a blocked browser says how to allow it. The reminder arrives at its minute even in the quiet hours: the reader
- * asked for it.
+ * here first (the browser's question comes from that tap). An iPhone in Safari is shown how to install PrediGol and a
+ * blocked browser how to allow it, with nothing to choose or save until then (UX-517). The reminder arrives at its minute
+ * even in the quiet hours: the reader asked for it.
  */
 import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -137,7 +137,9 @@ export function MatchBell({
     }
   }
 
-  const blocked = !receives && here !== "off";
+  // no device receives and this one cannot: what to do first, and nothing to press that would not work
+  const cannot =
+    !receives && (here === "needs_install" || here === "denied" || here === "unsupported");
   return (
     <Sheet open={open} onOpenChange={opened}>
       <SheetTrigger asChild>
@@ -179,79 +181,83 @@ export function MatchBell({
           </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
-          <fieldset aria-describedby={`${groupId}-night`}>
-            <legend className="mb-2 text-sm font-medium">{t("push.bell.choose")}</legend>
-            <div className="grid grid-cols-3 gap-2">
-              {MINUTES.map((m) => (
-                <label
-                  key={m}
-                  className={cn(
-                    "relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 text-center text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring",
-                    minutes === m
-                      ? "border-primary/60 bg-primary/12 text-primary"
-                      : "border-border-strong hover:bg-elevated",
-                  )}
-                  data-testid={`match-bell-${m}`}
-                >
-                  <input
-                    type="radio"
-                    name={groupId}
-                    value={m}
-                    checked={minutes === m}
-                    onChange={() => setMinutes(m)}
-                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                  />
-                  {t(`push.bell.minutes.${m}`)}
-                </label>
-              ))}
+          {cannot ? (
+            <div className="space-y-2" data-testid="match-bell-blocked">
+              <p className="text-sm">{t(`push.profile.status.${here}`)}</p>
+              {here === "needs_install" ? <InstallGuide platform="ios" /> : null}
             </div>
-          </fieldset>
-          {receives ? (
-            here === "on" ? null : (
-              <p className="text-caption text-muted-foreground">{t("push.bell.elsewhere")}</p>
-            )
-          ) : here === "needs_install" ? (
-            <InstallGuide platform="ios" />
-          ) : here === "denied" || here === "unsupported" ? (
-            <p className="text-sm" data-testid="match-bell-blocked">
-              {t(`push.profile.status.${here}`)}
-            </p>
           ) : (
-            <p className="text-sm">{t("push.bell.needsDevice")}</p>
+            <>
+              <fieldset aria-describedby={`${groupId}-night`}>
+                <legend className="sr-only">{t("push.bell.choose")}</legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {MINUTES.map((m) => (
+                    <label
+                      key={m}
+                      className={cn(
+                        "relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 text-center text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring",
+                        minutes === m
+                          ? "border-primary/60 bg-primary/12 text-primary"
+                          : "border-border-strong hover:bg-elevated",
+                      )}
+                      data-testid={`match-bell-${m}`}
+                    >
+                      <input
+                        type="radio"
+                        name={groupId}
+                        value={m}
+                        checked={minutes === m}
+                        onChange={() => setMinutes(m)}
+                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                      />
+                      {t(`push.bell.choice.${m}`)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {!receives ? (
+                <p className="text-sm">{t("push.bell.needsDevice")}</p>
+              ) : here === "on" ? null : (
+                <p className="text-caption text-muted-foreground">{t("push.bell.elsewhere")}</p>
+              )}
+              <p id={`${groupId}-night`} className="text-caption text-muted-foreground">
+                {t("push.bell.night")}
+              </p>
+            </>
           )}
-          <p id={`${groupId}-night`} className="text-caption text-muted-foreground">
-            {t("push.bell.night")}
-          </p>
-          <p className="text-caption text-muted-foreground">{t("push.bell.following")}</p>
           {note ? (
             <p role="alert" className="text-sm text-negative" data-testid="match-bell-note">
               {note}
             </p>
           ) : null}
         </div>
-        <div className="flex gap-2 border-t border-border px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
-          {on ? (
-            <button
-              type="button"
-              onClick={() => void silence()}
-              disabled={busy}
-              data-testid="match-bell-remove"
-              className="min-h-11 flex-1 rounded-lg border border-border-strong px-3 text-sm font-medium transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-            >
-              {t("push.bell.remove")}
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => (receives ? void ring() : enableAndRing())}
-            disabled={busy || blocked}
-            data-testid="match-bell-save"
-            className="inline-flex min-h-11 flex-[2] items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-          >
-            {busy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
-            {receives ? t("push.bell.save") : t("push.bell.saveEnable")}
-          </button>
-        </div>
+        {on || !cannot ? (
+          <div className="flex gap-2 border-t border-border px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
+            {on ? (
+              <button
+                type="button"
+                onClick={() => void silence()}
+                disabled={busy}
+                data-testid="match-bell-remove"
+                className="min-h-11 flex-1 rounded-lg border border-border-strong px-3 text-sm font-medium transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              >
+                {t("push.bell.remove")}
+              </button>
+            ) : null}
+            {cannot ? null : (
+              <button
+                type="button"
+                onClick={() => (receives ? void ring() : enableAndRing())}
+                disabled={busy || (!receives && here === null)}
+                data-testid="match-bell-save"
+                className="inline-flex min-h-11 flex-[2] items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              >
+                {busy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
+                {receives ? t("push.bell.save") : t("push.bell.saveEnable")}
+              </button>
+            )}
+          </div>
+        ) : null}
       </SheetContent>
     </Sheet>
   );

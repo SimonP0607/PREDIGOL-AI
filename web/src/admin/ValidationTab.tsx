@@ -4,6 +4,7 @@
  * quarantined matches. Read-only; the validation runs after each Elo refresh.
  */
 import { useState } from "react";
+import { spokenReason } from "@/components/system/sectionCode";
 import { useQuery } from "@tanstack/react-query";
 import { MetricCard, Panel } from "@/components/primitives/Panel";
 import {
@@ -72,7 +73,7 @@ export function ValidationTab() {
     return <ErrorState error={summary.error} onRetry={() => void summary.refetch()} />;
   const s = summary.data?.data;
   if (!s || s.fixtures === 0)
-    return <EmptyState title={summary.data?.reason ?? t("truth.validation.never")} />;
+    return <EmptyState title={spokenReason(summary.data?.reason) ?? t("truth.validation.never")} />;
   const states = s.states;
   const total = s.fixtures;
   return (
@@ -210,7 +211,7 @@ function Competitions() {
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : rows.length === 0 ? (
-        <EmptyState title={q.data?.reason ?? t("common.noData")} />
+        <EmptyState title={spokenReason(q.data?.reason) ?? t("common.noData")} />
       ) : (
         <LimitedRows rows={rows} step={30}>
           {(shown) => (
@@ -293,7 +294,7 @@ function Quarantine() {
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : rows.length === 0 ? (
-        <EmptyState title={q.data?.reason ?? t("common.noData")} />
+        <EmptyState title={spokenReason(q.data?.reason) ?? t("common.noData")} />
       ) : (
         <LimitedRows rows={rows} step={20}>
           {(shown) => (

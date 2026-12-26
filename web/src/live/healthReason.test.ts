@@ -14,14 +14,14 @@ describe("health reasons", () => {
         code: "worker_alive",
         vars: { minutes: 0 },
       }),
-    ).toBe("vivo, último latido hace 0 min");
+    ).toBe("Trabajando. Última señal hace 0 min.");
     expect(
       healthReason({
         detail: "15269/60000 requests today",
         code: "provider_ok",
         vars: { spent: 15269, budget: 60000 },
       }),
-    ).toBe("15.269 de 60.000 peticiones hoy (nuestro límite)");
+    ).toBe("15.269 de 60.000 peticiones hoy.");
   });
 
   test("a job is named by its label, not its code", () => {
@@ -32,7 +32,7 @@ describe("health reasons", () => {
         code: "worker_last_failed",
         vars: { job: "odds_capture" },
       }),
-    ).toBe("last “Odds capture” failed");
+    ).toBe("The last “Odds before the match” failed.");
   });
 
   test("no code, or a code this page does not know: the backend's own words", () => {

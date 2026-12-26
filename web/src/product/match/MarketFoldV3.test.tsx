@@ -212,7 +212,7 @@ describe("what PrediGol says under a market", () => {
     expect(marksOf(view(), [])).toBeNull();
   });
 
-  test("it is said in one line, and «Estimación preliminar» only when it applies", () => {
+  test("it is said in one line, and «Pronóstico preliminar» only when it applies", () => {
     const ok = renderToStaticMarkup(
       <MarksLine
         line={{
@@ -227,13 +227,13 @@ describe("what PrediGol says under a market", () => {
     // PrediGol's own figure is beside the price (UX-502): here, what the bookmakers give it and how often it came (UX-505)
     expect(ok).toContain("las casas le dan un 51\u00a0% · pasó en 7 de los últimos 20 partidos");
     expect(ok).not.toContain("57");
-    expect(ok).not.toContain("Estimación preliminar");
+    expect(ok).not.toContain("Pronóstico preliminar");
     const prelim = renderToStaticMarkup(
       <MarksLine
         line={{ selection: "Sí", model: 49, preliminary: true, houses: null, history: null }}
       />,
     );
-    expect(prelim).toContain("Estimación preliminar");
+    expect(prelim).toContain("Pronóstico preliminar");
     expect(prelim).not.toContain("casas");
   });
 });
@@ -292,7 +292,7 @@ describe("a market only for consulting (AP-P09)", () => {
     expect(html).toContain("1,90");
     expect(html).toContain('data-testid="market-lookup"');
     expect(html).toContain("Solo para consultar");
-    expect(html).toContain("Sin regla de liquidación");
+    expect(html).toContain("No hay con qué comprobarlo");
   });
 
   test("with no motive known it still says so, in plain words", () => {

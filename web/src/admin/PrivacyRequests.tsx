@@ -1,28 +1,20 @@
 /**
- * The readers' privacy requests (plan UX, A4): queries, claims and deletion requests, open first by their legal
- * deadline in Colombian business days, with the thread and the owner's answer - a new status, or the one extension
- * the law allows (the answer says why and until when). Each answer is audited (an admin write). A deletion request,
- * once answered, offers the deletion itself: the account's anonymisation, with its address typed again (A7).
+ * What a reader's privacy request needs besides an answer (plan UX, A4), inside its row of «Soporte» (SupportPage.tsx, the one place they
+ * are answered since UX-518): a new status, or the one extension the law allows (the answer says why and until when). Each answer is
+ * audited (an admin write). A deletion request, once answered, offers the deletion itself: the account's anonymisation, with its address
+ * typed again (A7).
  */
 import { useState, type FormEvent } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, ShieldQuestion } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
 import { v1 } from "@/lib/api/v1/client";
 import type { AdminPrivacyRequest, TicketStatus } from "@/lib/api/v1/types_customer";
 import { t } from "@/lib/i18n";
-import { formatDateTime } from "@/lib/time";
-import { cn } from "@/lib/utils";
-import { Card, ErrorState, errorMessage } from "@/product/shared/States";
-import { dayOf } from "@/product/legal/links";
+import { errorMessage } from "@/product/shared/States";
 import { AnonymiseAccount } from "./AnonymiseAccount";
-import { anonymisedSummary, isAnonymised } from "./anonymised";
+import { anonymisedSummary } from "./anonymised";
 
-function daysLeft(deadline: string): number {
-  const end = Date.parse(`${deadline.slice(0, 10)}T23:59:59-05:00`);
-  return Math.floor((end - Date.now()) / 86_400_000);
-}
-
-/** The owner's answer to a privacy request: a new status or the one extension (also used by the support inbox, A14). */
+/** The owner's answer to a privacy request: a new status or the one extension. */
 export function PrivacyAnswer({
   id,
   canExtend,
@@ -133,101 +125,5 @@ export function DeletionStep({
         onDone={(r) => onDone(anonymisedSummary(r))}
       />
     </div>
-  );
-}
-
-export function PrivacyRequestsCard() {
-  const [all, setAll] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const q = useQuery({
-    queryKey: ["admin", "privacy-requests", all ? "all" : "open"],
-    queryFn: () => v1.privacyRequests(all ? "all" : "open"),
-  });
-  return (
-    <Card className="p-4">
-      <div className="space-y-3" data-testid="admin-privacy-requests">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 font-display text-base font-semibold">
-            <ShieldQuestion aria-hidden className="h-4 w-4 text-primary" />
-            {t("legal.admin.title")}
-          </h2>
-          <button
-            type="button"
-            onClick={() => setAll((v) => !v)}
-            className="tap-y relative rounded-md border border-border-strong px-3 py-1.5 text-xs hover:bg-elevated"
-          >
-            {all ? t("legal.admin.showOpen") : t("legal.admin.showAll")}
-          </button>
-        </div>
-        <p className="text-xs text-muted-foreground">{t("legal.admin.help")}</p>
-        {notice ? (
-          <p role="status" className="text-xs text-positive" data-testid="privacy-notice">
-            {notice}
-          </p>
-        ) : null}
-        {q.isPending ? (
-          <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
-        ) : q.isError ? (
-          <ErrorState error={q.error} onRetry={() => void q.refetch()} />
-        ) : q.data.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("legal.admin.empty")}</p>
-        ) : (
-          <ul className="space-y-3">
-            {q.data.map((r) => {
-              const left = r.deadline && r.status !== "closed" ? daysLeft(r.deadline) : null;
-              return (
-                <li
-                  key={r.id}
-                  className="space-y-2 rounded-md border border-border p-3"
-                  data-testid={`privacy-request-${r.id}`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium">{t(`legal.privacy.kind.${r.kind}`)}</div>
-                      <div className="break-all text-caption text-muted-foreground">{r.email}</div>
-                    </div>
-                    <div className="text-right text-caption">
-                      <div>{t(`legal.privacy.status.${r.status}`)}</div>
-                      {r.deadline && r.status !== "closed" ? (
-                        <div
-                          className={cn(
-                            "font-semibold",
-                            left !== null && left < 0
-                              ? "text-negative"
-                              : left !== null && left <= 4
-                                ? "text-warning"
-                                : "text-foreground",
-                          )}
-                        >
-                          {r.extended_to
-                            ? t("legal.privacy.extended", { date: dayOf(r.extended_to) })
-                            : t("legal.privacy.deadline", { date: dayOf(r.deadline) })}
-                          {left !== null && left < 0 ? ` · ${t("legal.admin.overdue")}` : null}
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                  <ul className="space-y-1.5 border-l border-border pl-3">
-                    {r.messages.map((m, i) => (
-                      <li key={`${m.at}-${i}`} className="text-xs">
-                        <span className="font-semibold">{t(`legal.admin.author.${m.author}`)}</span>
-                        <span className="text-muted-foreground"> · {formatDateTime(m.at)}</span>
-                        <p className="whitespace-pre-line break-words">{m.body}</p>
-                      </li>
-                    ))}
-                  </ul>
-                  {r.status !== "closed" ? (
-                    <PrivacyAnswer id={r.id} canExtend={r.extended_to === null} />
-                  ) : null}
-                  {r.kind === "privacy_deletion" && !isAnonymised(r.email) ? (
-                    <DeletionStep request={r} onDone={setNotice} />
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-    </Card>
   );
 }

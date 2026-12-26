@@ -98,14 +98,14 @@ describe("the console's queue", () => {
   test("says whether anything leaves, and why not", () => {
     setLocale("es");
     const off = renderToStaticMarkup(<QueueState summary={summary} />);
-    expect(off).toContain("Envío apagado");
-    expect(off).toContain("Falta la clave o el remitente del correo.");
+    expect(off).toContain("Envío apagado: esperan aquí");
+    expect(off).toContain("Falta conectar el servicio de correo.");
     expect(off).toContain("0 de 90");
     const on = renderToStaticMarkup(
       <QueueState summary={{ ...summary, sending: true, provider: true }} />,
     );
     expect(on).toContain("Envío encendido");
-    expect(on).not.toContain("Falta la clave");
+    expect(on).not.toContain("Falta conectar");
   });
 
   test("every status and template has its words, and an unknown template shows its name", () => {

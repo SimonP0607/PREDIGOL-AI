@@ -74,8 +74,8 @@ const GROUPS: Record<string, string> = {
   C: "Córners",
   D: "Tarjetas",
   E: "Jugadores",
-  F: "Porteros",
-  G: "Tiros, faltas y fueras de juego",
+  F: "Arqueros",
+  G: "Tiros, faltas y fueras de lugar",
   H: "Futuros",
   Z: "Otros",
 };
@@ -251,7 +251,7 @@ const ROWS: IntelMatrixRow[] = [
   row({
     key: "players",
     group: "E",
-    label: "Goleador, tiros, tiros a puerta, asistencia y tarjeta de jugador",
+    label: "Goleador, tiros, tiros al arco, asistencia y tarjeta de jugador",
     label_en: "Player props",
     bets: [92, 93, 94],
     extracted_bets: [],
@@ -396,7 +396,7 @@ describe("the matrix of markets", () => {
       "C · Córners",
       "D · Tarjetas",
       "E · Jugadores",
-      "G · Tiros, faltas y fueras de juego",
+      "G · Tiros, faltas y fueras de lugar",
       "H · Futuros",
       "Z · Otros",
     ];
@@ -407,7 +407,7 @@ describe("the matrix of markets", () => {
       last = at;
     }
     // F (porteros) has no row in this matrix: no empty group is drawn.
-    expect(out).not.toContain("F · Porteros");
+    expect(out).not.toContain("F · Arqueros");
     // A row sits in the group it belongs to.
     const fromB = page.slice(page.indexOf('data-testid="intel-market-matrix-group-B"'));
     const inB = fromB.slice(0, fromB.indexOf('data-testid="intel-market-matrix-group-C"'));
@@ -687,13 +687,11 @@ describe("the matrix of markets", () => {
     expect(empty).toContain('data-testid="intel-market-matrix-empty"');
     expect(empty).not.toContain("<table");
     expect(empty).not.toContain("intel-market-matrix-stats");
-    expect(text(empty)).toContain(
-      "Aún no hay una matriz guardada: se genera cada semana (o con python -m scripts.markets matrix --store).",
-    );
+    expect(text(empty)).toContain("Todavía no hay una matriz: se hace cada semana.");
     setLocale("en");
     const en = render(matrix(NOTHING_STORED));
-    expect(en).toContain("No matrix has been stored yet: one is built every week");
-    expect(en).not.toContain("Aún no hay");
+    expect(en).toContain("There is no matrix yet: one is made every week");
+    expect(en).not.toContain("Todavía no hay");
   });
 
   test("a matrix that is stored shows no empty state", () => {

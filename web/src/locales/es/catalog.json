@@ -155,7 +155,7 @@
       }
     },
     "squad": {
-      "title": "Plantilla",
+      "title": "Nómina",
       "subtitle": "Jugadores con alguna participación almacenada en los últimos 400 días, ordenados por minutos"
     }
   },
@@ -193,7 +193,7 @@
         "weight": "Peso",
         "providerId": "ID externo",
         "club": "Club",
-        "clubFromSquad": "{team} (plantilla)",
+        "clubFromSquad": "{team} (nómina)",
         "clubFromApps": "{team} (último partido con el club)",
         "nationalTeam": "Selección",
         "lastAppearance": "Última aparición"
@@ -244,7 +244,7 @@
         "source": {
           "transfer": "Traspaso",
           "lineup": "Alineaciones",
-          "squad": "Plantillas"
+          "squad": "Nóminas"
         },
         "caps": {
           "title": "Con la selección",
@@ -274,7 +274,7 @@
     "international": "selecciones"
   },
   "reference": {
-    "payload": "payload {hash}",
+    "payload": "original {hash}",
     "fetched": "obtenido {at}",
     "asked": "consultado {at}",
     "open": "sin fecha de fin",
@@ -307,9 +307,9 @@
       }
     },
     "rounds": {
-      "title": "Calendario de jornadas",
-      "description": "Todas las jornadas de la temporada con sus fechas.",
-      "current": "Jornada actual: {rounds}"
+      "title": "Calendario de la temporada",
+      "description": "Todas las fechas de la temporada, con sus días.",
+      "current": "Fecha actual: {rounds}"
     },
     "providerSeasons": {
       "title": "Estadísticas de temporada (agregado)",

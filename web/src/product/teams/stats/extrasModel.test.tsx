@@ -128,7 +128,7 @@ describe("the blocks", () => {
 
   test("level C: drawn, and said to be partial", () => {
     const out = renderToStaticMarkup(<PlayerExtrasView body={forward} level="C" />);
-    expect(out).toContain("Penaltis y fueras de juego");
+    expect(out).toContain("Penaltis y fueras de lugar");
     expect(out).toContain('data-unavailable="cobertura_parcial"');
     expect(out).not.toContain("Bajo los palos");
   });

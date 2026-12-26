@@ -195,12 +195,12 @@ describe("a goalkeeper's page", () => {
       ),
     );
     expect(html).toContain(
-      "5 partidos · 360 minutos · 10 paradas · 4 encajados · 1 portería a cero",
+      "5 partidos · 360 minutos · 10 atajadas · 4 goles recibidos · 1 arco en cero",
     );
-    expect(html).toContain("90′ · 3 paradas · 1 encajado");
-    expect(html).toContain("90′ · 0 paradas · 3 encajados");
-    expect(html).toContain("60′ · 2 paradas|");
-    expect(html).toContain("30′ desde el banquillo · 1 parada · 0 encajados");
+    expect(html).toContain("90′ · 3 atajadas · 1 gol recibido");
+    expect(html).toContain("90′ · 0 atajadas · 3 goles recibidos");
+    expect(html).toContain("60′ · 2 atajadas|");
+    expect(html).toContain("30′ desde la banca · 1 atajada · 0 goles recibidos");
     expect(html).not.toContain("tiros");
   });
 
@@ -218,12 +218,12 @@ describe("a goalkeeper's page", () => {
       "Rival 1",
     ]);
     const html = words(page);
-    for (const w of ["paradas|10", "encajados|4", "% de paradas|67", "porterías a cero|1"])
+    for (const w of ["atajadas|10", "goles recibidos|4", "% de atajadas|67", "arcos en cero|1"])
       expect(html).toContain(w);
     expect(html).toContain(
-      "Todas las competiciones · 360 minutos · titular en 4 de 5 · 10 paradas · 4 encajados · 1 portería a cero",
+      "Todas las competiciones · 360 minutos · titular en 4 de 5 · 10 atajadas · 4 goles recibidos · 1 arco en cero",
     );
-    expect(html).toContain("Goles encajados");
-    expect(html).not.toContain("a puerta");
+    expect(html).toContain("Goles recibidos");
+    expect(html).not.toContain("al arco");
   });
 });

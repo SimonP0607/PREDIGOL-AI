@@ -614,12 +614,12 @@ describe("form, head to head, line-ups", () => {
 describe("labels", () => {
   test("rounds in the reader's language", () => {
     setLocale("es");
-    expect(roundLabel("Regular Season - 31")).toBe("Jornada 31");
-    expect(roundLabel("Clausura - 11")).toBe("Clausura · Jornada 11");
+    expect(roundLabel("Regular Season - 31")).toBe("Fecha 31");
+    expect(roundLabel("Clausura - 11")).toBe("Clausura · Fecha 11");
     // UX-309: the Colombian cuadrangular, seen in production as «Clausura - Quadrangular · Jornada 5»
-    expect(roundLabel("Clausura - Quadrangular - 5")).toBe("Clausura · Cuadrangular · Jornada 5");
+    expect(roundLabel("Clausura - Quadrangular - 5")).toBe("Clausura · Cuadrangular · Fecha 5");
     expect(roundLabel("Group Stage")).toBe("Fase de grupos");
-    expect(roundLabel("Group A - 2")).toBe("Grupo A · Jornada 2");
+    expect(roundLabel("Group A - 2")).toBe("Grupo A · Fecha 2");
     setLocale("en");
     expect(roundLabel("Regular Season - 9")).toBe("Matchday 9");
     expect(roundLabel("Something New")).toBe("Something New");
@@ -629,13 +629,13 @@ describe("labels", () => {
   test("the phases that were still in English, seen from August to December (UX-352)", () => {
     setLocale("es");
     const said = [
-      ["Championship Group - 10", "Grupo por el título · Jornada 10"],
-      ["Relegation Group - 9", "Grupo por la permanencia · Jornada 9"],
-      ["Promotion Group - 6", "Grupo por el ascenso · Jornada 6"],
-      ["Placement Group - 6", "Grupo intermedio · Jornada 6"],
-      ["League Phase - 6", "Fase liga · Jornada 6"],
-      ["Group North - 7", "Grupo Norte · Jornada 7"],
-      ["2nd Phase - 26", "Segunda fase · Jornada 26"],
+      ["Championship Group - 10", "Grupo por el título · Fecha 10"],
+      ["Relegation Group - 9", "Grupo por la permanencia · Fecha 9"],
+      ["Promotion Group - 6", "Grupo por el ascenso · Fecha 6"],
+      ["Placement Group - 6", "Grupo intermedio · Fecha 6"],
+      ["League Phase - 6", "Fase liga · Fecha 6"],
+      ["Group North - 7", "Grupo Norte · Fecha 7"],
+      ["2nd Phase - 26", "Segunda fase · Fecha 26"],
       ["Super Final", "Superfinal"],
       ["Club Friendly", "Amistoso de clubes"],
       ["Playoff round", "Ronda de play-offs"],
@@ -644,11 +644,11 @@ describe("labels", () => {
     for (const [round, words] of said) expect(roundLabel(round)).toBe(words);
     // a competition that repeats its own name as the stage says it once
     const repeated = "Caf Confederation Cup - 2";
-    expect(roundLabel(repeated, "CAF Confederation Cup")).toBe("Jornada 2");
+    expect(roundLabel(repeated, "CAF Confederation Cup")).toBe("Fecha 2");
     // the competition's name is already the reader's (UX-354)
-    expect(roundLabel("World Cup - 2", "Mundial")).toBe("Jornada 2");
-    expect(roundLabel("National League North - 24", "National League - North")).toBe("Jornada 24");
-    expect(roundLabel(repeated)).toBe("Caf Confederation Cup · Jornada 2");
+    expect(roundLabel("World Cup - 2", "Mundial")).toBe("Fecha 2");
+    expect(roundLabel("National League North - 24", "National League - North")).toBe("Fecha 24");
+    expect(roundLabel(repeated)).toBe("Caf Confederation Cup · Fecha 2");
   });
 
   test("cup rounds by the teams left, and the league stage of the continental cups", () => {
@@ -656,7 +656,7 @@ describe("labels", () => {
     expect(roundLabel("Round of 128")).toBe("1/64 de final");
     expect(roundLabel("Round of 64")).toBe("1/32 de final");
     expect(roundLabel("Round of 16")).toBe("Octavos de final");
-    expect(roundLabel("League Stage - 4")).toBe("Fase liga · Jornada 4");
+    expect(roundLabel("League Stage - 4")).toBe("Fase liga · Fecha 4");
     expect(roundLabel("Knockout Round Play-offs")).toBe("Play-offs de eliminatoria");
     setLocale("en");
     expect(roundLabel("Round of 128")).toBe("Round of 128");

@@ -16,7 +16,7 @@ setLocale("es");
 const share: MatchShare = {
   title: "Newcastle vs Manchester City",
   description:
-    "Premier League inglesa · Sábado 26 de diciembre · Jornada 18 · 3:00 p. m. en Colombia",
+    "Premier League inglesa · Sábado 26 de diciembre · Fecha 18 · 3:00 p. m. en Colombia",
   image: "/api/v1/share/matches/7.png?v=0a1b2c3d",
 };
 const matches = [{ loaderData: { locale: "es" } }];

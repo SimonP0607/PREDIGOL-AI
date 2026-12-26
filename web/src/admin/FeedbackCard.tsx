@@ -28,9 +28,15 @@ function Figure({ label, value, testId }: { label: string; value: string; testId
   );
 }
 
+/** The kinds of text somebody voted on: the answer lists the four of them, with zeros. */
+function votesOf(o: FeedbackOverview): FeedbackOverview["votes"] {
+  return o.votes.filter((v) => v.yes + v.no > 0);
+}
+
 export function FeedbackView({ o }: { o: FeedbackOverview }) {
   const n = o.survey.n;
   const share = csat(o);
+  const nothing = n + o.survey.skipped + votesOf(o).length + o.comments.length === 0;
   return (
     <div className="space-y-5" data-testid="feedback-overview">
       <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="feedback-state">
@@ -49,6 +55,28 @@ export function FeedbackView({ o }: { o: FeedbackOverview }) {
         </span>
       </div>
 
+      {nothing ? (
+        <p className="text-sm text-muted-foreground" data-testid="feedback-empty">
+          {t("admin.product.feedback.nothing")}
+        </p>
+      ) : (
+        <FeedbackFigures o={o} n={n} share={share} />
+      )}
+    </div>
+  );
+}
+
+function FeedbackFigures({
+  o,
+  n,
+  share,
+}: {
+  o: FeedbackOverview;
+  n: number;
+  share: number | null;
+}) {
+  return (
+    <>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Figure label={t("admin.product.feedback.n")} value={fmtInt(n)} testId="feedback-n" />
         <Figure
@@ -113,10 +141,10 @@ export function FeedbackView({ o }: { o: FeedbackOverview }) {
         <h3 id="feedback-votes" className="text-sm font-semibold">
           {t("admin.product.feedback.votes")}
         </h3>
-        {o.votes.length === 0 ? (
+        {votesOf(o).length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("admin.product.feedback.noVotes")}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm" data-testid="feedback-votes">
               <thead>
                 <tr className="text-left text-caption text-muted-foreground">
@@ -135,7 +163,7 @@ export function FeedbackView({ o }: { o: FeedbackOverview }) {
                 </tr>
               </thead>
               <tbody>
-                {o.votes.map((v) => (
+                {votesOf(o).map((v) => (
                   <tr key={v.subject} className="border-t border-border" data-subject={v.subject}>
                     <td className="py-1.5 pr-3">
                       {t(`admin.product.feedback.subject.${v.subject}`)}
@@ -143,7 +171,7 @@ export function FeedbackView({ o }: { o: FeedbackOverview }) {
                     <td className="numeric py-1.5 pr-3 text-right">{fmtInt(v.yes)}</td>
                     <td className="numeric py-1.5 pr-3 text-right">{fmtInt(v.no)}</td>
                     <td className="numeric py-1.5 text-right">
-                      {v.yes + v.no > 0 ? localPct(v.yes / (v.yes + v.no), 0) : "—"}
+                      {localPct(v.yes / (v.yes + v.no), 0)}
                     </td>
                   </tr>
                 ))}
@@ -183,7 +211,7 @@ export function FeedbackView({ o }: { o: FeedbackOverview }) {
         )}
       </section>
       <p className="text-caption text-subtle-foreground">{t("admin.product.feedback.nps")}</p>
-    </div>
+    </>
   );
 }
 

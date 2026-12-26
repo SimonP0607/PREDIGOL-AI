@@ -17,6 +17,7 @@ import { t, translateOr } from "@/lib/i18n";
 import { t as tu } from "./userText";
 import { formatDateTime, formatDateYear, formatRelative } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { versionDay } from "@/product/legal/links";
 import { Card, ErrorState, SkeletonCards, errorMessage } from "@/product/shared/States";
 import { LifecycleBadge, MembershipBadge } from "./CustomerParts";
 import { calendarDay, lifecycleReasons } from "./lifecycleFigures";
@@ -115,9 +116,12 @@ export function Consents({ card }: { card: Customer }) {
           {card.consents.map((c) => (
             <li key={c.kind} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span>{labelOf("consentKinds", c.kind)}</span>
-              <span className="numeric text-xs text-muted-foreground">
-                {c.granted ? t("admin.customers.granted") : t("admin.customers.withdrawn")} · v
-                {c.version} · {formatDateTime(c.at)}
+              <span className="numeric text-xs text-muted-foreground" title={c.version}>
+                {[
+                  c.granted ? t("admin.customers.granted") : t("admin.customers.withdrawn"),
+                  t("admin.customers.textOf", { date: versionDay(c.version) }),
+                  formatDateTime(c.at),
+                ].join(" · ")}
               </span>
             </li>
           ))}
@@ -125,7 +129,9 @@ export function Consents({ card }: { card: Customer }) {
       )}
       {card.consents_due.length > 0 ? (
         <p className="text-xs text-warning">
-          {t("admin.customers.consentsDue", { list: card.consents_due.join(", ") })}
+          {t("admin.customers.consentsDue", {
+            list: card.consents_due.map((k) => labelOf("consentKinds", k)).join(", "),
+          })}
         </p>
       ) : null}
       {proof ? (
@@ -136,7 +142,7 @@ export function Consents({ card }: { card: Customer }) {
             {errorMessage(q.error)}
           </p>
         ) : (
-          <div className="overflow-x-auto" data-testid="customer-consent-proof">
+          <div className="relative overflow-x-auto" data-testid="customer-consent-proof">
             <table className="w-full min-w-[560px] text-xs">
               <thead className="text-left text-subtle-foreground">
                 <tr>
@@ -157,7 +163,7 @@ export function Consents({ card }: { card: Customer }) {
                     <td className="numeric py-1 pr-3" title={c.sha256}>
                       {c.document} v{c.version} · {c.locale} · {c.sha256.slice(0, 8)}
                     </td>
-                    <td className="py-1 pr-3">{c.source}</td>
+                    <td className="py-1 pr-3">{labelOf("consentSources", c.source)}</td>
                     <td className="numeric py-1">{formatDateTime(c.at)}</td>
                   </tr>
                 ))}
@@ -435,17 +441,20 @@ export function Lifecycle({ card }: { card: Customer }) {
       {now ? (
         <div className="space-y-3">
           <LifecycleBadge state={now.state} reasons={now.reasons} />
-          <ol className="space-y-1 text-xs text-muted-foreground" data-testid="lifecycle-history">
-            {card.lifecycle_history.map((c) => (
-              <li key={`${c.day}-${c.state}`} className="flex flex-wrap gap-x-2">
-                <span className="numeric">{formatDateYear(calendarDay(c.day))}</span>
-                <span className="font-semibold text-foreground">
-                  {t(`admin.customers.lifecycle.state.${c.state}`)}
-                </span>
-                <span>{lifecycleReasons(c.reasons).join(" · ")}</span>
-              </li>
-            ))}
-          </ol>
+          {/* how it got there: with a single change, that is the line above */}
+          {card.lifecycle_history.length > 1 ? (
+            <ol className="space-y-1 text-xs text-muted-foreground" data-testid="lifecycle-history">
+              {card.lifecycle_history.map((c) => (
+                <li key={`${c.day}-${c.state}`} className="flex flex-wrap gap-x-2">
+                  <span className="numeric">{formatDateYear(calendarDay(c.day))}</span>
+                  <span className="font-semibold text-foreground">
+                    {t(`admin.customers.lifecycle.state.${c.state}`)}
+                  </span>
+                  <span>{lifecycleReasons(c.reasons).join(" · ")}</span>
+                </li>
+              ))}
+            </ol>
+          ) : null}
         </div>
       ) : (
         <p className="text-sm text-muted-foreground" data-testid="lifecycle-none">

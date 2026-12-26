@@ -69,7 +69,7 @@ def test_the_same_in_words_with_the_address_of_the_picture(world: dict[str, int]
     r = anybody.get(f"/api/v1/share/matches/{world['match']}")
     assert r.status_code == 200 and set(r.json()) == {"title", "description", "image"} and r.headers["x-robots-tag"] == "noindex"
     assert r.json()["title"] == "Club Uno vs Club Dos" and "Liga Compartida · " in r.json()["description"]
-    assert "Clausura · Jornada 3" in r.json()["description"] and r.json()["description"].endswith(" m. en Colombia")
+    assert "Clausura · Fecha 3" in r.json()["description"] and r.json()["description"].endswith(" m. en Colombia")
     path = r.json()["image"]
     assert path.startswith(f"/api/v1/share/matches/{world['match']}.png?v=") and anybody.get(path).status_code == 200
 

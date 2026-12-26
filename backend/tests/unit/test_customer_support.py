@@ -182,12 +182,12 @@ def test_the_receipt_and_the_answer_say_the_number_the_topic_and_the_moment_neve
                                 {"ticket": "34", "category": "access", "by": "2026-10-27T04:59:00+00:00"},
                                 {"name": "Lectora"}, zone="America/Bogota")
     assert "el acceso a tu cuenta (n.º 34)" in received.text
-    assert "26 de octubre de 2026, 23:59 (hora de Bogota)" in received.text, "the moment, in the reader's time zone"
+    assert "26 de octubre de 2026, 23:59 (hora de Bogotá)" in received.text, "the moment, in the reader's time zone"
     assert received.link is not None and received.link.endswith("/help/messages/34")
     answered = templates.render("support_ticket_answered", "en", {"ticket": "34", "category": "wrong_data"},
                                 {"name": "Reader"}, zone="UTC")
     assert "your message about wrong data (no. 34)" in answered.text
-    assert "we do not copy it into this e-mail" in answered.text
+    assert "we do not copy it here" in answered.text
     for name in ("support_ticket_received", "support_ticket_answered"):
         t = templates.TEMPLATES[name]
         assert t.category == "support" and t.stale_after is not None

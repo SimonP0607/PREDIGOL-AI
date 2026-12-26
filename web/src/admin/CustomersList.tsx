@@ -22,17 +22,17 @@ function Flags({ row }: { row: CustomerRow }) {
   return (
     <span className="flex flex-wrap gap-1.5">
       {row.open_tickets > 0 ? (
-        <span className="rounded-full border border-warning/40 px-1.5 py-0.5 text-[0.65rem] font-semibold text-warning">
+        <span className="rounded-full border border-warning/40 px-1.5 py-0.5 text-caption font-semibold text-warning">
           {t("admin.customers.ticketsFlag", { count: row.open_tickets })}
         </span>
       ) : null}
       {row.errors_24h > 0 ? (
-        <span className="rounded-full border border-negative/40 px-1.5 py-0.5 text-[0.65rem] font-semibold text-negative">
+        <span className="rounded-full border border-negative/40 px-1.5 py-0.5 text-caption font-semibold text-negative">
           {t("admin.customers.errorsFlag", { count: row.errors_24h })}
         </span>
       ) : null}
       {row.status !== "active" ? (
-        <span className="rounded-full border border-border-strong px-1.5 py-0.5 text-[0.65rem] font-semibold text-muted-foreground">
+        <span className="rounded-full border border-border-strong px-1.5 py-0.5 text-caption font-semibold text-muted-foreground">
           {t(`admin.customers.status.${row.status}`)}
         </span>
       ) : null}
@@ -98,7 +98,7 @@ export function CustomersList({ view }: { view: CustomerView }) {
                   total: data.total,
                 })}
               </div>
-              <div className="hidden overflow-x-auto xl:block">
+              <div className="relative hidden overflow-x-auto xl:block">
                 <table className="w-full text-sm" data-testid="customers-table">
                   <thead className="text-left text-caption uppercase tracking-wider text-subtle-foreground">
                     <tr className="border-b border-border">

@@ -21,7 +21,7 @@
   },
   "calibration": {
     "calibrated": "Calibrada",
-    "uncalibrated": "Estimación preliminar"
+    "uncalibrated": "Pronóstico preliminar"
   },
   "confidence": {
     "high": "Confianza alta",

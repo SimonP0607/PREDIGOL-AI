@@ -16,6 +16,7 @@ import { FailedOrSkeleton, ApiErrorNotice, SectionView } from "@/components/syst
 import { live } from "@/lib/api/v1/queries";
 import type { RatingPool } from "@/lib/api/v1/types";
 import { int } from "@/lib/format";
+import { countryLabel } from "@/product/matches/country";
 import { utcDate, utcDateTime } from "./format";
 
 export function RankingsLive() {
@@ -26,10 +27,10 @@ export function RankingsLive() {
     { value: "all", label: t("research.rankings.allCompetitions") },
     ...[...options]
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map((c) => ({
-        value: String(c.id),
-        label: `${c.name}${c.country ? ` (${c.country})` : ""}`,
-      })),
+      .map((c) => {
+        const country = countryLabel(c.country, c.country_code);
+        return { value: String(c.id), label: `${c.name}${country ? ` (${country})` : ""}` };
+      }),
   ];
   const [scope, setScope] = useState("all");
   const [pool, setPool] = useState<RatingPool>("men");

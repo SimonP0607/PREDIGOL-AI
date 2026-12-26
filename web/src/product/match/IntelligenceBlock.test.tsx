@@ -109,7 +109,7 @@ describe("PrediGol Intelligence, before kick-off", () => {
     expect(html).toContain("Ver el análisis completo");
     expect(html).not.toContain("Ver la crónica completa");
     // the round as the header reads it
-    expect(html).toContain("Partido de La Liga (Jornada 12).");
+    expect(html).toContain("Partido de La Liga (Fecha 12).");
   });
 
   test("a reader without a published pick sees no picks block, no empty notice, nothing in evaluation", () => {

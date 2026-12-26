@@ -455,7 +455,7 @@ export function SheetMatches({
               );
             })}
           </ul>
-          <div className="hidden overflow-x-auto lg:block">
+          <div className="relative hidden overflow-x-auto lg:block">
             <table className="w-full text-sm" data-testid="sheet-table">
               <thead>
                 <tr className="text-left text-label text-subtle-foreground">
@@ -627,7 +627,7 @@ function DivisionsTable({
   return (
     <Card className="space-y-3 p-4 sm:p-5" data-testid="sheet-divisions">
       <h2 className="text-subheading">{t("playerprofile.sheet.divisions")}</h2>
-      <div className="-mx-1 overflow-x-auto px-1">
+      <div className="relative -mx-1 overflow-x-auto px-1">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-label text-subtle-foreground">

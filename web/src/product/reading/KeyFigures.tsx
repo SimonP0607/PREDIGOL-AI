@@ -271,7 +271,7 @@ export function KeyFiguresView({
           >
             {t("match.keyFigures.tableTitle")}
           </h3>
-          <div className="overflow-x-auto rounded-lg border border-border/70 bg-elevated/40">
+          <div className="relative overflow-x-auto rounded-lg border border-border/70 bg-elevated/40">
             <table
               role="table"
               className="w-full text-left text-[0.8125rem] leading-snug max-[389px]:block"

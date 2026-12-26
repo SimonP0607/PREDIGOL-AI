@@ -1,5 +1,9 @@
 {
   "items": {
+    "noticesTell": {
+      "title": "Notices that say what happened",
+      "body": "Each notice says which selection won or lost and how the match ended; a parlay’s, how many you got right. Tap it and that parlay opens."
+    },
     "percentages": {
       "title": "Do our percentages hold up?",
       "body": "In “How PrediGol is doing” you see, for each percentage we gave, how many times it really happened. And while there are no picks, what was missing most each day."
@@ -134,7 +138,7 @@
     },
     "summary": {
       "title": "The match Summary, first to understand",
-      "body": "Before kick-off, a match's Summary opens with the reading and the forecast, then the published picks and the best prices. Form, table, head to head, schedule, absences and line-ups are still there, one tap further down, under «Go deeper»."
+      "body": "Before kick-off, a match's Summary opens with the chronicle and the forecast, then the published picks and the best prices. Form, table, head to head, schedule, absences and line-ups are still there, one tap further down, under «Go deeper»."
     },
     "compactWhy": {
       "title": "Each pick's why, in one line",
@@ -204,7 +208,8 @@
     "news": "Go to News",
     "transparency": "See how PrediGol is doing",
     "odds": "See the odds",
-    "parlays": "See the parlays"
+    "parlays": "See the parlays",
+    "inbox": "See your notices"
   },
   "older": "See earlier updates"
 }

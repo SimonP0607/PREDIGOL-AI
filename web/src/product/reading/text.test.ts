@@ -208,19 +208,19 @@ describe("what the sentences say", () => {
 
   test("the round of the match intro reads as the header reads it, never the provider's English", () => {
     const intro = f("match_intro", { competition: "La Liga", round: "Regular Season - 12" });
-    expect(factText(intro)).toBe("Partido de La Liga (Jornada 12).");
+    expect(factText(intro)).toBe("Partido de La Liga (Fecha 12).");
     expect(factText(intro)).not.toContain("Regular Season");
     expect(
       factText(f("match_intro", { competition: "Liga BetPlay", round: "Clausura - 11" })),
-    ).toBe("Partido de Liga BetPlay (Clausura · Jornada 11).");
+    ).toBe("Partido de Liga BetPlay (Clausura · Fecha 11).");
     expect(factText(f("match_intro", { competition: "La Liga" }))).toBe("Partido de La Liga.");
     // IA-294: the matchday as `match_day`, with its stage when there is one
     expect(factText(f("match_intro", { competition: "La Liga", match_day: 15 }))).toBe(
-      "Partido de La Liga (Jornada 15).",
+      "Partido de La Liga (Fecha 15).",
     );
     expect(
       factText(f("match_intro", { competition: "Liga BetPlay", match_day: 5, stage: "Clausura" })),
-    ).toBe("Partido de Liga BetPlay (Clausura · Jornada 5).");
+    ).toBe("Partido de Liga BetPlay (Clausura · Fecha 5).");
     setLocale("en");
     expect(factText(intro)).toBe("A La Liga match (Matchday 12).");
   });
@@ -261,7 +261,7 @@ describe("what the sentences say", () => {
 
   test("the result PrediGol expects, labelled when uncalibrated", () => {
     expect(factText(SAMPLES[2]!)).toBe(
-      "PrediGol ve como resultado más probable la victoria de Millonarios (52 %, estimación preliminar).",
+      "PrediGol ve como resultado más probable la victoria de Millonarios (52 %, pronóstico preliminar).",
     );
     setLocale("en");
     expect(factText(SAMPLES[2]!)).toBe(

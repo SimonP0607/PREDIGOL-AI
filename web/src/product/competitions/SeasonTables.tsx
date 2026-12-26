@@ -191,7 +191,7 @@ function Rows({
     </table>
   );
   return average ? (
-    <div className="-mx-1 overflow-x-auto px-1" data-testid="season-table-scroll">
+    <div className="relative -mx-1 overflow-x-auto px-1" data-testid="season-table-scroll">
       {grid}
     </div>
   ) : (
@@ -303,7 +303,7 @@ export function SeasonTablesBlock({
       </h2>
       {note}
       {views.length > 1 ? (
-        <div className="-mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
+        <div className="relative -mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
           <Segmented<string>
             full={false}
             className="min-w-max"

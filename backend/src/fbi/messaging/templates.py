@@ -27,6 +27,7 @@ from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fbi.messaging import layout
+from fbi.messaging.clock import Clock, TimeFormat, hour, zone_label
 
 Locale = Literal["es", "en"]
 Category = Literal["account", "security", "membership", "support", "privacy", "legal", "service"]
@@ -84,21 +85,21 @@ REQUESTS: dict[str, dict[Locale, str]] = {
 }
 
 DECISION_REASONS: dict[str, dict[Locale, str]] = {
-    "amount_mismatch": {"es": "el monto recibido no coincide con el de la membresía",
-                        "en": "the amount received does not match the membership's price"},
-    "not_received": {"es": "todavía no vemos el dinero en nuestra cuenta",
-                     "en": "we do not see the money in our account yet"},
+    "amount_mismatch": {"es": "el valor que recibimos no es el de la membresía",
+                        "en": "the amount we received is not the membership's"},
+    "not_received": {"es": "el dinero todavía no aparece en nuestra cuenta",
+                     "en": "the money does not show in our account yet"},
     "duplicate": {"es": "ese pago ya estaba registrado", "en": "that payment was already recorded"},
-    "unreadable": {"es": "no pudimos leer o validar los datos que enviaste",
-                   "en": "we could not read or validate the details you sent"},
-    "other": {"es": "hay un dato que no pudimos validar", "en": "there is a detail we could not validate"},
+    "unreadable": {"es": "los datos que enviaste no nos permitieron encontrarlo",
+                   "en": "the details you sent did not let us find it"},
+    "other": {"es": "hay un dato que no cuadra", "en": "there is a detail that does not add up"},
 }
 """Why a payment request was refused (UX-090: customer.payment_requests.decision_code), as the reader reads it."""
 
 NEVER_ASKS: dict[Locale, str] = {
-    "es": "PrediGol nunca te pide la clave de tu Nequi, códigos de verificación ni datos de tu cuenta bancaria. "
+    "es": "PrediGol nunca te pide la clave de tu Nequi, códigos ni datos de tu cuenta bancaria. "
           "No los compartas con nadie.",
-    "en": "PrediGol never asks for your Nequi password, verification codes or bank account details. "
+    "en": "PrediGol never asks for your Nequi password, codes or bank account details. "
           "Do not share them with anyone.",
 }
 """The line every e-mail about a payment notice carries (plan del flujo, «Antifraude»; UX-099): a message that asks for
@@ -118,22 +119,16 @@ def long_date(iso: str, locale: Locale) -> str:
     return f"{day.day} de {month} de {day.year}" if locale == "es" else f"{day.day} {month} {day.year}"
 
 
-def zone_label(zone: str, locale: Locale) -> str:
-    """The reader's time zone as a person says it: «hora de Bogota» / «Bogota time»; UTC as such."""
-    if zone == "UTC" or "/" not in zone:
-        return "hora UTC" if locale == "es" else "UTC"
-    city = zone.rsplit("/", 1)[-1].replace("_", " ")
-    return f"hora de {city}" if locale == "es" else f"{city} time"
-
-
-def moment(value: str | datetime, locale: Locale, zone: str) -> str:
-    """A moment as the reader says it, in their time zone: «25 de octubre de 2026, 13:05 (hora de Bogota)»."""
+def moment(value: str | datetime, locale: Locale, clock: Clock) -> str:
+    """A moment as the reader says it, in their time zone and with their clock: «25 de octubre de 2026, 13:05 (hora de Bogotá)»,
+    or «… 1:05 pm …» for one who chose twelve hours."""
     try:
         at = value if isinstance(value, datetime) else datetime.fromisoformat(value)
     except ValueError:
         raise TemplateError(f"not a moment: {value!r}") from None
     if at.tzinfo is None:
         raise TemplateError(f"a moment without its time zone: {value!r}")
+    zone = clock.zone
     try:
         tz = ZoneInfo(zone)
     except (ZoneInfoNotFoundError, ValueError):
@@ -141,7 +136,7 @@ def moment(value: str | datetime, locale: Locale, zone: str) -> str:
     local = at.astimezone(tz)
     month = MONTHS[locale][local.month - 1]
     day = f"{local.day} de {month} de {local.year}" if locale == "es" else f"{local.day} {month} {local.year}"
-    return f"{day}, {local:%H:%M} ({zone_label(zone, locale)})"
+    return f"{day}, {hour(local, clock.time_format)} ({zone_label(zone, locale)})"
 
 
 def day_in_zone(value: str, locale: Locale, zone: str) -> str:
@@ -176,13 +171,12 @@ def _renew_how(locale: Locale) -> str:
     reply = bool(os.environ.get("FBI_EMAIL_REPLY_TO", "").strip())
     if locale == "es":
         ways = ([f"por WhatsApp al {phone}"] if phone else []) + (["respondiendo a este correo"] if reply else [])
-        return f"Para renovar, escríbenos {' o '.join(ways)}." if ways else (
-            "Para renovar, mira cómo hacerlo en tu perfil.")
+        return f"Para renovar, escríbenos {' o '.join(ways)}." if ways else "En tu perfil ves cómo renovar."
     ways = ([f"on WhatsApp at {phone}"] if phone else []) + (["by answering this e-mail"] if reply else [])
-    return f"To renew, write to us {' or '.join(ways)}." if ways else "To renew, see how in your profile."
+    return f"To renew, write to us {' or '.join(ways)}." if ways else "Your profile shows how to renew."
 
 
-def _membership(params: Mapping[str, str], locale: Locale, zone: str) -> dict[str, str]:
+def _membership(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
     kind = MEMBERSHIP_KINDS.get(params["kind"])
     if kind is None:
         raise TemplateError(f"a membership is a trial, paid or a courtesy, not {params['kind']!r}")
@@ -191,8 +185,8 @@ def _membership(params: Mapping[str, str], locale: Locale, zone: str) -> dict[st
         grace = (datetime.fromisoformat(ends) + timedelta(days=GRACE_DAYS)).isoformat()
     except ValueError:
         raise TemplateError(f"not a moment: {ends!r}") from None
-    return {"what": kind[locale], "date": day_in_zone(ends, locale, zone),
-            "grace": day_in_zone(grace, locale, zone), "how": _renew_how(locale)}
+    return {"what": kind[locale], "date": day_in_zone(ends, locale, clock.zone),
+            "grace": day_in_zone(grace, locale, clock.zone), "how": _renew_how(locale)}
 
 
 BROWSERS: dict[str, dict[Locale, str]] = {
@@ -212,14 +206,14 @@ CHANGES: dict[str, dict[Locale, str]] = {
     "password": {"es": "Se cambió la contraseña de tu cuenta", "en": "Your account's password was changed"},
     "password_reset": {"es": "Se eligió una contraseña nueva para tu cuenta con un enlace de recuperación",
                        "en": "A new password was chosen for your account with a recovery link"},
-    "password_admin": {"es": "El administrador restableció la contraseña de tu cuenta con una temporal",
-                       "en": "The administrator reset your account's password to a temporary one"},
+    "password_admin": {"es": "PrediGol puso una contraseña temporal en tu cuenta",
+                       "en": "PrediGol set a temporary password on your account"},
     "mfa_on": {"es": "Se activó la verificación en dos pasos de tu cuenta",
                "en": "Two-step verification was turned on for your account"},
     "mfa_off": {"es": "Se desactivó la verificación en dos pasos de tu cuenta",
                 "en": "Two-step verification was turned off for your account"},
-    "mfa_reset": {"es": "El administrador quitó la verificación en dos pasos de tu cuenta",
-                  "en": "The administrator removed two-step verification from your account"},
+    "mfa_reset": {"es": "PrediGol quitó la verificación en dos pasos de tu cuenta",
+                  "en": "PrediGol removed two-step verification from your account"},
     "recovery_codes": {"es": ("Se generaron códigos de recuperación nuevos para tu cuenta (los anteriores ya no "
                               "sirven)"),
                        "en": "New recovery codes were made for your account (the previous ones no longer work)"},
@@ -244,11 +238,11 @@ def _request(params: Mapping[str, str], locale: Locale) -> str:
     return f"{kind[locale]} (n.º {ticket})" if locale == "es" else f"{kind[locale]} (no. {ticket})"
 
 
-def _request_received(params: Mapping[str, str], locale: Locale, _zone: str) -> dict[str, str]:
+def _request_received(params: Mapping[str, str], locale: Locale, _clock: Clock) -> dict[str, str]:
     return {"request": _request(params, locale), "deadline": long_date(params["deadline"], locale)}
 
 
-def _request_answered(params: Mapping[str, str], locale: Locale, _zone: str) -> dict[str, str]:
+def _request_answered(params: Mapping[str, str], locale: Locale, _clock: Clock) -> dict[str, str]:
     return {"request": _request(params, locale)}
 
 
@@ -258,7 +252,7 @@ SUPPORT_TOPICS: dict[str, dict[Locale, str]] = {
     "technical": {"es": "un error técnico", "en": "a technical error"},
     "wrong_data": {"es": "un dato incorrecto", "en": "wrong data"},
     "suggestion": {"es": "una sugerencia", "en": "a suggestion"},
-    "complaint": {"es": "una reclamación", "en": "a complaint"},
+    "complaint": {"es": "un reclamo", "en": "a complaint"},
 }
 """What a support ticket is about (plan UX, A14: fbi.customer.support.CATEGORIES), as the reader reads it."""
 
@@ -270,15 +264,15 @@ def _support(params: Mapping[str, str], locale: Locale) -> dict[str, str]:
     return {"topic": _word(SUPPORT_TOPICS, params["category"], locale, "support category"), "ticket": ticket}
 
 
-def _support_received(params: Mapping[str, str], locale: Locale, zone: str) -> dict[str, str]:
-    return {**_support(params, locale), "by": moment(params["by"], locale, zone)}
+def _support_received(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
+    return {**_support(params, locale), "by": moment(params["by"], locale, clock)}
 
 
-def _support_answered(params: Mapping[str, str], locale: Locale, _zone: str) -> dict[str, str]:
+def _support_answered(params: Mapping[str, str], locale: Locale, _clock: Clock) -> dict[str, str]:
     return _support(params, locale)
 
 
-def _legal_change(params: Mapping[str, str], locale: Locale, _zone: str) -> dict[str, str]:
+def _legal_change(params: Mapping[str, str], locale: Locale, _clock: Clock) -> dict[str, str]:
     from fbi.customer import legal
 
     document = next((d for d in legal.DOCUMENTS if d == params["document"]), None)
@@ -291,28 +285,28 @@ def _legal_change(params: Mapping[str, str], locale: Locale, _zone: str) -> dict
     return {"document": title, "changes": version.changes[locale], "document_slug": LEGAL_SLUGS[document]}
 
 
-def _ends_on(params: Mapping[str, str], locale: Locale, zone: str) -> dict[str, str]:
+def _ends_on(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
     """A membership or a trial that lasts until a day (closing plan 4.1): the day, as the reader says it."""
-    return {"date": day_in_zone(params["ends"], locale, zone)}
+    return {"date": day_in_zone(params["ends"], locale, clock.zone)}
 
 
-def _maintenance(params: Mapping[str, str], locale: Locale, zone: str) -> dict[str, str]:
+def _maintenance(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
     starts, ends = params["starts"], params["ends"]
     if datetime.fromisoformat(ends) <= datetime.fromisoformat(starts):
         raise TemplateError("a maintenance ends after it starts")
-    return {"starts": moment(starts, locale, zone), "ends": moment(ends, locale, zone)}
+    return {"starts": moment(starts, locale, clock), "ends": moment(ends, locale, clock)}
 
 
-def _resolved(params: Mapping[str, str], locale: Locale, zone: str) -> dict[str, str]:
-    return {"resolved": moment(params["resolved"], locale, zone)}
+def _resolved(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
+    return {"resolved": moment(params["resolved"], locale, clock)}
 
 
-def _critical_notice(params: Mapping[str, str], locale: Locale, _zone: str) -> dict[str, str]:
+def _critical_notice(params: Mapping[str, str], locale: Locale, _clock: Clock) -> dict[str, str]:
     """A communiqué of the owner marked critical (closing plan 4.3), in the words he wrote in the reader's language."""
     return {"title": params[f"title_{locale}"], "summary": params[f"body_{locale}"]}
 
 
-def _important_change(params: Mapping[str, str], locale: Locale, _zone: str) -> dict[str, str]:
+def _important_change(params: Mapping[str, str], locale: Locale, _clock: Clock) -> dict[str, str]:
     """An important change is told by its entry of Novedades (fbi.customer.updates): its title, in the reader's language."""
     from fbi.customer import updates
 
@@ -322,28 +316,28 @@ def _important_change(params: Mapping[str, str], locale: Locale, _zone: str) -> 
     return {"title": entry.title(locale)}
 
 
-def _grant(params: Mapping[str, str], _locale: Locale, _zone: str) -> dict[str, str]:
+def _grant(params: Mapping[str, str], _locale: Locale, _clock: Clock) -> dict[str, str]:
     """A link's e-mail: its only parameter is the number of its token's row (the link is made when it leaves)."""
     if not params["grant"].isdigit():
         raise TemplateError(f"a grant is the number of a token's row, not {params['grant']!r}")
     return {}
 
 
-def _nothing(_params: Mapping[str, str], _locale: Locale, _zone: str) -> dict[str, str]:
+def _nothing(_params: Mapping[str, str], _locale: Locale, _clock: Clock) -> dict[str, str]:
     """An e-mail that says the same to everyone: no parameter."""
     return {}
 
 
-def _new_sign_in(params: Mapping[str, str], locale: Locale, zone: str) -> dict[str, str]:
+def _new_sign_in(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
     browser = _word(BROWSERS, params["browser"], locale, "browser")
     system = _word(SYSTEMS, params["system"], locale, "system")
     device = f"{browser} en {system}" if locale == "es" else f"{browser} on {system}"
-    return {"device": device, "moment": moment(params["when"], locale, zone)}
+    return {"device": device, "moment": moment(params["when"], locale, clock)}
 
 
-def _security_change(params: Mapping[str, str], locale: Locale, zone: str) -> dict[str, str]:
+def _security_change(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
     return {"change": _word(CHANGES, params["change"], locale, "change"),
-            "moment": moment(params["when"], locale, zone)}
+            "moment": moment(params["when"], locale, clock)}
 
 
 def _count(params: Mapping[str, str], key: str) -> int:
@@ -359,7 +353,7 @@ def _and(parts: list[str], locale: Locale) -> str:
     return f"{', '.join(parts[:-1])} {'y' if locale == 'es' else 'and'} {parts[-1]}"
 
 
-def _weekly_digest(params: Mapping[str, str], locale: Locale, _zone: str) -> dict[str, str]:
+def _weekly_digest(params: Mapping[str, str], locale: Locale, _clock: Clock) -> dict[str, str]:
     """The weekly summary in words (plan UX, B8): how the reader's saved picks of the week ended - counts only: units and
     rates need the sample of Mis picks (25 settled to show, 100 to conclude, B5), which a week rarely has -, their teams'
     matches of the next seven days and the Novedades of the week, by their titles."""
@@ -424,8 +418,8 @@ class Template:
     """The address the button opens (relative to FBI_WEB_BASE_URL); None: no button."""
     es: Copy
     en: Copy
-    values: Callable[[Mapping[str, str], Locale, str], dict[str, str]]
-    """The parameters in words, in a language and the reader's time zone: every placeholder but ``ACCOUNT_FIELDS``
+    values: Callable[[Mapping[str, str], Locale, Clock], dict[str, str]]
+    """The parameters in words, in a language and with the reader's clock (their time zone, 24 or 12 hours): every placeholder but ``ACCOUNT_FIELDS``
     (and ``SEND_FIELDS``)."""
     sample: tuple[tuple[str, str], ...] = ()
     """Parameters that render (the tests and the console's preview use them)."""
@@ -451,13 +445,13 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         "privacy_request_received", "privacy", ("request", "ticket", "deadline"), "/profile#privacy",
         es=Copy("Recibimos tu solicitud sobre tus datos",
                 ("Hola, {name}.",
-                 "Recibimos tu {request}. Te respondemos a más tardar el {deadline}, como manda la ley.",
-                 "Puedes ver su estado y nuestra respuesta en tu perfil, en «Privacidad y datos»."),
+                 "Recibimos tu {request}. Te respondemos a más tardar el {deadline}, el plazo que da la ley.",
+                 "La respuesta te llega a tu perfil, en «Privacidad y datos»."),
                 "Ver mi solicitud"),
         en=Copy("We received your request about your data",
                 ("Hello, {name}.",
-                 "We received your {request}. We will answer by {deadline} at the latest, as the law requires.",
-                 "You can see its status and our answer in your profile, under “Privacy and data”."),
+                 "We received your {request}. We will answer by {deadline} at the latest, the time the law gives.",
+                 "The answer arrives in your profile, under “Privacy and data”."),
                 "See my request"),
         values=_request_received,
         sample=(("request", "privacy_query"), ("ticket", "12"), ("deadline", "2026-11-09")),
@@ -466,14 +460,13 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         "privacy_request_answered", "privacy", ("request", "ticket"), "/profile#privacy",
         es=Copy("Respondimos tu solicitud sobre tus datos",
                 ("Hola, {name}.",
-                 "Hay una respuesta nueva a tu {request}.",
-                 "Léela en tu perfil, en «Privacidad y datos». Por tu seguridad no la copiamos en este correo."),
+                 "Ya hay respuesta a tu {request}.",
+                 "Está en tu perfil, en «Privacidad y datos». Por seguridad no la copiamos aquí."),
                 "Leer la respuesta"),
         en=Copy("We answered your request about your data",
                 ("Hello, {name}.",
-                 "There is a new answer to your {request}.",
-                 "Read it in your profile, under “Privacy and data”. For your security we do not copy it into this "
-                 "e-mail."),
+                 "There is an answer to your {request}.",
+                 "It is in your profile, under “Privacy and data”. For security we do not copy it here."),
                 "Read the answer"),
         values=_request_answered,
         sample=(("request", "privacy_claim"), ("ticket", "12")),
@@ -483,12 +476,12 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         es=Copy("Recibimos tu mensaje",
                 ("Hola, {name}.",
                  "Recibimos tu mensaje sobre {topic} (n.º {ticket}). Te respondemos a más tardar el {by}.",
-                 "Cuando te respondamos te avisaremos por aquí; también lo ves en Ayuda, en «Tus mensajes»."),
+                 "La respuesta te llega a Ayuda, en «Tus mensajes», y te avisamos por aquí."),
                 "Ver mi mensaje"),
         en=Copy("We received your message",
                 ("Hello, {name}.",
                  "We received your message about {topic} (no. {ticket}). We will answer by {by} at the latest.",
-                 "We will let you know here when we answer; you can also see it in Help, under “Your messages”."),
+                 "The answer arrives in Help, under “Your messages”, and we let you know here."),
                 "See my message"),
         values=_support_received,
         sample=(("ticket", "34"), ("category", "technical"), ("by", "2026-10-27T13:04:00+00:00")),
@@ -498,13 +491,13 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         "support_ticket_answered", "support", ("ticket", "category"), "/help/messages/{ticket}",
         es=Copy("Te respondimos",
                 ("Hola, {name}.",
-                 "Hay una respuesta nueva a tu mensaje sobre {topic} (n.º {ticket}).",
-                 "Léela en PrediGol, en Ayuda. Por tu seguridad no la copiamos en este correo."),
+                 "Ya hay respuesta a tu mensaje sobre {topic} (n.º {ticket}).",
+                 "Está en Ayuda, en «Tus mensajes». Por seguridad no la copiamos aquí."),
                 "Leer la respuesta"),
         en=Copy("We answered you",
                 ("Hello, {name}.",
-                 "There is a new answer to your message about {topic} (no. {ticket}).",
-                 "Read it in PrediGol, under Help. For your security we do not copy it into this e-mail."),
+                 "There is an answer to your message about {topic} (no. {ticket}).",
+                 "It is in Help, under “Your messages”. For security we do not copy it here."),
                 "Read the answer"),
         values=_support_answered,
         sample=(("ticket", "34"), ("category", "access")),
@@ -512,15 +505,15 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
     ),
     Template(
         "legal_change", "legal", ("document", "version"), "/legal/{document_slug}",
-        es=Copy("Actualizamos un texto legal de PrediGol",
+        es=Copy("Cambiamos un texto legal de PrediGol",
                 ("Hola, {name}.",
-                 "Actualizamos «{document}». Qué cambió: {changes}",
-                 "La próxima vez que entres te pediremos aceptarlo; hasta entonces no cambia nada de tu cuenta."),
+                 "Cambiamos «{document}». Qué cambió: {changes}",
+                 "La próxima vez que entres te pedimos aceptarlo. Hasta entonces nada cambia en tu cuenta."),
                 "Leer el texto"),
-        en=Copy("We updated one of PrediGol's legal texts",
+        en=Copy("We changed one of PrediGol's legal texts",
                 ("Hello, {name}.",
-                 "We updated “{document}”. What changed: {changes}",
-                 "Next time you sign in we will ask you to accept it; until then nothing changes in your account."),
+                 "We changed “{document}”. What changed: {changes}",
+                 "Next time you sign in we ask you to accept it. Until then nothing changes in your account."),
                 "Read the text"),
         values=_legal_change,
         sample=(("document", "terms"), ("version", "2026-10-25-draft1")),
@@ -530,16 +523,16 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         "invitation", "account", ("grant",), "/activate#t={link}",
         es=Copy("Tu invitación a PrediGol",
                 ("Hola, {name}.",
-                 "Te invitamos a PrediGol: el análisis diario de los partidos de tus ligas, y picks solo cuando hay "
-                 "una ventaja medida.",
-                 "Para entrar, crea tu contraseña con el botón. El enlace sirve una sola vez y caduca el {until}.",
+                 "Te invitamos a PrediGol: el análisis de los partidos de cada día y, cuando una cuota paga más de "
+                 "lo que vale, un pick.",
+                 "Crea tu contraseña con el botón. El enlace sirve una sola vez, hasta el {until}.",
                  "Si no esperabas esta invitación, ignora este correo: la cuenta no se activa sin ti."),
                 "Activar mi cuenta"),
         en=Copy("Your invitation to PrediGol",
                 ("Hello, {name}.",
-                 "You are invited to PrediGol: a daily analysis of the matches of your leagues, and picks only when "
-                 "there is a measured edge.",
-                 "To get in, create your password with the button. The link works once and expires on {until}.",
+                 "You are invited to PrediGol: the analysis of each day's matches and, when odds pay more than they "
+                 "are worth, a pick.",
+                 "Create your password with the button. The link works once, until {until}.",
                  "If you did not expect this invitation, ignore this e-mail: the account is not activated without "
                  "you."),
                 "Activate my account"),
@@ -549,17 +542,16 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         "email_verification", "account", ("grant",), "/verify-email#t={link}",
         es=Copy("Confirma tu correo en PrediGol",
                 ("Hola, {name}.",
-                 "Creaste una cuenta en PrediGol. Para confirmar que este correo es tuyo, usa el botón e ingresa la "
-                 "contraseña que elegiste. El enlace sirve una sola vez y caduca el {until}.",
-                 "Confirmar el correo no da acceso por sí solo: después te explicamos cómo activar tu membresía.",
+                 "Creaste una cuenta en PrediGol. Confirma que este correo es tuyo con el botón y la contraseña que "
+                 "elegiste. El enlace sirve una sola vez, hasta el {until}.",
+                 "Después te contamos cómo activar tu membresía.",
                  "Si no creaste esta cuenta, ignora este correo: sin confirmar, se cierra sola en unos días."),
                 "Confirmar mi correo"),
         en=Copy("Confirm your e-mail on PrediGol",
                 ("Hello, {name}.",
-                 "You created an account on PrediGol. To confirm this e-mail is yours, use the button and enter the "
-                 "password you chose. The link works once and expires on {until}.",
-                 "Confirming the e-mail does not give access by itself: afterwards we explain how to activate your "
-                 "membership.",
+                 "You created an account on PrediGol. Confirm this e-mail is yours with the button and the password "
+                 "you chose. The link works once, until {until}.",
+                 "Afterwards we tell you how to activate your membership.",
                  "If you did not create this account, ignore this e-mail: unconfirmed, it closes by itself in a few "
                  "days."),
                 "Confirm my e-mail"),
@@ -569,14 +561,14 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         "account_exists", "account", (), "/login",
         es=Copy("Ya tienes una cuenta en PrediGol",
                 ("Hola, {name}.",
-                 "Alguien intentó crear una cuenta con este correo, pero ya existe una. Si fuiste tú, entra con tu "
-                 "contraseña; si la olvidaste, puedes elegir una nueva desde la pantalla de acceso.",
+                 "Alguien intentó crear una cuenta con este correo, y ya hay una. Si fuiste tú, entra con tu "
+                 "contraseña; si la olvidaste, elige otra en «¿Olvidaste tu contraseña?».",
                  "Si no fuiste tú, no hagas nada: tu cuenta sigue igual."),
                 "Entrar a PrediGol"),
         en=Copy("You already have a PrediGol account",
                 ("Hello, {name}.",
-                 "Someone tried to create an account with this e-mail, but one already exists. If it was you, sign in "
-                 "with your password; if you forgot it, you can choose a new one from the sign-in page.",
+                 "Someone tried to create an account with this e-mail, and there is one already. If it was you, sign "
+                 "in with your password; if you forgot it, choose another with “Forgot your password?”.",
                  "If it was not you, do nothing: your account stays as it is."),
                 "Sign in to PrediGol"),
         values=_nothing, stale_after=timedelta(days=1),
@@ -585,16 +577,16 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         "password_reset", "security", ("grant",), "/reset-password#t={link}",
         es=Copy("Elige una contraseña nueva para PrediGol",
                 ("Hola, {name}.",
-                 "Pediste elegir una contraseña nueva. Hazlo con el botón: el enlace sirve una sola vez y caduca el "
-                 "{until}.",
-                 "Al cambiarla se cierran todas tus sesiones; tu verificación en dos pasos, si la usas, sigue igual.",
+                 "Pediste cambiar tu contraseña. Hazlo con el botón: el enlace sirve una sola vez, hasta el {until}.",
+                 "Al cambiarla se cierra tu cuenta en todos tus dispositivos. Tu verificación en dos pasos, si la "
+                 "usas, sigue igual.",
                  "Si no lo pediste, ignora este correo: tu contraseña no cambia."),
                 "Elegir una contraseña nueva"),
         en=Copy("Choose a new password for PrediGol",
                 ("Hello, {name}.",
-                 "You asked to choose a new password. Do it with the button: the link works once and expires on "
-                 "{until}.",
-                 "Changing it signs you out everywhere; your two-step verification, if you use it, stays as it is.",
+                 "You asked to change your password. Do it with the button: the link works once, until {until}.",
+                 "Changing it signs you out on all your devices. Your two-step verification, if you use it, stays as "
+                 "it is.",
                  "If you did not ask for this, ignore this e-mail: your password does not change."),
                 "Choose a new password"),
         values=_grant, sample=(("grant", "1"),), grant="reset", stale_after=timedelta(hours=1),
@@ -603,34 +595,34 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         "account_unlock", "security", ("grant",), "/unlock#t={link}",
         es=Copy("Desbloquea tu cuenta de PrediGol",
                 ("Hola, {name}.",
-                 "Tu cuenta se bloqueó un tiempo tras varios intentos fallidos de entrar. Si fuiste tú, desbloquéala "
-                 "con el botón: el enlace sirve una sola vez y caduca el {until}.",
-                 "Si no fuiste tú, no hagas nada: el bloqueo te protege. Si crees que alguien conoce tu contraseña, "
-                 "cámbiala con «¿Olvidaste tu contraseña?» en la pantalla de acceso."),
+                 "Bloqueamos tu cuenta un rato por varios intentos fallidos de entrar. Si eras tú, desbloquéala con "
+                 "el botón: el enlace sirve una sola vez, hasta el {until}.",
+                 "Si no eras tú, no hagas nada: el bloqueo te protege. Si crees que alguien sabe tu contraseña, "
+                 "cámbiala con «¿Olvidaste tu contraseña?»."),
                 "Desbloquear mi cuenta"),
         en=Copy("Unlock your PrediGol account",
                 ("Hello, {name}.",
-                 "Your account was locked for a while after several failed attempts to sign in. If it was you, "
-                 "unlock it with the button: the link works once and expires on {until}.",
+                 "We locked your account for a while after several failed attempts to sign in. If it was you, unlock "
+                 "it with the button: the link works once, until {until}.",
                  "If it was not you, do nothing: the lock protects you. If you think someone knows your password, "
-                 "change it with “Forgot your password?” on the sign-in screen."),
+                 "change it with “Forgot your password?”."),
                 "Unlock my account"),
         values=_grant, sample=(("grant", "1"),), grant="unlock", stale_after=timedelta(hours=1),
     ),
     Template(
         "new_sign_in", "security", ("browser", "system", "when"), "/profile#security",
-        es=Copy("Nuevo inicio de sesión en tu cuenta de PrediGol",
+        es=Copy("Entraron a tu cuenta desde {device}",
                 ("Hola, {name}.",
                  "Alguien entró a tu cuenta desde {device} el {moment}.",
-                 "Si fuiste tú, no hagas nada. Si no, cambia tu contraseña y cierra las sesiones que no reconozcas "
-                 "desde tu perfil; si no puedes entrar, usa «¿Olvidaste tu contraseña?» en la pantalla de acceso."),
-                "Revisar mi seguridad"),
-        en=Copy("New sign-in to your PrediGol account",
+                 "Si fuiste tú, no hagas nada. Si no, cambia tu contraseña y cierra lo que no reconozcas, en tu "
+                 "perfil. Si no puedes entrar, usa «¿Olvidaste tu contraseña?»."),
+                "Revisar mi cuenta"),
+        en=Copy("Your account was opened from {device}",
                 ("Hello, {name}.",
                  "Someone signed in to your account from {device} on {moment}.",
-                 "If it was you, do nothing. If not, change your password and end the sessions you do not recognise "
-                 "from your profile; if you cannot get in, use “Forgot your password?” on the sign-in screen."),
-                "Review my security"),
+                 "If it was you, do nothing. If not, change your password and close what you do not recognise, in "
+                 "your profile. If you cannot get in, use “Forgot your password?”."),
+                "Check my account"),
         values=_new_sign_in,
         sample=(("browser", "firefox"), ("system", "android"), ("when", "2026-10-25T18:05:00+00:00")),
         stale_after=timedelta(hours=24),
@@ -640,15 +632,15 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         es=Copy("Cambio de seguridad en tu cuenta de PrediGol",
                 ("Hola, {name}.",
                  "{change} el {moment}.",
-                 "Si fuiste tú, no hagas nada. Si no reconoces este cambio, cambia tu contraseña y revisa tus "
-                 "sesiones desde tu perfil."),
-                "Revisar mi seguridad"),
+                 "Si fuiste tú, no hagas nada. Si no, cambia tu contraseña y mira dónde está abierta tu cuenta, en "
+                 "tu perfil."),
+                "Revisar mi cuenta"),
         en=Copy("A security change in your PrediGol account",
                 ("Hello, {name}.",
                  "{change} on {moment}.",
-                 "If it was you, do nothing. If you do not recognise this change, change your password and review "
-                 "your sessions from your profile."),
-                "Review my security"),
+                 "If it was you, do nothing. If not, change your password and see where your account is open, in "
+                 "your profile."),
+                "Check my account"),
         values=_security_change, sample=(("change", "password"), ("when", "2026-10-25T18:05:00+00:00")),
         stale_after=timedelta(hours=24),
     ),
@@ -657,12 +649,18 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
     Template(
         "weekly_digest", "marketing", ("won", "lost", "void", "matches", "follows", "news"), "/my-picks",
         es=Copy("Tu semana en PrediGol",
-                ("Hola, {name}.", "{picks}", "{games}", "{news}",
-                 "El detalle de tus picks, con su muestra, está en Mis picks."),
+                ("Hola, {name}.",
+                 "{picks}",
+                 "{games}",
+                 "{news}",
+                 "El detalle está en Mis picks."),
                 "Ver Mis picks"),
         en=Copy("Your week on PrediGol",
-                ("Hello, {name}.", "{picks}", "{games}", "{news}",
-                 "The detail of your picks, with their sample, is in My picks."),
+                ("Hello, {name}.",
+                 "{picks}",
+                 "{games}",
+                 "{news}",
+                 "The detail is in My picks."),
                 "See My picks"),
         values=_weekly_digest,
         sample=(("won", "2"), ("lost", "1"), ("void", "0"), ("matches", "3"), ("follows", "yes"),
@@ -676,29 +674,29 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         es=Copy("{what} termina el {date}",
                 ("Hola, {name}.",
                  "{what} termina el {date}. {how}",
-                 "Si renuevas antes, sigues sin cortes; si no, tienes 3 días de gracia con acceso completo."),
+                 "Si renuevas antes, sigues sin cortes. Si no, tienes 3 días más con todo."),
                 "Ver mi membresía"),
         en=Copy("{what} ends on {date}",
                 ("Hello, {name}.",
                  "{what} ends on {date}. {how}",
-                 "Renew before and nothing stops; if not, you have 3 days of grace with full access."),
+                 "Renew before and nothing stops. If not, you have 3 more days with everything."),
                 "See my membership"),
         values=_membership, sample=(("ends", "2026-11-07T15:00:00+00:00"), ("kind", "paid")),
         stale_param="ends",
     ),
     Template(
         "membership_grace", "membership", ("ends", "kind"), "/profile#membership",
-        es=Copy("{what} terminó: tienes 3 días de gracia",
+        es=Copy("{what} terminó: tienes 3 días más",
                 ("Hola, {name}.",
-                 "{what} terminó el {date}. Hasta el {grace} sigues con acceso completo. {how}",
-                 "Tus datos siguen aquí. Si no renuevas, después del {grace} podrás ver tu perfil, tus picks "
-                 "guardados, la ayuda y tus datos; al renovar vuelve todo."),
+                 "{what} terminó el {date}. Hasta el {grace} sigues con todo. {how}",
+                 "Después sigues viendo tu perfil, tus picks guardados y la ayuda, y lo demás vuelve en cuanto "
+                 "renuevas."),
                 "Ver mi membresía"),
-        en=Copy("{what} has ended: you have 3 days of grace",
+        en=Copy("{what} has ended: you have 3 more days",
                 ("Hello, {name}.",
-                 "{what} ended on {date}. Until {grace} you keep full access. {how}",
-                 "Your data stays here. If you do not renew, after {grace} you can see your profile, your saved "
-                 "picks, the help and your data; renewing brings everything back."),
+                 "{what} ended on {date}. Until {grace} you keep everything. {how}",
+                 "After that you still see your profile, your saved picks and the help, and the rest comes back as "
+                 "soon as you renew."),
                 "See my membership"),
         values=_membership, sample=(("ends", "2026-11-07T15:00:00+00:00"), ("kind", "trial")),
         stale_param="ends", stale_grace=timedelta(days=GRACE_DAYS),
@@ -709,21 +707,21 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         "welcome", "account", ("ends",), "/home",
         es=Copy("Te damos la bienvenida a PrediGol",
                 ("Hola, {name}.",
-                 "Tu cuenta está activa y tu prueba gratuita termina el {date}. No pedimos tarjeta ni se cobra nada: "
-                 "en tu perfil, en «Membresía», ves el precio antes de pagar.",
+                 "Tu cuenta está activa y tu prueba gratis termina el {date}. No pedimos tarjeta ni hay cobros "
+                 "automáticos.",
+                 "Para empezar, elige lo tuyo en tu perfil, en «Equipos y ligas»: sale primero en toda la página.",
                  "PrediGol es una plataforma de análisis deportivo y detección de valor: no garantiza resultados ni "
                  "beneficios, no es una casa de apuestas ni recibe dinero de apuestas, y es solo para mayores de 18 "
-                 "años.",
-                 "Para empezar, elige tus favoritos en tu perfil, en «Tu fútbol»: Inicio te mostrará primero lo tuyo."),
+                 "años."),
                 "Entrar a PrediGol"),
         en=Copy("Welcome to PrediGol",
                 ("Hello, {name}.",
-                 "Your account is active and your free trial ends on {date}. We ask for no card and charge nothing: "
-                 "in your profile, under “Membership”, you see the price before paying.",
+                 "Your account is active and your free trial ends on {date}. We ask for no card and there are no "
+                 "automatic charges.",
+                 "To start, choose what is yours in your profile, under “Teams and leagues”: it comes first on every "
+                 "page.",
                  "PrediGol is a sports-analysis and value-detection platform: it does not guarantee results or "
-                 "profits, is not a bookmaker and takes no money for bets, and is only for people aged 18 or over.",
-                 "To start, choose your favourites in your profile, under “Your football”: Home will show what is "
-                 "yours first."),
+                 "profits, is not a bookmaker and takes no money for bets, and is only for people aged 18 or over."),
                 "Go to PrediGol"),
         values=_ends_on, sample=(("ends", "2026-11-25T15:00:00+00:00"),), stale_after=timedelta(days=7),
     ),
@@ -733,16 +731,15 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         es=Copy("Tu invitación a PrediGol sigue esperándote",
                 ("Hola, {name}.",
                  "Hace unos días te invitamos a PrediGol y tu cuenta todavía no está activa. Actívala con el botón: "
-                 "es el enlace de tu invitación, sirve una sola vez y caduca el {until}.",
-                 "Es el único recordatorio que te enviamos. Si no quieres la cuenta, ignora este correo: no se "
-                 "activa sin ti."),
+                 "el enlace sirve una sola vez, hasta el {until}.",
+                 "Es el único recordatorio. Si no quieres la cuenta, ignora este correo: no se activa sin ti."),
                 "Activar mi cuenta"),
         en=Copy("Your invitation to PrediGol is still waiting for you",
                 ("Hello, {name}.",
                  "A few days ago we invited you to PrediGol and your account is not active yet. Activate it with the "
-                 "button: it is the link of your invitation, it works once and expires on {until}.",
-                 "This is the only reminder we send you. If you do not want the account, ignore this e-mail: it is "
-                 "not activated without you."),
+                 "button: the link works once, until {until}.",
+                 "This is the only reminder. If you do not want the account, ignore this e-mail: it is not activated "
+                 "without you."),
                 "Activate my account"),
         values=_grant, sample=(("grant", "1"),), grant="invite", stale_after=timedelta(days=7),
     ),
@@ -751,29 +748,28 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         "trial_started", "membership", ("ends",), "/profile#membership",
         es=Copy("Empezó tu prueba de PrediGol",
                 ("Hola, {name}.",
-                 "Tienes acceso completo a PrediGol hasta el {date}. No pedimos tarjeta ni se cobra nada.",
-                 "Si después quieres seguir, en tu perfil, en «Membresía», ves cómo y el precio antes de pagar."),
+                 "Entras a todo hasta el {date}. No pedimos tarjeta ni hay cobros automáticos.",
+                 "Si después quieres seguir, en tu perfil, en «Membresía», está cómo hacerlo y cuánto cuesta."),
                 "Ver mi membresía"),
         en=Copy("Your PrediGol trial has started",
                 ("Hello, {name}.",
-                 "You have full access to PrediGol until {date}. We ask for no card and charge nothing.",
-                 "If you want to continue afterwards, in your profile, under “Membership”, you see how and the price "
-                 "before paying."),
+                 "You get into everything until {date}. We ask for no card and there are no automatic charges.",
+                 "If you want to go on afterwards, your profile, under “Membership”, says how and what it costs."),
                 "See my membership"),
         values=_ends_on, sample=(("ends", "2026-11-25T15:00:00+00:00"),), stale_after=timedelta(days=3),
     ),
     # A payment recorded by hand, first or renewal: until when the reader's membership is active.
     Template(
         "payment_recorded", "membership", ("ends",), "/profile#membership",
-        es=Copy("Registramos tu pago",
+        es=Copy("Recibimos tu pago",
                 ("Hola, {name}.",
-                 "Registramos tu pago. Tu membresía de PrediGol está activa hasta el {date}.",
-                 "Ves el detalle en tu perfil, en «Membresía». Gracias por seguir con nosotros."),
+                 "Recibimos tu pago. Tu membresía de PrediGol va hasta el {date}.",
+                 "Lo ves en tu perfil, en «Membresía». Gracias por seguir con nosotros."),
                 "Ver mi membresía"),
-        en=Copy("We recorded your payment",
+        en=Copy("We received your payment",
                 ("Hello, {name}.",
-                 "We recorded your payment. Your PrediGol membership is active until {date}.",
-                 "You see the detail in your profile, under “Membership”. Thank you for staying with us."),
+                 "We received your payment. Your PrediGol membership runs until {date}.",
+                 "You see it in your profile, under “Membership”. Thank you for staying with us."),
                 "See my membership"),
         values=_ends_on, sample=(("ends", "2026-12-25T15:00:00+00:00"),), stale_after=timedelta(days=3),
     ),
@@ -783,21 +779,21 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         "payment_request_received", "account", ("due",), "/profile#membership",
         es=Copy("Recibimos tu aviso de pago",
                 ("Hola, {name}.",
-                 "Recibimos tu aviso de pago. Verificamos que el dinero haya llegado antes del cierre del {date} "
-                 "(un día hábil) y, en cuanto lo confirmemos, activamos tu acceso y te escribimos.",
-                 "Mientras tanto no tienes que hacer nada más ni volver a pagar. Si te equivocaste de dato, puedes "
-                 "cancelar el aviso en tu perfil, en «Membresía», y enviar otro.",
+                 "Recibimos tu aviso. Revisamos que el dinero haya llegado antes de que termine el {date} y, en "
+                 "cuanto lo confirmemos, activamos tu acceso y te escribimos.",
+                 "No tienes que hacer nada más, ni volver a pagar. Si escribiste mal un dato, cancela el aviso en tu "
+                 "perfil, en «Membresía», y envía otro.",
                  NEVER_ASKS["es"]),
-                "Ver el estado de mi pago"),
+                "Ver cómo va mi pago"),
         en=Copy("We received your payment notice",
                 ("Hello, {name}.",
-                 "We received your payment notice. We check that the money arrived before the end of {date} (one "
-                 "business day) and, as soon as we confirm it, we open your access and write to you.",
-                 "Meanwhile you do not have to do anything else or pay again. If you got a detail wrong, you can cancel "
-                 "the notice in your profile, under “Membership”, and send another.",
+                 "We received your notice. We check that the money arrived before {date} ends and, as soon as we "
+                 "confirm it, we open your access and write to you.",
+                 "You do not have to do anything else, or pay again. If you got a detail wrong, cancel the notice in "
+                 "your profile, under “Membership”, and send another.",
                  NEVER_ASKS["en"]),
-                "See the state of my payment"),
-        values=lambda params, locale, _zone: {"date": long_date(params["due"], locale)},
+                "See how my payment goes"),
+        values=lambda params, locale, _clock: {"date": long_date(params["due"], locale)},
         sample=(("due", "2026-11-11"),), stale_after=timedelta(days=3),
     ),
     Template(
@@ -805,34 +801,34 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         es=Copy("No pudimos confirmar tu pago",
                 ("Hola, {name}.",
                  "No pudimos confirmar tu pago: {reason}.",
-                 "Revisa los datos en tu perfil, en «Membresía». Si ya pagaste, puedes enviar un nuevo aviso con los "
-                 "datos correctos o escribirnos por WhatsApp o desde Ayuda.",
+                 "Si ya pagaste, envía otro aviso con los datos correctos en tu perfil, en «Membresía», o escríbenos "
+                 "desde Ayuda.",
                  NEVER_ASKS["es"]),
                 "Ver mi membresía"),
         en=Copy("We could not confirm your payment",
                 ("Hello, {name}.",
                  "We could not confirm your payment: {reason}.",
-                 "Check the details in your profile, under “Membership”. If you already paid, you can send a new "
-                 "notice with the right details or write to us on WhatsApp or from Help.",
+                 "If you already paid, send another notice with the right details in your profile, under "
+                 "“Membership”, or write to us from Help.",
                  NEVER_ASKS["en"]),
                 "See my membership"),
-        values=lambda params, locale, _zone: {"reason": _word(DECISION_REASONS, params["reason"], locale, "reason")},
+        values=lambda params, locale, _clock: {"reason": _word(DECISION_REASONS, params["reason"], locale, "reason")},
         sample=(("reason", "not_received"),), stale_after=timedelta(days=3),
     ),
     Template(
         "payment_request_annulled", "membership", (), "/profile#membership",
         es=Copy("Corregimos el registro de tu pago",
                 ("Hola, {name}.",
-                 "Corregimos el registro de tu pago: el periodo que habíamos activado se anuló porque el pago no pudo "
-                 "confirmarse del todo.",
-                 "Escríbenos por WhatsApp o desde Ayuda y lo resolvemos contigo.",
+                 "Habíamos activado tu membresía por un pago que después no pudimos confirmar del todo, y ese "
+                 "periodo se anuló.",
+                 "Escríbenos desde Ayuda y lo resolvemos contigo.",
                  NEVER_ASKS["es"]),
                 "Ver mi membresía"),
         en=Copy("We corrected the record of your payment",
                 ("Hello, {name}.",
-                 "We corrected the record of your payment: the period we had opened was annulled because the payment "
-                 "could not be fully confirmed.",
-                 "Write to us on WhatsApp or from Help and we will sort it out with you.",
+                 "We had opened your membership for a payment that we could not fully confirm afterwards, and that "
+                 "period was annulled.",
+                 "Write to us from Help and we will sort it out with you.",
                  NEVER_ASKS["en"]),
                 "See my membership"),
         values=_nothing, stale_after=timedelta(days=3),
@@ -842,14 +838,12 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         "maintenance_scheduled", "service", ("starts", "ends"), "/updates",
         es=Copy("Mantenimiento programado de PrediGol",
                 ("Hola, {name}.",
-                 "Haremos un mantenimiento programado desde el {starts} hasta el {ends}. En ese tiempo PrediGol puede "
-                 "no estar disponible o ir más lento.",
+                 "Desde el {starts} hasta el {ends}, PrediGol puede ir más lento o no abrir.",
                  "No tienes que hacer nada. Si algo cambia, lo contamos en Novedades."),
                 "Ver Novedades"),
         en=Copy("Scheduled maintenance of PrediGol",
                 ("Hello, {name}.",
-                 "We will carry out scheduled maintenance from {starts} until {ends}. During that time PrediGol may "
-                 "be unavailable or slower.",
+                 "From {starts} until {ends}, PrediGol may be slower or not open.",
                  "You do not have to do anything. If something changes, we say so in What's new."),
                 "See What's new"),
         values=_maintenance,
@@ -858,17 +852,15 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
     ),
     Template(
         "incident_resolved", "service", ("resolved",), "/help",
-        es=Copy("Resolvimos una incidencia en PrediGol",
+        es=Copy("PrediGol ya funciona bien",
                 ("Hola, {name}.",
-                 "Resolvimos una incidencia que afectaba a PrediGol. Quedó resuelta el {resolved}.",
-                 "Si algo sigue sin funcionar para ti, escríbenos desde Ayuda y cuéntanos qué ves; si la pantalla te "
-                 "mostró una referencia, inclúyela."),
+                 "Tuvimos un problema y quedó resuelto el {resolved}.",
+                 "Si algo todavía no te funciona, escríbenos desde Ayuda y cuéntanos qué ves."),
                 "Ir a Ayuda"),
-        en=Copy("We resolved an incident in PrediGol",
+        en=Copy("PrediGol works well again",
                 ("Hello, {name}.",
-                 "We resolved an incident that affected PrediGol. It was resolved on {resolved}.",
-                 "If something still does not work for you, write to us from Help and tell us what you see; if the "
-                 "screen showed you a reference, include it."),
+                 "We had a problem and it was fixed on {resolved}.",
+                 "If something still does not work for you, write to us from Help and tell us what you see."),
                 "Go to Help"),
         values=_resolved, sample=(("resolved", "2026-11-10T07:30:00+00:00"),), stale_after=timedelta(days=2),
     ),
@@ -877,13 +869,13 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
         "important_change", "service", ("update",), "/updates",
         es=Copy("Un cambio importante en PrediGol: {title}",
                 ("Hola, {name}.",
-                 "Hay un cambio importante en PrediGol: «{title}».",
-                 "Lo explicamos con detalle en Novedades."),
+                 "Hay un cambio importante: «{title}».",
+                 "Lo explicamos en Novedades."),
                 "Ver Novedades"),
         en=Copy("An important change in PrediGol: {title}",
                 ("Hello, {name}.",
-                 "There is an important change in PrediGol: “{title}”.",
-                 "We explain it in detail in What's new."),
+                 "There is an important change: “{title}”.",
+                 "We explain it in What's new."),
                 "See What's new"),
         values=_important_change, sample=(("update", "2026-11-04-explicame"),), stale_after=timedelta(days=7),
         critical=True,
@@ -936,7 +928,7 @@ def check_params(name: str, params: Mapping[str, object]) -> Template:
     clean = {k: str(v) for k, v in params.items()}
     sent = SEND_FIELDS if t.grant else frozenset()
     for locale in LOCALES:
-        missing = placeholders(t, locale) - ACCOUNT_FIELDS - sent - set(t.values(clean, locale, "UTC"))
+        missing = placeholders(t, locale) - ACCOUNT_FIELDS - sent - set(t.values(clean, locale, Clock()))
         if missing:
             raise TemplateError(f"{name}/{locale}: no value for {sorted(missing)}")
     return t
@@ -960,23 +952,23 @@ PREVIEW_UNSUBSCRIBE = "preview-unsubscribe-link-made-when-the-e-mail-leaves"
 """What the console's preview shows in place of a commercial e-mail's leaving link: the preview never makes a real one."""
 COMMERCIAL_FOOTER: dict[Locale, tuple[str, str]] = {
     "es": ("PrediGol · información y análisis de fútbol; no garantiza resultados (+18). Recibes este resumen porque lo "
-           "pediste en tu perfil.", "Darte de baja en un clic"),
+           "pediste en tu perfil.", "Dejar de recibirlo"),
     "en": ("PrediGol · football information and analysis; it guarantees no result (18+). You get this summary because "
-           "you asked for it in your profile.", "Leave it in one click"),
+           "you asked for it in your profile.", "Stop getting it"),
 }
 """The footer of commercial e-mail: why the reader gets it and the one-click way out (RFC 8058 adds the button too)."""
 FOOTER: dict[Locale, str] = {
-    "es": ("PrediGol · información y análisis de fútbol; no garantiza resultados (+18). Recibes este correo por tu "
-           "cuenta de PrediGol; puedes elegir qué avisos recibir en tu perfil."),
-    "en": ("PrediGol · football information and analysis; it guarantees no result (18+). You receive this e-mail "
-           "because of your PrediGol account; you can choose which notices you get in your profile."),
+    "es": ("PrediGol · información y análisis de fútbol; no garantiza resultados (+18). Recibes este correo "
+           "porque tienes una cuenta en PrediGol; en tu perfil eliges cuáles te llegan."),
+    "en": ("PrediGol · football information and analysis; it guarantees no result (18+). You get this e-mail "
+           "because you have a PrediGol account; your profile is where you choose which ones reach you."),
 }
 
 
 def render(name: str, locale: Locale, params: Mapping[str, str], account: Mapping[str, str], *, zone: str = "UTC",
-           link: str | None = None, until: datetime | None = None, unsubscribe: str | None = None) -> Rendered:
-    """The message as it leaves: ``params`` from the queue, ``account`` the reader's fields and ``zone`` their time
-    zone at this moment. A template with a one-use link takes ``link`` and ``until`` from fbi.auth.tokens.arm; the
+           time_format: TimeFormat = "24h", link: str | None = None, until: datetime | None = None, unsubscribe: str | None = None) -> Rendered:
+    """The message as it leaves: ``params`` from the queue, ``account`` the reader's fields, ``zone`` their time
+    zone and ``time_format`` the hours of their clock at this moment (UX-498). A template with a one-use link takes ``link`` and ``until`` from fbi.auth.tokens.arm; the
     console's preview passes no link (it shows PREVIEW_LINK, never a real one). A commercial e-mail (B8) takes the page
     to leave it in one click (``unsubscribe``, made when it leaves; the preview shows PREVIEW_UNSUBSCRIBE). A paragraph
     whose words came out empty (a summary without Novedades) is left out."""
@@ -985,12 +977,13 @@ def render(name: str, locale: Locale, params: Mapping[str, str], account: Mappin
         raise TemplateError(f"no language {locale!r}")
     if set(account) != ACCOUNT_FIELDS:
         raise TemplateError(f"account fields {sorted(account)}, expected {sorted(ACCOUNT_FIELDS)}")
-    values = {**t.values(params, locale, zone), **{k: str(v).strip() or "—" for k, v in account.items()}}
+    clock = Clock(zone, time_format)
+    values = {**t.values(params, locale, clock), **{k: str(v).strip() or "—" for k, v in account.items()}}
     if t.grant:
         if until is None:
             raise TemplateError(f"{name}: an e-mail with a one-use link needs the moment it expires")
         values["link"] = PREVIEW_LINK if link is None else link
-        values["until"] = moment(until.astimezone(UTC), locale, zone)
+        values["until"] = moment(until.astimezone(UTC), locale, clock)
     c = t.copy(locale)
 
     def fill(s: str, escape: bool) -> str:
@@ -1010,12 +1003,12 @@ def render(name: str, locale: Locale, params: Mapping[str, str], account: Mappin
         f'<p style="margin:0 0 16px;font-size:16px;line-height:24px;">{fill(p, True)}</p>' for p in kept)
     button = (
         f'<p style="margin:24px 0;"><a href="{html.escape(link)}" style="display:inline-block;min-height:44px;'
-        f'line-height:44px;padding:0 20px;border-radius:8px;background:#0f7a4a;color:#ffffff;font-size:16px;'
+        f'box-sizing:border-box;line-height:20px;padding:12px 20px;border-radius:8px;background:#0f7a4a;color:#ffffff;font-size:16px;'
         f'font-weight:600;text-decoration:none;">{fill(c.button, True)}</a></p>'
     ) if link and c.button else ""
     subject = fill(c.subject, False)
     footer_html = (
-        f'{html.escape(COMMERCIAL_FOOTER[locale][0])} <a href="{html.escape(leave or "")}" style="color:#555555;">'
+        f'{html.escape(COMMERCIAL_FOOTER[locale][0])} <a href="{html.escape(leave or "")}" class="soft" style="color:#555555;">'
         f'{html.escape(COMMERCIAL_FOOTER[locale][1])}</a>' if commercial else html.escape(FOOTER[locale]))
     if layout.switch_on():
         # AP-M01 (FBI_EMAIL_V2): the same words in the brand's layout; the plain layout below is what the switch's absence keeps

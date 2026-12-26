@@ -635,7 +635,7 @@
     "PRICE_PENDING": "No odds yet: they come out from 3 days before the match.",
     "PRICE_UNAVAILABLE": "No bookmaker prices this market for now.",
     "NOT_COVERED": "There are no odds available for this competition.",
-    "model": "The model's estimate, not yet proven against the market: {selection} {probability} · PrediGol's odds {fair}.",
+    "model": "PrediGol's forecast, not yet checked against the bookmakers: {selection} {probability} · PrediGol's odds {fair}.",
     "minOdds": "At {min} or more at your bookmaker, the bet would carry the value our rule asks for.",
     "notAPick": "Not a pick and not a bookmaker's price: no model has beaten the market yet."
   },
@@ -839,10 +839,10 @@
       "noRule": "No settlement rule can grade a bet on this market."
     },
     "reason": {
-      "data_not_fit": "PrediGol does not forecast this competition: its data is not fit for a model yet.",
+      "data_not_fit": "PrediGol does not forecast this competition: there are still few data.",
       "quarantined": "PrediGol made no forecast: the data of this match is under review.",
       "no_forecast_yet": "PrediGol has no forecast for this match yet.",
-      "not_calibrated": "PrediGol does not publish a forecast for this match yet: its figure has not passed calibration.",
+      "not_calibrated": "PrediGol does not publish a forecast for this match yet: how often it is right here is still being checked.",
       "no_evaluation": "The decision layer has not evaluated any price of this match: without a price there is no value.",
       "no_pick": "No pick was frozen for this match: a forecast, however sure, is not one.",
       "no_family_forecast": "The families have forecast nothing for this match: they forecast the matches about to be played of the competitions whose data is fit for a model."
@@ -944,16 +944,16 @@
     },
     "market": {
       "title": "What the market expected",
-      "subtitle": "The probability the bookmakers gave, without their margin, from the first reading of the week to the last one before kick-off. What happened is marked.",
+      "subtitle": "The probability the bookmakers gave, without their margin, from the first odds of the week to the last ones before kick-off. What happened is marked.",
       "happened": "Happened",
       "opened": "opened at {p}",
-      "openedNone": "no opening reading",
+      "openedNone": "no opening odds",
       "happenedNow": "At the close, the market gave {close} to what happened.",
       "happenedFrom": "At the close, the market gave {close} to what happened (it had opened at {open}).",
       "pushed": "The line landed exactly: no selection won.",
-      "closing_one": "Closing reading: {when} before kick-off, from {count} bookmaker.",
-      "closing_other": "Closing reading: {when} before kick-off, from {count} bookmakers.",
-      "closingBare": "Closing reading: {when} before kick-off."
+      "closing_one": "The last ones: {when} before kick-off, from {count} bookmaker.",
+      "closing_other": "The last ones: {when} before kick-off, from {count} bookmakers.",
+      "closingBare": "The last ones: {when} before kick-off."
     },
     "players": {
       "title": "Best of the match",
@@ -1014,7 +1014,7 @@
     "postmortemsNone": "No post-mortem for this match yet: they are written after the day's close."
   },
   "reading": {
-    "title": "The day's reading · before the match",
+    "title": "The day's chronicle · before the match",
     "subtitle": "Written before kick-off: it is not updated during the match.",
     "hideCards": "Hide the markets",
     "showCards_one": "See the market analysed ({count})",
@@ -1350,7 +1350,7 @@
       "under": "under {line} goals"
     },
     "market_total": "In the total, {total}: {pct}.",
-    "no_context_yet": "PrediGol has not gathered this match's context yet: this reading has only the forecast.",
+    "no_context_yet": "PrediGol has not gathered this match's data yet: for now it only has the forecast.",
     "lineups_unconfirmed": "The line-ups are not confirmed yet.",
     "short_rest": "{team} comes in with little rest.",
     "rest_disadvantage": "{team} had several days' less rest than its opponent.",
@@ -1360,7 +1360,7 @@
     "rumours_other": "There are {count} unconfirmed rumours: they do not count as facts.",
     "no_external_info": "We found no outside information about the match (news or absences a source confirmed).",
     "h2h_weak": "The head to head says little: {meetings}, with little weight for this match.",
-    "data_not_fit": "This competition's data is not fit for models: this reading is description only.",
+    "data_not_fit": "There is little data on this competition: here we only tell what is known.",
     "not_checked": "We could not check: {blocks}.",
     "blocks": {
       "form": "the form",
@@ -1374,7 +1374,7 @@
       "dossier": "the match report",
       "phase": "the competition's stage"
     },
-    "uncalibrated_markets": "The forecast for {markets} is a preliminary estimate: it has not yet been checked against enough results.",
+    "uncalibrated_markets": "The forecast for {markets} is preliminary: it has not yet been checked against enough results.",
     "markets": {
       "1X2": "the result",
       "OU": "goals",
@@ -1422,8 +1422,8 @@
       "intro": "Your selections on this match and how they ended.",
       "price": "at {odds}",
       "yourPrice": "at your price of {odds}",
-      "pending": "It is settled as soon as the result is official.",
-      "corrected": "Settled again after the result was corrected."
+      "pending": "You will know if it won as soon as the result is official.",
+      "corrected": "It changed because the result was corrected."
     },
     "why": {
       "cardTitle": "Why it ended this way",
@@ -1714,7 +1714,7 @@
     "error": "We could not load the markets in this category.",
     "empty": "No odds in force in this category.",
     "shownOnly": "Only the usual five markets (1X2, goals, both teams to score, Asian handicap and double chance) can go in a parlay; the others are for reference.",
-    "shownOnlyRule": "The markets that say what they settle with can also go in a parlay; the others are for reference.",
+    "shownOnlyRule": "The markets that say what decides them can also go in My parlay; the others are only to look at.",
     "moreLines_one": "See {count} more line",
     "moreLines_other": "See {count} more lines",
     "mainLineOnly": "Main line only",

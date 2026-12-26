@@ -34,8 +34,8 @@
     "finishing": "Puntería (goles menos los esperados)",
     "shots_for": "Tiros",
     "shots_against": "Tiros en contra",
-    "shots_on_target_for": "Tiros a puerta",
-    "shots_on_target_against": "A puerta en contra",
+    "shots_on_target_for": "Tiros al arco",
+    "shots_on_target_against": "Al arco en contra",
     "corners_for": "Córners a favor",
     "corners_against": "Córners en contra",
     "corner_balance": "Córners a favor menos en contra",
@@ -43,11 +43,11 @@
     "pass_accuracy": "Precisión de pase",
     "fouls": "Faltas",
     "cards": "Tarjetas",
-    "saves": "Paradas",
+    "saves": "Atajadas",
     "goals": "Goles",
     "assists": "Asistencias",
     "shots": "Tiros",
-    "shots_on_target": "A puerta",
+    "shots_on_target": "Al arco",
     "key_passes": "Pases clave",
     "passes": "Pases",
     "tackles": "Entradas",
@@ -59,10 +59,10 @@
     "fouls_drawn": "Faltas recibidas",
     "yellow_cards": "Amarillas",
     "goals_conceded": "Goles recibidos",
-    "save_pct": "% de paradas"
+    "save_pct": "% de atajadas"
   },
   "position": {
-    "portero": "Portero",
+    "portero": "Arquero",
     "defensa": "Defensa",
     "medio": "Medio",
     "delantero": "Delantero"
@@ -103,7 +103,7 @@
     "btts": "Ambos marcan",
     "scores": "Marca",
     "scores_first": "Marca primero",
-    "clean_sheet": "Portería a cero",
+    "clean_sheet": "Arco en cero",
     "ht_over_0_5": "Gol en el primer tiempo",
     "ht_over_1_5": "Dos goles o más en el primer tiempo",
     "corners_over_8_5": "9 córners o más",
@@ -138,7 +138,7 @@
   "minutesTitle": "Minutos · últimos 10",
   "scatterTitle": "Volumen frente a puntería",
   "scatterX": "Tiros /90",
-  "scatterY": "% a puerta",
+  "scatterY": "% al arco",
   "previewTitle": "El cruce en cifras",
   "previewSub": "{home} en casa y {away} fuera, cada uno frente a su liga.",
   "previewNone": "Todavía no hay estadísticas calculadas para estos equipos.",
@@ -153,7 +153,7 @@
   "implied": "impl. {pct} %",
   "history": "hist. {hits}/{n}",
   "sealCalibrated": "Calibrada",
-  "sealUncalibrated": "Estimación preliminar",
+  "sealUncalibrated": "Pronóstico preliminar",
   "shadowLabel": "Modelo en validación (solo tú)",
   "state": {
     "evaluable": "Probabilidad de PrediGol",
@@ -165,23 +165,23 @@
     "evaluable": "Probabilidad de PrediGol, con su sello",
     "en_calibracion": "El modelo existe pero aún no pasa su calibración: mientras tanto, cuotas e histórico",
     "necesita_datos": "Sin modelo propio: cuotas e histórico",
-    "no_ofrecer": "Sin regla de liquidación propia: solo se muestra la cuota"
+    "no_ofrecer": "No hay con qué comprobarlo: solo se muestra la cuota"
   },
   "methodTitle": "De dónde sale todo",
-  "methodBody": "PrediGol: solo en mercados comprobados, con su sello y su hora. Casas: lo que dicen los precios vigentes de las casas de apuestas, sin su margen (media entre casas). Histórico: la selección liquidada con su regla en los últimos 10 de local del equipo de casa y de visitante del de fuera, con su intervalo de Wilson. Nada de medidores arbitrarios. En líneas con devolución (una línea entera o de cuarto, apuesta sin empate, hándicap entero) la cifra del modelo es la de ganar lo que no se devuelve, como la implícita y el histórico.",
+  "methodBody": "PrediGol: solo en mercados comprobados, con su sello y su hora. Casas: lo que dicen las cuotas de ahora de las casas de apuestas, sin su margen (media entre casas). Histórico: cómo habría terminado la selección en los últimos 10 de local del equipo de casa y de visitante del de fuera, con su intervalo de Wilson. Nada de medidores arbitrarios. En líneas con devolución (una línea entera o de cuarto, apuesta sin empate, hándicap entero) la cifra del modelo es la de ganar lo que no se devuelve, como la implícita y el histórico.",
   "lineLabel": "Línea",
   "parlay": {
     "interruptor_apagado": "Mi parlay aún no acepta este mercado",
-    "sin_regla": "Sin regla de liquidación: no va a Mi parlay",
+    "sin_regla": "No hay con qué comprobarlo: no va en Mi parlay",
     "no_ofrecer": "Fuera del catálogo: no va a Mi parlay",
     "linea_de_cuarto": "Línea de cuarto: no va a Mi parlay",
     "empezado": "El partido ya empezó",
-    "sin_cobertura": "Esta liga no registra lo que liquida este mercado: no va a Mi parlay"
+    "sin_cobertura": "Esta liga no registra lo que decide este mercado: no va en Mi parlay"
   },
   "settlesWith": {
-    "score": "liquida con el marcador",
-    "stats": "liquida con las estadísticas del partido",
-    "player": "liquida con los datos del partido · anulada si no juega"
+    "score": "se decide con el marcador",
+    "stats": "se decide con las estadísticas del partido",
+    "player": "se decide con los datos del partido · anulada si no juega"
   },
   "figureHelp": "{name}: {value} {unit}, {place}; la media de la liga es {league}. En {n} partidos.",
   "xgMatch": "Partido",

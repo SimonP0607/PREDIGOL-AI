@@ -27,7 +27,7 @@
     "postmatch": "Postpartido"
   },
   "round": {
-    "matchday": "Jornada {n}",
+    "matchday": "Fecha {n}",
     "group": "Grupo {name}",
     "league": "Liga {name}",
     "qualifying": "Ronda previa {n}",
@@ -117,7 +117,7 @@
     "timeTbd": "Hora por confirmar",
     "startsIn": "Empieza {when}",
     "afterPenalties": "Final · penaltis",
-    "afterExtraTime": "Final · prórroga",
+    "afterExtraTime": "Final · tiempo extra",
     "penalties": "Penaltis {score}",
     "halfTime": "Descanso {score}",
     "scorers": "Goles de {team}",
@@ -147,7 +147,7 @@
     "decided": "Decidía {what}",
     "theTitle": "el título",
     "by": {
-      "extraTime": "tras la prórroga",
+      "extraTime": "tras el tiempo extra",
       "penalties": "en penaltis",
       "aggregate": "por el global",
       "awayGoals": "por gol de visitante",
@@ -168,10 +168,10 @@
   },
   "prices": {
     "probLabel": "Probabilidad",
-    "probPreliminary": "Estimación preliminar: puede cambiar con nuevos datos",
+    "probPreliminary": "Pronóstico preliminar: puede cambiar con nuevos datos",
     "title": "Mejores cuotas",
     "none": "Todavía no hay cuotas para este partido.",
-    "noPrice": "Sin precio",
+    "noPrice": "Sin cuota",
     "ou25": "Más/Menos {line} goles",
     "bestOf_one": "La cuota de una sola casa.",
     "bestOf_other": "La mejor cuota entre {count} casas.",
@@ -189,18 +189,18 @@
     "mainLines": "Ver solo las principales",
     "allLines": "Ver todas las líneas ({count})",
     "live": "Cuotas en vivo",
-    "liveNote": "Precio en vivo de referencia. «Retirada»: sin precio en este momento. Candado: bloqueada por un momento.",
+    "liveNote": "Cuota en vivo, de referencia. «Retirada»: ahora no hay cuota. Candado: bloqueada por un momento.",
     "prematch": "Antes del partido",
     "prematchPlayed": "Cuotas antes del inicio",
     "lastCapture": "Última actualización: {when}",
-    "bestHelp": "El mejor precio de cada opción entre todas las casas que la ofrecen.",
+    "bestHelp": "La mejor cuota de cada opción entre todas las casas que la ofrecen.",
     "none": "Todavía no hay cuotas para este partido.",
     "movement": "Ver subidas y bajadas",
     "chooseHelp": "Toca una cuota para agregarla a tu parlay o quitarla; el marcador la guarda en Mis picks.",
     "allError": "No pudimos cargar las cuotas de cada casa: abajo siguen las mejores del partido.",
     "order": {
       "mine": "Primero, los mercados que más consultas: {list}.",
-      "help": "Cuentan las veces que abriste sus casas o todas sus líneas, o elegiste uno de sus precios, en los últimos {days} días (desde {min} veces). Las probabilidades y los precios son los mismos para todos.",
+      "help": "Cuentan las veces que abriste sus casas o todas sus líneas, o elegiste una de sus cuotas, en los últimos {days} días (desde {min} veces). Las probabilidades y las cuotas son las mismas para todos.",
       "usualButton": "Orden de siempre",
       "usual": "Mercados en el orden de siempre.",
       "mineButton": "Volver a mi orden",
@@ -284,12 +284,12 @@
     "draws": "Empates",
     "meetings_one": "{count} partido",
     "meetings_other": "{count} partidos",
-    "aet": "(prórroga)",
+    "aet": "(tiempo extra)",
     "pens": "(pen. {home}–{away})"
   },
   "absences": {
     "key": {
-      "keeper": "Portero titular",
+      "keeper": "Arquero titular",
       "scorer": "Goleador",
       "starter": "Titular habitual"
     },
@@ -327,7 +327,7 @@
     "unavailable": "Alineaciones aún no disponibles",
     "confirmed": "Alineaciones confirmadas",
     "view": "Ver alineaciones",
-    "coach": "DT: {name}",
+    "coach": "Técnico: {name}",
     "starters": "Titulares ({count})",
     "bench": "Suplentes ({count})",
     "noBench": "Sin suplentes registrados.",
@@ -356,7 +356,7 @@
     "ownGoalShort": "(autogol)",
     "divider": {
       "ht": "Descanso",
-      "et": "Prórroga",
+      "et": "Tiempo extra",
       "pens": "Tanda de penaltis",
       "ft": "Final"
     },
@@ -429,7 +429,7 @@
       "possession": "Posesión",
       "xg": "Goles esperados (xG)",
       "shots": "Tiros totales",
-      "shotsOnTarget": "Tiros a puerta",
+      "shotsOnTarget": "Tiros al arco",
       "shotsOffTarget": "Tiros desviados",
       "shotsBlocked": "Tiros bloqueados",
       "shotsInsideBox": "Tiros dentro del área",
@@ -439,7 +439,7 @@
       "offsides": "Fueras de lugar",
       "yellowCards": "Tarjetas amarillas",
       "redCards": "Tarjetas rojas",
-      "saves": "Paradas",
+      "saves": "Atajadas",
       "passes": "Pases",
       "passesAccurate": "Pases acertados",
       "passAccuracy": "Precisión de pase",
@@ -469,8 +469,8 @@
     "goals_other": "{count} goles",
     "assists_one": "{count} asistencia",
     "assists_other": "{count} asistencias",
-    "saves_one": "{count} parada",
-    "saves_other": "{count} paradas",
+    "saves_one": "{count} atajada",
+    "saves_other": "{count} atajadas",
     "keyPasses_one": "{count} pase clave",
     "keyPasses_other": "{count} pases clave",
     "none": "Todavía no hay valoraciones de jugadores.",
@@ -635,7 +635,7 @@
     "PRICE_PENDING": "Aún no hay cuotas: salen desde 3 días antes del partido.",
     "PRICE_UNAVAILABLE": "Ninguna casa cotiza este mercado por ahora.",
     "NOT_COVERED": "No hay cuotas disponibles de esta competición.",
-    "model": "Estimación del modelo, aún no probada frente al mercado: {selection} {probability} · cuota según PrediGol {fair}.",
+    "model": "Pronóstico de PrediGol, todavía sin comprobar frente a las casas: {selection} {probability} · cuota según PrediGol {fair}.",
     "minOdds": "Con {min} o más en tu casa, la apuesta tendría el valor que pide nuestra regla.",
     "notAPick": "No es un pick ni una cuota de casa: ningún modelo ha superado al mercado todavía."
   },
@@ -809,7 +809,7 @@
     "range": "entre {low} y {high}",
     "rangeNone": "sin rango medido",
     "calibrated": "Calibrada",
-    "uncalibrated": "Estimación preliminar",
+    "uncalibrated": "Pronóstico preliminar",
     "basis": {
       "champion": "PrediGol corrigió la probabilidad del modelo con partidos ya jugados.",
       "no_champion": "Es la probabilidad del modelo tal cual: en este mercado todavía no hay una corrección comprobada.",
@@ -839,10 +839,10 @@
       "noRule": "Ninguna regla de liquidación puede juzgar una apuesta en este mercado."
     },
     "reason": {
-      "data_not_fit": "PrediGol no pronostica esta competición: sus datos todavía no sirven para un modelo.",
+      "data_not_fit": "PrediGol no pronostica esta competición: todavía hay pocos datos.",
       "quarantined": "PrediGol no hizo pronóstico: los datos de este partido están en revisión.",
       "no_forecast_yet": "PrediGol todavía no tiene pronóstico para este partido.",
-      "not_calibrated": "PrediGol todavía no publica pronóstico de este partido: su cifra no ha pasado la calibración.",
+      "not_calibrated": "PrediGol todavía no publica un pronóstico de este partido: falta comprobar qué tanto acierta aquí.",
       "no_evaluation": "La capa de decisión no evaluó ningún precio de este partido: sin precio no hay valor.",
       "no_pick": "No se congeló ningún pick para este partido: un pronóstico, por seguro que sea, no lo es.",
       "no_family_forecast": "Las familias no han pronosticado nada de este partido: pronostican los partidos por jugarse de las competiciones con datos aptos para un modelo."
@@ -912,7 +912,7 @@
       "no_build_yet": "PrediGol todavía no armó el postpartido de este partido."
     },
     "tag": {
-      "extraTime": "Se resolvió en la prórroga",
+      "extraTime": "Se resolvió en el tiempo extra",
       "penalties": "Se resolvió en penaltis",
       "comeback": "Remontada de {team}",
       "levelled": "{team} rescató el empate",
@@ -944,16 +944,16 @@
     },
     "market": {
       "title": "Lo que esperaba el mercado",
-      "subtitle": "La probabilidad que daban las casas de apuestas, sin su margen, desde la primera lectura de la semana hasta la última antes del inicio. Lo que ocurrió va marcado.",
+      "subtitle": "La probabilidad que daban las casas de apuestas, sin su margen, desde la primera cuota de la semana hasta la última antes del inicio. Lo que ocurrió va marcado.",
       "happened": "Ocurrió",
       "opened": "abrió en {p}",
-      "openedNone": "sin lectura de apertura",
+      "openedNone": "sin cuota de apertura",
       "happenedNow": "Al cierre, el mercado daba un {close} a lo que ocurrió.",
       "happenedFrom": "Al cierre, el mercado daba un {close} a lo que ocurrió (había abierto en {open}).",
       "pushed": "La línea quedó justa: ninguna opción ganó.",
-      "closing_one": "Lectura de cierre: {when} antes del inicio, de {count} casa.",
-      "closing_other": "Lectura de cierre: {when} antes del inicio, de {count} casas.",
-      "closingBare": "Lectura de cierre: {when} antes del inicio."
+      "closing_one": "La última: {when} antes del inicio, de {count} casa.",
+      "closing_other": "La última: {when} antes del inicio, de {count} casas.",
+      "closingBare": "La última: {when} antes del inicio."
     },
     "players": {
       "title": "Los mejores del partido",
@@ -981,7 +981,7 @@
       "no_result": "No tenemos confirmado el resultado de este partido.",
       "events_do_not_give_the_score": "Los goles registrados no suman el resultado.",
       "events_ht_differ": "Los goles del primer tiempo según los eventos no coinciden con el marcador del descanso.",
-      "events_et_differ": "Los goles de la prórroga según los eventos no coinciden con el resultado.",
+      "events_et_differ": "Los goles del tiempo extra según los eventos no coinciden con el resultado.",
       "events_pen_differ": "Los penaltis de la tanda según los eventos no coinciden con el resultado.",
       "cards_differ_from_the_statistics": "Las tarjetas de los eventos no coinciden con las de las estadísticas.",
       "sheets_crossed": "Las alineaciones de los dos equipos estaban cruzadas, así que no mostramos las formaciones.",
@@ -1014,8 +1014,8 @@
     "postmortemsNone": "Todavía no hay post-mortem de este partido: se escriben después del cierre del día."
   },
   "reading": {
-    "title": "Lectura del día · antes del partido",
-    "subtitle": "Escrita antes del saque: no se actualiza durante el partido.",
+    "title": "Crónica del día · antes del partido",
+    "subtitle": "Escrita antes del inicio: no cambia durante el partido.",
     "hideCards": "Ocultar los mercados",
     "showCards_one": "Ver el mercado analizado ({count})",
     "showCards_other": "Ver los mercados analizados ({count})"
@@ -1038,17 +1038,17 @@
       "win_or_draw": "Empató o ganó",
       "btts": "Ambos equipos marcaron",
       "over_2_5": "Más de 2,5 goles",
-      "clean_sheets": "Portería a cero",
+      "clean_sheets": "Arco en cero",
       "failed_to_score": "No marcó",
       "ht_lead": "Ganaba al descanso",
       "scored_first": "Marcó primero",
       "conceded_first": "Recibió gol primero",
       "goals_for": "Goles marcados",
-      "goals_against": "Goles encajados",
+      "goals_against": "Goles recibidos",
       "xg_for": "Goles esperados a favor",
       "xg_against": "Goles esperados en contra",
       "shots": "Tiros",
-      "shots_on_target": "Tiros a puerta",
+      "shots_on_target": "Tiros al arco",
       "shots_against": "Tiros recibidos",
       "corners": "Córners",
       "corners_against": "Córners en contra",
@@ -1152,7 +1152,7 @@
       "draw": "el empate",
       "away": "la victoria de {team}"
     },
-    "uncalibrated": ", estimación preliminar",
+    "uncalibrated": ", pronóstico preliminar",
     "match_intro": {
       "plain": "Partido de {competition}.",
       "round": "Partido de {competition} ({round}).",
@@ -1350,7 +1350,7 @@
       "under": "menos de {line} goles"
     },
     "market_total": "En el total, {total}: {pct}.",
-    "no_context_yet": "PrediGol todavía no reunió el contexto de este partido: esta lectura solo tiene el pronóstico.",
+    "no_context_yet": "PrediGol todavía no reunió los datos de este partido: por ahora solo tiene el pronóstico.",
     "lineups_unconfirmed": "Las alineaciones aún no están confirmadas.",
     "short_rest": "{team} llega con poco descanso.",
     "rest_disadvantage": "{team} descansó varios días menos que su rival.",
@@ -1360,7 +1360,7 @@
     "rumours_other": "Hay {count} rumores sin confirmar: no cuentan como hechos.",
     "no_external_info": "No encontramos información externa del partido (noticias o bajas confirmadas por una fuente).",
     "h2h_weak": "El cara a cara dice poco: {meetings}, con poco peso para este partido.",
-    "data_not_fit": "Los datos de esta competición no son aptos para modelos: esta lectura es solo descripción.",
+    "data_not_fit": "De esta competición hay pocos datos: aquí solo contamos lo que se sabe.",
     "not_checked": "No pudimos comprobar: {blocks}.",
     "blocks": {
       "form": "la forma",
@@ -1374,7 +1374,7 @@
       "dossier": "el informe del partido",
       "phase": "la fase de la competición"
     },
-    "uncalibrated_markets": "El pronóstico de {markets} es una estimación preliminar: aún no se ha comprobado con suficientes resultados.",
+    "uncalibrated_markets": "El pronóstico de {markets} es preliminar: todavía no se ha comprobado con suficientes resultados.",
     "markets": {
       "1X2": "resultado",
       "OU": "goles",
@@ -1422,8 +1422,8 @@
       "intro": "Tus selecciones de este partido y cómo terminaron.",
       "price": "a {odds}",
       "yourPrice": "a tu cuota de {odds}",
-      "pending": "Se liquida en cuanto el resultado sea oficial.",
-      "corrected": "Se liquidó otra vez después de corregirse el resultado."
+      "pending": "Sabrás si ganó en cuanto el resultado sea oficial.",
+      "corrected": "Cambió porque se corrigió el resultado."
     },
     "why": {
       "cardTitle": "Por qué terminó así",
@@ -1495,7 +1495,7 @@
       "label": "Elegir un tema",
       "all": "Todas",
       "plays": "Quién juega",
-      "changes": "Entrenador y plantilla",
+      "changes": "Técnico y nómina",
       "said": "Declaraciones",
       "rest": "Otras noticias"
     },
@@ -1575,7 +1575,7 @@
         "info": "Alineación"
       },
       "coach": {
-        "any": "Entrenador"
+        "any": "Técnico"
       },
       "news": {
         "any": "Noticia"
@@ -1601,14 +1601,14 @@
     },
     "type": {
       "statement": "Declaración",
-      "transfer": "Plantilla"
+      "transfer": "Nómina"
     },
     "topic": {
       "injury": "Lesión",
       "suspension": "Sanción",
       "doubtful": "Estado físico",
       "lineup": "Alineación",
-      "coach": "Entrenador",
+      "coach": "Técnico",
       "news": "Noticia",
       "transfer": "Fichaje",
       "motivation": "Motivación",
@@ -1714,7 +1714,7 @@
     "error": "No pudimos cargar los mercados de esta categoría.",
     "empty": "No hay cuotas vigentes en esta categoría.",
     "shownOnly": "Solo los cinco mercados de siempre (1X2, goles, ambos marcan, hándicap asiático y doble oportunidad) se pueden añadir al parlay; los demás son para consultar.",
-    "shownOnlyRule": "Los mercados que dicen con qué se liquidan también van a Mi parlay; los demás son para consultar.",
+    "shownOnlyRule": "Los mercados que dicen con qué se deciden también van a Mi parlay; los demás son para mirar.",
     "moreLines_one": "Ver {count} línea más",
     "moreLines_other": "Ver {count} líneas más",
     "mainLineOnly": "Ver solo la línea principal",
@@ -1737,9 +1737,9 @@
       "yellow_cards_1x2": "Más amarillas (1X2)",
       "red_cards_over_under": "Más/menos rojas",
       "shots_over_under": "Más/menos tiros",
-      "shots_on_target_over_under": "Más/menos tiros a puerta",
+      "shots_on_target_over_under": "Más/menos tiros al arco",
       "shots_1x2": "Más tiros (1X2)",
-      "shots_on_target_1x2": "Más tiros a puerta (1X2)",
+      "shots_on_target_1x2": "Más tiros al arco (1X2)",
       "other": "Otro mercado"
     },
     "period": {

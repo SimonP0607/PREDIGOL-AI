@@ -52,3 +52,35 @@ describe("a touch area stays on its own control", () => {
     expect(found).toEqual([]);
   });
 });
+
+/**
+ * A box that scrolls sideways cuts what is wider than it, except what is placed against something outside of it: an «sr-only» in a
+ * table is `position: absolute`, and in a scroller without a position of its own it widened the whole page. Opening «Comparar casas»
+ * for a handicap left 72 px of empty page to the right on a phone (UX-523).
+ */
+function unheld(source: string): string[] {
+  return [...source.matchAll(/"([^"\n]*)"|`([^`]*)`/g)]
+    .map((m) => m[1] ?? m[2] ?? "")
+    .filter((text) => {
+      const classes = text.split(/\s+/).filter(Boolean);
+      return (
+        classes.some((c) => /^(?:[a-z-]+:)*overflow-x-(?:auto|scroll)$/.test(c)) &&
+        !classes.some((c) => PLACED.includes(c))
+      );
+    });
+}
+
+describe("a box that scrolls sideways holds what is inside it", () => {
+  test("the check sees one that does not, on any width, and leaves the ones that do", () => {
+    expect(unheld('<div className="-mx-1 overflow-x-auto px-1" />')).toHaveLength(1);
+    expect(unheld('<div className="max-sm:flex-nowrap max-sm:overflow-x-auto" />')).toHaveLength(1);
+    expect(unheld('<div className="relative -mx-1 overflow-x-auto px-1" />')).toEqual([]);
+  });
+
+  test("every one of the web does", () => {
+    const found = sources(SRC).flatMap((path) =>
+      unheld(readFileSync(path, "utf8")).map((c) => `${relative(SRC, path)}: ${c}`),
+    );
+    expect(found).toEqual([]);
+  });
+});

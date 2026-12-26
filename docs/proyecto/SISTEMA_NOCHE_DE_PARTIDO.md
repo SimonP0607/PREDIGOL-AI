@@ -176,7 +176,7 @@ Sin sistema de diseño nuevo: cada pieza extiende las que ya había.
 | `MatchOddsSheet` | `web/src/product/odds/byMatch/MatchOdds.tsx` | Mercados principales, comparación por casa y movimiento ya guardado de un partido; no calcula probabilidades |
 | `Insights` | `web/src/product/transparency/Insights.tsx` | Unidades acumuladas con su tabla, «¿Estima bien?» en barras y tabla de mercados; nada bajo la muestra mínima |
 | `RadioCards` | `web/src/product/profile/RadioCards.tsx` | Radix RadioGroup como tarjetas con ejemplo; objetivo táctil completo |
-| `BusinessSummary` | `web/src/admin/BusinessSummary.tsx` | La consola abre con lo que espera una decisión; solo lectura |
+| `SummaryPage` | `web/src/admin/SummaryPage.tsx` | La consola abre con si todo funciona y lo que espera una decisión, en una pantalla; solo lectura |
 
 El JS de arranque tiene un presupuesto de 640 KB (UX-139), que vigila la prueba de tamaño.
 

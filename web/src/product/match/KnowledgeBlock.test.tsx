@@ -494,8 +494,8 @@ describe("the whole summary, in the owner's preview", () => {
       /Al cierre, el mercado daba un 52\s% a lo que ocurrió \(había abierto en 48\s%\)\./,
     );
     expect(words).toMatch(/Al cierre, el mercado daba un 55\s% a lo que ocurrió\./);
-    expect(words).toContain("sin lectura de apertura");
-    expect(words).toContain("Lectura de cierre: 2 h 55 min antes del inicio, de 14 casas.");
+    expect(words).toContain("sin cuota de apertura");
+    expect(words).toContain("La última: 2 h 55 min antes del inicio, de 14 casas.");
   });
 
   test("the best of the match: three at most for each side, the best of both marked, a nameless man named as such", () => {
@@ -908,7 +908,7 @@ describe("the market against what happened", () => {
         },
       }),
     };
-    expect(plain(render(loaded(bare), true))).toContain("Lectura de cierre: 2 h antes del inicio.");
+    expect(plain(render(loaded(bare), true))).toContain("La última: 2 h antes del inicio.");
   });
 });
 
@@ -1175,7 +1175,7 @@ describe("in English", () => {
     expect(whole).toMatch(
       /At the close, the market gave 52% to what happened \(it had opened at 48%\)\./,
     );
-    expect(whole).toContain("Closing reading: 2 h 55 min before kick-off, from 14 bookmakers.");
+    expect(whole).toContain("The last ones: 2 h 55 min before kick-off, from 14 bookmakers.");
     expect(whole).toContain("Best of the match");
     expect(whole).toContain("Formation 4-3-3");
     expect(whole).toContain("58' (leading by 1)");

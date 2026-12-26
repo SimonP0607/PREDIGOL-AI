@@ -80,8 +80,8 @@ const EMPTY: Choice = { leagues: [], teams: [], players: [], markets: [], catalo
 describe("the picker's rules", () => {
   test("who a player is, beside his name: the position in the reader's language and his team", () => {
     setLocale("es");
-    expect(playerDetail(player(1, "A"))).toBe("Centrocampista · Millonarios");
-    expect(playerDetail({ ...player(1, "A"), position: "G", team: null })).toBe("Portero");
+    expect(playerDetail(player(1, "A"))).toBe("Mediocampista · Millonarios");
+    expect(playerDetail({ ...player(1, "A"), position: "G", team: null })).toBe("Arquero");
     expect(playerDetail({ ...player(1, "A"), position: null })).toBe("Millonarios");
   });
 

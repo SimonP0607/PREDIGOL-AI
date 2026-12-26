@@ -229,7 +229,7 @@ describe("what the reader saved", () => {
       </ul>,
     );
     expect(mine).toContain("a tu cuota de 2,05");
-    expect(mine).toContain("Se liquida en cuanto el resultado sea oficial.");
+    expect(mine).toContain("Sabrás si ganó en cuanto el resultado sea oficial.");
   });
 });
 

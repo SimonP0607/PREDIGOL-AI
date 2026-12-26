@@ -85,13 +85,14 @@ describe("the filter of «Picks guardados» (plan UX, B5)", () => {
       origin: "predigol",
       band: "lt1.5",
       q: "Bahía",
+      format: "xlsx",
     });
   });
 
-  test("the parlays' CSV is every parlay of the reader: the picks' filter does not apply to it", () => {
+  test("the parlays' file is every parlay of the reader: the picks' filter does not apply to it", () => {
     expect(exportUrl("parlays", toApiFilter(f({ result: "won" })))).toBe(
-      "/api/v1/me/parlays/export",
+      "/api/v1/me/parlays/export?format=xlsx",
     );
-    expect(exportUrl("picks")).toBe("/api/v1/me/picks/export");
+    expect(exportUrl("picks")).toBe("/api/v1/me/picks/export?format=xlsx");
   });
 });

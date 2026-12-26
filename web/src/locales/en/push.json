@@ -16,11 +16,11 @@
     "done": "Done: we'll notify you on this device.",
     "denied": "You blocked PrediGol's notices in this browser. If you change your mind, allow them in its settings and turn them on in your profile, in “Notices and e-mails”.",
     "failed": "We could not turn the notices on. Try from your profile, in “Notices and e-mails”.",
-    "installTitle": "On an iPhone, notices reach the installed app",
+    "installTitle": "On an iPhone or iPad, notices reach the installed PrediGol",
     "understood": "Got it"
   },
   "install": {
-    "iosWhy": "On an iPhone or iPad, notices only reach PrediGol installed on your home screen, not Safari:",
+    "iosWhy": "How to install it, from Safari:",
     "iosIntro": "On an iPhone or iPad, PrediGol installs from Safari:",
     "iosStep1": "In Safari, tap Share (the square with the arrow pointing up).",
     "iosStep2": "Scroll down and choose «Add to Home Screen». If you see «Open as Web App», leave it on and tap «Add».",
@@ -45,12 +45,16 @@
     "save": "Save reminder",
     "saveEnable": "Turn on notices and save",
     "remove": "Remove reminder",
-    "night": "This reminder arrives even at night: you asked for it.",
-    "elsewhere": "It will reach your devices that have notices turned on.",
+    "night": "It reaches you even at night.",
+    "elsewhere": "It reaches your devices with notices on.",
     "needsDevice": "To receive it, turn notices on on this device.",
-    "saved": "We'll notify you {minutes}.",
+    "saved": "We will tell you {minutes}.",
     "removed": "Reminder removed.",
-    "following": "Following a team (the star) orders your Home; the bell reminds you of this match."
+    "choice": {
+      "15": "15 minutes",
+      "30": "30 minutes",
+      "60": "1 hour"
+    }
   },
   "profile": {
     "thisDevice": "This device",
@@ -59,7 +63,7 @@
       "off": "This device gets no notices.",
       "denied": "You blocked PrediGol's notices in this browser. Allow them in its settings (on Android: Settings → Apps → Chrome → Notifications; on iPhone: Settings → Notifications → PrediGol) and come back here.",
       "unsupported": "This browser can't receive notices. Try Chrome, Edge or Firefox or, on an iPhone, PrediGol installed.",
-      "needs_install": "On an iPhone or iPad, notices reach PrediGol installed."
+      "needs_install": "On an iPhone or iPad, notices reach the installed PrediGol."
     },
     "enable": "Turn notices on",
     "disable": "Turn off",
@@ -107,40 +111,31 @@
   },
   "inbox": {
     "title": "Notices",
-    "subtitle": "What PrediGol told you in the last 30 days, whether your device received it or not.",
+    "subtitle": "From the last 30 days.",
     "bell": "Notices",
-    "bellUnread_one": "Notices: {count} unread",
-    "bellUnread_other": "Notices: {count} unread",
+    "bellUnread_one": "Notices: {count} new",
+    "bellUnread_other": "Notices: {count} new",
     "filterLabel": "Which notices to see",
     "filter": {
       "all": "All",
-      "picks": "Picks",
+      "picks": "Your picks",
       "matches": "Matches",
       "account": "Account"
     },
-    "readAll": "Mark as read",
     "group": {
       "today": "Today",
       "yesterday": "Yesterday",
       "week": "This week",
       "earlier": "Earlier"
     },
-    "unreadMark": "unread",
     "more": "See more notices",
     "empty": "You have no notices yet",
     "emptyFilter": "No notices of this kind",
-    "emptyBody": "The results of what you save, your teams' line-ups, the day's summary and the notices of your account show here, according to what you keep on.",
+    "emptyBody": "The result of what you save, your teams' line-ups and the day's summary arrive here.",
     "closed": "This section is not available yet.",
-    "note": "A notice shows here only if its kind is on in your notifications.",
-    "toSettings": "Change what we tell you",
+    "toSettings": "Choose which",
     "row": "Your notices",
     "rowHelp": "Everything we told you about in the last 30 days.",
-    "category": {
-      "result": "Result of what you save",
-      "lineup": "Your teams' line-ups",
-      "digest": "The day's summary",
-      "reminder": "Match reminder",
-      "account": "Your account"
-    }
+    "newMark": "new"
   }
 }

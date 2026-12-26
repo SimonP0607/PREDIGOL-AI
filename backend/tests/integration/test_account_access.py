@@ -544,7 +544,7 @@ def test_a_sign_in_from_a_new_browser_is_told_without_the_ip(fresh: str) -> None
                                                                        "windows")
     message = deliver(fresh)[0]
     assert "Alguien entró a tu cuenta desde Chrome en Windows el " in message.text
-    assert "(hora de Bogota)" in message.text
+    assert "(hora de Bogotá)" in message.text
     assert "testclient" not in message.text and "Mozilla" not in message.text, "never the IP, never the user agent"
     signed_in(ROBOT, user_agent=FIREFOX_ANDROID)
     signed_in(ROBOT, user_agent=CHROME_WINDOWS)
@@ -561,7 +561,7 @@ def test_the_owners_changes_to_an_account_are_told_to_it(fresh: str) -> None:
     assert [(t, p["change"]) for _, t, p in queued(fresh)] == [("security_change", "mfa_reset"),
                                                               ("security_change", "password_admin")]
     texts = [m.text for m in deliver(fresh)]
-    assert any("El administrador quitó la verificación en dos pasos de tu cuenta el " in t for t in texts)
+    assert any("PrediGol quitó la verificación en dos pasos de tu cuenta el " in t for t in texts)
 
 
 def test_a_message_past_its_moment_is_not_sent(fresh: str) -> None:
