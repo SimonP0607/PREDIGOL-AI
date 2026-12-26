@@ -108,7 +108,11 @@ describe("the state, with who says it and since when", () => {
 describe("the card", () => {
   test("competition, phase and matchday; both teams whole; the way to the match", () => {
     expect(matchday("Regular Season - 17")).toBe("jornada 17");
-    expect(matchHead(match(1, at(30)))).toMatch(/^Premier League · .+ · jornada 17$/);
+    // a league's own round robin has no phase to name (UX-511)
+    expect(matchHead(match(1, at(30)))).toBe("Premier League · jornada 17");
+    expect(matchHead(match(1, at(30), { round: "Clausura - Quadrangular - 5" }))).toMatch(
+      /^Premier League · .*Cuadrangular.* · jornada 5$/,
+    );
     expect(matchHead(match(1, at(30), { round: null }))).toBe("Premier League");
   });
 

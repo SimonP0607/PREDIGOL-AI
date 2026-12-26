@@ -1,7 +1,11 @@
 {
-  "title": "Schedule difficulty",
-  "window_one": "Next match · 60 days",
-  "window_other": "Next {count} · 60 days",
+  "words": {
+    "above": "Its next opponents are stronger than usual in its league.",
+    "below": "Its next opponents are weaker than usual in its league.",
+    "inside": "Its next opponents are at the usual level of its league."
+  },
+  "open_one": "How strong its next opponent is",
+  "open_other": "How strong its next {count} opponents are",
   "indexLabel": "Mean strength of the rivals, as the team faces them",
   "uncertain": "Uncertain",
   "above": "Rivals rated above their league's average: {gap} points.",

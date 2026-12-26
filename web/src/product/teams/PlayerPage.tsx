@@ -14,6 +14,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeftRight, ChevronRight } from "lucide-react";
 import { Loading } from "@/components/system/Loading";
 import { live } from "@/lib/api/v1/queries";
+import { ScrollStrip } from "@/components/ui/ScrollStrip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { bringAhead, onDemand } from "@/lib/onDemand";
 import { LiveApiError } from "@/lib/api/v1/client";
@@ -26,6 +27,7 @@ import { useBoxWidth } from "@/lib/useBoxWidth";
 import { useNamedTab } from "@/lib/useNamedTab";
 import { cn } from "@/lib/utils";
 import { PlayerPhoto, TeamLogo } from "@/components/football/Logos";
+import { FollowPlayer } from "@/product/favorites/FollowExtras";
 import { countryFromEnglish } from "@/product/matches/country";
 import { RatingBadge } from "@/product/match/ui";
 import { Card, EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
@@ -33,6 +35,7 @@ import { MissingPage } from "@/product/shared/MissingPage";
 import { currentAbsence, injuryHistory, injuryLabel } from "@/product/shared/injury";
 import { t as ts } from "@/product/shared/matchSheetsText";
 import { PlayerNextMatch } from "./PlayerNextMatch";
+import { ChipGroup } from "@/product/picks/Controls";
 import { Block } from "./ProfileBlock";
 import { ageOf } from "./model";
 import { t } from "./profileText";
@@ -125,15 +128,19 @@ function Header({ d }: { d: PlayerDetail }) {
           ))}
         </dl>
       ) : null}
-      <Link
-        to="/compare/players"
-        search={{ a: p.id } as never}
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold hover:border-primary hover:text-primary"
-        data-testid="player-compare"
-      >
-        <ArrowLeftRight aria-hidden className="h-4 w-4" />
-        {t("playerprofile.compare")}
-      </Link>
+      <div className="flex flex-wrap items-center gap-2">
+        {/* he was followed from a line-up or from the profile, never from his own page (UX-511) */}
+        <FollowPlayer id={p.id} name={p.name} />
+        <Link
+          to="/compare/players"
+          search={{ a: p.id } as never}
+          className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm font-medium hover:border-primary hover:text-primary"
+          data-testid="player-compare"
+        >
+          <ArrowLeftRight aria-hidden className="h-4 w-4" />
+          {t("playerprofile.compare")}
+        </Link>
+      </div>
     </header>
   );
 }
@@ -229,11 +236,12 @@ export function Injuries({ d }: { d: PlayerDetail }) {
 /** The four tabs as underlined text across the page, like the club's (on a phone they scroll sideways). */
 function PlayerTabs({ value, onChange }: { value: PlayerTab; onChange: (v: PlayerTab) => void }) {
   return (
-    <div
+    <ScrollStrip
       role="tablist"
       aria-label={t("playerprofile.tabsLabel")}
       data-testid="player-tabs"
-      className="scroll-strip -mx-4 flex border-b border-border px-4 sm:mx-0 sm:gap-1 sm:px-0"
+      wrapperClassName="-mx-4 sm:mx-0"
+      className="flex border-b border-border px-4 sm:gap-1 sm:px-0"
     >
       {PLAYER_TABS.map((v) => {
         const selected = v === value;
@@ -277,7 +285,7 @@ function PlayerTabs({ value, onChange }: { value: PlayerTab; onChange: (v: Playe
           </button>
         );
       })}
-    </div>
+    </ScrollStrip>
   );
 }
 
@@ -837,6 +845,10 @@ function MatchesTab({ d, playerId }: { d: PlayerDetail; playerId: string }) {
   );
 }
 
+/** What Estadísticas shows, one part at a time on a phone and a tablet - one under another they were seven screens -; at the desk, all of it. */
+const STATS_VIEWS = ["figures", "rank", "splits", "last", "seasons"] as const;
+type StatsView = (typeof STATS_VIEWS)[number];
+
 /**
  * Estadísticas: lámina J04 with his sheets (BE-126), the rates per 90 on his position's distribution (EA-103, with
  * FBI_STATS_V2) and his seasons in full.
@@ -850,16 +862,37 @@ function StatsTab({
   playerId: string;
   statsV2: boolean;
 }) {
+  const [view, setView] = useState<StatsView>("figures");
+  const views = STATS_VIEWS.filter((v) => statsV2 || (v !== "rank" && v !== "last"));
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <SheetStats playerId={playerId} position={positionKey(d.player.position)} />
-      {statsV2 ? <PlayerStatsHub playerId={playerId} /> : null}
-      <Block title={t("playerprofile.byCompetition")}>
-        <Seasons d={d} />
-        {d.seasons.data?.some((s) => s.avg_rating !== null) ? (
-          <p className="text-caption text-muted-foreground">{t("playerprofile.ratingNote")}</p>
-        ) : null}
-      </Block>
+      <ChipGroup<StatsView>
+        label={t("playerprofile.viewLabel")}
+        value={view}
+        onChange={setView}
+        testId="player-stats-views"
+        className="lg:hidden max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0"
+        options={views.map((v) => ({ value: v, label: t(`playerprofile.view.${v}`) }))}
+      />
+      <SheetStats
+        playerId={playerId}
+        position={positionKey(d.player.position)}
+        view={view === "figures" || view === "splits" ? view : null}
+      />
+      {statsV2 ? (
+        <PlayerStatsHub
+          playerId={playerId}
+          view={view === "rank" || view === "last" ? view : null}
+        />
+      ) : null}
+      <div className={cn("min-w-0", view !== "seasons" && "max-lg:hidden")}>
+        <Block title={t("playerprofile.byCompetition")}>
+          <Seasons d={d} />
+          {d.seasons.data?.some((s) => s.avg_rating !== null) ? (
+            <p className="text-caption text-muted-foreground">{t("playerprofile.ratingNote")}</p>
+          ) : null}
+        </Block>
+      </div>
     </div>
   );
 }
@@ -958,7 +991,12 @@ function CareerTab({ d }: { d: PlayerDetail }) {
       <Block title={t("profiles.player.caps")} testId="player-caps">
         <p className="text-sm">
           {caps.length > 0
-            ? t("profiles.player.capsN", { count: caps.length, team: nation })
+            ? t("profiles.player.capsN", {
+                count: caps.length,
+                team: nation,
+                // since the first one there is: it is not his whole career with them
+                year: Math.min(...caps.map((c) => new Date(c.kickoff_at).getUTCFullYear())),
+              })
             : t("profiles.player.capsNone")}
         </p>
       </Block>

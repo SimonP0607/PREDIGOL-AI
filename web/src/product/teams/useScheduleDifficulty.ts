@@ -6,7 +6,6 @@ import { useQuery } from "@tanstack/react-query";
 import { live } from "@/lib/api/v1/queries";
 import { usePmReaderSwitches } from "@/lib/auth/AuthProvider";
 import { difficultyToShow, type DifficultyView } from "./scheduleDifficulty";
-import { t } from "./difficultyText";
 
 export function useScheduleDifficulty(teamId: number, active = true): DifficultyView | null {
   const { scheduleDifficulty } = usePmReaderSwitches();
@@ -16,9 +15,4 @@ export function useScheduleDifficulty(teamId: number, active = true): Difficulty
   });
   if (!scheduleDifficulty) return null;
   return difficultyToShow(q.data);
-}
-
-/** «Próximos 5 · 60 días» beside the section's title. */
-export function difficultyWindow(v: DifficultyView): string {
-  return t("difficulty.window", { count: v.data.rivals.length });
 }

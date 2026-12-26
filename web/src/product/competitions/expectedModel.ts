@@ -32,6 +32,22 @@ export function outsideMargin(r: ExpectedRow): boolean {
   return Math.abs(r.points - r.xpts) > r.margin95;
 }
 
+/**
+ * The teams whose points stand out of what their chances give, on each side, the furthest first (UX-511). A team inside its margin is not
+ * named: chance alone explains the difference.
+ */
+export function standOut(rows: readonly ExpectedRow[]): {
+  above: ExpectedRow[];
+  below: ExpectedRow[];
+} {
+  const out = rows.filter(outsideMargin);
+  const gap = (r: ExpectedRow) => r.points - r.xpts;
+  return {
+    above: out.filter((r) => gap(r) > 0).sort((a, b) => gap(b) - gap(a)),
+    below: out.filter((r) => gap(r) < 0).sort((a, b) => gap(a) - gap(b)),
+  };
+}
+
 /** One decimal in the reader's language («37,8»). */
 export function oneDecimal(v: number): string {
   return localFixed(v, 1);

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-from typing import Any
+from datetime import datetime, time, timedelta
+from typing import Any, Final
+from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 
@@ -23,11 +24,25 @@ from fbi.api.repositories import catalog as repo
 from fbi.api.repositories import fixtures as fixtures_repo
 from fbi.api.services.matches import summary
 from fbi.core.clock import now
+from fbi.intel.day_priority import group_of
+
+DAY_TZ: Final = ZoneInfo("America/Bogota")
+"""The product's day (UX-511): the one whose matches a list of competitions counts as «hoy»."""
+
+
+def _today() -> tuple[datetime, datetime]:
+    start = datetime.combine(now().astimezone(DAY_TZ).date(), time(0), DAY_TZ)
+    return start, start + timedelta(days=1)
+
+
+def _summary(row: dict[str, Any]) -> CompetitionSummary:
+    return CompetitionSummary(**row, priority_group=group_of(row["provider_league_id"]))
 
 
 @shared(300)
 def _competitions(conn: Conn, *, tracked: bool | None, q: str | None) -> list[CompetitionSummary]:
-    return [CompetitionSummary(**r) for r in repo.list_competitions(conn, tracked=tracked, q=q)]
+    since, until = _today()
+    return [_summary(r) for r in repo.list_competitions(conn, tracked=tracked, q=q, since=since, until=until)]
 
 
 def list_competitions(
@@ -44,11 +59,12 @@ def list_competitions(
 
 @shared(300)
 def competition_detail(conn: Conn, competition_id: int) -> Envelope[CompetitionDetail]:
-    rows = repo.list_competitions(conn, tracked=None, q=None, competition_id=competition_id)
+    since, until = _today()
+    rows = repo.list_competitions(conn, tracked=None, q=None, since=since, until=until, competition_id=competition_id)
     if not rows:
         raise HTTPException(status_code=404, detail=f"competition {competition_id} not found")
     return ok(CompetitionDetail(
-        competition=CompetitionSummary(**rows[0]),
+        competition=_summary(rows[0]),
         seasons=[SeasonSummary(**s) for s in repo.seasons_of(conn, competition_id)],
         teams=[TeamRef(**t) for t in repo.teams_of(conn, competition_id)],
     ))

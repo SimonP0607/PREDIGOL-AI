@@ -106,6 +106,10 @@
     "catalogSideAway": "visitante",
     "catalogFull": "Ya sigues {max} mercados del catálogo: quita uno en tu perfil para seguir {market}.",
     "follow": "Seguir",
-    "following": "Siguiendo"
+    "following": "Siguiendo",
+    "on": "Siguiendo a {team}",
+    "leagueOn": "Siguiendo {name}",
+    "playerOn": "Siguiendo a {name}",
+    "marketOn": "Siguiendo {market}"
   }
 }

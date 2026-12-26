@@ -1,5 +1,9 @@
 {
   "items": {
+    "clubsClear": {
+      "title": "Leagues, teams and players, clearer",
+      "body": "On each league, its table, its matches and its leaders. On each team, when it plays, who is missing, its form and its news. Tap “Follow” on the page of a league, a team or a player to keep them among yours."
+    },
     "picksClear": {
       "title": "Picks, clearer",
       "body": "Each pick says what to choose, the odds and who pays them, and what PrediGol gives it against the bookmakers. With a tap you see why it has value and what can go wrong. If there are none one day, we tell you why."

@@ -15,9 +15,9 @@
   },
   "perf": {
     "title": "¿Cómo rinde frente a su liga?",
-    "axis": "Cada barra dice en qué lugar de su liga está la cifra; la marca gris es la mitad de la liga. A la derecha, el lugar en palabras.",
-    "read": "{team}: lo mejor es {best} ({bestWords}) y lo más flojo, {worst} ({worstWords}). Se compara con {teams} equipos de su liga, en {n} partidos.",
-    "one": "{team}: en {fig}, {words}. Se compara con {teams} equipos de su liga, en {n} partidos.",
+    "axis": "La barra es su lugar en la liga; la raya gris, la mitad de la liga.",
+    "read": "Lo mejor de {team}: {best}, {bestWords}. Lo más flojo: {worst}, {worstWords}. Frente a {teams} equipos, en {n} partidos.",
+    "one": "{team}, en {fig}: {words}. Frente a {teams} equipos, en {n} partidos.",
     "none": "{team}: todavía no hay cifras suficientes para compararlo con su liga."
   },
   "states": {
@@ -35,7 +35,7 @@
   "intervals": {
     "title": "¿Cuándo caen sus goles?",
     "axis": "Arriba, los goles que marca; abajo, los que recibe. La raya gris es la media de su liga.",
-    "read": "En {slot}, {team} ha marcado {gf} goles y ha recibido {ga}. En total, {tf} a favor y {ta} en contra en {n} partidos."
+    "read": "Su mejor tramo para marcar: {slot}, con {gf} a favor y {ga} en contra. En total, {tf} a favor y {ta} en contra en {n} partidos."
   },
   "survival": {
     "title": "¿Cuánto tarda en abrirse el partido?",
@@ -44,33 +44,33 @@
     "none": "Más de la mitad de los partidos de {team} no se abre: sigue 0-0 al terminar. Con {n} partidos."
   },
   "xg": {
-    "title": "¿Crea más ocasiones de las que concede?",
-    "axis": "Horizontal: partidos, del más antiguo al más reciente. Vertical: xG por partido (media de los últimos 5).",
-    "read": "En sus últimos partidos, {team} crea {xf} xG por partido y concede {xa}.",
-    "empty": "Sin datos de xG para esta liga."
+    "title": "¿Crea más ocasiones de las que permite?",
+    "axis": "Cada punto es la media de sus últimos 5 partidos, del más antiguo al más reciente.",
+    "read": "Últimamente, {team} crea ocasiones para {xf} goles por partido y permite {xa}."
   },
   "halves": {
     "title": "¿Marca más en el primer o en el segundo tiempo?",
     "axis": "Dos barras por tiempo: goles a favor y en contra.",
-    "read": "{team} ha marcado {f1} goles en el primer tiempo y {f2} en el segundo; ha encajado {a1} y {a2}. Datos de {n} partidos."
+    "read": "En el primer tiempo, {f1} goles a favor y {a1} en contra; en el segundo, {f2} y {a2}. Con {n} partidos."
   },
   "radar": {
     "title": "¿Cómo es su perfil frente a su liga?",
     "axis": "El lugar que ocupa en su liga en cada aspecto: 100 es el mejor.",
-    "read": "{team}: su aspecto más fuerte es {best} ({bestWords}) y el más bajo, {worst} ({worstWords}).",
-    "how": "Ataque: las ocasiones que crea · Pegada: lo que marca de lo que crea · Volumen: cuánto tira · Presencia: córners a favor menos en contra · Defensa: las pocas ocasiones que concede · Disciplina: las pocas tarjetas que recibe"
+    "read": "Lo más fuerte de {team}: {best}, {bestWords}. Lo más bajo: {worst}, {worstWords}.",
+    "how": "Ataque: las ocasiones que crea · Pegada: lo que marca de lo que crea · Volumen: cuánto tira · Presencia: córners a favor menos en contra · Defensa: las pocas ocasiones que concede · Disciplina: las pocas tarjetas que recibe",
+    "even": "{team}, en todos los aspectos: {words}."
   },
   "trends": {
     "title": "¿Qué se repite en sus partidos?",
-    "axis": "Cada fila: en cuántos de sus partidos pasó. El tramo claro es lo que podría ser de verdad con esta muestra.",
-    "read": "{team}: lo que más se aleja de su liga es «{label}», en el {pct} % de {n} partidos; en su liga, el {league} %."
+    "axis": "En cuántos de sus partidos pasó. La parte clara: hasta dónde podría cambiar con más partidos.",
+    "read": "Lo que más separa a {team} de su liga: «{label}», en el {pct} % de sus {n} partidos; en la liga, en el {league} %."
   },
   "thinPlayer": "Pocos minutos jugados ({n} partidos completos): tómalo como una anécdota, no como una tendencia.",
   "player": {
-    "title": "¿Cómo rinde frente a los jugadores de su puesto?",
-    "axis": "Cada fila es una cifra por 90 minutos. La franja clara es donde está la mayoría de los jugadores de su puesto en la liga; la marca gris, la mitad de ellos. El punto es el jugador.",
-    "read": "{name}: lo mejor entre los jugadores de su puesto ({position}) es {best} ({bestWords}) y lo más flojo, {worst} ({worstWords}). Con {n} partidos completos jugados.",
-    "one": "{name}: en {best}, {bestWords}, entre los jugadores de su puesto ({position}). Con {n} partidos completos jugados.",
+    "title": "¿Cómo rinde frente a los de su puesto?",
+    "axis": "Cifras por 90 minutos. La franja clara es donde está la mayoría de los de su puesto; la raya gris, la mitad; el punto es él.",
+    "read": "Lo mejor de {name} entre los de su puesto ({position}): {best}, {bestWords}. Lo más flojo: {worst}, {worstWords}. Con {n} partidos completos.",
+    "one": "{name}, en {best}: {bestWords}, entre los de su puesto ({position}). Con {n} partidos completos.",
     "none": "{name}: todavía no hay cifras suficientes para compararlo con los de su puesto."
   },
   "last5": {
@@ -123,11 +123,7 @@
       "one": "Hay {days} día con registros liquidados."
     }
   },
-  "summary": {
-    "title": "En resumen",
-    "form": "Forma: {team} ha jugado {n} partidos con {won} ganados, {drawn} empatados y {lost} perdidos ({gf} goles a favor y {ga} en contra).",
-    "strength": "Punto fuerte: {fig}, {words}.",
-    "weakness": "Punto débil: {fig}, {words}."
-  },
-  "with": "Con {n} partidos."
+  "with": "Con {n} partidos.",
+  "form_one": "En {count} partido: {won} ganados, {drawn} empatados y {lost} perdidos; {gf} goles a favor y {ga} en contra.",
+  "form_other": "En {count} partidos: {won} ganados, {drawn} empatados y {lost} perdidos; {gf} goles a favor y {ga} en contra."
 }

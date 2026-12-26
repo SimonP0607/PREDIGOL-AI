@@ -1,20 +1,20 @@
 /**
- * «Dificultad del calendario» in a team's profile (plan PM, PM-08-05; BE-123; lámina I05, approved by the owner on 18-dic-2026;
- * UX-332): the mean Elo of its next rivals within 60 days as the team faces them, with its 95 % interval, against the mean of its
- * league; the same mean at home and away; each rival with its date, its venue and its Elo. The contract's note - it is how the rivals
- * are rated, not a forecast of results - is always under the block, and «Cómo se calcula» opens the contract's formula in place, both in
- * the reader's language (UX-426).
+ * How strong a team's coming rivals are, under its calendar (plan PM, PM-08-05; BE-123; lámina I05; UX-332, UX-511). From the start, one
+ * sentence: against the mean of its league, stronger, weaker or as usual, only when the 95 % interval says so. One tap away, what it comes
+ * from: the mean Elo of its next rivals within 60 days as the team faces them, with its interval, against the mean of its league; the same
+ * mean at home and away; each rival with its date, its venue and its Elo; the contract's note - it is how the rivals are rated, not a
+ * forecast of results - and its formula, both in the reader's language (UX-426).
  *
  * Drawn only while FBI_SCHEDULE_DIFFICULTY is on (`/auth/me` → `schedule_difficulty`; the route answers 404 while it is off) and
  * only with an index the API computed: without a rated rival in 60 days there is no block.
  */
 import { Link } from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
 import type { DifficultyRival } from "@/lib/api/v1/types_difficulty";
 import { formatDate } from "@/lib/time";
 import { useBoxWidth } from "@/lib/useBoxWidth";
 import { TeamLogo } from "@/components/football/Logos";
 import { ApiText } from "@/product/shared/ApiText";
-import { Card } from "@/product/shared/States";
 import { eloNumber, gapNumber, type DifficultyView } from "./scheduleDifficulty";
 import { t } from "./difficultyText";
 
@@ -138,10 +138,11 @@ function RivalRow({ r }: { r: DifficultyRival }) {
       <Link
         to="/matches/$fixtureId"
         params={{ fixtureId: String(r.fixture_id) }}
-        className="flex min-h-12 items-center gap-3 py-2 hover:text-primary"
+        // under 340 px the date and the venue go over the rival, whose name keeps its words whole
+        className="flex min-h-12 items-center gap-3 py-2 hover:text-primary max-[339px]:flex-wrap max-[339px]:gap-y-0.5"
         data-testid="difficulty-rival"
       >
-        <span className="w-20 shrink-0">
+        <span className="w-20 shrink-0 max-[339px]:flex max-[339px]:w-full max-[339px]:gap-2">
           <span className="block text-caption font-semibold text-foreground">
             {formatDate(r.kickoff_at)}
           </span>
@@ -176,8 +177,29 @@ function RivalRow({ r }: { r: DifficultyRival }) {
   );
 }
 
-/** The block itself, from an answer the API already gave (also what the tests draw). */
-export function DifficultyCard({ v }: { v: DifficultyView }) {
+/** The sentence and, folded, its figures. Without an interval nobody can say that the rivals are harder or easier: the figures alone. */
+export function DifficultyLine({ v }: { v: DifficultyView }) {
+  const said = v.sentence && v.sentence !== "gapOnly" ? v.sentence : null;
+  return (
+    <div className="border-t border-border pb-1 pt-3" data-testid="profile-difficulty">
+      {said ? (
+        <p className="text-sm font-semibold" data-testid="difficulty-words">
+          {t(`difficulty.words.${said}`)}
+        </p>
+      ) : null}
+      <details className="group text-sm">
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 font-semibold text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          {t("difficulty.open", { count: v.data.rivals.length })}
+          <ChevronRight aria-hidden className="h-4 w-4 transition-transform group-open:rotate-90" />
+        </summary>
+        <DifficultyFigures v={v} />
+      </details>
+    </div>
+  );
+}
+
+/** The figures themselves, from an answer the API already gave (also what the tests draw). */
+export function DifficultyFigures({ v }: { v: DifficultyView }) {
   const [box, w] = useBoxWidth<HTMLDivElement>(PHONE);
   const d = v.data.difficulty;
   const league = v.data.league?.competition.name ?? "";
@@ -190,7 +212,7 @@ export function DifficultyCard({ v }: { v: DifficultyView }) {
     v.low === null ? t("difficulty.noInterval") : null,
   ].filter((x): x is string => Boolean(x));
   return (
-    <Card className="space-y-4 p-4 sm:p-5" data-testid="schedule-difficulty">
+    <div className="space-y-4 pb-3" data-testid="schedule-difficulty">
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-0.5">
           <p className="flex items-baseline gap-2">
@@ -276,6 +298,6 @@ export function DifficultyCard({ v }: { v: DifficultyView }) {
           <ApiText said={v.data.formula} />
         </p>
       </details>
-    </Card>
+    </div>
   );
 }
