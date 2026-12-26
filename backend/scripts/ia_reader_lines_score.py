@@ -33,7 +33,7 @@ from fbi.core.config import settings
 from fbi.market import reader_lines as rl
 from fbi.market.catalogue import market_key_for
 from fbi.market.rules import Rule, rule_for
-from fbi.odds.quote_taxonomy import BetSpec, extracted_specs
+from fbi.odds.quote_taxonomy import BetSpec, catalogue_specs
 from fbi.picks.count_settlement import settle_numbers
 from fbi.picks.settlement import Status
 
@@ -77,13 +77,18 @@ class Tally:
 
 
 def asked(gate: rl.Gate) -> list[Asked]:
-    """Every figure the gate lets through whose market the catalogue can grade. Of a market of two outcomes, the one that was measured."""
+    """Every figure the gate lets through whose market the catalogue can grade, the bets the page reads off the book alone included. Of a market of
+    two outcomes, the one that was measured."""
     specs: dict[str, tuple[BetSpec, Rule]] = {}
-    for spec in extracted_specs():
+    for spec in catalogue_specs():
         key, rule = market_key_for(spec), rule_for(spec)
         if key is not None and rule is not None:
             specs.setdefault(key, (spec, rule))
-    return [Asked(unit, line, selection, *specs[unit]) for unit, line, selection in sorted(gate.shapes) if gate.allows(unit, line) and unit in specs]
+
+    def told(unit: str, line: Decimal, selection: str) -> bool:
+        return gate.allows_one(unit, line, selection) if unit in rl.OPEN_UNITS else gate.allows(unit, line)
+
+    return [Asked(unit, line, selection, *specs[unit]) for unit, line, selection in sorted(gate.shapes) if unit in specs and told(unit, line, selection)]
 
 
 def grade(lines: reader_lines.ReaderLines, wanted: Iterable[Asked], outcome: Mapping[str, Any], into: Mapping[tuple[str, Decimal, str], Tally]) -> int:
