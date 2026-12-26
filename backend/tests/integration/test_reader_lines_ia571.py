@@ -171,15 +171,35 @@ def test_the_state_of_the_market_stays_and_a_reader_reads_the_figure_without_an_
     assert goals["figure_base"] == "calibrated_with_market", "it is read off a forecast that also reads the price"
 
 
-def test_what_the_owner_signed_is_said_with_the_number_of_the_page(world: World, seed: Seed, marks: Read, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+def test_what_the_owner_signed_is_said_with_what_was_measured_here_and_on_the_page(
+        world: World, seed: Seed, marks: Read, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    """IA-579: a signed line and Mercados say the same number, the measured one; where nothing measured says it, both say the signed one."""
     store_forecast(world, seed)
     store_families(world, seed)
     monkeypatch.setattr(forecast_service, "family_calibrators", lambda conn, at: ({"CORNERS": (0.3, 0.9)}, {}))
+    monkeypatch.setattr(forecast_service, "_count_champions", lambda conn, at: {"CORNERS": (0.3, 0.9)})
     monkeypatch.setattr(forecast_service, "FAMILY_COUNT_LINES", {"CORNERS": frozenset({D("9.5")})})
     monkeypatch.setitem(cast(Any, forecast_service.FAMILY_OF_COUNT_KEY), "CORNERS_OU", "CORNERS")
+    without = marks()[("CORNERS_OU", "Over", 9.5)].value
     store(world, seed, forecast_service.FAMILY_VERSION, "CORNERS_OU", {"Over": 0.41, "Under": 0.59}, line="9.5")
     signed = forecast_service.count_calibrated(0.41, 0.3, 0.9)
-    assert marks()[("CORNERS_OU", "Over", 9.5)].value == pytest.approx(signed, abs=1e-6)
+    assert marks()[("CORNERS_OU", "Over", 9.5)].value == without != pytest.approx(signed, abs=1e-3)
+
+    def on_the_page() -> dict[str, tuple[float, str | None]]:
+        found = forecast_service.match_forecast(world.db, world.fixtures["A"], preview=False, at=NOW).data
+        assert found is not None and found.families is not None and found.families.data is not None
+        return {o.selection: (round(float(o.probability), 6), ln.basis) for m in found.families.data if m.market == "CORNERS_OU" for ln in m.lines for o in ln.outcomes}
+
+    monkeypatch.setenv(forecast_service.FAMILY_SWITCH, "1")
+    assert on_the_page()["Over"] == (round(without, 6), "verified"), "one bet, one figure"
+    monkeypatch.setenv("FBI_READER_LINES", "off")
+    assert on_the_page()["Over"] == (round(signed, 6), "champion"), "while Mercados says nothing of it, the page says what was signed"
+    monkeypatch.setenv("FBI_READER_LINES", "on")
+    monkeypatch.setattr(rl, "load", rl.Gate)
+    assert on_the_page()["Over"] == (round(signed, 6), "champion"), "and a line that did not pass keeps the number it was signed with"
+    ((competition,),) = world.db.execute(reader_lines.COMPETITION_SQL, {"f": world.fixtures["A"]}).fetchall()
+    monkeypatch.setattr(rl, "load", lambda: Open(quiet=frozenset({("CORNERS", int(competition))})))
+    assert on_the_page() == {}, "a count that is off in this competition is not said anywhere"
 
 
 def test_a_match_whose_data_is_not_fit_has_no_lines(world: World, seed: Seed, marks: Read, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811

@@ -50,9 +50,11 @@ MAX_CELLS: Final = 60
 """The counts that are added up (``2 * fbi.families.counts.MAX_COUNT``, what the family adds for a total)."""
 MIN_LINES: Final = 4
 """Stored lines needed to read a mean and a dispersion AND to check them: with fewer the fit proves nothing."""
-TOLERANCE: Final = 2e-4
-"""How far the count that is found may sit from any stored line. The lines are stored to six decimals, so a negative binomial comes back
-a hundred times closer; another kind of count does not."""
+TOLERANCE: Final = 5.5e-3
+"""How far the count that is found may sit from any stored line. A negative binomial comes back from its six decimals to a millionth, but the
+newest rows of a ladder are not always of one pass: a line is written again when it has moved by half a point
+(``fbi.forecasting.match_forecast.MATERIAL_CHANGE``) and its neighbours stay. Hours after the first pass 62 of the 1,776 ladders of the
+next four days held lines of two of them, and with 2e-4 none of those was read (26-dec-2026). Another kind of count sits further off."""
 DRIFT: Final = 0.005
 """How far a new measurement of the share may sit from ``FIRST_HALF_SHARE`` before it is called a drift: half a point. Between the 54
 weekly readings of the first measurement it moved 0.1 of a point, and a half-year on its own sits within 0.5 of it; half a point is

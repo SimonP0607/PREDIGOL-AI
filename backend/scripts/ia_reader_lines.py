@@ -13,7 +13,7 @@ LAB, on a computer with the exported histories; nothing here reads a database or
 
 WHAT IS GRADED is what production states: the families' predictions with the level of the week on (``recent-level:28``, what
 ``family-level-v1`` stores) and the dispersion measured before each block, and on the cards, the yellow cards and the shots the level of the
-competition (``family-league-v1``, IA-575); the corners and the shots of a half as ``fbi.market.half_counts`` reads them
+competition and, on the cards, the past meetings of the two teams (``family-league-v2``, IA-575 and IA-580: ``scripts.ia_family_pairs`` first); the corners and the shots of a half as ``fbi.market.half_counts`` reads them
 off the match's; the goals of the match and of its halves as ``fbi.api.services.reader_lines.whole_match`` reads them off the calibrated
 forecast in force at kick-off. Whole lines, double chances and draw no bet are read off the figures they are made of.
 
@@ -59,8 +59,8 @@ from fbi.api.services import reader_lines as service
 from fbi.api.services.market_sheet import HALF_LADDERS
 from fbi.families import evaluate, forecast, variants
 from fbi.families.counts import nb_pmf, normalised
-from fbi.families.fit import NO_DISPERSION, OUTCOME_KNOWN_AFTER, Match, prediction
-from fbi.familylevel import league, own
+from fbi.families.fit import NO_DISPERSION, OUTCOME_KNOWN_AFTER, Dispersion, Match, prediction
+from fbi.familylevel import cross, league, own, pairs
 from fbi.familylevel.level import leagues_at
 from fbi.forecasting import score_matrix as sm
 from fbi.market import coherence, count_difference, half_counts, score_events
@@ -317,6 +317,25 @@ def with_leagues(rows: Sequence[evaluate.Row], window: variants.Window) -> list[
     return out
 
 
+def with_meetings(rows: Sequence[evaluate.Row], excess: Mapping[str, float], slope: float) -> list[evaluate.Row]:
+    """The rows with what the past meetings of the two teams say of their total (``pairs.Meetings.factor``)."""
+    out = []
+    for r in rows:
+        total = r.mu_home + r.mu_away
+        k = min(max((total + slope * excess.get(str(r.fixture_id), 0.0)) / total, pairs.LIMITS[0]), pairs.LIMITS[1])
+        out.append(replace(r, mu_home=r.mu_home * k, mu_away=r.mu_away * k))
+    return out
+
+
+def with_the_match(rows: Sequence[evaluate.Row], factors: Mapping[str, Sequence[float]]) -> list[evaluate.Row]:
+    """The rows with what the match itself says of the count in (``fbi.familylevel.cross``), as ``scripts.ia_family_cross`` left it."""
+    out = []
+    for r in rows:
+        home, away = factors.get(str(r.fixture_id), (1.0, 1.0))
+        out.append(replace(r, mu_home=r.mu_home * home, mu_away=r.mu_away * away))
+    return out
+
+
 @dataclass
 class Walk:
     """The walk-forward of a count with the level of the week on: what each match was said to give before it was played. ``levelled`` are the
@@ -326,6 +345,10 @@ class Walk:
     rows: list[evaluate.Row]
     window: variants.Window
     levelled: list[evaluate.Row]
+    crossed: frozenset[int] = frozenset()
+    """The matches stated with what the match itself says of the count (IA-582)."""
+    left: tuple[float, float, float] = (1.0, 1.0, 1.0)
+    """What is left of the dispersion of each side and of the total in those."""
 
     def inside(self, r: evaluate.Row) -> bool:
         return self.window.start <= r.kickoff_at < self.window.end
@@ -334,12 +357,21 @@ class Walk:
         return (self.window.end - r.kickoff_at) / timedelta(days=1)
 
     @classmethod
-    def read(cls, path: Path) -> Walk:
+    def read(cls, path: Path, *, with_pairs: bool = True, with_cross: bool = True) -> Walk:
+        """The walk of a count as production states it. ``with_pairs``: the count of a measure the past meetings of the two teams move (IA-580) with what
+        ``scripts.ia_family_pairs`` left beside it; ``with_cross``: one the match itself moves (IA-582) with what ``scripts.ia_family_cross`` left. Both have
+        to be there."""
         kept = pickle.loads(path.read_bytes())  # written by ``walk`` below, on this computer
-        window = kept["window"]
+        window, measure = kept["window"], kept["measure"]
         rows, _ = variants.corrected(kept["rows"], variants.Variant(f"{variants.RECENT_LEVEL}:{LEVEL_DAYS}", LEVEL_DAYS), window)
-        stated = with_leagues(rows, window) if kept["measure"] in league.COUNTS else rows
-        return cls(kept["measure"], stated, window, rows)
+        stated = with_leagues(rows, window) if measure in league.COUNTS else rows
+        if with_pairs and measure in pairs.SLOPE:
+            stated = with_meetings(stated, json.loads(path.with_name(f"pairs_{measure}.json").read_text(encoding="utf-8")), pairs.SLOPE[measure])
+        if not with_cross or measure not in cross.OTHER:
+            return cls(measure, stated, window, rows)
+        said = json.loads(path.with_name(f"cross_{measure}.json").read_text(encoding="utf-8"))
+        home, away, total = said["spread"]
+        return cls(measure, with_the_match(stated, said["factors"]), window, rows, frozenset(int(f) for f in said["factors"]), (home, away, total))
 
 
 def spec_of(measure: str) -> forecast.Spec:
@@ -360,7 +392,8 @@ def dispersed(w: Walk) -> list[tuple[evaluate.Row, Any]]:
         spread = known.get(at)
         if spec.over_dispersed and spread is None:
             continue
-        out.append((r, spread.dispersion if spread is not None else NO_DISPERSION))
+        d = spread.dispersion if spread is not None else NO_DISPERSION
+        out.append((r, Dispersion(d.home * w.left[0], d.away * w.left[1], d.total * w.left[2]) if r.fixture_id in w.crossed else d))
     return out
 
 
@@ -862,8 +895,9 @@ def quiet_leagues(w: Walk) -> list[dict[str, Any]]:
         mean = np.array([r.mu_home + r.mu_away for r in rs])
         spread = np.array([spreads[r.fixture_id] for r in rs])
         ratio, error = sum(r.y_home + r.y_away for r in rs) / float(mean.sum()), math.sqrt(float((mean + spread * mean ** 2).sum())) / float(mean.sum())
+        ratio, error = round(ratio, 4), round(error, 4)  # as they are kept: whoever reads the file finds the same
         if rl.out_of_step(len(rs), ratio, error):
-            out.append({"count": COUNTS[w.measure], "competition": competition, "matches": len(rs), "ratio": round(ratio, 4), "error": round(error, 4)})
+            out.append({"count": COUNTS[w.measure], "competition": competition, "matches": len(rs), "ratio": ratio, "error": error})
     return out
 
 

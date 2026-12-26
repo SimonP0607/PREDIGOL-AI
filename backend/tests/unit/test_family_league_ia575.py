@@ -1,4 +1,4 @@
-"""The cards, the yellow cards and the shots with the level of their competition (sixth axis, IA-575, ``family-league-v1``): the parts that
+"""The cards, the yellow cards and the shots with the level of their competition (sixth axis, IA-575, ``family-league-v2``): the parts that
 need no database.
 
 The three counts, how the level of a competition is read and held to one, what a week states with, what is stated of a match - its own
@@ -106,7 +106,7 @@ def test_the_record_of_a_week_holds_its_competitions_and_is_read_back() -> None:
     week = own.Week(level.WeekLevel(MONDAY, {"cards_lines_ft": level.Factor(0.98, 1.01, 1500)}), Dispersion(0.0, 0.0, 0.0), 6000,
                     {45: level.League(1.021, 52, 1.0704), 3: level.League(0.978, 41, 0.9142)})
     hyper = own.hyper_of(CARDS, week, league.EDITION)
-    assert hyper["own_version"] == "family-league-v1" and hyper["leagues"] == {"3": [0.978, 41, 0.9142], "45": [1.021, 52, 1.0704]}
+    assert hyper["own_version"] == "family-league-v2" and hyper["leagues"] == {"3": [0.978, 41, 0.9142], "45": [1.021, 52, 1.0704]}
     assert (hyper["league_days"], hyper["league_half_life"], hyper["league_hold"], hyper["referee_kappa"]) == (126, 60.0, 60.0, 150.0)
     assert own.Week.from_json(MONDAY, json.loads(json.dumps(hyper))) == week
     plain = own.hyper_of(SHOTS, week)
@@ -143,7 +143,7 @@ def test_the_pass_tells_how_many_competitions_and_how_far_they_go() -> None:
     report.specs["cards_lines_ft"] = job.SpecReport(rows_written=900, markets_written=450, leagues={45: 1.021, 3: 0.978, 9: 1.0},
                                                     level={"cards_lines_ft": level.Factor(0.98, 1.01, 1500).as_json()})
     said_ = report.as_log()
-    assert said_["version"] == "family-league-v1" and said_["cards_lines_ft_leagues"] == [3, 0.978, 1.021]
+    assert said_["version"] == "family-league-v2" and said_["cards_lines_ft_leagues"] == [3, 0.978, 1.021]
     assert "3 competitions, x0.9780 to x1.0210" in report.summary()
     assert "corners_ft_leagues" not in job.PassReport(report.at, MONDAY, specs={"corners_ft": job.SpecReport()}).as_log()
 
@@ -199,7 +199,7 @@ def test_the_worker_runs_it_last_with_the_same_moment_and_asks_for_the_time_befo
     scheduler._family_forecasts_now()
     monkeypatch.undo()
     assert seen[1:] == [("family-v1", moment, ()), ("family-own-v1", moment, ("shots_ft", "shots_on_target_ft", "fouls_ft")),
-                        ("family-league-v1", moment, ("cards_lines_ft", "yellow_ft", "shots_ft"))]
+                        ("family-league-v2", moment, ("cards_lines_ft", "yellow_ft", "shots_ft"))]
     assert allowed == [True, True, False], "a count is measured while the job has run ten minutes at most; the next pass measures the rest"
 
 

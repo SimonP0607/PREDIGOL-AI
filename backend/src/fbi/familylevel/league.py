@@ -1,4 +1,5 @@
-"""The cards, the yellow cards and the shots of a match with the level of its competition (sixth axis, IA-575): ``family-league-v1``.
+"""The cards, the yellow cards and the shots of a match with the level of its competition (sixth axis, IA-575) and, the cards, with the past
+meetings of its two teams (IA-580): ``family-league-v2``.
 
 WHAT IT IS. The board of prices gives a reader PrediGol's probability beside each price (IA-571) when its line passed a test against the
 matches of a year - ALL the competitions together. Read one by one (26-dec-2026: 18,590 matches of 93 competitions), the corners, the shots
@@ -11,6 +12,10 @@ So these three counts are stated once more with one thing on top of what they ha
 competition (``fbi.familylevel.level.leagues_at``: what was observed over what was predicted in its matches of the last eighteen weeks,
 the newer counting for more, held to one by sixty matches). The week, its record, the fit, the referee's multiplier of the cards and the pass
 are those of the counts no family states (``fbi.familylevel.own``, in an edition of its own).
+
+AND THE PAST MEETINGS (IA-580). The owner: «sus estadísticas, su cara a cara» (26-dec-2026). What the same two teams did in their other matches says
+nothing of the goals nor of the corners that the statistics of each do not say already; of the cards and the yellow cards it says a little, and
+those two are stated with it (``fbi.familylevel.pairs``). ``family-league-v1``, of the same day, was this without them.
 
 WHO READS IT. The board of prices (``fbi.api.services.reader_lines``), one line at a time and only the lines that passed their test stated
 this way: for a reader the cards, the yellow cards and the shots come from here and nowhere else. No pick, parlay or decision does. The
@@ -26,7 +31,7 @@ from typing import Final
 from fbi.families import forecast as family
 from fbi.familylevel import own
 
-VERSION: Final = "family-league-v1"
+VERSION: Final = "family-league-v2"
 """The ``version`` of the rows in the forecast table: the board of prices asks for it by name."""
 SWITCH: Final = "FBI_FAMILY_LEAGUE"
 COUNTS: Final = ("cards_lines_ft", "yellow_ft", "shots_ft")
@@ -35,8 +40,8 @@ SPECS: Final[tuple[family.Spec, ...]] = tuple(s for key in COUNTS for s in (*fam
 EDITION: Final = own.Edition(
     VERSION, "-league",
     "{what} | Stated with the mean of each side multiplied by what was observed over what was predicted in the {days} days before the week, in "
-    "every competition, and by the same of its own competition, held to one (IA-575, family-league-v1). Read by the board of prices, one "
-    "measured line at a time.", leagues=True)
+    "every competition, and by the same of its own competition, held to one; the cards, with what the past meetings of the two teams had over "
+    "what was to be expected of them (IA-575, IA-580, family-league-v2). Read by the board of prices, one measured line at a time.", leagues=True, pairs=True)
 
 
 __all__ = ["COUNTS", "EDITION", "SPECS", "SWITCH", "VERSION"]

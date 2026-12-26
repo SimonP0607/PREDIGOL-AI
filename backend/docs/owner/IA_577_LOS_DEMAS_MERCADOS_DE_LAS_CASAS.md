@@ -48,7 +48,7 @@ Lo que no pasa se enseña con su cuota y sin porcentaje.
 
 El primer intento restaba los córners de un equipo a los del otro como si no tuvieran que ver. No pasaba en 17 de 35 líneas: que el local saque cinco córners más que el visitante se decía el 17,8 % de las veces y ocurría el 20,3 %. Quien domina saca los córners que el otro no saca. En las tarjetas es al revés: un partido áspero tiene más para los dos.
 
-Cuánto van juntos es un solo número por conteo, medido en los partidos ya jugados: **−0,585 en los córners y +0,883 en las tarjetas**, en una escala de −1 a 1. Cada mitad de los partidos se juzgó con lo aprendido en la otra. Con él pasan todas las líneas.
+Cuánto van juntos es un solo número por conteo, medido en los partidos ya jugados: **−0,585 en los córners y +0,884 en las tarjetas**, en una escala de −1 a 1. Cada mitad de los partidos se juzgó con lo aprendido en la otra. Con él pasan todas las líneas.
 
 No mueve nada más: los córners de cada equipo siguen siendo los de su modelo, y quién saca más es lo que ya dice la página.
 

@@ -34,6 +34,7 @@ from fbi.api.contracts.intelligence.market_probs import (
     ParlayFlag,
     SelectionMarksPrivate,
     SettlementRule,
+    WhoPlays,
 )
 from fbi.api.contracts.intelligence.projection import to_public
 from fbi.api.contracts.intelligence.stats_profile import Ref
@@ -264,6 +265,12 @@ def _implied(i: tuple[Any, ...], moment: datetime, *, kind: str = "") -> Implied
                    method="proporcional_media_casas" if kind == "double_chance" else "shin_media_casas")
 
 
+def _who_plays(lines: reader_lines.ReaderLines | None) -> WhoPlays | None:
+    """What the figures of the counts know of who plays the match (IA-578)."""
+    known = None if lines is None else lines.who_plays
+    return None if known is None else WhoPlays(basis=cast(Any, known[0]), as_of=known[1])
+
+
 def _settlement(rule_key: str | None) -> SettlementRule | None:
     """What the settlement rule of the market says, in both languages, or None when the market has no rule or the rule has no text."""
     text = TEXT_BY_KEY.get(rule_key) if rule_key else None
@@ -390,7 +397,7 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
     return MarketProbsPrivate(
         fixture_id=fixture_id, kickoff_at=kickoff, home=Ref(id=int(fx_row["home_team_id"]), name=str(fx_row["home_name"])),
         away=Ref(id=int(fx_row["away_team_id"]), name=str(fx_row["away_name"])), catalog_version=cat.catalog_version,
-        markets=items, freshness=Freshness(generated_at=moment, stale=False))
+        markets=items, freshness=Freshness(generated_at=moment, stale=False), who_plays=_who_plays(lines))
 
 
 def parlay_policy() -> MarketPolicy:

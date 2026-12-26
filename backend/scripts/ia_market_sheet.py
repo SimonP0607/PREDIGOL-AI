@@ -90,6 +90,10 @@ def render(sheets: Sequence[Mapping[str, Any]]) -> str:
     for s in sheets:
         out.append(f"{s['home']} - {s['away']} · {s['competition']} · {s['kickoff_at']} · datos {s['data_class']} · "
                    f"{len(s['rows'])} filas · clases {s['classes']} · modelos de goles {s['goal_models'] or 'ninguno'}\n")
+        b = s.get("possession")
+        if b:
+            out.append(f"  posesión · el local, {b['home_pct']:.0f} % ({b['between_pct'][0]:.0f} a {b['between_pct'][1]:.0f} en 8 de cada 10) · la tiene más el "
+                       f"local {b['more']['home']:.0f} %, iguales {b['more']['level']:.0f} %, el visitante {b['more']['away']:.0f} % · error {b['error_pts']:.1f}\n")
         unit = None
         for r in s["rows"]:
             if r["unit"] != unit:

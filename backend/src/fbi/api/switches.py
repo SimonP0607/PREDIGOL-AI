@@ -254,6 +254,12 @@ already played (``fbi.market.reader_lines``: goals, handicaps, halves, corners, 
 answers only while ``FBI_MARKET_PROBS`` is on too."""
 
 
+FAMILY_MATCH: Final = "FBI_FAMILY_MATCH"
+"""The corners, the cards and the shots of a match stated with their match (the owner's sixth axis): how strong each side is and what its other counts say
+(IA-582), and who is missing from each side (IA-578). The worker computes and keeps them with ``shadow`` or ``on`` (``fbi.familylevel.match_job``); the
+figures of Mercados are read off them with ``on`` alone."""
+
+
 PARLAY_MARKETS_V2: Final = "FBI_PARLAY_MARKETS_V2"
 """Mi parlay accepts the markets the catalogue can settle (plan EA, EA-501 to EA-503): OFF while the line is absent - the five
 markets of today - and ``=1`` admits every selection with a settlement rule, a price in force and a consensus of three houses. The
@@ -514,6 +520,11 @@ def reader_lines_on() -> bool:
     """Whether every measured line of Mercados carries its probability (``FBI_READER_LINES``, off by default; and only with the board of
     prices open)."""
     return user_switch(READER_LINES, default=False) and market_probs_on()
+
+
+def family_match_on() -> bool:
+    """Whether the figures of the corners, the cards and the shots are the ones stated with their match (``FBI_FAMILY_MATCH=on``, off by default)."""
+    return user_switch(FAMILY_MATCH, default=False)
 
 
 def parlay_markets_v2_on() -> bool:

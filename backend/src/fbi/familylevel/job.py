@@ -167,12 +167,14 @@ def levelled(fits: Sequence[Fitted], week: WeekLevel, home_id: int, away_id: int
     return out
 
 
-def digest_of(family_digest: str, week: WeekLevel, *, league: float | None = None) -> str:
-    """What the numbers of one match were computed from: what the family's were, the week and its factors and, when it has one, the
-    factor of its competition (IA-575)."""
+def digest_of(family_digest: str, week: WeekLevel, *, league: float | None = None, pair: float | None = None) -> str:
+    """What the numbers of one match were computed from: what the family's were, the week and its factors and, when it has them, the
+    factor of its competition (IA-575) and that of the past meetings of its teams (IA-580)."""
     parts: list[Any] = [VERSION, family_digest, week.block.isoformat(), [[m, f.home, f.away] for m, f in sorted(week.factors.items())]]
     if league is not None:
         parts.append(["league", league])
+    if pair is not None:
+        parts.append(["pair", round(pair, 6)])
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:32]
 
 
@@ -227,7 +229,7 @@ class PassReport:
     specs: dict[str, SpecReport] = field(default_factory=dict)
     version: str = VERSION
     """The version the pass writes under: the levelled families', ``family-own-v1`` for the counts no family states (IA-567) or
-    ``family-league-v1`` for those with the level of each competition (IA-575)."""
+    ``family-league-v2`` for those with the level of each competition (IA-575, IA-580)."""
 
     @property
     def rows_written(self) -> int:

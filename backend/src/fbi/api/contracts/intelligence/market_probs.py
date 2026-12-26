@@ -180,9 +180,20 @@ class MarketMarksPrivate(MarketMarks):
     distribution_shadow: list[DistBin] | Missing = private(description="The distribution of the model in calibration.")
 
 
+WhoPlaysBasis = Literal["alineaciones_oficiales", "bajas_conocidas"]
+"""How it is known who plays: the two official line-ups of the match, or, before them, the men reported out."""
+
+
+class WhoPlays(IntelligenceModel):
+    """What the figures of the corners, the cards and the shots know of who plays this match (IA-578)."""
+
+    basis: WhoPlaysBasis
+    as_of: UtcDatetime = Field(description="When those figures were last computed with it.")
+
+
 class MarketProbs(IntelligenceContract):
     CONTRACT_ID: ClassVar[str] = "C-14"
-    CONTRACT_VERSION: ClassVar[str] = "1.5.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.6.0"
 
     fixture_id: int
     kickoff_at: UtcDatetime
@@ -190,6 +201,11 @@ class MarketProbs(IntelligenceContract):
     away: Ref
     catalog_version: str = Field(min_length=1)
     markets: ItemList[MarketMarks]
+    who_plays: WhoPlays | None = Field(
+        default=None, exclude_if=_absent,
+        description="1.6: present when the figures of the corners, the cards and the shots take into account who is missing from each side "
+                    "(``FBI_FAMILY_MATCH``, IA-578): by the official line-ups, about an hour before the match, or by the men reported out before "
+                    "them. Absent when nobody is known to be missing or the figures do not know it.")
 
 
 class MarketProbsPrivate(MarketProbs):

@@ -55,10 +55,11 @@ from fbi.api.envelope import DataStatus, Envelope, Section, ok, section, unavail
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services.family_rules import FAMILIES, rule_of
-from fbi.api.switches import user_switch
+from fbi.api.switches import reader_lines_on, user_switch
 from fbi.core.clock import now
 from fbi.core.decision_versions import DECISION_CORE
 from fbi.market import coherence
+from fbi.market.reader_lines import line_of
 from fbi.outcomecal import store as outcome_store
 from fbi.outcomecal.store import Stored
 
@@ -461,14 +462,38 @@ def whole_double_chances(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [stated.get(id(r), r) for r in rows]
 
 
+def as_measured(conn: Conn, fixture_id: int, rows: list[dict[str, Any]], *, at: datetime) -> list[dict[str, Any]]:
+    """IA-579: the signed sets with the number Mercados gives them, while it gives one of every line (``FBI_READER_LINES``): the page says each bet
+    once. A set Mercados does not say - its count is off in this competition - is not said here either; one that nothing measured says keeps the
+    number it was signed with; and all of them do when the match has no lines to read."""
+    from fbi.api.services import reader_lines  # it reads the sets of this module
+
+    stated = [r for r in stated_rows(conn, fixture_id, at=at) if r["calibration"] == CALIBRATED]
+    lines = reader_lines.read(conn, fixture_id, at=at, stated=stated)
+    if lines is None:
+        return rows
+    sets: dict[tuple[str, Decimal], list[dict[str, Any]]] = {}
+    for r in rows:
+        sets.setdefault((str(r["market_key"]), Decimal(r["line"])), []).append(r)
+    out: list[dict[str, Any]] = []
+    for (key, line), rs in sets.items():
+        said = [lines.figure(key, str(r["selection"]), line) for r in rs]
+        basis = None if (key, line_of(line)) in lines.signed else VERIFIED
+        out.extend({**r, "p": Decimal(str(round(f.p, 6))), "known_at": f.as_of, "basis": basis or r["basis"]}
+                   for r, f in zip(rs, said, strict=True) if f is not None and None not in said)
+    return out
+
+
 def _families(conn: Conn, fixture_id: int, at: datetime, *, preview: bool = True) -> Section[list[FamilyMarket]]:
     """What the families forecast for the match, by family and market, each line with the probability of every outcome. The same rule as the
     forecast: the newest set of each market and line known by ``at``. For the preview, the model's own number, uncalibrated, with no interval;
     the fair odds are 1 / probability, which only the preview shows. For a reader (IA-479), only the signed lines, calibrated
-    (``signed_family_sets``): no model, no fair odds."""
+    (``signed_family_sets``; IA-579: with the number Mercados says of them): no model, no fair odds."""
     rows = whole_double_chances(fetch_all(conn, FORECAST_SQL, {"f": fixture_id, "version": FAMILY_VERSION, "at": at}))
     if rows and not preview:
         rows = signed_family_sets(rows, counts=_count_champions(conn, at), outcomes=_family_champions(conn, at))
+        if rows and reader_lines_on():
+            rows = as_measured(conn, fixture_id, rows, at=at)
         if not rows:
             return section([], status=DataStatus.NOT_AVAILABLE, code=NOT_CALIBRATED,
                            reason="PrediGol shows a forecast only once it is calibrated: none of these markets is yet.")
@@ -522,17 +547,18 @@ def _picks(conn: Conn, fixture_id: int) -> Section[list[PickRow]]:
 
 LAST_SAID_SQL: Final = """
 SELECT fixture_id, max(known_at) AS said FROM models.match_forecasts
- WHERE fixture_id = ANY(%(ids)s) AND known_at <= %(at)s GROUP BY fixture_id
+ WHERE fixture_id = ANY(%(ids)s) AND version = ANY(%(versions)s) AND known_at <= %(at)s GROUP BY fixture_id
 """
 
 
 def last_said(conn: Conn, fixture_ids: Sequence[int], *, at: datetime) -> dict[int, datetime]:
     """IA-546: {match: when PrediGol last said a forecast of it, of any market}, as known at ``at`` - what tells a chronicle that
     closes with the forecast (``fbi.narrative.job.outlook_told``) that it has moved. A set is stored only when it moved, so a new
-    moment is a forecast to tell again. A match with no forecast is not in it."""
+    moment is a forecast to tell again. A match with no forecast is not in it. IA-578: the forecast of the page and its seal alone; the counts are
+    stored under six versions, every three hours and with every line-up, and a chronicle closes with none of them."""
     if not fixture_ids:
         return {}
-    return {int(r["fixture_id"]): r["said"] for r in fetch_all(conn, LAST_SAID_SQL, {"ids": list(fixture_ids), "at": at})}
+    return {int(r["fixture_id"]): r["said"] for r in fetch_all(conn, LAST_SAID_SQL, {"ids": list(fixture_ids), "at": at, "versions": [VERSION, SEAL_VERSION]})}
 
 
 def stated_rows(conn: Conn, fixture_id: int, *, at: datetime) -> list[dict[str, Any]]:
@@ -549,8 +575,9 @@ def stated_rows(conn: Conn, fixture_id: int, *, at: datetime) -> list[dict[str, 
     return rows
 
 
-def match_forecast(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | None = None) -> Envelope[MatchForecast | None]:
-    """The forecast of a match; with ``preview`` (the Admin Console), beside its value and its picks."""
+def match_forecast(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | None = None, counts: bool = True) -> Envelope[MatchForecast | None]:
+    """The forecast of a match; with ``preview`` (the Admin Console), beside its value and its picks. ``counts`` false: without the block of the corners
+    and the cards, for who reads the forecast alone (a chronicle)."""
     fixture = fetch_one(conn, FIXTURE_SQL, {"f": fixture_id})
     if fixture is None:
         raise ApiError(404, "not_found", "no such fixture")
@@ -571,5 +598,5 @@ def match_forecast(conn: Conn, fixture_id: int, *, preview: bool, at: datetime |
         fixture_id=int(fixture["id"]), kickoff_at=fixture["kickoff_at"], status_group=str(fixture["status_group"]),
         forecast=forecast, value=_value(conn, fixture_id) if preview else None,
         picks=_picks(conn, fixture_id) if preview else None,
-        families=_families(conn, fixture_id, moment, preview=preview) if preview or families_for_readers() else None)
+        families=_families(conn, fixture_id, moment, preview=preview) if counts and (preview or families_for_readers()) else None)
     return ok(data, data_as_of=max((m.known_at for m in markets), default=None))

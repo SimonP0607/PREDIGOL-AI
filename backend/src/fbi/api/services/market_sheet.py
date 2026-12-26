@@ -36,7 +36,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final
 
@@ -58,7 +58,7 @@ from fbi.forecasting import single_figure as sf
 from fbi.forecasting.market_reader import figures_at
 from fbi.forecasting.market_view import CALIBRATED
 from fbi.intel.calibration import CalibrationState, calibration_state
-from fbi.market import half_corners, half_counts, half_goals, sheet
+from fbi.market import half_corners, half_counts, half_goals, possession, sheet
 from fbi.market.in_force import book as book_in_force
 from fbi.market.in_force import implied, unify
 from fbi.market.rule_text import TEXT_BY_KEY
@@ -84,7 +84,7 @@ TEAM_LADDER: Final = tuple(Decimal(n) + Decimal("0.5") for n in range(5))
 RISK_RULE_DIFFERS: Final = "regla_distinta_entre_casas"
 
 FIXTURE_SQL: Final = """
-SELECT f.id, f.kickoff_at, th.name AS home_name, ta.name AS away_name, c.name AS competition,
+SELECT f.id, f.kickoff_at, f.home_team_id, f.away_team_id, th.name AS home_name, ta.name AS away_name, c.name AS competition,
        (SELECT s.class FROM analytics.competition_data_scores s WHERE s.competition_season_id = f.competition_season_id) AS data_class,
        EXISTS (SELECT 1 FROM analytics.fixture_validation v WHERE v.fixture_id = f.id AND v.state = 'QUARANTINED') AS quarantined
   FROM core.fixtures f JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
@@ -133,10 +133,33 @@ class Sheet:
     """The goal models whose score matrix was rebuilt for this match (none: no goal model forecasts it)."""
     catalog_version: str
     version: str = sheet.VERSION
+    ball: possession.Ball | None = None
+    """How much of the ball each side will have (IA-581): no market of ours, said beside them."""
 
     @property
     def data_fit(self) -> bool:
         return not self.quarantined and self.data_class not in forecast_service.NOT_FIT
+
+
+POSSESSION_SQL: Final = """
+SELECT f.kickoff_at, f.home_team_id, f.away_team_id, h.possession_pct::float8 AS share
+  FROM core.fixtures f
+  JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+  JOIN core.fixture_team_stats h ON h.fixture_id = f.id AND h.team_side = 'home' AND h.source = 'api-football'
+  JOIN core.fixture_team_stats a ON a.fixture_id = f.id AND a.team_side = 'away' AND a.source = 'api-football'
+ WHERE cs.competition_id = (SELECT s.competition_id FROM core.fixtures x JOIN core.competition_seasons s ON s.id = x.competition_season_id WHERE x.id = %(f)s)
+   AND f.status_group = 'finished' AND f.kickoff_at > %(since)s AND f.kickoff_at < %(at)s
+   AND h.possession_pct + a.possession_pct BETWEEN 99 AND 101
+ ORDER BY f.kickoff_at, f.id
+"""
+"""The share of the ball of the home side in the matches of the competition whose two shares add up."""
+
+
+def ball_of(conn: Conn, fixture_id: int, home_id: int, away_id: int, *, at: datetime) -> possession.Ball | None:
+    """What is said of the possession of a match (``fbi.market.possession``)."""
+    played = fetch_all(conn, POSSESSION_SQL, {"f": fixture_id, "at": at, "since": at - timedelta(days=possession.HISTORY_DAYS)})
+    return possession.ball([possession.Shared(r["kickoff_at"], int(r["home_team_id"]), int(r["away_team_id"]), float(r["share"])) for r in played],
+                           home_id, away_id, at=at)
 
 
 # -- the prices -------------------------------------------------------------------------------------------------------------------------------
@@ -447,7 +470,8 @@ MEASUREMENT: Final = "medición de cada línea (reader_lines-v1)"
 def _told(key: Key, lines: reader_lines.ReaderLines, stated: Mapping[Key, Mapping[str, Any]], held: sheet.Estimate | None) -> sheet.Estimate | None:
     """What the page of the match says of a price, as an estimate of the sheet; None where a reader is told nothing. What the sheet had
     already of the selection stays in it: the chance that the stake comes back, the model's own number and, for a figure with no
-    measurement of its own, its error. A line the owner signed is not touched: the page says that same number, and its error is the signature's."""
+    measurement of its own, its error. A line the owner signed that nothing measured says (IA-579) is not touched: the page says that same number, and
+    its error is the signature's."""
     unit, selection, line = key
     if (unit, line) in lines.signed:
         return None
@@ -560,7 +584,18 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, errors: Er
         fixture_id=fixture_id, kickoff_at=fx["kickoff_at"], home=str(fx["home_name"]), away=str(fx["away_name"]),
         competition=str(fx["competition"]), data_class=fx["data_class"], quarantined=bool(fx["quarantined"]), moment=moment,
         rows=assemble(priced=priced, estimates=estimates, cat=cat, data_fit=data_fit), goal_models=goal_models,
-        catalog_version=cat.catalog_version)
+        catalog_version=cat.catalog_version, ball=ball_of(conn, fixture_id, int(fx["home_team_id"]), int(fx["away_team_id"]), at=moment) if data_fit else None)
+
+
+def _ball_json(b: possession.Ball | None) -> dict[str, Any] | None:
+    if b is None:
+        return None
+    low, high = b.between()
+    home, level, away = b.more
+    return {"home_pct": round(b.expected, 1), "between_pct": [round(low, 1), round(high, 1)], "in_ten": 8,
+            "more": {"home": round(100 * home, 1), "level": round(100 * level, 1), "away": round(100 * away, 1)},
+            "over": {str(line): round(100 * b.over(line), 1) for line in possession.LINES}, "seen": b.seen,
+            "error_pts": round(100 * possession.ERROR, 1), "error_n": possession.MEASURED_ON, "version": possession.VERSION}
 
 
 def as_json(s: Sheet) -> dict[str, Any]:
@@ -588,4 +623,4 @@ def as_json(s: Sheet) -> dict[str, Any]:
     return {"version": s.version, "fixture_id": s.fixture_id, "kickoff_at": s.kickoff_at.isoformat(), "home": s.home, "away": s.away,
             "competition": s.competition, "data_class": s.data_class, "quarantined": s.quarantined, "data_fit": s.data_fit,
             "moment": s.moment.isoformat(), "goal_models": list(s.goal_models), "catalog_version": s.catalog_version,
-            "classes": {sheet.CLASS_NAMES[k]: v for k, v in sheet.count_by_class(s.rows).items()}, "rows": rows}
+            "classes": {sheet.CLASS_NAMES[k]: v for k, v in sheet.count_by_class(s.rows).items()}, "possession": _ball_json(s.ball), "rows": rows}

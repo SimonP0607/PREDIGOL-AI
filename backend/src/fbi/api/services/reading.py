@@ -918,7 +918,7 @@ def leg_reasons(conn: Conn, legs: Sequence[tuple[Any, ...]], *, at: datetime | N
 
 def _forecast(conn: Conn, fixture_id: int, at: datetime | None) -> tuple[list[ForecastMarket], str | None, datetime | None]:
     """The forecast as a reader may see it (never the preview): its markets, or why there are none, and when it was said."""
-    env = forecast_service.match_forecast(conn, fixture_id, preview=False, at=at)
+    env = forecast_service.match_forecast(conn, fixture_id, preview=False, at=at, counts=False)
     if env.status is not DataStatus.OK or env.data is None:
         return [], "hidden", None
     section = env.data.forecast

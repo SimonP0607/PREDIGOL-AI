@@ -14,10 +14,21 @@ Ahora hay uno:
 |---|---|
 | Las que la página enseña como pronóstico (resultado, más de 2,5, ambos marcan) | Esa misma cifra, con el error de su campeón |
 | Las que pasaron su prueba (IA-571) | La misma cifra que ve el lector, con el error medido de esa línea |
-| Las firmadas por el dueño (IA-364, IA-375) | Su número de siempre, con el error de su firma |
+| Las firmadas por el dueño (IA-364, IA-375) | Desde IA-579, la cifra medida, como las demás. Su número de siempre, con el error de su firma, solo donde nada medido la dice |
 | Las demás | El número propio del modelo, sin sello, como antes |
 
 Con el error medido, cada línea calibrada tiene su **cuota mínima**: la más baja a la que habría valor, contando con que la cifra se equivoque lo que se ha equivocado. Una línea sin error no la tenía.
+
+## Medido en producción
+
+27-dic-2026, 40 partidos de las 48 horas siguientes, con el código ya desplegado:
+
+| Qué | Resultado |
+|---|---|
+| Cifras que la página dice | 11.867: las 11.867 son iguales en la ficha |
+| Filas calibradas | De 5.022 a 26.465 |
+| Filas con precio y cuota mínima | De 3.323 a 12.284, de 18.715 con precio |
+| Tiempo de una ficha | 1,2 segundos |
 
 ## Para qué sirve en el eje 7
 
