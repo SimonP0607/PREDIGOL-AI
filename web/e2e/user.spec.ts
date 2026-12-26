@@ -148,6 +148,7 @@ interface NewsItemBody {
   /** The type of a piece of news that is not about who plays, and whom it names (UX-496). */
   news_type?: string | null;
   person?: string | null;
+  player?: string | null;
   team?: { side: "home" | "away" } | null;
   headline_es?: string | null;
   headline_en?: string | null;
@@ -1096,7 +1097,7 @@ async function newsTargets(
 
 const NEWS_ORDER = ["CONFIRMED", "PROBABLE", "CONTRADICTORY", "RUMOR", "OUTDATED"];
 
-test("A match's Noticias: cards with their seven elements in the order of section 27, rumours last and labelled, the press's absences in Alineaciones, and the exact sentence without coverage", async ({
+test("A match's Noticias: who plays in one list and a card for each of the rest, rumours last and labelled, the way to an item with its sources, the press's absences in Alineaciones, and the sentence without coverage", async ({
   page,
 }) => {
   // Plan UX, A10 (sections 25 and 27): what PrediGol Intelligence verified in the press, never an article's text.
@@ -1155,7 +1156,7 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
   await expect(tab).toHaveAttribute("aria-selected", "true");
   const block = page.getByTestId("match-news");
   const cards = block.getByTestId("news-card");
-  await expect(cards).toHaveCount(items.length);
+  await expect(cards.first()).toBeAttached();
   // UX-496: each side's under its crest and, in it, who plays before what anybody says; nothing is lost on the way
   const drawn = await cards.evaluateAll((els) =>
     els.map((e) => [
@@ -1163,12 +1164,24 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
       e.closest('[data-testid^="news-side-"]')?.getAttribute("data-testid") ?? null,
     ]),
   );
-  expect(drawn.map(([id]) => id).sort()).toEqual(items.map((i) => i.id).sort());
+  // UX-509: each player once, in the surest version; an item that is not here is another version of one who is
+  const surname = (i: NewsItemBody) =>
+    (i.player ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().split(/\s+/).at(-1);
+  const shown = items.filter((i) => drawn.some(([id]) => id === i.id));
+  expect(drawn.length, "no item twice").toBe(shown.length);
+  for (const i of items.filter((x) => !shown.includes(x)))
+    expect(
+      surname(i) &&
+        shown.some((x) => x.team?.side === i.team?.side && surname(x) === surname(i)) &&
+        i.kind !== "news",
+      `${i.id} is another version of a player already told`,
+    ).toBe(true);
   const apart = (i: NewsItemBody) => i.status === "RUMOR" || i.status === "OUTDATED";
   for (const [id, side] of drawn) {
     const item = items.find((i) => i.id === id)!;
+    const at = item.team ? `news-side-${item.team.side}` : null;
     expect(side, `${id} is under its team`).toBe(
-      apart(item) ? null : `news-side-${item.team?.side ?? "match"}`,
+      apart(item) ? at && `${at}-${item.status.toLowerCase()}` : (at ?? "news-side-match"),
     );
   }
   const WHO_PLAYS = ["injury", "suspension", "doubtful", "lineup"];
@@ -1183,29 +1196,29 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
   const closed = block.locator("details:not([open]) > summary");
   while ((await closed.count()) > 0) await closed.first().click();
   const labels = t.match.news.status as Record<string, { label: string }>;
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i]!;
+  for (const item of shown) {
     const card = block.locator(`[data-testid="news-card"][data-item="${item.id}"]`);
+    // UX-509: who plays is a line of its team's list, which says its sources once; the rest, a card with its own
+    const line = (await card.getAttribute("data-form")) === "line";
+    // the status in words, not only a colour; a list of rumours says it in its title
+    const quiet = line && apart(item);
     for (const id of [
-      "news-status",
-      "news-relevance",
-      "news-time",
       "news-headline",
-      "news-summary",
-      "news-source",
-    ]) {
+      ...(quiet ? [] : ["news-status"]),
+      ...(line ? [] : ["news-time"]),
+    ])
       await expect(card.getByTestId(id).first(), id).toBeVisible();
-    }
-    // the status in words, not only a colour
-    await expect(card.getByTestId("news-status")).toContainText(labels[item.status]?.label ?? "?");
+    if (!quiet)
+      await expect(card.getByTestId("news-status")).toContainText(
+        labels[item.status]?.label ?? "?",
+      );
+    const told = line ? block.getByTestId("news-who-plays").filter({ has: card }) : card;
+    await expect(told.getByTestId("news-source").first()).toBeVisible();
     if (item.claims[0]?.sources.some((s) => s.url)) {
-      const link = card.getByTestId("news-link").first();
+      const link = told.getByTestId("news-link").first();
       await expect(link).toHaveAttribute("target", "_blank");
       await expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
-    expect(
-      (await card.getByTestId("news-summary").first().innerText()).trim().length,
-    ).toBeGreaterThan(10);
     if (item.claims.length > 1)
       await expect(card.getByTestId("news-claim")).toHaveCount(item.claims.length);
   }
@@ -1214,23 +1227,13 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
     await expect(block.getByTestId("news-rumor-note")).toBeVisible();
   }
   expect(await block.innerText(), "no certainty, no «valor»").not.toMatch(VETOED[lang()]);
-  // in English: a summary PrediGol translated (A11) is shown in English; one it did not, in Spanish and labelled
-  if (lang() === "en" && items.some((i) => i.claims.some((c) => c.text && !c.text_en)))
-    await expect(block.getByTestId("news-in-spanish").first()).toBeVisible();
-  const translated = items.flatMap((i) => i.claims).find((c) => c.text_en);
-  if (translated)
-    await expect(
-      block
-        .getByTestId("news-summary")
-        .filter({ hasText: lang() === "en" ? translated.text_en! : translated.text! })
-        .first(),
-    ).toBeVisible();
-  const headed = items.find((i) => (lang() === "es" ? i.headline_es : i.headline_en));
+  // PrediGol's own headline (A11), in the page's language, wherever it goes: the title of a card or the words under a name
+  const headed = shown.find((i) => (lang() === "es" ? i.headline_es : i.headline_en));
   if (headed)
     await expect(
       block
-        .getByTestId("news-headline")
-        .filter({ hasText: (lang() === "es" ? headed.headline_es : headed.headline_en)! })
+        .locator(`[data-item="${headed.id}"]`)
+        .getByText((lang() === "es" ? headed.headline_es : headed.headline_en)!)
         .first(),
     ).toBeVisible();
   // a topic: only its cards, of both sides; «Todas» brings them all back
@@ -1238,16 +1241,30 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
   if (items.some((i) => i.news_type === "statement")) {
     await topics.getByTestId("news-section-said").click();
     await expect(cards).toHaveCount(items.filter((i) => i.news_type === "statement").length);
-    for (const i of items.filter((x) => x.news_type === "statement" && x.person && !apart(x)))
-      await expect(
-        block.locator(`[data-item="${i.id}"]`).getByTestId("news-headline"),
-      ).toContainText(i.person!);
+    for (const i of items.filter((x) => x.news_type === "statement"))
+      await expect(block.locator(`[data-item="${i.id}"]`).getByTestId("news-kind")).toHaveText(
+        t.match.news.type.statement,
+      );
     await topics.getByTestId("news-section-all").click();
-    await expect(cards).toHaveCount(items.length);
+    await expect(cards).toHaveCount(shown.length);
   } else note(test.info(), "no statement among this match's news");
   await expect.poll(() => sent, { timeout: 20_000 }).toContain("news_opened");
+  // a line opens the item's page: the news as its title and every source once, with its link; and «Atrás» comes back to the match
+  const lines = block.locator('[data-form="line"] a');
+  if ((await lines.count()) > 0) {
+    const id = await block.locator('[data-form="line"]').first().getAttribute("data-item");
+    const item = items.find((i) => i.id === id)!;
+    await lines.first().click();
+    await expect(page).toHaveURL(new RegExp(`/news/item/${withNews}/${id}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByTestId("item-source")).toHaveCount(
+      new Set(item.claims.flatMap((c) => c.sources.map((s) => s.name))).size,
+    );
+    await page.goBack();
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+  }
   // Alineaciones: the press's absences with their status and source - never a rumour -, and the way to Noticias
-  const said = items.filter(
+  const said = shown.filter(
     (i) =>
       ["injury", "suspension", "doubtful"].includes(i.kind) &&
       ["CONFIRMED", "PROBABLE", "CONTRADICTORY"].includes(i.status) &&
@@ -1272,7 +1289,7 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
   }
   note(
     test.info(),
-    `news of ${withNews}: ${items.length} cards, ${said.length} absences in the press`,
+    `news of ${withNews}: ${shown.length} of ${items.length} items, ${said.length} absences in the press`,
   );
   await assertClean(page, w);
 });

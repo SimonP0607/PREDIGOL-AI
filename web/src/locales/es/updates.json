@@ -1,5 +1,9 @@
 {
   "items": {
+    "newsByMatch": {
+      "title": "Noticias, por partido",
+      "body": "Las noticias de cada partido, juntas: quién falta, qué dijo el técnico y qué cambió en el equipo. Arriba, las de tus equipos. En cada una, quién lo cuenta y qué tan segura es."
+    },
     "keepOne": {
       "title": "Guarda una selección tuya",
       "body": "Toca una cuota y, con una sola selección en «Mi parlay», pulsa «Guardar en Mis picks». Allí la sigues hasta que termine el partido."

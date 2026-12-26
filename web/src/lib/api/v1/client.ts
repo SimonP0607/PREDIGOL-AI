@@ -992,7 +992,9 @@ export const v1 = {
       ...(q.mine ? { mine: "true" } : {}),
       ...(q.status ? { status: q.status } : {}),
       ...(q.team ? { team: String(q.team) } : {}),
+      ...(q.by ? { by: q.by } : {}),
       ...(q.offset ? { offset: String(q.offset) } : {}),
+      ...(q.limit ? { limit: String(q.limit) } : {}),
     }),
   todayNews: (scope: "mine" | "general" = "mine") =>
     getJson<Envelope<TodayNews | null>>(

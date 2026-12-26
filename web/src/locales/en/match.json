@@ -1460,32 +1460,26 @@
   },
   "news": {
     "title": "News",
-    "note": "What PrediGol found in the press about this match, with its source and status. The summary is ours; the article is at the link.",
+    "note": "What the press says about this match, summed up by us.",
     "count_one": "{count} item",
     "count_other": "{count} items",
-    "empty": "We found no news relevant to this match.",
-    "emptyNotSearched": "This match has not been searched for news yet. We search on match day.",
+    "empty": "We found no news of this match.",
+    "emptyNotSearched": "There is no news of this match yet: we look for it on match day.",
     "plan": {
-      "scheduledAt": "No news has been searched for this match yet. The search starts on {date}.",
-      "outside_coverage": "No news has been searched for this match yet: it is not in PrediGol's daily news coverage today. The reading with the match's data is still there.",
-      "budget": "There is little news coverage for this match today. The reading with the match's data is still there.",
-      "no_market": "News is not searched for this match: it has no market today.",
-      "not_tracked": "News is not searched for this match: its competition is not followed.",
-      "kicked_off": "This match started without a news search."
+      "scheduledAt": "There is no news of this match yet: we start looking for it on {date}.",
+      "outside_coverage": "There is little news coverage of this match.",
+      "budget": "There is little news coverage of this match.",
+      "no_market": "There is little news coverage of this match.",
+      "not_tracked": "There is little news coverage of this match.",
+      "kicked_off": "This match started without news."
     },
-    "emptySearched": "We searched on {date} and found no news relevant to this match.",
+    "emptySearched": "We searched on {date} and found no news of this match.",
     "search": {
       "never": "Not searched yet",
       "last": "Last searched {when}",
       "read_one": "{count} source read",
       "read_other": "{count} sources read"
     },
-    "relation": {
-      "home": "{topic} · home side",
-      "away": "{topic} · away side",
-      "match": "{topic} · the match"
-    },
-    "relationHelp": "How it relates to the match: what it is about and which side it affects.",
     "unavailable": "The news are not available at the moment.",
     "group": {
       "rumor": "Rumours",
@@ -1522,12 +1516,6 @@
         "help": "Something newer superseded it, it is too old for this match, or the player is in the squad after all."
       }
     },
-    "relevance": {
-      "high": "High relevance",
-      "medium": "Medium relevance",
-      "low": "Low relevance",
-      "help": "How much it bears on the match: high if it says who plays or the coach changes; medium if it is about the team or the coach without naming a player; low if it is context, such as a statement."
-    },
     "tier": {
       "official": "official source",
       "competition": "the competition",
@@ -1537,19 +1525,18 @@
       "media": "news outlet",
       "aggregator": "aggregator",
       "social": "social media",
-      "unknown": "unclassified source"
+      "unknown": "unchecked"
     },
     "time": {
       "published": "Published {when}",
       "day": "Published on {date}",
-      "seen": "Seen by PrediGol {when}"
+      "seen": "Seen by PrediGol {when}",
+      "dayBrief": "on {date}",
+      "seenBrief": "we saw it {when}"
     },
     "source": "Source:",
-    "sources": "Sources:",
     "someSource": "a source",
     "theTeam": "the team",
-    "read": "Read at the source",
-    "readDetail": "{source}, opens in a new tab",
     "noLink": "No public link",
     "inSpanish": "(in Spanish)",
     "kind": {
@@ -1624,6 +1611,38 @@
       "schedule": "Schedule",
       "other": "News"
     },
+    "told": {
+      "contradiction": "The sources do not agree about {who}",
+      "contradictionAlone": "The sources do not agree",
+      "injury": {
+        "out": "{who}, out injured",
+        "doubtful": "{who}, doubtful with an injury",
+        "available": "{who} is back from injury",
+        "starts": "{who} is back from injury",
+        "info": "{who}'s injury"
+      },
+      "suspension": {
+        "out": "{who}, suspended",
+        "doubtful": "{who}, waiting on a suspension",
+        "available": "{who} has served the suspension",
+        "starts": "{who} has served the suspension",
+        "info": "{who}'s suspension"
+      },
+      "doubtful": {
+        "out": "{who}, out",
+        "doubtful": "{who}, doubtful",
+        "available": "{who} can play",
+        "starts": "{who} can play",
+        "info": "{who}, doubtful"
+      },
+      "lineup": {
+        "out": "{who}, left out of the line-up",
+        "doubtful": "{who}, a doubt to start",
+        "available": "{who}, in the squad",
+        "starts": "{who}, starting",
+        "info": "The line-up: {who}"
+      }
+    },
     "fallback": {
       "out": {
         "player": "{who} will not play, according to {source}.",
@@ -1656,7 +1675,23 @@
     "teamLatest": {
       "note": "This match has no news of its own yet. Here is the latest of each side, with its date.",
       "of": "Latest news of {team}"
-    }
+    },
+    "by": {
+      "line": "According to {names}",
+      "standing": "{name} ({tier})",
+      "more_one": "{count} more",
+      "more_other": "{count} more"
+    },
+    "who": {
+      "title": "Who plays",
+      "out": "Out",
+      "doubtful": "Doubtful",
+      "available": "Available",
+      "starts": "Starting",
+      "info": "Without saying if he plays"
+    },
+    "readAt": "Read at {source}",
+    "newTab": ", opens in a new tab"
   },
   "catalog": {
     "featured": "Highlights",
@@ -1754,20 +1789,12 @@
   },
   "newsFeed": {
     "title": "News",
-    "subtitle": "What the sources say about the coming matches: absences, doubts, returns and line-ups, each with its source and how certain it is.",
+    "subtitle": "What the press says about the coming matches, summed up by us.",
     "mineSuggested": "You follow no teams or leagues yet: these are the ones suggested for Colombia.",
-    "more": "See more news",
     "empty": "No news of the coming matches for now.",
     "emptyFilter": "No news with this filter.",
     "emptyBody": "PrediGol reads each match's press on the day it is played. With nothing confirmed, we fill nothing in.",
-    "closed": "This section is not available yet.",
-    "count_one": "{count} news item",
-    "count_other": "{count} news items",
-    "v2": {
-      "lead": "Top story",
-      "mine": "Your teams",
-      "recent": "Latest"
-    }
+    "closed": "This section is not available yet."
   },
   "keyFigures": {
     "title": "Key figures",

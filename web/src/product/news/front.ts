@@ -1,13 +1,21 @@
 /**
- * The layout of Noticias' front page (maqueta 08), as pure functions over the items GET /news already gives: which item is
- * the banner, the lead, which go to «Tus equipos», «Más recientes», each competition, «Bajas y sanciones» and the kinds - each
- * item in one block only -, the sections of the chip row, the search, and the figures of «De dónde sale la portada».
- * It orders and counts what the API gave; it writes no headline, no summary and no source of its own.
+ * The layout of Noticias (maqueta 08; UX-509), as pure functions over the items GET /news already gives: the news of each match together,
+ * what opens the page, the topics of the chip row and the search. It orders and counts what the API gave; it writes no headline, no
+ * summary and no source of its own.
  */
-import type { NewsKind, TodayNewsItem } from "@/lib/api/v1/types_news";
+import type { NewsKind, NewsStatus, NewsTeam, TodayNewsItem } from "@/lib/api/v1/types_news";
 import { competitionLabel } from "@/product/matches/country";
 import { initials } from "./stories";
-import { headline, summary, who } from "./news";
+import {
+  type NewsTopic,
+  TOPICS,
+  headline,
+  onePerPlayer,
+  standingOf,
+  summary,
+  topicOf,
+  who,
+} from "./news";
 
 export type Entry = TodayNewsItem;
 
@@ -17,36 +25,6 @@ export type Entry = TodayNewsItem;
  */
 export const competitionOf = (match: Entry["match"]): string =>
   competitionLabel({ name: match.competition, country: match.competition_country });
-
-/** What somebody said (IA-555), not what happened. */
-const isSaid = (e: TodayNewsItem): boolean => e.item.news_type === "statement";
-
-/**
- * The front of maqueta 08 (UX-158), from the same feed: the lead - the newest high-relevance confirmed item, else the
- * newest -, «Última hora» (the next four by publication) and the rest; a rumour only in the rest. Pure: it orders what
- * the API gave. What somebody said is news of its own, but it does not lead and it is not «Última hora» (UX-496).
- */
-export function frontOf(items: readonly TodayNewsItem[]): {
-  lead: TodayNewsItem | null;
-  breaking: TodayNewsItem[];
-  rest: TodayNewsItem[];
-} {
-  if (items.length === 0) return { lead: null, breaking: [], rest: [] };
-  // a rumour is never put up front (decision D-04): it stays in «Más recientes», labelled as one
-  const said = items.filter((e) => e.item.status !== "RUMOR");
-  const lead =
-    said.find((e) => e.item.relevance === "high" && e.item.status === "CONFIRMED") ??
-    said.find((e) => !isSaid(e)) ??
-    said[0] ??
-    null;
-  const others = items.filter((e) => e !== lead);
-  const when = (e: TodayNewsItem) => Date.parse(e.item.published_at ?? e.item.seen_at) || 0;
-  const breaking = others
-    .filter((e) => e.item.status !== "RUMOR" && !isSaid(e))
-    .sort((a, b) => when(b) - when(a))
-    .slice(0, 4);
-  return { lead, breaking, rest: others.filter((e) => !breaking.includes(e)) };
-}
 
 /** The instant an item is dated by: its publication, else when PrediGol saw it. */
 export function stamp(e: Entry): number {
@@ -88,91 +66,102 @@ export function matchesQuery(e: Entry, q: string): boolean {
   return hay.some((h) => fold(h).includes(needle));
 }
 
-export type Section =
-  | { kind: "front" }
-  | { kind: "breaking" }
-  | { kind: "mine" }
-  | { kind: "competition"; name: string };
-
-export const sectionKey = (s: Section): string =>
-  s.kind === "competition" ? `competition:${s.name}` : s.kind;
-
-/** The competitions of the items, the ones with most items first (ties by name); at most `max`. */
-export function topCompetitions(items: readonly Entry[], max = 2): string[] {
-  const count = new Map<string, number>();
-  for (const e of items) {
-    const name = competitionOf(e.match);
-    count.set(name, (count.get(name) ?? 0) + 1);
-  }
-  return [...count.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, max)
-    .map(([name]) => name);
-}
+/** What the chips of the page choose: everything, the reader's own, or one topic - the topics of a match's Noticias (UX-496). */
+export type Section = "all" | "mine" | NewsTopic;
 
 const ABSENCE: ReadonlySet<NewsKind> = new Set(["injury", "suspension", "doubtful"]);
-const KIND_BLOCKS: readonly NewsKind[] = ["transfer", "lineup", "coach"];
+const VERIFIED: ReadonlySet<NewsStatus> = new Set(["CONFIRMED", "PROBABLE"]);
 
-export interface FrontLayout {
-  banner: Entry | null;
-  lead: Entry | null;
-  recent: Entry[];
-  competitions: Array<{ name: string; items: Entry[] }>;
-  absences: Entry[];
-  kinds: Array<{ kind: NewsKind; items: Entry[] }>;
+/** Who is missing on a side, in one line: the ones out and the doubts, by name, and how many more are only a rumour. */
+export interface Missing {
+  team: NewsTeam;
+  out: Entry[];
+  doubtful: Entry[];
+  rumours: number;
+}
+
+/** The news of one match (UX-509): who is missing on each side, each of what is not about who plays, and how many there are in all. */
+export interface MatchGroup {
+  match: Entry["match"];
+  missing: Missing[];
+  others: Entry[];
+  count: number;
+}
+
+/** An absence that goes in its side's line: of a named player, with one version. */
+function missingAs(e: Entry): "out" | "doubtful" | null {
+  if (!ABSENCE.has(e.item.kind) || !e.item.team) return null;
+  const standing = standingOf(e.item);
+  return standing === "out" || standing === "doubtful" ? standing : null;
+}
+
+/** The feed's items, each player of a team once: the same one came as «baja», as «en duda» and as a rumour (UX-509). */
+export const each = (items: readonly Entry[]): Entry[] =>
+  onePerPlayer(
+    items,
+    (e) => e.item,
+    (e) => e.match.fixture_id,
+  );
+
+/**
+ * The items by match, in the order the matches come (UX-509). They were one list of lines, each with its two crests and its two names:
+ * eleven absences of one match were eleven lines, and nobody saw that they were of the same one. On its card, who is missing on each
+ * side; the starters, the ones back and the rest of who plays are on the match's own Noticias, which the card counts. Pure: it orders
+ * and counts what the API gave.
+ */
+export function byMatch(items: readonly Entry[]): MatchGroup[] {
+  const groups = new Map<number, MatchGroup>();
+  for (const e of items) {
+    const id = e.match.fixture_id;
+    const group = groups.get(id) ?? { match: e.match, missing: [], others: [], count: 0 };
+    groups.set(id, group);
+    group.count += 1;
+    const standing = missingAs(e);
+    if (standing) {
+      const team = e.item.team!;
+      let side = group.missing.find((m) => m.team.side === team.side);
+      if (!side) group.missing.push((side = { team, out: [], doubtful: [], rumours: 0 }));
+      if (VERIFIED.has(e.item.status)) side[standing].push(e);
+      else side.rumours += 1;
+    } else if (standingOf(e.item) === null) group.others.push(e);
+  }
+  const open = (e: Entry) => Number(e.item.status !== "CONFIRMED");
+  const rumour = (e: Entry) => Number(e.item.status === "RUMOR");
+  for (const g of groups.values()) {
+    // the home side first and, on each, the confirmed first; of the rest, the newest, and the rumours after what is known
+    g.missing.sort((x, y) => Number(x.team.side === "away") - Number(y.team.side === "away"));
+    for (const m of g.missing)
+      for (const list of [m.out, m.doubtful]) list.sort((x, y) => open(x) - open(y));
+    g.others.sort((x, y) => rumour(x) - rumour(y) || stamp(y) - stamp(x));
+  }
+  return [...groups.values()];
 }
 
 /**
- * Cuts the items into the blocks of the front page. Newest first; an item appears in one block only (the lead and the
- * banner first, then the recent ones, the competitions, the absences and the kinds); a rumour is never the banner or the
- * lead (decision D-04) and shows in the blocks labelled as one. The blocks take what is left, so a short feed fills fewer.
+ * What opens the page: the newest thing that happened - a coach, a signing, something of the club - that is not a rumour (decision
+ * D-04), nor an absence, which its match tells, nor what somebody said (UX-496). None: the page opens on the matches.
  */
-export function layoutOf(
-  items: readonly Entry[],
-  limits = { recent: 6, competition: 3, competitions: 2, absences: 5, kind: 3 },
-): FrontLayout {
-  const { lead } = frontOf(items);
-  const used = new Set<Entry>();
-  if (lead) used.add(lead);
-  const newest = [...items].sort((a, b) => stamp(b) - stamp(a));
-  const banner =
-    newest.find((e) => e.item.status !== "RUMOR" && !isSaid(e) && !used.has(e)) ?? null;
-  if (banner) used.add(banner);
-  const take = (pool: readonly Entry[], n: number): Entry[] => {
-    const out: Entry[] = [];
-    for (const e of pool) {
-      if (out.length >= n) break;
-      if (used.has(e)) continue;
-      out.push(e);
-      used.add(e);
-    }
-    return out;
-  };
-  const recent = take(newest, limits.recent);
-  const competitions = topCompetitions(
-    newest.filter((e) => !used.has(e)),
-    limits.competitions,
-  )
-    .map((name) => ({
-      name,
-      items: take(
-        newest.filter((e) => competitionOf(e.match) === name),
-        limits.competition,
-      ),
-    }))
-    .filter((c) => c.items.length > 0);
-  const absences = take(
-    newest.filter((e) => ABSENCE.has(e.item.kind)),
-    limits.absences,
+export function leadOf(items: readonly Entry[]): Entry | null {
+  return (
+    [...items]
+      .sort((x, y) => stamp(y) - stamp(x))
+      .find(
+        (e) =>
+          VERIFIED.has(e.item.status) &&
+          e.item.relevance !== "low" &&
+          standingOf(e.item) === null &&
+          topicOf(e.item) !== "said" &&
+          topicOf(e.item) !== "plays",
+      ) ?? null
   );
-  const kinds = KIND_BLOCKS.map((kind) => ({
-    kind,
-    items: take(
-      newest.filter((e) => e.item.kind === kind),
-      limits.kind,
-    ),
-  })).filter((k) => k.items.length > 0);
-  return { banner, lead, recent, competitions, absences, kinds };
+}
+
+/** The topics there are among the items, in their order, with how many of each. */
+export function topicsOf(items: readonly Entry[]): Array<{ topic: NewsTopic; count: number }> {
+  return TOPICS.map((topic) => ({
+    topic,
+    count: items.filter((e) => topicOf(e.item) === topic).length,
+  })).filter((x) => x.count > 0);
 }
 
 /** The outlets of the items, each once. */
@@ -180,15 +169,4 @@ export function sourceNames(items: readonly Entry[]): string[] {
   return [
     ...new Set(items.flatMap((e) => e.item.claims.flatMap((c) => c.sources.map((s) => s.name)))),
   ];
-}
-
-/** How many of the outlets are the club, the league, the competition or an official source. */
-export function officialSources(items: readonly Entry[]): number {
-  const names = new Set<string>();
-  for (const e of items)
-    for (const c of e.item.claims)
-      for (const s of c.sources)
-        if (s.tier === "official" || s.tier === "club" || s.tier === "competition")
-          names.add(s.name);
-  return names.size;
 }

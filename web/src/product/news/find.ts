@@ -3,13 +3,14 @@
  * its filters leaves, the counts the filters show (each one counted with the others applied), what removing a filter would bring
  * back, and the figures of the result line. It filters, orders and counts what the API gave; it adds no news and no source.
  */
-import type { NewsKind, NewsRelevance, NewsStatus } from "@/lib/api/v1/types_news";
+import type { NewsRelevance, NewsStatus } from "@/lib/api/v1/types_news";
 import { type Entry, competitionOf, matchesQuery, fold, stamp } from "./front";
+import { type NewsTopic, TOPICS, topicOf } from "./news";
 
 export type Range = "24h" | "7d" | "30d" | "all";
 export type Sort = "recent" | "relevant";
-/** The kinds read as the categories of the filter sheet. */
-export type Category = "transfer" | "absences" | "lineup" | "coach" | "other";
+/** What a piece of news is about: the topics of the page and of a match's Noticias, so the filters say the same four (UX-509). */
+export type Category = NewsTopic;
 
 export interface Find {
   query: string;
@@ -34,30 +35,11 @@ export const EMPTY_FIND: Find = {
 };
 
 export const RANGES: readonly Range[] = ["24h", "7d", "30d", "all"];
-export const CATEGORIES: readonly Category[] = ["transfer", "absences", "lineup", "coach", "other"];
-/** The levels of confirmation, and apart the warning: a contradiction is not a level. */
-export const LEVELS: readonly NewsStatus[] = ["CONFIRMED", "PROBABLE", "RUMOR"];
-export const WARNINGS: readonly NewsStatus[] = ["CONTRADICTORY"];
+export const CATEGORIES: readonly Category[] = TOPICS;
+/** How sure a piece of news can be; «Avisos», with one box, was a heading of its own (UX-509). */
+export const LEVELS: readonly NewsStatus[] = ["CONFIRMED", "PROBABLE", "CONTRADICTORY", "RUMOR"];
 
 const HOURS: Record<Exclude<Range, "all">, number> = { "24h": 24, "7d": 168, "30d": 720 };
-
-const CATEGORY_OF: Readonly<Partial<Record<NewsKind, Category>>> = {
-  transfer: "transfer",
-  injury: "absences",
-  suspension: "absences",
-  doubtful: "absences",
-  lineup: "lineup",
-  coach: "coach",
-  news: "other",
-  motivation: "other",
-  weather: "other",
-  travel: "other",
-  schedule: "other",
-  other: "other",
-};
-
-/** A kind this page does not know yet is among the others (UX-495). */
-export const categoryOf = (kind: NewsKind): Category => CATEGORY_OF[kind] ?? "other";
 
 /** The team an item is about: its own, else - when it names none - nobody (a side is not a filter). */
 export const teamOf = (e: Entry): string | null => e.item.team?.name ?? null;
@@ -93,11 +75,7 @@ export function findEntries(items: readonly Entry[], f: Find, now: number, skip?
     if (skip !== "range" && f.range !== "all") {
       if (now - stamp(e) > HOURS[f.range] * 3_600_000) return false;
     }
-    if (
-      skip !== "categories" &&
-      f.categories.length > 0 &&
-      !f.categories.includes(categoryOf(e.item.kind))
-    )
+    if (skip !== "categories" && f.categories.length > 0 && !f.categories.includes(topicOf(e.item)))
       return false;
     if (skip !== "levels" && f.levels.length > 0 && !f.levels.includes(e.item.status)) return false;
     return true;
@@ -148,8 +126,8 @@ export function facetsOf(items: readonly Entry[], f: Find, now: number): Facets 
   const team = findEntries(items, f, now, "team");
   const cat = findEntries(items, f, now, "categories");
   const lev = findEntries(items, f, now, "levels");
-  const categories = { transfer: 0, absences: 0, lineup: 0, coach: 0, other: 0 };
-  for (const e of cat) categories[categoryOf(e.item.kind)] += 1;
+  const categories = { plays: 0, changes: 0, said: 0, rest: 0 };
+  for (const e of cat) categories[topicOf(e.item)] += 1;
   const levels = { CONFIRMED: 0, PROBABLE: 0, CONTRADICTORY: 0, RUMOR: 0, OUTDATED: 0 };
   for (const e of lev) levels[e.item.status] += 1;
   return {
