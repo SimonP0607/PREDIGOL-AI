@@ -109,8 +109,8 @@ def test_how_a_result_ended_is_read_back_from_its_own_title() -> None:
     """«Avisos» draws it as Mis picks does (UX-517) and the notice keeps no code: every title this file writes says it, in both languages."""
     for locale in ("es", "en"):
         for status in texts.RESULT_WORD:
-            assert texts.outcome_of(texts.pick_result(status, "X", "A", "B", None, locale).title) == status  # type: ignore[arg-type]
-        ends = {s: texts.outcome_of(texts.parlay_result(s, "Domingo: el bueno", ["WIN", "PUSH"], locale).title) for s in texts.PARLAY_WORD}  # type: ignore[arg-type]
+            assert texts.outcome_of(texts.pick_result(status, "X", "A", "B", None, locale).title) == status
+        ends = {s: texts.outcome_of(texts.parlay_result(s, "Domingo: el bueno", ["WIN", "PUSH"], locale).title) for s in texts.PARLAY_WORD}
         assert ends == {"WON": "WIN", "LOST": "LOSS", "VOID": "VOID", "PARTIAL_VOID": "WIN"}
     # the notices of before, that stay thirty days
     assert [texts.outcome_of(t) for t in ("Perdido: tu parlay «Locura»", "Con patas anuladas: tu parlay", "Won: your pick of A\u2013B",
