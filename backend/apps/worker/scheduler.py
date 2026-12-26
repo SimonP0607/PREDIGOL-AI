@@ -2894,7 +2894,7 @@ def _exa_day_report_now() -> None:
                 report = replace(report, month=exa_cuts.month_view(conn, at=at, settings=AiSettings.from_env()))
             except Exception as exc:
                 log.warning("ai.exa_cuts.month_failed", error=f"{type(exc).__name__}: {exc}"[:300])
-        if _exa_send("Investigación web del día", exa_cuts.text_day(report)):
+        if _exa_send(exa_cuts.DAY_TITLE, exa_cuts.text_day(report)):
             job_book.count(1)
             log.info("ai.exa_cuts.day_sent", day=report.day.isoformat(), searched=report.searched, cut=len(report.cut),
                      refreshed=report.refreshed, no_refresh=len(report.no_refresh), version=exa_cuts.VERSION)
