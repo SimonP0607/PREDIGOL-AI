@@ -239,7 +239,7 @@ describe("the context blocks, each alone in its card (UX-275)", () => {
         }
       />,
     );
-    const words = out.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, "|");
+    const words = out.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, "|");
     expect(words).toMatch(/\|1–1\|/);
     expect(words).toMatch(/Premier League\|+ ?\(pen\. 4–3\)/);
   });

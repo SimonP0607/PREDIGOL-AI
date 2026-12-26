@@ -321,7 +321,7 @@ describe("«Cómo fue el partido», as the reader sees it", () => {
     ]);
     const hidden = FINAL.filter((e) => e.type === "subst" || e.detail === "Yellow Card").length;
     expect(hidden).toBeGreaterThan(3);
-    expect(html.replace(/<[^>]+>/g, "")).toContain(`Ver también tarjetas y cambios (${hidden})`);
+    expect(html.replace(/<[^>]+>/g, " ")).toContain(`Ver también tarjetas y cambios (${hidden})`);
     expect(html).not.toMatch(/Gol de penalti|Penalti fallado|Prórroga|120\+/);
   });
 
