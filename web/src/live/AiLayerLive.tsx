@@ -138,7 +138,7 @@ export function ComparisonPanel() {
           </div>
           {rows.every((r) => !r.n) ? <Note>{t("ai.layer.compare.empty")}</Note> : null}
           {rows.length ? (
-            <div className="overflow-x-auto rounded-md border border-border">
+            <div className="relative overflow-x-auto rounded-md border border-border">
               <div role="table" aria-label={t("ai.layer.compare.title")} className="min-w-[53rem]">
                 <div role="rowgroup">
                   <div role="row" className={`${COMPARE_GRID} border-b border-border bg-card`}>

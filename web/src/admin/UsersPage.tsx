@@ -1023,7 +1023,7 @@ export function UsersPage() {
                 </div>
                 {/* The table from xl only: on a tablet (768-1279 px) its actions column sat off-screen and every row
                   was a tower of buttons; there each account is a card with its actions in reach. */}
-                <div className="hidden overflow-x-auto xl:block">
+                <div className="relative hidden overflow-x-auto xl:block">
                   <table className="w-full text-sm" data-testid="users-table">
                     <thead className="text-left text-caption uppercase tracking-wider text-subtle-foreground">
                       <tr className="border-b border-border">

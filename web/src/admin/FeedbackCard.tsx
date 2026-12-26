@@ -144,7 +144,7 @@ function FeedbackFigures({
         {votesOf(o).length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("admin.product.feedback.noVotes")}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm" data-testid="feedback-votes">
               <thead>
                 <tr className="text-left text-caption text-muted-foreground">

@@ -851,7 +851,7 @@ export function PrematchMarkets({
               onChange={setPicked}
               testId="markets-categories"
               // lámina P06 a 390: the families in one row that slides, not two rows of chips
-              className="mb-4 max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0"
+              className="relative mb-4 max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] max-sm:[&>button]:shrink-0"
               options={views.map((v) => ({
                 value: v,
                 label: v3

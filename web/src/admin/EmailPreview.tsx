@@ -28,7 +28,7 @@ export function EmailFrame({
   device?: Device;
 }) {
   return (
-    <div className="overflow-x-auto rounded-md border border-border bg-elevated/40 p-2">
+    <div className="relative overflow-x-auto rounded-md border border-border bg-elevated/40 p-2">
       <iframe
         title={title}
         sandbox=""

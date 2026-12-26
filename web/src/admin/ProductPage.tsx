@@ -131,7 +131,7 @@ export function GuidesCard({ o }: { o: ProductOverview }) {
         <p className="text-sm text-muted-foreground">{t("admin.product.guides.none")}</p>
       ) : (
         <div
-          className="overflow-x-auto"
+          className="relative overflow-x-auto"
           role="region"
           aria-labelledby="product-guides"
           tabIndex={0}
@@ -265,7 +265,12 @@ function Body({ o }: { o: ProductOverview }) {
         <h3 id="product-usage" className="mb-2 text-sm font-semibold">
           {t("admin.product.usage")}
         </h3>
-        <div className="overflow-x-auto" role="region" aria-labelledby="product-usage" tabIndex={0}>
+        <div
+          className="relative overflow-x-auto"
+          role="region"
+          aria-labelledby="product-usage"
+          tabIndex={0}
+        >
           <table className="w-full min-w-[28rem] text-sm" data-testid="product-usage">
             <thead>
               <tr className="text-left text-caption text-muted-foreground">

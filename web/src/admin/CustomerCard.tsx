@@ -142,7 +142,7 @@ export function Consents({ card }: { card: Customer }) {
             {errorMessage(q.error)}
           </p>
         ) : (
-          <div className="overflow-x-auto" data-testid="customer-consent-proof">
+          <div className="relative overflow-x-auto" data-testid="customer-consent-proof">
             <table className="w-full min-w-[560px] text-xs">
               <thead className="text-left text-subtle-foreground">
                 <tr>

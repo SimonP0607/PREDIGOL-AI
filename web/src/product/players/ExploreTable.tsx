@@ -70,7 +70,7 @@ export function ExploreTable({
           ].join(" · ")}
         </span>
       </div>
-      <Card as="div" className="overflow-x-auto p-0" data-testid="hub-explore-scroll">
+      <Card as="div" className="relative overflow-x-auto p-0" data-testid="hub-explore-scroll">
         <table
           className={cn(
             "w-full border-collapse text-[0.8125rem] transition-opacity",

@@ -98,7 +98,7 @@ export function CustomersList({ view }: { view: CustomerView }) {
                   total: data.total,
                 })}
               </div>
-              <div className="hidden overflow-x-auto xl:block">
+              <div className="relative hidden overflow-x-auto xl:block">
                 <table className="w-full text-sm" data-testid="customers-table">
                   <thead className="text-left text-caption uppercase tracking-wider text-subtle-foreground">
                     <tr className="border-b border-border">

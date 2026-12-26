@@ -101,7 +101,7 @@ export function ProviderTables({
   return (
     <div className="space-y-3" data-testid="provider-tables">
       {sections.length > 1 ? (
-        <div className="-mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
+        <div className="relative -mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
           <Segmented<string>
             full={false}
             className="min-w-max"
@@ -346,7 +346,7 @@ export function LeadersTab({ reference }: { reference: CompetitionReference }) {
     >
       <LastSeasonNote of={shown.season} current={reference.season} what="leaders" />
       {kinds.length > 1 ? (
-        <div className="-mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
+        <div className="relative -mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
           <Segmented<LeaderListName>
             full={false}
             className="min-w-max"
@@ -522,7 +522,7 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
           <SkeletonCards count={6} />
         </>
       ) : tabs.length > 1 ? (
-        <div className="-mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
+        <div className="relative -mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
           <Segmented<CompetitionTab>
             full={false}
             className="min-w-max"

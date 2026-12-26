@@ -75,7 +75,7 @@ function Tabs({
     <div
       role="tablist"
       aria-label={tu("userfile.tabsLabel")}
-      className="flex gap-1 overflow-x-auto border-b border-border"
+      className="relative flex gap-1 overflow-x-auto border-b border-border"
       data-testid="user-tabs"
     >
       {USER_TABS.map((k) => (
