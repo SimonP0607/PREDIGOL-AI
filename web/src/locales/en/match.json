@@ -1732,12 +1732,30 @@
       "goals_btts": "Both teams to score",
       "goals_odd_even": "Goals: odd or even",
       "goals_exact_score": "Correct score",
+      "goals_result_btts": "Result and both teams to score",
+      "goals_result_total": "Result and total goals",
+      "goals_total_btts": "Total goals and both teams to score",
+      "goals_win_to_nil": "Win to nil",
+      "goals_clean_sheet": "Clean sheet",
+      "goals_winning_margin": "Winning margin",
+      "goals_exact_total": "Exact number of goals",
+      "goals_total_bands": "Goals in ranges",
+      "halves_win_both": "Win both halves",
+      "halves_win_either": "Win either half",
+      "halves_score_both": "A goal in both halves",
+      "halves_btts_both": "Both teams to score in both halves",
       "half_time_full_time": "Half time/full time",
       "highest_scoring_half": "Highest scoring half",
       "corners_over_under": "Corners over/under",
       "corners_1x2": "Most corners (1X2)",
       "corners_double_chance": "Most corners: double chance",
+      "corners_asian_handicap": "Corners Asian handicap",
+      "corners_european_handicap": "Corners European handicap",
+      "corners_three_way": "Corners: over, exactly or under",
+      "corners_odd_even": "Corners: odd or even",
       "cards_over_under": "Cards over/under",
+      "cards_asian_handicap": "Cards Asian handicap",
+      "cards_european_handicap": "Cards European handicap",
       "yellow_cards_over_under": "Yellow cards over/under",
       "yellow_cards_double_chance": "Most yellow cards: double chance",
       "yellow_cards_1x2": "Most yellow cards (1X2)",
@@ -1802,8 +1820,64 @@
         "Draw": "Both the same",
         "X": "Both the same"
       },
+      "three_way_total": {
+        "Over": "Over {line}",
+        "Exactly": "Exactly {line}",
+        "Under": "Under {line}"
+      },
+      "win_to_nil": {
+        "Home": "{home}",
+        "Away": "{away}"
+      },
+      "win_both_halves": {
+        "Home": "{home}",
+        "Away": "{away}"
+      },
+      "win_either_half": {
+        "Home": "{home}",
+        "Away": "{away}"
+      },
+      "clean_sheet": {
+        "Yes": "Yes",
+        "No": "No"
+      },
+      "score_in_both_halves": {
+        "Yes": "Yes",
+        "No": "No"
+      },
+      "btts_in_both_halves": {
+        "Yes": "Yes",
+        "No": "No"
+      },
       "htft": "{ht} / {ft}",
       "other": "Option {n}"
+    },
+    "event": {
+      "resultAnd": {
+        "both": "{result} and both score",
+        "notBoth": "{result} and not both score",
+        "over": "{result} and over",
+        "under": "{result} and under"
+      },
+      "totalAnd": {
+        "both": {
+          "over": "Both score and over",
+          "under": "Both score and under"
+        },
+        "notBoth": {
+          "over": "Not both score and over",
+          "under": "Not both score and under"
+        }
+      },
+      "goals_one": "{count} goal",
+      "goals_other": "{count} goals",
+      "goalsOrMore": "{n} goals or more",
+      "goalsEither": "{from} or {to} goals",
+      "goalsBand": "{from} to {to} goals",
+      "noGoal": "No goals (0-0)",
+      "scoreDraw": "Draw with goals",
+      "winsBy": "{team} by {n}",
+      "winsByOrMore": "{team} by {n} or more"
     }
   },
   "newsFeed": {

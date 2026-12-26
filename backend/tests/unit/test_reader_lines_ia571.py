@@ -45,7 +45,7 @@ class Open(rl.Gate):
     def allows(self, unit: str, line: Decimal) -> bool:
         return True
 
-    def allows_one(self, unit: str, selection: str) -> bool:
+    def allows_one(self, unit: str, line: Decimal, selection: str) -> bool:
         return True
 
 
@@ -215,16 +215,18 @@ def test_the_bets_on_the_score_are_the_same_distribution_as_the_rest_of_the_matc
     three = [said(r, "EH", s, "-1") for s in ("Home", "Draw", "Away")]
     assert None not in three and sum(x or 0 for x in three) == pytest.approx(1.0) and three[1] == pytest.approx(level), "the home side by one is the draw of the three"
     assert three[0] == pytest.approx(said(r, "AH", "Home", "-1.5")) and said(r, "EH", "Home", "1") == pytest.approx(said(r, "AH", "Home", "0.5"))
-    assert said(r, "EH", "Yes", "-1") is None and goals.european("Home", D(-9)) is None, "beyond the lines that are read"
+    assert said(r, "EH", "Yes", "-1") is None and service.european(goals.margin, "Home", D(-9)) is None, "beyond the lines that are read"
     assert said(r, "CS", "1:1") == pytest.approx(grid[(1, 1)]) and said(r, "CS", "4:4") is None, "it would read «0 %»"
-    assert goals.exactly("11:0") is None and said(r, "CS", "1:1", "1") is None and said(r, "CS_1H", "1:1") is None and said(r, "EH_1H", "Home", "-1") is None
+    assert goals.exactly("11:0") is None and said(r, "CS", "1:1", "1") is None
+    first = r.whole.part("1H")
+    assert said(r, "CS_1H", "0:0") == pytest.approx(first.exactly("0:0")) and said(r, "EH_1H", "Home", "-1") == pytest.approx(said(r, "AH_1H", "Home", "-1.5"))
 
 
 def test_each_exact_score_is_let_through_on_its_own() -> None:
     """Nobody lists every score, so there is no market to pass or fail whole: a score that was measured and passed has its figure."""
     ok = {"a": 0.0, "b": 1.0, "matches": 6000, "said": 0.11, "happened": 0.115, "recent": 0.001, "bands": 0.005}
     gate = rl.parse({"version": rl.VERSION, "lines": [{"unit": "CS", "line": 0.0, "passes": False, "selections": {"1:1": ok, "0:0": {**ok, "happened": 0.2}}}]})
-    assert gate.passed == frozenset() and gate.scores == {("CS", "1:1")} and {"CS"} == rl.OPEN_UNITS
+    assert gate.passed == frozenset() and gate.ones == {("CS", D("0.00"), "1:1")} and "CS" in rl.OPEN_UNITS
     r = reader(gate=gate, stated=stated_of(CALIBRATED))
     assert said(r, "CS", "1:1") is not None and said(r, "CS", "0:0") is None and said(r, "CS", "2:1") is None
 
@@ -376,7 +378,8 @@ def test_the_file_says_what_its_own_numbers_say() -> None:
             assert math.isfinite(m["a"]) and 0.1 < m["b"] < 2.5, "a shape turns no market round"
     gate = rl.load()
     assert gate.passed == {(r["unit"], rl.line_of(r["line"])) for r in BODY["lines"] if r["passes"] and r["unit"] not in rl.OPEN_UNITS}
-    assert gate.scores == {(r["unit"], s) for r in BODY["lines"] if r["unit"] in rl.OPEN_UNITS for s, m in r["selections"].items() if rl.passes(m)}
+    assert gate.ones == {(r["unit"], rl.line_of(r["line"]), s) for r in BODY["lines"] if r["unit"] in rl.OPEN_UNITS
+                         for s, m in r["selections"].items() if rl.passes(m)}
     with pytest.raises(ValueError, match="reader_lines-v0"):
         rl.parse({**BODY, "version": "reader_lines-v0"})
 

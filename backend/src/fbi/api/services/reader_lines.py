@@ -9,12 +9,15 @@ for the owner. This module says of each price the ONE figure a reader may be giv
    the owner signed (``forecast.signed_family_sets``). Two numbers for one bet on one page would be worse than none.
 2. the goals, read off the forecast itself: the score matrix closest to its seven calibrated figures, moved as little as it takes to say them
    exactly (``whole_match``). Every total, every handicap - Asian or European -, draw no bet, the double chance, each side's goals, odd or
-   even and every exact score are sums over that one distribution, so over 1.5 is never less likely than over 2.5; and so are the goals of each half, half time / full time and the half with
-   more goals, each goal falling in the first half with one measured probability. A match with no calibrated forecast has none of these.
+   even, every exact score and the bets that ask something else of the goals (``fbi.market.score_events``: to win to nil, the result and both teams to
+   score...) are sums over that one distribution, so over 1.5 is never less likely than over 2.5; and so are the goals of each half, half time / full
+   time and the half with more goals, each goal falling in the first half with one measured probability. A match with no calibrated forecast has
+   none of these.
 3. the corners, the cards and the shots: the families with the level of the week (``family-level-v1``, ``family-own-v1``) and, for the cards,
    the yellow cards and the shots, whose level is not the same in every league, that of the match's own (``family-league-v1``, IA-575);
    each line corrected and let through by the measurement (``fbi.market.reader_lines``). What a family does not store is read off what it
-   does: whole and quarter lines, and the corners and the shots of a half (``fbi.market.half_counts``).
+   does: whole and quarter lines, the corners and the shots of a half (``fbi.market.half_counts``), and the handicaps of corners and of cards, which
+   are the difference between the two sides' counts.
 
 A line that did not pass its test, a count that is off in the match's own competition (``rl.Gate.quiet``), a match whose data is not fit and a
 market no model covers get nothing: the price is shown alone.
@@ -36,9 +39,11 @@ from numpy.typing import NDArray
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services import forecast as forecast_service
 from fbi.forecasting import score_matrix as sm
-from fbi.market import half_counts
+from fbi.market import count_difference, half_corners, half_counts, score_events
 from fbi.market import reader_lines as rl
+from fbi.market.catalogue import market_key_for
 from fbi.market.reader_lines import HALF, ZERO, Gate, Ladder, Result, line_of
+from fbi.odds.quote_taxonomy import SHOWN, BetSpec
 from fbi.picks.count_settlement import score_of
 
 ORIGIN: Final = rl.VERSION
@@ -62,10 +67,17 @@ HALF_COUNT_LINES: Final[Mapping[str, tuple[Decimal, ...]]] = {
     "SOT": tuple(Decimal(n) + HALF for n in range(16))}
 """The half lines the corners, the shots and the shots on target of a half are read at, from 0.5 to where nothing is left to say."""
 HALVES: Final = half_counts.HALVES
-PART_UNITS: Final = frozenset({"OU", "OU_HOME", "OU_AWAY", "AH", "1X2", "DC", "DNB", "BTTS", "OE"})
+PART_UNITS: Final = frozenset({"OU", "OU_HOME", "OU_AWAY", "AH", "1X2", "DC", "DNB", "BTTS", "OE", "EH", "CS"})
 """The units of the goals of the match; with the half after them (``OU_1H``) they are the half's."""
-MATCH_UNITS: Final = PART_UNITS | {"EH", "CS"}
-"""And the ones only the whole match has: the European handicap and the exact score."""
+MATCH_UNITS: Final = PART_UNITS | {"OE_HOME", "OE_AWAY"}
+"""And the ones only the whole match has: whether the goals of one side are odd or even."""
+EVENTS: Final[Mapping[str, BetSpec]] = {
+    key: s for s in SHOWN if s.kind in (*score_events.ON_ONE_COUNT, *score_events.ON_BOTH_HALVES) and (key := market_key_for(s)) is not None}
+"""The bets that are a condition of their own on the goals (IA-577): unit -> what the provider's bet asks."""
+COUNT_MARGINS: Final[Mapping[str, tuple[str, str]]] = {f"{count}_{kind}": (count, kind) for count in ("CORNERS", "CARDS") for kind in ("AH", "EH")}
+"""The handicaps of corners and of cards: (count, kind of handicap)."""
+COUNT_MARGIN_LINES: Final = tuple(Decimal(n) + HALF for n in range(-16, 16))
+"""-15.5 ... 15.5: the half lines of the difference of corners or of cards."""
 
 Key = tuple[str, str, Decimal]
 """(market unit of the catalogue, selection, the selection's own line)."""
@@ -110,6 +122,14 @@ def counts_of(level: Sets, own: Sets, league: Sets) -> Sets:
             **{k: s for k, s in league.items() if k[0].startswith(LEAGUE_COUNTS)}}
 
 
+def european(margin: Ladder, selection: str, line: Decimal) -> float | None:
+    """The result once the home side is given ``line`` whole goals, corners or cards: read off the difference, like every other handicap."""
+    up, down = margin.over.get(-line + HALF), margin.over.get(-line - HALF)
+    if up is None or down is None:
+        return None
+    return {"Home": up, "Draw": down - up, "Away": 1.0 - down}.get(selection)
+
+
 def _tail(pmf: NDArray[np.float64], lines: Iterable[Decimal], *, zero: int = 0) -> Ladder:
     """P(the count passes x) at each half line, from its distribution; ``zero`` is where the count is nought."""
     left = np.concatenate([np.cumsum(pmf[::-1])[::-1], [0.0]])
@@ -141,10 +161,11 @@ class Goals:
         yes = float(self.score.p[1:, 1:].sum())
         return {"Yes": yes, "No": 1.0 - yes}.get(selection)
 
-    def parity(self, selection: str) -> float | None:
-        """Whether the goals add up to an odd number."""
+    def parity(self, selection: str, side: str = "") -> float | None:
+        """Whether the goals - of both sides, or of one (``HOME``, ``AWAY``) - are an odd number."""
         i, j = np.indices(self.score.p.shape)
-        odd = float(self.score.p[(i + j) % 2 == 1].sum())
+        count = {"": i + j, "HOME": i, "AWAY": j}[side]
+        odd = float(self.score.p[count % 2 == 1].sum())
         return {"Odd": odd, "Even": 1.0 - odd}.get(selection)
 
     def exactly(self, selection: str) -> float | None:
@@ -152,12 +173,10 @@ class Goals:
         home, away = score_of(selection)
         return float(self.score.p[home, away]) if max(home, away) <= self.score.max_goals else None
 
-    def european(self, selection: str, line: Decimal) -> float | None:
-        """The result once the home side is given ``line`` whole goals: read off the difference of goals, like every other handicap."""
-        up, down = self.margin.over.get(-line + HALF), self.margin.over.get(-line - HALF)
-        if up is None or down is None:
-            return None
-        return {"Home": up, "Draw": down - up, "Away": 1.0 - down}.get(selection)
+    def comes_in(self, spec: BetSpec, selection: str, line: Decimal) -> float:
+        """The chance of a bet that is a condition on these goals (``score_events.ON_ONE_COUNT``)."""
+        home, away = np.indices(self.score.p.shape)
+        return float(self.score.p[score_events.on_one_count(spec.kind, spec.subject, selection, line, home, away)].sum())
 
 
 @dataclass(frozen=True, slots=True)
@@ -175,6 +194,12 @@ class WholeMatch:
         if period == "FT":
             return self.goals
         return Goals.of(sm.half(self.goals.score, self.share if period == "1H" else 1.0 - self.share))
+
+    def in_both_halves(self, spec: BetSpec, selection: str) -> float:
+        """The chance of a bet that is a condition on the goals of each half (``score_events.ON_BOTH_HALVES``)."""
+        ways = sm.by_halves(self.goals.score, self.share)
+        hits = score_events.on_both_halves(spec.kind, spec.subject, selection, (ways.home_first, ways.away_first), (ways.home_second, ways.away_second))
+        return float(ways.p[hits].sum())
 
     def half_time_full_time(self) -> dict[str, float]:
         """In the words of the price tables: "Home/Draw" is a home side ahead at half time that does not win."""
@@ -220,6 +245,7 @@ class ReaderLines:
         self._both: dict[str, dict[str, float]] = {}
         self._ladders: dict[str, tuple[Ladder, datetime] | None] = {}
         self._results: dict[str, tuple[Result, datetime] | None] = {}
+        self._differences: dict[str, tuple[Ladder, datetime] | None] = {}
 
     # -- what a unit is ---------------------------------------------------------------------------------------------------------------------
 
@@ -231,7 +257,7 @@ class ReaderLines:
     def error(self, unit: str, selection: str, line: Decimal) -> tuple[float, int] | None:
         """(error, matches) measured for the figure of a price: the largest error of the lines it is settled on and the fewest matches. The
         handicaps are measured by the home side's line. None for a figure that was not measured here (a line the owner signed)."""
-        at = line_of(-line if unit.partition("_")[0] == "AH" and selection == "Away" else line)
+        at = line_of(-line if "AH" in unit.split("_") and selection == "Away" else line)
         found = [self.gate.error(unit, leg, selection) for leg in rl.legs(at)]
         told = [x for x in found if x is not None]
         return (max(e for e, _ in told), min(n for _, n in told)) if len(told) == len(found) else None
@@ -240,6 +266,8 @@ class ReaderLines:
         signed = self.signed.get((unit, line))
         if signed is not None and signed.at is not None and selection in signed.p:
             return Figure(signed.p[selection], signed.at)
+        if unit in EVENTS:
+            return self._of_an_event(EVENTS[unit], unit, selection, line)
         base, _, period = unit.rpartition("_")
         if period in HALVES and base in PART_UNITS:
             return self._of_the_goals(unit, base, period, selection, line)
@@ -247,12 +275,18 @@ class ReaderLines:
             return self._of_the_goals(unit, unit, "FT", selection, line)
         if unit == "HTFT" or unit == "HSH" or unit.startswith("HSH_"):
             return self._of_both_halves(unit, selection, line)
+        if unit in COUNT_MARGINS:
+            return self._of_a_difference(unit, selection, line)
+        if unit.endswith("_OXU"):
+            return self._over_exactly_or_under(unit, selection, line)
         if "_OU" in unit:
             return self._on_a_ladder(unit, selection, line)
         if line != ZERO:
             return None
         if unit.endswith("_DC"):
             return self._double_chance_of_a_count(unit, selection)
+        if unit.endswith("_OE"):
+            return self._parity_of_a_count(unit, selection)
         found = self._set(unit)
         return None if found is None or selection not in found[0] else Figure(found[0][selection], found[1])
 
@@ -274,18 +308,30 @@ class ReaderLines:
             if kind == "AH":
                 if selection not in ("Home", "Away"):
                     return None
-                at = -line if selection == "Home" else line  # the line of the difference of goals the side needs
-                return self._decided(unit, goals.margin, "Over" if selection == "Home" else "Under", at, w, sign=-1)
-            return self._decided(unit, {"OU": goals.total, "OU_HOME": goals.home, "OU_AWAY": goals.away}[kind], selection, line, w)
+                return self._handicap(unit, goals.margin, selection, line, w.at, w.base)
+            return self._decided(unit, {"OU": goals.total, "OU_HOME": goals.home, "OU_AWAY": goals.away}[kind], selection, line, w.at, w.base)
         if kind == "EH":
-            p = self._part(w, period).european(selection, line) if self.gate.allows(unit, line) else None
+            p = european(self._part(w, period).margin, selection, line) if self.gate.allows(unit, line) else None
             return None if p is None else Figure(p, w.at, w.base)
-        if line != ZERO or not (self.gate.allows_one(unit, selection) if kind == "CS" else self.gate.allows(unit, ZERO)):
+        if line != ZERO or not (self.gate.allows_one(unit, ZERO, selection) if kind == "CS" else self.gate.allows(unit, ZERO)):
             return None
         goals = self._part(w, period)
-        p = {"1X2": goals.result.one, "DC": goals.result.double_chance, "DNB": goals.result.draw_no_bet, "BTTS": goals.both_score,
-             "OE": goals.parity, "CS": goals.exactly}[kind](selection)
+        parity, _, side = kind.partition("_")
+        if parity == "OE":
+            p = goals.parity(selection, side)
+        else:
+            p = {"1X2": goals.result.one, "DC": goals.result.double_chance, "DNB": goals.result.draw_no_bet, "BTTS": goals.both_score,
+                 "CS": goals.exactly}[kind](selection)
         return None if p is None else Figure(p, w.at, w.base)
+
+    def _of_an_event(self, spec: BetSpec, unit: str, selection: str, line: Decimal) -> Figure | None:
+        """A bet that is a condition of its own on the goals of the match, of a half or of both (IA-577), when that outcome passed."""
+        w = self.whole
+        if w is None or not self.gate.allows_one(unit, line, selection):
+            return None
+        p = (w.in_both_halves(spec, selection) if spec.kind in score_events.ON_BOTH_HALVES
+             else self._part(w, spec.period).comes_in(spec, selection, line))
+        return Figure(p, w.at, w.base)
 
     def _of_both_halves(self, unit: str, selection: str, line: Decimal) -> Figure | None:
         """Half time / full time, and the half with more goals."""
@@ -297,14 +343,20 @@ class ReaderLines:
         p = self._both[unit].get(selection)
         return None if p is None else Figure(p, w.at, w.base)
 
-    def _decided(self, unit: str, ladder: Ladder, selection: str, line: Decimal, w: WholeMatch, *, sign: int = 1) -> Figure | None:
+    def _decided(self, unit: str, ladder: Ladder, selection: str, line: Decimal, at: datetime, base: str | None, *, sign: int = 1) -> Figure | None:
         """The figure of a line of a ladder, when every line it is settled on passed. The handicaps are measured by the home side's line, the
-        other way round of the difference of goals (``sign``)."""
+        other way round of the difference (``sign``)."""
         if not all(self.gate.allows(unit, x * sign + 0) for x in rl.legs(line)):
             return None
         found = ladder.outcome(selection, line)
         p = None if found is None else rl.decided(*found)
-        return None if p is None else Figure(p, w.at, w.base)
+        return None if p is None else Figure(p, at, base)
+
+    def _handicap(self, unit: str, margin: Ladder, selection: str, line: Decimal, at: datetime, base: str | None) -> Figure | None:
+        """An Asian handicap off the difference between the two sides: the line of it the side needs to pass."""
+        if selection not in ("Home", "Away"):
+            return None
+        return self._decided(unit, margin, "Over" if selection == "Home" else "Under", -line if selection == "Home" else line, at, base, sign=-1)
 
     # -- the families -----------------------------------------------------------------------------------------------------------------------
 
@@ -324,6 +376,59 @@ class ReaderLines:
             result = None if found is None else Result.of(found[0])
             self._results[unit] = None if found is None or result is None else (result, found[1])
         return self._results[unit]
+
+    def _cells(self, unit: str) -> tuple[NDArray[np.float64], datetime] | None:
+        """The distribution of a count of the match, or of one side's, read back off its stored half lines as the family states it."""
+        stated = {ln: s for (u, ln), s in self.base.items() if u == unit and "Over" in s.p}
+        times = [s.at for s in stated.values() if s.at is not None]
+        found = half_corners.recover({ln: s.p["Over"] for ln, s in stated.items()}) if times else None
+        return None if found is None else (np.array(half_corners.cells(*found)), max(times))
+
+    def _difference(self, count: str) -> tuple[Ladder, datetime] | None:
+        """The difference between the corners or the cards of the two sides (``count_difference``): the count of each as the family states it, how
+        much the two go together, and who takes more as a reader sees it, so a handicap of half a corner is the same bet as the result of
+        the corners."""
+        if count not in self._differences:
+            home, away, result = self._cells(f"{count}_OU_HOME"), self._cells(f"{count}_OU_AWAY"), self._result(f"{count}_1X2")
+            found = None
+            if home is not None and away is not None and result is not None:
+                apart, more = count_difference.apart_and_together(home[0][None, :], away[0][None, :])
+                told = [np.array([p]) for p in (result[0].home, result[0].draw, result[0].away)]
+                margin = count_difference.as_told(apart + self.gate.together.get(count, 0.0) * more, *told)[0]
+                found = _tail(margin, COUNT_MARGIN_LINES, zero=margin.size // 2), max(home[1], away[1], result[1])
+            self._differences[count] = found
+        return self._differences[count]
+
+    def _of_a_difference(self, unit: str, selection: str, line: Decimal) -> Figure | None:
+        """The Asian or the European handicap of corners or of cards."""
+        count, kind = COUNT_MARGINS[unit]
+        found = self._difference(count)
+        if found is None:
+            return None
+        if kind == "AH":
+            return self._handicap(unit, found[0], selection, line, found[1], NO_PRICE)
+        p = european(found[0], selection, line) if self.gate.allows(unit, line) else None
+        return None if p is None else Figure(p, found[1])
+
+    def _over_exactly_or_under(self, unit: str, selection: str, line: Decimal) -> Figure | None:
+        """A total on a whole line where the exact number is an outcome of its own: read off the two half lines beside it."""
+        found = self._ladder(unit.removesuffix("_OXU") + "_OU")
+        if found is None or line % 1 != 0 or not self.gate.allows(unit, line):
+            return None
+        above, below = found[0].over.get(line + HALF), found[0].over.get(line - HALF)
+        if above is None or below is None:
+            return None
+        p = {"Over": above, "Exactly": below - above, "Under": 1.0 - below}.get(selection)
+        return None if p is None else Figure(p, found[1])
+
+    def _parity_of_a_count(self, unit: str, selection: str) -> Figure | None:
+        """Whether the corners add up to an odd number."""
+        found = self._cells(unit.removesuffix("_OE") + "_OU") if self.gate.allows(unit, ZERO) else None
+        if found is None:
+            return None
+        odd = float(found[0][1::2].sum())
+        p = {"Odd": odd, "Even": 1.0 - odd}.get(selection)
+        return None if p is None else Figure(p, found[1])
 
     def _double_chance_of_a_count(self, unit: str, selection: str) -> Figure | None:
         """Two outcomes of three of who takes more of a count."""

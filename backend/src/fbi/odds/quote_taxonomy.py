@@ -42,8 +42,10 @@ from psycopg.rows import tuple_row
 log = structlog.get_logger(__name__)
 
 TAXONOMY_VERSION = "tax-v2"
-AMENDED: dict[int, str] = {n: f"tax-v2/{n}" for n in (77, 9, 10, 21, 170, 171, 173, 175)}
-"""Bets reclassified AFTER ``TAXONOMY_VERSION`` was written, each with the version its own row carries (BE-144, IA-574, IA-568). A new taxonomy version makes the
+AMENDED: dict[int, str] = {n: f"tax-v2/{n}" for n in (
+    77, 9, 10, 21, 170, 171, 173, 175, 18, 23, 24, 25, 27, 28, 31, 32, 36, 38, 39, 40, 41, 42, 46, 47, 49, 56, 60, 62, 79, 81, 85, 111, 112, 113,
+    181, 184, 239, 338, 349)}
+"""Bets reclassified AFTER ``TAXONOMY_VERSION`` was written, each with the version its own row carries (BE-144, IA-574, IA-568, IA-577). A new taxonomy version makes the
 extractor read every payload ever stored again (``quote_extract.EXTRACTOR_VERSION``) and rewrite its rows: right when the way of reading changes,
 wasteful when one more bet is switched on. An amended bet moves only its own row of ``market.market_definitions``, once; its prices are
 structured from then on, and the ones before stay in RAW like any other parked bet's. The next ``TAXONOMY_VERSION`` empties this table."""
@@ -205,6 +207,40 @@ SHOWN: tuple[BetSpec, ...] = (
     BetSpec(9, "Handicap Result", "result", kind="european_handicap", schema="eh", has_line=True, line_is_signed=True, shown=True),
     BetSpec(21, "Odd/Even", "goals", kind="odd_even", schema="oe", shown=True),
     BetSpec(10, "Exact Score", "goals", kind="exact_score", schema="score", shown=True),
+    # IA-577: the other bets the houses price that the score, the corners or the cards decide. What the names say again of a market that is
+    # already here is left in RAW: 29 and 30 are 36 side by side, 37 and 53 are 32, 48 is 111 and 112, 43 and 44 are over 0.5 goals of a side,
+    # and 50 and 72 the totals of 5 and 6 from one house more.
+    BetSpec(18, "Handicap Result - First Half", "goals_half", "1H", kind="european_handicap", schema="eh", has_line=True, line_is_signed=True, shown=True),
+    BetSpec(181, "European Handicap (2nd Half)", "goals_half", "2H", kind="european_handicap", schema="eh", has_line=True, line_is_signed=True, shown=True),
+    BetSpec(31, "Correct Score - First Half", "goals_half", "1H", kind="exact_score", schema="score", shown=True),
+    BetSpec(62, "Correct Score - Second Half", "goals_half", "2H", kind="exact_score", schema="score", shown=True),
+    BetSpec(23, "Home Odd/Even", "goals", subject="home", kind="odd_even", schema="oe", shown=True),
+    BetSpec(60, "Away Odd/Even", "goals", subject="away", kind="odd_even", schema="oe", shown=True),
+    BetSpec(24, "Results/Both Teams Score", "goals", kind="result_and_btts", shown=True),
+    BetSpec(25, "Result/Total Goals", "goals", kind="result_and_total", has_line=True, shown=True),
+    BetSpec(49, "Total Goals/Both Teams To Score", "goals", kind="total_and_btts", has_line=True, shown=True),
+    BetSpec(27, "Clean Sheet - Home", "goals", subject="home", kind="clean_sheet", schema="yn", shown=True),
+    BetSpec(28, "Clean Sheet - Away", "goals", subject="away", kind="clean_sheet", schema="yn", shown=True),
+    BetSpec(36, "Win To Nil", "goals", kind="win_to_nil", schema="ha", shown=True),
+    BetSpec(38, "Exact Goals Number", "goals", kind="exact_count", shown=True),
+    BetSpec(40, "Home Team Exact Goals Number", "goals", subject="home", kind="exact_count", shown=True),
+    BetSpec(41, "Away Team Exact Goals Number", "goals", subject="away", kind="exact_count", shown=True),
+    BetSpec(46, "Exact Goals Number - First Half", "goals_half", "1H", kind="exact_count", shown=True),
+    BetSpec(42, "Second Half Exact Goals Number", "goals_half", "2H", kind="exact_count", shown=True),
+    BetSpec(349, "Number Of Goals In Match", "goals", kind="count_band", shown=True),
+    BetSpec(47, "Winning Margin", "goals", kind="winning_margin", shown=True),
+    BetSpec(32, "Win Both Halves", "goals_half", kind="win_both_halves", schema="ha", shown=True),
+    BetSpec(39, "To Win Either Half", "goals_half", kind="win_either_half", schema="ha", shown=True),
+    BetSpec(111, "Home team will score in both halves", "goals_half", subject="home", kind="score_in_both_halves", schema="yn", shown=True),
+    BetSpec(112, "Away team will score in both halves", "goals_half", subject="away", kind="score_in_both_halves", schema="yn", shown=True),
+    BetSpec(184, "To Score in Both Halves", "goals_half", kind="score_in_both_halves", schema="yn", shown=True),
+    BetSpec(113, "Both Teams To Score in Both Halves", "goals_half", kind="btts_in_both_halves", schema="yn", shown=True),
+    BetSpec(56, "Corners Asian Handicap", "corners", kind="asian_handicap", schema="ah", has_line=True, line_is_signed=True, away_line_negated=True, shown=True),
+    BetSpec(239, "Corners. European Handicap", "corners", kind="european_handicap", schema="eh", has_line=True, line_is_signed=True, shown=True),
+    BetSpec(338, "Corners. Odd/Even", "corners", kind="odd_even", schema="oe", shown=True),
+    BetSpec(85, "Total Corners (3 way)", "corners", kind="three_way_total", has_line=True, shown=True),
+    BetSpec(81, "Cards Asian Handicap", "cards", kind="asian_handicap", schema="ah", has_line=True, line_is_signed=True, away_line_negated=True, shown=True),
+    BetSpec(79, "Cards European Handicap", "cards", kind="european_handicap", schema="eh", has_line=True, line_is_signed=True, shown=True),
 )
 
 # ── the bets that stay in RAW (extract = false) ──────────────────────────────────────────────────────────────────
@@ -215,15 +251,13 @@ _PARKED: tuple[tuple[str, str, tuple[int, ...]], ...] = (
     ("result", "CANDIDATE", (206, 207)),
     ("advance", "NOT_MODELABLE", (61, 189)),
     ("goals", "CANDIDATE", (
-        23, 24, 25, 27, 28, 29, 30, 36, 38, 40, 41, 43, 44, 47, 49, 50, 60, 91, 110, 118, 119, 120, 121,
-        183, 186, 188, 195, 196, 223, 282, 330, 331, 332, 333, 336, 349)),
+        29, 30, 43, 44, 50, 91, 110, 118, 119, 120, 121, 183, 186, 188, 195, 196, 223, 282, 330, 331, 332, 333, 336)),
     ("goals_half", "CANDIDATE", (
-        18, 31, 32, 37, 39, 42, 46, 48, 51, 52, 53, 62, 72, 73, 111, 112, 113, 114, 115, 116, 117, 122, 123,
-        181, 184, 187, 190, 191, 194, 199, 200, 201, 202, 283, 284)),
+        37, 48, 51, 52, 53, 72, 73, 114, 115, 116, 117, 122, 123, 187, 190, 191, 194, 199, 200, 201, 202, 283, 284)),
     ("corners", "NOT_MODELABLE", (
-        56, 84, 85, 125, 126, 127, 128, 130, 131, 132, 133, 134, 135, 239, 295, 338)),
+        84, 125, 126, 127, 128, 130, 131, 132, 133, 134, 135, 295)),
     ("cards", "CANDIDATE", (
-        79, 81, 86, 152, 157, 159, 160, 161, 162, 203, 204, 250, 252, 299, 300, 309, 310, 342)),
+        86, 152, 157, 159, 160, 161, 162, 203, 204, 250, 252, 299, 300, 309, 310, 342)),
     ("shots", "CANDIDATE", (78, 177, 178, 243, 244)),
     ("fouls", "CANDIDATE", (172, 174, 314, 343)),
     ("tackles", "CANDIDATE", (281, 301, 302)),
