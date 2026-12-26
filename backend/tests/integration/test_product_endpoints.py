@@ -20,8 +20,10 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
+from fbi.api.repositories import product as product_repo
 from fbi.core.clock import FrozenClock, SystemClock, set_clock
 from fbi.core.config import reset_cache
+from fbi.picks.daily import CONSENSUS_LOOKBACK
 from tests.integration.conftest import Seed
 from tests.integration.helpers import scalar
 from tests.integration.signed_in import SAME_SITE, signed_in
@@ -196,6 +198,82 @@ def test_picks_are_re_priced_and_say_when_they_have_no_value_now(as_role: Any, d
     assert only_9["picks"] == [] and only_9["withheld"] == 1 and only_9["reason"] == "no_value_now"
     none = data(user, "/api/v1/picks?market=BTTS")
     assert none["picks"] == [] and none["withheld"] == 0 and none["reason"] == "no_picks_match_filters"
+
+
+def candidates(conn: psycopg.Connection[Any]) -> dict[int, dict[str, Any]]:
+    rows = product_repo.pick_candidates(conn, now=NOW, until=NOW + timedelta(hours=48), since=NOW - CONSENSUS_LOOKBACK, include_shadow=True)
+    return {int(r["pick_id"]): dict(r) for r in rows}
+
+
+def a_goals_pick(cur: psycopg.Cursor[Any], dataset: dict[str, Any], seed: Seed, fixture_id: int) -> int:
+    """A second pick of a match, on «more than 2.5 goals» (in the caller's transaction, which it rolls back)."""
+    cutoff = NOW - timedelta(days=1)
+    cur.execute("INSERT INTO models.predictions (fixture_id,model_version_id,calibrator_id,market_key,selection,line,p_raw,"
+                "p_calibrated,p_lo,p_hi,feature_set_hash,data_cutoff_ts) VALUES (%s,%s,%s,'OU','Over',2.5,0.55,0.55,0.50,0.60,'fh',%s) "
+                "RETURNING id", (fixture_id, seed.model_version_id, dataset["calibrator"], cutoff))
+    prediction = scalar(cur)
+    cur.execute("INSERT INTO picks.pick_candidates (run_id,fixture_id,prediction_id,market_key,selection,line,bookmaker_id,"
+                "market_odds,p_calibrated,p_market_fair,edge,price_edge,ev,ev_adjusted,decision) VALUES "
+                "(%s,%s,%s,'OU','Over',2.5,%s,1.95,0.55,0.50,0.05,0.05,0.07,0.05,'selected') RETURNING id",
+                (seed.run_id, fixture_id, prediction, seed.bookmaker_id))
+    candidate = scalar(cur)
+    cur.execute(f"INSERT INTO picks.picks ({PICK_COLS},line) VALUES (%s,%s,'OU','Over',%s,%s,'fh',%s,'shadow-rule-v2','abc',%s,1.95,"
+                "%s,0.55,0.55,0.50,0.60,0.50,1.818,0.05,0.05,0.07,0.05,0.05,1,'{}',2.5) RETURNING id",
+                (candidate, fixture_id, seed.model_version_id, dataset["calibrator"], cutoff, seed.bookmaker_id,
+                 cutoff + timedelta(minutes=5)))
+    return int(scalar(cur))
+
+
+def test_a_pick_takes_the_newest_price_of_its_own_selection(dataset: dict[str, Any], seed: Seed, migrated_database: str) -> None:
+    """BE-151: the price beside a pick is the newest consensus of its own match, market, selection and line, by the method asked and
+    captured in the window, whatever else was captured; a pick without one stays in the list, without a price."""
+    f1, f2, f3 = (dataset["fixtures"][n] for n in ("F1", "F2", "F3"))
+    with psycopg.connect(migrated_database) as conn, conn.cursor() as cur:
+        before = candidates(conn)
+        too_old = -int(CONSENSUS_LOOKBACK.total_seconds() // 60) - 1
+        cur.execute("DELETE FROM market.market_consensus WHERE fixture_id = %s", (f3,))
+        for fid, market, selection, line, minutes, method, odds in (
+            (f3, "1X2", "Home", "0", too_old, "shin", "2.20"),  # its only price, older than the window
+            (f1, "1X2", "Home", "0", -10, "shin", "2.40"),    # the one to take
+            (f1, "1X2", "Home", "0", 5, "shin", "9.90"),      # captured after the moment asked
+            (f1, "1X2", "Home", "0", -5, "power", "7.70"),    # another method
+            (f1, "AH", "Home", "0", -5, "shin", "1.60"),      # another market, with the same word and line
+            (f2, "1X2", "Draw", "0", -5, "shin", "6.60"),     # another selection
+            (f2, "OU", "Over", "2.5", -20, "shin", "1.95"),   # the line of the goals pick below
+            (f2, "OU", "Over", "3.5", -5, "shin", "3.10"),    # another line of it, newer
+        ):
+            cur.execute("INSERT INTO market.market_consensus (fixture_id,market_key,selection,line,as_of,devig_method,p_fair,"
+                        "n_bookmakers,overround,best_odds,best_bookmaker_id) VALUES (%s,%s,%s,%s,%s,%s,0.42,6,0.05,%s,%s)",
+                        (fid, market, selection, line, NOW + timedelta(minutes=minutes), method, odds, seed.bookmaker_id))
+        goals = a_goals_pick(cur, dataset, seed, f2)
+        after = candidates(conn)
+        conn.rollback()
+    assert [k for k in after if k != goals] == list(before), "the same picks, in the same order"
+    one, two, three = (dataset["picks"][n] for n in ("F1", "F2", "F3"))
+    a = after[one]
+    assert (a["best_odds"], a["p_fair"], a["n_bookmakers"], a["price_at"]) == (
+        Decimal("2.40"), Decimal("0.42"), 6, NOW - timedelta(minutes=10))
+    assert a["bookmaker_id"] == seed.bookmaker_id and a["bookmaker"] is not None
+    assert after[two] == before[two], "the price of another selection is not its price"
+    assert (after[goals]["line"], after[goals]["best_odds"]) == (Decimal("2.5"), Decimal("1.95")), "nor the price of another line"
+    assert [after[three][k] for k in ("best_odds", "p_fair", "price_at", "bookmaker_id", "bookmaker", "n_bookmakers")] == [None] * 6
+    rest = before.keys() - {one, two, three}
+    assert rest and all(after[k] == before[k] for k in rest)
+
+
+def test_reading_the_candidates_never_compares_every_pick_with_every_price(dataset: dict[str, Any], migrated_database: str) -> None:
+    """BE-151: on a full day (4,464 picks) the join tried 18.7 million pairs and the builder ran past the API's 10 s limit. With the
+    planner left only the join it had chosen there, no pair of a pick and another selection's price is tried."""
+    def rejected(node: dict[str, Any]) -> int:
+        return int(node.get("Rows Removed by Join Filter", 0)) + sum(rejected(n) for n in node.get("Plans", []))
+
+    with psycopg.connect(migrated_database) as conn:
+        conn.execute("SET LOCAL enable_hashjoin = off")
+        conn.execute("SET LOCAL enable_mergejoin = off")
+        plan = conn.execute("EXPLAIN (ANALYZE, FORMAT JSON) " + product_repo.PICK_CANDIDATES, {
+            "now": NOW, "until": NOW + timedelta(hours=48), "since": NOW - CONSENSUS_LOOKBACK, "include_shadow": True,
+            "method": product_repo.CONSENSUS_METHOD, "fixture": None}).fetchone()
+    assert plan is not None and rejected(plan[0][0]["Plan"]) == 0
 
 
 def test_without_enough_qualified_picks_there_is_no_parlay(as_role: Any, dataset: dict[str, Any],
