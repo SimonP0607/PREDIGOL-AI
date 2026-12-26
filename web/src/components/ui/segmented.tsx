@@ -90,10 +90,11 @@ export function Segmented<T extends string>({
               "tap-y motion-press relative inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-display font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
               size === "lg"
                 ? "h-10 px-4 text-sm"
-                : "h-8 min-w-[2.375rem] px-2.5 text-xs tracking-[0.04em]",
+                : "h-8 min-w-[2.375rem] px-2.5 text-xs tracking-[0.04em] pointer-coarse:min-w-11",
               // under 360 px each segment takes what its word needs: in three equal parts «Ambos marcan» was cut (UX-434)
+              full && "min-w-0 flex-1 px-1.5 max-[360px]:flex-auto max-[299px]:px-1 sm:px-2.5",
               full &&
-                "min-w-0 flex-1 px-1.5 max-[360px]:flex-auto max-[299px]:px-1 max-[299px]:text-[0.8125rem] sm:px-2.5",
+                (size === "lg" ? "max-[299px]:text-[0.8125rem]" : "max-[299px]:tracking-normal"),
               on ? "bg-primary-soft text-primary" : "text-muted-foreground hover:text-foreground",
             )}
           >

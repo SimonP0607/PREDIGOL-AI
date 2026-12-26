@@ -37,7 +37,7 @@ here writes a pick, a probability, a parlay or a rule.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -520,7 +520,7 @@ def _run(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepor
                     _pass(conn, settings, report, due, by_fixture.get(fid, []), builder, at=at, ledger=ledger,
                           search=search, provider=provider, transport=transport, allow=allow, l3=l3,
                           web=fid in web, llm_ready=llm_ready, health=health, asks=asked.get(fid, []), queue=queue,
-                          held=held, research_mode=research_mode, covered=fid in covered)
+                          held=held, research_mode=research_mode, covered=fid in covered, failing=failing)
                 else:
                     _free(conn, settings, report, fid, kickoff, by_fixture.get(fid, []), builder, newest, at=at,
                           table=tables.get(fid))
@@ -844,7 +844,8 @@ def _pass(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepo
           provider: tuple[LlmProvider, str] | None, transport: httpx.BaseTransport | None, allow: Allowance,
           l3: set[tuple[int, str, str, Decimal]], web: bool, llm_ready: bool, health: dict[str, bool],
           asks: Sequence[research.Ask] = (), queue: BatchQueue | None = None,
-          held: list[tuple[Any, ...]] | None = None, research_mode: str = "off", covered: bool = False) -> None:
+          held: list[tuple[Any, ...]] | None = None, research_mode: str = "off", covered: bool = False,
+          failing: Collection[str] | None = None) -> None:
     """One pass of one match of the day: web (when chosen), packet, L1 brief, L2/L3 reviews, cards, the pass row.
     A pass the provider failed (down, timing out) is not recorded: the next cycle tries it again.
 
@@ -863,7 +864,13 @@ def _pass(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepo
 
     ``covered`` (IA-016): the match is searched because its competition is a priority one (``web_choice``): the pass says so (``web_priority``,
     so the caps of the day do not count it) and v1 asks the press search too (``collect_web(priority=True)``). What the web read is counted
-    either way: answered searches (``web_asked``) and pages read (``web_read``) - what the match's news say about «was it searched»."""
+    either way: answered searches (``web_asked``) and pages read (``web_read``) - what the match's news say about «was it searched».
+
+    IA-566: what the web of this pass wrote is classified in this pass (``web_classified``), with the cycle's own step 1 for the match
+    (``collect_provider``) and the sources that fail as the cycle read them (``failing``). A row is stored with a first status its tier
+    alone decides («not yet classified») and until 26-dec-2026 it kept it until the NEXT cycle began: the packet, the brief and the
+    chronicle of the pass that found a report read it as a rumour or as probable by its tier, and so did a reader of the match's news -
+    for a quarter of an hour on a quiet day, for the hours an opening cycle of 137 matches lasts on a full one."""
     fid, kind = due.fixture.fixture_id, due.pass_kind
     started = now()
     counts: dict[str, int] = defaultdict(int)
@@ -940,6 +947,16 @@ def _pass(conn: psycopg.Connection[Any], settings: AiSettings, report: CycleRepo
                 report.counts[f"web_skipped_{got.skipped}"] += 1
             skipped = got.skipped
             conn.commit()
+            if got.created or got.news.get("news_new"):  # IA-566: classified now, not when the next cycle begins
+                try:
+                    collect_provider(conn, fid, at=at, failing=failing)
+                    counts["web_classified"] = 1
+                    report.counts["web_classified"] += 1
+                    conn.commit()
+                except Exception as exc:  # the rows keep their first status and the next cycle classifies them, as before
+                    conn.rollback()
+                    report.status = "partial"
+                    report.errors.append(f"statuses {fid}: {type(exc).__name__}")
         if kind == "pre" and exa_list.mode() == "shadow" and research_order.level_of(due.fixture) == "A":
             # IA-486: the list Exa writes itself, kept in shadow for the measure - nothing reads it, and it never stops the pass
             try:

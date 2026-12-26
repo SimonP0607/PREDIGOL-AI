@@ -39,7 +39,7 @@ const p = (player as unknown as StatsProfile).entities[0]!.player as PlayerBody;
 describe("C-13 drawn", () => {
   test("percentile bars: every figure, its value and its percentile", () => {
     const html = renderToStaticMarkup(<PercentileBars figures={home.figures} />);
-    expect(html).toContain("xG a favor");
+    expect(html).toContain("Goles esperados a favor");
     expect(html).toContain("Sin datos");
     expect(html.match(/<li/g)?.length).toBe(home.figures.length);
   });
@@ -71,7 +71,7 @@ describe("C-13 drawn", () => {
       />,
     );
     expect(html.match(/<li/g)?.length).toBe(2);
-    expect(html).toContain("xG a favor");
+    expect(html).toContain("Goles esperados a favor");
     // on a phone the name has the whole line: beside the two values it had no width at all
     expect(html).toMatch(/col-span-2[^>]*>Goles a favor</);
     expect(html).not.toContain("truncate");
@@ -87,6 +87,10 @@ describe("C-13 drawn", () => {
     expect(html).toContain("<polygon");
     expect(html).toContain("<table");
     expect(html).toContain("90+");
+    // our index is not a number a reader knows: neither up the side nor in the key; the table says what 100 is (UX-505)
+    expect(html).not.toMatch(/>(0|100|150|300)<\/text>|= 100/);
+    expect(html).toContain("Media de su liga");
+    expect(html).toContain("100 es la media de su liga");
   });
 
   test("the line of xG counts by round numbers: its axis cut «2,85» (UX-436)", () => {
@@ -107,6 +111,11 @@ describe("C-13 drawn", () => {
   test("goals by interval, survival, states and trends", () => {
     const intervals = home.intervals as Exclude<TeamBody["intervals"], { missing_reason: string }>;
     expect(renderToStaticMarkup(<MirrorBins intervals={intervals} />)).toContain("1-15");
+    // a match's page says it with the bars; the buttons with each goal are the team's (UX-505)
+    expect(renderToStaticMarkup(<MirrorBins intervals={intervals} />)).toContain("<button");
+    expect(renderToStaticMarkup(<MirrorBins intervals={intervals} list={false} />)).not.toContain(
+      "<button",
+    );
     const s = home.survival as Exclude<TeamBody["survival"], { missing_reason: string }>;
     expect(
       renderToStaticMarkup(

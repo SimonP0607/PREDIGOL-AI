@@ -1,35 +1,13 @@
 {
-  "level": {
-    "E0": {
-      "tag": "E0 · anecdote",
-      "text": "Sample under the minimum: not a trend."
-    },
-    "E1": {
-      "tag": "E1 · descriptive",
-      "text": "What happened, with its sample and its interval."
-    },
-    "E2": {
-      "tag": "E2 · association",
-      "text": "A relation that survived the tests of chance, not yet replicated."
-    },
-    "E3": {
-      "tag": "E3 · replicated",
-      "text": "The relation held on later data."
-    },
-    "E4": {
-      "tag": "E4 · validated",
-      "text": "Improvement proven against the market, signed by the owner."
-    }
-  },
-  "badgeLabel": "Evidence level {tag}: {text}",
+  "few": "Few matches",
   "sentence": {
-    "rate": "{subject}: {k} of {n} matches ({pct} %). With this sample, the true value may lie between {lo} % and {hi} %.",
-    "rateLeague": "{subject}: {k} of {n} matches ({pct} %). With this sample, the true value may lie between {lo} % and {hi} %; in the league, {league} %.",
-    "rateThin": "{subject}: {k} of {n} matches. Small sample: not a trend.",
+    "rate": "{subject}: {k} of {n} matches ({pct} %). With more matches it could be between {lo} % and {hi} %.",
+    "rateLeague": "{subject}: {k} of {n} matches ({pct} %); in the league, {league} %. With more matches it could be between {lo} % and {hi} %.",
+    "rateThin": "{subject}: {k} of {n} matches. Too few to be a trend.",
     "mean": "{subject}: {value} per match over {n} matches.",
     "meanLeague": "{subject}: {value} per match over {n} matches; in the league, {league}.",
-    "meanThin": "{subject}: {value} per match over only {n} matches. Small sample: not a trend.",
-    "match": "{subject}: what happened in this match ({n} match; {source}). A description, not a trend."
+    "meanThin": "{subject}: {value} per match in only {n} matches. Too few to be a trend.",
+    "match": "{subject}: what happened in this match."
   },
   "explain": "What does it mean?"
 }

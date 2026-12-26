@@ -4,6 +4,18 @@
       "title": "Noticias, por partido",
       "body": "Las noticias de cada partido, juntas: quién falta, qué dijo el técnico y qué cambió en el equipo. Arriba, las de tus equipos. En cada una, quién lo cuenta y qué tan segura es."
     },
+    "matchPage": {
+      "title": "La página de un partido, más corta",
+      "body": "Primero quién gana; después, una línea para las bajas, el cara a cara, el descanso y el árbitro, y el detalle a un toque. Cuando termina, una tabla con lo que pasó y lo que se esperaba."
+    },
+    "matchList": {
+      "title": "Partidos, más fácil de leer",
+      "body": "Cada equipo con su probabilidad de ganar, las ligas grandes y las tuyas abiertas, y las demás a un toque. Sigue una liga con la estrella y saldrá primero."
+    },
+    "homeShort": {
+      "title": "Inicio, más corto",
+      "body": "Primero, los picks del día; después, tus partidos, lo que está en vivo y lo que viene. Cada partido sale una sola vez, y si está por empezar te decimos cuántos minutos faltan."
+    },
     "keepOne": {
       "title": "Guarda una selección tuya",
       "body": "Toca una cuota y, con una sola selección en «Mi parlay», pulsa «Guardar en Mis picks». Allí la sigues hasta que termine el partido."

@@ -37,7 +37,7 @@ function Team({
 }) {
   return (
     <span className={cn("flex min-w-0 items-center gap-2", className)}>
-      <TeamLogo src={side.logo} name={side.name} size={22} />
+      <TeamLogo src={side.logo} name={side.name} size={22} className="max-[299px]:hidden" />
       {/* A phone: one team per line and the whole name, on two lines if need be (mobile UX audit: "Omonia …"). */}
       <span
         className={cn(
@@ -50,6 +50,38 @@ function Team({
       >
         {side.name}
       </span>
+    </span>
+  );
+}
+
+/** How likely a side is to win, where its goals go once it is played: the whole percent, the likelier side in bold. For the eye: the row says it in words. */
+export interface Chances {
+  home: string;
+  away: string;
+  top: "home" | "draw" | "away";
+}
+
+function Chance({
+  value,
+  top,
+  className,
+}: {
+  value: string;
+  top: boolean;
+  className?: string | undefined;
+}) {
+  return (
+    <span
+      aria-hidden
+      data-testid="chance"
+      data-top={top ? "true" : "false"}
+      className={cn(
+        "numeric text-right font-display text-sm leading-none tabular-nums",
+        top ? "font-bold text-foreground" : "font-medium text-muted-foreground",
+        className,
+      )}
+    >
+      {value}
     </span>
   );
 }
@@ -85,6 +117,7 @@ export function FixtureLine({
   winner = null,
   live = false,
   stacked = false,
+  chances = null,
   className,
 }: {
   home: FixtureSide;
@@ -94,6 +127,8 @@ export function FixtureLine({
   live?: boolean;
   /** One team per line with its goals on the right, whatever the width (lámina P01): the list row. */
   stacked?: boolean;
+  /** Before the match, one team per line: each side's chance of winning in the place of its goals (UX-508). */
+  chances?: Chances | null;
   className?: string | undefined;
 }) {
   const homeTone = tone("home", winner);
@@ -122,6 +157,20 @@ export function FixtureLine({
           live={live}
           className={cn("col-start-2 row-start-1", !stacked && "@min-[30rem]:hidden")}
         />
+        {stacked && !score && chances ? (
+          <>
+            <Chance
+              value={chances.home}
+              top={chances.top === "home"}
+              className="col-start-2 row-start-1"
+            />
+            <Chance
+              value={chances.away}
+              top={chances.top === "away"}
+              className="col-start-2 row-start-2"
+            />
+          </>
+        ) : null}
         <span
           className={cn(
             "numeric hidden items-center justify-center gap-1.5 text-lg font-extrabold leading-none tabular-nums",

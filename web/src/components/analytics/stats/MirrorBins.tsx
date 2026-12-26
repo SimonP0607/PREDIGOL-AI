@@ -18,9 +18,18 @@ function minuteText(g: GoalRef): string {
   return g.extra_minute ? `${g.minute}+${g.extra_minute}'` : `${g.minute}'`;
 }
 
-export function MirrorBins({ intervals, testId }: { intervals: GoalIntervals; testId?: string }) {
+export function MirrorBins({
+  intervals,
+  testId,
+  list = true,
+}: {
+  intervals: GoalIntervals;
+  testId?: string;
+  /** The buttons that open each stretch's goals, one by one: the team's page has them; the match's says it with the bars alone. */
+  list?: boolean;
+}) {
   const [open, setOpen] = useState<string | null>(null);
-  const [box, W] = useBoxWidth<HTMLDivElement>(PHONE);
+  const [box, W] = useBoxWidth<HTMLDivElement>(PHONE, 200);
   // the longest bar or mark, on each side of the axis; the labels of the bins go under the lowest number
   const LONG = W < 480 ? 60 : 76;
   const MID = LONG + NUMBER + 4;
@@ -124,28 +133,30 @@ export function MirrorBins({ intervals, testId }: { intervals: GoalIntervals; te
           );
         })}
       </svg>
-      <div
-        className="mt-2 flex flex-wrap gap-1.5"
-        role="group"
-        aria-label={t("stats.intervalsTitle")}
-      >
-        {bins.map((b) => (
-          <button
-            key={b.label}
-            type="button"
-            aria-pressed={open === b.label}
-            onClick={() => setOpen(open === b.label ? null : b.label)}
-            className={cn(
-              "inline-flex min-h-11 items-center rounded-lg border px-2.5 text-small",
-              open === b.label
-                ? "border-primary text-primary"
-                : "border-border bg-elevated text-foreground-soft",
-            )}
-          >
-            {t("stats.intervalsTotal", { label: b.label, n: b.goals_for + b.goals_against })}
-          </button>
-        ))}
-      </div>
+      {list ? (
+        <div
+          className="mt-2 flex flex-wrap gap-1.5"
+          role="group"
+          aria-label={t("stats.intervalsTitle")}
+        >
+          {bins.map((b) => (
+            <button
+              key={b.label}
+              type="button"
+              aria-pressed={open === b.label}
+              onClick={() => setOpen(open === b.label ? null : b.label)}
+              className={cn(
+                "inline-flex min-h-11 items-center rounded-lg border px-2.5 text-small",
+                open === b.label
+                  ? "border-primary text-primary"
+                  : "border-border bg-elevated text-foreground-soft",
+              )}
+            >
+              {t("stats.intervalsTotal", { label: b.label, n: b.goals_for + b.goals_against })}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {chosen ? (
         <div className="mt-2 rounded-xl bg-elevated p-3 text-small" data-testid="interval-goals">
           <p className="mb-1 font-semibold">{t("stats.intervalsGoals", { label: chosen.label })}</p>

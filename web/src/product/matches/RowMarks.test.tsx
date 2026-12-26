@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 /**
- * The list's reading of PrediGol's forecast (lámina P01, UX-254; contract IA-231): the 1·X·2 bar, the most probable
- * outcome's percent and the «Pick» mark. A whole forecast of a match still to be played, nothing otherwise.
+ * The list's reading of PrediGol's forecast (contract IA-231; UX-508): each team with its chance of winning, a likely draw said under
+ * them, and the «Pick» mark. A whole forecast of a match still to be played, nothing otherwise.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ReactNode } from "react";
@@ -115,60 +115,87 @@ describe("rowHasPick", () => {
 });
 
 describe("the row", () => {
-  test("the bar sits under the teams inside the row's link, decorative, with its words read", async () => {
+  const link = (out: string) =>
+    out.match(/<a\b[^>]*data-testid="match-row"[\s\S]*?<\/a>/)?.[0] ?? "";
+  /** The two numbers at the right of the teams, home first, and which of them is the likelier side. */
+  const chances = (out: string) =>
+    [...out.matchAll(/data-testid="chance" data-top="(true|false)"[^>]*>([^<]*)</g)].map(
+      (m) => `${(m[2] ?? "").replace(/\u00a0/g, " ")}${m[1] === "true" ? " *" : ""}`,
+    );
+
+  test("each team with its chance of winning, the likelier one in bold; read whole by a screen reader", async () => {
     setLocale("es");
     const out = await html(<MatchRow item={item({ forecast: FORECAST })} />);
-    const link = out.match(/<a\b[^>]*data-testid="match-row"[\s\S]*?<\/a>/)?.[0] ?? "";
-    expect(link).toContain('data-testid="row-forecast"');
-    expect(link).toContain('data-top="home"');
-    expect(link).toContain("Local 56");
-    expect(link).toContain("Más probable: Real Betis (56");
-    // the three widths add to the whole bar
-    const widths = [...link.matchAll(/style="width:([\d.]+)%"/g)].map((m) => Number(m[1]));
-    expect(widths).toHaveLength(3);
-    expect(widths.reduce((a, b) => a + b, 0)).toBeGreaterThan(99.8);
-    expect(widths.reduce((a, b) => a + b, 0)).toBeLessThan(100.2);
-    // the bar itself is aria-hidden: a screen reader gets the words, not three coloured boxes
-    expect(link).toContain('aria-hidden="true" class="mt-1 flex h-[5px]');
+    expect(chances(out)).toEqual(["56 % *", "20 %"]);
+    const row = link(out);
+    expect(row).toContain('data-testid="row-forecast" data-top="home"');
+    expect(row.replace(/\u00a0/g, " ")).toContain(
+      "Probabilidades: Real Betis 56 %, Empate 24 %, Sevilla 20 %. Más probable: Real Betis (56 %)",
+    );
+    // the numbers are for the eye: the sentence says them
+    expect(row).toMatch(/aria-hidden="true" data-testid="chance"/);
+    const away = await html(
+      <MatchRow
+        item={item({ forecast: { ...FORECAST, home: "0.2", draw: "0.25", away: "0.55" } })}
+      />,
+    );
+    expect(chances(away)).toEqual(["20 %", "55 % *"]);
   });
 
-  test("the percent and the «Pick» mark are beside the row's link, never inside it", async () => {
+  test("a draw the likeliest of the three: neither team in bold, and it is said under them", async () => {
+    setLocale("es");
+    const out = await html(
+      <MatchRow
+        item={item({ forecast: { ...FORECAST, home: "0.3", draw: "0.4", away: "0.3" } })}
+      />,
+    );
+    expect(chances(out)).toEqual(["30 %", "30 %"]);
+    expect(out).toMatch(/data-testid="match-likely-draw"[^>]*>Empate 40/);
+    const clear = await html(<MatchRow item={item({ forecast: FORECAST })} />);
+    expect(clear).not.toContain("match-likely-draw");
+  });
+
+  test("once it is played, the goals are where the chances were", async () => {
+    const score = { home: 2, away: 1, pen_home: null, pen_away: null } as MatchSummary["score"];
+    const out = await html(<MatchRow item={item({ forecast: FORECAST, score }, "finished")} />);
+    expect(chances(out)).toEqual([]);
+    expect(out).not.toContain("row-forecast");
+    expect(out).toContain("Final");
+  });
+
+  test("the «Pick» mark is under the teams, inside the one link of the row", async () => {
     setLocale("es");
     const out = await html(<MatchRow item={item({ forecast: FORECAST, has_pick: true })} />);
-    const link = out.match(/<a\b[^>]*data-testid="match-row"[\s\S]*?<\/a>/)?.[0] ?? "";
-    expect(link).not.toContain('data-testid="match-pick"');
-    expect(link).not.toContain('data-testid="match-top-percent"');
-    expect(out).toContain('data-testid="match-pick"');
+    expect(out.match(/<a\b/g)).toHaveLength(1);
+    expect(link(out)).toContain('data-testid="match-pick"');
     expect(out).toContain(">Pick<");
-    expect(out).toContain('data-testid="match-top-percent"');
-    expect(out).toContain("text-gold-strong");
+    expect(await html(<MatchRow item={item({ forecast: FORECAST })} />)).not.toContain(
+      'data-testid="match-pick"',
+    );
   });
 
-  test("no pick: the percent in the soft colour and no mark; preliminary says so with «≈» and in words", async () => {
+  test("a preliminary one says so with «≈» and in words", async () => {
     setLocale("es");
-    const plain = await html(<MatchRow item={item({ forecast: FORECAST })} />);
-    expect(plain).not.toContain('data-testid="match-pick"');
-    expect(plain).toContain("text-foreground-soft");
-    const prelim = await html(
+    const out = await html(
       <MatchRow item={item({ forecast: { ...FORECAST, calibration: "UNCALIBRATED" } })} />,
     );
-    expect(prelim).toContain('data-preliminary="true"');
-    expect(prelim).toContain("≈ ");
-    expect(prelim).toContain("Estimación preliminar");
+    expect(out).toContain('data-preliminary="true"');
+    expect(chances(out)).toEqual(["≈ 56 % *", "≈ 20 %"]);
+    expect(out).toContain("Estimación preliminar");
   });
 
-  test("without forecast and without pick the row is what it was: no bar, no mark", async () => {
+  test("without forecast and without pick: the teams and the hour, nothing else", async () => {
     setLocale("es");
     const out = await html(<MatchRow item={item({})} />);
     expect(out).not.toContain("row-forecast");
     expect(out).not.toContain("match-pick");
-    expect(out).not.toContain("match-top-percent");
+    expect(chances(out)).toEqual([]);
   });
 
   test("in English", async () => {
     setLocale("en");
     const out = await html(<MatchRow item={item({ forecast: FORECAST, has_pick: true })} />);
-    expect(out).toContain("Home 56");
+    expect(out).toContain("Chances: Real Betis 56");
     expect(out).toContain("Most likely: Real Betis (56");
     expect(out).toContain(">Pick<");
   });

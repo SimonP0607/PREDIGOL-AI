@@ -10,7 +10,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, Globe2, RadioTower, RefreshCw, Target, Trophy, Users } from "lucide-react";
+import { ChevronLeft, Globe2, RadioTower, Target, Trophy, Users } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Loading } from "@/components/system/Loading";
 import { usePreviewParam } from "@/lib/auth/AuthProvider";
@@ -313,29 +313,16 @@ export function LivePage() {
         <ChevronLeft aria-hidden className="h-5 w-5" />
         {t("live.backToMatches")}
       </Link>
+      {/* UX-508: the button of the filters beside the title, as in Partidos; how many of them are shown, once some are taken away */}
       <PageTitle
         guide="live"
         title={t("nav.live")}
         subtitle={subtitle}
         right={
-          <span className="inline-flex items-center gap-1.5 text-caption text-subtle-foreground">
-            <RefreshCw aria-hidden className={cn("h-3 w-3", q.isFetching && "animate-spin")} />
-            {t("live.autoRefresh")}
-          </span>
-        }
-      />
-      {all.length > 0 ? (
-        <div className="space-y-2.5" data-testid="live-filters" data-guide="live-filters">
-          {/* From 1024 px in a row; below it in the «Filtros» sheet (plan UX, A15). */}
-          <div className="hidden gap-2 lg:flex lg:flex-wrap">
-            {searchBox}
-            {countryPicker(false)}
-            {leaguePicker(false)}
-            {genderPicker(false)}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+          all.length > 0 ? (
             <FilterSheet
               testId="live-facets"
+              guide="live-filters"
               active={facetsOn}
               onReset={() => setFilters((f) => ({ ...NO_FILTERS, picksOnly: f.picksOnly }))}
               showLabel={t("live.filters.show", { count: matches.length })}
@@ -345,36 +332,55 @@ export function LivePage() {
               <SheetField label={t("live.filters.league")}>{leaguePicker(true)}</SheetField>
               <SheetField label={t("live.filters.gender")}>{genderPicker(true)}</SheetField>
             </FilterSheet>
-            {withPicks > 0 ? (
-              <button
-                type="button"
-                aria-pressed={filters.picksOnly}
-                onClick={() => setFilters((f) => ({ ...f, picksOnly: !f.picksOnly }))}
-                data-testid="live-picks-only"
-                className={cn(
-                  "tap-y relative inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  filters.picksOnly
-                    ? "border-gold/60 bg-gold-soft text-gold-strong"
-                    : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground",
-                )}
-              >
-                <Target aria-hidden className="h-3.5 w-3.5" />
-                {t("live.filters.picksOnly", { count: withPicks })}
-              </button>
-            ) : null}
-            {filtered ? (
-              <button
-                type="button"
-                onClick={() => setFilters(NO_FILTERS)}
-                className="tap relative text-xs font-medium text-primary hover:underline"
-              >
-                {t("live.filters.clear")}
-              </button>
-            ) : null}
-            <span className="numeric ml-auto text-caption text-muted-foreground" aria-live="polite">
-              {t("live.filters.showing", { shown: matches.length, total: all.length })}
-            </span>
-          </div>
+          ) : undefined
+        }
+      />
+      {all.length > 0 ? (
+        // From 1024 px in a row; below it in the «Filtros» sheet (plan UX, A15).
+        <div
+          className="hidden gap-2 lg:flex lg:flex-wrap"
+          data-testid="live-filters"
+          data-guide="live-filters"
+        >
+          {searchBox}
+          {countryPicker(false)}
+          {leaguePicker(false)}
+          {genderPicker(false)}
+        </div>
+      ) : null}
+      {all.length > 0 && (withPicks > 0 || filtered) ? (
+        <div className="flex flex-wrap items-center gap-2" data-testid="live-applied">
+          {withPicks > 0 ? (
+            <button
+              type="button"
+              aria-pressed={filters.picksOnly}
+              onClick={() => setFilters((f) => ({ ...f, picksOnly: !f.picksOnly }))}
+              data-testid="live-picks-only"
+              className={cn(
+                "tap-y relative inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                filters.picksOnly
+                  ? "border-gold/60 bg-gold-soft text-gold-strong"
+                  : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground",
+              )}
+            >
+              <Target aria-hidden className="h-3.5 w-3.5" />
+              {t("live.filters.picksOnly", { count: withPicks })}
+            </button>
+          ) : null}
+          {filtered ? (
+            <button
+              type="button"
+              onClick={() => setFilters(NO_FILTERS)}
+              className="tap relative text-xs font-medium text-primary hover:underline"
+            >
+              {t("live.filters.clear")}
+            </button>
+          ) : null}
+          <span className="numeric ml-auto text-caption text-muted-foreground" aria-live="polite">
+            {filtered
+              ? t("live.filters.showing", { shown: matches.length, total: all.length })
+              : null}
+          </span>
         </div>
       ) : null}
       {body}

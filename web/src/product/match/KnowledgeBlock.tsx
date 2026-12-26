@@ -1,8 +1,8 @@
 /**
  * POSTPARTIDO (plan F7) - what happened in a finished match, put together once the provider had had its last look at it:
- * how the score went (who was ahead, minute by minute), what the market expected against what happened, the best of the
- * match, the formations and the changes, and how far all of it can be trusted ("Completo" only where the result, the
- * statistics, the events and the players all came with trustworthy data; what could not be confirmed is listed).
+ * how the score went (who was ahead, minute by minute), with what could not be confirmed when there is something. What the market
+ * expected against what happened is in «Lo que pasó y lo que se esperaba» (`Expected`), the best of the match in Estadísticas and the
+ * formations and the changes in Alineaciones (UX-505): here they are only in the owner's preview, with how far all of it can be trusted.
  *
  * Everything here is a fact of a match that is over. There is no pick, no forecast and no recommendation in it, and no price
  * to take: the market is read as the probability its bookmakers gave. Whether users see this block at all is the owner's
@@ -117,41 +117,51 @@ function Part({
 
 // ── how the score went ──────────────────────────────────────────────────────
 
-function StoryPart({ after, sides }: { after: AfterMatch; sides: Sides }) {
+function StoryPart({
+  after,
+  sides,
+  bare,
+}: {
+  after: AfterMatch;
+  sides: Sides;
+  /** The only part of the block (a reader's): the block's own title is its title, so it needs no card inside the card. */
+  bare: boolean;
+}) {
   const story = storyOf(after);
-  if (!story) {
-    if (!storyUntold(after)) return null;
-    return (
-      <Part testId="knowledge-story" title={t("match.knowledge.story.title")}>
-        <p data-testid="knowledge-story-untold" className="text-sm text-muted-foreground">
-          {t("match.knowledge.story.notTold")}
-        </p>
-      </Part>
-    );
-  }
-  const drawing = storyDrawing(story, after.events.data?.goals ?? []);
-  const facts = storyFacts(story, sides);
-  return (
-    <Part
-      testId="knowledge-story"
-      title={t("match.knowledge.story.title")}
-      subtitle={t("match.knowledge.story.subtitle")}
-    >
-      <StoryBar drawing={drawing} sides={sides} />
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {facts.map((f) => (
+  if (!story && !storyUntold(after)) return null;
+  const said = story ? (
+    <>
+      <StoryBar drawing={storyDrawing(story, after.events.data?.goals ?? [])} sides={sides} />
+      {/* three across; on the narrowest phones a line each: «Cambios de ventaja» was cut in two words */}
+      <dl className="grid grid-cols-3 gap-2 max-[339px]:grid-cols-1 max-[339px]:gap-1.5">
+        {storyFacts(story, sides).map((f) => (
           <div
             key={f.key}
             data-fact={f.key}
-            className="min-w-0 rounded-lg border border-border bg-card/60 px-3 py-2"
+            className="min-w-0 rounded-lg border border-border bg-card/60 px-3 py-2 max-[339px]:flex max-[339px]:items-baseline max-[339px]:justify-between max-[339px]:gap-3"
           >
             <dt className="break-words text-caption leading-tight text-muted-foreground">
               {f.label}
             </dt>
-            <dd className="mt-0.5 break-words text-sm font-semibold">{f.value}</dd>
+            <dd className="mt-0.5 break-words text-sm font-semibold max-[339px]:mt-0 max-[339px]:text-right">
+              {f.value}
+            </dd>
           </div>
         ))}
       </dl>
+    </>
+  ) : (
+    <p data-testid="knowledge-story-untold" className="text-sm text-muted-foreground">
+      {t("match.knowledge.story.notTold")}
+    </p>
+  );
+  return bare ? (
+    <div className="space-y-3" data-testid="knowledge-story">
+      {said}
+    </div>
+  ) : (
+    <Part testId="knowledge-story" title={t("match.knowledge.story.title")}>
+      {said}
     </Part>
   );
 }
@@ -375,8 +385,25 @@ function LineupsPart({ after, sides }: { after: AfterMatch; sides: Sides }) {
 
 // ── how far it can be trusted ───────────────────────────────────────────────
 
-function Quality({ after }: { after: AfterMatch }) {
+/** What could not be confirmed, when there is something: the only thing of the quality of the data a reader needs. */
+function Doubts({ after }: { after: AfterMatch }) {
   const doubts = doubtTexts(after);
+  if (!doubts.length) return null;
+  return (
+    <div data-testid="knowledge-doubts" className="space-y-1">
+      <p className="text-caption font-semibold text-muted-foreground">
+        {t("match.knowledge.quality.doubtsTitle")}
+      </p>
+      <ul className="list-disc space-y-0.5 pl-4 text-caption leading-snug text-muted-foreground">
+        {doubts.map((d) => (
+          <li key={d}>{d}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Quality({ after }: { after: AfterMatch }) {
   return (
     <div
       data-testid="knowledge-quality"
@@ -391,18 +418,7 @@ function Quality({ after }: { after: AfterMatch }) {
           {completenessNote(after.completeness)}
         </span>
       </p>
-      {doubts.length ? (
-        <div data-testid="knowledge-doubts" className="space-y-1">
-          <p className="text-caption font-semibold text-muted-foreground">
-            {t("match.knowledge.quality.doubtsTitle")}
-          </p>
-          <ul className="list-disc space-y-0.5 pl-4 text-caption leading-snug text-muted-foreground">
-            {doubts.map((d) => (
-              <li key={d}>{d}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <Doubts after={after} />
       <p className="text-caption text-subtle-foreground">
         {t("match.knowledge.updated", { when: formatRelative(after.known_at) })}
       </p>
@@ -557,12 +573,18 @@ function Body({
           {tie}
         </p>
       ) : null}
-      <StoryPart after={after} sides={sides} />
-      <MarketPart after={after} sides={sides} />
-      <PlayersPart after={after} sides={sides} admin={admin} />
-      <LineupsPart after={after} sides={sides} />
-      <Quality after={after} />
-      {preview ? <AdminDetails data={data} after={after} /> : null}
+      <StoryPart after={after} sides={sides} bare={!preview} />
+      {preview ? (
+        <>
+          <MarketPart after={after} sides={sides} />
+          <PlayersPart after={after} sides={sides} admin={admin} />
+          <LineupsPart after={after} sides={sides} />
+          <Quality after={after} />
+          <AdminDetails data={data} after={after} />
+        </>
+      ) : (
+        <Doubts after={after} />
+      )}
     </>
   );
 }
@@ -604,12 +626,13 @@ export function KnowledgeView({
         <div className="min-w-0">
           <h2
             id={titleId}
-            className="flex items-center gap-2 font-display text-[0.95rem] font-bold uppercase tracking-[0.08em]"
+            className="flex items-center gap-2 font-display text-[0.95rem] font-semibold tracking-tight"
           >
-            <History aria-hidden className="h-4 w-4 shrink-0 text-primary" />
-            <span className="min-w-0 break-words">{t("match.knowledge.title")}</span>
+            <History aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 break-words">
+              {t(preview ? "match.knowledge.title" : "match.knowledge.story.title")}
+            </span>
           </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">{t("match.knowledge.subtitle")}</p>
         </div>
         {preview ? <ShadowBadge compact /> : null}
       </header>

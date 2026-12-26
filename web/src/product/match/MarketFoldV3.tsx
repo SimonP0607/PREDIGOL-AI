@@ -92,10 +92,12 @@ function Rows({
   );
 }
 
-/** «PrediGol 57 % · Casas 51 % · Últimos 20: 7 veces», with «Estimación preliminar» when the model is not calibrated. */
+/**
+ * «Más de 2,5: las casas le dan un 51 % · pasó en 7 de los últimos 20 partidos», with «Estimación preliminar» when the model is not
+ * calibrated. PrediGol's own figure is beside each price since UX-502: here it was said twice (UX-505).
+ */
 export function MarksLine({ line }: { line: MarkLine }) {
   const parts = [
-    line.model !== null ? t3("marketsv3.model", { pct: line.model }) : null,
     line.houses !== null ? t3("marketsv3.houses", { pct: line.houses }) : null,
     line.history ? t3("marketsv3.history", { n: line.history.n, count: line.history.hits }) : null,
   ].filter((x): x is string => x !== null);

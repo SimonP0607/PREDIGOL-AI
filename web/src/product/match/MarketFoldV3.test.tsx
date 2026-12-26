@@ -224,9 +224,9 @@ describe("what PrediGol says under a market", () => {
         }}
       />,
     );
-    expect(ok).toContain("PrediGol 57\u00a0%");
-    expect(ok).toContain("Casas 51\u00a0%");
-    expect(ok).toContain("Últimos 20: 7 veces");
+    // PrediGol's own figure is beside the price (UX-502): here, what the bookmakers give it and how often it came (UX-505)
+    expect(ok).toContain("las casas le dan un 51\u00a0% · pasó en 7 de los últimos 20 partidos");
+    expect(ok).not.toContain("57");
     expect(ok).not.toContain("Estimación preliminar");
     const prelim = renderToStaticMarkup(
       <MarksLine
@@ -234,7 +234,7 @@ describe("what PrediGol says under a market", () => {
       />,
     );
     expect(prelim).toContain("Estimación preliminar");
-    expect(prelim).not.toContain("Casas");
+    expect(prelim).not.toContain("casas");
   });
 });
 
@@ -257,9 +257,9 @@ describe("the market as rows", () => {
     expect(html).not.toMatch(/forecast-v|Consenso sin margen|sello/i);
   });
 
-  test("PrediGol's line shows when the marks are there, and only then", () => {
+  test("the line under the market shows when the marks are there, and only then", () => {
     expect(fold(true)).toContain('data-testid="market-marks"');
-    expect(fold(true)).toContain("PrediGol 57\u00a0%");
+    expect(fold(true)).toContain("las casas le dan un 51\u00a0%");
     expect(fold(false)).not.toContain('data-testid="market-marks"');
   });
 });

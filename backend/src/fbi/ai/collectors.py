@@ -678,13 +678,13 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
             attributes={"player_name": item.player, "result_title": r.title[:200], "extract_version": EXTRACT_VERSION,
                         "query_bucket": bucket} | ({} if as_written is None else {"claim_as_written": as_written})
             | ({"squad_player_id": placed.player_id} if placed.how in web_players.TOLD else {})
-            | ({"side_as_written": item.side} if placed.moved else {}))
+            | ({"side_as_written": item.side} if placed.moved else {}) | _rights(policy, r.url, item.kind))
         ev, how = fact_writer.apply(conn, ev, side=placed.side, fresh_until=f["kickoff_at"], enabled=schema_on, dated_by_answer=False)
         out.fact_schema[how] = out.fact_schema.get(how, 0) + 1
         _, created = store(conn, ev, at=at)
         out.created += int(created)
         out.extracted += 1
-    _news(conn, settings, f, numbered, out, at=at, bucket=bucket, ledger=ledger, provider=provider, transport=transport)
+    _news(conn, settings, f, numbered, out, at=at, bucket=bucket, ledger=ledger, provider=provider, transport=transport, policy=policy)
     for r in fresh:
         cache.put(conn, "url", f"{fixture_id}:{r.url}", {"seen": True}, at=at, ttl=EXTRACT_TTL)
     return out
@@ -712,9 +712,15 @@ def _coaches(conn: psycopg.Connection[Any], f: Mapping[str, Any], *, at: datetim
     return out
 
 
+def _rights(policy: source_policy.SourcePolicy | None, url: str, kind: str) -> dict[str, Any]:
+    """IA-561 (the owner's fifth axis, 8.2): what may be done with the page a fact came from, kept beside the fact as the policy said
+    it when the fact was written (``source_policy.rights``). Nothing when the registry could not be read: nobody said."""
+    return {} if policy is None else {"rights": source_policy.rights(policy.standing(url), kind)}
+
+
 def _news(conn: psycopg.Connection[Any], settings: AiSettings, f: Mapping[str, Any], numbered: Mapping[str, SearchResult], out: Collected, *,
           at: datetime, bucket: str, ledger: UsageLedger, provider: tuple[LlmProvider, str] | None,
-          transport: httpx.BaseTransport | None) -> None:
+          transport: httpx.BaseTransport | None, policy: source_policy.SourcePolicy | None = None) -> None:
     """IA-555 (the owner's yes of 25 Dec 2026): the reader of the NEWS (``fbi.ai.news_reader``, ``extract-v5``) on the pages ``extract-v1``
     has just read - what a coach said, a change on the bench, a signing or a contract; who plays is not its to write. One call, the
     same pages, the same pass. What stands is stored as evidence of the web with its type and its level beside it
@@ -779,7 +785,7 @@ def _news(conn: psycopg.Connection[Any], settings: AiSettings, f: Mapping[str, A
                     attributes=news_reader.attributes(item, match=f["kickoff_at"].date())
                     | {"result_title": r.title[:200], "query_bucket": bucket}
                     | ({} if as_written is None else {"claim_as_written": as_written})
-                    | ({} if item.about == written.about else {"about_as_written": written.about}))
+                    | ({} if item.about == written.about else {"about_as_written": written.about}) | _rights(policy, r.url, kind))
                 ev, how = fact_writer.apply(conn, ev, side=item.about, fresh_until=f["kickoff_at"], enabled=schema_on, dated_by_answer=False)
                 _, created = store(conn, ev, at=at)
                 counts["news_items"] += 1

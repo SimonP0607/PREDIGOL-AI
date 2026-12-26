@@ -9,6 +9,7 @@
   "status": {
     "label": "Match status",
     "all": "All",
+    "mine": "My favourites",
     "live": "Live",
     "upcoming": "Upcoming",
     "finished": "Finished"
@@ -71,13 +72,13 @@
   "row": {
     "pens": "pens {home}-{away}",
     "aet": "After ET",
-    "bookmakers_one": "{count} book",
-    "bookmakers_other": "{count} books",
-    "oddsHelp_one": "Odds from {count} bookmaker",
-    "oddsHelp_other": "Odds from {count} bookmakers",
-    "oddsOpen": "See its odds in Markets",
+    "soon": "in {count} min",
     "pick": "Pick",
     "top": "Most likely: {what} ({pct})",
+    "chances": "Chances",
+    "draw": "Draw {pct}",
+    "note": "% to win, by PrediGol. What is left up to 100 is the draw.",
+    "notePreliminary": "With ≈, the forecast is preliminary.",
     "stake": {
       "title": "For the title",
       "promotion": "For promotion",
@@ -236,22 +237,12 @@
     "youth": "Youth"
   },
   "liveBoard": {
-    "title": "Live board",
-    "body": "Every match in play with its statistics and PrediGol's picks first; it refreshes every 15 seconds.",
-    "open": "Open the live board"
-  },
-  "scope": {
-    "label": "Which matches to see",
-    "mine": "Your leagues · {count}",
-    "suggested": "Suggested · {count}",
-    "all": "All · {count}",
-    "favorites": "My favourites · {count}"
+    "open": "See each match live",
+    "body": "Goals, cards and statistics, as they happen."
   },
   "mine": {
     "emptyToday": "None of your leagues or teams play today.",
     "emptyDay": "None of your leagues or teams play that day.",
-    "emptyTodaySuggested": "None of the suggested leagues play today.",
-    "emptyDaySuggested": "None of the suggested leagues play that day.",
     "others_one": "There is {count} match of other leagues.",
     "others_other": "There are {count} matches of other leagues.",
     "seeAll": "See all matches",

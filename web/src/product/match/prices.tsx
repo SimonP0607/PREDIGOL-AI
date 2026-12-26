@@ -323,7 +323,7 @@ export function QuickPricesBlock({ ctx }: { ctx: MatchCtx }) {
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border/70 pt-2">
             <span className="text-caption text-subtle-foreground">
               {t("match.prices.bestOf", { count: books })}
-              {choose ? ` · ${t("odds.parlay.help")}` : ""}
+              {choose ? ` ${t("odds.parlay.help")}` : ""}
             </span>
             <MoreButton onClick={() => ctx.goTo("markets")}>
               {t("match.prices.allMarkets")}

@@ -3,8 +3,8 @@
  * 16-dic, section 6; lámina P17, approved by the owner on 18-dic-2026; UX-334). Folded at every width - it holds some twenty-five
  * numbers and opening by itself would shift the page -, with how many lines it holds on its head. Inside, three groups; a market of
  * over and under as a table, one row per line («Más de» and «Menos de»), the likelier in bold; who takes more corners and the half
- * with more goals in one line. Each line says how it is calibrated («Corregida», «Comprobada»); the two sentences and «sin rango
- * medido» are told once, at the foot. Drawn only when the API sends a reader the section: off while FBI_FAMILY_READERS is.
+ * with more goals in one line. Each line says how it is calibrated («Corregida», «Comprobada»); the two sentences are told once, at
+ * the foot. Drawn only when the API sends a reader the section: off while FBI_FAMILY_READERS is.
  */
 import { ChevronDown } from "lucide-react";
 import type { FamilyMarket, ForecastOutcome } from "@/lib/api/v1/types_forecast";
@@ -150,11 +150,6 @@ function Outcomes({ m, title, sides }: { m: ReaderMarket; title: string; sides: 
 export function FamilyReaderBlock({ groups, sides }: { groups: ReaderGroup[]; sides: Sides }) {
   if (groups.length === 0) return null;
   const bases = basesIn(groups);
-  const noRange = groups.every((g) =>
-    g.markets.every((m) =>
-      m.lines.every((l) => l.line.outcomes.every((o) => o.low == null || o.high == null)),
-    ),
-  );
   return (
     <details
       className="group rounded-lg border border-border bg-elevated/40 px-3"
@@ -203,9 +198,6 @@ export function FamilyReaderBlock({ groups, sides }: { groups: ReaderGroup[]; si
               {t(`familyreader.legend.${b}`)}
             </p>
           ))}
-          {noRange ? (
-            <p className="text-caption text-muted-foreground">{t("familyreader.noRange")}</p>
-          ) : null}
         </div>
       </div>
     </details>

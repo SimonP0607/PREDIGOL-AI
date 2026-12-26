@@ -316,10 +316,10 @@ describe("what the sentences say", () => {
       "Nacional vuelve a jugar en 1 día.",
       "Nacional: G en su último partido (3,00 puntos por partido; 2,0 goles a favor y 0,0 en contra por partido).",
       "Nacional fuera: 1G 0E 0P en 1 partido.",
-      "Nacional genera 1,20 xG y concede 0,80 (en 1 partido con estadísticas).",
+      "Nacional crea ocasiones para 1,20 goles por partido y permite 0,80, en 1 partido con estadísticas.",
       "Nacional suma 1 partido sin perder.",
       "Nacional: Dorlan Pabón lleva 1 gol en 1 minuto de los últimos partidos.",
-      "El mercado da 40 % a la victoria de Nacional (1 casa).",
+      "Para 1 casa, lo más probable es la victoria de Nacional: 40 %.",
       "El cara a cara dice poco: 1 partido, con poco peso para este partido.",
       "Si gana Nacional: Nacional sumaría 1 punto (puesto 1.º) y Millonarios, 0 (puesto 2.º).",
     ]);
@@ -372,10 +372,12 @@ describe("what the sentences say", () => {
     }
   });
 
-  test("the market: implied probability, its move, never a price or a bookmaker", () => {
-    expect(factText(SAMPLES[22]!)).toBe("El mercado da 41 % a la victoria de Nacional (11 casas).");
+  test("the bookmakers: implied probability, its move, never a price or a name", () => {
+    expect(factText(SAMPLES[22]!)).toBe(
+      "Para 11 casas, lo más probable es la victoria de Nacional: 41 %.",
+    );
     expect(factText(SAMPLES[23]!)).toBe(
-      "Desde la apertura, la victoria de Nacional pasó de 35 % a 32 % en el mercado.",
+      "Desde que salieron las cuotas, la victoria de Nacional pasó de 35 % a 32 %.",
     );
   });
 

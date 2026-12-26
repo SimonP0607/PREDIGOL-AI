@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
-import type { StatsProfile, TeamBody } from "@/lib/api/v1/types_stats";
+import type { Pulse, StatsProfile, TeamBody } from "@/lib/api/v1/types_stats";
 import { present } from "@/lib/api/v1/types_intelligence";
 import { readingSentence, reviewProblems } from "../evidence";
 import { READER_REVIEW } from "../readerReview";
@@ -31,6 +31,7 @@ import {
   pulseReading,
   radarReading,
   slotWords,
+  standsOut,
   statesReading,
   survivalReading,
   trendsReading,
@@ -53,6 +54,9 @@ describe("the place in its league, in words", () => {
     expect(placeInWords(63)).toBe("mejor que el 63\u00a0% de su liga");
     expect(placeInWords(20)).toBe("peor que el 80\u00a0% de su liga");
     expect(placeInWords(50)).toBe("justo en la mitad de su liga");
+    // where the page already says against whom (UX-505)
+    expect(placeInWords(63, true)).toBe("mejor que el 63\u00a0%");
+    expect(placeInWords(20, true)).toBe("peor que el 80\u00a0%");
     setLocale("en");
     expect(placeInWords(63)).toBe("better than 63\u00a0% of its league");
   });
@@ -98,23 +102,56 @@ describe("the sentences of the team's charts come from the contract", () => {
     }
   });
 
-  test("the pulse names its best stretch with the figure the server sent", () => {
+  /** A pulse of five-minute stretches: the index of each and the low end of its band. */
+  const pulseOf = (bins: Array<[string, number, number]>): Pulse =>
+    ({
+      subject: "goles_a_favor",
+      matches: 8,
+      bins: bins.map(([label, index, low]) => ({
+        label,
+        start: Number.parseInt(label, 10),
+        index,
+        low,
+        high: index * 2,
+      })),
+    }) as unknown as Pulse;
+
+  test("a stretch stands out only when the whole of its band is above the league, with the ones beside it (UX-505)", () => {
+    const bins: Array<[string, number, number]> = [
+      ["60-65", 121, 61],
+      ["65-70", 158, 102],
+      ["70-75", 200, 117],
+      ["75-80", 195, 105],
+      ["80-85", 145, 65],
+    ];
+    expect(standsOut(pulseOf(bins))).toEqual({ from: 65, to: 80 });
+    expect(standsOut(pulseOf([["60-65", 180, 61]]))).toBeNull();
+    // one goal in the added time was «un 397 % más de goles que la media de su liga»
+    expect(standsOut(pulseOf([["90+", 497, 120]]))).toBeNull();
+  });
+
+  test("the pulse says from what minute to what minute, or that nothing is out of the ordinary, and its sample", () => {
     setLocale("es");
-    const pulse = present(body.pulse_for)!;
-    const top = pulse.bins
-      .filter((b) => typeof b.index === "number")
-      .reduce((a, b) => ((b.index as number) > (a.index as number) ? b : a));
-    const s = said(pulseReading(name, pulse, null));
-    if ((top.index as number) > 100) {
-      expect(s).toContain(`un ${Math.round((top.index as number) - 100)} % más de goles`);
-      expect(s).toContain(slotWords(top.label));
-    } else expect(s).toContain("no supera a la media de su liga");
+    const good = pulseOf([
+      ["65-70", 158, 102],
+      ["70-75", 200, 117],
+    ]);
+    const flat = pulseOf([["0-5", 75, 23]]);
+    expect(said(pulseReading("Leeds", good, null))).toBe(
+      "Leeds marca más que la media de su liga entre los minutos 65 y 75. Con 8 partidos.",
+    );
+    expect(said(pulseReading("Leeds", flat, good))).toBe(
+      "Leeds recibe más goles que la media de su liga entre los minutos 65 y 75. Con 8 partidos.",
+    );
+    expect(said(pulseReading("Leeds", flat, flat))).toBe(
+      "Leeds va al ritmo de su liga todo el partido: ningún tramo se sale de lo normal. Con 8 partidos.",
+    );
   });
 
   test("a sample under five matches is said to be an anecdote", () => {
     setLocale("es");
     const r = halvesReading(name, { ...present(body.halves)!, matches_with_data: 3 });
-    expect(r.sentence).toContain("Muestra pequeña (3 partidos)");
+    expect(r.sentence).toContain("Son pocos partidos (3)");
     expect(r.n).toBeLessThan(r.minSample);
   });
 

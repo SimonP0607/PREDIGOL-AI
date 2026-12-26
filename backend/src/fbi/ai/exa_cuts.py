@@ -1,4 +1,4 @@
-"""Exa's cuts, told to the owner (IA-402, IA-440): ``exa-cuts-v2``.
+"""Exa's cuts, told to the owner (IA-402, IA-440, IA-565): ``exa-cuts-v3``.
 
 The owner's decision of 16-dec-2026: every match is researched, by priority, as far as the month's money goes, and «que me avises en el
 telegram cuando se cortan y cuántos partidos faltaron y qué partidos eran» - so that the budget a full coverage needs can be measured. Two
@@ -18,6 +18,12 @@ researched and 1 was cut, which is what the v1 message said; 23 of the 48 had no
 say. 22 of them were cut by the production budget (``near_budget``: the day near its ceiling takes the paid depth from the matches without a
 candidate first, 8; ``pass_budget``: the share of the day this pass may reach, 14) and 1 by the cap of the pass. The production budget is
 Claude's money, not Exa's: the message says so in one line (``CLAUDE_NOTE``), so the owner knows which budget a fuller coverage needs.
+
+IA-565 (``exa-cuts-v3``; the owner, 26-dec-2026: «dice 9 partidos cuando hay más de 130 en el día, ¿qué pasó?»): the morning message is
+about the day that CLOSED and carried, in its last line, the matches of the day that had just begun - under a title that said «del día». He
+read the 9 matches with a price of Christmas day as the 137 of Boxing day. The message now says which day each figure is of: its title
+says «de ayer», it opens with «AYER» and its date, what Exa spent and the two lists say «ayer», and the day ahead is a line apart that
+opens with «HOY» and its date and says that its own account comes tomorrow. No figure moved: the same counts, said with their day.
 
 It reads only: the research register (``ai.research_coverage``), the day's universe and Exa's envelope (``fbi.ai.budget_v3``), the names of
 the matches. It writes nothing but the job's own row, calls no model and changes no budget: a cut is told, never undone here.
@@ -39,7 +45,11 @@ from fbi.ai.calendar import DAY_TZ, day_bounds
 from fbi.ai.config import AiSettings
 from fbi.ai.day import universe
 
-VERSION: Final = "exa-cuts-v2"
+VERSION: Final = "exa-cuts-v3"
+DAY_TITLE: Final = "Investigación web de ayer"
+"""IA-565: the title of the morning message - it is sent the morning after, about the day that closed."""
+TOMORROW: Final = "Lo que se investigue hoy se cuenta en el informe de mañana."
+"""IA-565: said with today's matches, so that nobody looks for their research in the figures above them."""
 CUT_JOB: Final = "exa_cut_check"
 DAY_JOB: Final = "exa_day_report"
 MONEY: Final[Mapping[str, str]] = {
@@ -106,6 +116,8 @@ class MonthView:
     exa_spent: Decimal
     exa_envelope: Decimal
     levels: Mapping[str, int]
+    today: date | None = None
+    """IA-565: the Bogotá day those levels are of, said with them so that nobody reads them as the closed day's."""
 
     def text(self) -> list[str]:
         over = self.claude_projected > self.claude_envelope
@@ -114,8 +126,12 @@ class MonthView:
                  + f" Exa: US$ {_money(self.exa_spent)} de {_money(self.exa_envelope)}."]
         total = sum(self.levels.values())
         if total:
-            lines.append(f"Hoy: {total} partidos · nivel A {self.levels.get('A', 0)} · B {self.levels.get('B', 0)} · "
-                         f"C {self.levels.get('C', 0)} · D {self.levels.get('D', 0)}.")
+            levels = (f"{total} partidos · nivel A {self.levels.get('A', 0)} · B {self.levels.get('B', 0)} · "
+                      f"C {self.levels.get('C', 0)} · D {self.levels.get('D', 0)}.")
+            if self.today is None:
+                lines.append(f"Hoy: {levels}")
+            else:  # IA-565: a line apart, with its date, so that it is never read as the closed day's
+                lines += ["", f"HOY, {self.today.strftime('%d-%m-%Y')}: {levels} {TOMORROW}"]
         return lines
 
 
@@ -138,6 +154,12 @@ class DayReport:
     no_refresh: tuple[Line, ...] = ()
     month: MonthView | None = None
     """IA-485: the month's money and the day ahead; None when it could not be read (the report goes without it)."""
+    today: date | None = None
+    """IA-565: the Bogotá day the report is made on. The morning after ``day`` the message says «ayer»; any other day, the date alone."""
+
+    @property
+    def of_yesterday(self) -> bool:
+        return self.today is not None and self.day == self.today - timedelta(days=1)
 
     @property
     def per_match_usd(self) -> Decimal | None:
@@ -205,7 +227,7 @@ def day_report(conn: psycopg.Connection[Any], *, day: date, at: datetime) -> Day
     start, end = day_bounds(day)
     spent = sum(budget_v3.costs_by_day(conn, "exa", start, end).values(), Decimal(0))
     return DayReport(day, d.with_market, d.searched, lines(cut), no_pass + len(d.missing), other, spent,
-                     refreshed=sum(m.refreshed for m in d.matches), no_refresh=lines(no_refresh))
+                     refreshed=sum(m.refreshed for m in d.matches), no_refresh=lines(no_refresh), today=at.astimezone(DAY_TZ).date())
 
 
 def month_view(conn: psycopg.Connection[Any], *, at: datetime, settings: AiSettings) -> MonthView:
@@ -218,7 +240,8 @@ def month_view(conn: psycopg.Connection[Any], *, at: datetime, settings: AiSetti
     for f in universe(conn, day=at.astimezone(DAY_TZ).date(), at=at):
         level = research_order.level_of(f)
         levels[level] = levels.get(level, 0) + 1
-    return MonthView(Decimal(claude.spent_month), projected, Decimal(claude.monthly), exa.spent_month, exa.envelope, levels)
+    return MonthView(Decimal(claude.spent_month), projected, Decimal(claude.monthly), exa.spent_month, exa.envelope, levels,
+                     today=at.astimezone(DAY_TZ).date())
 
 
 def _listed(title: str, of: tuple[Line, ...], room: int) -> list[str]:
@@ -232,14 +255,21 @@ def text_day(r: DayReport) -> str:
     ones left without their search before kick-off, each list by kick-off. Both lists together name ``MAX_LINES`` matches at most: the first
     keeps its room and the second takes what is left. The counts of both and ``CLAUDE_NOTE`` go in the head: the channel keeps the first
     4.000 characters of a message (``fbi.notify.service``), so only the end of a long list can be lost."""
-    head = [f"Investigación web del {r.day.strftime('%d-%m-%Y')} (día de Bogotá)",
-            f"Partidos con cuota: {r.with_market}.",
+    stamp = r.day.strftime("%d-%m-%Y")
+    ayer = r.of_yesterday  # IA-565: the day each figure is of, in words
+    if ayer:
+        matches = "1 partido" if r.with_market == 1 else f"{r.with_market} partidos"
+        opening = [f"AYER, {stamp} (día de Bogotá) · investigación web", f"Ayer hubo {matches} con cuota."]
+    else:
+        opening = [f"Investigación web del {stamp} (día de Bogotá)", f"Partidos con cuota: {r.with_market}."]
+    head = [*opening,
             f"1) Investigación de la mañana: {r.searched} de {r.with_market}. Sin ella por presupuesto o tope: {len(r.cut)} · "
             f"sin pasada: {r.no_pass} · otros motivos: {r.other}."]
     if r.refreshed or r.no_refresh:  # IA-480: the two searches told apart - the owner read «0 sin investigar» beside a list of nine
-        head.append(f"2) Búsqueda antes del partido, la que actualiza las noticias: {r.refreshed} la tuvieron · "
-                    f"{len(r.no_refresh)} se quedaron sin ella por presupuesto o tope.")
-    head.append(f"Exa gastó US$ {_money(r.spent_usd)} ese día.")
+        had = "1 la tuvo" if r.refreshed == 1 else f"{r.refreshed} la tuvieron"
+        without = "1 se quedó" if len(r.no_refresh) == 1 else f"{len(r.no_refresh)} se quedaron"
+        head.append(f"2) Búsqueda antes del partido, la que actualiza las noticias: {had} · {without} sin ella por presupuesto o tope.")
+    head.append(f"Exa gastó US$ {_money(r.spent_usd)} {'ayer' if ayer else 'ese día'}.")
     per, extra = r.per_match_usd, r.extra_usd
     if per is not None and extra is not None and r.cut:
         head.append(f"Un partido investigado costó unos US$ {per:.3f}".replace(".", ",")
@@ -252,9 +282,11 @@ def text_day(r: DayReport) -> str:
         head.extend(r.month.text())
     if not r.cut and not r.no_refresh:
         return "\n".join(head)
-    body = _listed("Sin ninguna investigación, por presupuesto o tope:", r.cut, MAX_LINES) if r.cut else []
+    of = "De ayer, sin" if ayer else "Sin"
+    late = "De ayer, investigados" if ayer else "Investigados"
+    body = _listed(f"{of} ninguna investigación, por presupuesto o tope:", r.cut, MAX_LINES) if r.cut else []
     if r.no_refresh:
-        body += _listed("Investigados por la mañana, pero sin actualizar antes del partido por presupuesto o tope:", r.no_refresh,
+        body += _listed(f"{late} por la mañana, pero sin actualizar antes del partido por presupuesto o tope:", r.no_refresh,
                         max(0, MAX_LINES - len(r.cut)))
     return "\n".join([*head, *body])
 
@@ -308,9 +340,11 @@ __all__ = [
     "CLOSED",
     "CUT_JOB",
     "DAY_JOB",
+    "DAY_TITLE",
     "MAX_LINES",
     "MONEY",
     "NO_PASS",
+    "TOMORROW",
     "VERSION",
     "CutNotice",
     "DayReport",
