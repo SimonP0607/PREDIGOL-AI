@@ -131,7 +131,7 @@ def quotes(since: datetime = AT - timedelta(minutes=40)) -> tuple[CurrentQuote, 
 
 def with_prices(monkeypatch: pytest.MonkeyPatch, books: dict[int, tuple[CurrentQuote, ...]]) -> None:
     """The same prices in force for the plan's loader and for the prices board (C-14)."""
-    def fake(conn: object, fixture_id: int) -> CurrentBook | None:
+    def fake(conn: object, fixture_id: int, *, shown: bool = False) -> CurrentBook | None:
         held = books.get(fixture_id)
         return None if held is None else CurrentBook(fixture_id=fixture_id, kickoff_at=AT, in_force=None, quotes=held)  # type: ignore[arg-type]
     monkeypatch.setattr(in_force, "book", fake)

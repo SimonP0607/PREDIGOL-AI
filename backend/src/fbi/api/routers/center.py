@@ -53,8 +53,8 @@ def get_match_markets(conn: Db, fixture_id: Annotated[int, Path(ge=1)]) -> Envel
 def get_match_market_catalog(
     conn: Db,
     fixture_id: Annotated[int, Path(ge=1)],
-    category: Annotated[CatalogCategory | None, Query(description="result, goals, goals_half, corners, cards or "
-                                                                  "shots: the markets of this category.")] = None,
+    category: Annotated[CatalogCategory | None, Query(description="result, goals, goals_half, corners, cards, shots or "
+                                                                  "fouls: the markets of this category.")] = None,
 ) -> Envelope[MarketCatalog]:
     """The structured markets of the match by category, each selection with its price IN FORCE: the provider's last
     answer before kick-off (a price that went A -> B -> A reads A), the best bookmaker, since when, and every bookmaker.

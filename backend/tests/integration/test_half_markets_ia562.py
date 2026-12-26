@@ -45,7 +45,7 @@ def test_the_handicap_and_odd_or_even_of_a_half_are_stated_priced_or_not(db: psy
     priced = tuple(dataclasses.replace(quote(house, 19, "goals_half", "asian_handicap", None, sel, line, odds), period="1H")
                    for house in HOUSES[:2] for sel, line, odds in (("Home", "-0.5", "2.90"), ("Away", "0.5", "1.38")))
     base = book(fid)
-    monkeypatch.setattr(ms, "book_in_force", lambda conn, fixture_id: dataclasses.replace(base, quotes=base.quotes + priced))
+    monkeypatch.setattr(ms, "book_in_force", lambda conn, fixture_id, **_: dataclasses.replace(base, quotes=base.quotes + priced))
     before = writes(db)
     errors = ms.Errors({(ms.FAMILY_ORIGIN, "AH_1H", D("-0.50")): ms.Measured(0.0092, 29820, "recorrido de 12 meses")})
     rows = by_key(ms.build(db, fid, at=AT, errors=errors))
@@ -86,7 +86,7 @@ def test_a_priced_handicap_of_a_half_the_family_did_not_state_stays_without_a_fi
     priced = tuple(dataclasses.replace(quote(house, 19, "goals_half", "asian_handicap", None, sel, line, odds), period="1H")
                    for house in HOUSES[:2] for sel, line, odds in (("Home", "-0.5", "2.90"), ("Away", "0.5", "1.38")))
     base = book(fid)
-    monkeypatch.setattr(ms, "book_in_force", lambda conn, fixture_id: dataclasses.replace(base, quotes=base.quotes + priced))
+    monkeypatch.setattr(ms, "book_in_force", lambda conn, fixture_id, **_: dataclasses.replace(base, quotes=base.quotes + priced))
     rows = by_key(ms.build(db, fid, at=AT))
     home = rows[("AH_1H", "Home", D("-0.50"))]
     assert home.price is not None and home.estimate is None and home.verdict.why == s.WHY_NO_FIGURE
