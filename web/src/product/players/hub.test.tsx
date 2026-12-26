@@ -220,7 +220,7 @@ describe("the leaders, each as its source gives it", () => {
     expect(markup).toContain('data-testid="hub-list-goals"');
     expect(markup).not.toContain('data-testid="hub-list-shots_on_target"');
     expect(markup).toContain('data-testid="hub-kind-shots_on_target"');
-    expect(markup).toContain("Temporada 2026 · 120 partidos con estadísticas por jugador");
+    expect(markup).toContain("Temporada 2026 · En 120 partidos");
     expect(markup).toContain("450 minutos o más");
     expect(markup).toContain("A igualdad, va antes quien jugó menos minutos.");
     expect(markup).not.toContain("no les pone autor");
@@ -267,7 +267,7 @@ describe("the leaders, each as its source gives it", () => {
         unnamed={1}
       />,
     );
-    expect(markup).toContain("Temporada 2026 · 199 de 242 partidos con estadísticas por jugador");
+    expect(markup).toContain("Temporada 2026 · En 199 de 242 partidos");
     expect(markup).toContain("1 gol no tiene autor registrado.");
     expect(markup).toContain("Sin Ficha");
     expect(markup).not.toContain('href="/players/');
@@ -421,7 +421,9 @@ describe("«Explorar»: every player of the season", () => {
     expect(markup).toContain('href="/players/2"');
     expect(markup).toContain("160 jugadores");
     expect(markup).toContain("ordenado por tiros a puerta");
-    expect(markup).toContain("Con menos de 450 minutos, la media va en gris");
+    expect(markup).toContain(
+      "En gris, con menos de 450 minutos: un solo partido mueve mucho la media.",
+    );
     expect(markup).toContain("Mostrar 20 más");
     expect(markup).toContain("overflow-x-auto");
     expect(markup).not.toContain('data-testid="hub-sort-yellow_cards"');

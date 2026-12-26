@@ -1,7 +1,11 @@
 {
-  "title": "Dificultad del calendario",
-  "window_one": "Próximo partido · 60 días",
-  "window_other": "Próximos {count} · 60 días",
+  "words": {
+    "above": "Le vienen rivales más fuertes de lo normal en su liga.",
+    "below": "Le vienen rivales más flojos de lo normal en su liga.",
+    "inside": "Le vienen rivales de un nivel normal en su liga."
+  },
+  "open_one": "Qué tan fuerte es su próximo rival",
+  "open_other": "Qué tan fuertes son sus {count} próximos rivales",
   "indexLabel": "Fuerza media de los rivales, tal como se les enfrenta",
   "uncertain": "Incierto",
   "above": "Rivales valorados por encima de la media de su liga: {gap} puntos.",

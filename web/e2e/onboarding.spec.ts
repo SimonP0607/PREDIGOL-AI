@@ -27,7 +27,16 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, request, test, type APIRequestContext, type Page } from "@playwright/test";
 import { statePath } from "./accounts";
-import { account, consents, owner, remove, signIn, todaysTeam, PASSWORD } from "./readers";
+import {
+  account,
+  consents,
+  keepAPick,
+  owner,
+  remove,
+  signIn,
+  todaysTeam,
+  PASSWORD,
+} from "./readers";
 import {
   L,
   assertClean,
@@ -397,6 +406,13 @@ test("the guide of Picks, a match, the parlays and Mis picks: once on the first 
     await skipWelcome(page.request, { guides: "keep" });
     await consents(page);
     const team = await todaysTeam(page.request);
+    // with nothing kept, Mis picks explains itself: no guide, and no «?» that would answer nothing (UX-512)
+    await page.goto("/my-picks");
+    await expect(page.getByTestId("mine-nothing")).toBeVisible();
+    await settle(page);
+    await expect(page.getByTestId("guide-card")).toHaveCount(0);
+    await expect(page.getByTestId("guide-help")).toHaveCount(0);
+    await keepAPick(page.request, team.fixture);
     const pages: Array<[string, string]> = [
       ["/picks", "picks"],
       [`/matches/${team.fixture}`, "match"],

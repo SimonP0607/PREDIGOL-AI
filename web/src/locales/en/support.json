@@ -13,7 +13,7 @@
       "account": "Account and access",
       "membership": "Membership and payments",
       "picks": "Picks and parlays",
-      "settlement": "My picks and settlement",
+      "settlement": "My picks and results",
       "notices": "Notifications and installing",
       "privacy": "Privacy and data",
       "responsible": "Responsible gambling"
@@ -165,11 +165,11 @@
     },
     "parlay": {
       "q": "How does a parlay work?",
-      "a": "A parlay joins several selections into one bet: the odds multiply, but a single miss loses it, so the risk grows with every selection. While you build it, PrediGol shows the combined odds, its risk and whether two selections depend on each other."
+      "a": "It joins several selections into one bet. The odds multiply, but a single miss loses it: with each selection you add it pays more and is harder to win. In “My parlay” you see the total odds, how many of every 100 like it would win and whether a selection depends on another."
     },
     "when_settled": {
-      "q": "When is a pick settled?",
-      "a": "When the match ends and its result is confirmed, usually minutes after the final whistle. If a result is corrected later, PrediGol settles that match's picks again and you will see the change in My picks."
+      "q": "When do I know whether a pick won?",
+      "a": "When the match ends and its result is confirmed, usually a few minutes after the final whistle. If a score is corrected later, your pick is corrected too, and My picks keeps what it said before."
     },
     "void_half": {
       "q": "What do refunded, void and half won mean?",
@@ -521,8 +521,8 @@
       },
       "parlays": {
         "title": "Parlays",
-        "what": "A combination of selections that wins only if all of them win. PrediGol builds the daily and the multi-day parlay only from selections that pass all its rules, with no related selections and no padding. You can also build your own, with the automatic builder or by tapping odds.",
-        "read": "The odds multiply, and so does how hard it is to win. One lost selection loses it all; a refunded or void one counts as odds of 1 and the parlay goes on with the rest.",
+        "what": "Several selections at one set of odds: you win if all of them do. Here you build your own, by tapping odds or by asking PrediGol, and see PrediGol's: the one of the day and the one over several days, which hold only picks.",
+        "read": "The odds multiply, and so does how hard it is to win. A single lost selection loses it all; if one is refunded or voided, the parlay goes on with the rest.",
         "example": "Three selections at 1.80, 2.00 and 1.50 give odds of 5.40 (1.80 × 2.00 × 1.50). If all three win, it wins; if one fails, it loses."
       },
       "odds": {
@@ -533,13 +533,13 @@
       },
       "myPicks": {
         "title": "My picks",
-        "what": "What you save: your picks, your selections and your parlays. They settle by themselves with the official result, and your figures come from there.",
-        "read": "Each one starts pending and, when the match ends, becomes won, lost, refunded, half won, half lost or void. Your figures count only the ones that have odds.",
-        "example": "A saved pick at 2.10 that wins settles as “Won” and adds 1.10 units; if the match ends exactly on the line, it is “Refunded” and the unit comes back whole."
+        "what": "Everything you save: first what is still to play, with its score; then how you are doing and, at the end, what is over.",
+        "read": "When the match ends, each pick turns by itself into won, lost, refunded, half won, half lost or void. Your figures count only the ones that have odds.",
+        "example": "A saved pick at 2.10 that wins becomes “Won” and adds 1.10 units; if the match ends exactly on the line, it is “Refunded” and the unit comes back whole."
       },
       "favorites": {
         "title": "Favourites",
-        "what": "The leagues and teams you follow. You choose them when you join or in Profile, under “Your football”, and also with the star in a match's header.",
+        "what": "The leagues, the teams and the players you follow. You choose them when you join or in Profile, under “Your football”, and also with “Follow”, on each one’s page.",
         "read": "Home shows their matches first and says why each one is there. Until you choose, you see the leagues suggested for Colombia.",
         "example": "If you follow a team, its matches come first on Home. Following a team never changes a pick, a probability or odds."
       },
@@ -568,10 +568,10 @@
         "example": "A “Recommended” pick at 2.10 that wins is “Won” and adds 1.10 units; one that lands exactly on the line is “Refunded”; one whose match is cancelled is “Void” and adds or subtracts nothing."
       },
       "stats": {
-        "title": "Advanced statistics",
-        "what": "Each team's and player's profile and each match preview are computed every night from the season's finished matches: nothing is made up or written by an AI.",
-        "read": "Percentile: the standing against the league (90 beats nine in ten). Goal pulse: when a team scores and concedes, minute by minute, against the league average (100); the band is its margin of error. Trends: «7/10» with its Wilson interval. In «Markets», three marks: the model's probability (only on validated markets), the bookmakers' implied probability without their margin and the two teams' history. A metric with under 80 % of the league's data is not published.",
-        "example": "«Over 2.5 goals: 7/10 (40–89 %)» means it happened in 7 of the last 10 matches, and with so few matches the expected rate lies between 40 and 89 %."
+        "title": "Team and player statistics",
+        "what": "How each team and each player performs, compared with its league or with those in the same position. We work them out every night from the finished matches of the season.",
+        "read": "“Better than 90 % of its league” means that only one in ten does it better. “7 of 10” is in how many of its last matches something happened; the light part of the bar, how far it could change with more matches. If there are few matches, we tell you.",
+        "example": "If “Over 2.5 goals” happened in 7 of the last 10 matches of a team, and in its league it happens in 5 of every 10, its matches bring more goals than usual."
       }
     }
   },

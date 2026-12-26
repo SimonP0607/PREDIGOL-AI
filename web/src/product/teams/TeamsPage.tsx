@@ -1,18 +1,18 @@
 /**
  * «Equipos» (plan maestro unificado, UX-157; decision D-03): the destination the unified bar names, made only of pieces
- * that exist - the teams the reader follows (favourites), a search of clubs and national teams (GET /teams?q), and the
- * competitions PrediGol follows by country, each opening onto its teams (AP-E01: country → league → teams → profile; no
- * click of this page leads to Partidos). No maqueta of its own: it is the door to the profiles (maquetas 11-13). Shown only
- * while FBI_PROFILES is on.
+ * that exist - a search of clubs and national teams (GET /teams?q), the teams the reader follows (favourites), the leagues most readers
+ * look for, each opening onto its teams (UX-511: one tap, not three), the national sides and every league by region and country
+ * (AP-E01: country → league → teams → profile; no click of this page leads to Partidos). It is the door to the profiles (maquetas
+ * 11-13). Shown only while FBI_PROFILES is on.
  */
 import { useDebounced } from "@/lib/useDebounced";
 import { SECTION_TITLE } from "@/product/shared/pageTitle";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { ChevronRight, Globe, Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import { fieldVariants } from "@/components/ui/field";
-import { TeamLogo, TeamName } from "@/components/football/Logos";
+import { CountryFlag, TeamLogo, TeamName } from "@/components/football/Logos";
 import { live } from "@/lib/api/v1/queries";
 import type { CompetitionSummary, TeamSummary } from "@/lib/api/v1/types";
 import { useAuth, usePmReaderSwitches, useUxFixSwitches } from "@/lib/auth/AuthProvider";
@@ -31,6 +31,7 @@ import {
 import { REGIONS, regionOf, type Region } from "@/product/competitions/region";
 import { t as tc } from "@/product/competitions/text";
 import { plain } from "@/product/matches/country";
+import { isMain, placeOf } from "@/product/matches/order";
 import { LeagueRow } from "./CompetitionTeams";
 import { countryName, isNation, teamLabel } from "./model";
 import { parseTeamsSearch } from "./teamsSearch";
@@ -91,13 +92,38 @@ export function nationOf(results: readonly TeamSummary[], english: string): Team
   return results.find((r) => isNation(r) && plain(r.country ?? "") === want) ?? null;
 }
 
-/** The competitions by country, the reader's own country (Colombia) first, then alphabetical. */
+/**
+ * The leagues whose teams most readers look for: the ones he follows, in his order, and the owner's first list (`matches/order.ts`), the same
+ * that opens Partidos. The rest are under their region.
+ */
+export function firstLeagues(
+  list: readonly CompetitionSummary[],
+  mine: readonly number[],
+): CompetitionSummary[] {
+  const leagues = list.filter((c) => c.is_tracked && c.type === "league");
+  const own = mine
+    .map((id) => leagues.find((c) => c.id === id))
+    .filter((c): c is CompetitionSummary => c !== undefined);
+  const main = leagues
+    .filter((c) => isMain(c) && !mine.includes(c.id))
+    .sort((a, b) => placeOf(a) - placeOf(b));
+  return [...own, ...main];
+}
+
+/**
+ * The leagues by country, the reader's own country (Colombia) first, then alphabetical. A country's cups are left out while it has a
+ * league: their teams are the league's, and «12 ligas» counted them (UX-511).
+ */
 export function byCountry(list: readonly CompetitionSummary[]): CountryGroup[] {
   const by = new Map<string, CompetitionSummary[]>();
   for (const c of list) {
     if (!c.is_tracked) continue;
     const k = c.country ?? "World";
     by.set(k, [...(by.get(k) ?? []), c]);
+  }
+  for (const [country, found] of by) {
+    const leagues = found.filter((c) => c.type === "league");
+    if (leagues.length > 0) by.set(country, leagues);
   }
   return [...by.entries()]
     .map(([country, competitions]) => ({
@@ -256,7 +282,9 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
         <EmptyState page title={t("profiles.closed")} />
       </Card>
     );
-  const mine = favorites.data && !favorites.data.suggested ? favorites.data.teams : [];
+  const own = favorites.data && !favorites.data.suggested ? favorites.data : null;
+  const mine = own?.teams ?? [];
+  const first = firstLeagues(comps.data?.data ?? [], own?.leagues.map((l) => l.id) ?? []);
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5" data-testid="teams-page">
       {header ?? (
@@ -333,7 +361,7 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
               to="/profile/$section"
               params={{ section: "football" }}
               data-testid="teams-edit-favorites"
-              className="text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t("profiles.teams.editFavorites")}
             </Link>
@@ -392,6 +420,30 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
           </ul>
         )}
       </section>
+      {comps.isError ? null : (
+        <section aria-labelledby="teams-leagues" className="space-y-2">
+          <h2 id="teams-leagues" className={SECTION_TITLE}>
+            {t("profiles.teams.byLeague")}
+          </h2>
+          {comps.isPending ? (
+            <LoadingBlock className="h-96 rounded-card" />
+          ) : (
+            <ul
+              className="card-surface divide-y divide-border overflow-hidden rounded-card"
+              data-testid="teams-first-leagues"
+            >
+              {first.map((c) => (
+                <LeagueRow
+                  key={c.id}
+                  competition={c}
+                  competitionPage={competitionPage}
+                  country={countryName(c.country) ?? c.country}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <section aria-labelledby="teams-nations" className="space-y-2" data-testid="teams-nations">
         <h2 id="teams-nations" className={SECTION_TITLE}>
           {t("profiles.teams.nations")}
@@ -464,21 +516,14 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
           </Card>
         ) : (
           <div className="space-y-2" data-testid="teams-competitions">
-            {regions.map(({ region, countries }, ri) => (
+            {regions.map(({ region, countries }) => (
               <details
                 key={region}
-                open={ri === 0}
                 className="group/r card-surface rounded-card"
                 data-testid="teams-region"
                 data-region={region}
               >
                 <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
-                  <span
-                    aria-hidden
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-elevated text-muted-foreground"
-                  >
-                    <Globe className="h-4 w-4" />
-                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold">
                       {tc(`competitions.directory.region.${region}`)}
@@ -504,6 +549,11 @@ function TeamsDirectory({ header }: { header?: ReactNode }) {
                   {countries.map((g) => (
                     <details key={g.country} className="group/c">
                       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
+                        <CountryFlag
+                          src={g.competitions.find((c) => c.flag_url)?.flag_url}
+                          name={g.country}
+                          height={13}
+                        />
                         <span className="min-w-0 flex-1 text-sm font-semibold">{g.label}</span>
                         <span className="numeric text-caption text-subtle-foreground">
                           {t("profiles.teams.leaguesCount", { count: g.competitions.length })}

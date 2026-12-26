@@ -12,6 +12,6 @@ export function parlayCopyText(parlay: ParlayRecord, kind: RecordKind): string {
     const m = leg.match;
     return `${leg.leg_no}. ${legLabel(view)} — ${m.home.name} – ${m.away.name} (${formatKickoff(m.kickoff_at)}) @ ${formatOdds(leg.odds)}`;
   });
-  const combined = t("parlaysmore.copy.combined", { odds: formatOdds(parlay.combined_odds) });
-  return [parlayTitle(kind), ...lines, combined].join("\n");
+  const total = t("parlaysmore.copy.total", { odds: formatOdds(parlay.combined_odds) });
+  return [parlayTitle(kind), ...lines, total].join("\n");
 }

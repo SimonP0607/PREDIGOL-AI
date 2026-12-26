@@ -105,40 +105,72 @@ export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
     ],
     { coveredBy: "general", version: 2 },
   ),
-  matches: built("matches", "/matches", "matches", [
-    ["days", "matches-days"],
-    ["list", "matches-list"],
-    ["live", "matches-status"],
-  ]),
+  matches: built(
+    "matches",
+    "/matches",
+    "matches",
+    [
+      ["days", "matches-days"],
+      ["list", "matches-list"],
+      ["live", "matches-status"],
+    ],
+    { version: 2 },
+  ),
   live: built("live", "/live", "matches", [
     ["filters", "live-filters"],
     ["cards", "live-cards", "live-rows"],
   ]),
-  match: built("match", "/matches", "analysis", [
-    ["header", "match-header"],
-    ["tabs", "match-tabs"],
-    ["forecast", "match-forecast"],
-  ]),
-  picks: built("picks", "/picks", "picks", [
-    // the day's picks, or why there are none; the filters come with a list long enough to need them (UX-510)
-    ["list", "picks-day"],
-    ["filters", "picks-filters"],
-  ]),
-  parlays: built("parlays", "/parlays", "parlays", [
-    ["official", "parlays-official"],
-    ["builder", "parlays-builder"],
-    ["own", "parlays-own"],
-  ]),
+  match: built(
+    "match",
+    "/matches",
+    "analysis",
+    [
+      ["header", "match-header"],
+      ["tabs", "match-tabs"],
+      ["forecast", "match-forecast"],
+    ],
+    { version: 2 },
+  ),
+  picks: built(
+    "picks",
+    "/picks",
+    "picks",
+    [
+      // the day's picks, or why there are none; the filters come with a list long enough to need them (UX-510)
+      ["list", "picks-day"],
+      ["filters", "picks-filters"],
+    ],
+    { version: 2 },
+  ),
+  parlays: built(
+    "parlays",
+    "/parlays",
+    "parlays",
+    [
+      // the order of most days, when PrediGol has none of its own (UX-513)
+      ["own", "parlays-own"],
+      ["builder", "parlays-builder"],
+      ["official", "parlays-official"],
+    ],
+    { version: 2 },
+  ),
   odds: built("odds", "/odds", "odds", [
     // the markets to choose from; at a desk «Por partido» shows the three at once, and the step rests on the way to «Por mercado»
     ["tabs", "odds-tabs", "odds-view"],
     ["fair", "odds-fair"],
   ]),
-  my_picks: built("my_picks", "/my-picks", "myPicks", [
-    ["results", "mine-results"],
-    ["saved", "mine-saved"],
-    ["parlays", "mine-parlays"],
-  ]),
+  my_picks: built(
+    "my_picks",
+    "/my-picks",
+    "myPicks",
+    [
+      // the order of the page (UX-512): what is still to play, how the reader does, what is over
+      ["saved", "mine-saved"],
+      ["results", "mine-results"],
+      ["parlays", "mine-parlays"],
+    ],
+    { version: 2 },
+  ),
   profile: {
     key: "profile",
     version: 1,

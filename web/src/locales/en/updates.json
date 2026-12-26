@@ -1,5 +1,17 @@
 {
   "items": {
+    "parlaysClear": {
+      "title": "Parlays, clearer",
+      "body": "Build your own by tapping the odds you like: My parlay tells you in words how many of every 100 like it would be right. And PrediGol builds you one when there is something to build it with."
+    },
+    "mineClear": {
+      "title": "My picks, clearer",
+      "body": "At the top, what you still have to play, with the live score. Then, how many you have won in 7 days, in 30 or in all. At the end, what is over: each parlay in a line and, with a tap, its selections."
+    },
+    "clubsClear": {
+      "title": "Leagues, teams and players, clearer",
+      "body": "On each league, its table, its matches and its leaders. On each team, when it plays, who is missing, its form and its news. Tap “Follow” on the page of a league, a team or a player to keep them among yours."
+    },
     "picksClear": {
       "title": "Picks, clearer",
       "body": "Each pick says what to choose, the odds and who pays them, and what PrediGol gives it against the bookmakers. With a tap you see why it has value and what can go wrong. If there are none one day, we tell you why."
@@ -179,7 +191,8 @@
     "competitions": "See the competitions",
     "news": "Go to News",
     "transparency": "Go to Transparency",
-    "odds": "See the odds"
+    "odds": "See the odds",
+    "parlays": "See the parlays"
   },
   "older": "See earlier updates"
 }

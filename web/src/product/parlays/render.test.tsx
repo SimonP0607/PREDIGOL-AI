@@ -14,58 +14,50 @@ setLocale("es");
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("why a leg is in the parlay (REVIEW point 15)", () => {
-  test("PrediGol against the market, the prudent end, the price against fair, EV and books", () => {
+  test("PrediGol against the bookmakers, the prudent end, what it pays against what it is worth, and how many offer it", () => {
     const html = text(
       renderToStaticMarkup(
         <LegWhy
-          frozen={false}
-          why={{
-            p_model: "0.55",
-            p_low: "0.50",
-            p_market: "0.45",
-            odds: "2.30",
-            ev: "0.265",
-            books: 4,
-          }}
+          why={{ p_model: "0.55", p_low: "0.50", p_market: "0.45", odds: "2.30", books: 4 }}
         />,
       ),
     );
-    expect(html).toContain("PrediGol le da 55,0 %");
-    expect(html).toContain("al menos 50,0 %");
-    expect(html).toContain("el mercado, 45,0 %");
-    expect(html).toContain("Cuota 2,30 frente a una cuota justa de 2,22");
-    expect(html).toContain("+3,5 % frente a la justa");
-    expect(html).toContain("a la cuota de ahora");
-    expect(html).toContain("4 casas");
+    expect(html).toContain("PrediGol le da un 55 %; las casas, un 45 %.");
+    expect(html).toContain("Siendo prudentes con nuestro pronóstico, al menos un 50 %.");
+    expect(html).toContain("Paga 2,30 y, según las casas, vale 2,22.");
+    expect(html).toContain("La ofrecen 4 casas.");
+    // each selection says whose odds they are: a parlay's come from several bookmakers
+    const at = renderToStaticMarkup(
+      <LegWhy why={{ p_model: "0.55", p_market: "0.45", odds: "2.30", bookmaker: "Casa Dos" }} />,
+    );
+    expect(text(at)).toContain("Paga 2,30 en Casa Dos y, según las casas, vale 2,22.");
+    // the words of a statistics book stay out (UX-513)
+    expect(html).not.toMatch(/valor esperado|cuota justa|céntimos/i);
   });
 
-  test("a recorded leg: the price it was taken at; the AI's decision only where the reader may see it", () => {
+  test("the AI's decision only where the reader may see it: its silence is not a line", () => {
     const hidden = text(
       renderToStaticMarkup(
         <LegWhy
-          frozen
           why={{
             p_model: "0.55",
             p_market: "0.45",
             odds: "2.30",
-            ev: "0.265",
             ai: { decision: null, mode: "shadow", enforced: false, by_llm: false },
           }}
         />,
       ),
     );
-    expect(hidden).toContain("con la cuota con que se tomó");
     expect(hidden).not.toContain("confirmado");
-    expect(hidden).not.toContain("casas");
+    expect(hidden).not.toMatch(/revis/i);
+    expect(hidden).not.toContain("La ofrece");
     const shown = text(
       renderToStaticMarkup(
         <LegWhy
-          frozen
           why={{
             p_model: "0.55",
             p_market: "0.45",
             odds: "2.30",
-            ev: "0.265",
             ai: {
               decision: "APPROVE",
               mode: "shadow",
@@ -118,18 +110,17 @@ function empty(reason: BuiltParlay["reason"], extra: Partial<BuiltParlay> = {}):
 describe("no parlay: why, and what to change (REVIEW point 15)", () => {
   test("the cap on the total odds", () => {
     const html = text(renderToStaticMarkup(<NoParlay body={empty("total_odds_cap")} />));
-    expect(html).toContain("cuota total máxima de 4");
-    expect(html).toContain("Prueba subiendo la cuota total máxima");
-    expect(html).toContain("Nunca rellenamos");
+    expect(html).toContain("No sale un parlay así");
+    expect(html).toContain("Con una cuota total de 4 como mucho no caben 3 selecciones");
+    expect(html).toContain("Prueba con una cuota total más alta o con menos selecciones.");
   });
 
   test("too few matches, counted", () => {
     const html = text(renderToStaticMarkup(<NoParlay body={empty("too_few_legs")} />));
-    expect(html).toContain("en 2 partidos");
-    expect(html).toContain("mínimo de 3");
+    expect(html).toContain("solo hay selecciones de 2 partidos, y pediste 3 como mínimo");
   });
 
-  test("nothing passes the rules: no funnel to show, come back later", () => {
+  test("nothing passes the rules: which hours, and come back later", () => {
     const html = text(
       renderToStaticMarkup(
         <NoParlay
@@ -139,11 +130,11 @@ describe("no parlay: why, and what to change (REVIEW point 15)", () => {
         />,
       ),
     );
-    // plan UX, A9: the builder's empty day says it as Inicio does
-    expect(html).toContain("cumplió las condiciones de PrediGol");
-    expect(html).toContain("Preferimos no publicar a publicar por publicar");
+    expect(html).toContain(
+      "Ningún partido de las próximas 24 horas cumple lo que pedimos para un pick.",
+    );
     expect(html).toContain("Vuelve más tarde");
-    expect(html).not.toContain("De 0 selecciones");
+    expect(html).not.toContain("De 0");
   });
 
   test("every reason opens the glossary's words behind it (plan UX, A9)", () => {
@@ -162,7 +153,7 @@ describe("no parlay: why, and what to change (REVIEW point 15)", () => {
       expect(html.match(/data-glossary="/g)?.length ?? 0, reason).toBeGreaterThan(0);
     }
     expect(text(renderToStaticMarkup(<NoParlay body={empty("no_growth")} />))).toContain(
-      "Dependencia",
+      "Selecciones relacionadas",
     );
   });
 });
@@ -190,9 +181,9 @@ describe("the risk and context stages, said (REVIEW B1)", () => {
     expect(html).toContain("las cuotas altas pierden dinero");
   });
 
-  test("not reviewed by PrediGol Intelligence yet", () => {
+  test("their news not reviewed yet", () => {
     const html = text(renderToStaticMarkup(<NoParlay body={empty("not_reviewed")} />));
-    expect(html).toContain("aún no han pasado por PrediGol Intelligence");
+    expect(html).toContain("Todavía no revisamos las noticias de esos partidos");
     expect(html).toContain("Vuelve más tarde");
   });
 });

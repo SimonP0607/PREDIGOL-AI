@@ -1,14 +1,13 @@
 {
   "back": "Parlays",
-  "title": "Parlay history",
-  "mine": "My parlays",
-  "ours": "PrediGol's",
-  "all": "All",
-  "pending": "Pending",
-  "settled": "Settled",
-  "days_one": "PrediGol's parlays of the last day.",
-  "days_other": "PrediGol's parlays of the last {count} days.",
-  "summary": "{settled} settled · {won} won",
-  "none": "PrediGol built no parlays in these days.",
-  "none_filter": "No parlays with this filter."
+  "title": "PrediGol’s earlier parlays",
+  "days_one": "The ones of the last day.",
+  "days_other": "The ones of the last {count} days.",
+  "summary_one": "{won} of {settled} won",
+  "summary_other": "{won} of {settled} won",
+  "open_one": "{count} still to end",
+  "open_other": "{count} still to end",
+  "none": "PrediGol built no parlays in these days",
+  "noneBody": "It only builds one when there are picks that can go together.",
+  "mine": "Yours are in My picks"
 }

@@ -41,13 +41,17 @@ function FollowButton({
   following,
   busy,
   label,
+  on,
   onClick,
   testId,
   data,
 }: {
   following: boolean;
   busy: boolean;
+  /** What a tap does. */
   label: string;
+  /** What it is while it is on, with the word that is seen in it (WCAG 2.5.3). */
+  on: string;
   onClick: () => void;
   testId: string;
   data: string;
@@ -57,7 +61,7 @@ function FollowButton({
     <button
       type="button"
       aria-pressed={following}
-      aria-label={label}
+      aria-label={following ? on : label}
       title={label}
       disabled={busy}
       onClick={onClick}
@@ -136,6 +140,7 @@ export function FollowPlayer({ id, name }: { id: number | null; name: string }) 
       label={t(following ? "onboarding.follow.playerRemove" : "onboarding.follow.playerAdd", {
         name,
       })}
+      on={t("onboarding.follow.playerOn", { name })}
       onClick={flip}
       testId="follow-player"
       data={String(id)}
@@ -172,6 +177,7 @@ export function FollowMarket({ market }: { market: FollowedMarketKey }) {
       label={t(following ? "onboarding.follow.marketRemove" : "onboarding.follow.marketAdd", {
         market: name,
       })}
+      on={t("onboarding.follow.marketOn", { market: name })}
       onClick={flip}
       testId="follow-market"
       data={market}
@@ -211,6 +217,7 @@ export function FollowCatalogMarket({ catalogKey }: { catalogKey: string }) {
       label={t(following ? "onboarding.follow.marketRemove" : "onboarding.follow.marketAdd", {
         market: name,
       })}
+      on={t("onboarding.follow.marketOn", { market: name })}
       onClick={flip}
       testId="follow-catalog-market"
       data={catalogKey}

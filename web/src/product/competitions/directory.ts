@@ -1,130 +1,119 @@
 /**
- * The world directory of competitions (plan PM, PM-09-05; UX-179; lámina I08): every competition PrediGol follows with the summary
- * of its coverage (C-16's directory, the only screen that reads the summary) and its editorial priority (C-16 1.2.0), grouped by
- * region and country, filtered by name or country, level, «solo destacadas» and «las que sigo». The level measures the data that
- * arrived this season, not the quality of the league; the priority says where PrediGol puts more attention.
+ * The directory of competitions (lámina I08; UX-511): what a reader looks for in it, in the order he looks for it - the ones he follows,
+ * the ones that play today and then every one, by region and country. It comes from the catalogue alone (`/competitions`). Until UX-511 it
+ * was ordered and filtered by how much data each one brings, which tells a reader nothing of a competition; the console keeps that.
  */
 import type { CompetitionSummary } from "@/lib/api/v1/types";
-import type { CompetitionAvailability, CoverageLevel } from "@/lib/api/v1/types_availability";
-import { isMissing } from "@/lib/api/v1/types_intelligence";
+import { plain } from "@/product/matches/country";
+import { placeOf } from "@/product/matches/order";
+import { competitionKind, type CompetitionKind } from "./model";
 import { REGIONS, regionOf, type Region } from "./region";
-
-export type Priority = "P0" | "P1" | "P2" | "P3" | "P4";
-export const LEVELS: readonly CoverageLevel[] = ["A", "B", "C", "D", "MI"];
 
 export interface DirectoryEntry {
   id: number;
   name: string;
-  /** The provider's English country name (the page translates it); null for an international competition. */
+  /** The country as the API names it, in English (the page writes it in the reader's language); null for an international one. */
   country: string | null;
   countryCode: string | null;
   region: Region;
-  type: string;
-  level: CoverageLevel;
-  label: string;
-  priority: Priority | null;
-  featured: boolean;
+  kind: CompetitionKind;
+  logo: string | null;
+  flag: string | null;
+  /** Its matches of the product's day; 0 while it rests. */
+  today: number;
+  /** Where the owner's order puts it (`matches/order.ts`), the same as in Partidos. */
+  place: number;
 }
 
-export interface DirectoryFilter {
-  query: string;
-  level: CoverageLevel | "all";
-  featured: boolean;
-  mine: boolean;
+function international(country: string | null): boolean {
+  return !country || country.trim().toLowerCase() === "world";
 }
 
-export const NO_FILTER: DirectoryFilter = { query: "", level: "all", featured: false, mine: false };
-
-function plain(s: string): string {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+/** The competitions PrediGol follows and has a match of, in the owner's order and then by name. */
+export function directoryEntries(catalogue: readonly CompetitionSummary[]): DirectoryEntry[] {
+  return catalogue
+    .filter((c) => c.is_tracked && c.fixtures > 0)
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      country: international(c.country) ? null : c.country,
+      countryCode: c.country_code ?? null,
+      region: regionOf(c.country, c.country_code),
+      kind: competitionKind(c.type),
+      logo: c.logo_url ?? null,
+      flag: c.flag_url ?? null,
+      today: c.today ?? 0,
+      place: placeOf(c),
+    }))
+    .sort((a, b) => a.place - b.place || a.name.localeCompare(b.name));
 }
 
-/** C-16's directory joined to the catalogue (`/competitions`) by id: the country's code and the type come from the catalogue. */
-export function directoryEntries(
-  availability: readonly CompetitionAvailability[],
-  catalogue: readonly CompetitionSummary[],
-): DirectoryEntry[] {
-  const byId = new Map(catalogue.map((c) => [c.id, c]));
-  return availability.map((a) => {
-    const c = byId.get(a.competition_id);
-    const country = isMissing(a.country) ? (c?.country ?? null) : a.country;
-    const code = c?.country_code ?? null;
-    const raw = a.priority;
-    const priority = raw === undefined || isMissing(raw) ? null : raw;
-    return {
-      id: a.competition_id,
-      name: a.name,
-      country,
-      countryCode: code,
-      region: regionOf(country, code),
-      type: c?.type ?? "league",
-      level: a.summary,
-      label: a.summary_label,
-      priority,
-      featured: priority === "P0" || priority === "P1",
-    };
-  });
-}
-
-/** `countryName` is the country as the page writes it (translated), so a search in Spanish finds «España». */
-export function filterEntries(
+/** `countryName` is the country as the page writes it, so a search in Spanish finds «España» and «Inglaterra». */
+export function searchEntries(
   entries: readonly DirectoryEntry[],
-  f: DirectoryFilter,
-  mine: ReadonlySet<number>,
-  countryName: (e: DirectoryEntry) => string = (e) => e.country ?? "",
+  query: string,
+  countryName: (e: DirectoryEntry) => string,
 ): DirectoryEntry[] {
-  const q = plain(f.query);
-  return entries.filter(
-    (e) =>
-      (f.level === "all" || e.level === f.level) &&
-      (!f.featured || e.featured) &&
-      (!f.mine || mine.has(e.id)) &&
-      (!q ||
-        plain(e.name).includes(q) ||
-        plain(countryName(e)).includes(q) ||
-        plain(e.country ?? "").includes(q)),
+  const q = plain(query);
+  if (!q) return [];
+  return entries.filter((e) =>
+    [e.name, countryName(e), e.country ?? ""].some((x) => plain(x).includes(q)),
   );
 }
 
-/** How many competitions each level chip counts (before the level filter, after the others). */
-export function levelCounts(
+/** The reader's own, in his order, and the others that play today: the main ones first, then the ones with more matches. */
+export function firstBlocks(
   entries: readonly DirectoryEntry[],
-): Record<CoverageLevel | "all", number> {
-  const out = { all: entries.length, A: 0, B: 0, C: 0, D: 0, MI: 0 };
-  for (const e of entries) out[e.level] += 1;
-  return out;
+  mine: readonly number[],
+): { mine: DirectoryEntry[]; today: DirectoryEntry[] } {
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const own = mine.map((id) => byId.get(id)).filter((e) => e !== undefined);
+  const followed = new Set(own.map((e) => e.id));
+  const today = entries
+    .filter((e) => e.today > 0 && !followed.has(e.id))
+    .sort((a, b) => a.place - b.place || b.today - a.today || a.name.localeCompare(b.name));
+  return { mine: own, today };
 }
 
-const LEVEL_ORDER: Record<CoverageLevel, number> = { A: 0, B: 1, C: 2, D: 3, MI: 4 };
-const PRIORITY_ORDER: Record<Priority, number> = { P0: 0, P1: 1, P2: 2, P3: 3, P4: 4 };
+export interface CountryEntries {
+  /** The country as the page writes it; "" for the international competitions, which have none. */
+  label: string;
+  flag: string | null;
+  entries: DirectoryEntry[];
+}
 
 export interface RegionGroup {
   region: Region;
-  entries: DirectoryEntry[];
-  /** How many have coverage A: what the folded regions say. */
-  withA: number;
+  count: number;
+  countries: CountryEntries[];
 }
 
-/** By region in the lámina's order; inside, the featured first, then the deeper level, then the name. */
-export function byRegion(entries: readonly DirectoryEntry[]): RegionGroup[] {
-  const groups = new Map<Region, DirectoryEntry[]>();
-  for (const e of entries) groups.set(e.region, [...(groups.get(e.region) ?? []), e]);
-  return REGIONS.filter((r) => groups.has(r)).map((region) => {
-    const list = [...(groups.get(region) ?? [])].sort(
-      (a, b) =>
-        Number(b.featured) - Number(a.featured) ||
-        (a.priority ? PRIORITY_ORDER[a.priority] : 9) -
-          (b.priority ? PRIORITY_ORDER[b.priority] : 9) ||
-        LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level] ||
-        a.name.localeCompare(b.name),
-    );
-    return { region, entries: list, withA: list.filter((e) => e.level === "A").length };
+/** By region and country: the countries of the owner's order first, then by name; inside, the entries as they come. */
+export function byRegion(
+  entries: readonly DirectoryEntry[],
+  countryName: (e: DirectoryEntry) => string,
+): RegionGroup[] {
+  return REGIONS.flatMap((region) => {
+    const list = entries.filter((e) => e.region === region);
+    if (list.length === 0) return [];
+    const countries = new Map<string, DirectoryEntry[]>();
+    for (const e of list) {
+      const label = region === "internacional" ? "" : countryName(e);
+      countries.set(label, [...(countries.get(label) ?? []), e]);
+    }
+    const best = (c: CountryEntries) => Math.min(...c.entries.map((e) => e.place));
+    return [
+      {
+        region,
+        count: list.length,
+        countries: [...countries]
+          .map(([label, found]) => ({
+            label,
+            flag: found.find((e) => e.flag !== null)?.flag ?? null,
+            entries: found,
+          }))
+          .sort((a, b) => best(a) - best(b) || a.label.localeCompare(b.label)),
+      },
+    ];
   });
-}
-
-/** How many distinct countries the list covers (international competitions apart). */
-export function countryCount(entries: readonly DirectoryEntry[]): number {
-  return new Set(
-    entries.filter((e) => e.country && e.region !== "internacional").map((e) => e.country),
-  ).size;
 }

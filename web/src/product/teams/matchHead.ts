@@ -9,10 +9,14 @@ export function matchday(round: string | null): string | null {
   return n ? tt("teamtable.matchday", { n }) : null;
 }
 
-/** «Premier League · Fase regular · jornada 17». */
+/** A league's own round robin: «Premier League · jornada 17» says it, without «Fase regular» between the two (UX-511). */
+const REGULAR = /^regular season$/i;
+
+/** «Premier League · jornada 17», «Primera A · Clausura · jornada 5». */
 export function matchHead(m: Pick<MatchSummary, "competition" | "round" | "round_name">): string {
   if (m.round_name) return `${m.competition.name} · ${matchRound(m)}`;
   const phase = m.round?.replace(/ - \d+$/, "") ?? "";
-  const stage = phase && !repeatsCompetition(phase, m.competition.name) ? stageLabel(phase) : null;
+  const said = phase && !REGULAR.test(phase) && !repeatsCompetition(phase, m.competition.name);
+  const stage = said ? stageLabel(phase) : null;
   return [m.competition.name, stage, matchday(m.round)].filter(Boolean).join(" · ");
 }

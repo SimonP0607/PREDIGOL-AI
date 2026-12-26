@@ -106,6 +106,10 @@
     "catalogSideAway": "away",
     "catalogFull": "You already follow {max} catalogue markets: remove one in your profile to follow {market}.",
     "follow": "Follow",
-    "following": "Following"
+    "following": "Following",
+    "on": "Following {team}",
+    "leagueOn": "Following {name}",
+    "playerOn": "Following {name}",
+    "marketOn": "Following {market}"
   }
 }

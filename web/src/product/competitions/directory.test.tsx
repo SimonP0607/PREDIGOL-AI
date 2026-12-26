@@ -1,10 +1,8 @@
 /// <reference types="bun" />
 /**
- * Plan PM, PM-09-05 (UX-179; lámina I08): the directory lists every competition PrediGol follows with its measured level and,
- * when it has P0 or P1, «Destacada»; groups them by region (Colombia in Sudamérica, England in Europa, the World Cup in «Torneos
- * internacionales»); filters by name or country (without accents), by level with its counts, by «Solo destacadas» and «Las que
- * sigo»; and says that the level measures data, not the quality of a league. Accessible: chips are pressed buttons, every level
- * tag carries its meaning for a screen reader, each region has its heading.
+ * Plan PM, PM-09-05 (UX-179, UX-511; lámina I08): the directory of competitions, in the order a reader looks for them - the ones he follows,
+ * the ones that play today and every one by region and country, folded -, with a search by name or country (without accents). A row
+ * leads to the competition's page, or to its matches while that page is closed. How much data each one brings is not said.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ReactNode } from "react";
@@ -16,18 +14,11 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import { AuthContextForTests } from "@/lib/auth/AuthProvider";
 import { setLocale } from "@/lib/i18n";
 import type { CompetitionSummary } from "@/lib/api/v1/types";
-import type { CompetitionAvailability, CoverageLevel } from "@/lib/api/v1/types_availability";
-import { DirectoryView } from "./DirectoryPage";
-import {
-  byRegion,
-  countryCount,
-  directoryEntries,
-  filterEntries,
-  levelCounts,
-  NO_FILTER,
-} from "./directory";
+import { DirectoryView, TODAY_SHOWN } from "./DirectoryPage";
+import { byRegion, directoryEntries, firstBlocks, searchEntries } from "./directory";
 import { regionOf } from "./region";
 
 afterAll(() => setLocale("es"));
@@ -40,43 +31,27 @@ async function html(node: ReactNode): Promise<string> {
   await router.load();
   return renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={router} />
+      <AuthContextForTests.Provider value={{ user: null } as never}>
+        <RouterProvider router={router} />
+      </AuthContextForTests.Provider>
     </QueryClientProvider>,
   );
 }
 
-function avail(
-  id: number,
-  name: string,
-  country: string | null,
-  level: CoverageLevel,
-  priority: "P0" | "P1" | "P2" | "P3" | null,
-): CompetitionAvailability {
-  return {
-    competition_id: id,
-    name,
-    country: country ?? { missing_reason: "sin_datos" },
-    tier: 1,
-    priority: priority ?? { missing_reason: "sin_datos" },
-    summary: level,
-    summary_label: level,
-    families: [],
-    seasons: [],
-  } as CompetitionAvailability;
-}
-
 function cat(
   id: number,
+  provider_league_id: number,
+  name: string,
   country: string | null,
   code: string | null,
-  type = "league",
+  over: Partial<CompetitionSummary> = {},
 ): CompetitionSummary {
   return {
     id,
-    provider_league_id: id,
-    name: `#${id}`,
+    provider_league_id,
+    name,
     country,
-    type,
+    type: "league",
     competition_type: "domestic_league",
     tier: 1,
     is_tracked: true,
@@ -85,30 +60,26 @@ function cat(
     fixtures: 10,
     teams: 10,
     country_code: code,
+    ...over,
   };
 }
 
-const AVAIL = [
-  avail(1, "Primera A", "Colombia", "A", "P0"),
-  avail(2, "Primera B", "Colombia", "D", "P0"),
-  avail(3, "Copa Colombia", "Colombia", "B", null),
-  avail(4, "Premier League", "England", "A", "P2"),
-  avail(5, "Primera División", "Spain", "A", "P2"),
-  avail(6, "World Cup", null, "B", "P1"),
-  avail(7, "J1 League", "Japan", "C", "P3"),
-  avail(8, "Botola Pro", "Morocco", "C", null),
-];
 const CATALOGUE = [
-  cat(1, "Colombia", "CO"),
-  cat(2, "Colombia", "CO"),
-  cat(3, "Colombia", "CO", "cup"),
-  cat(4, "England", "GB-ENG"),
-  cat(5, "Spain", "ES"),
-  cat(6, "World", null, "cup"),
-  cat(7, "Japan", "JP"),
-  cat(8, "Morocco", "MA"),
+  cat(9, 98, "J1 League", "Japan", "JP"),
+  cat(1, 239, "Primera A", "Colombia", "CO", { today: 2 }),
+  cat(2, 240, "Primera B", "Colombia", "CO"),
+  cat(3, 241, "Copa Colombia", "Colombia", "CO", { type: "cup" }),
+  cat(4, 39, "Premier League", "England", "GB-ENG", { today: 7 }),
+  cat(5, 41, "League One", "England", "GB-ENG", { today: 12 }),
+  cat(6, 1, "World Cup", "World", null, { type: "cup" }),
+  cat(7, 200, "Botola Pro", "Morocco", "MA"),
+  cat(8, 219, "2. Liga", "Austria", "AT"),
+  // nobody follows it, and one that has no match yet
+  cat(10, 999, "Liga sin seguir", "Spain", "ES", { is_tracked: false }),
+  cat(11, 998, "Liga vacía", "Spain", "ES", { fixtures: 0 }),
 ];
-const ENTRIES = directoryEntries(AVAIL, CATALOGUE);
+const ENTRIES = directoryEntries(CATALOGUE);
+const EN = (e: { country: string | null }) => e.country ?? "Internacional";
 
 describe("the directory's model", () => {
   test("regions by the country's confederation; international on its own", () => {
@@ -125,16 +96,23 @@ describe("the directory's model", () => {
     expect(regionOf("Atlantis", null)).toBe("otras");
   });
 
-  test("featured is P0 or P1; a competition without priority is not", () => {
-    const by = new Map(ENTRIES.map((e) => [e.id, e]));
-    expect(by.get(1)?.featured).toBe(true);
-    expect(by.get(6)?.featured).toBe(true);
-    expect(by.get(4)?.featured).toBe(false);
-    expect(by.get(3)?.priority).toBeNull();
+  test("the followed ones with matches, in the owner's order, the same as in Partidos", () => {
+    expect(ENTRIES.map((e) => e.id).slice(0, 4)).toEqual([6, 1, 3, 4]);
+    expect(ENTRIES.map((e) => e.id)).not.toContain(10);
+    expect(ENTRIES.map((e) => e.id)).not.toContain(11);
+    expect(ENTRIES.find((e) => e.id === 6)?.country).toBeNull();
   });
 
-  test("grouped by region in the lámina's order, featured first, then the deeper level", () => {
-    const groups = byRegion(ENTRIES);
+  test("the reader's own first, in his order; then the others that play today", () => {
+    const { mine, today } = firstBlocks(ENTRIES, [9, 1, 777]);
+    expect(mine.map((e) => e.id)).toEqual([9, 1]);
+    // Primera A plays too, but it is already his
+    expect(today.map((e) => e.id)).toEqual([4, 5]);
+    expect(firstBlocks(ENTRIES, []).today.map((e) => e.id)).toEqual([1, 4, 5]);
+  });
+
+  test("by region and country: the countries of the owner's order first; the international ones without a country", () => {
+    const groups = byRegion(ENTRIES, EN);
     expect(groups.map((g) => g.region)).toEqual([
       "sudamerica",
       "europa",
@@ -142,52 +120,75 @@ describe("the directory's model", () => {
       "africa",
       "internacional",
     ]);
-    expect(groups[0]?.entries.map((e) => e.id)).toEqual([1, 2, 3]);
-    expect(groups[0]?.withA).toBe(1);
-    expect(countryCount(ENTRIES)).toBe(5);
+    expect(groups[0]?.countries.map((c) => c.label)).toEqual(["Colombia"]);
+    expect(groups[0]?.countries[0]?.entries.map((e) => e.id)).toEqual([1, 3, 2]);
+    expect(groups[1]?.countries.map((c) => c.label)).toEqual(["England", "Austria"]);
+    expect(groups.at(-1)?.countries.map((c) => c.label)).toEqual([""]);
   });
 
-  test("filters: search without accents and by country, level, featured, mine", () => {
-    const none = new Set<number>();
-    expect(
-      filterEntries(ENTRIES, { ...NO_FILTER, query: "division" }, none).map((e) => e.id),
-    ).toEqual([5]);
-    expect(filterEntries(ENTRIES, { ...NO_FILTER, query: "colombia" }, none)).toHaveLength(3);
-    expect(filterEntries(ENTRIES, { ...NO_FILTER, level: "C" }, none).map((e) => e.id)).toEqual([
-      7, 8,
-    ]);
-    expect(filterEntries(ENTRIES, { ...NO_FILTER, featured: true }, none).map((e) => e.id)).toEqual(
-      [1, 2, 6],
-    );
-    expect(
-      filterEntries(ENTRIES, { ...NO_FILTER, mine: true }, new Set([4])).map((e) => e.id),
-    ).toEqual([4]);
-    expect(levelCounts(ENTRIES)).toEqual({ all: 8, A: 3, B: 2, C: 2, D: 1, MI: 0 });
+  test("the search: without accents, by name or by the country as the page writes it", () => {
+    const label = (e: { country: string | null }) =>
+      e.country === "England" ? "Inglaterra" : (e.country ?? "Internacional");
+    expect(searchEntries(ENTRIES, "inglat", label).map((e) => e.id)).toEqual([4, 5]);
+    expect(searchEntries(ENTRIES, "PREMIER", label).map((e) => e.id)).toEqual([4]);
+    expect(searchEntries(ENTRIES, "japan", label).map((e) => e.id)).toEqual([9]);
+    expect(searchEntries(ENTRIES, "  ", label)).toEqual([]);
   });
 });
 
 describe("the directory's page", () => {
-  test("lists every competition with its level, the featured mark and the two signals explained", async () => {
-    const out = await html(<DirectoryView entries={ENTRIES} mine={new Set()} page />);
-    expect(out).toContain("8 competiciones seguidas en 5 países");
-    expect(out.match(/data-testid="directory-row"/g)).toHaveLength(8);
-    expect(out).toContain('href="/competitions/1"');
-    expect(out).toContain("Destacada");
-    expect(out).toContain("no cuántos datos hay");
-    expect(out).toContain("no la calidad de la liga");
+  test("his own, the ones that play today and the regions, folded; nothing of how much data there is", async () => {
+    setLocale("es");
+    const out = await html(<DirectoryView entries={ENTRIES} mine={[4]} page />);
+    expect(out.indexOf("Las que sigues")).toBeLessThan(out.indexOf("Hoy se juega"));
+    expect(out.indexOf("Hoy se juega")).toBeLessThan(out.indexOf("Todas, por región"));
+    expect(out).toContain('href="/competitions/4"');
+    expect(out).toContain("7 hoy");
+    expect(out).toContain("2 partidos");
+    expect(out).toContain("Inglaterra");
     expect(out).toContain("Sudamérica");
+    expect(out).toContain("1 país · 3 competiciones");
     expect(out).toContain("Torneos internacionales");
-    expect(out).toContain('aria-pressed="true"');
-    expect(out).toContain("Nivel A: cobertura completa");
-    expect(out).not.toContain("Las que sigo");
+    // folded: the rows of a region are drawn when it opens
+    expect(out).not.toContain("J1 League");
+    for (const gone of ["Nivel", "Destacada", "cobertura", "datos"])
+      expect(out).not.toContain(gone);
     // a long name wraps instead of being cut: «AFC Champions League Elite» and «… Two» must not read the same (UX-323)
     expect(out).not.toContain("truncate");
-    expect(out).toContain("break-words text-sm font-semibold");
+  });
+
+  test("without favourites and without matches today there are only the regions", async () => {
+    const rest = ENTRIES.map((e) => ({ ...e, today: 0 }));
+    const out = await html(<DirectoryView entries={rest} mine={[]} page />);
+    expect(out).not.toContain("Las que sigues");
+    expect(out).not.toContain("Hoy se juega");
+    expect(out.match(/data-testid="directory-region"/g)).toHaveLength(5);
+  });
+
+  test("a full day shows the first ones and how many there are", async () => {
+    const many = directoryEntries(
+      Array.from({ length: 14 }, (_, i) =>
+        cat(100 + i, 5000 + i, `Liga ${i}`, "Spain", "ES", { today: 3 }),
+      ),
+    );
+    const out = await html(<DirectoryView entries={many} mine={[]} page />);
+    expect(out.match(/data-testid="directory-row"/g)).toHaveLength(TODAY_SHOWN);
+    expect(out).toContain("Ver las 14 que juegan hoy");
+  });
+
+  test("a search takes the place of the lists, and says when nothing is called so", async () => {
+    const found = await html(
+      <DirectoryView entries={ENTRIES} mine={[4]} page initialQuery="colombia" />,
+    );
+    expect(found.match(/data-testid="directory-row"/g)).toHaveLength(3);
+    expect(found).toContain("3 competiciones");
+    expect(found).not.toContain("Hoy se juega");
+    const none = await html(<DirectoryView entries={ENTRIES} mine={[]} page initialQuery="zzz" />);
+    expect(none).toContain("Ninguna competición ni país se llama «zzz».");
   });
 
   test("with the competition's page closed a row leads to its matches", async () => {
-    const out = await html(<DirectoryView entries={ENTRIES} mine={new Set([1])} page={false} />);
+    const out = await html(<DirectoryView entries={ENTRIES} mine={[1]} page={false} />);
     expect(out).toContain('href="/matches?competition=1"');
-    expect(out).toContain("Las que sigo");
   });
 });

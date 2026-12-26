@@ -44,12 +44,3 @@ export function goodness(f: StatFigure): number | null {
   if (isMissing(f.percentile)) return null;
   return f.better === "menos" ? 100 - f.percentile : f.percentile;
 }
-
-export function percentileText(p: Maybe<number>): string {
-  return isMissing(p) ? "—" : t("stats.percentile", { n: p });
-}
-
-/** Number of matches in words. */
-export function sampleText(n: number): string {
-  return t("stats.sample", { n });
-}

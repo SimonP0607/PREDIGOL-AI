@@ -128,7 +128,7 @@ describe("only the plan's useful moments bring it", () => {
     expect(uses.sort()).toEqual([
       ["product/match/PostmatchTab.tsx", "result_seen"],
       ["product/reading/ReadingBlock.tsx", "analysis_opened"],
-      ["product/records/MyPicksPage.tsx", "result_seen"],
+      ["product/records/mine/Finished.tsx", "result_seen"],
     ]);
   });
 });

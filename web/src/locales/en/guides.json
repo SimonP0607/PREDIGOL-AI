@@ -43,7 +43,7 @@
     },
     "myPicks": {
       "title": "My picks",
-      "body": "What you save is settled by the official result alone, and you see how you are doing."
+      "body": "What you save: what is still to play, how you are doing and what is over."
     },
     "more": {
       "title": "More",
@@ -132,16 +132,16 @@
   },
   "parlays": {
     "official": {
-      "title": "PrediGol's parlays",
-      "body": "The daily and the multi-day parlay only hold selections that pass every rule, and are never padded."
+      "title": "PrediGol's own",
+      "body": "The one of the day and the one over several days are built from picks only. With nothing to build from, there is no parlay."
     },
     "builder": {
-      "title": "Automatic builder",
-      "body": "Tell it what you want and PrediGol builds it with its rules, or says there is none worth making."
+      "title": "Let PrediGol build it",
+      "body": "You say how many selections and for when, and PrediGol picks them. If none is worth it, it tells you."
     },
     "own": {
       "title": "Build your own",
-      "body": "Add selections from Picks, Odds or a match. Odds multiply: one selection failing is enough to lose it."
+      "body": "Tap the odds you like and they come together in My parlay, with the total odds and how likely it is that all of them win."
     }
   },
   "odds": {
@@ -156,16 +156,16 @@
   },
   "my_picks": {
     "results": {
-      "title": "Your results",
-      "body": "Today, 7 and 30 days, in units: PrediGol does not handle money. Only picks with odds count."
+      "title": "How you are doing",
+      "body": "How many you won in 7 days, in 30 or in all. PrediGol handles no money: we count in units."
     },
     "saved": {
-      "title": "Saved picks",
-      "body": "They settle by themselves with the official result. On each one you can note the odds you took."
+      "title": "Still to play",
+      "body": "Your picks and parlays that have not ended yet, with the score while they are played."
     },
     "parlays": {
-      "title": "Your parlays",
-      "body": "The parlays you build stay here; they settle the same way, with the official result."
+      "title": "Finished",
+      "body": "How each one ended. Tap a parlay to see its selections."
     }
   },
   "profile": {

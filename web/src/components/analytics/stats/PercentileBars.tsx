@@ -16,12 +16,11 @@ export function PercentileBars({ figures, testId }: { figures: StatFigure[]; tes
     <ul className="space-y-2.5" data-testid={testId}>
       {figures.map((f) => {
         const good = goodness(f);
-        const p = isMissing(f.percentile) ? null : f.percentile;
         const label = t("stats.figureHelp", {
           name: figName(f.key),
           value: figValue(f),
           unit: t(`stats.unit.${f.unit}`),
-          pct: p ?? "—",
+          place: good === null ? "—" : placeInWords(good),
           league: isMissing(f.league_value) ? "—" : num(f.league_value),
           n: f.matches_with_data,
         });

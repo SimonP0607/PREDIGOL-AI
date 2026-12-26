@@ -47,8 +47,8 @@ export const HOW_CARDS: readonly HowCard[] = [
   { id: "favorites", to: "/profile", hash: "football", term: "forecast" },
   { id: "analysis", to: "/matches", term: "forecast" },
   { id: "probabilities", to: "/matches", term: "probability" },
-  // Plan EA, EA-602: how the advanced statistics are computed (percentiles, pulse, Wilson, the three marks).
-  { id: "stats", to: "/matches", term: "probability" },
+  // Plan EA, EA-602: how a team's and a player's statistics are read, with the words of their pages (UX-511).
+  { id: "stats", to: "/teams", term: "percentile" },
   {
     id: "markets",
     to: "/matches",

@@ -104,21 +104,10 @@ test("navigation is the product's five destinations, in the account's language",
   await expect(page.getByTestId("go-admin")).toHaveCount(0);
 });
 
-/** A recorded parlay on screen says what the record says: legs, still being built, or none. */
-async function expectParlay(
-  card: ReturnType<Page["getByTestId"]>,
-  record: ParlayRecordBody | null,
-) {
-  if (record === null) {
-    await expect(card.getByTestId("parlay-none")).toBeVisible();
-  } else if (record.legs.length === 0) {
-    await expect(
-      card.getByTestId(record.status === "BUILDING" ? "parlay-building" : "parlay-void"),
-    ).toBeVisible();
-  } else {
-    await expect(card.getByTestId("parlay-leg")).toHaveCount(record.legs.length);
-    await expect(card.getByTestId("parlay-status")).toHaveAttribute("data-status", record.status);
-  }
+/** A recorded parlay on screen says what the record says: its selections and how it is going. */
+async function expectParlay(card: ReturnType<Page["getByTestId"]>, record: ParlayRecordBody) {
+  await expect(card.getByTestId("parlay-leg")).toHaveCount(record.legs.length);
+  await expect(card.getByTestId("parlay-status")).toHaveAttribute("data-status", record.status);
 }
 
 interface TodayBody {
@@ -327,7 +316,7 @@ test("Picks: the day's recorded picks (kept after kick-off) and the qualified li
   }
 });
 
-test("Parlays: both recorded parlays, built or honestly absent, and how they are chosen", async ({
+test("Parlays: PrediGol's own as recorded, or why there is none; one's own, the builder and how they are chosen", async ({
   page,
 }) => {
   const w = watch(page);
@@ -335,13 +324,46 @@ test("Parlays: both recorded parlays, built or honestly absent, and how they are
   const { body } = await getJson<{ data: BoardBody }>(page.request, "/api/v1/daily");
   await open(page, w, "/parlays");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.nav.parlays);
-  await expectParlay(page.getByTestId("parlay-record-daily"), body.data.daily_parlay);
-  // one parlay at a time at every width (lámina L01): the switch brings the other
-  await page.getByTestId("parlay-kind-multiday").click();
-  await expectParlay(page.getByTestId("parlay-record-multiday"), body.data.multiday_parlay);
+  const built = (["daily", "multiday"] as const).flatMap((kind) => {
+    const record = kind === "daily" ? body.data.daily_parlay : body.data.multiday_parlay;
+    return record && record.legs.length > 0 ? [{ kind, record }] : [];
+  });
+  // the switch is there only while both are (UX-513): one alone is shown as it is, and with none a line says why
+  await expect(page.getByTestId("parlay-kind")).toHaveCount(built.length > 1 ? 1 : 0);
+  for (const { kind, record } of built) {
+    if (built.length > 1) await page.getByTestId(`parlay-kind-${kind}`).click();
+    await expectParlay(page.getByTestId(`parlay-record-${kind}`), record);
+  }
+  if (built.length === 0)
+    await expect(
+      page.getByTestId("parlays-cards").getByTestId(/^parlay-(none|building)$/),
+    ).toBeVisible();
+  // one's own is always there, with what a parlay risks in view
+  await expect(page.getByTestId("parlays-arma")).toBeVisible();
+  await expect(page.getByTestId("parlays-risk")).toBeVisible();
+  // the builder opens when there is something to build with; when there is not, it says so and opens nothing
+  const door = page.getByTestId(/^parlay-builder-(open|none)$/);
+  await expect(page.getByTestId("builder-available")).toBeVisible();
+  if ((await door.getAttribute("data-testid")) === "parlay-builder-open") {
+    await door.click();
+    const sheet = page.getByTestId("parlay-builder-sheet");
+    await sheet.getByTestId("builder-build").click();
+    await expect(sheet.getByTestId("builder-result")).toBeVisible();
+    await assertClean(page, w);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+  } else {
+    note(test.info(), `nothing to build with: ${await door.getAttribute("data-reason")}`);
+  }
   await page.getByTestId("parlays-how").locator("summary").click();
-  await expect(page.getByText(t.parlays.how.noPadding.title)).toBeVisible();
-  await expect(page.getByText(t.parlays.how.choice.title)).toBeVisible();
+  await expect(page.getByText(t.parlays.how.picks)).toBeVisible();
+  await expect(page.getByText(t.parlays.how.none)).toBeVisible();
+  // the ones of the last days, and the reader's own only as a way to Mis picks
+  await page.getByTestId("parlays-history-link").click();
+  await expect(page.getByTestId("parlays-history")).toBeVisible();
+  await expect(page.getByTestId("parlays-history-mine")).toHaveAttribute("href", "/my-picks");
+  await expect(page.getByTestId("parlays-history").getByTestId("open-records")).toHaveCount(0);
+  await assertClean(page, w);
 });
 
 /** Upcoming matches with pre-match prices, far enough from kick-off for a test to finish. */
@@ -415,16 +437,19 @@ test.describe.serial("a user's own records", () => {
     );
     const row = mine.first();
     await expect(row).toBeVisible();
-    // Plan UX, A1: the user's own selection says so ("Tu selección"), never mixed with PrediGol's picks.
-    await expect(row.getByTestId("origin-mine")).toHaveText(t.records.labels.mine);
-    await expect(row.getByTestId("result-badge")).toHaveAttribute("data-status", "PENDING");
+    // UX-512: it is among the ones still to play, and says no label for what everything there is: his, and pending
+    await expect(page.getByTestId("open-records")).toContainText(t.records.mine.open.title);
+    await expect(page.getByTestId("open-picks").locator(row)).toHaveCount(1);
+    await expect(row).toHaveAttribute("data-status", "PENDING");
+    await expect(row.getByTestId("origin-predigol")).toHaveCount(0);
+    await expect(row.getByTestId("result-badge")).toHaveCount(0);
 
     await row.getByTestId("saved-pick-odds").click();
     await row.getByTestId("user-odds-input").fill(lang() === "es" ? "2,35" : "2.35");
     await row.getByTestId("user-odds-save").click();
-    await expect(row.getByTestId("saved-pick-user-odds")).toContainText(
-      lang() === "es" ? "2,35" : "2.35",
-    );
+    // the odds that count are now his
+    await expect(row.getByTestId("saved-pick-user-odds")).toBeVisible();
+    await expect(row.getByTestId("saved-pick-price")).toHaveText(lang() === "es" ? "2,35" : "2.35");
 
     // Removing asks first: cancel keeps the pick, confirm removes it.
     await row.getByTestId("saved-pick-remove").click();
@@ -470,9 +495,15 @@ test.describe.serial("a user's own records", () => {
     await expect(page.getByTestId("slip-open")).toHaveCount(0);
 
     await open(page, w, "/my-picks");
-    const card = page.getByTestId("my-parlay").filter({ hasText: name });
+    const card = page
+      .getByTestId("open-parlays")
+      .getByTestId("my-parlay")
+      .filter({ hasText: name });
     await expect(card).toBeVisible();
-    await expect(card.getByTestId("parlay-status")).toHaveText(t.records.parlayStatus.READY);
+    await expect(card).toHaveAttribute("data-status", "READY");
+    await expect(card.getByTestId("my-parlay-going")).toContainText(
+      t.records.mine.open.starts.split("{when}")[0]!.trim(),
+    );
     // a selection opens its match, and the way back is to the same parlay (UX-490)
     const first = card.getByTestId("my-parlay-match").first();
     const to = await first.getAttribute("href");
@@ -488,66 +519,94 @@ test.describe.serial("a user's own records", () => {
     await assertClean(page, w);
   });
 
-  test("My results: today, 7 days, 30 days and everything, in four groups, as the API counts them", async ({
+  test("How you are doing: 7 days, 30 days and everything, as the API counts them; PrediGol's own in a line", async ({
     page,
   }) => {
     const w = watch(page);
     const t = L[lang()];
     await open(page, w, "/my-picks");
-    for (const period of ["today", "7d", "30d", "all"] as const) {
+    if ((await page.getByTestId("mine-nothing").count()) > 0) {
+      note(test.info(), "this account has kept nothing: the page says what it is for");
+      return;
+    }
+    const fmt = new Intl.NumberFormat(lang() === "es" ? "es-ES" : "en-GB");
+    for (const period of ["7d", "30d", "all"] as const) {
       await page.getByTestId(`history-period-${period}`).click();
       await settle(page);
-      const { body } = await getJson<{ data: { groups: Record<string, { total: number }> } }>(
+      const { body } = await getJson<{ data: { groups: Record<string, Group> } }>(
         page.request,
         `/api/v1/me/history?period=${period}`,
       );
-      const fmt = new Intl.NumberFormat(lang() === "es" ? "es-ES" : "en-GB");
-      for (const group of ["predigol_picks", "my_picks", "predigol_parlays", "my_parlays"]) {
-        await expect(page.getByTestId(`history-${group}-total`)).toHaveText(
-          fmt.format(body.data.groups[group]?.total ?? 0),
+      const groups = body.data.groups;
+      for (const group of ["my_parlays", "my_picks"]) {
+        const g = groups[group]!;
+        const record = page.getByTestId(`history-${group}-record`);
+        // a kind with nothing over in those days is not drawn at zero
+        if (g.total - g.pending === 0) {
+          await expect(record).toHaveCount(0);
+          continue;
+        }
+        const decided = g.won + g.lost;
+        await expect(record).toHaveText(
+          (decided === 1 ? t.records.mine.how.won_one : t.records.mine.how.won_other)
+            .replace("{won}", fmt.format(g.won))
+            .replace("{total}", fmt.format(decided)),
         );
       }
+      const ours = groups["predigol_picks"]!;
+      const decided = ours.won + ours.lost;
+      if (decided > 0)
+        await expect(page.getByTestId("history-ours")).toContainText(
+          t.records.mine.how.ours.picks
+            .replace("{won}", fmt.format(ours.won))
+            .replace("{total}", fmt.format(decided)),
+        );
     }
     await assertClean(page, w);
   });
 });
 
-test("One figure: over 30 days and over everything, the recap's profit and return are My results' own", async ({
+/** A group of GET /me/history. */
+interface Group {
+  total: number;
+  pending: number;
+  won: number;
+  lost: number;
+  profit_units: string | null;
+}
+
+test("One figure: over 30 days and over everything, the charts day by day end where «Cómo vas» says", async ({
   page,
 }) => {
-  // Plan UX, A1 (F53, F54): the recap counted its own "Rentabilidad" over the first 500 picks, with another formula
-  // and another window than "Tus resultados". Now both count every record, the same way, over the same days.
+  // Plan UX, A1 (F53, F54): the recap counted its own return over the first 500 picks, with another formula and another window. Now the
+  // charts read every record over the same days, and their total is the group's own units.
   const w = watch(page);
-  const t = L[lang()];
-  await page.emulateMedia({ reducedMotion: "reduce" }); // the recap's figures count up; without motion they are final
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, w, "/my-picks");
-  const recap = page.getByTestId("my-recap");
-  const results = page.getByTestId("my-results");
-  for (const [period, recapLabel] of [
-    ["30d", t.records.recap.days_other.replace("{count}", "30")],
-    ["all", t.records.recap.all],
-  ] as const) {
+  let seen = 0;
+  for (const period of ["30d", "all"] as const) {
     const { body } = await getJson<{
-      data: { groups: { my_picks: { won: number; lost: number } } };
+      data: { groups: { my_picks: Group }; min_sample: number };
     }>(page.request, `/api/v1/me/history?period=${period}`);
     const g = body.data.groups.my_picks;
-    if (g.won + g.lost === 0) {
-      note(test.info(), `no settled pick of this account in the period ${period}`);
+    if (g.profit_units === null) {
+      note(test.info(), `fewer settled picks than the sample asks for in the period ${period}`);
       continue;
     }
-    await results.getByTestId(`history-period-${period}`).click();
-    await recap.getByTestId("recap-period").getByRole("button", { name: recapLabel }).click();
+    seen++;
+    await page.getByTestId(`history-period-${period}`).click();
     await settle(page);
-    for (const [mine, theirs] of [
-      ["recap-kpi-profit", "history-my_picks-profit"],
-      ["recap-kpi-roi", "history-my_picks-roi"],
-      ["recap-roi-sample", "history-my_picks-roi-sample"],
-    ] as const) {
-      await expect(recap.getByTestId(mine), `${mine} over ${period}`).toHaveText(
-        (await results.getByTestId(theirs).innerText()).trim(),
-      );
-    }
+    const group = page.getByTestId("history-my_picks");
+    // the units, as the reader's language writes them: «+9,02 unidades» → «+9,02»
+    const units = (await group.getByTestId("history-my_picks-profit").innerText())
+      .trim()
+      .split(/\s/)[0]!;
+    await group.getByTestId("history-my_picks-days").locator("summary").click();
+    await expect(group.getByTestId("recap-odds")).toBeVisible();
+    // the chart says in words where its line ends
+    await expect(group.getByTestId("history-my_picks-days")).toContainText(units);
   }
+  if (seen === 0) note(test.info(), "no period of this account reaches the sample");
   await assertClean(page, w);
 });
 
