@@ -1,5 +1,9 @@
 {
   "items": {
+    "picksNotice": {
+      "title": "A notice on days with picks",
+      "body": "Ask for it with the bell on «Today's picks» and we tell you how many there are and when the first one starts. One a day at most; on days without picks nothing arrives."
+    },
     "noticesTell": {
       "title": "Notices that say what happened",
       "body": "Each notice says which selection won or lost and how the match ended; a parlay’s, how many you got right. Tap it and that parlay opens."

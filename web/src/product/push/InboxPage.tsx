@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Bell, ListChecks, Settings2, Shirt, ShieldCheck, Trophy } from "lucide-react";
+import { Bell, ListChecks, Settings2, Shirt, ShieldCheck, Target, Trophy } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { ChipChoice } from "@/components/ui/ChipChoice";
 import { v1 } from "@/lib/api/v1/client";
@@ -44,6 +44,7 @@ const allRead = (list: InfiniteData<Inbox>): InfiniteData<Inbox> => ({
 const ICON: Record<InboxCategory, typeof Bell> = {
   result: Trophy,
   digest: ListChecks,
+  picks: Target,
   lineup: Shirt,
   reminder: Bell,
   account: ShieldCheck,

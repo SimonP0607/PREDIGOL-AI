@@ -87,6 +87,7 @@ function DailySetBlockBody({
   nav,
   noPick,
   mine,
+  bell,
 }: {
   query: BoardQuery;
   variant?: "page" | "home";
@@ -104,6 +105,8 @@ function DailySetBlockBody({
    * is the same for everyone.
    */
   mine?: ReadonlyMap<number, RelatedPick> | undefined;
+  /** What goes at the end of the title's row (the bell of the days with picks, UX-521), told whether the order is beside it. */
+  bell?: ((beside: boolean) => ReactNode) | undefined;
 }) {
   const board = query.data?.data;
   const [order, setOrder] = useState<DailyOrder>(variant === "page" ? "time" : DEFAULT_DAILY_ORDER);
@@ -283,6 +286,7 @@ function DailySetBlockBody({
                 ]}
               />
             ) : null}
+            {bell?.(orderable)}
           </div>
         </div>
       )}
