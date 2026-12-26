@@ -22,6 +22,7 @@ import { MARKETS, marketName } from "@/product/shared/markets";
 import { bookRows, openingNote } from "./books";
 import { housesOf, type House } from "./myBooks";
 import { SELECTIONS, tileLabel, type BestPrice, type MarketBoard } from "./model";
+import { scoreSelection } from "./scoreSelections";
 
 type Sides = { home: string; away: string };
 
@@ -92,6 +93,8 @@ export interface MarketView {
    * the home side given that many goals, the same number on its three selections), null a single row of selections.
    */
   lines: "ou" | "ah" | "eh" | null;
+  /** The exact scores: the likeliest first, and most of them behind «Ver N marcadores más». */
+  scores?: true | undefined;
   columns: ViewColumn[];
   rows: ViewRow[];
   /** The row shown first (the most balanced line, or the one the highlights ask for). */
@@ -187,6 +190,8 @@ export function catalogSelection(
   if (kind === "exact_score" && /^\d{1,2}:\d{1,2}$/.test(selection))
     return selection.replace(":", "-");
   if (kind === "european_handicap" && line !== null) return europeanLabel(selection, line, sides);
+  const said = scoreSelection(kind, selection, sides);
+  if (said !== null) return said;
   if (kind === "half_time_full_time") {
     const [ht, ft, ...rest] = selection.split("/").map((w) => w.trim());
     const a = ht ? sideWord(ht, sides) : null;
@@ -325,6 +330,13 @@ function catalogBooks(
   return [...names.values()].sort((a, b) => a.bookmaker.localeCompare(b.bookmaker));
 }
 
+/** The two selections whose prices say which line of a market is the balanced one, where they are not its first two. */
+const EVEN: Readonly<Record<string, readonly [string, string]>> = {
+  european_handicap: ["Home", "Away"],
+  three_way_total: ["Over", "Under"],
+  total_and_btts: ["Over/Yes", "Under/No"],
+};
+
 /**
  * A catalogue market as shown: its selections in the API's order as columns, one row per line (a handicap's away side on
  * its home line's row), the most balanced line first in view. The five settled markets keep their parlay key. `read` is when the
@@ -371,6 +383,7 @@ export function catalogView(
       houses: cells.map((s) => (s ? housesOf(s.books) : null)),
     }));
   const parlay = m.market_key && FIVE.has(m.market_key) ? m.market_key : null;
+  const even = EVEN[m.kind];
   return {
     id: parlay ?? m.key,
     key: m.key,
@@ -378,6 +391,7 @@ export function catalogView(
     period: periodLabel(m.period),
     parlay,
     lines,
+    scores: m.kind === "exact_score" ? true : undefined,
     columns: order.map((s, i) => ({
       selection: s,
       label:
@@ -390,19 +404,19 @@ export function catalogView(
           : catalogSelection(m.kind, s, null, sides, i),
     })),
     rows,
-    main: mainRow(rows, lines === "eh" ? [order.indexOf("Home"), order.indexOf("Away")] : [0, 1]),
+    main: mainRow(rows, even ? [order.indexOf(even[0]), order.indexOf(even[1])] : [0, 1]),
     books: m.bookmakers,
   };
 }
 
-/** Of a market with more selections than fit (the exact score), the ones shown before asking for the rest. */
+/** Of the exact scores, the ones shown before asking for the rest. */
 export const FEW_SELECTIONS = 6;
-/** Up to here a market shows all its selections: half time / full time has nine. */
+/** Up to here they are all shown. */
 const MANY_SELECTIONS = 9;
 
-/** «Ver 44 más»: the selections a market without lines keeps behind the likeliest. */
-export function hiddenSelections(view: Pick<MarketView, "columns" | "lines">): number {
-  return view.lines === null && view.columns.length > MANY_SELECTIONS
+/** «Ver 44 marcadores más»: the exact scores kept behind the likeliest. Any other market shows all its selections. */
+export function hiddenSelections(view: Pick<MarketView, "columns" | "scores">): number {
+  return view.scores && view.columns.length > MANY_SELECTIONS
     ? view.columns.length - FEW_SELECTIONS
     : 0;
 }

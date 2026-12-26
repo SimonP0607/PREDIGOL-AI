@@ -35,6 +35,7 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Final
 
+from fbi.market.score_events import ON_BOTH_HALVES, ON_ONE_COUNT
 from fbi.odds.quote_taxonomy import BetSpec
 
 OUTCOMES_VIEW: Final = "market.fixture_outcomes"
@@ -56,9 +57,11 @@ OUT_OF_SCOPE: Final = "out_of_scope"  # timing, specials, other sports: outside 
 # The kinds of selection a grader can read (``fbi.odds.quote_taxonomy`` ``kind``).
 GRADABLE_KINDS: Final = frozenset({
     "over_under", "one_x_two", "double_chance", "draw_no_bet", "both_teams_score", "asian_handicap", "odd_even",
-    "half_time_full_time", "highest_scoring_half", "european_handicap", "exact_score",
+    "half_time_full_time", "highest_scoring_half", "european_handicap", "exact_score", "three_way_total", *ON_ONE_COUNT, *ON_BOTH_HALVES,
 })
-_GOALS_ONLY_KINDS: Final = frozenset({"both_teams_score", "half_time_full_time", "highest_scoring_half", "exact_score"})
+_HALVES_KINDS: Final = frozenset({"half_time_full_time", "highest_scoring_half", *ON_BOTH_HALVES})
+"""The kinds graded on the goals of both halves, and on nothing else."""
+_GOALS_ONLY_KINDS: Final = frozenset({"both_teams_score", "exact_score", *_HALVES_KINDS, *ON_ONE_COUNT})
 
 
 @dataclass(frozen=True, slots=True)
@@ -272,9 +275,7 @@ def explain(spec: BetSpec) -> Decision:
         return Decision(None, KIND_NOT_GRADED, measure)
     if spec.kind in _GOALS_ONLY_KINDS and rule.family not in ("goals", "goals_half"):
         return Decision(None, KIND_NOT_GRADED, measure)
-    if spec.kind in ("half_time_full_time", "highest_scoring_half") and measure != "goals_halves":
-        return Decision(None, KIND_NOT_GRADED, measure)
-    if measure == "goals_halves" and spec.kind not in ("half_time_full_time", "highest_scoring_half"):
+    if (spec.kind in _HALVES_KINDS) != (measure == "goals_halves"):
         return Decision(None, KIND_NOT_GRADED, measure)
     return Decision(rule, OK, measure)
 

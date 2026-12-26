@@ -37,16 +37,70 @@
       "catalog": "goals_btts.FT.match"
     },
     {
+      "key": "goals.clean_sheet.away",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_clean_sheet.FT.away"
+    },
+    {
+      "key": "goals.clean_sheet.home",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_clean_sheet.FT.home"
+    },
+    {
       "key": "goals.correct_score",
       "period": "FT",
       "category": "goals",
       "catalog": "goals_exact_score.FT.match"
     },
     {
+      "key": "goals.exact_total",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_exact_total.FT.match"
+    },
+    {
+      "key": "goals.exact_total.away",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_exact_total.FT.away"
+    },
+    {
+      "key": "goals.exact_total.home",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_exact_total.FT.home"
+    },
+    {
       "key": "goals.odd_even",
       "period": "FT",
       "category": "goals",
       "catalog": "goals_odd_even.FT.match"
+    },
+    {
+      "key": "goals.odd_even.away",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_odd_even.FT.away"
+    },
+    {
+      "key": "goals.odd_even.home",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_odd_even.FT.home"
+    },
+    {
+      "key": "goals.result_btts",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_result_btts.FT.match"
+    },
+    {
+      "key": "goals.result_total",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_result_total.FT.match"
     },
     {
       "key": "goals.total",
@@ -67,6 +121,30 @@
       "catalog": "goals_over_under.FT.home"
     },
     {
+      "key": "goals.total_bands",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_total_bands.FT.match"
+    },
+    {
+      "key": "goals.total_btts",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_total_btts.FT.match"
+    },
+    {
+      "key": "goals.win_to_nil",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_win_to_nil.FT.match"
+    },
+    {
+      "key": "goals.winning_margin",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_winning_margin.FT.match"
+    },
+    {
       "key": "goals.btts",
       "period": "1H",
       "category": "goals_half",
@@ -77,6 +155,30 @@
       "period": "2H",
       "category": "goals_half",
       "catalog": "goals_btts.2H.match"
+    },
+    {
+      "key": "goals.correct_score",
+      "period": "1H",
+      "category": "goals_half",
+      "catalog": "goals_exact_score.1H.match"
+    },
+    {
+      "key": "goals.correct_score",
+      "period": "2H",
+      "category": "goals_half",
+      "catalog": "goals_exact_score.2H.match"
+    },
+    {
+      "key": "goals.exact_total",
+      "period": "1H",
+      "category": "goals_half",
+      "catalog": "goals_exact_total.1H.match"
+    },
+    {
+      "key": "goals.exact_total",
+      "period": "2H",
+      "category": "goals_half",
+      "catalog": "goals_exact_total.2H.match"
     },
     {
       "key": "goals.odd_even",
@@ -127,6 +229,18 @@
       "catalog": "goals_over_under.2H.home"
     },
     {
+      "key": "halves.btts_both",
+      "period": "FT",
+      "category": "goals_half",
+      "catalog": "halves_btts_both.FT.match"
+    },
+    {
+      "key": "halves.goal_both",
+      "period": "FT",
+      "category": "goals_half",
+      "catalog": "halves_score_both.FT.match"
+    },
+    {
       "key": "halves.highest_scoring",
       "period": "FT",
       "category": "goals_half",
@@ -149,6 +263,30 @@
       "period": "FT",
       "category": "goals_half",
       "catalog": "half_time_full_time.FT.match"
+    },
+    {
+      "key": "halves.score_both.away",
+      "period": "FT",
+      "category": "goals_half",
+      "catalog": "halves_score_both.FT.away"
+    },
+    {
+      "key": "halves.score_both.home",
+      "period": "FT",
+      "category": "goals_half",
+      "catalog": "halves_score_both.FT.home"
+    },
+    {
+      "key": "halves.win_both",
+      "period": "FT",
+      "category": "goals_half",
+      "catalog": "halves_win_both.FT.match"
+    },
+    {
+      "key": "halves.win_either",
+      "period": "FT",
+      "category": "goals_half",
+      "catalog": "halves_win_either.FT.match"
     },
     {
       "key": "result.1x2",
@@ -199,16 +337,46 @@
       "catalog": "result_draw_no_bet.2H.match"
     },
     {
+      "key": "result.european_handicap",
+      "period": "1H",
+      "category": "goals_half",
+      "catalog": "result_european_handicap.1H.match"
+    },
+    {
+      "key": "result.european_handicap",
+      "period": "2H",
+      "category": "goals_half",
+      "catalog": "result_european_handicap.2H.match"
+    },
+    {
       "key": "corners.1x2",
       "period": "FT",
       "category": "corners",
       "catalog": "corners_1x2.FT.match"
     },
     {
+      "key": "corners.asian_handicap",
+      "period": "FT",
+      "category": "corners",
+      "catalog": "corners_asian_handicap.FT.match"
+    },
+    {
       "key": "corners.double_chance",
       "period": "FT",
       "category": "corners",
       "catalog": "corners_double_chance.FT.match"
+    },
+    {
+      "key": "corners.european_handicap",
+      "period": "FT",
+      "category": "corners",
+      "catalog": "corners_european_handicap.FT.match"
+    },
+    {
+      "key": "corners.odd_even",
+      "period": "FT",
+      "category": "corners",
+      "catalog": "corners_odd_even.FT.match"
     },
     {
       "key": "corners.total",
@@ -233,6 +401,24 @@
       "period": "FT",
       "category": "corners",
       "catalog": "corners_over_under.FT.home"
+    },
+    {
+      "key": "corners.total_3way",
+      "period": "FT",
+      "category": "corners",
+      "catalog": "corners_three_way.FT.match"
+    },
+    {
+      "key": "cards.asian_handicap",
+      "period": "FT",
+      "category": "cards",
+      "catalog": "cards_asian_handicap.FT.match"
+    },
+    {
+      "key": "cards.european_handicap",
+      "period": "FT",
+      "category": "cards",
+      "catalog": "cards_european_handicap.FT.match"
     },
     {
       "key": "cards.total",

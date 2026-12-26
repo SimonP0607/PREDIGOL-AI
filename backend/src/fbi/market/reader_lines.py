@@ -21,6 +21,9 @@ side wins by two goals or more less often than a matrix of goals says (``Gate.ho
 two and by three or more are beside winning by one). It is fitted on the scores themselves, and each part of the matches is judged with
 what the other part taught.
 
+THE DIFFERENCE OF CORNERS OR OF CARDS (IA-577) is made of the count of each side, and the two do not go their own way: how much they go together
+is one number per count (``Gate.together``, ``fbi.market.count_difference``), learnt and judged like the home side's wins.
+
 THE GOALS OF A HALF are read off that same distribution: each goal falls in the first half with one probability for every match
 (``Gate.first_half``, measured on every match with its half-time score). A family of its own states the halves too
 (``fbi.families``), without the price and with a share of its own for each match; on the same 3,935 matches this says them much better (the
@@ -68,8 +71,11 @@ LEAD: Final[Mapping[frozenset[str], str]] = {
 LEAD_OF: Final[Mapping[str, str]] = {s: lead for pair, lead in LEAD.items() for s in pair}
 
 
-OPEN_UNITS: Final = frozenset({"CS"})
-"""The markets nobody lists whole (``coherence.OPEN_KINDS``): of the exact score, each score is measured and let through on its own."""
+OPEN_UNITS: Final = frozenset({
+    "CS", "CS_1H", "CS_2H", "1X2BTTS", "1X2OU", "OUBTTS", "EXACT", "EXACT_HOME", "EXACT_AWAY", "EXACT_1H", "EXACT_2H", "BAND", "MARGIN", "CLEAN_HOME",
+    "CLEAN_AWAY", "NIL", "WINBOTH", "WINEITHER", "GOALBOTH", "GOALBOTH_HOME", "GOALBOTH_AWAY", "BTTSBOTH"})
+"""The markets whose outcomes are measured and let through one by one: the exact score, which nobody lists whole, and the other bets on the goals
+that are a condition of their own (``fbi.market.score_events``, IA-577). A test holds the list equal to the taxonomy's."""
 
 
 def line_of(x: Decimal | float | str | int) -> Decimal:
@@ -153,18 +159,22 @@ class Gate:
     passed: frozenset[tuple[str, Decimal]] = frozenset()
     home_by: tuple[float, float] = (0.0, 0.0)
     first_half: float = FIRST_HALF
+    together: Mapping[str, float] = field(default_factory=dict)
+    """How much the two sides' counts go together, by count (``CORNERS``, ``CARDS``); nought where it was not measured."""
     quiet: frozenset[tuple[str, int]] = frozenset()
     """(count, competition): what is not said there, by the word its units begin with (``CARDS``, ``SHOTS``)."""
-    scores: frozenset[tuple[str, str]] = frozenset()
-    """(market, selection) of a market with no list of outcomes - the exact score -, where each one is judged on its own."""
+    ones: frozenset[tuple[str, Decimal, str]] = frozenset()
+    """(market, line, selection) of the markets whose outcomes are judged one by one (``OPEN_UNITS``)."""
     errors: Mapping[tuple[str, Decimal, str], tuple[float, int]] = field(default_factory=dict)
     """(error, matches) of each outcome that was measured: the larger of its two distances, of the whole window and by bands."""
 
     def allows(self, unit: str, line: Decimal) -> bool:
         return (unit, line) in self.passed
 
-    def allows_one(self, unit: str, selection: str) -> bool:
-        return (unit, selection) in self.scores
+    def allows_one(self, unit: str, line: Decimal, selection: str) -> bool:
+        """Whether one outcome passed on its own; «no» stands on its «yes», which is the one that was measured."""
+        measured = (unit, line, selection) in self.errors
+        return (unit, line, selection if measured else LEAD_OF.get(selection, selection)) in self.ones
 
     def error(self, unit: str, line: Decimal, selection: str) -> tuple[float, int] | None:
         """The error measured for one outcome of a line; of a market of two outcomes, that of the one that was measured."""
@@ -192,7 +202,7 @@ def parse(body: Mapping[str, Any]) -> Gate:
         raise ValueError(f"the measurement is of {body.get('version')!r}, not of {VERSION}")
     shapes: dict[tuple[str, Decimal, str], Shape] = {}
     passed: set[tuple[str, Decimal]] = set()
-    scores: set[tuple[str, str]] = set()
+    ones: set[tuple[str, Decimal, str]] = set()
     errors: dict[tuple[str, Decimal, str], tuple[float, int]] = {}
     for row in body["lines"]:
         unit, line = str(row["unit"]), line_of(row["line"])
@@ -200,12 +210,13 @@ def parse(body: Mapping[str, Any]) -> Gate:
             shapes[(unit, line, str(selection))] = Shape(float(m["a"]), float(m["b"]))
             errors[(unit, line, str(selection))] = error_of(m)
         if unit in OPEN_UNITS:
-            scores |= {(unit, str(selection)) for selection, m in row["selections"].items() if passes(m)}
+            ones |= {(unit, line, str(selection)) for selection, m in row["selections"].items() if passes(m)}
         elif row["passes"]:
             passed.add((unit, line))
     two, more = body.get("home_by") or (0.0, 0.0)
     return Gate(shapes, frozenset(passed), (float(two), float(more)), float(body.get("first_half") or FIRST_HALF),
-                frozenset((str(x["count"]), int(x["competition"])) for x in body.get("quiet") or ()), frozenset(scores), errors)
+                {str(count): float(t) for count, t in (body.get("together") or {}).items()},
+                frozenset((str(x["count"]), int(x["competition"])) for x in body.get("quiet") or ()), frozenset(ones), errors)
 
 
 @lru_cache(maxsize=1)
