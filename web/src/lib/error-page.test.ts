@@ -7,15 +7,15 @@ describe("the server's error page", () => {
   test("in Spanish by default, with lang=es", () => {
     const html = renderErrorPage();
     expect(html).toContain('<html lang="es">');
-    expect(html).toContain("Esta página no se ha podido cargar");
+    expect(html).toContain("No pudimos cargar esta página");
     expect(html).toContain("Reintentar");
-    expect(html).not.toContain("didn't load");
+    expect(html).not.toContain("could not load");
   });
 
   test("in English when the reader reads English", () => {
     const html = renderErrorPage("en");
     expect(html).toContain('<html lang="en">');
-    expect(html).toContain("This page didn't load");
+    expect(html).toContain("We could not load this page");
     expect(html).not.toContain("Reintentar");
   });
 

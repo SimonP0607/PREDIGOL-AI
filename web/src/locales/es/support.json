@@ -14,7 +14,7 @@
       "membership": "Membresía y pagos",
       "picks": "Picks y parlays",
       "settlement": "Mis picks y resultados",
-      "notices": "Notificaciones e instalación",
+      "notices": "Avisos e instalación",
       "privacy": "Privacidad y datos",
       "responsible": "Juego responsable"
     },
@@ -26,7 +26,6 @@
       "privacy": "Privacidad y datos",
       "privacyBody": "Descarga tus datos o pide corregirlos o borrarlos.",
       "howItWorks": "Cómo funciona PrediGol",
-      "howItWorksBody": "Cada parte de la app en una tarjeta, con un ejemplo.",
       "howItWorksShort": "Cada parte, con un ejemplo",
       "glossaryCount_one": "{count} término explicado",
       "glossaryCount_other": "{count} términos explicados"
@@ -137,7 +136,7 @@
     },
     "two_steps": {
       "q": "¿Cómo activo la verificación en dos pasos?",
-      "a": "En tu perfil, en «Seguridad»: escaneas un código con una app como Google Authenticator o Microsoft Authenticator y guardas tus códigos de recuperación en un lugar seguro. Desde entonces, al entrar te pedimos también el código de la app."
+      "a": "En tu perfil, en «Cuenta y seguridad»: escaneas un código con una app como Google Authenticator o Microsoft Authenticator y guardas tus códigos de recuperación en un lugar seguro. Desde entonces, al entrar te pedimos también el código de la app."
     },
     "language_zone": {
       "q": "¿Cómo cambio el idioma o la zona horaria?",
@@ -181,7 +180,7 @@
     },
     "emails": {
       "q": "¿Qué correos envía PrediGol y cómo los apago?",
-      "a": "Los de tu cuenta, su seguridad, tus solicitudes de privacidad y los cambios importantes de los textos legales llegan siempre. Los de membresía y soporte puedes apagarlos en tu perfil, en «Notificaciones». Nunca enviamos publicidad sin tu permiso."
+      "a": "Los de tu cuenta, su seguridad, tus datos y los cambios importantes de los textos legales llegan siempre. Los demás los eliges en tu perfil, en «Avisos y correos». Nunca enviamos publicidad sin tu permiso."
     },
     "install": {
       "q": "¿Cómo instalo PrediGol en mi teléfono?",
@@ -209,7 +208,7 @@
     },
     "push": {
       "q": "¿Puedo recibir avisos en el teléfono?",
-      "a": "Sí: el resultado de lo que guardas, las alineaciones de tus equipos, un resumen al día, tu cuenta y los recordatorios que pidas con la campana de un partido. Actívalos en tu perfil, en «Notificaciones», o cuando PrediGol te lo ofrezca. Nunca llegan de 22:00 a 08:00 (salvo tus recordatorios), como máximo 3 al día, y los apagas en un toque."
+      "a": "Sí: cómo terminó lo que guardas, las alineaciones de tus equipos, un resumen al día, tu cuenta y los recordatorios que pongas en la campana de un partido. Actívalos en tu perfil, en «Avisos y correos», o cuando PrediGol te lo ofrezca. De noche no te avisamos, salvo tus recordatorios, y los apagas en un toque."
     },
     "push_iphone": {
       "q": "¿Por qué no me llegan los avisos en el iPhone?",
@@ -321,7 +320,8 @@
   "login": {
     "trouble": "¿No puedes entrar?",
     "whatsapp": "Escríbenos por WhatsApp",
-    "email": "Escríbenos a {email}"
+    "email": "Escríbenos a {email}",
+    "none": "¿No puedes entrar? Escríbele a quien te invitó."
   },
   "admin": {
     "title": "Soporte",
@@ -538,8 +538,8 @@
         "example": "Un pick guardado a 2,10 que acierta queda «Ganado» y suma 1,10 unidades; si el partido termina justo en la línea, queda «Devuelto» y la unidad vuelve entera."
       },
       "favorites": {
-        "title": "Favoritos",
-        "what": "Las ligas, los equipos y los jugadores que sigues. Los eliges al entrar o en Perfil, en «Tu fútbol», y también con «Seguir», en la página de cada uno.",
+        "title": "Equipos y ligas",
+        "what": "Los equipos, las ligas y los jugadores que sigues. Los eliges al entrar, en tu perfil o con «Seguir», en la página de cada uno.",
         "read": "Inicio muestra primero sus partidos y dice por qué cada uno está ahí. Mientras no elijas, ves las ligas sugeridas para Colombia.",
         "example": "Si sigues a un equipo, sus partidos salen primero en Inicio. Seguir a un equipo nunca cambia un pick, una probabilidad ni una cuota."
       },
@@ -618,7 +618,7 @@
       "picks": "Picks y cómo leerlos",
       "parlays": "Parlays y liquidación",
       "odds": "Cuotas y probabilidades",
-      "notices": "Notificaciones",
+      "notices": "Avisos",
       "privacy": "Privacidad",
       "person": "Hablar con una persona"
     },

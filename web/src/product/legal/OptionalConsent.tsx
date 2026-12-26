@@ -5,7 +5,7 @@
  */
 import type { ConsentPurpose } from "@/lib/api/v1/types_customer";
 import { t } from "@/lib/i18n";
-import { legalPath } from "./links";
+import { ConsentBox } from "./ConsentBox";
 
 export function OptionalConsent({
   purpose,
@@ -17,34 +17,15 @@ export function OptionalConsent({
   onToggle: (on: boolean) => void;
 }) {
   return (
-    <div
-      className="rounded-md border border-dashed border-border p-3"
-      data-testid="consent-optional"
-    >
-      <p className="text-caption font-semibold uppercase tracking-wide text-subtle-foreground">
-        {t("legal.gate.optional")}
-      </p>
-      {/* The whole row is the box's label: 44 px tall at least to a finger. */}
-      <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-relaxed">
-        <input
-          type="checkbox"
-          name={purpose.kind}
-          data-testid={`consent-${purpose.kind}`}
-          checked={ticked}
-          onChange={(e) => onToggle(e.currentTarget.checked)}
-          className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
-        />
-        <span>{purpose.statement}</span>
-      </label>
-      <p className="ml-8 text-xs text-muted-foreground">{t("legal.gate.optionalHelp")}</p>
-      <a
-        href={legalPath(purpose.document)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="tap-y relative ml-8 inline-block text-xs text-primary underline-offset-2 hover:underline"
-      >
-        {t("legal.gate.read", { document: t(`legal.doc.${purpose.document}`) })}
-      </a>
+    <div className="border-t border-border pt-3" data-testid="consent-optional">
+      <p className="text-xs font-semibold text-muted-foreground">{t("legal.gate.optional")}</p>
+      <ConsentBox
+        purpose={purpose}
+        ticked={ticked}
+        onToggle={onToggle}
+        testId={`consent-${purpose.kind}`}
+        note={t("legal.gate.optionalHelp")}
+      />
     </div>
   );
 }

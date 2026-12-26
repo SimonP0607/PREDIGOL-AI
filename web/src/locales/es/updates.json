@@ -1,5 +1,9 @@
 {
   "items": {
+    "profileShort": {
+      "title": "Tu perfil, más corto",
+      "body": "Arriba, tu cuenta y hasta cuándo va tu membresía. Debajo, tus equipos y ligas, los avisos, el idioma y la hora, y tus datos: cada cosa en su pantalla y con menos que leer."
+    },
     "oddsClear": {
       "title": "Cuotas, más fáciles de comparar",
       "body": "Todos los partidos en una sola lista, con las ligas grandes y las tuyas arriba. Elige qué ver: quién gana, los goles o cualquier otro mercado. Toca un partido para comparar lo que paga cada casa, y una cuota para llevarla a tu parlay."
@@ -138,7 +142,7 @@
     },
     "followMore": {
       "title": "Sigue también jugadores y mercados",
-      "body": "En Perfil → Tu fútbol, además de ligas y equipos, puedes seguir hasta 20 jugadores y 5 mercados; también con «Seguir» en la ficha de un jugador o en la pestaña Mercados de un partido. Solo ordenan lo que ves: no cambian ningún pick, probabilidad ni cuota."
+      "body": "En tu perfil, en «Equipos y ligas», además de ligas y equipos puedes seguir hasta 20 jugadores y 5 mercados; también con «Seguir» en la ficha de un jugador o en la pestaña Mercados de un partido. Solo ordenan lo que ves: no cambian ningún pick, probabilidad ni cuota."
     },
     "keyPoints": {
       "title": "Puntos clave y «Por qué hay valor»",

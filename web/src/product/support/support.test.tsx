@@ -15,6 +15,7 @@ import { CATALOGS } from "@/lib/i18n/catalogs";
 import { ErrorState } from "@/product/shared/States";
 import { FAQ_GROUPS, FAQ_IDS, FAQ_LINKS, faqAnchor, faqMatches } from "@/product/help/faq";
 import { buildContext, deviceClass, routeOf } from "./context";
+import { LoginContact } from "./LoginContact";
 import { CATEGORIES, MAX_OPEN, MAX_TEXT, ReportContext } from "./report";
 
 afterAll(() => setLocale("es"));
@@ -207,6 +208,30 @@ describe("the sheet's categories", () => {
       const errors = (CATALOGS[locale]["errors"] as { code: Record<string, string> }).code;
       for (const code of codes) expect(errors[code]).toBeTruthy();
     }
+  });
+});
+
+describe("whoever cannot sign in (UX-515)", () => {
+  const under = (contact: { whatsapp: string | null; email: string | null } | null) => {
+    const qc = new QueryClient();
+    if (contact) qc.setQueryData(["support", "contact"], contact);
+    return renderToStaticMarkup(
+      <QueryClientProvider client={qc}>
+        <LoginContact />
+      </QueryClientProvider>,
+    );
+  };
+
+  test("the number and the address, when there are; whom to ask, when there are none; nothing while it is read", () => {
+    setLocale("es");
+    const both = under({ whatsapp: "573000000000", email: "ayuda@predigol.local" });
+    expect(both).toContain('data-testid="login-whatsapp"');
+    expect(both).toContain('href="mailto:ayuda@predigol.local"');
+    expect(both).not.toContain("login-contact-none");
+    const none = under({ whatsapp: null, email: null });
+    expect(none).toContain("¿No puedes entrar? Escríbele a quien te invitó.");
+    expect(none).not.toContain("href=");
+    expect(under(null)).toBe("");
   });
 });
 

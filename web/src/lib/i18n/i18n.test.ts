@@ -154,7 +154,7 @@ describe("translate", () => {
 
   test("a leaf whose own name has dots (an audit action) is found", () => {
     expect(translate("profile.securityPanel.action.login.succeeded", undefined, "es")).toBe(
-      "Inicio de sesión",
+      "Entrada a tu cuenta",
     );
     expect(translate("profile.securityPanel.action.mfa.enrolled", undefined, "en")).toBe(
       "Two-step verification turned on",

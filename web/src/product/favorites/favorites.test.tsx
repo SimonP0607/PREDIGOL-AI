@@ -532,13 +532,40 @@ describe("the picker shows players and markets", () => {
     expect(html.match(/data-testid="fav-market"/g)?.length).toBe(7);
     expect(html).toContain("Córners");
     expect(html).toContain("Tarjetas");
-    expect(html).toContain("Mercados que lees");
-    expect(html).toContain("no cambian ningún pick, probabilidad ni cuota");
+    expect(html).toContain("Mercados que más miras");
+    expect(html).toContain("No cambian ningún pick ni cuota");
     // two markets chosen, the limit: the other five cannot be added
     expect(html.match(/data-testid="fav-market"/g)?.length).toBe(7);
     expect((html.match(/aria-pressed="false" disabled=""/g) ?? []).length).toBeGreaterThanOrEqual(
       5,
     );
+  });
+
+  test("the countries: at first Colombia's leagues and those of what is followed, the rest on request (UX-515)", () => {
+    const qc = new QueryClient();
+    const of = (id: number, name: string, country: string) => ({ ...league(id, name), country });
+    const leagues = [
+      of(1, "Liga BetPlay", "Colombia"),
+      of(2, "La Liga", "Spain"),
+      of(3, "Serie A", "Italy"),
+      of(4, "Ligue 1", "France"),
+      of(5, "Serie A", "Brazil"),
+      of(6, "Eredivisie", "Netherlands"),
+    ];
+    qc.setQueryData(["me", "favorite-options", ""], { leagues, teams: [], players: [] });
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={qc}>
+        <FavoritesPicker
+          choice={{ ...EMPTY, leagues: [leagues[1]!] }}
+          limits={{ leagues: 10, teams: 20, players: 2, markets: 2, catalog: 10 }}
+          onChange={() => undefined}
+        />
+      </QueryClientProvider>,
+    );
+    const shown = [...html.matchAll(/data-country="([^"]*)"/g)].map((m) => m[1]);
+    expect(shown).toEqual(["Colombia", "Spain"]);
+    expect(html).toContain('data-testid="fav-countries-more"');
+    expect(html).toContain("Ver las ligas de otros 4 países");
   });
 
   test("a followed catalogue market is a chip that removes, named in the reader's words", () => {
@@ -557,7 +584,7 @@ describe("the picker shows players and markets", () => {
 
   test("with no league or team the reader is still told the suggested ones will show", () => {
     const html = render({ ...EMPTY, players: [player(50, "James Rodríguez")] });
-    expect(html).toContain("Aún no eliges ninguna liga ni equipo");
+    expect(html).toContain("Todavía no eliges nada");
     expect(html).toContain('data-kind="player"');
   });
 

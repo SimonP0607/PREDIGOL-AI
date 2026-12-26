@@ -587,17 +587,9 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
     await test.step("10 · Perfil: idioma y zona, la copia de los datos (solo los suyos), seguridad y membresía", async () => {
       await more(page, "more-profile");
       await expect(page).toHaveURL(/\/profile/);
-      // the account centre (plan UX, B1): on a phone, eight blocks folded, each with its line
-      for (const key of [
-        "account",
-        "football",
-        "region",
-        "notifications",
-        "privacy",
-        "security",
-        "membership",
-        "help",
-      ]) {
+      // the profile's index (UX-515): who the account is and its membership, then a row each, with its line
+      await expect(page.getByTestId("profile-identity")).not.toHaveText("");
+      for (const key of ["football", "notifications", "region", "privacy", "help"]) {
         await expect(page.getByTestId(`profile-block-${key}`)).toHaveAttribute(
           "data-open",
           "false",
@@ -615,8 +607,11 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
       };
       await section("region");
       await expect(page.getByTestId("profile-lang-es")).toHaveAttribute("aria-checked", "true");
-      await expect(page.getByTestId("current-timezone")).toContainText("America/Bogota");
-      await section("security");
+      await expect(page.getByTestId("current-timezone")).toHaveAttribute(
+        "data-zone",
+        "America/Bogota",
+      );
+      await section("account");
       await expect(page.getByTestId("sessions-panel")).toBeVisible();
       await section("membership");
       const membership = page.getByTestId("membership-card");

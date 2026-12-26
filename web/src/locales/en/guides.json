@@ -175,34 +175,23 @@
   "profile": {
     "account": {
       "title": "Your account",
-      "body": "Here are your alias (how PrediGol greets you), your e-mail —which is not changed here— and your account's status.",
-      "tap": "Tap a block to open it."
+      "body": "Your nickname, your password and who has signed in to your account.",
+      "membership": "Below it, your membership: until when it runs and how to renew it."
     },
     "football": {
-      "title": "Your football, language and zone",
-      "body": "The leagues, teams, players and markets you follow set what you see; they never change a pick, a probability or odds.",
-      "region": "In Language and zone you choose Spanish or English and your time zone: every time is shown in your zone."
+      "title": "Teams and leagues",
+      "body": "The ones you follow come first across the site. They never change a pick or a forecast."
     },
     "notifications": {
-      "title": "Notifications",
-      "body": "Account, security, privacy and legal-change e-mails always arrive. Membership reminders, support replies and service notices are up to you.",
-      "digest": "You can also ask for the weekly summary by e-mail.",
-      "device": "And turn on notices on this device."
-    },
-    "privacy": {
-      "title": "Privacy",
-      "body": "What you accepted and when, usage statistics (off unless you turn them on), a copy of your data and how to make enquiries, claims or delete your account."
-    },
-    "security": {
-      "title": "Security",
-      "body": "Change your password, turn on two-step verification, close sessions you do not recognise and check your recent activity."
+      "title": "Notices and e-mails",
+      "body": "What we tell you about on your device and which e-mails you get.",
+      "digest": "You can also ask for a weekly summary by e-mail."
     },
     "last": {
-      "title": "Membership and Help",
-      "titleHelp": "Help",
-      "membership": "Your membership: its status, the days left and how to renew.",
-      "help": "In Help: the frequent questions, “Report a problem”, your messages and the guides.",
-      "whatsapp": "There is also a WhatsApp number to write to us."
+      "title": "Your data and help",
+      "body": "In “Privacy and data” you see what you accepted, download what we keep about you or ask us to delete it.",
+      "wellbeing": "If you would rather not see betting, there is “Football only, or a break”.",
+      "help": "And in “Help”, the common questions and how to write to us."
     }
   }
 }

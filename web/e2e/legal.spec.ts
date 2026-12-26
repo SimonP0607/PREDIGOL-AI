@@ -236,6 +236,8 @@ test("the consent gate: four separate boxes before the product, a withdrawal bri
     await expect(page.getByTestId("analytics-since")).toContainText(
       t.legal.privacy.analytics.left.split("{date}")[0]?.trim() ?? "",
     );
+    // the texts already accepted are one line; each one, on request (UX-515)
+    await page.getByTestId("privacy-consents-open").click();
     const consentRow = page.getByTestId("privacy-consent-privacy");
     await expect(consentRow).toContainText(
       t.legal.privacy.accepted.split("{date}")[0]?.trim() ?? "",
@@ -272,7 +274,7 @@ test("the consent gate: four separate boxes before the product, a withdrawal bri
 
     // 4. a deletion request: the password again, and its legal deadline in sight
     const requests = page.getByTestId("privacy-requests");
-    await requests.getByTestId("privacy-kind").selectOption("privacy_deletion");
+    await requests.getByTestId("privacy-kind-privacy_deletion").click();
     await requests.getByTestId("privacy-message").fill("Quiero que borren mis datos.");
     await requests.getByTestId("privacy-password").fill(PASSWORD);
     await requests.getByTestId("privacy-send").click();

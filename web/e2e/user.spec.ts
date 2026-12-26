@@ -1499,10 +1499,13 @@ test("Profile shows the account's language and time zone", async ({ page }) => {
   // decision 7: each section on its own screen
   await open(page, w, "/profile/region");
   const tz = lang() === "es" ? "America/Bogota" : "Europe/Madrid";
-  await expect(page.getByTestId("current-timezone")).toContainText(tz);
+  await expect(page.getByTestId("current-timezone")).toHaveAttribute("data-zone", tz);
   await expect(page.getByTestId(`profile-lang-${lang()}`)).toHaveAttribute("aria-checked", "true");
-  // The time zones are a listbox that owns its options: every item is a wrapper, every option a button inside it (the
-  // three findings of axe on this page in the line base of A0).
+  // The time zones show when the reader asks to change theirs (UX-515), and are a listbox that owns its options: every item is a
+  // wrapper, every option a button inside it (the three findings of axe on this page in the line base of A0).
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await page.getByTestId("timezone-change").click();
+  await page.getByTestId("timezone-search").fill("madrid");
   const zones = page.getByRole("listbox");
   await expect(zones.getByRole("option").first()).toBeVisible();
   await expect(zones.locator("> li:not([role='presentation'])")).toHaveCount(0);

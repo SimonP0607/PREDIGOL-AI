@@ -4,6 +4,7 @@
  * the queue and the link a message leads to are checked in the browser (e2e/messaging.spec.ts).
  */
 import { describe, expect, test } from "bun:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
 import { CATALOGS } from "@/lib/i18n/catalogs";
@@ -38,19 +39,24 @@ function prefs(over: Partial<NotificationPreferences> = {}): NotificationPrefere
 
 function view(p: NotificationPreferences): string {
   return renderToStaticMarkup(
-    <NotificationsView prefs={p} busy={null} failure={null} onToggle={() => undefined} />,
+    // the weekly summary is one of them, once the API offers it: it reads the consents
+    <QueryClientProvider client={new QueryClient()}>
+      <NotificationsView prefs={p} busy={null} failure={null} onToggle={() => undefined} />
+    </QueryClientProvider>,
   );
 }
 
 describe("the profile's notifications", () => {
-  test("the optional categories are switches; the others say they always arrive", () => {
+  test("the optional categories are switches; the others, one sentence that says they always arrive", () => {
     setLocale("es");
     const html = view(prefs());
     expect(html.match(/role="switch"/g)?.length).toBe(3);
     expect(html).toContain('aria-checked="false"'); // membership, off
     expect(html).toContain('aria-checked="true"'); // support and service, on
-    expect(html).toContain("Avisos del servicio");
-    expect(html.match(/>Siempre</g)?.length).toBe(4);
+    expect(html).toContain("Novedades y mantenimientos");
+    expect(html).toContain('data-testid="notify-always"');
+    expect(html).toContain("Siempre te llegan los de tu cuenta y su seguridad");
+    for (const c of LOCKED) expect(html, c).not.toContain(`data-testid="notify-${c}"`);
     expect(html).not.toContain("notify-email-status");
   });
 
@@ -58,7 +64,7 @@ describe("the profile's notifications", () => {
     setLocale("es");
     expect(
       view(prefs({ email_status: "bounced", email_status_at: "2026-10-27T15:00:00Z" })),
-    ).toContain("Tu correo rebota");
+    ).toContain("No te llegan nuestros correos");
     setLocale("en");
     expect(view(prefs({ email_status: "complained" }))).toContain(
       "You marked one of our e-mails as spam",
@@ -66,11 +72,11 @@ describe("the profile's notifications", () => {
     setLocale("es");
   });
 
-  test("every category and state has its words in both languages", () => {
+  test("every category the reader chooses and every state has its words in both languages", () => {
     for (const lang of ["es", "en"] as const) {
       const profile = CATALOGS[lang]["profile"] as Record<string, Record<string, unknown>>;
       const n = profile["notifications"] as Record<string, Record<string, string>>;
-      for (const c of CATEGORIES) {
+      for (const c of CATEGORIES.filter((x) => !LOCKED.has(x))) {
         expect(n["category"]?.[c]).toBeTruthy();
         expect(n["categoryHelp"]?.[c]).toBeTruthy();
       }

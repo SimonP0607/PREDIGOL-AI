@@ -35,3 +35,8 @@ export function isLegalPath(pathname: string): boolean {
 export function dayOf(iso: string): string {
   return formatDateYear(`${iso.slice(0, 10)}T12:00:00Z`, "UTC");
 }
+
+/** A text's version as a reader reads it: its day, which is what its name is («5 nov 2026», not «2026-11-05»; UX-515). */
+export function versionDay(version: string): string {
+  return /^\d{4}-\d{2}-\d{2}/.test(version) ? dayOf(version) : version;
+}

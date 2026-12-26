@@ -1,15 +1,7 @@
 /** My account's security: the second factor, open sessions and recent sign-in activity. */
 import { useState, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  History,
-  Loader2,
-  LogOut,
-  MonitorSmartphone,
-  RefreshCw,
-  ShieldCheck,
-  ShieldOff,
-} from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loader2, LogOut, RefreshCw, ShieldCheck, ShieldOff } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { v1 } from "@/lib/api/v1/client";
@@ -105,6 +97,31 @@ function GuardedForm({
   );
 }
 
+/** Whether the second step is on, beside the part's name. */
+export function TwoFactorState({ user }: { user: Me }) {
+  const on = user.mfa_enabled;
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-semibold",
+        on
+          ? "border-positive/40 bg-positive-soft text-positive"
+          : "border-border-strong text-muted-foreground",
+      )}
+      data-testid="mfa-state"
+    >
+      {on ? (
+        <ShieldCheck aria-hidden className="h-3.5 w-3.5" />
+      ) : (
+        <ShieldOff aria-hidden className="h-3.5 w-3.5" />
+      )}
+      {on
+        ? t(user.mfa_required ? "profile.securityPanel.mfaRequired" : "profile.securityPanel.mfaOn")
+        : t("profile.securityPanel.mfaOff")}
+    </span>
+  );
+}
+
 export function TwoFactorPanel({ user }: { user: Me }) {
   const auth = useAuth();
   const [mode, setMode] = useState<"idle" | "enroll" | "codes" | "disable">("idle");
@@ -127,40 +144,24 @@ export function TwoFactorPanel({ user }: { user: Me }) {
   }
   return (
     <div className="space-y-3" data-testid="two-factor-panel">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        {user.mfa_enabled ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-positive/40 bg-positive-soft px-2 py-0.5 text-xs font-semibold text-positive">
-            <ShieldCheck aria-hidden className="h-3.5 w-3.5" />
-            {t("profile.securityPanel.mfaOn")}
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border-strong px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-            <ShieldOff aria-hidden className="h-3.5 w-3.5" />
-            {t("profile.securityPanel.mfaOff")}
-          </span>
-        )}
-        {user.mfa_required ? (
-          <span className="text-caption text-gold">{t("profile.securityPanel.mfaRequired")}</span>
-        ) : null}
-        {user.mfa_enabled ? (
-          <span
-            className={cn(
-              "text-caption",
-              user.recovery_codes_left <= 2 ? "text-warning" : "text-muted-foreground",
-            )}
-          >
-            {t("profile.securityPanel.codesLeft", { count: user.recovery_codes_left })}
-          </span>
-        ) : null}
-      </div>
-      <p className="text-xs text-muted-foreground">{t("profile.securityPanel.mfaHelp")}</p>
+      <p className="text-sm text-muted-foreground">{t("profile.securityPanel.mfaHelp")}</p>
+      {user.mfa_enabled ? (
+        <p
+          className={cn(
+            "text-xs",
+            user.recovery_codes_left <= 2 ? "text-warning" : "text-muted-foreground",
+          )}
+        >
+          {t("profile.securityPanel.codesLeft", { count: user.recovery_codes_left })}
+        </p>
+      ) : null}
 
       {!user.mfa_enabled && mode === "idle" ? (
         <button
           type="button"
           onClick={() => setMode("enroll")}
           data-testid="mfa-enable"
-          className={buttonVariants({ variant: "primary", size: "sm" })}
+          className={buttonVariants({ variant: "secondary", size: "sm" })}
         >
           <ShieldCheck aria-hidden className="h-4 w-4" />
           {t("profile.securityPanel.enable")}
@@ -271,7 +272,7 @@ export function TwoFactorPanel({ user }: { user: Me }) {
  * all the others - asks who is asking first: the password or a code of the second factor (plan UX, A7; ASVS 7.5.2),
  * in a dialog that also says what went wrong.
  */
-export function SessionsPanel() {
+export function SessionsPanel({ idle }: { idle?: string | undefined }) {
   const auth = useAuth();
   const qc = useQueryClient();
   const sessions = useQuery({ queryKey: ["auth", "sessions"], queryFn: v1.mySessions });
@@ -280,41 +281,41 @@ export function SessionsPanel() {
   const [asking, setAsking] = useState<string | null>(null);
   const list = sessions.data ?? [];
   return (
-    <div className="space-y-3" data-testid="sessions-panel">
+    <div data-testid="sessions-panel">
       {sessions.isPending ? (
-        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+        <Loader2 className="my-3 h-4 w-4 animate-spin text-muted-foreground" />
       ) : sessions.isError ? (
-        <div className="rounded-md border border-border" data-testid="sessions-error">
+        <div data-testid="sessions-error">
           <ErrorState error={sessions.error} onRetry={() => void sessions.refetch()} />
         </div>
       ) : (
-        <ul className="divide-y divide-border/70 rounded-md border border-border">
+        <ul className="divide-y divide-border">
           {list.map((s) => (
-            <li key={s.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 font-medium">
-                  <MonitorSmartphone
-                    aria-hidden
-                    className="h-4 w-4 shrink-0 text-muted-foreground"
-                  />
-                  <span className="min-w-0 break-words">{deviceLabel(s.user_agent)}</span>
+            <li key={s.id} className="flex min-h-14 items-center justify-between gap-3 py-2.5">
+              <span className="min-w-0">
+                <span className="block break-words text-sm font-medium">
+                  {deviceLabel(s.user_agent)}
+                </span>
+                <span className="numeric block text-xs text-muted-foreground">
                   {s.current ? (
-                    <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-micro font-bold text-primary">
+                    <span className="font-semibold text-primary">
                       {t("profile.securityPanel.thisDevice")}
                     </span>
-                  ) : null}
-                </div>
-                <div className="numeric text-caption text-muted-foreground">
-                  {s.ip ?? "—"} · {t("profile.securityPanel.lastSeen")}{" "}
-                  {formatRelative(s.last_seen_at)}
-                </div>
-              </div>
+                  ) : (
+                    t("profile.securityPanel.lastSeen", { when: formatRelative(s.last_seen_at) })
+                  )}
+                  {s.ip ? ` · ${s.ip}` : ""}
+                </span>
+              </span>
               {!s.current ? (
                 <button
                   type="button"
                   onClick={() => setAsking(s.id)}
                   data-testid={`session-end-${s.id}`}
-                  className={buttonVariants({ variant: "secondary", size: "xs" })}
+                  aria-label={t("profile.securityPanel.endOne", {
+                    device: deviceLabel(s.user_agent),
+                  })}
+                  className={buttonVariants({ variant: "secondary", size: "sm" })}
                 >
                   {t("profile.securityPanel.end")}
                 </button>
@@ -323,17 +324,24 @@ export function SessionsPanel() {
           ))}
         </ul>
       )}
-      {list.length > 1 ? (
-        <button
-          type="button"
-          onClick={() => setAsking("others")}
-          data-testid="sessions-end-others"
-          className={buttonVariants({ variant: "danger", size: "sm" })}
-        >
-          <LogOut aria-hidden className="h-4 w-4" />
-          {t("profile.securityPanel.endOthers")}
-        </button>
-      ) : null}
+      <div className="space-y-3 border-t border-border py-3 empty:hidden">
+        {idle ? (
+          <p className="text-xs text-muted-foreground" data-testid="profile-session">
+            {t("profile.sessionIdle", { idle })}
+          </p>
+        ) : null}
+        {list.length > 1 ? (
+          <button
+            type="button"
+            onClick={() => setAsking("others")}
+            data-testid="sessions-end-others"
+            className={buttonVariants({ variant: "danger", size: "sm", wrap: true })}
+          >
+            <LogOut aria-hidden className="h-4 w-4" />
+            {t("profile.securityPanel.endOthers")}
+          </button>
+        ) : null}
+      </div>
       <IdentityDialog
         open={asking !== null}
         onOpenChange={(open) => {
@@ -350,49 +358,66 @@ export function SessionsPanel() {
   );
 }
 
+/** What went wrong in it is said in red: a password that was not the one, an account that was locked. */
+const bad = (action: string) =>
+  action.endsWith("failed") || action.endsWith("locked") || action === "login.refused";
+
+/** How many of the last entries are read at a glance; the rest, on request. */
+const FEW = 5;
+
 /** The account's recent sign-in activity; a failure to read it says so (it showed as "no activity"). */
 export function AccessPanel() {
   const access = useQuery({ queryKey: ["auth", "access"], queryFn: () => v1.myAccess(20) });
+  const [all, setAll] = useState(false);
   const rows = access.data ?? [];
+  const shown = all ? rows : rows.slice(0, FEW);
   return (
     <div data-testid="access-panel">
       {access.isPending ? (
-        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+        <Loader2 className="my-3 h-4 w-4 animate-spin text-muted-foreground" />
       ) : access.isError ? (
-        <div className="rounded-md border border-border" data-testid="access-error">
+        <div data-testid="access-error">
           <ErrorState error={access.error} onRetry={() => void access.refetch()} />
         </div>
       ) : rows.length === 0 ? (
-        <p className="text-xs text-muted-foreground">{t("profile.securityPanel.noActivity")}</p>
+        <p className="py-3 text-sm text-muted-foreground">
+          {t("profile.securityPanel.noActivity")}
+        </p>
       ) : (
-        <ul className="space-y-1.5 text-xs">
-          {rows.map((r, i) => {
-            const bad =
-              r.action.endsWith("failed") ||
-              r.action.endsWith("locked") ||
-              r.action === "login.refused";
-            return (
-              <li key={`${r.at}-${i}`} className="flex items-start gap-2">
-                <History
-                  aria-hidden
-                  className={cn(
-                    "mt-0.5 h-3.5 w-3.5 shrink-0",
-                    bad ? "text-negative" : "text-muted-foreground",
-                  )}
-                />
-                <span className="min-w-0">
-                  <span className={cn("font-medium", bad && "text-negative")}>
-                    {translateOr(`profile.securityPanel.action.${r.action}`, r.action)}
-                  </span>{" "}
-                  <span className="numeric text-muted-foreground">
-                    {formatDateTime(r.at)} · {r.ip ?? "—"}
-                    {r.user_agent ? ` · ${deviceLabel(r.user_agent)}` : ""}
-                  </span>
+        <>
+          <ul className="divide-y divide-border">
+            {shown.map((r, i) => (
+              <li key={`${r.at}-${i}`} className="py-2.5">
+                <span className={cn("block text-sm font-medium", bad(r.action) && "text-negative")}>
+                  {translateOr(`profile.securityPanel.action.${r.action}`, r.action)}
+                </span>
+                <span className="numeric block text-xs text-muted-foreground">
+                  {[formatDateTime(r.at), r.user_agent ? deviceLabel(r.user_agent) : null, r.ip]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border py-3">
+            <p className="min-w-0 flex-1 basis-52 text-xs text-muted-foreground">
+              {t("profile.securityPanel.notYou")}
+            </p>
+            {rows.length > FEW ? (
+              <button
+                type="button"
+                aria-expanded={all}
+                onClick={() => setAll((v) => !v)}
+                data-testid="access-more"
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
+                {all
+                  ? t("profile.securityPanel.fewer")
+                  : t("profile.securityPanel.more", { count: rows.length })}
+              </button>
+            ) : null}
+          </div>
+        </>
       )}
     </div>
   );

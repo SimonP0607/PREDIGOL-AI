@@ -61,7 +61,7 @@ describe("a page that fails", () => {
     expect(html).toContain("<nav>Partidos</nav>");
     expect(html).toContain('data-where="page"');
     expect(html).toContain('role="alert"');
-    expect(html).toContain("Esta página no se ha podido mostrar");
+    expect(html).toContain("No pudimos mostrar esta página");
     expect(html).toContain("Reintentar");
     expect(html).toContain('href="/home"');
     expect(html).not.toContain("the page");
@@ -69,7 +69,7 @@ describe("a page that fails", () => {
 
   test("speaks English too", async () => {
     setLocale("en");
-    expect(await broken()).toContain("This page could not be shown");
+    expect(await broken()).toContain("We could not show this page");
   });
 
   test("the app gives it to every page, and the whole window only to the frame", async () => {

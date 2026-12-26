@@ -180,7 +180,7 @@ export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
   ),
   profile: {
     key: "profile",
-    version: 1,
+    version: 2,
     reshowFrom: 1,
     mandatory: true,
     screen: "profile",
@@ -188,11 +188,9 @@ export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
     welcome: false,
     steps: [
       { id: "account", anchors: ["profile-account"] },
-      { id: "football", anchors: ["profile-football", "profile-region"] },
+      { id: "football", anchors: ["profile-football"] },
       { id: "notifications", anchors: ["profile-notifications"] },
-      { id: "privacy", anchors: ["profile-privacy"] },
-      { id: "security", anchors: ["profile-security"] },
-      { id: "last", anchors: ["profile-membership", "profile-help"] },
+      { id: "last", anchors: ["profile-privacy", "profile-help"] },
     ],
   },
 };

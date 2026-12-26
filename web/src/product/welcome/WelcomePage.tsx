@@ -43,7 +43,7 @@ import { useGuides } from "@/product/guides/context";
 import { afterWelcome, welcomeExit } from "./next";
 
 const PRIMARY = buttonVariants({ variant: "primary", size: "lg" });
-const SECONDARY = buttonVariants({ variant: "secondary", size: "lg" });
+const SECONDARY = buttonVariants({ variant: "secondary", size: "lg", wrap: true });
 
 function Football({
   last,
@@ -351,11 +351,18 @@ export function WelcomePage() {
             </div>
           ) : null}
           {name || steps.length > 1 ? (
-            <p className="truncate text-overline text-gold" data-testid="welcome-overline">
-              {name ? t("onboarding.welcome.greeting", { name }) : null}
-              {name && steps.length > 1 ? " · " : null}
+            // the step at the other end, under the bar it counts: after a long name it was cut (UX-515)
+            <p
+              className="flex flex-wrap justify-between gap-x-4 text-overline text-gold"
+              data-testid="welcome-overline"
+            >
+              {name ? (
+                <span className="min-w-0 break-words">
+                  {t("onboarding.welcome.greeting", { name })}
+                </span>
+              ) : null}
               {steps.length > 1 ? (
-                <span data-testid="welcome-progress">
+                <span className="whitespace-nowrap" data-testid="welcome-progress">
                   {t("onboarding.welcome.step", { n: index + 1, total: steps.length })}
                 </span>
               ) : null}

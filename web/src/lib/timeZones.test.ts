@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { afterEach, describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
-import { findTimeZones } from "./timeZones";
+import { cityOf, findTimeZones } from "./timeZones";
 
 afterEach(() => setLocale("es"));
 
@@ -25,6 +25,27 @@ describe("the zone a reader looks for (UX-467, UX-473)", () => {
       expect([typed, findTimeZones(ZONES, typed)]).toEqual([typed, ["America/Bogota"]]);
     expect(findTimeZones(ZONES, "buenos aires")).toEqual(["America/Argentina/Buenos_Aires"]);
     expect(findTimeZones(ZONES, "")).toEqual(ZONES);
+  });
+
+  test("by its city as it is said in Spanish, and each one is named that way (UX-515)", () => {
+    const more = [...ZONES, "Europe/London", "America/Mexico_City"];
+    setLocale("es");
+    expect(findTimeZones(more, "nueva york")).toEqual(["America/New_York"]);
+    expect(findTimeZones(more, "londres")).toEqual(["Europe/London"]);
+    expect(more.map(cityOf)).toEqual([
+      "UTC",
+      "Buenos Aires",
+      "Bogotá",
+      "Los Ángeles",
+      "Nueva York",
+      "Colombo",
+      "Madrid",
+      "Londres",
+      "Ciudad de México",
+    ]);
+    setLocale("en");
+    expect(findTimeZones(more, "london")).toEqual(["Europe/London"]);
+    expect(cityOf("America/New_York")).toBe("New York");
   });
 
   test.if(tells)("by its country, in the reader's language, which is in no zone's name", () => {

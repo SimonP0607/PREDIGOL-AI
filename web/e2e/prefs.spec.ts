@@ -50,9 +50,10 @@ test("changing the time zone moves every kick-off, DST included", async ({ page 
   for (const zone of ["Europe/Madrid", "America/Bogota"]) {
     await page.goto("/profile/region");
     await settle(page);
+    await page.getByTestId("timezone-change").click();
     await page.getByTestId("timezone-search").fill(zone.split("/")[1] ?? zone);
     await page.getByTestId(`tz-${zone}`).click();
-    await expect(page.getByTestId("current-timezone")).toContainText(zone);
+    await expect(page.getByTestId("current-timezone")).toHaveAttribute("data-zone", zone);
     // Plan UX, A1 (F09): the zone in words, in the reader's language - never the raw id alone
     await expect(page.getByTestId("current-timezone-name")).toHaveText(
       zone === "Europe/Madrid"
@@ -91,7 +92,7 @@ test("the settings of presentation (decision 8): the clock, the price format and
   try {
     await page.goto("/profile/region");
     await settle(page);
-    const settings = page.getByTestId("display-settings");
+    const settings = page.getByTestId("region-panel");
     await expect(settings.getByTestId("display-odds-decimal")).toHaveAttribute(
       "aria-checked",
       "true",

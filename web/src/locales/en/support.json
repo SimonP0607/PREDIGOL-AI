@@ -14,7 +14,7 @@
       "membership": "Membership and payments",
       "picks": "Picks and parlays",
       "settlement": "My picks and results",
-      "notices": "Notifications and installing",
+      "notices": "Notices and installing",
       "privacy": "Privacy and data",
       "responsible": "Responsible gambling"
     },
@@ -26,7 +26,6 @@
       "privacy": "Privacy and data",
       "privacyBody": "Download your data or ask us to correct or delete it.",
       "howItWorks": "How PrediGol works",
-      "howItWorksBody": "Every part of the app on one card, with an example.",
       "howItWorksShort": "Each part, with an example",
       "glossaryCount_one": "{count} term explained",
       "glossaryCount_other": "{count} terms explained"
@@ -137,7 +136,7 @@
     },
     "two_steps": {
       "q": "How do I turn on two-step verification?",
-      "a": "In your profile, under “Security”: you scan a code with an app such as Google Authenticator or Microsoft Authenticator and keep your recovery codes somewhere safe. From then on, signing in also asks for the app's code."
+      "a": "In your profile, in “Account and security”: you scan a code with an app such as Google Authenticator or Microsoft Authenticator and keep your recovery codes somewhere safe. From then on, we also ask for the code from the app when you sign in."
     },
     "language_zone": {
       "q": "How do I change the language or the time zone?",
@@ -181,7 +180,7 @@
     },
     "emails": {
       "q": "Which e-mails does PrediGol send, and how do I turn them off?",
-      "a": "The ones about your account, its security, your privacy requests and important changes to the legal texts always arrive. Membership and support ones can be turned off in your profile, under “Notifications”. We never send advertising without your permission."
+      "a": "The ones about your account, its security, your data and important changes to the legal texts always arrive. You choose the rest in your profile, in “Notices and e-mails”. We never send advertising without your permission."
     },
     "install": {
       "q": "How do I install PrediGol on my phone?",
@@ -209,7 +208,7 @@
     },
     "push": {
       "q": "Can I get notices on my phone?",
-      "a": "Yes: the result of what you save, your teams' line-ups, one summary a day, your account and the reminders you set with a match's bell. Turn them on in your profile, under «Notifications», or when PrediGol offers it. They never arrive from 22:00 to 08:00 (except your reminders), at most 3 a day, and you turn them off in one tap."
+      "a": "Yes: how what you save ended, your teams' line-ups, one summary a day, your account and the reminders you set on a match's bell. Turn them on in your profile, in “Notices and e-mails”, or when PrediGol offers it. We do not notify you at night, except for your reminders, and you turn them off in one tap."
     },
     "push_iphone": {
       "q": "Why don't notices reach my iPhone?",
@@ -321,7 +320,8 @@
   "login": {
     "trouble": "Cannot sign in?",
     "whatsapp": "Write to us on WhatsApp",
-    "email": "Write to us at {email}"
+    "email": "Write to us at {email}",
+    "none": "Cannot get in? Write to whoever invited you."
   },
   "admin": {
     "title": "Support",
@@ -538,8 +538,8 @@
         "example": "A saved pick at 2.10 that wins becomes “Won” and adds 1.10 units; if the match ends exactly on the line, it is “Refunded” and the unit comes back whole."
       },
       "favorites": {
-        "title": "Favourites",
-        "what": "The leagues, the teams and the players you follow. You choose them when you join or in Profile, under “Your football”, and also with “Follow”, on each one’s page.",
+        "title": "Teams and leagues",
+        "what": "The teams, the leagues and the players you follow. You choose them when you join, in your profile or with “Follow”, on each one’s page.",
         "read": "Home shows their matches first and says why each one is there. Until you choose, you see the leagues suggested for Colombia.",
         "example": "If you follow a team, its matches come first on Home. Following a team never changes a pick, a probability or odds."
       },
@@ -618,7 +618,7 @@
       "picks": "Picks and how to read them",
       "parlays": "Parlays and settlement",
       "odds": "Odds and probabilities",
-      "notices": "Notifications",
+      "notices": "Notices",
       "privacy": "Privacy",
       "person": "Talk to a person"
     },
