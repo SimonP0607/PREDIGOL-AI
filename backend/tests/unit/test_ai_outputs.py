@@ -144,7 +144,7 @@ def test_no_two_surfaces_share_a_schema_and_the_versions_are_the_codes() -> None
     from fbi.narrator import prompt as narrator
     from fbi.news import writer as news_writer
     codes = {v for k, v in vars(prompts).items() if k.endswith("_VERSION") and isinstance(v, str)}
-    codes |= {patterns.VERSION, job.VERSION, narrator.PROMPT_VERSION, lab.PROBE_CACHE_VERSION, lab.PROBE_SCHEMA_VERSION,
+    codes |= {patterns.VERSION, job.VERSION, job.TRANSLATE_VERSION, narrator.PROMPT_VERSION, lab.PROBE_CACHE_VERSION, lab.PROBE_SCHEMA_VERSION,
               news_writer.PROMPT_VERSION, chronicle_writer.PROMPT_VERSION, chronicle_analysis.PROMPT_VERSION,
               chronicle_analysis.TRANSLATION_VERSION}
     for s in outputs.SURFACES:
@@ -162,7 +162,8 @@ def test_the_coverage_is_honest_about_what_has_no_support_but_its_shape() -> Non
         "pick-postmortem-v4:lessons[]", "pick-postmortem-v4:summary", "pmr-v1:narrative", "postmortem-v3:lessons[]",
         "postmortem-v3:summary", "review-v2:reason"])
     assert [s.name for s in outputs.SURFACES if s.reader] == [
-        "extract-v1", "news-items-v1", "brief-v8", "review-v2", "postmortem-v3", "pick-postmortem-v4", "learning-v2", "narrative", "pick-why-v1"]
+        "extract-v1", "news-items-v1", "brief-v8", "review-v2", "postmortem-v3", "pick-postmortem-v4", "learning-v2", "narrative",
+        "narrative-news-en", "pick-why-v1"]
 
 
 # ── 2. contract, per surface ─────────────────────────────────────────────────────────────────────────────────────

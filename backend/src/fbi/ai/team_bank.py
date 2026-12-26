@@ -125,6 +125,8 @@ class Said:
     sources: tuple[str, ...]
     by_provider: bool
     evidence: tuple[int, ...]
+    web: tuple[tuple[int, str], ...] = ()
+    """(fact, outlet) of each word of the web, in the order they were read: ``sources`` says who, not which fact each one told."""
 
 
 @dataclass(slots=True)
@@ -165,6 +167,8 @@ class Entry:
     checked_at: datetime | None
     regular: Regular
     evidence: tuple[int, ...]
+    web: tuple[tuple[int, str], ...] = ()
+    """(fact, outlet) of each word of the web it rests on, the first one first (``Said.web``); empty when only the provider told it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,7 +192,8 @@ def said(words: Iterable[Word]) -> dict[int, Said]:
         mine = sorted((w for w in rows if w.state == state), key=lambda w: (w.retrieved_at, w.id))
         out[player] = Said(player, mine[-1].name, state, tuple(sorted({w.kind for w in mine})),
                            tuple(sorted({w.source for w in mine if w.origin == "web" and w.source})),
-                           any(w.origin == "provider" for w in mine), tuple(w.id for w in mine))
+                           any(w.origin == "provider" for w in mine), tuple(w.id for w in mine),
+                           tuple((w.id, w.source) for w in mine if w.origin == "web" and w.source))
     return out
 
 
@@ -265,14 +270,14 @@ def entries(step: Step) -> list[Entry]:
         absent = s.state == "out"
         out.append(Entry(player, s.name, s.state, s.kinds, "current", "said_for_this_match", (old.since if old else when) if absent else None,
                          when, here, s.sources, s.by_provider, old.missed if old and absent else 0, old.checked_at if old and absent else None,
-                         regular(old.before if old else step.before(player)), s.evidence))
+                         regular(old.before if old else step.before(player)), s.evidence, s.web))
     for player, a in carried.items():
         newer = own.get(player)
         if newer is not None and newer.state == "out":
             continue  # said again for this match: its line is the current one
         validity, reason = carries(a, when=when) if newer is None else ("superseded", "newer_word")
         out.append(Entry(player, a.said.name, "out", a.said.kinds, validity, reason, a.since, a.told_at, a.fixture_id, a.said.sources,
-                         a.said.by_provider, a.missed, a.checked_at, regular(a.before), a.said.evidence))
+                         a.said.by_provider, a.missed, a.checked_at, regular(a.before), a.said.evidence, a.said.web))
     return sorted(out, key=lambda e: (_VALIDITY[e.validity], ORDER.index(e.state), _REGULAR[e.regular], -e.missed, e.name, e.player))
 
 

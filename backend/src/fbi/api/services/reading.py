@@ -93,6 +93,11 @@ VOICE_SWITCH: Final = "FBI_NARRATIVE_VOICE"
 """IA-540 (the owner's fourth axis, 23-dic-2026): whether the readers' chronicle is written in the voice - the words football is told
 with (``fbi.narrative.job.VOICE``). Off while the line is absent: it has no line in ``deploy/vps/switches.conf`` until the owner has
 read its laboratory sample and said yes."""
+NEWS_SWITCH: Final = "FBI_NARRATIVE_NEWS"
+"""IA-569 (the owner's fifth axis, step 7: «que también influya a la hora de hacer las crónicas»): whether a chronicle tells the news
+of the match that PrediGol's reader of the news wrote (IA-555) and the absences a side's bank carries from an earlier match
+(IA-561), placed by the code (``fbi.narrative.job.news_placed``, ``carried_told``). Off while the line is absent. The owner read its
+sample on 26-dic-2026 and said yes («si claro, súper importante eso»): its line is in ``deploy/vps/switches.conf`` since."""
 OUTLOOK_SWITCH: Final = "FBI_NARRATIVE_OUTLOOK"
 """IA-546 (the owner's fourth axis, point 7.2: «Expectativa: qué escenario es razonable considerar, con su incertidumbre»): whether a
 chronicle closes with what may be expected (``fbi.narrative.job.outlook_told``) - the forecast the page already shows, said in
@@ -1046,6 +1051,13 @@ def outlook_mode() -> Literal["off", "on"]:
     """``FBI_NARRATIVE_OUTLOOK`` (IA-546): ``on`` - the chronicles written from then on, and the ones a reader is shown once they are
     judged again, close with what may be expected; anything else, the line absent included - off: nothing of it is written."""
     return "on" if (environment().get(OUTLOOK_SWITCH) or "").strip().lower() in ON else "off"
+
+
+def news_mode() -> Literal["off", "on"]:
+    """``FBI_NARRATIVE_NEWS`` (IA-569): ``on`` - the chronicles written from then on, and the ones a reader is shown once they are
+    judged again, tell the news of the match and the absences carried from an earlier one, placed by the code; anything else, the
+    line absent included - off: nothing of it is read or written."""
+    return "on" if (environment().get(NEWS_SWITCH) or "").strip().lower() in ON else "off"
 
 
 def voice_mode() -> Literal["off", "on"]:

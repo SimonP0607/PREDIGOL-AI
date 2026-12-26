@@ -411,6 +411,12 @@ SURFACES: Final[tuple[Surface, ...]] = (
             {**{f"{lang}.{sec}[].{k}": v for lang in ("es", "en") for sec in ("summary", "home", "away", "h2h", "risks")
                 for k, v in _REFS_TEXT.items()},
              "news[].headline_es": "numbers", "news[].headline_en": "numbers", "news[].claim_en": "numbers"}),
+    Surface("narrative-news-en", ("user-narrative-news-en-v1",), ("fbi.narrative.job:translate_context",),
+            _attr("fbi.narrative.job", "TRANSLATE_SCHEMA"), True, "evidence_translations (IA-569: the English of the news of the match "
+            "that the code places in the readers' chronicle; kept with the chronicle's row)",
+            {"news[].claim_en": "numbers"},
+            note="each translation checked against the Spanish claim it translates (fbi.narrative.job.check_translation): the same "
+                 "numbers, no advice, no instruction; one that fails is not kept and its news is not placed"),
     Surface("pick-why-v1", ("pick-why-v1",), ("fbi.narrator.prompt:request", "fbi.narrator.job:caller.call"),
             _attr("fbi.narrator.prompt", "SCHEMA"), True, "the narrator's report (FBI_NARRATOR)",
             {f"{lang}.{part}[].{k}": v for lang in ("es", "en") for part in ("why", "risks")
