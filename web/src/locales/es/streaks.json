@@ -1,0 +1,123 @@
+{
+  "title": "Rachas",
+  "subtitle": "Los equipos que llevan varios partidos repitiendo lo mismo",
+  "window": {
+    "label": "Cuándo juegan",
+    "today": "Hoy",
+    "tomorrow": "Mañana",
+    "week": "Esta semana"
+  },
+  "family": {
+    "label": "Qué rachas ver",
+    "all": "Todas",
+    "results": "Resultados",
+    "goals": "Goles",
+    "clean_sheet": "Arco en cero",
+    "first_half": "Primer tiempo",
+    "corners": "Córners"
+  },
+  "mine": "Solo tus equipos",
+  "kind": {
+    "wins": "victorias seguidas",
+    "unbeaten": "partidos sin perder",
+    "winless": "partidos sin ganar",
+    "losses": "derrotas seguidas",
+    "over_25": "seguidos con más de 2,5 goles",
+    "under_25": "seguidos con menos de 2,5 goles",
+    "btts": "seguidos en que marcan los dos",
+    "scoring": "seguidos marcando",
+    "scoreless": "partidos sin marcar",
+    "clean_sheets": "partidos con el arco en cero",
+    "conceding": "seguidos recibiendo gol",
+    "scores_first_half": "seguidos marcando en el primer tiempo",
+    "goal_first_half": "seguidos con gol en el primer tiempo",
+    "corners_over_95": "seguidos con más de 9,5 córners",
+    "corners_under_95": "seguidos con menos de 9,5 córners"
+  },
+  "against": "contra {rival}",
+  "last": "Pasó en {n} de sus últimos {of} partidos",
+  "columns": {
+    "team": "Equipo",
+    "run": "Lleva",
+    "last": "Sus últimos 10 partidos",
+    "rate": "En su liga pasa en",
+    "next": "Juega"
+  },
+  "rate": "{n} de cada 100",
+  "rateLine": "En su liga pasa en {n} de cada 100 partidos.",
+  "also": "También lleva {runs}.",
+  "openEnded": "Puede ser más larga: es todo lo que tenemos de sus partidos.",
+  "seeMatch": "Ver el partido",
+  "seeTeam": "Ver el equipo",
+  "happened": "pasó",
+  "notHappened": "no pasó",
+  "unknown": "sin dato",
+  "others_one": "Ver la de otra liga",
+  "others_other": "Ver las {count} de otras ligas",
+  "more": "Ver más",
+  "ended": {
+    "title": "Las que se cortaron",
+    "line": "llevaba {count} {kind}: {score} contra {rival}"
+  },
+  "empty": {
+    "today": "Hoy no juega ningún equipo con una racha",
+    "tomorrow": "Mañana no juega ningún equipo con una racha",
+    "week": "Esta semana no juega ningún equipo con una racha",
+    "tomorrowCount_one": "Mañana juega uno.",
+    "tomorrowCount_other": "Mañana juegan {count}.",
+    "weekCount_one": "Esta semana juega uno.",
+    "weekCount_other": "Esta semana juegan {count}.",
+    "seeTomorrow": "Ver las de mañana",
+    "seeWeek": "Ver las de la semana",
+    "family": "Ninguna de este tipo",
+    "seeAll": "Ver todas",
+    "mine": "Ninguno de tus equipos llega con una racha",
+    "seeEveryone": "Ver las de todos",
+    "noTeams": "Todavía no sigues a ningún equipo",
+    "noTeamsBody": "Elige los tuyos y aquí ves sus rachas.",
+    "choose": "Elegir mis equipos"
+  },
+  "foot": "Cuenta lo que ya pasó: no es un pronóstico. Partidos oficiales, a los 90 minutos.",
+  "rules": {
+    "title": "Cómo se cuenta",
+    "matches": {
+      "t": "Qué partidos cuentan",
+      "b": "Los oficiales de todas sus competiciones, en orden. Los amistosos no."
+    },
+    "score": {
+      "t": "Con qué marcador",
+      "b": "El de los 90 minutos. El tiempo extra y los penaltis no cambian una racha."
+    },
+    "from": {
+      "t": "Desde cuántos sale",
+      "b": "Desde que se ve poco: 3 victorias seguidas, 5 con más de 2,5 goles o 6 sin perder. Marcar o recibir gol, que pasa casi siempre, desde 8."
+    },
+    "which": {
+      "t": "Cuál se enseña",
+      "b": "Cada equipo sale una vez, con la que menos se ve en su liga. Las demás, al tocarla."
+    },
+    "when": {
+      "t": "Cuándo cambia",
+      "b": "Al terminar cada partido."
+    },
+    "data": {
+      "t": "Primer tiempo y córners",
+      "b": "Solo en las ligas donde tenemos ese dato."
+    }
+  },
+  "match": {
+    "title": "Rachas",
+    "none": "Sin rachas",
+    "all": "Ver todas las rachas"
+  },
+  "homeLine": {
+    "text": "{team} lleva {count} {kind}",
+    "when": "Juega hoy a las {time}",
+    "all_one": "Ver la racha de hoy",
+    "all_other": "Ver las {count} rachas de hoy"
+  },
+  "alsoJoin": " y ",
+  "corners_one": "{count} córner",
+  "corners_other": "{count} córners",
+  "halfScore": "Marcador al descanso."
+}

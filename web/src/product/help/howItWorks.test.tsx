@@ -47,6 +47,7 @@ const PAGES = [
   /^\/my-picks$/,
   /^\/profile$/,
   /^\/teams$/,
+  /^\/streaks$/,
 ];
 
 describe("the cards", () => {
@@ -61,11 +62,12 @@ describe("the cards", () => {
       "odds",
       "myPicks",
       "stats",
+      "streaks",
       "favorites",
     ]);
     expect([...HOW_NUMBERS]).toEqual(["probabilities", "markets", "states"]);
     expect(HOW_CARDS.map((c) => c.id)).toEqual([...HOW_CARD_IDS]);
-    expect(new Set(HOW_CARDS.map((c) => cardAnchor(c.id))).size).toBe(13);
+    expect(new Set(HOW_CARDS.map((c) => cardAnchor(c.id))).size).toBe(14);
   });
 
   test("each card has its title and its three texts in both languages, none empty", () => {
@@ -120,8 +122,8 @@ describe("the page", () => {
   test("every card folded with its anchor and what it is in sight, its link and the note that the examples are invented", async () => {
     const page = await html(<HowItWorksPage />);
     for (const card of HOW_CARDS) expect(page).toContain(`id="${cardAnchor(card.id)}"`);
-    expect((page.match(/data-testid="how-card"/g) ?? []).length).toBe(13);
-    expect((page.match(/data-testid="how-go"/g) ?? []).length).toBe(13);
+    expect((page.match(/data-testid="how-card"/g) ?? []).length).toBe(14);
+    expect((page.match(/data-testid="how-go"/g) ?? []).length).toBe(14);
     expect(page).not.toMatch(/<details [^>]*open=""/);
     expect(page).toContain("Ir a Mis picks");
     expect(page).toContain("son inventados");

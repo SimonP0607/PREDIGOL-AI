@@ -1736,12 +1736,30 @@
       "goals_btts": "Ambos marcan",
       "goals_odd_even": "Goles: par o impar",
       "goals_exact_score": "Marcador exacto",
+      "goals_result_btts": "Resultado y ambos marcan",
+      "goals_result_total": "Resultado y total de goles",
+      "goals_total_btts": "Total de goles y ambos marcan",
+      "goals_win_to_nil": "Gana sin recibir gol",
+      "goals_clean_sheet": "Portería a cero",
+      "goals_winning_margin": "Diferencia de goles",
+      "goals_exact_total": "Número exacto de goles",
+      "goals_total_bands": "Goles por tramos",
+      "halves_win_both": "Gana las dos mitades",
+      "halves_win_either": "Gana al menos una mitad",
+      "halves_score_both": "Hay gol en las dos mitades",
+      "halves_btts_both": "Ambos marcan en las dos mitades",
       "half_time_full_time": "Descanso/final",
       "highest_scoring_half": "Tiempo con más goles",
       "corners_over_under": "Más/menos córners",
       "corners_1x2": "Más córners (1X2)",
       "corners_double_chance": "Más córners: doble oportunidad",
+      "corners_asian_handicap": "Hándicap asiático de córners",
+      "corners_european_handicap": "Hándicap europeo de córners",
+      "corners_three_way": "Córners: más, exacto o menos",
+      "corners_odd_even": "Córners: par o impar",
       "cards_over_under": "Más/menos tarjetas",
+      "cards_asian_handicap": "Hándicap asiático de tarjetas",
+      "cards_european_handicap": "Hándicap europeo de tarjetas",
       "yellow_cards_over_under": "Más/menos amarillas",
       "yellow_cards_double_chance": "Más amarillas: doble oportunidad",
       "yellow_cards_1x2": "Más amarillas (1X2)",
@@ -1806,8 +1824,64 @@
         "Draw": "Igual en las dos",
         "X": "Igual en las dos"
       },
+      "three_way_total": {
+        "Over": "Más de {line}",
+        "Exactly": "Exactamente {line}",
+        "Under": "Menos de {line}"
+      },
+      "win_to_nil": {
+        "Home": "{home}",
+        "Away": "{away}"
+      },
+      "win_both_halves": {
+        "Home": "{home}",
+        "Away": "{away}"
+      },
+      "win_either_half": {
+        "Home": "{home}",
+        "Away": "{away}"
+      },
+      "clean_sheet": {
+        "Yes": "Sí",
+        "No": "No"
+      },
+      "score_in_both_halves": {
+        "Yes": "Sí",
+        "No": "No"
+      },
+      "btts_in_both_halves": {
+        "Yes": "Sí",
+        "No": "No"
+      },
       "htft": "{ht} / {ft}",
       "other": "Opción {n}"
+    },
+    "event": {
+      "resultAnd": {
+        "both": "{result} y ambos marcan",
+        "notBoth": "{result} y no marcan ambos",
+        "over": "{result} y más de",
+        "under": "{result} y menos de"
+      },
+      "totalAnd": {
+        "both": {
+          "over": "Ambos marcan y más de",
+          "under": "Ambos marcan y menos de"
+        },
+        "notBoth": {
+          "over": "No marcan ambos y más de",
+          "under": "No marcan ambos y menos de"
+        }
+      },
+      "goals_one": "{count} gol",
+      "goals_other": "{count} goles",
+      "goalsOrMore": "{n} goles o más",
+      "goalsEither": "{from} o {to} goles",
+      "goalsBand": "De {from} a {to} goles",
+      "noGoal": "Sin goles (0-0)",
+      "scoreDraw": "Empate con goles",
+      "winsBy": "{team} por {n}",
+      "winsByOrMore": "{team} por {n} o más"
     }
   },
   "newsFeed": {

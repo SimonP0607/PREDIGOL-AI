@@ -34,7 +34,16 @@ import structlog
 
 from fbi.api import cache
 from fbi.api.deps import read_only_connection
-from fbi.api.services import analytics, center, explorer, odds, ops, search_v2, transparency
+from fbi.api.services import (
+    analytics,
+    center,
+    explorer,
+    odds,
+    ops,
+    search_v2,
+    streaks,
+    transparency,
+)
 from fbi.competitions import rules
 
 log = structlog.get_logger(__name__)
@@ -58,6 +67,7 @@ JOBS: tuple[Job, ...] = (
     Job("models.consensus", analytics.live_consensus, every_s=analytics.TOTALS_SECONDS * 2 / 3),
     Job("odds.intelligence", odds.intelligence, every_s=odds.INTELLIGENCE_SECONDS * 2 / 3),
     Job("players.active", center.most_active, every_s=center.ACTIVE_SECONDS * 2 / 3),
+    Job("streaks", streaks.everything, every_s=streaks.KEPT_SECONDS * 2 / 3),
     Job("transparency.common", transparency.common_now, every_s=transparency.COMMON_SECONDS * 2 / 3),
     Job("analytics.competitions", explorer.competitions, every_s=explorer.CACHE_SECONDS * 2 / 3),
     Job("analytics.coverage", explorer.coverage, every_s=explorer.CACHE_SECONDS * 2 / 3),

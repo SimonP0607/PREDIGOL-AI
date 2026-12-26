@@ -12,6 +12,7 @@ Loaded when a category is opened, never in the match's 60-second poll; kept 60 s
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from collections.abc import Sequence
 from datetime import datetime
@@ -45,8 +46,13 @@ from fbi.odds.quote_current import (
 
 CACHE_SECONDS = 60
 
-_SELECTION_ORDER = {s: i for i, s in enumerate(
-    ("Home", "Draw", "Away", "1X", "12", "X2", "Over", "Under", "Yes", "No", "Odd", "Even"))}
+_SELECTION_ORDER = {s: i for i, s in enumerate((
+    "Home", "Draw", "Away", "1X", "12", "X2", "Over", "Exactly", "Under", "Yes", "No", "Odd", "Even",
+    # two things at once (IA-577): the result, or the total, and whether both sides score
+    *(f"{a}/{b}" for a in ("Home", "Draw", "Away") for b in ("Yes", "No", "Over", "Under")),
+    *(f"{a}/{b}" for a in ("Over", "Under") for b in ("Yes", "No"))))}
+
+_NUMBER = re.compile(r"\d+")
 
 _REASONS = {
     "withdrawn": "The provider's newest answer before kick-off came back empty: no price is in force.",
@@ -58,6 +64,12 @@ _REASONS = {
 
 def _key(q: CurrentQuote) -> str:
     return market_key(q.bet_id, q.period, q.subject)
+
+
+def _rank(selection: str) -> tuple[int, int, str]:
+    """Where a selection comes in its market: the order above, and the ones that are a number by it («10+» goals after «9»)."""
+    number = _NUMBER.match(selection)
+    return _SELECTION_ORDER.get(selection, len(_SELECTION_ORDER)), int(number.group()) if number else 0, selection
 
 
 def _pair_line(q: CurrentQuote) -> Decimal:
@@ -80,8 +92,7 @@ def _market(key: str, rows: Sequence[CurrentQuote]) -> MarketCatalogMarket:
     by_selection: dict[tuple[str, Decimal], list[CurrentQuote]] = defaultdict(list)
     for q in rows:
         by_selection[(q.selection, q.line)].append(q)
-    groups = sorted(by_selection.values(), key=lambda g: (
-        _pair_line(g[0]), _SELECTION_ORDER.get(g[0].selection, len(_SELECTION_ORDER)), g[0].selection))
+    groups = sorted(by_selection.values(), key=lambda g: (_pair_line(g[0]), _rank(g[0].selection)))
     return MarketCatalogMarket(
         key=key, code=market_code(lead.bet_id), period=lead.period, subject=lead.subject, kind=lead.kind,
         has_line=lead.has_line, category=cast(CatalogCategory, lead.family),  # CATALOG_FAMILIES only (the SQL filter)

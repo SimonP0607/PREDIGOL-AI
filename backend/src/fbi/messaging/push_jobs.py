@@ -4,6 +4,7 @@
     lineup_alerts       both line-ups of a match of a team the reader follows, in the three hours before it starts
     match_reminders     the bell the reader rang: «Empieza en 30 minutos», at that minute (quiet hours or not)
     digest              once a day, from 09:00 in the reader's zone: the matches of their teams and leagues today
+    picks_today         once a day, for whoever asked for it (UX-521): how many picks there are and the first match, as soon as there are
     membership          the cover ends within a day (the e-mails of A8 go on: the important never depends on push only)
     dispatch            every tick: what is due, to every live device of its reader, with the rules of
                         ``fbi.customer.push`` - quiet hours, the daily ceiling, the categories switched off - and the push
@@ -25,7 +26,7 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row
 
-from fbi.core import selection_words
+from fbi.core import calendar, selection_words
 from fbi.customer import membership, wellbeing
 from fbi.customer import push as rules
 from fbi.messaging import push as protocol
@@ -48,6 +49,7 @@ TIMEOUT_S: Final = 10.0
 
 LIVE_DEVICE = ("EXISTS (SELECT 1 FROM customer.push_subscriptions s WHERE s.user_id = {u} AND s.revoked_at IS NULL)")
 CATEGORY_ON = ("NOT EXISTS (SELECT 1 FROM customer.preferences p WHERE p.user_id = {u} AND %(category)s = ANY(p.push_off))")
+ASKED_FOR = ("EXISTS (SELECT 1 FROM customer.preferences p WHERE p.user_id = {u} AND %(category)s = ANY(p.push_on))")
 
 
 def _sides(r: dict[str, Any], locale: Locale) -> tuple[str, str]:
@@ -69,12 +71,13 @@ class JobsReport:
     lineups: int = 0
     reminders: int = 0
     digests: int = 0
+    picks: int = 0
     membership: int = 0
     errors: list[str] = field(default_factory=list)
 
     @property
     def total(self) -> int:
-        return self.results + self.lineups + self.reminders + self.digests + self.membership
+        return self.results + self.lineups + self.reminders + self.digests + self.picks + self.membership
 
 
 RESULTS_SQL = f"""
@@ -273,6 +276,60 @@ def digest(conn: psycopg.Connection[Any], *, at: datetime) -> int:
     return done
 
 
+PICKS_SQL = """
+SELECT d.fixture_id, f.kickoff_at, th.name AS home, ta.name AS away, th.is_national AS home_national, ta.is_national AS away_national
+  FROM picks.daily_shown d
+  JOIN core.fixtures f ON f.id = d.fixture_id
+  JOIN core.teams th ON th.id = f.home_team_id
+  JOIN core.teams ta ON ta.id = f.away_team_id
+ WHERE d.day = %(day)s AND f.kickoff_at > %(at)s AND f.status_group = 'scheduled'
+ ORDER BY f.kickoff_at, d.rank
+"""
+"""The day's picks a reader is shown whose match is still to start: the match and nothing of the pick (``picks.daily_shown``)."""
+
+PICKS_READERS_SQL = f"""
+SELECT a.id, a.email, a.role, a.language, a.timezone,
+       (SELECT p.time_format FROM customer.preferences p WHERE p.user_id = a.id) AS time_format
+  FROM auth.users a
+ WHERE a.status = 'active' AND ({LIVE_DEVICE.format(u='a.id')} OR %(inbox)s) AND {ASKED_FOR.format(u='a.id')}
+   AND NOT EXISTS (SELECT 1 FROM customer.push_notices n WHERE n.user_id = a.id AND n.dedup_key = %(key)s)
+"""
+
+
+def picks_today(conn: psycopg.Connection[Any], *, at: datetime) -> int:
+    """«Hoy hay picks» (UX-521): once a day to whoever asked for it, as soon as the day has a pick whose match is still to start. Not in
+    «solo fútbol» or a pause, nor to an account that cannot open Picks. A second pick of the day is not told again."""
+    day = calendar.local_day(at)
+    key = f"picks:{day.isoformat()}"
+    with conn.cursor(row_factory=dict_row) as cur:
+        picks = cur.execute(PICKS_SQL, {"day": day, "at": at}).fetchall()
+        if not picks:
+            return 0
+        readers = cur.execute(PICKS_READERS_SQL, {"category": "picks", "inbox": rules.inbox_on(), "key": key}).fetchall()
+    quiet = wellbeing.hidden_prices(conn, at)
+    readers = [r for r in readers if int(r["id"]) not in quiet]
+    if not readers:
+        return 0
+    accounts = membership.of_many(conn, readers, at)
+    done = 0
+    for r in readers:
+        user_id, zone = int(r["id"]), r["timezone"]
+        if user_id in accounts and accounts[user_id].limited:
+            continue
+        # told for the moment it arrives (the quiet hours): the ones still to start then, and that are today where the reader is
+        arrives = rules.quiet_until(at, zone) or at
+        today = rules.local_day(arrives, zone)
+        ahead = [p for p in picks if p["kickoff_at"] > arrives and rules.local_day(p["kickoff_at"], zone) == today]
+        if not ahead:
+            continue
+        locale = texts.locale_of(r["language"])
+        w = texts.picks_today(len(ahead), *_sides(ahead[0], locale), ahead[0]["kickoff_at"], zone, locale, time_format_of(r["time_format"]))
+        if rules.queue(conn, user_id=user_id, category="picks", key=key, title=w.title, body=w.body, url="/picks", at=at,
+                       expires_at=ahead[0]["kickoff_at"], zone=zone):
+            done += 1
+    return done
+
+
 MEMBERSHIP_SQL = f"""
 SELECT a.id, a.email, a.role, a.language, a.timezone FROM auth.users a
  WHERE a.status = 'active' AND {_for('a.id')}
@@ -305,7 +362,7 @@ def membership_tomorrow(conn: psycopg.Connection[Any], *, at: datetime) -> int:
 
 
 JOBS = (("results", pick_result_alerts), ("lineups", lineup_alerts), ("reminders", match_reminders),
-        ("digests", digest), ("membership", membership_tomorrow))
+        ("digests", digest), ("picks", picks_today), ("membership", membership_tomorrow))
 
 
 def collect(conn: psycopg.Connection[Any], *, at: datetime) -> JobsReport:
@@ -385,8 +442,9 @@ class DispatchReport:
 
 DUE_SQL = """
 SELECT n.id, n.user_id, n.category, n.dedup_key, n.title, n.body, n.url, n.expires_at, a.timezone,
-       COALESCE((SELECT p.push_off FROM customer.preferences p WHERE p.user_id = n.user_id), '{}') AS push_off
+       COALESCE(p.push_off, '{}') AS push_off, COALESCE(p.push_on, '{}') AS push_on
   FROM customer.push_notices n JOIN auth.users a ON a.id = n.user_id
+  LEFT JOIN customer.preferences p ON p.user_id = n.user_id
  WHERE n.status = 'queued' AND n.not_before <= %s
  ORDER BY n.not_before, n.id
  LIMIT %s
@@ -448,7 +506,7 @@ def _one(conn: psycopg.Connection[Any], http: httpx.Client, vapid: protocol.Vapi
         _drop(conn, n["id"], "expired")
         report.drop("expired")
         return
-    if category in rules.CATEGORIES and category in (n["push_off"] or ()):
+    if category in rules.CATEGORIES and not rules.wants(category, off=n["push_off"], on=n["push_on"]):
         _drop(conn, n["id"], "category_off")
         report.drop("category_off")
         return

@@ -7,8 +7,9 @@ import type { Iso } from "./types";
 
 export type PushFamily = "chrome" | "firefox" | "safari" | "edge" | "other";
 export type PushSystem = "android" | "ios" | "windows" | "macos" | "linux" | "other";
-/** What a reader can switch off. The bell's reminders exist only when they ring it. */
-export type PushCategory = "result" | "lineup" | "digest" | "account";
+/** What a reader switches on and off: `picks` is off until they ask for it (UX-521), the others on until they leave them. The bell's
+ *  reminders exist only when they ring it. */
+export type PushCategory = "result" | "picks" | "lineup" | "digest" | "account";
 export type NoticeCategory = PushCategory | "reminder" | "test";
 
 export interface PushDevice {
@@ -22,7 +23,8 @@ export interface PushDevice {
   last_ok_at: Iso | null;
 }
 
-export type PushCategories = Record<PushCategory, boolean>;
+/** `picks` comes from an API that has it (UX-521): without it, the web does not offer it. */
+export type PushCategories = Record<Exclude<PushCategory, "picks">, boolean> & { picks?: boolean };
 
 export interface PushState {
   /** FBI_PUSH on and PrediGol's VAPID key set (P12): false hides every invitation. */
@@ -34,7 +36,7 @@ export interface PushState {
   /** The quiet hours, in the reader's zone ("22:00", "08:00"): what falls inside waits. */
   quiet_start: string;
   quiet_end: string;
-  /** At most this many results, line-ups and summaries a day. */
+  /** At most this many results, line-ups, summaries and days of picks a day. */
   daily_cap: number;
 }
 

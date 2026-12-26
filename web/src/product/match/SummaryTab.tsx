@@ -30,6 +30,7 @@ import { IntelligenceBlock } from "./IntelligenceBlock";
 import { OrderedColumns, type OrderedBlock } from "./layouts";
 import { KEY_STATS, statRows } from "./model";
 import { MatchFacts } from "./MatchFacts";
+import { MatchStreaksBlock } from "@/product/streaks/MatchStreaks";
 import { MatchNeeds } from "./needs/MatchNeeds";
 import { usePicksPending } from "./picks";
 import { PicksTab, UpcomingPicks } from "./PicksTab";
@@ -146,7 +147,7 @@ export function PreMatchRow({ ctx }: { ctx: MatchCtx }) {
  * wins is what a reader comes for - and the chronicle; on the right the best prices, «Antes del partido» - who is missing, head to head,
  * rest, the referee and the line-ups, a line each with the way to the whole of it - and the news. On a phone they read in this order: the
  * picks, the forecast, the chronicle, what each side needs of the other matches (UX-409, the last day of a table), the best prices,
- * «Antes del partido» and the news.
+ * «Antes del partido», what the two arrive repeating (UX-522) and the news.
  */
 function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
   return (
@@ -167,7 +168,8 @@ function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
         side={[
           { key: "prices", node: <QuickPricesBlock ctx={ctx} />, order: 5 },
           { key: "facts", node: <MatchFacts ctx={ctx} />, order: 6 },
-          { key: "news", node: <NewsPreview ctx={ctx} />, order: 7 },
+          { key: "streaks", node: <MatchStreaksBlock fixtureId={ctx.fixtureId} />, order: 7 },
+          { key: "news", node: <NewsPreview ctx={ctx} />, order: 8 },
         ]}
       />
     </div>

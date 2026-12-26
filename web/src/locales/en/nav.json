@@ -33,7 +33,8 @@
     "updates": "What changed in PrediGol",
     "news": "What the press says about the next matches",
     "myPicks": "What you saved and how it went",
-    "teams": "Clubs, national teams and players"
+    "teams": "Clubs, national teams and players",
+    "streaks": "Teams repeating the same thing"
   },
   "install": {
     "label": "Install PrediGol",
@@ -84,5 +85,6 @@
     "didYouMean": "Did you mean…?",
     "scope": "It finds teams, national teams, players, competitions and matches.",
     "keys": "↑ ↓ to move · Enter to open · Esc to close"
-  }
+  },
+  "streaks": "Streaks"
 }

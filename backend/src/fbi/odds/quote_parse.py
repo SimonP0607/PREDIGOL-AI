@@ -29,6 +29,8 @@ MAX_SELECTION_CHARS = 60
 QUARTER = Decimal("0.25")
 HALF_LINES = "ou_half"
 """The schema of an over/under of which only the half lines are read (bet 77): see ``reads_line``."""
+HALF_LINE_KINDS = frozenset({"result_and_total", "total_and_btts"})
+"""And the kinds of bet that join a total to something else, read at their half lines for the same reason (``fbi.market.score_events.LINED``)."""
 WHOLE_HANDICAP = "eh"
 """The schema of a European handicap: a whole number of goals for the home side, the same on its three rows; zero is the result itself."""
 LINE_LIMIT = Decimal("1000")
@@ -95,12 +97,15 @@ def _lined(vocabulary: dict[str, str]) -> Callable[[BetSpec, Any], Parsed | None
 
 def reads_line(spec: BetSpec, line: Decimal) -> bool:
     """Whether a line of this bet is structured. An ``ou_half`` bet keeps only its half lines (4.5): on a whole one some bookmakers void the exact
-    number and others make it lose, and the name of the bet does not say which. A European handicap is a whole number of goals and never zero.
+    number and others make it lose, and the name of the bet does not say which; for the same reason a total priced together with the result or
+    with both teams to score. A European handicap is a whole number of goals and never zero, and «exactly» needs a whole line.
     The one rule for the two readings of a price: the extractor's (``parse_selection``) and the current-price book's
     (``fbi.odds.book_catalog``)."""
     if spec.schema == WHOLE_HANDICAP:
         return line != 0 and line % 1 == 0
-    return spec.schema != HALF_LINES or abs(line) % 1 == Decimal("0.5")
+    if spec.kind == "three_way_total":
+        return line % 1 == 0
+    return not (spec.schema == HALF_LINES or spec.kind in HALF_LINE_KINDS) or abs(line) % 1 == Decimal("0.5")
 
 
 def _some_lines(vocabulary: dict[str, str]) -> Callable[[BetSpec, Any], Parsed | None]:

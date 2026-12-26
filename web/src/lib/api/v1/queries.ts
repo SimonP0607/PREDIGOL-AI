@@ -1,4 +1,5 @@
 /** TanStack Query option factories for the live API. */
+import type { StreakKey, StreakWindow } from "./types_streaks";
 import { infiniteQueryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { filterParams, v1, type AuditFamily, type MatchQuery } from "./client";
 import type { StatsContext, StatsScope } from "./types_stats";
@@ -506,6 +507,29 @@ export const live = {
     queryKey: ["v1", "team-schedule-difficulty", id],
     queryFn: () => v1.teamScheduleDifficulty(id),
     staleTime: MINUTE,
+    retry: false,
+  }),
+  /** Rachas (UX-522): the API keeps them ten minutes; they change when a match ends. */
+  streaks: (window: StreakWindow) => ({
+    queryKey: ["v1", "streaks", window],
+    queryFn: () => v1.streaks(window),
+    staleTime: 5 * MINUTE,
+  }),
+  streakHighlight: {
+    queryKey: ["v1", "streaks", "highlight"],
+    queryFn: v1.streakHighlight,
+    staleTime: 5 * MINUTE,
+    retry: false,
+  },
+  teamStreak: (id: number, key: StreakKey) => ({
+    queryKey: ["v1", "streaks", "team", id, key],
+    queryFn: () => v1.teamStreak(id, key),
+    staleTime: 5 * MINUTE,
+  }),
+  matchStreaks: (id: number | string) => ({
+    queryKey: ["v1", "streaks", "match", String(id)],
+    queryFn: () => v1.matchStreaks(id),
+    staleTime: 5 * MINUTE,
     retry: false,
   }),
   /** Recomputed once a night (08:00 UTC): ten minutes is as fresh as it gets. */

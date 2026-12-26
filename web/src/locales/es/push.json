@@ -56,6 +56,16 @@
       "60": "1 hora"
     }
   },
+  "picks": {
+    "add": "Avisarme",
+    "title": "Avisarme los días con picks",
+    "help": "Un aviso al día, cuando PrediGol publica los picks. Los días sin picks no llega nada.",
+    "hours": "Nunca de {from} a {to}.",
+    "inbox": "Mientras tanto te lo dejamos en «Avisos», la campana de PrediGol.",
+    "onShort": "Te avisamos",
+    "on": "Te avisamos los días con picks",
+    "saved": "Te avisamos los días con picks."
+  },
   "profile": {
     "thisDevice": "Este dispositivo",
     "status": {
@@ -70,12 +80,14 @@
     "categories": "Qué te avisamos",
     "category": {
       "result": "Cómo terminó lo que guardas",
+      "picks": "Hoy hay picks",
       "lineup": "Alineaciones de tus equipos",
       "digest": "Resumen del día",
       "account": "Tu cuenta"
     },
     "categoryHelp": {
       "result": "Si tu pick o tu parlay ganó o perdió, en cuanto el resultado sea oficial.",
+      "picks": "Un aviso al día, cuando PrediGol publica los picks. Los días sin picks no llega nada.",
       "lineup": "En cuanto se confirman las de un partido de tus equipos.",
       "digest": "Por la mañana: los partidos de hoy de tus equipos y tus ligas.",
       "account": "Un día antes de que termine tu membresía y cuando entras desde un dispositivo nuevo."
@@ -107,7 +119,7 @@
       "linux": "Linux",
       "other": "otro sistema"
     },
-    "rules": "De {from} a {to} no te avisamos, salvo los recordatorios que pongas en la campana de un partido. Resultados, alineaciones y resumen: {cap} al día como mucho."
+    "rules": "De {from} a {to} no te avisamos, salvo los recordatorios que pongas en la campana de un partido. Resultados, picks, alineaciones y resumen: {cap} al día como mucho."
   },
   "inbox": {
     "title": "Avisos",

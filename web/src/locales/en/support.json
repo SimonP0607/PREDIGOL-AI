@@ -553,6 +553,12 @@
         "read": "“Better than 90% of its league” means that only one in ten does it better. “7 of 10” is in how many of its last matches something happened.",
         "example": "If 7 of a team's last 10 matches had over 2.5 goals, and in its league it happens in 5 out of 10, its matches see more goals than usual."
       },
+      "streaks": {
+        "title": "Streaks",
+        "what": "The teams that have been repeating the same thing for several matches: winning, scoring, keeping a clean sheet.",
+        "read": "The number is how many in a row. Tap a team to see those matches and how often it happens in its league. It counts what already happened: it is not a forecast.",
+        "example": "If a team has had 7 matches in a row with over 2.5 goals and in its league that happens in 55 of every 100, its matches are having more goals than usual."
+      },
       "news": {
         "title": "News",
         "what": "What the press says about the next matches: absences, doubts, line-ups and coaches.",
@@ -572,6 +578,7 @@
       "odds": "Go to Odds",
       "myPicks": "Go to My picks",
       "stats": "Go to Teams",
+      "streaks": "Go to Streaks",
       "favorites": "Go to your profile",
       "probabilities": "Choose a match",
       "markets": "Go to Odds",

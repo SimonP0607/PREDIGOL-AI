@@ -5,7 +5,7 @@
  * again for 30 days after «Ahora no»); the offer's card says what would arrive and its limits, with «Ahora no» beside
  * «Activar avisos», and on an iPhone in Safari shows how to install PrediGol instead; the bell rings only for a match
  * that starts within 7 days; the profile's block shows this browser's state and how to allow a blocked one, the four
- * categories, the devices with «este dispositivo» and «Quitar», and the test only when a device receives; and the
+ * categories and the one a reader asks for, the devices with «este dispositivo» and «Quitar», and the test only when a device receives; and the
  * owner's card counts devices and notices, never who.
  */
 import { afterAll, describe, expect, test } from "bun:test";
@@ -231,6 +231,17 @@ describe("the profile's block", () => {
       expect(row.test(out)).toBe(true);
       expect(text(out)).toContain(t(`push.profile.categoryHelp.${c}`));
     }
+  });
+
+  test("«Hoy hay picks» (UX-521): a switch like the others, off until it is asked for; not from an API without it", () => {
+    expect(section("on")).not.toContain("push-category-picks");
+    const off = section("on", { ...STATE, categories: { ...STATE.categories, picks: false } });
+    expect(/push-category-picks.*?aria-checked="false"/s.test(off)).toBe(true);
+    expect(text(off)).toContain(
+      "Hoy hay picks Un aviso al día, cuando PrediGol publica los picks.",
+    );
+    const on = section("on", { ...STATE, categories: { ...STATE.categories, picks: true } });
+    expect(/push-category-picks.*?aria-checked="true"/s.test(on)).toBe(true);
   });
 
   test("the devices, this one marked, each with «Quitar»; the test only when a device receives", () => {

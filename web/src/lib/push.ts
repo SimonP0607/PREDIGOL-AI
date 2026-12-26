@@ -283,6 +283,7 @@ export function eventCategory(category: string | null): Exclude<NoticeCategory, 
     case "result":
     case "lineup":
     case "digest":
+    case "picks":
     case "reminder":
     case "account":
       return category;
