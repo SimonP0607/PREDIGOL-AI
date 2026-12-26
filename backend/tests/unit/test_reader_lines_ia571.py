@@ -27,7 +27,7 @@ from fbi.api.services import forecast as forecast_service
 from fbi.api.services import reader_lines as service
 from fbi.families import derive, evaluate, rows, variants
 from fbi.families.fit import Dispersion, Prediction, prediction
-from fbi.familylevel import level, own
+from fbi.familylevel import league, level, own
 from fbi.forecasting import score_matrix as sm
 from fbi.market import coherence, half_corners
 from fbi.market import reader_lines as rl
@@ -47,6 +47,7 @@ class Open(rl.Gate):
 
 
 EVERY = Open()
+KEYS_OF_THE_COUNTS = frozenset(f"{count}_{kind}" for count in ("CARDS", "YELLOW", "SHOTS") for kind in ("OU", "OU_HOME", "OU_AWAY", "1X2"))
 
 
 def stated_of(p: Mapping[tuple[str, str, Decimal], float]) -> dict[service.Key, tuple[float, datetime]]:
@@ -60,7 +61,7 @@ def forecast_of(params: sm.Params) -> dict[service.Key, tuple[float, datetime]]:
 
 def reader(*, gate: rl.Gate = EVERY, stated: Mapping[service.Key, tuple[float, datetime]] | None = None, signed: service.Sets | None = None,
            level_sets: service.Sets | None = None) -> service.ReaderLines:
-    return service.ReaderLines(gate=gate, stated=stated or {}, signed=signed or {}, level=level_sets or {}, own={})
+    return service.ReaderLines(gate=gate, stated=stated or {}, signed=signed or {}, counts=level_sets or {})
 
 
 def said(r: service.ReaderLines, unit: str, selection: str, line: str | Decimal = "0") -> float | None:
@@ -76,7 +77,23 @@ def sets_of(markets: list[rows.MarketProbs]) -> service.Sets:
 
 def test_the_versions_are_the_ones_of_who_writes_them() -> None:
     assert service.ORIGIN == rl.VERSION == MEASURED_ORIGIN == "reader_lines-v1"
-    assert service.LEVEL_ORIGIN == level.VERSION and service.OWN_ORIGIN == own.VERSION
+    assert service.LEVEL_ORIGIN == level.VERSION and service.OWN_ORIGIN == own.VERSION and service.LEAGUE_ORIGIN == league.VERSION
+
+
+def test_each_count_is_read_from_the_version_it_was_measured_in() -> None:
+    """The cards, the yellow cards and the shots come with the level of their competition (IA-575) and from nowhere else: with that pass off
+    their prices are shown alone, never with a figure measured another way."""
+    def one(*units: str) -> service.Sets:
+        return {(unit, D("2.5")): service._Set({"Over": 0.5, "Under": 0.5}, AT) for unit in units}
+
+    level_sets = one("CORNERS_OU", "CARDS_OU", "YELLOW_OU_HOME", "OU_1H")
+    own_sets, league_sets = one("SHOTS_OU", "SOT_OU"), one("CARDS_OU", "YELLOW_OU_HOME", "SHOTS_OU", "CORNERS_OU")
+    found = service.counts_of(level_sets, own_sets, league_sets)
+    assert found == {**{k: level_sets[k] for k in level_sets if k[0] in ("CORNERS_OU", "OU_1H")}, **{k: own_sets[k] for k in own_sets if k[0] == "SOT_OU"},
+                     **{k: league_sets[k] for k in league_sets if k[0] != "CORNERS_OU"}}
+    assert {k[0] for k in service.counts_of(level_sets, own_sets, {})} == {"CORNERS_OU", "OU_1H", "SOT_OU"}
+    stated = {m.market_key for s in league.SPECS for m in s.build([prediction(4.1, 4.4, Dispersion(0.0, 0.0, 0.0))], KEYS_OF_THE_COUNTS)}
+    assert stated and all(k.startswith(service.LEAGUE_COUNTS) for k in stated) and {k.split("_")[0] + "_" for k in stated} == set(service.LEAGUE_COUNTS)
 
 
 # ── the lines a bet is settled on ────────────────────────────────────────────────────────────────────────────────────
@@ -166,7 +183,7 @@ def test_what_was_learnt_of_the_home_sides_wins_moves_the_handicaps_and_nothing_
     gate = rl.parse({"version": rl.VERSION, "home_by": [-0.2, -0.25], "first_half": 0.4, "lines": []})
     empty = rl.parse({"version": rl.VERSION, "lines": []})
     assert (gate.home_by, gate.first_half) == ((-0.2, -0.25), 0.4) and (empty.home_by, empty.first_half) == ((0.0, 0.0), rl.FIRST_HALF)
-    read_with = service.ReaderLines(gate=gate, stated=stated_of(CALIBRATED), signed={}, level={}, own={}).whole
+    read_with = service.ReaderLines(gate=gate, stated=stated_of(CALIBRATED), signed={}, counts={}).whole
     assert read_with is not None and read_with.goals.margin == told.margin and read_with.share == 0.4
 
 
@@ -189,7 +206,7 @@ def test_without_the_seven_figures_nothing_is_read_off_the_match() -> None:
 
 
 def test_the_goals_rest_on_what_their_forecast_rests_on_and_the_families_on_no_price() -> None:
-    r = service.ReaderLines(gate=EVERY, stated=stated_of(CALIBRATED), signed={}, own={}, stated_base="calibrated_with_market", level=corners())
+    r = service.ReaderLines(gate=EVERY, stated=stated_of(CALIBRATED), signed={}, stated_base="calibrated_with_market", counts=corners())
     whole, half, count = r.figure("OU", "Over", D("3.5")), r.figure("OU_1H", "Over", D("0.5")), r.figure("CORNERS_OU", "Over", D("9.5"))
     assert whole is not None and half is not None and whole.base == half.base == "calibrated_with_market"
     assert count is not None and count.base == service.NO_PRICE == "calibrated_no_market"
@@ -351,6 +368,21 @@ def test_a_bet_on_a_half_has_to_be_near_twice() -> None:
     assert not rl.passes({**ok, "matches": 2500, "split": {**ok, "matches": 2900}}) and rl.passes({**ok, "split": None})
 
 
+@pytest.mark.parametrize(("matches", "ratio", "error", "out"), [(114, 1.0764, 0.0228, True), (445, 1.049, 0.0212, False), (300, 1.06, 0.03, False),
+                                                                (59, 1.4, 0.05, False), (60, 0.9, 0.03, True), (126, 0.9219, 0.021, True)])
+def test_a_count_is_out_of_step_in_a_competition_when_it_is_off_by_a_twentieth_and_not_by_chance(matches: int, ratio: float, error: float, out: bool) -> None:
+    assert rl.out_of_step(matches, ratio, error) is out
+
+
+def test_the_file_names_the_competitions_where_a_count_is_not_said() -> None:
+    assert BODY["league_limits"] == dict(rl.LEAGUE_LIMITS) and BODY["quiet"], "measured with the level of each competition in (IA-575)"
+    assert {x["count"] for x in BODY["quiet"]} <= set(tool.COUNTS.values()) and all(rl.out_of_step(x["matches"], x["ratio"], x["error"]) for x in BODY["quiet"])
+    gate, first = rl.load(), BODY["quiet"][0]
+    assert not gate.speaks(f"{first['count']}_OU", first["competition"]) and not gate.speaks(f"{first['count']}_OU_HOME", first["competition"])
+    assert gate.speaks(f"{first['count']}_OU", -1) and gate.speaks("OU", first["competition"]) and rl.Gate().speaks("CARDS_OU", 7)
+    assert not rl.Gate(quiet=frozenset({("SHOTS", 7)})).speaks("SHOTS_1X2", 7) and rl.Gate(quiet=frozenset({("SHOTS", 7)})).speaks("SOT_OU", 7)
+
+
 # ── the contract ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def test_a_market_that_is_not_evaluable_carries_a_measured_figure_and_no_other() -> None:
@@ -439,13 +471,15 @@ def test_what_the_scores_say_of_the_home_sides_wins_is_found_and_judged_on_the_o
     assert all(x == pytest.approx(planted, abs=0.45) for x in wins.halves) and wins.gain > 2 * wins.error > 0
 
 
-def fake_walk(path: Path, measure: str, home: float, away: float, *, n: int = 9000) -> None:
+def fake_walk(path: Path, measure: str, home: float, away: float, *, n: int = 9000, louder: Mapping[int, float] | None = None) -> None:
+    """``n`` matches of nine competitions said before they were played; ``louder``: how many times what was said a competition gives."""
     end = datetime(2026, 12, 20, tzinfo=UTC)
     window = variants.plan(end - timedelta(days=372), end, step_days=7, burn_in_days=140)
     days = np.sort(RNG.uniform(0, (end - window.first) / timedelta(days=1), n))
     mh, ma = home * RNG.uniform(0.6, 1.4, n), away * RNG.uniform(0.6, 1.4, n)
-    kept = [evaluate.Row(i, i % 9, window.first + timedelta(days=float(days[i])), int(RNG.poisson(mh[i])), int(RNG.poisson(ma[i])), float(mh[i]), float(ma[i]),
-                         home, away) for i in range(n)]
+    real = [(louder or {}).get(i % 9, 1.0) for i in range(n)]
+    kept = [evaluate.Row(i, i % 9, window.first + timedelta(days=float(days[i])), int(RNG.poisson(mh[i] * real[i])), int(RNG.poisson(ma[i] * real[i])),
+                         float(mh[i]), float(ma[i]), home, away) for i in range(n)]
     (path / f"walk_{measure}.pkl").write_bytes(pickle.dumps({"measure": measure, "rows": kept, "window": window}))
 
 
@@ -492,6 +526,26 @@ def test_the_tool_grades_what_production_states_and_writes_a_file_the_product_re
         tool.main(["measure", "--walks", str(tmp_path), "--forecasts", str(tmp_path / "f.jsonl")])
 
 
+def test_the_tool_reads_each_competition_on_its_own(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A competition that gives a quarter more than what is said of it: the corners are not said there; the cards come with the level of
+    each competition, which takes most of it away."""
+    fake_walk(tmp_path, "corners_ft", 5.1, 4.4, louder={4: 1.25})
+    fake_walk(tmp_path, "cards_lines_ft", 2.1, 2.4, louder={4: 1.25})
+    corners, cards = (tool.Walk.read(tmp_path / f"walk_{m}.pkl") for m in ("corners_ft", "cards_lines_ft"))
+    assert corners.rows is corners.levelled or corners.rows == corners.levelled, "the corners go with the level of the week alone"
+    (quiet,) = tool.quiet_leagues(corners)
+    assert (quiet["count"], quiet["competition"]) == ("CORNERS", 4) and quiet["ratio"] > 1.15 and rl.out_of_step(quiet["matches"], quiet["ratio"], quiet["error"])
+    spreads = {r.fixture_id: d.total for r, d in tool.dispersed(cards)}
+    before = {x.competition: x for x in tool.by_league([r for r in cards.levelled if cards.inside(r)], spreads)}
+    after = {x.competition: x for x in tool.by_league([r for r in cards.rows if cards.inside(r)], spreads, {c: x.line for c, x in before.items()})}
+    assert before[4].line == after[4].line and before[4].gap < -8 and abs(after[4].gap) < 0.5 * abs(before[4].gap)
+    assert tool.beyond_chance(list(after.values())) < 0.5 * tool.beyond_chance(list(before.values()))
+    (tmp_path / "names.jsonl").write_text('{"id": 4, "name": "Liga Ruidosa", "country": "Nowhere"}\n', encoding="utf-8")
+    assert tool.main(["leagues", "--walks", str(tmp_path), "--names", str(tmp_path / "names.jsonl"), "--worst", "1"]) == 0
+    said_ = capsys.readouterr().out
+    assert "NOT SAID in Liga Ruidosa (Nowhere): happened x1." in said_ and "cards_lines_ft: " in said_ and "with the competition's too" in said_
+
+
 # ── what was said, against what happened ─────────────────────────────────────────────────────────────────────────────
 
 class Fake:
@@ -516,7 +570,7 @@ def test_the_scoreboard_grades_what_each_match_was_told_with_the_rule_of_its_mar
     goals = [{"fixture_id": 1, "goals_1h_home": 1, "goals_1h_away": 0, "goals_ft_home": 1, "goals_ft_away": 1}, {"fixture_id": 2, "goals_1h_home": 1, "goals_1h_away": 1, "goals_ft_home": 2, "goals_ft_away": 1}]
     monkeypatch.setattr(forecast_service, "stated_rows", lambda conn, fixture_id, at: [])
     monkeypatch.setattr(service, "read", lambda conn, fixture_id, at, stated, gate: service.ReaderLines(
-        gate=gate, stated=stated_of(CALIBRATED), signed={}, level={}, own={}))
+        gate=gate, stated=stated_of(CALIBRATED), signed={}, counts={}))
     report = board.score(Fake(matches, goals), since=AT - timedelta(days=7), until=AT, gate=gate)  # type: ignore[arg-type]
     assert (report["matches"], report["read"], report["with_figures"]) == (3, 2, 2), "a match with no outcome yet is not read"
     lines = {(r["unit"], r["line"], r["selection"]): r for r in report["lines"]}

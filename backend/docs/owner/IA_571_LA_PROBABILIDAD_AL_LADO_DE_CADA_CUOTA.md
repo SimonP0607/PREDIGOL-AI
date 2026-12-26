@@ -22,7 +22,7 @@ Una apuesta tiene una sola cifra en toda la página. En este orden:
 | Córners, tarjetas y mitades que usted firmó | El número que ya enseña la página del partido |
 | Las demás líneas de goles, los hándicaps, doble oportunidad, sin empate, goles de cada equipo | Una sola distribución de los marcadores posibles: la más cercana a ese pronóstico, movida lo mínimo para que diga exactamente su resultado, su 2,5 y su ambos marcan |
 | Goles de cada mitad, descanso y final, mitad con más goles | La misma distribución. Cada gol cae en la primera mitad con una probabilidad del 44,5 %, medida en 139.209 partidos de cuatro años |
-| Córners, tarjetas, tiros | El modelo de cada familia con el nivel reajustado cada semana (IA-564, IA-567) y, donde hace falta, la forma corregida |
+| Córners, tarjetas, tiros | El modelo de cada familia con el nivel reajustado cada semana (IA-564, IA-567); en tarjetas, amarillas y tiros, también con el de su liga (IA-575). Donde hace falta, la forma corregida |
 | Córners de cada mitad | Los del partido, repartidos con la parte que cae en cada mitad (IA-563) |
 | Líneas enteras y de cuarto | De las medias líneas de al lado. Es la probabilidad de ganar sin contar lo que se devuelve, que es la que se compara con la cuota |
 
@@ -51,7 +51,7 @@ Los límites se fijaron antes de mirar las líneas. El resultado de cada una via
 
 ## Resultado (26-dic-2026)
 
-Córners, tarjetas y tiros, con partidos del 18-dic-2025 al 25-dic-2026. Los goles, desde noviembre, que es cuando hay pronóstico calibrado guardado; cómo caen en cada mitad, con los 44.725 partidos del último año. **Pasan 486 de las 499 líneas medidas** (sin contar las que se leerían «0 %» o «100 %»).
+Córners, tarjetas y tiros, con partidos del 18-dic-2025 al 25-dic-2026. Los goles, desde noviembre, que es cuando hay pronóstico calibrado guardado; cómo caen en cada mitad, con los 44.725 partidos del último año. **Pasan 485 de las 499 líneas medidas** (sin contar las que se leerían «0 %» o «100 %»).
 
 | Mercado | Líneas que pasan | Partidos por línea | Distancia media (puntos) | La peor |
 |---|---|---|---|---|
@@ -71,20 +71,22 @@ Córners, tarjetas y tiros, con partidos del 18-dic-2025 al 25-dic-2026. Los gol
 | Quién saca más córners | 2 de 2 | 9.186 | 0,2 | 0,3 |
 | Córners de cada mitad | 78 de 78 | 6.417 a 16.537 | 0,4 | 1,3 |
 | Tarjetas: totales | 17 de 17 | 15.220 a 18.590 | 0,3 | 0,6 |
-| Tarjetas de cada equipo | 18 de 18 | 6.491 a 9.117 | 0,5 | 1,2 |
-| Quién ve más tarjetas | 2 de 2 | 9.117 | 0,9 | 1,4 |
-| Amarillas: totales, de cada equipo y quién más | 35 de 35 | 6.375 a 18.590 | 0,5 | 1,4 |
-| Tiros: totales | 31 de 33 | 17.543 a 18.724 | 0,8 | 1,4 |
+| Tarjetas de cada equipo | 18 de 18 | 6.491 a 9.117 | 0,5 | 0,9 |
+| Quién ve más tarjetas | 2 de 2 | 9.117 | 1,0 | 1,4 |
+| Amarillas: totales, de cada equipo y quién más | 34 de 35 | 6.375 a 18.590 | 0,5 | 1,5 |
+| Tiros: totales | 31 de 33 | 8.583 a 9.146 | 0,8 | 1,5 |
 | Tiros de cada equipo y quién más | 48 de 48 | 17.172 a 18.724 | 0,4 | 1,0 |
 | Tiros a puerta: totales | 12 de 19 | 8.329 a 9.190 | 0,7 | 1,3 |
 | Tiros a puerta de cada equipo y quién más | 28 de 28 | 15.405 a 18.785 | 0,5 | 1,2 |
 
-Las trece que no pasan salen con su cuota y sin porcentaje:
+Las catorce que no pasan salen con su cuota y sin porcentaje:
 
 - **Descanso y final.** Se dice que el local gana en los dos el 27,6 % de las veces y ocurrió el 25,7 %: 2 puntos, y el límite es 1,5. Las otras ocho opciones están a menos de 1.
 - **Tiros a puerta del partido, de 7 a 10.** El modelo dice 2 puntos de menos: separa demasiado los partidos de muchos tiros a puerta de los de pocos. Se arregla en el modelo, no en el límite.
-- **Tiros del partido, 22,5 y 23.** Se quedan en el límite (1,50 y 1,53 puntos).
+- **Tiros del partido, 26 y 27, y dos amarillas del local.** Se quedan en el límite: una por la distancia (1,6 puntos) y dos por tramos (2,02 y 2,01).
 - **Un gol de cada equipo (línea 1), y un gol del local en la 2.ª mitad.** A las dos primeras les faltan unos 100 partidos para los 3.000; la otra se pasa por tramos (2,3 puntos).
+
+**Liga por liga.** Una línea puede pasar con todas las ligas juntas y fallar en una. Por eso las tarjetas, las amarillas y los tiros llevan además el nivel de su liga, y siete combinaciones de mercado y liga no se dicen (`IA_575_EL_NIVEL_DE_CADA_LIGA.md`).
 
 ## Lo que no se enseña
 
@@ -92,6 +94,7 @@ Las trece que no pasan salen con su cuota y sin porcentaje:
 - Un partido con datos en revisión o de una competición que no da para un modelo.
 - Los goles, del partido y de cada mitad, cuando el pronóstico no está calibrado.
 - Un mercado sin regla con la que comprobarlo después.
+- Un mercado en una liga donde lo dicho y lo ocurrido no coinciden (IA-575).
 
 ## Lo que la cifra cruza y lo que no
 

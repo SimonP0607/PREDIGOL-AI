@@ -19,10 +19,22 @@ This is the research variant ``recent-level:28`` of ``fbi.families.variants`` wi
 the same twelve months no line of the corners moves by more than 0.09 points between the two, none of the cards by more than 0.6, and
 the gaps and the log loss of every ladder are the same to the second decimal - so the shadow changes ONE thing, the means, and what the
 scoreboard reads is the effect of that one thing.
+
+THE LEVEL OF A COMPETITION (IA-575, ``leagues_at``). One factor for every competition puts the mean of all of them right and leaves each
+where it was: over twelve months the cards of the Spanish second division were said 8 % short and those of Serie A 9 % long, and between
+74 competitions the true level spreads by 3.5 % (the shots', 2 %; the corners and the shots on target show none). So a count can be stated
+with a second factor, its competition's own: what was observed over what was predicted once the week's level was in, over the
+``LEAGUE_DAYS`` before the week, a match counting for half as much every ``LEAGUE_HALF_LIFE`` days and the ratio held to one by
+``LEAGUE_HOLD`` matches - a competition that plays forty in that time moves a third of the way, one that plays a hundred and fifty, half.
+On the matches that came after, it says the cards and the yellow cards better by some 0.9 thousandths a match and the shots by 2.3 (two and
+four sampling errors), and what is left between one competition and another is about what chance leaves (2.3, 2.1 and 2.6 times it
+before; 0.9, 0.9 and 1.2 after). The corners and the shots on target it says no better, so those two do not carry it
+(``fbi.familylevel.league``).
 """
 
 from __future__ import annotations
 
+from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -47,6 +59,10 @@ OUT_OF_BOUNDS: Final = "a ratio outside {low} to {high}"
 NOTHING_PREDICTED: Final = "nothing predicted to compare with"
 PLACES: Final = 6
 """A factor is kept to six decimals, so the one read back from its record is the one that was applied."""
+LEAGUE_DAYS: Final = 126
+LEAGUE_HALF_LIFE: Final = 60.0
+LEAGUE_HOLD: Final = 60.0
+"""The memory of the level of a competition, in days, and the matches of its own mean that hold it to one."""
 MODEL_SUFFIX: Final = "-level"
 """The name of the levelled model is the family's with this at the end (``family-corners_ft-level``)."""
 
@@ -118,6 +134,41 @@ class WeekLevel:
         return cls(block, {str(measure): Factor.from_json(entry) for measure, entry in data.items()})
 
 
+@dataclass(frozen=True, slots=True)
+class League:
+    """What the means of one count are multiplied by in one competition during a week, both sides alike: ``matches`` it was read on and the
+    ratio ``observed`` in them before it was held to one."""
+
+    factor: float
+    matches: int
+    observed: float
+
+    def as_json(self) -> list[float | int]:
+        return [self.factor, self.matches, self.observed]
+
+    @classmethod
+    def from_json(cls, data: Sequence[float]) -> League:
+        return cls(float(data[0]), int(data[1]), float(data[2]))
+
+
+def leagues_at(levelled: Sequence[evaluate.Row], *, block: datetime) -> dict[int, League]:
+    """The level of each competition for the week that begins at ``block``, from the family's out-of-sample predictions with the level of
+    THEIR week already in, and what happened. Pure."""
+    since = block - timedelta(days=LEAGUE_DAYS)
+    seen: dict[int, list[float]] = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])
+    for r in levelled:
+        if since <= r.kickoff_at and variants.known(r) <= block:
+            weight = 0.5 ** ((block - r.kickoff_at) / timedelta(days=LEAGUE_HALF_LIFE))
+            for i, x in enumerate((1.0, weight, weight * (r.y_home + r.y_away), weight * (r.mu_home + r.mu_away))):
+                seen[r.competition_id][i] += x
+    out = {}
+    for competition, (matches, weight, observed, predicted) in sorted(seen.items()):
+        if predicted > 0.0:
+            held = LEAGUE_HOLD * predicted / weight
+            out[competition] = League(round((observed + held) / (predicted + held), PLACES), int(matches), round(observed / predicted, PLACES))
+    return out
+
+
 def factor_of(rows: Sequence[evaluate.Row], *, block: datetime) -> Factor:
     """The factor a week states with, from the family's out-of-sample predictions ``rows`` and what happened. Pure."""
     since = block - timedelta(days=LEVEL_DAYS)
@@ -153,6 +204,9 @@ __all__ = [
     "BOUNDS",
     "EPOCH",
     "FEW",
+    "LEAGUE_DAYS",
+    "LEAGUE_HALF_LIFE",
+    "LEAGUE_HOLD",
     "LEVEL_DAYS",
     "MIN_PAST",
     "MODEL_SUFFIX",
@@ -163,9 +217,11 @@ __all__ = [
     "STEP_DAYS",
     "VERSION",
     "Factor",
+    "League",
     "WeekLevel",
     "block_start",
     "factor_of",
+    "leagues_at",
     "measure_factor",
     "measure_week",
     "model_of",

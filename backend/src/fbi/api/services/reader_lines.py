@@ -11,11 +11,13 @@ for the owner. This module says of each price the ONE figure a reader may be giv
    exactly (``whole_match``). Every total, every handicap, draw no bet, the double chance and each side's goals are sums over that one
    distribution, so over 1.5 is never less likely than over 2.5; and so are the goals of each half, half time / full time and the half with
    more goals, each goal falling in the first half with one measured probability. A match with no calibrated forecast has none of these.
-3. the corners, the cards and the shots: the families with the level of the week (``family-level-v1``, ``family-own-v1``), each line corrected
-   and let through by the measurement (``fbi.market.reader_lines``). What a family does not store is read off what it does: whole and
-   quarter lines, and the corners of a half (``fbi.market.half_corners``).
+3. the corners, the cards and the shots: the families with the level of the week (``family-level-v1``, ``family-own-v1``) and, for the cards,
+   the yellow cards and the shots, whose level is not the same in every league, that of the match's own (``family-league-v1``, IA-575);
+   each line corrected and let through by the measurement (``fbi.market.reader_lines``). What a family does not store is read off what it
+   does: whole and quarter lines, and the corners of a half (``fbi.market.half_corners``).
 
-A line that did not pass its test, a match whose data is not fit and a market no model covers get nothing: the price is shown alone.
+A line that did not pass its test, a count that is off in the match's own competition (``rl.Gate.quiet``), a match whose data is not fit and a
+market no model covers get nothing: the price is shown alone.
 ``FBI_READER_LINES`` (off, on) lets a reader have 2, 3 and the signed lines of 1; off, C-14 answers as it always did.
 """
 
@@ -44,6 +46,11 @@ LEVEL_ORIGIN: Final = "family-level-v1"
 two equal)."""
 OWN_ORIGIN: Final = "family-own-v1"
 """The counts no family states, the shots (IA-567, ``fbi.familylevel.own.VERSION``; the same test)."""
+LEAGUE_ORIGIN: Final = "family-league-v1"
+"""The counts stated with the level of their competition (IA-575, ``fbi.familylevel.league.VERSION``; the same test)."""
+LEAGUE_COUNTS: Final = ("CARDS_", "YELLOW_", "SHOTS_")
+"""What the units of those counts begin with. A reader gets them from ``LEAGUE_ORIGIN`` alone: that is what was measured, and without it
+their prices are shown alone."""
 
 TOTAL_LINES: Final = tuple(Decimal(n) + HALF for n in range(10))
 """0.5 ... 9.5: the half lines of the match's goals the matrix is read at (and those of a side's)."""
@@ -90,6 +97,12 @@ def _sets(rows: Iterable[Mapping[str, Any]]) -> Sets:
         s.p[str(r["selection"])] = float(r["p"])
         s.at = r["known_at"] if s.at is None else max(s.at, r["known_at"])
     return out
+
+
+def counts_of(level: Sets, own: Sets, league: Sets) -> Sets:
+    """The corners, the cards and the shots a reader's figures are read off: each count from the version it was measured in."""
+    return {**{k: s for k, s in {**level, **own}.items() if not k[0].startswith(LEAGUE_COUNTS)},
+            **{k: s for k, s in league.items() if k[0].startswith(LEAGUE_COUNTS)}}
 
 
 def _tail(pmf: NDArray[np.float64], lines: Iterable[Decimal], *, zero: int = 0) -> Ladder:
@@ -182,10 +195,9 @@ def whole_match(stated: Mapping[Key, tuple[float, datetime]], *, base: str | Non
 class ReaderLines:
     """Every figure a reader may be given of the prices of one match."""
 
-    def __init__(self, *, gate: Gate, stated: Mapping[Key, tuple[float, datetime]], signed: Sets, level: Sets, own: Sets,
+    def __init__(self, *, gate: Gate, stated: Mapping[Key, tuple[float, datetime]], signed: Sets, counts: Sets,
                  stated_base: str | None = None) -> None:
-        self.gate, self.signed = gate, signed
-        self.base: Sets = {**level, **own}
+        self.gate, self.signed, self.base = gate, signed, counts
         self.whole = whole_match(stated, base=stated_base, home_by=gate.home_by, share=gate.first_half)
         self._parts: dict[str, Goals] = {}
         self._both: dict[str, dict[str, float]] = {}
@@ -329,6 +341,11 @@ class ReaderLines:
         return {ln: _Set({"Over": p, "Under": 1.0 - p}, max(times)) for ln, p in past.items()}
 
 
+COMPETITION_SQL: Final = """
+SELECT cs.competition_id FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id WHERE f.id = %(f)s
+"""
+
+
 def read(conn: Conn, fixture_id: int, *, at: datetime, stated: Sequence[Mapping[str, Any]], gate: Gate | None = None) -> ReaderLines | None:
     """The figures of a match as of ``at``; None when its data is not fit for one. ``stated``: the calibrated rows of its forecast."""
     fit = fetch_one(conn, forecast_service.FIXTURE_SQL, {"f": fixture_id})
@@ -338,13 +355,17 @@ def read(conn: Conn, fixture_id: int, *, at: datetime, stated: Sequence[Mapping[
     def newest(version: str) -> list[dict[str, Any]]:
         return forecast_service.whole_double_chances(fetch_all(conn, forecast_service.FORECAST_SQL, {"f": fixture_id, "version": version, "at": at}))
 
+    gate = gate or rl.load()
+    where = fetch_one(conn, COMPETITION_SQL, {"f": fixture_id})
+    counts_here = {k: s for k, s in counts_of(_sets(newest(LEVEL_ORIGIN)), _sets(newest(OWN_ORIGIN)), _sets(newest(LEAGUE_ORIGIN))).items()
+                   if where is None or gate.speaks(k[0], int(where["competition_id"]))}
     family = newest(forecast_service.FAMILY_VERSION)
     counts, outcomes = forecast_service.family_calibrators(conn, at) if family else ({}, {})
     signed = forecast_service.signed_family_sets(family, counts=counts, outcomes=outcomes) if family else []
     said = {(str(r["market_key"]), str(r["selection"]), line_of(r["line"])): (float(r["p"]), r["known_at"]) for r in stated}
     bases = {r.get("figure_label") for r in stated}
-    return ReaderLines(gate=gate or rl.load(), stated=said, signed=_sets(signed), level=_sets(newest(LEVEL_ORIGIN)), own=_sets(newest(OWN_ORIGIN)),
-                       stated_base=bases.pop() if len(bases) == 1 else None)
+    return ReaderLines(gate=gate, stated=said, signed=_sets(signed), counts=counts_here, stated_base=bases.pop() if len(bases) == 1 else None)
 
 
-__all__ = ["LEVEL_ORIGIN", "NO_PRICE", "ORIGIN", "OWN_ORIGIN", "Figure", "Goals", "ReaderLines", "WholeMatch", "read", "whole_match"]
+__all__ = ["LEAGUE_COUNTS", "LEAGUE_ORIGIN", "LEVEL_ORIGIN", "NO_PRICE", "ORIGIN", "OWN_ORIGIN", "Figure", "Goals", "ReaderLines", "WholeMatch",
+           "counts_of", "read", "whole_match"]

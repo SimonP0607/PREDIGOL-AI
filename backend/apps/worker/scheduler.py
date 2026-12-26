@@ -1152,6 +1152,7 @@ def _family_forecasts_now() -> None:
         run_job(conn, now=moment, code_version=code_version())
     _family_level_now(moment)
     _family_own_now(moment, spent=time.monotonic() - started)
+    _family_league_now(moment, spent=lambda: time.monotonic() - started)
 
 
 def _family_level_now(moment: datetime) -> None:
@@ -1185,6 +1186,24 @@ def _family_own_now(moment: datetime, *, spent: float = 0.0) -> None:
         log.info("family_own.pass", **report.as_log())
     except Exception as exc:
         log.error("family_own.pass_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+def _family_league_now(moment: datetime, *, spent: Callable[[], float]) -> None:
+    """The cards, the yellow cards and the shots of each match with the level of its competition (IA-575, ``family-league-v1``): one pass
+    after the three before it, with the same moment, only while ``FBI_FAMILY_LEAGUE`` is ``shadow`` (off by default). Never raises; writes
+    only the forecast table under its own version and one model version a week and count; the board of prices reads the lines that passed
+    their test. ``spent``: the seconds the job has run, asked before each count - a week is measured only when there is time left for it."""
+    from fbi.familylevel import league, own
+
+    if own.mode(switch=league.SWITCH) != "shadow":
+        return
+    try:
+        with _connect() as conn:
+            report = own.run_pass(conn, now=moment, code_version=code_version(), specs=league.SPECS, edition=league.EDITION,
+                                  may_measure=lambda: spent() <= own.MEASURE_WITHIN)
+        log.info("family_league.pass", **report.as_log())
+    except Exception as exc:
+        log.error("family_league.pass_failed", error=f"{type(exc).__name__}: {exc}"[:300])
 
 
 @_booked("scenarios_shadow")

@@ -122,6 +122,19 @@ def test_off_a_reader_gets_what_the_page_states_and_nothing_else(world: World, s
     assert set(marks()) == PAGE, "the lines answer only while the board of prices is open"
 
 
+def test_a_count_that_is_off_in_the_competition_of_the_match_is_not_said_there(world: World, seed: Seed, marks: Read,  # noqa: F811
+                                                                               monkeypatch: pytest.MonkeyPatch) -> None:
+    store_forecast(world, seed)
+    store_families(world, seed)
+    before = marks()
+    ((competition,),) = world.db.execute("SELECT cs.competition_id FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id WHERE f.id = %s",
+                                         (world.fixtures["A"],)).fetchall()
+    monkeypatch.setattr(rl, "load", lambda: Open(quiet=frozenset({("CORNERS", int(competition)), ("CARDS", 987_654)})))
+    after = marks()
+    assert any(k[0].startswith("CORNERS") for k in before) and after == {k: p for k, p in before.items() if not k[0].startswith("CORNERS")}, (
+        "its corners are shown with their price alone; everything else is as it was")
+
+
 def test_on_every_price_of_a_measured_line_has_its_probability(world: World, seed: Seed, marks: Read) -> None:  # noqa: F811
     store_forecast(world, seed)
     store_families(world, seed)

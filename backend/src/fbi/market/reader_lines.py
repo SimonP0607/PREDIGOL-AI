@@ -12,6 +12,10 @@ SHAPE put right - the model says too little of the extremes, or too much - and t
 logit(p') = a + b logit(p). It was fitted on the matches BEFORE the ones it is judged on, month by month, and it is applied only to the
 markets whose months it said better; the others keep a = 0, b = 1.
 
+COMPETITION BY COMPETITION (IA-575). A line that passes over every competition together can be off in one of them, so each count is read in each
+competition too: where what happened over what was said is off by more than ``LEAGUE_LIMITS`` says, that count is not said there
+(``Gate.quiet``) and its prices are shown alone.
+
 THE GOALS OF THE MATCH are one distribution over the score that says the calibrated forecast exactly, and they need one thing put right: a home
 side wins by two goals or more less often than a matrix of goals says (``Gate.home_by``: how much likelier, on the log scale, winning by
 two and by three or more are beside winning by one). It is fitted on the scores themselves, and each part of the matches is judged with
@@ -79,6 +83,17 @@ not be off by a point and a half); the distance over the last sixty days, where 
 probability. Set on 26 Dec 2026 before the lines were read against them: the sampling error of 3,000 matches is 0.9 of a point."""
 
 
+LEAGUE_LIMITS: Final[Mapping[str, float]] = {"matches": 60, "ratio": 0.05, "errors": 2.5}
+"""A count is not said in a competition with this many matches of the window or more when what happened there is off what was said by more
+than a twentieth and by more than two and a half errors of chance: with some seventy competitions, one in a hundred is there by chance."""
+
+
+def out_of_step(matches: int, ratio: float, error: float) -> bool:
+    """Whether a count is off in one competition: ``ratio`` is what happened over what was said, and ``error`` that of chance alone."""
+    off = abs(ratio - 1.0)
+    return matches >= LEAGUE_LIMITS["matches"] and off > LEAGUE_LIMITS["ratio"] and off > LEAGUE_LIMITS["errors"] * error
+
+
 def _near(m: Mapping[str, Any]) -> bool:
     said, recent = float(m["said"]), m["recent"]
     gap = abs(said - float(m["happened"]))
@@ -126,9 +141,15 @@ class Gate:
     passed: frozenset[tuple[str, Decimal]] = frozenset()
     home_by: tuple[float, float] = (0.0, 0.0)
     first_half: float = FIRST_HALF
+    quiet: frozenset[tuple[str, int]] = frozenset()
+    """(count, competition): what is not said there, by the word its units begin with (``CARDS``, ``SHOTS``)."""
 
     def allows(self, unit: str, line: Decimal) -> bool:
         return (unit, line) in self.passed
+
+    def speaks(self, unit: str, competition: int) -> bool:
+        """Whether the count of ``unit`` is said in a competition."""
+        return (unit.partition("_")[0], competition) not in self.quiet
 
     def corrected(self, unit: str, line: Decimal, figures: Mapping[str, float]) -> dict[str, float]:
         """The outcomes of one market at one line with its shape on: a market of two outcomes is its leading one and the rest, one of more
@@ -155,7 +176,8 @@ def parse(body: Mapping[str, Any]) -> Gate:
         if row["passes"]:
             passed.add((unit, line))
     two, more = body.get("home_by") or (0.0, 0.0)
-    return Gate(shapes, frozenset(passed), (float(two), float(more)), float(body.get("first_half") or FIRST_HALF))
+    return Gate(shapes, frozenset(passed), (float(two), float(more)), float(body.get("first_half") or FIRST_HALF),
+                frozenset((str(x["count"]), int(x["competition"])) for x in body.get("quiet") or ()))
 
 
 @lru_cache(maxsize=1)
@@ -264,5 +286,5 @@ class Result:
         return combine([x for x in found if x is not None]) if None not in found else None
 
 
-__all__ = ["CLIP", "FILE", "HALF", "LEAD", "LIMITS", "SAYABLE", "VERSION", "Gate", "Ladder", "Result", "Shape", "combine", "decided", "is_half",
-           "ladder", "legs", "line_of", "load", "parse", "passes", "sayable"]
+__all__ = ["CLIP", "FILE", "HALF", "LEAD", "LEAGUE_LIMITS", "LIMITS", "SAYABLE", "VERSION", "Gate", "Ladder", "Result", "Shape", "combine",
+           "decided", "is_half", "ladder", "legs", "line_of", "load", "out_of_step", "parse", "passes", "sayable"]

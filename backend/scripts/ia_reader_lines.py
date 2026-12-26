@@ -6,9 +6,13 @@ LAB, on a computer with the exported histories; nothing here reads a database or
         the walk-forward of one count - refitted every week on what was known then - on a history exported with ``scripts.families export``
     python -m scripts.ia_reader_lines measure --walks DIR --forecasts FILE --halves CSV CSV --corners FILE [--out FILE] [--measured-at ISO]
         grades every market and line and writes the file, with the numbers of each beside the answer
+    python -m scripts.ia_reader_lines leagues --walks DIR [--names FILE] [--worst N]
+        the same counts competition by competition: what was said and what happened at the line in the middle of each, and whether they
+        differ by more than chance
 
 WHAT IS GRADED is what production states: the families' predictions with the level of the week on (``recent-level:28``, what
-``family-level-v1`` stores) and the dispersion measured before each block; the corners of a half as ``fbi.market.half_corners`` reads them
+``family-level-v1`` stores) and the dispersion measured before each block, and on the cards, the yellow cards and the shots the level of the
+competition (``family-league-v1``, IA-575); the corners of a half as ``fbi.market.half_corners`` reads them
 off the match's; the goals of the match and of its halves as ``fbi.api.services.reader_lines.whole_match`` reads them off the calibrated
 forecast in force at kick-off. Whole lines, double chances and draw no bet are read off the figures they are made of.
 
@@ -37,7 +41,7 @@ import time
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -51,7 +55,8 @@ from fbi.api.services import reader_lines as service
 from fbi.families import evaluate, forecast, variants
 from fbi.families.counts import nb_pmf, normalised
 from fbi.families.fit import NO_DISPERSION, OUTCOME_KNOWN_AFTER, Match, prediction
-from fbi.familylevel import own
+from fbi.familylevel import league, own
+from fbi.familylevel.level import leagues_at
 from fbi.forecasting import score_matrix as sm
 from fbi.market import coherence, half_corners
 from fbi.market import reader_lines as rl
@@ -261,13 +266,28 @@ def ladder(unit: str, ago: Array, pmf: Array, count: Array, lines: Iterable[floa
 
 # -- the counts: corners, cards, shots --------------------------------------------------------------------------------------------------------
 
+def with_leagues(rows: Sequence[evaluate.Row], window: variants.Window) -> list[evaluate.Row]:
+    """The rows with the level of their competition in, as each block would have stated it (``leagues_at``)."""
+    known: dict[datetime, Mapping[int, float]] = {}
+    out = []
+    for r in rows:
+        at = variants.block_start(r.kickoff_at, window)
+        if at not in known:
+            known[at] = {c: x.factor for c, x in leagues_at(rows, block=at).items()}
+        k = known[at].get(r.competition_id, 1.0)
+        out.append(replace(r, mu_home=r.mu_home * k, mu_away=r.mu_away * k))
+    return out
+
+
 @dataclass
 class Walk:
-    """The walk-forward of a count with the level of the week on: what each match was said to give before it was played."""
+    """The walk-forward of a count with the level of the week on: what each match was said to give before it was played. ``levelled`` are the
+    rows before the level of the competition goes in, which is what production measures the dispersion on."""
 
     measure: str
     rows: list[evaluate.Row]
     window: variants.Window
+    levelled: list[evaluate.Row]
 
     def inside(self, r: evaluate.Row) -> bool:
         return self.window.start <= r.kickoff_at < self.window.end
@@ -280,7 +300,8 @@ class Walk:
         kept = pickle.loads(path.read_bytes())  # written by ``walk`` below, on this computer
         window = kept["window"]
         rows, _ = variants.corrected(kept["rows"], variants.Variant(f"{variants.RECENT_LEVEL}:{LEVEL_DAYS}", LEVEL_DAYS), window)
-        return cls(kept["measure"], list(rows), window)
+        stated = with_leagues(rows, window) if kept["measure"] in league.COUNTS else rows
+        return cls(kept["measure"], stated, window, rows)
 
 
 def spec_of(measure: str) -> forecast.Spec:
@@ -297,7 +318,7 @@ def dispersed(w: Walk) -> list[tuple[evaluate.Row, Any]]:
             continue
         at = variants.block_start(r.kickoff_at, w.window)
         if spec.over_dispersed and at not in known:
-            known[at] = variants.spread_at(w.rows, at=at, days=forecast.DISPERSION_DAYS, minimum=forecast.MIN_DISPERSION_MATCHES)
+            known[at] = variants.spread_at(w.levelled, at=at, days=forecast.DISPERSION_DAYS, minimum=forecast.MIN_DISPERSION_MATCHES)
         spread = known.get(at)
         if spec.over_dispersed and spread is None:
             continue
@@ -612,13 +633,97 @@ def measure(args: argparse.Namespace) -> int:
     body = {"version": rl.VERSION, "measured_at": args.measured_at or datetime.now(UTC).isoformat(timespec="minutes"),
             "window": [window.start.isoformat(), window.end.isoformat()], "recent_days": RECENT_DAYS, "shape_days": SHAPE_DAYS,
             "limits": dict(rl.LIMITS), "home_by": list(wins.every) if wins is not None else [0.0, 0.0],
-            "home_by_parts": [list(x) for x in wins.halves] if wins is not None else None, "first_half": round(share, 4), "lines": rows}
+            "home_by_parts": [list(x) for x in wins.halves] if wins is not None else None, "first_half": round(share, 4),
+            "league_limits": dict(rl.LEAGUE_LIMITS), "quiet": [q for name in COUNTS if name in walks for q in quiet_leagues(walks[name])], "lines": rows}
     rl.parse(body)
     head = json.dumps({k: v for k, v in body.items() if k != "lines"}, ensure_ascii=False)
     text = head[:-1] + ', "lines": [\n' + ",\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n]}\n"
     Path(args.out).write_text(text, encoding="utf-8")
     print(table(rows))
     print(f"{sum(r['passes'] for r in rows)} of {len(rows)} lines pass -> {args.out}", file=sys.stderr)
+    return 0
+
+
+# -- competition by competition (IA-575) ----------------------------------------------------------------------------------------------------------
+
+MIN_LEAGUE: Final = 100
+"""The matches of a competition with fewer than these are not read on their own."""
+
+
+@dataclass(frozen=True, slots=True)
+class LeagueLine:
+    """What was said and what happened in one competition at the half line nearest its mean, in points, and the error of chance alone."""
+
+    competition: int
+    matches: int
+    line: float
+    said: float
+    happened: float
+    error: float
+
+    @property
+    def gap(self) -> float:
+        return self.said - self.happened
+
+
+def _of_each(rows: Iterable[evaluate.Row], spreads: Mapping[int, float]) -> list[tuple[int, list[evaluate.Row]]]:
+    of: dict[int, list[evaluate.Row]] = defaultdict(list)
+    for r in rows:
+        if r.fixture_id in spreads:
+            of[r.competition_id].append(r)
+    return sorted(of.items())
+
+
+def quiet_leagues(w: Walk) -> list[dict[str, Any]]:
+    """The competitions where a count, as it is stated, is off by more than chance (``rl.out_of_step``): it is not said there."""
+    spreads = {r.fixture_id: d.total for r, d in dispersed(w)}
+    out = []
+    for competition, rs in _of_each(w.rows, spreads):
+        mean = np.array([r.mu_home + r.mu_away for r in rs])
+        spread = np.array([spreads[r.fixture_id] for r in rs])
+        ratio, error = sum(r.y_home + r.y_away for r in rs) / float(mean.sum()), math.sqrt(float((mean + spread * mean ** 2).sum())) / float(mean.sum())
+        if rl.out_of_step(len(rs), ratio, error):
+            out.append({"count": COUNTS[w.measure], "competition": competition, "matches": len(rs), "ratio": round(ratio, 4), "error": round(error, 4)})
+    return out
+
+
+def by_league(rows: Sequence[evaluate.Row], spreads: Mapping[int, float], lines: Mapping[int, float] | None = None) -> list[LeagueLine]:
+    """One line per competition with ``MIN_LEAGUE`` matches or more: the total of the count. ``spreads``: the dispersion of the total each
+    match was stated with; ``lines``: the line to read each competition at, when it is not the one nearest its mean."""
+    out = []
+    for competition, rs in _of_each(rows, spreads):
+        if len(rs) >= MIN_LEAGUE:
+            line = (lines or {}).get(competition, math.floor(float(np.mean([r.mu_home + r.mu_away for r in rs]))) + 0.5)
+            p = [normalised(nb_pmf(r.mu_home + r.mu_away, spreads[r.fixture_id], 2 * CELLS))[int(line + 0.5):].sum() for r in rs]
+            y = float(np.mean([r.y_home + r.y_away > line for r in rs]))
+            out.append(LeagueLine(competition, len(rs), line, 100 * float(np.mean(p)), 100 * y, 100 * math.sqrt(y * (1 - y) / len(rs))))
+    return out
+
+
+def beyond_chance(found: Sequence[LeagueLine]) -> float:
+    """The mean of (gap / error)^2: one when the competitions differ by chance alone."""
+    return float(np.mean([(x.gap / x.error) ** 2 for x in found if x.error > 0])) if found else float("nan")
+
+
+def leagues(args: argparse.Namespace) -> int:
+    names = {} if args.names is None else {int(d["id"]): f"{d['name']} ({d['country']})" for d in read_lines(Path(args.names))}
+    for name in COUNTS:
+        path = Path(args.walks) / f"walk_{name}.pkl"
+        if not path.exists():
+            continue
+        w = Walk.read(path)
+        spreads = {r.fixture_id: d.total for r, d in dispersed(w)}
+        before = by_league([r for r in w.levelled if w.inside(r)], spreads)
+        after = {x.competition: x for x in by_league([r for r in w.rows if w.inside(r)], spreads, {x.competition: x.line for x in before})}
+        print(f"{name}: {len(spreads)} matches, {len(before)} competitions with {MIN_LEAGUE} or more; beyond chance {beyond_chance(before):.2f}"
+              + (f" with the week's level, {beyond_chance(list(after.values())):.2f} with the competition's too" if name in league.COUNTS else ""))
+        for x in sorted(before, key=lambda x: -abs(x.gap))[:args.worst]:
+            now = after[x.competition]
+            print(f"   {names.get(x.competition, x.competition)}: {x.matches} matches, more than {x.line}: said {x.said:.1f}, happened {x.happened:.1f} "
+                  f"(chance {x.error:.1f})" + (f"; now said {now.said:.1f}" if name in league.COUNTS else ""))
+        for q in quiet_leagues(w):
+            print(f"   NOT SAID in {names.get(q['competition'], q['competition'])}: happened x{q['ratio']} of what was said in {q['matches']} matches "
+                  f"(chance {q['error']})")
     return 0
 
 
@@ -652,10 +757,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     m.add_argument("--corners", help="the corners of each half, one JSON per line")
     m.add_argument("--out", default=str(rl.FILE))
     m.add_argument("--measured-at", default=None)
+    b = commands.add_parser("leagues", help="the same counts, competition by competition")
+    b.add_argument("--walks", required=True, help="the folder of the walk-forwards (walk_<measure>.pkl)")
+    b.add_argument("--names", help="the competitions, one JSON per line: id, name, country")
+    b.add_argument("--worst", type=int, default=12)
     args = parser.parse_args(argv)
     if args.command == "measure" and bool(args.forecasts) != bool(args.halves):
         parser.error("--forecasts and --halves go together: the goals of the match and the ones of each half")
-    return walk(args) if args.command == "walk" else measure(args)
+    return {"walk": walk, "measure": measure, "leagues": leagues}[args.command](args)
 
 
 if __name__ == "__main__":
