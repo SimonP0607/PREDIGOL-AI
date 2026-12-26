@@ -16,7 +16,8 @@ import {
 } from "@tanstack/react-router";
 import { setLocale } from "@/lib/i18n";
 import type { SeasonTable, SeasonTables } from "@/lib/api/v1/types_season_tables";
-import { WhatIf } from "./WhatIf";
+import { applyChoices } from "./scenario";
+import { Scenario, WhatIf } from "./WhatIf";
 
 afterAll(() => setLocale("es"));
 
@@ -120,6 +121,8 @@ const MATCH = {
   tables: ["reclasificacion"],
 };
 
+type Choices = Parameters<typeof applyChoices>[3];
+
 describe("the calculator", () => {
   test("lists the matches left with three choices and carries its label", async () => {
     const out = await html(<WhatIf data={DATA([MATCH])} table={TABLE} />);
@@ -131,6 +134,44 @@ describe("the calculator", () => {
     expect(out).toContain("nunca inventa marcadores");
     expect(out).not.toContain("Tu escenario");
     expect(out).not.toMatch(/%|probabilidad de|cuota/i);
+  });
+
+  const scenario = (table: SeasonTable, matches: [number, number][], choices: Choices) => {
+    const rows = table.rows.map((r) => ({
+      team: r.team.provider_team_id,
+      played: r.played,
+      points: r.points,
+      counts_now: true,
+    }));
+    const lines = applyChoices(table.kind, rows, matches, choices, DATA([]).points);
+    const teams = new Map(table.rows.map((r) => [r.team.provider_team_id, r.team] as const));
+    return <Scenario table={table} lines={lines} teams={teams} onClear={() => {}} />;
+  };
+
+  test("FE-014: the average of a scenario reads as the table's own: cut, with the reader's comma", async () => {
+    const average: SeasonTable = { ...TABLE, key: "cociente", kind: "average", zones: [] };
+    const out = await html(scenario(average, [[1, 3]], { "0": "home" }));
+    // (64 + 3) / 40 = 1.675 and 62 / 39 = 1.5897…: cut to three decimals, never rounded
+    expect(out).toContain("1,675");
+    expect(out).toContain("1,589");
+    expect(out).not.toMatch(/1\.675|1\.589|1,590/);
+    setLocale("en");
+    expect(await html(scenario(average, [[1, 3]], { "0": "home" }))).toContain("1.675");
+    setLocale("es");
+  });
+
+  test("FE-014: who enters a zone reads the zone's own word: going up is not an international place", async () => {
+    const up: SeasonTable = {
+      ...TABLE,
+      zones: [{ ...TABLE.zones[0]!, kind: "promotion", target: "Primera A 2028" }],
+    };
+    const out = await html(scenario(up, [[2, 4]], { "0": "home" }));
+    expect(out).toContain("Sporting Sabana entra en: Ascenso.");
+    expect(out).toContain("Valle Verde sale de: Ascenso.");
+    expect(out).not.toContain("Cupo internacional");
+    expect(await html(scenario(TABLE, [[2, 4]], { "0": "home" }))).toContain(
+      "Sporting Sabana entra en: Cupo internacional.",
+    );
   });
 
   test("a match that does not count in the table on screen is not offered", async () => {

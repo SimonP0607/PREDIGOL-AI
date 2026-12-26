@@ -29,6 +29,7 @@ import {
   LastSeasonNote,
   LeadersTab,
   MatchItem,
+  OwnTables,
   ProviderTables,
   TableTab,
   competitionKind,
@@ -345,6 +346,18 @@ describe("the season tables computed from the regulation", () => {
       const out = await html(<SeasonTablesBlock data={TABLES} view={view} />);
       expect(out).not.toContain("art. 3");
     }
+  });
+
+  test("FE-014: a competition whose only table of its own is the league's final one opens on no empty box", async () => {
+    const final = { ...TABLES.tables[0]!, key: "final", name: "Final league table", places: [] };
+    for (const key of ["final", "tabla_general", "supporters_shield"]) {
+      const only = { ...TABLES, tables: [{ ...final, key }] };
+      expect(tableViews(only)).toEqual([]);
+      expect(await html(<OwnTables data={only} current={2026} whatIf />)).toBe("");
+    }
+    const shown = await html(<OwnTables data={TABLES} current={2026} whatIf />);
+    expect(shown).toContain("Las tablas que deciden el año");
+    expect(shown).toContain("Tabla de reclasificación total 2026");
   });
 
   test("a place that depends on a champion not known yet is pending, never guessed", async () => {
