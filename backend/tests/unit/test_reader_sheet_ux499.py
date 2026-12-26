@@ -115,6 +115,10 @@ def test_the_words_are_the_pages(lang: words.Language) -> None:
     ("highest_scoring_half.FT.match", "2nd Half", "0", "2.º tiempo", "2nd half"), ("result_asian_handicap.1H.match", "Home", "-0.5", "Junior {-}0,5", "Junior {-}0.5"),
     ("goals_btts.1H.match", "Yes", "0", "Sí", "Yes"), ("half_time_full_time.FT.match", "Home", "0", "Home", "Home"),
     ("nobody_named_it.FT.match", "Exactly 3", "0", "Exactly 3", "Exactly 3"),
+    ("goals_exact_score.FT.match", "2:1", "0", "2-1", "2-1"), ("goals_exact_score.FT.match", "Any other", "0", "Any other", "Any other"),
+    ("result_european_handicap.FT.match", "Home", "-1", "Junior {-}1", "Junior {-}1"),
+    ("result_european_handicap.FT.match", "Draw", "-1", "Empate (Junior {-}1)", "Draw (Junior {-}1)"),
+    ("result_european_handicap.FT.match", "Away", "-1", "Cali +1", "Cali +1"), ("fouls_1x2.FT.match", "Away", "0", "Cali", "Cali"),
 ])
 def test_a_selection_reads_as_in_mis_picks(key: str, chosen: str, line: str | None, es: str, en: str) -> None:
     at = None if line is None else Decimal(line)
