@@ -116,8 +116,9 @@ def test_what_the_market_cannot_say_is_left_out_not_counted() -> None:
 
 
 def test_the_two_moments_and_each_market_are_reported_apart() -> None:
-    rows = [graded(1, 0.6, 1), graded(1, 0.7, 1, key="CORNERS_OU_HOME"), graded(2, 0.6, 0)]
-    fair = {**fair_of(0.5, fixtures=range(1, 3)), **fair_of(0.55, fixtures=range(1, 3), ref="h24"), **fair_of(0.5, fixtures=range(1, 2), key="CORNERS_OU_HOME")}
+    rows = [graded(1, 0.6, 1), graded(1, 0.7, 1, key="CORNERS_OU_HOME", line="4.5"), graded(2, 0.6, 0)]
+    fair = {**fair_of(0.5, fixtures=range(1, 3)), **fair_of(0.55, fixtures=range(1, 3), ref="h24"),
+            **fair_of(0.5, fixtures=range(1, 2), key="CORNERS_OU_HOME", line="4.5")}
     entry = versus.versus(rows, fair)["models"]["family-corners_ft"]
     assert entry["close"]["n"] == 3 and entry["h24"]["n"] == 2
     assert {(x["ref"], x["key"], x["n"]) for x in entry["by_key"]} == {("close", "CORNERS_OU", 2), ("close", "CORNERS_OU_HOME", 1), ("h24", "CORNERS_OU", 2)}

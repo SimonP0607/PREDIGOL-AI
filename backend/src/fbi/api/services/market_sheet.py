@@ -14,7 +14,8 @@ is and the six classes of the owner's point 9.4):
   rebuilt from its seven stored rows (measured in production on 25 Dec 2026, 135,738 stored lines of 18 days: the rebuilt figure and the
   stored one differ by 0.00013 points at most, and no set failed to invert);
 * the halves, the corners and the cards are the newest sets of ``family-v1``, sealed where the owner signed a calibrator or a verified line
-  (``fbi.api.services.forecast.signed_family_sets``) and the model's own number everywhere else;
+  (``fbi.api.services.forecast.signed_family_sets``) and the model's own number everywhere else. The families state half lines alone
+  (IA-560: every one our houses price); a whole or a quarter line that a house prices is read off its neighbours (``ladder_estimate``);
 * the state of each market is the catalogue's (``market-states-v1``, decision n.º 7), read and never edited;
 * the measured error of a sealed figure of the five core markets is its champion's own walk-forward error (``intel.calibration``); any
   other error is the caller's to give (``Errors``): the sheet never makes one up, and a figure without one has no ``min_odds``.
@@ -47,6 +48,7 @@ from fbi.market.consensus import MAX_TWO_WAY_BOOK
 from fbi.market.in_force import book as book_in_force
 from fbi.market.in_force import group_key, unify
 from fbi.market.rule_text import TEXT_BY_KEY
+from fbi.models.lines import quarter_legs
 from fbi.odds.quote_current import CurrentQuote, market_key
 
 FIGURE_ORIGIN: Final = sf.VERSION
@@ -245,6 +247,57 @@ def _family_estimates(rows: Sequence[Mapping[str, Any]], signed: Sequence[Mappin
     return out
 
 
+LADDER_SOURCE: Final = "ladder"
+"""The source of a figure read off the half lines beside it."""
+
+
+def _stated_over(unit: str, line: Decimal, estimates: Mapping[Key, sheet.Estimate]) -> sheet.Estimate | None:
+    """What a family states for «over» at a half line of the market, or None."""
+    found = estimates.get((unit, "Over", sf.line_of(line)))
+    return found if found is not None and found.origin == FAMILY_ORIGIN and found.source == "family" else None
+
+
+def ladder_estimate(key: Key, estimates: Mapping[Key, sheet.Estimate]) -> sheet.Estimate | None:
+    """A whole or a quarter line of a count (the corners, the cards, the goals of a half), read off the half lines the family states: a
+    count passes a whole line L when it passes L + 1/2 and lands on it with what is left between L - 1/2 and L + 1/2, and a quarter line
+    is half the stake on each of its two neighbours (``fbi.forecasting.ladder``, ``fbi.models.lines``). None when a neighbour is not
+    stated, or when two figures sealed apart leave less than nothing on the line. It is sealed only if every neighbour is, and its error
+    is the largest of theirs (None when one of them has none)."""
+    unit, selection, line = key
+    if selection not in ("Over", "Under") or line % 1 == Decimal("0.5"):
+        return None
+    legs = quarter_legs(line) or (line,)
+    wins: list[float] = []
+    pushes: list[float] = []
+    models: list[float] = []
+    used: list[sheet.Estimate] = []
+    for leg in legs:
+        if leg % 1 == Decimal("0.5"):
+            at = _stated_over(unit, leg, estimates)
+            if at is None:
+                return None
+            over, push, over_model, push_model, around = at.win, 0.0, at.win_model, 0.0, [at]
+        else:
+            below, above = _stated_over(unit, leg - Decimal("0.5"), estimates), _stated_over(unit, leg + Decimal("0.5"), estimates)
+            if below is None or above is None or below.win < above.win:
+                return None
+            over, push, over_model, around = above.win, below.win - above.win, above.win_model, [below, above]
+            push_model = max(0.0, below.win_model - above.win_model)
+        wins.append(over if selection == "Over" else 1.0 - over - push)
+        models.append(over_model if selection == "Over" else 1.0 - over_model - push_model)
+        pushes.append(push)
+        used += around
+    errors = [e.error for e in used]
+    counts = [e.error_n for e in used if e.error_n is not None]
+    measured = None if any(x is None for x in errors) else max(x for x in errors if x is not None)
+    sealed = all(e.sealed for e in used)
+    return sheet.Estimate(
+        win=sum(wins) / len(wins), push=sum(pushes) / len(pushes), win_model=min(1.0, max(0.0, sum(models) / len(models))),
+        sealed=sealed, basis=LADDER_SOURCE if sealed else next(e.basis for e in used if not e.sealed), origin=FAMILY_ORIGIN,
+        model=used[0].model, source=LADDER_SOURCE, error=measured, error_n=min(counts) if measured is not None and counts else None,
+        error_source=None if measured is None else "el mayor de sus líneas vecinas")
+
+
 # -- the sheet --------------------------------------------------------------------------------------------------------------------------------
 
 def _market_risks(rule_key: str | None) -> tuple[str, ...]:
@@ -305,6 +358,11 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, errors: Er
             signed = forecast_service.signed_family_sets(family_rows, counts=counts, outcomes=outcomes)
             for k, e in _family_estimates(family_rows, signed, errors).items():
                 estimates.setdefault(k, e)  # a market of the whole match is the single figure's
+            for k in priced:
+                if k not in estimates:
+                    read_off = ladder_estimate(k, estimates)
+                    if read_off is not None:
+                        estimates[k] = read_off
     return Sheet(
         fixture_id=fixture_id, kickoff_at=fx["kickoff_at"], home=str(fx["home_name"]), away=str(fx["away_name"]),
         competition=str(fx["competition"]), data_class=fx["data_class"], quarantined=bool(fx["quarantined"]), moment=moment,

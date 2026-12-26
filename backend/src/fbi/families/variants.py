@@ -41,6 +41,7 @@ import psycopg
 from fbi.families import bets, evaluate, forecast, history, score, versus
 from fbi.families.evaluate import Row
 from fbi.families.fit import OUTCOME_KNOWN_AFTER, Dispersion, estimate_dispersion, prediction
+from fbi.market.judged_lines import judged
 
 VERSION: Final = "variants-v1"
 AS_IS: Final = "as-is"
@@ -248,8 +249,8 @@ def forecasts(base: Sequence[Row], variant: Variant, spec: forecast.Spec, *, ava
             out.corrected_matches += 1
         pred = prediction(r.mu_home, r.mu_away, spread.dispersion)
         for probs in spec.build([pred], available):
-            if score.key_shape(probs.market_key)[0] not in versus.OUTCOMES:
-                continue
+            if score.key_shape(probs.market_key)[0] not in versus.OUTCOMES or not judged(probs.market_key, probs.line):
+                continue  # IA-560: a variant is set against the family on the lines the comparison has always read
             for selection, p in probs.outcomes:
                 out.rows.append(score.Row(r.fixture_id, variant.name, probs.market_key, Decimal(str(probs.line)), selection, p, at))
     return out

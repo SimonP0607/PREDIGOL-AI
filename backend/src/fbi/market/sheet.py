@@ -113,6 +113,9 @@ RISK_OUTLIER: Final = "precio_atipico"
 RISK_UNSEALED: Final = "sin_calibrar"
 RISK_NO_ERROR: Final = "error_sin_medir"
 RISK_FROM_MATRIX: Final = "linea_no_guardada"
+DERIVED_SOURCES: Final = frozenset({"matrix", "ladder"})
+"""The sources of a figure nobody stored for its own line: read off the goal model's score matrix, or off the half lines beside it (a whole
+or a quarter line of a count). The arithmetic is exact; the figure was never scored against results on that very line."""
 RISK_ABOVE_MARKET: Final = "por_encima_del_mercado"
 """PrediGol's figure stands above the consensus by more than its measured error: where the model disagrees most with the houses, not value."""
 
@@ -339,7 +342,7 @@ def risks(*, line: Decimal, price: Price | None, estimate: Estimate | None, extr
             found.append(RISK_UNSEALED)
         if estimate.error is None:
             found.append(RISK_NO_ERROR)
-        if estimate.source == "matrix":
+        if estimate.source in DERIVED_SOURCES:
             found.append(RISK_FROM_MATRIX)
         p = estimate.p
         if (price is not None and price.p_market is not None and p is not None and estimate.error is not None

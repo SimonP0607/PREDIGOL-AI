@@ -117,13 +117,13 @@ SPECS: Final = (
          "highest scoring half derived from the two fits (plan F10).", ("goals_1h", "goals_2h"), "GOALS_HALF", 0.0019, 8.0, False, _halves),
     Spec("corners_ft", "family-corners_ft", "Corners of the match: a negative binomial per team with an attack and a defence strength "
          "(plan F10).", ("corners_ft",), "CORNERS", 0.0019, 32.0, True,
-         _counts("CORNERS", (8.5, 9.5, 10.5, 11.5, 12.5), (3.5, 4.5, 5.5, 6.5))),
+         _counts("CORNERS", rows.CORNERS_TOTAL_LINES, rows.CORNERS_SIDE_LINES)),
     Spec("cards_lines_ft", "family-cards_lines_ft", "Cards of the match counted as lines (a yellow is one, a red is one more): a negative "
          "binomial per team, scaled by the referee when he is assigned (plan F10).", ("cards_lines_ft",), "CARDS", 0.0019, 32.0, True,
-         _counts("CARDS", (3.5, 4.5, 5.5), (1.5, 2.5)), referee_kappa=150.0),
+         _counts("CARDS", rows.CARDS_TOTAL_LINES, rows.CARDS_SIDE_LINES), referee_kappa=150.0),
     Spec("yellow_ft", "family-yellow_ft", "Yellow cards of the match: a negative binomial per team, scaled by the referee when he is "
-         "assigned (plan F10).", ("yellow_ft",), "YELLOW", 0.0019, 32.0, True, _counts("YELLOW", (2.5, 3.5, 4.5), (1.5, 2.5)),
-         referee_kappa=150.0),
+         "assigned (plan F10).", ("yellow_ft",), "YELLOW", 0.0019, 32.0, True,
+         _counts("YELLOW", rows.YELLOW_TOTAL_LINES, rows.YELLOW_SIDE_LINES), referee_kappa=150.0),
 )
 
 

@@ -71,6 +71,7 @@ from fbi.ai.untrusted import VERSION_1 as UNTRUSTED_V1
 from fbi.ai.untrusted import VERSION_2 as UNTRUSTED_V2
 from fbi.ai.untrusted import VERSION_3 as UNTRUSTED_V3
 from fbi.ai.untrusted import sanitize
+from fbi.market.judged_lines import judged
 
 VERSION: Final = "package-v3"
 """The code that derives a package. It is part of the idempotency key (``fbi.ai.idempotency``): a change here is a new derivation of the
@@ -669,7 +670,9 @@ def read_families(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetim
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(FAMILIES_SQL, {"fixture": fixture_id, "version": FAMILY_VERSION, "families": list(FAMILY_ORDER), "at": at,
                                    "unseen": list(unseen)})
-        rows = [dict(r) for r in cur.fetchall()]
+        # IA-560: the families state every half line since IA-560 (Dec 2026); the block keeps the lines it has always carried (near three times
+        # fewer), so the agent reads what it read and the nightly audit rebuilds a packet of before from the same rows
+        rows = [dict(r) for r in cur.fetchall() if judged(str(r["market_key"]), r["line"])]
     if not rows:
         return {}
     grouped: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
