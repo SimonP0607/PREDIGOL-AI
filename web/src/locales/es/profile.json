@@ -379,9 +379,6 @@
     "oddsFractional": "Fraccionaria",
     "oddsExample": "La misma cuota: {decimal} · {american} · {fractional}",
     "oddsHelp": "Solo cambia cómo la lees. Los cálculos, el valor esperado y lo que guardas siguen en decimal.",
-    "home": "Inicio abre en",
-    "homeAuto": "Automático",
-    "homeHelp": "Automático: «Para ti» si sigues algún equipo o liga.",
     "motion": "Reducir animaciones",
     "motionHelp": "Menos movimiento en toda la app, aunque tu dispositivo no lo pida.",
     "failed": "No pudimos guardar el cambio. Inténtalo de nuevo."

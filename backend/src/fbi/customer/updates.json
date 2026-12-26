@@ -11,6 +11,15 @@
       }
     },
     {
+      "id": "2026-12-26-inicio-mas-corto",
+      "key": "homeShort",
+      "kind": "improvement",
+      "title": {
+        "es": "Inicio, más corto",
+        "en": "Home, shorter"
+      }
+    },
+    {
       "id": "2026-12-25-guarda-una-seleccion",
       "key": "keepOne",
       "kind": "new",

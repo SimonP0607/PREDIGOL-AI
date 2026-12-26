@@ -22,7 +22,7 @@ from fbi.api.services import news
 
 from .conftest import Seed
 from .test_ai_research_entities import AT, STRIKER, World, build
-from .test_web_fact_schema_writer import DATED, UNDATED, collect, rows
+from .test_web_fact_schema_writer import DATED, UNDATED, collect, rights, rows
 
 pytestmark = pytest.mark.integration
 
@@ -77,7 +77,8 @@ def test_a_clean_sentence_is_stored_exactly_as_it_always_was(world: World) -> No
         fixture_id=world.a, team_id=world.alfa, kind="injury", claim=CLEAN["claim"], origin="web", source_name="www.elespectador.com", retrieved_at=AT,
         source_url=DATED.url, published_at=AT - 5 * H, story_key=f"web:{world.a}:home:delantero uno:injury:out", assertion="out",
         attributes={"player_name": "Delantero Uno", "result_title": DATED.title, "extract_version": EXTRACT_VERSION, "query_bucket": "early",
-                    "squad_player_id": STRIKER})  # IA-553: the squad of Alfa FC tells who he is
+                    "squad_player_id": STRIKER}  # IA-553: the squad of Alfa FC tells who he is
+        | rights(world.db, DATED.url, "injury"))  # IA-561: and what may be done with its source
     assert row["claim"] == CLEAN["claim"] and "claim_as_written" not in row["attributes"]
     assert (row["story_key"], row["content_hash"]) == (plain.story_key, plain.content_hash()), "the hash of before: nothing of IA-552 in it"
 
