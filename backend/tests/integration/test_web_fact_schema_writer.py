@@ -16,7 +16,14 @@ import pytest
 from psycopg.rows import dict_row
 from scripts import ia_fact_schema_preview as preview
 
-from fbi.ai import collectors, evidence, fact_writer, factor_schema, value_sheet_readers
+from fbi.ai import (
+    collectors,
+    evidence,
+    fact_writer,
+    factor_schema,
+    source_policy,
+    value_sheet_readers,
+)
 from fbi.ai.config import AiSettings
 from fbi.ai.evidence import EvidenceIn
 from fbi.ai.packet import PacketBuilder
@@ -67,6 +74,13 @@ def collect(w: World, pages: list[SearchResult], model: FakeProvider, *, at: dat
                                   provider=(model, MODEL), levels=1)
 
 
+def rights(db: psycopg.Connection[Any], url: str, kind: str) -> dict[str, Any]:
+    """IA-561: what the policy says may be done with the page's source, as the collector keeps it beside every fact of the web."""
+    policy = source_policy.load(db)
+    assert policy is not None
+    return {"rights": source_policy.rights(policy.standing(url), kind)}
+
+
 def rows(db: psycopg.Connection[Any], fixture: int) -> list[dict[str, Any]]:
     with db.cursor(row_factory=dict_row) as cur:
         return list(cur.execute("SELECT * FROM ai.evidence WHERE fixture_id = %s ORDER BY story_key, source_url", (fixture,)).fetchall())
@@ -98,7 +112,8 @@ def test_off_the_web_is_written_exactly_as_it_always_was(world: World, monkeypat
         fixture_id=world.a, team_id=world.alfa, kind="injury", claim=OUT["claim"], origin="web", source_name="www.elespectador.com", retrieved_at=AT,
         source_url=DATED.url, published_at=AT - 5 * H, story_key=f"web:{world.a}:home:delantero uno:injury:out", assertion="out",
         attributes={"player_name": "Delantero Uno", "result_title": DATED.title, "extract_version": EXTRACT_VERSION, "query_bucket": "early",
-                    "squad_player_id": STRIKER})  # IA-553: who the player is, by the squad of his team - with the switch off or on
+                    "squad_player_id": STRIKER}  # IA-553: who the player is, by the squad of his team - with the switch off or on
+        | rights(world.db, DATED.url, "injury"))  # IA-561: and what may be done with its source
     mine = next(r for r in got if r["source_url"] == DATED.url)
     assert (mine["story_key"], mine["content_hash"]) == (plain.story_key, plain.content_hash()), "the hash of before: no part of the schema in it"
 

@@ -169,7 +169,7 @@ def test_the_day_report_goes_out_the_morning_after_for_the_bogota_day_before(wor
     monkeypatch.setattr(ec, "day_report", report)
     scheduler._exa_day_report_now.__wrapped__()  # type: ignore[attr-defined]
     assert asked == [date(2026, 12, 19)]
-    assert [t for t, _ in worker["sent"]] == ["Investigación web del día"] and worker["counted"] == [1]
+    assert [t for t, _ in worker["sent"]] == ["Investigación web de ayer"] and worker["counted"] == [1], "IA-565: the title says the day"
 
 
 def test_without_a_channel_nothing_is_counted_and_nothing_raises(worker: dict[str, list[Any]], monkeypatch: pytest.MonkeyPatch) -> None:

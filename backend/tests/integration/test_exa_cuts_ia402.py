@@ -84,10 +84,14 @@ def test_a_researched_match_whose_pass_before_kick_off_was_cut_for_money_is_told
     assert [(line.fixture_id, line.why) for line in r.no_refresh] == [(world.fixtures["F1"], "cerca del límite")]
     assert [line.why for line in r.cut] == ["sobre de Exa agotado", "tope de partidos"], "F2 keeps the reason of its first row"
     text = ec.text_day(r)
-    assert "0 la tuvieron · 1 se quedaron sin ella por presupuesto o tope." in text
+    assert "0 la tuvieron · 1 se quedó sin ella por presupuesto o tope." in text
     assert text.count(ec.CLAUDE_NOTE) == 1, "F1's reason is Claude's budget"
-    assert text.endswith("Investigados por la mañana, pero sin actualizar antes del partido por presupuesto o tope:\n"
+    assert r.today == DAY + timedelta(days=1) and r.of_yesterday, "IA-565: read the morning after, it says whose day each figure is"
+    assert text.startswith(f"AYER, {DAY:%d-%m-%Y} (día de Bogotá) · investigación web\nAyer hubo 6 partidos con cuota.\n")
+    assert text.endswith("De ayer, investigados por la mañana, pero sin actualizar antes del partido por presupuesto o tope:\n"
                          "· Daily League: F1-H - F1-A (09:00, nivel C, cerca del límite)")
+    replay = ec.text_day(ec.day_report(db, day=DAY, at=MORNING + timedelta(days=3)))
+    assert replay.startswith(f"Investigación web del {DAY:%d-%m-%Y} (día de Bogotá)\nPartidos con cuota: 6.\n"), "read days later, the date alone"
 
 
 def test_the_cut_is_none_while_exas_envelope_is_open_and_lists_the_matches_left_when_it_closes(db: psycopg.Connection[Any],
@@ -124,4 +128,6 @@ def test_the_months_money_and_todays_levels_are_read_ia485(db: psycopg.Connectio
     assert view.claude_spent >= 0 and view.claude_projected >= view.claude_spent
     assert sum(view.levels.values()) == 6 and set(view.levels) <= {"A", "B", "C", "D"}  # the six matches of the day
     lines = view.text()
-    assert lines[0].startswith("Presupuesto del mes · Claude: US$ ") and lines[1].startswith("Hoy: 6 partidos · nivel A ")
+    assert view.today == DAY, "IA-565: the levels say the day they are of"
+    assert lines[0].startswith("Presupuesto del mes · Claude: US$ ") and lines[1] == ""
+    assert lines[2].startswith(f"HOY, {DAY:%d-%m-%Y}: 6 partidos · nivel A ") and lines[2].endswith(ec.TOMORROW)

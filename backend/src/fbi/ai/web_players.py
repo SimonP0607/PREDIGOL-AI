@@ -23,7 +23,16 @@ words in a row; a homonym without a second signal links nobody). ``place`` says,
              is stored under HIS team. («Yannis Hör no está disponible para el Waldhof Mannheim», written under Viktoria Köln.)
 * ``named``  the same, but the sentence names the team it was written under («Weslley Patati (Excelsior) está de nuevo disponible»,
              a player the squads still list at AZ): the sentence may know better than a squad list. Nothing is moved and nobody is told.
+* ``seen``   nobody of the two squads, but one player whom the provider itself has put in the team the item was written under - in its
+             report of absences in the last year, or in its official list for a match of the last two (IA-570). The stored squad of a
+             club leaves out who has been injured for months, and those are the ones the news speaks of: Tzimas at Brighton, Odobert at
+             Tottenham, Bradley and Leoni at Liverpool on Boxing Day. Such a player never moves a fact to the other team: what he was
+             there last season says nothing of where he plays today.
 * ``several`` / ``nobody`` / ``no_squad`` / ``no_name``: nobody is told. Abstaining is worth more than guessing.
+
+Measured in production on 26 Dec 2026 (the 1,926 absences and doubts of the web written since the 25th): the squads alone told who the
+player was in 1,689 (87.7 %), and with ``seen`` in 1,770 (91.9 %). Of the ones left, sixteen name nobody, a dozen are written in Thai, and
+the rest are players the provider does not have or names it does not write.
 
 WHAT IT NEVER DOES. It never changes what a fact says, its status or its source; it never tells a player from a name the linker finds
 ambiguous; and it writes no rule: the id it finds is kept beside the fact (``attributes.squad_player_id``). IA-554 reads it: the official
@@ -35,12 +44,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from typing import Any, Final, Literal
 
 import psycopg
 from psycopg.rows import dict_row
 
 from fbi.ai import mentions
+from fbi.core.clock import now
 
 SQUADS_SQL: Final = """
 SELECT m.team_id, m.provider_player_id, m.player_name, p.name, p.firstname, p.lastname
@@ -49,9 +60,37 @@ SELECT m.team_id, m.provider_player_id, m.player_name, p.name, p.firstname, p.la
  ORDER BY m.team_id, m.provider_player_id
 """
 
-How = Literal["own", "both", "moved", "named", "several", "nobody", "no_squad", "no_name"]
-OUTCOMES: Final[tuple[How, ...]] = ("own", "both", "moved", "named", "several", "nobody", "no_squad", "no_name")
-TOLD: Final[frozenset[How]] = frozenset({"own", "both", "moved"})
+SEEN_SQL: Final = """
+WITH teams AS (SELECT id, provider_team_id FROM core.teams WHERE id = ANY(%(teams)s)),
+     seen AS (
+    SELECT t.id AS team_id, p.provider_player_id, p.player_name
+      FROM teams t JOIN core.fixtures f ON f.home_team_id = t.id
+      JOIN core.fixture_lineup_players p ON p.fixture_id = f.id AND p.team_side = 'home'
+     WHERE f.kickoff_at >= %(lists_since)s
+    UNION ALL
+    SELECT t.id, p.provider_player_id, p.player_name
+      FROM teams t JOIN core.fixtures f ON f.away_team_id = t.id
+      JOIN core.fixture_lineup_players p ON p.fixture_id = f.id AND p.team_side = 'away'
+     WHERE f.kickoff_at >= %(lists_since)s
+    UNION ALL
+    SELECT t.id, a.provider_player_id, a.player_name
+      FROM teams t JOIN core.player_absences a ON a.provider_team_id = t.provider_team_id
+     WHERE a.fetched_at >= %(reports_since)s)
+SELECT s.team_id, s.provider_player_id, max(s.player_name) AS player_name, max(p.name) AS name, max(p.firstname) AS firstname,
+       max(p.lastname) AS lastname
+  FROM seen s LEFT JOIN core.players p ON p.provider_player_id = s.provider_player_id
+ WHERE NOT EXISTS (SELECT 1 FROM core.squad_members m WHERE m.team_id = ANY(%(teams)s) AND m.provider_player_id = s.provider_player_id)
+ GROUP BY s.team_id, s.provider_player_id
+ ORDER BY s.team_id, s.provider_player_id
+"""
+"""IA-570: whom the provider has put in each of the two teams and neither stored squad has: its official lists of a team's matches and its
+reports of absences."""
+LISTS: Final = timedelta(days=730)
+REPORTS: Final = timedelta(days=365)
+
+How = Literal["own", "both", "moved", "seen", "named", "several", "nobody", "no_squad", "no_name"]
+OUTCOMES: Final[tuple[How, ...]] = ("own", "both", "moved", "seen", "named", "several", "nobody", "no_squad", "no_name")
+TOLD: Final[frozenset[How]] = frozenset({"own", "both", "moved", "seen"})
 """The outcomes that say who the player is."""
 ABOUT_A_PLAYER: Final = frozenset({"injury", "suspension", "doubtful", "lineup"})
 """The kinds of a fact whose player field names a player of the match. In «coach» and «news» the name is often a coach's, or of someone
@@ -68,6 +107,10 @@ class Squads:
     catalogue: mentions.Catalogue
     members: Mapping[int, frozenset[int]] = field(default_factory=dict)
     """Team id -> the provider's ids of the players of its squad."""
+    wider: mentions.Catalogue | None = None
+    """IA-570: the same catalogue with who the provider has put in each team and neither squad has; None when there is nobody."""
+    seen: Mapping[int, frozenset[int]] = field(default_factory=dict)
+    """Team id -> the ids of those players: of neither squad, put in this team by the provider."""
 
     def other(self, team_id: int) -> int:
         return self.away if team_id == self.home else self.home
@@ -87,29 +130,56 @@ class Placed:
         return self.how == "moved"
 
 
-def squads(home: tuple[int, str], away: tuple[int, str], rows: Sequence[Mapping[str, Any]], *, competition: str | None = None) -> Squads:
-    """The squads of a match from the rows of ``SQUADS_SQL`` (pure): each team by its name, each player by every name he has."""
-    candidates = [mentions.Candidate("TEAM", home[0], home[0], (home[1],), "home"),
-                  mentions.Candidate("TEAM", away[0], away[0], (away[1],), "away")]
-    members: dict[int, set[int]] = {home[0]: set(), away[0]: set()}
+def _players(rows: Sequence[Mapping[str, Any]], home: int, away: int, source: str) -> list[mentions.Candidate]:
+    """Each row as a player of its team, by every name he has; a row of another team or without a name is left out."""
+    out: list[mentions.Candidate] = []
     for r in rows:
-        team, pid = int(r["team_id"]), int(r["provider_player_id"])
+        team = int(r["team_id"])
         first_last = f"{r.get('firstname') or ''} {r.get('lastname') or ''}".strip()
         names = tuple(dict.fromkeys(str(n).strip() for n in (r.get("name"), r.get("player_name"), first_last) if n and str(n).strip()))
-        if team not in members or not names:
-            continue
-        members[team].add(pid)
-        candidates.append(mentions.Candidate("PLAYER", pid, team, names, "home" if team == home[0] else "away", ("squad",)))
-    return Squads(home[0], away[0], mentions.Catalogue.of(candidates, context_names=[competition or ""]),
-                  {t: frozenset(ids) for t, ids in members.items()})
+        if team in (home, away) and names:
+            out.append(mentions.Candidate("PLAYER", int(r["provider_player_id"]), team, names, "home" if team == home else "away", (source,)))
+    return out
 
 
-def load(conn: psycopg.Connection[Any], *, home: tuple[int, str], away: tuple[int, str], competition: str | None = None) -> Squads:
-    """The two squads of a match as they are stored now. Reads; writes nothing."""
+def _by_team(players: Sequence[mentions.Candidate], home: int, away: int) -> dict[int, frozenset[int]]:
+    return {t: frozenset(p.id for p in players if p.team_id == t) for t in (home, away)}
+
+
+def squads(home: tuple[int, str], away: tuple[int, str], rows: Sequence[Mapping[str, Any]], *, competition: str | None = None,
+           seen: Sequence[Mapping[str, Any]] = ()) -> Squads:
+    """The squads of a match from the rows of ``SQUADS_SQL`` (pure): each team by its name, each player by every name he has. ``seen``: the
+    rows of ``SEEN_SQL``; one of a player either squad has is left out - the squad says where he plays."""
+    teams = [mentions.Candidate("TEAM", home[0], home[0], (home[1],), "home"),
+             mentions.Candidate("TEAM", away[0], away[0], (away[1],), "away")]
+    players = _players(rows, home[0], away[0], "squad")
+    known = {p.id for p in players}
+    also = [p for p in _players(seen, home[0], away[0], "seen") if p.id not in known]
+    context = [competition or ""]
+    return Squads(home[0], away[0], mentions.Catalogue.of([*teams, *players], context_names=context), _by_team(players, home[0], away[0]),
+                  mentions.Catalogue.of([*teams, *players, *also], context_names=context) if also else None,
+                  _by_team(also, home[0], away[0]) if also else {})
+
+
+def load(conn: psycopg.Connection[Any], *, home: tuple[int, str], away: tuple[int, str], competition: str | None = None,
+         at: datetime | None = None) -> Squads:
+    """The two squads of a match as they are stored now, and whom else the provider has put in each team. Reads; writes nothing."""
+    moment = at or now()
+    teams = [home[0], away[0]]
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(SQUADS_SQL, {"teams": [home[0], away[0]]})
+        cur.execute(SQUADS_SQL, {"teams": teams})
         rows = [dict(r) for r in cur.fetchall()]
-    return squads(home, away, rows, competition=competition)
+        cur.execute(SEEN_SQL, {"teams": teams, "lists_since": moment - LISTS, "reports_since": moment - REPORTS})
+        seen = [dict(r) for r in cur.fetchall()]
+    return squads(home, away, rows, competition=competition, seen=seen)
+
+
+def _seen(player: str, own: int, known: Squads) -> int | None:
+    """The one player neither squad has and the provider has put in the team ``own`` under this name; None when there is none, or two."""
+    if known.wider is None:
+        return None
+    found = {m.who.id for m in mentions.mentions_in(player, known.wider) if m.who.kind == "PLAYER"}
+    return next(iter(found)) if len(found) == 1 and found <= known.seen.get(own, frozenset()) else None
 
 
 def place(player: str | None, claim: str, *, side: str, known: Squads) -> Placed:
@@ -121,6 +191,9 @@ def place(player: str | None, claim: str, *, side: str, known: Squads) -> Placed
         return as_written
     found = {m.who.id for m in mentions.mentions_in(player, known.catalogue) if m.who.kind == "PLAYER"}
     if len(found) != 1:
+        told = None if found else _seen(player, own, known)
+        if told is not None:
+            return Placed(side, own, told, "seen")
         return Placed(side, own, None, "several" if found else "nobody" if known.members.get(own) else "no_squad")
     pid = next(iter(found))
     other = known.other(own)
@@ -133,4 +206,4 @@ def place(player: str | None, claim: str, *, side: str, known: Squads) -> Placed
     return Placed("away" if side == "home" else "home", other, pid, "moved")
 
 
-__all__ = ["ABOUT_A_PLAYER", "OUTCOMES", "SQUADS_SQL", "TOLD", "How", "Placed", "Squads", "load", "place", "squads"]
+__all__ = ["ABOUT_A_PLAYER", "LISTS", "OUTCOMES", "REPORTS", "SEEN_SQL", "SQUADS_SQL", "TOLD", "How", "Placed", "Squads", "load", "place", "squads"]

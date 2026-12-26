@@ -12,7 +12,7 @@ import pytest
 
 from fbi.ai import news_reader
 from fbi.api.contracts.news import NewsTeam
-from fbi.api.services import news
+from fbi.api.services import news, spanish
 
 NOW = datetime(2026, 10, 25, 18, 0, tzinfo=UTC)
 TEAMS = {1: NewsTeam(id=1, name="Tenerife", side="home"), 2: NewsTeam(id=2, name="Zaragoza", side="away")}
@@ -56,12 +56,12 @@ NOT_SPANISH = [
 
 @pytest.mark.parametrize("text", SPANISH)
 def test_a_spanish_summary_reads_as_spanish(text: str) -> None:
-    assert news.reads_as_spanish(text)
+    assert spanish.reads_as_spanish(text)
 
 
 @pytest.mark.parametrize("text", NOT_SPANISH)
 def test_a_summary_in_another_language_does_not(text: str) -> None:
-    assert not news.reads_as_spanish(text)
+    assert not spanish.reads_as_spanish(text)
 
 
 def test_the_summary_sent_is_predigols_own_sentence_never_the_sources_words_or_a_link() -> None:

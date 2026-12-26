@@ -144,7 +144,7 @@ function ExplainContent({
                     type="button"
                     data-testid={`explain-q-${q}`}
                     onClick={() => setIntent(q)}
-                    className="tap-y flex min-h-11 w-full items-center rounded-lg border border-border px-3 text-left text-sm font-medium hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="tap-y relative flex min-h-11 w-full items-center rounded-lg border border-border px-3 text-left text-sm font-medium hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {questionText(entity, q)}
                   </button>

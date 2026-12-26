@@ -4,7 +4,6 @@
   "starting_one": "{count} starting soon",
   "starting_other": "{count} starting soon",
   "updated": "updated {when}",
-  "autoRefresh": "Updates every 15 s",
   "refreshFailed": "Couldn't refresh; showing the latest data received.",
   "emptyBody": "When a match from the competitions we follow kicks off, you'll see it here.",
   "seeMatches": "See today's matches",

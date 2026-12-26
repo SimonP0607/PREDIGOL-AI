@@ -79,6 +79,14 @@ bookmakers (``snai.it``, ``betcity.nl``, ``mozzartsport.co.ke``) and the betting
 (``sportwetten.bild.de``, ``paris-sportifs.lefigaro.fr``: ``bild.de`` and ``lefigaro.fr`` stay as they are). Loaded only with the owner's
 word on this list. 659 rows, 648 domains."""
 
+CLUB_SITES: Final = (
+    Pinned("club_sites", "clubes_oficiales_2026-12-26.json",
+           "0b32bcd9d18c3457b95f976ee3055bc6b420f140e5ca685fada64d4eac4bc5ad", "club-sites-1-2026-12-26-0b32bcd9d18c"),
+)
+"""The official sites of clubs the directory does not have, one file per lot (IA-570, the owner's decision of 26-dic-2026: «Si añadir todas
+estas fuentes y entre mas mejor»). Each site carries two proofs that it is the club's own (``fbi.ai.club_sources.supplement_sites`` reads
+them and refuses one that does not); a lot is never edited - the next one is a file of its own."""
+
 STATES: Final = ("verificada_autorizada", "verificada_pendiente_derechos", "solo_referencia", "no_comprobada", "bloqueada")
 FAMILIES: Final = ("A", "B", "C", "D", "E")
 CLASSES: Final = ("apuestas_o_pronosticos", "resultados_sin_redaccion", "contenido_generado_o_baja_calidad", "no_futbol_u_otro",
@@ -438,7 +446,7 @@ def sign_exclusion(conn: psycopg.Connection[Any], *, version: str, at: datetime,
                     "VALUES (NULL, 'exclusion_list', %s, 'owner', %s, %s)", (version, at, reason))
 
 
-__all__ = ["BLOCKED_CLASSES", "CLAIM_TYPES", "DIRECTORY", "EXCLUSION", "STATES", "Directory", "DomainRule", "LoadResult", "Pinned",
+__all__ = ["BLOCKED_CLASSES", "CLAIM_TYPES", "CLUB_SITES", "DIRECTORY", "EXCLUSION", "STATES", "Directory", "DomainRule", "LoadResult", "Pinned",
            "RegistryError", "Source", "bundled_directory", "bundled_exclusion", "current_versions", "derived_tier", "load_bundled",
            "normalize_domain", "parse_authority", "parse_directory", "parse_exclusion", "read_directory", "read_rules", "sign",
            "sign_exclusion", "signed_sources"]

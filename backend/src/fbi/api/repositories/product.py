@@ -24,24 +24,25 @@ _BADGE_JOINS = """
   JOIN core.competitions c ON c.id = cs.competition_id
 """
 
-# The newest de-vigged consensus per selection, for the fixtures in the window. Its
-# best_odds / best_bookmaker are the best price on offer at that capture.
-_LATEST_CONSENSUS = """
-lc AS (
-    SELECT DISTINCT ON (m.fixture_id, m.market_key, m.selection, m.line)
-           m.fixture_id, m.market_key, m.selection, m.line, m.p_fair, m.best_odds, m.best_bookmaker_id,
-           m.n_bookmakers, m.as_of
-      FROM market.market_consensus m JOIN fx ON fx.id = m.fixture_id
-     WHERE m.devig_method = %(method)s AND m.as_of <= %(now)s AND m.as_of >= %(since)s
-     ORDER BY m.fixture_id, m.market_key, m.selection, m.line, m.as_of DESC
-)
+# The newest de-vigged consensus of each pick's own selection: one short read per pick, down the index of its match
+# (fixture_id, as_of DESC). Its best_odds / best_bookmaker are the best price on offer at that capture.
+# BE-151: it was one list for the whole window, joined afterwards; the planner expected one price per match and compared every pick
+# with every price - 18.7 million pairs and 10 to 17 s on 26 Dec 2026 (4,464 picks in 137 matches), past the API's 10 s limit.
+_NEWEST_CONSENSUS = """
+  LEFT JOIN LATERAL (
+      SELECT mc.p_fair, mc.best_odds, mc.best_bookmaker_id, mc.n_bookmakers, mc.as_of
+        FROM market.market_consensus mc
+       WHERE mc.fixture_id = p.fixture_id AND mc.market_key = p.market_key AND mc.selection = p.selection AND mc.line = p.line
+         AND mc.devig_method = %(method)s AND mc.as_of <= %(now)s AND mc.as_of >= %(since)s
+       ORDER BY mc.as_of DESC
+       LIMIT 1) lc ON true
 """
 
 PICK_CANDIDATES = """
 WITH fx AS (
     SELECT f.id FROM core.fixtures f WHERE f.kickoff_at >= %(now)s AND f.kickoff_at < %(until)s
        AND (%(fixture)s::bigint IS NULL OR f.id = %(fixture)s)
-), """ + _LATEST_CONSENSUS + """
+)
 SELECT p.id AS pick_id, p.fixture_id, """ + _BADGES + """,
        p.market_key, p.selection, p.line, p.status AS pick_status, p.created_at AS pick_created_at,
        v.status AS model_status, m.name AS model, p.p_calibrated AS p_model, p.p_push,
@@ -54,8 +55,7 @@ SELECT p.id AS pick_id, p.fixture_id, """ + _BADGES + """,
 """ + _BADGE_JOINS + """
   JOIN models.model_versions v ON v.id = p.model_version_id
   JOIN models.model_registry m ON m.id = v.model_id
-  LEFT JOIN lc ON lc.fixture_id = p.fixture_id AND lc.market_key = p.market_key
-              AND lc.selection = p.selection AND lc.line = p.line
+""" + _NEWEST_CONSENSUS + """
   LEFT JOIN market.bookmakers b ON b.id = lc.best_bookmaker_id
  WHERE (p.status IN ('qualified', 'published') OR (%(include_shadow)s AND p.status = 'shadow'))
    AND NOT EXISTS (SELECT 1 FROM picks.pick_results pr WHERE pr.pick_id = p.id AND pr.result_status <> 'pending')

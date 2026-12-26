@@ -99,7 +99,7 @@ SELECT team_side, provider_player_id, player_name, minutes FROM core.fixture_pla
 """
 
 EVIDENCE_SQL: Final = """
-SELECT id, kind, status, team_id, provider_player_id, attributes->>'player_name' AS player_name
+SELECT id, kind, status, team_id, provider_player_id, attributes->>'player_name' AS player_name, fixture_id
   FROM ai.evidence WHERE id = ANY(%(ids)s)
 """
 
@@ -242,7 +242,9 @@ def side_of(team_id: int | None, home: int, away: int) -> str | None:
 
 
 def checks_of(refs: Sequence[str], *, absences: Mapping[str, story_service.Fact], evidence: Mapping[int, Mapping[str, Any]],
-              squad: Squad, home: int, away: int) -> list[Check]:
+              squad: Squad, home: int, away: int, fixture_id: int | None = None) -> list[Check]:
+    """Each reference of a sentence, judged. ``fixture_id``: the match of the chronicle - IA-569: it may tell an absence of an EARLIER
+    match with no news since («fue baja el 19 de diciembre»), which says nothing of whether he plays this one."""
     out: list[Check] = []
     for ref in refs:
         if ref.startswith("P:absences."):
@@ -262,6 +264,8 @@ def checks_of(refs: Sequence[str], *, absences: Mapping[str, story_service.Fact]
                 item = None
             if item is None:
                 out.append(Check(ref, "news", NOT_CHECKABLE, "the news item is not in the evidence"))
+            elif fixture_id is not None and item.get("fixture_id") is not None and int(item["fixture_id"]) != fixture_id:
+                out.append(Check(ref, "news", NOT_EVALUABLE, "told of an earlier match: it does not say he misses this one"))
             elif str(item["kind"]) not in PLAYER_KINDS or item["provider_player_id"] is None:
                 out.append(Check(ref, "news", NOT_EVALUABLE, f"{item['kind']}: not about whether a named player plays"))
             else:
@@ -306,13 +310,13 @@ def summarise(items: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 
 def review_items(content: Mapping[str, Any], *, absences: Mapping[str, story_service.Fact], evidence: Mapping[int, Mapping[str, Any]],
-                 squad: Squad, home: int, away: int) -> list[dict[str, Any]]:
+                 squad: Squad, home: int, away: int, fixture_id: int | None = None) -> list[dict[str, Any]]:
     """The sentences of the Spanish chronicle (the English one says the same, sentence by sentence) with each reference judged."""
     items: list[dict[str, Any]] = []
     for section in content.get("es") or []:
         for index, sentence in enumerate(section.get("sentences") or []):
             refs = [str(r) for r in sentence.get("refs") or []]
-            checks = checks_of(refs, absences=absences, evidence=evidence, squad=squad, home=home, away=away)
+            checks = checks_of(refs, absences=absences, evidence=evidence, squad=squad, home=home, away=away, fixture_id=fixture_id)
             items.append({"section": section.get("key"), "index": index, "text": sentence.get("text"), "refs": refs,
                           "verdict": verdict_of(checks), "checks": [c.as_json() for c in checks]})
     return items
@@ -353,7 +357,7 @@ def review_one(conn: psycopg.Connection[Any], due: Mapping[str, Any]) -> Review 
         status = "reviewed"
     evidence = {int(r["id"]): r for r in rows_of(conn, EVIDENCE_SQL, {"ids": news_ids(content)})}
     items = review_items(content, absences=absences, evidence=evidence, squad=squad, home=int(due["home_team_id"]),
-                         away=int(due["away_team_id"]))
+                         away=int(due["away_team_id"]), fixture_id=fixture)
     picks = [{"decision_id": None if r["decision_id"] is None else int(r["decision_id"]), "postmortem_version": r["version"], "market": r["market_key"],
               "selection": r["selection"], "line": r["line"], "outcome": r["outcome"], "decision_quality": r["decision_quality"],
               "verdict": r["verdict"]} for r in rows_of(conn, PICKS_SQL, {"fixture": fixture})]

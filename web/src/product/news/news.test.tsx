@@ -691,15 +691,16 @@ describe("what the section says", () => {
   });
 });
 
-describe("Home's news are the reader's (plan UX, B2)", () => {
-  async function page(news: TodayNews, mine = false): Promise<string> {
-    const query = {
+describe("Inicio's news (plan UX, B2; UX-506)", () => {
+  const load = (news: TodayNews | null) =>
+    ({
       data: { status: "ok", data: news, reason: null, meta: {} },
       dataUpdatedAt: NOW,
-    } as unknown as TodayNewsQuery;
+    }) as unknown as TodayNewsQuery;
+  async function page(general: TodayNews | null, mine: TodayNews | null = null): Promise<string> {
     const router = createRouter({
       routeTree: createRootRoute({
-        component: () => <NewsBlock query={query} now={NOW} mine={mine} />,
+        component: () => <NewsBlock mine={mine && load(mine)} general={load(general)} now={NOW} />,
       }),
       history: createMemoryHistory({ initialEntries: ["/"] }),
     });
@@ -707,7 +708,7 @@ describe("Home's news are the reader's (plan UX, B2)", () => {
     return renderToStaticMarkup(<RouterProvider router={router} />);
   }
   const tonight = "2026-10-26T01:00:00Z";
-  const entry = (fixture: number, followed: FollowReason | null): TodayNewsItem => ({
+  const entry = (fixture: number, followed: FollowReason | null = null): TodayNewsItem => ({
     match: {
       fixture_id: fixture,
       kickoff_at: tonight,
@@ -719,52 +720,54 @@ describe("Home's news are the reader's (plan UX, B2)", () => {
     },
     item: item({ status: "CONFIRMED" }),
   });
+  const league: FollowReason = { kind: "league", names: ["Liga BetPlay"] };
+  const matchesOf = (markup: string) =>
+    [...markup.matchAll(/href="\/matches\/(\d+)#news"/g)].map((x) => Number(x[1]));
 
-  test("their leagues and teams: their own subtitle and, on each, why its match is theirs", async () => {
+  test("one list: the reader's first, each saying why it is theirs, then the ones that matter most of the rest", async () => {
     setLocale("es");
-    const markup = await page({
-      items: [
-        entry(1, { kind: "team", names: ["Atlético Nacional"] }),
-        entry(2, { kind: "league", names: ["Liga BetPlay"] }),
-      ],
+    const mine = {
+      items: [entry(1, { kind: "team", names: ["Atlético Nacional"] }), entry(2, league)],
       suggested: false,
-    });
+    };
+    const markup = await page({ items: [entry(5), entry(6), entry(7)] }, mine);
+    expect(matchesOf(markup)).toEqual([1, 2, 5, 6]);
     const shown = text(markup);
-    expect(shown).toContain("de los partidos de tus ligas y equipos");
+    expect(shown.match(/Noticias/g)).toHaveLength(1);
     expect(shown).toContain("Sigues a Atlético Nacional");
     expect(shown).toContain("Tu liga");
     expect(markup.match(/data-testid="home-news-why"/g)).toHaveLength(2);
   });
 
-  test("«Para ti» shows two at most and has its own landmark; the general one shows three", async () => {
+  test("two of the reader's at most, and one that is in both lists is said once, as theirs", async () => {
     setLocale("es");
-    const items = [1, 2, 3, 4].map((n) => entry(n, { kind: "league", names: ["Liga BetPlay"] }));
-    const own = await page({ items, suggested: false }, true);
-    expect(own.match(/data-testid="home-news-match"/g)).toHaveLength(2);
-    expect(own).toContain('data-testid="home-news-mine"');
-    const general = await page({ items, suggested: true });
-    expect(general.match(/data-testid="home-news-match"/g)).toHaveLength(3);
-    expect(general).toContain('data-testid="home-news"');
+    const own = [1, 2, 3].map((n) => entry(n, league));
+    const markup = await page({ items: [own[0]!, entry(9)] }, { items: own, suggested: false });
+    expect(matchesOf(markup)).toEqual([1, 2, 9]);
   });
 
-  test("a rumour wears its «Rumor» chip", async () => {
+  test("without favourites: four of the general ones, a phone keeps three, and none says «tuyo»", async () => {
     setLocale("es");
-    const rumor: TodayNewsItem = { ...entry(7, null), item: item({ status: "RUMOR" }) };
-    const markup = await page({ items: [entry(8, null), rumor] });
+    const items = [1, 2, 3, 4, 5].map((n) => entry(n, league));
+    const markup = await page({ items, suggested: true });
+    expect(matchesOf(markup)).toEqual([1, 2, 3, 4]);
+    expect(markup.match(/<li class="max-sm:hidden">/g)).toHaveLength(1);
+    expect(markup).not.toContain('data-testid="home-news-why"');
+  });
+
+  test("each one is its level, its match, its headline and one sentence - and opens it on the match", async () => {
+    setLocale("es");
+    const rumor: TodayNewsItem = { ...entry(7), item: item({ status: "RUMOR" }) };
+    const markup = await page({ items: [entry(8), rumor] });
     expect(markup).toContain('data-status="RUMOR"');
     expect(text(markup)).toContain("Rumor");
+    expect(markup.match(/data-testid="home-news-summary"/g)).toHaveLength(2);
+    expect(text(markup)).toContain("Nacional – Millonarios · ");
   });
 
-  test("the suggested ones (or an API from before B2): said once in the subtitle, no chip on each", async () => {
-    setLocale("es");
-    for (const news of [
-      { items: [entry(3, { kind: "league" as const, names: ["Liga BetPlay"] })], suggested: true },
-      { items: [entry(4, null)] },
-    ]) {
-      const markup = await page(news);
-      expect(text(markup)).toContain("de los partidos de hoy de las ligas sugeridas");
-      expect(markup).not.toContain('data-testid="home-news-why"');
-    }
+  test("with none, or while they are not known, the block is out of the page", async () => {
+    expect(await page({ items: [] })).toBe("");
+    expect(await page(null)).toBe("");
   });
 });
 

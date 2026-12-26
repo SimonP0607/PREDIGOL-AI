@@ -503,9 +503,9 @@
     "cards": {
       "home": {
         "title": "Home",
-        "what": "Your summary of today: the matches of your leagues and teams (or the suggested leagues until you choose yours), today's picks or the reason there are none, PrediGol's parlays, the best odds and the results of the last 48 hours.",
-        "read": "Each block says where it comes from. When one is empty, it says so and does not pad it: no pick today is an answer, not a failure.",
-        "example": "“Your leagues do not play today” does not mean the app is broken: that block is empty because there are no matches, and the others are still there."
+        "what": "Your summary of today: the day's picks, or why there are none; the matches of your teams and leagues; what is live, what comes next, the news and the results of the last 24 hours.",
+        "read": "Each match appears only once. A block with nothing to show does not appear: we never pad it.",
+        "example": "A day without picks is not a failure: no match met everything we ask for. “See why” tells you the reason."
       },
       "matches": {
         "title": "Matches",

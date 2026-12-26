@@ -32,7 +32,7 @@ export interface UpdateEntry {
   go?: string;
   /** It came from what readers told PrediGol (a suggestion, a survey's comment). */
   fromReaders?: boolean;
-  /** It is about odds, markets or bookmakers and leads elsewhere: one that leads to them needs no mark (`toldTo`). */
+  /** It is about odds, picks, markets or bookmakers and leads elsewhere: one that leads to them needs no mark (`toldTo`). */
   priced?: boolean;
 }
 
@@ -51,6 +51,22 @@ export const UPDATES: readonly UpdateEntry[] = [
     kind: "improvement",
     to: "/matches",
     go: "matches",
+  },
+  {
+    id: "2026-12-26-partidos-de-un-vistazo",
+    key: "matchList",
+    kind: "improvement",
+    to: "/matches",
+    go: "matches",
+  },
+  {
+    id: "2026-12-26-inicio-mas-corto",
+    key: "homeShort",
+    kind: "improvement",
+    to: "/home",
+    go: "home",
+    // it speaks of the day's picks
+    priced: true,
   },
   {
     id: "2026-12-25-guarda-una-seleccion",

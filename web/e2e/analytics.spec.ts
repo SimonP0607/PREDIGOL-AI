@@ -33,7 +33,8 @@ test("a reader's journey leaves its events in the background, and the owner sees
 
   // 1. Home, then a match from it, then one of its sections
   await page.goto("/home");
-  const match = page.locator('a[href^="/matches/"]').first();
+  // the one that shows: «Próximos partidos» is a list on a phone and a table at a desk, both on the page
+  const match = page.locator('a[href^="/matches/"]:visible').first();
   await expect(match).toBeVisible();
   const href = (await match.getAttribute("href")) ?? "";
   const matchId = Number(/\/matches\/(\d+)/.exec(href)?.[1]);

@@ -1,11 +1,10 @@
 /**
- * The reader's own or everything (plan UX, B2; section 38: «filtro por defecto en Partidos y Picks»): two buttons with
- * their counts - «Tus ligas · 12» and «Todos · 340» (or «Sugeridas» while the reader chose none). The reader's own come
- * first by default; everything else is one tap away and always counted, so nothing is hidden without saying so.
+ * The reader's own or everything, in Picks (plan UX, B2; section 38): two buttons with their counts - «Tus ligas · 12» and «Todas · 340»
+ * (or «Sugeridas» while the reader chose none). The reader's own come first by default; everything else is one tap away and always
+ * counted, so nothing is hidden without saying so. (In Partidos it is one more chip of the row of filters since UX-508.)
  */
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { SkeletonBlock } from "@/product/shared/States";
 import type { Scope } from "./follow";
 
 const BUTTON =
@@ -17,9 +16,7 @@ export function ScopeSwitch({
   mine,
   all,
   suggested,
-  ns,
   testId,
-  favorites = false,
 }: {
   value: Scope;
   onChange: (next: Scope) => void;
@@ -27,11 +24,7 @@ export function ScopeSwitch({
   mine: number;
   all: number;
   suggested: boolean;
-  /** The page's own words: «Todos» the matches, «Todas» the selections. */
-  ns: "matches" | "picks";
   testId: string;
-  /** «Todos · Mis favoritos» (AP-P04): everything first, then the reader's own, said as favourites. */
-  favorites?: boolean;
 }) {
   const option = (scope: Scope, label: string) => (
     <button
@@ -52,31 +45,13 @@ export function ScopeSwitch({
   return (
     <div
       role="group"
-      aria-label={t(`${ns}.scope.label`)}
+      aria-label={t("picks.scope.label")}
       data-testid={testId}
       data-scope={value}
       className="inline-flex max-w-full shrink-0 items-center gap-0.5 rounded-full border border-border bg-card p-0.5"
     >
-      {favorites ? option("all", t(`${ns}.scope.all`, { count: all })) : null}
-      {option(
-        "mine",
-        t(
-          suggested
-            ? `${ns}.scope.suggested`
-            : favorites
-              ? `${ns}.scope.favorites`
-              : `${ns}.scope.mine`,
-          { count: mine },
-        ),
-      )}
-      {favorites ? null : option("all", t(`${ns}.scope.all`, { count: all }))}
+      {option("mine", t(suggested ? "picks.scope.suggested" : "picks.scope.mine", { count: mine }))}
+      {option("all", t("picks.scope.all", { count: all }))}
     </div>
-  );
-}
-
-/** The switch's place while the favourites are asked for: as high as it is, so the page does not move when it comes. */
-export function ScopeSwitchSkeleton() {
-  return (
-    <SkeletonBlock className="h-[2.625rem] w-56 max-w-full rounded-full pointer-coarse:h-[3.125rem]" />
   );
 }
