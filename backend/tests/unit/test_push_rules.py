@@ -11,6 +11,7 @@ import pytest
 
 from fbi.customer import push
 from fbi.messaging import push_texts as texts
+from fbi.messaging.clock import Locale
 
 URL = re.compile(r"^/([A-Za-z0-9_?=&#.-][A-Za-z0-9/_?=&#.-]{0,198})?$")
 """customer.push_notices.url (migration 0104)."""
@@ -65,22 +66,32 @@ def test_the_plans_categories_and_limits() -> None:
 
 
 KICKOFF = datetime(2026, 10, 27, 23, 30, tzinfo=UTC)
+PARLAYS: tuple[tuple[str, list[str]], ...] = (
+    ("WON", ["WIN", "WIN", "WIN"]), ("LOST", ["WIN", "LOSS", "PENDING"]), ("LOST", ["WIN", "LOSS", "WIN"]), ("LOST", ["HALF_LOSS", "HALF_LOSS"]),
+    ("VOID", ["VOID", "PUSH"]), ("PARTIAL_VOID", ["WIN", "HALF_WIN"]), ("PARTIAL_VOID", ["WIN", "WIN", "PUSH"]),
+    ("PARTIAL_VOID", ["WIN", "VOID", "PUSH"]), ("PARTIAL_VOID", ["WIN", "WIN", "HALF_LOSS"]))
 
 
-def every_notice(locale: texts.Locale) -> list[texts.Words]:
+def every_notice(locale: Locale) -> list[texts.Words]:
     return [
-        *(texts.pick_result(s, "Atlético Nacional", "Millonarios", locale) for s in texts.RESULT_WORD),
-        *(texts.parlay_result(s, "Mi combinada del sábado", locale) for s in texts.PARLAY_WORD),
-        texts.parlay_result("WON", None, locale),
+        *(texts.pick_result(s, "Más de 2,5 goles" if locale == "es" else "Over 2.5 goals", "Atlético Nacional", "Millonarios",
+                            texts.Score(3, 1), locale) for s in texts.RESULT_WORD),
+        texts.pick_result("WIN", "Empate" if locale == "es" else "Draw", "Atlético Nacional", "Millonarios", texts.Score(1, 1, extra=True), locale),
+        texts.pick_result("VOID", "Empate" if locale == "es" else "Draw", "Atlético Nacional", "Millonarios", None, locale),
+        *(texts.parlay_result(s, "El del sábado" if locale == "es" else "Saturday's", legs, locale) for s, legs in PARLAYS),
+        texts.parlay_result("WON", None, ["WIN", "WIN"], locale),
         texts.lineups("Atlético Nacional", "Millonarios", KICKOFF, "America/Bogota", locale),
         *(texts.reminder(m, "Atlético Nacional", "Millonarios", locale) for m in push.ALERT_MINUTES),
-        texts.digest("Atlético Nacional", "Millonarios", 0, locale),
-        texts.digest("Atlético Nacional", "Millonarios", 1, locale),
-        texts.digest("Atlético Nacional", "Millonarios", 5, locale),
-        texts.membership_tomorrow(locale),
+        *(texts.digest(teams, "Atlético Nacional", "Millonarios", others, KICKOFF, "America/Bogota", locale)
+          for teams, others in (([], 0), (["Millonarios"], 1), (["Atlético Nacional", "Millonarios"], 5), (["A", "B", "C"], 9))),
+        *(texts.membership_ends(trial=trial, today=today, locale=locale) for trial in (False, True) for today in (False, True)),
         texts.new_sign_in("Chrome en Android" if locale == "es" else "Chrome on Android", locale),
         texts.test_notice(locale),
     ]
+
+
+LINE = re.compile(r"(Más|Menos) de \d+,\d+ goles|(Over|Under) \d+\.\d+ goals")
+"""The only figure with decimals a notice says: the line of the selection, which is its name."""
 
 
 def test_every_notice_has_its_words_in_both_languages_short_and_without_a_price_or_an_amount() -> None:
@@ -90,20 +101,48 @@ def test_every_notice_has_its_words_in_both_languages_short_and_without_a_price_
         assert a != b, "each language its own words"
         for w in (a, b):
             assert 1 <= len(w.title) <= 120 and 1 <= len(w.body) <= 300, w
-            assert not re.search(r"\$|COP|USD|€|\bcuota\b|\bodds\b|\bapuesta\b|\bbet\b|\d+[.,]\d+", f"{w.title} {w.body}",
-                                 re.IGNORECASE), w
+            assert not re.search(r"\$|COP|USD|€|\bcuota\b|\bodds\b|\bapuesta\b|\bbet\b|\d+[.,]\d+",
+                                 LINE.sub("", f"{w.title} {w.body}"), re.IGNORECASE), w
+
+
+def test_how_a_result_ended_is_read_back_from_its_own_title() -> None:
+    """«Avisos» draws it as Mis picks does (UX-517) and the notice keeps no code: every title this file writes says it, in both languages."""
+    for locale in ("es", "en"):
+        for status in texts.RESULT_WORD:
+            assert texts.outcome_of(texts.pick_result(status, "X", "A", "B", None, locale).title) == status  # type: ignore[arg-type]
+        ends = {s: texts.outcome_of(texts.parlay_result(s, "Domingo: el bueno", ["WIN", "PUSH"], locale).title) for s in texts.PARLAY_WORD}  # type: ignore[arg-type]
+        assert ends == {"WON": "WIN", "LOST": "LOSS", "VOID": "VOID", "PARTIAL_VOID": "WIN"}
+    # the notices of before, that stay thirty days
+    assert [texts.outcome_of(t) for t in ("Perdido: tu parlay «Locura»", "Con patas anuladas: tu parlay", "Won: your pick of A\u2013B",
+                                          "Ganado con parciales o anuladas: tu parlay")] == ["LOSS", "WIN", "WIN", "WIN"]
+    assert texts.outcome_of("Ya hay alineaciones: A\u2013B") is None
 
 
 def test_the_words_say_what_happened() -> None:
-    assert texts.pick_result("WIN", "Nacional", "Millonarios", "es").title == "Ganado: tu pick de Nacional\u2013Millonarios"
-    assert texts.pick_result("LOSS", "Nacional", "Millonarios", "en").title == "Lost: your pick of Nacional\u2013Millonarios"
+    won = texts.pick_result("WIN", "Más de 2,5 goles", "Nacional", "Millonarios", texts.Score(3, 1), "es")
+    assert (won.title, won.body) == ("Ganado · Más de 2,5 goles", "Nacional 3\u20131 Millonarios.")
+    extra = texts.pick_result("LOSS", "Nacional to win", "Nacional", "Millonarios", texts.Score(1, 1, extra=True), "en")
+    assert (extra.title, extra.body) == ("Lost · Nacional to win", "Nacional 1\u20131 Millonarios after 90 minutes.")
+    void = texts.pick_result("VOID", "Empate", "Nacional", "Millonarios", None, "es")
+    assert (void.title, void.body) == ("Anulado · Empate", "Nacional\u2013Millonarios. No suma ni resta.")
+    said = [texts.parlay_result(s, None, legs, "es").body for s, legs in PARLAYS]
+    assert said == ["Acertó 3 de 3 selecciones.", "Falló 1 de 3 selecciones.", "Acertó 2 de 3 selecciones.", "Acertó 0 de 2 selecciones.",
+                    "No suma ni resta.", "Acertó 2 de 2 selecciones, alguna a medias.", "Acertó 2 de 3 selecciones; la otra se devolvió.",
+                    "Acertó 1 de 3 selecciones; las otras 2 se devolvieron.", "Acertó 2 de 3 selecciones; alguna quedó a medias."]
+    assert texts.parlay_result("PARTIAL_VOID", "Domingo", ["WIN", "PUSH"], "es").title == "Ganado · Tu parlay «Domingo»"
     assert texts.lineups("A", "B", KICKOFF, "America/Bogota", "es").body == "Empieza a las 18:30."
-    assert texts.reminder(30, "A", "B", "es").title == "Empieza en 30 minutos"
-    assert texts.digest("A", "B", 2, "es").body == "A\u2013B y 2 partidos más: mira su análisis."
+    # when, before which match: a locked phone cuts a long title at its end
+    assert texts.reminder(30, "A", "B", "es").title == "En 30 minutos: A\u2013B"
+    assert texts.reminder(60, "A", "B", "es").title == "En 1 hora: A\u2013B"
+    today = texts.digest(["B"], "A", "B", 2, KICKOFF, "America/Bogota", "es")
+    assert (today.title, today.body) == ("Hoy juega B", "A\u2013B, a las 18:30. Y 2 partidos más de lo que sigues.")
+    assert texts.digest([], "A", "B", 0, KICKOFF, "America/Bogota", "es") == texts.Words(
+        "Hoy hay partidos de tus ligas", "A\u2013B, a las 18:30.")
+    assert texts.membership_ends(trial=False, today=True, locale="es").title == "Tu membresía termina hoy"
     assert texts.locale_of("en-GB") == "en" and texts.locale_of(None) == "es" and texts.locale_of("es") == "es"
 
 
-@pytest.mark.parametrize("url", ["/matches/123#postmatch", "/matches/123#lineups", "/matches/123", "/my-picks", "/home",
+@pytest.mark.parametrize("url", ["/matches/123#postmatch", "/matches/123#lineups", "/matches/123", "/my-picks", "/my-picks#parlay-123", "/home",
                                  "/profile#membership", "/profile#security", "/profile#notifications"])
 def test_every_page_a_notice_opens_is_one_the_queue_accepts(url: str) -> None:
     assert URL.fullmatch(url) and push.PAGE.fullmatch(url)

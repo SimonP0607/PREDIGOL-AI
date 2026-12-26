@@ -3,7 +3,8 @@
  * ones of a season were seventy open cards -, or his picks, by the day of their match, with a search and their filters. The two apart: a
  * reader keeps one or the other. Read a page at a time (plan UX, A1), each with how many there are.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Bookmark, Download } from "lucide-react";
 import { exportUrl } from "@/lib/api/v1/client";
@@ -22,6 +23,7 @@ import { NO_FILTER, activeCount, toApiFilter, type PicksFilterState } from "../m
 import { parlaysByDay } from "../parlayHistory";
 import { PicksFilters, PicksSearch } from "../PicksFilters";
 import { PicksSummaryBlock } from "../PicksSummary";
+import { PAGES_TO_FIND, parlayAnchor, parlayOf } from "./anchor";
 import { DoneParlayRow } from "./ParlayCard";
 import { SavedPickRow } from "./PickRow";
 
@@ -104,7 +106,14 @@ function More({
 
 const DAY = "text-overline text-subtle-foreground";
 
-export function DoneParlaysView({ parlays }: { parlays: readonly UserParlay[] }) {
+export function DoneParlaysView({
+  parlays,
+  named = null,
+}: {
+  parlays: readonly UserParlay[];
+  /** The parlay the page's address names: it arrives open. */
+  named?: number | null;
+}) {
   return (
     <>
       {parlays.some((p) => p.status === "LOST") ? (
@@ -117,7 +126,7 @@ export function DoneParlaysView({ parlays }: { parlays: readonly UserParlay[] })
           <h3 className={DAY}>{dayHeading(g.day, g.at)}</h3>
           <Card className="divide-y divide-border/70 overflow-hidden">
             {g.parlays.map((p) => (
-              <DoneParlayRow key={p.id} parlay={p} />
+              <DoneParlayRow key={p.id} parlay={p} named={p.id === named} />
             ))}
           </Card>
         </div>
@@ -267,6 +276,16 @@ export function Finished() {
   const list = parlays.data?.pages.flatMap((p) => p.data) ?? [];
   const nParlays = parlays.data?.pages[0]?.meta.total ?? list.length;
   const nPicks = anyPick.data?.pages[0]?.meta.total ?? 0;
+  // the one a notice opens (UX-517): read page by page until it is there, open and in sight
+  const named = parlayOf(useRouterState({ select: (s) => s.location.hash }));
+  const found = named !== null && list.some((p) => p.id === named);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = parlays;
+  const read = parlays.data?.pages.length ?? 0;
+  useEffect(() => {
+    if (named === null) return;
+    if (found) document.getElementById(parlayAnchor(named))?.scrollIntoView();
+    else if (hasNextPage && !isFetchingNextPage && read < PAGES_TO_FIND) void fetchNextPage();
+  }, [named, found, read, hasNextPage, isFetchingNextPage, fetchNextPage]);
   // a result of one's own seen: a useful moment, after which the monthly survey may come (plan UX, B6)
   useUsefulMoment("result_seen", nParlays + nPicks > 0);
   if (parlays.isPending || anyPick.isPending) return <LoadingBlock className="h-40" />;
@@ -301,7 +320,7 @@ export function Finished() {
       newest(list[0]?.settled_at ?? undefined)
       ? "picks"
       : kinds[0]!;
-  const kind = chosen && kinds.includes(chosen) ? chosen : first;
+  const kind = chosen && kinds.includes(chosen) ? chosen : found ? "parlays" : first;
   return (
     <section
       className="space-y-3"
@@ -337,7 +356,7 @@ export function Finished() {
         <DonePicks filter={filter} onFilter={setFilter} q={q} />
       ) : (
         <>
-          <DoneParlaysView parlays={list} />
+          <DoneParlaysView parlays={list} named={named} />
           <More
             shown={list.length}
             total={nParlays}

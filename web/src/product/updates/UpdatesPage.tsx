@@ -21,6 +21,7 @@ import {
 import { UnreadDot } from "@/components/layout/MoreSheet";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { buttonVariants } from "@/components/ui/button";
+import { ChipChoice } from "@/components/ui/ChipChoice";
 import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
 import { useAuth, useNoPrices } from "@/lib/auth/AuthProvider";
@@ -232,32 +233,21 @@ export function UpdatesView({
           </span>
         </Link>
       ) : null}
-      <div
-        role="radiogroup"
-        aria-label={t("support.updates.filterLabel")}
-        className="scroll-strip -mx-1 flex gap-2 px-1 py-1"
-        data-testid="updates-filters"
-      >
-        {UPDATE_FILTERS.map((f) => (
-          <button
-            key={f}
-            type="button"
-            role="radio"
-            aria-checked={filter === f}
-            onClick={() => setFilter(f)}
-            data-testid={`updates-filter-${f}`}
-            className={cn(
-              "tap-y relative inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[0.8125rem] font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-              filter === f
-                ? "border-primary/40 bg-primary-soft text-primary"
-                : "border-transparent bg-elevated text-foreground-soft hover:text-foreground",
-            )}
-          >
-            {t(`support.updates.filter.${f}`)}
-            <span className="numeric text-xs opacity-80">{counts[f]}</span>
-          </button>
-        ))}
-      </div>
+      <ChipChoice
+        value={filter}
+        onChange={setFilter}
+        label={t("support.updates.filterLabel")}
+        testId="updates-filter"
+        options={UPDATE_FILTERS.map((f) => ({
+          value: f,
+          label: (
+            <>
+              {t(`support.updates.filter.${f}`)}
+              <span className="numeric text-xs opacity-80">{counts[f]}</span>
+            </>
+          ),
+        }))}
+      />
       {shown.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="updates-empty">
           {t("support.updates.emptyFilter")}

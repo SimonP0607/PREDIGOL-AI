@@ -15,7 +15,8 @@ import { CATALOGS } from "@/lib/i18n/catalogs";
 import { ErrorState } from "@/product/shared/States";
 import { FAQ_GROUPS, FAQ_IDS, FAQ_LINKS, faqAnchor, faqMatches } from "@/product/help/faq";
 import { buildContext, deviceClass, routeOf } from "./context";
-import { CATEGORIES, MAX_OPEN, MAX_TEXT, ReportContext } from "./report";
+import { LoginContact } from "./LoginContact";
+import { CATEGORIES, MAX_OPEN, MAX_TEXT, ReportContext, ticketsInOrder } from "./report";
 
 afterAll(() => setLocale("es"));
 
@@ -141,7 +142,7 @@ describe("the help centre", () => {
     setLocale("es");
     expect(FAQ_IDS.filter((id) => faqMatches(id, "contrasena"))).toContain("cant_sign_in");
     expect(FAQ_IDS.filter((id) => faqMatches(id, "RENUEVO membresía"))).toEqual(["renew"]);
-    expect(FAQ_IDS.filter((id) => faqMatches(id, "combinada riesgo"))).toEqual(["parlay"]);
+    expect(FAQ_IDS.filter((id) => faqMatches(id, "combinada multiplican"))).toEqual(["parlay"]);
     expect(FAQ_IDS.filter((id) => faqMatches(id, "zzzz"))).toEqual([]);
     expect(FAQ_IDS.filter((id) => faqMatches(id, "  "))).toHaveLength(FAQ_IDS.length);
     setLocale("en");
@@ -153,7 +154,10 @@ describe("the help centre", () => {
   test("an answer leads only to pages that exist", () => {
     const pages = [
       /^\/help\/glossary(#term-[A-Za-z]+)?$/,
-      /^\/profile(#(membership|notifications|privacy))?$/,
+      /^\/help\/how-it-works(#card-[A-Za-z]+)?$/,
+      /^\/profile(#(membership|notifications|privacy|security|region))?$/,
+      /^\/picks$/,
+      /^\/transparency$/,
       /^\/my-picks$/,
       /^\/legal\/responsible-gaming$/,
     ];
@@ -210,7 +214,31 @@ describe("the sheet's categories", () => {
   });
 });
 
-describe("an error offers «Reportar un problema»", () => {
+describe("whoever cannot sign in (UX-515)", () => {
+  const under = (contact: { whatsapp: string | null; email: string | null } | null) => {
+    const qc = new QueryClient();
+    if (contact) qc.setQueryData(["support", "contact"], contact);
+    return renderToStaticMarkup(
+      <QueryClientProvider client={qc}>
+        <LoginContact />
+      </QueryClientProvider>,
+    );
+  };
+
+  test("the number and the address, when there are; whom to ask, when there are none; nothing while it is read", () => {
+    setLocale("es");
+    const both = under({ whatsapp: "573000000000", email: "ayuda@predigol.local" });
+    expect(both).toContain('data-testid="login-whatsapp"');
+    expect(both).toContain('href="mailto:ayuda@predigol.local"');
+    expect(both).not.toContain("login-contact-none");
+    const none = under({ whatsapp: null, email: null });
+    expect(none).toContain("¿No puedes entrar? Escríbele a quien te invitó.");
+    expect(none).not.toContain("href=");
+    expect(under(null)).toBe("");
+  });
+});
+
+describe("an error offers «Reportar el problema»", () => {
   test("once the sheet is available, with the error's own reference; never on the owner's console", () => {
     setLocale("es");
     const error = new LiveApiError("boom", 500, "internal", "rid123");
@@ -223,8 +251,23 @@ describe("an error offers «Reportar un problema»", () => {
       </QueryClientProvider>,
     );
     expect(html).toContain('data-testid="error-report"');
-    expect(html).toContain("Reportar un problema");
+    expect(html).toContain("Reportar el problema");
     const none = renderToStaticMarkup(<ErrorState error={error} />);
     expect(none).not.toContain("error-report");
+  });
+});
+
+describe("the reader's messages (UX-516)", () => {
+  test("the answered ones first, then the ones waiting, the closed ones last; each group as the API sends it", () => {
+    const sent = [
+      { id: 9, status: "open" },
+      { id: 8, status: "answered" },
+      { id: 7, status: "open" },
+      { id: 6, status: "answered" },
+      { id: 5, status: "closed" },
+    ] as const;
+    expect(ticketsInOrder(sent).map((x) => x.id)).toEqual([8, 6, 9, 7, 5]);
+    // the order the API gave is left as it was
+    expect(sent.map((x) => x.id)).toEqual([9, 8, 7, 6, 5]);
   });
 });

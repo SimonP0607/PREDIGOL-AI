@@ -24,6 +24,7 @@ import { errorMessage } from "@/product/shared/States";
 import { Units } from "../Badges";
 import { CorrectionNote } from "../CorrectionNote";
 import { useRefreshMine } from "../hooks";
+import { LegMarket } from "../LegMarket";
 import { hasStarted, RESULT_TERM } from "../model";
 import { lineValueText } from "../picksText";
 import { MatchLine, MatchSides, MatchWhen, ResultMark } from "./MatchBits";
@@ -167,6 +168,7 @@ export function SavedPickRow({ pick }: { pick: UserPick }) {
               away: m.away.name,
             })}
           </span>
+          <LegMarket market={pick.market_key} />
           <MatchLine>
             <MatchSides match={m} status={pick.status} />
           </MatchLine>

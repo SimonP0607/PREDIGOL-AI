@@ -450,54 +450,43 @@ describe("the guides of the screens", () => {
 });
 
 describe("the guide of Perfil", () => {
-  const all: ProfileFacts = {
-    digest: true,
-    device: true,
-    whatsapp: true,
-    membership: true,
-    desk: false,
-  };
-  const none: ProfileFacts = {
-    digest: false,
-    device: false,
-    whatsapp: false,
-    membership: false,
-    desk: true,
-  };
+  const all: ProfileFacts = { digest: true, membership: true, wellbeing: true };
+  const none: ProfileFacts = { digest: false, membership: false, wellbeing: false };
 
-  test("six steps, owed, with no welcome, on the page's blocks", () => {
+  test("four steps, owed, with no welcome, on the page's blocks", () => {
     const g = GUIDES.profile;
     expect(g.mandatory).toBe(true);
     expect(g.welcome).toBe(false);
     expect(g.steps.map((s) => s.id)).toEqual([...PROFILE_STEPS]);
-    expect(stepCount(g)).toBe(6);
+    expect(stepCount(g)).toBe(4);
     expect(g.steps.flatMap((s) => s.anchors).every((a) => a.startsWith("profile-"))).toBe(true);
   });
 
-  test("it asks for no «¿Seguimos?» and cannot be skipped, only paused", () => {
+  test("it asks for no «¿Seguimos?» and cannot be skipped, only paused; begun before it was shorter, it starts over", () => {
     const g = GUIDES.profile;
-    expect(owed(g, { status: "in_progress", step: 3, version: 1 })).toBe("resume");
+    expect(owed(g, { status: "in_progress", step: 2, version: 2 })).toBe("resume");
+    expect(owed(g, { status: "in_progress", step: 5, version: 1 })).toBe("start");
+    expect(owed(g, { status: "completed", step: 5, version: 1 })).toBeNull();
     expect(blockedBy(g, { ...FREE, consentsDue: true })).toBe("consents-due");
     expect(blockedBy(g, { ...FREE, auto: false, skipsInARow: 5 })).toBeNull();
   });
 
   test("the words are built from what exists for the account, never naming what is off", () => {
+    expect(profileParts("account", none)).toEqual(["guides.profile.account.body"]);
+    expect(profileParts("account", all)).toEqual([
+      "guides.profile.account.body",
+      "guides.profile.account.membership",
+    ]);
     expect(profileParts("notifications", none)).toEqual(["guides.profile.notifications.body"]);
     expect(profileParts("notifications", all)).toEqual([
       "guides.profile.notifications.body",
       "guides.profile.notifications.digest",
-      "guides.profile.notifications.device",
     ]);
-    expect(profileParts("last", none)).toEqual(["guides.profile.last.help"]);
-    expect(profileParts("last", all)).toEqual([
-      "guides.profile.last.membership",
+    expect(profileParts("last", none)).toEqual([
+      "guides.profile.last.body",
       "guides.profile.last.help",
-      "guides.profile.last.whatsapp",
     ]);
-    expect(profileParts("account", all)).toContain("guides.profile.account.tap");
-    expect(profileParts("account", none)).not.toContain("guides.profile.account.tap");
-    expect(profileTitle("last", { membership: false })).toBe("guides.profile.last.titleHelp");
-    expect(profileTitle("last", { membership: true })).toBe("guides.profile.last.title");
+    expect(profileParts("last", all)).toContain("guides.profile.last.wellbeing");
   });
 
   test("every part of every step exists in both languages and stays short", () => {
@@ -509,7 +498,7 @@ describe("the guide of Perfil", () => {
           expect(text, `${lang} ${key}`).not.toBe(key);
           expect(text.length, `${lang} ${key}`).toBeLessThanOrEqual(190);
         }
-        expect(translate(profileTitle(step, none))).not.toContain("guides.profile");
+        expect(translate(profileTitle(step))).not.toContain("guides.profile");
       }
     }
     setLocale("es");

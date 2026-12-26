@@ -282,7 +282,7 @@ describe("when the board cannot be read", () => {
     const markup = await block(today, { query });
     const page = text(markup);
     expect(markup).toContain('data-testid="stale-note"');
-    expect(page).toContain("No se pudo actualizar");
+    expect(page).toContain("No pudimos actualizar");
     expect(page).toContain("Reintentar");
     expect(page).not.toContain("req-456");
     expect(markup).not.toContain('role="alert"');

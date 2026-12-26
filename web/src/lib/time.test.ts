@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { setDisplay } from "@/lib/display";
 import { setLocale } from "@/lib/i18n";
 import {
   dayBounds,
@@ -21,6 +22,7 @@ import {
   relativeDay,
   setTimeZone,
   shiftDay,
+  wallClock,
   zonedInstant,
   zoneName,
 } from "@/lib/time";
@@ -212,6 +214,16 @@ describe("the hour on a screen", () => {
     ).toBe(true);
   });
 
+  test("an hour of the wall is written in the reader's clock, whatever their zone (UX-515: the quiet hours were always in 24)", () => {
+    setLocale("es");
+    setTimeZone("Asia/Tokyo");
+    expect(wallClock("22:00")).toBe("22:00");
+    setDisplay({ time_format: "12h" });
+    expect(wallClock("22:00")).toBe(formatTime("2026-10-03T22:00:00Z", "UTC"));
+    expect(wallClock("08:00")).toMatch(/^8:00\sam$/);
+    setDisplay(null);
+  });
+
   test("it is the only one: no other file chooses a clock or writes an hour on its own", () => {
     const root = join(import.meta.dir, "..");
     const files = (dir: string): string[] =>
@@ -233,7 +245,6 @@ describe("the hour on a screen", () => {
 
 describe("the reader's clock (decision 8): how an hour is written, never the hour", () => {
   test("24 hours unless they chose 12; 12 is short and never breaks in two", async () => {
-    const { setDisplay } = await import("@/lib/display");
     const at = "2026-11-15T19:31:00Z";
     expect(formatTime(at, "America/Bogota")).toBe("14:31");
     setDisplay({ time_format: "12h" });

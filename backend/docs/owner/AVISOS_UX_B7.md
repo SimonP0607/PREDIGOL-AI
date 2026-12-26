@@ -26,8 +26,13 @@ coste**. **Nacen sin poder ofrecerse hasta que pongas la clave (P12, sección 9)
   desde su icono y activar los avisos en el perfil).
 - **La instalación guiada en Android y en el computador.** Chrome y Edge ofrecen su propia ventana de instalación; PrediGol la
   guarda y la muestra solo cuando el cliente la pide («Instalar PrediGol» en «Más»), nunca al abrir.
-- **Cada aviso abre su pantalla:** el resultado, el Postpartido del partido o Mis picks; las alineaciones, su pestaña; el
-  recordatorio y el resumen, el partido o Inicio; la cuenta, su bloque del perfil. Siempre una pantalla de PrediGol.
+- **Cada aviso abre su pantalla:** el resultado de un pick, el Postpartido del partido; el de un parlay, ese parlay en Mis
+  picks (UX-517); las alineaciones, su pestaña; el recordatorio y el resumen, el partido o Inicio; la cuenta, su bloque del
+  perfil. Siempre una pantalla de PrediGol.
+- **Lo que dice se entiende sin abrirlo** (UX-517): «Ganado · Más de 2,5 goles» y «Nacional 3–1 Junior.»; «Perdido · Tu
+  parlay «Domingo»» y «Acertó 2 de 3 selecciones.»; «Hoy juegan Nacional y Millonarios» con el primer partido y su hora. Los
+  de los últimos 30 días están en «Avisos» (la campana de arriba): entrar es leerlos, y si ese dispositivo no los recibe, la
+  página lo dice arriba con el botón que lo arregla.
 - **Ayuda** gana dos preguntas («¿Puedo recibir avisos en el teléfono?» y «¿Por qué no me llegan los avisos en el
   iPhone?»), que solo se ven mientras los avisos están disponibles.
 - **Lo importante también va por correo.** El aviso de membresía a 1 día es un extra: los correos de 7 días antes y del día
@@ -53,8 +58,8 @@ página sin conexión. No había dónde guardar un dispositivo ni una campana.
   cerrada, nunca el user agent; ni IP. No son credenciales: no abren nada de PrediGol ni de la cuenta, y un servicio de push
   no acepta nada en esa dirección sin la firma de PrediGol. **Nunca salen de la base**: ni en la exportación del cliente, ni
   en los logs, ni en Sentry.
-- **Las palabras de un aviso** nunca llevan una cuota, un importe ni un dato sensible: el resultado («Ganado: tu pick de
-  Nacional–Millonarios»), el partido, la hora, la cuenta. Una prueba lo comprueba en los dos idiomas.
+- **Las palabras de un aviso** nunca llevan una cuota, un importe ni un dato sensible: el resultado («Ganado · Más de 2,5
+  goles»), el marcador, el partido, la hora, la cuenta. Una prueba lo comprueba en los dos idiomas.
 
 ## 4. Lo nuevo por dentro
 

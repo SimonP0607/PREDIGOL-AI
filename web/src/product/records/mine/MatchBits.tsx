@@ -4,13 +4,14 @@
  * line, half the rows of a parlay broke in two and the other half did not.
  */
 import type { ReactNode } from "react";
-import { Ban, Check, ChevronRight, Undo2, X, type LucideIcon } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { TeamInline } from "@/components/football/TeamInline";
 import type { MatchRef, ResultStatus } from "@/lib/api/v1/types_records";
 import { t } from "@/lib/i18n";
 import { formatDate, formatTime, relativeDay } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { liveLabel } from "@/product/matches/status";
+import { RESULT_MARK } from "./marks";
 import { phaseNow } from "./standing";
 
 /** The match of a selection, as the line that leads to it: the arrow says that it opens (UX-490). */
@@ -27,15 +28,6 @@ export function MatchLine({ children }: { children: ReactNode }) {
   );
 }
 
-const MARK: Partial<Record<ResultStatus, { icon: LucideIcon; tone: string }>> = {
-  WIN: { icon: Check, tone: "bg-positive text-primary-foreground" },
-  HALF_WIN: { icon: Check, tone: "text-positive ring-[1.5px] ring-inset ring-positive/60" },
-  LOSS: { icon: X, tone: "bg-negative/[0.16] text-negative" },
-  HALF_LOSS: { icon: X, tone: "text-negative ring-[1.5px] ring-inset ring-negative/50" },
-  PUSH: { icon: Undo2, tone: "bg-info/15 text-info" },
-  VOID: { icon: Ban, tone: "bg-foreground/[0.05] text-muted-foreground" },
-};
-
 /** How a selection ended, as a drawing with its word for who cannot see it; while it is open, its number. */
 export function ResultMark({
   status,
@@ -47,7 +39,7 @@ export function ResultMark({
   n?: number | undefined;
   testId: string;
 }) {
-  const mark = MARK[status];
+  const mark = RESULT_MARK[status];
   const Icon = mark?.icon;
   return (
     <span

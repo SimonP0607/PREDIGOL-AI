@@ -12,11 +12,11 @@
     "no": "No, gracias"
   },
   "names": {
-    "general": "Recorrido de bienvenida",
+    "general": "La bienvenida",
     "home": "Inicio",
     "matches": "Partidos",
     "live": "En vivo",
-    "match": "Centro de partido",
+    "match": "La página de un partido",
     "picks": "Picks",
     "parlays": "Parlays",
     "odds": "Cuotas",
@@ -51,18 +51,12 @@
     }
   },
   "panel": {
-    "title": "Guías",
-    "intro": "Recorridos cortos para conocer PrediGol. Puedes verlos de nuevo cuando quieras.",
-    "auto": "Mostrar la guía la primera vez que abro una pantalla",
+    "title": "Recorridos",
+    "intro": "Cortos, para conocer cada pantalla",
+    "auto": "Mostrarlos la primera vez que abro una pantalla",
     "autoFailed": "No pudimos guardar este ajuste. Inténtalo de nuevo.",
     "view": "Ver",
-    "repeat": "Repetir",
-    "state": {
-      "pending": "Sin ver",
-      "in_progress": "A medias",
-      "completed": "Completada",
-      "skipped": "Saltada"
-    }
+    "repeat": "Ver otra vez"
   },
   "more": "Más detalle",
   "help": {
@@ -175,34 +169,23 @@
   "profile": {
     "account": {
       "title": "Tu cuenta",
-      "body": "Aquí están tu alias (así te saluda PrediGol), tu correo —que no se cambia aquí— y el estado de tu cuenta.",
-      "tap": "Toca un bloque para abrirlo."
+      "body": "Tu apodo, tu contraseña y quién ha entrado a tu cuenta.",
+      "membership": "Debajo, tu membresía: hasta cuándo va y cómo renovarla."
     },
     "football": {
-      "title": "Tu fútbol, idioma y zona",
-      "body": "Las ligas, equipos, jugadores y mercados que sigues ordenan lo que ves; nunca cambian un pick, una probabilidad ni una cuota.",
-      "region": "En Idioma y zona eliges español o inglés y tu zona horaria: todas las horas salen en tu zona."
+      "title": "Equipos y ligas",
+      "body": "Los que sigues salen primero en toda la página. No cambian ningún pick ni pronóstico."
     },
     "notifications": {
-      "title": "Notificaciones",
-      "body": "Los correos de cuenta, seguridad, privacidad y cambios legales llegan siempre. Los recordatorios de membresía, las respuestas de soporte y los avisos del servicio los eliges tú.",
-      "digest": "También puedes pedir el resumen semanal por correo.",
-      "device": "Y activar los avisos en este dispositivo."
-    },
-    "privacy": {
-      "title": "Privacidad",
-      "body": "Qué aceptaste y cuándo, las estadísticas de uso (apagadas salvo que las actives), una copia de tus datos y cómo hacer consultas, reclamos o borrar tu cuenta."
-    },
-    "security": {
-      "title": "Seguridad",
-      "body": "Cambia tu contraseña, activa la verificación en dos pasos, cierra las sesiones que no reconozcas y revisa tu actividad reciente."
+      "title": "Avisos y correos",
+      "body": "Qué te avisamos en tu dispositivo y qué correos te llegan.",
+      "digest": "También puedes pedir un resumen semanal por correo."
     },
     "last": {
-      "title": "Membresía y Ayuda",
-      "titleHelp": "Ayuda",
-      "membership": "Tu membresía: su estado, los días que quedan y cómo renovar.",
-      "help": "En Ayuda: las preguntas frecuentes, «Reportar un problema», tus mensajes y las guías.",
-      "whatsapp": "También hay un número de WhatsApp para escribirnos."
+      "title": "Tus datos y la ayuda",
+      "body": "En «Privacidad y datos» ves lo que aceptaste, descargas lo que guardamos de ti o pides borrarlo.",
+      "wellbeing": "Si prefieres no ver apuestas, está «Solo fútbol o una pausa».",
+      "help": "Y en «Ayuda», las preguntas frecuentes y cómo escribirnos."
     }
   }
 }

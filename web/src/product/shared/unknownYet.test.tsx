@@ -43,7 +43,7 @@ function fail(client: QueryClient, ...keys: ReadonlyArray<readonly unknown[]>) {
   }
 }
 
-const RETRY = "No se pudo cargar esta información.";
+const RETRY = "No pudimos cargar esta parte.";
 
 describe("the match's summary", () => {
   const ctx = phaseCtx("scheduled");

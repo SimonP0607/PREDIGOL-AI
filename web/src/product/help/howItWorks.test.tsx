@@ -1,9 +1,9 @@
 /// <reference types="bun" />
 /**
- * «Cómo funciona PrediGol» (plan de cierre UX, 1.6), without a browser: the eleven cards of the plan, each with its four
- * texts in Spanish and English; every card leads to a page that exists and to a glossary term that exists; the markets and
- * the states of a pick are the glossary's own definitions; the tour has five steps (the parlay joined it) and its last card
- * leads here; and the page says that its examples are invented.
+ * «Cómo funciona PrediGol» (plan de cierre UX, 1.6; UX-516), without a browser: a card for each part of the menu and three for what
+ * its numbers mean, each with its four texts in Spanish and English; every card leads to a page that exists and to a glossary
+ * term that exists; the kinds of bet and how a pick ends are the glossary's own definitions; a card named in the address arrives
+ * open; and the page says that its examples are invented.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ReactNode } from "react";
@@ -17,14 +17,21 @@ import {
 import { setLocale, translate } from "@/lib/i18n";
 import { isTerm, termName, termShort } from "@/lib/glossary";
 import { HowItWorksPage } from "./HowItWorksPage";
-import { HOW_CARDS, HOW_CARD_IDS, HOW_PATH, cardAnchor } from "./howItWorks";
+import {
+  HOW_CARDS,
+  HOW_CARD_IDS,
+  HOW_NUMBERS,
+  HOW_PARTS,
+  HOW_PATH,
+  cardAnchor,
+} from "./howItWorks";
 
 afterAll(() => setLocale("es"));
 
-async function html(node: ReactNode): Promise<string> {
+async function html(node: ReactNode, at: string = HOW_PATH): Promise<string> {
   const router = createRouter({
     routeTree: createRootRoute({ component: () => node }),
-    history: createMemoryHistory({ initialEntries: [HOW_PATH] }),
+    history: createMemoryHistory({ initialEntries: [at] }),
   });
   await router.load();
   return renderToStaticMarkup(<RouterProvider router={router} />);
@@ -33,6 +40,7 @@ async function html(node: ReactNode): Promise<string> {
 const PAGES = [
   /^\/home$/,
   /^\/matches$/,
+  /^\/news$/,
   /^\/picks$/,
   /^\/parlays$/,
   /^\/odds$/,
@@ -42,31 +50,32 @@ const PAGES = [
 ];
 
 describe("the cards", () => {
-  test("the eleven of the plan and the statistics card (plan EA, EA-602), in order, none repeated", () => {
-    expect([...HOW_CARD_IDS]).toEqual([
+  test("the parts as the menu orders them, then what the numbers mean, none repeated", () => {
+    expect([...HOW_PARTS]).toEqual([
       "home",
       "matches",
+      "analysis",
+      "news",
       "picks",
       "parlays",
       "odds",
       "myPicks",
-      "favorites",
-      "analysis",
-      "probabilities",
       "stats",
-      "markets",
-      "states",
+      "favorites",
     ]);
+    expect([...HOW_NUMBERS]).toEqual(["probabilities", "markets", "states"]);
     expect(HOW_CARDS.map((c) => c.id)).toEqual([...HOW_CARD_IDS]);
-    expect(new Set(HOW_CARDS.map((c) => cardAnchor(c.id))).size).toBe(12);
+    expect(new Set(HOW_CARDS.map((c) => cardAnchor(c.id))).size).toBe(13);
   });
 
   test("each card has its title and its three texts in both languages, none empty", () => {
     const gaps: string[] = [];
     for (const locale of ["es", "en"] as const) {
       for (const card of HOW_CARDS) {
-        for (const part of ["title", "what", "read", "example"]) {
-          const id = `support.howItWorks.cards.${card.id}.${part}`;
+        const ids = ["title", "what", "read", "example"].map(
+          (part) => `support.howItWorks.cards.${card.id}.${part}`,
+        );
+        for (const id of [...ids, `support.howItWorks.go.${card.id}`]) {
           const text = translate(id, undefined, locale);
           if (text === id || text.trim() === "") gaps.push(`${locale} ${id}`);
         }
@@ -94,7 +103,6 @@ describe("the cards", () => {
     ]);
     const states = HOW_CARDS.find((c) => c.id === "states")?.shows ?? [];
     expect(states.map((k) => termName(k))).toEqual([
-      "Recomendado",
       "Pendiente",
       "En juego",
       "Ganado",
@@ -109,17 +117,22 @@ describe("the cards", () => {
 });
 
 describe("the page", () => {
-  test("it shows every card with its anchor, its link to the app and the note that the examples are invented", async () => {
+  test("every card folded with its anchor and what it is in sight, its link and the note that the examples are invented", async () => {
     const page = await html(<HowItWorksPage />);
-    for (const card of HOW_CARDS) {
-      expect(page).toContain(`id="${cardAnchor(card.id)}"`);
-      expect(page).toContain(`href="#${cardAnchor(card.id)}"`);
-    }
-    expect((page.match(/data-testid="how-card"/g) ?? []).length).toBe(12);
-    expect((page.match(/data-testid="how-go"/g) ?? []).length).toBe(12);
-    expect(page).toContain("Verlo en la app");
-    expect(page).toContain("están inventados para explicar");
+    for (const card of HOW_CARDS) expect(page).toContain(`id="${cardAnchor(card.id)}"`);
+    expect((page.match(/data-testid="how-card"/g) ?? []).length).toBe(13);
+    expect((page.match(/data-testid="how-go"/g) ?? []).length).toBe(13);
+    expect(page).not.toMatch(/<details [^>]*open=""/);
+    expect(page).toContain("Ir a Mis picks");
+    expect(page).toContain("son inventados");
     expect(page).toContain("No es una casa de apuestas");
+  });
+
+  test("the card an address names arrives open, and only that one", async () => {
+    const page = await html(<HowItWorksPage />, `${HOW_PATH}#card-picks`);
+    const open = [...page.matchAll(/<details ([^>]*)>/g)].filter((m) => m[1]?.includes('open=""'));
+    expect(open).toHaveLength(1);
+    expect(open[0]?.[1]).toContain('id="card-picks"');
   });
 
   test("in English too", async () => {
@@ -127,8 +140,8 @@ describe("the page", () => {
     const page = await html(<HowItWorksPage />);
     setLocale("es");
     expect(page).toContain("How PrediGol works");
-    expect(page).toContain("See it in the app");
-    expect(page).toContain("made up to explain");
+    expect(page).toContain("Go to My picks");
+    expect(page).toContain("are made up");
   });
 
   test("a reader is never promised a result", async () => {

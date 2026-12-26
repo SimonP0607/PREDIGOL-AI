@@ -95,15 +95,15 @@ def test_counts_and_words_the_queue_refuses() -> None:
 def test_the_commercial_footer_says_why_and_how_to_leave_in_one_click() -> None:
     page = "https://predigol.example/unsubscribe#t=1x2xabc"
     cases: tuple[tuple[Locale, str, str], ...] = (
-        ("es", "Recibes este resumen porque lo pediste en tu perfil.", "Darte de baja en un clic"),
-        ("en", "You get this summary because you asked for it in your profile.", "Leave it in one click"),
+        ("es", "Recibes este resumen porque lo pediste en tu perfil.", "Dejar de recibirlo"),
+        ("en", "You get this summary because you asked for it in your profile.", "Stop getting it"),
     )
     for locale, why, leave in cases:
         r = render("weekly_digest", locale, SAMPLE, {"name": "Ana"}, unsubscribe=page)
         assert why in r.text and f"{leave}: {page}" in r.text
         assert f'href="{page}"' in r.html and leave in r.html
         assert r.unsubscribe == page
-        assert "puedes elegir qué avisos" not in r.text and "choose which notices" not in r.text
+        assert "eliges cuáles te llegan" not in r.text and "choose which ones" not in r.text
     preview = render("weekly_digest", "es", SAMPLE, {"name": "Ana"})
     assert preview.unsubscribe == templates.PREVIEW_UNSUBSCRIBE  # the console's preview never makes a real link
     account = render("legal_change", "es", dict(TEMPLATES["legal_change"].sample), {"name": "Ana"},

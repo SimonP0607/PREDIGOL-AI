@@ -127,6 +127,8 @@ class InboxItem(BaseModel):
     category: Literal["result", "lineup", "digest", "reminder", "account"]
     title: str
     body: str
+    outcome: Literal["WIN", "HALF_WIN", "LOSS", "HALF_LOSS", "PUSH", "VOID"] | None = Field(
+        default=None, description="How what a «result» notice tells ended, read from its own title (UX-517); null for the others.")
     url: str = Field(description="The page of PrediGol it opens: a path, never another site.")
     at: datetime = Field(description="When it was due to reach the reader.")
     read: bool

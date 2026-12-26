@@ -239,7 +239,7 @@ test("an account from before: one screen of favourites; skipping keeps the sugge
     const prompt = page.getByTestId("choose-prompt");
     await expect(prompt).toContainText(t.home.choose.body);
     await prompt.getByTestId("choose-prompt-link").click();
-    await expect(page).toHaveURL(/\/profile#football$/);
+    await expect(page).toHaveURL(/\/profile\/football$/);
     await expect(page.getByTestId("football-current")).toHaveAttribute("data-suggested", "true");
     await settle(page);
     await assertClean(page, w);
@@ -311,7 +311,13 @@ test("the picker on a 320 px phone: nothing sideways, every control in a finger'
     // the keyboard alone: the search, a league's toggle (Space), the save (Enter)
     await page.getByTestId("fav-search").focus();
     await expect(page.getByTestId("fav-search")).toBeFocused();
-    // a folded country opens with Enter; a league's toggle changes with Space
+    // the other countries come on request (UX-515); a folded one opens with Enter; a league's toggle changes with Space
+    const more = page.getByTestId("fav-countries-more");
+    if (await more.count()) {
+      await more.focus();
+      await page.keyboard.press("Enter");
+      await expect(more).toHaveCount(0);
+    }
     const folded = await page
       .locator('[data-testid="fav-country"]:not([open])')
       .first()
@@ -340,7 +346,7 @@ test("the picker on a 320 px phone: nothing sideways, every control in a finger'
 });
 
 for (const width of [320, 1440]) {
-  test(`the search finds its results right under the field, and «Mercados que lees» comes after them: ${width} px (AP-B01)`, async ({
+  test(`the search finds its results right under the field, and «Mercados que más miras» comes after them: ${width} px (AP-B01)`, async ({
     page,
   }) => {
     test.setTimeout(150_000);
@@ -443,7 +449,7 @@ test("the guide of Picks, a match, the parlays and Mis picks: once on the first 
   }
 });
 
-test("the welcome tour from Ayuda > Guías: starts, goes through its steps, finishes and is remembered", async ({
+test("the welcome tour from Ayuda > Recorridos: starts, goes through its steps, finishes and is remembered", async ({
   page,
 }) => {
   test.setTimeout(150_000);
@@ -455,6 +461,7 @@ test("the welcome tour from Ayuda > Guías: starts, goes through its steps, fini
     await skipWelcome(page.request, { guides: "keep" });
     await consents(page);
     await page.goto("/help");
+    await page.getByTestId("guides-panel").locator("summary").click();
     await page.getByTestId("guide-open-general").click();
     await expect(page).toHaveURL(/\/home$/);
     const card = page.getByTestId("guide-card");
@@ -530,17 +537,17 @@ test("the guide of Perfil is owed: no Saltar and no cross, Escape pauses it, it 
     await page.goto("/profile");
     const card = page.getByTestId("guide-card");
     await expect(card).toHaveAttribute("data-guide-key", "profile");
-    await expect(card).toContainText(/1\D+6/);
+    await expect(card).toContainText(/1\D+4/);
     await expect(card.getByTestId("guide-skip")).toHaveCount(0);
     await expect(card.getByRole("button", { name: /cerrar|close/i })).toHaveCount(0);
     await card.getByTestId("guide-next").click();
-    await expect(card).toContainText(/2\D+6/);
+    await expect(card).toContainText(/2\D+4/);
     // Escape pauses it: the next entry to Perfil goes on from step 2
     await page.keyboard.press("Escape");
     await expect(card).toHaveCount(0);
     await settle(page);
     await page.reload();
-    await expect(page.getByTestId("guide-card")).toContainText(/2\D+6/);
+    await expect(page.getByTestId("guide-card")).toContainText(/2\D+4/);
     for (let i = 0; i < 6 && (await card.count()) > 0; i++) {
       const finish = card.getByTestId("guide-finish");
       if (await finish.count()) {

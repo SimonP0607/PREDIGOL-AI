@@ -6,14 +6,14 @@ import { t } from "@/lib/i18n";
 import { DASH, localFixed, localInt, localPct, toNumber } from "@/lib/i18n/format";
 import { formatDateYear } from "@/lib/time";
 import type {
+  CalibrationBin,
   DecisionStop,
   NoPickDayReason,
   NoPickDays,
   PublishedPickResult,
-  TransparencyDefinition,
+  Transparency,
   TransparencyTally,
 } from "@/lib/api/v1/types_transparency";
-import { UPDATES, type UpdateEntry } from "@/product/updates/updates";
 
 /** The decision layer's filters in their order (a tie of commonest stops goes to the earlier one, as on the server). */
 export const STOP_ORDER: readonly DecisionStop[] = [
@@ -56,6 +56,13 @@ export function countsOf(tally: TransparencyTally): Array<[CountKey, number]> {
   return COUNT_ORDER.map((k) => [k, tally[k]] as [CountKey, number]).filter(([, n]) => n > 0);
 }
 
+/** How a tally ended, in words: «14 ganados · 11 perdidos · 1 devuelto · 1 por jugar» - only what there is. */
+export function countsText(tally: TransparencyTally): string {
+  return countsOf(tally)
+    .map(([key, n]) => t(`transparency.picks.counts.${key}`, { count: n }))
+    .join(" · ");
+}
+
 /** «+2,4 %» - the return of the settled stakes; a dash below the sample. */
 export function roiText(tally: TransparencyTally): string {
   const roi = toNumber(tally.roi);
@@ -68,42 +75,71 @@ export function marginPoints(tally: TransparencyTally): string {
   return margin === null ? DASH : localFixed(margin * 100, 0);
 }
 
-/** What the reader is told about a tally's sample: nothing to count, counts only (with its n), or a return that does not
- * allow a conclusion yet. Null when the sample is big enough to say nothing more. */
-export function sampleNote(
-  tally: TransparencyTally,
-  minSample: number,
-  conclusive: number,
-  scope: "published" | "parlays" = "published",
-): string | null {
-  if (tally.published === 0) return t(`transparency.${scope}.none`);
-  if (tally.units === null) {
-    return tally.settled > 0 ? t(`transparency.${scope}.small`, { count: tally.settled }) : null;
-  }
-  return tally.conclusive
-    ? null
-    : t(`transparency.${scope}.inconclusive`, { count: conclusive || minSample });
+/** What the reader is told about a tally's sample: figures withheld (with how many picks there are), or figures that luck still
+ * moves. Null when there is nothing to say: no picks, none finished, or enough of them. */
+export function sampleNote(tally: TransparencyTally, conclusive: number): string | null {
+  if (tally.settled === 0) return null;
+  if (tally.units === null) return t("transparency.picks.small", { count: tally.settled });
+  return tally.conclusive ? null : t("transparency.picks.inconclusive", { count: conclusive });
 }
 
-/** The commonest stop of the days without picks (a tie goes to the earlier filter). */
-export function topStop(stops: NoPickDays["stops"]): DecisionStop | null {
-  let best: DecisionStop | null = null;
-  let most = 0;
-  for (const key of STOP_ORDER) {
-    const n = stops[key] ?? 0;
-    if (n > most) {
-      best = key;
-      most = n;
-    }
+/**
+ * What was missing on the days without picks, as the key of its words and how many days, the commonest first (a tie goes to the
+ * earlier filter): what stopped the options each day and, for the days that had none measured, the day's own reason.
+ */
+export function missingOf(days: NoPickDays): Array<[string, number]> {
+  const out: Array<[string, number]> = STOP_ORDER.map((k) => [`stops.${k}`, days.stops[k] ?? 0]);
+  for (const r of REASON_ORDER) {
+    out.push([`reasons.${r}`, days.items.filter((d) => d.stop === null && d.reason === r).length]);
   }
-  return best;
+  return out.filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
 }
 
-/** The reasons of the days without picks, the most telling first, with how many days each. */
-export function reasonsOf(days: NoPickDays): Array<[NoPickDayReason, number]> {
-  return REASON_ORDER.map((r) => [r, days.reasons[r] ?? 0] as [NoPickDayReason, number]).filter(
-    ([, n]) => n > 0,
-  );
+/** The matches PrediGol went through on the days without picks. */
+export function matchesOf(days: NoPickDays): number {
+  return days.items.reduce((sum, d) => sum + d.matches, 0);
+}
+
+/** One of the forecasts the page checks: a kind of bet or, once there are enough, the picks themselves. */
+export interface Checked {
+  key: "1X2" | "OU" | "BTTS" | "picks";
+  /** off: its figure is not published yet; small: published, with too few matches to show the check. */
+  state: "ok" | "off" | "small";
+  bins: readonly CalibrationBin[];
+  omitted: number;
+  /** Finished matches (or picks) behind it. */
+  count: number;
+}
+
+/** What can be checked of what PrediGol said: each forecast with finished matches, and the picks from their first range. */
+export function checkedOf(data: Transparency): Checked[] {
+  const out: Checked[] = data.forecasts
+    .filter((f) => f.matches > 0)
+    .map((f) => ({
+      key: f.market,
+      state: f.state !== "CALIBRATED" ? "off" : f.bins.length === 0 ? "small" : "ok",
+      bins: f.bins,
+      omitted: f.omitted,
+      count: f.calibrated,
+    }));
+  const picks = data.picks_calibration;
+  if (picks && picks.bins.length > 0) {
+    out.push({
+      key: "picks",
+      state: "ok",
+      bins: picks.bins,
+      omitted: picks.omitted,
+      count: picks.n,
+    });
+  }
+  return out;
+}
+
+/** The range that opens the check in a sentence: the fifties, which everybody reads; without them, the one with most cases. */
+export function leadBin(bins: readonly CalibrationBin[]): CalibrationBin | null {
+  const fifties = bins.find((b) => toNumber(b.low) === 0.5);
+  if (fifties) return fifties;
+  return bins.reduce<CalibrationBin | null>((best, b) => (best && best.n >= b.n ? best : b), null);
 }
 
 /** A share as a percentage in the reader's language («80 %» / «80%»), signed when asked («+2,6 %»). */
@@ -136,39 +172,4 @@ export function resultTone(result: PublishedPickResult): "positive" | "negative"
 /** The score of a finished match, «2–1»; null before it has one. */
 export function scoreText(home: number | null, away: number | null): string | null {
   return home === null || away === null ? null : `${home}–${away}`;
-}
-
-/** A line of the history of changes: a Novedad of the readers' page, or the day a definition of this page came into force. */
-export type Change =
-  | { kind: "novelty"; day: string; id: string; key: string }
-  | { kind: "definition"; day: string; id: string; key: string; version: string };
-
-/**
- * The history of changes of this page (plan de cierre UX, 1.5): Novedades and the dated definitions together, the newest
- * first; on the same day a Novedad comes before a definition. Nothing is invented: each line is an entry of Novedades or a
- * definition the server states, with the day it came in.
- */
-export function changesOf(
-  definitions: readonly TransparencyDefinition[],
-  updates: readonly UpdateEntry[] = UPDATES,
-): Change[] {
-  const out: Change[] = [
-    ...updates.map((u): Change => ({
-      kind: "novelty",
-      day: u.id.slice(0, 10),
-      id: u.id,
-      key: u.key,
-    })),
-    ...definitions.map((d): Change => ({
-      kind: "definition",
-      day: d.since,
-      id: `definition-${d.key}`,
-      key: d.key,
-      version: d.version,
-    })),
-  ];
-  const rank = (c: Change) => (c.kind === "novelty" ? 0 : 1);
-  return out.sort(
-    (a, b) => b.day.localeCompare(a.day) || rank(a) - rank(b) || a.id.localeCompare(b.id),
-  );
 }

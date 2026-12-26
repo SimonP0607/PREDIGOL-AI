@@ -25,6 +25,7 @@ import type { CompetitionBadge, TeamBadge } from "@/lib/api/v1/types_product";
 import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { useCountryAliases } from "@/lib/i18n/useCountryAliases";
+import { buttonVariants } from "@/components/ui/button";
 import { fieldVariants } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import { countryLabel } from "@/product/matches/country";
@@ -609,18 +610,36 @@ function Results({ search, choice, limits, onChange }: Props & { search: Search 
   );
 }
 
-/** Without a search: the leagues by country, each folded under its row (Colombia open), and how to find a team. */
+/**
+ * Without a search: the leagues by country, each folded under its row (Colombia open), and how to find a team. At first only
+ * Colombia and the countries the reader already follows; the rest, on request - fifty rows made the welcome a page nobody ended
+ * (UX-515). A country that is listed stays, whatever is chosen in it.
+ */
 function Browse({
   leagues,
   choice,
   limits,
   onChange,
 }: Props & { leagues: readonly CompetitionBadge[] }) {
+  const groups = byCountry(leagues);
+  const [all, setAll] = useState(false);
+  const [first] = useState(
+    () =>
+      new Set(
+        groups
+          .filter((g) => g.country === "Colombia" || chosenIn(choice, g.leagues) > 0)
+          .map((g) => g.country),
+      ),
+  );
+  // two or three more are shown with the rest: a button for them would take as much room
+  const few = groups.length - first.size <= 3;
+  const shown = all || few ? groups : groups.filter((g) => first.has(g.country));
+  const rest = groups.length - shown.length;
   return (
     <section aria-labelledby="fav-browse" data-testid="fav-leagues">
       <SectionTitle id="fav-browse">{t("onboarding.picker.byCountry")}</SectionTitle>
       <div className="card-surface mt-2 divide-y divide-border overflow-hidden rounded-card">
-        {byCountry(leagues).map((group) => {
+        {shown.map((group) => {
           const name = group.label ?? t("onboarding.picker.international");
           const picked = chosenIn(choice, group.leagues);
           return (
@@ -663,7 +682,17 @@ function Browse({
           );
         })}
       </div>
-      <p className="mt-2 text-caption text-muted-foreground">{t("onboarding.picker.teamsHint")}</p>
+      {rest > 0 ? (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          data-testid="fav-countries-more"
+          className={cn(buttonVariants({ variant: "secondary", block: true }), "mt-2")}
+        >
+          {t("onboarding.picker.moreCountries", { count: rest })}
+        </button>
+      ) : null}
+      <p className="mt-2 text-xs text-muted-foreground">{t("onboarding.picker.teamsHint")}</p>
     </section>
   );
 }

@@ -32,6 +32,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Json
 
 from fbi.auth import crypto, tokens
+from fbi.messaging.clock import time_format_of
 from fbi.messaging.provider import Outgoing, Provider, ProviderError
 from fbi.messaging.templates import (
     COMMERCIAL,
@@ -112,7 +113,7 @@ class DispatchReport:
 
 CLAIM_SQL = f"""
 SELECT o.id, o.user_id, o.category, o.template, o.locale, o.params, o.dedup_key, o.attempts, o.created_at,
-       u.email, u.display_name, u.timezone, p.email_off, p.email_status
+       u.email, u.display_name, u.timezone, p.time_format, p.email_off, p.email_status
   FROM customer.messages_outbox o
   JOIN auth.users u ON u.id = o.user_id
   LEFT JOIN customer.preferences p ON p.user_id = o.user_id
@@ -262,6 +263,7 @@ def dispatch(conn: psycopg.Connection[Any], provider: Provider, *, at: datetime,
         try:
             rendered = render(row["template"], row["locale"], dict(row["params"]),
                               {"name": str(row["display_name"] or "")}, zone=str(row["timezone"] or "UTC"),
+                              time_format=time_format_of(row["time_format"]),
                               link=armed.link if armed else None, until=armed.expires_at if armed else None,
                               unsubscribe=unsubscribe)
         except ValueError as exc:  # TemplateError, or a legal text the register does not know

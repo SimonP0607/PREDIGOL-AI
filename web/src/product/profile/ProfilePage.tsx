@@ -1,400 +1,116 @@
 /**
- * The account centre (plan UX, B1; section 21): the profile in eight blocks - Cuenta, Fútbol, Idioma y zona,
- * Notificaciones, Privacidad, Seguridad, Membresía and Ayuda - each a card that folds (folded under 1024 px, with the one
- * line it says from GET /me/account; open at a desk). An e-mail's button or a page leads to a block by its address:
- * /profile#privacy, #notifications, #membership, #football. Preferences are stored on the account.
+ * Perfil (UX-515; plan UX, B1; section 21; sheets U01-U07): who the account is and its membership first, then one list with the
+ * rest - teams and leagues, notices and e-mails, language and hours, «solo fútbol», privacy - and Ayuda, which is a page of its
+ * own. Each opens on its own screen. An e-mail's button or a page leads to one by its address: /profile#privacy, #notifications,
+ * #membership, #sessions. Preferences are stored on the account.
  */
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { useEffect, type ReactNode } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import {
   Bell,
   CalendarClock,
-  Check,
-  KeyRound,
+  ChevronRight,
   Languages,
   LifeBuoy,
   Lock,
-  Loader2,
   LogOut,
-  MapPin,
-  ShieldCheck,
+  PauseCircle,
   Star,
   UserRound,
 } from "lucide-react";
-import { useWellbeing, useAuth } from "@/lib/auth/AuthProvider";
-import { v1 } from "@/lib/api/v1/client";
+import { useAuth, useWellbeing } from "@/lib/auth/AuthProvider";
 import { live } from "@/lib/api/v1/queries";
-import type { Me } from "@/lib/api/v1/types_auth";
-import { LOCALES, t, useI18n, type Locale } from "@/lib/i18n";
-import { t as wellbeingText } from "@/product/wellbeing/wellbeingText";
-import { LOCALE_NAMES } from "@/lib/i18n/catalogs";
-import { detectTimeZone, formatTime, listTimeZones, zoneAbbrev, zoneName } from "@/lib/time";
-import { findTimeZones } from "@/lib/timeZones";
-import { PageTitle, errorMessage } from "@/product/shared/States";
-import { LiveApiError } from "@/lib/api/v1/client";
-import { cn } from "@/lib/utils";
-import { AccessPanel, SessionsPanel, TwoFactorPanel } from "./SecurityPanels";
-import { NotificationsPanel } from "./NotificationsPanel";
-import { MembershipCard } from "@/product/membership/MembershipCard";
-import { PrivacyPanel } from "./PrivacyPanel";
-import { FootballPanel } from "@/product/favorites/FootballPanel";
-import { AccountPanel } from "./AccountPanel";
-import { useGuideScreen } from "@/product/guides/context";
-import { BlockRow, SectionScreen } from "./Block";
-import { DisplaySettings } from "./DisplaySettings";
-import { WellbeingSettings } from "./WellbeingSettings";
-import { RadioCards } from "./RadioCards";
-
-/** What a language changes, said in that language (sheet U03). */
-const LOCALE_HINTS: Record<Locale, string> = {
-  es: "Textos, fechas y números con coma decimal",
-  en: "Texts, dates and numbers with a decimal point",
-};
-import { HelpPanel } from "./HelpPanel";
-import { blockOfHash, blockSummary, type BlockKey } from "./centre";
-import { buttonVariants } from "@/components/ui/button";
 import type { AccountSummary } from "@/lib/api/v1/types_account";
-import { fieldVariants } from "@/components/ui/field";
+import type { Me } from "@/lib/api/v1/types_auth";
+import type { MembershipSummary } from "@/lib/api/v1/types_membership";
+import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
+import { FootballPanel } from "@/product/favorites/FootballPanel";
+import { useGuideScreen } from "@/product/guides/context";
+import { MembershipCard } from "@/product/membership/MembershipCard";
+import { membershipLine, membershipQuiet, showsDaysLeft } from "@/product/membership/membership";
+import { Card, PageTitle } from "@/product/shared/States";
+import { t as wellbeingText } from "@/product/wellbeing/wellbeingText";
+import { AccountPanel } from "./AccountPanel";
+import { BlockList, BlockRow, FOCUS, SectionScreen } from "./Block";
+import { HELP, blockOfHash, blockSummary, type BlockKey, type RowKey } from "./centre";
+import { NotificationsPanel } from "./NotificationsPanel";
+import { PrivacyPanel } from "./PrivacyPanel";
+import { RegionPanel } from "./RegionPanel";
+import { WellbeingSettings } from "./WellbeingSettings";
 
-function TimeZonePicker() {
-  const auth = useAuth();
-  const [query, setQuery] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const zones = useMemo(listTimeZones, []);
-  const device = detectTimeZone();
-  const current = auth.timeZone;
-  const matches = useMemo(() => findTimeZones(zones, query).slice(0, 60), [query, zones]);
-
-  async function choose(zone: string) {
-    setBusy(zone);
-    setError(null);
-    try {
-      await auth.updatePreferences({ timezone: zone });
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          className="numeric rounded-md border border-gold/40 bg-gold-soft px-2 py-1 text-sm font-semibold text-gold-strong"
-          data-testid="current-timezone"
-        >
-          {current} · {zoneAbbrev(Date.now(), current)}
-        </span>
-        {/* The zone in words, in the reader's language (plan UX, A1, F09). */}
-        <span className="text-xs text-foreground" data-testid="current-timezone-name">
-          {zoneName(current)}
-        </span>
-        <span className="text-xs text-muted-foreground">
-          {t("profile.currentTime", { time: formatTime(Date.now()) })}
-        </span>
-      </div>
-      {device !== current ? (
-        <button
-          type="button"
-          onClick={() => void choose(device)}
-          className={buttonVariants({ variant: "secondary", size: "xs" })}
-        >
-          <MapPin aria-hidden className="h-3.5 w-3.5" />
-          {t("profile.detect", { zone: device })}
-        </button>
-      ) : null}
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={t("profile.searchZoneHint")}
-        aria-label={t("profile.searchZone")}
-        data-testid="timezone-search"
-        className={fieldVariants({ size: "sm" })}
-      />
-      {matches.length === 0 ? (
-        <p role="status" className="text-sm text-muted-foreground" data-testid="timezone-none">
-          {t("common.searchEmpty")}
-        </p>
-      ) : null}
-      <ul
-        className={cn(
-          "max-h-64 overflow-y-auto rounded-md border border-border",
-          matches.length === 0 && "hidden",
-        )}
-        role="listbox"
-        aria-label={t("profile.timezone")}
-      >
-        {matches.map((z) => (
-          // The item is only a wrapper: the option is the button, so the listbox owns its options (axe, line base of
-          // A0: aria-required-parent, listitem and aria-required-children on this list).
-          <li key={z} role="presentation">
-            <button
-              type="button"
-              role="option"
-              aria-selected={z === current}
-              data-testid={`tz-${z}`}
-              onClick={() => void choose(z)}
-              disabled={busy !== null}
-              className={cn(
-                "flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-elevated pointer-coarse:min-h-11",
-                z === current && "bg-elevated",
-              )}
-            >
-              {/* it may go on to the next line after a slash, never inside «Johannesburg» (UX-482) */}
-              <span className="min-w-0 break-words">
-                {z.replace(/_/g, " ").replace(/\//g, "/\u200b")}
-              </span>
-              <span className="flex shrink-0 items-center gap-2 text-caption text-muted-foreground">
-                {zoneAbbrev(Date.now(), z)}
-                {busy === z ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : z === current ? (
-                  <Check className="h-3.5 w-3.5 text-primary" />
-                ) : null}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {error ? (
-        <p role="alert" className="text-xs text-negative">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-function PasswordForm() {
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string; problems?: string[] } | null>(
-    null,
-  );
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setMessage(null);
-    try {
-      await v1.changePassword(current, next);
-      setCurrent("");
-      setNext("");
-      setMessage({ ok: true, text: t("profile.passwordChanged") });
-    } catch (err) {
-      const problems =
-        err instanceof LiveApiError ? err.problems.map((p) => t(`errors.problem.${p}`)) : [];
-      setMessage({ ok: false, text: errorMessage(err), problems });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form onSubmit={(e) => void submit(e)} className="grid gap-3 sm:grid-cols-2">
-      <label className="block">
-        <span className="text-xs text-muted-foreground">{t("profile.currentPassword")}</span>
-        <input
-          type="password"
-          autoComplete="current-password"
-          value={current}
-          onChange={(e) => setCurrent(e.target.value)}
-          className={cn(fieldVariants({ size: "sm" }), "mt-1")}
-        />
-      </label>
-      <label className="block">
-        <span className="text-xs text-muted-foreground">{t("profile.newPassword")}</span>
-        <input
-          type="password"
-          autoComplete="new-password"
-          value={next}
-          onChange={(e) => setNext(e.target.value)}
-          className={cn(fieldVariants({ size: "sm" }), "mt-1")}
-        />
-      </label>
-      <p className="text-caption text-subtle-foreground sm:col-span-2">
-        {t("profile.passwordRules")}
-      </p>
-      {message ? (
-        <div
-          role={message.ok ? "status" : "alert"}
-          className={cn("text-xs sm:col-span-2", message.ok ? "text-positive" : "text-negative")}
-        >
-          {message.text}
-          {message.problems?.length ? (
-            <ul className="mt-1 list-disc pl-4">
-              {message.problems.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      ) : null}
-      <div className="sm:col-span-2">
-        <button
-          type="submit"
-          disabled={busy || !current || !next}
-          className={buttonVariants({ variant: "primary", size: "sm" })}
-        >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
-          {t("profile.changePassword")}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-/** ``id``: the place an address names inside its section (/profile#sessions; centre.ts, PLACES). */
-function Subsection({
-  id,
-  title,
-  children,
-}: {
-  id?: string;
+interface Section {
+  key: BlockKey;
+  icon: ReactNode;
   title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section
-      id={id}
-      className="scroll-mt-20 space-y-3 border-t border-border/70 pt-4 first:border-0 first:pt-0"
-    >
-      <h2 className="font-display text-sm font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function RegionPanel() {
-  const auth = useAuth();
-  const wellbeing = useWellbeing();
-  const { locale } = useI18n();
-  return (
-    <div className="space-y-4" data-testid="region-panel">
-      <Subsection id="language" title={t("profile.language")}>
-        <p className="text-xs text-muted-foreground">{t("profile.languageHelp")}</p>
-        {/* sheet U03: each language as a card that says what changes with it, in its own language */}
-        <RadioCards<Locale>
-          value={locale}
-          onChange={(l) => void auth.setLocale(l)}
-          label={t("profile.language")}
-          testId="profile-lang"
-          options={LOCALES.map((l) => ({
-            value: l,
-            lang: l,
-            title: LOCALE_NAMES[l],
-            body: LOCALE_HINTS[l],
-          }))}
-        />
-      </Subsection>
-      <Subsection id="timezone" title={t("profile.timezone")}>
-        <p className="text-xs text-muted-foreground">{t("profile.timezoneHelp")}</p>
-        <TimeZonePicker />
-      </Subsection>
-      <Subsection title={t("profile.display.title")}>
-        <DisplaySettings />
-      </Subsection>
-      {/* «Solo fútbol» and the voluntary pause (PM-14-07; FBI_WELLBEING): nothing while the owner has not opened it */}
-      {wellbeing.available ? (
-        <Subsection id="wellbeing" title={wellbeingText("wellbeing.title")}>
-          <WellbeingSettings />
-        </Subsection>
-      ) : null}
-    </div>
-  );
-}
-
-function SecurityPanel({ user }: { user: Me }) {
-  return (
-    <div className="space-y-4" data-testid="security-panel">
-      <Subsection id="password" title={t("profile.centre.password")}>
-        <PasswordForm />
-      </Subsection>
-      <Subsection id="mfa" title={t("profile.securityPanel.mfaTitle")}>
-        <TwoFactorPanel user={user} />
-      </Subsection>
-      <Subsection id="sessions" title={t("profile.securityPanel.sessionsTitle")}>
-        <SessionsPanel />
-      </Subsection>
-      <Subsection title={t("profile.securityPanel.accessTitle")}>
-        <AccessPanel />
-      </Subsection>
-    </div>
-  );
+  /** One sentence under the title of its screen. */
+  lead?: string;
+  body: () => ReactNode;
 }
 
 /** What each section is called and drawn with, on the index and on its own screen. */
-function sectionsOf(user: Me, data: AccountSummary | undefined) {
-  const all: Array<{
-    key: BlockKey;
-    icon: ReactNode;
-    title: string;
-    bare?: boolean;
-    body: () => ReactNode;
-  }> = [
+function useSections(user: Me | null, data: AccountSummary | undefined): Section[] {
+  const wellbeing = useWellbeing().available;
+  if (!user) return [];
+  const all: Section[] = [
     {
       key: "account",
-      icon: <UserRound className="h-5 w-5" />,
+      icon: <UserRound />,
       title: t("profile.account"),
       body: () => <AccountPanel user={user} summary={data} />,
     },
     {
+      key: "membership",
+      icon: <CalendarClock />,
+      title: t("profile.membership.title"),
+      body: () => <MembershipCard />,
+    },
+    {
       key: "football",
-      icon: <Star className="h-5 w-5" />,
+      icon: <Star />,
       title: t("onboarding.panel.title"),
+      lead: t("onboarding.panel.help"),
       body: () => <FootballPanel />,
     },
     {
-      key: "region",
-      icon: <Languages className="h-5 w-5" />,
-      title: t("profile.centre.region"),
-      body: () => <RegionPanel />,
-    },
-    {
       key: "notifications",
-      icon: <Bell className="h-5 w-5" />,
+      icon: <Bell />,
       title: t("profile.notifications.title"),
       body: () => <NotificationsPanel />,
     },
     {
+      key: "region",
+      icon: <Languages />,
+      title: t("profile.centre.region"),
+      body: () => <RegionPanel />,
+    },
+    {
+      key: "wellbeing",
+      icon: <PauseCircle />,
+      title: wellbeingText("wellbeing.title"),
+      lead: wellbeingText("wellbeing.intro"),
+      body: () => <WellbeingSettings />,
+    },
+    {
       key: "privacy",
-      icon: <Lock className="h-5 w-5" />,
+      icon: <Lock />,
       title: t("legal.privacy.title"),
       body: () => <PrivacyPanel />,
     },
-    {
-      key: "security",
-      icon: <ShieldCheck className="h-5 w-5" />,
-      title: t("profile.security"),
-      body: () => <SecurityPanel user={user} />,
-    },
-    {
-      key: "membership",
-      icon: <CalendarClock className="h-5 w-5" />,
-      title: t("profile.membership.title"),
-      bare: true,
-      body: () => <MembershipCard />,
-    },
-    {
-      key: "help",
-      icon: <LifeBuoy className="h-5 w-5" />,
-      title: t("profile.centre.help.title"),
-      body: () => <HelpPanel summary={data} />,
-    },
   ];
-  // the membership's section exists only for an account with one (the owner's has none)
-  return all.filter((s) => s.key !== "membership" || Boolean(user.membership));
+  // the membership's section exists only for an account with one (the owner's has none); «Solo fútbol», once the owner opened it
+  return all.filter(
+    (s) =>
+      (s.key !== "membership" || Boolean(user.membership)) && (s.key !== "wellbeing" || wellbeing),
+  );
 }
 
 /**
  * The old addresses of the profile (decision 7): /profile#privacy, #language, #sessions - in e-mails, guides and links -
  * are sent to the section's screen, on arrival and when a link inside a section names another one. The hash is kept
- * when it is a place inside the section (#sessions in Seguridad), so the page can still bring it into view.
+ * when it is a place inside the section (#sessions in Cuenta), so the page can still bring it into view.
  */
 function useOldAddress(current: BlockKey | null): void {
   const navigate = useNavigate();
@@ -402,6 +118,10 @@ function useOldAddress(current: BlockKey | null): void {
     if (typeof window === "undefined") return;
     const go = () => {
       const raw = window.location.hash.replace(/^#/, "");
+      if (raw === HELP) {
+        void navigate({ to: "/help", replace: true });
+        return;
+      }
       const key = blockOfHash(raw);
       if (!key || key === current) return;
       void navigate({
@@ -417,7 +137,6 @@ function useOldAddress(current: BlockKey | null): void {
   }, [current, navigate]);
 }
 
-/** /profile: the index (sheet U01) - who the account is, the eight sections and the way out. */
 /** The first letters of the name's first two words, as the account's badge (the same two the bar shows). */
 export function identityInitials(name: string): string {
   const words = name
@@ -435,6 +154,7 @@ export function maskedEmail(email: string): string {
   return `${email[0]}•••••${email.slice(at)}`;
 }
 
+/** /profile: the index (sheet U01) - who the account is, its membership, the rest in a list and the way out. */
 export function ProfileIndexPage() {
   const auth = useAuth();
   const navigate = useNavigate();
@@ -452,6 +172,92 @@ export function ProfileIndexPage() {
   );
 }
 
+/** Who the account is (sheet U01): the initials, the name and the address, part of it hidden; it opens «Cuenta y seguridad». */
+function IdentityCard({ user }: { user: Me }) {
+  return (
+    <Card as="div" className="overflow-hidden rounded-feature p-0">
+      <h2 className="m-0" data-guide="profile-account">
+        <Link
+          to="/profile/$section"
+          params={{ section: "account" }}
+          data-testid="profile-toggle-account"
+          // lower on a phone held sideways: its guide's card is docked under it and must leave it in sight
+          className={cn(
+            "flex items-center gap-3.5 px-4 py-3.5 hover:bg-elevated/40 short:py-2",
+            FOCUS,
+          )}
+        >
+          <span
+            aria-hidden
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-card border border-gold/45 bg-gold-soft font-display text-lg font-bold text-gold-strong short:h-11 short:w-11 short:text-base"
+          >
+            {identityInitials(user.display_name)}
+          </span>
+          <span className="min-w-0 flex-1" data-testid="profile-identity">
+            <span className="block truncate font-display text-lg font-bold leading-tight">
+              {user.display_name}
+            </span>
+            <span className="block truncate text-xs font-normal text-muted-foreground short:hidden">
+              {maskedEmail(user.email)}
+            </span>
+            <span className="mt-1 block text-xs font-semibold text-primary short:mt-0.5">
+              {t("profile.account")}
+            </span>
+          </span>
+          <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
+        </Link>
+      </h2>
+    </Card>
+  );
+}
+
+/** Until when the account opens PrediGol, in the gold of the membership (sheet U07); it opens its screen. */
+function MembershipRow({ membership: m }: { membership: MembershipSummary }) {
+  const quiet = membershipQuiet(m);
+  return (
+    <Card as="div" premium className="overflow-hidden p-0">
+      <h2 className="m-0" data-guide="profile-membership">
+        <Link
+          to="/profile/$section"
+          params={{ section: "membership" }}
+          data-testid="profile-toggle-membership"
+          data-state={m.state}
+          className={cn("flex items-center gap-3.5 px-4 py-3.5 hover:bg-white/[0.03]", FOCUS)}
+        >
+          <CalendarClock aria-hidden className="h-5 w-5 shrink-0 text-gold-strong" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-title">{t("profile.membership.title")}</span>
+            <span
+              className="mt-0.5 block text-xs font-normal text-foreground-soft"
+              data-testid="profile-summary-membership"
+            >
+              {membershipLine(m)}
+            </span>
+          </span>
+          {quiet ? (
+            showsDaysLeft(m) ? (
+              <span className="numeric shrink-0 text-xs font-semibold text-gold-strong">
+                {t("profile.membership.days", { count: m.days_left ?? 0 })}
+              </span>
+            ) : null
+          ) : (
+            <span className="shrink-0 rounded-full bg-gold px-3 py-1 text-xs font-bold text-background">
+              {t(
+                m.state === "suspended"
+                  ? "profile.membership.see"
+                  : m.state === "none"
+                    ? "profile.membership.start"
+                    : "profile.membership.renew",
+              )}
+            </span>
+          )}
+          <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
+        </Link>
+      </h2>
+    </Card>
+  );
+}
+
 function ProfileIndex({
   user,
   summary,
@@ -462,34 +268,20 @@ function ProfileIndex({
   onSignOut: () => void;
 }) {
   const data = summary.data;
-  const sections = sectionsOf(user, data);
+  const wellbeing = useWellbeing();
+  const sections = useSections(user, data).filter(
+    (s): s is Section & { key: RowKey } => s.key !== "account" && s.key !== "membership",
+  );
+  const lineOf = (key: RowKey) => (data ? blockSummary(key, data, wellbeing) : null);
+  const asks = (key: RowKey) =>
+    data !== undefined &&
+    ((key === "notifications" && data.notifications.email_status !== "ok") ||
+      (key === "privacy" && data.privacy.consents_due.length > 0));
   return (
     <div className="mx-auto max-w-3xl space-y-3" data-testid="account-centre">
-      <PageTitle
-        guide="profile"
-        title={t("profile.title")}
-        subtitle={t("profile.centre.subtitle")}
-      />
-      {/* who the account is, before its sections (sheet U01): the initials, the name and the address, part of it hidden */}
-      <div
-        className="card-surface flex items-center gap-3.5 rounded-feature px-4 py-3.5"
-        data-testid="profile-identity"
-      >
-        <span
-          aria-hidden
-          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-card border border-gold/45 bg-gold-soft font-display text-lg font-bold text-gold-strong"
-        >
-          {identityInitials(user.display_name)}
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate font-display text-lg font-bold leading-tight">
-            {user.display_name}
-          </span>
-          <span className="block truncate text-caption text-muted-foreground">
-            {maskedEmail(user.email)}
-          </span>
-        </span>
-      </div>
+      <PageTitle guide="profile" title={t("profile.title")} />
+      <IdentityCard user={user} />
+      {user.membership ? <MembershipRow membership={user.membership} /> : null}
       {summary.isError ? (
         <div
           role="alert"
@@ -506,16 +298,26 @@ function ProfileIndex({
           </button>
         </div>
       ) : null}
-      {sections.map((s) => (
+      <BlockList>
+        {sections.map((s) => (
+          <BlockRow
+            key={s.key}
+            id={s.key}
+            icon={s.icon}
+            title={s.title}
+            summary={lineOf(s.key)}
+            alert={asks(s.key)}
+            waiting={summary.isPending}
+          />
+        ))}
         <BlockRow
-          key={s.key}
-          id={s.key}
-          icon={s.icon}
-          title={s.title}
-          summary={data ? blockSummary(s.key, data) : null}
+          id={HELP}
+          icon={<LifeBuoy />}
+          title={t("profile.centre.help.title")}
+          summary={lineOf(HELP)}
           waiting={summary.isPending}
         />
-      ))}
+      </BlockList>
       <button
         type="button"
         onClick={onSignOut}
@@ -535,13 +337,22 @@ export function ProfileSectionPage({ section }: { section: string }) {
   const user = auth.user;
   const key = blockOfHash(section);
   const summary = useQuery({ ...live.account, enabled: Boolean(user) });
+  const sections = useSections(user, summary.data);
+  const open = sections.find((s) => s.key === key) ?? null;
+  const known = open !== null;
   useOldAddress(key);
-  const known = key !== null && (key !== "membership" || Boolean(user?.membership));
   useEffect(() => {
-    if (user && !known) void navigate({ to: "/profile", replace: true });
-    // an alias in the path (/profile/language): the section's own address
-    else if (user && key && key !== section)
-      void navigate({ to: "/profile/$section", params: { section: key }, replace: true });
+    if (!user) return;
+    if (section === HELP) void navigate({ to: "/help", replace: true });
+    else if (!known || !key) void navigate({ to: "/profile", replace: true });
+    // an old address in the path (/profile/security, /profile/language): the section that holds it, at its place
+    else if (key !== section)
+      void navigate({
+        to: "/profile/$section",
+        params: { section: key },
+        hash: section,
+        replace: true,
+      });
   }, [user, known, key, section, navigate]);
   // a place inside the section named by the address (#sessions): into view once the section is drawn
   useEffect(() => {
@@ -551,25 +362,11 @@ export function ProfileSectionPage({ section }: { section: string }) {
     window.requestAnimationFrame(() =>
       document.getElementById(id)?.scrollIntoView({ block: "start" }),
     );
-  }, [user, known, key]);
-  if (!user || !known || !key) return null;
-  return <ProfileSection user={user} data={summary.data} section={key} />;
-}
-
-function ProfileSection({
-  user,
-  data,
-  section,
-}: {
-  user: Me;
-  data: AccountSummary | undefined;
-  section: BlockKey;
-}) {
-  const s = sectionsOf(user, data).find((x) => x.key === section);
-  if (!s) return null;
+  }, [user, known, key, section]);
+  if (!user || !open) return null;
   return (
-    <SectionScreen id={s.key} icon={s.icon} title={s.title} bare={s.bare ?? false}>
-      {s.body()}
+    <SectionScreen id={open.key} title={open.title} lead={open.lead} sections={sections}>
+      {open.body()}
     </SectionScreen>
   );
 }

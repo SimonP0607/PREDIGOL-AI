@@ -17,6 +17,7 @@ import { AuthContextForTests } from "@/lib/auth/AuthProvider";
 import { setLocale } from "@/lib/i18n";
 import { setTimeZone } from "@/lib/time";
 import type { MatchRef, UserParlay, UserParlayLeg } from "@/lib/api/v1/types_records";
+import { parlayAnchor, parlayOf } from "./anchor";
 import { DoneParlayRow, OpenParlayCard } from "./ParlayCard";
 import { hitText } from "./parlayText";
 
@@ -216,4 +217,15 @@ test("a parlay that is over is one line; its selections are one tap away, each m
   expect(words(inside)).toContain("Local 1 2–0 Visita 1");
   // closed until the reader opens it
   expect(html).not.toContain("<details open");
+});
+
+test("the notice of how a parlay ended opens that parlay, not a list to look for it in (UX-517)", async () => {
+  expect(parlayOf(parlayAnchor(7))).toBe(7);
+  expect(parlayOf("#parlay-12")).toBe(12);
+  for (const other of ["", "parlays", "parlay-", "parlay-12x", "parlay--1", "postmatch"])
+    expect(parlayOf(other)).toBeNull();
+  const done = parlay([leg(1, match(1), { status: "LOSS" })], { status: "LOST" });
+  const html = await draw(<DoneParlayRow parlay={done} named />);
+  expect(html).toContain(`id="${parlayAnchor(done.id)}"`);
+  expect(html).toMatch(/<details[^>]* open=""/);
 });

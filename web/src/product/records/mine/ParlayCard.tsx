@@ -19,6 +19,7 @@ import { CorrectionNote } from "../CorrectionNote";
 import { useRefreshMine } from "../hooks";
 import { hasStarted } from "../model";
 import { isSettled, LegBars } from "../parlayHistory";
+import { parlayAnchor } from "./anchor";
 import { OUTCOME, ParlayLegs, ParlayLine } from "./ParlayLine";
 import { goingText, parlayName, pricesText } from "./parlayText";
 import { goingOf } from "./standing";
@@ -124,9 +125,18 @@ export function OpenParlayCard({ parlay }: { parlay: UserParlay }) {
 }
 
 /** A parlay that is over: how it ended in a line; its selections, one tap away. */
-export function DoneParlayRow({ parlay }: { parlay: UserParlay }) {
+export function DoneParlayRow({
+  parlay,
+  named,
+}: {
+  parlay: UserParlay;
+  /** The address names it: it arrives open. */
+  named?: boolean | undefined;
+}) {
   return (
     <ParlayLine
+      id={parlayAnchor(parlay.id)}
+      named={named}
       name={parlayName(parlay)}
       outcome={OUTCOME[parlay.status as keyof typeof OUTCOME] ?? "void"}
       parlay={parlay}

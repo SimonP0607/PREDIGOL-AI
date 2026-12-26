@@ -249,7 +249,7 @@ describe("the profile's block", () => {
 
   test("the rules: the quiet hours and the daily ceiling, from the server", () => {
     expect(text(section("off"))).toContain(
-      t("push.profile.help", { from: "22:00", to: "08:00", cap: 3 }),
+      t("push.profile.rules", { from: "22:00", to: "08:00", cap: 3 }),
     );
   });
 });

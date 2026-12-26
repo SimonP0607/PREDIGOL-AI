@@ -406,9 +406,6 @@ export function Assistant({
                 <>
                   <p>{t("support.assistant.personReply")}</p>
                   <div className="mt-3">{personOffer}</div>
-                  <p className="mt-2 text-caption text-muted-foreground">
-                    {t("support.help.contact.urgent")}
-                  </p>
                 </>
               )}
             </div>

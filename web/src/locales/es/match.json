@@ -161,7 +161,6 @@
     "notAvailable": "No disponible para este partido"
   },
   "picks": {
-    "none": "No hay picks de PrediGol para este partido.",
     "noneShadow": "No hay picks shadow para este partido.",
     "takenAt": "Lo elegimos a las {time}",
     "noneStarted": "Este partido no tuvo picks antes del inicio.",

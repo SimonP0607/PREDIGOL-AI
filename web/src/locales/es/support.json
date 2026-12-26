@@ -1,11 +1,9 @@
 {
   "help": {
     "pageTitle": "Ayuda",
-    "title": "Ayuda",
-    "subtitle": "Respuestas rápidas, el glosario y cómo escribirnos.",
     "searchLabel": "Busca en la ayuda",
     "searchPlaceholder": "Por ejemplo: renovar",
-    "noResults": "Nada coincide con «{q}». Prueba otra palabra o escríbenos.",
+    "noResults": "Nada coincide con «{q}». Prueba con otra palabra o escríbenos.",
     "results_one": "{count} respuesta",
     "results_other": "{count} respuestas",
     "groups": {
@@ -14,38 +12,27 @@
       "membership": "Membresía y pagos",
       "picks": "Picks y parlays",
       "settlement": "Mis picks y resultados",
-      "notices": "Notificaciones e instalación",
+      "notices": "Avisos e instalación",
       "privacy": "Privacidad y datos",
       "responsible": "Juego responsable"
     },
     "more": {
-      "title": "Más ayuda",
+      "title": "Conoce PrediGol",
       "glossary": "Glosario",
-      "responsible": "Juego responsable",
-      "responsibleBody": "El riesgo de apostar, las señales de alerta y dónde pedir ayuda.",
-      "privacy": "Privacidad y datos",
-      "privacyBody": "Descarga tus datos o pide corregirlos o borrarlos.",
       "howItWorks": "Cómo funciona PrediGol",
-      "howItWorksBody": "Cada parte de la app en una tarjeta, con un ejemplo.",
-      "howItWorksShort": "Cada parte, con un ejemplo",
-      "glossaryCount_one": "{count} término explicado",
-      "glossaryCount_other": "{count} términos explicados"
+      "howItWorksBody": "Cada parte, con un ejemplo",
+      "glossaryBody": "Qué quiere decir cada palabra"
     },
     "contact": {
-      "title": "Escríbenos",
-      "body": "Si no encuentras la respuesta, cuéntanos qué pasa. Respondemos personas, no un robot.",
-      "report": "Reportar un problema",
       "whatsapp": "WhatsApp",
       "whatsappText": "Hola, les escribo desde PrediGol:",
       "email": "Correo",
-      "urgent": "¿No puedes entrar o pagaste y no accedes? Elige «No puedo entrar» y lo vemos hoy mismo.",
-      "off": "Los mensajes desde PrediGol están pausados por ahora; {reach}.",
-      "nothing": "Los mensajes desde PrediGol están pausados y todavía no hay otro canal publicado. Vuelve a intentarlo más tarde.",
+      "off": "Por ahora no se puede escribir desde aquí; {reach}.",
+      "nothing": "Por ahora no se puede escribir desde aquí. Vuelve más tarde.",
       "hours": "Atención: {hours}",
       "stillFailing": "¿Sigue fallando? Escríbenos",
       "stillFailingText": "Hola, algo sigue fallando en PrediGol:",
-      "telegram": "Canal de Telegram",
-      "telegramNote": "Solo avisos"
+      "telegram": "Canal de Telegram"
     },
     "tickets": {
       "title": "Tus mensajes",
@@ -55,7 +42,9 @@
         "answered": "Respondido",
         "closed": "Cerrado"
       },
-      "readOnly": "Puedes leer tus mensajes; escribir desde PrediGol está pausado por ahora."
+      "readOnly": "Puedes leerlos; por ahora no se puede escribir desde aquí.",
+      "more_one": "Ver {count} más",
+      "more_other": "Ver {count} más"
     },
     "go": {
       "glossary": "Abrir el glosario",
@@ -64,17 +53,16 @@
       "myPicks": "Ir a Mis picks",
       "notifications": "Elegir tus avisos",
       "privacy": "Ir a Privacidad y datos",
-      "responsible": "Leer «Juego responsable»"
+      "responsible": "Leer «Juego responsable»",
+      "picks": "Ir a Picks",
+      "transparency": "Ver cómo le va a PrediGol",
+      "region": "Cambiar el idioma o la hora",
+      "how": "Ver cómo funciona PrediGol"
     },
     "actions": {
-      "label": "Qué quieres hacer",
-      "assistant": "Asistente",
-      "new": "Nuevo",
-      "person": "Hablar con una persona",
-      "answered_one": "{count} con respuesta nueva",
-      "answered_other": "{count} con respuesta nueva",
-      "tickets_one": "{count} mensaje",
-      "tickets_other": "{count} mensajes"
+      "assistant": "Pregúntale al asistente",
+      "assistantNote": "Responde al momento",
+      "writeNote": "Te responde una persona"
     },
     "heading": "¿En qué te ayudamos?",
     "faqTitle": "Preguntas frecuentes",
@@ -87,179 +75,168 @@
         "label": "Renovar la membresía",
         "q": "renovar"
       },
-      "ev": {
-        "label": "Qué es el valor esperado",
-        "q": "valor"
+      "nopicks": {
+        "label": "Por qué hoy no hay picks",
+        "q": "no hay picks"
       }
     },
     "channels": {
-      "title": "Hablar con una persona",
-      "subtitle": "Elige el canal que te quede más cómodo. Responde el equipo de PrediGol.",
-      "app": "Mensaje en la app",
-      "appBody": "Queda guardado en «Tus mensajes»",
-      "appNote": "Si no puedes entrar, hoy mismo; lo demás, en 24 a 48 horas.",
-      "whatsappBody": "Lo más rápido para pagos y membresía",
-      "whatsappNote": "Tu mensaje lleva un código de consulta para ubicar tu caso.",
+      "title": "También puedes escribirnos por",
+      "whatsappBody": "Lo más rápido para los pagos y la membresía",
       "whatsappOpen": "Abrir WhatsApp",
-      "emailNote": "Para cuando no puedes abrir PrediGol.",
-      "emailOpen": "Escribir un correo",
-      "telegramBody": "Mantenimientos, incidencias y novedades",
-      "telegramNote": "Solo avisos. Para conversar, usa otro canal de esta página.",
-      "telegramOpen": "Abrir el canal",
-      "quickTitle": "Para que sea rápido",
-      "quick1": "Ten a mano el correo de tu cuenta.",
-      "quick2": "Si es un pago: fecha, valor y comprobante.",
-      "quick3": "Si algo se ve mal: una captura de pantalla.",
-      "neverStrong": "PrediGol nunca te pedirá tu contraseña ni tus códigos.",
-      "never": "Tampoco te escribe para ofrecerte apuestas ni «picks seguros»."
-    }
+      "emailOpen": "Escribir",
+      "telegramBody": "Solo avisos: novedades y mantenimientos",
+      "telegramOpen": "Abrir el canal"
+    },
+    "write": "Escríbenos",
+    "never": "PrediGol nunca te pide tu contraseña ni tus códigos, ni te escribe para ofrecerte apuestas."
   },
   "faq": {
     "what_is": {
       "q": "¿Qué es PrediGol?",
-      "a": "PrediGol analiza partidos de fútbol con datos y modelos estadísticos: muestra un pronóstico de cada partido, compara las cuotas del mercado y publica picks solo cuando encuentra valor con evidencia suficiente. Es información para mayores de 18 años: no recibe apuestas, no paga premios ni recomienda a ningún operador."
+      "a": "PrediGol analiza partidos de fútbol: da su pronóstico, compara las cuotas de las casas y recomienda un pick solo cuando la cuota paga más de lo que vale. Es información para mayores de 18 años: no recibe apuestas ni paga premios."
     },
     "no_pick": {
-      "q": "¿Por qué hoy no hay pick?",
-      "a": "Un pick se publica solo cuando un partido cumple todas las reglas: valor frente a la cuota, evidencia suficiente y un modelo que haya superado al mercado en sus pruebas. Si ningún partido las cumple, no hay pick ese día. Nunca rellenamos con picks para ocupar espacio: Inicio te dice por qué no hubo."
+      "q": "¿Por qué hoy no hay picks?",
+      "a": "Porque ninguna opción cumplió todo lo que pedimos. Lo más común es que la cuota no pague lo suficiente. Nunca llenamos el día por llenarlo: en Picks y en Inicio lees el motivo."
     },
     "forecast_pick": {
-      "q": "¿Qué diferencia hay entre un pronóstico y un pick?",
-      "a": "El pronóstico es la probabilidad que PrediGol calcula para cada partido, haya o no apuesta. El valor aparece cuando esa probabilidad es mayor que la que da la cuota. Un pick es un caso con valor que además pasó todas las reglas de publicación. En el glosario están las tres capas explicadas."
+      "q": "¿En qué se diferencian un pronóstico y un pick?",
+      "a": "El pronóstico dice qué es probable. Un pick es una recomendación: algo cuya cuota, además, paga más de lo que vale. Por eso un favorito puede tener pronóstico y no tener pick."
     },
     "guarantee": {
       "q": "¿PrediGol garantiza que voy a ganar?",
-      "a": "No. Ninguna probabilidad garantiza un resultado: un 70 % falla tres veces de cada diez. En «Cómo le va a PrediGol», cuando esté publicada, verás los resultados reales con su muestra, también los malos."
+      "a": "No. Ninguna probabilidad garantiza un resultado: un 70 % falla tres de cada diez veces. En «Cómo le va a PrediGol» ves si nuestros porcentajes se cumplen, también cuando no nos favorecen."
     },
     "cant_sign_in": {
       "q": "No puedo entrar a mi cuenta",
-      "a": "Revisa que el correo esté bien escrito y que no tengas el bloqueo de mayúsculas activado. Tras varios intentos fallidos la cuenta espera unos minutos antes de dejarte intentar de nuevo. Si en la pantalla de entrada ves «¿Olvidaste tu contraseña?», úsalo: te llega un enlace de un solo uso. Si no lo ves o el enlace caducó, {reach} y te ayudamos ese mismo día."
+      "a": "Revisa que el correo esté bien escrito y que no tengas las mayúsculas activadas. Después de varios intentos hay que esperar unos minutos. Si ves «¿Olvidaste tu contraseña?», úsalo: te llega un enlace que sirve una sola vez. Si no te funciona, {reach}."
     },
     "two_steps": {
       "q": "¿Cómo activo la verificación en dos pasos?",
-      "a": "En tu perfil, en «Seguridad»: escaneas un código con una app como Google Authenticator o Microsoft Authenticator y guardas tus códigos de recuperación en un lugar seguro. Desde entonces, al entrar te pedimos también el código de la app."
+      "a": "En tu perfil, en «Cuenta y seguridad»: escaneas un código con una app como Google Authenticator o Microsoft Authenticator y guardas tus códigos de recuperación en un lugar seguro. Desde entonces, al entrar te pedimos también el código de la app."
     },
     "language_zone": {
-      "q": "¿Cómo cambio el idioma o la zona horaria?",
-      "a": "El idioma cambia con el selector ES / EN de la parte de arriba. La zona horaria, en tu perfil: todas las horas de PrediGol se muestran en la zona que elijas."
+      "q": "¿Cómo cambio el idioma o la hora?",
+      "a": "En tu perfil, en «Idioma, hora y cuotas». Todas las horas de PrediGol salen en la zona horaria que elijas."
     },
     "renew": {
       "q": "¿Cómo renuevo mi membresía?",
-      "a": "PrediGol no cobra con tarjeta dentro de la app. Para renovar, {reach}, o responde el correo de aviso; cuando registremos tu pago, tu membresía se extiende y lo ves en tu perfil, en «Membresía», con sus fechas."
+      "a": "En tu perfil, en «Membresía», ves hasta cuándo va y cómo renovarla. No hay cobros automáticos. Si algo no te cuadra, {reach}."
     },
     "membership_ends": {
       "q": "¿Qué pasa cuando termina mi membresía?",
-      "a": "Te avisamos unos días antes. Al terminar tienes 3 días de gracia con todo. Después la cuenta queda con acceso limitado: sigues viendo tu perfil, tus picks guardados, esta ayuda, los textos legales y tus datos, y vuelves a tenerlo todo en cuanto renuevas."
+      "a": "Te avisamos unos días antes. Al terminar tienes 3 días más con todo. Después sigues viendo tu perfil, tus picks guardados y la ayuda, y lo demás vuelve en cuanto renuevas."
     },
     "trial": {
       "q": "¿Cómo funciona la prueba?",
-      "a": "Una cuenta nueva empieza con una prueba (normalmente de 20 días) con acceso completo. En tu perfil ves cuántos días le quedan; antes de que termine te avisamos cómo seguir."
+      "a": "Mientras dura la prueba entras a todo sin pagar. En tu perfil ves cuántos días te quedan, y te avisamos antes de que termine."
     },
     "what_pick": {
       "q": "¿Qué es un pick de PrediGol?",
-      "a": "Es una selección concreta —un mercado, una opción y la cuota con la que se evaluó— que PrediGol publica porque pasó todas sus reglas. Cada pick dice por qué se publicó y se liquida al terminar el partido; su resultado cuenta en el historial, gane o pierda."
+      "a": "Una opción de un partido, por ejemplo «más de 2,5 goles», cuya cuota paga más de lo que vale según nuestro pronóstico y que cumple todo lo que pedimos. Cada pick dice por qué. Puede perder: cuenta el resultado de muchos, no el de uno."
     },
     "own_selection": {
       "q": "¿Qué es «Tu selección»?",
-      "a": "Es una selección que tú guardas por tu cuenta, aunque PrediGol no la haya publicado como pick. Siempre lleva el rótulo «Tu selección» para que nunca se confunda con un pick de PrediGol, y no cuenta en sus resultados."
+      "a": "Algo que guardas por tu cuenta aunque no sea un pick nuestro. Lleva ese nombre para no confundirlo, y no cuenta en los resultados de PrediGol."
     },
     "parlay": {
       "q": "¿Cómo funciona un parlay o combinada?",
-      "a": "Junta varias selecciones en una sola apuesta. Las cuotas se multiplican, pero basta que una falle para perderlo: con cada selección que agregas paga más y sube el riesgo. En «Mi parlay» ves la cuota total, cuántos de cada 100 como ese acertarían y si alguna selección depende de otra."
+      "a": "Juntas varias selecciones en una sola cuota. Las cuotas se multiplican, pero basta con que una falle para perderlo. En «Mi parlay» ves cuánto paga y cuántos de cada 100 como ese acertarían."
     },
     "when_settled": {
       "q": "¿Cuándo sé si un pick ganó?",
-      "a": "Cuando el partido termina y el resultado queda confirmado, normalmente pocos minutos después del final. Si más tarde se corrige un marcador, corregimos también tu pick, y en Mis picks queda lo que decía antes."
+      "a": "Cuando el partido termina y el resultado es oficial, casi siempre a los pocos minutos. Si después corrigen el marcador, corregimos también tu pick."
     },
     "void_half": {
-      "q": "¿Qué significan devuelto, anulado o medio ganado?",
-      "a": "Devuelto: la apuesta se devuelve, por ejemplo cuando el resultado cae justo en la línea. Anulado: el partido no se jugó o se suspendió y la selección no cuenta. Medio ganado (o medio perdido): en líneas de cuarto de gol, la mitad se gana (o se pierde) y la otra mitad se devuelve. El glosario explica cada uno."
+      "q": "¿Qué quieren decir devuelto, anulado y medio ganado?",
+      "a": "Devuelto: el resultado cayó justo en la línea y no ganas ni pierdes. Anulado: el partido no se jugó y el pick no cuenta. Medio ganado o medio perdido: en líneas como 2,25 o 2,75, la mitad se gana o se pierde y la otra mitad se devuelve."
     },
     "units": {
       "q": "¿Qué son las unidades y la rentabilidad?",
-      "a": "Cada pick se mide como si se apostara 1 unidad: ganar a cuota 2,10 suma 1,10 unidades y perder resta 1. La rentabilidad es lo ganado dividido entre lo apostado. Con pocos picks esas cifras cambian mucho, por eso siempre van con su muestra."
+      "a": "Contamos cada pick como si apostaras 1 unidad: ganar a 2,10 suma 1,10 y perder resta 1. La rentabilidad es lo que ganas por cada 100 apostadas. Con pocos picks cambian mucho."
     },
     "emails": {
       "q": "¿Qué correos envía PrediGol y cómo los apago?",
-      "a": "Los de tu cuenta, su seguridad, tus solicitudes de privacidad y los cambios importantes de los textos legales llegan siempre. Los de membresía y soporte puedes apagarlos en tu perfil, en «Notificaciones». Nunca enviamos publicidad sin tu permiso."
+      "a": "Los de tu cuenta, su seguridad, tus datos y los cambios importantes de los textos legales llegan siempre. Los demás los eliges en tu perfil, en «Avisos y correos». Nunca enviamos publicidad sin tu permiso."
     },
     "install": {
       "q": "¿Cómo instalo PrediGol en mi teléfono?",
-      "a": "En iPhone, abre PrediGol en Safari, toca Compartir y luego «Añadir a pantalla de inicio». En Android, ábrelo en Chrome, toca el menú y luego «Instalar app» o «Añadir a pantalla de inicio». Se abre como una app, sin tienda."
+      "a": "En iPhone, abre PrediGol en Safari, toca Compartir y luego «Agregar a Inicio». En Android, ábrelo en Chrome, toca el menú y luego «Instalar app». Se abre como cualquier app y no pasa por la tienda."
     },
     "my_data": {
-      "q": "¿Qué datos guarda PrediGol de mí?",
-      "a": "Los de tu cuenta, tus consentimientos, lo que guardas (picks, parlays, favoritos), tus mensajes a soporte y tu membresía. En tu perfil, en «Privacidad y datos», puedes descargarlo todo en un archivo (te pedimos tu contraseña) y pedir que se corrija."
+      "q": "¿Qué guarda PrediGol de mí?",
+      "a": "Los datos de tu cuenta, lo que aceptaste, lo que guardas (picks, parlays y lo que sigues), tus mensajes y tu membresía. En tu perfil, en «Privacidad y datos», puedes descargarlo todo o pedir que se corrija."
     },
     "delete_account": {
       "q": "¿Cómo borro mi cuenta?",
-      "a": "En tu perfil, en «Privacidad y datos», pide el borrado: te pedimos la contraseña y lo atendemos dentro del plazo legal (15 días hábiles). Tu cuenta se anonimiza: se borra lo tuyo y solo se conserva lo que la ley obliga a guardar."
+      "a": "En tu perfil, en «Privacidad y datos», pide el borrado con tu contraseña. Lo hacemos en 15 días hábiles como máximo, y solo guardamos lo que la ley obliga."
     },
     "report_context": {
-      "q": "¿Qué se envía cuando reporto un problema?",
-      "a": "Tu mensaje y lo justo para entender qué pasó: la pantalla en la que estabas, la referencia del último error, la versión de PrediGol, el tipo de dispositivo y si usas la app instalada. Nunca tu contraseña, ni enlaces de acceso, ni lo que escribiste en otros formularios."
+      "q": "¿Qué se envía cuando les escribo?",
+      "a": "Tu mensaje y lo justo para entenderlo: la pantalla en la que estabas, el último error, la versión de PrediGol, el tipo de dispositivo y si usas la app instalada. Nunca tu contraseña ni lo que escribiste en otros formularios."
     },
     "should_bet": {
       "q": "¿Debo apostar según los picks?",
-      "a": "PrediGol informa; la decisión es tuya. Si decides apostar, fija antes cuánto puedes perder y no lo superes, no persigas las pérdidas y usa solo operadores autorizados en Colombia por Coljuegos."
+      "a": "PrediGol informa; la decisión es tuya. Si apuestas, decide antes cuánto puedes perder y no lo pases, no trates de recuperar lo perdido y usa solo casas autorizadas por Coljuegos."
     },
     "get_help": {
       "q": "Siento que el juego me está haciendo daño",
-      "a": "Habla con alguien de confianza o con un profesional de la salud. En «Juego responsable» encontrarás las señales de alerta y las líneas de ayuda gratuitas de Colombia."
+      "a": "Habla con alguien de confianza o con un profesional de la salud. En «Juego responsable» están las señales de alerta y las líneas de ayuda gratuitas de Colombia. En tu perfil también puedes dejar PrediGol en «Solo fútbol» o tomarte una pausa."
     },
     "push": {
       "q": "¿Puedo recibir avisos en el teléfono?",
-      "a": "Sí: el resultado de lo que guardas, las alineaciones de tus equipos, un resumen al día, tu cuenta y los recordatorios que pidas con la campana de un partido. Actívalos en tu perfil, en «Notificaciones», o cuando PrediGol te lo ofrezca. Nunca llegan de 22:00 a 08:00 (salvo tus recordatorios), como máximo 3 al día, y los apagas en un toque."
+      "a": "Sí: cómo terminó lo que guardas, las alineaciones de tus equipos, un resumen al día, tu cuenta y los recordatorios que pongas en la campana de un partido. Actívalos en tu perfil, en «Avisos y correos», o cuando PrediGol te lo ofrezca. De noche no te avisamos, salvo tus recordatorios, y los apagas en un toque."
     },
     "push_iphone": {
       "q": "¿Por qué no me llegan los avisos en el iPhone?",
       "a": "En iPhone y iPad los avisos llegan solo a PrediGol instalada en la pantalla de inicio (iOS 16.4 o posterior). En Safari, toca Compartir y luego «Agregar a Inicio», ábrela desde su icono y actívalos en tu perfil. Si los bloqueaste, permítelos en Ajustes → Notificaciones → PrediGol."
+    },
+    "no_forecast": {
+      "q": "¿Por qué un partido no tiene pronóstico?",
+      "a": "Porque de esa liga o de esos equipos todavía no hay suficientes partidos para darlo bien. Preferimos no ponerlo a inventarlo."
     }
   },
   "report": {
-    "title": "Reportar un problema",
-    "description": "Cuéntanos qué pasa: nos llega con lo justo para entenderlo.",
+    "title": "Escríbenos",
+    "description": "Te responde una persona, aquí mismo.",
     "categoryLabel": "¿Sobre qué es?",
     "category": {
       "access": {
-        "label": "No puedo entrar o pagué y no accedo",
-        "hint": "Urgente: te respondemos hoy mismo"
+        "label": "No puedo entrar, o pagué y no me abre",
+        "hint": "Te respondemos hoy mismo"
       },
       "account": {
         "label": "Mi cuenta o mi membresía",
-        "hint": "Te respondemos en 24 horas"
+        "hint": "En 24 horas"
       },
       "technical": {
         "label": "Algo no funciona",
-        "hint": "Un error o una pantalla que no carga · 24 horas"
+        "hint": "Un error o una pantalla que no carga · en 24 horas"
       },
       "wrong_data": {
         "label": "Un dato está mal",
-        "hint": "Un resultado, una cuota, una alineación · 48 horas"
+        "hint": "Un resultado, una cuota, una alineación · en 48 horas"
       },
       "suggestion": {
         "label": "Una sugerencia",
-        "hint": "Leemos todas · te respondemos en una semana"
+        "hint": "Las leemos todas · en una semana"
       },
       "complaint": {
-        "label": "Una reclamación",
-        "hint": "Algo con lo que no estás conforme · 24 horas"
+        "label": "Un reclamo",
+        "hint": "Algo con lo que no estás conforme · en 24 horas"
       }
     },
     "privacy": {
       "label": "Mis datos personales",
-      "hint": "Ver, corregir o borrar tus datos, con su plazo legal",
-      "go": "Ir a Privacidad y datos"
+      "hint": "Verlos, corregirlos o borrarlos: en tu perfil"
     },
-    "textLabel": "Cuéntanos qué pasó",
-    "textPlaceholder": "Qué hacías, qué esperabas y qué pasó. Sin contraseñas.",
+    "textLabel": "Cuéntanos",
     "counter": "{count} de {max}",
     "matchLinked": "El partido va enlazado.",
     "context": {
-      "title": "Con tu mensaje enviamos",
-      "body": "la pantalla ({route}), la versión de PrediGol, el tipo de dispositivo y si usas la app instalada.",
-      "error": "También la referencia del último error: {id}.",
-      "never": "Nunca tu contraseña ni lo que escribiste en otros formularios."
+      "body": "Con tu mensaje van la pantalla en la que estás, la versión de PrediGol, el tipo de dispositivo y si usas la app instalada. Nunca tu contraseña ni lo que escribiste en otros formularios.",
+      "error": "También la referencia del último error: {id}."
     },
     "send": "Enviar",
     "sending": "Enviando…",
@@ -268,18 +245,26 @@
     "done": {
       "title": "Recibimos tu mensaje",
       "body": "Es el n.º {id}. Te respondemos a más tardar el {date}.",
-      "email": "Nuestra respuesta aparecerá en Ayuda, en «Tus mensajes».",
+      "email": "La respuesta te llega a Ayuda, en «Tus mensajes».",
       "see": "Ver mi mensaje"
     },
-    "full": "Ya tienes {max} mensajes abiertos: añade lo nuevo a uno de ellos.",
-    "openTickets": "Ver mis mensajes"
+    "full": "Ya tienes {max} mensajes abiertos: sigue en uno de ellos.",
+    "openTickets": "Ver mis mensajes",
+    "change": "Cambiar",
+    "placeholder": {
+      "access": "Qué ves al entrar. Si pagaste: qué día, cuánto y por dónde.",
+      "account": "Qué necesitas. Si es por un pago: qué día, cuánto y por dónde.",
+      "technical": "Qué hacías y qué pasó.",
+      "wrong_data": "Qué dato es y qué debería decir.",
+      "suggestion": "Qué te gustaría que cambiara.",
+      "complaint": "Qué pasó y qué esperas de nosotros."
+    },
+    "problem": "Reportar el problema"
   },
   "ticket": {
     "pageTitle": "Tu mensaje",
     "title": "Mensaje n.º {id}",
-    "back": "Volver a Ayuda",
-    "about": "Sobre {category}",
-    "opened": "Escrito el {date}",
+    "back": "Ayuda",
     "respondBy": "Te respondemos a más tardar el {date}.",
     "status": {
       "open": "Esperando respuesta de PrediGol",
@@ -298,7 +283,7 @@
     "replyLabel": "Escribe tu respuesta",
     "reply": "Enviar",
     "resolved": "Ya está resuelto",
-    "closedNote": "Este mensaje está cerrado. Si el problema sigue, escríbenos uno nuevo.",
+    "closedNote": "Este mensaje está cerrado. Si el problema sigue, escríbenos otra vez.",
     "effort": {
       "question": "¿Qué tan fácil fue resolverlo?",
       "optional": "Opcional: nos ayuda a mejorar.",
@@ -313,7 +298,7 @@
       "yours": "Tu respuesta: {answer}."
     },
     "notFound": "Ese mensaje no existe o no es tuyo.",
-    "readOnly": "Escribir desde PrediGol está pausado por ahora; {reach}."
+    "readOnly": "Por ahora no se puede escribir desde aquí; {reach}."
   },
   "match": {
     "report": "¿Ves un dato incorrecto? Avísanos"
@@ -321,7 +306,8 @@
   "login": {
     "trouble": "¿No puedes entrar?",
     "whatsapp": "Escríbenos por WhatsApp",
-    "email": "Escríbenos a {email}"
+    "email": "Escríbenos a {email}",
+    "none": "¿No puedes entrar? Escríbele a quien te invitó."
   },
   "admin": {
     "title": "Soporte",
@@ -455,11 +441,11 @@
   },
   "updates": {
     "title": "Novedades",
-    "intro": "Lo que cambia en PrediGol, lo más reciente primero. Cuando un cambio nace de lo que nos cuentan los lectores, lo decimos.",
+    "intro": "Lo que cambia en PrediGol, lo más reciente primero.",
     "fromReaders": "Gracias a los comentarios de los lectores",
     "suggest": {
       "title": "¿Qué te gustaría que cambiara?",
-      "body": "Cuéntanoslo: leemos cada sugerencia, y lo que cambie gracias a ellas aparecerá aquí.",
+      "body": "Leemos cada sugerencia, y lo que cambie gracias a ellas aparece aquí.",
       "action": "Enviar una sugerencia"
     },
     "filterLabel": "Qué novedades ver",
@@ -478,8 +464,8 @@
     "emptyFilter": "Todavía no hay novedades de este tipo.",
     "notify": {
       "title": "Avisarme de novedades",
-      "on": "Activado: llegan en tu resumen semanal por correo.",
-      "off": "El resumen semanal por correo te cuenta lo nuevo. Hoy lo tienes apagado.",
+      "on": "Te llegan en tu resumen semanal por correo.",
+      "off": "Te llegarían en el resumen semanal por correo. Hoy lo tienes apagado.",
       "change": "Cambiar",
       "turnOn": "Activar"
     }
@@ -487,99 +473,112 @@
   "howItWorks": {
     "pageTitle": "Cómo funciona PrediGol",
     "title": "Cómo funciona PrediGol",
-    "subtitle": "Cada parte de la app en una tarjeta: qué es, cómo se lee y un ejemplo.",
-    "intro": "PrediGol es una plataforma de análisis deportivo y de detección de valor. No es una casa de apuestas, no recibe dinero de apuestas y ningún pronóstico garantiza un resultado. Es solo para mayores de 18 años.",
-    "jump": "Ir a una tarjeta",
-    "what": "Qué es",
-    "read": "Cómo se lee",
-    "example": "Ejemplo",
-    "exampleNote": "Los números de los ejemplos están inventados para explicar: no son picks ni cuotas reales.",
-    "go": "Verlo en la app",
-    "glossary": "Ver en el glosario",
-    "terms": "En esta tarjeta",
-    "footer": "¿Sigue sin quedar claro algo? Busca la palabra en el glosario o escríbenos desde la Ayuda.",
-    "footerGlossary": "Abrir el glosario",
-    "footerHelp": "Ir a la Ayuda",
+    "intro": "PrediGol analiza partidos de fútbol. No es una casa de apuestas, no recibe dinero de apuestas y ningún pronóstico garantiza un resultado. Solo para mayores de 18 años.",
+    "example": "Un ejemplo.",
+    "exampleNote": "Los números de los ejemplos son inventados: no son picks ni cuotas de verdad.",
     "cards": {
       "home": {
         "title": "Inicio",
-        "what": "Tu resumen de hoy: los picks del día, o por qué no hay; los partidos de tus equipos y ligas; lo que está en vivo, lo que viene, las noticias y los resultados de las últimas 24 horas.",
-        "read": "Cada partido sale una sola vez. Si un bloque no tiene nada que mostrar, no aparece: nunca lo rellenamos.",
-        "example": "Un día sin picks no es un fallo: ningún partido cumplió todo lo que pedimos. Con «Ver por qué» lees el motivo."
+        "what": "Tu resumen de hoy: los picks o por qué no hay, los partidos de tus equipos, lo que está en vivo y las noticias.",
+        "read": "Cada partido sale una sola vez. Si una parte no tiene nada que mostrar, no aparece.",
+        "example": "Un día sin picks no es un fallo: ninguna opción cumplió todo lo que pedimos. En «Ver por qué» está el motivo."
       },
       "matches": {
         "title": "Partidos",
-        "what": "Los partidos de las competiciones que PrediGol sigue, por día. Los que se están jugando salen también en «En vivo».",
-        "read": "Toca un partido para abrir su centro de partido: ahí está todo lo que PrediGol sabe de él, desde el pronóstico hasta el postpartido.",
-        "example": "Abre un partido de hoy y verás su pronóstico, su contexto y sus mercados en un solo sitio, sin ir de una pantalla a otra."
+        "what": "Los partidos de cada día, por liga. Los que se están jugando salen también en «En vivo».",
+        "read": "Elige el día arriba y, si quieres, busca un equipo o una liga. Toca un partido para abrirlo.",
+        "example": "Escribe «Colombia» y ves los partidos de sus ligas ese día."
       },
       "picks": {
         "title": "Picks",
-        "what": "Lo que PrediGol recomienda: selecciones cuya cuota paga más de lo que vale, según nuestro pronóstico. Si ninguna cumple todo lo que pedimos, ese día no hay picks.",
-        "read": "En cada pick ves el partido, qué elegir, la cuota y quién la paga, y cuánto le da PrediGol frente a las casas. «¿Por qué este pick?» cuenta por qué tiene valor, los datos del partido y qué puede salir mal. Toca la cuota para agregarla a tu parlay.",
-        "example": "PrediGol da un 55 % a que gane el local, así que esa opción «vale» una cuota de 1,82 (1 ÷ 0,55). Con una cuota de 2,00 paga más de lo que vale y hay valor; con 1,70 no lo hay, aunque el local sea favorito. Para ser pick, además, tiene que pasar el resto de las reglas."
+        "what": "Lo que recomendamos: opciones cuya cuota paga más de lo que vale. Si ninguna cumple todo, ese día no hay.",
+        "read": "Cada pick dice qué elegir, la cuota, quién la paga y por qué. Toca la cuota para agregarla a tu parlay.",
+        "example": "Le damos 55 % al local, y eso vale una cuota de 1,82 (1 ÷ 0,55). A 2,00 paga de más y hay valor; a 1,70, no."
       },
       "parlays": {
         "title": "Parlays",
-        "what": "Varias selecciones en una sola cuota: ganas si aciertan todas. Aquí armas el tuyo, tocando cuotas o pidiéndoselo a PrediGol, y ves los de PrediGol: el del día y el de varios días, que solo llevan picks.",
-        "read": "Las cuotas se multiplican, y también lo difícil que es acertar. Una sola selección perdida lo pierde entero; si una se devuelve o se anula, el parlay sigue con las demás.",
-        "example": "Tres selecciones a 1,80, 2,00 y 1,50 dan una cuota de 5,40 (1,80 × 2,00 × 1,50). Si las tres aciertan, gana; si una falla, pierde."
+        "what": "Varias selecciones en una sola cuota. Armas el tuyo o miras los de PrediGol, que solo llevan picks.",
+        "read": "Las cuotas se multiplican, y lo difícil también: si una falla, lo pierdes todo. Si una se devuelve, sigue con las demás.",
+        "example": "Tres selecciones a 1,80, 2,00 y 1,50 dan una cuota de 5,40."
       },
       "odds": {
         "title": "Cuotas",
-        "what": "La mejor cuota de cada partido y la casa que la paga: quién gana, los goles, si ambos marcan y muchos mercados más.",
-        "read": "Toca una cuota y entra en tu parlay. Toca el nombre de un partido para ver todas sus cuotas, comparar las casas y saber si subieron o bajaron. Las cuotas cambian a cada momento: confirma la tuya en tu casa antes de apostar.",
-        "example": "Si una casa paga 2,10 por un resultado y las demás 2,00, aquí ves el 2,10 y el nombre de esa casa."
+        "what": "La mejor cuota de cada partido y qué casa la paga.",
+        "read": "Toca una cuota y entra en tu parlay. Toca el partido para verlas todas y comparar las casas. Cambian a cada momento: confirma la tuya antes de apostar.",
+        "example": "Si una casa paga 2,10 y las demás 2,00, aquí ves 2,10 y el nombre de esa casa."
       },
       "myPicks": {
         "title": "Mis picks",
-        "what": "Todo lo que guardas: primero lo que falta por jugar, con su marcador; después cómo vas y, al final, lo que ya terminó.",
-        "read": "Al terminar el partido, cada pick pasa solo a ganado, perdido, devuelto, medio ganado, medio perdido o anulado. Tus cifras cuentan solo los que tienen cuota.",
-        "example": "Un pick guardado a 2,10 que acierta queda «Ganado» y suma 1,10 unidades; si el partido termina justo en la línea, queda «Devuelto» y la unidad vuelve entera."
+        "what": "Lo que guardas: lo que falta por jugar, cómo vas y lo que ya terminó.",
+        "read": "Al terminar el partido, cada pick pasa solo a ganado, perdido o devuelto. Tus cifras cuentan los que tienen cuota.",
+        "example": "Un pick a 2,10 que acierta suma 1,10 unidades. Si cae justo en la línea, se devuelve y no suma ni resta."
       },
       "favorites": {
-        "title": "Favoritos",
-        "what": "Las ligas, los equipos y los jugadores que sigues. Los eliges al entrar o en Perfil, en «Tu fútbol», y también con «Seguir», en la página de cada uno.",
-        "read": "Inicio muestra primero sus partidos y dice por qué cada uno está ahí. Mientras no elijas, ves las ligas sugeridas para Colombia.",
-        "example": "Si sigues a un equipo, sus partidos salen primero en Inicio. Seguir a un equipo nunca cambia un pick, una probabilidad ni una cuota."
+        "title": "Perfil",
+        "what": "Tu cuenta, tu membresía, los equipos y ligas que sigues, los avisos, el idioma y la hora.",
+        "read": "Lo que sigues sale primero en toda la página. Nunca cambia un pick ni un pronóstico.",
+        "example": "Si sigues a un equipo, sus partidos abren Inicio y puedes pedir que te avisemos su alineación."
       },
       "analysis": {
-        "title": "Análisis de un partido",
-        "what": "El centro de cada partido: el pronóstico, el contexto (forma, tabla, cara a cara y ausencias), el mercado, las alineaciones, las noticias y, al terminar, el postpartido.",
-        "read": "El pronóstico dice qué es probable. Si además hay valor frente al mercado y la selección pasa todas las reglas, aparece como pick. Que un partido no tenga pick no quiere decir que no tenga análisis.",
-        "example": "Un local favorito al 60 % puede no tener pick si su cuota ya paga menos de lo que vale: el análisis está ahí y el pick no."
+        "title": "La página de un partido",
+        "what": "Todo lo de un partido: el pronóstico, cómo llegan los dos, las cuotas, las alineaciones y las noticias.",
+        "read": "El Resumen va a lo importante; el detalle está en las demás pestañas. Cuando termina, cuenta cómo fue.",
+        "example": "Un local con 60 % puede no tener pick: si su cuota paga menos de lo que vale, hay pronóstico y no hay pick."
       },
       "probabilities": {
-        "title": "Probabilidades",
-        "what": "Cuántas veces de cada cien pasaría algo. PrediGol da su probabilidad para cada resultado de un partido (el pronóstico) y la compara con la que se deduce de las cuotas.",
-        "read": "Hay tres números distintos: la probabilidad de PrediGol, la implícita de una cuota (1 ÷ cuota, con el margen de la casa dentro) y la del mercado (la de las casas sin su margen). Ninguna garantiza un resultado: un 70 % falla tres veces de cada diez.",
-        "example": "Si el mercado, sin margen, da un 50 % y PrediGol un 55 %, la ventaja es de +5 puntos porcentuales: PrediGol ve la opción 5 puntos más probable que las casas."
+        "title": "Los porcentajes",
+        "what": "Cuántas veces de cada cien pasaría algo. Ninguno garantiza un resultado: un 70 % falla tres de cada diez.",
+        "read": "Verás dos: el de PrediGol y el de las casas, que sale de sus cuotas sin lo que se quedan ellas.",
+        "example": "Si las casas dan 50 % y PrediGol 55 %, lo vemos 5 puntos más probable que ellas."
       },
       "markets": {
-        "title": "Mercados",
-        "what": "Un tipo de apuesta sobre un partido y sus opciones. PrediGol analiza cinco: resultado final (1X2), más o menos goles, ambos marcan, hándicap asiático y doble oportunidad.",
-        "read": "Cada mercado se liquida con sus propias reglas, y PrediGol solo liquida los mercados que conoce: una opción de otro mercado no se puede guardar. En un partido, la pestaña Mercados los ordena.",
-        "example": "«Más de 2,5 goles» gana con tres goles o más; «Menos de 2,5», con dos o menos. Con una línea entera, como 2, un partido que termina con 2 goles devuelve la unidad."
+        "title": "Los tipos de apuesta",
+        "what": "Nuestros picks salen de cinco: quién gana, más o menos goles, ambos marcan, hándicap asiático y doble oportunidad.",
+        "read": "Cuenta el marcador de los 90 minutos: el tiempo extra y los penaltis no valen.",
+        "example": "«Más de 2,5 goles» gana con tres o más; «Menos de 2,5», con dos o menos."
       },
       "states": {
-        "title": "Estados de los picks",
-        "what": "Un pick tiene dos clases de estado. El visible: el lector solo ve los picks «Recomendado», los que cumplen todas las reglas; los que PrediGol no recomienda no se muestran y la app dice cuántos quedaron fuera. Y el del resultado: pendiente, en juego y, al terminar el partido, ganado, perdido, devuelto, medio ganado, medio perdido o anulado.",
-        "read": "«En evaluación» es una etiqueta interna: una selección cuyo modelo aún no supera al mercado se mide, pero nunca se recomienda ni se muestra. Que un pick sea «Recomendado» no garantiza que gane.",
-        "example": "Un pick «Recomendado» a 2,10 que acierta queda «Ganado» y suma 1,10 unidades; uno que cae justo en la línea queda «Devuelto»; uno cuyo partido se cancela queda «Anulado» y no suma ni resta."
+        "title": "Cómo termina un pick",
+        "what": "Ganado, perdido, devuelto o anulado. Con algunas líneas, medio ganado o medio perdido.",
+        "read": "Se sabe cuando el resultado es oficial. Un pick anulado o devuelto no suma ni resta.",
+        "example": "«Más de 2 goles» en un partido que termina con dos goles justos queda devuelto."
       },
       "stats": {
-        "title": "Estadísticas de equipos y jugadores",
-        "what": "Cómo juega cada equipo y cada jugador, comparado con su liga o con los de su puesto. Las calculamos cada noche con los partidos terminados de la temporada.",
-        "read": "«Mejor que el 90 % de su liga» quiere decir que solo uno de cada diez lo hace mejor. «7 de 10» es en cuántos de sus últimos partidos pasó algo; la parte clara de la barra, hasta dónde podría cambiar con más partidos. Si hay pocos partidos, te lo decimos.",
-        "example": "Si «Más de 2,5 goles» se dio en 7 de los últimos 10 partidos de un equipo y en su liga se da en 5 de cada 10, en sus partidos caen más goles de lo normal."
+        "title": "Equipos y jugadores",
+        "what": "Cómo juega cada equipo y cada jugador, comparado con los de su liga.",
+        "read": "«Mejor que el 90 % de su liga» quiere decir que solo uno de cada diez lo hace mejor. «7 de 10» es en cuántos de sus últimos partidos pasó algo.",
+        "example": "Si en 7 de los últimos 10 partidos de un equipo hubo más de 2,5 goles, y en su liga pasa en 5 de cada 10, en los suyos caen más goles de lo normal."
+      },
+      "news": {
+        "title": "Noticias",
+        "what": "Lo que dice la prensa de los próximos partidos: bajas, dudas, alineaciones y técnicos.",
+        "read": "Cada una dice de qué medio sale y qué tan segura es: confirmada, probable o rumor. Las lees por partido o por equipo.",
+        "example": "Si un delantero es baja, lo ves aquí y también en la página de su partido."
       }
+    },
+    "parts": "Las partes de PrediGol",
+    "numbers": "Lo que dicen los números",
+    "go": {
+      "home": "Ir a Inicio",
+      "matches": "Ir a Partidos",
+      "analysis": "Elegir un partido",
+      "news": "Ir a Noticias",
+      "picks": "Ir a Picks",
+      "parlays": "Ir a Parlays",
+      "odds": "Ir a Cuotas",
+      "myPicks": "Ir a Mis picks",
+      "stats": "Ir a Equipos",
+      "favorites": "Ir a tu perfil",
+      "probabilities": "Elegir un partido",
+      "markets": "Ir a Cuotas",
+      "states": "Ir a Mis picks"
     }
   },
   "reach": {
     "both": "escríbenos por WhatsApp o por correo",
     "whatsapp": "escríbenos por WhatsApp",
     "email": "escríbenos por correo",
-    "none": "escríbenos desde Ayuda → «Hablar con una persona»"
+    "none": "escríbenos desde Ayuda"
   },
   "whatsapp": {
     "code": "Código de consulta: {code}"
@@ -593,12 +592,12 @@
       "glossary": "Glosario",
       "how": "Cómo funciona PrediGol"
     },
-    "none": "No encontré una respuesta para «{q}» en la ayuda. Cuéntaselo a una persona: lo que escribiste va en el mensaje.",
-    "blocked": "No doy pronósticos ni consejos de apuesta. PrediGol publica sus picks del día en Picks, iguales para todos, y solo cuando encuentra valor.",
+    "none": "No encontré «{q}» en la ayuda. Cuéntaselo a una persona: lo que escribiste va en el mensaje.",
+    "blocked": "No doy pronósticos ni consejos de apuesta. Los picks de PrediGol están en Picks, y son los mismos para todos.",
     "toPicks": "Ir a Picks",
     "toResponsible": "Juego responsable",
     "byline": "Automático · responde con la Ayuda",
-    "scope": "Resuelve dudas de la cuenta, la membresía y cómo se lee la app. No da pronósticos ni consejos de apuesta.",
+    "scope": "Responde con los textos de la ayuda. No da pronósticos ni consejos de apuesta.",
     "write": "Escribe tu duda",
     "privacy": "No escribas contraseñas, códigos ni datos de tu banco.",
     "foundIntro_one": "Esto dice la ayuda:",
@@ -607,7 +606,7 @@
     "solved": "Se resolvió",
     "stillSame": "Sigo igual",
     "solvedReply": "¡Qué bien! Si necesitas algo más, escríbelo aquí.",
-    "personReply": "Entonces lo mejor es que lo vea una persona. Puedo abrir un mensaje con lo que ya me contaste para que no tengas que repetirlo.",
+    "personReply": "Entonces es mejor que lo vea una persona. Abro un mensaje con lo que ya escribiste, para que no lo repitas.",
     "sendPerson": "Enviar a una persona",
     "whatsapp": "Prefiero WhatsApp",
     "hello": "¡Hola! Soy el asistente de la ayuda. Elige un tema o escribe tu duda con tus palabras.",
@@ -615,21 +614,21 @@
     "topics": {
       "account": "Cuenta y acceso",
       "membership": "Membresía y pagos",
-      "picks": "Picks y cómo leerlos",
-      "parlays": "Parlays y liquidación",
-      "odds": "Cuotas y probabilidades",
-      "notices": "Notificaciones",
+      "picks": "Picks",
+      "parlays": "Parlays y resultados",
+      "odds": "Ganar y perder",
+      "notices": "Avisos",
       "privacy": "Privacidad",
-      "person": "Hablar con una persona"
+      "person": "Escribirle a una persona"
     },
     "topicIntro": {
-      "account": "Sobre tu cuenta y el acceso. ¿Cuál de estas es tu duda?",
-      "membership": "Sobre la membresía y los pagos. ¿Cuál de estas es tu duda?",
-      "picks": "Sobre los picks y cómo leerlos. ¿Cuál de estas es tu duda?",
-      "parlays": "Sobre los parlays y cómo se liquidan. ¿Cuál de estas es tu duda?",
-      "odds": "Sobre las cuotas y las probabilidades. ¿Cuál de estas es tu duda?",
-      "notices": "Sobre los correos y los avisos. ¿Cuál de estas es tu duda?",
-      "privacy": "Sobre tus datos y tu privacidad. ¿Cuál de estas es tu duda?"
+      "account": "Sobre tu cuenta. ¿Cuál es tu duda?",
+      "membership": "Sobre la membresía y los pagos. ¿Cuál es tu duda?",
+      "picks": "Sobre los picks. ¿Cuál es tu duda?",
+      "parlays": "Sobre los parlays y cómo termina cada pick. ¿Cuál es tu duda?",
+      "odds": "Sobre ganar y perder. ¿Cuál es tu duda?",
+      "notices": "Sobre los correos y los avisos. ¿Cuál es tu duda?",
+      "privacy": "Sobre tus datos. ¿Cuál es tu duda?"
     },
     "menu": "Estos son los temas de la ayuda. Elige uno:",
     "suggest": "Quizá te sirva una de estas preguntas:",

@@ -96,11 +96,11 @@ describe("the gold card", () => {
     setLocale("es");
     const html = card(view(summary()));
     expect(html).toContain("surface-gold");
-    expect(html).toContain("Próxima a vencer");
+    expect(html).toContain("Termina pronto");
     expect(html).toContain("Membresía mensual");
-    expect(html).toContain("Tu membresía termina el viernes, 13 de noviembre.");
+    expect(html).toContain("Termina el viernes, 13 de noviembre.");
     expect(html).toContain("Quedan 3 días.");
-    expect(html).toContain("Si vence, tienes 3 días de gracia antes de perder el acceso.");
+    expect(html).toContain("Después tienes 3 días más para renovar sin perder el acceso.");
     expect(html).toContain("width:91%");
     expect(html).toContain("14 oct 2026");
     expect(html).toContain("13 nov 2026");
@@ -109,8 +109,16 @@ describe("the gold card", () => {
 
   test("the grace is not promised where an ended membership limits nothing, nor while it is far", () => {
     setLocale("es");
-    expect(card(view(summary(), { enforced: false }))).not.toContain("de gracia");
-    expect(card(view(summary({ state: "active", days_left: 21 })))).not.toContain("de gracia");
+    expect(card(view(summary(), { enforced: false }))).not.toContain("días más");
+    expect(card(view(summary({ state: "active", days_left: 21 })))).not.toContain("días más");
+  });
+
+  test("while it runs, from when it can be renewed here - not once it is time, nor to who said no (UX-515)", () => {
+    setLocale("es");
+    const active = summary({ state: "active", days_left: 21 });
+    expect(card(view(active))).toContain("Puedes renovarla aquí desde el viernes, 6 de noviembre.");
+    expect(card(view(summary()))).not.toContain("membership-renews-from");
+    expect(card(view({ ...active, will_not_renew: true }))).not.toContain("membership-renews-from");
   });
 
   test("with a discount, what the month comes to and why", () => {
@@ -130,7 +138,7 @@ describe("the gold card", () => {
       }),
     );
     expect(html).toContain("120.000 COP");
-    expect(html).toContain("con 20% de descuento");
+    expect(html).toContain("con 20\u00a0% de descuento");
     expect(html).not.toContain("150.000 COP");
   });
 
@@ -139,7 +147,7 @@ describe("the gold card", () => {
     const html = card(
       view(summary({ state: "none", kind: null, ends_at: null, days_left: null }), { periods: [] }),
     );
-    expect(html).toContain("Sin periodo");
+    expect(html).toContain("Sin activar");
     expect(html).not.toContain("membership-cover");
     expect(html).not.toContain("Membresía mensual");
   });
@@ -149,9 +157,9 @@ describe("what was paid before", () => {
   test("each payment with its days, its means and its amount, verified; the trial by its name", () => {
     setLocale("es");
     const html = renderToStaticMarkup(<PastPayments periods={[PAID, TRIAL]} />);
-    expect(html).toContain("Pagos anteriores");
+    expect(html).toContain("Tus pagos");
     expect(html).toContain("Nequi · 150.000 COP");
-    expect(html.match(/Verificado/g)).toHaveLength(1);
+    expect(html.match(/Confirmado/g)).toHaveLength(1);
     expect(html).toContain("Prueba");
     expect(html.match(/<li /g)).toHaveLength(2);
   });
@@ -159,15 +167,15 @@ describe("what was paid before", () => {
   test("with only a trial there is no payment to speak of", () => {
     setLocale("es");
     const html = renderToStaticMarkup(<PastPayments periods={[TRIAL]} />);
-    expect(html).toContain("Periodos");
-    expect(html).not.toContain("Pagos anteriores");
+    expect(html).toContain("Historial");
+    expect(html).not.toContain("Tus pagos");
     expect(renderToStaticMarkup(<PastPayments periods={[]} />)).toBe("");
   });
 
   test("in English", () => {
     setLocale("en");
     const html = renderToStaticMarkup(<PastPayments periods={[PAID]} />);
-    expect(html).toContain("Past payments");
-    expect(html).toContain("Verified");
+    expect(html).toContain("Your payments");
+    expect(html).toContain("Confirmed");
   });
 });
