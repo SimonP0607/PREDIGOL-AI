@@ -29,10 +29,10 @@ from fbi.families import derive, evaluate, rows, variants
 from fbi.families.fit import Dispersion, Prediction, prediction
 from fbi.familylevel import league, level, own
 from fbi.forecasting import score_matrix as sm
-from fbi.market import coherence, half_corners
+from fbi.market import coherence, half_corners, half_counts
 from fbi.market import reader_lines as rl
 from fbi.market.catalogue import market_key_for
-from fbi.odds.quote_taxonomy import extracted_specs
+from fbi.odds.quote_taxonomy import catalogue_specs
 
 AT = datetime(2026, 12, 26, 12, tzinfo=UTC)
 D = Decimal
@@ -43,6 +43,9 @@ class Open(rl.Gate):
     """A gate that lets every line through as it is."""
 
     def allows(self, unit: str, line: Decimal) -> bool:
+        return True
+
+    def allows_one(self, unit: str, selection: str) -> bool:
         return True
 
 
@@ -198,6 +201,34 @@ def test_what_is_read_off_a_distribution_is_what_the_matrix_says(params: sm.Para
     assert goals.both_score("Draw") is None and goals.parity("Yes") is None
 
 
+def test_the_bets_on_the_score_are_the_same_distribution_as_the_rest_of_the_match() -> None:
+    """IA-574: the European handicap, odd or even and every exact score add up with the totals, the result and the handicaps a reader sees."""
+    r = reader(stated=stated_of(CALIBRATED))
+    assert r.whole is not None
+    goals = r.whole.goals
+    grid = {(h, a): goals.exactly(f"{h}:{a}") for h in range(11) for a in range(11)}
+    assert None not in grid.values() and sum(v or 0 for v in grid.values()) == pytest.approx(1.0)
+    assert sum(v or 0 for (h, a), v in grid.items() if h > a) == pytest.approx(0.47) and sum(v or 0 for (h, a), v in grid.items() if h + a > 2) == pytest.approx(0.561)
+    odd = sum(v or 0 for (h, a), v in grid.items() if (h + a) % 2)
+    assert said(r, "OE", "Odd") == pytest.approx(odd) and said(r, "OE", "Even") == pytest.approx(1 - odd)
+    level = sum(v or 0 for (h, a), v in grid.items() if h - a == 1)
+    three = [said(r, "EH", s, "-1") for s in ("Home", "Draw", "Away")]
+    assert None not in three and sum(x or 0 for x in three) == pytest.approx(1.0) and three[1] == pytest.approx(level), "the home side by one is the draw of the three"
+    assert three[0] == pytest.approx(said(r, "AH", "Home", "-1.5")) and said(r, "EH", "Home", "1") == pytest.approx(said(r, "AH", "Home", "0.5"))
+    assert said(r, "EH", "Yes", "-1") is None and goals.european("Home", D(-9)) is None, "beyond the lines that are read"
+    assert said(r, "CS", "1:1") == pytest.approx(grid[(1, 1)]) and said(r, "CS", "4:4") is None, "it would read «0 %»"
+    assert goals.exactly("11:0") is None and said(r, "CS", "1:1", "1") is None and said(r, "CS_1H", "1:1") is None and said(r, "EH_1H", "Home", "-1") is None
+
+
+def test_each_exact_score_is_let_through_on_its_own() -> None:
+    """Nobody lists every score, so there is no market to pass or fail whole: a score that was measured and passed has its figure."""
+    ok = {"a": 0.0, "b": 1.0, "matches": 6000, "said": 0.11, "happened": 0.115, "recent": 0.001, "bands": 0.005}
+    gate = rl.parse({"version": rl.VERSION, "lines": [{"unit": "CS", "line": 0.0, "passes": False, "selections": {"1:1": ok, "0:0": {**ok, "happened": 0.2}}}]})
+    assert gate.passed == frozenset() and gate.scores == {("CS", "1:1")} and {"CS"} == rl.OPEN_UNITS
+    r = reader(gate=gate, stated=stated_of(CALIBRATED))
+    assert said(r, "CS", "1:1") is not None and said(r, "CS", "0:0") is None and said(r, "CS", "2:1") is None
+
+
 def test_without_the_seven_figures_nothing_is_read_off_the_match() -> None:
     short = {k: v for k, v in stated_of(CALIBRATED).items() if k[0] != "BTTS"}
     assert service.whole_match(short) is None and said(reader(stated=short), "OU", "Over", "3.5") is None
@@ -344,15 +375,32 @@ def test_the_file_says_what_its_own_numbers_say() -> None:
         for m in r["selections"].values():
             assert math.isfinite(m["a"]) and 0.1 < m["b"] < 2.5, "a shape turns no market round"
     gate = rl.load()
-    assert gate.passed == {(r["unit"], rl.line_of(r["line"])) for r in BODY["lines"] if r["passes"]}
+    assert gate.passed == {(r["unit"], rl.line_of(r["line"])) for r in BODY["lines"] if r["passes"] and r["unit"] not in rl.OPEN_UNITS}
+    assert gate.scores == {(r["unit"], s) for r in BODY["lines"] if r["unit"] in rl.OPEN_UNITS for s, m in r["selections"].items() if rl.passes(m)}
     with pytest.raises(ValueError, match="reader_lines-v0"):
         rl.parse({**BODY, "version": "reader_lines-v0"})
 
 
+def test_each_line_carries_the_largest_of_its_two_distances_as_its_error() -> None:
+    """IA-576: what the owner's sheet says a figure can be off by is what the same line was off by, whole window or worst band."""
+    gate = rl.load()
+    over = next(r for r in BODY["lines"] if (r["unit"], r["line"]) == ("OU", 3.5))["selections"]["Over"]
+    assert gate.error("OU", D("3.50"), "Over") == (max(abs(over["said"] - over["happened"]), over["bands"]), over["matches"])
+    assert gate.error("OU", D("3.50"), "Under") == gate.error("OU", D("3.50"), "Over"), "of two outcomes one was measured: the other is what is left"
+    assert gate.error("OU", D("99.50"), "Over") is None
+    home = next(r for r in BODY["lines"] if (r["unit"], r["line"]) == ("1X2_1H", 0.0))["selections"]["Home"]
+    assert gate.error("1X2_1H", D("0.00"), "Home") == (max(abs(x["said"] - x["happened"]) if y == "gap" else x["bands"]
+                                                           for x in (home, home["split"]) for y in ("gap", "bands")), home["matches"])
+    assert gate.error("1X2_1H", D("0.00"), "Draw") != gate.error("1X2_1H", D("0.00"), "Home"), "of three, each has its own"
+    worst = max(e for (unit, line, _), (e, _) in gate.errors.items() if (unit, line) in gate.passed)
+    assert worst <= max(rl.LIMITS["gap"], rl.LIMITS["bands"]), "and no line that passed has one above the limits"
+
+
 def test_every_market_of_the_file_is_one_of_the_catalogue_and_none_is_judged_twice() -> None:
-    keys = {market_key_for(s) for s in extracted_specs()}
-    known = {"CARDS_1X2", "CARDS_DC", "SHOTS_DC", "SOT_DC"} | {f"CORNERS_OU{side}_{half}" for side in ("", "_HOME", "_AWAY") for half in ("1H", "2H")}
-    assert {r["unit"] for r in BODY["lines"]} <= keys | known, "no bet of ours asks for them yet: the corners of a half, who gets more cards or shoots more"
+    keys = {market_key_for(s) for s in catalogue_specs()}
+    known = {"CARDS_1X2", "CARDS_DC", "SHOTS_DC", "SOT_DC", "FOULS_DC"} | set(half_counts.UNITS)
+    assert {r["unit"] for r in BODY["lines"]} <= keys | known, "no bet of ours asks for them yet: the counts of a half, who gets more cards or shoots more"
+    assert set(half_counts.UNITS) <= {r["unit"] for r in BODY["lines"]}, "and every count of a half was judged"
 
 
 @pytest.mark.parametrize(("change", "ok"), [({}, True), ({"matches": 2999}, False), ({"happened": 0.484}, False), ({"recent": -0.026}, False), ({"recent": None}, False),

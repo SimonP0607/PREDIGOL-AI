@@ -222,7 +222,9 @@ def test_only_its_own_migrations_name_the_tables() -> None:
     # 0177 (plan PM, PM-05-03) appends four columns to that same view - the corners of each half, from core.fixture_team_stats_period - and reads
     # the view's own statement from 0092. It adds no new way into Match Knowledge: the figures are outcomes of finished matches (labels that grade
     # a bet), the view stays unread by the model packages and the families (the next tests), and no table of Match Knowledge is touched.
-    assert naming == {"0089_event_kinds.py", "0090_match_knowledge.py", "0092_market_catalogue.py", "0177_corners_by_half_outcomes.py"}, (
+    # 0200 (IA-568) appends eight more columns to that view, the shots and the shots on target of each half, the same way and with the same reasons.
+    assert naming == {"0089_event_kinds.py", "0090_match_knowledge.py", "0092_market_catalogue.py", "0177_corners_by_half_outcomes.py",
+                      "0200_shots_by_half_outcomes.py"}, (
         f"migrations naming Match Knowledge's tables: {sorted(naming)}. A migration that adds an object over them (a view, a function, a key) opens "
         "a second way in: decide here, with the reason, whether the pre-match side may reach it")
 

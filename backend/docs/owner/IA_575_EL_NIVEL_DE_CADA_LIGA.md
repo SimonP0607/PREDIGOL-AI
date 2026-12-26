@@ -1,6 +1,6 @@
 # IA-575 · El nivel de cada liga en las tarjetas y los tiros
 
-**Estado (26-dic-2026): construido y probado. Interruptor nuevo `FBI_FAMILY_LEAGUE`, apagado por defecto: se enciende en sombra después del despliegue y antes que `FBI_READER_LINES`. Sin migración.**
+**Estado (26-dic-2026): desplegado (#1151). Interruptor `FBI_FAMILY_LEAGUE`: en sombra desde el despliegue, y antes que `FBI_READER_LINES`. Sin migración.**
 
 Sexto eje del dueño: «no tratar a todos los mercados por igual en todas las ligas» (25-dic-2026).
 

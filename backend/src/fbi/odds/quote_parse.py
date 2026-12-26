@@ -3,7 +3,8 @@
 The provider's words ("Over 9.5", "Home -1.5", "Home/Draw", 0, "1st Half") become a ``(selection, line)`` pair once, here, and
 nowhere else. The vocabulary of ``selection`` is the one ``market.odds_snapshots`` already uses (Home, Draw, Away, Yes, No,
 Over, Under, 1X, 12, X2) so a structured price can be compared with the live series word for word; a bet whose values are
-not a closed vocabulary (HT/FT Double, Highest Scoring Half) keeps the provider's text as the selection.
+not a closed vocabulary (HT/FT Double, Highest Scoring Half) keeps the provider's text as the selection, and an exact score is written
+"2:1", the home goals first.
 
 The same rule as the live parser: a value that cannot be read is DROPPED and counted, never replaced by a plausible
 neighbour. A line is a multiple of 0.25 (no bookmaker quotes anything else, so anything else is a parsing failure), and a
@@ -28,6 +29,8 @@ MAX_SELECTION_CHARS = 60
 QUARTER = Decimal("0.25")
 HALF_LINES = "ou_half"
 """The schema of an over/under of which only the half lines are read (bet 77): see ``reads_line``."""
+WHOLE_HANDICAP = "eh"
+"""The schema of a European handicap: a whole number of goals for the home side, the same on its three rows; zero is the result itself."""
 LINE_LIMIT = Decimal("1000")
 
 _WORD_LINE = re.compile(r"^(?P<word>.*\S)\s+(?P<line>[+-]?\d+(?:\.\d+)?)$")
@@ -39,6 +42,8 @@ _OE = {"odd": "Odd", "even": "Even"}
 _DC = {"home/draw": "1X", "home/away": "12", "draw/away": "X2", "1x": "1X", "12": "12", "x2": "X2"}
 _OU = {"over": "Over", "under": "Under"}
 _AH = {"home": "Home", "away": "Away", "1": "Home", "2": "Away"}
+_EH = {"home": "Home", "draw": "Draw", "away": "Away"}
+_SCORE = re.compile(r"^(\d{1,2})\s*:\s*(\d{1,2})$")
 
 Parsed = tuple[str, Decimal]
 
@@ -90,14 +95,30 @@ def _lined(vocabulary: dict[str, str]) -> Callable[[BetSpec, Any], Parsed | None
 
 def reads_line(spec: BetSpec, line: Decimal) -> bool:
     """Whether a line of this bet is structured. An ``ou_half`` bet keeps only its half lines (4.5): on a whole one some bookmakers void the exact
-    number and others make it lose, and the name of the bet does not say which. The one rule for the two readings of a price: the extractor's
-    (``parse_selection``) and the current-price book's (``fbi.odds.book_catalog``)."""
+    number and others make it lose, and the name of the bet does not say which. A European handicap is a whole number of goals and never zero.
+    The one rule for the two readings of a price: the extractor's (``parse_selection``) and the current-price book's
+    (``fbi.odds.book_catalog``)."""
+    if spec.schema == WHOLE_HANDICAP:
+        return line != 0 and line % 1 == 0
     return spec.schema != HALF_LINES or abs(line) % 1 == Decimal("0.5")
 
 
-def _half_lines(spec: BetSpec, value: Any) -> Parsed | None:
-    parsed = _lined(_OU)(spec, value)
-    return parsed if parsed is not None and reads_line(spec, parsed[1]) else None
+def _some_lines(vocabulary: dict[str, str]) -> Callable[[BetSpec, Any], Parsed | None]:
+    """A lined bet of which only some lines are structured (``reads_line``)."""
+    lined = _lined(vocabulary)
+
+    def parse(spec: BetSpec, value: Any) -> Parsed | None:
+        parsed = lined(spec, value)
+        return parsed if parsed is not None and reads_line(spec, parsed[1]) else None
+
+    return parse
+
+
+def _score(spec: BetSpec, value: Any) -> Parsed | None:
+    """An exact score, home goals first: "2:1"."""
+    text = _text(value)
+    match = _SCORE.match(text) if text else None
+    return None if match is None else (f"{int(match.group(1))}:{int(match.group(2))}", NO_LINE)
 
 
 def _free(spec: BetSpec, value: Any) -> Parsed | None:
@@ -126,7 +147,9 @@ SCHEMAS: dict[str, Callable[[BetSpec, Any], Parsed | None]] = {
     "oe": _closed(_OE),
     "dc": _closed(_DC),
     "ou": _lined(_OU),
-    HALF_LINES: _half_lines,
+    HALF_LINES: _some_lines(_OU),
+    WHOLE_HANDICAP: _some_lines(_EH),
+    "score": _score,
     "ah": _lined(_AH),
     "text": _free,
 }

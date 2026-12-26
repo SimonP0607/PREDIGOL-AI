@@ -16,9 +16,11 @@ import {
   catalogSelection,
   catalogTitle,
   catalogView,
+  europeanIn,
   featuredBoards,
   headerBooks,
   hiddenLines,
+  hiddenSelections,
   later,
   periodLabel,
 } from "./marketCatalog";
@@ -175,6 +177,70 @@ describe("a catalogue market as shown", () => {
     expect(v.columns.map((c) => c.label)).toEqual(["Valencia", "Real Madrid"]);
     expect(v.rows.map((r) => r.line)).toEqual([-0.5, 0]);
     expect(v.rows[0]!.cells.map((c: BestPrice | null) => c?.odds)).toEqual(["2.10", "1.75"]);
+  });
+});
+
+describe("the bets on the score (IA-574)", () => {
+  const european = () =>
+    catalogView(
+      market({
+        key: "result_european_handicap.FT.match",
+        code: "result_european_handicap",
+        kind: "european_handicap",
+        category: "result",
+        selections: [
+          sel("Home", "-1", [["Bet365", "4.10"]]),
+          sel("Draw", "-1", [["Bet365", "3.90"]]),
+          sel("Away", "-1", [["Bet365", "1.70"]]),
+          sel("Home", "1", [["Bet365", "1.30"]]),
+          sel("Draw", "1", [["Bet365", "5.50"]]),
+          sel("Away", "1", [["Bet365", "7.50"]]),
+        ],
+      }),
+      sides,
+    );
+
+  test("the three selections of a European handicap share a row and say whose goals they are", () => {
+    const v = european();
+    expect(v.title).toBe("Hándicap europeo");
+    expect(v.lines).toBe("eh");
+    expect(v.rows.map((r) => r.line)).toEqual([-1, 1]);
+    expect(v.rows[0]!.cells.map((c) => c?.odds)).toEqual(["4.10", "3.90", "1.70"]);
+    expect(v.main).toBe(0); // home and away closest, never home and draw
+    expect(hiddenLines(v)).toBe(1);
+    expect(["Home", "Draw", "Away"].map((s) => europeanIn(v, s, -1))).toEqual([
+      "Valencia −1",
+      "Empate (Valencia −1)",
+      "Real Madrid +1",
+    ]);
+    expect(catalogSelection("european_handicap", "Away", 2, sides, 2)).toBe("Real Madrid −2");
+  });
+
+  test("the exact scores, the likeliest first and six of them before asking for the rest", () => {
+    const odds = [
+      ["0:0", "9.00"],
+      ["1:0", "7.50"],
+      ["1:1", "6.50"],
+      ["2:1", "8.00"],
+    ] as const;
+    const rare = Array.from({ length: 8 }, (_, i) => [`${i}:5`, `${100 + i}.00`] as const);
+    const v = catalogView(
+      market({
+        key: "goals_exact_score.FT.match",
+        code: "goals_exact_score",
+        kind: "exact_score",
+        has_line: false,
+        category: "goals",
+        selections: [...odds, ...rare].map(([s, o]) => sel(s, "0", [["Bet365", o]])),
+      }),
+      sides,
+    );
+    expect(v.title).toBe("Marcador exacto");
+    expect(v.columns.slice(0, 5).map((c) => c.label)).toEqual(["1-1", "1-0", "2-1", "0-0", "0-5"]);
+    expect(v.rows[0]!.cells[0]?.odds).toBe("6.50");
+    expect(hiddenLines(v)).toBe(0);
+    expect(hiddenSelections(v)).toBe(6);
+    expect(hiddenSelections({ lines: null, columns: v.columns.slice(0, 9) })).toBe(0);
   });
 });
 

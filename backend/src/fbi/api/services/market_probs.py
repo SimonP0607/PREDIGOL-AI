@@ -49,7 +49,12 @@ from fbi.api.services.forecast import (
     users_may_see,
 )
 from fbi.api.services.market_status import MarketCatalogue, load_catalogue
-from fbi.api.switches import market_probs_on, parlay_markets_v2_on, reader_lines_on
+from fbi.api.switches import (
+    market_probs_on,
+    parlay_markets_v2_on,
+    reader_lines_on,
+    score_markets_on,
+)
 from fbi.core.clock import now
 from fbi.market import coherence
 from fbi.market.catalogue import market_key_for
@@ -284,7 +289,7 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
     fx_row = fetch_one(conn, FIXTURE_SQL, {"f": fixture_id})
     if fx_row is None:
         raise ApiError(404, "not_found", "not found")
-    book = book_in_force(conn, fixture_id)
+    book = book_in_force(conn, fixture_id, shown=score_markets_on())
     quotes = unify(book.quotes) if book is not None else []
     cat = catalogue or load_catalogue()
     kickoff: datetime = fx_row["kickoff_at"]

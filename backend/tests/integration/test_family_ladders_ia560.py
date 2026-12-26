@@ -113,7 +113,7 @@ def test_a_whole_line_a_house_prices_is_read_off_the_half_lines_beside_it(db: ps
     whole = (quote(HOUSES[0], 45, "corners", "over_under", None, "Over", "9", "2.10"),
              quote(HOUSES[0], 45, "corners", "over_under", None, "Under", "9", "1.70"))
     base = book(fid)
-    monkeypatch.setattr(ms, "book_in_force", lambda conn, fixture_id: dataclasses.replace(base, quotes=base.quotes + whole))
+    monkeypatch.setattr(ms, "book_in_force", lambda conn, fixture_id, **_: dataclasses.replace(base, quotes=base.quotes + whole))
     rows = by_key(ms.build(db, fid, at=SHEET_AT))
     over, under = rows[("CORNERS_OU", "Over", D("9.00"))], rows[("CORNERS_OU", "Under", D("9.00"))]
     assert over.estimate is not None and under.estimate is not None

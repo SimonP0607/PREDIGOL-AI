@@ -93,6 +93,15 @@ TEXTS: Final[tuple[RuleText, ...]] = (
        "Booking points: 10 a yellow, 25 a straight red, 15 more for the red that follows a second yellow.", differ=_CARDS_DIFFER),
     _t("shots_ft@v1", "Tiros totales del partido.", "Total shots of the match."),
     _t("shots_on_target_ft@v1", "Tiros a puerta del partido.", "Shots on target of the match."),
+    _t("shots_1h@v1", "Tiros de la primera parte. Solo se conocen si están las cuatro cifras del partido y las dos partes suman el total.",
+       "Shots of the first half. Known only when the four figures of the match are there and the two halves add up to the total."),
+    _t("shots_2h@v1", "Tiros de la segunda parte. Solo se conocen si están las cuatro cifras, las partes suman el total y no hubo prórroga.",
+       "Shots of the second half. Known only when the four figures are there, the halves add up to the total and there was no extra time."),
+    _t("shots_on_target_1h@v1", "Tiros a puerta de la primera parte. Solo se conocen si están las cuatro cifras del partido y las dos partes suman el "
+       "total.", "Shots on target of the first half. Known only when the four figures of the match are there and the two halves add up to the total."),
+    _t("shots_on_target_2h@v1", "Tiros a puerta de la segunda parte. Solo se conocen si están las cuatro cifras, las partes suman el total y no hubo "
+       "prórroga.", "Shots on target of the second half. Known only when the four figures are there, the halves add up to the total and there was no "
+       "extra time."),
     _t("fouls_ft@v1", "Faltas cometidas.", "Fouls committed."),
     _t("offsides_ft@v1", "Fueras de juego.", "Offsides."),
     _t("saves_ft@v1", "Paradas del portero del equipo.", "Goalkeeper saves of the team."),

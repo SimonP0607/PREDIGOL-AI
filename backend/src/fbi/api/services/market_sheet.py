@@ -18,8 +18,14 @@ is and the six classes of the owner's point 9.4):
   (IA-560: every one our houses price); a whole or a quarter line that a house prices is read off its neighbours (``ladder_estimate``);
   the Asian handicap and odd/even of a HALF, which the family does not store, are read off the two means it does state (IA-562,
   ``half_estimate``);
-* the shots and the shots on target, which no family states, are the newest sets of ``family-own-v1`` (IA-567: a count per team with the
-  week's level, kept in shadow): the model's own number, never sealed - nobody has signed one - so a row of theirs stops at «con datos»;
+* the shots, the shots on target and the fouls, which no family states, are the newest sets of ``family-own-v1`` (IA-567, IA-568: a count per
+  team with the week's level, kept in shadow): the model's own number, unsealed, where their line did not pass its measurement;
+* the corners, the shots and the shots on target of each half are the match's thinned by the measured share of a half (IA-563, IA-568;
+  ``half_count_estimate``);
+* and over all of that, ONE FIGURE FOR THE WHOLE HOUSE (IA-576): what the page of the match tells a reader beside a price - the calibrated
+  forecast it states and every line that passed its measurement (``fbi.api.services.reader_lines``, IA-571) - is what the sheet says of it, with
+  the error measured for that very line. Two numbers for one bet, one for the reader and another for the owner and the picks, would be worse
+  than none. The sheet does not wait for the readers' switch; a line that did not pass keeps the model's own number, unsealed;
 * the state of each market is the catalogue's (``market-states-v1``, decision n.º 7), read and never edited;
 * the measured error of a sealed figure of the five core markets is its champion's own walk-forward error (``intel.calibration``); any
   other error is the caller's to give (``Errors``): the sheet never makes one up, and a figure without one has no ``min_odds``.
@@ -37,6 +43,7 @@ from typing import Any, Final
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services import forecast as forecast_service
+from fbi.api.services import reader_lines
 from fbi.api.services.family_rules import rule_of
 from fbi.api.services.market_status import (
     CatalogEntry,
@@ -51,7 +58,7 @@ from fbi.forecasting import single_figure as sf
 from fbi.forecasting.market_reader import figures_at
 from fbi.forecasting.market_view import CALIBRATED
 from fbi.intel.calibration import CalibrationState, calibration_state
-from fbi.market import half_corners, half_goals, sheet
+from fbi.market import half_corners, half_counts, half_goals, sheet
 from fbi.market.in_force import book as book_in_force
 from fbi.market.in_force import implied, unify
 from fbi.market.rule_text import TEXT_BY_KEY
@@ -343,95 +350,121 @@ def half_keys(estimates: Mapping[Key, sheet.Estimate]) -> list[Key]:
     return out
 
 
-# -- the corners of each half (IA-563) --------------------------------------------------------------------------------------------------------
-
-@dataclass(frozen=True, slots=True)
-class CornerHalf:
-    """A market of the corners of one half: the market of the match it is read off, the half, and whose corners."""
-
-    base: str
-    period: str
-    subject: str
-    ladder: tuple[Decimal, ...]
-
+# -- the corners and the shots of each half (IA-563, IA-568) ------------------------------------------------------------------------------------
 
 def _half_lines(first: int, last: int) -> tuple[Decimal, ...]:
     return tuple(Decimal(n) + Decimal("0.5") for n in range(first, last + 1))
 
 
-CORNER_HALVES: Final[Mapping[str, CornerHalf]] = {
-    f"CORNERS_OU{side}_{period}": CornerHalf(f"CORNERS_OU{side}", period, subject, _half_lines(*span))
-    for period, spans in (("1H", ((1, 8), (0, 5))), ("2H", ((1, 9), (0, 5))))
-    for side, subject, span in (("", "match", spans[0]), ("_HOME", "home", spans[1]), ("_AWAY", "away", spans[1]))}
-"""The six markets of the corners of a half the sheet states, under the key the catalogue gives such a bet (``fbi.market.catalogue``:
-``CORNERS_OU_1H`` is the provider's bet 77, the only one our houses price; the other five have no bet read), each with the half lines
-stated whether a house prices them or not: the total from 1.5 to 8.5 (first half) and to 9.5 (second), a side's from 0.5 to 5.5."""
-
-CornerCounts = Mapping[str, tuple[float, float, sheet.Estimate]]
+HALF_LADDERS: Final[Mapping[str, Mapping[str, tuple[tuple[int, int], tuple[int, int]]]]] = {
+    "CORNERS": {"1H": ((1, 8), (0, 5)), "2H": ((1, 9), (0, 5))}, "SHOTS": {"1H": ((6, 18), (2, 11)), "2H": ((8, 21), (2, 13))},
+    "SOT": {"1H": ((1, 7), (0, 4)), "2H": ((1, 8), (0, 5))}}
+"""The half lines the sheet states of each count of a half whether a house prices them or not - the first and the last ``n`` of ``n + 0.5`` -, of the
+total and of each side's. Bet 77 (the corners of the first half) is the only one of these markets our houses price; the rest have no bet read."""
 
 
-def corner_counts(estimates: Mapping[Key, sheet.Estimate]) -> CornerCounts:
-    """The mean and the dispersion of the corners of the match and of each side, read back off the half lines the family stores (the
-    model's own numbers: ``half_corners.recover``), with one of those lines to say whose figure it is. A market whose stored lines are
-    not those of such a count is left out: nothing is read off it."""
+def ladder_of(half: half_counts.HalfUnit) -> tuple[Decimal, ...]:
+    total, side = HALF_LADDERS[half.count][half.period]
+    return _half_lines(*(total if half.subject == "match" else side))
+
+
+MatchCounts = Mapping[str, tuple[float, float, sheet.Estimate]]
+
+
+def match_counts(estimates: Mapping[Key, sheet.Estimate]) -> MatchCounts:
+    """The mean and the dispersion of the corners, the shots and the shots on target of the match and of each side, read back off the half lines
+    that are stored (the model's own numbers: ``half_corners.recover``), with one of those lines to say whose figure it is. A market whose stored
+    lines are not those of such a count is left out: nothing is read off it."""
     out: dict[str, tuple[float, float, sheet.Estimate]] = {}
-    for base in sorted({unit.base for unit in CORNER_HALVES.values()}):
-        stated = {k[2]: e for k, e in estimates.items()
-                  if k[0] == base and k[1] == "Over" and k[2] % 1 == Decimal("0.5") and e.origin == FAMILY_ORIGIN and e.source == "family"}
+    for base in sorted({unit.base for unit in half_counts.UNITS.values()}):
+        stated = {k[2]: e for k, e in estimates.items() if k[0] == base and k[1] == "Over" and k[2] % 1 == Decimal("0.5")
+                  and e.origin in (FAMILY_ORIGIN, OWN_ORIGIN) and e.source == "family"}
         found = half_corners.recover({line: e.win_model for line, e in stated.items()})
         if found is not None:
             out[base] = (found[0], found[1], stated[min(stated)])
     return out
 
 
-def corner_half_rule(unit: str) -> str | None:
-    """The key of the settlement rule IN FORCE that grades the corners of that half, or None while none can (``FBI_CORNERS_BY_HALF``
-    off: the first version of the rule says the figure does not exist)."""
-    spec = CORNER_HALVES.get(unit)
-    rule = None if spec is None else RULES_BY_MEASURE.get(f"corners_{spec.period.lower()}")
+def half_count_rule(unit: str) -> str | None:
+    """The key of the settlement rule IN FORCE that grades that count of a half, or None while none can (of the corners, with
+    ``FBI_CORNERS_BY_HALF`` off: the first version of the rule says the figure does not exist)."""
+    half = half_counts.UNITS.get(unit)
+    rule = None if half is None else RULES_BY_MEASURE.get(half.measure)
     return rule.key if rule is not None and rule.liquidable else None
 
 
-def corner_half_estimate(key: Key, counts: CornerCounts, errors: Errors = NO_ERRORS) -> sheet.Estimate | None:
-    """«Over» or «under» a half line of the corners of one half (IA-563): the match's count the family states, thinned by the measured
-    share of the corners that falls in that half (``fbi.market.half_corners``). The model's own number, never sealed; its error is the
-    caller's, measured for that market and line. None for any other market or line (a whole line of a half is not read: the houses do
-    not settle it alike), and while no rule in force can grade the half."""
+def half_count_estimate(key: Key, counts: MatchCounts, errors: Errors = NO_ERRORS) -> sheet.Estimate | None:
+    """«Over» or «under» a half line of the corners or the shots of one half: the match's count as it is stated, thinned by the measured share that
+    falls in that half (``fbi.market.half_counts``). The model's own number, never sealed; its error is the caller's, measured for that market
+    and line. None for any other market or line (a whole line of a half is not read: the houses do not settle it alike), and while no rule
+    in force can grade the half."""
     unit, selection, line = key
-    spec = CORNER_HALVES.get(unit)
-    if spec is None or selection not in ("Over", "Under") or line % 1 != Decimal("0.5") or corner_half_rule(unit) is None:
+    half = half_counts.UNITS.get(unit)
+    if half is None or selection not in ("Over", "Under") or line % 1 != Decimal("0.5") or half_count_rule(unit) is None:
         return None
-    found = counts.get(spec.base)
+    found = counts.get(half.base)
     if found is None:
         return None
     mean, phi, stated = found
-    passes = half_corners.over(half_corners.of_half(mean, phi, spec.period), line)
+    passes = half_corners.over(half.cells(mean, phi), line)
     win = passes if selection == "Over" else 1.0 - passes
-    measured = errors.lookup(FAMILY_ORIGIN, unit, line)
+    measured = errors.lookup(stated.origin, unit, line)
     return sheet.Estimate(
-        win=win, push=0.0, win_model=win, sealed=False, basis=stated.basis, origin=FAMILY_ORIGIN, model=stated.model, source=LADDER_SOURCE,
+        win=win, push=0.0, win_model=win, sealed=False, basis=stated.basis, origin=stated.origin, model=stated.model, source=LADDER_SOURCE,
         error=None if measured is None else measured.error, error_n=None if measured is None else measured.n,
         error_source=None if measured is None else measured.source)
 
 
-def corner_half_keys(counts: CornerCounts) -> list[Key]:
-    """What the sheet states of the corners of each half whether a house prices it or not."""
-    return [(unit, word, sf.line_of(line)) for unit, spec in CORNER_HALVES.items() if spec.base in counts for line in spec.ladder
+def half_count_keys(counts: MatchCounts) -> list[Key]:
+    """What the sheet states of the corners and the shots of each half whether a house prices it or not."""
+    return [(unit, word, sf.line_of(line)) for unit, half in half_counts.UNITS.items() if half.base in counts for line in ladder_of(half)
             for word in ("Over", "Under")]
 
 
 def own_status(unit: str) -> MarketStatus | None:
-    """The state of a market PrediGol states and no provider bet of the catalogue carries (five of the six of ``CORNER_HALVES``): judged
-    by the catalogue's own rules (``market_status.judge``) with the facts of a market that has a rule in force and that nobody prices -
-    ``no_ofrecer``, ``sin_cuotas``. None for any other key, and while no rule in force grades it."""
-    spec, rule_key = CORNER_HALVES.get(unit), corner_half_rule(unit)
-    if spec is None or rule_key is None:
+    """The state of a market PrediGol states and no provider bet of the catalogue carries (the counts of a half but one): judged by the catalogue's
+    own rules (``market_status.judge``) with the facts of a market that has a rule in force and that nobody prices - ``no_ofrecer``,
+    ``sin_cuotas``. None for any other key, and while no rule in force grades it."""
+    half, rule_key = half_counts.UNITS.get(unit), half_count_rule(unit)
+    if half is None or rule_key is None:
         return None
-    entry = CatalogEntry(key=unit, name="", family="corners", period=spec.period, subject=spec.subject, kind="over_under", bet_ids=(),
-                         extracted=False, rule_key=rule_key, rule_reason="ok")
+    entry = CatalogEntry(key=unit, name="", family="corners" if half.count == "CORNERS" else "shots", period=half.period, subject=half.subject,
+                         kind="over_under", bet_ids=(), extracted=False, rule_key=rule_key, rule_reason="ok")
     evidence = Evidence(rule_registered=True)
     state, reason = judge(entry, evidence)
     return MarketStatus(entry, evidence, state, reason)
+
+
+# -- one figure for the whole house (IA-576) ----------------------------------------------------------------------------------------------------
+
+MEASURED: Final = "measured"
+"""What such a figure rests on (``Estimate.basis``): its line was measured against matches already played, and passed."""
+STATED: Final = "stated"
+"""And what the three figures the page states as its forecast rest on: their champion."""
+MEASUREMENT: Final = "medición de cada línea (reader_lines-v1)"
+
+
+def _told(key: Key, lines: reader_lines.ReaderLines, stated: Mapping[Key, Mapping[str, Any]], held: sheet.Estimate | None) -> sheet.Estimate | None:
+    """What the page of the match says of a price, as an estimate of the sheet; None where a reader is told nothing. What the sheet had
+    already of the selection stays in it: the chance that the stake comes back, the model's own number and, for a figure with no
+    measurement of its own, its error. A line the owner signed is not touched: the page says that same number, and its error is the signature's."""
+    unit, selection, line = key
+    if (unit, line) in lines.signed:
+        return None
+    row = stated.get(key)
+    figure = lines.figure(unit, selection, line) if row is None else None
+    p = float(row["p"]) if row is not None else None if figure is None else figure.p
+    if p is None:
+        return None
+    measured, push = lines.error(unit, selection, line) if row is None else None, 0.0 if held is None else held.push
+    win = p * (1.0 - push)
+    return sheet.Estimate(
+        win=win, push=push, win_model=win if held is None else held.win_model, sealed=True, basis=STATED if row is not None else MEASURED,
+        origin=forecast_service.VERSION if row is not None else reader_lines.ORIGIN,
+        model=str(row["model_name"]) if row is not None and row.get("model_name") else reader_lines.ORIGIN if held is None else held.model,
+        source="page", error=measured[0] if measured is not None else None if held is None else held.error,
+        error_n=measured[1] if measured is not None else None if held is None else held.error_n,
+        error_source=MEASUREMENT if measured is not None else None if held is None else held.error_source)
 
 
 # -- the sheet --------------------------------------------------------------------------------------------------------------------------------
@@ -477,7 +510,7 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, errors: Er
         raise ApiError(404, "not_found", "not found")
     cat = catalogue or load_catalogue()
     data_fit = not fx["quarantined"] and fx["data_class"] not in forecast_service.NOT_FIT
-    book = book_in_force(conn, fixture_id)
+    book = book_in_force(conn, fixture_id, shown=True)
     priced = _prices(unify(book.quotes) if book is not None else [], cat, moment)
 
     estimates: dict[Key, sheet.Estimate] = {}
@@ -506,15 +539,23 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, errors: Er
                     of_half = half_estimate(k, estimates, errors)
                     if of_half is not None and cat.status(k[0]).state != sheet.NO_OFFER:
                         estimates[k] = of_half
-            counts_of_corners = corner_counts(estimates)
-            for k in (*priced, *corner_half_keys(counts_of_corners)):  # IA-563: the corners of each half, priced or not
-                if k not in estimates:
-                    of_corners = corner_half_estimate(k, counts_of_corners, errors)
-                    if of_corners is not None:
-                        estimates[k] = of_corners
         own_rows = fetch_all(conn, forecast_service.FORECAST_SQL, {"f": fixture_id, "version": OWN_ORIGIN, "at": moment})
-        for k, e in _family_estimates(own_rows, (), errors, version=OWN_ORIGIN).items():  # IA-567: the shots, which no family states
+        for k, e in _family_estimates(own_rows, (), errors, version=OWN_ORIGIN).items():  # IA-567, IA-568: the shots and the fouls
             estimates.setdefault(k, e)
+        counts_of_match = match_counts(estimates)
+        for k in (*priced, *half_count_keys(counts_of_match)):  # IA-563, IA-568: the corners and the shots of each half, priced or not
+            if k not in estimates:
+                of_count = half_count_estimate(k, counts_of_match, errors)
+                if of_count is not None:
+                    estimates[k] = of_count
+        stated = {(str(r["market_key"]), str(r["selection"]), sf.line_of(r["line"])): r
+                  for r in forecast_service.stated_rows(conn, fixture_id, at=moment) if r["calibration"] == CALIBRATED}
+        lines = reader_lines.read(conn, fixture_id, at=moment, stated=list(stated.values()))
+        if lines is not None:
+            for k in {**estimates, **priced, **stated}:
+                page = _told(k, lines, stated, estimates.get(k))
+                if page is not None:
+                    estimates[k] = page
     return Sheet(
         fixture_id=fixture_id, kickoff_at=fx["kickoff_at"], home=str(fx["home_name"]), away=str(fx["away_name"]),
         competition=str(fx["competition"]), data_class=fx["data_class"], quarantined=bool(fx["quarantined"]), moment=moment,

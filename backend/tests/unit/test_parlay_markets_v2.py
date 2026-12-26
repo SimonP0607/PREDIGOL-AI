@@ -11,8 +11,9 @@ from typing import Any
 
 import pytest
 
-from fbi.market.eligibility import spec_for_key
+from fbi.market.eligibility import spec_for_key, verdict
 from fbi.odds.quote_current import CurrentQuote
+from fbi.odds.quote_taxonomy import SHOWN, spec_for
 from fbi.picks import settlement
 from fbi.picks.product_settlement import settle_single
 from fbi.picks.rule_settlement import NO_DATA_BASIS, settle_by_rule
@@ -29,6 +30,16 @@ def test_a_leg_names_its_market_by_the_catalogues_key() -> None:
     assert spec_for_key("corners_double_chance.FT.match").bet_id == 307  # type: ignore[union-attr]
     assert spec_for_key("1X2").bet_id == 1  # type: ignore[union-attr]
     assert spec_for_key("nothing.FT.match") is None
+
+
+def test_the_bets_on_the_score_are_not_offered_nor_taken() -> None:
+    """IA-574: they have a settlement rule and prices, but only in the current-price book, and a leg is priced and followed on the stored quotes.
+    The mark of the page and the server say the same."""
+    for spec in SHOWN:
+        said = verdict(spec, line=Decimal(-1 if spec.has_line else 0), books=5, state="necesita_datos", started=False, switch_on=True)
+        assert (said.allowed, said.reason) == (False, "interruptor_apagado"), spec.name
+    assert all(spec_for_key(k) is None for k in ("result_european_handicap.FT.match", "goals_odd_even.FT.match", "goals_exact_score.FT.match"))
+    assert verdict(spec_for(22), line=Decimal(0), books=1, state="necesita_datos", started=False, switch_on=True).allowed, "odd or even of a half is stored"
 
 
 def _quote(book: int, selection: str, odds: str, line: str = "9.5") -> CurrentQuote:
