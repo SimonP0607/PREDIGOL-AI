@@ -230,7 +230,7 @@ export function ErrorState({
           data-testid="error-report"
           className="tap-y relative mt-0.5 rounded-sm text-xs font-medium text-primary underline-offset-4 hover:underline"
         >
-          {t("support.report.title")}
+          {t("support.report.problem")}
         </button>
       ) : null}
       {report.available ? <StillFailing requestId={rid} /> : null}

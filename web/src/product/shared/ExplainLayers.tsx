@@ -4,7 +4,6 @@
  * recommendation; this says, in three steps, why one does not make the other. Each step's word opens its definition.
  */
 import { useId } from "react";
-import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
@@ -62,75 +61,39 @@ export function ExplainSteps({ className }: { className?: string | undefined }) 
   );
 }
 
-export function ExplainLayers({
-  compact = false,
-  className,
-}: {
-  /** One line per step, for a block's foot (the match page); the full card on the glossary page. */
-  compact?: boolean;
-  className?: string | undefined;
-}) {
+/** The same three questions with their answer, for «Cómo funciona PrediGol», which explains what the numbers mean. */
+export function ExplainLayers({ className }: { className?: string | undefined }) {
   const titleId = useId();
-  // inside a block (compact) the heading is one level down: the block has its own h2
-  const Heading = compact ? "h3" : "h2";
   return (
     <section
       aria-labelledby={titleId}
       data-testid="explain-layers"
-      className={cn(
-        compact ? "text-xs" : "rounded-xl border border-border bg-card p-4 sm:p-5",
-        className,
-      )}
+      className={cn("card-surface rounded-card p-4", className)}
     >
-      <Heading
-        id={titleId}
-        className={cn(
-          "font-display font-semibold tracking-tight",
-          compact ? "text-xs text-muted-foreground" : "text-base sm:text-lg",
-        )}
-      >
+      <h3 id={titleId} className="text-title">
         {t("glossary.layers.title")}
-      </Heading>
-      {compact ? null : (
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          {t("glossary.layers.subtitle")}
-        </p>
-      )}
-      <ol className={cn("grid gap-2", compact ? "mt-1.5" : "mt-4 sm:grid-cols-3 sm:gap-3")}>
+      </h3>
+      <ol className="mt-3 grid gap-3 sm:grid-cols-3 sm:gap-4">
         {LAYERS.map(([layer, term], i) => (
-          <li
-            key={layer}
-            className={cn(
-              "relative min-w-0",
-              compact ? "flex flex-wrap items-baseline gap-x-1.5" : "rounded-lg bg-elevated/60 p-3",
-            )}
-          >
+          <li key={layer} className="flex min-w-0 items-start gap-3 sm:block">
             <span
-              className={cn("font-semibold", compact ? "" : "flex items-center gap-1.5 text-sm")}
-            >
-              <span aria-hidden className="numeric text-subtle-foreground">
-                {i + 1}.
-              </span>{" "}
-              <GlossaryTerm term={term}>{t(`glossary.layers.${layer}.title`)}</GlossaryTerm>
-              {!compact && i < LAYERS.length - 1 ? (
-                <ChevronRight
-                  aria-hidden
-                  className="ml-auto hidden h-4 w-4 text-subtle-foreground sm:block"
-                />
-              ) : null}
-            </span>
-            <span
-              className={cn(compact ? "text-muted-foreground" : "mt-1 block text-sm font-medium")}
-            >
-              {t(`glossary.layers.${layer}.question`)}
-            </span>
-            <span
+              aria-hidden
               className={cn(
-                "text-muted-foreground",
-                compact ? "" : "mt-1 block text-xs leading-relaxed",
+                "numeric flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                layer === "pick" ? "bg-gold-soft text-gold-strong" : "bg-primary-soft text-primary",
               )}
             >
-              {t(`glossary.layers.${layer}.body`)}
+              {i + 1}
+            </span>
+            <span className="block min-w-0 sm:mt-2">
+              <span className="block text-sm font-semibold">
+                <GlossaryTerm term={term}>{t(`glossary.layers.${layer}.title`)}</GlossaryTerm>
+                {": "}
+                {t(`glossary.layers.${layer}.question`)}
+              </span>
+              <span className="mt-0.5 block text-sm leading-relaxed text-muted-foreground">
+                {t(`glossary.layers.${layer}.body`)}
+              </span>
             </span>
           </li>
         ))}

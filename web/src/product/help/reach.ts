@@ -1,7 +1,7 @@
 /**
  * Which channels of the help are published (plan AP-H01, finding H3): the answers of the help and of its assistant
  * name only a channel the owner published (FBI_SUPPORT_CHANNELS and the number / address behind it), never one that is
- * not there. Without a WhatsApp number the answer points inside the app: «Ayuda → Hablar con una persona».
+ * not there. Without a WhatsApp number the answer points inside the app: «escríbenos desde Ayuda».
  */
 import type { ContactChannel, SupportContact } from "@/lib/api/v1/types_support";
 import { t } from "@/lib/i18n";

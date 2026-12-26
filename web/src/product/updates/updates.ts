@@ -46,6 +46,13 @@ export function toldTo(noPrices: boolean, entries: readonly UpdateEntry[]): read
 /** Newest first. */
 export const UPDATES: readonly UpdateEntry[] = [
   {
+    id: "2026-12-26-se-cumplen-nuestros-porcentajes",
+    key: "percentages",
+    kind: "improvement",
+    to: "/transparency",
+    go: "transparency",
+  },
+  {
     id: "2026-12-26-perfil-mas-corto",
     key: "profileShort",
     kind: "improvement",

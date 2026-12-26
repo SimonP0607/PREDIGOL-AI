@@ -604,8 +604,9 @@ function responsive(name: string, size: { width: number; height: number }): void
       await keepAPick(page.request, team.fixture);
       const bad: string[] = [];
       let steps = 0;
-      // the welcome tour, from Ayuda > Guías
+      // the welcome tour, from Ayuda > Recorridos
       await page.goto("/help");
+      await page.getByTestId("guides-panel").locator("summary").click();
       await page.getByTestId("guide-open-general").click();
       await expect(page).toHaveURL(/\/home$/);
       steps += await walk(page, "general", bad);

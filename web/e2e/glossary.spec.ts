@@ -108,15 +108,17 @@ test("on a 320 px phone the definition is a sheet from the bottom that fits, and
   await expect(sheet.getByTestId("glossary-short")).toHaveText(G.terms[key].short);
   // The sheet slides up from the bottom: measured once it has arrived (A3's e2e caught it 3.6 px below the screen,
   // mid-slide, under load).
-  await expect
-    .poll(
-      async () => {
-        const b = await sheet.boundingBox();
-        return b ? b.y + b.height : Number.POSITIVE_INFINITY;
-      },
-      { message: "the sheet ends inside the screen" },
-    )
-    .toBeLessThanOrEqual(640 + 0.5);
+  const settled = () =>
+    expect
+      .poll(
+        async () => {
+          const b = await sheet.boundingBox();
+          return b ? b.y + b.height : Number.POSITIVE_INFINITY;
+        },
+        { message: "the sheet ends inside the screen" },
+      )
+      .toBeLessThanOrEqual(640 + 0.5);
+  await settled();
   const box = await sheet.boundingBox();
   expect(box, "the sheet is on the screen").not.toBeNull();
   if (box) {
@@ -139,7 +141,8 @@ test("on a 320 px phone the definition is a sheet from the bottom that fits, and
   // a tap outside it closes it too
   if (phone()) await term.tap();
   else await term.click();
-  await expect(page.getByTestId("glossary-sheet")).toBeVisible();
+  await expect(sheet).toBeVisible();
+  await settled();
   await page.mouse.click(160, 40);
   await expect(page.getByTestId("glossary-sheet")).toHaveCount(0);
   await expect(opened(page)).toHaveCount(0);
@@ -153,9 +156,13 @@ test("the glossary lists every term with its one definition, and a search narrow
   await page.goto("/help/glossary");
   await settle(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(G.page.title);
-  await expect(page.getByTestId("explain-layers")).toBeVisible();
   expect(await axeViolations(page), "axe on the glossary page").toEqual([]);
   const entries = page.getByTestId("glossary-entry");
+  await expect(entries).toHaveCount(TERMS.length);
+  // one group at a time, and all of them again
+  await page.getByTestId("glossary-group-parlays").click();
+  expect(await entries.count()).toBeLessThan(5);
+  await page.getByTestId("glossary-group-all").click();
   await expect(entries).toHaveCount(TERMS.length);
   for (const key of ["fairOdds", "predigolOdds", "push", "void", "halfWon"] as const) {
     const entry = page.locator(`#term-${key}`);
@@ -175,10 +182,12 @@ test("the glossary lists every term with its one definition, and a search narrow
   await expect(page.getByText(G.page.noResults.replace("{query}", "zzzz"))).toBeVisible();
   await page.getByTestId("glossary-search").fill("");
   await expect(entries).toHaveCount(TERMS.length);
-  // a related term is one tap away, at its own anchor
+  // a word opens with a tap, and one to read next is another away: at its own anchor, open
+  await page.locator("#term-fairOdds summary").click();
   await page.locator("#term-fairOdds").getByRole("link", { name: G.terms.margin.name }).click();
   await expect(page).toHaveURL(/#term-margin$/);
   await expect(page.locator("#term-margin")).toBeInViewport();
+  await expect(page.locator("#term-margin")).toHaveAttribute("open", "");
   if (phone()) {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),

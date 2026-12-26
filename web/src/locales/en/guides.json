@@ -12,11 +12,11 @@
     "no": "No, thanks"
   },
   "names": {
-    "general": "Welcome tour",
+    "general": "The welcome",
     "home": "Home",
     "matches": "Matches",
     "live": "Live",
-    "match": "Match center",
+    "match": "A match's page",
     "picks": "Picks",
     "parlays": "Parlays",
     "odds": "Odds",
@@ -51,18 +51,12 @@
     }
   },
   "panel": {
-    "title": "Guides",
-    "intro": "Short tours to get to know PrediGol. You can watch them again whenever you like.",
-    "auto": "Show the guide the first time I open a screen",
+    "title": "Tours",
+    "intro": "Short ones, to get to know each screen",
+    "auto": "Show them the first time I open a screen",
     "autoFailed": "We could not save this setting. Please try again.",
     "view": "View",
-    "repeat": "Repeat",
-    "state": {
-      "pending": "Not seen",
-      "in_progress": "Half way",
-      "completed": "Completed",
-      "skipped": "Skipped"
-    }
+    "repeat": "See again"
   },
   "more": "More detail",
   "help": {

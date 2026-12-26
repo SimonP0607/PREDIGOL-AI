@@ -643,8 +643,8 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
       await page.getByTestId("help-report").first().click();
       const sheet = page.getByTestId("report-sheet");
       await expect(sheet).toBeVisible();
-      await expect(sheet.getByTestId("report-context")).toContainText("/help");
       await sheet.getByTestId("report-category-technical").click();
+      await expect(sheet.getByTestId("report-context")).toHaveAttribute("data-route", "/help");
       const words = `Recorrido de prueba: no se ve el partido de hoy (e2e ${Date.now()})`;
       const since = Date.now() - 5_000;
       await sheet.getByTestId("report-text").fill(words);

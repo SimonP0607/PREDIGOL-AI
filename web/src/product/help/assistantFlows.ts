@@ -65,7 +65,7 @@ export function smalltalkOf(query: string): Smalltalk | null {
 export const TOPICS = [
   { id: "account", faq: ["cant_sign_in", "two_steps", "language_zone"] },
   { id: "membership", faq: ["renew", "membership_ends", "trial"] },
-  { id: "picks", faq: ["what_pick", "no_pick", "forecast_pick", "own_selection"] },
+  { id: "picks", faq: ["what_pick", "no_pick", "forecast_pick", "no_forecast", "own_selection"] },
   { id: "parlays", faq: ["parlay", "when_settled", "void_half", "units"] },
   { id: "odds", faq: ["guarantee", "should_bet"] },
   { id: "notices", faq: ["emails", "push", "push_iphone", "install"] },
@@ -74,7 +74,7 @@ export const TOPICS = [
 
 export type TopicId = (typeof TOPICS)[number]["id"];
 
-/** «hablar con una persona» is the last button of the menu: it is not a topic, it ends the conversation with a person. */
+/** «Escribirle a una persona» is the last button of the menu: it is not a topic, it ends the conversation with a person. */
 export const PERSON_TOPIC = "person";
 
 /** Whether the reader asked for the menu itself: «ayuda», «menú», «temas», «opciones». */
@@ -177,4 +177,4 @@ export function flowById(id: FlowId): Flow {
 }
 
 /** What is offered when nothing was found: three questions of the help that readers ask most. */
-export const SUGGESTED: readonly FaqId[] = ["cant_sign_in", "renew", "no_pick"];
+export const SUGGESTED: readonly FaqId[] = ["no_pick", "renew", "what_pick"];

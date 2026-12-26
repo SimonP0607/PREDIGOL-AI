@@ -12,11 +12,11 @@
     "no": "No, gracias"
   },
   "names": {
-    "general": "Recorrido de bienvenida",
+    "general": "La bienvenida",
     "home": "Inicio",
     "matches": "Partidos",
     "live": "En vivo",
-    "match": "Centro de partido",
+    "match": "La página de un partido",
     "picks": "Picks",
     "parlays": "Parlays",
     "odds": "Cuotas",
@@ -51,18 +51,12 @@
     }
   },
   "panel": {
-    "title": "Guías",
-    "intro": "Recorridos cortos para conocer PrediGol. Puedes verlos de nuevo cuando quieras.",
-    "auto": "Mostrar la guía la primera vez que abro una pantalla",
+    "title": "Recorridos",
+    "intro": "Cortos, para conocer cada pantalla",
+    "auto": "Mostrarlos la primera vez que abro una pantalla",
     "autoFailed": "No pudimos guardar este ajuste. Inténtalo de nuevo.",
     "view": "Ver",
-    "repeat": "Repetir",
-    "state": {
-      "pending": "Sin ver",
-      "in_progress": "A medias",
-      "completed": "Completada",
-      "skipped": "Saltada"
-    }
+    "repeat": "Ver otra vez"
   },
   "more": "Más detalle",
   "help": {

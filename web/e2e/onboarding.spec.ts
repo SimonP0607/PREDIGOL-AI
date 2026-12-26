@@ -449,7 +449,7 @@ test("the guide of Picks, a match, the parlays and Mis picks: once on the first 
   }
 });
 
-test("the welcome tour from Ayuda > Guías: starts, goes through its steps, finishes and is remembered", async ({
+test("the welcome tour from Ayuda > Recorridos: starts, goes through its steps, finishes and is remembered", async ({
   page,
 }) => {
   test.setTimeout(150_000);
@@ -461,6 +461,7 @@ test("the welcome tour from Ayuda > Guías: starts, goes through its steps, fini
     await skipWelcome(page.request, { guides: "keep" });
     await consents(page);
     await page.goto("/help");
+    await page.getByTestId("guides-panel").locator("summary").click();
     await page.getByTestId("guide-open-general").click();
     await expect(page).toHaveURL(/\/home$/);
     const card = page.getByTestId("guide-card");

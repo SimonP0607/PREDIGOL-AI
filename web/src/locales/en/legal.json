@@ -12,11 +12,10 @@
   },
   "page": {
     "draft": "Draft: this text is pending the legal review and is not in force yet.",
-    "version": "Version {version} · {date}",
+    "version": "Version of {date}",
     "fingerprint": "Fingerprint (sha256) of this text: {sha}",
     "contents": "Contents",
     "history": "Versions of this text",
-    "historyRow": "{version} · {date}",
     "historyMaterial": "asked to be accepted again",
     "historyDraft": "draft",
     "others": "Other texts",

@@ -117,9 +117,9 @@ describe("60 phrases readers write", () => {
     const [, bot] = answerTo("mi perro se llama rocky", FAQ_IDS);
     expect(bot).toMatchObject({ kind: "none" });
     expect(bot?.who === "bot" && bot.kind === "none" && bot.suggest).toEqual([
-      "cant_sign_in",
-      "renew",
       "no_pick",
+      "renew",
+      "what_pick",
     ]);
   });
 

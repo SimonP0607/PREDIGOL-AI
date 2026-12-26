@@ -181,7 +181,7 @@ describe("«cuota justa» means the market's fair price on every reader's screen
       "Cuota según PrediGol",
     );
     expect(translate("glossary.terms.fairOdds.short", undefined, "es")).toContain(
-      "probabilidad del mercado sin margen",
+      "si las casas no se quedaran nada",
     );
   });
 

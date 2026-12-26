@@ -1,5 +1,9 @@
 {
   "items": {
+    "percentages": {
+      "title": "Do our percentages hold up?",
+      "body": "In “How PrediGol is doing” you see, for each percentage we gave, how many times it really happened. And while there are no picks, what was missing most each day."
+    },
     "profileShort": {
       "title": "Your profile, shorter",
       "body": "At the top, your account and how long your membership runs. Below it, your teams and leagues, notices, language and time, and your data: each on its own screen and with less to read."
@@ -198,7 +202,7 @@
     "teams": "See the teams",
     "competitions": "See the competitions",
     "news": "Go to News",
-    "transparency": "Go to Transparency",
+    "transparency": "See how PrediGol is doing",
     "odds": "See the odds",
     "parlays": "See the parlays"
   },

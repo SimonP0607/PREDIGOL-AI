@@ -420,7 +420,8 @@ test.describe("FBI_FEEDBACK on", () => {
     await vote.getByTestId("helpful-tell-us").click();
     const sheet = page.getByTestId("report-sheet");
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByTestId("report-category-suggestion").locator("input")).toBeChecked();
+    // chosen already: only the text is missing (UX-516)
+    await expect(sheet.getByTestId("report-chosen")).toHaveAttribute("data-category", "suggestion");
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
     await page.reload();

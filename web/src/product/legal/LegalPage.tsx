@@ -1,7 +1,7 @@
 /**
  * A legal text as the reader accepts it (plan UX, A4): the terms, the processing policy, the responsible-gaming page.
- * The text comes from the API - the same source the consent's sha256 is computed from - with its version, its date,
- * its fingerprint and its history. A draft says so at the top. On a phone (320 px) the contents fold away and every
+ * The text comes from the API - the same source the consent's sha256 is computed from - with its day and, folded, its
+ * history and its fingerprint. A draft says so at the top. On a phone (320 px) the contents fold away and every
  * section keeps its anchor (/legal/privacy#derechos).
  */
 import { useQuery } from "@tanstack/react-query";
@@ -61,7 +61,7 @@ export function LegalPage({ document }: { document: LegalDocumentName }) {
         </p>
       ) : null}
       <p className="text-xs text-muted-foreground" data-testid="legal-version">
-        {t("legal.page.version", { version: d.version, date: dayOf(d.date) })}
+        {t("legal.page.version", { date: dayOf(d.date) })}
       </p>
 
       <details className="rounded-md border border-border bg-card" open={wide}>
@@ -121,7 +121,7 @@ export function LegalPage({ document }: { document: LegalDocumentName }) {
           {d.history.map((v) => (
             <li key={v.version} className="space-y-0.5">
               <div className="font-medium">
-                {t("legal.page.historyRow", { version: v.version, date: dayOf(v.date) })}
+                {dayOf(v.date)}
                 {v.material ? (
                   <span className="text-muted-foreground">
                     {" "}
@@ -136,14 +136,14 @@ export function LegalPage({ document }: { document: LegalDocumentName }) {
             </li>
           ))}
         </ul>
+        {/* what proves which text was accepted: for whoever looks for it, with the versions */}
+        <p
+          className="break-all px-4 pb-4 font-mono text-caption text-subtle-foreground"
+          data-testid="legal-sha256"
+        >
+          {t("legal.page.fingerprint", { sha: d.sha256 })}
+        </p>
       </details>
-
-      <p
-        className="break-all font-mono text-caption text-subtle-foreground"
-        data-testid="legal-sha256"
-      >
-        {t("legal.page.fingerprint", { sha: d.sha256 })}
-      </p>
 
       <nav aria-label={t("legal.page.others")} className="border-t border-border pt-4">
         <ul className="flex flex-wrap gap-2">

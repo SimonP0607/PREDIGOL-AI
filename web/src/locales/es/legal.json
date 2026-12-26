@@ -12,11 +12,10 @@
   },
   "page": {
     "draft": "Borrador: este texto está pendiente de la revisión legal y todavía no está en vigor.",
-    "version": "Versión {version} · {date}",
+    "version": "Versión del {date}",
     "fingerprint": "Huella (sha256) de este texto: {sha}",
     "contents": "Contenido",
     "history": "Versiones de este texto",
-    "historyRow": "{version} · {date}",
     "historyMaterial": "pidió aceptarla de nuevo",
     "historyDraft": "borrador",
     "others": "Otros textos",

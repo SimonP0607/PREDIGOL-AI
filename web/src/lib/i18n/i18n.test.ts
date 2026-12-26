@@ -147,8 +147,8 @@ describe("translate", () => {
 
   test("a figure and its «%» are one piece, written in the text or filled in (UX-421)", () => {
     expect(translate("stats.implied", { pct: 52 }, "es")).toBe("impl. 52\u00a0%");
-    expect(translate("transparency.estimate.subtitle", undefined, "es")).toStartWith(
-      "Si PrediGol dice 55\u00a0%, ",
+    expect(translate("transparency.said.intro", { days: 90 }, "es")).toStartWith(
+      "Un 55\u00a0% no es una promesa: ",
     );
   });
 
