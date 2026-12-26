@@ -13,7 +13,7 @@ match has started: before, the close is not known.
 
 THE CSV. Every saved pick under the filter (no page), the newest kick-off first, and every parlay with one line per leg; the
 reader's own rows and nothing else, the times in their time zone, the headings and the words in their language (es or en),
-the kinds of bet and the selections as their codes. A text cell that a spreadsheet would read as a formula (it starts with
+the kinds of bet and the selections as their codes (what a person opens is the sheet of ``mypicks_sheet``, UX-499). A text cell that a spreadsheet would read as a formula (it starts with
 =, +, -, @, a tab or a return) gets a leading apostrophe. UTF-8 with its mark, so a spreadsheet reads the accents.
 """
 
@@ -67,7 +67,8 @@ SELECT DISTINCT u.market_key, c.id AS competition_id, c.name AS competition_name
 """
 
 EXPORT_PICKS_SQL: Final = """
-SELECT u.id, u.saved_at, f.kickoff_at, c.name AS competition, c.country, th.name AS home, ta.name AS away, u.market_key,
+SELECT u.id, u.saved_at, f.kickoff_at, c.name AS competition, c.country, th.name AS home, ta.name AS away,
+       th.is_national AS home_national, ta.is_national AS away_national, u.market_key,
        u.selection, u.line, u.origin, u.odds, u.bookmaker, u.user_odds, u.status, u.profit_units, u.settled_at,
        pc.p_fair AS p_close
   FROM picks.user_picks u""" + JOINS + CLOSE_JOIN + """
@@ -77,7 +78,8 @@ SELECT u.id, u.saved_at, f.kickoff_at, c.name AS competition, c.country, th.name
 
 EXPORT_PARLAYS_SQL: Final = """
 SELECT p.id, p.name, p.created_at, p.combined_odds, p.status, p.profit_units, p.settled_at, l.leg_no, f.kickoff_at,
-       c.name AS competition, th.name AS home, ta.name AS away, l.market_key, l.selection, l.line, l.odds,
+       c.name AS competition, c.country, th.name AS home, ta.name AS away, th.is_national AS home_national,
+       ta.is_national AS away_national, l.market_key, l.selection, l.line, l.odds,
        l.status AS leg_status
   FROM picks.user_parlays p
   JOIN picks.user_parlay_legs l ON l.user_parlay_id = p.id
@@ -289,6 +291,6 @@ def parlays_csv(conn: Conn, *, user_id: int, tz: str, language: str | None) -> s
     return _csv(HEADINGS["parlays"][lang], lines)
 
 
-def filename(kind: str, at: datetime | None = None) -> str:
-    """predigol-mis-picks-2026-10-27.csv / predigol-mis-parlays-2026-10-27.csv."""
-    return f"predigol-mis-{kind}-{(at or now()):%Y-%m-%d}.csv"
+def filename(kind: str, at: datetime | None = None, *, ext: str = "csv") -> str:
+    """predigol-mis-picks-2026-10-27.csv / predigol-mis-parlays-2026-10-27.xlsx."""
+    return f"predigol-mis-{kind}-{(at or now()):%Y-%m-%d}.{ext}"

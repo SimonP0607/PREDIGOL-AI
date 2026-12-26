@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { selectionLabel } from "@/product/shared/markets";
 import { Units } from "../Badges";
 import { CorrectionNote } from "../CorrectionNote";
+import { LegMarket } from "../LegMarket";
 import { RESULT_TERM, type ParlayOutcome } from "../model";
 import { legEnd, LegBars } from "../parlayHistory";
 import { MatchLine, MatchSides, MatchWhen, ResultMark } from "./MatchBits";
@@ -68,6 +69,7 @@ function LegRow({ leg }: { leg: Leg }) {
               away: m.away.name,
             })}
           </span>
+          <LegMarket market={leg.market_key} />
           <MatchLine>
             <MatchSides match={m} status={leg.status} />
           </MatchLine>
@@ -105,7 +107,13 @@ export function ParlayLine({
   outcome,
   parlay,
   testId,
+  id,
+  named = false,
 }: {
+  /** Its place in the page's address (`anchor.ts`). */
+  id?: string | undefined;
+  /** The address names it: it arrives open. */
+  named?: boolean | undefined;
   name: string;
   outcome: ParlayOutcome;
   parlay: {
@@ -118,7 +126,13 @@ export function ParlayLine({
   testId: string;
 }) {
   return (
-    <details className="group/p" data-testid={testId} data-status={parlay.status}>
+    <details
+      id={id}
+      open={named || undefined}
+      className="group/p scroll-mt-[calc(var(--app-sticky-top,4rem)+1rem)]"
+      data-testid={testId}
+      data-status={parlay.status}
+    >
       <summary className="flex min-h-14 cursor-pointer list-none items-start gap-3 px-4 py-3 hover:bg-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring sm:px-5 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
           <span
