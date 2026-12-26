@@ -112,15 +112,15 @@
   },
   "recap": {
     "cumulative": {
-      "title": "How is your result going overall?",
-      "axis": "Horizontal: day. Vertical: units won or lost, adding day after day (one unit per record).",
-      "read": "Your running result is {total} after {n} settled records over {days} days."
+      "title": "How are you doing overall?",
+      "axis": "The line adds up what you win and what you lose, day after day. One unit on each.",
+      "read": "You are at {total} with {n} finished, over {days} days."
     },
     "daily": {
       "title": "Which days did you win and which did you lose?",
-      "axis": "Horizontal: day. Vertical: units of that day, green if you won and red if you lost.",
-      "read": "Your best day was {best} ({bestProfit}) and your worst, {worst} ({worstProfit}), among {days} days with settled records.",
-      "one": "There is {days} day with settled records."
+      "axis": "Each bar is a day: green if you won, red if you lost.",
+      "read": "Your best day was {best} ({bestProfit}) and the worst, {worst} ({worstProfit}).",
+      "one": "They all ended on the same day."
     }
   },
   "with": "Over {n} matches.",

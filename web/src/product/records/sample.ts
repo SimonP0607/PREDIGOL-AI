@@ -4,8 +4,7 @@
  * los conteos, y por debajo de 100 se avisa de que la muestra todavía no permite concluir.»
  *
  * The server decides it (GET /me/history and /me/picks/summary: null units, ROI and hit rate below its min_sample) with
- * «Cómo le va a PrediGol»'s rule; the recap, which counts the records itself, applies the same numbers here. One wording
- * for both, so a figure and its sample read the same wherever they are shown.
+ * «Cómo le va a PrediGol»'s rule. One wording, so a figure and its sample read the same wherever they are shown.
  */
 import { t } from "@/lib/i18n";
 import { fmtInt, localFixed } from "@/lib/i18n/format";
@@ -15,19 +14,9 @@ export const MIN_SAMPLE = 25;
 /** Settled records from which the sample allows a conclusion (the server's CONCLUSIVE). */
 export const CONCLUSIVE = 100;
 
-/** One standard error of a flat-stake ROI over n settled records, a share: 1 / √n (0.20 with 25, 0.10 with 100). */
-export function marginOf(n: number): number | null {
-  return n > 0 ? 1 / Math.sqrt(n) : null;
-}
-
-/** Whether a result over n settled records may show its units, ROI and hit rate. */
-export function enough(n: number, min: number = MIN_SAMPLE): boolean {
-  return n >= min;
-}
-
 /**
- * The line under a return: the sample and its margin, or - below the minimum - how many there are and from how many the
- * figures appear. `margin` is a share (0.14 is ±14 points).
+ * The line under a return: how far luck alone moves it with that many - and, below `conclusive`, that nothing can be concluded yet -, or,
+ * below the minimum, from how many the figures appear. `margin` is a share (0.14 is ±14 points).
  */
 export function sampleLine({
   n,

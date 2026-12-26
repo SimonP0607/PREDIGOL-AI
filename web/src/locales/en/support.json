@@ -13,7 +13,7 @@
       "account": "Account and access",
       "membership": "Membership and payments",
       "picks": "Picks and parlays",
-      "settlement": "My picks and settlement",
+      "settlement": "My picks and results",
       "notices": "Notifications and installing",
       "privacy": "Privacy and data",
       "responsible": "Responsible gambling"
@@ -168,8 +168,8 @@
       "a": "A parlay joins several selections into one bet: the odds multiply, but a single miss loses it, so the risk grows with every selection. While you build it, PrediGol shows the combined odds, its risk and whether two selections depend on each other."
     },
     "when_settled": {
-      "q": "When is a pick settled?",
-      "a": "When the match ends and its result is confirmed, usually minutes after the final whistle. If a result is corrected later, PrediGol settles that match's picks again and you will see the change in My picks."
+      "q": "When do I know whether a pick won?",
+      "a": "When the match ends and its result is confirmed, usually a few minutes after the final whistle. If a score is corrected later, your pick is corrected too, and My picks keeps what it said before."
     },
     "void_half": {
       "q": "What do refunded, void and half won mean?",
@@ -533,9 +533,9 @@
       },
       "myPicks": {
         "title": "My picks",
-        "what": "What you save: your picks, your selections and your parlays. They settle by themselves with the official result, and your figures come from there.",
-        "read": "Each one starts pending and, when the match ends, becomes won, lost, refunded, half won, half lost or void. Your figures count only the ones that have odds.",
-        "example": "A saved pick at 2.10 that wins settles as “Won” and adds 1.10 units; if the match ends exactly on the line, it is “Refunded” and the unit comes back whole."
+        "what": "Everything you save: first what is still to play, with its score; then how you are doing and, at the end, what is over.",
+        "read": "When the match ends, each pick turns by itself into won, lost, refunded, half won, half lost or void. Your figures count only the ones that have odds.",
+        "example": "A saved pick at 2.10 that wins becomes “Won” and adds 1.10 units; if the match ends exactly on the line, it is “Refunded” and the unit comes back whole."
       },
       "favorites": {
         "title": "Favourites",

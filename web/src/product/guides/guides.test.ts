@@ -388,7 +388,9 @@ describe("the guides of the screens", () => {
       "odds/explorer/Navigation.tsx",
       "odds/explorer/MarketCard.tsx",
       "odds/explorer/OddsExplorer.tsx",
-      "records/MyPicksPage.tsx",
+      "records/mine/OpenRecords.tsx",
+      "records/mine/HowYouDo.tsx",
+      "records/mine/Finished.tsx",
       "../components/layout/Bars.tsx",
       "../components/layout/MoreSheet.tsx",
     ]

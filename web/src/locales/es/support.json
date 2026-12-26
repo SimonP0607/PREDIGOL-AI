@@ -13,7 +13,7 @@
       "account": "Cuenta y acceso",
       "membership": "Membresía y pagos",
       "picks": "Picks y parlays",
-      "settlement": "Mis picks y liquidación",
+      "settlement": "Mis picks y resultados",
       "notices": "Notificaciones e instalación",
       "privacy": "Privacidad y datos",
       "responsible": "Juego responsable"
@@ -168,8 +168,8 @@
       "a": "Una combinada une varias selecciones en una sola apuesta: la cuota se multiplica, pero basta que una falle para perderla, así que el riesgo crece con cada selección. Al armarla, PrediGol te muestra la cuota combinada, su riesgo y si dos selecciones dependen entre sí."
     },
     "when_settled": {
-      "q": "¿Cuándo se liquida un pick?",
-      "a": "Cuando el partido termina y el resultado queda confirmado, normalmente minutos después del final. Si más tarde se corrige un resultado, PrediGol vuelve a liquidar los picks de ese partido y verás el cambio en Mis picks."
+      "q": "¿Cuándo sé si un pick ganó?",
+      "a": "Cuando el partido termina y el resultado queda confirmado, normalmente pocos minutos después del final. Si más tarde se corrige un marcador, corregimos también tu pick, y en Mis picks queda lo que decía antes."
     },
     "void_half": {
       "q": "¿Qué significan devuelto, anulado o medio ganado?",
@@ -533,9 +533,9 @@
       },
       "myPicks": {
         "title": "Mis picks",
-        "what": "Lo que guardas: tus picks, tus selecciones y tus parlays. Se liquidan solos con el resultado oficial, y tus cifras salen de ahí.",
-        "read": "Cada uno empieza pendiente y, al terminar el partido, pasa a ganado, perdido, devuelto, medio ganado, medio perdido o anulado. Tus cifras cuentan solo los que tienen cuota.",
-        "example": "Un pick guardado a 2,10 que acierta se liquida «Ganado» y suma 1,10 unidades; si el partido termina justo en la línea, queda «Devuelto» y la unidad vuelve entera."
+        "what": "Todo lo que guardas: primero lo que falta por jugar, con su marcador; después cómo vas y, al final, lo que ya terminó.",
+        "read": "Al terminar el partido, cada pick pasa solo a ganado, perdido, devuelto, medio ganado, medio perdido o anulado. Tus cifras cuentan solo los que tienen cuota.",
+        "example": "Un pick guardado a 2,10 que acierta queda «Ganado» y suma 1,10 unidades; si el partido termina justo en la línea, queda «Devuelto» y la unidad vuelve entera."
       },
       "favorites": {
         "title": "Favoritos",

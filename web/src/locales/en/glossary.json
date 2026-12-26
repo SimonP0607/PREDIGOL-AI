@@ -141,9 +141,9 @@
       "long": "It happens, for instance, with selections from the same match, or from the same competition and day. PrediGol measures that dependence and, when there is some, uses it only to lower a parlay's joint probability, never to raise it."
     },
     "settlement": {
-      "name": "Settlement",
-      "short": "When the match ends, PrediGol decides each pick's result from the 90-minute score and the odds on record.",
-      "long": "Your pick settles at the odds you gave or, if you gave none, at the ones shown when you saved it. If a score is corrected, it is settled again and what it said before is kept."
+      "name": "Result of a pick",
+      "short": "When the match ends, each pick is decided with the score of the 90 minutes and the odds that were recorded.",
+      "long": "The odds you wrote down count or, if you wrote none, the ones we showed when you saved it. If the score is corrected later, the pick is corrected too and what it said before is kept."
     },
     "push": {
       "name": "Refunded",
@@ -172,18 +172,18 @@
     },
     "roi": {
       "name": "Return (ROI)",
-      "short": "The profit divided by what was staked, over settled picks: 5% means 5 units won for every 100 staked.",
-      "long": "Settled picks count: a refunded one counts as staked without profit and a void one does not count. With few picks it can rise or fall a lot by luck: always read it with the sample."
+      "short": "What you win or lose for every 100 staked: +5% means 5 units won for every 100.",
+      "long": "It counts the picks that are over: a refunded one counts as staked without profit and a void one does not count. With few picks it moves a lot by luck: always read it with how many there are behind it."
     },
     "sample": {
       "name": "Sample",
       "short": "How many cases stand behind a figure. With few, luck weighs as much as skill.",
-      "long": "A 20% return over 15 picks says little; over 500, far more. That is why PrediGol shows how many settled picks stand behind each result."
+      "long": "A 20% return over 15 picks says little; over 500, much more. That is why we always say how many picks there are behind each result."
     },
     "lineValue": {
       "name": "Line value",
-      "short": "What your odds were worth against the fair closing price: the odds times the bookmakers' consensus probability without margin at the last reading before kick-off, minus one.",
-      "long": "Positive: you took better odds than the close without margin. It is worked out once the match has started, with your own odds when you gave them. It says whether the price was good, not whether the pick won: it has its sample too."
+      "short": "Whether your odds paid more or less than the fair odds at kick-off. The fair odds are what the bookmakers would give without their margin.",
+      "long": "It is worked out with the last reading before the start and with your own odds, if you wrote them down. It says whether the odds were good, not whether the pick won, and with few picks it does not say much yet."
     },
     "market1x2": {
       "name": "Full-time result (1X2)",
@@ -218,7 +218,7 @@
     "pending": {
       "name": "Pending",
       "short": "The match has not ended yet and the pick has no result.",
-      "long": "When the match ends and there is an official score, the pick settles. If there is no official result within 72 hours of the start, it is void."
+      "long": "When the match ends and there is an official score, the pick is won, lost or refunded. If there is no official result 72 hours after kick-off, it is void."
     },
     "inPlay": {
       "name": "In play",

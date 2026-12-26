@@ -165,7 +165,7 @@ describe("compact parlay legs, UX-100", () => {
       leg(3, "PENDING", match({})),
     ]);
     expect(rows).toHaveLength(3);
-    expect(text(rows[0]!)).toContain("Terminado · liquidando");
+    expect(text(rows[0]!)).toContain("Terminado · por confirmar");
     expect(tag(rows[1]!, "result-badge")).toContain('data-status="WIN"');
     for (const row of rows) {
       expect(row.match(/<li\b[^>]*>/)![0]).toContain("flex-wrap");

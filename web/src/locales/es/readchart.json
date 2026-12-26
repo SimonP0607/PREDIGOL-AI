@@ -112,15 +112,15 @@
   },
   "recap": {
     "cumulative": {
-      "title": "¿Cómo va tu resultado en total?",
-      "axis": "Horizontal: día. Vertical: unidades ganadas o perdidas, sumando día tras día (una unidad por registro).",
-      "read": "Tu resultado acumulado es de {total} tras {n} registros liquidados en {days} días."
+      "title": "¿Cómo vas en total?",
+      "axis": "La línea suma lo que ganas y lo que pierdes, día tras día. Una unidad por cada uno.",
+      "read": "Llevas {total} con {n} terminados, en {days} días."
     },
     "daily": {
       "title": "¿Qué días ganaste y cuáles perdiste?",
-      "axis": "Horizontal: día. Vertical: unidades de ese día, en verde si ganaste y en rojo si perdiste.",
-      "read": "Tu mejor día fue el {best} ({bestProfit}) y el peor, el {worst} ({worstProfit}), entre {days} días con registros liquidados.",
-      "one": "Hay {days} día con registros liquidados."
+      "axis": "Cada barra es un día: verde si ganaste, roja si perdiste.",
+      "read": "Tu mejor día fue el {best} ({bestProfit}) y el peor, el {worst} ({worstProfit}).",
+      "one": "Todos terminaron el mismo día."
     }
   },
   "with": "Con {n} partidos.",

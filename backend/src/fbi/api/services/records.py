@@ -465,14 +465,18 @@ def user_picks(conn: Conn, *, user_id: int, status: str | None, limit: int, curs
                    next_cursor=next_cursor)
 
 
-USER_PARLAYS_SQL = """
-SELECT p.* FROM picks.user_parlays p
+# «open»: still to be decided; a lost parlay is over although some of its legs are still to play (UX-512)
+USER_PARLAYS_WHERE = """
  WHERE p.user_id = %(user)s
+   AND (%(status)s::text IS NULL OR (p.status IN ('BUILDING', 'READY', 'ACTIVE')) = (%(status)s = 'open'))
+"""
+
+USER_PARLAYS_SQL = "SELECT p.* FROM picks.user_parlays p" + USER_PARLAYS_WHERE + """
    AND (%(after_at)s::timestamptz IS NULL OR (p.created_at, p.id) < (%(after_at)s::timestamptz, %(after_id)s::bigint))
  ORDER BY p.created_at DESC, p.id DESC LIMIT %(limit)s
 """
 
-USER_PARLAYS_TOTAL_SQL = "SELECT count(*) AS n FROM picks.user_parlays p WHERE p.user_id = %(user)s"
+USER_PARLAYS_TOTAL_SQL = "SELECT count(*) AS n FROM picks.user_parlays p" + USER_PARLAYS_WHERE
 
 USER_LEGS_SQL = """
 SELECT l.*, """ + MATCH_COLS + """
@@ -482,13 +486,15 @@ SELECT l.*, """ + MATCH_COLS + """
 """
 
 
-def user_parlays(conn: Conn, *, user_id: int, limit: int, cursor: str | None = None) -> Envelope[list[UserParlay]]:
+def user_parlays(conn: Conn, *, user_id: int, limit: int, cursor: str | None = None,
+                 status: str | None = None) -> Envelope[list[UserParlay]]:
+    """A page of the reader's parlays, newest first; ``status``: only the open ones or only the settled ones, ``meta.total`` with it."""
     after_at, after_id = decode_cursor("l", cursor)
-    parlays = fetch_all(conn, USER_PARLAYS_SQL, {"user": user_id, "limit": limit + 1, "after_at": after_at,
+    parlays = fetch_all(conn, USER_PARLAYS_SQL, {"user": user_id, "status": status, "limit": limit + 1, "after_at": after_at,
                                                  "after_id": after_id})
     more = len(parlays) > limit
     parlays = parlays[:limit]
-    total = fetch_one(conn, USER_PARLAYS_TOTAL_SQL, {"user": user_id})
+    total = fetch_one(conn, USER_PARLAYS_TOTAL_SQL, {"user": user_id, "status": status})
     legs: dict[int, list[UserParlayLeg]] = defaultdict(list)
     if parlays:
         for r in fetch_all(conn, USER_LEGS_SQL, {"ids": [p["id"] for p in parlays]}):
@@ -506,8 +512,12 @@ def user_parlays(conn: Conn, *, user_id: int, limit: int, cursor: str | None = N
         corrections=trail.get(p["id"], [])) for p in parlays]
     next_cursor = encode_cursor("l", parlays[-1]["created_at"], int(parlays[-1]["id"])) if more else None
     n = int(total["n"]) if total else 0
-    return listing(out, empty_reason="You have not built a parlay yet." if n == 0 else "No more parlays after this one.",
-                   total=n, limit=limit, offset=0 if cursor is None else None, next_cursor=next_cursor)
+    if n > 0:
+        reason = "No more parlays after this one."
+    else:
+        reason = "You have not built a parlay yet." if status is None else "None of your parlays is in this status."
+    return listing(out, empty_reason=reason, total=n, limit=limit, offset=0 if cursor is None else None,
+                   next_cursor=next_cursor)
 
 
 def history_group(g: userdata.GroupStats) -> HistoryGroup:

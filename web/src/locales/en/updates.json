@@ -1,5 +1,9 @@
 {
   "items": {
+    "mineClear": {
+      "title": "My picks, clearer",
+      "body": "At the top, what you still have to play, with the live score. Then, how many you have won in 7 days, in 30 or in all. At the end, what is over: each parlay in a line and, with a tap, its selections."
+    },
     "clubsClear": {
       "title": "Leagues, teams and players, clearer",
       "body": "On each league, its table, its matches and its leaders. On each team, when it plays, who is missing, its form and its news. Tap “Follow” on the page of a league, a team or a player to keep them among yours."

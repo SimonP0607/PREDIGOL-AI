@@ -220,11 +220,13 @@ def remove_my_parlay(principal: App, record_id: Annotated[int, Path(ge=1)]) -> R
 
 @router.get("/me/parlays", response_model=Envelope[list[UserParlay]])
 def get_my_parlays(conn: Db, principal: App,
+                   status: Annotated[Literal["open", "settled"] | None, Query(
+                       description="open: still to be decided; settled: won, lost or given back. Omitted: every one.")] = None,
                    limit: Annotated[int, Query(ge=1, le=200)] = 100,
                    cursor: Cursor = None) -> Envelope[list[UserParlay]]:
-    """The user's parlays, newest first, a page at a time (`meta.total`, `meta.next_cursor`)."""
+    """The user's parlays, newest first, a page at a time (`meta.total`, under the status, and `meta.next_cursor`)."""
     try:
-        return records.user_parlays(conn, user_id=principal.user_id, limit=limit, cursor=cursor)
+        return records.user_parlays(conn, user_id=principal.user_id, limit=limit, cursor=cursor, status=status)
     except records.CursorError as exc:
         raise _cursor_refused(exc) from exc
 
