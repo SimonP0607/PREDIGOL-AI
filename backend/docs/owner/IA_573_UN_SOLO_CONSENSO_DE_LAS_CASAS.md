@@ -1,6 +1,6 @@
 # IA-573 · Lo que dicen las casas, con el mismo método en toda la página
 
-**Estado (26-dic-2026): construido y probado. Sin migración y sin interruptor: cambia cifras que ya se enseñan.**
+**Estado (26-dic-2026): desplegado (#1151). Sin migración y sin interruptor: cambió cifras que ya se enseñaban.**
 
 Sexto eje del dueño. Su decisión del 26-dic-2026: «Si, si ves que va funcionar este cambio».
 

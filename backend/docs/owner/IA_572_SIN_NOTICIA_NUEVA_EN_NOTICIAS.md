@@ -1,6 +1,6 @@
 # IA-572 · «Sin noticia nueva» en las noticias de un partido
 
-**Estado (26-dic-2026): construido y probado. Interruptor nuevo `FBI_NEWS_CARRIED`, apagado por defecto. Sin migración. La API ya lo manda; falta que UX lo dibuje.**
+**Estado (26-dic-2026): desplegado (#1151). Interruptor `FBI_NEWS_CARRIED`, apagado por defecto. Sin migración. La API ya lo manda; falta que UX lo dibuje.**
 
 Quinto eje del dueño. Su sí del 26-dic-2026 a la muestra del banco del equipo (IA-561): «3. Si».
 

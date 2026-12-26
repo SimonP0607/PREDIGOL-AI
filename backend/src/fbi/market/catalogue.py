@@ -31,6 +31,9 @@ from psycopg.rows import dict_row
 from fbi.market.rules import RULES, Rule, rule_for
 from fbi.odds.quote_taxonomy import PROVIDER, SCOPE, BetSpec, spec_for
 
+OPEN_OUTCOMES: Final = 0
+"""The outcomes of a market nobody can list whole: each house prices the exact scores it wants and none sells «any other»."""
+
 # kind of selection -> (key abbreviation, number of outcomes)
 KINDS: Final[dict[str, tuple[str, int]]] = {
     "over_under": ("OU", 2),
@@ -42,6 +45,8 @@ KINDS: Final[dict[str, tuple[str, int]]] = {
     "odd_even": ("OE", 2),
     "half_time_full_time": ("HTFT", 9),
     "highest_scoring_half": ("HSH", 3),
+    "european_handicap": ("EH", 3),
+    "exact_score": ("CS", OPEN_OUTCOMES),
 }
 # measure -> prefix of the key ("" for the goals, whose keys are the plain ones)
 _PREFIX: Final[dict[str, str]] = {
@@ -64,7 +69,7 @@ def market_key_for(spec: BetSpec) -> str | None:
     """The catalogue key of a priced bet that can be graded, or None. The five markets the pipeline reads keep their keys."""
     if spec.market_key:
         return spec.market_key
-    if not spec.extract or spec.kind not in KINDS:
+    if not (spec.extract or spec.shown) or spec.kind not in KINDS:
         return None
     rule = rule_for(spec)
     if rule is None:
@@ -115,7 +120,8 @@ def spec_from_row(row: dict[str, Any]) -> BetSpec:
     return BetSpec(bet_id=bet_id, name=name, family=str(row["family"]), period=str(row["period"]),
                    subject=str(row["subject"]), kind=str(row["kind"]), schema=str(row["schema"]), has_line=bool(row["has_line"]),
                    line_is_signed=bool(row["line_is_signed"]), away_line_negated=bool(row["away_line_negated"]),
-                   status=str(row["status"]), extract=bool(row["extract"]), market_key=spec_for(bet_id, name).market_key)
+                   status=str(row["status"]), extract=bool(row["extract"]), market_key=spec_for(bet_id, name).market_key,
+                   shown=spec_for(bet_id, name).shown)
 
 
 DEFINITIONS_SQL = """

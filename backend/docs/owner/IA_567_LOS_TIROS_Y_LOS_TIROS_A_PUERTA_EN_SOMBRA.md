@@ -1,6 +1,6 @@
 # IA-567 · Los tiros y los tiros a puerta de cada partido, en sombra
 
-**Estado (26-dic-2026): hecho en código y probado en local. Interruptor nuevo `FBI_FAMILY_OWN`, apagado por defecto: se enciende en sombra después del despliegue. Sin migración. Ningún lector ve nada nuevo y ningún pick cambia.**
+**Estado (26-dic-2026): desplegado (#1136) y en sombra desde las 09:02 UTC (4:02 a. m. en Colombia), con el interruptor `FBI_FAMILY_OWN`. Sin migración. Ningún pick cambia.**
 
 Sexto eje del dueño. Su respuesta del 25-dic-2026 a la revisión del eje pide «calcular la probabilidad de todo», con cuota o sin ella, y de las líneas: «también lo mismo para córners, tiros, todos los mercados los cuales tienen que ver con un total». El orden que aprobó ese día («APRUEBO TODO») tiene los tiros, los tiros a puerta y las faltas con tope el 3-ene.
 
@@ -38,9 +38,9 @@ El log loss mejora en los seis (tiros, total: 0,5104 → 0,5027; tiros a puerta,
 
 **Por tramos de probabilidad** la distancia es algo mayor: hasta 1,9 puntos en el total de tiros y hasta 3,2 en el de tiros a puerta. La cifra se pasa un poco de segura en los extremos: en «más de 27,5 tiros», cuando dice 16 % ocurre el 18 %, y cuando dice 74 % ocurre el 70 %. Eso lo corrige un calibrador, que estas cuentas todavía no tienen; por eso salen como «con datos» y no como «calibrada». La cuota mínima de la ficha descuenta la mayor de las dos distancias.
 
-**Las faltas.** También se midieron (18.231 partidos): no necesitan nivel, sus líneas quedan a 1 punto como mucho. Pero el catálogo no tiene ningún mercado de faltas y ninguna de nuestras casas lo da: no se dicen hasta que haya dónde guardarlas y con qué liquidarlas.
+**Las faltas.** También se midieron (18.231 partidos): no necesitan nivel, sus líneas quedan a 1 punto como mucho. Ninguna de nuestras casas las da. Se dicen desde IA-568, con la cuota propia de PrediGol.
 
-**Por mitades.** Los tiros de cada mitad están en los datos desde 2024, pero el catálogo tampoco tiene mercado para ellos. Es el paso siguiente, con el mismo camino que los córners de cada mitad (IA-563).
+**Por mitades.** Los tiros de cada mitad, desde IA-568, con el mismo camino que los córners de cada mitad (IA-563).
 
 ## El nivel y la dispersión de esta semana
 
@@ -86,7 +86,7 @@ Las cuatro familias miden su dispersión con un solo ajuste hecho 120 días atr�
 | Con un ajuste de hace 120 días (como las familias) | 0,0666 | 0,0745 | 0,0206 |
 | Con reajustes semanales (como se calificó) | 0,0580 | 0,0664 | 0,0158 |
 
-Por eso los tiros no usan la forma de las familias. Falta medir cuánto pesa esto en córners, tarjetas y goles por mitad: es del paso de la incertidumbre medida (tope 4-ene), y no se toca nada de las familias sin esa medición.
+Por eso los tiros no usan la forma de las familias. En las familias pesa poco (medido el mismo día): en córners mueve una línea 0,24 puntos como mucho; en tarjetas, 0,18; en amarillas, nada. Los goles por mitad no usan dispersión. No se toca nada de ellas.
 
 ## En la ficha del partido
 
@@ -129,7 +129,6 @@ Encendida, la pasada corre después de la de las familias y la del nivel (cada 3
 ## Qué falta
 
 - Leer el marcador con una semana guardada y traer la muestra (tope 3-ene).
-- Los tiros de cada mitad y las faltas: necesitan primero su mercado en el catálogo y su regla de liquidación.
 - Qué hace un pick con una cifra «con datos» y sin cuota en nuestras casas es del séptimo eje.
 
 ## Dónde está

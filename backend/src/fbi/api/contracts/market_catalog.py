@@ -17,7 +17,7 @@ from pydantic import Field
 
 from fbi.api.contracts.common import Contract
 
-CatalogCategory = Literal["result", "goals", "goals_half", "corners", "cards", "shots"]
+CatalogCategory = Literal["result", "goals", "goals_half", "corners", "cards", "shots", "fouls"]
 CatalogState = Literal["priced", "withdrawn", "unread", "never_asked"]
 
 

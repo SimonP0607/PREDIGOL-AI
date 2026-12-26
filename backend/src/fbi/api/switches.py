@@ -243,6 +243,10 @@ The odds are never stored, logged or tied to the account, and no answer recommen
 hundred cases (``docs/owner/IA_236_COMPARADOR_CUOTA_LECTOR.md``)."""
 
 
+SCORE_MARKETS: Final = "FBI_SCORE_MARKETS"
+"""The European handicap, odd or even and the exact score in Mercados (IA-574, the owner's sixth axis): OFF while the line is absent. They are
+read off the current-price book and shown with their prices and, with ``FBI_READER_LINES``, PrediGol's probability; Mi parlay does not take them."""
+
 READER_LINES: Final = "FBI_READER_LINES"
 """The probability beside EVERY price of Mercados (IA-571, the owner's sixth axis): OFF while the line is absent - C-14 gives a reader the
 result, over/under 2.5 and both teams to score, as before - and ``=on`` adds every line whose figure passed its measurement against matches
@@ -499,6 +503,11 @@ def market_probs_on() -> bool:
 def reader_odds_on() -> bool:
     """Whether readers get the comparator of their own odds (``FBI_READER_ODDS``, off by default; and only with the board of prices open)."""
     return user_switch(READER_ODDS, default=False) and market_probs_on()
+
+
+def score_markets_on() -> bool:
+    """Whether the match shows the markets of the score itself (``FBI_SCORE_MARKETS``, off by default)."""
+    return user_switch(SCORE_MARKETS, default=False)
 
 
 def reader_lines_on() -> bool:

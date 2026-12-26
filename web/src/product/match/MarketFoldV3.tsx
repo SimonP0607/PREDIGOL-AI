@@ -16,7 +16,14 @@ import { useStatsSwitches } from "@/lib/auth/AuthProvider";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import { Card } from "@/product/shared/States";
 import type { Choose } from "./choose";
-import { hiddenLines, type MarketView, type ViewRow } from "./marketCatalog";
+import {
+  FEW_SELECTIONS,
+  europeanIn,
+  hiddenLines,
+  hiddenSelections,
+  type MarketView,
+  type ViewRow,
+} from "./marketCatalog";
 import { marksOf, markLine, type MarkLine } from "./marketMarks";
 import { present } from "@/lib/api/v1/types_intelligence";
 import type { MarketMarks } from "@/lib/api/v1/types_stats";
@@ -31,6 +38,7 @@ function rowLabel(view: MarketView, selection: string, label: string, line: numb
   if (view.lines === "ah" && line !== null) {
     return `${label} ${fmtLine(selection === "Away" ? -line : line, true)}`;
   }
+  if (view.lines === "eh" && line !== null) return europeanIn(view, selection, line);
   return label;
 }
 
@@ -57,11 +65,14 @@ function probsOf(view: MarketView, marks: MarketMarks | null): RowProbs {
 function Rows({
   view,
   rows,
+  columns,
   choose,
   probs,
 }: {
   view: MarketView;
   rows: ViewRow[];
+  /** How many of the market's selections are on show (the first ones). */
+  columns: number;
   choose: Choose | undefined;
   probs: RowProbs;
 }) {
@@ -72,7 +83,7 @@ function Rows({
       {rows.map((r) => (
         <li key={r.key} className="list-none" data-testid="market-row-group" data-line={r.line}>
           <ul className="m-0 p-0">
-            {view.columns.map((c, i) => (
+            {view.columns.slice(0, columns).map((c, i) => (
               <PriceRow
                 key={c.selection}
                 label={rowLabel(view, c.selection, c.label, r.line)}
@@ -159,6 +170,7 @@ export function MarketFoldV3({
   const marks = markLineOf(view, allMarks);
   const probs = probsOf(view, allMarks ? marksOf(view, allMarks) : null);
   const more = hiddenLines(view);
+  const moreSelections = hiddenSelections(view);
   const main = view.rows[view.main];
   const rows = allLines ? view.rows : main ? [main] : [];
   const bookCount = new Set(view.rows.flatMap((r) => r.books.map((b) => b.bookmaker))).size;
@@ -198,7 +210,13 @@ export function MarketFoldV3({
             </p>
           ) : null}
           <ul className="m-0 p-0" data-testid="market-rows">
-            <Rows view={view} rows={rows} choose={pick} probs={probs} />
+            <Rows
+              view={view}
+              rows={rows}
+              columns={moreSelections > 0 && !allLines ? FEW_SELECTIONS : view.columns.length}
+              choose={pick}
+              probs={probs}
+            />
           </ul>
           {marks ? <MarksLine line={marks} /> : null}
           {view.parlay || view.catalogParlay ? null : (
@@ -214,6 +232,13 @@ export function MarketFoldV3({
                 {allLines
                   ? t("match.catalog.mainLineOnly")
                   : t("match.catalog.moreLines", { count: more })}
+              </MoreButton>
+            ) : null}
+            {moreSelections > 0 ? (
+              <MoreButton expanded={allLines} onClick={() => setAllLines((v) => !v)}>
+                {allLines
+                  ? t("match.catalog.likeliestOnly")
+                  : t("match.catalog.moreScores", { count: moreSelections })}
               </MoreButton>
             ) : null}
             {bookCount > 0 ? (

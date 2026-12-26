@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from fastapi import HTTPException
 
+from fbi.api.cache import clear as clear_cache
 from fbi.api.services import market_catalog as service
 from fbi.odds.quote_current import (
     CATALOG_FAMILIES,
@@ -24,7 +25,7 @@ from fbi.odds.quote_current import (
     choose_in_force,
     market_key,
 )
-from fbi.odds.quote_taxonomy import extracted_specs
+from fbi.odds.quote_taxonomy import catalogue_specs
 
 KO = datetime(2026, 11, 8, 19, 0, tzinfo=UTC)
 FIXTURE = 77
@@ -140,13 +141,13 @@ def test_a_later_page_fetched_after_the_spread_is_not_the_asks() -> None:
 
 
 def test_every_structured_bet_has_a_code_and_only_307_and_339_share_a_market() -> None:
-    specs = extracted_specs()
+    specs = catalogue_specs()
     assert {s.family for s in specs} == set(CATALOG_FAMILIES)
-    assert {s.bet_id for s in specs} == set(MARKET_CODES), "a bet extracted with no code, or a code with no bet"
+    assert {s.bet_id for s in specs} == set(MARKET_CODES), "a bet shown with no code, or a code with no bet"
     keys = Counter(market_key(s.bet_id, s.period, s.subject) for s in specs)
     shared = {k: n for k, n in keys.items() if n > 1}
     assert shared == {"corners_double_chance.FT.match": 2}
-    assert len(keys) == len(specs) - 1 == 55
+    assert len(keys) == len(specs) - 1 == 62
 
 
 def test_codes_carry_no_spanish_words() -> None:
@@ -231,7 +232,14 @@ def _book(state: str = "priced", quotes: tuple[CurrentQuote, ...] = ()) -> Curre
 
 def test_without_a_category_only_the_categories_come_back(monkeypatch: pytest.MonkeyPatch) -> None:
     quotes = (q(45, "Over", "1.9", line="9.5", kind="over_under", has_line=True),)
-    monkeypatch.setattr(service, "read_in_force", lambda conn, fid: _book(quotes=quotes))
+    asked: list[bool] = []
+
+    def book(conn: Any, fid: int, *, shown: bool) -> CurrentBook:
+        asked.append(shown)
+        return _book(quotes=quotes)
+
+    monkeypatch.setattr(service, "book_in_force", book)
+    monkeypatch.delenv("FBI_SCORE_MARKETS", raising=False)
     env = service.match_market_catalog(object(), FIXTURE)  # type: ignore[arg-type]
     assert env.status == "ok" and env.data.category is None and env.data.markets == []
     assert [c.key for c in env.data.categories] == ["corners"] and env.data.checked_at == at(2)
@@ -239,21 +247,25 @@ def test_without_a_category_only_the_categories_come_back(monkeypatch: pytest.Mo
     assert [m.key for m in env.data.markets] == ["corners_over_under.FT.match"]
     env = service.match_market_catalog(object(), FIXTURE, "cards")  # type: ignore[arg-type]
     assert env.status == "ok" and env.data.markets == [], "a category with no prices has no markets"
+    monkeypatch.setenv("FBI_SCORE_MARKETS", "on")
+    clear_cache()
+    service.match_market_catalog(object(), FIXTURE)  # type: ignore[arg-type]
+    assert asked == [False, False, False, True], "the bets on the score are asked for with their switch alone (IA-574)"
 
 
 @pytest.mark.parametrize("state", ["withdrawn", "unread", "never_asked"])
 def test_no_price_in_force_is_empty_with_its_reason(monkeypatch: pytest.MonkeyPatch, state: str) -> None:
-    monkeypatch.setattr(service, "read_in_force", lambda conn, fid: _book(state))
+    monkeypatch.setattr(service, "book_in_force", lambda conn, fid, *, shown: _book(state))
     env = service.match_market_catalog(object(), FIXTURE)  # type: ignore[arg-type]
     assert env.status == "empty" and env.data.state == state and env.data.categories == []
     assert env.reason and env.reason.isascii()
 
 
 def test_an_unknown_match_is_404(monkeypatch: pytest.MonkeyPatch) -> None:
-    def none(conn: Any, fid: int) -> None:
+    def none(conn: Any, fid: int, *, shown: bool) -> None:
         return None
 
-    monkeypatch.setattr(service, "read_in_force", none)
+    monkeypatch.setattr(service, "book_in_force", none)
     with pytest.raises(HTTPException) as caught:
         service.match_market_catalog(object(), 404)  # type: ignore[arg-type]
     assert caught.value.status_code == 404

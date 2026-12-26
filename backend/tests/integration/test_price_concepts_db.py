@@ -48,7 +48,7 @@ def priced(db: psycopg.Connection[Any], seed: Seed, monkeypatch: pytest.MonkeyPa
     db.execute("UPDATE core.fixtures SET kickoff_at = %s WHERE id = %s", (AT + timedelta(hours=8), seed.fixture_id))
     book = CurrentBook(fixture_id=seed.fixture_id, kickoff_at=AT + timedelta(hours=8), in_force=None,  # type: ignore[arg-type]
                        quotes=quotes_of(houses(db, 4), AT))
-    monkeypatch.setattr(market_probs, "book_in_force", lambda conn, fixture_id: book)
+    monkeypatch.setattr(market_probs, "book_in_force", lambda conn, fixture_id, **_: book)
     return seed.fixture_id
 
 
@@ -86,7 +86,7 @@ def test_a_market_two_houses_price_carries_its_consensus_without_a_fair_price(db
     db.execute("UPDATE core.fixtures SET kickoff_at = %s WHERE id = %s", (AT + timedelta(hours=8), seed.fixture_id))
     book = CurrentBook(fixture_id=seed.fixture_id, kickoff_at=AT + timedelta(hours=8), in_force=None,  # type: ignore[arg-type]
                        quotes=quotes_of(houses(db, 2), AT))
-    monkeypatch.setattr(market_probs, "book_in_force", lambda conn, fixture_id: book)
+    monkeypatch.setattr(market_probs, "book_in_force", lambda conn, fixture_id, **_: book)
     dumped = market_probs.build(db, seed.fixture_id, at=AT + timedelta(minutes=30)).model_dump(mode="json")
     (market,) = dumped["markets"]["items"]
     for sel in market["selections"]:

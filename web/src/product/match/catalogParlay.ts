@@ -14,7 +14,7 @@ import { fmtLine } from "@/lib/i18n/format";
 import { normLine } from "@/product/records/model";
 import { isCatalogueKey } from "@/product/shared/markets";
 import type { Choose } from "./choose";
-import { periodLabel, type MarketView } from "./marketCatalog";
+import { europeanIn, periodLabel, type MarketView } from "./marketCatalog";
 
 export type SettlesWith = "score" | "stats" | "player";
 
@@ -127,13 +127,14 @@ export function catalogChooser(
     const column =
       view.columns.find((c) => c.selection === price.selection)?.label ?? price.selection;
     const line =
-      view.lines === null || price.line === 0 ? "" : fmtLine(price.line, view.lines === "ah");
+      view.lines === null || price.line === 0 ? "" : fmtLine(price.line, view.lines !== "ou");
+    const european = view.lines === "eh" ? europeanIn(view, price.selection, price.line) : null;
     return {
       ...choose(price),
       market_key: view.key as LegMarketKey,
       parlay_allowed: cp.allowed.has(selectionId(view.key, price.selection, price.line)),
       parlay_reason: cp.reasons?.get(selectionId(view.key, price.selection, price.line)),
-      label: line ? `${column} ${line}` : column,
+      label: european ?? (line ? `${column} ${line}` : column),
       market_label: marketLabel,
     };
   };
