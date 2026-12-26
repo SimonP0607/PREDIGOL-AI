@@ -26,6 +26,9 @@ or the team's eleven); medium - the same without a name, or the coach; low - the
 **A contradiction is shown as such, with both sources**: the items of one subject (the same player of the same team) that
 contradict each other become one card with each claim and its own sources.
 
+**Who was out for an earlier match and has had no news since** (``carried``, IA-572; ``FBI_NEWS_CARRIED``): apart from the items, with no
+status of its own - it is no news of this match (``fbi.ai.team_bank``).
+
 **Whether it was searched** (IA-016): the match's answer says whether PrediGol Intelligence searched the web for it, when it last did, how
 many searches it paid and how many pages it read - from the ledger (``ai.usage``) and the passes of the day (``ai.fixture_passes``), read
 only - so «not searched yet» is never said as «nothing found».
@@ -51,12 +54,13 @@ from zoneinfo import ZoneInfo
 import psycopg
 import structlog
 
-from fbi.ai import claim_text
+from fbi.ai import claim_text, team_bank
 from fbi.ai.gates import typed_visible
 from fbi.ai.news_certainty import NOT_LISTED
 from fbi.api.cache import shared
 from fbi.api.contracts.news import (
     Assertion,
+    CarriedAbsence,
     FeedBy,
     FeedStatus,
     MatchNews,
@@ -80,7 +84,7 @@ from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services.follows import Follows, follow_reason
 from fbi.api.services.reading import narrative_mode
 from fbi.api.services.spanish import reads_as_spanish
-from fbi.api.switches import user_switch
+from fbi.api.switches import news_carried_on, user_switch
 from fbi.core.clock import now
 from fbi.intel.day_priority import group_of
 
@@ -581,6 +585,67 @@ def stored_items(conn: Conn, fixture_id: int, *, at: datetime, news: bool = Fals
     return _read(conn, [fixture_id], at, news=news).get(fixture_id, [])
 
 
+CARRIED_PER_TEAM: Final = 6
+"""The most absences of an earlier match told of each team: the players it names most first."""
+CARRIED_SECONDS: Final = 300
+MONTHS: Final = (("enero", "January"), ("febrero", "February"), ("marzo", "March"), ("abril", "April"), ("mayo", "May"), ("junio", "June"),
+                 ("julio", "July"), ("agosto", "August"), ("septiembre", "September"), ("octubre", "October"), ("noviembre", "November"),
+                 ("diciembre", "December"))
+
+
+def carried_text(day: date, kind: str, missed: int) -> tuple[str, str]:
+    """What is said under the name, in Spanish and in English (IA-572; the owner approved it on 26 Dec 2026): when he was told out, the
+    squads since that did not name him, and that nothing new is known. Never «es baja»: one in five is back, three in ten of the ones
+    the team was naming (``fbi.ai.team_bank``). Pure."""
+    es, en = MONTHS[day.month - 1]
+    injured = kind == "injury"
+    was = f"Fue baja{' por lesión' if injured else ''} el {day.day} de {es}."
+    was_en = f"Out{' injured' if injured else ''} on {day.day} {en}."
+    if not missed:
+        return f"{was} Desde entonces no hay noticia nueva sobre su estado.", f"{was_en} No new word since."
+    lists = "la única convocatoria conocida" if missed == 1 else f"ninguna de las {missed} convocatorias conocidas"
+    squads = "the team's only known matchday squad" if missed == 1 else f"any of the team's {missed} known matchday squads"
+    return (f"{was} Desde entonces no figura en {lists} de su equipo y no hay noticia nueva sobre su estado.",
+            f"{was_en} Not in {squads} since, and no new word.")
+
+
+@shared(CARRIED_SECONDS)
+def _carried(conn: Conn, fixture_id: int, teams: tuple[tuple[int, str, str], ...]) -> list[CarriedAbsence]:
+    """The absences of an earlier match with no news since, of the two teams of a match not started yet (``teams``: id, name, side)."""
+    moment = now()
+    out: list[CarriedAbsence] = []
+    got = team_bank.read(conn, [t for t, _, _ in teams], at=moment)
+    told_in: dict[int, list[Row]] = {}
+    for team, name, side in teams:
+        if all(m.fixture_id != fixture_id for m in got.matches.get(team, ())):
+            continue  # further ahead than the bank looks: it carries nothing to that match yet
+        rivals = {m.fixture_id: m.rival for m in got.matches[team]}
+        for e in team_bank.unheard(got, team, fixture_id, at=moment)[:CARRIED_PER_TEAM]:
+            if e.fixture_id not in told_in:
+                told_in[e.fixture_id] = stored_items(conn, e.fixture_id, at=moment)
+            day, kind = e.told_at.astimezone(DAY_TZ).date(), "injury" if "injury" in e.kinds else "doubtful"
+            es, en = carried_text(day, kind, e.missed)
+            out.append(CarriedAbsence(
+                team=NewsTeam(id=team, name=name, side=cast(Literal["home", "away"], side)), player=e.name, kind=cast(Literal["injury", "doubtful"], kind),
+                last_word_on=day, rival=rivals.get(e.fixture_id, ""), missed_squads=e.missed,
+                sources=_sources([r for r in told_in[e.fixture_id] if r.id in e.evidence]), text_es=es, text_en=en))
+    return out
+
+
+def carried_absences(conn: Conn, fixture: Mapping[str, Any]) -> list[CarriedAbsence] | None:
+    """What ``MatchNews.carried`` says: None while the switch is off, once the match has started - its own line-ups speak then - or when it
+    cannot be read (in a savepoint: a failure here never breaks the news)."""
+    if not news_carried_on() or fixture["status_group"] != "scheduled" or fixture["kickoff_at"] <= now():
+        return None
+    teams = tuple((t.id, t.name, t.side) for t in _teams(fixture).values())
+    try:
+        with conn.transaction():
+            return _carried(conn, int(fixture["id"]), teams)
+    except psycopg.Error as exc:
+        log.warning("news.carried_unreadable", fixture_id=int(fixture["id"]), error=type(exc).__name__)
+        return None
+
+
 def match_news(conn: Conn, fixture_id: int, *, at: datetime | None = None) -> Envelope[MatchNews | None]:
     fixture = fetch_one(conn, FIXTURE_SQL, {"f": fixture_id})
     if fixture is None:
@@ -592,7 +657,7 @@ def match_news(conn: Conn, fixture_id: int, *, at: datetime | None = None) -> En
     search = _search(conn, fixture_id, moment)
     if search.searched == "no":
         search = _with_plan(conn, fixture_id, moment, search)
-    body = MatchNews(fixture_id=fixture_id, items=items, counts=counts(items), search=search)
+    body = MatchNews(fixture_id=fixture_id, items=items, counts=counts(items), search=search, carried=carried_absences(conn, fixture))
     if not items:
         return unavailable(body, empty_reason(search), status=DataStatus.EMPTY, count=0)
     return ok(body, count=len(items), data_as_of=max(i.seen_at for i in items))

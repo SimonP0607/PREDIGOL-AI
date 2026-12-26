@@ -408,8 +408,8 @@
       },
       {
         "market_key": "DC",
-        "state": "en_calibracion",
-        "reason": "sin_calibrador_validado",
+        "state": "evaluable",
+        "reason": "completo",
         "readers_see": false
       },
       {

@@ -2,7 +2,7 @@
 
 The calculation is ``fbi.market.reader_odds`` (pure). This module gives it the reference: the consensus without margin of the selection, read with
 the board's own functions - the match's prices in force (``fbi.market.in_force.book``), one price per house and selection (``unify``), the
-proportional mean over the houses that price the whole line (``implied``) - so the fair odds a reader is compared with is, figure by figure, the one
+mean over the houses that price the whole line, each without its margin (``implied``) - so the fair odds a reader is compared with is, figure by figure, the one
 the board of prices shows (C-14's ``implied.fair_odds``; ``tests/integration/test_reader_odds_api.py`` compares every selection of a board).
 
 What is kept and what is not:

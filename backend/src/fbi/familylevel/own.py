@@ -25,9 +25,10 @@ on target by more than 1.7 (3.4 as it is). So these two are born levelled: there
                 table under ``family-own-v1``.
 
 The fouls were measured too and need no level (off by one point at most), but the catalogue has no key for a market of fouls and no
-house of ours prices one: they are not stated until it does. Nothing of this is a price, an edge or a pick, and nothing a reader, a
-packet, a pick, a parlay or a decision reads: the owner's sheet of a match (``fbi.api.services.market_sheet``) shows these figures as
-«con datos», the class no pick comes from, and nothing else asks for the version.
+house of ours prices one: they are not stated until it does. Nothing of this is a price, an edge or a pick, and nothing a packet, a
+pick, a parlay or a decision reads: the owner's sheet of a match (``fbi.api.services.market_sheet``) shows these figures as «con datos»,
+the class no pick comes from, and the board of prices (``fbi.api.services.reader_lines``, IA-571) gives a reader the lines of them that
+passed their measurement.
 
 ``FBI_FAMILY_OWN`` = ``off`` (the default; anything not understood is ``off``) or ``shadow``.
 """
@@ -64,7 +65,7 @@ from fbi.predictions.forecast import HORIZON, upcoming
 log = structlog.get_logger(__name__)
 
 VERSION: Final = "family-own-v1"
-"""The ``version`` of the rows in the forecast table: only the owner's sheet of a match asks for it."""
+"""The ``version`` of the rows in the forecast table: the owner's sheet of a match and the measured lines of the board ask for it."""
 SWITCH: Final = "FBI_FAMILY_OWN"
 DESCRIPTION: Final = ("{what} of the match: a negative binomial per team with an attack and a defence strength, the mean of each side "
                       "multiplied by what was observed over what it predicted in the {days} days before the week (IA-567, family-own-v1). "

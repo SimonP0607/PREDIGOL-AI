@@ -120,7 +120,8 @@ def test_a_line_with_the_stake_back_is_compared_like_any_other_with_its_own_cons
     away = compare(c, match, rc.judge(0, rc.AH, "Away", 1.0, 1.43, "Betplay"))
     assert home["books"] == away["books"] == 3 and home["house"] == away["house"] == "cotizada"
     assert home["fair_probability"] + away["fair_probability"] == pytest.approx(1.0, abs=0.0001), "the two sides of a line share it out"
-    assert home["fair_odds"] == pytest.approx(rc.break_even("asian_handicap", "Home", -1.0), rel=0.01), "near its break-even odds: the houses print two decimals"
+    assert home["fair_odds"] == pytest.approx(rc.break_even("asian_handicap", "Home", -1.0), rel=0.03), (
+        "near its break-even odds: the houses print two decimals and these lay their margin in equal parts")
     assert compare(c, match, rc.judge(0, rc.AH, "Away", -1.0, 1.43, None))["reference"] == "sin_dato", "away -1 is another line, and nobody prices it"
 
 

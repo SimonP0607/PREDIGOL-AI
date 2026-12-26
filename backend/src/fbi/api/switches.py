@@ -66,6 +66,12 @@ PROFILES: Final = "FBI_PROFILES"
 while the line is absent and ``=1`` opens them to every signed-in reader. They read stored data only; nothing private."""
 
 
+NEWS_CARRIED: Final = "FBI_NEWS_CARRIED"
+"""«Sin noticia nueva» in the news of a match (IA-572, the owner's fifth axis; he read its sample: «3. Si», 26 Dec 2026): OFF while the line is
+absent - ``/matches/{id}/news`` says ``carried: null`` - and ``=on`` gives, apart from the news, the players told out for an earlier match of
+their team whom nobody has spoken of again (``fbi.ai.team_bank.unheard``). Only while ``FBI_NEWS_USERS`` lets readers see the news."""
+
+
 NEWS_V2: Final = "FBI_NEWS_V2"
 """Noticias as the maquetas 08-10 draw it (UX-158 to UX-160): OFF while the line is absent - the Noticias of today - and ``=1``
 shows the new front page. Only with ``FBI_NEWS_FEED`` on; it changes how the same items are shown, never which."""
@@ -237,6 +243,13 @@ The odds are never stored, logged or tied to the account, and no answer recommen
 hundred cases (``docs/owner/IA_236_COMPARADOR_CUOTA_LECTOR.md``)."""
 
 
+READER_LINES: Final = "FBI_READER_LINES"
+"""The probability beside EVERY price of Mercados (IA-571, the owner's sixth axis): OFF while the line is absent - C-14 gives a reader the
+result, over/under 2.5 and both teams to score, as before - and ``=on`` adds every line whose figure passed its measurement against matches
+already played (``fbi.market.reader_lines``: goals, handicaps, halves, corners, cards, shots). A line that did not pass has no figure. It
+answers only while ``FBI_MARKET_PROBS`` is on too."""
+
+
 PARLAY_MARKETS_V2: Final = "FBI_PARLAY_MARKETS_V2"
 """Mi parlay accepts the markets the catalogue can settle (plan EA, EA-501 to EA-503): OFF while the line is absent - the five
 markets of today - and ``=1`` admits every selection with a settlement rule, a price in force and a consensus of three houses. The
@@ -284,6 +297,11 @@ def odds_explorer_on() -> bool:
 def odds_status_on() -> bool:
     """Whether readers get «Estado de los precios» (``FBI_ODDS_STATUS``, off by default)."""
     return user_switch(ODDS_STATUS, default=False)
+
+
+def news_carried_on() -> bool:
+    """Whether the news of a match also say who was out for an earlier one and has had no news since (``FBI_NEWS_CARRIED``, off by default)."""
+    return user_switch(NEWS_CARRIED, default=False)
 
 
 def news_feed_on() -> bool:
@@ -481,6 +499,12 @@ def market_probs_on() -> bool:
 def reader_odds_on() -> bool:
     """Whether readers get the comparator of their own odds (``FBI_READER_ODDS``, off by default; and only with the board of prices open)."""
     return user_switch(READER_ODDS, default=False) and market_probs_on()
+
+
+def reader_lines_on() -> bool:
+    """Whether every measured line of Mercados carries its probability (``FBI_READER_LINES``, off by default; and only with the board of
+    prices open)."""
+    return user_switch(READER_LINES, default=False) and market_probs_on()
 
 
 def parlay_markets_v2_on() -> bool:
