@@ -2,82 +2,49 @@
   "liveUpdatedAt": "Live data from {time} · {when}",
   "liveNone": "No recent live data",
   "picks": {
-    "seeAll": "See all",
-    "allTile": "See all picks",
-    "seeCount": "See all {count}"
+    "allTile": "See all picks"
   },
+  "parlaysNone": "No PrediGol parlays yet today: they are only built from selections that pass all its rules, and we never pad them.",
+  "parlaysLink": "See parlays",
   "parlays": {
     "seeDetail": "See details",
     "versus": "{home} vs {away}"
   },
   "live": {
-    "title": "Live now",
-    "updated": "Updated {when}",
-    "empty": "No match is being played right now.",
-    "notStarted": "Starting soon",
-    "finished": "Full time"
+    "title": "Live now"
   },
   "today": {
-    "title": "Today in the suggested leagues",
-    "subtitle": "Until you pick your leagues, the most followed in Colombia",
-    "why": "Suggested",
-    "whyHelp": "Until you pick your leagues, we suggest the most followed in Colombia: the Liga BetPlay, the national team, the Libertadores, the Champions League and Europe's big leagues.",
-    "updated": "Updated at {time}",
-    "zone": "Times in {zone}",
-    "seeAll": "See all matches",
-    "more_one": "{count} more match of the suggested leagues today",
-    "more_other": "{count} more matches of the suggested leagues today",
-    "empty": "The suggested leagues do not play today.",
-    "played_one": "Today's match of the suggested leagues is over: its result is in Results.",
-    "played_other": "Today's {count} matches of the suggested leagues are over: their results are in Results.",
-    "next": "Next matches of the suggested leagues",
+    "title": "Your matches today",
+    "titleNext": "Your next matches",
+    "then": "Coming up",
+    "none": "Your leagues and teams have no matches coming up.",
+    "more_one": "See today's other match",
+    "more_other": "See today's other {count}",
+    "soon": "in {count} min",
     "forecast": {
       "home": "Forecast: {team} to win",
       "away": "Forecast: {team} to win",
       "draw": "Forecast: a draw"
     },
     "uncalibrated": "preliminary estimate",
-    "forecastNote": "The forecast says which result is likeliest; it is not a recommendation. What PrediGol recommends is the pick.",
-    "titleMine": "Today in your leagues",
-    "subtitleMine": "Your leagues and teams: today's matches, live first",
+    "why": "Suggested",
+    "whyHelp": "Until you pick your leagues, we suggest the most followed in Colombia: the Liga BetPlay, the national team, the Libertadores, the Champions League and Europe's big leagues.",
     "whyLeague": "Your league",
     "whyTeam": "You follow {team}",
+    "whyPlayer": "You follow {player}",
     "whyLeagueHelp": "We show you this match because you follow this league.",
     "whyTeamHelp": "We show you this match because you follow {team}.",
-    "emptyMine": "Your leagues do not play today.",
-    "playedMine_one": "Today's match of your leagues is over: its result is in Results.",
-    "playedMine_other": "Today's {count} matches of your leagues are over: their results are in Results.",
-    "moreMine_one": "{count} more match of your leagues today",
-    "moreMine_other": "{count} more matches of your leagues today",
-    "nextMine": "Next for your favourites",
-    "nextOf": "Next for {name}",
-    "mineLabel": "Your leagues and teams",
-    "choose": "Pick my leagues",
-    "edit": "Change",
-    "whyPlayer": "You follow {player}",
-    "whyPlayerHelp": "We show you this match because {player}, whom you follow, plays for one of its teams."
-  },
-  "relevant": {
-    "title": "Matches worth a look",
-    "subtitle": "In play now, with the reason they are worth watching"
-  },
-  "context": {
-    "title": "What is at stake",
-    "subtitle": "The suggested leagues' next matches: table or tie, rest and next match",
-    "subtitleMine": "The next matches of your leagues and teams: table or tie, rest and next match"
+    "whyPlayerHelp": "We show you this match because {player}, whom you follow, plays for one of its teams.",
+    "nextOf": "Next for {name}"
   },
   "results": {
     "title": "Latest results",
-    "subtitle": "Matches that ended in the last 24 hours",
-    "empty": "No results from the last 24 hours yet."
+    "empty": "No results from the last 24 hours."
   },
-  "parlaysNone": "No PrediGol parlays yet today: they are only built from selections that pass all its rules, and we never pad them.",
-  "parlaysLink": "See parlays",
   "news": {
     "title": "News",
-    "subtitle": "Confirmed or probable, from today's matches of the suggested leagues",
-    "match": "{home} – {away} · {time}",
-    "subtitleMine": "Confirmed or probable, from the matches of your leagues and teams"
+    "all": "See all",
+    "match": "{home} – {away} · {when}"
   },
   "suggest": {
     "titleLeague": "Add {name} to your leagues?",
@@ -90,27 +57,12 @@
     "failed": "It could not be saved. Try again.",
     "added": "{name} is now among your favourites."
   },
-  "view": {
-    "label": "What to see on Home",
-    "all": "Everything",
-    "mineNote": "The picks are the same for everyone. «Everything» has the day’s picks, the parlays and what is on now."
-  },
-  "layers": {
-    "forYou": "For you",
-    "forYouHint": "What you chose to follow",
-    "predigol": "PrediGol",
-    "predigolHint": "The same for everyone: the day's picks, the parlays and what is happening now",
-    "edit": "Edit favourites"
-  },
   "choose": {
-    "title": "Choose your favourites",
-    "body": "Home shows what is yours first; the picks are the same for everyone.",
-    "action": "Choose favourites"
+    "body": "Choose your teams and see their matches and news first.",
+    "action": "Choose"
   },
   "players": {
     "title": "Your players",
-    "subtitle": "What his team's next match says: line-up, absences or nothing yet",
-    "note": "The line-up comes out shortly before the match; absences are those of the latest report.",
     "next": "{home} – {away} · {when}",
     "state": {
       "starter": "Starter",
@@ -118,45 +70,20 @@
       "left_out": "Not in the line-up",
       "absent": "Out",
       "doubtful": "Doubtful",
-      "waiting": "No line-up or absences yet",
+      "waiting": "Line-up to be confirmed",
       "no_match": "No match coming up"
     }
   },
-  "related": {
-    "title": "Picks of your matches",
-    "subtitle": "Today's published picks that match your teams, leagues, players or markets",
-    "none_one": "Today's published pick is not of your teams, leagues, players or markets. It is in PrediGol, below.",
-    "none_other": "None of today's {count} published picks is of your teams, leagues, players or markets. They are in PrediGol, below.",
-    "noDay": "There are no published picks today, whatever you follow. The reason is in PrediGol, below.",
-    "coincide_one": "1 of today's picks matches your favourites",
-    "coincide_other": "{count} of today's picks match your favourites",
-    "coincideHint": "Tap one to go down to its card, in PrediGol; it is not repeated here.",
-    "go": "Go to the pick of {match}",
-    "player": "{players} plays"
-  },
   "notices": {
     "title": "Your notices",
-    "subtitle": "The ones you set for matches and the line-ups of your teams",
-    "noDevice": "You receive notices on no device: the line-ups of your teams do not reach you.",
-    "lineupOn": "We notify you of your teams' line-ups on your devices.",
-    "lineupOff": "You have the line-up notices turned off.",
+    "noDevice": "Notices are off on all your devices.",
+    "lineupOn": "We notify you when your teams' line-ups come out.",
+    "lineupOff": "Line-up notices are off.",
     "enable": "Turn on notices",
     "manage": "Change",
     "bell": "{minutes} · {when}",
     "more_one": "And {count} more notice, on your matches.",
     "more_other": "And {count} more notices, on your matches."
-  },
-  "atStake": {
-    "title": "What is at stake",
-    "subtitle": "The next matches with something on the line, in the next 36 hours",
-    "all": "See every match",
-    "time": "Time",
-    "match": "Match",
-    "forecast": "Forecast",
-    "stakes": "What is at stake",
-    "wins": "{team} win",
-    "draw": "draw",
-    "noForecast": "No forecast yet"
   },
   "reason": {
     "final": "It is a final.",
@@ -199,8 +126,9 @@
     "marketHelp": "A pick of the {names} market, which you follow."
   },
   "editFavorites": {
+    "open": "Edit favourites",
     "title": "Your favourites",
-    "description": "Each change is saved at once and Home updates behind it, without reloading the page. They never change a pick, a probability or a price.",
+    "description": "Each change saves by itself. It changes no pick, probability or price.",
     "saving": "Saving…",
     "saved": "Saved. Home already uses them.",
     "failed": "We could not save the last change.",
@@ -211,54 +139,46 @@
   "fold": {
     "more": "Show {count} more"
   },
-  "offline": "No connection: showing what loaded last. It updates by itself when you are back.",
+  "offline": "Offline: this is the last thing that loaded. It updates by itself when the connection is back.",
   "hello": "Hi, {name}",
-  "sideLabel": "Parlays, news and results",
+  "sideLabel": "Parlay, your players, news and results",
   "hero": {
-    "overline": "The day at PrediGol",
+    "overline": "The day in PrediGol",
     "picks_one": "recommended pick",
     "picks_other": "recommended picks",
-    "evaluation_one": "pick in evaluation",
-    "evaluation_other": "picks in evaluation",
-    "none": "No pick today",
-    "noneBody": "No match passed every rule. We would rather publish nothing than publish for the sake of it.",
+    "evaluation_one": "pick under evaluation",
+    "evaluation_other": "picks under evaluation",
     "parlay": "1 parlay of the day",
-    "matchesShort_one": "{count} match",
-    "matchesShort_other": "{count} matches",
-    "live": "{count} live",
+    "none": "No picks today",
+    "noneBody_one": "Today's only match does not meet everything we ask for to recommend it.",
+    "noneBody_other": "Of today's {count} matches, none meets everything we ask for to recommend it.",
+    "reviewing": "We are reviewing today's matches",
+    "reviewingBody": "The picks come out when we finish. Meanwhile, see the forecasts.",
+    "noMatches": "No matches today",
+    "noMatchesBody": "None of the leagues we follow has a match.",
     "seePicks": "See the picks",
-    "how": "How it is decided",
-    "forecasts": "with a forecast",
-    "matchesLabel_one": "match today",
-    "matchesLabel_other": "matches today",
-    "liveLabel": "live",
     "why": "See why",
-    "matchesToday": "Today's matches",
-    "updated": "Updated {time}"
+    "seeMatches": "See the matches"
   },
-  "todayMatches": {
-    "title": "Today's matches",
-    "all": "All ({count})",
-    "live": "Live",
-    "final": "Full time",
-    "withReading": "With analysis"
-  },
-  "idleTeams_one": "No matches we follow yet: {teams}. It stays in your favourites and will show up here when it plays in a league we follow.",
-  "idleTeams_other": "No matches we follow yet: {teams}. They stay in your favourites and will show up here when they play in a league we follow.",
-  "unified": {
-    "title": "Your favourites",
-    "hint": "What you follow: their matches, news and picks, each with its reason"
-  },
-  "chooseTeams": {
-    "title": "Choose your teams",
-    "body": "We show their matches and news first; the picks are the same for everyone.",
-    "action": "Choose teams"
-  },
+  "idleTeams_one": "{teams} have no matches in the leagues we follow. They will appear here when they do.",
+  "idleTeams_other": "{teams} have no matches in the leagues we follow. They will appear here when they do.",
   "dayHighlights": {
     "title": "Worth a look today",
     "label": "Analysis of the day · not a pick",
     "yours": "Yours",
     "forecast": "PrediGol's forecast",
     "how": "We choose by what the teams play for and by your favourites, never by the price. It is something to read, not a recommendation."
+  },
+  "forecastNote": "The forecast says what is likeliest; it is not a recommendation. What we recommend are the picks.",
+  "upcoming": {
+    "title": "Coming up",
+    "all": "See all",
+    "time": "Time",
+    "match": "Match",
+    "forecast": "Forecast",
+    "stakes": "What is at stake",
+    "wins": "{team} win",
+    "draw": "draw",
+    "noForecast": "No forecast yet"
   }
 }

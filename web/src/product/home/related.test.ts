@@ -1,15 +1,12 @@
 /// <reference types="bun" />
 /**
- * The day's picks that are the reader's (closing plan 3.2): the API names each by its rank and its match; the card is the one the
- * day's set already shows. A pick the set no longer has under that rank and match is left out - never made up, never another's.
+ * Which of the day's picks are the reader's, and why (closing plan 3.2; UX-506). The API names each by its rank and its match, and the
+ * card of the day's set says it (records/dailyHome.test.tsx: a rank that the set gave to another match gets no chip).
  */
 import { describe, expect, test } from "bun:test";
 import type { RelatedPick, RelatedPicks } from "@/lib/api/v1/types_me_today";
-import type { DailyItem } from "@/lib/api/v1/types_records";
-import { mineByRank, mineReasons, pickAnchor, relatedCards } from "./related";
+import { mineByRank, mineReasons } from "./related";
 
-const card = (rank: number, fixture: number): DailyItem =>
-  ({ rank, match: { fixture_id: fixture } }) as unknown as DailyItem;
 const pick = (rank: number, fixture: number, over: Partial<RelatedPick> = {}): RelatedPick => ({
   rank,
   fixture_id: fixture,
@@ -22,32 +19,6 @@ const picks = (items: RelatedPick[], published = 3): RelatedPicks => ({
   day: "2026-11-05",
   published,
   items,
-});
-
-describe("relatedCards", () => {
-  const set = [card(1, 100), card(2, 101), card(3, 102)];
-
-  test("each related pick with its card, in the set's order", () => {
-    const got = relatedCards(picks([pick(1, 100), pick(3, 102)]), set);
-    expect(got.map((c) => [c.related.rank, c.item.match.fixture_id])).toEqual([
-      [1, 100],
-      [3, 102],
-    ]);
-    expect(got[0]?.item).toBe(set[0]);
-  });
-
-  test("a card the set no longer has under that rank and match is left out", () => {
-    expect(relatedCards(picks([pick(4, 103)]), set)).toEqual([]);
-    expect(relatedCards(picks([pick(2, 999)]), set)).toEqual([]);
-    expect(
-      relatedCards(picks([pick(1, 100), pick(2, 999)]), set).map((c) => c.related.rank),
-    ).toEqual([1]);
-  });
-
-  test("nothing related, or no set yet: nothing", () => {
-    expect(relatedCards(picks([]), set)).toEqual([]);
-    expect(relatedCards(picks([pick(1, 100)]), [])).toEqual([]);
-  });
 });
 
 describe("why a pick is the reader's", () => {
@@ -73,10 +44,10 @@ describe("why a pick is the reader's", () => {
     ]);
   });
 
-  test("by rank, and an anchor per pick", () => {
+  test("by rank; none while the day's picks or the favourites are not known", () => {
     const map = mineByRank(picks([pick(2, 101), pick(5, 104)]));
     expect([...map.keys()]).toEqual([2, 5]);
     expect(mineByRank(null).size).toBe(0);
-    expect(pickAnchor(3)).toBe("pick-3");
+    expect(mineByRank(undefined).size).toBe(0);
   });
 });

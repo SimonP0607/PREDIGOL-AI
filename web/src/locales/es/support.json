@@ -503,9 +503,9 @@
     "cards": {
       "home": {
         "title": "Inicio",
-        "what": "Tu resumen de hoy: los partidos de tus ligas y equipos (o los de las ligas sugeridas mientras no elijas las tuyas), los picks del día o el motivo de que hoy no haya, los parlays de PrediGol, las mejores cuotas y los resultados de las últimas 48 horas.",
-        "read": "Cada bloque explica de dónde sale. Si uno está vacío, lo dice y no lo rellena: que hoy no haya pick es una respuesta, no un fallo.",
-        "example": "«Hoy no juegan tus ligas» no quiere decir que la app falle: ese bloque está vacío porque no hay partidos, y los demás siguen ahí."
+        "what": "Tu resumen de hoy: los picks del día, o por qué no hay; los partidos de tus equipos y ligas; lo que está en vivo, lo que viene, las noticias y los resultados de las últimas 24 horas.",
+        "read": "Cada partido sale una sola vez. Si un bloque no tiene nada que mostrar, no aparece: nunca lo rellenamos.",
+        "example": "Un día sin picks no es un fallo: ningún partido cumplió todo lo que pedimos. Con «Ver por qué» lees el motivo."
       },
       "matches": {
         "title": "Partidos",

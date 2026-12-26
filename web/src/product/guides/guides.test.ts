@@ -87,7 +87,11 @@ describe("the registry", () => {
 
 describe("who is owed what", () => {
   const general = GUIDES.general;
-  const seen = (status: GuideState["status"], step = 0, version = 1) => ({ status, step, version });
+  const seen = (status: GuideState["status"], step = 0, version = general.version) => ({
+    status,
+    step,
+    version,
+  });
 
   test("never seen: start; completed or skipped: nothing; left half way: resume from the step", () => {
     expect(owed(general, undefined)).toBe("start");
@@ -363,8 +367,9 @@ describe("the guides of the screens", () => {
   test("every anchor a step rests on is drawn by the code (data-guide) on some screen", () => {
     const src = (file: string) => readFileSync(join(import.meta.dir, "..", file), "utf8");
     const code = [
+      "home/HomeHero.tsx",
       "home/TodayBlocks.tsx",
-      "home/ParaTi.tsx",
+      "home/UpcomingBlock.tsx",
       "home/ResultsBlock.tsx",
       "matches/Filters.tsx",
       "matches/MatchesPage.tsx",
@@ -390,7 +395,7 @@ describe("the guides of the screens", () => {
       .join("\n");
     // the blocks of Perfil carry data-guide={`profile-${id}`}, one per block
     expect(src("profile/Block.tsx")).toContain("data-guide={`profile-${id}`}");
-    const dynamic = ["layer-for-you", "layer-predigol", "nav-home", "nav-matches", "nav-picks"];
+    const dynamic = ["nav-home", "nav-matches", "nav-picks"];
     for (const g of GUIDE_LIST.filter(launchable))
       for (const step of g.steps)
         for (const anchor of step.anchors) {

@@ -1,13 +1,13 @@
 /// <reference types="bun" />
 /**
- * Inicio's two layers (closing plan 3.2): «Para ti» only once the reader chose a league, a team, a player or a market, and the
- * leagues the product suggests until then never count as theirs; the prompt to choose waits for /me/today so a reader with
- * favourites is never asked to choose them.
+ * What of Inicio is the reader's own (closing plan 3.2; UX-506): their blocks only once they chose a league, a team, a player or a
+ * market, and the leagues the product suggests until then never count as theirs; the line that asks for their teams waits for
+ * /me/today, so a reader with favourites is never asked to choose them.
  */
 import { describe, expect, test } from "bun:test";
 import type { MeToday } from "@/lib/api/v1/types_me_today";
 import type { Following, Today } from "@/lib/api/v1/types_today";
-import { holdsLayers, LAYERS_HOLD_MS, layersOf, shownLayers } from "./layers";
+import { holdsLayers, LAYERS_HOLD_MS, layersOf } from "./layers";
 
 const me = (over: Partial<MeToday> = {}): MeToday => ({
   personalization: true,
@@ -42,7 +42,7 @@ function board(following: Partial<Following> | null): Today {
 }
 
 describe("layersOf", () => {
-  test("a reader with no favourites: the PrediGol layer alone and the discreet prompt", () => {
+  test("a reader with no favourites: nothing of their own, and the line that asks for their teams", () => {
     expect(layersOf(me(), board({ suggested: true }))).toEqual({
       forYou: false,
       mine: false,
@@ -50,7 +50,7 @@ describe("layersOf", () => {
     });
   });
 
-  test("leagues or teams of their own: «Para ti» holds the board's blocks", () => {
+  test("leagues or teams of their own: «Tus partidos» shows, and nothing is asked", () => {
     expect(layersOf(me({ chosen: true }), board({}))).toEqual({
       forYou: true,
       mine: true,
@@ -58,7 +58,7 @@ describe("layersOf", () => {
     });
   });
 
-  test("a player or a market alone makes «Para ti» - the board's blocks stay the suggested ones, in PrediGol", () => {
+  test("a player or a market alone: their players and notices - the suggested matches are not «tuyos»", () => {
     expect(layersOf(me({ chosen: true, markets: ["OU"] }), board({ suggested: true }))).toEqual({
       forYou: true,
       mine: false,
@@ -80,7 +80,7 @@ describe("layersOf", () => {
     expect(layersOf(me(), board(null)).mine).toBe(false);
   });
 
-  test("personalisation off: the common view - no «Para ti» and no way to choose", () => {
+  test("personalisation off: the common view - nothing of their own and nothing asked", () => {
     expect(layersOf(me({ personalization: false }), board({ suggested: true }))).toEqual({
       forYou: false,
       mine: false,
@@ -88,7 +88,7 @@ describe("layersOf", () => {
     });
   });
 
-  test("an account /me/today says has chosen nothing (the owner's) never gets «Para ti», whatever the board says", () => {
+  test("an account /me/today says has chosen nothing never gets «Tus partidos», whatever the board says", () => {
     expect(layersOf(me({ chosen: false }), board({}))).toEqual({
       forYou: false,
       mine: false,
@@ -141,39 +141,5 @@ describe("holdsLayers", () => {
   test("the owner is never held: no /me/today to wait for, the page paints as it always did", () => {
     expect(holdsLayers({ ...waiting, reader: false })).toBe(false);
     expect(holdsLayers({ ...waiting, reader: false, mePending: false })).toBe(false);
-  });
-});
-
-describe("«Para ti / Todo» (plan maestro UX/UI 2026, PR-14)", () => {
-  const none = { forYou: false, mine: false, prompt: true };
-  const own = { forYou: true, mine: true, prompt: false };
-
-  test("without a layer of their own there is no selector, and PrediGol always shows", () => {
-    for (const view of ["all", "mine"] as const) {
-      expect(shownLayers(view, none)).toEqual({ selector: false, forYou: false, predigol: true });
-    }
-  });
-
-  test("«Todo» is Inicio as it always was: the reader's layer on top of PrediGol's", () => {
-    expect(shownLayers("all", own)).toEqual({ selector: true, forYou: true, predigol: true });
-  });
-
-  test("«Para ti» keeps only what the reader follows", () => {
-    expect(shownLayers("mine", own)).toEqual({ selector: true, forYou: true, predigol: false });
-  });
-
-  test("Inicio único (AP-I01): nunca hay selector y PrediGol siempre se ve; la franja solo con favoritos", () => {
-    for (const view of ["all", "mine"] as const) {
-      expect(shownLayers(view, own, true)).toEqual({
-        selector: false,
-        forYou: true,
-        predigol: true,
-      });
-      expect(shownLayers(view, none, true)).toEqual({
-        selector: false,
-        forYou: false,
-        predigol: true,
-      });
-    }
   });
 });

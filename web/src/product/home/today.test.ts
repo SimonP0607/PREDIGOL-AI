@@ -1,21 +1,22 @@
 /// <reference types="bun" />
 /**
- * Which matches each block of Inicio shows (plan UX, A9 and A13; section 24), from one board cut in the reader's day and
- * zone: block 1 in play first and never what is over, block 3 only the other competitions' matches with a reading, block 5
- * only the reader's next matches with context, block 6 the last 48 hours newest first. The reader's own matches are the
- * ones the API marks as theirs (``followed``); an API from before A13 marks the suggested ones only.
+ * «Tus partidos» (plan UX, A9 and A13; UX-506), from one board cut in the reader's day and zone: today's in the order they matter - in play,
+ * to come, waiting for their result, over -, what comes next once none is left to play, and which ones the other blocks leave out. The
+ * reader's own matches are the ones the API marks as theirs (``followed``); an API from before A13 marks the suggested ones only.
  */
 import { describe, expect, test } from "bun:test";
 import type { NextFixture, Today, TodayMatch } from "@/lib/api/v1/types_today";
 import {
-  CONTEXT_MATCHES,
+  NEXT_AFTER,
   NEXT_FAVOURITES,
-  contextAhead,
+  TODAY_ROWS,
   followedOf,
+  idsOf,
   mineToday,
+  minutesTo,
+  myMatches,
   nextOfFavourites,
   phaseOf,
-  pickContext,
   suggestedView,
 } from "./today";
 
@@ -67,60 +68,44 @@ const live = (at: number, extra: Partial<TodayMatch> = {}) =>
 const over = (at: number, extra: Partial<TodayMatch> = {}) =>
   m({ at, status_group: "finished", status: "FT", goals_home: 2, goals_away: 2, ...extra });
 
-describe("block 1 · today in the reader's leagues", () => {
-  test("in play first, then by kick-off; what is over is left to Resultados", () => {
+const ids = (rows: readonly { fixture_id: number }[]) => rows.map((x) => x.fixture_id);
+
+describe("the reader's matches of today", () => {
+  test("in play first, then the ones to come, then the ones that ended - the last one first", () => {
     const later = m({ at: NOW + 3 * H });
     const soon = m({ at: NOW + 1 * H });
     const playing = live(NOW - 1 * H);
+    const early = over(NOW - 8 * H);
     const done = over(NOW - 4 * H);
     const elsewhere = m({ at: NOW + 2 * H, suggested: false });
     const tomorrow = m({ at: NOW + 20 * H }); // 11:00 on Sunday in Bogotá
-    const r = mineToday([later, soon, playing, done, elsewhere, tomorrow], TZ, NOW);
-    expect(r.rows.map((x) => x.fixture_id)).toEqual([
-      playing.fixture_id,
-      soon.fixture_id,
-      later.fixture_id,
-    ]);
-    expect(r.playedToday).toBe(1);
-    expect(r.next).toEqual([]);
+    const yesterday = over(NOW - 24 * H);
+    const all = [later, soon, early, playing, done, elsewhere, tomorrow, yesterday];
+    expect(ids(mineToday(all, TZ, NOW))).toEqual(ids([playing, soon, later, done, early]));
   });
 
   test("the reader's own day: Madrid's evening is past Bogotá's midnight", () => {
     const night = m({ at: Date.parse("2026-10-25T03:30:00Z") }); // 22:30 Bogotá · 04:30 Madrid (Sunday)
-    expect(mineToday([night], TZ, NOW).rows).toHaveLength(1);
-    expect(mineToday([night], "Europe/Madrid", NOW).rows).toHaveLength(0);
+    expect(mineToday([night], TZ, NOW)).toHaveLength(1);
+    expect(mineToday([night], "Europe/Madrid", NOW)).toHaveLength(0);
   });
 
-  test("a match still in play from yesterday stays, at the top", () => {
+  test("a match still in play from yesterday stays, at the top; a stale one from days ago does not", () => {
     const midnight = Date.parse("2026-10-25T05:15:00Z"); // 00:15 on Sunday in Bogotá
     const sinceYesterday = live(Date.parse("2026-10-25T04:30:00Z")); // kicked off 23:30 on Saturday
+    const stale = live(midnight - 72 * H);
     const soon = m({ at: midnight + 2 * H });
-    const rows = mineToday([soon, sinceYesterday], TZ, midnight).rows;
-    expect(rows.map((x) => x.fixture_id)).toEqual([sinceYesterday.fixture_id, soon.fixture_id]);
+    expect(ids(mineToday([soon, stale, sinceYesterday], TZ, midnight))).toEqual(
+      ids([sinceYesterday, soon]),
+    );
   });
 
   test("a stale «in play» is waiting for its result: after the matches to come, never as live", () => {
     const stale = m({ at: NOW - 5 * H, status_group: "live", status: "2H" });
     const soon = m({ at: NOW + 1 * H });
+    const done = over(NOW - 6 * H);
     expect(phaseOf(stale, NOW)).toBe("awaiting");
-    const rows = mineToday([stale, soon], TZ, NOW).rows;
-    expect(rows.map((x) => x.fixture_id)).toEqual([soon.fixture_id, stale.fixture_id]);
-  });
-
-  test("nothing today: the next suggested matches inside the window", () => {
-    const tomorrow = m({ at: NOW + 20 * H });
-    const after = m({ at: NOW + 30 * H });
-    const r = mineToday([after, tomorrow, m({ at: NOW + 22 * H, suggested: false })], TZ, NOW);
-    expect(r.rows).toEqual([]);
-    expect(r.playedToday).toBe(0);
-    expect(r.next.map((x) => x.fixture_id)).toEqual([tomorrow.fixture_id, after.fixture_id]);
-  });
-
-  test("everything already played today: said, with no «next» list", () => {
-    const r = mineToday([over(NOW - 3 * H), m({ at: NOW + 20 * H })], TZ, NOW);
-    expect(r.rows).toEqual([]);
-    expect(r.playedToday).toBe(1);
-    expect(r.next).toEqual([]);
+    expect(ids(mineToday([stale, done, soon], TZ, NOW))).toEqual(ids([soon, stale, done]));
   });
 
   test("a missing provider code reads the stored group", () => {
@@ -133,52 +118,18 @@ describe("block 1 · today in the reader's leagues", () => {
   });
 });
 
-describe("block 5 · what is at stake", () => {
-  const stake = {
-    code: "stakes_pressure",
-    params: { pressure: "title" },
-    ref: "packet:stakes.home",
-  };
-  test("the next suggested matches with context, in kick-off order, at most four", () => {
-    const rows = [
-      ...Array.from({ length: 6 }, (_, i) => m({ at: NOW + (6 - i) * H, context: [stake] })),
-      m({ at: NOW + H, context: [] }),
-      live(NOW - H, { context: [stake] }),
-      m({ at: NOW + H, suggested: false, context: [stake] }),
-    ];
-    const ahead = contextAhead(rows, NOW);
-    expect(ahead).toHaveLength(CONTEXT_MATCHES);
-    const kickoffs = ahead.map((x) => x.kickoff_at);
-    expect(kickoffs).toEqual([...kickoffs].sort());
-    expect(ahead.every((x) => x.suggested && x.context.length > 0)).toBe(true);
-  });
-});
+describe("minutes to a kick-off", () => {
+  const at = (ms: number) => new Date(NOW + ms).toISOString();
+  const MIN = 60_000;
 
-describe("block 5 · the lines told of a match", () => {
-  const f = (code: string, ref: string) => ({ code, params: {}, ref });
-  const facts = [
-    f("stakes_pressure", "packet:stakes.home"),
-    f("stakes_pressure", "packet:stakes.away"),
-    f("stakes_zone", "packet:stakes.home"),
-    f("stakes_gap_up", "packet:stakes.home"),
-    f("rest_days", "packet:schedule.home"),
-    f("rest_days", "packet:schedule.away"),
-    f("next_match", "packet:schedule.home.next_match"),
-  ];
-
-  test("table or tie, rest and next match - one of each first - never the line block 1 shows", () => {
-    const lines = pickContext(facts, f("stakes_pressure", "packet:stakes.home"));
-    expect(lines.map((l) => `${l.code} ${l.ref}`)).toEqual([
-      "stakes_pressure packet:stakes.away",
-      "rest_days packet:schedule.home",
-      "next_match packet:schedule.home.next_match",
-    ]);
-  });
-
-  test("with only what is at stake, up to three of it", () => {
-    const lines = pickContext(facts.slice(0, 4), null);
-    expect(lines.map((l) => l.code)).toEqual(["stakes_pressure", "stakes_pressure", "stakes_zone"]);
-    expect(pickContext([], null)).toEqual([]);
+  test("inside the hour, rounded up; not before, and not once it should have begun", () => {
+    expect(minutesTo(at(25 * MIN), NOW)).toBe(25);
+    expect(minutesTo(at(24 * MIN + 1), NOW)).toBe(25);
+    expect(minutesTo(at(60 * MIN), NOW)).toBe(60);
+    expect(minutesTo(at(1), NOW)).toBe(1);
+    expect(minutesTo(at(61 * MIN), NOW)).toBeNull();
+    expect(minutesTo(at(0), NOW)).toBeNull();
+    expect(minutesTo(at(-5 * MIN), NOW)).toBeNull();
   });
 });
 
@@ -190,8 +141,7 @@ describe("A13 · the reader's own matches, as the API marks them", () => {
     const theirs = m({ at: NOW + H, suggested: false, followed: team });
     const notTheirs = m({ at: NOW + 2 * H, suggested: true, followed: null });
     const byLeague = m({ at: NOW + 3 * H, suggested: false, followed: league });
-    const rows = mineToday([theirs, notTheirs, byLeague], TZ, NOW).rows;
-    expect(rows.map((x) => x.fixture_id)).toEqual([theirs.fixture_id, byLeague.fixture_id]);
+    expect(ids(mineToday([theirs, notTheirs, byLeague], TZ, NOW))).toEqual(ids([theirs, byLeague]));
   });
 
   test("an API from before A13 (no mark at all): the suggested ones count as the reader's, by their league", () => {
@@ -200,11 +150,11 @@ describe("A13 · the reader's own matches, as the API marks them", () => {
     expect(followedOf(m({ at: NOW, suggested: true, followed: null }))).toBeNull();
   });
 
-  const day = (following: Today["following"]): Today => ({
+  const day = (following: Today["following"], matches: TodayMatch[] = []): Today => ({
     day: "2026-10-24",
     suggested: [],
     suggested_team: null,
-    matches: { data: [], status: "ok", reason: null },
+    matches: { data: matches, status: "ok", reason: null },
     no_pick: {
       data: { day: "2026-10-24", state: "none", stage: null, reason: null, matches: 0 },
       status: "ok",
@@ -249,5 +199,49 @@ describe("A13 · the reader's own matches, as the API marks them", () => {
     expect(shown.map((n) => n.fixture_id).slice(0, 3)).toEqual([1, 3, 10]);
     expect(shown).toHaveLength(NEXT_FAVOURITES);
     expect(nextOfFavourites(day(undefined), NOW)).toEqual([]);
+  });
+
+  describe("«Tus partidos»: today's, or what comes next", () => {
+    const nexts = (n: number, from = 40) =>
+      Array.from({ length: n }, (_, i) => nf(700 + i, NOW + (from + i) * H, `Equipo ${i}`));
+    const own = (matches: TodayMatch[], next: NextFixture[]) =>
+      day({ suggested: false, personalization: true, leagues: [], teams: [], next }, matches);
+
+    test("while one of theirs is left to play today, only today's", () => {
+      const soon = m({ at: NOW + H, followed: team });
+      const done = over(NOW - 4 * H, { followed: team });
+      const mine = myMatches(own([soon, done], nexts(4)), TZ, NOW);
+      expect(ids(mine.today)).toEqual(ids([soon, done]));
+      expect(mine).toMatchObject({ more: 0, next: [] });
+    });
+
+    test("once all of theirs ended: the scores, and a few of what comes next", () => {
+      const done = over(NOW - 4 * H, { followed: team });
+      const mine = myMatches(own([done], nexts(6)), TZ, NOW);
+      expect(ids(mine.today)).toEqual([done.fixture_id]);
+      expect(ids(mine.next)).toEqual([700, 701, 702]);
+      expect(mine.next).toHaveLength(NEXT_AFTER);
+    });
+
+    test("none of theirs plays today: what comes next, whole", () => {
+      const mine = myMatches(own([m({ at: NOW + H, followed: null })], nexts(9)), TZ, NOW);
+      expect(mine.today).toEqual([]);
+      expect(mine.next).toHaveLength(NEXT_FAVOURITES);
+    });
+
+    test("a day with more of theirs than the block lists says how many are left", () => {
+      const many = Array.from({ length: TODAY_ROWS + 3 }, (_, i) =>
+        m({ at: NOW + (i + 1) * 600_000, followed: league }),
+      );
+      const mine = myMatches(own(many, []), TZ, NOW);
+      expect(mine.today).toHaveLength(TODAY_ROWS);
+      expect(mine.more).toBe(3);
+    });
+
+    test("the other blocks leave out the ones shown - and only those", () => {
+      const done = over(NOW - 4 * H, { followed: team });
+      const mine = myMatches(own([done], nexts(2)), TZ, NOW);
+      expect([...idsOf(mine)].sort()).toEqual([done.fixture_id, 700, 701].sort());
+    });
   });
 });

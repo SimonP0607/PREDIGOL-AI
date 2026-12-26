@@ -1,5 +1,9 @@
 {
   "items": {
+    "homeShort": {
+      "title": "Home, shorter",
+      "body": "First, the day's picks; then your matches, what is live and what comes next. Each match appears only once, and if it is about to start we tell you how many minutes are left."
+    },
     "keepOne": {
       "title": "Save a selection of your own",
       "body": "Tap a price and, with a single selection in “My parlay”, press “Save to My picks”. You follow it there until the match ends."

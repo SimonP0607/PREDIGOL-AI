@@ -162,6 +162,10 @@ interface NewsBody {
   status: string;
   data: { items: NewsItemBody[] } | null;
 }
+interface HomeBody {
+  relevant?: { data: unknown[] };
+  live: { data: unknown[] };
+}
 interface TodayNewsBody {
   items: Array<{
     match: { fixture_id: number; kickoff_at: string; status_group: string };
@@ -169,10 +173,10 @@ interface TodayNewsBody {
   }>;
 }
 
-test("Home: today in the suggested leagues, the day's picks or why there are none, the parlays, results, live", async ({
+test("Home: the day's picks or why there are none, the parlay, what is live, the next matches, the news and the results", async ({
   page,
 }) => {
-  // Plan UX, A9 (section 24): with or without picks, Inicio says what there is today - in that order.
+  // Plan UX, A9 (section 24) and UX-506: with or without picks, Inicio says what there is today - in that order, each thing once.
   const w = watch(page);
   const t = L[lang()];
   const { status, body } = await getJson<{ data: BoardBody }>(page.request, "/api/v1/daily");
@@ -183,36 +187,30 @@ test("Home: today in the suggested leagues, the day's picks or why there are non
   await open(page, w, "/home");
   await expect(page.getByTestId("home-date")).toBeVisible();
 
-  // «Hoy en las ligas sugeridas» is not in the general layer any more (plan de Inicio, D2): with no favourites there is no
-  // «Para ti», one discreet line to choose them, and the layer starts at the picks
+  // with no favourites nothing says «tuyo»: one discreet line to choose their teams
   await expect(page.getByTestId("home-today")).toHaveCount(0);
-  await expect(page.getByTestId("layer-for-you")).toHaveCount(0);
-  await expect(page.getByTestId("layer-predigol").getByTestId("choose-prompt")).toBeVisible();
+  await expect(page.getByTestId("choose-prompt")).toBeVisible();
 
-  // 2 · Picks del día: the recorded set, or the honest sentence and its reason
-  const daily = page.getByTestId("daily-set");
-  await expect(daily.getByRole("heading", { name: t.records.daily.title })).toBeVisible();
+  // 1 · El día en PrediGol: how many picks and their cards, or - once, in the hero - why there are none
+  const hero = page.getByTestId("home-hero");
+  await expect(hero).toBeVisible();
   const items = body.data.set?.items ?? [];
   if (items.length > 0) {
-    await expect(daily.getByTestId("daily-item")).toHaveCount(items.length);
+    await expect(hero).toHaveAttribute("data-state", "picks");
+    await expect(hero).toHaveAttribute("data-picks", String(items.length));
+    await expect(page.getByTestId("daily-set").getByTestId("daily-item")).toHaveCount(items.length);
   } else {
     const reason = today.body.data.no_pick.data;
-    const empty = daily.getByTestId("no-pick");
-    await expect(empty).toBeVisible();
-    if (reason.state === "reviewing") {
-      await expect(empty.getByTestId("no-pick-title")).toHaveText(t.records.noPick.reviewing);
-    } else if (reason.reason === "no_matches") {
-      await expect(empty.getByTestId("no-pick-title")).toHaveText(t.records.noPick.noMatches);
-    } else if (reason.state === "none") {
-      await expect(empty.getByTestId("no-pick-title")).toHaveText(t.records.noPick.honest);
-      const known = reason.reason
-        ? (t.records.noPick.reason as Record<string, string>)[reason.reason]
-        : undefined;
-      if (known) await expect(empty.getByTestId("no-pick-reason")).toContainText(known);
-    }
-    // the sentence of an empty day is the owner's (UX-213): it is the one place that says «valor», and only to deny it
-    const said = (await empty.innerText()).replace(t.records.noPick.honest, "");
-    expect(said, "an empty day promises nothing").not.toMatch(VETOED[lang()]);
+    const state =
+      reason.state === "reviewing"
+        ? "reviewing"
+        : reason.reason === "no_matches"
+          ? "noMatches"
+          : "none";
+    await expect(hero).toHaveAttribute("data-state", state);
+    await expect(hero.getByTestId("home-hero-title")).toHaveText(t.home.hero[state]);
+    await expect(page.getByTestId("daily-set")).toHaveCount(0);
+    expect(await hero.innerText(), "an empty day promises nothing").not.toMatch(VETOED[lang()]);
     note(
       test.info(),
       `no pick today (${reason.state}, ${reason.reason ?? "-"}): the honest empty state was checked`,
@@ -220,7 +218,8 @@ test("Home: today in the suggested leagues, the day's picks or why there are non
   }
   const built = (p: ParlayRecordBody | null) => Boolean(p && p.legs.length > 0);
   if (!built(body.data.daily_parlay) && !built(body.data.multiday_parlay)) {
-    await expect(page.getByTestId("home-parlays-none")).toBeVisible();
+    // a day without parlays is not a block: what they are lives in Parlays
+    await expect(page.locator('[data-testid^="home-parlay"]')).toHaveCount(0);
   } else {
     // láminas I01/I06/I07: one compact parlay, the day's (the multi-day one only when it is the only one built)
     const kind = built(body.data.daily_parlay) ? "daily" : "multiday";
@@ -230,15 +229,20 @@ test("Home: today in the suggested leagues, the day's picks or why there are non
     );
   }
 
-  // 6 · Resultados, then what is in play everywhere (Mejores cuotas left Inicio, plan Inicio 2.1)
+  // what is in play, only when something is (Mejores cuotas left Inicio, plan Inicio 2.1), and the results at the end
+  const board = await getJson<{ data: HomeBody }>(page.request, "/api/v1/home");
+  const inPlay = [...(board.body.data.relevant?.data ?? []), ...board.body.data.live.data].length;
+  const liveNow = page.getByTestId("home-live");
+  if (inPlay > 0)
+    await expect(liveNow.getByRole("heading", { name: t.home.live.title })).toBeVisible();
+  else await expect(liveNow).toHaveCount(0);
   const results = page.getByTestId("home-results");
   await expect(results.getByRole("heading", { name: t.home.results.title })).toBeVisible();
   await expect(
     results.getByTestId("results-list").or(results.getByTestId("results-empty")),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: t.home.live.title })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Mejores cuotas" })).toHaveCount(0);
-  // 4 · Noticias (plan de Inicio, 3.3): a summary of three at most - confirmed or probable, and one labelled rumour at most
+  // Noticias (plan de Inicio, 3.3): a summary of three at most - confirmed or probable, and one labelled rumour at most
   const news = await getJson<{ status: string; data: TodayNewsBody | null }>(
     page.request,
     "/api/v1/today/news",
@@ -250,7 +254,7 @@ test("Home: today in the suggested leagues, the day's picks or why there are non
   const block4 = page.getByTestId("home-news");
   if (news.body.status === "ok" && todays.length > 0) {
     await expect(block4.getByRole("heading", { name: t.home.news.title })).toBeVisible();
-    // a card on a phone; at a desk's side column (lámina I06) its status, its match and its headline
+    // each one: its status, its match, its headline and one sentence
     const rows = block4.getByTestId("home-news-list").locator(":scope > li");
     await expect(rows).toHaveCount(todays.length);
     const statuses = rows.getByTestId("news-status");
@@ -263,7 +267,7 @@ test("Home: today in the suggested leagues, the day's picks or why there are non
         "Inicio shows what is confirmed or probable, and one rumour at most - labelled",
       ).toContain(status);
     }
-    await expect(block4.getByTestId("home-news-match").first()).toHaveAttribute(
+    await expect(block4.getByTestId("home-news-row").first()).toHaveAttribute(
       "href",
       /\/matches\/\d+#news$/,
     );
@@ -274,16 +278,26 @@ test("Home: today in the suggested leagues, the day's picks or why there are non
       "no confirmed or probable news of today's suggested matches: the block stays out",
     );
   }
-  // the blocks in the order of section 24
-  const order = await page.$$eval(
-    '[data-testid="daily-set"], [data-testid="home-relevant"], [data-testid="home-news"], [data-testid="home-at-stake"], [data-testid="home-results"]',
-    (els) => els.map((e) => e.getAttribute("data-testid") ?? ""),
+  // the blocks, in the order of the page: at a desk they are two columns (sheet I06), the main one first
+  const ORDER = [
+    "home-hero",
+    "daily-set",
+    "home-live",
+    "home-upcoming",
+    "home-news",
+    "home-results",
+  ];
+  const order = await page.$$eval(ORDER.map((x) => `[data-testid="${x}"]`).join(", "), (els) =>
+    els.map((e) => e.getAttribute("data-testid") ?? ""),
   );
-  const seen = order.filter((x, i) => order.indexOf(x) === i);
-  // at a desk the page is two columns (sheet I06): the main one, then the side one with the news and the results
-  const SECTION_24 = ["daily-set", "home-relevant", "home-at-stake", "home-news", "home-results"];
-  expect(seen).toEqual(SECTION_24.filter((x) => seen.includes(x)));
-  expect(seen).toEqual(expect.arrayContaining(["daily-set", "home-results"]));
+  expect(order).toEqual(ORDER.filter((x) => order.includes(x)));
+  expect(order).toEqual(expect.arrayContaining(["home-hero", "home-results"]));
+  // and no match is said twice: in play, to come and over
+  const said = await page.$$eval(
+    '[data-testid="live-list"] [data-fixture], [data-testid="upcoming-list"] [data-fixture], [data-testid="results-list"] [data-fixture]',
+    (els) => els.map((e) => e.getAttribute("data-fixture")),
+  );
+  expect(new Set(said).size, "every match once").toBe(said.length);
   await assertClean(page, w);
 });
 

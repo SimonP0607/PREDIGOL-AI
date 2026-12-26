@@ -1,24 +1,20 @@
 /**
- * How PrediGol is shown (plan maestro UX/UI 2026, decision 8; sheet U03): the clock, the way a price is written, fewer
- * animations and the view Inicio opens on. Each control saves on its own (PATCH /auth/me/preferences) and changes only
+ * How PrediGol is shown (plan maestro UX/UI 2026, decision 8; sheet U03): the clock, the way a price is written and fewer
+ * animations. Each control saves on its own (PATCH /auth/me/preferences) and changes only
  * what it says: a price is still stored, computed and sent in decimal, an hour is still the same hour.
  */
 import { useState } from "react";
 import { Segmented } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
 import type { PreferencesIn } from "@/lib/api/v1/types_auth";
-import { useAuth, useNoPrices, useUxFixSwitches } from "@/lib/auth/AuthProvider";
+import { useAuth, useNoPrices } from "@/lib/auth/AuthProvider";
 import { DEFAULT_DISPLAY, type Display } from "@/lib/display";
 import { t } from "@/lib/i18n";
 import { formatOdds } from "@/lib/i18n/format";
 import { RadioCards } from "./RadioCards";
 
-type HomeChoice = "auto" | "mine" | "all";
-
 export function DisplaySettings() {
   const auth = useAuth();
-  // One Inicio for everyone (AP-I01): «Inicio por defecto» is withdrawn; the column display.home_default stays in the database.
-  const { homeUnified } = useUxFixSwitches();
   const noPrices = useNoPrices();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -71,23 +67,6 @@ export function DisplaySettings() {
             }))}
           />
           <p className="text-xs text-muted-foreground">{t("profile.display.oddsHelp")}</p>
-        </div>
-      )}
-      {homeUnified ? null : (
-        <div className="space-y-2">
-          <p className="text-sm font-medium">{t("profile.display.home")}</p>
-          <Segmented<HomeChoice>
-            value={shown.home_default ?? "auto"}
-            onChange={(v) => void save({ home_default: v })}
-            label={t("profile.display.home")}
-            testId="display-home"
-            options={[
-              { value: "auto", label: t("profile.display.homeAuto") },
-              { value: "mine", label: t("home.layers.forYou") },
-              { value: "all", label: t("home.view.all") },
-            ]}
-          />
-          <p className="text-xs text-muted-foreground">{t("profile.display.homeHelp")}</p>
         </div>
       )}
       <label className="flex min-h-11 items-center justify-between gap-4">

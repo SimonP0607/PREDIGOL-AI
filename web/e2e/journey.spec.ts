@@ -209,7 +209,38 @@ async function firstPrice(page: Page, fixtureId: number): Promise<Locator> {
   return price;
 }
 
-/** The day's set, or the honest sentence and its reason when it is empty (as Inicio and Picks both say it). */
+/** «El día en PrediGol» on Inicio (UX-506): the day's picks on their cards or, said once in the hero, what the day is like. */
+async function dayOnHome(page: Page): Promise<string> {
+  const daily = await getJson<{ data: { set: { items: unknown[] } | null } }>(
+    page.request,
+    "/api/v1/daily",
+  );
+  const items = daily.body.data.set?.items ?? [];
+  const hero = page.getByTestId("home-hero");
+  await expect(hero).toBeVisible();
+  if (items.length > 0) {
+    await expect(hero).toHaveAttribute("data-picks", String(items.length));
+    await expect(page.getByTestId("daily-set").getByTestId("daily-item")).toHaveCount(items.length);
+    return `${items.length} picks`;
+  }
+  const today = await getJson<Today>(page.request, "/api/v1/today");
+  const reason = today.body.data.no_pick.data;
+  const state =
+    reason.state === "reviewing"
+      ? "reviewing"
+      : reason.reason === "no_matches"
+        ? "noMatches"
+        : "none";
+  await expect(hero).toHaveAttribute("data-state", state);
+  await expect(hero.getByTestId("home-hero-title")).toHaveText(t.home.hero[state]);
+  await expect(page.getByTestId("daily-set")).toHaveCount(0);
+  expect(await hero.innerText(), "a day without picks promises no «valor»").not.toMatch(
+    /\bvalor\b/i,
+  );
+  return `no pick (${reason.state}, ${reason.reason ?? "-"})`;
+}
+
+/** The day's set on Picks, or the honest sentence and its reason when it is empty. */
 async function dayWithoutPicksOrPicks(page: Page, scope: Locator): Promise<string> {
   const daily = await getJson<{ data: { set: { items: unknown[] } | null } }>(
     page.request,
@@ -359,7 +390,7 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
       await expect(page.getByTestId("welcome-about").locator("li")).toHaveCount(3);
       await page.getByTestId("welcome-enter").click();
       await expect(page).toHaveURL(/\/home$/);
-      await expect(page.getByTestId("home-today")).toHaveAttribute("data-view", "mine");
+      await expect(page.getByTestId("home-today").locator("h2")).toHaveText(t.home.today.title);
       const elapsed = Date.now() - opened;
       note(`from the invitation's link to Inicio with its favourites: ${elapsed} ms`);
       expect(elapsed, "gate G8: under 90 seconds").toBeLessThan(ONBOARDING_LIMIT_MS);
@@ -382,7 +413,7 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
       await again.context().close();
     });
 
-    await test.step("5 · Inicio: «Hoy en tus ligas» con partidos reales y, si no hay picks, su motivo", async () => {
+    await test.step("5 · Inicio: «Tus partidos» con partidos reales y, si no hay picks, su motivo", async () => {
       // the welcome tour comes up over Inicio on the first visit (where the guides are on): the reader skips it. The other
       // pages' guides have their own tests, so this account has seen them
       const me = await getJson<{ guides_on?: boolean }>(page.request, "/api/v1/auth/me");
@@ -394,23 +425,23 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
         note("the welcome tour, skipped");
       }
       const block = page.getByTestId("home-today");
-      await expect(block.getByRole("heading", { name: t.home.today.titleMine })).toBeVisible();
-      await expect(block.getByTestId("mine-chips")).toContainText(team.name);
+      await expect(block.getByRole("heading", { name: t.home.today.title })).toBeVisible();
+      await expect(block).toContainText(team.name);
       await expect(block.getByTestId("today-row").first()).toBeVisible();
       await expect(block.getByTestId("today-why").first()).toBeVisible();
-      // two layers (closing plan 3.2): the reader's own matches sit in «Para ti», the day's picks in PrediGol
-      await expect(page.getByTestId("layer-for-you").getByTestId("home-today")).toBeVisible();
-      await expect(page.getByTestId("layer-predigol").getByTestId("daily-set")).toBeVisible();
       await expect(page.getByTestId("choose-prompt")).toHaveCount(0);
-      note(`Inicio: ${await dayWithoutPicksOrPicks(page, page.getByTestId("daily-set"))}`);
+      note(`Inicio: ${await dayOnHome(page)}`);
       await settle(page);
       await fits(page, "Inicio");
       await assertClean(page, w);
     });
 
     await test.step("6 · Partido: sus secciones con su estado y, en Noticias, tarjetas o la frase exacta; un resultado abre su Postpartido", async () => {
-      await page
-        .getByTestId("home-today")
+      const own = page.getByTestId("home-today");
+      // a phone keeps the first ones: the rest are a tap away
+      const more = own.getByTestId("fold-more");
+      if (await more.isVisible()) await more.click();
+      await own
         .locator(`[data-testid="today-row"][data-fixture="${team.fixture}"]`)
         .first()
         .click();
