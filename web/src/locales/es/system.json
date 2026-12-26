@@ -1,92 +1,90 @@
 {
   "metrics": {
-    "worker": "Worker",
-    "apiFootball": "Peticiones de datos hoy",
-    "quotaHint": "{left} restantes bajo nuestro límite · plan {plan}/día",
-    "provider": "Fuente de datos",
+    "worker": "Motor de tareas",
+    "provider": "Datos de fútbol",
     "database": "Base de datos",
-    "schemaHint": "esquema {rev}"
-  },
-  "workerJobs": {
-    "title": "Tareas del worker",
-    "subtitle": "Próxima ejecución programada de cada tarea.",
-    "job": "Tarea",
-    "nextRun": "Próxima ejecución",
-    "ledgerLink": "Registro de tareas e historial de ejecuciones →"
+    "databaseHint": "Lo que ocupa en el servidor."
   },
   "captures": {
-    "title": "Capturas",
-    "subtitle": "Lo que los pipelines escribieron recientemente.",
+    "title": "Datos recogidos",
+    "subtitle": "Lo que entró en las últimas horas.",
     "labels": {
-      "prematch_1h": "Precios prepartido, última hora",
-      "prematch_24h": "Precios prepartido, últimas 24 h",
-      "live_priced_now": "Partidos con precio en vivo ahora",
-      "live_quotes_now": "Precios en vivo en el libro actual (no se guardan)",
-      "match_states_24h": "Estados de partido (feed de partidos), últimas 24 h",
+      "prematch_1h": "Cuotas antes del partido, última hora",
+      "prematch_24h": "Cuotas antes del partido, últimas 24 h",
+      "live_priced_now": "Partidos con cuota en vivo ahora",
+      "live_quotes_now": "Cuotas en vivo ahora",
+      "match_states_24h": "Novedades de partidos en juego, últimas 24 h",
       "upcoming_7d": "Partidos en los próximos 7 días",
-      "finished_total": "Partidos finalizados almacenados",
-      "awaiting_result": "Empezaron hace > 3 h, aún programados",
-      "predictions_24h": "Predicciones escritas, últimas 24 h",
-      "candidates_24h": "Candidatos a pick evaluados, últimas 24 h"
+      "finished_total": "Partidos terminados que tenemos",
+      "awaiting_result": "Empezaron hace más de 3 h y siguen sin resultado",
+      "predictions_24h": "Pronósticos calculados, últimas 24 h",
+      "candidates_24h": "Candidatos a pick mirados, últimas 24 h"
     },
     "notes": {
-      "awaiting_result": "debería bajar a 0 tras la próxima sincronización de resultados",
-      "live_quotes_now": "Las cuotas en vivo son efímeras: el libro guarda solo el precio actual y se vacía al terminar el partido."
+      "awaiting_result": "Debería bajar a 0 con la próxima lectura de resultados.",
+      "live_quotes_now": "De las cuotas en vivo solo se guarda la actual, y se borra al terminar el partido."
     }
   },
   "errors": {
-    "title": "Errores, últimas 72 h",
-    "subtitle": "Ejecuciones que fallaron, quedaron a medias, alcanzaron un tope o se interrumpieron.",
-    "headers": {
-      "when": "Cuándo",
-      "job": "Tarea",
-      "status": "Estado",
-      "error": "Error"
-    }
+    "title": "Fallos y cortes de las últimas 72 h",
+    "times_one": "el {date}",
+    "times_other": "{count} veces, la última el {date}"
   },
   "quality": {
     "title": "Calidad de datos",
-    "subtitle": "Incidencias abiertas por gravedad.",
-    "empty": "Ninguna incidencia abierta.",
-    "link": "Abrir Calidad de datos →",
+    "empty": "No hay nada por revisar.",
     "labels": {
-      "open_critical": "Incidencias críticas abiertas",
-      "open_error": "Incidencias de error abiertas",
-      "open_warning": "Avisos abiertos",
-      "open_info": "Incidencias informativas abiertas"
+      "open_critical_one": "{n} crítico",
+      "open_critical_other": "{n} críticos",
+      "open_error_one": "{n} error",
+      "open_error_other": "{n} errores",
+      "open_warning_one": "{n} aviso",
+      "open_warning_other": "{n} avisos",
+      "open_info_one": "{n} para saber",
+      "open_info_other": "{n} para saber"
     }
   },
   "backups": {
     "title": "Copias de seguridad",
-    "subtitle": "Volcados de la base de datos en esta máquina, los más recientes primero.",
     "headers": {
-      "file": "Archivo",
       "size": "Tamaño",
-      "written": "Guardado"
-    }
+      "written": "Guardada"
+    },
+    "last": "Última copia de seguridad",
+    "none": "Ninguna"
   },
   "versions": {
     "title": "Versiones",
-    "backend": "Backend",
-    "backendCode": "Código del backend",
-    "schema": "Esquema",
-    "frontend": "Frontend",
-    "worker": "Worker",
-    "workerBuild": "Compilación del worker"
+    "backend": "API",
+    "backendCode": "Código de la API",
+    "schema": "Tablas de la base de datos",
+    "frontend": "Web",
+    "workerBuild": "Motor de tareas"
   },
   "backfill": {
-    "title": "Migración del histórico",
-    "subtitle": "Tareas de backfill precargadas, por tipo. Cada tarea es una petición de datos; nunca se vuelve a pedir lo que ya está en el almacén de datos crudos.",
-    "progress": "{done} de {total} tareas completadas",
-    "complete": "completado",
+    "title": "Carga del histórico",
+    "subtitle": "Cada tarea es un pedido de datos. Lo que ya tenemos no se vuelve a pedir.",
+    "progress": "{done} de {total} listas",
+    "complete": "completa",
     "running": "en curso",
     "headers": {
-      "kind": "Tipo",
+      "kind": "Qué se trae",
       "done": "Hechas",
       "pending": "Pendientes",
       "running": "En curso",
       "failed": "Fallidas",
-      "lastCompleted": "Última completada"
+      "lastCompleted": "La última"
+    },
+    "kinds": {
+      "league_coverage": "Qué datos tiene cada liga",
+      "fixtures_season": "Partidos de cada temporada",
+      "fixture_details": "Detalle de cada partido",
+      "standings_season": "Tablas de posiciones",
+      "injuries_season": "Lesiones",
+      "teams_season": "Equipos",
+      "players_season": "Estadísticas de jugadores",
+      "player_profiles": "Datos de los jugadores",
+      "team_squad": "Plantillas"
     }
   },
   "runs": {
@@ -106,7 +104,7 @@
   },
   "jobs": {
     "title": "Tareas",
-    "subtitle": "Por tipo de tarea: las últimas 24 horas según el registro y la próxima ejecución según el heartbeat del worker",
+    "subtitle": "Cómo le fue a cada una en las últimas 24 horas y cuándo vuelve a correr",
     "empty": "Todavía no se ha ejecutado ninguna tarea.",
     "lastError": "Último error: {error}",
     "manual": "manual",
@@ -274,18 +272,18 @@
       },
       "stale_fixtures": {
         "title": "Próximos partidos con un precio anterior a su última ventana de captura",
-        "detail": "Se cerró una ventana desde el precio más reciente y no se volvió a pedir /odds: la captura va atrasada."
+        "detail": "Pasó una hora de lectura desde la última cuota y no se volvió a pedir: la tarea va atrasada."
       },
       "missed_fixtures": {
         "title": "Partidos con precio que pasaron una ventana de captura sin precio",
-        "detail": "La fuente los marca con cuotas, se cerró una ventana y no se pidió /odds: la próxima captura los recupera mientras sigan por jugarse."
+        "detail": "Tienen cuotas, pasó una hora de lectura y no se pidieron: la próxima las recoge si el partido no ha empezado."
       },
       "fixtures_without_lineage": {
-        "title": "Partidos sin trazabilidad de payload",
-        "detail": "Escritos por última vez antes de la revisión 0015; el payload que los escribió no está enlazado. La próxima sincronización o una reproducción desde RAW lo registra."
+        "title": "Partidos sin su respuesta original",
+        "detail": "No está anotado de qué respuesta salieron. La próxima lectura lo anota."
       },
       "results_without_lineage": {
-        "title": "Resultados sin trazabilidad de payload",
+        "title": "Resultados sin su respuesta original",
         "detail": "Escritos antes de la revisión 0015."
       },
       "budget_exhausted": {
@@ -295,48 +293,89 @@
     }
   },
   "health": {
-    "app_running": "en marcha (versión {version})",
-    "database_ok": "accesible, esquema {revision}",
-    "database_error": "error de base de datos ({error})",
-    "database_unreachable": "sin conexión a la base de datos",
-    "needs_database": "sin base de datos no se puede comprobar",
-    "ledger_unreadable": "no se pudo leer el registro de ejecuciones ({error})",
-    "worker_alive": "vivo, último latido hace {minutes} min",
-    "worker_stopped": "worker detenido hace {minutes} min",
-    "worker_silent": "sin latido desde hace {minutes} min: el worker no está corriendo",
-    "worker_overdue_runs": "{n} ejecución(es) abiertas más allá de su plazo (el vigilante las cierra)",
-    "worker_last_tick": "último ciclo: {outcome}",
-    "worker_last_failed": "la última «{job}» falló",
-    "worker_last_partial": "la última «{job}» salió solo en parte",
-    "worker_never_seen": "sin latido y sin ninguna ejecución registrada todavía",
-    "ledger_overdue_runs": "sin latido (¿worker antiguo?); según el registro: {n} ejecución(es) fuera de plazo",
-    "ledger_quiet": "sin latido (¿worker antiguo?); según el registro: última ejecución hace {minutes} min",
-    "ledger_last_failed": "sin latido (¿worker antiguo?); según el registro: la última «{job}» falló",
-    "ledger_last_partial": "sin latido (¿worker antiguo?); según el registro: la última «{job}» salió solo en parte",
-    "ledger_ok": "sin latido (¿worker antiguo?); según el registro: última ejecución hace {minutes} min",
-    "provider_ok": "{spent} de {budget} peticiones hoy (nuestro límite)",
-    "provider_budget_exhausted": "presupuesto diario agotado ({spent} de {budget})",
-    "provider_recent_error": "error al pedir datos en la última hora"
+    "app_running": "Funciona (versión {version}).",
+    "database_ok": "Responde bien.",
+    "database_error": "Da un error: {error}",
+    "database_unreachable": "No responde.",
+    "needs_database": "No se puede comprobar sin la base de datos.",
+    "ledger_unreadable": "No se pudo leer el registro de tareas: {error}",
+    "worker_alive": "Trabajando. Última señal hace {minutes} min.",
+    "worker_stopped": "Se detuvo hace {minutes} min.",
+    "worker_silent": "Sin señal desde hace {minutes} min: no está corriendo.",
+    "worker_overdue_runs": "Tareas que pasaron de su tiempo: {n}. El vigilante las cierra.",
+    "worker_last_tick": "Último ciclo: {outcome}.",
+    "worker_last_failed": "Falló la última de «{job}».",
+    "worker_last_partial": "La última de «{job}» quedó a medias.",
+    "worker_never_seen": "Todavía no ha dado señal.",
+    "ledger_overdue_runs": "Sin señal. Tareas que pasaron de su tiempo: {n}.",
+    "ledger_quiet": "Sin señal. Última tarea hace {minutes} min.",
+    "ledger_last_failed": "Sin señal. Falló la última de «{job}».",
+    "ledger_last_partial": "Sin señal. La última de «{job}» quedó a medias.",
+    "ledger_ok": "Sin señal. Última tarea hace {minutes} min.",
+    "provider_ok": "{spent} de {budget} peticiones hoy.",
+    "provider_budget_exhausted": "Se acabaron las peticiones de hoy ({spent} de {budget}).",
+    "provider_recent_error": "Falló un pedido de datos en la última hora."
   },
   "synthetic": {
-    "title": "Recorrido sintético",
-    "subtitle": "Cada 15 minutos una cuenta dedicada recorre lo que hace un lector: entrar, Inicio, un partido de hoy, los picks y sus picks",
-    "off": "Apagado: falta la cuenta dedicada y su configuración en el servidor (acción del dueño).",
-    "last": "Última vuelta",
-    "lastSuccess": "Última vuelta completa",
-    "runs24h": "Vueltas en 24 h",
+    "title": "Visita de prueba",
+    "subtitle": "Cada 15 minutos una cuenta nuestra hace lo que hace un lector: entra y abre Inicio, un partido, los picks y sus picks.",
+    "off": "Apagada: falta crear esa cuenta y configurarla.",
+    "last": "Última visita",
+    "lastSuccess": "Última que salió bien",
+    "runs24h": "Visitas en 24 h",
     "failed24h": "Fallidas en 24 h",
-    "lastError": "Último paso fallido: {error}"
+    "lastError": "Dónde falló: {error}"
   },
   "observability": {
-    "title": "Pruebas de observabilidad",
-    "subtitle": "Un error provocado a propósito en la API y otro en el navegador: búscalos en el registro de errores por su referencia",
-    "apiTest": "Error de prueba en la API",
-    "webTest": "Error de prueba en la web",
+    "title": "Probar el registro de errores",
+    "subtitle": "Provoca un error a propósito para comprobar que llega al registro.",
+    "apiTest": "Provocar uno en la API",
+    "webTest": "Provocar uno en la web",
     "apiSent": "Provocado: referencia {id}. Búscala en el registro de errores.",
     "webSent": "Enviado desde el navegador.",
     "webOff": "La web no informa errores: su registro de errores no está configurado en el servidor.",
     "unexpected": "La API no devolvió el error esperado.",
     "failed": "No se pudo provocar: {error}"
+  },
+  "outcomes": {
+    "failed": "falló",
+    "plan_rejected": "el plan de datos lo rechazó"
+  },
+  "tasks": {
+    "title": "Tareas",
+    "state": {
+      "failed": "Falló la última vez",
+      "cut": "Se cortó la última vez",
+      "overdue": "Atrasada: tocaba {when}"
+    },
+    "last": "última vez {when}",
+    "next": "próxima {when}",
+    "dueNow": "ya le toca",
+    "never": "No ha salido bien ninguna vez",
+    "lastGood": "Salió bien {when}",
+    "technical": "Detalle técnico",
+    "search": "Buscar una tarea",
+    "noMatch": "Ninguna tarea se llama así.",
+    "more": "Peticiones, duración y todas las veces que corrió",
+    "areas": {
+      "matches": "Partidos",
+      "odds": "Cuotas",
+      "stats": "Estadísticas y datos",
+      "picks": "Pronósticos y picks",
+      "writing": "Crónicas, noticias e IA",
+      "care": "Avisos y vigilancia",
+      "other": "Otras"
+    },
+    "allGood_one": "La única tarea va al día.",
+    "allGood_other": "Las {count} tareas van al día.",
+    "attention_one": "{count} tarea necesita atención",
+    "attention_other": "{count} tareas necesitan atención",
+    "all_one": "Ver la tarea",
+    "all_other": "Ver las {count} tareas",
+    "failedToday_one": "falló {count} vez en 24 h",
+    "failedToday_other": "falló {count} veces en 24 h"
+  },
+  "tests": {
+    "title": "Pruebas"
   }
 }

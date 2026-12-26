@@ -1,92 +1,90 @@
 {
   "metrics": {
-    "worker": "Worker",
-    "apiFootball": "Data requests today",
-    "quotaHint": "{left} left under our guard · plan {plan}/day",
-    "provider": "Data source",
+    "worker": "Task runner",
+    "provider": "Football data",
     "database": "Database",
-    "schemaHint": "schema {rev}"
-  },
-  "workerJobs": {
-    "title": "Worker jobs",
-    "subtitle": "Next scheduled run of each job.",
-    "job": "Job",
-    "nextRun": "Next run",
-    "ledgerLink": "Job ledger and run history →"
+    "databaseHint": "What it takes on the server."
   },
   "captures": {
-    "title": "Captures",
-    "subtitle": "What the pipelines wrote recently.",
+    "title": "Data collected",
+    "subtitle": "What came in over the last hours.",
     "labels": {
-      "prematch_1h": "Pre-match prices, last hour",
-      "prematch_24h": "Pre-match prices, last 24 h",
-      "live_priced_now": "Matches priced in play now",
-      "live_quotes_now": "In-play prices held now (current book, not kept)",
-      "match_states_24h": "Match states (fixture feed), last 24 h",
-      "upcoming_7d": "Fixtures in the next 7 days",
-      "finished_total": "Finished fixtures stored",
-      "awaiting_result": "Kicked off > 3 h ago, still scheduled",
-      "predictions_24h": "Predictions written, last 24 h",
-      "candidates_24h": "Pick candidates evaluated, last 24 h"
+      "prematch_1h": "Odds before the match, last hour",
+      "prematch_24h": "Odds before the match, last 24 h",
+      "live_priced_now": "Matches with live odds now",
+      "live_quotes_now": "Live odds now",
+      "match_states_24h": "Updates of matches in play, last 24 h",
+      "upcoming_7d": "Matches in the next 7 days",
+      "finished_total": "Finished matches we have",
+      "awaiting_result": "Started over 3 h ago and still without a result",
+      "predictions_24h": "Forecasts worked out, last 24 h",
+      "candidates_24h": "Pick candidates looked at, last 24 h"
     },
     "notes": {
-      "awaiting_result": "should fall to 0 after the next results sync",
-      "live_quotes_now": "In-play odds are ephemeral: the book holds the current price only and is emptied when the match ends."
+      "awaiting_result": "It should go down to 0 with the next reading of results.",
+      "live_quotes_now": "Only the current live odds are kept, and they are deleted when the match ends."
     }
   },
   "errors": {
-    "title": "Errors, last 72 h",
-    "subtitle": "Runs that failed, half-succeeded, hit a cap or were cut off.",
-    "headers": {
-      "when": "When",
-      "job": "Job",
-      "status": "Status",
-      "error": "Error"
-    }
+    "title": "Failures and cuts of the last 72 h",
+    "times_one": "on {date}",
+    "times_other": "{count} times, the last on {date}"
   },
   "quality": {
     "title": "Data quality",
-    "subtitle": "Open issues by severity.",
-    "empty": "No open issue.",
-    "link": "Open Data Quality →",
+    "empty": "There is nothing to review.",
     "labels": {
-      "open_critical": "Open critical issues",
-      "open_error": "Open error issues",
-      "open_warning": "Open warning issues",
-      "open_info": "Open info issues"
+      "open_critical_one": "{n} critical",
+      "open_critical_other": "{n} critical",
+      "open_error_one": "{n} error",
+      "open_error_other": "{n} errors",
+      "open_warning_one": "{n} warning",
+      "open_warning_other": "{n} warnings",
+      "open_info_one": "{n} for information",
+      "open_info_other": "{n} for information"
     }
   },
   "backups": {
     "title": "Backups",
-    "subtitle": "Database dumps found on this machine, newest first.",
     "headers": {
-      "file": "File",
       "size": "Size",
-      "written": "Written"
-    }
+      "written": "Saved"
+    },
+    "last": "Last backup",
+    "none": "None"
   },
   "versions": {
     "title": "Versions",
-    "backend": "Backend",
-    "backendCode": "Backend code",
-    "schema": "Schema",
-    "frontend": "Frontend",
-    "worker": "Worker",
-    "workerBuild": "Worker build"
+    "backend": "API",
+    "backendCode": "API code",
+    "schema": "Database tables",
+    "frontend": "Web",
+    "workerBuild": "Task runner"
   },
   "backfill": {
-    "title": "History migration",
-    "subtitle": "Seeded backfill tasks by kind. Each task is one data request; nothing is re-requested that the raw store already holds.",
-    "progress": "{done} of {total} tasks done",
+    "title": "History load",
+    "subtitle": "Each task is one request for data. What we already have is not asked for again.",
+    "progress": "{done} of {total} done",
     "complete": "complete",
     "running": "running",
     "headers": {
-      "kind": "Kind",
+      "kind": "What is brought in",
       "done": "Done",
       "pending": "Pending",
       "running": "Running",
       "failed": "Failed",
-      "lastCompleted": "Last completed"
+      "lastCompleted": "The last one"
+    },
+    "kinds": {
+      "league_coverage": "What data each league has",
+      "fixtures_season": "Matches of each season",
+      "fixture_details": "Detail of each match",
+      "standings_season": "Tables",
+      "injuries_season": "Injuries",
+      "teams_season": "Teams",
+      "players_season": "Statistics of players",
+      "player_profiles": "Data of the players",
+      "team_squad": "Squads"
     }
   },
   "runs": {
@@ -106,7 +104,7 @@
   },
   "jobs": {
     "title": "Jobs",
-    "subtitle": "Per job type: the last 24 hours from the ledger, and the next run from the worker's heartbeat",
+    "subtitle": "How each one did in the last 24 hours and when it runs again",
     "empty": "No job has run yet.",
     "lastError": "Last error: {error}",
     "manual": "manual",
@@ -165,7 +163,7 @@
       },
       "staleFixtures": {
         "label": "Prices behind schedule",
-        "hint": "A capture window closed after the newest price and /odds was not asked again · {missed} priced fixtures with no price at all"
+        "hint": "A capture window closed after the newest price and it was not asked for again · {missed} priced matches with no price at all"
       },
       "awaitingResult": {
         "label": "Awaiting a result",
@@ -274,18 +272,18 @@
       },
       "stale_fixtures": {
         "title": "Upcoming fixtures with a price older than their last capture window",
-        "detail": "A capture window has closed since the newest price and /odds was not asked again: the capture is behind."
+        "detail": "A reading hour has passed since the last price and it was not asked for again: the task is behind."
       },
       "missed_fixtures": {
         "title": "Priced fixtures that passed a capture window without a price",
-        "detail": "The source lists them as priced, a window has closed and /odds was not asked: the next capture run catches them up while they are still to be played."
+        "detail": "They have odds, a reading hour has passed and they were not asked for: the next one picks them up if the match has not started."
       },
       "fixtures_without_lineage": {
-        "title": "Fixtures without payload lineage",
-        "detail": "Last written before revision 0015; the payload that wrote them is not linked. The next sync or a raw replay records it."
+        "title": "Matches without their original answer",
+        "detail": "It is not noted which answer they came from. The next reading notes it."
       },
       "results_without_lineage": {
-        "title": "Results without payload lineage",
+        "title": "Results without their original answer",
         "detail": "Written before revision 0015."
       },
       "budget_exhausted": {
@@ -295,48 +293,89 @@
     }
   },
   "health": {
-    "app_running": "running (version {version})",
-    "database_ok": "reachable, schema {revision}",
-    "database_error": "database error ({error})",
-    "database_unreachable": "no database connection",
-    "needs_database": "cannot be checked without the database",
-    "ledger_unreadable": "run ledger unreadable ({error})",
-    "worker_alive": "alive, last beat {minutes} min ago",
-    "worker_stopped": "worker stopped {minutes} min ago",
-    "worker_silent": "no heartbeat for {minutes} min: the worker is not running",
-    "worker_overdue_runs": "{n} run(s) open past their deadline (the watchdog closes them)",
-    "worker_last_tick": "last tick: {outcome}",
-    "worker_last_failed": "last “{job}” failed",
-    "worker_last_partial": "last “{job}” only partly succeeded",
-    "worker_never_seen": "no heartbeat and no run recorded yet",
-    "ledger_overdue_runs": "no heartbeat (older worker?); from the ledger: {n} run(s) past their deadline",
-    "ledger_quiet": "no heartbeat (older worker?); from the ledger: last run {minutes} min ago",
-    "ledger_last_failed": "no heartbeat (older worker?); from the ledger: last “{job}” failed",
-    "ledger_last_partial": "no heartbeat (older worker?); from the ledger: last “{job}” only partly succeeded",
-    "ledger_ok": "no heartbeat (older worker?); from the ledger: last run {minutes} min ago",
-    "provider_ok": "{spent} of {budget} requests today (our limit)",
-    "provider_budget_exhausted": "daily budget exhausted ({spent} of {budget})",
-    "provider_recent_error": "data request error in the last hour"
+    "app_running": "Works (version {version}).",
+    "database_ok": "Answers well.",
+    "database_error": "Gives an error: {error}",
+    "database_unreachable": "Does not answer.",
+    "needs_database": "Cannot be checked without the database.",
+    "ledger_unreadable": "The record of tasks could not be read: {error}",
+    "worker_alive": "Working. Last sign {minutes} min ago.",
+    "worker_stopped": "Stopped {minutes} min ago.",
+    "worker_silent": "No sign for {minutes} min: it is not running.",
+    "worker_overdue_runs": "Tasks past their time: {n}. The watchman closes them.",
+    "worker_last_tick": "Last cycle: {outcome}.",
+    "worker_last_failed": "The last “{job}” failed.",
+    "worker_last_partial": "The last “{job}” was done in part.",
+    "worker_never_seen": "It has not given a sign yet.",
+    "ledger_overdue_runs": "No sign. Tasks past their time: {n}.",
+    "ledger_quiet": "No sign. Last task {minutes} min ago.",
+    "ledger_last_failed": "No sign. The last “{job}” failed.",
+    "ledger_last_partial": "No sign. The last “{job}” was done in part.",
+    "ledger_ok": "No sign. Last task {minutes} min ago.",
+    "provider_ok": "{spent} of {budget} requests today.",
+    "provider_budget_exhausted": "Today's requests ran out ({spent} of {budget}).",
+    "provider_recent_error": "A request for data failed in the last hour."
   },
   "synthetic": {
-    "title": "Synthetic journey",
-    "subtitle": "Every 15 minutes a dedicated account walks what a reader does: sign in, Home, a match of today, the picks and its own picks",
-    "off": "Off: the dedicated account and its configuration on the server are missing (owner's action).",
-    "last": "Last run",
-    "lastSuccess": "Last complete run",
-    "runs24h": "Runs in 24 h",
+    "title": "Test visit",
+    "subtitle": "Every 15 minutes an account of ours does what a reader does: it signs in and opens Home, a match, the picks and its picks.",
+    "off": "Off: that account still has to be created and set up.",
+    "last": "Last visit",
+    "lastSuccess": "Last one that went well",
+    "runs24h": "Visits in 24 h",
     "failed24h": "Failed in 24 h",
-    "lastError": "Last failed step: {error}"
+    "lastError": "Where it failed: {error}"
   },
   "observability": {
-    "title": "Observability tests",
-    "subtitle": "An error raised on purpose in the API and one in the browser: find them in the error log by their reference",
-    "apiTest": "Test error in the API",
-    "webTest": "Test error in the web",
+    "title": "Test the record of errors",
+    "subtitle": "Causes an error on purpose, to check that it reaches the record.",
+    "apiTest": "Cause one in the API",
+    "webTest": "Cause one on the web",
     "apiSent": "Raised: reference {id}. Look for it in the error log.",
     "webSent": "Sent from the browser.",
     "webOff": "The web reports no errors: its error log is not set up on the server.",
     "unexpected": "The API did not answer with the expected error.",
     "failed": "Could not raise it: {error}"
+  },
+  "outcomes": {
+    "failed": "it failed",
+    "plan_rejected": "the data plan refused it"
+  },
+  "tasks": {
+    "title": "Tasks",
+    "state": {
+      "failed": "Failed the last time",
+      "cut": "Was cut the last time",
+      "overdue": "Late: it was due {when}"
+    },
+    "last": "last time {when}",
+    "next": "next {when}",
+    "dueNow": "due now",
+    "never": "Has never gone well",
+    "lastGood": "Went well {when}",
+    "technical": "Technical detail",
+    "search": "Search for a task",
+    "noMatch": "No task has that name.",
+    "more": "Requests, time taken and every time it ran",
+    "areas": {
+      "matches": "Matches",
+      "odds": "Odds",
+      "stats": "Statistics and data",
+      "picks": "Forecasts and picks",
+      "writing": "Chronicles, news and AI",
+      "care": "Notices and watch",
+      "other": "Others"
+    },
+    "allGood_one": "The only task is up to date.",
+    "allGood_other": "All {count} tasks are up to date.",
+    "attention_one": "{count} task needs attention",
+    "attention_other": "{count} tasks need attention",
+    "all_one": "See the task",
+    "all_other": "See the {count} tasks",
+    "failedToday_one": "failed {count} time in 24 h",
+    "failedToday_other": "failed {count} times in 24 h"
+  },
+  "tests": {
+    "title": "Tests"
   }
 }

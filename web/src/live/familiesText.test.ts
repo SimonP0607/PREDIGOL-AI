@@ -411,7 +411,7 @@ describe("the names of the cycle", () => {
     expect(modeName(null)).toBe("Sin pasadas");
     expect(modeName("future")).toBe("future");
     expect(modeHelp("shadow")).toBeNull();
-    expect(modeHelp("off")).toContain("FBI_FAMILY_DECISIONS");
+    expect(modeHelp("off")).toContain("está apagado");
     expect(modeHelp(null)).toContain("7 días");
     expect(modeTone("shadow")).toBe("info");
     expect(modeTone("off")).toBe("neutral");

@@ -687,13 +687,11 @@ describe("the matrix of markets", () => {
     expect(empty).toContain('data-testid="intel-market-matrix-empty"');
     expect(empty).not.toContain("<table");
     expect(empty).not.toContain("intel-market-matrix-stats");
-    expect(text(empty)).toContain(
-      "Aún no hay una matriz guardada: se genera cada semana (o con python -m scripts.markets matrix --store).",
-    );
+    expect(text(empty)).toContain("Todavía no hay una matriz: se hace cada semana.");
     setLocale("en");
     const en = render(matrix(NOTHING_STORED));
-    expect(en).toContain("No matrix has been stored yet: one is built every week");
-    expect(en).not.toContain("Aún no hay");
+    expect(en).toContain("There is no matrix yet: one is made every week");
+    expect(en).not.toContain("Todavía no hay");
   });
 
   test("a matrix that is stored shows no empty state", () => {

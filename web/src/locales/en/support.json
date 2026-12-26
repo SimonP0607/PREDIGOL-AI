@@ -311,25 +311,20 @@
   },
   "admin": {
     "title": "Support",
-    "subtitle": "The readers' messages and their privacy requests in one inbox: what waits for an answer first, by priority.",
-    "counts": {
-      "waiting": "Waiting for an answer",
-      "late": "Past their target",
-      "urgent": "Urgent",
-      "open": "Open"
-    },
+    "subtitle": "Readers' messages. First, the ones waiting for an answer.",
     "filters": {
       "status": "Status",
       "category": "Category",
       "priority": "Priority",
-      "all": "All",
       "statusValue": {
         "open": "Open",
         "waiting": "Waiting for an answer",
         "answered": "Answered",
         "closed": "Closed",
         "all": "All"
-      }
+      },
+      "anyCategory": "Of any kind",
+      "anyPriority": "With any priority"
     },
     "empty": "No messages with this filter.",
     "category": {
@@ -358,33 +353,33 @@
     "extended": "extended",
     "firstAnswer": "First answer: {date}",
     "opened": "Opened on {date}",
-    "deleted": "Account deleted",
-    "effort": "Ease according to the reader: {value} of 5",
+    "deleted": "Deleted account",
+    "effort": "How easy they found it: {value} out of 5",
     "context": {
-      "title": "Context",
-      "route": "Screen",
+      "title": "Where they wrote from",
+      "route": "Page",
       "request": "Error reference",
       "version": "Version",
       "device": "Device",
       "pwa": "Installed app",
       "match": "Match",
       "yes": "Yes",
-      "no": "No, a tab",
+      "no": "No, in the browser",
       "devices": {
         "phone": "Phone",
         "tablet": "Tablet",
         "desktop": "Computer"
       },
-      "none": "No context"
+      "none": "No more data"
     },
     "answer": {
       "label": "Your answer",
       "placeholder": "Write the answer to the reader…",
       "channel": "How",
       "channels": {
-        "web": "Answer here (they are told by e-mail)",
-        "whatsapp": "Note what was said on WhatsApp (no e-mail)",
-        "email": "Note an e-mail received or sent (no e-mail)"
+        "web": "Here, and we tell them by e-mail",
+        "whatsapp": "Note a WhatsApp talk",
+        "email": "Note an e-mail already sent"
       },
       "status": "Leave it",
       "statuses": {
@@ -394,10 +389,19 @@
       },
       "send": "Save answer"
     },
-    "privacyNote": "A privacy request: it is answered with its legal rules (deadline and one extension).",
+    "privacyNote": "The law gives 10 working days for a query (5 more if you extend it) and 15 for a claim or a deletion (8 more). It is extended only once, and the answer says why and until when.",
     "notice": "Answer saved.",
     "atRisk": "Reader at risk",
-    "atRiskHint": "Their lifecycle state is «at risk»: their request goes first within its priority."
+    "atRiskHint": "They may leave: their message goes first among those of its priority.",
+    "counts": {
+      "waiting_one": "{count} waiting for an answer",
+      "waiting_other": "{count} waiting for an answer",
+      "late_one": "{count} overdue",
+      "late_other": "{count} overdue",
+      "urgent_one": "{count} urgent",
+      "urgent_other": "{count} urgent",
+      "none": "Nobody is waiting for an answer."
+    }
   },
   "feedback": {
     "survey": {

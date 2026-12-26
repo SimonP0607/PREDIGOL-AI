@@ -1,15 +1,18 @@
-"""The words of a notice on a device, in the reader's language (plan UX, B7; section 34): a title and one line, built from
-what the reader saved or follows and the match's public facts - never a stake, a price, an amount or a promise. The title
-says what happened; the line where to look. ES and EN with the same keys (a test holds the parity)."""
+"""The words of a notice on a device, in the reader's language (plan UX, B7; section 34; UX-517): a title and one line, built from what the
+reader saved or follows and the match's public facts - never a stake, a price, an amount or a promise. The title says what happened, whole:
+it is what a locked screen shows; the line adds what the title left out. ES and EN with the same keys (a test holds the parity)."""
 
 from __future__ import annotations
 
+import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Final, Literal
 from zoneinfo import ZoneInfo
 
-Locale = Literal["es", "en"]
+from fbi.core.country_names import team_names
+from fbi.messaging.clock import Locale, TimeFormat, hour
 
 
 @dataclass(frozen=True)
@@ -27,73 +30,170 @@ RESULT_WORD: Final[dict[str, dict[Locale, str]]] = {
     "HALF_WIN": {"es": "Medio ganado", "en": "Half won"},
     "LOSS": {"es": "Perdido", "en": "Lost"},
     "HALF_LOSS": {"es": "Medio perdido", "en": "Half lost"},
-    "PUSH": {"es": "Devuelto", "en": "Pushed"},
+    "PUSH": {"es": "Devuelto", "en": "Refunded"},
     "VOID": {"es": "Anulado", "en": "Void"},
 }
+"""As Mis picks says it (``records.status`` of the web; a test compares them)."""
+RESULT_MORE: Final[dict[str, dict[Locale, str]]] = {
+    "HALF_WIN": {"es": "La otra mitad se devuelve.", "en": "The other half is refunded."},
+    "HALF_LOSS": {"es": "La otra mitad se devuelve.", "en": "The other half is refunded."},
+    "PUSH": {"es": "No suma ni resta.", "en": "It neither adds nor takes away."},
+    "VOID": {"es": "No suma ni resta.", "en": "It neither adds nor takes away."},
+}
+"""What the result means when its word alone does not say it."""
 PARLAY_WORD: Final[dict[str, dict[Locale, str]]] = {
     "WON": {"es": "Ganado", "en": "Won"},
     "LOST": {"es": "Perdido", "en": "Lost"},
     "VOID": {"es": "Anulado", "en": "Void"},
-    "PARTIAL_VOID": {"es": "Con patas anuladas", "en": "With void legs"},
+    "PARTIAL_VOID": {"es": "Ganado", "en": "Won"},
 }
+Outcome = Literal["WIN", "HALF_WIN", "LOSS", "HALF_LOSS", "PUSH", "VOID"]
+_OUTCOMES: Final[dict[str, Outcome]] = {
+    "Ganado": "WIN", "Won": "WIN", "Medio ganado": "HALF_WIN", "Half won": "HALF_WIN", "Perdido": "LOSS", "Lost": "LOSS",
+    "Medio perdido": "HALF_LOSS", "Half lost": "HALF_LOSS", "Devuelto": "PUSH", "Refunded": "PUSH", "Anulado": "VOID", "Void": "VOID",
+    # the words of the notices written before UX-498 and UX-517: a notice stays thirty days in «Avisos»
+    "Pushed": "PUSH", "Con patas anuladas": "WIN", "With void legs": "WIN", "Ganado con parciales o anuladas": "WIN",
+    "Won with partial or void legs": "WIN",
+}
+
+
+def outcome_of(title: str) -> Outcome | None:
+    """How what a «result» notice tells ended, read back from the word its title starts with, in either language: the notice keeps no code."""
+    return _OUTCOMES.get(re.split(r" · |: ", title, maxsplit=1)[0])
+
+
+HITS: Final = ("WIN", "HALF_WIN")
+BACK: Final = ("VOID", "PUSH")
+MISSES: Final = ("LOSS",)
+
+
+@dataclass(frozen=True)
+class Score:
+    """The score a pick is decided with, the one of the 90 minutes; ``extra``: the match went on after them."""
+
+    home: int
+    away: int
+    extra: bool = False
+
+
+def team(name: str, *, national: bool, locale: Locale) -> str:
+    """A national side by its country's name in Spanish, as the page writes it («Corea del Sur», UX-498); a club by its own."""
+    if not national or locale != "es":
+        return name
+    return next((n.text for n in team_names(name) if n.language == "es"), name)
 
 
 def match_name(home: str, away: str) -> str:
     return f"{home}\u2013{away}"  # an en dash, as the page writes a match
 
 
-def clock(at: datetime, zone: str | None) -> str:
-    return at.astimezone(ZoneInfo(zone or "America/Bogota")).strftime("%H:%M")
+def at_words(at: datetime, zone: str | None, time_format: TimeFormat, locale: Locale) -> str:
+    """«a las 18:30», with the reader's clock (UX-498): «a las 6:30 pm», «a la 1:00 pm»."""
+    local = at.astimezone(ZoneInfo(zone or "America/Bogota"))
+    said = hour(local, time_format)
+    if locale == "en":
+        return f"at {said}"
+    one = local.hour == 1 or (local.hour == 13 and time_format == "12h")
+    return f"a {'la' if one else 'las'} {said}"
 
 
-def pick_result(status: str, home: str, away: str, locale: Locale) -> Words:
+def _minutes(minutes: int, locale: Locale) -> str:
+    if minutes == 60:
+        return "1 hora" if locale == "es" else "1 hour"
+    return f"{minutes} minutos" if locale == "es" else f"{minutes} minutes"
+
+
+def pick_result(status: str, selection: str, home: str, away: str, score: Score | None, locale: Locale) -> Words:
+    """«Ganado · Más de 2,5 goles» over «Nacional 3-1 Junior.»: which of the reader's selections it was, and how the match ended."""
     word = RESULT_WORD.get(status, {"es": "Terminado", "en": "Settled"})[locale]
-    if locale == "es":
-        return Words(f"{word}: tu pick de {match_name(home, away)}", "Mira cómo terminó y por qué en el Postpartido.")
-    return Words(f"{word}: your pick of {match_name(home, away)}", "See how it ended and why in After the match.")
+    said = match_name(home, away)
+    if score is not None:
+        said = f"{home} {score.home}\u2013{score.away} {away}"
+        if score.extra:
+            said += " a los 90 minutos" if locale == "es" else " after 90 minutes"
+    more = RESULT_MORE.get(status)
+    return Words(f"{word} · {selection}", f"{said}." if more is None else f"{said}. {more[locale]}")
 
 
-def parlay_result(status: str, name: str | None, locale: Locale) -> Words:
+def _legs(status: str, legs: Sequence[str], locale: Locale) -> str:
+    """What the selections of a parlay did, in a sentence, as Mis picks says it («Acertó 2 de 3», «Falló 1 de 3» while others were still to
+    play), and why a parlay won without all of them (``fbi.picks.product_settlement``: some came back, or a quarter line paid a half)."""
+    es = locale == "es"
+    total = len(legs)
+    hit, back, missed = (sum(s in group for s in legs) for group in (HITS, BACK, MISSES))
+    if status == "VOID" or total == 0:
+        return RESULT_MORE["VOID"][locale]
+    if status == "LOST" and missed and hit + back + missed < total:
+        return f"Falló {missed} de {total} selecciones." if es else f"{missed} of {total} selections lost."
+    if status != "PARTIAL_VOID":
+        return f"Acertó {hit} de {total} selecciones." if es else f"{hit} of {total} selections won."
+    if hit == total:
+        return (f"Acertó {hit} de {total} selecciones, alguna a medias." if es else
+                f"{hit} of {total} selections won, some of them by half.")
+    if hit + back == total:
+        if back == 1:
+            return (f"Acertó {hit} de {total} selecciones; la otra se devolvió." if es else
+                    f"{hit} of {total} selections won; the other was refunded.")
+        return (f"Acertó {hit} de {total} selecciones; las otras {back} se devolvieron." if es else
+                f"{hit} of {total} selections won; the other {back} were refunded.")
+    return (f"Acertó {hit} de {total} selecciones; alguna quedó a medias." if es else
+            f"{hit} of {total} selections won; some of them only by half.")
+
+
+def parlay_result(status: str, name: str | None, legs: Sequence[str], locale: Locale) -> Words:
     word = PARLAY_WORD.get(status, {"es": "Terminado", "en": "Settled"})[locale]
     label = (name or "").strip()[:60]
     if locale == "es":
-        return Words(f"{word}: tu parlay{f' «{label}»' if label else ''}", "Míralo en Mis picks.")
-    return Words(f"{word}: your parlay{f' “{label}”' if label else ''}", "See it in My picks.")
+        return Words(f"{word} · Tu parlay{f' «{label}»' if label else ''}", _legs(status, legs, locale))
+    return Words(f"{word} · Your parlay{f' “{label}”' if label else ''}", _legs(status, legs, locale))
 
 
-def lineups(home: str, away: str, kickoff: datetime, zone: str | None, locale: Locale) -> Words:
+def lineups(home: str, away: str, kickoff: datetime, zone: str | None, locale: Locale, time_format: TimeFormat = "24h") -> Words:
+    at = at_words(kickoff, zone, time_format, locale)
     if locale == "es":
-        return Words(f"Ya hay alineaciones: {match_name(home, away)}", f"Empieza a las {clock(kickoff, zone)}.")
-    return Words(f"Line-ups are out: {match_name(home, away)}", f"Kick-off at {clock(kickoff, zone)}.")
+        return Words(f"Ya hay alineaciones: {match_name(home, away)}", f"Empieza {at}.")
+    return Words(f"Line-ups are out: {match_name(home, away)}", f"Kick-off {at}.")
 
 
 def reminder(minutes: int, home: str, away: str, locale: Locale) -> Words:
+    """When first, then which match: a locked phone cuts a title at some thirty letters, and two long names would leave the time out."""
     if locale == "es":
-        return Words(f"Empieza en {minutes} minutos", f"{match_name(home, away)}: lo pediste con la campana.")
-    return Words(f"Starts in {minutes} minutes", f"{match_name(home, away)}: you asked with the bell.")
+        return Words(f"En {_minutes(minutes, locale)}: {match_name(home, away)}", "Pediste este aviso con la campana.")
+    return Words(f"In {_minutes(minutes, locale)}: {match_name(home, away)}", "You asked for this notice with the bell.")
 
 
-def digest(first_home: str, first_away: str, others: int, locale: Locale) -> Words:
+def digest(teams: Sequence[str], first_home: str, first_away: str, others: int, kickoff: datetime, zone: str | None, locale: Locale,
+           time_format: TimeFormat = "24h") -> Words:
+    """The day of what the reader follows: ``teams``, the ones of theirs that play today, in the order they play; without any, their leagues'."""
+    at = at_words(kickoff, zone, time_format, locale)
+    match = match_name(first_home, first_away)
     if locale == "es":
-        more = "" if others == 0 else (" y 1 partido más" if others == 1 else f" y {others} partidos más")
-        return Words("Hoy juegan tus equipos y tus ligas", f"{match_name(first_home, first_away)}{more}: mira su análisis.")
-    more = "" if others == 0 else (" and 1 more match" if others == 1 else f" and {others} more matches")
-    return Words("Your teams and leagues play today", f"{match_name(first_home, first_away)}{more}: see their analysis.")
+        title = ("Hoy hay partidos de tus ligas" if not teams else f"Hoy juega {teams[0]}" if len(teams) == 1 else
+                 f"Hoy juegan {teams[0]} y {teams[1]}" if len(teams) == 2 else f"Hoy juegan {len(teams)} de tus equipos")
+        more = "" if others == 0 else (" Y 1 partido más de lo que sigues." if others == 1 else
+                                       f" Y {others} partidos más de lo que sigues.")
+        return Words(title, f"{match}, {at}.{more}")
+    title = ("Your leagues play today" if not teams else f"{teams[0]} play today" if len(teams) == 1 else
+             f"{teams[0]} and {teams[1]} play today" if len(teams) == 2 else f"{len(teams)} of your teams play today")
+    more = "" if others == 0 else (" And 1 more match you follow." if others == 1 else f" And {others} more matches you follow.")
+    return Words(title, f"{match}, {at}.{more}")
 
 
-def membership_tomorrow(locale: Locale) -> Words:
+def membership_ends(*, trial: bool, today: bool, locale: Locale) -> Words:
     if locale == "es":
-        return Words("Tu membresía vence mañana", "Mira cómo renovarla en tu perfil.")
-    return Words("Your membership ends tomorrow", "See how to renew it in your profile.")
+        what, when = "Tu prueba" if trial else "Tu membresía", "hoy" if today else "mañana"
+        return Words(f"{what} termina {when}", "En tu perfil ves cómo seguir." if trial else "En tu perfil ves cómo renovarla.")
+    what, when = "Your trial" if trial else "Your membership", "today" if today else "tomorrow"
+    return Words(f"{what} ends {when}", "Your profile shows how to go on." if trial else "Your profile shows how to renew it.")
 
 
 def new_sign_in(device: str, locale: Locale) -> Words:
     if locale == "es":
-        return Words("Nuevo inicio de sesión en tu cuenta", f"Desde {device}. ¿No fuiste tú? Revisa tu seguridad.")
-    return Words("New sign-in to your account", f"From {device}. Not you? Review your security.")
+        return Words(f"Entraron a tu cuenta desde {device}", "Si no fuiste tú, cambia tu contraseña.")
+    return Words(f"Your account was opened from {device}", "If it was not you, change your password.")
 
 
 def test_notice(locale: Locale) -> Words:
     if locale == "es":
-        return Words("Así se verán tus avisos", "Este dispositivo recibe los avisos de PrediGol.")
-    return Words("This is how your notices will look", "This device receives PrediGol's notices.")
+        return Words("Así se verán tus avisos", "Este dispositivo ya recibe los avisos de PrediGol.")
+    return Words("This is how your notices will look", "This device now gets PrediGol's notices.")

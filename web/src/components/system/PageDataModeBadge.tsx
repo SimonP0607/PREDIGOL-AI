@@ -1,21 +1,16 @@
-/** Where the page's data come from, in the console's bar (DataSources.tsx says how it is known). */
-import { Database, FlaskConical, Layers } from "lucide-react";
-import { API_BASE_URL } from "@/lib/api/mode";
+/**
+ * Whether a page of the console shows something that is not real data (DataSources.tsx says how it is known). Real data goes without a mark
+ * (UX-518): «Datos reales» was on every page, every day, and a mark that is always there says nothing the day it changes.
+ */
+import { FlaskConical, Layers } from "lucide-react";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { usePageDataLabel, type PageLabel } from "./dataSourcesContext";
 
 const LABELS: Record<
-  PageLabel,
-  { text: () => string; title: () => string; tone: string; Icon: typeof Database }
+  Exclude<PageLabel, "live">,
+  { text: () => string; title: () => string; tone: string; Icon: typeof Layers }
 > = {
-  live: {
-    text: () => t("admin.shell.liveData"),
-    title: () =>
-      t("admin.shell.liveTitle", { url: API_BASE_URL || t("admin.shell.notConfigured") }),
-    tone: "border-positive/35 bg-positive-soft text-positive",
-    Icon: Database,
-  },
   demo: {
     text: () => t("admin.shell.demoData"),
     title: () => t("admin.shell.demoTitle"),
@@ -32,6 +27,7 @@ const LABELS: Record<
 
 export function PageDataModeBadge({ className }: { className?: string }) {
   const label = usePageDataLabel();
+  if (label === "live") return null;
   const { tone, Icon } = LABELS[label];
   const text = LABELS[label].text();
   const title = LABELS[label].title();

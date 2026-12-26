@@ -1,5 +1,9 @@
 {
   "items": {
+    "noticesTell": {
+      "title": "Avisos que dicen qué pasó",
+      "body": "Cada aviso dice qué selección ganó o perdió y cómo quedó el partido; el de un parlay, cuántas acertaste. Tócalo y se abre ese parlay."
+    },
     "percentages": {
       "title": "¿Se cumplen nuestros porcentajes?",
       "body": "En «Cómo le va a PrediGol» ves, para cada porcentaje que dimos, cuántas veces pasó de verdad. Y mientras no haya picks, qué fue lo que más faltó cada día."
@@ -204,7 +208,8 @@
     "news": "Ir a Noticias",
     "transparency": "Ver cómo le va a PrediGol",
     "odds": "Ver las cuotas",
-    "parlays": "Ver los parlays"
+    "parlays": "Ver los parlays",
+    "inbox": "Ver tus avisos"
   },
   "older": "Ver novedades anteriores"
 }

@@ -66,6 +66,7 @@ describe("the entries", () => {
       /^\/news$/,
       /^\/transparency$/,
       /^\/odds$/,
+      /^\/inbox$/,
     ];
     for (const locale of ["es", "en"] as const) {
       setLocale(locale);
@@ -146,6 +147,7 @@ describe("a reader who chose «Solo fútbol» or a pause (UX-464)", () => {
   test("is not told of odds, picks or parlays, nor sent to a page the choice closes", () => {
     expect(toldTo(false, UPDATES)).toBe(UPDATES);
     expect(out).toEqual([
+      "noticesTell",
       "percentages",
       "oddsClear",
       "parlaysClear",

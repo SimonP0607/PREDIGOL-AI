@@ -14,6 +14,7 @@ import { BellRing, Loader2, X } from "lucide-react";
 import type { PushState } from "@/lib/api/v1/types_push";
 import { t } from "@/lib/i18n";
 import type { EnableResult } from "@/lib/push";
+import { wallClock } from "@/lib/time";
 import { InstallGuide } from "./InstallGuide";
 import type { PushMoment } from "./moments";
 
@@ -104,8 +105,8 @@ export function PushOfferView({
             </p>
             <p className="text-caption text-muted-foreground">
               {t("push.offer.rules", {
-                from: rules.quiet_start,
-                to: rules.quiet_end,
+                from: wallClock(rules.quiet_start),
+                to: wallClock(rules.quiet_end),
                 cap: rules.daily_cap,
               })}
             </p>

@@ -5,7 +5,7 @@
     "usage": "Consumo de datos"
   },
   "title": "Consumo de datos",
-  "description": "Las peticiones de datos por día, carril, endpoint y competición, con el margen y los guardianes. Solo lee lo que el worker ya cuenta; no pide nada a la fuente.",
+  "description": "Las peticiones de datos por día, por tipo y por competición, y cuánto margen queda.",
   "window": {
     "label": "Ventana",
     "days": "{n} días",
@@ -14,7 +14,7 @@
   },
   "kpi": {
     "today": "Hoy",
-    "todayHint": "{n} contadas por endpoint y carril",
+    "todayHint": "{n} contadas por tipo y carril",
     "projected": "Proyección del día",
     "projectedHint": "Margen {margin} ({pct} %) sobre el presupuesto de {budget}",
     "mean": "Media de la ventana",
@@ -44,17 +44,17 @@
     "exhausted": "Presupuesto agotado"
   },
   "endpoints": {
-    "title": "Por endpoint",
-    "subtitle": "Los endpoints con más peticiones hoy y en la ventana.",
-    "endpoint": "Endpoint",
+    "title": "Por tipo de dato",
+    "subtitle": "Los más pedidos hoy y en la ventana.",
+    "endpoint": "Tipo de dato",
     "lane": "Carril",
     "today": "Hoy",
     "window": "Ventana"
   },
   "competitions": {
     "title": "Por competición",
-    "subtitle": "Respuestas nuevas guardadas que nombran una liga (raw.ingestion_payloads).",
-    "note": "No son peticiones: el contador de peticiones guarda endpoint, carril y trabajo, no la competición, y una respuesta igual a otra ya guardada no se guarda otra vez. Sirve para ver qué ligas traen datos nuevos.",
+    "subtitle": "Respuestas nuevas de cada liga.",
+    "note": "No son peticiones: una respuesta igual a otra que ya tenemos no se guarda otra vez. Sirve para ver qué ligas traen datos nuevos.",
     "competition": "Competición",
     "country": "País",
     "responses": "Respuestas guardadas",
@@ -72,7 +72,7 @@
     "quietNone": "ninguna hoy",
     "on": "encendido",
     "off": "apagado",
-    "note": "Una pausa de la cuenta vive en la memoria del worker y no se guarda: aquí se ve por el silencio desde la última petición contada.",
+    "note": "Una pausa de la cuenta no se guarda: aquí se ve por el tiempo desde la última petición contada.",
     "mode": {
       "off": "apagados",
       "measure": "medición",

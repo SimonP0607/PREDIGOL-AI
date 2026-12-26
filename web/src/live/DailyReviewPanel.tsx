@@ -14,6 +14,7 @@ import { StatusBadge } from "@/components/primitives/StatusBadge";
 import { TableSkeleton } from "@/components/primitives/DataTable";
 import { useLiveQuery } from "@/components/system/dataSourcesContext";
 import { ApiErrorNotice } from "@/components/system/LiveState";
+import { spokenReason } from "@/components/system/sectionCode";
 import { live } from "@/lib/api/v1/queries";
 import type {
   DailyReview,
@@ -337,7 +338,9 @@ export function DailyReviewPanel({
     >
       {q.isError ? <ApiErrorNotice error={q.error} /> : null}
       {q.isLoading ? <TableSkeleton rows={3} cols={6} /> : null}
-      {q.isSuccess && !r ? <Note>{q.data.reason ?? t("ai.dailyReview.notClosed")}</Note> : null}
+      {q.isSuccess && !r ? (
+        <Note>{spokenReason(q.data.reason) ?? t("ai.dailyReview.notClosed")}</Note>
+      ) : null}
       {r ? <Body r={r} /> : null}
     </Panel>
   );

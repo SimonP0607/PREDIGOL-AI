@@ -290,17 +290,17 @@ test("the consent gate: four separate boxes before the product, a withdrawal bri
     const ownerPage = await (
       await browser.newContext({ storageState: statePath("admin"), locale: "en-GB" })
     ).newPage();
-    const list = ownerPage.getByTestId("admin-privacy-requests");
-    const item = list.locator("li", { hasText: email }).first();
-    // The accounts page is the console's heaviest beside the suite's other owner tests (A4's run: the card's read
-    // once came too late under that load): read again until the request is there.
+    // one inbox for every message of a reader, their privacy requests with it (UX-518: the accounts' page had a second list)
+    const item = ownerPage.locator('[data-testid^="support-ticket-"]', { hasText: email }).first();
     await expect(async () => {
-      await ownerPage.goto("/admin/users");
+      await ownerPage.goto("/admin/support");
       await expect(item).toBeVisible({ timeout: 15_000 });
     }).toPass({ timeout: 60_000 });
+    await expect(item).toContainText(L.en.legal.privacy.kind.privacy_deletion);
+    await item.getByRole("button").first().click();
     await item.locator("textarea").fill("Recibida: la atendemos dentro del plazo legal.");
     await item.getByRole("button", { name: L.en.legal.admin.send }).click();
-    await expect(item).toContainText(L.en.legal.privacy.status.answered);
+    await expect(item).toContainText(L.en.support.admin.status.answered);
     await ownerPage.context().close();
     await page.reload();
     await expect(requests.getByTestId("privacy-request").first()).toHaveAttribute(

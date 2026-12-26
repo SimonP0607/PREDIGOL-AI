@@ -129,10 +129,11 @@ test("accounts: list, deactivate and reactivate, change a role - all audited", a
   await panel.getByTestId(`role-${id}`).click();
   await panel.getByTestId(`confirm-role-${id}`).click();
   const role = row.locator("td").nth(1);
-  await expect(role).toHaveText("SUPER_ADMIN");
+  // what the account may do, in words (UX-518); never the code its role is kept with
+  await expect(role).toHaveText(t.admin.users.roles.SUPER_ADMIN);
   await panel.getByTestId(`role-${id}`).click();
   await panel.getByTestId(`confirm-role-${id}`).click();
-  await expect(role).toHaveText("USER");
+  await expect(role).toHaveText(t.admin.users.roles.USER);
   await assertClean(page, w);
   await go(page, w, "/admin/audit");
   await expect(page.getByTestId("audit-table")).toContainText(

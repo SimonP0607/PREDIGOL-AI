@@ -181,6 +181,7 @@ def get_inbox(conn: Db, principal: App, kind: Annotated[InboxFilter, Query(alias
     _inbox_open()
     found = push.inbox(conn, principal.user_id, at=now(), kind=kind, limit=limit, offset=offset)
     items = [InboxItem(id=r["id"], category=r["category"], title=r["title"], body=r["body"], url=r["url"], at=r["at"],
+                       outcome=push_texts.outcome_of(r["title"]) if r["category"] == "result" else None,
                        read=r["read_at"] is not None) for r in found["items"]]
     more = offset + limit < found["total"]
     return Inbox(items=items, total=found["total"], unread=found["unread"], next_offset=offset + limit if more else None)

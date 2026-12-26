@@ -14,9 +14,10 @@ import { live } from "@/lib/api/v1/queries";
 import type { AdminUser } from "@/lib/api/v1/types_auth";
 import type { Customer } from "@/lib/api/v1/types_customers";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { t } from "@/lib/i18n";
+import { t, translateOr } from "@/lib/i18n";
 import { t as tu } from "./userText";
 import { formatDateTime, formatRelative } from "@/lib/time";
+import { cityOf } from "@/lib/timeZones";
 import { cn } from "@/lib/utils";
 import { ErrorState, SkeletonCards } from "@/product/shared/States";
 import {
@@ -31,6 +32,7 @@ import {
 } from "./CustomerCard";
 import { MembershipBadge } from "./CustomerParts";
 import {
+  LANGUAGES,
   RoleBadge,
   RowActions,
   SecurityActions,
@@ -89,7 +91,7 @@ function Tabs({
           onKeyDown={move}
           onClick={() => onTab(k)}
           className={cn(
-            "tap-y relative shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium",
+            "tap-y relative shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium pointer-coarse:min-h-11",
             tab === k
               ? "border-primary text-foreground"
               : "border-transparent text-muted-foreground hover:text-foreground",
@@ -116,7 +118,10 @@ function Identity({ card }: { card: Customer }) {
           ],
           [t("admin.customers.alias"), who.display_name ?? "—"],
           [t("admin.users.status"), t(`admin.customers.status.${who.status}`)],
-          [t("admin.users.language"), `${who.language.toUpperCase()} · ${who.timezone}`],
+          [
+            t("admin.users.language"),
+            `${LANGUAGES[who.language] ?? who.language} · ${cityOf(who.timezone)}`,
+          ],
           [t("admin.users.created"), formatDateTime(who.created_at)],
           [
             t("admin.customers.lastSeen"),
@@ -128,7 +133,7 @@ function Identity({ card }: { card: Customer }) {
           ],
           [
             t("admin.customers.security"),
-            `${who.mfa_enabled ? "2FA" : t("admin.customers.noMfa")} · ${t("admin.customers.openSessions", { count: who.open_sessions })}`,
+            `${who.mfa_enabled ? t("admin.customers.mfa") : t("admin.customers.noMfa")} · ${t("admin.customers.openSessions", { count: who.open_sessions })}`,
           ],
         ]}
       />
@@ -194,11 +199,19 @@ function Notifications({ card }: { card: Customer }) {
           ],
           [
             t("admin.customers.emailOff"),
-            mail.email_off.length ? mail.email_off.join(", ") : t("admin.customers.none"),
+            mail.email_off.length
+              ? mail.email_off
+                  .map((c) => translateOr(`admin.customers.emailKinds.${c}`, c))
+                  .join(", ")
+              : t("admin.customers.none"),
           ],
           [
             t("admin.customers.pushOff"),
-            mail.push_off.length ? mail.push_off.join(", ") : t("admin.customers.none"),
+            mail.push_off.length
+              ? mail.push_off
+                  .map((c) => translateOr(`admin.product.push.categories.${c}`, c))
+                  .join(", ")
+              : t("admin.customers.none"),
           ],
           [
             t("admin.customers.emails30"),

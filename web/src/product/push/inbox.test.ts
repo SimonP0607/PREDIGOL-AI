@@ -1,8 +1,9 @@
-import { describe, expect, test } from "bun:test";
-import { t } from "@/lib/i18n";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { setLocale, t } from "@/lib/i18n";
+import { formatDate, setTimeZone } from "@/lib/time";
 import type { InboxItem } from "@/lib/api/v1/types_inbox";
 import { bellFigure, noticeTarget } from "./inbox";
-import { groupByDay, noticeDay } from "./inboxDays";
+import { groupByDay, noticeDay, noticeWhen } from "./inboxDays";
 
 describe("«Avisos» (decision 1)", () => {
   test("the bell writes nothing at zero and «9+» beyond nine", () => {
@@ -26,8 +27,17 @@ describe("«Avisos» (decision 1)", () => {
 });
 
 describe("«Avisos» agrupados por día (UX-250, decisión C-02)", () => {
-  const now = new Date(2026, 10, 26, 15, 0, 0); // 26-nov-2026, 15:00 local
-  const at = (d: number, h = 9) => new Date(2026, 10, d, h, 0, 0).toISOString();
+  // the reader's zone is the one of their profile, wherever the device is (UX-517)
+  beforeEach(() => {
+    setLocale("es");
+    setTimeZone("America/Bogota");
+  });
+  afterEach(() => setTimeZone("UTC"));
+  const now = Date.parse("2026-11-26T15:00:00-05:00");
+  const at = (d: number, h = 9) =>
+    new Date(
+      Date.parse(`2026-11-${String(d).padStart(2, "0")}T00:00:00-05:00`) + h * 3_600_000,
+    ).toISOString();
   const item = (id: number, when: string): InboxItem => ({
     id,
     category: "result",
@@ -46,10 +56,20 @@ describe("«Avisos» agrupados por día (UX-250, decisión C-02)", () => {
     expect(noticeDay(at(19), now)).toBe("week");
     expect(noticeDay(at(18), now)).toBe("earlier");
     expect(noticeDay(at(1), now)).toBe("earlier");
+    // the same moment is another day for a reader in Madrid
+    setTimeZone("Europe/Madrid");
+    expect(noticeDay(at(25, 23), now)).toBe("today");
+  });
+
+  test("cada aviso dice cuándo llegó con lo que su grupo no dice: hace cuánto, la hora o el día", () => {
+    expect(noticeWhen(at(26, 13), now)).toBe("hace 2 h");
+    expect(noticeWhen(at(25, 18), now)).toBe("18:00");
+    expect(noticeWhen(at(24, 18), now)).toBe(formatDate(at(24, 18)));
+    expect(noticeWhen(at(2), now)).toBe(formatDate(at(2)));
   });
 
   test("un aviso con hora algo adelantada sigue siendo de hoy y una fecha ilegible va a «Antes»", () => {
-    expect(noticeDay(new Date(2026, 10, 26, 15, 0, 30).toISOString(), now)).toBe("today");
+    expect(noticeDay(new Date(now + 30_000).toISOString(), now)).toBe("today");
     expect(noticeDay("not-a-date", now)).toBe("earlier");
   });
 

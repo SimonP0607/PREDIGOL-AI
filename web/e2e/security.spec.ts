@@ -114,7 +114,7 @@ test("a new account: authenticator from the QR's key, recovery codes, its own pa
     await page.getByTestId("step-submit").click();
     await expect(page).toHaveURL(/\/home$/);
 
-    // 7. the owner: the account shows 2FA; a reset sends it back to the set-up
+    // 7. the owner: the account shows its two steps; a reset sends it back to the set-up
     const ownerPage = await (
       await browser.newContext({ storageState: statePath("admin"), locale: "en-GB" })
     ).newPage();
@@ -122,7 +122,7 @@ test("a new account: authenticator from the QR's key, recovery codes, its own pa
     const row = ownerPage.getByTestId(`user-row-${id}`);
     await row.getByTestId(`user-actions-${id}`).click();
     const panel = ownerPage.getByTestId(`user-panel-${id}`);
-    await expect(row.getByTestId(`security-${id}`)).toContainText("2FA");
+    await expect(row.getByTestId(`security-${id}`)).toContainText(L.en.admin.users.mfaOn);
     await panel.getByTestId(`mfa-${id}`).click();
     await panel.getByTestId(`confirm-mfa-${id}`).click();
     await expect(row.getByTestId(`security-${id}`)).toContainText(L.en.admin.users.mfaPending);

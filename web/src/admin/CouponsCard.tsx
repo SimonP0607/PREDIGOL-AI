@@ -11,7 +11,9 @@ import type { AdminCoupon } from "@/lib/api/v1/types_membership";
 import { t } from "@/lib/i18n";
 import { formatDateYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { Card, ErrorState, errorMessage } from "@/product/shared/States";
+import { buttonVariants } from "@/components/ui/button";
+import { ErrorState, errorMessage } from "@/product/shared/States";
+import { Fold } from "./Fold";
 import { couponState, lastMomentOf, type CouponState } from "./coupons";
 
 const field =
@@ -229,64 +231,64 @@ function CouponRow({ coupon }: { coupon: AdminCoupon }) {
   );
 }
 
+/** Folded under the payments (UX-518): it was the first card of the accounts, with no coupon in it. */
 export function CouponsCard() {
   const q = useQuery({ queryKey: KEY, queryFn: v1.adminCoupons });
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   return (
-    <Card className="space-y-3 p-4" data-testid="coupons-card">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 space-y-1">
-          <h2 className="text-base font-semibold">{t("admin.coupons.title")}</h2>
-          <p className="max-w-3xl text-xs text-muted-foreground">
+    <Fold title={t("admin.coupons.title")} count={q.data?.coupons.length} testId="coupons-card">
+      <div className="space-y-3 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <p className="max-w-2xl text-caption text-muted-foreground">
             {t("admin.coupons.description")}
           </p>
+          <button
+            type="button"
+            onClick={() => {
+              setNotice(null);
+              setOpen((v) => !v);
+            }}
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
+            data-testid="coupon-open-form"
+          >
+            <Plus aria-hidden className="h-4 w-4" />
+            {t("admin.coupons.create")}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setNotice(null);
-            setOpen((v) => !v);
-          }}
-          className="tap-y relative inline-flex h-9 items-center gap-2 rounded-md border border-border-strong px-3 text-sm font-semibold hover:bg-elevated"
-          data-testid="coupon-open-form"
-        >
-          <Plus aria-hidden className="h-4 w-4" />
-          {t("admin.coupons.create")}
-        </button>
+        {notice ? (
+          <p
+            role="status"
+            className="rounded-md border border-positive/40 bg-positive/10 px-3 py-2 text-sm text-positive"
+            data-testid="coupon-notice"
+          >
+            {notice}
+          </p>
+        ) : null}
+        {open ? (
+          <CreateForm
+            onDone={(message) => {
+              setOpen(false);
+              setNotice(message);
+            }}
+          />
+        ) : null}
+        {q.isPending ? (
+          <Loader2 aria-hidden className="h-4 w-4 animate-spin text-muted-foreground" />
+        ) : q.isError ? (
+          <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+        ) : q.data.coupons.length ? (
+          <ul className="space-y-2" data-testid="coupon-list">
+            {q.data.coupons.map((c) => (
+              <CouponRow key={c.id} coupon={c} />
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground" data-testid="coupon-empty">
+            {t("admin.coupons.empty")}
+          </p>
+        )}
       </div>
-      {notice ? (
-        <p
-          role="status"
-          className="rounded-md border border-positive/40 bg-positive/10 px-3 py-2 text-sm text-positive"
-          data-testid="coupon-notice"
-        >
-          {notice}
-        </p>
-      ) : null}
-      {open ? (
-        <CreateForm
-          onDone={(message) => {
-            setOpen(false);
-            setNotice(message);
-          }}
-        />
-      ) : null}
-      {q.isPending ? (
-        <Loader2 aria-hidden className="h-4 w-4 animate-spin text-muted-foreground" />
-      ) : q.isError ? (
-        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
-      ) : q.data.coupons.length ? (
-        <ul className="space-y-2" data-testid="coupon-list">
-          {q.data.coupons.map((c) => (
-            <CouponRow key={c.id} coupon={c} />
-          ))}
-        </ul>
-      ) : (
-        <p className="text-xs text-muted-foreground" data-testid="coupon-empty">
-          {t("admin.coupons.empty")}
-        </p>
-      )}
-    </Card>
+    </Fold>
   );
 }

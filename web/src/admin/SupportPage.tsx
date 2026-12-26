@@ -8,7 +8,7 @@
  * is an audited admin write.
  */
 import { useId, useState, type FormEvent, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, LifeBuoy, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -25,7 +25,7 @@ import { t } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { dayOf } from "@/product/legal/links";
-import { Card, ErrorState, errorMessage } from "@/product/shared/States";
+import { ErrorState, errorMessage } from "@/product/shared/States";
 import { DeletionStep, PrivacyAnswer } from "./PrivacyRequests";
 import { isAnonymised } from "./anonymised";
 
@@ -51,24 +51,10 @@ const PRIORITY_TONE: Readonly<Record<SupportPriority, string>> = {
 };
 
 const selectClass =
-  "h-9 rounded-md border border-input bg-background px-2 text-sm pointer-coarse:h-11";
+  "h-10 max-w-full rounded-field border border-input bg-background px-3 text-sm pointer-coarse:h-11";
 
-function Count({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: number;
-  tone?: string | undefined;
-}) {
-  return (
-    <div className="rounded-lg border border-border bg-card px-3 py-2">
-      <div className="text-caption text-muted-foreground">{label}</div>
-      <div className={cn("numeric font-display text-xl font-semibold", tone)}>{value}</div>
-    </div>
-  );
-}
+/** Up to here the list is read at a glance: what sorts it by kind and priority comes with more. */
+const FEW = 5;
 
 export function SupportPage() {
   const [status, setStatus] = useState<InboxStatus>("open");
@@ -82,77 +68,75 @@ export function SupportPage() {
         category: category || undefined,
         priority: priority || undefined,
       }),
+    placeholderData: keepPreviousData,
   });
+  const counts = (["waiting", "late", "urgent"] as const)
+    .map((key) => [key, q.data?.counts[key] ?? 0] as const)
+    .filter(([, n]) => n > 0);
+  const many = Boolean(category || priority) || (q.data?.tickets.length ?? 0) > FEW;
   return (
-    <div className="space-y-5" data-testid="admin-support">
+    <div className="space-y-4" data-testid="admin-support">
       <PageHeader title={t("support.admin.title")} description={t("support.admin.subtitle")} />
       {q.data ? (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="support-counts">
-          <Count label={t("support.admin.counts.waiting")} value={q.data.counts.waiting} />
-          <Count
-            label={t("support.admin.counts.late")}
-            value={q.data.counts.late}
-            tone={q.data.counts.late ? "text-negative" : undefined}
-          />
-          <Count
-            label={t("support.admin.counts.urgent")}
-            value={q.data.counts.urgent}
-            tone={q.data.counts.urgent ? "text-negative" : undefined}
-          />
-          <Count label={t("support.admin.counts.open")} value={q.data.counts.open} />
-        </div>
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="support-counts">
+          {counts.length === 0 ? (
+            <span className="text-muted-foreground">{t("support.admin.counts.none")}</span>
+          ) : (
+            counts.map(([key, n]) => (
+              <span key={key} className={key === "waiting" ? "font-semibold" : "text-negative"}>
+                {t(`support.admin.counts.${key}`, { count: n })}
+              </span>
+            ))
+          )}
+        </p>
       ) : null}
-      <Card className="p-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-caption">
-            {t("support.admin.filters.status")}
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as InboxStatus)}
-              className={selectClass}
-              data-testid="support-filter-status"
-            >
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {t(`support.admin.filters.statusValue.${s}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-caption">
-            {t("support.admin.filters.category")}
+      <div className="flex flex-wrap gap-2">
+        <select
+          value={status}
+          onChange={(e) => setStatus(e.target.value as InboxStatus)}
+          className={selectClass}
+          aria-label={t("support.admin.filters.status")}
+          data-testid="support-filter-status"
+        >
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {t(`support.admin.filters.statusValue.${s}`)}
+            </option>
+          ))}
+        </select>
+        {many ? (
+          <>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as TicketCategory | "")}
               className={selectClass}
+              aria-label={t("support.admin.filters.category")}
               data-testid="support-filter-category"
             >
-              <option value="">{t("support.admin.filters.all")}</option>
+              <option value="">{t("support.admin.filters.anyCategory")}</option>
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
                   {t(`support.admin.category.${c}`)}
                 </option>
               ))}
             </select>
-          </label>
-          <label className="flex flex-col gap-1 text-caption">
-            {t("support.admin.filters.priority")}
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value as SupportPriority | "")}
               className={selectClass}
+              aria-label={t("support.admin.filters.priority")}
               data-testid="support-filter-priority"
             >
-              <option value="">{t("support.admin.filters.all")}</option>
+              <option value="">{t("support.admin.filters.anyPriority")}</option>
               {PRIORITIES.map((p) => (
                 <option key={p} value={p}>
                   {t(`support.admin.priority.${p}`)}
                 </option>
               ))}
             </select>
-          </label>
-        </div>
-      </Card>
+          </>
+        ) : null}
+      </div>
       {q.isPending ? (
         <Loader2 aria-hidden className="h-5 w-5 animate-spin" />
       ) : q.isError ? (
@@ -202,20 +186,24 @@ function TicketRow({ ticket }: { ticket: AdminTicket }) {
               {t(`support.admin.priority.${ticket.priority}`)}
             </span>
             <span className="text-sm font-semibold">
-              {t(`support.admin.category.${ticket.category}`)}
+              {ticket.kind === "support"
+                ? t(`support.admin.category.${ticket.category}`)
+                : t(`legal.privacy.kind.${ticket.kind}`)}
             </span>
             <span className="text-caption text-muted-foreground">#{ticket.id}</span>
-            <span className="text-caption text-muted-foreground">
-              · {t(`support.admin.status.${ticket.status}`)}
-            </span>
+            {ticket.status === "open" ? null : (
+              <span className="text-caption text-muted-foreground">
+                {t(`support.admin.status.${ticket.status}`)}
+              </span>
+            )}
             {ticket.late ? (
               <span className="text-caption font-semibold text-negative">
-                · {t("support.admin.late")}
+                {t("support.admin.late")}
               </span>
             ) : null}
             {ticket.at_risk ? (
               <span
-                className="rounded-full border border-negative/40 px-1.5 py-0.5 text-[0.65rem] font-semibold text-negative"
+                className="rounded-full border border-negative/40 px-1.5 py-0.5 text-caption font-semibold text-negative"
                 data-testid={`ticket-at-risk-${ticket.id}`}
                 title={t("support.admin.atRiskHint")}
               >
@@ -253,7 +241,12 @@ function TicketRow({ ticket }: { ticket: AdminTicket }) {
           <ol className="space-y-2 border-l border-border pl-3">
             {ticket.messages.map((m, i) => (
               <li key={`${m.at}-${i}`} className="text-xs">
-                <span className="font-semibold">{t(`support.ticket.author.${m.author}`)}</span>
+                {/* here the reader is not «Tú»: that is what their own page calls them */}
+                <span className="font-semibold">
+                  {m.author === "customer"
+                    ? ticket.display_name
+                    : t(`admin.customers.author.${m.author}`)}
+                </span>
                 {m.channel !== "web" ? (
                   <span className="text-muted-foreground">
                     {" "}
@@ -379,7 +372,7 @@ function SupportAnswer({ ticket }: { ticket: AdminTicket }) {
         className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
       />
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-caption">
+        <label className="flex min-w-0 max-w-full flex-col gap-1 text-caption">
           {t("support.admin.answer.channel")}
           <select
             value={channel}
@@ -394,7 +387,7 @@ function SupportAnswer({ ticket }: { ticket: AdminTicket }) {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-caption">
+        <label className="flex min-w-0 max-w-full flex-col gap-1 text-caption">
           {t("support.admin.answer.status")}
           <select
             value={status}

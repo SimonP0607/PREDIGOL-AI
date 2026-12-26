@@ -7,7 +7,7 @@
  *   reading the consents' proof and the copy of the data are one tap away, the copy asks for the owner's password first;
  * * the act is in the audit trail, and the trail's filter lists the new kind of event; its pages load the whole trail;
  * * on a 320 px phone the list is cards with their dates and nothing scrolls sideways; the users' cards show the creation date
- *   and open the account's sessions;
+ *   and the account's sessions under their one button;
  * * the API: nothing of the card is a reader's (the integration tests prove the 403 on every route).
  */
 import AxeBuilder from "@axe-core/playwright";
@@ -64,10 +64,19 @@ test("the list, its views, the card and a note that reaches the audit trail", as
     await settle(page);
     await page.getByTestId("customer-view-all").click();
 
-    // the views, each with its count
-    for (const view of ["all", "expiring", "inactive", "tickets", "errors"]) {
-      await expect(page.getByTestId(`customer-view-${view}`)).toBeVisible();
-      await expect(page.getByTestId(`customer-count-${view}`)).toHaveText(/^\d+$/);
+    // the views with somebody in them, each with its count; one of nobody is not offered (UX-518)
+    const views = await getJson<{ views: Array<{ view: string; count: number }> }>(
+      admin,
+      "/api/v1/admin/customers?limit=1",
+    );
+    expect(views.status).toBe(200);
+    for (const { view, count } of views.body.views) {
+      const button = page.getByTestId(`customer-view-${view}`);
+      if (view !== "all" && count === 0) await expect(button, view).toHaveCount(0);
+      else {
+        await expect(button, view).toBeVisible();
+        await expect(page.getByTestId(`customer-count-${view}`)).toHaveText(/^\d+$/);
+      }
     }
     await page.getByTestId("customer-search").fill(email);
     const row = page.getByTestId(`customer-row-${id}`);
@@ -171,7 +180,9 @@ test("on a 320 px phone: the list and the card are readable, the users' cards ca
     await settle(page);
     const card = page.getByTestId(`user-card-${id}`);
     await expect(card).toBeVisible();
-    await expect(page.getByTestId(`user-card-created-${id}`)).toBeVisible();
+    // one button a card: when it was made, what can be done to it and its sessions open under it
+    await card.getByTestId(`user-actions-${id}`).click();
+    await expect(card.getByTestId(`user-created-${id}`)).toBeVisible();
     await card.getByTestId(`sessions-${id}`).click();
     await expect(
       page.getByTestId(`sessions-list-${id}`).or(card.getByText(t.admin.users.noSessions)),

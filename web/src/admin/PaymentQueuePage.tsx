@@ -9,7 +9,7 @@
 import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Banknote, Check, Loader2, Undo2, X } from "lucide-react";
+import { AlertTriangle, Check, Loader2, Undo2, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { fieldVariants } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
@@ -20,6 +20,7 @@ import { DECISION_CODES } from "@/lib/api/v1/types_payment_requests";
 import { t } from "@/lib/i18n";
 import { formatDateTime, formatDateYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { versionDay } from "@/product/legal/links";
 import { priceText } from "@/product/membership/membership";
 import { Card, EmptyState, ErrorState, SkeletonCards, errorMessage } from "@/product/shared/States";
 import {
@@ -32,6 +33,7 @@ import {
   who,
   type Flag,
 } from "./paymentQueue";
+import { CouponsCard } from "./CouponsCard";
 
 type Scope = "submitted" | "all";
 type Panel = "approve" | "reject" | "annul";
@@ -410,7 +412,7 @@ function Row({ r }: { r: AdminPaymentRequest }) {
             })}
           />
         ) : null}
-        <Fact label={t("admin.payments.fact.terms")} value={r.terms_version} />
+        <Fact label={t("admin.payments.fact.terms")} value={versionDay(r.terms_version)} />
       </dl>
       {r.note ? (
         <p className="rounded-md bg-elevated px-3 py-2 text-sm" data-testid="payment-note">
@@ -505,11 +507,7 @@ export function PaymentQueuePage() {
   });
   return (
     <div className="space-y-4" data-testid="payment-queue">
-      <PageHeader
-        title={t("admin.payments.title")}
-        description={t("admin.payments.description")}
-        actions={<Banknote aria-hidden className="h-5 w-5 text-gold" />}
-      />
+      <PageHeader title={t("admin.payments.title")} description={t("admin.payments.description")} />
       <Segmented
         value={scope}
         onChange={setScope}
@@ -535,6 +533,7 @@ export function PaymentQueuePage() {
       {q.data?.requests.map((r) => (
         <Row key={r.id} r={r} />
       ))}
+      <CouponsCard />
     </div>
   );
 }

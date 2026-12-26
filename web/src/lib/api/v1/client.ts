@@ -430,8 +430,9 @@ export function filterParams(
 }
 
 /**
- * The address of a CSV file of the reader's own records (plan UX, B5): a plain download from the page's own origin, with
- * the session cookie, the filter of Mis picks for the picks. A GET: nothing to protect from another site's form.
+ * The address of the file of the reader's own records (plan UX, B5): a plain download from the page's own origin, with
+ * the session cookie, the filter of Mis picks for the picks. A GET: nothing to protect from another site's form. A sheet, in the
+ * words of the page (UX-499); the server keeps the CSV with its codes for a program.
  */
 export function exportUrl(kind: "picks" | "parlays", filter?: MyPicksFilter): string {
   const params = new URLSearchParams();
@@ -440,8 +441,8 @@ export function exportUrl(kind: "picks" | "parlays", filter?: MyPicksFilter): st
       if (v !== undefined && v !== "") params.set(k, String(v));
     }
   }
-  const query = params.toString();
-  return `/api/v1/me/${kind}/export${query ? `?${query}` : ""}`;
+  params.set("format", "xlsx");
+  return `/api/v1/me/${kind}/export?${params.toString()}`;
 }
 
 /**

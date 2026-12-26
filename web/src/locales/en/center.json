@@ -200,8 +200,8 @@
     "provider": "Data source",
     "providerDetail": "Fixture {id} as the source identifies it.",
     "providerRef": "fixture {id}",
-    "payload": "Raw payload",
-    "payloadDetail": "{endpoint} {params}, stored gzipped and indexed by its hash.",
+    "payload": "Original answer",
+    "payloadDetail": "{endpoint} {params}, kept as it arrived.",
     "notRecorded": "Not recorded.",
     "notLinked": "not linked",
     "run": "Ingestion run",
@@ -209,9 +209,9 @@
     "aRun": "a run",
     "noRun": "No run linked to this row.",
     "runRef": "run {id}",
-    "rowDetail": "Normalised row. Writes are monotonic on the payload fetch time: an older payload never overwrites a newer one.",
+    "rowDetail": "Data in order. An old answer never replaces a newer one.",
     "updated": "updated {when}",
-    "scoreFromPayload": "The score was read from this payload.",
+    "scoreFromPayload": "The score was read from this answer.",
     "scoreBeforeLineage": "Score written before lineage was recorded (revision 0015)."
   },
   "stats": {
@@ -336,7 +336,7 @@
   },
   "audit": {
     "title": "Audit",
-    "subtitle": "Source → raw payload → normalised rows → features → model → prediction → market → pick → settlement, from stored hashes and ids only",
+    "subtitle": "From the original answer to the pick, each step with what was kept",
     "complete": "Chain complete: nothing expected is missing",
     "gaps_one": "{count} step with a gap: {steps}. Each says why below.",
     "gaps_other": "{count} steps with a gap: {steps}. Each says why below.",

@@ -15,12 +15,11 @@ import {
 import { isActive, type NavItem } from "./nav";
 import { AccountMenu, PreviewBanner } from "./HeaderControls";
 import { useQuery } from "@tanstack/react-query";
-import { StatusBadge } from "@/components/primitives/StatusBadge";
 import { DataSourcesProvider } from "@/components/system/DataSources";
 import { PageDataModeBadge } from "@/components/system/PageDataModeBadge";
-import { DATA_MODE, LIVE_ENABLED } from "@/lib/api/mode";
+import { LIVE_ENABLED } from "@/lib/api/mode";
 import { live } from "@/lib/api/v1/queries";
-import { formatTime, zoneAbbrev } from "@/lib/time";
+import { formatTime } from "@/lib/time";
 import {
   CommandPalette,
   destinationFor,
@@ -156,7 +155,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         })}
       </nav>
 
-      <div className="space-y-2 border-t border-sidebar-border px-3 py-3">
+      <div className="border-t border-sidebar-border px-3 py-3">
         <Link
           to="/home"
           onClick={onNavigate}
@@ -165,10 +164,6 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <ArrowLeft aria-hidden className="h-3.5 w-3.5" />
           {t("nav.backToApp")}
         </Link>
-        <div className="flex items-center justify-between px-2">
-          <span className="numeric text-caption text-subtle-foreground">local / {DATA_MODE}</span>
-          <StatusBadge tone="brand">{t("admin.shell.shadow")}</StatusBadge>
-        </div>
       </div>
     </div>
   );
@@ -272,7 +267,7 @@ function GlobalSearch({ onOpenPalette }: { onOpenPalette: () => void }) {
 }
 
 /**
- * The newest payload the system has stored. Shell chrome, not page content:
+ * How fresh the data is, or that the engine stopped. Shell chrome, not page content:
  * it deliberately uses a plain query so it does not mark every page as live.
  */
 function LastSync() {
@@ -289,7 +284,7 @@ function LastSync() {
   const label = q.isError
     ? t("admin.shell.apiUnreachable")
     : at
-      ? t("admin.shell.lastPayload", { time: `${formatTime(at)} ${zoneAbbrev(at)}` })
+      ? t("admin.shell.lastPayload", { time: formatTime(at) })
       : q.isLoading
         ? t("admin.shell.checking")
         : t("admin.shell.noPayload");
@@ -332,9 +327,6 @@ function Topbar({
         {/* From sm: on a 320 px phone it pushed the header's controls 37 px off the screen. */}
         <span className="hidden sm:inline-flex">
           <PageDataModeBadge />
-        </span>
-        <span className="hidden xl:inline-flex">
-          <StatusBadge tone="warning">{t("admin.shell.researchMode")}</StatusBadge>
         </span>
         {LIVE_ENABLED ? <LastSync /> : null}
         <button
