@@ -97,9 +97,7 @@ export function NewsBlock({
                       })}
                     </span>
                   </span>
-                  <span className="block text-sm font-semibold leading-snug">
-                    {whole(title)}
-                  </span>
+                  <span className="block text-sm font-semibold leading-snug">{whole(title)}</span>
                   {body && claim ? (
                     <span
                       className="block text-caption leading-snug text-muted-foreground"
