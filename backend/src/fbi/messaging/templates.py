@@ -26,6 +26,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from fbi.customer import contact
 from fbi.messaging import layout
 from fbi.messaging.clock import Clock, TimeFormat, hour, zone_label
 
@@ -164,11 +165,11 @@ GRACE_DAYS = 3
 
 
 def _renew_how(locale: Locale) -> str:
-    """How to renew, read when the e-mail leaves: WhatsApp (FBI_SUPPORT_WHATSAPP, P7 of the plan) and answering the
-    e-mail (FBI_EMAIL_REPLY_TO) when they exist; the profile otherwise."""
-    digits = re.sub(r"[^0-9]", "", os.environ.get("FBI_SUPPORT_WHATSAPP", ""))
-    phone = f"+{digits}" if 8 <= len(digits) <= 15 else None
-    reply = bool(os.environ.get("FBI_EMAIL_REPLY_TO", "").strip())
+    """How to renew, read when the e-mail leaves: WhatsApp and answering the e-mail when they exist (fbi.customer.contact);
+    the profile otherwise."""
+    digits = contact.whatsapp()
+    phone = f"+{digits}" if digits else None
+    reply = contact.reply_to() is not None
     if locale == "es":
         ways = ([f"por WhatsApp al {phone}"] if phone else []) + (["respondiendo a este correo"] if reply else [])
         return f"Para renovar, escríbenos {' o '.join(ways)}." if ways else "En tu perfil ves cómo renovar."

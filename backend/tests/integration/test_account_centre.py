@@ -124,7 +124,7 @@ def test_a_new_reader_reads_the_eight_blocks_folded(fresh: str) -> None:
     assert body["security"]["last_sign_in_at"]
     assert body["membership"]["state"] == "trial"
     assert body["membership"]["days_left"] == 20
-    assert body["help"] == {"waiting": 0, "answered": 0, "whatsapp": False, "support": True}
+    assert body["help"] == {"waiting": 0, "answered": 0, "whatsapp": True, "support": True}
     text = json.dumps(body)
     for word in INTERNAL:
         assert word not in text, f"«{word}» in a reader's account centre"
@@ -155,12 +155,12 @@ def test_what_the_reader_does_shows_at_once(fresh: str, monkeypatch: pytest.Monk
     assert answered.status_code == 200, answered.text
     body = account(c)
     assert (body["help"]["waiting"], body["help"]["answered"]) == (0, 1)
-    # a second session elsewhere, and the owner's WhatsApp once given
+    # a second session elsewhere, and the owner takes the WhatsApp away
     client(READER)
-    monkeypatch.setenv("FBI_SUPPORT_WHATSAPP", "573001234567")
+    monkeypatch.setenv("FBI_SUPPORT_WHATSAPP", "off")
     body = account(c)
     assert body["security"]["sessions"] == 2
-    assert body["help"]["whatsapp"] is True
+    assert body["help"]["whatsapp"] is False
 
 
 def test_only_the_readers_own_account(fresh: str) -> None:
