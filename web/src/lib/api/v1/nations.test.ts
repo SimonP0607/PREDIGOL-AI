@@ -78,6 +78,8 @@ describe("the national sides of an answer, in the reader's language (UX-354)", (
       { id: 170094, home: { id: 1, name: "Arsenal W" }, away: { id: 2, name: "Brighton W" } },
       // a list of teams, a club's own page, the ones a reader follows
       [{ id: 1, name: "Santa Fe W", country: "Colombia", logo_url: null }],
+      // whom a piece of news names
+      { entities: [{ type: "team", id: 3, name: "Millonarios W", image_url: null }] },
       {
         teams: [
           { id: 1, name: "Barcelona W" },
@@ -100,6 +102,7 @@ describe("the national sides of an answer, in the reader's language (UX-354)", (
     setLocale("es");
     const said = JSON.stringify(nationsInWords(answers()));
     for (const name of [
+      "Millonarios Femenino",
       "Monaco Sub-19",
       "San Marino Femenino",
       "Bologna Femenino",

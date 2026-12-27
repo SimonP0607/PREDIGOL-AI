@@ -174,8 +174,8 @@ function walk(node: unknown, national: boolean): void {
     rename(node, "label", domesticName(text(node["sublabel"])));
     rename(node, "label", tournamentName);
   }
-  // a club by itself: in a list of teams, on its own page, in a badge. After the competitions, that have a crest too: «World Cup - U20»
-  if ("logo_url" in node) rename(node, "name", clubSide);
+  // a club by itself: in a list of teams, on its own page, in a badge, named by a piece of news. After the competitions, that have a crest too: «World Cup - U20»
+  if ("logo_url" in node || "image_url" in node) rename(node, "name", clubSide);
   for (const value of Object.values(node)) if (typeof value === "object") walk(value, inside);
 }
 
