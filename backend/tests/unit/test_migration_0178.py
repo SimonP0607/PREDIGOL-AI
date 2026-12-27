@@ -61,7 +61,8 @@ def test_downgrade_puts_back_the_range_of_0023() -> None:
     assert "DELETE" not in sql
 
 
-def test_the_old_range_is_the_one_0023_wrote_and_the_new_one_covers_every_expansion_tier() -> None:
+def test_the_old_range_is_the_one_0023_wrote_and_the_new_one_covers_the_tiers_of_its_day() -> None:
+    """The tiers of the batches 1 to 9; the ones after them are the range of 0208 (``test_migration_0208.py``)."""
     assert "tier            SMALLINT    CHECK (tier BETWEEN 1 AND 9)" in ORIGIN.read_text(encoding="utf-8")
-    tiers = [int(t) for t in re.findall(r"^\s*tier:\s*(\d+)", CONFIG.read_text(encoding="utf-8"), re.M)]
-    assert tiers and max(tiers) <= 13, tiers
+    tiers = [int(t) for t in re.findall(r"^\s*tier:\s*(\d+)", CONFIG.read_text(encoding="utf-8"), re.M)][:9]
+    assert tiers and max(tiers) == 13, tiers
