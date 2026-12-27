@@ -67,7 +67,7 @@ def test_a_level_that_was_there_stays_and_revert_takes_back_only_what_was_writte
     first = _sources(db)
     p = outlet_sources.plan(db, _known())
     assert ("yorkshirepost.co.uk", "journalist", "media") in p.other_tier and "yorkshirepost.co.uk" not in {o.domain for o in p.insert}
-    assert "marca.com" in {o.domain for o in p.name}, "an outlet of the seed gets the name the directory has for it"
+    assert any(o.domain == "marca.com" for o in p.name), "an outlet of the seed gets the name the directory has for it"
     outlet_sources.apply(db, p, at=AT)
     now = _sources(db)
     assert now["yorkshirepost.co.uk"] == first["yorkshirepost.co.uk"]

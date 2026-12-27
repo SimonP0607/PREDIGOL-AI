@@ -29,13 +29,13 @@ Cada noticia dice quién la cuenta y cuánto vale su palabra. Eso sale de una li
 ### De dónde sale lo que se sabe de cada sitio
 
 1. **El directorio de fuentes** aprobado en noviembre: nadie lo leía para esto. Da el nivel de 789 sitios, los que tienen su dirección comprobada.
-2. **Un lote leído sitio por sitio** el 27-dic (`config/sources/niveles_2026-12-27.json`): 394 sitios mirados, los que más datos dan y los del directorio que faltaba comprobar; 303 quedan con sus pruebas. Otros 29 son los que la lista de exclusión que usted firmó el 16-dic ya daba por agregadores o bases de datos.
+2. **Un lote leído sitio por sitio** el 27-dic (`config/sources/niveles_2026-12-27.json`): 395 sitios mirados, los que más datos dan y los del directorio que faltaba comprobar; 304 quedan con sus pruebas. Otros 29 son los que la lista de exclusión que usted firmó el 16-dic ya daba por agregadores o bases de datos.
 
 | Qué es | Nivel | Cuántos | Qué puede hacer |
 |---|---|---|---|
 | Medio con redacción o editor conocido | Medio | 688 del directorio y 193 del lote | Dos medios de casas distintas que cuentan lo mismo lo confirman |
 | Liga, federación, tribunal | Oficial o competición | 94 del directorio | Lo confirma solo, si lleva fecha |
-| Pronósticos (45), sitios que recogen de otros (40), datos (29), hinchas (25) y 7 páginas de datos del directorio | Agregador | 146 | No confirma nada, como hasta hoy |
+| Pronósticos (45), sitios que recogen de otros o escriben con una máquina (41), datos (29), hinchas (25) y 7 páginas de datos del directorio | Agregador | 147 | No confirma nada, como hasta hoy |
 
 ### La regla del lote
 
