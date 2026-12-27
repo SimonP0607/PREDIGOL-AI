@@ -551,14 +551,15 @@ SELECT fixture_id, max(known_at) AS said FROM models.match_forecasts
 """
 
 
-def last_said(conn: Conn, fixture_ids: Sequence[int], *, at: datetime) -> dict[int, datetime]:
+def last_said(conn: Conn, fixture_ids: Sequence[int], *, at: datetime, versions: Sequence[str] = ()) -> dict[int, datetime]:
     """IA-546: {match: when PrediGol last said a forecast of it, of any market}, as known at ``at`` - what tells a chronicle that
     closes with the forecast (``fbi.narrative.job.outlook_told``) that it has moved. A set is stored only when it moved, so a new
     moment is a forecast to tell again. A match with no forecast is not in it. IA-578: the forecast of the page and its seal alone; the counts are
-    stored under six versions, every three hours and with every line-up, and a chronicle closes with none of them."""
+    stored under six versions, every three hours and with every line-up: IA-590, who tells them asks for theirs (``versions``)."""
     if not fixture_ids:
         return {}
-    return {int(r["fixture_id"]): r["said"] for r in fetch_all(conn, LAST_SAID_SQL, {"ids": list(fixture_ids), "at": at, "versions": [VERSION, SEAL_VERSION]})}
+    return {int(r["fixture_id"]): r["said"] for r in fetch_all(
+        conn, LAST_SAID_SQL, {"ids": list(fixture_ids), "at": at, "versions": list(versions) or [VERSION, SEAL_VERSION]})}
 
 
 def stated_rows(conn: Conn, fixture_id: int, *, at: datetime) -> list[dict[str, Any]]:

@@ -34,6 +34,7 @@ from psycopg.types.json import Jsonb
 from fbi.ai import (
     absence_cause,
     as_ended,
+    count_form,
     market_form,
     match_stakes,
     match_stakes_store,
@@ -864,6 +865,13 @@ class PacketBuilder:
             sources.append({"block": "market_form", "table": "core.fixture_results", "as_of": _ts(at), "version": market_form.VERSION})
         except psycopg.Error as exc:  # what cannot be read is not told: the paragraph waits for the next packet
             log.warning("packet.market_form_failed", fixture_id=fixture_id, error=type(exc).__name__)
+        try:  # IA-590: and the corners, the cards, the shots and the goals of the first half of the two sides, against their competition's line
+            with conn.transaction():
+                content["count_form"] = count_form.block(conn, competition_id=int(f["competition_id"]), home_id=home, away_id=away, kickoff=kickoff,
+                                                         at=at)
+            sources.append({"block": "count_form", "table": "core.fixture_team_stats", "as_of": _ts(at), "version": count_form.VERSION})
+        except psycopg.Error as exc:
+            log.warning("packet.count_form_failed", fixture_id=fixture_id, error=type(exc).__name__)
         content["stats"] = {}
         for side, team in (("home", home), ("away", away)):
             s = _row(conn, TEAM_STATS_SQL, {"team": team, "kickoff": kickoff, "at": at, "limit": STATS_N}) or {}
