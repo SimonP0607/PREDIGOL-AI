@@ -21,6 +21,7 @@ import { positionLabel } from "@/product/shared/position";
 import { useFold } from "./fold";
 import { stateText } from "./playerState";
 import { Card, ErrorState, SectionHeader, SkeletonBlock } from "@/product/shared/States";
+import { ofWomen, womenSide } from "@/lib/i18n/feminine";
 
 export type MeQuery = UseQueryResult<MeToday>;
 
@@ -119,7 +120,7 @@ function PlayerRow({ p, now }: { p: WatchedPlayer; now: number }) {
           <span className="min-w-0 truncate text-sm font-medium">{p.name}</span>
           {p.position ? (
             <span className="shrink-0 text-caption text-muted-foreground">
-              {positionLabel(p.position)}
+              {ofWomen(positionLabel(p.position), womenSide(p.team?.name))}
             </span>
           ) : null}
         </p>

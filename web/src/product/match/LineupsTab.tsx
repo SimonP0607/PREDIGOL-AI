@@ -22,7 +22,7 @@ import { Pitch, type CardOf } from "./Pitch";
 import { blockAllows, useMatchBlocks } from "./stats/coverage";
 import { PlayerSummary, type PlayerCardProps } from "./PlayerSummary";
 import { Segmented } from "@/components/ui/segmented";
-import { BallIcon, Block, CardIcon, CenterSection, Fold, RatingBadge } from "./ui";
+import { BallIcon, Block, CardIcon, CenterSection, Fold, Nobody, RatingBadge } from "./ui";
 import { plainName } from "@/lib/plainName";
 
 function position(code: string | null): string {
@@ -109,7 +109,7 @@ function PlayerRows({
               className="flex min-w-0 flex-1 items-center self-stretch pointer-coarse:min-w-11"
             >
               <span className="block min-w-0 break-words leading-snug">
-                {plainName(p.name) ?? t("match.events.unknownPlayer")}
+                {plainName(p.name) ?? <Nobody />}
               </span>
             </PlayerSummary>
             <Marks m={p.player_id !== null ? marks.get(p.player_id) : undefined} />

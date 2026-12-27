@@ -14,6 +14,7 @@ import { renderPage } from "./phaseFixtures";
 import { Pitch } from "./Pitch";
 import { PlayerCard, SeasonLine, ThisMatch } from "./PlayerSummary";
 import { cardFigures, cardLines, momentsByPlayer, played, positionKey } from "./playerCard";
+import { OfSide } from "@/product/shared/Women";
 
 setLocale("es");
 
@@ -169,6 +170,31 @@ describe("his season, in the card and under the name of an absent man", () => {
     expect(short).toContain("Goles 17");
     for (const word of ["Partidos", "Minutos", "Titular"]) expect(short).not.toContain(word);
   });
+});
+
+test("in a women's match the card speaks of her (UX-551)", async () => {
+  const card = (side: string) =>
+    renderPage(
+      <OfSide side={side}>
+        <PlayerCard
+          heading={<p>T. Harvey</p>}
+          label="T. Harvey"
+          name="T. Harvey"
+          position="F"
+          season={null}
+          playerId={null}
+          profiles={false}
+          admin={false}
+        />
+      </OfSide>,
+      () => undefined,
+    ).then(text);
+  const hers = await card("Arsenal W");
+  expect(hers).toContain("Delantera");
+  expect(hers).toContain("de esta jugadora en esta competición");
+  const his = await card("Arsenal");
+  expect(his).toContain("Delantero");
+  expect(his).toContain("de este jugador en esta competición");
 });
 
 describe("the rating of the match", () => {

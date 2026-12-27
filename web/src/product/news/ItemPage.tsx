@@ -43,6 +43,7 @@ import {
   whenTitle,
 } from "./news";
 import { useNews } from "./useNews";
+import { ofWomen, womenSide } from "@/lib/i18n/feminine";
 
 function Section({
   title,
@@ -133,7 +134,7 @@ function Version({ item, claim }: { item: NewsItem; claim: NewsClaim }) {
   return (
     <div data-testid="item-version" className="border-b border-border/70 last:border-0">
       <p className="px-4 pt-3 text-caption font-semibold text-muted-foreground">
-        {kindLabel(item.kind, claim.assertion)}
+        {ofWomen(kindLabel(item.kind, claim.assertion), womenSide(item.team?.name))}
       </p>
       <p
         className="px-4 pt-0.5 text-sm leading-relaxed text-foreground/90"

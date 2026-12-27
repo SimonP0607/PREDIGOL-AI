@@ -23,7 +23,8 @@ import { absenceKind, absenceReason, h2hSummary, keyAbsences, lastN, type FormCh
 import { captionLabels } from "./tableLabel";
 import { matchTables } from "@/product/shared/standings";
 import { FullTable, StandingsHead } from "@/product/shared/StandingsTable";
-import { Block, CenterSection, FormChips, MoreButton, SectionNote } from "./ui";
+import { Block, CenterSection, FormChips, MoreButton, Nobody, SectionNote } from "./ui";
+import { useOfWomen } from "@/product/shared/Women";
 
 const SIDES: readonly Side[] = ["home", "away"];
 
@@ -610,6 +611,7 @@ export function idleText(idle: Absence["idle"], kickoff: string | null | undefin
 }
 
 function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
+  const her = useOfWomen();
   const groups: Array<{ side: Side | null; rows: Absence[] }> = [
     { side: "home", rows: rows.filter((a) => a.side === "home") },
     { side: "away", rows: rows.filter((a) => a.side === "away") },
@@ -674,7 +676,7 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
                             admin={ctx.showAdmin}
                             className="tap-y relative block min-w-0 break-words font-medium leading-snug"
                           >
-                            {a.player ?? t("match.events.unknownPlayer")}
+                            {a.player ?? <Nobody />}
                           </PlayerSummary>
                           <span
                             className={cn(
@@ -688,12 +690,14 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
                         <p className="flex flex-wrap gap-x-2 text-caption leading-snug text-muted-foreground">
                           {/* the reason as the provider gives it, in the reader's words (owner, 21-dic; UX-342) */}
                           <span>
-                            {injuryLabel(a.reason) ??
-                              t(`match.absences.reason.${absenceReason(a.reason)}`)}
+                            {her(
+                              injuryLabel(a.reason) ??
+                                t(`match.absences.reason.${absenceReason(a.reason)}`),
+                            )}
                           </span>
                           {weight ? (
                             <span className="font-semibold text-warning">
-                              {t(`match.absences.key.${weight}`)}
+                              {her(t(`match.absences.key.${weight}`))}
                             </span>
                           ) : null}
                         </p>

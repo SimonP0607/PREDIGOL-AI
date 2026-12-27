@@ -64,6 +64,8 @@ import { matchdayText } from "./matchday";
 import { SeasonTablesBlock, tableViews } from "./SeasonTables";
 import { WhatIf } from "./WhatIf";
 import { t } from "./text";
+import { genderOf } from "@/product/matches/facets";
+import { OfSide, useOfWomen } from "@/product/shared/Women";
 
 const NO_TEAMS: ReadonlySet<number> = new Set();
 
@@ -330,6 +332,7 @@ const LEADER_KINDS: readonly LeaderListName[] = [
 export function LeadersTab({ reference }: { reference: CompetitionReference }) {
   // «Jugadores» (UX-339), with the shots, key passes, dribbles and rating PrediGol computes: one tap away while it is on
   const { playersHub } = useUxFixSwitches();
+  const her = useOfWomen();
   const lists = reference.leaders.status === "ok" ? reference.leaders.data : [];
   const kinds = LEADER_KINDS.filter((k) => lists.some((l) => l.kind === k && l.rows.length > 0));
   const [kind, setKind] = useState<LeaderListName | null>(null);
@@ -356,7 +359,10 @@ export function LeadersTab({ reference }: { reference: CompetitionReference }) {
             onChange={setKind}
             label={t("competitions.leaders.choose")}
             testId="leader-kinds"
-            options={kinds.map((k) => ({ value: k, label: t(`competitions.leaders.kind.${k}`) }))}
+            options={kinds.map((k) => ({
+              value: k,
+              label: her(t(`competitions.leaders.kind.${k}`)),
+            }))}
           />
         </div>
       ) : null}
@@ -541,7 +547,9 @@ export function CompetitionPage({ competitionId }: { competitionId: string }) {
         {tab === "table" ? (
           <TableTab id={competitionId} season={undefined} current={c.current_season} />
         ) : tab === "leaders" && ref ? (
-          <LeadersTab reference={ref} />
+          <OfSide women={genderOf(c) === "women"}>
+            <LeadersTab reference={ref} />
+          </OfSide>
         ) : tab === "format" ? (
           format.data?.data ? (
             <FormatTab data={format.data.data} supercup={c.type === "supercup"} />

@@ -620,6 +620,8 @@ export function timeline(
 export function scorers(
   events: readonly MatchEvent[],
   score: Goals | null,
+  /** The words of a scorer whose name is not known: in a women's match, «Jugadora sin identificar» (UX-551). */
+  unknown: string = t("match.events.unknownPlayer"),
 ): Record<Side, Array<{ seq: number; name: string; minute: string; kind: EventKind }>> {
   const { credit } = goalCredit(events, score);
   const out: Record<Side, Array<{ seq: number; name: string; minute: string; kind: EventKind }>> = {
@@ -632,7 +634,7 @@ export function scorers(
     if (!isScoring(kind) || !to) continue;
     out[to].push({
       seq: e.seq,
-      name: plainName(e.player) ?? t("match.events.unknownPlayer"),
+      name: plainName(e.player) ?? unknown,
       minute: minuteText(e.minute, e.extra_minute),
       kind,
     });

@@ -11,6 +11,7 @@ import type { AiClaim, AnalysisCard, BriefView, MatchAnalysis } from "@/lib/api/
 import { normLine } from "@/product/records/model";
 import { marketName, selectionLabel } from "@/product/shared/markets";
 import { isParlayMarket, type NewLeg } from "@/product/odds/parlay";
+import { ofWomen, womenSide } from "@/lib/i18n/feminine";
 
 export interface Sides {
   home: string;
@@ -191,7 +192,7 @@ export function injuryLine(
 ): string {
   const team =
     injury.side === "home" ? sides.home : injury.side === "away" ? sides.away : injury.side;
-  const status = injuryStatus(injury.status);
+  const status = ofWomen(injuryStatus(injury.status), womenSide(sides.home));
   return status
     ? t("match.analysis.brief.injury", { team, player: injury.player, status })
     : t("match.analysis.brief.injuryNoStatus", { team, player: injury.player });

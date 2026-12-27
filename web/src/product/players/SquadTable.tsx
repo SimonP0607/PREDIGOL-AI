@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { squadGroups } from "@/product/teams/model";
 import { t } from "@/product/teams/teamTableText";
 import { measured, sortSquad, squadFigure, type SquadSort } from "./squad";
+import { useOfWomen } from "@/product/shared/Women";
 
 const SORTS: readonly SquadSort[] = ["apps", "minutes", "goals", "assists", "rating"];
 /** On a phone of 360 px the figures take what they need, so that «Donnarumma» and «Braithwaite» are whole (UX-407). */
@@ -35,6 +36,7 @@ export type AbsenceState = keyof typeof STATE_TONE;
 
 /** «Baja», «Duda» or «Sancionado»: the word and its colour. */
 export function StatePill({ state }: { state: AbsenceState }) {
+  const her = useOfWomen();
   return (
     <span
       className={cn(
@@ -43,7 +45,7 @@ export function StatePill({ state }: { state: AbsenceState }) {
       )}
       data-state={state}
     >
-      {t(`teamtable.state.${state}`)}
+      {her(t(`teamtable.state.${state}`))}
     </span>
   );
 }
@@ -68,6 +70,7 @@ export function SquadTable({
 }) {
   const [picked, setCol] = useState<SquadSort>("minutes");
   const locale = intlTag();
+  const her = useOfWomen();
   // without a match of anyone, only who they are; and a column nobody has a figure in is left out (UX-379), never drawn as zeros
   const told = measured(players);
   const columns = told ? SORTS.filter((c) => players.some((p) => squadFigure(p, c) !== null)) : [];
@@ -76,11 +79,7 @@ export function SquadTable({
   const wider = (c: SquadSort) =>
     columns.length === SORTS.length && ONLY_WIDER.has(c) && "max-[319px]:hidden";
   const groups = useMemo(
-    () =>
-      squadGroups(players).map((g) => ({
-        title: base(`profiles.positions.${g.group}`),
-        players: sortSquad(g.players, col),
-      })),
+    () => squadGroups(players).map((g) => ({ ...g, players: sortSquad(g.players, col) })),
     [players, col],
   );
   return (
@@ -94,7 +93,7 @@ export function SquadTable({
       <thead className={cn(!told && "sr-only")}>
         <tr className="border-b border-border text-caption text-muted-foreground">
           <th scope="col" className="py-1 text-left font-medium">
-            {t("teamtable.squad.player")}
+            {her(t("teamtable.squad.player"))}
           </th>
           {columns.map((c) => (
             <th
@@ -125,7 +124,7 @@ export function SquadTable({
         </tr>
       </thead>
       {groups.map((g) => (
-        <tbody key={g.title} className="divide-y divide-border">
+        <tbody key={g.group} className="divide-y divide-border">
           <tr>
             <th
               scope="rowgroup"
@@ -133,7 +132,7 @@ export function SquadTable({
               colSpan={Math.min(4, columns.length + 1)}
               className="pb-1 pt-4 text-left text-overline text-subtle-foreground"
             >
-              {g.title}
+              {her(base(`profiles.positions.${g.group}`))}
             </th>
           </tr>
           {g.players.map((p) => {

@@ -60,6 +60,7 @@ import {
 } from "./playerSheet";
 import type { PositionKey } from "./playerTabs";
 import { usePlayerSheet, usePlayerSheetAll } from "./usePlayerSheet";
+import { useOfWomen } from "@/product/shared/Women";
 
 const RESULT_TONE = {
   W: "bg-primary/20 text-primary",
@@ -197,13 +198,14 @@ function MatchDetail({
   position: PositionKey | null;
 }) {
   const lines = detailLines(m, position);
+  const her = useOfWomen();
   const how = [
     m.started === null
       ? null
       : m.started
         ? t("playerprofile.sheet.started")
         : t("playerprofile.sheet.bench"),
-    m.captain ? t("playerprofile.sheet.captain") : null,
+    m.captain ? her(t("playerprofile.sheet.captain")) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -697,6 +699,7 @@ function Families({
   position: PositionKey | null;
   mode: Mode;
 }) {
+  const her = useOfWomen();
   const families = familiesFor(position)
     .map((f) => ({ f, cells: familyCells(split, f, mode) }))
     // a player who has nothing to do with penalties is not told four zeros of them
@@ -711,7 +714,7 @@ function Families({
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="sheet-families">
       {families.map(({ f, cells }) => (
         <Card key={f.key} className="space-y-2 p-4" data-testid={`sheet-family-${f.key}`}>
-          <h2 className="text-subheading">{t(`playerprofile.sheet.family.${f.key}`)}</h2>
+          <h2 className="text-subheading">{her(t(`playerprofile.sheet.family.${f.key}`))}</h2>
           {/* two by two: one figure per line was three screens of a phone (UX-511) */}
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
             {cells.map((v) => {

@@ -26,6 +26,7 @@ import { figName } from "@/components/analytics/stats/format";
 import { StatsFooter } from "./TeamStatsHub";
 import { usePmReaderSwitches } from "@/lib/auth/AuthProvider";
 import { PlayerExtras } from "./PlayerExtras";
+import { useOfWomen } from "@/product/shared/Women";
 
 export function PlayerStatsHub({
   playerId,
@@ -36,6 +37,7 @@ export function PlayerStatsHub({
   view?: "rank" | "last" | null;
 }) {
   const q = useQuery(live.playerStats(playerId));
+  const her = useOfWomen();
   const { playerExtras } = usePmReaderSwitches();
   const [metric, setMetric] = useState<string | null>(null);
   if (q.isPending) return <SkeletonCards count={2} />;
@@ -43,7 +45,7 @@ export function PlayerStatsHub({
     return (
       <Card className="p-4">
         {q.error instanceof LiveApiError && q.error.status === 404 ? (
-          <EmptyState title={t("stats.nonePlayer")} />
+          <EmptyState title={her(t("stats.nonePlayer"))} />
         ) : (
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         )}
@@ -54,13 +56,13 @@ export function PlayerStatsHub({
   if (!entity || !body)
     return (
       <Card className="p-4">
-        <EmptyState title={t("stats.nonePlayer")} />
+        <EmptyState title={her(t("stats.nonePlayer"))} />
       </Card>
     );
   const position = present(body.position);
   const stripKeys = body.last5[0]?.values.map((v) => v.key) ?? [];
   const chosen = metric && stripKeys.includes(metric) ? metric : (stripKeys[0] ?? null);
-  const posName = position ? t(`stats.position.${position}`).toLowerCase() : "—";
+  const posName = position ? her(t(`stats.position.${position}`)).toLowerCase() : "—";
   const name = body.player.name;
   const common = { evidence: "E1", review: READER_REVIEW } as const;
   return (
