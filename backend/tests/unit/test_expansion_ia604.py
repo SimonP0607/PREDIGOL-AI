@@ -14,11 +14,13 @@ SIZES = {10: 43, 11: 28, 12: 29, 13: 12}
 """What the owner was told on 27-dic-2026: 112 competitions in four batches."""
 BATCHES = {int(b["batch"]): b for b in expansion_batches(EXPANSION_FILE)}
 NEW = {int(league): (str(name), str(BATCHES[n]["countries"][league])) for n in SIZES for league, name in BATCHES[n]["names"].items()}
+FOLLOWED_BEFORE = {e.league_id for e in sheet.loaded().sheets.competitions if e.research is None}
+"""The 200 of 21-dic-2026: a league of these batches says in its sheet that its division gives it no research level yet (IA-605)."""
 
 
 def test_the_four_batches_the_owner_was_told() -> None:
     assert {n: len(BATCHES[n]["leagues"]) for n in SIZES} == SIZES and len(NEW) == sum(SIZES.values()) == 112
-    before = {int(x) for n, b in BATCHES.items() if n not in SIZES for x in b["leagues"]} | {e.league_id for e in sheet.loaded().sheets.competitions}
+    before = {int(x) for n, b in BATCHES.items() if n not in SIZES for x in b["leagues"]} | FOLLOWED_BEFORE
     assert not before & set(NEW), "none was already followed"
     cfg = load_migration_config()
     for n in SIZES:
@@ -30,8 +32,7 @@ def test_the_four_batches_the_owner_was_told() -> None:
 
 def test_nothing_the_exchanges_show_is_left_out() -> None:
     shown = {league for competitions in exchanges.config().exchanges.values() for leagues in competitions.values() for league in leagues}
-    followed = {e.league_id for e in sheet.loaded().sheets.competitions}
-    assert shown - followed == set(NEW)
+    assert shown - FOLLOWED_BEFORE == set(NEW)
 
 
 def test_each_has_a_name_that_is_nobody_elses() -> None:

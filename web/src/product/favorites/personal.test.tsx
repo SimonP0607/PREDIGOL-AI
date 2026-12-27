@@ -17,6 +17,7 @@ import {
   followFirst,
   followSet,
   mine,
+  ownTeams,
   reasonOf,
   whyOf,
   type Followable,
@@ -65,6 +66,12 @@ const MILAN: [number, string] = [21, "Milan"];
 const BETPLAY: [number, string] = [1, "Liga BetPlay"];
 const SUDAMERICANA: [number, string] = [7, "Copa Sudamericana"];
 const SERIE: [number, string] = [3, "Serie A"];
+
+test("«tus equipos» are the ones the reader chose, never the suggested ones", () => {
+  expect(ownTeams(view()).map((x) => x.id)).toEqual([10]);
+  expect(ownTeams(view({ suggested: true }))).toEqual([]);
+  expect(ownTeams(undefined)).toEqual([]);
+});
 
 describe("why a match is the reader's (the API's rule: fbi.api.services.follows)", () => {
   test("a team they follow first - both, home first - then a league they follow; otherwise not theirs", () => {

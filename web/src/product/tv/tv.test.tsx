@@ -94,10 +94,10 @@ describe("what is known", () => {
 });
 
 describe("the page", () => {
-  const page = (rows: MatchSummary[], teams: { id: number }[] = []) =>
+  const page = (rows: MatchSummary[], teams: { id: number }[] = [], suggested = false) =>
     renderPage(<TvPage />, (client) => {
       client.setQueryData(dayMatchesQuery("2026-12-27").queryKey, { rows, total: rows.length });
-      client.setQueryData(live.favorites.queryKey, { teams });
+      client.setQueryData(live.favorites.queryKey, { teams, suggested });
     });
 
   test("each match with its hour, its league and its channels; the one being played says so", async () => {
@@ -117,6 +117,8 @@ describe("the page", () => {
 
   test("«Tus equipos» only for who follows one; a day without any says so", async () => {
     expect(await page(ROWS, [{ id: 10 }])).toContain('data-testid="tv-filter-mine"');
+    // the suggested ones are nobody's
+    expect(await page(ROWS, [{ id: 10 }], true)).not.toContain('data-testid="tv-filter-mine"');
     expect(await page([ROWS[2]!])).toContain(es.empty);
   });
 });
