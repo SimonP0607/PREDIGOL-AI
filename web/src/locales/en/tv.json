@@ -1,0 +1,20 @@
+{
+  "title": "Where to watch",
+  "subtitle": "The time and the channel of each match, in Colombia",
+  "in": "In Colombia",
+  "and": "and",
+  "or": "or",
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "day": "Day",
+  "channel": "Channel",
+  "all": "All",
+  "mine": "Your teams",
+  "split": "depending on the match",
+  "part": "some matches",
+  "live": "Live",
+  "empty": "No match with a known channel that day",
+  "emptyFilter": "None with that filter",
+  "seeAll": "See all",
+  "foot": "By the rights of each league in Colombia. The channel announces the exact signal (ESPN, ESPN 2…) on the day, and some matches are only on the app. Disney+ needs the Premium plan. Only the leagues whose channel we know are shown."
+}

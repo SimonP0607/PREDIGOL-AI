@@ -1,0 +1,20 @@
+{
+  "title": "Dónde verlo",
+  "subtitle": "La hora y el canal de cada partido, en Colombia",
+  "in": "En Colombia",
+  "and": "y",
+  "or": "o",
+  "today": "Hoy",
+  "tomorrow": "Mañana",
+  "day": "Día",
+  "channel": "Canal",
+  "all": "Todos",
+  "mine": "Tus equipos",
+  "split": "según el partido",
+  "part": "algunos partidos",
+  "live": "En vivo",
+  "empty": "Ese día no hay partidos con canal conocido",
+  "emptyFilter": "Ninguno con ese filtro",
+  "seeAll": "Ver todos",
+  "foot": "Según los derechos de cada liga para Colombia. La señal exacta (ESPN, ESPN 2…) la anuncia el canal ese día, y algún partido va solo por la aplicación. En Disney+ hace falta el plan Premium. Aquí salen las ligas de las que sabemos el canal."
+}

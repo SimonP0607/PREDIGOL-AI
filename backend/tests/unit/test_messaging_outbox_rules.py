@@ -12,6 +12,7 @@ import yaml
 
 from fbi.messaging import notices, outbox, runner
 from fbi.messaging.outbox import MAX_ATTEMPTS, RETRY_DELAYS, idempotency_key, suppression
+from fbi.notify import morning
 from fbi.notify.service import KINDS
 from fbi.ops.run_watchdog import JOB_TIMEOUTS, timeout_for
 
@@ -79,15 +80,14 @@ def test_the_messenger_is_a_job_the_watchdog_knows_and_its_notices_are_kinds_the
     assert set(m.KINDS_BEFORE + m.KINDS_NEW) == set(KINDS) - {"lifecycle_daily", "payment_request_new"}  # the last two came later (0106, 0125)
     source = Path(notices.__file__).read_text(encoding="utf-8")
     drafted = {k for k in m.KINDS_NEW if f'"{k}", f"' in source}
-    assert drafted == {"ticket_new", "privacy_due", "outbox_failing", "synthetic_failed",
-                       "membership_due"}  # A8
+    assert drafted == {"ticket_new", "outbox_failing", "synthetic_failed"}, "the rest is one message in the morning (UX-536)"
     # the lifecycle's morning count (plan UX, B11) joined the kinds in 0106
     spec = importlib.util.spec_from_file_location("m0106", BACKEND / "migrations/versions/0106_customer_lifecycle.py")
     assert spec and spec.loader
     m6 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m6)
     assert {*m6.KINDS_BEFORE, "lifecycle_daily", "payment_request_new"} == set(KINDS)  # the last: 0125
-    assert '"lifecycle_daily", f"lifecycle_daily:' in source
+    assert morning.KIND == "lifecycle_daily" and "Draft(summary.KIND, summary.key(today)" in source
 
 
 def test_the_messenger_runs_alone_with_its_own_user_and_no_raw_store() -> None:

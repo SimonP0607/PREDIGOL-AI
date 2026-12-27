@@ -58,7 +58,7 @@ def wipe_messaging(dsn: str) -> None:
         for table in ("customer.messages_outbox", "customer.preferences", "customer.ticket_messages",
                       "customer.support_tickets", "customer.consents"):
             conn.execute(f"DELETE FROM {table}")
-        conn.execute("DELETE FROM audit.notifications WHERE kind IN ('ticket_new', 'privacy_due', 'outbox_failing', "
+        conn.execute("DELETE FROM audit.notifications WHERE kind IN ('ticket_new', 'lifecycle_daily', 'outbox_failing', "
                      "'synthetic_failed')")
         conn.execute("DELETE FROM raw.ingestion_runs WHERE job_type IN ('messenger_cycle', 'synthetic_journey')")
 
@@ -585,8 +585,8 @@ def synthetic_run(conn: psycopg.Connection[Any], status: str, at: datetime) -> N
     conn.commit()
 
 
-def test_the_owners_notices_carry_counts_and_a_link_never_a_readers_data(fresh: str,
-                                                                        conn: psycopg.Connection[Any]) -> None:
+def test_the_owners_notices_carry_counts_and_a_button_never_a_readers_data(fresh: str, conn: psycopg.Connection[Any],
+                                                                          monkeypatch: pytest.MonkeyPatch) -> None:
     privacy.open_request(user_id(conn, READER), "privacy_query", SECRET_TEXT)
     today = privacy.bogota_today(datetime.now(UTC))
     conn.execute("""
@@ -605,22 +605,26 @@ def test_the_owners_notices_carry_counts_and_a_link_never_a_readers_data(fresh: 
     synthetic_run(conn, "failed", start)
     synthetic_run(conn, "failed", start + timedelta(minutes=15))
 
+    monkeypatch.setattr(notices, "MORNING_HOUR", 24)  # the morning's message has its own test, at its own hour
     drafts = notices.collect(conn, at=datetime.now(UTC), sending=True, provider=False)
     conn.commit()
-    assert sorted(d.kind for d in drafts) == ["outbox_failing", "privacy_due", "synthetic_failed", "ticket_new"]
+    assert sorted(d.kind for d in drafts) == ["outbox_failing", "synthetic_failed", "ticket_new"]
     forbidden = (READER, READER.split("@")[0], READER_NAME, "Zacarías", SECRET_TEXT, "zzq-7781", READER_EN, OTHER)
     for d in drafts:
         text = " ".join((d.title, d.body, json.dumps(d.payload, ensure_ascii=False)))
         assert not [f for f in forbidden if f in text], (d.kind, text)
-        assert "https://predigol.example/admin/" in d.body, d.kind
+        assert "http" not in d.body and d.payload["buttons"][0][0][1].startswith("/admin/"), d.kind
     by_kind = {d.kind: d for d in drafts}
-    assert "2 solicitudes nuevas" in by_kind["ticket_new"].title
+    assert by_kind["ticket_new"].title == "2 mensajes nuevos de lectores"
+    assert "1 reclamo sobre sus datos y 1 consulta sobre sus datos" in by_kind["ticket_new"].body or \
+        "1 consulta sobre sus datos y 1 reclamo sobre sus datos" in by_kind["ticket_new"].body
     assert "falta conectar el servicio de correo" in by_kind["outbox_failing"].body and "FBI_" not in by_kind["outbox_failing"].body
     assert "1 correo falló" in by_kind["outbox_failing"].body and "1 correo espera" in by_kind["outbox_failing"].body
     assert "resend 422 validation_error" in by_kind["outbox_failing"].body
-    assert by_kind["synthetic_failed"].title == "La visita de prueba falló 2 veces seguidas"
+    assert by_kind["synthetic_failed"].title == "PrediGol falla para tus lectores"
+    assert "Dile a Seguridad: «la visita de prueba falla»." in by_kind["synthetic_failed"].body
     assert "UTC" not in by_kind["synthetic_failed"].body, "the owner's own hour (UX-518)"
-    assert notices.write(conn, drafts) == 4
+    assert notices.write(conn, drafts) == 3
     assert notices.write(conn, notices.collect(conn, at=datetime.now(UTC), sending=True, provider=False)) == 0
     rows = conn.execute("SELECT kind, status FROM audit.notifications WHERE kind IN ('ticket_new', 'privacy_due', "
                         "'outbox_failing', 'synthetic_failed')").fetchall()
@@ -635,7 +639,7 @@ def test_a_new_ticket_is_one_notice_and_the_journey_needs_two_failures_in_a_row(
     assert notices.ticket_new(conn) == []
     privacy.open_request(user_id(conn, OTHER), "privacy_query", "dos")
     [second] = notices.ticket_new(conn)
-    assert second.payload["count"] == 1 and "1 solicitud nueva" in second.title
+    assert second.payload["count"] == 1 and second.title == "Un lector te escribió sobre sus datos"
     start = datetime.now(UTC) - timedelta(hours=2)
     synthetic_run(conn, "failed", start)
     assert notices.synthetic_failed(conn) == []
@@ -647,6 +651,12 @@ def test_a_new_ticket_is_one_notice_and_the_journey_needs_two_failures_in_a_row(
     synthetic_run(conn, "failed", start + timedelta(minutes=60))
     [longer] = notices.synthetic_failed(conn)
     assert streak.dedup_key == longer.dedup_key and longer.payload["runs"] == 3
+    assert notices.write(conn, [longer]) == 1
+    synthetic_run(conn, "completed", start + timedelta(minutes=100))
+    synthetic_run(conn, "completed", start + timedelta(minutes=115))
+    [again] = notices.synthetic_failed(conn)
+    assert (again.title, again.body) == ("PrediGol ya funciona otra vez", "Falló durante 1 hora y 10 minutos."), "from the first failure to the first visit that passed"
+    assert again.payload == {"again": True} and notices.write(conn, [again]) == 1 and notices.synthetic_failed(conn) == [], "once"
     assert notices.outbox_failing(conn, at=datetime.now(UTC), sending=False, provider=False) == []
 
 
@@ -700,7 +710,7 @@ def test_a_published_material_change_is_one_message_per_reader_who_accepted_the_
     conn.rollback()
 
 
-def test_a_ticket_due_today_or_late_is_said_once_a_day(conn: psycopg.Connection[Any]) -> None:
+def test_a_request_due_soon_or_late_waits_for_the_morning(conn: psycopg.Connection[Any]) -> None:
     today = privacy.bogota_today(datetime.now(UTC))
     conn.execute("""
         INSERT INTO customer.support_tickets (user_id, kind, opened_at, due_on)
@@ -708,9 +718,9 @@ def test_a_ticket_due_today_or_late_is_said_once_a_day(conn: psycopg.Connection[
     """, (user_id(conn, READER), today - timedelta(days=1), user_id(conn, OTHER),
           workdays.add_business_days(today, 10)))
     conn.commit()
-    [due] = notices.privacy_due(conn, at=datetime.now(UTC))
-    assert due.payload == {"soon": 0, "late": 1} and "ya venció" in due.body
-    assert due.dedup_key == f"privacy_due:{today.isoformat()}"
+    lines, buttons, counts = notices._needs(conn, at=datetime.now(UTC), today=today)
+    assert (counts["privacy_soon"], counts["privacy_late"]) == (0, 1)
+    assert "1 solicitud de datos sin responder y con el plazo legal vencido" in lines and ("Responder", "/admin/support") in buttons
     assert isinstance(today, date)
 
 

@@ -33,7 +33,8 @@ export function Segmented<T extends string>({
   options: ReadonlyArray<SegmentedOption<T>>;
   /** What is being chosen: the group's accessible name. */
   label: string;
-  size?: "default" | "lg";
+  /** `two`: each segment says two lines, its name and what it gives (UX-532). */
+  size?: "default" | "lg" | "two";
   /** As wide as its container, the segments sharing it. */
   full?: boolean;
   className?: string | undefined;
@@ -65,7 +66,8 @@ export function Segmented<T extends string>({
       data-testid={testId}
       data-guide={guide}
       className={cn(
-        "rounded-full border border-border bg-card p-[3px]",
+        "border border-border bg-card p-[3px]",
+        size === "two" ? "rounded-2xl" : "rounded-full",
         full ? "flex" : "inline-flex",
         className,
       )}
@@ -87,10 +89,13 @@ export function Segmented<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => onKeyDown(event, at)}
             className={cn(
-              "tap-y motion-press relative inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-display font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-              size === "lg"
-                ? "h-10 px-4 text-sm"
-                : "h-8 min-w-[2.375rem] px-2.5 text-xs tracking-[0.04em] pointer-coarse:min-w-11",
+              "tap-y motion-press relative inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap font-display font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+              size === "two" ? "h-14 rounded-[0.8rem] px-2" : "rounded-full",
+              size === "two"
+                ? ""
+                : size === "lg"
+                  ? "h-10 px-4 text-sm"
+                  : "h-8 min-w-[2.375rem] px-2.5 text-xs tracking-[0.04em] pointer-coarse:min-w-11",
               // under 360 px each segment takes what its word needs: in three equal parts «Ambos marcan» was cut (UX-434)
               full && "min-w-0 flex-1 px-1.5 max-[360px]:flex-auto max-[299px]:px-1 sm:px-2.5",
               full &&

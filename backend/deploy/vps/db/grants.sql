@@ -904,6 +904,8 @@ DECLARE
     -- the owner's notices: how many tickets wait and since when, never what they say
     'customer.support_tickets: SELECT',
     'customer.ticket_messages: SELECT (id, ticket_id, author, at, channel)',
+    -- how many payments wait for him, for his morning's message (UX-536): never whose, how much nor with which receipt
+    'customer.payment_requests: SELECT (id, status, created_at)',
     'audit.notifications: SELECT, INSERT',
     -- the product analytics' daily aggregate, each reader's state of the day, and what is deleted past its retention (FBI_EVENTS_PURGE)
     'customer.product_events: SELECT, INSERT, DELETE',

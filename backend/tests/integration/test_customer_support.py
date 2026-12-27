@@ -300,7 +300,7 @@ def test_a_late_ticket_shows_as_late(fresh: str) -> None:
 # ── the owner's notices ──────────────────────────────────────────────────────────────
 
 
-def test_an_urgent_ticket_is_told_at_once_the_rest_in_the_mornings_count(fresh: str) -> None:
+def test_an_urgent_ticket_is_told_at_once_the_rest_in_the_morning(fresh: str) -> None:
     reader = client(READER)
     open_one(reader, "technical", SECRET_TEXT)
     with psycopg.connect(fresh) as conn:
@@ -308,11 +308,9 @@ def test_an_urgent_ticket_is_told_at_once_the_rest_in_the_mornings_count(fresh: 
     open_one(reader, "access", SECRET_TEXT)
     with psycopg.connect(fresh) as conn:
         [now_] = notices.ticket_new(conn)
-        assert "1 ticket urgente de acceso" in now_.body and "https://predigol.example/admin/support" in now_.body
+        assert now_.title == "Un lector no puede entrar a su cuenta" and now_.payload["buttons"] == [[["Responder", "/admin/support", "success"]]]
         assert notices.write(conn, [now_]) == 1
         assert notices.ticket_new(conn) == [], "told once"
-        early = datetime(2026, 10, 27, 11, 0, tzinfo=UTC)  # 06:00 in Bogotá
-        assert notices.support_waiting(conn, at=early) == []
         # A fixed morning (08:00 in Bogotá) with the tickets opened half an hour before it: the test must not depend on
         # the hour it runs at (opened at 19:30 in Bogotá, an urgent ticket is due at 23:59 - before «the next morning» -
         # and the count rightly says it is late).
@@ -320,18 +318,19 @@ def test_an_urgent_ticket_is_told_at_once_the_rest_in_the_mornings_count(fresh: 
         conn.execute("SET LOCAL fbi.customer_maintenance = 'on'")
         conn.execute("UPDATE customer.support_tickets SET opened_at = %s WHERE kind = 'support'",
                      (morning - timedelta(minutes=30),))
-        [count] = notices.support_waiting(conn, at=morning)
-        assert count.kind == "ticket_new" and count.payload == {"waiting": 2, "late": 0, "urgent": 1}
-        assert "2 tickets de soporte esperan tu respuesta (1 urgente)" in count.body
-        assert count.dedup_key == f"ticket_new:waiting:{morning.date().isoformat()}"
-        assert notices.write(conn, [count]) == 1 and notices.write(conn, notices.support_waiting(conn, at=morning)) == 0
+        lines, buttons, counts = notices._needs(conn, at=morning, today=morning.date())
+        assert "2 preguntas por responder" in lines and ("Responder", "/admin/support") in buttons
+        assert (counts["support"], counts["support_late"]) == (2, 0)
+        late = notices._needs(conn, at=morning + timedelta(days=2), today=morning.date() + timedelta(days=2))[0]
+        assert "2 preguntas por responder, 2 fuera de plazo" in late
         forbidden = (READER, READER.split("@")[0], SECRET_TEXT, "zzq-1414")
-        for d in (now_, count):
-            text = " ".join((d.title, d.body, json.dumps(d.payload, ensure_ascii=False)))
-            assert not [f for f in forbidden if f in text], text
-        privacy.open_request(uid(fresh, READER), "privacy_query", SECRET_TEXT)
+        text = json.dumps([now_.title, now_.body, now_.payload, lines, buttons], ensure_ascii=False)
+        assert not [f for f in forbidden if f in text], text
+        conn.rollback()
+    privacy.open_request(uid(fresh, READER), "privacy_query", SECRET_TEXT)
+    with psycopg.connect(fresh) as conn:
         [request] = notices.ticket_new(conn)
-        assert "1 consulta" in request.body, "a privacy request is told at once too, after the watermark"
+    assert "1 consulta sobre sus datos" in request.body, "a privacy request is told at once too, after the watermark"
 
 
 # ── what the account keeps ───────────────────────────────────────────────────────────

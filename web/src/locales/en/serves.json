@@ -1,0 +1,79 @@
+{
+  "title": "What helps your team",
+  "subtitle": "Where it ends up with each result, and what it needs from the other matches",
+  "of": "What helps {team}",
+  "block": "What helps each side",
+  "side": "Team",
+  "result": {
+    "label": "{team}'s result",
+    "win": "If they win",
+    "draw": "If they draw",
+    "loss": "If they lose"
+  },
+  "now": "{place} today, with {points}",
+  "today": "Today, {place}",
+  "points_one": "{count} point",
+  "points_other": "{count} points",
+  "range": {
+    "two": "{a} or {b}",
+    "twoU": "{a} or {b}",
+    "many": "{a} to {b}"
+  },
+  "lands": {
+    "one": "They end up {a} with {points}, whatever happens in the other matches.",
+    "two": "They end up {range}, with {points}.",
+    "same": "Win, draw or lose, they end this round {a}.",
+    "many": "They end up between {a} and {b}, with {points}."
+  },
+  "level": "Even so, they would be level on points with {teams}: the tie-break decides.",
+  "levelOnly": "They are level on points with {teams}: the tie-break decides.",
+  "wishes_one": "To end up {place}, it helps if",
+  "wishes_other": "To end up {place}, all of this helps",
+  "wish": {
+    "wins": "{team} win",
+    "notWins": "{team} don't win",
+    "draw": "They draw",
+    "notDraw": "They don't draw"
+  },
+  "more_one": "See one more",
+  "more_other": "See {count} more",
+  "zone": {
+    "sure": {
+      "falls": "They drop into {place}.",
+      "leaves": "They move out of {place}.",
+      "enters": "They move into {place}."
+    },
+    "may": {
+      "falls": "They could drop into {place}.",
+      "leaves": "They could move out of {place}.",
+      "enters": "They could move into {place}."
+    },
+    "bare": {
+      "up": "the qualification or promotion places",
+      "playoff": "the play-off places",
+      "down": "the relegation places"
+    },
+    "the": {
+      "up": "the qualification or promotion places",
+      "playoff": "the play-off places",
+      "down": "the relegation places"
+    }
+  },
+  "live": "being played",
+  "foot": "Worked out from today's points; it is not a forecast.",
+  "home": {
+    "text": "{team}: with a win, {range}",
+    "when": "{place} today · plays at {time}",
+    "live": "{place} today · being played",
+    "all": "See what helps them"
+  },
+  "other": "It is on every team's page too.",
+  "search": "Search for a team",
+  "empty": {
+    "none": "Your teams have no table match this week",
+    "noneBody": "When they have a league or group match in the next eight days, it shows here.",
+    "noTeams": "You don't follow any team yet",
+    "noTeamsBody": "Choose yours and see what helps them each round.",
+    "choose": "Choose my teams"
+  }
+}

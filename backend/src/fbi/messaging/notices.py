@@ -1,25 +1,22 @@
-"""The owner's notices about the readers' side (plan UX, A5): counts and a link to the console, never a reader's
+"""The owner's notices about the readers' side (plan UX, A5; UX-536): counts and a button to the console, never a reader's
 address, alias or words (``tests/integration/test_messaging.py`` writes distinctive ones and looks for them).
 
 The messenger drafts them every cycle into ``audit.notifications`` (its role may insert there); the worker's
 notifier sends every queued row to the owner's channel, as it does with its own (fbi.notify.service). A notice is
-keyed so that drafting it again is free:
+keyed so that drafting it again is free. At once, what needs him now:
 
     ticket_new        a privacy request or an urgent support ticket (access) opened since the  - per newest one
                       last notice (A14: section 32, «aviso inmediato al dueño»)
-                      and, once a morning (Bogotá, from 07:00), the support tickets waiting    - once a morning
-                      for PrediGol, with those past the target of their first answer
-    privacy_due       open privacy requests within 3 business days of their legal deadline     - once a day (Bogotá)
-                      or past it
     outbox_failing    messages that failed in 24 h, or waiting over an hour while sending is on - once a day (UTC)
                       (also: sending switched on without a provider)
     synthetic_failed  the synthetic journey failed twice in a row or more                       - once per streak
+                      and, when it passes again, that it does                                   - once per notice
 
-    membership_due    covers ending today, accounts in their grace, accounts limited in the last day and «will
-                      not renew» among those ending (A8) - counts only, the names in the console - once a morning
-                      (Bogotá, from 07:00), and only when there is something to say
-
-``ai_user_budget`` (A11) is an accepted kind already; its phase drafts it.
+And once a morning (Bogotá, from 07:00), in one message (``lifecycle_daily``) that the notifier completes with PrediGol's
+side (fbi.notify.morning): the payments to confirm, the support tickets waiting, the privacy requests within 3 business
+days of their legal deadline or past it, the readers at risk, the memberships that end (A8) and the invitations nobody
+used; who came in yesterday; and what is new for the readers. Until UX-536 each of those was a message of its own
+(``ticket_new:waiting``, ``privacy_due``, ``membership_due``, ``lifecycle_daily``): the kinds stay for their history.
 """
 
 from __future__ import annotations
@@ -27,36 +24,35 @@ from __future__ import annotations
 import json
 from collections import Counter
 from datetime import date, datetime, timedelta
-from typing import Any
+from typing import Any, Final
 
 import psycopg
 import structlog
-from psycopg.rows import dict_row
+from psycopg.rows import dict_row, tuple_row
 
-from fbi.customer import events, lifecycle, membership, support, workdays
+from fbi.customer import events, lifecycle, membership, support, updates, workdays
 from fbi.customer.privacy import bogota_today
-from fbi.messaging.templates import long_date, web_base
-from fbi.notify.service import Draft, owner_time, technical
+from fbi.messaging.templates import long_date
+from fbi.notify import morning as summary
+from fbi.notify.morning import listed
+from fbi.notify.morning import n as _n
+from fbi.notify.service import DO, STATE_BUTTON, Draft, button, owner_time, technical
 
 log = structlog.get_logger(__name__)
 
 DUE_WITHIN_BUSINESS_DAYS = 3
 MORNING_HOUR = 7
-"""The morning's notices (membership, the support tickets waiting) wait for the morning in Bogotá: «each morning the
-day's count» (section 22)."""
+"""The morning's message waits for the morning in Bogotá: «each morning the day's count» (section 22)."""
 STUCK_AFTER = timedelta(hours=1)
 SYNTHETIC_STREAK = 2
 KIND_WORDS: dict[str, tuple[str, str]] = {
-    "privacy_query": ("consulta", "consultas"),
-    "privacy_claim": ("reclamo", "reclamos"),
-    "privacy_deletion": ("solicitud de borrado", "solicitudes de borrado"),
-    "support": ("pregunta de soporte", "preguntas de soporte"),
+    "privacy_query": ("consulta sobre sus datos", "consultas sobre sus datos"),
+    "privacy_claim": ("reclamo sobre sus datos", "reclamos sobre sus datos"),
+    "privacy_deletion": ("solicitud de borrar sus datos", "solicitudes de borrar sus datos"),
+    "support": ("aviso de que no puede entrar", "avisos de que no pueden entrar"),
 }
-URGENT_WORDS: tuple[str, str] = ("ticket urgente de acceso", "tickets urgentes de acceso")
-
-
-def _n(count: int, one: str, many: str) -> str:
-    return f"{count} {one if count == 1 else many}"
+NEWS_WORDS: Final[dict[str, str]] = {"new": "Nuevo", "improvement": "Mejora", "fix": "Arreglo"}
+"""What an entry of Novedades is, as the page calls it; a notice to the readers is not told to who wrote it."""
 
 
 def _day(value: date) -> str:
@@ -65,7 +61,7 @@ def _day(value: date) -> str:
 
 def ticket_new(conn: psycopg.Connection[Any]) -> list[Draft]:
     """At once: the privacy requests (their legal deadline runs) and the urgent support tickets opened since the last
-    notice. The other support tickets wait for the morning's count (``support_waiting``)."""
+    notice. The other support tickets wait for the morning's message."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute("SELECT coalesce(max((payload->>'last_id')::bigint), 0) AS last FROM audit.notifications "
                     "WHERE kind = 'ticket_new'")
@@ -77,64 +73,17 @@ def ticket_new(conn: psycopg.Connection[Any]) -> list[Draft]:
     if not rows:
         return []
     kinds = Counter(str(r["kind"]) for r in rows)
-    parts = [_n(n, *(URGENT_WORDS if k == "support" else KIND_WORDS.get(k, ("solicitud", "solicitudes"))))
-             for k, n in sorted(kinds.items())]
+    parts = [_n(n, *KIND_WORDS.get(k, ("solicitud", "solicitudes"))) for k, n in sorted(kinds.items(), key=lambda k: k[0] != "support")]
     deadlines = [r["deadline"] for r in rows if r["deadline"] is not None]
-    nearest = f" Plazo más cercano: {_day(min(deadlines))}." if deadlines else ""
+    if set(kinds) == {"support"}:
+        title = "Un lector no puede entrar a su cuenta" if len(rows) == 1 else f"{len(rows)} avisos de lectores que no pueden entrar"
+        body = "Escribió desde la ayuda: respóndele hoy mismo." if len(rows) == 1 else "Escribieron desde la ayuda: respóndeles hoy mismo."
+    else:
+        title = "Un lector te escribió sobre sus datos" if len(rows) == 1 else f"{len(rows)} mensajes nuevos de lectores"
+        body = f"{listed(parts)}." + (f" La ley te da plazo hasta el {_day(min(deadlines))}." if deadlines else "")
     newest = int(rows[-1]["id"])
-    return [Draft(
-        "ticket_new", f"ticket_new:{newest}",
-        f"{_n(len(rows), 'solicitud nueva', 'solicitudes nuevas')} de lectores",
-        f"{', '.join(parts)}.{nearest} Respóndelas desde la consola: {web_base()}/admin/support",
-        {"last_id": newest, "count": len(rows)})]
-
-
-def support_waiting(conn: psycopg.Connection[Any], *, at: datetime) -> list[Draft]:
-    """Once a morning (Bogotá, from 07:00): the support tickets waiting for PrediGol, and how many of them passed the
-    target of their first answer (section 32). Counts only; nothing when none waits."""
-    local = at.astimezone(events.BOGOTA)
-    if local.hour < MORNING_HOUR:
-        return []
-    live = [t for t in support.inbox(conn, status="waiting", limit=10_000, words=False) if t.kind == "support"]
-    if not live:
-        return []
-    late = sum(1 for t in live if t.late(at))
-    urgent = sum(1 for t in live if t.priority == "urgent")
-    lines = [f"{_n(len(live), 'ticket de soporte espera', 'tickets de soporte esperan')} tu respuesta"
-             + (f" ({_n(urgent, 'urgente', 'urgentes')})" if urgent else "") + "."]
-    if late:
-        lines.append(f"{_n(late, 'pasó', 'pasaron')} el plazo de su primera respuesta.")
-    today = local.date()
-    return [Draft(
-        "ticket_new", f"ticket_new:waiting:{today.isoformat()}",
-        "Tickets de soporte por responder",
-        " ".join(lines) + f" Bandeja: {web_base()}/admin/support",
-        {"waiting": len(live), "late": late, "urgent": urgent})]
-
-
-def privacy_due(conn: psycopg.Connection[Any], *, at: datetime) -> list[Draft]:
-    today = bogota_today(at)
-    limit = workdays.add_business_days(today, DUE_WITHIN_BUSINESS_DAYS)
-    with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute("SELECT coalesce(extended_to, due_on) AS deadline FROM customer.support_tickets "
-                    "WHERE status = 'open' AND kind LIKE 'privacy\\_%%' AND coalesce(extended_to, due_on) <= %s",
-                    (limit,))
-        deadlines = [r["deadline"] for r in cur.fetchall()]
-    if not deadlines:
-        return []
-    late = sum(1 for d in deadlines if d < today)
-    soon = len(deadlines) - late
-    lines = []
-    if soon:
-        lines.append(f"{_n(soon, 'solicitud vence', 'solicitudes vencen')} en {DUE_WITHIN_BUSINESS_DAYS} días hábiles "
-                     f"o menos (la más cercana: {_day(min(d for d in deadlines if d >= today))}).")
-    if late:
-        lines.append(f"{_n(late, 'solicitud ya venció', 'solicitudes ya vencieron')} sin respuesta.")
-    return [Draft(
-        "privacy_due", f"privacy_due:{today.isoformat()}",
-        "Solicitudes de privacidad cerca de su plazo legal",
-        " ".join(lines) + f" Ley 1581: respóndelas desde la consola: {web_base()}/admin/support",
-        {"soon": soon, "late": late})]
+    return [Draft("ticket_new", f"ticket_new:{newest}", title, body,
+                  {"last_id": newest, "count": len(rows), "buttons": button("Responder", "/admin/support", DO)})]
 
 
 def outbox_failing(conn: psycopg.Connection[Any], *, at: datetime, sending: bool, provider: bool) -> list[Draft]:
@@ -162,11 +111,18 @@ def outbox_failing(conn: psycopg.Connection[Any], *, at: datetime, sending: bool
         return []
     return [Draft(
         "outbox_failing", f"outbox_failing:{at:%Y-%m-%d}", "Hay correos a los lectores que no salen",
-        " ".join(lines) + f" Míralos en la consola: {web_base()}/admin/messages{technical(row['last_error'])}",
-        {"failed": failed, "stuck": stuck, "provider": provider})]
+        " ".join(lines) + technical(row["last_error"]),
+        {"failed": failed, "stuck": stuck, "provider": provider, "buttons": button("Ver los correos", "/admin/messages")})]
+
+
+def _lasted(took: timedelta) -> str:
+    """«14 minutos», «1 hora», «2 horas y 5 minutos»."""
+    hours, minutes = divmod(max(1, round(took.total_seconds() / 60)), 60)
+    return listed([*([_n(hours, "hora", "horas")] if hours else []), *([_n(minutes, "minuto", "minutos")] if minutes else [])])
 
 
 def synthetic_failed(conn: psycopg.Connection[Any]) -> list[Draft]:
+    """The synthetic journey cannot do what a reader does; and, once told, that it can again."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute("SELECT id, status, started_at, last_error FROM raw.ingestion_runs "
                     "WHERE job_type = 'synthetic_journey' AND status <> 'running' ORDER BY started_at DESC, id DESC "
@@ -177,69 +133,140 @@ def synthetic_failed(conn: psycopg.Connection[Any]) -> list[Draft]:
         if run["status"] != "failed":
             break
         streak.append(run)
-    if len(streak) < SYNTHETIC_STREAK:
+    if len(streak) >= SYNTHETIC_STREAK:
+        first, last = streak[-1], streak[0]
+        return [Draft(
+            "synthetic_failed", f"synthetic_failed:{first['id']}", "PrediGol falla para tus lectores",
+            f"Desde el {owner_time(first['started_at'])} la visita de prueba no puede entrar, o no ve Inicio, un partido o los picks.\n"
+            f"Dile a Seguridad: «la visita de prueba falla».{technical(last['last_error'])}",
+            {"runs": len(streak), "first_run_id": int(first["id"]), "since": first["started_at"].isoformat(), "buttons": STATE_BUTTON})]
+    if streak or not runs or runs[0]["status"] != "completed":
         return []
-    first, last = streak[-1], streak[0]
-    return [Draft(
-        "synthetic_failed", f"synthetic_failed:{first['id']}",
-        f"La visita de prueba falló {len(streak)} veces seguidas",
-        f"Desde el {owner_time(first['started_at'])} un lector podría no poder entrar, o no ver Inicio, un partido, los picks "
-        f"o sus picks. Avísale a PM. {web_base()}/admin/system{technical(last['last_error'])}",
-        {"runs": len(streak), "first_run_id": int(first["id"])})]
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute("SELECT dedup_key, payload FROM audit.notifications WHERE kind = 'synthetic_failed' ORDER BY id DESC LIMIT 1")
+        told = cur.fetchone()
+    if told is None or told["payload"].get("again"):
+        return []
+    since = told["payload"].get("since")
+    passed = min(r["started_at"] for r in runs if r["status"] == "completed" and (since is None or r["started_at"] > datetime.fromisoformat(since)))
+    return [Draft("synthetic_failed", f"{told['dedup_key']}:again", "PrediGol ya funciona otra vez",
+                  f"Falló durante {_lasted(passed - datetime.fromisoformat(since))}." if since else "La visita de prueba volvió a pasar.",
+                  {"again": True})]
 
 
-def membership_due(conn: psycopg.Connection[Any], *, at: datetime) -> list[Draft]:
+# ── the morning's message ─────────────────────────────────────────────────────────────
+
+
+def _payments(conn: psycopg.Connection[Any]) -> int:
+    row = conn.cursor(row_factory=tuple_row).execute("SELECT count(*) FROM customer.payment_requests WHERE status = 'submitted'").fetchone()
+    return int(row[0]) if row else 0
+
+
+def _support(conn: psycopg.Connection[Any], at: datetime) -> dict[str, int]:
+    live = [t for t in support.inbox(conn, status="waiting", limit=10_000, words=False) if t.kind == "support"]
+    return {"waiting": len(live), "late": sum(1 for t in live if t.late(at))}
+
+
+def _privacy(conn: psycopg.Connection[Any], at: datetime) -> tuple[list[date], int]:
+    """The legal deadlines that fall within ``DUE_WITHIN_BUSINESS_DAYS``, and how many are past."""
+    today = bogota_today(at)
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute("SELECT coalesce(extended_to, due_on) AS deadline FROM customer.support_tickets "
+                    "WHERE status = 'open' AND kind LIKE 'privacy\\_%%' AND coalesce(extended_to, due_on) <= %s",
+                    (workdays.add_business_days(today, DUE_WITHIN_BUSINESS_DAYS),))
+        deadlines = [r["deadline"] for r in cur.fetchall()]
+    return sorted(d for d in deadlines if d >= today), sum(1 for d in deadlines if d < today)
+
+
+def _needs(conn: psycopg.Connection[Any], *, at: datetime, today: date) -> tuple[list[str], list[tuple[str, str]], dict[str, int]]:
+    """What waits for the owner, the most urgent first: its lines, the button of each and the counts behind them."""
+    paid, asked = _payments(conn), _support(conn, at)
+    soon, late = _privacy(conn, at)
+    states = lifecycle.counts(conn, day=today) if lifecycle.enabled() else dict.fromkeys(lifecycle.STATES, 0)
+    cover = membership.owner_counts(conn, at=at, today_bounds=events.day_bounds(today))
+    lines: list[str] = []
+    buttons: list[tuple[str, str]] = []
+
+    def need(line: str, label: str | None = None, page: str = "") -> None:
+        lines.append(line)
+        if label is not None and all(page != p for _, p in buttons):
+            buttons.append((label, page))
+
+    if paid:
+        need(_n(paid, "pago por confirmar", "pagos por confirmar"), "Confirmar el pago" if paid == 1 else "Confirmar los pagos", "/admin/payments")
+    if late:
+        need(_n(late, "solicitud de datos sin responder y con el plazo legal vencido", "solicitudes de datos sin responder y con el plazo legal vencido"),
+             "Responder", "/admin/support")
+    if soon:
+        need(f"{_n(len(soon), 'solicitud de datos', 'solicitudes de datos')} por responder: el plazo legal termina el {_day(soon[0])}", "Responder", "/admin/support")
+    if asked["waiting"]:
+        need(_n(asked["waiting"], "pregunta por responder", "preguntas por responder") + (f", {asked['late']} fuera de plazo" if asked["late"] else ""),
+             "Responder", "/admin/support")
+    if states["at_risk"]:
+        need(_n(states["at_risk"], "cliente en riesgo", "clientes en riesgo"), "Ver al cliente" if states["at_risk"] == 1 else "Ver a los clientes",
+             "/admin/users?view=at_risk")
+    ends = [_n(count, one, many) for count, one, many in (
+        (cover["ending_today"], "termina hoy", "terminan hoy"),
+        (max(0, states["expiring"] - cover["ending_today"] - cover["in_grace"]), "termina pronto", "terminan pronto"),
+        (cover["in_grace"], "está en sus 3 días de gracia", "están en sus 3 días de gracia"),
+        (cover["expired_today"], "pasó a acceso limitado", "pasaron a acceso limitado"),
+        (cover["will_not_renew"], "avisó que no renueva", "avisaron que no renuevan")) if count]
+    if ends:
+        need(f"Membresías: {listed(ends)}", "Ver las membresías", "/admin/users?membership=due")
+    if states["invited"]:
+        need(_n(states["invited"], "invitación sin activar", "invitaciones sin activar"))
+    return lines, buttons, {"payments": paid, "support": asked["waiting"], "support_late": asked["late"], "privacy_soon": len(soon), "privacy_late": late,
+                            "at_risk": states["at_risk"], "expiring": states["expiring"], "invited": states["invited"], **cover}
+
+
+def _yesterday(conn: psycopg.Connection[Any], day: date) -> list[str]:
+    """Who came in and how many are new: numbers of the day, never who."""
+    start, end = events.day_bounds(day)
+    row = conn.cursor(row_factory=tuple_row).execute(
+        "SELECT (SELECT count(*) FROM customer.activity_daily WHERE day = %s), "
+        "(SELECT count(*) FROM auth.users WHERE role = 'USER' AND status IN ('active', 'invited') AND created_at >= %s AND created_at < %s)",
+        (day, start, end)).fetchone()
+    came, new = (int(row[0]), int(row[1])) if row else (0, 0)
+    if events.mode() == "off":
+        return [_n(new, "cuenta nueva", "cuentas nuevas")] if new else []
+    if not came:
+        return ["No entró ningún lector" + (f", y hay {_n(new, 'cuenta nueva', 'cuentas nuevas')}" if new else "")]
+    return [_n(came, "lector entró", "lectores entraron") + (f", {_n(new, 'cuenta nueva', 'cuentas nuevas')}" if new else "")]
+
+
+def _news(conn: psycopg.Connection[Any], today: date) -> tuple[list[str], list[str]]:
+    """What the readers find new since the last message: the newest titles of Novedades, and the ids of all of them so that none is told twice."""
+    cur = conn.cursor(row_factory=tuple_row).execute("SELECT payload->'told' FROM audit.notifications WHERE kind = %s AND dedup_key >= %s AND payload ? 'told'",
+                                                     (summary.KIND, summary.key(today - timedelta(days=7))))
+    told = {str(i) for (ids,) in cur.fetchall() for i in ids}
+    fresh = [u for u in updates.between(today - timedelta(days=1), today) if u.kind in NEWS_WORDS and u.id not in told]
+    lines = [f"{NEWS_WORDS[u.kind]}: {u.title_es}" for u in fresh[:summary.NEWS_SHOWN]]
+    if len(fresh) > len(lines):
+        lines.append(f"Y {_n(len(fresh) - len(lines), 'novedad', 'novedades')} más")
+    return lines, [u.id for u in fresh]
+
+
+def morning(conn: psycopg.Connection[Any], *, at: datetime) -> list[Draft]:
+    """The owner's morning (UX-536): the readers' half. It is written every morning, also when nothing waits: that nothing does is what he wants to
+    read, and a morning without a message then means that something is wrong."""
     local = at.astimezone(events.BOGOTA)
-    if local.hour < MORNING_HOUR:
-        return []
     today = local.date()
-    counts = membership.owner_counts(conn, at=at, today_bounds=events.day_bounds(today))
-    if not any(counts.values()):
+    if local.hour < MORNING_HOUR or local.time() >= summary.UNTIL:
         return []
-    lines = []
-    if counts["ending_today"]:
-        lines.append(f"{_n(counts['ending_today'], 'membresía termina', 'membresías terminan')} hoy.")
-    if counts["in_grace"]:
-        lines.append(f"{_n(counts['in_grace'], 'cuenta está', 'cuentas están')} en sus 3 días de gracia.")
-    if counts["expired_today"]:
-        lines.append(f"{_n(counts['expired_today'], 'cuenta pasó', 'cuentas pasaron')} a acceso limitado en el "
-                     "último día.")
-    if counts["will_not_renew"]:
-        lines.append(f"{_n(counts['will_not_renew'], 'dijo', 'dijeron')} que no renovará.")
-    return [Draft(
-        "membership_due", f"membership_due:{today.isoformat()}",
-        "Vencimientos de membresía de hoy",
-        " ".join(lines) + f" Los nombres, en la consola: {web_base()}/admin/users?membership=due",
-        counts)]
-
-
-def lifecycle_daily(conn: psycopg.Connection[Any], *, at: datetime) -> list[Draft]:
-    """The owner's morning count of the readers' states (plan UX, B11): about to expire, at risk, invited and never
-    activated. Counts and a link, never names; only when there is something to look at."""
-    local = at.astimezone(events.BOGOTA)
-    if local.hour < MORNING_HOUR or not lifecycle.enabled():
-        return []
-    today = local.date()
-    counts = lifecycle.counts(conn, day=today)
-    wanted = {k: counts[k] for k in ("expiring", "at_risk", "invited")}
-    if not any(wanted.values()):
-        return []
-    lines = []
-    if wanted["at_risk"]:
-        lines.append(f"{_n(wanted['at_risk'], 'cliente está', 'clientes están')} en riesgo.")
-    if wanted["expiring"]:
-        lines.append(f"{_n(wanted['expiring'], 'cliente está', 'clientes están')} por vencer.")
-    if wanted["invited"]:
-        lines.append(f"{_n(wanted['invited'], 'invitación sigue', 'invitaciones siguen')} sin activar.")
-    return [Draft(
-        "lifecycle_daily", f"lifecycle_daily:{today.isoformat()}", "Clientes que piden tu atención hoy",
-        " ".join(lines) + f" Los nombres, en la consola: {web_base()}/admin/users{'?view=at_risk' if wanted['at_risk'] else ''}", wanted)]
+    with conn.cursor(row_factory=tuple_row) as cur:
+        if cur.execute("SELECT 1 FROM audit.notifications WHERE dedup_key = %s", (summary.key(today),)).fetchone():
+            return []
+        owner = cur.execute("SELECT display_name FROM auth.users WHERE role = 'SUPER_ADMIN' AND status = 'active' ORDER BY id LIMIT 1").fetchone()
+    lines, buttons, counts = _needs(conn, at=at, today=today)
+    news, told = _news(conn, today)
+    parts = {"needs": lines, "yesterday": _yesterday(conn, today - timedelta(days=1)), "news": news}
+    first = [[label, page, *([DO] if i == 0 else [])] for i, (label, page) in enumerate(buttons[:2])]
+    return [Draft(summary.KIND, summary.key(today), summary.greeting(str(owner[0]).split()[0] if owner else None), summary.compose(today, parts),
+                  {"day": today.isoformat(), "parts": parts, "buttons": [*([first] if first else []), [list(summary.CONSOLE)]], "told": told, "counts": counts})]
 
 
 def collect(conn: psycopg.Connection[Any], *, at: datetime, sending: bool, provider: bool) -> list[Draft]:
-    return [*ticket_new(conn), *support_waiting(conn, at=at), *privacy_due(conn, at=at),
-            *outbox_failing(conn, at=at, sending=sending, provider=provider), *synthetic_failed(conn),
-            *membership_due(conn, at=at), *lifecycle_daily(conn, at=at)]
+    return [*ticket_new(conn), *outbox_failing(conn, at=at, sending=sending, provider=provider), *synthetic_failed(conn), *morning(conn, at=at)]
 
 
 def write(conn: psycopg.Connection[Any], drafts: list[Draft]) -> int:

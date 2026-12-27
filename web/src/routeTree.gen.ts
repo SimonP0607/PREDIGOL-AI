@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ActivateRouteImport } from './routes/activate'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as DondeVerloRouteImport } from './routes/donde-verlo'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as InboxRouteImport } from './routes/inbox'
@@ -19,6 +20,7 @@ import { Route as LiveRouteImport } from './routes/live'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MyPicksRouteImport } from './routes/my-picks'
 import { Route as ParlaysRouteImport } from './routes/parlays'
+import { Route as QueLeSirveRouteImport } from './routes/que-le-sirve'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RetoRouteImport } from './routes/reto'
@@ -111,6 +113,11 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DondeVerloRoute = DondeVerloRouteImport.update({
+  id: '/donde-verlo',
+  path: '/donde-verlo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
@@ -144,6 +151,11 @@ const MyPicksRoute = MyPicksRouteImport.update({
 const ParlaysRoute = ParlaysRouteImport.update({
   id: '/parlays',
   path: '/parlays',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QueLeSirveRoute = QueLeSirveRouteImport.update({
+  id: '/que-le-sirve',
+  path: '/que-le-sirve',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -532,6 +544,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/activate': typeof ActivateRoute
   '/admin': typeof AdminRouteWithChildren
+  '/donde-verlo': typeof DondeVerloRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/home': typeof HomeRoute
   '/inbox': typeof InboxRoute
@@ -539,6 +552,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/my-picks': typeof MyPicksRoute
   '/parlays': typeof ParlaysRoute
+  '/que-le-sirve': typeof QueLeSirveRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/reto': typeof RetoRoute
@@ -619,6 +633,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/activate': typeof ActivateRoute
+  '/donde-verlo': typeof DondeVerloRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/home': typeof HomeRoute
   '/inbox': typeof InboxRoute
@@ -626,6 +641,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/my-picks': typeof MyPicksRoute
   '/parlays': typeof ParlaysRoute
+  '/que-le-sirve': typeof QueLeSirveRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/reto': typeof RetoRoute
@@ -708,6 +724,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/activate': typeof ActivateRoute
   '/admin': typeof AdminRouteWithChildren
+  '/donde-verlo': typeof DondeVerloRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/home': typeof HomeRoute
   '/inbox': typeof InboxRoute
@@ -715,6 +732,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/my-picks': typeof MyPicksRoute
   '/parlays': typeof ParlaysRoute
+  '/que-le-sirve': typeof QueLeSirveRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/reto': typeof RetoRoute
@@ -798,6 +816,7 @@ export interface FileRouteTypes {
     | '/'
     | '/activate'
     | '/admin'
+    | '/donde-verlo'
     | '/forgot-password'
     | '/home'
     | '/inbox'
@@ -805,6 +824,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/my-picks'
     | '/parlays'
+    | '/que-le-sirve'
     | '/register'
     | '/reset-password'
     | '/reto'
@@ -885,6 +905,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/activate'
+    | '/donde-verlo'
     | '/forgot-password'
     | '/home'
     | '/inbox'
@@ -892,6 +913,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/my-picks'
     | '/parlays'
+    | '/que-le-sirve'
     | '/register'
     | '/reset-password'
     | '/reto'
@@ -973,6 +995,7 @@ export interface FileRouteTypes {
     | '/'
     | '/activate'
     | '/admin'
+    | '/donde-verlo'
     | '/forgot-password'
     | '/home'
     | '/inbox'
@@ -980,6 +1003,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/my-picks'
     | '/parlays'
+    | '/que-le-sirve'
     | '/register'
     | '/reset-password'
     | '/reto'
@@ -1062,6 +1086,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ActivateRoute: typeof ActivateRoute
   AdminRoute: typeof AdminRouteWithChildren
+  DondeVerloRoute: typeof DondeVerloRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   HomeRoute: typeof HomeRoute
   InboxRoute: typeof InboxRoute
@@ -1069,6 +1094,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MyPicksRoute: typeof MyPicksRoute
   ParlaysRoute: typeof ParlaysRoute
+  QueLeSirveRoute: typeof QueLeSirveRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RetoRoute: typeof RetoRoute
@@ -1131,6 +1157,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/donde-verlo': {
+      id: '/donde-verlo'
+      path: '/donde-verlo'
+      fullPath: '/donde-verlo'
+      preLoaderRoute: typeof DondeVerloRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/forgot-password': {
       id: '/forgot-password'
       path: '/forgot-password'
@@ -1178,6 +1211,13 @@ declare module '@tanstack/react-router' {
       path: '/parlays'
       fullPath: '/parlays'
       preLoaderRoute: typeof ParlaysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/que-le-sirve': {
+      id: '/que-le-sirve'
+      path: '/que-le-sirve'
+      fullPath: '/que-le-sirve'
+      preLoaderRoute: typeof QueLeSirveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -1805,6 +1845,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActivateRoute: ActivateRoute,
   AdminRoute: AdminRouteWithChildren,
+  DondeVerloRoute: DondeVerloRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   HomeRoute: HomeRoute,
   InboxRoute: InboxRoute,
@@ -1812,6 +1853,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MyPicksRoute: MyPicksRoute,
   ParlaysRoute: ParlaysRoute,
+  QueLeSirveRoute: QueLeSirveRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RetoRoute: RetoRoute,

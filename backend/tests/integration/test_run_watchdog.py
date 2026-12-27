@@ -98,15 +98,16 @@ def test_a_capped_run_is_not_a_failure_and_a_stuck_run_is_judged_by_its_deadline
     ledger.close(long_backfill, RunCounters())
 
 
-def test_the_notifier_tells_of_a_run_that_never_ended_and_of_a_job_that_fails_every_time(conn: psycopg.Connection) -> None:
+def test_the_notifier_tells_of_a_job_that_fails_or_is_cut_every_time_and_not_of_a_run_that_ended_badly_once(conn: psycopg.Connection) -> None:
     ledger = RunLedger(conn)
     for _ in range(3):
         ledger.close(ledger.open("wd_broken"), RunCounters(errors=["boom"]))
-    # a restart cuts whatever is running: once, there is nothing to tell; every time, it is a task that never gets to its end
-    for job, times in (("wd_cut_once", 1), ("wd_cut", 3)):
-        for _ in range(times):
-            conn.execute("UPDATE raw.ingestion_runs SET status = 'interrupted', finished_at = now(), "
-                         "last_error = 'interrupted: its process is gone; recovered by the run watchdog' WHERE id = %s", (ledger.open(job),))
+    # a restart cuts whatever is running: once, or by three deploys within the hour, there is nothing to tell; every time, and for longer
+    # than an hour, it is a task that never gets to its end (UX-536)
+    for job, minutes in (("wd_cut_once", (0,)), ("wd_restarts", (0, 20, 40)), ("wd_cut", (0, 40, 80))):
+        for ago in minutes:
+            conn.execute("UPDATE raw.ingestion_runs SET status = 'interrupted', started_at = now() - make_interval(mins => %s), finished_at = now(), "
+                         "last_error = 'interrupted: its process is gone; recovered by the run watchdog' WHERE id = %s", (ago, ledger.open(job)))
     hung = ledger.open("live_match_capture")
     conn.execute("UPDATE raw.ingestion_runs SET job_name = 'wd-hung2' WHERE id = %s", (hung,))
     conn.commit()
@@ -115,8 +116,8 @@ def test_the_notifier_tells_of_a_run_that_never_ended_and_of_a_job_that_fails_ev
               if d.kind in ("run_recovered", "job_failing")}
     assert "Detalle técnico: boom" in drafts["Una tarea falla: wd broken"].body
     assert "Una tarea se corta cada vez: wd cut" in drafts
-    assert not [title for title in drafts if "wd cut once" in title], "one cut is a restart: it runs again at its hour"
-    assert drafts["Una tarea no terminó: Partidos en juego"].kind == "run_recovered"
+    assert not [title for title in drafts if "wd cut once" in title or "wd restarts" in title], "it runs again at its hour"
+    assert not [title for title in drafts if "Partidos en juego" in title], "nor a run that hung once: 37 of his 50 messages of 26 Dec 2026 were of those"
     assert not [d for d in drafts.values() if "UTC" in d.body], "the hours are the owner's"
 
 

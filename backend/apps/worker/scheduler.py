@@ -2311,12 +2311,13 @@ async def _chronicle_review() -> None:
 @_booked("notifier")
 def _notify_now() -> None:
     """Turn new events into messages. Without a Telegram token they are recorded as skipped."""
+    from fbi.ai.user_budget import month_lines
     from fbi.notify.service import channel_from_env, run_notifier
 
     channel = channel_from_env()
     try:
         with _connect() as conn:
-            run_notifier(conn, channel)
+            run_notifier(conn, channel, spend=month_lines)
     except Exception as exc:  # a notification problem must never stop the worker
         log.error("notify.failed", error=type(exc).__name__)
     finally:
