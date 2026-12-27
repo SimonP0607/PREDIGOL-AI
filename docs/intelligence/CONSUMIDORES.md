@@ -19,7 +19,7 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 | resumen del partido (brief-v8) (`brief_v8`) | consolidar | 29 | 15 | 0 | 0 | 0 | 3 | 0 |
 | crónica única (chronicle-v4) (`chronicle_v4`) | conservar | 39 | 27 | 1 | 4 | 3 | 0 | 3 |
 | extractor de investigación v1 (`extract_v1`) | consolidar | 26 | 15 | 0 | 0 | 0 | 0 | 1 |
-| investigación v2 (extract-v3) (`extract_v3`) | consolidar | 37 | 20 | 0 | 1 | 0 | 0 | 1 |
+| investigación v2 (extract-v3) (`extract_v3`) | consolidar | 38 | 20 | 0 | 1 | 0 | 0 | 1 |
 | extractor nuevo en cuarentena (extract-v2) (`extract_v2`) | consolidar | 24 | 13 | 0 | 0 | 0 | 0 | 1 |
 | investigación unificada (`unified_research`) | consolidar | 15 | 10 | 0 | 0 | 0 | 0 | 0 |
 | brazo de comparación multiagente ma-v1-h (`haiku_arm`) | retirar | 86 | 47 | 0 | 6 | 1 | 8 | 3 |

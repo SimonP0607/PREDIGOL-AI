@@ -13,7 +13,7 @@ Cada tres horas, dentro de la pasada de noticias:
 | 1. Busca | Las seis búsquedas medidas en la muestra: última hora, breaking, fichajes, bajas, Colombia y las grandes ligas. Ocho resultados cada una, de las últimas 24 horas |
 | 2. Aparta sin leer | Sitios excluidos o que reservan su texto; sitios desconocidos cuya fecha viene sin hora (ahí estaban todas las noticias viejas con fecha de hoy); directos, agendas y fantasy, por el título |
 | 3. Lee | Un modelo pequeño dice si la página cuenta una noticia de fútbol y la escribe con palabras de PrediGol: un titular y una frase, en español y en inglés |
-| 4. Comprueba | La noticia se cae si trae un número, un nombre o un día que la página no dice, si copia palabras del medio, si no está en español, o si es un rumor sobre la salud de alguien |
+| 4. Comprueba | La noticia se cae si trae un número, un nombre o un día que la página no dice, si no está en español, o si es un rumor sobre la salud de alguien. Si la frase se parece demasiado a la del medio, la página cuenta como medio, pero sus palabras no se enseñan nunca: salen las de otra página |
 | 5. Comprueba que es fútbol | Una baja cuyo jugador no está en la plantilla del equipo que nombra se descarta (un jugador de baloncesto de un club que también tiene fútbol) |
 | 6. Junta | Las páginas que hablan de la misma persona y del mismo tipo de noticia, en 72 horas, son una sola noticia con varios medios |
 | 7. Clasifica | Tipo, certeza y nivel, con reglas; nunca lo decide el modelo |

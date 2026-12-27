@@ -177,7 +177,8 @@ def test_c06_is_served_from_news_items_and_news_item_entities(conn: psycopg.Conn
 
     by_player = readers.items_for_entity(conn, "player", 880009, since=AT)
     assert [i.canonical_url for i in by_player] == [RADIO, OFICIAL]
-    assert [s.story_key for s in readers.recent_stories(conn, since=AT)][:1] == [key]
+    recent = [s.story_key for s in readers.recent_stories(conn, since=AT)]
+    assert recent.count(key) == 1, "once, whatever another file of the suite left committed in the same database"
 
 
 def test_a_story_in_moderation_or_withdrawn_shows_nothing_and_comes_back_with_a_new_version(conn: psycopg.Connection[Any]) -> None:

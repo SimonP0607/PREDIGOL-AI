@@ -664,7 +664,7 @@
    "sin_pruebas": 13
   },
   "extract_v3": {
-   "archivos": 37,
+   "archivos": 38,
    "consumidores": [
     "backend/scripts/ia_label_bank.py",
     "backend/src/fbi/ai/agents/registry.py",
@@ -699,7 +699,7 @@
    },
    "por_clase": {
     "módulo": 18,
-    "prueba": 17,
+    "prueba": 18,
     "ruta": 1,
     "script": 1
    },
