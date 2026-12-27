@@ -36,7 +36,7 @@ def test_only_two_fields_of_two_hundred_sheets_are_left_unconfirmed() -> None:
 def test_every_league_says_whether_reserve_sides_play_in_it() -> None:
     leagues = [e for e in BASE.sheets.competitions if e.kind == "league"]
     silent = {e.league_id for e in leagues if e.reserves is None}
-    assert len(leagues) == 104 + 43 and silent == {297, 322}, "IA-605: no page read says it of Thailand's second division nor of Jamaica's league"
+    assert len(leagues) == 104 + 43 + 5 and silent == {297, 322}, "IA-605: no page read says it of Thailand's second division nor of Jamaica's league"
     said = {e.league_id: e.reserves for e in leagues}
     assert (said[263], said[303], said[99], said[307]) == ("allowed", "allowed", "barred", "none_playing")
 

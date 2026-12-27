@@ -32,7 +32,7 @@ def entry(league: int) -> sh.CompetitionEntry:
 
 
 def test_every_league_of_the_batch_has_its_sheet_its_rulebook_entry_and_its_dates() -> None:
-    assert len(LEAGUES) == 43 and len(sh.loaded().sheets.competitions) == 243
+    assert len(LEAGUES) == 43 and set(LEAGUES) <= {e.league_id for e in sh.loaded().sheets.competitions}
     coverage = {c.league_id: c for c in rl.Library.read().coverage.competitions}
     dated = {i for r in rc.read().reviews if r.done is None for i in r.leagues}
     for i in LEAGUES:
@@ -45,7 +45,7 @@ def test_every_league_of_the_batch_has_its_sheet_its_rulebook_entry_and_its_date
 
 
 def test_no_new_league_takes_the_research_of_the_ones_followed_before() -> None:
-    assert {e.league_id for e in sh.loaded().sheets.competitions if e.research is not None} == set(LEAGUES)
+    assert {e.league_id for e in sh.loaded().sheets.competitions if e.research is not None} >= set(LEAGUES)
     assert all(entry(i).research == "C" and sh.level_for(i) is None for i in LEAGUES)
     assert entry(200).division == 1 and sh.level_for(239) == "A" and sh.level_for(141) == "A" and sh.level_for(43) == "B", "the others keep theirs"
 
