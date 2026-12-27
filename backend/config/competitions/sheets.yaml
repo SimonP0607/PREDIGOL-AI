@@ -9,10 +9,10 @@
 # says each field confirmed one by one since 22-dic-2026 (IA-498).
 # `research: C` (IA-605): its division does not raise its research level yet - the owner orders the new leagues in the eleventh axis.
 schema: competition-sheets/2
-version: 6
+version: 7
 checked_on: 2026-12-27
 review_by: 2027-07-01
-source: "Divisiones: pirámide pública de ligas de cada país (19-dic-2026). Identidad y formato de las 200 competiciones seguidas: web oficial de cada competición u organizador, prensa y Wikipedia de la temporada, leídas por Intelligence el 21 y el 22-dic-2026; las 43 de la primera tanda de los mercados de predicción (al final), el 27-dic-2026."
+source: "Divisiones: pirámide pública de ligas de cada país (19-dic-2026). Identidad y formato de las 200 competiciones seguidas: web oficial de cada competición u organizador, prensa y Wikipedia de la temporada, leídas por Intelligence el 21 y el 22-dic-2026; las 71 de las dos primeras tandas de los mercados de predicción (al final), el 27-dic-2026."
 review_state: annotated  # annotated: written by Intelligence from public sources; reviewed: read against the organiser's own document
 press_source: "Recomendación del dueño del 18-dic-2026 y su confirmación del 19-dic-2026: Championship, 2. Bundesliga, Segunda de España, Serie B y Ligue 2."
 competitions:
@@ -5262,4 +5262,668 @@ competitions:
     review_by: 2027-04-02
     unconfirmed: [legs]
     note: "2026-27: 16 equipos y dos descensos directos. El rival del 14.º sale de un partido entre los segundos de Cymru North y Cymru South; no está publicado si esa permanencia es a uno o a dos partidos. Tres plazas europeas: el campeón va a la Champions League; el ganador de la Copa de Gales y el del play-off europeo, a la Conference League. Ese play-off es a partido único, en casa del mejor clasificado, y lo juega también el 2.º, que no tiene plaza directa."
+    research: C
+  # The 28 of the second batch (config/expansion.yaml, batch 11; IA-606): cups under way, youth and reserve competitions and the Mineiro. Read on 27-dic-2026.
+  - league_id: 708
+    name: "Super Cup"
+    country: "Albania"
+    official: "Superkupa e Shqipërisë"
+    aka: ["Albanian Supercup", "Albanian Super Cup", "Supercopa de Albania"]
+    kind: supercup
+    confederation: UEFA
+    organiser: "Federata Shqiptare e Futbollit (FSHF)"
+    format: single_match
+    legs: single
+    final_phase: "Partido único entre el campeón de liga y el de Copa; si es el mismo club, su rival es el finalista de la Copa. La regla del empate de 2026 no está confirmada: en 2025 era prórroga y después penales"
+    source: {publisher: "Federata Shqiptare e Futbollit", url: "https://fshf.org"}
+    evidence:
+      - {field: organiser, url: "https://en.wikipedia.org/wiki/Albanian_Supercup", official: false}
+      - {field: format, url: "https://www.balkanweb.com/superkupa-e-shqiperise-egnatia-dinamo-city-ja-si-jane-mbyllur-10-perballjet-e-fundit-mes-dy-skuadrave/", official: false}
+      - {field: legs, url: "https://www.balkanweb.com/komiteti-ekzekutiv-i-fshf-miraton-datat-e-nisjes-se-aktiviteteve-kombetare-per-sezonin-futbollistik-2026-2027/", official: false}
+    changes:
+      - {season: 2026, what: "La final se juega en Rrogozhinë, en el estadio del Egnatia, uno de los dos finalistas; la de 2025 fue en Tirana, en la Arena Kombëtare.", what_en: "The final is played in Rrogozhinë, at the ground of Egnatia, one of the two finalists; the 2025 one was in Tirana, at the Arena Kombëtare.", source: "https://www.balkanweb.com/superkupa-e-shqiperise-egnatia-dinamo-city-ja-si-jane-mbyllur-10-perballjet-e-fundit-mes-dy-skuadrave/", official: false}
+    review_by: 2027-08-20
+    unconfirmed: [final_phase]
+    note: "Edición 2026: Egnatia, campeón de liga, contra Dinamo City, ganador de la Copa, el 27-dic a las 18:30 en la Arena Egnatia de Rrogozhinë. Es la misma final de 2025, que ganó el Dinamo City por 3-1, y el último partido del año en Albania. El resultado de 2026 no estaba publicado al leerla."
+    research: C
+  - league_id: 421
+    name: "Division di Honor"
+    country: "Aruba"
+    official: "Division di Honor"
+    aka: ["Division Honor", "Aruban Division di Honor", "Primera División de Aruba"]
+    kind: league
+    confederation: CONCACAF
+    organiser: "Arubaanse Voetbal Bond (AVB)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league_then_playoffs
+    legs: mixed
+    reserves: none_playing
+    final_phase: "Nueve jornadas a una vuelta. En 2025-26 los 6 primeros jugaron la Gold League (ida y vuelta), los 4 mejores otra liguilla a una vuelta y los 2 primeros la final, a un partido; del 7.º al 10.º fueron a la Silver League, con clubes de segunda, por la permanencia"
+    feeds:
+      - {to: "Division Uno", via: relegation}
+      - {to: "CFU Club Shield", via: qualification}
+    source: {publisher: "Arubaanse Voetbal Bond", url: "https://www.avbaruba.com"}
+    evidence:
+      - {field: aka, url: "https://avbaruba.com/division-honor-2026-2027/"}
+      - {field: format, url: "https://rsssf.org/tablesa/aruba2027.html", official: false}
+      - {field: reserves, url: "https://avbaruba.com/division-honor-2026-2027/"}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/Aruban_Division_di_Honor", official: false}
+    review_by: 2027-01-20
+    unconfirmed: [legs, final_phase]
+    note: "2026-27: 10 clubes. La primera fase fue del 23 de octubre al 21 de diciembre, salvo dos partidos pendientes (Dakota-Caiquetio y Estrella-Sporting). Lidera Sporting; el campeón vigente es Britannia. La federación no había publicado ni fechas ni formato de lo que sigue: los detalles de la fase final son los de 2025-26, cuando la Gold League empezó el 8 de marzo."
+    research: C
+  - league_id: 420
+    name: "Cup"
+    country: "Azerbaijan"
+    official: "Azərbaycan Kuboku"
+    aka: ["Azerbaijan Cup", "Azerbaijan Football Cup", "Bizon Azərbaycan Kuboku", "Copa de Azerbaiyán"]
+    kind: cup
+    confederation: UEFA
+    organiser: "Association of Football Federations of Azerbaijan (AFFA)"
+    format: knockout
+    legs: mixed
+    final_phase: "Partido único hasta octavos; ahí el empate va a prórroga y después a penales. Cuartos y semifinales, a ida y vuelta. Final única el 12 de mayo de 2027 en el Estadio de la Ciudad de Ganja"
+    feeds:
+      - {to: "UEFA Europa League", via: qualification}
+    source: {publisher: "Association of Football Federations of Azerbaijan (AFFA)", url: "https://www.affa.az"}
+    evidence:
+      - {field: aka, url: "https://rsssf.org/tablesa/azer2026.html", official: false}
+      - {field: format, url: "https://www.azernews.az/sports/265230.html", official: false}
+      - {field: legs, url: "https://report.az/en/football/azerbaijan-cup-2026-2027-qualifying-draw-held", official: false}
+      - {field: final_phase, url: "https://rsssf.org/tablesa/azer2027.html", official: false}
+      - {field: feeds, url: "https://www.azernews.az/sports/264032.html", official: false}
+    changes:
+      - {season: 2026, what: "La final sale de Bakú y se jugará por primera vez en Ganja, en el Estadio de la Ciudad.", what_en: "The final leaves Baku and will be played in Ganja, at the City Stadium, for the first time.", source: "https://report.az/en/football/azerbaijan-cup-final-to-be-held-in-ganja-for-first-time", official: false}
+    review_by: 2027-09-10
+    note: "2026-27: 34 clubes. Los de la II Liqa, la tercera categoría, abren el torneo y cuatro de primera (Qarabağ, Sabah, Neftçi y Turan Tovuz) entraron en octavos. Cuartos desde el 2-feb: Araz-Naxçıvan–Sabah, Zirə–Turan Tovuz, Qarabağ–Qəbələ y Şamaxı–Neftçi. El Sabah defiende el título y pasó octavos por penales. El campeón entra en la primera ronda previa de la Europa League."
+    research: C
+  - league_id: 1049
+    name: "King's Cup"
+    country: "Bahrain"
+    official: "His Majesty the King's Cup"
+    aka: ["King's Cup", "Bahraini King's Cup", "Bahrain King's Cup", "Copa del Rey de Baréin"]
+    kind: cup
+    confederation: AFC
+    organiser: "Bahrain Football Association (BFA)"
+    format: knockout
+    legs: mixed
+    final_phase: "Octavos a ida y vuelta (18-21 de diciembre y 29 de enero-1 de febrero). Cuartos el 25 y 26 de febrero, semifinales el 9 y 10 de abril y final el 23 de abril de 2027, con una sola fecha por cruce."
+    feeds:
+      - {to: "AFC Champions League Two", via: winner}
+    source: {publisher: "Bahrain Football Association", url: "https://www.bfa.bh"}
+    evidence:
+      - {field: legs, url: "https://www.newsofbahrain.com/en/article/muharraq-beat-al-ahli-3-0-in-kings-cup-derby-as-al-khaldiya-edge-al-ettifaq", official: false}
+      - {field: final_phase, url: "https://www.newsofbahrain.com/en/article/muharraq-beat-al-ahli-3-0-in-kings-cup-derby-as-al-khaldiya-edge-al-ettifaq", official: false}
+      - {field: feeds, url: "https://www.gdnonline.com/Details/1355417/Muharraq-and-Khaldiya-to-compete-in-ACL-Two", official: false}
+    changes:
+      - {season: 2026, what: "Los octavos de final se juegan a ida y vuelta; en 2025-26 eran a partido único.", what_en: "The round of 16 is played over two legs; in 2025-26 it was a single match.", source: "https://www.newsofbahrain.com/en/article/muharraq-beat-al-ahli-3-0-in-kings-cup-derby-as-al-khaldiya-edge-al-ettifaq", official: false}
+    review_by: 2027-02-03
+    note: "Edición número 50, con 24 clubes: los 12 de primera entran en octavos y los otros 12 pasan antes por dos rondas previas. Muharraq defiende el título. El último campeón cobró 100.000 dinares y el finalista 50.000; el premio de esta edición no se había anunciado en octubre. No se encontró qué pasa si el global de octavos termina igualado."
+    research: C
+  - league_id: 811
+    name: "Federation Cup"
+    country: "Bangladesh"
+    official: "Federation Cup"
+    aka: ["Bangladesh Federation Cup", "Fed Cup", "Copa Federación de Bangladés"]
+    kind: cup
+    confederation: AFC
+    organiser: "Bangladesh Football Federation (BFF)"
+    format: groups_then_knockout
+    legs: single
+    final_phase: "Pasan los dos primeros de cada grupo. En 2025-26 los ganadores de grupo jugaban por un puesto directo en la final y el que perdía tenía otra oportunidad, contra el ganador del cruce entre los dos segundos; todo a partido único."
+    feeds:
+      - {to: "Bangladesh Challenge Cup", via: winner}
+    source: {publisher: "Bangladesh Football Federation", url: "https://www.bff.com.bd"}
+    evidence:
+      - {field: format, url: "https://www.daily-sun.com/sports/916174", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/Bangladesh_Challenge_Cup", official: false}
+    changes:
+      - {season: 2026, what: "Sube de 10 a 13 clubes: un grupo de seis y otro de siete, cuando en 2025-26 eran dos de cinco.", what_en: "It grows from 10 to 13 clubs: one group of six and one of seven, where 2025-26 had two of five.", source: "https://www.ittefaq.com.bd/809408", official: false}
+    review_by: 2027-01-27
+    unconfirmed: [final_phase]
+    note: "La juegan los 13 clubes de la primera división, con grupos a una vuelta; los empates a puntos se resuelven por lo que hicieron entre sí. Quedan Kings-Mohammedan el 5 de enero de 2027 y Fortis-Abahani, que decide el grupo A, el 19. Bashundhara Kings ganó las tres últimas ediciones. Las plazas asiáticas de Bangladés en 2026-27 salieron de la liga, no de esta copa."
+    research: C
+  - league_id: 629
+    name: "Mineiro - 1"
+    country: "Brazil"
+    official: "Campeonato Mineiro Módulo I"
+    aka: ["Campeonato Mineiro", "Campeonato Mineiro Sicoob", "Mineiro Módulo I", "Campeonato estatal de Minas Gerais"]
+    kind: league
+    confederation: CONMEBOL
+    organiser: "Federação Mineira de Futebol (FMF)"
+    division: 1
+    pyramid: men
+    scope: regional
+    format: groups_then_knockout
+    legs: mixed
+    reserves: none_playing
+    final_phase: "Dos grupos de seis; cada club juega solo con los del otro. Los 4 primeros de cada grupo van a cuartos; cuartos, semifinales y final son a ida y vuelta y, si el global queda igualado, hay penales sin prórroga. Baja el último de cada grupo"
+    feeds:
+      - {to: "Campeonato Mineiro Módulo II", via: relegation}
+      - {to: "Copa do Brasil", via: qualification}
+      - {to: "Campeonato Brasileiro Série D", via: qualification}
+    source: {publisher: "Federação Mineira de Futebol", url: "https://www.fmf.com.br"}
+    evidence:
+      - {field: official, url: "https://esumula.fmf.com.br/Arquivos/ArquivosCompeticao/1779/Arquivo_17792526.pdf"}
+      - {field: aka, url: "https://www.itatiaia.com.br/suldeminas/minas-do-sul-estreia-contra-o-atletico-no-campeonato-mineiro-2027/", official: false}
+      - {field: format, url: "https://www.otempo.com.br/sports/futebol-nacional/2026/11/18/tabela-da-primeira-fase-do-campeonato-mineiro-2027-e-divulgada-pela-fmf", official: false}
+      - {field: legs, url: "https://www.otempo.com.br/sports/futebol-nacional/2026/11/18/tabela-da-primeira-fase-do-campeonato-mineiro-2027-e-divulgada-pela-fmf", official: false}
+      - {field: final_phase, url: "https://www.itatiaia.com.br/esportes/futebol/futebol-nacional/futebol-mineiro/cruzeiro/fmf-altera-horarios-de-jogos-do-cruzeiro-no-campeonato-mineiro-veja-lista/", official: false}
+      - {field: reserves, url: "https://www.otempo.com.br/sports/futebol-nacional/2026/11/18/tabela-da-primeira-fase-do-campeonato-mineiro-2027-e-divulgada-pela-fmf", official: false}
+      - {field: feeds, url: "https://esumula.fmf.com.br/Arquivos/ArquivosCompeticao/1779/Arquivo_17792526.pdf"}
+    changes:
+      - {season: 2027, what: "Pasa de tres grupos de cuatro a dos de seis, se añaden los cuartos de final y la final vuelve a ser a ida y vuelta.", what_en: "It goes from three groups of four to two of six, quarter-finals are added and the final is two-legged again.", source: "https://www.flashscore.com.br/noticias/mineiro-2027-tera-novo-formato-com-quartas-de-final-e-decisao-em-dois-jogos/YqXkt5Es/", official: false}
+    review_by: 2027-01-28
+    note: "Torneo estatal de Minas Gerais, no de la pirámide nacional. 2027: 12 clubes; cuartos el 31 de enero y el 6 de febrero, semifinales el 14 y el 21, y final el 28 de febrero y el 7 de marzo. Los cuatro eliminados en cuartos juegan el Troféu Inconfidência. El formato sale de la prensa: el reglamento de 2027 no se leyó, y las plazas nacionales son las que preveía el de 2025. Itabirito se llama ahora Minas do Sul."
+    research: C
+  - league_id: 702
+    name: "Premier League 2 Division One"
+    country: "England"
+    official: "Premier League 2"
+    aka: ["PL2", "Premier League 2 Division 1", "Liga sub-21 de la Premier League"]
+    kind: league
+    confederation: UEFA
+    organiser: "Premier League"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league_phase_then_knockout
+    legs: single
+    reserves: allowed
+    final_phase: "Una tabla de 31 equipos y 20 jornadas. Los 16 primeros juegan por el título en eliminatorias a partido único (1.º contra 16.º, 2.º contra 15.º...), con prórroga y penales; del 17.º al 24.º van a la fase final de la Professional Development League. No hay descenso"
+    feeds:
+      - {to: "Premier League International Cup", via: qualification}
+      - {to: "Professional Development League", via: qualification}
+    source: {publisher: "Premier League", url: "https://www.premierleague.com"}
+    evidence:
+      - {field: format, url: "https://www.premierleague.com/en/news/58764/premier-league-2-competition-format-explained"}
+      - {field: legs, url: "https://www.premierleague.com/en/news/58764/premier-league-2-competition-format-explained"}
+      - {field: reserves, url: "https://www.premierleague.com/en/youth-competitions/u21/premier-league-2-explained"}
+      - {field: feeds, url: "https://www.premierleague.com/en/news/58764/premier-league-2-competition-format-explained"}
+      - {field: final_phase, url: "https://cpfc.co.uk/news/academy/how-do-the-premier-league-2-play-offs-work/", official: false}
+    changes:
+      - {season: 2026, what: "Pasa de 29 a 31 equipos con la entrada de Bournemouth y Brentford, y los rivales salen de tres bombos en lugar de seis.", what_en: "It grows from 29 to 31 teams with Bournemouth and Brentford, and opponents are drawn from three pots instead of six.", source: "https://www.premierleague.com/en/news/58764/premier-league-2-competition-format-explained"}
+      - {season: 2025, what: "Pasa de 26 a 29 equipos y nace la eliminatoria cruzada que juegan los puestos 17 a 24 con los ocho primeros de la Professional Development League.", what_en: "It grows from 26 to 29 teams and a cross-category knockout is created for places 17 to 24 and the top eight of the Professional Development League.", source: "https://www.premierleague.com/en/youth-competitions/u21/premier-league-2-explained"}
+    review_by: 2027-04-13
+    note: "Primera de las dos ligas sub-21 de las canteras inglesas (academias de categoría 1): la división se cuenta dentro de esa pirámide, no en la de los primeros equipos. No hay ascensos ni descensos; se entra por la categoría de la academia. 2026-27: del 21 de agosto al 12 de abril; no se encontraron las fechas de los play-offs, y la prórroga y los penales se leyeron para los de 2025-26."
+    research: C
+  - league_id: 703
+    name: "Professional Development League"
+    country: "England"
+    official: "Professional Development League"
+    aka: ["PDL", "U21 Professional Development League", "Professional U21 Development League", "Liga sub-21 de desarrollo profesional"]
+    kind: league
+    confederation: UEFA
+    organiser: "Premier League"
+    division: 2
+    pyramid: men
+    scope: national
+    format: league_then_playoffs
+    legs: mixed
+    reserves: allowed
+    final_phase: "17 equipos en dos zonas (9 norte y 8 sur), 24 partidos por equipo y una sola tabla, que da el campeón de liga. Los 8 primeros y los puestos 17 a 24 de la Premier League 2 juegan después octavos, cuartos, semifinales y final, con título propio. No hay ascenso"
+    source: {publisher: "Premier League", url: "https://www.premierleague.com"}
+    evidence:
+      - {field: format, url: "https://www.premierleague.com/ar/youth-competitions/u21/professional-development-league-explained"}
+      - {field: legs, url: "https://www.premierleague.com/ar/youth-competitions/u21/professional-development-league-explained"}
+      - {field: reserves, url: "https://www.premierleague.com/ar/youth-competitions/u21/professional-development-league-explained"}
+      - {field: final_phase, url: "https://www.premierleague.com/ar/youth-competitions/u21/professional-development-league-explained"}
+    changes:
+      - {season: 2026, what: "Baja de 20 a 17 equipos y de 28 a 24 partidos por equipo; entre los que salen están Bournemouth y Brentford, que pasan a la Premier League 2.", what_en: "It drops from 20 to 17 teams and from 28 to 24 matches per team; among those leaving are Bournemouth and Brentford, who move to Premier League 2.", source: "https://www.premierleague.com/ar/youth-competitions/u21/professional-development-league-explained"}
+    review_by: 2027-04-15
+    note: "Segunda de las dos ligas sub-21 de las canteras inglesas (academias de categoría 2): la división se cuenta dentro de esa pirámide, no en la de los primeros equipos. Se cambia de liga por la categoría de la academia, no por la tabla. 2026-27: la liga acaba a mediados de abril y el calendario del Swansea sitúa la fase final entre el 24 de abril y el 15 de mayo. En 2025-26 el Brentford ganó la liga y el Huddersfield, los play-offs."
+    research: C
+  - league_id: 697
+    name: "WSL Cup"
+    country: "England"
+    official: "Players Cup"
+    aka: ["Subway Players Cup", "WSL Players Cup", "Women's League Cup", "Subway Women's League Cup", "WSL Cup", "Copa de la Liga Femenina de Inglaterra"]
+    kind: league_cup
+    confederation: UEFA
+    organiser: "WSL Football"
+    format: league_phase_then_knockout
+    legs: single
+    final_phase: "Una tabla de 23 clubes, con seis partidos cada uno contra rivales de su zona; el empate va a penales (2 puntos y 1). Los 8 primeros van a cuartos (1.º-8.º, 2.º-7.º...), las semifinales son en casa del mejor clasificado y la final, en campo neutral; todo a partido único"
+    source: {publisher: "WSL Football", url: "https://www.wslfootball.com"}
+    evidence:
+      - {field: official, url: "https://www.wslfootball.com/news/subway-league-cup-becomes-the-players-cup"}
+      - {field: format, url: "https://www.wslfootball.com/news/2026-27-subway-players-cup-league-phase-fixtures-confirmed"}
+      - {field: legs, url: "https://www.tottenhamhotspur.com/news/1080315/new-look-subway-players-cup-introduced-in-202627", official: false}
+      - {field: final_phase, url: "https://www.wslfootball.com/news/subway-league-cup-becomes-the-players-cup"}
+    changes:
+      - {season: 2026, what: "La Women's League Cup pasa a llamarse Players Cup y cambia los grupos por una fase de liga de 23 clubes, sin los tres ingleses que juegan la Champions.", what_en: "The Women's League Cup becomes the Players Cup and swaps the groups for a 23-club league phase, without the three English clubs in the Champions League.", source: "https://www.wslfootball.com/news/subway-league-cup-becomes-the-players-cup"}
+    review_by: 2027-01-12
+    note: "Copa de los clubes de la WSL y la WSL2; en 2026-27 no están Arsenal, Chelsea ni Manchester City. Cuartos el 13 y 14 de enero: Manchester United-Everton, Brighton-London City Lionesses, Liverpool-Aston Villa y Tottenham-West Ham; semifinales el 10 y 11 de febrero y final el 14 de marzo en el estadio del Brentford. No se encontró qué decide un empate en las eliminatorias."
+    research: C
+  - league_id: 871
+    name: "Premier League Cup"
+    country: "England"
+    official: "Premier League Cup"
+    aka: ["PL Cup", "U21 Premier League Cup", "Premier League Under-21 Cup", "Copa de la Premier League sub-21"]
+    kind: cup
+    confederation: UEFA
+    organiser: "Premier League"
+    format: groups_then_knockout
+    legs: mixed
+    reserves: allowed
+    final_phase: "Diez grupos de cuatro a ida y vuelta; pasan los 10 primeros y los 6 mejores segundos. Octavos, cuartos, semifinales y final a partido único, con prórroga y penales; las semifinales y la final, en el estadio principal del equipo sorteado como local"
+    source: {publisher: "Premier League", url: "https://www.premierleague.com"}
+    evidence:
+      - {field: format, url: "https://www.premierleague.com/en/news/58756/premier-league-cup-format-explained"}
+      - {field: legs, url: "https://www.premierleague.com/en/news/58756/premier-league-cup-format-explained"}
+      - {field: reserves, url: "https://www.premierleague.com/en/youth-competitions/u21/premier-league-cup-explained"}
+      - {field: final_phase, url: "https://www.premierleague.com/en/news/58756/premier-league-cup-format-explained"}
+    changes:
+      - {season: 2026, what: "Crece de 32 a 40 equipos y de ocho a diez grupos; pasan los diez primeros y los seis mejores segundos.", what_en: "It grows from 32 to 40 teams and from eight to ten groups; the ten winners and the six best runners-up go through.", source: "https://www.premierleague.com/en/news/58756/premier-league-cup-format-explained"}
+    review_by: 2027-01-28
+    note: "Copa sub-21 de las canteras inglesas (academias de categorías 1 a 4); no es la Copa de la Liga. Cada equipo puede alinear a tres jugadores de campo y un arquero por encima de la edad límite. 2026-27: grupos de agosto a diciembre, octavos del 29 de enero al 1 de febrero, cuartos del 26 de febrero al 1 de marzo, semifinales del 16 al 19 de abril y final del 21 al 24 de mayo. Defiende el título el Burnley."
+    research: C
+  - league_id: 199
+    name: "Cup"
+    country: "Greece"
+    official: "Kypello Elladas"
+    aka: ["Κύπελλο Ελλάδας", "Superbet Kypello Elladas", "Greek Football Cup", "Greek Cup", "Copa de Grecia"]
+    kind: cup
+    confederation: UEFA
+    organiser: "Hellenic Football Federation (EPO)"
+    format: league_phase_then_knockout
+    legs: mixed
+    final_phase: "Fase de liga de 16: 1.º-4.º, a cuartos; 5.º-12.º, al play-off; 13.º-16.º, fuera. Play-off y cuartos, a partido único: el empate va directo a penales. Semifinales a ida y vuelta (2-4 y 9-11 de febrero) y final el 22 de mayo en el OAKA de Atenas, estas sí con prórroga antes de los penales"
+    feeds:
+      - {to: "UEFA Europa League", via: qualification}
+      - {to: "Supercopa de Grecia", via: winner}
+    source: {publisher: "Hellenic Football Federation (EPO)", url: "https://www.epo.gr"}
+    evidence:
+      - {field: format, url: "https://www.parapolitika.gr/sports/article/1781173/klirosi-kupellou-ellados-league-phase/", official: false}
+      - {field: legs, url: "https://iefimerida.gr/spor/ta-zeygaria-ton-proimitelikon-toy-kypelloy-elladas", official: false}
+      - {field: final_phase, url: "https://tanea.gr/2026/12/23/sports/kypello-elladas-superbet-ta-zeygaria-ton-proimitelikon-kai-o-dromos-os-ton-teliko", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Greek_Football_Cup", official: false}
+    changes:
+      - {season: 2026, what: "La fase de liga baja de 20 a 16 equipos y se mantienen los cuatro partidos por equipo.", what_en: "The league phase goes from 20 teams to 16, with the same four matches for each.", source: "https://www.parapolitika.gr/sports/article/1738054/allages-sto-kupello-ellados-tis-neas-sezon-i-diaforopoiisi-stis-omades-kai-stous-neous-paiktes-tis-endekadas/", official: false}
+      - {season: 2026, what: "Cada equipo debe tener siempre en el campo a dos jugadores nacidos desde 2004; antes bastaba con uno.", what_en: "Each team must have two players born in 2004 or later on the pitch at all times; one was enough before.", source: "https://www.parapolitika.gr/sports/article/1738054/allages-sto-kupello-ellados-tis-neas-sezon-i-diaforopoiisi-stis-omades-kai-stous-neous-paiktes-tis-endekadas/", official: false}
+      - {season: 2026, what: "Las amarillas vistas en las semifinales ya no dejan a nadie sin jugar la final.", what_en: "Yellow cards shown in the semi-finals no longer keep anyone out of the final.", source: "https://www.iefimerida.gr/spor/me-allages-kypello-elladas-tin-nea-hronia", official: false}
+      - {season: 2025, what: "Estrena una fase de liga con tabla única y elimina la prórroga en todas las rondas anteriores a las semifinales.", what_en: "A league phase with a single table begins, and extra time is dropped in every round before the semi-finals.", source: "https://www.protothema.gr/sports/article/1667618/kupello-me-league-phase-opos-to-champions-league-i-nea-diorganosi-katargisi-paratasis-se-proimitelika-kai-playoffs", official: false}
+    review_by: 2027-07-15
+    note: "2026-27: 28 equipos. En la fase de liga cada uno jugó cuatro partidos, dos en casa y dos fuera, contra un rival de cada bombo. Cuartos, del 12 al 14 de enero, en casa del mejor clasificado: Olympiacos-Kalamata, AEK-Aris, Atromitos-Asteras y Panathinaikos-PAOK. El OFI, que defendía el título, cayó en el play-off. El campeón entra en el play-off de la Europa League."
+    research: C
+  - league_id: 544
+    name: "FA Cup"
+    country: "Hong-Kong"
+    official: "Hong Kong FA Cup"
+    aka: ["FA Cup", "Copa FA de Hong Kong"]
+    kind: cup
+    confederation: AFC
+    organiser: "Football Association of Hong Kong, China (HKFA)"
+    format: knockout
+    legs: single
+    final_phase: "Todo a partido único. Semifinales el 10 y 11 de abril de 2027 y final el 15 de mayo en Mong Kok Stadium. Tras un empate, 30 minutos de prórroga y después penales."
+    feeds:
+      - {to: "AFC Champions League Two", via: winner}
+    source: {publisher: "Football Association of Hong Kong, China", url: "https://www.hkfa.com"}
+    evidence:
+      - {field: format, url: "https://resource.hkfa.com/upload/2026-27%20HKPL%20Full%20Fixture%20(2026.12.08%20with%20League%20Cup%20Advancement%204th%20&%20Redemption%203rd%20Rounds%20updates).pdf"}
+      - {field: legs, url: "https://resource.hkfa.com/upload/2026-27%20HKPL%20Full%20Fixture%20(2026.12.08%20with%20League%20Cup%20Advancement%204th%20&%20Redemption%203rd%20Rounds%20updates).pdf"}
+      - {field: final_phase, url: "https://resource.hkfa.com/upload/2026-27%20HKPL%20Full%20Fixture%20(2026.12.08%20with%20League%20Cup%20Advancement%204th%20&%20Redemption%203rd%20Rounds%20updates).pdf"}
+      - {field: feeds, url: "https://resource.hkfa.com/upload/2026-27%20HKPL%20Full%20Fixture%20(2026.12.08%20with%20League%20Cup%20Advancement%204th%20&%20Redemption%203rd%20Rounds%20updates).pdf"}
+    changes:
+      - {season: 2027, what: "Entran 11 clubes en lugar de 10, así que la primera ronda tiene tres partidos y no dos.", what_en: "11 clubs enter instead of 10, so the first round has three matches and not two.", source: "https://resource.hkfa.com/upload/2026-27%20HKPL%20Full%20Fixture%20(2026.12.08%20with%20League%20Cup%20Advancement%204th%20&%20Redemption%203rd%20Rounds%20updates).pdf"}
+    review_by: 2027-08-20
+    note: "2026-27: solo la juegan los 11 clubes de la Premier League de Hong Kong; seis empiezan en primera ronda (23 y 24 de enero de 2027) y cinco esperan en cuartos (20 y 21 de febrero). El campeón va a las copas asiáticas de 2027/28 como segundo representante de Hong Kong; en 2026-27 esa plaza fue en la Champions League Two. Tai Po defiende el título."
+    research: C
+  - league_id: 716
+    name: "Senior Shield"
+    country: "Hong-Kong"
+    official: "Hong Kong Senior Shield"
+    aka: ["Senior Shield", "Hong Kong Senior Challenge Shield"]
+    kind: cup
+    confederation: AFC
+    organiser: "Football Association of Hong Kong, China (HKFA)"
+    format: knockout
+    legs: single
+    final_phase: "Todo a partido único. Semifinales el 25 y 26 de diciembre de 2026 y final el 7 de febrero de 2027, las tres en Mong Kok Stadium. Tras un empate, 30 minutos de prórroga y después penales."
+    source: {publisher: "Football Association of Hong Kong, China", url: "https://www.hkfa.com"}
+    evidence:
+      - {field: format, url: "https://resource.hkfa.com/upload/2026-27%20HKPL%20Full%20Fixture%20(2026.12.08%20with%20League%20Cup%20Advancement%204th%20&%20Redemption%203rd%20Rounds%20updates).pdf"}
+      - {field: legs, url: "https://resource.hkfa.com/upload/2026-27%20HKPL%20Full%20Fixture%20(2026.12.08%20with%20League%20Cup%20Advancement%204th%20&%20Redemption%203rd%20Rounds%20updates).pdf"}
+      - {field: final_phase, url: "https://resource.hkfa.com/upload/2026-27%20HKPL%20Full%20Fixture%20(2026.12.08%20with%20League%20Cup%20Advancement%204th%20&%20Redemption%203rd%20Rounds%20updates).pdf"}
+    changes:
+      - {season: 2026, what: "Entran 11 clubes en lugar de 10, así que la primera ronda tiene tres partidos y no dos.", what_en: "11 clubs enter instead of 10, so the first round has three matches and not two.", source: "https://resource.hkfa.com/upload/2026-27%20HKPL%20Full%20Fixture%20(2026.12.08%20with%20League%20Cup%20Advancement%204th%20&%20Redemption%203rd%20Rounds%20updates).pdf"}
+    review_by: 2027-08-20
+    note: "Solo la juegan los 11 clubes de la Premier League de Hong Kong. Tai Po, que defiende el título, eliminó a Eastern el 25 de diciembre de 2026 (2-2 tras la prórroga y 5-4 en penales) y espera en la final al ganador de Lee Man-Kowloon City. El calendario oficial no le asigna plaza en las copas asiáticas."
+    research: C
+  - league_id: 384
+    name: "State Cup"
+    country: "Israel"
+    official: "Gvia HaMedina"
+    aka: ["גביע המדינה", "Israel State Cup", "Israeli State Cup", "Copa de Israel", "Copa del Estado de Israel"]
+    kind: cup
+    confederation: UEFA
+    organiser: "Israel Football Association"
+    format: knockout
+    legs: single
+    final_phase: "Eliminatorias a partido único: el empate lleva a 30 minutos de prórroga y, si sigue, a penales. El reglamento publicado prevé los cuartos a ida y vuelta, pero en 2025-26 se jugaron a un partido. Semifinales y final, en la sede que elija la federación"
+    feeds:
+      - {to: "UEFA Europa League", via: qualification}
+      - {to: "Israel Super Cup", via: winner}
+    source: {publisher: "Israel Football Association", url: "https://www.football.org.il/files/Rules/cup.pdf"}
+    evidence:
+      - {field: final_phase, url: "https://www.football.org.il/files/Rules/cup.pdf"}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Israel_State_Cup", official: false}
+    review_by: 2027-01-29
+    unconfirmed: [legs]
+    note: "Edición 88. Los 14 clubes de primera entran en la 8.ª ronda, la de 32 equipos (24 al 27 de diciembre). El Bnei Sakhnin eliminó al Hapoel Be'er Sheva, campeón de liga, con un gol en el 92; el derbi de Tel Aviv cerraba la ronda y medía al Maccabi, que defiende el título, con el Hapoel. Octavos, del 12 al 14 de enero, ya sorteados. El sorteo no tiene cabezas de serie."
+    research: C
+  - league_id: 385
+    name: "Toto Cup Ligat Al"
+    country: "Israel"
+    official: "Toto Cup Al"
+    aka: ["גביע הטוטו", "Gvia HaToto", "Toto Cup Ligat Ha'Al", "Israel Toto Cup", "Copa Toto de Israel"]
+    kind: league_cup
+    confederation: UEFA
+    organiser: "Israel Football Association"
+    format: groups_then_knockout
+    legs: single
+    final_phase: "Dos grupos de cinco, norte y sur, y aparte dos cruces entre los cuatro clubes con torneo europeo; los cuatro ganadores van a semifinales. Todo a partido único y sin prórroga: el empate va directo a penales. Los demás juegan por los puestos 5.º a 14.º"
+    source: {publisher: "Israel Football Association", url: "https://www.football.org.il"}
+    evidence:
+      - {field: format, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Toto_Cup_Al", official: false}
+      - {field: legs, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Toto_Cup_Al", official: false}
+      - {field: final_phase, url: "https://www.bizportal.co.il/sport/news/article/816940", official: false}
+    review_by: 2027-07-08
+    unconfirmed: [organiser]
+    note: "Solo para los 14 clubes de primera; no da plaza europea. 2026-27: la ganó el Hapoel Tel Aviv, 3-2 al Maccabi Tel Aviv, el 29-oct en Bloomfield. Uno de los cruces europeos es la propia Supercopa de Israel; en el otro, el Hapoel Tel Aviv eliminó al Beitar Jerusalén por penales tras un 2-2. En semifinales cayeron Maccabi Netanya y Kiryat Shmona. El campeón cobra 900.000 séqueles y cada puesto tiene su premio."
+    research: C
+  - league_id: 659
+    name: "Super Cup"
+    country: "Israel"
+    official: "Israel Super Cup"
+    aka: ["אלוף האלופים", "Aluf HaAlufim", "Champion of Champions", "Supercopa de Israel"]
+    kind: supercup
+    confederation: UEFA
+    organiser: "Israel Football Association"
+    format: single_match
+    legs: single
+    final_phase: "Partido único en el estadio del campeón de liga, contra el campeón de Copa; si es el mismo club, su rival es el segundo de la liga. El ganador entra además en semifinales de la Toto Cup. La regla del empate no está confirmada; en 2022 se decidió por penales"
+    feeds:
+      - {to: "Toto Cup Al", via: winner}
+    source: {publisher: "Israel Football Association", url: "https://www.football.org.il/files/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%94%D7%90%D7%9C%D7%99%D7%A4%D7%95%D7%AA%20-%20%D7%90%D7%95%D7%92%D7%95%D7%A1%D7%98%202026.pdf"}
+    evidence:
+      - {field: organiser, url: "https://en.wikipedia.org/wiki/Israel_Super_Cup", official: false}
+      - {field: format, url: "https://www.football.org.il/files/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%94%D7%90%D7%9C%D7%99%D7%A4%D7%95%D7%AA%20-%20%D7%90%D7%95%D7%92%D7%95%D7%A1%D7%98%202026.pdf"}
+      - {field: feeds, url: "https://sport1.maariv.co.il/israeli-soccer/ligat-haal/article/1901440/", official: false}
+    review_by: 2027-07-01
+    unconfirmed: [final_phase]
+    note: "Edición 2026: Maccabi Tel Aviv 3-1 Hapoel Be'er Sheva, el 16-jul en el Turner de Be'er Sheva; dos goles de Sayed Abu Farhi y uno de Dor Peretz. Es el noveno título del Maccabi y el cuarto desde que el torneo volvió en 2015. El que pierde sigue en la Toto Cup, en los partidos por los puestos. Abre la temporada, en julio."
+    research: C
+  - league_id: 891
+    name: "Coppa Italia Serie C"
+    country: "Italy"
+    official: "Coppa Italia Serie C"
+    aka: ["Coppa Italia di Serie C", "Coppa Italia Lega Pro", "Serie C Italian Cup", "Copa de Italia de la Serie C"]
+    kind: league_cup
+    confederation: UEFA
+    organiser: "Lega Pro (Lega Italiana Calcio Professionistico)"
+    format: knockout
+    legs: mixed
+    reserves: allowed
+    final_phase: "Hasta cuartos, partido único: el empate va directo a penales. Semifinales (13 y 26 de enero) y final (17 y 31 de marzo), a ida y vuelta: decide el global, el gol de visitante no vale más y, si sigue igual, hay prórroga y penales"
+    feeds:
+      - {to: "Play-off de ascenso a la Serie B (fase nacional)", via: winner}
+      - {to: "Coppa Italia", via: winner}
+    source: {publisher: "Lega Pro", url: "https://www.lega-pro.com"}
+    evidence:
+      - {field: format, url: "https://www.tuttomercatoweb.com/calendario_classifica/coppa_italia_serie_c/2026-2027", official: false}
+      - {field: legs, url: "https://www.tuttomercatoweb.com/serie-c/gironi-serie-2026-2027-date-campionato-coppa-italia-2258289", official: false}
+      - {field: final_phase, url: "https://www.tuttomercatoweb.com/serie-c/coppa-italia-serie-c-ufficiali-date-orari-semifinali-andata-13-gennaio-2306116", official: false}
+      - {field: reserves, url: "https://www.tuttomercatoweb.com/serie-c/coppa-italia-serie-c-programma-1-turno-spicca-derby-crotone-cosenza-2258660", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/Coppa_Italia_Serie_C", official: false}
+    review_by: 2027-08-10
+    note: "La juegan los 60 clubes de la Serie C, filiales incluidos; los cuatro que están en la Coppa Italia entran en la 2.ª ronda. 2026-27, semifinales: Carpi-Potenza y Campobasso-Altamura; el Potenza defiende el título. El campeón va directo a la fase nacional del play-off de ascenso, como cabeza de serie. Si acabó entre los tres primeros de su grupo, en descenso o en play-out, la plaza pasa al otro finalista y, si tampoco puede, al 4.º del grupo del campeón."
+    research: C
+  - league_id: 1171
+    name: "Coppa Italia Women"
+    country: "Italy"
+    official: "Coppa Italia Women"
+    aka: ["Coppa Italia Women Frecciarossa", "Coppa Italia femminile", "Women's Italian Cup", "Copa de Italia Femenina"]
+    kind: cup
+    confederation: UEFA
+    organiser: "FIGC (Divisione Serie A Femminile Professionistica)"
+    format: knockout
+    legs: mixed
+    final_phase: "Previa, primera y segunda ronda a partido único; cuartos y semifinales a ida y vuelta, y final única. El empate se resuelve con prórroga y penales, salvo en la previa, que va directa a los penales. Los 8 primeros de la lista de cabezas de serie entran en la segunda ronda"
+    feeds:
+      - {to: "Supercoppa Italiana Femminile", via: winner}
+    source: {publisher: "Federazione Italiana Giuoco Calcio", url: "https://www.figc.it"}
+    evidence:
+      - {field: format, url: "https://files.figc.it/version/c:YjJjZGUyZjMtN2Y3NS00:MDU4YzEyMDItMjcwMC00/243%20-%20Disposizioni%20competizioni%20Serie%20A%20Femminile%20Prof%20e%20Serie%20B%20Femminile%202026-2027.pdf"}
+      - {field: legs, url: "https://files.figc.it/version/c:YjJjZGUyZjMtN2Y3NS00:MDU4YzEyMDItMjcwMC00/243%20-%20Disposizioni%20competizioni%20Serie%20A%20Femminile%20Prof%20e%20Serie%20B%20Femminile%202026-2027.pdf"}
+      - {field: final_phase, url: "https://files.figc.it/version/c:YjJjZGUyZjMtN2Y3NS00:MDU4YzEyMDItMjcwMC00/243%20-%20Disposizioni%20competizioni%20Serie%20A%20Femminile%20Prof%20e%20Serie%20B%20Femminile%202026-2027.pdf"}
+      - {field: feeds, url: "https://figc.it/media/274512/329-disposizioni-competizioni-serie-a-femminile-prof-e-serie-b-femminile-2025-2026.pdf"}
+    review_by: 2027-01-18
+    note: "La 2025-26 la ganó la Roma, 1-0 a la Juventus el 24 de mayo de 2026 en Vicenza. La 2026-27 está en marcha desde el 30 de agosto, con 26 clubes y el mismo formato: cuartos del 19 al 21 de enero y del 16 al 18 de febrero, semifinales del 16 al 18 y el 27 de marzo, y final el 22 o 23 de mayo. Si un club gana la liga y la copa, a la Supercoppa va el otro finalista."
+    research: C
+  - league_id: 720
+    name: "Emir Cup"
+    country: "Kuwait"
+    official: "Kuwait Emir Cup"
+    aka: ["Emir Cup", "Amir Cup", "Kuwait Amir Cup", "Copa del Emir de Kuwait"]
+    kind: cup
+    confederation: AFC
+    organiser: "Kuwait Football Association (KFA)"
+    format: knockout
+    legs: single
+    final_phase: "Cuadro de 16 a partido único, en dos mitades ordenadas por la liga anterior. Con empate, 30 minutos de prórroga y penales; en la final y en el partido por el tercer puesto no hay prórroga, se va directo a los penales."
+    source: {publisher: "Kuwait Football Association", url: "https://kuwait-fa.org"}
+    evidence:
+      - {field: format, url: "https://kuwait-fa.org/wp-content/uploads/2026/08/competition26-27.pdf"}
+      - {field: legs, url: "https://kuwait-fa.org/wp-content/uploads/2026/08/competition26-27.pdf"}
+      - {field: final_phase, url: "https://kuwait-fa.org/wp-content/uploads/2026/08/competition26-27.pdf"}
+      - {field: feeds, url: "https://kuwait-fa.org/wp-content/uploads/2026/08/competition26-27.pdf"}
+    review_by: 2027-03-08
+    note: "Reglamento 2026-27: entran todos los clubes; los tres peores de la temporada anterior juegan una previa por la última plaza del cuadro. El título no da plaza asiática ni en la Supercopa: las dos salen de la liga. La edición 2025-26 se paró en febrero de 2026 y jugó sus semifinales el 24 de diciembre. A finales de diciembre no se encontró el sorteo ni las fechas de la nueva."
+    research: C
+  - league_id: 732
+    name: "Cup"
+    country: "Serbia"
+    official: "Kup Srbije"
+    aka: ["Куп Србије", "Mozzart Bet Kup Srbije", "Mozzart Serbian Cup", "Serbian Cup", "Copa de Serbia"]
+    kind: cup
+    confederation: UEFA
+    organiser: "Fudbalski savez Srbije (FSS)"
+    format: knockout
+    legs: single
+    final_phase: "Todas las rondas a partido único y, hasta cuartos, sin prórroga; el empate a los 90 minutos va directo a penales. En 2025-26 las semifinales siguieron la misma regla y la final sí tuvo prórroga antes de los penales"
+    feeds:
+      - {to: "UEFA Europa League", via: qualification}
+    source: {publisher: "Fudbalski savez Srbije", url: "https://fss.rs"}
+    evidence:
+      - {field: aka, url: "https://en.wikipedia.org/wiki/Serbian_Cup", official: false}
+      - {field: legs, url: "https://www.novosti.rs/sport/fudbal/1677211/zreb-moze-zvezda-protiv-partizana-cetvrtfinale-kupa-srbije-favoriti-opravdali-ocekivanja-kad-termin-izvlacenja-parova-nacionalni-kup", official: false}
+      - {field: final_phase, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serbian_Cup", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/Serbian_Cup", official: false}
+    review_by: 2027-02-24
+    note: "2026-27: 36 clubes. En cuartos están Crvena zvezda (defiende el título), Partizan, Čukarički, Novi Pazar, Radnik Surdulica, OFK Beograd y TSC; falta el ganador de Zemun-Radnički Niš, aplazado por el mal tiempo. El sorteo es puro y el primer club que sale juega en casa. Cuartos el 3-mar, semifinales el 2-abr y final el 12-may-2027, sin sede publicada."
+    research: C
+  - league_id: 1254
+    name: "Premier League 2"
+    country: "Singapore"
+    official: "Singapore Premier League 2"
+    aka: ["SPL2", "SPL 2", "Liga de reservas de Singapur"]
+    kind: league
+    confederation: AFC
+    organiser: "Football Association of Singapore (FAS)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    reserves: allowed
+    final_phase: "Sin fase final: cada equipo juega tres veces con cada rival (21 jornadas con ocho equipos) y es campeón el primero de la tabla. El reglamento no prevé ascensos"
+    source: {publisher: "Singapore Premier League", url: "https://spl.sg"}
+    evidence:
+      - {field: format, url: "https://spl.sg/wp-content/uploads/2026/07/Singapore-Premier-League-26-27-Regulations.pdf"}
+      - {field: final_phase, url: "https://spl.sg/wp-content/uploads/2026/07/Singapore-Premier-League-26-27-Regulations.pdf"}
+      - {field: reserves, url: "https://spl.sg/news/2026-27-spl-season-returns-on-11-september/"}
+    changes:
+      - {season: 2026, what: "El campeón vigente, Albirex Niigata (S), compite ahora como FC Jurong.", what_en: "The defending champions, Albirex Niigata (S), now compete as FC Jurong.", source: "https://spl.sg/news/2026-27-spl-season-returns-on-11-september/"}
+      - {season: 2025, what: "Se crea en lugar de la liga sub-21; cada equipo mantiene en la cancha al menos a seis jugadores locales, cuatro de ellos sub-23.", what_en: "It is created in place of the under-21 league; each team keeps at least six local players on the pitch, four of them under 23.", source: "https://spl.sg/news/singapore-premier-league-introduces-fine-tuned-enhancements-to-improve-competitiveness-and-development-pathways/"}
+    review_by: 2027-04-15
+    note: "Liga de los segundos equipos de la Singapore Premier League: es la única de su pirámide de reservas y por eso va como división 1; no es la segunda división del país. 2026-27: empezó el 24 de agosto con los segundos equipos de los ocho participantes de la primera división. La plantilla es común: cada uno inscribe a sus jugadores para las dos ligas a la vez. No se encontró la fecha de la última jornada."
+    research: C
+  - league_id: 680
+    name: "Cup"
+    country: "Slovakia"
+    official: "Slovenský pohár"
+    aka: ["Slovnaft Cup", "Slovak Cup", "Copa de Eslovaquia"]
+    kind: cup
+    confederation: UEFA
+    organiser: "Slovenský futbalový zväz (SFZ)"
+    format: knockout
+    legs: mixed
+    reserves: none_playing
+    final_phase: "Partido único salvo las semifinales, a ida y vuelta (7 y 21 de abril). Hasta cuartos, el empate va directo a penales; solo hay prórroga en la vuelta de semifinales y en la final, el 1 de mayo de 2027 en la Košická futbalová aréna de Košice"
+    feeds:
+      - {to: "UEFA Europa League", via: qualification}
+    source: {publisher: "Slovenský futbalový zväz", url: "https://www.futbalsfz.sk"}
+    evidence:
+      - {field: organiser, url: "https://en.wikipedia.org/wiki/Slovak_Cup", official: false}
+      - {field: format, url: "https://www.teraz.sk/futbal/na-starte-slovnaft-cupu-je-rekordnych/977394-clanok.html", official: false}
+      - {field: legs, url: "https://www.teraz.sk/futbal/na-starte-slovnaft-cupu-je-rekordnych/977394-clanok.html", official: false}
+      - {field: final_phase, url: "https://www.teraz.sk/futbal/na-starte-slovnaft-cupu-je-rekordnych/977394-clanok.html", official: false}
+      - {field: reserves, url: "https://www.teraz.sk/futbal/na-starte-slovnaft-cupu-je-rekordnych/977394-clanok.html", official: false}
+      - {field: feeds, url: "https://www.teraz.sk/futbal/na-starte-slovnaft-cupu-je-rekordnych/977394-clanok.html", official: false}
+    changes:
+      - {season: 2026, what: "Se inscriben 307 clubes, la cifra más alta de la historia del torneo; en 2025-26 fueron 292.", what_en: "307 clubs enter, the most in the history of the competition; there were 292 in 2025-26.", source: "https://www.teraz.sk/futbal/na-starte-slovnaft-cupu-je-rekordnych/977394-clanok.html", official: false}
+    review_by: 2027-07-20
+    note: "Edición 58. Los clubes de las dos primeras divisiones entran en la 2.ª ronda, sin los filiales de Slovan y Žilina. Cuartos el 10-mar-2027; ya están Žilina (defiende el título), Košice, Spartak Trnava, Michalovce, Podbrezová, Skalica y Banská Bystrica. De la 4.ª ronda a semifinales se sortea ronda a ronda. Premios: 50.000 euros al campeón, 20.000 al finalista y 5.000 a cada semifinalista."
+    research: C
+  - league_id: 375
+    name: "Cup"
+    country: "Slovenia"
+    official: "Pokal Nogometne zveze Slovenije"
+    aka: ["Pokal Pivovarna Union", "Pokal Pivovarne Union", "Pokal Slovenije", "Pokal NZS", "Slovenian Football Cup", "Copa de Eslovenia"]
+    kind: cup
+    confederation: UEFA
+    organiser: "Nogometna zveza Slovenije (NZS)"
+    format: knockout
+    legs: single
+    final_phase: "Todo a partido único. En las rondas de la federación nacional, el empate va a prórroga y después a penales. Cuartos de 2026-27: Brežice-Tabor Sežana, Radomlje-Celje, Brinje Grosuplje-Bravo y Dob-Šenčur. Faltan las fechas de cuartos, semifinales y final"
+    feeds:
+      - {to: "UEFA Europa League", via: qualification}
+    source: {publisher: "Nogometna zveza Slovenije", url: "https://www.nzs.si/klubi/moski/pokal-pivovarna-union"}
+    evidence:
+      - {field: official, url: "https://en.wikipedia.org/wiki/Slovenian_Football_Cup", official: false}
+      - {field: legs, url: "https://en.wikipedia.org/wiki/Slovenian_Football_Cup", official: false}
+      - {field: final_phase, url: "https://www.nzs.si/podrocja/novinarji/novice/po-brinju-radomljah-celje-dobu-sencurju-taboru-bravu-v-cetrtfinalu-se"}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Slovenian_PrvaLiga", official: false}
+    review_by: 2027-02-19
+    note: "2026-27: 181 clubes. Las federaciones regionales organizan hasta la 2.ª ronda, en la que entran los cuatro clubes que jugaron en Europa; desde la 3.ª sortea la NZS, sin cabezas de serie. Fuera ya el Aluminij, que defendía el título, y también Maribor, Olimpija, Koper y Mura. En cuartos quedan cuatro equipos de primera, dos de segunda y dos de tercera."
+    research: C
+  - league_id: 298
+    name: "FA Cup"
+    country: "Thailand"
+    official: "Thai FA Cup"
+    aka: ["Chang FA Cup", "FA Cup", "Thailand FA Cup", "Copa FA de Tailandia"]
+    kind: cup
+    confederation: AFC
+    organiser: "Football Association of Thailand (FAT)"
+    format: knockout
+    legs: single
+    final_phase: "Octavos, cuartos, semifinales y final a partido único; tras un empate, 30 minutos de prórroga y después penales. La federación elige la sede de las semifinales y de la final."
+    feeds:
+      - {to: "AFC Champions League Elite", via: winner}
+      - {to: "Thailand Champions Cup", via: winner}
+    source: {publisher: "Football Association of Thailand", url: "https://fathailand.org"}
+    evidence:
+      - {field: format, url: "https://fathailand.org/uploads/download/abb4830f43dfd16212bf20397aadad37.pdf"}
+      - {field: legs, url: "https://fathailand.org/uploads/download/abb4830f43dfd16212bf20397aadad37.pdf"}
+      - {field: final_phase, url: "https://fathailand.org/uploads/download/abb4830f43dfd16212bf20397aadad37.pdf"}
+      - {field: feeds, url: "https://fathailand.org/news-detail/ndBOo"}
+    review_by: 2027-02-04
+    note: "2026-27: 82 clubes; los 16 de la primera división entran en la ronda de 64. En la ronda clasificatoria el empate va directo a penales, sin prórroga. Quedan siete partidos de la ronda de 32, el 28 de diciembre y el 20 y 21 de enero de 2027; los octavos, ya sorteados, son el 2 y 3 de febrero. Premios: 5 millones de bahts al campeón y 1 millón al finalista."
+    research: C
+  - league_id: 1039
+    name: "Premier League International Cup"
+    country: "World"
+    official: "Premier League International Cup"
+    aka: ["PLIC", "PL International Cup", "Copa Internacional de la Premier League"]
+    kind: cup
+    confederation: UEFA
+    organiser: "Premier League"
+    format: groups_then_knockout
+    legs: single
+    reserves: allowed
+    final_phase: "Cuatro grupos de ocho: cada equipo inglés recibe a los cuatro extranjeros del suyo y pasan los 2 primeros de cada grupo. Cuartos, semifinales y final a partido único, con prórroga y penales; las semifinales y la final, en el estadio principal del club local"
+    source: {publisher: "Premier League", url: "https://www.premierleague.com"}
+    evidence:
+      - {field: format, url: "https://www.premierleague.com/en/youth-competitions/u21/premier-league-international-cup-explained"}
+      - {field: legs, url: "https://www.premierleague.com/en/youth-competitions/u21/premier-league-international-cup-explained"}
+      - {field: reserves, url: "https://www.premierleague.com/en/youth-competitions/u21/premier-league-international-cup-explained"}
+      - {field: final_phase, url: "https://www.premierleague.com/en/youth-competitions/u21/premier-league-international-cup-explained"}
+    review_by: 2027-02-11
+    note: "Torneo sub-21 por invitación, no una competición continental: 16 equipos de la Premier League 2 (los 16 primeros de la temporada anterior) y 16 canteras de otros países de Europa, con todos los partidos en Inglaterra. 2026-27: la fase de grupos acaba entre fines de enero y principios de febrero; cuartos el 3 de marzo, semifinales el 14 de abril y final el 19 de mayo. Defiende el título el Borussia Dortmund."
+    research: C
+  - league_id: 1123
+    name: "UAE-Qatar - Super Cup"
+    country: "World"
+    official: "UAE-Qatar Super Cup"
+    aka: ["Qatar-UAE Super Cup", "Supercopa EAU-Catar", "Supercopa de Emiratos y Catar"]
+    kind: supercup
+    confederation: AFC
+    organiser: "Comité organizador de Catar y los Emiratos (Qatar Stars League y UAE Pro League)"
+    format: single_match
+    legs: single
+    final_phase: "Cuatro partidos únicos, cada uno con su trofeo y siempre un club catarí contra uno emiratí: Challenge Shield, Super Shield, Challenge Cup y Super Cup."
+    source: {publisher: "Qatar Stars League", url: "https://qsl.qa/en/news/organizing-committee-qatar-uae-super-cup-unveils-latest-preparations"}
+    evidence:
+      - {field: format, url: "https://qna.org.qa/en/News-Area/News/2026-11/15/fourth-qatar-uae-super-cup-set-to-kick-off-in-december", official: false}
+      - {field: final_phase, url: "https://qna.org.qa/en/News-Area/News/2026-11/15/fourth-qatar-uae-super-cup-set-to-kick-off-in-december", official: false}
+    changes:
+      - {season: 2027, what: "La cuarta edición se jugó en diciembre de 2026, once meses después de la tercera, que había sido en enero del mismo año.", what_en: "The fourth edition was played in December 2026, eleven months after the third, held in January of the same year.", source: "https://qna.org.qa/en/News-Area/News/2026-11/15/fourth-qatar-uae-super-cup-set-to-kick-off-in-december", official: false}
+    review_by: 2027-11-01
+    unconfirmed: [organiser]
+    note: "Cuarta edición, del 17 al 20 de diciembre de 2026: Al Shamal 4-2 Shabab Al Ahli, Al Sadd 1-1 Al Ain (4-2 en penales), Al Rayyan 4-0 Al Wahda y Al Jazira 2-1 Al Gharafa. Se cruzan los campeones, los subcampeones y los representantes de las copas de cada país. En la edición anterior el empate iba directo a penales y el ganador cobraba 4 millones de riales cataríes."
+    research: C
+  - league_id: 1129
+    name: "ASEAN Club Championship"
+    country: "World"
+    official: "ASEAN Club Championship"
+    aka: ["Shopee Cup", "ASEAN Club Championship Shopee Cup", "Campeonato de Clubes de la ASEAN"]
+    kind: continental_clubs
+    confederation: AFC
+    organiser: "ASEAN Football Federation (AFF)"
+    format: groups_then_knockout
+    legs: mixed
+    final_phase: "Los cuatro primeros de cada grupo pasan a cuartos, a partido único; semifinales y final a ida y vuelta. La vuelta de la final es el 30 de junio de 2027."
+    source: {publisher: "ASEAN United FC (web de la competición)", url: "https://aseanutdfc.com/asean-club-championship/about"}
+    evidence:
+      - {field: organiser, url: "https://www.aseanfootball.org/v3/wp-content/uploads/2025/07/ASEAN-Club-Championship-202526-Tournament-Regulations.pdf"}
+    changes:
+      - {season: 2026, what: "Pasa de 14 a 16 clubes: dos grupos de siete en lugar de seis, siguen los cuatro primeros de cada uno y se añaden unos cuartos de final a partido único. En total, 56 partidos en vez de 40.", what_en: "It grows from 14 to 16 clubs: two groups of seven instead of six, the top four of each go on and single-match quarter-finals are added. 56 matches in all instead of 40.", source: "https://aseanutdfc.com/asean-club-championship/about"}
+    review_by: 2027-04-05
+    unconfirmed: [feeds]
+    note: "2026-27: cuatro clubes juegan una previa a ida y vuelta por dos plazas y 14 forman los grupos, a una vuelta. Con la cuarta jornada cerrada el 17 de diciembre, la quinta es el 24 y 25 de febrero de 2027. Buriram United ganó las dos últimas ediciones. La prensa cifra en 500.000 dólares el premio del campeón; ninguna página leída le da plaza en las copas asiáticas."
+    research: C
+  - league_id: 1191
+    name: "UEFA Europa Cup - Women"
+    country: "World"
+    official: "UEFA Women's Europa Cup"
+    aka: ["Women's Europa Cup", "UWEC", "Europa Cup Femenina", "Copa Europa Femenina de la UEFA"]
+    kind: continental_clubs
+    confederation: UEFA
+    organiser: "UEFA"
+    format: knockout
+    legs: two_legged
+    final_phase: "Seis rondas, dos de ellas previas, todas a ida y vuelta, también la final. Si el global queda igualado hay prórroga y después penales; los goles fuera de casa no valen más"
+    feeds:
+      - {to: "UEFA Women's Champions League", via: winner}
+    source: {publisher: "UEFA", url: "https://www.uefa.com"}
+    evidence:
+      - {field: format, url: "https://www.uefa.com/womenseuropacup/fixtures-results/format/"}
+      - {field: legs, url: "https://documents.uefa.com/r/Regulations-of-the-UEFA-Women-s-Europa-Cup-2026/27/Article-17-Match-system-knockout-phase-Online"}
+      - {field: final_phase, url: "https://www.uefa.com/womenseuropacup/news/02a6-20e1e6edd4e9-ef5b459bc219-1000--2027-women-s-europa-cup-final-all-you-need-to-know/"}
+      - {field: feeds, url: "https://www.uefa.com/womenseuropacup/fixtures-results/format/"}
+    review_by: 2027-02-02
+    note: "Segunda edición; la primera la ganó el Häcken. 2026-27: 44 equipos, 13 con entrada directa y 31 que vienen de las previas de la Champions femenina. Cuartos el 3 y 4 y el 10 y 11 de febrero; semifinales el 23 y 24 de marzo y el 31 de marzo y 1 de abril; final el 1 o 2 y el 8 o 9 de mayo. La campeona entra en la tercera ronda previa de la Champions 2027-28."
     research: C

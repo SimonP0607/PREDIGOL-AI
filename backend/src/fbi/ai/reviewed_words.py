@@ -15,7 +15,7 @@ League and of the Europa League (read on 14-dic) and the Paulistão of 2027 (its
 reviews. IA-382 (read on 14-dic-2026): the National League North from its table of 12-dic 18:10 UTC and the Première Ligue from its table
 of 13-dic 04:03 UTC, the newest of each that day. IA-487 (read on 21-dic-2026): 24 leagues from the newest table of each stored
 that day (8 to 21-dic). IA-605 (read on 27-dic-2026): the 38 leagues of the first batch of the prediction markets, from the provider's answer
-of that day at 18:47 UTC, before any of them was followed. A season enters here with its review (``REVIEWED_ZONES``) and its words of that day;
+of that day at 18:47 UTC, before any of them was followed; and three of the second (IA-606), at 19:22 UTC. A season enters here with its review (``REVIEWED_ZONES``) and its words of that day;
 never because its words look right."""
 
 from __future__ import annotations
@@ -1439,6 +1439,49 @@ REVIEWED_WORDS: Final[dict[tuple[int, int], dict[str, Words]]] = {
     },
     (340, 2027): {  # V.League 1 (Vietnam)
         "Regular Season": (),
+    },
+    (702, 2026): {  # Premier League 2 Division One (England)
+        "Premier League 2 U21": (
+            (1, "Promotion - Premier League 2 (Play Offs: 1/8-finals)"),
+            (2, "Promotion - Premier League 2 (Play Offs: 1/8-finals)"),
+            (3, "Promotion - Premier League 2 (Play Offs: 1/8-finals)"),
+            (4, "Promotion - Premier League 2 (Play Offs: 1/8-finals)"),
+            (5, "Promotion - Premier League 2 (Play Offs: 1/8-finals)"),
+            (6, "Promotion - Premier League 2 (Play Offs: 1/8-finals)"),
+            (7, "Promotion - Premier League 2 (Play Offs: 1/8-finals)"),
+            (8, "Promotion - Premier League 2 (Play Offs: 1/8-finals)"),
+            (9, "Promotion - Premier League 2 (Play Offs: 1/8-finals)"),
+            (10, "Promotion - Premier League 2 (Play Offs: 1/8-finals)"),
+            (11, "Promotion - Premier League 2 (Play Offs: 1/8-finals)"),
+            (12, "Promotion - Premier League 2 (Play Offs: 1/8-finals)"),
+            (13, "Promotion - Premier League 2 (Play Offs: 1/8-finals)"),
+            (14, "Promotion - Premier League 2 (Play Offs: 1/8-finals)"),
+            (15, "Promotion - Premier League 2 (Play Offs: 1/8-finals)"),
+            (16, "Promotion - Premier League 2 (Play Offs: 1/8-finals)"),
+            (17, "Promotion - Professional Development League (Play Offs)"),
+            (18, "Promotion - Professional Development League (Play Offs)"),
+            (19, "Promotion - Professional Development League (Play Offs)"),
+            (20, "Promotion - Professional Development League (Play Offs)"),
+            (21, "Promotion - Professional Development League (Play Offs)"),
+            (22, "Promotion - Professional Development League (Play Offs)"),
+            (23, "Promotion - Professional Development League (Play Offs)"),
+            (24, "Promotion - Professional Development League (Play Offs)"),
+        ),
+    },
+    (703, 2026): {  # Professional Development League (England)
+        "Professional Development League": (
+            (1, "Promotion - Professional Development League (Play Offs)"),
+            (2, "Promotion - Professional Development League (Play Offs)"),
+            (3, "Promotion - Professional Development League (Play Offs)"),
+            (4, "Promotion - Professional Development League (Play Offs)"),
+            (5, "Promotion - Professional Development League (Play Offs)"),
+            (6, "Promotion - Professional Development League (Play Offs)"),
+            (7, "Promotion - Professional Development League (Play Offs)"),
+            (8, "Promotion - Professional Development League (Play Offs)"),
+        ),
+    },
+    (1254, 2026): {  # Premier League 2 (Singapore)
+        "Regular season": (),
     },
 }
 """The words of each reviewed season's tables when it was reviewed: (provider league, season) -> table (group) -> its (rank, description)

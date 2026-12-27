@@ -796,6 +796,7 @@ ZONE_PLACES: Final[dict[tuple[int, int], dict[str, int]]] = {
     (89, 2026): {"promotion": 2},
     (278, 2026): {"europe": 1},
     (368, 2026): {"europe": 1},
+    (702, 2026): {"playoff": 16},
 }
 """IA-362: how many places a zone has in a competition's season when the provider words more rows for it than the regulations give, by
 (the provider's league id, season) - read in public sources and the day they were read. Only the zone's own places keep its words,
@@ -813,7 +814,9 @@ nothing is told of them: not the zone, not a distance to it from a side above. A
   the 3rd to the 8th (voetbalnederland.com and sparenti.nl, read on 13-dic-2026). The measurement of that day told «Emmen es 7.º, en
   puestos de playoff de ascenso». The two straight places keep their words.
 * Malaysia Super League and Singapore Premier League 2026-27 (278 and 368, 2026), IA-605: the provider words the 2nd «AFC Champions League 2».
-  That place is the cup winner's, and passes to the league only when the champion won the cup too (read on 27-dic-2026): the 1st alone."""
+  That place is the cup winner's, and passes to the league only when the champion won the cup too (read on 27-dic-2026): the 1st alone.
+* Premier League 2 of England 2026-27 (702, 2026), IA-606: the 17th to the 24th are worded with a play-off, the Professional Development
+  League's and not its own (premierleague.com, the competition's page of 2026-27; read on 27-dic-2026): the first 16 alone."""
 
 
 def with_zone_places(rows: Sequence[TableRow], places: Mapping[str, int]) -> list[TableRow]:
@@ -959,6 +962,9 @@ REVIEWED_ZONES: Final[dict[tuple[int, int], str]] = {
     (589, 2026): "Taiwan Football Premier League (Chinese-Taipei)",
     (202, 2026): "Ligue 1 (Tunisia)",
     (340, 2027): "V.League 1 (Vietnam)",
+    (702, 2026): "Premier League 2 Division One (England)",
+    (703, 2026): "Professional Development League (England)",
+    (1254, 2026): "Premier League 2 (Singapore)",
 }
 """IA-375: the league seasons whose table zones someone read against that season's rules - by (the provider's league id, season), with
 the competition's name. A season not here tells NO zone (``zones_reviewed``): not the zone, not a distance to it, not a fight for it, not
@@ -1015,7 +1021,11 @@ until it is read (``fbi.ai.reviewed_words``).
 IA-605, on 27-dic-2026: 38 of the 43 leagues of the first batch of the prediction markets (``config/expansion.yaml``, batch 10), each against
 its 2026-27 season (``backend/docs/owner/IA_605_LAS_FICHAS_DE_LA_PRIMERA_TANDA.md`` gives every source). Six tables carry no words. Left out:
 Bangladesh (the provider still gives last season's table), Hong Kong (an empty one) and Indonesia's Championship, the Liga MX Femenil and
-the Czech second division (none)."""
+the Czech second division (none).
+
+IA-606, the same day: the three of the second batch that have a table. The Premier League 2 (the first 16 of 31 play for the title; the 17th to
+the 24th go into the final phase of the Professional Development League), the Professional Development League (the first eight, with them) and
+the Singapore Premier League 2 (no words, nothing after the table)."""
 
 
 def zone_review_of(league_season: tuple[int, int]) -> bool:
