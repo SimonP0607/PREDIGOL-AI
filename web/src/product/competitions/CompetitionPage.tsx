@@ -161,6 +161,7 @@ export function ProviderTables({
                     rows={rows}
                     split={shown}
                     mine={NO_TEAMS}
+                    opens
                     marks
                     reviewed={reviewed}
                     label={withSide(
@@ -179,6 +180,7 @@ export function ProviderTables({
                 rows={tb.rows}
                 split={shown}
                 mine={NO_TEAMS}
+                opens
                 marks
                 reviewed={reviewed}
                 label={withSide(label, sideWord)}

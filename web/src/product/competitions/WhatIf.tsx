@@ -12,7 +12,7 @@ import type { SeasonTable, SeasonTables, SeasonTeam } from "@/lib/api/v1/types_s
 import { formatKickoff } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { TeamCell } from "./SeasonTables";
-import { applyChoices, zoneShifts, type Choice, type WhatIfLine } from "./scenario";
+import { applyChoices, inPlace, zoneShifts, type Choice, type WhatIfLine } from "./scenario";
 import { scenarioAverage, zoneText } from "./seasonZones";
 import { t } from "./text";
 
@@ -202,7 +202,8 @@ export function WhatIf({ data, table }: { data: SeasonTables; table: SeasonTable
     () => data.remaining.filter((m) => m.tables.includes(table.key)).slice(0, MAX_MATCHES),
     [data.remaining, table.key],
   );
-  const [choices, setChoices] = useState<Record<string, Choice | undefined>>({});
+  // by match, not by its place in the list: another competition's table, or a match that has just been played, never inherits a choice (UX-530)
+  const [choices, setChoices] = useState<Record<number, Choice | undefined>>({});
   const teams = useMemo(() => {
     const out = new Map<number, SeasonTeam>();
     for (const r of table.rows) out.set(r.team.provider_team_id, r.team);
@@ -215,14 +216,14 @@ export function WhatIf({ data, table }: { data: SeasonTables; table: SeasonTable
     points: r.points,
     counts_now: r.window.length === 0 || r.window.includes(data.season),
   }));
+  const chosen = inPlace(matches, choices);
   const lines = applyChoices(
     table.kind,
     rows,
     matches.map((m) => [m.home.provider_team_id, m.away.provider_team_id] as const),
-    choices,
+    chosen,
     data.points,
   );
-  const chosen = Object.values(choices).filter(Boolean).length;
   return (
     <section
       aria-labelledby="what-if-title"
@@ -235,14 +236,15 @@ export function WhatIf({ data, table }: { data: SeasonTables; table: SeasonTable
       </h3>
       <p className="text-small text-muted-foreground">{t("competitions.whatIf.intro")}</p>
       <ul className="space-y-3">
-        {matches.map((m, i) => {
+        {matches.map((m) => {
           const label = `${m.home.name} – ${m.away.name}`;
           return (
             <li key={m.provider_fixture_id} className="space-y-1.5">
-              <p className="text-sm font-semibold">
-                {label}{" "}
+              {/* the day and the hour go whole to the next line when they do not fit beside the match */}
+              <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold">
+                <span className="min-w-0 break-words">{label}</span>{" "}
                 {m.kickoff_at ? (
-                  <span className="ml-1 text-caption font-normal text-muted-foreground">
+                  <span className="whitespace-nowrap text-caption font-normal text-muted-foreground">
                     {formatKickoff(m.kickoff_at)}
                   </span>
                 ) : null}
@@ -251,15 +253,15 @@ export function WhatIf({ data, table }: { data: SeasonTables; table: SeasonTable
                 home={m.home.name}
                 away={m.away.name}
                 label={label}
-                value={choices[String(i)]}
-                onChange={(c) => setChoices((s) => ({ ...s, [String(i)]: c }))}
+                value={choices[m.provider_fixture_id]}
+                onChange={(c) => setChoices((s) => ({ ...s, [m.provider_fixture_id]: c }))}
               />
             </li>
           );
         })}
       </ul>
       <p className="text-caption text-muted-foreground">{t("competitions.whatIf.unchosen")}</p>
-      {chosen > 0 ? (
+      {Object.keys(chosen).length > 0 ? (
         <Scenario table={table} lines={lines} teams={teams} onClear={() => setChoices({})} />
       ) : null}
       <p className="text-caption text-muted-foreground" data-testid="what-if-disclaimer">

@@ -51,6 +51,22 @@ function compare(kind: TableKind, a: WhatIfRow, b: WhatIfRow): number {
 }
 
 /**
+ * What the reader chose, kept by match, in the places `applyChoices` reads. A match the table does not offer - another competition's, one
+ * played meanwhile - counts for nothing: kept by its place in the list, what was chosen in one league went on in the next (UX-530).
+ */
+export function inPlace(
+  matches: ReadonlyArray<{ provider_fixture_id: number }>,
+  choices: Readonly<Record<number, Choice | undefined>>,
+): Record<string, Choice> {
+  const out: Record<string, Choice> = {};
+  matches.forEach((m, i) => {
+    const choice = choices[m.provider_fixture_id];
+    if (choice) out[String(i)] = choice;
+  });
+  return out;
+}
+
+/**
  * The table after the chosen results. `remaining[i]` is a match as [home, away]; `choices[i]` its chosen result (a match left
  * out is not counted). Clubs level keep the order they had: the regulation's tie-breakers, not the calculator, separate them.
  */

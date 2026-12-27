@@ -3,12 +3,12 @@
  * hover and for assistive technology, and the rows of the teams that matter highlighted. Shared by the Match Center
  * (`ContextBlocks.tsx`) and a competition's page (plan PM, PM-09-04; UX-178).
  */
-import { TeamName } from "@/components/football/Logos";
 import { Hint } from "@/components/system/Hint";
 import type { TableRow } from "@/lib/api/v1/types_center";
 import { t } from "@/lib/i18n";
 import { fmtLine } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
+import { TableTeam } from "./TableTeam";
 import { rankedRows, type Split } from "./standings";
 import { marksIn } from "./zoneMarkModel";
 import { MarksLegend, RowMark } from "./zoneMarks";
@@ -71,6 +71,7 @@ export function FullTable({
   label,
   marks = false,
   reviewed = false,
+  opens = false,
   split = "all",
 }: {
   rows: TableRow[];
@@ -78,6 +79,8 @@ export function FullTable({
   label: string;
   marks?: boolean;
   reviewed?: boolean;
+  /** Each team opens its page (UX-530): on a competition's. Inside a match the table is there to be read, with its two teams marked. */
+  opens?: boolean;
   /** The games it counts (UX-331): all, or the home or away ones ranked by points (zones belong to the whole table). */
   split?: Split;
 }) {
@@ -91,6 +94,7 @@ export function FullTable({
         label={label}
         marks={zoned}
         reviewed={reviewed}
+        opens={opens}
         split={split}
       />
       <MarksLegend marks={legend} reviewed={reviewed} testId="table-marks" className="mt-2" />
@@ -104,6 +108,7 @@ function FullTableBody({
   label,
   marks,
   reviewed,
+  opens,
   split,
 }: {
   rows: TableRow[];
@@ -111,6 +116,7 @@ function FullTableBody({
   label: string;
   marks: boolean;
   reviewed: boolean;
+  opens: boolean;
   split: Split;
 }) {
   return (
@@ -134,7 +140,15 @@ function FullTableBody({
               )}
             </td>
             <td className="py-1 pr-2">
-              <TeamName name={row.team} logo={row.team_logo} size={16} wrap yields />
+              <TableTeam
+                id={row.team_id}
+                here={!opens}
+                name={row.team}
+                logo={row.team_logo}
+                size={16}
+                wrap
+                yields
+              />
             </td>
             <td className="numeric py-1 text-right text-muted-foreground">{f.played}</td>
             <td className="numeric py-1 text-right">{fmtLine(f.goalDiff, true)}</td>
