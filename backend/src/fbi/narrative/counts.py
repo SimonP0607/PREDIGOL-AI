@@ -48,6 +48,7 @@ _LEAD: Final[dict[tuple[str, str], tuple[Pair, Pair]]] = {
                           ("Donde sí coinciden es en primeros tiempos cortos de goles", "Where the two do agree is on first halves short of goals")),
 }
 """How the sentence of a count opens, by the way the two sides point: beside another market in which they agree, and as the first one."""
+WHERE: Final[Pair] = ("en su competición", "in their competition")
 _FIRST_HALF: Final[dict[tuple[float, str], Pair]] = {
     (0.5, "many"): ("hubo gol antes del descanso", "there was a goal before half-time"),
     (0.5, "few"): ("no hubo gol antes del descanso", "there was no goal before half-time"),
@@ -101,9 +102,9 @@ def _what(count: str, way: str, line: float, lang: int) -> str | None:
     return f"hubo {more} de {_number(line, 0)}" if lang == 0 else f"there were {more} {_number(line, 1)}"
 
 
-def seen_sentences(f: Fact, *, on: date, agreed: bool, went: bool) -> list[Pair] | None:
+def seen_sentences(f: Fact, *, on: date, agreed: bool, went: bool, where: Pair = WHERE) -> list[Pair] | None:
     """The sentences of one count in which the two sides point the same way, or None when its fact is not one they can be written from. ``agreed``: the
-    paragraph has already told a market in which they do; ``went``: and what followed in one."""
+    paragraph has already told a market in which they do; ``went``: and what followed in one; ``where``: where the usual is counted."""
     p = f.params
     count, way, line, usual = str(p.get("count")), str(p.get("way")), p.get("line"), p.get("usual")
     home, away, hn, an = (p.get(k) for k in ("home", "away", "home_n", "away_n"))
@@ -130,9 +131,9 @@ def seen_sentences(f: Fact, *, on: date, agreed: bool, went: bool) -> list[Pair]
         only = "" if p.get("last") is True else _ONLY[0][lang]
         first.append(
             f"{opening[0]}: {what} en {h} de los últimos {hn} partidos{only} de {p['home_team']} y en {a} de los últimos {an} de {p['away_team']}{means}, "
-            f"{reading} en su competición ({u} de cada 100)." if lang == 0 else
+            f"{reading} {where[0]} ({u} de cada 100)." if lang == 0 else
             f"{opening[1]}: {what} in {h} of the last {hn} matches{only} of {p['home_team']} and in {a} of the last {an} of {p['away_team']}{means}, "
-            f"{reading} in their competition ({u} of every 100).")
+            f"{reading} {where[1]} ({u} of every 100).")
     said.append((first[0], first[1]))
     told = count_patterns.told(count, way, on=on)
     if told is not None:
@@ -165,13 +166,14 @@ def apart_sentence(f: Fact) -> Pair | None:
     return said[0], said[1]
 
 
-def counts_seen(facts: Sequence[Fact], *, on: date, agreed: bool = False, went: bool = False) -> list[tuple[Pair, list[str]]]:
+def counts_seen(facts: Sequence[Fact], *, on: date, agreed: bool = False, went: bool = False, where: Pair = WHERE) -> list[tuple[Pair, list[str]]]:
     """The sentences of the counts, each with the reference it rests on, in the order of the facts. ``agreed``, ``went``: whether the goals or both sides
-    scoring, told before them, are a market in which the two sides agree and whether what followed was told of it."""
+    scoring, told before them, are a market in which the two sides agree and whether what followed was told of it; ``where``: where the usual is counted,
+    as the markets before them say it."""
     out: list[tuple[Pair, list[str]]] = []
     for f in facts:
         if f.code == story_service.COUNT_CODE:
-            said = seen_sentences(f, on=on, agreed=agreed, went=went) or []
+            said = seen_sentences(f, on=on, agreed=agreed, went=went, where=where) or []
             out += [(pair, [f.ref]) for pair in said]
             agreed, went = agreed or bool(said), went or len(said) > 1
         elif f.code == story_service.COUNTS_APART_CODE:

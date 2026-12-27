@@ -151,6 +151,12 @@ def test_a_count_is_argued_with_its_figures_and_what_followed(measured: None) ->
         "En partidos así volvió a pasar en 57 de cada 100 (1.600 desde julio de 2024), por 51 en general.")
 
 
+def test_a_friendly_has_no_competition_of_its_own(measured: None) -> None:
+    facts = story.count_facts(content(corners=count(9.5, 51, 8, 7)))
+    said = words.counts_seen(facts, on=ON, where=un._MARKET_WHERE[True])
+    assert said[0][0][0].endswith(f"por encima de lo habitual {un._MARKET_WHERE[True][0]} (51 de cada 100).") and un._MARKET_WHERE[False] == words.WHERE
+
+
 def test_the_first_half_is_told_in_goals_and_a_match_left_out_is_said(measured: None) -> None:
     few = story.count_facts(content(goals_1h=count(1.5, 38, 1, 2, last=False), corners=APART["corners"]))
     assert told(*few)[0] == ("Donde sí coinciden es en primeros tiempos cortos de goles: hubo un gol o ninguno antes del descanso en 9 de los últimos 10 "

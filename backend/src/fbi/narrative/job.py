@@ -4224,7 +4224,7 @@ def markets_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
         went = went or told_went
     if not told:
         return None
-    counted = count_words.counts_seen(inp.facts, on=inp.data_at.date(), agreed=behind, went=went)  # IA-590: the corners, the cards, the shots...
+    counted = count_words.counts_seen(inp.facts, on=inp.data_at.date(), agreed=behind, went=went, where=_MARKET_WHERE[friendly])  # IA-590
     refs = [f.ref for f in told]
     if not any(f.params.get("way") for f in told):  # a side with fewer than its ten matches: why nothing is said of the two together
         fewer = [str(f.params[f"{side}_team"]) for f in told[:1] for side in ("home", "away")
