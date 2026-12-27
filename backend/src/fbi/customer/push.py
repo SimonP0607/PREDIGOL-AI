@@ -2,9 +2,9 @@
 
     devices      the browsers the reader allowed: subscribed with a known push service only (no request to an address a
                  client chose), listed, revoked by the reader; at most MAX_DEVICES live at once
-    categories   the result of what they saved, their teams' line-ups, the day's summary and their account: on until the
-                 reader switches one off. The day's picks (UX-521), the other way round: off until they ask for them.
-                 Reminders exist only when the reader rings a match's bell
+    categories   the result of what they saved, their teams' line-ups, the day's summary, the day's picks (UX-521) and
+                 their account: on until the reader switches one off (the day's picks too, since UX-535). Reminders exist
+                 only when the reader rings a match's bell
     bells        «avísame N minutos antes» (15, 30 or 60) on a match that has not started and starts within 7 days; at
                  most MAX_ALERTS at once
     queue        ``queue`` writes a notice once per reader and key, with its quiet hours and its expiry; the messenger
@@ -21,7 +21,7 @@ any of this; the words of a notice come from what the reader saved or follows an
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Final, Literal
@@ -44,9 +44,6 @@ log = structlog.get_logger("customer.push")
 SWITCH: Final = "FBI_PUSH"
 CATEGORIES: Final = ("result", "lineup", "digest", "picks", "account")
 """What a reader can switch on and off. ``reminder`` exists only when they ring a bell; ``test`` is their own."""
-ASKED: Final = ("picks",)
-"""The ones that are off until the reader asks for them (``preferences.push_on``, UX-521); the others are on until they leave them
-(``push_off``)."""
 CAPPED: Final = ("result", "lineup", "digest", "picks")
 DAILY_CAP: Final = 3
 QUIET_START: Final = time(22, 0)
@@ -199,16 +196,10 @@ def push_off(conn: psycopg.Connection[Any], user_id: int) -> frozenset[str]:
     return frozenset(row[0] or ()) if row else frozenset()
 
 
-def wants(category: str, *, off: Collection[str], on: Collection[str]) -> bool:
-    """Whether a reader gets this category: one of ``ASKED`` only if they asked for it, any other unless they left it."""
-    return category in on if category in ASKED else category not in off
-
-
 def chosen(conn: psycopg.Connection[Any], user_id: int) -> dict[str, bool]:
-    """Every category a reader can switch, and whether it is on for them."""
-    row = conn.execute("SELECT push_off, push_on FROM customer.preferences WHERE user_id = %s", (user_id,)).fetchone()
-    off, on = (row[0] or (), row[1] or ()) if row else ((), ())
-    return {c: wants(c, off=off, on=on) for c in CATEGORIES}
+    """Every category a reader can switch, and whether it is on for them: all, but the ones they left."""
+    off = push_off(conn, user_id)
+    return {c: c not in off for c in CATEGORIES}
 
 
 def state(conn: psycopg.Connection[Any], user_id: int) -> State:
@@ -294,12 +285,11 @@ def set_categories(user_id: int, values: Mapping[str, bool]) -> dict[str, bool]:
         raise CustomerError(422, "unknown_category", f"no category {unknown[0]!r}")
     with write_connection() as conn:
         now_on = {**chosen(conn, user_id), **values}
-        off = sorted(c for c, on in now_on.items() if c not in ASKED and not on)
-        asked = sorted(c for c, on in now_on.items() if c in ASKED and on)
+        off = sorted(c for c, on in now_on.items() if not on)
         conn.execute("""
-            INSERT INTO customer.preferences (user_id, push_off, push_on) VALUES (%s, %s, %s)
-            ON CONFLICT (user_id) DO UPDATE SET push_off = EXCLUDED.push_off, push_on = EXCLUDED.push_on, updated_at = now()
-        """, (user_id, off, asked))
+            INSERT INTO customer.preferences (user_id, push_off) VALUES (%s, %s)
+            ON CONFLICT (user_id) DO UPDATE SET push_off = EXCLUDED.push_off, updated_at = now()
+        """, (user_id, off))
     return now_on
 
 

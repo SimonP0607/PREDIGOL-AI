@@ -1,9 +1,9 @@
-"""«Hoy hay picks» (UX-521) against the migrated database: a notice a reader asks for, once a day and only on a day with picks.
+"""«Hoy hay picks» (UX-521) against the migrated database: once a day and only on a day with picks, to every reader who did not leave it (UX-535).
 
 * ``picks.daily_shown`` shows of each day exactly what a reader is shown (``fbi.picks.user_status``, the one table), and nothing of a
   pick but its day, its place and its match.
-* It is told once a day to whoever asked for it and has a device or «Avisos»: how many picks there are still to start where the reader is
-  and which match is the first. Not to who did not ask, nor in «solo fútbol» or a pause, nor to an account that cannot open Picks.
+* It is told once a day to whoever has a device or «Avisos»: how many picks there are still to start where the reader is and which match
+  is the first. Not to who left it, nor in «solo fútbol» or a pause, nor to an account that cannot open Picks.
 * The quiet hours: told in the morning with what is still to start then.
 
 The job runs with the messenger's own user under xdist (SEG-020), as the loop does.
@@ -81,13 +81,14 @@ class World:
              Jsonb({} if ai is None else {"ai": ai})))
         return fid
 
-    def reader(self, name: str, *, asked: bool = True, device: bool = True, zone: str = "America/Bogota", language: str = "es") -> int:
+    def reader(self, name: str, *, left: bool = False, device: bool = True, zone: str = "America/Bogota", language: str = "es") -> int:
         user = int(scalar(self.conn.execute(
             "INSERT INTO auth.users (email, display_name, password_hash, role, language, timezone) VALUES (%s, %s, "
             "'$argon2id$v=19$m=65536,t=3,p=4$cm9sZXM$cm9sZXM', 'USER', %s, %s) RETURNING id",
             (f"{name}.ux521@example.org", name, language, zone))))
-        self.conn.execute("INSERT INTO customer.preferences (user_id, push_on) VALUES (%s, %s) ON CONFLICT (user_id) DO UPDATE SET "
-                          "push_on = EXCLUDED.push_on", (user, ["picks"] if asked else []))
+        if left:
+            self.conn.execute("INSERT INTO customer.preferences (user_id, push_off) VALUES (%s, '{picks}') ON CONFLICT (user_id) DO UPDATE "
+                              "SET push_off = EXCLUDED.push_off", (user,))
         if device:
             self.conn.execute("INSERT INTO customer.push_subscriptions (user_id, endpoint, p256dh, auth, family, system) VALUES (%s, %s, %s, "
                               "%s, 'chrome', 'android')", (user, f"https://fcm.googleapis.com/fcm/send/{name}", "B" + "A" * 86, "A" * 22))
@@ -120,8 +121,8 @@ def test_the_view_shows_what_a_reader_is_shown_and_nothing_of_the_pick(world: Wo
     assert seen == ours and 0 < len(ours) < len(ids) and evaluation not in seen
 
 
-def test_the_day_is_told_once_to_whoever_asked_for_it(world: World) -> None:
-    me, quiet = world.reader("lectora"), world.reader("sin-pedirlo", asked=False)
+def test_the_day_is_told_once_to_whoever_did_not_leave_it(world: World) -> None:
+    me, quiet = world.reader("lectora"), world.reader("lo-quito", left=True)
     assert tell(world.conn, at=AT) == 0, "a day without picks says nothing"
     world.pick(AT + timedelta(hours=9))
     first = AT + timedelta(hours=4, minutes=30)
@@ -131,14 +132,15 @@ def test_the_day_is_told_once_to_whoever_asked_for_it(world: World) -> None:
     world.pick(AT + timedelta(hours=2), day=DAY + timedelta(days=1))  # of another day's set
     assert tell(world.conn, at=AT) == 1
     assert world.told(me) == [("picks:2026-11-07", "Hoy hay 2 picks", "El primero: Junior\u2013Santa Fe, a las 14:30.", "/picks", AT, first)]
-    assert world.told(quiet) == [], "off until they ask for it"
+    assert world.told(quiet) == [], "they left it"
     world.pick(AT + timedelta(hours=6))
     assert tell(world.conn, at=AT + timedelta(hours=1)) == 0, "once a day: a pick that comes later is not told again"
 
 
 def test_one_pick_and_a_reader_in_english_on_another_clock(world: World) -> None:
     madrid = world.reader("reader", zone="Europe/Madrid", language="en")
-    world.conn.execute("UPDATE customer.preferences SET time_format = '12h' WHERE user_id = %s", (madrid,))
+    world.conn.execute("INSERT INTO customer.preferences (user_id, time_format) VALUES (%s, '12h') ON CONFLICT (user_id) DO UPDATE SET "
+                       "time_format = EXCLUDED.time_format", (madrid,))
     world.pick(AT + timedelta(hours=2))  # 18:00 in Madrid
     assert tell(world.conn, at=AT) == 1
     assert [r[1:3] for r in world.told(madrid)] == [("1 pick today", "Genk\u2013Westerlo, at 6:00\u00a0pm.")]

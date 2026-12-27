@@ -112,7 +112,7 @@ def fresh(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     forget_sign_in_failures()
     consents._clear.clear()
     monkeypatch.setenv(tokens.SWITCH, "1")
-    monkeypatch.delenv(consents.GATE_ENV, raising=False)
+    monkeypatch.setenv(consents.GATE_ENV, "0")
     monkeypatch.delenv("FBI_EMAIL_SEND", raising=False)
     yield database
     consents._clear.clear()

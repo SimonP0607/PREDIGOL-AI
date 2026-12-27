@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { applyChoices, zoneShifts, type Choice, type WhatIfRow } from "./scenario";
+import { applyChoices, inPlace, zoneShifts, type Choice, type WhatIfRow } from "./scenario";
 
 interface Case {
   name: string;
@@ -52,6 +52,21 @@ describe("the shared cases of the server", () => {
         })),
       ).toEqual(c.expected);
     });
+});
+
+describe("a choice belongs to its match (UX-530)", () => {
+  const liga = [{ provider_fixture_id: 11 }, { provider_fixture_id: 12 }];
+  const expansion = [{ provider_fixture_id: 21 }, { provider_fixture_id: 22 }];
+  test("it goes to the place its match has today", () => {
+    expect(inPlace(liga, { 12: "draw" })).toEqual({ "1": "draw" });
+    expect(inPlace(liga.slice(1), { 11: "home", 12: "draw" })).toEqual({ "0": "draw" });
+  });
+  test("what was chosen in one competition is not chosen in the next", () => {
+    expect(inPlace(expansion, { 11: "home", 12: "draw" })).toEqual({});
+  });
+  test("a choice taken back is none", () => {
+    expect(inPlace(liga, { 11: undefined })).toEqual({});
+  });
 });
 
 describe("what the reader sees change", () => {

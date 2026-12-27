@@ -7,7 +7,7 @@
       "title": "1. Data controller",
       "blocks": [
         {
-          "p": "{{controller.name}}, domiciled at {{controller.address}}. E-mail for privacy matters: {{controller.email}}. Phone: {{controller.phone}}."
+          "p": "{{controller.name}}, domiciled at {{controller.address}}. Phone and WhatsApp for privacy matters: {{controller.phone}}."
         },
         {
           "p": "The controller handles queries and claims about your data directly."
@@ -68,13 +68,15 @@
         {
           "ul": [
             "Contabo, server hosting (United States).",
+            "Cloudflare, encrypted backups (United States).",
             "Sentry (error logging): a pseudonymous identifier, the error's reference, the version and the browser; never your e-mail, passwords, tokens or cookies.",
-            "Resend (e-mail, once turned on): your e-mail address, your language and the notice's content.",
-            "Meta's WhatsApp (support, once turned on): your number and what you write."
+            "Resend (e-mail): your e-mail address, your language and the notice's content.",
+            "Your browser's notification service (Google, Mozilla or Apple), if you turn notices on: the address your browser gives and the notice, encrypted.",
+            "Meta's WhatsApp, if you write to us there: your number and what you write."
           ]
         },
         {
-          "p": "[Pending the legal review (P5): whether each sending abroad is a transmission under contract or a transfer, and its safeguards.]"
+          "p": "These providers process your data on behalf of PrediGol, only to provide us with their service and under the data-processing terms of each. Some are outside Colombia. We do not sell your data or hand it over to anyone."
         }
       ]
     },
@@ -101,7 +103,7 @@
       "title": "6. How to exercise them and within what time",
       "blocks": [
         {
-          "p": "From your profile you can see what you accepted and when, withdraw your authorisation, download your data (with your password), send a query or a claim and ask for your data to be deleted. You can also write to {{controller.email}}."
+          "p": "From your profile you can see what you accepted and when, withdraw your authorisation, download your data (with your password), send a query or a claim and ask for your data to be deleted. You can also write to us on WhatsApp at {{controller.phone}}."
         },
         {
           "p": "We answer queries within at most 10 business days (extendable by 5, telling you why) and claims (correction, update or deletion) within at most 15 business days (extendable by 8). Your request's deadline is shown in your profile."
@@ -158,7 +160,7 @@
       "title": "11. Validity and changes",
       "blocks": [
         {
-          "p": "This policy applies from its publication [date — pending]. The database is kept for as long as the purpose for which the data was collected lasts. If we change something important, we will ask you to accept the new version; each version is dated and has its fingerprint (sha256)."
+          "p": "This policy applies from 27 December 2026. The database is kept for as long as the purpose for which the data was collected lasts. If we change something important, we will ask you to accept the new version; each version is dated and has its fingerprint (sha256)."
         }
       ]
     }

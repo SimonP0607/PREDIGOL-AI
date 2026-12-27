@@ -26,7 +26,7 @@ class PushCategories(BaseModel):
     result: bool = Field(description="The result of what the reader saved.")
     lineup: bool = Field(description="The line-ups of the teams the reader follows.")
     digest: bool = Field(description="The day's summary of their teams and leagues, once a day at most.")
-    picks: bool = Field(description="The day's picks, once a day and only on a day with picks (UX-521): off until they ask for it.")
+    picks: bool = Field(description="The day's picks, once a day and only on a day with picks (UX-521).")
     account: bool = Field(description="Their account: the membership's end, a new sign-in.")
 
 
