@@ -497,13 +497,18 @@ def plan_of(kind: str, home: str, away: str) -> SearchPlan:
                       guide=GUIDE.format(home=home, away=away))
 
 
+SEARCH_DAYS: Final = 7
+LAST_DAYS: Final = 1
+"""IA-608: how far back a search looks, and how far the last one does (``fbi.ai.last_news``): what the last day brought."""
+
+
 def default_search(settings: AiSettings, transport: httpx.BaseTransport | None = None,
-                   plan: SearchPlan | None = None) -> SearchFn | None:
+                   plan: SearchPlan | None = None, *, days: int = SEARCH_DAYS) -> SearchFn | None:
     if settings.search == "exa" and settings.search_configured:
         from fbi.analyst.search import search_answer
 
         def ask(q: str, at: datetime) -> list[SearchResult]:
-            answer = search_answer(q, at=at, days=7, transport=transport, plan=plan or DEFAULT_PLAN)
+            answer = search_answer(q, at=at, days=days, transport=transport, plan=plan or DEFAULT_PLAN)
             return Priced(answer.results, answer.cost_usd)
         return ask
     return None
@@ -534,7 +539,7 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
                 ledger: UsageLedger | None = None, search: SearchFn | None = None,
                 provider: tuple[LlmProvider, str] | None = None,
                 transport: httpx.BaseTransport | None = None, levels: int | Sequence[int] = 1,
-                priority: bool = False, plan: str | None = None) -> Collected:
+                priority: bool = False, plan: str | None = None, last: bool = False) -> Collected:
     """Team news for one match from the web, when a search API and a model are configured and the budget
     allows - otherwise nothing is fetched and the reason is returned. A search whose cached answer is fresh is not
     asked again; a page already read for this match is not read again; a search that fails costs nothing and is
@@ -546,6 +551,10 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
     (a candidate, the topics a brief asked for) keeps exactly the levels it had.
 
     ``plan`` (IA-481): one of ``PLAN_KINDS`` - what is asked of Exa for each page (``plan_of``); None is the call of always.
+
+    ``last`` (IA-608): the last read of the match, about two hours before its kick-off (``fbi.ai.last_news``): what the last day brought, asked
+    under a key of its own - the answer of the pass before is still fresh and would be given back - and inside Exa's envelope whatever the switch
+    of its budget says, with the part of the day's cap that the other matches need left untouched.
 
     RP-4.1 (IA-241): with ``FBI_CONTEXT_FACT_SCHEMA_WEB=on`` what v1's extractor finds is written under ``context-fact-v1`` when the page gives its
     date - complete, or as before (``fbi.ai.fact_writer``). Off, every row and its hash are what they always were."""
@@ -568,14 +577,15 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
     if f is None:
         out.skipped = "no such fixture"
         return out
-    if plan is not None and own_search:  # IA-481: the way this match's level is asked (never over a search the caller brought)
-        search = default_search(settings, transport, plan_of(plan, f["home_name"], f["away_name"])) or search
+    if (plan is not None or last) and own_search:  # IA-481: the way this match's level is asked (never over a search the caller brought)
+        built = None if plan is None else plan_of(plan, f["home_name"], f["away_name"])
+        search = (default_search(settings, transport, built, days=LAST_DAYS) if last else default_search(settings, transport, built)) or search
         out.plan = plan
     ledger = ledger or UsageLedger()
     policy = source_policy.load(conn)
-    exa_envelope = priority or gates.enabled(conn, settings, "budget_v3")
+    exa_envelope = priority or last or gates.enabled(conn, settings, "budget_v3")
     late = f["kickoff_at"] - at <= LATE_WINDOW
-    bucket = "late" if late else "early"
+    bucket = "last" if last else "late" if late else "early"
     wanted = levels_wanted(levels)
     queries = queries_for(f["home_name"], f["away_name"], f["kickoff_at"], f.get("country"), f.get("competition"),
                           levels=wanted)

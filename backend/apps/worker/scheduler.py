@@ -148,6 +148,8 @@ at worst, and a duplicated tick costs nothing at all.
   * ``parlay_explanations``  every 15 min (``FBI_PARLAY_EXPLANATIONS_MINUTES``), only while ``FBI_PARLAY_EXPLANATIONS=shadow`` (off by default): the
     explanation of each READY parlay whose matches have not started (``fbi.chronicle.parlay_explanation_job``, IA-259), kept ONCE into
     ``ai.parlay_explanations``. No model, no cost; nothing a reader, a pick or a decision reads.
+  * ``last_news``  every 10 min, only while ``FBI_AI_LAST_NEWS=on`` (off by default): one search more of the news, of the last day, about two hours before
+    the kick-off of the matches of level A (``fbi.ai.last_news``, IA-608), inside Exa's envelope.
   * ``eve_research``  every 30 min, 12:00-23:30 Bogotá, only while ``FBI_AI_EVE_RESEARCH=on`` (off by default; the owner's decision of 3 Dec
     2026): the press search the eve of the match for tomorrow's matches of priority group 1 (``fbi.ai.eve_research``, IA-265), inside Exa's
     own envelope. It writes what a match-day search writes; nothing a pick or a decision reads.
@@ -1694,6 +1696,29 @@ async def _eve_research() -> None:
     await asyncio.to_thread(_eve_research_now)
 
 
+@_booked("last_news")
+def _last_news_now() -> None:
+    """The last read of the news, about two hours before the kick-off (IA-608): one pass. Never raises; searches only inside Exa's envelope."""
+    from fbi.ai import last_news
+
+    if last_news.mode() != "on":
+        job_book.skip()
+        return
+    try:
+        with _connect() as conn:
+            r = last_news.run_job(conn, at=now())
+        job_book.count(r.found + r.news)
+        if r.candidates:
+            log.info("last_news.run", **r.as_json())
+    except Exception as exc:
+        log.error("last_news.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _last_news() -> None:
+    new_run_id()
+    await asyncio.to_thread(_last_news_now)
+
+
 def _parlay_lab_now() -> None:
     """The parlay laboratory (IA-257): one pass. Never raises; writes only ``ai.parlay_lab_*`` (no model, no cost, nothing published)."""
     from fbi.picks import parlay_lab_job as parlay_lab
@@ -2874,7 +2899,7 @@ WORKER_JOB_TYPES = frozenset({
     "player_forecast_shadow", "stats_documents", "stats_recalc", "image_mirror", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
     "news_stories", "chronicle_v4", "eval_cycle_shadow", "eval_cycle_e3", "selection_settle_shadow", "parlay_v6_shadow", "selection_eval_shadow",
     "chronicle_update", "chronicle_review_v2", "council_reduced_shadow", "source_credibility_shadow", "ladder_shadow",
-    "context_facts", "analysis_v1", "pick_explanations", "parlay_explanations", "parlay_lab", "eve_research",
+    "context_facts", "analysis_v1", "pick_explanations", "parlay_explanations", "parlay_lab", "eve_research", "last_news",
 }) | frozenset(job_book.BOOKED_JOB_TYPES)
 """The ledger job types this worker opens (fbi.ops.run_watchdog: a run of one of these, opened before the current
 worker process and recorded without an owner, belonged to a previous worker)."""
@@ -3768,6 +3793,14 @@ async def main() -> None:
                           next_run_time=moment + timedelta(minutes=13))
     else:
         log.info("worker.eve_research_off", hint="FBI_AI_EVE_RESEARCH is not on: the press is read only on the match's day")
+    from fbi.ai import last_news
+
+    if last_news.mode() == "on":
+        # IA-608: one search more about two hours before the kick-off of the matches of level A; inside Exa's envelope.
+        scheduler.add_job(_deadline("last_news", "last_news", _last_news), "interval", minutes=last_news.EVERY_MINUTES, id="last_news", max_instances=1,
+                          coalesce=True, misfire_grace_time=last_news.EVERY_MINUTES * 60, next_run_time=moment + timedelta(minutes=7))
+    else:
+        log.info("worker.last_news_off", hint="FBI_AI_LAST_NEWS is not on: the last search of a match is the one of its second pass")
     from fbi.chronicle import pick_explanation_job
 
     if pick_explanation_job.mode() == "shadow":

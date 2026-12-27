@@ -17,6 +17,7 @@ import { formatDate, formatTime, relativeDay } from "@/lib/time";
 import { Card, ErrorState, SectionHeader, SkeletonBlock, StaleNote } from "@/product/shared/States";
 import { whole } from "@/product/shared/whole";
 import { useFold } from "./fold";
+import { lineOf } from "./line";
 import type { HomeQuery } from "./LiveBlock";
 
 const NONE: ReadonlySet<number> = new Set();
@@ -36,6 +37,7 @@ export function playedAt(at: string, now: number = Date.now()): string {
 function ResultRow({ r, now }: { r: HomeResult; now: number }) {
   const pens =
     r.pens_home != null && r.pens_away != null ? { home: r.pens_home, away: r.pens_away } : null;
+  const line = lineOf(r.highlight, r.highlight_en);
   return (
     <Link
       to="/matches/$fixtureId"
@@ -80,9 +82,9 @@ function ResultRow({ r, now }: { r: HomeResult; now: number }) {
             {playedAt(r.kickoff_at, now)}
           </span>
         </div>
-        {r.highlight ? (
+        {line ? (
           <p className="text-xs leading-snug text-muted-foreground" data-testid="result-highlight">
-            {whole(r.highlight)}
+            {whole(line)}
           </p>
         ) : null}
       </div>
