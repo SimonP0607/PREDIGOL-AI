@@ -84,7 +84,8 @@ describe("what is known", () => {
   test("the line of a match", async () => {
     const line = async (id: number) =>
       (await renderPage(<ChannelLine where={whereToWatch(id, "2026-12-27T14:00:00Z")!} />))
-        .replace(/<[^>]*>/g, "")
+        .replace(/<[^>]*>/g, " ")
+        .replace(/\s+/g, " ")
         .trim();
     expect(await line(39)).toBe("En Colombia: ESPN y Disney+");
     expect(await line(140)).toBe("En Colombia: ESPN, Disney+, DSports o DGO");
