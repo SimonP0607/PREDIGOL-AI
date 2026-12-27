@@ -482,7 +482,8 @@ export function TableExcerpt({
                 <tr
                   key={r.team_id}
                   className={cn(
-                    "border-t border-border",
+                    // its own row opens nothing: it is as tall as the ones a finger opens (UX-530)
+                    "border-t border-border pointer-coarse:h-[3.25rem]",
                     r.team_id === teamId && "bg-primary-soft/40 font-semibold",
                   )}
                   data-own={r.team_id === teamId || undefined}
