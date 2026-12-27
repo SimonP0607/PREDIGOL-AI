@@ -46,6 +46,42 @@ def test_a_database_that_does_not_answer_the_catalog_leaves_a_valid_manifest(sb:
     assert manifest["catalog"] is None and manifest["counts_before"]
 
 
+# ---- OPS-038: the rows are counted in the dump's own snapshot ----------------------------------------------------------------------------
+
+
+def test_one_session_exports_its_snapshot_counts_in_it_and_dumps_from_it(sb: Sandbox) -> None:
+    """Counted before and after the dump, a row annulled in between left a good copy below both counts, and the restore test failed it (27 Dec 2026)."""
+    sb.set_env(BACKUP_RCLONE_REMOTE=None, BACKUP_AGE_RECIPIENT=None)
+    result = sb.run("backup.sh", FAKE_NOW=NOW)
+    assert result.returncode == 0, result.stdout + result.stderr
+    manifest = json.loads(next(sb.backups.glob("predigol-*.json")).read_text())
+    assert manifest["counts_before"] == manifest["counts_after"] == {"core.fixtures": 10, "auth.users": 2}
+    (session,) = sb.docker()["sessions"]
+    steps = ["SET idle_in_transaction_session_timeout = 0;", "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;", "pg_export_snapshot()", "'core.fixture_events'",
+             '\\! pg_dump -U fbi -d fbi --snapshot="$DUMP_SNAPSHOT" --format=custom', "\\if :SHELL_ERROR", "COMMIT;"]
+    places = [session.find(step) for step in steps]
+    assert -1 not in places and places == sorted(places), list(zip(steps, places, strict=True))
+
+
+def test_a_dump_that_fails_leaves_no_file_and_is_told_once(sb: Sandbox) -> None:
+    sb.set_env(BACKUP_RCLONE_REMOTE=None, BACKUP_AGE_RECIPIENT=None)
+    sb.set_docker(dump_fails=True)
+    result = sb.run("backup.sh", FAKE_NOW=NOW)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert result.stdout.count("backup FAILED") == 1 and "pg_dump: error" in result.stderr
+    assert not list(sb.backups.iterdir())
+
+
+@pytest.mark.parametrize("counts", [{}, {"core.fixtures": None}, None])
+def test_a_backup_without_its_counts_is_no_backup(sb: Sandbox, counts: object) -> None:
+    """The restore test compares with them: a copy that nobody can prove does not take the place of one that was."""
+    sb.set_env(BACKUP_RCLONE_REMOTE=None, BACKUP_AGE_RECIPIENT=None)
+    sb.set_docker(counts=counts)
+    result = sb.run("backup.sh", FAKE_NOW=NOW)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert not list(sb.backups.iterdir())
+
+
 # ---- restore-test.sh ------------------------------------------------------------------------------------------------------------------
 
 RESTORE_DOCKER = """#!/usr/bin/env bash
