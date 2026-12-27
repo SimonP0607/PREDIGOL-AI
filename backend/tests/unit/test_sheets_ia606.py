@@ -41,7 +41,7 @@ def test_every_competition_of_the_batch_has_its_sheet_its_rulebook_entry_and_its
 
 def test_none_of_the_two_batches_takes_the_research_of_the_ones_followed_before() -> None:
     held = {e.league_id for e in sh.loaded().sheets.competitions if e.research is not None}
-    assert held == {*BATCHES[10], *SECOND} and all(entry(i).research == "C" and sh.level_for(i) is None for i in held)
+    assert held == {i for n in (10, 11, 12, 13) for i in BATCHES[n]} and all(entry(i).research == "C" and sh.level_for(i) is None for i in held)
     assert len(sh.loaded().sheets.competitions) == 200 + len(held)
 
 

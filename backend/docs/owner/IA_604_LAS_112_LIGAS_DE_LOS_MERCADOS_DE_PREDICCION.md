@@ -1,6 +1,6 @@
 # IA-604 · Las 112 ligas que muestran Kalshi, Polymarket o Smarkets y no seguíamos
 
-**Estado (27-dic-2026): escritas en cuatro tandas. Ninguna se sigue todavía: cada tanda entra con una orden, después del despliegue.**
+**Estado (27-dic-2026): escritas en cuatro tandas, las 112 con su ficha (IA-605 a IA-607). La primera (43) se sigue desde el 27-dic-2026 a las 5:18 p. m. de Colombia. Las otras tres entran con una orden cada una.**
 
 ## Qué pidió el dueño
 
@@ -60,8 +60,9 @@ Con el despliegue hecho, en el servidor. N es la tanda (10 a 13) y T su nivel (1
 2. La misma orden con `--apply`. Desde ahí se siguen.
 3. `python -m scripts.migration plan --tiers T --depth 3` (2 en las tandas 11 y 13): lo que costará la historia, sin pedir nada.
 4. `… seed --tiers T --depth 3 --yes` y `… run --yes --until-done`.
-5. `python -m scripts.sync_teams --scopes-only`: pone como de selecciones las que lo son.
+5. `python -m scripts.backfill_competition_media --apply`: el escudo de cada una y la bandera de su país (sin él salen sus iniciales). Y `python -m scripts.sync_teams --scopes-only`: pone como de selecciones las que lo son. Ninguna de las dos pide nada al proveedor.
 6. Se comprueba en la página: nombre, escudos, tabla, cuotas y crónica de un partido de cada liga.
+   Una liga cuya temporada en curso lleva ya el número del año siguiente (Vietnam, Bangladés) recibe su calendario en la siguiente vuelta de `fixtures_sync`, cada seis horas.
 7. Un día después: peticiones gastadas y partidos sin cuota.
 
 **Vuelta atrás:** `python -m scripts.expand_leagues --batch N --untrack --apply`. Se dejan de seguir. Los partidos y la historia se quedan.
