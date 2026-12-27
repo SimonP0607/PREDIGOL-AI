@@ -19,7 +19,7 @@ ya existía (P7); esta tarea lo hace fácil de encontrar y hace que quien lo rec
 
 | Variable | Qué hace |
 |---|---|
-| `FBI_SUPPORT_WHATSAPP` | El número (P7). **Solo en el servidor**; el navegador lo recibe únicamente dentro del enlace. |
+| `FBI_SUPPORT_WHATSAPP` | Opcional desde UX-528: el número que dio el dueño el 26-dic-2026 vive en `src/fbi/customer/contact.py` y se ofrece sin poner nada. Una línea con otro número lo cambia, y `off` lo quita. El navegador lo recibe únicamente dentro del enlace. |
 | `FBI_SUPPORT_CHANNELS` | Orden de los canales en Ayuda: `whatsapp,tickets,email` (por defecto). Para pasar a Telegram o a tickets basta cambiar esta lista, sin tocar código. Un nombre desconocido se ignora; vacío vuelve al orden por defecto; un canal sin configurar no se ofrece. |
 | `FBI_SUPPORT_HOURS` | Texto del horario (hasta 80 caracteres, sin saltos de línea ni `<` `>`). Vacío: no se muestra. |
 
@@ -31,4 +31,4 @@ Ni un pick, una probabilidad, un estado ni una cuota: la capa de usuario consume
 
 ## 4. Tareas del dueño
 
-- **P7:** dar el número de WhatsApp Business en el servidor (`FBI_SUPPORT_WHATSAPP`), y, si quiere, `FBI_SUPPORT_HOURS`.
+- **P7, hecha el 26-dic-2026:** el número está en el código (UX-528). Si quiere, `FBI_SUPPORT_HOURS`.

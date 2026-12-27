@@ -29,7 +29,7 @@ from fbi.api.app import create_app
 from fbi.auth import anonymize, service, throttle
 from fbi.auth.settings import reset as reset_session_settings
 from fbi.core.config import reset_cache
-from fbi.customer import privacy, support
+from fbi.customer import contact, privacy, support
 from fbi.messaging import notices
 from tests.integration.helpers import forget_memberships, forget_sign_in_failures, scalar
 from tests.integration.signed_in import SAME_SITE, principal
@@ -148,7 +148,9 @@ def test_a_ticket_arrives_with_its_context_its_receipt_and_its_event_in_one_go(f
         events = conn.execute("SELECT name, props FROM customer.product_events").fetchall()
         assert events == [("ticket_created", {"kind": "wrong_data"})]
     state = reader.get("/api/v1/me/support").json()
-    assert state["enabled"] is True and state["contact"] == {"whatsapp": None, "email": None, "channels": ["tickets"], "hours": None, "telegram_url": None}
+    assert state["enabled"] is True and state["contact"] == {
+        "whatsapp": contact.WHATSAPP, "email": None, "channels": ["whatsapp", "tickets"], "hours": None,
+        "telegram_url": None}, "the owner's number is offered without a line on the server (UX-528)"
     assert [c["category"] for c in state["categories"]] == list(support.CATEGORIES)
     assert {c["category"]: c["first_answer"] for c in state["categories"]} == {
         "access": "same_day", "account": "24h", "technical": "24h", "wrong_data": "48h", "suggestion": "week",

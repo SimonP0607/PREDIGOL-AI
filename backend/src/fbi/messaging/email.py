@@ -19,6 +19,7 @@ import os
 
 import httpx
 
+from fbi.customer import contact
 from fbi.messaging.provider import Outgoing, ProviderError
 
 RESEND_URL = "https://api.resend.com"
@@ -109,4 +110,4 @@ def client_from_env(transport: httpx.BaseTransport | None = None) -> ResendClien
     key, sender = os.environ.get("FBI_RESEND_API_KEY", ""), os.environ.get("FBI_EMAIL_FROM", "")
     if not key or not sender:
         return None
-    return ResendClient(key, sender, reply_to=os.environ.get("FBI_EMAIL_REPLY_TO") or None, transport=transport)
+    return ResendClient(key, sender, reply_to=contact.reply_to(), transport=transport)
