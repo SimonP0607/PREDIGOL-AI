@@ -78,8 +78,8 @@ def test_the_authority_per_claim_is_parsed_and_never_guessed() -> None:
 
 def test_the_exclusion_list_blocks_the_four_safe_classes_and_queues_the_doubtful(rules: tuple[registry.DomainRule, ...]) -> None:
     counts = registry.exclusion_counts(rules)
-    assert counts["domains"] == 648, "659 rows, 648 domains: the 559 of the first list, the 46 of IA-401 and the 43 appended by IA-411"
-    assert counts["actions"] == {"block": 213, "review": 158, "none": 277}, "IA-411: 50 more blocked, seven of them doubtful before"
+    assert counts["domains"] == 675, "686 rows, 675 domains: the 559 of the first list, the 46 of IA-401, the 43 appended by IA-411 and the 27 by IA-602"
+    assert counts["actions"] == {"block": 242, "review": 156, "none": 277}, "IA-602: 29 more blocked, two of them doubtful before"
     by = {r.domain: r for r in rules}
     assert by["exa.ai"].action == "block" and by["mediapronos.com"].action == "block"
     assert by["mediapronos.com"].results == 106 + 7, "a domain listed twice adds its counts"
@@ -132,10 +132,10 @@ IA411_REVIEWED = ("tramscore.com", "geekinco.com", "dailysports.net", "footballp
 """Of the 50, the seven the first list had queued as doubtful (``dudoso``): reviewed, now blocked."""
 
 
-def test_ia411_the_third_list_blocks_its_fifty_and_leaves_the_newspapers_and_the_rest_as_they_were(
-        rules: tuple[registry.DomainRule, ...], directory: registry.Directory) -> None:
+def test_ia411_the_third_list_blocks_its_fifty_and_leaves_the_newspapers_and_the_rest_as_they_were(directory: registry.Directory) -> None:
     from fbi.ai.source_policy import SourcePolicy
 
+    rules = registry.parse_exclusion(registry.read_pinned(registry.EXCLUSION_V3))
     by = {r.domain: r for r in rules}
     assert len(IA411) == len(set(IA411)) == 50
     assert all(by[d].action == "block" and by[d].domain_class == "apuestas_o_pronosticos" for d in IA411)
@@ -150,7 +150,7 @@ def test_ia411_the_third_list_blocks_its_fifty_and_leaves_the_newspapers_and_the
         else:
             assert (by[d].results, by[d].evidences, by[d].useful, by[d].country) == (r.results, r.evidences, r.useful, r.country)
     old_lines = registry.EXCLUSION_V2.path.read_text(encoding="utf-8").splitlines()
-    new_lines = registry.EXCLUSION.path.read_text(encoding="utf-8").splitlines()
+    new_lines = registry.EXCLUSION_V3.path.read_text(encoding="utf-8").splitlines()
     changed = [o.split(";")[0] for o, n in zip(old_lines, new_lines, strict=False) if o != n]
     assert sorted(changed) == sorted(IA411_REVIEWED) and len(new_lines) == len(old_lines) + 43, "only the seven rows change; 43 appended"
     assert all(";" not in by[d].reason and "IA-411" in by[d].reason for d in IA411), "the whole reason in one field"
@@ -165,6 +165,38 @@ def test_ia411_the_third_list_blocks_its_fifty_and_leaves_the_newspapers_and_the
     for host in ("bild.de", "www.bild.de", "lefigaro.fr", "www.lefigaro.fr", "statsbench.com", "beteve.cat", "realbetisbalompie.es",
                  "sportsmole.co.uk", "as.com", "marca.com"):
         assert state(rules, host) == state(second, host), f"{host}: the third list does not touch it"
+
+
+IA602 = ("btfnews.com", "bottadiculo.it", "squadmind.ai", "kickoffscore.com", "winonbetonline.com", "matchmoney.com.gr", "betbugs.ai", "sportytrader.com",
+         "optimagoal.com", "goalvio.com", "tipskick.com", "legalsport.pl", "ovismart.com", "wedtips-vandaag.nl", "pouletips.nl", "footytactix.com",
+         "calcioiq.com", "sportsadda.asia", "footlab.ai", "birbaskafutbol.com", "mrsupertips.com", "freeoddstips.com", "bossfooty.com", "thatsagoal.com",
+         "bets.com.au", "totipsports.com", "predictgoal.fr", "bfr01.com")
+"""The 28 tipsters of the fourth list (IA-602; the owner's yes of 27 Dec 2026), found when every site was read one by one (IA-595)."""
+WRITTEN_BY_AN_AI = "isportant.com"
+
+
+def test_ia602_the_fourth_list_blocks_what_the_owner_said_and_changes_nothing_else(
+        rules: tuple[registry.DomainRule, ...], directory: registry.Directory) -> None:
+    from fbi.ai.source_policy import SourcePolicy
+
+    by = {r.domain: r for r in rules}
+    before = {r.domain: r for r in registry.parse_exclusion(registry.read_pinned(registry.EXCLUSION_V3))}
+    assert len(IA602) == len(set(IA602)) == 28 and all((by[d].action, by[d].domain_class) == ("block", "apuestas_o_pronosticos") for d in IA602)
+    assert (by[WRITTEN_BY_AN_AI].action, by[WRITTEN_BY_AN_AI].domain_class) == ("block", "contenido_generado_o_baja_calidad")
+    named = {*IA602, WRITTEN_BY_AN_AI}
+    assert named & set(before) == {"btfnews.com", "bottadiculo.it"} and all(before[d].domain_class == "dudoso" for d in named & set(before))
+    assert set(by) == set(before) | named and all(by[d] == r for d, r in before.items() if d not in named), "every other rule is the same"
+    assert all((by[d].results, by[d].evidences, by[d].useful) == (before[d].results, before[d].evidences, before[d].useful) for d in named & set(before))
+    old, new = (p.path.read_text(encoding="utf-8").splitlines() for p in (registry.EXCLUSION_V3, registry.EXCLUSION))
+    assert [o.split(";")[0] for o, n in zip(old, new, strict=False) if o != n] == ["btfnews.com", "bottadiculo.it"] and len(new) == len(old) + 27
+    assert all("IA-602" in by[d].reason and "con la palabra del dueño" in by[d].reason for d in named)
+
+    now = SourcePolicy(directory.sources, rules, directory_version="d", exclusion_version="e", origin="bundled")
+    then = SourcePolicy(directory.sources, tuple(before.values()), directory_version="d", exclusion_version="e", origin="bundled")
+    for host in ("www.btfnews.com", "bottadiculo.it", "tipskick.com", "www.sportytrader.com", "isportant.com"):
+        assert then.standing(host).state != "excluida" and now.standing(host).state == "excluida", host
+    for host in ("telecomasia.net", "agones.gr", "sportsmole.co.uk", "marca.com", "squawka.com"):
+        assert now.standing(host).state == then.standing(host).state, f"{host}: the fourth list does not touch it"
 
 
 def test_a_domain_with_two_classes_is_refused() -> None:
