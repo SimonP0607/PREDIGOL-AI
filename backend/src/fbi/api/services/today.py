@@ -182,7 +182,8 @@ def _forecast(found: tuple[str, Decimal, str] | None) -> TodayForecast | None:
     if found is None or found[0] not in OUTCOME:
         return None
     selection, p, calibration = found
-    return TodayForecast(outcome=OUTCOME[selection], probability=p.quantize(Decimal("0.001")),
+    # as the match's own page has it: cut to three decimals, 0.604938 was 0.605, and Inicio said 61 % where the match said 60 % (UX-530)
+    return TodayForecast(outcome=OUTCOME[selection], probability=p.quantize(Decimal("0.000001")),
                          calibrated=calibration == "CALIBRATED")
 
 

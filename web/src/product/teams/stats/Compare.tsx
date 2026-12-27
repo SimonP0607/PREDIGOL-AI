@@ -363,6 +363,8 @@ export function ComparePage({
           </div>
           <Segmented<StatsContext>
             full
+            // as in a team's «Estadísticas»: in three equal parts of the room its words take, «Todos» was cut by 2 px
+            className="sm:w-60"
             value={context}
             onChange={setContext}
             label={t("stats.contextLabel")}

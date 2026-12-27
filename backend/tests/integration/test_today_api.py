@@ -86,7 +86,7 @@ def test_the_matches_around_today_with_the_forecast_labelled_a_line_of_the_readi
     assert {upcoming, finished, elsewhere} <= set(matches)
     up = matches[upcoming]
     assert up["suggested"] is True, "the Premier League is one of the suggested leagues"
-    assert up["forecast"] == {"outcome": "home", "probability": "0.500", "calibrated": True}
+    assert up["forecast"] == {"outcome": "home", "probability": "0.500000", "calibrated": True}
     assert up["has_reading"] is True
     assert up["headline"]["code"] == "stakes_pressure" and up["headline"]["params"]["pressure"] == "title"
     assert up["headline"]["params"]["team"] == "Liverpool" and up["headline"]["ref"] == "packet:stakes.away"
