@@ -18,9 +18,9 @@ export const CATEGORIES: readonly Category[] = [
 export type Gender = "men" | "women";
 
 const WOMEN =
-  /\b(women|womens|woman|femenin[oa]|feminin[oa]?|féminine|frauen|damallsvenskan|wsl|nwsl|liga f|w-league|kvinner|vrouwen)\b|\(w\)/i;
+  /\b(women|womens|woman|femenin[oa]s?|femenil|feminin[oa]?s?|féminine|frauen|damallsvenskan|wsl|nwsl|liga f|w-league|kvinner|vrouwen)\b|\(w\)/i;
 const YOUTH =
-  /\b(u-?1[5-9]|u-?2[0-3]|sub-?1[5-9]|sub-?2[0-3]|youth|juvenil|primavera|reserves?|junior|jugend)\b/i;
+  /\b(u-?1[5-9]|u-?2[0-3]|(?:sub|under)-?(?:1[5-9]|2[0-3])|youth|juvenil|primavera|reserves?|reservas|junior|jugend|professional development league)\b/i;
 
 export function genderOf(c: Pick<CompetitionRef, "name">): Gender {
   return WOMEN.test(c.name) ? "women" : "men";
