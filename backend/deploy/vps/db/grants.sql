@@ -706,6 +706,8 @@ DECLARE
     'market.odds_mapping_seen              futbol      arwd  r',
     'market.odds_quotes                    futbol      arwd  r',
     'market.odds_snapshots                 futbol      arwd  r',
+    'market.prediction_quotes              futbol      arwd  r',
+    'market.prediction_reads               futbol      arwd  r',
     'market.provider_catalogue_changes     futbol      arwd  r',
     'market.provider_markets               futbol      arwd  r',
     'market.settlement_rules               futbol      arwd  r',

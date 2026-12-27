@@ -132,6 +132,24 @@ async def test_a_call_asks_for_h2h_in_the_region_and_counts_what_the_provider_ch
     assert params["regions"] == "eu" and params["markets"] == "h2h" and params["oddsFormat"] == "decimal" and params["apiKey"] == KEY
 
 
+async def test_books_asked_for_by_name_are_one_credit_for_every_ten() -> None:
+    """IA-591: the prediction markets and the exchanges are of several regions; named, ten of them cost what one region does."""
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return answer([event(book("kalshi", 2.1, 3.5, 3.6))])
+
+    client = TheOddsApiClient(settings(), http=http_with(handler))
+    assert [client.cost_of(["b"] * n) for n in (0, 1, 10, 11)] == [1, 1, 1, 2] and client.cost_of_a_call == 1
+    result = await client.fetch_h2h("soccer_epl", bookmakers=("kalshi", "smarkets"))
+    params = dict(seen[0].url.params)
+    assert params["bookmakers"] == "kalshi,smarkets" and "regions" not in params and result.events[0].prices[0].bookmaker == "kalshi"
+    with pytest.raises(ProviderError, match="not the keys"):
+        await client.fetch_h2h("soccer_epl", bookmakers=("kalshi&apiKey=x",))
+    assert len(seen) == 1
+
+
 async def test_an_answer_with_no_events_costs_nothing() -> None:
     store = MemoryCreditStore()
     client = TheOddsApiClient(settings(), store=store, http=http_with(lambda r: answer([], last=0, remaining=500, used=0)))

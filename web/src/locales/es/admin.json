@@ -1396,6 +1396,7 @@
     "odds_quotes_extract": "Lectura de las cuotas",
     "odds_book_build": "Cuotas que ve el lector",
     "odds_book_refresh": "Cuotas que ve el lector, al día",
+    "prediction_markets": "Mercados de predicción, en prueba",
     "odds_import": "Carga de cuotas",
     "historical_odds_import": "Carga de cuotas históricas",
     "stats_documents": "Estadísticas de equipos y jugadores",

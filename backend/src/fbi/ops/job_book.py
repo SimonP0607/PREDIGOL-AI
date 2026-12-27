@@ -41,7 +41,7 @@ BOOKED_JOB_TYPES: Final = (
     "ai_orchestrate", "ai_package", "ai_pick_review", "ai_requests", "ai_switches", "channel_daily", "context_facts", "council_reduced_shadow", "coverage_check",
     "decision_v2_shadow", "eval_cycle_e3", "eval_cycle_shadow", "exa_cut_check", "exa_day_report", "family_match", "intel_decide", "intel_nightly", "intel_weekly",
     "ladder_shadow", "lifecycle_shadow", "lineup_estimate_shadow", "news_stories", "notifier", "outcome_cal_fit", "parlay_v6_shadow",
-    "player_forecast_shadow", "owner_parlays_weekly", "owner_stakes_weekly", "research_v2_weekly", "run_watchdog", "scenarios_shadow",
+    "player_forecast_shadow", "owner_parlays_weekly", "owner_stakes_weekly", "prediction_markets", "research_v2_weekly", "run_watchdog", "scenarios_shadow",
     "selection_eval_shadow", "selection_settle_shadow",
     "signals_ingest", "source_credibility_shadow", "stall_check", "stats_documents",
 )
@@ -53,8 +53,8 @@ coverage and its cost (IA-392), born inside it too; so was ``owner_parlays_weekl
 Exa's cuts told to the owner, whose rows count the messages sent; ``owner_stakes_weekly`` (IA-405), the units in shadow of the selections
 of the day, to the owner only, whose row counts the settled selections; ``outcome_cal_fit`` (IA-408), the daily fit of the calibrators
 fitted on every outcome, whose row counts the fits written; ``channel_daily`` (BE-140), the morning message of the Telegram channel, whose
-row counts one when it left (that is how the next pass knows); and ``family_match`` (IA-578), the counts of the matches whose line-ups have just come
-in."""
+row counts one when it left (that is how the next pass knows); ``family_match`` (IA-578), the counts of the matches whose line-ups have just come
+in; and ``prediction_markets`` (IA-591), the daily reading of the prediction markets, whose row counts the prices written."""
 
 _ID_SUFFIX: Final = re.compile(r"(_sweep|_retry_\d{4}|_\d{4}|_catch_up|_resume)$")
 _IN_PLAY: Final = {"live_odds": "live_odds_capture", "live_match": "live_match_capture"}

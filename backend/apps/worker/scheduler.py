@@ -66,6 +66,9 @@ at worst, and a duplicated tick costs nothing at all.
     matches whose two official line-ups have just come in, stated again with their match (``fbi.familylevel.match_job``, IA-578 and IA-582,
     ``family-match-v1``); nothing to do, nothing written. ``family_forecasts`` states every upcoming match after its own passes, with how strong
     each side is, the other counts of the match and the men the provider reports out. Database only.
+  * ``prediction_markets``  every day at 10:37 UTC, only while ``FBI_PREDICTION_MARKETS`` is ``shadow`` (off by default): the 1X2 of the prediction
+    markets and the exchanges for the matches of eleven competitions (``fbi.ingestion.prediction_markets``, IA-591), through The Odds API and
+    within its free plan, a call a competition, written in two tables of its own that no reader, no pick and no parlay reads.
   * ``odds_book_build``  every 10 min (``FBI_ODDS_BOOK_MINUTES``), only while ``FBI_ODDS_BOOK`` is on (off by default): the
     current-price book (``fbi.odds.book``, plan Cuotas BE-010) of the matches whose asks or extractions changed, read back from
     RAW for every bet type tax-v3 can read, and the rows of matches that kicked off more than 6 h ago deleted. Database and RAW
@@ -1245,6 +1248,49 @@ def _family_match_due_now() -> None:
 async def _family_match() -> None:
     new_run_id()
     await asyncio.to_thread(_family_match_due_now)
+
+
+@_booked("prediction_markets")
+def _prediction_markets_now() -> None:
+    """The prices of the prediction markets and the exchanges of a day (IA-591), while ``FBI_PREDICTION_MARKETS`` is ``shadow`` and the key of The Odds API
+    is set. Once a day whatever the worker restarts; each call is written as it is made, for it has been paid. Never raises."""
+    from fbi.ingestion import prediction_markets
+    from fbi.providers.the_odds_api.client import TheOddsApiClient
+    from fbi.providers.the_odds_api.settings import TheOddsApiSettings
+
+    if prediction_markets.mode() == "off":
+        job_book.skip()
+        return
+    found = TheOddsApiSettings()
+    if not found.enabled:
+        job_book.skip("sin clave")
+        return
+
+    async def read() -> prediction_markets.Report:
+        with _connect() as conn:
+            conn.autocommit = True
+            client = TheOddsApiClient(found, store=prediction_markets.ReadsStore(conn))
+            try:
+                return await prediction_markets.run_pass(conn, client, at=now())
+            finally:
+                await client.aclose()
+
+    try:
+        done = asyncio.run(read())
+        job_book.count(done.counts["quotes"])
+        if done.skipped == "read_today":
+            job_book.skip("ya leido hoy")
+        elif done.counts["failed"]:
+            log.error("prediction_markets.incomplete", **done.as_log())
+        else:
+            log.info("prediction_markets.pass", **done.as_log())
+    except Exception as exc:
+        log.error("prediction_markets.failed", error=type(exc).__name__)
+
+
+async def _prediction_markets() -> None:
+    new_run_id()
+    await asyncio.to_thread(_prediction_markets_now)
 
 
 @_booked("scenarios_shadow")
@@ -2728,7 +2774,7 @@ WORKER_JOB_TYPES = frozenset({
     "pick_pipeline", "quality_sweep", "context_refresh", "context_due", "results_repair", "final_prematch",
     "reference_refresh", "catalogue_refresh", "elo_refresh", "post_match_detail", "historical_validation",
     "research_monitor", "research_v2", "feature_build", "pick_settlement", "odds_quotes_extract",
-    "competition_structure", "referee_identity", "player_history", "match_knowledge", "family_forecasts", "family_match",
+    "competition_structure", "referee_identity", "player_history", "match_knowledge", "family_forecasts", "family_match", "prediction_markets",
     "synthetic_journey", "user_narrative", "odds_book_build", "odds_book_refresh", "chronicle_review",
     "lineup_watch", "lifecycle_shadow", "scenarios_shadow", "signals_ingest", "decision_v2_shadow", "lineup_estimate_shadow",
     "player_forecast_shadow", "stats_documents", "stats_recalc", "image_mirror", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
@@ -3378,6 +3424,17 @@ async def main() -> None:
                           max_instances=1, coalesce=True, misfire_grace_time=match_job.EVERY_MINUTES * 60, next_run_time=moment + timedelta(minutes=5))
     else:
         log.info("worker.family_match_off", hint="FBI_FAMILY_MATCH off: no count is stated with its match (IA-578, IA-582)")
+    from fbi.ingestion import prediction_markets as pm_job
+
+    if pm_job.mode() != "off":
+        scheduler.add_job(_deadline("prediction_markets", "prediction_markets", _prediction_markets), "cron", hour=pm_job.HOUR, minute=pm_job.MINUTE,
+                          timezone="UTC", id="prediction_markets", max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
+        if (moment.hour, moment.minute) >= (pm_job.HOUR, pm_job.MINUTE):
+            # today's was missed while the worker was down, or was made: the pass itself knows
+            scheduler.add_job(_deadline("prediction_markets", "prediction_markets", _prediction_markets), "date", run_date=moment + timedelta(minutes=9),
+                              id="prediction_markets_catch_up", max_instances=1, misfire_grace_time=3600)
+    else:
+        log.info("worker.prediction_markets_off", hint="FBI_PREDICTION_MARKETS off: no prediction market is read (IA-591)")
     scheduler.add_job(_outcome_cal_fit, "cron", hour=OUTCOME_CAL_HOUR, minute=OUTCOME_CAL_MINUTE, timezone="UTC", id="outcome_cal_fit",
                       max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
     from fbi.ops.synthetic import EVERY_MINUTES as SYNTHETIC_MINUTES
