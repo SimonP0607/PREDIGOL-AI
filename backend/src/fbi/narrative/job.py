@@ -2880,6 +2880,12 @@ def _beside_their_places(inp: NarrativeInput, fact: story_service.Fact) -> dict[
     return {"es": {"text": es, "refs": [fact.ref], "by": BY_CODE}, "en": {"text": en, "refs": [fact.ref], "by": BY_CODE}}
 
 
+def _apart_told(inp: NarrativeInput) -> bool:
+    """IA-589: whether one of the two sides' own sentences has told the points between them (``_beside_their_places`` has nothing left to say)."""
+    facts = [f for f in inp.facts if f.code == story_service.RIVALS_CODE]
+    return len(facts) == 1 and _beside_their_places(inp, facts[0]) == {}
+
+
 def _rivals_sharing(inp: NarrativeInput, fact: story_service.Fact) -> dict[str, dict[str, Any]] | None:
     """IA-519: the sentence of two sides that share a line of their table (``story._direct_rivals``) - {lang: the sentence} - or None
     for a kind, a zone or a place with no words here. The side ahead first."""
@@ -4640,7 +4646,7 @@ def code_told(inp: NarrativeInput, *, sides_apart: bool = False) -> dict[str, li
     if rivals is not None:
         for lang in ("es", "en"):
             out[lang].append(dict(rivals[lang]))
-    played = played_told(inp, points_told=rivals is not None)  # IA-515: the two sides have not played the same matches
+    played = played_told(inp, points_told=rivals is not None or _apart_told(inp))  # IA-515: the two sides have not played the same matches
     if played is not None:
         for lang in ("es", "en"):
             out[lang].append(dict(played[lang]))

@@ -211,15 +211,15 @@ def test_nothing_of_the_two_sides_without_the_arithmetic_of_the_match_or_out_of_
 
 def test_the_matches_of_the_two_sides_are_told_once() -> None:
     # the club that marks the zone's line is the other side: the side's own sentence leaves the match in hand to the one of the two sides, which
-    # says it with the point between them (IA-589: «… tiene 1 punto más que …, que está en zona de descenso» said both places again)
+    # says it alone, for the point between them is told (IA-589: «… tiene 1 punto más que …, que está en zona de descenso» said it all again)
     c = content(table(POINTS, TOP, with_played({9: 9})), 8, 9)
     assert games(c) == {"away": {"above": 1, "leader": 1, "rival": []}}, "the 8th's margin over the 9th carries no note"
     assert lines(c) == [f"{HOME} es 8.º en la tabla, con 1 punto de margen sobre la zona de descenso.",
                         f"{AWAY} es 9.º, en zona de descenso.",
                         f"{HOME} caería a la zona de descenso si pierde.",
                         f"{un.OTHERS_AS_TODAY[0]}{AWAY} saldría de la zona de descenso si gana.",
-                        f"{AWAY} tiene 1 punto menos que {HOME} y ha jugado un partido menos."]
-    assert lines(c, "en")[-1] == f"{AWAY} have 1 point fewer than {HOME} and have played a game fewer."
+                        f"{AWAY} ha jugado un partido menos que {HOME}."]
+    assert lines(c, "en")[-1] == f"{AWAY} have played a game fewer than {HOME}."
     # … unless that sentence is not told (the side ahead has the match in hand): then the margin says it
     ahead = content(table(POINTS, TOP, with_played({8: 9})), 8, 9)
     assert played(ahead) is None
