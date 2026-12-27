@@ -73,7 +73,7 @@ def test_an_unknown_model_is_budgeted_at_the_most_expensive_known_price() -> Non
 
 
 def test_searches_and_token_estimates() -> None:
-    assert search_cost("exa", 1000) == Decimal("15.000000")  # 7 a search + the text of up to 8 pages at 1 per 1,000
+    assert search_cost("exa", 1000) == Decimal("7.000000")  # the text of up to 10 pages included (IA-586: the owner's panel of Exa)
     assert search_cost("brave", 1) == Decimal("0.005000")
     assert search_cost("nobody-knows", 1000) == Decimal("30.000000")  # unknown backend: the dearest
     text = "x" * 4000
@@ -186,7 +186,7 @@ def test_the_simulation_prices_a_day_and_the_worst_case_takes_every_cap() -> Non
     sim = costs.simulate(w, eco, day=date(2026, 10, 8))
     # 10 Haiku reviews + 2 Sonnet reviews + 6 extractions + 10 post-mortems + patterns + 6 Exa searches
     expected = (10 * (6000 * 0.10 + 700 * 0.50) + 2 * (6000 * 2 + 700 * 10) + 6 * (2500 * 0.10 + 600 * 0.50)
-                + 10 * (2500 * 0.10 + 450 * 0.50) + (12000 * 0.10 + 900 * 0.50) / 7) / 1e6 + 6 * 0.015
+                + 10 * (2500 * 0.10 + 450 * 0.50) + (12000 * 0.10 + 900 * 0.50) / 7) / 1e6 + 6 * 0.007
     assert sim["day_usd"] == pytest.approx(expected, abs=1e-4)
     assert sim["month_usd"] == pytest.approx(30 * sim["day_usd"], abs=0.01)
     worst = costs.worst_case(AiSettings(), w)

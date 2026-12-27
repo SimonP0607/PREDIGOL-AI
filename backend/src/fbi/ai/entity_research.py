@@ -73,6 +73,7 @@ from fbi.ai.collectors import (
     MAX_READ,
     Collected,
     SearchFn,
+    charged,
     default_search,
     levels_wanted,
     query_for_sides,
@@ -81,7 +82,6 @@ from fbi.ai.collectors import (
 )
 from fbi.ai.config import AiSettings
 from fbi.ai.evidence import TIER_RANK, domain_of, refresh_typed_statuses, store, tier_of
-from fbi.ai.pricing import search_cost
 from fbi.ai.prompts import EXTRACT_V2_VERSION
 from fbi.ai.providers.base import LlmProvider
 from fbi.ai.usage import UsageLedger, call_json, effective_tier
@@ -429,7 +429,7 @@ def _research(conn: psycopg.Connection[Any], settings: AiSettings, match: Match,
                     break
                 out.searches += 1
                 out.paid += 1
-                cost = search_cost(engine, 1)
+                cost = charged(results, engine)
                 out.cost_usd += float(cost)
                 ledger.record(at=at, purpose="web_search", tier="search", provider=engine, model=engine, usage=None, cost=cost, status="ok",
                               fixture_id=match.fixture_id, input_hash=LEDGER_PREFIX + key)

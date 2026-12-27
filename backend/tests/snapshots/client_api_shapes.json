@@ -159,6 +159,10 @@
   {
    "date": "2026-12-26",
    "reason": "UX-506: /home's results are the six of the competitions that come first, still newest first (only the description changes)"
+  },
+  {
+   "date": "2026-12-27",
+   "reason": "IA-587: Absence.cause, why a player whose reason says nothing is out, as a page read for the match told it (additive)"
   }
  ],
  "routes": {
@@ -3900,6 +3904,17 @@
    "schemas": {
     "Absence": {
      "properties": {
+      "cause": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/AbsenceCause"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "IA-587: only when `reason` says nothing (none, «Inactive», «Unknown») and a page PrediGol read for this match told why, of this very player: what to show in its place, with the outlet's name and link."
+      },
       "fetched_at": {
        "anyOf": [
         {
@@ -4039,6 +4054,38 @@
       "reason"
      ],
      "title": "Absence",
+     "type": "object"
+    },
+    "AbsenceCause": {
+     "description": "IA-587: why a player is out whose reason the provider does not give («Inactive»), as a page read for this match told it.",
+     "properties": {
+      "reason": {
+       "description": "In the provider's own vocabulary («Knee Injury», «Illness», «Suspended»): the page words it as any other reason.",
+       "title": "Reason",
+       "type": "string"
+      },
+      "source_name": {
+       "description": "The outlet that told it.",
+       "title": "Source Name",
+       "type": "string"
+      },
+      "source_url": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Source Url"
+      }
+     },
+     "required": [
+      "reason",
+      "source_name"
+     ],
+     "title": "AbsenceCause",
      "type": "object"
     },
     "DataStatus": {

@@ -168,6 +168,14 @@ class IdleSpell(Contract):
     unknown: int = Field(description="The team's matches since then that do not tell whether he played: above 0, he may have played after that day.")
 
 
+class AbsenceCause(Contract):
+    """IA-587: why a player is out whose reason the provider does not give («Inactive»), as a page read for this match told it."""
+
+    reason: str = Field(description="In the provider's own vocabulary («Knee Injury», «Illness», «Suspended»): the page words it as any other reason.")
+    source_name: str = Field(description="The outlet that told it.")
+    source_url: str | None = None
+
+
 class Absence(Contract):
     side: Side | None
     player: str | None
@@ -184,6 +192,9 @@ class Absence(Contract):
         "with most goals of his side, a regular starter (at least half of the team's matches started). Empty without the season."))
     idle: IdleSpell | None = Field(default=None, description="How long he had not played for the team: null when nothing tells who he is or the "
                                                              "team has no earlier match.")
+    cause: AbsenceCause | None = Field(default=None, description=(
+        "IA-587: only when `reason` says nothing (none, «Inactive», «Unknown») and a page PrediGol read for this match told why, of this very player: what "
+        "to show in its place, with the outlet's name and link."))
 
 
 class StandingLine(Contract):

@@ -200,6 +200,15 @@ def can_publish(source: Standing, claim_type: str | None = None) -> Publication:
     return Publication(level, word, authority, None if note is None else str(note))
 
 
+def may_link(source: Standing, mode: Mode | None = None) -> bool:
+    """Whether PrediGol may put its own sentence beside the outlet's name and the link to its page: the rule the news of a match has had since
+    ``FBI_NEWS_FEED`` (IA-585 asks it for the general news). Never for a site the exclusion list names or that reserves its text from AI. For any other
+    one while rule 3 (above) is in shadow, by the owner's word; once he signs ``enforce``, only for what ``can_store`` keeps."""
+    if source.excluded or source.hard_reason:
+        return False
+    return (policy_mode() if mode is None else mode) == "shadow" or can_store(source) != "none"
+
+
 def rights(source: Standing, claim_type: str | None = None) -> dict[str, Any]:
     """What may be done with a page of this source, as a FACT keeps it beside its sentence (IA-561, ``attributes.rights``; the owner's
     fifth axis, 8.2 «derechos y permisos de uso»): the state of the source in the directory, whether the owner signed it, what of it
@@ -435,4 +444,4 @@ def guard(conn: psycopg.Connection[Any] | None, results: Sequence[SearchResult],
 
 __all__ = ["EXCLUSION_ENV", "POLICY_ENV", "VERSION", "Event", "Permission", "Publication", "Screened", "SourcePolicy", "Standing",
            "can_extract", "can_fetch", "can_publish", "can_store", "exclusion_mode", "for_storage", "guard", "host_of", "load",
-           "policy_mode", "record", "reset_cache", "rights", "screen"]
+           "may_link", "policy_mode", "record", "reset_cache", "rights", "screen"]

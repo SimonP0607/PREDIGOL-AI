@@ -32,6 +32,7 @@ from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
 from fbi.ai import (
+    absence_cause,
     as_ended,
     market_form,
     match_stakes,
@@ -874,6 +875,14 @@ class PacketBuilder:
             sources.append({"block": "stats", "table": "core.fixture_team_stats", "as_of": _ts(at)})
 
         content["absences"] = self._absences(f, at, sources, missing)
+        try:  # IA-587: why the ones the provider only calls «Inactive» are out, as the press already read for this match tells it. In a savepoint
+            with conn.transaction():
+                causes = absence_cause.block(conn, fixture_id, content["absences"], at=at)
+            if causes is not None:
+                content["absence_causes"] = causes
+                sources.append({"block": "absence_causes", "table": "ai.evidence", "as_of": _ts(at), "version": absence_cause.VERSION})
+        except psycopg.Error as exc:  # what cannot be read is not told
+            log.warning("packet.absence_causes_failed", fixture_id=fixture_id, error=type(exc).__name__)
         content["lineups"] = self._lineups(fixture_id, at, sources, missing)
         content["travel"] = ctx.travel(f["venue_city"], f["venue_country"], f["away_base_city"],
                                        f["away_base_country"], neutral=bool(f["is_neutral"]))

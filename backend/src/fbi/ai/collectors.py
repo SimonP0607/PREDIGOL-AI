@@ -51,7 +51,7 @@ from fbi.ai.prompts import EXTRACT_SCHEMA, EXTRACT_SYSTEM, EXTRACT_VERSION
 from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json, effective_tier
 from fbi.ai.usage import budget as budget_of
-from fbi.analyst.search import DEFAULT_PLAN, SearchPlan, SearchResult
+from fbi.analyst.search import DEFAULT_PLAN, Priced, SearchPlan, SearchResult
 from fbi.core.env import environment
 
 SUSPENSION_WORDS = ("suspen", "red card", "yellow card", "sancion", "expuls")
@@ -489,10 +489,21 @@ def plan_of(kind: str, home: str, away: str) -> SearchPlan:
 def default_search(settings: AiSettings, transport: httpx.BaseTransport | None = None,
                    plan: SearchPlan | None = None) -> SearchFn | None:
     if settings.search == "exa" and settings.search_configured:
-        from fbi.analyst.search import search
+        from fbi.analyst.search import search_answer
 
-        return lambda q, at: search(q, at=at, days=7, transport=transport, plan=plan or DEFAULT_PLAN)
+        def ask(q: str, at: datetime) -> list[SearchResult]:
+            answer = search_answer(q, at=at, days=7, transport=transport, plan=plan or DEFAULT_PLAN)
+            return Priced(answer.results, answer.cost_usd)
+        return ask
     return None
+
+
+def charged(found: Sequence[SearchResult], engine: str) -> Decimal:
+    """What a search cost, for the ledger (IA-586, the owner's yes of 26 Dec 2026): what the engine says it charged for it, and its list price only
+    when it does not say (another engine, a search a test brings, an answer without its cost)."""
+    told = found.cost_usd if isinstance(found, Priced) else None
+    return search_cost(engine, 1) if told is None or told <= 0 else told.quantize(Decimal("0.000001"))
+
 
 def _parse_ts(s: str | None) -> datetime | None:
     if not s:
@@ -588,7 +599,7 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
                     return out
                 break
             out.searches += 1
-            cost = search_cost(engine, 1)
+            cost = charged(found, engine)
             out.cost_usd += float(cost)
             ledger.record(at=at, purpose="web_search", tier="search", provider=engine, model=engine, usage=None,
                           cost=cost, status="ok", fixture_id=fixture_id, input_hash=key)
@@ -718,6 +729,32 @@ def _rights(policy: source_policy.SourcePolicy | None, url: str, kind: str) -> d
     return {} if policy is None else {"rights": source_policy.rights(policy.standing(url), kind)}
 
 
+def keep_news(conn: psycopg.Connection[Any], item: news_reader.Item, r: SearchResult, f: Mapping[str, Any], *, at: datetime, bucket: str,
+              policy: source_policy.SourcePolicy | None, typed: bool, about_as_written: str | None = None,
+              extra: Mapping[str, Any] | None = None) -> tuple[bool, str]:
+    """One piece of news of a match, stored as evidence of the web: (whether it is new, how the one schema took it). ``f``: the match (id,
+    kickoff_at, home_team_id, away_team_id, home_name, away_name). One function for what the match's own search finds (``_news``, IA-555) and for
+    the general news of its teams (``fbi.news.sweep``, IA-585): what the two find of one thing is one story, with the sources of both."""
+    fixture_id = int(f["id"])
+    teams = {"home": int(f["home_team_id"]), "away": int(f["away_team_id"])}
+    names = (str(f["home_name"]), str(f["away_name"]))  # IA-558: a team is never the topic of a statement's story
+    kind, assertion = news_reader.stored_as(item)
+    claim, as_written = said(item.claim, own=item.result_id)
+    ev = EvidenceIn(
+        fixture_id=fixture_id, team_id=teams.get(item.about), kind=kind, claim=claim, origin="web", source_name=r.publisher,
+        retrieved_at=at, source_url=r.url, published_at=_parse_ts(r.published_at),
+        story_key=f"web-news:{fixture_id}:{item.about}:{item.type}:{news_reader.story_who(item, names)}"[:300],
+        assertion=assertion,  # type: ignore[arg-type]
+        event_at=f["kickoff_at"], confidence=0.5, relevance=news_reader.RELEVANCE[news_reader.level(item)],
+        attributes=news_reader.attributes(item, match=f["kickoff_at"].date())
+        | {"result_title": r.title[:200], "query_bucket": bucket}
+        | ({} if as_written is None else {"claim_as_written": as_written})
+        | ({} if about_as_written is None else {"about_as_written": about_as_written}) | _rights(policy, r.url, kind) | dict(extra or {}))
+    ev, how = fact_writer.apply(conn, ev, side=item.about, fresh_until=f["kickoff_at"], enabled=typed, dated_by_answer=False)
+    _, created = store(conn, ev, at=at)
+    return created, how
+
+
 def _news(conn: psycopg.Connection[Any], settings: AiSettings, f: Mapping[str, Any], numbered: Mapping[str, SearchResult], out: Collected, *,
           at: datetime, bucket: str, ledger: UsageLedger, provider: tuple[LlmProvider, str] | None,
           transport: httpx.BaseTransport | None, policy: source_policy.SourcePolicy | None = None) -> None:
@@ -732,7 +769,6 @@ def _news(conn: psycopg.Connection[Any], settings: AiSettings, f: Mapping[str, A
     inside a savepoint - undone as a whole if anything goes wrong. Every failure is counted with its class only (``news_error``)."""
     if settings.news_reader != "on":
         return
-    fixture_id = int(f["id"])
     counts: Counter[str] = Counter()
     out.news = counts  # the same object: whatever happens below, what was counted so far is what the pass says
     try:
@@ -747,7 +783,7 @@ def _news(conn: psycopg.Connection[Any], settings: AiSettings, f: Mapping[str, A
     counts["news_calls"] = 1
     h = hashlib.sha256((news_reader.VERSION + user).encode()).hexdigest()
     call = call_json(conn, settings, tier="bulk", purpose="evidence_extraction", request=request, at=at,
-                     prompt_version=news_reader.VERSION, input_hash=h, fixture_id=fixture_id, ledger=ledger, transport=transport,
+                     prompt_version=news_reader.VERSION, input_hash=h, fixture_id=int(f["id"]), ledger=ledger, transport=transport,
                      provider=provider)
     out.cost_usd += float(call.cost)
     if call.result is None:
@@ -765,29 +801,14 @@ def _news(conn: psycopg.Connection[Any], settings: AiSettings, f: Mapping[str, A
     counts["news_dropped"] = sum(dropped.values())
     if not items:
         return
-    schema_on = fact_writer.web_mode() == "on"
-    teams = {"home": int(f["home_team_id"]), "away": int(f["away_team_id"])}
-    names = (str(f["home_name"]), str(f["away_name"]))  # IA-558: a team is never the topic of a statement's story
+    typed = fact_writer.web_mode() == "on"
     try:
         with conn.transaction():  # a savepoint: whatever goes wrong in it is undone, and the pass goes on
             coaches = _coaches(conn, f, at=at) if any(i.type == "statement" and i.speaker_role == "coach" for i in items) else {}
             for written in items:
                 item = news_reader.placed(written, coaches)
-                r = numbered[item.result_id]
-                kind, assertion = news_reader.stored_as(item)
-                claim, as_written = said(item.claim, own=item.result_id)
-                ev = EvidenceIn(
-                    fixture_id=fixture_id, team_id=teams.get(item.about), kind=kind, claim=claim, origin="web", source_name=r.publisher,
-                    retrieved_at=at, source_url=r.url, published_at=_parse_ts(r.published_at),
-                    story_key=f"web-news:{fixture_id}:{item.about}:{item.type}:{news_reader.story_who(item, names)}"[:300],
-                    assertion=assertion,  # type: ignore[arg-type]
-                    event_at=f["kickoff_at"], confidence=0.5, relevance=news_reader.RELEVANCE[news_reader.level(item)],
-                    attributes=news_reader.attributes(item, match=f["kickoff_at"].date())
-                    | {"result_title": r.title[:200], "query_bucket": bucket}
-                    | ({} if as_written is None else {"claim_as_written": as_written})
-                    | ({} if item.about == written.about else {"about_as_written": written.about}) | _rights(policy, r.url, kind))
-                ev, how = fact_writer.apply(conn, ev, side=item.about, fresh_until=f["kickoff_at"], enabled=schema_on, dated_by_answer=False)
-                _, created = store(conn, ev, at=at)
+                created, how = keep_news(conn, item, numbered[item.result_id], f, at=at, bucket=bucket, policy=policy, typed=typed,
+                                         about_as_written=None if item.about == written.about else written.about)
                 counts["news_items"] += 1
                 counts["news_new"] += int(created)
                 counts["news_placed"] += int(item.about != written.about)

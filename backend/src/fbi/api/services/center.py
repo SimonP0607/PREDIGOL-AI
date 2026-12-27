@@ -11,10 +11,12 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final, cast
 
+from fbi.ai import absence_cause
 from fbi.ai import context as ctx
 from fbi.api.cache import shared
 from fbi.api.contracts.center import (
     Absence,
+    AbsenceCause,
     AdminCount,
     AdminError,
     AdminOverview,
@@ -76,6 +78,7 @@ from fbi.api.services import (
     computed_standings,
     idle_spells,
     match_events,
+    news,
     player_appearances,
 )
 from fbi.api.services.live_quality import completeness
@@ -190,8 +193,9 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
             LineupPlayer(**r, season=seasons.get((r["provider_player_id"], team_of.get(side)))))
     lineups = [TeamLineup(**r, players=players_by_side.get(r["side"], [])) for r in lineup_rows]
     idle = _idle(conn, fx, absence_rows)
+    causes = _causes(conn, fixture_id, absence_rows)
     absences = [Absence(**r, season=seasons.get((r["provider_player_id"], team_of.get(r["side"] or ""))),
-                        idle=idle.get((r["provider_player_id"], r["side"]))) for r in absence_rows]
+                        idle=idle.get((r["provider_player_id"], r["side"])), cause=causes.get(r["provider_player_id"])) for r in absence_rows]
     weighed = _weighed(provider, counted)
     absences = _with_importance(absences, [weighed.get((r["provider_player_id"], team_of.get(r["side"] or ""))) for r in absence_rows])
     standings, no_table, standing_tables = _match_standings(conn, fx)
@@ -264,6 +268,16 @@ def _idle(conn: Conn, fx: Row, rows: Sequence[Row]) -> dict[tuple[int, str], Idl
         found = idle_spells.of_team(conn, team, fx["kickoff_at"], {man: numbers.get(man, frozenset({man})) for man in men})
         out |= {(man, side): IdleSpell(last_played_at=x.last_played_at, missed=x.missed, unknown=x.unknown) for man, x in found.items()}
     return out
+
+
+def _causes(conn: Conn, fixture_id: int, rows: Sequence[Row]) -> dict[int, AbsenceCause]:
+    """IA-587: why the ones whose reason says nothing are out, as a page read for this match told it of them (``fbi.ai.absence_cause``), with its outlet.
+    Nothing while the news are hidden from the readers (``FBI_NEWS_USERS``); no query for a list where every reason says something."""
+    men = {int(r["provider_player_id"]) for r in rows if r["provider_player_id"] is not None and absence_cause.needs_one(r["reason"])}
+    if not men or not news.users_may_see():
+        return {}
+    return {man: AbsenceCause(reason=c.reason, source_name=c.source_name, source_url=c.source_url)
+            for man, c in absence_cause.of_match(conn, fixture_id, at=now()).items() if man in men}
 
 
 def _with_importance(absences: list[Absence], seasons: Sequence[MatchPlayerSeason | None]) -> list[Absence]:

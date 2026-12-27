@@ -45,6 +45,7 @@ from fbi.news import (
     readers,
     search_bank,
     store,
+    sweep,
     writer,
 )
 from fbi.newsroom import moderation
@@ -79,9 +80,10 @@ SELECT {COLUMNS} FROM news.items i
 MEMBERS_SQL: Final = f"""
 SELECT {COLUMNS}, l.story_key FROM news.items i
   JOIN LATERAL (SELECT s.story_key, s.active FROM news.item_story s WHERE s.item_id = i.id ORDER BY s.id DESC LIMIT 1) l ON l.active
- WHERE i.seen_at >= %(since)s
+ WHERE i.seen_at >= %(since)s AND l.story_key NOT LIKE '{sweep.STORY_PREFIX}%%'
 """
-"""The members of the stories that may still be open: articles seen in the last two windows, by their newest link."""
+"""The members of the stories that may still be open: articles seen in the last two windows, by their newest link. The stories of the sweep of
+general news (IA-585) are not among them: it groups and words its own by what their pages tell, not by their titles."""
 WORLD_SQL: Final = ss.CONTEXT_SELECT + """
  WHERE c.is_tracked AND f.kickoff_at BETWEEN %(since)s AND %(until)s
  ORDER BY f.kickoff_at LIMIT 2000
