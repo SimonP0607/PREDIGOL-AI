@@ -105,6 +105,9 @@ STALE_AFTER = timedelta(minutes=3)
 PLAYER_WINDOW = timedelta(days=400)
 ACTIVE_WINDOW = timedelta(days=30)
 LIVE_ODDS_WINDOW = timedelta(hours=4)
+OURS: Final = "PrediGol"
+"""IA-592: whose the reference rows are, for whoever reads the answer. PrediGol answers for its data (the owner, 23-dic-2026): the provider's name travelled in
+the JSON of a reader's page though nothing painted it. Which call brought them is in ``raw.ingestion_payloads``, by their ``payload_hash``."""
 
 
 def _sec[T](items: list[T], empty: str, *, status: DataStatus = DataStatus.EMPTY,
@@ -175,7 +178,7 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
     played = fx["status_group"] in ("live", "finished")
     not_yet = "The match has not started: nothing of this kind exists before kick-off."
 
-    stats = [TeamStatLine(**_clean(r, ("goals_prevented",))) for r in fetch_all(conn, repo.TEAM_STATS, f)]
+    stats = [TeamStatLine(**_clean(r, ("goals_prevented", "source"))) for r in fetch_all(conn, repo.TEAM_STATS, f)]
     lineup_rows = fetch_all(conn, repo.LINEUPS, f)
     lineup_players = fetch_all(conn, repo.LINEUP_PLAYERS, f)
     events = match_events.told(fetch_all(conn, repo.EVENTS, f), {r["provider_player_id"] for r in lineup_players if r["starter"]})
@@ -463,7 +466,7 @@ def live_board(conn: Conn, *, at: datetime | None = None) -> Envelope[LiveBoard]
         for r in fetch_all(conn, repo.LIVE_BOARD_EVENTS, {"ids": ids}):
             events.setdefault(int(r.pop("fixture_id")), []).append(MatchEvent(**r))
         for r in fetch_all(conn, repo.LIVE_BOARD_STATS, {"ids": ids}):
-            stats.setdefault(int(r.pop("fixture_id")), []).append(TeamStatLine(**_clean(r, ("goals_prevented",))))
+            stats.setdefault(int(r.pop("fixture_id")), []).append(TeamStatLine(**_clean(r, ("goals_prevented", "source"))))
         for r in fetch_all(conn, repo.LIVE_BOARD_ODDS, {"ids": ids, "at": moment}):
             quotes.setdefault(int(r.pop("fixture_id")), []).append(LiveQuote(**r))
     matches: list[LiveMatch] = []
@@ -669,10 +672,10 @@ def player(conn: Conn, player_id: int, *, at: datetime | None = None) -> Envelop
         conn, repo.PERSON_CHECKS, {"key": f"player:{r['provider_player_id']}"})}
     provenance: dict[str, Provenance] = {}
     lists: dict[str, list[Row]] = {}
-    for name, sql, source, feed in (("transfers", repo.PLAYER_TRANSFERS, "API-Football /transfers", None),
-                                    ("sidelined", repo.PLAYER_SIDELINED, "API-Football /sidelined",
+    for name, sql, source, feed in (("transfers", repo.PLAYER_TRANSFERS, OURS, None),
+                                    ("sidelined", repo.PLAYER_SIDELINED, OURS,
                                      "sidelined_players"),
-                                    ("trophies", repo.PLAYER_TROPHIES, "API-Football /trophies", "trophies_players")):
+                                    ("trophies", repo.PLAYER_TROPHIES, OURS, "trophies_players")):
         rows = fetch_all(conn, sql, pid)
         lists[name] = rows
         first = rows[0] if rows else {}
@@ -688,7 +691,7 @@ def player(conn: Conn, player_id: int, *, at: datetime | None = None) -> Envelop
     provider_rows = fetch_all(conn, repo.PLAYER_PROVIDER_SEASONS, pid)
     if provider_rows:
         newest = max(provider_rows, key=lambda x: x["observed_at"])
-        provenance["provider_seasons"] = Provenance(source="API-Football /players", observed_at=newest["observed_at"],
+        provenance["provider_seasons"] = Provenance(source=OURS, observed_at=newest["observed_at"],
                                                     payload_hash=newest["payload_hash"],
                                                     normalizer_version=newest["normalizer_version"])
     provider_seasons = [PlayerProviderSeason(**_clean(x, ("payload_hash", "normalizer_version")))
@@ -696,7 +699,7 @@ def player(conn: Conn, player_id: int, *, at: datetime | None = None) -> Envelop
     career_rows = fetch_all(conn, repo.PLAYER_CAREER, pid)
     if career_rows or checks.get("players_teams"):
         first = career_rows[0] if career_rows else {}
-        provenance["career"] = Provenance(source="API-Football /players/teams", observed_at=first.get("observed_at"),
+        provenance["career"] = Provenance(source=OURS, observed_at=first.get("observed_at"),
                                           payload_hash=first.get("payload_hash"),
                                           normalizer_version=first.get("normalizer_version"),
                                           checked_at=checks.get("players_teams"))
@@ -739,7 +742,7 @@ def _leader_lists(conn: Conn, competition_season_id: int) -> list[LeaderList]:
     season, newest = player_appearances.season_count(conn, competition_season_id)
     if not season.seen:
         return [LeaderList(kind=name, rows=[Leader(**_clean(x, drop)) for x in sent], matches=None, unnamed=None, season=None, provenance=Provenance(
-                    source=f"API-Football /players/{name}", observed_at=sent[0]["observed_at"], payload_hash=sent[0]["payload_hash"],
+                    source=OURS, observed_at=sent[0]["observed_at"], payload_hash=sent[0]["payload_hash"],
                     normalizer_version=sent[0]["normalizer_version"]))
                 for name in season_leaders.KINDS if (sent := provider.get(name))]
     counted = {kind: season_leaders.rows(season, kind) for kind in season_leaders.KINDS}
@@ -747,7 +750,7 @@ def _leader_lists(conn: Conn, competition_season_id: int) -> list[LeaderList]:
     people = {int(r["provider_player_id"]): r for r in fetch_all(conn, repo.LEADER_PEOPLE, {"ids": sorted({i for t in men for i in t.ids})})}
     clubs = {int(r["team_id"]): r for r in fetch_all(conn, repo.LEADER_CLUBS, {"ids": sorted({t.team for t in men if t.team is not None})})}
     given = {kind for kind in season_leaders.KINDS if season.given(kind)}
-    provenance = Provenance(source="PrediGol: goles, asistencias y tarjetas de cada partido (API-Football)", observed_at=newest,
+    provenance = Provenance(source="PrediGol: goles, asistencias y tarjetas de cada partido", observed_at=newest,
                             normalizer_version=season_leaders.VERSION)
     out: list[LeaderList] = []
     for kind, places in counted.items():
@@ -807,7 +810,7 @@ def competition_reference(conn: Conn, competition_id: int, *, season: int | None
                           is_current=str(x["round"]) in current) for x in round_rows]
     provenance = None
     if round_rows:
-        provenance = Provenance(source="API-Football /fixtures/rounds?dates=true",
+        provenance = Provenance(source=OURS,
                                 observed_at=round_rows[0]["observed_at"], payload_hash=round_rows[0]["payload_hash"],
                                 normalizer_version=round_rows[0]["normalizer_version"])
     return ok(CompetitionReference(

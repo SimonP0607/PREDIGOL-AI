@@ -117,7 +117,9 @@ class Change(_Model):
     season: int = Field(ge=1990, le=2100)
     """The provider's season key: 2026 is 2026-27 where the season crosses the year."""
     what: str = Field(min_length=10, max_length=400)
-    """In Spanish, for a person."""
+    """In Spanish, for a person: of the competition and never of whose the data are (the owner, 23-dic-2026)."""
+    what_en: str | None = Field(default=None, min_length=10, max_length=400)
+    """The same in English (IA-592)."""
     source: str | None = Field(default=None, pattern=r"^https://[^\s]+$", max_length=300)
     """The page that says it; without one, the rulebook of that season or the entry's own source does."""
     official: bool = True

@@ -167,6 +167,10 @@
   {
    "date": "2026-12-27",
    "reason": "IA-589: ReadingNarrative.refreshing (the chronicle before, while its next one is written) and the words of Absence.importance (a scorer from three goals)"
+  },
+  {
+   "date": "2026-12-27",
+   "reason": "IA-592: the provider's name no longer travels to a reader's page - the statistics of a match say no source and the ones by half say PrediGol"
   }
  ],
  "routes": {
@@ -3762,7 +3766,7 @@
          "type": "null"
         }
        ],
-       "description": "Where these numbers come from: api-football, or football-data.co.uk when it is the only source.",
+       "description": "Always null since IA-592: the provider's name is not for a reader's page. One source per match, as before.",
        "title": "Source"
       },
       "yellow_cards": {
@@ -7215,7 +7219,7 @@
          "type": "null"
         }
        ],
-       "description": "Where these numbers come from: api-football, or football-data.co.uk when it is the only source.",
+       "description": "Always null since IA-592: the provider's name is not for a reader's page. One source per match, as before.",
        "title": "Source"
       },
       "yellow_cards": {

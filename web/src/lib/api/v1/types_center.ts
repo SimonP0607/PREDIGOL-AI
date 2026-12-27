@@ -25,7 +25,7 @@ export interface TeamStatLine {
   passes_accurate: number | null;
   expected_goals: Dec | null;
   fetched_at: Iso;
-  /** api-football, or football-data.co.uk when it is the only source. */
+  /** Always null since IA-592: whose the numbers are is not for a reader's page. */
   source?: string | null;
 }
 
