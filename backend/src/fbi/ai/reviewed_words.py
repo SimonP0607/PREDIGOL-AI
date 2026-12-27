@@ -14,7 +14,8 @@ stored at or before 13-dic-2026 20:00 UTC, after the reviews of 13-dic (IA-362, 
 League and of the Europa League (read on 14-dic) and the Paulistão of 2027 (its one table, of 29-nov) had the same words then as at their
 reviews. IA-382 (read on 14-dic-2026): the National League North from its table of 12-dic 18:10 UTC and the Première Ligue from its table
 of 13-dic 04:03 UTC, the newest of each that day. IA-487 (read on 21-dic-2026): 24 leagues from the newest table of each stored
-that day (8 to 21-dic). A season enters here with its review (``REVIEWED_ZONES``) and its words of that day;
+that day (8 to 21-dic). IA-605 (read on 27-dic-2026): the 38 leagues of the first batch of the prediction markets, from the provider's answer
+of that day at 18:47 UTC, before any of them was followed. A season enters here with its review (``REVIEWED_ZONES``) and its words of that day;
 never because its words look right."""
 
 from __future__ import annotations
@@ -1057,6 +1058,386 @@ REVIEWED_WORDS: Final[dict[tuple[int, int], dict[str, Words]]] = {
         "Regular Season": (),
     },
     (506, 2026): {  # 2. liga (Slovakia)
+        "Regular Season": (),
+    },
+    (310, 2026): {  # Superliga (Albania)
+        "Kategoria Superiore": (
+            (1, "Promotion - Abissnet Superiore (Championship Group)"),
+            (2, "Promotion - Abissnet Superiore (Championship Group)"),
+            (3, "Promotion - Abissnet Superiore (Championship Group)"),
+            (4, "Promotion - Abissnet Superiore (Championship Group)"),
+            (5, "Promotion - Abissnet Superiore (Championship Group)"),
+            (6, "Promotion - Abissnet Superiore (Championship Group)"),
+            (7, "Abissnet Superiore (Relegation Group)"),
+            (8, "Abissnet Superiore (Relegation Group)"),
+            (9, "Abissnet Superiore (Relegation Group)"),
+            (10, "Abissnet Superiore (Relegation Group)"),
+        ),
+    },
+    (186, 2026): {  # Ligue 1 (Algeria)
+        "Division-1": (
+            (1, "Promotion - CAF Champions League (Qualification)"),
+            (2, "Promotion - CAF Champions League (Qualification)"),
+            (3, "Promotion - CAF Confederation Cup (Qualification)"),
+            (14, "Relegation - Ligue 2"),
+            (15, "Relegation - Ligue 2"),
+            (16, "Relegation - Ligue 2"),
+        ),
+    },
+    (190, 2026): {  # A-League Women (Australia)
+        "W-League Women": (
+            (1, "Promotion - A-League Women (Play Offs: Semi-finals)"),
+            (2, "Promotion - A-League Women (Play Offs: Semi-finals)"),
+            (3, "Promotion - A-League Women (Play Offs: Quarter-finals)"),
+            (4, "Promotion - A-League Women (Play Offs: Quarter-finals)"),
+            (5, "Promotion - A-League Women (Play Offs: Quarter-finals)"),
+            (6, "Promotion - A-League Women (Play Offs: Quarter-finals)"),
+        ),
+    },
+    (419, 2026): {  # Premyer Liqa (Azerbaijan)
+        "Premyer Liqasi": (
+            (1, "Promotion - Champions League (Qualification)"),
+            (2, "Promotion - Conference League (Qualification)"),
+            (3, "Promotion - Conference League (Qualification)"),
+            (11, "Premier League (Relegation)"),
+            (12, "Relegation - I Liqa"),
+        ),
+    },
+    (418, 2026): {  # Birinci Dasta (Azerbaijan)
+        "Birinci Dasta": (
+            (1, "Promotion - Premier League"),
+            (2, "Promotion - Premier League (Promotion)"),
+            (9, "I Liqa (Relegation)"),
+            (10, "Relegation"),
+        ),
+    },
+    (417, 2026): {  # Premier League (Bahrain)
+        "Premier League": (
+            (1, "Promotion - AFC Champions League 2"),
+            (9, "Premier League (Relegation)"),
+            (10, "Premier League (Relegation)"),
+            (11, "Relegation"),
+            (12, "Relegation"),
+        ),
+    },
+    (588, 2026): {  # National League (Myanmar)
+        "National League": (
+            (1, "Promotion - AFC Challenge League"),
+            (11, "Relegation"),
+            (12, "Relegation"),
+        ),
+    },
+    (146, 2026): {  # Super League Women (Belgium)
+        "Regular Season": (),
+    },
+    (162, 2026): {  # Primera División (Costa-Rica)
+        "Primera Division: Apertura": (
+            (1, "Promotion - Primera Division (Apertura - Play Offs: Semi-finals)"),
+            (2, "Promotion - Primera Division (Apertura - Play Offs: Semi-finals)"),
+            (3, "Promotion - Primera Division (Apertura - Play Offs: Semi-finals)"),
+            (4, "Promotion - Primera Division (Apertura - Play Offs: Semi-finals)"),
+        ),
+        "Primera Division: Clausura": (
+            (1, "Promotion - Primera Division (Clausura - Play Offs: Final)"),
+            (2, "Promotion - Primera Division (Clausura - Play Offs: Semi-finals)"),
+            (3, "Promotion - Primera Division (Clausura - Play Offs: Semi-finals)"),
+            (4, "Promotion - Primera Division (Clausura - Play Offs: Semi-finals)"),
+        ),
+    },
+    (370, 2026): {  # Primera Division (El-Salvador)
+        "Primera Division: Apertura": (
+            (1, "Promotion - Primera Division (Apertura - Play Offs: Semi-finals)"),
+            (2, "Promotion - Primera Division (Apertura - Play Offs: Semi-finals)"),
+            (3, "Promotion - Primera Division (Apertura - Play Offs: Quarter-finals)"),
+            (4, "Promotion - Primera Division (Apertura - Play Offs: Quarter-finals)"),
+            (5, "Promotion - Primera Division (Apertura - Play Offs: Quarter-finals)"),
+            (6, "Promotion - Primera Division (Apertura - Play Offs: Quarter-finals)"),
+        ),
+    },
+    (184, 2026): {  # League Two (Scotland)
+        "Division3": (
+            (1, "Promotion - League One"),
+            (2, "Promotion - League One (Promotion - Play Offs)"),
+            (3, "Promotion - League One (Promotion - Play Offs)"),
+            (4, "Promotion - League One (Promotion - Play Offs)"),
+            (10, "League Two (Promotion - Play Offs)"),
+        ),
+    },
+    (373, 2026): {  # 1. SNL (Slovenia)
+        "1. SNL": (
+            (1, " Qualifying"),
+            (2, "Play-offs"),
+            (3, "Play-offs"),
+            (9, "Relegation Playoffs"),
+            (10, "Relegation"),
+        ),
+    },
+    (142, 2026): {  # Primera División Femenina (Spain)
+        "Primera División Femenina": (
+            (1, "CL women"),
+            (2, "CL women"),
+            (3, "women Qualifying"),
+            (15, "Relegation"),
+            (16, "Relegation"),
+        ),
+    },
+    (435, 2026): {  # Primera División RFEF - Group 1 (Spain)
+        "Segunda B: Group 1": (
+            (1, "Promotion - LaLiga2"),
+            (2, "Promotion - Primera RFEF - Promotion Play Offs"),
+            (3, "Promotion - Primera RFEF - Promotion Play Offs"),
+            (4, "Promotion - Primera RFEF - Promotion Play Offs"),
+            (5, "Promotion - Primera RFEF - Promotion Play Offs"),
+            (16, "Relegation"),
+            (17, "Relegation"),
+            (18, "Relegation"),
+            (19, "Relegation"),
+            (20, "Relegation"),
+        ),
+    },
+    (436, 2026): {  # Primera División RFEF - Group 2 (Spain)
+        "Segunda B:  Group 2": (
+            (1, "Promotion - LaLiga2"),
+            (2, "Promotion - Primera RFEF - Promotion Play Offs"),
+            (3, "Promotion - Primera RFEF - Promotion Play Offs"),
+            (4, "Promotion - Primera RFEF - Promotion Play Offs"),
+            (5, "Promotion - Primera RFEF - Promotion Play Offs"),
+            (16, "Relegation"),
+            (17, "Relegation"),
+            (18, "Relegation"),
+            (19, "Relegation"),
+            (20, "Relegation"),
+        ),
+    },
+    (110, 2026): {  # Premier League (Wales)
+        "Premier League": (
+            (1, "Promotion - Cymru Premier (Championship Group)"),
+            (2, "Promotion - Cymru Premier (Championship Group)"),
+            (3, "Promotion - Cymru Premier (Championship Group)"),
+            (4, "Promotion - Cymru Premier (Championship Group)"),
+            (5, "Promotion - Cymru Premier (Championship Group)"),
+            (6, "Promotion - Cymru Premier (Championship Group)"),
+            (7, "Promotion - Cymru Premier (Conference League Group)"),
+            (8, "Promotion - Cymru Premier (Conference League Group)"),
+            (9, "Promotion - Cymru Premier (Conference League Group)"),
+            (10, "Promotion - Cymru Premier (Conference League Group)"),
+            (11, "Cymru Premier (Relegation Group)"),
+            (12, "Cymru Premier (Relegation Group)"),
+            (13, "Cymru Premier (Relegation Group)"),
+            (14, "Cymru Premier (Relegation Group)"),
+            (15, "Cymru Premier (Relegation Group)"),
+            (16, "Cymru Premier (Relegation Group)"),
+        ),
+    },
+    (494, 2026): {  # Super League 2 (Greece)
+        "Regular Season": (),
+    },
+    (339, 2026): {  # Liga Nacional (Guatemala)
+        "Apertura": (),
+    },
+    (234, 2026): {  # Liga Nacional (Honduras)
+        "Apertura": (),
+    },
+    (274, 2026): {  # Liga 1 (Indonesia)
+        "Liga 1": (
+            (1, "AFC Champions League 2 Group Stage"),
+            (2, "AFC Champions League 2 Playoff"),
+            (16, "Relegation"),
+            (17, "Relegation"),
+            (18, "Relegation"),
+        ),
+    },
+    (699, 2026): {  # Women's Championship (England)
+        "Championship League Women": (
+            (1, "Promotion - WSL"),
+            (2, "Promotion - WSL (Promotion)"),
+            (11, "Relegation"),
+            (12, "Relegation"),
+        ),
+    },
+    (408, 2026): {  # Premiership (Northern-Ireland)
+        "IFA Premiership": (
+            (1, "Promotion - NIFL Premiership (Championship Group)"),
+            (2, "Promotion - NIFL Premiership (Championship Group)"),
+            (3, "Promotion - NIFL Premiership (Championship Group)"),
+            (4, "Promotion - NIFL Premiership (Championship Group)"),
+            (5, "Promotion - NIFL Premiership (Championship Group)"),
+            (6, "Promotion - NIFL Premiership (Championship Group)"),
+            (7, "NIFL Premiership (Relegation Group)"),
+            (8, "NIFL Premiership (Relegation Group)"),
+            (9, "NIFL Premiership (Relegation Group)"),
+            (10, "NIFL Premiership (Relegation Group)"),
+            (11, "NIFL Premiership (Relegation Group)"),
+            (12, "NIFL Premiership (Relegation Group)"),
+        ),
+    },
+    (382, 2026): {  # Liga Leumit (Israel)
+        "Liga Leumit": (
+            (1, "Promotion - Leumit League (Promotion Group)"),
+            (2, "Promotion - Leumit League (Promotion Group)"),
+            (3, "Promotion - Leumit League (Promotion Group)"),
+            (4, "Promotion - Leumit League (Promotion Group)"),
+            (5, "Promotion - Leumit League (Promotion Group)"),
+            (6, "Promotion - Leumit League (Promotion Group)"),
+            (7, "Promotion - Leumit League (Promotion Group)"),
+            (8, "Promotion - Leumit League (Promotion Group)"),
+            (9, "Leumit League (Relegation Group)"),
+            (10, "Leumit League (Relegation Group)"),
+            (11, "Leumit League (Relegation Group)"),
+            (12, "Leumit League (Relegation Group)"),
+            (13, "Leumit League (Relegation Group)"),
+            (14, "Leumit League (Relegation Group)"),
+            (15, "Leumit League (Relegation Group)"),
+            (16, "Leumit League (Relegation Group)"),
+        ),
+    },
+    (138, 2026): {  # Serie C - Girone A (Italy)
+        "Serie C: Girone A": (
+            (1, "Promotion - Serie B"),
+            (2, "Promotion - Serie C - Promotion - Play Offs (Quarter-finals)"),
+            (3, "Promotion - Serie C - Promotion - Play Offs (1/8-finals)"),
+            (4, "Promotion - Serie C - Promotion - Play Offs (1/16-finals)"),
+            (5, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (6, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (7, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (8, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (9, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (10, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (16, "Serie C - Play Out"),
+            (17, "Serie C - Play Out"),
+            (18, "Serie C - Play Out"),
+            (19, "Serie C - Play Out"),
+            (20, "Relegation"),
+        ),
+    },
+    (942, 2026): {  # Serie C - Girone B (Italy)
+        "Serie C: Girone B": (
+            (1, "Promotion - Serie B"),
+            (2, "Promotion - Serie C - Promotion - Play Offs (Quarter-finals)"),
+            (3, "Promotion - Serie C - Promotion - Play Offs (1/8-finals)"),
+            (4, "Promotion - Serie C - Promotion - Play Offs (1/16-finals)"),
+            (5, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (6, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (7, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (8, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (9, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (10, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (16, "Serie C - Play Out"),
+            (17, "Serie C - Play Out"),
+            (18, "Serie C - Play Out"),
+            (19, "Serie C - Play Out"),
+            (20, "Relegation"),
+        ),
+    },
+    (943, 2026): {  # Serie C - Girone C (Italy)
+        "Serie C: Girone C": (
+            (1, "Promotion - Serie B"),
+            (2, "Promotion - Serie C - Promotion - Play Offs (Quarter-finals)"),
+            (3, "Promotion - Serie C - Promotion - Play Offs (1/8-finals)"),
+            (4, "Promotion - Serie C - Promotion - Play Offs (1/16-finals)"),
+            (5, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (6, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (7, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (8, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (9, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (10, "Promotion - Serie C - Promotion - Play Offs (1/32-finals)"),
+            (16, "Serie C - Play Out"),
+            (17, "Serie C - Play Out"),
+            (18, "Serie C - Play Out"),
+            (19, "Serie C - Play Out"),
+            (20, "Relegation"),
+        ),
+    },
+    (322, 2026): {  # Premier League (Jamaica)
+        "Premier League": (
+            (1, "Promotion - Premier League (Play Offs: Semi-finals)"),
+            (2, "Promotion - Premier League (Play Offs: Semi-finals)"),
+            (3, "Promotion - Premier League (Play Offs: Quarter-finals)"),
+            (4, "Promotion - Premier League (Play Offs: Quarter-finals)"),
+            (5, "Promotion - Premier League (Play Offs: Quarter-finals)"),
+            (6, "Promotion - Premier League (Play Offs: Quarter-finals)"),
+            (13, "Relegation"),
+            (14, "Relegation"),
+        ),
+    },
+    (387, 2026): {  # League (Jordan)
+        "League": (
+            (1, "Promotion - AFC Champions League (Qualification)"),
+            (2, "Promotion - AFC Champions League 2 (Qualification)"),
+            (9, "Relegation"),
+            (10, "Relegation"),
+        ),
+    },
+    (278, 2026): {  # Super League (Malaysia)
+        "Super League": (
+            (1, "Promotion - AFC Champions League (League phase)"),
+            (2, "Promotion - AFC Champions League 2"),
+        ),
+    },
+    (200, 2026): {  # Botola Pro (Morocco)
+        "GNEF 1": (
+            (1, "Promotion - CAF Champions League (Qualification)"),
+            (2, "Promotion - CAF Champions League (Qualification)"),
+            (3, "Promotion - CAF Confederation Cup (Qualification)"),
+            (13, "Botola Pro (Relegation)"),
+            (14, "Botola Pro (Relegation)"),
+            (15, "Relegation - Botola 2"),
+            (16, "Relegation - Botola 2"),
+        ),
+    },
+    (91, 2026): {  # Eredivisie Women (Netherlands)
+        "Regular Season": (),
+    },
+    (492, 2026): {  # Tweede Divisie (Netherlands)
+        "Tweede Divisie": (
+            (16, "Tweede Divisie (Relegation)"),
+            (17, "Tweede Divisie (Relegation)"),
+            (18, "Relegation"),
+        ),
+    },
+    (368, 2026): {  # Premier League (Singapore)
+        "S League": (
+            (1, "Promotion - AFC Champions League (Qualification)"),
+            (2, "Promotion - AFC Champions League 2"),
+        ),
+    },
+    (208, 2026): {  # Challenge League (Switzerland)
+        "Challenge League": (
+            (1, "Promotion"),
+            (2, "Promotion Play-offs"),
+            (10, "Relegation"),
+        ),
+    },
+    (297, 2026): {  # Thai League 2 (Thailand)
+        "Thai Division 1": (
+            (1, "Promotion - Thai League 1"),
+            (2, "Promotion - Thai League 1"),
+            (3, "Promotion - Thai League 2 (Promotion - Play Offs)"),
+            (4, "Promotion - Thai League 2 (Promotion - Play Offs)"),
+            (5, "Promotion - Thai League 2 (Promotion - Play Offs)"),
+            (6, "Promotion - Thai League 2 (Promotion - Play Offs)"),
+            (16, "Relegation"),
+            (17, "Relegation"),
+            (18, "Relegation"),
+        ),
+    },
+    (589, 2026): {  # Taiwan Football Premier League (Chinese-Taipei)
+        "Taiwan Football Premier League": (
+            (1, "AFC Challenge League Playoff"),
+            (2, "AFC Challenge League Playoff"),
+        ),
+    },
+    (202, 2026): {  # Ligue 1 (Tunisia)
+        "Ligue 1": (
+            (1, "Promotion - CAF Champions League (Qualification)"),
+            (2, "Promotion - CAF Champions League (Qualification)"),
+            (3, "Promotion - CAF Confederation Cup (Qualification)"),
+            (14, "Relegation - Ligue 2"),
+            (15, "Relegation - Ligue 2"),
+            (16, "Relegation - Ligue 2"),
+        ),
+    },
+    (340, 2027): {  # V.League 1 (Vietnam)
         "Regular Season": (),
     },
 }
