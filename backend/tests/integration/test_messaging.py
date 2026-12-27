@@ -103,7 +103,7 @@ def fresh(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     with psycopg.connect(database, autocommit=True) as conn:
         conn.execute("UPDATE auth.users SET display_name = %s WHERE email = %s", (READER_NAME, READER))
     consents._clear.clear()
-    monkeypatch.delenv(consents.GATE_ENV, raising=False)
+    monkeypatch.setenv(consents.GATE_ENV, "0")
     monkeypatch.delenv("FBI_EMAIL_SEND", raising=False)
     monkeypatch.delenv("FBI_RESEND_WEBHOOK_SECRET", raising=False)
     yield database
@@ -694,7 +694,7 @@ def test_a_published_material_change_is_one_message_per_reader_who_accepted_the_
     assert enqueue_legal_changes(conn) == 0, "a change that is not material asks no one"
     fake["terms"] = published(("2026-12-01", True))
     assert enqueue_legal_changes(conn) == 0, "the first published version is not a change"
-    monkeypatch.delenv(consents.GATE_ENV)
+    monkeypatch.setenv(consents.GATE_ENV, "0")
     fake["terms"] = published(("2026-11-01", True), ("2027-01-01", True))
     assert enqueue_legal_changes(conn) == 0, "without the gate the e-mail would promise what does not happen"
     conn.rollback()

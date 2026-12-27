@@ -65,17 +65,6 @@ def test_the_plans_categories_and_limits() -> None:
     assert push.RETENTION.days == 90
 
 
-def test_the_days_picks_are_off_until_asked_for_and_the_rest_on_until_left() -> None:
-    """UX-521: ``push_on`` names what a reader asked for; ``push_off``, what they left. Neither list says anything of the other's."""
-    assert push.ASKED == ("picks",) and set(push.ASKED) < set(push.CATEGORIES)
-    for c in push.CATEGORIES:
-        asked = c in push.ASKED
-        assert push.wants(c, off=(), on=()) is not asked
-        assert push.wants(c, off=(c,), on=()) is False
-        assert push.wants(c, off=(), on=(c,)) is True
-        assert push.wants(c, off=(c,), on=(c,)) is asked
-
-
 KICKOFF = datetime(2026, 10, 27, 23, 30, tzinfo=UTC)
 PARLAYS: tuple[tuple[str, list[str]], ...] = (
     ("WON", ["WIN", "WIN", "WIN"]), ("LOST", ["WIN", "LOSS", "PENDING"]), ("LOST", ["WIN", "LOSS", "WIN"]), ("LOST", ["HALF_LOSS", "HALF_LOSS"]),

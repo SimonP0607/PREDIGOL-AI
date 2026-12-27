@@ -240,7 +240,7 @@ def test_each_lock_keeps_the_door_shut_and_names_what_is_missing(
     if break_it == "email":
         monkeypatch.setenv(tokens.SWITCH, "0")
     elif break_it == "gate":
-        monkeypatch.delenv(consents.GATE_ENV)
+        monkeypatch.setenv(consents.GATE_ENV, "0")
     elif break_it == "draft":
         monkeypatch.setattr(legal, "any_draft", lambda: True)
     elif break_it == "membership":
@@ -277,7 +277,7 @@ def test_the_payment_lock_is_the_one_that_keeps_the_reader_s_notice_closed(
 
 def test_with_nothing_in_place_every_lock_is_named_in_order(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(tokens.SWITCH, "0")
-    monkeypatch.delenv(consents.GATE_ENV)
+    monkeypatch.setenv(consents.GATE_ENV, "0")
     monkeypatch.delenv(membership.SWITCH)
     for name in ("FBI_PAYMENT_HOLDER", "FBI_PAYMENT_BREB_KEY"):
         monkeypatch.delenv(name)

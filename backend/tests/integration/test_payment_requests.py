@@ -67,7 +67,7 @@ def test_nothing_opens_until_the_owner_has_published_his_details(fresh: str) -> 
     c, _ = reader()
     view = c.get(URL).json()
     assert view["available"] is False and view["pay"] is None, "no data of payment is shown before it is real"
-    assert set(view["locks"]) >= {"payment_not_configured", "terms_draft"}
+    assert "payment_not_configured" in view["locks"] and "terms_draft" not in view["locks"], "the terms are final since UX-531"
     r = c.post(URL, json=body())
     assert r.status_code == 409 and error(r) in ("payment_not_configured", "price_not_set", "terms_draft")
     assert rows(fresh, "SELECT id FROM customer.payment_requests") == []

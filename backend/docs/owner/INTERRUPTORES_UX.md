@@ -20,7 +20,7 @@ Los secretos (claves de Resend, de Sentry, VAPID, tokens) se escriben en el serv
 
 | Interruptor | Fase | Lo lee | Qué enciende | Se enciende con |
 | --- | --- | --- | --- | --- |
-| `FBI_CONSENT_GATE` | A4 | API | Las cuatro casillas al primer ingreso y ante un cambio material de los textos | El abogado revisa los textos (P5) y se publica una versión con `draft: false`. `drafts` es solo para QA |
+| `FBI_CONSENT_GATE` | A4, UX-531 | API y mensajero | **Encendido sin línea:** las cuatro casillas al primer ingreso y ante un cambio material de los textos | Nada: los tres textos son definitivos desde UX-531. `0` la quita; `drafts` es solo para QA |
 | `FBI_EMAIL_SEND` | A5 | Mensajero | Que los correos de la cola salgan por Resend | Resend y DNS (P2, P3) y la prueba a Gmail y Outlook |
 | `FBI_RESEND_API_KEY`, `FBI_RESEND_WEBHOOK_SECRET` | A5 | Mensajero (clave), API (webhook) | La clave de envío y el secreto de los rebotes | P2 |
 | `FBI_EMAIL_FROM`, `FBI_EMAIL_REPLY_TO` | A5, UX-528 | Mensajero (y API, la respuesta) | Remitente en el subdominio de envío. La dirección de respuesta, sin línea, es la de `src/fbi/customer/contact.py`, cuando el buzón exista | P2, P3 |

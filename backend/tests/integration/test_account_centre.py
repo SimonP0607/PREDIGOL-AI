@@ -87,8 +87,9 @@ def fresh(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
                           "customer.support_tickets", "customer.preferences"):
                 conn.execute(f"DELETE FROM {table}")
         conn.execute("DELETE FROM auth.sessions")
-    for name in (support.SWITCH, "FBI_SUPPORT_WHATSAPP", "FBI_EMAIL_SEND", "FBI_CONSENT_GATE"):
+    for name in (support.SWITCH, "FBI_SUPPORT_WHATSAPP", "FBI_EMAIL_SEND"):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("FBI_CONSENT_GATE", "0")
     yield database
 
 

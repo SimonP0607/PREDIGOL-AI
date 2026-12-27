@@ -7,7 +7,7 @@ import type { Iso } from "./types";
 
 export type PushFamily = "chrome" | "firefox" | "safari" | "edge" | "other";
 export type PushSystem = "android" | "ios" | "windows" | "macos" | "linux" | "other";
-/** What a reader switches on and off: `picks` is off until they ask for it (UX-521), the others on until they leave them. The bell's
+/** What a reader switches on and off: all on until they leave one. The bell's
  *  reminders exist only when they ring it. */
 export type PushCategory = "result" | "picks" | "lineup" | "digest" | "account";
 export type NoticeCategory = PushCategory | "reminder" | "test";

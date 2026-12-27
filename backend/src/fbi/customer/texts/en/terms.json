@@ -7,7 +7,7 @@
       "title": "1. What PrediGol is",
       "blocks": [
         {
-          "p": "PrediGol is a sports-analysis and value-detection platform: it shows match data, probabilities computed by its models, odds published by bookmakers and analysis of all of it, and it points out when PrediGol's probability is higher than the one the market pays. The service is provided by {{controller.name}}, domiciled at {{controller.address}}."
+          "p": "PrediGol is a sports-analysis and value-detection platform, for football only: it shows match data, probabilities computed by its models, odds published by bookmakers and analysis of all of it, and it recommends selections when PrediGol's probability is higher than the one the market pays. The service is provided by {{controller.name}}, domiciled at {{controller.address}}."
         },
         {
           "p": "PrediGol is not a bookmaker or a gambling operator: it takes no bets, takes no money for bets, pays no winnings and acts as an intermediary for no operator. It has no links to place bets and promotes no operator. The only money PrediGol receives is that of its own membership (section 5)."
@@ -61,7 +61,7 @@
           "p": "Until there is a payment gateway, you pay by the means we agree with you and PrediGol records the payment by hand: there is no automatic charge and PrediGol keeps no card or account numbers. The start, expiry, renewal, suspension and refunds are recorded by PrediGol and told to you in the app and through the contact channels. PrediGol may offer coupons and discounts, and shows you their conditions before you pay."
         },
         {
-          "p": "[Pending the lawyer's review (P5): payment methods, taxes (VAT), renewal, the 5-business-day right of withdrawal and its exceptions, refunds and the complaints channel.]"
+          "p": "The price you see in your profile is the total you pay: nothing is added to it. The membership does not renew by itself: when it ends, you decide whether to pay for another period. You can withdraw within the five business days after the purchase, and we return your money within 15 calendar days at most. If you paid twice or by mistake, we return the excess. To make a complaint, write to us from Help or on WhatsApp at {{controller.phone}}."
         }
       ]
     },
@@ -128,7 +128,7 @@
       "title": "11. Governing law and complaints",
       "blocks": [
         {
-          "p": "These terms are governed by Colombian law. You can send complaints or claims to {{controller.email}}. If you are not satisfied, you can turn to the Superintendence of Industry and Commerce (SIC)."
+          "p": "These terms are governed by Colombian law. You can send complaints or claims from Help or on WhatsApp at {{controller.phone}}. If you are not satisfied, you can turn to the Superintendence of Industry and Commerce (SIC)."
         }
       ]
     },
@@ -137,7 +137,7 @@
       "title": "12. Contact",
       "blocks": [
         {
-          "p": "{{controller.name}} · {{controller.address}} · {{controller.email}} · {{controller.phone}}"
+          "p": "{{controller.name}} · {{controller.address}} · {{controller.phone}}"
         }
       ]
     }
