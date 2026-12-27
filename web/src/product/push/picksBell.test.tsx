@@ -8,7 +8,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale, t } from "@/lib/i18n";
-import { PicksBellView } from "./PicksBell";
+import { isOn, PicksBellView } from "./PicksBell";
 
 afterAll(() => setLocale("es"));
 
@@ -30,6 +30,16 @@ const button = (out: string) =>
   /data-testid="(picks-bell-(?:save|remove))"[^>]*>(?:<svg[^]*?<\/svg>)?([^<]*)</
     .exec(out)
     ?.slice(1);
+
+test("lit for whoever gets the notice: a device that receives or, where this one cannot, «Avisos»", () => {
+  const facts = { wanted: true, here: "off", receives: false, inbox: true } as const;
+  expect(isOn({ ...facts, receives: true })).toBe(true);
+  expect(isOn({ ...facts, receives: true, wanted: false })).toBe(false); // they left it
+  expect(isOn(facts)).toBe(false); // this one can and does not yet: the bell offers it
+  expect(isOn({ ...facts, here: null })).toBe(false);
+  expect(isOn({ ...facts, here: "needs_install" })).toBe(true);
+  expect(isOn({ ...facts, here: "denied", inbox: false })).toBe(false);
+});
 
 describe("the sheet of the days with picks", () => {
   test("a device receives: one tap, and the hours in which nothing arrives", () => {

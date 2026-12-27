@@ -1,8 +1,8 @@
 /**
- * «Avisarme los días con picks» (UX-521), beside the title of the day's picks: the notice a reader asks for - one a day, and only on a day
- * with picks. The same gesture as the bell of a match (MatchBell): a tap opens a sheet that says what arrives, turns the notices on here
- * if no device of the account receives them, and takes it back once it is on. Where this device cannot (an iPhone without the app, a
- * browser that blocked them) the notice still waits in «Avisos», and the sheet says so. The same switch is in the profile.
+ * «Avisarme los días con picks» (UX-521), beside the title of the day's picks: one notice a day, and only on a day with picks. Every
+ * reader who receives notices gets it (UX-535), so the bell is lit for them and a tap takes it back; for who receives none, a tap turns
+ * them on here - the same gesture as the bell of a match (MatchBell). Where this device cannot (an iPhone without the app, a browser that
+ * blocked them) the notice still waits in «Avisos», and the sheet says so. The same switch is in the profile.
  *
  * It is always in the title's row, so it moves nothing when it comes; an API without the category does not offer it.
  */
@@ -107,6 +107,21 @@ export function PicksBellView({
   );
 }
 
+/** Whether the reader gets the notice: they did not leave it and some device receives it or, where this one cannot, «Avisos» keeps it. */
+export function isOn({
+  wanted,
+  here,
+  receives,
+  inbox,
+}: {
+  wanted: boolean;
+  here: DeviceStatus | null;
+  receives: boolean;
+  inbox: boolean;
+}): boolean {
+  return wanted && (receives || (inbox && isCannot(here, receives)));
+}
+
 /** No device of the account receives notices and this one cannot either. */
 function isCannot(here: DeviceStatus | null, receives: boolean): boolean {
   return !receives && (here === "needs_install" || here === "denied" || here === "unsupported");
@@ -126,12 +141,13 @@ export function PicksBell({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const state = push.state;
-  const on = state?.categories.picks;
-  if (!signedIn || !push.available || !state || on === undefined) return null;
+  const wanted = state?.categories.picks;
+  if (!signedIn || !push.available || !state || wanted === undefined) return null;
 
   const here = push.device?.status ?? null;
   const receives = state.devices.length > 0 || here === "on";
   const inbox = auth.user?.inbox === true;
+  const on = isOn({ wanted, here, receives, inbox });
 
   async function choose(next: boolean) {
     try {
