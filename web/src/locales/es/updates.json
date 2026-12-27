@@ -1,5 +1,9 @@
 {
   "items": {
+    "votes": {
+      "title": "¿Quién gana? Vota en cada partido",
+      "body": "Di quién gana antes de que empiece y mira qué piensan los demás lectores y PrediGol. Con el tiempo ves quién acierta más: tú o PrediGol."
+    },
     "challenge": {
       "title": "El reto del día: un jugador escondido",
       "body": "Tres pistas y cinco intentos para decir quién es. Cada vez que fallas se abre otra pista, y cada día sale uno nuevo. Está en Más y en Inicio."

@@ -538,6 +538,13 @@ export const live = {
     queryFn: v1.challenge,
     staleTime: MINUTE,
   },
+  /** ¿Quién gana? (UX-527). */
+  matchVote: (id: number | string) => ({
+    queryKey: ["v1", "match-vote", String(id)],
+    queryFn: () => v1.matchVote(id),
+    staleTime: MINUTE,
+    retry: false,
+  }),
   challengePlayers: (q: string) => ({
     queryKey: ["v1", "challenge", "players", q],
     queryFn: () => v1.challengePlayers(q),

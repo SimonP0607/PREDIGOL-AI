@@ -40,6 +40,7 @@ describe("before kick-off", () => {
   test("left: the forecast and the chronicle; right: prices, what to know before it and the news - in the phone's order (UX-505)", () => {
     expect(phoneOrder(html)).toEqual([
       "forecast",
+      "vote", // the reader's own (UX-527)
       "intelligence",
       "needs", // what each side needs of the other matches (UX-409): an empty cell, hidden, in almost every match
       "prices",
@@ -48,7 +49,7 @@ describe("before kick-off", () => {
       "news",
     ]);
     const main = html.slice(html.indexOf('class="contents'), html.indexOf("<aside"));
-    for (const k of ["forecast", "intelligence", "needs"])
+    for (const k of ["forecast", "vote", "intelligence", "needs"])
       expect(main).toContain(`data-block="${k}"`);
     const side = html.slice(html.indexOf("<aside"));
     for (const k of ["prices", "facts", "streaks", "news"])
@@ -86,7 +87,8 @@ describe("in play", () => {
   });
 
   test("on a phone: the picks, what happened, its figures, the table and the prices (UX-505)", () => {
-    expect(phoneOrder(html)).toEqual(["picks", "events", "stats", "table", "odds"]);
+    // the vote last, and nothing of it for who did not vote (UX-527)
+    expect(phoneOrder(html)).toEqual(["picks", "events", "stats", "table", "odds", "vote"]);
   });
 
   test("never the forecast block, the news or the line-ups, and no second table below", () => {
@@ -124,7 +126,8 @@ describe("after the match", () => {
   });
 
   test("on a phone: the picks, how it went, its figures, the table and the prices (UX-505)", () => {
-    expect(phoneOrder(html)).toEqual(["picks", "events", "stats", "table", "odds"]);
+    // after the events, whether the vote was right (UX-527)
+    expect(phoneOrder(html)).toEqual(["picks", "events", "vote", "stats", "table", "odds"]);
   });
 });
 

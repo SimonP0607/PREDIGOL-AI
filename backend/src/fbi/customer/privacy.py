@@ -34,6 +34,7 @@ from fbi.customer import (
     payment_requests,
     push,
     support,
+    votes,
     workdays,
 )
 from fbi.customer.db import CustomerError, write_connection
@@ -306,6 +307,8 @@ def export(conn: psycopg.Connection[Any], user_id: int, *, now: datetime | None 
     wellbeing_rows = _all(conn, "SELECT football_only, paused_until, updated_at FROM customer.wellbeing WHERE user_id = %s", (user_id,))
     # The games of «El reto del día» they played (UX-526): each day, the players tried and whether one was the right one.
     challenge_rows = challenge.export_rows(conn, user_id)
+    # Who they said wins each match (UX-527).
+    vote_rows = votes.export_rows(conn, user_id)
     document: dict[str, Any] = _iso({
         "format": EXPORT_FORMAT,
         "generated_at": now or datetime.now(UTC),
@@ -334,6 +337,7 @@ def export(conn: psycopg.Connection[Any], user_id: int, *, now: datetime | None 
         "lifecycle": lifecycle_rows,
         "calendar_links": calendar_rows,
         "daily_challenge": challenge_rows,
+        "match_votes": vote_rows,
         **push_rows,
     })
     return document

@@ -1,5 +1,9 @@
 {
   "items": {
+    "votes": {
+      "title": "Who wins? Vote in every match",
+      "body": "Say who wins before it starts and see what the other readers and PrediGol think. In time you see who is right more often: you or PrediGol."
+    },
     "challenge": {
       "title": "Daily challenge: a hidden player",
       "body": "Three clues and five tries to say who he is. Each miss opens another clue, and there is a new one every day. It is in More and on Home."
