@@ -9,7 +9,7 @@
   "tabs": {
     "summary": "Resumen",
     "matches": "Partidos",
-    "squad": "Plantilla",
+    "squad": "Nómina",
     "stats": "Estadísticas",
     "news": "Noticias"
   },
@@ -36,12 +36,12 @@
   "upcomingNone": "Sin partidos a la vista.",
   "recent": "Últimos resultados",
   "recentNone": "Todavía no hay resultados.",
-  "squad": "Plantilla",
+  "squad": "Nómina",
   "callUp": "Jugadores recientes",
   "positions": {
-    "Goalkeeper": "Porteros",
+    "Goalkeeper": "Arqueros",
     "Defender": "Defensas",
-    "Midfielder": "Centrocampistas",
+    "Midfielder": "Mediocampistas",
     "Attacker": "Delanteros",
     "Other": "Otros"
   },

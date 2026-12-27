@@ -1,14 +1,14 @@
 {
   "funnel": {
     "title": "Qué hicieron con sus tiros",
-    "subject": "Tiros, tiros a puerta y goles de {home} y {away}",
+    "subject": "Tiros, tiros al arco y goles de {home} y {away}",
     "shots": "Tiros",
-    "onTarget": "A puerta",
+    "onTarget": "Al arco",
     "goals": "Goles",
     "note": "El porcentaje es sobre los tiros de cada equipo.",
     "ownGoals": "Sin contar los autogoles ({count}).",
     "goalsFromScore": "Los goles son los del marcador.",
-    "aria": "{team}: {shots} tiros, {onTarget} a puerta, {goals} goles"
+    "aria": "{team}: {shots} tiros, {onTarget} al arco, {goals} goles"
   },
   "zones": {
     "title": "Desde dónde tiraron",

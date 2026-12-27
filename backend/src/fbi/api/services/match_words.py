@@ -63,7 +63,7 @@ def _tie(read: stages.Reading) -> str | None:
 
 
 def round_of(label: str | None, *, league: int | None = None, season: int | None = None, competition_type: str | None = None) -> str | None:
-    """«Jornada 18», «Clausura · Jornada 3», «Cuartos de final», «Final del playoff de ascenso»; None when nobody can name it."""
+    """«Fecha 18», «Clausura · Fecha 3», «Cuartos de final», «Final del playoff de ascenso»; None when nobody can name it."""
     if not label:
         return None
     if (own := round_name(league, season, label, competition_type)) is not None:
@@ -73,7 +73,7 @@ def round_of(label: str | None, *, league: int | None = None, season: int | None
     tournament = [x for x in before if x in TOURNAMENTS]
     if day is not None and not stages.classify(stage, numbered=True).is_knockout_like:
         phase = _phase(last)
-        return " · ".join([*tournament, *([phase] if phase else []), f"Jornada {day}"])
+        return " · ".join([*tournament, *([phase] if phase else []), f"Fecha {day}"])
     # «Promotion Play-offs - Final» is not «Final»: of what comes before, only the tournament of the season is understood
     said = _tie(stages.classify(last)) if len(tournament) == len(before) else None
     return " · ".join([*tournament, said]) if said is not None else None

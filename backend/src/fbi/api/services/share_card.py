@@ -63,7 +63,7 @@ def middle(r: Mapping[str, Any]) -> tuple[str, str]:
     if phase is Phase.FINISHED and r["goals_home"] is not None and r["goals_away"] is not None:
         code = match_state.code(r["status_short"])
         shoot_out = code == "PEN" and r["pen_home"] is not None and r["pen_away"] is not None
-        ended = f"Penaltis {r['pen_home']}{DASH}{r['pen_away']}" if shoot_out else "Final · prórroga" if code == "AET" else STATES[Phase.FINISHED]
+        ended = f"Penaltis {r['pen_home']}{DASH}{r['pen_away']}" if shoot_out else "Final · tiempo extra" if code == "AET" else STATES[Phase.FINISHED]
         return f"{r['goals_home']}{DASH}{r['goals_away']}", ended
     if phase in STATES:
         return VERSUS, STATES[phase]

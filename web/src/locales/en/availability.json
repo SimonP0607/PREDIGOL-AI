@@ -31,7 +31,7 @@
     "last": " and "
   },
   "notOffered": "This competition does not offer {subjects}.",
-  "notSettled": "PrediGol cannot settle {subject} in this competition: it cannot be added to My parlay. The price stays informative.",
+  "notSettled": "In this competition there is nothing to check {subject} with, so it does not go in My parlay. The price is only to look at.",
   "partial": {
     "pct": "Partial coverage of {subjects}: {pct} % of this competition's matches have the data. The figures use only the matches that have them.",
     "plain": "Partial coverage of {subjects} in this competition. Figures use only the matches that have them."
@@ -39,10 +39,10 @@
   "thin": {
     "badge": "Few data",
     "body": "We show {subject} from {min} matches. With {n}, the figure says nothing.",
-    "bodyCount": "There are {n} matches with {subject}: too few for a figure. The count is shown, not a rate.",
+    "bodyCount": "There are {n} matches with {subject}: too few for a percentage. We say how many.",
     "progress": "{n} of {min} matches",
     "left": "{k} to go",
-    "group": "Few data for {subjects}: the count is shown, not a rate."
+    "group": "Few data for {subjects}: we say how many, not a percentage."
   },
   "pending": {
     "title": "{subject}: not available yet",
@@ -51,7 +51,7 @@
     "cobertura": "This competition is not measured yet; it is measured every night.",
     "cuota": "There is no price from any bookmaker yet. It will appear in Odds and My parlay when there is.",
     "probabilidad": "PrediGol has not computed this probability yet. The market's price still holds.",
-    "reglas": "There is no price this module can use yet. The rest of the match still holds.",
+    "reglas": "There is no recent price yet. The rest of the match is still there.",
     "group_one": "Not available yet: {subjects}. It will come when published.",
     "group_other": "Not available yet: {subjects}. They will come when published."
   },

@@ -52,7 +52,7 @@ describe("IA-510: a round in the reader's words", () => {
     expect(roundLabel("2nd Qualifying Round")).toBe("Ronda previa 2");
     expect(roundLabel("1st Qualifying Round - Semi-Finals")).toBe("Ronda previa 1 · Semifinales");
     expect(roundLabel("Preliminary")).toBe("Ronda preliminar");
-    expect(roundLabel("Final Round - 6")).toBe("Ronda final · Jornada 6");
+    expect(roundLabel("Final Round - 6")).toBe("Ronda final · Fecha 6");
   });
 
   test("the play-offs and the places", () => {
@@ -67,10 +67,10 @@ describe("IA-510: a round in the reader's words", () => {
   });
 
   test("a stage that is only the competition's name is not told beside it", () => {
-    expect(roundLabel("Caf Confederation Cup - 4", "CAF Confederation Cup")).toBe("Jornada 4");
-    expect(roundLabel("National League North - 22", "National League - North")).toBe("Jornada 22");
-    expect(roundLabel("Round - 3")).toBe("Jornada 3");
-    expect(roundLabel("Apertura - 4", "Liga MX")).toBe("Apertura · Jornada 4");
+    expect(roundLabel("Caf Confederation Cup - 4", "CAF Confederation Cup")).toBe("Fecha 4");
+    expect(roundLabel("National League North - 22", "National League - North")).toBe("Fecha 22");
+    expect(roundLabel("Round - 3")).toBe("Fecha 3");
+    expect(roundLabel("Apertura - 4", "Liga MX")).toBe("Apertura · Fecha 4");
   });
 
   test("and in English", () => {
@@ -99,7 +99,7 @@ describe("IA-504: the round of a match", () => {
 
   test("a label that says it is read as before, also from an API that does not send the name", () => {
     expect(matchRound({ round: "Final", round_name: null })).toBe("Final");
-    expect(matchRound({ round: "Regular Season - 17" })).toBe("Jornada 17");
+    expect(matchRound({ round: "Regular Season - 17" })).toBe("Fecha 17");
     expect(matchRound({ round: null })).toBeNull();
   });
 

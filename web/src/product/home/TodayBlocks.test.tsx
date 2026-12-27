@@ -149,7 +149,7 @@ describe("«Tus partidos de hoy»", () => {
     expect(page).toContain("Tu liga");
     expect(markup).toContain('data-testid="today-why"');
     expect(page).toContain("Pronóstico: gana Millonarios 52 %");
-    expect(page).toContain("estimación preliminar");
+    expect(page).toContain("pronóstico preliminar");
     expect(markup).toContain('data-testid="today-headline"');
     expect(page).not.toMatch(/\bvalor\b/i);
     expect(page).not.toContain("en 120 min");

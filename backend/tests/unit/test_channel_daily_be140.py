@@ -71,7 +71,7 @@ def test_how_each_match_of_today_is_told() -> None:
     assert said["NS"] == f"3:00 p. m. · {both}" and said["TBD"] == f"Hora por confirmar · {both}"
     assert said["PST"] == f"{both}, aplazado" and said["1H"] == said["SUSP"] == f"{both}, en juego"
     assert said["FT"] == "Everton 1-1 Chelsea, final" and said["PEN"] == "Everton 1-1 Chelsea (penales: 4-3), final"
-    assert said["AET"] == "Everton 1-1 Chelsea (en la prórroga), final"
+    assert said["AET"] == "Everton 1-1 Chelsea (en el tiempo extra), final"
 
 
 def test_the_hours_are_those_of_colombia() -> None:

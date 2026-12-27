@@ -252,7 +252,7 @@ describe("the sentences of a player's charts and of the comparisons", () => {
         10,
         5,
       )!.sentence,
-    ).toBe("A: 3,5 tiros por 90 minutos y 42\u00a0% a puerta; B: 1,0 y 42\u00a0%.");
+    ).toBe("A: 3,5 tiros por 90 minutos y 42\u00a0% al arco; B: 1,0 y 42\u00a0%.");
   });
 
   test("a figure's place is null when the server sent no percentile", () => {

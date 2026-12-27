@@ -98,7 +98,7 @@ describe("catalogs", () => {
     expect(doubled).toEqual([]);
     expect(
       translate("catalog.players.detail.profile.clubFromSquad", { team: "Deportivo Pasto" }, "es"),
-    ).toBe("Deportivo Pasto (plantilla)");
+    ).toBe("Deportivo Pasto (nómina)");
   });
 
   test("no value is empty", () => {

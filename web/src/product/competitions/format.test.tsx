@@ -636,8 +636,8 @@ describe("level teams and level ties", () => {
     expect(formatTies(uefa)[0]).toEqual({
       title: "En una eliminatoria",
       lists: [
-        { title: "Ida y vuelta", items: ["Marcador global", "Prórroga", "Penaltis"] },
-        { title: "Partido único", items: ["Prórroga", "Penaltis"] },
+        { title: "Ida y vuelta", items: ["Marcador global", "Tiempo extra", "Penaltis"] },
+        { title: "Partido único", items: ["Tiempo extra", "Penaltis"] },
       ],
       notes: [],
     });
@@ -646,8 +646,8 @@ describe("level teams and level ties", () => {
       tie(["Final"], 1, "title", ["extra_time", "penalties"]),
     ]);
     expect(formatTies(trophy)[0]?.lists).toEqual([
-      { title: "Cuartos y semifinales", items: ["Penaltis, sin prórroga"] },
-      { title: "Final", items: ["Prórroga", "Penaltis"] },
+      { title: "Cuartos y semifinales", items: ["Penaltis, sin tiempo extra"] },
+      { title: "Final", items: ["Tiempo extra", "Penaltis"] },
     ]);
     const one = format([tie(["Final"], 1, "title", ["penalties"])]);
     expect(formatTies(one)[0]?.lists[0]?.title).toBeNull();
@@ -962,7 +962,7 @@ describe("the fine print of the tables", () => {
       tie(["Quarter-finals"], 1),
     ]);
     expect(formatTies(f)[0]?.lists).toEqual([
-      { title: "Octavos de final", items: ["Prórroga", "Penaltis"] },
+      { title: "Octavos de final", items: ["Tiempo extra", "Penaltis"] },
       {
         title: "Cuartos de final",
         items: [],

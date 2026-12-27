@@ -151,7 +151,7 @@ describe("the cards", () => {
     expect(html).toContain('data-review="completa"');
     for (const s of [
       "Tiros",
-      "A puerta",
+      "Al arco",
       "Goles",
       "100\u00a0%",
       "38\u00a0%",
@@ -162,7 +162,7 @@ describe("the cards", () => {
       expect(html).toContain(s);
     }
     expect(html).toContain("El porcentaje es sobre los tiros de cada equipo.");
-    expect(html).toContain("Atlético Cordillera: 16 tiros, 6 a puerta, 2 goles");
+    expect(html).toContain("Atlético Cordillera: 16 tiros, 6 al arco, 2 goles");
     // every figure is written beside its bar: no level of evidence, no origin and no table saying it again (UX-505)
     expect(html).not.toMatch(/descriptivo|Embudo|Fuente|Ver como tabla|<table/);
     expect(html).not.toContain("shot-funnel-own-goals");
