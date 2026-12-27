@@ -120,17 +120,19 @@ from fbi.ai.gates import STANDS_SQL, typed_visible
 from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json
 from fbi.ai.views import validated_factors
-from fbi.api.services import absence_words, competition_words, market_patterns
+from fbi.api.services import absence_words, competition_words, count_outlook, market_patterns
 from fbi.api.services import forecast as forecast_service
 from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
 from fbi.api.services.news import TITLE_MIN
 from fbi.api.services.spanish import reads_as_spanish
 from fbi.api.services.story import Fact
+from fbi.api.switches import reader_lines_on
 from fbi.competitions import rivalries, round_words, side_division, tie_rules
 from fbi.competitions.confederation import EUROPEAN, confederation, names_europe_wrongly
 from fbi.competitions.stages import match_day_of
 from fbi.competitions.stake_words import OUT_OF, STAKE_WORDS, TARGET_WORDS
+from fbi.narrative import counts as count_words
 
 log = structlog.get_logger(__name__)
 
@@ -580,6 +582,9 @@ class NarrativeInput:
     """IA-546: the likeliest outcome of each market in the forecast a reader sees on the page (``Likely``, from the reading's
     conclusion: calibrated only), which the code tells in words at the end of a chronicle (``outlook_told``). Never sent to the
     model, never part of the hash: the chronicle shown is judged again when the forecast moves (``recheck_shown``)."""
+    counts: tuple[count_words.Expected, ...] = ()
+    """IA-590: what PrediGol expects of the corners, the cards and the first half - the figures the page puts beside those prices
+    (``fbi.api.services.count_outlook``) -, which the code tells after the goals (``outlook_told``). As ``forecast``: never sent, never hashed."""
     context: tuple[NewsItem, ...] = ()
     """IA-569 (the owner's fifth axis, step 7): the news of the match - what a coach said, a change on the bench, a signing (IA-555) -
     and the absences each side's bank carries from an earlier match (IA-561), which the CODE places in the chronicle
@@ -1363,6 +1368,18 @@ def _tie_by_rules(conn: psycopg.Connection[Any], fixture: Mapping[str, Any], lab
     return out
 
 
+def _counts_of(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime) -> tuple[count_words.Expected, ...]:
+    """IA-590: the counts a chronicle closes with; none while its closing paragraph is off. What cannot be read is not told."""
+    if reading_service.outlook_mode() != "on":
+        return ()
+    try:
+        with conn.transaction():
+            return tuple(count_words.Expected(*x) for x in count_outlook.expected(conn, fixture_id, at=at))
+    except psycopg.Error as exc:
+        log.warning("user_narrative.counts_failed", fixture_id=fixture_id, error=type(exc).__name__)
+        return ()
+
+
 def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime, brief: bool = False) -> NarrativeInput | str:
     """The call's input for a match at ``at``, or why there is none (a code for the run's counts): the readers do not see the
     reading, the match has no packet yet or no story to tell (a side without its last results). ``brief`` (IA-532, the code's own
@@ -1412,7 +1429,7 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime,
                           tie=tie, story_unranked=told.unranked,
                           league_itself=round_words.league_itself(basis.fixture.get("league_id"), basis.fixture.get("season"), fx.get("round"),
                                                                   on=basis.fixture["kickoff_at"].date()),
-                          forecast=likely_seen(basis.sections), context=context)
+                          forecast=likely_seen(basis.sections), counts=_counts_of(conn, fixture_id, at=at), context=context)
 
 
 # ── the checks ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -4207,6 +4224,7 @@ def markets_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
         went = went or told_went
     if not told:
         return None
+    counted = count_words.counts_seen(inp.facts, on=inp.data_at.date(), agreed=behind, went=went, where=_MARKET_WHERE[friendly], seed=inp.fixture_id)  # IA-590
     refs = [f.ref for f in told]
     if not any(f.params.get("way") for f in told):  # a side with fewer than its ten matches: why nothing is said of the two together
         fewer = [str(f.params[f"{side}_team"]) for f in told[:1] for side in ("home", "away")
@@ -4214,6 +4232,10 @@ def markets_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
         if fewer:
             for i, lang in enumerate(("es", "en")):
                 out[lang].append({"text": MARKETS_FEWER[i].format(teams=_either(fewer, lang)), "refs": list(refs), "by": BY_CODE})
+    for text, rests in counted:
+        for i, lang in enumerate(("es", "en")):
+            out[lang].append({"text": text[i], "refs": list(rests), "by": BY_CODE})
+        refs += [r for r in rests if r not in refs]
     for i, lang in enumerate(("es", "en")):
         out[lang].append({"text": MARKETS_NOT_A_FORECAST[i], "refs": list(refs), "by": BY_CODE})
     return out
@@ -4524,6 +4546,9 @@ def outlook_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
                          [OUTLOOK_REF.format(market="BTTS"), *([played["btts"].ref] if with_it else [])]))
     if not said:
         return None
+    counts = count_words.counts_expected(inp.counts, _times, facts=inp.facts, seed=seed)  # IA-590
+    if counts is not None:
+        said.append((*counts[0], counts[1]))
     es, en = _variant(OUTLOOK_NOT_SURE, seed)
     said.append((es, en, sorted({r for _, _, refs in said for r in refs if r.startswith("P:forecast.")})))
     return {lang: [{"text": text[i], "refs": list(text[2]), "by": BY_CODE} for text in said] for i, lang in enumerate(("es", "en"))}
@@ -10132,7 +10157,11 @@ def forecast_moments(conn: psycopg.Connection[Any], fixture_ids: Sequence[int], 
     nothing more is read, and a match is looked at when it always was."""
     if reading_service.outlook_mode() != "on" or not fixture_ids:
         return {}
-    return {fixture: said.isoformat() for fixture, said in forecast_service.last_said(conn, fixture_ids, at=at).items()}
+    moments = {fixture: said.isoformat() for fixture, said in forecast_service.last_said(conn, fixture_ids, at=at).items()}
+    if reader_lines_on():  # IA-590: and of the counts it closes with, once a reader has their figures
+        for fixture, said in forecast_service.last_said(conn, fixture_ids, at=at, versions=count_outlook.VERSIONS).items():
+            moments[fixture] = f"{moments.get(fixture, '')}|{said.isoformat()}"
+    return moments
 RECHECK_TRANSLATIONS: Final = 20
 """IA-569: the most calls one run may make to put into English the news that came after their chronicle was written."""
 RECHECK_SECONDS: Final = 120.0
