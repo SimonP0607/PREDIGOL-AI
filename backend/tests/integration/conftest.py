@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import os
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal
 
@@ -19,6 +19,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
+from fbi.market import reader_lines
 from tests.integration import as_the_api, as_the_messenger
 from tests.integration.helpers import scalar
 
@@ -274,6 +275,15 @@ def seed(migrated_database: str) -> Seed:
         payload_hash=payload_hash,
         model_version_id=model_version_id,
     )
+
+
+@pytest.fixture(autouse=True)
+def _no_league_is_quiet(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A few real competitions, named by their number in this product, get no line of one count (``Gate.quiet``, IA-571). The league of a
+    test takes the next number of its database, which depends on the tests before it, and could be one of those: here none is quiet, and
+    the tests of that list bring their own."""
+    gate = replace(reader_lines.load(), quiet=frozenset())
+    monkeypatch.setattr(reader_lines, "load", lambda: gate)
 
 
 @pytest.fixture()
