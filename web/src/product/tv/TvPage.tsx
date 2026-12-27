@@ -13,6 +13,7 @@ import { ChipChoice } from "@/components/ui/ChipChoice";
 import { live } from "@/lib/api/v1/queries";
 import type { MatchSummary } from "@/lib/api/v1/types";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { ownTeams } from "@/product/favorites/follow";
 import { competitionLabel } from "@/product/matches/country";
 import { formatDay, formatTime, shiftDay, todayKey, zonedInstant } from "@/lib/time";
 import { dayMatchesQuery } from "@/product/matches/query";
@@ -82,10 +83,7 @@ export function TvPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const query = useQuery(dayMatchesQuery(day));
   const favorites = useQuery({ ...live.favorites, enabled: auth.status === "signed-in" });
-  const mine = useMemo(
-    () => new Set(favorites.data?.teams.map((x) => x.id) ?? []),
-    [favorites.data],
-  );
+  const mine = useMemo(() => new Set(ownTeams(favorites.data).map((x) => x.id)), [favorites.data]);
   const all = useMemo(() => shownOf(query.data?.rows ?? []), [query.data]);
   const channels = CHANNELS.filter((c) => all.some((x) => x.where.on.includes(c)));
   const shown = all.filter(({ match, where }) =>

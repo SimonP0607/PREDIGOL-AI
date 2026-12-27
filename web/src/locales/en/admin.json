@@ -1397,6 +1397,7 @@
     "odds_book_build": "Odds the reader sees",
     "odds_book_refresh": "Odds the reader sees, kept fresh",
     "prediction_markets": "Prediction markets, on trial",
+    "exchange_prices": "Prices of Kalshi, Polymarket and Smarkets",
     "odds_import": "Odds load",
     "historical_odds_import": "Load of past odds",
     "stats_documents": "Statistics of teams and players",

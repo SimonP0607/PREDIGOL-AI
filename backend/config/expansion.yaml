@@ -125,6 +125,108 @@ candidates:
   - {rank: 107, league_id: 51, name: National League - South, country: England, planned_batch: 9}
   - {rank: 108, league_id: 58, name: Non League Premier - Isthmian, country: England, planned_batch: 9}
   - {rank: 109, league_id: 931, name: Non League Premier - Southern Central, country: England, planned_batch: 9}
+  # Owner's decision of 27 Dec 2026 (IA-604): «vamos a agregar las ligas faltantes que estos muestran», of Kalshi, Polymarket and Smarkets. The three show 268 of the
+  # provider's competitions: 156 were already followed and these are the other 112 (the 13 already candidates above keep their row). Names and countries as
+  # raw.league_coverage gives them (27 Dec 2026, newest season). Which exchange shows each one: config/market/exchanges.yaml.
+  - {rank: 110, league_id: 310, name: Superliga, country: Albania}
+  - {rank: 111, league_id: 186, name: Ligue 1, country: Algeria}
+  - {rank: 112, league_id: 190, name: A-League Women, country: Australia}
+  - {rank: 113, league_id: 419, name: Premyer Liqa, country: Azerbaijan}
+  - {rank: 114, league_id: 418, name: Birinci Dasta, country: Azerbaijan}
+  - {rank: 115, league_id: 398, name: Premier League, country: Bangladesh}
+  - {rank: 116, league_id: 417, name: Premier League, country: Bahrain}
+  - {rank: 117, league_id: 588, name: National League, country: Myanmar}
+  - {rank: 118, league_id: 146, name: Super League Women, country: Belgium}
+  - {rank: 119, league_id: 162, name: Primera División, country: Costa-Rica}
+  - {rank: 120, league_id: 370, name: Primera Division, country: El-Salvador}
+  - {rank: 121, league_id: 184, name: League Two, country: Scotland}
+  - {rank: 122, league_id: 373, name: "1. SNL", country: Slovenia}
+  - {rank: 123, league_id: 142, name: Primera División Femenina, country: Spain}
+  - {rank: 124, league_id: 110, name: Premier League, country: Wales}
+  - {rank: 125, league_id: 339, name: Liga Nacional, country: Guatemala}
+  - {rank: 126, league_id: 234, name: Liga Nacional, country: Honduras}
+  - {rank: 127, league_id: 380, name: Premier League, country: Hong-Kong}
+  - {rank: 128, league_id: 275, name: Liga 2, country: Indonesia}
+  - {rank: 129, league_id: 274, name: Liga 1, country: Indonesia}
+  - {rank: 130, league_id: 699, name: Women's Championship, country: England}
+  - {rank: 131, league_id: 408, name: Premiership, country: Northern-Ireland}
+  - {rank: 132, league_id: 382, name: Liga Leumit, country: Israel}
+  - {rank: 133, league_id: 322, name: Premier League, country: Jamaica}
+  - {rank: 134, league_id: 387, name: League, country: Jordan}
+  - {rank: 135, league_id: 278, name: Super League, country: Malaysia}
+  - {rank: 136, league_id: 673, name: Liga MX Femenil, country: Mexico}
+  - {rank: 137, league_id: 91, name: Eredivisie Women, country: Netherlands}
+  - {rank: 138, league_id: 346, name: FNL, country: Czech-Republic}
+  - {rank: 139, league_id: 368, name: Premier League, country: Singapore}
+  - {rank: 140, league_id: 208, name: Challenge League, country: Switzerland}
+  - {rank: 141, league_id: 297, name: Thai League 2, country: Thailand}
+  - {rank: 142, league_id: 589, name: Taiwan Football Premier League, country: Chinese-Taipei}
+  - {rank: 143, league_id: 202, name: Ligue 1, country: Tunisia}
+  - {rank: 144, league_id: 340, name: V.League 1, country: Vietnam}
+  - {rank: 145, league_id: 708, name: Super Cup, country: Albania}
+  - {rank: 146, league_id: 421, name: Division di Honor, country: Aruba}
+  - {rank: 147, league_id: 1129, name: ASEAN Club Championship, country: World}
+  - {rank: 148, league_id: 420, name: Cup, country: Azerbaijan}
+  - {rank: 149, league_id: 811, name: Federation Cup, country: Bangladesh}
+  - {rank: 150, league_id: 1049, name: King's Cup, country: Bahrain}
+  - {rank: 151, league_id: 629, name: Mineiro - 1, country: Brazil}
+  - {rank: 152, league_id: 1123, name: UAE-Qatar - Super Cup, country: World}
+  - {rank: 153, league_id: 680, name: Cup, country: Slovakia}
+  - {rank: 154, league_id: 375, name: Cup, country: Slovenia}
+  - {rank: 155, league_id: 1191, name: UEFA Europa Cup - Women, country: World}
+  - {rank: 156, league_id: 199, name: Cup, country: Greece}
+  - {rank: 157, league_id: 544, name: FA Cup, country: Hong-Kong}
+  - {rank: 158, league_id: 716, name: Senior Shield, country: Hong-Kong}
+  - {rank: 159, league_id: 1039, name: Premier League International Cup, country: World}
+  - {rank: 160, league_id: 871, name: Premier League Cup, country: England}
+  - {rank: 161, league_id: 697, name: WSL Cup, country: England}
+  - {rank: 162, league_id: 703, name: Professional Development League, country: England}
+  - {rank: 163, league_id: 702, name: Premier League 2 Division One, country: England}
+  - {rank: 164, league_id: 385, name: Toto Cup Ligat Al, country: Israel}
+  - {rank: 165, league_id: 384, name: State Cup, country: Israel}
+  - {rank: 166, league_id: 659, name: Super Cup, country: Israel}
+  - {rank: 167, league_id: 891, name: Coppa Italia Serie C, country: Italy}
+  - {rank: 168, league_id: 1171, name: Coppa Italia Women, country: Italy}
+  - {rank: 169, league_id: 720, name: Emir Cup, country: Kuwait}
+  - {rank: 170, league_id: 732, name: Cup, country: Serbia}
+  - {rank: 171, league_id: 1254, name: Premier League 2, country: Singapore}
+  - {rank: 172, league_id: 298, name: FA Cup, country: Thailand}
+  - {rank: 173, league_id: 131, name: Primera B Metropolitana, country: Argentina}
+  - {rank: 174, league_id: 116, name: Premier League, country: Belarus}
+  - {rank: 175, league_id: 259, name: Canadian Championship, country: Canada}
+  - {rank: 176, league_id: 171, name: FA Cup, country: China}
+  - {rank: 177, league_id: 170, name: League One, country: China}
+  - {rank: 178, league_id: 1095, name: USL League One Cup, country: USA}
+  - {rank: 179, league_id: 866, name: MLS All-Star, country: USA}
+  - {rank: 180, league_id: 1130, name: USL Super League, country: USA}
+  - {rank: 181, league_id: 329, name: Meistriliiga, country: Estonia}
+  - {rank: 182, league_id: 246, name: Suomen Cup, country: Finland}
+  - {rank: 183, league_id: 1087, name: Ykkösliiga, country: Finland}
+  - {rank: 184, league_id: 327, name: Erovnuli Liga, country: Georgia}
+  - {rank: 185, league_id: 164, name: Úrvalsdeild, country: Iceland}
+  - {rank: 186, league_id: 491, name: Løgmanssteypid, country: Faroe-Islands}
+  - {rank: 187, league_id: 367, name: Meistaradeildin, country: Faroe-Islands}
+  - {rank: 188, league_id: 974, name: Serie C - Supercoppa Lega Finals, country: Italy}
+  - {rank: 189, league_id: 497, name: Japan Football League, country: Japan}
+  - {rank: 190, league_id: 389, name: Premier League, country: Kazakhstan}
+  - {rank: 191, league_id: 365, name: Virsliga, country: Latvia}
+  - {rank: 192, league_id: 362, name: A Lyga, country: Lithuania}
+  - {rank: 193, league_id: 885, name: Campeones Cup, country: World}
+  - {rank: 194, league_id: 501, name: Copa Paraguay, country: Paraguay}
+  - {rank: 195, league_id: 1232, name: Copa De La Liga, country: Peru}
+  - {rank: 196, league_id: 369, name: Super League, country: Uzbekistan}
+  - {rank: 197, league_id: 24, name: ASEAN Championship, country: World}
+  - {rank: 198, league_id: 28, name: SAFF Championship, country: World}
+  - {rank: 199, league_id: 1189, name: Asean Championship Women, country: World}
+  - {rank: 200, league_id: 960, name: Euro Championship - Qualification, country: World}
+  - {rank: 201, league_id: 1083, name: UEFA Championship - Women - Qualification, country: World}
+  - {rank: 202, league_id: 880, name: World Cup - Women - Qualification Europe, country: World}
+  - {rank: 203, league_id: 743, name: UEFA Championship - Women, country: World}
+  - {rank: 204, league_id: 666, name: Friendlies Women, country: World}
+  - {rank: 205, league_id: 913, name: CONMEBOL - UEFA Finalissima, country: World}
+  - {rank: 206, league_id: 8, name: World Cup - Women, country: World}
+  - {rank: 207, league_id: 920, name: World Cup - U20 - Women, country: World}
+  - {rank: 208, league_id: 1164, name: CAF Women's Champions League, country: World}
 
 # Batches, each decided on a probe (scripts.probe_leagues) and tracked with scripts.expand_leagues. Each is migrated
 # as its own tier after the selector's tiers 1-4 (fbi.migration.config merges them), so the migration planner prices
@@ -340,6 +442,73 @@ batches:
       3,500 on a Saturday; 4.7 GB a year if every price is kept). Reference depth: the level-by-level reduced depth of
       PM-04-04 (`FBI_REFERENCE_DEPTH`), which only this batch needs. No player market in any (decision no. 7). History
       priced by `scripts.migration plan --tiers 13` (0 requests).
+
+  # IA-604, batch 10 of the 112 competitions Kalshi, Polymarket or Smarkets show and PrediGol did not follow: the leagues being played now.
+  # Not tracked by this file: `python -m scripts.expand_leagues --batch 10 --apply`, after the deployment, is the step that tracks it. Told to the owner: 29 Dec 2026.
+  - batch: 10
+    tier: 14
+    decided: "2026-12-27"
+    probe: >-
+      None: the owner decided the list (as batch 2, BE-002). What the provider declares in any season since 2025 (raw.league_coverage, 27 Dec 2026) is in `notes`; what it gives
+      is graded from the matches stored (coverage-levels-v1)
+    rule: >-
+      the owner's decision of 27 Dec 2026 (IA-604): every competition of the provider's that Kalshi, Polymarket or Smarkets show is followed like the rest. As in batches
+      5 to 9 (DM-03), nothing is shown that its coverage level does not support, and its probabilities and picks wait for the same gates as everybody's
+    leagues: [310, 186, 190, 419, 418, 398, 417, 588, 146, 162, 370, 184, 373, 142, 435, 436, 110, 494, 339, 234, 380, 275, 274, 699, 408, 382, 138,
+      942, 943, 322, 387, 278, 200, 673, 91, 492, 346, 368, 208, 297, 589, 202, 340]
+    notes: >-
+      43 competitions. The provider declares line-ups in 41, the statistics of each team in 6, the statistics of each player in 1, a table in 43 and the houses' prices
+      in 37. History: `scripts.migration plan|seed|run --tiers 14 --depth 3` (the current season and the 3 before it; 0 requests to price it).
+
+  # IA-604, batch 11 of the 112 competitions Kalshi, Polymarket or Smarkets show and PrediGol did not follow: the cups under way, the youth and reserve competitions and the Mineiro, which starts on 3 Jan 2027.
+  # Not tracked by this file: `python -m scripts.expand_leagues --batch 11 --apply`, after the deployment, is the step that tracks it. Told to the owner: 31 Dec 2026.
+  - batch: 11
+    tier: 15
+    decided: "2026-12-27"
+    probe: >-
+      None: the owner decided the list (as batch 2, BE-002). What the provider declares in any season since 2025 (raw.league_coverage, 27 Dec 2026) is in `notes`; what it gives
+      is graded from the matches stored (coverage-levels-v1)
+    rule: >-
+      the owner's decision of 27 Dec 2026 (IA-604): every competition of the provider's that Kalshi, Polymarket or Smarkets show is followed like the rest. As in batches
+      5 to 9 (DM-03), nothing is shown that its coverage level does not support, and its probabilities and picks wait for the same gates as everybody's
+    leagues: [708, 421, 1129, 420, 811, 1049, 629, 1123, 680, 375, 1191, 199, 544, 716, 1039, 871, 697, 703, 702, 385, 384, 659, 891, 1171, 720, 732,
+      1254, 298]
+    notes: >-
+      28 competitions. The provider declares line-ups in 25, the statistics of each team in 3, the statistics of each player in 0, a table in 7 and the houses' prices
+      in 13. History: `scripts.migration plan|seed|run --tiers 15 --depth 2` (the current season and the 2 before it; 0 requests to price it).
+
+  # IA-604, batch 12 of the 112 competitions Kalshi, Polymarket or Smarkets show and PrediGol did not follow: the competitions that come back in 2027.
+  # Not tracked by this file: `python -m scripts.expand_leagues --batch 12 --apply`, after the deployment, is the step that tracks it. Told to the owner: 3 Jan 2027.
+  - batch: 12
+    tier: 16
+    decided: "2026-12-27"
+    probe: >-
+      None: the owner decided the list (as batch 2, BE-002). What the provider declares in any season since 2025 (raw.league_coverage, 27 Dec 2026) is in `notes`; what it gives
+      is graded from the matches stored (coverage-levels-v1)
+    rule: >-
+      the owner's decision of 27 Dec 2026 (IA-604): every competition of the provider's that Kalshi, Polymarket or Smarkets show is followed like the rest. As in batches
+      5 to 9 (DM-03), nothing is shown that its coverage level does not support, and its probabilities and picks wait for the same gates as everybody's
+    leagues: [131, 116, 75, 259, 171, 170, 1095, 866, 489, 1130, 329, 246, 1087, 327, 164, 491, 367, 974, 497, 389, 365, 362, 885, 104, 501, 1232,
+      563, 564, 369]
+    notes: >-
+      29 competitions. The provider declares line-ups in 26, the statistics of each team in 5, the statistics of each player in 1, a table in 20 and the houses' prices
+      in 1. History: `scripts.migration plan|seed|run --tiers 16 --depth 3` (the current season and the 3 before it; 0 requests to price it).
+
+  # IA-604, batch 13 of the 112 competitions Kalshi, Polymarket or Smarkets show and PrediGol did not follow: the national teams and the tournaments by editions.
+  # Not tracked by this file: `python -m scripts.expand_leagues --batch 13 --apply`, after the deployment, is the step that tracks it. Told to the owner: 6 Jan 2027.
+  - batch: 13
+    tier: 17
+    decided: "2026-12-27"
+    probe: >-
+      None: the owner decided the list (as batch 2, BE-002). What the provider declares in any season since 2025 (raw.league_coverage, 27 Dec 2026) is in `notes`; what it gives
+      is graded from the matches stored (coverage-levels-v1)
+    rule: >-
+      the owner's decision of 27 Dec 2026 (IA-604): every competition of the provider's that Kalshi, Polymarket or Smarkets show is followed like the rest. As in batches
+      5 to 9 (DM-03), nothing is shown that its coverage level does not support, and its probabilities and picks wait for the same gates as everybody's
+    leagues: [24, 28, 1189, 960, 1083, 880, 743, 666, 913, 8, 920, 1164]
+    notes: >-
+      12 competitions. The provider declares line-ups in 10, the statistics of each team in 3, the statistics of each player in 3, a table in 5 and the houses' prices
+      in 0. History: `scripts.migration plan|seed|run --tiers 17 --depth 2` (the current season and the 2 before it; 0 requests to price it).
 
 # Read-only probes of candidates that are not tracked yet, one entry per run. A probe decides nothing and tracks nothing:
 # it is what a batch is later decided on (its `probe` and `measured`). PM-03-01 (BE-066), 20 Nov 2026: the 60 candidates of

@@ -11,6 +11,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { live } from "@/lib/api/v1/queries";
 import type { TeamNeeds } from "@/lib/api/v1/types_team_needs";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { ownTeams } from "@/product/favorites/follow";
 import { Card, EmptyState, ErrorState, PageTitle, SkeletonCards } from "@/product/shared/States";
 import { marksIn, MARK_ORDER } from "@/product/shared/zoneMarkModel";
 import { MarksLegend } from "@/product/shared/zoneMarks";
@@ -96,7 +97,7 @@ export function ServesPage() {
   return (
     <div className="space-y-4">
       <PageTitle title={t("serves.title")} subtitle={t("serves.subtitle")} />
-      {query.isPending ? (
+      {query.isPending || (teams?.length === 0 && favorites.isLoading) ? (
         <SkeletonCards count={2} />
       ) : !teams ? (
         <Card>
@@ -104,7 +105,7 @@ export function ServesPage() {
         </Card>
       ) : teams.length === 0 ? (
         <Card>
-          <Nothing follows={(favorites.data?.teams.length ?? 0) > 0} />
+          <Nothing follows={ownTeams(favorites.data).length > 0} />
         </Card>
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-2">

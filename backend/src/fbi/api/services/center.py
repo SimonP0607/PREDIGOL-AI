@@ -446,7 +446,7 @@ def _zoned(rows: list[TableRow], *, league_season: tuple[int, int] | None, key: 
     conf = confederation(country)
     zones = ctx.row_zones([ctx.TableRow(r.team_id, r.rank, r.points, r.played, r.description) for r in rows],
                           league_season=league_season, group=key, pairs=pairs, uefa=conf == "UEFA", confederation=conf,
-                          reserves=frozenset(r.team_id for r in rows if ctx.reserve_team(r.team)),
+                          reserves=frozenset(r.team_id for r in rows if ctx.cannot_go_up(r.team, league_season)),
                           with_places=ctx.places_mode() == "on")
     if zones is None:
         return rows, False

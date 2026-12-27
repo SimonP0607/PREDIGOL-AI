@@ -1,5 +1,6 @@
 # Prioridad editorial de cada competición (Plan Maestro PM, anexo A aprobado por el dueño el 19-nov-2026, columna
-# «prioridad_editorial»; 226 competiciones con id de API-Football: las 11 que el proveedor no tiene no entran). La lee
+# «prioridad_editorial»; 226 competiciones con id de API-Football: las 11 que el proveedor no tiene no entran). El 27-dic-2026 el
+# dueño añadió las 112 que muestran Kalshi, Polymarket o Smarkets y no se seguían (IA-604): cuatro ya estaban aquí, 108 son nuevas. La lee
 # fbi.coverage.depth (PM-04-04, BE-063) para decidir la profundidad de la referencia de cada competición.
 # P0 Colombia · P1 internacionales · P2 países prioritarios · P3 resto actual · P4 pirámide inglesa 5-7.
 # Una competición que no está aquí no tiene prioridad y su profundidad la decide solo su nivel en la matriz.
@@ -233,3 +234,112 @@ competiciones:
   59: {prioridad: P4, seguida: false, nombre: "Non League Premier - Northern · England"}
   60: {prioridad: P4, seguida: false, nombre: "Non League Premier - Southern South · England"}
   931: {prioridad: P4, seguida: false, nombre: "Non League Premier - Southern Central · England"}
+  # Las que muestran Kalshi, Polymarket o Smarkets y no se seguían (el dueño, 27-dic-2026: «acoplarlas a todo el resto de ligas»; IA-604).
+  8: {prioridad: P3, seguida: false, nombre: "World Cup - Women · World"}
+  24: {prioridad: P3, seguida: false, nombre: "ASEAN Championship · World"}
+  28: {prioridad: P3, seguida: false, nombre: "SAFF Championship · World"}
+  75: {prioridad: P3, seguida: false, nombre: "Serie C · Brazil"}
+  91: {prioridad: P3, seguida: false, nombre: "Eredivisie Women · Netherlands"}
+  110: {prioridad: P3, seguida: false, nombre: "Premier League · Wales"}
+  116: {prioridad: P3, seguida: false, nombre: "Premier League · Belarus"}
+  131: {prioridad: P3, seguida: false, nombre: "Primera B Metropolitana · Argentina"}
+  138: {prioridad: P3, seguida: false, nombre: "Serie C - Girone A · Italy"}
+  142: {prioridad: P3, seguida: false, nombre: "Primera División Femenina · Spain"}
+  146: {prioridad: P3, seguida: false, nombre: "Super League Women · Belgium"}
+  162: {prioridad: P3, seguida: false, nombre: "Primera División · Costa-Rica"}
+  164: {prioridad: P3, seguida: false, nombre: "Úrvalsdeild · Iceland"}
+  170: {prioridad: P3, seguida: false, nombre: "League One · China"}
+  171: {prioridad: P3, seguida: false, nombre: "FA Cup · China"}
+  184: {prioridad: P3, seguida: false, nombre: "League Two · Scotland"}
+  186: {prioridad: P3, seguida: false, nombre: "Ligue 1 · Algeria"}
+  190: {prioridad: P3, seguida: false, nombre: "A-League Women · Australia"}
+  199: {prioridad: P3, seguida: false, nombre: "Cup · Greece"}
+  200: {prioridad: P3, seguida: false, nombre: "Botola Pro · Morocco"}
+  202: {prioridad: P3, seguida: false, nombre: "Ligue 1 · Tunisia"}
+  208: {prioridad: P3, seguida: false, nombre: "Challenge League · Switzerland"}
+  234: {prioridad: P3, seguida: false, nombre: "Liga Nacional · Honduras"}
+  246: {prioridad: P3, seguida: false, nombre: "Suomen Cup · Finland"}
+  259: {prioridad: P3, seguida: false, nombre: "Canadian Championship · Canada"}
+  274: {prioridad: P3, seguida: false, nombre: "Liga 1 · Indonesia"}
+  275: {prioridad: P3, seguida: false, nombre: "Liga 2 · Indonesia"}
+  278: {prioridad: P3, seguida: false, nombre: "Super League · Malaysia"}
+  310: {prioridad: P3, seguida: false, nombre: "Superliga · Albania"}
+  322: {prioridad: P3, seguida: false, nombre: "Premier League · Jamaica"}
+  327: {prioridad: P3, seguida: false, nombre: "Erovnuli Liga · Georgia"}
+  329: {prioridad: P3, seguida: false, nombre: "Meistriliiga · Estonia"}
+  339: {prioridad: P3, seguida: false, nombre: "Liga Nacional · Guatemala"}
+  340: {prioridad: P3, seguida: false, nombre: "V.League 1 · Vietnam"}
+  346: {prioridad: P3, seguida: false, nombre: "FNL · Czech-Republic"}
+  362: {prioridad: P3, seguida: false, nombre: "A Lyga · Lithuania"}
+  365: {prioridad: P3, seguida: false, nombre: "Virsliga · Latvia"}
+  367: {prioridad: P3, seguida: false, nombre: "Meistaradeildin · Faroe-Islands"}
+  368: {prioridad: P3, seguida: false, nombre: "Premier League · Singapore"}
+  369: {prioridad: P3, seguida: false, nombre: "Super League · Uzbekistan"}
+  370: {prioridad: P3, seguida: false, nombre: "Primera Division · El-Salvador"}
+  373: {prioridad: P3, seguida: false, nombre: "1. SNL · Slovenia"}
+  375: {prioridad: P3, seguida: false, nombre: "Cup · Slovenia"}
+  380: {prioridad: P3, seguida: false, nombre: "Premier League · Hong-Kong"}
+  382: {prioridad: P3, seguida: false, nombre: "Liga Leumit · Israel"}
+  384: {prioridad: P3, seguida: false, nombre: "State Cup · Israel"}
+  385: {prioridad: P3, seguida: false, nombre: "Toto Cup Ligat Al · Israel"}
+  387: {prioridad: P3, seguida: false, nombre: "League · Jordan"}
+  389: {prioridad: P3, seguida: false, nombre: "Premier League · Kazakhstan"}
+  398: {prioridad: P3, seguida: false, nombre: "Premier League · Bangladesh"}
+  408: {prioridad: P3, seguida: false, nombre: "Premiership · Northern-Ireland"}
+  417: {prioridad: P3, seguida: false, nombre: "Premier League · Bahrain"}
+  418: {prioridad: P3, seguida: false, nombre: "Birinci Dasta · Azerbaijan"}
+  419: {prioridad: P3, seguida: false, nombre: "Premyer Liqa · Azerbaijan"}
+  420: {prioridad: P3, seguida: false, nombre: "Cup · Azerbaijan"}
+  421: {prioridad: P3, seguida: false, nombre: "Division di Honor · Aruba"}
+  435: {prioridad: P3, seguida: false, nombre: "Primera División RFEF - Group 1 · Spain"}
+  436: {prioridad: P3, seguida: false, nombre: "Primera División RFEF - Group 2 · Spain"}
+  489: {prioridad: P3, seguida: false, nombre: "USL League One · USA"}
+  491: {prioridad: P3, seguida: false, nombre: "Løgmanssteypid · Faroe-Islands"}
+  492: {prioridad: P3, seguida: false, nombre: "Tweede Divisie · Netherlands"}
+  494: {prioridad: P3, seguida: false, nombre: "Super League 2 · Greece"}
+  497: {prioridad: P3, seguida: false, nombre: "Japan Football League · Japan"}
+  501: {prioridad: P3, seguida: false, nombre: "Copa Paraguay · Paraguay"}
+  544: {prioridad: P3, seguida: false, nombre: "FA Cup · Hong-Kong"}
+  563: {prioridad: P3, seguida: false, nombre: "Ettan - Norra · Sweden"}
+  564: {prioridad: P3, seguida: false, nombre: "Ettan - Södra · Sweden"}
+  588: {prioridad: P3, seguida: false, nombre: "National League · Myanmar"}
+  589: {prioridad: P3, seguida: false, nombre: "Taiwan Football Premier League · Chinese-Taipei"}
+  629: {prioridad: P3, seguida: false, nombre: "Mineiro - 1 · Brazil"}
+  659: {prioridad: P3, seguida: false, nombre: "Super Cup · Israel"}
+  666: {prioridad: P3, seguida: false, nombre: "Friendlies Women · World"}
+  673: {prioridad: P3, seguida: false, nombre: "Liga MX Femenil · Mexico"}
+  680: {prioridad: P3, seguida: false, nombre: "Cup · Slovakia"}
+  697: {prioridad: P3, seguida: false, nombre: "WSL Cup · England"}
+  699: {prioridad: P3, seguida: false, nombre: "Women's Championship · England"}
+  702: {prioridad: P3, seguida: false, nombre: "Premier League 2 Division One · England"}
+  703: {prioridad: P3, seguida: false, nombre: "Professional Development League · England"}
+  708: {prioridad: P3, seguida: false, nombre: "Super Cup · Albania"}
+  716: {prioridad: P3, seguida: false, nombre: "Senior Shield · Hong-Kong"}
+  720: {prioridad: P3, seguida: false, nombre: "Emir Cup · Kuwait"}
+  732: {prioridad: P3, seguida: false, nombre: "Cup · Serbia"}
+  743: {prioridad: P3, seguida: false, nombre: "UEFA Championship - Women · World"}
+  811: {prioridad: P3, seguida: false, nombre: "Federation Cup · Bangladesh"}
+  866: {prioridad: P3, seguida: false, nombre: "MLS All-Star · USA"}
+  871: {prioridad: P3, seguida: false, nombre: "Premier League Cup · England"}
+  880: {prioridad: P3, seguida: false, nombre: "World Cup - Women - Qualification Europe · World"}
+  885: {prioridad: P3, seguida: false, nombre: "Campeones Cup · World"}
+  891: {prioridad: P3, seguida: false, nombre: "Coppa Italia Serie C · Italy"}
+  913: {prioridad: P3, seguida: false, nombre: "CONMEBOL - UEFA Finalissima · World"}
+  920: {prioridad: P3, seguida: false, nombre: "World Cup - U20 - Women · World"}
+  942: {prioridad: P3, seguida: false, nombre: "Serie C - Girone B · Italy"}
+  943: {prioridad: P3, seguida: false, nombre: "Serie C - Girone C · Italy"}
+  974: {prioridad: P3, seguida: false, nombre: "Serie C - Supercoppa Lega Finals · Italy"}
+  1039: {prioridad: P3, seguida: false, nombre: "Premier League International Cup · World"}
+  1049: {prioridad: P3, seguida: false, nombre: "King's Cup · Bahrain"}
+  1083: {prioridad: P3, seguida: false, nombre: "UEFA Championship - Women - Qualification · World"}
+  1087: {prioridad: P3, seguida: false, nombre: "Ykkösliiga · Finland"}
+  1095: {prioridad: P3, seguida: false, nombre: "USL League One Cup · USA"}
+  1123: {prioridad: P3, seguida: false, nombre: "UAE-Qatar - Super Cup · World"}
+  1129: {prioridad: P3, seguida: false, nombre: "ASEAN Club Championship · World"}
+  1130: {prioridad: P3, seguida: false, nombre: "USL Super League · USA"}
+  1164: {prioridad: P3, seguida: false, nombre: "CAF Women's Champions League · World"}
+  1171: {prioridad: P3, seguida: false, nombre: "Coppa Italia Women · Italy"}
+  1189: {prioridad: P3, seguida: false, nombre: "Asean Championship Women · World"}
+  1191: {prioridad: P3, seguida: false, nombre: "UEFA Europa Cup - Women · World"}
+  1232: {prioridad: P3, seguida: false, nombre: "Copa De La Liga · Peru"}
+  1254: {prioridad: P3, seguida: false, nombre: "Premier League 2 · Singapore"}

@@ -29,13 +29,17 @@ _MEMBERS: Final[dict[Confederation, frozenset[str]]] = {
         "Switzerland", "Turkey", "Ukraine", "Wales"}),
     "CONMEBOL": frozenset({"Argentina", "Bolivia", "Brazil", "Chile", "Colombia", "Ecuador", "Paraguay", "Peru", "Uruguay",
                            "Venezuela"}),
-    "CONCACAF": frozenset({"Canada", "Costa-Rica", "El-Salvador", "Guatemala", "Haiti", "Honduras", "Jamaica", "Mexico", "Nicaragua",
-                           "Panama", "Trinidad-And-Tobago", "USA"}),
-    "AFC": frozenset({"Australia", "Bahrain", "Bangladesh", "China", "Hong-Kong", "India", "Indonesia", "Iran", "Iraq", "Japan",
-                      "Jordan", "Kuwait", "Lebanon", "Malaysia", "Oman", "Qatar", "Saudi-Arabia", "Singapore", "South-Korea", "Syria",
-                      "Thailand", "UAE", "United-Arab-Emirates", "Uzbekistan", "Vietnam"}),
-    "CAF": frozenset({"Algeria", "Angola", "Cameroon", "Egypt", "Ghana", "Ivory-Coast", "Kenya", "Mali", "Morocco", "Nigeria",
-                      "Senegal", "South-Africa", "Tanzania", "Tunisia", "Uganda", "Zambia"}),
+    "CONCACAF": frozenset({"Antigua-And-Barbuda", "Aruba", "Barbados", "Belize", "Bermuda", "Canada", "Costa-Rica", "Cuba", "Curacao",
+                           "Dominican-Republic", "El-Salvador", "Grenada", "Guadeloupe", "Guatemala", "Haiti", "Honduras", "Jamaica", "Mexico",
+                           "Nicaragua", "Panama", "Suriname", "Trinidad-And-Tobago", "USA"}),
+    "AFC": frozenset({"Australia", "Bahrain", "Bangladesh", "Bhutan", "Cambodia", "China", "Chinese-Taipei", "Hong-Kong", "India", "Indonesia",
+                      "Iran", "Iraq", "Japan", "Jordan", "Kuwait", "Kyrgyzstan", "Laos", "Lebanon", "Macau", "Malaysia", "Maldives", "Mongolia",
+                      "Myanmar", "Nepal", "Oman", "Pakistan", "Palestine", "Philippines", "Qatar", "Saudi-Arabia", "Singapore", "South-Korea",
+                      "Syria", "Tajikistan", "Thailand", "Turkmenistan", "UAE", "United-Arab-Emirates", "Uzbekistan", "Vietnam", "Yemen"}),
+    "CAF": frozenset({"Algeria", "Angola", "Benin", "Botswana", "Burkina-Faso", "Burundi", "Cameroon", "Congo", "Congo-DR", "Egypt", "Eswatini",
+                      "Ethiopia", "Gabon", "Gambia", "Ghana", "Guinea", "Ivory-Coast", "Kenya", "Lesotho", "Liberia", "Libya", "Malawi", "Mali",
+                      "Mauritania", "Mauritius", "Morocco", "Namibia", "Nigeria", "Rwanda", "Senegal", "Somalia", "South-Africa", "Sudan",
+                      "Tanzania", "Togo", "Tunisia", "Uganda", "Zambia", "Zimbabwe"}),
     "OFC": frozenset({"Fiji", "New-Zealand", "Papua-New-Guinea", "Tahiti"}),
 }
 
@@ -57,7 +61,8 @@ _CONTINENT_OF: Final[dict[str, Continent]] = {
 _ELSEWHERE: Final[dict[str, Continent]] = {
     # countries whose confederation is not their continent's, or that are in another part of the Americas than most of its members
     "Australia": "Oceanía", "Israel": "Asia", "Kazakhstan": "Asia", "Armenia": "Asia", "Azerbaijan": "Asia", "Georgia": "Asia",
-    "Canada": "América del Norte", "Mexico": "América del Norte", "USA": "América del Norte"}
+    "Bermuda": "América del Norte", "Canada": "América del Norte", "Mexico": "América del Norte", "USA": "América del Norte",
+    "Suriname": "América del Sur"}
 
 
 def continent(country: str | None, conf: str | None = None) -> Continent | None:
