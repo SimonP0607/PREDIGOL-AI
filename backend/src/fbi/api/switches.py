@@ -447,6 +447,15 @@ def starters_on() -> bool:
     return user_switch(STARTERS_READERS, default=False)
 
 
+EXCHANGES: Final = "FBI_EXCHANGES"
+
+
+def exchanges_on() -> bool:
+    """Whether readers get the prices of a match at Kalshi, Polymarket and Smarkets (IA-603) (``FBI_EXCHANGES``: ``off``, the default, ``shadow`` - the worker reads
+    and keeps them - or ``on``): ``GET /matches/{id}/exchanges`` answers 404 unless it is ``on``."""
+    return (environment().get(EXCHANGES) or "").strip().lower() == "on"
+
+
 def markets_v3_on() -> bool:
     """Whether a match's markets as a bookmaker lays them out (plan de correcciones UX, AP-P08, decision D6) is on (``FBI_MARKETS_V3``, off by default)."""
     return user_switch(MARKETS_V3, default=False)

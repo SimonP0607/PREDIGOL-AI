@@ -69,15 +69,21 @@ EXCLUSION_V2: Final = Pinned("exclusion", "exclusion_dominios_2026-12-16.csv",
 (``apuestas_o_pronosticos``, blocked), measured in the store of evidence over 60 days - the owner's decision of 16-dec-2026: «SI EXCLUYELOS».
 Their previews are written to sell bets. A domain blocks its subdomains (``source_policy``: the most specific registered domain decides),
 so ``bet365.com`` takes ``news.bet365.com`` and ``1xbet.kz`` takes ``tribuna.1xbet.kz``. 616 rows, 605 domains. Kept as it was, like the first."""
-EXCLUSION: Final = Pinned("exclusion", "exclusion_dominios_2026-12-16_v3.csv",
-                          "8afce897e7e3deb1f2984058d1444a2e88cd9ea858b402af9539e033bdc199f6", "excl-v3-2026-12-16-8afce897e7e3")
-"""The exclusion list in force (IA-411): 50 more domains blocked as betting sites and tipsters, found in the store of evidence over 60
+EXCLUSION_V3: Final = Pinned("exclusion", "exclusion_dominios_2026-12-16_v3.csv",
+                             "8afce897e7e3deb1f2984058d1444a2e88cd9ea858b402af9539e033bdc199f6", "excl-v3-2026-12-16-8afce897e7e3")
+"""The third exclusion list (IA-411): 50 more domains blocked as betting sites and tipsters, found in the store of evidence over 60
 days by the address of the page as well as by the name of the site (``/predictions/``, «pronostico», «palpite», «soi kèo»...). Seven of
 them were already listed as doubtful (``dudoso``, queued for review): reviewed, their row changes class and reason and nothing else;
 the other 43 are appended, and every other row of the second list is kept byte for byte. Among the 50: the news sites of three
 bookmakers (``snai.it``, ``betcity.nl``, ``mozzartsport.co.ke``) and the betting sections of two newspapers, blocked as subdomains only
 (``sportwetten.bild.de``, ``paris-sportifs.lefigaro.fr``: ``bild.de`` and ``lefigaro.fr`` stay as they are). Loaded only with the owner's
-word on this list. 659 rows, 648 domains."""
+word on this list. 659 rows, 648 domains. Kept as it was, like the first two."""
+EXCLUSION: Final = Pinned("exclusion", "exclusion_dominios_2026-12-27_v4.csv",
+                          "eac5ebe7058343c6564a121c239408f39c04c3bf024870f124ec853768cbb5e6", "excl-v4-2026-12-27-eac5ebe70583")
+"""The exclusion list in force (IA-602; the owner's yes of 27 Dec 2026 to these 29): the 28 tipsters found when every site was read one by one (IA-595)
+and one site whose texts are all written by an AI, as it says itself (``isportant.com``, class ``contenido_generado_o_baja_calidad``). Two were doubtful
+before (``btfnews.com``, ``bottadiculo.it``): their row changes class and reason and nothing else; the other 27 are appended, and every other row of the
+third list is kept byte for byte. 686 rows, 675 domains."""
 
 CLUB_SITES: Final = (
     Pinned("club_sites", "clubes_oficiales_2026-12-26.json",

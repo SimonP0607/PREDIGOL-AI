@@ -20,7 +20,7 @@ WHAT IT HOLDS
   of its rules, whether the zones of its season were reviewed, the level its division gives, and ``gaps`` - what is NOT known, said as such.
 * ``level_for`` - the research level a league's division gives (``fbi.ai.research_order``, behind its own switch): a men's national first division
   is A, and so is a second division with heavy press; every other men's national league is B. A women's league, a regional championship, a cup and
-  a competition without a sheet answer None: their level is the one they had.
+  a competition without a sheet answer None: their level is the one they had. So does a league whose entry says ``research: C`` (IA-605).
 
 IA-488 (the owner's first axis, 21-dic-2026: «Cada competición debe tener una ficha estructurada»): the base covers every tracked
 competition, not only the leagues - 200 on 21-dic-2026, leagues, cups, super cups, continental, intercontinental and national-team
@@ -154,6 +154,10 @@ class CompetitionEntry(_Model):
     (``config/competitions/review_calendar.yaml``, IA-494)."""
     unconfirmed: tuple[Field_, ...] = ()
     note: str | None = Field(default=None, max_length=500)
+    research: Literal["B", "C"] | None = None
+    """IA-605: the highest research level its division gives it, when it is not the one of the rule (``level_for``). ``C``: none yet. The 43
+    leagues of the first batch of the prediction markets (27-dic-2026) wait there: followed as the rest, they are researched with what the
+    leagues followed before leave of the month's envelope, until the owner orders the leagues (his eleventh axis)."""
     changes: tuple[Change, ...] = ()
     """What each season changed, the newest first or in the order they were read."""
 
@@ -247,9 +251,9 @@ def division_of(league_id: int | None, *, base: Loaded | None = None) -> int | N
 def level_for(league_id: int | None, *, base: Loaded | None = None) -> Level | None:
     """The research level a league's division gives, or None when the division says nothing of it (module docstring)."""
     e = entry_of(league_id, base=base)
-    if e is None or e.kind != "league" or e.pyramid != "men" or e.scope != "national":
+    if e is None or e.kind != "league" or e.pyramid != "men" or e.scope != "national" or e.research == "C":
         return None
-    if e.division == 1 or (e.division == 2 and e.press == "high"):
+    if e.research is None and (e.division == 1 or (e.division == 2 and e.press == "high")):
         return "A"
     return "B"
 
