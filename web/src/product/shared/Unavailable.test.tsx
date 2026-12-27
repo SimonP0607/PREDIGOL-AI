@@ -52,7 +52,7 @@ describe("the five states", () => {
     expect(html).toContain("Avisarme cuando salgan");
     const price = text(renderToStaticMarkup(<PendingData subject="Córners" step="cuota" />));
     // a price shows and goes to Mi parlay from the first house (the owner's rule of 21-dic; BE-134, BE-135)
-    expect(price).toContain("Todavía no hay precio de ninguna casa.");
+    expect(price).toContain("Todavía no hay cuota de ninguna casa.");
     expect(price).not.toContain("3 casas");
   });
 
@@ -121,7 +121,7 @@ describe("the five states", () => {
         state={{ kind: "no_existe", step: "liquidable", reason: "sin_regla" }}
       />,
     );
-    expect(text(settle)).toContain("no se puede añadir a Mi parlay");
+    expect(text(settle)).toContain("no va en Mi parlay");
   });
 
   test("English has its own words", () => {

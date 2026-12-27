@@ -114,7 +114,7 @@
     "down": "Down from {odds} ({change})",
     "flat": "Unchanged since {odds}",
     "none": "We do not keep how this market has moved.",
-    "empty": "There are not enough readings yet to see whether it went up or down.",
+    "empty": "It is not known yet whether it went up or down.",
     "time": "Time",
     "help": "If a price drops, bookmakers see that result as more likely. It is information, not a reason to bet more.",
     "single": "We have read it only once."
@@ -484,7 +484,8 @@
     },
     "shots": {
       "on_target": "sot",
-      "total": "attempts"
+      "total": "attempts",
+      "on_target_1x2": "sot"
     },
     "offsides": {
       "total": "offside"
@@ -498,6 +499,10 @@
       "last_scorer": "goalscorer",
       "shots_on_target": "sot",
       "shots": "attempts"
+    },
+    "special": {
+      "own_goal": "own goal",
+      "decided_in_extra_time": "extra time"
     }
   }
 }

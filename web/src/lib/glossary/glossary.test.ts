@@ -142,6 +142,8 @@ describe("«cuota justa» means the market's fair price on every reader's screen
         "clv-v1: 1 / p_close, the market's fair odds at its last reading before kick-off",
       ]),
     ),
+    // the best prices of a match are those above the market's fair one (UX-507)
+    "markets.reason.no_best_prices": "above 1 / p_fair (the market's, margin removed)",
     "match.knowledge.market.pushed": "«la línea quedó justa»: exact, a push - not a price",
     "match.analysis.brief.quality.fair": "«Data quality: fair» (English: middling) - not a price",
   };

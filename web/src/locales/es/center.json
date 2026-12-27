@@ -51,10 +51,10 @@
     "goals": "G",
     "assists": "A",
     "shots": "Tiros",
-    "onTarget": "A puerta",
+    "onTarget": "Al arco",
     "keyPasses": "Pases clave",
     "tackles": "Entradas",
-    "saves": "Paradas",
+    "saves": "Atajadas",
     "cards": "Tarjetas",
     "team": "Equipo",
     "played": "PJ",
@@ -84,8 +84,8 @@
       "halfTime": "Descanso",
       "noHalfTime": "No se proporcionó el marcador del descanso.",
       "outcome": "Resultado (90 min)",
-      "extraTime": "Prórroga",
-      "noExtraTime": "No se jugó prórroga.",
+      "extraTime": "Tiempo extra",
+      "noExtraTime": "No hubo tiempo extra.",
       "penalties": "Penaltis",
       "noShootout": "No hubo tanda de penaltis.",
       "totalGoals": "Goles totales",
@@ -224,7 +224,7 @@
       "possession": "Posesión",
       "xg": "Goles esperados (xG)",
       "shots": "Tiros",
-      "shotsOnTarget": "Tiros a puerta",
+      "shotsOnTarget": "Tiros al arco",
       "shotsOffTarget": "Tiros desviados",
       "shotsBlocked": "Tiros bloqueados",
       "shotsInsideBox": "Tiros dentro del área",
@@ -234,7 +234,7 @@
       "offsides": "Fueras de lugar",
       "yellowCards": "Tarjetas amarillas",
       "redCards": "Tarjetas rojas",
-      "saves": "Paradas del portero",
+      "saves": "Atajadas del arquero",
       "passes": "Pases",
       "passesAccurate": "Pases acertados"
     }
@@ -253,7 +253,7 @@
     "assist": "asistencia de {name}"
   },
   "lineups": {
-    "subtitle": "{formation} · DT {coach}",
+    "subtitle": "{formation} · Técnico: {coach}",
     "noFormation": "formación no reportada",
     "noCoach": "no reportado",
     "starting": "Titulares ({n})",
@@ -284,7 +284,7 @@
     },
     "h2h": {
       "title": "Enfrentamientos directos",
-      "subtitle": "Enfrentamientos anteriores con resultado guardado. El peso de cada cruce es una descripción (reciente, misma competición, mismo campo, mismos entrenadores), no una señal probada.",
+      "subtitle": "Enfrentamientos anteriores con resultado guardado. El peso de cada cruce es una descripción (reciente, misma competición, mismo campo, mismos técnicos), no una señal probada.",
       "weight": "peso {weight} · {scope} · {ground}",
       "scope": {
         "same_competition": "misma competición",

@@ -407,9 +407,9 @@ describe("the round, as the header names it (plan Partidos y Match Center, C2)",
 
   test("in Spanish, never the provider's English", () => {
     expect(rounds.map(matchTitle)).toEqual([
-      "La Liga · Jornada 11",
+      "La Liga · Fecha 11",
       "Copa del Rey · 1/64 de final",
-      "UEFA Champions League · Fase liga · Jornada 4",
+      "UEFA Champions League · Fase liga · Fecha 4",
     ]);
     for (const title of rounds.map(matchTitle)) {
       expect(title).not.toMatch(/Regular Season|Round of|League Stage/);
@@ -436,7 +436,7 @@ describe("the round, as the header names it (plan Partidos y Match Center, C2)",
       recent: [entry({ competition: "La Liga", round: "Regular Season - 11", opponent: null })],
     });
     const out = render({ status: "success", envelope: envelope(calendar(played, side())) }, false);
-    expect(out).toContain("La Liga · Jornada 11");
+    expect(out).toContain("La Liga · Fecha 11");
     expect(out).not.toContain("Regular Season");
   });
 });

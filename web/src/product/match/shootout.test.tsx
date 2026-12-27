@@ -322,7 +322,7 @@ describe("«Cómo fue el partido», as the reader sees it", () => {
     const hidden = FINAL.filter((e) => e.type === "subst" || e.detail === "Yellow Card").length;
     expect(hidden).toBeGreaterThan(3);
     expect(html.replace(/<[^>]+>/g, " ")).toContain(`Ver también tarjetas y cambios (${hidden})`);
-    expect(html).not.toMatch(/Gol de penalti|Penalti fallado|Prórroga|120\+/);
+    expect(html).not.toMatch(/Gol de penalti|Penalti fallado|Tiempo extra|120\+/);
   });
 
   test("while it is played, the newest first: the last six, and what came before one tap away (UX-505)", () => {
@@ -380,6 +380,6 @@ describe("«Cómo fue el partido», as the reader sees it", () => {
     } as unknown as MatchCtx;
     const out = lines(renderToStaticMarkup(<EventsBlock ctx={after} />));
     expect(out.at(-1)).toBe("120' Final · 1–0");
-    expect(out).toContain("90' Prórroga");
+    expect(out).toContain("90' Tiempo extra");
   });
 });

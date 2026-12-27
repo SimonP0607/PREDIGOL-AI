@@ -181,7 +181,7 @@ describe("the row", () => {
     );
     expect(out).toContain('data-preliminary="true"');
     expect(chances(out)).toEqual(["≈ 56 % *", "≈ 20 %"]);
-    expect(out).toContain("Estimación preliminar");
+    expect(out).toContain("Pronóstico preliminar");
   });
 
   test("without forecast and without pick: the teams and the hour, nothing else", async () => {

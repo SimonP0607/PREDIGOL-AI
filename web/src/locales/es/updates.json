@@ -58,7 +58,7 @@
     },
     "keepOne": {
       "title": "Guarda una selección tuya",
-      "body": "Toca una cuota y, con una sola selección en «Mi parlay», pulsa «Guardar en Mis picks». Allí la sigues hasta que termine el partido."
+      "body": "Toca una cuota y, con una sola selección en «Mi parlay», toca «Guardar en Mis picks». Allí la sigues hasta que termine el partido."
     },
     "legMatch": {
       "title": "De tu parlay al partido",
@@ -82,7 +82,7 @@
     },
     "players": {
       "title": "Jugadores, junto a Equipos",
-      "body": "Los líderes en total y por 90 minutos, los mejor valorados de la última jornada y un buscador con filtros. En la ficha de cada jugador, su foto y, si es baja, por qué."
+      "body": "Los líderes en total y por 90 minutos, los mejor valorados de la última fecha y un buscador con filtros. En la ficha de cada jugador, su foto y, si es baja, por qué."
     },
     "marketsToWatch": {
       "title": "Mercados a mirar",
@@ -102,7 +102,7 @@
     },
     "myBooks": {
       "title": "Mis casas",
-      "body": "Marca en tu perfil las casas donde juegas: en Mercados verás su mejor precio cuando no sea el mejor de todas. Nunca ocultamos un precio."
+      "body": "Marca en tu perfil las casas donde juegas: en Mercados verás su mejor cuota cuando no sea la mejor de todas. Nunca ocultamos una cuota."
     },
     "expectedTable": {
       "title": "La tabla que darían las ocasiones",
@@ -122,7 +122,7 @@
     },
     "matchStats": {
       "title": "Estadísticas que cuentan el partido",
-      "body": "Cuántos tiros fueron a puerta y cuántos acabaron en gol, el partido por tiempos y quién iba por delante durante los 90 minutos."
+      "body": "Cuántos tiros fueron al arco y cuántos acabaron en gol, el partido por tiempos y quién iba por delante durante los 90 minutos."
     },
     "competitionPages": {
       "title": "Una página para cada competición",
@@ -130,7 +130,7 @@
     },
     "teamsSearch": {
       "title": "Equipos, selecciones y un buscador",
-      "body": "Cada club y cada selección tiene su página: partidos, plantilla y estadísticas. Con la lupa los encuentras desde cualquier pantalla."
+      "body": "Cada club y cada selección tiene su página: partidos, nómina y estadísticas. Con la lupa los encuentras desde cualquier pantalla."
     },
     "newsNotices": {
       "title": "Noticias y Avisos",
@@ -146,7 +146,7 @@
     },
     "summary": {
       "title": "El Resumen del partido, primero para entender",
-      "body": "Antes del saque, el Resumen de un partido abre con la lectura y el pronóstico, después los picks publicados y los mejores precios. La forma, la tabla, el cara a cara, el calendario, las bajas y las alineaciones siguen ahí, un toque más abajo, en «Profundizar»."
+      "body": "Antes del inicio, el Resumen de un partido abre con la crónica y el pronóstico, después los picks publicados y las mejores cuotas. La forma, la tabla, el cara a cara, el calendario, las bajas y las alineaciones siguen ahí, un toque más abajo, en «Profundizar»."
     },
     "compactWhy": {
       "title": "El porqué de cada pick, en una línea",

@@ -165,23 +165,23 @@
     "evaluable": "PrediGol's probability, with its seal",
     "en_calibracion": "The model exists but has not passed its calibration yet: meanwhile, odds and history",
     "necesita_datos": "No model of our own: odds and history",
-    "no_ofrecer": "No settlement rule of our own: only the price is shown"
+    "no_ofrecer": "There is nothing to check it with: only the price is shown"
   },
   "methodTitle": "Where everything comes from",
   "methodBody": "PrediGol: on checked markets only, with its seal and time. Bookmakers: what the current prices of the bookmakers say, without their margin (mean over bookmakers). History: the selection settled with its rule over the home side's last 10 at home and the away side's last 10 away, with its Wilson interval. No arbitrary gauges. On refundable lines (a whole or a quarter line, draw no bet, a whole handicap) the model's figure is the chance of winning what is not refunded, like the implied one and the history.",
   "lineLabel": "Line",
   "parlay": {
     "interruptor_apagado": "Mi parlay does not take this market yet",
-    "sin_regla": "No settlement rule: not for Mi parlay",
+    "sin_regla": "There is nothing to check it with: not for My parlay",
     "no_ofrecer": "Out of the catalogue: not for Mi parlay",
     "linea_de_cuarto": "Quarter line: not for Mi parlay",
     "empezado": "The match has started",
-    "sin_cobertura": "This league does not record what settles this market: not for Mi parlay"
+    "sin_cobertura": "This league does not record what decides this market: not for My parlay"
   },
   "settlesWith": {
-    "score": "settles on the score",
-    "stats": "settles on the match statistics",
-    "player": "settles on the match data · void if he does not play"
+    "score": "decided by the score",
+    "stats": "decided by the match statistics",
+    "player": "decided by the match data · void if he does not play"
   },
   "figureHelp": "{name}: {value} {unit}, {place}; the league average is {league}. In {n} matches.",
   "xgMatch": "Match",

@@ -339,14 +339,14 @@ const highlight = (over: Partial<PlayerHighlight> = {}): PlayerHighlight => ({
 
 describe("the highlights: the provider's rating and what he did", () => {
   test("goals and assists together, then his shots; a goalkeeper, his saves and his clean sheet", () => {
-    expect(didText(highlight())).toBe("1 gol y 1 asistencia · 3 tiros, 2 a puerta");
-    expect(didText(highlight({ assists: null, goals: 2 }))).toBe("2 goles · 3 tiros, 2 a puerta");
+    expect(didText(highlight())).toBe("1 gol y 1 asistencia · 3 tiros, 2 al arco");
+    expect(didText(highlight({ assists: null, goals: 2 }))).toBe("2 goles · 3 tiros, 2 al arco");
     expect(didText(highlight({ goals: null, assists: 0, shots_on_target: 0 }))).toBe(
       "3 tiros · 4 pases clave",
     );
     expect(
       didText(highlight({ position: "Goalkeeper", saves: 5, clean_sheet: true, goals: null })),
-    ).toBe("5 paradas · portería a cero");
+    ).toBe("5 atajadas · arco en cero");
     expect(
       didText(highlight({ goals: null, assists: null, shots_total: null, passes_key: null })),
     ).toBe("");
@@ -364,7 +364,7 @@ describe("the highlights: the provider's rating and what he did", () => {
       source: "x",
     };
     const markup = await html(<Highlights data={data} />);
-    expect(markup).toMatch(/Destacados · (Fecha|Jornada) 5/);
+    expect(markup).toMatch(/Destacados · (Fecha|Fecha) 5/);
     expect(markup).toContain("Sp. Sabana 0 – 2 Cordillera");
     expect(markup).toContain('href="/matches/70"');
     expect(markup).toContain('href="/players/7"');
@@ -420,7 +420,7 @@ describe("«Explorar»: every player of the season", () => {
     expect(markup).toContain('aria-sort="descending"');
     expect(markup).toContain('href="/players/2"');
     expect(markup).toContain("160 jugadores");
-    expect(markup).toContain("ordenado por tiros a puerta");
+    expect(markup).toContain("ordenado por tiros al arco");
     expect(markup).toContain(
       "En gris, con menos de 450 minutos: un solo partido mueve mucho la media.",
     );
@@ -485,7 +485,7 @@ describe("the search and its filters", () => {
   test("a player found: his team, his position and his country, and the way to his page", async () => {
     const markup = await html(<PlayerRows players={all} />);
     expect(markup).toContain('href="/players/1"');
-    expect(markup).toContain("Unión Caribe · Portero · Argentina");
+    expect(markup).toContain("Unión Caribe · Arquero · Argentina");
   });
 });
 

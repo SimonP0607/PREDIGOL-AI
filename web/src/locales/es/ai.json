@@ -397,7 +397,7 @@
       "suspension": "Sanción",
       "doubtful": "Duda",
       "lineup": "Alineación",
-      "coach": "Entrenador",
+      "coach": "Técnico",
       "news": "Noticia",
       "transfer": "Fichaje",
       "motivation": "Motivación",
@@ -1094,7 +1094,7 @@
     "filters": {
       "team": "Equipo",
       "competition": "Liga",
-      "coach": "Entrenador",
+      "coach": "Técnico",
       "player": "Jugador",
       "market": "Mercado",
       "odds_band": "Rango de cuota",
@@ -1103,7 +1103,7 @@
     "any": "Cualquiera",
     "search": "Buscar",
     "empty": "Ningún partido de la memoria cumple esos filtros.",
-    "coaches": "Entrenadores: {home} · {away}",
+    "coaches": "Técnicos: {home} · {away}",
     "before": "Antes",
     "after": "Después",
     "noBrief": "Sin resumen de la IA antes del saque.",
@@ -1555,7 +1555,7 @@
         "coverage": "Cobertura de v1",
         "coverageHint": "{found} de {facts} hechos de v1 los encontró también v2",
         "players": "Cobertura de quién puede jugar",
-        "playersHint": "Solo los hechos sobre jugadores y entrenadores",
+        "playersHint": "Solo los hechos sobre jugadores y técnicos",
         "perMatch": "Hechos por partido (v1 · v2)",
         "perMatchHint": "Sobre {n} partidos con hechos de v1",
         "exaV1": "Gasto en búsquedas de v1",
@@ -1598,7 +1598,7 @@
     "entity": {
       "TEAM": "Equipo",
       "PLAYER": "Jugador",
-      "COACH": "Entrenador",
+      "COACH": "Técnico",
       "REFEREE": "Árbitro",
       "MATCH": "Partido",
       "COMPETITION": "Competición"
@@ -1680,7 +1680,7 @@
         "AVAILABLE": "Disponible",
         "STARTER": "Titular",
         "SUSPENSION": "Sanción",
-        "COACH": "Entrenador",
+        "COACH": "Técnico",
         "SCHEDULE": "Horario",
         "VENUE": "Sede",
         "OTHER": "Otra"
@@ -1990,7 +1990,7 @@
     "intro": "Ocho códigos, C01 a C08. Se muestran códigos y cifras del servidor, nunca texto del modelo. Qué hizo el Council con cada candidato afectado: lo mantuvo, lo rebajó, se abstuvo, o no tiene veredicto.",
     "code": {
       "C01": "Jugador clave ausente",
-      "C02": "Portero titular ausente",
+      "C02": "Arquero titular ausente",
       "C03": "Rotación probable",
       "C04": "Nada en juego",
       "C05": "Árbitro permisivo",

@@ -222,7 +222,7 @@ def score(m: Match) -> str:
     line = f"{m.home} {m.goals[0]}-{m.goals[1]} {m.away}"
     if m.status == "PEN" and m.penalties is not None:
         return f"{line} (penales: {m.penalties[0]}-{m.penalties[1]})"
-    return f"{line} (en la prórroga)" if m.status == "AET" else line
+    return f"{line} (en el tiempo extra)" if m.status == "AET" else line
 
 
 def today_line(m: Match) -> str:

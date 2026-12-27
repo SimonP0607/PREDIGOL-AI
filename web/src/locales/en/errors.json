@@ -51,7 +51,7 @@
     "invalid_reason": "The reason must be 3 to 200 characters long.",
     "invalid_reference": "The reference is too long.",
     "invalid_role": "That role does not exist.",
-    "invalid_selection": "That is not a selection we settle.",
+    "invalid_selection": "We cannot check that selection when the match ends.",
     "invalid_session_id": "Invalid session.",
     "invalid_status": "Choose a valid status.",
     "invalid_timezone": "That time zone is not valid.",

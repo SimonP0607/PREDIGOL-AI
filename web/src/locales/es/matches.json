@@ -52,7 +52,7 @@
     "1H": "1T",
     "2H": "2T",
     "HT": "Desc.",
-    "ET": "Prórroga",
+    "ET": "Tiempo extra",
     "BT": "Pausa",
     "P": "Pen.",
     "INT": "Int.",
@@ -71,7 +71,7 @@
   },
   "row": {
     "pens": "pen. {home}-{away}",
-    "aet": "Prórroga",
+    "aet": "Tiempo extra",
     "soon": "en {count} min",
     "pick": "Pick",
     "top": "Más probable: {what} ({pct})",

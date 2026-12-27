@@ -19,7 +19,7 @@ describe("movement, in words", () => {
       { title: "Empate", points: [at(1, 3.4), at(2, 3.5)] },
     ])!;
     expect(r.sentence).toBe(
-      "Local: la mejor cuota pasó de 2,10 a 1,95 (−7,1\u00a0%) en 3 lecturas. Empate: la mejor cuota pasó de 3,40 a 3,50 (+2,9\u00a0%) en 2 lecturas.",
+      "Local: la mejor cuota pasó de 2,10 a 1,95 (−7,1\u00a0%) en 3 actualizaciones. Empate: la mejor cuota pasó de 3,40 a 3,50 (+2,9\u00a0%) en 2 actualizaciones.",
     );
     expect(r.n).toBe(2);
     expect(r.n).toBeGreaterThanOrEqual(r.minSample);
@@ -38,6 +38,6 @@ describe("movement, in words", () => {
     setLocale("en");
     expect(
       movementReading([{ title: "Home", points: [at(1, 2.1), at(2, 2.5)] }])!.sentence,
-    ).toContain("the best price went from 2.10 to 2.50 (+19.0%) over 2 readings.");
+    ).toContain("the best price went from 2.10 to 2.50 (+19.0%) over 2 updates.");
   });
 });
