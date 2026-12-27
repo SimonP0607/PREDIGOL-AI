@@ -349,7 +349,11 @@ export function TeamsLive() {
               <ApiErrorNotice error={list.error} />
             </div>
           ) : list.data && list.data.status !== "ok" ? (
-            <StatusNotice status={list.data.status} reason={list.data.reason} />
+            <StatusNotice
+              status={list.data.status}
+              reason={list.data.reason}
+              reasonEs={list.data.reason_es}
+            />
           ) : (
             <TableShell className="min-w-0" compact>
               <THead>
@@ -580,7 +584,13 @@ function SquadPanel({ teamId }: { teamId: number }) {
           <ApiErrorNotice error={q.error} />
         </div>
       ) : q.data && q.data.status !== "ok" ? (
-        <StatusNotice status={q.data.status} reason={q.data.reason} compact className="p-4" />
+        <StatusNotice
+          status={q.data.status}
+          reason={q.data.reason}
+          reasonEs={q.data.reason_es}
+          compact
+          className="p-4"
+        />
       ) : (
         <TableShell className="min-w-0" compact>
           <THead>
@@ -695,6 +705,7 @@ function StandingsPanel({ competitionId }: { competitionId: number }) {
         <StatusNotice
           status={q.data?.status ?? "empty"}
           reason={q.data?.reason ?? null}
+          reasonEs={q.data?.reason_es}
           compact
           className="p-4"
         />
