@@ -240,28 +240,53 @@ def misread(name: str) -> bool:
     return MISREAD.search(name) is not None
 
 
-def _out(team: str, facts: Sequence[Fact]) -> Pair | None:
-    """Who is out, by name: only players the provider gives as out (a doubt is a risk, and a risk is the model's to tell)."""
+def _absent(facts: Sequence[Fact]) -> list[Fact]:
+    """The players of a side the provider gives as out (a doubt is a risk, and a risk is the model's to tell), the one whose goals the story tells first,
+    then the heaviest, ``MAX_OUT`` at most."""
     absent = [f for f in facts if f.code == "absence" and f.params.get("status") == "out" and f.params.get("player")
               and not misread(str(f.params["player"]))]  # IA-364
-    absent.sort(key=lambda f: f.params.get("key") is not True)
-    chosen = absent[:MAX_OUT]
+    scorer = _scoring(facts)
+    absent.sort(key=lambda f: (scorer is None or not _same_player(f, scorer), f.params.get("key") is not True))
+    return absent[:MAX_OUT]
+
+
+def _same_player(a: Fact, b: Fact) -> bool:
+    return job.fold(str(a.params.get("player") or "")).strip() == job.fold(str(b.params.get("player") or "")).strip()
+
+
+def _scoring(facts: Sequence[Fact], least: int = 2) -> Fact | None:
+    """The fact of a player's goals in the side's latest matches, when it is worth telling: two goals at least."""
+    f = next((x for x in facts if x.code == "top_scorer"), None)
+    if f is None or not f.params.get("player") or not isinstance(f.params.get("goals"), int) or f.params["goals"] < least:
+        return None
+    return None if misread(str(f.params["player"])) or job.scorer_said(f.params) is None else f  # IA-364
+
+
+def _missed(facts: Sequence[Fact], chosen: Sequence[Fact], least: int = 2) -> Fact | None:
+    """IA-589 (UX, 24-dic-2026: «No cuenta con O. McBurnie (por una lesión de pierna)… O. McBurnie ha marcado 7 goles en 8 partidos recientes»): the goals
+    of a player who is OUT. They are told where he is told, and never in a sentence of their own, which reads as if he played."""
+    scorer = _scoring(facts, least)
+    return scorer if scorer is not None and any(_same_player(f, scorer) for f in chosen) else None
+
+
+def _out(team: str, facts: Sequence[Fact]) -> Pair | None:
+    """Who is out, by name."""
+    chosen = _absent(facts)
     if not chosen:
         return None
-    names = [str(f.params["player"]) for f in chosen]
-    return f"{team} no cuenta con {_joined(names, 'ni con')}.", f"{team} is without {_joined(names, 'and')}.", [f.ref for f in chosen]
+    names, refs = [str(f.params["player"]) for f in chosen], [f.ref for f in chosen]
+    names_en = list(names)
+    if (scorer := _missed(facts, chosen)) is not None and (said := job.scorer_said(scorer.params)) is not None:
+        names[0], names_en[0], refs = f"{names[0]} ({said[0]})", f"{names_en[0]} ({said[1]})", [*refs, scorer.ref]
+    return f"{team} no cuenta con {_joined(names, 'ni con')}.", f"{team} is without {_joined(names_en, 'and')}.", refs
 
 
 def _scorer(facts: Sequence[Fact], *, verbs: tuple[str, str] = ("lleva", "has"), least: int = 2) -> Pair | None:
     """IA-349: a player's goals in the side's latest matches, in the checker's own words (``job.scorer_said``) - never «su máximo
-    goleador», which no fact tells. Two goals at least: one goal in ten matches is not worth a sentence."""
-    f = next((x for x in facts if x.code == "top_scorer"), None)
-    if f is None or not f.params.get("player") or not isinstance(f.params.get("goals"), int) or f.params["goals"] < least:
-        return None
-    if misread(str(f.params["player"])):
-        return None  # IA-364
-    said = job.scorer_said(f.params)
-    if said is None:
+    goleador», which no fact tells. Two goals at least: one goal in ten matches is not worth a sentence. IA-589: not of a player who is out."""
+    f = _scoring(facts, least)
+    said = None if f is None else job.scorer_said(f.params)
+    if f is None or said is None or _missed(facts, _absent(facts), least) is not None:
         return None
     return f"{f.params['player']} {verbs[0]} {said[0]}.", f"{f.params['player']} {verbs[1]} {said[1]}.", [f.ref]
 
@@ -465,15 +490,26 @@ def _out_voice(team: str, facts: Sequence[Fact]) -> Voiced | None:
     por una tendinitis rotuliana.»; several - «…con J. Sanchez (por una lesión de tobillo) ni A. Toth (por una lesión muscular).» A
     reason that names no cause, or that is not read, leaves the name alone. Only players the provider gives as out, the heaviest
     first, ``MAX_OUT`` at most."""
-    absent = [f for f in facts if f.code == "absence" and f.params.get("status") == "out" and f.params.get("player")
-              and not misread(str(f.params["player"]))]  # IA-364
-    absent.sort(key=lambda f: f.params.get("key") is not True)
-    chosen = absent[:MAX_OUT]
+    chosen = _absent(facts)
     if not chosen:
         return None
     causes = [absence_words.said(f.params.get("reason")) for f in chosen]
     names = [str(f.params["player"]) for f in chosen]
     refs = [f.ref for f in chosen]
+    scorer = _missed(facts, chosen, SCORER_LEAST)
+    said = None if scorer is None else job.scorer_said(scorer.params)
+    if scorer is not None and said is not None:  # IA-589: «A Leeds le falta O. McBurnie, que ha marcado 7 goles en 8 partidos recientes, baja por…»
+        refs = [*refs, scorer.ref]
+        if len(chosen) == 1:
+            es = f"e falta {names[0]}, que ha marcado {said[0]}{'' if causes[0] is None else f', baja {causes[0][0]}'}."
+            en = f"without {names[0]}, who has scored {said[1]}{'' if causes[0] is None else f', out {causes[0][1]}'}."
+            return (f"A {team} l{es}", f"{team} is {en}", refs), (f"L{es}", f"It is {en}", refs)
+        goals_es, goals_en = f"{said[0]}; ", f"{said[1]}; "
+        es_all = [f"{name} ({goals_es if i == 0 else ''}{cause[0]})" if cause is not None else f"{name} ({said[0]})" if i == 0 else name
+                  for i, (name, cause) in enumerate(zip(names, causes, strict=True))]
+        en_all = [f"{name} ({goals_en if i == 0 else ''}{cause[1]})" if cause is not None else f"{name} ({said[1]})" if i == 0 else name
+                  for i, (name, cause) in enumerate(zip(names, causes, strict=True))]
+        return _voiced(team, f"no cuenta con {_joined(es_all, 'ni')}.", f"is without {_joined(en_all, 'and')}.", refs)
     if len(chosen) == 1:
         cause = causes[0]
         return _voiced(team, f"no cuenta con {names[0]}{'' if cause is None else f', baja {cause[0]}'}.",
@@ -670,8 +706,9 @@ one row stored again for a story by one worker."""
 _TOLD: Final[dict[int, set[str]]] = {}
 """The worker's own note of the stories of each match it has told and compared with their row. IA-546: each with the moment of the
 forecast it was told beside, while the chronicle tells it - a forecast that moves is a story to tell again."""
-SECONDS: Final = 60.0
-"""What one run may spend on basic chronicles; the rest waits for the next run."""
+SECONDS: Final = 120.0
+"""What one run may spend on basic chronicles; the rest waits for the next run. IA-589: two minutes - a start of the worker reads every match of three
+days again, and with one it took three passes: on 27-dic-2026 the pass of 04:08 UTC left 64 of 94 matches for the next and the one of 04:18 left 30."""
 AHEAD: Final = timedelta(hours=72)
 """IA-532 (the owner's third axis: «controla que las crónicas estén listas con anticipación»): the code's chronicle is written three days
 before kick-off, not one. The model's comes once Intelligence has analysed the match - half of them eight hours before or less (14 days to

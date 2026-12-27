@@ -64,6 +64,20 @@ def test_a_summary_in_another_language_does_not(text: str) -> None:
     assert not spanish.reads_as_spanish(text)
 
 
+def test_a_confirmed_card_says_what_confirms_it() -> None:
+    """IA-589 (UX, 25-dic-2026): the web worked it out from the sources it could see. An official source needs nobody else; then the matchday list
+    of the match, which does not name the player; then the outlets that agree. No other status says anything."""
+    def by(*rows: news.Row) -> str | None:
+        (card,) = news.cards(rows, TEAMS)
+        return card.confirmed_by
+
+    one, two = {"story": "s", "status": "CONFIRMED"}, {"story": "s", "status": "CONFIRMED", "source": "as.com", "url": "https://as.com/2"}
+    assert by(row(**one), row(**two)) == "media"
+    assert by(replace(row(**one), listed=True)) == by(replace(row(**one), listed=True), row(**two)) == "list"
+    assert by(replace(row(**one), listed=True), row(**two, tier="official")) == by(row(**one, tier="official")) == "official"
+    assert [by(row(status=s)) for s in ("PROBABLE", "RUMOR", "CONTRADICTORY", "OUTDATED")] == [None] * 4
+
+
 def test_the_summary_sent_is_predigols_own_sentence_never_the_sources_words_or_a_link() -> None:
     claim = "Según Sport, Baba Diocou es baja por lesión para este partido."
     assert news.own_summary(claim, "Diocou, baja ante el Zaragoza") == claim

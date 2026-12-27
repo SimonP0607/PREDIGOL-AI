@@ -175,6 +175,9 @@ def test_a_text_finds_the_matches_of_a_team_within_45_days_nearest_first_and_ign
     assert ids(got) == [near, away, edge], "nearest to the day first, inside 45 days either side"
     assert {too_early, too_late, other}.isdisjoint(ids(got))
     assert got.data["total"] == 3
+    # IA-589 (UX): without its accent, as a person writes it
+    medellin = pitch.match("Independiente Medellín", "Iota", MIDDLE + timedelta(days=2))
+    assert ids(svc.matches(db, q="medellin", day=DAY)) == ids(svc.matches(db, q="Medellín", day=DAY)) == [medellin]
 
 
 def test_a_text_that_names_a_competition_finds_its_matches_and_one_that_names_neither_finds_nothing(db: psycopg.Connection[Any],
@@ -199,17 +202,18 @@ def test_a_number_is_also_a_match_id_and_that_match_comes_first_wherever_it_is(d
     assert svc.matches(db, q="9" * 40, day=DAY).data["matches"] == [], "a number too big for an id is only a text"
 
 
-def test_the_wildcards_of_like_written_by_a_person_are_letters(db: psycopg.Connection[Any], pitch: Pitch) -> None:
+def test_the_wildcards_of_like_written_by_a_person_match_nothing_of_their_own(db: psycopg.Connection[Any], pitch: Pitch) -> None:
+    """IA-589: the names are compared by their letters and digits (``core.search_key``), as in every other search: a sign is no letter and no wildcard."""
     pct = pitch.match("Pct 50% FC", "Beta", MIDDLE + timedelta(days=1))
-    pitch.match("Pct 500 FC", "Gamma", MIDDLE + timedelta(days=1))
+    more = pitch.match("Pct 500 FC", "Gamma", MIDDLE + timedelta(days=1, minutes=5))
     under = pitch.match("Under_Score", "Delta", MIDDLE + timedelta(days=1))
     pitch.match("UnderXScore", "Epsilon", MIDDLE + timedelta(days=1))
     back = pitch.match("Back\\Slash", "Zeta", MIDDLE + timedelta(days=1))
 
-    assert ids(svc.matches(db, q="50%", day=DAY)) == [pct]
+    assert ids(svc.matches(db, q="50% fc", day=DAY)) == [pct] and ids(svc.matches(db, q="50%", day=DAY)) == [pct, more]
     assert ids(svc.matches(db, q="r_s", day=DAY)) == [under]
     assert ids(svc.matches(db, q="k\\s", day=DAY)) == [back]
-    assert ids(svc.matches(db, q="%", day=DAY)) == [pct], "a lone percent sign matches only the names that hold one"
+    assert ids(svc.matches(db, q="%", day=DAY)) == [], "a lone percent sign names nobody"
 
 
 def test_a_text_of_spaces_is_the_day(db: psycopg.Connection[Any], pitch: Pitch) -> None:

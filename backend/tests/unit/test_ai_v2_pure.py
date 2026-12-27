@@ -268,6 +268,13 @@ def test_the_owner_reads_plain_prose_and_a_good_narrative_is_not_lost() -> None:
     assert plain("Viajó a El Salvador.") == "Viajó a El Salvador.", "only an inserted article is contracted"
     assert plain("Ganó en P:h2h.") == "Ganó en los cruces directos."
     assert plain("Sin etiquetas.") == "Sin etiquetas."
+    # IA-589 (UX): a series of references that closes a sentence is a citation, whole; after a preposition they are its nouns
+    assert plain("A esta hora no hay alineaciones confirmadas P:lineups, E:1, E:2, E:3.") == "A esta hora no hay alineaciones confirmadas."
+    assert plain("El equipo llega con bajas (P:absences, E:4). Nada más.") == "El equipo llega con bajas. Nada más."
+    assert plain("Pesan dos cosas según P:market y P:form.") == "Pesan dos cosas según el mercado y la forma."
+    assert plain("Se sabe según P:market, E:12.") == "Se sabe según el mercado."
+    assert plain("P:market, P:form y P:h2h coinciden.") == "El mercado, la forma y los cruces directos coinciden."
+    assert plain("Uno, dos y tres, y ya.") == "Uno, dos y tres, y ya."
     read = narrative_of({"summary": "Perdió por P:market.", "class": "x", "lessons": ["a", "b", "c"]}, max_lessons=2)
     assert read == ("Perdió por el mercado.", True, ["a", "b"]), "an extra key and a lesson too many lose nothing"
     assert narrative_of({"lessons": ["x"]}, max_lessons=2) is None, "no summary, nothing to read"

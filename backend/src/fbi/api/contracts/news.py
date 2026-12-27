@@ -69,6 +69,10 @@ class NewsItem(Contract):
                                            "judged against the official matchday lists of 30 days, under 80 % held - and "
                                            "social posts) or OUTDATED (superseded, too old for the match, or the absence of "
                                            "a player the official matchday list names).")
+    confirmed_by: Literal["official", "media", "list"] | None = Field(default=None, description=(
+        "UX, 25-dic-2026 (IA-589): only of a CONFIRMED item, what confirms it - official: an official source with a date (the club, the "
+        "competition) or the confirmed line-up; list: the official matchday list of the match, which does not name the player; media: two "
+        "independent outlets or more. Null for every other status."))
     relevance: Literal["high", "medium", "low"] = Field(description=(
         "For this match, from what the item is about: high - who plays or does not (an absence, a doubt, a return or a "
         "line-up, of a named player or the team's eleven); medium - the same without naming a player, or the coach; low - "

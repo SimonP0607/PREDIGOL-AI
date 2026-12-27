@@ -72,6 +72,9 @@ class ReadingNarrative(Contract):
         "True once the match has started and the last pre-match data told a slightly different story than this chronicle: it is "
         "the newest chronicle written before kick-off, kept as it was («Análisis previo al partido, escrito a las …»). Nothing "
         "that happened after kick-off is in it (IA-261)."))
+    refreshing: bool = Field(default=False, description=(
+        "IA-589. True for the minutes in which the data of the match already say something this chronicle does not: it is the one written "
+        "before, with its own ``data_at``, and the next one is on its way («Estamos actualizando esta crónica»)."))
     level: Literal["full", "basic"] = Field(default="full", description=(
         "IA-343. full: the chronicle PrediGol's AI wrote and every check let through. basic: the match has none, and this is what "
         "its facts say, sentence by sentence, written by the code with no model - no news, no context beyond the table and the "
