@@ -9,12 +9,13 @@ non-material change touched.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
-from fbi.customer import consents, legal
+from fbi.customer import consents, contact, legal
 
 TEXTS = legal.TEXTS
 
@@ -95,6 +96,39 @@ def test_the_texts_are_plain_text_with_every_placeholder_filled() -> None:
                     assert set(block) <= {"p", "ul"} and len(block) == 1, (name, section["id"])
 
 
+def test_a_final_text_has_no_hole_and_says_who_answers_for_the_data() -> None:
+    """UX-531: a hole («[Pendiente…]», «[P4 · …]», «[fecha…]») is a draft's; a reader never accepts one."""
+    for name in legal.DOCUMENTS:
+        for locale in legal.LOCALES:
+            doc = legal.load(name, locale)
+            if doc.draft:
+                continue
+            said = json.dumps([doc.summary, doc.sections, doc.statements], ensure_ascii=False)
+            for hole in ("[P", "[fecha", "[date", "pendiente]", "pending]"):
+                assert hole not in said, f"{locale}/{name}: {hole}"
+            if name != "responsible_gaming":
+                assert all(legal.controller()[k] in said for k in ("name", "address", "phone")), f"{locale}/{name}"
+            assert "@" not in said or name == "responsible_gaming", "PrediGol has no mailbox yet: none is promised"
+
+
+def test_the_help_and_the_legal_texts_give_the_same_way_to_write(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("FBI_SUPPORT_WHATSAPP", "FBI_EMAIL_REPLY_TO"):
+        monkeypatch.delenv(name, raising=False)
+    said = legal.controller()
+    assert contact.whatsapp() == re.sub(r"\D", "", said["phone"]) and contact.email() == said.get("email")
+
+
+def test_every_text_says_what_the_owner_decided_on_26_december() -> None:
+    """Football only, it recommends selections, it takes no money for bets; the price is the whole price and no tax is named."""
+    said: tuple[tuple[legal.Locale, str, str, str], ...] = (("es", "solo de fútbol", "recomienda selecciones", "dinero de apuestas"),
+                                                            ("en", "for football only", "recommends selections", "money for bets"))
+    for locale, football, recommends, money in said:
+        for name in ("terms", "responsible_gaming"):
+            text = _words(name, locale)
+            assert football in text and recommends in text and money in text, (locale, name)
+        assert not re.search(r"\b(iva|vat|impuestos?|tax(es)?)\b", _words("terms", locale)), locale
+
+
 def test_the_versions_are_dated_ordered_and_bilingual() -> None:
     for name in legal.DOCUMENTS:
         versions = legal.register()[name]
@@ -128,12 +162,12 @@ def test_the_terms_and_the_policy_say_what_predigol_is_and_what_it_is_not_in_bot
         assert phrases[0] in summary and phrases[1] in summary and phrases[2] in summary
 
 
-def test_the_membership_section_states_the_decided_facts_and_leaves_the_lawyers_to_the_lawyer() -> None:
+def test_the_membership_section_states_the_decided_facts_and_no_figure() -> None:
     for locale in legal.LOCALES:
         doc = legal.load("terms", locale)
         section = next(s for s in doc.sections if s["id"] == "membresia")
         text = json.dumps(section, ensure_ascii=False)
-        assert "[Pend" in text, "the right of withdrawal, taxes and refunds stay with the lawyer (P5)"
+        assert ("cinco días hábiles" if locale == "es" else "five business days") in text and "[Pend" not in text
         assert "P6" not in text, "the price was decided by the owner: no longer pending"
         # nothing in a hashed legal text may hard-code a price, a trial length or a discount: they live in the
         # configuration and the profile shows them (a change of price must not need a new legal version)
@@ -141,15 +175,15 @@ def test_the_membership_section_states_the_decided_facts_and_leaves_the_lawyers_
             assert figure not in text.lower(), (locale, figure)
 
 
-def test_the_texts_are_still_drafts_and_only_the_terms_ask_to_accept_again() -> None:
-    terms, privacy, gaming = (legal.current(n) for n in ("terms", "privacy", "responsible_gaming"))
-    assert terms.version == "2026-11-05-draft3" and privacy.version == "2026-12-27-draft6"
-    assert terms.draft and privacy.draft and terms.material and not privacy.material
-    assert gaming.version == "2026-10-25-draft1", "the responsible-gaming page did not change"
-    assert legal.valid_versions("terms") == frozenset({"2026-11-05-draft3"})
-    assert legal.valid_versions("privacy") == frozenset(
-        {"2026-10-25-draft1", "2026-10-27-draft2", "2026-11-05-draft3", "2026-11-05-draft4", "2026-11-05-draft5", "2026-12-27-draft6"}
-    ), "what was accepted on the policy still holds: nothing on it asked anyone again"
+def test_the_drafts_stay_in_the_register_and_the_final_texts_ask_everybody_to_accept() -> None:
+    """UX-531: what was accepted on a draft does not hold for the final text (a draft was never in force); the drafts are still told."""
+    kept = {n: [v.version for v in legal.register()[n] if v.draft] for n in legal.DOCUMENTS}
+    assert kept == {"terms": ["2026-10-25-draft1", "2026-11-05-draft3"], "responsible_gaming": ["2026-10-25-draft1"],
+                    "privacy": ["2026-10-25-draft1", "2026-10-27-draft2", "2026-11-05-draft3", "2026-11-05-draft4", "2026-11-05-draft5",
+                                "2026-12-27-draft6"]}
+    for name in legal.DOCUMENTS:
+        final = legal.current(name)
+        assert not final.draft and final.material and legal.valid_versions(name) == frozenset({final.version})
 
 
 def test_the_usage_statistics_are_an_optional_box_of_their_own_never_part_of_the_general_authorisation() -> None:
@@ -166,20 +200,16 @@ def test_the_usage_statistics_are_an_optional_box_of_their_own_never_part_of_the
         assert ("estadística" if locale == "es" else "statistic") not in general.lower()
 
 
-def test_until_the_lawyer_says_so_the_texts_are_drafts_and_the_gate_stays_off(
-        monkeypatch: pytest.MonkeyPatch) -> None:
-    assert legal.any_draft(), "the first texts are drafts until P5"
-    monkeypatch.setenv(consents.GATE_ENV, "1")
-    assert consents.gate_mode() == "on" and not consents.gate_enabled()
-    monkeypatch.setenv(consents.GATE_ENV, "drafts")
-    assert consents.gate_enabled(), "QA turns it on over the drafts"
-    monkeypatch.setenv(consents.GATE_ENV, "0")
-    assert not consents.gate_enabled()
-    monkeypatch.delenv(consents.GATE_ENV)
-    assert consents.gate_mode() == "off" and not consents.gate_enabled()
-    monkeypatch.setenv(consents.GATE_ENV, "1")
-    monkeypatch.setattr(legal, "any_draft", lambda: False)
-    assert consents.gate_enabled(), "with the lawyer's OK, 1 turns it on"
+def test_the_gate_is_on_without_a_line_and_waits_only_for_a_draft(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(consents.GATE_ENV, raising=False)
+    assert not legal.any_draft() and consents.gate_mode() == "on" and consents.gate_enabled()
+    for raw in ("0", "off", "false", "no"):
+        monkeypatch.setenv(consents.GATE_ENV, raw)
+        assert consents.gate_mode() == "off" and not consents.gate_enabled(), raw
+    monkeypatch.setattr(legal, "any_draft", lambda: True)
+    for raw, asks in (("1", False), ("", False), ("drafts", True)):
+        monkeypatch.setenv(consents.GATE_ENV, raw)
+        assert consents.gate_enabled() is asks, "over a draft only QA asks"
 
 
 def test_the_controller_and_the_synthetic_journey_are_exempt(monkeypatch: pytest.MonkeyPatch) -> None:

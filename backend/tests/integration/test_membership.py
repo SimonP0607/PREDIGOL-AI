@@ -89,7 +89,7 @@ def fresh(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     forget_sign_in_failures()
     consents._clear.clear()
     membership.forget()
-    monkeypatch.delenv(consents.GATE_ENV, raising=False)
+    monkeypatch.setenv(consents.GATE_ENV, "0")
     monkeypatch.delenv(membership.SWITCH, raising=False)
     monkeypatch.delenv("FBI_TRIAL_DAYS", raising=False)
     monkeypatch.setenv("FBI_PRODUCT_EVENTS", "on")

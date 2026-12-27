@@ -7,7 +7,7 @@
       "title": "1. Responsable del tratamiento",
       "blocks": [
         {
-          "p": "{{controller.name}}, con domicilio en {{controller.address}}. Correo para asuntos de privacidad: {{controller.email}}. Teléfono: {{controller.phone}}."
+          "p": "{{controller.name}}, con domicilio en {{controller.address}}. Teléfono y WhatsApp para asuntos de privacidad: {{controller.phone}}."
         },
         {
           "p": "El responsable atiende directamente las consultas y los reclamos sobre tus datos."
@@ -68,13 +68,15 @@
         {
           "ul": [
             "Contabo, alojamiento del servidor (Estados Unidos).",
+            "Cloudflare, copias de seguridad cifradas (Estados Unidos).",
             "Sentry (registro de errores): un identificador seudónimo, la referencia del error, la versión y el navegador; nunca tu correo, contraseñas, tokens ni cookies.",
-            "Resend (correo, cuando se active): tu correo, tu idioma y el contenido del aviso.",
-            "WhatsApp de Meta (soporte, cuando se active): tu número y lo que escribas."
+            "Resend (correo): tu correo, tu idioma y el contenido del aviso.",
+            "El servicio de avisos de tu navegador (Google, Mozilla o Apple), si activas los avisos: la dirección que da tu navegador y el aviso, cifrado.",
+            "WhatsApp de Meta, si nos escribes por ahí: tu número y lo que escribas."
           ]
         },
         {
-          "p": "[Pendiente de la revisión legal (P5): si cada envío al extranjero es una transmisión con contrato o una transferencia, y sus garantías.]"
+          "p": "Estos proveedores tratan tus datos por encargo de PrediGol, solo para prestarnos su servicio y según las condiciones de tratamiento de datos de cada uno. Algunos están fuera de Colombia. No vendemos tus datos ni los cedemos a nadie."
         }
       ]
     },
@@ -101,7 +103,7 @@
       "title": "6. Cómo ejercerlos y en qué plazo",
       "blocks": [
         {
-          "p": "Desde tu perfil puedes ver qué aceptaste y cuándo, retirar tu autorización, descargar tus datos (con tu contraseña), hacer una consulta o un reclamo y pedir el borrado de tus datos. También puedes escribir a {{controller.email}}."
+          "p": "Desde tu perfil puedes ver qué aceptaste y cuándo, retirar tu autorización, descargar tus datos (con tu contraseña), hacer una consulta o un reclamo y pedir el borrado de tus datos. También puedes escribirnos por WhatsApp al {{controller.phone}}."
         },
         {
           "p": "Respondemos las consultas en un máximo de 10 días hábiles (ampliables 5, avisándote por qué) y los reclamos (corrección, actualización o supresión) en un máximo de 15 días hábiles (ampliables 8). La fecha límite de tu solicitud se ve en tu perfil."
@@ -158,7 +160,7 @@
       "title": "11. Vigencia y cambios",
       "blocks": [
         {
-          "p": "Esta política rige desde su publicación [fecha — pendiente]. La base de datos se mantiene mientras dure la finalidad para la que se recogieron los datos. Si cambiamos algo importante, te pediremos aceptar la nueva versión; cada versión queda fechada y con su huella (sha256)."
+          "p": "Esta política rige desde el 27 de diciembre de 2026. La base de datos se mantiene mientras dure la finalidad para la que se recogieron los datos. Si cambiamos algo importante, te pediremos aceptar la nueva versión; cada versión queda fechada y con su huella (sha256)."
         }
       ]
     }

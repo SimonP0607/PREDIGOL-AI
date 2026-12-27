@@ -29,6 +29,20 @@
           "es": "0c6688c1c2f9247650da6fc77170d99e9c12ac9a8bce10b870dd1b8f7d0aef0f",
           "en": "fb96726a82f959cccf794d2ee1a6c852fc229ed612658ed78b0678050efa3e3f"
         }
+      },
+      {
+        "version": "2026-12-27-v1",
+        "date": "2026-12-27",
+        "draft": false,
+        "material": true,
+        "changes": {
+          "es": "Versión definitiva: los datos del responsable, PrediGol es solo de fútbol, el precio total, la renovación, el retracto, los reembolsos y dónde reclamar.",
+          "en": "Final version: the controller's details, PrediGol is for football only, the total price, renewal, withdrawal, refunds and where to complain."
+        },
+        "sha256": {
+          "es": "e4dd942e84cd7e3e8fcf26efc389c5f29867ceee8ef8d6c4b8ca0c6a9762d131",
+          "en": "66dac611d3cc5d6c425b893f4631b97b2d6a8768caeed023088786fad0c0558b"
+        }
       }
     ]
   },
@@ -117,6 +131,20 @@
           "es": "e8f7cf084f809713514f064b002f5b20dd05e0e3af9ebf9dfa18e13631310cea",
           "en": "1d2c3d8ef3af2a5a18cd93606af65f42a246c303b34719752a16d1b5f9e5b378"
         }
+      },
+      {
+        "version": "2026-12-27-v1",
+        "date": "2026-12-27",
+        "draft": false,
+        "material": true,
+        "changes": {
+          "es": "Versión definitiva: los datos del responsable y quién trata datos por encargo de PrediGol.",
+          "en": "Final version: the controller's details and who processes data on behalf of PrediGol."
+        },
+        "sha256": {
+          "es": "6af3b8edf671bbb3ce3992d1c81764c2685aeb939f7d09bece87c5346156d0fa",
+          "en": "7091e676144c2d4ed23963aabc88200ce98aa150150e09f7c7b3e876ba722fad"
+        }
       }
     ]
   },
@@ -134,6 +162,20 @@
         "sha256": {
           "es": "afaab58898a5ce81d61f71b2fbcefb171793ee283f52a14ade309fdb799df9c5",
           "en": "d374158c14ec1338aa079b59e9d071e3bcb2e22120ed547e908ed8f27a20a048"
+        }
+      },
+      {
+        "version": "2026-12-27-v1",
+        "date": "2026-12-27",
+        "draft": false,
+        "material": true,
+        "changes": {
+          "es": "Versión definitiva: qué es PrediGol, un sitio de análisis solo de fútbol que recomienda selecciones y no recibe dinero de apuestas.",
+          "en": "Final version: what PrediGol is, an analysis site for football only that recommends selections and takes no money for bets."
+        },
+        "sha256": {
+          "es": "1a04bd87b25763e6fee8063f533e08cdeb4f2014b502ea5347271ce11bd3bbc4",
+          "en": "22b96d0210d8ec7d7207657be5e77bd6861ef8b25ed5d8a94db1d52dc6708421"
         }
       }
     ]
