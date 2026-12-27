@@ -1,0 +1,272 @@
+{
+ "version": "cross-v1",
+ "measured_at": "2026-12-26T23:18:00+00:00",
+ "from": "2025-12-18",
+ "to": "2026-12-26",
+ "counts": {
+  "corners_ft": {
+   "used": true,
+   "other": "shots_ft",
+   "matches": 18706,
+   "gain": 19.97,
+   "gain_error": 1.46,
+   "ahead": 21.04,
+   "ahead_error": 2.04,
+   "level": [
+    -0.0192,
+    0.0112
+   ],
+   "weights": {
+    "strength": 0.0857,
+    "uneven": -0.0167,
+    "own": -0.4804,
+    "rival": 0.1014,
+    "other": 0.31,
+    "other_rival": -0.1285
+   },
+   "weights_error": {
+    "strength": 0.0053,
+    "uneven": 0.0051,
+    "own": 0.0282,
+    "rival": 0.0281,
+    "other": 0.0255,
+    "other_rival": 0.0254
+   },
+   "usual": {
+    "strength": 0.0,
+    "uneven": 0.7095,
+    "own": 1.5651,
+    "rival": 1.5651,
+    "other": 2.5501,
+    "other_rival": 2.5501
+   },
+   "limits": [
+    0.7887,
+    1.2164
+   ],
+   "spread": [
+    0.9342,
+    0.9371,
+    0.9636
+   ]
+  },
+  "shots_on_target_ft": {
+   "used": true,
+   "other": "shots_ft",
+   "matches": 18723,
+   "gain": 19.15,
+   "gain_error": 1.44,
+   "ahead": 22.35,
+   "ahead_error": 1.98,
+   "level": [
+    -0.0089,
+    0.0223
+   ],
+   "weights": {
+    "strength": 0.0878,
+    "uneven": 0.0053,
+    "own": -0.6597,
+    "rival": 0.1416,
+    "other": 0.5002,
+    "other_rival": -0.1461
+   },
+   "weights_error": {
+    "strength": 0.0057,
+    "uneven": 0.0048,
+    "own": 0.0266,
+    "rival": 0.0264,
+    "other": 0.0297,
+    "other_rival": 0.0297
+   },
+   "usual": {
+    "strength": 0.0,
+    "uneven": 0.7095,
+    "own": 1.4595,
+    "rival": 1.4595,
+    "other": 2.55,
+    "other_rival": 2.55
+   },
+   "limits": [
+    0.8204,
+    1.2156
+   ],
+   "spread": [
+    0.8434,
+    0.8997,
+    0.8527
+   ]
+  },
+  "shots_ft": {
+   "used": true,
+   "other": null,
+   "matches": 18724,
+   "gain": 12.16,
+   "gain_error": 1.17,
+   "ahead": 14.62,
+   "ahead_error": 1.7,
+   "level": [
+    -0.0098,
+    0.0074
+   ],
+   "weights": {
+    "strength": 0.0639,
+    "uneven": -0.0089,
+    "own": -0.1479,
+    "rival": 0.0087
+   },
+   "weights_error": {
+    "strength": 0.0034,
+    "uneven": 0.0034,
+    "own": 0.013,
+    "rival": 0.013
+   },
+   "usual": {
+    "strength": 0.0,
+    "uneven": 0.7095,
+    "own": 2.55,
+    "rival": 2.55
+   },
+   "limits": [
+    0.8813,
+    1.1055
+   ],
+   "spread": [
+    0.9696,
+    0.9723,
+    0.9876
+   ]
+  },
+  "cards_lines_ft": {
+   "used": true,
+   "other": "fouls_ft",
+   "matches": 17770,
+   "gain": 10.96,
+   "gain_error": 1.06,
+   "ahead": 11.09,
+   "ahead_error": 1.47,
+   "level": [
+    -0.0009,
+    -0.0031
+   ],
+   "weights": {
+    "strength": -0.065,
+    "uneven": -0.0852,
+    "own": -0.3101,
+    "rival": 0.1663,
+    "other": 0.3312,
+    "other_rival": -0.1251
+   },
+   "weights_error": {
+    "strength": 0.0052,
+    "uneven": 0.0067,
+    "own": 0.0334,
+    "rival": 0.0334,
+    "other": 0.0314,
+    "other_rival": 0.0315
+   },
+   "usual": {
+    "strength": 0.0,
+    "uneven": 0.7065,
+    "own": 0.7475,
+    "rival": 0.7475,
+    "other": 2.4868,
+    "other_rival": 2.4868
+   },
+   "limits": [
+    0.7522,
+    1.1634
+   ],
+   "spread": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "yellow_ft": {
+   "used": true,
+   "other": "fouls_ft",
+   "matches": 17770,
+   "gain": 9.9,
+   "gain_error": 0.99,
+   "ahead": 9.95,
+   "ahead_error": 1.38,
+   "level": [
+    -0.0009,
+    -0.0031
+   ],
+   "weights": {
+    "strength": -0.0635,
+    "uneven": -0.081,
+    "own": -0.3128,
+    "rival": 0.1658,
+    "other": 0.3305,
+    "other_rival": -0.1324
+   },
+   "weights_error": {
+    "strength": 0.0053,
+    "uneven": 0.0069,
+    "own": 0.0353,
+    "rival": 0.0353,
+    "other": 0.0325,
+    "other_rival": 0.0326
+   },
+   "usual": {
+    "strength": 0.0,
+    "uneven": 0.7065,
+    "own": 0.6979,
+    "rival": 0.6979,
+    "other": 2.4868,
+    "other_rival": 2.4868
+   },
+   "limits": [
+    0.7594,
+    1.1597
+   ],
+   "spread": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "fouls_ft": {
+   "used": true,
+   "other": null,
+   "matches": 18231,
+   "gain": 5.59,
+   "gain_error": 0.81,
+   "ahead": 5.25,
+   "ahead_error": 1.19,
+   "level": [
+    0.0015,
+    -0.0062
+   ],
+   "weights": {
+    "strength": -0.0086,
+    "uneven": -0.0396,
+    "own": -0.0506,
+    "rival": -0.0075
+   },
+   "weights_error": {
+    "strength": 0.002,
+    "uneven": 0.0029,
+    "own": 0.0123,
+    "rival": 0.0123
+   },
+   "usual": {
+    "strength": 0.0,
+    "uneven": 0.7096,
+    "own": 2.4856,
+    "rival": 2.4856
+   },
+   "limits": [
+    0.9132,
+    1.0393
+   ],
+   "spread": [
+    0.9235,
+    0.9638,
+    0.9437
+   ]
+  }
+ }
+}

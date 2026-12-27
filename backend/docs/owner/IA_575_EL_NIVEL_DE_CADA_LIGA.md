@@ -75,7 +75,7 @@ Medir una semana cuesta unos cuatro minutos por cuenta en el servidor, una vez p
 ## Dónde está
 
 - `src/fbi/familylevel/level.py` (`leagues_at`): el nivel de cada liga. Puro.
-- `src/fbi/familylevel/league.py`: las tres cuentas y su versión, `family-league-v1`.
+- `src/fbi/familylevel/league.py`: las tres cuentas y su versión, `family-league-v2` (la v1, del mismo día, no llevaba el cara a cara de las tarjetas: IA-580).
 - `src/fbi/familylevel/own.py` (`Edition`): la semana, su registro y la pasada.
 - `src/fbi/market/reader_lines.py` (`LEAGUE_LIMITS`, `Gate.quiet`): dónde no se dice un mercado.
 - `scripts/ia_reader_lines.py` (`leagues`): la lectura liga por liga.

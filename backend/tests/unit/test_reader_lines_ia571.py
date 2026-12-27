@@ -27,7 +27,7 @@ from fbi.api.services import forecast as forecast_service
 from fbi.api.services import reader_lines as service
 from fbi.families import derive, evaluate, rows, variants
 from fbi.families.fit import Dispersion, Prediction, prediction
-from fbi.familylevel import league, level, own
+from fbi.familylevel import league, level, own, pairs
 from fbi.forecasting import score_matrix as sm
 from fbi.market import coherence, half_corners, half_counts
 from fbi.market import reader_lines as rl
@@ -344,7 +344,7 @@ def test_the_shape_of_a_market_is_put_right_and_its_outcomes_still_add_up() -> N
     assert said(r, "CORNERS_DC", "1X") == pytest.approx((outcomes[0] or 0) + (outcomes[1] or 0)), "the double chance is the corrected result's"
 
 
-def test_a_line_the_owner_signed_keeps_its_number_and_the_others_make_room() -> None:
+def test_a_line_the_owner_signed_keeps_its_number_where_nothing_measured_says_it_and_the_others_make_room() -> None:
     stored = corners(total=(8.5, 9.5, 10.5), keys=frozenset({"CORNERS_OU"}))
     signed = service._sets([{"market_key": "CORNERS_OU", "line": D("9.5"), "selection": s, "p": x, "known_at": AT} for s, x in (("Over", 0.70), ("Under", 0.30))])
     r = reader(gate=gate_of(("CORNERS_OU", 8.5, True, {"Over": (0, 1)})), level_sets=stored, signed=signed)
@@ -353,8 +353,20 @@ def test_a_line_the_owner_signed_keeps_its_number_and_the_others_make_room() -> 
     assert low is not None and low >= 0.70, "over 8.5 is never less likely than over 9.5"
     assert said(r, "CORNERS_OU", "Over", "10.5") is None
     busier = service._sets([{"market_key": "HSH", "line": D(0), "selection": s, "p": x, "known_at": AT} for s, x in (("1st Half", 0.3), ("Draw", 0.25), ("2nd Half", 0.45))])
+    assert said(reader(signed=busier), "HSH", "2nd Half") == 0.45, "a match whose goals nobody states keeps what the family said, as the owner signed it"
+
+
+def test_a_line_the_owner_signed_is_said_by_what_was_measured(monkeypatch: pytest.MonkeyPatch) -> None:
+    """IA-579: one bet, one figure, and the best measured one: the lines signed on 17-dec-2026 carry the corrections of the sixth axis too."""
+    stored = corners(total=(8.5, 9.5, 10.5), keys=frozenset({"CORNERS_OU"}))
+    raw = float(CORNERS.pmf_total[10:].sum())
+    signed = service._sets([{"market_key": "CORNERS_OU", "line": D("9.5"), "selection": s, "p": x, "known_at": AT} for s, x in (("Over", 0.70), ("Under", 0.30))])
+    gate = gate_of(("CORNERS_OU", 8.5, True, {"Over": (0, 1)}), ("CORNERS_OU", 9.5, True, {"Over": (0, 1)}))
+    r = reader(gate=gate, level_sets=stored, signed=signed)
+    assert r.signed == {} and said(r, "CORNERS_OU", "Over", "9.5") == pytest.approx(raw, abs=1e-5) != 0.70
+    busier = service._sets([{"market_key": "HSH", "line": D(0), "selection": s, "p": x, "known_at": AT} for s, x in (("1st Half", 0.3), ("Draw", 0.25), ("2nd Half", 0.45))])
     r = reader(stated=stated_of(CALIBRATED), signed=busier)
-    assert said(r, "HSH", "2nd Half") == 0.45 and said(r, "HSH_HOME", "2nd Half") not in (None, 0.45), "the page states this one of the family; the rest are the match's"
+    assert said(r, "HSH", "2nd Half") == said(reader(stated=stated_of(CALIBRATED)), "HSH", "2nd Half") != 0.45, "the goals of the match say its halves"
 
 
 def test_a_figure_that_would_read_zero_or_a_hundred_is_not_given() -> None:
@@ -532,6 +544,7 @@ def fake_walk(path: Path, measure: str, home: float, away: float, *, n: int = 90
     kept = [evaluate.Row(i, i % 9, window.first + timedelta(days=float(days[i])), int(RNG.poisson(mh[i] * real[i])), int(RNG.poisson(ma[i] * real[i])),
                          float(mh[i]), float(ma[i]), home, away) for i in range(n)]
     (path / f"walk_{measure}.pkl").write_bytes(pickle.dumps({"measure": measure, "rows": kept, "window": window}))
+    (path / f"cross_{measure}.json").write_text(json.dumps({"factors": {}, "spread": [1.0, 1.0, 1.0]}), encoding="utf-8")
 
 
 def test_the_tool_grades_what_production_states_and_writes_a_file_the_product_reads(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -582,6 +595,7 @@ def test_the_tool_reads_each_competition_on_its_own(tmp_path: Path, capsys: pyte
     each competition, which takes most of it away."""
     fake_walk(tmp_path, "corners_ft", 5.1, 4.4, louder={4: 1.25})
     fake_walk(tmp_path, "cards_lines_ft", 2.1, 2.4, louder={4: 1.25})
+    (tmp_path / "pairs_cards_lines_ft.json").write_text("{}", encoding="utf-8")
     corners, cards = (tool.Walk.read(tmp_path / f"walk_{m}.pkl") for m in ("corners_ft", "cards_lines_ft"))
     assert corners.rows is corners.levelled or corners.rows == corners.levelled, "the corners go with the level of the week alone"
     (quiet,) = tool.quiet_leagues(corners)
@@ -595,6 +609,38 @@ def test_the_tool_reads_each_competition_on_its_own(tmp_path: Path, capsys: pyte
     assert tool.main(["leagues", "--walks", str(tmp_path), "--names", str(tmp_path / "names.jsonl"), "--worst", "1"]) == 0
     said_ = capsys.readouterr().out
     assert "NOT SAID in Liga Ruidosa (Nowhere): happened x1." in said_ and "cards_lines_ft: " in said_ and "with the competition's too" in said_
+
+
+def test_the_cards_are_read_with_the_past_meetings_of_the_two_teams_or_not_at_all(tmp_path: Path) -> None:
+    """IA-580: production states the cards with them, so they are measured with them: a walk without its file is refused, not measured another way."""
+    fake_walk(tmp_path, "cards_lines_ft", 2.1, 2.4)
+    path = tmp_path / "walk_cards_lines_ft.pkl"
+    with pytest.raises(FileNotFoundError):
+        tool.Walk.read(path)
+    plain = tool.Walk.read(path, with_pairs=False)
+    one = plain.rows[0]
+    (tmp_path / "pairs_cards_lines_ft.json").write_text(json.dumps({str(one.fixture_id): 2.5}), encoding="utf-8")
+    moved = {r.fixture_id: r for r in tool.Walk.read(path).rows}
+    total = one.mu_home + one.mu_away
+    assert moved[one.fixture_id].mu_home == pytest.approx(one.mu_home * (total + pairs.SLOPE["cards_lines_ft"] * 2.5) / total)
+    assert all(moved[r.fixture_id] == r for r in plain.rows[1:]), "a match whose teams had not met is said as it was"
+
+
+def test_a_count_is_read_with_what_its_match_says_of_it_or_not_at_all(tmp_path: Path) -> None:
+    """IA-582: production states it with its match, so it is measured with it, the dispersions of those matches included."""
+    fake_walk(tmp_path, "corners_ft", 5.1, 4.4)
+    path = tmp_path / "walk_corners_ft.pkl"
+    plain = tool.Walk.read(path, with_cross=False)
+    one = next(r for r in plain.rows if plain.inside(r))
+    (tmp_path / "cross_corners_ft.json").write_text(json.dumps({"factors": {str(one.fixture_id): [1.1, 0.9]}, "spread": [0.5, 0.25, 0.75]}), encoding="utf-8")
+    walk = tool.Walk.read(path)
+    moved, was = ({r.fixture_id: (r, d) for r, d in tool.dispersed(w)} for w in (walk, plain))
+    (r, d), (r0, d0) = moved[one.fixture_id], was[one.fixture_id]
+    assert (r.mu_home, r.mu_away) == pytest.approx((1.1 * r0.mu_home, 0.9 * r0.mu_away)) and (d.home, d.away, d.total) == pytest.approx((d0.home * 0.5, d0.away * 0.25, d0.total * 0.75))
+    assert all(moved[f] == was[f] for f in was if f != one.fixture_id), "the others are said as they were"
+    (tmp_path / "cross_corners_ft.json").unlink()
+    with pytest.raises(FileNotFoundError):
+        tool.Walk.read(path)
 
 
 # ── what was said, against what happened ─────────────────────────────────────────────────────────────────────────────
@@ -620,9 +666,16 @@ def test_the_scoreboard_grades_what_each_match_was_told_with_the_rule_of_its_mar
     matches = [{"id": i, "kickoff_at": AT} for i in (1, 2, 3)]
     goals = [{"fixture_id": 1, "goals_1h_home": 1, "goals_1h_away": 0, "goals_ft_home": 1, "goals_ft_away": 1}, {"fixture_id": 2, "goals_1h_home": 1, "goals_1h_away": 1, "goals_ft_home": 2, "goals_ft_away": 1}]
     monkeypatch.setattr(forecast_service, "stated_rows", lambda conn, fixture_id, at: [])
-    monkeypatch.setattr(service, "read", lambda conn, fixture_id, at, stated, gate: service.ReaderLines(
-        gate=gate, stated=stated_of(CALIBRATED), signed={}, counts={}))
+    how: list[bool | None] = []
+
+    def read(conn: object, fixture_id: int, at: datetime, stated: object, gate: rl.Gate, match: bool | None) -> service.ReaderLines:
+        how.append(match)
+        return service.ReaderLines(gate=gate, stated=stated_of(CALIBRATED), signed={}, counts={})
+
+    monkeypatch.setattr(service, "read", read)
     report = board.score(Fake(matches, goals), since=AT - timedelta(days=7), until=AT, gate=gate)  # type: ignore[arg-type]
+    board.score(Fake(matches, goals), since=AT - timedelta(days=7), until=AT, gate=gate, match=False)  # type: ignore[arg-type]
+    assert how == [None, None, False, False], "as the switch says, unless it is asked for one of the two (IA-582)"
     assert (report["matches"], report["read"], report["with_figures"]) == (3, 2, 2), "a match with no outcome yet is not read"
     lines = {(r["unit"], r["line"], r["selection"]): r for r in report["lines"]}
     assert lines[("OU_1H", 0.5, "Over")]["graded"] == 2 and lines[("OU_1H", 0.5, "Over")]["happened"] == 1.0

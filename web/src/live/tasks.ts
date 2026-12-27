@@ -82,6 +82,7 @@ export const AREA_TASKS: Readonly<Record<Exclude<Area, "other">, readonly string
     "pick_settlement",
     "intel_decide",
     "family_forecasts",
+    "family_match",
     "outcome_cal_fit",
     "model_segments",
     "evaluation_board",

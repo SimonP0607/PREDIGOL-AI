@@ -2,6 +2,7 @@
 
     python -m scripts.ia_reader_lines_score --days 7
     python -m scripts.ia_reader_lines_score --days 7 --json
+    python -m scripts.ia_reader_lines_score --days 7 --match off      # the corners, the cards and the shots without their match (IA-582, IA-578); ``on``: with it
 
 Each finished match of the window is read again as of its kick-off with the function the board uses (``fbi.api.services.reader_lines.read``) and
 every line that passed the measurement is graded, priced or not, with the settlement rule of its market. It is the check of
@@ -105,7 +106,8 @@ def grade(lines: reader_lines.ReaderLines, wanted: Iterable[Asked], outcome: Map
     return n
 
 
-def score(conn: Conn, *, since: datetime, until: datetime, gate: rl.Gate | None = None) -> dict[str, Any]:
+def score(conn: Conn, *, since: datetime, until: datetime, gate: rl.Gate | None = None, match: bool | None = None) -> dict[str, Any]:
+    """``match``: whether the counts are read off the ones stated with their match (None: as ``FBI_FAMILY_MATCH`` says)."""
     chosen = gate or rl.load()
     wanted = asked(chosen)
     tallies: dict[tuple[str, Decimal, str], Tally] = defaultdict(Tally)
@@ -119,7 +121,7 @@ def score(conn: Conn, *, since: datetime, until: datetime, gate: rl.Gate | None 
                 continue
             read += 1
             stated = [r for r in forecast_service.stated_rows(conn, m["id"], at=m["kickoff_at"]) if r["calibration"] == forecast_service.CALIBRATED]
-            lines = reader_lines.read(conn, m["id"], at=m["kickoff_at"], stated=stated, gate=chosen)
+            lines = reader_lines.read(conn, m["id"], at=m["kickoff_at"], stated=stated, gate=chosen, match=match)
             with_figures += bool(lines is not None and grade(lines, wanted, outcomes[m["id"]], tallies))
     by_unit: dict[str, Tally] = defaultdict(Tally)
     for (unit, _, _), t in tallies.items():
@@ -146,13 +148,14 @@ def main(argv: Sequence[str] | None = None, *, now: datetime | None = None) -> i
     ap = argparse.ArgumentParser(prog="ia_reader_lines_score", description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("--days", type=float, default=7.0, help="the kick-offs of the last DAYS days (default 7)")
     ap.add_argument("--wait-hours", type=float, default=30.0, help="leave out the matches of the last hours (default 30: the cards settle a day after a match)")
+    ap.add_argument("--match", choices=("on", "off"), help="the corners, the cards and the shots with their match or without it (default: what FBI_FAMILY_MATCH says)")
     ap.add_argument("--json", action="store_true", dest="as_json", help="print the reading as JSON")
     ap.add_argument("--dsn", help="the database (default: the worker's own)")
     args = ap.parse_args(argv)
     until = (now or datetime.now(UTC)) - timedelta(hours=args.wait_hours)
     try:
         with psycopg.connect(args.dsn or settings.database.psycopg_url, options=READ_ONLY, row_factory=dict_row, autocommit=True) as conn:
-            report = score(conn, since=until - timedelta(days=args.days), until=until)
+            report = score(conn, since=until - timedelta(days=args.days), until=until, match=None if args.match is None else args.match == "on")
     except psycopg.Error as exc:
         print(f"no se pudo leer: {type(exc).__name__}", file=sys.stderr)
         return CANNOT

@@ -5,8 +5,8 @@ Until now C-14 gave a reader three markets - the result, over/under 2.5 and both
 26 Dec 2026, 407 of the 20,373 prices of 59 matches carried PrediGol's figure. What PrediGol knew of the rest was already computed and kept
 for the owner. This module says of each price the ONE figure a reader may be given, in this order:
 
-1. what the page of the match already states of it: the forecast (``forecast.stated_rows``: the caller's, untouched) and the family lines
-   the owner signed (``forecast.signed_family_sets``). Two numbers for one bet on one page would be worse than none.
+1. what the page of the match already states of it: the forecast (``forecast.stated_rows``: the caller's, untouched). Two numbers for one bet on one
+   page would be worse than none.
 2. the goals, read off the forecast itself: the score matrix closest to its seven calibrated figures, moved as little as it takes to say them
    exactly (``whole_match``). Every total, every handicap - Asian or European -, draw no bet, the double chance, each side's goals, odd or
    even, every exact score and the bets that ask something else of the goals (``fbi.market.score_events``: to win to nil, the result and both teams to
@@ -14,10 +14,18 @@ for the owner. This module says of each price the ONE figure a reader may be giv
    time and the half with more goals, each goal falling in the first half with one measured probability. A match with no calibrated forecast has
    none of these.
 3. the corners, the cards and the shots: the families with the level of the week (``family-level-v1``, ``family-own-v1``) and, for the cards,
-   the yellow cards and the shots, whose level is not the same in every league, that of the match's own (``family-league-v1``, IA-575);
-   each line corrected and let through by the measurement (``fbi.market.reader_lines``). What a family does not store is read off what it
+   the yellow cards and the shots, whose level is not the same in every league, that of the match's own and, in the cards, the past meetings of the two
+   teams (``family-league-v2``, IA-575 and IA-580). With ``FBI_FAMILY_MATCH`` on they are read off ``family-match-v1`` instead: the same, with what the match
+   itself says of each - how strong each side is, and the other counts (IA-582) - and with who is missing from each side when it is known (IA-578). Each line
+   is corrected and let through by the measurement (``fbi.market.reader_lines``). What a family does not store is read off what it
    does: whole and quarter lines, the corners and the shots of a half (``fbi.market.half_counts``), and the handicaps of corners and of cards, which
    are the difference between the two sides' counts.
+
+THE LINES THE OWNER SIGNED (17-dec-2026: twenty-five of the corners, the cards, the yellow cards and the half with more goals, read off ``family-v1``
+with a calibration fitted once, or none) are said with 2 and 3 like every other, and the page's own block of them with the same number (IA-579,
+``forecast.as_measured``). Set against each other on the 18,590 matches of a year, over 2.5 yellow cards and over 2.5 of the home side are signed 2.4 and
+3.1 points too high and off in 11 and 4 of 68 competitions, and measured in none; and no signed line is said better than its measured one by more
+than chance (``docs/owner/IA_579_UNA_SOLA_CIFRA_TAMBIEN_EN_LAS_LINEAS_FIRMADAS.md``). A signed line keeps its number where nothing measured says it.
 
 A line that did not pass its test, a count that is off in the match's own competition (``rl.Gate.quiet``), a match whose data is not fit and a
 market no model covers get nothing: the price is shown alone.
@@ -38,6 +46,7 @@ from numpy.typing import NDArray
 
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services import forecast as forecast_service
+from fbi.api.switches import family_match_on
 from fbi.forecasting import score_matrix as sm
 from fbi.market import count_difference, half_corners, half_counts, score_events
 from fbi.market import reader_lines as rl
@@ -52,11 +61,18 @@ LEVEL_ORIGIN: Final = "family-level-v1"
 two equal)."""
 OWN_ORIGIN: Final = "family-own-v1"
 """The counts no family states, the shots (IA-567, ``fbi.familylevel.own.VERSION``; the same test)."""
-LEAGUE_ORIGIN: Final = "family-league-v1"
-"""The counts stated with the level of their competition (IA-575, ``fbi.familylevel.league.VERSION``; the same test)."""
+LEAGUE_ORIGIN: Final = "family-league-v2"
+"""The counts stated with the level of their competition and, the cards, with the past meetings of the two teams (IA-575, IA-580, ``fbi.familylevel.league.VERSION``; the same test)."""
 LEAGUE_COUNTS: Final = ("CARDS_", "YELLOW_", "SHOTS_")
 """What the units of those counts begin with. A reader gets them from ``LEAGUE_ORIGIN`` alone: that is what was measured, and without it
 their prices are shown alone."""
+
+MATCH_ORIGIN: Final = "family-match-v1"
+"""The same counts stated again with their match: what it says of each and who is missing from it (IA-582, IA-578, ``fbi.familylevel.match_job.VERSION``;
+the same test)."""
+MATCH_COUNTS: Final = ("CORNERS_", "SOT_", "FOULS_", *LEAGUE_COUNTS)
+WHO_PLAYS: Final[Mapping[str, str]] = {"-match-sheet": "alineaciones_oficiales", "-match-list": "bajas_conocidas"}
+"""How it was known who is missing: what the name of the model of those rows ends with (``fbi.familylevel.match_job.model_of``)."""
 
 TOTAL_LINES: Final = tuple(Decimal(n) + HALF for n in range(10))
 """0.5 ... 9.5: the half lines of the match's goals the matrix is read at (and those of a side's)."""
@@ -102,6 +118,7 @@ class _Set:
 
     p: dict[str, float] = field(default_factory=dict)
     at: datetime | None = None
+    model: str = ""
 
 
 Sets = dict[tuple[str, Decimal], _Set]
@@ -113,13 +130,28 @@ def _sets(rows: Iterable[Mapping[str, Any]]) -> Sets:
         s = out.setdefault((str(r["market_key"]), line_of(r["line"])), _Set())
         s.p[str(r["selection"])] = float(r["p"])
         s.at = r["known_at"] if s.at is None else max(s.at, r["known_at"])
+        s.model = str(r.get("model_name") or "")
     return out
 
 
-def counts_of(level: Sets, own: Sets, league: Sets) -> Sets:
-    """The corners, the cards and the shots a reader's figures are read off: each count from the version it was measured in."""
-    return {**{k: s for k, s in {**level, **own}.items() if not k[0].startswith(LEAGUE_COUNTS)},
+def who_plays(counts: Sets) -> tuple[str, datetime] | None:
+    """How the figures of the counts know who is missing from the match and since when, or None when none of them does. The newest rows say it: once
+    the official line-ups are in, every count is stated again with them."""
+    known = [(s.at, basis) for s in counts.values() if s.at is not None for ending, basis in WHO_PLAYS.items() if s.model.endswith(ending)]
+    if not known:
+        return None
+    at, basis = max(known)
+    return basis, at
+
+
+def counts_of(level: Sets, own: Sets, league: Sets, match: Sets | None = None) -> Sets:
+    """The corners, the cards and the shots a reader's figures are read off: each count from the version it was measured in or, once it is
+    stated with its match (``match``), whole from there: never a line of one and the next of the other."""
+    base = {**{k: s for k, s in {**level, **own}.items() if not k[0].startswith(LEAGUE_COUNTS)},
             **{k: s for k, s in league.items() if k[0].startswith(LEAGUE_COUNTS)}}
+    again = {k: s for k, s in (match or {}).items() if k in base}
+    whole = {count for count in MATCH_COUNTS if (lines := {k for k in base if k[0].startswith(count)}) and lines <= again.keys()}
+    return {**base, **{k: s for k, s in again.items() if k[0].startswith(tuple(whole))}} if whole else base
 
 
 def european(margin: Ladder, selection: str, line: Decimal) -> float | None:
@@ -239,8 +271,10 @@ class ReaderLines:
 
     def __init__(self, *, gate: Gate, stated: Mapping[Key, tuple[float, datetime]], signed: Sets, counts: Sets,
                  stated_base: str | None = None) -> None:
-        self.gate, self.signed, self.base = gate, signed, counts
+        self.gate, self.base = gate, counts
+        self.who_plays = who_plays(counts)
         self.whole = whole_match(stated, base=stated_base, home_by=gate.home_by, share=gate.first_half)
+        self.signed = {k: s for k, s in signed.items() if not self._measured(*k)}
         self._parts: dict[str, Goals] = {}
         self._both: dict[str, dict[str, float]] = {}
         self._ladders: dict[str, tuple[Ladder, datetime] | None] = {}
@@ -248,6 +282,11 @@ class ReaderLines:
         self._differences: dict[str, tuple[Ladder, datetime] | None] = {}
 
     # -- what a unit is ---------------------------------------------------------------------------------------------------------------------
+
+    def _measured(self, unit: str, line: Decimal) -> bool:
+        """Whether a line the owner signed is said here by what was measured: its count is stated for this match, or its goals are, and it passed."""
+        there = self.whole is not None if unit == "HSH" or unit.startswith("HSH_") else (unit, line) in self.base
+        return there and self.gate.allows(unit, line)
 
     def figure(self, unit: str, selection: str, line: Decimal) -> Figure | None:
         """The figure of a price, or None: no model covers it, its line did not pass, or it would read «0 %» or «100 %»."""
@@ -477,8 +516,10 @@ SELECT cs.competition_id FROM core.fixtures f JOIN core.competition_seasons cs O
 """
 
 
-def read(conn: Conn, fixture_id: int, *, at: datetime, stated: Sequence[Mapping[str, Any]], gate: Gate | None = None) -> ReaderLines | None:
-    """The figures of a match as of ``at``; None when its data is not fit for one. ``stated``: the calibrated rows of its forecast."""
+def read(conn: Conn, fixture_id: int, *, at: datetime, stated: Sequence[Mapping[str, Any]], gate: Gate | None = None,
+         match: bool | None = None) -> ReaderLines | None:
+    """The figures of a match as of ``at``; None when its data is not fit for one. ``stated``: the calibrated rows of its forecast. ``match``:
+    whether the counts are read off the ones stated with their match (as ``FBI_FAMILY_MATCH`` says, unless the caller does)."""
     fit = fetch_one(conn, forecast_service.FIXTURE_SQL, {"f": fixture_id})
     if fit is None or fit["quarantined"] or fit["data_class"] in forecast_service.NOT_FIT:
         return None
@@ -488,15 +529,33 @@ def read(conn: Conn, fixture_id: int, *, at: datetime, stated: Sequence[Mapping[
 
     gate = gate or rl.load()
     where = fetch_one(conn, COMPETITION_SQL, {"f": fixture_id})
-    counts_here = {k: s for k, s in counts_of(_sets(newest(LEVEL_ORIGIN)), _sets(newest(OWN_ORIGIN)), _sets(newest(LEAGUE_ORIGIN))).items()
+    with_it = _sets(newest(MATCH_ORIGIN)) if (family_match_on() if match is None else match) else {}
+    counts_here = {k: s for k, s in counts_of(_sets(newest(LEVEL_ORIGIN)), _sets(newest(OWN_ORIGIN)), _sets(newest(LEAGUE_ORIGIN)), with_it).items()
                    if where is None or gate.speaks(k[0], int(where["competition_id"]))}
     family = newest(forecast_service.FAMILY_VERSION)
     counts, outcomes = forecast_service.family_calibrators(conn, at) if family else ({}, {})
-    signed = forecast_service.signed_family_sets(family, counts=counts, outcomes=outcomes) if family else []
+    signed = [r for r in forecast_service.signed_family_sets(family, counts=counts, outcomes=outcomes)
+              if where is None or gate.speaks(str(r["market_key"]), int(where["competition_id"]))] if family else []
     said = {(str(r["market_key"]), str(r["selection"]), line_of(r["line"])): (float(r["p"]), r["known_at"]) for r in stated}
     bases = {r.get("figure_label") for r in stated}
     return ReaderLines(gate=gate, stated=said, signed=_sets(signed), counts=counts_here, stated_base=bases.pop() if len(bases) == 1 else None)
 
 
-__all__ = ["LEAGUE_COUNTS", "LEAGUE_ORIGIN", "LEVEL_ORIGIN", "NO_PRICE", "ORIGIN", "OWN_ORIGIN", "Figure", "Goals", "ReaderLines", "WholeMatch",
-           "counts_of", "read", "whole_match"]
+__all__ = [
+    "LEAGUE_COUNTS",
+    "LEAGUE_ORIGIN",
+    "LEVEL_ORIGIN",
+    "MATCH_COUNTS",
+    "MATCH_ORIGIN",
+    "NO_PRICE",
+    "ORIGIN",
+    "OWN_ORIGIN",
+    "Figure",
+    "Goals",
+    "ReaderLines",
+    "WholeMatch",
+    "counts_of",
+    "read",
+    "who_plays",
+    "whole_match",
+]

@@ -1,5 +1,5 @@
 """The cards, the yellow cards and the shots with the level of their competition, in a real database (sixth axis, IA-575,
-``family-league-v1``).
+``family-league-v2``).
 
 The pure parts are in tests/unit/test_family_league_ia575.py. Here: one pass measures and records the week of the three counts, writes
 their markets under a version and models of its own beside the ones already there, and a second one writes nothing; the level of a
@@ -18,7 +18,7 @@ import pytest
 
 from fbi.api.services import reader_lines
 from fbi.families.fit import Dispersion
-from fbi.familylevel import job, league, level, own
+from fbi.familylevel import job, league, level, own, pairs
 from fbi.market import reader_lines as rl
 
 from .knowledge_world import World
@@ -56,7 +56,8 @@ def test_one_pass_states_the_three_counts_beside_the_others_and_a_second_one_not
                          "WHERE r.name = 'family-shots_ft-league'").fetchall()
     assert kept[0]["own_version"] == league.VERSION and len(kept[0]["leagues"]) == 1 and kept[0]["league_hold"] == 60.0
     (described,) = db.execute("SELECT description FROM models.model_registry WHERE name = 'family-shots_ft-league'").fetchall()
-    assert described[0].startswith("Shots | Stated with the mean of each side multiplied by") and "IA-575, family-league-v1" in described[0]
+    assert described[0].startswith("Shots | Stated with the mean of each side multiplied by") and "IA-575, IA-580, family-league-v2" in described[0]
+    assert "pair_slope" not in kept[0], "the past meetings say nothing of the shots"
     again = league_pass(db, [fid], AT + timedelta(hours=1))
     assert again.rows_written == 0 and not again.specs["shots_ft"].measured and stored(db, fid, league.VERSION) == rows
 
@@ -74,6 +75,9 @@ def test_the_level_of_a_competition_moves_the_cards_of_its_matches_and_a_reader_
                    code_version="test", edition=league.EDITION)
     report = league_pass(db, [fid])
     assert not report.failed and not report.specs["cards_lines_ft"].measured, report.summary()
+    ((cards, version),) = db.execute("SELECT v.hyperparameters, v.version FROM models.model_versions v JOIN models.model_registry r ON r.id = v.model_id "
+                                     "WHERE r.name = 'family-cards_lines_ft-league'").fetchall()
+    assert cards["pair_slope"] == pairs.SLOPE["cards_lines_ft"] and ",pairs=0.18@" in version, "the cards say they were stated with the past meetings"
     loaded, targets = own.history_of(db, CARDS, AT), own.targets_of(db, [fid])
     (plain,) = own.stated(CARDS, loaded, targets, at=AT, week=level.WeekLevel(BLOCK, {}), dispersion=Dispersion(0.0, 0.0, 0.0),
                           available=frozenset({"CARDS_OU"}), report=job.SpecReport(), referees=job.referees_of(db, [fid], AT))
@@ -81,6 +85,13 @@ def test_the_level_of_a_competition_moves_the_cards_of_its_matches_and_a_reader_
     before = {(m.market_key, Decimal(str(m.line)), s): p for m in plain.markets for s, p in m.outcomes}
     overs = [k for k in before if k[2] == "Over"]
     assert overs and all(said[k] >= before[k] - 1e-6 for k in overs) and max(said[k] - before[k] for k in overs) > 0.03, "a fifth more cards"
+    met = pairs.Meetings(loaded["cards_lines_ft"], at=AT)
+    k = met.factor("cards_lines_ft", w.team[0], w.team[1], 1.2 * (plain.mean_home + plain.mean_away))
+    (both,) = own.stated(CARDS, loaded, targets, at=AT, week=level.WeekLevel(BLOCK, {}), dispersion=Dispersion(0.0, 0.0, 0.0), available=frozenset({"CARDS_OU"}),
+                         report=job.SpecReport(), referees=job.referees_of(db, [fid], AT), leagues={int(competition): level.League(1.2, 60, 1.6)}, meetings=met)
+    assert k != 1.0 and both.mean_home == pytest.approx(plain.mean_home * 1.2 * k)
+    assert {(m.market_key, Decimal(str(m.line)), s): round(p, 6) for m in both.markets for s, p in m.outcomes} == {
+        key: pytest.approx(p, abs=1e-6) for key, p in said.items() if key[0] == "CARDS_OU"}, "what is stored is that: the league and the past meetings"
 
     class Open(rl.Gate):
         def allows(self, unit: str, line: Decimal) -> bool:

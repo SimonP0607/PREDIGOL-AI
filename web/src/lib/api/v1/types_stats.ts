@@ -310,6 +310,12 @@ export interface MarketMarks {
   selections: SelectionMarks[];
 }
 
+/** What the figures of the corners, the cards and the shots know of who plays the match (C-14 1.6, IA-578): the two official
+ *  line-ups or, before them, the men reported out. */
+export interface WhoPlays {
+  basis: "alineaciones_oficiales" | "bajas_conocidas";
+  as_of: string;
+}
 export interface MarketProbs extends ContractHead {
   fixture_id: number;
   kickoff_at: string;
@@ -317,4 +323,5 @@ export interface MarketProbs extends ContractHead {
   away: Ref;
   catalog_version: string;
   markets: ItemList<MarketMarks>;
+  who_plays?: WhoPlays;
 }

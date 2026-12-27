@@ -34,8 +34,9 @@ the rest as «con datos», the class no pick comes from.
 
 ``FBI_FAMILY_OWN`` = ``off`` (the default; anything not understood is ``off``) or ``shadow``.
 
-``Edition``: the same week, record and pass under another name and with one thing more in it - the level of each competition on top of the
-week's - state the cards, the yellow cards and the shots for ``fbi.familylevel.league`` (IA-575).
+``Edition``: the same week, record and pass under another name and with more in it - the level of each competition on top of the week's
+and, in the cards, the past meetings of the two teams - state the cards, the yellow cards and the shots for ``fbi.familylevel.league``
+(IA-575, IA-580).
 """
 
 from __future__ import annotations
@@ -63,7 +64,7 @@ from fbi.families.fit import (
     fit_family,
     known_at,
 )
-from fbi.familylevel import job
+from fbi.familylevel import job, pairs
 from fbi.familylevel.level import (
     LEAGUE_DAYS,
     LEAGUE_HALF_LIFE,
@@ -144,9 +145,20 @@ class Edition:
     description: str
     leagues: bool = False
     """Whether the level of each competition goes on top of the week's (``fbi.familylevel.level.leagues_at``)."""
+    pairs: bool = False
+    """Whether the counts the past meetings of the two teams move are stated with them (``fbi.familylevel.pairs``, IA-580)."""
 
     def model(self, spec: family.Spec) -> str:
         return f"{spec.model}{self.suffix}"
+
+    def slope(self, spec: family.Spec) -> float | None:
+        """How much of the excess of the past meetings comes back in the count, or None when they do not move it."""
+        return pairs.SLOPE.get(spec.measures[0]) if self.pairs else None
+
+    def spec(self, spec: family.Spec, block: datetime) -> str:
+        """What the version of a week is named after: the level's own words and, in a count with them, the past meetings."""
+        slope = self.slope(spec)
+        return job.spec_of(spec, block) + ("" if slope is None else f",pairs={slope}")
 
 
 OWN: Final = Edition(VERSION, MODEL_SUFFIX, DESCRIPTION)
@@ -213,6 +225,10 @@ def hyper_of(spec: family.Spec, week: Week, edition: Edition = OWN) -> dict[str,
     if edition.leagues:
         out |= {"league_days": LEAGUE_DAYS, "league_half_life": LEAGUE_HALF_LIFE, "league_hold": LEAGUE_HOLD,
                 "leagues": {str(c): x.as_json() for c, x in sorted(week.leagues.items())}}
+    slope = edition.slope(spec)
+    if slope is not None:
+        out |= {"pair_slope": slope, "pair_half_life_days": pairs.HALF_LIFE.days, "pair_hold": pairs.HOLD, "pair_history_days": pairs.HISTORY.days,
+                "pair_around_days": pairs.AROUND.days}
     return out
 
 
@@ -220,7 +236,7 @@ def recorded(conn: psycopg.Connection[Any], spec: family.Spec, block: datetime, 
     """The week that begins at ``block`` as it was recorded (the id of its version and what it states with), or None when no pass has
     measured it yet with the code the counts run today."""
     with conn.cursor() as cur:
-        cur.execute(job.RECORD_SQL, {"model": edition.model(spec), "version": versioning.version_string(job.spec_of(spec, block))})
+        cur.execute(job.RECORD_SQL, {"model": edition.model(spec), "version": versioning.version_string(edition.spec(spec, block))})
         row = cur.fetchone()
     return None if row is None else (int(row[0]), Week.from_json(block, dict(row[1])))
 
@@ -229,9 +245,9 @@ def record(conn: psycopg.Connection[Any], spec: family.Spec, week: Week, *, code
     """Write the record of a week and return the id of its version. The window is the walk-forward's and the matches the dispersion's."""
     return versioning.ensure_version(
         conn, model=edition.model(spec), description=edition.description.format(what=spec.description, days=LEVEL_DAYS),
-        spec=job.spec_of(spec, week.block), hyper=hyper_of(spec, week, edition),
+        spec=edition.spec(spec, week.block), hyper=hyper_of(spec, week, edition),
         feature_names=["team attack", "team defence", *(["referee"] if spec.referee_kappa else []), "weekly level",
-                       *(["competition level"] if edition.leagues else [])],
+                       *(["competition level"] if edition.leagues else []), *(["past meetings"] if edition.slope(spec) is not None else [])],
         train_from=(week.block - timedelta(days=WEEKS * STEP_DAYS)).date(), train_to=week.block.date(),
         n_train=max(week.matches, week.level.matches), repo_commit=code_version)
 
@@ -270,11 +286,12 @@ class Stated:
 
 def stated(spec: family.Spec, loaded: job.Loaded, targets: Mapping[int, Sequence[tuple[int, int, int]]], *, at: datetime,
            week: WeekLevel, dispersion: Dispersion, available: frozenset[str], report: job.SpecReport,
-           leagues: Mapping[int, League] | None = None, referees: Mapping[int, int] | None = None) -> Iterator[Stated]:
+           leagues: Mapping[int, League] | None = None, referees: Mapping[int, int] | None = None,
+           meetings: pairs.Meetings | None = None) -> Iterator[Stated]:
     """What ``spec`` states of each match of ``targets`` (by competition: match, home, away) as of ``at``: the fit of the competition,
     the means of each side multiplied by the week's level and the markets the catalogue has a key for. Writes nothing. With ``leagues``
-    they are multiplied by the competition's own level too, and a count the referee moves (``referee_kappa``) by the multiplier of the
-    match's (``referees``), as its family does."""
+    they are multiplied by the competition's own level too, a count the referee moves (``referee_kappa``) by the multiplier of the
+    match's (``referees``), as its family does, and with ``meetings`` by what the past ones of the two teams say of the total."""
     for competition_id, fixtures in sorted(targets.items()):
         fits: list[Fitted] = []
         for name in spec.measures:
@@ -295,18 +312,21 @@ def stated(spec: family.Spec, loaded: job.Loaded, targets: Mapping[int, Sequence
             for fixture_id, home_id, away_id in fixtures:
                 referee_id = (referees or {}).get(fixture_id) if spec.referee_kappa else None
                 factor = None if referee_id is None else multipliers.get(referee_id)
-                predictions = job.levelled(fits, week, home_id, away_id,
-                                           factor=(1.0 if factor is None else factor) * (1.0 if league is None else league.factor))
+                on_top = (1.0 if factor is None else factor) * (1.0 if league is None else league.factor)
+                predictions = job.levelled(fits, week, home_id, away_id, factor=on_top)
                 if predictions is None:
                     report.competitions_skipped["team not known"] += 1
                     continue
+                pair = None if meetings is None else meetings.factor(spec.measures[0], home_id, away_id, predictions[0].mean_home + predictions[0].mean_away)
+                if pair is not None and pair != 1.0:
+                    predictions = job.levelled(fits, week, home_id, away_id, factor=on_top * pair) or predictions
                 markets = spec.build(predictions, available)
                 if not markets:
                     continue
                 report.fixtures += 1
                 yield Stated(fixture_id, tuple(markets), predictions[0].mean_home, predictions[0].mean_away,
                              job.digest_of(family.input_hash(spec, fits, dispersion, home_id, away_id, referee_id=referee_id, factor=factor), week,
-                                           league=None if league is None else league.factor))
+                                           league=None if league is None else league.factor, pair=pair))
 
 
 def history_of(conn: psycopg.Connection[Any], spec: family.Spec, at: datetime) -> job.Loaded:
@@ -329,7 +349,8 @@ def targets_of(conn: psycopg.Connection[Any], ids: Sequence[int]) -> dict[int, l
 
 def _write(conn: psycopg.Connection[Any], spec: family.Spec, targets: Mapping[int, Sequence[tuple[int, int, int]]], loaded: job.Loaded,
            measured: Week | None, *, at: datetime, block: datetime, code_version: str, available: frozenset[str],
-           mine: Mapping[job.Key, Any], report: job.SpecReport, edition: Edition = OWN, referees: Mapping[int, int] | None = None) -> None:
+           mine: Mapping[job.Key, Any], report: job.SpecReport, edition: Edition = OWN, referees: Mapping[int, int] | None = None,
+           meetings: pairs.Meetings | None = None) -> None:
     version_id, week, report.measured = week_of(conn, spec, measured, block=block, code_version=code_version, edition=edition)
     report.level = week.level.as_json()
     report.leagues = {c: x.factor for c, x in week.leagues.items()}
@@ -338,7 +359,7 @@ def _write(conn: psycopg.Connection[Any], spec: family.Spec, targets: Mapping[in
         report.note = NOT_ENOUGH.format(n=week.matches, days=family.DISPERSION_DAYS, minimum=family.MIN_DISPERSION_MATCHES)
         return
     for one in stated(spec, loaded, targets, at=at, week=week.level, dispersion=week.dispersion, available=available, report=report,
-                      leagues=week.leagues, referees=referees):
+                      leagues=week.leagues, referees=referees, meetings=meetings):
         for probs in one.markets:
             key = (one.fixture_id, probs.market_key, Decimal(str(probs.line)))
             forecast = family.market_forecast(one.fixture_id, probs, model=edition.model(spec), model_version_id=version_id, at=at,
@@ -387,13 +408,15 @@ def run_pass(conn: psycopg.Connection[Any], *, now: datetime, code_version: str,
                 found = recorded(conn, spec, report.block, edition)
                 may = found is not None or (may_measure() if callable(may_measure) else may_measure)
                 loaded = history_of(conn, spec, now) if may else {}
+                met = (pairs.Meetings(history.load(conn, spec.measures[0], since=now - pairs.HISTORY, cutoff=now), at=now)
+                       if may and edition.slope(spec) is not None else None)
             if not may:
                 sub.note = WAITS
                 continue
             measured = None if found is not None else measure(spec, loaded[spec.measures[0]], block=report.block, edition=edition)
             with conn.transaction():  # a count is written whole or not at all
                 _write(conn, spec, targets, loaded, measured, at=now, block=report.block, code_version=code_version, available=available,
-                       mine=mine, report=sub, edition=edition, referees=referees)
+                       mine=mine, report=sub, edition=edition, referees=referees, meetings=met)
         except Exception as exc:  # recorded on the report and logged; the other counts go on
             report.specs[spec.key] = job.SpecReport(error=f"{type(exc).__name__}: {exc}"[:300])
             log.error("family_own.failed", family=spec.key, error=type(exc).__name__, detail=str(exc)[:300])

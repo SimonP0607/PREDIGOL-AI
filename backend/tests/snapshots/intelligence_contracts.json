@@ -55788,7 +55788,7 @@
    ]
   },
   "C-14": {
-   "version": "1.5.0",
+   "version": "1.6.0",
    "public": [
     "$ :: object",
     "$.away",
@@ -56387,7 +56387,19 @@
     "$.projection !always",
     "$.projection :: string",
     "$.projection = \"private\"",
-    "$.projection = \"public\""
+    "$.projection = \"public\"",
+    "$.who_plays",
+    "$.who_plays :: one of WhoPlays, null",
+    "$.who_plays|WhoPlays :: object",
+    "$.who_plays|WhoPlays.as_of",
+    "$.who_plays|WhoPlays.as_of !always",
+    "$.who_plays|WhoPlays.as_of :: string/date-time",
+    "$.who_plays|WhoPlays.basis",
+    "$.who_plays|WhoPlays.basis !always",
+    "$.who_plays|WhoPlays.basis :: string",
+    "$.who_plays|WhoPlays.basis = \"alineaciones_oficiales\"",
+    "$.who_plays|WhoPlays.basis = \"bajas_conocidas\"",
+    "$.who_plays|null :: null"
    ],
    "private": [
     "$ :: object",
@@ -57208,7 +57220,19 @@
     "$.projection !always",
     "$.projection :: string",
     "$.projection = \"private\"",
-    "$.projection = \"public\""
+    "$.projection = \"public\"",
+    "$.who_plays",
+    "$.who_plays :: one of WhoPlays, null",
+    "$.who_plays|WhoPlays :: object",
+    "$.who_plays|WhoPlays.as_of",
+    "$.who_plays|WhoPlays.as_of !always",
+    "$.who_plays|WhoPlays.as_of :: string/date-time",
+    "$.who_plays|WhoPlays.basis",
+    "$.who_plays|WhoPlays.basis !always",
+    "$.who_plays|WhoPlays.basis :: string",
+    "$.who_plays|WhoPlays.basis = \"alineaciones_oficiales\"",
+    "$.who_plays|WhoPlays.basis = \"bajas_conocidas\"",
+    "$.who_plays|null :: null"
    ]
   },
   "C-16": {
@@ -60825,6 +60849,10 @@
   {
    "date": "2026-12-26",
    "reason": "IA-571/IA-573: C-14 1.5.0 - the figure of a measured line (reader_lines-v1) travels on a market in any state, and implied says Shin's method (shin_media_casas)"
+  },
+  {
+   "date": "2026-12-26",
+   "reason": "IA-578: C-14 says whether the figures of the counts know who is missing from the match (1.6.0)"
   }
  ]
 }
