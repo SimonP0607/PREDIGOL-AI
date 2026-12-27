@@ -261,9 +261,10 @@ def _squads(conn: psycopg.Connection[Any], f: Mapping[str, Any]) -> web_players.
 def said(claim: str, *, own: str) -> tuple[str, str | None]:
     """The sentence of an item as it is stored, and - only when the server changed it - the sentence as the extractor wrote it (IA-552,
     ``fbi.ai.claim_text``). The numbers of the search results («Según R4, ...») and what the page «does not say» go; a sentence with
-    nothing of that is stored to the letter, and so is one that would be left saying nothing (the reader's card does not show it)."""
+    nothing of that is stored to the letter, and so is one that would be left saying nothing (the reader's card does not show it). IA-601: what
+    it tells of its page goes too - the day it came out is stored beside it (``published_at``) (``claim_text.undated``)."""
     written = " ".join(claim.split())
-    tidy = claim_text.tidy(claim, own=own)
+    tidy = claim_text.undated(claim_text.tidy(claim, own=own))
     return (claim, None) if tidy is None or tidy == written else (tidy, claim)
 
 

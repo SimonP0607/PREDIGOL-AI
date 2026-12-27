@@ -272,7 +272,7 @@ BEGIN
     -- «¿Quién gana?» (UX-527, migration 0203): a reader's vote in a match, changed until it starts; deleted when the account is
     -- anonymised (A7)
     'customer.match_votes:INSERT, UPDATE, DELETE',
-    -- PrediGol on Telegram (UX-537, migration 0207): a reader's chat linked with a one-use code (its SHA-256 only), its notices switched, unlinked; deleted
+    -- PrediGol on Telegram (UX-537, migration 0209): a reader's chat linked with a one-use code (its SHA-256 only), its notices switched, unlinked; deleted
     -- when the account is anonymised (A7). Which bot it is, the messenger writes
     'customer.telegram_links:INSERT, UPDATE, DELETE',
     -- a user's own records (fbi.userdata)
@@ -693,6 +693,10 @@ DECLARE
     'market.book_current                   futbol      arwd  r',
     'market.bookmakers                     futbol      arwd  r',
     'market.catalogue_runs                 futbol      arwd  r',
+    'market.exchange_book                  futbol      arw   r',
+    'market.exchange_matches               futbol      arw   r',
+    'market.exchange_prices                futbol      ar    r',
+    'market.exchange_reads                 futbol      ar    r',
     'market.final_prematch_checks          futbol      arwd  r',
     'market.final_prematch_odds            futbol      arwd  r',
     'market.fixture_outcomes               futbol      r     r',

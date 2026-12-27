@@ -72,6 +72,9 @@ at worst, and a duplicated tick costs nothing at all.
   * ``prediction_markets``  every day at 10:37 UTC, only while ``FBI_PREDICTION_MARKETS`` is ``shadow`` (off by default): the 1X2 of the prediction
     markets and the exchanges for the matches of eleven competitions (``fbi.ingestion.prediction_markets``, IA-591), through The Odds API and
     within its free plan, a call a competition, written in two tables of its own that no reader, no pick and no parlay reads.
+  * ``exchange_prices``  every 15 min, only while ``FBI_EXCHANGES`` is not off (off by default): the prices of the matches of the next days at Kalshi,
+    Polymarket and Smarkets, read straight from their public API (``fbi.ingestion.exchanges``, IA-603), the nearest matches first, in four tables of
+    their own that no pick and no parlay reads.
   * ``odds_book_build``  every 10 min (``FBI_ODDS_BOOK_MINUTES``), only while ``FBI_ODDS_BOOK`` is on (off by default): the
     current-price book (``fbi.odds.book``, plan Cuotas BE-010) of the matches whose asks or extractions changed, read back from
     RAW for every bet type tax-v3 can read, and the rows of matches that kicked off more than 6 h ago deleted. Database and RAW
@@ -1349,6 +1352,38 @@ def _prediction_markets_now() -> None:
 async def _prediction_markets() -> None:
     new_run_id()
     await asyncio.to_thread(_prediction_markets_now)
+
+
+@_booked("exchange_prices")
+def _exchange_prices_now() -> None:
+    """A pass of the exchanges (IA-603), while ``FBI_EXCHANGES`` is not off. What one of the three does not answer is in its row and in the log; the job
+    fails when none of them did. Never raises."""
+    from fbi.ingestion import exchanges
+    from fbi.providers.exchanges.opened import opened
+
+    if exchanges.mode() == "off":
+        job_book.skip()
+        return
+
+    async def read() -> exchanges.Report:
+        with _connect() as conn:
+            conn.autocommit = True
+            return await exchanges.run_pass(conn, opened, at=now())
+
+    try:
+        done = asyncio.run(read())
+        job_book.count(done.prices)
+        if len(done.failed) == len(done.by):
+            log.error("exchange_prices.nobody_answered", **done.as_log())
+        else:
+            log.info("exchange_prices.pass", **done.as_log())
+    except Exception as exc:
+        log.error("exchange_prices.failed", error=type(exc).__name__)
+
+
+async def _exchange_prices() -> None:
+    new_run_id()
+    await asyncio.to_thread(_exchange_prices_now)
 
 
 @_booked("scenarios_shadow")
@@ -2833,6 +2868,7 @@ WORKER_JOB_TYPES = frozenset({
     "reference_refresh", "catalogue_refresh", "elo_refresh", "post_match_detail", "historical_validation",
     "research_monitor", "research_v2", "feature_build", "pick_settlement", "odds_quotes_extract",
     "competition_structure", "referee_identity", "player_history", "match_knowledge", "family_forecasts", "family_match", "prediction_markets",
+    "exchange_prices",
     "synthetic_journey", "user_narrative", "odds_book_build", "odds_book_refresh", "chronicle_review",
     "lineup_watch", "lifecycle_shadow", "scenarios_shadow", "signals_ingest", "decision_v2_shadow", "lineup_estimate_shadow",
     "player_forecast_shadow", "stats_documents", "stats_recalc", "image_mirror", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
@@ -3493,6 +3529,13 @@ async def main() -> None:
                               id="prediction_markets_catch_up", max_instances=1, misfire_grace_time=3600)
     else:
         log.info("worker.prediction_markets_off", hint="FBI_PREDICTION_MARKETS off: no prediction market is read (IA-591)")
+    from fbi.ingestion import exchanges as ex_job
+
+    if ex_job.mode() != "off":
+        scheduler.add_job(_deadline("exchange_prices", "exchange_prices", _exchange_prices), "interval", minutes=ex_job.EVERY_MINUTES, id="exchange_prices",
+                          max_instances=1, coalesce=True, misfire_grace_time=ex_job.EVERY_MINUTES * 60, next_run_time=moment + timedelta(minutes=4))
+    else:
+        log.info("worker.exchange_prices_off", hint="FBI_EXCHANGES off: Kalshi, Polymarket and Smarkets are not read (IA-603)")
     scheduler.add_job(_outcome_cal_fit, "cron", hour=OUTCOME_CAL_HOUR, minute=OUTCOME_CAL_MINUTE, timezone="UTC", id="outcome_cal_fit",
                       max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
     from fbi.ops.synthetic import EVERY_MINUTES as SYNTHETIC_MINUTES

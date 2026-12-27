@@ -33,7 +33,7 @@ def test_deepest_and_reaches() -> None:
 
 def test_the_priorities_file() -> None:
     prio = depth.priorities()
-    assert len(prio) == 226, "annex A: 237 competitions with a priority, 11 of them without an API-Football id"
+    assert len(prio) == 226 + 108, "annex A (237 with a priority, 11 of them without an API-Football id) and the owner's of 27 Dec 2026 (IA-604)"
     assert prio[239] == prio[240] == "P0" and prio[2] == "P1" and prio[39] == "P2" and prio[299] == "P3"
     assert set(prio.values()) == set(depth.PRIORITIES)
 

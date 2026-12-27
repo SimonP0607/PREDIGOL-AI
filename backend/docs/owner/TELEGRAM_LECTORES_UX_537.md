@@ -53,7 +53,7 @@ Telegram, como empresa, ve los mensajes que pasan por ella: por eso el bot pide 
 | --- | --- |
 | Qué contesta | `src/fbi/customer/bot.py`, con sus textos en `bot_texts.py` |
 | La ayuda | `src/fbi/customer/bot_help.py` y `help.json`, copia de la web: se regenera con `WRITE_BOT_HELP=1 bun test src/product/help/botHelp.test.ts` |
-| De quién es cada chat | `src/fbi/customer/telegram.py` y la migración `0207_telegram_links.py` |
+| De quién es cada chat | `src/fbi/customer/telegram.py` y la migración `0209_telegram_links.py` |
 | Hablar con Telegram | `src/fbi/messaging/telegram.py`. El mensajero registra al arrancar la dirección del bot, sus órdenes y su presentación |
 | Lo que llega | `POST /api/v1/telegram/readers`. Telegram repite en una cabecera un secreto que sale de la clave; sin él, la ruta responde 404 |
 | El perfil | `GET`, `POST /link`, `PUT /notices` y `DELETE` en `/api/v1/me/telegram` |

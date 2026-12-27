@@ -61,6 +61,7 @@ every case).
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Iterable
 from typing import Final
 
@@ -384,7 +385,129 @@ def only_spoke(claim: str) -> bool:
     return _SPOKE.search(claim) is not None and _SAID_WHAT.search(claim) is None
 
 
-_POINTS: Final = re.compile(r"^(?P<who>[^,;]{2,40}?)\s+(?:lo|la)\s+(?P<does>marca|lista|da|se[ñn]ala|incluye|sit[uú]a|coloca|considera|pone|tiene)\s+(?P<rest>(?:como|en|entre|por)\s+.+)$",
+_NAME: Final = r"(?-i:[A-Z\u00c0-\u00de\u0160\u017d][\w'\u2019.-]*(?:\s+(?:de|van|von|der|den|la|el|al|dos|da|do|del|bin|ben)?\s*[A-Z\u00c0-\u00de\u0160\u017d][\w'\u2019.-]*){0,4})"
+_MONTH: Final = r"(?:ene|jan|feb|mar|abr|apr|may|jun|jul|ago|aug|sep|set|oct|nov|dic|dec)[a-z]*\.?"
+_DATE: Final = (rf"(?:\d{{1,2}}\s*(?:de\s+)?{_MONTH}(?:\s+(?:del?\s+)?20\d\d)?|{_MONTH}\s+\d{{1,2}}(?:,?\s+20\d\d)?"
+                r"|\d{1,2}(?:/\d{1,2}/|-\d{1,2}-|\.\d{1,2}\.)(?:20)?\d\d|\d\d/\d\d|20\d\d-\d\d-\d\d)"
+                r"(?:\s*,?\s*(?:a\s+las\s+)?\d{1,2}[:.]\d{2}(?:\s*(?:h|horas|CET|UTC|GMT|BST))?)?")
+"""A day as the extractor writes it, or its English: «23 dic 2026», «24 dic.», «26/12/2026 06:25 GMT», «2026-12-27», «December 23, 2026». Never a score
+or a formation: «(2-1)», «(4-3-3)»."""
+_OF_THE_PAGE: Final = (r"(?:publicad[oa]s?|actualizad[oa]s?|datos|noticia|fechad[oa]|(?:con\s+|a\s+)?fecha|published|updated)"
+                       r"(?:\s+(?:del?|el|al|la|on))*\s+")
+_PAGE_DATE: Final = re.compile(rf"\s*\((?P<page>{_OF_THE_PAGE})?{_DATE}\)", re.I)
+_OF_A_MATCH: Final = re.compile(r"\b(?:partido|once|XI|alineaci[oó]n|jornada|derrota|victoria|empate|d[ií]a|[uú]ltim[oa]|anterior|contra|ante|frente|vs|match|day|"
+                                r"against)\b", re.I)
+LEAD_LENGTH: Final = 60
+"""The letters before a day in brackets that stands beside who speaks: «Según el entrenador del Pattani (24 dic 2026), ...»."""
+_PAGE_DATE_TAIL: Final = re.compile(
+    r"(?:\s*[;,]\s*(?:y\s+)?|\s+y\s+|\s+)(?:(?:con\s+|la\s+)?fecha\s+de\s+publicaci[oó]n\s+(?:es\s+|:\s*)?(?:el\s+|del?\s+)?"
+    rf"|(?:fue\s+)?(?:publicad[oa]|actualizad[oa])\s+(?:el\s+|a\s+)?){_DATE}(?:\s*,(?=\s+[a-z]))?", re.I)
+"""«...; la fecha de publicación es 2026-12-27», «El informe, publicado el 26/12/2026, incluye a...»: with its two commas."""
+_NO_PAGE_DATE: Final = re.compile(
+    r"\s*(?:[;,]\s*|\()(?:pero\s+|aunque\s+|y\s+)?"
+    r"(?:no\s+(?:consta|tiene|contiene|hay|aparece|figura|indica|incluye|trae)\s+(?:una\s+|la\s+|su\s+)?|sin\s+)"
+    r"fecha\s+(?:exacta\s+|precisa\s+|clara\s+)?(?:de\s+)?(?:publicaci[oó]n|actualizaci[oó]n)\b[^;.()]*\)?"
+    r"|\s*[;,]\s*(?:pero\s+|aunque\s+|y\s+)?la\s+fecha\s+(?:de\s+(?:la|el|su)\s+\w+\s+)?no\s+(?:est[aá]|queda|se)\s+"
+    r"(?:precisad|indicad|aclarad|precisa|indica|aclara)\w*\b[^;]*", re.I)
+"""«...; no tiene fecha de publicación precisa en el texto». A date somebody comes back on is a fact and stays («sin fecha de regreso»)."""
+_AS_WRITTEN: Final = re.compile(r"\s*\(escrit[oa]s?\s+(?:como\s+)?['\"\u2018\u201c\u00ab][^()]*\)", re.I)
+"""«Jonathan Khemdee (escrito 'โจนาธาร เข็มดี') está ausente»."""
+_ABBREVIATED: Final = re.compile(r"\s*[;,]\s*(?:pero\s+|aunque\s+)?(?:el|su)\s+(?:nombre|apellido)\s+(?:aparece|figura|est[aá]|viene)\s+(?:abreviado|escrito)[^;]*(?=$|;)", re.I)
+"""«H. Pugh figura como lesionado; el nombre aparece abreviado en la fuente»."""
+_TEXT_SAYS_TOO: Final = re.compile(rf"(?P<mark>;\s+)(?:pero\s+|y\s+)?(?:{_TEXT}|(?:el|la)\s+mism[oa]\s+(?:texto|fuente|art[ií]culo|nota|p[aá]gina|informe))\s+"
+                                   r"(?:tambi[eé]n\s+)?(?:dice|indica|a[ñn]ade|se[ñn]ala|apunta)\s+que\s+", re.I)
+"""«...; el mismo texto indica que podría volver a la convocatoria» -> «...; podría volver a la convocatoria»."""
+_POSITION: Final = re.compile(r"\s*\((?:GK|GKP|DEF|MID|FWD|ATT|FW|MF|DF)\)")
+"""«Nathan Tshikuna (MID)»: the column of a table."""
+_STATES: Final = {"out": "baja", "unavailable": "baja", "injured": "lesionado", "doubtful": "duda", "questionable": "duda"}
+
+
+def _state(group: str) -> str:
+    return rf"['\"\u2018\u201c\u00ab]?(?P<{group}>{'|'.join(_STATES)})(?:\s*\(\s*\d{{1,3}}\s*%\s*\))?['\"\u2019\u201d\u00bb]?"
+
+
+_TABLE_SAYS: Final = re.compile(rf"\b(?:aparece|figura|est[aá])\s+(?:marcad[oa]|listad[oa])\s+como\s+{_state('state')}|"
+                                rf"\ben\s+la\s+categor[ií]a\s+(?:de\s+)?{_state('group')}", re.I)
+_TABLE_REPEATS: Final = re.compile(r"\s*(?:,\s*)?(?:y\s+)?(?:(?:marcad|listad)[oa]\s+como|(?:con\s+(?:el\s+)?|(?<=y\s))estado(?:\s+de)?)\s+"
+                                   rf"{_state('state')}", re.I)
+_SAYS_HOW_HE_IS: Final = re.compile(r"\b(?:bajas?|dudas?|dudoso|lesionad[oa]|fuera|ausentes?|no\s+disponible|descartad[oa]|no\s+juega|no\s+jugar[aá])\b", re.I)
+"""The word a table uses for somebody: «aparece marcado como 'Out (0%)'» is «figura como baja»; «es baja por lesión, con estado 'Out (0%)'» has said it,
+and «figura con lesión de isquiotibial y estado Questionable (50%)» has not: «..., en duda»."""
+_NO_DETAIL: Final = re.compile(
+    r",?\s+(?:pero\s+|aunque\s+)?sin\s+(?:(?:m[aá]s\s+)?detalles?(?:\s+ni\s+fecha)?(?:\s+de\s+la\s+noticia)?|"
+    r"tipo\s+de\s+lesi[oó]n(?:\s+(?:indicado|especificado))?|motivo\s+(?:indicado|especificado)|indicar\s+(?:su\s+disponibilidad(?:\s+exacta)?|el\s+motivo))"
+    r"(?=\s*[.;]|\s*$)", re.I)
+"""«..., sin más detalle», «..., aunque sin tipo de lesión indicado»: what the page leaves out."""
+_EXPECTED: Final = re.compile(rf"\bque\s+(?P<who>{_NAME})\s+se\s+espera\s+que\s+", re.I)
+"""«The Mirror indica que Meslier se espera que se quede fuera» -> «... indica que se espera que Meslier se quede fuera»."""
+_TEXT_LISTS: Final = re.compile(
+    rf"^{_TEXT}(?:\s+de\s+la\s+(?:fuente|p[aá]gina))?\s+(?:lista|marca|da|sit[uú]a|incluye|coloca|se[ñn]ala)\s+a\s+"
+    rf"(?P<who>{_NAME})(?P<note>\s*\([^()]{{1,60}}\))?\s+(?P<rest>(?:como|entre|en|con)\s+.+)$", re.I)
+_AND_SAYS: Final = re.compile(r"\s+[ye]\s+(?:dice|indica|a[ñn]ade|se[ñn]ala|apunta|menciona)\s+que\s+", re.I)
+
+
+def _page_date(m: re.Match[str]) -> str:
+    """A day in brackets goes when the bracket says it is the page's, or when it stands beside who speaks, at the head of its sentence - not beside a
+    match: «no está disponible el día de Navidad (26 de diciembre)», «el once del último partido (20/12/2026)»."""
+    lead = re.split(r"[.;:]\s", m.string[:m.start()])[-1]
+    return "" if m.group("page") or (len(lead) <= LEAD_LENGTH and _OF_A_MATCH.search(lead) is None) else m.group(0)
+
+
+def _in_a_word(m: re.Match[str]) -> str:
+    state = _STATES[m.group("state").lower()]
+    return ", en duda" if state == "duda" else f", {state}" if state == "lesionado" else ", de baja"
+
+
+def undated(text: str | None) -> str | None:
+    """The sentence of a web fact without what it tells of its page and not of the fact (IA-601): the day the page came out - its card says it -, that it
+    has none, how it writes a name in another alphabet, the word its table uses for somebody who is out; and with the player, not «el texto», as who the
+    sentence is about («El texto lista a Darius Lipsiuc como lesionado»). What is left must still say something: otherwise it comes back as it was. Pure."""
+    if not text:
+        return text
+    out = _PAGE_DATE.sub(_page_date, text)
+    for page in (_NO_PAGE_DATE, _PAGE_DATE_TAIL, _AS_WRITTEN, _POSITION, _ABBREVIATED):
+        out = page.sub("", out)
+    out = _TEXT_SAYS_TOO.sub(lambda m: m.group("mark"), out)
+    out = _TABLE_SAYS.sub(lambda m: ("figura como " if m.group("state") else "como ") + _STATES[(m.group("state") or m.group("group")).lower()], out)
+    out = _NO_DETAIL.sub("", _TABLE_REPEATS.sub("" if _SAYS_HOW_HE_IS.search(_TABLE_REPEATS.sub("", out)) else _in_a_word, out))
+    out = _EXPECTED.sub(lambda m: f"que se espera que {m.group('who')} ", out)
+    lists = _TEXT_LISTS.match(out)
+    if lists:
+        out = f"{lists.group('who')}{lists.group('note') or ''} figura {_AND_SAYS.sub(' y ', lists.group('rest'))}"
+    return text if out == text else _finish(_capital(out)) or text
+
+
+_SMALL: Final = frozenset(
+    "ante antes aun aunque cada como con contra cual cuando del desde donde dos ella ellos entre era eran esa ese eso esta estan estar estara este esto "  # noqa: SIM905
+    "estos fue fueron han hasta hay las les los mas mientras muy nada otra otro otros para pero por porque puede pueden que quien ser sera sin sobre solo "
+    "son sus tambien tan tiene tienen toda todo todos tras una unas uno unos dijo dice explico afirmo aseguro senalo comento declaro indico reconoco "
+    "reconocio anadio admitio confirmo destaco conto considera segun partido partidos equipo club jugador jugadores entrenador tecnico".split())
+"""The words two sentences share without telling the same."""
+_NAMED: Final = re.compile(r"(?<![\w'\u2019-])[A-Z\u00c0-\u00de\u0160\u017d][\w'\u2019-]+")
+SAME_SHARE: Final = 0.6
+"""Read by hand over the 366 pairs of news of one side in the matches of 25 to 30 Dec 2026: from here up they told the same thing."""
+
+
+def _plain(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c)).lower()
+
+
+def names_in(text: str) -> set[str]:
+    """The names a sentence says, by word and without accents: its capitalised words but the one that opens it. Pure."""
+    return {_plain(n) for n in _NAMED.findall(text[1:])}
+
+
+def says_the_same(a: str, b: str) -> bool:
+    """Whether two sentences tell one thing in other words (pure; IA-601): six in ten of the words that say something, of the shorter, are in the longer,
+    and one of the two names nobody the other does not («saldrá cedido» of two different men is not one thing)."""
+    x, y = ({w[:6] for w in re.findall(r"[a-z0-9]{3,}", _plain(t)) if w not in _SMALL} for t in (a, b))
+    if min(len(x), len(y)) < 4 or len(x & y) < SAME_SHARE * min(len(x), len(y)):
+        return False
+    whole = [{_plain(n) for n in _NAMED.findall(t)} for t in (a, b)]
+    return names_in(a) <= whole[1] or names_in(b) <= whole[0]
+
+
+_POINTS: Final = re.compile(r"^(?P<who>[^,;]{2,40}?)\s+(?:lo|la)\s+(?P<does>marca|lista|da|se[ñn]ala|incluye|sit[uú]a|coloca|considera|pone|tiene|cita|menciona|deja|ve)\s+(?P<rest>(?:como|en|entre|por)\s+.+)$",
                             re.I)
 
 
@@ -404,7 +527,7 @@ _PARTS: Final[dict[str, str]] = {
     "achilles": "tendón de Aquiles", "muscle": "lesión muscular", "knock": "golpe", "wrist": "muñeca", "hand": "mano", "rib": "costilla", "ribs": "costillas",
     "quad": "cuádriceps", "leg": "pierna", "arm": "brazo", "shin": "espinilla", "toe": "dedo del pie", "elbow": "codo", "neck": "cuello", "suspended": "suspendido", "suspension": "sanción"}
 """What an outlet in English writes in brackets after a name, in Spanish."""
-_BRACKET: Final = re.compile(rf"\s*\((?:{'|'.join([*_PARTS, 'match fitness', 'fitness', 'injured', 'out', 'doubtful', 'absentees'])})\)", re.I)
+_BRACKET: Final = re.compile(rf"\s*\((?:{'|'.join([*_PARTS, 'match fitness', 'fitness', 'injured', 'out', 'doubtful', 'absentees'])})(?:\s+injury)?\)", re.I)
 _WORDS: Final[tuple[tuple[re.Pattern[str], str], ...]] = tuple((re.compile(p), s) for p, s in (
     (r"\b(?:[Dd]el|[Dd]e la) preview\b", "de la previa"), (r"\b(?:[Aa]l|[Aa] la) preview\b", "a la previa"), (r"\b(?:El|La) preview\b", "La previa"),
     (r"\b(?:el|la) preview\b", "la previa"), (r"\bUna? preview\b", "Una previa"), (r"\buna? preview\b", "una previa"), (r"\bpreview\b", "previa"),
@@ -421,7 +544,7 @@ def plainly(text: str | None) -> str | None:
         return text
 
     def part(m: re.Match[str]) -> str:
-        said = _PARTS.get(m.group(0).strip(" ()").lower())
+        said = _PARTS.get(m.group(0).strip(" ()").lower().removesuffix(" injury"))
         if said is None or said.lower()[:6] in text[:m.start()].lower():
             return ""
         return f" ({said})"

@@ -455,6 +455,10 @@
   {
    "interruptor": "FBI_PREDICTION_MARKETS",
    "motivo": "IA-591 (27-dic-2026): nace apagado; su modo shadow lee una vez al día, por The Odds API y dentro de su plan gratis, el 1X2 de los mercados de predicción (Kalshi, Polymarket, Limitless) y de las bolsas de apuestas (Smarkets, Betfair Exchange, Matchbook) de once competiciones, y lo guarda en market.prediction_reads y market.prediction_quotes. Nadie lee esas tablas: ninguna página, pick, parlay ni decisión. El 16-ene-2027 se comparan con las casas y con el pronóstico de PrediGol (scripts/ia_prediction_markets.py) y el dueño decide si se enseñan. Se registra aquí hasta que producción lo tenga en sombra"
+  },
+  {
+   "interruptor": "FBI_EXCHANGES",
+   "motivo": "IA-603 (27-dic-2026): nace apagado; su modo shadow lee cada quince minutos, sin cuenta ni clave, las cuotas de Kalshi, Polymarket y Smarkets de los partidos de los próximos ocho días, y las guarda junto a los nuestros en market.exchange_matches, exchange_book, exchange_prices y exchange_reads. Con on las ven los lectores (GET /matches/{id}/exchanges), aparte de las casas. Ningún pick, parlay ni consenso lee esas tablas: el 16-ene-2027 se comparan con las casas y con el pronóstico de PrediGol (scripts/ia_exchanges.py score). Se registra aquí hasta que producción lo encienda; entonces pasa a sombras. Vuelta atrás: predigolctl switch off FBI_EXCHANGES."
   }
  ]
 }

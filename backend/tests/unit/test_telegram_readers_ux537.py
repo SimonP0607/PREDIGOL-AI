@@ -1,4 +1,4 @@
-"""PrediGol's bot for the readers (UX-537) without a database nor a net: its words, its migration (0207), its key and what it does with Telegram's answers."""
+"""PrediGol's bot for the readers (UX-537) without a database nor a net: its words, its migration (0209), its key and what it does with Telegram's answers."""
 
 from __future__ import annotations
 
@@ -134,7 +134,7 @@ def test_the_key_is_never_in_what_is_written_down(capsys: pytest.CaptureFixture[
 # ── the migration ────────────────────────────────────────────────────────────────────
 
 def load() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("migration_0207", ROOT / "migrations" / "versions" / "0207_telegram_links.py")
+    spec = importlib.util.spec_from_file_location("migration_0209", ROOT / "migrations" / "versions" / "0209_telegram_links.py")
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -158,7 +158,7 @@ def render(direction: str) -> list[str]:
 
 def test_the_migration_adds_two_tables_and_one_channel() -> None:
     m = load()
-    assert (m.revision, m.down_revision) == ("0207", "0206")
+    assert (m.revision, m.down_revision) == ("0209", "0208")
     statements = render("upgrade")
     assert statements[0] == "SET LOCAL lock_timeout = '10s'"
     sql = " ".join(statements)
