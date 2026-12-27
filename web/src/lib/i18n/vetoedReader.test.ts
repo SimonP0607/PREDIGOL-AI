@@ -86,6 +86,7 @@ const READER = [
   "calendarfeed",
   "matchsheets",
   "playershub",
+  "challenge",
   "streaks",
 ] as const;
 

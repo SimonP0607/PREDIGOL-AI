@@ -1,5 +1,9 @@
 {
   "items": {
+    "challenge": {
+      "title": "Daily challenge: a hidden player",
+      "body": "Three clues and five tries to say who he is. Each miss opens another clue, and there is a new one every day. It is in More and on Home."
+    },
     "streaks": {
       "title": "Streaks: who has been repeating for several matches",
       "body": "A new page with the teams that have been winning, scoring or keeping clean sheets for several matches, and who they play next. Their streaks are on each match's page too."
@@ -218,7 +222,8 @@
     "odds": "See the odds",
     "parlays": "See the parlays",
     "inbox": "See your notices",
-    "streaks": "See the streaks"
+    "streaks": "See the streaks",
+    "challenge": "Play today's"
   },
   "older": "See earlier updates"
 }

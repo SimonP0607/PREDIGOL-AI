@@ -1,5 +1,9 @@
 {
   "items": {
+    "challenge": {
+      "title": "El reto del día: un jugador escondido",
+      "body": "Tres pistas y cinco intentos para decir quién es. Cada vez que fallas se abre otra pista, y cada día sale uno nuevo. Está en Más y en Inicio."
+    },
     "streaks": {
       "title": "Rachas: quién lleva varios partidos igual",
       "body": "Una página nueva con los equipos que llevan varios partidos ganando, marcando o sin recibir goles, y contra quién juegan. Sus rachas también salen en la página de cada partido."
@@ -218,7 +222,8 @@
     "odds": "Ver las cuotas",
     "parlays": "Ver los parlays",
     "inbox": "Ver tus avisos",
-    "streaks": "Ver las rachas"
+    "streaks": "Ver las rachas",
+    "challenge": "Jugar el de hoy"
   },
   "older": "Ver novedades anteriores"
 }

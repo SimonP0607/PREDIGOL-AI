@@ -1,0 +1,65 @@
+{
+  "title": "Daily challenge",
+  "subtitle": "A hidden player. The same for everyone, a new one every day.",
+  "who": "Who is he?",
+  "age": "{count} years old",
+  "path": "Where he has played",
+  "today": "Today",
+  "before": "Before",
+  "opens": {
+    "miss": "Opens if you miss",
+    "last": "The last clue"
+  },
+  "input": {
+    "label": "Say who he is",
+    "placeholder": "Type a player",
+    "list": "Players you can say",
+    "found_one": "1 player",
+    "found_other": "{count} players",
+    "none": "We can't find that player. Try his surname.",
+    "said": "You said him already"
+  },
+  "tries": {
+    "all": "You have {count} tries",
+    "left_one": "One left",
+    "left_other": "{count} left",
+    "marks": "{used} of {of} tries"
+  },
+  "missed": "The ones you said",
+  "notHim": "It isn't {name}.",
+  "won_one": "You got him first time",
+  "won_other": "You got him in {count}",
+  "wasHim": "It was {name}",
+  "lost": "You didn't get him",
+  "page": "See his page",
+  "record": {
+    "label": "How you are doing",
+    "streak_one": "day in a row",
+    "streak_other": "days in a row",
+    "solved": "solved",
+    "tries": "tries"
+  },
+  "share": {
+    "title": "What you share",
+    "button": "Share",
+    "copied": "Copied",
+    "failed": "We couldn't copy it. The link is {link}",
+    "won": "PrediGol challenge no. {number}: I got him in {tries} of {of}. And you?",
+    "lost": "PrediGol challenge no. {number}: I didn't get him. And you?"
+  },
+  "next": {
+    "midnight": "Another one tomorrow. It comes out at midnight.",
+    "hour": "The next one comes out at {time}."
+  },
+  "none": {
+    "title": "No challenge today",
+    "text": "There will be one tomorrow."
+  },
+  "failed": "We couldn't send your answer. Try again.",
+  "over": "That one closed: this is today's.",
+  "homeLine": {
+    "title": "Today's challenge: who is he?",
+    "streak": "{count} days in a row",
+    "tomorrow": "Another one tomorrow"
+  }
+}
