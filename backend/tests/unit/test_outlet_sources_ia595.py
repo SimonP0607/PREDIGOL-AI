@@ -19,6 +19,7 @@ from fbi.ai.source_registry import (
     bundled_directory,
     bundled_exclusion,
 )
+from fbi.api.services import reading
 
 OUTSIDE = {"url": "https://en.wikipedia.org/wiki/The_Paper", "says": "Periódico local de Newsquest"}
 OWN = {"url": "https://www.paper.co.uk/about", "says": "Da la empresa editora y el director"}
@@ -102,6 +103,73 @@ def test_no_site_of_betting_is_press() -> None:
     known, _ = outlets.outlets(bundled_directory().sources)
     assert not betting & {o.domain for o in known if o.tier != "aggregator"}
     assert not {o.domain for o in known if o.tier == "media"} & {"germanijak.hr", "topmercato.com", "soccernews.nl"}, "a bookmaker's or a betting network's"
+
+
+@pytest.mark.parametrize(("host", "house"), [
+    ("www.bristolpost.co.uk", "reach"), ("liverpoolecho.co.uk", "reach"), ("yorkshirepost.co.uk", "national world"), ("portsmouth.co.uk", "national world"),
+    ("as.com", "prisa"), ("colombia.as.com", "prisa"), ("marca.com", "unidad editorial"), ("amp.marca.com", "unidad editorial"), ("corriere.it", "rcs"),
+    ("kicker.de", "kicker.de"), ("tablet.kicker.de", "kicker.de"), ("un.diario.com.ar", "diario.com.ar"), ("otro.co.uk", "otro.co.uk"),
+    ("localhost", "localhost"), ("", None), (None, None)])
+def test_two_papers_of_one_house_have_one_publisher(host: str | None, house: str | None) -> None:
+    assert outlets.publisher_of(host) == house
+
+
+@pytest.mark.parametrize(("raw", "house"), [
+    ("Newsquest (Gannett)", "newsquest"), ("Newsquest Media Group Ltd", "newsquest"), ("Reach plc", "reach"), ("DMG Media (Daily Mail and General Trust)", "dmg"),
+    ("Grupo Clarín", "grupo clarin"), ("Mediahuis Ireland", "mediahuis"), ("RCS MediaGroup S.p.A.", "rcs"), ("", None), (None, None)])
+def test_a_house_is_one_however_it_was_written(raw: str | None, house: str | None) -> None:
+    assert outlets.house(raw) == house
+
+
+@pytest.mark.parametrize(("host", "name"), [
+    ("www.lanazione.it", "La Nazione"), ("goal.com", "Goal"), ("x.gazzetta.it", "La Gazzetta dello Sport"), ("malagacf.com", "Málaga CF"),
+    ("rbleipzig.com", "RB Leipzig"), ("m.dongqiudi.com", "Dongqiudi"), ("football24.ua", None), ("sport-fm.gr", None), ("nadie-lo-conoce.example", None), ("", None),
+    (None, None)])
+def test_an_outlet_is_told_by_its_name(host: str | None, name: str | None) -> None:
+    assert outlets.name_of(host) == name
+
+
+@pytest.mark.parametrize(("written", "told"), [
+    ("Berti está en duda, según lanazione.it, y Corazza, según www.lanazione.it.", "Berti está en duda, según La Nazione, y Corazza, según La Nazione."),
+    ("Lo cuentan https://www.mediagol.it y nadie-lo-conoce.example.", "Lo cuentan Mediagol y nadie-lo-conoce.example."),
+    ("Según www.nadie-lo-conoce.example, vuelve.", "Según nadie-lo-conoce.example, vuelve."),
+    ("Escriba a alguien@goal.com o mire goal.com/es.", "Escriba a alguien@goal.com o mire goal.com/es."),
+    ("Ganó la J.League con 2.5 goles por partido.", "Ganó la J.League con 2.5 goles por partido."), ("", "")])
+def test_a_sentence_says_the_name_and_not_the_address(written: str, told: str) -> None:
+    assert outlets.named(written) == told
+    assert outlets.named(told) == told, "what already says it stays"
+
+
+def test_a_stored_chronicle_is_shown_with_the_outlets_by_their_name() -> None:
+    section = {"key": "home", "sentences": [{"text": "El portero está en duda, según lanazione.it.", "refs": ["E:1"]}]}
+    assert reading._as_told(section, spanish=True)["sentences"] == [{"text": "El arquero está en duda, según La Nazione.", "refs": ["E:1"]}]
+    english = {"key": "home", "sentences": [{"text": "He is a doubt, according to www.lanazione.it.", "refs": ["E:1"]}]}
+    assert reading._as_told(english, spanish=False)["sentences"][0]["text"] == "He is a doubt, according to La Nazione."
+    assert section["sentences"][0]["text"].endswith("lanazione.it."), "what is stored is not touched"  # type: ignore[index]
+    raw = [{"name": n} for n in ("www.lanazione.it", "sport.lanazione.it", "www.nadie-lo-conoce.example", "Marca")]
+    assert [s.name for s in reading._outlets(raw)] == ["La Nazione", "nadie-lo-conoce.example", "Marca"], "two addresses of one outlet are one line"
+    assert reading._outlets(None) == [] and reading._as_told("nada", spanish=True) == "nada"
+
+
+def test_nobody_is_called_by_an_alphabet_a_reader_here_does_not_read_nor_with_an_address() -> None:
+    names = outlets._names()
+    assert len(names) > 2000 and not any(outlets._FOREIGN.search(n) for n in names.values()) and not any(" / " in n or "www." in n.lower() for n in names.values())
+    assert max(len(n) for n in names.values()) <= 60
+
+
+def test_without_the_files_every_page_is_told_and_counted_by_its_address(monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken() -> Any:
+        raise OSError("no file")
+
+    monkeypatch.setattr(outlets, "bundled_directory", broken)
+    for cached in (outlets._names, outlets._houses):
+        cached.cache_clear()
+    try:
+        assert outlets.name_of("lanazione.it") is None and outlets.name_of("goal.com") == "Goal"
+        assert outlets.publisher_of("www.marca.com") == "marca.com"
+    finally:
+        for cached in (outlets._names, outlets._houses):
+            cached.cache_clear()
 
 
 def test_the_directory_speaks_first() -> None:

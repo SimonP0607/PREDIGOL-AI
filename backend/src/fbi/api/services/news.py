@@ -58,6 +58,7 @@ import structlog
 from fbi.ai import claim_text, team_bank
 from fbi.ai.gates import STANDS_SQL, typed_visible
 from fbi.ai.news_certainty import NOT_LISTED
+from fbi.ai.outlet_sources import name_of, publisher_of
 from fbi.api.cache import shared
 from fbi.api.contracts.news import (
     Assertion,
@@ -228,6 +229,10 @@ def day_only(moment: datetime | None) -> bool:
 
 
 def source_name(raw: str) -> str:
+    """What a reader is told the outlet is called: its name (``fbi.ai.outlet_sources.name_of``, IA-595), or its address without the «www.»."""
+    known = name_of(raw)
+    if known is not None:
+        return known
     name = raw.strip()
     if name.lower().startswith("www."):
         name = name[4:]
@@ -386,24 +391,17 @@ def cards(rows: Iterable[Row], teams: Mapping[int, NewsTeam]) -> list[NewsItem]:
 
 # ── Home's summary (plan de Inicio, 3.3) ─────────────────────────────────────────────────────────────────────────────
 
-COMPOUND: Final = frozenset({"com", "co", "org", "net", "gov", "edu", "ac"})
-"""Second-level labels that make a country's suffix two labels long (``marca.com.co``, ``bbc.co.uk``)."""
 OUTLETS: Final = frozenset({"official", "competition", "club", "journalist", "media"})
 """The standings that count as an outlet: an aggregator, a social post or an unknown site never corroborates."""
 
 
 def outlet_key(source: NewsSource) -> str:
-    """The outlet behind a source, so two pages of one site - or its subdomains - are one outlet (pure): the address's
-    registered name (``es.marca.com`` and ``www.marca.com`` are ``marca.com``), else the name the search gave."""
+    """The outlet behind a source, so two pages of one site - or its subdomains, or two papers of one house (IA-595) - are one outlet: who publishes
+    the address (``fbi.ai.outlet_sources.publisher_of``: ``es.marca.com`` is ``marca.com``'s), else the name the search gave."""
     host = source.name.lower()
     if source.url and URL.match(source.url):
         host = re.sub(r"^https?://", "", source.url).split("/", 1)[0].split(":", 1)[0].lower()
-    host = host.removeprefix("www.")
-    labels = [x for x in host.split(".") if x]
-    if len(labels) < 2:
-        return host
-    keep = 3 if len(labels) >= 3 and labels[-2] in COMPOUND and len(labels[-1]) == 2 else 2
-    return ".".join(labels[-keep:])
+    return publisher_of(host) or host
 
 
 def corroborated(item: NewsItem) -> bool:

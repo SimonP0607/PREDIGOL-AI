@@ -50,7 +50,7 @@ def test_a_sentence_is_said_as_it_is_said_here(written: str, said: str) -> None:
 
 def test_a_stored_chronicle_is_shown_with_the_words_of_here_and_its_references_as_they_were() -> None:
     section = {"key": "summary", "sentences": [{"text": "Lazio visita a Inter en la jornada 17.", "refs": ["P:fixture"]}]}
-    assert reading._as_said_here(section) == {"key": "summary", "sentences": [{"text": "Lazio visita a Inter en la fecha 17.", "refs": ["P:fixture"]}]}
+    assert reading._as_told(section, spanish=True) == {"key": "summary", "sentences": [{"text": "Lazio visita a Inter en la fecha 17.", "refs": ["P:fixture"]}]}
     assert section["sentences"][0]["text"].endswith("jornada 17."), "what is stored is not touched"  # type: ignore[index]
     assert reading._first_summary({"es": [section], "en": [{"key": "summary", "sentences": [{"text": "Lazio visit Inter on matchday 17."}]}]}) == (
         "Lazio visita a Inter en la fecha 17.", "Lazio visit Inter on matchday 17.")

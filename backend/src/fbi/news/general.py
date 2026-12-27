@@ -749,6 +749,8 @@ class Told:
     """Whether its outlet is one the directory knows (``ai.sources``), and not one the search alone found."""
     against: bool = False
     """Whether the second look found that another page of the story says what cannot be true if this one is (``Check.others``)."""
+    house: str | None = None
+    """Who publishes the outlet (``fbi.ai.outlet_sources.publisher_of``, IA-595): two papers of one house are one voice. None: only its outlet is known."""
 
 
 def same_story(a: Entry, b: Entry) -> bool:
@@ -866,11 +868,14 @@ def origin(told: Told) -> str:
 
 
 def origins(pages: Sequence[Told]) -> int:
-    return len({origin(p) for p in pages})
+    """How many origins tell a story: two outlets of one house are one (IA-595), and so is whoever credits either of them."""
+    house = {origin(p): p.house for p in pages if p.house and not p.entry.credited_to}
+    return len({house.get(o, o) for o in map(origin, pages)})
 
 
 def outlets(pages: Sequence[Told]) -> int:
-    return len({p.outlet for p in pages})
+    """How many outlets tell a story, counting as one those of one house (IA-595)."""
+    return len({p.house or p.outlet for p in pages})
 
 
 def certainty(pages: Sequence[Told]) -> vocab.Level:

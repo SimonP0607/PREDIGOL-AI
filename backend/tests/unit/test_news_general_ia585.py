@@ -287,6 +287,19 @@ def test_two_outlets_that_credit_the_same_journalist_are_one_origin() -> None:
     assert g.origins([told("marca"), told("goal", credited_to="AS")]) == 2
 
 
+def test_two_papers_of_one_house_are_one_voice_ia595() -> None:
+    marca = g.Told("marca", entry(stated_as="reported"), house="unidad editorial")
+    elmundo = g.Told("elmundo", entry(stated_as="reported"), house="unidad editorial")
+    ole = g.Told("ole", entry(stated_as="reported"), house="grupo clarin")
+    credits = g.Told("goal", entry(stated_as="reported", credited_to="Marca"), house="goal.com")
+    assert (g.outlets([marca, elmundo]), g.origins([marca, elmundo]), g.certainty([marca, elmundo])) == (1, 1, "un_medio")
+    assert (g.outlets([marca, ole]), g.origins([marca, ole]), g.certainty([marca, ole])) == (2, 2, "dos_origenes")
+    assert g.origins([elmundo, marca, credits]) == 1, "who credits one of them has it from the house"
+    assert not g.striking([replace(p, entry=entry(hook="notable", stated_as="reported"), known=False) for p in (marca, elmundo)]), "one house is not a second outlet"
+    made = sweep.told_by("www.elmundo.es", "media", entry(), own_words=True, right=True)
+    assert (made.outlet, made.house) == ("elmundo", "unidad editorial")
+
+
 @pytest.mark.parametrize(("pages", "level"), [
     ([told("estudiantes", official=True)], "oficial"),
     ([told("ole", stated_as="official"), told("tycsports", stated_as="reported")], "dos_origenes"),

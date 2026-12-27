@@ -134,14 +134,14 @@ def test_a_matchs_news_in_the_order_of_section_27_with_only_its_own_items_and_ne
     assert claim["text"] == "Bruno Fernandes no estará ante el Liverpool por una lesión muscular.", "two outlets agree: it does not open with one (IA-593)"
     assert claim["lang"] == "es" and claim["assertion"] == "out"
     assert [(s["name"], s["tier"], s["url"]) for s in claim["sources"]] == [
-        ("as.com", "media", "https://as.com/futbol/1"), ("sport.es", "media", "https://www.sport.es/es/noticias/1")]
+        ("Diario AS", "media", "https://as.com/futbol/1"), ("SPORT", "media", "https://www.sport.es/es/noticias/1")]
     assert items[1]["claims"][0]["text"] is None, "a summary that repeats the source's title is not sent"
     salah = items[2]
     assert salah["published_day_only"] is True and salah["claims"][0]["sources"][0]["published_day_only"] is True
     assert items[3]["claims"][0]["text"] is None, "a summary that does not read as Spanish is not sent"
     contradiction = items[5]
-    assert [(c["assertion"], c["sources"][0]["name"]) for c in contradiction["claims"]] == [("available", "as.com"),
-                                                                                           ("out", "marca.com")]
+    assert [(c["assertion"], c["sources"][0]["name"]) for c in contradiction["claims"]] == [("available", "Diario AS"),
+                                                                                           ("out", "Marca")]
     assert contradiction["team"]["side"] == "away"
     text = r.text
     for never in (ARTICLE, title, "Maguire", "Missing Fixture", "Nota privada", "Another Match", "result_title"):

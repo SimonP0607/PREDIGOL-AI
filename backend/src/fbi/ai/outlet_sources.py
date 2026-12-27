@@ -17,6 +17,15 @@ THE RULE. A level that can hold a fact up needs proof; one that cannot does not:
   like an unknown site; what changes is that somebody has looked. A site of a bookmaker or of a betting network is never press, newsroom or not.
 * a club, a league and a federation are official and go by their own lots (``club_sources``) or by the directory, never by these.
 
+TWO OF ONE HOUSE ARE ONE VOICE. «Dos medios que cuentan lo mismo» is worth something when they are two: the regional papers of a group carry the same text
+under several names (the directory says it of Reach), and with sixteen papers of National World in the list the rule would confirm a story with itself.
+``publisher_of`` says who publishes a site - the directory's group, the lot's, or the registered domain -, and who counts outlets counts those
+(``fbi.ai.evidence``, the reader's page). It needs no level and no yes of the owner: it can only make a «Confirmado» harder to reach.
+
+AN OUTLET HAS A NAME, and the reader is told it: «según La Nazione» and not «según lanazione.it». ``name_of`` gives it - from the directory, the clubs'
+sites, the lots and a short list written by hand -, and ``named`` puts it in a sentence that says the address. Neither needs a yes: nothing stored
+changes, no level either, only what a page writes on its way out.
+
 WHAT CHANGES, for what is read from then on (a fact keeps the level it was stored with): the outlet reads as what it is, and the same story told by
 two outlets is confirmed - the rule there always was, which could not count a paper nobody had listed. A site whose record on who plays fails
 (``source_record``) confirms nothing, whatever its level. No pick, probability or budget reads any of it.
@@ -29,21 +38,24 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import lru_cache
 from typing import Any, Final
 from urllib.parse import urlparse
 
 import psycopg
 from psycopg.rows import tuple_row
 
-from fbi.ai.club_sources import suffixes_of
+from fbi.ai.club_sources import SEEDED_NAMES, directory_sites, suffixes_of, supplement_sites
 from fbi.ai.source_registry import (
     OUTLETS,
     Pinned,
     RegistryError,
     Source,
+    bundled_directory,
     derived_tier,
     normalize_domain,
     read_pinned,
@@ -56,8 +68,9 @@ NOTE: Final = "IA-595: qué es el sitio, según el directorio de fuentes o con s
 NAME_NOTE: Final = "IA-595: nombre del medio, según el directorio de fuentes"
 KINDS: Final[Mapping[str, str]] = {"prensa": "media", "aficion": "aggregator", "pronosticos": "aggregator", "datos": "aggregator", "agregador": "aggregator"}
 """What a site is -> the level it has. Only the press holds a fact up."""
-LISTINGS: Final = frozenset({"feedspot.com", "organiktrafik.com.tr", "pressbee.net", "pubrio.com", "reletter.com", "semrush.com", "similarweb.com",
-                             "statshow.com", "topai.tools", "toplist.vn", "trustpilot.com", "wikitia.com", "zoominfo.com"})
+LISTINGS: Final = frozenset({"ahrefstop.com", "bestref.net", "cbinsights.com", "feedspot.com", "organiktrafik.com.tr", "pressbee.net", "pubrio.com",
+                             "reletter.com", "semrush.com", "similarweb.com", "statshow.com", "topai.tools", "toplist.vn", "trustpilot.com", "webwiki.de",
+                             "wikitia.com", "zoominfo.com"})
 """Pages that list any site - by a machine, or for whoever asks - and so say nothing of whether it is a newspaper."""
 
 
@@ -157,6 +170,115 @@ def outlets(sources: Iterable[Source], lots: Sequence[Pinned] = OUTLETS) -> tupl
     return [by_domain[d] for d in sorted(by_domain)], mixed
 
 
+# ── who publishes it ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+HOUSES: Final[tuple[tuple[re.Pattern[str], str], ...]] = tuple((re.compile(p), house) for p, house in (
+    (r"\breach\b", "reach"), (r"newsquest", "newsquest"), (r"national world|iconic media|media concierge", "national world"),
+    (r"\bdmgt?\b|daily mail and general", "dmg"), (r"\bprisa\b", "prisa"), (r"\bespn\b", "espn"), (r"\brcs\b", "rcs"), (r"madsack", "madsack"),
+    (r"grupo vierci", "vierci"), (r"demiroren", "demiroren"), (r"iliffe", "iliffe"), (r"grupo (?:o )?globo", "globo"), (r"mediahuis", "mediahuis")))
+"""The houses the directory writes in more than one way, and what they are called here."""
+HOUSE_OF: Final[Mapping[str, str]] = {"tuttomercatoweb.com": "tc c"}
+"""An outlet PrediGol reads whose house the directory does not say: the one its own network page names (read on 27 Dec 2026)."""
+_LEGAL: Final = re.compile(r"\b(?:plc|ltd|limited|llc|inc|gmbh|co|kg|ag|a ?s|s ?a ?s?|s ?r ?l ?s?|s ?p ?a|b ?v|n ?v|the)\b")
+SECOND_LEVEL: Final = frozenset({"ac", "co", "com", "edu", "gob", "gov", "net", "or", "org"})
+"""What stands before a country in an address and is nobody's name (``bbc.co.uk``, ``ole.com.ar``)."""
+
+
+def house(raw: str | None) -> str | None:
+    """Who publishes an outlet, as one key whatever the way it was written («Newsquest (Gannett)» and «Newsquest» are one house). Pure."""
+    text = unicodedata.normalize("NFKD", str(raw or "")).encode("ascii", "ignore").decode().lower()
+    for pattern, known in HOUSES:
+        if pattern.search(text):
+            return known
+    bare = " ".join(_LEGAL.sub(" ", re.sub(r"[^a-z0-9]+", " ", re.sub(r"\([^)]*\)", " ", text))).split())
+    return bare or None
+
+
+@lru_cache(maxsize=1)
+def _houses() -> Mapping[str, str]:
+    """Domain -> its house, from the directory and the lots of the code that is running. A file that cannot be read gives nobody a house: every
+    domain is then an outlet of its own, as it always was."""
+    try:
+        out = {s.domain: h for s in bundled_directory().sources if s.domain and (h := house(str(s.record.get("grupo_editorial") or "")))} | dict(HOUSE_OF)
+        for pin in OUTLETS:
+            out |= {str(r["domain"]): h for r in json.loads(read_pinned(pin))["sites"] if (h := house(r.get("group")))}
+    except (OSError, ValueError, KeyError):
+        return {}
+    return out
+
+
+def publisher_of(host: str | None) -> str | None:
+    """Who publishes a page, for counting how many outlets tell a thing: the house of its site, or else the site itself without the part of its address
+    that is only a section or an edition (``es.marca.com``, ``amp.marca.com``). None without a host. Pure but for the two pinned files."""
+    name = (host or "").lower().removeprefix("www.").strip(".")
+    if not name:
+        return None
+    known = _houses()
+    found = next((known[d] for d in suffixes_of(name) if d in known), None)
+    if found is not None:
+        return found
+    labels = name.split(".")
+    keep = 3 if len(labels) >= 3 and labels[-2] in SECOND_LEVEL and len(labels[-1]) == 2 else 2
+    return ".".join(labels[-keep:])
+
+
+# ── what it is called ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+NAMES: Final[Mapping[str, str]] = {
+    "163.com": "NetEase", "365scores.com": "365Scores", "90min.com": "90min", "africafoot.com": "Africafoot", "africasoccer.com": "Africa Soccer",
+    "antena2.com": "Antena 2", "arriyadiyah.com": "Arriyadiyah", "besoccer.com": "BeSoccer", "bulinews.com": "Bulinews", "canalrcn.com": "Canal RCN",
+    "csl-china.com": "Chinese Super League", "diadejogo.pt": "Dia de Jogo", "espn.co.uk": "ESPN", "espndeportes.com": "ESPN Deportes",
+    "eurosport.com": "Eurosport", "eurosport.es": "Eurosport", "fabrizioromano.com": "Fabrizio Romano", "facebook.com": "Facebook",
+    "flashscore.com": "Flashscore", "foot01.com": "Foot01", "footystats.org": "FootyStats", "fotmob.com": "FotMob", "globo.com": "Globo",
+    "globoesporte.globo.com": "ge", "goal.com": "Goal", "golcaracol.com": "Gol Caracol", "injuriesandsuspensions.com": "Injuries and Suspensions",
+    "instagram.com": "Instagram", "jarayid.com": "Jarayid", "leccezionale.it": "Leccezionale",
+    "ovacion.com.uy": "Ovación", "rcnradio.com": "RCN Radio", "reddit.com": "Reddit", "rotowire.com": "RotoWire", "sapo.pt": "SAPO", "sky.it": "Sky",
+    "soccerway.com": "Soccerway", "sofascore.com": "Sofascore", "sportbild.de": "Sport Bild", "squawka.com": "Squawka", "t.me": "Telegram", "the72.co.uk": "The72",
+    "theathletic.co.uk": "The Athletic", "theathletic.com": "The Athletic", "thefalse9.com": "The False 9", "thethao247.vn": "Thể Thao 247",
+    "thetimes.co.uk": "The Times", "threads.net": "Threads", "tiktok.com": "TikTok", "transfermarkt.de": "Transfermarkt",
+    "transfermarkt.es": "Transfermarkt", "tuttoatalanta.com": "TuttoAtalanta", "twitter.com": "X", "vavel.com": "VAVEL",
+    "voetbalinternational.nl": "Voetbal International", "whoscored.com": "WhoScored", "x.com": "X", "youtube.com": "YouTube"}
+"""Outlets PrediGol reads that neither the directory nor the lots name, or that they name by one of their desks («Goal Brasil»)."""
+_FOREIGN: Final = re.compile(r"[^\W\d_a-zA-Z\u00c0-\u024f\u1e00-\u1eff]")
+"""A letter of an alphabet that is not ours: an outlet whose name is written in one is told by its address."""
+
+
+@lru_cache(maxsize=1)
+def _names() -> Mapping[str, str]:
+    """Domain -> the name a reader knows it by: by hand, the lots, the clubs' own sites, the directory (also the outlets whose address it could not open:
+    what it is called does not depend on that). A file that cannot be read names nobody, and every page is told by its address, as it always was."""
+    try:
+        sources = bundled_directory().sources
+        desks: dict[str, list[str]] = {}
+        for s in sources:
+            if s.domain and not (s.source_type == "oficial" and str(s.record.get("ambito") or "") == "club"):
+                desks.setdefault(s.domain, []).append(outlet_name(s.name))
+        found = {domain: _shared(names) for domain, names in desks.items()}
+        clubs = [*directory_sites(sources, verified_only=False)[0], *supplement_sites()]
+        found |= {c.domain: outlet_name(c.names[0]) for c in clubs} | {d: names[0] for d, names in SEEDED_NAMES.items()}
+        found |= {o.domain: o.name for pin in OUTLETS for o in lot_outlets(pin)}
+    except (OSError, ValueError, KeyError):
+        found = {}
+    return {d: n for d, n in (found | dict(NAMES)).items() if n and _FOREIGN.search(n) is None}
+
+
+def name_of(host: str | None) -> str | None:
+    """What an outlet is called, by the address of its page («La Nazione» for ``www.lanazione.it``); None when nobody told PrediGol. Pure but for the
+    pinned files."""
+    name = (host or "").strip().lower().removeprefix("www.").strip(".")
+    known = _names()
+    return next((known[d] for d in suffixes_of(name) if d in known), None) if name else None
+
+
+_ADDRESS: Final = re.compile(r"(?<![\w@/.\-])(?:https?://)?(?P<host>(?:[a-z0-9\-]+\.)+[a-z]{2,})(?![\w/\-@])", re.I)
+
+
+def named(text: str) -> str:
+    """A sentence for a reader with the outlets by their name: «según lanazione.it» is «según La Nazione». An address nobody has named stays as it is,
+    without its «www.». Pure but for the pinned files."""
+    return _ADDRESS.sub(lambda m: name_of(m["host"]) or re.sub(r"(?i)^www\.", "", m["host"]), text)
+
+
 # ── into ai.sources (written only by the command) ───────────────────────────────────────────────────────────────────────────────────────
 
 @dataclass
@@ -221,5 +343,5 @@ def revert(conn: psycopg.Connection[Any]) -> dict[str, int]:
     return {"deleted": deleted, "unnamed": unnamed}
 
 
-__all__ = ["FORMAT", "KINDS", "LISTINGS", "NAME_NOTE", "NOTE", "VERSION", "Outlet", "Plan", "apply", "directory_outlets", "lot_outlets", "outlet_name",
-           "outlets", "plan", "revert"]
+__all__ = ["FORMAT", "KINDS", "LISTINGS", "NAME_NOTE", "NOTE", "VERSION", "Outlet", "Plan", "apply", "directory_outlets", "house", "lot_outlets", "name_of",
+           "named", "outlet_name", "outlets", "plan", "publisher_of", "revert"]
