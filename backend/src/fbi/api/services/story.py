@@ -1252,7 +1252,7 @@ def count_facts(content: Mapping[str, Any]) -> list[Fact]:
     names = {side: _obj(fixture.get(side)).get("name") for side in SIDES}
     if not all(isinstance(n, str) and n.strip() for n in names.values()):
         return []
-    looked: list[tuple[str, dict[str, dict[str, Any]]]] = []
+    looked: list[tuple[str, Mapping[str, Mapping[str, Any]]]] = []
     found: list[tuple[int, Fact]] = []
     for key in count_form.COUNTS:
         count = _obj(counts.get(key))

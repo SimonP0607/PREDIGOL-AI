@@ -24,6 +24,7 @@ from psycopg.rows import dict_row
 
 from fbi.ai import count_form as cf
 from fbi.api.services import count_patterns as cp
+from fbi.api.services.market_patterns import MAX_AGE_DAYS
 from fbi.core.config import settings
 from fbi.core.match_state import extra_time_sql
 
@@ -139,7 +140,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         except (OSError, ValueError) as exc:
             print(f"the file does not load: {type(exc).__name__}: {exc}"[:300])
             return 1
-        print(f"measured on {file.measured_on}, since {file.since}: told for {cp.MAX_AGE_DAYS - (today - file.measured_on).days} more days")
+        print(f"measured on {file.measured_on}, since {file.since}: told for {MAX_AGE_DAYS - (today - file.measured_on).days} more days")
         said = 0
         for count in cf.COUNTS:
             for way in cf.WAYS:
@@ -154,7 +155,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     else:
         with psycopg.connect(settings.database.psycopg_url, row_factory=dict_row, options="-c default_transaction_read_only=on") as conn:
             rows = list(conn.execute(ROWS_SQL, {"from": since - timedelta(days=cf.DAYS + cf.WITHIN), "until": datetime.now(UTC)}).fetchall())
-    found = {count: walk(rows, count, since=since) for count in cf.COUNTS}
+    found: dict[str, list[tuple[datetime, str, float, bool]]] = {count: walk(rows, count, since=since) for count in cf.COUNTS}
     times = sorted(x[0] for xs in found.values() for x in xs)
     lines = Counter(count for count, xs in found.items() for _ in xs)
     print(f"# {len(rows)} matches read; two sides the same way: " + ", ".join(f"{k} {v}" for k, v in lines.items()))
