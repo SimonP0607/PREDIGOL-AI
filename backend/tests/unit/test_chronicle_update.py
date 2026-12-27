@@ -55,7 +55,7 @@ def test_the_paragraph_opens_with_the_hour_in_bogota_and_says_which_sides_are_kn
 
 def test_a_player_out_who_is_not_listed_confirms_the_chronicle_and_supersedes_nothing() -> None:
     u = up.paragraph(PLAN, lineup(home={"David Soria": True}, away={"Ante Budimir": False}), CHRONICLE, chronicle_id=9)
-    assert "no figura en la alineación oficial, como indicaba" in u.told["P:absences.home.1"]["es"]
+    assert "no figura en la alineación oficial, como anunciaba el parte de bajas" in u.told["P:absences.home.1"]["es"]
     assert ("jugadores", 0) not in u.superseded
     assert "empieza en el banco" in u.told["P:absences.away.1"]["es"] and ("riesgos", 1) in u.superseded
 

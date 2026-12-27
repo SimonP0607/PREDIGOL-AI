@@ -64,6 +64,7 @@ from fbi.competitions import rivalries, stages
 from fbi.competitions.confederation import names_europe_wrongly
 from fbi.core.clock import now
 from fbi.core.env import environment
+from fbi.core.said_here import said_here
 
 log = structlog.get_logger(__name__)
 
@@ -1102,6 +1103,15 @@ def story_hash(conn: Conn, basis: Basis) -> str | None:
     return told.hash if told.caps or told.brief else None  # IA-532: a thin story with a brief chronicle has an identity too
 
 
+def _as_said_here(section: Any) -> Any:
+    """IA-588: a Spanish paragraph of a stored chronicle with the words of football of Colombia (``said_here``), whoever wrote it and whenever; what is
+    stored, and what the checks read, stays as it was written."""
+    if not isinstance(section, Mapping):
+        return section
+    return {**section, "sentences": [{**s, "text": said_here(str(s["text"]))} if isinstance(s, Mapping) and s.get("text") else s
+                                     for s in section.get("sentences") or []]}
+
+
 def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrative | None:
     """The validated chronicle of this very story, when the reader may see it: readers only with the switch ``on``, the Admin
     Console's preview whenever one exists. A stored narrative that does not read as the contract says is not shown (logged). It
@@ -1128,7 +1138,7 @@ def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrativ
     try:
         shown = ReadingNarrative(
             version=str(row["version"]), written_at=row["created_at"], data_at=row["data_at"],
-            es=[NarrativeSection.model_validate(x) for x in content.get("es") or [] if _known_paragraph(x)],
+            es=[NarrativeSection.model_validate(_as_said_here(x)) for x in content.get("es") or [] if _known_paragraph(x)],
             en=[NarrativeSection.model_validate(x) for x in content.get("en") or [] if _known_paragraph(x)],
             sources=[NarrativeSource.model_validate(x) for x in content.get("sources") or []], kept_from_before_kickoff=kept,
             level="basic" if row["version"] == BASIC_NARRATIVE_VERSION else "full")
@@ -1171,7 +1181,7 @@ def _first_summary(content: Any) -> tuple[str, str] | None:
         return None
 
     es, en = first("es"), first("en")
-    return (es, en) if es and en else None
+    return (said_here(es), en) if es and en else None
 
 
 def first_summary_before_kickoff(conn: Conn, fixture_ids: Sequence[int]) -> dict[int, tuple[str, str]]:

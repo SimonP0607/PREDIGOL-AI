@@ -601,8 +601,8 @@
       "items": [
         {
           "id": "st-ej-lesion-en-cola",
-          "headline_es": "Club Ejemplo Norte espera a su portero",
-          "summary_es": "El club informó que su portero está en duda para el sábado.",
+          "headline_es": "Club Ejemplo Norte espera a su arquero",
+          "summary_es": "El club informó que su arquero está en duda para el sábado.",
           "category": "bajas_y_sanciones",
           "level": "un_medio",
           "warnings": [],
@@ -652,8 +652,8 @@
           "lang": "es",
           "country": "Colombia",
           "own_text": {
-            "headline_es": "Club Ejemplo Norte espera a su portero",
-            "summary_es": "El club informó que su portero está en duda para el sábado.",
+            "headline_es": "Club Ejemplo Norte espera a su arquero",
+            "summary_es": "El club informó que su arquero está en duda para el sábado.",
             "text_version": "news-text-v1",
             "headline_en": {
               "missing_reason": "sin_datos"
