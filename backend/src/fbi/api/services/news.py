@@ -47,7 +47,7 @@ import re
 import unicodedata
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Final, Literal, cast, get_args
 from zoneinfo import ZoneInfo
@@ -58,6 +58,7 @@ import structlog
 from fbi.ai import claim_text, team_bank
 from fbi.ai.gates import STANDS_SQL, typed_visible
 from fbi.ai.news_certainty import NOT_LISTED
+from fbi.ai.one_man import OTHER_ALPHABET, called, men_of, one_name
 from fbi.ai.outlet_sources import name_of, named, publisher_of
 from fbi.api.cache import shared
 from fbi.api.contracts.news import (
@@ -90,6 +91,7 @@ from fbi.api.switches import news_carried_on, user_switch
 from fbi.core.clock import now
 from fbi.core.said_here import said_here
 from fbi.intel.day_priority import group_of
+from fbi.people.identity.names import alias_key, names_compatible
 
 log = structlog.get_logger(__name__)
 
@@ -141,7 +143,9 @@ def own_summary(claim: str | None, title: str | None, *, info: bool = False, pla
     IA-593: ``info``, a fact that does not say whether anybody plays, goes without the notes about it that its page did not have; ``player`` is named
     when the sentence only points at him; and what ``outlets`` agree on does not open with the name of one of them.
 
-    IA-595: an outlet it does name is told by its name and not by its address («según La Nazione», never «según lanazione.it»)."""
+    IA-595: an outlet it does name is told by its name and not by its address («según La Nazione», never «según lanazione.it»).
+
+    IA-601: and it does not talk of its page - the day it came out, that it has none, what its table writes - (``claim_text.undated``)."""
     if not claim:
         return None
     written = " ".join(claim.split())
@@ -151,8 +155,8 @@ def own_summary(claim: str | None, title: str | None, *, info: bool = False, pla
         heading = " ".join(title.split()).lower()
         if len(heading) >= TITLE_MIN and heading in written.lower():
             return None
-    text = claim_text.tidy(written, info=info) if reads_as_spanish(written) else None
-    text = claim_text.plainly(claim_text.naming(claim_text.unsourced(text, outlets), player))
+    text = claim_text.undated(claim_text.tidy(written, info=info)) if reads_as_spanish(written) else None
+    text = claim_text.plainly(claim_text.undated(claim_text.naming(claim_text.unsourced(text, outlets), player)))
     return None if text is None else said_here(named(text))
 
 
@@ -189,6 +193,10 @@ class Row:
     """IA-555: ...and how much it can weigh on the match (``news-level-v1``): alta, media, baja, sin_efecto."""
     person: str | None = None
     """UX-496: ...and who speaks, or whom it is about when nobody does: what the title of its card names."""
+    man: int | None = None
+    """IA-601: who its player is, by the id the two squads told (``attributes.squad_player_id``, IA-553). None: nobody was told."""
+    unread: bool = False
+    """IA-601: its player is named only in letters a reader cannot read, and nothing in the item says them in ours (``fbi.ai.one_man.called``)."""
 
     @property
     def when(self) -> datetime:
@@ -205,7 +213,7 @@ def _text(value: Any) -> str | None:
 
 def _row(r: Mapping[str, Any], *, translated: bool = False) -> Row:
     assertion = str(r.get("assertion") or "info")
-    player = str(r["player"]).strip()[:80] if r.get("player") and str(r["player"]).strip() else None
+    player = called(r.get("player"), str(r["claim"]))
     return Row(id=int(r["id"]), fixture_id=int(r["fixture_id"]), team_id=None if r["team_id"] is None else int(r["team_id"]),
                kind=str(r["kind"]), claim=str(r["claim"]), source_name=str(r["source_name"]), source_url=r["source_url"],
                tier=str(r["source_tier"]), published_at=r["published_at"], retrieved_at=r["retrieved_at"],
@@ -215,7 +223,8 @@ def _row(r: Mapping[str, Any], *, translated: bool = False) -> Row:
                headline_en=_headline(r.get("headline_en")) if translated else None,
                claim_en=claim_text.tidy_en(_text(r.get("claim_en"))) if translated else None,
                listed=r.get("status_reason") == NOT_LISTED, news_type=_text(r.get("news_type")), level=_text(r.get("news_level")),
-               person=(_text(r.get("speaker")) or _text(r.get("person")) or "")[:80] or None)
+               person=(_text(r.get("speaker")) or _text(r.get("person")) or "")[:80] or None,
+               man=int(r["told"]) if r.get("told") else None, unread=player is None and _text(r.get("player")) is not None)
 
 
 def _headline(value: Any) -> str | None:
@@ -286,6 +295,8 @@ def _sources(rows: Sequence[Row]) -> list[NewsSource]:
 class Story:
     """The items about one thing (one ``story_key``): one source each."""
     rows: tuple[Row, ...]
+    told_by: int | None = None
+    """IA-601: of two that tell the same thing (``told_once``), the item whose sentence is told: the one that names more people."""
 
     @property
     def status(self) -> NewsStatus:
@@ -302,11 +313,14 @@ class Story:
 
     @property
     def newest(self) -> Row:
-        return max(self.chosen, key=lambda r: (r.when, r.id))
+        return max(self.chosen, key=self._first)
+
+    def _first(self, r: Row) -> tuple[bool, datetime, int]:
+        return r.id == self.told_by, r.when, r.id
 
     def claim(self) -> NewsClaim:
         text = text_en = None
-        newest_first = sorted(self.chosen, key=lambda x: (x.when, x.id), reverse=True)
+        newest_first = sorted(self.chosen, key=self._first, reverse=True)
         # what is confirmed is told by the item, not by the first of the outlets that agree (IA-593)
         outlets = tuple({n for r in newest_first for n in (r.source_name, source_name(r.source_name))}) if self.status == "CONFIRMED" else ()
         for r in newest_first:
@@ -319,7 +333,8 @@ class Story:
             lead = next((r for r in newest_first if r.headline_es), None)
             if lead is not None and lead.headline_es is not None:
                 text, text_en = _sentence(lead.headline_es), lead.claim_en or _sentence(lead.headline_en)
-        return NewsClaim(text=text, lang="es", text_en=text_en or newest_first[0].claim_en, assertion=cast(Assertion, self.newest.assertion),
+        return NewsClaim(text=text, lang="es", text_en=text_en or newest_first[0].claim_en,
+                         assertion="info" if _of_the_squad(self.newest) else cast(Assertion, self.newest.assertion),
                          sources=_sources(self.chosen))
 
 
@@ -331,7 +346,12 @@ def is_news(row: Row) -> bool:
     """Whether an item is worth a line of a reader's page (pure; IA-593, what UX read on 26 Dec 2026: «a un lector no le dicen nada»). Whoever says that
     somebody is out, in doubt, back or starting always is, and so is what the reader of the news wrote - but a statement that tells that somebody spoke and
     not what he said (``claim_text.only_spoke``, IA-596). A fact that says none of that (``info``) is when its sentence tells something
-    (``claim_text.tells_nothing``) or, when that sentence cannot be shown, when it has a headline of its own."""
+    (``claim_text.tells_nothing``) or, when that sentence cannot be shown, when it has a headline of its own.
+
+    IA-601: one whose player is named only in letters a reader cannot read is no line of his page unless its sentence says who («Kojima será el
+    portero titular» does, «... en este jugador como parte del once titular» does not)."""
+    if row.unread and not _names_somebody(row.claim):
+        return False
     if row.news_type == "statement":
         return not claim_text.only_spoke(row.claim)
     if row.assertion != "info" or row.news_type is not None:
@@ -340,6 +360,15 @@ def is_news(row: Row) -> bool:
     if reads_as_spanish(written):
         return not claim_text.tells_nothing(written, row.kind)
     return row.headline_es is not None
+
+
+_POINTS_AT_HIM: Final = re.compile(r"\b(?:este|ese|dicho|el citado|el mismo) (?:jugador|futbolista|portero|delantero|defensa|centrocampista|extremo)\b|^[^,;]{2,40}?\s(?:lo|la)\s", re.I)
+
+
+def _names_somebody(claim: str) -> bool:
+    """Whether the sentence of a fact says by itself, in Spanish, whom it is about."""
+    written = " ".join(claim.split())
+    return reads_as_spanish(written) and _POINTS_AT_HIM.search(written) is None
 
 
 def confirmed_by(rows: Sequence[Row], status: NewsStatus) -> Literal["official", "media", "list"] | None:
@@ -352,12 +381,15 @@ def confirmed_by(rows: Sequence[Row], status: NewsStatus) -> Literal["official",
     return "list" if any(r.listed for r in rows) else "media"
 
 
-_OTHER_ALPHABET: Final = re.compile(r"[^\W\d_a-zA-Z\u00c0-\u024f\u1e00-\u1eff]")
-
-
 def _person(row: Row) -> str | None:
     """Whom an item of the reader of the news is about, when his name can be read: not «คาร์ลอส เนโต้» (IA-596), whose claim says «Carlos Neto»."""
-    return row.person if row.news_type in NEWS_TYPES and row.person and _OTHER_ALPHABET.search(row.person) is None else None
+    return row.person if row.news_type in NEWS_TYPES and row.person and OTHER_ALPHABET.search(row.person) is None else None
+
+
+def _of_the_squad(row: Row) -> bool:
+    """IA-601: a fact on who plays that names nobody and says nobody is out - «Arsenal no tiene jugadores sancionados», «Al Khor tiene la plantilla
+    completa» -: news of the line-up. As the kind its page was read for, its label said the opposite: «Disponible tras su sanción», «Recuperado»."""
+    return row.kind in ("injury", "suspension", "doubtful") and not row.player and not row.unread and row.assertion not in ("out", "doubtful")
 
 
 def _card(stories: Sequence[Story], status: NewsStatus, teams: Mapping[int, NewsTeam]) -> NewsItem:
@@ -369,7 +401,8 @@ def _card(stories: Sequence[Story], status: NewsStatus, teams: Mapping[int, News
     player = next((s.newest.player for s in ordered if s.newest.player), None)
     own = status != "CONTRADICTORY"  # a headline of one side would take that side
     return NewsItem(
-        id=f"n{min(r.id for s in ordered for r in s.rows)}", kind=cast(NewsKind, lead.kind if lead.kind in KINDS else "other"),
+        id=f"n{min(r.id for s in ordered for r in s.rows)}",
+        kind="lineup" if _of_the_squad(lead) else cast(NewsKind, lead.kind if lead.kind in KINDS else "other"),
         status=status, confirmed_by=confirmed_by(rows, status), relevance=relevance,
         team=teams.get(lead.team_id) if lead.team_id is not None else None,
         news_type=cast(NewsType, lead.news_type) if lead.news_type in NEWS_TYPES else None,
@@ -383,12 +416,55 @@ def _order(item: NewsItem) -> tuple[int, int, float, str]:
     return STATUS_ORDER.index(item.status), RELEVANCE_ORDER.index(item.relevance), -moment.timestamp(), item.id
 
 
+def one_man(rows: Sequence[Row]) -> list[Row]:
+    """IA-601: the items of one match with each man called one way, and what two outlets say of him as one story, however each writes him («Jørgen» and
+    «Jorgen Strand Larsen», «Murillo» and «Murillo Santiago Costa dos Santos»): who he is comes from the two squads (``fbi.ai.one_man``), as in the
+    statuses. An item whose man nobody knows stays as it was. Pure."""
+    about = [r for r in rows if r.kind in AVAILABILITY and r.news_type is None and (r.player or r.man is not None)]
+    men = men_of((r.id, r.team_id, alias_key(r.player or ""), r.man) for r in about)
+    written: dict[tuple[int | None, int], list[str]] = defaultdict(list)
+    for r in sorted(about, key=lambda r: (r.when, r.id), reverse=True):
+        if r.id in men and r.player:
+            written[(r.team_id, men[r.id])].append(r.player)
+    names = {key: one_name(ways) for key, ways in written.items()}
+    return [r if r.id not in men else
+            replace(r, player=names.get((r.team_id, men[r.id])), story_key=f"man:{r.team_id}:{men[r.id]}:{r.kind}:{r.assertion}") for r in rows]
+
+
+def _same_news(a: Story, b: Story) -> bool:
+    """Whether two stories that say nothing of one player tell the same thing in other words: of one side and one kind, by one speaker, and with the same
+    said (``claim_text.says_the_same``)."""
+    x, y = a.newest, b.newest
+    if (x.team_id, x.kind, x.news_type) != (y.team_id, y.kind, y.news_type) or "CONTRADICTORY" in (a.status, b.status):
+        return False
+    if x.person and y.person and not names_compatible([x.person], [y.person]):
+        return False
+    return claim_text.says_the_same(x.claim, y.claim)
+
+
+def told_once(stories: Sequence[Story]) -> list[Story]:
+    """The stories with the ones that tell the same thing made one (pure; IA-601): the same words of a coach read in two outlets were two cards, one
+    under the other. The one that stays has the firmer status and every outlet that carries it, and tells it with the sentence that names more people
+    («Mark Kitching y Ollie Banks volverán…», not «Ollie Banks volverá…»). Who plays is told by player (``one_man``)."""
+    out: list[Story] = []
+    for story in stories:
+        lead = story.newest
+        same = None if lead.kind in AVAILABILITY and lead.player else next(
+            (i for i, s in enumerate(out) if not (s.newest.kind in AVAILABILITY and s.newest.player) and _same_news(s, story)), None)
+        if same is None:
+            out.append(story)
+        else:
+            both = Story(out[same].rows + story.rows)
+            out[same] = replace(both, told_by=max(both.chosen, key=lambda r: (len(claim_text.names_in(r.claim)), r.when, r.id)).id)
+    return out
+
+
 def cards(rows: Iterable[Row], teams: Mapping[int, NewsTeam]) -> list[NewsItem]:
     """The cards of one match's items (pure), in the order of section 27."""
     by_story: dict[str, list[Row]] = defaultdict(list)
-    for r in rows:
+    for r in one_man(list(rows)):
         by_story[r.story_key].append(r)
-    stories = [Story(tuple(items)) for items in by_story.values()]
+    stories = told_once([Story(tuple(items)) for items in by_story.values()])
     out: list[NewsItem] = []
     against: dict[tuple[int | None, str], list[Story]] = defaultdict(list)
     for story in stories:
@@ -486,7 +562,7 @@ SELECT x.*, tes.headline AS headline_es, ten.headline AS headline_en, ten.claim 
          e.retrieved_at, e.last_seen_at, e.story_key, e.status, e.status_reason, e.content_hash,
          e.attributes->>'assertion' AS assertion, e.attributes->>'player_name' AS player, e.attributes->>'result_title' AS title,
          e.attributes->>'news_type' AS news_type, e.attributes->>'news_level' AS news_level,
-         e.attributes->>'speaker' AS speaker, e.attributes->>'person' AS person,
+         e.attributes->>'speaker' AS speaker, e.attributes->>'person' AS person, e.attributes->>'squad_player_id' AS told,
          row_number() OVER (PARTITION BY e.fixture_id ORDER BY e.retrieved_at DESC, e.id DESC) AS n
     FROM ai.evidence e
    WHERE e.fixture_id = ANY(%(fixtures)s) AND e.origin = 'web' AND e.retrieved_at <= %(at)s
