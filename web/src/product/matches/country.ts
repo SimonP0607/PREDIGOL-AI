@@ -31,8 +31,19 @@ export function countryCode(
   return (code ?? "").trim().toUpperCase() || codeFromEnglish(country);
 }
 
-/** What football calls them, where Intl says something else («Côte d’Ivoire», «RAE de Hong Kong (China)») or nothing (GB-*). */
-const OWN_NAMES = new Set(["GB-ENG", "GB-SCT", "GB-WLS", "GB-NIR", "CI", "CD", "HK", "MO", "PS"]);
+/** What football calls them, where Intl says something else («Côte d’Ivoire», «RAE de Hong Kong (China)», «Myanmar (Birmania)») or nothing (GB-*). */
+const OWN_NAMES = new Set([
+  "GB-ENG",
+  "GB-SCT",
+  "GB-WLS",
+  "GB-NIR",
+  "CI",
+  "CD",
+  "HK",
+  "MM",
+  "MO",
+  "PS",
+]);
 
 /** A country's name in the reader's language; null for a code that is not one. */
 export function regionName(code: string): string | null {
@@ -84,6 +95,7 @@ export const SPELLINGS: Record<string, string> = {
   "republic of ireland": "IE",
   "rep of ireland": "IE",
   palestine: "PS",
+  myanmar: "MM",
   england: "GB-ENG",
   scotland: "GB-SCT",
   wales: "GB-WLS",
@@ -105,6 +117,12 @@ let english: Map<string, string> | null = null;
 /** Codes Intl names that are not a country a referee comes from (the EU, the UN, «Unknown Region», pseudo-locales). */
 const NOT_COUNTRIES = new Set(["EU", "EZ", "UN", "ZZ", "QO", "XA", "XB"]);
 
+/**
+ * Codes ISO withdrew and Intl still names as the country that took their place: «France» is FX as well as FR, «Russia» SU, «Serbia» YU. The
+ * last one read won, so a country stored without its code got one that no region and no filter knows (UX-548).
+ */
+const WITHDRAWN = new Set("AN BU CS DD DY FX HV NH RH SU TP UK VD YD YU ZR".split(" "));
+
 /** Every region's English name, as Intl spells it, to its ISO code: built once. */
 export function englishCodes(): Map<string, string> {
   if (english) return english;
@@ -115,7 +133,7 @@ export function englishCodes(): Map<string, string> {
   for (let i = 0; i < 26; i++) {
     for (let j = 0; j < 26; j++) {
       const code = String.fromCharCode(A + i, A + j);
-      if (NOT_COUNTRIES.has(code)) continue;
+      if (NOT_COUNTRIES.has(code) || WITHDRAWN.has(code)) continue;
       try {
         const name = names.of(code);
         if (name && name !== code) english.set(plain(name), code);

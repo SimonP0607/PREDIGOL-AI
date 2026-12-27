@@ -1,6 +1,8 @@
 /// <reference types="bun" />
 import { afterAll, describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
+import en from "@/locales/en/matches.json";
+import es from "@/locales/es/matches.json";
 import {
   categoriesOf,
   countryKey,
@@ -41,6 +43,42 @@ describe("country, category and team (REVIEW points 3 and 11)", () => {
     ]);
     expect(genderOf({ name: "NWSL" })).toBe("women");
     expect(genderOf({ name: "Premier League" })).toBe("men");
+  });
+
+  test("women's and youth football by its name in both languages: whatever the dictionary calls it (UX-548)", () => {
+    // a key is the stored name («friendlies_women», «uefa_u21_championship»); its words are what the page and the filters read
+    const women = /women|femin|femen|frauen/;
+    const youth = /(?:^|_)u(?:1[5-9]|2[0-3])(?:_|$)|professional_development/;
+    for (const words of [es, en]) {
+      const names = [
+        ...Object.entries(words.tournament),
+        ...Object.values(words.domestic).flatMap((of) => Object.entries(of)),
+      ];
+      const missed = (key: RegExp, category: string) =>
+        names
+          .filter(([k]) => key.test(k))
+          .map(([, name]) => name)
+          .filter((name) => !categoriesOf(comp({ name })).includes(category as never));
+      expect(missed(women, "women")).toEqual([]);
+      expect(missed(youth, "youth")).toEqual([]);
+    }
+    // the ones that keep their own name, and a league of reserves
+    expect(genderOf({ name: "Liga MX Femenil" })).toBe("women");
+    expect(genderOf({ name: "Liga MX" })).toBe("men");
+    for (const name of [es, en].map((w) => w.domestic.singapore.premier_league_2))
+      expect(categoriesOf(comp({ name }))).toContain("youth");
+  });
+
+  test("a country is one, stored with its code or without it (UX-548)", () => {
+    for (const [country, country_code] of [
+      ["France", "FR"],
+      ["Russia", "RU"],
+      ["Serbia", "RS"],
+      ["Germany", "DE"],
+      ["Myanmar", "MM"],
+      ["Hong-Kong", "HK"],
+    ] as const)
+      expect(countryKey({ country, country_code: null })).toBe(country_code);
   });
 
   test("world competitions file as international; countries sort by name, international last", () => {
