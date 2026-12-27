@@ -683,6 +683,7 @@ DECLARE
     'intel.selection_lifecycle             interno     arwd  r',
     'intel.selection_postmortems           interno     r     r',
     'intel.selection_settlements           interno     arwd  r',
+    'intel.starter_forecasts               interno     arwd  r',
     'market.book_asks                      futbol      arwd  r',
     'market.book_current                   futbol      arwd  r',
     'market.bookmakers                     futbol      arwd  r',

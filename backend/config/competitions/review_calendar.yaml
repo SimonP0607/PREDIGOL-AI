@@ -24,6 +24,8 @@ reviews:
     read: "Las actas oficiales de las semifinales del 27 de diciembre (partidos 85 y 86, m85.pdf y m86.pdf): si dicen prórroga y penales, como las 84 anteriores, escribirlo en las semifinales del reglamento; la final (1 de enero, partido 87) solo cuando su acta o la JFA lo digan."
     known: "Las 84 actas, hasta cuartos, dan 90 minutos, prórroga de 30 y penales; ningún documento dice qué decide un empate en semifinales o en la final (JFA, leído el 24-dic-2026). Las páginas de la JFA no cargaron ese día desde el lector; las actas en PDF, sí."
     where: ["https://www.jfa.jp/match/emperorscup_2026/schedule_result/pdf/m85.pdf", "https://www.jfa.jp/match/emperorscup_2026/schedule_result/pdf/m86.pdf"]
+    done: 2026-12-27
+    result: "Las dos actas (m85.pdf y m86.pdf) dan 90 minutos, prórroga de 30 y penales: escrito en las semifinales del reglamento (versión 3). Ninguna llegó a la prórroga. La final, Kashima - Gamba Osaka, sigue sin regla: la dirá su acta."
   - id: copas-enero-2027
     since: 2026-12-29
     before: 2027-01-04
@@ -32,6 +34,14 @@ reviews:
     read: "Si la TFF publicó un estatuto nuevo para la Süper Kupa (4, 5 y 9 de enero) y si la QFA publicó el reglamento de la Copa del Emir 2026-27 o el sorteo de sus octavos, para escribir las rondas que faltan."
     known: "Süper Kupa: rige el estatuto de diciembre de 2025, con prórroga y penales (avisos de la TFF hasta el 7-dic-2026). Copa del Emir: ronda previa el 1 y el 2 de enero, penales tras el empate a los 90 minutos (QFA, 16-dic-2026); de octavos en adelante no hay nada publicado y el año pasado la regla del empate cambió de una ronda a otra."
     where: ["https://www.tff.org/default.aspx?pageID=133", "https://www.qfa.qa/rules-and-regulations"]
+  - id: copa-emperador-2026-final
+    since: 2027-01-02
+    before: 2027-01-31
+    leagues: [102]
+    title: "Copa del Emperador de Japón: acta de la final"
+    read: "El acta oficial de la final del 1 de enero (partido 87, m87.pdf): si dice prórroga y penales, como las 86 anteriores, escribirlo en la final del reglamento."
+    known: "Kashima - Gamba Osaka, en el Estadio Nacional de Tokio. Las 86 actas, hasta semifinales, dan 90 minutos, prórroga de 30 y penales; ningún documento lo dice de la final (JFA, leído el 27-dic-2026)."
+    where: ["https://www.jfa.jp/match/emperorscup_2026/schedule_result/pdf/m87.pdf"]
   - id: supercopas-enero-2027
     since: 2027-01-05
     before: 2027-01-19

@@ -62,6 +62,9 @@ at worst, and a duplicated tick costs nothing at all.
     Database only; ``FBI_FAMILY_FORECASTS=0`` switches it off. While ``FBI_FAMILY_LEVEL`` is ``shadow`` (off by default) the same job
     then runs the pass of ``fbi.familylevel`` (IA-564, ``family-level-v1``) with the same moment: each family with the mean of each
     side multiplied by the week's level, written under a version no reader asks for, only beside a market the family has stated.
+  * ``family_match`` has a second part, only while ``FBI_FAMILY_STARTERS`` is ``shadow`` (off by default): what each man who starts those matches will
+    do in them (``fbi.familylevel.starters_job``, IA-584, ``starters-v1``), in a table of its own that no reader, no pick and no parlay reads;
+    ``family_forecasts`` learns its correction once a week. Database only.
   * ``family_match``  every 5 min, only while ``FBI_FAMILY_MATCH`` is not off (off by default): the corners, the cards, the shots and the fouls of the
     matches whose two official line-ups have just come in, stated again with their match (``fbi.familylevel.match_job``, IA-578 and IA-582,
     ``family-match-v1``); nothing to do, nothing written. ``family_forecasts`` states every upcoming match after its own passes, with how strong
@@ -1150,9 +1153,25 @@ async def _match_knowledge() -> None:
     await asyncio.to_thread(_match_knowledge_now)
 
 
+def _catalogue_now() -> None:
+    """The rules and the keys the code asks for and the database does not have yet (``fbi.market.catalogue.sync``, what the weekly job does first), written
+    before the counts are stated: a count with no key in the catalogue is stated nowhere, and the ones that are read beside it go without it. The fouls waited
+    like that from the day they were deployed until the Monday after (IA-568, 27-dec-2026), and the cards with them. Idempotent; never raises."""
+    from fbi.market import catalogue
+
+    try:
+        with _connect() as conn, conn.transaction():
+            report = catalogue.sync(conn)
+        if report.rules_written or report.keys_written or report.markets_linked or report.rules_linked:
+            log.info("catalogue.synced", **report.as_dict())
+    except Exception as exc:
+        log.error("catalogue.sync_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
 def _family_forecasts_now() -> None:
     from fbi.families.job import run_job
 
+    _catalogue_now()
     moment = now()
     started = time.monotonic()
     with _connect() as conn:
@@ -1161,6 +1180,7 @@ def _family_forecasts_now() -> None:
     _family_own_now(moment, spent=time.monotonic() - started)
     _family_league_now(moment, spent=lambda: time.monotonic() - started)
     _family_match_now(moment)
+    _starters_week_now(moment)
 
 
 def _family_level_now(moment: datetime) -> None:
@@ -1234,6 +1254,42 @@ def _family_match_now(moment: datetime, *, every: bool = True) -> dict[str, Any]
         return {}
 
 
+def _starters_now(moment: datetime) -> dict[str, Any]:
+    """What each man who starts the matches whose line-ups have just come in will do in them (IA-584, ``starters-v1``), while ``FBI_FAMILY_STARTERS`` is ``shadow``
+    (off by default): right after the counts of those matches were stated again, for a man's figure is a part of his side's. Never raises; writes only its own table
+    and one model version a week; no reader, no pick and no parlay reads it."""
+    from fbi.familylevel import starters_job
+
+    if starters_job.mode() == "off":
+        return {}
+    try:
+        with _connect() as conn:
+            report = starters_job.run_pass(conn, now=moment, code_version=code_version())
+        if report.due:
+            log.info("starters.pass", **report.as_log())
+        return report.as_log()
+    except Exception as exc:
+        log.error("starters.pass_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+        return {}
+
+
+def _starters_week_now(moment: datetime) -> dict[str, Any]:
+    """Once a week, the correction of those figures learnt again from what they said and what happened (IA-584). Never raises."""
+    from fbi.familylevel import starters_job
+
+    if starters_job.mode() == "off":
+        return {}
+    try:
+        with _connect() as conn, conn.transaction():
+            learnt = starters_job.learn_week(conn, now=moment, code_version=code_version())
+        if learnt["learnt"]:
+            log.info("starters.week", **learnt)
+        return learnt
+    except Exception as exc:
+        log.error("starters.week_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+        return {}
+
+
 @_booked("family_match")
 def _family_match_due_now() -> None:
     """The matches whose line-ups have just come in. A pass with nothing due leaves its row in the ledger and nothing else."""
@@ -1242,7 +1298,9 @@ def _family_match_due_now() -> None:
     if match_job.mode() == "off":
         job_book.skip()
         return
-    _family_match_now(now(), every=False)
+    moment = now()
+    _family_match_now(moment, every=False)
+    _starters_now(moment)
 
 
 async def _family_match() -> None:

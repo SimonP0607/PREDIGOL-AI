@@ -76,6 +76,8 @@ IMPORTS_THE_WRITER = {
                          "(`family-own-v1`) that the owner's sheet of a match and the prices board (C-14, IA-571: the measured lines) ask for; never an input of a pick or a decision",
     "familylevel/match_job.py": "IA-578 and IA-582 (shadow): the corners, the cards, the shots and the fouls stated again with their match, written through the writer under a version "
                                 "of its own (`family-match-v1`) that the prices board alone asks for (C-14), and only with FBI_FAMILY_MATCH on; never an input of a pick or a decision",
+    "familylevel/starters_job.py": "IA-584 (shadow): only which matches are fit for a forecast (`fit_fixtures`); it stores what each man who starts will do in a table of its own "
+                                   "(`intel.starter_forecasts`) that no reader, pick or decision reads",
 }
 """(``api/services/forecast.py``, ``ai/packet.py`` and ``ai/package.py`` do not import it: they duplicate its constants and a test holds
 them equal, so that neither the API nor the AI layer depends on the worker's package.)"""

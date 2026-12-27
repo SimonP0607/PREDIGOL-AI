@@ -106,6 +106,10 @@ def test_a_sentence_that_points_at_the_player_names_him() -> None:
     ("Makhaula aparece en el XI titular previsto de Orlando Pirates.", "Makhaula aparece en el once titular previsto de Orlando Pirates."),
     ("Kimmich figura como baja en la lista de ausencias del liveticker.", "Kimmich figura como baja en la lista de ausencias del minuto a minuto."),
     ("Leverkusen (tercero) no tiene bajas.", "Leverkusen (tercero) no tiene bajas."),
+    ("Caracciolo está diffidato, según el Pisa.", "Caracciolo está a una amarilla de la suspensión, según el Pisa."),
+    ("Zeqiri está forfait para el partido.", "Zeqiri es baja para el partido."),
+    ("El Bochum anuncia un forfait en defensa.", "El Bochum anuncia una baja en defensa."),
+    ("El informe lo lista en 'Einsatz fraglich' para Barnsley.", "El informe lo lista en duda para Barnsley."),
 ])
 def test_what_was_left_in_english_is_said_in_spanish(written: str, told: str) -> None:
     assert claim_text.plainly(written) == told
