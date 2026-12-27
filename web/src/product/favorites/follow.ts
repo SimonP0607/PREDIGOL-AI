@@ -8,6 +8,7 @@
  * FBI_PERSONALIZATION=0 (``personalization`` false): no follow set, and every page shows its common view.
  */
 import type { FavoritesView } from "@/lib/api/v1/types_favorites";
+import type { TeamBadge } from "@/lib/api/v1/types_product";
 import type { FollowReason } from "@/lib/api/v1/types_today";
 import type { Why } from "@/product/home/why";
 
@@ -40,6 +41,14 @@ export function familiesFirst<T extends string>(
   const [lead, ...rest] = items;
   const promoted = families.flatMap((f) => rest.filter((x) => x === f));
   return [lead as T, ...promoted, ...rest.filter((x) => !promoted.includes(x))];
+}
+
+/**
+ * The teams the reader chose, which are the ones a page may call «tus equipos»: none while the ones they see are those suggested for
+ * Colombia (nobody follows them, and they bring no notice).
+ */
+export function ownTeams(view: FavoritesView | null | undefined): TeamBadge[] {
+  return view && !view.suggested ? view.teams : [];
 }
 
 /** The names of the followed teams the API says have no match we follow, in the reader's order. */
