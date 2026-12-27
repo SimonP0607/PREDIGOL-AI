@@ -12,6 +12,7 @@
  * the home nations and the provider's own spellings that Intl does not give («USA», «Czech Republic», «Ivory Coast»).
  */
 import {
+  clubSide,
   countryFromEnglish,
   englishCodes,
   plain,
@@ -118,7 +119,9 @@ export function mergeAliased<T>(
   key: (t: T) => string | number = (t) => (t as unknown as Named).id,
   name: (t: T) => string = (t) => (t as unknown as Named).name,
 ): T[] {
-  const wanted = new Set(aliases.flatMap((a) => [plain(a), plain(countryFromEnglish(a) ?? a)]));
+  const wanted = new Set(
+    aliases.flatMap((a) => [plain(a), plain(countryFromEnglish(a) ?? clubSide(a) ?? a)]),
+  );
   const seen = new Set<string | number>();
   const out: T[] = [];
   const push = (t: T) => {

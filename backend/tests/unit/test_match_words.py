@@ -12,6 +12,8 @@ import pytest
 
 from fbi.api.services import calendar_feed as ics
 from fbi.api.services import match_words as words
+from fbi.core.country_names import club_side
+from fbi.messaging import push_texts as texts
 
 LOCALES = Path(__file__).resolve().parents[3] / "web" / "src" / "locales" / "es"
 
@@ -62,6 +64,21 @@ def row(**kw: Any) -> list[Any]:
             "venue_name": None, "venue_city": None, "home": "Spain", "away": "Brazil", "competition": "Premier League", "home_national": True,
             "away_national": True, "country": "England", "league": 39, "type": "domestic_league", "season": 2026}
     return list({**base, **kw}.values())
+
+
+def test_the_sides_of_a_club_as_the_page_writes_them() -> None:
+    """UX-550: the mark of a women's and of an age-group side is told in the reader's words, the same in the page, the notices, the calendar
+    and the shared image."""
+    said = {"Arsenal W": ("Arsenal Femenino", "Arsenal Women"), "Chelsea U21": ("Chelsea Sub-21", "Chelsea U21"),
+            "Barcelona W U19": ("Barcelona Femenino Sub-19", "Barcelona Women U19")}
+    for stored, (es, en) in said.items():
+        assert words.team(stored) == es == texts.team(stored, national=False, locale="es")
+        assert texts.team(stored, national=False, locale="en") == en
+    for own in ("Junior", "West Ham", "Schalke 04", "AFC Wimbledon", "Bayern U", "KW Wolves"):
+        assert words.team(own) == own and club_side(own) is None, own
+    for language, women, under in (("es", "Femenino", "Sub-{n}"), ("en", "Women", "U{n}")):
+        catalogue = json.loads((LOCALES.parent / language / "matches.json").read_text(encoding="utf-8"))["national"]
+        assert (catalogue["club"], catalogue["under"]) == (women, under)
 
 
 def test_the_calendar_is_in_spanish() -> None:

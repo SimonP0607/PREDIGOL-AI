@@ -11,7 +11,7 @@ from datetime import datetime
 from typing import Final, Literal
 from zoneinfo import ZoneInfo
 
-from fbi.core.country_names import team_names
+from fbi.core.country_names import club_side, team_names
 from fbi.messaging.clock import Locale, TimeFormat, hour
 
 
@@ -77,8 +77,11 @@ class Score:
 
 
 def team(name: str, *, national: bool, locale: Locale) -> str:
-    """A national side by its country's name in Spanish, as the page writes it («Corea del Sur», UX-498); a club by its own."""
-    if not national or locale != "es":
+    """A national side by its country's name in Spanish, as the page writes it («Corea del Sur», UX-498); a club by its own, but for the mark of
+    its women's and age-group sides («Arsenal Femenino», UX-550)."""
+    if not national:
+        return club_side(name, locale) or name
+    if locale != "es":
         return name
     return next((n.text for n in team_names(name) if n.language == "es"), name)
 

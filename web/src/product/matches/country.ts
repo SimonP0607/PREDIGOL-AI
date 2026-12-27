@@ -164,18 +164,38 @@ export function countryFromEnglish(country: string | null | undefined): string |
   return code ? regionName(code) : null;
 }
 
+/** «Germany W», «Brazil U20», «Arsenal W», «Barcelona W U19»: a name and the marks the provider writes after it. */
+const MARKED = /^(.+?)( W)?(?: U(\d{2}))?( W)?$/i;
+
 /**
  * A national side is named after its country, in the provider's English («Denmark», «Brazil U20», «Germany W»): in the reader's
  * language, women's and age-group sides too («Brasil Sub-20», «Alemania Femenina»). Null for a side that is not a country's.
  */
 export function nationName(name: string | null | undefined): string | null {
-  const parts = /^(.+?)( W)?(?: U(\d{2}))?( W)?$/.exec((name ?? "").trim());
+  const parts = MARKED.exec((name ?? "").trim());
   const country = countryFromEnglish(parts?.[1]);
   if (!country) return null;
   return [
     country,
     parts?.[2] || parts?.[4] ? t("matches.national.women") : null,
     parts?.[3] ? t("matches.national.under", { n: parts[3] }) : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * A club's women's or age-group side by its name in the reader's language: «Arsenal W» is «Arsenal Femenino», and «Chelsea U21», «Chelsea
+ * Sub-21» (UX-550). Null for a name with neither mark: a club keeps its own.
+ */
+export function clubSide(name: string | null | undefined): string | null {
+  const parts = MARKED.exec((name ?? "").trim());
+  const women = !!(parts?.[2] || parts?.[4]);
+  if (!parts?.[1] || !(women || parts[3])) return null;
+  return [
+    parts[1],
+    women ? t("matches.national.club") : null,
+    parts[3] ? t("matches.national.under", { n: parts[3] }) : null,
   ]
     .filter(Boolean)
     .join(" ");
