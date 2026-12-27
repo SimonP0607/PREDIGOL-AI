@@ -48,7 +48,7 @@ import json
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Final
 
 import psycopg
 from psycopg.rows import dict_row, tuple_row
@@ -182,6 +182,12 @@ def news_reader_words(settings: AiSettings) -> dict[str, str]:
     return {} if settings.news_reader == "off" else {"news_reader": settings.news_reader}
 
 
+def extract_spanish_words(settings: AiSettings) -> dict[str, str]:
+    """IA-593: the owner's word for the extractor that tells its facts in Spanish (``FBI_AI_EXTRACT_SPANISH``) - only once it is on, for the reason
+    ``shadow_words`` gives."""
+    return {"extract_spanish": "on"} if settings.extract_spanish else {}
+
+
 def switch_words(settings: AiSettings) -> dict[str, Any]:
     """The owner's words that decide what the layer does, exactly as the running process holds them: the mode, the five switches, the package
     job, research v2, the model of each tier and the three monthly envelopes - and, once the owner has moved them, the words of the shadow of
@@ -200,6 +206,7 @@ def switch_words(settings: AiSettings) -> dict[str, Any]:
         **output_guard_words(settings),
         **unified_words(settings),
         **news_reader_words(settings),
+        **extract_spanish_words(settings),
     }
 
 
@@ -266,6 +273,13 @@ def typed_visible(conn: psycopg.Connection[Any], settings: AiSettings | None = N
     not the post-match review, not the panels: every reader of ``ai.evidence`` that is not research v2 itself asks this and filters on it. With the
     owner's word ``off`` or ``shadow`` it costs no query."""
     return research_mode(conn, settings or AiSettings.from_env()) == "on"
+
+
+STANDS_SQL: Final = """(e.attributes->>'from_story' IS NULL OR NOT EXISTS (
+    SELECT 1 FROM news.stories w WHERE w.story_key = e.attributes->>'from_story' AND w.status <> 'activa'
+       AND w.version = (SELECT max(n.version) FROM news.stories n WHERE n.story_key = w.story_key)))"""
+"""IA-585: a piece of GENERAL news told in the next match of a team (``attributes.from_story``, ``fbi.news.sweep``) goes with its story: one the
+owner withdrew, or put aside, is not told by the page of the match nor by its chronicle either. A condition on ``ai.evidence e``."""
 
 
 def research_describe(conn: psycopg.Connection[Any], settings: AiSettings) -> dict[str, Any]:

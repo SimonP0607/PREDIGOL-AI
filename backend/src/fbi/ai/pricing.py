@@ -91,19 +91,20 @@ SEARCH_PRICES: dict[str, Decimal] = {
     "openai": Decimal("10"),     # + search content billed at model rates
     "gemini": Decimal("14"),     # after 5,000 free a month (shared by Gemini 3.x)
     "mistral": Decimal("30"),
-    "exa": Decimal("15"),        # 7 a search + 1 per 1,000 pages of text, and each search asks the text of up
-                                 # to 8 results (fbi.analyst.search.MAX_RESULTS): budgeted at the full 8
+    "exa": Decimal("7"),         # the text of up to 10 results included (15 until IA-586: see EXA_PRICE_VERIFIED_BY_INVOICE)
     "brave": Decimal("5"),
     "tavily": Decimal("8"),
 }
 
 EXA_PUBLISHED_PER_K = Decimal("7")
 """IA-058: what Exa's own pages said on 16 Nov 2026 a search costs, per 1,000: US$7, with the text of up to 10 results included
-(exa.ai/docs/changelog, «Search with contents: $7 per 1k requests (10 results, text + highlights included)»). The table above
-keeps its 15 - the figure the ledger has billed every search at - until an Exa INVOICE says which one is right: nothing here
-changes a price, a budget or a stop on the strength of a web page."""
-EXA_PRICE_VERIFIED_BY_INVOICE = False
-"""Whether an Exa invoice has confirmed ``SEARCH_PRICES['exa']``. The owner reads the invoice; the code never does."""
+(exa.ai/docs/changelog, «Search with contents: $7 per 1k requests (10 results, text + highlights included)»). The table above kept 15 - the
+figure the ledger had billed every search at - until the account itself said which one was right: nothing here changes a price, a budget or a
+stop on the strength of a web page."""
+EXA_PRICE_VERIFIED_BY_INVOICE = True
+"""Whether what Exa charges the account has confirmed ``SEARCH_PRICES['exa']``. The owner reads it; the code never does. IA-586: his panel of Exa, 1 to
+26 Dec 2026, says US$27.37 for 3,900 searches - 0.0070 each - where the ledger had written US$47.27 for the month. Since then the ledger writes what each
+answer says it cost (``fbi.ai.collectors.charged``) and this price only when an answer does not say."""
 
 CACHE_WRITE_FACTOR: dict[str, tuple[Decimal, Decimal]] = {"anthropic": (Decimal("1.25"), Decimal("2"))}
 """Times the input price a cache WRITE costs, for the (5 minutes, 1 hour) entry. Providers without an entry charge a write as

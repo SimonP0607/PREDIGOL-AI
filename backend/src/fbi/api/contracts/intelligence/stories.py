@@ -28,6 +28,13 @@ general news the plan asks for); PrediGol's own text in English next to the Span
 the writer ``news-text-v1`` already writes both, under the same rights); and per match whether and when the web was searched for it
 (``searched_at``) and how many pages were read (``sources_checked``; IA-016's record). A story with no match, linked to a club, a national
 team or a player, is already a story of the front page and of the search by ``team`` / ``player``: nothing new is needed for it.
+
+1.2.0 (C-06 1.2, IA-585: the general news of the fifth axis) - additive, absent from the stories that do not have them: what kind of news a story is
+(``news_type``), how much it can weigh on a team's next matches (``weight``, the scale of the news of a match), when the first of its articles was
+published (``first_at``), whether it is news of a front page (``highlight``), and the crest or the photo of whom it names (``entities[].image_url``).
+What a list carries changes in one thing: a story without a headline of PrediGol's own is in none of them (it is still found by its key). A story of
+the sweep shows its headline while one of its articles may be shown at all - PrediGol's own sentence, the outlet's name and the link, as the news of a
+match.
 """
 
 from __future__ import annotations
@@ -62,6 +69,10 @@ EntityType = Literal["team", "player", "coach", "referee", "competition", "fixtu
 Role = Literal["protagonista", "mencionado"]
 LinkMethod = Literal["plantilla", "alias", "proveedor", "manual"]
 StoryStatus = Literal["activa", "en_moderacion", "retirada"]
+NewsTypeWord = Literal["transfer", "absence", "coach", "discipline", "statement", "stakes", "institutional", "schedule", "opinion", "other"]
+"""1.2.0: the kinds of general news (``fbi.news.general.TYPES``; a test holds the two equal)."""
+WeightWord = Literal["alta", "media", "baja", "sin_efecto"]
+"""1.2.0: how much a story can weigh (``fbi.ai.news_reader.LEVELS``; a test holds the two equal)."""
 PublishLevel = Literal["summary", "link", "none"]
 FilterName = Literal["country", "competition", "team", "player", "from", "to", "category", "level", "mine"]
 SortOrder = Literal["reciente", "relevante"]
@@ -108,6 +119,8 @@ class EntityLink(IntelligenceModel):
     role: Role
     method: LinkMethod
     confidence: float = Field(ge=0, le=1)
+    image_url: str | None = Field(default=None, exclude_if=_absent, description=(
+        "1.2.0: the crest of the team or the photo of the player the provider gives, as the rest of the site shows them; left out when there is none."))
 
 
 class OwnText(IntelligenceModel):
@@ -134,6 +147,13 @@ class StoryCard(IntelligenceModel):
     image: Image
     headline_en: str | Missing | None = Field(default=None, exclude_if=_absent, description="1.1.0: PrediGol's own headline in English, under the same rights as headline_es.")
     summary_en: str | Missing | None = Field(default=None, exclude_if=_absent, description="1.1.0: PrediGol's own summary in English, under the same rights as summary_es.")
+    news_type: NewsTypeWord | None = Field(default=None, exclude_if=_absent, description="1.2.0: what kind of news it is; left out when it is not known.")
+    weight: WeightWord | None = Field(default=None, exclude_if=_absent, description=(
+        "1.2.0: how much it can weigh on a team's next matches: alta, media, baja or sin_efecto. It orders and labels; it moves no figure."))
+    first_at: UtcDatetime | None = Field(default=None, exclude_if=_absent, description="1.2.0: when the first of its articles was published.")
+    highlight: bool | None = Field(default=None, exclude_if=_absent, description=(
+        "1.2.0: true for news of a front page - a great name or a giant club in something out of the ordinary -; false for the rest of the general news; "
+        "left out of the other stories."))
 
 
 class StoryCardPrivate(StoryCard):
@@ -159,7 +179,7 @@ class CategoryCount(IntelligenceModel):
 
 
 class Front(IntelligenceModel):
-    """The front page (``front-v1``): each block empty with its reason, never filled with something else."""
+    """The front page (``front-v2``): each block empty with its reason, never filled with something else."""
 
     lead_story: StoryCard | Missing
     breaking: ItemList[StoryCard] = Field(description="«Última hora»: only stories with a structured publication date.")
@@ -249,6 +269,9 @@ class SearchHit(IntelligenceModel):
     sources_count: int = Field(ge=1)
     latest_at: UtcDatetime
     headline_en: str | Missing | None = Field(default=None, exclude_if=_absent, description="1.1.0: the English headline.")
+    news_type: NewsTypeWord | None = Field(default=None, exclude_if=_absent, description="1.2.0: as in the card.")
+    weight: WeightWord | None = Field(default=None, exclude_if=_absent, description="1.2.0: as in the card.")
+    highlight: bool | None = Field(default=None, exclude_if=_absent, description="1.2.0: as in the card.")
 
 
 class Search(IntelligenceModel):
@@ -287,7 +310,7 @@ class News(IntelligenceContract):
     """C-06, public projection: one of ``front``, ``story``, ``search`` or ``match``, as ``view`` says."""
 
     CONTRACT_ID: ClassVar[str] = "C-06"
-    CONTRACT_VERSION: ClassVar[str] = "1.1.0"
+    CONTRACT_VERSION: ClassVar[str] = "1.2.0"
 
     view: NewsView
     front: Front | None = Field(default=None, exclude_if=_absent)

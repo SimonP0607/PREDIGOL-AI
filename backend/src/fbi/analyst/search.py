@@ -12,6 +12,7 @@ the same run (``fbi.analyst.provenance``).
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -102,6 +103,15 @@ class SearchAnswer:
     cost_usd: Decimal | None
     """What Exa says the request cost (``costDollars.total``), or None when it does not say."""
     resolved_type: str | None
+
+
+class Priced(list[SearchResult]):
+    """The results of one search with what the engine says it charged for it (IA-586): a list like any other for whoever reads the results, and its
+    price beside it for whoever writes the ledger."""
+
+    def __init__(self, results: Iterable[SearchResult] = (), cost_usd: Decimal | None = None) -> None:
+        super().__init__(results)
+        self.cost_usd = cost_usd
 
 
 def body_of(query: str, *, at: datetime, days: int, plan: SearchPlan = DEFAULT_PLAN) -> dict[str, Any]:

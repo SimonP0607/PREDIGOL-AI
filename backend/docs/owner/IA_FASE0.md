@@ -62,7 +62,7 @@ El dinero de la IA nunca es un solo número. Cada sobre se mide contra su propio
 | --- | --- | --- | --- |
 | Producción | Claude del workspace PREDIGOL y las ejecuciones del analista | `FBI_AI_MONTHLY_BUDGET_USD` | 185 |
 | LAB | Claude del workspace PREDIGOL-LAB | `FBI_AI_LAB_MONTHLY_BUDGET_USD` | 15 |
-| Exa | las búsquedas web, a US$ 0,015 cada una | `FBI_AI_EXA_MONTHLY_BUDGET_USD` | 35 |
+| Exa | las búsquedas web, a US$ 0,007 cada una | `FBI_AI_EXA_MONTHLY_BUDGET_USD` | 35 |
 
 * **Techo conjunto de Claude** (producción más LAB): 190 (`FBI_AI_JOINT_CEILING_USD`). El LAB cede primero, por días enteros y sin cambiar de modelo: un brazo que cambia de juez es otro experimento. Su sobre es 15 en las fases 0 a 2, 55 en las 3 a 8 y 15 desde la 9 (acciones 15 y 16).
 * **Reserva**: 10 (`FBI_AI_RESERVE_USD`), solo para producción; se libera en los últimos 5 días del mes.

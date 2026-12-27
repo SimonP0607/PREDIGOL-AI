@@ -87,7 +87,7 @@ EVALUABLE: Final = "evaluable"
 BY_PRICE: Final = "cuota_con_valor"
 BY_MOVE: Final = "cuota_movida"
 BY_MEN: Final = "faltan_habituales"
-BY_BENCH: Final = "cambio_de_entrenador"
+BY_BENCH: Final = "noticia_del_tecnico"
 REASONS: Final = (BY_PRICE, BY_MOVE, BY_MEN, BY_BENCH)
 """Why a row is worth research (class 4), in the order they are said."""
 MOVED_POINTS: Final = 3.0

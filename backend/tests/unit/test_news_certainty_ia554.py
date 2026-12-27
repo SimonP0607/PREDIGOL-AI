@@ -8,6 +8,7 @@ nobody had listed held 93.5 %, a listed outlet 93.2 %, and one listed outlet who
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -49,6 +50,15 @@ def test_a_site_nobody_listed_is_probable_while_its_record_has_not_failed_and_wa
     row = said(1, BLOG, "unknown")
     assert decide(row)[1] == ("PROBABLE", CLEAN_RECORD)
     assert decide(row, failing=None)[1] == ("RUMOR", "only unknown sources"), "the rules before IA-554, for whoever does not bring the record"
+
+
+def test_two_papers_of_one_house_are_one_voice_for_the_reader_and_two_for_what_was_decided_before_ia595() -> None:
+    one, other = said(1, OUTLET, "media"), said(2, OTHER, "media")
+    house = [replace(one, publisher="una casa"), replace(other, publisher="una casa")]
+    assert decide(one, other)[1] == ("CONFIRMED", "2 independent media outlets")
+    assert decide(*house)[1][0] == "PROBABLE", "two papers of one group carry the same text under two names"
+    assert decide(*house, failing=None)[1] == ("CONFIRMED", "2 independent media outlets"), "what a pick reads is of the seventh axis"
+    assert decide(*house, replace(said(3, "tercero.example", "media"), publisher="otra casa"))[1] == ("CONFIRMED", "2 independent media outlets")
 
 
 def test_a_source_whose_record_fails_is_a_rumour_whatever_its_tier() -> None:

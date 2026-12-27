@@ -19,7 +19,7 @@ from fbi.api.switches import NEWS_CARRIED
 from tests.integration.conftest import Seed
 from tests.integration.helpers import scalar
 from tests.integration.test_ai_research_entities import AT, STRIKER, World, build
-from tests.integration.test_team_bank_ia561 import OUTLET, SECOND, fact, lineup, told
+from tests.integration.test_team_bank_ia561 import OUTLET, fact, lineup, told
 
 pytestmark = pytest.mark.integration
 H = timedelta(hours=1)
@@ -58,7 +58,7 @@ def test_who_was_out_for_the_last_match_and_has_had_no_news_is_told_apart_from_t
         "never the keeper: the team was not naming him")
     one = carried[0]
     assert (one.last_word_on, one.rival, one.missed_squads) == (date(2026, 10, 24), "Beta FC", 0)
-    assert {s.name for s in one.sources} == {OUTLET, SECOND} and all(s.url for s in one.sources), "who told it then, with its page"
+    assert {s.name for s in one.sources} == {"El Espectador", "Marca"} and all(s.url for s in one.sources), "who told it then, with its page"
     assert one.text_es == "Fue baja por lesión el 24 de octubre. Desde entonces no hay noticia nueva sobre su estado."
     assert one.text_en == "Out injured on 24 October. No new word since."
 

@@ -96,7 +96,9 @@ export function TruthV2Tab() {
   if (q.isPending) return <TableSkeleton rows={8} cols={6} />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   if (!data || (data.runs.length === 0 && data.ledger.length === 0))
-    return <EmptyState title={spokenReason(q.data?.reason) ?? t("truth.v2.none")} />;
+    return (
+      <EmptyState title={spokenReason(q.data?.reason, q.data?.reason_es) ?? t("truth.v2.none")} />
+    );
   const open = data.counts["OPEN"] ?? {};
   const areas = Array.from(new Set(data.ledger.map((e) => e.area))).sort();
   return (

@@ -13,10 +13,14 @@ export function sectionCodeText(code: string | null | undefined): string | null 
 const SPANISH = /[áéíóúñ¿¡]|(^|\s)(el|la|los|las|de|del|que|una?|en|por|para|con|sin|hay)(\s|$)/i;
 
 /**
- * The reason the API wrote, if the reader can read it: most are English sentences for whoever works on the engine, and in a console in
- * Spanish the page's own words say the same («Todavía no hay nada», UX-518). Null when they are to speak.
+ * The reason the API wrote, if the reader can read it: in English, and in Spanish what the API says of it (`reason_es`, IA-594) or the reason
+ * itself when it is Spanish already. Null when the page's own words are to speak («Todavía no hay nada», UX-518).
  */
-export function spokenReason(reason: string | null | undefined): string | null {
+export function spokenReason(
+  reason: string | null | undefined,
+  spanish?: string | null | undefined,
+): string | null {
   if (!reason) return null;
-  return getLocale() === "en" || SPANISH.test(reason) ? reason : null;
+  if (getLocale() === "en" || SPANISH.test(reason)) return reason;
+  return spanish || null;
 }

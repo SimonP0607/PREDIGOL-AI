@@ -17,6 +17,12 @@ WORDS = {"market": "el mercado", "models": "los modelos", "model": "el modelo", 
          "signals": "las señales", "previous": "la lectura anterior", "dossier": "el dossier", "forecast": "el pronóstico",
          "scenarios": "los escenarios", "factors": "el estado de los factores"}
 TAG = re.compile(r"\(?\b([PE]):([a-z_][a-z_0-9]*|\d+)(?:\.[a-z_0-9]+)*\)?")
+_REF = r"\(?\b[PE]:(?:[a-z_][a-z_0-9]*|\d+)(?:\.[a-z_0-9]+)*\)?"
+CITED = re.compile(rf"(\S*)\s*[\[(]?({_REF}(?:\s*[,;]?\s*(?:y\s+)?{_REF})+)[\])]?(?=\s*(?:[.;:!?]|$))")
+"""IA-589 (UX, 23-dic-2026: «…no hay alineaciones confirmadas las alineaciones,,,.»): two references or more closing a sentence, and the word before."""
+GOVERNS = frozenset({"según", "de", "del", "en", "por", "con", "a", "al", "para", "sobre", "contra", "desde", "hasta", "entre", "tras", "y", "o", "e",
+                     "que", "dice", "dicen", "muestra", "muestran", "indica", "indican"})
+"""The words after which a reference is a noun of the sentence («según P:market y P:form.»): without one, the series only cites."""
 CLASS_ES = {"MODEL_ERROR": "error del modelo", "CONTEXT_ERROR": "error de contexto", "DATA_ERROR": "error de datos",
             "MARKET_ERROR": "el mercado sabía algo", "EXECUTION_ERROR": "error de ejecución",
             "NORMAL_VARIANCE": "varianza normal", "UNKNOWN": "sin datos para juzgar"}
@@ -66,8 +72,12 @@ def plain(text: str) -> str:
         if m.group(1) == "E":
             return ""
         return WORDS.get(m.group(2), "")
-    out = TAG.sub(word, text)
+
+    def cited(m: re.Match[str]) -> str:
+        return m.group(0) if m.group(1).lower().lstrip("(«\"") in GOVERNS or not m.group(1) else m.group(1)
+    out = TAG.sub(word, CITED.sub(cited, text))
     out = re.sub(r"\s+([,.;:])", r"\1", out)
+    out = re.sub(r",+(?=[.;:!?]|$)", "", re.sub(r",{2,}", ",", out))  # what a list of references leaves behind
     for a, b in CONTRACTIONS:  # "de el mercado" -> "del mercado" once a tag became words
         out = re.sub(a, b, out)
     out = re.sub(r"\s{2,}", " ", out).strip()

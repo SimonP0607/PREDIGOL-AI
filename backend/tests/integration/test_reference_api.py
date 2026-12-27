@@ -4,10 +4,12 @@ own prediction - each with the payload it comes from, and "not read yet" kept ap
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import psycopg
+from pydantic import BaseModel
 
 from fbi.api.envelope import DataStatus
 from fbi.api.services import center
@@ -21,6 +23,11 @@ def payload(db: psycopg.Connection, seed: Seed, h: str) -> str:
     db.execute("INSERT INTO raw.ingestion_payloads (hash, run_id, endpoint, params, fetched_at, http_status, file_path, "
                "bytes) VALUES (%s, %s, '/x', '{}', %s, 200, %s, 1) ON CONFLICT DO NOTHING", (h, seed.run_id, T0, h))
     return h
+
+
+def unnamed(answer: BaseModel) -> bool:
+    """IA-592 (UX, 26-dic-2026): the provider's name travelled to the reader's browser in answers whose page never painted it."""
+    return re.search(r"api[-_ ]?football|football-data", answer.model_dump_json(), re.IGNORECASE) is None
 
 
 def a_player(db: psycopg.Connection) -> int:
@@ -57,6 +64,7 @@ def test_a_player_page_says_not_read_yet_then_shows_the_lists_with_their_source(
         "No trophy is recorded for this player.", "none_on_record")
     assert detail.provenance["transfers"].payload_hash == "rp-t"
     assert detail.provenance["trophies"].checked_at == T0 and detail.provenance["trophies"].payload_hash is None
+    assert unnamed(detail) and {p.source for p in detail.provenance.values()} == {"PrediGol"}
 
 
 def test_a_competition_reference_shows_the_lists_rounds_and_the_current_round(db: psycopg.Connection,
@@ -81,7 +89,15 @@ def test_a_competition_reference_shows_the_lists_rounds_and_the_current_round(db
     assert top.rows[0].team_id == seed.home_team_id and top.provenance.payload_hash == "cr-l"
     assert [(r.round, r.stage, r.is_current) for r in data.rounds.data] == [
         ("Regular Season - 1", "Regular Season", False), ("Regular Season - 2", "Regular Season", True)]
-    assert data.current_rounds == ["Regular Season - 2"]
+    assert data.current_rounds == ["Regular Season - 2"] and unnamed(data)
+
+
+def test_the_statistics_of_a_match_do_not_say_whose_they_are(db: psycopg.Connection, seed: Seed) -> None:
+    for side in ("home", "away"):
+        db.execute("INSERT INTO core.fixture_team_stats (fixture_id, team_side, source, corners, shots, payload_hash, fetched_at) "
+                   "VALUES (%s, %s, 'api-football', 5, 11, %s, %s)", (seed.fixture_id, side, seed.payload_hash, T0))
+    page = center.match_center(db, seed.fixture_id).data
+    assert page is not None and [(s.corners, s.source) for s in page.statistics.data] == [(5, None), (5, None)] and unnamed(page)
 
 
 def test_the_providers_prediction_is_an_admin_view_labelled_as_the_providers(db: psycopg.Connection,

@@ -60,6 +60,13 @@ export const UPDATES: readonly UpdateEntry[] = [
     go: "serves",
   },
   {
+    id: "2026-12-27-calendario",
+    key: "calendar",
+    kind: "new",
+    to: "/profile#football",
+    go: "profile",
+  },
+  {
     id: "2026-12-27-quien-gana",
     key: "votes",
     kind: "new",

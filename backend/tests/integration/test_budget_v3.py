@@ -291,7 +291,7 @@ def test_exa_has_its_own_envelope_and_a_share_of_it_each_day(db: psycopg.Connect
     # 15 left over 17 days = 0.88 a day; twice that is the day's cap
     assert exa.allowed and exa.spent_month == D(20)
     assert round(exa.daily, 6) == round(D(15) / 17, 6) and round(exa.cap, 6) == round(D(30) / 17, 6)
-    spend(db, NOW - timedelta(hours=1), "1.75", search=True)
+    spend(db, NOW - timedelta(hours=1), "1.76", search=True)
     assert budget_v3.exa_budget(db, at=NOW, settings=settings()).reason == "day_cap"
     spend(db, NOW - timedelta(days=1), "13.30", search=True)
     assert budget_v3.exa_budget(db, at=NOW, settings=settings()).reason == "month_spent"

@@ -116,21 +116,23 @@ from fbi.ai.brief import descriptive_factor
 from fbi.ai.calendar import DAY_TZ
 from fbi.ai.config import AiSettings
 from fbi.ai.context import PLACE_CODES
-from fbi.ai.gates import typed_visible
+from fbi.ai.gates import STANDS_SQL, typed_visible
 from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json
 from fbi.ai.views import validated_factors
-from fbi.api.services import absence_words, competition_words, market_patterns
+from fbi.api.services import absence_words, competition_words, count_outlook, market_patterns
 from fbi.api.services import forecast as forecast_service
 from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
 from fbi.api.services.news import TITLE_MIN
 from fbi.api.services.spanish import reads_as_spanish
 from fbi.api.services.story import Fact
+from fbi.api.switches import reader_lines_on
 from fbi.competitions import rivalries, round_words, side_division, tie_rules
 from fbi.competitions.confederation import EUROPEAN, confederation, names_europe_wrongly
 from fbi.competitions.stages import match_day_of
 from fbi.competitions.stake_words import OUT_OF, STAKE_WORDS, TARGET_WORDS
+from fbi.narrative import counts as count_words
 
 log = structlog.get_logger(__name__)
 
@@ -580,6 +582,9 @@ class NarrativeInput:
     """IA-546: the likeliest outcome of each market in the forecast a reader sees on the page (``Likely``, from the reading's
     conclusion: calibrated only), which the code tells in words at the end of a chronicle (``outlook_told``). Never sent to the
     model, never part of the hash: the chronicle shown is judged again when the forecast moves (``recheck_shown``)."""
+    counts: tuple[count_words.Expected, ...] = ()
+    """IA-590: what PrediGol expects of the corners, the cards and the first half - the figures the page puts beside those prices
+    (``fbi.api.services.count_outlook``) -, which the code tells after the goals (``outlook_told``). As ``forecast``: never sent, never hashed."""
     context: tuple[NewsItem, ...] = ()
     """IA-569 (the owner's fifth axis, step 7): the news of the match - what a coach said, a change on the bench, a signing (IA-555) -
     and the absences each side's bank carries from an earlier match (IA-561), which the CODE places in the chronicle
@@ -1091,7 +1096,7 @@ def news_of(conn: psycopg.Connection[Any], packet_id: int) -> tuple[tuple[NewsIt
     return tuple(out), validated
 
 
-CONTEXT_SQL: Final = """
+CONTEXT_SQL: Final = f"""
 SELECT DISTINCT ON (e.story_key) e.id, e.kind, e.claim, e.status, e.team_id, e.source_tier, e.source_name, e.content_hash,
        e.attributes->>'result_title' AS title, e.attributes->>'news_type' AS news_type, e.attributes->>'news_level' AS level,
        e.attributes->>'speaker' AS speaker, e.attributes->>'person' AS person,
@@ -1100,6 +1105,7 @@ SELECT DISTINCT ON (e.story_key) e.id, e.kind, e.claim, e.status, e.team_id, e.s
   FROM ai.evidence e
  WHERE e.fixture_id = %(fixture)s AND e.origin = 'web' AND (e.subject_type IS NULL OR %(typed)s) AND e.attributes ? 'news_type'
    AND e.retrieved_at <= %(at)s AND e.status IN ('CONFIRMED', 'PROBABLE') AND e.attributes->>'news_level' IN ('alta', 'media', 'baja')
+   AND {STANDS_SQL}
  ORDER BY e.story_key, (e.status = 'CONFIRMED') DESC, e.id DESC
 """
 """IA-569: the NEWS of the match the reader of the news wrote (IA-555: a statement, a change on the bench, a signing), one per story
@@ -1362,6 +1368,18 @@ def _tie_by_rules(conn: psycopg.Connection[Any], fixture: Mapping[str, Any], lab
     return out
 
 
+def _counts_of(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime) -> tuple[count_words.Expected, ...]:
+    """IA-590: the counts a chronicle closes with; none while its closing paragraph is off. What cannot be read is not told."""
+    if reading_service.outlook_mode() != "on":
+        return ()
+    try:
+        with conn.transaction():
+            return tuple(count_words.Expected(*x) for x in count_outlook.expected(conn, fixture_id, at=at))
+    except psycopg.Error as exc:
+        log.warning("user_narrative.counts_failed", fixture_id=fixture_id, error=type(exc).__name__)
+        return ()
+
+
 def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime, brief: bool = False) -> NarrativeInput | str:
     """The call's input for a match at ``at``, or why there is none (a code for the run's counts): the readers do not see the
     reading, the match has no packet yet or no story to tell (a side without its last results). ``brief`` (IA-532, the code's own
@@ -1411,7 +1429,7 @@ def build_input(conn: psycopg.Connection[Any], fixture_id: int, *, at: datetime,
                           tie=tie, story_unranked=told.unranked,
                           league_itself=round_words.league_itself(basis.fixture.get("league_id"), basis.fixture.get("season"), fx.get("round"),
                                                                   on=basis.fixture["kickoff_at"].date()),
-                          forecast=likely_seen(basis.sections), context=context)
+                          forecast=likely_seen(basis.sections), counts=_counts_of(conn, fixture_id, at=at), context=context)
 
 
 # ── the checks ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -2819,6 +2837,8 @@ def rivals_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
     if len(facts) != 1:
         return None
     p = facts[0].params
+    if (beside := _beside_their_places(inp, facts[0])) is not None:
+        return beside or None  # IA-589: the table's own sentences have told where each one is
     if p.get("kind") is not None:
         return _rivals_sharing(inp, facts[0])  # IA-519: both in one zone, or both outside it and next to one line
     zone, gap, side = TABLE_ZONES.get((str(p.get("zone")), None)), _whole(p.get("gap")), p.get("side")
@@ -2840,6 +2860,47 @@ def rivals_told(inp: NarrativeInput) -> dict[str, dict[str, Any]] | None:
         en = f"{mine}, in {zone.en}, have {pts_en} more than {other}, who are outside {zone.it_en}."
     refs = [facts[0].ref]
     return {"es": {"text": es, "refs": refs, "by": BY_CODE}, "en": {"text": en, "refs": refs, "by": BY_CODE}}
+
+
+def _beside_their_places(inp: NarrativeInput, fact: story_service.Fact) -> dict[str, dict[str, Any]] | None:
+    """IA-589 (UX, 24-dic-2026: «Leeds, en plazas internacionales, tiene 2 puntos más que Aston Villa, que está fuera de ellas», right after the place of
+    each): what is left to say of two sides next to a line of their table when their own sentences (``side_table``) have told where each one is - the
+    points between them, «A los dos equipos los separan 2 puntos.», and NOTHING (an empty answer) when one of those sentences has told that distance:
+    «Aston Villa es 7.º en la tabla, a 2 puntos de las plazas internacionales». None where a place is not told, and of two direct rivals, which is a name
+    no other sentence gives: the whole sentence is written."""
+    p = fact.params
+    kind, zone, gap, side = p.get("kind"), str(p.get("zone")), _whole(p.get("gap")), p.get("side")
+    if kind == "direct" or gap is None or not 0 <= gap <= story_service.RIVAL_GAP or side not in ("home", "away"):
+        return None
+    rival = "away" if side == "home" else "home"
+    inside = (side,) if kind is None else (side, rival)
+    behind = side if kind is None and zone == "relegation" else rival
+    pts_es, pts_en = _points(gap)
+    told_apart = False
+    for name, own in ((inp.home, "home"), (inp.away, "away")):
+        its = {f.code: f for f in inp.facts if f.code in TABLE_CODES and f.params.get("side") == own}
+        told = side_table(name, list(its.values()))
+        z, at = its.get("stakes_zone"), its.get(story_service.RANK_CODE)
+        placed = z is not None and (own not in inside or (z.params.get("zone") == zone and (zone, z.params.get("place")) in TABLE_ZONES))
+        if told is None or not (placed or (own not in inside and at is not None)):
+            return None
+        line = its.get("stakes_gap_up" if own == behind else "stakes_gap_down")
+        there = TABLE_ZONES.get((zone, line.params.get("place"))) if line is not None and line.params.get("zone") == zone else None
+        if line is not None and there is not None and _whole(line.params.get("gap")) == gap:  # its distance to the line is the one between the two
+            where = f"{there.the} {there.es}"
+            told_apart = told_apart or (f"igualado a puntos con {where}" if gap == 0 else f"a {pts_es} de {where}" if own == behind
+                                        else f"{pts_es} de margen sobre {where}") in told[0]
+    if told_apart:
+        return {}
+    es = "Los dos equipos están igualados a puntos." if gap == 0 else f"A los dos equipos los separa{'' if gap == 1 else 'n'} {pts_es}."
+    en = "The two sides are level on points." if gap == 0 else f"{pts_en[0].upper()}{pts_en[1:]} separate{'s' if gap == 1 else ''} the two sides."
+    return {"es": {"text": es, "refs": [fact.ref], "by": BY_CODE}, "en": {"text": en, "refs": [fact.ref], "by": BY_CODE}}
+
+
+def _apart_told(inp: NarrativeInput) -> bool:
+    """IA-589: whether one of the two sides' own sentences has told the points between them (``_beside_their_places`` has nothing left to say)."""
+    facts = [f for f in inp.facts if f.code == story_service.RIVALS_CODE]
+    return len(facts) == 1 and _beside_their_places(inp, facts[0]) == {}
 
 
 def _rivals_sharing(inp: NarrativeInput, fact: story_service.Fact) -> dict[str, dict[str, Any]] | None:
@@ -4163,6 +4224,7 @@ def markets_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
         went = went or told_went
     if not told:
         return None
+    counted = count_words.counts_seen(inp.facts, on=inp.data_at.date(), agreed=behind, went=went, where=_MARKET_WHERE[friendly], seed=inp.fixture_id)  # IA-590
     refs = [f.ref for f in told]
     if not any(f.params.get("way") for f in told):  # a side with fewer than its ten matches: why nothing is said of the two together
         fewer = [str(f.params[f"{side}_team"]) for f in told[:1] for side in ("home", "away")
@@ -4170,6 +4232,10 @@ def markets_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
         if fewer:
             for i, lang in enumerate(("es", "en")):
                 out[lang].append({"text": MARKETS_FEWER[i].format(teams=_either(fewer, lang)), "refs": list(refs), "by": BY_CODE})
+    for text, rests in counted:
+        for i, lang in enumerate(("es", "en")):
+            out[lang].append({"text": text[i], "refs": list(rests), "by": BY_CODE})
+        refs += [r for r in rests if r not in refs]
     for i, lang in enumerate(("es", "en")):
         out[lang].append({"text": MARKETS_NOT_A_FORECAST[i], "refs": list(refs), "by": BY_CODE})
     return out
@@ -4336,7 +4402,9 @@ def _won(team: str, wins: int, n: int) -> tuple[str, str]:
 
 def _moment(inp: NarrativeInput, favoured: str) -> tuple[str, str, list[str]] | None:
     """Whose moment it is, beside the forecast of the result: the matches each side has won of its last ones, told when the two
-    shares are a third apart or more - with the forecast or against it. None when a side's form is not known or the two are close."""
+    shares are ``OUTLOOK_MOMENT`` apart or more - with the forecast or against it. None when a side's form is not known or the two are close.
+    IA-589 (UX, 24-dic-2026: «Rangers ha ganado sus últimos 6 partidos y Kilmarnock ha ganado 3 de sus últimos 6»): a side that has won half of its
+    matches points nowhere, and only the other one is told."""
     form = {str(f.params.get("side")): f for f in inp.facts if f.code == "form"}
     other = "away" if favoured == "home" else "home"
     counted: dict[str, tuple[int, int]] = {}
@@ -4351,6 +4419,14 @@ def _moment(inp: NarrativeInput, favoured: str) -> tuple[str, str, list[str]] | 
         return None
     team = {"home": inp.home, "away": inp.away}
     first, second = (favoured, other) if apart > 0 else (other, favoured)
+    pointing = [side for side, more in ((first, True), (second, False)) if (2 * counted[side][0] > counted[side][1]) == more
+                and 2 * counted[side][0] != counted[side][1]]
+    if len(pointing) == 1:  # «El momento de Rangers va en esa dirección: ha ganado sus últimos 6 partidos.»
+        only = pointing[0]
+        es, en = (f"va en esa dirección: {_won('', *counted[only])[0].strip()}", f"points the same way: it {_won('', *counted[only])[1].strip()}")
+        if apart < 0:
+            es, en = es.replace("va en esa dirección", "dice otra cosa", 1), en.replace("points the same way", "says otherwise", 1)
+        return f" El momento de {team[only]} {es}.", f" The moment of {team[only]} {en}.", [form[only].ref]
     a, b = _won(team[first], *counted[first]), _won(team[second], *counted[second])
     if counted[first][1] == counted[second][1] and 0 < counted[second][0] < counted[second][1] and 0 < counted[first][0] < counted[first][1]:
         b = (f"{team[second]}, {counted[second][0]}",) * 2  # «…ha ganado 5 de sus últimos 6 partidos y Liverpool, 2»
@@ -4470,6 +4546,9 @@ def outlook_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
                          [OUTLOOK_REF.format(market="BTTS"), *([played["btts"].ref] if with_it else [])]))
     if not said:
         return None
+    counts = count_words.counts_expected(inp.counts, _times, facts=inp.facts, seed=seed)  # IA-590
+    if counts is not None:
+        said.append((*counts[0], counts[1]))
     es, en = _variant(OUTLOOK_NOT_SURE, seed)
     said.append((es, en, sorted({r for _, _, refs in said for r in refs if r.startswith("P:forecast.")})))
     return {lang: [{"text": text[i], "refs": list(text[2]), "by": BY_CODE} for text in said] for i, lang in enumerate(("es", "en"))}
@@ -4592,7 +4671,7 @@ def code_told(inp: NarrativeInput, *, sides_apart: bool = False) -> dict[str, li
     if rivals is not None:
         for lang in ("es", "en"):
             out[lang].append(dict(rivals[lang]))
-    played = played_told(inp, points_told=rivals is not None)  # IA-515: the two sides have not played the same matches
+    played = played_told(inp, points_told=rivals is not None or _apart_told(inp))  # IA-515: the two sides have not played the same matches
     if played is not None:
         for lang in ("es", "en"):
             out[lang].append(dict(played[lang]))
@@ -10078,7 +10157,11 @@ def forecast_moments(conn: psycopg.Connection[Any], fixture_ids: Sequence[int], 
     nothing more is read, and a match is looked at when it always was."""
     if reading_service.outlook_mode() != "on" or not fixture_ids:
         return {}
-    return {fixture: said.isoformat() for fixture, said in forecast_service.last_said(conn, fixture_ids, at=at).items()}
+    moments = {fixture: said.isoformat() for fixture, said in forecast_service.last_said(conn, fixture_ids, at=at).items()}
+    if reader_lines_on():  # IA-590: and of the counts it closes with, once a reader has their figures
+        for fixture, said in forecast_service.last_said(conn, fixture_ids, at=at, versions=count_outlook.VERSIONS).items():
+            moments[fixture] = f"{moments.get(fixture, '')}|{said.isoformat()}"
+    return moments
 RECHECK_TRANSLATIONS: Final = 20
 """IA-569: the most calls one run may make to put into English the news that came after their chronicle was written."""
 RECHECK_SECONDS: Final = 120.0
@@ -10660,6 +10743,11 @@ WITH due AS (
                         WHERE n.fixture_id = f.id AND n.created_at > %(recent)s AND n.version = %(version)s
                           AND n.status IN ('ok', 'rejected', 'invalid_output')
                           AND n.model IS DISTINCT FROM 'recheck')  -- IA-353: a chronicle carried to a new table is no call
+       -- IA-589: once a match has started its reader keeps the chronicle of before (reading.KEPT_SQL): no call for one nobody is shown
+       AND (f.kickoff_at > %(at)s
+            OR NOT EXISTS (SELECT 1 FROM ai.user_narratives b
+                            WHERE b.fixture_id = f.id AND b.status = 'ok' AND b.created_at <= f.kickoff_at AND b.data_at <= f.kickoff_at
+                              AND NOT (b.content ? 'withdrawn')))
 )
 SELECT d.fixture_id, d.kickoff_at, p.tier, p.absences, p.news,
        EXISTS (SELECT 1 FROM ai.user_narratives t WHERE t.fixture_id = d.fixture_id AND t.version = %(version)s
@@ -10683,7 +10771,7 @@ SELECT d.fixture_id, d.kickoff_at, p.tier, p.absences, p.news,
      LIMIT 1) p
 """
 """The matches to look at: Intelligence has analysed them (any pass), they kick off within a day or kicked off less than two hours
-ago, and no chronicle was written in the last two hours - with what ranks them: the competition's tier (``competition_tier`` of
+ago with no chronicle of before, and no chronicle was written in the last two hours - with what ranks them: the competition's tier (``competition_tier`` of
 the packet's fixture block: 1 is the big five and the Champions League), the absences listed and the web news that can be told,
 and whether a pick of theirs is qualified or published. The newest packet of each through its index, never a DISTINCT ON over
 all of them."""
