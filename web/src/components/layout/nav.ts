@@ -22,6 +22,7 @@ import {
   Megaphone,
   Target,
   TrendingUp,
+  Tv,
   UserRound,
   UserRoundSearch,
   Newspaper,
@@ -212,6 +213,13 @@ export const moreNav: MoreItem[] = [
     hint: "nav.moreHint.streaks",
     icon: Flame,
     testId: "more-streaks",
+  },
+  {
+    to: "/donde-verlo",
+    label: "nav.tv",
+    hint: "nav.moreHint.tv",
+    icon: Tv,
+    testId: "more-tv",
   },
   {
     to: "/que-le-sirve",

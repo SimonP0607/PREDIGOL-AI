@@ -31,6 +31,8 @@ import {
   type FormChip,
   type Goals,
 } from "./model";
+import { ChannelLine } from "@/product/tv/Channels";
+import { whereToWatch } from "@/product/tv/rights";
 import { FormChips } from "./ui";
 
 type Tone = "neutral" | "warning" | "negative";
@@ -396,6 +398,11 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
   // Sheets P03/P11: the last five results under each team before kick-off, from the same form the context block reads.
   const form = { home: headerForm(phase, center, "home"), away: headerForm(phase, center, "away") };
   const size = namesSize(m.home.name, m.away.name);
+  // UX-534: the channel, while the match can still be watched
+  const where =
+    phase === "scheduled" || phase === "live"
+      ? whereToWatch(m.competition.provider_league_id, m.kickoff_at)
+      : null;
   // the match itself comes first and this a moment later: its place is kept, two seconds at most (UX-488)
   const asking = useHold(ctx.center.loading, ctx.fixtureId);
   const waiting = (side: "home" | "away") =>
@@ -466,6 +473,7 @@ export function MatchHeader({ ctx }: { ctx: MatchCtx }) {
             </span>
           </span>
         ) : null}
+        {where ? <ChannelLine where={where} /> : null}
         {center?.facts?.referee ? (
           <span className="inline-flex min-w-0 items-center gap-1.5" data-testid="match-referee">
             <UserRound aria-hidden className="h-3.5 w-3.5 shrink-0 text-subtle-foreground" />

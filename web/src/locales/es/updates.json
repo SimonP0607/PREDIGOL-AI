@@ -1,5 +1,9 @@
 {
   "items": {
+    "whereToWatch": {
+      "title": "Dónde ver cada partido",
+      "body": "La hora y el canal en Colombia: ESPN, Disney+, DSports, Win Sports… Elige el día, un canal o solo tus equipos. También sale en la página de cada partido."
+    },
     "serves": {
       "title": "Qué le sirve a tu equipo",
       "body": "En qué puesto queda tu equipo si gana, empata o pierde, y qué le conviene que pase en los demás partidos. Está en Más, en la página de cada equipo y en la de cada partido."
@@ -226,6 +230,7 @@
     }
   },
   "go": {
+    "whereToWatch": "Ver los canales",
     "serves": "Ver qué le sirve",
     "myPicks": "Ir a Mis picks",
     "matches": "Ver los partidos",

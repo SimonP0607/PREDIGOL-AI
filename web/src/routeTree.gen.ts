@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ActivateRouteImport } from './routes/activate'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as DondeVerloRouteImport } from './routes/donde-verlo'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as InboxRouteImport } from './routes/inbox'
@@ -110,6 +111,11 @@ const ActivateRoute = ActivateRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DondeVerloRoute = DondeVerloRouteImport.update({
+  id: '/donde-verlo',
+  path: '/donde-verlo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -538,6 +544,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/activate': typeof ActivateRoute
   '/admin': typeof AdminRouteWithChildren
+  '/donde-verlo': typeof DondeVerloRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/home': typeof HomeRoute
   '/inbox': typeof InboxRoute
@@ -626,6 +633,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/activate': typeof ActivateRoute
+  '/donde-verlo': typeof DondeVerloRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/home': typeof HomeRoute
   '/inbox': typeof InboxRoute
@@ -716,6 +724,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/activate': typeof ActivateRoute
   '/admin': typeof AdminRouteWithChildren
+  '/donde-verlo': typeof DondeVerloRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/home': typeof HomeRoute
   '/inbox': typeof InboxRoute
@@ -807,6 +816,7 @@ export interface FileRouteTypes {
     | '/'
     | '/activate'
     | '/admin'
+    | '/donde-verlo'
     | '/forgot-password'
     | '/home'
     | '/inbox'
@@ -895,6 +905,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/activate'
+    | '/donde-verlo'
     | '/forgot-password'
     | '/home'
     | '/inbox'
@@ -984,6 +995,7 @@ export interface FileRouteTypes {
     | '/'
     | '/activate'
     | '/admin'
+    | '/donde-verlo'
     | '/forgot-password'
     | '/home'
     | '/inbox'
@@ -1074,6 +1086,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ActivateRoute: typeof ActivateRoute
   AdminRoute: typeof AdminRouteWithChildren
+  DondeVerloRoute: typeof DondeVerloRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   HomeRoute: typeof HomeRoute
   InboxRoute: typeof InboxRoute
@@ -1142,6 +1155,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/donde-verlo': {
+      id: '/donde-verlo'
+      path: '/donde-verlo'
+      fullPath: '/donde-verlo'
+      preLoaderRoute: typeof DondeVerloRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -1825,6 +1845,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActivateRoute: ActivateRoute,
   AdminRoute: AdminRouteWithChildren,
+  DondeVerloRoute: DondeVerloRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   HomeRoute: HomeRoute,
   InboxRoute: InboxRoute,
