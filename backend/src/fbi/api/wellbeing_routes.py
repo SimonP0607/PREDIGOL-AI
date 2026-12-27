@@ -38,6 +38,7 @@ MIXED: Final[frozenset[str]] = frozenset({
     "GET /matches/{fixture_id}/center", "GET /matches/{fixture_id}/analysis", "GET /matches/{fixture_id}/intelligence",
     "GET /matches/{fixture_id}/intelligence/v2", "GET /matches/{fixture_id}/reading", "GET /matches/{fixture_id}/postmatch",
     "GET /matches/{fixture_id}/knowledge", "GET /matches/{fixture_id}/forecast", "GET /matches/{fixture_id}/stats-preview",
+    "GET /matches/{fixture_id}/starters",
     "GET /me/personal", "PUT /me/personal/markets", "POST /me/personal/suggestion/dismiss", "GET /explain",
     "GET /stats/compare/players", "GET /stats/compare/teams",
 })
