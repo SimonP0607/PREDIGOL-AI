@@ -748,6 +748,42 @@ describe("the tab", () => {
     expect(out.match(/Según la prensa/g)).toHaveLength(1);
   });
 
+  test("on an English page, what changes and the other documents in English; in Spanish, and saying so, where there is no other (UX-553)", async () => {
+    const data = format([table(["Regular Season"])], {
+      changes: [
+        {
+          season: 2026,
+          text: "Pasa de 20 a 18 clubes.",
+          text_en: "It goes from 20 clubs to 18.",
+          official: true,
+          url: null,
+        },
+        { season: 2027, text: "Vuelven los clásicos.", official: true, url: null },
+      ],
+      documents: [
+        {
+          title: "Calendario de la temporada",
+          title_en: "Calendar of the season",
+          publisher: "Liga",
+          url: "https://liga.example/c.pdf",
+          read_on: null,
+        },
+      ],
+    });
+    const es = await html(data);
+    expect(es).toContain("Pasa de 20 a 18 clubes.");
+    expect(es).toContain("Calendario de la temporada");
+    expect(es).not.toContain("(en español)");
+    setLocale("en");
+    const en = await html(data);
+    expect(en).toContain("What changed in 2026</");
+    expect(en).toContain("It goes from 20 clubs to 18.");
+    expect(en).toContain("Calendar of the season");
+    expect(en).not.toContain("20 a 18");
+    expect(en.match(/lang="es"/g)).toHaveLength(1);
+    expect(en).toContain("(in Spanish)");
+  });
+
   test("with only the sheet: its page as the source, and no list of tie-breakers", async () => {
     const out = await html(
       format([], {
