@@ -48,6 +48,7 @@ import "@/product/shared/matchSheetsText";
 import "@/product/players/hubText";
 import "@/product/challenge/text";
 import "@/product/streaks/text";
+import "@/product/votes/text";
 // The console's words travel with the console (UX-349).
 import "@/live/texts/ai";
 import "@/live/texts/analytics";

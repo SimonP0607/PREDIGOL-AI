@@ -51,9 +51,10 @@ OPEN_PREFIXES: Final[tuple[str, ...]] = (
 """Prefixes of the calls that carry no price: the account, the law, support, news, the football's own facts (teams, players,
 competitions). A new ``/me/...`` or ``/matches/...`` call is in none of them until somebody puts it here, in ``MIXED`` or in ``BLOCKED``."""
 OPEN_MATCH_PARTS: Final[frozenset[str]] = frozenset({"calendar", "availability", "news", "news/v2", "period-stats", "profile", "referee",
-                                                     "sources", "streaks"})
+                                                     "sources", "streaks", "vote"})
 """The parts of a match that carry no price: its calendar, its matrix, its news, its statistics by half, its profile, its referee's block
-(BE-122: cards and penalties of the matches he refereed), its sources and what each side has been repeating (UX-522)."""
+(BE-122: cards and penalties of the matches he refereed), its sources, what each side has been repeating (UX-522) and the reader's vote, whose
+answer leaves out what the houses think for a reader in the mode (UX-527)."""
 
 
 def _regex(entry: str) -> re.Pattern[str]:

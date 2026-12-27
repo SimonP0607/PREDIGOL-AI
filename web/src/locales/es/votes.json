@@ -1,0 +1,51 @@
+{
+  "title": "¿Quién gana?",
+  "ask": "Vota y mira qué piensan los demás",
+  "draw": "Empate",
+  "yours": {
+    "team": "Votaste por {team}.",
+    "draw": "Votaste por el empate."
+  },
+  "change": "Puedes cambiarlo hasta que empiece.",
+  "views": {
+    "title": "Así lo ven",
+    "readers": "Los lectores",
+    "count": "{count} votos",
+    "few_one": "Los lectores: va 1 voto. El porcentaje sale desde {needed}.",
+    "few_other": "Los lectores: van {count} votos. El porcentaje sale desde {needed}.",
+    "predigol": "PrediGol",
+    "predigolFrom": "su pronóstico",
+    "houses": "Las casas",
+    "housesFrom": "según sus cuotas",
+    "bar": "{home} {h}, empate {d}, {away} {a}"
+  },
+  "duel": {
+    "title": "Tú contra PrediGol",
+    "yours_one": "acierto tuyo",
+    "yours_other": "aciertos tuyos",
+    "predigol": "de PrediGol",
+    "of": "En los {count} partidos en que votaste y PrediGol dio su pronóstico.",
+    "soon": "Cuando terminen {needed} partidos con tu voto, aquí ves quién acierta más: tú o PrediGol.",
+    "going": "Van {count}."
+  },
+  "result": {
+    "hitTeam": "Acertaste: ganó {team}",
+    "hitDraw": "Acertaste: fue empate",
+    "missTeam": "Votaste por {mine} y ganó {team}",
+    "missDraw": "Votaste por {mine} y fue empate",
+    "theDraw": "el empate"
+  },
+  "others": {
+    "bothToo": "También acertaron PrediGol y {n} de cada 100 lectores.",
+    "predigolToo": "También acertó PrediGol.",
+    "readersToo": "También acertaron {n} de cada 100 lectores.",
+    "notPredigol": "PrediGol no acertó esta vez.",
+    "notPredigolReaders": "PrediGol no acertó. De los lectores, {n} de cada 100.",
+    "predigolDid": "PrediGol acertó esta vez.",
+    "neither": "PrediGol tampoco acertó.",
+    "forTeam": "{n} de cada 100 lectores votaron por {team}.",
+    "forDraw": "{n} de cada 100 lectores votaron por el empate."
+  },
+  "failed": "No pudimos guardar tu voto.",
+  "retry": "Reintentar"
+}

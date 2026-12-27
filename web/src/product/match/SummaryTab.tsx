@@ -31,6 +31,7 @@ import { OrderedColumns, type OrderedBlock } from "./layouts";
 import { KEY_STATS, statRows } from "./model";
 import { MatchFacts } from "./MatchFacts";
 import { MatchStreaksBlock } from "@/product/streaks/MatchStreaks";
+import { MatchVoteBlock } from "@/product/votes/MatchVote";
 import { MatchNeeds } from "./needs/MatchNeeds";
 import { usePicksPending } from "./picks";
 import { PicksTab, UpcomingPicks } from "./PicksTab";
@@ -142,12 +143,17 @@ export function PreMatchRow({ ctx }: { ctx: MatchCtx }) {
 
 // ── By state ────────────────────────────────────────────────────────────────
 
+/** «¿Quién gana?» of this match (UX-527): its two sides as the header writes them. */
+function VoteBlock({ ctx, coming = false }: { ctx: MatchCtx; coming?: boolean }) {
+  return <MatchVoteBlock fixtureId={ctx.fixtureId} teams={ctx.match} coming={coming} />;
+}
+
 /**
  * Before kick-off (UX-275; UX-505, the owner's review of 25-dic): what matters first and nothing twice. On the left the forecast - who
- * wins is what a reader comes for - and the chronicle; on the right the best prices, «Antes del partido» - who is missing, head to head,
- * rest, the referee and the line-ups, a line each with the way to the whole of it - and the news. On a phone they read in this order: the
- * picks, the forecast, the chronicle, what each side needs of the other matches (UX-409, the last day of a table), the best prices,
- * «Antes del partido», what the two arrive repeating (UX-522) and the news.
+ * wins is what a reader comes for -, their own vote (UX-527) and the chronicle; on the right the best prices, «Antes del partido» - who is
+ * missing, head to head, rest, the referee and the line-ups, a line each with the way to the whole of it - and the news. On a phone they
+ * read in this order: the picks, the forecast, the vote, the chronicle, what each side needs of the other matches (UX-409, the last day of a
+ * table), the best prices, «Antes del partido», what the two arrive repeating (UX-522) and the news.
  */
 function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
   return (
@@ -161,15 +167,16 @@ function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
         testId="summary-columns"
         main={[
           { key: "forecast", node: <ForecastBlock ctx={ctx} />, order: 2 },
-          { key: "intelligence", node: <IntelligenceBlock ctx={ctx} picks={false} />, order: 3 },
+          { key: "vote", node: <VoteBlock ctx={ctx} coming />, order: 3 },
+          { key: "intelligence", node: <IntelligenceBlock ctx={ctx} picks={false} />, order: 4 },
           // UX-409: what each side needs of the other matches, on the last day of a table; nothing in almost every match
-          { key: "needs", node: <MatchNeeds ctx={ctx} lead />, order: 4 },
+          { key: "needs", node: <MatchNeeds ctx={ctx} lead />, order: 5 },
         ]}
         side={[
-          { key: "prices", node: <QuickPricesBlock ctx={ctx} />, order: 5 },
-          { key: "facts", node: <MatchFacts ctx={ctx} />, order: 6 },
-          { key: "streaks", node: <MatchStreaksBlock fixtureId={ctx.fixtureId} />, order: 7 },
-          { key: "news", node: <NewsPreview ctx={ctx} />, order: 8 },
+          { key: "prices", node: <QuickPricesBlock ctx={ctx} />, order: 6 },
+          { key: "facts", node: <MatchFacts ctx={ctx} />, order: 7 },
+          { key: "streaks", node: <MatchStreaksBlock fixtureId={ctx.fixtureId} />, order: 8 },
+          { key: "news", node: <NewsPreview ctx={ctx} />, order: 9 },
         ]}
       />
     </div>
@@ -179,7 +186,7 @@ function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
 /**
  * In play: the events on the left; key figures, the table, in-play prices and the pre-match picks on the right. On a phone
  * the picks come first - as they were taken, with what the match is doing -, then the events (what happened, before how much of it
- * there was; UX-505), the figures, the table and the prices.
+ * there was; UX-505), the figures, the table, the prices and, for who voted, their vote (UX-527).
  */
 function InPlay({ ctx }: { ctx: MatchCtx }) {
   const holding = usePicksPending(ctx);
@@ -188,7 +195,10 @@ function InPlay({ ctx }: { ctx: MatchCtx }) {
       <OrderedColumns
         testId="summary-live"
         holding={holding}
-        main={[{ key: "events", node: <EventsBlock ctx={ctx} />, order: 2 }]}
+        main={[
+          { key: "events", node: <EventsBlock ctx={ctx} />, order: 2 },
+          { key: "vote", node: <VoteBlock ctx={ctx} />, order: 6 },
+        ]}
         side={[
           { key: "stats", node: <KeyStatsBlock ctx={ctx} />, order: 3 },
           { key: "table", node: <StandingsBlock ctx={ctx} />, order: 4 },
@@ -201,7 +211,7 @@ function InPlay({ ctx }: { ctx: MatchCtx }) {
   );
 }
 
-/** After the match: the same frame as in play, with what was final. */
+/** After the match: the same frame as in play, with what was final; after the events, whether the reader's vote was right (UX-527). */
 function AfterMatch({ ctx }: { ctx: MatchCtx }) {
   const holding = usePicksPending(ctx);
   return (
@@ -209,11 +219,14 @@ function AfterMatch({ ctx }: { ctx: MatchCtx }) {
       <OrderedColumns
         testId="summary-final"
         holding={holding}
-        main={[{ key: "events", node: <EventsBlock ctx={ctx} />, order: 2 }]}
+        main={[
+          { key: "events", node: <EventsBlock ctx={ctx} />, order: 2 },
+          { key: "vote", node: <VoteBlock ctx={ctx} />, order: 3 },
+        ]}
         side={[
-          { key: "stats", node: <KeyStatsBlock ctx={ctx} final />, order: 3 },
-          { key: "table", node: <StandingsBlock ctx={ctx} />, order: 4 },
-          { key: "odds", node: <HistoricPricesBlock ctx={ctx} />, order: 5 },
+          { key: "stats", node: <KeyStatsBlock ctx={ctx} final />, order: 4 },
+          { key: "table", node: <StandingsBlock ctx={ctx} />, order: 5 },
+          { key: "odds", node: <HistoricPricesBlock ctx={ctx} />, order: 6 },
           { key: "picks", node: <PicksTab ctx={ctx} />, order: 1 },
         ]}
       />
