@@ -38,6 +38,7 @@ import { SuggestionCard } from "@/product/favorites/SuggestionCard";
 import { useGuideScreen } from "@/product/guides/context";
 import { useNow } from "@/product/live/useNow";
 import { HomeChallenge } from "@/product/challenge/HomeChallenge";
+import { HomeServes } from "@/product/serves/HomeServes";
 import { HomeStreak } from "@/product/streaks/HomeStreak";
 import { HomeHeader } from "./HomeHeader";
 import { heroFacts, HomeHero } from "./HomeHero";
@@ -253,6 +254,9 @@ export function HomePage() {
             <div className="order-6 min-w-0 space-y-3 empty:hidden">
               <UpcomingBlock rows={next} now={now} query={showMine ? null : today} />
               {noteIn === "next" ? <ForecastNote /> : null}
+            </div>
+            <div className="order-6 min-w-0 empty:hidden">
+              <HomeServes />
             </div>
             <div className="order-6 min-w-0 empty:hidden">
               <HomeStreak />

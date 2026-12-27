@@ -1,5 +1,9 @@
 {
   "items": {
+    "serves": {
+      "title": "Qué le sirve a tu equipo",
+      "body": "En qué puesto queda tu equipo si gana, empata o pierde, y qué le conviene que pase en los demás partidos. Está en Más, en la página de cada equipo y en la de cada partido."
+    },
     "calendar": {
       "title": "Tus partidos, en tu calendario",
       "body": "En Perfil, en «Equipos y ligas», creas un enlace con los partidos de tus equipos y lo añades al calendario del teléfono o del computador. Si una hora cambia, se corrige sola."
@@ -222,6 +226,7 @@
     }
   },
   "go": {
+    "serves": "Ver qué le sirve",
     "myPicks": "Ir a Mis picks",
     "matches": "Ver los partidos",
     "picks": "Ver los picks",

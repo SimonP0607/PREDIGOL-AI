@@ -19,6 +19,7 @@ import { Route as LiveRouteImport } from './routes/live'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MyPicksRouteImport } from './routes/my-picks'
 import { Route as ParlaysRouteImport } from './routes/parlays'
+import { Route as QueLeSirveRouteImport } from './routes/que-le-sirve'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RetoRouteImport } from './routes/reto'
@@ -144,6 +145,11 @@ const MyPicksRoute = MyPicksRouteImport.update({
 const ParlaysRoute = ParlaysRouteImport.update({
   id: '/parlays',
   path: '/parlays',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QueLeSirveRoute = QueLeSirveRouteImport.update({
+  id: '/que-le-sirve',
+  path: '/que-le-sirve',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -539,6 +545,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/my-picks': typeof MyPicksRoute
   '/parlays': typeof ParlaysRoute
+  '/que-le-sirve': typeof QueLeSirveRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/reto': typeof RetoRoute
@@ -626,6 +633,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/my-picks': typeof MyPicksRoute
   '/parlays': typeof ParlaysRoute
+  '/que-le-sirve': typeof QueLeSirveRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/reto': typeof RetoRoute
@@ -715,6 +723,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/my-picks': typeof MyPicksRoute
   '/parlays': typeof ParlaysRoute
+  '/que-le-sirve': typeof QueLeSirveRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/reto': typeof RetoRoute
@@ -805,6 +814,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/my-picks'
     | '/parlays'
+    | '/que-le-sirve'
     | '/register'
     | '/reset-password'
     | '/reto'
@@ -892,6 +902,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/my-picks'
     | '/parlays'
+    | '/que-le-sirve'
     | '/register'
     | '/reset-password'
     | '/reto'
@@ -980,6 +991,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/my-picks'
     | '/parlays'
+    | '/que-le-sirve'
     | '/register'
     | '/reset-password'
     | '/reto'
@@ -1069,6 +1081,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MyPicksRoute: typeof MyPicksRoute
   ParlaysRoute: typeof ParlaysRoute
+  QueLeSirveRoute: typeof QueLeSirveRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RetoRoute: typeof RetoRoute
@@ -1178,6 +1191,13 @@ declare module '@tanstack/react-router' {
       path: '/parlays'
       fullPath: '/parlays'
       preLoaderRoute: typeof ParlaysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/que-le-sirve': {
+      id: '/que-le-sirve'
+      path: '/que-le-sirve'
+      fullPath: '/que-le-sirve'
+      preLoaderRoute: typeof QueLeSirveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -1812,6 +1832,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MyPicksRoute: MyPicksRoute,
   ParlaysRoute: ParlaysRoute,
+  QueLeSirveRoute: QueLeSirveRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RetoRoute: RetoRoute,

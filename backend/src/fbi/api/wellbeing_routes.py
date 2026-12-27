@@ -45,15 +45,16 @@ OPEN_PREFIXES: Final[tuple[str, ...]] = (
     "/announcements", "/auth/", "/availability/", "/challenge", "/competitions", "/email/", "/events", "/health", "/legal/", "/monitoring/",
     "/news", "/players", "/search", "/streaks", "/support/", "/teams", "/telegram/", "/today/news",
     "/me/account", "/me/calendar-feed", "/me/challenge", "/me/consents", "/me/export", "/me/favorites", "/me/feedback", "/me/guides", "/me/hints",
-    "/me/inbox", "/me/match-alerts", "/me/membership", "/me/onboarding", "/me/payment-request", "/me/preferences",
+    "/me/inbox", "/me/match-alerts", "/me/membership", "/me/needs", "/me/onboarding", "/me/payment-request", "/me/preferences",
     "/me/privacy-requests", "/me/push", "/me/support", "/me/updates", "/me/wellbeing",
 )
 """Prefixes of the calls that carry no price: the account, the law, support, news, the football's own facts (teams, players,
 competitions). A new ``/me/...`` or ``/matches/...`` call is in none of them until somebody puts it here, in ``MIXED`` or in ``BLOCKED``."""
-OPEN_MATCH_PARTS: Final[frozenset[str]] = frozenset({"calendar", "availability", "news", "news/v2", "period-stats", "profile", "referee",
-                                                     "sources", "streaks", "vote"})
+OPEN_MATCH_PARTS: Final[frozenset[str]] = frozenset({"calendar", "availability", "needs", "news", "news/v2", "period-stats", "profile",
+                                                     "referee", "sources", "streaks", "vote"})
 """The parts of a match that carry no price: its calendar, its matrix, its news, its statistics by half, its profile, its referee's block
-(BE-122: cards and penalties of the matches he refereed), its sources, what each side has been repeating (UX-522) and the reader's vote, whose
+(BE-122: cards and penalties of the matches he refereed), its sources, what each side has been repeating (UX-522), what each result does
+to their places (UX-532) and the reader's vote, whose
 answer leaves out what the houses think for a reader in the mode (UX-527)."""
 
 

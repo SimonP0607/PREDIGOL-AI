@@ -18,6 +18,7 @@ import {
   House,
   Layers,
   LifeBuoy,
+  ListOrdered,
   Megaphone,
   Target,
   TrendingUp,
@@ -211,6 +212,13 @@ export const moreNav: MoreItem[] = [
     hint: "nav.moreHint.streaks",
     icon: Flame,
     testId: "more-streaks",
+  },
+  {
+    to: "/que-le-sirve",
+    label: "nav.serves",
+    hint: "nav.moreHint.serves",
+    icon: ListOrdered,
+    testId: "more-serves",
   },
   {
     to: "/reto",

@@ -45,6 +45,7 @@ describe("before kick-off", () => {
       "needs", // what each side needs of the other matches (UX-409): an empty cell, hidden, in almost every match
       "prices",
       "facts",
+      "serves",
       "streaks", // what the two arrive repeating (UX-522)
       "news",
     ]);
