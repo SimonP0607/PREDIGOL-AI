@@ -139,6 +139,20 @@ def test_a_packet_without_the_block_tells_what_it_always_told(world: World) -> N
     assert [(n.id, n.status) for n in news] == [(ids[OUTLET], "PROBABLE")]
 
 
+def test_who_writes_the_chronicle_is_given_no_rumour_of_anything_but_an_absence_ia596(world: World) -> None:
+    """IA-596: «La información que sitúa a Leiston en el puesto 16… es un rumor sin confirmar» (26-dic-2026). The packet still carries it."""
+    ids = four(world)
+    signing = fact(world, BLOG, "Un lateral", None, kind="news", page="/fichaje")
+    bench = fact(world, BLOG, "El técnico", None, kind="coach", page="/banquillo")
+    listed = fact(world, OUTLET, "Un central", None, kind="news", page="/fichaje")
+    got = decided(world, failing=FAILING)
+    assert [got[i][0] for i in (signing, bench, listed)] == ["RUMOR", "RUMOR", "PROBABLE"]
+    packet = PacketBuilder(world.db).build(world.a, at=AT)
+    assert packet is not None and {signing, bench, listed} <= {e["id"] for e in packet.content["evidence"]}
+    news, _ = job.news_of(world.db, store_packet(world.db, packet, built_at=AT))
+    assert {n.id: n.status for n in news} == {ids[BLOG]: "PROBABLE", ids[OUTLET]: "PROBABLE", ids[LIVE]: "RUMOR", ids[SECOND]: "RUMOR", listed: "PROBABLE"}
+
+
 # ── what is on the way to a pick reads the status before ─────────────────────────────────────────────────────────────
 
 def test_the_pick_of_the_day_counts_by_the_status_before_and_its_card_shows_the_certainty(world: World) -> None:

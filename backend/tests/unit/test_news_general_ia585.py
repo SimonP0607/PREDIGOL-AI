@@ -48,7 +48,7 @@ def told(outlet: str, *, official: bool = False, **changes: Any) -> g.Told:
 def test_the_instruction_is_the_one_of_the_version_and_the_words_are_one_everywhere() -> None:
     # a change of the instruction is a NEW version: this pin fails until the version's name changes with it
     assert (g.VERSION, hashlib.sha256(g.SYSTEM.encode()).hexdigest()[:12]) == ("news-general-v1", "5dc77f544efc")
-    assert (g.CHECK_VERSION, hashlib.sha256(g.CHECK_SYSTEM.encode()).hexdigest()[:12]) == ("news-general-check-v1", "f5d8bd5f13c5")
+    assert (g.CHECK_VERSION, hashlib.sha256(g.CHECK_SYSTEM.encode()).hexdigest()[:12]) == ("news-general-check-v2", "52c20e2ee319")
     assert g.VERSION.startswith(reads.GENERAL_TEXT), "the news page knows the sweep's stories by the version of their text"
     assert sweep.VERSION.startswith(reads.SWEEP) and sweep.STORY_PREFIX.startswith("st-")
     assert get_args(c06.NewsTypeWord) == g.TYPES and get_args(c06.WeightWord) == news_reader.LEVELS
@@ -71,7 +71,7 @@ def test_each_sweep_asks_eight_of_ten_searches() -> None:
 def test_its_money_is_declared_with_the_figure_the_owner_was_asked() -> None:
     search, read = capability_budget.get(sweep.SEARCH_PIECE), capability_budget.get(sweep.READ_PIECE)
     assert search is not None and (search.envelope, search.monthly_usd, search.prompts) == ("exa", Decimal("15.00"), (sweep.VERSION,))
-    assert read is not None and (read.envelope, read.monthly_usd, read.prompts) == ("production", Decimal("9.00"), (g.VERSION, g.CHECK_VERSION))
+    assert read is not None and (read.envelope, read.monthly_usd, read.prompts) == ("production", Decimal("9.00"), (g.VERSION, *g.CHECK_VERSIONS))
     assert capability_budget.capability_of("exa", sweep.VERSION, "web_search") == sweep.SEARCH_PIECE
     assert capability_budget.capability_of("production", g.VERSION, "evidence_extraction") == sweep.READ_PIECE
 
@@ -350,7 +350,7 @@ def test_only_what_is_striking_is_shown() -> None:
     assert not g.striking(lone) and g.striking(lone, colombian=True) and g.striking([*lone, told("ole", hook="routine"), told("as", hook="front_page")])
     odd: dict[str, Any] = {"type": "other", "stated_as": "reported"}
     assert g.worth_a_headline([told("a", hook="front_page", **odd)]) and not g.worth_a_headline([told(o, hook="notable", **odd) for o in "ab"])
-    assert not g.worth_a_headline([told("a", hook="front_page", type="opinion")]), "a type nobody has read by hand yet waits"
+    assert g.worth_a_headline([told("a", hook="front_page", type="opinion")]), "read by hand on 27 Dec 2026 (IA-596)"
     nobody: dict[str, Any] = {"type": "transfer", "person": None}
     assert not g.striking([told("a", hook="front_page", **nobody)]), "a signing with no name leaves the reader asking who"
     assert g.may_lead(entry(hook="notable")) and g.may_lead(entry(hook="routine", type="stakes")) and not g.may_lead(entry(hook="routine"))

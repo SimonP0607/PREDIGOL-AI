@@ -125,7 +125,7 @@ CAPABILITIES: Final[tuple[Capability, ...]] = (
     Capability("news_general", "IA-585", "production", Decimal("9.00"),
                "medido el 27-dic-2026: 0,00026 por página leída y 0,0049 por página con segunda mirada (3 de cada 10); unas 145 páginas al día son 7 al "
                "mes; con margen, 9",
-               prompts=("news-general-v1", "news-general-check-v1")),
+               prompts=("news-general-v1", "news-general-check-v1", "news-general-check-v2")),
     Capability("page_bodies", "AD-C05", "exa", Decimal("9.00"),
                "ficha AD-C05 y costes del plan: de 6 a 9 al mes de cuerpos completos (se toma el alto)"),
     Capability("battery_v4", "AD-A03", "lab", Decimal("3.00"),

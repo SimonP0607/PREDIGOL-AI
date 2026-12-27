@@ -435,11 +435,11 @@ SURFACES: Final[tuple[Surface, ...]] = (
             note="claim and headline (and their English) are PrediGol's own prose, with no quote; the server keeps an entry only when the page writes its "
                  "numbers and its names and it is Spanish, shows its words only when they are no copy, and drops a player said to be out who is in no squad "
                  "of his team (fbi.news.general.problem and own_words, fbi.news.sweep). hook_why is for the reading by hand: nobody is shown it"),
-    Surface("news-general-check-v1", ("news-general-check-v1",), ("fbi.news.general:check_request", "fbi.news.sweep:run.look"),
+    Surface("news-general-check-v2", ("news-general-check-v2",), ("fbi.news.general:check_request", "fbi.news.sweep:run.look"),
             _attr("fbi.news.general", "CHECK_SCHEMA"), True, "the second look of the general news (IA-585): it decides whether a page is kept and whether its "
             "headline is ever shown, it puts right a wrong one and finds a page less striking than the reader did (fbi.news.general.after_look), and a story "
-            "whose pages contradict each other is not shown",
-            {"checks[].case_id": "id", "checks[].sport": "id", "checks[].news": "shape", "checks[].headline_fault": "shape", "checks[].sentence_fault": "shape",
+            "whose pages contradict each other, or that accuses somebody of a crime with one outlet alone, is not shown (IA-596)",
+            {"checks[].case_id": "id", "checks[].sport": "id", "checks[].news": "shape", "checks[].left_open": "shape", "checks[].private[]": "id", "checks[].headline_fault": "shape", "checks[].sentence_fault": "shape",
              "checks[].others_fault": "shape", "checks[].hook_why": "shape", "checks[].headline_fixed": "shape", "checks[].headline_fixed_en": "shape", "checks[].sentence_fixed": "shape", "checks[].sentence_fixed_en": "shape"},
             note="the faults and hook_why are for the reading by hand and nobody is shown them; a correction is used only when it stands the checks of any other words of the "
                  "reader (fbi.news.general.after_look)"),

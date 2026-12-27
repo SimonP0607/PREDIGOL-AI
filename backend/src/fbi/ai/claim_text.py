@@ -49,6 +49,9 @@ something of a player or a team but not whether he plays (``info``), and one for
 * ``unsourced``: a fact two outlets agree on, or an official one, does not open with the name of one of them («Sports Mole indica que ...»): the card
   lists them all. A fact only one outlet tells keeps it: who says it is part of what is known.
 
+IA-596 (27 Dec 2026: the chronicles of 14 days read by hand). ``only_spoke``: a statement that tells that somebody spoke, and of what, and not what he said
+(«Nathan Jones habló en la previa del duelo de Boxing Day ante el Southampton»), is no news either: 12 of the 402 of six days, read one by one.
+
 WHAT IT NEVER DOES. It never touches a sentence that has nothing of this in it (it comes back to the letter). It never removes a hedge
 about the FACT («no es una alineación confirmada», «puede cambiar», «no se confirma su ausencia»): only a clause about what the text
 itself leaves unsaid. It never returns a sentence with a result number in it (each function ends on that check; a test holds it over
@@ -368,6 +371,19 @@ def tells_nothing(claim: str, kind: str) -> bool:
     return kind not in ("lineup", "injury", "suspension", "doubtful") and _WHEN_IT_IS.search(text) is not None
 
 
+_SPOKE: Final = re.compile(r"\b(?:habl(?:[oó]|a|ar[aá]) (?:en|antes|sobre|del partido|de cara|con los medios|ante los medios)|ofreci[oó] (?:una|su) rueda de prensa|compareci[oó]|"
+                           r"concedi[oó] una entrevista|atendi[oó] a (?:los medios|la prensa)|dio novedades|hizo balance|repas[oó])\b", re.I)
+_SAID_WHAT: Final = re.compile(
+    r"[«\"“:]|\b(?:dijo|dice|dicho|afirm|explic|asegur|se[ñn]al|advirt|advier|reconoc|confirm|elogi|declar|coment[oó]|indic[oó]|anunci|destac|pid|ped[ií]|quier|quer|esper|"
+    r"consider|lament|admit|revel|mostr|muestra|rechaz|record|recuerd|defend|defien|critic|cree|calific|agradec|descart|prev[eé]|alert|insist|expres|subray|neg[oó]|"
+    r"resta|aspira|busca|exig|promet|conf[ií])\w*", re.I)
+
+
+def only_spoke(claim: str) -> bool:
+    """Whether a statement tells that somebody spoke and not what he said (pure; the module's docstring, IA-596)."""
+    return _SPOKE.search(claim) is not None and _SAID_WHAT.search(claim) is None
+
+
 _POINTS: Final = re.compile(r"^(?P<who>[^,;]{2,40}?)\s+(?:lo|la)\s+(?P<does>marca|lista|da|se[ñn]ala|incluye|sit[uú]a|coloca|considera|pone|tiene)\s+(?P<rest>(?:como|en|entre|por)\s+.+)$",
                             re.I)
 
@@ -462,4 +478,4 @@ def tidy_en(text: str | None) -> str | None:
     return _finish(_capital(first))
 
 
-__all__ = ["MIN_WORDS", "OTHER", "OTHERS", "RESULT", "SOURCE", "SOURCE_EN", "names_result", "naming", "plainly", "tells_nothing", "tidy", "tidy_en", "unsourced"]
+__all__ = ["MIN_WORDS", "OTHER", "OTHERS", "RESULT", "SOURCE", "SOURCE_EN", "names_result", "naming", "only_spoke", "plainly", "tells_nothing", "tidy", "tidy_en", "unsourced"]
