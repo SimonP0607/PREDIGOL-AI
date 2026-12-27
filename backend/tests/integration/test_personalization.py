@@ -174,8 +174,9 @@ def fresh(database: str, football: Football, monkeypatch: pytest.MonkeyPatch) ->
                     conn.execute("INSERT INTO customer.favorites (user_id, kind, ref_id, league_id, team_id) "
                                  "VALUES (%s, %s, %s, %s, %s)", (user, kind, f[key], f[key] if kind == "league" else None,
                                                                  f[key] if kind == "team" else None))
-    for name in (favorites.ONBOARDING_SWITCH, favorites.PERSONALIZATION_SWITCH, consents.GATE_ENV):
+    for name in (favorites.ONBOARDING_SWITCH, favorites.PERSONALIZATION_SWITCH):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv(consents.GATE_ENV, "0")
     monkeypatch.setenv("FBI_PRODUCT_EVENTS", "on")
     monkeypatch.setenv(news_service.USERS_SWITCH, "1")
     yield football

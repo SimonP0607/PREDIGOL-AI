@@ -7,7 +7,7 @@
       "title": "1. Qué es PrediGol",
       "blocks": [
         {
-          "p": "PrediGol es una plataforma de análisis deportivo y detección de valor: muestra datos de partidos, probabilidades calculadas por sus modelos, cuotas publicadas por casas de apuestas y análisis sobre todo ello, y señala cuándo la probabilidad de PrediGol es mayor que la que paga el mercado. El responsable del servicio es {{controller.name}}, con domicilio en {{controller.address}}."
+          "p": "PrediGol es una plataforma de análisis deportivo y detección de valor, solo de fútbol: muestra datos de partidos, probabilidades calculadas por sus modelos, cuotas publicadas por casas de apuestas y análisis sobre todo ello, y recomienda selecciones cuando la probabilidad de PrediGol es mayor que la que paga el mercado. El responsable del servicio es {{controller.name}}, con domicilio en {{controller.address}}."
         },
         {
           "p": "PrediGol no es una casa de apuestas ni un operador de juegos de suerte y azar: no recibe apuestas, no recibe dinero de apuestas, no paga premios y no actúa como intermediario de ningún operador. No incluye enlaces para apostar ni promueve a ningún operador. El único dinero que PrediGol recibe es el de su propia membresía (sección 5)."
@@ -61,7 +61,7 @@
           "p": "Mientras no exista una pasarela de pagos, pagas por el medio que acordemos contigo y PrediGol registra el pago a mano: no hay cobro automático y PrediGol no guarda números de tarjeta ni de cuenta. El alta, el vencimiento, la renovación, la suspensión y los reembolsos se registran por PrediGol y se te informan en la aplicación y por los canales de contacto. PrediGol puede ofrecer cupones y descuentos, y te muestra sus condiciones antes de pagar."
         },
         {
-          "p": "[Pendiente de la revisión del abogado (P5): medios de pago, impuestos (IVA), renovación, derecho de retracto de 5 días hábiles y sus excepciones, reembolsos y canal de reclamos.]"
+          "p": "El precio que ves en tu perfil es el total que pagas: no se le suma nada más. La membresía no se renueva sola: cuando termina, tú decides si pagas otro periodo. Puedes retractarte en los cinco días hábiles siguientes a la compra y te devolvemos el dinero en un máximo de 15 días calendario. Si pagaste dos veces o por error, te devolvemos lo que sobra. Para un reclamo, escríbenos desde Ayuda o por WhatsApp al {{controller.phone}}."
         }
       ]
     },
@@ -128,7 +128,7 @@
       "title": "11. Ley aplicable y reclamos",
       "blocks": [
         {
-          "p": "Estos términos se rigen por la ley colombiana. Puedes presentar quejas o reclamos a {{controller.email}}. Si no quedas conforme, puedes acudir a la Superintendencia de Industria y Comercio."
+          "p": "Estos términos se rigen por la ley colombiana. Puedes presentar quejas o reclamos desde Ayuda o por WhatsApp al {{controller.phone}}. Si no quedas conforme, puedes acudir a la Superintendencia de Industria y Comercio."
         }
       ]
     },
@@ -137,7 +137,7 @@
       "title": "12. Contacto",
       "blocks": [
         {
-          "p": "{{controller.name}} · {{controller.address}} · {{controller.email}} · {{controller.phone}}"
+          "p": "{{controller.name}} · {{controller.address}} · {{controller.phone}}"
         }
       ]
     }

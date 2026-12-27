@@ -3,6 +3,9 @@
 FBI_AUTH_SECRET_KEY: the second factor cannot be enrolled or checked without it. This one exists only for tests -
 32 bytes that spell what they are - and is never valid anywhere else (production refuses to start without its own).
 
+FBI_CONSENT_GATE: on wherever nobody says otherwise (UX-531). Here it is taken away, so that a test's reader reads without
+accepting the legal texts first; the tests of the gate turn it on.
+
 IA-375: production tells a table's zones only for a league season someone read against its rules
 (``fbi.ai.context.REVIEWED_ZONES``). The tests' leagues are made up, so every season reads as reviewed here; the tests of
 that rule put ``fbi.ai.context.zone_review_of`` back. IA-379: and only while the provider words the table as the review read it
@@ -20,6 +23,7 @@ import pytest
 TEST_AUTH_KEY = "dGVzdC1vbmx5LWtleS1mb3ItcHJlZGlnb2wtdGVzdHM="
 
 os.environ.setdefault("FBI_AUTH_SECRET_KEY", TEST_AUTH_KEY)
+os.environ.setdefault("FBI_CONSENT_GATE", "0")
 
 
 @pytest.fixture(autouse=True)

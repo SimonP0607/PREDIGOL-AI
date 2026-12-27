@@ -1,7 +1,7 @@
 """The consent gate, the reader's consents, the export of their own data and their privacy requests, over HTTP against
 the migrated database (plan UX, A4; plan de seguridad, section 23).
 
-* The gate: off by default; on (``FBI_CONSENT_GATE``), a reader without the four current consents reads no product
+* The gate: on while the server says nothing (``FBI_CONSENT_GATE``, UX-531): a reader without the four current consents reads no product
   route (403 ``consent_required``) and /auth/me says which ones are owed; accepting opens the product, withdrawing the
   processing authorisation closes it again, and a material change of a text asks for it again - only the purposes
   on that text. SUPER_ADMIN and the synthetic journey's account are exempt; ``1`` does nothing over draft texts.
@@ -97,7 +97,7 @@ def fresh(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
         conn.execute("DELETE FROM auth.sessions")
         conn.execute("DELETE FROM auth.audit_events WHERE action LIKE 'privacy.%%'")
     consents._clear.clear()
-    monkeypatch.delenv(consents.GATE_ENV, raising=False)
+    monkeypatch.setenv(consents.GATE_ENV, "0")
     yield database
     consents._clear.clear()
 
@@ -124,7 +124,7 @@ def accept(c: TestClient, kinds: list[str] | None = None, *, locale: str = "es")
     return body
 
 
-def test_the_gate_is_off_by_default_and_the_product_opens_without_consents(fresh: str) -> None:
+def test_with_the_gate_taken_away_the_product_opens_without_consents(fresh: str) -> None:
     c = client(READER)
     assert c.get(PRODUCT).status_code == 200
     me = c.get("/api/v1/auth/me").json()
@@ -135,9 +135,21 @@ def test_the_gate_is_off_by_default_and_the_product_opens_without_consents(fresh
         "terms", "privacy", "age_18", "risk_notice", "analytics"], "the usage statistics: always offered, never due"
 
 
-def test_with_draft_texts_turning_the_gate_on_does_nothing(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(consents.GATE_ENV, "1")
-    assert legal.any_draft()
+def test_without_a_line_on_the_server_the_gate_asks_for_the_final_texts(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-531: what is made is on. The owner answers for the data and is not asked."""
+    monkeypatch.delenv(consents.GATE_ENV)
+    assert not legal.any_draft()
+    c = client(READER)
+    assert c.get(PRODUCT).status_code == 403
+    assert c.get("/api/v1/me/consents").json()["gate"] is True
+    accept(c)
+    assert c.get(PRODUCT).status_code == 200
+    assert client(OWNER).get(PRODUCT).status_code == 200
+
+
+def test_with_draft_texts_the_gate_asks_nobody(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(consents.GATE_ENV)
+    monkeypatch.setattr(legal, "any_draft", lambda: True)
     assert client(READER).get(PRODUCT).status_code == 200
 
 
