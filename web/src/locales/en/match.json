@@ -1500,6 +1500,10 @@
       "rest": "Other news"
     },
     "rumorNote": "Only social media, sources that have been wrong before or unchecked sites say these: do not take them as facts.",
+    "unheard": {
+      "title": "No new word",
+      "note": "They were out for an earlier match and nobody has said anything new about them since. Most are still out; some may be back."
+    },
     "status": {
       "CONFIRMED": {
         "label": "Confirmed",

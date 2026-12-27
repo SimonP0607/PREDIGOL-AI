@@ -24,6 +24,7 @@ import { TeamLogo } from "@/components/football/Logos";
 import { NewsCard } from "./NewsCard";
 import { SectionChips } from "./SectionChips";
 import { type NewsTopic, emptyText, layoutOfTab, onePerPlayer, searchLine, whoPlays } from "./news";
+import { Unheard } from "./Unheard";
 import { WhoPlays } from "./WhoPlays";
 import { useNews, useTeamNews, type NewsLoad, type TeamNews } from "./useNews";
 
@@ -293,10 +294,12 @@ export function NewsView({
   const items = onePerPlayer(envelope.data.items, (i) => i);
   const search = envelope.data.search;
   const searched = searchLine(search, now);
+  const unheard = envelope.data.carried;
   if (!items.length && teamNews.some((s) => s.items.length > 0)) {
     return (
       <Frame search={searched}>
         <TeamLatest sides={teamNews} now={now} />
+        <Unheard list={unheard} teams={teams} folded />
       </Frame>
     );
   }
@@ -311,6 +314,7 @@ export function NewsView({
         >
           {emptyText(search)}
         </p>
+        <Unheard list={unheard} teams={teams} folded={false} />
       </Frame>
     );
   }
@@ -370,6 +374,10 @@ export function NewsView({
             <Side side="away" team={away} items={layout.away} fixtureId={fixtureId} now={now} />
           ) : null}
         </div>
+      ) : null}
+      {/* who may still be out goes with who plays, not with a statement or a signing */}
+      {layout.topic === null || layout.topic === "plays" ? (
+        <Unheard list={unheard} teams={teams} folded={folded} />
       ) : null}
       {(["rumor", "outdated"] as const).map((group) => (
         <Apart
