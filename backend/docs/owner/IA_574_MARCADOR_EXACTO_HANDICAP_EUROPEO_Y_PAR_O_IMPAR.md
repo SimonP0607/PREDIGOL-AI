@@ -34,7 +34,7 @@ Con 4.346 partidos jugados desde noviembre y los mismos límites de IA-571:
 | Goles par o impar | 1 de 1 | 0,4 |
 | Marcador exacto, hasta 5 goles por lado | 34 de 36 marcadores | 0,8 |
 
-Los marcadores más frecuentes: 1-1 se dice el 10,0 % y ocurrió el 10,8 %; 1-0, 9,0 % y 9,5 %; 2-1, 8,8 % y 8,0 %; 0-0, 6,2 % y 5,6 %. No pasan 1-5 y 3-5, que ocurren menos de una vez en cien y se dijeron la mitad de lo que ocurrió. Con más de cinco goles de un equipo sale solo la cuota.
+Los marcadores más frecuentes: 1-1 se dice el 10,0 % y ocurrió el 10,8 %; 1-0, 9,0 % y 9,5 %; 2-1, 8,8 % y 8,0 %; 0-0, 6,2 % y 5,6 %. No pasan 1-5 y 3-5, que ocurren menos de una vez en cien y se dijeron la mitad de lo que ocurrió. Con más de cinco goles de un equipo sale solo la cuota (desde IA-597, «<1 %»).
 
 El par o impar dice siempre entre 48 % y 52 %: es la cifra correcta, casi una moneda al aire.
 

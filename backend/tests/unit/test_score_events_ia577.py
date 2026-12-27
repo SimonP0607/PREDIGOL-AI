@@ -128,7 +128,8 @@ def test_every_bet_that_is_shown_is_understood_from_end_to_end() -> None:
         assert spec.has_line == (spec.kind in {"european_handicap", "asian_handicap", "three_way_total", *score_events.LINED}), spec
     assert len(codes) == len(SHOWN), "no two of them would share a place on the page"
     one_by_one = {market_key_for(s) for s in SHOWN if s.kind == "exact_score" or s.kind in (*score_events.ON_ONE_COUNT, *score_events.ON_BOTH_HALVES)}
-    assert one_by_one == rl.OPEN_UNITS and set(service.EVENTS) == {k for k in rl.OPEN_UNITS if not k.startswith("CS")}
+    assert one_by_one | {"HTFT"} == rl.OPEN_UNITS, "and half time / full time, whose nine results are let through one by one too (IA-597)"
+    assert set(service.EVENTS) == {k for k in rl.OPEN_UNITS if not k.startswith("CS") and k != "HTFT"}
     assert score_events.LINED == HALF_LINE_KINDS, "one rule for the lines that are read"
     joined, corners = next(s for s in SHOWN if s.bet_id == 25), next(s for s in SHOWN if s.bet_id == 85)
     assert reads_line(joined, D("2.5")) and not reads_line(joined, D(3)) and reads_line(corners, D(10)) and not reads_line(corners, D("9.5"))

@@ -35,6 +35,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from functools import lru_cache
 from itertools import pairwise
 from typing import Final, Literal
 
@@ -84,6 +85,24 @@ def surname_of(name: str) -> str:
     return parts[-1] if parts else ""
 
 
+# The same two squads are looked for in every sentence written of a match - four hundred, for the bank of its two teams -, so what the names of
+# somebody are made of is worked out once (IA-599).
+@lru_cache(maxsize=32768)
+def _words_of(names: tuple[str, ...]) -> frozenset[str]:
+    """Every word of every name: a passage with none of them does not name him in any form."""
+    return frozenset(w for n in names for w in words(n))
+
+
+@lru_cache(maxsize=32768)
+def _tokens_of(names: tuple[str, ...]) -> frozenset[str]:
+    return frozenset(w for n in names for w in meaningful(n))
+
+
+@lru_cache(maxsize=32768)
+def _surnames_of(names: tuple[str, ...]) -> frozenset[str]:
+    return frozenset(s for n in names if (s := surname_of(n)) and len(s) >= MIN_SURNAME)
+
+
 @dataclass(frozen=True, slots=True)
 class Candidate:
     """Someone a passage may name: a player (``id`` is the provider's), a team (ours) or a coach (``id`` the team's: the coach OF a team)."""
@@ -103,11 +122,11 @@ class Candidate:
 
     @property
     def surnames(self) -> frozenset[str]:
-        return frozenset(s for n in self.names if (s := surname_of(n)) and len(s) >= MIN_SURNAME)
+        return _surnames_of(self.names)
 
     @property
     def tokens(self) -> frozenset[str]:
-        return frozenset(w for n in self.names for w in meaningful(n))
+        return _tokens_of(self.names)
 
 
 @dataclass(frozen=True, slots=True)
@@ -219,13 +238,15 @@ def mentions_in(text: object, catalogue: Catalogue) -> list[Mention]:
     seq = words(text)
     if not seq:
         return []
+    held = frozenset(seq)
+    near = [c for c in catalogue.candidates if not held.isdisjoint(_words_of(c.names))]
     found: dict[tuple[str, int], Mention] = {}
     by_word: dict[str, list[Candidate]] = {}
-    for c in catalogue.candidates:
+    for c in near:
         if c.kind == "PLAYER":
-            for s in c.tokens:
+            for s in c.tokens & held:
                 by_word.setdefault(s, []).append(c)
-    for c in catalogue.candidates:
+    for c in near:
         for m in sorted(_forms(c, seq, catalogue), key=lambda m: (m.form != "full", m.position)):
             if m.form == "surname":
                 matched = seq[m.position]

@@ -19,6 +19,7 @@ import { EvidenceChart } from "@/components/analytics/EvidenceChart";
 import type { ChartReview } from "@/components/analytics/evidence";
 import { ChipChoice } from "@/components/analytics/stats/ChartCard";
 import { catalogSelection, catalogTitle, periodLabel } from "../marketCatalog";
+import { probText } from "../marketMarks";
 import { lineWindow } from "./lines";
 import { t as tv } from "./matchvizText";
 
@@ -118,7 +119,7 @@ function SelectionRow({
   );
   const label = [
     name,
-    model ? `${t("stats.triModel")} ${model.pct}\u00a0%` : null,
+    model ? `${t("stats.triModel")} ${probText(model.pct)}` : null,
     shadow ? `${t("stats.shadowLabel")} ${shadow.pct}\u00a0%` : null,
     implied ? t("stats.implied", { pct: implied.pct }) : null,
     history ? t("stats.history", { hits: history.hits, n: history.n }) : null,
@@ -134,7 +135,7 @@ function SelectionRow({
         <TriMark s={s} owner={owner} />
         <span className="numeric w-11 shrink-0 text-right text-sm font-semibold">
           {model ? (
-            `${model.pct}\u00a0%`
+            probText(model.pct)
           ) : shadow ? (
             <span className="text-warning">{shadow.pct}&nbsp;%</span>
           ) : (
@@ -203,7 +204,7 @@ function MarksTable({
                   {name}
                 </th>
                 <td className="numeric py-1.5 pr-2 text-right">
-                  {model ? `${model.pct}\u00a0%` : "—"}
+                  {model ? probText(model.pct) : "—"}
                 </td>
                 <td className="numeric py-1.5 pr-2 text-right">
                   {implied ? `${implied.pct}\u00a0%` : "—"}

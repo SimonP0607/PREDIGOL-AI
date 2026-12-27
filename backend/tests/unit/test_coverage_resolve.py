@@ -4,16 +4,19 @@ inputs are built by hand. The database and the 1,000 selections of Mi parlay are
 
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 import fbi.coverage.resolve as resolve
 from fbi.coverage.resolve import Cell, MatchInputs
 from fbi.market.eligibility import spec_for_key
-from fbi.market.in_force import key_of
+from fbi.market.in_force import implied, key_of, unify
 from fbi.market.rules import rule_for
 from fbi.odds.quote_current import CurrentQuote
 from fbi.odds.quote_taxonomy import EXTRACTED
@@ -73,6 +76,29 @@ def test_properties_of_every_market(raw: list[tuple[int, int, str, str]], covere
             assert any(not s.mi_parlay for s in m.selections)
         for s in m.selections:
             assert s.mi_parlay == resolve.parlay_leg(inputs(qs, covered=covered, state=state), m.key, s.selection, s.line)
+
+
+def test_the_book_of_a_match_is_unified_once_and_each_market_worked_out_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """IA-599: it was unified again for each selection of each market - five hundred times - and whoever opened a match waited three seconds."""
+    qs = tuple(quote(i, b, sel, "2.5" if s.has_line else "0") for i, s in enumerate(SPECS[:12]) for b in range(1, 6)
+               for sel in ("Over", "Under", "Home", "Draw", "Away"))
+    slow = {(m.key, x.selection, x.line): x.mi_parlay for m in resolve.resolve(inputs(qs)).markets for x in m.selections}
+    calls: Counter[str] = Counter()
+
+    def counted_unify(q: Iterable[CurrentQuote]) -> list[CurrentQuote]:
+        calls["unify"] += 1
+        return unify(q)
+
+    def counted_implied(q: Sequence[CurrentQuote]) -> dict[tuple[str, Decimal], tuple[float, int, datetime]]:
+        calls["implied"] += 1
+        return implied(q)
+
+    monkeypatch.setattr("fbi.coverage.resolve.unify", counted_unify)
+    monkeypatch.setattr("fbi.coverage.resolve.implied", counted_implied)
+    got = resolve.resolve(inputs(qs))
+    markets = {m.key for m in got.markets if m.selections}
+    assert calls["unify"] == 1 and 0 < calls["implied"] <= len(markets)
+    assert {(m.key, x.selection, x.line): x.mi_parlay for m in got.markets for x in m.selections} == slow
 
 
 def test_a_forecast_only_in_the_shadow_store_is_computed_but_not_authorised_for_a_reader() -> None:

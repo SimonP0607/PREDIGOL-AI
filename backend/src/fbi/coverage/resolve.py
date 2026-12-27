@@ -239,7 +239,25 @@ def _price_of_core(inputs: MatchInputs, market_key: str, selection: str, line: D
     return max(found, key=lambda c: c.as_of) if found else None
 
 
-def _catalogue_leg(inputs: MatchInputs, market_key: str, selection: str, line: Decimal) -> tuple[str | None, dict[str, Any] | None]:
+class Priced:
+    """The prices of ONE market and what they imply, worked out once for all its selections (IA-599): unifying the whole book of the match
+    again for each of its five hundred selections took three seconds of whoever opened the match first."""
+
+    __slots__ = ("_fair", "quotes")
+
+    def __init__(self, quotes: Sequence[CurrentQuote]) -> None:
+        self.quotes = tuple(quotes)
+        self._fair: Mapping[tuple[str, Decimal], tuple[float, int, datetime]] | None = None
+
+    @property
+    def fair(self) -> Mapping[tuple[str, Decimal], tuple[float, int, datetime]]:
+        if self._fair is None:
+            self._fair = implied(self.quotes)
+        return self._fair
+
+
+def _catalogue_leg(inputs: MatchInputs, market_key: str, selection: str, line: Decimal, priced: Priced | None = None,
+                   ) -> tuple[str | None, dict[str, Any] | None]:
     """``fbi.userdata.records._catalogue_leg`` on the prices read once: the refusal (or None) and the price kept."""
     spec = spec_for_key(market_key)
     if spec is None or rule_for(spec) is None:
@@ -250,8 +268,8 @@ def _catalogue_leg(inputs: MatchInputs, market_key: str, selection: str, line: D
         inputs.rules.grade(rule, spec.kind, spec.subject, selection, line, dict.fromkeys(rule.columns, 0))
     except ValueError:
         return "invalid_selection", None
-    quotes = [q for q in unify(inputs.quotes) if key_of(q) == market_key]
-    mine = [q for q in quotes if q.selection == selection and q.line == line]
+    market = priced or Priced([q for q in unify(inputs.quotes) if key_of(q) == market_key])
+    mine = [q for q in market.quotes if q.selection == selection and q.line == line]
     state = inputs.state_of(spec.bet_id) if inputs.state_of else "en_calibracion"
     v = verdict(spec, line=line, books=len({q.bookmaker_id for q in mine}), state=state,
                 started=inputs.kickoff_at <= inputs.at, switch_on=inputs.parlay_on,
@@ -265,7 +283,7 @@ def _catalogue_leg(inputs: MatchInputs, market_key: str, selection: str, line: D
         # measured on 20-nov-2026, which this module said as ``error_interno``).
         return "market_not_priced", None
     top = max(mine, key=lambda q: (q.odds, -q.bookmaker_id))
-    fair = implied(quotes).get((selection, line))
+    fair = market.fair.get((selection, line))
     return None, {"best_odds": top.odds, "p_fair": None if fair is None else Decimal(str(round(fair[0], 6)))}
 
 
@@ -273,9 +291,9 @@ def _covered(inputs: MatchInputs, rule: Rule) -> bool:
     return True if rule.family in SCORE_FAMILIES else inputs.covered(rule)
 
 
-def parlay_leg(inputs: MatchInputs, market_key: str, selection: str, line: Decimal) -> tuple[str, ...]:
+def parlay_leg(inputs: MatchInputs, market_key: str, selection: str, line: Decimal, priced: Priced | None = None) -> tuple[str, ...]:
     """The refusals of Mi parlay for one leg, in the order ``validate_parlay`` records them (``leg_count`` and ``same_fixture`` are
-    of a parlay, not of a selection). Empty: the leg is taken."""
+    of a parlay, not of a selection). Empty: the leg is taken. ``priced``: the prices of its market, when the caller has them already."""
     errors: list[str] = []
     r = inputs.rules
     core = market_key in r.core_markets
@@ -291,7 +309,7 @@ def parlay_leg(inputs: MatchInputs, market_key: str, selection: str, line: Decim
         found = _price_of_core(inputs, market_key, selection, line)
         price = None if found is None else {"best_odds": found.best_odds, "p_fair": found.p_fair}
     else:
-        refused, price = _catalogue_leg(inputs, market_key, selection, line)
+        refused, price = _catalogue_leg(inputs, market_key, selection, line, priced)
         if refused is not None and refused != "quarter_line":
             errors.append(refused)
     if price is not None and r.outlier_price(price):
@@ -349,7 +367,8 @@ def _market(inputs: MatchInputs, key: str, quotes: Sequence[CurrentQuote], selec
     if inputs.own_sample is not None:
         base = spec.market_key if spec is not None and spec.market_key else key
         authorised = authorised and inputs.own_sample.get(base) == OWN_SAMPLE_OK
-    picked = [SelectionState(s, line, len(books_of.get((s, line), ())), parlay_leg(inputs, key, s, line)) for s, line in selections]
+    priced = Priced(quotes)
+    picked = [SelectionState(s, line, len(books_of.get((s, line), ())), parlay_leg(inputs, key, s, line, priced)) for s, line in selections]
     refusals = Counter(r for s in picked for r in s.mi_parlay[:1])
     parlay = ModuleVerdict(True) if any(not s.mi_parlay for s in picked) else ModuleVerdict(
         False, refusals.most_common(1)[0][0] if refusals else "market_not_priced")

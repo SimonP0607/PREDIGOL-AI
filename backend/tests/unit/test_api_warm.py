@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from fbi.ai import outlet_sources
 from fbi.api import cache, warm
 from fbi.api.services import (
     analytics,
@@ -19,7 +20,7 @@ from fbi.api.services import (
     streaks,
     transparency,
 )
-from fbi.competitions import rules
+from fbi.competitions import rivalries, round_words, rules
 
 
 class FakeConn:
@@ -110,6 +111,7 @@ def test_the_loop_renews_each_job_when_due_and_retries_a_failure_without_raising
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(warm, "read_rules", lambda: None)
+    monkeypatch.setattr(warm, "read_words", lambda: None)
     monkeypatch.setattr(warm, "START_DELAY_S", 0.0)
     monkeypatch.setattr(warm, "POLL_S", 0.01)
     monkeypatch.setattr(warm, "RETRY_S", 0.03)
@@ -139,11 +141,12 @@ def test_the_loop_renews_each_job_when_due_and_retries_a_failure_without_raising
 def test_the_loop_stops_at_once_when_asked_before_its_first_read(monkeypatch: pytest.MonkeyPatch) -> None:
     called: list[str] = []
     monkeypatch.setattr(warm, "read_rules", lambda: called.append("rules"))
+    monkeypatch.setattr(warm, "read_words", lambda: called.append("words"))
     monkeypatch.setattr(warm, "run_one", lambda job: called.append(job.name))
     stop = threading.Event()
     stop.set()
     warm._loop(stop, warm.JOBS)
-    assert called == ["rules"], "the rules are read before the minute of grace (UX-361); no answer is"
+    assert called == ["rules", "words"], "the files are read before the minute of grace (UX-361, IA-599); no answer is"
 
 
 def test_the_rules_stay_read_and_a_wrong_file_stops_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -158,3 +161,13 @@ def test_the_rules_stay_read_and_a_wrong_file_stops_nothing(monkeypatch: pytest.
 
     monkeypatch.setattr(rules, "library", wrong)
     warm.read_rules()
+
+
+def test_the_first_match_opened_finds_its_files_read() -> None:
+    """IA-599: the classics, the words of the rounds and the names of the outlets are read when the process starts, not by its first reader."""
+    kept = (rivalries.rivalries_file, round_words.words_file, outlet_sources._names)
+    for read in kept:
+        read.cache_clear()
+    warm.read_words()
+    assert all(read.cache_info().currsize == 1 for read in kept)
+    assert outlet_sources.name_of("lanazione.it") == "La Nazione"

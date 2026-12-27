@@ -217,7 +217,7 @@ def test_the_bets_on_the_score_are_the_same_distribution_as_the_rest_of_the_matc
     assert three[0] == pytest.approx(said(r, "AH", "Home", "-1.5")) and said(r, "EH", "Home", "1") == pytest.approx(said(r, "AH", "Home", "0.5"))
     assert said(r, "EH", "Yes", "-1") is None and service.european(goals.margin, "Home", D(-9)) is None, "beyond the lines that are read"
     assert said(r, "CS", "1:1") == pytest.approx(grid[(1, 1)]) and said(r, "CS", "4:4") is None, "it would read «0 %»"
-    assert goals.exactly("11:0") is None and said(r, "CS", "1:1", "1") is None
+    assert goals.exactly("11:0") == 0.0 and said(r, "CS", "11:0") is None and said(r, "CS", "1:1", "1") is None
     first = r.whole.part("1H")
     assert said(r, "CS_1H", "0:0") == pytest.approx(first.exactly("0:0")) and said(r, "EH_1H", "Home", "-1") == pytest.approx(said(r, "AH_1H", "Home", "-1.5"))
 

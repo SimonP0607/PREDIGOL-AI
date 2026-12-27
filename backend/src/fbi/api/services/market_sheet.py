@@ -467,7 +467,8 @@ STATED: Final = "stated"
 MEASUREMENT: Final = "medición de cada línea (reader_lines-v1)"
 
 
-def _told(key: Key, lines: reader_lines.ReaderLines, stated: Mapping[Key, Mapping[str, Any]], held: sheet.Estimate | None) -> sheet.Estimate | None:
+def _told(key: Key, lines: reader_lines.ReaderLines, stated: Mapping[Key, Mapping[str, Any]], held: sheet.Estimate | None,
+          odds: float | None = None) -> sheet.Estimate | None:
     """What the page of the match says of a price, as an estimate of the sheet; None where a reader is told nothing. What the sheet had
     already of the selection stays in it: the chance that the stake comes back, the model's own number and, for a figure with no
     measurement of its own, its error. A line the owner signed that nothing measured says (IA-579) is not touched: the page says that same number, and
@@ -476,7 +477,7 @@ def _told(key: Key, lines: reader_lines.ReaderLines, stated: Mapping[Key, Mappin
     if (unit, line) in lines.signed:
         return None
     row = stated.get(key)
-    figure = lines.figure(unit, selection, line) if row is None else None
+    figure = lines.told(unit, selection, line, odds) if row is None else None
     p = float(row["p"]) if row is not None else None if figure is None else figure.p
     if p is None:
         return None
@@ -577,7 +578,7 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, errors: Er
         lines = reader_lines.read(conn, fixture_id, at=moment, stated=list(stated.values()))
         if lines is not None:
             for k in {**estimates, **priced, **stated}:
-                page = _told(k, lines, stated, estimates.get(k))
+                page = _told(k, lines, stated, estimates.get(k), priced[k].price.best_odds if k in priced else None)
                 if page is not None:
                     estimates[k] = page
     return Sheet(

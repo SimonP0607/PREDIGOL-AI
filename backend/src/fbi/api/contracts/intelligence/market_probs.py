@@ -8,7 +8,9 @@ every selection and line:
   against matches already played and passed (``reader_lines-v1``, IA-571, the owner's decision of 26-dec-2026: «quiero que cada cuota
   tenga su probabilidad…, siempre y cuando pase por todos los análisis y todas las correcciones»), whatever the state of its market: the
   state says whether the market can be offered, never whether a measured figure may be read. Any other selection says why it has none
-  (D-EA-2, 18-nov-2026). The private projection adds ``model_shadow``: the figure of the model still in calibration, labelled.
+  (D-EA-2, 18-nov-2026). A figure under half a point travels with ``pct`` 0 and one over 99.5 with ``pct`` 100: they are what hardly ever happens
+  and what nearly always does, and are read «<1 %» and «>99 %», never «0 %» or «100 %» (IA-597: that saying is what was measured). The private
+  projection adds ``model_shadow``: the figure of the model still in calibration, labelled.
 * ``implied`` │ - the consensus without margin of the houses whose price is in force (the margin taken out of each house by Shin's method since
   1.5, IA-573 - a double chance, whose outcomes overlap, keeps the proportional share -, mean over houses), with how many houses and since when.
 * ``history`` ● - how often the selection would have won in the last ``window`` matches of the home side at home and of the away side

@@ -373,7 +373,7 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, catalogue:
                     shadow_p, shadow_base = _figure_probability(fig), fig.base.label
                     if isinstance(origin, Missing):
                         origin = SINGLE_FIGURE
-            measured = lines.figure(measured_unit, sel, line) if lines is not None and measured_unit and isinstance(model, Missing) else None
+            measured = lines.told(measured_unit, sel, line, float(top.odds)) if lines is not None and measured_unit and isinstance(model, Missing) else None
             if measured is not None:
                 model, base = _line_probability(measured), measured.base
                 if origin != VERSION:

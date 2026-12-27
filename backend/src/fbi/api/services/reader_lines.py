@@ -27,6 +27,10 @@ with a calibration fitted once, or none) are said with 2 and 3 like every other,
 3.1 points too high and off in 11 and 4 of 68 competitions, and measured in none; and no signed line is said better than its measured one by more
 than chance (``docs/owner/IA_579_UNA_SOLA_CIFRA_TAMBIEN_EN_LAS_LINEAS_FIRMADAS.md``). A signed line keeps its number where nothing measured says it.
 
+WHAT HARDLY EVER HAPPENS (IA-597). A house prices the 10:9 and over 9.5 goals. No line of its own can be measured on what comes in once in fifty thousand
+matches, and it needs none: a reader is told «less than 1 %» (or «more than 99 %»), and that saying is what was measured, over every figure of the
+market under half a point or over 99.5 (``ReaderLines.end``).
+
 A line that did not pass its test, a count that is off in the match's own competition (``rl.Gate.quiet``), a match whose data is not fit and a
 market no model covers get nothing: the price is shown alone.
 ``FBI_READER_LINES`` (off, on) lets a reader have 2, 3 and the signed lines of 1; off, C-14 answers as it always did.
@@ -34,6 +38,7 @@ market no model covers get nothing: the price is shown alone.
 
 from __future__ import annotations
 
+import copy
 import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -82,6 +87,8 @@ HALF_COUNT_LINES: Final[Mapping[str, tuple[Decimal, ...]]] = {
     "CORNERS": tuple(Decimal(n) + HALF for n in range(13)), "SHOTS": tuple(Decimal(n) + HALF for n in range(31)),
     "SOT": tuple(Decimal(n) + HALF for n in range(16))}
 """The half lines the corners, the shots and the shots on target of a half are read at, from 0.5 to where nothing is left to say."""
+BEYOND: Final[Mapping[str, tuple[Decimal, ...]]] = {"CORNERS_OU": tuple(Decimal(n) + HALF for n in (0, 1, 2, 3, 19, 20, 21, 22))}
+"""The half lines the houses ask for on either side of the ones a family stores (4.5 to 18.5 corners of a match): read off the same count (IA-597)."""
 HALVES: Final = half_counts.HALVES
 PART_UNITS: Final = frozenset({"OU", "OU_HOME", "OU_AWAY", "AH", "1X2", "DC", "DNB", "BTTS", "OE", "EH", "CS"})
 """The units of the goals of the match; with the half after them (``OU_1H``) they are the half's."""
@@ -201,9 +208,9 @@ class Goals:
         return {"Odd": odd, "Even": 1.0 - odd}.get(selection)
 
     def exactly(self, selection: str) -> float | None:
-        """The chance of one score, "2:1"; None for one beyond the matrix (it would read «0 %»)."""
+        """The chance of one score, "2:1"; nought for one beyond the matrix, which holds every goal there is to say something of."""
         home, away = score_of(selection)
-        return float(self.score.p[home, away]) if max(home, away) <= self.score.max_goals else None
+        return float(self.score.p[home, away]) if max(home, away) <= self.score.max_goals else 0.0
 
     def comes_in(self, spec: BetSpec, selection: str, line: Decimal) -> float:
         """The chance of a bet that is a condition on these goals (``score_events.ON_ONE_COUNT``)."""
@@ -280,6 +287,8 @@ class ReaderLines:
         self._ladders: dict[str, tuple[Ladder, datetime] | None] = {}
         self._results: dict[str, tuple[Result, datetime] | None] = {}
         self._differences: dict[str, tuple[Ladder, datetime] | None] = {}
+        self._counts: dict[str, tuple[NDArray[np.float64], datetime] | None] = {}
+        self._every: ReaderLines | None = None
 
     # -- what a unit is ---------------------------------------------------------------------------------------------------------------------
 
@@ -289,13 +298,44 @@ class ReaderLines:
         return there and self.gate.allows(unit, line)
 
     def figure(self, unit: str, selection: str, line: Decimal) -> Figure | None:
-        """The figure of a price, or None: no model covers it, its line did not pass, or it would read «0 %» or «100 %»."""
+        """The figure of a price, or None: no model covers it, its line did not pass, or it would read «0 %» or «100 %» (``end``)."""
         found = self._figure(unit, selection, line_of(line))
         return found if found is not None and rl.sayable(found.p) else None
 
+    def end(self, unit: str, selection: str, line: Decimal) -> Figure | None:
+        """The figure of a price that hardly ever comes in, or nearly always does: under half a point or over 99.5, so what a reader is told of it is
+        «less than 1 %» or «more than 99 %» (IA-597). The houses price the 10:9, and no line of its own can be measured on what happens once in
+        fifty thousand matches: what was measured is the saying, over every figure of the market at an end (``rl.ends_hold``). None for any
+        other figure, whether it passed or not."""
+        if unit not in self.gate.ends:
+            return None
+        if self._every is None:
+            self._every = self._with_every_line()
+        found = self._every._figure(unit, selection, line_of(line))
+        return found if found is not None and not rl.sayable(found.p) else None
+
+    def told(self, unit: str, selection: str, line: Decimal, odds: float | None = None) -> Figure | None:
+        """What a reader is told of a price: its figure or, of what hardly ever happens and what nearly always does, the one that says so - unless its
+        best price (``odds``) says it does happen (``rl.beside``)."""
+        found = self.figure(unit, selection, line)
+        if found is not None:
+            return found
+        last = self.end(unit, selection, line)
+        return last if last is not None and rl.beside(last.p, odds) else None
+
+    def _with_every_line(self) -> ReaderLines:
+        """The same match read with every line let through. What no line changes - the goals, each count and its ladder - is read once for both."""
+        out = copy.copy(self)
+        out.gate = self.gate.every_line()
+        out._results, out._differences = {}, {}
+        return out
+
     def error(self, unit: str, selection: str, line: Decimal) -> tuple[float, int] | None:
         """(error, matches) measured for the figure of a price: the largest error of the lines it is settled on and the fewest matches. The
-        handicaps are measured by the home side's line. None for a figure that was not measured here (a line the owner signed)."""
+        handicaps are measured by the home side's line. A figure at an end has the error of the ends of its market. None for one that was not
+        measured here (a line the owner signed)."""
+        if self.figure(unit, selection, line) is None and self.end(unit, selection, line) is not None:
+            return self.gate.ends[unit]
         at = line_of(-line if "AH" in unit.split("_") and selection == "Away" else line)
         found = [self.gate.error(unit, leg, selection) for leg in rl.legs(at)]
         told = [x for x in found if x is not None]
@@ -373,9 +413,9 @@ class ReaderLines:
         return Figure(p, w.at, w.base)
 
     def _of_both_halves(self, unit: str, selection: str, line: Decimal) -> Figure | None:
-        """Half time / full time, and the half with more goals."""
+        """Half time / full time, each of its nine on its own, and the half with more goals."""
         w = self.whole
-        if w is None or line != ZERO or not self.gate.allows(unit, ZERO):
+        if w is None or line != ZERO or not (self.gate.allows_one(unit, ZERO, selection) if unit == "HTFT" else self.gate.allows(unit, ZERO)):
             return None
         if unit not in self._both:
             self._both[unit] = w.half_time_full_time() if unit == "HTFT" else w.busier_half(unit.partition("_")[2])
@@ -418,10 +458,12 @@ class ReaderLines:
 
     def _cells(self, unit: str) -> tuple[NDArray[np.float64], datetime] | None:
         """The distribution of a count of the match, or of one side's, read back off its stored half lines as the family states it."""
-        stated = {ln: s for (u, ln), s in self.base.items() if u == unit and "Over" in s.p}
-        times = [s.at for s in stated.values() if s.at is not None]
-        found = half_corners.recover({ln: s.p["Over"] for ln, s in stated.items()}) if times else None
-        return None if found is None else (np.array(half_corners.cells(*found)), max(times))
+        if unit not in self._counts:
+            stated = {ln: s for (u, ln), s in self.base.items() if u == unit and "Over" in s.p}
+            times = [s.at for s in stated.values() if s.at is not None]
+            found = half_corners.recover({ln: s.p["Over"] for ln, s in stated.items()}) if times else None
+            self._counts[unit] = None if found is None else (np.array(half_corners.cells(*found)), max(times))
+        return self._counts[unit]
 
     def _difference(self, count: str) -> tuple[Ladder, datetime] | None:
         """The difference between the corners or the cards of the two sides (``count_difference``): the count of each as the family states it, how
@@ -481,12 +523,21 @@ class ReaderLines:
         """The ladder of a count: its signed lines as they are, the rest corrected, and the count of a half read off the match's."""
         if unit not in self._ladders:
             stored = {ln: s for (u, ln), s in self.base.items() if u == unit and "Over" in s.p} or self._count_of_a_half(unit)
+            stored = {**self._beyond(unit), **stored} if stored else stored
             over = {ln: self.gate.corrected(unit, ln, s.p)["Over"] for ln, s in stored.items()}
             signed = {ln: s for (u, ln), s in self.signed.items() if u == unit and "Over" in s.p}
             over |= {ln: s.p["Over"] for ln, s in signed.items()}
             times = [s.at for s in (*stored.values(), *signed.values()) if s.at is not None]
             self._ladders[unit] = (rl.ladder(over, signed), max(times)) if over and times else None
         return self._ladders[unit]
+
+    def _beyond(self, unit: str) -> dict[Decimal, _Set]:
+        """The half lines past the ones the family stores (``BEYOND``), off the count they say."""
+        found = self._cells(unit) if unit in BEYOND else None
+        if found is None:
+            return {}
+        past = _tail(found[0], BEYOND[unit]).over
+        return {ln: _Set({"Over": p, "Under": 1.0 - p}, found[1]) for ln, p in past.items()}
 
     def _on_a_ladder(self, unit: str, selection: str, line: Decimal) -> Figure | None:
         found = self._ladder(unit)
@@ -542,6 +593,7 @@ def read(conn: Conn, fixture_id: int, *, at: datetime, stated: Sequence[Mapping[
 
 
 __all__ = [
+    "BEYOND",
     "LEAGUE_COUNTS",
     "LEAGUE_ORIGIN",
     "LEVEL_ORIGIN",

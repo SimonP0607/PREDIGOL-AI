@@ -708,9 +708,10 @@
    "sin_pruebas": 20
   },
   "forecast_v1": {
-   "archivos": 97,
+   "archivos": 99,
    "consumidores": [
     "backend/scripts/compare_probabilities.py",
+    "backend/scripts/ia_counts_ahead.py",
     "backend/scripts/ia_decision_v2.py",
     "backend/scripts/ia_score_matrix.py",
     "backend/scripts/ia_single_figure.py",
@@ -771,16 +772,16 @@
     "intel": 1,
     "outcomecal": 1,
     "research": 8,
-    "scripts": 7
+    "scripts": 8
    },
    "por_clase": {
     "módulo": 25,
-    "prueba": 54,
+    "prueba": 55,
     "ruta": 10,
-    "script": 7,
+    "script": 8,
     "trabajo": 1
    },
-   "sin_pruebas": 43
+   "sin_pruebas": 44
   },
   "forecast_v2": {
    "archivos": 51,

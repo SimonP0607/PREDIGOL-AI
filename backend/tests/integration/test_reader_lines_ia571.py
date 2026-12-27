@@ -5,6 +5,7 @@ Off, C-14 answers as it did. Nothing else of PrediGol reads these figures."""
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
 from typing import Any, cast
@@ -43,6 +44,12 @@ def quotes(fixture_id: int) -> CurrentBook:
         CurrentQuote(bookmaker_id=n, bookmaker=f"Casa {n}", bet_id=bet, family=family, period=period, subject=subject, kind=kind, has_line=lines != ("0",),
                      market_key=key, provider_name="", selection=s, line=-D(ln) if kind == "asian_handicap" and s == "Away" else D(ln), odds=D("1.9"), captured_at=at, since=at)
         for bet, family, period, subject, kind, key, sels, lines in BETS for ln in lines for s in sels for n in (1, 2, 3)))
+
+
+def long_shots(book: CurrentBook) -> CurrentBook:
+    """The same prices with over and under 9.5 goals as the houses pay them."""
+    pays = {"Over": D(100), "Under": D("1.01")}
+    return replace(book, quotes=tuple(replace(q, odds=pays[q.selection]) if q.line == D("9.5") and q.bet_id == 5 else q for q in book.quotes))
 
 
 def store(w: World, seed: Seed, version: str, market: str, probs: dict[str, Any], *, line: str = "0", calibrated: bool = False, hours_ago: float = 2) -> None:
@@ -153,6 +160,26 @@ def test_on_every_price_of_a_measured_line_has_its_probability(world: World, see
     half = found[("OU_1H", "Over", 0.5)].value
     assert ("OU_1H", "Over", 1.0) in found and not any(k[0] == "CARDS_OU" for k in found), "no family stored the cards of this match"
     assert 0.5 < half < over[0] and half != pytest.approx(1 - float(HALF.pmf_total[0]), abs=1e-3), "a half is read off the match, not off its family"
+
+
+def test_a_price_that_hardly_ever_comes_in_is_told_under_one_in_a_hundred(world: World, seed: Seed, marks: Read, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    """IA-597: the page writes «<1 %» and «>99 %» of a figure that travels as nought or a hundred whole points; every other price is as it was."""
+    store_forecast(world, seed)
+    store_families(world, seed)
+    without = marks()
+    assert ("OU", "Over", 9.5) not in without and ("OU", "Under", 9.5) not in without
+    monkeypatch.setattr(rl, "load", lambda: Open(ends={"OU": (0.001, 4357)}))
+    assert marks() == without, "at 1.9 the house says it comes in half of the times: nothing is told beside that price"
+    monkeypatch.setattr(market_probs, "book_in_force", lambda conn, fixture_id, **_: long_shots(quotes(fixture_id)))
+    told = marks()
+    under, over = told[("OU", "Over", 9.5)], told[("OU", "Under", 9.5)]
+    assert under.pct == 0 and 0 < under.value < 0.005 and over.pct == 100 and under.value + over.value == pytest.approx(1.0, abs=1e-6)
+    assert under.origin == reader_lines.ORIGIN and under.calibration == "calibrada"
+    assert {k: p for k, p in told.items() if k in without} == without and set(told) - set(without) == {("OU", "Over", 9.5), ("OU", "Under", 9.5)}
+    clear_cache()
+    body = data(client(world.db), f"/api/v1/matches/{world.fixtures['A']}/market-probs")
+    goals = next(m for m in body["markets"]["items"] if m["unit"] == "OU")
+    assert next(x for x in goals["selections"] if x["selection"] == "Over" and x["line"] == 9.5)["model"]["pct"] == 0
 
 
 def test_the_state_of_the_market_stays_and_a_reader_reads_the_figure_without_an_interval(world: World, seed: Seed, marks: Read) -> None:  # noqa: F811
