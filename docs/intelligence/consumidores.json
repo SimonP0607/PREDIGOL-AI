@@ -423,7 +423,7 @@
    "sin_pruebas": 14
   },
   "evidence": {
-   "archivos": 235,
+   "archivos": 238,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/ia_baseline.sql",
@@ -470,6 +470,7 @@
     "backend/src/fbi/ai/learning.py",
     "backend/src/fbi/ai/news_certainty.py",
     "backend/src/fbi/ai/news_reader.py",
+    "backend/src/fbi/ai/one_man.py",
     "backend/src/fbi/ai/orchestrator.py",
     "backend/src/fbi/ai/orchestrator_store.py",
     "backend/src/fbi/ai/outlet_sources.py",
@@ -565,7 +566,7 @@
    ],
    "etiqueta": "almacén de evidencia: ai.evidence",
    "paquetes": {
-    "ai": 59,
+    "ai": 60,
     "api": 19,
     "apps": 1,
     "chronicle": 4,
@@ -591,14 +592,14 @@
     "web": 1
    },
    "por_clase": {
-    "módulo": 101,
-    "prueba": 103,
+    "módulo": 102,
+    "prueba": 105,
     "ruta": 19,
     "script": 7,
     "trabajo": 4,
     "web": 1
    },
-   "sin_pruebas": 132
+   "sin_pruebas": 133
   },
   "extract_v1": {
    "archivos": 28,
