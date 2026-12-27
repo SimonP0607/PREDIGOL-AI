@@ -8,6 +8,14 @@
       "title": "El reto del día: un jugador escondido",
       "body": "Tres pistas y cinco intentos para decir quién es. Cada vez que fallas se abre otra pista, y cada día sale uno nuevo. Está en Más y en Inicio."
     },
+    "moreMarkets": {
+      "title": "Más mercados en cada partido",
+      "body": "El marcador exacto, quién gana y ambos marcan, los goles de cada tiempo, el hándicap de córners y muchos más, con lo que paga cada casa. Cada mercado sale una sola vez: dentro eliges el equipo y el tiempo."
+    },
+    "unheard": {
+      "title": "De quién no hay noticia nueva",
+      "body": "En las noticias de un partido, debajo de cada equipo: quién fue baja antes y nadie ha vuelto a nombrar. La mayoría sigue fuera; alguno puede haber vuelto."
+    },
     "streaks": {
       "title": "Rachas: quién lleva varios partidos igual",
       "body": "Una página nueva con los equipos que llevan varios partidos ganando, marcando o sin recibir goles, y contra quién juegan. Sus rachas también salen en la página de cada partido."

@@ -8,6 +8,14 @@
       "title": "Daily challenge: a hidden player",
       "body": "Three clues and five tries to say who he is. Each miss opens another clue, and there is a new one every day. It is in More and on Home."
     },
+    "moreMarkets": {
+      "title": "More markets in every match",
+      "body": "The correct score, who wins and both teams to score, the goals of each half, the corners handicap and many more, with what each bookmaker pays. Each market is listed once: inside, you choose the team and the half."
+    },
+    "unheard": {
+      "title": "Who there is no fresh news of",
+      "body": "In a match’s news, below each team: who was out before and nobody has mentioned since. Most are still out; some may be back."
+    },
     "streaks": {
       "title": "Streaks: who has been repeating for several matches",
       "body": "A new page with the teams that have been winning, scoring or keeping clean sheets for several matches, and who they play next. Their streaks are on each match's page too."
