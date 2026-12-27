@@ -15,8 +15,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, request, test, type APIRequestContext, type Page } from "@playwright/test";
-import { statePath } from "./accounts";
+import { credentials, statePath, totpSecret } from "./accounts";
 import { L, assertClean, getJson, sendJson, settle, watch } from "./support";
+import { nextCode } from "./totp";
 
 const BASE = process.env["E2E_BASE_URL"] ?? "http://127.0.0.1:5173";
 const SINK = process.env["E2E_MAIL_SINK"] ?? "";
@@ -92,7 +93,10 @@ async function mailFor(to: string, template: string, since: number): Promise<Mai
 }
 
 /** The page and the token of an e-mail's link: the token travels in the fragment, never in a URL a server sees. */
-function linkOf(mail: Mail, path: "/activate" | "/reset-password" | "/unlock"): string {
+function linkOf(
+  mail: Mail,
+  path: "/activate" | "/reset-password" | "/unlock" | "/confirm-new-email" | "/keep-my-email",
+): string {
   const m = new RegExp(`https?://\\S+?${path}#t=([A-Za-z0-9_-]{43})\\b`).exec(mail.text);
   expect(m, `the e-mail carries a ${path} link`).toBeTruthy();
   return `${path}#t=${m?.[1] ?? ""}`;
@@ -397,6 +401,98 @@ test.describe("self-service on, with the QA messenger", () => {
       await again.context().close();
     } finally {
       await remove(admin, id, email);
+      await admin.dispose();
+    }
+  });
+
+  test("the owner changes a reader's address: the mailbox in use can say no, and the new one has the last word (UX-544)", async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(180_000);
+    const admin = await owner();
+    const { id, email } = await account(admin, "address");
+    const next = `e2e.new.${Date.now()}@predigol.local`;
+    let current = email;
+    const desk = await (
+      await browser.newContext({
+        baseURL: BASE,
+        storageState: statePath("admin"),
+        viewport: { width: 1280, height: 900 },
+      })
+    ).newPage();
+    /** From the reader's file: the new address, why, how he checked it, and the owner's own password. */
+    async function ask(): Promise<number> {
+      const since = Date.now();
+      await desk.goto(`/admin/users/${id}`);
+      await desk.getByTestId("email-change-open").click();
+      await expect(desk.getByTestId("change-email-send")).toBeDisabled();
+      await desk.getByTestId("change-email-new").fill(next);
+      await desk.getByTestId("change-email-reason").fill("Perdió el acceso a su correo de siempre");
+      await desk
+        .getByTestId("change-email-checked")
+        .fill("Me dijo el día de su último pago por el WhatsApp de su ficha");
+      await desk.getByTestId("change-email-password").fill(credentials("admin").password);
+      const secret = totpSecret("admin");
+      if (secret) await desk.getByTestId("change-email-code").fill(nextCode(secret));
+      await desk.getByTestId("change-email-send").click();
+      await expect(desk.getByTestId("email-change-pending")).toContainText(next);
+      return since;
+    }
+    const api = await anonymous();
+    const enters = async (who: string) =>
+      (await api.post("/api/v1/auth/login", { data: { email: who, password: FIRST } })).status();
+    try {
+      // the first request: the mailbox in use says it was not them, on a phone
+      let since = await ask();
+      const refused = linkOf(
+        await mailFor(next, "email_change_confirm", since),
+        "/confirm-new-email",
+      );
+      const keep = linkOf(await mailFor(email, "email_change_asked", since), "/keep-my-email");
+      await page.setViewportSize(PHONE);
+      const w = watch(page, { expect401: true, expectStatus: [410] });
+      await page.goto(keep);
+      await expect(page.getByTestId("keep-email-submit")).toBeVisible();
+      await desk.reload();
+      // opening the link does nothing: it is the tap that annuls the change
+      await expect(desk.getByTestId("email-change-pending")).toBeVisible();
+      await page.getByTestId("keep-email-submit").click();
+      await expect(page.getByTestId("keep-email-done")).toHaveText(t.auth.account.keepEmailDone);
+      await page.goto(refused);
+      await expect(page.getByTestId("link-invalid")).toHaveText(t.auth.account.newEmailInvalid);
+      await desk.reload();
+      await expect(desk.getByTestId("email-change-kept")).toBeVisible();
+      expect(await enters(email)).toBe(200);
+
+      // the second one: confirmed from the new mailbox, with a button
+      since = await ask();
+      const link = linkOf(await mailFor(next, "email_change_confirm", since), "/confirm-new-email");
+      await page.goto(link);
+      await expect(page.getByTestId("new-email-address")).toHaveText(next);
+      expect(await enters(email), "looking at the link changes nothing").toBe(200);
+      await page.getByTestId("new-email-submit").click();
+      await expect(page.getByTestId("new-email-done")).toContainText(next);
+      current = next;
+      await assertClean(page, w);
+      expect(await enters(email)).toBe(401);
+      expect(await enters(next), "with the password of always").toBe(200);
+      const told = await mailFor(email, "email_changed", since);
+      expect(told.text, "the former mailbox is not told which one it is").not.toContain(next);
+
+      // that day a new password cannot be asked for: an e-mail says from when, and carries no link
+      const asked = Date.now();
+      await page.goto("/forgot-password");
+      await page.locator('input[name="email"]').fill(next);
+      await page.getByTestId("forgot-submit").click();
+      await expect(page.getByTestId("forgot-sent")).toBeVisible();
+      expect((await mailFor(next, "password_reset_held", asked)).text).not.toContain("#t=");
+      await desk.reload();
+      await expect(desk.getByTestId("email-change-changed")).toBeVisible();
+    } finally {
+      await remove(admin, id, current);
+      await desk.context().close();
+      await api.dispose();
       await admin.dispose();
     }
   });

@@ -176,6 +176,7 @@
     "sessionsEnded_other": "{count} sessions ended.",
     "unlocked": "Account unlocked.",
     "invited": "Invited",
+    "pending": "Not confirmed",
     "deleted": "Deleted",
     "invite": "Invite",
     "inviteTitle": "Invite a new account",
@@ -258,6 +259,10 @@
       "account_unlock": "Unlock the account",
       "new_sign_in": "You signed in from another device",
       "security_change": "Security change",
+      "email_change_confirm": "Confirm your new e-mail",
+      "email_change_asked": "Someone asked to change your e-mail",
+      "email_changed": "Your e-mail changed",
+      "password_reset_held": "New password: not yet",
       "payment_request_received": "We received your payment notice",
       "payment_request_rejected": "Payment rejected",
       "payment_request_annulled": "Payment annulled",
@@ -557,6 +562,13 @@
       "privacy_deletion_request": "Data deletion request",
       "user_registered": "Account registered",
       "user_email_verified": "E-mail confirmed",
+      "user_email_change_asked": "Change of e-mail asked for",
+      "user_email_change_cancelled": "Change of e-mail cancelled",
+      "user_email_kept": "Change of e-mail refused: “It was not me”",
+      "user_email_changed": "The account's e-mail changed",
+      "customer_email_change": "Gave the password to change an e-mail",
+      "customer_email_change_refused": "Wrong password when changing an e-mail",
+      "password_reset_held": "Password recovery on hold: the e-mail changed recently",
       "signup_already_registered": "Sign-up with an e-mail that has an account",
       "signup_link_resent": "Sign-up link sent again",
       "signup_paused": "Sign-up paused: the day's limit",
@@ -615,7 +627,9 @@
       "must_change": "must change the password",
       "disabled": "disabled",
       "active": "active",
-      "ip_streak": "failures in a row from that IP"
+      "ip_streak": "failures in a row from that IP",
+      "checked": "how it was checked",
+      "why": "cause"
     },
     "values": {
       "language": "language",
@@ -644,7 +658,9 @@
       "true": "yes",
       "false": "no",
       "USER": "reader",
-      "SUPER_ADMIN": "administrator"
+      "SUPER_ADMIN": "administrator",
+      "address_taken": "that e-mail already has another account",
+      "email_change": "change of e-mail"
     },
     "loadMore": "Load more",
     "shown": "Showing {shown} of {total}",
@@ -962,7 +978,8 @@
     "status": {
       "active": "Active",
       "disabled": "Deactivated",
-      "invited": "Invited"
+      "invited": "Invited",
+      "pending": "Not confirmed"
     },
     "manageMembership": "Renew or extend",
     "identity": "Identity",

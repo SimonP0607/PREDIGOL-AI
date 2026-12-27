@@ -63,7 +63,7 @@ export function smalltalkOf(query: string): Smalltalk | null {
 
 /** The topics of the menu (the plan's eight): which questions of the help each one opens. */
 export const TOPICS = [
-  { id: "account", faq: ["cant_sign_in", "two_steps", "language_zone"] },
+  { id: "account", faq: ["cant_sign_in", "change_email", "two_steps", "language_zone"] },
   { id: "membership", faq: ["renew", "membership_ends", "trial"] },
   { id: "picks", faq: ["what_pick", "no_pick", "forecast_pick", "no_forecast", "own_selection"] },
   { id: "parlays", faq: ["parlay", "when_settled", "void_half", "units"] },

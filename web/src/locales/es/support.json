@@ -115,6 +115,10 @@
       "q": "No puedo entrar a mi cuenta",
       "a": "Revisa que el correo esté bien escrito y que no tengas las mayúsculas activadas. Después de varios intentos hay que esperar unos minutos. Si ves «¿Olvidaste tu contraseña?», úsalo: te llega un enlace que sirve una sola vez. Si no te funciona, {reach}."
     },
+    "change_email": {
+      "q": "¿Cómo cambio el correo de mi cuenta?",
+      "a": "Para cambiarlo, {reach}. Comprobamos que eres tú y te enviamos un enlace al correo nuevo: cuando lo confirmas, entras con ese. Tu contraseña sigue siendo la misma."
+    },
     "two_steps": {
       "q": "¿Cómo activo la verificación en dos pasos?",
       "a": "En tu perfil, en «Cuenta y seguridad»: escaneas un código con una app como Google Authenticator o Microsoft Authenticator y guardas tus códigos de recuperación en un lugar seguro. Desde entonces, al entrar te pedimos también el código de la app."

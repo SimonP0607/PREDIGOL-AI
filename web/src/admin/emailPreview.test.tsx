@@ -26,7 +26,7 @@ describe("the e-mail preview", () => {
 
   test("every previewable template is listed once", () => {
     expect(new Set(PREVIEW_TEMPLATES).size).toBe(PREVIEW_TEMPLATES.length);
-    expect(PREVIEW_TEMPLATES.length).toBe(26);
+    expect(PREVIEW_TEMPLATES.length).toBe(30);
     for (const name of PREVIEW_TEMPLATES) expect(templateName(name).length).toBeGreaterThan(0);
   });
 

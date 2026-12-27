@@ -103,7 +103,7 @@ DEVICES: Final = ("phone", "tablet", "desktop")
 ROUTE = re.compile(r"/[A-Za-z0-9/_.$-]{0,199}")
 REQUEST_ID = re.compile(r"[A-Za-z0-9]{1,32}")
 VERSION = re.compile(r"[A-Za-z0-9._+-]{1,40}")
-LINK_PAGES: Final = ("/activate", "/reset-password", "/unlock")
+LINK_PAGES: Final = ("/activate", "/reset-password", "/unlock", "/confirm-new-email", "/keep-my-email")
 """The pages of the one-use links (plan UX, A7): only the page is kept, never what follows it."""
 
 LOCK_SQL = "SELECT pg_advisory_xact_lock(hashtext('customer.support'), %s)"

@@ -40,7 +40,7 @@ ACCENT_DARK: dict[str, str] = {"#0f7a4a": "#4fd58a", "#8a5a00": "#eeb747", "#2b6
 
 _BY_NAME: dict[str, str] = {
     "welcome": "welcome", "invitation": "welcome", "activation_reminder": "welcome",
-    "email_verification": "verification", "account_exists": "verification",
+    "email_verification": "verification", "account_exists": "verification", "email_change_confirm": "verification",
     "weekly_digest": "digest",
     "payment_request_received": "membership", "payment_request_rejected": "membership",
 }

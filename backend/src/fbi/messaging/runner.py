@@ -7,8 +7,8 @@ organised in cycles of five minutes, each one row of the job ledger (``raw.inges
 ``messenger_cycle``): at the start of a cycle the owner's notices, the legal-change messages, the product
 analytics' daily aggregate and retention (A6: the purge only with FBI_EVENTS_PURGE=on), the weekly summaries by e-mail
 (B8: only with FBI_DIGEST, the e-mail on and their own sender), the one reminder to an invitation nobody used (closing
-plan 4.1: 72 hours after it left) and the retention of the accounts' one-use links (A7: 30
-days, deleted only with FBI_LINKS_PURGE=on); then a tick every
+plan 4.1: 72 hours after it left), the retention of the accounts' one-use links (A7: 30
+days, deleted only with FBI_LINKS_PURGE=on) and the addresses of a change of address that expired (UX-544, always); then a tick every
 15 seconds sends what is due (only while FBI_EMAIL_SEND is on and the provider is configured), with a heartbeat on
 the run. A cycle that dies is closed as stale by the worker's run watchdog (``fbi.ops.run_watchdog``: the
 messenger's job is registered there) and three failed cycles in a row are a ``job_failing`` notice. The container's
@@ -93,6 +93,8 @@ class CycleTotals:
     links_purge: tuple[str, int] | None = None
     signup_purge: tuple[str, int] | None = None
     """The accounts' one-use links past their 30 days (plan UX, A7): the mode and how many."""
+    addresses: int = 0
+    """The rows of a change of address deleted because they held one nobody needs any more (UX-544)."""
     feedback_purge: feedback.PurgeReport | None = None
     """The readers' answers past their 24 months (plan UX, B6), under the analytics' purge switch."""
     membership: int = 0
@@ -139,6 +141,8 @@ class CycleTotals:
                  if self.purge is not None else "")
         if self.links_purge is not None:
             purge += f"; links purge {self.links_purge[0]}: {self.links_purge[1]}"
+        if self.addresses:
+            purge += f"; addresses forgotten {self.addresses}"
         if self.signup_purge is not None:
             purge += f"; unconfirmed accounts {self.signup_purge[0]}: {self.signup_purge[1]}"
         if self.feedback_purge is not None:
@@ -161,7 +165,7 @@ class CycleTotals:
 def start_of_cycle(conn: psycopg.Connection[Any], totals: CycleTotals, *, sending: bool, provider: bool) -> None:
     """The legal-change messages, the owner's notices, the product analytics' daily aggregate and retention (A6) with the
     readers' feedback's (B6), the notices of a membership's end (A8), the reminder to an invitation nobody used (closing
-    plan 4.1) and the old links' purge (A7); each step's failure is recorded and the cycle goes on."""
+    plan 4.1), the old links' purge (A7) and the addresses of a change that expired (UX-544); each step's failure is recorded and the cycle goes on."""
     try:
         totals.legal += enqueue_legal_changes(conn)
         conn.commit()
@@ -223,6 +227,14 @@ def start_of_cycle(conn: psycopg.Connection[Any], totals: CycleTotals, *, sendin
         conn.rollback()
         totals.errors.append(f"links: {error_summary(exc)}"[:300])
         log.error("messenger.links_purge_failed", error=error_summary(exc))
+    try:
+        # the address of a change nobody confirmed in its 24 hours, and a former one already told (UX-544): never under a switch
+        totals.addresses += tokens.expire_addresses(conn, at=now())
+        conn.commit()
+    except Exception as exc:
+        conn.rollback()
+        totals.errors.append(f"addresses: {error_summary(exc)}"[:300])
+        log.error("messenger.addresses_failed", error=error_summary(exc))
     try:
         totals.signup_purge = signup.purge_unconfirmed(conn, at=now())
         conn.commit()

@@ -344,6 +344,17 @@ export interface ResetInfo {
   mfa: boolean;
 }
 
+/** The address the link of a change of address confirms (UX-544): nothing of the account. */
+export interface NewEmailInfo {
+  email: string;
+}
+
+export interface NewEmailDone {
+  email: string;
+  /** From when «¿Olvidaste tu contraseña?» sends its link to the new address: a day after the change. */
+  reset_from: Iso | null;
+}
+
 export interface ResetIn {
   token: string;
   password: string;

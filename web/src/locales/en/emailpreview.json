@@ -14,7 +14,7 @@
   "sending": "Sending…",
   "queued": "Done: it will reach your e-mail, in {language}.",
   "alreadyQueued": "That test is already on its way.",
-  "notThisOne": "This e-mail carries a one-use link: you can view it, but it is not sent as a test.",
+  "notThisOne": "This e-mail can be seen, but it is not sent as a test.",
   "limit": "You have asked for the most tests allowed this hour. Try again later.",
   "failed": "The test could not be requested. Try again.",
   "limitNote": "Up to 5 an hour, always to your account.",

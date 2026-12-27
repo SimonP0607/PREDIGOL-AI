@@ -13,6 +13,9 @@ The e-mails of an account (plan UX, A7) carry a one-use link: the queue keeps on
 sends the e-mail (``fbi.auth.tokens.arm``), so it exists only in that e-mail (``SEND_FIELDS``). Times are said in the
 reader's time zone, read from their account when the message leaves. A message whose moment has passed is not sent
 (``stale_after``: a reset link asked for two hours ago, a sign-in notice from yesterday).
+
+Every e-mail goes to the address of the reader's account but two of a change of address (UX-544): the one that confirms the new address and
+the one that tells the former. Theirs is in the row of ``auth.account_tokens`` their number names (``address_from``), never in the queue.
 """
 
 from __future__ import annotations
@@ -324,6 +327,26 @@ def _grant(params: Mapping[str, str], _locale: Locale, _clock: Clock) -> dict[st
     return {}
 
 
+def _write_to_us(locale: Locale) -> str:
+    """How to reach us from a mailbox whose account changed (UX-544): the ways that exist when the e-mail leaves (fbi.customer.contact)."""
+    digits = contact.whatsapp()
+    reply = contact.reply_to() is not None
+    if locale == "es":
+        ways = ([f"por WhatsApp al +{digits}"] if digits else []) + (["respondiendo a este correo"] if reply else [])
+        return f"escríbenos cuanto antes {' o '.join(ways)}" if ways else "escríbenos cuanto antes"
+    ways = ([f"on WhatsApp at +{digits}"] if digits else []) + (["by answering this e-mail"] if reply else [])
+    return f"write to us as soon as you can {' or '.join(ways)}" if ways else "write to us as soon as you can"
+
+
+def _email_changed(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
+    _grant(params, locale, clock)
+    return {"moment": moment(params["when"], locale, clock), "how": _write_to_us(locale)}
+
+
+def _reset_held(params: Mapping[str, str], locale: Locale, clock: Clock) -> dict[str, str]:
+    return {"moment": moment(params["until"], locale, clock)}
+
+
 def _nothing(_params: Mapping[str, str], _locale: Locale, _clock: Clock) -> dict[str, str]:
     """An e-mail that says the same to everyone: no parameter."""
     return {}
@@ -427,6 +450,9 @@ class Template:
     grant: str | None = None
     """The kind of one-use link the button carries (fbi.auth.tokens): the queue keeps the number of its row as the
     parameter ``grant`` and the link is made when the message leaves."""
+    address_from: str | None = None
+    """The kind of the row (its number is the parameter ``grant``) that holds where this e-mail goes, for the two that do not go to
+    the address of the reader's account (UX-544). Without an address in it, the e-mail does not leave."""
     stale_after: timedelta | None = None
     """A message still queued this long after it was asked for is not sent any more."""
     stale_param: str | None = None
@@ -644,6 +670,77 @@ TEMPLATES: dict[str, Template] = {t.name: t for t in (
                 "Check my account"),
         values=_security_change, sample=(("change", "password"), ("when", "2026-10-25T18:05:00+00:00")),
         stale_after=timedelta(hours=24),
+    ),
+    # ── a change of address asked for by the owner (UX-544) ──
+    Template(
+        "email_change_confirm", "account", ("grant",), "/confirm-new-email#t={link}",
+        es=Copy("Confirma tu correo nuevo en PrediGol",
+                ("Hola.",
+                 "Nos pediste usar este correo para entrar a PrediGol. Confírmalo con el botón: el enlace sirve una sola vez, "
+                 "hasta el {until}.",
+                 "Tu contraseña sigue siendo la misma. Al confirmar se cierra tu cuenta en todos tus dispositivos y vuelves a "
+                 "entrar con este correo.",
+                 "Si no lo pediste, ignora este correo: no cambia nada."),
+                "Confirmar este correo"),
+        en=Copy("Confirm your new e-mail on PrediGol",
+                ("Hello.",
+                 "You asked us to use this e-mail to sign in to PrediGol. Confirm it with the button: the link works once, until "
+                 "{until}.",
+                 "Your password stays the same. Confirming signs you out on all your devices, and you sign in again with this "
+                 "e-mail.",
+                 "If you did not ask for this, ignore this e-mail: nothing changes."),
+                "Confirm this e-mail"),
+        values=_grant, sample=(("grant", "1"),), grant="email_change", address_from="email_change",
+        stale_after=timedelta(hours=24),
+    ),
+    Template(
+        "email_change_asked", "security", ("grant",), "/keep-my-email#t={link}",
+        es=Copy("Pidieron cambiar el correo de tu cuenta",
+                ("Hola, {name}.",
+                 "Pidieron cambiar el correo con el que entras a PrediGol. Todavía no ha cambiado: hay que confirmarlo desde el "
+                 "correo nuevo.",
+                 "Si lo pediste tú, no hagas nada aquí. Si no fuiste tú, anúlalo con el botón: sirve hasta el {until}."),
+                "No fui yo: anular el cambio"),
+        en=Copy("Someone asked to change your account's e-mail",
+                ("Hello, {name}.",
+                 "Someone asked to change the e-mail you use to sign in to PrediGol. It has not changed yet: it has to be "
+                 "confirmed from the new e-mail.",
+                 "If it was you, do nothing here. If it was not you, cancel it with the button: it works until {until}."),
+                "It was not me: cancel it"),
+        values=_grant, sample=(("grant", "1"),), grant="email_keep", stale_after=timedelta(hours=24),
+    ),
+    Template(
+        "email_changed", "security", ("grant", "when"), "/login",
+        es=Copy("Cambió el correo de tu cuenta de PrediGol",
+                ("Hola, {name}.",
+                 "Tu cuenta tiene otro correo desde el {moment}. A este ya no te escribiremos más.",
+                 "Si lo pediste tú, no hagas nada. Si no fuiste tú, {how}."),
+                "Ir a PrediGol"),
+        en=Copy("Your PrediGol account has another e-mail",
+                ("Hello, {name}.",
+                 "Your account has another e-mail since {moment}. We will not write to this one again.",
+                 "If it was you, do nothing. If it was not you, {how}."),
+                "Go to PrediGol"),
+        values=_email_changed, sample=(("grant", "1"), ("when", "2026-10-25T18:05:00+00:00")), address_from="email_keep",
+        stale_after=timedelta(hours=24),
+    ),
+    Template(
+        "password_reset_held", "security", ("until",), "/login",
+        es=Copy("Todavía no puedes pedir una contraseña nueva",
+                ("Hola, {name}.",
+                 "Pediste una contraseña nueva. El correo de tu cuenta cambió hace poco y, por seguridad, ese enlace no se "
+                 "envía durante el primer día.",
+                 "Podrás pedirlo desde el {moment}. Si recuerdas tu contraseña, entra con ella: sigue siendo la misma.",
+                 "Si no lo pediste, no hagas nada."),
+                "Entrar a PrediGol"),
+        en=Copy("You cannot ask for a new password yet",
+                ("Hello, {name}.",
+                 "You asked for a new password. Your account's e-mail changed recently and, for security, that link is not sent "
+                 "during the first day.",
+                 "You can ask for it from {moment}. If you remember your password, sign in with it: it stays the same.",
+                 "If you did not ask for it, do nothing."),
+                "Sign in to PrediGol"),
+        values=_reset_held, sample=(("until", "2026-10-25T18:05:00+00:00"),), stale_after=timedelta(hours=24),
     ),
     # The weekly summary by e-mail (plan UX, B8): commercial, only with the reader's consent (marketing_email), by its own
     # sender and with the one-click way out; counts only - no odd, no promise, no urgency.

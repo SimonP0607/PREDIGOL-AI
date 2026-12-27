@@ -16,5 +16,33 @@
   "noCard": "Esta cuenta no es de un lector: solo tiene permisos y sesiones.",
   "viewsLabel": "Qué cuentas se muestran",
   "accounts": "Cuentas",
-  "invitedNoMembership": "Esta cuenta es una invitación sin activar: aún no tiene membresía que gestionar. Reenvía la invitación desde «Cuenta y acceso»."
+  "invitedNoMembership": "Esta cuenta es una invitación sin activar: aún no tiene membresía que gestionar. Reenvía la invitación desde «Cuenta y acceso».",
+  "email": {
+    "button": "Cambiar el correo",
+    "title": "Cambiar el correo de {email}",
+    "how": "Al correo nuevo le llega un enlace y al de ahora un aviso. El cambio se hace cuando lo confirmen desde el nuevo, en las 24 horas siguientes.",
+    "warning": "Quien tenga ese correo tendrá la cuenta. Si dudas de quién te lo pide, no lo cambies.",
+    "new": "Correo nuevo",
+    "reason": "¿Por qué lo cambias?",
+    "reasonHint": "Perdió el acceso a su correo de siempre.",
+    "checked": "¿Cómo comprobaste que es el dueño de la cuenta?",
+    "checkedHint": "Le escribí al WhatsApp de su ficha y me dijo el día de su último pago.",
+    "recorded": "Las dos respuestas quedan en Actividad. No escribas documentos, contraseñas ni datos de pago.",
+    "send": "Enviar el enlace",
+    "asked": "Listo: el enlace va para {email}. Su correo cambia cuando lo confirme.",
+    "pending": "Falta que confirme {email}",
+    "cancel": "Anular el cambio",
+    "delivery": {
+      "queued": "El enlace está por salir.",
+      "sent": "El enlace ya salió. Vence el {when}.",
+      "failed": "El enlace no llegó: ese correo no existe o no recibe mensajes. Anula el cambio y revisa cómo está escrito."
+    },
+    "ended": {
+      "changed": "Su correo cambió el {when}.",
+      "kept": "Desde el correo de siempre dijeron «No fui yo» el {when}, y no cambió nada. Quien te lo pidió no es el dueño de la cuenta.",
+      "cancelled": "El último cambio de correo se anuló el {when}.",
+      "taken": "El cambio no se hizo: ese correo ya tiene otra cuenta.",
+      "expired": "Nadie confirmó el cambio a tiempo: venció el {when} y su correo sigue igual."
+    }
+  }
 }

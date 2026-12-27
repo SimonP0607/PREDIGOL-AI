@@ -150,7 +150,14 @@
     "reference_used": "That payment was already recorded.",
     "invalid_paid_on": "The day of the payment is not valid.",
     "request_decided": "That notice was already decided.",
-    "request_not_found": "We could not find that notice."
+    "request_not_found": "We could not find that notice.",
+    "reason_missing": "Write why you are changing it, in a sentence.",
+    "checked_missing": "Write how you checked they own the account.",
+    "same_email": "That is already the account's e-mail.",
+    "account_not_active": "The account is not active: activate it before changing its e-mail.",
+    "cannot_change_own_email": "Your own account's e-mail is not changed from here.",
+    "cannot_change_admin_email": "An administration account's e-mail is not changed from here.",
+    "nothing_pending": "There is no change waiting any more."
   },
   "problem": {
     "password_too_short": "At least 15 characters, or 12 if you use two-step verification.",

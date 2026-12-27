@@ -685,7 +685,7 @@ def change_password(principal: Principal, *, current_password: str, new_password
                 revoked = store.revoke_user_sessions(conn, principal.user_id, "password_changed",
                                                      keep=principal.session_id)
                 # A recovery or unlock link asked for before the change no longer works (plan UX, A7).
-                tokens.revoke_open(conn, principal.user_id, ("reset", "unlock"), "password_changed")
+                tokens.revoke_open(conn, principal.user_id, tokens.AFTER_NEW_PASSWORD, "password_changed")
                 store.record_event(conn, "password.changed", actor_user_id=principal.user_id,
                                    target_user_id=principal.user_id, ip=ip,
                                    detail={"other_sessions_revoked": revoked})
@@ -712,7 +712,7 @@ def set_required_password(principal: Principal, *, new_password: str, ip: str | 
             store.update_user(conn, principal.user_id, {"password_hash": passwords.hash_password(new_password),
                                                         "must_change_password": False})
             store.revoke_user_sessions(conn, principal.user_id, "password_changed", keep=principal.session_id)
-            tokens.revoke_open(conn, principal.user_id, ("reset", "unlock"), "password_changed")
+            tokens.revoke_open(conn, principal.user_id, tokens.AFTER_NEW_PASSWORD, "password_changed")
             store.record_event(conn, "password.changed", actor_user_id=principal.user_id,
                                target_user_id=principal.user_id, ip=ip, detail={"reason": "required"})
             result = _advance(conn, principal.user_id, principal.session_id, mfa_done=True, ip=ip,
@@ -895,7 +895,7 @@ def set_password_unattended(*, email: str, password: str, must_change: bool = Fa
         row = store.update_user(conn, int(user["id"]), fields)
         store.unlock(conn, int(user["id"]))
         store.revoke_user_sessions(conn, int(user["id"]), "password_reset")
-        tokens.revoke_open(conn, int(user["id"]), ("reset", "unlock"), "password_changed")
+        tokens.revoke_open(conn, int(user["id"]), tokens.AFTER_NEW_PASSWORD, "password_changed")
         store.record_event(conn, "password.reset", target_user_id=user["id"], email=address,
                            detail={"by": "command_line", "must_change": must_change,
                                    "activated": user["status"] == "invited"})
@@ -963,6 +963,7 @@ def update_user(actor: Principal, user_id: int, *, role: str | None = None, stat
                                ip=ip, detail={"from": target["status"], "to": fields["status"]})
             if fields["status"] == "disabled":
                 store.revoke_user_sessions(conn, user_id, "account_disabled")
+                tokens.revoke_open(conn, user_id, tokens.EMAIL_CHANGE, "cancelled")  # a change of address asked for goes with it (UX-544)
                 calendar_feed.revoke_account(conn, user_id, at=datetime.now(UTC))  # SEG-010: its secret calendar link too
         if "mfa_required" in fields:
             store.record_event(conn, "user.mfa_requirement_changed", actor_user_id=actor.user_id,
@@ -993,7 +994,7 @@ def admin_reset_password(actor: Principal, user_id: int, *, password: str | None
         row = store.update_user(conn, user_id, fields)
         store.unlock(conn, user_id)
         revoked = store.revoke_user_sessions(conn, user_id, "password_reset")
-        tokens.revoke_open(conn, user_id, ("reset", "unlock"), "password_changed")
+        tokens.revoke_open(conn, user_id, tokens.AFTER_NEW_PASSWORD, "password_changed")
         store.record_event(conn, "password.reset", actor_user_id=actor.user_id, target_user_id=user_id,
                            email=normalize_email(str(target["email"])), ip=ip,
                            detail={"by": "admin", "generated": generated, "sessions_revoked": revoked,

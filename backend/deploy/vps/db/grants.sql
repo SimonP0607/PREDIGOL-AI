@@ -901,8 +901,9 @@ DECLARE
 -- messenger:begin
     -- whom to write to, in which language and at what hour. Never the password, the second factor, the names, the mobile or the sign-ins
     'auth.users: SELECT (id, email, display_name, role, status, language, timezone, created_at, origin)',
-    -- the one-use links: made as their e-mail leaves (fbi.auth.tokens.arm); the rows past their 30 days, deleted. It cannot ask for a new link
-    'auth.account_tokens: SELECT (id, user_id, purpose, nonce, created_at, sent_at, expires_at, used_at, revoked_at), UPDATE (token_hash, sent_at, expires_at), DELETE',
+    -- the one-use links: made as their e-mail leaves (fbi.auth.tokens.arm); the rows past their 30 days, deleted. It cannot ask for a new link.
+    -- address (UX-544): where the two e-mails of a change of address go, read and never written; the row goes whole when nobody needs it any more
+    'auth.account_tokens: SELECT (id, user_id, purpose, nonce, created_at, sent_at, expires_at, used_at, revoked_at, address), UPDATE (token_hash, sent_at, expires_at), DELETE',
     -- the queue of messages and that of the notices on devices: written, sent, closed; the notices past their 90 days, deleted
     'customer.messages_outbox: SELECT, INSERT, UPDATE',
     'customer.push_notices: SELECT, INSERT, UPDATE, DELETE',

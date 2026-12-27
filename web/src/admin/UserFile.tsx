@@ -30,6 +30,7 @@ import {
   Section,
   Tickets,
 } from "./CustomerCard";
+import { ChangeEmail } from "./ChangeEmail";
 import { MembershipBadge } from "./CustomerParts";
 import {
   LANGUAGES,
@@ -104,7 +105,7 @@ function Tabs({
   );
 }
 
-function Identity({ card }: { card: Customer }) {
+function Identity({ card, onNotice }: { card: Customer; onNotice: (notice: string) => void }) {
   const who = card.identity;
   return (
     <Section id="identity" title={t("admin.customers.identity")}>
@@ -137,6 +138,7 @@ function Identity({ card }: { card: Customer }) {
           ],
         ]}
       />
+      <ChangeEmail card={card} onNotice={onNotice} />
     </Section>
   );
 }
@@ -305,7 +307,7 @@ function Panel({
     case "account":
       return (
         <div className="grid gap-4 lg:grid-cols-2">
-          <Identity card={card} />
+          <Identity card={card} onNotice={onNotice} />
           {account ? (
             <AccountControls user={account} self={self} onNotice={onNotice} />
           ) : (

@@ -232,9 +232,11 @@ import type {
   AuditActionCount,
   ConsentRecord,
   Customer,
+  CustomerEmailChange,
   CustomerList,
   CustomerNote,
   CustomerView,
+  EmailChangeIn,
   TicketReview,
 } from "./types_customers";
 import type {
@@ -299,6 +301,8 @@ import type {
   Me,
   MfaEnrolled,
   MfaEnrollment,
+  NewEmailDone,
+  NewEmailInfo,
   PreferencesIn,
   ResetIn,
   ResetInfo,
@@ -677,6 +681,11 @@ export const v1 = {
   resetPassword: (body: ResetIn) => postJson<void>("/auth/password/reset", body),
   requestUnlock: (email: string) => postJson<Accepted>("/auth/unlock/request", { email }),
   unlock: (token: string) => postJson<void>("/auth/unlock", { token }),
+  /** Which address the link of a change of address confirms (UX-544); looking changes nothing. */
+  checkNewEmail: (token: string) => postJson<NewEmailInfo>("/auth/email-change/check", { token }),
+  confirmNewEmail: (token: string) => postJson<NewEmailDone>("/auth/email-change", { token }),
+  /** «No fui yo»: from the address in use, while nobody has confirmed the new one. */
+  keepEmail: (token: string) => postJson<void>("/auth/email-change/keep", { token }),
   /** The weekly summary's way out (plan UX, B8): public, the link's token in the body - never in a URL. */
   leaveWeeklySummary: (token: string) =>
     postJson<UnsubscribeResult>("/email/unsubscribe/link", { token }),
@@ -1504,6 +1513,12 @@ export const v1 = {
   /** The copy of a reader's data, with the owner's password (and code) first; recorded in the trail. */
   exportCustomer: (id: number, body: { password: string; code?: string | null }) =>
     postJson<Record<string, unknown>>(`/admin/customers/${id}/export`, body),
+
+  /** The owner asks to change a reader's address (UX-544): two e-mails leave and nothing changes until the new one confirms it. */
+  askEmailChange: (id: number, body: EmailChangeIn) =>
+    postJson<Envelope<CustomerEmailChange>>(`/admin/customers/${id}/email`, body),
+  cancelEmailChange: (id: number) =>
+    deleteJson<Envelope<CustomerEmailChange>>(`/admin/customers/${id}/email`),
 
   // ── data truth ────────────────────────────────────────────────────────────
   truthLatest: () => getJson<Envelope<TruthSummary | null>>("/admin/truth/latest"),

@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from fbi.api.contracts.common import Contract
 from fbi.api.contracts.membership import MembershipSummary
@@ -19,7 +19,7 @@ class CustomerRow(Contract):
     id: int
     email: str
     display_name: str | None
-    status: Literal["active", "disabled", "invited"]
+    status: Literal["active", "disabled", "invited", "pending"]
     created_at: datetime
     last_seen_at: datetime | None = Field(description="The last time any of their sessions was used.")
     membership: MembershipSummary | None
@@ -50,7 +50,7 @@ class CustomerIdentity(Contract):
     id: int
     email: str
     display_name: str | None
-    status: Literal["active", "disabled", "invited"]
+    status: Literal["active", "disabled", "invited", "pending"]
     language: str
     timezone: str
     created_at: datetime
@@ -58,6 +58,20 @@ class CustomerIdentity(Contract):
     last_seen_at: datetime | None
     mfa_enabled: bool
     open_sessions: int
+
+
+class CustomerEmailChange(Contract):
+    """The last change of address the owner asked for (UX-544), in the last 30 days: pending until the reader confirms it from the
+    new address, and how it ended."""
+
+    state: Literal["pending", "changed", "kept", "cancelled", "taken", "expired"] = Field(
+        description="kept: whoever has the address in use said it was not them; cancelled: the owner took it back, or a new password or a "
+                    "disabled account annulled it; taken: the address got an account meanwhile; expired: nobody confirmed it in 24 hours.")
+    asked_at: datetime
+    ended_at: datetime | None
+    address: str | None = Field(description="The address asked for, only while it is pending: afterwards nobody keeps it.")
+    expires_at: datetime | None = Field(description="24 hours after its e-mail left; None until it leaves.")
+    delivery: str | None = Field(description="What became of the e-mail with the link: queued, sent, failed, suppressed, bounced or complained.")
 
 
 class CustomerUsage(Contract):
@@ -156,6 +170,7 @@ class Customer(Contract):
     privacy_requests_open: int
     lifecycle: LifecycleChange | None = Field(default=None, description="Their newest state and why (B11).")
     lifecycle_history: list[LifecycleChange] = Field(default_factory=list, description="Their changes of state, newest first.")
+    email_change: CustomerEmailChange | None = Field(default=None, description="The last change of address asked for (UX-544).")
 
 
 class NoteIn(BaseModel):
@@ -163,6 +178,18 @@ class NoteIn(BaseModel):
 
 
 class ReauthExportIn(BaseModel):
+    password: str = Field(min_length=1, max_length=200)
+    code: str | None = Field(default=None, max_length=20)
+
+
+class EmailChangeIn(BaseModel):
+    """The owner asks to change the address of a reader (UX-544): why, how he checked who it is, and his own password and code."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=254)
+    reason: str = Field(min_length=1, max_length=500)
+    checked: str = Field(min_length=1, max_length=500, description="How the owner made sure that who asks is the reader.")
     password: str = Field(min_length=1, max_length=200)
     code: str | None = Field(default=None, max_length=20)
 

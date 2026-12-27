@@ -24,6 +24,8 @@ from typing import Any
 import psycopg
 import structlog
 
+from fbi.messaging.templates import TEMPLATES
+
 log = structlog.get_logger(__name__)
 
 TOLERANCE_S = 300
@@ -113,12 +115,14 @@ def apply_event(conn: psycopg.Connection[Any], event: Mapping[str, Any]) -> Outc
     row = conn.execute("""
         UPDATE customer.messages_outbox SET status = %s, last_error = %s, updated_at = now()
          WHERE provider_id = %s AND status <> %s
-        RETURNING id, user_id
+        RETURNING id, user_id, template
     """, (status, note[:200], email_id, status)).fetchone()
     if row is None:
         return Outcome(kind, applied=False, status=status)
     deliverability = DELIVERABILITY_OF.get(status)
-    if deliverability is not None:
+    template = TEMPLATES.get(str(row[2]))
+    # An e-mail that did not go to the account's address (the two of a change of address, UX-544) says nothing of it.
+    if deliverability is not None and (template is None or template.address_from is None):
         # The worse of the two stays: a bounce stops everything, a complaint only what the reader can switch off.
         conn.execute("""
             INSERT INTO customer.preferences (user_id, email_status, email_status_at) VALUES (%s, %s, now())

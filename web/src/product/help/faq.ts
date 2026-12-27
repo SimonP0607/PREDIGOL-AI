@@ -12,7 +12,7 @@ import { NO_REACH, reachPhrase, type Reach } from "./reach";
 
 export const FAQ_GROUPS = [
   { id: "start", items: ["what_is", "no_pick", "forecast_pick", "no_forecast", "guarantee"] },
-  { id: "account", items: ["cant_sign_in", "two_steps", "language_zone"] },
+  { id: "account", items: ["cant_sign_in", "change_email", "two_steps", "language_zone"] },
   { id: "membership", items: ["renew", "membership_ends", "trial"] },
   { id: "picks", items: ["what_pick", "own_selection", "parlay"] },
   { id: "settlement", items: ["when_settled", "void_half", "units"] },

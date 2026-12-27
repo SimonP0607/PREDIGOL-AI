@@ -74,3 +74,23 @@ la marcha atrás es el interruptor y no el código (la migración 0098 se niega 
 
 Al anonimizar se conserva el texto que el cliente escribió en sus solicitudes y tickets, como prueba de que se le
 respondió. Si el abogado dice que también debe borrarse, se adapta.
+
+## 7. Cambiar el correo de una cuenta (UX-544)
+
+Solo tú, desde la ficha del lector: Consola → Usuarios → su ficha → «Cambiar el correo». Nunca el de tu cuenta ni el de otra de
+administración. **Entregar el correo de una cuenta es entregar la cuenta**: si dudas de quién te lo pide, no lo cambies.
+
+| Paso | Qué pasa |
+| --- | --- |
+| Lo pides | Escribes el correo nuevo, **por qué** lo cambias y **cómo comprobaste** que es el dueño de la cuenta. Las dos respuestas quedan en Actividad. Te pide tu contraseña y tu código. Tres veces al día como mucho por lector |
+| Al correo nuevo | Un enlace de un solo uso, de 24 horas. Abrirlo no cambia nada: hay que pulsar «Confirmar este correo» |
+| Al correo de ahora | Un aviso, sin decir cuál es el nuevo, con «No fui yo»: anula el cambio mientras nadie lo haya confirmado, y tú lo ves en la ficha |
+| Al confirmarlo | Cambia el correo, se cierran sus sesiones y dejan de servir sus demás enlaces. La contraseña y la verificación en dos pasos siguen igual. El correo de antes recibe otro aviso |
+| Durante 24 horas | «¿Olvidaste tu contraseña?» no envía ningún enlace: le llega un correo que dice desde cuándo podrá pedirlo |
+
+La petición se anula sola con otra petición, con una contraseña nueva, si desactivas o borras la cuenta, o si la anulas tú. El correo
+pedido se borra al confirmarlo, al anularlo y al vencer; el de antes, un día después de avisarle. En Actividad quedan los dos
+enmascarados. Te llega el aviso `auth.privileged` cuando un correo cambia.
+
+Por dentro: migración **0211** (`auth.account_tokens.address` y dos clases de enlace), `fbi/auth/email_change.py`. Los dos correos que no
+van al de la cuenta toman la dirección de la fila de su enlace y nunca de la cola: el mensajero solo puede leer esa columna.

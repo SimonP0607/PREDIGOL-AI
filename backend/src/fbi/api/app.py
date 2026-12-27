@@ -109,7 +109,9 @@ AUTH_STEP_PATHS = frozenset({"/api/v1/auth/login", "/api/v1/auth/mfa/verify",
                              "/api/v1/auth/activate", "/api/v1/auth/activate/check", "/api/v1/auth/activate/renew",
                              "/api/v1/auth/password/forgot", "/api/v1/auth/password/reset",
                              "/api/v1/auth/password/reset/check", "/api/v1/auth/unlock",
-                             "/api/v1/auth/unlock/request"})
+                             "/api/v1/auth/unlock/request",
+                             # and those of a change of address (UX-544)
+                             "/api/v1/auth/email-change", "/api/v1/auth/email-change/check", "/api/v1/auth/email-change/keep"})
 SELF_AUDITED = ("/api/v1/admin/users",)
 """Account management records its own, more precise events (user.created, password.reset, ...)."""
 

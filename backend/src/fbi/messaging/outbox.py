@@ -16,6 +16,9 @@ Nothing is sent while ``FBI_EMAIL_SEND`` is off: the messenger does not call ``d
 An e-mail with a one-use link (plan UX, A7) gets its link in the transaction that sends it (``fbi.auth.tokens.arm``):
 a link that must no longer leave (used, replaced, the account changed) suppresses its message, and so does a message
 past its moment (``Template.stale_after``). Without the server's key the link cannot be made: the message waits.
+
+Every message goes to the address of its reader's account. The two of a change of address that do not (UX-544) take theirs from the row of
+``auth.account_tokens`` whose number they carry - never from the queue, which whoever took the API could write (Security, 26 Dec 2026).
 """
 
 from __future__ import annotations
@@ -155,8 +158,8 @@ def suppression(row: Mapping[str, Any], at: datetime | None = None) -> str | Non
     email = str(row["email"] or "")
     if not email or email.endswith(".invalid"):
         return "no address"
+    template = TEMPLATES.get(str(row.get("template") or ""))
     if at is not None:
-        template = TEMPLATES.get(str(row.get("template") or ""))
         if template is not None and template.stale_after is not None and row["created_at"] < at - template.stale_after:
             return "too late: its moment has passed"
         if template is not None and template.stale_param is not None:
@@ -167,15 +170,16 @@ def suppression(row: Mapping[str, Any], at: datetime | None = None) -> str | Non
                 moment = None
             if moment is not None and moment.tzinfo is not None and at >= moment + template.stale_grace:
                 return "too late: its moment has passed"
+    if template is not None and template.address_from is not None:
+        return None  # what is known of the account's address says nothing of the one this e-mail goes to
     status = row["email_status"] or "ok"
     if status == "bounced":
         return "address bounced"
     if status == "complained" and row["category"] not in MANDATORY:
         return "address complained"
-    if row["category"] in OPTIONAL and row["category"] in (row["email_off"] or []):
-        template = TEMPLATES.get(str(row.get("template") or ""))
-        if template is None or not template.critical:  # an important change reaches everyone (closing plan 4.1)
-            return "switched off by the reader"
+    critical = template is not None and template.critical  # an important change reaches everyone (closing plan 4.1)
+    if row["category"] in OPTIONAL and row["category"] in (row["email_off"] or []) and not critical:
+        return "switched off by the reader"
     return None
 
 
@@ -216,6 +220,13 @@ def dispatch(conn: psycopg.Connection[Any], provider: Provider, *, at: datetime,
         reason = suppression(row, at)
         armed: tokens.Armed | None = None
         template = TEMPLATES.get(str(row["template"]))
+        to: str | None = str(row["email"])
+        if reason is None and template is not None and template.address_from is not None:
+            number = str(dict(row["params"]).get("grant", ""))
+            to = tokens.address_of(conn, int(number), user_id=int(row["user_id"]),
+                                   purpose=template.address_from) if number.isdigit() else None
+            if to is None:
+                reason = "its address is gone (confirmed, annulled or expired)"
         if reason is None and template is not None and template.grant is not None:
             grant = str(dict(row["params"]).get("grant", ""))
             try:
@@ -274,7 +285,8 @@ def dispatch(conn: psycopg.Connection[Any], provider: Provider, *, at: datetime,
             report.last_error = "template error"
             log.error("outbox.template_failed", message_id=mid, template=row["template"], error=str(exc)[:200])
             continue
-        message = Outgoing(to=str(row["email"]), subject=rendered.subject, text=rendered.text, html=rendered.html,
+        assert to is not None
+        message = Outgoing(to=to, subject=rendered.subject, text=rendered.text, html=rendered.html,
                            idempotency_key=idempotency_key(row["dedup_key"], row["created_at"]),
                            tags={"category": row["category"], "template": row["template"]},
                            sender=commercial_sender, headers=extra)

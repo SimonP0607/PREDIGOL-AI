@@ -86,6 +86,8 @@ describe("the frame of a page", () => {
       "/unlock",
       "/unsubscribe",
       "/register",
+      "/confirm-new-email",
+      "/keep-my-email",
     ]) {
       for (const who of [
         nobody,

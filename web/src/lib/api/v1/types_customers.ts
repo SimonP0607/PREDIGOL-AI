@@ -19,7 +19,7 @@ export const CUSTOMER_VIEWS: readonly CustomerView[] = [
   "at_risk",
   "invited",
 ];
-export type CustomerStatus = "active" | "disabled" | "invited";
+export type CustomerStatus = "active" | "disabled" | "invited" | "pending";
 
 export interface CustomerRow {
   id: number;
@@ -60,6 +60,28 @@ export interface CustomerIdentity {
   last_seen_at: Iso | null;
   mfa_enabled: boolean;
   open_sessions: number;
+}
+
+/** The last change of address the owner asked for (UX-544), in the last 30 days. */
+export interface CustomerEmailChange {
+  /** kept: whoever has the address in use said it was not them; taken: the address got an account meanwhile. */
+  state: "pending" | "changed" | "kept" | "cancelled" | "taken" | "expired";
+  asked_at: Iso;
+  ended_at: Iso | null;
+  /** The address asked for, only while it is pending. */
+  address: string | null;
+  /** 24 hours after its e-mail left; null until it leaves. */
+  expires_at: Iso | null;
+  /** What became of the e-mail with the link. */
+  delivery: "queued" | "sent" | "failed" | "suppressed" | "bounced" | "complained" | null;
+}
+
+export interface EmailChangeIn {
+  email: string;
+  reason: string;
+  checked: string;
+  password: string;
+  code?: string | null;
 }
 
 export interface CustomerUsage {
@@ -159,6 +181,7 @@ export interface Customer {
   lifecycle: LifecycleChange | null;
   /** Their changes of state, newest first. */
   lifecycle_history: LifecycleChange[];
+  email_change: CustomerEmailChange | null;
 }
 
 export interface ConsentRecord {

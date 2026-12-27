@@ -86,7 +86,7 @@ export function StatusDot({ status }: { status: AdminUser["status"] }) {
           "h-2 w-2 rounded-full",
           status === "active"
             ? "bg-positive"
-            : status === "invited"
+            : status === "invited" || status === "pending"
               ? "bg-warning"
               : status === "deleted"
                 ? "bg-subtle-foreground"

@@ -161,12 +161,13 @@ TEST_PER_HOUR = 5
 def send_test_to_myself(body: MessagePreviewIn, request: Request, actor: UsersAdmin) -> MessageTestOut:
     """«Enviarme una prueba» (plan de correcciones UX, AP-M02): the template queued for the administrator's own account and
     nobody else's, so it leaves with the messenger's own rules (switch, cap, the account's choices). Limited to
-    ``TEST_PER_HOUR`` an hour and recorded in the access trail. A template with a one-use link is not sent as a test."""
+    ``TEST_PER_HOUR`` an hour and recorded in the access trail. A template with a one-use link is not sent as a test, nor one that goes
+    to an address other than the account's (UX-544)."""
     template = TEMPLATES.get(body.template)
     if template is None:
         raise ApiError(404, "not_found", "no such template")
-    if template.grant is not None:
-        raise ApiError(422, "test_unavailable", "an e-mail with a one-use link is previewed, never sent as a test")
+    if template.grant is not None or template.address_from is not None:
+        raise ApiError(422, "test_unavailable", "an e-mail with a one-use link, or to an address of its own, is previewed, never sent as a test")
     params = dict(body.params) if body.params is not None else dict(template.sample)
     with write_connection() as conn:
         recent = conn.execute(

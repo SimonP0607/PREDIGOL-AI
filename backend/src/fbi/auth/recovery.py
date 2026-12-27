@@ -14,6 +14,8 @@ unlock of a locked account through another.
   security plan: the link alone, from a stolen mailbox, never changes the password of an account with a second
   factor). A wrong code counts like one at sign-in; a link takes five wrong codes, then stops working - three links an
   hour make at most fifteen guesses an hour, while the account's own owner, locked out by its wait, can still finish.
+* In the day after a change of address no link for a new password leaves (UX-544, ``fbi.auth.email_change``): an e-mail
+  says from when it can be asked for.
 """
 
 from __future__ import annotations
@@ -107,6 +109,13 @@ def request_reset(email: str, *, ip: str | None) -> None:
             if user is None or user["status"] not in ("active", "invited"):
                 return
             purpose: tokens.Purpose = "invite" if user["status"] == "invited" else "reset"
+            held = tokens.reset_held_until(conn, int(user["id"])) if purpose == "reset" else None
+            if held is not None:
+                # The address changed less than a day ago (UX-544): an e-mail says from when, and no link leaves. The page
+                # answers the same as always.
+                account_mail.tell_reset_held(conn, int(user["id"]), held)
+                store.record_event(conn, "password.reset_held", target_user_id=user["id"], ip=ip)
+                return
             grant = tokens.issue(conn, int(user["id"]), purpose)
             if grant is None:
                 store.record_event(conn, "account.link_capped", target_user_id=user["id"], ip=ip,
@@ -209,7 +218,7 @@ def reset_password(link: str, new_password: str, *, code: str | None = None, rec
                 store.unlock(conn, user_id)
                 revoked = store.revoke_user_sessions(conn, user_id, "password_reset")
                 tokens.use(conn, int(row["token_id"]))
-                tokens.revoke_open(conn, user_id, ("reset", "unlock"), "password_changed")
+                tokens.revoke_open(conn, user_id, tokens.AFTER_NEW_PASSWORD, "password_changed")
                 # With its address, as every row a sign-in streak is made of: it ends the streak.
                 store.record_event(conn, "password.reset", actor_user_id=user_id, target_user_id=user_id,
                                    email=normalize_email(str(user["email"])), ip=ip,

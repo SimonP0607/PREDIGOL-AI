@@ -439,6 +439,17 @@ class ResetInfo(Contract):
                                   "asked with the new password (R25 of the security plan).")
 
 
+class NewEmailInfo(Contract):
+    """The address a change-of-address link confirms (UX-544). Nothing of the account: a mistyped address reaches a stranger."""
+
+    email: str
+
+
+class NewEmailDone(Contract):
+    email: str = Field(description="The address the reader signs in with from now on.")
+    reset_from: datetime | None = Field(description="From when «¿Olvidaste tu contraseña?» sends its link to the new address: a day after the change.")
+
+
 class ResetIn(TokenIn):
     password: str = Field(min_length=1, max_length=256)
     code: str | None = Field(default=None, max_length=12)

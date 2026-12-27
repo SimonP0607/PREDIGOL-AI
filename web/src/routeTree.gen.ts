@@ -12,10 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ActivateRouteImport } from './routes/activate'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as ConfirmNewEmailRouteImport } from './routes/confirm-new-email'
 import { Route as DondeVerloRouteImport } from './routes/donde-verlo'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as InboxRouteImport } from './routes/inbox'
+import { Route as KeepMyEmailRouteImport } from './routes/keep-my-email'
 import { Route as LiveRouteImport } from './routes/live'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MyPicksRouteImport } from './routes/my-picks'
@@ -113,6 +115,11 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConfirmNewEmailRoute = ConfirmNewEmailRouteImport.update({
+  id: '/confirm-new-email',
+  path: '/confirm-new-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DondeVerloRoute = DondeVerloRouteImport.update({
   id: '/donde-verlo',
   path: '/donde-verlo',
@@ -131,6 +138,11 @@ const HomeRoute = HomeRouteImport.update({
 const InboxRoute = InboxRouteImport.update({
   id: '/inbox',
   path: '/inbox',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KeepMyEmailRoute = KeepMyEmailRouteImport.update({
+  id: '/keep-my-email',
+  path: '/keep-my-email',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LiveRoute = LiveRouteImport.update({
@@ -544,10 +556,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/activate': typeof ActivateRoute
   '/admin': typeof AdminRouteWithChildren
+  '/confirm-new-email': typeof ConfirmNewEmailRoute
   '/donde-verlo': typeof DondeVerloRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/home': typeof HomeRoute
   '/inbox': typeof InboxRoute
+  '/keep-my-email': typeof KeepMyEmailRoute
   '/live': typeof LiveRoute
   '/login': typeof LoginRoute
   '/my-picks': typeof MyPicksRoute
@@ -633,10 +647,12 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/activate': typeof ActivateRoute
+  '/confirm-new-email': typeof ConfirmNewEmailRoute
   '/donde-verlo': typeof DondeVerloRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/home': typeof HomeRoute
   '/inbox': typeof InboxRoute
+  '/keep-my-email': typeof KeepMyEmailRoute
   '/live': typeof LiveRoute
   '/login': typeof LoginRoute
   '/my-picks': typeof MyPicksRoute
@@ -724,10 +740,12 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/activate': typeof ActivateRoute
   '/admin': typeof AdminRouteWithChildren
+  '/confirm-new-email': typeof ConfirmNewEmailRoute
   '/donde-verlo': typeof DondeVerloRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/home': typeof HomeRoute
   '/inbox': typeof InboxRoute
+  '/keep-my-email': typeof KeepMyEmailRoute
   '/live': typeof LiveRoute
   '/login': typeof LoginRoute
   '/my-picks': typeof MyPicksRoute
@@ -816,10 +834,12 @@ export interface FileRouteTypes {
     | '/'
     | '/activate'
     | '/admin'
+    | '/confirm-new-email'
     | '/donde-verlo'
     | '/forgot-password'
     | '/home'
     | '/inbox'
+    | '/keep-my-email'
     | '/live'
     | '/login'
     | '/my-picks'
@@ -905,10 +925,12 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/activate'
+    | '/confirm-new-email'
     | '/donde-verlo'
     | '/forgot-password'
     | '/home'
     | '/inbox'
+    | '/keep-my-email'
     | '/live'
     | '/login'
     | '/my-picks'
@@ -995,10 +1017,12 @@ export interface FileRouteTypes {
     | '/'
     | '/activate'
     | '/admin'
+    | '/confirm-new-email'
     | '/donde-verlo'
     | '/forgot-password'
     | '/home'
     | '/inbox'
+    | '/keep-my-email'
     | '/live'
     | '/login'
     | '/my-picks'
@@ -1086,10 +1110,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ActivateRoute: typeof ActivateRoute
   AdminRoute: typeof AdminRouteWithChildren
+  ConfirmNewEmailRoute: typeof ConfirmNewEmailRoute
   DondeVerloRoute: typeof DondeVerloRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   HomeRoute: typeof HomeRoute
   InboxRoute: typeof InboxRoute
+  KeepMyEmailRoute: typeof KeepMyEmailRoute
   LiveRoute: typeof LiveRoute
   LoginRoute: typeof LoginRoute
   MyPicksRoute: typeof MyPicksRoute
@@ -1157,6 +1183,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/confirm-new-email': {
+      id: '/confirm-new-email'
+      path: '/confirm-new-email'
+      fullPath: '/confirm-new-email'
+      preLoaderRoute: typeof ConfirmNewEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/donde-verlo': {
       id: '/donde-verlo'
       path: '/donde-verlo'
@@ -1183,6 +1216,13 @@ declare module '@tanstack/react-router' {
       path: '/inbox'
       fullPath: '/inbox'
       preLoaderRoute: typeof InboxRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/keep-my-email': {
+      id: '/keep-my-email'
+      path: '/keep-my-email'
+      fullPath: '/keep-my-email'
+      preLoaderRoute: typeof KeepMyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/live': {
@@ -1845,10 +1885,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActivateRoute: ActivateRoute,
   AdminRoute: AdminRouteWithChildren,
+  ConfirmNewEmailRoute: ConfirmNewEmailRoute,
   DondeVerloRoute: DondeVerloRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   HomeRoute: HomeRoute,
   InboxRoute: InboxRoute,
+  KeepMyEmailRoute: KeepMyEmailRoute,
   LiveRoute: LiveRoute,
   LoginRoute: LoginRoute,
   MyPicksRoute: MyPicksRoute,

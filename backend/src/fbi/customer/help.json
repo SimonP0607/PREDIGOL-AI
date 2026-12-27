@@ -41,6 +41,12 @@
     "page": "/help#faq-cant_sign_in"
    },
    {
+    "id": "faq:change_email",
+    "title": "¿Cómo cambio el correo de mi cuenta?",
+    "text": "Para cambiarlo, {reach}. Comprobamos que eres tú y te enviamos un enlace al correo nuevo: cuando lo confirmas, entras con ese. Tu contraseña sigue siendo la misma.",
+    "page": "/help#faq-change_email"
+   },
+   {
     "id": "faq:two_steps",
     "title": "¿Cómo activo la verificación en dos pasos?",
     "text": "En tu perfil, en «Cuenta y seguridad»: escaneas un código con una app como Google Authenticator o Microsoft Authenticator y guardas tus códigos de recuperación en un lugar seguro. Desde entonces, al entrar te pedimos también el código de la app.",
@@ -513,6 +519,7 @@
     "intro": "Sobre tu cuenta. ¿Cuál es tu duda?",
     "answers": [
      "faq:cant_sign_in",
+     "faq:change_email",
      "faq:two_steps",
      "faq:language_zone"
     ]
@@ -716,6 +723,12 @@
     "title": "I cannot sign in to my account",
     "text": "Check that the e-mail is spelt right and that caps lock is off. After several attempts you have to wait a few minutes. If you see “Forgot your password?”, use it: you get a link that works once. If it does not work for you, {reach}.",
     "page": "/help#faq-cant_sign_in"
+   },
+   {
+    "id": "faq:change_email",
+    "title": "How do I change my account's e-mail?",
+    "text": "To change it, {reach}. We check it is you and send a link to the new e-mail: once you confirm it, you sign in with that one. Your password stays the same.",
+    "page": "/help#faq-change_email"
    },
    {
     "id": "faq:two_steps",
@@ -1190,6 +1203,7 @@
     "intro": "About your account. What is your question?",
     "answers": [
      "faq:cant_sign_in",
+     "faq:change_email",
      "faq:two_steps",
      "faq:language_zone"
     ]

@@ -12,6 +12,9 @@ export const ACCOUNT_PATHS = [
   // a person opens their own account (UX-038)
   "/register",
   "/verify-email",
+  // the two links of a change of address (UX-544)
+  "/confirm-new-email",
+  "/keep-my-email",
 ] as const;
 
 export function isAccountPath(path: string): boolean {

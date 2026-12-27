@@ -222,7 +222,7 @@ def test_the_card_has_what_is_needed_and_nothing_more(world: str) -> None:
     assert card["usage"]["measured"] is True
     assert set(card) == {"identity", "membership", "suspended_reason", "usage", "notifications", "consents",
                          "consents_due", "tickets", "feedback", "notes", "privacy_requests_open", "lifecycle",
-                         "lifecycle_history"}
+                         "lifecycle_history", "email_change"}
     text = json.dumps(card).lower()
     for forbidden in ("\"ip\"", "user_agent", "token", "password", "hash", "secret", "totp", "endpoint", "auth_key",
                       "phone", "whatsapp"):
@@ -231,6 +231,21 @@ def test_the_card_has_what_is_needed_and_nothing_more(world: str) -> None:
     mine = owner.get(f"/api/v1/admin/customers/{ticket}").json()
     assert [t["status"] for t in mine["tickets"]] == ["open"]
     assert mine["tickets"][0]["messages"] == 0
+
+
+def test_a_reader_who_has_not_confirmed_their_address_yet_is_on_the_list_and_has_a_card(world: str) -> None:
+    """The contract did not know the state «pending» (UX-038): the first person who registered would have left the whole list in 500."""
+    with psycopg.connect(world) as conn:
+        conn.execute("UPDATE auth.users SET status = 'pending', origin = 'signup', first_name = 'Ana', last_name = 'Ruiz', phone_e164 = '+573000000001' "
+                     "WHERE email = %s", (QUIET,))
+    try:
+        owner = client(OWNER)
+        listed = owner.get("/api/v1/admin/customers")
+        assert listed.status_code == 200 and {r["email"]: r["status"] for r in listed.json()["items"]}[QUIET] == "pending"
+        assert owner.get(f"/api/v1/admin/customers/{uid(world, QUIET)}").json()["identity"]["status"] == "pending"
+    finally:
+        with psycopg.connect(world) as conn:
+            conn.execute("UPDATE auth.users SET status = 'active', origin = 'admin', first_name = NULL, last_name = NULL, phone_e164 = NULL WHERE email = %s", (QUIET,))
 
 
 def test_the_owner_and_strangers_have_no_card(world: str) -> None:

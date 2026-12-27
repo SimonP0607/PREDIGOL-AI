@@ -115,6 +115,10 @@
       "q": "I cannot sign in to my account",
       "a": "Check that the e-mail is spelt right and that caps lock is off. After several attempts you have to wait a few minutes. If you see “Forgot your password?”, use it: you get a link that works once. If it does not work for you, {reach}."
     },
+    "change_email": {
+      "q": "How do I change my account's e-mail?",
+      "a": "To change it, {reach}. We check it is you and send a link to the new e-mail: once you confirm it, you sign in with that one. Your password stays the same."
+    },
     "two_steps": {
       "q": "How do I turn on two-step verification?",
       "a": "In your profile, in “Account and security”: you scan a code with an app such as Google Authenticator or Microsoft Authenticator and keep your recovery codes somewhere safe. From then on, we also ask for the code from the app when you sign in."
