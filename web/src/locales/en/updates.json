@@ -1,5 +1,9 @@
 {
   "items": {
+    "calendar": {
+      "title": "Your matches, in your calendar",
+      "body": "In Profile, under “Teams and leagues”, you create a link with your teams' matches and add it to the calendar on your phone or computer. If a time changes, it corrects itself."
+    },
     "votes": {
       "title": "Who wins? Vote in every match",
       "body": "Say who wins before it starts and see what the other readers and PrediGol think. In time you see who is right more often: you or PrediGol."
@@ -221,7 +225,7 @@
     "myPicks": "Go to My picks",
     "matches": "See the matches",
     "picks": "See the picks",
-    "profile": "Go to your football",
+    "profile": "Go to Teams and leagues",
     "wellbeing": "Go to your profile",
     "help": "Go to Help",
     "home": "Go to Home",

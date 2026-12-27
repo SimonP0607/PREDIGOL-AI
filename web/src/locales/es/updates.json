@@ -1,5 +1,9 @@
 {
   "items": {
+    "calendar": {
+      "title": "Tus partidos, en tu calendario",
+      "body": "En Perfil, en «Equipos y ligas», creas un enlace con los partidos de tus equipos y lo añades al calendario del teléfono o del computador. Si una hora cambia, se corrige sola."
+    },
     "votes": {
       "title": "¿Quién gana? Vota en cada partido",
       "body": "Di quién gana antes de que empiece y mira qué piensan los demás lectores y PrediGol. Con el tiempo ves quién acierta más: tú o PrediGol."
@@ -221,7 +225,7 @@
     "myPicks": "Ir a Mis picks",
     "matches": "Ver los partidos",
     "picks": "Ver los picks",
-    "profile": "Ir a tu fútbol",
+    "profile": "Ir a Equipos y ligas",
     "wellbeing": "Ir a tu perfil",
     "help": "Ir a Ayuda",
     "home": "Ir a Inicio",
