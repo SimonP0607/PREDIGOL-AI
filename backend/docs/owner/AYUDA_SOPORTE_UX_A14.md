@@ -75,7 +75,7 @@ volumen repetitivo (C2).
 | Reclamación | Alta | 24 h | En el recuento de la mañana |
 | Dato incorrecto | Media | 48 h | En el recuento de la mañana |
 | Sugerencia | Baja | Una semana (la respuesta en Novedades llega con B6) | En el recuento de la mañana |
-| Privacidad (por «Privacidad y datos») | Alta | Plazo legal: 10 días hábiles las consultas, 15 los reclamos | **Al momento**, y `privacy_due` 3 días hábiles antes (A5) |
+| Privacidad (por «Privacidad y datos») | Alta | Plazo legal: 10 días hábiles las consultas, 15 los reclamos | **Al momento**, y en el resumen de la mañana desde 3 días hábiles antes (A5) |
 
 «Fuera de plazo» = pasó la hora de su primera respuesta sin ninguna tuya (o, en privacidad, pasó el plazo legal).
 
@@ -86,11 +86,9 @@ volumen repetitivo (C2).
   copia tu respuesta: el botón lleva al mensaje en PrediGol—, como las respuestas de privacidad. El lector puede apagar los
   correos de soporte en su perfil (categoría opcional de A5). Un acuse que espera en la cola más de 2 días, o un aviso de
   respuesta más de 7, ya no sale. **Mientras `FBI_EMAIL_SEND=0`, ninguno sale** (esperan en la cola).
-- **Avisos a ti** (notificador): `ticket_new` **al momento** con un mensaje urgente o una solicitud de privacidad nueva, y cada
-  mañana (desde las 07:00 de Bogotá) **el recuento** de los mensajes que esperan tu respuesta y cuántos pasaron su plazo. Solo
-  cifras y el enlace a la consola, nunca un correo, un nombre ni las palabras del lector. **Te llegarán cuando exista el canal
-  (P14)**, y P14 espera al interruptor del hallazgo 16 (nadie pone `FBI_TELEGRAM_*` en `app.env` hasta entonces). Hasta
-  entonces la rutina diaria del plan: abrir Soporte un par de minutos al día.
+- **Avisos a ti** (tu bot de Telegram): `ticket_new` **al momento** con un mensaje urgente o una solicitud de privacidad nueva; y en
+  **el resumen de la mañana** (UX-536), cuántos mensajes esperan tu respuesta y cuántos pasaron su plazo. Solo
+  cifras y un botón a la consola, nunca un correo, un nombre ni las palabras del lector.
 
 ## 7. Línea base de producción (26-oct-2026, 13:04 UTC, solo lectura)
 

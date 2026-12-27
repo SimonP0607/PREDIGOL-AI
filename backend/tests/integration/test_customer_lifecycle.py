@@ -268,20 +268,21 @@ def test_support_puts_the_request_of_a_reader_at_risk_first_and_says_so(world: s
     assert flags[UNHAPPY] is True and flags[HABIT] is False
 
 
-def test_the_morning_count_has_numbers_and_a_link_and_no_names(world: str) -> None:
+def test_the_owners_morning_counts_them_and_names_nobody(world: str) -> None:
     run_day(world)
     before = AT.replace(hour=11)  # 06:00 in Bogota: too early
     with psycopg.connect(world) as conn:
-        assert notices.lifecycle_daily(conn, at=before) == []
-        [draft] = notices.lifecycle_daily(conn, at=AT)
+        assert notices.morning(conn, at=before) == []
+        [draft] = notices.morning(conn, at=AT)
     assert draft.kind == "lifecycle_daily" and draft.dedup_key == "lifecycle_daily:2026-11-03"
-    assert "3 clientes están en riesgo" in draft.body and "1 cliente está por vencer" in draft.body
-    assert "1 invitación sigue sin activar" in draft.body
-    assert "/admin/users?view=at_risk" in draft.body
-    assert not any(name in draft.body + draft.title for name in ("habito", "silencio", "triste", ".org", "@"))
-    assert draft.payload == {"expiring": 1, "at_risk": 3, "invited": 1}
+    assert "3 clientes en riesgo" in draft.body and "1 termina pronto" in draft.body and "1 invitación sin activar" in draft.body
+    assert ["Ver a los clientes", "/admin/users?view=at_risk"] in [b[:2] for row in draft.payload["buttons"] for b in row]
+    said = json.dumps([draft.title, draft.body, draft.payload], ensure_ascii=False)
+    assert not any(name in said for name in ("habito", "silencio", "triste", ".org", "@"))
+    assert {k: draft.payload["counts"][k] for k in ("expiring", "at_risk", "invited")} == {"expiring": 1, "at_risk": 3, "invited": 1}
     with psycopg.connect(world) as conn:
         assert notices.write(conn, [draft]) == 1 and notices.write(conn, [draft]) == 0, "once a day"
+        assert notices.morning(conn, at=AT + timedelta(hours=1)) == [], "and it is not even counted again"
 
 
 def test_metrics_hide_shares_of_a_handful(world: str) -> None:

@@ -316,17 +316,17 @@ def _tell(conn: psycopg.Connection[Any], user_id: int, template: str, key: str, 
 
 
 def _alert_owner(conn: psycopg.Connection[Any], request_id: int) -> None:
-    from fbi.notify.service import WEB_BASE
+    from fbi.notify.service import DO, button
 
     waiting = conn.execute("SELECT count(*) FROM customer.payment_requests WHERE status = 'submitted'").fetchone()
     count = int(waiting[0]) if waiting else 1
-    body = (f"Hay {count} aviso{'s' if count != 1 else ''} de pago por verificar. Cada uno se revisa dentro de un día "
-            f"hábil. Consola: {WEB_BASE}/admin/payments")
+    body = ("Quién es y la referencia del pago, en la consola. Le prometimos respuesta en un día hábil."
+            + (f" Hay {count} pagos por confirmar." if count > 1 else ""))
     conn.execute("""
         INSERT INTO audit.notifications (kind, dedup_key, title, body, payload)
         VALUES ('payment_request_new', %s, %s, %s, %s) ON CONFLICT (dedup_key) DO NOTHING
-    """, (f"payment_request_new:{request_id}", "Nuevo aviso de pago por verificar", body,
-          Json({"request_id": request_id, "waiting": count})))
+    """, (f"payment_request_new:{request_id}", "Un lector dice que ya pagó", body,
+          Json({"request_id": request_id, "waiting": count, "buttons": button("Revisarlo y confirmar", "/admin/payments", DO)})))
 
 
 # ── the reader sends and cancels ──────────────────────────────────────────────────────

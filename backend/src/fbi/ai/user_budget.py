@@ -11,8 +11,9 @@ allow it: ``call_json`` still asks Intelligence's, the narrative asks this one f
 The day and the month are Bogotá's, as Intelligence's (``fbi.ai.calendar``). The day's budget is the pace - what is left of
 the month before today over the days left, today included - and the day's ceiling is 1.5 times it: one heavy day cannot spend
 the month. The state is ``fbi.ai.usage.state_of`` over those numbers (EXHAUSTED at the ceiling or with the month spent). The
-month's spend crossing 50, 70, 85, 95 and 100 % drafts the owner's notice ``ai_user_budget`` once each (``audit.notifications``,
-keyed by month and threshold; the worker's notifier sends it): amounts and a link, nothing of a reader.
+month's spend crossing 90 and 100 % drafts the owner's notice ``ai_user_budget`` once each (``audit.notifications``, keyed by
+month and threshold; the worker's notifier sends it): amounts and a button, nothing of a reader. Below 90 % it is a line of his
+morning's summary (UX-536; until then 50, 70 and 85 % interrupted him with nothing to do about it).
 """
 
 from __future__ import annotations
@@ -27,14 +28,15 @@ import psycopg
 from psycopg.rows import tuple_row
 
 from fbi.ai.calendar import day_start, days_left_in_month, local_day, month_start
+from fbi.ai.config import AiSettings
 from fbi.ai.providers.base import LlmUsage
-from fbi.ai.usage import HARD_FACTOR, Budget, Purpose, UsageLedger, state_of
+from fbi.ai.usage import HARD_FACTOR, Budget, Purpose, UsageLedger, budget, state_of
 from fbi.core.env import environment
-from fbi.notify.service import WEB_BASE, Draft
+from fbi.notify.service import SPEND_BUTTON, Draft
 
 BUDGET_VAR: Final = "FBI_AI_USER_MONTHLY_BUDGET_USD"
 PURPOSE: Final = "user_narrative"
-ALERT_THRESHOLDS: Final = (50, 70, 85, 95, 100)
+ALERT_THRESHOLDS: Final = (90, 100)
 
 SPENT_SQL: Final = """
 SELECT COALESCE(sum(cost_usd), 0) FROM ai.user_usage WHERE at >= %(since)s AND at < %(until)s
@@ -120,17 +122,22 @@ def alert_drafts(b: Budget) -> list[Draft]:
     for t in ALERT_THRESHOLDS:
         if b.spent_month * 100 < b.monthly * t:
             continue
-        stop = ("La narrativa se detuvo: los lectores ven la lectura estructurada hasta el mes que viene o hasta que subas "
-                "el tope." if t >= 100 else
-                "Al llegar al 100 % la narrativa se detiene sola y los lectores ven la lectura estructurada.")
+        stop = ("Se detuvo: no escribe lecturas nuevas hasta el mes que viene o hasta que subas el tope." if t >= 100 else
+                "Al llegar al 100 % deja de escribir lecturas nuevas hasta el mes que viene o hasta que subas el tope.")
         out.append(Draft(
             "ai_user_budget", f"ai_user_budget:{month}:{t}",
-            f"IA de lectores: {t} % del presupuesto de {month}",
-            f"Gastado {_usd(b.spent_month)} de {_usd(b.monthly)} este mes, aparte del presupuesto de Intelligence. {stop} "
-            f"Consola: {WEB_BASE}/admin/ai",
+            f"La IA de los lectores gastó el {t} % del mes",
+            f"Van {_usd(b.spent_month)} de {_usd(b.monthly)}, aparte del presupuesto de Intelligence. {stop} Las páginas siguen funcionando.",
             {"month": month, "threshold": t, "spent_usd": str(_money(b.spent_month)),
-             "budget_usd": str(_money(b.monthly))}))
+             "budget_usd": str(_money(b.monthly)), "buttons": SPEND_BUTTON}))
     return out
+
+
+def month_lines(conn: psycopg.Connection[Any], at: datetime) -> list[str]:
+    """What the AI has cost this month, for the owner's morning (``fbi.notify.morning``): PrediGol's and the readers', each against its budget."""
+    own = budget(conn, at=at, settings=AiSettings.from_env())
+    readers = user_budget(conn, at=at, monthly=monthly_budget())
+    return [f"{what}: US${b.spent_month:.0f} de US${b.monthly:.0f} este mes" for what, b in (("IA", own), ("IA de los lectores", readers)) if b.monthly > 0]
 
 
 def draft_alerts(conn: psycopg.Connection[Any], *, at: datetime, monthly: Decimal) -> list[int]:

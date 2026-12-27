@@ -440,13 +440,14 @@ def test_the_owner_hears_of_each_threshold_once_with_amounts_and_nothing_of_a_re
     def b(spent: str, monthly: str = "30") -> Budget:
         return Budget("NORMAL", Decimal(0), Decimal(spent), Decimal(1), Decimal(monthly), day=dt.date(2026, 11, 3))
 
-    assert user_budget.alert_drafts(b("10")) == []
-    half = user_budget.alert_drafts(b("16"))
-    assert [d.dedup_key for d in half] == ["ai_user_budget:2026-11:50"] and half[0].kind == "ai_user_budget"
-    assert "US$ 16,00 de US$ 30,00" in half[0].body and "Intelligence" in half[0].body
+    assert user_budget.alert_drafts(b("26")) == [], "until 90 % it is a line of his morning (UX-536)"
+    near = user_budget.alert_drafts(b("27"))
+    assert [d.dedup_key for d in near] == ["ai_user_budget:2026-11:90"] and near[0].kind == "ai_user_budget"
+    assert "US$ 27,00 de US$ 30,00" in near[0].body and "Intelligence" in near[0].body
+    assert near[0].payload["buttons"] == [[["Ver el gasto", "/admin/operation#tab=costs"]]] and "http" not in near[0].body
     full = user_budget.alert_drafts(b("30"))
-    assert [d.payload["threshold"] for d in full] == [50, 70, 85, 95, 100]
-    assert "se detuvo" in full[-1].body
+    assert [d.payload["threshold"] for d in full] == [90, 100]
+    assert "Se detuvo" in full[-1].body and "Se detuvo" not in full[0].body
     assert user_budget.alert_drafts(b("5", monthly="0")) == [], "no budget, no notice"
 
 

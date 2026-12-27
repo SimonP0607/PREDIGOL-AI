@@ -28,7 +28,7 @@ Tu cuenta, la cuenta sintética, las suspendidas y las desactivadas **no tienen 
 | **Clientes** | Una columna **Estado** con su motivo y dos vistas nuevas con su conteo: **En riesgo** e **Invitados sin activar**. |
 | **Ficha del cliente** | Una sección **Ciclo de vida**: su estado de hoy y la lista de los días en que cambió (un renglón por cambio). |
 | **Soporte** | La solicitud de un lector en riesgo va **primero dentro de su prioridad** y lleva la etiqueta «Lector en riesgo». No salta por encima de lo urgente. |
-| **Aviso de la mañana** | Desde las 7:00 (Bogotá), un aviso en tu bandeja: cuántos clientes están en riesgo, por vencer y sin activar, con el enlace a Clientes. **Números y un enlace, nunca nombres.** Uno por día. |
+| **Resumen de la mañana** | Desde las 7:00 (Bogotá), en tu Telegram: cuántos clientes están en riesgo, cuántas membresías terminan y cuántas invitaciones siguen sin activar, junto con lo demás que te espera (UX-536), y el botón que abre a quiénes. **Números, nunca nombres.** Uno por día. |
 | **Producto → Ciclo de vida** | Los siete conteos del último día calculado, la **renovación** (membresías que terminaron en 30 días y tienen un periodo posterior), la **activación en 7 días**, y quienes **vuelven** en su 2.ª semana (días 7 a 13) y en su 2.º mes (días 30 a 36). Un porcentaje solo se muestra desde **30 lectores** en la cohorte; antes dice «Datos insuficientes: n de 30». |
 
 Las cifras son para vigilar, no para optimizar: ningún mensaje ni empujón sale por ellas.
