@@ -3,8 +3,8 @@
  * Partidos or by the hour they start, what a search and the filters leave, and the prices above their fair one. It joins what the API
  * said, it computes no price. Pure: no React here.
  */
-import { fold } from "@/lib/fold";
 import { toNumber } from "@/lib/i18n/format";
+import { holdsSide } from "@/lib/sideMarks";
 import { countryLabel } from "@/product/matches/country";
 import { placeOf } from "@/product/matches/order";
 import { reasonOf, type FollowSet } from "@/product/favorites/follow";
@@ -196,18 +196,13 @@ export function filterLines(
   follow: FollowSet | null,
   keys: readonly string[],
 ): OddsLine[] {
-  const words = fold(f.q.trim()).split(/\s+/).filter(Boolean);
   const min = toNumber(f.oddsMin);
   const max = toNumber(f.oddsMax);
   return lines.filter((line) => {
     if (f.mine && follow && !isOwn(line, follow)) return false;
-    if (words.length > 0) {
-      const c = line.competition;
-      const hay = fold(
-        `${line.home.name} ${line.away.name} ${c.name} ${countryLabel(c.country, null) ?? ""}`,
-      );
-      if (!words.every((w) => hay.includes(w))) return false;
-    }
+    const c = line.competition;
+    const names = `${line.home.name} ${line.away.name} ${c.name} ${countryLabel(c.country, null) ?? ""}`;
+    if (!holdsSide(names, f.q)) return false;
     if (f.bookmaker === null && min === null && max === null) return true;
     return cellsOf(line, keys).some((cell) =>
       cell.prices.some((p) => {

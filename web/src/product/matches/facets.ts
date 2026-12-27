@@ -4,6 +4,7 @@
  * by gender, by a team's name (En vivo) or by a team or a competition (Partidos). Pure: no React here.
  */
 import type { CompetitionRef, MatchSummary } from "@/lib/api/v1/types";
+import { holdsSide } from "@/lib/sideMarks";
 import { countryCode, countryLabel } from "./country";
 
 export type Category = "league" | "cup" | "continental" | "international" | "women" | "youth";
@@ -80,22 +81,12 @@ export function countryOptions(
   );
 }
 
-function fold(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
-}
-
-/** A team's name, any of the two, every word: "real ma" finds Real Madrid; accents do not matter. */
+/** A team's name, any of the two, every word: "real ma" finds Real Madrid; accents do not matter, and "arsenal femenino" is Arsenal W. */
 export function matchesTeam(
   m: { home: { name: string }; away: { name: string } },
   query: string,
 ): boolean {
-  const q = fold(query.trim());
-  if (!q) return true;
-  const hay = fold(`${m.home.name} ${m.away.name}`);
-  return q.split(/\s+/).every((w) => hay.includes(w));
+  return holdsSide(`${m.home.name} ${m.away.name}`, query);
 }
 
 /**
@@ -107,19 +98,15 @@ export function matchesTeamOrCompetition(
   m: Pick<MatchSummary, "competition" | "home" | "away">,
   query: string,
 ): boolean {
-  const q = fold(query.trim());
-  if (!q) return true;
   const c = m.competition;
-  const hay = fold(
-    [
-      m.home.name,
-      m.away.name,
-      c.name,
-      c.country ?? "",
-      countryLabel(c.country, c.country_code) ?? "",
-    ].join(" "),
-  );
-  return q.split(/\s+/).every((w) => hay.includes(w));
+  const names = [
+    m.home.name,
+    m.away.name,
+    c.name,
+    c.country ?? "",
+    countryLabel(c.country, c.country_code) ?? "",
+  ];
+  return holdsSide(names.join(" "), query);
 }
 
 /**

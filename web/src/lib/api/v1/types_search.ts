@@ -23,6 +23,8 @@ export interface SearchFixtureHitV2 {
   /** The competition. */
   sublabel: string;
   kickoff_at: string;
+  home_team_id?: number;
+  away_team_id?: number;
 }
 
 /** A group: its hits, or why there are none (`sin_resultados`, `no_entregado`...). */

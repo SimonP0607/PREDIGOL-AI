@@ -172,6 +172,18 @@ describe("one search box for a team or a competition (plan Partidos, P6)", () =>
   test("En vivo keeps its team-only search", () => {
     expect(matchesTeam(m, "la liga")).toBe(false);
   });
+
+  test("«arsenal femenino» is Arsenal W, in both lists, and never the men's Arsenal (UX-549)", () => {
+    const side = (name: string) => ({ id: 1, name, logo_url: null }) as never;
+    const women = { competition: comp({}), home: side("Arsenal W"), away: side("West Ham W") };
+    const men = { competition: comp({}), home: side("Arsenal"), away: side("West Ham") };
+    for (const typed of ["arsenal femenino", "west ham femen", "arsenal w"]) {
+      expect(matchesTeamOrCompetition(women, typed)).toBe(true);
+      expect(matchesTeam(women, typed)).toBe(true);
+    }
+    expect(matchesTeamOrCompetition(men, "arsenal femenino")).toBe(false);
+    expect(matchesTeam(men, "arsenal femenino")).toBe(false);
+  });
 });
 
 describe("a facet that does not play that day is ignored (plan Partidos, P2)", () => {

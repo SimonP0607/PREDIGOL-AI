@@ -23,6 +23,7 @@ import {
   readRecent,
   RECENT_KEY,
   suggestionsOfV2,
+  withSides,
   writeRecent,
   type SearchGroup,
 } from "./model";
@@ -214,6 +215,58 @@ describe("the search v2 (C-10, AP-B07)", () => {
       params: { fixtureId: "901" },
     });
     expect(hitLink(nation!, false)).toEqual({ to: "/matches", search: { q: "España" } });
+  });
+
+  test("«arsenal femenino» brings the women's side and its matches, asked for as it is stored (UX-549)", () => {
+    // as the API answers both on 27-dic-2026: nothing to the first, and the men's side, the youth one and their matches to the second
+    const none = v2({
+      teams: group(),
+      national_teams: group(),
+      players: group(),
+      competitions: group(),
+      fixtures: group(),
+    });
+    const team = (id: number, label: string) => ({
+      kind: "team" as const,
+      id,
+      label,
+      sublabel: "England",
+      matched: label,
+    });
+    const match = (id: number, label: string, home: number, away: number) => ({
+      id,
+      label,
+      sublabel: "FA WSL",
+      kickoff_at: "2027-01-10T12:30:00Z",
+      home_team_id: home,
+      away_team_id: away,
+    });
+    const marked = v2({
+      teams: group([team(77, "Arsenal W"), team(42, "Arsenal"), team(79, "Arsenal U21")]),
+      fixtures: group([
+        match(901, "Crystal Palace v Arsenal", 52, 42),
+        match(902, "Arsenal W v Brighton W", 77, 80),
+      ]),
+    });
+    const both = withSides(none, marked, "arsenal w");
+    expect(both.groups.teams.items.map((t) => t.label)).toEqual(["Arsenal W"]);
+    expect(both.groups.fixtures.items.map((f) => f.id)).toEqual([902]);
+    // what was typed goes after, and nothing twice
+    const again = withSides(
+      { ...both, groups: { ...both.groups, ...v2().groups } },
+      marked,
+      "arsenal w",
+    );
+    expect(again.groups.teams.items.map((t) => t.id)).toEqual([77, 101]);
+    expect(withSides(both, marked, "arsenal w").groups.teams.items).toHaveLength(1);
+    // the name it is stored with decides, whatever language its label comes in
+    const named = { ...team(77, "Arsenal W"), label: "Arsenal Femenino" };
+    expect(withSides(none, v2({ teams: group([named]) }), "arsenal w").groups.teams.items).toEqual([
+      named,
+    ]);
+    // nothing with the mark, or no second answer: what was typed, as it came
+    expect(withSides(none, v2(), "arsenal w")).toBe(none);
+    expect(withSides(none, undefined, "arsenal w")).toBe(none);
   });
 
   test("«¿Quisiste decir…?»: up to three close names, only from an answer that has them", () => {
