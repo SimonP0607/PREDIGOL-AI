@@ -8,7 +8,7 @@ reads the facts they need from the tables the ingestion fills, asks them, and wr
 THE FACTS IT READS
 ------------------
 * the transfers the provider lists (``core.player_transfers``, the newest snapshot of each player): a date, the club out and the club
-  in; a transfer with no date cannot be placed in time and is left out;
+  in; a transfer with no date cannot be placed in time and is left out, and so is one with a date that cannot be true (``sp.POSSIBLE_DATE_SQL``);
 * the squad sheets of the matches and their statistics (``core.fixture_lineup_players_sided`` and ``core.fixture_player_stats_sided``): he was in the
   matchday squad of a club that day. Only matches that were played (live or finished) and only clubs: a national team is not where a
   man plays his football, and a team nobody has classified is not taken for a club. WHICH side of the match he was on is decided by
@@ -118,10 +118,11 @@ def placed_matches(sheet: Iterable[MatchRow], statistics: Iterable[MatchRow]) ->
 
 # ── the history of the clubs ─────────────────────────────────────────────────────────────────────────────────────────────
 
-TRANSFERS_SQL: Final = """
-SELECT provider_player_id, transfer_date, type, team_in_id, team_in_name, team_out_id, team_out_name
-  FROM core.player_transfers_latest
- WHERE provider_player_id = ANY(%(players)s) AND provider_player_id > 0 AND transfer_date IS NOT NULL"""
+TRANSFERS_SQL: Final = f"""
+SELECT t.provider_player_id, t.transfer_date, t.type, t.team_in_id, t.team_in_name, t.team_out_id, t.team_out_name
+  FROM core.player_transfers_latest t LEFT JOIN core.players p ON p.provider_player_id = t.provider_player_id
+ WHERE t.provider_player_id = ANY(%(players)s) AND t.provider_player_id > 0
+   AND {sp.POSSIBLE_DATE_SQL.format(day="t.transfer_date", born="p.birth_date")}"""
 SHEET_ROWS_SQL: Final = """
 SELECT p.provider_player_id, p.fixture_id, (f.kickoff_at AT TIME ZONE 'UTC')::date, p.team_side, f.home_team_id, f.away_team_id
   FROM core.fixture_lineup_players_sided p JOIN core.fixtures f ON f.id = p.fixture_id

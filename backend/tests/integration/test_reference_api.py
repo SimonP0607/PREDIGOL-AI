@@ -5,7 +5,7 @@ own prediction - each with the payload it comes from, and "not read yet" kept ap
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import psycopg
@@ -65,6 +65,20 @@ def test_a_player_page_says_not_read_yet_then_shows_the_lists_with_their_source(
     assert detail.provenance["transfers"].payload_hash == "rp-t"
     assert detail.provenance["trophies"].checked_at == T0 and detail.provenance["trophies"].payload_hash is None
     assert unnamed(detail) and {p.source for p in detail.provenance.values()} == {"PrediGol"}
+
+
+def test_a_transfer_with_a_date_that_cannot_be_true_is_told_without_it(db: psycopg.Connection, seed: Seed) -> None:
+    """UX-541: «1 ene 1926», of a man born in 2002. The move stays; the day somebody typed wrong does not."""
+    pid = a_player(db)
+    db.execute("UPDATE core.players SET birth_date = '2002-04-30' WHERE id = %s", (pid,))
+    payload(db, seed, "rp-d")
+    clubs = {"in": {"id": 33, "name": "Manchester United"}, "out": {"id": 1138, "name": "America"}}
+    ref.apply_transfers(db, ref.Target("k", {}, timedelta(days=7), {}), {"response": [{
+        "player": {"id": 13491}, "update": "2026-08-01T00:00:00+00:00",
+        "transfers": [{"date": day, "type": "Free", "teams": clubs} for day in ("1926-01-01", "2025-07-01")]}]}, "rp-d", T0)
+    told = center.player(db, pid).data
+    assert told is not None and told.transfers is not None
+    assert [(t.transfer_date, t.team_in) for t in told.transfers.data] == [(None, "Manchester United"), (date(2025, 7, 1), "Manchester United")]
 
 
 def test_a_competition_reference_shows_the_lists_rounds_and_the_current_round(db: psycopg.Connection,
