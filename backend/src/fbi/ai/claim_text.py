@@ -394,7 +394,9 @@ _WORDS: Final[tuple[tuple[re.Pattern[str], str], ...]] = tuple((re.compile(p), s
     (r"\b(?:el|la) preview\b", "la previa"), (r"\bUna? preview\b", "Una previa"), (r"\buna? preview\b", "una previa"), (r"\bpreview\b", "previa"),
     (r"\b[Dd]e la XI\b", "del once"), (r"\bla XI\b", "el once"), (r"\bLa XI\b", "El once"), (r"\buna XI\b", "un once"),
     (r"(?<=[a-záéíóúñ] )(?:XI|11) (?=probable|titular|previst|esperad|predich|posible|conocid|inicial)", "once "), (r"\b((?:[Uu]n|[Ee]l|[Ss]u|[Úú]ltimo|mejor|del|al|posible)) XI\b", r"\1 once"),
-    (r"\b(previa [^.;,]{3,60}?) publicado\b", r"\1 publicada"), (r"\bliveticker\b", "minuto a minuto"), (r"\b(el|su) squad\b", r"\1 grupo"), (r"\bline-?up\b", "alineación")))
+    (r"\b(previa [^.;,]{3,60}?) publicado\b", r"\1 publicada"), (r"\bliveticker\b", "minuto a minuto"), (r"\b(el|su) squad\b", r"\1 grupo"), (r"\bline-?up\b", "alineación"),
+    (r"\bdiffidat[oi]\b", "a una amarilla de la suspensión"), (r"\bestá forfait\b", "es baja"), (r"\bun forfait\b", "una baja"), (r"\bforfait\b", "baja"),
+    (r"['«\"]?\b(?:Einsatz )?fraglich\b['»\"]?", "duda")))
 
 
 def plainly(text: str | None) -> str | None:
