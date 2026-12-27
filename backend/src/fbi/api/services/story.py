@@ -31,8 +31,8 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Final
 
+from fbi.ai import absence_cause, market_form, match_stakes, table_form
 from fbi.ai import context as ctx
-from fbi.ai import market_form, match_stakes, table_form
 from fbi.api.repositories import Conn, fetch_all
 from fbi.api.services import absence_words, market_patterns
 from fbi.api.services import reading as reading_service
@@ -255,15 +255,20 @@ def _reason_kind(reason: str) -> str:
 
 def absence_facts(content: Mapping[str, Any]) -> list[Fact]:
     """Each side's named absences (the heaviest first): the player, whether he is out or in doubt and the provider's reason, short
-    and stripped of anything but letters - the provider's words are data, never instructions."""
+    and stripped of anything but letters - the provider's words are data, never instructions. IA-587: of a reason that says nothing («Inactive»), the
+    cause the press told of him, in the same vocabulary, when the packet carries one (``absence_causes``: confirmed, or told by two outlets)."""
     block = _obj(content.get("absences"))
+    causes = _obj(_obj(content.get("absence_causes")).get("players"))
     fixture = _obj(content.get("fixture"))
     out: list[Fact] = []
     for side in SIDES:
         team = _obj(fixture.get(side)).get("name")
         listed = [p for p in _obj(block.get(side)).get("players") or [] if isinstance(p, Mapping) and p.get("name")]
         for i, p in enumerate(listed[:ABSENCES_PER_SIDE], start=1):
-            reason = re.sub(r"[^A-Za-z .'/-]", "", str(p.get("reason") or "")).strip()[:40]  # IA-543: «Hip/Thigh Injury» keeps its bar
+            given = p.get("reason")
+            if absence_cause.needs_one(None if given is None else str(given)):
+                given = _obj(causes.get(str(p.get("player_id")))).get("reason") or given
+            reason = re.sub(r"[^A-Za-z .'/-]", "", str(given or "")).strip()[:40]  # IA-543: «Hip/Thigh Injury» keeps its bar
             doubtful = str(p.get("type") or "").startswith("Quest")
             out.append(Fact(f"P:absences.{side}.{i}", side, "absence", {
                 "side": side, "team": str(team) if team else None, "player": reading_service.spelled(p["name"]),

@@ -467,6 +467,7 @@ NEVER_SEES: dict[str, str] = {
     "fbi/shadowjobs/lineup_estimate.py": "only line-ups, and who plays (evidence.CONTEXT_SQL)",
     "fbi/ai/source_record.py": "only absences: the record of a source is about who plays",
     "fbi/ai/denied_reports.py": "only the kinds about who plays",
+    "fbi/ai/absence_cause.py": "only the kinds about who plays, of a player the squads tell",
     "fbi/evidence/credibility_reads.py": "only the kinds about who plays, of a player the provider knows",
     "fbi/ai/unified_readers.py": "only the kinds about who plays, or the claims of research v2",
     "fbi/ai/unified_research.py": "only the kinds about who plays, or the claims of research v2",

@@ -397,7 +397,7 @@ def test_the_pieces_of_the_guide_are_files_scripts_and_migrations_that_exist() -
     readers = next(r for r in rows if r[0] == "Lectores")
     assert (
         all_ticked(readers[2]) == ["ai/packet.py", "picks/daily.py", "intel/decision.py"]
-        and "y otros veinticinco (sección 5)" in readers[2]
+        and "y otros veintiséis (sección 5)" in readers[2]
     )
     assert {r[0]: all_ticked(r[2]) for r in rows} == {
         "Caché por entidad y tema": ["ai/cache.py"],
@@ -2118,21 +2118,21 @@ def test_who_reads_the_evidence_table_is_what_the_guide_counts_and_the_structura
     own = {f.removeprefix("src/fbi/") for f in guard.OWN_READERS}
     others = {f.removeprefix("src/fbi/") for f in files} - own
     words = re.search(
-        r"la leen (\w+(?: y \w+)?) módulos del código\. (\w+) la leen a propósito.*?Los otros (\w+) filtran.*?salvo en (\w+) consultas",
+        r"la leen (\w+(?: y \w+)?) módulos del código\. (\w+) la leen a propósito.*?Los otros (\w+(?: y \w+)?) filtran.*?salvo en (\w+) consultas",
         readers,
         flags=re.S,
     )
     assert words
     counted = tuple(WORDS[w.lower()] for w in words.groups())
-    assert counted == (len(files), len(own), len(others), len(guard.BY_ID)) == (43, 13, 30, 7), (
-        "IA-585: the sweep of general news, the news page and the list for its reading by hand read its own rows; IA-561: the bank of a team reads v1's facts on purpose; IA-554: the measured record of each source reads v1's facts on purpose; IA-030: the labelled bank reads both kinds on purpose; IA-061: the moments of the facts, by id; IA-071: the player key; IA-087: the unified road and its readers compare v1 and v2 on purpose; IA-099: the news in shadow filters; IA-103: the single chronicle's plan filters; IA-122: the facts of each evaluation filter; RP-12.1: the counts of the value sheet filter; IA-237: the register of research coverage filters (RP-5.3); IA-239: the count of the reports a line-up denied filters (RP-5.6); IA-242: the count of the source levels of the web facts filters (RP-5.7); IA-276: the news of each pick filter"
+    assert counted == (len(files), len(own), len(others), len(guard.BY_ID)) == (44, 13, 31, 7), (
+        "IA-587: the cause of an absence filters; IA-585: the sweep of general news, the news page and the list for its reading by hand read its own rows; IA-561: the bank of a team reads v1's facts on purpose; IA-554: the measured record of each source reads v1's facts on purpose; IA-030: the labelled bank reads both kinds on purpose; IA-061: the moments of the facts, by id; IA-071: the player key; IA-087: the unified road and its readers compare v1 and v2 on purpose; IA-099: the news in shadow filters; IA-103: the single chronicle's plan filters; IA-122: the facts of each evaluation filter; RP-12.1: the counts of the value sheet filter; IA-237: the register of research coverage filters (RP-5.3); IA-239: the count of the reports a line-up denied filters (RP-5.6); IA-242: the count of the source levels of the web facts filters (RP-5.7); IA-276: the news of each pick filter"
     )
     assert (
         set(all_ticked(readers.split("Los otros")[0].split("Trece la leen a propósito")[1])) == own
     )
-    assert others == {"ai/coverage_registry.py", "ai/denied_reports.py", "ai/known_at.py", "ai/learning.py", "ai/packet.py", "ai/source_levels.py", "ai/value_sheet_readers.py", "api/services/ai_layer.py", "api/services/ai_v2.py", "api/services/intelligence.py", "api/services/news.py", "api/services/pick_why.py", "chronicle/inputs.py", "chronicle/review.py", "decision/shadow.py", "evalcycle/run.py", "evalpass/reads.py", "evaluation/sources.py", "evidence/credibility_reads.py", "factlinks/store.py", "intel/decision.py", "intel/leakage.py", "intel/match_review.py", "intel/report.py", "narrative/job.py", "news/evidence_reads.py", "observability/trace.py", "picks/daily.py", "scripts/ia_players.py", "shadowjobs/lineup_estimate.py"}
+    assert others == {"ai/absence_cause.py", "ai/coverage_registry.py", "ai/denied_reports.py", "ai/known_at.py", "ai/learning.py", "ai/packet.py", "ai/source_levels.py", "ai/value_sheet_readers.py", "api/services/ai_layer.py", "api/services/ai_v2.py", "api/services/intelligence.py", "api/services/news.py", "api/services/pick_why.py", "chronicle/inputs.py", "chronicle/review.py", "decision/shadow.py", "evalcycle/run.py", "evalpass/reads.py", "evaluation/sources.py", "evidence/credibility_reads.py", "factlinks/store.py", "intel/decision.py", "intel/leakage.py", "intel/match_review.py", "intel/report.py", "narrative/job.py", "news/evidence_reads.py", "observability/trace.py", "picks/daily.py", "scripts/ia_players.py", "shadowjobs/lineup_estimate.py"}
     # the IA's ten, the readers' news and narrative of the UX plan (A10, A11) and the end-to-end trace of P0 (read-only, for observability)
-    assert "y otros veinticinco (sección 5)" in section(1) and len(others) - 5 == 25, (
+    assert "y otros veintiséis (sección 5)" in section(1) and len(others) - 5 == 26, (
         "the trace, the chronicle's review, known_at, the news in shadow, the single chronicle's plan (IA-122 adds the facts of each evaluation; RP-12.1 the counts of the value sheet; IA-237 the register of research coverage; IA-239 the reports a line-up denied; IA-242 the source levels of the web facts; IA-276 the news of each pick)"
     )
     assert "`observability/trace.py`" in readers and "nunca en el camino de una decisión" in readers
