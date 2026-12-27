@@ -2186,11 +2186,69 @@ SA_IA477: Final = Protocol(
     seed=20261217,
 )
 
-SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279, SA_IA477)}
+SA_IA598: Final = Protocol(
+    "SA-IA598-COUNTS",
+    version="proto-sa-ia598-counts-v1",
+    title="Córners, tarjetas y tiros un día antes (counts-ahead-v1): ¿sabemos algo que las casas todavía no dicen?",
+    question=(
+        "Entre 60 y 15 horas antes del inicio, cuando la cifra de PrediGol de córners, tarjetas o tiros (family-match-v1) junto con la de las casas "
+        "dice que la mejor cuota paga de más (fbi.picks.counts_ahead), ¿ocurre más de lo que las casas esperaban? Es confirmatorio de lo visto el "
+        "27-dic-2026 con los partidos del 1-oct al 25-dic: 2.881 elegidos, acertó el 53,5 % donde las casas decían 48,7 % (+4,7 puntos, error 0,9), "
+        "+7,4 % de rendimiento a la mejor cuota (error 1,9) y +1,7 % a la segunda (error 1,8). Aquella muestra eligió la regla y no cuenta aquí."
+    ),
+    null="Lo elegido ocurre, de media, lo que decían las casas sin su margen al captar la cuota, o menos.",
+    alternative="Lo elegido ocurre más de lo que decían las casas: su cifra de un día antes no contenía todo lo que PrediGol sabía.",
+    unit="Un partido con una cuota elegida por counts-ahead-v1 (una por partido: la primera respuesta del proveedor que la da), ganada o perdida.",
+    data=(
+        "Partidos de las competiciones que se siguen con inicio el 29-dic-2026 a las 05:00 UTC o después (00:00 de Bogotá, tras este registro), "
+        "terminados y con su recuento. Nuestra cifra: la última de models.match_forecasts con version = 'family-match-v1' y known_at anterior a la "
+        "captura de la cuota. Las casas: market.odds_quotes de cada respuesta del proveedor entre 60 y 15 horas antes, solo las líneas de esa "
+        "respuesta, sin margen por Shin y con tres casas o más que cotizan la línea entera. Resultado: market.fixture_outcomes con la regla de "
+        "liquidación del mercado. Cierre: la última respuesta antes del inicio. Nada posterior a la captura entra en la elección."
+    ),
+    split="Prospectivo: solo partidos posteriores al registro. Ninguno del 1-oct al 28-dic-2026 entra.",
+    primary_metric=(
+        "D = media de (ganada 1, perdida 0) menos la probabilidad de las casas sin margen al captar la cuota, sobre los partidos elegidos. Error típico "
+        "agrupado por día de Bogotá; intervalo al 95 % por bootstrap de días (2.000 remuestreos, semilla fija)."
+    ),
+    pass_rule=(
+        "PASA si D dividido por su error es 2,80 o más en la primera mirada, o 1,98 o más en la segunda (O'Brien y Fleming, dos miradas, 5 % en total), y "
+        "además el rendimiento medio a la mejor cuota y el valor medio al cierre son mayores que 0. Pasar no publica nada: permite proponer al dueño "
+        "que estas cuotas sean candidatas de su pick del día, con argumento escrito y noticias leídas, que sigue siendo decisión suya."
+    ),
+    reject_rule=(
+        "NO PASA si en la segunda mirada no llega a 1,98 o el rendimiento medio a la mejor cuota es 0 o menos: lo del 27-dic no se confirma, se dice así al "
+        "dueño y la regla no se usa. Si en la primera D es negativo, se para ahí con el mismo resultado."
+    ),
+    secondary=(
+        "Rendimiento a la mejor y a la segunda mejor cuota, y valor de la cuota al cierre.",
+        "D por mercado (córners del partido, de un equipo, quién saca más, tarjetas, tiros), por horas antes del inicio y por cuota.",
+        "D de los que las casas entre sí no ven (su cifra por la mejor cuota, menos de 1): separa lo que sabemos de una casa que va retrasada.",
+        "Las tres y las cinco de más valor de cada día de Bogotá: lo que vería el dueño.",
+        "Cuántas de las cuotas elegidas seguían en pie en la siguiente respuesta del proveedor.",
+    ),
+    min_sample="450 partidos elegidos para la primera mirada y 900 para la segunda, en 14 y 28 días de Bogotá o más.",
+    power_note=(
+        "Un acierto menos su probabilidad tiene una desviación típica de 0,50. Con 900 partidos el error de D es de 1,7 puntos: si D fuera 4,7, se ve ocho de "
+        "cada diez veces; si fuera la mitad, tres de cada diez. Con 34 elegidos al día como en octubre-diciembre, 900 son unas cuatro semanas; en enero, "
+        "con el calendario a medias, más."
+    ),
+    exclusions=(
+        "Partidos aplazados, suspendidos o sin el recuento del mercado elegido.",
+        "Partidos sin cifra de family-match-v1 antes de la captura.",
+    ),
+    stopping="Dos miradas, fijadas hoy: a los 450 y a los 900 partidos elegidos. Entre medias solo se cuenta cuántos van, no cómo van.",
+    segments=("Todas las competiciones que se siguen.", "Por mercado, por horas y por cuota (secundario)."),
+    registered_on="2026-12-27",
+    seed=20261227,
+)
+
+SA_GATES: Final[dict[str, Protocol]] = {p.key: p for p in (SA_IA270, SA_IA279, SA_IA477, SA_IA598)}
 """IA-288: the activation gates of the second audit that change a selection rule (Plan, Fase 4: «ninguna regla de selección cambia sin su
 protocolo preinscrito»). Out of ``PROTOCOLS`` for the same reason as ``PM_LAB``; ``require`` finds them. IA-477 (17-dic-2026): the rule of
 the pick of the day by its argument (``fbi.picks.argued``), which chooses the owner's evaluation set, is registered here before its first
-pick exists."""
+pick exists. IA-598 (27-dic-2026): the prices of the counts chosen a day before a match (``fbi.picks.counts_ahead``), registered before the first match
+it reads."""
 
 PROTOCOLS: Final[dict[str, Protocol]] = {p.key: p for p in (A02, A09, B09, A08, C02, A03, B03_V2, B07, B10, B11, B12, B13, B14, K02, C08, C09, K03,
                                                             K04)}

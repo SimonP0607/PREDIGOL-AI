@@ -64,6 +64,9 @@ NAMES_THE_TABLE = {
     "scripts/consumers_map.py": "RP-0.3 (IA-167): looks for the NAME of the table in the code to say who reads it; it reads source files, never the table, and nothing it prints feeds a pick or a decision",
     "scripts/compare_probabilities.py": "PICKS F3 (BE-021): puts the page's forecast beside the board's and Intelligence's probability, selection by selection, over a READ ONLY connection; "
                                         "a measure of whether the two agree, printed for a person - never an input of a pick or a decision",
+    "research/protocol.py": "IA-598: the protocol SA-IA598-COUNTS says in its text where PrediGol's figure is read; it is words, it queries nothing",
+    "scripts/ia_counts_ahead.py": "IA-598: sets the counts of `family-match-v1` a day before a match beside the prices of that moment, over a READ ONLY connection, for its registered "
+                                  "protocol; printed for a person - never an input of a pick or a decision",
 }
 
 IMPORTS_THE_WRITER = {
