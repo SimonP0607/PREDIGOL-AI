@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { expect, request, test, type APIRequestContext, type Page } from "@playwright/test";
 import { credentials, statePath, totpSecret } from "./accounts";
 import { L, assertClean, getJson, sendJson, settle, watch } from "./support";
-import { nextCode } from "./totp";
+import { nextCode, stepNow } from "./totp";
 
 const BASE = process.env["E2E_BASE_URL"] ?? "http://127.0.0.1:5173";
 const SINK = process.env["E2E_MAIL_SINK"] ?? "";
@@ -409,9 +409,11 @@ test.describe("self-service on, with the QA messenger", () => {
     page,
     browser,
   }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
     const admin = await owner();
     const { id, email } = await account(admin, "address");
+    // the owner's code works once, and the setup, another process, may have spent this half-minute's and the next one's
+    const fresh = stepNow() + 2;
     const next = `e2e.new.${Date.now()}@predigol.local`;
     let current = email;
     const desk = await (
@@ -434,7 +436,10 @@ test.describe("self-service on, with the QA messenger", () => {
         .fill("Me dijo el día de su último pago por el WhatsApp de su ficha");
       await desk.getByTestId("change-email-password").fill(credentials("admin").password);
       const secret = totpSecret("admin");
-      if (secret) await desk.getByTestId("change-email-code").fill(nextCode(secret));
+      if (secret) {
+        await expect.poll(stepNow, { timeout: 65_000 }).toBeGreaterThanOrEqual(fresh);
+        await desk.getByTestId("change-email-code").fill(nextCode(secret));
+      }
       await desk.getByTestId("change-email-send").click();
       await expect(desk.getByTestId("email-change-pending")).toContainText(next);
       return since;
@@ -468,6 +473,8 @@ test.describe("self-service on, with the QA messenger", () => {
       // the second one: confirmed from the new mailbox, with a button
       since = await ask();
       const link = linkOf(await mailFor(next, "email_change_confirm", since), "/confirm-new-email");
+      // a link opens in its own tab: over the first one, only what follows the «#» would change
+      await page.goto("about:blank");
       await page.goto(link);
       await expect(page.getByTestId("new-email-address")).toHaveText(next);
       expect(await enters(email), "looking at the link changes nothing").toBe(200);
