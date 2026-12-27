@@ -93,6 +93,11 @@ describe("the directory's model", () => {
     expect(regionOf("Panama", null)).toBe("norte");
     expect(regionOf("Scotland", null)).toBe("europa");
     expect(regionOf("United-Arab-Emirates", "")).toBe("asia");
+    // and never by a code ISO withdrew: «Serbia» was YU, «France» FX (UX-548)
+    for (const european of ["Serbia", "France", "Russia"])
+      expect(regionOf(european, null)).toBe("europa");
+    expect(regionOf("Benin", null)).toBe("africa");
+    expect(regionOf("Myanmar", null)).toBe("asia");
     expect(regionOf("Atlantis", null)).toBe("otras");
   });
 

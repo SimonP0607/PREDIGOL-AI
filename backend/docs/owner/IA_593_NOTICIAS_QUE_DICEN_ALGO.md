@@ -1,6 +1,6 @@
 # IA-593 · Noticias que dicen algo, y en español
 
-**Estado (27-dic-2026): escrito y probado. Lo primero cambia al desplegar; lo segundo espera el sí del dueño (`FBI_AI_EXTRACT_SPANISH`).**
+**Estado (27-dic-2026): escrito y probado. Lo primero cambia al desplegar; lo segundo se enciende con `FBI_AI_EXTRACT_SPANISH`: el dueño dijo sí el 27-dic-2026.**
 
 ## Por qué
 

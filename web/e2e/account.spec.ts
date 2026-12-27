@@ -287,7 +287,7 @@ test.describe("self-service on, with the QA messenger", () => {
       ).toBe(200);
 
       await page.setViewportSize(PHONE);
-      // 410: the reused link at the end; 401 from the anonymous /auth/me
+      // 410: a link that is no use, and the reused one at the end; 401 from the anonymous /auth/me
       const w = watch(page, { expect401: true, expectStatus: [410] });
       await page.goto("/login");
       await page.getByTestId("forgot-link").click();
@@ -305,6 +305,9 @@ test.describe("self-service on, with the QA messenger", () => {
       await expect(page.getByTestId("forgot-sent")).toHaveText(t.auth.account.forgotSent);
 
       const link = linkOf(await mailFor(email, "password_reset", since), "/reset-password");
+      // an old link that is no use and, over it in the same tab, the one of the e-mail: only what follows the «#» changes (UX-547)
+      await page.goto(`/reset-password#t=${"x".repeat(43)}`);
+      await expect(page.getByTestId("link-invalid")).toHaveText(t.auth.account.resetInvalid);
       await page.goto(link);
       await expect(page.getByTestId("reset-form")).toBeVisible();
       expect(await page.evaluate(() => window.location.hash)).toBe("");

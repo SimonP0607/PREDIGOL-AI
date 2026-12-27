@@ -7,7 +7,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { v1 } from "@/lib/api/v1/client";
 import { useProfilesOpen, usePmReaderSwitches } from "@/lib/auth/AuthProvider";
-import { entriesOfV2, MIN_QUERY, suggestionsOfV2, type Entry } from "./model";
+import { storedSide } from "@/lib/sideMarks";
+import { entriesOfV2, MIN_QUERY, suggestionsOfV2, withSides, type Entry } from "./model";
 import { useSearchHits } from "./useSearchHits";
 
 export interface ReaderAnswer {
@@ -31,6 +32,15 @@ export function useReaderSearch(term: string, enabled = true): ReaderAnswer {
     staleTime: 60_000,
     retry: false,
   });
+  // «arsenal femenino» is stored as «Arsenal W»: both are asked, and one list comes out (UX-549)
+  const side = on ? storedSide(q) : null;
+  const marked = useQuery({
+    queryKey: ["v1", "search-v2", side],
+    queryFn: () => v1.searchV2(side ?? ""),
+    enabled: side !== null,
+    staleTime: 60_000,
+    retry: false,
+  });
   // the earlier search answers only while v2 cannot
   const older = useSearchHits(term, enabled && res.isError);
   const opened = { profiles, competitionPage };
@@ -43,12 +53,19 @@ export function useReaderSearch(term: string, enabled = true): ReaderAnswer {
       refetch: older.refetch,
     };
   }
-  const own = res.data ? entriesOfV2(res.data.data, opened) : undefined;
+  const waiting = side !== null && marked.isPending;
+  const own =
+    res.data && !waiting
+      ? entriesOfV2(
+          side === null ? res.data.data : withSides(res.data.data, marked.data?.data, side),
+          opened,
+        )
+      : undefined;
   const hits = !on ? [] : own;
   return {
     hits,
     suggestions: own && own.length === 0 ? suggestionsOfV2(res.data?.data) : [],
-    pending: on && res.isPending,
+    pending: on && (res.isPending || waiting),
     error: false,
     refetch: () => void res.refetch(),
   };

@@ -110,6 +110,8 @@ export interface Me {
   player_markets?: boolean;
   /** What each man of the official line-ups will do in the match, in percentages and without prices (IA-600; FBI_STARTERS_READERS). */
   starters?: boolean;
+  /** The prices of a match at Kalshi, Polymarket and Smarkets, after their fee and beside the houses (IA-603; FBI_EXCHANGES). */
+  exchanges?: boolean;
   /** What PrediGol has per competition, datum and market (plan PM, C-16; FBI_AVAILABILITY, off by default): the states
    * «información no disponible» and the owner's console of the matrix only then. */
   availability?: boolean;

@@ -55,4 +55,4 @@ def test_the_provider_s_own_name_still_finds_it_and_each_is_told_once(ids: tuple
 def test_every_name_of_the_sheets_goes_with_the_query() -> None:
     names = service.sheet_names()
     entries = sheet.loaded().by_id
-    assert len(names) == sum(1 + len(e.aka) for e in entries.values()) and sum(official for _l, _n, official in names) == len(entries) == 200
+    assert len(names) == sum(1 + len(e.aka) for e in entries.values()) and sum(official for _l, _n, official in names) == len(entries) == 271

@@ -267,3 +267,18 @@ PR es el acuse. Seguir la competición es el procedimiento de siempre (candidata
 **Límite conocido:** el país se compara tal como lo escribe el proveedor (sin distinguir mayúsculas ni espacios). Si el proveedor
 diera de alta una competición con otro nombre de país (p. ej. «Panamá» con tilde), el aviso no saltaría; la orden manual lista el
 total de competiciones del proveedor para notar un salto grande.
+
+## 9. Tandas 10 a 13: las 112 que muestran Kalshi, Polymarket o Smarkets (IA-604, 27-dic-2026)
+
+Decisión del dueño, sin sonda: seguir, como el resto, toda competición del proveedor que muestre alguno de los tres sitios de IA-603. Muestran 268 del
+proveedor; 156 ya se seguían y estas son las otras 112.
+
+| Tanda | Nivel | Competiciones | Fecha dicha al dueño |
+|---:|---:|---:|---|
+| 10 | 14 | 43 | 29-dic-2026 |
+| 11 | 15 | 28 | 31-dic-2026 |
+| 12 | 16 | 29 | 3-ene-2027 |
+| 13 | 17 | 12 | 6-ene-2027 |
+
+La lista, con qué entra cada una y las órdenes: `IA_604_LAS_112_LIGAS_DE_LOS_MERCADOS_DE_PREDICCION.md`. La migración 0208 amplía a 99 el nivel que admite
+`raw.backfill_tasks` (0178 lo dejó en 13): sin ella, el paso `seed` de la tanda 10 se niega en su primera fila.

@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { intlTag } from "@/lib/i18n";
+import { storedSide } from "@/lib/sideMarks";
 
 type Aliasing = typeof import("./countryAliases");
 
@@ -40,7 +41,12 @@ export function useCountryAliases(
   }, [wanted, mod]);
   const tag = intlTag();
   const aliases = useMemo(
-    () => (mod && wanted ? mod.countryAliases(typed) : []),
+    () => {
+      if (!mod || !wanted) return [];
+      // «arsenal femenino» also asks for «arsenal w», the way that side is stored (UX-549)
+      const side = storedSide(typed);
+      return side === null ? mod.countryAliases(typed) : [side, ...mod.countryAliases(typed)];
+    },
     // the names follow the reader's language
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [mod, wanted, typed, tag],
