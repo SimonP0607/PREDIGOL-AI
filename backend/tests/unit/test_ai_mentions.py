@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import random
 
+import pytest
+
+from fbi.ai import mentions
 from fbi.ai.mentions import (
     VERSION,
     Candidate,
@@ -82,6 +85,20 @@ def test_property_homonyms_never_link_without_a_second_signal() -> None:
         filler = rng.choice(["no jugará el domingo", "es duda", "vuelve a entrenar", "será titular"])
         assert linked(f"{s} {filler}", c) == set()
         assert linked(f"{a} {s} {filler}", c) == {1}
+
+
+def test_who_shares_no_word_with_a_passage_is_skipped_without_changing_who_is_named(monkeypatch: pytest.MonkeyPatch) -> None:
+    """IA-599: only the candidates with a word of the passage are looked at. The same passages, with everybody looked at, name the same."""
+    c = cat(Candidate("PLAYER", 13, 2, ("Kylian Mbappé",)), Candidate("PLAYER", 14, 1, ("Ethan Mbappé",)), Candidate("PLAYER", 17, 1, ("Pedri",)),
+            Candidate("COACH", 1, 1, ("Julián Calero",)), Candidate("PLAYER", 18, 2, ("Kevin De Bruyne", "K. De Bruyne")))
+    rng = random.Random(599)
+    pool = [*sorted({w for who in c.candidates for n in who.names for w in n.split()}), "la", "baja", "de", "K.", "copa", "rey", "Real", "ante", "UD", "Месси"]
+    passages = [" ".join(rng.choices(pool, k=rng.randint(1, 9))) for _ in range(1500)]
+    quick = [mentions_in(p, c) for p in passages]
+    every = frozenset(w for p in passages for w in mentions.words(p))
+    monkeypatch.setattr(mentions, "_words_of", lambda names: every)
+    assert [mentions_in(p, c) for p in passages] == quick
+    assert sum(map(bool, quick)) > 1000, "the passages name people"
 
 
 def test_non_distinctive_words_are_generated_from_the_catalogue() -> None:

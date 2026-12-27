@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fbi.people.countries import plain
+from fbi.people.identity import names
 from fbi.people.identity.names import alias_key, names_compatible, script_of, tokens
 
 
@@ -29,6 +30,18 @@ def test_other_scripts_keep_their_letters() -> None:
     assert script_of("孫興慜") == "cjk"
     assert script_of("손흥민") == "hangul"
     assert script_of("Son Heung-min") == "latin"
+
+
+def test_the_key_of_a_name_is_kept_and_that_of_a_page_is_not() -> None:
+    """IA-599: a match compares the same squads with every sentence written of it: the key of a name is worked out once. A long text is not a
+    name and stays out of what is kept."""
+    names._key_of_a_name.cache_clear()
+    for _ in range(3):
+        assert alias_key("Bukayo Saka") == "bukayo saka" and alias_key(None) == "" and alias_key(7) == "7"
+    info = names._key_of_a_name.cache_info()
+    assert (info.currsize, info.misses) == (3, 3)
+    page = "Bukayo Saka se perderá el partido, " * 40
+    assert alias_key(page) == names._key(page) and names._key_of_a_name.cache_info().currsize == 3
 
 
 def test_nicknames_are_their_own_keys() -> None:

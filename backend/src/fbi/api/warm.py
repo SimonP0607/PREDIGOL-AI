@@ -12,6 +12,8 @@ The rules of the competitions are some 150 files that each process reads once an
 waited for them too (that table took 3.8 s on 22-dic-2026, and 0.2 s the next time). They are read as soon as the process starts (UX-361).
 So are the names of the competitions' sheets, before them: the first search after a deploy waited nine seconds for them that day (IA-514).
 The hidden player of the next days (UX-526) is chosen here too: he is looked for among thousands, and each day begins during the backup.
+The rivalries, the words of the rounds and the names of the outlets are three more files of the same kind: the first match and the first news
+opened after a deploy waited a second and a half for them (IA-599).
 
 What: while the API's cache is on (the server's API turns it on; the worker, the scripts and the tests never do), one
 thread per API process computes those answers a minute after start and again before each one expires, so a reader finds
@@ -33,6 +35,7 @@ from typing import Any
 import psycopg
 import structlog
 
+from fbi.ai import outlet_sources
 from fbi.api import cache
 from fbi.api.deps import read_only_connection
 from fbi.api.services import (
@@ -46,7 +49,7 @@ from fbi.api.services import (
     streaks,
     transparency,
 )
-from fbi.competitions import rules
+from fbi.competitions import rivalries, round_words, rules
 
 log = structlog.get_logger(__name__)
 
@@ -117,9 +120,17 @@ def read_rules() -> None:
     _read_once("competitions.rules", rules.library)
 
 
+def read_words() -> None:
+    """What the page of a match says with files of its own: which match is a classic, what each round is called and the name of each outlet."""
+    _read_once("competitions.rivalries", rivalries.rivalries_file)
+    _read_once("competitions.round_words", round_words.words_file)
+    _read_once("news.outlet_names", lambda: outlet_sources.name_of("predigolai.com"))
+
+
 def _loop(stop: threading.Event, jobs: tuple[Job, ...]) -> None:
     read_names()
     read_rules()
+    read_words()
     if stop.wait(START_DELAY_S):
         return
     due = {job.name: 0.0 for job in jobs}

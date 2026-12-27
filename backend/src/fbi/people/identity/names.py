@@ -41,9 +41,23 @@ def _is_latin(ch: str) -> bool:
     return o < 0x0250 or 0x1E00 <= o <= 0x1EFF
 
 
+NAME_LENGTH: Final = 80
+"""A text up to here is a name, and its key is kept: the same squads are compared with every sentence of a match (IA-599)."""
+
+
 def alias_key(text: object) -> str:
     """The key a name is stored and compared by. Empty for a name with no letter or digit."""
-    decomposed = unicodedata.normalize("NFKD", str(text or ""))
+    written = str(text or "")
+    return _key_of_a_name(written) if len(written) <= NAME_LENGTH else _key(written)
+
+
+@lru_cache(maxsize=32768)
+def _key_of_a_name(name: str) -> str:
+    return _key(name)
+
+
+def _key(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text)
     kept: list[str] = []
     base_latin = False
     for ch in decomposed:
