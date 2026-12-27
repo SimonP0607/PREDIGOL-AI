@@ -511,6 +511,22 @@ def test_what_a_transfer_list_cannot_say_is_left_out_and_only_the_newest_list_co
     assert world.spells(blank)[0][8] is None
 
 
+def test_a_transfer_dated_before_he_could_play_is_a_date_typed_wrong_and_is_left_out(world: World) -> None:
+    """27-dic-2026, the challenge of the day: «Internacional Palmira, since 1926», of a man born in 2002."""
+    club, other = world.team("Alpha FC", False), world.team("Beta FC", False)
+    known, unknown, young = (world.player() for _ in range(3))
+    for player, born in ((known, date(2002, 4, 30)), (young, date(2002, 4, 30))):
+        world.db.execute("INSERT INTO core.players (provider_player_id, name, birth_date) VALUES (%s, 'J. Mosquera', %s)", (player, born))
+    for player, when in ((known, date(1926, 1, 1)), (unknown, date(1926, 1, 1)), (young, date(2016, 7, 1))):
+        world.transfer(player, 0, world.provider(other), world.provider(club))
+        world.db.execute("UPDATE core.player_transfers SET transfer_date = %s WHERE provider_player_id = %s", (when, player))
+        world.transfer(player, 9, world.provider(club), world.provider(other))
+    ph.build(world.db, apply=True, players=[known, unknown, young])
+    for player in (known, unknown):
+        assert [(row[1], row[3], row[4]) for row in world.spells(player)] == [(world.provider(other), None, d(9)), (world.provider(club), d(9), None)]
+    assert [row[3] for row in world.spells(young)] == [None, date(2016, 7, 1), d(9)], "a boy of fourteen does change clubs"
+
+
 def test_the_day_of_a_match_or_a_sighting_is_its_utc_day(world: World) -> None:
     a, rival = world.team("Alpha FC", False), world.team("Rival FC", False)
     early, late, stats_early, stats_late, sighted = (world.player() for _ in range(5))

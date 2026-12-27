@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fbi.core import match_state
+from fbi.people.spells import POSSIBLE_DATE_SQL
 
 FIXTURE = """
 SELECT f.id, f.kickoff_at, f.status_group, f.round, f.competition_season_id, f.home_team_id, f.away_team_id,
@@ -500,16 +501,18 @@ SELECT a.fixture_id, f.kickoff_at, a.absence_type AS type, a.reason
  ORDER BY f.kickoff_at DESC NULLS LAST LIMIT 25
 """
 
-PLAYER_TRANSFERS = """
-SELECT x.transfer_date, x.type, ti.id AS team_in_id, x.team_in_id AS team_in_provider_id, x.team_in_name AS team_in,
+PLAYER_TRANSFERS = f"""
+SELECT CASE WHEN {POSSIBLE_DATE_SQL.format(day="x.transfer_date", born="p.birth_date")} THEN x.transfer_date END AS transfer_date, x.type, ti.id AS team_in_id, x.team_in_id AS team_in_provider_id, x.team_in_name AS team_in,
        tout.id AS team_out_id, x.team_out_id AS team_out_provider_id, x.team_out_name AS team_out,
        x.observed_at, x.payload_hash, x.normalizer_version
   FROM core.player_transfers_latest x
   LEFT JOIN core.teams ti ON ti.provider_team_id = x.team_in_id
   LEFT JOIN core.teams tout ON tout.provider_team_id = x.team_out_id
+  LEFT JOIN core.players p ON p.provider_player_id = x.provider_player_id
  WHERE x.provider_player_id = %(pid)s
  ORDER BY x.ordinal
 """
+"""A date that cannot be true is not said: the move stays without one."""
 
 PLAYER_SIDELINED = """
 SELECT type, start_date AS start, end_date AS "end", observed_at, payload_hash, normalizer_version
