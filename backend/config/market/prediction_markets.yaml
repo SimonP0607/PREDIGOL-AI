@@ -1,0 +1,25 @@
+# The prediction markets and the exchanges read once a day through The Odds API (IA-591; fbi.ingestion.prediction_markets). In shadow: no reader,
+# no pick and no parlay sees a price of these.
+#
+# Measured on 27-dic-2026, 377 matches of 28 competitions: Kalshi prices matches of the eleven competitions below and of no other; Polymarket, the
+# Premier League alone; Limitless, the Premier League and Portugal. The exchanges (Smarkets, Betfair Exchange, Matchbook) come in the same call and cost
+# nothing more, up to ten names; Pinnacle is the reference.
+version: prediction-markets/1
+ahead_days: 8          # a competition with no match of ours in these days is not asked for: a call costs one credit of the month's 500
+venues:
+  prediction: [kalshi, polymarket, polymarket_us, limitless]
+  exchange: [smarkets, betfair_ex_eu, matchbook]
+  reference: [pinnacle]
+# competition of The Odds API -> league of API-Football. aliases: a club the two write in ways that do not look alike -> its name in PrediGol
+competitions:
+  - {sport: soccer_epl, league: 39}
+  - {sport: soccer_efl_champ, league: 40, aliases: {Queens Park Rangers: QPR}}
+  - {sport: soccer_spain_la_liga, league: 140}
+  - {sport: soccer_italy_serie_a, league: 135}
+  - {sport: soccer_germany_bundesliga, league: 78}
+  - {sport: soccer_france_ligue_one, league: 61, aliases: {Brest: Stade Brestois 29}}
+  - {sport: soccer_portugal_primeira_liga, league: 94, aliases: {Sporting Lisbon: Sporting CP}}
+  - {sport: soccer_belgium_first_div, league: 144}
+  - {sport: soccer_spl, league: 179, aliases: {Hearts: Heart of Midlothian, Dundee United: Dundee Utd}}
+  - {sport: soccer_saudi_arabia_pro_league, league: 307, aliases: {Al-Qadsiah: Al-Qadisiyah FC}}
+  - {sport: soccer_australia_aleague, league: 188}

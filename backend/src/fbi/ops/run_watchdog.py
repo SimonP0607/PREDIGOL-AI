@@ -121,6 +121,8 @@ JOB_TIMEOUTS: dict[str, timedelta] = {
     "family_forecasts": timedelta(minutes=30),
     # the counts of the matches whose line-ups have just come in (IA-578): database only, a few matches a pass.
     "family_match": timedelta(minutes=10),
+    # the prediction markets of a day (IA-591): eleven calls of fifteen seconds at most.
+    "prediction_markets": timedelta(minutes=10),
     # The scenarios engine in shadow (IA-082): no provider, no model call; a fit and 2,000 simulated seasons per coded competition.
     "scenarios_shadow": timedelta(minutes=30),
     # The ingestion of signals in shadow (IA-085): at most 40 requests of ten seconds a pass, no model.

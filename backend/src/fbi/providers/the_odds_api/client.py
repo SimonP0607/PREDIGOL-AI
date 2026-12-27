@@ -2,15 +2,17 @@
 
 The provider takes the key ONLY as the ``apiKey`` query parameter, so the URL is a secret here: no URL is ever logged, and a transport
 error is re-raised without the exception that carries it. A call costs ``markets x regions`` credits (the provider's guide); an answer
-with no events costs nothing (``x-requests-last`` says 0). The client keeps the month's spending in a ``CreditStore`` and refuses the call
+with no events costs nothing (``x-requests-last`` says 0). Asked for the books by name (``bookmakers``) instead of by region, every ten of them
+count as one region, wherever they are. The client keeps the month's spending in a ``CreditStore`` and refuses the call
 that would pass the budget; it also refuses when the provider's own ``x-requests-remaining`` is below the cost of the call.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Final, Protocol
 
 import httpx
 import structlog
@@ -23,11 +25,14 @@ from fbi.providers.the_odds_api.settings import TheOddsApiSettings
 log = structlog.get_logger(__name__)
 
 SPORT_KEY = re.compile(r"^soccer_[a-z0-9_]+$")
+BOOK_KEY = re.compile(r"^[a-z0-9_]+$")
+BOOKS_PER_CREDIT: Final = 10
+"""Asked for by name, up to ten books count as one region (the provider's guide, read on 26-dic-2026)."""
 
 
 class CreditStore(Protocol):
-    """Where the credits spent in a UTC month are kept. The default forgets them with the process; a persistent store (one row per month) is
-    what a scheduled job would pass in, and is left to the job that wires this connector (nothing does yet)."""
+    """Where the credits spent in a UTC month are kept. The default forgets them with the process; a scheduled job passes one that does not
+    (``fbi.ingestion.prediction_markets``: the sum of what its own reads cost)."""
 
     def spent(self, month: str) -> int: ...
 
@@ -74,7 +79,11 @@ class TheOddsApiClient:
     @property
     def cost_of_a_call(self) -> int:
         """One market (``h2h``) times the number of regions asked for."""
-        return len(self._settings.regions.split(","))
+        return self.cost_of()
+
+    def cost_of(self, bookmakers: Sequence[str] = ()) -> int:
+        """What a call costs: one market times the regions asked for, or times the tens of the books named."""
+        return -(-len(bookmakers) // BOOKS_PER_CREDIT) if bookmakers else len(self._settings.regions.split(","))
 
     def _month(self) -> str:
         return now().strftime("%Y-%m")
@@ -82,17 +91,20 @@ class TheOddsApiClient:
     def credits_left_in_budget(self) -> int:
         return max(0, self._settings.monthly_credit_budget - self._store.spent(self._month()))
 
-    async def fetch_h2h(self, sport_key: str) -> OddsAnswer:
+    async def fetch_h2h(self, sport_key: str, *, bookmakers: Sequence[str] = ()) -> OddsAnswer:
+        """The 1X2 of every match of a competition: of the books of the settings' regions, or of the ones named."""
         if not SPORT_KEY.match(sport_key):
             raise ProviderError(f"not a football sport key: {sport_key!r}")
-        cost = self.cost_of_a_call
+        if not all(BOOK_KEY.match(b) for b in bookmakers):
+            raise ProviderError("not the keys of bookmakers")
+        cost = self.cost_of(bookmakers)
         if cost > self.credits_left_in_budget():
             raise QuotaExhaustedError(f"The Odds API: the month's budget of {self._settings.monthly_credit_budget} credits would be passed")
         if self._remaining is not None and self._remaining < cost:
             raise QuotaExhaustedError("The Odds API: the provider reports fewer credits left than this call costs")
         assert self._settings.key is not None  # `enabled` was checked at construction
-        params = {"apiKey": self._settings.key.get_secret_value(), "regions": self._settings.regions, "markets": H2H,
-                  "oddsFormat": "decimal", "dateFormat": "iso"}
+        of = {"bookmakers": ",".join(bookmakers)} if bookmakers else {"regions": self._settings.regions}
+        params = {"apiKey": self._settings.key.get_secret_value(), **of, "markets": H2H, "oddsFormat": "decimal", "dateFormat": "iso"}
         try:
             response = await self._http.get(f"/v4/sports/{sport_key}/odds/", params=params)
         except httpx.HTTPError as exc:

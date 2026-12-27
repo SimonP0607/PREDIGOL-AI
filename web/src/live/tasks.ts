@@ -41,6 +41,7 @@ export const AREA_TASKS: Readonly<Record<Exclude<Area, "other">, readonly string
     "odds_quotes_extract",
     "odds_book_build",
     "odds_book_refresh",
+    "prediction_markets",
     "odds_import",
     "historical_odds_import",
   ],
