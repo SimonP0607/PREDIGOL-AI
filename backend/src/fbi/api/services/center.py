@@ -279,7 +279,7 @@ def _causes(conn: Conn, fixture_id: int, rows: Sequence[Row]) -> dict[int, Absen
     men = {int(r["provider_player_id"]) for r in rows if r["provider_player_id"] is not None and absence_cause.needs_one(r["reason"])}
     if not men or not news.users_may_see():
         return {}
-    return {man: AbsenceCause(reason=c.reason, source_name=c.source_name, source_url=c.source_url)
+    return {man: AbsenceCause(reason=c.reason, source_name=news.source_name(c.source_name), source_url=c.source_url)
             for man, c in absence_cause.of_match(conn, fixture_id, at=now()).items() if man in men}
 
 

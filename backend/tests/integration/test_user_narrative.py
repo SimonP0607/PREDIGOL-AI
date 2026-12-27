@@ -311,7 +311,7 @@ def test_a_validated_chronicle_is_stored_and_shown_only_while_its_story_is_the_s
     assert [x["text"] for x in lead[1:]] == ["Manchester United es 4.º, en plazas internacionales.", "Liverpool es líder de la tabla."]
     assert [x["text"] for x in row[3]["en"][0]["sentences"][1:]] == ["Manchester United is 4th, in the international places.",
                                                                     "Liverpool leads the table."]
-    assert shown["sources"] == [{"name": "sport.es"}, {"name": "marca.com"}, {"name": "rumours.example"}]
+    assert shown["sources"] == [{"name": "SPORT"}, {"name": "Marca"}, {"name": "rumours.example"}], "a reader is told the names (IA-595)"
     assert shown["data_at"].startswith(AT.isoformat()[:16])
     assert narrative(db, monkeypatch, fid, mode="shadow") is None, "in shadow readers keep the facts"
     assert narrative(db, monkeypatch, fid, mode="shadow", role="SUPER_ADMIN", preview=True) is not None

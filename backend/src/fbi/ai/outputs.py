@@ -347,7 +347,7 @@ _NARRATIVE_SECTIONS: Final = ("como_llega_local", "como_llega_visitante", "que_e
                               "riesgos", "mercados_interesantes", "conclusion")
 
 SURFACES: Final[tuple[Surface, ...]] = (
-    Surface("extract-v1", ("extract-v1",), ("fbi.ai.collectors:extract_request", "fbi.ai.collectors:collect_web"),
+    Surface("extract-v1", ("extract-v1", "extract-v6"), ("fbi.ai.collectors:extract_request", "fbi.ai.collectors:collect_web"),
             _attr("fbi.ai.prompts", "EXTRACT_SCHEMA"), True, "evidence (the production packet reads it)",
             {"items[].result_id": "id", "items[].player": "id", "items[].claim": "shape", "items[].published_at": "date"},
             note="items[].claim is prose with no quote: the reason AD-A01 replaces it with extract-v4 (claim-v2, a checked quote)"),

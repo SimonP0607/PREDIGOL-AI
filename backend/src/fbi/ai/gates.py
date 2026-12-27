@@ -182,6 +182,12 @@ def news_reader_words(settings: AiSettings) -> dict[str, str]:
     return {} if settings.news_reader == "off" else {"news_reader": settings.news_reader}
 
 
+def extract_spanish_words(settings: AiSettings) -> dict[str, str]:
+    """IA-593: the owner's word for the extractor that tells its facts in Spanish (``FBI_AI_EXTRACT_SPANISH``) - only once it is on, for the reason
+    ``shadow_words`` gives."""
+    return {"extract_spanish": "on"} if settings.extract_spanish else {}
+
+
 def switch_words(settings: AiSettings) -> dict[str, Any]:
     """The owner's words that decide what the layer does, exactly as the running process holds them: the mode, the five switches, the package
     job, research v2, the model of each tier and the three monthly envelopes - and, once the owner has moved them, the words of the shadow of
@@ -200,6 +206,7 @@ def switch_words(settings: AiSettings) -> dict[str, Any]:
         **output_guard_words(settings),
         **unified_words(settings),
         **news_reader_words(settings),
+        **extract_spanish_words(settings),
     }
 
 

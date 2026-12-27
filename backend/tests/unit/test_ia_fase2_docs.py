@@ -4126,7 +4126,7 @@ def test_the_findings_are_the_ones_the_code_shows() -> None:
     call = 'call_json(conn, settings, tier="bulk", purpose="evidence_extraction", request='
     assert (
         call + "extract_v2.request(user)" in ENTITY_SRC
-        and call + "extract_request(user)" in COLLECTORS_SRC
+        and call + "extract_request(user, spanish=settings.extract_spanish)" in COLLECTORS_SRC
     ), "the same function, the same tier"
     switches = inspect.getsource(usage.with_switches)
     assert (

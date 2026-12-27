@@ -151,7 +151,7 @@ def test_one_card_per_story_with_every_source_newest_first() -> None:
                 published=NOW - timedelta(hours=8))]
     [item] = news.cards(rows, TEAMS)
     [claim] = item.claims
-    assert [s.name for s in claim.sources] == ["as.com", "sport.es", "marca.com", "relevo.com"], "four at most, one each"
+    assert [s.name for s in claim.sources] == ["Diario AS", "SPORT", "Marca", "Relevo"], "four at most, one each, by their names when they are known"
     assert claim.text == "Según As, Baba Diocou no estará ante el Zaragoza por una lesión muscular.", "the newest says it"
     assert item.team == TEAMS[1] and item.player == "Baba Diocou" and item.kind == "injury"
     assert item.published_at == NOW - timedelta(hours=3) and item.published_day_only is False
@@ -169,8 +169,8 @@ def test_a_contradiction_is_one_card_with_both_claims_and_their_sources() -> Non
     items = news.cards([out, back, other], TEAMS)
     assert [i.status for i in items] == ["PROBABLE", "CONTRADICTORY"]
     card = items[1]
-    assert [(c.assertion, [s.name for s in c.sources]) for c in card.claims] == [("available", ["as.com"]),
-                                                                                ("out", ["marca.com"])]
+    assert [(c.assertion, [s.name for s in c.sources]) for c in card.claims] == [("available", ["Diario AS"]),
+                                                                                ("out", ["Marca"])]
     assert card.team == TEAMS[2] and card.relevance == "high"
 
 

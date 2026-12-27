@@ -42,11 +42,15 @@ def entry(it: NewsItem, fixture: int = 1) -> TodayNewsItem:
 
 
 @pytest.mark.parametrize(("name", "url", "expected"), [
-    ("www.marca.com", "https://www.marca.com/futbol/a.html", "marca.com"),
-    ("es.marca.com", "https://es.marca.com/b", "marca.com"),
+    ("www.marca.com", "https://www.marca.com/futbol/a.html", "unidad editorial"),
+    ("es.marca.com", "https://es.marca.com/b", "unidad editorial"),
+    ("www.elmundo.es", "https://www.elmundo.es/deportes/c", "unidad editorial"),  # IA-595: two papers of one house are one voice
+    ("www.kicker.de", "https://www.kicker.de/d", "kicker.de"),
+    ("tablet.kicker.de", "https://tablet.kicker.de/d", "kicker.de"),
     ("eltiempo.com.co", "https://www.eltiempo.com.co/deportes/x", "eltiempo.com.co"),
-    ("bbc.co.uk", "https://www.bbc.co.uk/sport/1", "bbc.co.uk"),
-    ("Sport.es", None, "sport.es"),
+    ("bbc.co.uk", "https://www.bbc.co.uk/sport/1", "bbc"),
+    ("vecdom.com.pl", "https://www.vecdom.com.pl/sport/1", "vecdom.com.pl"),
+    ("Sport.es", None, "prensa iberica"),
     ("a site", None, "a site"),
 ])
 def test_the_outlet_behind_a_source(name: str, url: str | None, expected: str) -> None:

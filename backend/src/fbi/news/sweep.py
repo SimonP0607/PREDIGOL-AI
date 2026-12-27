@@ -67,6 +67,7 @@ from fbi.ai import capability_budget as caps
 from fbi.ai import source_select as ss
 from fbi.ai.budget_v3 import exa_budget
 from fbi.ai.config import AiSettings
+from fbi.ai.outlet_sources import publisher_of
 from fbi.ai.pricing import search_cost
 from fbi.ai.usage import CallOutcome, UsageLedger, call_json
 from fbi.analyst import search as web
@@ -430,7 +431,7 @@ KNOWN_TIERS: Final = OFFICIAL_TIERS | {"media", "journalist"}
 
 def told_by(host: str, tier: str, e: general.Entry, *, own_words: bool, right: bool, against: bool = False) -> general.Told:
     """The page as the rules of a story read it."""
-    return general.Told(general.outlet_of(host), e, tier in OFFICIAL_TIERS, own_words, right, tier in KNOWN_TIERS, against)
+    return general.Told(general.outlet_of(host), e, tier in OFFICIAL_TIERS, own_words, right, tier in KNOWN_TIERS, against, publisher_of(host))
 
 
 @dataclass(slots=True)
