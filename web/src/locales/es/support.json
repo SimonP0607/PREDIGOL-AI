@@ -553,6 +553,12 @@
         "read": "«Mejor que el 90 % de su liga» quiere decir que solo uno de cada diez lo hace mejor. «7 de 10» es en cuántos de sus últimos partidos pasó algo.",
         "example": "Si en 7 de los últimos 10 partidos de un equipo hubo más de 2,5 goles, y en su liga pasa en 5 de cada 10, en los suyos caen más goles de lo normal."
       },
+      "streaks": {
+        "title": "Rachas",
+        "what": "Los equipos que llevan varios partidos repitiendo lo mismo: ganar, marcar, no recibir goles.",
+        "read": "El número es cuántos seguidos llevan. Al tocar un equipo ves esos partidos y cada cuánto pasa eso en su liga. Cuenta lo que ya pasó: no es un pronóstico.",
+        "example": "Si un equipo lleva 7 partidos seguidos con más de 2,5 goles y en su liga pasa en 55 de cada 100, los suyos están teniendo más goles de lo normal."
+      },
       "news": {
         "title": "Noticias",
         "what": "Lo que dice la prensa de los próximos partidos: bajas, dudas, alineaciones y técnicos.",
@@ -572,6 +578,7 @@
       "odds": "Ir a Cuotas",
       "myPicks": "Ir a Mis picks",
       "stats": "Ir a Equipos",
+      "streaks": "Ir a Rachas",
       "favorites": "Ir a tu perfil",
       "probabilities": "Elegir un partido",
       "markets": "Ir a Cuotas",

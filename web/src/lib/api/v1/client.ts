@@ -100,6 +100,14 @@ import type {
 } from "./types_intel";
 import type { IntelFamilies } from "./types_families";
 import type { ScheduleDifficultyOut } from "./types_difficulty";
+import type {
+  MatchStreaks,
+  StreakBoard,
+  StreakDetail,
+  StreakHighlight,
+  StreakKey,
+  StreakWindow,
+} from "./types_streaks";
 import type { ExpectedTableOut } from "./types_expected";
 import type { PlayerMatchesOut } from "./types_playermatches";
 import type {
@@ -907,6 +915,15 @@ export const v1 = {
   /** BE-123 (PM-08-05): the difficulty of a team's coming matches. 404 while FBI_SCHEDULE_DIFFICULTY is off; `not_available` without a rated rival. */
   teamScheduleDifficulty: (id: number | string) =>
     getJson<Envelope<ScheduleDifficultyOut>>(`/teams/${id}/schedule-difficulty`),
+  /** Rachas (UX-522): the teams that play in the window with a run, the longest first. */
+  streaks: (window: StreakWindow) => getJson<Envelope<StreakBoard>>("/streaks", { window }),
+  /** One of today's, for Inicio: of a team the reader follows if there is one. */
+  streakHighlight: () => getJson<Envelope<StreakHighlight>>("/streaks/highlight"),
+  /** The matches of one run of a team. */
+  teamStreak: (id: number | string, key: StreakKey) =>
+    getJson<Envelope<StreakDetail>>(`/streaks/teams/${id}`, { key }),
+  /** What the two teams of a match arrive with. */
+  matchStreaks: (id: number | string) => getJson<Envelope<MatchStreaks>>(`/matches/${id}/streaks`),
   /** BE-124 (PM-09-06): a competition's expected table with the provider's xG. 404 while FBI_EXPECTED_TABLE is off; `not_available` without rows. */
   competitionExpectedTable: (id: number | string, season?: number) =>
     getJson<Envelope<ExpectedTableOut>>(
