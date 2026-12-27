@@ -225,7 +225,7 @@ async def test_one_of_the_three_can_be_left_out_and_nothing_else_moves(db: psyco
     monkeypatch.setenv("FBI_EXCHANGES", "on")
 
     def told() -> list[str]:
-        clear_shared()
+        clear_cache()
         return [e["key"] for e in client(db).get(ROUTE.format(f=fid)).json()["data"]["exchanges"]]
 
     assert told() == ["kalshi", "smarkets"], "the three by default"
