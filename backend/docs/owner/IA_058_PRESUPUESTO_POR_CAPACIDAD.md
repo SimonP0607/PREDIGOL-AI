@@ -33,7 +33,7 @@ Los topes de producción suman 46,90 de 185; los del LAB, 12,93 de 55 (con `news
 
 * **El techo conjunto de US$ 190 sigue vigente** (hasta el 17-nov-2026; desde IA-141 ya no). El LAB sigue cediendo lo que pase de 190 menos la proyección de producción, como antes. El panel lo dice con todas las letras: «techo conjunto 190 vigente; pendiente de confirmación del dueño», con lo que recibe hoy el LAB y lo que recibiría con sobres independientes.
 * **El control del gasto se queda como estaba.** El estado del presupuesto (NORMAL, AJUSTE…), la proyección, el reparto por día y los cortes siguen contando solo `ai.usage`, como hasta ahora. La crónica de lectores tiene su propio tope (`FBI_AI_USER_MONTHLY_BUDGET_USD`) y lo conserva. El panel lo indica con `control_counts: intelligence`.
-* **El precio de Exa no cambia.** El código cobra US$ 0,015 por búsqueda (`fbi.ai.pricing`: 7 por la búsqueda más 1 por cada 1.000 páginas, contando el texto de 8 resultados). La página de Exa (exa.ai/docs/changelog, consultada el 16-nov-2026) dice US$ 7 por 1.000 búsquedas, con el texto de 10 resultados incluido, es decir, 0,007. El panel enseña las dos cifras, el mes a cada precio y la diferencia, marcada **«sin verificar hasta la factura»**. Solo una factura de Exa decide cuál vale; el código no lee facturas.
+* **El precio de Exa no cambia** (hasta el 27-dic-2026: desde IA-586 es 0,007, confirmado con el panel de Exa del dueño). El código cobra US$ 0,015 por búsqueda (`fbi.ai.pricing`: 7 por la búsqueda más 1 por cada 1.000 páginas, contando el texto de 8 resultados). La página de Exa (exa.ai/docs/changelog, consultada el 16-nov-2026) dice US$ 7 por 1.000 búsquedas, con el texto de 10 resultados incluido, es decir, 0,007. El panel enseña las dos cifras, el mes a cada precio y la diferencia, marcada **«sin verificar hasta la factura»**. Solo una factura de Exa decide cuál vale; el código no lee facturas.
 * Agentes, prompts, motores, modelos, umbrales, picks, `decision-v1` y la web quedan igual. No hay tablas nuevas ni se escribe nada nuevo en la base de datos.
 
 ## 3. Lo medido en producción (solo lectura, 16-nov-2026 20:53 UTC, mes de Bogotá del 1 al 16-nov)
@@ -62,7 +62,7 @@ Los topes de producción suman 46,90 de 185; los del LAB, 12,93 de 55 (con `news
 
 ## 6. Lo que queda pendiente
 
-* **Factura de Exa** (dueño): con ella, confirmar 0,015 o 0,007 y, si toca, cambiar `SEARCH_PRICES['exa']` y `EXA_PRICE_VERIFIED_BY_INVOICE` en un PR.
+* ~~**Factura de Exa** (dueño): con ella, confirmar 0,015 o 0,007.~~ Hecho el 26-dic-2026: su panel dice US$27,37 por 3.900 búsquedas, 0,007 cada una (`IA_586_LO_QUE_EXA_COBRA.md`).
 * ~~**Confirmar si los sobres sustituyen al techo de 190** (dueño).~~ Confirmado el 17-nov-2026 (IA-141).
 * **Avisos del 80 % fuera del panel** (opcional). Hoy solo aparecen al abrir el panel, porque las tablas de avisos solo admiten 50, 70, 85, 95 y 100 y el ciclo no puede leer el libro de los lectores. Avisar sin abrir el panel pediría dos cosas:
   - una migración que amplíe esa lista en `ai.envelope_alerts` y añada el tipo `capability` (no está hecha);

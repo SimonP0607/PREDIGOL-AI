@@ -226,7 +226,7 @@ def test_exa_is_planned_only_for_matches_of_the_next_36_hours_at_most_one_per_ma
     fid, q = plan.queries[0]
     assert fid == 31688 and q.include_domains == ("vanguardia.com",)
     j = plan.as_json()
-    assert j["executed"] == 0 and j["per_match"] == 1.0 < j["baseline_per_match"] and j["usd"] == "0.015"
+    assert j["executed"] == 0 and j["per_match"] == 1.0 < j["baseline_per_match"] and j["usd"] == "0.007"
 
 
 def test_exa_is_not_planned_at_95_percent_of_its_envelope_nor_today() -> None:

@@ -219,13 +219,16 @@ def test_the_panel_says_the_joint_ceiling_was_replaced_and_what_the_way_back_wou
 # ── Exa's price ────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-def test_exas_price_stays_the_codes_and_the_published_one_is_shown_unverified() -> None:
-    assert pricing.SEARCH_PRICES["exa"] == D(15) and pricing.SEARCH_PRICES["exa"] / 1000 == budget_v3.EXA_SEARCH_USD
-    assert D(7) == pricing.EXA_PUBLISHED_PER_K and pricing.EXA_PRICE_VERIFIED_BY_INVOICE is False
-    out = costs_v3.exa_price_json(940, D("14.10"))  # the month in production on 16 Nov 2026
-    assert (out["code_usd_per_search"], out["published_usd_per_search"]) == ("0.015", "0.007")
-    assert (out["month_at_code_usd"], out["month_at_published_usd"], out["difference_usd"]) == ("14.1000", "6.5800", "7.5200")
-    assert out["status"] == "sin verificar hasta la factura" and out["verified_by_invoice"] is False
+def test_exas_price_is_the_one_the_owners_panel_confirmed_and_the_months_before_still_show_their_difference() -> None:
+    from fbi.news import signals
+
+    assert pricing.SEARCH_PRICES["exa"] == D(7) == pricing.EXA_PUBLISHED_PER_K and pricing.EXA_PRICE_VERIFIED_BY_INVOICE is True
+    assert pricing.SEARCH_PRICES["exa"] / 1000 == budget_v3.EXA_SEARCH_USD == signals.EXA_SEARCH_USD
+    assert round(D("27.37") / 3900, 4) == budget_v3.EXA_SEARCH_USD, "the panel, 1 to 26 Dec 2026"
+    out = costs_v3.exa_price_json(3148, D("47.27"))  # the month as the ledger wrote it, most of it at 0.015 (IA-586)
+    assert (out["code_usd_per_search"], out["published_usd_per_search"]) == ("0.007", "0.007")
+    assert (out["month_at_code_usd"], out["month_at_published_usd"], out["difference_usd"]) == ("47.2700", "22.0360", "25.2340")
+    assert out["status"] == "verificado con el panel de Exa del dueño" and out["verified_by_invoice"] is True
 
 
 def test_the_alerts_of_the_panel_never_notify_a_reader() -> None:

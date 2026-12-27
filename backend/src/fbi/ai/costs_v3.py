@@ -197,16 +197,18 @@ def joint_ceiling_json(*, settings: AiSettings, lab: budget_v3.LabDay, projected
 
 
 def exa_price_json(searches: int, spent: Decimal) -> dict[str, Any]:
-    """Exa's price as the ledger charges it against the one Exa publishes: the month at each, and the difference - unverified."""
+    """Exa's price in the code against the one Exa publishes, and the month as the ledger wrote it against the month at that price. The two prices are one
+    since IA-586 (the owner's panel of Exa confirmed it): what is left of the difference are the searches written at 0.015 before, and it ends with
+    December 2026."""
     code = SEARCH_PRICES["exa"] / 1000
     published = EXA_PUBLISHED_PER_K / 1000
     at_published = published * searches
     return {"code_usd_per_search": str(code), "published_usd_per_search": str(published),
             "verified_by_invoice": EXA_PRICE_VERIFIED_BY_INVOICE,
-            "status": "verificado con factura" if EXA_PRICE_VERIFIED_BY_INVOICE else EXA_PRICE_NOTE,
+            "status": "verificado con el panel de Exa del dueño" if EXA_PRICE_VERIFIED_BY_INVOICE else EXA_PRICE_NOTE,
             "month_at_code_usd": str(_money(spent)), "month_at_published_usd": str(_money(at_published)),
             "difference_usd": str(_money(spent - at_published)),
-            "source": "exa.ai/docs/changelog, consultada el 16-nov-2026: $7 por 1.000 búsquedas, texto de 10 resultados incluido"}
+            "source": "panel de Exa del dueño, del 1 al 26-dic-2026: US$27,37 por 3.900 búsquedas; exa.ai/docs/changelog (16-nov-2026): $7 por 1.000"}
 
 
 def alerts_json(figures: list[budget_v3.EnvelopeFigure], capabilities: list[dict[str, Any]]) -> dict[str, Any]:

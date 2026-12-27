@@ -71,8 +71,8 @@ MAX_FETCHES: Final = 40
 """Requests of one pass (feeds, child sitemaps and robots.txt together); what is left waits for the next pass."""
 MAX_CHILD_SITEMAPS: Final = 2
 MAX_EXA_PER_MATCH: Final = 1
-EXA_SEARCH_USD: Final = Decimal("0.015")
-"""What the ledger charges a search (``fbi.ai.budget_v3.EXA_SEARCH_USD``; production: US$ 13,35 for 890 searches, 2-16 Nov 2026)."""
+EXA_SEARCH_USD: Final = Decimal("0.007")
+"""What a search is expected to cost (``fbi.ai.budget_v3.EXA_SEARCH_USD``; the owner's panel of Exa: US$ 27,37 for 3.900 searches, 1-26 Dec 2026)."""
 GAP_CLAIMS: Final = ("lesiones", "alineaciones", "sanciones")
 LOOKAHEAD: Final = timedelta(days=7)
 ROBOTS_TTL: Final = timedelta(hours=24)

@@ -240,13 +240,13 @@ def test_new_capabilities_are_measured_against_their_cap_in_their_own_envelope(d
     assert p["alerts"]["capabilities"] == [{"key": "replay_regression", "alert": 80}] and p["alerts"]["notifies_readers"] is False
 
 
-def test_exas_price_is_the_codes_and_the_published_one_is_shown_unverified(db: psycopg.Connection[Any]) -> None:
-    for _ in range(4):
-        spend(db, NOW - timedelta(hours=1), "0.015", search=True)
+def test_exas_price_is_the_one_the_panel_confirmed_and_what_was_written_dearer_before_shows(db: psycopg.Connection[Any]) -> None:
+    for cost in ("0.015", "0.015", "0.007", "0.007"):  # IA-586: two searches of before, two of after
+        spend(db, NOW - timedelta(hours=1), cost, search=True)
     price = panel(db)["exa"]["price"]
-    assert (price["code_usd_per_search"], price["published_usd_per_search"]) == ("0.015", "0.007")
-    assert (price["month_at_code_usd"], price["month_at_published_usd"], price["difference_usd"]) == ("0.0600", "0.0280", "0.0320")
-    assert price["verified_by_invoice"] is False and price["status"] == "sin verificar hasta la factura"
+    assert (price["code_usd_per_search"], price["published_usd_per_search"]) == ("0.007", "0.007")
+    assert (price["month_at_code_usd"], price["month_at_published_usd"], price["difference_usd"]) == ("0.0440", "0.0280", "0.0160")
+    assert price["verified_by_invoice"] is True and price["status"] == "verificado con el panel de Exa del dueño"
 
 
 def test_the_warnings_at_80_and_95_are_shown_logged_once_and_write_nothing(db: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch,

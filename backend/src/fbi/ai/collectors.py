@@ -51,7 +51,7 @@ from fbi.ai.prompts import EXTRACT_SCHEMA, EXTRACT_SYSTEM, EXTRACT_VERSION
 from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json, effective_tier
 from fbi.ai.usage import budget as budget_of
-from fbi.analyst.search import DEFAULT_PLAN, SearchPlan, SearchResult
+from fbi.analyst.search import DEFAULT_PLAN, Priced, SearchPlan, SearchResult
 from fbi.core.env import environment
 
 SUSPENSION_WORDS = ("suspen", "red card", "yellow card", "sancion", "expuls")
@@ -489,10 +489,21 @@ def plan_of(kind: str, home: str, away: str) -> SearchPlan:
 def default_search(settings: AiSettings, transport: httpx.BaseTransport | None = None,
                    plan: SearchPlan | None = None) -> SearchFn | None:
     if settings.search == "exa" and settings.search_configured:
-        from fbi.analyst.search import search
+        from fbi.analyst.search import search_answer
 
-        return lambda q, at: search(q, at=at, days=7, transport=transport, plan=plan or DEFAULT_PLAN)
+        def ask(q: str, at: datetime) -> list[SearchResult]:
+            answer = search_answer(q, at=at, days=7, transport=transport, plan=plan or DEFAULT_PLAN)
+            return Priced(answer.results, answer.cost_usd)
+        return ask
     return None
+
+
+def charged(found: Sequence[SearchResult], engine: str) -> Decimal:
+    """What a search cost, for the ledger (IA-586, the owner's yes of 26 Dec 2026): what the engine says it charged for it, and its list price only
+    when it does not say (another engine, a search a test brings, an answer without its cost)."""
+    told = found.cost_usd if isinstance(found, Priced) else None
+    return search_cost(engine, 1) if told is None or told <= 0 else told.quantize(Decimal("0.000001"))
+
 
 def _parse_ts(s: str | None) -> datetime | None:
     if not s:
@@ -588,7 +599,7 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
                     return out
                 break
             out.searches += 1
-            cost = search_cost(engine, 1)
+            cost = charged(found, engine)
             out.cost_usd += float(cost)
             ledger.record(at=at, purpose="web_search", tier="search", provider=engine, model=engine, usage=None,
                           cost=cost, status="ok", fixture_id=fixture_id, input_hash=key)

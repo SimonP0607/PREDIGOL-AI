@@ -113,9 +113,9 @@ envelope is never passed."""
 EXA_RESERVE = Decimal("0.3")
 """IA-402: the part of the day's cap that a search for a match OUTSIDE the priority competitions leaves untouched, for the priority ones and
 the later passes of the day (the first pass at 00:05 Bogotá would otherwise spend the day on the order of the morning)."""
-EXA_SEARCH_USD = Decimal("0.015")
-"""What the code charges a search (``fbi.ai.pricing.SEARCH_PRICES['exa']`` / 1,000). Exa's page says 0.007 (``pricing.EXA_PUBLISHED_PER_K``):
-unverified until an invoice says which one is right, and this figure is not changed before."""
+EXA_SEARCH_USD = Decimal("0.007")
+"""What the next search is expected to cost (``fbi.ai.pricing.SEARCH_PRICES['exa']`` / 1,000): the price the owner's panel of Exa confirmed (IA-586). It
+was 0.015 until then. What a search did cost is what its answer says (``fbi.ai.collectors.charged``)."""
 ENVELOPE_ALERTS = capability_budget.ALERT_AT
 """IA-058: the internal warnings at 80 and 95 % of each envelope of decision 12 (and of each new capability's cap)."""
 JOINT_CEILING_PENDING = False
