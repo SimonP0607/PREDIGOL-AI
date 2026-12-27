@@ -44,8 +44,7 @@ class TeamStatLine(Contract):
     passes_accurate: int | None
     expected_goals: Decimal | None
     fetched_at: datetime
-    source: str | None = Field(default=None, description="Where these numbers come from: api-football, or "
-                                                         "football-data.co.uk when it is the only source.")
+    source: str | None = Field(default=None, description="Always null since IA-592: the provider's name is not for a reader's page. One source per match, as before.")
 
 
 class MatchEvent(Contract):
@@ -545,7 +544,7 @@ class PlayerAbsence(Contract):
 
 
 class Provenance(Contract):
-    """Where reference rows come from: the provider endpoint, the payload, when it was fetched and when
+    """Where reference rows come from: PrediGol's own data (IA-592: never the provider's name), the payload, when it was fetched and when
     PrediGol last asked (an answer can be old and still be the newest one)."""
 
     source: str
