@@ -1,0 +1,11 @@
+{
+  "heading": "Where people bet with each other",
+  "kind": {
+    "prediction": "prediction market",
+    "betting": "betting exchange"
+  },
+  "note": "At {sites} there is no bookmaker: people bet against each other. These odds already have the fee taken off, and they do not count towards the best odds nor go in My parlay.",
+  "license": "In Colombia, use only sites licensed by Coljuegos.",
+  "read": "Read {ago}.",
+  "stale": "Read {ago}: they may have changed."
+}

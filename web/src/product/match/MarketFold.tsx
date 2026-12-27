@@ -21,6 +21,10 @@ import {
   type MarketView,
   type ViewRow,
 } from "./marketCatalog";
+import type { MatchExchanges } from "@/lib/api/v1/types_exchanges";
+import { ExchangeNote, ExchangeRows } from "@/product/odds/ExchangeRows";
+import { exchangeRows } from "@/product/odds/data/exchanges";
+import { taxOf } from "./marketLink";
 import { PriceInline, PriceTile } from "./prices";
 import { MoreButton } from "./ui";
 
@@ -199,7 +203,14 @@ function BookCell({ cell }: { cell: BookLine["cells"][number] }) {
 }
 
 /** Every bookmaker's price of a market, the best in gold: one line at a time for a total or a handicap, one option at a time when they are many. */
-export function BooksTable({ view }: { view: MarketView }) {
+export function BooksTable({
+  view,
+  exchanges = null,
+}: {
+  view: MarketView;
+  /** What the exchanges pay in this match, under the houses (UX-546); without it, the houses alone. */
+  exchanges?: MatchExchanges | null;
+}) {
   const [rowKey, setRowKey] = useState<string>(view.rows[view.main]?.key ?? "");
   const [option, setOption] = useState(0);
   const row = view.rows.find((r) => r.key === rowKey) ?? view.rows[view.main];
@@ -211,6 +222,8 @@ export function BooksTable({ view }: { view: MarketView }) {
   const lines = many
     ? table.filter((r) => r.cells[option]).sort((a, b) => price(b) - price(a))
     : table;
+  const tax = taxOf(view);
+  const others = tax ? exchangeRows(exchanges, { ...tax, line: row?.line ?? null }, columns) : [];
   return (
     <div className="mt-2 space-y-2" data-testid="books-panel">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 empty:hidden">
@@ -280,8 +293,15 @@ export function BooksTable({ view }: { view: MarketView }) {
               </tr>
             ))}
           </tbody>
+          <ExchangeRows
+            rows={others}
+            columns={columns.length + 1}
+            head="max-w-[9rem] break-words py-1.5 pr-2 text-left font-normal"
+            cell="py-1.5 pl-2 text-right"
+          />
         </table>
       </div>
+      <ExchangeNote rows={others} />
     </div>
   );
 }
