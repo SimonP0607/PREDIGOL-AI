@@ -464,22 +464,43 @@
   },
   "whatIf": {
     "title": "What if…?",
-    "intro": "Choose the result of the matches still to be played and see how this table would end.",
+    "intro": "Choose how the matches still to be played end and see how the table would look.",
     "choice": {
       "home": "Home",
       "draw": "Draw",
       "away": "Away"
     },
-    "unchosen": "Not chosen: the match is left out of the calculation.",
-    "yourScenario": "Your scenario",
-    "enters": "{teams} enters: {zone}.",
-    "leaves": "{teams} leaves: {zone}.",
-    "noShift": "With these results nobody enters or leaves a zone.",
-    "tied": "{teams} are left level: the regulation's criteria (goal difference and the rest) order them, not this calculator.",
+    "unchosen": "The ones you do not choose do not count.",
+    "hint": "Choose a result and see here what changes.",
+    "see": "See the table",
+    "yourScenario": "How it would look",
+    "enters_one": "{teams} moves into {to}",
+    "enters_other": "{teams} move into {to}",
+    "leaves_one": "{teams} moves out of {from}",
+    "leaves_other": "{teams} move out of {from}",
+    "to": {
+      "continental": "the international places",
+      "relegation": "the relegation places",
+      "relegationPlayoff": "the relegation play-off",
+      "promotion": "the promotion places",
+      "nextPhase": "the next phase"
+    },
+    "from": {
+      "continental": "the international places",
+      "relegation": "the relegation places",
+      "relegationPlayoff": "the relegation play-off",
+      "promotion": "the promotion places",
+      "nextPhase": "the next phase"
+    },
+    "climbs": "{team} climbs to {place}",
+    "drops": "{team} drops to {place}",
+    "moves": "{count} teams change place",
+    "still": "Nobody changes place",
+    "tied": "{teams} end level: the tie-breaker decides",
     "up": "up {n}",
     "down": "down {n}",
     "same": "no change",
     "clear": "Clear results",
-    "disclaimer": "Your own calculation on the regulation, not a forecast: it uses no model and publishes no probability. It adds the points of each result you choose and never invents a score. It starts from the results already played and the competition's regulation."
+    "disclaimer": "These are sums with the results you choose, not a forecast."
   }
 }

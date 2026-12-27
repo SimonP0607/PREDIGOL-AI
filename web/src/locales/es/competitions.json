@@ -464,22 +464,43 @@
   },
   "whatIf": {
     "title": "¿Qué pasa si…?",
-    "intro": "Elige el resultado de los partidos que faltan y mira cómo quedaría esta tabla.",
+    "intro": "Elige cómo terminan los partidos que faltan y mira cómo quedaría la tabla.",
     "choice": {
       "home": "Local",
       "draw": "Empate",
       "away": "Visitante"
     },
-    "unchosen": "Sin elegir: el partido se deja fuera del cálculo.",
-    "yourScenario": "Tu escenario",
-    "enters": "{teams} entra en: {zone}.",
-    "leaves": "{teams} sale de: {zone}.",
-    "noShift": "Con estos resultados nadie entra ni sale de una zona.",
-    "tied": "Quedan igualados {teams}: el orden entre ellos lo decide el reglamento (diferencia de gol y los demás criterios), no esta calculadora.",
+    "unchosen": "Los que no elijas no cuentan.",
+    "hint": "Elige un resultado y aquí ves qué cambia.",
+    "see": "Ver la tabla",
+    "yourScenario": "Así quedaría",
+    "enters_one": "{teams} entra {to}",
+    "enters_other": "{teams} entran {to}",
+    "leaves_one": "{teams} sale {from}",
+    "leaves_other": "{teams} salen {from}",
+    "to": {
+      "continental": "a los puestos de copa internacional",
+      "relegation": "al descenso",
+      "relegationPlayoff": "al desempate por el descenso",
+      "promotion": "a los puestos de ascenso",
+      "nextPhase": "a la siguiente fase"
+    },
+    "from": {
+      "continental": "de los puestos de copa internacional",
+      "relegation": "del descenso",
+      "relegationPlayoff": "del desempate por el descenso",
+      "promotion": "de los puestos de ascenso",
+      "nextPhase": "de la siguiente fase"
+    },
+    "climbs": "{team} sube al {place}",
+    "drops": "{team} baja al {place}",
+    "moves": "Cambian de puesto {count} equipos",
+    "still": "Nadie cambia de puesto",
+    "tied": "{teams} quedan iguales: decide el desempate",
     "up": "sube {n}",
     "down": "baja {n}",
     "same": "sin cambio",
     "clear": "Borrar resultados",
-    "disclaimer": "Es un cálculo tuyo sobre el reglamento, no un pronóstico: no usa modelos ni publica probabilidades. Suma los puntos de cada resultado que eliges; nunca inventa marcadores. Parte de los resultados ya jugados y del reglamento de la competición."
+    "disclaimer": "Son cuentas con los resultados que elijas, no un pronóstico."
   }
 }
