@@ -20,12 +20,16 @@ SQL_NEWDEVICE="SELECT count(DISTINCT e.target_user_id) || '|' || coalesce(string
                       AND regexp_replace(coalesce(o.detail->>'user_agent', ''), '[0-9._]+', '', 'g') = regexp_replace(coalesce(e.detail->>'user_agent', ''), '[0-9._]+', '', 'g'))"
 
 # 26. privileged changes in the last 10 minutes: role changes, a new SUPER_ADMIN, MFA or password resets of an account.
-#     :owner is the owner's user id. Result "total|by_someone_else|ids": by_someone_else counts the ones whose actor is an account that is not the owner
+#     :owner is the owner's user id. Result "total|worst|ids": worst counts the ones whose actor is an account that is not the owner
 #     (no actor = the command line on the server, which only root can run: it is told, but not as SEV1).
-SQL_PRIVILEGED="SELECT count(*) || '|' || count(*) FILTER (WHERE actor_user_id IS NOT NULL AND actor_user_id <> :owner) || '|' || coalesce(string_agg(DISTINCT target_user_id::text, ',' ORDER BY target_user_id::text), '')
-  FROM auth.audit_events
- WHERE at > now() - interval '10 minutes'
-   AND (action IN ('user.role_changed', 'mfa.reset', 'password.reset') OR (action = 'user.created' AND detail->>'role' = 'SUPER_ADMIN'))"
+#     A new password through the link of an e-mail (FBI_SELF_SERVICE, SEG-042) is each reader's own business and is not told. An administrator's is always among the
+#     worst, the owner's too: if it was not him, somebody has his mailbox and his second factor.
+SQL_PRIVILEGED="SELECT count(*) || '|' || count(*) FILTER (WHERE by_link OR (actor_user_id IS NOT NULL AND actor_user_id <> :owner)) || '|' || coalesce(string_agg(DISTINCT target_user_id::text, ',' ORDER BY target_user_id::text), '')
+  FROM (SELECT e.actor_user_id, e.target_user_id, e.action = 'password.reset' AND coalesce(e.detail->>'by', '') = 'link' AS by_link, u.role
+          FROM auth.audit_events e LEFT JOIN auth.users u ON u.id = e.target_user_id
+         WHERE e.at > now() - interval '10 minutes'
+           AND (e.action IN ('user.role_changed', 'mfa.reset', 'password.reset') OR (e.action = 'user.created' AND e.detail->>'role' = 'SUPER_ADMIN'))) x
+ WHERE NOT by_link OR role IS DISTINCT FROM 'USER'"
 
 # the owner: PREDIGOL_OWNER_USER_ID when set, else the oldest SUPER_ADMIN account (an account created later never becomes the owner)
 SQL_OWNER="SELECT coalesce(min(id), 0) FROM auth.users WHERE role = 'SUPER_ADMIN'"

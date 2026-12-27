@@ -46,8 +46,8 @@ ningún correo nuevo. Se enciende después del correo de A5 (`FBI_EMAIL_SEND=1` 
 - Del enlace solo se guarda su huella (sha256): quien lea la base no puede usarlo. El enlace se fabrica al enviar el
   correo y viaja en la parte de la dirección que el navegador nunca manda al servidor (no queda en registros ni en
   referencias); la página lo lee una vez y lo quita de la barra de direcciones.
-- Límites: 3 enlaces por hora y cuenta; 10 peticiones por hora y por cliente (un hash de la IP de vida corta, nunca la
-  IP); 20 enlaces fallidos por cliente en 15 minutos.
+- Límites: 3 enlaces por hora y 10 al día, por cuenta y por tipo de enlace (SEG-042); 10 peticiones por hora y por cliente
+  (un hash de la IP de vida corta, nunca la IP); 20 enlaces fallidos por cliente en 15 minutos.
 - Tablas: `auth.account_tokens`. Los enlaces usados o caducados se borran a los 30 días, pero la purga nace **en
   ensayo** (`FBI_LINKS_PURGE=dry`: solo cuenta). El recorrido sintético comprueba cada pocos minutos que la página de
   activación responde.
@@ -55,16 +55,18 @@ ningún correo nuevo. Se enciende después del correo de A5 (`FBI_EMAIL_SEND=1` 
 ## 4. Cómo se enciende (cuando decidas)
 
 1. Antes: A5 desplegada y el correo encendido con su prueba real (P2 y P3; `FBI_EMAIL_SEND=1`).
-2. Una línea en `/etc/predigol/app.env` (fichero de seguridad: copia fechada y candado de despliegue):
-   `FBI_SELF_SERVICE=1`; se recrean la API y el messenger y, al final, `predigolctl config-baseline` (el último paso
-   del plan de seguridad tras cualquier cambio de un fichero env desde sec-s3).
+2. `predigolctl switch set FBI_SELF_SERVICE=1 --why '…'`: cambia la palabra, arranca otra vez la API y el messenger, mira que
+   queden bien y, si no, lo deshace solo. El dueño recibe el aviso en Telegram.
 3. Comprobación: en la consola aparece «Invitar»; te invitas a una dirección tuya de prueba, activas desde el correo y
    pruebas «¿Olvidaste tu contraseña?». Cuando lleve un tiempo sin incidencias te pediré el visto bueno para
    `FBI_LINKS_PURGE=on`.
 
+Si alguien cambia con un enlace del correo la contraseña de una cuenta de **administrador**, llega el aviso `auth.privileged` con la
+máxima gravedad, aunque la cuenta sea la del dueño. Que un lector recupere la suya no avisa (SEG-042).
+
 ## 5. Vuelta atrás
 
-`FBI_SELF_SERVICE=0` y recrear la API y el messenger: vuelve el alta con contraseña temporal, los enlaces ya enviados dejan
+`predigolctl switch off FBI_SELF_SERVICE --why '…'`: vuelve el alta con contraseña temporal, los enlaces ya enviados dejan
 de funcionar y no salen avisos nuevos. Las cuentas invitadas o borradas se quedan como están; por eso, mientras existan,
 la marcha atrás es el interruptor y no el código (la migración 0098 se niega a bajar).
 

@@ -391,6 +391,25 @@ def test_privileged_changes_are_told_with_how_many_were_done_by_someone_who_is_n
     assert ids - base_ids == {str(user), str(admin2)}
 
 
+def test_a_reader_who_recovers_his_password_is_not_told_and_an_administrator_always_is(db: psycopg.Connection[Any]) -> None:
+    """SEG-042. The alert is from when nobody but the owner could give a new password: with FBI_SELF_SERVICE on, every reader who forgot his would have been a SEV1."""
+    template = _security_sql()["SQL_PRIVILEGED"]
+    owner, reader = _user(db, "owner2@alerts.test", "SUPER_ADMIN"), _user(db, "reader2@alerts.test", "USER")
+    sql = template.replace(":owner", str(owner))
+    base_total, base_worst, base_ids = _triple(_scalar(db, sql))
+
+    def by_link(user: int) -> tuple[int, int, set[str]]:
+        db.execute("INSERT INTO auth.audit_events (action, actor_user_id, target_user_id, detail) VALUES ('password.reset', %s, %s, '{\"by\":\"link\", \"sessions_revoked\": 1}')", (user, user))
+        total, worst, ids = _triple(_scalar(db, sql))
+        return total - base_total, worst - base_worst, ids - base_ids
+
+    assert by_link(reader) == (0, 0, set()), "his own business: he is told by e-mail"
+    assert by_link(owner) == (1, 1, {str(owner)}), "if it was not him, somebody has his mailbox and his second factor"
+    db.execute("INSERT INTO auth.audit_events (action, actor_user_id, target_user_id, detail) VALUES ('password.reset', %s, %s, '{\"by\":\"admin\"}')", (owner, reader))
+    total, worst, ids = _triple(_scalar(db, sql))
+    assert (total - base_total, worst - base_worst, ids - base_ids) == (2, 1, {str(owner), str(reader)}), "a temporary password given in the console is still told"
+
+
 def test_what_comes_out_of_a_read_only_psql_is_what_security_alerts_sh_parses(
     migrated_database: str,
 ) -> None:

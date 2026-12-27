@@ -83,7 +83,7 @@ nombre.
 | 23 | `auth.bruteforce` | SEV2 | 34 inicios de sesión fallidos en 5 min | ● |
 | 24 | `auth.locked` | SEV3 | 2 cuenta(s) en espera en la última hora (id 0,0) | ● |
 | 25 | `auth.newdevice` | SEV2 | inicio de sesión de administrador desde un navegador nuevo (id 0) | ● |
-| 26 | `auth.privileged` | SEV1 | 1 cambio(s) de rol, MFA o contraseña, 1 hecho(s) por otra cuenta que no es la del dueño (id 0) | ● |
+| 26 | `auth.privileged` | SEV1 | 1 cambio(s) de rol, MFA o contraseña, 1 por otra cuenta que no es la del dueño, o con un enlace del correo (id 0) | ● |
 | 26 | `auth.privileged` | SEV2 | 1 cambio(s) de rol, MFA o contraseña (id 0) | ● |
 | — | `backup.local` | SEV2 | la copia local más reciente tiene más de 26 h | ● |
 | — | `backup.locks` | SEV1 | falló la última comprobación de los candados del cubo: las copias fuera del servidor podrían borrarse | ● |
