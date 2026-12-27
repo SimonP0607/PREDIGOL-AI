@@ -104,7 +104,7 @@ def test_what_the_code_decides_before_the_model(title: str, published: str | Non
 
 
 def test_a_page_that_says_itself_that_it_is_old_is_not_read_whatever_the_search_says() -> None:
-    fresh = {"title": "Lesión de la figura", "published_at": "2026-12-26T09:22:06.000Z", "seen": SEEN}
+    fresh: dict[str, Any] = {"title": "Lesión de la figura", "published_at": "2026-12-26T09:22:06.000Z", "seen": SEEN}
     assert g.before_the_model(**fresh, standing=KNOWN, text="Lesión de la figura\n\n#### Deportes | 11 Feb\n\nEl club informó") == "old_by_its_own_date"
     assert g.before_the_model(**fresh, standing=KNOWN, text="Lesión de la figura\n\n26 de diciembre de 2026\n\nEl club informó") is None
     assert g.before_the_model(**fresh, standing=replace(KNOWN, ai_reserved=True), text="11 Feb\n") == "ai_reserved", "the rights first"
@@ -329,16 +329,16 @@ def test_only_what_is_striking_is_shown() -> None:
     assert not g.striking([g.Told("nadie", entry(hook="notable", stated_as="reported"), known=False)], colombian=True), "a loan told by nobody we know waits"
     assert not g.striking([told("a", hook="routine")], colombian=True)
     # «títulos, campeonatos, descensos de último momento» (the owner, 24 Dec 2026): one step more than the reader said
-    title = {"type": "stakes", "stated_as": "official"}
+    title: dict[str, Any] = {"type": "stakes", "stated_as": "official"}
     assert g.striking([told("a", hook="notable", **title)]) and g.striking([told(o, hook="routine", **title) for o in "ab"])
     assert not g.striking([told("a", hook="routine", **title)]) and not g.striking([told("a", hook="notable", type="stakes", stated_as="expected")])
     # one outlet the directory does not know is not enough for the front page of the world; in Colombia it is
     lone = [g.Told("nadie", entry(hook="front_page"), known=False)]
     assert not g.striking(lone) and g.striking(lone, colombian=True) and g.striking([*lone, told("ole", hook="routine"), told("as", hook="front_page")])
-    odd = {"type": "other", "stated_as": "reported"}
+    odd: dict[str, Any] = {"type": "other", "stated_as": "reported"}
     assert g.worth_a_headline([told("a", hook="front_page", **odd)]) and not g.worth_a_headline([told(o, hook="notable", **odd) for o in "ab"])
     assert not g.worth_a_headline([told("a", hook="front_page", type="opinion")]), "a type nobody has read by hand yet waits"
-    nobody = {"type": "transfer", "person": None}
+    nobody: dict[str, Any] = {"type": "transfer", "person": None}
     assert not g.striking([told("a", hook="front_page", **nobody)]), "a signing with no name leaves the reader asking who"
     assert g.may_lead(entry(hook="notable")) and g.may_lead(entry(hook="routine", type="stakes")) and not g.may_lead(entry(hook="routine"))
 
