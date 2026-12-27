@@ -34,6 +34,13 @@ reviews:
     read: "Si la TFF publicó un estatuto nuevo para la Süper Kupa (4, 5 y 9 de enero) y si la QFA publicó el reglamento de la Copa del Emir 2026-27 o el sorteo de sus octavos, para escribir las rondas que faltan."
     known: "Süper Kupa: rige el estatuto de diciembre de 2025, con prórroga y penales (avisos de la TFF hasta el 7-dic-2026). Copa del Emir: ronda previa el 1 y el 2 de enero, penales tras el empate a los 90 minutos (QFA, 16-dic-2026); de octavos en adelante no hay nada publicado y el año pasado la regla del empate cambió de una ronda a otra."
     where: ["https://www.tff.org/default.aspx?pageID=133", "https://www.qfa.qa/rules-and-regulations"]
+  - id: tanda-1-mercados-de-prediccion
+    since: 2026-12-29
+    before: 2027-01-05
+    leagues: [310, 186, 190, 419, 418, 398, 417, 588, 146, 162, 370, 184, 373, 142, 435, 436, 110, 494, 339, 234, 380, 275, 274, 699, 408, 382, 138, 942, 943, 322, 387, 278, 200, 673, 91, 492, 346, 368, 208, 297, 589, 202, 340]
+    title: "Las 43 ligas de la primera tanda"
+    read: "Con sus partidos ya en el sistema: ver que las rondas y las tablas son las de su ficha; leer las zonas de Bangladés, Hong Kong, el Championship de Indonesia, la Liga Femenil BBVA y la segunda de Chequia cuando tengan tabla de esta temporada; y escribir como datos el reglamento de las que lo publican (Albania, Chequia, Guatemala, Indonesia, Liga F, Primera Federación, Serie C, Singapur y Vietnam)."
+    known: "Fichas y zonas leídas el 27-dic-2026 (IA-605). Sin confirmar para 2026-27: los descensos de Túnez, Bangladés, Baréin, Myanmar y Jamaica; cuántos bajan en Hong Kong y Malasia; con qué tabla baja uno en El Salvador; la serie final de la A-League femenina."
   - id: copa-emperador-2026-final
     since: 2027-01-02
     before: 2027-01-31
@@ -250,6 +257,12 @@ reviews:
     title: "Mejores terceros y segundos entre grupos"
     read: "Segundo eje, paso 10 (IA-504): que el motor de escenarios ordene a los terceros o segundos de grupos distintos con la regla de cada torneo y demuestre también para ellos «clasificado», «eliminado» y «le basta». Leer esa regla en cada reglamento (Copa de África 2027, cuando la CAF lo publique; League Cup de Escocia, 4.13 a 4.15; Copa Asiática, 7.4 y 9.5.1; AFC Challenge League, 8.4 y 8.5.1), escribirla y repetir el motor sobre torneos ya cerrados antes de que el lector vea una frase. Y que lea el punto de más por ganar la tanda (League Cup de Escocia y EFL Trophy), que hoy no cuenta."
     known: "Hoy esas plazas van como condicionales: la crónica dice el puesto y nunca que alguien se clasifica como mejor tercero. Ningún torneo seguido lo necesita antes del 19 de junio de 2027: Copa de África del 19 de junio al 17 de julio de 2027 (CAF); la fase de grupos de la League Cup de Escocia 2026-27 se jugó del 11 al 26 de julio de 2026 y la de 2027-28 no tiene fechas; Copa Asiática del 23 de diciembre de 2027 al 21 de enero de 2028 (AFC, 3-nov-2026); la AFC Challenge League 2026-27 ya pasó sus grupos (AFC, 24-oct-2026). Escrito el 23-dic-2026."
+  - id: tanda-1-finales-marzo-2027
+    since: 2027-03-01
+    before: 2027-03-15
+    leagues: [146, 382, 494, 588, 190, 398]
+    title: "Bélgica femenina, Israel, Grecia, Myanmar, Australia y Bangladés"
+    read: "Si se publicó cómo se juega el final de la temporada: los play-offs de Bélgica, la segunda fase y la permanencia de la Liga Leumit, la serie final de la A-League femenina y las fechas que faltan de Myanmar y Bangladés."
   - id: nordicos-2027
     since: 2027-03-08
     before: 2027-03-27
@@ -277,6 +290,12 @@ reviews:
     leagues: [13, 11]
     title: "Libertadores y Sudamericana 2027: grupos"
     read: "Tras el sorteo: que el proveedor tenga los ocho grupos de cuatro y sus rondas, y, tras la primera jornada, que cada tabla calculada coincida; leer las palabras que escriba en cada puesto."
+  - id: tanda-1-finales-abril-2027
+    since: 2027-03-29
+    before: 2027-04-16
+    leagues: [110, 202, 310, 408, 322, 340, 589, 673, 380, 234, 275, 297, 91, 699, 387]
+    title: "Finales de temporada de la primera tanda: abril"
+    read: "Los grupos de Albania, Gales e Irlanda del Norte; la fase final de Jamaica y de la Liga Femenil BBVA; los play-offs de ascenso de Indonesia, Tailandia y la WSL2; el repechaje de Honduras; y si ya se sabe quién baja en Hong Kong, Túnez y Jordania."
   - id: copa-colombia-2027
     since: 2027-04-05
     before: 2027-05-05
@@ -298,6 +317,12 @@ reviews:
     title: "Play-offs de ascenso, permanencia y plazas europeas"
     read: "Las rondas que use el proveedor para los play-offs de cada liga frente a las del reglamento, y lo que quedó sin publicar en diciembre: qué decide un empate en los play-offs de la National League y sus divisiones, los partidos de transición de Rusia y la liguilla de Sudáfrica."
     known: "Cada reglamento tiene ya sus fases finales con la etiqueta que usó el proveedor en 2025/26."
+  - id: tanda-1-finales-mayo-2027
+    since: 2027-04-21
+    before: 2027-05-03
+    leagues: [186, 419, 418, 417, 162, 370, 184, 373, 142, 435, 436, 339, 274, 138, 942, 943, 278, 200, 492, 346, 368, 208]
+    title: "Finales de temporada de la primera tanda: mayo"
+    read: "Los play-off y play-out de la Serie C y de la Primera Federación, las promociones de Suiza, Escocia, Eslovenia, Azerbaiyán, Baréin y Marruecos, y la fase final de Costa Rica, El Salvador y Guatemala."
   - id: copa-corea-2027
     since: 2027-05-03
     before: 2027-05-19
@@ -357,6 +382,12 @@ reviews:
     leagues: [41, 42, 43, 44, 50, 51, 58, 59, 60, 64, 82, 89, 95, 139, 931, 98, 99, 100, 188, 197, 288, 296, 301, 303, 305, 307, 308, 323, 324, 233, 887]
     title: "Resto de ligas 2027/28"
     read: "Los reglamentos de 2027/28 de las categorías inferiores, las ligas femeninas y las de Asia, África y Oceanía que empiezan entre agosto y octubre."
+  - id: tanda-1-2027-28
+    since: 2027-07-12
+    before: 2027-08-20
+    leagues: [310, 186, 190, 419, 418, 398, 417, 588, 146, 162, 370, 184, 373, 142, 435, 436, 110, 494, 339, 234, 380, 275, 274, 699, 408, 382, 138, 942, 943, 322, 387, 278, 200, 673, 91, 492, 346, 368, 208, 297, 589, 202, 340]
+    title: "La primera tanda en 2027/28"
+    read: "Los reglamentos de 2027/28 de las 43 ligas de la primera tanda: equipos, formato, plazas y desempates."
   - id: copas-2027-28
     since: 2027-07-19
     before: 2027-08-14
