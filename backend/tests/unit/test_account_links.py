@@ -58,7 +58,7 @@ def test_the_lifetimes_and_the_states_each_link_is_for() -> None:
                  "verify": timedelta(hours=24)}
     assert lifetimes == tokens.LIFETIME
     assert tokens.STATUS_FOR == {"invite": "invited", "reset": "active", "unlock": "active", "verify": "pending"}
-    assert tokens.PER_HOUR == 3 and tokens.KEEP_DAYS == 30 and tokens.NONCE_BYTES == 32
+    assert tokens.PER_HOUR == 3 and tokens.PER_DAY == 10 and tokens.KEEP_DAYS == 30 and tokens.NONCE_BYTES == 32
     assert {t.grant for t in LINK_TEMPLATES.values()} == set(tokens.LIFETIME)
     assert {TEMPLATES[name].grant for name in account_mail.LINK_TEMPLATES.values()} == set(tokens.LIFETIME)
     for purpose, name in account_mail.LINK_TEMPLATES.items():
