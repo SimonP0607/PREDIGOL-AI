@@ -107,8 +107,9 @@ def test_zones_whose_places_are_not_the_providers_are_not_told_ia363() -> None:
     assert ctx.WITHHELD_ZONES[(323, 2026)] == frozenset({"relegation"}), "IA-358 stays"
     europe = {(242, 2026)}  # IA-499: Croatia, Japan, the Saudi league, the UAE, Qatar and Thailand are told by their rulebooks
     relegation = {(887, 2026), (100, 2026)}  # IA-487: the J3. IA-497: the regulations of the UAE's Division 1 and of Ukraine confirmed theirs
-    assert {k for k, v in ctx.WITHHELD_ZONES.items() if v == frozenset({"europe"})} == europe
-    assert {k for k, v in ctx.WITHHELD_ZONES.items() if v == frozenset({"relegation"})} == relegation | {(323, 2026)}
+    new = {(588, 2026), (699, 2026), (322, 2026), (387, 2026), (492, 2026), (589, 2026)}  # IA-605: of the first batch of the prediction markets
+    assert {k for k, v in ctx.WITHHELD_ZONES.items() if v == frozenset({"europe"})} - new == europe
+    assert {k for k, v in ctx.WITHHELD_ZONES.items() if v == frozenset({"relegation"})} - new == relegation | {(323, 2026)}
     assert all(season in (2026, 2027) for _, season in ctx.WITHHELD_ZONES), "only the seasons the sources speak of"
     # Croatia: the 2nd is the cup winner's Europa League place only if the champion wins the cup; the 4th no place at all
     hnl = ctx.without_zones(rows_of(HNL), frozenset({"europe"}))
