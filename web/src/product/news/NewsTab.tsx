@@ -10,9 +10,6 @@
 import { Loading } from "@/components/system/Loading";
 import { MatrixNotes } from "@/product/shared/matrixModules";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { MatchStoriesView } from "./MatchStories";
-import { stories } from "./storiesApi";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import type { NewsItem, NewsStatus } from "@/lib/api/v1/types_news";
 import { ChevronRight, Newspaper } from "lucide-react";
@@ -405,7 +402,6 @@ export function NewsTab({ ctx }: { ctx: MatchCtx }) {
     }
   }, [load.status, ctx.fixtureId]);
   const user = useAuth().user;
-  const v2 = user?.news_v2 === true;
   const empty =
     load.status === "success" &&
     load.envelope.status !== "not_available" &&
@@ -418,28 +414,10 @@ export function NewsTab({ ctx }: { ctx: MatchCtx }) {
     ],
     empty && user?.news_feed === true,
   );
-  // the unified stories (FBI_NEWS_V2, AP-N04): when the server has any for this match they lead the tab, the cards as they were below
-  const storiesOn = user?.news_feed === true && v2;
-  const storyQuery = useQuery({
-    queryKey: ["v1", "stories", "match", ctx.fixtureId],
-    queryFn: () => stories.match(ctx.fixtureId),
-    enabled: storiesOn,
-    retry: false,
-  });
-  const match = storyQuery.data?.data?.match;
   return (
     <div className="space-y-4">
       {/* PM-14-04 (FBI_MATRIX_NEWS, show or on): one note when the line-ups or the referee the cards lean on are not complete. */}
       <MatrixNotes module="news" fixtureId={ctx.fixtureId} />
-      {storiesOn && match && "stories" in match ? (
-        <MatchStoriesView
-          data={match}
-          teams={[
-            { id: ctx.match.home.id, name: ctx.match.home.name },
-            { id: ctx.match.away.id, name: ctx.match.away.name },
-          ]}
-        />
-      ) : null}
       <NewsView
         load={load}
         teams={{ home: ctx.match.home, away: ctx.match.away }}

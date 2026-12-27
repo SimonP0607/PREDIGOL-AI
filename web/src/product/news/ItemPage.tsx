@@ -44,7 +44,7 @@ import {
 } from "./news";
 import { useNews } from "./useNews";
 
-function Section({
+export function Section({
   title,
   testId,
   children,
@@ -84,7 +84,7 @@ function Level({ item }: { item: NewsItem }) {
 }
 
 /** A source: who, its standing where it says something, when it told it and the way to it. */
-function SourceRow({ source }: { source: NewsSource }) {
+export function SourceRow({ source }: { source: NewsSource }) {
   const body = (
     <>
       <span className="min-w-0 flex-1">
@@ -172,7 +172,7 @@ function Sources({ item }: { item: NewsItem }) {
   );
 }
 
-const ROW =
+export const ROW =
   "flex min-h-12 items-center gap-3 px-4 py-2.5 transition-colors hover:bg-elevated/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring";
 
 /** The match it is about and the team it touches, each one tap away. */
