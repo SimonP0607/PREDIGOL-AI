@@ -43,8 +43,9 @@ import pickle
 import sys
 import time
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -210,6 +211,54 @@ def numbers(p: Array, y: Array, ago: Array) -> dict[str, float | int | None]:
             "bands": round(by_bands(p, y), 4)}
 
 
+class AtTheEnds:
+    """What happened to the figures said under half a point and over 99.5, market by market (IA-597): how many were said, what they add up to and how
+    many came in, in the bands of ``rl.ENDS`` and match by match - several lines of one match come in together, and the error of chance has to know it.
+    What is said over 99.5 is counted as the same said of the other side."""
+
+    def __init__(self) -> None:
+        self.of: dict[str, tuple[Array, Array, Array]] = {}
+
+    def add(self, unit: str, p: Array, y: Array) -> None:
+        """One outcome of a market over its matches, or several of them (one column each)."""
+        p, y = p.reshape(len(p), -1), y.reshape(len(y), -1)
+        said, came = np.concatenate([p, 1 - p], axis=1), np.concatenate([y, 1 - y], axis=1)
+        figures, told, hits = self.of.setdefault(unit, (np.zeros((len(p), 2)), np.zeros((len(p), 2)), np.zeros((len(p), 2))))
+        if len(p) != len(figures):
+            raise SystemExit(f"{unit} was read on {len(figures)} matches and on {len(p)}")
+        for band, (low, high) in enumerate(zip((0.0, *rl.ENDS), rl.ENDS, strict=False)):
+            here = (said >= low) & (said < high) & ~np.isnan(came)
+            figures[:, band] += here.sum(axis=1)
+            told[:, band] += np.where(here, said, 0.0).sum(axis=1)
+            hits[:, band] += np.where(here, came, 0.0).sum(axis=1)
+
+    def body(self) -> dict[str, dict[str, Any]]:
+        """As the file keeps them; a market that was never at an end is not in it."""
+        out = {}
+        for unit, (figures, told, hits) in sorted(self.of.items()):
+            n = figures.sum(axis=0)
+            if n.sum():
+                out[unit] = {"matches": len(figures), "bands": [
+                    {"figures": int(n[b]), "said": round(float(told[:, b].sum() / max(n[b], 1)), 5), "happened": round(float(hits[:, b].sum() / max(n[b], 1)), 5),
+                     "error": round(math.sqrt(float((hits[:, b] ** 2).sum()) + 1) / max(float(n[b]), 1.0), 5)} for b in range(2)]}
+        return out
+
+
+ENDS_SEEN: AtTheEnds | None = None
+"""Where ``Judged.row`` leaves the figures at an end while ``measure`` grades what production states; None in every other reading."""
+
+
+@contextmanager
+def _nothing_at_the_ends() -> Iterator[None]:
+    """A reading that is not what production states before a match (the halves with the final score known) leaves nothing there."""
+    global ENDS_SEEN
+    kept, ENDS_SEEN = ENDS_SEEN, None
+    try:
+        yield
+    finally:
+        ENDS_SEEN = kept
+
+
 @dataclass
 class Judged:
     """A market after its shape was tried: the matches it is judged on, and what is said of them."""
@@ -229,6 +278,8 @@ class Judged:
         for s, (q, y) in selections.items():
             a, b = (shapes or {}).get(s, (0.0, 1.0))
             found[s] = {"a": round(a, 5), "b": round(b, 5), **numbers(q, y, ago)}
+            if ENDS_SEEN is not None:
+                ENDS_SEEN.add(unit or self.market.unit, q, y)
         return {"unit": unit or self.market.unit, "line": round(float(line), 2), "passes": all(rl.passes(m) for m in found.values()),
                 "selections": found}
 
@@ -493,7 +544,7 @@ def _exactly(prefix: str, j: Judged, count: Array) -> list[dict[str, Any]]:
     """Over, exactly and under a whole line, off the half lines beside it as they are said."""
     seen, out = count[j.keep], []
     for x in sorted(j.q):
-        if x + 1 in j.q and abs(float(np.mean(j.q[x])) - 0.5) < 0.45:
+        if x + 1 in j.q:
             above, below = j.q[x + 1], j.q[x]
             sides = {"Over": (above, seen > x + 0.5), "Exactly": (below - above, seen == x + 0.5), "Under": (1 - below, seen < x + 0.5)}
             out.append(j.row(x + 0.5, {k: (p, y.astype(float)) for k, (p, y) in sides.items()}, unit=f"{prefix}_OXU"))
@@ -576,11 +627,15 @@ def _read(w: service.WholeMatch) -> Said:
     return out
 
 
+EVERY_SCORE: Final = "every score of "
+"""What the distribution over the scores of a period is kept under, beside the ones that are measured one by one."""
+
+
 def _whole(asked: tuple[Mapping[str, float], tuple[float, float], float]) -> Said | None:
     """What is said of a match with this calibrated forecast."""
     figures, home_by, share = asked
     w = service.whole_match({(m, s, rl.line_of(line)): (figures[f"{m}|{s}"], AT) for m, s, line in STATED}, home_by=home_by, share=share)
-    return None if w is None else _read(w)
+    return None if w is None else {**_read(w), **{EVERY_SCORE + period: w.part(period).score.p.ravel().tolist() for period in PERIODS}}
 
 
 def _known(home: int, away: int, share: float) -> Said:
@@ -696,7 +751,8 @@ def goal_rows(path: Path, end: datetime, halves: tuple[Mapping[int, Match], Mapp
     split = [by_score[k] for k in finals]
     when = np.array([(end - halves[0][f].kickoff_at) / timedelta(days=1) for f in played])
     of_the_halves = _rows_of_halves([said[i] for i in known], _scores_of([ids[i] for i in known], halves), ago[known])
-    alone = {(r["unit"], r["line"]): r["selections"] for r in _rows_of_halves(split, _scores_of(played, halves), when)}
+    with _nothing_at_the_ends():
+        alone = {(r["unit"], r["line"]): r["selections"] for r in _rows_of_halves(split, _scores_of(played, halves), when)}
     for r in of_the_halves:
         for s, m in r["selections"].items():
             m["split"] = {k: v for k, v in alone[(r["unit"], r["line"])][s].items() if k not in ("a", "b")}
@@ -732,6 +788,7 @@ def _rows_of_goals(period: str, said: Sequence[Said], y: tuple[Array, Array], ag
                                       shape=False))
     out += _european("EH" + suffix, {x: figures["AH"][:, i] for i, x in enumerate(map(float, GOAL_LINES[period]["AH"]))}, h - a, ago, EUROPEAN[period])
     out += _exact("CS" + suffix, np.array([w["CS" + suffix] for w in said]), h, a, ago, SCORES[period])
+    _the_other_scores(period, said, h, a)
     return out + _conditions(period, said, lambda spec, s, line: score_events.on_one_count(spec.kind, spec.subject, s, line, h, a), ago)
 
 
@@ -771,6 +828,18 @@ def _exact(unit: str, cells: Array, h: Array, a: Array, ago: Array, scores: Sequ
         zip(scores, map(score_of, scores), strict=True))}, ago)]
 
 
+def _the_other_scores(period: str, said: Sequence[Said], h: Array, a: Array) -> None:
+    """The scores that are not measured one by one, for what is told of a figure at an end: the houses list them up to ten goals a side."""
+    if ENDS_SEEN is None:
+        return
+    every = np.array([w[EVERY_SCORE + period] for w in said])
+    size = math.isqrt(every.shape[1])
+    alone = {score_of(s) for s in SCORES[period]}
+    rest = [(x, y) for x in range(size) for y in range(size) if (x, y) not in alone]
+    ENDS_SEEN.add("CS" if period == "FT" else f"CS_{period}", every[:, [x * size + y for x, y in rest]],
+                  np.stack([((h == x) & (a == y)).astype(float) for x, y in rest], axis=1))
+
+
 def _rows_of_halves(said: Sequence[Said], y: Sequence[tuple[Array, Array]], ago: Array) -> list[dict[str, Any]]:
     """Every market of each half, half time / full time, and the half with more goals (of the match and of each side)."""
     out = [r for i, period in enumerate(service.HALVES) for r in _rows_of_goals(period, said, y[i], ago)]
@@ -779,7 +848,7 @@ def _rows_of_halves(said: Sequence[Said], y: Sequence[tuple[Array, Array]], ago:
     signs = {"Home": 1, "Draw": 0, "Away": -1}
     seen = {f"{w1}/{w2}": ((half == s1) & (full == s2)).astype(float) for w1, s1 in signs.items() for w2, s2 in signs.items()}
     p = np.array([w["HTFT"] for w in said])
-    out += rows_of_outcomes(judge(Market("HTFT", ago, {k: p[:, i] for i, k in enumerate(HALF_TIME_FULL_TIME)}, seen, False), shape=False))
+    out.append(_one_by_one("HTFT", 0.0, {k: (p[:, i], seen[k]) for i, k in enumerate(HALF_TIME_FULL_TIME)}, ago))
     for unit, first, second in (("HSH", h1 + a1, h2 + a2), ("HSH_HOME", h1, h2), ("HSH_AWAY", a1, a2)):
         p = np.array([w[unit] for w in said])
         out += rows_of_outcomes(judge(Market(unit, ago, {k: p[:, i] for i, k in enumerate(BUSIER)}, {
@@ -790,13 +859,13 @@ def _rows_of_halves(said: Sequence[Said], y: Sequence[tuple[Array, Array]], ago:
 # -- the file ---------------------------------------------------------------------------------------------------------------------------------
 
 LINES: Final[Mapping[str, Mapping[str, Sequence[float]]]] = {
-    "corners_ft": {"total": np.arange(4.5, 19).tolist(), "side": np.arange(1.5, 11).tolist()},
+    "corners_ft": {"total": np.arange(0.5, 23).tolist(), "side": np.arange(1.5, 11).tolist()},
     "cards_lines_ft": {"total": np.arange(1.5, 10).tolist(), "side": np.arange(0.5, 5).tolist()},
     "yellow_ft": {"total": np.arange(1.5, 9).tolist(), "side": np.arange(0.5, 5).tolist()},
     "shots_ft": {"total": [float(x) for x in own.SHOTS_TOTAL_LINES], "side": [float(x) for x in own.SHOTS_SIDE_LINES]},
     "shots_on_target_ft": {"total": [float(x) for x in own.SOT_TOTAL_LINES], "side": [float(x) for x in own.SOT_SIDE_LINES]},
     "fouls_ft": {"total": [float(x) for x in own.FOULS_TOTAL_LINES], "side": [float(x) for x in own.FOULS_SIDE_LINES]}}
-"""The half lines each count is stored at."""
+"""The half lines each count is stored at; the total of the corners, at the ones the houses ask for beyond them too (``service.BEYOND``)."""
 
 
 def read_lines(path: Path) -> list[dict[str, Any]]:
@@ -823,7 +892,18 @@ def table(rows: Sequence[Mapping[str, Any]]) -> str:
     return "\n".join(out)
 
 
+def ends_table(ends: Mapping[str, Any], gate: rl.Gate) -> str:
+    """One line per market with figures at an end: how many, what they said and what happened, in each band, and whether they can be told."""
+    out = [f"{'at the ends':20} told matches | under {rl.ENDS[0]:.2%}: figures said happened | from there to {rl.ENDS[1]:.1%}"]
+    for unit, m in ends.items():
+        bands = [f"{b['figures']:8} {100 * b['said']:5.2f} {100 * b['happened']:5.2f} ({100 * b['error']:.2f})" for b in m["bands"]]
+        out.append(f"{unit:20} {'yes' if unit in gate.ends else '  -'} {m['matches']:7} | {' | '.join(bands)}")
+    return "\n".join(out)
+
+
 def measure(args: argparse.Namespace) -> int:
+    global ENDS_SEEN
+    ENDS_SEEN = AtTheEnds()
     walks = {p.stem.removeprefix("walk_"): Walk.read(p) for p in sorted(Path(args.walks).glob("walk_*.pkl")) if p.stem.removeprefix("walk_") in COUNTS}
     rows: list[dict[str, Any]] = []
     learnt: dict[str, Together] = {}
@@ -842,17 +922,20 @@ def measure(args: argparse.Namespace) -> int:
     rows.sort(key=lambda r: (r["unit"], r["line"]))
     if len({(r["unit"], r["line"]) for r in rows}) != len(rows):
         raise SystemExit("a line was measured twice")
+    ends, ENDS_SEEN = ENDS_SEEN.body(), None
     body = {"version": rl.VERSION, "measured_at": args.measured_at or datetime.now(UTC).isoformat(timespec="minutes"),
             "window": [window.start.isoformat(), window.end.isoformat()], "recent_days": RECENT_DAYS, "shape_days": SHAPE_DAYS,
             "limits": dict(rl.LIMITS), "home_by": list(wins.every) if wins is not None else [0.0, 0.0],
             "home_by_parts": [list(x) for x in wins.halves] if wins is not None else None, "first_half": round(share, 4),
             "together": {count: t.every for count, t in learnt.items()}, "together_parts": {count: list(t.halves) for count, t in learnt.items()},
-            "league_limits": dict(rl.LEAGUE_LIMITS), "quiet": [q for name in COUNTS if name in walks for q in quiet_leagues(walks[name])], "lines": rows}
-    rl.parse(body)
+            "league_limits": dict(rl.LEAGUE_LIMITS), "quiet": [q for name in COUNTS if name in walks for q in quiet_leagues(walks[name])],
+            "ends": ends, "lines": rows}
+    gate = rl.parse(body)
     head = json.dumps({k: v for k, v in body.items() if k != "lines"}, ensure_ascii=False)
     text = head[:-1] + ', "lines": [\n' + ",\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n]}\n"
     Path(args.out).write_text(text, encoding="utf-8")
     print(table(rows))
+    print(ends_table(ends, gate))
     print(f"{sum(r['passes'] for r in rows)} of {len(rows)} lines pass -> {args.out}", file=sys.stderr)
     return 0
 

@@ -7,6 +7,7 @@
 Each finished match of the window is read again as of its kick-off with the function the board uses (``fbi.api.services.reader_lines.read``) and
 every line that passed the measurement is graded, priced or not, with the settlement rule of its market. It is the check of
 ``fbi/market/reader_lines.json`` on matches that file never saw: a market whose distance leaves its limits here is one to measure again.
+What a reader was told as «less than 1 %» or «more than 99 %» (IA-597) is graded apart, market by market, every score up to ten goals a side included.
 
 The connection is READ ONLY with a 95-second statement timeout; nothing is written. Exit 0 when it ran, 2 when it cannot.
 """
@@ -77,19 +78,47 @@ class Tally:
                 "error": round(math.sqrt(sum(x * (1 - x) for x in self.said)) / n, 4)}
 
 
-def asked(gate: rl.Gate) -> list[Asked]:
-    """Every figure the gate lets through whose market the catalogue can grade, the bets the page reads off the book alone included. Of a market of
-    two outcomes, the one that was measured."""
+def graded_units() -> dict[str, tuple[BetSpec, Rule]]:
+    """What the catalogue can grade: the unit of a market -> its bet and its settlement rule."""
     specs: dict[str, tuple[BetSpec, Rule]] = {}
     for spec in catalogue_specs():
         key, rule = market_key_for(spec), rule_for(spec)
         if key is not None and rule is not None:
             specs.setdefault(key, (spec, rule))
+    return specs
+
+
+def asked(gate: rl.Gate) -> list[Asked]:
+    """Every figure the gate lets through whose market the catalogue can grade, the bets the page reads off the book alone included. Of a market of
+    two outcomes, the one that was measured."""
+    specs = graded_units()
 
     def told(unit: str, line: Decimal, selection: str) -> bool:
         return gate.allows_one(unit, line, selection) if unit in rl.OPEN_UNITS else gate.allows(unit, line)
 
     return [Asked(unit, line, selection, *specs[unit]) for unit, line, selection in sorted(gate.shapes) if unit in specs and told(unit, line, selection)]
+
+
+SCORES: Final = tuple(f"{h}:{a}" for h in range(11) for a in range(11))
+
+
+def at_an_end(gate: rl.Gate) -> list[Asked]:
+    """What may be told as «less than 1 %» or «more than 99 %»: every line that was measured of the markets where the saying holds, and every score."""
+    specs = graded_units()
+    keys = {k for k in gate.shapes if k[0] in gate.ends} | {(unit, rl.ZERO, s) for unit in gate.ends if unit.startswith("CS") for s in SCORES}
+    return [Asked(unit, line, selection, *specs[unit]) for unit, line, selection in sorted(keys) if unit in specs]
+
+
+def grade_the_ends(lines: reader_lines.ReaderLines, wanted: Iterable[Asked], outcome: Mapping[str, Any], into: Mapping[str, Tally]) -> None:
+    """What was told as hardly ever, against what happened; «more than 99 %» is the same said of the other side."""
+    for a in wanted:
+        fig = lines.end(a.unit, a.selection, a.line)
+        if fig is None:
+            continue
+        status = settle_numbers(a.rule, a.spec.kind, a.spec.subject, a.selection, a.line, outcome)
+        if status in (Status.WIN, Status.LOSS):
+            low = fig.p < 0.5
+            into[a.unit].add(fig.p if low else 1.0 - fig.p, (status == Status.WIN) is low)
 
 
 def grade(lines: reader_lines.ReaderLines, wanted: Iterable[Asked], outcome: Mapping[str, Any], into: Mapping[tuple[str, Decimal, str], Tally]) -> int:
@@ -109,8 +138,9 @@ def grade(lines: reader_lines.ReaderLines, wanted: Iterable[Asked], outcome: Map
 def score(conn: Conn, *, since: datetime, until: datetime, gate: rl.Gate | None = None, match: bool | None = None) -> dict[str, Any]:
     """``match``: whether the counts are read off the ones stated with their match (None: as ``FBI_FAMILY_MATCH`` says)."""
     chosen = gate or rl.load()
-    wanted = asked(chosen)
+    wanted, hardly = asked(chosen), at_an_end(chosen)
     tallies: dict[tuple[str, Decimal, str], Tally] = defaultdict(Tally)
+    ends: dict[str, Tally] = defaultdict(Tally)
     matches = conn.execute(MATCHES_SQL, {"since": since, "until": until}).fetchall()
     read = with_figures = 0
     for i in range(0, len(matches), BATCH):
@@ -123,12 +153,14 @@ def score(conn: Conn, *, since: datetime, until: datetime, gate: rl.Gate | None 
             stated = [r for r in forecast_service.stated_rows(conn, m["id"], at=m["kickoff_at"]) if r["calibration"] == forecast_service.CALIBRATED]
             lines = reader_lines.read(conn, m["id"], at=m["kickoff_at"], stated=stated, gate=chosen, match=match)
             with_figures += bool(lines is not None and grade(lines, wanted, outcomes[m["id"]], tallies))
+            if lines is not None:
+                grade_the_ends(lines, hardly, outcomes[m["id"]], ends)
     by_unit: dict[str, Tally] = defaultdict(Tally)
     for (unit, _, _), t in tallies.items():
         by_unit[unit].said += t.said
         by_unit[unit].happened += t.happened
     return {"version": rl.VERSION, "since": since.isoformat(), "until": until.isoformat(), "matches": len(matches), "read": read, "with_figures": with_figures,
-            "markets": {u: t.as_dict() for u, t in sorted(by_unit.items())},
+            "markets": {u: t.as_dict() for u, t in sorted(by_unit.items())}, "ends": {u: t.as_dict() for u, t in sorted(ends.items())},
             "lines": [{"unit": u, "line": float(ln), "selection": s, **t.as_dict()} for (u, ln, s), t in sorted(tallies.items())]}
 
 
@@ -141,6 +173,9 @@ def table(report: Mapping[str, Any]) -> str:
            f"{'mercado':20} {'cifras':>8} {'dijimos':>8} {'ocurrió':>8} {'distancia':>10}"]
     for unit, t in report["markets"].items():
         out.append(f"{unit:20} {t['graded']:>8} {_points(t['said']):>8} {_points(t['happened']):>8} {_points(t['distance']):>10}")
+    if report["ends"]:
+        out.append(f"{'«menos del 1 %»':20} {'cifras':>8} {'dijimos':>8} {'ocurrió':>8}   (en tanto por ciento; «más del 99 %» cuenta por su contrario)")
+        out += [f"{unit:20} {t['graded']:>8} {100 * t['said']:>8.2f} {100 * t['happened']:>8.2f}".replace(".", ",") for unit, t in report["ends"].items()]
     return "\n".join(out)
 
 

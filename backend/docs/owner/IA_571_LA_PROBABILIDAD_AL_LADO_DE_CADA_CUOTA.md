@@ -81,7 +81,7 @@ Córners, tarjetas y tiros, con partidos del 18-dic-2025 al 25-dic-2026. Los gol
 
 Las catorce que no pasan salen con su cuota y sin porcentaje:
 
-- **Descanso y final.** Se dice que el local gana en los dos el 27,6 % de las veces y ocurrió el 25,7 %: 2 puntos, y el límite es 1,5. Las otras ocho opciones están a menos de 1.
+- **Descanso y final.** Se dice que el local gana en los dos el 27,6 % de las veces y ocurrió el 25,7 %: 2 puntos, y el límite es 1,5. Las otras ocho opciones están a menos de 1. (Desde IA-597 cada una de las nueve pasa o no por sí sola: salen esas ocho.)
 - **Tiros a puerta del partido, de 7 a 10.** El modelo dice 2 puntos de menos: separa demasiado los partidos de muchos tiros a puerta de los de pocos. Se arregla en el modelo, no en el límite.
 - **Tiros del partido, 26 y 27, y dos amarillas del local.** Se quedan en el límite: una por la distancia (1,6 puntos) y dos por tramos (2,02 y 2,01).
 - **Un gol de cada equipo (línea 1), y un gol del local en la 2.ª mitad.** A las dos primeras les faltan unos 100 partidos para los 3.000; la otra se pasa por tramos (2,3 puntos).
@@ -90,7 +90,7 @@ Las catorce que no pasan salen con su cuota y sin porcentaje:
 
 ## Lo que no se enseña
 
-- Una cifra por debajo de 0,5 % o por encima de 99,5 %: se leería «0 %» o «100 %», y ninguna de las dos es verdad.
+- «0 %» o «100 %»: ninguna de las dos es verdad. Desde IA-597, lo que casi nunca ocurre se dice «<1 %» y lo que casi siempre, «>99 %», donde eso se comprobó (`IA_597_CADA_CUOTA_CON_SU_PROBABILIDAD.md`).
 - Un partido con datos en revisión o de una competición que no da para un modelo.
 - Los goles, del partido y de cada mitad, cuando el pronóstico no está calibrado.
 - Un mercado sin regla con la que comprobarlo después.

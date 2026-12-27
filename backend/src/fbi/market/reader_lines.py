@@ -60,8 +60,15 @@ QUARTER: Final = Decimal("0.25")
 ZERO: Final = Decimal(0)
 CLIP: Final = 1e-6
 SAYABLE: Final = (0.005, 0.995)
-"""A reader is given whole percentages: under half a point the figure would read «0 %» and over 99.5 «100 %», and neither is true. Those prices
-are shown without one."""
+"""A reader is given whole percentages: under half a point the figure would read «0 %» and over 99.5 «100 %», and neither is true. Those prices are
+told «less than 1 %» and «more than 99 %» where that was measured to hold (``ENDS``, IA-597), and nothing where it was not."""
+ENDS: Final = (0.0025, 0.005)
+"""The two bands the figures at an end are measured in, from nought: up to a quarter of a point and from there to half a point (what is said over 99.5
+is the same said of the other side)."""
+END_LIMIT: Final = 0.01
+END_PRICE: Final = 0.03
+"""«Less than 1 %» is not told of a price that pays as if it came in three times in a hundred or more (nor «more than 99 %» of one that pays as if it
+failed that often): beside it the saying would read as a mistake, and one price like that in a thousand is what the houses know and we do not."""
 FIRST_HALF: Final = 0.4455
 """The share of a match's goals that fall in its first half: 139,209 matches of four years (Dec 2022 - Dec 2026), between 0.439 and 0.451 in every
 four months of them. The file of the measurement says the one in use."""
@@ -72,10 +79,11 @@ LEAD_OF: Final[Mapping[str, str]] = {s: lead for pair, lead in LEAD.items() for 
 
 
 OPEN_UNITS: Final = frozenset({
-    "CS", "CS_1H", "CS_2H", "1X2BTTS", "1X2OU", "OUBTTS", "EXACT", "EXACT_HOME", "EXACT_AWAY", "EXACT_1H", "EXACT_2H", "BAND", "MARGIN", "CLEAN_HOME",
+    "HTFT", "CS", "CS_1H", "CS_2H", "1X2BTTS", "1X2OU", "OUBTTS", "EXACT", "EXACT_HOME", "EXACT_AWAY", "EXACT_1H", "EXACT_2H", "BAND", "MARGIN", "CLEAN_HOME",
     "CLEAN_AWAY", "NIL", "WINBOTH", "WINEITHER", "GOALBOTH", "GOALBOTH_HOME", "GOALBOTH_AWAY", "BTTSBOTH"})
-"""The markets whose outcomes are measured and let through one by one: the exact score, which nobody lists whole, and the other bets on the goals
-that are a condition of their own (``fbi.market.score_events``, IA-577). A test holds the list equal to the taxonomy's."""
+"""The markets whose outcomes are measured and let through one by one: the exact score, which nobody lists whole, half time / full time, whose nine
+bets are as many scores in two steps (IA-597), and the other bets on the goals that are a condition of their own (``fbi.market.score_events``, IA-577).
+A test holds the list equal to the taxonomy's."""
 
 
 def line_of(x: Decimal | float | str | int) -> Decimal:
@@ -133,6 +141,20 @@ def sayable(p: float) -> bool:
     return SAYABLE[0] <= p < SAYABLE[1]
 
 
+def beside(p: float, odds: float | None) -> bool:
+    """Whether a figure at an end can be read beside the best price of its bet (``END_PRICE``); with no price there is nothing beside it."""
+    paid = None if odds is None else 1.0 / odds
+    return paid is None or (paid < END_PRICE if p < 0.5 else paid > 1.0 - END_PRICE)
+
+
+def ends_hold(m: Mapping[str, Any]) -> bool:
+    """Whether «less than 1 %» can be told of a market where its figure is under half a point (and «more than 99 %» where it is over 99.5): of the
+    figures said in each band of ``ENDS``, what happened stays under one in a hundred by two errors of chance. The matches are as many as a line
+    needs (``LIMITS``); a band nobody was said in proves nothing and asks nothing."""
+    bands = [b for b in m["bands"] if b["figures"]]
+    return bool(bands) and m["matches"] >= LIMITS["matches"] and all(float(b["happened"]) + 2 * float(b["error"]) < END_LIMIT for b in bands)
+
+
 def decided(win: float, push: float) -> float | None:
     """The chance that a bet wins once what is given back is left out, or None when nothing else can happen."""
     rest = 1.0 - push
@@ -167,6 +189,13 @@ class Gate:
     """(market, line, selection) of the markets whose outcomes are judged one by one (``OPEN_UNITS``)."""
     errors: Mapping[tuple[str, Decimal, str], tuple[float, int]] = field(default_factory=dict)
     """(error, matches) of each outcome that was measured: the larger of its two distances, of the whole window and by bands."""
+    ends: Mapping[str, tuple[float, int]] = field(default_factory=dict)
+    """The markets where a figure under half a point can be told as «less than 1 %» and one over 99.5 as «more than 99 %» (``ends_hold``), with the
+    (error, matches) those figures were found at: the larger distance of the two bands."""
+
+    def every_line(self) -> Gate:
+        """The same corrections with every line let through: what a figure at an end is read off, a line of its own or not."""
+        return _Every(self.shapes, self.passed, self.home_by, self.first_half, self.together, self.quiet, self.ones, self.errors, self.ends)
 
     def allows(self, unit: str, line: Decimal) -> bool:
         return (unit, line) in self.passed
@@ -196,6 +225,15 @@ class Gate:
         return {s: p / total for s, p in out.items()} if total > 0 else out
 
 
+@dataclass(frozen=True, slots=True)
+class _Every(Gate):
+    def allows(self, unit: str, line: Decimal) -> bool:
+        return True
+
+    def allows_one(self, unit: str, line: Decimal, selection: str) -> bool:
+        return True
+
+
 def parse(body: Mapping[str, Any]) -> Gate:
     """The gate of a measurement file; one of another version is refused."""
     if body.get("version") != VERSION:
@@ -216,7 +254,9 @@ def parse(body: Mapping[str, Any]) -> Gate:
     two, more = body.get("home_by") or (0.0, 0.0)
     return Gate(shapes, frozenset(passed), (float(two), float(more)), float(body.get("first_half") or FIRST_HALF),
                 {str(count): float(t) for count, t in (body.get("together") or {}).items()},
-                frozenset((str(x["count"]), int(x["competition"])) for x in body.get("quiet") or ()), frozenset(ones), errors)
+                frozenset((str(x["count"]), int(x["competition"])) for x in body.get("quiet") or ()), frozenset(ones), errors,
+                {str(unit): (max(abs(float(b["said"]) - float(b["happened"])) for b in m["bands"]), int(m["matches"]))
+                 for unit, m in (body.get("ends") or {}).items() if ends_hold(m)})
 
 
 @lru_cache(maxsize=1)
@@ -325,5 +365,5 @@ class Result:
         return combine([x for x in found if x is not None]) if None not in found else None
 
 
-__all__ = ["CLIP", "FILE", "HALF", "LEAD", "LEAGUE_LIMITS", "LIMITS", "OPEN_UNITS", "SAYABLE", "VERSION", "Gate", "Ladder", "Result", "Shape",
-           "combine", "decided", "is_half", "ladder", "legs", "line_of", "load", "out_of_step", "parse", "passes", "sayable"]
+__all__ = ["CLIP", "ENDS", "END_LIMIT", "END_PRICE", "FILE", "HALF", "LEAD", "LEAGUE_LIMITS", "LIMITS", "OPEN_UNITS", "SAYABLE", "VERSION", "Gate", "Ladder", "Result", "Shape",
+           "beside", "combine", "decided", "ends_hold", "is_half", "ladder", "legs", "line_of", "load", "out_of_step", "parse", "passes", "sayable"]
