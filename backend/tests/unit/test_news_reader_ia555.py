@@ -487,6 +487,8 @@ COUNTS_IT: dict[str, str] = {
     "fbi/ai/source_levels.py": "the display of what each source gave",
     "fbi/ai/learning.py": "the display of what each source gave (ai.source_stats)",
     "fbi/ai/label_bank_readers.py": "the LAB's bank of labels",
+    "fbi/news/sweep.py": "the sweep of general news (IA-585) reads what it wrote itself, by the key of its stories",
+    "fbi/newsdesk/reads.py": "the kind and the weight of a story of general news (IA-585) for the news page, by the key of the story",
     "fbi/news/evidence_reads.py": "the owner's replay of the grouping by address; the pipeline itself reads by article",
     "fbi/ai/team_bank.py": "IA-561, the bank of a team, in shadow: the news of a team's matches, for the owner's command line alone",
 }

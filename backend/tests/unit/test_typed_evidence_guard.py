@@ -31,7 +31,8 @@ TYPED_ONLY = re.compile(r"\bsubject_type\s+IS\s+NOT\s+NULL\b", re.IGNORECASE)
 
 OWN_READERS = {"src/fbi/ai/evidence.py", "src/fbi/ai/gate_research.py", "src/fbi/api/services/ai_research.py",
                "src/fbi/evidence/engine.py", "src/fbi/ai/label_bank_readers.py", "src/fbi/people/identity/store.py",
-               "src/fbi/ai/unified_research.py", "src/fbi/ai/unified_readers.py", "src/fbi/ai/source_record.py", "src/fbi/ai/team_bank.py"}
+               "src/fbi/ai/unified_research.py", "src/fbi/ai/unified_readers.py", "src/fbi/ai/source_record.py", "src/fbi/ai/team_bank.py",
+               "src/fbi/news/sweep.py", "src/fbi/newsdesk/reads.py", "scripts/ia_general_news.py"}
 """The modules that read one kind on purpose. ``fbi.ai.evidence`` decides the statuses of v1's items (``LOAD_SQL``: untyped only) and those of
 research v2's claims (``TYPED_SQL``: typed only) apart from each other; ``fbi.ai.gate_research`` is the measure of the week in which both ran side by
 side: it counts what v1 found (untyped) against what research v2 found (typed) and what reviews and decisions cite of the second. It writes only its own
@@ -59,7 +60,11 @@ owner's yes of 24 Dec 2026 - and a claim of research v2 is decided without it.
 ``NEWS_SQL`` and the counts of ``PROVENANCE_SQL``) - what was said of who plays for every match of a team, with the player the fact carries or the
 squads tell - and sets it against each official matchday list, to say which absences still hold. What research v2 knows of a team is another
 bank (``fbi.ai.team_claims``), read apart. It writes nothing and is in shadow: the owner's command line reads it (``scripts/ia_team_bank.py``) and
-nothing that serves, decides or writes imports it (``tests/unit/test_team_bank_ia561.py``)."""
+nothing that serves, decides or writes imports it (``tests/unit/test_team_bank_ia561.py``).
+``fbi.news.sweep``, ``fbi.newsdesk.reads`` and ``scripts/ia_general_news.py`` (IA-585, the owner's fifth axis, step 6) read the pages of GENERAL news,
+which are of no match: untyped rows found by the key of their story (``st-gen-…``), that nobody but the sweep writes. The first reads what it wrote
+itself, to know which story a new page tells (``TOLD_SQL``); the second, the kind and the weight of a story for the news page (``LABELS_SQL``); the script
+lists them for the reading by hand. No claim of research v2 has such a key, and nothing they read reaches a packet, a decision or a pick."""
 
 BY_ID = (
     ("src/fbi/api/services/intelligence.py", "FROM ai.evidence WHERE id = ANY(%(ids)s)", r"\bid\s*=\s*ANY\(",

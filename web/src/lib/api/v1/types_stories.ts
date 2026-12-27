@@ -25,6 +25,18 @@ export type StoryCategory =
 
 /** How confirmed a story is. Syndication does not raise it. */
 export type StoryLevel = "oficial" | "dos_origenes" | "declaracion" | "un_medio" | "rumor";
+export type StoryNewsType =
+  | "transfer"
+  | "absence"
+  | "coach"
+  | "discipline"
+  | "statement"
+  | "stakes"
+  | "institutional"
+  | "schedule"
+  | "opinion"
+  | "other";
+export type StoryWeight = "alta" | "media" | "baja" | "sin_efecto";
 export type StoryWarning = "contradiccion" | "desactualizada";
 export type EntityKind =
   "team" | "player" | "coach" | "referee" | "competition" | "fixture" | "venue";
@@ -50,6 +62,8 @@ export interface StoryEntity {
   role: EntityRole;
   method: "plantilla" | "alias" | "proveedor" | "manual";
   confidence: number;
+  /** C-06 1.2: the crest of the team or the photo of the player, as the rest of the site shows them; absent when there is none. */
+  image_url?: string;
 }
 
 export interface StoryCard {
@@ -69,6 +83,14 @@ export interface StoryCard {
   sources: StorySource[];
   entities: StoryEntity[];
   image: { kind: "monograma" | "grafico_propio" };
+  /** C-06 1.2 (IA-585): what kind of general news it is; absent when it is not known or from an older API. */
+  news_type?: StoryNewsType;
+  /** C-06 1.2: how much it can weigh on a team's next matches; a label, it moves no figure. */
+  weight?: StoryWeight;
+  /** C-06 1.2: when the first of its articles was published. */
+  first_at?: string;
+  /** C-06 1.2: true for news of a front page; false for the rest of the general news; absent from the other stories. */
+  highlight?: boolean;
 }
 
 export interface CategoryCount {
@@ -132,6 +154,10 @@ export interface SearchHit {
   category: Maybe<StoryCategory>;
   sources_count: number;
   latest_at: string;
+  /** C-06 1.2: as in the card. */
+  news_type?: StoryNewsType;
+  weight?: StoryWeight;
+  highlight?: boolean;
 }
 
 export interface StorySearch {

@@ -235,3 +235,16 @@ def test_the_months_money_and_the_day_ahead_go_in_the_head_ia485() -> None:
     over = ec.MonthView(Decimal(150), Decimal(213), Decimal(200), Decimal(60), Decimal(100), {})
     lines = over.text()
     assert len(lines) == 1 and "(POR ENCIMA del sobre)" in lines[0]
+
+
+def test_the_sweeps_of_general_news_have_a_line_of_their_own_only_when_there_were_any() -> None:
+    from fbi.news import sweep
+
+    assert sweep.VERSION.startswith(ec.GENERAL_NEWS)
+    bare = ec.DayReport(date(2026, 12, 29), 60, 60, (), 0, 0, Decimal("2.16"), today=date(2026, 12, 30))
+    assert "Noticias generales" not in ec.text_day(bare)
+    made = dataclasses.replace(bare, general=ec.GeneralNews(8, 0, Decimal("0.336")))
+    assert "Noticias generales: 8 barridos ayer (US$ 0,34)." in ec.text_day(made)
+    cut = dataclasses.replace(bare, general=ec.GeneralNews(1, 3, Decimal("0.042")))
+    assert "Noticias generales: 1 barrido ayer (US$ 0,04); 3 no se hicieron por presupuesto, para guardar las búsquedas de los partidos." in ec.text_day(cut)
+    assert ec.GeneralNews(0, 0, Decimal(0)).text("ayer") is None

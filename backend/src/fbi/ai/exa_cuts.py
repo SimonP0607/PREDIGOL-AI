@@ -25,6 +25,9 @@ read the 9 matches with a price of Christmas day as the 137 of Boxing day. The m
 says «de ayer», it opens with «AYER» and its date, what Exa spent and the two lists say «ayer», and the day ahead is a line apart that
 opens with «HOY» and its date and says that its own account comes tomorrow. No figure moved: the same counts, said with their day.
 
+IA-585: the sweeps of general news (``fbi.news.sweep``) are paid by the same envelope and stop before the research of the matches does; a line of the
+morning message says how many were made, what they cost and how many were given up for money. No line while their switch is off.
+
 It reads only: the research register (``ai.research_coverage``), the day's universe and Exa's envelope (``fbi.ai.budget_v3``), the names of
 the matches. It writes nothing but the job's own row, calls no model and changes no budget: a cut is told, never undone here.
 """
@@ -136,6 +139,24 @@ class MonthView:
 
 
 @dataclass(frozen=True, slots=True)
+class GeneralNews:
+    """IA-585: the sweeps of general news of a day - made, and given up because the money was the matches' - and what their searches cost."""
+
+    made: int
+    cut: int
+    spent_usd: Decimal
+
+    def text(self, when: str) -> str | None:
+        if not self.made and not self.cut:
+            return None
+        done = f"{self.made} {'barrido' if self.made == 1 else 'barridos'} {when} (US$ {_money(self.spent_usd)})"
+        if not self.cut:
+            return f"Noticias generales: {done}."
+        lost = "1 no se hizo" if self.cut == 1 else f"{self.cut} no se hicieron"
+        return f"Noticias generales: {done}; {lost} por presupuesto, para guardar las búsquedas de los partidos."
+
+
+@dataclass(frozen=True, slots=True)
 class DayReport:
     """A closed day: ``with_market`` (the register's indicator), ``searched``, ``cut`` (left without a search for money or a place in the caps),
     ``no_pass`` (no pass reached them, or no row yet), ``other`` (every other reason) and what Exa spent that Bogotá day.
@@ -156,6 +177,8 @@ class DayReport:
     """IA-485: the month's money and the day ahead; None when it could not be read (the report goes without it)."""
     today: date | None = None
     """IA-565: the Bogotá day the report is made on. The morning after ``day`` the message says «ayer»; any other day, the date alone."""
+    general: GeneralNews | None = None
+    """IA-585: the sweeps of general news of the day; None when there was none (their switch is off)."""
 
     @property
     def of_yesterday(self) -> bool:
@@ -199,6 +222,27 @@ def money_reason(reasons: Sequence[str]) -> str | None:
     return next((MONEY[r] for r in reasons if r in MONEY), None)
 
 
+GENERAL_NEWS: Final = "news-sweep-"
+"""The versions of the sweep of general news in the ledger (``fbi.news.sweep.VERSION``; a test holds the two together: this package does not import it)."""
+GENERAL_SQL: Final = """
+WITH sweeps AS (
+    SELECT at, bool_or(status = 'ok') AS made, bool_or(status = 'over_budget') AS cut, sum(cost_usd) AS spent
+      FROM ai.usage WHERE at >= %(since)s AND at < %(until)s AND purpose = 'web_search' AND starts_with(prompt_version, %(version)s)
+     GROUP BY at)
+SELECT count(*) FILTER (WHERE made) AS made, count(*) FILTER (WHERE cut AND NOT made) AS cut, coalesce(sum(spent), 0) AS spent FROM sweeps
+"""
+
+
+def general_news(conn: psycopg.Connection[Any], since: datetime, until: datetime) -> GeneralNews | None:
+    """The sweeps of general news of [since, until), by the ledger: a sweep is one moment, whatever searches it made."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(GENERAL_SQL, {"since": since, "until": until, "version": GENERAL_NEWS})
+        r = cur.fetchone()
+    if r is None or not (r["made"] or r["cut"]):
+        return None
+    return GeneralNews(int(r["made"]), int(r["cut"]), Decimal(r["spent"]))
+
+
 def day_report(conn: psycopg.Connection[Any], *, day: date, at: datetime) -> DayReport:
     """What the research register says of a closed Bogotá day, and what Exa spent on it. Reading only."""
     d = coverage_registry.day_of(conn, day=day, at=at)
@@ -227,7 +271,8 @@ def day_report(conn: psycopg.Connection[Any], *, day: date, at: datetime) -> Day
     start, end = day_bounds(day)
     spent = sum(budget_v3.costs_by_day(conn, "exa", start, end).values(), Decimal(0))
     return DayReport(day, d.with_market, d.searched, lines(cut), no_pass + len(d.missing), other, spent,
-                     refreshed=sum(m.refreshed for m in d.matches), no_refresh=lines(no_refresh), today=at.astimezone(DAY_TZ).date())
+                     refreshed=sum(m.refreshed for m in d.matches), no_refresh=lines(no_refresh), today=at.astimezone(DAY_TZ).date(),
+                     general=general_news(conn, start, end))
 
 
 def month_view(conn: psycopg.Connection[Any], *, at: datetime, settings: AiSettings) -> MonthView:
@@ -278,6 +323,9 @@ def text_day(r: DayReport) -> str:
         head.append(CLAUDE_NOTE)
     if not r.cut:
         head.append("Ningún partido se quedó sin su investigación de la mañana por presupuesto.")
+    swept = None if r.general is None else r.general.text("ayer" if ayer else "ese día")
+    if swept is not None:
+        head.append(swept)
     if r.month is not None:  # IA-485: in the head, so the 4.000 characters of the channel never cut it
         head.extend(r.month.text())
     if not r.cut and not r.no_refresh:

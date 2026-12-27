@@ -426,6 +426,15 @@ SURFACES: Final[tuple[Surface, ...]] = (
             "nothing reads them before AD-G07 and FBI_NEWS_V2)",
             {f"{lang}.{part}": v for lang in ("es", "en") for part, v in _NEWS_TEXT.items()},
             note="every sentence checked against the facts it cites, the health filter and the anti-copy verifier (fbi.news.writer)"),
+    Surface("news-general-v1", ("news-general-v1",), ("fbi.news.general:request", "fbi.news.sweep:run.read"),
+            _attr("fbi.news.general", "SCHEMA"), True, "evidence with attributes.scope = general and the versions of news.stories the news page serves "
+            "(IA-585: FBI_NEWS_SWEEP; nobody sees them while FBI_NEWS_V2 is off, and no packet carries them)",
+            {"entries[].result_id": "id", "entries[].person": "id", "entries[].speaker": "id", "entries[].teams[]": "id", "entries[].competition": "id",
+             "entries[].country": "id", "entries[].credited_to": "id", "entries[].day": "date", "entries[].claim": "shape", "entries[].headline": "shape",
+             "entries[].claim_en": "shape", "entries[].headline_en": "shape", "entries[].hook_why": "shape"},
+            note="claim and headline (and their English) are PrediGol's own prose, with no quote; the server keeps an entry only when the page writes its "
+                 "numbers and its names and it is Spanish, shows its words only when they are no copy, and drops a player said to be out who is in no squad "
+                 "of his team (fbi.news.general.problem and own_words, fbi.news.sweep). hook_why is for the reading by hand: nobody is shown it"),
     Surface("chronicle-v4", ("chronicle-v4",),
             ("fbi.chronicle.writer:request", "fbi.chronicle.v4_job:caller.call", "fbi.chronicle.v4_job:task_of"),
             _attr("fbi.chronicle.writer", "SCHEMA"), False, "ai.chronicles (IA-103/IA-104, shadow: FBI_CHRONICLE_V4; no reader reads it before "
