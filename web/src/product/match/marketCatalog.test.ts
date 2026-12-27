@@ -20,9 +20,10 @@ import {
   featuredBoards,
   headerBooks,
   hiddenLines,
-  hiddenSelections,
+  hiddenScores,
   later,
   periodLabel,
+  scoreColumns,
 } from "./marketCatalog";
 import type { BestPrice, MarketBoard } from "./model";
 
@@ -216,7 +217,7 @@ describe("the bets on the score (IA-574)", () => {
     expect(catalogSelection("european_handicap", "Away", 2, sides, 2)).toBe("Real Madrid −2");
   });
 
-  test("the exact scores, the likeliest first and six of them before asking for the rest", () => {
+  test("the exact scores, the likeliest first, in three columns by who wins with them", () => {
     const odds = [
       ["0:0", "9.00"],
       ["1:0", "7.50"],
@@ -239,9 +240,16 @@ describe("the bets on the score (IA-574)", () => {
     expect(v.columns.slice(0, 5).map((c) => c.label)).toEqual(["1-1", "1-0", "2-1", "0-0", "0-5"]);
     expect(v.rows[0]!.cells[0]?.odds).toBe("6.50");
     expect(hiddenLines(v)).toBe(0);
-    expect(hiddenSelections(v)).toBe(6);
-    expect(hiddenSelections({ scores: true, columns: v.columns.slice(0, 9) })).toBe(0);
-    expect(hiddenSelections({ columns: v.columns })).toBe(0); // any other market shows them all
+    // three columns, by who wins, each with its likeliest first (UX-524)
+    expect(scoreColumns(v).map((c) => [c.side, ...c.scores.map((x) => x.column.label)])).toEqual([
+      ["home", "1-0", "2-1", "6-5", "7-5"],
+      ["draw", "1-1", "0-0", "5-5"],
+      ["away", "0-5", "1-5", "2-5", "3-5", "4-5"],
+    ]);
+    expect(scoreColumns(v)[1]!.scores[0]!.at).toBe(0);
+    expect(hiddenScores(v)).toBe(3); // three of each column are on show
+    expect(hiddenScores({ scores: true, columns: v.columns.slice(0, 5) })).toBe(0);
+    expect(hiddenScores({ columns: v.columns })).toBe(0); // any other market shows them all
   });
 });
 
@@ -298,7 +306,7 @@ describe("the other bets the houses price on the goals (IA-577)", () => {
       }),
       sides,
     );
-    expect(v.title).toBe("Resultado y total de goles");
+    expect(v.title).toBe("Quién gana y cuántos goles");
     expect(v.lines).toBe("ou");
     expect(v.columns.map((c) => c.label)).toEqual(["Valencia y más de", "Valencia y menos de"]);
     expect(v.rows[v.main]!.line).toBe(2.5);
@@ -335,6 +343,13 @@ describe("the words of the catalogue", () => {
     );
     expect(catalogTitle({ code: "yellow_cards_1x2", subject: "match" }, sides)).toBe(
       "Más amarillas (1X2)",
+    );
+    // the result of a half is not the final one (UX-524)
+    expect(catalogTitle({ code: "result_1x2", subject: "match", period: "FT" }, sides)).toBe(
+      "Resultado final (1X2)",
+    );
+    expect(catalogTitle({ code: "result_1x2", subject: "match", period: "1H" }, sides)).toBe(
+      "Resultado (1X2)",
     );
     expect(periodLabel("2H")).toBe("2.º tiempo");
     expect(catalogSelection("double_chance", "1X", null, sides, 0)).toBe("Valencia o empate");

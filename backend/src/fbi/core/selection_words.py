@@ -29,31 +29,33 @@ SELECTIONS: Final[Words] = {
     "DC.X2": ("Empate o {away}", "Draw or {away}"),
 }
 CATALOGUE: Final[Words] = {
-    "result_1x2": ("Resultado final (1X2)", "Match result (1X2)"), "result_asian_handicap": ("Hándicap asiático", "Asian handicap"),
+    "result_1x2": ("Resultado final (1X2)", "Match result (1X2)"),
+    "result_1x2_half": ("Resultado (1X2)", "Result (1X2)"),
+    "result_asian_handicap": ("Hándicap asiático", "Asian handicap"),
     "result_double_chance": ("Doble oportunidad", "Double chance"), "result_draw_no_bet": ("Empate no válido", "Draw no bet"),
     "result_european_handicap": ("Hándicap europeo", "European handicap"),
     "goals_over_under": ("Más/menos goles", "Goals over/under"), "goals_btts": ("Ambos marcan", "Both teams to score"),
     "goals_odd_even": ("Goles: par o impar", "Goals: odd or even"), "goals_exact_score": ("Marcador exacto", "Correct score"),
-    "goals_result_btts": ("Resultado y ambos marcan", "Result and both teams to score"),
-    "goals_result_total": ("Resultado y total de goles", "Result and total goals"),
-    "goals_total_btts": ("Total de goles y ambos marcan", "Total goals and both teams to score"),
-    "goals_win_to_nil": ("Gana sin recibir gol", "Win to nil"), "goals_clean_sheet": ("Portería a cero", "Clean sheet"),
-    "goals_winning_margin": ("Diferencia de goles", "Winning margin"), "goals_exact_total": ("Número exacto de goles", "Exact number of goals"),
-    "goals_total_bands": ("Goles por tramos", "Goals in ranges"),
-    "halves_win_both": ("Gana las dos mitades", "Win both halves"), "halves_win_either": ("Gana al menos una mitad", "Win either half"),
-    "halves_score_both": ("Hay gol en las dos mitades", "A goal in both halves"),
-    "halves_btts_both": ("Ambos marcan en las dos mitades", "Both teams to score in both halves"),
+    "goals_result_btts": ("Quién gana y ambos marcan", "Who wins and both teams to score"),
+    "goals_result_total": ("Quién gana y cuántos goles", "Who wins and how many goals"),
+    "goals_total_btts": ("Cuántos goles y ambos marcan", "How many goals and both teams to score"),
+    "goals_win_to_nil": ("Gana sin recibir goles", "Win without conceding"), "goals_clean_sheet": ("Portería a cero", "Clean sheet"),
+    "goals_winning_margin": ("Por cuántos goles gana", "Winning by how many goals"), "goals_exact_total": ("Número exacto de goles", "Exact number of goals"),
+    "goals_total_bands": ("Goles por tramos", "Goals in bands"),
+    "halves_win_both": ("Gana los dos tiempos", "Win both halves"), "halves_win_either": ("Gana al menos un tiempo", "Win either half"),
+    "halves_score_both": ("Gol en los dos tiempos", "A goal in both halves"),
+    "halves_btts_both": ("Ambos marcan en los dos tiempos", "Both teams to score in both halves"),
     "half_time_full_time": ("Descanso/final", "Half time/full time"),
     "highest_scoring_half": ("Tiempo con más goles", "Highest scoring half"),
     "corners_over_under": ("Más/menos córners", "Corners over/under"), "corners_1x2": ("Más córners (1X2)", "Most corners (1X2)"),
     "corners_double_chance": ("Más córners: doble oportunidad", "Most corners: double chance"),
-    "corners_asian_handicap": ("Hándicap asiático de córners", "Corners Asian handicap"),
-    "corners_european_handicap": ("Hándicap europeo de córners", "Corners European handicap"),
-    "corners_three_way": ("Córners: más, exacto o menos", "Corners: over, exactly or under"),
+    "corners_asian_handicap": ("Córners: hándicap asiático", "Corners: Asian handicap"),
+    "corners_european_handicap": ("Córners: hándicap europeo", "Corners: European handicap"),
+    "corners_three_way": ("Córners: más, menos o exactos", "Corners: over, under or exact"),
     "corners_odd_even": ("Córners: par o impar", "Corners: odd or even"),
     "cards_over_under": ("Más/menos tarjetas", "Cards over/under"),
-    "cards_asian_handicap": ("Hándicap asiático de tarjetas", "Cards Asian handicap"),
-    "cards_european_handicap": ("Hándicap europeo de tarjetas", "Cards European handicap"),
+    "cards_asian_handicap": ("Tarjetas: hándicap asiático", "Cards: Asian handicap"),
+    "cards_european_handicap": ("Tarjetas: hándicap europeo", "Cards: European handicap"),
     "yellow_cards_over_under": ("Más/menos amarillas", "Yellow cards over/under"),
     "yellow_cards_double_chance": ("Más amarillas: doble oportunidad", "Most yellow cards: double chance"),
     "yellow_cards_1x2": ("Más amarillas (1X2)", "Most yellow cards (1X2)"), "red_cards_over_under": ("Más/menos rojas", "Red cards over/under"),
@@ -142,7 +144,8 @@ def market(key: str, lang: Language) -> str:
     if found is None:
         return key
     code, period, subject = found.groups()
-    parts = [_in(CATALOGUE.get(code, CATALOGUE["other"]), lang)]
+    of_half = CATALOGUE.get(f"{code}_half") if period != "FT" else None  # «Resultado (1X2) · 1.er tiempo», never «Resultado final» of a half
+    parts = [_in(of_half or CATALOGUE.get(code, CATALOGUE["other"]), lang)]
     if subject != "match":
         parts.append(_in(SIDES[subject], lang))
     if period != "FT":

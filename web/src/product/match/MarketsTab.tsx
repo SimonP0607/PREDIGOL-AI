@@ -77,6 +77,7 @@ import {
 } from "./marketCatalog";
 import { MarketFold } from "./MarketFold";
 import { MarketFoldV3 } from "./MarketFoldV3";
+import { groupMarkets, type MarketGroup } from "./marketGroups";
 import { MyBooksContext, pricedByMine } from "./myBooks";
 import { t as tb } from "@/product/favorites/myBooksText";
 import { Switch } from "@/components/ui/switch";
@@ -542,8 +543,11 @@ function FoldList({
   testId: string;
   /** The catalogue key a link from Cuotas names: that market is open and in view; the first one only without it. */
   target?: string | undefined;
-  /** FBI_MARKETS_V3: the markets as a bookmaker lays them out (no «Seguir» on the row); the match's id reads PrediGol's line. */
-  v3?: { fixtureId: string; cp?: CatalogParlay } | undefined;
+  /**
+   * FBI_MARKETS_V3: the markets as a bookmaker lays them out (no «Seguir» on the row), the same bet of each team and each half in one card
+   * (UX-524); the match's id reads PrediGol's line.
+   */
+  v3?: { fixtureId: string; sides: Sides; cp?: CatalogParlay } | undefined;
 }) {
   // «Solo mis casas» (BE-132, P16): the markets one of the reader's houses prices; the prices shown stay the best of all
   const books = useContext(MyBooksContext);
@@ -554,45 +558,61 @@ function FoldList({
         {tb("mybooks.onlyEmpty")}
       </p>
     );
-  const named = target !== undefined && shown.some((v) => v.key === target);
+  const cards: MarketGroup[] = v3
+    ? groupMarkets(shown)
+    : shown.map((v) => ({ id: v.id, title: v.title, views: [v] }));
+  const isTarget = (g: MarketGroup) =>
+    target !== undefined && g.views.some((v) => v.key === target);
+  const named = cards.some(isTarget);
   return (
     <div className="grid items-start gap-3 lg:grid-cols-2" data-testid={testId}>
-      {shown.map((v, i) => (
+      {cards.map((g, i) => (
         <div
-          key={v.id}
-          className={cn(
-            "min-w-0 scroll-mt-28",
-            named && v.key === target && "rounded-xl ring-1 ring-primary/40",
-          )}
-          data-market={v.id}
-          data-target={named && v.key === target ? "true" : undefined}
+          key={g.id}
+          className={cn("min-w-0 scroll-mt-28", isTarget(g) && "rounded-xl ring-1 ring-primary/40")}
+          data-market={g.id}
+          data-target={isTarget(g) ? "true" : undefined}
           onClickCapture={
-            onConsult && v.parlay
+            onConsult
               ? (e) => {
                   const el = e.target instanceof Element ? e.target : null;
-                  if (el?.closest("button, a, select") && !el.closest("[data-fold-toggle]"))
-                    onConsult(v.parlay ?? v.id);
+                  // the market on show inside the card: another team's or another half's is not one of the five
+                  const market = v3
+                    ? el?.closest("[data-parlay]")?.getAttribute("data-parlay")
+                    : g.views[0]?.parlay;
+                  if (
+                    market &&
+                    el?.closest("button, a, select") &&
+                    !el.closest("[data-fold-toggle], [data-testid=market-parts]")
+                  )
+                    onConsult(market);
                 }
               : undefined
           }
         >
           {v3 ? (
             <MarketFoldV3
-              view={v}
+              views={g.views}
+              title={g.title}
               fixtureId={v3.fixtureId}
-              lookupReason={v3.cp ? lookupReasonOf(v, v3.cp) : null}
-              choose={chooseOf ? chooseOf(v, choose) : choose}
-              defaultOpen={named ? v.key === target : i < OPEN_FIRST}
+              sides={v3.sides}
+              reasonFor={(v) => (v3.cp ? lookupReasonOf(v, v3.cp) : null)}
+              chooseFor={(v) => (chooseOf ? chooseOf(v, choose) : choose)}
+              start={isTarget(g) ? target : undefined}
+              defaultOpen={named ? isTarget(g) : i < OPEN_FIRST}
             />
           ) : (
-            <MarketFold
-              view={v}
-              choose={chooseOf ? chooseOf(v, choose) : choose}
-              defaultOpen={named ? v.key === target : i < OPEN_FIRST}
-              follow={v.parlay ? follow(v.parlay) : v.key ? follow(v.key, "catalog") : null}
-            />
+            g.views.map((v) => (
+              <MarketFold
+                key={v.id}
+                view={v}
+                choose={chooseOf ? chooseOf(v, choose) : choose}
+                defaultOpen={named ? isTarget(g) : i < OPEN_FIRST}
+                follow={v.parlay ? follow(v.parlay) : v.key ? follow(v.key, "catalog") : null}
+              />
+            ))
           )}
-          {named && v.key === target ? <ScrollIntoView /> : null}
+          {isTarget(g) ? <ScrollIntoView /> : null}
         </div>
       ))}
     </div>
@@ -726,7 +746,7 @@ export function CategoryPanel({
         follow={follow}
         testId="markets-category"
         target={target}
-        v3={v3 ? { fixtureId: ctx.fixtureId, cp } : undefined}
+        v3={v3 ? { fixtureId: ctx.fixtureId, sides, cp } : undefined}
       />
     </>
   );
@@ -890,7 +910,7 @@ export function PrematchMarkets({
                   onConsult={consult}
                   follow={follow}
                   testId="markets-grid"
-                  v3={v3 ? { fixtureId: ctx.fixtureId } : undefined}
+                  v3={v3 ? { fixtureId: ctx.fixtureId, sides } : undefined}
                 />
               </>
             ) : (

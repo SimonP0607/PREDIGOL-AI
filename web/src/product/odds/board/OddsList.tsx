@@ -132,7 +132,7 @@ function WideHead({ columns, aside }: Pick<RowsEnv, "columns" | "aside">) {
     <div
       aria-hidden
       data-testid="odds-head"
-      className="sticky top-[var(--app-sticky-top)] z-[15] grid items-end gap-x-2.5 rounded-t-card border-b border-border bg-card px-3 py-2.5"
+      className="sticky top-[var(--app-sticky-top)] z-[15] grid items-end gap-x-2 rounded-t-card border-b border-border bg-card px-3 py-2.5"
       style={gridOf(columns, aside)}
     >
       {aside === "time" ? <span /> : null}
