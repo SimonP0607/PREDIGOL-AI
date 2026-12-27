@@ -845,7 +845,7 @@ def remind(conn: psycopg.Connection[Any], *, at: datetime) -> int:
 
 def owner_counts(conn: psycopg.Connection[Any], *, at: datetime, today_bounds: tuple[datetime, datetime]
                  ) -> dict[str, int]:
-    """For the owner's morning notice (membership_due): how many covers end today, how many accounts are in their
+    """For the owner's morning (fbi.messaging.notices.morning): how many covers end today, how many accounts are in their
     grace, how many became limited in the last day, and how many said they will not renew - counts, never names."""
     start, end = today_bounds
     with conn.cursor(row_factory=dict_row) as cur:

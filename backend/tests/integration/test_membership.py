@@ -20,7 +20,7 @@ from psycopg.rows import dict_row
 from fbi.auth import recovery, service, store, throttle, tokens
 from fbi.auth.settings import reset as reset_auth_settings
 from fbi.core.config import reset_cache
-from fbi.customer import consents, contact, membership
+from fbi.customer import consents, contact, events, membership
 from fbi.customer.db import CustomerError
 from fbi.messaging import notices, outbox
 from fbi.messaging.templates import check_params, render
@@ -455,22 +455,19 @@ def test_each_end_is_told_once_before_at_the_end_and_after_the_grace(fresh: str)
     assert outbox.suppression(row, at=ends) == "too late: its moment has passed"
 
 
-def test_the_owners_morning_count_says_numbers_never_names(fresh: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_owners_morning_says_how_many_memberships_and_never_whose(fresh: str) -> None:
     grace = account(f"grace@{DOMAIN}")
     backdated(fresh, grace, "trial", ended_days_ago=1)
     late = account(f"limited@{DOMAIN}")
     backdated(fresh, late, "trial", ended_days_ago=3.5)  # its grace ended twelve hours ago
     now = datetime.now(UTC)
     with psycopg.connect(fresh) as conn:
-        monkeypatch.setattr(notices, "MORNING_HOUR", 24)
-        assert notices.membership_due(conn, at=now) == [], "before the morning in Bogotá: nothing"
-        monkeypatch.setattr(notices, "MORNING_HOUR", 0)
-        drafts = notices.membership_due(conn, at=now)
-    assert len(drafts) == 1
-    d = drafts[0]
-    assert d.kind == "membership_due" and d.dedup_key.startswith("membership_due:")
-    assert (d.payload["in_grace"], d.payload["expired_today"]) == (1, 1)
-    assert "grace@" not in d.body and "limited@" not in d.body and "/admin/users?membership=due" in d.body
+        lines, buttons, counts = notices._needs(conn, at=now, today=events.bogota_day(now))
+    assert (counts["in_grace"], counts["expired_today"]) == (1, 1)
+    [line] = [x for x in lines if x.startswith("Membresías")]
+    assert line == "Membresías: 1 está en sus 3 días de gracia y 1 pasó a acceso limitado"
+    assert ("Ver las membresías", "/admin/users?membership=due") in buttons
+    assert "grace@" not in str(lines) and "limited@" not in str(lines)
 
 
 def test_the_readers_export_holds_their_membership(fresh: str) -> None:

@@ -20,22 +20,25 @@ imágenes, sin píxel de apertura y sin enlaces rastreados.
   permitidos, los últimos 7 días por estado (en cola, enviado, falló, rebotó, marcado como spam, no enviado) y los
   últimos mensajes: a quién, qué plantilla, su estado, los intentos y el código corto del error del proveedor. **Ver**
   muestra el mensaje como saldría ahora (asunto, texto y el enlace del botón).
-- **Avisos nuevos** (te llegan por el canal de avisos cuando esté P14; mientras tanto quedan en la consola como
-  «skipped»): solo recuentos y un enlace a la consola, **nunca** el correo, el alias ni las palabras de un lector.
+- **Avisos nuevos** (te llegan por tu bot de Telegram; sin él quedan en la consola como
+  «skipped»): solo recuentos y un botón a la consola, **nunca** el correo, el alias ni las palabras de un lector.
 
 | Aviso | Cuándo |
 | --- | --- |
-| `ticket_new` | Llegó una solicitud nueva (privacidad hoy; soporte desde A14), con el plazo más cercano |
-| `privacy_due` | Una vez al día mientras haya solicitudes de privacidad a 3 días hábiles o menos de su plazo legal, o ya vencidas |
+| `ticket_new` | Al momento: un lector no puede entrar, o pidió algo sobre sus datos, con el plazo legal más cercano |
 | `outbox_failing` | Una vez al día si fallaron correos en 24 h, si hay correos esperando más de 1 h con el envío encendido, o si el envío está encendido sin clave de Resend |
-| `synthetic_failed` | El recorrido sintético falló 2 veces seguidas (una vez por racha) |
-| `membership_due`, `ai_user_budget` | Reservados: los escriben A8 y A11 |
+| `synthetic_failed` | El recorrido sintético falló 2 veces seguidas (una vez por racha), y otra cuando vuelve a pasar |
+| `ai_user_budget` | La IA de los lectores llegó al 90 % o al 100 % de su presupuesto del mes |
+| `lifecycle_daily` | **El resumen de la mañana** (UX-536): uno al día, desde las 7:00. Lo que te necesita (pagos por confirmar, preguntas y solicitudes de datos por responder, clientes en riesgo, membresías que terminan), cómo fue ayer y cómo está PrediGol. La mitad de los lectores la escribe el messenger; la otra la añade el notificador al enviarlo (`fbi.notify.morning`) |
+
+  Hasta el 27-dic-2026 `privacy_due`, `membership_due` y el recuento de soporte eran un mensaje cada uno. De noche (de 22:00 a 7:00) los avisos llegan sin sonido,
+  salvo que PrediGol no funcione.
 
 - **El messenger** es un proceso propio (contenedor `predigol-messenger`, la misma imagen del backend) con un **usuario
   propio** en la base de datos (`predigol_messenger`, SEG-020): no lee ninguna contraseña, sesión ni segundo factor, ni nada de
   PrediGol Intelligence (una prueba lo comprueba), y el worker no puede leer la cola ni las preferencias. Trabaja en ciclos de 5 minutos, cada uno una fila del registro de trabajos
-  (`messenger_cycle`, en la página Sistema); si se cae, el vigilante de corridas lo cierra y te avisa
-  (`run_recovered`), y tres ciclos fallidos seguidos son un `job_failing`.
+  (`messenger_cycle`, en la página Sistema); si se cae, el vigilante de corridas lo cierra,
+  y tres ciclos fallidos seguidos, o una hora de ciclos cortados, son un `job_failing`.
 - **Reintentos:** 1 min, 5 min, 30 min, 2 h y 12 h; después, «falló». Un rechazo definitivo (dirección inválida) falla
   al momento; un problema de la clave o del dominio para la tanda y espera (te llega `outbox_failing`); la cuota diaria
   de Resend espera a la medianoche UTC sin gastar intentos. Tope propio: **90 correos al día** (Resend Free permite 100).

@@ -394,18 +394,26 @@ def test_production_s_month_alert_raised_by_the_earlier_code_is_not_raised_again
     assert db.execute("SELECT created_at, spent_usd FROM ai.budget_alerts").fetchall() == [(earlier, D(82))]
 
 
-def test_the_notifier_words_the_alerts_of_both_tables(db: psycopg.Connection[Any]) -> None:
+def test_the_notifier_interrupts_only_for_a_month_almost_spent(db: psycopg.Connection[Any]) -> None:
+    """UX-536: what is recorded does not change; the owner is told at once from 90 % of a month, and the rest is a line of his morning."""
     from fbi.notify.service import collect
+
+    def told() -> set[str]:
+        return {d.dedup_key for d in collect(db, at=NOW) if d.kind == "ai_budget"}
 
     month(db, unit="0.58", spent_today="1.00")
     spend(db, NOW - timedelta(days=3), "8.00", workspace="PREDIGOL-LAB")
     spend(db, NOW - timedelta(days=2), "25.00", search=True)
     spend(db, NOW - timedelta(minutes=30), "12.00")
     check_alerts(db, at=NOW, settings=settings(lab_monthly_budget=D(15)))
-    keys = {d.dedup_key for d in collect(db, at=NOW) if d.kind == "ai_budget"}
-    assert keys == {"ai_budget:2032-08:50",  # production's month: keyed and worded as it always was
-                    "ai_budget:2032-08:exa:month:50", "ai_budget:2032-08:exa:month:70", "ai_budget:2032-08:lab:month:50",
-                    "ai_budget:2032-08:production:projection:95", "ai_budget:2032-08:production:projection:100"}
+    assert {(s, k, n) for s, k, n in alerts_of(db)} >= {("production", "month", 50), ("exa", "month", 70), ("lab", "month", 50),
+                                                       ("production", "projection", 100)}, "recorded as always"
+    assert told() == set(), "half a month and a forecast interrupt nobody"
+    spend(db, NOW - timedelta(minutes=20), "6.50", workspace="PREDIGOL-LAB")  # the LAB: 14.5 of 15 (96 %)
+    db.execute("INSERT INTO ai.budget_alerts (month, threshold, created_at, spent_usd, budget_usd) VALUES (%s, 95, %s, 176, 185)", (date(2032, 8, 1), NOW))
+    check_alerts(db, at=NOW, settings=settings(lab_monthly_budget=D(15)))
+    assert told() == {"ai_budget:2032-08:95",  # production's month: keyed and worded as it always was
+                      "ai_budget:2032-08:lab:month:95"}
 
 
 def test_rolled_back_the_alerts_are_the_old_ones_of_the_one_total(db: psycopg.Connection[Any]) -> None:

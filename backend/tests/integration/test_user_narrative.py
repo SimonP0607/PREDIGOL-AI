@@ -556,9 +556,9 @@ def test_nothing_is_spent_without_the_readers_budget_and_the_owner_hears_of_each
     db.execute("INSERT INTO ai.user_usage (at, purpose, tier, provider, model, cost_usd, status) "
                "VALUES (%s, 'user_narrative', 'bulk', 'anthropic', %s, 30, 'ok')", (RUN_AT - timedelta(hours=1), MODEL))
     spent = run(db, Model(), monthly="30")
-    assert spent.counts["user_over_budget"] == 1 and spent.alerts == [50, 70, 85, 95, 100]
+    assert spent.counts["user_over_budget"] == 1 and spent.alerts == [90, 100]
     keys = [r[0] for r in db.execute("SELECT dedup_key FROM audit.notifications WHERE kind = 'ai_user_budget' ORDER BY id")]
-    assert keys == [f"ai_user_budget:2026-10:{t}" for t in (50, 70, 85, 95, 100)]
+    assert keys == [f"ai_user_budget:2026-10:{t}" for t in (90, 100)]
     assert run(db, Model(), monthly="30").alerts == [], "each threshold once a month"
     assert count(db, "ai.user_narratives") == 0
 
