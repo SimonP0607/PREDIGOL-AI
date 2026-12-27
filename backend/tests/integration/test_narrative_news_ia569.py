@@ -96,7 +96,7 @@ def test_a_chronicle_tells_the_news_of_the_match_with_their_english_only_with_it
     assert model.asked[0].schema_name == un.TRANSLATE_TOOL and len(model.asked) == 2, "the small call first, then the chronicle's"
     assert BENCH_ES not in model.asked[1].user and SAID_ES not in model.asked[1].user and f"E:{bench}" not in model.asked[1].user
     shown = narrative(db, monkeypatch, fid, mode="on")
-    assert "Según bbc.com, el Manchester United nombró a Michael Carrick entrenador interino tras la salida de Ruben Amorim." in placed(
+    assert "Según bbc.com, el Manchester United nombró a Michael Carrick técnico interino tras la salida de Ruben Amorim." in placed(
         shown, "es", "home")
     assert "According to bbc.com, Manchester United appointed Michael Carrick as interim coach after the departure of Ruben Amorim." in placed(
         shown, "en", "home")

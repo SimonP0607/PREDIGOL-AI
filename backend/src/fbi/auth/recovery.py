@@ -4,7 +4,7 @@ unlock of a locked account through another.
 * Asking for a link always gets the same answer, at once, whether or not the address has an account and whether or
   not a link was sent: the work - looking the account up, issuing the link, queueing its e-mail - runs after the
   answer has left (the router's background task), so not even the time of the answer depends on the account.
-* The limits: per account, three links of a kind an hour (fbi.auth.tokens.PER_HOUR, counted in the database); per
+* The limits: per account, three links of a kind an hour and ten a day (fbi.auth.tokens, counted in the database); per
   client, a short-lived hash of its IP - salted with a random value of this process, so it means nothing outside it
   and dies with it - kept only in this process's memory, never in a table (plan UX, section 17).
 * A link that does not work gets one answer (410 ``link_invalid``), whatever the reason; one client's failed links

@@ -53,8 +53,8 @@ HIGH_RESULTS: Final = 5_000
 MEDIUM_RESULTS: Final = 1_000
 """Priority = how many matches have a price this week and how many results we keep to train on (last 365 days)."""
 
-GROUPS: Final = {"A": "Resultado", "B": "Goles", "C": "Córners", "D": "Tarjetas", "E": "Jugadores", "F": "Porteros",
-                 "G": "Tiros, faltas y fueras de juego", "H": "Futuros", "Z": "Otros"}
+GROUPS: Final = {"A": "Resultado", "B": "Goles", "C": "Córners", "D": "Tarjetas", "E": "Jugadores", "F": "Arqueros",
+                 "G": "Tiros, faltas y fueras de lugar", "H": "Futuros", "Z": "Otros"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,13 +115,13 @@ ROWS: Final[tuple[RowDef, ...]] = (
     RowDef("cards.events", "D", "Primera tarjeta y ambos equipos reciben tarjeta", "First card, both teams booked", bets=(250, 252, 300),
            parent="cards.total"),
     RowDef("cards.rest", "D", "Otras de tarjetas", "Other card markets", rest_of="cards", parent="cards.total"),
-    RowDef("players", "E", "Goleador, tiros, tiros a puerta, asistencia y tarjeta de jugador", "Player props", families=("players",)),
+    RowDef("players", "E", "Goleador, tiros, tiros al arco, asistencia y tarjeta de jugador", "Player props", families=("players",)),
     RowDef("saves", "F", "Atajadas", "Goalkeeper saves", families=("saves",)),
     RowDef("shots.total", "G", "Tiros totales (equipo)", "Team shots", bets=(211, 220, 221, 340, 78)),
-    RowDef("shots.on_target", "G", "Tiros a puerta (equipo)", "Team shots on target", bets=(87, 88, 89, 176, 177, 178, 243, 244)),
+    RowDef("shots.on_target", "G", "Tiros al arco (equipo)", "Team shots on target", bets=(87, 88, 89, 176, 177, 178, 243, 244)),
     RowDef("shots.rest", "G", "Otras de tiros", "Other shot markets", rest_of="shots"),
     RowDef("fouls", "G", "Faltas", "Fouls", families=("fouls",)),
-    RowDef("offsides", "G", "Fueras de juego", "Offsides", families=("offsides",)),
+    RowDef("offsides", "G", "Fueras de lugar", "Offsides", families=("offsides",)),
     RowDef("tackles", "G", "Entradas", "Tackles", families=("tackles",)),
     RowDef("futures", "H", "Campeón, descenso y otros futuros", "Futures"),
     RowDef("timing", "Z", "Tiempos (primer gol, minuto del gol...)", "Timing", families=("timing",)),

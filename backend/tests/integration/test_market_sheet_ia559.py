@@ -17,9 +17,11 @@ from scripts import ia_market_sheet as report
 
 import fbi.api.services.market_sheet as ms
 from fbi.api.problem import ApiError
+from fbi.familylevel import match_job, squad
 from fbi.forecasting import score_matrix as sm
 from fbi.market import sheet as s
 from fbi.odds.quote_current import CurrentBook, CurrentQuote
+from fbi.odds.quote_taxonomy import sync_definitions
 from tests.integration.test_match_forecast import AT, CUT, World, world  # noqa: F401
 
 from .test_decision_v2_replay import writes
@@ -182,3 +184,45 @@ def test_the_report_is_plain_data_and_a_table_and_a_match_that_does_not_exist_is
     assert "YELLOW_OU" in text and "clase 5" in text and "clase 6 no_se_ofrece" in text
     with pytest.raises(ApiError):
         ms.build(db, 2_000_000_000, at=AT)
+
+
+def test_what_of_a_match_is_worth_research_is_read_off_its_prices_its_absences_and_its_news(
+        db: psycopg.Connection[Any], world: World, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """IA-583: the goals moved four points in a day and the result did not; half the usual side of the home team is known to be out; and nothing is written."""
+    fid = scene(world, monkeypatch)
+    kickoff = db.execute("SELECT kickoff_at FROM core.fixtures WHERE id = %s", (fid,)).fetchall()[0][0]
+    sync_definitions(db, names={})
+    db.execute("UPDATE market.market_definitions SET market_key = 'OU' WHERE provider_bet_id = 5 AND scope = 'prematch'")
+    db.execute("UPDATE market.market_definitions SET market_key = '1X2' WHERE provider_bet_id = 1 AND scope = 'prematch'")
+    extraction = db.execute("INSERT INTO market.odds_extractions (payload_hash, extractor_version, provider_fixture_id, fetched_at, stamped_by, status) "
+                            "VALUES (%s, 'qx-test', 1, %s, 'fetch', 'ok') RETURNING id", (world.seed.payload_hash, AT - timedelta(days=2))).fetchall()[0][0]
+    houses = [r[0] for r in db.execute("INSERT INTO market.bookmakers (provider_bookmaker_id, name) VALUES (989583, 'A'), (989584, 'B'), (989585, 'C') RETURNING id").fetchall()]
+
+    def quoted(bet: int, line: str, odds: dict[str, str], when: Any) -> None:
+        for house in houses:
+            for selection, price in odds.items():
+                db.execute("INSERT INTO market.odds_quotes (fixture_id, bookmaker_id, definition_id, selection, line, odds_decimal, captured_at, minutes_to_ko, extraction_id) "
+                           "SELECT %s, %s, d.id, %s, %s, %s, %s, 60, %s FROM market.market_definitions d WHERE d.provider_bet_id = %s AND d.scope = 'prematch'",
+                           (fid, house, selection, line, price, when, extraction, bet))
+
+    db.execute("UPDATE core.competitions SET is_tracked = true")
+    quoted(5, "2.5", {"Over": "2.05", "Under": "1.80"}, AT - timedelta(hours=30))
+    quoted(5, "2.5", {"Over": "1.88", "Under": "1.95"}, AT - timedelta(hours=1))
+    quoted(1, "0", {"Home": "2.10", "Draw": "3.50", "Away": "3.75"}, AT - timedelta(hours=30))
+    monkeypatch.setattr(match_job, "sheets_of", lambda conn, ids, at: {})
+    monkeypatch.setattr(match_job, "absent_of", lambda conn, ids, at: {fid: {1, 2}})
+    monkeypatch.setattr(match_job, "usual_of", lambda conn, teams, at: {t: squad.Usual(12, {1: (0.1, 0.0), 2: (0.1, 0.0)}) for t in list(teams)[:1]})
+    before = writes(db)
+    (found,) = report.research(db, at=AT, hours=48, cap=5)
+    assert writes(db) == before and found.match.fixture_id == fid and found.match.kickoff_at == kickoff and max(found.men) == pytest.approx(0.2) and not found.coach
+    rows = by_key(found.match)
+    over, home = rows[("OU", "Over", Decimal("2.5"))], rows[("1X2", "Home", Decimal(0))]
+    assert found.moves[("OU", "Over", Decimal("2.5"))] == pytest.approx(4.2, abs=0.6) and found.moves[("1X2", "Home", Decimal(0))] == pytest.approx(0.0)
+    assert s.BY_MOVE in over.verdict.reasons and s.BY_MEN in over.verdict.reasons and s.BY_MOVE not in home.verdict.reasons and s.BY_MEN in home.verdict.reasons
+    assert all(not r.verdict.research for r in found.match.rows if r.family == "cards")
+    said = report.worth_json(found)
+    assert said["reasons"][s.BY_MOVE] == 2 and set(said["markets"]) == {"1X2", "OU"} and "faltan_habituales" in report.render_worth([said])
+    assert report.research(db, at=AT, hours=0.0, cap=5) == [], "no match in no time"
+    with pytest.raises(SystemExit):
+        report.main(["show"])
+    assert "show needs --fixture" in capsys.readouterr().err

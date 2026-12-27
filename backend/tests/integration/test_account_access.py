@@ -112,7 +112,7 @@ def fresh(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     forget_sign_in_failures()
     consents._clear.clear()
     monkeypatch.setenv(tokens.SWITCH, "1")
-    monkeypatch.delenv(consents.GATE_ENV, raising=False)
+    monkeypatch.setenv(consents.GATE_ENV, "0")
     monkeypatch.delenv("FBI_EMAIL_SEND", raising=False)
     yield database
     consents._clear.clear()
@@ -411,6 +411,20 @@ def test_the_limits_per_client_and_per_account(fresh: str) -> None:
     issued = one(fresh, "SELECT count(*) AS n FROM auth.account_tokens WHERE purpose = 'reset'")["n"]
     assert issued == tokens.PER_HOUR, "three links an hour for one account, whoever asks"
     assert one(fresh, "SELECT count(*) AS n FROM auth.audit_events WHERE action = 'account.link_capped'")["n"] == 2
+
+
+def test_an_account_gets_ten_links_a_day_at_most_whoever_keeps_asking(fresh: str) -> None:
+    """SEG-042: at three an hour, whoever knows one address could spend the day's e-mails of everybody."""
+    uid = account(f"day@{DOMAIN}")
+    with write_connection() as conn:
+        given = 0
+        for _ in range(24):  # three asks an hour, and an hour goes by
+            given += sum(tokens.issue(conn, uid, "reset") is not None for _ in range(3))
+            conn.execute("UPDATE auth.account_tokens SET created_at = created_at - interval '1 hour 1 minute' WHERE user_id = %s", (uid,))
+        assert given == tokens.PER_DAY == 10
+        assert tokens.issue(conn, uid, "unlock") is not None, "each kind on its own"
+        conn.execute("UPDATE auth.account_tokens SET created_at = created_at - interval '1 day' WHERE user_id = %s", (uid,))
+        assert tokens.issue(conn, uid, "reset") is not None, "and the next day it works again"
 
 
 def test_a_new_password_ends_every_session_keeps_the_second_factor_and_lifts_the_lock(fresh: str) -> None:

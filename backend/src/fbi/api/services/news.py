@@ -86,6 +86,7 @@ from fbi.api.services.reading import narrative_mode
 from fbi.api.services.spanish import reads_as_spanish
 from fbi.api.switches import news_carried_on, user_switch
 from fbi.core.clock import now
+from fbi.core.said_here import said_here
 from fbi.intel.day_priority import group_of
 
 log = structlog.get_logger(__name__)
@@ -143,7 +144,8 @@ def own_summary(claim: str | None, title: str | None) -> str | None:
         heading = " ".join(title.split()).lower()
         if len(heading) >= TITLE_MIN and heading in written.lower():
             return None
-    return claim_text.tidy(written) if reads_as_spanish(written) else None
+    text = claim_text.tidy(written) if reads_as_spanish(written) else None
+    return None if text is None else said_here(text)
 
 
 # ── one item as read, and its card ───────────────────────────────────────────────────────────────────────────────────
@@ -201,7 +203,7 @@ def _row(r: Mapping[str, Any], *, translated: bool = False) -> Row:
                tier=str(r["source_tier"]), published_at=r["published_at"], retrieved_at=r["retrieved_at"],
                last_seen_at=r["last_seen_at"], story_key=str(r["story_key"]), status=str(r["status"]),
                assertion=assertion if assertion in ASSERTIONS else "info", player=player, title=r.get("title"),
-               headline_es=_headline(r.get("headline_es")) if translated else None,
+               headline_es=said_here(_headline(r.get("headline_es")) or "") or None if translated else None,
                headline_en=_headline(r.get("headline_en")) if translated else None,
                claim_en=claim_text.tidy_en(_text(r.get("claim_en"))) if translated else None,
                listed=r.get("status_reason") == NOT_LISTED, news_type=_text(r.get("news_type")), level=_text(r.get("news_level")),

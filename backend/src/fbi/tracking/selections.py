@@ -79,7 +79,7 @@ def mode(env: Mapping[str, str] | None = None) -> str:
 
 # -- plain words (C-02, «Cómo se liquida») --------------------------------------------------------------------------------------------
 
-_BASIS = "con el resultado de los 90 minutos más el añadido; la prórroga y los penaltis no cuentan"
+_BASIS = "con el resultado de los 90 minutos más el añadido; el tiempo extra y los penaltis no cuentan"
 _VOID = ("Si el partido se cancela, o si 72 horas después del saque previsto no hay resultado oficial (aplazado, suspendido, "
          "interrumpido o abandonado), la selección se anula y se devuelve lo apostado.")
 

@@ -5,7 +5,7 @@
 #
 #   bin/security-alerts.sh [--dry-run]      --dry-run prints what it would send and writes nothing
 #
-# 23 auth.bruteforce SEV2 | 24 auth.locked SEV3 | 25 auth.newdevice SEV2 | 26 auth.privileged SEV1 (an account other than the owner did it) or SEV2 |
+# 23 auth.bruteforce SEV2 | 24 auth.locked SEV3 | 25 auth.newdevice SEV2 | 26 auth.privileged SEV1 (an account other than the owner did it, or the link of an e-mail) or SEV2 |
 # 28 admin.denied SEV2 (401+403 on /api/v1/admin in Caddy's log) | 30 ssh.login SEV1 (security_alerts_ssh.sh). A check that cannot read its source says nothing
 # (healthcheck.sh tells when the database is down); a source that is unreadable is not a reason to open an incident here, and it is not a reason to close one
 # either: the alert that was open stays exactly as it is (alerts_hold) until the source answers again, so there is no false "recuperado" and no new incident when
@@ -57,7 +57,7 @@ if num "$owner"; then
   [[ "$r" =~ ^([0-9]+)\|([0-9]+)\|([0-9,]*)$ ]] || alerts_hold auth.privileged
   if [[ "$r" =~ ^([0-9]+)\|([0-9]+)\|([0-9,]*)$ ]] && (( BASH_REMATCH[1] > 0 )); then
     if (( BASH_REMATCH[2] > 0 )); then
-      alert_set auth.privileged SEV1 "${BASH_REMATCH[1]} cambio(s) de rol, MFA o contraseña, ${BASH_REMATCH[2]} hecho(s) por otra cuenta que no es la del dueño (id ${BASH_REMATCH[3]})"
+      alert_set auth.privileged SEV1 "${BASH_REMATCH[1]} cambio(s) de rol, MFA o contraseña, ${BASH_REMATCH[2]} por otra cuenta que no es la del dueño, o con un enlace del correo (id ${BASH_REMATCH[3]})"
     else
       alert_set auth.privileged SEV2 "${BASH_REMATCH[1]} cambio(s) de rol, MFA o contraseña (id ${BASH_REMATCH[3]})"
     fi

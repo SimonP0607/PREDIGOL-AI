@@ -6,8 +6,8 @@ the document's version, the sha256 of the text in the language it was read and t
 row of a purpose is the reader's answer. The four required purposes are what the gate checks: none may be missing,
 withdrawn, or given on a version a material change has replaced.
 
-The gate (``FBI_CONSENT_GATE``) is born off. ``1`` turns it on only once no required text is a draft (the lawyer's OK
-first, P5); ``drafts`` turns it on regardless, for QA and never for production. SUPER_ADMIN (the controller does not
+The gate (``FBI_CONSENT_GATE``) is on while the server says nothing (UX-531: what is made is on) and acts once no required
+text is a draft; ``0`` takes it away; ``drafts`` turns it on over the drafts, for QA and never for production. SUPER_ADMIN (the controller does not
 consent to its own processing) and the synthetic journey's account (``FBI_SYNTHETIC_EMAIL``, a robot) are exempt.
 """
 
@@ -60,7 +60,7 @@ def gate_mode() -> Literal["off", "on", "drafts"]:
     raw = os.environ.get(GATE_ENV, "").strip().lower()
     if raw == "drafts":
         return "drafts"
-    return "on" if raw in {"1", "on", "true", "yes"} else "off"
+    return "off" if raw in {"0", "off", "false", "no"} else "on"
 
 
 def gate_enabled() -> bool:

@@ -98,13 +98,13 @@ TEXT: Final[Mapping[str, tuple[str, str]]] = {
 }
 LABELS: Final[Mapping[str, tuple[str, str]]] = {
     "goals_for": ("marca", "scores"), "xg_for": ("genera (goles esperados)", "creates (expected goals)"),
-    "shots_on_target_for": ("tira a puerta", "shoots on target"), "goals_against": ("encaja", "concedes"),
-    "xg_against": ("concede (goles esperados)", "allows (expected goals)"), "shots_on_target_against": ("recibe a puerta", "faces on target"),
+    "shots_on_target_for": ("tira al arco", "shoots on target"), "goals_against": ("recibe (goles)", "concedes"),
+    "xg_against": ("concede (goles esperados)", "allows (expected goals)"), "shots_on_target_against": ("recibe (tiros al arco)", "faces on target"),
     "points": ("suma (puntos)", "takes (points)"), "corners_for": ("saca córners", "wins corners"),
     "corners_against": ("concede córners", "concedes corners"), "cards": ("recibe tarjetas", "receives cards"),
     "fouls": ("comete faltas", "commits fouls"),
     "over_2_5": ("más de 2,5 goles", "over 2.5 goals"), "btts": ("marcaron los dos", "both teams scored"),
-    "clean_sheet": ("dejó la portería a cero", "kept a clean sheet"), "corners_over_9_5": ("más de 9,5 córners", "over 9.5 corners"),
+    "clean_sheet": ("dejó el arco en cero", "kept a clean sheet"), "corners_over_9_5": ("más de 9,5 córners", "over 9.5 corners"),
     "cards_over_3_5": ("más de 3,5 tarjetas", "over 3.5 cards"), "cards_over_4_5": ("más de 4,5 tarjetas", "over 4.5 cards"),
 }
 WHERE: Final[Mapping[str, tuple[str, str]]] = {"home": ("en casa", "at home"), "away": ("fuera", "away")}

@@ -233,14 +233,14 @@ FAMILIES: Final[tuple[tuple[frozenset[str], tuple[str, str]], ...]] = (
      ("Lo que queda en juego en la tabla es un cálculo propio de PrediGol, hecho el {date}.",
       "What is left at stake in the table is PrediGol's own calculation, made on {date}.")),
     (frozenset({"table.position", "table.gap", "table.pressure"}),
-     ("La posición en la tabla es la que da el proveedor de datos, leída el {date}.",
-      "The table position is the data provider's, read on {date}.")),
+     ("La posición es la de la tabla leída el {date}.",
+      "The position is that of the table read on {date}.")),
     (frozenset({"tie.first_leg", "tie.outlook", "match.kind"}),
-     ("La eliminatoria y el tipo de partido son los que da el proveedor de datos, leídos el {date}.",
-      "The tie and the kind of match are the data provider's, read on {date}.")),
+     ("La eliminatoria y el tipo de partido se leyeron el {date}.",
+      "The tie and the kind of match were read on {date}.")),
     (frozenset({"absence.out", "absence.doubtful"}),
-     ("Las bajas y las dudas son las que da el proveedor de datos, leídas el {date}.",
-      "The absences and the doubts are the data provider's, read on {date}.")),
+     ("Las bajas y las dudas son las del parte leído el {date}.",
+      "The absences and the doubts are those of the injury report read on {date}.")),
 )
 """The context facts by where they come from, each family with its sentence. A test holds that every kind a model words, but the news
 (each has its own line) and what is not known (it has no source), is in one family."""
@@ -255,26 +255,26 @@ FROM_NEWS: Final[Mapping[str, tuple[tuple[str, str], tuple[str, str]]]] = {
                     ("Rumor sin confirmar recogido de {source}.", "Unconfirmed rumour picked up from {source}.")),
 }
 """A news item's line, dated and undated."""
-FROM_FIGURE: Final = ("La frecuencia de la selección es la estimación propia de PrediGol.",
+FROM_FIGURE: Final = ("La frecuencia de la selección es el pronóstico propio de PrediGol.",
                       "The frequency of the selection is PrediGol's own estimate.")
-FROM_PRICE: Final = ("El precio es el consenso de {books} casas, tomado el {date} a las {time} UTC.",
+FROM_PRICE: Final = ("La cuota es el consenso de {books} casas, tomado el {date} a las {time} UTC.",
                      "The price is the consensus of {books} bookmakers, taken on {date} at {time} UTC.")
-FROM_PRICE_UNDATED: Final = ("El precio es el consenso de {books} casas; no se sabe de cuándo es.",
+FROM_PRICE_UNDATED: Final = ("La cuota es el consenso de {books} casas; no se sabe de cuándo es.",
                              "The price is the consensus of {books} bookmakers; its moment is not known.")
 SEARCHED: Final[Mapping[str, tuple[str, str]]] = {
     plan_v2.COVERED: ("Se buscaron noticias de este partido.", "The news was searched for this match."),
     plan_v2.NOT_COVERED: ("No se buscaron noticias de este partido.", "No news search was made for this match."),
     plan_v2.NO_RECORD: ("No consta si se buscaron noticias de este partido.", "There is no record of a news search for this match."),
 }
-NO_FOCUS_PRICE: Final = ("Sin selección no hay precio que dar.", "With no selection there is no price to give.")
-NO_PRICE: Final = ("No hay precio de mercado para esta selección.", "There is no market price for this selection.")
-FEW_BOOKS: Final = (("Solo {books} casa da precio: no es una referencia de mercado suficiente.",
-                     "Solo {books} casas dan precio: no es una referencia de mercado suficiente."),
+NO_FOCUS_PRICE: Final = ("Sin selección no hay cuota que dar.", "With no selection there is no price to give.")
+NO_PRICE: Final = ("No hay cuota de mercado para esta selección.", "There is no market price for this selection.")
+FEW_BOOKS: Final = (("Solo {books} casa da cuota: no es una referencia de mercado suficiente.",
+                     "Solo {books} casas dan cuota: no es una referencia de mercado suficiente."),
                     ("Only {books} bookmaker prices it: it is not a sufficient market reference.",
                      "Only {books} bookmakers price it: it is not a sufficient market reference."))
 NO_REFERENCE: Final = ("No hay una referencia de mercado suficiente para esta selección.",
                        "There is no sufficient market reference for this selection.")
-BOOKS: Final = ("{books} casas dan precio a la selección.", "{books} bookmakers price the selection.")
+BOOKS: Final = ("{books} casas dan cuota a la selección.", "{books} bookmakers price the selection.")
 FAIR: Final = ("Su consenso, quitado el margen de las casas, equivale a una cuota justa de {fair}: {often} ocasiones.",
                "Their consensus, with the bookmakers' margin taken out, is worth fair odds of {fair}: {often} times.")
 AGE: Final = ("La referencia es de hace {age} minutos.", "The reference is {age} minutes old.")
@@ -288,7 +288,7 @@ NO_FIGURE: Final = ("Todavía no hay una cifra que se pueda dar de ella.", "Ther
 SUPPORT: Final[Mapping[str, tuple[str, str]]] = {
     "estadistica": ("una tendencia que se aparta mucho de su liga", "a trend far from its league's"),
     "contexto": ("un hecho de contexto probado o confirmado", "a proved or confirmed context fact"),
-    "precio": ("una referencia de precio suficiente y reciente", "a sufficient and recent price reference"),
+    "precio": ("una referencia de cuota suficiente y reciente", "a sufficient and recent price reference"),
     "busqueda": ("una búsqueda de noticias hecha", "a news search made"),
 }
 """The four supports of the level of evidence, as a reader is told them (a test holds them equal to the plan's)."""

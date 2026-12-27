@@ -90,7 +90,7 @@ def fresh(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     from fbi.api.routers import events as events_router
 
     events_router.EVENT_LIMIT.reset()
-    monkeypatch.delenv(consents.GATE_ENV, raising=False)
+    monkeypatch.setenv(consents.GATE_ENV, "0")
     monkeypatch.setenv("FBI_PRODUCT_EVENTS", "on")
     monkeypatch.delenv("FBI_PRODUCT_MIN_SUBJECTS", raising=False)
     monkeypatch.delenv("FBI_EVENTS_PURGE", raising=False)

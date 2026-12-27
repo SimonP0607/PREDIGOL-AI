@@ -233,7 +233,7 @@ describe("the profile's block", () => {
     }
   });
 
-  test("«Hoy hay picks» (UX-521): a switch like the others, off until it is asked for; not from an API without it", () => {
+  test("«Hoy hay picks» (UX-521): a switch like the others; not from an API without it", () => {
     expect(section("on")).not.toContain("push-category-picks");
     const off = section("on", { ...STATE, categories: { ...STATE.categories, picks: false } });
     expect(/push-category-picks.*?aria-checked="false"/s.test(off)).toBe(true);

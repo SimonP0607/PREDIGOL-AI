@@ -19,15 +19,15 @@ coste**. **Nacen sin poder ofrecerse hasta que pongas la clave (P12, sección 9)
 - **En el perfil, «Notificaciones»**, debajo de los correos: «Avisos en tus dispositivos» con el estado de **este**
   dispositivo (los recibe, no los recibe, los bloqueó —y cómo permitirlos en Android y en iPhone—, no puede, o un iPhone en
   Safari), las categorías con su interruptor (resultado de lo que guardas, alineaciones de tus equipos, resumen del día, tu
-  cuenta, y «Hoy hay picks», apagada hasta que el cliente la pide), sus reglas, **sus dispositivos** («Chrome en Android · app instalada · último aviso entregado hace 2 h»,
+  cuenta, y «Hoy hay picks»), sus reglas, **sus dispositivos** («Chrome en Android · app instalada · último aviso entregado hace 2 h»,
   «este dispositivo» marcado, «Quitar» en cada uno) y «Enviar un aviso de prueba» (3 al día).
 - **iPhone y iPad.** Allí los avisos solo llegan a PrediGol **instalada** en la pantalla de inicio (iOS 16.4 o posterior). En
   Safari, en lugar de un botón que no funcionaría, PrediGol enseña los tres pasos (Compartir → «Agregar a Inicio» → abrirla
   desde su icono y activar los avisos en el perfil).
 - **La instalación guiada en Android y en el computador.** Chrome y Edge ofrecen su propia ventana de instalación; PrediGol la
   guarda y la muestra solo cuando el cliente la pide («Instalar PrediGol» en «Más»), nunca al abrir.
-- **«Hoy hay picks» (UX-521).** Un aviso al día, y solo un día con picks, para quien lo pide: con la campana junto a «Picks de
-  hoy» o en su perfil. Dice cuántos quedan por empezar donde está y cuál es el primero; nunca la selección ni la cuota. No le
+- **«Hoy hay picks» (UX-521).** Un aviso al día, y solo un día con picks, para todo el que recibe avisos (UX-535, decisión del
+  dueño del 26-dic-2026); se quita con la campana junto a «Picks de hoy» o en el perfil. Dice cuántos quedan por empezar donde está y cuál es el primero; nunca la selección ni la cuota. No le
   llega a quien está en «Solo fútbol» o en una pausa, ni a una cuenta sin membresía.
 - **Cada aviso abre su pantalla:** el resultado de un pick, el Postpartido del partido; el de un parlay, ese parlay en Mis
   picks (UX-517); los picks del día, Picks; las alineaciones, su pestaña; el recordatorio y el resumen, el partido o Inicio; la cuenta, su bloque del
@@ -72,7 +72,7 @@ página sin conexión. No había dónde guardar un dispositivo ni una campana.
   minutos, una por partido; se va con el partido) y `customer.push_notices` (la cola: un aviso por cliente y clave —nunca dos
   veces, tenga los dispositivos que tenga—, sus palabras, la pantalla que abre —una ruta de PrediGol, nunca otra web, ni
   siquiera `//host`—, desde cuándo puede salir, hasta cuándo sirve y su destino: enviado a N dispositivos o descartado y
-  por qué), y `customer.preferences.push_off` (las categorías apagadas). La 0201 añade `push_on` (las que el cliente pidió) y
+  por qué), y `customer.preferences.push_off` (las categorías apagadas). La 0201 añade
   la vista `picks.daily_shown` (el día, el puesto y el partido de los picks que ve un lector), lo único de un pick que lee el
   messenger. Las tablas rechazan lo que no deben guardar y no
   dejan borrar una cuenta que las tenga (se anonimiza, A7). Bajarla se niega en cuanto hay un dispositivo, una campana, un

@@ -68,6 +68,7 @@ from fbi.api.services.analysis_sources import fact_es
 from fbi.api.services.news import match_search, users_may_see
 from fbi.api.switches import news_feed_on, news_v2_on
 from fbi.core.clock import now
+from fbi.core.said_here import said_here
 from fbi.customer.favorites import personalization_on
 from fbi.factlinks import views as factlinks
 from fbi.newsdesk import front as order
@@ -186,6 +187,11 @@ def entities(b: Bundle) -> list[EntityLink]:
                        method=cast(LinkMethod, e.method), confidence=float(e.confidence)) for e in ordered]
 
 
+def _es(value: str | None) -> str | None:
+    """IA-588: PrediGol's own Spanish words, with those of football of Colombia."""
+    return said_here(value) if value else None
+
+
 def _text(value: str | None, allowed: bool) -> str | Missing:
     if not value:
         return NO_DATA
@@ -205,12 +211,12 @@ def card_fields(b: Bundle, at: datetime) -> dict[str, Any]:
     allowed = b.may_summarise()
     warnings: list[StoryWarning] = ["desactualizada"] if s.valid_until is not None and s.valid_until < at else []
     return {
-        "id": s.key, "headline_es": _text(s.headline_es, allowed), "summary_es": _text(s.summary_es, allowed),
+        "id": s.key, "headline_es": _text(_es(s.headline_es), allowed), "summary_es": _text(_es(s.summary_es), allowed),
         "category": _category(s.category), "level": _level(s.level), "warnings": warnings, "sources_count": len(b.shown()),
         "latest_at": b.latest_at(), "sources": [_source(i, b.publish[i.id]) for i in b.shown()], "entities": entities(b),
         "image": Image(), "status": cast(StoryStatus, s.status), "status_reason": s.status_reason or NO_DATA, "story_version": s.version,
         "claim_type": s.claim_type or NO_DATA, "lang": s.lang or NO_DATA, "country": s.country or NO_DATA,
-        "own_text": OwnText(headline_es=s.headline_es or NO_DATA, summary_es=s.summary_es or NO_DATA,
+        "own_text": OwnText(headline_es=_es(s.headline_es) or NO_DATA, summary_es=_es(s.summary_es) or NO_DATA,
                             text_version=s.text_version or NO_DATA, headline_en=s.headline_en or NO_DATA,
                             summary_en=s.summary_en or NO_DATA),
         "headline_en": _text(s.headline_en, allowed), "summary_en": _text(s.summary_en, allowed),
@@ -324,7 +330,7 @@ def related_of(conn: Conn, b: Bundle, publish: Publish, at: datetime) -> list[Re
     keys.discard(b.story.key)
     found = [x for x in reads.bundles(conn, reads.by_keys(conn, sorted(keys)).values(), publish) if public_ok(x)]
     found.sort(key=lambda x: (-x.latest_at().timestamp(), x.story.key))
-    return [RelatedStory(id=x.story.key, headline_es=_text(x.story.headline_es, x.may_summarise()), level=_level(x.story.level),
+    return [RelatedStory(id=x.story.key, headline_es=_text(_es(x.story.headline_es), x.may_summarise()), level=_level(x.story.level),
                          headline_en=_text(x.story.headline_en, x.may_summarise()))
             for x in found[:MAX_RELATED]]
 
@@ -383,7 +389,7 @@ def search_of(bundles: Sequence[Bundle], ranks: Mapping[str, float] | None, f: F
     else:
         hits.sort(key=lambda b: (-b.latest_at().timestamp(), b.story.key))
     page = hits[f.offset:f.offset + f.limit]
-    results = [SearchHit(story_id=b.story.key, headline_es=_text(b.story.headline_es, b.may_summarise()), level=_level(b.story.level),
+    results = [SearchHit(story_id=b.story.key, headline_es=_text(_es(b.story.headline_es), b.may_summarise()), level=_level(b.story.level),
                          headline_en=_text(b.story.headline_en, b.may_summarise()),
                          category=_category(b.story.category), sources_count=len(b.shown()), latest_at=b.latest_at()) for b in page]
     more = f.offset + f.limit < len(hits)

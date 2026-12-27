@@ -163,7 +163,7 @@ def test_a_section_with_nothing_to_say_says_so_with_its_own_sentence() -> None:
     assert texts(bare, an.MATTERS) == ["No hay ningún hecho de contexto que contar de este partido: ni qué queda en juego en la tabla, ni bajas, "
                                        "ni noticias."]
     assert texts(bare, an.WRONG) == ["No hay dudas, rumores ni datos pendientes que contar."]
-    assert texts(bare, an.PRICE) == ["Sin selección no hay precio que dar."] and texts(bare, an.CONCLUSION) == [qr.DESCRIPTIVE[0]]
+    assert texts(bare, an.PRICE) == ["Sin selección no hay cuota que dar."] and texts(bare, an.CONCLUSION) == [qr.DESCRIPTIVE[0]]
     assert texts(bare, an.BACKS) == ["No consta si se buscaron noticias de este partido."]
     assert all(not s.facts for code in an.SECTIONS for s in bare.sections[code]["es"]) and an.check(bare, plan(
         context=NOTHING, focus=None, stats=(), price=None, coverage=None)) == []
@@ -176,16 +176,16 @@ def test_what_backs_it_is_the_source_the_date_and_the_sample_of_each_thing_said(
         "Las cifras de Osasuna de esta temporada salen de 18 partidos; se calcularon el 17 de noviembre de 2026.",
         "Las cifras de Getafe en sus partidos más recientes salen de 5 partidos; se calcularon el 17 de noviembre de 2026.",
         "Lo que queda en juego en la tabla es un cálculo propio de PrediGol, hecho el 17 de noviembre de 2026.",
-        "Las bajas y las dudas son las que da el proveedor de datos, leídas el 17 de noviembre de 2026.",
+        "Las bajas y las dudas son las del parte leído el 17 de noviembre de 2026.",
         "Noticia confirmada de Marca, publicada el 17 de noviembre de 2026.",
         "Noticia de Marca, sin confirmar del todo, publicada el 17 de noviembre de 2026.",
         "Rumor sin confirmar recogido de Marca, publicado el 17 de noviembre de 2026.",
-        "La frecuencia de la selección es la estimación propia de PrediGol.",
-        "El precio es el consenso de 6 casas, tomado el 17 de noviembre de 2026 a las 11:40 UTC.",
+        "La frecuencia de la selección es el pronóstico propio de PrediGol.",
+        "La cuota es el consenso de 6 casas, tomado el 17 de noviembre de 2026 a las 11:40 UTC.",
         "Se buscaron noticias de este partido."]
     assert texts(a, an.BACKS, "en")[3:6] == [
         "What is left at stake in the table is PrediGol's own calculation, made on 17 November 2026.",
-        "The absences and the doubts are the data provider's, read on 17 November 2026.",
+        "The absences and the doubts are those of the injury report read on 17 November 2026.",
         "Confirmed news item from Marca, published on 17 November 2026."]
     facts = [s.facts for s in a.sections[an.BACKS]["es"]]
     assert facts[3] == (NO_OBJECTIVE, OPEN) and facts[4] == (OUT, DOUBT) and facts[5:8] == [(CONFIRMED,), (PROBABLE,), (RUMOUR,)]
@@ -237,12 +237,12 @@ def test_a_day_is_the_day_of_predigols_calendar_and_the_price_keeps_its_utc_hour
     night = plan(stats=(stat(11, "win", 13, 18, 45, computed_at=datetime(2026, 11, 17, 3, 0, tzinfo=UTC)),))
     assert "se calcularon el 16 de noviembre de 2026." in texts(an.assemble(night), an.BACKS)[0], "three in the morning UTC is still the 16th in Bogotá"
     late = plan(price=p2.PriceIn(6, 0.55, 1.818, datetime(2026, 11, 17, 0, 5, tzinfo=UTC), 20))
-    assert "El precio es el consenso de 6 casas, tomado el 17 de noviembre de 2026 a las 00:05 UTC." in texts(an.assemble(late), an.BACKS)
+    assert "La cuota es el consenso de 6 casas, tomado el 17 de noviembre de 2026 a las 00:05 UTC." in texts(an.assemble(late), an.BACKS)
     assert an.check(an.assemble(late), late) == ["por_que_importa: no text"], "nothing else: the day and the hour are the price's"
     undated = plan(price=p2.PriceIn(6, 0.55, 1.818, None, None))
-    assert "El precio es el consenso de 6 casas; no se sabe de cuándo es." in texts(an.assemble(undated), an.BACKS)
+    assert "La cuota es el consenso de 6 casas; no se sabe de cuándo es." in texts(an.assemble(undated), an.BACKS)
     zoneless = plan(price=p2.PriceIn(6, 0.55, 1.818, AT.replace(tzinfo=None), 20))
-    assert "El precio es el consenso de 6 casas; no se sabe de cuándo es." in texts(an.assemble(zoneless), an.BACKS), "an hour with no zone is no hour"
+    assert "La cuota es el consenso de 6 casas; no se sabe de cuándo es." in texts(an.assemble(zoneless), an.BACKS), "an hour with no zone is no hour"
     with pytest.raises(ValueError, match="lang"):
         an.day_text(date(2026, 3, 1), "fr")
 
@@ -266,15 +266,15 @@ def test_what_may_go_wrong_opens_with_the_contrary_fact_and_what_is_left_of_the_
 
 
 @pytest.mark.parametrize(("price", "es", "en"), [
-    (None, ["No hay precio de mercado para esta selección."], ["There is no market price for this selection."]),
-    (p2.PriceIn(1, 0.55, None, AT, 5), ["Solo 1 casa da precio: no es una referencia de mercado suficiente."],
+    (None, ["No hay cuota de mercado para esta selección."], ["There is no market price for this selection."]),
+    (p2.PriceIn(1, 0.55, None, AT, 5), ["Solo 1 casa da cuota: no es una referencia de mercado suficiente."],
      ["Only 1 bookmaker prices it: it is not a sufficient market reference."]),
-    (p2.PriceIn(2, 0.55, None, AT, 5), ["Solo 2 casas dan precio: no es una referencia de mercado suficiente."],
+    (p2.PriceIn(2, 0.55, None, AT, 5), ["Solo 2 casas dan cuota: no es una referencia de mercado suficiente."],
      ["Only 2 bookmakers price it: it is not a sufficient market reference."]),
     (p2.PriceIn(3, 1.0, None, AT, 5), ["No hay una referencia de mercado suficiente para esta selección."],
      ["There is no sufficient market reference for this selection."]),
     (p2.PriceIn(6, 0.55, 1.818, AT - timedelta(minutes=20), 20),
-     ["6 casas dan precio a la selección.", "Su consenso, quitado el margen de las casas, equivale a una cuota justa de 1,818: unas 6 de cada 10 ocasiones.",
+     ["6 casas dan cuota a la selección.", "Su consenso, quitado el margen de las casas, equivale a una cuota justa de 1,818: unas 6 de cada 10 ocasiones.",
       "La referencia es de hace 20 minutos."],
      ["6 bookmakers price the selection.", "Their consensus, with the bookmakers' margin taken out, is worth fair odds of 1.818: about 6 in 10 times.",
       "The reference is 20 minutes old."]),
@@ -304,7 +304,7 @@ def test_the_conclusion_names_the_selection_its_frequency_and_what_the_level_sta
     assert texts(a, an.CONCLUSION) == [
         "Selección: victoria de Getafe. La estimamos en unas 6 de cada 10 ocasiones.",
         "Lectura informativa con respaldo alto: no es una recomendación.",
-        "Se apoya en una tendencia que se aparta mucho de su liga, un hecho de contexto probado o confirmado, una referencia de precio "
+        "Se apoya en una tendencia que se aparta mucho de su liga, un hecho de contexto probado o confirmado, una referencia de cuota "
         "suficiente y reciente y una búsqueda de noticias hecha."]
     assert texts(a, an.CONCLUSION, "en") == [
         "Selection: Getafe win. We estimate it happens about 6 in 10 times.",
@@ -315,7 +315,7 @@ def test_the_conclusion_names_the_selection_its_frequency_and_what_the_level_sta
     low = an.assemble(plan(stats=(), context=NOTHING, price=None, coverage=None))
     assert texts(low, an.CONCLUSION)[1:] == [
         "Lectura informativa con respaldo bajo: no es una recomendación.",
-        "Le falta una tendencia que se aparta mucho de su liga, un hecho de contexto probado o confirmado, una referencia de precio "
+        "Le falta una tendencia que se aparta mucho de su liga, un hecho de contexto probado o confirmado, una referencia de cuota "
         "suficiente y reciente y una búsqueda de noticias hecha."]
     one = texts(an.assemble(plan(context=NOTHING, price=None, coverage=None)), an.CONCLUSION)
     assert one[2] == "Se apoya en una tendencia que se aparta mucho de su liga." and one[3].startswith("Le falta un hecho de contexto")

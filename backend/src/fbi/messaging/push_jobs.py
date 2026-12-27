@@ -4,7 +4,7 @@
     lineup_alerts       both line-ups of a match of a team the reader follows, in the three hours before it starts
     match_reminders     the bell the reader rang: «Empieza en 30 minutos», at that minute (quiet hours or not)
     digest              once a day, from 09:00 in the reader's zone: the matches of their teams and leagues today
-    picks_today         once a day, for whoever asked for it (UX-521): how many picks there are and the first match, as soon as there are
+    picks_today         once a day (UX-521): how many picks there are and the first match, as soon as there are
     membership          the cover ends within a day (the e-mails of A8 go on: the important never depends on push only)
     dispatch            every tick: what is due, to every live device of its reader, with the rules of
                         ``fbi.customer.push`` - quiet hours, the daily ceiling, the categories switched off - and the push
@@ -49,7 +49,6 @@ TIMEOUT_S: Final = 10.0
 
 LIVE_DEVICE = ("EXISTS (SELECT 1 FROM customer.push_subscriptions s WHERE s.user_id = {u} AND s.revoked_at IS NULL)")
 CATEGORY_ON = ("NOT EXISTS (SELECT 1 FROM customer.preferences p WHERE p.user_id = {u} AND %(category)s = ANY(p.push_off))")
-ASKED_FOR = ("EXISTS (SELECT 1 FROM customer.preferences p WHERE p.user_id = {u} AND %(category)s = ANY(p.push_on))")
 
 
 def _sides(r: dict[str, Any], locale: Locale) -> tuple[str, str]:
@@ -291,14 +290,15 @@ PICKS_READERS_SQL = f"""
 SELECT a.id, a.email, a.role, a.language, a.timezone,
        (SELECT p.time_format FROM customer.preferences p WHERE p.user_id = a.id) AS time_format
   FROM auth.users a
- WHERE a.status = 'active' AND ({LIVE_DEVICE.format(u='a.id')} OR %(inbox)s) AND {ASKED_FOR.format(u='a.id')}
+ WHERE a.status = 'active' AND {_for('a.id')}
    AND NOT EXISTS (SELECT 1 FROM customer.push_notices n WHERE n.user_id = a.id AND n.dedup_key = %(key)s)
 """
 
 
 def picks_today(conn: psycopg.Connection[Any], *, at: datetime) -> int:
-    """«Hoy hay picks» (UX-521): once a day to whoever asked for it, as soon as the day has a pick whose match is still to start. Not in
-    «solo fútbol» or a pause, nor to an account that cannot open Picks. A second pick of the day is not told again."""
+    """«Hoy hay picks» (UX-521): once a day to every reader who did not leave it (UX-535: until then, to who had asked), as soon as the day
+    has a pick whose match is still to start. Not in «solo fútbol» or a pause, nor to an account that cannot open Picks. A second pick of
+    the day is not told again."""
     day = calendar.local_day(at)
     key = f"picks:{day.isoformat()}"
     with conn.cursor(row_factory=dict_row) as cur:
@@ -442,7 +442,7 @@ class DispatchReport:
 
 DUE_SQL = """
 SELECT n.id, n.user_id, n.category, n.dedup_key, n.title, n.body, n.url, n.expires_at, a.timezone,
-       COALESCE(p.push_off, '{}') AS push_off, COALESCE(p.push_on, '{}') AS push_on
+       COALESCE(p.push_off, '{}') AS push_off
   FROM customer.push_notices n JOIN auth.users a ON a.id = n.user_id
   LEFT JOIN customer.preferences p ON p.user_id = n.user_id
  WHERE n.status = 'queued' AND n.not_before <= %s
@@ -506,7 +506,7 @@ def _one(conn: psycopg.Connection[Any], http: httpx.Client, vapid: protocol.Vapi
         _drop(conn, n["id"], "expired")
         report.drop("expired")
         return
-    if category in rules.CATEGORIES and not rules.wants(category, off=n["push_off"], on=n["push_on"]):
+    if category in n["push_off"]:
         _drop(conn, n["id"], "category_off")
         report.drop("category_off")
         return

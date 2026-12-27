@@ -127,11 +127,11 @@
     "reason": "sin_calibrador_validado"
   },
   "reader_reason": {
-    "text_es": "PrediGol estima un 57 % para esta selección; el mercado, sin su margen, un 52 %. A la mejor cuota, 1,91, el valor esperado es de +8,9 %.",
+    "text_es": "PrediGol le da un 57 % a esta selección; el mercado, sin su margen, un 52 %. A la mejor cuota, 1,91, el valor esperado es de +8,9 %.",
     "text_en": "PrediGol estimates 57% for this selection; the market, without its margin, 52%. At the best odds, 1.91, the expected value is +8.9%."
   },
   "highlight": {
-    "text_es": "La mejor cuota disponible, 1,91, paga más que la cuota justa de la estimación de PrediGol, 1,75.",
+    "text_es": "La mejor cuota disponible, 1,91, paga más que la cuota justa del pronóstico de PrediGol, 1,75.",
     "text_en": "The best available odds, 1.91, pay more than the fair odds of PrediGol's estimate, 1.75.",
     "source": {
       "name": "Cuotas de 5 casas de apuestas",

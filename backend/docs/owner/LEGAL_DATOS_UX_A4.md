@@ -9,16 +9,13 @@ la puerta de consentimientos**. No es asesoramiento legal: los textos los valida
 
 | Cosa | Hoy |
 | --- | --- |
-| Términos del servicio | versión `2026-11-05-draft3`, **borrador** (cambio material) |
-| Política de tratamiento de datos | versión `2026-11-05-draft4`, **borrador** (no material) |
-| Juego responsable | versión `2026-10-25-draft1`, **borrador** (sin cambios) |
-| Datos del responsable (P4) | pendientes: `backend/src/fbi/customer/texts/controller.json` trae marcadores `[P4 · …]` |
-| Puerta de consentimientos | **apagada** (`FBI_CONSENT_GATE`): el servicio funciona sin pedir nada |
+| Términos, política de datos y Juego responsable | **versión definitiva** desde UX-531 (diciembre de 2026) |
+| Datos del responsable (P4) | puestos en `backend/src/fbi/customer/texts/controller.json`. **Falta el correo**: el dueño lo dejó para más adelante (26-dic) y mientras tanto los textos dan el WhatsApp y Ayuda. El artículo 13 del Decreto 1377 de 2013 pide un correo en la política: al crearlo, se añade con una versión nueva que no hace aceptar otra vez |
+| Puerta de consentimientos | **encendida**: cada lector acepta los textos al entrar |
 | Analítica de uso | **apagada** (`FBI_PRODUCT_EVENTS`): no se guarda ningún evento |
 
-La puerta tiene tres posiciones: sin valor o `0`, apagada; `drafts`, encendida **solo para pruebas en QA** (nunca
-producción); `1`, encendida **solo cuando ninguno de los tres textos sea ya un borrador**. Con borradores, poner `1` no
-hace nada: es una cerradura contra encenderla por error. Quedan fuera de la puerta tu cuenta (SUPER_ADMIN) y la del
+La puerta (`FBI_CONSENT_GATE`) tiene tres posiciones: sin valor o `1`, encendida **solo cuando ninguno de los tres textos sea un
+borrador**; `0`, apagada; `drafts`, encendida también con borradores, **solo para pruebas en QA** (nunca producción). Quedan fuera de la puerta tu cuenta (SUPER_ADMIN) y la del
 robot de monitoreo.
 
 ## 2. Lo que PrediGol dice de sí mismo
@@ -119,8 +116,7 @@ Condiciones, en este orden:
 2. El correo funcionando (P2 y P3), porque la invitación y la recuperación de contraseña piden aceptar los textos.
 3. Una prueba en QA con `FBI_CONSENT_GATE=drafts` y una cuenta nueva: se ven las cuatro casillas obligatorias, la de
    analítica (opcional, sin marcar), y el producto se abre al aceptar las cuatro.
-4. Una línea en `/etc/predigol/app.env` (fichero de seguridad: copia fechada, candado de despliegue y ventana propia):
-   `FBI_CONSENT_GATE=1`, y se recrea la API. Nunca pegues claves en el chat.
+4. Nada más: desde UX-531 está encendida sin una línea en el servidor.
 
 **Qué verá cada lector:** al entrar, los textos nuevos y las casillas; como la versión definitiva será material, todos
 deberán aceptar de nuevo. La analítica es opcional y la puerta no la espera.
