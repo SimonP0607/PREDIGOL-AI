@@ -52,6 +52,7 @@ import { clubExtras, clubProfileApi, type ClubExtras } from "./clubProfile";
 import { matchday, matchHead } from "./matchHead";
 import { phaseTable } from "./phaseTable";
 import { stageLabel } from "@/product/shared/rounds";
+import { TableTeam } from "@/product/shared/TableTeam";
 import { venuePlace } from "@/product/shared/venue";
 import { MissingPage } from "@/product/shared/MissingPage";
 import { MarksLegend, RowMark } from "@/product/shared/zoneMarks";
@@ -481,7 +482,8 @@ export function TableExcerpt({
                 <tr
                   key={r.team_id}
                   className={cn(
-                    "border-t border-border",
+                    // its own row opens nothing: it is as tall as the ones a finger opens (UX-530)
+                    "border-t border-border pointer-coarse:h-[3.25rem]",
                     r.team_id === teamId && "bg-primary-soft/40 font-semibold",
                   )}
                   data-own={r.team_id === teamId || undefined}
@@ -493,7 +495,14 @@ export function TableExcerpt({
                     </span>
                   </td>
                   <th scope="row" className="py-1.5 text-left font-[inherit]">
-                    <TeamName name={r.team} logo={r.team_logo} size={16} wrap />
+                    <TableTeam
+                      id={r.team_id}
+                      here={r.team_id === teamId}
+                      name={r.team}
+                      logo={r.team_logo}
+                      size={16}
+                      wrap
+                    />
                   </th>
                   <td className="py-1.5 pl-2.5 text-right">{r.played}</td>
                   <td className={cn(WIDE_CARD, "py-1.5 pl-2.5 text-right")}>{r.wins}</td>

@@ -92,8 +92,8 @@ def _categories() -> list[SupportCategoryInfo]:
 
 @public_router.get("/contact", response_model=SupportContact)
 def contact() -> SupportContact:
-    """How to reach PrediGol without signing in: the WhatsApp Business number and the reply address, when the owner has
-    given them (P7, FBI_EMAIL_REPLY_TO); nulls otherwise. Public data by design."""
+    """How to reach PrediGol without signing in: the WhatsApp number and the e-mail address (fbi.customer.contact); null the
+    one there is not. Public data by design."""
     return _contact()
 
 

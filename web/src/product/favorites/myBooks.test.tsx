@@ -114,7 +114,7 @@ describe("UX-336 · lámina U09, Perfil", () => {
     expect(at("Casa Tres")).toBeLessThan(at("Casa Uno"));
     expect(at("Casa Uno")).toBeLessThan(at("Casa Siete"));
     expect(html).toContain("Una casa sin cuotas desde hace más de 30 días sigue guardada");
-    expect(html).toContain("Nunca ocultamos un precio ni guardamos lo que apuestas.");
+    expect(html).toContain("Nunca ocultamos una cuota ni guardamos lo que apuestas.");
     // the welcome and every picker without the houses do not show them
     const without = renderToStaticMarkup(
       <QueryClientProvider client={qc}>

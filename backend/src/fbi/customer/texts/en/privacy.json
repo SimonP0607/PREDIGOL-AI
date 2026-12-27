@@ -26,6 +26,8 @@
             "Of your account: e-mail address, name or alias, language, time zone and the password, stored only as a fingerprint (argon2id), never in clear.",
             "Of your account's security: the open sessions (date, device and IP address), the sign-in history and, if you turn it on, two-step verification.",
             "Of your use of the product: the picks and parlays you save (with the price you note, if you note it) and their results, and your preferences.",
+            "Of what you choose: your favourite teams and leagues, your match alerts and, if you turn them on, the notices on your phone and your calendar link.",
+            "Of what you answer: your votes on matches, what you play in the Daily challenge and what you answer in surveys.",
             "Of your membership: the dates of your trial and of each period, the payments PrediGol records by hand (amount, currency, date, means and a reference in words) and the expiry notices we send you.",
             "Only if you accept it, usage statistics under a pseudonymous identifier, from a closed list: which screens you see (by kind: Home, a match, picks…; never the address or what you search for), in which market you save a pick or add a selection to a parlay, and the league and teams of the matches you open (we work them out from the match, we do not collect them separately). Never your e-mail, your IP address or what you write.",
             "Your consents (what you accepted, in which version and when) and your privacy or support requests."

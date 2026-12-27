@@ -486,7 +486,7 @@ describe("a family that completed the cycle", () => {
     expect(first).toContain(norm(fmtPct(0.5)));
     expect(first).toContain(norm(fmtSignedPct(0.131)));
     expect(first).toContain("Investigación");
-    expect(first).toContain("Estimación preliminar");
+    expect(first).toContain("Pronóstico preliminar");
     expect(first).not.toContain("Familia en investigación");
     expect(first).toContain("corners_ft@v1");
     expect(first).toContain("Ganada");

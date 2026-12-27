@@ -51,7 +51,7 @@
     "invalid_reason": "El motivo debe tener entre 3 y 200 caracteres.",
     "invalid_reference": "La referencia es demasiado larga.",
     "invalid_role": "Ese rol no existe.",
-    "invalid_selection": "Esa selección no es una que liquidemos.",
+    "invalid_selection": "Esa selección no la podemos comprobar al terminar el partido.",
     "invalid_session_id": "Sesión no válida.",
     "invalid_status": "Elige un estado válido.",
     "invalid_timezone": "Esa zona horaria no es válida.",

@@ -48,7 +48,7 @@ describe("the competition, the round and the leg", () => {
   });
 
   test("only what there is", () => {
-    expect(html("Jornada 16", null).split("\u00a0· ")).toHaveLength(2);
+    expect(html("Fecha 16", null).split("\u00a0· ")).toHaveLength(2);
     expect(html(null, null)).not.toContain("·");
   });
 });

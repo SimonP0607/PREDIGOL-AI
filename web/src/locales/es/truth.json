@@ -69,8 +69,8 @@
     "standings": "Tablas de posiciones",
     "teams": "Equipos",
     "players": "Jugadores (perfiles)",
-    "coaches": "Entrenadores",
-    "squads": "Plantillas",
+    "coaches": "Técnicos",
+    "squads": "Nóminas",
     "injuries": "Lesiones y bajas",
     "odds": "Cuotas pre-partido",
     "bookmakers": "Casas de apuestas",
@@ -112,9 +112,9 @@
     "teams_table": "equipos y estadios",
     "sampled_players": "{n} jugadores de muestra",
     "players_table": "jugadores",
-    "sampled_coaches": "{n} entrenadores de muestra",
+    "sampled_coaches": "{n} técnicos de muestra",
     "coaches_table": "técnicos",
-    "sampled_squads": "{n} plantillas de muestra",
+    "sampled_squads": "{n} nóminas de muestra",
     "not_stored": "no se guarda",
     "sampled_upcoming": "{n} próximos partidos de muestra",
     "absences_table": "bajas",
@@ -154,9 +154,9 @@
       "elo": "Cada partido terminado en los últimos 30 días tiene rating tras el siguiente recálculo (cada 6 h); un partido sin marcador guardado no puede tener rating.",
       "teams": "La identidad (país, estadio, escudo) se leyó en los últimos 120 días.",
       "players": "El perfil de cada jugador que figuró en una alineación en los últimos 365 días se leyó en los últimos 45 días (barrido mensual de /players/profiles).",
-      "coaches": "Hay perfil de cada entrenador que figuró en una alineación en los últimos 365 días.",
+      "coaches": "Hay perfil de cada técnico que figuró en una alineación en los últimos 365 días.",
       "coverage": "Las banderas de cobertura de cada temporada actual se leyeron en los últimos 8 días.",
-      "squads": "La plantilla de cada equipo de una temporada actual se leyó en los últimos 8 días (ronda semanal de /players/squads)."
+      "squads": "La nómina de cada equipo de una temporada actual se leyó en los últimos 8 días (ronda semanal de /players/squads)."
     }
   },
   "standings": {
@@ -421,7 +421,7 @@
     "ruleNames": {
       "provider_duplicate": "Duplicado de la fuente (mismo cruce en 36 h)",
       "halftime_exceeds_score": "Más goles al descanso que a los 90 minutos",
-      "no_regulation_score": "Resultado con prórroga sin su marcador a los 90 minutos",
+      "no_regulation_score": "Resultado con tiempo extra sin su marcador a los 90 minutos",
       "finished_in_future": "Terminado con el inicio aún por llegar",
       "no_result": "Sin resultado aún",
       "not_rated": "Sin rating Elo",
@@ -548,7 +548,7 @@
       "fixtures": "Partidos",
       "identity": "Identidad",
       "normalization": "Normalización",
-      "coaches": "Entrenadores"
+      "coaches": "Técnicos"
     }
   },
   "register": {
@@ -594,8 +594,8 @@
     "elo": "Todo partido terminado en los últimos 30 días tiene rating tras el siguiente recálculo de 6 h; un partido sin marcador guardado no se puede valorar.",
     "teams": "Identidad (país, estadio, escudo) leída en los últimos 120 días.",
     "players": "El perfil de todos los que aparecieron en una alineación en los últimos 365 días se leyó en los últimos 45 días (barrido mensual de /players/profiles).",
-    "squads": "Cada equipo de una temporada en curso tiene su plantilla leída en los últimos 8 días (ronda semanal de /players/squads).",
-    "coaches": "Existe un perfil (fecha de nacimiento o nacionalidad; /coachs semanal por equipo seguido) para cada entrenador que apareció en una alineación en los últimos 365 días.",
+    "squads": "Cada equipo de una temporada en curso tiene su nómina leída en los últimos 8 días (ronda semanal de /players/squads).",
+    "coaches": "Existe un perfil (fecha de nacimiento o nacionalidad; /coachs semanal por equipo seguido) para cada técnico que apareció en una alineación en los últimos 365 días.",
     "coverage": "Las marcas de cobertura de la fuente para cada temporada en curso, leídas en los últimos 8 días."
   },
   "oddsHealth": {

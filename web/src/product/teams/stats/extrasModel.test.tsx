@@ -115,7 +115,7 @@ describe("the blocks", () => {
     expect(out).toContain("Con el balón");
     expect(out).toContain("77,8\u00a0%");
     expect(out).toContain("liga 70,1\u00a0%");
-    expect(out).toContain("Penaltis parados");
+    expect(out).toContain("Penaltis atajados");
     expect(out).toContain("Muestra: 16 partidos y 1440 minutos");
     expect(out).toContain(
       "Cobertura limitada: pocos partidos de esta competición tienen estos datos (3 como mucho)",
@@ -128,7 +128,7 @@ describe("the blocks", () => {
 
   test("level C: drawn, and said to be partial", () => {
     const out = renderToStaticMarkup(<PlayerExtrasView body={forward} level="C" />);
-    expect(out).toContain("Penaltis y fueras de juego");
+    expect(out).toContain("Penaltis y fueras de lugar");
     expect(out).toContain('data-unavailable="cobertura_parcial"');
     expect(out).not.toContain("Bajo los palos");
   });

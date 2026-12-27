@@ -30,9 +30,9 @@
     "groups_one": "Un grupo",
     "groups_other": "{count} grupos: cada equipo juega contra los de su grupo.",
     "groupLabel": "{table} · grupo {n} de {count}",
-    "matchday": "Jornada {current} de {total}",
-    "matchdayFinished_one": "Fase terminada · 1 jornada",
-    "matchdayFinished_other": "Fase terminada · {count} jornadas",
+    "matchday": "Fecha {current} de {total}",
+    "matchdayFinished_one": "Fase terminada · 1 fecha",
+    "matchdayFinished_other": "Fase terminada · {count} fechas",
     "venue": {
       "label": "Partidos que cuenta la tabla",
       "all": "General",
@@ -135,7 +135,7 @@
   },
   "leaders": {
     "title": "Líderes",
-    "choose": "Clasificación",
+    "choose": "Qué lista ver",
     "none": "Cobertura limitada: no hay líderes de esta competición.",
     "kind": {
       "topscorers": "Goleadores",
@@ -327,9 +327,9 @@
       "points_over_legs": "Puntos de los dos partidos",
       "aggregate": "Marcador global",
       "away_goals": "Goles de visitante",
-      "extra_time": "Prórroga",
+      "extra_time": "Tiempo extra",
       "penalties": "Penaltis",
-      "penaltiesOnly": "Penaltis, sin prórroga",
+      "penaltiesOnly": "Penaltis, sin tiempo extra",
       "better_league_position": "Pasa el mejor clasificado",
       "replay": "Se repite el partido"
     },

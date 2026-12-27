@@ -108,6 +108,8 @@ import type {
   StreakKey,
   StreakWindow,
 } from "./types_streaks";
+import type { Challenge, ChallengeName } from "./types_challenge";
+import type { MatchVote, VoteChoice } from "./types_votes";
 import type { ExpectedTableOut } from "./types_expected";
 import type { PlayerMatchesOut } from "./types_playermatches";
 import type {
@@ -924,6 +926,18 @@ export const v1 = {
     getJson<Envelope<StreakDetail>>(`/streaks/teams/${id}`, { key }),
   /** What the two teams of a match arrive with. */
   matchStreaks: (id: number | string) => getJson<Envelope<MatchStreaks>>(`/matches/${id}/streaks`),
+  /** El reto del día (UX-526): today's, as the reader has it; null on a day without one. */
+  challenge: () => getJson<Envelope<Challenge | null>>("/me/challenge"),
+  /** Says a player. 409 `challenge_over` when that game is no longer today's. */
+  challengeGuess: (day: string, player_id: number) =>
+    postJson<Envelope<Challenge | null>>("/me/challenge/guess", { day, player_id }),
+  /** ¿Quién gana? (UX-527): the reader's vote; the others' only once they voted or the match started. */
+  matchVote: (id: number | string) => getJson<Envelope<MatchVote>>(`/matches/${id}/vote`),
+  /** Votes, or changes the vote. 409 `match_started` once it started. */
+  castVote: (id: number | string, choice: VoteChoice) =>
+    putJson<Envelope<MatchVote>>(`/matches/${id}/vote`, { choice }),
+  /** The players whose name goes with what is typed. */
+  challengePlayers: (q: string) => getJson<Envelope<ChallengeName[]>>("/challenge/players", { q }),
   /** BE-124 (PM-09-06): a competition's expected table with the provider's xG. 404 while FBI_EXPECTED_TABLE is off; `not_available` without rows. */
   competitionExpectedTable: (id: number | string, season?: number) =>
     getJson<Envelope<ExpectedTableOut>>(

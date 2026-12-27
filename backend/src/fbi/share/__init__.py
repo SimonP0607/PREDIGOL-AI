@@ -15,7 +15,7 @@ class Card:
     small: str
     """Under it: «p. m. en Colombia», «Final», «Aplazado»."""
     foot: str
-    """The day and the round: «Sábado 26 de diciembre · Jornada 18»."""
+    """The day and the round: «Sábado 26 de diciembre · Fecha 18»."""
 
 
 __all__ = ["Card"]

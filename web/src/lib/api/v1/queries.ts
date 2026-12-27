@@ -532,6 +532,24 @@ export const live = {
     staleTime: 5 * MINUTE,
     retry: false,
   }),
+  /** El reto del día (UX-526): what the reader does changes it, and Colombia's midnight. */
+  challenge: {
+    queryKey: ["v1", "me", "challenge"],
+    queryFn: v1.challenge,
+    staleTime: MINUTE,
+  },
+  /** ¿Quién gana? (UX-527). */
+  matchVote: (id: number | string) => ({
+    queryKey: ["v1", "match-vote", String(id)],
+    queryFn: () => v1.matchVote(id),
+    staleTime: MINUTE,
+    retry: false,
+  }),
+  challengePlayers: (q: string) => ({
+    queryKey: ["v1", "challenge", "players", q],
+    queryFn: () => v1.challengePlayers(q),
+    staleTime: 10 * MINUTE,
+  }),
   /** Recomputed once a night (08:00 UTC): ten minutes is as fresh as it gets. */
   adminAvailability: {
     queryKey: ["v1", "admin", "availability", "matrix"],

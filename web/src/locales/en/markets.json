@@ -91,7 +91,7 @@
     "none_recommended": "We recommend none now.",
     "no_picks_match_filters": "No pick with these filters.",
     "no_live_matches": "No match is being played right now.",
-    "no_best_prices": "No price above the market yet.",
+    "no_best_prices": "No prices that pay more than the fair one yet.",
     "no_upcoming_matches": "No upcoming matches from the followed competitions."
   },
   "risk": {

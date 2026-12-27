@@ -37,7 +37,7 @@ def round_name(league: int | None, season: int | None, label: str | None, compet
     """The name of a round, or None when its label says it (a match day, most rounds of a cup, a league's play-offs for its title)."""
     called, day = round_words.stage_called(league, season, label), match_day_of(label)
     if called is not None:
-        return RoundName(es=called.es if day is None else f"{called.es} · Jornada {day}", en=called.en if day is None else f"{called.en} · Matchday {day}")
+        return RoundName(es=called.es if day is None else f"{called.es} · Fecha {day}", en=called.en if day is None else f"{called.en} · Matchday {day}")
     told = round_words.told(league, season, label, kind="league" if competition_type == LEAGUE else "cup")
     if told is None:
         return None

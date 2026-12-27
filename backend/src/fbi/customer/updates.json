@@ -2,6 +2,24 @@
   "_comment": "Novedades (plan UX, B6 and B8): the entries of web/src/product/updates/updates.ts with their titles as the web's catalogues say them (updates.items.<key>.title, ES and EN), newest first - what the weekly summary by e-mail names (fbi.messaging.digest). A test of the web checks that both say the same; an entry is added in both in the same change.",
   "entries": [
     {
+      "id": "2026-12-27-quien-gana",
+      "key": "votes",
+      "kind": "new",
+      "title": {
+        "es": "¿Quién gana? Vota en cada partido",
+        "en": "Who wins? Vote in every match"
+      }
+    },
+    {
+      "id": "2026-12-27-el-reto-del-dia",
+      "key": "challenge",
+      "kind": "new",
+      "title": {
+        "es": "El reto del día: un jugador escondido",
+        "en": "Daily challenge: a hidden player"
+      }
+    },
+    {
       "id": "2026-12-26-rachas",
       "key": "streaks",
       "kind": "new",

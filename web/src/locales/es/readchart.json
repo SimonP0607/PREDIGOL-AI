@@ -96,8 +96,8 @@
   },
   "scatter": {
     "title": "¿Quién tira más y quién acierta más?",
-    "axis": "Horizontal: tiros por 90 minutos. Vertical: tiros a puerta (%). Cada punto gris es otro jugador de su puesto.",
-    "read": "{a}: {pa} tiros por 90 minutos y {ta} % a puerta; {b}: {pb} y {tb} %."
+    "axis": "Horizontal: tiros por 90 minutos. Vertical: tiros al arco (%). Cada punto gris es otro jugador de su puesto.",
+    "read": "{a}: {pa} tiros por 90 minutos y {ta} % al arco; {b}: {pb} y {tb} %."
   },
   "compare": {
     "radarTitle": "¿En qué se parecen y en qué se diferencian?",
@@ -106,9 +106,9 @@
   "movement": {
     "title": "¿Ha subido o bajado la cuota?",
     "axis": "Cada línea es la mejor cuota entre todas las casas. Cada gráfica tiene su propia escala.",
-    "line": "{title}: la mejor cuota pasó de {from} a {to} ({change}) en {n} lecturas.",
+    "line": "{title}: la mejor cuota pasó de {from} a {to} ({change}) en {n} actualizaciones.",
     "single": "{title}: la mejor cuota es {odds}.",
-    "thin": "Con una sola lectura todavía no se sabe si sube o baja."
+    "thin": "Con una sola actualización todavía no se sabe si sube o baja."
   },
   "recap": {
     "cumulative": {

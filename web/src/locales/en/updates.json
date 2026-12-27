@@ -1,5 +1,13 @@
 {
   "items": {
+    "votes": {
+      "title": "Who wins? Vote in every match",
+      "body": "Say who wins before it starts and see what the other readers and PrediGol think. In time you see who is right more often: you or PrediGol."
+    },
+    "challenge": {
+      "title": "Daily challenge: a hidden player",
+      "body": "Three clues and five tries to say who he is. Each miss opens another clue, and there is a new one every day. It is in More and on Home."
+    },
     "streaks": {
       "title": "Streaks: who has been repeating for several matches",
       "body": "A new page with the teams that have been winning, scoring or keeping clean sheets for several matches, and who they play next. Their streaks are on each match's page too."
@@ -146,7 +154,7 @@
     },
     "summary": {
       "title": "The match Summary, first to understand",
-      "body": "Before kick-off, a match's Summary opens with the reading and the forecast, then the published picks and the best prices. Form, table, head to head, schedule, absences and line-ups are still there, one tap further down, under «Go deeper»."
+      "body": "Before kick-off, a match's Summary opens with the chronicle and the forecast, then the published picks and the best prices. Form, table, head to head, schedule, absences and line-ups are still there, one tap further down, under «Go deeper»."
     },
     "compactWhy": {
       "title": "Each pick's why, in one line",
@@ -218,7 +226,8 @@
     "odds": "See the odds",
     "parlays": "See the parlays",
     "inbox": "See your notices",
-    "streaks": "See the streaks"
+    "streaks": "See the streaks",
+    "challenge": "Play today's"
   },
   "older": "See earlier updates"
 }

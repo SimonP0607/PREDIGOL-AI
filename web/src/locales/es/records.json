@@ -53,7 +53,7 @@
   },
   "daily": {
     "title": "Picks del día",
-    "subtitle": "Elegidos por PrediGol para {date}: se quedan después del inicio y se liquidan al terminar.",
+    "subtitle": "Elegidos por PrediGol para {date}: se quedan después del inicio, y al terminar ves cómo les fue.",
     "count": "{count} de 5",
     "partial_one": "Hoy solo {count} cumplió todo lo que pedimos. Nunca rellenamos.",
     "partial_other": "Hoy solo {count} cumplieron todo lo que pedimos. Nunca rellenamos.",
@@ -79,7 +79,7 @@
   },
   "parlay": {
     "pAllLow": "Que acierten todas",
-    "pAllLowHelp": "Siendo prudentes con nuestro pronóstico: es una estimación, no una promesa.",
+    "pAllLowHelp": "Siendo prudentes con nuestro pronóstico: es un cálculo, no una promesa.",
     "builtAt": "Lo armamos {when}",
     "settledAt": "Terminó {when}",
     "ends": "termina el {day}",
@@ -107,7 +107,7 @@
   },
   "priceNow": {
     "now": "Ahora {odds}",
-    "stale": "precio antiguo"
+    "stale": "cuota antigua"
   },
   "slip": {
     "title": "Mi parlay",
@@ -359,7 +359,7 @@
         "small": "Desde {min} picks te decimos si las tomas mejores o peores que la justa. Llevas {n}.",
         "better": "Pagaban, de media, un {pct} más que la cuota justa al empezar el partido. En {positive} de cada 100 la tuya era mejor.",
         "worse": "Pagaban, de media, un {pct} menos que la cuota justa al empezar el partido. En {positive} de cada 100 la tuya era mejor.",
-        "how": "La cuota justa es la que darían las casas sin su margen, en la última lectura antes del inicio."
+        "how": "La cuota justa es la que darían las casas sin su margen, justo antes del inicio."
       },
       "breakdown": "Ver por mercado, liga y cuota",
       "breakdownNote": "Las unidades y la rentabilidad de una fila salen desde {min} terminados.",

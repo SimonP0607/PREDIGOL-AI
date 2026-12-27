@@ -22,6 +22,7 @@ import {
   Target,
   TrendingUp,
   UserRound,
+  UserRoundSearch,
   Newspaper,
   Shield,
   type LucideIcon,
@@ -210,6 +211,13 @@ export const moreNav: MoreItem[] = [
     hint: "nav.moreHint.streaks",
     icon: Flame,
     testId: "more-streaks",
+  },
+  {
+    to: "/reto",
+    label: "nav.challenge",
+    hint: "nav.moreHint.challenge",
+    icon: UserRoundSearch,
+    testId: "more-challenge",
   },
   {
     to: "/transparency",

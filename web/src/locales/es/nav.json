@@ -34,7 +34,8 @@
     "news": "Lo que dice la prensa de los próximos partidos",
     "myPicks": "Lo que guardaste y cómo te fue",
     "teams": "Clubes, selecciones y jugadores",
-    "streaks": "Equipos que repiten lo mismo"
+    "streaks": "Equipos que repiten lo mismo",
+    "challenge": "Un jugador escondido, uno nuevo cada día"
   },
   "install": {
     "label": "Instalar PrediGol",
@@ -86,5 +87,6 @@
     "scope": "Busca equipos, selecciones, jugadores, competiciones y partidos.",
     "keys": "↑ ↓ para moverte · Intro para abrir · Esc para cerrar"
   },
-  "streaks": "Rachas"
+  "streaks": "Rachas",
+  "challenge": "El reto del día"
 }

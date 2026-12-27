@@ -255,7 +255,7 @@ describe("who he is", () => {
       under: "Cordillera · titular · 82′",
     });
     expect(cardLines({ team: "Caribe", line: line({ substitute: true, minutes: 24 }) }).under).toBe(
-      "Caribe · entró desde el banquillo · 24′",
+      "Caribe · entró desde la banca · 24′",
     );
   });
 
@@ -264,7 +264,7 @@ describe("who he is", () => {
     expect(played(unused)).toBe(false);
     expect(played(line({ minutes: 0 }))).toBe(false);
     expect(cardLines({ position: "G", team: "Caribe", line: unused })).toEqual({
-      over: "Portero",
+      over: "Arquero",
       under: "Caribe",
     });
   });

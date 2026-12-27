@@ -46,7 +46,9 @@ import "@/product/picks/selectionsText";
 import "@/product/favorites/myBooksText";
 import "@/product/shared/matchSheetsText";
 import "@/product/players/hubText";
+import "@/product/challenge/text";
 import "@/product/streaks/text";
+import "@/product/votes/text";
 // The console's words travel with the console (UX-349).
 import "@/live/texts/ai";
 import "@/live/texts/analytics";
@@ -98,7 +100,7 @@ describe("catalogs", () => {
     expect(doubled).toEqual([]);
     expect(
       translate("catalog.players.detail.profile.clubFromSquad", { team: "Deportivo Pasto" }, "es"),
-    ).toBe("Deportivo Pasto (plantilla)");
+    ).toBe("Deportivo Pasto (nómina)");
   });
 
   test("no value is empty", () => {

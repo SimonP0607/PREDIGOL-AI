@@ -336,7 +336,7 @@ describe("a match without a forecast says why", () => {
     expect(noForecastText("something_new")).toBe(noForecastText(null));
     // UX-326 (IA-394): a match whose figure has not passed calibration says so, not «no disponible»
     expect(noForecastText("not_calibrated")).toBe(
-      "PrediGol todavía no publica pronóstico de este partido: su cifra no ha pasado la calibración.",
+      "PrediGol todavía no publica un pronóstico de este partido: falta comprobar qué tanto acierta aquí.",
     );
     expect(noForecastText(null).length).toBeGreaterThan(5);
   });
@@ -587,7 +587,7 @@ describe("what the families forecast, in the preview's block of their own", () =
 
   test("every market of the families says it is not calibrated, and none reads as a recommendation", () => {
     expect(block.match(/data-calibration="UNCALIBRATED"/g)?.length).toBe(5);
-    expect(block.match(/Estimación preliminar/g)?.length).toBe(5);
+    expect(block.match(/Pronóstico preliminar/g)?.length).toBe(5);
     expect(block).not.toContain("Calibrada");
     expect(block).not.toContain("Lo más probable");
     expect(block).not.toContain("entre 4"); // no interval anywhere: the families measure none
@@ -657,7 +657,7 @@ describe("what the families forecast, in the preview's block of their own", () =
     expect(corners).toMatch(/Over 9\.5\s55%/);
     expect(corners).toContain("Graded with: Corners of the match");
     expect(seen).toContain("Markets: 2");
-    expect(seen).not.toContain("Estimación preliminar");
+    expect(seen).not.toContain("Pronóstico preliminar");
     expect(seen).not.toContain("Se liquida");
   });
 });

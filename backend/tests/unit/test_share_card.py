@@ -34,7 +34,7 @@ def row(**kw: Any) -> dict[str, Any]:
 
 def test_before_the_match_it_says_the_hour_in_colombia() -> None:
     assert said.card_of(row(), now=NOW) == Card("Newcastle", "Manchester City", "Premier League", "3:00", "p. m. en Colombia",
-                                                "Sábado 26 de diciembre · Jornada 18")
+                                                "Sábado 26 de diciembre · Fecha 18")
     assert said.hour(datetime(2026, 12, 26, 5, 5, tzinfo=UTC)) == ("12:05", "a. m. en Colombia")
     assert said.hour(datetime(2026, 12, 26, 17, tzinfo=UTC)) == ("12:00", "p. m. en Colombia")
     assert said.day(datetime(2026, 12, 27, 3, tzinfo=UTC), now=NOW) == "Sábado 26 de diciembre", "ten at night of the 26th in Colombia"
@@ -43,7 +43,7 @@ def test_before_the_match_it_says_the_hour_in_colombia() -> None:
 
 @pytest.mark.parametrize(("given", "circle"), [
     ({"status_short": "FT", "goals_home": 1, "goals_away": 0}, ("1\u20130", "Finalizado")),
-    ({"status_short": "AET", "goals_home": 2, "goals_away": 1}, ("2\u20131", "Final · prórroga")),
+    ({"status_short": "AET", "goals_home": 2, "goals_away": 1}, ("2\u20131", "Final · tiempo extra")),
     ({"status_short": "PEN", "goals_home": 2, "goals_away": 2, "pen_home": 4, "pen_away": 3}, ("2\u20132", "Penaltis 4\u20133")),
     ({"status_short": "PEN", "goals_home": 2, "goals_away": 2}, ("2\u20132", "Finalizado")),
     ({"status_short": "FT"}, ("vs", "Finalizado")),
@@ -57,8 +57,8 @@ def test_the_circle_says_how_it_ended_and_never_a_score_that_will_change(given: 
 
 def test_the_same_in_words_and_an_address_that_changes_with_it() -> None:
     before, after = said.card_of(row(), now=NOW), said.card_of(row(status_short="FT", goals_home=1, goals_away=0), now=NOW)
-    assert said.words_of(before) == ("Newcastle vs Manchester City", "Premier League · Sábado 26 de diciembre · Jornada 18 · 3:00 p. m. en Colombia")
-    assert said.words_of(after) == ("Newcastle 1\u20130 Manchester City", "Premier League · Sábado 26 de diciembre · Jornada 18 · Finalizado")
+    assert said.words_of(before) == ("Newcastle vs Manchester City", "Premier League · Sábado 26 de diciembre · Fecha 18 · 3:00 p. m. en Colombia")
+    assert said.words_of(after) == ("Newcastle 1\u20130 Manchester City", "Premier League · Sábado 26 de diciembre · Fecha 18 · Finalizado")
     assert said.words_of(said.card_of(row(status_short="PST"), now=NOW))[1].endswith(" · Aplazado")
     assert said.key_of(before) != said.key_of(after) and re.fullmatch(r"[0-9a-f]{8}", said.key_of(before))
 
@@ -67,7 +67,7 @@ def test_the_words_are_the_ones_of_the_page() -> None:
     states = json.loads((WEB / "locales" / "es" / "common.json").read_text(encoding="utf-8"))["status"]
     assert {p: states[p.value] for p in said.STATES} == dict(said.STATES) and Phase.LIVE not in said.STATES
     header = json.loads((WEB / "locales" / "es" / "match.json").read_text(encoding="utf-8"))["header"]
-    assert (header["timeTbd"], header["afterExtraTime"], header["penalties"]) == (said.TO_BE_SET, "Final · prórroga", "Penaltis {score}")
+    assert (header["timeTbd"], header["afterExtraTime"], header["penalties"]) == (said.TO_BE_SET, "Final · tiempo extra", "Penaltis {score}")
 
 
 def test_a_team_has_the_letters_and_the_colour_of_the_page() -> None:
@@ -100,7 +100,7 @@ def read(made: bytes) -> np.ndarray[Any, np.dtype[np.uint8]]:
 
 
 @pytest.mark.parametrize("what", [
-    Card("Newcastle", "Manchester City", "Premier League", "3:00", "p. m. en Colombia", "Sábado 26 de diciembre · Jornada 18"),
+    Card("Newcastle", "Manchester City", "Premier League", "3:00", "p. m. en Colombia", "Sábado 26 de diciembre · Fecha 18"),
     Card("Beşiktaş", "Hà Nội", "Türkiye Kupas\u0131", "12:30", "p. m. en Colombia", "Jueves 24 de diciembre · Octavos de final"),
     Card(LONG, "Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch", LONG * 2, "10\u201310", LONG, LONG * 2),
     Card("Спартак", "東京", "", "vs", "", ""), Card("?", "", "", "vs", "", "")], ids=["usual", "letters", "long", "unknown letters", "empty"])

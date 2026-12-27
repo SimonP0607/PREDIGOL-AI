@@ -11,6 +11,7 @@ And for «Cómo le va a PrediGol», which readers open since 18-dec-2026: 4 to 2
 The rules of the competitions are some 150 files that each process reads once and keeps: the first reader of a table after a deploy
 waited for them too (that table took 3.8 s on 22-dic-2026, and 0.2 s the next time). They are read as soon as the process starts (UX-361).
 So are the names of the competitions' sheets, before them: the first search after a deploy waited nine seconds for them that day (IA-514).
+The hidden player of the next days (UX-526) is chosen here too: he is looked for among thousands, and each day begins during the backup.
 
 What: while the API's cache is on (the server's API turns it on; the worker, the scripts and the tests never do), one
 thread per API process computes those answers a minute after start and again before each one expires, so a reader finds
@@ -37,6 +38,7 @@ from fbi.api.deps import read_only_connection
 from fbi.api.services import (
     analytics,
     center,
+    challenge_choice,
     explorer,
     odds,
     ops,
@@ -68,6 +70,7 @@ JOBS: tuple[Job, ...] = (
     Job("odds.intelligence", odds.intelligence, every_s=odds.INTELLIGENCE_SECONDS * 2 / 3),
     Job("players.active", center.most_active, every_s=center.ACTIVE_SECONDS * 2 / 3),
     Job("streaks", streaks.everything, every_s=streaks.KEPT_SECONDS * 2 / 3),
+    Job("challenge", challenge_choice.ready, every_s=challenge_choice.KEPT_SECONDS * 2 / 3),
     Job("transparency.common", transparency.common_now, every_s=transparency.COMMON_SECONDS * 2 / 3),
     Job("analytics.competitions", explorer.competitions, every_s=explorer.CACHE_SECONDS * 2 / 3),
     Job("analytics.coverage", explorer.coverage, every_s=explorer.CACHE_SECONDS * 2 / 3),

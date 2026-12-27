@@ -90,7 +90,7 @@
   "reason": {
     "family_research": "Familia en investigación",
     "family_shadow_only": "La familia solo mide",
-    "not_calibrated": "Estimación preliminar",
+    "not_calibrated": "Pronóstico preliminar",
     "data": "Datos insuficientes",
     "model": "El modelo no pasa",
     "no_price": "Sin precio",
@@ -111,7 +111,7 @@
     "goals_1h": "Goles del 1.er tiempo: el marcador al descanso.",
     "goals_2h": "Goles del 2.º tiempo: los goles a los 90 minutos menos el marcador al descanso.",
     "goals_halves": "Los dos tiempos: el marcador al descanso y los goles del 2.º tiempo (descanso/final, tiempo con más goles).",
-    "corners_ft": "Córners del partido (sin dato tras la prórroga: no se sabe si el total incluye la media hora extra).",
+    "corners_ft": "Córners del partido (sin dato tras el tiempo extra: no se sabe si el total incluye la media hora extra).",
     "cards_lines_ft": "Cada tarjeta mostrada cuenta uno: cada amarilla y cada roja, y la roja que sigue a una segunda amarilla cuenta como la roja que es.",
     "yellow_ft": "Solo tarjetas amarillas: cuenta la primera amarilla de un par; la roja que le sigue, no."
   },

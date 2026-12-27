@@ -464,7 +464,11 @@ def test_no_table_of_the_customer_schema_has_room_for_an_ip_a_card_a_token_or_an
                                        # never the secret itself, and no team, address or device
                                        "calendar_feeds",
                                        # PM-14-07 (0176): a reader's choice to see no prices (a flag and a date) - nothing about them
-                                       "wellbeing"}
+                                       "wellbeing",
+                                       # UX-526 (0202): the player of each day, and a reader's game: the players they said and when
+                                       "daily_challenges", "challenge_plays",
+                                       # UX-527 (0203): who a reader thinks will win a match, and when they said it
+                                       "match_votes"}
     offending = [(t, c) for t, c in columns if any(c == f or c.startswith(f + "_") or c.endswith("_" + f)
                                                    for f in forbidden)]
     assert not offending, offending

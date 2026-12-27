@@ -308,7 +308,7 @@ describe("h2hView", () => {
     expect(t).toContain("2 G · 0 E · 1 P");
     expect(t).toContain("75 % · 0 % · 25 %");
     expect(t).toContain("misma competición");
-    expect(t).toContain("(prórroga)");
+    expect(t).toContain("(tiempo extra)");
     expect(t).toContain("Pesos fijos y redondos, no ajustados a ningún dato.");
     expect(html).toContain('data-testid="intel-h2h-weighted"');
   });

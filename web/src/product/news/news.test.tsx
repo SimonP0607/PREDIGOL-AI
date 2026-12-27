@@ -390,7 +390,7 @@ describe("the order and where else they show", () => {
     expect(kindBeside(said)).toBe("Declaración");
     expect(
       kindBeside(item({ kind: "transfer", news_type: "transfer", player: null, claims })),
-    ).toBe("Plantilla");
+    ).toBe("Nómina");
     expect(kindBeside(item({ kind: "transfer", player: null, claims }))).toBe("Fichaje");
     // «Viktor Lund, baja por lesión» says it, and «Noticia» says nothing
     expect(kindBeside(item())).toBeNull();
@@ -549,7 +549,7 @@ describe("what the section says", () => {
     );
     const page = text(html);
     expect(page).toContain("Tenerife 1 El Tenerife nombró a Óscar Lleras Llega hasta 2028.");
-    expect(page).toMatch(/Confirmado : [^.]+\. Entrenador hace 3 h Según sport\.es/);
+    expect(page).toMatch(/Confirmado : [^.]+\. Técnico hace 3 h Según sport\.es/);
     expect(page).toContain("Leer en sport.es , se abre en una pestaña nueva");
     // it was on every card, so it said nothing (UX-509)
     expect(page).not.toContain("Relevancia");

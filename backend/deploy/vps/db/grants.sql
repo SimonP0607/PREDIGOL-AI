@@ -266,6 +266,12 @@ BEGIN
     -- a reader's «solo fútbol» mode and voluntary pause (Plan Maestro PM, PM-14-07, migration 0176): chosen by the reader, read by the
     -- API for every request that shows a price; deleted when the account is anonymised (A7). The worker never reads customer
     'customer.wellbeing:INSERT, UPDATE, DELETE',
+    -- «El reto del día» (UX-526, migration 0202): the hidden player of each day, written once by the API and never changed; and what each
+    -- reader tried, deleted when the account is anonymised (A7)
+    'customer.daily_challenges:INSERT', 'customer.challenge_plays:INSERT, UPDATE, DELETE',
+    -- «¿Quién gana?» (UX-527, migration 0203): a reader's vote in a match, changed until it starts; deleted when the account is
+    -- anonymised (A7)
+    'customer.match_votes:INSERT, UPDATE, DELETE',
     -- a user's own records (fbi.userdata)
     'picks.user_picks:INSERT, UPDATE, DELETE', 'picks.user_parlays:INSERT, DELETE', 'picks.user_parlay_legs:INSERT',
     -- the AI layer and the owner's research decisions (fbi.analyst, fbi.research.evolution)
@@ -599,15 +605,18 @@ DECLARE
     'customer.announcement_log             cliente     -     ar',
     'customer.announcements                cliente     -     arw',
     'customer.calendar_feeds               cliente     -     arwd',
+    'customer.challenge_plays              cliente     -     arwd',
     'customer.consents                     cliente     -     ar',
     'customer.coupon_redemptions           cliente     -     ar',
     'customer.coupons                      cliente     -     arw',
+    'customer.daily_challenges             cliente     -     ar',
     'customer.favorites                    cliente     -     ard',
     'customer.feedback                     cliente     -     arwd',
     'customer.guide_progress               cliente     -     arwd',
     'customer.lifecycle_snapshots          cliente     -     r',
     'customer.live_membership_periods      cliente     -     r',
     'customer.match_alerts                 cliente     -     arwd',
+    'customer.match_votes                  cliente     -     arwd',
     'customer.membership_events            cliente     -     ar',
     'customer.membership_periods           cliente     -     ar',
     'customer.messages_outbox              cliente     -     arw',

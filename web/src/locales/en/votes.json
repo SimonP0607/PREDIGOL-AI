@@ -1,0 +1,51 @@
+{
+  "title": "Who wins?",
+  "ask": "Vote and see what the others think",
+  "draw": "Draw",
+  "yours": {
+    "team": "You voted for {team}.",
+    "draw": "You voted for the draw."
+  },
+  "change": "You can change it until it starts.",
+  "views": {
+    "title": "How they see it",
+    "readers": "The readers",
+    "count": "{count} votes",
+    "few_one": "The readers: 1 vote so far. The share comes from {needed} on.",
+    "few_other": "The readers: {count} votes so far. The share comes from {needed} on.",
+    "predigol": "PrediGol",
+    "predigolFrom": "its forecast",
+    "houses": "The bookmakers",
+    "housesFrom": "from their odds",
+    "bar": "{home} {h}, draw {d}, {away} {a}"
+  },
+  "duel": {
+    "title": "You against PrediGol",
+    "yours_one": "right, yours",
+    "yours_other": "right, yours",
+    "predigol": "PrediGol's",
+    "of": "In the {count} matches you voted in and PrediGol gave its forecast.",
+    "soon": "Once {needed} matches with your vote finish, you see here who is right more often: you or PrediGol.",
+    "going": "{count} so far."
+  },
+  "result": {
+    "hitTeam": "You were right: {team} won",
+    "hitDraw": "You were right: it was a draw",
+    "missTeam": "You voted for {mine} and {team} won",
+    "missDraw": "You voted for {mine} and it was a draw",
+    "theDraw": "the draw"
+  },
+  "others": {
+    "bothToo": "So were PrediGol and {n} of every 100 readers.",
+    "predigolToo": "So was PrediGol.",
+    "readersToo": "So were {n} of every 100 readers.",
+    "notPredigol": "PrediGol was not, this time.",
+    "notPredigolReaders": "PrediGol was not. Of the readers, {n} of every 100 were.",
+    "predigolDid": "PrediGol was right this time.",
+    "neither": "PrediGol was not right either.",
+    "forTeam": "{n} of every 100 readers voted for {team}.",
+    "forDraw": "{n} of every 100 readers voted for the draw."
+  },
+  "failed": "We couldn't save your vote.",
+  "retry": "Try again"
+}

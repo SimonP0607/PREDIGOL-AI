@@ -17,8 +17,8 @@ LOCALES = Path(__file__).resolve().parents[3] / "web" / "src" / "locales" / "es"
 
 
 @pytest.mark.parametrize(("label", "said"), [
-    ("Regular Season - 18", "Jornada 18"), ("Clausura - 3", "Clausura · Jornada 3"), ("Clausura - Quadrangular - 4", "Clausura · Cuadrangular · Jornada 4"),
-    ("League Stage - 5", "Fase liga · Jornada 5"), ("Group Stage - 2", "Fase de grupos · Jornada 2"), ("Group A - 2", "Grupo A · Jornada 2"),
+    ("Regular Season - 18", "Fecha 18"), ("Clausura - 3", "Clausura · Fecha 3"), ("Clausura - Quadrangular - 4", "Clausura · Cuadrangular · Fecha 4"),
+    ("League Stage - 5", "Fase liga · Fecha 5"), ("Group Stage - 2", "Fase de grupos · Fecha 2"), ("Group A - 2", "Grupo A · Fecha 2"),
     ("Apertura - Quarter-finals", "Apertura · Cuartos de final"), ("8th Finals", "Octavos de final"), ("Round of 32", "Dieciseisavos de final"),
     ("Round of 128", "1/64 de final"), ("Semi-finals", "Semifinales"), ("Quarter-finals - 2", "Cuartos de final"), ("3rd Place Final", "Tercer puesto"),
     ("2nd Qualifying Round", "Ronda previa 2"), ("3rd Round", "Ronda 3"), ("Final", "Final")])
@@ -42,7 +42,7 @@ def test_the_words_are_the_ones_of_the_page() -> None:
     said = {**words.ROUNDS, **words.PHASES}
     assert set(said.values()) <= set(page["stage"].values()), set(said.values()) - set(page["stage"].values())
     assert (page["matchday"], page["group"], page["round"], page["qualifying"], page["roundOf"]) == (
-        "Jornada {n}", "Grupo {name}", "Ronda {n}", "Ronda previa {n}", "1/{half} de final")
+        "Fecha {n}", "Grupo {name}", "Ronda {n}", "Ronda previa {n}", "1/{half} de final")
 
 
 def test_a_competition_goes_by_the_name_the_page_and_the_chronicles_give_it() -> None:
@@ -66,7 +66,7 @@ def row(**kw: Any) -> list[Any]:
 
 def test_the_calendar_is_in_spanish() -> None:
     lines = ics.vevent(ics.event_of(row()), at=datetime(2026, 12, 24, tzinfo=UTC), site="https://predigolai.com")
-    assert "SUMMARY:España vs Brasil" in lines and "DESCRIPTION:Premier League · Jornada 18" in lines
+    assert "SUMMARY:España vs Brasil" in lines and "DESCRIPTION:Premier League · Fecha 18" in lines
     unnamed = ics.vevent(ics.event_of(row(round="R60310")), at=datetime(2026, 12, 24, tzinfo=UTC), site="https://predigolai.com")
     assert "DESCRIPTION:Premier League" in unnamed
 
