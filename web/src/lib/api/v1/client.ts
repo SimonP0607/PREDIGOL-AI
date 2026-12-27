@@ -542,7 +542,13 @@ async function request<T>(
       request_id?: string;
     };
     const code = err.error?.code ?? "error";
-    if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/")) {
+    // A wrong code of the second factor answers 401 too, and the session is still alive (UX-545): the form says it.
+    if (
+      res.status === 401 &&
+      code !== "invalid_code" &&
+      typeof window !== "undefined" &&
+      !path.startsWith("/auth/")
+    ) {
       window.dispatchEvent(new Event(UNAUTHENTICATED_EVENT));
     }
     if (res.status === 403 && STAGE_CODES.has(code) && typeof window !== "undefined") {
