@@ -128,14 +128,17 @@ PER_MATCH_MAX: Final = 2
 """A match fills no more than two of the summary's places, so one busy match does not become the whole block."""
 """Home's block 4 shows only what is confirmed or probable (plan section 24)."""
 
-def own_summary(claim: str | None, title: str | None) -> str | None:
+def own_summary(claim: str | None, title: str | None, *, info: bool = False, player: str | None = None, outlets: Sequence[str] = ()) -> str | None:
     """The summary a reader may get (pure): PrediGol's own sentence when it reads as Spanish, carries no link and does not
     repeat the source's title; otherwise nothing (the web words the card from its kind, player and team).
 
     IA-552: and it never names a search result by the number the server gave it («Según R4, ...») nor ends on what the page «does not
     say»: ``fbi.ai.claim_text.tidy`` takes both out of a sentence stored before the collector did it itself, and a sentence it cannot
     mend is not shown. The sentence is judged AS IT WAS WRITTEN - its language is not that of what is left of it («Según R5, Rahul
-    Bheke está lesionado» reads as Spanish; three words of it no longer say so) - so nothing is shown now that was not shown before."""
+    Bheke está lesionado» reads as Spanish; three words of it no longer say so) - so nothing is shown now that was not shown before.
+
+    IA-593: ``info``, a fact that does not say whether anybody plays, goes without the notes about it that its page did not have; ``player`` is named
+    when the sentence only points at him; and what ``outlets`` agree on does not open with the name of one of them."""
     if not claim:
         return None
     written = " ".join(claim.split())
@@ -145,7 +148,8 @@ def own_summary(claim: str | None, title: str | None) -> str | None:
         heading = " ".join(title.split()).lower()
         if len(heading) >= TITLE_MIN and heading in written.lower():
             return None
-    text = claim_text.tidy(written) if reads_as_spanish(written) else None
+    text = claim_text.tidy(written, info=info) if reads_as_spanish(written) else None
+    text = claim_text.plainly(claim_text.naming(claim_text.unsourced(text, outlets), player))
     return None if text is None else said_here(text)
 
 
@@ -294,16 +298,38 @@ class Story:
         return max(self.chosen, key=lambda r: (r.when, r.id))
 
     def claim(self) -> NewsClaim:
-        text = None
+        text = text_en = None
         newest_first = sorted(self.chosen, key=lambda x: (x.when, x.id), reverse=True)
-        source = newest_first[0]
+        # what is confirmed is told by the item, not by the first of the outlets that agree (IA-593)
+        outlets = tuple({r.source_name for r in newest_first}) if self.status == "CONFIRMED" else ()
         for r in newest_first:
-            text = own_summary(r.claim, r.title)
+            text = own_summary(r.claim, r.title, info=r.assertion == "info" and r.news_type is None, player=r.player, outlets=outlets)
             if text:
-                source = r
+                text_en = r.claim_en
                 break
-        return NewsClaim(text=text, lang="es", text_en=source.claim_en, assertion=cast(Assertion, self.newest.assertion),
+        if text is None and self.status != "CONTRADICTORY":
+            # a sentence that cannot be shown - it came in the language of its page: the item's own headline (A11), which says the same in Spanish
+            lead = next((r for r in newest_first if r.headline_es), None)
+            if lead is not None and lead.headline_es is not None:
+                text, text_en = _sentence(lead.headline_es), lead.claim_en or _sentence(lead.headline_en)
+        return NewsClaim(text=text, lang="es", text_en=text_en or newest_first[0].claim_en, assertion=cast(Assertion, self.newest.assertion),
                          sources=_sources(self.chosen))
+
+
+def _sentence(headline: str | None) -> str | None:
+    return None if not headline else headline if headline[-1] in ".!?…»\"" else headline + "."
+
+
+def is_news(row: Row) -> bool:
+    """Whether an item is worth a line of a reader's page (pure; IA-593, what UX read on 26 Dec 2026: «a un lector no le dicen nada»). Whoever says that
+    somebody is out, in doubt, back or starting always is, and so is what the reader of the news wrote. A fact that says none of that (``info``)
+    is when its sentence tells something (``claim_text.tells_nothing``) or, when that sentence cannot be shown, when it has a headline of its own."""
+    if row.assertion != "info" or row.news_type is not None:
+        return True
+    written = " ".join(row.claim.split())
+    if reads_as_spanish(written):
+        return not claim_text.tells_nothing(written, row.kind)
+    return row.headline_es is not None
 
 
 def confirmed_by(rows: Sequence[Row], status: NewsStatus) -> Literal["official", "media", "list"] | None:
@@ -588,7 +614,7 @@ def _read(conn: Conn, fixtures: Sequence[int], at: datetime, *, news: bool = Fal
     for r in fetch_all(conn, EVIDENCE_SQL, {"fixtures": list(fixtures), "at": at, "limit": MAX_READ,
                                             "translated": translated, "typed": typed_visible(conn)}):
         row = _row(r, translated=translated)
-        if news or row.news_type is None:
+        if (news or row.news_type is None) and is_news(row):
             found[int(r["fixture_id"])].append(row)
     return found
 

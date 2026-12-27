@@ -131,7 +131,7 @@ def test_a_matchs_news_in_the_order_of_section_27_with_only_its_own_items_and_ne
     confirmed = items[0]
     assert confirmed["team"] == {"id": home, "name": "Manchester United", "side": "home"}
     [claim] = confirmed["claims"]
-    assert claim["text"] == "Según As, Bruno Fernandes no estará ante el Liverpool por una lesión muscular."
+    assert claim["text"] == "Bruno Fernandes no estará ante el Liverpool por una lesión muscular.", "two outlets agree: it does not open with one (IA-593)"
     assert claim["lang"] == "es" and claim["assertion"] == "out"
     assert [(s["name"], s["tier"], s["url"]) for s in claim["sources"]] == [
         ("as.com", "media", "https://as.com/futbol/1"), ("sport.es", "media", "https://www.sport.es/es/noticias/1")]
