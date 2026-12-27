@@ -79,6 +79,11 @@ export interface NewsItem {
   /** What kind of news it is when the reader of the news wrote it (UX-496); null or absent: an item about who plays. */
   news_type?: NewsType | null;
   status: NewsStatus;
+  /**
+   * IA-589, only of a CONFIRMED item: what confirms it - an official source, the matchday list of the match (it does not name the player) or
+   * two independent outlets. Null for every other status; older answers omit it.
+   */
+  confirmed_by?: "official" | "media" | "list" | null;
   relevance: NewsRelevance;
   team: NewsTeam | null;
   player: string | null;

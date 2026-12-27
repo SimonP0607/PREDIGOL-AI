@@ -1,7 +1,7 @@
 """Contract C-06, the news (AD-G07, IA-121; the front page's order AD-G06, IA-120), built from the news store (``fbi.newsdesk``).
 
-Read only: no search of the web, no model, no write, and nothing of ``ai.evidence`` - the routes of BE-040 (``fbi.api.services.news``)
-keep reading it as before. What of an article may be shown is the stricter of the copy written when it was seen and the source policy in
+Read only: no search of the web, no model, no write, and of ``ai.evidence`` only the two labels of a story of general news (IA-585: its kind and its
+weight) - the routes of BE-040 (``fbi.api.services.news``) keep reading it as before. What of an article may be shown is the stricter of the copy written when it was seen and the source policy in
 force (``publisher``; without a policy, nothing). The private answer is built first; the public one is the server's projection of it
 (``to_public``): a private field is never copied, a story in moderation is left out of every list.
 
@@ -42,6 +42,7 @@ from fbi.api.contracts.intelligence.stories import (
     MatchStoriesPrivate,
     News,
     NewsPrivate,
+    NewsTypeWord,
     OwnText,
     RelatedStory,
     Role,
@@ -53,6 +54,7 @@ from fbi.api.contracts.intelligence.stories import (
     StorySourcePrivate,
     StoryStatus,
     TimelineEntry,
+    WeightWord,
 )
 from fbi.api.contracts.intelligence.vocab import (
     ConfirmationLevel,
@@ -81,6 +83,8 @@ WITHDRAWN: Final = Missing(missing_reason="retirado_por_derechos")
 NOT_YET: Final = Missing(missing_reason="no_entregado", expected_piece="AD-G07")
 LEVELS: Final = get_args(ConfirmationLevel)
 CATEGORIES: Final = get_args(Category)
+NEWS_TYPES: Final = get_args(NewsTypeWord)
+WEIGHTS: Final = get_args(WeightWord)
 SEARCH_WINDOW: Final = timedelta(days=30)
 RELATED_WINDOW: Final = timedelta(days=7)
 MATCH_WINDOW: Final = timedelta(days=14)
@@ -144,12 +148,18 @@ class Filters:
 # ── what may be shown ────────────────────────────────────────────────────────────────────────────────────────────────
 
 def publisher(conn: Conn) -> Publish:
-    """The stricter of an article's copy and the policy in force; without a policy (it could not be read), nothing is shown."""
+    """The stricter of an article's copy and the policy in force; without a policy (it could not be read), nothing is shown. An article of the sweep of
+    general news (IA-585) has the rule of the news of a match: its outlet's name and its link, while ``source_policy.may_link`` lets them be shown."""
     policy = source_policy.load(conn)
 
     def publish(item: Item) -> str:
-        now_level = "none" if policy is None else source_policy.can_publish(policy.standing(item.canonical_url)).level
-        return reads.stricter(item.publish_level, now_level)
+        if policy is None:
+            return "none"
+        standing = policy.standing(item.canonical_url)
+        level = source_policy.can_publish(standing).level
+        if level == "none" and item.written_by.startswith(reads.SWEEP) and source_policy.may_link(standing):
+            level = "link"
+        return reads.stricter(item.publish_level, level)
 
     return publish
 
@@ -184,7 +194,7 @@ def entities(b: Bundle) -> list[EntityLink]:
             best[(e.type, e.id)] = e
     ordered = sorted(best.values(), key=lambda e: (e.role != "protagonista", -e.confidence, e.type, e.id))
     return [EntityLink(type=cast(EntityType, e.type), id=e.id, name=e.name or NO_DATA, role=cast(Role, e.role),
-                       method=cast(LinkMethod, e.method), confidence=float(e.confidence)) for e in ordered]
+                       method=cast(LinkMethod, e.method), confidence=float(e.confidence), image_url=e.image_url or None) for e in ordered]
 
 
 def _es(value: str | None) -> str | None:
@@ -220,8 +230,17 @@ def card_fields(b: Bundle, at: datetime) -> dict[str, Any]:
                             text_version=s.text_version or NO_DATA, headline_en=s.headline_en or NO_DATA,
                             summary_en=s.summary_en or NO_DATA),
         "headline_en": _text(s.headline_en, allowed), "summary_en": _text(s.summary_en, allowed),
-        "withheld_sources": [_source(i, "none") for i in b.withheld()],
+        "withheld_sources": [_source(i, "none") for i in b.withheld()], **label_fields(b), "first_at": b.first_at() if b.labels is not None else None,
     }
+
+
+def label_fields(b: Bundle) -> dict[str, Any]:
+    """C-06 1.2 (IA-585): what kind of news it is and how much it can weigh, for the stories of the sweep; left out for the others."""
+    said = b.labels
+    if said is None:
+        return {"news_type": None, "weight": None, "highlight": None}
+    return {"news_type": cast(NewsTypeWord, said.news_type) if said.news_type in NEWS_TYPES else None,
+            "weight": cast(WeightWord, said.weight) if said.weight in WEIGHTS else None, "highlight": said.highlight}
 
 
 def card(b: Bundle, at: datetime) -> StoryCardPrivate:
@@ -229,8 +248,9 @@ def card(b: Bundle, at: datetime) -> StoryCardPrivate:
 
 
 def public_ok(b: Bundle) -> bool:
-    """Shown to a reader: active, with an article that may be shown."""
-    return b.story.status == "activa" and bool(b.shown())
+    """A card of a list: active, with an article that may be shown and a headline of PrediGol's own. A story without one (IA-585: 5.105 of the store on
+    26 Dec 2026, links with nothing of ours to read) is still found by its key; it is no news of a front page."""
+    return b.story.status == "activa" and bool(b.shown()) and b.titled()
 
 
 def _list[T](items: list[T], reason: str) -> ItemList[T]:
@@ -246,7 +266,8 @@ def _head(at: datetime) -> dict[str, Any]:
 # ── the front page (AD-G06) ──────────────────────────────────────────────────────────────────────────────────────────
 
 def candidate(b: Bundle) -> order.Candidate:
-    return order.Candidate(b.story.key, b.story.level, b.latest_at(), b.structured_at(), frozenset(b.entity_keys()))
+    return order.Candidate(b.story.key, b.story.level, b.latest_at(), b.structured_at(), frozenset(b.entity_keys()), b.outlets(),
+                           b.labels is not None and b.labels.highlight)
 
 
 def upcoming_of(conn: Conn, teams: Iterable[int], at: datetime) -> dict[int, datetime]:
@@ -281,7 +302,7 @@ def front_of(bundles: Sequence[Bundle], hidden: Sequence[Bundle], *, at: datetim
 
 def build_front(conn: Conn, *, at: datetime, followed: Followed | None, publish: Publish) -> NewsPrivate:
     since = at - order.WINDOW
-    bundles = reads.bundles(conn, reads.recent(conn, since=since, until=at), publish)
+    bundles = reads.bundles(conn, reads.recent(conn, since=since, until=at, titled=True), publish)
     hidden = reads.bundles(conn, reads.recent(conn, since=since, until=at, statuses=("en_moderacion", "retirada")), publish)
     teams = {i for b in bundles for t, i in b.entity_keys() if t == "team"}
     return NewsPrivate(**_head(at), view="portada", front=front_of(bundles, hidden, at=at, followed=followed,
@@ -391,7 +412,7 @@ def search_of(bundles: Sequence[Bundle], ranks: Mapping[str, float] | None, f: F
     page = hits[f.offset:f.offset + f.limit]
     results = [SearchHit(story_id=b.story.key, headline_es=_text(_es(b.story.headline_es), b.may_summarise()), level=_level(b.story.level),
                          headline_en=_text(b.story.headline_en, b.may_summarise()),
-                         category=_category(b.story.category), sources_count=len(b.shown()), latest_at=b.latest_at()) for b in page]
+                         category=_category(b.story.category), sources_count=len(b.shown()), latest_at=b.latest_at(), **label_fields(b)) for b in page]
     more = f.offset + f.limit < len(hits)
     return Search(query=f.q or "", normalized=reads.normalized(f.q or ""), sort=f.sort, filters_applied=f.applied(), facets=facets,
                   results=_list(results, "sin_resultados"), total=len(hits), next_offset=f.offset + f.limit if more else None)
@@ -401,7 +422,7 @@ def build_search(conn: Conn, f: Filters, *, at: datetime, followed: Followed | N
     until = min(f.until or at, at)
     since = f.since or until - SEARCH_WINDOW
     ranks = reads.search(conn, f.q, since=since, until=until) if f.q and reads.normalized(f.q) else None
-    stories = reads.by_keys(conn, sorted(ranks)).values() if ranks is not None else reads.recent(conn, since=since, until=until)
+    stories = reads.by_keys(conn, sorted(ranks)).values() if ranks is not None else reads.recent(conn, since=since, until=until, titled=True)
     bundles = reads.bundles(conn, stories, publish)
     return NewsPrivate(**_head(at), view="busqueda", search=search_of(bundles, ranks, f, followed), story_status=NO_DATA)
 

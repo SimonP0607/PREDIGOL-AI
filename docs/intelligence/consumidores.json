@@ -423,15 +423,17 @@
    "sin_pruebas": 14
   },
   "evidence": {
-   "archivos": 225,
+   "archivos": 234,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/ia_baseline.sql",
     "backend/scripts/ia_baseline_report.py",
     "backend/scripts/ia_exa_list.py",
+    "backend/scripts/ia_general_news.py",
     "backend/scripts/ia_news_stories.py",
     "backend/scripts/ia_players.py",
     "backend/scripts/intel_baseline.sql",
+    "backend/src/fbi/ai/absence_cause.py",
     "backend/src/fbi/ai/assertions.py",
     "backend/src/fbi/ai/availability_contrast.py",
     "backend/src/fbi/ai/battery/agentworld.py",
@@ -470,6 +472,7 @@
     "backend/src/fbi/ai/news_reader.py",
     "backend/src/fbi/ai/orchestrator.py",
     "backend/src/fbi/ai/orchestrator_store.py",
+    "backend/src/fbi/ai/outlet_sources.py",
     "backend/src/fbi/ai/package.py",
     "backend/src/fbi/ai/packet.py",
     "backend/src/fbi/ai/page_bank_readers.py",
@@ -540,7 +543,9 @@
     "backend/src/fbi/news/readers.py",
     "backend/src/fbi/news/signals.py",
     "backend/src/fbi/news/store.py",
+    "backend/src/fbi/news/sweep.py",
     "backend/src/fbi/news/writer.py",
+    "backend/src/fbi/newsdesk/reads.py",
     "backend/src/fbi/observability/trace.py",
     "backend/src/fbi/people/availability.py",
     "backend/src/fbi/people/identity/store.py",
@@ -560,7 +565,7 @@
    ],
    "etiqueta": "almacén de evidencia: ai.evidence",
    "paquetes": {
-    "ai": 57,
+    "ai": 59,
     "api": 19,
     "apps": 1,
     "chronicle": 4,
@@ -573,29 +578,30 @@
     "ingestion": 1,
     "intel": 6,
     "narrative": 1,
-    "news": 7,
+    "news": 8,
+    "newsdesk": 1,
     "observability": 1,
     "people": 2,
     "picks": 2,
     "players": 1,
     "proposals": 1,
     "research": 1,
-    "scripts": 6,
+    "scripts": 7,
     "shadowjobs": 2,
     "web": 1
    },
    "por_clase": {
-    "módulo": 97,
-    "prueba": 98,
+    "módulo": 101,
+    "prueba": 102,
     "ruta": 19,
-    "script": 6,
+    "script": 7,
     "trabajo": 4,
     "web": 1
    },
-   "sin_pruebas": 127
+   "sin_pruebas": 132
   },
   "extract_v1": {
-   "archivos": 26,
+   "archivos": 28,
    "consumidores": [
     "backend/scripts/ia_label_bank.py",
     "backend/src/fbi/ai/agents/registry.py",
@@ -623,7 +629,7 @@
    },
    "por_clase": {
     "módulo": 14,
-    "prueba": 11,
+    "prueba": 13,
     "script": 1
    },
    "sin_pruebas": 15
@@ -660,7 +666,7 @@
    "sin_pruebas": 13
   },
   "extract_v3": {
-   "archivos": 37,
+   "archivos": 38,
    "consumidores": [
     "backend/scripts/ia_label_bank.py",
     "backend/src/fbi/ai/agents/registry.py",
@@ -695,7 +701,7 @@
    },
    "por_clase": {
     "módulo": 18,
-    "prueba": 17,
+    "prueba": 18,
     "ruta": 1,
     "script": 1
    },
@@ -974,11 +980,13 @@
    "sin_pruebas": 16
   },
   "news_items": {
-   "archivos": 35,
+   "archivos": 39,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
+    "backend/scripts/ia_general_news.py",
     "backend/scripts/ia_news_stories.py",
     "backend/scripts/intel_baseline.sql",
+    "backend/src/fbi/ai/gates.py",
     "backend/src/fbi/ai/outputs.py",
     "backend/src/fbi/api/contracts/intelligence/sources.py",
     "backend/src/fbi/api/contracts/intelligence/stories.py",
@@ -992,6 +1000,7 @@
     "backend/src/fbi/news/search_bank.py",
     "backend/src/fbi/news/signals.py",
     "backend/src/fbi/news/store.py",
+    "backend/src/fbi/news/sweep.py",
     "backend/src/fbi/news/writer.py",
     "backend/src/fbi/newsdesk/__init__.py",
     "backend/src/fbi/newsdesk/reads.py",
@@ -1006,27 +1015,27 @@
    ],
    "etiqueta": "circuito de noticias: news.items",
    "paquetes": {
-    "ai": 1,
+    "ai": 2,
     "api": 3,
     "apps": 1,
     "factlinks": 1,
     "ingestion": 1,
-    "news": 8,
+    "news": 9,
     "newsdesk": 2,
     "newsroom": 1,
     "proposals": 1,
-    "scripts": 2,
+    "scripts": 3,
     "web": 1
    },
    "por_clase": {
-    "módulo": 15,
-    "prueba": 13,
+    "módulo": 17,
+    "prueba": 14,
     "ruta": 3,
-    "script": 2,
+    "script": 3,
     "trabajo": 1,
     "web": 1
    },
-   "sin_pruebas": 22
+   "sin_pruebas": 25
   },
   "pick_reviews": {
    "archivos": 111,

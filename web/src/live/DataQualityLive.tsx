@@ -294,7 +294,11 @@ export function DataQualityLive() {
               <ApiErrorNotice error={issues.error} />
             </div>
           ) : issues.data && issues.data.status !== "ok" ? (
-            <StatusNotice status={issues.data.status} reason={issues.data.reason} />
+            <StatusNotice
+              status={issues.data.status}
+              reason={issues.data.reason}
+              reasonEs={issues.data.reason_es}
+            />
           ) : (
             <TableShell>
               <THead>
@@ -342,7 +346,11 @@ export function DataQualityLive() {
               <ApiErrorNotice error={coverage.error} />
             </div>
           ) : coverage.data && coverage.data.status !== "ok" ? (
-            <StatusNotice status={coverage.data.status} reason={coverage.data.reason} />
+            <StatusNotice
+              status={coverage.data.status}
+              reason={coverage.data.reason}
+              reasonEs={coverage.data.reason_es}
+            />
           ) : (
             <TableShell>
               <THead>

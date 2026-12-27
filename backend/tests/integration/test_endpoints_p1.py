@@ -269,7 +269,7 @@ def test_the_player_page_shows_the_providers_aggregate_and_teams_labelled_as_the
     s = d.provider_seasons.data[0]
     assert (s.competition, s.team, s.team_id, s.appearances, s.goals, str(s.rating)) == (
         "Premier League", "Manchester United", seed.home_team_id, 9, 8, "7.250000")
-    assert d.provenance["provider_seasons"].source == "API-Football /players"
+    assert d.provenance["provider_seasons"].source == "PrediGol", "nobody reads the provider's name in a page's answer (IA-592)"
     assert d.provenance["provider_seasons"].payload_hash == "ps-1"
     assert [c.team for c in d.career.data] == ["America de Cali", "Manchester United", "Colombia"]
     assert d.career.data[1].team_id == seed.home_team_id and d.career.data[0].team_id is None

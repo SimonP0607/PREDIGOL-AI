@@ -11,6 +11,15 @@
       }
     },
     {
+      "id": "2026-12-27-calendario",
+      "key": "calendar",
+      "kind": "new",
+      "title": {
+        "es": "Tus partidos, en tu calendario",
+        "en": "Your matches, in your calendar"
+      }
+    },
+    {
       "id": "2026-12-27-quien-gana",
       "key": "votes",
       "kind": "new",

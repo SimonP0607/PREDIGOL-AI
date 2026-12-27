@@ -27,6 +27,8 @@ export interface Envelope<T> {
   status: DataStatus;
   data: T;
   reason: string | null;
+  /** The reason in Spanish (IA-594); null when it is a code or is Spanish already (absent before that release). */
+  reason_es?: string | null;
   meta: Meta;
 }
 
@@ -34,6 +36,8 @@ export interface Section<T> {
   status: DataStatus;
   data: T;
   reason: string | null;
+  /** The reason in Spanish (IA-594); null when it is a code or is Spanish already (absent before that release). */
+  reason_es?: string | null;
   /** A stable name for the reason (not_started, lineups_not_published…): the page translates it (absent before 11 Oct 2026). */
   code?: string | null;
 }

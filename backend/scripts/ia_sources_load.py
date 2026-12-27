@@ -13,12 +13,13 @@
     python -m scripts.ia_sources_load clubs --apply --confirm-owner    # write them (the owner's decision of 15-dic-2026)
     python -m scripts.ia_sources_load clubs --revert --confirm-owner   # undo exactly what --apply wrote
     python -m scripts.ia_sources_load clubs --supplement [--apply | --revert] [--confirm-owner]   # IA-570: the lots of sites found one by one
+    python -m scripts.ia_sources_load outlets [--apply | --revert] [--confirm-owner]   # IA-595: what the other sites are (press, fans, tipsters...)
 
 ``load`` and the two ``sign`` commands write only to the append-only tables of migration 0139; ``sign`` refuses without ``--confirm-owner``
-(only the owner moves a source to authorised). ``clubs --apply`` and ``clubs --revert`` are the only ones that write ``ai.sources``, and
-refuse without ``--confirm-owner``: the verified official sites of the clubs of the directory in force go in as ``club`` (IA-397,
-``fbi.ai.club_sources``) - with ``--supplement``, the ones of the lots the directory does not have (IA-570) - and a domain already there
-keeps its tier. Every other command opens the database read-only. Nothing here
+(only the owner moves a source to authorised). ``clubs`` and ``outlets``, with ``--apply`` or ``--revert``, are the only ones that write
+``ai.sources``, and refuse without ``--confirm-owner``: the verified official sites of the clubs of the directory in force go in as ``club``
+(IA-397, ``fbi.ai.club_sources``) - with ``--supplement``, the ones of the lots the directory does not have (IA-570) -, and the rest of the
+directory and of what was read site by site with what each one is (IA-595, ``fbi.ai.outlet_sources``). A domain already there keeps its tier. Every other command opens the database read-only. Nothing here
 calls a model, Exa or a web page. Exit 0; 1 when a check fails (a file that is not the pinned one, a source not in the registry); 2 when it
 cannot run.
 """
@@ -37,26 +38,26 @@ from typing import Any
 import psycopg
 from psycopg.rows import tuple_row
 
-from fbi.ai import club_sources
+from fbi.ai import club_sources, outlet_sources
 from fbi.ai import source_policy as policy
 from fbi.ai import source_registry as registry
 
 OK, NO, CANNOT = 0, 1, 2
-WRITES = ("load", "sign", "sign-exclusion", "clubs")
+WRITES = ("load", "sign", "sign-exclusion", "clubs", "outlets")
 
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="ia_sources_load", description=(__doc__ or "").split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("load", "status", "check-url", "tiers", "shadow", "sign", "sign-exclusion", "clubs"))
+    ap.add_argument("command", choices=("load", "status", "check-url", "tiers", "shadow", "sign", "sign-exclusion", "clubs", "outlets"))
     ap.add_argument("url", nargs="?", help="check-url: the page")
     ap.add_argument("--dry-run", action="store_true", help="load: read and check the files, write nothing")
     ap.add_argument("--source", action="append", default=[], help="sign: a source id (repeatable)")
     ap.add_argument("--revoke", action="store_true", help="sign: take the authorisation back")
     ap.add_argument("--reason", default="", help="sign: why (3 to 500 characters)")
-    ap.add_argument("--confirm-owner", action="store_true", help="sign, clubs: I am the owner and I sign it")
-    ap.add_argument("--apply", action="store_true", help="clubs: write the plan (with --confirm-owner)")
-    ap.add_argument("--revert", action="store_true", help="clubs: undo what --apply wrote (with --confirm-owner)")
+    ap.add_argument("--confirm-owner", action="store_true", help="sign, clubs, outlets: I am the owner and I sign it")
+    ap.add_argument("--apply", action="store_true", help="clubs, outlets: write the plan (with --confirm-owner)")
+    ap.add_argument("--revert", action="store_true", help="clubs, outlets: undo what --apply wrote (with --confirm-owner)")
     ap.add_argument("--supplement", action="store_true", help="clubs: the lots of official sites the directory does not have (IA-570)")
     ap.add_argument("--days", type=int, default=14, help="shadow: the window (default 14)")
     ap.add_argument("--json", action="store_true", dest="as_json")
@@ -252,8 +253,40 @@ def cmd_clubs(conn: psycopg.Connection[Any], args: argparse.Namespace, at: datet
     return out, OK
 
 
+def cmd_outlets(conn: psycopg.Connection[Any], args: argparse.Namespace, at: datetime) -> tuple[dict[str, Any], int]:
+    """IA-595: what each site is - the directory's checked sources and the lots read site by site - into ``ai.sources``. Without ``--apply``, the plan
+    only (nothing is written)."""
+    if args.revert:
+        if not args.confirm_owner:
+            return {"error": "only the owner undoes it: add --confirm-owner"}, NO
+        done = outlet_sources.revert(conn)
+        conn.commit()
+        return {"version": outlet_sources.VERSION, "reverted": done}, OK
+    dir_v, _ = registry.current_versions(conn)
+    if not dir_v:
+        return {"error": "no directory loaded: run `load` first"}, NO
+    with conn.cursor(row_factory=tuple_row) as cur:
+        cur.execute("SELECT record FROM ai.source_registry WHERE version = %s ORDER BY source_id", (dir_v,))
+        sources = [registry.source_of(dict(r)) for (r,) in cur.fetchall()]
+    try:
+        known, mixed = outlet_sources.outlets(sources)
+    except (OSError, registry.RegistryError) as exc:
+        return {"error": str(exc)}, NO
+    p = outlet_sources.plan(conn, known, mixed=mixed)
+    out: dict[str, Any] = {"version": outlet_sources.VERSION, "directory": dir_v, "lots": [pin.version for pin in registry.OUTLETS], "outlets": len(known),
+                           "planned": p.counts(), "by_tier": dict(Counter(o.tier for o in p.insert)), "other_tier": [list(x) for x in p.other_tier],
+                           "mixed": p.mixed, "name": [[o.domain, o.name] for o in p.name], "insert": [[o.domain, o.tier, o.name] for o in p.insert]}
+    if not args.apply:
+        return {**out, "dry_run": True}, OK
+    if not args.confirm_owner:
+        return {**out, "error": "only the owner signs it: add --confirm-owner"}, NO
+    out["done"] = outlet_sources.apply(conn, p, at=at)
+    conn.commit()
+    return out, OK
+
+
 COMMANDS = {"load": cmd_load, "status": cmd_status, "check-url": cmd_check_url, "tiers": cmd_tiers, "shadow": cmd_shadow,
-            "sign": cmd_sign, "sign-exclusion": cmd_sign, "clubs": cmd_clubs}
+            "sign": cmd_sign, "sign-exclusion": cmd_sign, "clubs": cmd_clubs, "outlets": cmd_outlets}
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -270,7 +303,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(json.dumps({"error": f"database: {type(exc).__name__}"}))
             return CANNOT
     try:
-        if conn is not None and (args.command not in WRITES or (args.command == "clubs" and not (args.apply or args.revert))):
+        if conn is not None and (args.command not in WRITES or (args.command in ("clubs", "outlets") and not (args.apply or args.revert))):
             conn.read_only = True
         result, code = COMMANDS[args.command](conn, args, at)  # type: ignore[arg-type]
     finally:

@@ -104,7 +104,9 @@ def test_it_is_a_fact_only_the_code_tells_and_it_is_part_of_the_story() -> None:
     assert [f.code for f in whole.facts].count(story.RIVALS_CODE) == 1
     assert whole.hash != story.story_facts({k: v for k, v in c.items() if k != "table_moves"}, [], []).hash
     lines = [x["text"] for x in un.code_told(inp(home=HOME, away=AWAY, facts=whole.facts))["es"]]
-    assert f"{HOME} tiene 1 punto más que {AWAY}, que está en zona de descenso." in lines
+    # IA-589 (UX): the table's own sentences have said it - where each one is and the point between them - and it is not said again
+    assert lines[:2] == [f"{HOME} es 8.º en la tabla, con 1 punto de margen sobre la zona de descenso.", f"{AWAY} es 9.º, en zona de descenso."]
+    assert not any("más que" in x or "los separa" in x for x in lines)
 
 
 def test_a_version_whose_model_tells_the_table_writes_nothing() -> None:

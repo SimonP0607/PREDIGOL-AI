@@ -31,8 +31,8 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Final
 
+from fbi.ai import absence_cause, count_form, market_form, match_stakes, table_form
 from fbi.ai import context as ctx
-from fbi.ai import market_form, match_stakes, table_form
 from fbi.api.repositories import Conn, fetch_all
 from fbi.api.services import absence_words, market_patterns
 from fbi.api.services import reading as reading_service
@@ -255,15 +255,20 @@ def _reason_kind(reason: str) -> str:
 
 def absence_facts(content: Mapping[str, Any]) -> list[Fact]:
     """Each side's named absences (the heaviest first): the player, whether he is out or in doubt and the provider's reason, short
-    and stripped of anything but letters - the provider's words are data, never instructions."""
+    and stripped of anything but letters - the provider's words are data, never instructions. IA-587: of a reason that says nothing («Inactive»), the
+    cause the press told of him, in the same vocabulary, when the packet carries one (``absence_causes``: confirmed, or told by two outlets)."""
     block = _obj(content.get("absences"))
+    causes = _obj(_obj(content.get("absence_causes")).get("players"))
     fixture = _obj(content.get("fixture"))
     out: list[Fact] = []
     for side in SIDES:
         team = _obj(fixture.get(side)).get("name")
         listed = [p for p in _obj(block.get(side)).get("players") or [] if isinstance(p, Mapping) and p.get("name")]
         for i, p in enumerate(listed[:ABSENCES_PER_SIDE], start=1):
-            reason = re.sub(r"[^A-Za-z .'/-]", "", str(p.get("reason") or "")).strip()[:40]  # IA-543: «Hip/Thigh Injury» keeps its bar
+            given = p.get("reason")
+            if absence_cause.needs_one(None if given is None else str(given)):
+                given = _obj(causes.get(str(p.get("player_id")))).get("reason") or given
+            reason = re.sub(r"[^A-Za-z .'/-]", "", str(given or "")).strip()[:40]  # IA-543: «Hip/Thigh Injury» keeps its bar
             doubtful = str(p.get("type") or "").startswith("Quest")
             out.append(Fact(f"P:absences.{side}.{i}", side, "absence", {
                 "side": side, "team": str(team) if team else None, "player": reading_service.spelled(p["name"]),
@@ -437,6 +442,13 @@ MARKET_CODE: Final = "market_seen"
 (``market_facts``)."""
 MARKET_SHORT_CODE: Final = "market_short"
 """IA-538: the sides PrediGol has too few recent matches of to count a market (``market_facts``)."""
+COUNT_CODE: Final = "market_count"
+"""IA-590: two sides whose last matches point the same way in the corners, the cards, the shots or the goals of the first half (``count_facts``)."""
+COUNTS_APART_CODE: Final = "market_counts_apart"
+"""IA-590: ... and the counts that were looked at when they do in none of them."""
+MAX_COUNTS: Final = 2
+"""IA-590: the most of those counts a chronicle tells with their figures - the clearest in which the two sides agree, or the first two that were
+looked at when they agree in none: the paragraph tells the goals and both sides scoring of every match already."""
 UNKNOWN_CODE: Final = "results_unknown"
 """IA-532: a side of a thin story whose last results PrediGol does not have (``known``: the ones it has, fewer than ``MIN_RESULTS``). Only of a
 thin story, which no model is sent: the brief chronicle says it in the code's words (``fbi.narrative.basic``)."""
@@ -451,7 +463,7 @@ the provider's was never read for the season - ``absences.checked`` - or the pro
 meeting of the two sides in PrediGol's data; ``table`` - a match day with no table of its stage; ``stats`` - no statistics of the sides' matches."""
 CODE_ONLY: Final = frozenset({RANK_CODE, MOVE_CODE, LAST_CODE, SECURED_CODE, ENOUGH_CODE, RIVALS_CODE, GAMES_CODE, PLAYED_CODE, LEFT_CODE,
                               STAKE_CODE, *CALENDAR_CODES, FORMATION_CODE, RECORD_CODE, UNKNOWN_CODE, GAPS_CODE, FACED_CODE,
-                              STANDOUT_CODE, MARKET_CODE, MARKET_SHORT_CODE})
+                              STANDOUT_CODE, MARKET_CODE, MARKET_SHORT_CODE, COUNT_CODE, COUNTS_APART_CODE})
 """The facts of the story that only the code tells: no model is sent them, and a chronicle whose model tells the table itself
 (``fbi.chronicle``) is written from the story without them. The paragraph chronicle (``fbi.narrative.v4``) keeps them since IA-355:
 its code writes them, as the readers' does."""
@@ -1222,6 +1234,55 @@ def market_facts(content: Mapping[str, Any]) -> list[Fact]:
     return out
 
 
+def count_facts(content: Mapping[str, Any]) -> list[Fact]:
+    """IA-590 (the owner's review of 26-dic-2026: the paragraph of the markets to watch told the goals alone): THE CORNERS, THE CARDS, THE SHOTS AND THE
+    GOALS OF THE FIRST HALF, from the packet's ``count_form`` (``fbi.ai.count_form``) - facts only the code tells (``fbi.narrative.counts``).
+
+    One fact for each count in which the two sides point the same way (``count_form.way``: seven of their last ten or more, or three or fewer, and
+    fifteen of a hundred from what is usual in their competition), the clearest ``MAX_COUNTS`` in the order of ``count_form.COUNTS``: the line, in how
+    many of each side's ten the count went over it, what they add up to, and what is usual where the match is played. With none that points anywhere,
+    one fact of all: which were looked at and what each side's ten add up to in the first ``MAX_COUNTS`` of them - «debe salir en todos los partidos»
+    (the owner, 23-dic-2026). Nothing of a competition whose matches come without them, nor of a side with fewer than ten.
+
+    As ``market_facts``, what is usual is kept as a reader is told it and never as a count of matches. A count of matches played: no probability."""
+    form = _obj(content.get("count_form"))
+    if form.get("v") != count_form.VERSION:
+        return []
+    fixture, counts = _obj(content.get("fixture")), _obj(form.get("counts"))
+    names = {side: _obj(fixture.get(side)).get("name") for side in SIDES}
+    if not all(isinstance(n, str) and n.strip() for n in names.values()):
+        return []
+    looked: list[tuple[str, Mapping[str, Mapping[str, Any]]]] = []
+    found: list[tuple[int, Fact]] = []
+    for key in count_form.COUNTS:
+        count = _obj(counts.get(key))
+        each = {side: _obj(count.get(side)) for side in SIDES}
+        league, line = _obj(count.get("league")), count.get("line")
+        if any(_int(x.get("n")) != count_form.N for x in each.values()) or not isinstance(line, float):
+            continue
+        looked.append((key, each))
+        pointed = count_form.way(count)
+        usual, among = _int(league.get("over")), _int(league.get("n"))
+        if pointed is None or usual is None or not among:
+            continue
+        params: dict[str, Any] = {"count": key, "way": pointed[0], "line": line, "usual": market_patterns.of_100(usual, among),
+                                  "last": all(x.get("last") is True for x in each.values())}
+        for side in SIDES:
+            params |= {side: _int(each[side].get("over")), f"{side}_n": count_form.N, f"{side}_total": _int(each[side].get("total")),
+                       f"{side}_team": str(names[side])}
+        found.append((pointed[1], Fact(f"P:markets.{key}", "markets", COUNT_CODE, params)))
+    if found:
+        clearest = {f.ref for _, f in sorted(found, key=lambda x: -x[0])[:MAX_COUNTS]}
+        return [f for _, f in found if f.ref in clearest]
+    if not looked:
+        return []
+    first = looked[:MAX_COUNTS]
+    return [Fact("P:markets.counts", "markets", COUNTS_APART_CODE, {
+        "counts": [key for key, _ in looked], "n": count_form.N, **{f"{side}_team": str(names[side]) for side in SIDES},
+        "totals": {key: [_int(each[side].get("total")) for side in SIDES] for key, each in first},
+        "last": all(each[side].get("last") is True for _, each in first for side in SIDES)})]
+
+
 def total_of(mean: Any, n: int) -> int | None:
     """A total of ``n`` matches from the mean the dossier keeps of them (two decimals): the whole number that mean is of, or None when
     it is of none - a figure is told as counted, never rounded into one."""
@@ -1352,7 +1413,7 @@ def story_facts(content: Mapping[str, Any], results: Sequence[Result], news: Seq
              *played_facts(content), *last_facts(content), *left_facts(content),
              *(f for f in (*secured_facts(content), *enough_facts(content)) if f.section not in told), *proved,
              *calendar_facts(content), *formation_facts(content), *record_facts(content), *form_facts(content),
-             *market_facts(content), *result_facts(results),
+             *market_facts(content), *count_facts(content), *result_facts(results),
              *absence_facts(content),
              *meeting_facts(content)]
     facts += gap_facts(content, news, facts)  # IA-533
