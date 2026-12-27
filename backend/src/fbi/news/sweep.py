@@ -25,11 +25,15 @@ it was there, until the club, the league or the federation speaks (``general.dis
 WHAT THE CODE CHECKS THAT THE READER CANNOT. Football, by the squad: an absence whose player is in none of the squads of the teams it names is
 dropped when those teams are known (in the sample the only pages that were not football and got through were of a basketball player of a club that
 also plays football). The names, by the catalogue: a team is linked when exactly one team of the tracked competitions has that name, or when its squad, its
-country or the other teams of the page tell which of its homonyms it is (``World.team``); two that nothing tells apart are both left out.
+country or the other teams of the page tell which of its homonyms it is (``World.team``); two that nothing tells apart are both left out. The time, by
+the line-ups and the calendar (IA-596): sites that stamp today's date on an old page tell of a coach who left years ago or of a match of another season,
+and the page itself does not show it - a coach who leaves a team he has not led these months, or takes one he has led for a month, is dropped
+(``of_another_time``), and a match moved is shown only when it is in our calendar around these days (``meeting``).
 
 ITS TEAM'S NEXT MATCH (the owner's fifth axis: «y que también influya a la hora de hacer las crónicas»). What a page tells in words of our own of a
 club that plays within ``NEAR`` is also told in that match: the same fact in the form of the match's own reader (``for_match``: a statement, a change on
-the bench, a signing; who plays is the match's own search to say, with its checks), under the key that reader gives it, so that what the two find of one
+the bench, a signing and, since IA-596, a decision of a federation, a club's trouble, the criticism of its fans and that very match when it is moved; who
+plays is the match's own search to say, with its checks), under the key that reader gives it, so that what the two find of one
 thing is one story with the sources of both. From there it is news of the match like any other: its certainty, its level, its tab and its chronicle. A
 story the owner withdraws leaves the match too (``fbi.ai.gates.STANDS_SQL``).
 
@@ -142,7 +146,7 @@ def spent(conn: psycopg.Connection[Any], version: str, *, at: datetime) -> Decim
 
 def spent_reading(conn: psycopg.Connection[Any], *, at: datetime) -> Decimal:
     """What reading the pages has cost this month: the reader and the second look, which are one piece of the budget."""
-    return spent(conn, general.VERSION, at=at) + spent(conn, general.CHECK_VERSION, at=at)
+    return sum((spent(conn, v, at=at) for v in (general.VERSION, *general.CHECK_VERSIONS)), Decimal(0))
 
 
 def may_search(conn: psycopg.Connection[Any], settings: AiSettings, *, at: datetime) -> str | None:
@@ -191,6 +195,8 @@ class Stood:
 
     against: bool = False
     """Whether another page of the same story says what cannot be true if this one is."""
+    accused: bool = False
+    """Whether the news is that somebody is accused of a crime (``general.worth_a_headline``)."""
 
     @property
     def right(self) -> bool:
@@ -387,9 +393,80 @@ class Named:
     """The teams of the page the catalogue knows, the main one first, each with the name the page gave it."""
     player: Player | None
     squad_known: bool
+    meeting: int | None = None
+    """The match between its two first teams that our calendar has around these days (``meeting``), for a news of the calendar."""
+
+    @property
+    def known(self) -> bool:
+        """Whether PrediGol knows anybody the page is about."""
+        return bool(self.teams) or self.player is not None
 
 
-def named(conn: psycopg.Connection[Any], e: general.Entry, world: World) -> Named:
+MEETING_SQL: Final = """
+SELECT f.id FROM core.fixtures f
+ WHERE ((f.home_team_id = %(a)s AND f.away_team_id = %(b)s) OR (f.home_team_id = %(b)s AND f.away_team_id = %(a)s))
+   AND f.kickoff_at >= %(back)s AND f.kickoff_at < %(ahead)s
+   AND (f.status_group IN ('postponed', 'cancelled') OR (f.kickoff_at >= %(since)s AND f.kickoff_at < %(until)s))
+ ORDER BY abs(extract(epoch FROM f.kickoff_at - %(at)s)), f.id LIMIT 1
+"""
+MOVED_NEAR: Final = (timedelta(days=4), timedelta(days=21))
+"""How far back and ahead a match that is moved, stopped or played behind closed doors may be: two clubs of a league meet twice a season, so a wide window
+would find a match for any old page."""
+MOVED_FAR: Final = (timedelta(days=30), timedelta(days=200))
+"""The same for one our calendar already has as postponed or cancelled."""
+
+
+def meeting(conn: psycopg.Connection[Any], teams: Sequence[int], *, at: datetime) -> int | None:
+    """The match between two teams that our calendar has around these days, or None."""
+    if len(teams) < 2:
+        return None
+    row = conn.execute(MEETING_SQL, {"a": teams[0], "b": teams[1], "at": at, "since": at - MOVED_NEAR[0], "until": at + MOVED_NEAR[1],
+                                     "back": at - MOVED_FAR[0], "ahead": at + MOVED_FAR[1]}).fetchone()
+    return None if row is None else int(tuple_of(row)[0])
+
+
+LED_SQL: Final = """
+SELECT DISTINCT ON (f.id) f.kickoff_at, l.coach_name
+  FROM core.fixture_lineups l JOIN core.fixtures f ON f.id = l.fixture_id
+ WHERE ((l.team_side = 'home' AND f.home_team_id = %(team)s) OR (l.team_side = 'away' AND f.away_team_id = %(team)s))
+   AND l.coach_name IS NOT NULL AND f.kickoff_at > %(since)s AND f.kickoff_at <= %(at)s
+ ORDER BY f.id, l.fetched_at DESC
+"""
+LED_BACK: Final = timedelta(days=200)
+LED_ENOUGH: Final = 3
+"""The matches with a coach on their official list a team needs before anybody is said not to be its coach."""
+LEADS_ALREADY: Final = timedelta(days=30)
+_LEAVES: Final = re.compile(r"\b(?:destitu\w+|ces(?:o|a|ado|ada|aron)|despid\w+|despedid[oa]|dimit\w+|dimision|renuncia\w*|deja|dejo|dejara|abandon\w+|se va|sale|salida|"
+                            r"no (?:sigue|seguira|continua\w*)|rompe con|fuera del banquillo|echa a|prescind\w+|desvincul\w+)\b")
+_TAKES: Final = re.compile(r"\b(?:asum\w+|nuevo tecnico|nuevo entrenador|nombra\w*|reemplaz\w+|sustitu\w+|ficha a|contrata a|llega al banquillo|sera el tecnico|presenta\w* a)\b")
+
+
+def _one_of(person: str, coach: str) -> bool:
+    """Whether two names may be one coach: they share a word of a name. Kinder than ``general.same_person``: our lists write «P. Vanoli» or «Luis Enrique»."""
+    return bool({w for w in general.name_words(person) if len(w) >= 4} & {w for w in general.name_words(coach) if len(w) >= 4})
+
+
+def of_another_time(conn: psycopg.Connection[Any], e: general.Entry, who: Named, *, at: datetime) -> bool:
+    """Whether a page about the bench tells of another season than this one: a coach who leaves a team none of whose official lists of ``LED_BACK`` has him, or
+    who takes one he already led more than ``LEADS_ALREADY`` ago. «Stefano Pioli leaves Fiorentina», of April 2019, came on 24 Dec 2026 with that day's date and
+    both readers believed it. Nothing is said of a team with fewer than ``LED_ENOUGH`` lists."""
+    if e.type != "coach" or not e.person or not who.teams:
+        return False
+    his: list[datetime] = []
+    with conn.cursor(row_factory=dict_row) as cur:
+        for n, (tid, _) in enumerate(who.teams):  # he may leave one of them for another
+            cur.execute(LED_SQL, {"team": tid, "since": at - LED_BACK, "at": at})
+            led = cur.fetchall()
+            if n == 0 and len(led) < LED_ENOUGH:
+                return False
+            his += [r["kickoff_at"] for r in led if _one_of(e.person, str(r["coach_name"]))]
+    said = general.fold(f"{e.headline or ''} {e.claim or ''}")
+    if not his:
+        return _LEAVES.search(said) is not None and _TAKES.search(said) is None
+    return _LEAVES.search(said) is None and _TAKES.search(said) is not None and min(his) < at - LEADS_ALREADY
+
+
+def named(conn: psycopg.Connection[Any], e: general.Entry, world: World, *, at: datetime | None = None) -> Named:
     """The teams and the player of a page, as PrediGol knows them. The squads tell two teams of a name apart; ``squad_known`` only when every team the page
     names is one the catalogue has, with its squad: a player who is in none of them is then not of that sport, and before that he may be of the other team."""
     asked = list(dict.fromkeys(e.teams))
@@ -408,7 +485,8 @@ def named(conn: psycopg.Connection[Any], e: general.Entry, world: World) -> Name
             found.setdefault(one[n], n)
     mine = [r for r in rows if r["team_id"] in found]
     return Named(tuple(found.items()), player_in(mine, e.person) if mine and e.person else None,
-                 bool(mine) and len(one) == len(asked) and {int(r["team_id"]) for r in mine} == set(found))
+                 bool(mine) and len(one) == len(asked) and {int(r["team_id"]) for r in mine} == set(found),
+                 meeting(conn, list(found), at=at) if e.type == "schedule" and at is not None else None)
 
 
 # ── the stories that are open ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -429,9 +507,11 @@ KNOWN_TIERS: Final = OFFICIAL_TIERS | {"media", "journalist"}
 """The tiers of an outlet somebody put in the directory (``ai.sources``); not an aggregator, a social network or a site only the search knows."""
 
 
-def told_by(host: str, tier: str, e: general.Entry, *, own_words: bool, right: bool, against: bool = False) -> general.Told:
+def told_by(host: str, tier: str, e: general.Entry, *, own_words: bool, right: bool, against: bool = False, accused: bool = False,
+            known_subject: bool = True, in_calendar: bool = False) -> general.Told:
     """The page as the rules of a story read it."""
-    return general.Told(general.outlet_of(host), e, tier in OFFICIAL_TIERS, own_words, right, tier in KNOWN_TIERS, against, publisher_of(host))
+    return general.Told(general.outlet_of(host), e, tier in OFFICIAL_TIERS, own_words, right, tier in KNOWN_TIERS, against, publisher_of(host), accused,
+                        known_subject, in_calendar)
 
 
 @dataclass(slots=True)
@@ -468,7 +548,8 @@ def open_stories(conn: psycopg.Connection[Any], *, at: datetime) -> list[Story]:
         moment = r["published_at"] or r["retrieved_at"]
         a = r["attributes"] or {}
         told = told_by(str(r["source_domain"] or ""), str(r["source_tier"]), entry_of(str(r["claim"]), a), own_words=not a.get("copied"),
-                       right=bool(a.get("headline_right")), against=bool(a.get("against")))
+                       right=bool(a.get("headline_right")), against=bool(a.get("against")), accused=bool(a.get("accused")),
+                       known_subject=not a.get("nobody_known"), in_calendar=bool(a.get("match_id")))
         s = out.get(key)
         if s is None:
             out[key] = Story(key, [told], heads[key]["first_seen_at"], moment, heads[key]["headline_es"], str(heads[key]["status"]))
@@ -505,13 +586,19 @@ def next_match(conn: psycopg.Connection[Any], team_id: int, *, at: datetime) -> 
         return cur.fetchone()
 
 
-def for_match(e: general.Entry, *, side: Literal["home", "away"]) -> news_reader.Item | None:
-    """The same news in the form of the reader of a match (IA-555), of the types that reader keeps; None for the rest. A change on the bench that is a
-    fact bears on the next match; a signing still being talked about is for later; anything else is about the team in general."""
-    if e.type not in news_reader.READY or e.claim is None or e.stated_as is None:
+FOR_A_MATCH: Final = news_reader.READY | general.NEEDS_A_SUBJECT
+"""The types told in a match. The match's own reader keeps only ``news_reader.READY``: the pages it reads are searched for who plays, and of the rest it was right
+less than nine times in ten; the pages of the sweep are about them, and there they are (``general.NEEDS_A_SUBJECT``, IA-596)."""
+
+
+def for_match(e: general.Entry, *, side: Literal["home", "away"], this_match: bool = False) -> news_reader.Item | None:
+    """The same news in the form of the reader of a match (IA-555), of the types that are told in one; None for the rest. A change on the bench that is a
+    fact, and a decision about this very match, bear on it; a signing still being talked about is for later; anything else is about the team in general."""
+    if e.type not in FOR_A_MATCH or e.claim is None or e.stated_as is None:
         return None
     fact = e.stated_as in ("official", "reported")
-    applies = "this_match" if e.type == "coach" and fact else "later" if e.type == "transfer" and not fact else "general"
+    applies = ("this_match" if (e.type == "coach" and fact) or (e.type == "schedule" and this_match) else
+               "later" if e.type == "transfer" and not fact else "general")
     try:
         return news_reader.Item.model_validate({"result_id": e.result_id, "about": side, "person": e.person, "speaker": e.speaker, "claim": e.claim,
                                                 "type": e.type, "stated_as": e.stated_as, "applies_to": applies, "event_date": e.day})
@@ -520,19 +607,26 @@ def for_match(e: general.Entry, *, side: Literal["home", "away"]) -> news_reader
 
 
 def tell_match(conn: psycopg.Connection[Any], page: Page, e: general.Entry, *, who: Named, story_key: str, at: datetime,
-               policy: source_policy.SourcePolicy, report: Report) -> None:
-    """What the page tells, told in the next match of each club it names - once in a match, also when it is of both."""
+               policy: source_policy.SourcePolicy, report: Report, accused: bool = False) -> None:
+    """What the page tells, told in the next match of each club it names - once in a match, also when it is of both. A match moved is news of that match and of
+    no other. That somebody is accused of a crime is never news of a match (``general.speaks_of_a_crime``: also in a page the second look did not see)."""
+    if accused or general.speaks_of_a_crime(e):
+        report.counts["match_no_crime"] += 1
+        return
     told: set[int] = set()
     for tid, _ in who.teams:
         f = next_match(conn, tid, at=at)
         if f is None or f["id"] in told:
             continue
         told.add(f["id"])
-        item = for_match(e, side="home" if f["home_team_id"] == tid else "away")
+        if e.type == "schedule" and who.meeting != f["id"]:
+            report.counts["match_is_another"] += 1
+            continue
+        item = for_match(e, side="home" if f["home_team_id"] == tid else "away", this_match=who.meeting == f["id"])
         if item is None:
             report.counts["match_of_another_type"] += 1
             continue
-        why = news_reader.problem(item, texts={item.result_id: f"{page.title} {page.text}"})
+        why = news_reader.problem(item, texts={item.result_id: f"{page.title} {page.text}"}, ready=FOR_A_MATCH)
         if why is not None:
             report.counts[f"match_{why}"] += 1
             continue
@@ -549,7 +643,7 @@ KIND: Final[dict[str, str]] = {"coach": "coach", "transfer": "transfer", "schedu
 
 
 def evidence_of(page: Page, e: general.Entry, *, story_key: str, item_id: int, level: news_reader.Level, at: datetime,
-                own_words: bool = True, stood: Stood | None = None) -> evidence.EvidenceIn:
+                own_words: bool = True, stood: Stood | None = None, who: Named | None = None) -> evidence.EvidenceIn:
     """What a page tells, as the evidence table keeps it: with no match and no team, marked as general news - as ``copied`` when the sentence is too near
     the page's own words to be shown, and with what the second look said of its headline (``headline_right`` is what lets a story show it)."""
     head_en, claim_en = general.english(e)
@@ -563,7 +657,10 @@ def evidence_of(page: Page, e: general.Entry, *, story_key: str, item_id: int, l
         if value:
             a[key] = value
     if stood is not None and stood.outcome is not None:
-        a |= {"check_version": general.CHECK_VERSION, "headline_right": stood.right, **({"against": True} if stood.against else {}), **stood.faults}
+        a |= {"check_version": general.CHECK_VERSION, "headline_right": stood.right, **({"against": True} if stood.against else {}),
+              **({"accused": True} if stood.accused else {}), **stood.faults}
+    if who is not None:
+        a |= {**({} if who.known else {"nobody_known": True}), **({} if who.meeting is None else {"match_id": who.meeting})}
     published = page.published
     return evidence.EvidenceIn(
         fixture_id=None, team_id=None, kind=KIND.get(str(e.type), "news"), claim=str(e.claim), origin="web", source_name=page.publisher or page.host,
@@ -627,7 +724,8 @@ def keep(conn: psycopg.Connection[Any], stood: Stood, *, who: Named, stories: li
         return
     ours = general.own_words(e, title=page.title, text=page.text)
     report.counts["words_too_near_the_page"] += int(not ours)
-    told = told_by(page.host, evidence.tier_of(conn, page.host), e, own_words=ours, right=stood.right, against=stood.against)
+    told = told_by(page.host, evidence.tier_of(conn, page.host), e, own_words=ours, right=stood.right, against=stood.against,
+                   accused=stood.accused, known_subject=who.known, in_calendar=who.meeting is not None)
     story = home_of(e, stories, moment=moment)
     is_new = story is None
     if story is None:
@@ -636,7 +734,7 @@ def keep(conn: psycopg.Connection[Any], stood: Stood, *, who: Named, stories: li
     kind = str(e.type)
     player = weight_of(conn, who.player, at=at) if kind == "absence" else "unknown"
     level = general.weight(general.type_of(pages), general.certainty(pages), player=player)
-    _, created = evidence.store(conn, evidence_of(page, e, story_key=story.key, item_id=item.id, level=level, at=at, own_words=ours, stood=stood), at=at)
+    _, created = evidence.store(conn, evidence_of(page, e, story_key=story.key, item_id=item.id, level=level, at=at, own_words=ours, stood=stood, who=who), at=at)
     report.counts["told_new" if created else "told_again"] += 1
     grown = Story(story.key, pages, story.first_seen_at, max(story.newest_at, moment), story.headline, story.status)
     teams = [t for t, _ in who.teams]
@@ -659,7 +757,7 @@ def keep(conn: psycopg.Connection[Any], stood: Stood, *, who: Named, stories: li
     if general.disputed(pages):
         report.counts["page_of_a_disputed_story"] += 1
     elif ours and story.status == "activa":
-        tell_match(conn, page, e, who=who, story_key=story.key, at=at, policy=policy, report=report)
+        tell_match(conn, page, e, who=who, story_key=story.key, at=at, policy=policy, report=report, accused=stood.accused)
 
 
 # ── the sweep ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -802,8 +900,10 @@ def _look(conn: psycopg.Connection[Any], told: Sequence[tuple[Page, general.Entr
                                                             "claim_first": e.claim if words.claim != e.claim else None}
                 lowered = words.hook != e.hook
                 report.counts["look_less_striking"] += int(lowered)
-                more = {"others_fault": c.others_fault if against else None, "hook_first": e.hook if lowered else None, "hook_doubt": c.hook_why if lowered else None}
-                out.append(Stood(p, words, outcome_of, {k: v[:300] for k, v in (*faults.items(), *more.items()) if v}, against))
+                more = {"others_fault": c.others_fault if against else None, "hook_first": e.hook if lowered else None,
+                        "hook_doubt": c.hook_why if lowered else None, "left_open": c.left_open}
+                report.counts["look_accused"] += int(c.accused)
+                out.append(Stood(p, words, outcome_of, {k: v[:300] for k, v in (*faults.items(), *more.items()) if v}, against, c.accused))
     return out
 
 
@@ -864,7 +964,11 @@ def run(conn: psycopg.Connection[Any], *, at: datetime, env: Mapping[str, str] |
         e = x.entry
         try:
             with conn.transaction():
-                who = named(conn, e, world)
+                who = named(conn, e, world, at=at)
+                if of_another_time(conn, e, who, at=at):
+                    report.counts["of_another_time"] += 1
+                    remember(conn, x.page, "old", at=at)
+                    continue
                 if e.type == "absence" and e.person and who.squad_known and who.player is None:
                     report.counts["player_in_no_squad"] += 1
                     continue

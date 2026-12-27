@@ -329,8 +329,11 @@ def _sentence(headline: str | None) -> str | None:
 
 def is_news(row: Row) -> bool:
     """Whether an item is worth a line of a reader's page (pure; IA-593, what UX read on 26 Dec 2026: «a un lector no le dicen nada»). Whoever says that
-    somebody is out, in doubt, back or starting always is, and so is what the reader of the news wrote. A fact that says none of that (``info``)
-    is when its sentence tells something (``claim_text.tells_nothing``) or, when that sentence cannot be shown, when it has a headline of its own."""
+    somebody is out, in doubt, back or starting always is, and so is what the reader of the news wrote - but a statement that tells that somebody spoke and
+    not what he said (``claim_text.only_spoke``, IA-596). A fact that says none of that (``info``) is when its sentence tells something
+    (``claim_text.tells_nothing``) or, when that sentence cannot be shown, when it has a headline of its own."""
+    if row.news_type == "statement":
+        return not claim_text.only_spoke(row.claim)
     if row.assertion != "info" or row.news_type is not None:
         return True
     written = " ".join(row.claim.split())
@@ -349,6 +352,14 @@ def confirmed_by(rows: Sequence[Row], status: NewsStatus) -> Literal["official",
     return "list" if any(r.listed for r in rows) else "media"
 
 
+_OTHER_ALPHABET: Final = re.compile(r"[^\W\d_a-zA-Z\u00c0-\u024f\u1e00-\u1eff]")
+
+
+def _person(row: Row) -> str | None:
+    """Whom an item of the reader of the news is about, when his name can be read: not «คาร์ลอส เนโต้» (IA-596), whose claim says «Carlos Neto»."""
+    return row.person if row.news_type in NEWS_TYPES and row.person and _OTHER_ALPHABET.search(row.person) is None else None
+
+
 def _card(stories: Sequence[Story], status: NewsStatus, teams: Mapping[int, NewsTeam]) -> NewsItem:
     ordered = sorted(stories, key=lambda s: (s.newest.when, s.newest.id), reverse=True)
     lead = ordered[0].newest
@@ -362,7 +373,7 @@ def _card(stories: Sequence[Story], status: NewsStatus, teams: Mapping[int, News
         status=status, confirmed_by=confirmed_by(rows, status), relevance=relevance,
         team=teams.get(lead.team_id) if lead.team_id is not None else None,
         news_type=cast(NewsType, lead.news_type) if lead.news_type in NEWS_TYPES else None,
-        player=player, person=lead.person if lead.news_type in NEWS_TYPES else None, claims=[s.claim() for s in ordered],
+        player=player, person=_person(lead), claims=[s.claim() for s in ordered],
         published_at=published, published_day_only=day_only(published), seen_at=max(r.seen for r in rows),
         headline_es=lead.headline_es if own else None, headline_en=lead.headline_en if own else None)
 

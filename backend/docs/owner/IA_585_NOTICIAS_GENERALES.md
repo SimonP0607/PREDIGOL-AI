@@ -37,6 +37,8 @@ El titular también cambia: abre con lo más fuerte (el nombre, el giro, la cifr
 
 ## La segunda mirada
 
+*Desde IA-596 escribe primero qué deja abierto la página, y nunca nombra a una persona privada.*
+
 Leí a mano los 85 titulares que podían salir, cada uno contra su página. Cuatro decían algo falso, dos eran noticias viejas y dieciocho contaban un rumor como si fuera un hecho. Por eso:
 
 | Problema | Qué hace ahora |
@@ -90,7 +92,7 @@ El nivel ordena y etiqueta. No mueve probabilidades ni picks.
 
 La portada ordena por lo que más se está contando: cuántos medios, cuánto de seguro es, si es de portada, si uno de sus equipos juega en 72 horas y cuánto hace de la última página. Un rumor o un solo medio nunca van de noticia principal. Una noticia sin titular propio no sale en ninguna lista.
 
-**Qué tipos salen.** Fichajes, bajas, declaraciones, técnicos, sanciones, títulos y asuntos del club. Calendario y opinión se guardan y esperan su lectura a mano. Antes de abrirlo a los lectores se lee a mano lo guardado en los primeros días: cada tipo debe acertar 9 de cada 10.
+**Qué tipos salen.** Todos, desde la lectura a mano del 27-dic (IA-596). Las sanciones, los asuntos del club, las críticas y los cambios de calendario, solo si hablan de un equipo o un jugador que PrediGol conoce; un cambio de calendario, solo si el partido está en nuestro calendario.
 
 ## En el próximo partido de su equipo
 

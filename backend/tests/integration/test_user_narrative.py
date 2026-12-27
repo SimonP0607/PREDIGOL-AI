@@ -141,7 +141,7 @@ def match(db: psycopg.Connection[Any], world: World, seed: Seed, *, content: dic
            "doubt": add_evidence(db, fid, away, status="PROBABLE", kind="doubtful", assertion="doubtful",
                                  player="Mohamed Salah", claim=DOUBT, source="www.marca.com", url="https://www.marca.com/1",
                                  retrieved=seen),
-           "rumour": add_evidence(db, fid, home, status="RUMOR", kind="news", assertion="info", claim=RUMOUR,
+           "rumour": add_evidence(db, fid, home, status="RUMOR", kind="doubtful", assertion="info", claim=RUMOUR,
                                   tier="unknown", source="rumours.example", url="https://rumours.example/1", retrieved=seen),
            "provider": add_evidence(db, fid, home, status="CONFIRMED", origin="provider", claim="Parte del proveedor: baja.",
                                     source="api-football", url=None, retrieved=seen)}
@@ -150,7 +150,7 @@ def match(db: psycopg.Connection[Any], world: World, seed: Seed, *, content: dic
          "tier": "media", "source": "sport.es", "url": "https://www.sport.es/es/noticias/1"},
         {"id": ids["doubt"], "kind": "doubtful", "claim": DOUBT, "side": "away", "status": "PROBABLE", "origin": "web",
          "tier": "media", "source": "marca.com", "url": "https://www.marca.com/1"},
-        {"id": ids["rumour"], "kind": "news", "claim": RUMOUR, "side": "home", "status": "RUMOR", "origin": "web",
+        {"id": ids["rumour"], "kind": "doubtful", "claim": RUMOUR, "side": "home", "status": "RUMOR", "origin": "web",
          "tier": "unknown", "source": "rumours.example", "url": "https://rumours.example/1"},
         {"id": ids["provider"], "kind": "injury", "claim": "Parte del proveedor: baja.", "side": "home",
          "status": "CONFIRMED", "origin": "provider", "tier": "provider", "source": "api-football", "url": None}]
@@ -473,6 +473,22 @@ def test_any_pass_of_intelligence_is_enough_to_be_narrated(
     _, _, ids = match(db, world, seed, kind="first")
     report = run(db, Model(answer(ids)))
     assert report.counts["ok"] == 1, report.counts
+
+
+def test_what_one_outlet_tells_gets_its_name_from_the_code_and_the_chronicle_is_kept_at_the_first_call_ia596(
+        db: psycopg.Connection[Any], world: World, seed: Seed, frozen: None) -> None:  # noqa: F811
+    """IA-596: 54 matches of 25 to 27-dic-2026 lost a sentence that did not say who told it - an absence, most of them -, and five their chronicle."""
+    fid, _, ids = match(db, world, seed)
+    data, doubt = answer(ids), f"E:{ids['doubt']}"
+    data["es"]["risks"].append(S("Mohamed Salah se someterá a una prueba antes del partido.", doubt))
+    data["en"]["risks"].append(S("Mohamed Salah will have a late fitness test.", doubt))
+    model = Model(data)
+    report = run(db, model)
+    assert report.counts["ok"] == 1 and len(model.asked) == 1, report.counts
+    content = scalar(db.execute("SELECT content FROM ai.user_narratives WHERE fixture_id = %s AND status = 'ok'", (fid,)))
+    told = {lang: [x["text"] for sec in content[lang] if sec["key"] == "risks" for x in sec["sentences"] if x["refs"] == [doubt]][-1] for lang in ("es", "en")}
+    assert told == {"es": "Mohamed Salah se someterá a una prueba antes del partido, según marca.com.",
+                    "en": "Mohamed Salah will have a late fitness test, according to marca.com."}
 
 
 def test_a_match_of_the_first_hours_of_the_bogota_day_is_narrated_from_its_packet_ia307(

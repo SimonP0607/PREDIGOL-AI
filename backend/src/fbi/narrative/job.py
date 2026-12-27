@@ -111,7 +111,7 @@ from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from fbi.ai import news_certainty, team_bank, user_budget
+from fbi.ai import claim_text, news_certainty, team_bank, user_budget
 from fbi.ai.brief import descriptive_factor
 from fbi.ai.calendar import DAY_TZ
 from fbi.ai.config import AiSettings
@@ -133,6 +133,7 @@ from fbi.competitions.confederation import EUROPEAN, confederation, names_europe
 from fbi.competitions.stages import match_day_of
 from fbi.competitions.stake_words import OUT_OF, STAKE_WORDS, TARGET_WORDS
 from fbi.narrative import counts as count_words
+from fbi.narrative import level_words
 
 log = structlog.get_logger(__name__)
 
@@ -143,6 +144,9 @@ TEXT_MIN, TEXT_MAX = 10, 360
 HEADLINE_MIN, HEADLINE_MAX = 3, 80
 CLAIM_MIN, CLAIM_MAX = 5, 600
 MAX_REFS: Final = 6
+MAX_REFS_OF_WHO_IS_OUT: Final = 12
+"""IA-596: the most references of a sentence that only cites absences and news - a list of who is out rests on one piece of news a player («Felippe, Vignali,
+Del Frate, Benedetti, Forte, Alborghetti y Bariti figuran entre los indisponibles del Entella»), and seven matches of 84 hours lost theirs whole."""
 MAX_NEWS: Final = 20
 """News items given to one call (the packet keeps at most 40 items, the provider's among them)."""
 NEWS_STATUSES: Final = story_service.NEWS_STATUSES
@@ -1063,9 +1067,24 @@ PACKET_SQL: Final = ("SELECT content->'evidence' AS evidence, content->'factors'
                      "FROM ai.match_packets WHERE id = %s")
 
 
+RUMOUR_OF: Final = frozenset({"injury", "suspension", "doubtful"})
+"""IA-596 (the 915 readers' chronicles the model wrote from 13 to 27-dic-2026, read by hand): what a rumour may be of to be told. Since IA-554
+who plays is a rumour only when its sources are known to fail; every other piece of news was one whenever nobody had said what its site is, and 21
+of the 130 chronicles of 26-dic told such a thing: «La información que sitúa a Leiston en el puesto 16… es un rumor sin confirmar», «Un rumor sin
+confirmar señala que Harvey Kedwell jugó como lateral derecho contra el Dorking», «un rumor sin confirmar indica que Southport firmó al lateral
+Finlay Armstrong». A reader learns nothing sure from it, and the statements, the changes on the bench and the signings of a match have their own way
+in, with who says them (``context_news``, IA-569). So the rumour of anything but an absence is not given to the writer; a contradiction still is."""
+
+
+def tellable(item: Mapping[str, Any]) -> bool:
+    """Whether a piece of the packet's news may be given to who writes the chronicle: not a rumour of anything but an absence (``RUMOUR_OF``)."""
+    return item.get("status") != "RUMOR" or item.get("kind") in RUMOUR_OF
+
+
 def news_of(conn: psycopg.Connection[Any], packet_id: int) -> tuple[tuple[NewsItem, ...], frozenset[str]]:
     """The packet's news from the web the reader may see (never the provider's reports or the owner's notes; an outdated item is
-    not in a packet), verified ones first, at most ``MAX_NEWS``; and the context factors the packet says a person validated."""
+    not in a packet; nor a rumour of anything but an absence: ``tellable``), verified ones first, at most ``MAX_NEWS``; and the context
+    factors the packet says a person validated."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(PACKET_SQL, (packet_id,))
         row = cur.fetchone()
@@ -1076,7 +1095,7 @@ def news_of(conn: psycopg.Connection[Any], packet_id: int) -> tuple[tuple[NewsIt
     # story's identity is not: it keeps the status the packet's evidence carries (``fbi.api.services.reading.PACKET_SQL``)
     told = [{**e, "status": news_certainty.told(e, row["certainty"])} for e in row["evidence"] or [] if isinstance(e, Mapping)]
     items = [e for e in told if e.get("origin") == "web"
-             and e.get("status") in NEWS_STATUSES and isinstance(e.get("id"), int) and e.get("claim")]
+             and e.get("status") in NEWS_STATUSES and isinstance(e.get("id"), int) and e.get("claim") and tellable(e)]
     items.sort(key=lambda e: (NEWS_STATUSES.index(str(e["status"])), -int(e["id"])))
     items = items[:MAX_NEWS]
     if not items:
@@ -1173,11 +1192,21 @@ def _outlet(source: str | None) -> str | None:
     return name or None
 
 
+_IT_IS_SAID: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"^(?:Se (?:informa|dice|indica|reporta|señala|comenta|apunta|menciona|rumorea)(?: de)? que |Al parecer,? )"),
+    "en": re.compile(r"^(?:It (?:is|was) (?:reported|said|claimed|rumou?red) that |Reportedly,? )"),
+}
+"""IA-596: how a claim opens when the page names nobody - «Según pisanews.net, Se informa de que el Pisa busca un nuevo entrenador» (27-dic-2026)."""
+
+
 def _in_its_mouth(claim: str, status: str, source: str | None, lang: str) -> str:
     """The claim as the reader of the news wrote it, a whole sentence - a CONFIRMED one as it is; a PROBABLE one in its outlet's mouth:
     «…, según X» when the claim already says who said it, «Según X, …» otherwise; and as it is when it attributes itself («Según el
-    diario, …»: its outlet is among the chronicle's sources)."""
+    diario, …»: its outlet is among the chronicle's sources). Never «Se informa de que…»: it is told, or its outlet tells it (IA-596)."""
     claim = claim if claim.endswith((".", "!", "?")) else f"{claim}."
+    if (opens := _IT_IS_SAID[lang].match(claim)) is not None and (status == "CONFIRMED" or _outlet(source) is not None):
+        rest = claim[opens.end():]
+        claim = rest[:1].upper() + rest[1:]
     outlet = _outlet(source)
     if status == "CONFIRMED" or outlet is None or _ATTRIBUTED[lang].search(fold(claim)) is not None:
         return claim
@@ -1186,6 +1215,55 @@ def _in_its_mouth(claim: str, status: str, source: str | None, lang: str) -> str
         return f"{claim.rstrip('.!?')}, {by[0]} {outlet}."
     head = claim[0].lower() + claim[1:] if claim.startswith(_LEADING_ARTICLES) else claim
     return f"{by[1]} {outlet}, {head}"
+
+
+_NO_PERSON: Final = re.compile(
+    r"(?:\b(?:[Aa]nte|[Cc]ontra|[Dd]el|[Aa]l|[Ee]n|[Pp]or el|[Pp]or la|[Ff]rente a|[Dd]esde)(?: el| la| los| las)?|\b[Ee]l|\b[Ll]a) "
+    r"[A-ZÀ-Ý][\w'&.-]+(?: (?:de |del |la |& )?[A-ZÀ-Ý][\w'&.-]+)*")
+"""Names a claim gives after a word no person takes («ante el Leicester», «del Bromley», «en Ascoli»): a club, a place, a competition."""
+
+
+def _people(item: NewsItem, inp: NarrativeInput) -> set[str]:
+    """The names of a claim that are of people, by word and folded: not the two teams', not the speaker's, not a club's or a place's (``_NO_PERSON``)."""
+    teams = {w for name in (inp.home, inp.away, inp.competition) for w in fold(name).split()}
+    speaker = set(re.split(r"[\s'\u2019.-]+", fold(item.speaker or "")))
+    return {fold(w) for w in _CAPITALISED.findall(_NO_PERSON.sub(" ", item.claim))} - teams - speaker
+
+
+def _surname(name: str | None) -> str | None:
+    """The last word of a name, folded; none of a name in another alphabet («คาร์ลอส เนโต้»), which no other can be set against."""
+    words = [w for w in re.split(r"[\s.]+", fold(name or "")) if len(w) > 2]
+    return words[-1] if words and re.search(r"[a-z]", words[-1]) else None
+
+
+def same_matter(a: NewsItem, b: NewsItem, inp: NarrativeInput) -> bool:
+    """Whether two pieces of news of a side are one thing told twice: of the same type and of the same person - of a statement, by the same speaker. The
+    person is the one each was read with; IA-596: by his surname, for one outlet writes «Smith Rowe» and another «Emile Smith Rowe», and where one of the
+    two was read with nobody but its speaker, by the names of the two claims («Lampard explicó que el Coventry sigue vigilando la forma física de Jack
+    Rudoni», «Lampard se mostró confiado en que Jack Rudoni no se perderá el partido»)."""
+    if a.news_type != b.news_type:
+        return False
+    voices = [_surname(n.speaker) if n.news_type == "statement" else None for n in (a, b)]
+    if voices[0] and voices[1] and voices[0] != voices[1]:
+        return False
+    if a.person and b.person and fold(a.person) == fold(b.person):
+        return True
+    if a.news_type == "statement" and None in voices:
+        return False
+    teams = {w for name in (inp.home, inp.away) for w in fold(name).split()}
+    of = [None if (who := _surname(n.person)) in teams or who == voice else who for n, voice in zip((a, b), voices, strict=True)]  # «Pattani FC» is nobody
+    return of[0] == of[1] if of[0] and of[1] else bool(_people(a, inp) & _people(b, inp))
+
+
+def said_by_the_writer(item: NewsItem, written: Iterable[str], inp: NarrativeInput) -> bool:
+    """Whether a sentence of the writer already tells a piece of news the code would place: of a statement, the one that names its speaker and a player it
+    names («Según Pochettino, Lisandro Martínez y Matthijs de Ligt están descartados…» and, two sentences later, «Pochettino dijo que Lisandro Martinez está
+    cerca de volver…, y que ninguno de los dos estará disponible», 27-dic-2026). A change on the bench or a signing is placed by the code alone."""
+    voice = _surname(item.speaker)
+    if item.news_type != "statement" or voice is None:
+        return False
+    people = _people(item, inp)
+    return any(voice in words and people & words for words in (set(re.findall(r"[^\W\d_]+", fold(text))) for text in written))
 
 
 def _told_already(item: NewsItem, inp: NarrativeInput, side: str) -> bool:
@@ -1233,8 +1311,9 @@ def _readable(text: str, lang: str, inp: NarrativeInput, source: str | None) -> 
 def _chosen(inp: NarrativeInput) -> dict[str, list[NewsItem]]:
     """IA-569: the news of the match the code tells in each side's paragraph, the best first (``context_news`` gives them so),
     ``PLACED_PER_SIDE`` at most. Never one that is only probable and names no outlet (it could not be attributed); never the same
-    person twice for the same thing (two outlets' stories of one change on the bench); never what the chronicle already tells of a
-    player (``_told_already``); never a sentence that does not read as one of the chronicle's (``_readable``), in either language.
+    thing twice (``same_matter``: two outlets' stories of one change on the bench); never a statement that tells that somebody spoke and
+    not what he said (``claim_text.only_spoke``); never what the chronicle already tells of a player (``_told_already``); never a
+    sentence that does not read as one of the chronicle's (``_readable``), in either language.
     One that has no English yet is chosen all the same: it is what ``translate_context`` is asked for."""
     out: dict[str, list[NewsItem]] = {}
     for side in SIDE_SECTIONS:
@@ -1244,7 +1323,7 @@ def _chosen(inp: NarrativeInput) -> dict[str, list[NewsItem]]:
                 break
             if n.news_type is None or _side_placed(n, inp) != side or (n.status != "CONFIRMED" and _outlet(n.source) is None):
                 continue
-            if any(k.news_type == n.news_type and k.person and n.person and fold(k.person) == fold(n.person) for k in kept):
+            if any(same_matter(k, n, inp) for k in kept) or (n.news_type == "statement" and claim_text.only_spoke(n.claim)):
                 continue
             if _told_already(n, inp, side) or not _readable(_in_its_mouth(n.claim, n.status, n.source, "es"), "es", inp, n.source):
                 continue
@@ -1256,12 +1335,12 @@ def _chosen(inp: NarrativeInput) -> dict[str, list[NewsItem]]:
     return out
 
 
-def news_placed(inp: NarrativeInput) -> dict[str, dict[str, list[dict[str, Any]]]]:
+def news_placed(inp: NarrativeInput, written: Sequence[str] = ()) -> dict[str, dict[str, list[dict[str, Any]]]]:
     """IA-569 (the owner's fifth axis, step 7: «que también influya a la hora de hacer las crónicas»): THE NEWS OF THE MATCH, PLACED BY
     THE CODE at the end of what the model wrote of each side - {side: {lang: the sentences}}: the claim PrediGol's reader of the news
     wrote, as the news page shows it, in its outlet's mouth when it is only probable (``_chosen``: two a side at most, the level alta
     first). One is placed only with both languages: its English is the one a call translated and the checks kept
-    (``NewsItem.claim_en``).
+    (``NewsItem.claim_en``); and none the writer already told (``written``: his sentences in Spanish; ``said_by_the_writer``).
 
     Why the code and not the model (LAB of 26 Dec 2026, real matches still to be played): given the same news to weave in, the model told
     5 of 22 (2 of 8 statements, 3 of 9 changes on the bench, no signing), twice as many chronicles lost a sentence to the checks (8
@@ -1270,7 +1349,7 @@ def news_placed(inp: NarrativeInput) -> dict[str, dict[str, list[dict[str, Any]]
     chronicle already told of that player - with no sentence refused for them and the model sent exactly what it always was."""
     out: dict[str, dict[str, list[dict[str, Any]]]] = {}
     for side, items in _chosen(inp).items():
-        kept = [n for n in items if n.claim_en]
+        kept = [n for n in items if n.claim_en and not said_by_the_writer(n, written, inp)]
         if kept:
             out[side] = {lang: [{"text": _in_its_mouth(n.claim if lang == "es" else str(n.claim_en), n.status, n.source, lang),
                                  "refs": [n.ref], "by": BY_CODE} for n in kept] for lang in ("es", "en")}
@@ -1452,20 +1531,24 @@ def _words(patterns: Iterable[str]) -> re.Pattern[str]:
 
 FORBIDDEN: Final[dict[str, re.Pattern[str]]] = {
     "es": _words([
-        r"\bsegur[oa]s?\b", r"\bseguramente\b", r"\bfij[oa]s?\b", r"\bgarantiz\w*", r"\bgarantias?\b", r"\bsin (?:ninguna )?duda\b",
+        r"(?<!\bno es )(?<!\bno esta )(?<!\bno estan )(?<!\bno parece )\bsegur[oa]s?\b", r"\bseguramente\b", r"\bfij[oa]s?\b", r"(?<!\bno )\bgarantiz\w*",
+        r"\bgarantias?\b", r"\bsin (?:ninguna )?duda\b",
         r"\bindudabl\w*", r"\binfalibl\w*", r"\bimperdibl\w*", r"\bcantad[oa]s?\b", r"\bno falla\b",
         r"\bno (?:puede|va a) (?:fallar|perder)\b", r"\bapuest\w*", r"\bapost\w*", r"\bvalor(?:es)?\b", r"\bganancias?\b",
-        r"\brentab\w*", r"\binverti\w*", r"\binversion\w*", r"\bstake\b", r"\bpicks?\b", r"\bcertez\w*", r"\basegur\w*",
-        r"\bganaran?\b", r"\bperderan?\b", r"\bvan? a (?:ganar|perder)\b", r"\bclaramente\b", r"\bclarisim\w*",
+        r"\brentab\w*", r"\binverti\w*", r"\binversion\w*", r"\bstake\b", r"\bpicks?\b",
+        r"(?<!\bsin )(?<!\bno hay )(?<!\bno tiene )\bcertez\w*", r"\basegur\w*\b(?! que\b)",
+        r"\bganaran?\b", r"(?<!\bse )\bperderan?\b", r"\bvan? a ganar\b", r"(?<!\bse )\bvan? a perder\b", r"\bclaramente\b", r"\bclarisim\w*",
         r"\bevidentemente\b", r"\bobviamente\b", r"\bregalo\b", r"\bdinero\b", r"\bunidades\b"]),
     "en": _words([
-        r"\bsure(?:ly)?\b", r"\bcertain(?:ly|ty)?\b", r"\bguarantee\w*", r"\blocks?\b", r"\bbanker\b", r"\bno[- ]brainer\b",
+        r"(?<!\bnot )\bsure(?:ly)?\b", r"(?<!\bnot )(?<!\bno )\bcertain(?:ly|ty)?\b", r"(?<!\bnot )(?<!\bno )\bguarantee\w*", r"\blocks?\b", r"\bbanker\b", r"\bno[- ]brainer\b",
         r"\bcan(?:no|')t lose\b", r"\bwon't lose\b", r"\bfree money\b", r"\bdefinitely\b", r"\bundoubtedly\b",
         r"\bwithout (?:a )?doubt\b", r"\bbet(?:s|ting|tor|tors)?\b", r"\bwager\w*", r"(?<!at )\bstake\b", r"\bvalue\b",
         r"\bprofit\w*", r"\binvest\w*", r"\bpicks?\b", r"\bwill (?:win|lose)\b", r"\b(?:is|are) going to (?:win|lose)\b",
         r"\bnailed on\b", r"\bobviously\b", r"\bclearly\b", r"\bunits?\b", r"\bmoney\b"]),
 }
-"""Certainty, advice and betting words a reader is never told (on the folded text: «garantízado» is «garantizado»)."""
+"""Certainty, advice and betting words a reader is never told (on the folded text: «garantízado» is «garantizado»). IA-596 (what 129 matches of 24 to
+27-dic-2026 lost to them): never of a man who misses a match («Max Watters también se perderá el partido»: 19 headlines and sentences), of what is said NOT
+to be certain («no es seguro que Gattoni y Curado jueguen», «sin certeza de titular») nor of what somebody says («Arteta aseguró que Saka…»)."""
 
 SYSTEM_TOKENS: Final = re.compile(
     r"\b(?:1X2|BTTS|OU|AH|DC|CONFIRMED|PROBABLE|RUMOR|CONTRADICTORY|OUTDATED|DESCRIPTIVE|VALIDATED|UNCALIBRATED|CALIBRATED|"
@@ -8719,12 +8802,21 @@ El Salvador»): it is told «a El Seka El Hadid», «de El Dakhleya». A name th
 Hilal» is how the Spanish press writes it, with the article the chronicle gives every club."""
 
 
+_LEVEL_WORD: Final = re.compile(r"\bprobabl\w*")
+
+
+def says_who(text: str, lang: str) -> bool:
+    """Whether a sentence puts what it tells in somebody's mouth (``ATTRIBUTION``) with a word that is not «probable»."""
+    return ATTRIBUTION[lang].search(_LEVEL_WORD.sub(" ", fold(text))) is not None
+
+
 def tidy(text: str, lang: str) -> str:
     """IA-306: what the model writes and a reader should not read, made right without changing a fact: a meeting of two years or more
     told in years (the months are its own ``months_ago``, so the check allows ``months_ago // 12``) and, in Spanish, «también no» as
     «tampoco», a decimal comma and no contraction before a name that begins with «El» (IA-556). IA-325: a meeting of this month, «hace 0
     meses» / «0 months ago», told «hace menos de un mes» / «less than a month ago» (the first leg of a tie: «El último duelo, hace 0
-    meses, terminó 2-1»)."""
+    meses, terminó 2-1»). IA-596: the level of a piece of news as a reader understands it, never «la información es probable», and the
+    words of another language copied from a report in Spanish (``fbi.narrative.level_words``)."""
     def years(m: re.Match[str]) -> str:
         word, months = m.group(1), int(m.group(2)) if m.group(2).isdigit() else 0
         if months == 0:  # IA-325: a meeting of this month («hace 0 meses», 16 readers' chronicles of 7 days)
@@ -8738,8 +8830,9 @@ def tidy(text: str, lang: str) -> str:
             return f"{word} {n} años" if exact else f"{word} más de {n} años"
         return f"{n} years ago" if exact else f"more than {n} years ago"
 
-    text = MONTHS_AGO[lang].sub(years, text)
+    text = level_words.level_told(MONTHS_AGO[lang].sub(years, text), lang, lambda t: says_who(t, lang))
     if lang == "es":
+        text = level_words.in_spanish(text)
         text = NOT_EITHER.sub(lambda m: "Tampoco" if m.group(1) == "T" else "tampoco", text)
         text = DECIMAL_POINT.sub(r"\1,\2", text)
         text = ARTICLE_IN_THE_NAME.sub(r"\1 ", text)  # IA-556
@@ -8819,6 +8912,70 @@ def fact_names[OutT: BaseModel](out: OutT, inp: NarrativeInput) -> OutT:
         return obj.model_copy(update=update) if update else obj
 
     return out.model_copy(update={lang: section(getattr(out, lang)) for lang in ("es", "en")})
+
+
+_WORD_OF_A_NAME: Final = re.compile(r"[\w.&'\u2019-]+")
+
+
+def _squashed(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", fold(text))
+
+
+def names_its_outlet(text: str, cited: Iterable[NewsItem], inp: NarrativeInput) -> bool:
+    """Whether a sentence names, by its address or as a name («BTF News» of btfnews.com, «Football Channel» of footballchannel.jp), an outlet of the news it
+    cites. Only as a name - with its capital, or with a dot -: «marca a Tuma como duda» does not name Marca; nor does a team's name name its fans' site."""
+    words = _WORD_OF_A_NAME.findall(text)
+    said = {_squashed("".join(words[i:i + n])) for i, w in enumerate(words) if w[:1].isupper() or "." in w.strip(".") for n in range(1, 5)}
+    said -= {_squashed(name) for name in (inp.home, inp.away, *inp.home.split(), *inp.away.split())}
+    for n in cited:
+        host = _outlet(n.source) or ""
+        if said & {x for x in (_squashed(host), _squashed(host.split(".")[0])) if len(x) >= 3}:
+            return True
+    return False
+
+
+def not_told_as_a_fact(text: str, folded: str, lang: str, cited: Sequence[NewsItem], inp: NarrativeInput) -> bool:
+    """Whether a sentence that cites news only one outlet tells (PROBABLE) says so: who tells it, or that it is not confirmed (IA-596)."""
+    return ATTRIBUTION[lang].search(folded) is not None or RUMOUR_WORDS[lang].search(folded) is not None or names_its_outlet(text, cited, inp)
+
+
+_NOBODY_SAYS: Final[dict[str, re.Pattern[str]]] = {
+    "es": re.compile(r"\b([Ss]eg[uú]n) (?:una (?:informaci[oó]n|fuente)|informaciones|un (?:informe|reporte|medio)|informes|reportes)(?: (?:sin confirmar|publicad[oa]s?))?(?=[,.;]|$)"),
+    "en": re.compile(r"\b([Aa]ccording to) (?:an? )?(?:(?:unconfirmed|published) )?(?:reports?|source)(?=[,.;]|$)"),
+}
+"""How a sentence says that somebody tells something, and not who («según una información sin confirmar»)."""
+
+
+def with_its_outlet[OutT: BaseModel](out: OutT, inp: NarrativeInput) -> OutT:
+    """IA-596: a sentence of the writer that cites only news one outlet tells (PROBABLE) and does not say who, with the outlet at its end - «Dominic Iorfa es
+    duda tras salir al descanso con problema de espalda, según bbc.com» -, and one that tells it by «según una información» with the outlet in its place: the
+    code knows who it is. Such a sentence was refused («a probable item told as
+    a fact»), and since IA-554 made of most absences of the press a PROBABLE it was the first cause of what a chronicle lost: 54 of the matches of 25 to
+    27-dic-2026 lost 53 sentences by it - an absence, a suspension, a doubt, most of them -, and five chronicles whole. Before the checks, as
+    ``fact_names``; nothing else of a sentence changes, and one that would be too long is left as it is."""
+    news = {n.ref: n for n in inp.news}
+
+    def fix(x: SentenceOut, lang: str) -> SentenceOut:
+        cited = [news[r.strip()] for r in x.refs if r.strip() in news]
+        outlets = list(dict.fromkeys(o for n in cited if (o := _outlet(n.source)) is not None))
+        if not outlets or any(n.status != "PROBABLE" for n in cited):
+            return x
+        outlet = _joined(outlets, "y" if lang == "es" else "and")
+        text = _clean(x.text)
+        named = _NOBODY_SAYS[lang].sub(lambda m: f"{m.group(1)} {outlet}", text, count=1)
+        if named != text and len(named) <= TEXT_MAX:
+            return x.model_copy(update={"text": named})
+        if not_told_as_a_fact(text, fold(_strip_names(_unnamed(text, lang, inp), inp.names)), lang, cited, inp):
+            return x
+        told = f"{text.rstrip(' .')}, {'según' if lang == 'es' else 'according to'} {outlet}."
+        return x.model_copy(update={"text": told}) if len(told) <= TEXT_MAX else x
+
+    def section(obj: Any, lang: str) -> Any:
+        update = {k: [fix(x, lang) for x in v] for k in type(obj).model_fields
+                  if isinstance(v := getattr(obj, k), list) and v and all(isinstance(x, SentenceOut) for x in v)}
+        return obj.model_copy(update=update) if update else obj
+
+    return out.model_copy(update={lang: section(getattr(out, lang), lang) for lang in ("es", "en")})
 
 
 DIRECTION: Final[dict[str, re.Pattern[str]]] = {
@@ -8978,8 +9135,9 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
     refs = [r.strip() for r in s.refs]
     if not TEXT_MIN <= len(text) <= TEXT_MAX:
         return f"length {len(text)} outside {TEXT_MIN}-{TEXT_MAX}"
-    if not refs or len(refs) > MAX_REFS:
-        return f"{len(refs)} references (1 to {MAX_REFS})"
+    most = MAX_REFS_OF_WHO_IS_OUT if all(r.startswith(("E:", "P:absences.")) for r in refs) else MAX_REFS
+    if not refs or len(refs) > most:
+        return f"{len(refs)} references (1 to {most})"
     given = {f.ref for f in inp.facts}
     news = {n.ref: n for n in inp.news}
     unknown = [r for r in refs if r not in news and not (r.startswith("P:") and _covered(r, given))]
@@ -9183,7 +9341,7 @@ def check_sentence(s: SentenceOut, *, lang: str, section: str, inp: NarrativeInp
                 and not any(CLASH_CLAIM.search(fold(n.claim)) for n in cited_news):
             return (f"calls the news it cites contradictory ({m.group(0)!r}), but none of them is CONTRADICTORY: what agrees, or is of "
                     "different players, is no contradiction (a rumour is called 'rumor sin confirmar' / 'unconfirmed rumour')")  # IA-424
-        if all(n.status == "PROBABLE" for n in cited_news) and ATTRIBUTION[lang].search(folded) is None:
+        if all(n.status == "PROBABLE" for n in cited_news) and not not_told_as_a_fact(text, folded, lang, cited_news, inp):
             return "a probable item told as a fact (attribute it)"
     whole = fold(text)
     for f in cited:
@@ -9520,7 +9678,7 @@ def validate(out: Any, inp: NarrativeInput, *, sections: Sequence[str] = SECTION
                           for section in sections if section in inp.sections]
                    for lang in ("es", "en")}
         content["sources"] = [{"name": name} for name in sources_of(content["es"], inp)]
-        placed = news_placed(inp)  # IA-569: the news of the match, of each side
+        placed = news_placed(inp, [x["text"] for sec in content["es"] for x in sec["sentences"]])  # IA-569: the news of the match, of each side
         carried = carried_told(inp)
         told_by_code = {ref for xs in (*(side["es"] for side in placed.values()), carried["es"]) for x in xs for ref in x["refs"]}
         for n in inp.placed:  # ...and their outlets are sources of the chronicle too
@@ -10006,7 +10164,7 @@ def rechecked(content: Mapping[str, Any], inp: NarrativeInput, spec: Spec | None
     else:
         out = normalize_voice(out) if inp.voice else normalize_v3(out)  # IA-551: made right as the voice's answer is
         sections, extra, may_go = SECTIONS, (voice_check if inp.voice else None), MAY_GO  # IA-540: the voice's own checks too
-    out = fact_names(out, inp)  # IA-474
+    out = with_its_outlet(fact_names(out, inp), inp)  # IA-474, IA-596
     verdict = validate(out, inp, sections=sections, extra=extra)
     if not verdict.ok:
         verdict = salvage(out, inp, verdict, sections=sections, extra=extra, trim_over=True)
@@ -10677,7 +10835,7 @@ def narrate(conn: psycopg.Connection[Any], settings: AiSettings, inp: NarrativeI
                 parsed = kept
             if spec.normalize is not None:
                 parsed = spec.normalize(parsed)
-            parsed = fact_names(parsed, inp)  # IA-474
+            parsed = with_its_outlet(fact_names(parsed, inp), inp)  # IA-474, IA-596
         except ValidationError as exc:
             error = "invalid_output: " + "; ".join(f"{'.'.join(str(x) for x in e['loc'])}: {e['msg']}"
                                                    for e in exc.errors()[:4])

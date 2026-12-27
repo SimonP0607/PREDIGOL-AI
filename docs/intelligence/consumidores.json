@@ -423,7 +423,7 @@
    "sin_pruebas": 14
   },
   "evidence": {
-   "archivos": 234,
+   "archivos": 235,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/ia_baseline.sql",
@@ -592,7 +592,7 @@
    },
    "por_clase": {
     "módulo": 101,
-    "prueba": 102,
+    "prueba": 103,
     "ruta": 19,
     "script": 7,
     "trabajo": 4,
@@ -980,7 +980,7 @@
    "sin_pruebas": 16
   },
   "news_items": {
-   "archivos": 39,
+   "archivos": 40,
    "consumidores": [
     "backend/apps/worker/scheduler.py",
     "backend/scripts/ia_general_news.py",
@@ -1029,7 +1029,7 @@
    },
    "por_clase": {
     "módulo": 17,
-    "prueba": 14,
+    "prueba": 15,
     "ruta": 3,
     "script": 3,
     "trabajo": 1,
