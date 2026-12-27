@@ -84,7 +84,7 @@ def text_of(rows: Sequence[dict[str, Any]]) -> str:
 
 
 def money(conn: Any, *, at: datetime) -> dict[str, str]:
-    return {sweep.SEARCH_PIECE: str(sweep.spent(conn, sweep.VERSION, at=at)), sweep.READ_PIECE: str(sweep.spent(conn, general.VERSION, at=at))}
+    return {sweep.SEARCH_PIECE: str(sweep.spent(conn, sweep.VERSION, at=at)), sweep.READ_PIECE: str(sweep.spent_reading(conn, at=at))}
 
 
 def main(argv: Sequence[str] | None = None) -> int:

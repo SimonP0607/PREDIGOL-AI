@@ -146,7 +146,7 @@ def test_no_two_surfaces_share_a_schema_and_the_versions_are_the_codes() -> None
     from fbi.news import writer as news_writer
     codes = {v for k, v in vars(prompts).items() if k.endswith("_VERSION") and isinstance(v, str)}
     codes |= {patterns.VERSION, job.VERSION, job.TRANSLATE_VERSION, narrator.PROMPT_VERSION, lab.PROBE_CACHE_VERSION, lab.PROBE_SCHEMA_VERSION,
-              news_writer.PROMPT_VERSION, news_general.VERSION, chronicle_writer.PROMPT_VERSION, chronicle_analysis.PROMPT_VERSION,
+              news_writer.PROMPT_VERSION, news_general.VERSION, news_general.CHECK_VERSION, chronicle_writer.PROMPT_VERSION, chronicle_analysis.PROMPT_VERSION,
               chronicle_analysis.TRANSLATION_VERSION}
     for s in outputs.SURFACES:
         assert set(s.versions) <= codes, s.name
@@ -163,11 +163,16 @@ def test_the_coverage_is_honest_about_what_has_no_support_but_its_shape() -> Non
         # IA-585: PrediGol's own headline and sentence; the server checks numbers and names against the page, and that they are no copy of it
         "news-general-v1:entries[].claim", "news-general-v1:entries[].headline", "news-general-v1:entries[].claim_en",
         "news-general-v1:entries[].headline_en", "news-general-v1:entries[].hook_why",
+        # IA-585: the second look. What it says is wrong is for the reading by hand; what it corrects stands the same checks as the reader's words
+        "news-general-check-v1:checks[].news", "news-general-check-v1:checks[].headline_fault", "news-general-check-v1:checks[].sentence_fault",
+        "news-general-check-v1:checks[].others_fault", "news-general-check-v1:checks[].hook_why",
+        "news-general-check-v1:checks[].headline_fixed", "news-general-check-v1:checks[].headline_fixed_en", "news-general-check-v1:checks[].sentence_fixed",
+        "news-general-check-v1:checks[].sentence_fixed_en",
         "pick-postmortem-v4:lessons[]", "pick-postmortem-v4:summary", "pmr-v1:narrative", "postmortem-v3:lessons[]",
         "postmortem-v3:summary", "review-v2:reason"])
     assert [s.name for s in outputs.SURFACES if s.reader] == [
         "extract-v1", "news-items-v1", "brief-v8", "review-v2", "postmortem-v3", "pick-postmortem-v4", "learning-v2", "narrative",
-        "narrative-news-en", "pick-why-v1", "news-general-v1"]
+        "narrative-news-en", "pick-why-v1", "news-general-v1", "news-general-check-v1"]
 
 
 # ── 2. contract, per surface ─────────────────────────────────────────────────────────────────────────────────────

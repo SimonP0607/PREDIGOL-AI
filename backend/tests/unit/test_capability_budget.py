@@ -55,7 +55,7 @@ def test_every_capability_has_one_key_an_envelope_a_positive_cap_and_where_its_f
 def test_the_caps_of_each_envelope_fit_inside_it() -> None:
     for envelope, row in declared().items():
         assert D(row["declared_usd"]) <= D(row["envelope_usd"]) == DECISION_12[envelope], envelope
-    assert declared()["production"] == {"declared_usd": "64.90", "envelope_usd": "185.00"}
+    assert declared()["production"] == {"declared_usd": "71.90", "envelope_usd": "185.00"}
     assert declared()["exa"] == {"declared_usd": "24.00", "envelope_usd": "35.00"}, "IA-585: 15 for the general news, the owner's yes of 26 Dec 2026"
 
 
