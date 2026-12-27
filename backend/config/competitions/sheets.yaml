@@ -9,10 +9,10 @@
 # says each field confirmed one by one since 22-dic-2026 (IA-498).
 # `research: C` (IA-605): its division does not raise its research level yet - the owner orders the new leagues in the eleventh axis.
 schema: competition-sheets/2
-version: 7
+version: 8
 checked_on: 2026-12-27
 review_by: 2027-07-01
-source: "Divisiones: pirámide pública de ligas de cada país (19-dic-2026). Identidad y formato de las 200 competiciones seguidas: web oficial de cada competición u organizador, prensa y Wikipedia de la temporada, leídas por Intelligence el 21 y el 22-dic-2026; las 71 de las dos primeras tandas de los mercados de predicción (al final), el 27-dic-2026."
+source: "Divisiones: pirámide pública de ligas de cada país (19-dic-2026). Identidad y formato de las 200 competiciones seguidas: web oficial de cada competición u organizador, prensa y Wikipedia de la temporada, leídas por Intelligence el 21 y el 22-dic-2026; las 112 de las cuatro tandas de los mercados de predicción (al final), el 27-dic-2026."
 review_state: annotated  # annotated: written by Intelligence from public sources; reviewed: read against the organiser's own document
 press_source: "Recomendación del dueño del 18-dic-2026 y su confirmación del 19-dic-2026: Championship, 2. Bundesliga, Segunda de España, Serie B y Ligue 2."
 competitions:
@@ -5926,4 +5926,1052 @@ competitions:
       - {field: feeds, url: "https://www.uefa.com/womenseuropacup/fixtures-results/format/"}
     review_by: 2027-02-02
     note: "Segunda edición; la primera la ganó el Häcken. 2026-27: 44 equipos, 13 con entrada directa y 31 que vienen de las previas de la Champions femenina. Cuartos el 3 y 4 y el 10 y 11 de febrero; semifinales el 23 y 24 de marzo y el 31 de marzo y 1 de abril; final el 1 o 2 y el 8 o 9 de mayo. La campeona entra en la tercera ronda previa de la Champions 2027-28."
+    research: C
+  # The 29 of the third batch and the 12 of the fourth (config/expansion.yaml, batches 12 and 13; IA-607): the ones that come back in 2027, and national teams. Read on 27-dic-2026.
+  - league_id: 131
+    name: "Primera B Metropolitana"
+    country: "Argentina"
+    official: "Campeonato de Primera División B"
+    aka: ["Primera B Metropolitana", "B Metropolitana", "Primera B", "Primera División B", "B Metro"]
+    kind: league
+    confederation: CONMEBOL
+    organiser: "Asociación del Fútbol Argentino (AFA)"
+    division: 3
+    pyramid: men
+    scope: national
+    format: league_then_playoffs
+    legs: two_legged
+    reserves: none_playing
+    final_phase: "El 1.º es campeón y sube; del 2.º al 9.º juegan el Reducido por el segundo ascenso: cuartos, semifinales y final a ida y vuelta, con la vuelta en casa del mejor ubicado y penales si sigue igualado; bajan los dos últimos"
+    feeds:
+      - {to: "Primera Nacional", via: promotion}
+      - {to: "Primera C", via: relegation}
+      - {to: "Copa Argentina", via: qualification}
+    source: {publisher: "Asociación del Fútbol Argentino", url: "https://www.afa.com.ar"}
+    evidence:
+      - {field: format, url: "https://assets1.afa.com.ar/2026/Lau/Boletin-Especial-6824---Reglamento-del-Campeonato-de-Primera-Division-B-2026.pdf"}
+      - {field: legs, url: "https://assets1.afa.com.ar/2026/Lau/Boletin-Especial-6824---Reglamento-del-Campeonato-de-Primera-Division-B-2026.pdf"}
+      - {field: final_phase, url: "https://assets1.afa.com.ar/2026/Lau/Boletin-Especial-6824---Reglamento-del-Campeonato-de-Primera-Division-B-2026.pdf"}
+      - {field: feeds, url: "https://assets1.afa.com.ar/2025/Boletin-Especial-6812---Clasificacion-y-Sistema-de-Disputa-Copa-Argentina-2027.pdf"}
+      - {field: reserves, url: "https://espndeportes.espn.com/futbol/posiciones/_/liga/arg.3/primera-b", official: false}
+    changes:
+      - {season: 2027, what: "Vuelve la Promoción: además de los ascensos y descensos directos habrá una serie por subir y otra por no bajar, a ida y vuelta según la prensa; el reglamento de 2027 debe fijar qué puestos las juegan.", what_en: "The Promoción returns: on top of direct promotion and relegation there will be one tie to go up and another to stay up, two-legged according to the press; the 2027 rules must say which places play them.", source: "https://www.ellitoral.com/deportes/afa-primeranacional-ligaprofesional-futbol-ascenso_0_8zYVPJcSPP.html", official: false}
+    review_by: 2027-01-23
+    note: "Lo descrito es la edición de 2026: 22 equipos y 42 fechas a ida y vuelta; campeón, Excursionistas, y segundo ascenso para Arsenal, que ganó el Reducido en penales a Camioneros. La de 2027 está programada del 6 de febrero al 30 de octubre; su reglamento seguía sin publicarse a fines de diciembre, así que faltan el número de equipos y los puestos de la Promoción."
+    research: C
+  - league_id: 116
+    name: "Premier League"
+    country: "Belarus"
+    official: "Vysshaya Liga"
+    aka: ["Betera-Vysshaya Liga", "Высшая лига", "Belarusian Premier League", "Liga Premier de Bielorrusia"]
+    kind: league
+    confederation: UEFA
+    organiser: "Belarusian Football Federation (ABFF)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    legs: two_legged
+    reserves: barred
+    final_phase: "Dos vueltas, 30 jornadas, sin fase final; bajan el 15.º y el 16.º, y el 14.º juega la permanencia a ida y vuelta contra el 3.º de la segunda categoría"
+    feeds:
+      - {to: "Belarusian First League", via: relegation}
+      - {to: "UEFA Champions League", via: qualification}
+      - {to: "UEFA Conference League", via: qualification}
+    source: {publisher: "Belarusian Football Federation (ABFF)", url: "https://abff.by"}
+    evidence:
+      - {field: official, url: "https://abff.by/uploads/images/files/69cd1a9d4449e064871413.pdf"}
+      - {field: format, url: "https://abff.by/uploads/images/files/69cd1a9d4449e064871413.pdf"}
+      - {field: legs, url: "https://abff.by/uploads/images/files/69cd1a9d4449e064871413.pdf"}
+      - {field: final_phase, url: "https://abff.by/uploads/images/files/69cd1a9d4449e064871413.pdf"}
+      - {field: reserves, url: "https://abff.by/uploads/images/files/69cd1a9d4449e064871413.pdf"}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/2026_Belarusian_Premier_League", official: false}
+    review_by: 2027-03-05
+    note: "2027: 16 clubes, a falta de licencias; suben Niva Dolbizno y Lida, bajan BATE y Naftan. Sin fecha de inicio publicada (en 2026, el 20 de marzo) ni reglamento de 2027: las reglas son las de 2026. Campeón de 2026: ML Vitebsk. En diciembre de 2026 la Unión Europea prohibió que equipos bielorrusos jueguen en su territorio, lo que puede afectar a las plazas europeas."
+    research: C
+  - league_id: 75
+    name: "Serie C"
+    country: "Brazil"
+    official: "Campeonato Brasileiro Série C"
+    aka: ["Série C", "Brasileirão Série C", "Brasileiro Série C", "Tercera división de Brasil"]
+    kind: league
+    confederation: CONMEBOL
+    organiser: "Confederação Brasileira de Futebol (CBF)"
+    division: 3
+    pyramid: men
+    scope: national
+    format: league_then_playoffs
+    legs: two_legged
+    reserves: none_playing
+    final_phase: "Los ocho primeros de la primera fase, a una vuelta, pasan a dos cuadrangulares a ida y vuelta, sin arrastrar puntos: suben los dos mejores de cada uno y los ganadores juegan la final a ida y vuelta; bajan los dos últimos de la primera fase"
+    feeds:
+      - {to: "Campeonato Brasileiro Série B", via: promotion}
+      - {to: "Campeonato Brasileiro Série D", via: relegation}
+      - {to: "Copa do Brasil", via: qualification}
+    source: {publisher: "Confederação Brasileira de Futebol", url: "https://www.cbf.com.br"}
+    evidence:
+      - {field: format, url: "https://www.cbf.com.br/futebol-brasileiro/noticias/campeonato-brasileiro-serie-c/a/titulo-do-maringa-encerra-ultima-serie-c-com-20-clubes"}
+      - {field: legs, url: "https://www.cbf.com.br/futebol-brasileiro/noticias/campeonato-brasileiro-serie-c/a/serie-c-maringa-e-ferroviaria-decidem-o-titulo-nos-dias-17-e-24-de-outubro"}
+      - {field: final_phase, url: "https://esportegoiano.com.br/wp-content/uploads/2026/02/Veja-o-regulamento-geral-da-Serie-C-2026.pdf", official: false}
+      - {field: feeds, url: "https://www.cbf.com.br/futebol-brasileiro/noticias/campeonato-brasileiro-serie-c/a/maringa-e-campeao-da-serie-c-2026"}
+      - {field: reserves, url: "https://tribunadejundiai.com.br/mais/esportes/brasileirao-serie-c-2027-lista-dos-24-clubes-foi-definida-veja-todos/", official: false}
+    changes:
+      - {season: 2027, what: "Pasa de 20 a 24 clubes con el mismo sistema: primera fase a una vuelta, ahora de 23 jornadas, segunda fase y final; los descensos siguen siendo dos.", what_en: "It grows from 20 to 24 clubs with the same system: a single-round first phase, now 23 rounds, a second phase and a final; two clubs still go down.", source: "https://www.cbf.com.br/futebol-brasileiro/noticias/campeonato-brasileiro-serie-c/a/titulo-do-maringa-encerra-ultima-serie-c-com-20-clubes"}
+    review_by: 2027-03-21
+    note: "2027: 24 clubes, del 4 de abril al 31 de octubre, con pausa del 19 de junio al 10 de julio por el Mundial femenino. Campeón de 2026, el Maringá, ante la Ferroviária (1-1 y 2-1). El detalle de las fases sale del reglamento de 2026: el de 2027 no se había publicado, pero la CBF ya dijo que el sistema se mantiene."
+    research: C
+  - league_id: 259
+    name: "Canadian Championship"
+    country: "Canada"
+    official: "TELUS Canadian Championship"
+    aka: ["Canadian Championship", "Voyageurs Cup", "CanChamp", "Campeonato Canadiense", "Copa Voyageurs"]
+    kind: cup
+    confederation: CONCACAF
+    organiser: "Canada Soccer"
+    format: knockout
+    legs: mixed
+    reserves: barred
+    final_phase: "Ronda preliminar a partido único, cuartos y semifinales a ida y vuelta, con la vuelta en casa del mejor del ranking, y final a partido único con el campo por sorteo; si sigue el empate, prórroga y penales"
+    feeds:
+      - {to: "Concacaf Champions Cup", via: qualification}
+    source: {publisher: "Canada Soccer", url: "https://canadasoccer.com/championship/canchamp/"}
+    evidence:
+      - {field: legs, url: "https://canadasoccer.com/wp-content/uploads/2026/04/2026_pdf_CS_Masc_CanChamp_Regulations.pdf"}
+      - {field: final_phase, url: "https://canadasoccer.com/wp-content/uploads/2026/04/2026_pdf_CS_Masc_CanChamp_Regulations.pdf"}
+      - {field: reserves, url: "https://canadasoccer.com/wp-content/uploads/2026/04/2026_pdf_CS_Masc_CanChamp_Regulations.pdf"}
+    review_by: 2027-01-31
+    note: "Lo descrito es el reglamento de 2026. Canada Soccer ya tiene a los 15 clubes de 2027 (tres de la MLS, los ocho de la Canadian Premier League y cuatro de las ligas regionales), sin sorteo ni fechas publicados. Campeón de 2026, Forge FC, en penales (4-2) tras el 1-1 en el campo del CF Montréal, el 21 de octubre."
+    research: C
+  - league_id: 170
+    name: "League One"
+    country: "China"
+    official: "China League One"
+    aka: ["Chinese League One", "中甲联赛", "Jia League", "Zhongjia", "Segunda división de China"]
+    kind: league
+    confederation: AFC
+    organiser: "Chinese Professional Football League (CFL), con la Chinese Football Association"
+    division: 2
+    pyramid: men
+    scope: national
+    format: league
+    legs: two_legged
+    reserves: allowed
+    final_phase: "Sin fase final: 30 jornadas a ida y vuelta y es campeón el primero. Suben directo los dos primeros. En 2027 baja directo un equipo y otro se juega la permanencia contra uno de la tercera división; en 2026 bajaron dos y ese cruce, con el 14.º, fue a ida y vuelta"
+    feeds:
+      - {to: "Chinese Super League", via: promotion}
+      - {to: "China League Two", via: relegation}
+    source: {publisher: "Chinese Professional Football League (CFL)", url: "https://www.cfl-china.cn"}
+    evidence:
+      - {field: aka, url: "https://en.wikipedia.org/wiki/China_League_One", official: false}
+      - {field: organiser, url: "https://www.thecfa.cn/"}
+      - {field: format, url: "https://www.peopleapp.com/column/30053506271-500007774985", official: false}
+      - {field: legs, url: "https://c.m.163.com/news/a/LB6VG7TJ0556JOXB.html", official: false}
+      - {field: reserves, url: "https://cn.chinadaily.com.cn/a/202611/11/WS6af4296ee4b0e14252fca8b0.html", official: false}
+      - {field: final_phase, url: "https://www.xinhuanet.com/sports/20261111/33028e0144f04251a28765d18d30c33e/c.html", official: false}
+    changes:
+      - {season: 2027, what: "Baja directo un equipo y otro va al cruce con la tercera división; en 2026 bajaron dos directos y el 14.º jugó el cruce. Suben más clubes desde abajo para llegar a los 18 de 2028.", what_en: "One club goes straight down and another plays the tie against the third tier; in 2026 two went straight down and the 14th played the tie. More clubs come up from below to reach the 18 of 2028.", source: "https://www.xinhuanet.com/sports/20261111/33028e0144f04251a28765d18d30c33e/c.html", official: false}
+      - {season: 2027, what: "Se prueba la plaza de jugador especial, que sustituye a la de futbolistas de Hong Kong, Macao y Taiwán y admite también a extranjeros llegados a China con menos de 22 años, salvo porteros. Las plantillas ganan tres plazas para sub-21.", what_en: "A special-player place is tried out. It replaces the one for players from Hong Kong, Macau and Taiwan and also admits foreigners who moved to China before turning 22, goalkeepers excepted. Squads gain three under-21 places.", source: "https://cn.chinadaily.com.cn/a/202611/11/WS6af4296ee4b0e14252fca8b0.html", official: false}
+      - {season: 2028, what: "La liga crece de 16 a 18 clubes.", what_en: "The league grows from 16 to 18 clubs.", source: "https://www.xinhuanet.com/sports/20261111/33028e0144f04251a28765d18d30c33e/c.html", official: false}
+    review_by: 2027-02-20
+    note: "2027: 16 equipos, del 6 de marzo al 6 de noviembre. Hay menos descensos porque la liga tendrá 18 clubes en 2028. Debuta un filial, Shandong Taishan B: un equipo B puede jugar aquí, pero nunca en la misma categoría que su primer equipo. Campeón de 2026: Guangdong GZ-Power, que sube con Nantong Zhiyun; bajaron Meizhou Hakka, Foshan Nanshi y, en el cruce, Jiangxi Dingnan United. Llegan de la Superliga Wuhan Three Towns y Qingdao Hainiu."
+    research: C
+  - league_id: 171
+    name: "FA Cup"
+    country: "China"
+    official: "Chinese FA Cup"
+    aka: ["CFA Cup", "Chinese Football Association Cup", "中国足协杯", "Copa de China"]
+    kind: cup
+    confederation: AFC
+    organiser: "Chinese Football Association (CFA)"
+    format: knockout
+    legs: single
+    final_phase: "Ocho rondas a partido único; la final, en una sede fijada de antemano. En 2026, un empate a los 90 minutos fue directo a penales en las cuatro primeras rondas, y en la quinta hubo antes una prórroga; de cuartos en adelante no se encontró la regla"
+    feeds:
+      - {to: "AFC Champions League Elite", via: qualification}
+      - {to: "Chinese FA Super Cup", via: winner}
+    source: {publisher: "Chinese Football Association", url: "https://www.thecfa.cn"}
+    evidence:
+      - {field: official, url: "https://www.thecfa.cn/zuxiebei/20261207/38560.html"}
+      - {field: aka, url: "https://www.chinadailyhk.com/article/643743", official: false}
+      - {field: format, url: "https://www.thecfa.cn/zuxiebei/20261208/38562.html"}
+      - {field: legs, url: "https://www.thecfa.cn/zuxiebei/20261208/38562.html"}
+      - {field: feeds, url: "https://www.thecfa.cn/zuxiebei/20261207/38560.html"}
+    review_by: 2027-03-12
+    unconfirmed: [final_phase]
+    note: "Formato de la edición de 2026: 80 clubes en el cuadro; los de segunda entraron en la tercera ronda y los de la Superliga, en la cuarta. Campeón: Shanghai Port, 5-1 al Yunnan Yukun en Suzhou el 6 de diciembre. La de 2027 tendrá otra vez ocho rondas, desde el 26 de marzo hasta una final no más tarde del 5 de diciembre; el número de clubes, la sede y el reglamento no estaban publicados. El campeón juega la Supercopa contra el de liga."
+    research: C
+  - league_id: 329
+    name: "Meistriliiga"
+    country: "Estonia"
+    official: "Premium liiga"
+    aka: ["A. Le Coq Premium liiga", "Meistriliiga", "Estonian Premium Liiga", "Liga de Estonia"]
+    kind: league
+    confederation: UEFA
+    organiser: "Eesti Jalgpalli Liit (EJL)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    legs: two_legged
+    reserves: barred
+    final_phase: "Cuatro vueltas, 36 jornadas, sin fase final; baja el 10.º y el 9.º juega la permanencia a ida y vuelta contra el 2.º de la Esiliiga, con prórroga y penales si sigue igualada"
+    feeds:
+      - {to: "Esiliiga", via: relegation}
+      - {to: "UEFA Champions League", via: qualification}
+      - {to: "UEFA Conference League", via: qualification}
+    source: {publisher: "Eesti Jalgpalli Liit", url: "https://jalgpall.ee"}
+    evidence:
+      - {field: official, url: "https://jalgpall.ee/ejl/dokumendid"}
+      - {field: format, url: "https://www.jalgpall.ee/docs/1%20Eesti%202027.%20a%20meistriv%F5istluste%20Premium%20ja%20Esiliigade%20juhend.pdf"}
+      - {field: legs, url: "https://www.jalgpall.ee/docs/1%20Eesti%202027.%20a%20meistriv%F5istluste%20Premium%20ja%20Esiliigade%20juhend.pdf"}
+      - {field: final_phase, url: "https://www.jalgpall.ee/docs/1%20Eesti%202027.%20a%20meistriv%F5istluste%20Premium%20ja%20Esiliigade%20juhend.pdf"}
+      - {field: reserves, url: "https://www.jalgpall.ee/docs/1%20Eesti%202027.%20a%20meistriv%F5istluste%20Premium%20ja%20Esiliigade%20juhend.pdf"}
+      - {field: feeds, url: "https://jalgpall.ee/voistlused/premium-liiga/premium-liiga-tutvustus"}
+    review_by: 2027-02-19
+    note: "Reglas de 2027, ya aprobadas: 10 clubes, desde marzo y hasta diciembre como tarde; no se encontró la fecha de la primera jornada (en 2026 fue a principios de marzo). Sube Welco, campeón de la Esiliiga, y baja Narva Trans; Kuressaare salvó la permanencia ante Viimsi. Los filiales no pueden subir. Campeón de 2026: FCI Levadia."
+    research: C
+  - league_id: 367
+    name: "Meistaradeildin"
+    country: "Faroe-Islands"
+    official: "Meistaradeildin"
+    aka: ["Betri deildin", "Betri deildin menn", "Faroe Islands Premier League", "Liga de las Islas Feroe"]
+    kind: league
+    confederation: UEFA
+    organiser: "Fótbóltssamband Føroya (FSF)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    reserves: barred
+    final_phase: "Tres vueltas, 27 jornadas, sin fase final; bajan el 9.º y el 10.º. Excepción: si el segundo club con derecho a subir acaba entre el 4.º y el 8.º de la 1. deild, se juega la plaza contra el 9.º"
+    feeds:
+      - {to: "1. deild", via: relegation}
+      - {to: "UEFA Champions League", via: qualification}
+      - {to: "UEFA Conference League", via: qualification}
+      - {to: "Stórsteypadystur", via: winner}
+    source: {publisher: "Fótbóltssamband Føroya (FSF)", url: "https://www.fsf.fo"}
+    evidence:
+      - {field: official, url: "https://www.fsf.fo/fsf/logir-og-reglur-2/kappingarreglur/kappingarreglur/"}
+      - {field: format, url: "https://en.wikipedia.org/wiki/2026_Faroe_Islands_Premier_League", official: false}
+      - {field: final_phase, url: "https://www.fsf.fo/fsf/logir-og-reglur-2/kappingarreglur/kappingarreglur/"}
+      - {field: reserves, url: "https://www.fsf.fo/fsf/logir-og-reglur-2/kappingarreglur/kappingarreglur/"}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/2026_Faroe_Islands_Premier_League", official: false}
+    review_by: 2027-02-19
+    note: "Reglamento vigente; no se encontró cambios para 2027 ni la fecha de inicio (en 2026, el 6 de marzo). 2027: 10 clubes; suben B71 y FC Suðuroy, bajan 07 Vestur y B68. Un club no puede tener dos equipos en la categoría: en 2026 el 2.º de la 1. deild fue un filial, Víkingur II, y subió el 3.º. Campeón de 2026: NSÍ Runavík."
+    research: C
+  - league_id: 491
+    name: "Løgmanssteypid"
+    country: "Faroe-Islands"
+    official: "Løgmanssteypið"
+    aka: ["Faroe Islands Cup", "Steypakappingin", "Copa de las Islas Feroe"]
+    kind: cup
+    confederation: UEFA
+    organiser: "Fótbóltssamband Føroya (FSF)"
+    format: knockout
+    legs: mixed
+    reserves: barred
+    final_phase: "Partido único hasta los cuartos de final, semifinales a ida y vuelta y final a un partido; si hay empate, prórroga de 30 minutos y, si sigue, penales"
+    feeds:
+      - {to: "UEFA Conference League", via: qualification}
+      - {to: "Stórsteypadystur", via: winner}
+    source: {publisher: "Fótbóltssamband Føroya (FSF)", url: "https://www.fsf.fo"}
+    evidence:
+      - {field: organiser, url: "https://www.fsf.fo/fsf/logir-og-reglur-2/kappingarreglur/kappingarreglur-fyri-steypakappingar-2/"}
+      - {field: legs, url: "https://www.fsf.fo/fsf/logir-og-reglur-2/kappingarreglur/kappingarreglur-fyri-steypakappingar-2/"}
+      - {field: final_phase, url: "https://www.fsf.fo/fsf/logir-og-reglur-2/kappingarreglur/kappingarreglur-fyri-steypakappingar-2/"}
+      - {field: reserves, url: "https://www.fsf.fo/fsf/logir-og-reglur-2/kappingarreglur/kappingarreglur-fyri-steypakappingar-2/"}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/Faroe_Islands_Cup", official: false}
+    review_by: 2027-03-24
+    note: "Reglamento de copa vigente; no se encontró las fechas de 2027 (en 2026 empezó el 15 de abril). Cada club inscribe un solo equipo, así que no juegan filiales junto al primer equipo; en 2026 fueron 16. El ganador disputa la supercopa contra el campeón de liga. Campeón de 2026: Víkingur, 2-0 a KÍ en Tórsvøllur el 5 de septiembre."
+    research: C
+  - league_id: 1087
+    name: "Ykkösliiga"
+    country: "Finland"
+    official: "Ykkösliiga"
+    aka: ["Miesten Ykkösliiga", "Segunda división de Finlandia"]
+    kind: league
+    confederation: UEFA
+    organiser: "Suomen Palloliitto"
+    division: 2
+    pyramid: men
+    scope: national
+    format: league
+    legs: two_legged
+    reserves: allowed
+    final_phase: "Tres vueltas, 27 jornadas: sube el 1.º, el 2.º juega el ascenso a ida y vuelta contra el 11.º de primera, el 9.º la permanencia a ida y vuelta contra el 2.º de la Ykkönen y baja el 10.º"
+    feeds:
+      - {to: "Veikkausliiga", via: promotion}
+      - {to: "Miesten Ykkönen", via: relegation}
+    source: {publisher: "Suomen Palloliitto", url: "https://www.palloliitto.fi"}
+    evidence:
+      - {field: format, url: "https://edustus.pk-35.fi/miehet-edustus/ykkosliigan-ohjelma-julki-kausi-alkaa-kiinnostavilla-kotipeleilla/", official: false}
+      - {field: legs, url: "https://mikkelinpalloilijat.fi/edustus-mp-aloittaa-ykkosliigan-kahdella-vierasottelulla-huhtikuun-alussa/", official: false}
+      - {field: final_phase, url: "https://mikkelinpalloilijat.fi/edustus-mp-aloittaa-ykkosliigan-kahdella-vierasottelulla-huhtikuun-alussa/", official: false}
+      - {field: reserves, url: "https://www-assets.palloliitto.fi/62562/1772706761-kilpailumaaraykset-2026-jalkapallo.pdf"}
+    review_by: 2027-03-19
+    note: "Reglas de 2026; las de 2027 no se pudieron leer. En 2027 son 10 equipos: llegan IFK Mariehamn (baja de primera), RoPS y Tampere United, y ya no están KTP, KäPa ni SJK Akatemia. El filial Klubi 04, del HJK, juega pero no puede subir a primera. No se encontró la fecha de inicio de 2027; en 2026 empezó a principios de abril. Campeón de 2026: KTP, que asciende."
+    research: C
+  - league_id: 246
+    name: "Suomen Cup"
+    country: "Finland"
+    official: "Suomen Cup"
+    aka: ["Miesten Suomen Cup", "Finnish Cup", "Copa de Finlandia"]
+    kind: cup
+    confederation: UEFA
+    organiser: "Suomen Palloliitto"
+    format: knockout
+    legs: single
+    reserves: allowed
+    final_phase: "Todo a partido único: ocho rondas y la final. Hasta los cuartos de final el empate va directo a penales; en semifinales y en la final hay prórroga de 30 minutos y, si sigue, penales"
+    feeds:
+      - {to: "UEFA Conference League", via: qualification}
+    source: {publisher: "Suomen Palloliitto", url: "https://www.palloliitto.fi"}
+    evidence:
+      - {field: organiser, url: "https://www-assets.palloliitto.fi/62562/1768387037-miesten-suomen-cup-ja-regions-cup-roots-saannot-2026.pdf"}
+      - {field: legs, url: "https://en.wikipedia.org/wiki/2026_Finnish_Cup", official: false}
+      - {field: final_phase, url: "https://www-assets.palloliitto.fi/62562/1768387037-miesten-suomen-cup-ja-regions-cup-roots-saannot-2026.pdf"}
+      - {field: reserves, url: "https://www-assets.palloliitto.fi/62562/1768387037-miesten-suomen-cup-ja-regions-cup-roots-saannot-2026.pdf"}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/2026_Finnish_Cup", official: false}
+    review_by: 2027-01-22
+    note: "Reglas de 2026; las de 2027 no se pudieron leer. La inscripción para 2027 abrió el 30 de noviembre y en 2026 las primeras rondas empezaron el 6 de febrero. En 2026 hubo 417 inscritos: los clubes de primera entran en la 3.ª ronda, salvo los cuatro con copa europea, que entran en la 5.ª. Campeón de 2026: FC Inter, 1-0 al HJK en Tampere el 5 de septiembre."
+    research: C
+  - league_id: 327
+    name: "Erovnuli Liga"
+    country: "Georgia"
+    official: "Erovnuli Liga"
+    aka: ["Crystalbet Erovnuli Liga", "Umaglesi Liga", "Liga de Georgia"]
+    kind: league
+    confederation: UEFA
+    organiser: "Erovnuli Liga (Georgian Football Federation)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    legs: two_legged
+    reserves: none_playing
+    final_phase: "Cuatro vueltas, 36 jornadas, sin fase final; baja el 10.º, y el 8.º y el 9.º juegan la permanencia a ida y vuelta contra el 3.º y el 2.º de la Erovnuli Liga 2"
+    feeds:
+      - {to: "Erovnuli Liga 2", via: relegation}
+      - {to: "UEFA Champions League", via: qualification}
+      - {to: "UEFA Conference League", via: qualification}
+    source: {publisher: "Erovnuli Liga", url: "https://erovnuliliga.ge"}
+    evidence:
+      - {field: aka, url: "https://erovnuliliga.ge/en/tables"}
+      - {field: format, url: "https://en.wikipedia.org/wiki/2026_Erovnuli_Liga", official: false}
+      - {field: legs, url: "https://erovnuliliga.ge/ge/news/9818-dekembris-plei-opebis-ganrigi"}
+      - {field: final_phase, url: "https://en.wikipedia.org/wiki/Erovnuli_Liga_2", official: false}
+      - {field: reserves, url: "https://erovnuliliga.ge/ge/news/9836-10-kristalbet-erovnuli-liga-dakomplektda"}
+      - {field: feeds, url: "https://erovnuliliga.ge/ge/news/9814-dinamo-batumi-kristalbet-erovnuli-ligis-chempionia"}
+    review_by: 2027-02-12
+    note: "2027: los 10 clubes ya están definidos; entran Gareji y Samtredia por Meshakhte y Spaeri. No se encontró la fecha de inicio (en 2026, el 28 de febrero) ni el reglamento, así que las reglas son las de 2026. Campeón de 2026: Dinamo Batumi, vetado por la UEFA en las copas europeas; el fallo de su recurso se espera a finales de enero de 2027 y cambia el reparto de plazas."
+    research: C
+  - league_id: 164
+    name: "Úrvalsdeild"
+    country: "Iceland"
+    official: "Besta deild karla"
+    aka: ["Úrvalsdeild karla", "Besta deildin", "Efsta deild karla", "Primera división de Islandia"]
+    kind: league
+    confederation: UEFA
+    organiser: "Knattspyrnusamband Íslands (KSÍ)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league_then_split
+    reserves: barred
+    final_phase: "Tras 22 jornadas la tabla se parte: del 1.º al 6.º por el título y del 7.º al 12.º por la permanencia, cinco jornadas más dentro de cada grupo y con todos los puntos; bajan los dos últimos"
+    feeds:
+      - {to: "1. deild karla", via: relegation}
+      - {to: "UEFA Champions League", via: qualification}
+      - {to: "UEFA Conference League", via: qualification}
+    source: {publisher: "Knattspyrnusamband Íslands (KSÍ)", url: "https://www.ksi.is"}
+    evidence:
+      - {field: official, url: "https://www.ksi.is/api/download/media/iqqnyhur/handbok-leikja-2026-hbl26.pdf"}
+      - {field: format, url: "https://www.ksi.is/api/download/media/ec1f1lv1/reglugerd-ksi-um-knattspyrnumo-t-janu-ar-2026.pdf"}
+      - {field: final_phase, url: "https://www.ksi.is/api/download/media/ec1f1lv1/reglugerd-ksi-um-knattspyrnumo-t-janu-ar-2026.pdf"}
+      - {field: reserves, url: "https://www.ksi.is/api/download/media/ec1f1lv1/reglugerd-ksi-um-knattspyrnumo-t-janu-ar-2026.pdf"}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/2026_Besta_deild_karla", official: false}
+    review_by: 2027-03-26
+    note: "Reglamento vigente, de febrero de 2026: 12 clubes y 27 jornadas. Un grupo de trabajo de la federación aconsejó mantener el formato y no se encontró cambios para 2027. Suben Afturelding y Þróttur; bajan KA e ÍBV. Sin fecha oficial de inicio: la prensa lo sitúa hacia mediados de abril de 2027. Campeón de 2026: Víkingur Reykjavík."
+    research: C
+  - league_id: 974
+    name: "Serie C - Supercoppa Lega Finals"
+    country: "Italy"
+    official: "Supercoppa Serie C"
+    aka: ["Supercoppa di Serie C", "Supercoppa di Lega Pro", "Serie C Super Cup", "Supercopa de la Serie C"]
+    kind: supercup
+    confederation: UEFA
+    organiser: "Lega Pro (Lega Italiana Calcio Professionistico)"
+    format: league
+    legs: single
+    final_phase: "Triangular a una vuelta entre los campeones de los tres grupos de la Serie C: cada uno juega un partido en casa y otro fuera. El empate vale un punto y gana el primero de la tabla; si hay igualdad: diferencia de goles, goles marcados, goles marcados fuera y sorteo"
+    source: {publisher: "Lega Pro", url: "https://www.lega-pro.com"}
+    evidence:
+      - {field: official, url: "https://www.lega-pro.com/com/2526-27CIRC.pdf"}
+      - {field: aka, url: "https://rsssf.org/tablesi/ital3supcuphist.html", official: false}
+      - {field: organiser, url: "https://www.lega-pro.com/com/2526-27CIRC.pdf"}
+      - {field: format, url: "https://lega-pro.com/com/2425-274L.pdf"}
+      - {field: legs, url: "https://lega-pro.com/com/2425-274L.pdf"}
+      - {field: final_phase, url: "https://lega-pro.com/com/2425-274L.pdf"}
+    review_by: 2027-04-17
+    note: "2025-26 (2, 9 y 16 de mayo de 2026): ganó el Benevento, con 6 puntos; Vicenza, 3, y Arezzo, 0. La próxima toca en mayo de 2027, al acabar la liga el 25 de abril; no había fechas ni reglamento publicados, y las reglas de la ficha son las de 2024-25. Se sortea quién abre; en la segunda jornada, el que descansó juega con el que perdió o, si empataron, con el que fue local. Los tres ya han subido a la Serie B: solo está en juego el trofeo."
+    research: C
+  - league_id: 497
+    name: "Japan Football League"
+    country: "Japan"
+    official: "Japan Football League"
+    aka: ["JFL", "日本フットボールリーグ", "Cuarta división de Japón"]
+    kind: league
+    confederation: AFC
+    organiser: "Japan Football League, con la Japan Football Association"
+    division: 4
+    pyramid: men
+    scope: national
+    format: league
+    legs: two_legged
+    reserves: none_playing
+    final_phase: "Sin fase final: es campeón el primero. El 1.º sube a la J3 y el 2.º se juega la plaza, a ida y vuelta, con un club de la J3, pero solo si la J.League los admite; si no admite a ninguno, no sube nadie. En 2026-27 no hay descensos a las ligas regionales"
+    feeds:
+      - {to: "J3 League", via: promotion}
+      - {to: "Japanese Regional Leagues", via: relegation}
+    source: {publisher: "Japan Football League", url: "https://www.jfl.or.jp"}
+    evidence:
+      - {field: official, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Japan_Football_League", official: false}
+      - {field: organiser, url: "https://www.jfl.or.jp/jfl-pc/view/s.php?a=2589"}
+      - {field: format, url: "https://www.jfl.or.jp/jfl-pc/view/s.php?a=2503"}
+      - {field: legs, url: "https://www.jleague.jp/news/article/32304/"}
+      - {field: final_phase, url: "https://www.jfl.or.jp/jfl-pc/view/s.php?a=2678"}
+      - {field: feeds, url: "https://www.jleague.jp/outline/j3/"}
+      - {field: reserves, url: "https://www.jfl.or.jp/jfl-pc/view/s.php?a=2592"}
+    changes:
+      - {season: 2026, what: "Primera temporada de agosto a mayo, a la par de la J.League; en la primavera de 2026 se programó una copa de transición con los 16 clubes.", what_en: "First season from August to May, in step with the J.League; a transition cup with the 16 clubs was scheduled for spring 2026.", source: "https://www.jfl.or.jp/jfl-pc/view/s.php?a=2503"}
+      - {season: 2026, what: "Se anulan los descensos con la temporada ya empezada (11 de diciembre de 2026): el 15.º y el 16.º iban a ceder su plaza a los dos primeros del torneo de ligas regionales, que suben igualmente.", what_en: "Relegation is scrapped with the season under way (11 December 2026): the 15th and 16th were to give up their places to the top two of the regional leagues' tournament, who come up all the same.", source: "https://www.jfl.or.jp/jfl-pc/view/s.php?a=2678"}
+      - {season: 2027, what: "La liga crece de 16 a 18 clubes y de 30 a 34 jornadas.", what_en: "The league grows from 16 to 18 clubs and from 30 to 34 rounds.", source: "https://www.jfl.or.jp/jfl-pc/view/s.php?a=2683"}
+      - {season: 2028, what: "La federación japonesa crea una liga nueva, llamada de momento Challenge League, para clubes que aspiran a la J.League y con intercambio de plazas con la J3. No se ha dicho qué pasará con la JFL.", what_en: "The Japanese FA creates a new league, called Challenge League for now, for clubs that aim at the J.League and with places exchanged with the J3. What was read does not say what becomes of the JFL.", source: "https://www.soccer-king.jp/news/japan/20261210/2236741.html", official: false}
+    review_by: 2027-07-31
+    note: "Ya no va por año natural. 2026-27, en juego: 16 equipos y 30 jornadas, del 29 de agosto de 2026 al 23 de mayo de 2027; el cruce con la J3, el 29-30 de mayo y el 5-6 de junio. Al 20 de diciembre lidera Criacao Shinjuku. La siguiente, 2027-28, va del 14 de agosto de 2027 al 14 de mayo de 2028, con 18 equipos y 34 jornadas; sus reglas de ascenso y descenso están por anunciar. Campeón de 2025: Honda FC, que renunció a subir."
+    research: C
+  - league_id: 389
+    name: "Premier League"
+    country: "Kazakhstan"
+    official: "Kazakhstan Premier League"
+    aka: ["Қазақстан Премьер-лигасы", "Премьер-лига Казахстана", "KPL", "Kazakh Premier League", "Primera División de Kazajistán"]
+    kind: league
+    confederation: UEFA
+    organiser: "Kazakhstan Football Federation (KFF)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    reserves: barred
+    final_phase: "Sin fase final: 30 jornadas a ida y vuelta y es campeón el primero. Bajan directo los dos últimos, el 15.º y el 16.º, sin cruce de permanencia, y suben dos de la segunda división; un filial no puede ascender y su plaza pasa al siguiente"
+    feeds:
+      - {to: "Kazakhstan First League", via: relegation}
+      - {to: "UEFA Champions League", via: qualification}
+      - {to: "UEFA Conference League", via: qualification}
+      - {to: "Kazakhstan Super Cup", via: winner}
+    source: {publisher: "Kazakhstan Football Federation (KFF)", url: "https://kff.kz"}
+    evidence:
+      - {field: official, url: "https://kff.kz/en/news/28385"}
+      - {field: aka, url: "https://kff.kz/kk/news/28385"}
+      - {field: organiser, url: "https://kff.kz/ru/news/28385"}
+      - {field: format, url: "https://kff.kz/en/news/28385"}
+      - {field: final_phase, url: "https://www.rsssf.org/tablesk/kaz2026.html", official: false}
+      - {field: feeds, url: "https://www.rsssf.org/tablesk/kaz2026.html", official: false}
+      - {field: reserves, url: "https://www.inform.kz/ru/portugalskie-sudi-i-uvelichenie-chisla-komand-v-kazahstanskom-futbole-novie-pravila-0b7cd2", official: false}
+    changes:
+      - {season: 2026, what: "La liga pasó de 14 a 16 equipos: en 2025 bajó solo el último y subieron tres.", what_en: "The league grew from 14 to 16 teams: only the bottom club went down in 2025 and three came up.", source: "https://www.inform.kz/ru/portugalskie-sudi-i-uvelichenie-chisla-komand-v-kazahstanskom-futbole-novie-pravila-0b7cd2", official: false}
+    review_by: 2027-02-19
+    note: "2027: 16 equipos y 30 jornadas, del 5 de marzo al 30 o 31 de octubre; esa última fecha depende de los clubes en Europa, y el calendario esperaba el visto bueno de la federación. Sigue el reglamento de 2025 y 2026. Campeón de 2026: Ordabasy, con 68 puntos, que ganó también la Copa; por eso entró en la Conference League el 4.º, Okzhetpes, junto a Kairat y Astana. Bajaron Zhetysu y Kaisar; suben Shakhter y Turan."
+    research: C
+  - league_id: 365
+    name: "Virsliga"
+    country: "Latvia"
+    official: "Latvijas Virslīga"
+    aka: ["Virslīga", "Tonybet Virslīga", "Latvian Higher League", "Liga de Letonia"]
+    kind: league
+    confederation: UEFA
+    organiser: "Latvijas Futbola federācija (LFF) y Latvijas Futbola Virslīga (LFV)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    reserves: barred
+    final_phase: "Cuatro vueltas, 36 jornadas, sin fase final. En 2027 solo baja el 10.º; el 9.º ya no juega la permanencia, porque los nueve primeros siguen en 2028"
+    feeds:
+      - {to: "Latvijas 1. līga (Nākotnes līga)", via: relegation}
+      - {to: "UEFA Champions League", via: qualification}
+      - {to: "UEFA Conference League", via: qualification}
+    source: {publisher: "Latvijas Futbola federācija (LFF)", url: "https://lff.lv"}
+    evidence:
+      - {field: official, url: "https://lff.lv/files/documents/2434/Virsl%C4%ABgas_reglaments_2027.pdf"}
+      - {field: organiser, url: "https://lff.lv/files/documents/2434/Virsl%C4%ABgas_reglaments_2027.pdf"}
+      - {field: format, url: "https://lff.lv/files/documents/2434/Virsl%C4%ABgas_reglaments_2027.pdf"}
+      - {field: final_phase, url: "https://lff.lv/files/documents/2434/Virsl%C4%ABgas_reglaments_2027.pdf"}
+      - {field: reserves, url: "https://lff.lv/files/documents/2434/Virsl%C4%ABgas_reglaments_2027.pdf"}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/2026_Latvian_Higher_League", official: false}
+    changes:
+      - {season: 2027, what: "El 9.º deja de jugar el play-off de permanencia: solo baja el 10.º y, al terminar, suben los tres primeros de la segunda categoría, porque la liga pasa de 10 a 12 clubes en 2028.", what_en: "The 9th place no longer plays a play-off: only the 10th goes down and, at the end, the top three of the second tier come up, because the league grows from 10 to 12 clubs in 2028.", source: "https://lff.lv/files/documents/2434/Virsl%C4%ABgas_reglaments_2027.pdf"}
+    review_by: 2027-02-19
+    note: "Reglamento de 2027, ya publicado: 10 clubes, de marzo a noviembre, sin fecha exacta. Riga FC empieza con 3 puntos menos por negarse a jugar la última jornada de 2026; anunció recurso. En 2028 serán 12 clubes: 22 jornadas y luego dos grupos de seis con diez más. Sube Metta y baja Ogre United; Tukums se salvó en el play-off. Campeón de 2026: RFS."
+    research: C
+  - league_id: 362
+    name: "A Lyga"
+    country: "Lithuania"
+    official: "TOPLYGA"
+    aka: ["LFF TOPLYGA", "A lyga", "Lithuanian A Lyga", "Liga de Lituania"]
+    kind: league
+    confederation: UEFA
+    organiser: "Lietuvos futbolo federacija (LFF)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    legs: two_legged
+    reserves: barred
+    final_phase: "Cuatro vueltas, 36 jornadas, sin fase final; baja el último y el penúltimo juega la permanencia a ida y vuelta contra el 2.º de la I lyga, con prórroga y penales si sigue igualada"
+    feeds:
+      - {to: "LFF I lyga", via: relegation}
+      - {to: "UEFA Champions League", via: qualification}
+      - {to: "UEFA Conference League", via: qualification}
+    source: {publisher: "TOPLYGA", url: "https://toplyga.lt"}
+    evidence:
+      - {field: official, url: "https://toplyga.lt/uploads/files/2026-sezono-TOPLYGA-cempionato-varzybu-nuostatai.pdf"}
+      - {field: organiser, url: "https://toplyga.lt/uploads/files/2026-sezono-TOPLYGA-cempionato-varzybu-nuostatai.pdf"}
+      - {field: format, url: "https://toplyga.lt/uploads/files/2026-sezono-TOPLYGA-cempionato-varzybu-nuostatai.pdf"}
+      - {field: legs, url: "https://toplyga.lt/uploads/files/2026-sezono-TOPLYGA-cempionato-varzybu-nuostatai.pdf"}
+      - {field: final_phase, url: "https://toplyga.lt/uploads/files/2026-sezono-TOPLYGA-cempionato-varzybu-nuostatai.pdf"}
+      - {field: reserves, url: "https://toplyga.lt/uploads/files/2026-sezono-TOPLYGA-cempionato-varzybu-nuostatai.pdf"}
+      - {field: feeds, url: "https://toplyga.lt/uploads/files/2026-sezono-TOPLYGA-cempionato-varzybu-nuostatai.pdf"}
+    review_by: 2027-02-07
+    note: "2027: 10 clubes, ya decidido por la federación; sube Babrungas y sigue Šiauliai, que ganó el play-off a Minija. Las licencias se resuelven en febrero. Las reglas son las de 2026; no se encontró las de 2027 ni la fecha de inicio. En 2026 Riteriai fue expulsado y se anularon sus resultados: terminaron nueve clubes con 32 partidos. Campeón de 2026: Kauno Žalgiris."
+    research: C
+  - league_id: 104
+    name: "1. Division"
+    country: "Norway"
+    official: "OBOS-ligaen"
+    aka: ["1. divisjon", "Norwegian First Division", "Segunda división de Noruega"]
+    kind: league
+    confederation: UEFA
+    organiser: "Norsk Toppfotball, con la federación noruega (NFF)"
+    division: 2
+    pyramid: men
+    scope: national
+    format: league_then_playoffs
+    legs: mixed
+    reserves: none_playing
+    final_phase: "Suben los dos primeros. Del 3.º al 6.º juegan a partido único en casa del mejor clasificado (5.º-6.º, luego el 4.º y luego el 3.º) y el que queda se mide a ida y vuelta con el 14.º de la Eliteserien. El 14.º juega la permanencia, a ida y vuelta; bajan el 15.º y el 16.º"
+    feeds:
+      - {to: "Eliteserien", via: promotion}
+      - {to: "PostNord-ligaen (2. divisjon)", via: relegation}
+    source: {publisher: "Norsk Toppfotball", url: "https://www.obos-ligaen.no"}
+    evidence:
+      - {field: official, url: "https://www.obos-ligaen.no/nyheter"}
+      - {field: aka, url: "https://en.wikipedia.org/wiki/Norwegian_First_Division", official: false}
+      - {field: organiser, url: "https://www.obos-ligaen.no/nyheter/slik-spilles-obos-ligaen-2027"}
+      - {field: format, url: "https://www.eliteserien.no/nyheter/playoff-slik-blir-veien-mot-eliteserien-2027"}
+      - {field: legs, url: "https://www.obos-ligaen.no/resultater"}
+      - {field: final_phase, url: "https://en.wikipedia.org/wiki/2026_Norwegian_First_Division", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/Norwegian_First_Division", official: false}
+      - {field: reserves, url: "https://www.obos-ligaen.no/nyheter/slik-spilles-obos-ligaen-2027"}
+    review_by: 2027-03-20
+    note: "2027: 16 equipos y 30 jornadas, del 3 de abril al 7 de noviembre. Llegan Aalesund y Start, que bajaron, y Eidsvold Turn y Jerv, que suben. Campeón de 2026: Strømsgodset, un punto por delante de Haugesund; suben los dos. En la promoción, Kongsvinger cayó con HamKam (1-1 y 0-1); Sogndal, 14.º, se salvó contra Bjarg. Los ascensos y descensos son los de 2026: lo publicado para 2027 no anuncia cambios."
+    research: C
+  - league_id: 501
+    name: "Copa Paraguay"
+    country: "Paraguay"
+    official: "Copa Paraguay"
+    aka: ["Copa de Todos", "Copa de Paraguay"]
+    kind: cup
+    confederation: CONMEBOL
+    organiser: "Asociación Paraguaya de Fútbol (APF)"
+    format: knockout
+    legs: single
+    final_phase: "Tres fases previas y, desde octavos, un cuadro hasta la final, todo a partido único; si acaba en empate, penales sin tiempo suplementario. En la primera fase hay además dos triangulares"
+    feeds:
+      - {to: "Copa Libertadores", via: qualification}
+      - {to: "Supercopa Paraguay", via: winner}
+    source: {publisher: "Asociación Paraguaya de Fútbol", url: "https://www.apf.org.py/copa-paraguay"}
+    evidence:
+      - {field: format, url: "https://www.abc.com.py/deportes/futbol/copa-paraguay/2026/04/17/la-octava-edicion-de-la-copa-paraguay-con-hoja-de-ruta-definida/", official: false}
+      - {field: legs, url: "https://www.abc.com.py/deportes/futbol/2026/11/09/semifinales-de-la-copa-paraguay-el-sabado-y-domingo/", official: false}
+      - {field: final_phase, url: "https://infonegocios.com.py/infodeportes/copa-paraguay-cuatro-equipos-dos-boletos-a-la-final-y-un-lugar-en-la-libertadores-2027", official: false}
+    review_by: 2027-04-28
+    unconfirmed: [reserves]
+    note: "Lo descrito es la edición de 2026: 74 clubes de todas las categorías. Campeón, Sol de América, de la División Intermedia, 3-1 a Recoleta el 6 de diciembre. El cupo de Libertadores solo lo puede usar un club de Primera: esta vez fue para Recoleta; también pasa al subcampeón si el campeón ya se clasificó por la liga. La de 2027 no tiene fechas ni formato publicados."
+    research: C
+  - league_id: 1232
+    name: "Copa De La Liga"
+    country: "Peru"
+    official: "Copa Caliente de la Liga"
+    aka: ["Copa de la Liga", "Copa Caliente", "Copa de la Liga de Perú", "Copa de la Liga peruana", "Copa Caliente de la Liga 1"]
+    kind: league_cup
+    confederation: CONMEBOL
+    organiser: "Liga de Fútbol Profesional Peruana (LFPP)"
+    format: groups_then_knockout
+    legs: mixed
+    reserves: barred
+    final_phase: "De los grupos pasan 16 equipos: octavos y cuartos a partido único, con penales si hay empate; semifinales a ida y vuelta, y final única en campo neutral, que en 2026 se decidió en la prórroga"
+    feeds:
+      - {to: "Supercopa Peruana", via: winner}
+    source: {publisher: "Liga de Fútbol Profesional Peruana", url: "https://liga1.pe"}
+    evidence:
+      - {field: organiser, url: "https://liga1.pe/las-reglas-de-juego-se-actualizaran-en-torneos-de-la-lfpp-por-decision-de-ifab/"}
+      - {field: format, url: "https://www.infobae.com/peru/deportes/2026/05/15/copa-de-la-liga-peruana-2026-grupos-fixture-formato-canal-tv-y-todo-lo-que-debes-saber-del-novedoso-campeonato/", official: false}
+      - {field: legs, url: "https://caretas.pe/deportes/fixture-confirmado-asi-se-jugara-la-nueva-copa-de-la-liga-2026-grupos-formato-y-el-premio-que-definira-el-campeonato/", official: false}
+      - {field: final_phase, url: "https://libero.pe/futbol-peruano/2026/07/10/copa-caliente-de-liga-1-2026-programacion-canales-resultados-de-octavos-de-final-394080", official: false}
+      - {field: reserves, url: "https://en.wikipedia.org/wiki/2026_Copa_de_la_Liga_(Peru)", official: false}
+      - {field: feeds, url: "https://www.americatv.com.pe/deportes/futbol-peruano/alianza-lima-vs-sporting-cristal-cuando-y-como-se-jugara-recopa-peruana-2027-n457519", official: false}
+    review_by: 2027-03-01
+    note: "Torneo nacido en 2026: 34 clubes de la Liga 1 y la Liga 2 en diez grupos, de junio a noviembre. Campeón, Sporting Cristal, 2-0 a Alianza Atlético en la prórroga. El campeón suma dos puntos en la tabla acumulada de su liga del año siguiente y el subcampeón, uno; no da plaza continental. La edición de 2027 seguía sin anunciarse a fines de diciembre."
+    research: C
+  - league_id: 563
+    name: "Ettan - Norra"
+    country: "Sweden"
+    official: "Ettan Norra"
+    aka: ["Ettan", "Ettan herr Norra", "Division 1 Norra", "Tercera división de Suecia, grupo norte"]
+    kind: league
+    confederation: UEFA
+    organiser: "Svenska Fotbollförbundet (SvFF)"
+    division: 3
+    pyramid: men
+    scope: national
+    format: league
+    legs: two_legged
+    reserves: barred
+    final_phase: "Sin fase final: 30 jornadas. Sube a la Superettan el 1.º; el 2.º se lo juega con el 13.º o el 14.º de la Superettan. El 13.º juega la permanencia con un equipo de la Division 2 y bajan del 14.º al 16.º. Los cruces son a ida y vuelta, con prórroga y penales"
+    feeds:
+      - {to: "Superettan", via: promotion}
+      - {to: "Division 2", via: relegation}
+    source: {publisher: "Svenska Fotbollförbundet (SvFF)", url: "https://www.svenskfotboll.se"}
+    evidence:
+      - {field: official, url: "https://ettanfotboll.se/serieindelningen-for-ettan-2027/"}
+      - {field: aka, url: "https://en.wikipedia.org/wiki/Ettan_Fotboll", official: false}
+      - {field: organiser, url: "https://www.svenskfotboll.se/serier-cuper/tavlingsdokument/"}
+      - {field: format, url: "https://www.svenskfotboll.se/4ad4c2/globalassets/svff/dokumentdokumentblock/tavling/tavlingsforeskrifter/2027/tb-2027-v1-2026-11-27.pdf"}
+      - {field: legs, url: "https://www.svenskfotboll.se/4ad4c2/globalassets/svff/dokumentdokumentblock/tavling/tavlingsforeskrifter/2027/tb-2027-v1-2026-11-27.pdf"}
+      - {field: final_phase, url: "https://www.svenskfotboll.se/4ad4c2/globalassets/svff/dokumentdokumentblock/tavling/tavlingsforeskrifter/2027/tb-2027-v1-2026-11-27.pdf"}
+      - {field: feeds, url: "https://www.svenskfotboll.se/4ad4c2/globalassets/svff/dokumentdokumentblock/tavling/tavlingsforeskrifter/2027/tb-2027-v1-2026-11-27.pdf"}
+      - {field: reserves, url: "https://www.svenskfotboll.se/4ad4c2/globalassets/svff/dokumentdokumentblock/tavling/tavlingsforeskrifter/2027/tb-2027-v1-2026-11-27.pdf"}
+    changes:
+      - {season: 2027, what: "Cambio de grupos: FBK Karlstad e IF Karlstad pasan al grupo sur y Åtvidaberg llega al norte.", what_en: "The groups change: FBK Karlstad and IF Karlstad move to the south group and Åtvidaberg comes to the north.", source: "https://ettanfotboll.se/serieindelningen-for-ettan-2027/"}
+    review_by: 2027-03-20
+    note: "2027: 16 equipos y las reglas de 2026. El calendario se prepara en enero; la edición de 2026 fue de principios de abril a principios de noviembre. Campeón de 2026: FC Stockholm, que sube; Enköping, 2.º, no pasó la promoción. Llegan Sundsvall y Brage, descendidos de la Superettan; Farsta, Kubikenborg y Skiljebo, de la Division 2, y Åtvidaberg, del grupo sur. Por reglamento, en la categoría solo juegan primeros equipos."
+    research: C
+  - league_id: 564
+    name: "Ettan - Södra"
+    country: "Sweden"
+    official: "Ettan Södra"
+    aka: ["Ettan", "Ettan herr Södra", "Division 1 Södra", "Tercera división de Suecia, grupo sur"]
+    kind: league
+    confederation: UEFA
+    organiser: "Svenska Fotbollförbundet (SvFF)"
+    division: 3
+    pyramid: men
+    scope: national
+    format: league
+    legs: two_legged
+    reserves: barred
+    final_phase: "Sin fase final: 30 jornadas. Sube a la Superettan el 1.º; el 2.º se lo juega con el 13.º o el 14.º de la Superettan. El 13.º juega la permanencia con un equipo de la Division 2 y bajan del 14.º al 16.º. Los cruces son a ida y vuelta, con prórroga y penales"
+    feeds:
+      - {to: "Superettan", via: promotion}
+      - {to: "Division 2", via: relegation}
+    source: {publisher: "Svenska Fotbollförbundet (SvFF)", url: "https://www.svenskfotboll.se"}
+    evidence:
+      - {field: official, url: "https://ettanfotboll.se/serieindelningen-for-ettan-2027/"}
+      - {field: aka, url: "https://en.wikipedia.org/wiki/Ettan_Fotboll", official: false}
+      - {field: organiser, url: "https://www.svenskfotboll.se/serier-cuper/tavlingsdokument/"}
+      - {field: format, url: "https://www.svenskfotboll.se/4ad4c2/globalassets/svff/dokumentdokumentblock/tavling/tavlingsforeskrifter/2027/tb-2027-v1-2026-11-27.pdf"}
+      - {field: legs, url: "https://www.svenskfotboll.se/4ad4c2/globalassets/svff/dokumentdokumentblock/tavling/tavlingsforeskrifter/2027/tb-2027-v1-2026-11-27.pdf"}
+      - {field: final_phase, url: "https://www.svenskfotboll.se/4ad4c2/globalassets/svff/dokumentdokumentblock/tavling/tavlingsforeskrifter/2027/tb-2027-v1-2026-11-27.pdf"}
+      - {field: feeds, url: "https://www.svenskfotboll.se/4ad4c2/globalassets/svff/dokumentdokumentblock/tavling/tavlingsforeskrifter/2027/tb-2027-v1-2026-11-27.pdf"}
+      - {field: reserves, url: "https://www.svenskfotboll.se/4ad4c2/globalassets/svff/dokumentdokumentblock/tavling/tavlingsforeskrifter/2027/tb-2027-v1-2026-11-27.pdf"}
+    changes:
+      - {season: 2027, what: "Cambio de grupos: FBK Karlstad e IF Karlstad llegan del grupo norte y Åtvidaberg se va a él.", what_en: "The groups change: FBK Karlstad and IF Karlstad come from the north group and Åtvidaberg leaves for it.", source: "https://ettanfotboll.se/serieindelningen-for-ettan-2027/"}
+    review_by: 2027-03-20
+    note: "2027: 16 equipos y las reglas de 2026. El calendario se prepara en enero; la edición de 2026 fue de principios de abril a principios de noviembre. Campeón de 2026: Trelleborg, que sube; Lund, 2.º, no pasó la promoción, y Eskilsminne, 13.º, perdió la plaza. Llegan Karlskrona, Husqvarna, Landvetter y Skara, de la Division 2, y los dos clubes de Karlstad, del grupo norte. Por reglamento, en la categoría solo juegan primeros equipos."
+    research: C
+  - league_id: 489
+    name: "USL League One"
+    country: "USA"
+    official: "USL League One"
+    aka: ["USL1", "United Soccer League One"]
+    kind: league
+    confederation: CONCACAF
+    organiser: "United Soccer League"
+    division: 3
+    pyramid: men
+    scope: national
+    format: league_then_playoffs
+    legs: single
+    reserves: none_playing
+    final_phase: "Los ocho primeros juegan por el título a partido único: cuartos, semifinales y final, con cuadro fijo y en casa del mejor clasificado; prórroga y penales si hay empate. No hay ascensos ni descensos por la tabla antes de 2028"
+    feeds:
+      - {to: "Lamar Hunt U.S. Open Cup", via: qualification}
+    source: {publisher: "United Soccer League", url: "https://www.uslleagueone.com"}
+    evidence:
+      - {field: format, url: "https://www.uslleagueone.com/news_article/show/1351434"}
+      - {field: final_phase, url: "https://www.uslleagueone.com/news_article/show/1351434"}
+      - {field: feeds, url: "https://www.ussoccer.com/stories/2026/09/usoc/format-finalized-2027-lamar-hunt-us-open-cup-all-27-us-based-mls-teams"}
+      - {field: reserves, url: "https://en.wikipedia.org/wiki/2026_USL_League_One_season", official: false}
+    changes:
+      - {season: 2027, what: "Cambian los clubes: Boise pasa a la USL Championship; no siguen New York Cosmos, Spokane Velocity, Corpus Christi ni Westchester; entran Cascades, Fort Lauderdale United, Port St. Lucie y uno de Thousand Oaks.", what_en: "The clubs change: Boise move to the USL Championship; New York Cosmos, Spokane Velocity, Corpus Christi and Westchester do not carry on; Cascades, Fort Lauderdale United, Port St. Lucie and a Thousand Oaks club come in.", source: "https://www.abqjournal.com/sports/usls-list-of-clubs-not-playing-in-2027-gets-longer/3186842", official: false}
+    review_by: 2027-02-15
+    note: "Lo descrito es la edición de 2026: 17 clubes, 32 partidos cada uno a ida y vuelta; campeón, Charlotte Independence, 4-2 a Boise en la final. La de 2027 está prevista para marzo, sin calendario ni formato publicados. La prensa habla de 19 clubes, pero las altas y bajas conocidas dejan 16."
+    research: C
+  - league_id: 1130
+    name: "USL Super League"
+    country: "USA"
+    official: "Gainbridge Super League"
+    aka: ["USL Super League", "Gainbridge USL Super League", "GSL", "Superliga femenina de la USL"]
+    kind: league
+    confederation: CONCACAF
+    organiser: "United Soccer League"
+    division: 1
+    pyramid: women
+    scope: national
+    format: league_then_playoffs
+    legs: single
+    reserves: none_playing
+    final_phase: "Los cuatro primeros juegan semifinales y final a partido único; prórroga y penales si hay empate"
+    source: {publisher: "Gainbridge Super League (United Soccer League)", url: "https://www.gainbridgesuperleague.com"}
+    evidence:
+      - {field: format, url: "https://www.gainbridgesuperleague.com/?p=17625"}
+      - {field: legs, url: "https://www.oursportscentral.com/guides/usl-super-league/", official: false}
+      - {field: final_phase, url: "https://www.theixsports.com/the-ix-soccer/lexington-sc-defend-usl-super-league-title-as-leagues-future-hangs-in-the-balance/", official: false}
+      - {field: reserves, url: "https://www.gainbridgesuperleague.com/?p=18690"}
+    changes:
+      - {season: 2027, what: "Cambia de calendario: deja de ir de otoño a primavera y pasa a jugarse de primavera a otoño, dentro del mismo año. La edición corta de otoño de 2026 fue el puente.", what_en: "The calendar changes: it stops running from autumn to spring and is played from spring to autumn, within the same year. The short autumn 2026 edition was the bridge.", source: "https://www.gainbridgesuperleague.com/?p=17625"}
+    review_by: 2027-02-01
+    unconfirmed: [feeds]
+    note: "Primera división femenina. Lo descrito es la edición corta de otoño de 2026, ya terminada: 8 clubes, 14 jornadas y título para Lexington SC, en penales ante Sporting JAX (3-3), el 12 de diciembre. La de 2027 va de primavera a otoño, sin fecha de inicio, clubes ni formato publicados. Según la prensa, parte de los dueños quiere pasar a segunda división; no hay decisión."
+    research: C
+  - league_id: 866
+    name: "MLS All-Star"
+    country: "USA"
+    official: "MLS All-Star Game"
+    aka: ["MLS All-Star", "MLS All-Star Game presented by Chime", "Juego de las Estrellas de la MLS", "Partido de las Estrellas de la MLS"]
+    kind: friendlies
+    confederation: CONCACAF
+    organiser: "Major League Soccer"
+    format: single_match
+    legs: single
+    final_phase: "Un partido de exhibición de una selección de la MLS contra un rival invitado; en 2026, las estrellas de la Liga MX. No reparte puntos ni plazas"
+    source: {publisher: "Major League Soccer", url: "https://www.mlssoccer.com/AllStar"}
+    evidence:
+      - {field: final_phase, url: "https://www.mlssoccer.com/news/2026-mls-all-star-game-presented-by-chime-to-feature-mls-all-stars-taking-on-the-best-of-liga-mx-in-charlotte"}
+    review_by: 2027-07-01
+    note: "Última edición: MLS 4-3 Liga MX, el 29 de julio de 2026 en Charlotte. La MLS ha confirmado que la temporada 2027-28, que empieza en julio de 2027, tendrá su partido de las estrellas; faltan la fecha, la sede y el rival."
+    research: C
+  - league_id: 1095
+    name: "USL League One Cup"
+    country: "USA"
+    official: "Prinx Tires USL Cup"
+    aka: ["USL Cup", "Jägermeister Cup", "USL Jägermeister Cup", "USL League One Cup", "Copa de la USL"]
+    kind: league_cup
+    confederation: CONCACAF
+    organiser: "United Soccer League"
+    format: groups_then_knockout
+    legs: single
+    final_phase: "Los siete ganadores de grupo y el mejor segundo juegan cuartos, semifinales y final a partido único, con cruces y campo por sorteo en cuartos y semifinales; si hay empate a los 90 minutos, penales sin prórroga"
+    feeds:
+      - {to: "Lamar Hunt U.S. Open Cup", via: winner}
+    source: {publisher: "United Soccer League", url: "https://www.uslchampionship.com/prinx-tires-usl-cup"}
+    evidence:
+      - {field: aka, url: "https://www.hartfordathletic.com/news/2026/09/09/usl-cup-hartford-athletic-to-host-louisville-city-fc-at-trinity-health-stadium-in-final/", official: false}
+      - {field: final_phase, url: "https://www.oursportscentral.com/services/releases/crash-course-prinx-tires-usl-cup-101/n-6362498", official: false}
+      - {field: feeds, url: "https://www.ussoccer.com/stories/2026/09/usoc/format-finalized-2027-lamar-hunt-us-open-cup-all-27-us-based-mls-teams"}
+    review_by: 2027-04-01
+    note: "Copa de los clubes de la USL Championship y la USL League One. 2026: 42 clubes en siete grupos regionales, cuatro partidos por equipo y tanda de penales tras cada empate. Campeón, Louisville City, 1-0 en el campo de Hartford Athletic el 4 de octubre. La de 2027 no tiene formato ni fechas publicados; la de 2026 empezó el 25 de abril."
+    research: C
+  - league_id: 369
+    name: "Super League"
+    country: "Uzbekistan"
+    official: "Uzbekistan Super League"
+    aka: ["Oʻzbekiston Superligasi", "Superliga", "Artel Uzbekistan Super League", "Uzbekistan Superleague", "Superliga de Uzbekistán"]
+    kind: league
+    confederation: AFC
+    organiser: "Uzbekistan Professional Football League (PFL)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    legs: single
+    reserves: none_playing
+    final_phase: "Sin fase final: 30 jornadas y es campeón el primero. En 2026 bajó directo el 16.º y del 12.º al 15.º jugaron cruces a partido único: el que perdió los dos se jugó la plaza con un club de la Pro League. Para 2027/28 no se ha publicado cuántos bajan"
+    feeds:
+      - {to: "Uzbekistan Pro League", via: relegation}
+      - {to: "AFC Champions League Elite", via: qualification}
+      - {to: "AFC Champions League Two", via: qualification}
+    source: {publisher: "Uzbekistan Professional Football League (PFL)", url: "https://pfl.uz"}
+    evidence:
+      - {field: aka, url: "https://en.wikipedia.org/wiki/2026_Uzbekistan_Super_League", official: false}
+      - {field: organiser, url: "https://pfl.uz/en"}
+      - {field: format, url: "https://rsssf.org/tableso/oez2026.html", official: false}
+      - {field: legs, url: "https://rsssf.org/tableso/oez2026.html", official: false}
+      - {field: feeds, url: "https://rsssf.org/tableso/oez2026.html", official: false}
+      - {field: reserves, url: "https://zamin.uz/en/sport/229644-super-league-2027-all-clubs-participating-in-the-new-season-revealed.html", official: false}
+    changes:
+      - {season: 2027, what: "La liga deja el año natural y pasa a jugarse de otoño a primavera; se anunció el 13 de diciembre de 2026. En la primera mitad de 2027 solo hay copas.", what_en: "The league leaves the calendar year and will be played from autumn to spring; it was announced on 13 December 2026. There are only cups in the first half of 2027.", source: "https://www.uzdaily.uz/en/uzbekistan-football-league-to-adopt-autumn-spring-season/", official: false}
+    review_by: 2027-07-30
+    unconfirmed: [final_phase]
+    note: "No vuelve en primavera: pasa a un calendario de otoño a primavera. La edición 2027/28 empezaría el 13 de agosto de 2027 y acabaría el 15 de junio de 2028, con 16 equipos y 30 jornadas (prensa, según el plan de la liga). El formato de la ficha es el de 2026. Campeón de 2026: Neftchi, empatado a 65 puntos con Pakhtakor. Bajó Mash'al y sube Orol; Surxon se salvó en el último cruce, contra Olympic Mobiuz."
+    research: C
+  - league_id: 8
+    name: "World Cup - Women"
+    country: "World"
+    official: "FIFA Women's World Cup"
+    aka: ["Women's World Cup", "Mundial femenino", "Copa Mundial Femenina de la FIFA", "Copa do Mundo Feminina", "FIFA Women's World Cup Brazil 2027"]
+    kind: national_teams
+    confederation: FIFA
+    organiser: "FIFA"
+    format: groups_then_knockout
+    legs: single
+    final_phase: "Los dos primeros de cada uno de los ocho grupos van a octavos. Octavos (10 al 13 de julio de 2027), cuartos (16 y 17), semifinales (20 y 21), tercer puesto (24) y final (25), todo a partido único"
+    source: {publisher: "FIFA", url: "https://www.fifa.com"}
+    evidence:
+      - {field: format, url: "https://inside.fifa.com/en/news/womens-world-cup-2027-brazil-maracana-match-schedule-unveiled"}
+      - {field: legs, url: "https://trivela.com.br/futebol-feminino/copa-do-mundo-feminina/formato-regras-sorteio-mundial-fifa-potes-criterios-chaveamento/", official: false}
+      - {field: final_phase, url: "https://www.si.com/soccer/2027-women-world-cup-full-list-matches-schedule", official: false}
+    changes:
+      - {season: 2027, what: "En los grupos, las igualadas a puntos se ordenan primero por los partidos entre ellas; en 2023 contaba antes la diferencia de goles de todo el grupo.", what_en: "In the groups, teams level on points are first ranked by the matches between them; in 2023 the goal difference over the whole group came first.", source: "https://trivela.com.br/futebol-feminino/copa-do-mundo-feminina/formato-regras-sorteio-mundial-fifa-potes-criterios-chaveamento/", official: false}
+      - {season: 2027, what: "El sorteo reparte por el cuadro a las cuatro primeras del ranking, como en el Mundial masculino de 2026; si ganan su grupo, no se cruzan antes de semifinales.", what_en: "The draw spreads the four top-ranked teams over the bracket, as at the 2026 men's World Cup; if they win their groups they cannot meet before the semi-finals.", source: "https://inside.fifa.com/en/news/one-month-procedures-final-draw-womens-world-cup-2027-brazil"}
+    review_by: 2027-06-10
+    note: "Edición de Brasil, del 24 de junio al 25 de julio de 2027: 32 selecciones, 64 partidos y ocho sedes. La abre Brasil-Nueva Zelanda y la final es en el Maracaná. Los grupos se sortearon el 11 de diciembre de 2026. Faltan tres selecciones, que salen el 26 de febrero en Rabat: Venezuela-Sudáfrica, Austria-El Salvador y Haití-Ghana. España ganó la de 2023, 1-0 a Inglaterra."
+    research: C
+  - league_id: 24
+    name: "ASEAN Championship"
+    country: "World"
+    official: "ASEAN Championship"
+    aka: ["ASEAN Hyundai Cup", "ASEAN Cup", "AFF Championship", "AFF Cup", "Campeonato de la ASEAN", "Copa AFF"]
+    kind: national_teams
+    confederation: AFC
+    organiser: "ASEAN Football Federation (AFF)"
+    format: groups_then_knockout
+    legs: two_legged
+    final_phase: "Dos grupos de cinco a una vuelta, con dos partidos en casa y dos fuera; los dos primeros van a semifinales. Semifinales y final a ida y vuelta: si el global queda igualado hay prórroga y penales, y los goles fuera no valen más (edición de 2026)"
+    source: {publisher: "ASEAN Football Federation", url: "https://www.aseanfootball.org"}
+    evidence:
+      - {field: format, url: "https://aseanutdfc.com/asean-championship/about"}
+      - {field: legs, url: "https://aseanutdfc.com/asean-championship/about"}
+      - {field: final_phase, url: "https://en.wikipedia.org/wiki/2026_ASEAN_Championship", official: false}
+    review_by: 2027-12-31
+    note: "Describe la edición de 2026, la ASEAN Hyundai Cup, del 24 de julio al 26 de agosto: diez selecciones, la última salida en junio de un cruce entre Timor Oriental y Brunéi. Vietnam repitió título, el cuarto, al ganar la final a Tailandia por 4-2 en el global (2-0 en Bangkok y 2-2 en Hanói). Se juega cada dos años: la siguiente sería en 2028 y no hay fechas, sede ni sistema publicados."
+    research: C
+  - league_id: 28
+    name: "SAFF Championship"
+    country: "World"
+    official: "SAFF Championship"
+    aka: ["Tecno SAFF Championship", "South Asian Football Federation Championship", "Campeonato de la SAFF", "Campeonato de Asia del Sur"]
+    kind: national_teams
+    confederation: AFC
+    organiser: "South Asian Football Federation (SAFF)"
+    format: groups_then_knockout
+    legs: single
+    final_phase: "Dos grupos de tres; los dos primeros de cada uno van a semifinales, el ganador de uno contra el segundo del otro. Semifinales y final a partido único; no hubo partido por el tercer puesto (edición de 2026)"
+    source: {publisher: "South Asian Football Federation", url: "https://saffederation.org"}
+    evidence:
+      - {field: format, url: "https://www.the-aiff.com/article/defending-champions-india-drawn-with-maldives-pakistan-in-saff-championship-2026", official: false}
+      - {field: legs, url: "https://rsssf.org/tabless/saffgold2026.html", official: false}
+      - {field: final_phase, url: "https://www.the-aiff.com/article/defending-champions-india-drawn-with-maldives-pakistan-in-saff-championship-2026", official: false}
+    review_by: 2027-12-31
+    note: "Describe la edición de 2026, del 5 al 17 de noviembre en el Estadio Nacional de Daca, con seis selecciones: Bangladés, Bután, India, Maldivas, Pakistán y Sri Lanka. Nepal no estuvo por la suspensión de la FIFA. India ganó la final a Pakistán por 2-1: décimo título y tercero seguido. Suele jugarse cada dos años; de la próxima edición no hay sede, fechas ni sistema publicados."
+    research: C
+  - league_id: 666
+    name: "Friendlies Women"
+    country: "World"
+    official: "Women's International Friendlies"
+    aka: ["Friendlies Women", "Women's Friendlies", "Amistosos femeninos de selecciones", "Amistosos internacionales femeninos"]
+    kind: friendlies
+    confederation: FIFA
+    organiser: "Federaciones nacionales (calendario internacional femenino de la FIFA)"
+    format: friendlies
+    final_phase: "No tiene: son partidos sueltos, sin tabla, rondas ni campeona"
+    source: {publisher: "FIFA", url: "https://www.fifa.com"}
+    review_by: 2027-12-31
+    note: "Partidos sueltos entre selecciones femeninas, sin tabla ni título. Ventanas de la FIFA en 2027: del 23 de febrero al 6 de marzo, del 13 al 24 de abril, del 7 al 15 de junio, del 4 al 12 de octubre y del 23 de noviembre al 4 de diciembre, con un máximo de dos o tres partidos por selección en cada una. En Europa esas fechas son también las de la Nations League femenina, y el Mundial ocupa del 24 de junio al 25 de julio."
+    research: C
+  - league_id: 743
+    name: "UEFA Championship - Women"
+    country: "World"
+    official: "UEFA European Women's Championship"
+    aka: ["UEFA Women's EURO", "Women's EURO", "Eurocopa femenina", "Campeonato de Europa femenino", "UEFA Women's EURO 2025", "UEFA Women's EURO 2029"]
+    kind: national_teams
+    confederation: UEFA
+    organiser: "UEFA"
+    format: groups_then_knockout
+    legs: single
+    final_phase: "Cuatro grupos de cuatro; los dos primeros de cada uno van a cuartos. Cuartos, semifinales y final a partido único, con prórroga y penales"
+    source: {publisher: "UEFA", url: "https://www.uefa.com"}
+    evidence:
+      - {field: format, url: "https://www.uefa.com/womenseuro/news/02a2-1fda09d464bd-38334f35f773-1000--women-s-euro-2029-all-you-need-to-know/"}
+      - {field: final_phase, url: "https://documents.uefa.com/r/Regulations-of-the-UEFA-European-Women-s-Championship-including-UEFA-Nations-League-and-European-Qualifiers-2023-25/Article-32-Extra-time-and-kicks-from-the-penalty-mark-Online"}
+    review_by: 2027-12-31
+    note: "La próxima es Alemania 2029, en verano: 16 selecciones y el mismo cuadro que en 2025, en Múnich, Dortmund, Düsseldorf, Fráncfort, Colonia, Hannover, Leipzig y Wolfsburgo. La UEFA aún no ha dado los días ni el reglamento, y la prórroga y los penales son la regla de 2025. La última, Suiza 2025, del 2 al 27 de julio, la ganó Inglaterra a España en los penales (1-1 y 3-1) en Basilea; ya había ganado la anterior."
+    research: C
+  - league_id: 880
+    name: "World Cup - Women - Qualification Europe"
+    country: "World"
+    official: "Women's European Qualifiers for the FIFA Women's World Cup"
+    aka: ["Women's European Qualifiers", "FIFA Women's World Cup qualification (UEFA)", "Clasificación europea al Mundial femenino", "Eliminatorias europeas del Mundial femenino", "Women's European Qualifiers for the 2027 FIFA Women's World Cup"]
+    kind: national_teams_qualifiers
+    confederation: UEFA
+    organiser: "UEFA"
+    format: groups_then_knockout
+    legs: two_legged
+    final_phase: "Las cuatro ganadoras de grupo de la Liga A van al Mundial. Otras 32 selecciones juegan dos rondas a ida y vuelta: de las ocho que ganan la segunda, las siete con mejor puesto en la fase de liga van al Mundial y la otra, a la repesca intercontinental"
+    feeds:
+      - {to: "FIFA Women's World Cup", via: qualification}
+      - {to: "FIFA Women's World Cup intercontinental play-offs", via: qualification}
+    source: {publisher: "UEFA", url: "https://www.uefa.com"}
+    evidence:
+      - {field: format, url: "https://www.uefa.com/womenseuropeanqualifiers/news/029f-1f1f5442b98a-62729f27f220-1000--women-s-european-qualifiers-for-2027-fifa-women-s-world-cu/"}
+      - {field: legs, url: "https://documents.uefa.com/r/Regulations-of-the-2025-UEFA-Women-s-Nations-League-and-2026-Women-s-European-Qualifiers-for-the-2027-FIFA-Women-s-World-Cup-2025-27/Article-28-Extra-time-and-penalty-shoot-outs-Online"}
+      - {field: final_phase, url: "https://www.uefa.com/womenseuropeanqualifiers/news/02ac-22348bf3dac6-6b998a2470ed-1000--women-s-european-qualifiers-how-the-play-off-round-2-stands/"}
+      - {field: feeds, url: "https://www.uefa.com/womenseuropeanqualifiers/news/029a-1deb1f28ab23-a0bdf613dd31-1000--women-s-european-qualifiers-for-the-2027-fifa-women-s-worl/"}
+    review_by: 2027-02-12
+    note: "Clasificación al Mundial de 2027, con 53 selecciones: grupos de marzo a junio de 2026 y repescas en octubre y diciembre. Van a Brasil Alemania, Dinamarca, España y Francia como ganadoras de grupo, e Inglaterra, Irlanda, Islandia, Italia, Noruega, Países Bajos y Suecia por la repesca. Solo queda Austria, que se juega una plaza a partido único con El Salvador el 26 de febrero de 2027 en Rabat."
+    research: C
+  - league_id: 885
+    name: "Campeones Cup"
+    country: "World"
+    official: "Campeones Cup"
+    aka: ["Michelob Ultra Campeones Cup", "Campeones Cup MLS-Liga MX"]
+    kind: supercup
+    confederation: CONCACAF
+    organiser: "Major League Soccer y Liga MX"
+    format: single_match
+    legs: single
+    final_phase: "Partido único entre el campeón de la MLS Cup y el ganador del Campeón de Campeones de la Liga MX; si acaba en empate, penales sin prórroga"
+    source: {publisher: "Major League Soccer", url: "https://www.mlssoccer.com/competitions/campeones-cup/"}
+    evidence:
+      - {field: organiser, url: "https://www.leaguescup.com/campeonescup/news/inter-miami-cf-to-host-2026-michelob-ultra-campeones-cup-on-september-16-at-nu-stadium-in-miami"}
+      - {field: final_phase, url: "https://www.mlssoccer.com/news/2018-campeones-cup-rules-and-regulations"}
+    review_by: 2027-08-15
+    note: "Última edición: Inter Miami 2-0 Cruz Azul, el 16 de septiembre de 2026 en Miami. La de 2027 no tiene fecha ni sede publicadas. La MLS tendrá dos campeones antes de septiembre, Vancouver Whitecaps (diciembre de 2026) y el de la temporada corta (mayo de 2027), y no se ha dicho cuál la juega."
+    research: C
+  - league_id: 913
+    name: "CONMEBOL - UEFA Finalissima"
+    country: "World"
+    official: "CONMEBOL-UEFA Finalissima"
+    aka: ["Finalissima", "CONMEBOL–UEFA Cup of Champions", "Copa de Campeones CONMEBOL-UEFA", "Finalissima 2026"]
+    kind: supercup
+    confederation: UEFA
+    organiser: "UEFA y CONMEBOL"
+    format: single_match
+    legs: single
+    final_phase: "Un solo partido entre el campeón de la Eurocopa y el de la Copa América. Si acaba empatado no hay prórroga: se va directo a los penales (regla de 2026)"
+    source: {publisher: "UEFA", url: "https://www.uefa.com"}
+    evidence:
+      - {field: organiser, url: "https://www.uefa.com/finalissima/news/02a0-1f77cae0c235-3ca4ae64df20-1000--finalissima-2026-spain-vs-argentina-all-you-need-to-know"}
+      - {field: final_phase, url: "https://www.uefa.com/finalissima/news/02a0-1f77cae0c235-3ca4ae64df20-1000--finalissima-2026-spain-vs-argentina-all-you-need-to-know"}
+    review_by: 2027-12-31
+    note: "La de 2026, España-Argentina, no se jugó: era el 27 de marzo en Lusail (Catar) y la UEFA la canceló el 15 de marzo por la situación en la región, sin acuerdo para otra sede u otro día. La última jugada es la de 2022: Argentina ganó 3-0 a Italia en Wembley. La organizan a la par la UEFA y la CONMEBOL. No hay otra edición anunciada; la próxima Eurocopa y la próxima Copa América son en 2028."
+    research: C
+  - league_id: 920
+    name: "World Cup - U20 - Women"
+    country: "World"
+    official: "FIFA U-20 Women's World Cup"
+    aka: ["Mundial sub-20 femenino", "Copa Mundial Femenina Sub-20 de la FIFA", "U-20 Women's World Cup", "FIFA U-20 Women's World Cup Poland 2026"]
+    kind: national_teams
+    confederation: FIFA
+    organiser: "FIFA"
+    format: groups_then_knockout
+    legs: single
+    final_phase: "Seis grupos de cuatro: pasan los dos primeros de cada uno y los cuatro mejores terceros. Octavos, cuartos, semifinales, tercer puesto y final a partido único, con prórroga y penales (edición de 2026)"
+    source: {publisher: "FIFA", url: "https://www.fifa.com"}
+    evidence:
+      - {field: format, url: "https://en.wikipedia.org/wiki/2026_FIFA_U-20_Women%27s_World_Cup", official: false}
+      - {field: legs, url: "https://rsssf.org/tablesw/wc-wom-u20-2026.html", official: false}
+      - {field: final_phase, url: "https://en.wikipedia.org/wiki/2026_FIFA_U-20_Women%27s_World_Cup", official: false}
+    review_by: 2027-12-31
+    note: "Describe la edición de Polonia, del 5 al 27 de septiembre de 2026: 24 selecciones y 52 partidos en Łódź, Katowice, Sosnowiec y Bielsko-Biała. España ganó la final a Corea del Norte en los penales (0-0 y 4-3), su segundo título; Colombia fue tercera ante Italia, también en los penales. Se juega cada dos años: tocaría en 2028, pero no apareció sede, fechas ni sistema de esa edición."
+    research: C
+  - league_id: 960
+    name: "Euro Championship - Qualification"
+    country: "World"
+    official: "UEFA European Championship qualifying"
+    aka: ["European Qualifiers", "UEFA EURO 2028 qualifying", "Clasificación para la Eurocopa", "Eliminatorias de la Eurocopa", "EURO Qualifiers"]
+    kind: national_teams_qualifiers
+    confederation: UEFA
+    organiser: "UEFA"
+    format: groups_then_knockout
+    legs: single
+    final_phase: "Van a la Eurocopa los 12 ganadores de grupo y los 8 mejores segundos, y hay 2 plazas guardadas para anfitriones que no entren así. De 2 a 4 plazas salen de repescas en marzo de 2028: a partido único, o a ida y vuelta si ningún anfitrión usa la suya"
+    feeds:
+      - {to: "UEFA European Championship", via: qualification}
+    source: {publisher: "UEFA", url: "https://www.uefa.com"}
+    evidence:
+      - {field: format, url: "https://www.uefa.com/euro2028/news/02ab-222391e639b1-eada623fd7a9-1000--uefa-euro-2028-qualifying-group-stage-draw-all-you-need-to/"}
+      - {field: final_phase, url: "https://www.uefa.com/euro2028/news/02ac-223e575c25a1-f2bcf1856137-1000--uefa-euro-2028-qualifying-draw-made/"}
+      - {field: feeds, url: "https://documents.uefa.com/r/Regulations-of-the-UEFA-European-Football-Championship-2026-28/Article-14-Match-system-qualifying-group-stage-Online"}
+    changes:
+      - {season: 2027, what: "Doce grupos de cuatro o cinco selecciones en lugar de diez de cinco o seis. Van directos los 12 ganadores y los 8 mejores segundos; antes iban los dos primeros de cada grupo.", what_en: "Twelve groups of four or five teams instead of ten of five or six. The 12 winners and the 8 best runners-up go straight through; before, the top two of each group did.", source: "https://www.uefa.com/euro2028/news/02ab-222391e639b1-eada623fd7a9-1000--uefa-euro-2028-qualifying-group-stage-draw-all-you-need-to/"}
+      - {season: 2027, what: "Los anfitriones (Inglaterra, Escocia, Gales e Irlanda) juegan la clasificación, con dos plazas guardadas para los que no entren por su cuenta; para 2024 Alemania tenía la suya por ser sede.", what_en: "The hosts (England, Scotland, Wales and Ireland) play the qualifiers, with two places kept for those that do not get in on their own; for 2024 Germany had theirs as hosts.", source: "https://www.uefa.com/uefanationsleague/news/0299-1dcf3fef69a9-41405d004b47-1000--qualification-system-for-uefa-euro-2028-approved/"}
+    review_by: 2027-03-12
+    unconfirmed: [legs]
+    note: "Próxima edición, la de la Eurocopa 2028: 54 selecciones en 12 grupos, del 26 de marzo al 16 de noviembre de 2027, y repescas del 23 al 28 de marzo de 2028. Se sorteó el 6 de diciembre de 2026 en Belfast; ocho puestos esperan a los cuartos de la Nations League, en marzo. Los grupos de cuatro no empiezan hasta septiembre. Para después de 2028 la UEFA prepara otro sistema, con dos ligas y 36 selecciones en la primera."
+    research: C
+  - league_id: 1083
+    name: "UEFA Championship - Women - Qualification"
+    country: "World"
+    official: "Women's European Qualifiers for UEFA Women's EURO"
+    aka: ["UEFA Women's EURO qualifying", "Women's European Qualifiers", "Clasificación para la Eurocopa femenina", "Eliminatorias de la Eurocopa femenina", "UEFA Women's Euro 2025 qualifying"]
+    kind: national_teams_qualifiers
+    confederation: UEFA
+    organiser: "UEFA"
+    format: groups_then_knockout
+    legs: two_legged
+    final_phase: "Las dos primeras de cada grupo de la Liga A van directas. El resto de plazas sale de dos rondas a ida y vuelta con selecciones de las tres ligas: las siete que ganan la segunda completan la Eurocopa (edición de 2025)"
+    feeds:
+      - {to: "UEFA European Women's Championship", via: qualification}
+    source: {publisher: "UEFA", url: "https://www.uefa.com"}
+    evidence:
+      - {field: format, url: "https://en.wikipedia.org/wiki/UEFA_Women%27s_Euro_2025_qualifying", official: false}
+      - {field: legs, url: "https://documents.uefa.com/r/Regulations-of-the-UEFA-European-Women-s-Championship-including-UEFA-Nations-League-and-European-Qualifiers-2023-25/Article-32-Extra-time-and-kicks-from-the-penalty-mark-Online"}
+      - {field: final_phase, url: "https://en.wikipedia.org/wiki/UEFA_Women%27s_Euro_2025_qualifying", official: false}
+    review_by: 2027-10-15
+    note: "Describe la clasificación a la Eurocopa de 2025, jugada del 5 de abril al 3 de diciembre de 2024 con 51 selecciones; Suiza entraba como sede. La próxima es la de 2029, en Alemania, y la UEFA no ha publicado sus plazas ni sus fechas. Lo que ya dijo es que la liga en la que empieza cada selección sale de la Nations League de 2027, que cierra ascensos y descensos del 4 al 12 de octubre."
+    research: C
+  - league_id: 1164
+    name: "CAF Women's Champions League"
+    country: "World"
+    official: "CAF Women's Champions League"
+    aka: ["TotalEnergies CAF Women's Champions League", "Champions League femenina de la CAF", "Liga de Campeones Femenina de la CAF", "Ligue des champions féminine de la CAF"]
+    kind: continental_clubs
+    confederation: CAF
+    organiser: "CAF"
+    format: groups_then_knockout
+    legs: single
+    final_phase: "Fase final en un solo país: dos grupos de cuatro a una vuelta y los dos primeros de cada uno, a semifinales; semifinales, tercer puesto y final a partido único. Antes, seis torneos de zona reparten las plazas (edición de 2026)"
+    feeds:
+      - {to: "FIFA Women's Champions Cup", via: winner}
+      - {to: "FIFA Women's Club World Cup", via: winner}
+    source: {publisher: "CAF", url: "https://www.cafonline.com"}
+    evidence:
+      - {field: format, url: "https://www.cafonline.com/caf-womens-champions-league/news/everything-you-need-to-know-about-the-2026-caf-womens-champions-league/"}
+      - {field: legs, url: "https://www.cafonline.com/caf-womens-champions-league/news/everything-you-need-to-know-about-the-2026-caf-womens-champions-league/"}
+      - {field: final_phase, url: "https://en.wikipedia.org/wiki/2025_CAF_Women%27s_Champions_League", official: false}
+      - {field: feeds, url: "https://www.cafonline.com/caf-womens-champions-league/news/as-far-make-history-with-third-african-womens-title-after-beating-sundowns-in-final/"}
+    review_by: 2027-08-05
+    note: "Describe la edición de 2026, del 1 al 15 de noviembre en Ismailía (Egipto), con ocho clubes: la campeona vigente, el del país anfitrión y los seis de las zonas, que se jugaron desde agosto. El AS FAR marroquí ganó la final al Mamelodi Sundowns por 3-1: tercer título y segundo seguido. De la edición de 2027 no apareció sede, fechas ni cambio alguno."
+    research: C
+  - league_id: 1189
+    name: "Asean Championship Women"
+    country: "World"
+    official: "ASEAN Women's Championship"
+    aka: ["MSIG Serenity Cup", "ASEAN Women's MSIG Serenity Cup", "AFF Women's Championship", "Campeonato Femenino de la ASEAN"]
+    kind: national_teams
+    confederation: AFC
+    organiser: "ASEAN Football Federation (AFF)"
+    format: groups_then_knockout
+    legs: single
+    final_phase: "Ocho selecciones en dos grupos de cuatro; las dos primeras de cada uno van a semifinales. Semifinales, tercer puesto y final a partido único, todo en el país anfitrión (edición de 2025)"
+    source: {publisher: "ASEAN Football Federation", url: "https://www.aseanfootball.org"}
+    evidence:
+      - {field: aka, url: "https://www.aseanfootball.org/v3/?p=56546"}
+      - {field: format, url: "https://en.wikipedia.org/wiki/2025_ASEAN_Women%27s_Championship", official: false}
+      - {field: legs, url: "https://global.espn.com/football/story/_/id/45890579/2025-asean-womens-championship-fixtures-results-standings-how-watch", official: false}
+      - {field: final_phase, url: "https://en.wikipedia.org/wiki/2025_ASEAN_Women%27s_Championship", official: false}
+    review_by: 2027-05-15
+    note: "Describe la edición de 2025 en Vietnam, del 6 al 19 de agosto: Australia sub-23 ganó la final a Myanmar por 1-0. La próxima es la de 2027, sin sede ni fechas publicadas. Lo jugado en julio de 2026 en Kuala Lumpur es otro torneo de la federación, la AFF Women's Cup, con seis selecciones: Indonesia ganó la final a Laos por 5-0 y Singapur fue tercera. Según la prensa, esas tres tienen plaza en 2027."
     research: C

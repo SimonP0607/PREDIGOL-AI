@@ -107,6 +107,32 @@ describe("Últimos resultados", () => {
     expect(markup).toContain('data-testid="results-list"');
   });
 
+  test("the line of what stood out, in the page's language; in Spanish where there is no other (UX-554)", async () => {
+    const line = async (over: Partial<HomeResult>) =>
+      text(
+        await html(
+          <ResultsBlock
+            query={query({ data: home([result({ at: NOW - 3 * H, ...over })]) })}
+            now={NOW}
+          />,
+        ),
+      );
+    const both = {
+      highlight: "Goleada de Nacional ante Millonarios: 4-0.",
+      highlight_en: "A rout by Nacional against Millonarios: 4-0.",
+    };
+    expect(await line(both)).toContain("Goleada de Nacional ante Millonarios: 4-0");
+    setLocale("en");
+    try {
+      const en = await line(both);
+      expect(en).toContain("A rout by Nacional against Millonarios: 4-0");
+      expect(en).not.toContain("Goleada");
+      expect(await line({ highlight: "Dos expulsados." })).toContain("Dos expulsados.");
+    } finally {
+      setLocale("es");
+    }
+  });
+
   test("extra time and a shoot-out say so, with the shoot-out", async () => {
     const aet = result({ at: NOW - 5 * H, status: "AET", goals_home: 2, goals_away: 2 });
     const pen = result({
