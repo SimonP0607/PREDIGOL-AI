@@ -47,7 +47,7 @@ def migration(name: str) -> ModuleType:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("answer", "n"), [("typical", 60), ("no_fouls", 61), ("kleague", 62), ("libertadores", 63)])
+@pytest.mark.parametrize(("answer", "n"), [("typical", 80), ("no_fouls", 81), ("kleague", 82), ("libertadores", 83)])
 async def test_the_shots_of_each_half_are_what_the_answer_says(conn: psycopg.Connection, answer: str, n: int) -> None:  # noqa: F811
     body = body_of(answer, 1, 2)
     fid = await ask_one(conn, n, body)
@@ -64,7 +64,7 @@ async def test_the_shots_of_each_half_are_what_the_answer_says(conn: psycopg.Con
 @pytest.mark.asyncio
 async def test_a_half_is_graded_and_one_the_match_contradicts_is_not_known(conn: psycopg.Connection) -> None:  # noqa: F811
     body = body_of("typical", 1, 2)
-    fid = await ask_one(conn, 64, body)
+    fid = await ask_one(conn, 84, body)
     got = outcome(conn, fid)
     total = got["shots_1h_home"] + got["shots_1h_away"]
     rule = RULES_BY_MEASURE["shots_1h"]
@@ -76,14 +76,14 @@ async def test_a_half_is_graded_and_one_the_match_contradicts_is_not_known(conn:
     for item in body["response"][0]["statistics"]:
         if item["type"] == "Total Shots":
             item["value"] = 99  # the halves say another number
-    other = await ask_one(conn, 65, body)
+    other = await ask_one(conn, 85, body)
     said = outcome(conn, other)
     assert said["shots_1h_home"] is None and said["shots_2h_away"] is None and said["shots_on_target_1h_home"] is not None, "each count by its own proof"
 
 
 @pytest.mark.asyncio
 async def test_the_corners_come_out_of_the_new_reading_as_they_came_out_of_the_old_one(conn: psycopg.Connection) -> None:  # noqa: F811
-    ids = [await ask_one(conn, 66, body_of("typical", 1, 2)), await ask_one(conn, 67, body_of("sum_off", 1, 2))]
+    ids = [await ask_one(conn, 86, body_of("typical", 1, 2)), await ask_one(conn, 87, body_of("sum_off", 1, 2))]
     before = migration("0177_corners_by_half_outcomes")
     body = before.HALVES.replace("{base}", before.base_sql()).split("AS\n", 1)[1]
     names = [d.name for d in conn.execute("SELECT * FROM market.fixture_outcomes LIMIT 0").description or ()]
