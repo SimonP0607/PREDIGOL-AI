@@ -13,7 +13,7 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 | ciclo de estados de la selección (`lifecycle`) | consolidar | 25 | 16 | 1 | 4 | 1 | 0 | 2 |
 | forecast-v1 (cifra por modelo) (`forecast_v1`) | consolidar | 97 | 43 | 1 | 10 | 1 | 0 | 7 |
 | forecast-v2 (cifra única) (`forecast_v2`) | conservar | 51 | 29 | 0 | 7 | 1 | 0 | 5 |
-| circuito de noticias: news.items (`news_items`) | consolidar | 38 | 24 | 2 | 3 | 1 | 1 | 3 |
+| circuito de noticias: news.items (`news_items`) | consolidar | 39 | 25 | 2 | 3 | 1 | 1 | 3 |
 | almacén de evidencia: ai.evidence (`evidence`) | conservar | 229 | 130 | 2 | 19 | 4 | 1 | 7 |
 | texto de los lectores (user-narrative-v3) (`user_narrative`) | consolidar | 29 | 15 | 0 | 4 | 1 | 3 | 0 |
 | resumen del partido (brief-v8) (`brief_v8`) | consolidar | 29 | 15 | 0 | 0 | 0 | 3 | 0 |
@@ -71,7 +71,7 @@ Nadie la escribe por nombre de tabla en este mapa (puede ser una versión o un i
 
 ## circuito de noticias: news.items (`news_items`) — consolidar
 
-Paquetes: `ai` (1), `api` (3), `apps` (1), `factlinks` (1), `ingestion` (1), `news` (9), `newsdesk` (2), `newsroom` (1), `proposals` (1), `scripts` (3), `web` (1).
+Paquetes: `ai` (2), `api` (3), `apps` (1), `factlinks` (1), `ingestion` (1), `news` (9), `newsdesk` (2), `newsroom` (1), `proposals` (1), `scripts` (3), `web` (1).
 
 Escriben: `backend/src/fbi/news/store.py`, `backend/src/fbi/newsroom/moderation.py`.
 

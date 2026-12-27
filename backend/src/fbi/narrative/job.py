@@ -116,7 +116,7 @@ from fbi.ai.brief import descriptive_factor
 from fbi.ai.calendar import DAY_TZ
 from fbi.ai.config import AiSettings
 from fbi.ai.context import PLACE_CODES
-from fbi.ai.gates import typed_visible
+from fbi.ai.gates import STANDS_SQL, typed_visible
 from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json
 from fbi.ai.views import validated_factors
@@ -1091,7 +1091,7 @@ def news_of(conn: psycopg.Connection[Any], packet_id: int) -> tuple[tuple[NewsIt
     return tuple(out), validated
 
 
-CONTEXT_SQL: Final = """
+CONTEXT_SQL: Final = f"""
 SELECT DISTINCT ON (e.story_key) e.id, e.kind, e.claim, e.status, e.team_id, e.source_tier, e.source_name, e.content_hash,
        e.attributes->>'result_title' AS title, e.attributes->>'news_type' AS news_type, e.attributes->>'news_level' AS level,
        e.attributes->>'speaker' AS speaker, e.attributes->>'person' AS person,
@@ -1100,6 +1100,7 @@ SELECT DISTINCT ON (e.story_key) e.id, e.kind, e.claim, e.status, e.team_id, e.s
   FROM ai.evidence e
  WHERE e.fixture_id = %(fixture)s AND e.origin = 'web' AND (e.subject_type IS NULL OR %(typed)s) AND e.attributes ? 'news_type'
    AND e.retrieved_at <= %(at)s AND e.status IN ('CONFIRMED', 'PROBABLE') AND e.attributes->>'news_level' IN ('alta', 'media', 'baja')
+   AND {STANDS_SQL}
  ORDER BY e.story_key, (e.status = 'CONFIRMED') DESC, e.id DESC
 """
 """IA-569: the NEWS of the match the reader of the news wrote (IA-555: a statement, a change on the bench, a signing), one per story

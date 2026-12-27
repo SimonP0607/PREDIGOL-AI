@@ -7,7 +7,8 @@ every item is the one ``fbi.ai.evidence`` decided (that module is neither import
 (``digest``, plan de Inicio 3.3): a «confirmed» there needs an official source or two distinct outlets, and shows as «probable»
 when it has neither. Only the
 match's own items reach a reader: ``fixture_id`` is the match, never another one of the same teams, and never generic news to
-fill the space.
+fill the space. (IA-585: what the sweep of general news learnt of a club in the days before is stored as an item of its next match, in the
+form of the match's own reader; it leaves the match with its story, ``STANDS_SQL``.)
 
 What never leaves this module:
 
@@ -55,7 +56,7 @@ import psycopg
 import structlog
 
 from fbi.ai import claim_text, team_bank
-from fbi.ai.gates import typed_visible
+from fbi.ai.gates import STANDS_SQL, typed_visible
 from fbi.ai.news_certainty import NOT_LISTED
 from fbi.api.cache import shared
 from fbi.api.contracts.news import (
@@ -431,7 +432,7 @@ SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, th.name AS home_name,
  WHERE f.id = %(f)s
 """
 
-EVIDENCE_SQL = """
+EVIDENCE_SQL = f"""
 SELECT x.*, tes.headline AS headline_es, ten.headline AS headline_en, ten.claim AS claim_en FROM (
   SELECT e.id, e.fixture_id, e.team_id, e.kind, e.claim, e.source_name, e.source_url, e.source_tier, e.published_at,
          e.retrieved_at, e.last_seen_at, e.story_key, e.status, e.status_reason, e.content_hash,
@@ -441,7 +442,7 @@ SELECT x.*, tes.headline AS headline_es, ten.headline AS headline_en, ten.claim 
          row_number() OVER (PARTITION BY e.fixture_id ORDER BY e.retrieved_at DESC, e.id DESC) AS n
     FROM ai.evidence e
    WHERE e.fixture_id = ANY(%(fixtures)s) AND e.origin = 'web' AND e.retrieved_at <= %(at)s
-     AND (e.subject_type IS NULL OR %(typed)s)
+     AND (e.subject_type IS NULL OR %(typed)s) AND {STANDS_SQL}
 ) x
 LEFT JOIN LATERAL (SELECT t.headline FROM ai.evidence_translations t
                     WHERE t.evidence_id = x.id AND t.content_hash = x.content_hash AND t.lang = 'es'

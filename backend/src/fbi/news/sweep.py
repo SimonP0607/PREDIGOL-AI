@@ -21,6 +21,12 @@ dropped when those teams are known (in the sample the only pages that were not f
 also plays football). The names, by the catalogue: a team is linked when exactly one team of the tracked competitions has that name - or that
 name in that country -, and two homonyms are both left out.
 
+ITS TEAM'S NEXT MATCH (the owner's fifth axis: «y que también influya a la hora de hacer las crónicas»). What a page tells in words of our own of a
+club that plays within ``NEAR`` is also told in that match: the same fact in the form of the match's own reader (``for_match``: a statement, a change on
+the bench, a signing; who plays is the match's own search to say, with its checks), under the key that reader gives it, so that what the two find of one
+thing is one story with the sources of both. From there it is news of the match like any other: its certainty, its level, its tab and its chronicle. A
+story the owner withdraws leaves the match too (``fbi.ai.gates.STANDS_SQL``).
+
 WHAT IT NEVER DOES: store or show a text, a title, an author or a picture of a third party; read a site that is excluded or reserves its text from
 AI; move a probability or a pick. A page is read once (``ai.research_cache``, ten days). A failure never stops the news pass: it is counted."""
 
@@ -40,7 +46,7 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row
 
-from fbi.ai import cache, evidence, mentions, news_reader, source_policy
+from fbi.ai import cache, collectors, evidence, fact_writer, mentions, news_reader, source_policy
 from fbi.ai import capability_budget as caps
 from fbi.ai import source_select as ss
 from fbi.ai.budget_v3 import exa_budget
@@ -71,6 +77,8 @@ LISTS_BACK: Final = timedelta(days=150)
 STARTER_SHARE: Final = 0.5
 """A regular of his team: he started half of its last matches with an official list (``absence_importance``'s own share)."""
 MAX_PAGES: Final = len(general.QUERIES) * general.RESULTS
+NEAR: Final = timedelta(days=7)
+"""How far the next match of a club may be for its news to be told in it too."""
 
 Mode = Literal["off", "on"]
 Search = Callable[[str], web.SearchAnswer]
@@ -377,6 +385,62 @@ def home_of(e: general.Entry, stories: Sequence[Story], *, moment: datetime) -> 
     return None
 
 
+# ── the next match of its team ──────────────────────────────────────────────────────────────────────────────────────────────
+
+NEXT_SQL: Final = """
+SELECT f.id, f.kickoff_at, f.home_team_id, f.away_team_id, h.name AS home_name, a.name AS away_name
+  FROM core.fixtures f
+  JOIN core.competition_seasons cs ON cs.id = f.competition_season_id JOIN core.competitions c ON c.id = cs.competition_id
+  JOIN core.teams h ON h.id = f.home_team_id JOIN core.teams a ON a.id = f.away_team_id
+ WHERE c.is_tracked AND f.status_group = 'scheduled' AND f.kickoff_at > %(at)s AND f.kickoff_at <= %(until)s
+   AND (f.home_team_id = %(team)s OR f.away_team_id = %(team)s)
+ ORDER BY f.kickoff_at, f.id LIMIT 1
+"""
+
+
+def next_match(conn: psycopg.Connection[Any], team_id: int, *, at: datetime) -> dict[str, Any] | None:
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(NEXT_SQL, {"team": team_id, "at": at, "until": at + NEAR})
+        return cur.fetchone()
+
+
+def for_match(e: general.Entry, *, side: Literal["home", "away"]) -> news_reader.Item | None:
+    """The same news in the form of the reader of a match (IA-555), of the types that reader keeps; None for the rest. A change on the bench that is a
+    fact bears on the next match; a signing still being talked about is for later; anything else is about the team in general."""
+    if e.type not in news_reader.READY or e.claim is None or e.stated_as is None:
+        return None
+    fact = e.stated_as in ("official", "reported")
+    applies = "this_match" if e.type == "coach" and fact else "later" if e.type == "transfer" and not fact else "general"
+    try:
+        return news_reader.Item.model_validate({"result_id": e.result_id, "about": side, "person": e.person, "speaker": e.speaker, "claim": e.claim,
+                                                "type": e.type, "stated_as": e.stated_as, "applies_to": applies, "event_date": e.day})
+    except ValueError:
+        return None
+
+
+def tell_match(conn: psycopg.Connection[Any], page: Page, e: general.Entry, *, who: Named, story_key: str, at: datetime,
+               policy: source_policy.SourcePolicy, report: Report) -> None:
+    """What the page tells, told in the next match of each club it names - once in a match, also when it is of both."""
+    told: set[int] = set()
+    for tid, _ in who.teams:
+        f = next_match(conn, tid, at=at)
+        if f is None or f["id"] in told:
+            continue
+        told.add(f["id"])
+        item = for_match(e, side="home" if f["home_team_id"] == tid else "away")
+        if item is None:
+            report.counts["match_of_another_type"] += 1
+            continue
+        why = news_reader.problem(item, texts={item.result_id: f"{page.title} {page.text}"})
+        if why is not None:
+            report.counts[f"match_{why}"] += 1
+            continue
+        found = web.SearchResult(page.url, page.title, page.publisher or page.host, page.published_at, at.isoformat(), page.text)
+        created, _how = collectors.keep_news(conn, item, found, f, at=at, bucket="general", policy=policy, typed=fact_writer.web_mode() == "on",
+                                             extra={"from_story": story_key})
+        report.counts["match_told" if created else "match_told_again"] += 1
+
+
 # ── writing ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 KIND: Final[dict[str, str]] = {"coach": "coach", "transfer": "transfer", "schedule": "schedule", "discipline": "other"}
@@ -486,6 +550,8 @@ def keep(conn: psycopg.Connection[Any], page: Page, e: general.Entry, *, who: Na
         store.link_entity(conn, item.id, store.EntityLink("team", tid, "protagonista" if n == 0 else "mencionado", "alias", 0.8, VERSION, at, name))
     if who.player is not None and who.player.id is not None:
         store.link_entity(conn, item.id, store.EntityLink("player", who.player.id, "protagonista", "plantilla", 0.8, VERSION, at, e.person))
+    if ours and story.status == "activa":
+        tell_match(conn, page, e, who=who, story_key=story.key, at=at, policy=policy, report=report)
 
 
 # ── the sweep ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -628,6 +694,6 @@ def run(conn: psycopg.Connection[Any], *, at: datetime, env: Mapping[str, str] |
     return report
 
 
-__all__ = ["EVERY", "KEEP", "READ_PIECE", "SEARCH_PIECE", "STORY_PREFIX", "SWITCH", "VERSION", "Named", "Page", "Player", "Report", "Story", "World",
-           "already_read", "country_of", "due", "entry_of", "evidence_of", "home_of", "keep", "lead_of", "may_search", "mode", "named", "open_stories", "page_of",
-           "player_in", "remember", "run", "shown", "spent", "story_row", "weight_of", "world_of"]
+__all__ = ["EVERY", "KEEP", "NEAR", "READ_PIECE", "SEARCH_PIECE", "STORY_PREFIX", "SWITCH", "VERSION", "Named", "Page", "Player", "Report", "Story", "World",
+           "already_read", "country_of", "due", "entry_of", "evidence_of", "for_match", "home_of", "keep", "lead_of", "may_search", "mode", "named", "next_match",
+           "open_stories", "page_of", "player_in", "remember", "run", "shown", "spent", "story_row", "tell_match", "weight_of", "world_of"]

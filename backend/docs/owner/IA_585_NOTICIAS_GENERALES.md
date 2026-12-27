@@ -18,6 +18,7 @@ Cada tres horas, dentro de la pasada de noticias:
 | 6. Junta | Las páginas que hablan de la misma persona y del mismo tipo de noticia, en 72 horas, son una sola noticia con varios medios |
 | 7. Clasifica | Tipo, certeza y nivel, con reglas; nunca lo decide el modelo |
 | 8. Elige | Solo sale lo llamativo (ver abajo). Lo demás se guarda sin titular y no aparece en ninguna lista |
+| 9. La lleva al partido | Si uno de los equipos juega en 7 días, la declaración, el fichaje o el cambio de entrenador entra también en las noticias de ese partido, aunque sea rutina: a su afición le interesa |
 
 ## Qué es llamativo
 
@@ -55,6 +56,17 @@ El nivel ordena y etiqueta. No mueve probabilidades ni picks.
 La portada ordena por lo que más se está contando: cuántos medios, cuánto de seguro es, si es de portada, si uno de sus equipos juega en 72 horas y cuánto hace de la última página. Un rumor o un solo medio nunca van de noticia principal. Una noticia sin titular propio no sale en ninguna lista.
 
 **Qué tipos salen.** Fichajes, bajas, declaraciones, entrenadores, sanciones, títulos y asuntos del club. Calendario y opinión se guardan y esperan su lectura a mano. Antes de abrirlo a los lectores se lee a mano lo guardado en los primeros días: cada tipo debe acertar 9 de cada 10.
+
+## En el próximo partido de su equipo
+
+La noticia entra en el partido con la misma forma que las que encuentra la búsqueda de ese partido. Si las dos encuentran lo mismo, es una sola noticia con los medios de ambas. Desde ahí sigue las reglas de siempre:
+
+| Dónde | Cuándo |
+|---|---|
+| Pestaña Noticias del partido | Siempre |
+| Crónica | Si la noticia es confirmada o probable y puede pesar en el partido: un cambio de entrenador, un fichaje hecho |
+
+Quién juega no se lleva así: lo busca y lo comprueba la investigación de cada partido. Ningún pick ni ninguna probabilidad lee estas noticias. Una noticia que usted retira sale también del partido.
 
 ## Derechos
 
@@ -97,9 +109,9 @@ Para leer lo guardado (solo lectura): `python -m scripts.ia_general_news list --
 ## Límites
 
 - Si dos medios se contradicen, sale una sola noticia, con la versión de quien la da por más firme.
-- La crónica todavía no usa estas noticias: cuenta las de cada partido.
+- Una baja contada en general no entra sola en el partido: la confirma la investigación de ese partido.
 - Un equipo se enlaza solo si está en una competición que seguimos y su nombre no se confunde con otro.
 
 ## Dónde está
 
-`src/fbi/news/general.py` (el lector y las reglas, sin base de datos), `src/fbi/news/sweep.py` (el barrido), `src/fbi/newsdesk/front.py` (el orden de la portada), `src/fbi/api/services/news_v2.py`, `scripts/ia_general_news.py`. Pruebas: `tests/unit/test_news_general_ia585.py`, `tests/integration/test_news_sweep_ia585.py`.
+`src/fbi/news/general.py` (el lector y las reglas, sin base de datos), `src/fbi/news/sweep.py` (el barrido y el paso al partido, `tell_match`), `src/fbi/newsdesk/front.py` (el orden de la portada), `src/fbi/api/services/news_v2.py`, `scripts/ia_general_news.py`. Pruebas: `tests/unit/test_news_general_ia585.py`, `tests/integration/test_news_sweep_ia585.py`.

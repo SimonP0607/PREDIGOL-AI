@@ -5,7 +5,8 @@
 * an absence of a man who is in no squad of the team it names (another sport of the same club) is dropped; news that would stop nobody but the fans of the
   club is kept with no headline, in no list, until it earns one;
 * the next pass is not due; the next sweep reads only what is new and joins it to the story that is open;
-* nothing it writes is touched by the title grouper of the pipeline, a story the owner withdrew stays withdrawn, and the front page serves it.
+* nothing it writes is touched by the title grouper of the pipeline, a story the owner withdrew stays withdrawn, and the front page serves it;
+* what it tells of a club is told in the club's next match too, as the match's own reader would have written it, and leaves it with its story.
 
 Every address is under ``.invalid``. Each test runs in one transaction rolled back at the end (``commit=False``)."""
 
@@ -27,7 +28,9 @@ from fbi.ai.providers.base import LlmResult, LlmUsage
 from fbi.ai.usage import CallOutcome
 from fbi.analyst.search import SearchAnswer, SearchResult
 from fbi.api.contracts.intelligence.base import Missing
+from fbi.api.services import news as match_news
 from fbi.api.services import news_v2
+from fbi.narrative import job
 from fbi.news import general, pipeline, store, sweep
 from tests.unit import news_world
 
@@ -245,6 +248,70 @@ def test_the_title_grouper_leaves_its_stories_alone_and_a_withdrawn_one_stays_wi
     go(conn, Web({"es_bajas": [hit("sinfirma.ejemplo.invalid", "palacios-3", "La operación de Palacios", hours=1, at=later, text="Tomás Palacios, operado.")]},
                  {"La operación de Palacios": {**OPERATED, "headline": "La operación de Tomás Palacios salió bien", "claim": OPERATED["claim"]}}), at=later)
     assert one(conn, "SELECT status FROM news.stories WHERE story_key = %s ORDER BY version DESC LIMIT 1", key) == "retirada"
+
+
+def next_of(c: psycopg.Connection[Any], club: dict[str, int], *, days: float = 3) -> int:
+    """A match ahead between the two clubs of the world."""
+    season = one(c, "SELECT competition_season_id FROM core.fixtures WHERE home_team_id = %s LIMIT 1", club["home"])
+    return int(one(c, "INSERT INTO core.fixtures (provider_fixture_id, competition_season_id, home_team_id, away_team_id, kickoff_at, status_group, status_short) "
+                      "VALUES (%s, %s, %s, %s, %s, 'scheduled', 'NS') RETURNING id", 98500900 + round(days), season, club["home"], club["away"], AT + timedelta(days=days)))
+
+
+COACH = {"claim": "Ricardo Zielinski es el nuevo entrenador de Quilmes Ejemplo y dirigirá desde esta semana.", "headline": "Zielinski toma el mando de Quilmes Ejemplo",
+         "type": "coach", "stated_as": "official", "teams": ["Quilmes Ejemplo"], "person": "Ricardo Zielinski", "country": "Argentina", "hook": "routine",
+         "hook_why": "Interesa a la afición de ese club."}
+RUMOUR = {"claim": "Quilmes Ejemplo sigue de cerca a Tomás Palacios y podría hacer una oferta en enero.", "headline": "Quilmes Ejemplo pone el ojo en Tomás Palacios",
+          "type": "transfer", "stated_as": "rumour", "teams": ["Quilmes Ejemplo", "Estudiantes Ejemplo"], "person": "Tomás Palacios", "country": "Argentina",
+          "hook": "routine", "hook_why": "Un rumor entre dos clubes."}
+
+
+def world_with_a_bench(*, coach: Mapping[str, Any] = COACH) -> Web:
+    return Web({"es_ultima_hora": [
+        hit("diario.ejemplo.invalid", "dt", "Quilmes ya tiene técnico", text="El club anunció a Ricardo Zielinski, que firmó hasta junio con Quilmes Ejemplo."),
+        hit("radio.ejemplo.invalid", "palacios", "Palacios, al quirófano", text="Estudiantes Ejemplo informó: Tomás Palacios, operado del menisco."),
+        hit("otra.ejemplo.invalid", "rumor", "Interés por un central", text="En Quilmes Ejemplo gusta Tomás Palacios, de Estudiantes Ejemplo.")]},
+        {"Quilmes ya tiene técnico": coach, "Palacios, al quirófano": OPERATED, "Interés por un central": RUMOUR})
+
+
+def test_what_it_tells_of_a_club_is_told_in_its_next_match_too(conn: psycopg.Connection[Any], club: dict[str, int]) -> None:
+    f = next_of(conn, club)
+    counts = go(conn, world_with_a_bench()).counts
+    rows = {r[0]: r[1:] for r in conn.execute(
+        "SELECT attributes->>'news_type', team_id, story_key, kind, attributes->>'news_level', attributes->>'applies_to', attributes->>'query_bucket', "
+        "attributes->>'from_story', event_at FROM ai.evidence WHERE fixture_id = %s", (f,)).fetchall()}
+    assert set(rows) == {"coach", "transfer"} and counts["match_told"] == 2, "routine for the world, news for that match; who plays is the match's own search to say"
+    assert rows["coach"][:6] == (club["away"], f"web-news:{f}:away:coach:ricardo zielinski", "coach", "alta", "this_match", "general")
+    assert rows["transfer"][0] == club["away"] and rows["transfer"][3:5] == ("sin_efecto", "later"), "once in a match that is of both, under the main one"
+    assert counts["match_of_another_type"] == 1 and str(rows["coach"][6]).startswith(sweep.STORY_PREFIX) and rows["coach"][7] == AT + timedelta(days=3)
+    items = match_news.stored_items(conn, f, at=AT + timedelta(minutes=1), news=True)
+    assert {i.news_type for i in items} == {"coach", "transfer"} and not match_news.stored_items(conn, f, at=AT + timedelta(minutes=1))
+    told = job.context_news(conn, f, home_id=club["home"], away_id=club["away"], at=AT + timedelta(minutes=1))
+    assert [n.news_type for n in told] == [], "an outlet nobody knows is a rumour until a second one tells it: the chronicle waits"
+    # the owner withdraws the story: it leaves the match as well
+    store.revise_story(conn, str(rows["coach"][6]), at=AT + timedelta(hours=1), written_by="moderation-v1", decided_by="owner", status="retirada",
+                       status_reason="a petición")
+    assert {i.news_type for i in match_news.stored_items(conn, f, at=AT + timedelta(hours=1), news=True)} == {"transfer"}
+
+
+def test_the_chronicle_of_the_match_is_given_what_a_known_outlet_tells(conn: psycopg.Connection[Any], club: dict[str, int]) -> None:
+    f = next_of(conn, club)
+    conn.execute("INSERT INTO ai.sources (domain, tier, added_by, added_at) VALUES ('diario.ejemplo.invalid', 'media', 'owner', %s)", (AT,))
+    go(conn, world_with_a_bench())
+    told = job.context_news(conn, f, home_id=club["home"], away_id=club["away"], at=AT + timedelta(minutes=1))
+    assert [(n.news_type, n.level, n.side, n.person) for n in told] == [("coach", "alta", "away", "Ricardo Zielinski")], "a rumour is for the tab alone"
+
+
+def test_a_match_too_far_or_words_too_near_the_page_are_not_told_in_it(conn: psycopg.Connection[Any], club: dict[str, int]) -> None:
+    f = next_of(conn, club, days=9)
+    counts = go(conn, world_with_a_bench()).counts
+    assert not counts["match_told"] and one(conn, "SELECT count(*) FROM ai.evidence WHERE fixture_id = %s", f) == 0
+    near = next_of(conn, club, days=2)
+    copied = {**COACH, "claim": "El club anunció a Ricardo Zielinski, que firmó hasta junio con Quilmes Ejemplo.", "headline": "Quilmes Ejemplo ya tiene entrenador nuevo"}
+    w = Web({"es_ultima_hora": [hit("diario.ejemplo.invalid", "dt-2", "Quilmes ya tiene técnico", at=AT + timedelta(hours=4),
+                                    text="El club anunció a Ricardo Zielinski, que firmó hasta junio con Quilmes Ejemplo.")]}, {"Quilmes ya tiene técnico": copied})
+    counts = go(conn, w, at=AT + timedelta(hours=4)).counts
+    assert counts["words_too_near_the_page"] == 1 and not counts["match_told"]
+    assert one(conn, "SELECT count(*) FROM ai.evidence WHERE fixture_id = %s", near) == 0
 
 
 def test_the_front_page_serves_it_with_its_labels_and_only_while_the_rule_lets_it(conn: psycopg.Connection[Any], club: dict[str, int],
