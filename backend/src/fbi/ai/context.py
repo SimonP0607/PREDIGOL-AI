@@ -689,6 +689,7 @@ WITHHELD_ZONES: Final[dict[tuple[int, int], frozenset[str]]] = {
     (387, 2026): frozenset({"europe"}),
     (492, 2026): frozenset({"relegation"}),
     (589, 2026): frozenset({"playoff"}),
+    (327, 2026): frozenset({"europe"}),
 }
 """IA-358: the zones the provider words in a competition's table that the competition does not have that season, by (the provider's
 league id, season) - read in public sources and the day they were read. Nothing of such a zone is told: not the zone, not the distance to
@@ -778,7 +779,11 @@ IA-605, on 27-dic-2026: six of the 43 leagues of the first batch of the predicti
 * Tweede Divisie (492, 2026): the 16th to the 18th are worded as a play-off and a relegation. They are counted among the 16 first teams alone
   (KNVB, «Promotie- en degradatieregeling 2026/'27»): each Jong side that ends down there moves the places up one.
 * Taiwan Football Premier League (589, 2026): the 1st and the 2nd are worded «AFC Challenge League Playoff», which reads as the league's own
-  play-off. It has none, and the champion alone goes."""
+  play-off. It has none, and the champion alone goes.
+
+IA-607, the same day: Georgia's Erovnuli Liga (327, 2026). The 1st is worded for the Champions League and the 2nd for the Conference League. UEFA
+barred the champion, Dinamo Batumi, whose appeal is decided at the end of January 2027: if it stands, the 2nd goes to the Champions League and
+the 3rd and the 4th to the Conference League."""
 
 
 def without_zones(rows: Sequence[TableRow], kinds: frozenset[str]) -> list[TableRow]:
@@ -965,6 +970,28 @@ REVIEWED_ZONES: Final[dict[tuple[int, int], str]] = {
     (702, 2026): "Premier League 2 Division One (England)",
     (703, 2026): "Professional Development League (England)",
     (1254, 2026): "Premier League 2 (Singapore)",
+    (75, 2026): "Serie C (Brazil)",
+    (104, 2026): "1. Division (Norway), 2026",
+    (104, 2027): "1. Division (Norway), 2027",
+    (116, 2026): "Premier League (Belarus)",
+    (131, 2026): "Primera B Metropolitana (Argentina)",
+    (164, 2026): "Úrvalsdeild (Iceland)",
+    (170, 2026): "League One (China)",
+    (327, 2026): "Erovnuli Liga (Georgia)",
+    (329, 2026): "Meistriliiga (Estonia)",
+    (362, 2026): "A Lyga (Lithuania)",
+    (365, 2026): "Virsliga (Latvia)",
+    (367, 2026): "Meistaradeildin (Faroe-Islands)",
+    (369, 2026): "Super League (Uzbekistan)",
+    (389, 2026): "Premier League (Kazakhstan), 2026",
+    (389, 2027): "Premier League (Kazakhstan), 2027",
+    (489, 2026): "USL League One (USA)",
+    (563, 2026): "Ettan - Norra (Sweden)",
+    (564, 2026): "Ettan - Södra (Sweden)",
+    (880, 2027): "World Cup - Women - Qualification Europe (World)",
+    (1087, 2026): "Ykkösliiga (Finland)",
+    (1095, 2026): "USL League One Cup (USA)",
+    (1130, 2026): "USL Super League (USA)",
 }
 """IA-375: the league seasons whose table zones someone read against that season's rules - by (the provider's league id, season), with
 the competition's name. A season not here tells NO zone (``zones_reviewed``): not the zone, not a distance to it, not a fight for it, not
@@ -1025,7 +1052,10 @@ the Czech second division (none).
 
 IA-606, the same day: the three of the second batch that have a table. The Premier League 2 (the first 16 of 31 play for the title; the 17th to
 the 24th go into the final phase of the Professional Development League), the Professional Development League (the first eight, with them) and
-the Singapore Premier League 2 (no words, nothing after the table)."""
+the Singapore Premier League 2 (no words, nothing after the table).
+
+IA-607, the same day: the ones of the third and fourth batches that have a table, as each ended in 2026, and the two of 2027 whose rules are known
+(Kazakhstan, 2027; the Norwegian second division, 2027). The Argentine third division of 2027 waits for its rulebook (two play-offs come back)"""
 
 
 def zone_review_of(league_season: tuple[int, int]) -> bool:

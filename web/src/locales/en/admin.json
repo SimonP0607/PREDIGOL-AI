@@ -1464,6 +1464,7 @@
     "news_stories": "News",
     "signals_ingest": "Reading of the media",
     "eve_research": "Press on the eve",
+    "last_news": "Last-minute news",
     "source_credibility_shadow": "Trust in the media (trial)",
     "council_reduced_shadow": "Second opinion of the AI (trial)",
     "ai_day_start": "Opening of the day",

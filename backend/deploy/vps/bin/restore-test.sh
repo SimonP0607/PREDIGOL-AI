@@ -5,8 +5,8 @@
 #   bin/restore-test.sh [DUMP_NAME]          (default: the newest predigol-*.dump)
 #
 # Checks: the file's sha256 is the one recorded at backup time; pg_restore succeeds; the schema revision comes
-# back; every key table holds between the smaller and the larger of what it held when the dump started and when it
-# ended (OPS-011); every schema and every append-only trigger the backup named came back (AD-A07). The result goes to $PREDIGOL_DATA/state/restore-test.json. Exit 0 passed, 1 failed.
+# back; every key table holds exactly what the backup counted in the dump's own snapshot (OPS-038; the two counts of a manifest
+# are then the same, and one from before has two: between the smaller and the larger, OPS-011); every schema and every append-only trigger the backup named came back (AD-A07). The result goes to $PREDIGOL_DATA/state/restore-test.json. Exit 0 passed, 1 failed.
 set -Eeuo pipefail
 # shellcheck source=bin/lib.sh
 . "$(dirname "$0")/lib.sh"

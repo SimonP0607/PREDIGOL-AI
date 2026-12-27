@@ -19,5 +19,4 @@ leagues:
   - {country: Scotland, name: Highland League, division: 5, ids: [730], source: "https://en.wikipedia.org/wiki/Scottish_football_league_system"}
   - {country: Turkey, name: 2. Lig, division: 3, ids: [205], source: "https://en.wikipedia.org/wiki/Turkish_football_league_system"}
   - {country: Turkey, name: 3. Lig, division: 4, ids: [552, 553, 554], source: "https://en.wikipedia.org/wiki/Turkish_football_league_system"}
-  - {country: Brazil, name: Série C, division: 3, ids: [75], source: "https://en.wikipedia.org/wiki/Brazilian_football_league_system"}
   - {country: Brazil, name: Série D, division: 4, ids: [76], source: "https://en.wikipedia.org/wiki/Brazilian_football_league_system"}

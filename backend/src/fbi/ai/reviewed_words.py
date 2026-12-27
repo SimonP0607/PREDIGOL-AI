@@ -15,7 +15,7 @@ League and of the Europa League (read on 14-dic) and the Paulistão of 2027 (its
 reviews. IA-382 (read on 14-dic-2026): the National League North from its table of 12-dic 18:10 UTC and the Première Ligue from its table
 of 13-dic 04:03 UTC, the newest of each that day. IA-487 (read on 21-dic-2026): 24 leagues from the newest table of each stored
 that day (8 to 21-dic). IA-605 (read on 27-dic-2026): the 38 leagues of the first batch of the prediction markets, from the provider's answer
-of that day at 18:47 UTC, before any of them was followed; and three of the second (IA-606), at 19:22 UTC. A season enters here with its review (``REVIEWED_ZONES``) and its words of that day;
+of that day at 18:47 UTC, before any of them was followed; three of the second (IA-606), at 19:22 UTC; and 22 of the third and fourth (IA-607), at 22:21 UTC. A season enters here with its review (``REVIEWED_ZONES``) and its words of that day;
 never because its words look right."""
 
 from __future__ import annotations
@@ -1482,6 +1482,274 @@ REVIEWED_WORDS: Final[dict[tuple[int, int], dict[str, Words]]] = {
     },
     (1254, 2026): {  # Premier League 2 (Singapore)
         "Regular season": (),
+    },
+    (75, 2026): {  # Serie C (Brazil)
+        "First stage": (
+            (1, "Play-offs"),
+            (2, "Play-offs"),
+            (3, "Play-offs"),
+            (4, "Play-offs"),
+            (5, "Play-offs"),
+            (6, "Play-offs"),
+            (7, "Play-offs"),
+            (8, "Play-offs"),
+            (19, "Relegation"),
+            (20, "Relegation"),
+        ),
+        "Second stage - Group A": (
+            (1, "Promotion"),
+            (2, "Promotion"),
+        ),
+        "Second stage - Group B": (
+            (1, "Promotion"),
+            (2, "Promotion"),
+        ),
+    },
+    (104, 2026): {  # 1. Division (Norway)
+        "1. Division": (
+            (1, "Promotion"),
+            (2, "Promotion"),
+            (3, "Promotion Play-offs"),
+            (4, "Promotion Play-offs"),
+            (5, "Promotion Play-offs"),
+            (6, "Promotion Play-offs"),
+            (14, "Relegation Playoffs"),
+            (15, "Relegation"),
+            (16, "Relegation"),
+        ),
+    },
+    (104, 2027): {  # 1. Division (Norway)
+        "OBOS-ligaen": (
+            (1, "Promotion - Eliteserien"),
+            (2, "Promotion - Eliteserien"),
+            (3, "Promotion - OBOS-ligaen (Promotion - Play Offs: Final)"),
+            (4, "Promotion - OBOS-ligaen (Promotion - Play Offs: Semi-finals)"),
+            (5, "Promotion - OBOS-ligaen (Promotion - Play Offs: Quarter-finals)"),
+            (6, "Promotion - OBOS-ligaen (Promotion - Play Offs: Quarter-finals)"),
+            (14, "OBOS-ligaen (Relegation)"),
+            (15, "Relegation"),
+            (16, "Relegation"),
+        ),
+    },
+    (116, 2026): {  # Premier League (Belarus)
+        "Premier League: Regular season": (
+            (1, "Promotion - Champions League (Qualification)"),
+            (2, "Promotion - Conference League (Qualification)"),
+            (3, "Promotion - Conference League (Qualification)"),
+            (14, "Vysshaya Liga (Relegation)"),
+            (15, "Relegation - Pershaya Liga"),
+            (16, "Relegation - Pershaya Liga"),
+        ),
+    },
+    (131, 2026): {  # Primera B Metropolitana (Argentina)
+        "Prim B Metro: Regular season": (
+            (1, "Promotion - Primera Nacional"),
+            (2, "Promotion - Primera B (Promotion - Play Offs)"),
+            (3, "Promotion - Primera B (Promotion - Play Offs)"),
+            (4, "Promotion - Primera B (Promotion - Play Offs)"),
+            (5, "Promotion - Primera B (Promotion - Play Offs)"),
+            (6, "Promotion - Primera B (Promotion - Play Offs)"),
+            (7, "Promotion - Primera B (Promotion - Play Offs)"),
+            (8, "Promotion - Primera B (Promotion - Play Offs)"),
+            (9, "Promotion - Primera B (Promotion - Play Offs)"),
+            (21, "Relegation - Primera C (Apertura)"),
+            (22, "Relegation - Primera C (Apertura)"),
+        ),
+    },
+    (164, 2026): {  # Úrvalsdeild (Iceland)
+        "Urvalsdeild: Regular season": (
+            (1, "Promotion - Besta deild karla (Championship Group)"),
+            (2, "Promotion - Besta deild karla (Championship Group)"),
+            (3, "Promotion - Besta deild karla (Championship Group)"),
+            (4, "Promotion - Besta deild karla (Championship Group)"),
+            (5, "Promotion - Besta deild karla (Championship Group)"),
+            (6, "Promotion - Besta deild karla (Championship Group)"),
+            (7, "Besta deild karla (Relegation Group)"),
+            (8, "Besta deild karla (Relegation Group)"),
+            (9, "Besta deild karla (Relegation Group)"),
+            (10, "Besta deild karla (Relegation Group)"),
+            (11, "Besta deild karla (Relegation Group)"),
+            (12, "Besta deild karla (Relegation Group)"),
+        ),
+        "Urvalsdeild: Championship Group": (
+            (1, "Promotion - Champions League (Qualification)"),
+            (2, "Promotion - Conference League (Qualification)"),
+            (3, "Promotion - Conference League (Qualification)"),
+            (5, "Promotion - Europa League (Qualification)"),
+        ),
+        "Urvalsdeild: Relegation Group": (
+            (5, "Relegation - Division 1"),
+            (6, "Relegation - Division 1"),
+        ),
+    },
+    (170, 2026): {  # League One (China)
+        "League One": (
+            (1, "Promotion"),
+            (2, "Promotion"),
+            (14, "Relegation Playoffs"),
+            (15, "Relegation"),
+            (16, "Relegation"),
+        ),
+    },
+    (327, 2026): {  # Erovnuli Liga (Georgia)
+        "Umaglesi Liga: Regular season": (
+            (1, "Promotion - Champions League (Qualification)"),
+            (2, "Promotion - Conference League (Qualification)"),
+            (8, "Crystalbet Erovnuli Liga (Relegation)"),
+            (9, "Crystalbet Erovnuli Liga (Relegation)"),
+            (10, "Relegation - Crystalbet Erovnuli Liga 2"),
+        ),
+    },
+    (329, 2026): {  # Meistriliiga (Estonia)
+        "Meistriliiga: Regular season": (
+            (1, "Promotion - Champions League (Qualification)"),
+            (2, "Promotion - Conference League (Qualification)"),
+            (3, "Promotion - Conference League (Qualification)"),
+            (9, "Meistriliiga (Relegation)"),
+            (10, "Relegation - Esiliiga"),
+        ),
+    },
+    (362, 2026): {  # A Lyga (Lithuania)
+        "A Lyga": (),
+    },
+    (365, 2026): {  # Virsliga (Latvia)
+        "Virsliga": (),
+    },
+    (367, 2026): {  # Meistaradeildin (Faroe-Islands)
+        "Formuladeildin": (
+            (1, "Promotion - Champions League (Qualification)"),
+            (2, "Promotion - Conference League (Qualification)"),
+            (3, "Promotion - Conference League (Qualification)"),
+            (9, "Relegation - 1. Deild"),
+            (10, "Relegation - 1. Deild"),
+        ),
+    },
+    (369, 2026): {  # Super League (Uzbekistan)
+        "Super League": (
+            (1, "AFC Champions League Elite League Stage"),
+            (2, "AFC Champions League 2 Group Stage"),
+            (12, "Relegation Playoffs"),
+            (13, "Relegation Playoffs"),
+            (14, "Relegation Playoffs"),
+            (15, "Relegation Playoffs"),
+            (16, "Relegation"),
+        ),
+    },
+    (389, 2026): {  # Premier League (Kazakhstan)
+        "Premier League": (
+            (1, " Qualifying"),
+            (2, "Qualifying"),
+            (15, "Relegation"),
+            (16, "Relegation"),
+        ),
+    },
+    (389, 2027): {  # Premier League (Kazakhstan)
+        "Premier League": (
+            (1, "Promotion - Champions League (Qualification)"),
+            (2, "Promotion - Conference League (Qualification)"),
+            (3, "Promotion - Conference League (Qualification)"),
+            (15, "Relegation - First League"),
+            (16, "Relegation - First League"),
+        ),
+    },
+    (489, 2026): {  # USL League One (USA)
+        "USL League One: Regular season": (
+            (1, "Promotion - USL League One (Play Offs: Quarter-finals)"),
+            (2, "Promotion - USL League One (Play Offs: Quarter-finals)"),
+            (3, "Promotion - USL League One (Play Offs: Quarter-finals)"),
+            (4, "Promotion - USL League One (Play Offs: Quarter-finals)"),
+            (5, "Promotion - USL League One (Play Offs: Quarter-finals)"),
+            (6, "Promotion - USL League One (Play Offs: Quarter-finals)"),
+            (7, "Promotion - USL League One (Play Offs: Quarter-finals)"),
+            (8, "Promotion - USL League One (Play Offs: Quarter-finals)"),
+        ),
+    },
+    (563, 2026): {  # Ettan - Norra (Sweden)
+        "North": (),
+    },
+    (564, 2026): {  # Ettan - Södra (Sweden)
+        "South": (),
+    },
+    (880, 2027): {  # World Cup - Women - Qualification Europe (World)
+        "League A - Group A": (
+            (2, "Play Offs"),
+            (3, "Play Offs"),
+            (4, "Play Offs"),
+        ),
+        "League A - Group B": (
+            (2, "Play Offs"),
+            (3, "Play Offs"),
+            (4, "Play Offs"),
+        ),
+        "League A - Group C": (
+            (2, "Play Offs"),
+            (3, "Play Offs"),
+            (4, "Play Offs"),
+        ),
+        "League A - Group D": (
+            (2, "Play Offs"),
+            (3, "Play Offs"),
+            (4, "Play Offs"),
+        ),
+        "League B - Group A": (
+            (1, "Play Offs"),
+            (2, "Play Offs"),
+            (3, "Play Offs"),
+        ),
+        "League B - Group B": (
+            (1, "Play Offs"),
+            (2, "Play Offs"),
+            (3, "Play Offs"),
+        ),
+        "League B - Group C": (
+            (1, "Play Offs"),
+            (2, "Play Offs"),
+            (3, "Play Offs"),
+        ),
+        "League B - Group D": (
+            (1, "Play Offs"),
+            (2, "Play Offs"),
+            (3, "Play Offs"),
+        ),
+        "League C - Group A": (
+            (1, "Play Offs"),
+        ),
+        "League C - Group B": (
+            (1, "Play Offs"),
+            (2, "Play Offs"),
+        ),
+        "League C - Group C": (
+            (1, "Play Offs"),
+        ),
+        "League C - Group D": (
+            (1, "Play Offs"),
+        ),
+        "League C - Group E": (
+            (1, "Play Offs"),
+        ),
+        "League C - Group F": (
+            (1, "Play Offs"),
+            (2, "Play Offs"),
+        ),
+    },
+    (1087, 2026): {  # Ykkösliiga (Finland)
+        "Ykk\u00f6sliiga": (
+            (1, "Promotion - Veikkausliiga"),
+            (2, "Promotion - Veikkausliiga (Promotion)"),
+            (9, "Ykkosliiga (Relegation)"),
+            (10, "Relegation - Ykkonen"),
+        ),
+    },
+    (1095, 2026): {  # USL League One Cup (USA)
+        "Group Stage": (),
+    },
+    (1130, 2026): {  # USL Super League (USA)
+        "Usl Super League Women: Regular season": (
+            (1, "Promotion - USL Super League Women (Play Offs)"),
+            (2, "Promotion - USL Super League Women (Play Offs)"),
+            (3, "Promotion - USL Super League Women (Play Offs)"),
+            (4, "Promotion - USL Super League Women (Play Offs)"),
+        ),
     },
 }
 """The words of each reviewed season's tables when it was reviewed: (provider league, season) -> table (group) -> its (rank, description)

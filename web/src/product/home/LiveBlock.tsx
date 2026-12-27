@@ -14,6 +14,7 @@ import type { Home, HomeRelevant } from "@/lib/api/v1/types_product";
 import { Card, ErrorState, SectionHeader, SkeletonBlock } from "@/product/shared/States";
 import { useFold } from "./fold";
 import { LiveRow } from "./HomeStakes";
+import { lineOf } from "./line";
 import { Rows } from "./TodayBlocks";
 
 export type HomeQuery = UseQueryResult<Envelope<Home>>;
@@ -22,7 +23,7 @@ export type HomeQuery = UseQueryResult<Envelope<Home>>;
 const SHOWN = 6;
 const PHONE = 3;
 
-type InPlay = Pick<HomeRelevant, "match" | "reasons" | "analysis">;
+type InPlay = Pick<HomeRelevant, "match" | "reasons" | "analysis" | "analysis_en">;
 
 /** The matches in play the block shows: with a reason first, none that `hide` has. */
 export function inPlayNow(home: Home, hide: ReadonlySet<number>): InPlay[] {
@@ -75,7 +76,7 @@ export function LiveBlock({
       <Rows count={rows.length} testId="live-list" className="mt-3">
         {rows.map((x, i) => (
           <li key={x.match.fixture_id} className={cn("bg-card", fold.row(i))}>
-            <LiveRow m={x.match} reasons={x.reasons} analysis={x.analysis ?? null} />
+            <LiveRow m={x.match} reasons={x.reasons} analysis={lineOf(x.analysis, x.analysis_en)} />
           </li>
         ))}
       </Rows>

@@ -284,13 +284,25 @@ if args[:1] == ["compose"]:
     if prog == "psql":
         if state.get("psql_fails"):
             sys.exit(1)
+        if "-c" not in rest:  # OPS-038: the one session of backup.sh, given on stdin, that counts and runs pg_dump in its own snapshot
+            script = sys.stdin.read()
+            state.setdefault("sessions", []).append(script)
+            save()
+            print(json.dumps(state.get("counts", {"core.fixtures": 10, "auth.users": 2})))
+            sys.stdout.flush()
+            dump = [ln for ln in script.splitlines() if ln.startswith("\\\\!")][0]
+            if state.get("dump_fails"):  # pg_dump says no: the script ends with an error of its own, which is status 3 of psql
+                sys.stderr.write("pg_dump: error: stand-in\\nERROR:  division by zero\\n")
+                sys.exit(3)
+            name = dump.split('--file="/backups/', 1)[1].split('"', 1)[0]
+            with open(os.path.join(os.environ["PREDIGOL_DATA"], "backups", "db", name), "wb") as fh:
+                fh.write(b"PGDMP-stand-in " + os.urandom(64))
+            sys.exit(0)
         query = [rest[i + 1] for i, a in enumerate(rest) if a == "-c"][-1]
         if "alembic_version" in query:
             print("0093")
         elif "status_group = 'live'" in query:
             print(state.get("live", 0))
-        elif "json_build_object" in query:
-            print(json.dumps({"core.fixtures": 10, "auth.users": 2}))
         elif "jsonb_build_object" in query and "catalog" in state:
             print(json.dumps(state["catalog"]))
         else:
@@ -298,9 +310,8 @@ if args[:1] == ["compose"]:
     elif prog == "pg_dump" and "--version" in rest:
         print("pg_dump (PostgreSQL) 16.15")
     elif prog == "pg_dump":
-        out = [a for a in rest if a.startswith("--file=")][0].split("=", 1)[1]
-        with open(os.path.join(os.environ["PREDIGOL_DATA"], "backups", "db", os.path.basename(out)), "wb") as fh:
-            fh.write(b"PGDMP-stand-in " + os.urandom(64))
+        sys.stderr.write("OPS-038: the dump starts from the session that counts, never by itself\\n")
+        sys.exit(9)
     elif prog == "pg_restore":
         sys.exit(1 if os.environ.get("DOCKER_STUB_RESTORE_FAILS") else 0)
     sys.exit(0)

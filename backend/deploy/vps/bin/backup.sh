@@ -9,7 +9,7 @@
 # /backups): nothing streams through docker. Then:
 #   - pg_restore --list reads the whole table of contents back;
 #   - sha256 and size go into <name>.json, with the schema revision and the row counts of the key tables
-#     taken just before and just after the dump (a restore must land between the two: bin/restore-test.sh),
+#     in the very snapshot the dump is taken from (a restore must give those counts back: bin/restore-test.sh),
 #     and every schema and append-only trigger of the database (AD-A07: the restore test proves each came back);
 #   - only then is the file renamed from .partial to .dump.
 # Exit 0 good, 1 failed (the partial file is removed, the previous dumps are untouched).
@@ -42,10 +42,26 @@ catalog() {
                      WHERE NOT t.tgisinternal AND t.tgname LIKE '%append_only%'))"
 }
 
-counts() {
+# OPS-038: the dump, and the rows of the key tables in the dump's OWN snapshot (one line of JSON). They were counted before and after it,
+# and a table that loses rows in those seconds can be, in the dump, below both counts: on 27 Dec 2026 a good copy failed its restore test
+# for one row of core.fixture_events, and the deploy it was for stopped after 100 minutes. One session does it all: it exports its snapshot,
+# counts, and starts pg_dump on that snapshot from inside the container (it waits idle while pg_dump works: no timeout may end it).
+# SHELL_ERROR is pg_dump's own answer (psql 16), and the division by zero is how a script of psql ends with an error.
+dump_and_count() {
   local parts=() t
   for t in "${KEY_TABLES[@]}"; do parts+=("'$t', (SELECT count(*) FROM $t)"); done
-  psql_q "SELECT json_build_object($(IFS=,; echo "${parts[*]}"))"
+  compose exec -T postgres psql -U fbi -d fbi -v ON_ERROR_STOP=1 -qAtX <<SQL
+SET idle_in_transaction_session_timeout = 0;
+BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+SELECT pg_export_snapshot() AS snapshot \gset
+SELECT json_build_object($(IFS=,; echo "${parts[*]}"));
+\setenv DUMP_SNAPSHOT :snapshot
+\! pg_dump -U fbi -d fbi --snapshot="\$DUMP_SNAPSHOT" --format=custom --compress=6 --file="/backups/$NAME.dump.partial"
+\if :SHELL_ERROR
+SELECT 1/0 AS pg_dump_failed;
+\endif
+COMMIT;
+SQL
 }
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -56,15 +72,14 @@ AGE_FILE="$DB_BACKUPS/$NAME.dump.age"
 trap 'rm -f "$PARTIAL" "$AGE_FILE" "$DB_BACKUPS/$NAME.json.up" "$DB_BACKUPS/$NAME.json.new" "$STATE/offsite.json.new"; log "backup FAILED"; ping_hc "${HC_PING_BACKUP:-}" fail; notify "la copia diaria de la base FALLÓ ($NAME)"' ERR
 
 ping_hc "${HC_PING_BACKUP:-}" start
-log "backup $NAME: counting, dumping"
+log "backup $NAME: counting and dumping, in one snapshot"
 revision="$(psql_q "SELECT version_num FROM public.alembic_version")"
-before="$(counts)"
 cat_json="$(catalog)"
 jq -e 'type == "object"' <<< "${cat_json:-null}" > /dev/null 2>&1 || cat_json=null
 started=$(date +%s)
-compose exec -T postgres pg_dump -U fbi -d fbi --format=custom --compress=6 --file="/backups/$NAME.dump.partial"
+counted="$(dump_and_count || exit 1)"
 seconds=$(( $(date +%s) - started ))
-after="$(counts)"
+jq -e 'type == "object" and length > 0 and all(.[]; type == "number")' <<< "$counted" > /dev/null
 compose exec -T postgres pg_restore --list "/backups/$NAME.dump.partial" > /dev/null
 sha="$(sha256sum "$PARTIAL" | cut -d' ' -f1)"
 bytes="$(stat -c %s "$PARTIAL")"
@@ -74,7 +89,7 @@ chmod 600 "$DB_BACKUPS/$NAME.dump"
 cat > "$DB_BACKUPS/$NAME.json" <<JSON
 {"name": "$NAME", "file": "$NAME.dump", "created_at": "$(date -u +%FT%TZ)", "seconds": $seconds,
  "bytes": $bytes, "sha256": "$sha", "alembic_revision": "$revision", "pg_dump": "$version",
- "counts_before": $before, "counts_after": $after, "catalog": $cat_json}
+ "counts_before": $counted, "counts_after": $counted, "catalog": $cat_json}
 JSON
 log "backup $NAME: $bytes bytes in ${seconds}s, sha256 ${sha:0:16}, revision $revision"
 

@@ -346,9 +346,10 @@
       "annual_and_averages": "The table of the year and the average of several seasons count too."
     },
     "changes": {
-      "next": "What changes in {season} (in Spanish)",
-      "now": "What changed in {season} (in Spanish)",
-      "press": "According to the press"
+      "next": "What changes in {season}",
+      "now": "What changed in {season}",
+      "press": "According to the press",
+      "inSpanish": "(in Spanish)"
     },
     "source": {
       "read": "According to its {season} regulations, read on {date}.",
