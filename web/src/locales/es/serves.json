@@ -1,0 +1,79 @@
+{
+  "title": "Qué le sirve a tu equipo",
+  "subtitle": "En qué puesto queda según su resultado, y qué le conviene en los demás partidos",
+  "of": "Qué le sirve a {team}",
+  "block": "Qué le sirve a cada uno",
+  "side": "Equipo",
+  "result": {
+    "label": "Resultado de {team}",
+    "win": "Si gana",
+    "draw": "Si empata",
+    "loss": "Si pierde"
+  },
+  "now": "Hoy es {place}, con {points}",
+  "today": "Hoy, {place}",
+  "points_one": "{count} punto",
+  "points_other": "{count} puntos",
+  "range": {
+    "two": "{a} o {b}",
+    "twoU": "{a} u {b}",
+    "many": "{a} a {b}"
+  },
+  "lands": {
+    "one": "Queda {a} con {points}, pase lo que pase en los demás partidos.",
+    "two": "Queda {range}, con {points}.",
+    "same": "Gane, empate o pierda, termina esta fecha {a}.",
+    "many": "Queda entre el {a} y el {b}, con {points}."
+  },
+  "level": "Aun así quedaría igual en puntos con {teams}: decide el desempate.",
+  "levelOnly": "Queda igual en puntos con {teams}: decide el desempate.",
+  "wishes_one": "Para quedar {place} le sirve",
+  "wishes_other": "Para quedar {place} le sirve todo esto",
+  "wish": {
+    "wins": "Que gane {team}",
+    "notWins": "Que no gane {team}",
+    "draw": "Que empaten",
+    "notDraw": "Que no empaten"
+  },
+  "more_one": "Ver uno más",
+  "more_other": "Ver {count} más",
+  "zone": {
+    "sure": {
+      "falls": "Cae a {place}.",
+      "leaves": "Sale de {place}.",
+      "enters": "Entra a {place}."
+    },
+    "may": {
+      "falls": "Puede caer a {place}.",
+      "leaves": "Puede salir de {place}.",
+      "enters": "Puede entrar a {place}."
+    },
+    "bare": {
+      "up": "puestos de clasificación o ascenso",
+      "playoff": "puestos de promoción",
+      "down": "puestos de descenso"
+    },
+    "the": {
+      "up": "los puestos de clasificación o ascenso",
+      "playoff": "los puestos de promoción",
+      "down": "los puestos de descenso"
+    }
+  },
+  "live": "en juego",
+  "foot": "Son cuentas con los puntos de hoy, no un pronóstico.",
+  "home": {
+    "text": "{team}: si gana, queda {range}",
+    "when": "Hoy es {place} · juega a las {time}",
+    "live": "Hoy es {place} · en juego",
+    "all": "Ver qué le sirve"
+  },
+  "other": "Lo mismo sale en la página de cada equipo.",
+  "search": "Buscar un equipo",
+  "empty": {
+    "none": "Tus equipos no juegan por la tabla esta semana",
+    "noneBody": "Cuando tengan un partido de liga o de grupo en los próximos ocho días, sale aquí.",
+    "noTeams": "Todavía no sigues a ningún equipo",
+    "noTeamsBody": "Elige los tuyos y aquí ves qué les sirve en cada fecha.",
+    "choose": "Elegir mis equipos"
+  }
+}

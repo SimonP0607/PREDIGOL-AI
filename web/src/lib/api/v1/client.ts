@@ -108,6 +108,7 @@ import type {
   StreakKey,
   StreakWindow,
 } from "./types_streaks";
+import type { MatchNeedsOut, TeamNeeds } from "./types_team_needs";
 import type { Challenge, ChallengeName } from "./types_challenge";
 import type { MatchVote, VoteChoice } from "./types_votes";
 import type { ExpectedTableOut } from "./types_expected";
@@ -926,6 +927,12 @@ export const v1 = {
     getJson<Envelope<StreakDetail>>(`/streaks/teams/${id}`, { key }),
   /** What the two teams of a match arrive with. */
   matchStreaks: (id: number | string) => getJson<Envelope<MatchStreaks>>(`/matches/${id}/streaks`),
+  /** «Qué le sirve» (UX-532): what each result of its next league match does to a club's place; null with nothing to tell. */
+  teamNeeds: (id: number | string) => getJson<Envelope<TeamNeeds | null>>(`/teams/${id}/needs`),
+  /** The same for the two clubs of a match. */
+  matchNeeds: (id: number | string) => getJson<Envelope<MatchNeedsOut>>(`/matches/${id}/needs`),
+  /** The clubs the reader follows, the first to play first. */
+  myNeeds: () => getJson<Envelope<TeamNeeds[]>>("/me/needs"),
   /** El reto del día (UX-526): today's, as the reader has it; null on a day without one. */
   challenge: () => getJson<Envelope<Challenge | null>>("/me/challenge"),
   /** Says a player. 409 `challenge_over` when that game is no longer today's. */

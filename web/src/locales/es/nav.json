@@ -35,6 +35,7 @@
     "myPicks": "Lo que guardaste y cómo te fue",
     "teams": "Clubes, selecciones y jugadores",
     "streaks": "Equipos que repiten lo mismo",
+    "serves": "En qué puesto queda según su resultado",
     "challenge": "Un jugador escondido, uno nuevo cada día"
   },
   "install": {
@@ -88,5 +89,6 @@
     "keys": "↑ ↓ para moverte · Intro para abrir · Esc para cerrar"
   },
   "streaks": "Rachas",
+  "serves": "Qué le sirve a tu equipo",
   "challenge": "El reto del día"
 }

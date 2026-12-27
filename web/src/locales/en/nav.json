@@ -35,6 +35,7 @@
     "myPicks": "What you saved and how it went",
     "teams": "Clubs, national teams and players",
     "streaks": "Teams repeating the same thing",
+    "serves": "Where it ends up with each result",
     "challenge": "A hidden player, a new one every day"
   },
   "install": {
@@ -88,5 +89,6 @@
     "keys": "↑ ↓ to move · Enter to open · Esc to close"
   },
   "streaks": "Streaks",
+  "serves": "What helps your team",
   "challenge": "Daily challenge"
 }

@@ -89,6 +89,7 @@ const READER = [
   "challenge",
   "streaks",
   "votes",
+  "serves",
 ] as const;
 
 type Term = readonly [RegExp, string, Locale[]];

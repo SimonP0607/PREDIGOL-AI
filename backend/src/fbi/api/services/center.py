@@ -194,7 +194,7 @@ def match_center(conn: Conn, fixture_id: int) -> Envelope[MatchCenter | None]:
                         idle=idle.get((r["provider_player_id"], r["side"]))) for r in absence_rows]
     weighed = _weighed(provider, counted)
     absences = _with_importance(absences, [weighed.get((r["provider_player_id"], team_of.get(r["side"] or ""))) for r in absence_rows])
-    standings, no_table, standing_tables = _match_standings(conn, fx)
+    standings, no_table, standing_tables = match_standings(conn, fx)
     facts_row = _with_referee_identity(conn, fixture_id, fetch_one(conn, repo.FIXTURE_FACTS, f))
     stage, tie = center_tie.stage_and_tie(conn, fx)
     forms: list[TeamForm] = []
@@ -349,7 +349,7 @@ def _weighed(provider: Mapping[tuple[int, int | None], MatchPlayerSeason],
     return dict(provider) | {who: season for who, season in counted.items() if season.lineups is not None}
 
 
-def _match_standings(conn: Conn, fx: Row) -> tuple[list[StandingLine], str, list[StandingsTable]]:
+def match_standings(conn: Conn, fx: Row) -> tuple[list[StandingLine], str, list[StandingsTable]]:
     """Both teams' rows from the table that ranks this match's stage (``fbi.competitions``): a
     Clausura match is shown with the Clausura table, a knock-out round with its phase's league table,
     a match between two groups with each team's group. Never a row from another phase's table."""

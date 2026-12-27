@@ -18,6 +18,7 @@ export const READER_PAGES = [
   "/odds",
   "/odds/status",
   "/streaks",
+  "/que-le-sirve",
   "/reto",
   "/profile",
   "/transparency",
