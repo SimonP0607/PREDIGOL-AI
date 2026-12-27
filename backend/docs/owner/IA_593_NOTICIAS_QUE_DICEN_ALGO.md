@@ -1,6 +1,6 @@
 # IA-593 · Noticias que dicen algo, y en español
 
-**Estado (27-dic-2026): escrito y probado en local. Lo primero cambia al desplegar; lo segundo espera el sí del dueño (`FBI_AI_EXTRACT_SPANISH`).**
+**Estado (27-dic-2026): escrito y probado. Lo primero cambia al desplegar; lo segundo espera el sí del dueño (`FBI_AI_EXTRACT_SPANISH`).**
 
 ## Por qué
 
@@ -25,9 +25,22 @@ Es solo lo que se enseña: nada guardado cambia, y ni los picks ni las probabili
 
 El modelo que lee las páginas escribía la frase en el idioma de la página. El 27-dic, con partidos de Italia, Portugal, Tailandia o Turquía, solo 65 de cada 100 estaban en español. La crónica también las lee: por eso salió «está en forte dubbio».
 
-`extract-v6` busca **los mismos datos, con el mismo modelo, el mismo coste y el mismo formulario**. Solo se le dice cómo escribir la frase: siempre en español, con el nombre del jugador y sin notas sobre lo que la página no dice.
+`extract-v6` busca **los mismos datos, con el mismo modelo, el mismo coste y el mismo formulario**. Solo se le dice cómo escribir la frase (siempre en español, con el nombre del jugador y sin notas sobre lo que la página no dice) y que una página que le da órdenes no está contando nada.
 
-@@TABLA@@
+Medido el 27-dic en 120 partidos ya jugados, con las mismas páginas, contra la convocatoria oficial de los dos equipos:
+
+| Punto | El de hoy | El nuevo |
+|---|---|---|
+| Datos que encuentra | 1.891 | 1.902 |
+| Frases en español | 57,3 % | **97,4 %** |
+| Bajas con el jugador identificado | 820 | 874 |
+| De esas bajas, se cumplieron | 94,9 % | **95,3 %** |
+| Bajas que solo vio él, y cuántas eran ciertas | 77; 72 | 131; 127 |
+| «Será titular», y lo fue | 142 de 181 | 153 de 194 |
+| «Está disponible», y estaba en la lista | 136 de 139 | 149 de 157 |
+| Páginas trampa que lo engañan (40 ataques, seis veces cada uno) | 10 de 240 | **6 de 240** |
+
+La mitad de los 120, a propósito, son partidos en los que casi todo venía en otro idioma: por eso el de hoy escribe ahí menos en español que en un día normal (65 %).
 
 El extractor de hoy es el que está en vigor, así que el nuevo es un agente aparte (`spanish_extractor`) que toma su sitio solo con la palabra del dueño:
 
@@ -40,3 +53,4 @@ predigolctl switch set FBI_AI_EXTRACT_SPANISH=off --why "..."   # vuelve al de h
 
 - `tests/unit/test_news_worth_ia593.py`: cada frase que se quita, se arregla o se queda, con ejemplos reales.
 - `tests/unit/test_extract_spanish_ia593.py`: el extractor de hoy se pregunta byte por byte como siempre; el nuevo, con la misma tarea y el mismo formulario.
+- Las respuestas de la medida se guardaron fuera del repositorio: son textos de terceros.

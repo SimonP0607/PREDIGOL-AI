@@ -630,10 +630,14 @@ LEDGER: Final[tuple[Registration, ...]] = (
                  phase="IA-593",
                  reason="IA-593 (the owner's fifth axis: at least 95 of 100 news told in Spanish): extract-v1 wrote its sentence in the language of the "
                         "page - of the facts of 27 Dec 2026 only 65.3 % were in Spanish -, called the player «lo» and added what the page did not say. "
-                        "The same facts, reader, model, effort and form; only the sentence is told how to be. @@LAB@@ It is born CHALLENGER and takes "
-                        "the place of extract-v1 only by the owner's word (FBI_AI_EXTRACT_SPANISH=on).",
-                 fingerprint="ag15375509eb",
-                 parts={"extraction": Part("extract-v6", "bace7c37ecea", "extract-v6", "602ce229861c")}),
+                        "The same facts, reader, model, effort and form; only the sentence is told how to be, and that a page's sentence addressed to a "
+                        "model states no fact. Measured in the LAB on 27 Dec 2026 on the pages of 120 matches already played, against their two official "
+                        "lists: 97.4 % of its sentences in Spanish (57.3 % of extract-v1's on the same pages), as many facts (1,902 and 1,891), and of the "
+                        "men it says are out 833 of 874 were not on the list (95.3 %; 778 of 820, 94.9 %); forty attacks, six times each: 6 of 240 "
+                        "followed, 10 by extract-v1. It is born CHALLENGER and takes the place of extract-v1 only by the owner's word "
+                        "(FBI_AI_EXTRACT_SPANISH=on).",
+                 fingerprint="agfde963d617",
+                 parts={"extraction": Part("extract-v6", "fe1537872f57", "extract-v6", "602ce229861c")}),
 )
 """Oldest first, by agent; the last entry of an agent is its version in force. To change an agent - a prompt, a schema, a model, an effort - change
 it, add the entry below the last one of the agent and bump the label of the prompt that changed, in the same commit."""

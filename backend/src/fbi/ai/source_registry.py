@@ -88,7 +88,7 @@ estas fuentes y entre mas mejor»). Each site carries two proofs that it is the 
 them and refuses one that does not); a lot is never edited - the next one is a file of its own."""
 
 OUTLETS: Final = (
-    Pinned("outlets", "niveles_2026-12-27.json", "58c498224645828b6551512f0ee226cc17d583977ca1b8ad3f6cc75f654097f4", "outlets-1-2026-12-27-58c498224645"),
+    Pinned("outlets", "niveles_2026-12-27.json", "50efa2ca530d5f14e62d8f76d46939b8e8f93859a32ff34f8d8b9583d33a8f98", "outlets-1-2026-12-27-50efa2ca530d"),
 )
 """What each site the directory does not have is - press, fans, tipsters, data, reposts -, read site by site, one file per lot (IA-595). Each row says
 its level and the pages that prove it (``fbi.ai.outlet_sources.lot_outlets`` reads them and refuses one that lacks them); a lot is never edited."""

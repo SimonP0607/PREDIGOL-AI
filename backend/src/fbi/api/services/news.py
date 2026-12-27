@@ -58,7 +58,7 @@ import structlog
 from fbi.ai import claim_text, team_bank
 from fbi.ai.gates import STANDS_SQL, typed_visible
 from fbi.ai.news_certainty import NOT_LISTED
-from fbi.ai.outlet_sources import name_of, publisher_of
+from fbi.ai.outlet_sources import name_of, named, publisher_of
 from fbi.api.cache import shared
 from fbi.api.contracts.news import (
     Assertion,
@@ -139,7 +139,9 @@ def own_summary(claim: str | None, title: str | None, *, info: bool = False, pla
     Bheke está lesionado» reads as Spanish; three words of it no longer say so) - so nothing is shown now that was not shown before.
 
     IA-593: ``info``, a fact that does not say whether anybody plays, goes without the notes about it that its page did not have; ``player`` is named
-    when the sentence only points at him; and what ``outlets`` agree on does not open with the name of one of them."""
+    when the sentence only points at him; and what ``outlets`` agree on does not open with the name of one of them.
+
+    IA-595: an outlet it does name is told by its name and not by its address («según La Nazione», never «según lanazione.it»)."""
     if not claim:
         return None
     written = " ".join(claim.split())
@@ -151,7 +153,7 @@ def own_summary(claim: str | None, title: str | None, *, info: bool = False, pla
             return None
     text = claim_text.tidy(written, info=info) if reads_as_spanish(written) else None
     text = claim_text.plainly(claim_text.naming(claim_text.unsourced(text, outlets), player))
-    return None if text is None else said_here(text)
+    return None if text is None else said_here(named(text))
 
 
 # ── one item as read, and its card ───────────────────────────────────────────────────────────────────────────────────
@@ -209,7 +211,7 @@ def _row(r: Mapping[str, Any], *, translated: bool = False) -> Row:
                tier=str(r["source_tier"]), published_at=r["published_at"], retrieved_at=r["retrieved_at"],
                last_seen_at=r["last_seen_at"], story_key=str(r["story_key"]), status=str(r["status"]),
                assertion=assertion if assertion in ASSERTIONS else "info", player=player, title=r.get("title"),
-               headline_es=said_here(_headline(r.get("headline_es")) or "") or None if translated else None,
+               headline_es=said_here(named(_headline(r.get("headline_es")) or "")) or None if translated else None,
                headline_en=_headline(r.get("headline_en")) if translated else None,
                claim_en=claim_text.tidy_en(_text(r.get("claim_en"))) if translated else None,
                listed=r.get("status_reason") == NOT_LISTED, news_type=_text(r.get("news_type")), level=_text(r.get("news_level")),
@@ -306,7 +308,7 @@ class Story:
         text = text_en = None
         newest_first = sorted(self.chosen, key=lambda x: (x.when, x.id), reverse=True)
         # what is confirmed is told by the item, not by the first of the outlets that agree (IA-593)
-        outlets = tuple({r.source_name for r in newest_first}) if self.status == "CONFIRMED" else ()
+        outlets = tuple({n for r in newest_first for n in (r.source_name, source_name(r.source_name))}) if self.status == "CONFIRMED" else ()
         for r in newest_first:
             text = own_summary(r.claim, r.title, info=r.assertion == "info" and r.news_type is None, player=r.player, outlets=outlets)
             if text:

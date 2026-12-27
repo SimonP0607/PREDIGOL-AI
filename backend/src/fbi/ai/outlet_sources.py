@@ -160,6 +160,12 @@ def lot_outlets(pin: Pinned, *, data: bytes | None = None) -> list[Outlet]:
     return out
 
 
+def lot_names(pin: Pinned) -> dict[str, str]:
+    """What the sites of a lot call themselves, also the ones it leaves without a level: a name proves nothing, and a reader is better told it."""
+    names = {str(d): outlet_name(str(n)) for d, n in (json.loads(read_pinned(pin)).get("names") or {}).items()}
+    return names | {o.domain: o.name for o in lot_outlets(pin)}
+
+
 def outlets(sources: Iterable[Source], lots: Sequence[Pinned] = OUTLETS) -> tuple[list[Outlet], list[str]]:
     """Every site this module knows, one per domain and sorted: the directory's word first, then the lots' in their order."""
     known, mixed = directory_outlets(sources)
@@ -225,18 +231,25 @@ def publisher_of(host: str | None) -> str | None:
 # ── what it is called ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 NAMES: Final[Mapping[str, str]] = {
-    "163.com": "NetEase", "365scores.com": "365Scores", "90min.com": "90min", "africafoot.com": "Africafoot", "africasoccer.com": "Africa Soccer",
-    "antena2.com": "Antena 2", "arriyadiyah.com": "Arriyadiyah", "besoccer.com": "BeSoccer", "bulinews.com": "Bulinews", "canalrcn.com": "Canal RCN",
-    "csl-china.com": "Chinese Super League", "diadejogo.pt": "Dia de Jogo", "espn.co.uk": "ESPN", "espndeportes.com": "ESPN Deportes",
+    "163.com": "NetEase", "365scores.com": "365Scores", "90min.com": "90min", "africasoccer.com": "Africa Soccer", "agimeg.it": "Agimeg",
+    "antena2.com": "Antena 2", "arriyadiyah.com": "Arriyadiyah", "banburyguardian.co.uk": "Banbury Guardian", "besoccer.com": "BeSoccer",
+    "bucksfreepress.co.uk": "Bucks Free Press", "cambridgeindependent.co.uk": "Cambridge Independent", "canalrcn.com": "Canal RCN",
+    "corrieredellacalabria.it": "Corriere della Calabria", "corriereromagna.it": "Corriere Romagna", "csl-china.com": "Chinese Super League",
+    "diadejogo.pt": "Dia de Jogo", "doncasterfreepress.co.uk": "Doncaster Free Press", "espn.co.uk": "ESPN", "espndeportes.com": "ESPN Deportes",
     "eurosport.com": "Eurosport", "eurosport.es": "Eurosport", "fabrizioromano.com": "Fabrizio Romano", "facebook.com": "Facebook",
     "flashscore.com": "Flashscore", "foot01.com": "Foot01", "footystats.org": "FootyStats", "fotmob.com": "FotMob", "globo.com": "Globo",
-    "globoesporte.globo.com": "ge", "goal.com": "Goal", "golcaracol.com": "Gol Caracol", "injuriesandsuspensions.com": "Injuries and Suspensions",
+    "globoesporte.globo.com": "ge", "goal.com": "Goal", "golcaracol.com": "Gol Caracol", "harboroughmail.co.uk": "Harborough Mail",
+    "ilgiornaledivicenza.it": "Il Giornale di Vicenza", "injuriesandsuspensions.com": "Injuries and Suspensions",
     "instagram.com": "Instagram", "jarayid.com": "Jarayid", "leccezionale.it": "Leccezionale",
-    "ovacion.com.uy": "Ovación", "rcnradio.com": "RCN Radio", "reddit.com": "Reddit", "rotowire.com": "RotoWire", "sapo.pt": "SAPO", "sky.it": "Sky",
-    "soccerway.com": "Soccerway", "sofascore.com": "Sofascore", "sportbild.de": "Sport Bild", "squawka.com": "Squawka", "t.me": "Telegram", "the72.co.uk": "The72",
-    "theathletic.co.uk": "The Athletic", "theathletic.com": "The Athletic", "thefalse9.com": "The False 9", "thethao247.vn": "Thể Thao 247",
+    "ovacion.com.uy": "Ovación", "quotidiano.net": "Quotidiano Nazionale", "rcnradio.com": "RCN Radio", "readingchronicle.co.uk": "Reading Chronicle",
+    "reddit.com": "Reddit", "rotowire.com": "RotoWire", "sapo.pt": "SAPO", "sky.it": "Sky",
+    "sloughexpress.co.uk": "Slough Express", "soccerway.com": "Soccerway", "sofascore.com": "Sofascore", "southwalesargus.co.uk": "South Wales Argus",
+    "sportbild.de": "Sport Bild", "squawka.com": "Squawka", "stratford-herald.com": "Stratford Herald", "stroudtimes.com": "Stroud Times",
+    "suffolknews.co.uk": "Suffolk News", "t.me": "Telegram",
+    "theathletic.co.uk": "The Athletic", "theathletic.com": "The Athletic", "thefalse9.com": "The False 9",
     "thetimes.co.uk": "The Times", "threads.net": "Threads", "tiktok.com": "TikTok", "transfermarkt.de": "Transfermarkt",
     "transfermarkt.es": "Transfermarkt", "tuttoatalanta.com": "TuttoAtalanta", "twitter.com": "X", "vavel.com": "VAVEL",
+    "vicenzareport.it": "Vicenza Report", "watfordobserver.co.uk": "Watford Observer", "wirralglobe.co.uk": "Wirral Globe",
     "voetbalinternational.nl": "Voetbal International", "whoscored.com": "WhoScored", "x.com": "X", "youtube.com": "YouTube"}
 """Outlets PrediGol reads that neither the directory nor the lots name, or that they name by one of their desks («Goal Brasil»)."""
 _FOREIGN: Final = re.compile(r"[^\W\d_a-zA-Z\u00c0-\u024f\u1e00-\u1eff]")
@@ -256,7 +269,8 @@ def _names() -> Mapping[str, str]:
         found = {domain: _shared(names) for domain, names in desks.items()}
         clubs = [*directory_sites(sources, verified_only=False)[0], *supplement_sites()]
         found |= {c.domain: outlet_name(c.names[0]) for c in clubs} | {d: names[0] for d, names in SEEDED_NAMES.items()}
-        found |= {o.domain: o.name for pin in OUTLETS for o in lot_outlets(pin)}
+        for pin in OUTLETS:
+            found |= lot_names(pin)
     except (OSError, ValueError, KeyError):
         found = {}
     return {d: n for d, n in (found | dict(NAMES)).items() if n and _FOREIGN.search(n) is None}
