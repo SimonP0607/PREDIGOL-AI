@@ -600,7 +600,7 @@
    "sin_pruebas": 131
   },
   "extract_v1": {
-   "archivos": 26,
+   "archivos": 28,
    "consumidores": [
     "backend/scripts/ia_label_bank.py",
     "backend/src/fbi/ai/agents/registry.py",
@@ -628,7 +628,7 @@
    },
    "por_clase": {
     "módulo": 14,
-    "prueba": 11,
+    "prueba": 13,
     "script": 1
    },
    "sin_pruebas": 15

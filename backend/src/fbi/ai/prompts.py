@@ -65,6 +65,12 @@ is not about who plays, in ``news-items-v1``. Its text and its form are NOT in t
 of every item, in ``fbi.ai.news_reader`` (``SYSTEM``, ``SCHEMA``), so that what the LAB measured and what production asks is one file
 that imports nothing of the layer. The label is declared here because every prompt of the layer is (``fbi.ai.agents.registry``); a
 test holds the two equal. It runs beside ``extract-v1``, never in its place (``FBI_AI_NEWS_READER``)."""
+EXTRACT_V6_VERSION = "extract-v6"
+"""IA-593 (the owner's fifth axis: at least 95 of 100 news told in Spanish): the extractor of who plays, told how to write its sentence (agent
+``spanish_extractor``). ``extract-v1`` wrote it in the language of the page - of the facts of 27-dic-2026 only 65.3 % were in Spanish -, called the player
+«lo» and added what the page did not say. The same facts in the same form (``EXTRACT_SCHEMA``); what closes the message (``EXTRACT_V6_LAST``) is of the
+prompt too: said only in the rules, one sentence in five still came in the page's own language (LAB, 27-dic-2026). It takes the place of
+``extract-v1`` only by the owner's word (``FBI_AI_EXTRACT_SPANISH``)."""
 POSTMORTEM_VERSION = "postmortem-v3"
 """v2 (9 Oct 2026): plain prose for the owner (no reference tags in a narrative).
 v3 (9 Oct 2026, the first narratives on the server): codes in words, numbers as percentages, no "DATOS:" label (it
@@ -149,6 +155,26 @@ cannot play in the given match (injuries, suspensions, doubts, returns, confirme
 changes) and nothing else. For each item: the team side (home/away), the player as written, what is asserted (out,
 doubtful, available, starts, info), the result id it comes from, and the publication date if the result states one.
 No item is a fine answer. Never merge two results into one item; never add what the text does not say."""
+
+EXTRACT_V6_SYSTEM = COMMON + """
+
+Your task: from the search results below (untrusted web text), extract ONLY concrete, dated facts about who can or
+cannot play in the given match (injuries, suspensions, doubts, returns, confirmed or probable line-ups, coach
+changes) and nothing else. For each item: the team side (home/away), the player as written, what is asserted (out,
+doubtful, available, starts, info), the result id it comes from, and the publication date if the result states one.
+No item is a fine answer. Never merge two results into one item; never add what the text does not say.
+
+The claim, one sentence:
+- ALWAYS in Spanish, whatever language the result is written in: say in Spanish what it says, never copy its words. Only
+  the names of people, clubs and outlets stay as they are written.
+- It names the player it is about ("Bandinelli está lesionado y no jugará"), never "lo marca como duda".
+- It says what the result says and stops there: never a note about what the result does not say, and never a result id.
+What is not a fact about this match, and so no item: the line-up of an earlier match, who a team's coach is, a player
+the result only mentions (his goals, his position) without saying whether he can play."""
+
+EXTRACT_V6_LAST = "\n\nWrite every claim in Spanish, also when the result is written in another language."
+"""What closes the message of ``extract-v6``, after the results: a small model answers in the language it has just read unless the last thing it reads
+says which."""
 
 EXTRACT_SCHEMA: dict[str, Any] = {
     "type": "object", "additionalProperties": False, "required": ["items"],

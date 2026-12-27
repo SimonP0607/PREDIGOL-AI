@@ -166,15 +166,18 @@ def test_an_agent_built_after_the_baseline_is_born_a_challenger_with_a_reason_an
     are agents of their own that REPLACE the old ones. IA-060 builds the quarantined extractor beside extract-v1 the same way: an agent of its own
     that replaces ``extractor`` only by the owner's word (``FBI_AI_EXTRACTOR``). IA-555 builds the reader of the news (``news_extractor``,
     the owner's fifth axis): it reads the pages the extractor has just read for what is NOT about who plays, beside it and never in its place
-    (``FBI_AI_NEWS_READER``) - so it replaces nobody."""
+    (``FBI_AI_NEWS_READER``) - so it replaces nobody. IA-593 builds the extractor that tells its facts in Spanish (``spanish_extractor``) as the
+    quarantined one was: it replaces ``extractor`` only by the owner's word (``FBI_AI_EXTRACT_SPANISH``)."""
     built = {s.agent for s in AGENTS} - set(BASELINE_AGENTS)
-    assert built == {"claim_extractor", "match", "council", "stats", "pmr", "la", "player", "quarantine_extractor", "news_extractor"}
+    assert built == {"claim_extractor", "match", "council", "stats", "pmr", "la", "player", "quarantine_extractor", "news_extractor",
+                     "spanish_extractor"}
     for agent in built:
         entry = REGISTRY.history(agent)[0]
         assert not entry.baseline and entry.born_as == "CHALLENGER" and entry.decided_by in rg.DECIDERS
         assert len(entry.reason) >= rg.MIN_REASON
         assert entry.phase == {"claim_extractor": "IA-2", "match": "IA-3", "council": "IA-3", "stats": "IA-4", "pmr": "IA-5", "la": "IA-5",
-                               "player": "IA-017", "quarantine_extractor": "IA-060", "news_extractor": "IA-555"}[agent]
+                               "player": "IA-017", "quarantine_extractor": "IA-060", "news_extractor": "IA-555",
+                               "spanish_extractor": "IA-593"}[agent]
         for later in REGISTRY.history(agent)[1:]:  # a later version is born the same way: a challenger, never promoted by the code
             assert not later.baseline and later.born_as == "CHALLENGER" and len(later.reason) >= rg.MIN_REASON
     assert {a: [r.version for r in REGISTRY.history(a)] for a in built if len(REGISTRY.history(a)) > 1} == {
@@ -186,7 +189,8 @@ def test_an_agent_built_after_the_baseline_is_born_a_challenger_with_a_reason_an
         "the Match Agent's v5 and the Statistics Agent's v4 ask with structured outputs; IA-123: v6, v5 and the Player Agent's v2 are handed "
         "the findings under porcion-v1")
     assert {s.agent: s.replaces for s in AGENTS if s.replaces} == {
-        "claim_extractor": "extractor", "pmr": "post_match_reviewer", "la": "learning_analyst", "quarantine_extractor": "extractor"}
+        "claim_extractor": "extractor", "pmr": "post_match_reviewer", "la": "learning_analyst", "quarantine_extractor": "extractor",
+        "spanish_extractor": "extractor"}
     assert (REGISTRY.in_force("pmr").version, REGISTRY.in_force("la").version) == ("pmr-v1", "la-v1")
     assert (REGISTRY.in_force("post_match_reviewer").version, REGISTRY.in_force("learning_analyst").version) == ("pick-postmortem-v4", "learning-v2")
     assert REGISTRY.spec("claim_extractor").contract == "claim-v1"
