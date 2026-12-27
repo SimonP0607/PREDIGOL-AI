@@ -618,7 +618,7 @@ def as_json(s: Sheet) -> dict[str, Any]:
                 "error_source": e.error_source},
             "gap_pts": pct(r.gap), "cautious_pct": pct(r.cautious), "own_odds": r.own_odds, "min_odds": r.min_odds,
             "class": r.verdict.klass, "class_name": r.verdict.name, "passed": sorted(r.verdict.passed),
-            "research": r.verdict.research, "eligible": r.verdict.eligible, "why": r.verdict.why, "detail": r.verdict.detail,
+            "research": r.verdict.research, "reasons": list(r.verdict.reasons), "eligible": r.verdict.eligible, "why": r.verdict.why, "detail": r.verdict.detail,
             "research_why": r.verdict.research_why, "risks": list(r.risks)})
     return {"version": s.version, "fixture_id": s.fixture_id, "kickoff_at": s.kickoff_at.isoformat(), "home": s.home, "away": s.away,
             "competition": s.competition, "data_class": s.data_class, "quarantined": s.quarantined, "data_fit": s.data_fit,
