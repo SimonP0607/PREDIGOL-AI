@@ -147,7 +147,13 @@ export interface CompetitionFormat {
   tables: FormatTable[];
   links: Array<{ via: FormatVia; competition: FormatCompetition }>;
   /** `text` in Spanish; `text_en`, the same in English (IA-592; absent before that release). */
-  changes: Array<{ season: number; text: string; text_en?: string | null; official: boolean; url: string | null }>;
+  changes: Array<{
+    season: number;
+    text: string;
+    text_en?: string | null;
+    official: boolean;
+    url: string | null;
+  }>;
   source: FormatSource | null;
   /** The other documents read beside the regulation. */
   documents: FormatSource[];
