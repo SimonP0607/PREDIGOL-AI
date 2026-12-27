@@ -1,8 +1,8 @@
 """PrediGol's bot for the readers in Telegram (UX-537): what it says to what it is told. Nothing here calls Telegram: ``answer`` takes one update of
 its webhook and returns the messages to send (``Say``), which the API sends (fbi.api.routers.telegram_bot).
 
-WHO. A private chat only. ``fbi.customer.telegram`` says which reader it belongs to; without one the bot tells what PrediGol is, answers from the help and
-offers to link the account. It never asks for a password, a code or a payment, and never signs anyone in.
+WHO. A private chat; what happens in PrediGol's group is ``fbi.customer.community``'s. ``fbi.customer.telegram`` says which reader a chat belongs to; without one the bot
+tells what PrediGol is, answers from the help and offers to link the account. It never asks for a password, a code or a payment, and never signs anyone in.
 
 WHAT IT SAYS. The day's picks (how many and of which matches: never what is recommended, its price nor its probability), the matches of what the reader
 follows, their membership, their notices, the help's own answers (fbi.customer.bot_help) and, when that is not enough, a person: what they write becomes
@@ -20,7 +20,6 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
-from html import escape
 from typing import Any, Final
 
 import psycopg
@@ -29,7 +28,17 @@ from psycopg.rows import dict_row
 from fbi.auth import signup
 from fbi.core import calendar, match_state
 from fbi.customer import bot_help as help_
-from fbi.customer import consents, contact, membership, push, support, telegram, wellbeing
+from fbi.customer import (
+    community,
+    consents,
+    contact,
+    membership,
+    push,
+    support,
+    telegram,
+    wellbeing,
+)
+from fbi.customer.bot_say import Do, Key, Say, b, e
 from fbi.customer.bot_texts import EN, ES, words
 from fbi.customer.db import CustomerError, write_connection
 from fbi.messaging import push_texts
@@ -58,31 +67,6 @@ NOTICES: Final = frozenset({"faq:push", "faq:push_iphone"})
 """The help's answers about notices on a phone: here they have one more way to receive them."""
 
 
-@dataclass(frozen=True, slots=True)
-class Key:
-    """A button: what the bot is told when it is pressed (``data``), a page of PrediGol (``page``) or another address (``link``)."""
-
-    text: str
-    data: str | None = None
-    page: str | None = None
-    link: str | None = None
-    main: bool = False
-
-
-@dataclass(frozen=True, slots=True)
-class Say:
-    chat_id: int
-    html: str
-    keys: Sequence[Sequence[Key]] = ()
-    ask: str | None = None
-    """Set, Telegram opens the answer to this message by itself, with these words in the empty box."""
-    ticket: int | None = None
-    """The question this message answers: if it does not reach the reader's chat, they are told by e-mail."""
-    then: Say | None = None
-    """What is said once this one has arrived (the owner's «Enviado»); ``otherwise``, when it has not."""
-    otherwise: Say | None = None
-
-
 @dataclass(slots=True)
 class Turn:
     """One update being answered: the connection it reads with, the chat, its reader if any, and the language."""
@@ -92,7 +76,7 @@ class Turn:
     at: datetime
     reader: telegram.Reader | None
     locale: Locale
-    out: list[Say] = field(default_factory=list)
+    out: list[Say | Do] = field(default_factory=list)
 
     @property
     def t(self) -> dict[str, str]:
@@ -103,14 +87,6 @@ class Turn:
 
     def key(self, name: str, data: str | None = None, *, page: str | None = None, main: bool = False, **fill: object) -> Key:
         return Key(self.t[name].format(**fill), data=data, page=page, main=main)
-
-
-def b(text: str) -> str:
-    return f"<b>{escape(text, quote=False)}</b>"
-
-
-def e(text: str) -> str:
-    return escape(text, quote=False)
 
 
 # ── what arrives ──────────────────────────────────────────────────────────────────────
@@ -130,8 +106,10 @@ def language_of(update: Mapping[str, Any]) -> Locale:
     return "en" if isinstance(code, str) and not code.lower().startswith("es") else "es"
 
 
-def answer(update: Mapping[str, Any], *, at: datetime) -> list[Say]:
-    """What to say to one update. An update that is not a private chat's, or that the bot does not know, has no answer."""
+def answer(update: Mapping[str, Any], *, at: datetime) -> list[Say | Do]:
+    """What to say to one update, and what to do in the group. An update of another place, or that the bot does not know, has no answer."""
+    if community.is_of_a_group(update):
+        return _in_the_group(update, at)
     member = update.get("my_chat_member")
     if isinstance(member, Mapping):
         chat, now_ = _private(member), member.get("new_chat_member")
@@ -154,6 +132,22 @@ def answer(update: Mapping[str, Any], *, at: datetime) -> list[Say]:
         return turn.out
 
 
+def _in_the_group(update: Mapping[str, Any], at: datetime) -> list[Say | Do]:
+    """What happens in PrediGol's group. A question about an account is answered as if they had asked it in their private chat."""
+    out: list[Say | Do] = []
+    with write_connection() as conn:
+        for found in community.answer(conn, update, at=at):
+            if not isinstance(found, community.Ask):
+                out.append(found)
+                continue
+            reader = telegram.reader_of(conn, found.chat_id)
+            if reader is not None:
+                turn = Turn(conn, found.chat_id, at, reader, push_texts.locale_of(reader.language))
+                _asked(turn, found.text)
+                out += turn.out
+    return out
+
+
 def _quoted(message: Mapping[str, Any]) -> str | None:
     """The bot's own message a reader answers, as Telegram quotes it: never one of theirs."""
     quoted = message.get("reply_to_message")
@@ -165,10 +159,13 @@ def _quoted(message: Mapping[str, Any]) -> str | None:
 
 
 COMMANDS: Final[dict[str, str]] = {"menu": "m", "picks": "p", "partidos": "g", "matches": "g", "membresia": "s", "membership": "s", "avisos": "n", "notices": "n",
-                                   "ayuda": "h", "help": "h", "persona": "w", "person": "w"}
+                                   "ayuda": "h", "help": "h", "persona": "w", "person": "w", "grupo": "u", "group": "u"}
 
 
 def _written(turn: Turn, message: Mapping[str, Any]) -> None:
+    if "chat_shared" in message:  # the owner made the group with the button: Telegram tells about it apart (community)
+        turn.out.append(Say(turn.chat, e(turn.t["g_making"]), clear=True))
+        return
     text = message.get("text")
     if not isinstance(text, str) or not text.strip():
         if message.get("photo") or message.get("document"):
@@ -192,7 +189,7 @@ def _written(turn: Turn, message: Mapping[str, Any]) -> None:
 
 def _pressed(turn: Turn, data: str) -> None:
     what, _, rest = data.partition(":")
-    does = {"m": _menu, "p": _picks, "g": _matches, "s": _membership, "n": _notices, "h": _help, "w": _person, "x": _unlink, "o": _waiting}.get(what)
+    does = {"m": _menu, "p": _picks, "g": _matches, "s": _membership, "n": _notices, "h": _help, "w": _person, "x": _unlink, "o": _waiting, "u": _group, "u1": _look_again}.get(what)
     if does is not None:
         does(turn)
     elif what == "n1" or what == "n0":
@@ -222,6 +219,9 @@ def _first_name(reader: telegram.Reader) -> str:
 
 
 def _start(turn: Turn, code: str) -> None:
+    if code == community.START:
+        _group(turn)
+        return
     if code:
         linked = telegram.connect(code, turn.chat, at=turn.at)
         if linked is None:
@@ -236,8 +236,28 @@ def _start(turn: Turn, code: str) -> None:
                              "en": "If it was not you, unlink it in your profile, in «Notices and e-mails»."}[turn.locale],
                        url="/profile#notifications", expires_at=turn.at + timedelta(days=1), zone=zone)
         _menu(turn, linked=True)
+        _door(turn, linked)
         return
     _menu(turn)
+
+
+def _door(turn: Turn, r: telegram.Reader) -> None:
+    """Whoever asked to join the group before linking their account goes in now, if they may."""
+    g = community.open_group(turn.conn)
+    if g is not None and community.state_of(turn.conn, turn.chat) == "asked" and community.may_be_in(_membership_of(turn, r)):
+        turn.out.append(community.lets_in(g, turn.chat, turn.t))
+
+
+def _membership_of(turn: Turn, r: telegram.Reader) -> membership.Membership:
+    return membership.of(turn.conn, r.user_id, email=r.email, super_admin=r.super_admin, at=turn.at)
+
+
+def _group_key(turn: Turn, r: telegram.Reader) -> list[Key]:
+    """The way to the group in the menu: whoever is in it, or may be, and the owner, who makes it."""
+    if r.super_admin:
+        return [turn.key("k_group" if community.group(turn.conn) is not None else "k_g_make", "u")]
+    place = community.place_of(turn.conn, r.user_id, email=r.email, super_admin=False, at=turn.at)
+    return [turn.key("k_group", "u")] if place is not None and place.state != "members_only" else []
 
 
 def _menu(turn: Turn, *, linked: bool = False) -> None:
@@ -254,7 +274,7 @@ def _menu(turn: Turn, *, linked: bool = False) -> None:
     last = (turn.key("k_o_open_n", "o", n=asked) if asked else turn.key("k_o_open", "o")) if r.super_admin else turn.key("k_person", "w")
     turn.say(f"{b(t['linked' if linked else 'hello'].format(name=_first_name(r)))}\n\n{e(_membership_words(turn))}\n\n{e(t['what'])}",
              [turn.key("k_picks_n", "p", main=True, n=len(ahead)) if ahead else turn.key("k_picks", "p")],
-             [turn.key("k_matches", "g"), turn.key("k_membership", "s")], [turn.key("k_notices", "n"), turn.key("k_help", "h")], [last])
+             [turn.key("k_matches", "g"), turn.key("k_membership", "s")], [turn.key("k_notices", "n"), turn.key("k_help", "h")], _group_key(turn, r), [last])
 
 
 def _money(p: Mapping[str, str]) -> str:
@@ -278,7 +298,7 @@ def _may_see(turn: Turn, *, quiet: bool = False) -> bool:
         if not quiet:
             turn.say(e(turn.t["gate"]), [turn.key("k_open", page="/home", main=True)])
         return False
-    if membership.of(turn.conn, r.user_id, email=r.email, super_admin=r.super_admin, at=turn.at).limited:
+    if _membership_of(turn, r).limited:
         if not quiet:
             turn.say(f"{e(_membership_words(turn))} {e(turn.t['limited'])}", [turn.key("k_renew", page="/profile#membership", main=True)], [turn.key("k_menu", "m")])
         return False
@@ -407,7 +427,7 @@ def _membership_words(turn: Turn, *, theirs: bool = False) -> str:
     """Until when it goes, said to the reader; ``theirs``, to the owner who reads about them."""
     r = turn.reader
     assert r is not None
-    m = membership.of(turn.conn, r.user_id, email=r.email, super_admin=r.super_admin, at=turn.at)
+    m = _membership_of(turn, r)
     zone = push.zone_of(r.timezone)
 
     def day(moment: datetime | None) -> str:
@@ -421,7 +441,7 @@ def _membership(turn: Turn) -> None:
     r = _who(turn)
     if r is None:
         return
-    state = membership.of(turn.conn, r.user_id, email=r.email, super_admin=r.super_admin, at=turn.at).state
+    state = _membership_of(turn, r).state
     renew = state in ("expiring", "grace", "expired", "none", "trial")
     turn.say("\n\n".join([e(_membership_words(turn)), *([e(turn.t["pay_there"])] if renew else [])]),
              [turn.key("k_renew" if renew else "k_see_membership", page="/profile#membership", main=renew)], [turn.key("k_menu", "m")])
@@ -453,6 +473,62 @@ def _unlinked(turn: Turn) -> None:
     if r is not None:
         telegram.unlink(r.user_id)
         turn.say(e(turn.t["unlinked"]), [turn.key("k_help", "h")])
+
+
+# ── the group ─────────────────────────────────────────────────────────────────────────
+
+def _group(turn: Turn) -> None:
+    r, t = _who(turn), turn.t
+    if r is None:
+        return
+    if r.super_admin:
+        _owners_group(turn)
+        return
+    place = community.place_of(turn.conn, r.user_id, email=r.email, super_admin=False, at=turn.at)
+    if place is None:
+        _menu(turn)
+    elif place.state == "in":
+        turn.say(e(t["g_already"]), [Key(t["k_g_go"], link=place.url)], [turn.key("k_menu", "m")])
+    elif place.state == "open":
+        offer = Say(turn.chat, e(t["g_offer"]), [[Key(t["k_g_enter"], link=place.url, main=True)], [turn.key("k_menu", "m")]])
+        g = community.open_group(turn.conn)
+        waiting = g is not None and community.state_of(turn.conn, turn.chat) == "asked"
+        # whoever had asked is let in without asking again
+        turn.out.append(community.lets_in(g, turn.chat, t, otherwise=offer) if g is not None and waiting else offer)
+    else:
+        turn.say(f"{e(_membership_words(turn))} {e(t['g_need'])}", [turn.key("k_renew", page="/profile#membership", main=True)], [turn.key("k_menu", "m")])
+
+
+def _owners_group(turn: Turn) -> None:
+    """The owner's side: how it is made, what it still lacks, or who is in it."""
+    g, t = community.group(turn.conn), turn.t
+    if g is None:
+        turn.out.append(Say(turn.chat, e(t["g_make"]), choose_group=t["k_g_choose"]))
+        return
+    if g.ready_at is None:
+        html = lacks(t, g.missing) if g.missing else e(t["g_looking"])
+        turn.say(html, [turn.key("k_g_done", "u1", main=True)] if g.missing else [], [turn.key("k_menu", "m")])
+        return
+    row = turn.conn.execute("SELECT count(*) FILTER (WHERE state = 'in'), count(*) FILTER (WHERE state = 'asked') FROM customer.telegram_group_members").fetchone()
+    inside, waiting = (int(row[0]), int(row[1])) if row else (0, 0)
+    lines = [e(t[f"g_state_{inside}" if inside < 2 else "g_state"].format(n=inside)), *([e(t["g_waiting"].format(n=waiting))] if waiting else [])]
+    turn.say("\n".join(lines), [Key(t["k_g_go"], link=g.url)], [turn.key("k_menu", "m")])
+
+
+def lacks(t: Mapping[str, str], missing: Sequence[str]) -> str:
+    """What the owner has to turn on in Telegram for the group to work."""
+    if "topics" in missing:
+        return e(t["g_no_topics"])
+    return e(t["g_no_rights"].format(what=", ".join(t[f"r_{name}"] for name in missing)))
+
+
+def _look_again(turn: Turn) -> None:
+    r = _who(turn)
+    if r is None or not r.super_admin:
+        _menu(turn)
+        return
+    community.look_again(turn.conn)
+    turn.say(e(turn.t["g_looking"]))
 
 
 # ── the help ──────────────────────────────────────────────────────────────────────────

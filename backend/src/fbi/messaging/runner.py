@@ -14,7 +14,8 @@ the run. A cycle that dies is closed as stale by the worker's run watchdog (``fb
 messenger's job is registered there) and three failed cycles in a row are a ``job_failing`` notice. The container's
 health check reads ``ALIVE_FILE``, touched on every tick. The notices on the readers' devices (plan UX, B7) have their own
 jobs at the start of a cycle and their own dispatch on every tick (``fbi.messaging.push_jobs``), whatever the e-mail's
-switch says - while FBI_PUSH is on and PrediGol's VAPID key is set.
+switch says - while FBI_PUSH is on and PrediGol's VAPID key is set. With the readers' bot's key it also tells Telegram where the bot answers (UX-537)
+and looks after PrediGol's group there: its door at the start of a cycle, what it writes on a tick (UX-538, ``fbi.messaging.community``).
 """
 
 from __future__ import annotations
@@ -39,7 +40,7 @@ from fbi.customer import events, feedback, membership
 from fbi.customer import lifecycle as lifecycle_rules
 from fbi.customer import push as push_rules
 from fbi.ingestion.ledger import RunCounters, RunLedger
-from fbi.messaging import digest, notices, push_jobs, reminders, telegram
+from fbi.messaging import community, digest, notices, push_jobs, reminders, telegram
 from fbi.messaging.email import client_from_env
 from fbi.messaging.legal_change import enqueue_legal_changes
 from fbi.messaging.outbox import DispatchReport, dispatch, sending_enabled
@@ -110,6 +111,9 @@ class CycleTotals:
     lifecycle: int = 0
     """The readers' states of the day written this cycle (plan UX, B11)."""
     lifecycle_purge: lifecycle_rules.PurgeReport | None = None
+    group_written: int = 0
+    """What was written in PrediGol's group in Telegram, and who came in or went out by their membership (UX-538)."""
+    group_moved: int = 0
     errors: list[str] = field(default_factory=list)
 
     def add(self, report: DispatchReport) -> None:
@@ -146,11 +150,12 @@ class CycleTotals:
         push = (f"; push queued {self.push_queued}, sent {self.push_sent} to {self.push_devices} devices, "
                 f"dropped {self.push_dropped}, gone {self.push_gone}") if (self.push_queued or self.push_sent
                                                                             or self.push_dropped or self.push_gone) else ""
+        group = f"; group written {self.group_written}, moved {self.group_moved}" if self.group_written or self.group_moved else ""
         return (f"sending {'on' if sending else 'off'}{'' if provider or not sending else ' (no provider)'}; "
                 f"sent {self.sent}, retried {self.retried}, failed {self.failed}, suppressed {self.suppressed}, "
                 f"deferred {self.deferred}; notices {self.notices}, legal {self.legal}, membership {self.membership}, "
                 f"weekly summaries {self.digest}, activation reminders {self.reminders}, lifecycle {self.lifecycle}; "
-                f"activity rows {self.rollup}{purge}{push}")
+                f"activity rows {self.rollup}{purge}{push}{group}")
 
 
 def start_of_cycle(conn: psycopg.Connection[Any], totals: CycleTotals, *, sending: bool, provider: bool) -> None:
@@ -233,6 +238,15 @@ def start_of_cycle(conn: psycopg.Connection[Any], totals: CycleTotals, *, sendin
         conn.rollback()
         totals.errors.append(f"telegram: {error_summary(exc)}"[:300])
         log.error("messenger.telegram_failed", error=error_summary(exc))
+    try:
+        # PrediGol's group in Telegram (UX-538): who may be in it, by their membership of now
+        door = community.cycle(conn, at=now())
+        totals.group_moved += door.came + door.went
+        conn.commit()
+    except Exception as exc:
+        conn.rollback()
+        totals.errors.append(f"group: {error_summary(exc)}"[:300])
+        log.error("messenger.group_failed", error=error_summary(exc))
     # the notices on devices (plan UX, B7): the jobs write what is owed; the ticks send it
     jobs = push_jobs.collect(conn, at=now())
     totals.push_queued += jobs.total
@@ -265,6 +279,14 @@ def tick(conn: psycopg.Connection[Any], provider: Provider | None, totals: Cycle
         conn.rollback()
         totals.errors.append(f"push dispatch: {error_summary(exc)}"[:300])
         log.error("messenger.push_dispatch_failed", error=error_summary(exc))
+    # PrediGol's group in Telegram (UX-538): prepared when it is new, and what is written in it each day
+    try:
+        totals.group_written += community.tick(conn, at=now())
+        conn.commit()
+    except Exception as exc:
+        conn.rollback()
+        totals.errors.append(f"group: {error_summary(exc)}"[:300])
+        log.error("messenger.group_failed", error=error_summary(exc))
 
 
 def run_cycle(dsn: str, provider: Provider | None, stop: threading.Event, *, tick_s: float = TICK_S,

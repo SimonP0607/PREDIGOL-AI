@@ -30,8 +30,8 @@
     "dest": {
       "banner": "Arriba en la app, entre dos fechas",
       "updates": "Novedades (solo actualizaciones)",
-      "telegram": "Canal de Telegram",
-      "telegramOff": "Canal de Telegram (sin conectar: no saldrá)",
+      "telegram": "Telegram",
+      "telegramOff": "Telegram (sin conectar: no saldrá)",
       "email": "Correo (solo si es urgente)"
     },
     "counter": "{n} de {max}",

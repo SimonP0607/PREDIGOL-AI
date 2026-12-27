@@ -115,6 +115,35 @@ describe("the reader's Telegram", () => {
     expect(html).not.toContain('role="switch"');
   });
 
+  test("PrediGol's group: in it, free to join or for later; and what linking opens, before it (UX-538)", () => {
+    const LINK_IN = "https://t.me/+AbCdEf123456";
+    const row = (state: TelegramState) =>
+      /data-testid="telegram-group" data-state="([a-z_]+)"/.exec(draw(state))?.[1];
+    expect(draw(LINKED)).not.toContain("telegram-group");
+    const open = draw({ ...LINKED, group: { state: "open", url: LINK_IN } });
+    expect(words(open)).toContain(
+      "El grupo de PrediGol Para hablar de fútbol con otros miembros: los partidos del día, una votación y el reto. Entrar al grupo",
+    );
+    expect(open).toMatch(
+      /href="https:\/\/t\.me\/\+AbCdEf123456" target="_blank" rel="noopener noreferrer" data-testid="telegram-group-open"/,
+    );
+    const inside = draw({
+      ...LINKED,
+      group: { state: "in", url: "https://t.me/c/1234567890/5/6" },
+    });
+    expect(words(inside)).toContain("El grupo de PrediGol Ya estás dentro. Ir al grupo");
+    const later = draw({ ...LINKED, group: { state: "members_only", url: null } });
+    expect(words(later)).toContain("Es para quienes tienen la membresía activa.");
+    expect(later).not.toContain("telegram-group-open"); // no button that would do nothing
+    expect(row({ ...LINKED, group: { state: "members_only", url: null } })).toBe("members_only");
+    const off = draw({ ...OFF, group: { state: "members_only", url: null } });
+    expect(words(off)).toContain("También abre la puerta del grupo de PrediGol");
+    expect(off).not.toContain('data-testid="telegram-group"');
+    expect(
+      draw({ ...LINKED, stopped: true, group: { state: "in", url: "https://t.me/c/1/5/6" } }),
+    ).not.toContain('data-testid="telegram-group"');
+  });
+
   test("the link lives in the section's memory: never in the cache, the address nor the browser's storage", () => {
     const code = readFileSync(new URL("./TelegramSection.tsx", import.meta.url), "utf8");
     expect(code).not.toMatch(/localStorage|sessionStorage|navigate\(|history\./);

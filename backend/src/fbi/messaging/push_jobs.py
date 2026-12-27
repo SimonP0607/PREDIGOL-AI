@@ -32,7 +32,7 @@ from fbi.core import calendar, selection_words
 from fbi.customer import membership, wellbeing
 from fbi.customer import push as rules
 from fbi.customer import telegram as links
-from fbi.customer.bot import Key, Say
+from fbi.customer.bot_say import Key, Say
 from fbi.customer.bot_texts import words
 from fbi.messaging import push as protocol
 from fbi.messaging import push_texts as texts

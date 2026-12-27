@@ -1,5 +1,6 @@
-"""The words of PrediGol's bot in Telegram (UX-537), in Spanish and English. The help's own are in ``help.json`` (fbi.customer.bot_help); these are the bot's:
-its menu, what it says of the membership, the day and the notices, and the way to a person. A name in braces is filled by fbi.customer.bot."""
+"""The words of PrediGol's bot in a private chat (UX-537), in Spanish and English. The help's own are in ``help.json`` (fbi.customer.bot_help); these are the
+bot's: its menu, what it says of the membership, the day, the notices and the group, and the way to a person. A name in braces is filled by fbi.customer.bot.
+What it writes in the group is in ``fbi.customer.community_texts``."""
 
 from __future__ import annotations
 
@@ -70,6 +71,34 @@ ES: Final[dict[str, str]] = {
     "om_trial": "En su prueba, hasta el {end}.", "om_active": "Con membresía hasta el {end}.", "om_expiring": "Su membresía termina el {end}.",
     "om_grace": "Su membresía terminó el {end}; entra hasta el {grace}.", "om_expired": "Su membresía terminó el {end}.", "om_suspended": "Con el acceso en pausa.",
     "om_none": "Sin membresía.", "om_exempt": "Su cuenta no vence.",
+    # the group (UX-538): what is said of it in the private chat
+    "k_group": "👥 El grupo", "k_g_enter": "Entrar al grupo", "k_g_back": "Volver al grupo", "k_g_go": "Ir al grupo",
+    "g_offer": "El grupo de PrediGol es para hablar de fútbol con quienes también tienen la membresía: los partidos del día, una votación y el reto.",
+    "g_need": "El grupo es para quienes tienen la membresía activa. En cuanto la tengas, te abro la puerta.",
+    "g_visitor": "¡Hola, {name}! Pediste entrar al grupo de PrediGol. Es para quienes tienen la membresía activa: conecta tu cuenta y te abro la puerta.",
+    "g_inside": "Listo ✅ Ya estás dentro del grupo.\n\nTres reglas: respeto; nada de enlaces, teléfonos ni promociones; y solo mayores de 18.",
+    "g_already": "Ya estás en el grupo.",
+    "g_out": "Tu membresía terminó y saliste del grupo. Cuando la renueves te escribo para que vuelvas.",
+    "g_back": "Tu membresía está activa otra vez: ya puedes volver al grupo.",
+    "g_taken_out": "Quité tu mensaje del grupo: ahí no van enlaces, teléfonos ni promociones. Los enlaces de PrediGol sí.",
+    "g_banned": "Ya no puedes entrar al grupo. Si crees que es un error, escríbenos.",
+    "g_told": "Gracias por avisar. Ya lo sabe {owner}.", "g_how_to_tell": "Para avisar de un mensaje del grupo, respóndele con /reportar.",
+    # the group, to the owner
+    "k_g_make": "👥 Crear el grupo", "k_g_choose": "Crear el grupo", "k_g_done": "Ya está", "k_g_see": "Ver el mensaje",
+    "g_make": "Toca «Crear el grupo», abajo, donde escribes. Telegram te deja hacer uno nuevo y me agrega como administrador. Ponle «PrediGol · Comunidad» y el escudo.\n\n"
+              "Lo demás lo hago yo: los temas, las reglas y los mensajes de cada día. Entra solo quien tiene la membresía activa.\n\n"
+              "¿No te sale el botón? Crea el grupo tú, activa «Temas» en «Editar» y agrégame como administrador.",
+    "g_making": "Perfecto. Lo preparo y te aviso: tarda un minuto.", "g_looking": "Lo reviso. Te digo en un momento.",
+    "g_ready": "El grupo quedó listo ✅\n\nYa se lo ofrezco a tus miembros, en su perfil y en este chat. Si quieres invitar a alguien, mándale este enlace: solo entra quien tiene la membresía activa.",
+    "g_no_topics": "Al grupo le faltan los temas. Ábrelo, toca su nombre, luego «Editar», y activa «Temas».",
+    "g_no_rights": "En el grupo me falta permiso para: {what}. Ábrelo, toca su nombre, luego «Administradores» y mi nombre, y actívalo.",
+    "g_state": "En el grupo hay {n} miembros que entraron con su membresía.", "g_state_1": "En el grupo hay 1 miembro que entró con su membresía.",
+    "g_state_0": "Todavía no ha entrado nadie al grupo.", "g_waiting": "Pidieron entrar y todavía no tienen la membresía activa: {n}.",
+    "g_report": "⚠️ {who} avisó de un mensaje de {author} en el grupo.",
+    "g_gone": "Me sacaste del grupo, así que ya no cuido la entrada ni publico nada. Si fue sin querer, agrégame otra vez como administrador.",
+    "g_only_one": "Ya tienes un grupo de PrediGol, así que me salí del otro. Para cambiarlo, sácame primero del que tienes.",
+    "r_can_manage_topics": "gestionar los temas", "r_can_delete_messages": "eliminar mensajes", "r_can_restrict_members": "suspender usuarios",
+    "r_can_invite_users": "añadir miembros", "r_can_pin_messages": "anclar mensajes", "r_can_change_info": "cambiar la información del grupo",
     # the bot's own page in Telegram
     "about": "Tus picks, tus partidos y tu membresía de PrediGol, y ayuda al instante.",
     "description": "Conecta tu cuenta de PrediGol y pregúntame lo que quieras: los picks de hoy, tus partidos, hasta cuándo va tu membresía o cualquier duda. "
@@ -133,6 +162,32 @@ EN: Final[dict[str, str]] = {
     "om_trial": "On their trial, until {end}.", "om_active": "With a membership until {end}.", "om_expiring": "Their membership ends on {end}.",
     "om_grace": "Their membership ended on {end}; they have access until {grace}.", "om_expired": "Their membership ended on {end}.",
     "om_suspended": "With their access paused.", "om_none": "Without a membership.", "om_exempt": "Their account does not expire.",
+    "k_group": "👥 The group", "k_g_enter": "Join the group", "k_g_back": "Back to the group", "k_g_go": "Go to the group",
+    "g_offer": "PrediGol's group is for talking football with others who have the membership too: the day's matches, a vote and the challenge.",
+    "g_need": "The group is for people with an active membership. As soon as you have it, I'll open the door.",
+    "g_visitor": "Hi, {name}! You asked to join PrediGol's group. It is for people with an active membership: link your account and I'll open the door.",
+    "g_inside": "Done ✅ You are in the group.\n\nThree rules: respect; no links, phone numbers or promotions; and over 18s only.",
+    "g_already": "You are already in the group.",
+    "g_out": "Your membership ended and you left the group. When you renew it, I'll write so you can come back.",
+    "g_back": "Your membership is active again: you can come back to the group.",
+    "g_taken_out": "I took your message out of the group: no links, phone numbers or promotions there. PrediGol's own links are fine.",
+    "g_banned": "You can no longer join the group. If you think it is a mistake, write to us.",
+    "g_told": "Thanks for telling us. {owner} knows now.", "g_how_to_tell": "To tell us about a message in the group, reply to it with /reportar.",
+    "k_g_make": "👥 Create the group", "k_g_choose": "Create the group", "k_g_done": "Done", "k_g_see": "See the message",
+    "g_make": "Tap «Create the group» below, where you type. Telegram lets you make a new one and adds me as an administrator. Name it «PrediGol · Comunidad» and give it the badge.\n\n"
+              "I do the rest: the topics, the rules and each day's messages. Only people with an active membership get in.\n\n"
+              "No button? Create the group yourself, turn on «Topics» in «Edit» and add me as an administrator.",
+    "g_making": "Great. I'll set it up and tell you: it takes a minute.", "g_looking": "Checking. I'll tell you in a moment.",
+    "g_ready": "The group is ready ✅\n\nI already offer it to your members, in their profile and in this chat. To invite someone, send them this link: only people with an active membership get in.",
+    "g_no_topics": "The group has no topics yet. Open it, tap its name, then «Edit», and turn on «Topics».",
+    "g_no_rights": "In the group I still need permission to: {what}. Open it, tap its name, then «Administrators» and my name, and turn it on.",
+    "g_state": "There are {n} members in the group who came in with their membership.", "g_state_1": "There is 1 member in the group who came in with their membership.",
+    "g_state_0": "Nobody has joined the group yet.", "g_waiting": "Asked to join without an active membership: {n}.",
+    "g_report": "⚠️ {who} told us about a message by {author} in the group.",
+    "g_gone": "You took me out of the group, so I no longer look after the door or post anything. If it was by mistake, add me again as an administrator.",
+    "g_only_one": "You already have a PrediGol group, so I left the other one. To change it, take me out of the one you have first.",
+    "r_can_manage_topics": "manage topics", "r_can_delete_messages": "delete messages", "r_can_restrict_members": "ban users",
+    "r_can_invite_users": "add members", "r_can_pin_messages": "pin messages", "r_can_change_info": "change group info",
     "about": "Your picks, your matches and your PrediGol membership, and help at once.",
     "description": "Link your PrediGol account and ask me anything: today's picks, your matches, when your membership ends or any question. "
                    "If I can't answer, I put you in touch with a person.\n\nI give no betting advice and never ask for passwords or payment details. Over 18s only.",

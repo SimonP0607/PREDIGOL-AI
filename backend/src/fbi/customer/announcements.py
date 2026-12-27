@@ -2,7 +2,7 @@
 
 Four closed kinds - ``maintenance``, ``incident``, ``update`` and ``general`` (there is no «promotion») - written by the
 owner in both languages and sent to the places he chooses: the banner of the app between two dates, the entries of
-Novedades (only an update), the Telegram channel when one is configured, and an e-mail only if the communiqué is critical
+Novedades (only an update), Telegram - PrediGol's group, in its topic of announcements (UX-538), and the channel when one is configured -, and an e-mail only if the communiqué is critical
 (a maintenance or an incident). Everything works without Telegram.
 
 A communiqué is a draft until the owner publishes it, and publishing takes two steps: the preview (which shows exactly
@@ -29,6 +29,8 @@ import structlog
 from psycopg.rows import dict_row
 from psycopg.types.json import Json
 
+from fbi.customer import community
+from fbi.customer.bot_say import Say, b, e
 from fbi.customer.db import CustomerError
 
 log = structlog.get_logger(__name__)
@@ -205,7 +207,7 @@ def preview(conn: psycopg.Connection[Any], announcement_id: int) -> dict[str, An
         destinations["updates"] = {"es": row["title_es"], "en": row["title_en"]}
     if row["to_telegram"]:
         title, body = telegram_text(row)
-        destinations["telegram"] = {"title": title, "body": body, "configured": telegram_configured()}
+        destinations["telegram"] = {"title": title, "body": body, "configured": telegram_configured(conn)}
     if row["to_email"]:
         destinations["email"] = {"recipients": len(readers_for_email(conn)), "critical": True,
                                  "es": row["title_es"], "en": row["title_en"]}
@@ -213,8 +215,17 @@ def preview(conn: psycopg.Connection[Any], announcement_id: int) -> dict[str, An
             "published_today": published_today(conn), "daily_cap": daily_cap()}
 
 
-def telegram_configured() -> bool:
-    return bool(os.environ.get("FBI_TELEGRAM_BOT_TOKEN") and os.environ.get("FBI_TELEGRAM_CHANNEL_ID"))
+def telegram_configured(conn: psycopg.Connection[Any] | None = None) -> bool:
+    """Whether a communiqué has somewhere to go in Telegram: a channel or, asked with a connection, PrediGol's group."""
+    if os.environ.get("FBI_TELEGRAM_BOT_TOKEN") and os.environ.get("FBI_TELEGRAM_CHANNEL_ID"):
+        return True
+    return conn is not None and community.open_group(conn) is not None
+
+
+def group_post(conn: psycopg.Connection[Any], row: Mapping[str, Any]) -> Say | None:
+    """The communiqué in the group's topic of announcements, in Spanish and with a sound; None without a group."""
+    g = community.open_group(conn)
+    return None if g is None else Say(g.chat_id, f"{b(str(row['title_es']))}\n\n{e(str(row['body_es']))}", thread=g.topics["news"])
 
 
 def published_today(conn: psycopg.Connection[Any], at: datetime | None = None) -> int:

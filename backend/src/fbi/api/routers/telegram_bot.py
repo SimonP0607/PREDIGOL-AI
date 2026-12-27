@@ -1,4 +1,4 @@
-"""What Telegram tells PrediGol's bot for the readers (UX-537). Public: Telegram's own call, with no session; the secret it repeats in its header is its
+"""What Telegram tells PrediGol's bot for the readers (UX-537), in their private chats and in PrediGol's group (UX-538). Public: Telegram's own call, with no session; the secret it repeats in its header is its
 authentication, as in ``/telegram/webhook`` (SEG-028).
 
 Every update gets a 204, also one that fails here: Telegram repeats what is not answered, and a question must not be asked twice. What could not be answered
@@ -18,8 +18,8 @@ from starlette.concurrency import run_in_threadpool
 from fbi.api.errors import ApiError
 from fbi.api.limits import SlidingWindow
 from fbi.core.clock import now
-from fbi.customer import bot, support, telegram
-from fbi.customer.bot import Say
+from fbi.customer import bot, community, support, telegram
+from fbi.customer.bot_say import Do, Say
 from fbi.customer.db import write_connection
 from fbi.messaging import telegram as wire
 
@@ -41,6 +41,13 @@ def _chat_of(update: Mapping[str, Any]) -> int | None:
     return found if isinstance(found, int) else None
 
 
+def do(out: wire.Telegram, what: Say | Do) -> None:
+    """A message, or something in the group and what is said once it is done."""
+    said = what if isinstance(what, Say) else what.then if out.act(what) else what.otherwise
+    if said is not None:
+        deliver(out, said)
+
+
 def deliver(out: wire.Telegram, say: Say) -> wire.Sent:
     """One message and what follows from it: a reader who stopped the bot is noted; an answer that did not reach them goes by e-mail, and the owner knows."""
     sent = out.send(say)
@@ -60,15 +67,15 @@ def _answer(update: Mapping[str, Any]) -> None:
     out = wire.from_env(TRANSPORT)
     if out is None:
         return
-    chat = _chat_of(update)
+    chat = None if community.is_of_a_group(update) else _chat_of(update)
     try:
         pressed = update.get("callback_query")
         if isinstance(pressed, Mapping) and isinstance(pressed.get("id"), str):
             out.heard(pressed["id"])
         if chat is not None and not CHATS.allow(str(chat)):
             return
-        for say in bot.answer(update, at=now()):
-            deliver(out, say)
+        for what in bot.answer(update, at=now()):
+            do(out, what)
     except Exception as exc:  # never a 500: Telegram would bring the same message again and again
         log.error("telegram.answer_failed", error=type(exc).__name__)
         if chat is not None:

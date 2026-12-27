@@ -15,5 +15,12 @@
   "disconnect": "Unlink",
   "disconnectTitle": "Unlink Telegram?",
   "disconnectAsk": "Your notices and the answers to your questions will no longer arrive there. You can link it again whenever you like.",
-  "disconnected": "Telegram unlinked."
+  "disconnected": "Telegram unlinked.",
+  "groupOffer": "It also opens the door of PrediGol's group, for people with an active membership.",
+  "group": "PrediGol's group",
+  "groupOpen": "To talk football with other members: the day's matches, a vote and the challenge.",
+  "groupIn": "You are in it.",
+  "groupLater": "It is for people with an active membership.",
+  "groupEnter": "Join the group",
+  "groupGo": "Go to the group"
 }

@@ -43,6 +43,12 @@ def token() -> str | None:
     return raw if _TOKEN.fullmatch(raw) else None
 
 
+def bot_id() -> int | None:
+    """The bot as Telegram numbers it: what its key begins with."""
+    key = token()
+    return None if key is None else int(key.split(":", 1)[0])
+
+
 def webhook_secret(key: str) -> str:
     """What Telegram repeats in its header so that the API knows a call is its own. It comes from the bot's key, so there is one secret to write and not
     two, and a new key changes both."""
@@ -123,8 +129,16 @@ def set_notices(user_id: int, on: bool) -> None:
 def unlink(user_id: int) -> bool:
     """Whether there was a chat to forget. A code that was never used goes too."""
     with write_connection() as conn:
+        _leave_the_group(conn, user_id)
         row = conn.execute("DELETE FROM customer.telegram_links WHERE user_id = %s RETURNING chat_id", (user_id,)).fetchone()
     return row is not None and row[0] is not None
+
+
+def _leave_the_group(conn: psycopg.Connection[Any], user_id: int) -> None:
+    """What the group kept of a chat that is about to be nobody's (UX-538). The row of whoever is in it stays: without an account behind it, it tells the messenger
+    to take them out, and goes then."""
+    conn.execute("DELETE FROM customer.telegram_group_members m USING customer.telegram_links l WHERE l.user_id = %s AND m.chat_id = l.chat_id AND m.state <> 'in'",
+                 (user_id,))
 
 
 # ── the chat's side ───────────────────────────────────────────────────────────────────
@@ -193,10 +207,12 @@ def stopped(conn: psycopg.Connection[Any], chat_id: int, *, at: datetime | None)
 def export_rows(conn: psycopg.Connection[Any], user_id: int) -> list[dict[str, Any]]:
     """The reader's own copy (A4): since when, and whether their notices go there. The number of the chat is Telegram's name for them: theirs too."""
     with conn.cursor(row_factory=dict_row) as cur:
-        return list(cur.execute("SELECT chat_id, linked_at, notices, blocked_at FROM customer.telegram_links WHERE user_id = %s AND chat_id IS NOT NULL",
-                                (user_id,)).fetchall())
+        return list(cur.execute("SELECT l.chat_id, l.linked_at, l.notices, l.blocked_at, m.state AS group_state, m.since AS group_since "
+                                "FROM customer.telegram_links l LEFT JOIN customer.telegram_group_members m ON m.chat_id = l.chat_id "
+                                "WHERE l.user_id = %s AND l.chat_id IS NOT NULL", (user_id,)).fetchall())
 
 
 def forget(conn: psycopg.Connection[Any], user_id: int) -> None:
     """The account anonymised or disabled: its chat is nobody's."""
+    _leave_the_group(conn, user_id)
     conn.execute("DELETE FROM customer.telegram_links WHERE user_id = %s", (user_id,))

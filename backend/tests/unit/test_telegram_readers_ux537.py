@@ -13,8 +13,8 @@ import httpx
 import pytest
 
 from fbi.customer import bot, telegram
-from fbi.customer.bot import Key, Say
 from fbi.customer.bot_help import fold
+from fbi.customer.bot_say import Key, Say
 from fbi.customer.bot_texts import EN, ES
 from fbi.messaging import telegram as wire
 

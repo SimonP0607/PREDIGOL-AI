@@ -185,8 +185,9 @@ def test_the_drafts_stay_in_the_register_and_the_final_texts_ask_everybody_to_ac
         finals = [v for v in legal.register()[name] if not v.draft]
         assert not legal.current(name).draft and finals[0].material
         assert legal.valid_versions(name) == frozenset(v.version for v in finals), "and what was accepted of a final text still holds"
-    telegram = legal.current("privacy")
-    assert (telegram.version, telegram.material) == ("2026-12-27-v2", False), "UX-537: one more way to write to us, for whoever uses it: nobody accepts again"
+    bot, group = legal.register()["privacy"][-2:]
+    assert (bot.version, bot.material) == ("2026-12-27-v2", False), "UX-537: one more way to write to us, for whoever uses it: nobody accepts again"
+    assert (group.version, group.material) == (legal.current("privacy").version, False) and group.version == "2026-12-27-v3", "UX-538: the group, for whoever joins it"
 
 
 def test_the_usage_statistics_are_an_optional_box_of_their_own_never_part_of_the_general_authorisation() -> None:

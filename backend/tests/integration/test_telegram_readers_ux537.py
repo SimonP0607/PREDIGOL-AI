@@ -232,7 +232,7 @@ def test_without_an_account_it_says_what_predigol_is_and_nothing_of_anybody(tg: 
 def test_the_link_is_used_once_and_lasts_ten_minutes(tg: FakeTelegram, database: str) -> None:
     c = client(READER)
     state = c.get("/api/v1/me/telegram").json()
-    assert state == {"bot": "PrediGolBot", "linked_at": None, "notices": True, "stopped": False}
+    assert state == {"bot": "PrediGolBot", "linked_at": None, "notices": True, "stopped": False, "group": None}
     first, second = (c.post("/api/v1/me/telegram/link").json() for _ in range(2))
     assert second["url"].startswith("https://t.me/PrediGolBot?start=") and second["expires_at"].startswith("2026-11-07T15:10")
     assert second["qr_svg"].startswith("data:image/svg+xml") and second["qr_svg"] != first["qr_svg"], "for the phone of who reads on a computer"
@@ -608,8 +608,9 @@ def test_telegram_is_told_where_it_answers_once_for_each_start(tg: FakeTelegram,
         assert wire.keep_registered(conn, at=AT, transport=transport) is True
         hook = next(b for m, b in tg.calls if m == "setWebhook")
         assert hook["url"] == "https://predigol.example/api/v1/telegram/readers" and hook["secret_token"] == telegram.webhook_secret(KEY)
-        assert hook["allowed_updates"] == ["message", "callback_query", "my_chat_member"] and KEY not in json.dumps(tg.calls)
-        assert {(b.get("language_code"), len(b["commands"])) for m, b in tg.calls if m == "setMyCommands"} == {(None, 7), ("en", 7)}
+        assert hook["allowed_updates"] == list(wire.UPDATES) and "chat_member" in wire.UPDATES and KEY not in json.dumps(tg.calls)
+        assert {(b["scope"]["type"], b.get("language_code"), len(b["commands"])) for m, b in tg.calls if m == "setMyCommands"} == {
+            ("all_private_chats", None, 7), ("all_private_chats", "en", 7), ("all_group_chats", None, 1)}, "its menu is not offered in the group"
         assert telegram.bot(conn) == "PrediGolBot"
         tg.calls.clear()
         assert wire.keep_registered(conn, at=AT, transport=transport) is False and tg.calls == [], "told once"

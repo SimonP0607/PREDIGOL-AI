@@ -159,6 +159,20 @@
           "es": "fd4cfffc2fa5698e5b084695c93875f00755efb36139994c4045be759dfcc271",
           "en": "c11070a57772f94be72b27642a7bded79089628ed6914cce145ff458900098cc"
         }
+      },
+      {
+        "version": "2026-12-27-v3",
+        "date": "2026-12-27",
+        "draft": false,
+        "material": false,
+        "changes": {
+          "es": "Se añade el grupo de PrediGol en Telegram, para quien quiera entrar. No cambia nada para los demás: no hay que aceptar de nuevo.",
+          "en": "PrediGol's group in Telegram is added, for whoever wants to join. Nothing changes for anyone else: there is nothing to accept again."
+        },
+        "sha256": {
+          "es": "6a15f23b499f3dddd6ef030dfe049d8f5af3af93cb2ba22b82d37a71ae65d61e",
+          "en": "b70cbcd5986d238e20962094b9962d742b1a3f98126771fa191de20a5c176ea9"
+        }
       }
     ]
   },

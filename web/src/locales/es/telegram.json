@@ -15,5 +15,12 @@
   "disconnect": "Desconectar",
   "disconnectTitle": "¿Desconectar Telegram?",
   "disconnectAsk": "Ya no te llegarán ahí tus avisos ni las respuestas a tus preguntas. Puedes conectarlo otra vez cuando quieras.",
-  "disconnected": "Telegram desconectado."
+  "disconnected": "Telegram desconectado.",
+  "groupOffer": "También abre la puerta del grupo de PrediGol, para quienes tienen la membresía activa.",
+  "group": "El grupo de PrediGol",
+  "groupOpen": "Para hablar de fútbol con otros miembros: los partidos del día, una votación y el reto.",
+  "groupIn": "Ya estás dentro.",
+  "groupLater": "Es para quienes tienen la membresía activa.",
+  "groupEnter": "Entrar al grupo",
+  "groupGo": "Ir al grupo"
 }

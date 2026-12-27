@@ -6,6 +6,8 @@
  * is there, this waits and finds out by itself. The link lives in this component's memory - never in the cache, the address nor the
  * browser's storage. PrediGol never asks for a password there, and says so.
  *
+ * Linked, it also says what PrediGol's group is for them (UX-538): in it, free to join, or for who has an active membership.
+ *
  * TelegramView draws it from what it is given (a test renders it without a browser); TelegramSection acts.
  */
 import { useEffect, useRef, useState } from "react";
@@ -15,7 +17,7 @@ import { toast } from "sonner";
 import { buttonVariants } from "@/components/ui/button";
 import { v1 } from "@/lib/api/v1/client";
 import { live } from "@/lib/api/v1/queries";
-import type { TelegramLink, TelegramState } from "@/lib/api/v1/types_telegram";
+import type { TelegramGroup, TelegramLink, TelegramState } from "@/lib/api/v1/types_telegram";
 import { formatDateYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { ConfirmAction } from "@/product/shared/Confirm";
@@ -40,6 +42,42 @@ function OpenTelegram({ href, primary = false }: { href: string; primary?: boole
     >
       {t("telegram.open")}
     </a>
+  );
+}
+
+/** PrediGol's group: one line and where to go. Who cannot join yet reads whom it is for, and has no button that would do nothing. */
+function GroupRow({ group }: { group: TelegramGroup }) {
+  const inside = group.state === "in";
+  return (
+    <div
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-border pt-3"
+      data-testid="telegram-group"
+      data-state={group.state}
+    >
+      <div className="min-w-0 flex-1 basis-52">
+        <p className="text-sm font-medium">{t("telegram.group")}</p>
+        <p className="text-xs text-muted-foreground">
+          {t(
+            inside
+              ? "telegram.groupIn"
+              : group.state === "open"
+                ? "telegram.groupOpen"
+                : "telegram.groupLater",
+          )}
+        </p>
+      </div>
+      {group.url ? (
+        <a
+          href={group.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="telegram-group-open"
+          className={buttonVariants({ variant: inside ? "secondary" : "primary", size: "sm" })}
+        >
+          {t(inside ? "telegram.groupGo" : "telegram.groupEnter")}
+        </a>
+      ) : null}
+    </div>
   );
 }
 
@@ -98,6 +136,8 @@ export function TelegramView({
               </p>
               {phase === "waiting" ? (
                 <p className="text-xs text-muted-foreground">{t("telegram.waitingHelp")}</p>
+              ) : phase === "off" && state.group ? (
+                <p className="text-xs text-muted-foreground">{t("telegram.groupOffer")}</p>
               ) : null}
             </div>
           </div>
@@ -142,6 +182,7 @@ export function TelegramView({
             />
           </div>
         ) : null}
+        {phase === "linked" && state.group ? <GroupRow group={state.group} /> : null}
         {state.linked_at ? (
           <div className="flex flex-wrap gap-2 border-t border-border pt-3">
             <OpenTelegram href={`https://t.me/${state.bot}`} primary={phase === "stopped"} />

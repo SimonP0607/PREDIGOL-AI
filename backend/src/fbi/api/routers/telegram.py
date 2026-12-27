@@ -1,6 +1,6 @@
 """The reader's link with PrediGol's bot in Telegram (UX-537).
 
-* ``GET /me/telegram`` - whether there is a bot, whether their chat is linked and whether their notices go there.
+* ``GET /me/telegram`` - whether there is a bot, whether their chat is linked and whether their notices go there; and what PrediGol's group is for them (UX-538).
 * ``POST /me/telegram/link`` - a new one-use link, ten minutes: the address is shown once and the previous one stops working.
 * ``PUT /me/telegram/notices`` - the notices of their devices, in the chat too or not.
 * ``DELETE /me/telegram`` - unlinked: the chat is forgotten.
@@ -16,13 +16,13 @@ from typing import Annotated, Any
 import psycopg
 from fastapi import APIRouter, Depends, Response
 
-from fbi.api.contracts.telegram import TelegramLink, TelegramNoticesIn, TelegramState
+from fbi.api.contracts.telegram import TelegramGroup, TelegramLink, TelegramNoticesIn, TelegramState
 from fbi.api.deps import get_db
 from fbi.api.errors import ApiError
 from fbi.api.security import App, same_site_only
 from fbi.auth.totp import qr_svg_data_uri
 from fbi.core.clock import now
-from fbi.customer import telegram
+from fbi.customer import community, telegram
 from fbi.customer.db import CustomerError
 
 router = APIRouter(prefix="/me/telegram", tags=["telegram"], dependencies=[Depends(same_site_only)])
@@ -33,13 +33,15 @@ def _refused(exc: CustomerError) -> ApiError:
     return ApiError(exc.status, exc.code, str(exc))
 
 
-def _state(s: telegram.State) -> TelegramState:
-    return TelegramState(bot=s.bot, linked_at=s.linked_at, notices=s.notices, stopped=s.blocked)
+def _state(conn: psycopg.Connection[Any], who: App) -> TelegramState:
+    s = telegram.state(conn, who.user_id)
+    g = community.place_of(conn, who.user_id, email=who.email, super_admin=who.is_super_admin, at=now())
+    return TelegramState(bot=s.bot, linked_at=s.linked_at, notices=s.notices, stopped=s.blocked, group=None if g is None else TelegramGroup(state=g.state, url=g.url))
 
 
 @router.get("", response_model=TelegramState)
 def my_telegram(conn: Db, principal: App) -> TelegramState:
-    return _state(telegram.state(conn, principal.user_id))
+    return _state(conn, principal)
 
 
 @router.post("/link", response_model=TelegramLink, status_code=201)
@@ -61,7 +63,7 @@ def notices(body: TelegramNoticesIn, conn: Db, principal: App) -> TelegramState:
         telegram.set_notices(principal.user_id, body.on)
     except CustomerError as exc:
         raise _refused(exc) from exc
-    return _state(telegram.state(conn, principal.user_id))
+    return _state(conn, principal)
 
 
 @router.delete("", status_code=204)

@@ -4,6 +4,13 @@
  */
 import type { Iso } from "./types";
 
+/** PrediGol's group in Telegram (UX-538): whether the reader is in it, may join it, or it is for later (`members_only`: no active membership yet). */
+export interface TelegramGroup {
+  state: "in" | "open" | "members_only";
+  /** Where the button goes: the group for who is in it, the link that asks to join for who may. */
+  url: string | null;
+}
+
 export interface TelegramState {
   /** The bot's user name; null while there is no bot: nothing about Telegram is offered then. */
   bot: string | null;
@@ -13,6 +20,8 @@ export interface TelegramState {
   notices: boolean;
   /** They stopped the bot in Telegram: nothing arrives until they open it again. */
   stopped: boolean;
+  /** Null (or absent, before the group existed) while there is none. */
+  group?: TelegramGroup | null;
 }
 
 /** https://t.me/<bot>?start=<code>: works once, for ten minutes, and is given only here. */

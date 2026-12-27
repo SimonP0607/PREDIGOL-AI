@@ -15,7 +15,7 @@ Telegram no cobra por él y no usa IA: contesta con lo que la página ya sabe y 
 ## Qué no hace nunca
 
 Pedir contraseñas, códigos ni datos de pago; decir la selección, la cuota o la probabilidad de un pick; cobrar; dar consejos de apuesta; ni
-inventar una respuesta: si no sabe, ofrece hablar contigo. Tampoco escribe en grupos: solo contesta en privado.
+inventar una respuesta: si no sabe, ofrece hablar contigo.
 
 ## Cómo se enciende (cinco minutos, una sola vez)
 
@@ -35,6 +35,29 @@ pulsado y toca «Responder») y le llega con tu nombre. También queda en la con
 preguntó por Telegram, tu respuesta le llega a Telegram. Si desconectó el bot, le llega por correo y te lo digo.
 
 `/menu` te enseña cuántas esperan respuesta.
+
+## El grupo (UX-538)
+
+Un grupo tuyo, **solo para quienes tienen la membresía activa**: lo decidiste el 27 de diciembre de 2026. Quien está en su prueba todavía no entra.
+
+**Cómo se hace.** Con tu Telegram ya conectado, abre el bot, toca «👥 Crear el grupo» y luego el botón que sale abajo. Telegram te deja hacer uno
+nuevo y mete al bot como administrador. Ponle «PrediGol · Comunidad» y el escudo. En un minuto te escribe que quedó listo, con el enlace para invitar.
+Si le falta algo (los temas, un permiso), te dice qué es y dónde se activa.
+
+**Cómo se entra.** El lector toca «Entrar al grupo» en su perfil o en el bot. El bot mira su membresía: si está activa, le abre; si no, le dice qué
+le falta y le guarda el puesto. Cuando la membresía termina, el bot lo saca a los tres días y se lo dice en privado. Cuando vuelve, le avisa.
+A quien agregas tú no lo toca: es tu invitado.
+
+**Qué hay.** Cinco temas: Anuncios, Partidos de hoy, El reto del día, Ayuda y Charla. Cada mañana, sin sonido, los partidos del día, una votación que se
+cierra cuando empieza el partido y el reto; a las seis, una sola bienvenida si llegó gente; y lo nuevo de PrediGol, el día que lo hay. Tus comunicados de la
+consola salen en Anuncios si marcas Telegram. **Nunca un pick, una cuota ni una probabilidad.**
+
+**Qué cuida.** Quita enlaces, teléfonos y promociones, y se lo explica en privado a quien los puso. También las líneas de «Fulano entró» y «Fulano salió».
+En Ayuda contesta con las respuestas de la página; lo de la cuenta de alguien, en privado. Si alguien responde a un mensaje con `/reportar`, te llega a ti.
+
+**Qué se guarda.** El número del chat de quien pidió entrar y si está dentro. Nada de lo que se escribe.
+
+**Cómo se cierra.** Saca al bot del grupo: deja de ofrecerse en la página en el momento.
 
 ## Cómo se apaga
 
@@ -57,6 +80,8 @@ Telegram, como empresa, ve los mensajes que pasan por ella: por eso el bot pide 
 | Hablar con Telegram | `src/fbi/messaging/telegram.py`. El mensajero registra al arrancar la dirección del bot, sus órdenes y su presentación |
 | Lo que llega | `POST /api/v1/telegram/readers`. Telegram repite en una cabecera un secreto que sale de la clave; sin él, la ruta responde 404 |
 | El perfil | `GET`, `POST /link`, `PUT /notices` y `DELETE` en `/api/v1/me/telegram` |
+| El grupo: quién entra, qué se quita y qué contesta | `src/fbi/customer/community.py`, con sus textos en `community_texts.py`, y la migración `0208_telegram_group.py` |
+| El grupo: prepararlo, lo de cada día y la puerta | `src/fbi/messaging/community.py`, en el bucle del mensajero |
 
 El bot no recuerda nada entre mensajes: sabe a qué contesta un lector porque Telegram le cita el mensaje. Un chat puede preguntar 30 veces por
 minuto. Si Telegram rechaza un formato, el mensaje sale otra vez en texto simple; si el lector detuvo el bot, no se le escribe más hasta que vuelva.
