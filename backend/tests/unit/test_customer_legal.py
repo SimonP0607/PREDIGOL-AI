@@ -120,8 +120,9 @@ def test_the_help_and_the_legal_texts_give_the_same_way_to_write(monkeypatch: py
 
 def test_every_text_says_what_the_owner_decided_on_26_december() -> None:
     """Football only, it recommends selections, it takes no money for bets; the price is the whole price and no tax is named."""
-    for locale, football, recommends, money in (("es", "solo de fútbol", "recomienda selecciones", "dinero de apuestas"),
-                                                ("en", "for football only", "recommends selections", "money for bets")):
+    said: tuple[tuple[legal.Locale, str, str, str], ...] = (("es", "solo de fútbol", "recomienda selecciones", "dinero de apuestas"),
+                                                            ("en", "for football only", "recommends selections", "money for bets"))
+    for locale, football, recommends, money in said:
         for name in ("terms", "responsible_gaming"):
             text = _words(name, locale)
             assert football in text and recommends in text and money in text, (locale, name)
