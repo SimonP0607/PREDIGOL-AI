@@ -7,11 +7,12 @@
 # by fbi.competitions.card. A field nobody could confirm is listed in `unconfirmed` and read as such. Left out: `legs` and `final_phase`,
 # nothing is played after the table; `aggregate`, no other table decides a place; any other, it is not known. `evidence` is the page that
 # says each field confirmed one by one since 22-dic-2026 (IA-498).
+# `research: C` (IA-605): its division does not raise its research level yet - the owner orders the new leagues in the eleventh axis.
 schema: competition-sheets/2
-version: 5
-checked_on: 2026-12-22
+version: 6
+checked_on: 2026-12-27
 review_by: 2027-07-01
-source: "Divisiones: pirámide pública de ligas de cada país (19-dic-2026). Identidad y formato de las 200 competiciones seguidas: web oficial de cada competición u organizador, prensa y Wikipedia de la temporada, leídas por Intelligence el 21 y el 22-dic-2026."
+source: "Divisiones: pirámide pública de ligas de cada país (19-dic-2026). Identidad y formato de las 200 competiciones seguidas: web oficial de cada competición u organizador, prensa y Wikipedia de la temporada, leídas por Intelligence el 21 y el 22-dic-2026; las 43 de la primera tanda de los mercados de predicción (al final), el 27-dic-2026."
 review_state: annotated  # annotated: written by Intelligence from public sources; reviewed: read against the organiser's own document
 press_source: "Recomendación del dueño del 18-dic-2026 y su confirmación del 19-dic-2026: Championship, 2. Bundesliga, Segunda de España, Serie B y Ligue 2."
 competitions:
@@ -3946,3 +3947,1319 @@ competitions:
     source: {publisher: "CONMEBOL", url: "https://www.conmebol.com"}
     review_by: 2027-12-31
     note: "Liga única a doble vuelta de 10 selecciones: 6 clasifican directo y el 7.º va al repechaje intercontinental."
+  # The 43 leagues of the first batch Kalshi, Polymarket or Smarkets show (config/expansion.yaml, batch 10; IA-605): read on 27-dic-2026.
+  - league_id: 310
+    name: "Superliga"
+    country: "Albania"
+    official: "Kategoria Superiore"
+    aka: ["Abissnet Superiore", "Superliga de Albania", "Albanian Superliga", "Liga albanesa"]
+    kind: league
+    confederation: UEFA
+    organiser: "Federata Shqiptare e Futbollit (FSHF)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league_then_split
+    legs: single
+    reserves: none_playing
+    final_phase: "Tras 27 jornadas, con los puntos a la mitad: play-off por el título (1-6) y play-out (7-10). Baja directo el 10.º; el 9.º se juega la permanencia a un partido con un finalista de la segunda división. Otros cruces a un partido dan la última plaza de Conference League"
+    feeds:
+      - {to: "Kategoria e Parë", via: relegation}
+      - {to: "UEFA Champions League", via: qualification}
+      - {to: "UEFA Conference League", via: qualification}
+      - {to: "Superkupa e Shqipërisë", via: winner}
+    source: {publisher: "Federata Shqiptare e Futbollit (FSHF)", url: "https://fshf.org/competition/abissnet-superiore/"}
+    evidence:
+      - {field: format, url: "https://fshf.org/app/uploads/2025/08/Abisnet-Superiore-Rregullore-e-Veprimtarise-Sportive-2026-2027.pdf"}
+      - {field: legs, url: "https://fshf.org/app/uploads/2025/08/Abisnet-Superiore-Rregullore-e-Veprimtarise-Sportive-2026-2027.pdf"}
+      - {field: final_phase, url: "https://fshf.org/app/uploads/2025/08/Abisnet-Superiore-Rregullore-e-Veprimtarise-Sportive-2026-2027.pdf"}
+      - {field: feeds, url: "https://fshf.org/app/uploads/2025/08/Abisnet-Superiore-Rregullore-e-Veprimtarise-Sportive-2026-2027.pdf"}
+      - {field: reserves, url: "https://en.wikipedia.org/wiki/Kategoria_Superiore", official: false}
+    changes:
+      - {season: 2026, what: "Desaparece la Final Four: de 36 jornadas se pasa a 27 y la tabla se parte en play-off (1-6) y play-out (7-10), con los puntos a la mitad. Baja directo solo el último (antes, los dos últimos) y la permanencia se la juega el 9.º (antes, el 8.º).", what_en: "The Final Four disappears: the season goes from 36 to 27 rounds and the table splits into a play-off (1-6) and a play-out (7-10), with points halved. Only the bottom club goes straight down (the bottom two before) and the 9th plays to stay up (the 8th before).", source: "https://fshf.org/app/uploads/2025/08/Abisnet-Superiore-Rregullore-e-Veprimtarise-Sportive-2026-2027.pdf"}
+      - {season: 2027, what: "La liga pasa de 10 a 12 equipos: 22 jornadas y después play-off (1-6) y play-out (7-12), con los puntos a la mitad. Bajan directo los dos últimos y el 10.º se juega la permanencia.", what_en: "The league grows from 10 to 12 clubs: 22 rounds and then a play-off (1-6) and a play-out (7-12), with points halved. The bottom two go straight down and the 10th plays to stay up.", source: "https://top-channel.tv/2026/06/23/komiteti-ekzekutiv-i-fshf-se-miraton-ndryshimin-e-formatit-te-superiores-zhduket-final-four/", official: false}
+    review_by: 2027-04-02
+    note: "2026-27: 10 equipos; 27 jornadas y después 10 de play-off o 9 de play-out. El campeón va a la Champions y el 2.º, a la Conference; la otra plaza de Conference de la liga sale de semifinales y final a partido único. Baja uno directo y suben tres, porque la liga tendrá 12 equipos en 2027-28. Un filial y su primer equipo no pueden coincidir en la categoría."
+    research: C
+  - league_id: 186
+    name: "Ligue 1"
+    country: "Algeria"
+    official: "Ligue Professionnelle 1"
+    aka: ["Ligue 1 Mobilis", "Ligue Professionnelle 1 Mobilis", "Algerian Ligue Professionnelle 1", "Primera División de Argelia", "Liga argelina"]
+    kind: league
+    confederation: CAF
+    organiser: "Ligue de Football Professionnel (LFP)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    reserves: none_playing
+    final_phase: "No se juega nada tras la tabla: es campeón el primero al acabar las 30 jornadas y bajan directo los tres últimos (14.º, 15.º y 16.º)"
+    feeds:
+      - {to: "Algerian Ligue 2", via: relegation}
+      - {to: "CAF Champions League", via: qualification}
+      - {to: "CAF Confederation Cup", via: qualification}
+      - {to: "Algerian Super Cup", via: winner}
+    source: {publisher: "Ligue de Football Professionnel (LFP)", url: "https://lfp.dz"}
+    evidence:
+      - {field: format, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Algerian_Ligue_Professionnelle_1", official: false}
+      - {field: final_phase, url: "https://www.echoroukonline.com/%D8%A7%D9%84%D9%81%D8%A7%D9%81-%D9%8A%D8%AD%D8%AF%D8%AF-%D8%A2%D9%84%D9%8A%D8%A7%D8%AA-%D8%A7%D9%84%D8%B5%D8%B9%D9%88%D8%AF-%D9%88%D8%A7%D9%84%D9%87%D8%A8%D9%88%D8%B7-%D9%84%D9%85%D9%88%D8%B3", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/Algerian_Ligue_Professionnelle_1", official: false}
+      - {field: reserves, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Algerian_Ligue_Professionnelle_1", official: false}
+    changes:
+      - {season: 2026, what: "Cada club tiene que inscribir al menos a tres jugadores nacidos en 2006, en su primer año de sénior.", what_en: "Each club must register at least three players born in 2006, in their first senior year.", source: "https://www.afrik-foot.com/algerie-la-mesure-forte-de-la-faf-pour-enfin-pousser-les-clubs-a-utiliser-des-jeunes", official: false}
+    review_by: 2027-04-28
+    note: "2026-27: 16 equipos y 30 jornadas a ida y vuelta, hasta el 29 de mayo de 2027. Tres descensos, como en 2025-26, y tres ascensos desde la segunda división. Los dos primeros van a la CAF Champions League; el 3.º y el campeón de Copa, a la Confederation Cup."
+    research: C
+  - league_id: 190
+    name: "A-League Women"
+    country: "Australia"
+    official: "A-League Women"
+    aka: ["Ninja A-League", "Ninja A-League Women", "ALW", "W-League", "Liga femenina de Australia"]
+    kind: league
+    confederation: AFC
+    organiser: "Australian Professional Leagues (APL)"
+    division: 1
+    pyramid: women
+    scope: national
+    format: league_then_playoffs
+    legs: mixed
+    reserves: none_playing
+    final_phase: "Los seis primeros juegan la serie final. En 2025-26 fue así: 3.º-6.º y 4.º-5.º a partido único, semifinales a ida y vuelta contra el 1.º y el 2.º, y final única en casa del mejor clasificado; la de 2026-27 no está publicada. No hay ascensos ni descensos"
+    feeds:
+      - {to: "AFC Women's Champions League", via: qualification}
+    source: {publisher: "Australian Professional Leagues", url: "https://aleagues.com.au"}
+    evidence:
+      - {field: aka, url: "https://aleagues.com.au/?p=363373"}
+      - {field: format, url: "https://aleagues.com.au/?p=363373"}
+      - {field: organiser, url: "https://en.wikipedia.org/wiki/A-League_Women", official: false}
+      - {field: reserves, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_A-League_Women", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/A-League_Women", official: false}
+    review_by: 2027-03-28
+    unconfirmed: [legs, final_phase]
+    note: "2026-27: 11 equipos y 22 jornadas con dos descansos cada uno (20 partidos), del 17-oct-2026 al 10-11 de abril de 2027; el calendario federativo cierra la temporada el 15-16 de mayo. Nadie desciende. Acabar primero da el Premier's Plate; el campeonato lo da la serie final. El Wellington Phoenix, por ser neozelandés, no puede ir a la Champions asiática."
+    research: C
+  - league_id: 419
+    name: "Premyer Liqa"
+    country: "Azerbaijan"
+    official: "Azərbaycan Premyer Liqası"
+    aka: ["Misli Premyer Liqası", "Misli Premier League", "Azerbaijan Premier League", "Primera División de Azerbaiyán", "Liga azerbaiyana"]
+    kind: league
+    confederation: UEFA
+    organiser: "Professional Football League of Azerbaijan (PFL)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    legs: single
+    reserves: none_playing
+    final_phase: "Baja directo el 12.º. El 11.º se juega la permanencia con el 2.º de la segunda división (I Liqa), a un partido y en campo neutral"
+    feeds:
+      - {to: "I Liqa", via: relegation}
+      - {to: "UEFA Champions League", via: qualification}
+      - {to: "UEFA Conference League", via: qualification}
+    source: {publisher: "Professional Football League of Azerbaijan (PFL)", url: "https://pfl.az"}
+    evidence:
+      - {field: aka, url: "https://www.azernews.az/sports/262374.html", official: false}
+      - {field: format, url: "https://apasport.az/azerbaycan/premyer-liqa-ve-kubokun-tam-teqvimi-movsum-avqustun-14-de-baslayacaq-233347", official: false}
+      - {field: legs, url: "https://apasport.az/azerbaycan/premyer-liqa-ve-kubokun-tam-teqvimi-movsum-avqustun-14-de-baslayacaq-233347", official: false}
+      - {field: final_phase, url: "https://www.azernews.az/sports/262374.html", official: false}
+      - {field: feeds, url: "https://www.azernews.az/sports/262374.html", official: false}
+      - {field: reserves, url: "https://apasport.az/azerbaycan/premyer-liqa-ve-kubokun-tam-teqvimi-movsum-avqustun-14-de-baslayacaq-233347", official: false}
+    review_by: 2027-04-28
+    note: "2026-27: 12 equipos a tres vueltas, 33 jornadas, del 14 de agosto de 2026 al 23 de mayo de 2027; el cruce por la permanencia es el 28 de mayo. El 1.º va a la Champions; el 2.º y el 3.º, a la Conference; la plaza de Europa League es del campeón de Copa."
+    research: C
+  - league_id: 418
+    name: "Birinci Dasta"
+    country: "Azerbaijan"
+    official: "I Liqa"
+    aka: ["Azərbaycan I Liqası", "Birinci Liqa", "Azerbaijan First League", "Azerbaijan First Division", "Segunda División de Azerbaiyán"]
+    kind: league
+    confederation: UEFA
+    organiser: "Professional Football League of Azerbaijan (PFL)"
+    division: 2
+    pyramid: men
+    scope: national
+    format: league
+    legs: single
+    reserves: none_playing
+    final_phase: "Sube directo el 1.º, y el 2.º se juega el ascenso con el 11.º de la Premyer Liqa. Baja directo el 10.º, y el 9.º se juega la permanencia con el 2.º de la II Liqa. Los dos cruces, a un partido y en campo neutral"
+    feeds:
+      - {to: "Azərbaycan Premyer Liqası", via: promotion}
+      - {to: "II Liqa", via: relegation}
+    source: {publisher: "Professional Football League of Azerbaijan (PFL)", url: "https://liqa1.pfl.az/"}
+    evidence:
+      - {field: format, url: "https://apasport.az/azerbaycan/i-liqa-movsumun-oyun-teqvimi-aciqlanib-234035", official: false}
+      - {field: legs, url: "https://apasport.az/azerbaycan/i-liqa-movsumun-oyun-teqvimi-aciqlanib-234035", official: false}
+      - {field: final_phase, url: "https://en.wikipedia.org/wiki/Azerbaijani_football_league_system", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/Azerbaijani_football_league_system", official: false}
+      - {field: reserves, url: "https://apasport.az/azerbaycan/i-liqa-movsumun-oyun-teqvimi-aciqlanib-234035", official: false}
+    review_by: 2027-04-28
+    note: "2026-27: 10 equipos a tres vueltas, 27 jornadas, del 3 de septiembre de 2026 al 21 de mayo de 2027. El cruce por la permanencia es el 27 de mayo y el del ascenso, el 28."
+    research: C
+  - league_id: 417
+    name: "Premier League"
+    country: "Bahrain"
+    official: "Nasser bin Hamad Premier League"
+    aka: ["Nasser bin Hamad Bahrain Premier Football League", "Bahraini Premier League", "دوري ناصر بن حمد الممتاز", "Liga Premier de Baréin"]
+    kind: league
+    confederation: AFC
+    organiser: "Bahrain Football Association (BFA)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    reserves: none_playing
+    final_phase: "Doble vuelta entre 12 y decide la tabla. Bajan el 11.º y el 12.º; el 9.º y el 10.º juegan una liguilla a una vuelta con el 3.º y el 4.º de la segunda división, y sus dos primeros se quedan con las plazas de primera (así fue en 2025-26)"
+    feeds:
+      - {to: "Bahraini First Division", via: relegation}
+      - {to: "AFC Champions League Two", via: qualification}
+      - {to: "Bahraini Super Cup", via: winner}
+    source: {publisher: "Bahrain Football Association", url: "https://bfa.bh"}
+    evidence:
+      - {field: official, url: "https://www.newsofbahrain.com/sports/140052.html", official: false}
+      - {field: format, url: "https://www.gdnonline.com/Details/1404547", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/Bahraini_Premier_League", official: false}
+      - {field: reserves, url: "https://www.newsofbahrain.com/sports/138522.html", official: false}
+    review_by: 2027-05-03
+    unconfirmed: [final_phase]
+    note: "2026-27: 12 equipos y 22 jornadas, del 27-ago-2026 al 31-may-2027. La prensa del país habla en diciembre de puestos de play-off de permanencia, pero no se encontró el reglamento de la temporada. En 2025-26 bajaron Al Shabab y Bahrain Club, Budaiya cayó en la liguilla y Al Najma se salvó en ella; subieron Al Ettifaq, East Riffa y Manama."
+    research: C
+  - league_id: 398
+    name: "Premier League"
+    country: "Bangladesh"
+    official: "Bangladesh Football League"
+    aka: ["BFL", "Bangladesh Football League Powered by BSRM", "Bangladesh Premier League", "BPL", "Liga de Fútbol de Bangladés"]
+    kind: league
+    confederation: AFC
+    organiser: "Bangladesh Football Federation (BFF)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    reserves: none_playing
+    final_phase: "Sin fase final; trece equipos a doble vuelta y decide la tabla. Por la norma habitual bajan los dos últimos; si dos equipos empatan a puntos por el título o por el descenso, se juega un partido de desempate (reglamento de 2024-25)"
+    feeds:
+      - {to: "Bangladesh Championship League", via: relegation}
+      - {to: "AFC Challenge League", via: qualification}
+    source: {publisher: "Bangladesh Football Federation", url: "https://www.bff.com.bd"}
+    evidence:
+      - {field: aka, url: "https://en.wikipedia.org/wiki/Bangladesh_Football_League", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Bangladesh_Football_League", official: false}
+      - {field: reserves, url: "https://www.deshrupantor.com/719808", official: false}
+    changes:
+      - {season: 2027, what: "La liga pasa de 10 a 13 clubes: suben tres de la segunda división y siguen los dos que habían quedado en puestos de descenso.", what_en: "The league grows from 10 to 13 clubs: three come up from the second division and the two that had finished in the relegation places stay.", source: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Bangladesh_Football_League", official: false}
+    review_by: 2027-03-31
+    unconfirmed: [format, final_phase]
+    note: "2026-27: 13 clubes desde el 18-sep-2026. A doble vuelta serían 26 jornadas y 24 partidos por club, con uno que descansa en cada jornada; el reglamento de esta temporada no se encontró. En 2025-26 los dos últimos (Arambagh y Fakirerpool) siguieron en la liga al ampliarse. En los puestos asiáticos cuenta también la licencia: la plaza ha pasado a clubes peor clasificados."
+    research: C
+  - league_id: 146
+    name: "Super League Women"
+    country: "Belgium"
+    official: "Women's Pro League"
+    aka: ["Lotto Women's Pro League", "Lotto Super League", "Super League Vrouwenvoetbal", "Belgian Women's Super League", "Liga femenina de Bélgica"]
+    kind: league
+    confederation: UEFA
+    organiser: "Pro League"
+    division: 1
+    pyramid: women
+    scope: national
+    format: league_then_split
+    reserves: none_playing
+    final_phase: "Tras 21 jornadas la tabla se parte: del 1.º al 4.º juegan el play-off por el título y Europa y del 5.º al 8.º un segundo play-off; todos arrancan con la mitad de sus puntos, redondeada hacia arriba. Nadie desciende por resultados"
+    feeds:
+      - {to: "UEFA Women's Champions League", via: qualification}
+      - {to: "UEFA Women's Europa Cup", via: qualification}
+    source: {publisher: "Pro League", url: "https://www.proleague.be"}
+    evidence:
+      - {field: official, url: "https://www.proleague.be/lotto-super-league-kalender"}
+      - {field: reserves, url: "https://www.proleague.be/lotto-super-league-kalender"}
+      - {field: format, url: "https://www.lavenir.net/sports/football/2026/09/04/linconnue-standard-le-nouveau-venu-louvierois-les-ambitions-danderlecht-le-nouvel-enjeu-la-womens-pro-league-reprend-ses-droits-ES5PT6ZXRNHKJOKT3ICXVDGUIE/", official: false}
+      - {field: final_phase, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Belgian_Women%27s_Super_League", official: false}
+      - {field: feeds, url: "https://www.lavenir.net/sports/football/2026/09/04/linconnue-standard-le-nouveau-venu-louvierois-les-ambitions-danderlecht-le-nouvel-enjeu-la-womens-pro-league-reprend-ses-droits-ES5PT6ZXRNHKJOKT3ICXVDGUIE/", official: false}
+    changes:
+      - {season: 2026, what: "Pasa a llamarse Women's Pro League; Les Louviéroises ocupa la plaza que dejó libre el Westerlo, y el play-off por el título reparte tres plazas europeas en lugar de dos.", what_en: "It is renamed Women's Pro League; Les Louviéroises takes the place Westerlo gave up, and the title play-off hands out three European places instead of two.", source: "https://www.lavenir.net/sports/football/2026/09/04/linconnue-standard-le-nouveau-venu-louvierois-les-ambitions-danderlecht-le-nouvel-enjeu-la-womens-pro-league-reprend-ses-droits-ES5PT6ZXRNHKJOKT3ICXVDGUIE/", official: false}
+    review_by: 2027-03-05
+    note: "2026-27: 8 equipos a tres vueltas (21 jornadas), del 5-sep-2026 a la segunda quincena de marzo de 2027, y después los dos play-offs. El play-off por el título reparte tres plazas europeas: dos para las rondas previas de la Champions y una para la Europa Cup. No hay descenso deportivo."
+    research: C
+  - league_id: 589
+    name: "Taiwan Football Premier League"
+    country: "Chinese-Taipei"
+    official: "Taiwan Football Premier League"
+    aka: ["TFPL", "台灣企業甲級足球聯賽", "企甲", "Liga Premier de Taiwán"]
+    kind: league
+    confederation: AFC
+    organiser: "Chinese Taipei Football Association (CTFA)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    reserves: none_playing
+    final_phase: "Sin fase final; ocho equipos a tres vueltas (21 jornadas) y decide la tabla. En 2026-27 nadie baja ni hay play-off de permanencia, porque la liga crecerá a diez; siguen los ocho y suben los dos mejores de la segunda división"
+    feeds:
+      - {to: "Taiwan Second Division Football League", via: relegation}
+      - {to: "AFC Challenge League", via: qualification}
+    source: {publisher: "Chinese Taipei Football Association", url: "https://www.ctfa.com.tw"}
+    evidence:
+      - {field: format, url: "https://www.nownews.com/news/6871293", official: false}
+      - {field: final_phase, url: "https://www.ctfa.com.tw/attachments/article/8510/%E7%AC%AC13%E5%B1%86%E7%AC%AC11%E6%AC%A1%E7%AB%B6%E8%B3%BD%E7%B1%8C%E5%82%99%E5%A7%94%E5%93%A1%E6%9C%83%E6%9C%83%E8%AD%B0%E8%A8%98%E9%8C%84.pdf"}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/Taiwan_Football_Premier_League", official: false}
+      - {field: reserves, url: "https://www.ctfa.com.tw/2026-a"}
+    changes:
+      - {season: 2026, what: "No hay descenso ni play-off de permanencia: los ocho clubes conservan su sitio y suben los dos mejores de la segunda división, porque en 2027-28 la liga tendrá diez equipos.", what_en: "There is no relegation and no relegation play-off: the eight clubs keep their places and the best two of the second division come up, because the league will have ten teams in 2027-28.", source: "https://www.ctfa.com.tw/attachments/article/8510/%E7%AC%AC13%E5%B1%86%E7%AC%AC11%E6%AC%A1%E7%AB%B6%E8%B3%BD%E7%B1%8C%E5%82%99%E5%A7%94%E5%93%A1%E6%9C%83%E6%9C%83%E8%AD%B0%E8%A8%98%E9%8C%84.pdf"}
+    review_by: 2027-04-12
+    note: "2026-27: 8 clubes, 21 jornadas y 84 partidos desde el 13-sep-2026. En 2025-26 el último perdía la plaza y el 7.º se la jugaba a partido único con el 2.º de la segunda división; ese play-off queda en suspenso esta temporada."
+    research: C
+  - league_id: 162
+    name: "Primera División"
+    country: "Costa-Rica"
+    official: "Primera División de Costa Rica"
+    aka: ["Liga Promerica", "Liga FPD", "Campeonato Nacional de Costa Rica", "Costa Rican Primera División"]
+    kind: league
+    confederation: CONCACAF
+    organiser: "UNAFUT (Unión de Clubes de Fútbol de la Primera División)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: split_season
+    legs: two_legged
+    aggregate: annual_table
+    reserves: none_playing
+    final_phase: "Cada torneo: los cuatro primeros van a semifinales (1.º-4.º y 2.º-3.º) y final, a ida y vuelta. Si no la gana el líder de la fase regular, los dos juegan una gran final, también a ida y vuelta. Baja el último de la tabla acumulada de los dos torneos"
+    feeds:
+      - {to: "Liga de Ascenso (Costa Rica)", via: relegation}
+      - {to: "CONCACAF Central American Cup", via: qualification}
+      - {to: "Supercopa de Costa Rica", via: winner}
+    source: {publisher: "UNAFUT", url: "https://www.unafut.com"}
+    evidence:
+      - {field: aka, url: "https://www.unafut.com/en/2026/06/09/definido-el-camino-a-la-gloria-unafut-presenta-el-calendario-del-apertura-2026"}
+      - {field: format, url: "https://www.unafut.com/en/2026/06/09/definido-el-camino-a-la-gloria-unafut-presenta-el-calendario-del-apertura-2026"}
+      - {field: reserves, url: "https://www.unafut.com/en/2026/06/09/definido-el-camino-a-la-gloria-unafut-presenta-el-calendario-del-apertura-2026"}
+      - {field: legs, url: "https://observador.cr/el-panorama-de-la-final-de-la-segunda-ronda-que-necesitan-alajuelense-y-cartagines-en-el-duelo-de-vuelta/", official: false}
+      - {field: final_phase, url: "https://www.teletica.com/nacional/clausura-2027-iniciara-el-17-de-enero-y-finalizara-en-mayo_422436", official: false}
+      - {field: aggregate, url: "https://www.nacion.com/puro-deporte/asi-sera-el-torneo-de-clausura-2027/XB6BZHXR3ZGAZMJD2KL2JU2COA/story/", official: false}
+      - {field: feeds, url: "https://www.teletica.com/nacional/clausura-2027-iniciara-el-17-de-enero-y-finalizara-en-mayo_422436", official: false}
+    changes:
+      - {season: 2026, what: "Se suprime el Torneo de Copa. La liga sigue con 10 equipos y el mismo formato de 18 jornadas, semifinales, final y gran final.", what_en: "The national cup (Torneo de Copa) is dropped. The league stays at 10 teams with the same format: 18 rounds, semi-finals, final and grand final.", source: "https://observador.cr/nueva-temporada-del-futbol-de-costa-rica-seguira-con-10-equipos-estas-son-las-fechas-del-torneo-despues-del-mundial/", official: false}
+    review_by: 2027-04-28
+    note: "2026-27: 10 equipos, 18 jornadas por torneo y un descenso directo. La gran final del Apertura se juega el 30 de diciembre y el 3 de enero; el Clausura empieza el 17 de enero. Los clubes prevén volver a 12 equipos en 2027-28."
+    research: C
+  - league_id: 346
+    name: "FNL"
+    country: "Czech-Republic"
+    official: "Chance Národní Liga"
+    aka: ["Fotbalová národní liga", "2. liga", "Czech National Football League", "Segunda División de la República Checa", "Segunda División checa"]
+    kind: league
+    confederation: UEFA
+    organiser: "Ligová fotbalová asociace (LFA)"
+    division: 2
+    pyramid: men
+    scope: national
+    format: league
+    legs: two_legged
+    reserves: allowed
+    final_phase: "Sube directo el 1.º. El 2.º y el 3.º se juegan el ascenso a ida y vuelta contra el 14.º y el 15.º de la primera división. Bajan directo el 15.º y el 16.º. Un filial solo puede subir si su primer equipo queda último en la primera división"
+    feeds:
+      - {to: "1. česká fotbalová liga", via: promotion}
+      - {to: "Česká fotbalová liga (ČFL)", via: relegation}
+      - {to: "Moravskoslezská fotbalová liga (MSFL)", via: relegation}
+    source: {publisher: "Ligová fotbalová asociace (LFA)", url: "https://www.chnliga.cz"}
+    evidence:
+      - {field: official, url: "https://www.lfafotbal.cz/dokument/728-rozpis-celostatnich-soutezi-lfa-2026-2027"}
+      - {field: format, url: "https://www.chnliga.cz/text/3-o-chance-narodni-lize"}
+      - {field: legs, url: "https://www.lfafotbal.cz/dokument/728-rozpis-celostatnich-soutezi-lfa-2026-2027"}
+      - {field: final_phase, url: "https://www.lfafotbal.cz/dokument/728-rozpis-celostatnich-soutezi-lfa-2026-2027"}
+      - {field: reserves, url: "https://www.lfafotbal.cz/dokument/728-rozpis-celostatnich-soutezi-lfa-2026-2027"}
+      - {field: feeds, url: "https://www.lfafotbal.cz/clanek/953-los-sezony-chance-narodni-ligy-2026-27-dukla-zacne-s-arsenalem-opava-privita-artis-brno"}
+    review_by: 2027-04-28
+    note: "2026-27: 16 equipos y 30 jornadas a ida y vuelta, del 24 de julio de 2026 al 29 de mayo de 2027; las eliminatorias por el ascenso, el 3 y el 6 de junio. Juegan dos filiales, Baník Ostrava B y Slavia Praga B. Si un club pierde la licencia, ocupa una de las plazas de descenso y el 15.º se salva."
+    research: C
+  - league_id: 370
+    name: "Primera Division"
+    country: "El-Salvador"
+    official: "Primera División de El Salvador"
+    aka: ["Liga GanaPlay", "Liga Mayor de Fútbol", "La Primera", "Liga Pepsi", "Salvadoran Primera División"]
+    kind: league
+    confederation: CONCACAF
+    organiser: "Primera División de Fútbol Profesional de El Salvador (FESFUT)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: split_season
+    legs: mixed
+    aggregate: annual_table
+    reserves: none_playing
+    final_phase: "Cada torneo: pasan seis; 1.º y 2.º van a semifinales y del 3.º al 6.º juegan cuartos (3.º-6.º y 4.º-5.º). Cuartos y semifinales a ida y vuelta, y si hay empate avanza el mejor de la tabla; final a partido único. Al acabar la temporada baja un equipo y no sube ninguno"
+    feeds:
+      - {to: "Liga de Ascenso (El Salvador)", via: relegation}
+      - {to: "CONCACAF Central American Cup", via: qualification}
+    source: {publisher: "Primera División de Fútbol Profesional de El Salvador", url: "https://laprimera.com.sv"}
+    evidence:
+      - {field: aka, url: "https://laprimera.com.sv/la-primera-division-presenta-el-nuevo-formato-de-competencia-y-anuncia-su-nueva-liga-ganaplay/"}
+      - {field: format, url: "https://laprimera.com.sv/la-primera-division-presenta-el-nuevo-formato-de-competencia-y-anuncia-su-nueva-liga-ganaplay/"}
+      - {field: legs, url: "https://www.elsalvador.com/?p=1284553", official: false}
+      - {field: final_phase, url: "https://www.elsalvador.com/?p=1273163", official: false}
+      - {field: reserves, url: "https://www.elsalvador.com/?p=1284526", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Primera_Divisi%C3%B3n_de_El_Salvador", official: false}
+    changes:
+      - {season: 2026, what: "Pasan a la fase final seis equipos y no ocho: el 1.º y el 2.º entran directo en semifinales y reciben un premio en dinero.", what_en: "Six teams reach the final phase instead of eight: the first two go straight to the semi-finals and receive prize money.", source: "https://diario.elmundo.sv/deportes/fesfut-anuncia-que-primera-division-tendra-10-equipos-y-lanza-una-nueva-liga-de-ascenso", official: false}
+      - {season: 2026, what: "Se congela el ascenso durante dos temporadas y baja un equipo en cada una, hasta dejar la liga en 10 clubes.", what_en: "Promotion is frozen for two seasons and one team goes down in each, until the league has 10 clubs.", source: "https://www.elsalvador.com/?p=1273163", official: false}
+    review_by: 2027-04-28
+    unconfirmed: [aggregate]
+    note: "2026-27: 12 equipos, 22 jornadas por torneo y un descenso; la temporada pasada lo decidió la tabla acumulada. El ascenso está congelado en 2026-27 y 2027-28: la liga tendría 11 equipos en 2027-28 y 10 en 2028-29, pero la federación avisó de que esos plazos pueden cambiar."
+    research: C
+  - league_id: 699
+    name: "Women's Championship"
+    country: "England"
+    official: "Women's Super League 2"
+    aka: ["Barclays Women's Super League 2", "WSL2", "BWSL2", "Barclays Women's Championship", "FA Women's Championship", "Segunda división femenina de Inglaterra"]
+    kind: league
+    confederation: UEFA
+    organiser: "WSL Football"
+    division: 2
+    pyramid: women
+    scope: national
+    format: league
+    legs: single
+    reserves: barred
+    final_phase: "El 1.º sube directo a la WSL. El 2.º y el 3.º se cruzan en un partido y el ganador juega otro contra el 13.º de la WSL por una plaza en primera. El 11.º y el 12.º bajan a la National League, la tercera división"
+    feeds:
+      - {to: "Women's Super League", via: promotion}
+      - {to: "FA Women's National League", via: relegation}
+    source: {publisher: "WSL Football", url: "https://www.wslfootball.com"}
+    evidence:
+      - {field: official, url: "https://www.wslfootball.com/news/the-2026-27-fixtures-are-out"}
+      - {field: legs, url: "https://www.wslfootball.com/news/the-2026-27-fixtures-are-out"}
+      - {field: final_phase, url: "https://www.thefa.com/-/media/files/thefaportal/governance-docs/rules-of-the-association/2026-27/section-22-womens-football-pyramid-regulations.ashx"}
+      - {field: reserves, url: "https://www.thefa.com/-/media/files/thefaportal/governance-docs/rules-of-the-association/2026-27/section-22-womens-football-pyramid-regulations.ashx"}
+      - {field: feeds, url: "https://www.thefa.com/-/media/files/thefaportal/governance-docs/rules-of-the-association/2026-27/section-22-womens-football-pyramid-regulations.ashx"}
+      - {field: aka, url: "https://en.wikipedia.org/wiki/Women%27s_Super_League_2", official: false}
+    changes:
+      - {season: 2026, what: "Solo sube directo el campeón (en 2025-26 subieron dos por la ampliación de la WSL), y el 2.º y el 3.º juegan un cruce previo antes de medirse con el 13.º de la WSL.", what_en: "Only the champions go up directly (two did in 2025-26, when the WSL grew), and 2nd and 3rd play a preliminary tie before facing the WSL's 13th.", source: "https://www.wslfootball.com/news/the-2026-27-fixtures-are-out", official: true}
+    review_by: 2027-04-18
+    note: "2026-27: 12 equipos a doble vuelta (22 jornadas), del 4-sep-2026 al 8-9 de mayo de 2027. El cruce entre el 2.º y el 3.º es el fin de semana del 22-23 de mayo, y el partido contra el 13.º de la WSL, el del 29-30. Para subir hay que cumplir los requisitos de la liga: si un club no los cumple o renuncia, el derecho pasa al siguiente."
+    research: C
+  - league_id: 494
+    name: "Super League 2"
+    country: "Greece"
+    official: "Super League 2"
+    aka: ["Superbet League 2", "Super League Greece 2", "SL2", "Segunda División de Grecia"]
+    kind: league
+    confederation: UEFA
+    organiser: "Super League 2 (con la Federación Griega, EPO)"
+    division: 2
+    pyramid: men
+    scope: national
+    format: league
+    reserves: allowed
+    final_phase: "No hay play-offs ni play-outs: tras 30 jornadas suben directo los dos primeros y bajan directo los cuatro últimos (del 13.º al 16.º). Los filiales no pueden subir, pero sí bajar"
+    feeds:
+      - {to: "Super League 1", via: promotion}
+      - {to: "Gamma Ethniki", via: relegation}
+    source: {publisher: "Super League 2", url: "https://www.sl2.gr"}
+    evidence:
+      - {field: aka, url: "https://sl2.gr/?page_id=9613"}
+      - {field: format, url: "https://sl2.gr/?p=10299"}
+      - {field: final_phase, url: "https://www.sport-fm.gr/article/podosfairo/SuperbetLeague2/Superbet-League-2-xwris-playoffs-kai-playouts-duo-eisitiria-anodou-tesseris-upobibasmoi/5136185", official: false}
+      - {field: feeds, url: "https://www.sport-fm.gr/article/Superbet-League-2-i-pio-dunati-B-ethniki-twn-teleutaiwn-etwn-sto-piato-sas/5145520", official: false}
+      - {field: reserves, url: "https://www.epo.gr/sites/default/files/file-content-card/2026-07/%CE%9A%CE%91%CE%9D%CE%9F%CE%9D%CE%99%CE%A3%CE%9C%CE%9F%CE%A3%20%CE%92'%20%CE%9F%CE%9C%CE%91%CE%94%CE%A9%CE%9D%20%CE%A0%CE%91%CE%95%20%202026.pdf"}
+    changes:
+      - {season: 2026, what: "Desaparecen los play-offs por el ascenso y los play-outs por la permanencia: todo lo decide la tabla.", what_en: "The promotion play-offs and the relegation play-outs disappear: the table decides everything.", source: "https://sl2.gr/?p=10299"}
+      - {season: 2026, what: "Los dos grupos de 10 pasan a ser uno solo de 16 equipos, y los descensos bajan de ocho a cuatro; siguen siendo dos los ascensos.", what_en: "The two groups of 10 become a single one of 16 clubs, and relegations go from eight to four; there are still two promotions.", source: "https://www.sport-fm.gr/article/podosfairo/SuperbetLeague2/Superbet-League-2-xwris-playoffs-kai-playouts-duo-eisitiria-anodou-tesseris-upobibasmoi/5136185", official: false}
+    review_by: 2027-03-15
+    note: "2026-27: 16 equipos en un solo grupo y 30 jornadas a ida y vuelta, del 5 de septiembre de 2026 al 11 de abril de 2027. Dos ascensos y cuatro descensos directos. Juegan tres filiales (PAOK B, Olympiacos B y Asteras AKTOR B): si su primer equipo baja a esta categoría, tienen que dejarla."
+    research: C
+  - league_id: 339
+    name: "Liga Nacional"
+    country: "Guatemala"
+    official: "Liga Nacional de Fútbol de Guatemala"
+    aka: ["Liga Bantrab", "Liga Guate Banrural", "Liga Guate", "Liga Nacional de Guatemala"]
+    kind: league
+    confederation: CONCACAF
+    organiser: "Liga Nacional de Fútbol de la República de Guatemala (FEDEFUT)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: split_season
+    legs: two_legged
+    aggregate: annual_table
+    reserves: none_playing
+    final_phase: "Cada torneo: pasan seis; 1.º y 2.º van a semifinales y se cruzan 3.º-6.º y 4.º-5.º. Todo a ida y vuelta; si hay empate avanza el mejor de la tabla, salvo en la final, con prórroga y penales. Bajan directo el 11.º y el 12.º de la tabla acumulada de los dos torneos"
+    feeds:
+      - {to: "Primera División de Ascenso (Guatemala)", via: relegation}
+      - {to: "CONCACAF Central American Cup", via: qualification}
+    source: {publisher: "Liga Nacional de Fútbol de Guatemala", url: "https://ligagt.org"}
+    evidence:
+      - {field: aka, url: "https://ligagt.org/"}
+      - {field: organiser, url: "https://ligagt.org/wp-content/uploads/2026/08/REGLAMENTO-COMPETENCIA-LIGA-NACIONAL-2026-2027.pdf"}
+      - {field: format, url: "https://ligagt.org/wp-content/uploads/2026/08/REGLAMENTO-COMPETENCIA-LIGA-NACIONAL-2026-2027.pdf"}
+      - {field: legs, url: "https://ligagt.org/wp-content/uploads/2026/08/REGLAMENTO-COMPETENCIA-LIGA-NACIONAL-2026-2027.pdf"}
+      - {field: final_phase, url: "https://ligagt.org/wp-content/uploads/2026/08/REGLAMENTO-COMPETENCIA-LIGA-NACIONAL-2026-2027.pdf"}
+      - {field: aggregate, url: "https://ligagt.org/wp-content/uploads/2026/08/REGLAMENTO-COMPETENCIA-LIGA-NACIONAL-2026-2027.pdf"}
+      - {field: reserves, url: "https://ligagt.org/wp-content/uploads/2026/08/REGLAMENTO-COMPETENCIA-LIGA-NACIONAL-2026-2027.pdf"}
+      - {field: feeds, url: "https://ligagt.org/wp-content/uploads/2026/08/REGLAMENTO-COMPETENCIA-LIGA-NACIONAL-2026-2027.pdf"}
+    changes:
+      - {season: 2026, what: "Pasan a la fase final seis equipos y no ocho: el 1.º y el 2.º van directo a semifinales y los otros cuatro juegan una ronda previa.", what_en: "Six teams reach the final phase instead of eight: the first two go straight to the semi-finals and the other four play a preliminary round.", source: "https://emisorasunidas.com/deportes/2026/06/20/la-liga-nacional-define-calendario-y-tendra-nuevo-formato/", official: false}
+      - {season: 2026, what: "Guatemala tendrá tres plazas en la Copa Centroamericana de 2027 y no cuatro, porque ninguno de sus clubes pasó la primera ronda en 2026.", what_en: "Guatemala will have three places in the 2027 Central American Cup instead of four, because none of its clubs got past the first round in 2026.", source: "https://emisorasunidas.com/deportes/2026/12/20/xelaju-clasifica-a-la-copa-centroamericana-2027/", official: false}
+    review_by: 2027-04-28
+    note: "2026-27: 12 equipos, 22 jornadas por torneo, dos descensos directos y dos ascensos. El club que desciende pierde el derecho a jugar la fase final del Clausura y su puesto pasa al mejor de los no clasificados. La temporada acaba, como tarde, el 30 de mayo de 2027."
+    research: C
+  - league_id: 234
+    name: "Liga Nacional"
+    country: "Honduras"
+    official: "Liga Nacional de Fútbol Profesional de Honduras"
+    aka: ["Liga Hondubet", "Liga Nacional de Honduras", "Honduran Liga Nacional"]
+    kind: league
+    confederation: CONCACAF
+    organiser: "Liga Nacional de Fútbol Profesional de Honduras"
+    division: 1
+    pyramid: men
+    scope: national
+    format: split_season
+    legs: two_legged
+    reserves: none_playing
+    final_phase: "Cada torneo: pasan los seis primeros de la tabla general; 1.º y 2.º a semifinales y repechaje 3.º-6.º y 4.º-5.º, todo a ida y vuelta. El último del Apertura y el último del Clausura se juegan el descenso a ida y vuelta; si es el mismo club, baja sin jugarlo"
+    feeds:
+      - {to: "Liga de Ascenso (Honduras)", via: relegation}
+      - {to: "CONCACAF Central American Cup", via: qualification}
+      - {to: "Supercopa de Honduras", via: winner}
+    source: {publisher: "Liga Nacional de Fútbol Profesional de Honduras", url: "https://www.lnphn.com"}
+    evidence:
+      - {field: aka, url: "https://www.lnphn.com/2026/07/28/lo-que-debes-saber-del-torneo-apertura-2026-2027-de-la-liga-hondubet/"}
+      - {field: format, url: "https://www.lnphn.com/2026/06/21/liga-nacional-de-futbol-presenta-nuevo-formato-de-competencia-para-la-temporada-2026-2027/"}
+      - {field: legs, url: "https://www.lnphn.com/2026/06/21/liga-nacional-de-futbol-presenta-nuevo-formato-de-competencia-para-la-temporada-2026-2027/"}
+      - {field: reserves, url: "https://www.lnphn.com/2026/06/20/puntos-importantes-que-dejo-la-liii-asamblea-ordinaria-para-la-temporada-2026-2027/"}
+      - {field: final_phase, url: "https://www.laprensa.hn/deportes/torneo-apertura-nuevo-formato-grupos-liguilla-repechaje-liga-nacional-EA31575537", official: false}
+      - {field: feeds, url: "https://www.concacaf.com/news/key-details-and-qualified-teams-for-2026-central-american-cup"}
+    changes:
+      - {season: 2026, what: "Nuevo formato con 12 equipos: fase de 16 jornadas con una sola tabla general, repechaje, semifinales y final.", what_en: "New format with 12 teams: a 16-round phase with a single overall table, a play-in, semi-finals and a final.", source: "https://www.lnphn.com/2026/06/21/liga-nacional-de-futbol-presenta-nuevo-formato-de-competencia-para-la-temporada-2026-2027/"}
+      - {season: 2026, what: "El descenso ya no sale de la tabla acumulada: lo juegan el último del Apertura y el último del Clausura, y si es el mismo club baja directo.", what_en: "Relegation no longer comes from the aggregate table: the last of the Apertura and the last of the Clausura play for it, and a club that is last in both goes straight down.", source: "https://www.laprensa.hn/deportes/formato-liga-nacional-descenso-torneo-apertura-2026-DE31178209", official: false}
+    review_by: 2027-04-16
+    unconfirmed: [aggregate]
+    note: "2026-27: 12 equipos, 16 jornadas por torneo (10 contra su grupo geográfico y seis contra el otro; la tabla es una sola) y un descenso. El último del Apertura fue Juticalpa: si llega a semifinales del Clausura se salva, y su puesto en la serie pasa al penúltimo del Apertura."
+    research: C
+  - league_id: 380
+    name: "Premier League"
+    country: "Hong-Kong"
+    official: "Hong Kong Premier League"
+    aka: ["BOC Life Hong Kong Premier League", "HKPL", "香港超級聯賽", "Liga Premier de Hong Kong"]
+    kind: league
+    confederation: AFC
+    organiser: "The Football Association of Hong Kong, China (HKFA)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    reserves: none_playing
+    final_phase: "Sin segunda fase; once equipos a doble vuelta y decide la tabla. El descenso por puestos volvió en 2025-26 (bajaba el último); cuántos bajan en 2026-27 está sin confirmar"
+    feeds:
+      - {to: "Hong Kong First Division League", via: relegation}
+      - {to: "AFC Champions League Two", via: qualification}
+    source: {publisher: "The Football Association of Hong Kong, China", url: "https://www.hkfa.com/en/hkpl"}
+    evidence:
+      - {field: aka, url: "https://www.hkfa.com/en/news/latest-news/22571/detail"}
+      - {field: format, url: "https://www.hkfa.com/en/news/latest-news/22564/detail"}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/Hong_Kong_Premier_League", official: false}
+      - {field: reserves, url: "https://www.hkfa.com/en/hkpl"}
+    changes:
+      - {season: 2026, what: "Desaparece la segunda fase, que partía la tabla en un grupo por el título y otro de los cinco últimos; los once equipos juegan una sola liga a doble vuelta.", what_en: "The second phase, which split the table into a title group and one of the bottom five, disappears; the eleven teams play a single double round-robin.", source: "https://www.hkfa.com/en/news/latest-news/22564/detail"}
+      - {season: 2026, what: "Pasa de 10 a 11 clubes; sube Supreme Sha Tin y al último de 2025-26, HKFC, se le perdona el descenso.", what_en: "It grows from 10 to 11 clubs; Supreme Sha Tin come up and HKFC, bottom in 2025-26, are spared relegation.", source: "https://www.scmp.com/sport/football/article/3364855/hong-kong-premier-league-kitchee-fend-lee-man-and-rule-again-shock-relegation-tip", official: false}
+    review_by: 2027-04-15
+    unconfirmed: [final_phase]
+    note: "2026-27: 11 clubes y 22 jornadas con un equipo que descansa en cada una (20 partidos por club), del 21-ago-2026 al 22 o 23-may-2027. El reglamento de esta temporada no se encontró; el de 2025-26 bajaba solo al último."
+    research: C
+  - league_id: 274
+    name: "Liga 1"
+    country: "Indonesia"
+    official: "Super League"
+    aka: ["BRI Super League", "Liga 1", "BRI Liga 1", "Indonesia Super League", "Superliga de Indonesia"]
+    kind: league
+    confederation: AFC
+    organiser: "I.League (PT Liga Indonesia Baru)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    reserves: none_playing
+    final_phase: "Sin fase final: 34 jornadas a ida y vuelta y es campeón el primero de la tabla. Bajan directo el 16.º, el 17.º y el 18.º"
+    feeds:
+      - {to: "Championship (Indonesia)", via: relegation}
+      - {to: "AFC Champions League Two", via: qualification}
+      - {to: "ASEAN Club Championship", via: qualification}
+    source: {publisher: "I.League", url: "https://ileague.id"}
+    evidence:
+      - {field: aka, url: "https://assets.ileague.id/uploads/files/regulasi-bri-super-league-2026-27-20261125130013-t1moeq.pdf"}
+      - {field: organiser, url: "https://assets.ileague.id/uploads/files/regulasi-bri-super-league-2026-27-20261125130013-t1moeq.pdf"}
+      - {field: format, url: "https://assets.ileague.id/uploads/files/regulasi-bri-super-league-2026-27-20261125130013-t1moeq.pdf"}
+      - {field: final_phase, url: "https://assets.ileague.id/uploads/files/regulasi-bri-super-league-2026-27-20261125130013-t1moeq.pdf"}
+      - {field: reserves, url: "https://assets.ileague.id/uploads/files/regulasi-bri-super-league-2026-27-20261125130013-t1moeq.pdf"}
+      - {field: feeds, url: "https://www.jawapos.com/sepak-bola-indonesia/2605250189/kabar-baik-indonesia-dapat-jatah-2-klub-di-afc-champions-league-two-musim-20272028", official: false}
+    changes:
+      - {season: 2026, what: "La tabla da mejores plazas en Asia: el campeón entra directo en la fase de grupos de la AFC Champions League Two 2027-28 y el segundo juega la ronda previa. Hasta ahora era el campeón quien empezaba en la ronda previa.", what_en: "The table gives better places in Asia: the champion goes straight into the group stage of the 2027-28 AFC Champions League Two and the runner-up plays the qualifying round. Until now it was the champion who started in the qualifying round.", source: "https://www.jawapos.com/sepak-bola-indonesia/2605250189/kabar-baik-indonesia-dapat-jatah-2-klub-di-afc-champions-league-two-musim-20272028", official: false}
+    review_by: 2027-04-28
+    note: "2026-27: 18 equipos, 34 jornadas y tres descensos directos, sin partido de permanencia. Los empates a puntos se resuelven primero por los partidos entre los implicados. Al aplazarse la Copa Asiática, la segunda vuelta se adelantó al 15 de enero y la organización quiere acabar en mayo de 2027."
+    research: C
+  - league_id: 275
+    name: "Liga 2"
+    country: "Indonesia"
+    official: "Championship"
+    aka: ["Pegadaian Championship", "Liga 2", "Pegadaian Liga 2", "Indonesian Championship", "Segunda división de Indonesia"]
+    kind: league
+    confederation: AFC
+    organiser: "I.League (PT Liga Utama Indonesia)"
+    division: 2
+    pyramid: men
+    scope: national
+    format: league_then_playoffs
+    legs: single
+    reserves: none_playing
+    final_phase: "Dos grupos de 10 a tres vueltas. El 1.º de cada grupo sube y ambos juegan la final por el título; los dos segundos se disputan el tercer ascenso. Baja el 10.º de cada grupo y los dos novenos se juegan el último descenso. Los tres cruces son a partido único"
+    feeds:
+      - {to: "Super League (Indonesia)", via: promotion}
+      - {to: "Liga Nusantara", via: relegation}
+    source: {publisher: "I.League", url: "https://ileague.id"}
+    evidence:
+      - {field: aka, url: "https://en.wikipedia.org/wiki/Championship_(Indonesia)", official: false}
+      - {field: organiser, url: "https://www.rctiplus.com/news/detail/inews/5458547/liga-2-punya-operator-baru--20-klub-jadi-pemegang-saham", official: false}
+      - {field: format, url: "https://assets.ileague.id/uploads/files/regulasi-pegadaian-championship-202627.pdf"}
+      - {field: legs, url: "https://assets.ileague.id/uploads/files/regulasi-pegadaian-championship-202627.pdf"}
+      - {field: reserves, url: "https://assets.ileague.id/uploads/files/regulasi-pegadaian-championship-202627.pdf"}
+      - {field: final_phase, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Championship_(Indonesia)", official: false}
+    review_by: 2027-04-16
+    note: "2026-27: 20 equipos en dos grupos, 27 jornadas, tres ascensos y tres descensos; mismo formato que en 2025-26. Los cruces por subir y por no bajar van en campo neutral; la final, en casa del finalista con mejor tabla. La temporada termina en mayo de 2027."
+    research: C
+  - league_id: 382
+    name: "Liga Leumit"
+    country: "Israel"
+    official: "Liga Leumit"
+    aka: ["הליגה הלאומית", "Israeli National League", "Leumit League", "Segunda división de Israel"]
+    kind: league
+    confederation: UEFA
+    organiser: "Israel Professional Football Leagues (Israel Football Association)"
+    division: 2
+    pyramid: men
+    scope: national
+    format: league_then_split
+    legs: single
+    reserves: none_playing
+    final_phase: "Tras 30 jornadas la tabla se parte: 1.º-8.º al grupo de ascenso y 9.º-16.º al de permanencia, siete jornadas más con todos los puntos. Suben 1.º y 2.º; bajan 15.º y 16.º, y el 14.º se juega la plaza a partido único, en campo neutral, con un equipo de la Liga Alef"
+    feeds:
+      - {to: "Ligat Ha'Al", via: promotion}
+      - {to: "Liga Alef", via: relegation}
+    source: {publisher: "Israel Football Association", url: "https://www.football.org.il"}
+    evidence:
+      - {field: format, url: "https://www.football.org.il/files/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%94%D7%90%D7%9C%D7%99%D7%A4%D7%95%D7%AA%20-%20%D7%90%D7%95%D7%92%D7%95%D7%A1%D7%98%202026.pdf"}
+      - {field: legs, url: "https://www.football.org.il/files/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%94%D7%90%D7%9C%D7%99%D7%A4%D7%95%D7%AA%20-%20%D7%90%D7%95%D7%92%D7%95%D7%A1%D7%98%202026.pdf"}
+      - {field: final_phase, url: "https://www.football.org.il/files/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%94%D7%90%D7%9C%D7%99%D7%A4%D7%95%D7%AA%20-%20%D7%90%D7%95%D7%92%D7%95%D7%A1%D7%98%202026.pdf"}
+      - {field: organiser, url: "https://www.football.org.il/files/%D7%AA%D7%A7%D7%A0%D7%95%D7%9F%20%D7%94%D7%90%D7%9C%D7%99%D7%A4%D7%95%D7%AA%20-%20%D7%90%D7%95%D7%92%D7%95%D7%A1%D7%98%202026.pdf"}
+      - {field: reserves, url: "https://sports.walla.co.il/leagueround/25815", official: false}
+    changes:
+      - {season: 2026, what: "Vuelve el partido de permanencia del 14.º contra un equipo de la Liga Alef. En 2025-26 no se jugó, porque las categorías inferiores se dieron por terminadas antes de tiempo, y el 14.º conservó la plaza.", what_en: "The survival match of the 14th against a Liga Alef side returns. It was not played in 2025-26, because the lower divisions were ended early, and the 14th kept its place.", source: "https://www.ynet.co.il/sport/israelisoccer/article/bjs2cxf2zx", official: false}
+    review_by: 2027-03-12
+    note: "2026-27: 16 equipos y 37 jornadas (30 y siete más). Dos ascensos, dos descensos directos y un partido de permanencia. La primera fase acaba el 19 de marzo de 2027. El rival de la Liga Alef sale de los cruces entre los puestos 2.º a 5.º de sus dos zonas."
+    research: C
+  - league_id: 138
+    name: "Serie C - Girone A"
+    country: "Italy"
+    official: "Serie C - Girone A"
+    aka: ["Serie C Sky Wifi - Girone A", "Serie C Girone A", "Lega Pro Girone A", "Serie C, grupo A", "Tercera división italiana, grupo A"]
+    kind: league
+    confederation: UEFA
+    organiser: "Lega Pro (Lega Italiana Calcio Professionistico)"
+    division: 3
+    pyramid: men
+    scope: national
+    format: league_then_playoffs
+    legs: mixed
+    reserves: allowed
+    final_phase: "Sube el campeón de cada grupo; otra plaza sale del play-off entre los puestos 2 a 10 de los tres grupos y el ganador de la Coppa Italia Serie C. Baja el 20.º. Play-out a ida y vuelta, 16.º-19.º y 17.º-18.º: baja el que pierde; si los separan más de 8 puntos no se juega y baja el de abajo"
+    feeds:
+      - {to: "Serie B", via: promotion}
+      - {to: "Serie D", via: relegation}
+      - {to: "Supercoppa di Serie C", via: winner}
+    source: {publisher: "Lega Pro", url: "https://www.lega-pro.com"}
+    evidence:
+      - {field: format, url: "https://files.figc.it/version/c:ODYyNzIyOWUtZDljZS00:MzQyZjhjMjYtODNmYy00/209%20-%20Modifica%20art.%20%2049%20NOIF.pdf"}
+      - {field: legs, url: "https://files.figc.it/version/c:ODYyNzIyOWUtZDljZS00:MzQyZjhjMjYtODNmYy00/209%20-%20Modifica%20art.%20%2049%20NOIF.pdf"}
+      - {field: final_phase, url: "https://files.figc.it/version/c:ODYyNzIyOWUtZDljZS00:MzQyZjhjMjYtODNmYy00/209%20-%20Modifica%20art.%20%2049%20NOIF.pdf"}
+      - {field: reserves, url: "https://files.figc.it/version/c:MWM3NDFkYTMtNTEzMC00:OTMyZGU1YzgtYzcwNi00/222%20-%20Seconde%20Squadre%20-%20Disposizioni%20partecipazione%20al%20Campionato%20Serie%20C%202026-2027.pdf"}
+      - {field: aka, url: "https://www.tuttomercatoweb.com/serie-c/gironi-serie-2026-2027-date-campionato-coppa-italia-2258289", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serie_C", official: false}
+    changes:
+      - {season: 2026, what: "El tope salarial deja de estar a prueba y pasa a ser obligatorio: un club no puede gastar en salarios más de la mitad de sus ingresos, y hay un máximo por jugador.", what_en: "The salary cap is no longer a trial and becomes binding: a club cannot spend more than half of its revenue on wages, and there is a maximum per player.", source: "https://sport.sky.it/calcio/serie-c/serie-c-2026-2027-squadre-novita-numeri", official: false}
+      - {season: 2026, what: "Vuelven los nueve descensos, tres por grupo: en 2025-26 fueron ocho, porque el Rimini quedó excluido.", what_en: "Nine relegations again, three per group: in 2025-26 there were eight, because Rimini had been excluded.", source: "https://files.figc.it/version/c:ODYyNzIyOWUtZDljZS00:MzQyZjhjMjYtODNmYy00/209%20-%20Modifica%20art.%20%2049%20NOIF.pdf"}
+    review_by: 2027-04-28
+    note: "2026-27: 20 equipos y 38 jornadas por grupo, hasta el 25 de abril; entre los tres suben 4 y bajan 9. En este grupo juega un filial, Juventus Next Gen: puede subir a la Serie B, pero nunca estar en la categoría de su primer equipo ni en una superior. En el play-off, las rondas de cada grupo son a un partido, en casa del mejor clasificado, que pasa si empatan; las nacionales, a ida y vuelta. Un play-out igualado salva al mejor clasificado."
+    research: C
+  - league_id: 942
+    name: "Serie C - Girone B"
+    country: "Italy"
+    official: "Serie C - Girone B"
+    aka: ["Serie C Sky Wifi - Girone B", "Serie C Girone B", "Lega Pro Girone B", "Serie C, grupo B", "Tercera división italiana, grupo B"]
+    kind: league
+    confederation: UEFA
+    organiser: "Lega Pro (Lega Italiana Calcio Professionistico)"
+    division: 3
+    pyramid: men
+    scope: national
+    format: league_then_playoffs
+    legs: mixed
+    reserves: allowed
+    final_phase: "Sube el campeón de cada grupo; otra plaza sale del play-off entre los puestos 2 a 10 de los tres grupos y el ganador de la Coppa Italia Serie C. Baja el 20.º. Play-out a ida y vuelta, 16.º-19.º y 17.º-18.º: baja el que pierde; si los separan más de 8 puntos no se juega y baja el de abajo"
+    feeds:
+      - {to: "Serie B", via: promotion}
+      - {to: "Serie D", via: relegation}
+      - {to: "Supercoppa di Serie C", via: winner}
+    source: {publisher: "Lega Pro", url: "https://www.lega-pro.com"}
+    evidence:
+      - {field: format, url: "https://files.figc.it/version/c:ODYyNzIyOWUtZDljZS00:MzQyZjhjMjYtODNmYy00/209%20-%20Modifica%20art.%20%2049%20NOIF.pdf"}
+      - {field: legs, url: "https://files.figc.it/version/c:ODYyNzIyOWUtZDljZS00:MzQyZjhjMjYtODNmYy00/209%20-%20Modifica%20art.%20%2049%20NOIF.pdf"}
+      - {field: final_phase, url: "https://files.figc.it/version/c:ODYyNzIyOWUtZDljZS00:MzQyZjhjMjYtODNmYy00/209%20-%20Modifica%20art.%20%2049%20NOIF.pdf"}
+      - {field: reserves, url: "https://files.figc.it/version/c:MWM3NDFkYTMtNTEzMC00:OTMyZGU1YzgtYzcwNi00/222%20-%20Seconde%20Squadre%20-%20Disposizioni%20partecipazione%20al%20Campionato%20Serie%20C%202026-2027.pdf"}
+      - {field: aka, url: "https://www.tuttomercatoweb.com/serie-c/gironi-serie-2026-2027-date-campionato-coppa-italia-2258289", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serie_C", official: false}
+    changes:
+      - {season: 2026, what: "El tope salarial deja de estar a prueba y pasa a ser obligatorio: un club no puede gastar en salarios más de la mitad de sus ingresos, y hay un máximo por jugador.", what_en: "The salary cap is no longer a trial and becomes binding: a club cannot spend more than half of its revenue on wages, and there is a maximum per player.", source: "https://sport.sky.it/calcio/serie-c/serie-c-2026-2027-squadre-novita-numeri", official: false}
+      - {season: 2026, what: "Vuelven los nueve descensos, tres por grupo: en 2025-26 fueron ocho, porque el Rimini quedó excluido.", what_en: "Nine relegations again, three per group: in 2025-26 there were eight, because Rimini had been excluded.", source: "https://files.figc.it/version/c:ODYyNzIyOWUtZDljZS00:MzQyZjhjMjYtODNmYy00/209%20-%20Modifica%20art.%20%2049%20NOIF.pdf"}
+    review_by: 2027-04-28
+    note: "2026-27: 20 equipos y 38 jornadas por grupo, hasta el 25 de abril; entre los tres suben 4 y bajan 9. En este grupo juega un filial, Atalanta Under 23: puede subir a la Serie B, pero nunca estar en la categoría de su primer equipo ni en una superior. En el play-off, las rondas de cada grupo son a un partido, en casa del mejor clasificado, que pasa si empatan; las nacionales, a ida y vuelta. Un play-out igualado salva al mejor clasificado."
+    research: C
+  - league_id: 943
+    name: "Serie C - Girone C"
+    country: "Italy"
+    official: "Serie C - Girone C"
+    aka: ["Serie C Sky Wifi - Girone C", "Serie C Girone C", "Lega Pro Girone C", "Serie C, grupo C", "Tercera división italiana, grupo C"]
+    kind: league
+    confederation: UEFA
+    organiser: "Lega Pro (Lega Italiana Calcio Professionistico)"
+    division: 3
+    pyramid: men
+    scope: national
+    format: league_then_playoffs
+    legs: mixed
+    reserves: allowed
+    final_phase: "Sube el campeón de cada grupo; otra plaza sale del play-off entre los puestos 2 a 10 de los tres grupos y el ganador de la Coppa Italia Serie C. Baja el 20.º. Play-out a ida y vuelta, 16.º-19.º y 17.º-18.º: baja el que pierde; si los separan más de 8 puntos no se juega y baja el de abajo"
+    feeds:
+      - {to: "Serie B", via: promotion}
+      - {to: "Serie D", via: relegation}
+      - {to: "Supercoppa di Serie C", via: winner}
+    source: {publisher: "Lega Pro", url: "https://www.lega-pro.com"}
+    evidence:
+      - {field: format, url: "https://files.figc.it/version/c:ODYyNzIyOWUtZDljZS00:MzQyZjhjMjYtODNmYy00/209%20-%20Modifica%20art.%20%2049%20NOIF.pdf"}
+      - {field: legs, url: "https://files.figc.it/version/c:ODYyNzIyOWUtZDljZS00:MzQyZjhjMjYtODNmYy00/209%20-%20Modifica%20art.%20%2049%20NOIF.pdf"}
+      - {field: final_phase, url: "https://files.figc.it/version/c:ODYyNzIyOWUtZDljZS00:MzQyZjhjMjYtODNmYy00/209%20-%20Modifica%20art.%20%2049%20NOIF.pdf"}
+      - {field: reserves, url: "https://files.figc.it/version/c:MWM3NDFkYTMtNTEzMC00:OTMyZGU1YzgtYzcwNi00/222%20-%20Seconde%20Squadre%20-%20Disposizioni%20partecipazione%20al%20Campionato%20Serie%20C%202026-2027.pdf"}
+      - {field: aka, url: "https://www.tuttomercatoweb.com/serie-c/gironi-serie-2026-2027-date-campionato-coppa-italia-2258289", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Serie_C", official: false}
+    changes:
+      - {season: 2026, what: "El tope salarial deja de estar a prueba y pasa a ser obligatorio: un club no puede gastar en salarios más de la mitad de sus ingresos, y hay un máximo por jugador.", what_en: "The salary cap is no longer a trial and becomes binding: a club cannot spend more than half of its revenue on wages, and there is a maximum per player.", source: "https://sport.sky.it/calcio/serie-c/serie-c-2026-2027-squadre-novita-numeri", official: false}
+      - {season: 2026, what: "Vuelven los nueve descensos, tres por grupo: en 2025-26 fueron ocho, porque el Rimini quedó excluido.", what_en: "Nine relegations again, three per group: in 2025-26 there were eight, because Rimini had been excluded.", source: "https://files.figc.it/version/c:ODYyNzIyOWUtZDljZS00:MzQyZjhjMjYtODNmYy00/209%20-%20Modifica%20art.%20%2049%20NOIF.pdf"}
+    review_by: 2027-04-28
+    note: "2026-27: 20 equipos y 38 jornadas por grupo, hasta el 25 de abril; entre los tres suben 4 y bajan 9. En este grupo juega un filial, Inter Under 23: puede subir a la Serie B, pero nunca estar en la categoría de su primer equipo ni en una superior. En el play-off, las rondas de cada grupo son a un partido, en casa del mejor clasificado, que pasa si empatan; las nacionales, a ida y vuelta. Un play-out igualado salva al mejor clasificado. El Crotone empezó con 6 puntos menos por sanción."
+    research: C
+  - league_id: 322
+    name: "Premier League"
+    country: "Jamaica"
+    official: "Jamaica Premier League"
+    aka: ["Legend Jamaica Premier League", "Wray & Nephew Jamaica Premier League", "JPL", "National Premier League", "Liga Premier de Jamaica"]
+    kind: league
+    confederation: CONCACAF
+    organiser: "Professional Football Jamaica Limited (PFJL)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league_then_playoffs
+    legs: mixed
+    final_phase: "Tras tres vueltas (39 jornadas), los seis primeros juegan por el título: 1.º y 2.º entran en semifinales y del 3.º al 6.º en cuartos, a ida y vuelta, y la final es a partido único. Bajan el 13.º y el 14.º"
+    feeds:
+      - {to: "JFF Championship", via: relegation}
+      - {to: "CONCACAF Caribbean Cup", via: qualification}
+      - {to: "CFU Club Shield", via: qualification}
+    evidence:
+      - {field: aka, url: "https://jamaica-gleaner.com/article/sports/20260901/jamaica-premier-league-turns-legend-beer-new-title-sponsor", official: false}
+      - {field: organiser, url: "https://jamaica-gleaner.com/article/sports/20260912/jpl-season-kicks-tomorrow-promise-bigger-fan-experience", official: false}
+      - {field: format, url: "https://iriefm.net/debutants-true-juice-opens-at-home-returning-humble-lion-play-away-when-new-wray-nephew-season-kicks-off-august-23/", official: false}
+      - {field: feeds, url: "https://www.concacaf.com/news/qualified-teams-confirmed-for-2026-caribbean-cup"}
+    review_by: 2027-04-09
+    unconfirmed: [legs, final_phase, source]
+    note: "2026-27: 14 equipos y 39 jornadas. La fase final de los seis primeros está anunciada; los cruces a ida y vuelta y los dos descensos son los de 2025-26. La final se fijó para el 9 de mayo de 2027, antes de que el inicio se retrasara del 23 de agosto al 13 de septiembre."
+    research: C
+  - league_id: 387
+    name: "League"
+    country: "Jordan"
+    official: "Jordanian Pro League"
+    aka: ["CFI Jordanian Pro League", "Jordan Pro League", "الدوري الأردني للمحترفين", "Liga Profesional de Jordania"]
+    kind: league
+    confederation: AFC
+    organiser: "Jordan Football Association (JFA)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    reserves: none_playing
+    final_phase: "Una sola tabla en tres etapas de todos contra todos (27 jornadas); en la tercera, un sorteo aparte fija los cruces y la sede. Es campeón quien más puntos suma en las tres y los dos últimos bajan a la segunda categoría"
+    feeds:
+      - {to: "Jordanian First Division League", via: relegation}
+      - {to: "AFC Champions League Elite", via: qualification}
+      - {to: "AFC Champions League Two", via: qualification}
+      - {to: "Jordan Super Cup", via: winner}
+    source: {publisher: "Jordan Football Association", url: "https://www.jfa.jo"}
+    evidence:
+      - {field: aka, url: "https://jfa.com.jo/news.php?id=31275"}
+      - {field: format, url: "https://www.jfa.jo/match_schedule_tourn.php?id=1&title=%D8%AC%D8%AF%D9%88%D9%84-%D8%A7%D9%84%D9%85%D8%A8%D8%A7%D8%B1%D9%8A%D8%A7%D8%AA"}
+      - {field: final_phase, url: "https://jfa.com.jo/news.php?id=31275"}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/Jordanian_Pro_League", official: false}
+      - {field: reserves, url: "https://www.jfa.jo/match_schedule_tourn.php?id=1&title=%D8%AC%D8%AF%D9%88%D9%84-%D8%A7%D9%84%D9%85%D8%A8%D8%A7%D8%B1%D9%8A%D8%A7%D8%AA"}
+    changes:
+      - {season: 2026, what: "La Supercopa pasa a jugarse entre cuatro equipos, con sitio también para el subcampeón de liga.", what_en: "The Super Cup is now played by four teams, with a place for the league runners-up too.", source: "https://www.petra.gov.jo/en/news/new-era-new-rules-jordanian-football-kicks-off-2026-2027-season-with-expanded-super-cup-and-high-stakes-format", official: false}
+    review_by: 2027-04-20
+    note: "2026-27 (edición 74): 10 clubes, del 3-sep-2026 al 15-may-2027, segunda temporada seguida con tres etapas. Bajan dos y suben dos. En 2025-26 descendieron Al-Ahli y Sama Al-Sarhan."
+    research: C
+  - league_id: 278
+    name: "Super League"
+    country: "Malaysia"
+    official: "Malaysia Super League"
+    aka: ["Unifi Liga Super", "Liga Super Malaysia", "MSL", "Superliga de Malasia"]
+    kind: league
+    confederation: AFC
+    organiser: "Malaysian Football League (MFL)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    reserves: barred
+    final_phase: "Sin fase final; doce equipos a doble vuelta (22 jornadas) y decide la tabla. No se ha encontrado un descenso por puestos para 2026-27; en 2025-26 los clubes salieron por la licencia o por retirarse, no por la tabla"
+    feeds:
+      - {to: "Malaysia A1 Semi-Pro League", via: relegation}
+      - {to: "AFC Champions League Elite", via: qualification}
+      - {to: "AFC Champions League Two", via: qualification}
+      - {to: "ASEAN Club Championship", via: qualification}
+      - {to: "Sultan Haji Ahmad Shah Cup", via: winner}
+    source: {publisher: "Malaysian Football League", url: "https://www.malaysianfootballleague.com"}
+    evidence:
+      - {field: aka, url: "https://www.malaysianfootballleague.com/Content/Post/Watch/6662"}
+      - {field: format, url: "https://files.malaysianfootballleague.com/wp-content/uploads/2026/11/JADUAL-PERLAWANAN-UNIFI-LIGA-SUPER-2026-2027-LS1-LS22-KEMASKINI-30112026.pdf"}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/Malaysia_Super_League", official: false}
+      - {field: reserves, url: "https://en.wikipedia.org/wiki/2025%E2%80%9326_Malaysia_A1_Semi-Pro_League", official: false}
+    changes:
+      - {season: 2026, what: "Baja de 13 a 12 clubes; Kelantan The Real Warriors se quedó sin licencia, PDRM se retiró y entra Kelantan Red Warrior, que venía de la A1 Semi-Pro League.", what_en: "It goes from 13 to 12 clubs; Kelantan The Real Warriors were denied a licence, PDRM withdrew and Kelantan Red Warrior come in from the A1 Semi-Pro League.", source: "https://www.malaysianfootballleague.com/Content/Post/Watch/5998"}
+    review_by: 2027-04-28
+    unconfirmed: [final_phase]
+    note: "2026-27: 12 clubes, 22 jornadas y 132 partidos, del 21-ago-2026 al 23-may-2027. Juega DPMM, de Brunéi, que no puede ocupar plazas de la AFC por esta liga. Para jugar hace falta la licencia nacional, válida para una sola temporada. En 2025-26 los filiales de JDT y Selangor, primero y segundo de la A1, no tuvieron derecho a subir."
+    research: C
+  - league_id: 673
+    name: "Liga MX Femenil"
+    country: "Mexico"
+    official: "Liga Femenil BBVA"
+    aka: ["Liga MX Femenil", "Liga BBVA MX Femenil", "Liga Femenil", "Liga femenina de México"]
+    kind: league
+    confederation: CONCACAF
+    organiser: "Liga MX (Federación Mexicana de Fútbol)"
+    division: 1
+    pyramid: women
+    scope: national
+    format: split_season
+    legs: two_legged
+    aggregate: annual_table
+    reserves: none_playing
+    final_phase: "Cada torneo: los 4 primeros de cada grupo a cuartos (1.º-4.º y 2.º-3.º del otro grupo); semifinales ordenadas por la tabla general, y final; todo a ida y vuelta. Con el global igualado pasa el mejor clasificado, y la final se va a penales. No hay descenso"
+    feeds:
+      - {to: "CONCACAF W Champions Cup", via: qualification}
+      - {to: "Campeón de Campeonas", via: winner}
+    source: {publisher: "Liga MX (Federación Mexicana de Fútbol)", url: "https://ligafemenil.mx"}
+    evidence:
+      - {field: official, url: "https://ligafemenil.mx/"}
+      - {field: aka, url: "https://www.bbva.com/es/mx/liga-femenil-bbva-estrena-esquema-de-competencia-y-relanza-su-imagen/", official: false}
+      - {field: format, url: "https://www.tudn.com/futbol-femenino/liga-mx-femenil/liga-mx-femenil-revela-su-nuevo-formato-de-competencia-para-el-apertura-2026", official: false}
+      - {field: legs, url: "https://www.cronica.com.mx/deportes/2026/07/23/guia-para-entender-el-nuevo-formato-de-la-liga-mx-femenil-grupos-y-liguilla-cruzada/", official: false}
+      - {field: final_phase, url: "https://www.cronica.com.mx/deportes/2026/07/23/guia-para-entender-el-nuevo-formato-de-la-liga-mx-femenil-grupos-y-liguilla-cruzada/", official: false}
+      - {field: aggregate, url: "https://abcnoticias.mx/deportes/2026/12/24/tigres-femenil-asegura-su-boleto-a-la-concacaf-w-2027-gracias-al-bicampeonato-del-america-299474.html", official: false}
+      - {field: reserves, url: "https://www.tudn.com/futbol-femenino/liga-mx-femenil/liga-mx-femenil-revela-su-nuevo-formato-de-competencia-para-el-apertura-2026", official: false}
+      - {field: feeds, url: "https://www.record.com.mx/historia/america-femenil-ya-esta-adentro-que-equipos-mexicanos-participaran-en-la-copa-de-campeones-concacaf-w-2027-2026122521055548023", official: false}
+    changes:
+      - {season: 2026, what: "Cambia de nombre a Liga Femenil BBVA y de sistema: dos grupos de nueve en vez de una tabla única, 14 jornadas en vez de 17 y cuartos de final cruzados, con cuatro clasificados por grupo.", what_en: "It is renamed Liga Femenil BBVA and changes its system: two groups of nine instead of a single table, 14 matchdays instead of 17, and crossed quarter-finals with four qualifiers per group.", source: "https://www.tudn.com/futbol-femenino/liga-mx-femenil/liga-mx-femenil-revela-su-nuevo-formato-de-competencia-para-el-apertura-2026", official: false}
+    review_by: 2027-04-12
+    note: "2026-27: 18 equipos en dos grupos de 9 y 14 jornadas por torneo (8 partidos dentro del grupo y 6 contra el otro). El América ganó el Apertura 2026, cerrado el 22 de diciembre. El Clausura 2027 va del 9 de enero al 30 de abril en su fase regular, con los mismos grupos y la localía invertida en los partidos de grupo; su liguilla aún no tiene fechas. No hay descenso."
+    research: C
+  - league_id: 200
+    name: "Botola Pro"
+    country: "Morocco"
+    official: "Botola Pro D1"
+    aka: ["Botola Pro Inwi", "Botola Pro D1 Inwi", "Botola Pro 1 Inwi", "Botola", "Primera División de Marruecos", "Liga marroquí"]
+    kind: league
+    confederation: CAF
+    organiser: "Ligue Nationale de Football Professionnel (LNFP)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    legs: two_legged
+    reserves: none_playing
+    final_phase: "Bajan directo el 15.º y el 16.º. El 13.º y el 14.º se juegan la permanencia a ida y vuelta contra el 4.º y el 3.º de la segunda división, en ese orden"
+    feeds:
+      - {to: "Botola Pro D2", via: relegation}
+      - {to: "CAF Champions League", via: qualification}
+      - {to: "CAF Confederation Cup", via: qualification}
+    source: {publisher: "Ligue Nationale de Football Professionnel (LNFP)", url: "https://lnfp.ma/fr/competitions/botola-pro-d1-inwi/"}
+    evidence:
+      - {field: format, url: "https://fr.hespress.com/485770-botola-pro-inwi-le-tirage-au-sort-le-28-aout-le-nombre-des-equipes-inchange.html", official: false}
+      - {field: legs, url: "https://lematin.ma/sports/botola-la-frmf-devoile-le-programme-des-barrages-pour-la-promotion/356104", official: false}
+      - {field: final_phase, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Botola_Pro", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/Botola_Pro", official: false}
+      - {field: reserves, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Botola_Pro", official: false}
+    changes:
+      - {season: 2026, what: "El ascenso a la Botola Pro D1 ya no depende solo de la tabla: el club tiene que cumplir también el pliego de condiciones de la liga, y una comisión lo comprueba antes de confirmarlo.", what_en: "Going up to the Botola Pro D1 no longer depends on the table alone: the club must also meet the league's specifications, and a commission checks it before the promotion is confirmed.", source: "https://fr.hespress.com/489939-botola-pro-la-montee-en-premiere-et-deuxieme-divisions-soumise-au-respect-du-cahier-des-charges.html", official: false}
+    review_by: 2027-05-28
+    note: "2026-27: 16 equipos y 30 jornadas a ida y vuelta, desde el 24 de septiembre de 2026; se descartó ampliar la liga a 20. Dos descensos directos y dos cruces por la permanencia. Los dos primeros van a la CAF Champions League; el 3.º y el campeón de Copa, a la Confederation Cup."
+    research: C
+  - league_id: 588
+    name: "National League"
+    country: "Myanmar"
+    official: "M-League"
+    aka: ["Grand Royal M-League", "Myanmar National League", "MNL", "Liga Nacional de Myanmar"]
+    kind: league
+    confederation: AFC
+    organiser: "Myanmar National League Committee (Myanmar Football Federation)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    reserves: none_playing
+    final_phase: "Sin fase final; doce clubes a doble vuelta (22 jornadas) y decide la tabla. Por la norma habitual los dos últimos bajan a la M-League 2, de donde suben dos"
+    feeds:
+      - {to: "M-League 2", via: relegation}
+      - {to: "AFC Challenge League", via: qualification}
+      - {to: "ASEAN Club Championship", via: qualification}
+    source: {publisher: "Myanmar National League", url: "https://www.themnl.com"}
+    evidence:
+      - {field: official, url: "https://www.mdn.gov.mm/my/m-league-amnnypeaanglaikhng-logo-ascmittchkpainng-official-partnership-signing-akhmanaakngp", official: false}
+      - {field: format, url: "https://mdn.gov.mm/my/node/211202", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/Myanmar_National_League", official: false}
+      - {field: source, url: "https://en.wikipedia.org/wiki/Myanmar_National_League", official: false}
+      - {field: reserves, url: "https://www.mdn.gov.mm/en/myanmar-national-league-expands-12-teams", official: false}
+    changes:
+      - {season: 2026, what: "La Myanmar National League pasa a llamarse M-League, con logotipo nuevo y Grand Royal como patrocinador principal.", what_en: "The Myanmar National League is renamed M-League, with a new logo and Grand Royal as its title partner.", source: "https://www.mdn.gov.mm/my/m-league-amnnypeaanglaikhng-logo-ascmittchkpainng-official-partnership-signing-akhmanaakngp", official: false}
+    review_by: 2027-03-15
+    unconfirmed: [final_phase]
+    note: "2026-27: 12 clubes; la primera vuelta fue del 28-ago al 21-dic-2026 y queda la segunda, sin fechas vistas. En 2025-26 bajaron Rakhine United y Yarmanya United y se retiró Dagon Port; suben Chinland, Myawady y Yangon City. El descenso de esta temporada no se ha visto en un reglamento."
+    research: C
+  - league_id: 91
+    name: "Eredivisie Women"
+    country: "Netherlands"
+    official: "Vrouwen Eredivisie"
+    aka: ["Eurojackpot Vrouwen Eredivisie", "Eredivisie Vrouwen", "Eredivisie Women", "Eredivisie femenina"]
+    kind: league
+    confederation: UEFA
+    organiser: "KNVB"
+    division: 1
+    pyramid: women
+    scope: national
+    format: league
+    reserves: barred
+    final_phase: "No hay play-offs; la tabla de 27 jornadas decide el título y Europa. El 10.º baja directo solo si gana la Eerste Divisie un primer equipo cuyo club pidió a tiempo el derecho de ascenso; si no, no desciende nadie"
+    feeds:
+      - {to: "Vrouwen Eerste Divisie", via: relegation}
+      - {to: "UEFA Women's Champions League", via: qualification}
+      - {to: "UEFA Women's Europa Cup", via: qualification}
+      - {to: "Supercup Vrouwen", via: winner}
+    source: {publisher: "KNVB", url: "https://www.knvb.nl"}
+    evidence:
+      - {field: aka, url: "https://www.knvb.nl/node/71527"}
+      - {field: format, url: "https://www.knvb.nl/node/71527"}
+      - {field: final_phase, url: "https://www.knvb.nl/downloads/bestand/30191/promotie--en-degradatieregeling-betaald-voetbal-vrouwen-2026-27"}
+      - {field: reserves, url: "https://www.knvb.nl/downloads/bestand/30191/promotie--en-degradatieregeling-betaald-voetbal-vrouwen-2026-27"}
+      - {field: feeds, url: "https://www.knvb.nl/downloads/bestand/30191/promotie--en-degradatieregeling-betaald-voetbal-vrouwen-2026-27"}
+    changes:
+      - {season: 2026, what: "Baja de 12 a 10 equipos, que se enfrentan tres veces entre sí, y el último solo desciende si el campeón de la Eerste Divisie tiene derecho de ascenso.", what_en: "It shrinks from 12 to 10 teams, who meet three times each, and the bottom side only goes down if the Eerste Divisie champions hold the right to promotion.", source: "https://www.knvb.nl/node/71527", official: true}
+    review_by: 2027-04-18
+    note: "2026-27: 10 equipos a tres vueltas (27 jornadas), desde el 16-ago-2026. Las 18 primeras acaban el 21-feb-2027; las nueve últimas se ordenan según la tabla de ese día y se publican en la semana del 22 al 28 de febrero. El 1.º y el 2.º van a las previas de la Champions y el 3.º a las de la Europa Cup. Como mucho hay un descenso, y es condicionado."
+    research: C
+  - league_id: 492
+    name: "Tweede Divisie"
+    country: "Netherlands"
+    official: "Tweede Divisie"
+    aka: ["Dutch Tweede Divisie", "Tweede Divisie mannen", "Tercera división neerlandesa"]
+    kind: league
+    confederation: UEFA
+    organiser: "KNVB"
+    division: 3
+    pyramid: men
+    scope: national
+    format: league
+    legs: two_legged
+    reserves: allowed
+    final_phase: "Ningún primer equipo sube a la Eerste Divisie. Contando solo a los 16 primeros equipos, baja el último, y el 14.º y el 15.º juegan por una sola plaza con seis campeones de periodo de la Derde Divisie, en tres rondas a ida y vuelta. Los dos Jong suben y bajan con reglas aparte"
+    feeds:
+      - {to: "Derde Divisie", via: relegation}
+    source: {publisher: "KNVB", url: "https://www.knvb.nl"}
+    evidence:
+      - {field: format, url: "https://www.knvb.nl/downloads/bestand/30112/tweede-divisie-2026-2027"}
+      - {field: legs, url: "https://www.knvb.nl/downloads/bestand/30209/knvbpdregelingenmannenlandelijkseizoen202627"}
+      - {field: final_phase, url: "https://www.knvb.nl/downloads/bestand/30209/knvbpdregelingenmannenlandelijkseizoen202627"}
+      - {field: feeds, url: "https://www.knvb.nl/downloads/bestand/30209/knvbpdregelingenmannenlandelijkseizoen202627"}
+      - {field: reserves, url: "https://www.knvb.nl/downloads/bestand/30189/pd-beloftenteams-in-1e-en-2e-divisie-en-o21-divisie-1-mannen-2026-27"}
+    review_by: 2027-04-28
+    note: "2026-27: 18 equipos y 34 jornadas, hasta el 22 de mayo: 16 primeros equipos y 2 filiales, Jong Almere City y Jong Sparta, el máximo permitido. Un Jong puede subir si acaba 1.º o 2.º y el peor Jong de la Eerste Divisie queda del 11.º para abajo. Si acaba 17.º o 18.º puede bajar directo a la liga sub-21, y del 10.º al 16.º tener que jugarse la plaza con el campeón de esa liga."
+    research: C
+  - league_id: 408
+    name: "Premiership"
+    country: "Northern-Ireland"
+    official: "NIFL Premiership"
+    aka: ["BOYLESports Premiership", "Irish Premiership", "Irish League", "Sports Direct Premiership", "Primera división de Irlanda del Norte"]
+    kind: league
+    confederation: UEFA
+    organiser: "Northern Ireland Football League (NIFL)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league_then_split
+    legs: mixed
+    reserves: none_playing
+    final_phase: "Tras 33 jornadas la tabla se parte en dos mitades de seis, con cinco jornadas más y todos los puntos: la de arriba juega el título y Europa; la de abajo, el descenso. Baja el 12.º; el 11.º juega la permanencia, a ida y vuelta, contra el 2.º del Championship"
+    feeds:
+      - {to: "NIFL Championship", via: relegation}
+      - {to: "UEFA Champions League", via: qualification}
+      - {to: "UEFA Conference League", via: qualification}
+    source: {publisher: "Northern Ireland Football League", url: "https://nifootballleague.com"}
+    evidence:
+      - {field: format, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_NIFL_Premiership", official: false}
+      - {field: final_phase, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_NIFL_Championship", official: false}
+      - {field: legs, url: "https://en.wikipedia.org/wiki/NIFL_Premiership", official: false}
+      - {field: feeds, url: "https://hns.family/files/documents/33398/Glasnik_39-2026.pdf"}
+      - {field: aka, url: "https://www.glentoran.com/news/2026-27-boylesports-premiership-fixtures-released/", official: false}
+      - {field: reserves, url: "https://www.irishnews.com/sport/soccer/irish-league-club-by-club-guide-as-new-boylesports-premiership-season-kicks-off-MZZZCA3OJ5H4VCARQQWSZCS6HU/", official: false}
+    review_by: 2027-04-02
+    note: "2026-27: 12 equipos y 38 jornadas, del 7 de agosto al 24 de abril; baja uno y otro juega la permanencia. Tras el corte nadie pasa de una mitad a la otra. La lista provisional de la UEFA da cuatro plazas para 2027-28: campeón, segundo, ganador de la Irish Cup y una más, que en las temporadas anteriores salió de un play-off a partido único entre los puestos 3 a 7. Cambia el patrocinador: de Sports Direct a BOYLESports."
+    research: C
+  - league_id: 184
+    name: "League Two"
+    country: "Scotland"
+    official: "Scottish League Two"
+    aka: ["William Hill League Two", "SPFL League Two", "League Two escocesa", "Cuarta división escocesa"]
+    kind: league
+    confederation: UEFA
+    organiser: "Scottish Professional Football League"
+    division: 4
+    pyramid: men
+    scope: national
+    format: league
+    legs: two_legged
+    reserves: barred
+    final_phase: "Sube el campeón; el 2.º, 3.º y 4.º juegan por subir con el 9.º de la League One. El 10.º no baja directo: juega la permanencia contra el club que salga de los campeones de la quinta división (Highland League y Lowland League East y West). Esos cruces son a ida y vuelta"
+    feeds:
+      - {to: "Scottish League One", via: promotion}
+      - {to: "Highland Football League", via: relegation}
+      - {to: "Lowland League East", via: relegation}
+      - {to: "Lowland League West", via: relegation}
+    source: {publisher: "SPFL", url: "https://spfl.co.uk"}
+    evidence:
+      - {field: format, url: "https://spfl.co.uk/admin/filemanager/images/shares/pdfs/June%202026%20Rules%20and%20Regs.pdf"}
+      - {field: legs, url: "https://spfl.co.uk/admin/filemanager/images/shares/pdfs/June%202026%20Rules%20and%20Regs.pdf"}
+      - {field: final_phase, url: "https://spfl.co.uk/admin/filemanager/images/shares/pdfs/June%202026%20Rules%20and%20Regs.pdf"}
+      - {field: feeds, url: "https://clublogin.spfl.co.uk/admin/filemanager/images/shares/November%202025/SPFL%20Membership%20Criteria%20Letter%202026-27.pdf"}
+      - {field: aka, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Scottish_League_Two", official: false}
+      - {field: reserves, url: "https://en.wikipedia.org/wiki/2025%E2%80%9326_Lowland_Football_League", official: false}
+    changes:
+      - {season: 2026, what: "La quinta división, de donde sale el rival del 10.º, pasa de dos ligas a tres: la Lowland League se divide en East y West, junto a la Highland League.", what_en: "The fifth tier, where the 10th-placed club's opponent comes from, goes from two leagues to three: the Lowland League splits into East and West, alongside the Highland League.", source: "https://www.scottishfa.co.uk/news/tier-5-restructure-approved-by-scottish-fa-for-20262027-season/"}
+    review_by: 2027-04-28
+    note: "2026-27: 10 equipos que se enfrentan cuatro veces, 36 jornadas hasta el 1 de mayo; los play-offs empiezan el 4 de mayo. Edinburgh City empezó con 5 puntos menos, la segunda parte de su sanción por insolvencia. Si el 10.º pierde su eliminatoria, baja a una de las tres ligas de la quinta división; si su rival no cumple los requisitos de la liga, conserva la plaza. En lo leído no está publicado cómo se elige a ese rival entre los tres campeones."
+    research: C
+  - league_id: 368
+    name: "Premier League"
+    country: "Singapore"
+    official: "Singapore Premier League"
+    aka: ["AIA Singapore Premier League", "SPL", "S.League", "Liga Premier de Singapur"]
+    kind: league
+    confederation: AFC
+    organiser: "Football Association of Singapore (FAS)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    reserves: none_playing
+    final_phase: "Sin fase final ni descenso; ocho equipos juegan todos contra todos tres veces (21 jornadas) y es campeón el primero de la tabla. A la liga se entra por invitación de la federación"
+    feeds:
+      - {to: "AFC Champions League Elite", via: qualification}
+      - {to: "AFC Champions League Two", via: qualification}
+      - {to: "ASEAN Club Championship", via: qualification}
+      - {to: "Singapore Community Shield", via: winner}
+    source: {publisher: "Singapore Premier League", url: "https://spl.sg"}
+    evidence:
+      - {field: aka, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Singapore_Premier_League", official: false}
+      - {field: format, url: "https://spl.sg/wp-content/uploads/2026/07/Singapore-Premier-League-26-27-Regulations.pdf"}
+      - {field: final_phase, url: "https://en.wikipedia.org/wiki/Singapore_Premier_League", official: false}
+      - {field: feeds, url: "https://spl.sg/wp-content/uploads/2026/07/Singapore-Premier-League-26-27-Regulations.pdf"}
+      - {field: reserves, url: "https://spl.sg/wp-content/uploads/2026/07/Singapore-Premier-League-26-27-Regulations.pdf"}
+    review_by: 2027-04-28
+    note: "2026-27: siete clubes y los Young Lions, equipo de la federación sin derecho a plaza en Asia; 21 jornadas, del 11-sep-2026 al 16-may-2027. Si un mismo club gana la liga y la Singapore Cup, su segunda plaza pasa al siguiente club local de la tabla con derecho a ella. Los suplentes tienen su propia liga, la SPL2."
+    research: C
+  - league_id: 373
+    name: "1. SNL"
+    country: "Slovenia"
+    official: "1. slovenska nogometna liga"
+    aka: ["Prva liga Telemach", "PrvaLiga", "Slovenian PrvaLiga", "Primera División de Eslovenia", "Liga eslovena"]
+    kind: league
+    confederation: UEFA
+    organiser: "Nogometna zveza Slovenije (NZS)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    legs: two_legged
+    reserves: none_playing
+    final_phase: "Baja directo el 10.º. El 9.º se juega la permanencia a ida y vuelta contra el 2.º de la segunda división (2. SNL)"
+    feeds:
+      - {to: "2. slovenska nogometna liga", via: relegation}
+      - {to: "UEFA Champions League", via: qualification}
+      - {to: "UEFA Conference League", via: qualification}
+    source: {publisher: "Nogometna zveza Slovenije (NZS)", url: "https://www.nzs.si/klubi/moski/prva-liga-telemach"}
+    evidence:
+      - {field: official, url: "https://www.nzs.si/podrocja/novinarji/novice/io-nzs-potrdil-sestavo-clanskih-lig-za-sezono-202627-380156"}
+      - {field: format, url: "https://www.nzs.si/sites/default/files/migration/Doc/Info/2026/09-26_Koledar%20NZS%20tekmovanj%20za%20TL2627.pdf"}
+      - {field: legs, url: "https://www.nzs.si/klubi/moski/kvalifikacije-za-popolnitev-1-snl"}
+      - {field: final_phase, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Slovenian_PrvaLiga", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Slovenian_PrvaLiga", official: false}
+      - {field: reserves, url: "https://www.nzs.si/sites/default/files/media/document/17-26_Sestava%20%C4%8Dlanskih%20lig%20v%20TL2627.pdf"}
+    changes:
+      - {season: 2026, what: "Cada equipo tiene que empezar con al menos un jugador que pueda ir con la sub-21 de Eslovenia y tener a uno en el campo durante toda la primera parte; antes no se pedía un mínimo de minutos.", what_en: "Each team must start at least one player eligible for the Slovenia under-21s and keep one on the pitch for the whole first half; there was no minimum playing time before.", source: "https://www.nzs.si/sites/default/files/migration/Doc/Info/2026/11-26_Vklju%C4%8Devanje%20mladih%20in%20doma%20vzgojenih%20igralcev%20v%20%C4%8Dlanske%20ekipe%20klubov%201.%20in%202.%20SNL.pdf"}
+    review_by: 2027-04-28
+    note: "2026-27: 10 equipos a cuatro vueltas, 36 jornadas, del 18 de julio de 2026 al 22 de mayo de 2027. El 1.º va a la Champions; el 2.º y el 3.º, a la Conference; la plaza de Europa League es del campeón de Copa."
+    research: C
+  - league_id: 142
+    name: "Primera División Femenina"
+    country: "Spain"
+    official: "Liga F"
+    aka: ["Liga F Moeve", "Primera División de Fútbol Femenino", "Primera División Femenina", "Campeonato Nacional de Liga de Primera División de Fútbol Femenino", "Liga femenina de España"]
+    kind: league
+    confederation: UEFA
+    organiser: "Liga Profesional de Fútbol Femenino (LPFF)"
+    division: 1
+    pyramid: women
+    scope: national
+    format: league
+    reserves: barred
+    final_phase: "No hay eliminatorias; la tabla de 30 jornadas decide el título, y el 15.º y el 16.º bajan directamente a la Primera Federación"
+    feeds:
+      - {to: "Primera Federación Femenina", via: relegation}
+      - {to: "UEFA Women's Champions League", via: qualification}
+      - {to: "Supercopa de España Femenina", via: qualification}
+    source: {publisher: "Liga Profesional de Fútbol Femenino", url: "https://ligaf.es"}
+    evidence:
+      - {field: official, url: "https://ligaf.es/"}
+      - {field: organiser, url: "https://ligaf.es/"}
+      - {field: aka, url: "https://en.ligaf.es/new/liga-f-moeve-has-already-set-the-fixture-list-for-the-20262027-season"}
+      - {field: format, url: "https://rfef.es/sites/default/files/2026-06/1._CNL_Primera_Division_FF.pdf"}
+      - {field: final_phase, url: "https://rfef.es/sites/default/files/2026-06/1._CNL_Primera_Division_FF.pdf"}
+      - {field: reserves, url: "https://rfef.es/sites/default/files/2026-06/1._CNL_Primera_Division_FF.pdf"}
+      - {field: feeds, url: "https://rfef.es/sites/default/files/2026-06/1._CNL_Primera_Division_FF.pdf"}
+    review_by: 2027-04-28
+    note: "2026-27: 16 equipos a doble vuelta (240 partidos), del 29-ago-2026 al 23-may-2027; bajan dos. Si empatan dos, manda primero la diferencia de goles de sus dos partidos. Un filial no puede coincidir en la categoría con su primer equipo. La Supercopa de enero de 2027 la juegan los dos primeros de 2025-26 y los dos finalistas de la Copa de la Reina."
+    research: C
+  - league_id: 435
+    name: "Primera División RFEF - Group 1"
+    country: "Spain"
+    official: "Primera Federación - Grupo 1"
+    aka: ["Primera RFEF - Grupo 1", "1ª RFEF - Grupo 1", "Primera Federación Grupo I", "Tercera división española, grupo 1"]
+    kind: league
+    confederation: UEFA
+    organiser: "Real Federación Española de Fútbol (RFEF)"
+    division: 3
+    pyramid: men
+    scope: national
+    format: league_then_playoffs
+    legs: two_legged
+    reserves: allowed
+    final_phase: "Sube el campeón de cada grupo. Del 2.º al 5.º de los dos grupos juegan el play-off por otras dos plazas: semifinales y final a ida y vuelta, cruzando los grupos; si siguen iguales tras la prórroga, pasa el mejor clasificado. Bajan los cinco últimos de cada grupo, del 16.º al 20.º"
+    feeds:
+      - {to: "Segunda División", via: promotion}
+      - {to: "Segunda Federación", via: relegation}
+    source: {publisher: "RFEF", url: "https://rfef.es"}
+    evidence:
+      - {field: format, url: "https://rfef.es/sites/default/files/2026-06/2._CNL_Primera_Federacion_FINAL.pdf"}
+      - {field: legs, url: "https://rfef.es/sites/default/files/2026-06/2._CNL_Primera_Federacion_FINAL.pdf"}
+      - {field: final_phase, url: "https://rfef.es/sites/default/files/2026-06/2._CNL_Primera_Federacion_FINAL.pdf"}
+      - {field: reserves, url: "https://rfef.es/sites/default/files/2026-06/2._CNL_Primera_Federacion_FINAL.pdf"}
+      - {field: feeds, url: "https://rfef.es/sites/default/files/2026-06/2._CNL_Primera_Federacion_FINAL.pdf"}
+    review_by: 2027-04-28
+    note: "2026-27: 20 equipos y 38 jornadas por grupo, hasta el 23 de mayo; entre los dos suben 4 y bajan 10. Filiales en este grupo: Athletic Club B (Bilbao Athletic) y Deportivo Fabril. Un filial puede ser campeón de grupo, pero no sube si su primer equipo tiene plaza en Segunda o está cayendo a ella, y tampoco juega el play-off, salvo que ese primer equipo aún pueda ascender; su lugar pasa al siguiente clasificado. Esta temporada la liga no lleva nombre de patrocinador."
+    research: C
+  - league_id: 436
+    name: "Primera División RFEF - Group 2"
+    country: "Spain"
+    official: "Primera Federación - Grupo 2"
+    aka: ["Primera RFEF - Grupo 2", "1ª RFEF - Grupo 2", "Primera Federación Grupo II", "Tercera división española, grupo 2"]
+    kind: league
+    confederation: UEFA
+    organiser: "Real Federación Española de Fútbol (RFEF)"
+    division: 3
+    pyramid: men
+    scope: national
+    format: league_then_playoffs
+    legs: two_legged
+    reserves: allowed
+    final_phase: "Sube el campeón de cada grupo. Del 2.º al 5.º de los dos grupos juegan el play-off por otras dos plazas: semifinales y final a ida y vuelta, cruzando los grupos; si siguen iguales tras la prórroga, pasa el mejor clasificado. Bajan los cinco últimos de cada grupo, del 16.º al 20.º"
+    feeds:
+      - {to: "Segunda División", via: promotion}
+      - {to: "Segunda Federación", via: relegation}
+    source: {publisher: "RFEF", url: "https://rfef.es"}
+    evidence:
+      - {field: format, url: "https://rfef.es/sites/default/files/2026-06/2._CNL_Primera_Federacion_FINAL.pdf"}
+      - {field: legs, url: "https://rfef.es/sites/default/files/2026-06/2._CNL_Primera_Federacion_FINAL.pdf"}
+      - {field: final_phase, url: "https://rfef.es/sites/default/files/2026-06/2._CNL_Primera_Federacion_FINAL.pdf"}
+      - {field: reserves, url: "https://rfef.es/sites/default/files/2026-06/2._CNL_Primera_Federacion_FINAL.pdf"}
+      - {field: feeds, url: "https://rfef.es/sites/default/files/2026-06/2._CNL_Primera_Federacion_FINAL.pdf"}
+    review_by: 2027-04-28
+    note: "2026-27: 20 equipos y 38 jornadas por grupo, hasta el 23 de mayo; entre los dos suben 4 y bajan 10. Filiales en este grupo: Atlético Madrileño, Real Madrid Castilla y Villarreal B. Un filial puede ser campeón de grupo, pero no sube si su primer equipo tiene plaza en Segunda o está cayendo a ella, y tampoco juega el play-off, salvo que ese primer equipo aún pueda ascender; su lugar pasa al siguiente clasificado. Esta temporada la liga no lleva nombre de patrocinador."
+    research: C
+  - league_id: 208
+    name: "Challenge League"
+    country: "Switzerland"
+    official: "Challenge League"
+    aka: ["dieci Challenge League", "Swiss Challenge League", "Segunda división suiza"]
+    kind: league
+    confederation: UEFA
+    organiser: "Swiss Football League"
+    division: 2
+    pyramid: men
+    scope: national
+    format: league
+    legs: two_legged
+    reserves: barred
+    final_phase: "Sube el campeón. El 2.º juega por subir, a ida y vuelta, contra el 11.º de la Super League (la Barrage). Baja el último, el 10.º, a la Promotion League"
+    feeds:
+      - {to: "Super League", via: promotion}
+      - {to: "Promotion League", via: relegation}
+    source: {publisher: "Swiss Football League", url: "https://www.sfl.ch"}
+    evidence:
+      - {field: format, url: "https://sfl.ch/de/die-swiss-football-league"}
+      - {field: final_phase, url: "https://sfl.ch/de/die-swiss-football-league"}
+      - {field: legs, url: "https://sfl.ch/de/articles/die-sfl-prasentiert-den-datenplan-fur-die-saison-202627"}
+      - {field: aka, url: "https://sfl.ch/de/articles/die-sfl-prasentiert-den-datenplan-fur-die-saison-202627"}
+      - {field: reserves, url: "https://en.wikipedia.org/wiki/Promotion_League", official: false}
+      - {field: feeds, url: "https://sfl.ch/de/die-swiss-football-league"}
+    review_by: 2027-04-28
+    note: "2026-27: 10 equipos que se enfrentan cuatro veces, 36 jornadas del 24 de julio al 28 de mayo; un ascenso directo y un descenso. La Barrage está prevista para el 1 y el 4 de junio de 2027. No juega ningún filial: los sub-21 de la Promotion League no pueden subir."
+    research: C
+  - league_id: 297
+    name: "Thai League 2"
+    country: "Thailand"
+    official: "Thai League 2"
+    aka: ["BYD SEAL 5 LEAGUE 2", "BYD Seal 5 League II", "T2", "Segunda división de Tailandia"]
+    kind: league
+    confederation: AFC
+    organiser: "Thai League Co., Ltd."
+    division: 2
+    pyramid: men
+    scope: national
+    format: league_then_playoffs
+    legs: two_legged
+    final_phase: "Suben los dos primeros. Del 3.º al 6.º juegan por la tercera plaza: 3.º-6.º y 4.º-5.º y luego los ganadores entre sí, todo a ida y vuelta, con prórroga y penales si hay empate. Bajan los tres últimos (16.º, 17.º y 18.º)"
+    feeds:
+      - {to: "Thai League 1", via: promotion}
+      - {to: "Thai League 3", via: relegation}
+    source: {publisher: "Thai League", url: "https://thaileague.co.th"}
+    evidence:
+      - {field: aka, url: "https://www.bangkokbiznews.com/news/sport/1252359", official: false}
+      - {field: format, url: "https://fathailand.org/uploads/download/80bd0b52ae15854d6f8aca9f9f4493c7.pdf"}
+      - {field: legs, url: "https://fathailand.org/uploads/download/80bd0b52ae15854d6f8aca9f9f4493c7.pdf"}
+      - {field: final_phase, url: "https://fathailand.org/uploads/download/80bd0b52ae15854d6f8aca9f9f4493c7.pdf"}
+    changes:
+      - {season: 2026, what: "Cambia el desempate de la tabla: ahora cuentan primero la diferencia de goles general y los goles marcados; los partidos entre los empatados, que eran el primer criterio, pasan detrás.", what_en: "The tie-break of the table changes: overall goal difference and goals scored now come first; the matches between the tied teams, which used to be the first criterion, come after them.", source: "https://fathailand.org/uploads/download/80bd0b52ae15854d6f8aca9f9f4493c7.pdf"}
+    review_by: 2027-04-16
+    note: "2026-27: 18 equipos, 34 jornadas, tres ascensos y tres descensos. La fase regular termina el 25 de abril de 2027 y después se juegan los cruces por la tercera plaza de ascenso."
+    research: C
+  - league_id: 202
+    name: "Ligue 1"
+    country: "Tunisia"
+    official: "Ligue Professionnelle 1"
+    aka: ["Ligue 1 Pro", "Tunisian Ligue Professionnelle 1", "Championnat de Tunisie", "Primera División de Túnez", "Liga tunecina"]
+    kind: league
+    confederation: CAF
+    organiser: "Fédération Tunisienne de Football (FTF)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    reserves: none_playing
+    final_phase: "No se juega nada tras la tabla: es campeón el primero al acabar las 30 jornadas. El número de descensos de 2026-27 está sin confirmar; en 2025-26 bajaron directo los tres últimos (14.º, 15.º y 16.º)"
+    feeds:
+      - {to: "Tunisian Ligue Professionnelle 2", via: relegation}
+      - {to: "CAF Champions League", via: qualification}
+      - {to: "CAF Confederation Cup", via: qualification}
+      - {to: "Tunisian Super Cup", via: winner}
+    source: {publisher: "Fédération Tunisienne de Football (FTF)", url: "https://www.ftf.org.tn"}
+    evidence:
+      - {field: format, url: "https://www.webdo.tn/fr/actualite/sport/ligue-1-cinq-pretendants-une-couronne-et-beaucoup-dincertitudes/402847/", official: false}
+      - {field: feeds, url: "https://en.wikipedia.org/wiki/Tunisian_Ligue_Professionnelle_1", official: false}
+      - {field: reserves, url: "https://www.lapresse.tn/2026/08/19/ligue-1-le-programme-complet-de-la-premiere-journee-2026-2027/", official: false}
+    changes:
+      - {season: 2026, what: "El VAR pasa a usarse en todos los partidos de la liga, desde la primera jornada.", what_en: "VAR is now used in every match of the league, from the first round.", source: "https://www.mosaiquefm.net/mobile/fr/football/1525644/ligue-1-calendrier-verrouille-et-var-generalisee", official: false}
+    review_by: 2027-04-02
+    unconfirmed: [final_phase]
+    note: "2026-27: 16 equipos y 30 jornadas a ida y vuelta, desde el 22 de agosto de 2026. Los dos primeros van a la CAF Champions League; el 3.º y el campeón de Copa, a la Confederation Cup. No se encontró un documento de la federación con los descensos de esta temporada; en 2025-26 fueron tres."
+    research: C
+  - league_id: 340
+    name: "V.League 1"
+    country: "Vietnam"
+    official: "V.League 1"
+    aka: ["LPBank V.League 1", "V-League", "Giải bóng đá Vô địch Quốc gia", "Primera División de Vietnam"]
+    kind: league
+    confederation: AFC
+    organiser: "Vietnam Professional Football JSC (VPF)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league
+    reserves: none_playing
+    final_phase: "Sin fase final; catorce clubes a doble vuelta y decide la tabla. El 13.º y el 14.º bajan directo, sin play-off de permanencia; si la igualdad es total en las medallas o en el descenso, se juega un partido de desempate"
+    feeds:
+      - {to: "V.League 2", via: relegation}
+      - {to: "AFC Champions League Two", via: qualification}
+      - {to: "ASEAN Club Championship", via: qualification}
+      - {to: "Vietnamese National Super Cup", via: winner}
+    source: {publisher: "Vietnam Professional Football JSC", url: "https://vpf.vn"}
+    evidence:
+      - {field: aka, url: "https://vpf.vn/wp-content/uploads/2026/08/2026-08-26-Dieu-le-Giai-VDQG-LPBank-2026-27.pdf"}
+      - {field: format, url: "https://vpf.vn/wp-content/uploads/2026/08/2026-08-26-Dieu-le-Giai-VDQG-LPBank-2026-27.pdf"}
+      - {field: final_phase, url: "https://vpf.vn/wp-content/uploads/2026/08/2026-08-26-Dieu-le-Giai-VDQG-LPBank-2026-27.pdf"}
+      - {field: feeds, url: "https://vpf.vn/wp-content/uploads/2026/08/2026-08-26-Dieu-le-Giai-VDQG-LPBank-2026-27.pdf"}
+      - {field: reserves, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_V.League_1", official: false}
+    changes:
+      - {season: 2027, what: "Bajan directo los dos últimos y se elimina el play-off de permanencia que hubo hasta 2025-26.", what_en: "The bottom two go straight down and the relegation play-off used until 2025-26 is dropped.", source: "https://vietnamnews.vn/sports/1797093/new-football-season-schedule-revealed-exciting-matches-await-supporters.html", official: false}
+    review_by: 2027-04-12
+    note: "2026-27: 14 clubes, 26 jornadas y 182 partidos desde el 4-sep-2026. El final estaba fijado para el 22-may-2027; en noviembre se propuso adelantarlo al 9-may-2027. Las plazas de la AFC exigen licencia y, si el campeón o el subcampeón no la tienen, pasan a otro de los siete primeros."
+    research: C
+  - league_id: 110
+    name: "Premier League"
+    country: "Wales"
+    official: "Cymru Premier"
+    aka: ["Novira Cymru Premier", "JD Cymru Premier", "Welsh Premier League", "Primera división de Gales"]
+    kind: league
+    confederation: UEFA
+    organiser: "Football Association of Wales (FAW)"
+    division: 1
+    pyramid: men
+    scope: national
+    format: league_then_split
+    legs: single
+    reserves: none_playing
+    final_phase: "Tras 30 jornadas se parte en tres, con todos los puntos. Del 1.º al 6.º, cinco jornadas más por el título y Europa; del 7.º al 10.º, tres, y el 7.º va al play-off europeo; del 11.º al 16.º, cinco: bajan el 15.º y el 16.º, y el 14.º juega la permanencia"
+    feeds:
+      - {to: "Cymru North", via: relegation}
+      - {to: "Cymru South", via: relegation}
+      - {to: "UEFA Champions League", via: qualification}
+      - {to: "UEFA Conference League", via: qualification}
+    source: {publisher: "Football Association of Wales", url: "https://faw.cymru/cymru-leagues/"}
+    evidence:
+      - {field: format, url: "https://faw.cymru/cymru-leagues/news/the-new-structure-how-the-novira-cymru-premier-will-work/"}
+      - {field: final_phase, url: "https://faw.cymru/cymru-leagues/news/the-new-structure-how-the-novira-cymru-premier-will-work/"}
+      - {field: feeds, url: "https://faw.cymru/cymru-leagues/news/the-new-structure-how-the-novira-cymru-premier-will-work/"}
+      - {field: aka, url: "https://faw.cymru/cymru-leagues/news/the-new-structure-how-the-novira-cymru-premier-will-work/"}
+      - {field: reserves, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Cymru_Premier", official: false}
+    changes:
+      - {season: 2026, what: "Crece de 12 a 16 clubes: 30 jornadas y después tres grupos (1.º a 6.º, 7.º a 10.º y 11.º a 16.º) con todos los puntos; bajan dos y el 14.º juega la permanencia.", what_en: "It grows from 12 to 16 clubs: 30 rounds and then three groups (1st to 6th, 7th to 10th and 11th to 16th) with all the points; two go down and the 14th plays to stay up.", source: "https://faw.cymru/?p=18768"}
+      - {season: 2026, what: "Hay videoarbitraje desde el comienzo de la temporada, en una versión reducida (VAR Light).", what_en: "There are video referees from the start of the season, in a reduced version (VAR Light).", source: "https://faw.cymru/cymru-leagues/?p=20762"}
+    review_by: 2027-04-02
+    unconfirmed: [legs]
+    note: "2026-27: 16 equipos y dos descensos directos. El rival del 14.º sale de un partido entre los segundos de Cymru North y Cymru South; no está publicado si esa permanencia es a uno o a dos partidos. Tres plazas europeas: el campeón va a la Champions League; el ganador de la Copa de Gales y el del play-off europeo, a la Conference League. Ese play-off es a partido único, en casa del mejor clasificado, y lo juega también el 2.º, que no tiene plaza directa."
+    research: C

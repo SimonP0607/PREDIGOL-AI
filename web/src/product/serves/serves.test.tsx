@@ -161,6 +161,17 @@ describe("on the page", () => {
     expect(full.match(/data-testid="serves-team"/g)).toHaveLength(2);
     expect(full).toContain("Hoy es 20.º, con 11 puntos");
     expect(await page([], 0)).toContain(es.empty.noTeams);
+    expect(await page([], 1)).toContain(es.empty.none);
+  });
+
+  test("the teams suggested for Colombia are nobody's: who has not chosen is asked to", async () => {
+    const html = await renderPage(<ServesPage />, (client) => {
+      client.setQueryData(live.myNeeds.queryKey, { data: [] });
+      client.setQueryData(live.favorites.queryKey, { teams: [club("Colombia")], suggested: true });
+    });
+    expect(html).toContain(es.empty.noTeams);
+    expect(html).toContain(es.empty.choose);
+    expect(html).not.toContain(es.empty.none);
   });
 });
 

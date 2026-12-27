@@ -16,6 +16,7 @@ import { live } from "@/lib/api/v1/queries";
 import type { StreakBoard, StreakEnded, StreakWindow } from "@/lib/api/v1/types_streaks";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
+import { ownTeams } from "@/product/favorites/follow";
 import { Fold } from "@/product/match/ui";
 import { SECTION_TITLE } from "@/product/shared/pageTitle";
 import { Card, EmptyState, ErrorState, PageTitle, SkeletonCards } from "@/product/shared/States";
@@ -26,7 +27,6 @@ import { t } from "./text";
 
 const WINDOWS: readonly StreakWindow[] = ["today", "tomorrow", "week"];
 const RULES = ["matches", "score", "from", "which", "when", "data"] as const;
-const NOBODY: ReadonlySet<number> = new Set();
 
 function Action({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
@@ -191,7 +191,7 @@ export function StreaksPage() {
   const query = useQuery(live.streaks(window));
   const favorites = useQuery({ ...live.favorites, enabled: auth.status === "signed-in" });
   const followed = useMemo<ReadonlySet<number>>(
-    () => (favorites.data ? new Set(favorites.data.teams.map((x) => x.id)) : NOBODY),
+    () => new Set(ownTeams(favorites.data).map((x) => x.id)),
     [favorites.data],
   );
   const board = query.data?.data;
