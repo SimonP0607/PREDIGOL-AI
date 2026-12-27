@@ -173,7 +173,8 @@ def S(text: str, *refs: str) -> dict[str, Any]:  # noqa: N802 - a constructor
 
 
 def answer(ids: dict[str, int]) -> dict[str, Any]:
-    """A chronicle that passes every check against the story of ``STORY`` and its news."""
+    """A chronicle that passes every check against the story of ``STORY`` and its news. Its second risk says of Tom Heaton only what the home
+    paragraph has said of him: it is kept as it was written, and a reader is not told it twice (``told_once``, IA-589)."""
     inj, doubt, rum = f"E:{ids['injury']}", f"E:{ids['doubt']}", f"E:{ids['rumour']}"
     return {
         "es": {
@@ -795,10 +796,11 @@ def test_a_chronicle_shown_is_checked_again_and_kept_without_what_no_longer_stan
     assert rows[1][5]["rechecked"] == {"of": rows[0][7], "at": (RUN_AT + turn).isoformat()}, "and the trace of what it was made from"
     assert count(db, "ai.user_usage") == spent, "no call, nothing paid"
     shown = narrative(db, monkeypatch, fid, mode="on")
-    # (its risks: the two of the model and what is not known of the match, which the code says - IA-533; the test's packet lacks the statistics)
-    assert shown is not None and [len(s["sentences"]) for s in shown["es"]] == [3, 5, 4, 1, 3], "the same chronicle without it"
+    # (its risks: the one of the model that no paragraph had told - IA-589 - and what is not known of the match, which the code says - IA-533; the
+    # test's packet lacks the statistics)
+    assert shown is not None and [len(s["sentences"]) for s in shown["es"]] == [3, 5, 4, 1, 2], "the same chronicle without it"
     assert shown["es"][3]["sentences"][0]["text"].startswith("En el balance de 8 cruces")
-    assert [len(s["sentences"]) for s in shown["en"]] == [3, 5, 4, 1, 3]
+    assert [len(s["sentences"]) for s in shown["en"]] == [3, 5, 4, 1, 2]
     assert shown["written_at"] == written_at, "written when it was written"
     third = run(db, Model(), later=2 * turn)
     assert third.counts == {"due": 0}, "nothing more to change, and the two-hour wait of the next call is still the chronicle's own"
@@ -839,7 +841,7 @@ def test_a_chronicle_whose_model_told_the_table_gets_the_table_of_the_code_at_th
         "Manchester United es 4.º, en plazas internacionales.", "Liverpool es líder de la tabla."]
     assert [x["text"] for x in shown["en"][0]["sentences"]][1:] == ["Manchester United is 4th, in the international places.",
                                                                   "Liverpool leads the table."]
-    assert [len(x["sentences"]) for x in shown["es"][1:]] == [5, 4, 2, 3], "the rest as it was written (the risks end with the code's own: IA-533)"
+    assert [len(x["sentences"]) for x in shown["es"][1:]] == [5, 4, 2, 2], "the rest as it was written (the risks end with the code's own: IA-533)"
     assert run(db, Model(), later=timedelta(minutes=20)).counts == {"due": 0}, "judged again, nothing more to change"
 
 
@@ -1006,7 +1008,7 @@ def test_the_day_what_is_not_known_became_a_fact_the_chronicles_shown_are_kept_i
         before.setattr(story_service, "gap_facts", lambda content, news, facts: [])
         assert run(db, Model(answer(ids))).counts["ok"] == 1
         was = narrative(db, monkeypatch, fid, mode="on")
-        assert was is not None and [len(s["sentences"]) for s in was["es"]] == [3, 5, 4, 2, 2]
+        assert was is not None and [len(s["sentences"]) for s in was["es"]] == [3, 5, 4, 2, 1]
     assert narrative(db, monkeypatch, fid, mode="on") is None, "the story says what it lacks now: another story"
     spent, turn = count(db, "ai.user_usage"), timedelta(minutes=10)
     again = run(db, Model(), later=turn)  # a model with no answer: asking it would fail the match
@@ -1325,7 +1327,7 @@ def test_every_chronicle_shown_is_checked_again_once_for_each_packet_ia340(
     db.execute("UPDATE core.fixtures SET status_group = 'live' WHERE id = %s", (fid,))
     kept = narrative(db, monkeypatch, fid, mode="on")
     assert kept is not None and kept["kept_from_before_kickoff"] is True, "… the chronicle of before kick-off"
-    assert [len(s["sentences"]) for s in kept["es"]] == [3, 5, 4, 1, 3], "the one made right, not the one first written"
+    assert [len(s["sentences"]) for s in kept["es"]] == [3, 5, 4, 1, 2], "the one made right, not the one first written"
     ko = scalar(db.execute("SELECT kickoff_at FROM core.fixtures WHERE id = %s", (fid,)))
     assert un.recheck_shown(db, at=ko + un.AFTER_KICKOFF + timedelta(minutes=1), memo=memo) == {} and memo == {}, "out of the window"
 
