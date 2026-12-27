@@ -44,6 +44,7 @@ from fbi.api.contracts.truth import (
     ValidationSummary,
 )
 from fbi.api.envelope import DataStatus, Envelope, listing, ok, unavailable
+from fbi.api.repositories.names import holds
 from fbi.catalog.segments import CompetitionFacts, segment_of
 from fbi.core.clock import now
 from fbi.market.coverage import build_report, is_critical
@@ -288,7 +289,7 @@ SELECT max(v.rule_version) AS rule_version, max(v.validated_at) AS computed_at,
        count(*) AS fixtures FROM analytics.fixture_validation v
 """
 
-SCORES_SQL = """
+SCORES_SQL = f"""
 SELECT s.competition_season_id, cs.competition_id, c.name AS competition, c.country, cs.season, cs.is_current,
        c.is_tracked, c.competition_type, c.entity_scope, c.tier, s.class AS data_class, s.score, s.finished,
        s.approved, s.quarantined, s.components, s.reasons, s.computed_at
@@ -297,7 +298,7 @@ SELECT s.competition_season_id, cs.competition_id, c.name AS competition, c.coun
   JOIN core.competitions c ON c.id = cs.competition_id
  WHERE (%(klass)s::text IS NULL OR s.class = %(klass)s)
    AND (%(country)s::text IS NULL OR c.country = %(country)s)
-   AND (%(q)s::text IS NULL OR c.name ILIKE '%%' || %(q)s || '%%')
+   AND (%(q)s::text IS NULL OR {holds("c.name")})
    AND (NOT %(current)s OR cs.is_current)
    AND (NOT %(tracked)s OR c.is_tracked)
  ORDER BY c.is_tracked DESC, cs.is_current DESC, s.score DESC, c.name, cs.season DESC

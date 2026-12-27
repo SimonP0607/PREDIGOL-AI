@@ -189,7 +189,7 @@ class Absence(Contract):
                                                                   "competition, as the provider aggregates it.")
     importance: list[Literal["keeper", "scorer", "starter"]] = Field(default_factory=list, description=(
         "IA-275 (C-13): why this absence weighs (fbi.api.services.absence_importance): a first-choice goalkeeper, the absent player "
-        "with most goals of his side, a regular starter (at least half of the team's matches started). Empty without the season."))
+        "with most goals of his side (three at least), a regular starter (at least half of the team's matches started). Empty without the season."))
     idle: IdleSpell | None = Field(default=None, description="How long he had not played for the team: null when nothing tells who he is or the "
                                                              "team has no earlier match.")
     cause: AbsenceCause | None = Field(default=None, description=(

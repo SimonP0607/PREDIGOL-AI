@@ -306,6 +306,16 @@ class Story:
                          sources=_sources(self.chosen))
 
 
+def confirmed_by(rows: Sequence[Row], status: NewsStatus) -> Literal["official", "media", "list"] | None:
+    """What confirms a CONFIRMED item (pure; UX, 25-dic-2026: the web was working it out from the sources it could see): an official source
+    first - it needs nobody else -, then the official matchday list of the match (``Row.listed``), then the outlets that agree."""
+    if status != "CONFIRMED":
+        return None
+    if any(r.tier == "official" for r in rows):
+        return "official"
+    return "list" if any(r.listed for r in rows) else "media"
+
+
 def _card(stories: Sequence[Story], status: NewsStatus, teams: Mapping[int, NewsTeam]) -> NewsItem:
     ordered = sorted(stories, key=lambda s: (s.newest.when, s.newest.id), reverse=True)
     lead = ordered[0].newest
@@ -316,7 +326,8 @@ def _card(stories: Sequence[Story], status: NewsStatus, teams: Mapping[int, News
     own = status != "CONTRADICTORY"  # a headline of one side would take that side
     return NewsItem(
         id=f"n{min(r.id for s in ordered for r in s.rows)}", kind=cast(NewsKind, lead.kind if lead.kind in KINDS else "other"),
-        status=status, relevance=relevance, team=teams.get(lead.team_id) if lead.team_id is not None else None,
+        status=status, confirmed_by=confirmed_by(rows, status), relevance=relevance,
+        team=teams.get(lead.team_id) if lead.team_id is not None else None,
         news_type=cast(NewsType, lead.news_type) if lead.news_type in NEWS_TYPES else None,
         player=player, person=lead.person if lead.news_type in NEWS_TYPES else None, claims=[s.claim() for s in ordered],
         published_at=published, published_day_only=day_only(published), seen_at=max(r.seen for r in rows),

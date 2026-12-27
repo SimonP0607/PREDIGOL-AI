@@ -59,7 +59,7 @@ def test_an_absence_says_the_season_his_page_says(db: psycopg.Connection[Any], w
     clear_cache()
     provider = absent(db, fixture)
     assert (provider[SCORER].season.appearances, provider[SCORER].season.goals) == (1, 1), "the provider's own total"
-    assert [provider[p].importance for p in (SCORER, IDLE)] == [["scorer"], ["scorer"]], "one goal each, and one start of three matches"
+    assert [provider[p].importance for p in (SCORER, IDLE)] == [[], []], "one goal each marks no scorer (from three, IA-589), and one start of three matches"
 
 
 def test_the_marks_read_the_season_the_line_says(db: psycopg.Connection[Any], world: World, seed: Seed) -> None:

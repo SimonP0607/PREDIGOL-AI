@@ -163,6 +163,10 @@
   {
    "date": "2026-12-27",
    "reason": "IA-587: Absence.cause, why a player whose reason says nothing is out, as a page read for the match told it (additive)"
+  },
+  {
+   "date": "2026-12-27",
+   "reason": "IA-589: ReadingNarrative.refreshing (the chronicle before, while its next one is written) and the words of Absence.importance (a scorer from three goals)"
   }
  ],
  "routes": {
@@ -3940,7 +3944,7 @@
        "description": "How long he had not played for the team: null when nothing tells who he is or the team has no earlier match."
       },
       "importance": {
-       "description": "IA-275 (C-13): why this absence weighs (fbi.api.services.absence_importance): a first-choice goalkeeper, the absent player with most goals of his side, a regular starter (at least half of the team's matches started). Empty without the season.",
+       "description": "IA-275 (C-13): why this absence weighs (fbi.api.services.absence_importance): a first-choice goalkeeper, the absent player with most goals of his side (three at least), a regular starter (at least half of the team's matches started). Empty without the season.",
        "items": {
         "enum": [
          "keeper",

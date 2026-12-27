@@ -17,6 +17,7 @@ from fbi.ai.gates import typed_visible
 from fbi.api.envelope import Envelope, ok
 from fbi.api.errors import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
+from fbi.api.repositories.names import holds
 from fbi.core.clock import now
 from fbi.core.decision_versions import DECISION_CORE
 
@@ -253,8 +254,8 @@ SELECT count(*) AS total, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM ai.match_
   FROM core.fixtures f WHERE f.kickoff_at >= %(start)s AND f.kickoff_at < %(end)s
 """
 PICKER_FIND_SQL = f"""
-WITH tm AS (SELECT t.id FROM core.teams t WHERE t.name ILIKE %(pattern)s),
-     cm AS (SELECT c.id FROM core.competitions c WHERE c.name ILIKE %(pattern)s),
+WITH tm AS (SELECT t.id FROM core.teams t WHERE {holds("t.name")}),
+     cm AS (SELECT c.id FROM core.competitions c WHERE {holds("c.name")}),
      fx AS (SELECT f.id FROM core.fixtures f WHERE f.home_team_id IN (SELECT id FROM tm)
                AND f.kickoff_at >= %(from)s AND f.kickoff_at < %(until)s
             UNION
@@ -273,11 +274,6 @@ SEARCH_DAYS = 45
 """How far from the chosen day a text looks for a match: the matches a person looks for are the ones near it."""
 
 
-def _like(text: str) -> str:
-    """The text as a ``%...%`` pattern that matches itself: the wildcards of LIKE written by a person are letters."""
-    return "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-
-
 def matches(conn: Conn, *, q: str | None = None, day: date | None = None, limit: int = 40) -> Envelope[dict[str, Any]]:
     """THE PICKER OF THE DOSSIER: the matches of a Bogotá day - the ones the AI has a packet for first - or, with a text, the
     matches of the teams or the competitions it names within 45 days of that day (nearest first); a number is also a match id.
@@ -292,7 +288,7 @@ def matches(conn: Conn, *, q: str | None = None, day: date | None = None, limit:
                      "with_packet": int(counted.get("with_packet") or 0), "matches": rows}))
     around = start + (end - start) / 2
     fixture = int(text) if text.isdigit() and int(text) <= 2**62 else None
-    rows = fetch_all(conn, PICKER_FIND_SQL, {"pattern": _like(text), "from": around - timedelta(days=SEARCH_DAYS),
+    rows = fetch_all(conn, PICKER_FIND_SQL, {"q": text, "from": around - timedelta(days=SEARCH_DAYS),
                                              "until": around + timedelta(days=SEARCH_DAYS), "around": around,
                                              "fixture": fixture, "limit": limit})
     return ok(j({"mode": "search", "day": d, "q": text, "total": len(rows),
