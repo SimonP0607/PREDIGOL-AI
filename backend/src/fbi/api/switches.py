@@ -438,6 +438,15 @@ def match_halves_on() -> bool:
     return user_switch(MATCH_HALVES, default=False)
 
 
+STARTERS_READERS: Final = "FBI_STARTERS_READERS"
+
+
+def starters_on() -> bool:
+    """Whether readers get what each man of the official line-ups will do in the match (IA-600) (``FBI_STARTERS_READERS``, off by default):
+    ``GET /matches/{id}/starters`` answers 404 while it is off. The owner's decision n.º 7 opens it."""
+    return user_switch(STARTERS_READERS, default=False)
+
+
 def markets_v3_on() -> bool:
     """Whether a match's markets as a bookmaker lays them out (plan de correcciones UX, AP-P08, decision D6) is on (``FBI_MARKETS_V3``, off by default)."""
     return user_switch(MARKETS_V3, default=False)

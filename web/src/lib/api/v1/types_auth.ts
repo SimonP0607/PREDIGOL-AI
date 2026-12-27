@@ -108,6 +108,8 @@ export interface Me {
   parlay_markets_v2?: boolean;
   /** The players' markets of a match (plan EA, C-15; FBI_PLAYER_MARKETS). */
   player_markets?: boolean;
+  /** What each man of the official line-ups will do in the match, in percentages and without prices (IA-600; FBI_STARTERS_READERS). */
+  starters?: boolean;
   /** What PrediGol has per competition, datum and market (plan PM, C-16; FBI_AVAILABILITY, off by default): the states
    * «información no disponible» and the owner's console of the matrix only then. */
   availability?: boolean;

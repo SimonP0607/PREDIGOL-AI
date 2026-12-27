@@ -66,6 +66,7 @@ from fbi.api.routers import (
     referees,
     schedule_difficulty,
     share,
+    starters,
     stats,
     streaks,
     support,
@@ -280,7 +281,7 @@ def create_app() -> FastAPI:
     for r in (product.router, records.router, football.router, market.router, center.router,
               ai_layer.router, forecast.router, match_calendar.router, knowledge.router, postmatch.router,
               reading.router, today.router, news.router, transparency.router, push.alerts_router, explain.router,
-              odds_explorer.router, stats.router, availability.router, period_stats.router, reader_odds.router,
+              odds_explorer.router, stats.router, availability.router, period_stats.router, starters.router, reader_odds.router,
               referee_block.router, schedule_difficulty.router, expected_table.router, competition_format.router,
               player_matches.router, player_leaders.router, streaks.router, challenge.router, votes.router,
               team_needs.router):
