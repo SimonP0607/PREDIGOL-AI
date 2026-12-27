@@ -16,17 +16,19 @@ and none of them may be faked with a zero:
                      has been trained, the pick engine has never run.
 
 Whenever the status is not ``ok`` a human-readable ``reason`` is mandatory:
-it is what the UI shows in place of the number.
+it is what the UI shows in place of the number. ``reason_es`` is the same in
+Spanish (IA-594, ``fbi.api.reason_words``), written by the server beside it.
 """
 
 from __future__ import annotations
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from fbi.api import reason_words
 from fbi.core.clock import now
 
 API_VERSION: Literal["v1"] = "v1"
@@ -58,6 +60,13 @@ class Meta(BaseModel):
     )
 
 
+def _with_spanish(values: Any) -> Any:
+    """What a model is made from, with its reason in Spanish beside it (IA-594)."""
+    if isinstance(values, dict) and values.get("reason") and not values.get("reason_es"):
+        return {**values, "reason_es": reason_words.in_spanish(str(values["reason"]))}
+    return values
+
+
 class Section[T](BaseModel):
     """An honest sub-answer inside a composite response (Overview, Match Center).
 
@@ -70,9 +79,13 @@ class Section[T](BaseModel):
     status: DataStatus
     data: T
     reason: str | None = None
+    reason_es: str | None = None
+    """The reason in Spanish (``fbi.api.reason_words``); null when it is a code or is Spanish already."""
     code: str | None = None
     """A stable name for the reason (e.g. ``not_started``, ``lineups_not_published``), so a page can say it in its
     reader's language and with the right weight - an expected absence is not an error (REVIEW, 11 Oct 2026)."""
+
+    _spanish = model_validator(mode="before")(_with_spanish)
 
     @model_validator(mode="after")
     def _reason_when_not_ok(self) -> Section[T]:
@@ -87,7 +100,11 @@ class Envelope[T](BaseModel):
     status: DataStatus
     data: T
     reason: str | None = None
+    reason_es: str | None = Field(default=None, description=(
+        "The reason in Spanish (IA-594). Null when there is none, when it is a code the web words itself, or when it is Spanish already."))
     meta: Meta = Field(default_factory=Meta)
+
+    _spanish = model_validator(mode="before")(_with_spanish)
 
     @model_validator(mode="after")
     def _reason_when_not_ok(self) -> Envelope[T]:

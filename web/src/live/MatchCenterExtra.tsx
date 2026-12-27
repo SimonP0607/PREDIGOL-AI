@@ -47,7 +47,10 @@ export function WithCenter({
   if (q.isLoading) return <TableSkeleton rows={6} cols={6} />;
   if (q.isError) return <ApiErrorNotice error={q.error} />;
   if (!q.data) return null;
-  if (!q.data.data) return <StatusNotice status={q.data.status} reason={q.data.reason} />;
+  if (!q.data.data)
+    return (
+      <StatusNotice status={q.data.status} reason={q.data.reason} reasonEs={q.data.reason_es} />
+    );
   return <>{children(q.data.data)}</>;
 }
 

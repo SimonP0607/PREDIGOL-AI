@@ -297,8 +297,12 @@ describe("an empty answer, in the console's words", () => {
       "Todavía no hay partidos de esta liga.",
     );
     expect(spokenReason(null)).toBeNull();
+    // IA-594: the API says it in Spanish too
+    expect(spokenReason(reason, "Todavía no se ha hecho la segunda revisión de los datos.")).toBe(
+      "Todavía no se ha hecho la segunda revisión de los datos.",
+    );
     setLocale("en");
-    expect(spokenReason(reason)).toBe(reason);
+    expect(spokenReason(reason, "Todavía no se ha hecho.")).toBe(reason);
     expect(sectionCodeText("a_code_of_tomorrow")).toBeNull();
     setLocale("es");
   });

@@ -100,7 +100,11 @@ function CapturedOdds() {
             <ApiErrorNotice error={list.error} />
           </div>
         ) : list.data && list.data.status !== "ok" ? (
-          <StatusNotice status={list.data.status} reason={list.data.reason} />
+          <StatusNotice
+            status={list.data.status}
+            reason={list.data.reason}
+            reasonEs={list.data.reason_es}
+          />
         ) : (
           <TableShell>
             <THead>
@@ -412,7 +416,7 @@ function HistoricalMarketLive() {
           hint={
             d.live.status === "ok"
               ? t("analytics.odds.historical.snapshots")
-              : (spokenReason(d.live.reason) ?? t("admin.state.empty"))
+              : (spokenReason(d.live.reason, d.live.reason_es) ?? t("admin.state.empty"))
           }
           tone={d.live.status === "ok" ? "default" : "muted"}
         />
@@ -550,7 +554,7 @@ function HistoricalMarketLive() {
 export function PerformanceLive() {
   const q = useLiveQuery(live.performance);
   const d = q.data?.data;
-  const reason = spokenReason(q.data?.reason);
+  const reason = spokenReason(q.data?.reason, q.data?.reason_es);
   const cards: Array<[string, string | null]> = [
     [t("analytics.performance.pnlUnits"), dec(d?.profit_units)],
     ["ROI", d?.roi_pct ? `${dec(d.roi_pct)}%` : null],
@@ -578,7 +582,13 @@ export function PerformanceLive() {
         <KeyValue label={t("analytics.performance.settledPicks")} value={int(d?.settled ?? null)} />
         <KeyValue label={t("analytics.performance.pendingPicks")} value={int(d?.pending ?? null)} />
         {q.data ? (
-          <StatusNotice status={q.data.status} reason={q.data.reason} compact className="mt-2" />
+          <StatusNotice
+            status={q.data.status}
+            reason={q.data.reason}
+            reasonEs={q.data.reason_es}
+            compact
+            className="mt-2"
+          />
         ) : null}
         {d?.fixtures ? (
           <KeyValue label={t("analytics.performance.fixtures")} value={int(d.fixtures)} />
