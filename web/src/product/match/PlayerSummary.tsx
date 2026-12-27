@@ -15,6 +15,7 @@ import { plainName } from "@/lib/plainName";
 import { wantsSheet } from "@/lib/sheetOrCard";
 import { formatRelative } from "@/lib/time";
 import type { MatchPlayerSeason, PlayerLine } from "@/lib/api/v1/types_center";
+import type { StarterChances } from "@/lib/api/v1/types_starters";
 import { PlayerPhoto } from "@/components/football/Logos";
 import { buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -22,6 +23,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { FollowPlayer } from "@/product/favorites/FollowExtras";
 import { t as ts } from "@/product/shared/matchSheetsText";
 import { cardFigures, cardLines, played, type MomentKind, type PlayerMoment } from "./playerCard";
+import { HisChances } from "./StarterChances";
 import { BallIcon, CardIcon, RatingBadge } from "./ui";
 
 /** A figure over its name, the same tile for the match and for the season. */
@@ -150,7 +152,11 @@ export function ThisMatch({
           />
         ))}
       </dl>
-      <p className="text-micro text-muted-foreground">{ts("matchsheets.playerCard.matchSource")}</p>
+      {finished ? null : (
+        <p className="text-micro text-muted-foreground">
+          {ts("matchsheets.playerCard.matchSource")}
+        </p>
+      )}
     </section>
   );
 }
@@ -201,6 +207,9 @@ export interface PlayerCardProps {
   /** What the match's events name him for (`momentsByPlayer`). */
   moments?: readonly PlayerMoment[] | undefined;
   finished?: boolean | undefined;
+  /** What PrediGol said of him before the match, a starter of the official line-up (UX-540); `started`: the match is on, or over. */
+  chances?: StarterChances | undefined;
+  started?: boolean | undefined;
   playerId: number | null;
   admin: boolean;
 }
@@ -236,6 +245,7 @@ export function PlayerCard({
       {played(p.line) ? (
         <ThisMatch line={p.line} moments={p.moments} finished={p.finished} />
       ) : null}
+      {p.chances ? <HisChances man={p.chances} started={p.started === true} /> : null}
       <section>
         <h3 className="mb-1.5 text-label text-muted-foreground">
           {p.competition

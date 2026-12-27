@@ -60,11 +60,11 @@ function PitchLines() {
 /** What a marker carries beside the shirt number: the rating by default, or a layer's figure (PM-10-04). */
 export interface MarkerBadge {
   text: string;
-  /** «best»: the gold edge of the side's highest rating; the cards' colours. */
-  tone?: "best" | "yellow" | "red" | undefined;
+  /** «best»: the gold edge of the side's highest rating; the cards' colours; «soft»: his side's colour on its edge alone (UX-540). */
+  tone?: "best" | "yellow" | "red" | "soft" | undefined;
 }
 
-const BADGE_TONE: Record<NonNullable<MarkerBadge["tone"]>, string> = {
+const BADGE_TONE: Record<Exclude<NonNullable<MarkerBadge["tone"]>, "soft">, string> = {
   best: "gold-ring bg-gold-soft text-gold-strong",
   yellow: "border-warning/60 bg-warning-soft text-warning",
   red: "border-negative/60 bg-negative/18 text-negative",
@@ -93,6 +93,10 @@ function Marker({
     side === "home"
       ? "border-primary/60 bg-primary text-primary-foreground"
       : "border-info/60 bg-info text-background";
+  const softTone =
+    side === "home"
+      ? "border-primary/45 bg-background/85 text-primary"
+      : "border-info/45 bg-background/85 text-info";
   const marker = (
     <>
       {layered && badge !== null ? (
@@ -100,7 +104,7 @@ function Marker({
           data-badge={badge.tone ?? "plain"}
           className={cn(
             "numeric flex h-7 min-w-9 items-center justify-center whitespace-nowrap rounded-md border-2 px-1.5 text-xs font-bold shadow-sm",
-            badge.tone ? BADGE_TONE[badge.tone] : sideTone,
+            badge.tone === "soft" ? softTone : badge.tone ? BADGE_TONE[badge.tone] : sideTone,
           )}
         >
           {badge.text}
