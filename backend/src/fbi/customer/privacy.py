@@ -257,7 +257,8 @@ def export(conn: psycopg.Connection[Any], user_id: int, *, now: datetime | None 
         FROM customer.messages_outbox WHERE user_id = %s ORDER BY created_at DESC, id DESC
     """, (user_id,))
     notification_prefs = _all(conn, """
-        SELECT email_off AS email_switched_off, email_status, email_status_at, updated_at
+        SELECT email_off AS email_switched_off, push_off AS devices_switched_off, push_on AS devices_asked_for, email_status,
+               email_status_at, updated_at
         FROM customer.preferences WHERE user_id = %s
     """, (user_id,))
     # The leagues, teams, players and markets the reader follows, the houses they play at (BE-132), the welcome and the hints

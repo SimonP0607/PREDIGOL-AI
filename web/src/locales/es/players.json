@@ -9,7 +9,7 @@
     "saves": "Atajadas",
     "save_pct": "De los tiros al arco, atajados",
     "goals_conceded": "Goles recibidos",
-    "penalties_saved": "Penaltis parados",
+    "penalties_saved": "Penaltis atajados",
     "passes": "Pases",
     "pass_accuracy": "Acierto en el pase",
     "penalties_won": "Penaltis provocados",
@@ -37,7 +37,7 @@
   "partialSubject": "los datos de jugador de esta competición",
   "goalsPrevented": "Goles evitados",
   "goalsPreventedWhy": "El dato no pasó nuestra comprobación de calidad: no se muestra hasta que la pase.",
-  "sourceMixed": "Fuente: estadísticas por jugador de cada partido (PrediGol) y penaltis parados según los datos del partido.",
+  "sourceMixed": "Fuente: estadísticas por jugador de cada partido (PrediGol) y penaltis atajados según los datos del partido.",
   "sourcePredigol": "Fuente: estadísticas por jugador de cada partido; la liga es la de los arqueros de esta competición.",
   "sourceProvider": "Dato medido en el partido: PrediGol no lo recalcula.",
   "blockMissing": "Cobertura limitada: pocos partidos de esta competición tienen estos datos ({matches} como mucho), así que no se muestran."

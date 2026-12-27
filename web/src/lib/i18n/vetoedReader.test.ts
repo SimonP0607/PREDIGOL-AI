@@ -86,6 +86,7 @@ const READER = [
   "calendarfeed",
   "matchsheets",
   "playershub",
+  "streaks",
 ] as const;
 
 type Term = readonly [RegExp, string, Locale[]];

@@ -19,5 +19,14 @@
   "personalize": "Personalize markets",
   "help": "The best odds of each option among the bookmakers we check.",
   "lookup": "Only to look at",
-  "lookupDefault": "This market is not part of My parlay."
+  "lookupDefault": "This market is not part of My parlay.",
+  "part": {
+    "who": "Whose count",
+    "both": "Both teams",
+    "when": "Which part of the match",
+    "FT": "Match",
+    "1H": "1st half",
+    "2H": "2nd half"
+  },
+  "scoreWins": "{team} win"
 }

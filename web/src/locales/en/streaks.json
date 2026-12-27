@@ -1,0 +1,123 @@
+{
+  "title": "Streaks",
+  "subtitle": "Teams that have been repeating the same thing for several matches",
+  "window": {
+    "label": "When they play",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "week": "This week"
+  },
+  "family": {
+    "label": "Which streaks to see",
+    "all": "All",
+    "results": "Results",
+    "goals": "Goals",
+    "clean_sheet": "Clean sheets",
+    "first_half": "First half",
+    "corners": "Corners"
+  },
+  "mine": "Only your teams",
+  "kind": {
+    "wins": "wins in a row",
+    "unbeaten": "matches unbeaten",
+    "winless": "matches without a win",
+    "losses": "defeats in a row",
+    "over_25": "in a row with over 2.5 goals",
+    "under_25": "in a row with under 2.5 goals",
+    "btts": "in a row with both teams scoring",
+    "scoring": "in a row scoring",
+    "scoreless": "matches without scoring",
+    "clean_sheets": "clean sheets in a row",
+    "conceding": "in a row conceding",
+    "scores_first_half": "in a row scoring in the first half",
+    "goal_first_half": "in a row with a first-half goal",
+    "corners_over_95": "in a row with over 9.5 corners",
+    "corners_under_95": "in a row with under 9.5 corners"
+  },
+  "against": "against {rival}",
+  "last": "It happened in {n} of their last {of} matches",
+  "columns": {
+    "team": "Team",
+    "run": "Streak",
+    "last": "Their last 10 matches",
+    "rate": "In their league",
+    "next": "Plays"
+  },
+  "rate": "{n} in 100",
+  "rateLine": "In their league it happens in {n} of every 100 matches.",
+  "also": "Also: {runs}.",
+  "openEnded": "It may be longer: this is all we have of their matches.",
+  "seeMatch": "See the match",
+  "seeTeam": "See the team",
+  "happened": "it happened",
+  "notHappened": "it did not happen",
+  "unknown": "not known",
+  "others_one": "See the one from another league",
+  "others_other": "See the {count} from other leagues",
+  "more": "See more",
+  "ended": {
+    "title": "The ones that ended",
+    "line": "had {count} {kind}: {score} against {rival}"
+  },
+  "empty": {
+    "today": "No team with a streak plays today",
+    "tomorrow": "No team with a streak plays tomorrow",
+    "week": "No team with a streak plays this week",
+    "tomorrowCount_one": "One plays tomorrow.",
+    "tomorrowCount_other": "{count} play tomorrow.",
+    "weekCount_one": "One plays this week.",
+    "weekCount_other": "{count} play this week.",
+    "seeTomorrow": "See tomorrow's",
+    "seeWeek": "See this week's",
+    "family": "None of this kind",
+    "seeAll": "See all",
+    "mine": "None of your teams arrives with a streak",
+    "seeEveryone": "See everyone's",
+    "noTeams": "You do not follow any team yet",
+    "noTeamsBody": "Choose yours and see their streaks here.",
+    "choose": "Choose my teams"
+  },
+  "foot": "It counts what already happened: it is not a forecast. Official matches, at 90 minutes.",
+  "rules": {
+    "title": "How it is counted",
+    "matches": {
+      "t": "Which matches count",
+      "b": "The official ones of all their competitions, in order. Not the friendlies."
+    },
+    "score": {
+      "t": "With which score",
+      "b": "The one at 90 minutes. Extra time and penalties do not change a streak."
+    },
+    "from": {
+      "t": "From how many",
+      "b": "From the point where it is seldom seen: 3 wins in a row, 5 with over 2.5 goals or 6 unbeaten. Scoring or conceding, which happens almost always, from 8."
+    },
+    "which": {
+      "t": "Which one is shown",
+      "b": "Each team is there once, with the one least seen in its league. The others, when you tap it."
+    },
+    "when": {
+      "t": "When it changes",
+      "b": "When each match ends."
+    },
+    "data": {
+      "t": "First half and corners",
+      "b": "Only in the leagues where we have that figure."
+    }
+  },
+  "match": {
+    "title": "Streaks",
+    "none": "No streaks",
+    "all": "See all the streaks"
+  },
+  "homeLine": {
+    "text": "{team}: {count} {kind}",
+    "when": "Playing today at {time}",
+    "all_one": "See today's streak",
+    "all_other": "See today's {count} streaks"
+  },
+  "alsoJoin": " and ",
+  "corners_one": "{count} corner",
+  "corners_other": "{count} corners",
+  "halfScore": "Half-time score."
+}

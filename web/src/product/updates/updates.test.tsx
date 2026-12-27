@@ -65,6 +65,7 @@ describe("the entries", () => {
       /^\/competitions$/,
       /^\/news$/,
       /^\/transparency$/,
+      /^\/streaks$/,
       /^\/odds$/,
       /^\/inbox$/,
     ];
@@ -147,6 +148,7 @@ describe("a reader who chose «Solo fútbol» or a pause (UX-464)", () => {
   test("is not told of odds, picks or parlays, nor sent to a page the choice closes", () => {
     expect(toldTo(false, UPDATES)).toBe(UPDATES);
     expect(out).toEqual([
+      "picksNotice",
       "noticesTell",
       "percentages",
       "oddsClear",

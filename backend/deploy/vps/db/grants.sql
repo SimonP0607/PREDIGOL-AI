@@ -716,6 +716,7 @@ DECLARE
     'news.story_texts                      interno     arwd  r',
     'picks.daily_set_items                 interno     arw   r',
     'picks.daily_sets                      interno     arw   r',
+    'picks.daily_shown                     interno     r     r',
     'picks.parlay_legs                     interno     arw   r',
     'picks.parlays                         interno     arw   r',
     'picks.pick_candidates                 interno     arw   r',
@@ -907,6 +908,8 @@ DECLARE
     'picks.user_picks: SELECT (id, user_id, fixture_id, market_key, selection, line, status, settled_at)',
     'picks.user_parlays: SELECT (id, user_id, name, status, settled_at)',
     'picks.user_parlay_legs: SELECT (user_parlay_id, leg_no, status)',
+    -- how many picks a day has and of which matches, for «Hoy hay picks» (UX-521): never which selection it is nor its price
+    'picks.daily_shown: SELECT',
     -- its cycles in the job ledger, and the synthetic journey's, which it watches
     'raw.ingestion_runs: SELECT, INSERT, UPDATE'
 -- messenger:end

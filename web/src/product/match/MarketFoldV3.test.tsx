@@ -13,7 +13,9 @@ import type { MarketCatalogMarket } from "@/lib/api/v1/types_market_catalog";
 import { catalogView, type MarketView, type MarketsView } from "./marketCatalog";
 import { familyViews } from "./marketFamilies";
 import { markLine, marksOf } from "./marketMarks";
+import { BooksTable } from "./MarketFold";
 import { MarketFoldV3, MarksLine } from "./MarketFoldV3";
+import { groupMarkets } from "./marketGroups";
 import { lookupReasonOf, NO_CATALOG_PARLAY, selectionId } from "./catalogParlay";
 
 setLocale("es");
@@ -139,6 +141,9 @@ function client(withMarks: boolean, items: MarketMarks[] = [CORNERS_MARKS]): Que
   return qc;
 }
 
+/** A card with one market alone. */
+const one = (v: MarketView) => ({ views: [v], title: v.title, fixtureId: "7", sides: SIDES });
+
 function fold(
   withMarks = false,
   choose = undefined as undefined,
@@ -147,10 +152,9 @@ function fold(
   return renderToStaticMarkup(
     <QueryClientProvider client={client(withMarks)}>
       <MarketFoldV3
-        view={view()}
-        fixtureId="7"
-        choose={choose}
-        lookupReason={lookupReason}
+        {...one(view())}
+        chooseFor={() => choose}
+        reasonFor={() => lookupReason}
         defaultOpen
       />
     </QueryClientProvider>,
@@ -276,7 +280,7 @@ describe("the probability beside every price (C-14 1.5.0, IA-571)", () => {
     } as unknown as MarketMarks;
     const html = renderToStaticMarkup(
       <QueryClientProvider client={client(true, [measured])}>
-        <MarketFoldV3 view={view()} fixtureId="7" defaultOpen />
+        <MarketFoldV3 {...one(view())} defaultOpen />
       </QueryClientProvider>,
     );
     expect(html.match(/data-testid="row-prob"/g)).toHaveLength(1);
@@ -317,10 +321,139 @@ describe("a market only for consulting (AP-P09)", () => {
     const taken = { ...view(), catalogParlay: "stats" as const };
     const html = renderToStaticMarkup(
       <QueryClientProvider client={client(false)}>
-        <MarketFoldV3 view={taken} fixtureId="7" defaultOpen />
+        <MarketFoldV3 {...one(taken)} defaultOpen />
       </QueryClientProvider>,
     );
     expect(html).not.toContain('data-testid="market-lookup"');
     expect(html).toContain('data-testid="market-settles"');
+  });
+});
+
+// ── each market once (UX-524) ──────────────────────────────────────────────────────────────────
+
+/** The same bet for another team or another half. */
+const other = (subject: string, period: string, over: string): MarketCatalogMarket => ({
+  ...CORNERS,
+  key: `corners_over_under.${period}.${subject}`,
+  subject,
+  period,
+  selections: [sel("Over", over, "1.90"), sel("Under", over, "1.80")] as never,
+});
+
+function card(markets: MarketCatalogMarket[], start?: string, items?: MarketMarks[]) {
+  const [group] = groupMarkets(markets.map((m) => catalogView(m, SIDES)));
+  return renderToStaticMarkup(
+    <QueryClientProvider client={client(items !== undefined, items)}>
+      <MarketFoldV3
+        views={group!.views}
+        title={group!.title}
+        fixtureId="7"
+        sides={SIDES}
+        start={start}
+        defaultOpen
+      />
+    </QueryClientProvider>,
+  );
+}
+
+const pressed = (html: string) =>
+  [...html.matchAll(/aria-pressed="true"[^>]*>([^<]+)</g)].map((m) => m[1]);
+
+describe("the same bet of each team and each half in one card (UX-524)", () => {
+  const all = [
+    CORNERS,
+    other("home", "FT", "5.5"),
+    other("away", "FT", "4.5"),
+    other("match", "1H", "3.5"),
+  ];
+
+  test("its name once, and inside whose corners and which half", () => {
+    const html = card(all);
+    expect(html.match(/Más\/menos córners/g)).toHaveLength(1);
+    expect(html).toContain("Entre los dos");
+    expect(html).toContain(">Valencia<");
+    expect(html).toContain(">Real Madrid<");
+    expect(html).toContain("1.er tiempo");
+    expect(pressed(html)).toEqual(["Partido", "Entre los dos"]);
+    expect(html).toContain("Más de 9,5");
+    expect(html).not.toContain("Más de 5,5");
+  });
+
+  test("a link that names a team's market opens the card on it", () => {
+    const html = card(all, "corners_over_under.FT.away");
+    expect(pressed(html)).toEqual(["Partido", "Real Madrid"]);
+    expect(html).toContain("Más de 4,5");
+  });
+
+  test("one market alone offers no choice, says its team, and its half when it is not the whole match", () => {
+    const whole = card([CORNERS]);
+    expect(whole).not.toContain('data-testid="market-parts"');
+    expect(whole).not.toContain("90&#x27;");
+    const half = card([other("home", "1H", "2.5")]);
+    expect(half).toContain("Más/menos córners · Valencia (local)");
+    expect(half).toContain("1.er tiempo");
+  });
+});
+
+describe("the exact scores (UX-524)", () => {
+  const scores = [
+    ["0:0", "9.00"],
+    ["1:0", "7.50"],
+    ["2:0", "9.50"],
+    ["2:1", "8.00"],
+    ["3:0", "17.00"],
+    ["1:1", "6.50"],
+    ["0:1", "10.00"],
+    ["0:6", "301.00"],
+  ] as const;
+  const EXACT = {
+    ...CORNERS,
+    key: "goals_exact_score.FT.match",
+    code: "goals_exact_score",
+    kind: "exact_score",
+    has_line: false,
+    category: "goals",
+    selections: scores.map(([s, o]) => sel(s, "0", o)),
+  } as unknown as MarketCatalogMarket;
+  const said = {
+    ...CORNERS_MARKS,
+    key: EXACT.key,
+    kind: "exact_score",
+    selections: [
+      marks({ selection: "1:1", line: 0, model: probability(12) }),
+      marks({ selection: "0:6", line: 0, model: probability(0) }),
+    ],
+  } as unknown as MarketMarks;
+
+  test("three columns by who wins, three scores of each, and the rest a tap away", () => {
+    const html = card([EXACT], undefined, [said]);
+    const grid = html.slice(html.indexOf('data-testid="score-grid"'));
+    expect([...grid.matchAll(/<h4[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual([
+      "Gana Valencia",
+      "Empate",
+      "Gana Real Madrid",
+    ]);
+    expect(html).toContain("2-0");
+    expect(html).not.toContain("3-0");
+    expect(html).toContain("Ver 1 marcador más");
+    expect(html).toContain("12\u00a0%");
+  });
+
+  test("a chance under half a point is not said to be none", () => {
+    const html = card([EXACT], undefined, [said]);
+    expect(html).toContain("&lt;1\u00a0%");
+    expect(html).not.toContain(">0\u00a0%");
+  });
+
+  test("its houses are compared score by score, the best price first", () => {
+    const v = catalogView(EXACT, SIDES);
+    const html = renderToStaticMarkup(<BooksTable view={v} />);
+    expect(html).toContain("Marcador");
+    expect(html.match(/<th scope="col"/g)).toHaveLength(2);
+    expect(html.match(/<option /g)).toHaveLength(scores.length);
+    // a total keeps its two columns and its line
+    const total = renderToStaticMarkup(<BooksTable view={view()} />);
+    expect(total.match(/<th scope="col"/g)).toHaveLength(3);
+    expect(total).toContain("Línea");
   });
 });

@@ -28,10 +28,13 @@ from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
 from typing import Final, TypeVar
 
+from fbi.market.score_events import NOT_EXCLUSIVE
+
 PUSH_KINDS: Final = frozenset({"over_under", "asian_handicap", "draw_no_bet"})
-OPEN_KINDS: Final = frozenset({"exact_score"})
-"""The kinds whose prices never cover every outcome (IA-574): a house lists the exact scores it wants and no «any other», so its margin cannot be
-told from the scores it leaves out and no probability is implied by its prices."""
+OPEN_KINDS: Final = frozenset({"exact_score", "exact_count", "count_band", "winning_margin", *NOT_EXCLUSIVE})
+"""The kinds whose prices do not cover every outcome once and only once, so that a house's margin cannot be told from them and no probability is
+implied (IA-574, IA-577): the exact scores a house wants, with no «any other»; the numbers of goals, cut where each house likes («6 or more», «7 or
+more»); and to win to nil or a half, which neither side may do, or both."""
 DOUBLE_CHANCE: Final = {"1X": ("Home", "Draw"), "12": ("Home", "Away"), "X2": ("Draw", "Away"),
                         "Home/Draw": ("Home", "Draw"), "Home/Away": ("Home", "Away"), "Draw/Away": ("Draw", "Away")}
 DC_SUM_TOLERANCE: Final = 0.05

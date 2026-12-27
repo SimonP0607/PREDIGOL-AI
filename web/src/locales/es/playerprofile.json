@@ -125,7 +125,7 @@
       "detail": "Detalle",
       "saves": "Atajadas",
       "goals_conceded": "Recibidos",
-      "penalties_saved": "Pen. parados",
+      "penalties_saved": "Pen. atajados",
       "passes_total": "Pases"
     },
     "colLong": {
@@ -134,7 +134,7 @@
       "assists": "Asistencias",
       "fouls_drawn": "Faltas recibidas",
       "cards": "Tarjetas: amarillas y rojas",
-      "penalties_saved": "Penaltis parados"
+      "penalties_saved": "Penaltis atajados"
     },
     "label": {
       "minutes": "Minutos",
@@ -164,7 +164,7 @@
       "penalties_missed": "Penaltis fallados",
       "penalties_won": "Penaltis provocados",
       "penalties_committed": "Penaltis cometidos",
-      "penalties_saved": "Penaltis parados"
+      "penalties_saved": "Penaltis atajados"
     },
     "ratio": {
       "shots_on_target_pct": "% al arco",

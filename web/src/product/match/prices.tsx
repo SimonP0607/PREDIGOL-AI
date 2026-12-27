@@ -15,6 +15,7 @@ import { OddsPill } from "@/product/shared/Bits";
 import { marketName } from "@/product/shared/markets";
 import { priceVariants } from "@/product/shared/price";
 import { priceChooser, type Choose } from "./choose";
+import { probText } from "./marketMarks";
 import type { MyHouse } from "./myBooks";
 import { t as tb } from "@/product/favorites/myBooksText";
 import type { MatchCtx } from "./context";
@@ -228,7 +229,8 @@ export function PriceRow({
             title={prob.preliminary ? t("match.prices.probPreliminary") : undefined}
           >
             <span className="text-sm font-semibold">
-              {prob.pct}&nbsp;%{prob.preliminary ? "*" : ""}
+              {probText(prob.pct)}
+              {prob.preliminary ? "*" : ""}
             </span>
             <span className="text-micro text-subtle-foreground">{t("match.prices.probLabel")}</span>
           </span>

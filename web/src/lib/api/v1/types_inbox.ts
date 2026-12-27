@@ -3,7 +3,7 @@ import type { Iso } from "./types";
 import type { ResultStatus } from "./types_records";
 
 export type InboxFilter = "all" | "picks" | "matches" | "account";
-export type InboxCategory = "result" | "lineup" | "digest" | "reminder" | "account";
+export type InboxCategory = "result" | "lineup" | "digest" | "picks" | "reminder" | "account";
 
 export interface InboxItem {
   id: number;

@@ -20,6 +20,7 @@ export const HOW_PARTS = [
   "odds",
   "myPicks",
   "stats",
+  "streaks",
   "favorites",
 ] as const;
 
@@ -51,6 +52,8 @@ const CARDS: Record<HowCardId, Omit<HowCard, "id">> = {
   myPicks: { to: "/my-picks", term: "settlement" },
   // Plan EA, EA-602: how a team's and a player's statistics are read, with the words of their pages (UX-511).
   stats: { to: "/teams", term: "percentile" },
+  // what already happened (UX-522): the term at its foot says what a forecast is, which this is not
+  streaks: { to: "/streaks", term: "forecast" },
   favorites: { to: "/profile", term: "forecast" },
   probabilities: { to: "/matches", term: "probability" },
   markets: {

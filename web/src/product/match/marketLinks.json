@@ -1,277 +1,463 @@
 {
   "links": [
     {
-      "key": "result.1x2",
+      "market": "result.1x2",
       "period": "FT",
       "category": "result",
       "catalog": "result_1x2.FT.match"
     },
     {
-      "key": "result.asian_handicap",
+      "market": "result.asian_handicap",
       "period": "FT",
       "category": "result",
       "catalog": "result_asian_handicap.FT.match"
     },
     {
-      "key": "result.double_chance",
+      "market": "result.double_chance",
       "period": "FT",
       "category": "result",
       "catalog": "result_double_chance.FT.match"
     },
     {
-      "key": "result.draw_no_bet",
+      "market": "result.draw_no_bet",
       "period": "FT",
       "category": "result",
       "catalog": "result_draw_no_bet.FT.match"
     },
     {
-      "key": "result.european_handicap",
+      "market": "result.european_handicap",
       "period": "FT",
       "category": "result",
       "catalog": "result_european_handicap.FT.match"
     },
     {
-      "key": "goals.btts",
+      "market": "goals.btts",
       "period": "FT",
       "category": "goals",
       "catalog": "goals_btts.FT.match"
     },
     {
-      "key": "goals.correct_score",
+      "market": "goals.clean_sheet.away",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_clean_sheet.FT.away"
+    },
+    {
+      "market": "goals.clean_sheet.home",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_clean_sheet.FT.home"
+    },
+    {
+      "market": "goals.correct_score",
       "period": "FT",
       "category": "goals",
       "catalog": "goals_exact_score.FT.match"
     },
     {
-      "key": "goals.odd_even",
+      "market": "goals.exact_total",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_exact_total.FT.match"
+    },
+    {
+      "market": "goals.exact_total.away",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_exact_total.FT.away"
+    },
+    {
+      "market": "goals.exact_total.home",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_exact_total.FT.home"
+    },
+    {
+      "market": "goals.odd_even",
       "period": "FT",
       "category": "goals",
       "catalog": "goals_odd_even.FT.match"
     },
     {
-      "key": "goals.total",
+      "market": "goals.odd_even.away",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_odd_even.FT.away"
+    },
+    {
+      "market": "goals.odd_even.home",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_odd_even.FT.home"
+    },
+    {
+      "market": "goals.result_btts",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_result_btts.FT.match"
+    },
+    {
+      "market": "goals.result_total",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_result_total.FT.match"
+    },
+    {
+      "market": "goals.total",
       "period": "FT",
       "category": "goals",
       "catalog": "goals_over_under.FT.match"
     },
     {
-      "key": "goals.total.away",
+      "market": "goals.total.away",
       "period": "FT",
       "category": "goals",
       "catalog": "goals_over_under.FT.away"
     },
     {
-      "key": "goals.total.home",
+      "market": "goals.total.home",
       "period": "FT",
       "category": "goals",
       "catalog": "goals_over_under.FT.home"
     },
     {
-      "key": "goals.btts",
+      "market": "goals.total_bands",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_total_bands.FT.match"
+    },
+    {
+      "market": "goals.total_btts",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_total_btts.FT.match"
+    },
+    {
+      "market": "goals.win_to_nil",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_win_to_nil.FT.match"
+    },
+    {
+      "market": "goals.winning_margin",
+      "period": "FT",
+      "category": "goals",
+      "catalog": "goals_winning_margin.FT.match"
+    },
+    {
+      "market": "goals.btts",
       "period": "1H",
       "category": "goals_half",
       "catalog": "goals_btts.1H.match"
     },
     {
-      "key": "goals.btts",
+      "market": "goals.btts",
       "period": "2H",
       "category": "goals_half",
       "catalog": "goals_btts.2H.match"
     },
     {
-      "key": "goals.odd_even",
+      "market": "goals.correct_score",
+      "period": "1H",
+      "category": "goals_half",
+      "catalog": "goals_exact_score.1H.match"
+    },
+    {
+      "market": "goals.correct_score",
+      "period": "2H",
+      "category": "goals_half",
+      "catalog": "goals_exact_score.2H.match"
+    },
+    {
+      "market": "goals.exact_total",
+      "period": "1H",
+      "category": "goals_half",
+      "catalog": "goals_exact_total.1H.match"
+    },
+    {
+      "market": "goals.exact_total",
+      "period": "2H",
+      "category": "goals_half",
+      "catalog": "goals_exact_total.2H.match"
+    },
+    {
+      "market": "goals.odd_even",
       "period": "1H",
       "category": "goals_half",
       "catalog": "goals_odd_even.1H.match"
     },
     {
-      "key": "goals.odd_even",
+      "market": "goals.odd_even",
       "period": "2H",
       "category": "goals_half",
       "catalog": "goals_odd_even.2H.match"
     },
     {
-      "key": "goals.total",
+      "market": "goals.total",
       "period": "1H",
       "category": "goals_half",
       "catalog": "goals_over_under.1H.match"
     },
     {
-      "key": "goals.total",
+      "market": "goals.total",
       "period": "2H",
       "category": "goals_half",
       "catalog": "goals_over_under.2H.match"
     },
     {
-      "key": "goals.total.away",
+      "market": "goals.total.away",
       "period": "1H",
       "category": "goals_half",
       "catalog": "goals_over_under.1H.away"
     },
     {
-      "key": "goals.total.away",
+      "market": "goals.total.away",
       "period": "2H",
       "category": "goals_half",
       "catalog": "goals_over_under.2H.away"
     },
     {
-      "key": "goals.total.home",
+      "market": "goals.total.home",
       "period": "1H",
       "category": "goals_half",
       "catalog": "goals_over_under.1H.home"
     },
     {
-      "key": "goals.total.home",
+      "market": "goals.total.home",
       "period": "2H",
       "category": "goals_half",
       "catalog": "goals_over_under.2H.home"
     },
     {
-      "key": "halves.highest_scoring",
+      "market": "halves.btts_both",
+      "period": "FT",
+      "category": "goals_half",
+      "catalog": "halves_btts_both.FT.match"
+    },
+    {
+      "market": "halves.goal_both",
+      "period": "FT",
+      "category": "goals_half",
+      "catalog": "halves_score_both.FT.match"
+    },
+    {
+      "market": "halves.highest_scoring",
       "period": "FT",
       "category": "goals_half",
       "catalog": "highest_scoring_half.FT.match"
     },
     {
-      "key": "halves.highest_scoring.away",
+      "market": "halves.highest_scoring.away",
       "period": "FT",
       "category": "goals_half",
       "catalog": "highest_scoring_half.FT.away"
     },
     {
-      "key": "halves.highest_scoring.home",
+      "market": "halves.highest_scoring.home",
       "period": "FT",
       "category": "goals_half",
       "catalog": "highest_scoring_half.FT.home"
     },
     {
-      "key": "halves.ht_ft",
+      "market": "halves.ht_ft",
       "period": "FT",
       "category": "goals_half",
       "catalog": "half_time_full_time.FT.match"
     },
     {
-      "key": "result.1x2",
+      "market": "halves.score_both.away",
+      "period": "FT",
+      "category": "goals_half",
+      "catalog": "halves_score_both.FT.away"
+    },
+    {
+      "market": "halves.score_both.home",
+      "period": "FT",
+      "category": "goals_half",
+      "catalog": "halves_score_both.FT.home"
+    },
+    {
+      "market": "halves.win_both",
+      "period": "FT",
+      "category": "goals_half",
+      "catalog": "halves_win_both.FT.match"
+    },
+    {
+      "market": "halves.win_either",
+      "period": "FT",
+      "category": "goals_half",
+      "catalog": "halves_win_either.FT.match"
+    },
+    {
+      "market": "result.1x2",
       "period": "1H",
       "category": "goals_half",
       "catalog": "result_1x2.1H.match"
     },
     {
-      "key": "result.1x2",
+      "market": "result.1x2",
       "period": "2H",
       "category": "goals_half",
       "catalog": "result_1x2.2H.match"
     },
     {
-      "key": "result.asian_handicap",
+      "market": "result.asian_handicap",
       "period": "1H",
       "category": "goals_half",
       "catalog": "result_asian_handicap.1H.match"
     },
     {
-      "key": "result.asian_handicap",
+      "market": "result.asian_handicap",
       "period": "2H",
       "category": "goals_half",
       "catalog": "result_asian_handicap.2H.match"
     },
     {
-      "key": "result.double_chance",
+      "market": "result.double_chance",
       "period": "1H",
       "category": "goals_half",
       "catalog": "result_double_chance.1H.match"
     },
     {
-      "key": "result.double_chance",
+      "market": "result.double_chance",
       "period": "2H",
       "category": "goals_half",
       "catalog": "result_double_chance.2H.match"
     },
     {
-      "key": "result.draw_no_bet",
+      "market": "result.draw_no_bet",
       "period": "1H",
       "category": "goals_half",
       "catalog": "result_draw_no_bet.1H.match"
     },
     {
-      "key": "result.draw_no_bet",
+      "market": "result.draw_no_bet",
       "period": "2H",
       "category": "goals_half",
       "catalog": "result_draw_no_bet.2H.match"
     },
     {
-      "key": "corners.1x2",
+      "market": "result.european_handicap",
+      "period": "1H",
+      "category": "goals_half",
+      "catalog": "result_european_handicap.1H.match"
+    },
+    {
+      "market": "result.european_handicap",
+      "period": "2H",
+      "category": "goals_half",
+      "catalog": "result_european_handicap.2H.match"
+    },
+    {
+      "market": "corners.1x2",
       "period": "FT",
       "category": "corners",
       "catalog": "corners_1x2.FT.match"
     },
     {
-      "key": "corners.double_chance",
+      "market": "corners.asian_handicap",
+      "period": "FT",
+      "category": "corners",
+      "catalog": "corners_asian_handicap.FT.match"
+    },
+    {
+      "market": "corners.double_chance",
       "period": "FT",
       "category": "corners",
       "catalog": "corners_double_chance.FT.match"
     },
     {
-      "key": "corners.total",
+      "market": "corners.european_handicap",
+      "period": "FT",
+      "category": "corners",
+      "catalog": "corners_european_handicap.FT.match"
+    },
+    {
+      "market": "corners.odd_even",
+      "period": "FT",
+      "category": "corners",
+      "catalog": "corners_odd_even.FT.match"
+    },
+    {
+      "market": "corners.total",
       "period": "1H",
       "category": "corners",
       "catalog": "corners_over_under.1H.match"
     },
     {
-      "key": "corners.total",
+      "market": "corners.total",
       "period": "FT",
       "category": "corners",
       "catalog": "corners_over_under.FT.match"
     },
     {
-      "key": "corners.total.away",
+      "market": "corners.total.away",
       "period": "FT",
       "category": "corners",
       "catalog": "corners_over_under.FT.away"
     },
     {
-      "key": "corners.total.home",
+      "market": "corners.total.home",
       "period": "FT",
       "category": "corners",
       "catalog": "corners_over_under.FT.home"
     },
     {
-      "key": "cards.total",
+      "market": "corners.total_3way",
+      "period": "FT",
+      "category": "corners",
+      "catalog": "corners_three_way.FT.match"
+    },
+    {
+      "market": "cards.asian_handicap",
+      "period": "FT",
+      "category": "cards",
+      "catalog": "cards_asian_handicap.FT.match"
+    },
+    {
+      "market": "cards.european_handicap",
+      "period": "FT",
+      "category": "cards",
+      "catalog": "cards_european_handicap.FT.match"
+    },
+    {
+      "market": "cards.total",
       "period": "FT",
       "category": "cards",
       "catalog": "cards_over_under.FT.match"
     },
     {
-      "key": "cards.total.away",
+      "market": "cards.total.away",
       "period": "FT",
       "category": "cards",
       "catalog": "cards_over_under.FT.away"
     },
     {
-      "key": "cards.total.home",
+      "market": "cards.total.home",
       "period": "FT",
       "category": "cards",
       "catalog": "cards_over_under.FT.home"
     },
     {
-      "key": "shots.1x2",
+      "market": "shots.1x2",
       "period": "FT",
       "category": "shots",
       "catalog": "shots_1x2.FT.match"
     },
     {
-      "key": "shots.on_target",
+      "market": "shots.on_target",
       "period": "FT",
       "category": "shots",
       "catalog": "shots_on_target_over_under.FT.match"
     },
     {
-      "key": "shots.on_target_1x2",
+      "market": "shots.on_target_1x2",
       "period": "FT",
       "category": "shots",
       "catalog": "shots_on_target_1x2.FT.match"
     },
     {
-      "key": "shots.total",
+      "market": "shots.total",
       "period": "FT",
       "category": "shots",
       "catalog": "shots_over_under.FT.match"

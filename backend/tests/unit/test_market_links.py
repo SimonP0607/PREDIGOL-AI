@@ -25,8 +25,8 @@ def expected() -> list[dict[str, str]]:
         value = {"category": s.family, "catalog": market_key(s.bet_id, s.period, s.subject)}
         key = (explorer_key(s), s.period)
         assert links.setdefault(key, value) == value, f"{key} names two catalogue markets"
-    rows = [{"key": k, "period": p, **v} for (k, p), v in links.items()]
-    rows.sort(key=lambda r: (CATALOG_FAMILIES.index(r["category"]), r["key"], r["period"]))
+    rows = [{"market": k, "period": p, **v} for (k, p), v in links.items()]
+    rows.sort(key=lambda r: (CATALOG_FAMILIES.index(r["category"]), r["market"], r["period"]))
     return rows
 
 

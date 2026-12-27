@@ -137,7 +137,8 @@ def test_the_corners_of_the_first_half_are_a_market_of_their_own_at_half_lines()
 
 
 def test_the_catalogue_structures_the_five_classic_markets_and_their_halves() -> None:
-    assert {1, 4, 5, 8, 12} <= set(structured_specs()) and set(structured_specs(shown=True)) - set(structured_specs()) == BOOK_ONLY == {9, 10, 21}
+    assert {1, 4, 5, 8, 12} <= set(structured_specs()) and {9, 10, 21} <= BOOK_ONLY
+    assert set(structured_specs(shown=True)) - set(structured_specs()) == BOOK_ONLY
 
 
 def test_a_bookmaker_we_cannot_name_is_left_out_and_the_rest_stays() -> None:

@@ -17,6 +17,7 @@ import { DailySetBlock } from "@/product/records/DailySetBlock";
 import { DayStrip } from "@/product/records/DayNav";
 import { noPickLoad } from "@/product/records/noPick";
 import { useGuideScreen } from "@/product/guides/context";
+import { PicksBell } from "@/product/push/PicksBell";
 import { ShadowToggle } from "./Controls";
 import { MorePicks, useMorePicks } from "./MorePicks";
 import { PicksSide } from "./PicksSide";
@@ -89,6 +90,7 @@ export function PicksPage() {
               query={daily}
               nav={{ day, today }}
               noPick={now ? noPickLoad(reason, (n) => n) : undefined}
+              bell={now ? (beside) => <PicksBell short={beside} /> : undefined}
             />
           </div>
           {now ? (

@@ -22,7 +22,7 @@ for (const l of links.links) {
   const category = CATALOG_CATEGORIES.find((c) => c === l.category);
   if (!category) continue;
   const target = { category, key: l.catalog };
-  BY_TAX.set(`${l.key}|${l.period}`, target);
+  BY_TAX.set(`${l.market}|${l.period}`, target);
   BY_KEY.set(l.catalog, target);
 }
 

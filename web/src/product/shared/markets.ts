@@ -13,10 +13,16 @@ export function isCatalogueKey(key: string): key is CatalogueMarketKey {
   return CATALOGUE_KEY.test(key);
 }
 
+/** A catalogue market by its code: «Resultado final (1X2)», and of a half «Resultado (1X2)», which is not final (UX-524). */
+export function catalogueMarket(code: string, period: string): string {
+  const name = translateOr(`match.catalog.market.${code}`, t("match.catalog.market.other"));
+  return period === "FT" ? name : translateOr(`match.catalog.market.${code}_half`, name);
+}
+
 /** The name of a catalogue market read back without its page (a saved parlay): the catalogue's words, its half if not 90'. */
 function catalogueName(key: string): string {
   const [code = "", period = "FT", subject = "match"] = key.split(".");
-  const name = translateOr(`match.catalog.market.${code}`, t("match.catalog.market.other"));
+  const name = catalogueMarket(code, period);
   const half = period === "FT" ? "" : ` · ${translateOr(`match.catalog.period.${period}`, period)}`;
   const side = subject === "match" ? "" : ` · ${t(`common.${subject}`)}`;
   return `${name}${side}${half}`;
