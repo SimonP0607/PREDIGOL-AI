@@ -6,7 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import { CATALOG_CATEGORIES } from "@/lib/api/v1/types_market_catalog";
 import links from "./marketLinks.json";
-import { catalogTarget, targetOfKey } from "./marketLink";
+import { catalogTarget, targetOfKey, taxOf } from "./marketLink";
 
 // Assembled in parts, as the catalogue tests do: a market's key next to the word «key» looks like a credential to the scan.
 const RESULT_1X2 = ["result_1x2", "FT", "match"].join(".");
@@ -35,6 +35,30 @@ describe("targetOfKey", () => {
     expect(targetOfKey("")).toBeNull();
     expect(targetOfKey(null)).toBeNull();
     expect(targetOfKey(undefined)).toBeNull();
+  });
+});
+
+describe("taxOf", () => {
+  test("the match's own five by their id, any other by the catalogue's key", () => {
+    expect(taxOf({ id: "1X2", key: "" })).toEqual({ market: "result.1x2", period: "FT" });
+    expect(taxOf({ id: "OU", key: "" })).toEqual({ market: "goals.total", period: "FT" });
+    expect(taxOf({ id: "BTTS", key: "" })).toEqual({ market: "goals.btts", period: "FT" });
+    expect(taxOf({ id: "AH", key: "" })).toEqual({
+      market: "result.asian_handicap",
+      period: "FT",
+    });
+    expect(taxOf({ id: "DC", key: "" })).toEqual({ market: "result.double_chance", period: "FT" });
+    for (const l of links.links)
+      expect(taxOf({ id: l.catalog, key: l.catalog })).toEqual({
+        market: l.market,
+        period: l.period,
+      });
+  });
+
+  test("one Cuotas does not name has none", () => {
+    const unknown = ["made", "up"].join("_");
+    expect(taxOf({ id: unknown, key: unknown })).toBeNull();
+    expect(taxOf({ id: unknown, key: "" })).toBeNull();
   });
 });
 

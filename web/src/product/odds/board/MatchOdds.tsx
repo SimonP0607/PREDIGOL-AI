@@ -27,6 +27,7 @@ import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import { bookWithMatrix, MatrixNotes, useMatrixReading } from "@/product/shared/matrixModules";
 import { API_ODDS_DATA } from "../data/apiData";
 import { compareGrid } from "../data/compare";
+import { exchangeRows } from "../data/exchanges";
 import { movementLines } from "../data/history";
 import { familyName, periodName, shapeOf } from "../data/markets";
 import type {
@@ -38,6 +39,7 @@ import type {
 } from "../data/model";
 import { sameLine } from "../data/rows";
 import { selectionLabel } from "../data/selections";
+import { ExchangeNote, ExchangeRows, useExchanges } from "../ExchangeRows";
 import { bestMargin } from "./bestMargin";
 import { timeExtent } from "../movement";
 import { Chip } from "./Chip";
@@ -163,11 +165,13 @@ function CompareTable({
   line,
   names,
   sides,
+  fixtureId,
 }: {
   m: OddsBookMarket;
   line: OddsBookLine;
   names: ReadonlyMap<number, string>;
   sides: { home: string; away: string };
+  fixtureId: number;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   useScrollCue(scroller);
@@ -184,6 +188,12 @@ function CompareTable({
     ? [...grid.rows].sort((a, b) => (a.margin ?? Infinity) - (b.margin ?? Infinity))
     : grid.rows;
   const cell = "px-2 py-2 text-right max-sm:px-1.5";
+  // what the exchanges pay in the same line, under the houses and apart from them (UX-546)
+  const others = exchangeRows(
+    useExchanges(String(fixtureId)),
+    { market: m.info.key, period: m.period, line: line.line },
+    line.selections,
+  );
   return (
     <div className="space-y-2 pt-2" data-testid="odds-compare">
       <div
@@ -275,6 +285,13 @@ function CompareTable({
               </tr>
             ) : null}
           </tbody>
+          <ExchangeRows
+            rows={others}
+            columns={line.selections.length + (margins ? 2 : 1)}
+            head="sticky left-0 z-10 bg-card px-2 py-2 text-left font-medium"
+            cell={cn(cell, "text-muted-foreground")}
+            narrow
+          />
         </table>
       </div>
       <p className="text-caption text-muted-foreground">
@@ -294,6 +311,7 @@ function CompareTable({
           </>
         ) : null}
       </p>
+      <ExchangeNote rows={others} />
     </div>
   );
 }
@@ -396,7 +414,13 @@ function MarketCard({
               className="h-4 w-4 transition-transform group-open/c:rotate-180"
             />
           </summary>
-          <CompareTable m={m} line={line} names={env.bookmakers} sides={sides} />
+          <CompareTable
+            m={m}
+            line={line}
+            names={env.bookmakers}
+            sides={sides}
+            fixtureId={match.id}
+          />
         </details>
       ) : null}
     </section>
