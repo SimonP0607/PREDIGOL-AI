@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
-import type { StatsProfile, TeamBody } from "@/lib/api/v1/types_stats";
+import type { Pulse, StatsProfile, TeamBody } from "@/lib/api/v1/types_stats";
 import { present } from "@/lib/api/v1/types_intelligence";
 import { readingSentence, reviewProblems } from "../evidence";
 import { READER_REVIEW } from "../readerReview";
@@ -31,6 +31,7 @@ import {
   pulseReading,
   radarReading,
   slotWords,
+  standsOut,
   statesReading,
   survivalReading,
   trendsReading,
@@ -53,6 +54,9 @@ describe("the place in its league, in words", () => {
     expect(placeInWords(63)).toBe("mejor que el 63\u00a0% de su liga");
     expect(placeInWords(20)).toBe("peor que el 80\u00a0% de su liga");
     expect(placeInWords(50)).toBe("justo en la mitad de su liga");
+    // where the page already says against whom (UX-505)
+    expect(placeInWords(63, true)).toBe("mejor que el 63\u00a0%");
+    expect(placeInWords(20, true)).toBe("peor que el 80\u00a0%");
     setLocale("en");
     expect(placeInWords(63)).toBe("better than 63\u00a0% of its league");
   });
@@ -75,46 +79,82 @@ describe("the place in its league, in words", () => {
 });
 
 describe("the sentences of the team's charts come from the contract", () => {
-  test("every chart with data has a sentence with the team's name and its sample", () => {
+  test("every chart with data has a sentence; the ones that go beside a rival's say whose it is", () => {
     setLocale("es");
     const n = body.record.matches;
-    const sentences = [
+    const named = [
       performanceReading(name, body.figures, n, 18),
       body.states && present(body.states) ? statesReading(name, present(body.states)!) : null,
       present(body.pulse_for)
         ? pulseReading(name, present(body.pulse_for)!, present(body.pulse_against))
         : null,
-      present(body.intervals) ? intervalsReading(name, present(body.intervals)!) : null,
       present(body.survival) ? survivalReading(name, present(body.survival)!) : null,
-      present(body.halves) ? halvesReading(name, present(body.halves)!) : null,
       radarReading(name, body.radar, n),
     ].filter((x): x is NonNullable<typeof x> => x !== null);
-    expect(sentences.length).toBeGreaterThanOrEqual(5);
-    for (const s of sentences) {
+    // one team at a time: its page, or the one chosen over the chart of a match (UX-511)
+    const own = [
+      present(body.intervals) ? intervalsReading(name, present(body.intervals)!) : null,
+      present(body.halves) ? halvesReading(name, present(body.halves)!) : null,
+    ].filter((x): x is NonNullable<typeof x> => x !== null);
+    expect(named.length + own.length).toBeGreaterThanOrEqual(5);
+    for (const s of named) expect(readingSentence(s)).toContain(name);
+    for (const s of [...named, ...own]) {
       expect(s.kind).toBe("text");
-      expect(readingSentence(s)).toContain(name);
       expect(s.sentence).not.toMatch(/\\bp\\d{2}\\b|bootstrap|Kaplan|pulso-v|API-Football/i);
       expect(s.sentence).not.toMatch(/undefined|NaN|\\{[a-z]+\\}/);
     }
   });
 
-  test("the pulse names its best stretch with the figure the server sent", () => {
+  /** A pulse of five-minute stretches: the index of each and the low end of its band. */
+  const pulseOf = (bins: Array<[string, number, number]>): Pulse =>
+    ({
+      subject: "goles_a_favor",
+      matches: 8,
+      bins: bins.map(([label, index, low]) => ({
+        label,
+        start: Number.parseInt(label, 10),
+        index,
+        low,
+        high: index * 2,
+      })),
+    }) as unknown as Pulse;
+
+  test("a stretch stands out only when the whole of its band is above the league, with the ones beside it (UX-505)", () => {
+    const bins: Array<[string, number, number]> = [
+      ["60-65", 121, 61],
+      ["65-70", 158, 102],
+      ["70-75", 200, 117],
+      ["75-80", 195, 105],
+      ["80-85", 145, 65],
+    ];
+    expect(standsOut(pulseOf(bins))).toEqual({ from: 65, to: 80 });
+    expect(standsOut(pulseOf([["60-65", 180, 61]]))).toBeNull();
+    // one goal in the added time was «un 397 % más de goles que la media de su liga»
+    expect(standsOut(pulseOf([["90+", 497, 120]]))).toBeNull();
+  });
+
+  test("the pulse says from what minute to what minute, or that nothing is out of the ordinary, and its sample", () => {
     setLocale("es");
-    const pulse = present(body.pulse_for)!;
-    const top = pulse.bins
-      .filter((b) => typeof b.index === "number")
-      .reduce((a, b) => ((b.index as number) > (a.index as number) ? b : a));
-    const s = said(pulseReading(name, pulse, null));
-    if ((top.index as number) > 100) {
-      expect(s).toContain(`un ${Math.round((top.index as number) - 100)} % más de goles`);
-      expect(s).toContain(slotWords(top.label));
-    } else expect(s).toContain("no supera a la media de su liga");
+    const good = pulseOf([
+      ["65-70", 158, 102],
+      ["70-75", 200, 117],
+    ]);
+    const flat = pulseOf([["0-5", 75, 23]]);
+    expect(said(pulseReading("Leeds", good, null))).toBe(
+      "Leeds marca más que la media de su liga entre los minutos 65 y 75. Con 8 partidos.",
+    );
+    expect(said(pulseReading("Leeds", flat, good))).toBe(
+      "Leeds recibe más goles que la media de su liga entre los minutos 65 y 75. Con 8 partidos.",
+    );
+    expect(said(pulseReading("Leeds", flat, flat))).toBe(
+      "Leeds va al ritmo de su liga todo el partido: ningún tramo se sale de lo normal. Con 8 partidos.",
+    );
   });
 
   test("a sample under five matches is said to be an anecdote", () => {
     setLocale("es");
     const r = halvesReading(name, { ...present(body.halves)!, matches_with_data: 3 });
-    expect(r.sentence).toContain("Muestra pequeña (3 partidos)");
+    expect(r.sentence).toContain("Son pocos partidos (3)");
     expect(r.n).toBeLessThan(r.minSample);
   });
 
@@ -128,14 +168,21 @@ describe("the sentences of the team's charts come from the contract", () => {
   test("English reads in English", () => {
     setLocale("en");
     const s = said(radarReading(name, body.radar, body.record.matches));
-    expect(s).toMatch(/strongest aspect/);
-    expect(s).not.toMatch(/mejor|peor/);
+    // the sample has every aspect in the same place: said once (UX-511)
+    expect(s).toBe(`${name}, in every aspect: right in the middle of its league.`);
+    const axes = body.radar.map((a, i) => ({ ...a, percentile: i === 0 ? 90 : 40 }));
+    const apart = said(radarReading(name, axes as never, body.record.matches));
+    expect(apart).toMatch(/^The strongest of .+better than 90\u00a0% of its league\. The lowest: /);
+    expect(apart).not.toMatch(/mejor|peor/);
   });
 
   test("the trends name what differs most from the league, with its sample", () => {
     setLocale("es");
     const r = trendsReading(name, body.trends.items, body.record.matches);
-    if (r) expect(r.sentence).toMatch(/de \d+ partidos; en su liga, el \d+\u00a0%/);
+    if (r)
+      expect(r.sentence).toMatch(
+        /«.+», en el \d+\u00a0% de sus \d+ partidos; en la liga, en el \d+\u00a0%\.$/,
+      );
   });
 });
 
@@ -146,10 +193,10 @@ describe("the sentences of a player's charts and of the comparisons", () => {
     setLocale("es");
     const r = playerReading(pl, "delantero");
     expect(r.sentence).toContain(pl.player.name);
-    expect(r.sentence).toMatch(
-      /mejor que el \d+ % de su liga|peor que el \d+ % de su liga|mitad de su liga/,
-    );
-    expect(r.sentence).not.toMatch(/\bp\d{2}\b|undefined|NaN/);
+    // against whom is said once, at the start of the sentence (UX-511)
+    expect(r.sentence).toContain("entre los de su puesto (delantero)");
+    expect(r.sentence).toMatch(/mejor que el \d+ %|peor que el \d+ %|en la mitad/);
+    expect(r.sentence).not.toMatch(/\bp\d{2}\b|undefined|NaN|de su liga/);
     expect(r.minSample).toBe(Math.ceil(pl.min_nineties));
   });
 
@@ -205,7 +252,7 @@ describe("the sentences of a player's charts and of the comparisons", () => {
         10,
         5,
       )!.sentence,
-    ).toBe("A: 3,5 tiros por 90 minutos y 42\u00a0% a puerta; B: 1,0 y 42\u00a0%.");
+    ).toBe("A: 3,5 tiros por 90 minutos y 42\u00a0% al arco; B: 1,0 y 42\u00a0%.");
   });
 
   test("a figure's place is null when the server sent no percentile", () => {
@@ -217,11 +264,14 @@ describe("the sentences of a player's charts and of the comparisons", () => {
 describe("two teams of one match", () => {
   test("the readings of home and away are said one after the other and the smaller sample caps the level", () => {
     setLocale("es");
-    const a = halvesReading("Local", { ...present(body.halves)!, matches_with_data: 9 });
-    const b = halvesReading("Visitante", { ...present(body.halves)!, matches_with_data: 3 });
+    const survival = present(body.survival)!;
+    const a = survivalReading("Local", { ...survival, matches: 9 });
+    const b = survivalReading("Visitante", { ...survival, matches: 3 });
     const both = together([a, b]);
-    expect(both.sentence.startsWith("Local ha marcado")).toBe(true);
-    expect(both.sentence).toContain("Visitante ha marcado");
+    expect(both.sentence.startsWith("En la mitad de los partidos de Local ya hay un gol")).toBe(
+      true,
+    );
+    expect(both.sentence).toContain("En la mitad de los partidos de Visitante ya hay un gol");
     expect(both.n).toBe(3);
     expect(both.minSample).toBe(5);
   });

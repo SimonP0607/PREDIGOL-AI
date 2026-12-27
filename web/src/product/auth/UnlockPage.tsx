@@ -10,6 +10,7 @@ import { LiveApiError, v1 } from "@/lib/api/v1/client";
 import { t } from "@/lib/i18n";
 import { AccountShell, Notice, SideLink, accountButton } from "./AccountShell";
 import { stepError } from "./stepError";
+import { LoginContact } from "@/product/support/LoginContact";
 
 export function UnlockPage() {
   const [token] = useState(() => readLinkToken());
@@ -59,6 +60,7 @@ export function UnlockPage() {
           <Notice tone="info" testId="self-service-off">
             {t("auth.account.off")}
           </Notice>
+          <LoginContact />
           <SideLink href="/login">{t("auth.account.toLogin")}</SideLink>
         </>
       ) : (

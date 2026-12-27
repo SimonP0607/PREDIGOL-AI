@@ -7,7 +7,7 @@
       "title": "1. Data controller",
       "blocks": [
         {
-          "p": "{{controller.name}}, domiciled at {{controller.address}}. E-mail for privacy matters: {{controller.email}}. Phone: {{controller.phone}}."
+          "p": "{{controller.name}}, domiciled at {{controller.address}}. Phone and WhatsApp for privacy matters: {{controller.phone}}."
         },
         {
           "p": "The controller handles queries and claims about your data directly."
@@ -26,6 +26,8 @@
             "Of your account: e-mail address, name or alias, language, time zone and the password, stored only as a fingerprint (argon2id), never in clear.",
             "Of your account's security: the open sessions (date, device and IP address), the sign-in history and, if you turn it on, two-step verification.",
             "Of your use of the product: the picks and parlays you save (with the price you note, if you note it) and their results, and your preferences.",
+            "Of what you choose: your favourite teams and leagues, your match alerts and, if you turn them on, the notices on your phone and your calendar link.",
+            "Of what you answer: your votes on matches, what you play in the Daily challenge and what you answer in surveys.",
             "Of your membership: the dates of your trial and of each period, the payments PrediGol records by hand (amount, currency, date, means and a reference in words) and the expiry notices we send you.",
             "Only if you accept it, usage statistics under a pseudonymous identifier, from a closed list: which screens you see (by kind: Home, a match, picks…; never the address or what you search for), in which market you save a pick or add a selection to a parlay, and the league and teams of the matches you open (we work them out from the match, we do not collect them separately). Never your e-mail, your IP address or what you write.",
             "Your consents (what you accepted, in which version and when) and your privacy or support requests."
@@ -66,13 +68,15 @@
         {
           "ul": [
             "Contabo, server hosting (United States).",
+            "Cloudflare, encrypted backups (United States).",
             "Sentry (error logging): a pseudonymous identifier, the error's reference, the version and the browser; never your e-mail, passwords, tokens or cookies.",
-            "Resend (e-mail, once turned on): your e-mail address, your language and the notice's content.",
-            "Meta's WhatsApp (support, once turned on): your number and what you write."
+            "Resend (e-mail): your e-mail address, your language and the notice's content.",
+            "Your browser's notification service (Google, Mozilla or Apple), if you turn notices on: the address your browser gives and the notice, encrypted.",
+            "Meta's WhatsApp, if you write to us there: your number and what you write."
           ]
         },
         {
-          "p": "[Pending the legal review (P5): whether each sending abroad is a transmission under contract or a transfer, and its safeguards.]"
+          "p": "These providers process your data on behalf of PrediGol, only to provide us with their service and under the data-processing terms of each. Some are outside Colombia. We do not sell your data or hand it over to anyone."
         }
       ]
     },
@@ -99,7 +103,7 @@
       "title": "6. How to exercise them and within what time",
       "blocks": [
         {
-          "p": "From your profile you can see what you accepted and when, withdraw your authorisation, download your data (with your password), send a query or a claim and ask for your data to be deleted. You can also write to {{controller.email}}."
+          "p": "From your profile you can see what you accepted and when, withdraw your authorisation, download your data (with your password), send a query or a claim and ask for your data to be deleted. You can also write to us on WhatsApp at {{controller.phone}}."
         },
         {
           "p": "We answer queries within at most 10 business days (extendable by 5, telling you why) and claims (correction, update or deletion) within at most 15 business days (extendable by 8). Your request's deadline is shown in your profile."
@@ -156,7 +160,7 @@
       "title": "11. Validity and changes",
       "blocks": [
         {
-          "p": "This policy applies from its publication [date — pending]. The database is kept for as long as the purpose for which the data was collected lasts. If we change something important, we will ask you to accept the new version; each version is dated and has its fingerprint (sha256)."
+          "p": "This policy applies from 27 December 2026. The database is kept for as long as the purpose for which the data was collected lasts. If we change something important, we will ask you to accept the new version; each version is dated and has its fingerprint (sha256)."
         }
       ]
     }

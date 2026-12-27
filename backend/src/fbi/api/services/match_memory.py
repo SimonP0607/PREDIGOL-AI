@@ -25,6 +25,7 @@ from fbi import memoryread
 from fbi.api.contracts.common import Contract
 from fbi.api.envelope import Envelope, listing
 from fbi.api.repositories import Conn, fetch_all
+from fbi.api.repositories.names import holds
 from fbi.core.clock import now as clock_now
 
 ODDS_BANDS: dict[str, tuple[float, float]] = {
@@ -87,11 +88,11 @@ WITH base AS (
      WHERE f.kickoff_at <= %(at)s
        AND (EXISTS (SELECT 1 FROM ai.match_packets p WHERE p.fixture_id = f.id)
             OR EXISTS (SELECT 1 FROM picks.picks p WHERE p.fixture_id = f.id))
-       AND (%(team)s::text IS NULL OR th.name ILIKE %(team)s OR ta.name ILIKE %(team)s)
-       AND (%(competition)s::text IS NULL OR c.name ILIKE %(competition)s)
-       AND (%(coach)s::text IS NULL OR lh.coach_name ILIKE %(coach)s OR la.coach_name ILIKE %(coach)s)
+       AND (%(team)s::text IS NULL OR __HOME__ OR __AWAY__)
+       AND (%(competition)s::text IS NULL OR __COMPETITION__)
+       AND (%(coach)s::text IS NULL OR __HOME_COACH__ OR __AWAY_COACH__)
        AND (%(player)s::text IS NULL OR EXISTS (
-            SELECT 1 FROM core.fixture_lineup_players lp WHERE lp.fixture_id = f.id AND lp.player_name ILIKE %(player)s))
+            SELECT 1 FROM core.fixture_lineup_players lp WHERE lp.fixture_id = f.id AND __PLAYER__))
        AND (%(market)s::text IS NULL OR EXISTS (
             SELECT 1 FROM picks.picks p WHERE p.fixture_id = f.id AND p.market_key = %(market)s))
        AND (%(lo)s::numeric IS NULL OR EXISTS (
@@ -141,17 +142,21 @@ SELECT b.*,
   FROM base b
  ORDER BY b.kickoff_at DESC
 """.replace("__MEMORY_EVENTS__", memoryread.AI_EVENTS_OF_BASE_FIXTURE)
+for _mark, _column, _param in (("__HOME__", "th.name", "team"), ("__AWAY__", "ta.name", "team"), ("__COMPETITION__", "c.name", "competition"),
+                               ("__HOME_COACH__", "lh.coach_name", "coach"), ("__AWAY_COACH__", "la.coach_name", "coach"),
+                               ("__PLAYER__", "lp.player_name", "player")):
+    SQL = SQL.replace(_mark, holds(_column, _param))  # IA-589 (UX): «medellin» finds Independiente Medellín, as in every other search
 
 
-def _like(text: str | None) -> str | None:
-    return None if not text or not text.strip() else f"%{text.strip()}%"
+def _text(text: str | None) -> str | None:
+    return (text or "").strip() or None
 
 
 def search(conn: Conn, f: MemoryFilters, *, limit: int, at: datetime | None = None) -> Envelope[list[MatchMemory]]:
     band = ODDS_BANDS.get(f.odds_band or "")
     rows = fetch_all(conn, SQL, {"at": at or clock_now(),
-        "team": _like(f.team), "competition": _like(f.competition), "coach": _like(f.coach),
-        "player": _like(f.player), "market": f.market or None, "model": f.model or None,
+        "team": _text(f.team), "competition": _text(f.competition), "coach": _text(f.coach),
+        "player": _text(f.player), "market": f.market or None, "model": f.model or None,
         "lo": band[0] if band else None, "hi": band[1] if band else None, "limit": limit})
     out = []
     for r in rows:

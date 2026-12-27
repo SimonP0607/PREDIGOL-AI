@@ -1,8 +1,8 @@
 /// <reference types="bun" />
 /**
- * Plan UX, B1 (section 21): the account centre's eight blocks - the line each says folded, in both languages, the
- * account's state in words, the addresses that lead to a block, the block that folds and the alias' rule. Opening and
- * closing by finger and keyboard, and every block's content, are checked in the browser (e2e/profile.spec.ts).
+ * Perfil (UX-515; plan UX, B1, section 21): its sections in order, the line each says on the index in both languages, the account's
+ * state in words, the addresses that lead to each - the old ones too - and the nickname's rule. What each screen holds is checked
+ * in the browser (e2e).
  */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -13,6 +13,7 @@ import type { MembershipSummary } from "@/lib/api/v1/types_membership";
 import {
   ALIAS_MAX,
   BLOCKS,
+  HELP,
   PLACES,
   accountState,
   aliasProblem,
@@ -59,32 +60,32 @@ function summary(over: Partial<AccountSummary> = {}): AccountSummary {
 
 const INTERNAL = /ROLE_|\bUSER\b|SUPER_ADMIN|SHADOW|QUALIFIED|shadow|qualified/;
 
-describe("the account centre's folded lines", () => {
-  test("eight blocks in the plan's order", () => {
+/** The rows of the list: the account and the membership have cards of their own above it. */
+const ROWS = ["football", "notifications", "region", "wellbeing", "privacy", HELP] as const;
+
+describe("the lines of the index", () => {
+  test("the sections in the order a reader looks for them; Ayuda is a page, not one of them (UX-515)", () => {
     expect(BLOCKS).toEqual([
       "account",
-      "football",
-      "region",
-      "notifications",
-      "privacy",
-      "security",
       "membership",
-      "help",
+      "football",
+      "notifications",
+      "region",
+      "wellbeing",
+      "privacy",
     ]);
   });
 
-  test("each block says its line in Spanish, never an internal word", () => {
+  test("each row says its line in Spanish, never an internal word", () => {
     setLocale("es");
     const s = summary();
-    const lines = Object.fromEntries(BLOCKS.map((k) => [k, blockSummary(k, s)]));
-    expect(lines["account"]).toMatch(/^Lectora · En prueba hasta el /);
-    expect(lines["football"]).toBe("Sugeridas para Colombia: 8 ligas");
+    const lines = Object.fromEntries(ROWS.map((k) => [k, blockSummary(k, s)]));
+    expect(lines["football"]).toBe("Las sugeridas para Colombia");
+    expect(lines["notifications"]).toBe("En este dispositivo y por correo");
     expect(lines["region"]).toMatch(/^Español · /);
-    expect(lines["notifications"]).toBe("Correos: 6 de 6 temas");
-    expect(lines["privacy"]).toBe("Autorizaciones al día · ninguna solicitud abierta");
-    expect(lines["security"]).toBe("Sin verificación en dos pasos · 1 sesión abierta");
-    expect(lines["membership"]).toMatch(/^En prueba hasta el /);
-    expect(lines["help"]).toBe("Ningún mensaje abierto");
+    expect(lines["wellbeing"]).toBe("Ves cuotas, picks y parlays");
+    expect(lines["privacy"]).toBe("Lo que aceptaste y lo que guardamos de ti");
+    expect(lines["help"]).toBe("Preguntas frecuentes y cómo escribirnos");
     for (const line of Object.values(lines)) expect(line).not.toMatch(INTERNAL);
   });
 
@@ -92,52 +93,48 @@ describe("the account centre's folded lines", () => {
     setLocale("es");
     const s = summary({
       football: { leagues: 1, teams: 3, suggested: false },
-      notifications: { email_on: 5, email_total: 6, email_status: "ok", sending: true },
       privacy: {
         consents_due: [],
         consents_at: "2026-10-26T15:00:00Z",
         open_requests: 2,
         next_deadline: "2026-11-10",
       },
-      security: {
-        mfa_enabled: true,
-        sessions: 3,
-        last_sign_in_at: null,
-        password_changed_at: null,
-      },
       help: { waiting: 1, answered: 0, whatsapp: true, support: true },
     });
-    expect(blockSummary("football", s)).toBe("1 liga · 3 equipos");
-    expect(blockSummary("notifications", s)).toBe("Correos: 5 de 6 temas");
-    expect(blockSummary("privacy", s)).toMatch(/^2 solicitudes abiertas; la primera vence el /);
-    expect(blockSummary("security", s)).toBe(
-      "Verificación en dos pasos activada · 3 sesiones abiertas",
-    );
+    expect(blockSummary("football", s)).toBe("3 equipos · 1 liga");
+    expect(blockSummary("privacy", s)).toMatch(/^2 solicitudes en curso: respondemos la primera /);
     expect(blockSummary("help", s)).toBe("1 mensaje espera respuesta");
     expect(
       blockSummary("help", { ...s, help: { ...s.help, waiting: 1, answered: 2 } }),
       "an answer to read comes first",
-    ).toBe("2 mensajes respondidos");
+    ).toBe("2 mensajes con respuesta");
     expect(
       blockSummary("privacy", { ...s, privacy: { ...s.privacy, consents_due: ["terms"] } }),
       "an owed consent comes first",
-    ).toBe("Tienes 1 autorización por aceptar");
+    ).toBe("Falta tu respuesta en 1 texto");
     expect(
       blockSummary("notifications", {
         ...s,
         notifications: { ...s.notifications, email_status: "bounced" },
       }),
-    ).toBe("Tu correo rebotó: ahora no te llega nada");
+    ).toBe("No te llegan nuestros correos");
     expect(
       blockSummary("football", { ...s, football: { leagues: 0, teams: 0, suggested: false } }),
-    ).toBe("Aún no sigues ligas ni equipos");
+    ).toBe("Elige los tuyos");
+    expect(blockSummary("wellbeing", s, { footballOnly: true, pausedUntil: null })).toBe(
+      "Encendido: no ves cuotas, picks ni parlays",
+    );
+    expect(
+      blockSummary("wellbeing", s, { footballOnly: true, pausedUntil: "2026-11-10T15:00:00Z" }),
+      "a pause that runs, until when",
+    ).toMatch(/^En pausa hasta el /);
   });
 
   test("in English too", () => {
     setLocale("en");
     const s = summary();
-    expect(blockSummary("football", s)).toBe("Suggested for Colombia: 8 leagues");
-    expect(blockSummary("security", s)).toBe("No two-step verification · 1 open session");
+    expect(blockSummary("football", s)).toBe("The ones suggested for Colombia");
+    expect(blockSummary("wellbeing", s)).toBe("You see odds, picks and parlays");
     expect(blockSummary("region", s)).toMatch(/^English|^Español/);
     setLocale("es");
   });
@@ -149,6 +146,10 @@ describe("the account's state in words", () => {
     expect(accountState(true, null)).toBe("Administrador");
     expect(accountState(false, null)).toBe("Activa");
     expect(accountState(false, membership({ state: "none", ends_at: null }))).toBe("Activa");
+    // registered and still without its first month: it said «Activa» (UX-515)
+    expect(accountState(false, membership({ state: "none", ends_at: null, limited: true }))).toBe(
+      "Sin activar",
+    );
     expect(accountState(false, membership())).toMatch(/^En prueba hasta el /);
     expect(accountState(false, membership({ state: "active", kind: "paid" }))).toMatch(
       /^Activa hasta el /,
@@ -157,12 +158,12 @@ describe("the account's state in words", () => {
       /^Tu prueba termina el /,
     );
     expect(accountState(false, membership({ state: "expiring", kind: "paid" }))).toMatch(
-      /^Vence el /,
+      /^Termina el /,
     );
     expect(accountState(false, membership({ state: "grace", kind: "paid" }))).toMatch(
-      /^En gracia hasta el /,
+      /^Terminó: entras hasta el /,
     );
-    expect(accountState(false, membership({ state: "expired" }))).toBe("Vencida");
+    expect(accountState(false, membership({ state: "expired" }))).toBe("Membresía terminada");
     expect(accountState(false, membership({ state: "suspended" }))).toBe("Suspendida");
   });
 });
@@ -175,19 +176,27 @@ describe("the addresses that lead to a block", () => {
     expect(blockOfHash("notifications")).toBe("notifications");
     expect(blockOfHash("#language")).toBe("region");
     expect(blockOfHash("#timezone")).toBe("region");
-    expect(blockOfHash("#wellbeing")).toBe("region");
-    expect(blockOfHash("#sessions")).toBe("security");
+    expect(blockOfHash("#wellbeing")).toBe("wellbeing");
+    // «Seguridad» is part of the account: its address, and those of what it held, still arrive (the e-mails write them)
+    for (const old of ["#security", "#sessions", "#mfa", "#password"])
+      expect(blockOfHash(old), old).toBe("account");
     expect(blockOfHash("")).toBeNull();
     expect(blockOfHash("#nothing")).toBeNull();
   });
 
   test("each place inside a block is on its screen, so the address reaches it (UX-461)", () => {
-    const page = readFileSync(join(import.meta.dir, "ProfilePage.tsx"), "utf8");
-    for (const id of Object.keys(PLACES)) expect(page).toContain(`<Subsection id="${id}"`);
+    const screens = { account: "AccountPanel.tsx", region: "RegionPanel.tsx" } as const;
+    for (const [id, block] of Object.entries(PLACES)) {
+      const screen = readFileSync(
+        join(import.meta.dir, screens[block as keyof typeof screens]),
+        "utf8",
+      );
+      expect(screen, id).toMatch(new RegExp(`<(Group|div)\\s+id="${id}"`));
+    }
   });
 });
 
-describe("the alias", () => {
+describe("the nickname", () => {
   test("never empty, never longer than 80 characters", () => {
     expect(aliasProblem("Lectora")).toBeNull();
     expect(aliasProblem("   ")).toBe("empty");

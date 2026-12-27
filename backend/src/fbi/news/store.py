@@ -191,10 +191,13 @@ def _refusal(article: Article) -> str | None:
     return None
 
 
-def write_item(conn: psycopg.Connection[Any], article: Article, policy: source_policy.SourcePolicy | None) -> Written:
+def write_item(conn: psycopg.Connection[Any], article: Article, policy: source_policy.SourcePolicy | None, *, linked: bool = False) -> Written:
     """Store an article once: ``created`` (version 1), ``new_version`` (the URL had another content), ``unchanged`` (this content of
     this URL is already there: its row) or ``refused`` (the policy lets keep nothing, the registry is unavailable, or the article is
-    not valid - the reason says which). Inside a transaction of its own (a savepoint when the caller has one)."""
+    not valid - the reason says which). Inside a transaction of its own (a savepoint when the caller has one).
+
+    ``linked`` (IA-585): the article is the source of a sentence of PrediGol's own, as those of the news of a match: a site the directory does not
+    know is kept as its address when ``source_policy.may_link`` lets its name and link be shown, and refused as ever when it does not."""
     bad = _refusal(article)
     if bad:
         return Written("refused", reason=bad)
@@ -209,9 +212,11 @@ def write_item(conn: psycopg.Connection[Any], article: Article, policy: source_p
         return Written("refused", reason="registry_unavailable")
     standing = policy.standing(article.url)
     store = source_policy.can_store(standing)
-    if store == "none":
-        return Written("refused", reason=f"store:none:{source_policy.can_extract(standing).reason}")
     publish = source_policy.can_publish(standing).level
+    if store == "none":
+        if not (linked and source_policy.may_link(standing)):
+            return Written("refused", reason=f"store:none:{source_policy.can_extract(standing).reason}")
+        store = publish = "link"
     domain = standing.domain or standing.host
     if domain is None:
         return Written("refused", reason="invalid:host")

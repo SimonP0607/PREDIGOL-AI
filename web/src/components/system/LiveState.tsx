@@ -12,7 +12,7 @@ import { EMPTY } from "@/lib/format";
 import { LiveApiError } from "@/lib/api/v1/client";
 import type { DataStatus, Section } from "@/lib/api/v1/types";
 import { t } from "@/lib/i18n";
-import { sectionCodeText } from "./sectionCode";
+import { sectionCodeText, spokenReason } from "./sectionCode";
 
 const STATUS: Record<Exclude<DataStatus, "ok">, { title: () => string; Icon: typeof Inbox }> = {
   empty: { title: () => t("admin.state.empty"), Icon: Inbox },
@@ -23,12 +23,15 @@ const STATUS: Record<Exclude<DataStatus, "ok">, { title: () => string; Icon: typ
 export function StatusNotice({
   status,
   reason,
+  reasonEs,
   code,
   compact = false,
   className,
 }: {
   status: DataStatus;
   reason: string | null;
+  /** The reason in Spanish, as the API says it (IA-594). */
+  reasonEs?: string | null | undefined;
   /** The section's code: said in the reader's language when known, else the reason as the API gave it. */
   code?: string | null | undefined;
   compact?: boolean | undefined;
@@ -37,7 +40,7 @@ export function StatusNotice({
   if (status === "ok") return null;
   const { title: titleOf, Icon } = STATUS[status];
   const title = titleOf();
-  const text = sectionCodeText(code) ?? reason ?? title;
+  const said = sectionCodeText(code) ?? spokenReason(reason, reasonEs);
   return (
     <div
       data-status={status}
@@ -56,9 +59,15 @@ export function StatusNotice({
       />
       <div>
         {!compact ? <div className="text-title text-foreground">{title}</div> : null}
-        <p className={cn(compact ? "" : "mt-1 max-w-md")} data-code={code ?? undefined}>
-          {text}
-        </p>
+        {said || compact ? (
+          <p
+            className={cn(compact ? "" : "mt-1 max-w-md")}
+            data-code={code ?? undefined}
+            title={said ? undefined : (reason ?? undefined)}
+          >
+            {said ?? title}
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -79,6 +88,7 @@ export function SectionView<T>({
       <StatusNotice
         status={section.status}
         reason={section.reason}
+        reasonEs={section.reason_es}
         code={section.code}
         compact={compact}
       />

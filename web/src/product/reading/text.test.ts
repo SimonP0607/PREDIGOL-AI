@@ -208,19 +208,19 @@ describe("what the sentences say", () => {
 
   test("the round of the match intro reads as the header reads it, never the provider's English", () => {
     const intro = f("match_intro", { competition: "La Liga", round: "Regular Season - 12" });
-    expect(factText(intro)).toBe("Partido de La Liga (Jornada 12).");
+    expect(factText(intro)).toBe("Partido de La Liga (Fecha 12).");
     expect(factText(intro)).not.toContain("Regular Season");
     expect(
       factText(f("match_intro", { competition: "Liga BetPlay", round: "Clausura - 11" })),
-    ).toBe("Partido de Liga BetPlay (Clausura · Jornada 11).");
+    ).toBe("Partido de Liga BetPlay (Clausura · Fecha 11).");
     expect(factText(f("match_intro", { competition: "La Liga" }))).toBe("Partido de La Liga.");
     // IA-294: the matchday as `match_day`, with its stage when there is one
     expect(factText(f("match_intro", { competition: "La Liga", match_day: 15 }))).toBe(
-      "Partido de La Liga (Jornada 15).",
+      "Partido de La Liga (Fecha 15).",
     );
     expect(
       factText(f("match_intro", { competition: "Liga BetPlay", match_day: 5, stage: "Clausura" })),
-    ).toBe("Partido de Liga BetPlay (Clausura · Jornada 5).");
+    ).toBe("Partido de Liga BetPlay (Clausura · Fecha 5).");
     setLocale("en");
     expect(factText(intro)).toBe("A La Liga match (Matchday 12).");
   });
@@ -261,7 +261,7 @@ describe("what the sentences say", () => {
 
   test("the result PrediGol expects, labelled when uncalibrated", () => {
     expect(factText(SAMPLES[2]!)).toBe(
-      "PrediGol ve como resultado más probable la victoria de Millonarios (52 %, estimación preliminar).",
+      "PrediGol ve como resultado más probable la victoria de Millonarios (52 %, pronóstico preliminar).",
     );
     setLocale("en");
     expect(factText(SAMPLES[2]!)).toBe(
@@ -269,13 +269,29 @@ describe("what the sentences say", () => {
     );
   });
 
-  test("a calendar that is not whole says «a lo sumo»; a form in the reader's letters", () => {
+  test("a calendar that is not whole says «a lo sumo»; a form in words, not in letters", () => {
     expect(factText(SAMPLES[11]!)).toBe(
       "Nacional llega con a lo sumo 3 días de descanso y 4 partidos en los últimos 14 días.",
     );
-    expect(factText(SAMPLES[13]!)).toContain("GGEPG en sus últimos 5 partidos");
+    expect(factText(SAMPLES[13]!)).toContain(
+      "ganó 3, empató 1 y perdió 1 de sus últimos 5 partidos",
+    );
     setLocale("en");
-    expect(factText(SAMPLES[13]!)).toContain("WWDLW in the last 5 matches");
+    expect(factText(SAMPLES[13]!)).toContain("won 3, drew 1 and lost 1 of their last 5 matches");
+  });
+
+  test("a record in words: only what there is, and one verb when it is always the same (UX-510)", () => {
+    const form = (sequence: string) =>
+      factText(
+        f("form", { team: "Nacional", sequence, n: 5, ppg: 1, goals_for: 1, goals_against: 1 }),
+      );
+    expect(form("WWDWW")).toStartWith("Nacional ganó 4 y empató 1 de sus últimos 5 partidos:");
+    expect(form("LLLLL")).toStartWith("Nacional perdió sus últimos 5 partidos:");
+    expect(factText(SAMPLES.find((x) => x.code === "venue_record")!)).toBe(
+      "En casa, Nacional ganó 3 y empató 1 de sus 4 partidos.",
+    );
+    setLocale("en");
+    expect(form("LLLLL")).toStartWith("Nacional lost their last 5 matches:");
   });
 
   test("a count of one reads in the singular, never «1 partidos» or «1 empates» (plan Partidos y Match Center, A1)", () => {
@@ -314,12 +330,12 @@ describe("what the sentences say", () => {
       "Nacional llega con 1 día de descanso y 1 partido en los últimos 14 días.",
       "Cara a cara (90 minutos): 1 partido, 1 victoria de Nacional, 1 empate y 0 de Millonarios.",
       "Nacional vuelve a jugar en 1 día.",
-      "Nacional: G en su último partido (3,00 puntos por partido; 2,0 goles a favor y 0,0 en contra por partido).",
-      "Nacional fuera: 1G 0E 0P en 1 partido.",
-      "Nacional genera 1,20 xG y concede 0,80 (en 1 partido con estadísticas).",
+      "Nacional ganó su último partido: 2,0 goles a favor y 0,0 en contra por partido.",
+      "Fuera, Nacional ganó su único partido.",
+      "Nacional crea ocasiones para 1,20 goles por partido y permite 0,80, en 1 partido con estadísticas.",
       "Nacional suma 1 partido sin perder.",
       "Nacional: Dorlan Pabón lleva 1 gol en 1 minuto de los últimos partidos.",
-      "El mercado da 40 % a la victoria de Nacional (1 casa).",
+      "Para 1 casa, lo más probable es la victoria de Nacional: 40 %.",
       "El cara a cara dice poco: 1 partido, con poco peso para este partido.",
       "Si gana Nacional: Nacional sumaría 1 punto (puesto 1.º) y Millonarios, 0 (puesto 2.º).",
     ]);
@@ -372,10 +388,12 @@ describe("what the sentences say", () => {
     }
   });
 
-  test("the market: implied probability, its move, never a price or a bookmaker", () => {
-    expect(factText(SAMPLES[22]!)).toBe("El mercado da 41 % a la victoria de Nacional (11 casas).");
+  test("the bookmakers: implied probability, its move, never a price or a name", () => {
+    expect(factText(SAMPLES[22]!)).toBe(
+      "Para 11 casas, lo más probable es la victoria de Nacional: 41 %.",
+    );
     expect(factText(SAMPLES[23]!)).toBe(
-      "Desde la apertura, la victoria de Nacional pasó de 35 % a 32 % en el mercado.",
+      "Desde que salieron las cuotas, la victoria de Nacional pasó de 35 % a 32 %.",
     );
   });
 

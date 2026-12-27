@@ -122,6 +122,11 @@ export function formatDay(
   return d ? dtf({ day: "numeric", month: "short" }, tz).format(d) : DASH;
 }
 
+/** An hour of the wall («22:00», as the API writes the quiet hours) in the reader's own format: «22:00» or «10:00 pm» (UX-515). */
+export function wallClock(hhmm: string): string {
+  return formatTime(`1970-01-01T${hhmm.slice(0, 5)}:00Z`, "UTC");
+}
+
 /** 4 oct 2026 */
 export function formatDateYear(
   value: string | number | Date | null | undefined,

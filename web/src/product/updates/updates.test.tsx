@@ -54,6 +54,7 @@ describe("the entries", () => {
   test("every entry has its words in Spanish and English, and a link only to a page that exists", () => {
     const pages = [
       /^\/my-picks$/,
+      /^\/parlays$/,
       /^\/matches$/,
       /^\/picks$/,
       /^\/profile(#football|#wellbeing)?$/,
@@ -64,7 +65,10 @@ describe("the entries", () => {
       /^\/competitions$/,
       /^\/news$/,
       /^\/transparency$/,
+      /^\/streaks$/,
+      /^\/reto$/,
       /^\/odds$/,
+      /^\/inbox$/,
     ];
     for (const locale of ["es", "en"] as const) {
       setLocale(locale);
@@ -145,6 +149,15 @@ describe("a reader who chose «Solo fútbol» or a pause (UX-464)", () => {
   test("is not told of odds, picks or parlays, nor sent to a page the choice closes", () => {
     expect(toldTo(false, UPDATES)).toBe(UPDATES);
     expect(out).toEqual([
+      "moreMarkets",
+      "picksNotice",
+      "noticesTell",
+      "percentages",
+      "oddsClear",
+      "parlaysClear",
+      "mineClear",
+      "picksClear",
+      "homeShort",
       "keepOne",
       "legMatch",
       "marketsToWatch",
@@ -264,7 +277,6 @@ describe("the page", () => {
     );
     expect(theirs).toContain('data-testid="update-from-readers"');
     expect(theirs).toContain(t("support.updates.fromReaders"));
-    expect(renderToStaticMarkup(<p>{t("support.updates.intro")}</p>)).toContain("lo decimos");
   });
 });
 

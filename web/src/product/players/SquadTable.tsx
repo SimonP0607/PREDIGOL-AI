@@ -23,6 +23,8 @@ const WIDTH: Record<SquadSort, string> = {
   assists: "w-7 max-[379px]:w-[1.625rem] sm:w-24 lg:w-32",
   rating: "w-11 max-[379px]:w-[2.375rem] sm:w-24 lg:w-32",
 };
+/** Under 320 px a column of 50 px broke «Quiroga» in two: of five figures, the minutes, the goals and the rating stay (UX-511). */
+const ONLY_WIDER: ReadonlySet<SquadSort> = new Set(["apps", "assists"]);
 const STATE_TONE = {
   baja: "bg-negative-soft text-negative",
   duda: "bg-warning-soft text-warning",
@@ -36,7 +38,7 @@ export function StatePill({ state }: { state: AbsenceState }) {
   return (
     <span
       className={cn(
-        "shrink-0 rounded-full px-2 py-0.5 text-micro font-semibold",
+        "shrink-0 rounded-full px-2 py-0.5 text-micro font-semibold max-[379px]:px-1.5",
         STATE_TONE[state],
       )}
       data-state={state}
@@ -71,6 +73,8 @@ export function SquadTable({
   const columns = told ? SORTS.filter((c) => players.some((p) => squadFigure(p, c) !== null)) : [];
   // where how many matches each one played is not known (UX-385), by goals
   const col = columns.length === 0 || columns.includes(picked) ? picked : columns[0]!;
+  const wider = (c: SquadSort) =>
+    columns.length === SORTS.length && ONLY_WIDER.has(c) && "max-[319px]:hidden";
   const groups = useMemo(
     () =>
       squadGroups(players).map((g) => ({
@@ -84,7 +88,7 @@ export function SquadTable({
       <colgroup>
         <col />
         {columns.map((c) => (
-          <col key={c} className={WIDTH[c]} />
+          <col key={c} className={cn(WIDTH[c], wider(c))} />
         ))}
       </colgroup>
       <thead className={cn(!told && "sr-only")}>
@@ -97,7 +101,7 @@ export function SquadTable({
               key={c}
               scope="col"
               aria-sort={col === c ? "descending" : "none"}
-              className="py-1 text-right font-medium"
+              className={cn("py-1 text-right font-medium", wider(c))}
             >
               <button
                 type="button"
@@ -125,7 +129,8 @@ export function SquadTable({
           <tr>
             <th
               scope="rowgroup"
-              colSpan={columns.length + 1}
+              // never more columns than the narrowest table has: the ones it asked for took their share of the name's
+              colSpan={Math.min(4, columns.length + 1)}
               className="pb-1 pt-4 text-left text-overline text-subtle-foreground"
             >
               {g.title}
@@ -135,7 +140,7 @@ export function SquadTable({
             const state = stateOf(p.id);
             return (
               <tr key={p.id} data-testid="squad-row">
-                <th scope="row" className="py-2 pr-2 text-left font-normal max-[339px]:pr-0.5">
+                <th scope="row" className="py-2 pr-2 text-left font-normal max-[349px]:pr-0.5">
                   <Link
                     to="/players/$playerId"
                     params={{ playerId: String(p.id) }}
@@ -146,7 +151,7 @@ export function SquadTable({
                       src={p.photo_url ?? null}
                       name={p.name}
                       size={28}
-                      className="max-[339px]:hidden"
+                      className="max-[349px]:hidden"
                     />
                     <span className="min-w-0">
                       <span className="block break-words font-semibold leading-tight">
@@ -169,6 +174,7 @@ export function SquadTable({
                     className={cn(
                       "numeric text-right",
                       col === c ? "font-semibold text-foreground" : "text-foreground-soft",
+                      wider(c),
                     )}
                   >
                     {figureText(p, c, locale)}

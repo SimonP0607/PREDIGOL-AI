@@ -27,6 +27,7 @@ from typing import Any, Final, Literal
 from fbi.ai import untrusted
 from fbi.ai.gates import typed_visible
 from fbi.ai.news_certainty import before_sql
+from fbi.ai.outlet_sources import name_of
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services.news import own_summary
 from fbi.picks import news_link
@@ -191,7 +192,7 @@ def linked(market_key: str, selection: str, items: Iterable[Mapping[str, Any]], 
                                                    assertion=r.get("assertion")),
                     "level": news_link.LEVEL[str(r["status"] if card else r.get("status_before") or r["status"])],
                     "side": r["side"], "kind": r["kind"], "claim": claim,
-                    "source": r["source_name"]})
+                    "source": (name_of(r["source_name"]) if card else None) or r["source_name"]})
     order = {"riesgo": 0, "confirma": 1, "contexto": 2}
     return sorted(out, key=lambda n: order[n["relation"]])
 

@@ -445,11 +445,17 @@ LEAVES_OUT: dict[str, tuple[str, ...]] = {
     "fbi/ai/gate_research.py": ("FACTS_V1_SQL",),  # the gate of research v2 asks for what extract-v1 found
     "fbi/api/services/news.py": ("FEED_MATCHES_SQL",),  # the feed; its other statement is read with ``news=`` (the match's tab alone)
 }
-"""The statements that leave out what the reader of the news wrote, in so many words: everything on the way to a pick, to a chronicle
-or to a gate. Whether a piece of news tells a pick something is the owner's seventh axis; a chronicle reads it when its sample is
-approved (the fifth axis, Muestra 4)."""
+"""The statements that leave out what the reader of the news wrote, in so many words: everything on the way to a pick, to a model's
+chronicle or to a gate. Whether a piece of news tells a pick something is the owner's seventh axis; the readers' chronicle tells it
+since IA-569, placed by the code and behind its switch (``TELLS_IT``)."""
+TELLS_IT: dict[str, tuple[str, str]] = {
+    "fbi/narrative/job.py": ("CONTEXT_SQL", "IA-569 (the fifth axis, Muestra 4): the readers' chronicle. Its other statements read by the "
+                             "ids of the packet's own items; this one reads the news of the match for the CODE to place them - no model is "
+                             "given them, no pick reads them - and only while FBI_NARRATIVE_NEWS is on, with the owner's yes to its "
+                             "sample of 26 Dec 2026"),
+}
+"""The one reader that tells a reader what the reader of the news wrote, beside the match's own tab: decided with its sample."""
 NEVER_SEES: dict[str, str] = {
-    "fbi/narrative/job.py": "by the ids of the packet's own items",
     "fbi/chronicle/inputs.py": "by the ids of the packet's own items",
     "fbi/chronicle/review.py": "by the ids a chronicle cites",
     "fbi/evalpass/reads.py": "by the ids a decision cites",
@@ -461,6 +467,7 @@ NEVER_SEES: dict[str, str] = {
     "fbi/shadowjobs/lineup_estimate.py": "only line-ups, and who plays (evidence.CONTEXT_SQL)",
     "fbi/ai/source_record.py": "only absences: the record of a source is about who plays",
     "fbi/ai/denied_reports.py": "only the kinds about who plays",
+    "fbi/ai/absence_cause.py": "only the kinds about who plays, of a player the squads tell",
     "fbi/evidence/credibility_reads.py": "only the kinds about who plays, of a player the provider knows",
     "fbi/ai/unified_readers.py": "only the kinds about who plays, or the claims of research v2",
     "fbi/ai/unified_research.py": "only the kinds about who plays, or the claims of research v2",
@@ -481,6 +488,8 @@ COUNTS_IT: dict[str, str] = {
     "fbi/ai/source_levels.py": "the display of what each source gave",
     "fbi/ai/learning.py": "the display of what each source gave (ai.source_stats)",
     "fbi/ai/label_bank_readers.py": "the LAB's bank of labels",
+    "fbi/news/sweep.py": "the sweep of general news (IA-585) reads what it wrote itself, by the key of its stories",
+    "fbi/newsdesk/reads.py": "the kind and the weight of a story of general news (IA-585) for the news page, by the key of the story",
     "fbi/news/evidence_reads.py": "the owner's replay of the grouping by address; the pipeline itself reads by article",
     "fbi/ai/team_bank.py": "IA-561, the bank of a team, in shadow: the news of a team's matches, for the owner's command line alone",
 }
@@ -506,7 +515,12 @@ def test_every_reader_of_the_evidence_is_known_and_what_decides_leaves_the_news_
 
     found = _sources()
     assert not set(LEAVES_OUT) & set(NEVER_SEES) and not (set(LEAVES_OUT) | set(NEVER_SEES)) & set(COUNTS_IT)
-    assert set(found) == set(LEAVES_OUT) | set(NEVER_SEES) | set(COUNTS_IT)
+    assert not set(TELLS_IT) & (set(LEAVES_OUT) | set(NEVER_SEES) | set(COUNTS_IT))
+    assert set(found) == set(LEAVES_OUT) | set(NEVER_SEES) | set(COUNTS_IT) | set(TELLS_IT)
+    for path, (name, why) in TELLS_IT.items():  # IA-569: one statement of it reads the news, and only what a reader may be told
+        statement = " ".join(getattr(importlib.import_module(path.removesuffix(".py").replace("/", ".")), name).split())
+        assert found[path].count("attributes ? 'news_type'") == 1 and "e.attributes ? 'news_type'" in statement, f"{path}: {name} alone"
+        assert "e.status IN ('CONFIRMED', 'PROBABLE')" in statement and "e.retrieved_at <= %(at)s" in statement and len(why) > 80
     for path, names in LEAVES_OUT.items():
         module = importlib.import_module(path.removesuffix(".py").replace("/", "."))
         for name in names:

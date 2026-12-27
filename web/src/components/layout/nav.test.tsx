@@ -85,6 +85,8 @@ describe("five destinations", () => {
       ["/my-picks", "/my-picks"],
       ["/parlays", "more"],
       ["/odds", "more"],
+      ["/streaks", "more"],
+      ["/reto", "more"],
       ["/transparency", "more"],
       ["/help", "more"],
       ["/help/glossary", "more"],
@@ -104,6 +106,8 @@ describe("five destinations", () => {
     expect(moreNav.map((i) => i.to)).toEqual([
       "/parlays",
       "/odds",
+      "/streaks",
+      "/reto",
       "/transparency",
       "/news",
       "/help",

@@ -2,7 +2,79 @@
   "items": {
     "calendar": {
       "title": "Your matches, in your calendar",
-      "body": "In Profile, under “Your football”, you create a link with your teams' matches and add it to the calendar on your phone or computer. If a time changes, it corrects itself."
+      "body": "In Profile, under “Teams and leagues”, you create a link with your teams' matches and add it to the calendar on your phone or computer. If a time changes, it corrects itself."
+    },
+    "votes": {
+      "title": "Who wins? Vote in every match",
+      "body": "Say who wins before it starts and see what the other readers and PrediGol think. In time you see who is right more often: you or PrediGol."
+    },
+    "challenge": {
+      "title": "Daily challenge: a hidden player",
+      "body": "Three clues and five tries to say who he is. Each miss opens another clue, and there is a new one every day. It is in More and on Home."
+    },
+    "moreMarkets": {
+      "title": "More markets in every match",
+      "body": "The correct score, who wins and both teams to score, the goals of each half, the corners handicap and many more, with what each bookmaker pays. Each market is listed once: inside, you choose the team and the half."
+    },
+    "unheard": {
+      "title": "Who there is no fresh news of",
+      "body": "In a match’s news, below each team: who was out before and nobody has mentioned since. Most are still out; some may be back."
+    },
+    "streaks": {
+      "title": "Streaks: who has been repeating for several matches",
+      "body": "A new page with the teams that have been winning, scoring or keeping clean sheets for several matches, and who they play next. Their streaks are on each match's page too."
+    },
+    "picksNotice": {
+      "title": "A notice on days with picks",
+      "body": "On days with picks, your phone tells you how many there are and when the first one starts. One a day at most; on days without picks nothing arrives. Turn it off with the bell on «Today's picks»."
+    },
+    "noticesTell": {
+      "title": "Notices that say what happened",
+      "body": "Each notice says which selection won or lost and how the match ended; a parlay’s, how many you got right. Tap it and that parlay opens."
+    },
+    "percentages": {
+      "title": "Do our percentages hold up?",
+      "body": "In “How PrediGol is doing” you see, for each percentage we gave, how many times it really happened. And while there are no picks, what was missing most each day."
+    },
+    "profileShort": {
+      "title": "Your profile, shorter",
+      "body": "At the top, your account and how long your membership runs. Below it, your teams and leagues, notices, language and time, and your data: each on its own screen and with less to read."
+    },
+    "oddsClear": {
+      "title": "Odds, easier to compare",
+      "body": "Every match in one list, with the big leagues and yours at the top. Choose what to see: who wins, the goals or any other market. Tap a match to compare what each bookmaker pays, and a price to take it to your parlay."
+    },
+    "parlaysClear": {
+      "title": "Parlays, clearer",
+      "body": "Build your own by tapping the odds you like: My parlay tells you in words how many of every 100 like it would be right. And PrediGol builds you one when there is something to build it with."
+    },
+    "mineClear": {
+      "title": "My picks, clearer",
+      "body": "At the top, what you still have to play, with the live score. Then, how many you have won in 7 days, in 30 or in all. At the end, what is over: each parlay in a line and, with a tap, its selections."
+    },
+    "clubsClear": {
+      "title": "Leagues, teams and players, clearer",
+      "body": "On each league, its table, its matches and its leaders. On each team, when it plays, who is missing, its form and its news. Tap “Follow” on the page of a league, a team or a player to keep them among yours."
+    },
+    "picksClear": {
+      "title": "Picks, clearer",
+      "body": "Each pick says what to choose, the odds and who pays them, and what PrediGol gives it against the bookmakers. With a tap you see why it has value and what can go wrong. If there are none one day, we tell you why."
+    },
+    "newsByMatch": {
+      "title": "News, by match",
+      "body": "Each match's news, together: who is missing, what the coach said and what changed in the squad. Yours come first. On each, who says it and how sure it is."
+    },
+    "matchPage": {
+      "title": "A match's page, shorter",
+      "body": "First, who wins; then a line each for who is missing, the head to head, the rest and the referee, with the detail a tap away. When it is over, a table with what happened and what was expected."
+    },
+    "matchList": {
+      "title": "Matches, easier to read",
+      "body": "Each team with its chance of winning, the big leagues and yours open, and the rest a tap away. Follow a league with the star and it will come first."
+    },
+    "homeShort": {
+      "title": "Home, shorter",
+      "body": "First, the day's picks; then your matches, what is live and what comes next. Each match appears only once, and if it is about to start we tell you how many minutes are left."
     },
     "keepOne": {
       "title": "Save a selection of your own",
@@ -94,7 +166,7 @@
     },
     "summary": {
       "title": "The match Summary, first to understand",
-      "body": "Before kick-off, a match's Summary opens with the reading and the forecast, then the published picks and the best prices. Form, table, head to head, schedule, absences and line-ups are still there, one tap further down, under «Go deeper»."
+      "body": "Before kick-off, a match's Summary opens with the chronicle and the forecast, then the published picks and the best prices. Form, table, head to head, schedule, absences and line-ups are still there, one tap further down, under «Go deeper»."
     },
     "compactWhy": {
       "title": "Each pick's why, in one line",
@@ -106,7 +178,7 @@
     },
     "followMore": {
       "title": "Follow players and markets too",
-      "body": "In Profile → Your football, besides leagues and teams, you can follow up to 20 players and 5 markets; also with «Follow» on a player's card or in a match's Markets tab. They only order what you see: they change no pick, probability or price."
+      "body": "In your profile, in “Teams and leagues”, besides leagues and teams you can follow up to 20 players and 5 markets; also with “Follow” on a player's card or in a match's Markets tab. They only order what you see: they change no pick, probability or price."
     },
     "keyPoints": {
       "title": "Key points and «Why there is value»",
@@ -153,7 +225,7 @@
     "myPicks": "Go to My picks",
     "matches": "See the matches",
     "picks": "See the picks",
-    "profile": "Go to your football",
+    "profile": "Go to Teams and leagues",
     "wellbeing": "Go to your profile",
     "help": "Go to Help",
     "home": "Go to Home",
@@ -162,8 +234,12 @@
     "teams": "See the teams",
     "competitions": "See the competitions",
     "news": "Go to News",
-    "transparency": "Go to Transparency",
-    "odds": "See the odds"
+    "transparency": "See how PrediGol is doing",
+    "odds": "See the odds",
+    "parlays": "See the parlays",
+    "inbox": "See your notices",
+    "streaks": "See the streaks",
+    "challenge": "Play today's"
   },
   "older": "See earlier updates"
 }

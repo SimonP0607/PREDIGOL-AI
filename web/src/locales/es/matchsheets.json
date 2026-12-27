@@ -2,14 +2,14 @@
   "playerCard": {
     "matches": "Sus partidos",
     "started": "titular · {minutes}′",
-    "cameOn": "entró desde el banquillo · {minutes}′",
+    "cameOn": "entró desde la banca · {minutes}′",
     "rating": "Valoración del partido",
     "ratingHint": "De 1 a 10, publicada al terminar el partido",
     "matchSource": "Durante el partido, las cifras se actualizan con cada evento.",
     "position": {
-      "goalkeeper": "Portero",
+      "goalkeeper": "Arquero",
       "defender": "Defensa",
-      "midfielder": "Centrocampista",
+      "midfielder": "Mediocampista",
       "forward": "Delantero"
     },
     "at": {
@@ -29,8 +29,8 @@
       "assists_other": "asist.",
       "shots_one": "tiro",
       "shots_other": "tiros",
-      "shotsOn_one": "a puerta",
-      "shotsOn_other": "a puerta",
+      "shotsOn_one": "al arco",
+      "shotsOn_other": "al arco",
       "keyPasses_one": "pase clave",
       "keyPasses_other": "pases clave",
       "dribbles_one": "regates",
@@ -39,16 +39,14 @@
       "duels_other": "duelos",
       "foulsDrawn_one": "falta rec.",
       "foulsDrawn_other": "faltas rec.",
-      "saves_one": "parada",
-      "saves_other": "paradas",
-      "conceded_one": "encajado",
-      "conceded_other": "encajados",
+      "saves_one": "atajada",
+      "saves_other": "atajadas",
+      "conceded_one": "gol recibido",
+      "conceded_other": "goles recibidos",
       "passes_one": "pase",
       "passes_other": "pases"
     }
   },
-  "houses_one": "En 1 casa",
-  "houses_other": "En {count} casas",
   "injury": {
     "word": {
       "injury": "Lesión",

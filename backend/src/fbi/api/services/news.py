@@ -7,7 +7,8 @@ every item is the one ``fbi.ai.evidence`` decided (that module is neither import
 (``digest``, plan de Inicio 3.3): a «confirmed» there needs an official source or two distinct outlets, and shows as «probable»
 when it has neither. Only the
 match's own items reach a reader: ``fixture_id`` is the match, never another one of the same teams, and never generic news to
-fill the space.
+fill the space. (IA-585: what the sweep of general news learnt of a club in the days before is stored as an item of its next match, in the
+form of the match's own reader; it leaves the match with its story, ``STANDS_SQL``.)
 
 What never leaves this module:
 
@@ -25,6 +26,9 @@ or the team's eleven); medium - the same without a name, or the coach; low - the
 
 **A contradiction is shown as such, with both sources**: the items of one subject (the same player of the same team) that
 contradict each other become one card with each claim and its own sources.
+
+**Who was out for an earlier match and has had no news since** (``carried``, IA-572; ``FBI_NEWS_CARRIED``): apart from the items, with no
+status of its own - it is no news of this match (``fbi.ai.team_bank``).
 
 **Whether it was searched** (IA-016): the match's answer says whether PrediGol Intelligence searched the web for it, when it last did, how
 many searches it paid and how many pages it read - from the ledger (``ai.usage``) and the passes of the day (``ai.fixture_passes``), read
@@ -44,18 +48,22 @@ import unicodedata
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Final, Literal, cast, get_args
+from zoneinfo import ZoneInfo
 
 import psycopg
 import structlog
 
-from fbi.ai import claim_text
-from fbi.ai.gates import typed_visible
+from fbi.ai import claim_text, team_bank
+from fbi.ai.gates import STANDS_SQL, typed_visible
 from fbi.ai.news_certainty import NOT_LISTED
+from fbi.ai.outlet_sources import name_of, named, publisher_of
 from fbi.api.cache import shared
 from fbi.api.contracts.news import (
     Assertion,
+    CarriedAbsence,
+    FeedBy,
     FeedStatus,
     MatchNews,
     NewsClaim,
@@ -77,8 +85,11 @@ from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services.follows import Follows, follow_reason
 from fbi.api.services.reading import narrative_mode
-from fbi.api.switches import user_switch
+from fbi.api.services.spanish import reads_as_spanish
+from fbi.api.switches import news_carried_on, user_switch
 from fbi.core.clock import now
+from fbi.core.said_here import said_here
+from fbi.intel.day_priority import group_of
 
 log = structlog.get_logger(__name__)
 
@@ -118,55 +129,19 @@ PER_MATCH_MAX: Final = 2
 """A match fills no more than two of the summary's places, so one busy match does not become the whole block."""
 """Home's block 4 shows only what is confirmed or probable (plan section 24)."""
 
-# ── does a summary read as Spanish? ──────────────────────────────────────────────────────────────────────────────────
-
-SPANISH: Final = frozenset({
-    "el", "la", "los", "las", "del", "de", "en", "y", "es", "una", "un", "que", "por", "para", "con", "según", "segun",
-    "se", "su", "sus", "al", "lo", "este", "esta", "está", "será", "sera", "pero", "sin", "como", "más", "tras", "ante",
-    "sobre", "desde", "hasta", "también", "tambien", "ya", "aunque", "porque", "cuando", "donde", "partido", "baja",
-    "bajas", "lesión", "lesion", "jugará", "jugara", "jugador", "equipo", "alineación", "alineacion", "titular", "duda",
-    "entrenador", "convocatoria", "estará", "estara", "podría", "podria", "fuente", "indica", "informa"})
-"""Common Spanish words: a summary needs two of them..."""
-SPANISH_ONLY: Final = frozenset({
-    "el", "los", "las", "y", "según", "segun", "está", "será", "jugará", "lesión", "alineación", "también", "aunque",
-    "partido", "baja", "bajas", "entrenador", "convocatoria", "estará", "podría"})
-"""...and one that the neighbouring languages do not use..."""
-OTHER: Final = frozenset({
-    # English
-    "the", "is", "are", "and", "of", "to", "will", "has", "have", "with", "for", "from", "his", "he", "be", "was", "not",
-    "that", "this", "after", "at", "by", "on", "in",
-    # Portuguese
-    "não", "nao", "uma", "com", "em", "os", "do", "da", "dos", "é", "ele", "foi", "pelo", "pela", "ao", "também",
-    # Italian
-    "il", "di", "che", "è", "non", "gli", "della", "sono", "per", "nel", "alla", "dei", "anche", "ha",
-    # French
-    "le", "les", "des", "est", "une", "pas", "du", "au", "avec", "selon", "pour", "sur", "qui",
-    # German and Dutch
-    "der", "die", "das", "und", "ist", "nicht", "mit", "von", "het", "een", "van", "niet", "op", "zijn", "ook",
-    # Turkish
-    "ve", "bir", "ile", "için", "icin", "olarak"})
-"""...and at least twice as many as the words of another language."""
-WORD: Final = re.compile(r"[^\W\d_]+")
-
-
-def reads_as_spanish(text: str) -> bool:
-    """Whether a summary reads as Spanish (pure): two common Spanish words, one only Spanish uses, and at least twice as many
-    as the words of English, Portuguese, Italian, French, German, Dutch or Turkish. A name never decides it either way."""
-    words = WORD.findall(text.lower())
-    spanish = sum(1 for w in words if w in SPANISH)
-    only = sum(1 for w in words if w in SPANISH_ONLY)
-    other = sum(1 for w in words if w in OTHER)
-    return spanish >= 2 and only >= 1 and spanish >= 2 * other
-
-
-def own_summary(claim: str | None, title: str | None) -> str | None:
+def own_summary(claim: str | None, title: str | None, *, info: bool = False, player: str | None = None, outlets: Sequence[str] = ()) -> str | None:
     """The summary a reader may get (pure): PrediGol's own sentence when it reads as Spanish, carries no link and does not
     repeat the source's title; otherwise nothing (the web words the card from its kind, player and team).
 
     IA-552: and it never names a search result by the number the server gave it («Según R4, ...») nor ends on what the page «does not
     say»: ``fbi.ai.claim_text.tidy`` takes both out of a sentence stored before the collector did it itself, and a sentence it cannot
     mend is not shown. The sentence is judged AS IT WAS WRITTEN - its language is not that of what is left of it («Según R5, Rahul
-    Bheke está lesionado» reads as Spanish; three words of it no longer say so) - so nothing is shown now that was not shown before."""
+    Bheke está lesionado» reads as Spanish; three words of it no longer say so) - so nothing is shown now that was not shown before.
+
+    IA-593: ``info``, a fact that does not say whether anybody plays, goes without the notes about it that its page did not have; ``player`` is named
+    when the sentence only points at him; and what ``outlets`` agree on does not open with the name of one of them.
+
+    IA-595: an outlet it does name is told by its name and not by its address («según La Nazione», never «según lanazione.it»)."""
     if not claim:
         return None
     written = " ".join(claim.split())
@@ -176,7 +151,9 @@ def own_summary(claim: str | None, title: str | None) -> str | None:
         heading = " ".join(title.split()).lower()
         if len(heading) >= TITLE_MIN and heading in written.lower():
             return None
-    return claim_text.tidy(written) if reads_as_spanish(written) else None
+    text = claim_text.tidy(written, info=info) if reads_as_spanish(written) else None
+    text = claim_text.plainly(claim_text.naming(claim_text.unsourced(text, outlets), player))
+    return None if text is None else said_here(named(text))
 
 
 # ── one item as read, and its card ───────────────────────────────────────────────────────────────────────────────────
@@ -234,7 +211,7 @@ def _row(r: Mapping[str, Any], *, translated: bool = False) -> Row:
                tier=str(r["source_tier"]), published_at=r["published_at"], retrieved_at=r["retrieved_at"],
                last_seen_at=r["last_seen_at"], story_key=str(r["story_key"]), status=str(r["status"]),
                assertion=assertion if assertion in ASSERTIONS else "info", player=player, title=r.get("title"),
-               headline_es=_headline(r.get("headline_es")) if translated else None,
+               headline_es=said_here(named(_headline(r.get("headline_es")) or "")) or None if translated else None,
                headline_en=_headline(r.get("headline_en")) if translated else None,
                claim_en=claim_text.tidy_en(_text(r.get("claim_en"))) if translated else None,
                listed=r.get("status_reason") == NOT_LISTED, news_type=_text(r.get("news_type")), level=_text(r.get("news_level")),
@@ -254,6 +231,10 @@ def day_only(moment: datetime | None) -> bool:
 
 
 def source_name(raw: str) -> str:
+    """What a reader is told the outlet is called: its name (``fbi.ai.outlet_sources.name_of``, IA-595), or its address without the «www.»."""
+    known = name_of(raw)
+    if known is not None:
+        return known
     name = raw.strip()
     if name.lower().startswith("www."):
         name = name[4:]
@@ -324,16 +305,48 @@ class Story:
         return max(self.chosen, key=lambda r: (r.when, r.id))
 
     def claim(self) -> NewsClaim:
-        text = None
+        text = text_en = None
         newest_first = sorted(self.chosen, key=lambda x: (x.when, x.id), reverse=True)
-        source = newest_first[0]
+        # what is confirmed is told by the item, not by the first of the outlets that agree (IA-593)
+        outlets = tuple({n for r in newest_first for n in (r.source_name, source_name(r.source_name))}) if self.status == "CONFIRMED" else ()
         for r in newest_first:
-            text = own_summary(r.claim, r.title)
+            text = own_summary(r.claim, r.title, info=r.assertion == "info" and r.news_type is None, player=r.player, outlets=outlets)
             if text:
-                source = r
+                text_en = r.claim_en
                 break
-        return NewsClaim(text=text, lang="es", text_en=source.claim_en, assertion=cast(Assertion, self.newest.assertion),
+        if text is None and self.status != "CONTRADICTORY":
+            # a sentence that cannot be shown - it came in the language of its page: the item's own headline (A11), which says the same in Spanish
+            lead = next((r for r in newest_first if r.headline_es), None)
+            if lead is not None and lead.headline_es is not None:
+                text, text_en = _sentence(lead.headline_es), lead.claim_en or _sentence(lead.headline_en)
+        return NewsClaim(text=text, lang="es", text_en=text_en or newest_first[0].claim_en, assertion=cast(Assertion, self.newest.assertion),
                          sources=_sources(self.chosen))
+
+
+def _sentence(headline: str | None) -> str | None:
+    return None if not headline else headline if headline[-1] in ".!?…»\"" else headline + "."
+
+
+def is_news(row: Row) -> bool:
+    """Whether an item is worth a line of a reader's page (pure; IA-593, what UX read on 26 Dec 2026: «a un lector no le dicen nada»). Whoever says that
+    somebody is out, in doubt, back or starting always is, and so is what the reader of the news wrote. A fact that says none of that (``info``)
+    is when its sentence tells something (``claim_text.tells_nothing``) or, when that sentence cannot be shown, when it has a headline of its own."""
+    if row.assertion != "info" or row.news_type is not None:
+        return True
+    written = " ".join(row.claim.split())
+    if reads_as_spanish(written):
+        return not claim_text.tells_nothing(written, row.kind)
+    return row.headline_es is not None
+
+
+def confirmed_by(rows: Sequence[Row], status: NewsStatus) -> Literal["official", "media", "list"] | None:
+    """What confirms a CONFIRMED item (pure; UX, 25-dic-2026: the web was working it out from the sources it could see): an official source
+    first - it needs nobody else -, then the official matchday list of the match (``Row.listed``), then the outlets that agree."""
+    if status != "CONFIRMED":
+        return None
+    if any(r.tier == "official" for r in rows):
+        return "official"
+    return "list" if any(r.listed for r in rows) else "media"
 
 
 def _card(stories: Sequence[Story], status: NewsStatus, teams: Mapping[int, NewsTeam]) -> NewsItem:
@@ -346,7 +359,8 @@ def _card(stories: Sequence[Story], status: NewsStatus, teams: Mapping[int, News
     own = status != "CONTRADICTORY"  # a headline of one side would take that side
     return NewsItem(
         id=f"n{min(r.id for s in ordered for r in s.rows)}", kind=cast(NewsKind, lead.kind if lead.kind in KINDS else "other"),
-        status=status, relevance=relevance, team=teams.get(lead.team_id) if lead.team_id is not None else None,
+        status=status, confirmed_by=confirmed_by(rows, status), relevance=relevance,
+        team=teams.get(lead.team_id) if lead.team_id is not None else None,
         news_type=cast(NewsType, lead.news_type) if lead.news_type in NEWS_TYPES else None,
         player=player, person=lead.person if lead.news_type in NEWS_TYPES else None, claims=[s.claim() for s in ordered],
         published_at=published, published_day_only=day_only(published), seen_at=max(r.seen for r in rows),
@@ -379,24 +393,17 @@ def cards(rows: Iterable[Row], teams: Mapping[int, NewsTeam]) -> list[NewsItem]:
 
 # ── Home's summary (plan de Inicio, 3.3) ─────────────────────────────────────────────────────────────────────────────
 
-COMPOUND: Final = frozenset({"com", "co", "org", "net", "gov", "edu", "ac"})
-"""Second-level labels that make a country's suffix two labels long (``marca.com.co``, ``bbc.co.uk``)."""
 OUTLETS: Final = frozenset({"official", "competition", "club", "journalist", "media"})
 """The standings that count as an outlet: an aggregator, a social post or an unknown site never corroborates."""
 
 
 def outlet_key(source: NewsSource) -> str:
-    """The outlet behind a source, so two pages of one site - or its subdomains - are one outlet (pure): the address's
-    registered name (``es.marca.com`` and ``www.marca.com`` are ``marca.com``), else the name the search gave."""
+    """The outlet behind a source, so two pages of one site - or its subdomains, or two papers of one house (IA-595) - are one outlet: who publishes
+    the address (``fbi.ai.outlet_sources.publisher_of``: ``es.marca.com`` is ``marca.com``'s), else the name the search gave."""
     host = source.name.lower()
     if source.url and URL.match(source.url):
         host = re.sub(r"^https?://", "", source.url).split("/", 1)[0].split(":", 1)[0].lower()
-    host = host.removeprefix("www.")
-    labels = [x for x in host.split(".") if x]
-    if len(labels) < 2:
-        return host
-    keep = 3 if len(labels) >= 3 and labels[-2] in COMPOUND and len(labels[-1]) == 2 else 2
-    return ".".join(labels[-keep:])
+    return publisher_of(host) or host
 
 
 def corroborated(item: NewsItem) -> bool:
@@ -462,7 +469,7 @@ SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, th.name AS home_name,
  WHERE f.id = %(f)s
 """
 
-EVIDENCE_SQL = """
+EVIDENCE_SQL = f"""
 SELECT x.*, tes.headline AS headline_es, ten.headline AS headline_en, ten.claim AS claim_en FROM (
   SELECT e.id, e.fixture_id, e.team_id, e.kind, e.claim, e.source_name, e.source_url, e.source_tier, e.published_at,
          e.retrieved_at, e.last_seen_at, e.story_key, e.status, e.status_reason, e.content_hash,
@@ -472,7 +479,7 @@ SELECT x.*, tes.headline AS headline_es, ten.headline AS headline_en, ten.claim 
          row_number() OVER (PARTITION BY e.fixture_id ORDER BY e.retrieved_at DESC, e.id DESC) AS n
     FROM ai.evidence e
    WHERE e.fixture_id = ANY(%(fixtures)s) AND e.origin = 'web' AND e.retrieved_at <= %(at)s
-     AND (e.subject_type IS NULL OR %(typed)s)
+     AND (e.subject_type IS NULL OR %(typed)s) AND {STANDS_SQL}
 ) x
 LEFT JOIN LATERAL (SELECT t.headline FROM ai.evidence_translations t
                     WHERE t.evidence_id = x.id AND t.content_hash = x.content_hash AND t.lang = 'es'
@@ -607,7 +614,7 @@ def _read(conn: Conn, fixtures: Sequence[int], at: datetime, *, news: bool = Fal
     for r in fetch_all(conn, EVIDENCE_SQL, {"fixtures": list(fixtures), "at": at, "limit": MAX_READ,
                                             "translated": translated, "typed": typed_visible(conn)}):
         row = _row(r, translated=translated)
-        if news or row.news_type is None:
+        if (news or row.news_type is None) and is_news(row):
             found[int(r["fixture_id"])].append(row)
     return found
 
@@ -616,6 +623,67 @@ def stored_items(conn: Conn, fixture_id: int, *, at: datetime, news: bool = Fals
     """The web's items of one match exactly as its news read them (``EVIDENCE_SQL``): what the owner's diagnosis (IA-019) counts by status
     (``news=True``: the match's tab carries what the reader of the news wrote) and what the page of the analysis cites (without it)."""
     return _read(conn, [fixture_id], at, news=news).get(fixture_id, [])
+
+
+CARRIED_PER_TEAM: Final = 6
+"""The most absences of an earlier match told of each team: the players it names most first."""
+CARRIED_SECONDS: Final = 300
+MONTHS: Final = (("enero", "January"), ("febrero", "February"), ("marzo", "March"), ("abril", "April"), ("mayo", "May"), ("junio", "June"),
+                 ("julio", "July"), ("agosto", "August"), ("septiembre", "September"), ("octubre", "October"), ("noviembre", "November"),
+                 ("diciembre", "December"))
+
+
+def carried_text(day: date, kind: str, missed: int) -> tuple[str, str]:
+    """What is said under the name, in Spanish and in English (IA-572; the owner approved it on 26 Dec 2026): when he was told out, the
+    squads since that did not name him, and that nothing new is known. Never «es baja»: one in five is back, three in ten of the ones
+    the team was naming (``fbi.ai.team_bank``). Pure."""
+    es, en = MONTHS[day.month - 1]
+    injured = kind == "injury"
+    was = f"Fue baja{' por lesión' if injured else ''} el {day.day} de {es}."
+    was_en = f"Out{' injured' if injured else ''} on {day.day} {en}."
+    if not missed:
+        return f"{was} Desde entonces no hay noticia nueva sobre su estado.", f"{was_en} No new word since."
+    lists = "la única convocatoria conocida" if missed == 1 else f"ninguna de las {missed} convocatorias conocidas"
+    squads = "the team's only known matchday squad" if missed == 1 else f"any of the team's {missed} known matchday squads"
+    return (f"{was} Desde entonces no figura en {lists} de su equipo y no hay noticia nueva sobre su estado.",
+            f"{was_en} Not in {squads} since, and no new word.")
+
+
+@shared(CARRIED_SECONDS)
+def _carried(conn: Conn, fixture_id: int, teams: tuple[tuple[int, str, str], ...]) -> list[CarriedAbsence]:
+    """The absences of an earlier match with no news since, of the two teams of a match not started yet (``teams``: id, name, side)."""
+    moment = now()
+    out: list[CarriedAbsence] = []
+    got = team_bank.read(conn, [t for t, _, _ in teams], at=moment)
+    told_in: dict[int, list[Row]] = {}
+    for team, name, side in teams:
+        if all(m.fixture_id != fixture_id for m in got.matches.get(team, ())):
+            continue  # further ahead than the bank looks: it carries nothing to that match yet
+        rivals = {m.fixture_id: m.rival for m in got.matches[team]}
+        for e in team_bank.unheard(got, team, fixture_id, at=moment)[:CARRIED_PER_TEAM]:
+            if e.fixture_id not in told_in:
+                told_in[e.fixture_id] = stored_items(conn, e.fixture_id, at=moment)
+            day, kind = e.told_at.astimezone(DAY_TZ).date(), "injury" if "injury" in e.kinds else "doubtful"
+            es, en = carried_text(day, kind, e.missed)
+            out.append(CarriedAbsence(
+                team=NewsTeam(id=team, name=name, side=cast(Literal["home", "away"], side)), player=e.name, kind=cast(Literal["injury", "doubtful"], kind),
+                last_word_on=day, rival=rivals.get(e.fixture_id, ""), missed_squads=e.missed,
+                sources=_sources([r for r in told_in[e.fixture_id] if r.id in e.evidence]), text_es=es, text_en=en))
+    return out
+
+
+def carried_absences(conn: Conn, fixture: Mapping[str, Any]) -> list[CarriedAbsence] | None:
+    """What ``MatchNews.carried`` says: None while the switch is off, once the match has started - its own line-ups speak then - or when it
+    cannot be read (in a savepoint: a failure here never breaks the news)."""
+    if not news_carried_on() or fixture["status_group"] != "scheduled" or fixture["kickoff_at"] <= now():
+        return None
+    teams = tuple((t.id, t.name, t.side) for t in _teams(fixture).values())
+    try:
+        with conn.transaction():
+            return _carried(conn, int(fixture["id"]), teams)
+    except psycopg.Error as exc:
+        log.warning("news.carried_unreadable", fixture_id=int(fixture["id"]), error=type(exc).__name__)
+        return None
 
 
 def match_news(conn: Conn, fixture_id: int, *, at: datetime | None = None) -> Envelope[MatchNews | None]:
@@ -629,7 +697,7 @@ def match_news(conn: Conn, fixture_id: int, *, at: datetime | None = None) -> En
     search = _search(conn, fixture_id, moment)
     if search.searched == "no":
         search = _with_plan(conn, fixture_id, moment, search)
-    body = MatchNews(fixture_id=fixture_id, items=items, counts=counts(items), search=search)
+    body = MatchNews(fixture_id=fixture_id, items=items, counts=counts(items), search=search, carried=carried_absences(conn, fixture))
     if not items:
         return unavailable(body, empty_reason(search), status=DataStatus.EMPTY, count=0)
     return ok(body, count=len(items), data_as_of=max(i.seen_at for i in items))
@@ -674,11 +742,12 @@ FEED_BEFORE: Final = timedelta(hours=3)
 FEED_AFTER: Final = timedelta(hours=72)
 FEED_MATCHES: Final = 300
 FEED_STATUSES: Final[tuple[FeedStatus, ...]] = ("CONFIRMED", "PROBABLE", "CONTRADICTORY", "RUMOR")
+DAY_TZ: Final = ZoneInfo("America/Bogota")
 
 FEED_MATCHES_SQL = """
 SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, th.name AS home_name, th.logo_url AS home_logo,
        f.away_team_id, ta.name AS away_name, ta.logo_url AS away_logo,
-       c.id AS competition_id, c.name AS competition, c.country AS competition_country
+       c.id AS competition_id, c.name AS competition, c.country AS competition_country, c.provider_league_id, c.tier
   FROM core.fixtures f
   JOIN core.teams th ON th.id = f.home_team_id
   JOIN core.teams ta ON ta.id = f.away_team_id
@@ -710,15 +779,27 @@ def _feed_items(conn: Conn, *, at: datetime) -> list[tuple[Mapping[str, Any], Ne
     return found
 
 
+def _match_order(f: Mapping[str, Any], match: TodayNewsMatch, follows: Follows) -> tuple[int, date, int, int, str, datetime, int]:
+    """Where a match goes in the page by match (UX-509): the reader's own teams first, then their leagues; then by day and, in a day, the
+    leagues in Partidos' order (``priority_group``, then their division), each one's matches by the hour. The suggested leagues of a reader
+    who chose none are not theirs."""
+    mine = 2 if match.followed is None or follows.suggested else 0 if match.followed.kind == "team" else 1
+    return (mine, match.kickoff_at.astimezone(DAY_TZ).date(), group_of(f["provider_league_id"]), int(f["tier"] or 99),
+            f"{match.competition} {f['competition_id']}", match.kickoff_at, match.fixture_id)
+
+
 def feed(conn: Conn, follows: Follows, *, mine: bool = False, status: FeedStatus | None = None, kind: str | None = None,
-         team: int | None = None, limit: int = 20, offset: int = 0, at: datetime | None = None) -> Envelope[NewsFeed | None]:
+         team: int | None = None, by: FeedBy = "item", limit: int = 20, offset: int = 0,
+         at: datetime | None = None) -> Envelope[NewsFeed | None]:
     """The Noticias section: the items of the matches not yet over, newest first, with the filters of the page - the reader's
-    own matches (``mine``), a status, a kind, a team. Read only: nothing is searched and nothing of PrediGol Intelligence
-    changes. ``not_available`` while the owner keeps the news from readers (FBI_NEWS_USERS=0)."""
+    own matches (``mine``), a status, a kind, a team. ``by=match`` pages over the matches instead (UX-509): each with every item of
+    its own, so a page never says «1 baja» of a team that has eight. Read only: nothing is searched and nothing of PrediGol
+    Intelligence changes. ``not_available`` while the owner keeps the news from readers (FBI_NEWS_USERS=0)."""
     if not users_may_see():
         return unavailable(None, "The news are not shown to users at the moment.")
     moment = at or now()
     listed: list[tuple[TodayNewsMatch, NewsItem]] = []
+    order: dict[int, tuple[int, date, int, int, str, datetime, int]] = {}
     for f, card in _feed_items(conn, at=moment.replace(second=0, microsecond=0)):
         reason = follow_reason((int(f["home_team_id"]), str(f["home_name"])), (int(f["away_team_id"]), str(f["away_name"])),
                                (int(f["competition_id"]), str(f["competition"])), follows)
@@ -728,19 +809,30 @@ def feed(conn: Conn, follows: Follows, *, mine: bool = False, status: FeedStatus
             continue
         if team is not None and team not in (int(f["home_team_id"]), int(f["away_team_id"])):
             continue
-        listed.append((TodayNewsMatch(fixture_id=int(f["id"]), kickoff_at=f["kickoff_at"],
-                                      status_group=str(f["status_group"]), home=f["home_name"], away=f["away_name"],
-                                      competition=f["competition"], competition_country=f["competition_country"], home_id=int(f["home_team_id"]),
-                                      away_id=int(f["away_team_id"]), home_logo=f.get("home_logo"),
-                                      away_logo=f.get("away_logo"), followed=reason), card))
+        match = TodayNewsMatch(fixture_id=int(f["id"]), kickoff_at=f["kickoff_at"], status_group=str(f["status_group"]),
+                               home=f["home_name"], away=f["away_name"], competition=f["competition"],
+                               competition_country=f["competition_country"], home_id=int(f["home_team_id"]),
+                               away_id=int(f["away_team_id"]), home_logo=f.get("home_logo"), away_logo=f.get("away_logo"),
+                               followed=reason)
+        order.setdefault(match.fixture_id, _match_order(f, match, follows))
+        listed.append((match, card))
     by_status: dict[FeedStatus, int] = dict.fromkeys(FEED_STATUSES, 0)
     for _, card in listed:
         by_status[cast(FeedStatus, card.status)] += 1
     shown = [pair for pair in listed if status is None or pair[1].status == status]
-    page = shown[offset:offset + limit]
-    body = NewsFeed(items=[TodayNewsItem(match=m, item=c) for m, c in page], total=len(shown), counts=by_status,
-                    next_offset=offset + limit if offset + limit < len(shown) else None,
-                    suggested=follows.suggested if mine else False)
+    matches: dict[int, list[tuple[TodayNewsMatch, NewsItem]]] = defaultdict(list)
+    for pair in shown:
+        matches[pair[0].fixture_id].append(pair)
+    if by == "match":
+        ids = sorted(matches, key=lambda i: order[i])
+        page = [pair for i in ids[offset:offset + limit] for pair in matches[i]]
+        length = len(ids)
+    else:
+        page = shown[offset:offset + limit]
+        length = len(shown)
+    body = NewsFeed(items=[TodayNewsItem(match=m, item=c) for m, c in page], total=len(shown), matches=len(matches),
+                    counts=by_status, next_offset=offset + limit if offset + limit < length else None,
+                    suggested=follows.suggested if mine or by == "match" else False)
     if not shown:
         return unavailable(body, "No news of the matches not yet over.", status=DataStatus.EMPTY, count=0)
     return ok(body, count=len(page), data_as_of=max((c.seen_at for _, c in page), default=None))

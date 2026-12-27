@@ -71,6 +71,11 @@ export interface ReadingNarrative {
    */
   kept_from_before_kickoff?: boolean;
   /**
+   * IA-589: true for the minutes in which the match's data already say something this chronicle does not: it is the one written before,
+   * with its own `data_at`, and the next is on its way. Before, the reader had none in the meantime. Older answers omit it.
+   */
+  refreshing?: boolean;
+  /**
    * IA-343: `full` (by default) is the chronicle PrediGol's AI wrote; `basic` is what the match's data say, sentence by sentence,
    * written by the code (FBI_USER_NARRATIVE_BASIC): the same sections, no sources - shown as a data summary, never as the AI's.
    * Its `risks`, and the last sentence of the other's, say only what PrediGol does not have of the match (IA-533). Older answers omit it.

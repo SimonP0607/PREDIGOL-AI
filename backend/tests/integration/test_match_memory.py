@@ -37,6 +37,11 @@ def test_the_memory_finds_a_match_by_what_the_owner_asks(db: psycopg.Connection[
     assert ids(team="F1-H") == [f1]
     assert ids(coach="coach uno") == [f1], "case-insensitive"
     assert ids(player="delantero") == [f1]
+    # IA-589 (UX): accents, dots and spaces do not hide a name - «medellin» finds Independiente Medellín, as in every other search
+    db.execute("UPDATE core.teams SET name = 'Independiente Medellín' WHERE id = (SELECT home_team_id FROM core.fixtures WHERE id = %s)", (f1,))
+    db.execute("UPDATE core.fixture_lineup_players SET player_name = 'Iván Ordóñez' WHERE fixture_id = %s", (f1,))
+    assert ids(team="medellin") == ids(team="  Medellín ") == ids(player="ordonez") == [f1] and ids(team="%") == []
+    db.execute("UPDATE core.teams SET name = 'F1-H' WHERE id = (SELECT home_team_id FROM core.fixtures WHERE id = %s)", (f1,))
     assert f1 in ids(competition="Daily League") and f1 not in ids(competition="Daily League B")
     assert set(ids(market="1X2")) >= {f1, f3} and ids(market="AH") == []
     assert f1 in ids(odds_band="2.20-2.99") and f1 not in ids(odds_band="1.50-1.79"), "taken at 2.30"

@@ -32,6 +32,7 @@ import {
   SectionView,
   StatusNotice,
 } from "@/components/system/LiveState";
+import { spokenReason } from "@/components/system/sectionCode";
 import { live } from "@/lib/api/v1/queries";
 import type {
   BacktestSessionSummary,
@@ -1039,7 +1040,12 @@ function ShadowPicksLine() {
         <span className="text-label text-subtle-foreground">
           {t("research.models.shadow.label")}
         </span>{" "}
-        — {t("research.models.shadow.unavailable", { reason: q.data.reason ?? d.note })}
+        —{" "}
+        {t("research.models.shadow.unavailable", {
+          reason: (
+            spokenReason(q.data.reason ?? d.note, q.data.reason_es) ?? t("admin.state.insufficient")
+          ).replace(/\.$/, ""),
+        })}
       </span>
     );
   }

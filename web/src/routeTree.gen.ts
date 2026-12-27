@@ -21,6 +21,8 @@ import { Route as MyPicksRouteImport } from './routes/my-picks'
 import { Route as ParlaysRouteImport } from './routes/parlays'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RetoRouteImport } from './routes/reto'
+import { Route as StreaksRouteImport } from './routes/streaks'
 import { Route as UnlockRouteImport } from './routes/unlock'
 import { Route as UnsubscribeRouteImport } from './routes/unsubscribe'
 import { Route as UpdatesRouteImport } from './routes/updates'
@@ -152,6 +154,16 @@ const RegisterRoute = RegisterRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RetoRoute = RetoRouteImport.update({
+  id: '/reto',
+  path: '/reto',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StreaksRoute = StreaksRouteImport.update({
+  id: '/streaks',
+  path: '/streaks',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UnlockRoute = UnlockRouteImport.update({
@@ -529,6 +541,8 @@ export interface FileRoutesByFullPath {
   '/parlays': typeof ParlaysRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/reto': typeof RetoRoute
+  '/streaks': typeof StreaksRoute
   '/unlock': typeof UnlockRoute
   '/unsubscribe': typeof UnsubscribeRoute
   '/updates': typeof UpdatesRoute
@@ -614,6 +628,8 @@ export interface FileRoutesByTo {
   '/parlays': typeof ParlaysRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/reto': typeof RetoRoute
+  '/streaks': typeof StreaksRoute
   '/unlock': typeof UnlockRoute
   '/unsubscribe': typeof UnsubscribeRoute
   '/updates': typeof UpdatesRoute
@@ -701,6 +717,8 @@ export interface FileRoutesById {
   '/parlays': typeof ParlaysRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/reto': typeof RetoRoute
+  '/streaks': typeof StreaksRoute
   '/unlock': typeof UnlockRoute
   '/unsubscribe': typeof UnsubscribeRoute
   '/updates': typeof UpdatesRoute
@@ -789,6 +807,8 @@ export interface FileRouteTypes {
     | '/parlays'
     | '/register'
     | '/reset-password'
+    | '/reto'
+    | '/streaks'
     | '/unlock'
     | '/unsubscribe'
     | '/updates'
@@ -874,6 +894,8 @@ export interface FileRouteTypes {
     | '/parlays'
     | '/register'
     | '/reset-password'
+    | '/reto'
+    | '/streaks'
     | '/unlock'
     | '/unsubscribe'
     | '/updates'
@@ -960,6 +982,8 @@ export interface FileRouteTypes {
     | '/parlays'
     | '/register'
     | '/reset-password'
+    | '/reto'
+    | '/streaks'
     | '/unlock'
     | '/unsubscribe'
     | '/updates'
@@ -1047,6 +1071,8 @@ export interface RootRouteChildren {
   ParlaysRoute: typeof ParlaysRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  RetoRoute: typeof RetoRoute
+  StreaksRoute: typeof StreaksRoute
   UnlockRoute: typeof UnlockRoute
   UnsubscribeRoute: typeof UnsubscribeRoute
   UpdatesRoute: typeof UpdatesRoute
@@ -1166,6 +1192,20 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reto': {
+      id: '/reto'
+      path: '/reto'
+      fullPath: '/reto'
+      preLoaderRoute: typeof RetoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/streaks': {
+      id: '/streaks'
+      path: '/streaks'
+      fullPath: '/streaks'
+      preLoaderRoute: typeof StreaksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/unlock': {
@@ -1774,6 +1814,8 @@ const rootRouteChildren: RootRouteChildren = {
   ParlaysRoute: ParlaysRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  RetoRoute: RetoRoute,
+  StreaksRoute: StreaksRoute,
   UnlockRoute: UnlockRoute,
   UnsubscribeRoute: UnsubscribeRoute,
   UpdatesRoute: UpdatesRoute,

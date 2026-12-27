@@ -21,7 +21,7 @@ import type {
   ZoneState,
 } from "@/lib/api/v1/types_season_tables";
 import { cn } from "@/lib/utils";
-import { averageText, noZoneWord, ZONE_WORD } from "./seasonZones";
+import { averageText, noZoneWord, zoneText } from "./seasonZones";
 import { t } from "./text";
 
 const ZONE_TONE: Record<ZoneState, BadgeTone> = {
@@ -91,7 +91,6 @@ function ZoneTag({ table, row }: { table: SeasonTable; row: SeasonTableRow }) {
   const zone = zoneOf(table, row);
   if (!zone)
     return <span className="text-caption text-subtle-foreground">{noZoneWord(table)}</span>;
-  const word = ZONE_WORD[zone.kind];
   // the rulebook's own note (`zone.note`, in English, with its articles) is for who keeps the rules: it is not shown (IA-510)
   return (
     <span>
@@ -101,7 +100,7 @@ function ZoneTag({ table, row }: { table: SeasonTable; row: SeasonTableRow }) {
         dot={false}
         className="h-auto min-h-6 max-w-full whitespace-normal rounded-lg py-0.5 leading-tight"
       >
-        {word ? t(`competitions.tables.zone.${word}`) : (zone.target ?? zone.kind)}
+        {zoneText(zone)}
         <span className="sr-only"> · {t(`competitions.tables.zoneState.${zone.state}`)}</span>
       </StatusBadge>
     </span>
@@ -192,7 +191,7 @@ function Rows({
     </table>
   );
   return average ? (
-    <div className="-mx-1 overflow-x-auto px-1" data-testid="season-table-scroll">
+    <div className="relative -mx-1 overflow-x-auto px-1" data-testid="season-table-scroll">
       {grid}
     </div>
   ) : (
@@ -246,17 +245,17 @@ function Places({ table }: { table: SeasonTable }) {
   );
 }
 
-function Notes({ data, table }: { data: SeasonTables; table: SeasonTable }) {
+function Notes({ table }: { table: SeasonTable }) {
   const notes: string[] = [];
   notes.push(
     table.complete
       ? t("competitions.tables.complete")
-      : t("competitions.tables.pending", { n: table.pending_matches }),
+      : t("competitions.tables.pending", { count: table.pending_matches }),
   );
   if (table.kind === "average") notes.push(t("competitions.tables.averageNote"));
   if (table.unverified_decisions > 0)
-    notes.push(t("competitions.tables.unverified", { n: table.unverified_decisions }));
-  notes.push(t("competitions.tables.source", { version: data.rules_version }));
+    notes.push(t("competitions.tables.unverified", { count: table.unverified_decisions }));
+  notes.push(t("competitions.tables.source"));
   return (
     <ul className="space-y-1 text-caption text-muted-foreground" data-testid="season-table-notes">
       {notes.map((n) => (
@@ -304,7 +303,7 @@ export function SeasonTablesBlock({
       </h2>
       {note}
       {views.length > 1 ? (
-        <div className="-mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
+        <div className="relative -mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
           <Segmented<string>
             full={false}
             className="min-w-max"
@@ -321,7 +320,7 @@ export function SeasonTablesBlock({
       ) : (
         <Rows table={chosen.table} highlight={highlight} />
       )}
-      <Notes data={data} table={chosen.table} />
+      <Notes table={chosen.table} />
       {typeof children === "function" ? children(chosen.table, chosen.places) : children}
     </section>
   );

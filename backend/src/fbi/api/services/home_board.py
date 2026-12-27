@@ -2,8 +2,9 @@
 choose a block's matches live here, on the server, and the web only draws what comes. Reading only: nothing in this module
 computes a probability, prices a selection or chooses a pick.
 
-**Últimos resultados** - the matches that ended in the last 24 hours, the most recent first, six at most. A match is over when
-the match feed says so (``fixture_results`` with its group ``finished``) or when the fixture feed's last word is a final
+**Últimos resultados** - of the matches that ended in the last 24 hours, the six of the competitions that come first (below), the most
+recent first (UX-506: at the end of a full day the six latest were of whatever league played last, and the big leagues' results of that
+day were missing). A match is over when the match feed says so (``fixture_results`` with its group ``finished``) or when the fixture feed's last word is a final
 (``FT``, ``AET`` or ``PEN``; the same three the match feed's finished group must carry): the live board drops a match the moment that final arrives, and the result has to be here at once -
 never a gap where the match is in neither block. A cancelled, postponed or abandoned match is not a result.
 
@@ -13,7 +14,7 @@ promotion (the packet's ``stakes``) and how it is going; or a comeback (a side t
 read from the fixture feed's own states). A match with no reason is not shown: nothing is made up to fill the block. Four at
 most, by competition priority.
 
-Both blocks, and what is left for «En vivo», go in PrediGol's own order of competitions (``board_group``): the Champions League
+These blocks, the results and what is left for «En vivo» go by PrediGol's own order of competitions (``board_group``): the Champions League
 and the big leagues first, then the continental cups and Colombia's Primera A, then the national-team tournaments, then the rest;
 inside a group by the competition's tier and then by kick-off (plan de Inicio, D2).
 
@@ -72,7 +73,9 @@ SELECT f.id AS fixture_id, f.kickoff_at,
  WHERE c.is_tracked AND f.kickoff_at >= %(since)s AND f.kickoff_at <= %(at)s
    AND ((r.fixture_id IS NOT NULL AND f.status_group = 'finished' AND f.status_short = ANY(%(finals)s))
         OR (l.status_short = ANY(%(finals)s) AND l.goals_home IS NOT NULL AND l.goals_away IS NOT NULL))
- ORDER BY f.kickoff_at DESC, c.tier NULLS LAST, f.id DESC
+ ORDER BY CASE WHEN c.provider_league_id = ANY(%(g1)s) THEN 1 WHEN c.provider_league_id = ANY(%(g2)s) THEN 2
+               WHEN c.provider_league_id = ANY(%(g3)s) THEN 3 ELSE 4 END,
+          c.tier NULLS LAST, f.kickoff_at DESC, f.id DESC
  LIMIT %(limit)s
 """
 
@@ -107,10 +110,11 @@ SELECT fixture_id, count(DISTINCT (team_side, minute, provider_player_id))::int 
 
 
 def results(conn: Conn, *, at: datetime, lines: bool = False) -> list[HomeResult]:
-    """The last 24 hours' results, newest first, six at most. IA-280 (C-06): with ``lines``, each with its ``highlight`` when a rule
-    applies (``home_lines.highlight``)."""
+    """Of the last 24 hours' results, the six of the competitions that come first (``board_group``), newest first. IA-280 (C-06): with
+    ``lines``, each with its ``highlight`` when a rule applies (``home_lines.highlight``)."""
     rows = fetch_all(conn, RESULTS_SQL, {"since": at - RESULTS_WINDOW, "at": at, "finals": list(FINALS),
-                                         "limit": RESULTS_MAX})
+                                         "limit": RESULTS_MAX, **board_groups()})
+    rows.sort(key=lambda r: (r["kickoff_at"], int(r["fixture_id"])), reverse=True)
     out = [_result(r) for r in rows]
     if not lines or not rows:
         return out

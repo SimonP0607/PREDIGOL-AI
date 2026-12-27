@@ -170,12 +170,12 @@ describe("the market in words", () => {
     expect(marketText("CORNERS_OU_HOME")).toBe("Córners del local · más/menos");
     expect(marketText("CARDS_OU_AWAY")).toBe("Tarjetas del visitante · más/menos");
     expect(marketText("YELLOW_DC")).toBe("Amarillas · doble oportunidad");
-    expect(marketText("OU_1H")).toBe("Goles · más/menos · 1.ª parte");
-    expect(marketText("OU_HOME_2H")).toBe("Goles del local · más/menos · 2.ª parte");
-    expect(marketText("1X2_1H")).toBe("1X2 · 1.ª parte");
-    expect(marketText("BTTS_2H")).toBe("Ambos marcan · 2.ª parte");
+    expect(marketText("OU_1H")).toBe("Goles · más/menos · 1.er tiempo");
+    expect(marketText("OU_HOME_2H")).toBe("Goles del local · más/menos · 2.º tiempo");
+    expect(marketText("1X2_1H")).toBe("1X2 · 1.er tiempo");
+    expect(marketText("BTTS_2H")).toBe("Ambos marcan · 2.º tiempo");
     expect(marketText("HTFT")).toBe("Descanso/final");
-    expect(marketText("HSH_AWAY")).toBe("Mitad con más goles del visitante");
+    expect(marketText("HSH_AWAY")).toBe("Tiempo con más goles del visitante");
   });
 
   test("English", () => {
@@ -268,8 +268,8 @@ describe("the selection in words", () => {
     setLocale("es");
     expect(pickText("HTFT", "Home/Draw", 0, teams)).toBe("Barcelona / Empate");
     expect(pickText("HTFT", "Away/Away", 0)).toBe("Visitante / Visitante");
-    expect(pickText("HSH", "1st Half", 0)).toBe("1.ª parte");
-    expect(pickText("HSH_HOME", "2nd Half", 0)).toBe("2.ª parte");
+    expect(pickText("HSH", "1st Half", 0)).toBe("1.er tiempo");
+    expect(pickText("HSH_HOME", "2nd Half", 0)).toBe("2.º tiempo");
     expect(pickText("HSH_AWAY", "Draw", 0)).toBe("Igual en las dos");
     setLocale("en");
     expect(pickText("HSH", "Draw", 0)).toBe("Same in both");
@@ -348,7 +348,7 @@ describe("the names of the cycle", () => {
   test("the four families, the four steps, the statuses", () => {
     setLocale("es");
     expect(FAMILY_CODES.map(familyName)).toEqual([
-      "Goles por mitad",
+      "Goles por tiempo",
       "Córners",
       "Tarjetas",
       "Amarillas",
@@ -411,7 +411,7 @@ describe("the names of the cycle", () => {
     expect(modeName(null)).toBe("Sin pasadas");
     expect(modeName("future")).toBe("future");
     expect(modeHelp("shadow")).toBeNull();
-    expect(modeHelp("off")).toContain("FBI_FAMILY_DECISIONS");
+    expect(modeHelp("off")).toContain("está apagado");
     expect(modeHelp(null)).toContain("7 días");
     expect(modeTone("shadow")).toBe("info");
     expect(modeTone("off")).toBe("neutral");
@@ -480,7 +480,7 @@ describe("what became of a decision", () => {
     setLocale("es");
     expect(reasonName("price_outlier")).toBe("Precio atípico");
     expect(reasonName("ai_reject")).toBe("ai_reject");
-    expect(reasonsShown(["family_research", "not_calibrated"])).toEqual(["Estimación preliminar"]);
+    expect(reasonsShown(["family_research", "not_calibrated"])).toEqual(["Pronóstico preliminar"]);
     expect(reasonsShown(["family_research"])).toEqual([]);
     expect(reasonsShown([])).toEqual([]);
     expect(reasonsShown(["family_research", "price_outlier", "family_shadow_only"])).toEqual([

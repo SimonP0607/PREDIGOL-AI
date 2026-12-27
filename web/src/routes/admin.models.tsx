@@ -240,7 +240,7 @@ function ModelsPage() {
             <ModelBadge status={selected.status} />
           </header>
 
-          <div className="flex gap-1 overflow-x-auto border-b border-border px-2">
+          <div className="relative flex gap-1 overflow-x-auto border-b border-border px-2">
             {detailTabs.map((t) => (
               <button
                 key={t}

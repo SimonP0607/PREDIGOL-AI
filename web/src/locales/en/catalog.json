@@ -274,7 +274,7 @@
     "international": "international"
   },
   "reference": {
-    "payload": "payload {hash}",
+    "payload": "original {hash}",
     "fetched": "fetched {at}",
     "asked": "asked {at}",
     "open": "no end date",

@@ -4,6 +4,7 @@
  * price source evaluated. Read-only; measured by the API (two-minute cache).
  */
 import { useQuery } from "@tanstack/react-query";
+import { spokenReason } from "@/components/system/sectionCode";
 import { MetricCard, Panel } from "@/components/primitives/Panel";
 import {
   LimitedRows,
@@ -89,7 +90,10 @@ export function OddsCoverageTab() {
   if (q.isPending) return <TableSkeleton rows={12} cols={8} />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const r = q.data?.data;
-  if (!r || r.fixtures === 0) return <EmptyState title={q.data?.reason ?? t("common.noData")} />;
+  if (!r || r.fixtures === 0)
+    return (
+      <EmptyState title={spokenReason(q.data?.reason, q.data?.reason_es) ?? t("common.noData")} />
+    );
   return (
     <div className="space-y-4" data-testid="odds-coverage">
       <p className="text-sm text-muted-foreground">

@@ -32,7 +32,7 @@ export interface UpdateEntry {
   go?: string;
   /** It came from what readers told PrediGol (a suggestion, a survey's comment). */
   fromReaders?: boolean;
-  /** It is about odds, markets or bookmakers and leads elsewhere: one that leads to them needs no mark (`toldTo`). */
+  /** It is about odds, picks, markets or bookmakers and leads elsewhere: one that leads to them needs no mark (`toldTo`). */
   priced?: boolean;
 }
 
@@ -46,11 +46,141 @@ export function toldTo(noPrices: boolean, entries: readonly UpdateEntry[]): read
 /** Newest first. */
 export const UPDATES: readonly UpdateEntry[] = [
   {
-    id: "2026-12-26-calendario",
+    id: "2026-12-27-calendario",
     key: "calendar",
     kind: "new",
     to: "/profile#football",
     go: "profile",
+  },
+  {
+    id: "2026-12-27-quien-gana",
+    key: "votes",
+    kind: "new",
+    to: "/matches",
+    go: "matches",
+  },
+  {
+    id: "2026-12-27-el-reto-del-dia",
+    key: "challenge",
+    kind: "new",
+    to: "/reto",
+    go: "challenge",
+  },
+  {
+    id: "2026-12-27-mas-mercados",
+    key: "moreMarkets",
+    kind: "new",
+    to: "/matches",
+    go: "matches",
+    priced: true,
+  },
+  {
+    id: "2026-12-27-sin-noticia-nueva",
+    key: "unheard",
+    kind: "new",
+    to: "/matches",
+    go: "matches",
+  },
+  {
+    id: "2026-12-26-rachas",
+    key: "streaks",
+    kind: "new",
+    to: "/streaks",
+    go: "streaks",
+  },
+  {
+    id: "2026-12-26-hoy-hay-picks",
+    key: "picksNotice",
+    kind: "new",
+    to: "/picks",
+    go: "picks",
+  },
+  {
+    id: "2026-12-26-avisos-que-dicen-que-paso",
+    key: "noticesTell",
+    kind: "improvement",
+    to: "/inbox",
+    go: "inbox",
+    priced: true,
+  },
+  {
+    id: "2026-12-26-se-cumplen-nuestros-porcentajes",
+    key: "percentages",
+    kind: "improvement",
+    to: "/transparency",
+    go: "transparency",
+  },
+  {
+    id: "2026-12-26-perfil-mas-corto",
+    key: "profileShort",
+    kind: "improvement",
+    to: "/profile",
+    go: "wellbeing",
+  },
+  {
+    id: "2026-12-26-cuotas-mas-faciles",
+    key: "oddsClear",
+    kind: "improvement",
+    to: "/odds",
+    go: "odds",
+  },
+  {
+    id: "2026-12-26-parlays-mas-claros",
+    key: "parlaysClear",
+    kind: "improvement",
+    to: "/parlays",
+    go: "parlays",
+  },
+  {
+    id: "2026-12-26-mis-picks-mas-claro",
+    key: "mineClear",
+    kind: "improvement",
+    to: "/my-picks",
+    go: "myPicks",
+  },
+  {
+    id: "2026-12-26-ligas-equipos-y-jugadores",
+    key: "clubsClear",
+    kind: "improvement",
+    to: "/teams",
+    go: "teams",
+  },
+  {
+    id: "2026-12-26-picks-mas-claros",
+    key: "picksClear",
+    kind: "improvement",
+    to: "/picks",
+    go: "picks",
+  },
+  {
+    id: "2026-12-26-noticias-por-partido",
+    key: "newsByMatch",
+    kind: "improvement",
+    to: "/news",
+    go: "news",
+  },
+  {
+    id: "2026-12-26-la-pagina-de-un-partido",
+    key: "matchPage",
+    kind: "improvement",
+    to: "/matches",
+    go: "matches",
+  },
+  {
+    id: "2026-12-26-partidos-de-un-vistazo",
+    key: "matchList",
+    kind: "improvement",
+    to: "/matches",
+    go: "matches",
+  },
+  {
+    id: "2026-12-26-inicio-mas-corto",
+    key: "homeShort",
+    kind: "improvement",
+    to: "/home",
+    go: "home",
+    // it speaks of the day's picks
+    priced: true,
   },
   {
     id: "2026-12-25-guarda-una-seleccion",

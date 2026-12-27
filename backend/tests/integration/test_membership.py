@@ -20,7 +20,7 @@ from psycopg.rows import dict_row
 from fbi.auth import recovery, service, store, throttle, tokens
 from fbi.auth.settings import reset as reset_auth_settings
 from fbi.core.config import reset_cache
-from fbi.customer import consents, membership
+from fbi.customer import consents, contact, membership
 from fbi.customer.db import CustomerError
 from fbi.messaging import notices, outbox
 from fbi.messaging.templates import check_params, render
@@ -89,7 +89,7 @@ def fresh(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     forget_sign_in_failures()
     consents._clear.clear()
     membership.forget()
-    monkeypatch.delenv(consents.GATE_ENV, raising=False)
+    monkeypatch.setenv(consents.GATE_ENV, "0")
     monkeypatch.delenv(membership.SWITCH, raising=False)
     monkeypatch.delenv("FBI_TRIAL_DAYS", raising=False)
     monkeypatch.setenv("FBI_PRODUCT_EVENTS", "on")
@@ -446,7 +446,7 @@ def test_each_end_is_told_once_before_at_the_end_and_after_the_grace(fresh: str)
     for _, template, params in queued(fresh):
         check_params(template, params)
         text = render(template, "es", params, {"name": "Ana"}, zone="America/Bogota").text
-        assert "Para renovar" in text and "{" not in text
+        assert f"escríbenos por WhatsApp al +{contact.WHATSAPP}" in text and "{" not in text  # the owner's number (UX-528)
     expiring = next(params for _, template, params in queued(fresh) if template == "membership_expiring")
     row = {"email": f"soon@{DOMAIN}", "template": "membership_expiring", "email_status": None, "email_off": None,
            "category": "membership", "created_at": datetime.now(UTC), "params": expiring}

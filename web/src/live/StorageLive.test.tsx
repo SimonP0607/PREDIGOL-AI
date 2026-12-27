@@ -185,9 +185,9 @@ describe("the page", () => {
     expect(html).toContain("3 diarias y 2 semanales");
     expect(html).toContain("raw.odds_snapshots");
     expect(html).toContain("Aún no hay limpieza registrada.");
-    expect(html).toContain("Picks, combinadas y liquidaciones");
+    expect(html).toContain("Picks, parlays y resultados");
     expect(html).toContain("Se borra tras revisarlo, con la palabra del dueño");
-    expect(html).toContain("Esta página no borra nada");
+    expect(html).toContain("Desde aquí no se borra nada");
     expect(html).toContain("489,0 GB (245 %)");
   });
 
@@ -205,7 +205,7 @@ describe("the page", () => {
         <StorageView data={{ report: null, retention: RETENTION }} stale={false} />,
       ),
     );
-    expect(html).toContain("Todavía no hay informe de almacenamiento");
+    expect(html).toContain("Todavía no hay informe. Sale cuatro veces al día");
     expect(html).toContain("Política de retención");
   });
 

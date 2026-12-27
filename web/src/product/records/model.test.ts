@@ -2,11 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { hasKey } from "@/lib/i18n";
 import {
   dependencyOf,
-  explainedReasons,
   hasStarted,
+  inHundreds,
   isQuarterLine,
   normLine,
-  parlayTone,
   parseSlip,
   resultTone,
   selectionKey,
@@ -17,8 +16,6 @@ import {
   slipReduce,
   toProbability,
   undoOf,
-  DEPENDENCY_LEVELS,
-  DEPENDENCY_REASONS,
   MAX_SLIP_LEGS,
   UNDO_MS,
   type SlipLeg,
@@ -68,9 +65,6 @@ describe("selections", () => {
     expect(resultTone("HALF_WIN")).toBe("win");
     expect(resultTone("PUSH")).toBe("neutral");
     expect(resultTone("PENDING")).toBe("pending");
-    expect(parlayTone("PARTIAL_VOID")).toBe("win");
-    expect(parlayTone("ACTIVE")).toBe("live");
-    expect(parlayTone("BUILDING")).toBe("pending");
   });
 
   test("a match has started at kick-off or once it is no longer scheduled", () => {
@@ -265,15 +259,11 @@ describe("what the slip adds up to", () => {
     expect(dependencyOf({})).toBeNull();
   });
 
-  test("a measured dependence already says the legs share a competition and day", () => {
-    expect(explainedReasons(["measured_dependence", "same_competition_day"])).toEqual([
-      "measured_dependence",
-    ]);
-    expect(explainedReasons(["shared_team", "same_competition_day"])).toEqual([
-      "shared_team",
-      "same_competition_day",
-    ]);
-    expect(explainedReasons([])).toEqual([]);
+  test("a chance said in parlays: of every 100, of every 1,000 when it is under one, and none when it is under that", () => {
+    expect(inHundreds(0.104)).toEqual({ of: 100, count: 10 });
+    expect(inHundreds(0.01)).toEqual({ of: 100, count: 1 });
+    expect(inHundreds(0.0042)).toEqual({ of: 1000, count: 4 });
+    expect(inHundreds(0.0003)).toBeNull();
   });
 
   test("before the server answers: the product at once, unless two legs share a team", () => {
@@ -334,11 +324,10 @@ describe("what the slip adds up to", () => {
     expect(slipEstimate(legs, { estimated_probability: "0.2" }).dependency?.source).toBe("hint");
   });
 
-  test("every dependence level and reason has a label in Spanish and English", () => {
-    const keys = [
-      ...DEPENDENCY_LEVELS.map((l) => `records.slip.dependency.level.${l}`),
-      ...DEPENDENCY_REASONS.map((r) => `records.slip.dependency.reason.${r}`),
-    ];
+  test("whether the selections depend on each other has its words in Spanish and English", () => {
+    const keys = ["low", "sharedTeam", "sameDay", "team", "some", "pending"].map(
+      (k) => `records.slip.together.${k}`,
+    );
     for (const key of keys) {
       expect([key, hasKey(key, "es"), hasKey(key, "en")]).toEqual([key, true, true]);
     }

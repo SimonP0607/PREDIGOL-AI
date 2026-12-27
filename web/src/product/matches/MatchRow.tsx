@@ -1,21 +1,22 @@
 /**
- * One match in the day list: kick-off (or the live minute, or "Final"), the two teams with
- * the score, and on the right its state when unusual plus how many bookmakers price it.
- * The whole row opens the match; the bookmakers' chip opens its Mercados.
+ * One match in the day list: kick-off (or the live minute, or "Final") and the two teams, each with its goals or, before the match,
+ * its chance of winning. Under them, only when there is something to say: its state when unusual, a pick, what it is for, a derby's
+ * name and why it is the reader's. The whole row is one link, to the match (UX-508: how many houses price it was a chip of its own in
+ * every row; the match's Mercados and Cuotas say it).
  */
 import { memo } from "react";
 import { Link } from "@tanstack/react-router";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { WhyChip } from "@/product/favorites/WhyChip";
 import type { Why } from "@/product/home/why";
 import { Hour } from "@/product/shared/Hour";
 import { rivalryTag } from "@/product/shared/rivalry";
+import { Soon } from "@/product/shared/Soon";
 import { FixtureLine } from "./FixtureLine";
-import { houses, rowScore, rowWinner, sameItem, type MatchItem } from "./model";
-import { rowForecast } from "./rowForecast";
-import { ForecastBar, RivalryTag, RowMarks, StakeTag } from "./RowMarks";
+import { rowScore, rowWinner, sameItem, type MatchItem } from "./model";
+import { rowForecast, rowHasPick } from "./rowForecast";
+import { chancesOf, DrawTag, forecastWords, PickTag, RivalryTag, StakeTag } from "./RowMarks";
 import { rowStake } from "./rowStake";
 import { liveLabel } from "./status";
 
@@ -74,7 +75,7 @@ function TimeCell({ item }: { item: MatchItem }) {
   }
   const off = group === "postponed" || group === "cancelled";
   const tbd = match.status_short === "TBD";
-  return (
+  const hour = (
     <span
       className={cn(
         "numeric",
@@ -91,6 +92,14 @@ function TimeCell({ item }: { item: MatchItem }) {
       {tbd ? t("matches.clock.TBD") : <Hour at={match.kickoff_at} />}
     </span>
   );
+  return group === "scheduled" && !tbd ? (
+    <>
+      {hour}
+      <Soon at={match.kickoff_at} />
+    </>
+  ) : (
+    hour
+  );
 }
 
 function statusTagLabel(group: MatchItem["group"]): string | null {
@@ -103,18 +112,18 @@ function statusTagLabel(group: MatchItem["group"]): string | null {
         : null;
 }
 
-/** Drawn beside the row's link and read inside it (sr-only there), so the link still says the match is postponed. */
+/** «Aplazado», «Cancelado», «Pendiente de resultado»: under the teams. */
 function StatusTag({ group }: { group: MatchItem["group"] }) {
   const label = statusTagLabel(group);
   if (!label) return null;
   return (
     <span
-      aria-hidden
+      data-testid="match-state"
       className={cn(
-        "max-w-full rounded-md border px-1.5 py-0.5 text-right text-micro font-medium leading-tight",
+        "inline-flex min-h-5 max-w-full items-center rounded-full px-2 py-0.5 text-micro font-semibold leading-tight",
         group === "awaiting"
-          ? "border-border-strong bg-elevated text-muted-foreground"
-          : "border-warning/30 bg-warning-soft text-warning",
+          ? "bg-foreground/[0.07] text-foreground-soft"
+          : "bg-warning-soft text-warning",
       )}
     >
       {label}
@@ -122,106 +131,67 @@ function StatusTag({ group }: { group: MatchItem["group"] }) {
   );
 }
 
-/**
- * «N casas» (plan Partidos, P6): how many bookmakers price the match, the ones its page says. It is its own link - to the
- * match's Mercados - beside the row's link, never inside it (a link in a link is not valid HTML). Its words are
- * written, not only in a hover text a phone never shows: the screen reader hears what it counts and where it goes.
- */
-function OddsChip({ fixtureId, count }: { fixtureId: number; count: number }) {
-  // «solo fútbol» or a pause (PM-14-07): how many houses price the match, and the way to those prices, are not shown
-  if (useNoPrices()) return null;
-  return (
-    <Link
-      to="/matches/$fixtureId"
-      params={{ fixtureId: String(fixtureId) }}
-      hash="markets"
-      title={t("matches.row.oddsHelp", { count })}
-      data-testid="match-odds"
-      data-fixture-id={fixtureId}
-      className="tap relative z-10 inline-flex min-h-6 items-center whitespace-nowrap rounded-md border border-border bg-card px-1.5 py-0.5 text-micro font-medium tabular-nums text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-    >
-      {t("matches.row.bookmakers", { count })}
-      <span className="sr-only">
-        {" - "}
-        {t("matches.row.oddsHelp", { count })}. {t("matches.row.oddsOpen")}
-      </span>
-    </Link>
-  );
-}
-
 function MatchRowView({ item, why = null }: { item: MatchItem; why?: Why | null }) {
   const { match, group } = item;
   const off = group === "postponed" || group === "cancelled";
-  const tag = statusTagLabel(group);
-  const forecast = rowForecast(item) !== null;
+  const forecast = rowForecast(item);
   const stake = rowStake(item);
   const rivalry = group === "cancelled" ? null : rivalryTag(match);
-  const line = (
-    <FixtureLine
-      home={{ name: match.home.name, logo: match.home.logo_url }}
-      away={{ name: match.away.name, logo: match.away.logo_url }}
-      score={rowScore(item)}
-      winner={rowWinner(item)}
-      live={group === "live"}
-      stacked
-      className={cn(off && "opacity-70")}
-    />
-  );
+  const tags =
+    statusTagLabel(group) !== null ||
+    rowHasPick(item) ||
+    forecast?.top === "draw" ||
+    stake !== null ||
+    rivalry !== null ||
+    why !== null;
   return (
-    // The row's link reaches over the whole row (its ::after); the bookmakers' chip sits above it, a link of its own.
-    // A container (UX-094): under 21 rem of row (a phone under 375 px) the state and the bookmakers go under the
-    // teams instead of beside them, so the names keep about 140 px instead of 67 px («Tecnico Universitario» on three
-    // lines, «Berkhamsted» cut in two on a 320 px phone).
-    <div
+    <Link
+      to="/matches/$fixtureId"
+      params={{ fixtureId: String(match.id) }}
+      data-testid="match-row"
+      data-fixture-id={match.id}
       className={cn(
-        "@container relative flex min-h-[3.25rem] flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2.5 transition-colors hover:bg-elevated/60 sm:min-h-11 sm:gap-x-3 sm:py-2",
+        "relative flex min-h-[3.25rem] items-center gap-2 px-3 py-2 transition-colors hover:bg-elevated/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
         group === "live" && "shadow-[inset_2px_0_0_var(--color-primary)]",
       )}
     >
-      <Link
-        to="/matches/$fixtureId"
-        params={{ fixtureId: String(match.id) }}
-        data-testid="match-row"
-        data-fixture-id={match.id}
-        className="flex min-w-0 flex-1 items-center gap-2 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-1 focus-visible:after:ring-inset focus-visible:after:ring-ring sm:gap-3"
-      >
-        <span className="w-[3.25rem] shrink-0 sm:w-14">
-          <TimeCell item={item} />
-        </span>
-        {why || forecast || stake || rivalry ? (
-          // A match shown because of a team the reader follows says so under its teams, on one line (plan UX, B2); the
-          // 1·X·2 bar of PrediGol's forecast sits right under the teams (lámina P01, UX-254); and what the match is for - the title,
-          // promotion... - goes before why it is shown (lámina P18, UX-397), with the name of a derby or a clásico between them (UX-412).
-          <span className="flex min-w-0 flex-1 flex-col gap-1">
-            {line}
-            {forecast ? <ForecastBar item={item} /> : null}
-            {why || stake || rivalry ? (
-              <span className="flex min-w-0 flex-wrap items-center gap-1">
-                {stake ? <StakeTag stake={stake} /> : null}
-                {rivalry ? <RivalryTag name={rivalry} /> : null}
-                {why ? <WhyChip why={why} testId="match-why" className="text-micro" /> : null}
-              </span>
-            ) : null}
-          </span>
-        ) : (
-          line
-        )}
-        {tag ? <span className="sr-only">{tag}</span> : null}
-      </Link>
-      <span
-        className={cn(
-          // narrow: a line of its own under the teams, after the time's column (3.25 rem + the gap)
-          "flex basis-full flex-wrap items-center justify-end gap-1 @max-[21rem]:empty:hidden",
-          // beside the teams once the row has the room: ALWAYS with its width, empty too, so the score of every row is in
-          // the same place with bookmakers and without them (AP-P02)
-          "@min-[21rem]:w-[4.5rem] @min-[21rem]:shrink-0 @min-[21rem]:basis-auto @min-[21rem]:flex-col @min-[21rem]:items-end sm:@min-[21rem]:w-28",
-        )}
-      >
-        <StatusTag group={group} />
-        <RowMarks item={item} />
-        {houses(match) > 0 ? <OddsChip fixtureId={match.id} count={houses(match)} /> : null}
+      <span className="w-[3.25rem] shrink-0">
+        <TimeCell item={item} />
       </span>
-    </div>
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <FixtureLine
+          home={{ name: match.home.name, logo: match.home.logo_url }}
+          away={{ name: match.away.name, logo: match.away.logo_url }}
+          score={rowScore(item)}
+          winner={rowWinner(item)}
+          live={group === "live"}
+          chances={forecast ? chancesOf(forecast) : null}
+          stacked
+          className={cn(off && "opacity-70")}
+        />
+        {forecast ? (
+          <span
+            className="sr-only"
+            data-testid="row-forecast"
+            data-top={forecast.top}
+            data-preliminary={forecast.preliminary ? "true" : "false"}
+          >
+            {forecastWords(forecast, match.home.name, match.away.name)}
+          </span>
+        ) : null}
+        {tags ? (
+          // what the match is for goes before the name of a derby (UX-412) and before why it is shown (UX-397)
+          <span className="flex min-w-0 flex-wrap items-center gap-1 empty:hidden">
+            <StatusTag group={group} />
+            <PickTag item={item} />
+            {forecast ? <DrawTag forecast={forecast} /> : null}
+            {stake ? <StakeTag stake={stake} /> : null}
+            {rivalry ? <RivalryTag name={rivalry} /> : null}
+            {why ? <WhyChip why={why} testId="match-why" className="text-micro" /> : null}
+          </span>
+        ) : null}
+      </span>
+    </Link>
   );
 }
 

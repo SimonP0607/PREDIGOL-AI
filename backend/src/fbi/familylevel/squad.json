@@ -1,0 +1,473 @@
+{
+ "version": "squad-v1",
+ "measured_at": "2026-12-26T23:56:00+00:00",
+ "from": "2025-12-18",
+ "to": "2026-12-26",
+ "window": 20,
+ "window_days": 150,
+ "list_hours_before": 24.0,
+ "counts": {
+  "corners_ft": {
+   "sheet": {
+    "used": true,
+    "matches": 16248,
+    "gain": 3.05,
+    "gain_error": 0.67,
+    "ahead": 1.61,
+    "ahead_error": 1.09,
+    "own": {
+     "minutes_out": -0.0549,
+     "shots_out": -0.1826,
+     "minutes_seated": -0.0299,
+     "shots_seated": -0.0411
+    },
+    "rival": {
+     "minutes_out": 0.261,
+     "minutes_seated": 0.1178
+    },
+    "own_error": {
+     "minutes_out": 0.0599,
+     "shots_out": 0.0535,
+     "minutes_seated": 0.0686,
+     "shots_seated": 0.0571
+    },
+    "rival_error": {
+     "minutes_out": 0.0299,
+     "minutes_seated": 0.0421
+    },
+    "own_usual": {
+     "minutes_out": 0.2046,
+     "shots_out": 0.2112,
+     "minutes_seated": 0.2074,
+     "shots_seated": 0.221
+    },
+    "rival_usual": {
+     "minutes_out": 0.2087,
+     "minutes_seated": 0.2055
+    },
+    "limits": [
+     0.9124,
+     1.0938
+    ]
+   },
+   "list": {
+    "used": false,
+    "matches": 1032,
+    "gain": 2.42,
+    "gain_error": 2.61,
+    "ahead": 2.79,
+    "ahead_error": 4.19,
+    "own": {
+     "minutes_out": -0.003,
+     "shots_out": -0.049
+    },
+    "rival": {
+     "minutes_out": 0.47
+    },
+    "own_error": {
+     "minutes_out": 0.2551,
+     "shots_out": 0.2246
+    },
+    "rival_error": {
+     "minutes_out": 0.1585
+    },
+    "own_usual": {
+     "minutes_out": 0.0726,
+     "shots_out": 0.073
+    },
+    "rival_usual": {
+     "minutes_out": 0.0717
+    },
+    "limits": [
+     0.958,
+     1.1263
+    ]
+   }
+  },
+  "shots_on_target_ft": {
+   "sheet": {
+    "used": true,
+    "matches": 16262,
+    "gain": 6.75,
+    "gain_error": 0.95,
+    "ahead": 6.72,
+    "ahead_error": 1.37,
+    "own": {
+     "minutes_out": 0.2066,
+     "shots_out": -0.5053,
+     "minutes_seated": 0.1952,
+     "shots_seated": -0.3167
+    },
+    "rival": {
+     "minutes_out": 0.2261,
+     "minutes_seated": -0.0012
+    },
+    "own_error": {
+     "minutes_out": 0.0565,
+     "shots_out": 0.0506,
+     "minutes_seated": 0.0645,
+     "shots_seated": 0.0538
+    },
+    "rival_error": {
+     "minutes_out": 0.0282,
+     "minutes_seated": 0.0398
+    },
+    "own_usual": {
+     "minutes_out": 0.2039,
+     "shots_out": 0.2106,
+     "minutes_seated": 0.2076,
+     "shots_seated": 0.221
+    },
+    "rival_usual": {
+     "minutes_out": 0.2085,
+     "minutes_seated": 0.2057
+    },
+    "limits": [
+     0.8815,
+     1.1157
+    ]
+   },
+   "list": {
+    "used": false,
+    "matches": 1033,
+    "gain": -0.69,
+    "gain_error": 2.28,
+    "ahead": -0.09,
+    "ahead_error": 2.1,
+    "own": {
+     "minutes_out": -0.1452,
+     "shots_out": -0.1943
+    },
+    "rival": {
+     "minutes_out": 0.1852
+    },
+    "own_error": {
+     "minutes_out": 0.2395,
+     "shots_out": 0.2108
+    },
+    "rival_error": {
+     "minutes_out": 0.1504
+    },
+    "own_usual": {
+     "minutes_out": 0.0728,
+     "shots_out": 0.0734
+    },
+    "rival_usual": {
+     "minutes_out": 0.0716
+    },
+    "limits": [
+     0.9123,
+     1.0593
+    ]
+   }
+  },
+  "fouls_ft": {
+   "sheet": {
+    "used": false,
+    "matches": 16167,
+    "gain": -0.07,
+    "gain_error": 0.32,
+    "ahead": 0.75,
+    "ahead_error": 0.37,
+    "own": {
+     "minutes_out": 0.0161,
+     "shots_out": 0.0163,
+     "minutes_seated": 0.0807,
+     "shots_seated": 0.0181
+    },
+    "rival": {
+     "minutes_out": 0.0102,
+     "minutes_seated": -0.051
+    },
+    "own_error": {
+     "minutes_out": 0.0333,
+     "shots_out": 0.0298,
+     "minutes_seated": 0.0387,
+     "shots_seated": 0.0321
+    },
+    "rival_error": {
+     "minutes_out": 0.0168,
+     "minutes_seated": 0.0234
+    },
+    "own_usual": {
+     "minutes_out": 0.2083,
+     "shots_out": 0.2153,
+     "minutes_seated": 0.2068,
+     "shots_seated": 0.2205
+    },
+    "rival_usual": {
+     "minutes_out": 0.2079,
+     "minutes_seated": 0.207
+    },
+    "limits": [
+     0.9803,
+     1.0246
+    ]
+   },
+   "list": {
+    "used": false,
+    "matches": 1031,
+    "gain": -0.45,
+    "gain_error": 2.29,
+    "ahead": 0.9,
+    "ahead_error": 3.47,
+    "own": {
+     "minutes_out": 0.2069,
+     "shots_out": -0.2881
+    },
+    "rival": {
+     "minutes_out": -0.0874
+    },
+    "own_error": {
+     "minutes_out": 0.1614,
+     "shots_out": 0.1446
+    },
+    "rival_error": {
+     "minutes_out": 0.0943
+    },
+    "own_usual": {
+     "minutes_out": 0.0722,
+     "shots_out": 0.0718
+    },
+    "rival_usual": {
+     "minutes_out": 0.0719
+    },
+    "limits": [
+     0.9471,
+     1.0258
+    ]
+   }
+  },
+  "cards_lines_ft": {
+   "sheet": {
+    "used": false,
+    "matches": 15858,
+    "gain": 0.53,
+    "gain_error": 0.31,
+    "ahead": 0.35,
+    "ahead_error": 0.48,
+    "own": {
+     "minutes_out": 0.1295,
+     "shots_out": 0.0106,
+     "minutes_seated": 0.103,
+     "shots_seated": 0.0348
+    },
+    "rival": {
+     "minutes_out": -0.1477,
+     "minutes_seated": -0.1703
+    },
+    "own_error": {
+     "minutes_out": 0.0738,
+     "shots_out": 0.066,
+     "minutes_seated": 0.0858,
+     "shots_seated": 0.0712
+    },
+    "rival_error": {
+     "minutes_out": 0.0383,
+     "minutes_seated": 0.0528
+    },
+    "own_usual": {
+     "minutes_out": 0.2092,
+     "shots_out": 0.216,
+     "minutes_seated": 0.2068,
+     "shots_seated": 0.2208
+    },
+    "rival_usual": {
+     "minutes_out": 0.2069,
+     "minutes_seated": 0.2076
+    },
+    "limits": [
+     0.9462,
+     1.0551
+    ]
+   },
+   "list": {
+    "used": false,
+    "matches": 1030,
+    "gain": -0.63,
+    "gain_error": 0.55,
+    "ahead": 0.31,
+    "ahead_error": 0.71,
+    "own": {
+     "minutes_out": 0.2186,
+     "shots_out": -0.24
+    },
+    "rival": {
+     "minutes_out": -0.0012
+    },
+    "own_error": {
+     "minutes_out": 0.2794,
+     "shots_out": 0.2556
+    },
+    "rival_error": {
+     "minutes_out": 0.2047
+    },
+    "own_usual": {
+     "minutes_out": 0.0726,
+     "shots_out": 0.0719
+    },
+    "rival_usual": {
+     "minutes_out": 0.0724
+    },
+    "limits": [
+     0.9644,
+     1.0268
+    ]
+   }
+  },
+  "yellow_ft": {
+   "sheet": {
+    "used": false,
+    "matches": 15858,
+    "gain": 0.47,
+    "gain_error": 0.29,
+    "ahead": 0.14,
+    "ahead_error": 0.47,
+    "own": {
+     "minutes_out": 0.0886,
+     "shots_out": 0.0438,
+     "minutes_seated": 0.0915,
+     "shots_seated": 0.0409
+    },
+    "rival": {
+     "minutes_out": -0.1521,
+     "minutes_seated": -0.1628
+    },
+    "own_error": {
+     "minutes_out": 0.0757,
+     "shots_out": 0.0677,
+     "minutes_seated": 0.0879,
+     "shots_seated": 0.0729
+    },
+    "rival_error": {
+     "minutes_out": 0.0393,
+     "minutes_seated": 0.0541
+    },
+    "own_usual": {
+     "minutes_out": 0.209,
+     "shots_out": 0.2158,
+     "minutes_seated": 0.2069,
+     "shots_seated": 0.2208
+    },
+    "rival_usual": {
+     "minutes_out": 0.2068,
+     "minutes_seated": 0.2076
+    },
+    "limits": [
+     0.9468,
+     1.0532
+    ]
+   },
+   "list": {
+    "used": false,
+    "matches": 1030,
+    "gain": -0.63,
+    "gain_error": 0.53,
+    "ahead": 0.3,
+    "ahead_error": 0.59,
+    "own": {
+     "minutes_out": 0.1759,
+     "shots_out": -0.2153
+    },
+    "rival": {
+     "minutes_out": -0.0318
+    },
+    "own_error": {
+     "minutes_out": 0.2825,
+     "shots_out": 0.2585
+    },
+    "rival_error": {
+     "minutes_out": 0.2087
+    },
+    "own_usual": {
+     "minutes_out": 0.0726,
+     "shots_out": 0.0719
+    },
+    "rival_usual": {
+     "minutes_out": 0.0724
+    },
+    "limits": [
+     0.9652,
+     1.0204
+    ]
+   }
+  },
+  "shots_ft": {
+   "sheet": {
+    "used": true,
+    "matches": 16247,
+    "gain": 7.21,
+    "gain_error": 0.99,
+    "ahead": 7.17,
+    "ahead_error": 1.45,
+    "own": {
+     "minutes_out": 0.13,
+     "shots_out": -0.3374,
+     "minutes_seated": 0.1535,
+     "shots_seated": -0.2071
+    },
+    "rival": {
+     "minutes_out": 0.2061,
+     "minutes_seated": 0.0384
+    },
+    "own_error": {
+     "minutes_out": 0.04,
+     "shots_out": 0.0358,
+     "minutes_seated": 0.0458,
+     "shots_seated": 0.0381
+    },
+    "rival_error": {
+     "minutes_out": 0.0199,
+     "minutes_seated": 0.028
+    },
+    "own_usual": {
+     "minutes_out": 0.2044,
+     "shots_out": 0.211,
+     "minutes_seated": 0.2075,
+     "shots_seated": 0.2211
+    },
+    "rival_usual": {
+     "minutes_out": 0.2082,
+     "minutes_seated": 0.2059
+    },
+    "limits": [
+     0.9133,
+     1.0876
+    ]
+   },
+   "list": {
+    "used": false,
+    "matches": 1030,
+    "gain": -1.28,
+    "gain_error": 2.36,
+    "ahead": -4.38,
+    "ahead_error": 1.5,
+    "own": {
+     "minutes_out": 0.0358,
+     "shots_out": -0.2107
+    },
+    "rival": {
+     "minutes_out": 0.1865
+    },
+    "own_error": {
+     "minutes_out": 0.1933,
+     "shots_out": 0.1697
+    },
+    "rival_error": {
+     "minutes_out": 0.1097
+    },
+    "own_usual": {
+     "minutes_out": 0.0727,
+     "shots_out": 0.073
+    },
+    "rival_usual": {
+     "minutes_out": 0.0716
+    },
+    "limits": [
+     0.9398,
+     1.0522
+    ]
+   }
+  }
+ }
+}

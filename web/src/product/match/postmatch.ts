@@ -1,14 +1,14 @@
 /**
- * The Postpartido's words (plan UX, A9 and B4): what PrediGol's forecast said against what happened, how each pick PrediGol
- * published for the match ended and why - the match's own facts as the post-mortem found them, worded here from their codes and
- * figures - and the news published once it had started. Nothing here is a sentence that came from the server.
+ * The Postpartido's words (plan UX, A9 and B4): which selection the result says of each market of the forecast (`Expected` sets one
+ * against the other), how each pick PrediGol published for the match ended and why - the match's own facts as the post-mortem found
+ * them, worded here from their codes and figures - and the news published once it had started. Nothing here is a sentence that came
+ * from the server.
  */
 import { t } from "@/lib/i18n";
 import { fmtPct, localFixed, toNumber } from "@/lib/i18n/format";
 import type { ForecastMarket } from "@/lib/api/v1/types_forecast";
 import type { NewsItem } from "@/lib/api/v1/types_news";
 import type { PostmatchCause, PostmatchPick } from "@/lib/api/v1/types_postmatch";
-import { outcomeLabel } from "./forecast";
 import { failsInTen } from "./intelligence";
 
 export type Goals = { home: number; away: number };
@@ -40,33 +40,6 @@ export function resultSelectionFor(
     return total > line ? "Over" : "Under";
   }
   return null;
-}
-
-export function forecastVsResult(
-  market: ForecastMarket,
-  score: Goals,
-  sides: Sides,
-): { line: string; hit: boolean } | null {
-  const likely = market.outcomes.find((o) => o.likely);
-  const p = toNumber(likely?.probability ?? null);
-  const actual = resultSelectionFor(market, score);
-  if (!likely || p === null || actual === null) return null;
-  const line = t("match.postmatch.line", {
-    outcome: outcomeLabel(market, likely, sides),
-    pct: fmtPct(p, 0),
-    uncal: market.calibration === "UNCALIBRATED" ? t("match.postmatch.uncalibrated") : "",
-    score: `${score.home}-${score.away}`,
-    actual: outcomeLabel(market, { selection: actual }, sides),
-  });
-  return { line, hit: likely.selection === actual };
-}
-
-/** The forecast markets of the page that the result can be set against, in FORECAST_MARKETS's order. */
-export function forecastMarkets(markets: readonly ForecastMarket[]): ForecastMarket[] {
-  return FORECAST_MARKETS.flatMap(([key, line]) => {
-    const m = markets.find((x) => x.market === key && toNumber(x.line) === toNumber(line));
-    return m ? [m] : [];
-  });
 }
 
 /** How a published pick ended, in a sentence; a loss says how often a selection like it fails. */

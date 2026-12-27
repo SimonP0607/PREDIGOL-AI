@@ -68,30 +68,30 @@
     }
   },
   "gate": {
-    "not_qualified": "The model has not yet beaten the market in tests on past matches",
-    "model_retired": "Model retired",
+    "not_qualified": "Its forecast has not beaten the bookmakers in past matches yet",
+    "model_retired": "It comes from a forecast we no longer use",
     "not_scheduled": "The match is no longer scheduled",
     "outside_window": "Outside the time window",
     "too_close_to_kickoff": "Too close to kick-off",
-    "no_price": "No current price",
-    "stale_price": "Price too old",
-    "no_consensus": "No market consensus",
-    "few_bookmakers": "Too few bookmakers quote this market",
-    "non_positive_ev": "No value at the current price",
+    "no_price": "There are no odds now",
+    "stale_price": "There are no recent odds",
+    "no_consensus": "There are not enough bookmakers to compare",
+    "few_bookmakers": "Very few bookmakers offer these odds",
+    "non_positive_ev": "At the current odds it no longer has value",
     "same_fixture": "Another selection from the same match",
     "shared_team": "Team already in another selection",
     "duplicate_selection": "Duplicate selection",
-    "price_outlier": "Price far above the market consensus",
-    "not_recommended": "Not recommended: the context review downgrades or rejects it"
+    "price_outlier": "One bookmaker pays far more than the rest: it may be a mistake",
+    "not_recommended": "The match's news is against it"
   },
   "reason": {
     "no_qualified_picks": "Today there are not enough selections that pass the rule.",
     "no_shadow_picks": "There are no shadow picks in this window.",
-    "no_value_now": "No selection that passes the rule has value at the current price.",
-    "none_recommended": "No selection is recommended now.",
-    "no_picks_match_filters": "No selection matches these filters.",
+    "no_value_now": "At the current odds, no pick has value.",
+    "none_recommended": "We recommend none now.",
+    "no_picks_match_filters": "No pick with these filters.",
     "no_live_matches": "No match is being played right now.",
-    "no_best_prices": "No price above the market yet.",
+    "no_best_prices": "No prices that pay more than the fair one yet.",
     "no_upcoming_matches": "No upcoming matches from the followed competitions."
   },
   "risk": {

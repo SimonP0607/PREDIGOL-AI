@@ -11,6 +11,8 @@ import {
   bannerText,
   isLimitedPath,
   membershipLine,
+  membershipQuiet,
+  renewsFrom,
   showsDaysLeft,
   whatsappLink,
 } from "./membership";
@@ -45,14 +47,14 @@ describe("the membership in words", () => {
       "Activa hasta el sábado, 7 de noviembre",
     );
     expect(membershipLine(m({ state: "expiring", kind: "trial" }))).toContain("Tu prueba termina");
-    expect(membershipLine(m({ state: "expiring", kind: "paid" }))).toContain(
-      "Tu membresía termina",
+    expect(membershipLine(m({ state: "expiring", kind: "paid" }))).toBe(
+      "Termina el sábado, 7 de noviembre.",
     );
     expect(membershipLine(m({ state: "grace" }))).toContain("martes, 10 de noviembre");
     expect(membershipLine(m({ state: "renewed", kind: "paid" }))).toContain("Renovada hasta");
-    expect(membershipLine(m({ state: "expired" }))).toContain("Tus datos siguen aquí");
+    expect(membershipLine(m({ state: "expired" }))).toContain("Lo que guardaste sigue aquí");
     expect(membershipLine(m({ state: "suspended" }))).toContain("suspendida");
-    expect(membershipLine(m({ state: "none", ends_at: null }))).toContain("todavía no tiene");
+    expect(membershipLine(m({ state: "none", ends_at: null }))).toBe("Falta activar tu acceso.");
     // a year paid at once ends far from today: its year is said (UX-503)
     expect(
       membershipLine(m({ state: "active", kind: "paid", ends_at: "2027-10-25T15:00:00Z" })),
@@ -70,19 +72,19 @@ describe("the membership in words", () => {
       "Tu prueba termina",
     );
     expect(bannerText(m({ state: "expiring", kind: "paid", days_left: 1 }))).toBe(
-      "Mañana termina tu membresía.",
+      "Tu membresía termina mañana.",
     );
     expect(bannerText(m({ state: "grace" }))).toContain("hasta el martes, 10 de noviembre");
-    expect(bannerText(m({ state: "expired", limited: true }))).toContain("Acceso limitado");
-    expect(bannerText(m({ state: "expired", limited: false }))).not.toContain("Acceso limitado");
+    expect(bannerText(m({ state: "expired", limited: true }))).toContain("Renuévala");
+    expect(bannerText(m({ state: "expired", limited: false }))).not.toContain("Renuévala");
     expect(bannerText(m({ state: "suspended", limited: true }))).toContain("suspendida");
     // a registered account has no trial: enforced, it waits for its first period and says so
     expect(bannerText(m({ state: "none", ends_at: null, limited: true }))).toContain(
-      "aún no tiene el acceso",
+      "Falta activar tu acceso",
     );
     setLocale("en");
     expect(bannerText(m({ state: "none", ends_at: null, limited: true }))).toContain(
-      "does not have access to PrediGol yet",
+      "Your access is not active yet",
     );
     setLocale("es");
   });
@@ -91,6 +93,24 @@ describe("the membership in words", () => {
     expect(showsDaysLeft(m({}))).toBe(true);
     expect(showsDaysLeft(m({ state: "grace", days_left: 0 }))).toBe(false);
     expect(showsDaysLeft(m({ state: "none", ends_at: null, days_left: null }))).toBe(false);
+  });
+
+  test("from when it can be renewed: the server's days of notice before the end, while it runs", () => {
+    expect(renewsFrom(m({ state: "active", kind: "paid" }))?.slice(0, 10)).toBe("2026-10-31");
+    expect(renewsFrom(m({}))?.slice(0, 10)).toBe("2026-11-04");
+    for (const state of ["expiring", "grace", "expired", "renewed", "suspended", "none"] as const)
+      expect(renewsFrom(m({ state })), state).toBeNull();
+    expect(renewsFrom(m({ state: "active", ends_at: null }))).toBeNull();
+  });
+
+  test("quiet: nothing to do now; the rest asks for something", () => {
+    for (const state of ["trial", "active", "renewed"] as const)
+      expect(membershipQuiet(m({ state })), state).toBe(true);
+    for (const state of ["expiring", "grace", "expired", "suspended"] as const)
+      expect(membershipQuiet(m({ state })), state).toBe(false);
+    // without a period: quiet while the owner asks for none, not when it limits the account
+    expect(membershipQuiet(m({ state: "none", limited: false }))).toBe(true);
+    expect(membershipQuiet(m({ state: "none", limited: true }))).toBe(false);
   });
 
   test("a WhatsApp chat with the number and a first line", () => {

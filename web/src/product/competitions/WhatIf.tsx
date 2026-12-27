@@ -12,7 +12,8 @@ import type { SeasonTable, SeasonTables, SeasonTeam } from "@/lib/api/v1/types_s
 import { formatKickoff } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { TeamCell } from "./SeasonTables";
-import { applyChoices, zoneShifts, type Choice, type WhatIfLine } from "./scenario";
+import { applyChoices, inPlace, zoneShifts, type Choice, type WhatIfLine } from "./scenario";
+import { scenarioAverage, zoneText } from "./seasonZones";
 import { t } from "./text";
 
 const CHOICES: readonly Choice[] = ["home", "draw", "away"];
@@ -84,10 +85,116 @@ function Movement({ line }: { line: WhatIfLine }) {
   );
 }
 
-function quotient(line: WhatIfLine): string {
-  if (line.played === 0) return "—";
-  const cut = Math.trunc((line.points / line.played) * 1000) / 1000;
-  return cut.toFixed(3);
+/** The scenario chosen: who enters and leaves each zone, who is left level, and the table (FE-014: its own block, to be tested). */
+export function Scenario({
+  table,
+  lines,
+  teams,
+  onClear,
+}: {
+  table: SeasonTable;
+  lines: readonly WhatIfLine[];
+  teams: ReadonlyMap<number, SeasonTeam>;
+  onClear: () => void;
+}) {
+  const shifts = zoneShifts(
+    table.zones,
+    table.rows.map((r) => r.team.provider_team_id),
+    lines.map((l) => l.team),
+  );
+  const name = (id: number) => teams.get(id)?.name ?? `#${id}`;
+  const tied = lines.filter((l) => l.tied);
+  return (
+    <div
+      className="space-y-3 rounded-field border border-primary/30 bg-primary/5 p-3"
+      aria-live="polite"
+    >
+      <p className="text-overline text-primary">{t("competitions.whatIf.yourScenario")}</p>
+      {shifts.length > 0 ? (
+        <ul className="space-y-1 text-small" data-testid="what-if-shifts">
+          {shifts.map((s) => {
+            const zone = table.zones[s.zone];
+            const what = zone ? zoneText(zone) : "";
+            return (
+              <li key={s.zone}>
+                {s.entered.length > 0
+                  ? t("competitions.whatIf.enters", {
+                      teams: s.entered.map(name).join(", "),
+                      zone: what,
+                    })
+                  : null}{" "}
+                {s.left.length > 0
+                  ? t("competitions.whatIf.leaves", {
+                      teams: s.left.map(name).join(", "),
+                      zone: what,
+                    })
+                  : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-small">{t("competitions.whatIf.noShift")}</p>
+      )}
+      {tied.length > 0 ? (
+        <p className="text-small text-warning" data-testid="what-if-tied">
+          {t("competitions.whatIf.tied", { teams: tied.map((l) => name(l.team)).join(", ") })}
+        </p>
+      ) : null}
+      <table className="w-full table-fixed text-sm" data-testid="what-if-table">
+        <caption className="sr-only">{t("competitions.whatIf.yourScenario")}</caption>
+        <thead>
+          <tr className="text-left text-caption text-subtle-foreground">
+            <th scope="col" className="w-8 pb-1 font-medium">
+              #
+            </th>
+            <th scope="col" className="pb-1 font-medium">
+              {t("competitions.tables.team")}
+            </th>
+            <th scope="col" className="w-10 pb-1 text-right font-medium">
+              {t("competitions.tables.played")}
+            </th>
+            <th scope="col" className="w-12 pb-1 text-right font-medium">
+              {t("competitions.tables.points")}
+            </th>
+            {table.kind === "average" ? (
+              <th scope="col" className="w-16 pb-1 text-right font-medium">
+                {t("competitions.tables.average")}
+              </th>
+            ) : null}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border/60">
+          {lines.map((l) => {
+            const team = teams.get(l.team);
+            return (
+              <tr key={l.team} className={cn(l.before !== l.position && "font-semibold")}>
+                <td className="numeric py-1.5 text-muted-foreground">{l.position}</td>
+                <td className="py-1.5 pr-2">
+                  {team ? <TeamCell team={team} /> : `#${l.team}`} <Movement line={l} />
+                </td>
+                <td className="numeric py-1.5 text-right text-muted-foreground">{l.played}</td>
+                <td className="numeric py-1.5 text-right">{l.points}</td>
+                {table.kind === "average" ? (
+                  <td className="numeric py-1.5 text-right">
+                    {scenarioAverage(l.points, l.played)}
+                  </td>
+                ) : null}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <button
+        type="button"
+        onClick={onClear}
+        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-border bg-card text-sm font-semibold hover:border-border-strong"
+      >
+        <RotateCcw aria-hidden className="h-4 w-4" />
+        {t("competitions.whatIf.clear")}
+      </button>
+    </div>
+  );
 }
 
 export function WhatIf({ data, table }: { data: SeasonTables; table: SeasonTable }) {
@@ -95,7 +202,8 @@ export function WhatIf({ data, table }: { data: SeasonTables; table: SeasonTable
     () => data.remaining.filter((m) => m.tables.includes(table.key)).slice(0, MAX_MATCHES),
     [data.remaining, table.key],
   );
-  const [choices, setChoices] = useState<Record<string, Choice | undefined>>({});
+  // by match, not by its place in the list: another competition's table, or a match that has just been played, never inherits a choice (UX-530)
+  const [choices, setChoices] = useState<Record<number, Choice | undefined>>({});
   const teams = useMemo(() => {
     const out = new Map<number, SeasonTeam>();
     for (const r of table.rows) out.set(r.team.provider_team_id, r.team);
@@ -108,21 +216,14 @@ export function WhatIf({ data, table }: { data: SeasonTables; table: SeasonTable
     points: r.points,
     counts_now: r.window.length === 0 || r.window.includes(data.season),
   }));
+  const chosen = inPlace(matches, choices);
   const lines = applyChoices(
     table.kind,
     rows,
     matches.map((m) => [m.home.provider_team_id, m.away.provider_team_id] as const),
-    choices,
+    chosen,
     data.points,
   );
-  const chosen = Object.values(choices).filter(Boolean).length;
-  const shifts = zoneShifts(
-    table.zones,
-    rows.map((r) => r.team),
-    lines.map((l) => l.team),
-  );
-  const name = (id: number) => teams.get(id)?.name ?? `#${id}`;
-  const tied = lines.filter((l) => l.tied);
   return (
     <section
       aria-labelledby="what-if-title"
@@ -135,14 +236,15 @@ export function WhatIf({ data, table }: { data: SeasonTables; table: SeasonTable
       </h3>
       <p className="text-small text-muted-foreground">{t("competitions.whatIf.intro")}</p>
       <ul className="space-y-3">
-        {matches.map((m, i) => {
+        {matches.map((m) => {
           const label = `${m.home.name} – ${m.away.name}`;
           return (
             <li key={m.provider_fixture_id} className="space-y-1.5">
-              <p className="text-sm font-semibold">
-                {label}{" "}
+              {/* the day and the hour go whole to the next line when they do not fit beside the match */}
+              <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold">
+                <span className="min-w-0 break-words">{label}</span>{" "}
                 {m.kickoff_at ? (
-                  <span className="ml-1 text-caption font-normal text-muted-foreground">
+                  <span className="whitespace-nowrap text-caption font-normal text-muted-foreground">
                     {formatKickoff(m.kickoff_at)}
                   </span>
                 ) : null}
@@ -151,104 +253,16 @@ export function WhatIf({ data, table }: { data: SeasonTables; table: SeasonTable
                 home={m.home.name}
                 away={m.away.name}
                 label={label}
-                value={choices[String(i)]}
-                onChange={(c) => setChoices((s) => ({ ...s, [String(i)]: c }))}
+                value={choices[m.provider_fixture_id]}
+                onChange={(c) => setChoices((s) => ({ ...s, [m.provider_fixture_id]: c }))}
               />
             </li>
           );
         })}
       </ul>
       <p className="text-caption text-muted-foreground">{t("competitions.whatIf.unchosen")}</p>
-      {chosen > 0 ? (
-        <div
-          className="space-y-3 rounded-field border border-primary/30 bg-primary/5 p-3"
-          aria-live="polite"
-        >
-          <p className="text-overline text-primary">{t("competitions.whatIf.yourScenario")}</p>
-          {shifts.length > 0 ? (
-            <ul className="space-y-1 text-small" data-testid="what-if-shifts">
-              {shifts.map((s) => {
-                const zone = table.zones[s.zone];
-                const what = t(
-                  `competitions.tables.zone.${zone?.kind === "relegation" ? "relegation" : "continental"}`,
-                );
-                return (
-                  <li key={s.zone}>
-                    {s.entered.length > 0
-                      ? t("competitions.whatIf.enters", {
-                          teams: s.entered.map(name).join(", "),
-                          zone: what,
-                        })
-                      : null}{" "}
-                    {s.left.length > 0
-                      ? t("competitions.whatIf.leaves", {
-                          teams: s.left.map(name).join(", "),
-                          zone: what,
-                        })
-                      : null}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="text-small">{t("competitions.whatIf.noShift")}</p>
-          )}
-          {tied.length > 0 ? (
-            <p className="text-small text-warning" data-testid="what-if-tied">
-              {t("competitions.whatIf.tied", { teams: tied.map((l) => name(l.team)).join(", ") })}
-            </p>
-          ) : null}
-          <table className="w-full table-fixed text-sm" data-testid="what-if-table">
-            <caption className="sr-only">{t("competitions.whatIf.yourScenario")}</caption>
-            <thead>
-              <tr className="text-left text-caption text-subtle-foreground">
-                <th scope="col" className="w-8 pb-1 font-medium">
-                  #
-                </th>
-                <th scope="col" className="pb-1 font-medium">
-                  {t("competitions.tables.team")}
-                </th>
-                <th scope="col" className="w-10 pb-1 text-right font-medium">
-                  {t("competitions.tables.played")}
-                </th>
-                <th scope="col" className="w-12 pb-1 text-right font-medium">
-                  {t("competitions.tables.points")}
-                </th>
-                {table.kind === "average" ? (
-                  <th scope="col" className="w-16 pb-1 text-right font-medium">
-                    {t("competitions.tables.average")}
-                  </th>
-                ) : null}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/60">
-              {lines.map((l) => {
-                const team = teams.get(l.team);
-                return (
-                  <tr key={l.team} className={cn(l.before !== l.position && "font-semibold")}>
-                    <td className="numeric py-1.5 text-muted-foreground">{l.position}</td>
-                    <td className="py-1.5 pr-2">
-                      {team ? <TeamCell team={team} /> : `#${l.team}`} <Movement line={l} />
-                    </td>
-                    <td className="numeric py-1.5 text-right text-muted-foreground">{l.played}</td>
-                    <td className="numeric py-1.5 text-right">{l.points}</td>
-                    {table.kind === "average" ? (
-                      <td className="numeric py-1.5 text-right">{quotient(l)}</td>
-                    ) : null}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <button
-            type="button"
-            onClick={() => setChoices({})}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-border bg-card text-sm font-semibold hover:border-border-strong"
-          >
-            <RotateCcw aria-hidden className="h-4 w-4" />
-            {t("competitions.whatIf.clear")}
-          </button>
-        </div>
+      {Object.keys(chosen).length > 0 ? (
+        <Scenario table={table} lines={lines} teams={teams} onClear={() => setChoices({})} />
       ) : null}
       <p className="text-caption text-muted-foreground" data-testid="what-if-disclaimer">
         {t("competitions.whatIf.disclaimer")}

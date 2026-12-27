@@ -134,11 +134,13 @@ describe("his season, in the card and under the name of an absent man", () => {
   const under = (s: MatchPlayerSeason) => text(renderToStaticMarkup(<SeasonLine season={s} />));
 
   test("one goal is «1 gol»; how many he played is left out where it is not known", () => {
-    expect(under(season())).toBe("3 PJ · 1 gol · Titular en 2 de 5 partidos");
+    expect(under(season())).toBe("Titular en 2 de 5 partidos · 1 gol");
     expect(under(unknown)).toBe("17 goles");
-    expect(under(season({ goals: null }))).toBe("3 PJ · Titular en 2 de 5 partidos");
+    expect(under(season({ goals: null }))).toBe("Titular en 2 de 5 partidos");
+    // no goals is not news under the name of who is missing (UX-505)
+    expect(under(season({ goals: 0 }))).toBe("Titular en 2 de 5 partidos");
     // his starts, said once: with no count of the team's matches, beside the matches he played
-    expect(under(season({ team_matches: null }))).toBe("3 PJ · 2 de titular · 1 gol");
+    expect(under(season({ team_matches: null }))).toBe("3 partidos · 2 de titular · 1 gol");
     expect(renderToStaticMarkup(<SeasonLine season={season({ ...unknown, goals: null })} />)).toBe(
       "",
     );
@@ -253,7 +255,7 @@ describe("who he is", () => {
       under: "Cordillera · titular · 82′",
     });
     expect(cardLines({ team: "Caribe", line: line({ substitute: true, minutes: 24 }) }).under).toBe(
-      "Caribe · entró desde el banquillo · 24′",
+      "Caribe · entró desde la banca · 24′",
     );
   });
 
@@ -262,7 +264,7 @@ describe("who he is", () => {
     expect(played(unused)).toBe(false);
     expect(played(line({ minutes: 0 }))).toBe(false);
     expect(cardLines({ position: "G", team: "Caribe", line: unused })).toEqual({
-      over: "Portero",
+      over: "Arquero",
       under: "Caribe",
     });
   });

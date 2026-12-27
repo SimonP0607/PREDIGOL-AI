@@ -13,8 +13,9 @@ import { setLocale } from "@/lib/i18n";
 import { CompetitionPage } from "@/product/competitions/CompetitionPage";
 import type { MatchCtx } from "@/product/match/context";
 import { phaseCtx, renderPage } from "@/product/match/phaseFixtures";
-import { LineupsPreview, NewsPreview } from "@/product/match/SummaryTab";
-import { MatchOddsPage } from "@/product/odds/match/MatchOddsPage";
+import { MatchFacts } from "@/product/match/MatchFacts";
+import { NewsPreview } from "@/product/match/SummaryTab";
+import { MatchOddsPage } from "@/product/odds/board/MatchOddsPage";
 import { TeamsPage } from "@/product/teams/TeamsPage";
 
 setLocale("es");
@@ -42,7 +43,7 @@ function fail(client: QueryClient, ...keys: ReadonlyArray<readonly unknown[]>) {
   }
 }
 
-const RETRY = "No se pudo cargar esta información.";
+const RETRY = "No pudimos cargar esta parte.";
 
 describe("the match's summary", () => {
   const ctx = phaseCtx("scheduled");
@@ -68,13 +69,13 @@ describe("the match's summary", () => {
     expect(none).toContain("Todavía no hay noticias de este partido.");
   });
 
-  test("the line-up: the same", async () => {
-    const said = "Aún sin alineación oficial";
-    expect(await page(<LineupsPreview ctx={center({ loading: true })} />)).not.toContain(said);
-    const failed = await page(<LineupsPreview ctx={center({ error: away })} />);
+  test("what to know before it - who is missing, head to head, the line-ups -: the same", async () => {
+    const said = "Salen cerca de una hora antes del partido";
+    expect(await page(<MatchFacts ctx={center({ loading: true })} />)).not.toContain(said);
+    const failed = await page(<MatchFacts ctx={center({ error: away })} />);
     expect(failed).toContain(RETRY);
     expect(failed).not.toContain(said);
-    expect(await page(<LineupsPreview ctx={ctx} />)).toContain(said);
+    expect(await page(<MatchFacts ctx={ctx} />)).toContain(said);
   });
 });
 

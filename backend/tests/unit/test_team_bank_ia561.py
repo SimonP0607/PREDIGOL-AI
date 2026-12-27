@@ -230,11 +230,38 @@ def test_a_fact_keeps_what_may_be_done_with_its_source() -> None:
     assert collectors._rights(None, "https://blog.example/x", "injury") == {}, "the registry could not be read: nobody said, nothing is kept"
 
 
+def test_each_word_of_the_web_keeps_which_outlet_told_which_fact() -> None:
+    """IA-569: ``sources`` is who told it, in alphabetical order; a chronicle cites ONE fact and names the outlet of that fact."""
+    a, b = Match(1, T0 - 3 * D, "Rival"), Match(2, T0, "Otro")
+    words = {1: [word(12, 1, 7, source="marca.com"), word(11, 1, 7, origin="provider"), word(13, 1, 7, source="as.com")]}
+    (line,) = team_bank.entries(last([a, b], words))
+    assert line.validity == "carried" and line.sources == ("as.com", "marca.com") and line.by_provider
+    assert line.evidence == (11, 12, 13) and line.web == ((12, "marca.com"), (13, "as.com")), "in the order they were read, the provider's apart"
+    (own,) = team_bank.entries(last([a], words))
+    assert own.validity == "current" and own.web == line.web
+    (alone,) = team_bank.entries(last([a, b], {1: [word(11, 1, 7, origin="provider")]}))
+    assert alone.web == () and alone.evidence == (11,) and alone.by_provider, "only the provider told it: there is no outlet to name"
+
+
 # ── in shadow ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+def test_what_a_reader_may_be_told_of_the_bank() -> None:
+    """``unheard``: carried, still out, a player the team was naming, from a match already played; the ones it named most first."""
+    matches = [Match(n, T0 + n * D, f"Rival {n}", frozenset({STRIKER, WINGER, *range(900, 917)}) if n < 3 else None) for n in range(1, 4)]
+    matches += [Match(4, T0 + 4 * D, "Rival 4", None), Match(5, T0 + 6 * D, "Rival 5", None, ahead=True)]
+    words = {4: (word(1, 4, STRIKER), word(2, 4, WINGER, kind="suspension"), word(3, 4, 77)), 5: ()}
+    got = Read(T0 + 5 * D, {7: tuple(matches)}, {7: words}, {})
+    assert [(e.player, e.regular) for e in team_bank.unheard(got, 7, 5, at=T0 + 5 * D)] == [(STRIKER, "usual")], (
+        "neither the suspended one nor the one the team never named")
+    assert team_bank.unheard(got, 7, 5, at=T0 + 4 * D) == [], "the match of the last word has not been played: «fue baja» is not true yet"
+    again = Read(got.at, got.matches, {7: {**words, 5: (word(4, 5, STRIKER, state="doubtful", kind="doubtful"),)}}, {})
+    assert team_bank.unheard(again, 7, 5, at=got.at) == [], "somebody has spoken of him for this match: that is the match's own news"
+
+
 def test_nothing_of_the_code_that_serves_decides_or_writes_reads_the_bank() -> None:
-    """The bank is read by its own command line and by nothing else: no API, no packet, no chronicle, no decision, no pick. Whoever
-    makes one of them read it changes this list, with what was measured for it and the owner's yes."""
+    """The bank is read by its own command line and, each with the owner's yes to its sample of 26-dic-2026, by the readers' chronicle
+    (IA-569, only while ``FBI_NARRATIVE_NEWS`` is on) and by the news of the match (IA-572, only while ``FBI_NEWS_CARRIED`` is): no
+    packet, no decision, no pick. Whoever makes one of them read it changes this list, with what was measured for it and the owner's yes."""
     root = Path(fbi.__file__).resolve().parent
     readers = set()
     for path in root.rglob("*.py"):
@@ -244,8 +271,16 @@ def test_nothing_of_the_code_that_serves_decides_or_writes_reads_the_bank() -> N
                      [f"{node.module or ''}.{a.name}" for a in node.names] if isinstance(node, ast.ImportFrom) else [])
             if any("team_bank" in n.split(".") for n in names):  # absolute or relative, the module or a name of it
                 readers.add(path.relative_to(root).as_posix())
-    assert readers == set(), f"read by {sorted(readers)}"
+    assert readers == {"narrative/job.py", "api/services/news.py"}, f"read by {sorted(readers)}"
     assert team_bank.VERSION == "team-bank-v1"
+    job = ast.parse((root / "narrative" / "job.py").read_text(encoding="utf-8"))
+    functions = {f.name: f for f in ast.walk(job) if isinstance(f, ast.FunctionDef)}
+    uses = [n for n in ast.walk(job) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == "team_bank"]
+    inside = {id(n) for n in ast.walk(functions["context_news"])}
+    assert len(uses) == 2 and all(id(n) in inside for n in uses), "read in one place: what the code tells of the carried absences"
+    calls = [n for n in ast.walk(job) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "context_news"]
+    switched = [n for n in ast.walk(functions["build_input"]) if isinstance(n, ast.If) and "news_mode()" in ast.unparse(n.test)]
+    assert len(calls) == 1 and len(switched) == 1 and any(n is calls[0] for n in ast.walk(switched[0])), "and only with the switch on"
 
 
 def test_the_bank_reads_only_what_v1_wrote_about_who_plays_and_never_after_the_moment() -> None:

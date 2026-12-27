@@ -1,14 +1,14 @@
 {
   "reason": {
-    "no_candidates": "No selections pass the rules",
-    "risk_cap": "Its odds exceed the risk limit",
-    "not_reviewed": "Not reviewed by Intelligence yet",
+    "no_candidates": "No selection meets what we ask for",
+    "risk_cap": "Its odds are too high",
+    "not_reviewed": "We have not reviewed its news yet",
     "no_match": "None meets your other filters",
-    "too_few_legs": "Too few matches for your minimum",
-    "total_odds_cap": "Does not fit your maximum total odds",
-    "no_growth": "No combination grows as a whole"
+    "too_few_legs": "It has fewer matches than you ask for",
+    "total_odds_cap": "It does not fit the total odds you ask for",
+    "no_growth": "Its selections are not worth combining"
   },
   "matches_one": "{count} match",
   "matches_other": "{count} matches",
-  "none": "Cannot be built from this one alone"
+  "none": "Not enough for a parlay on its own"
 }

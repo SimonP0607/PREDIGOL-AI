@@ -16,7 +16,7 @@ def test_every_job_outside_the_book_is_wrapped_exactly_once() -> None:
     wrapped = re.findall(r'^@_booked\("(\w+)"\)\ndef (_\w+)\(', SOURCE, re.M)
     types = [t for t, _ in wrapped]
     assert sorted(types) == sorted(job_book.BOOKED_JOB_TYPES), "the wrapped functions and BOOKED_JOB_TYPES must be the same set"
-    assert len(types) == len(set(types)) == 43  # IA-402: exa_cut_check and exa_day_report; IA-405: owner_stakes_weekly; IA-408: outcome_cal_fit; BE-140: channel_daily
+    assert len(types) == len(set(types)) == 44  # IA-402: exa_cut_check and exa_day_report; IA-405: owner_stakes_weekly; IA-408: outcome_cal_fit; BE-140: channel_daily; IA-578: family_match
 
 
 def test_the_watchdog_knows_every_booked_type() -> None:
@@ -28,6 +28,9 @@ def test_an_id_that_is_not_its_type_counts_as_its_type() -> None:
         "live_odds": "live_odds_capture", "live_match": "live_match_capture", "ai_cycle": "ai_cycle", "odds_capture": "odds_capture",
         "player_history_sweep": "player_history", "availability_refresh_retry_0840": "availability_refresh",
         "availability_shadow_retry_1150": "availability_shadow", "period_backfill_2230": "period_backfill",
+        # IA-589: a sweep that is its own type, and the passes a start of the worker catches up on
+        "quality_sweep": "quality_sweep", "stats_documents_catch_up": "stats_documents", "ai_learn_catch_up": "ai_learn",
+        "intel_nightly_catch_up": "intel_nightly", "period_backfill_resume": "period_backfill",
     }
     for job_id, typ in expected.items():
         assert job_book.job_type_of(job_id) == typ, job_id

@@ -16,7 +16,6 @@
   "club": "Club",
   "nation": "National team",
   "stadium": "Stadium",
-  "country": "Country",
   "capacity": "Capacity",
   "today": "Today",
   "tomorrow": "Tomorrow",
@@ -55,10 +54,10 @@
     }
   },
   "absences": {
-    "title": "Injured and suspended",
-    "none": "Nobody is on the report of absences for the next match.",
-    "source": "Absence report for the next match, checked {when}.",
-    "hint": "Tap a player to see why on his page."
+    "title": "Who misses the next match",
+    "none": "Nobody is missing for now.",
+    "source": "Checked {when}.",
+    "hint": "Tap a player to see why."
   },
   "state": {
     "baja": "Out",
@@ -74,5 +73,11 @@
     "title": "Leagues won",
     "since": "since {year}",
     "note": "First in the final table of those seasons. Each season carries the year it began."
-  }
+  },
+  "news": {
+    "none": "There is no news about {team} yet.",
+    "noneBody": "It shows up here when the press writes about its next match.",
+    "all": "See all the news"
+  },
+  "standingOnly": "{competition} · place {rank}"
 }

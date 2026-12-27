@@ -2,11 +2,83 @@
   "items": {
     "calendar": {
       "title": "Tus partidos, en tu calendario",
-      "body": "En Perfil, en «Tu fútbol», creas un enlace con los partidos de tus equipos y lo añades al calendario del teléfono o del computador. Si una hora cambia, se corrige sola."
+      "body": "En Perfil, en «Equipos y ligas», creas un enlace con los partidos de tus equipos y lo añades al calendario del teléfono o del computador. Si una hora cambia, se corrige sola."
+    },
+    "votes": {
+      "title": "¿Quién gana? Vota en cada partido",
+      "body": "Di quién gana antes de que empiece y mira qué piensan los demás lectores y PrediGol. Con el tiempo ves quién acierta más: tú o PrediGol."
+    },
+    "challenge": {
+      "title": "El reto del día: un jugador escondido",
+      "body": "Tres pistas y cinco intentos para decir quién es. Cada vez que fallas se abre otra pista, y cada día sale uno nuevo. Está en Más y en Inicio."
+    },
+    "moreMarkets": {
+      "title": "Más mercados en cada partido",
+      "body": "El marcador exacto, quién gana y ambos marcan, los goles de cada tiempo, el hándicap de córners y muchos más, con lo que paga cada casa. Cada mercado sale una sola vez: dentro eliges el equipo y el tiempo."
+    },
+    "unheard": {
+      "title": "De quién no hay noticia nueva",
+      "body": "En las noticias de un partido, debajo de cada equipo: quién fue baja antes y nadie ha vuelto a nombrar. La mayoría sigue fuera; alguno puede haber vuelto."
+    },
+    "streaks": {
+      "title": "Rachas: quién lleva varios partidos igual",
+      "body": "Una página nueva con los equipos que llevan varios partidos ganando, marcando o sin recibir goles, y contra quién juegan. Sus rachas también salen en la página de cada partido."
+    },
+    "picksNotice": {
+      "title": "Un aviso los días con picks",
+      "body": "Los días con picks te decimos en tu teléfono cuántos hay y cuándo empieza el primero. Uno al día como mucho; los días sin picks no llega nada. Se quita con la campana de «Picks de hoy»."
+    },
+    "noticesTell": {
+      "title": "Avisos que dicen qué pasó",
+      "body": "Cada aviso dice qué selección ganó o perdió y cómo quedó el partido; el de un parlay, cuántas acertaste. Tócalo y se abre ese parlay."
+    },
+    "percentages": {
+      "title": "¿Se cumplen nuestros porcentajes?",
+      "body": "En «Cómo le va a PrediGol» ves, para cada porcentaje que dimos, cuántas veces pasó de verdad. Y mientras no haya picks, qué fue lo que más faltó cada día."
+    },
+    "profileShort": {
+      "title": "Tu perfil, más corto",
+      "body": "Arriba, tu cuenta y hasta cuándo va tu membresía. Debajo, tus equipos y ligas, los avisos, el idioma y la hora, y tus datos: cada cosa en su pantalla y con menos que leer."
+    },
+    "oddsClear": {
+      "title": "Cuotas, más fáciles de comparar",
+      "body": "Todos los partidos en una sola lista, con las ligas grandes y las tuyas arriba. Elige qué ver: quién gana, los goles o cualquier otro mercado. Toca un partido para comparar lo que paga cada casa, y una cuota para llevarla a tu parlay."
+    },
+    "parlaysClear": {
+      "title": "Parlays, más claros",
+      "body": "Arma el tuyo tocando las cuotas que te gusten: Mi parlay te dice en palabras cuántos de cada 100 como ese acertarían. Y PrediGol te arma uno cuando hay con qué."
+    },
+    "mineClear": {
+      "title": "Mis picks, más claro",
+      "body": "Arriba, lo que te falta por jugar, con el marcador en vivo. Después, cuántos has ganado en 7 días, en 30 o en total. Al final, lo que ya terminó: cada parlay en una línea y, con un toque, sus selecciones."
+    },
+    "clubsClear": {
+      "title": "Ligas, equipos y jugadores, más claros",
+      "body": "En cada liga, su tabla, sus partidos y sus líderes. En cada equipo, cuándo juega, quién falta, cómo llega y sus noticias. Toca «Seguir» en la página de una liga, un equipo o un jugador para tenerlos entre los tuyos."
+    },
+    "picksClear": {
+      "title": "Picks, más claros",
+      "body": "Cada pick dice qué elegir, la cuota y quién la paga, y cuánto le da PrediGol frente a las casas. Con un toque ves por qué tiene valor y qué puede salir mal. Si un día no hay, te decimos el motivo."
+    },
+    "newsByMatch": {
+      "title": "Noticias, por partido",
+      "body": "Las noticias de cada partido, juntas: quién falta, qué dijo el técnico y qué cambió en el equipo. Arriba, las de tus equipos. En cada una, quién lo cuenta y qué tan segura es."
+    },
+    "matchPage": {
+      "title": "La página de un partido, más corta",
+      "body": "Primero quién gana; después, una línea para las bajas, el cara a cara, el descanso y el árbitro, y el detalle a un toque. Cuando termina, una tabla con lo que pasó y lo que se esperaba."
+    },
+    "matchList": {
+      "title": "Partidos, más fácil de leer",
+      "body": "Cada equipo con su probabilidad de ganar, las ligas grandes y las tuyas abiertas, y las demás a un toque. Sigue una liga con la estrella y saldrá primero."
+    },
+    "homeShort": {
+      "title": "Inicio, más corto",
+      "body": "Primero, los picks del día; después, tus partidos, lo que está en vivo y lo que viene. Cada partido sale una sola vez, y si está por empezar te decimos cuántos minutos faltan."
     },
     "keepOne": {
       "title": "Guarda una selección tuya",
-      "body": "Toca una cuota y, con una sola selección en «Mi parlay», pulsa «Guardar en Mis picks». Allí la sigues hasta que termine el partido."
+      "body": "Toca una cuota y, con una sola selección en «Mi parlay», toca «Guardar en Mis picks». Allí la sigues hasta que termine el partido."
     },
     "legMatch": {
       "title": "De tu parlay al partido",
@@ -30,7 +102,7 @@
     },
     "players": {
       "title": "Jugadores, junto a Equipos",
-      "body": "Los líderes en total y por 90 minutos, los mejor valorados de la última jornada y un buscador con filtros. En la ficha de cada jugador, su foto y, si es baja, por qué."
+      "body": "Los líderes en total y por 90 minutos, los mejor valorados de la última fecha y un buscador con filtros. En la ficha de cada jugador, su foto y, si es baja, por qué."
     },
     "marketsToWatch": {
       "title": "Mercados a mirar",
@@ -50,7 +122,7 @@
     },
     "myBooks": {
       "title": "Mis casas",
-      "body": "Marca en tu perfil las casas donde juegas: en Mercados verás su mejor precio cuando no sea el mejor de todas. Nunca ocultamos un precio."
+      "body": "Marca en tu perfil las casas donde juegas: en Mercados verás su mejor cuota cuando no sea la mejor de todas. Nunca ocultamos una cuota."
     },
     "expectedTable": {
       "title": "La tabla que darían las ocasiones",
@@ -70,7 +142,7 @@
     },
     "matchStats": {
       "title": "Estadísticas que cuentan el partido",
-      "body": "Cuántos tiros fueron a puerta y cuántos acabaron en gol, el partido por mitades y quién iba por delante durante los 90 minutos."
+      "body": "Cuántos tiros fueron al arco y cuántos acabaron en gol, el partido por tiempos y quién iba por delante durante los 90 minutos."
     },
     "competitionPages": {
       "title": "Una página para cada competición",
@@ -78,7 +150,7 @@
     },
     "teamsSearch": {
       "title": "Equipos, selecciones y un buscador",
-      "body": "Cada club y cada selección tiene su página: partidos, plantilla y estadísticas. Con la lupa los encuentras desde cualquier pantalla."
+      "body": "Cada club y cada selección tiene su página: partidos, nómina y estadísticas. Con la lupa los encuentras desde cualquier pantalla."
     },
     "newsNotices": {
       "title": "Noticias y Avisos",
@@ -94,7 +166,7 @@
     },
     "summary": {
       "title": "El Resumen del partido, primero para entender",
-      "body": "Antes del saque, el Resumen de un partido abre con la lectura y el pronóstico, después los picks publicados y los mejores precios. La forma, la tabla, el cara a cara, el calendario, las bajas y las alineaciones siguen ahí, un toque más abajo, en «Profundizar»."
+      "body": "Antes del inicio, el Resumen de un partido abre con la crónica y el pronóstico, después los picks publicados y las mejores cuotas. La forma, la tabla, el cara a cara, el calendario, las bajas y las alineaciones siguen ahí, un toque más abajo, en «Profundizar»."
     },
     "compactWhy": {
       "title": "El porqué de cada pick, en una línea",
@@ -106,7 +178,7 @@
     },
     "followMore": {
       "title": "Sigue también jugadores y mercados",
-      "body": "En Perfil → Tu fútbol, además de ligas y equipos, puedes seguir hasta 20 jugadores y 5 mercados; también con «Seguir» en la ficha de un jugador o en la pestaña Mercados de un partido. Solo ordenan lo que ves: no cambian ningún pick, probabilidad ni cuota."
+      "body": "En tu perfil, en «Equipos y ligas», además de ligas y equipos puedes seguir hasta 20 jugadores y 5 mercados; también con «Seguir» en la ficha de un jugador o en la pestaña Mercados de un partido. Solo ordenan lo que ves: no cambian ningún pick, probabilidad ni cuota."
     },
     "keyPoints": {
       "title": "Puntos clave y «Por qué hay valor»",
@@ -153,7 +225,7 @@
     "myPicks": "Ir a Mis picks",
     "matches": "Ver los partidos",
     "picks": "Ver los picks",
-    "profile": "Ir a tu fútbol",
+    "profile": "Ir a Equipos y ligas",
     "wellbeing": "Ir a tu perfil",
     "help": "Ir a Ayuda",
     "home": "Ir a Inicio",
@@ -162,8 +234,12 @@
     "teams": "Ver los equipos",
     "competitions": "Ver las competiciones",
     "news": "Ir a Noticias",
-    "transparency": "Ir a Transparencia",
-    "odds": "Ver las cuotas"
+    "transparency": "Ver cómo le va a PrediGol",
+    "odds": "Ver las cuotas",
+    "parlays": "Ver los parlays",
+    "inbox": "Ver tus avisos",
+    "streaks": "Ver las rachas",
+    "challenge": "Jugar el de hoy"
   },
   "older": "Ver novedades anteriores"
 }

@@ -1,44 +1,62 @@
 /**
- * «Tabla esperada» on a competition's page, tab Tablas (plan PM, PM-09-06; BE-124; lámina I07 «Tablas», approved by the owner on
- * 18-dic-2026; UX-333): the points each team would have from the xG of its matches already played, with its 95 % margin, next to
- * the points it got, from most to fewest expected points. A difference outside the margin goes in bold. The label of what the
- * points come from (never who supplies the xG, UX-401), the contract's note (never a forecast nor a signal of value) and its
- * formula are always there, in the reader's language (UX-426).
+ * «La tabla según las ocasiones» on a competition's page, under its table (plan PM, PM-09-06; BE-124; lámina I07; UX-333, UX-511): who has
+ * more points than the chances he made and allowed would normally give, and who has fewer. Only the teams outside the 95 % margin are
+ * named - inside it, chance alone explains the difference - and the whole table, with its margin and its goals, is one tap away. The
+ * contract's note is said from the start in the page's words (never a forecast), and whole with its formula under the table.
  *
- * On a phone the team stays put and the figures slide inside their box. Drawn only while FBI_EXPECTED_TABLE is on (`/auth/me` →
- * `expected_table`) and only for a league whose xG the matrix grades B or better: otherwise there is no block.
+ * Drawn only while FBI_EXPECTED_TABLE is on (`/auth/me` → `expected_table`) and only for a league whose expected goals the matrix grades
+ * B or better: otherwise there is no block.
  */
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { Hint } from "@/components/system/Hint";
-import type { ExpectedTableOut } from "@/lib/api/v1/types_expected";
+import type { ExpectedRow, ExpectedTableOut } from "@/lib/api/v1/types_expected";
 import { cn } from "@/lib/utils";
 import { ApiText } from "@/product/shared/ApiText";
-import { oneDecimal, outsideMargin, signedDecimal } from "./expectedModel";
+import { oneDecimal, outsideMargin, signedDecimal, standOut } from "./expectedModel";
 import { t } from "./text";
 
 const COLUMNS = [
-  ["xpts", "xptsLong"],
-  ["margin", "marginLong"],
   ["points", "pointsLong"],
+  ["xpts", "xptsLong"],
   ["diff", "diffLong"],
+  ["margin", "marginLong"],
   ["xg", "xgLong"],
   ["xga", "xgaLong"],
   ["played", "playedLong"],
 ] as const;
 
-export function ExpectedTableView({ data }: { data: ExpectedTableOut }) {
+function Side({ title, rows }: { title: string; rows: readonly ExpectedRow[] }) {
+  if (rows.length === 0) return null;
   return (
-    <div className="space-y-3" data-testid="expected-table">
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          className="rounded-full bg-info/15 px-2 py-0.5 text-caption font-semibold text-info"
-          data-testid="expected-label"
-        >
-          <ApiText said={data.label} />
-        </span>
-      </div>
-      <p className="text-sm text-muted-foreground">{t("competitions.expected.intro")}</p>
+    <section aria-label={title} className="space-y-0.5">
+      <h3 className="text-label text-muted-foreground">{title}</h3>
+      <ul className="divide-y divide-border/60">
+        {rows.map((r) => (
+          <li key={r.team.id} className="flex items-center justify-between gap-3 py-2">
+            <span className="min-w-0">
+              <span className="block break-words text-sm font-semibold leading-snug">
+                {r.team.name ?? "—"}
+              </span>
+              <span className="block text-caption text-muted-foreground">
+                {t("competitions.expected.has", { points: r.points, normal: oneDecimal(r.xpts) })}
+              </span>
+            </span>
+            <span className="numeric shrink-0 text-base font-bold">
+              {signedDecimal(r.points - r.xpts)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function WholeTable({ data }: { data: ExpectedTableOut }) {
+  return (
+    <div className="space-y-3" data-testid="expected-whole">
       {/* the room above the column names is a finger's: the box cut it at 30 px (UX-438) */}
-      <div className="-mx-4 -mt-2.5 overflow-x-auto px-4 pt-3.5 [scrollbar-width:thin] sm:mx-0 sm:px-0">
+      <div className="relative -mx-4 -mt-2.5 overflow-x-auto px-4 pt-3.5 [scrollbar-width:thin] sm:mx-0 sm:px-0">
         <table className="w-max min-w-full text-xs">
           <caption className="sr-only">{t("competitions.expected.caption")}</caption>
           <thead>
@@ -74,13 +92,10 @@ export function ExpectedTableView({ data }: { data: ExpectedTableOut }) {
                       {r.team.name ?? "—"}
                     </span>
                   </th>
+                  <td className="numeric py-1.5 pl-3 text-right">{r.points}</td>
                   <td className="numeric py-1.5 pl-3 text-right font-semibold">
                     {oneDecimal(r.xpts)}
                   </td>
-                  <td className="numeric py-1.5 pl-3 text-right text-muted-foreground">
-                    {oneDecimal(r.margin95)}
-                  </td>
-                  <td className="numeric py-1.5 pl-3 text-right">{r.points}</td>
                   <td
                     className={cn("numeric py-1.5 pl-3 text-right", out && "font-extrabold")}
                     data-outside={out || undefined}
@@ -89,6 +104,9 @@ export function ExpectedTableView({ data }: { data: ExpectedTableOut }) {
                     {out ? (
                       <span className="sr-only"> ({t("competitions.expected.outside")})</span>
                     ) : null}
+                  </td>
+                  <td className="numeric py-1.5 pl-3 text-right text-muted-foreground">
+                    {oneDecimal(r.margin95)}
                   </td>
                   <td className="numeric py-1.5 pl-3 text-right">{oneDecimal(r.xg_for)}</td>
                   <td className="numeric py-1.5 pl-3 text-right">{oneDecimal(r.xg_against)}</td>
@@ -102,17 +120,11 @@ export function ExpectedTableView({ data }: { data: ExpectedTableOut }) {
         </table>
       </div>
       <p className="text-caption text-muted-foreground" data-testid="expected-matches">
+        {t("competitions.expected.hint")}{" "}
         {t("competitions.expected.matches", { count: data.matches })}
         {data.without_xg > 0 ? t("competitions.expected.without", { count: data.without_xg }) : ""}
       </p>
-      <p className="text-caption text-subtle-foreground">
-        {t("competitions.expected.hint")}{" "}
-        <span className="sm:hidden">{t("competitions.expected.swipe")}</span>
-      </p>
-      <p
-        className="rounded-xl border border-border bg-elevated p-3 text-sm"
-        data-testid="expected-note"
-      >
+      <p className="text-caption text-muted-foreground" data-testid="expected-note">
         <ApiText said={data.note} />
       </p>
       <details className="text-sm" data-testid="expected-formula">
@@ -123,6 +135,47 @@ export function ExpectedTableView({ data }: { data: ExpectedTableOut }) {
           <ApiText said={data.formula} />
         </p>
       </details>
+    </div>
+  );
+}
+
+export function ExpectedTableView({
+  data,
+  initialOpen = false,
+}: {
+  data: ExpectedTableOut;
+  /** The whole table open from the start (the tests draw it). */
+  initialOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(initialOpen);
+  const { above, below } = standOut(data.rows);
+  return (
+    <div className="space-y-3" data-testid="expected-table">
+      <p className="text-sm text-muted-foreground">{t("competitions.expected.intro")}</p>
+      {above.length + below.length === 0 ? (
+        <p className="text-sm" data-testid="expected-nobody">
+          {t("competitions.expected.nobody")}
+        </p>
+      ) : (
+        <>
+          <Side title={t("competitions.expected.above")} rows={above} />
+          <Side title={t("competitions.expected.below")} rows={below} />
+        </>
+      )}
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        data-testid="expected-open"
+        className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      >
+        {t(open ? "competitions.expected.close" : "competitions.expected.open")}
+        <ChevronDown
+          aria-hidden
+          className={cn("h-4 w-4 transition-transform", open && "rotate-180")}
+        />
+      </button>
+      {open ? <WholeTable data={data} /> : null}
     </div>
   );
 }

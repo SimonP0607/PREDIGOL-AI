@@ -1,13 +1,14 @@
 /** The reader's «ya pagué» (UX-091): what the form sends and what the page says; pure, so it is tested without a browser. */
-import type {
-  MyPaymentRequests,
-  PaymentRequestIn,
-  PaymentRequestView,
-  RequestMethod,
+import {
+  REQUEST_METHODS,
+  type MyPaymentRequests,
+  type PaymentRequestIn,
+  type PaymentRequestView,
+  type RequestMethod,
 } from "@/lib/api/v1/types_payment_requests";
 import { t } from "@/lib/i18n";
 import { formatDateYear } from "@/lib/time";
-import { priceText } from "./membership";
+import { localAmount, priceText } from "./membership";
 
 /** The days back a payment may be declared: the server refuses an older one. */
 export const PAID_ON_WINDOW_DAYS = 30;
@@ -35,9 +36,15 @@ export interface PayForm {
   acceptTerms: boolean;
 }
 
+/** How the payment may have been made: Nequi only while the owner has its QR up - with only a key, it said «Nequi (QR)» (UX-515). */
+export function methodsOf(data: Pick<MyPaymentRequests, "pay">): readonly RequestMethod[] {
+  return REQUEST_METHODS.filter((m) => m !== "nequi" || data.pay?.has_qr === true);
+}
+
 export function emptyForm(data: MyPaymentRequests, at: Date = new Date()): PayForm {
   return {
-    amount: data.price?.expected ?? "",
+    // as the step above writes it («150.000»), not as the server keeps it
+    amount: data.price ? localAmount(data.price.expected) : "",
     paidOn: bogotaDay(at),
     method: data.pay?.has_qr && !data.pay.breb_key ? "nequi" : "transfer",
     reference: "",

@@ -198,10 +198,11 @@ test("Ayuda in two taps, a ticket with its context answered in Soporte, read, cl
     // a ticket from Ayuda
     await page.getByTestId("help-report").first().click();
     const sheet = page.getByTestId("report-sheet");
-    await expect(sheet.getByTestId("report-context")).toContainText("/help");
     const words = `No me cargan los partidos de hoy (e2e ${Date.now()})`;
     const since = Date.now() - 5_000;
-    const ticketId = await sendReport(page, words, "technical");
+    await sheet.getByTestId("report-category-technical").click();
+    await expect(sheet.getByTestId("report-context")).toHaveAttribute("data-route", "/help");
+    const ticketId = await sendReport(page, words);
     await sheet.getByTestId("report-see").click();
     await expect(page).toHaveURL(new RegExp(`/help/messages/${ticketId}$`));
     await expect(page.getByTestId("ticket-status")).toHaveText(s.ticket.status.open);
@@ -295,7 +296,7 @@ test("from an error the sheet carries its reference; from a match, the match", a
     await expect(report).toBeVisible({ timeout: 30_000 });
     await report.click();
     const sheet = page.getByTestId("report-sheet");
-    await expect(sheet.getByTestId("report-category-technical").locator("input")).toBeChecked();
+    await expect(sheet.getByTestId("report-chosen")).toHaveAttribute("data-category", "technical");
     await expect(sheet.getByTestId("report-context")).toContainText("e2e500abc123");
     const fromError = await sendReport(page, "Inicio dice que no pudo cargar");
     await page.unroute(/\/api\/v1\/daily(\?.*)?$/);
@@ -317,7 +318,7 @@ test("from an error the sheet carries its reference; from a match, the match", a
     );
     await page.goto(`/matches/${matchId}`);
     await page.getByTestId("match-report").click();
-    await expect(sheet.getByTestId("report-category-wrong_data").locator("input")).toBeChecked();
+    await expect(sheet.getByTestId("report-chosen")).toHaveAttribute("data-category", "wrong_data");
     await expect(sheet).toContainText(s.report.matchLinked);
     const fromMatch = await sendReport(page, "El marcador del descanso no es el que vi");
     expect((await inboxTicket(admin, fromMatch)).context).toMatchObject({ match_id: matchId });
@@ -358,12 +359,21 @@ test("the sheet on a 320 px phone: big options with labels, nothing sideways, in
         `${c}: a big option`,
       ).toBeGreaterThanOrEqual(44);
     }
-    await expect(sheet.getByLabel(s.report.textLabel)).toBeVisible();
-    const axe = await new AxeBuilder({ page })
-      .include('[data-testid="report-sheet"]')
-      .withTags(WCAG)
-      .analyze();
-    expect(axe.violations.map((v) => v.id)).toEqual([]);
+    // what it is about, then the writing: both without a finding, and the way back between them
+    const clean = async () => {
+      const axe = await new AxeBuilder({ page })
+        .include('[data-testid="report-sheet"]')
+        .withTags(WCAG)
+        .analyze();
+      expect(axe.violations.map((v) => v.id)).toEqual([]);
+    };
+    await clean();
+    await sheet.getByTestId("report-category-account").click();
+    await expect(sheet.getByLabel(s.report.textLabel)).toBeFocused();
+    expect(await smallTargets(page, '[data-testid="report-sheet"]')).toEqual([]);
+    await clean();
+    await sheet.getByTestId("report-change").click();
+    await expect(sheet.getByTestId("report-category-account")).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

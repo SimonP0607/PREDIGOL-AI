@@ -1,12 +1,13 @@
 /**
- * The filter of «Picks guardados» in Mis picks (plan UX, B5, section 30): by result, kind of bet, league, odds range, who
+ * The filter of the finished picks in Mis picks (plan UX, B5, section 30): by result, kind of bet, league, odds range, who
  * chose it (PrediGol or the reader) and the days of the match, and a search of the teams and the league. The server
  * applies it (GET /me/picks, /me/picks/summary and the CSV take the same parameters), so the list, its totals, its
  * breakdown and the file always count the same records. Pure: no React here.
  */
 import type { MyPicksFilter, OddsBand, PickOrigin, PickResult } from "@/lib/api/v1/types_mypicks";
 
-export const RESULTS: readonly PickResult[] = ["pending", "won", "lost", "push", "void"];
+/** The results of a pick that is over: the ones still to play are in «Por jugar» (UX-512). */
+export const RESULTS: readonly PickResult[] = ["won", "lost", "push", "void"];
 export const ORIGINS: readonly PickOrigin[] = ["predigol", "mine"];
 
 export interface PicksFilterState {

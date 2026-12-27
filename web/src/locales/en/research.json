@@ -147,7 +147,7 @@
       "failed": "could not be read now.",
       "loading": "Shadow picks: loading…",
       "label": "Shadow picks",
-      "unavailable": "{reason} See Performance.",
+      "unavailable": "{reason}. See Performance.",
       "settled_one": "{count} settled at the captured price: ROI",
       "settled_other": "{count} settled at the captured price: ROI",
       "hitRate": "hit rate {hitRate}%. Not a betting record; the breakdown by model is in Performance."
@@ -160,7 +160,7 @@
       "validationValue": "{season} — hyper-parameters only",
       "testFixtures": "Test fixtures",
       "refit": "Refit",
-      "refitValue": "every {days} day(s)",
+      "refitValue": "every {days} d",
       "cutoff": "Cut-off",
       "cutoffValue": "{minutes} min before a block's first kick-off",
       "trainingWindow": "Training window",
@@ -186,45 +186,6 @@
       "decides": "What it decides",
       "decidesBody": "Which model may generate picks: only one that beats the market in the test season. The results against the market are in Models."
     }
-  },
-  "settings": {
-    "configured": "configured",
-    "notConfigured": "not configured",
-    "competitions": {
-      "title": "Tracked competitions",
-      "subtitle": "config/competitions.yaml, applied with scripts.manage_competitions",
-      "league": "league {id}",
-      "count": "{n} tracked competitions, with their country: two leagues with the same name are different leagues"
-    },
-    "rule": {
-      "title": "Decision rule",
-      "subtitle": "Versioned; a threshold change is a new version",
-      "oddsRange": "Odds range",
-      "minEv": "Minimum EV",
-      "minEdge": "Minimum probability edge",
-      "publishing": "Publishing",
-      "publishingValue": "disabled in the schema"
-    },
-    "analyst": {
-      "title": "AI analyst",
-      "subtitle": "FBI_ANALYST_API_KEY / FBI_ANALYST_MODEL on the API host",
-      "languageModel": "Language model",
-      "unset": "Unset",
-      "tools": "Tools"
-    },
-    "notifications": {
-      "title": "Notifications (bot)",
-      "subtitle": "Informational only. FBI_TELEGRAM_BOT_TOKEN / FBI_TELEGRAM_CHAT_ID on the host"
-    },
-    "recent": {
-      "title": "Recent messages",
-      "subtitle": "What the bot produced and what happened to each",
-      "created": "Created",
-      "kind": "Kind",
-      "message": "Message",
-      "status": "Status"
-    },
-    "secrets": "Keys and tokens live only on the host. The browser receives whether something is configured, never its value."
   },
   "rankings": {
     "allCompetitions": "All competitions",

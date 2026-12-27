@@ -179,7 +179,7 @@ def test_how_it_settles_in_plain_words(market: str, selection: str, line: str, w
     text = tracking.how_it_settles(market, selection, line)
     assert words in text
     if "no tiene regla" not in text:
-        assert "prórroga y los penaltis no cuentan" in text and "72 horas" in text
+        assert "tiempo extra y los penaltis no cuentan" in text and "72 horas" in text
 
 
 def _strings(path: Path) -> list[str]:

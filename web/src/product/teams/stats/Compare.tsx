@@ -19,7 +19,8 @@ import { countryLabel } from "@/product/matches/country";
 import { Card, EmptyState, ErrorState, LoadingBlock, SkeletonCards } from "@/product/shared/States";
 import { EvidenceChart } from "@/components/analytics/EvidenceChart";
 import { READER_REVIEW } from "@/components/analytics/readerReview";
-import { ChartCard, ChipChoice } from "@/components/analytics/stats/ChartCard";
+import { ChartCard } from "@/components/analytics/stats/ChartCard";
+import { Segmented } from "@/components/ui/segmented";
 import {
   compareRadarReading,
   comparePlayersReading,
@@ -109,7 +110,14 @@ function Picker({
   );
 }
 
-function Head({ entities }: { entities: StatsEntity[] }) {
+function Head({
+  entities,
+  onChange,
+}: {
+  entities: StatsEntity[];
+  /** Another one in its place: once the two were chosen there was no way to change one of them (UX-511). */
+  onChange: (side: "a" | "b") => void;
+}) {
   return (
     <div className="flex items-center justify-center gap-3 text-center">
       {entities.map((e, i) => (
@@ -121,6 +129,14 @@ function Head({ entities }: { entities: StatsEntity[] }) {
           <span className="text-small text-subtle-foreground">
             {e.competition.competition.name} {e.competition.season}
           </span>
+          <button
+            type="button"
+            onClick={() => onChange(i === 0 ? "a" : "b")}
+            className="inline-flex min-h-11 items-center text-small font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            data-testid={`compare-change-${i === 0 ? "a" : "b"}`}
+          >
+            {t("stats.compareChange")}
+          </button>
         </div>
       ))}
     </div>
@@ -148,62 +164,64 @@ function TeamsBody({ entities }: { entities: StatsEntity[] }) {
     [t("stats.minutesLeading"), pctLeading(a), pctLeading(b)],
     [
       t("stats.trend.scores_first"),
-      first(a) ? `${first(a)!.hits}/${first(a)!.n}` : "—",
-      first(b) ? `${first(b)!.hits}/${first(b)!.n}` : "—",
+      first(a) ? t("stats.previewOf", { hits: first(a)!.hits, n: first(a)!.n }) : "—",
+      first(b) ? t("stats.previewOf", { hits: first(b)!.hits, n: first(b)!.n }) : "—",
     ],
   ];
   const keys = a.figures.map((f) => f.key);
   const common = { evidence: "E1", review: READER_REVIEW } as const;
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
-      <EvidenceChart
-        {...common}
-        title={r("readchart.compare.radarTitle")}
-        axes={r("readchart.radar.axis")}
-        reading={compareRadarReading(
-          { name: a.team.name, axes: a.radar },
-          { name: b.team.name, axes: b.radar },
-          Math.min(a.record.matches, b.record.matches),
-        )}
-        terms={["percentile"]}
-        footer={r("readchart.radar.how")}
-        testId="compare-radar"
+      <ChartCard
+        title={t("stats.performance")}
+        subtitle={t("stats.compareEach")}
+        testId="compare-figures"
       >
-        <RadarBars
+        <FigurePairs
+          keys={keys}
+          short
           sides={[
-            { name: a.team.name, axes: a.radar, color: teamColor(0) },
-            { name: b.team.name, axes: b.radar, color: teamColor(1) },
+            { name: a.team.name, color: teamColor(0), figures: a.figures },
+            { name: b.team.name, color: teamColor(1), figures: b.figures },
           ]}
         />
-      </EvidenceChart>
-      <div className="flex flex-col gap-4">
+      </ChartCard>
+      <div className="flex min-w-0 flex-col gap-4">
+        <EvidenceChart
+          {...common}
+          title={r("readchart.compare.radarTitle")}
+          axes={r("readchart.radar.axis")}
+          reading={compareRadarReading(
+            { name: a.team.name, axes: a.radar },
+            { name: b.team.name, axes: b.radar },
+            Math.min(a.record.matches, b.record.matches),
+          )}
+          footer={r("readchart.radar.how")}
+          testId="compare-radar"
+        >
+          <RadarBars
+            sides={[
+              { name: a.team.name, axes: a.radar, color: teamColor(0) },
+              { name: b.team.name, axes: b.radar, color: teamColor(1) },
+            ]}
+          />
+        </EvidenceChart>
         <ChartCard title={t("stats.compareStates")} testId="compare-states">
-          <dl className="grid gap-2">
+          <dl className="divide-y divide-border text-sm">
             {rows.map(([label, x, y]) => (
-              <div
-                key={label}
-                className="flex items-center justify-between gap-2 rounded-xl bg-elevated px-3 py-2 text-sm"
-              >
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="numeric font-semibold">
-                  {x} · {y}
+              <div key={label} className="flex items-center justify-between gap-3 py-2">
+                <dt className="min-w-0 text-muted-foreground">{label}</dt>
+                <dd className="numeric flex shrink-0 gap-4 font-semibold">
+                  {[x, y].map((v, i) => (
+                    <span key={i} style={{ color: teamColor(i) }}>
+                      <span className="sr-only">{(i === 0 ? a : b).team.name}: </span>
+                      {v}
+                    </span>
+                  ))}
                 </dd>
               </div>
             ))}
           </dl>
-        </ChartCard>
-        <ChartCard
-          title={t("stats.performance")}
-          subtitle={t("stats.compareEach")}
-          testId="compare-figures"
-        >
-          <FigurePairs
-            keys={keys}
-            sides={[
-              { name: a.team.name, color: teamColor(0), figures: a.figures },
-              { name: b.team.name, color: teamColor(1), figures: b.figures },
-            ]}
-          />
         </ChartCard>
       </div>
     </div>
@@ -236,7 +254,6 @@ function PlayersBody({ entities }: { entities: StatsEntity[] }) {
         title={r("readchart.comparePlayers.title")}
         axes={r("readchart.comparePlayers.axis")}
         reading={comparePlayersReading(a, b)}
-        terms={["percentile"]}
         testId="compare-distributions"
       >
         <p className="mb-3 text-small text-subtle-foreground">
@@ -270,11 +287,7 @@ function PlayersBody({ entities }: { entities: StatsEntity[] }) {
         >
           <VolumeAccuracy background={scatter} players={[pa, pb]} />
         </EvidenceChart>
-      ) : (
-        <ChartCard title={r("readchart.scatter.title")} testId="compare-scatter">
-          <p className="text-small text-subtle-foreground">{t("stats.missing.sin_datos")}</p>
-        </ChartCard>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -333,17 +346,25 @@ export function ComparePage({
         </Card>
       ) : null}
       {ready && kind === "teams" ? (
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <ChipChoice
-            value={scope}
-            onChange={setScope}
-            label={t("stats.scopeLabel")}
-            options={(["u5", "u10", "u20", "season"] as const).map((s) => ({
-              value: s,
-              label: t(`stats.scope.${s}`),
-            }))}
-          />
-          <ChipChoice
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+            <span className="text-small text-muted-foreground" aria-hidden>
+              {t("stats.scopeLabel")}
+            </span>
+            <Segmented<StatsScope>
+              value={scope}
+              onChange={setScope}
+              label={t("stats.scopeLabel")}
+              options={(["u5", "u10", "u20", "season"] as const).map((s) => ({
+                value: s,
+                label: t(`stats.scopeShort.${s}`),
+              }))}
+            />
+          </div>
+          <Segmented<StatsContext>
+            full
+            // as in a team's «Estadísticas»: in three equal parts of the room its words take, «Todos» was cut by 2 px
+            className="sm:w-60"
             value={context}
             onChange={setContext}
             label={t("stats.contextLabel")}
@@ -367,16 +388,22 @@ export function ComparePage({
       {ready && q.data ? (
         <>
           <Card className="p-4">
-            <Head entities={q.data.data.entities} />
+            <Head
+              entities={q.data.data.entities}
+              onChange={(side) =>
+                void navigate({
+                  to: ".",
+                  search: (side === "a" ? { b } : { a }) as never,
+                  replace: true,
+                })
+              }
+            />
           </Card>
           {kind === "teams" ? (
             <TeamsBody entities={q.data.data.entities} />
           ) : (
             <PlayersBody entities={q.data.data.entities} />
           )}
-          <p className="text-center text-small text-subtle-foreground">
-            {kind === "teams" ? t("stats.radarSame") : t("stats.playerNote")}
-          </p>
         </>
       ) : null}
     </div>

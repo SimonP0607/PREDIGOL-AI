@@ -32,21 +32,22 @@ from .test_families_forecast import AT, DISP, league
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "fbi"
 MONDAY = datetime(2026, 12, 21, tzinfo=UTC)
-SHOTS, ON_TARGET = own.SPECS
+SHOTS, ON_TARGET, FOULS = own.SPECS
 KEYS = frozenset({"SHOTS_OU", "SHOTS_OU_HOME", "SHOTS_OU_AWAY", "SHOTS_1X2", "SOT_OU", "SOT_OU_HOME", "SOT_OU_AWAY", "SOT_1X2"})
 
 
 # ── the two counts ───────────────────────────────────────────────────────────────────�
 
-def test_the_two_counts_are_the_ones_measured_and_no_family_states_them() -> None:
-    assert [s.key for s in own.SPECS] == ["shots_ft", "shots_on_target_ft"]
+def test_the_counts_are_the_ones_measured_and_no_family_states_them() -> None:
+    assert [s.key for s in own.SPECS] == ["shots_ft", "shots_on_target_ft", "fouls_ft"]
     assert (SHOTS.measures, SHOTS.family, SHOTS.xi, SHOTS.penalty, SHOTS.over_dispersed, SHOTS.referee_kappa) == (
         ("shots_ft",), "SHOTS", 0.004, 32.0, True, 0.0)
     assert (ON_TARGET.measures, ON_TARGET.family, ON_TARGET.xi, ON_TARGET.penalty, ON_TARGET.over_dispersed, ON_TARGET.referee_kappa) == (
         ("shots_on_target_ft",), "SOT", 0.004, 8.0, True, 0.0)
     assert not {s.key for s in own.SPECS} & {s.key for s in family.SPECS} and not {m for s in own.SPECS for m in s.measures} & {
         m for s in family.SPECS for m in s.measures}, "a count a family states is the family's"
-    assert [level.model_of(s) for s in own.SPECS] == ["family-shots_ft-level", "family-shots_on_target_ft-level"]
+    assert (FOULS.measures, FOULS.family, FOULS.xi, FOULS.penalty, FOULS.over_dispersed, FOULS.referee_kappa) == (("fouls_ft",), "FOULS", 0.004, 32.0, True, 0.0)
+    assert [level.model_of(s) for s in own.SPECS] == ["family-shots_ft-level", "family-shots_on_target_ft-level", "family-fouls_ft-level"]
     assert not {level.model_of(s) for s in own.SPECS} & {level.model_of(s) for s in family.SPECS}
     assert history.columns_of("shots_ft") == ("shots_ft_home", "shots_ft_away"), "a settlement rule reads each of them"
     assert history.columns_of("shots_on_target_ft") == ("shots_on_target_ft_home", "shots_on_target_ft_away")
@@ -55,9 +56,10 @@ def test_the_two_counts_are_the_ones_measured_and_no_family_states_them() -> Non
 
 def test_the_lines_are_the_half_lines_the_measurement_graded() -> None:
     ladders = {"shots": own.SHOTS_TOTAL_LINES, "a side's shots": own.SHOTS_SIDE_LINES, "on target": own.SOT_TOTAL_LINES,
-               "a side's on target": own.SOT_SIDE_LINES}
+               "a side's on target": own.SOT_SIDE_LINES, "fouls": own.FOULS_TOTAL_LINES, "a side's fouls": own.FOULS_SIDE_LINES}
     assert {name: (lines[0], lines[-1], len(lines)) for name, lines in ladders.items()} == {
-        "shots": (17.5, 33.5, 17), "a side's shots": (7.5, 18.5, 12), "on target": (4.5, 13.5, 10), "a side's on target": (1.5, 7.5, 7)}
+        "shots": (17.5, 33.5, 17), "a side's shots": (7.5, 18.5, 12), "on target": (4.5, 13.5, 10), "a side's on target": (1.5, 7.5, 7),
+        "fouls": (14.5, 34.5, 21), "a side's fouls": (6.5, 17.5, 12)}
     assert all(b - a == 1.0 for lines in ladders.values() for a, b in pairwise(lines)), "every half line between"
 
 
@@ -262,12 +264,13 @@ def test_the_pass_says_its_own_version_in_the_log() -> None:
 
 # ── who reads it ────────────────────────────────────────────────────────────────────────�
 
-def test_only_the_owners_sheet_asks_for_the_version() -> None:
-    """Every reader of the forecast table asks for a version by name: the name of this one is written in the package that writes it and
-    in the sheet of a match, which is the owner's, and nowhere else under ``src/fbi``."""
+def test_only_the_owners_sheet_and_the_measured_lines_ask_for_the_version() -> None:
+    """Every reader of the forecast table asks for a version by name: the name of this one is written in the package that writes it, in the
+    sheet of a match, which is the owner's, and in the lines a reader gets once each was measured (IA-571), and nowhere else under
+    ``src/fbi``."""
     holders = sorted(str(p.relative_to(SRC)) for p in SRC.rglob("*.py") if "__pycache__" not in p.parts
                      and own.VERSION in p.read_text(encoding="utf-8"))
-    assert [h for h in holders if not h.startswith("familylevel/")] == ["api/services/market_sheet.py"]
+    assert [h for h in holders if not h.startswith("familylevel/")] == ["api/services/market_sheet.py", "api/services/reader_lines.py"]
     assert "familylevel/own.py" in holders
     assert market_sheet.OWN_ORIGIN == own.VERSION, "the API does not import the package: the two names are held equal here"
 

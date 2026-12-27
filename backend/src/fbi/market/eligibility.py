@@ -5,7 +5,8 @@ The five markets of today (1X2, OU, BTTS, AH, DC of the match, full time) keep e
 quarter line. With ``FBI_PARLAY_MARKETS_V2`` on, a selection of any other market is taken when its market has a settlement rule of
 IA-070 (``fbi.market.rules.rule_for``), the catalogue does not hold it ``no_ofrecer``, the match's competition season records what
 the rule settles on (``fbi.market.settle_coverage``, 80 % of its finished matches), at least ``MIN_BOOKS`` houses price it now, and
-its line is not a quarter. One house is enough (``PARLAY_MIN_BOOKS``; the owner, 21-dic-2026, BE-135): the other houses only
+its line is not a quarter. The bets the page reads off the current-price book alone (``BetSpec.shown``: the European handicap, odd or even and
+the exact score, IA-574) are not taken: a leg is priced and followed on the stored quotes, which do not have them. One house is enough (``PARLAY_MIN_BOOKS``; the owner, 21-dic-2026, BE-135): the other houses only
 choose the best price. Nothing here changes Mi parlay's other rules (two to ten legs, one per match, the outlier price).
 """
 
@@ -54,7 +55,7 @@ def verdict(spec: BetSpec, *, line: Decimal, books: int, state: str, started: bo
         return Verdict(False, "empezado")
     if core_market(spec):
         return Verdict(False, "linea_de_cuarto") if quarter_line(line) else Verdict(True, "ok")
-    if not switch_on:
+    if not switch_on or spec.shown:
         return Verdict(False, "interruptor_apagado")
     rule = rule_for(spec)
     if rule is None:

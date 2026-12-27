@@ -28,6 +28,7 @@ import { ApiErrorNotice, StatusNotice } from "@/components/system/LiveState";
 import { live } from "@/lib/api/v1/queries";
 import type { Envelope, ExperimentSummary, TeamAnalytics } from "@/lib/api/v1/types";
 import { int } from "@/lib/format";
+import { countryLabel } from "@/product/matches/country";
 import { ratio, shortHash, utcDate, utcDateTime } from "./format";
 import { localFixed, localPct } from "@/lib/i18n/format";
 import { useUrlTab } from "@/lib/useUrlTab";
@@ -88,7 +89,10 @@ function Loading<T>({
 }) {
   if (q.isLoading) return <TableSkeleton rows={8} cols={6} />;
   if (q.isError || !q.data) return <ApiErrorNotice error={q.error} />;
-  if (q.data.status !== "ok") return <StatusNotice status={q.data.status} reason={q.data.reason} />;
+  if (q.data.status !== "ok")
+    return (
+      <StatusNotice status={q.data.status} reason={q.data.reason} reasonEs={q.data.reason_es} />
+    );
   return <>{children(q.data.data)}</>;
 }
 
@@ -158,7 +162,8 @@ function CompetitionsTab() {
                           ) : null}
                         </div>
                         <div className="text-caption text-subtle-foreground">
-                          {r.country ?? t("analytics.competitions.international")}
+                          {countryLabel(r.country, null) ??
+                            t("analytics.competitions.international")}
                         </div>
                       </TD>
                       <TD align="right">
@@ -331,7 +336,12 @@ function TeamsTab() {
       ) : q.isError || !q.data ? (
         <ApiErrorNotice error={q.error} />
       ) : (
-        <TeamView d={q.data.data} status={q.data.status} reason={q.data.reason} />
+        <TeamView
+          d={q.data.data}
+          status={q.data.status}
+          reason={q.data.reason}
+          reasonEs={q.data.reason_es}
+        />
       )}
     </div>
   );
@@ -341,10 +351,12 @@ function TeamView({
   d,
   status,
   reason,
+  reasonEs,
 }: {
   d: TeamAnalytics;
   status: string;
   reason: string | null;
+  reasonEs?: string | null | undefined;
 }) {
   const last = d.process.slice(-10).reverse();
   return (
@@ -355,7 +367,7 @@ function TeamView({
         bodyClassName=""
       >
         {status !== "ok" ? (
-          <StatusNotice status="insufficient_data" reason={reason} compact />
+          <StatusNotice status="insufficient_data" reason={reason} reasonEs={reasonEs} compact />
         ) : (
           <TableShell>
             <THead>

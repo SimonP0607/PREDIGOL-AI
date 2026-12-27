@@ -175,10 +175,27 @@ function tieLevel(n: number): string {
     : t("match.facts.tie.level_lose_many", { count: -n });
 }
 
-function letters(sequence: string): string {
-  return [...sequence]
-    .map((c) => (c === "W" || c === "D" || c === "L" ? t(`match.facts.formLetters.${c}`) : ""))
-    .join("");
+/**
+ * «ganó 3, empató 1 y perdió 1 de sus últimos 5 partidos»: a record in words, only what there is, and «ganó sus últimos 5 partidos» when
+ * they are all the same (UX-510: before, «GGEPG» and «3G 1E 1P»). `of`: the latest ones, or all of those played at one venue.
+ */
+function recordWords(w: number, d: number, l: number, of: "last" | "played"): string | null {
+  const count = w + d + l;
+  const parts = (
+    [
+      ["W", w],
+      ["D", d],
+      ["L", l],
+    ] as const
+  ).filter(([, n]) => n > 0);
+  if (parts.length === 0) return null;
+  if (parts.length === 1)
+    return t(`match.facts.${of}.all`, {
+      record: t(`match.facts.recordAll.${parts[0]![0]}`),
+      count,
+    });
+  const record = joinAnd(parts.map(([k, n]) => t(`match.facts.record.${k}`, { count: n })));
+  return t(`match.facts.${of}.some`, { record, count });
 }
 
 function writers(): Record<string, (p: P) => string | null> {
@@ -315,14 +332,13 @@ function writers(): Record<string, (p: P) => string | null> {
     },
     form: (p) => {
       const team = str(p, "team");
-      const sequence = str(p, "sequence");
-      const n = int(p, "n");
-      if (!team || !sequence || n === null) return null;
+      const sequence = str(p, "sequence") ?? "";
+      const of = (letter: string) => [...sequence].filter((c) => c === letter).length;
+      const record = recordWords(of("W"), of("D"), of("L"), "last");
+      if (!team || !record) return null;
       return t("match.facts.form", {
         team,
-        sequence: letters(sequence),
-        last: t("match.facts.count.last_matches", { count: n }),
-        ppg: localFixed(int(p, "ppg") ?? 0, 2),
+        record,
         gf: localFixed(int(p, "goals_for") ?? 0, 1),
         ga: localFixed(int(p, "goals_against") ?? 0, 1),
       });
@@ -330,15 +346,14 @@ function writers(): Record<string, (p: P) => string | null> {
     venue_record: (p) => {
       const team = str(p, "team");
       const side = str(p, "side");
-      const n = int(p, "n");
-      if (!team || (side !== "home" && side !== "away") || n === null) return null;
-      return t(`match.facts.venue_record.${side}`, {
-        team,
-        matches: counted("matches", n),
-        w: int(p, "wins") ?? 0,
-        d: int(p, "draws") ?? 0,
-        l: int(p, "losses") ?? 0,
-      });
+      if (!team || (side !== "home" && side !== "away")) return null;
+      const record = recordWords(
+        int(p, "wins") ?? 0,
+        int(p, "draws") ?? 0,
+        int(p, "losses") ?? 0,
+        "played",
+      );
+      return record ? t(`match.facts.venue_record.${side}`, { team, record }) : null;
     },
     xg: (p) => {
       const team = str(p, "team");

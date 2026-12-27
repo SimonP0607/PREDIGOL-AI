@@ -18,10 +18,11 @@ import type {
 } from "@/lib/api/v1/types_market_catalog";
 import { t, translateOr } from "@/lib/i18n";
 import { fmtLine, toNumber } from "@/lib/i18n/format";
-import { MARKETS, marketName } from "@/product/shared/markets";
+import { MARKETS, catalogueMarket, marketName } from "@/product/shared/markets";
 import { bookRows, openingNote } from "./books";
 import { housesOf, type House } from "./myBooks";
 import { SELECTIONS, tileLabel, type BestPrice, type MarketBoard } from "./model";
+import { scoreSelection } from "./scoreSelections";
 
 type Sides = { home: string; away: string };
 
@@ -78,7 +79,12 @@ export interface MarketView {
   /** The catalogue's key (`code.period.subject`): what a link from Cuotas names. Empty for the match's own highlights. */
   key: string;
   title: string;
-  /** 90', 1.ª parte, 2.ª parte (the catalogue's markets). */
+  /** A catalogue market's name without its team, its code, whose count it prices and of which part of the match: what joins the same bet in one card. */
+  name?: string | undefined;
+  code?: string | undefined;
+  subject?: string | undefined;
+  span?: string | undefined;
+  /** 90', 1.er tiempo, 2.º tiempo (the catalogue's markets). */
   period: string | null;
   /** One of the five settled markets: its prices go to the parlay and can be saved. Null: shown, never settled. */
   parlay: string | null;
@@ -87,8 +93,13 @@ export interface MarketView {
    * Its prices are chosen like the five's; never saved to «Mis picks». Absent: shown only.
    */
   catalogParlay?: "score" | "stats" | "player" | undefined;
-  /** How the rows read: "ou" a total per row, "ah" a handicap per row, null a single row of selections. */
-  lines: "ou" | "ah" | null;
+  /**
+   * How the rows read: "ou" a total per row, "ah" a handicap per row, "eh" a European handicap per row (IA-574: the result with
+   * the home side given that many goals, the same number on its three selections), null a single row of selections.
+   */
+  lines: "ou" | "ah" | "eh" | null;
+  /** The exact scores: the likeliest first, and most of them behind «Ver N marcadores más». */
+  scores?: true | undefined;
   columns: ViewColumn[];
   rows: ViewRow[];
   /** The row shown first (the most balanced line, or the one the highlights ask for). */
@@ -99,13 +110,16 @@ export interface MarketView {
 
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 
-/** The row whose first two prices are closest; otherwise the one most bookmakers quote. */
-export function mainRow(rows: ReadonlyArray<{ cells: Array<BestPrice | null> }>): number {
+/** The row whose two sides' prices are closest (`sides`: their columns); otherwise the one most bookmakers quote. */
+export function mainRow(
+  rows: ReadonlyArray<{ cells: Array<BestPrice | null> }>,
+  sides: readonly [number, number] = [0, 1],
+): number {
   let best = -1;
   let gap = Infinity;
   rows.forEach((r, i) => {
-    const a = toNumber(r.cells[0]?.odds);
-    const b = toNumber(r.cells[1]?.odds);
+    const a = toNumber(r.cells[sides[0]]?.odds);
+    const b = toNumber(r.cells[sides[1]]?.odds);
     if (a === null || b === null || a <= 0 || b <= 0) return;
     const g = Math.abs(Math.log(a / b));
     if (g < gap) {
@@ -123,16 +137,16 @@ export function mainRow(rows: ReadonlyArray<{ cells: Array<BestPrice | null> }>)
 
 /** «Más/menos córners · Valencia (local)»: the market's name and, for a team's market, the team. */
 export function catalogTitle(
-  m: Pick<MarketCatalogMarket, "code" | "subject">,
+  m: Pick<MarketCatalogMarket, "code" | "subject"> & { period?: string | undefined },
   sides: Sides,
 ): string {
-  const name = translateOr(`match.catalog.market.${m.code}`, t("match.catalog.market.other"));
+  const name = catalogueMarket(m.code, m.period ?? "FT");
   if (m.subject !== "home" && m.subject !== "away") return name;
   const team = m.subject === "home" ? sides.home : sides.away;
   return `${name} · ${t(`match.catalog.subject.${m.subject}`, { team })}`;
 }
 
-/** 90', 1.ª parte, 2.ª parte; a period without a translation reads as «Otro período». */
+/** 90', 1.er tiempo, 2.º tiempo; a period without a translation reads as «Otro período». */
 export function periodLabel(period: string): string {
   return translateOr(`match.catalog.period.${period}`, t("match.catalog.period.other"));
 }
@@ -146,6 +160,26 @@ function sideWord(word: string, sides: Sides): string | null {
 }
 
 /**
+ * A selection of a European handicap: its number is the home side's on the three of them, so the visitors read it the other way
+ * round and the draw says whose it is - «Valencia -1», «Empate (Valencia -1)», «Betis +1».
+ */
+export function europeanLabel(selection: string, line: number, sides: Sides): string {
+  if (selection === "Away") return `${sides.away} ${fmtLine(-line, true)}`;
+  const home = `${sides.home} ${fmtLine(line, true)}`;
+  return selection === "Home" ? home : `${t("common.draw")} (${home})`;
+}
+
+/** The same on a market already on the page, whose columns are the two teams and the draw. */
+export function europeanIn(
+  view: Pick<MarketView, "columns">,
+  selection: string,
+  line: number,
+): string {
+  const of = (s: string) => view.columns.find((c) => c.selection === s)?.label ?? "";
+  return europeanLabel(selection, line, { home: of("Home"), away: of("Away") });
+}
+
+/**
  * A selection of a catalogue market in the reader's words: «Valencia», «Más de 9,5», «Valencia o empate», «Impar»,
  * «Valencia / Empate». `index` names one without a translation («Opción 2»), never the provider's key.
  */
@@ -156,7 +190,13 @@ export function catalogSelection(
   sides: Sides,
   index: number,
 ): string {
-  const lineText = line === null ? "" : fmtLine(line, kind === "asian_handicap");
+  const signed = kind === "asian_handicap" || kind === "european_handicap";
+  const lineText = line === null ? "" : fmtLine(line, signed);
+  if (kind === "exact_score" && /^\d{1,2}:\d{1,2}$/.test(selection))
+    return selection.replace(":", "-");
+  if (kind === "european_handicap" && line !== null) return europeanLabel(selection, line, sides);
+  const said = scoreSelection(kind, selection, sides);
+  if (said !== null) return said;
   if (kind === "half_time_full_time") {
     const [ht, ft, ...rest] = selection.split("/").map((w) => w.trim());
     const a = ht ? sideWord(ht, sides) : null;
@@ -295,6 +335,13 @@ function catalogBooks(
   return [...names.values()].sort((a, b) => a.bookmaker.localeCompare(b.bookmaker));
 }
 
+/** The two selections whose prices say which line of a market is the balanced one, where they are not its first two. */
+const EVEN: Readonly<Record<string, readonly [string, string]>> = {
+  european_handicap: ["Home", "Away"],
+  three_way_total: ["Over", "Under"],
+  total_and_btts: ["Over/Yes", "Under/No"],
+};
+
 /**
  * A catalogue market as shown: its selections in the API's order as columns, one row per line (a handicap's away side on
  * its home line's row), the most balanced line first in view. The five settled markets keep their parlay key. `read` is when the
@@ -306,9 +353,22 @@ export function catalogView(
   sides: Sides,
   read: string | null = null,
 ): MarketView {
-  const lines = !m.has_line ? null : m.kind === "asian_handicap" ? "ah" : "ou";
+  const lines = !m.has_line
+    ? null
+    : m.kind === "asian_handicap"
+      ? "ah"
+      : m.kind === "european_handicap"
+        ? "eh"
+        : "ou";
   const order: string[] = [];
-  for (const s of m.selections) if (!order.includes(s.selection)) order.push(s.selection);
+  // the exact scores, the likeliest first: a house prices some fifty
+  const asked =
+    m.kind === "exact_score"
+      ? [...m.selections].sort(
+          (a, b) => (toNumber(a.best_odds) ?? 0) - (toNumber(b.best_odds) ?? 0),
+        )
+      : m.selections;
+  for (const s of asked) if (!order.includes(s.selection)) order.push(s.selection);
   const byRow = new Map<number, Array<MarketCatalogSelection | null>>();
   for (const s of m.selections) {
     const line = toNumber(s.line) ?? 0;
@@ -328,13 +388,19 @@ export function catalogView(
       houses: cells.map((s) => (s ? housesOf(s.books) : null)),
     }));
   const parlay = m.market_key && FIVE.has(m.market_key) ? m.market_key : null;
+  const even = EVEN[m.kind];
   return {
     id: parlay ?? m.key,
     key: m.key,
     title: catalogTitle(m, sides),
+    name: catalogueMarket(m.code, m.period),
+    code: m.code,
+    subject: m.subject,
+    span: m.period,
     period: periodLabel(m.period),
     parlay,
     lines,
+    scores: m.kind === "exact_score" ? true : undefined,
     columns: order.map((s, i) => ({
       selection: s,
       label:
@@ -347,9 +413,51 @@ export function catalogView(
           : catalogSelection(m.kind, s, null, sides, i),
     })),
     rows,
-    main: mainRow(rows),
+    main: mainRow(rows, even ? [order.indexOf(even[0]), order.indexOf(even[1])] : [0, 1]),
     books: m.bookmakers,
   };
+}
+
+/** «Más de 2,5», «Valencia +0,5», «Empate (Valencia -1)»: a selection with its line, when its market has lines. */
+export function optionLabel(
+  view: Pick<MarketView, "columns" | "lines">,
+  column: ViewColumn,
+  line: number | null,
+): string {
+  if (line === null) return column.label;
+  if (view.lines === "ou") return `${column.label} ${fmtLine(line)}`;
+  if (view.lines === "ah")
+    return `${column.label} ${fmtLine(column.selection === "Away" ? -line : line, true)}`;
+  if (view.lines === "eh") return europeanIn(view, column.selection, line);
+  return column.label;
+}
+
+/** Who wins with each exact score: the three columns the page lays them out in, as a house does. */
+export type ScoreSide = "home" | "draw" | "away";
+/** Of each column, the scores shown before asking for the rest. */
+export const FEW_SCORES = 3;
+
+/** The exact scores by who wins with them, each list as the view has it (the likeliest first); `at` is the score's place in the view. */
+export function scoreColumns(
+  view: Pick<MarketView, "columns">,
+): Array<{ side: ScoreSide; scores: Array<{ at: number; column: ViewColumn }> }> {
+  const by: Record<ScoreSide, Array<{ at: number; column: ViewColumn }>> = {
+    home: [],
+    draw: [],
+    away: [],
+  };
+  view.columns.forEach((column, at) => {
+    const [h, a] = column.selection.split(":").map(Number);
+    if (h === undefined || a === undefined || Number.isNaN(h) || Number.isNaN(a)) return;
+    by[h > a ? "home" : h < a ? "away" : "draw"].push({ at, column });
+  });
+  return (["home", "draw", "away"] as const).map((side) => ({ side, scores: by[side] }));
+}
+
+/** «Ver 44 marcadores más»: the exact scores kept behind the likeliest three of each column. Any other market shows all its selections. */
+export function hiddenScores(view: Pick<MarketView, "columns" | "scores">): number {
+  if (!view.scores) return 0;
+  return scoreColumns(view).reduce((n, c) => n + Math.max(0, c.scores.length - FEW_SCORES), 0);
 }
 
 /** «Ver 6 líneas más»: the rows a market keeps behind its main line. */

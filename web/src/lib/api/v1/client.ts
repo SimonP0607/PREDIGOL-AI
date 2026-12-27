@@ -100,6 +100,16 @@ import type {
 } from "./types_intel";
 import type { IntelFamilies } from "./types_families";
 import type { ScheduleDifficultyOut } from "./types_difficulty";
+import type {
+  MatchStreaks,
+  StreakBoard,
+  StreakDetail,
+  StreakHighlight,
+  StreakKey,
+  StreakWindow,
+} from "./types_streaks";
+import type { Challenge, ChallengeName } from "./types_challenge";
+import type { MatchVote, VoteChoice } from "./types_votes";
 import type { ExpectedTableOut } from "./types_expected";
 import type { PlayerMatchesOut } from "./types_playermatches";
 import type {
@@ -430,8 +440,9 @@ export function filterParams(
 }
 
 /**
- * The address of a CSV file of the reader's own records (plan UX, B5): a plain download from the page's own origin, with
- * the session cookie, the filter of Mis picks for the picks. A GET: nothing to protect from another site's form.
+ * The address of the file of the reader's own records (plan UX, B5): a plain download from the page's own origin, with
+ * the session cookie, the filter of Mis picks for the picks. A GET: nothing to protect from another site's form. A sheet, in the
+ * words of the page (UX-499); the server keeps the CSV with its codes for a program.
  */
 export function exportUrl(kind: "picks" | "parlays", filter?: MyPicksFilter): string {
   const params = new URLSearchParams();
@@ -440,8 +451,8 @@ export function exportUrl(kind: "picks" | "parlays", filter?: MyPicksFilter): st
       if (v !== undefined && v !== "") params.set(k, String(v));
     }
   }
-  const query = params.toString();
-  return `/api/v1/me/${kind}/export${query ? `?${query}` : ""}`;
+  params.set("format", "xlsx");
+  return `/api/v1/me/${kind}/export?${params.toString()}`;
 }
 
 /**
@@ -810,7 +821,7 @@ export const v1 = {
    */
   myPicks: (
     q: {
-      status?: "open" | "settled";
+      status?: "open" | "settled" | undefined;
       limit?: number;
       cursor?: string | undefined;
       filter?: MyPicksFilter | undefined;
@@ -834,9 +845,19 @@ export const v1 = {
     postJson<Envelope<ParlayValidation>>("/me/parlays/validate", { legs }),
   createParlay: (body: ParlayIn) =>
     postJson<Envelope<{ id: number; combined_odds: string | null }>>("/me/parlays", body),
-  /** A page of the user's parlays (`meta.total`, `meta.next_cursor`). */
-  myParlays: (q: { limit?: number; cursor?: string | undefined } = {}) =>
-    getJson<Envelope<UserParlay[]>>("/me/parlays", { limit: q.limit ?? 200, cursor: q.cursor }),
+  /** A page of the user's parlays, all of them or only the open or the settled ones (`meta.total`, `meta.next_cursor`). */
+  myParlays: (
+    q: {
+      limit?: number;
+      cursor?: string | undefined;
+      status?: "open" | "settled" | undefined;
+    } = {},
+  ) =>
+    getJson<Envelope<UserParlay[]>>("/me/parlays", {
+      status: q.status,
+      limit: q.limit ?? 200,
+      cursor: q.cursor,
+    }),
   removeParlay: (id: number) => deleteJson<void>(`/me/parlays/${id}`),
   history: (period: HistoryPeriod, q: Preview = {}) =>
     getJson<Envelope<History>>("/me/history", { period, ...q }),
@@ -896,6 +917,27 @@ export const v1 = {
   /** BE-123 (PM-08-05): the difficulty of a team's coming matches. 404 while FBI_SCHEDULE_DIFFICULTY is off; `not_available` without a rated rival. */
   teamScheduleDifficulty: (id: number | string) =>
     getJson<Envelope<ScheduleDifficultyOut>>(`/teams/${id}/schedule-difficulty`),
+  /** Rachas (UX-522): the teams that play in the window with a run, the longest first. */
+  streaks: (window: StreakWindow) => getJson<Envelope<StreakBoard>>("/streaks", { window }),
+  /** One of today's, for Inicio: of a team the reader follows if there is one. */
+  streakHighlight: () => getJson<Envelope<StreakHighlight>>("/streaks/highlight"),
+  /** The matches of one run of a team. */
+  teamStreak: (id: number | string, key: StreakKey) =>
+    getJson<Envelope<StreakDetail>>(`/streaks/teams/${id}`, { key }),
+  /** What the two teams of a match arrive with. */
+  matchStreaks: (id: number | string) => getJson<Envelope<MatchStreaks>>(`/matches/${id}/streaks`),
+  /** El reto del día (UX-526): today's, as the reader has it; null on a day without one. */
+  challenge: () => getJson<Envelope<Challenge | null>>("/me/challenge"),
+  /** Says a player. 409 `challenge_over` when that game is no longer today's. */
+  challengeGuess: (day: string, player_id: number) =>
+    postJson<Envelope<Challenge | null>>("/me/challenge/guess", { day, player_id }),
+  /** ¿Quién gana? (UX-527): the reader's vote; the others' only once they voted or the match started. */
+  matchVote: (id: number | string) => getJson<Envelope<MatchVote>>(`/matches/${id}/vote`),
+  /** Votes, or changes the vote. 409 `match_started` once it started. */
+  castVote: (id: number | string, choice: VoteChoice) =>
+    putJson<Envelope<MatchVote>>(`/matches/${id}/vote`, { choice }),
+  /** The players whose name goes with what is typed. */
+  challengePlayers: (q: string) => getJson<Envelope<ChallengeName[]>>("/challenge/players", { q }),
   /** BE-124 (PM-09-06): a competition's expected table with the provider's xG. 404 while FBI_EXPECTED_TABLE is off; `not_available` without rows. */
   competitionExpectedTable: (id: number | string, season?: number) =>
     getJson<Envelope<ExpectedTableOut>>(
@@ -992,7 +1034,9 @@ export const v1 = {
       ...(q.mine ? { mine: "true" } : {}),
       ...(q.status ? { status: q.status } : {}),
       ...(q.team ? { team: String(q.team) } : {}),
+      ...(q.by ? { by: q.by } : {}),
       ...(q.offset ? { offset: String(q.offset) } : {}),
+      ...(q.limit ? { limit: String(q.limit) } : {}),
     }),
   todayNews: (scope: "mine" | "general" = "mine") =>
     getJson<Envelope<TodayNews | null>>(

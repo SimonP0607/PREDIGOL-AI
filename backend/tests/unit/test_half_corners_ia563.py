@@ -1,7 +1,7 @@
 """IA-563 (the owner's sixth axis, step 3: «calcular la probabilidad de todo», with a price or without one): the sheet of a match
 states the corners of each half - the total and each side's, every half line - off the count the family «corners of the match» stores
 and the measured share of a match's corners that falls in its first half (``fbi.market.half_corners``,
-``fbi.api.services.market_sheet.corner_half_estimate``). Pure: no database."""
+``fbi.api.services.market_sheet.half_count_estimate``). Pure: no database."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from fbi.api.services import market_sheet as ms
 from fbi.api.services import market_status
 from fbi.families import counts, forecast
 from fbi.families.fit import Dispersion, Prediction, prediction
-from fbi.market import catalogue, half_corners, rules
+from fbi.market import catalogue, half_corners, half_counts, rules
 from fbi.market import sheet as s
 from fbi.odds.quote_taxonomy import extracted_specs
 
@@ -47,7 +47,8 @@ def stated(pred: Prediction = MATCH) -> dict[ms.Key, s.Estimate]:
 
 
 STATED = stated()
-COUNTS = ms.corner_counts(STATED)
+COUNTS = ms.match_counts(STATED)
+HALVES_OF_THE_CORNERS = {unit: half for unit, half in half_counts.UNITS.items() if half.count == "CORNERS"}
 
 
 @pytest.fixture
@@ -92,7 +93,7 @@ def test_the_mean_and_the_dispersion_come_back_off_the_stored_ladder() -> None:
         assert got_mean == pytest.approx(mean, abs=2e-3) and got_phi == pytest.approx(phi, abs=5e-4), base
         assert (line.origin, line.source, line.model) == (ms.FAMILY_ORIGIN, "family", "family-corners_ft")
     # a Poisson count (a dispersion under the floor) comes back as one
-    flat = ms.corner_counts(stated(prediction(5.0, 4.0, Dispersion(0.0, 0.0, 0.001))))
+    flat = ms.match_counts(stated(prediction(5.0, 4.0, Dispersion(0.0, 0.0, 0.001))))
     assert flat["CORNERS_OU"][0] == pytest.approx(9.0, abs=2e-3) and flat["CORNERS_OU"][1] < half_corners.PHI_FLOOR
 
 
@@ -108,19 +109,19 @@ def test_a_ladder_that_is_not_such_a_count_is_refused() -> None:
     assert half_corners.recover(few) is None
     assert half_corners.recover({}) is None and half_corners.recover({D("9.5"): 1.0, D("10.5"): 0.0}) is None
     broken = {k: v for k, v in STATED.items() if k[0] != "CORNERS_OU"}
-    assert set(ms.corner_counts(broken)) == {"CORNERS_OU_HOME", "CORNERS_OU_AWAY"}, "each market on its own lines"
+    assert set(ms.match_counts(broken)) == {"CORNERS_OU_HOME", "CORNERS_OU_AWAY"}, "each market on its own lines"
     sealed = {k: (s.Estimate(win=e.win, push=0.0, win_model=e.win_model, sealed=False, basis="ladder", origin=ms.FAMILY_ORIGIN,
                              model=e.model, source=ms.LADDER_SOURCE) if k[0] == "CORNERS_OU" else e) for k, e in STATED.items()}
-    assert "CORNERS_OU" not in ms.corner_counts(sealed), "only what the family itself stored is read, never a line read off others"
+    assert "CORNERS_OU" not in ms.match_counts(sealed), "only what the family itself stored is read, never a line read off others"
 
 
 def test_a_half_is_the_count_of_the_match_thinned_by_the_share(halves_graded: None) -> None:
-    for unit, spec in ms.CORNER_HALVES.items():
+    for unit, spec in HALVES_OF_THE_CORNERS.items():
         full = {"match": MATCH.pmf_total, "home": MATCH.pmf_home, "away": MATCH.pmf_away}[spec.subject]
         exact = thinned(full, half_corners.SHARE[spec.period])
-        for line in spec.ladder:
-            over = ms.corner_half_estimate((unit, "Over", line), COUNTS)
-            under = ms.corner_half_estimate((unit, "Under", line), COUNTS)
+        for line in ms.ladder_of(spec):
+            over = ms.half_count_estimate((unit, "Over", line), COUNTS)
+            under = ms.half_count_estimate((unit, "Under", line), COUNTS)
             assert over is not None and under is not None
             assert over.win == pytest.approx(passes(exact, float(line)), abs=3e-4), (unit, line)
             assert over.win + under.win == pytest.approx(1.0, abs=1e-12) and (over.push, under.push) == (0.0, 0.0)
@@ -139,36 +140,36 @@ def test_the_two_halves_add_up_to_the_match() -> None:
 
 
 def test_only_the_half_lines_of_those_six_markets_are_read(halves_graded: None) -> None:
-    assert sorted(ms.CORNER_HALVES) == ["CORNERS_OU_1H", "CORNERS_OU_2H", "CORNERS_OU_AWAY_1H", "CORNERS_OU_AWAY_2H",
-                                         "CORNERS_OU_HOME_1H", "CORNERS_OU_HOME_2H"]
-    assert ms.corner_half_estimate(("CORNERS_OU_1H", "Over", D("4.00")), COUNTS) is None, "a whole line: the houses do not settle it alike"
-    assert ms.corner_half_estimate(("CORNERS_OU_1H", "Over", D("4.25")), COUNTS) is None
-    assert ms.corner_half_estimate(("CORNERS_OU_1H", "Yes", D("4.50")), COUNTS) is None
-    assert ms.corner_half_estimate(("CORNERS_OU", "Over", D("9.50")), COUNTS) is None, "the match is the family's to state"
-    assert ms.corner_half_estimate(("CORNERS_1X2_1H", "Home", D("0.00")), COUNTS) is None
-    assert ms.corner_half_estimate(("bet_77", "Over", D("4.50")), COUNTS) is None
-    assert ms.corner_half_estimate(("CORNERS_OU_1H", "Over", D("4.50")), {}) is None, "a match the family said nothing of"
-    priced_far = ms.corner_half_estimate(("CORNERS_OU_1H", "Over", D("11.50")), COUNTS)
+    assert sorted(HALVES_OF_THE_CORNERS) == ["CORNERS_OU_1H", "CORNERS_OU_2H", "CORNERS_OU_AWAY_1H", "CORNERS_OU_AWAY_2H",
+                                             "CORNERS_OU_HOME_1H", "CORNERS_OU_HOME_2H"]
+    assert ms.half_count_estimate(("CORNERS_OU_1H", "Over", D("4.00")), COUNTS) is None, "a whole line: the houses do not settle it alike"
+    assert ms.half_count_estimate(("CORNERS_OU_1H", "Over", D("4.25")), COUNTS) is None
+    assert ms.half_count_estimate(("CORNERS_OU_1H", "Yes", D("4.50")), COUNTS) is None
+    assert ms.half_count_estimate(("CORNERS_OU", "Over", D("9.50")), COUNTS) is None, "the match is the family's to state"
+    assert ms.half_count_estimate(("CORNERS_1X2_1H", "Home", D("0.00")), COUNTS) is None
+    assert ms.half_count_estimate(("bet_77", "Over", D("4.50")), COUNTS) is None
+    assert ms.half_count_estimate(("CORNERS_OU_1H", "Over", D("4.50")), {}) is None, "a match the family said nothing of"
+    priced_far = ms.half_count_estimate(("CORNERS_OU_1H", "Over", D("11.50")), COUNTS)
     assert priced_far is not None and 0.0 < priced_far.win < 0.01, "a line a house prices beyond the ladder is read the same way"
 
 
 def test_every_half_line_is_stated_with_or_without_a_price(halves_graded: None) -> None:
-    keys = ms.corner_half_keys(COUNTS)
+    keys = ms.half_count_keys(COUNTS)
     assert len(keys) == len(set(keys)) == 2 * (8 + 9 + 4 * 6)
     assert {k[2] for k in keys if k[0] == "CORNERS_OU_1H"} == {D(n) + D("0.5") for n in range(1, 9)}
     assert {k[2] for k in keys if k[0] == "CORNERS_OU_2H"} == {D(n) + D("0.5") for n in range(1, 10)}
     assert {k[2] for k in keys if k[0] == "CORNERS_OU_AWAY_2H"} == {D(n) + D("0.5") for n in range(6)}
-    assert all(ms.corner_half_estimate(k, COUNTS) is not None for k in keys)
+    assert all(ms.half_count_estimate(k, COUNTS) is not None for k in keys)
     only_total = {k: v for k, v in COUNTS.items() if k == "CORNERS_OU"}
-    assert {k[0] for k in ms.corner_half_keys(only_total)} == {"CORNERS_OU_1H", "CORNERS_OU_2H"}
-    assert ms.corner_half_keys({}) == []
+    assert {k[0] for k in ms.half_count_keys(only_total)} == {"CORNERS_OU_1H", "CORNERS_OU_2H"}
+    assert ms.half_count_keys({}) == []
 
 
 def test_the_error_of_a_line_is_the_callers(halves_graded: None) -> None:
     errors = ms.Errors({(ms.FAMILY_ORIGIN, "CORNERS_OU_1H", D("4.50")): ms.Measured(0.0384, 6338, "recorrido de la familia, sep a dic de 2026")})
-    over = ms.corner_half_estimate(("CORNERS_OU_1H", "Over", D("4.50")), COUNTS, errors)
-    under = ms.corner_half_estimate(("CORNERS_OU_1H", "Under", D("4.50")), COUNTS, errors)
-    other = ms.corner_half_estimate(("CORNERS_OU_1H", "Over", D("5.50")), COUNTS, errors)
+    over = ms.half_count_estimate(("CORNERS_OU_1H", "Over", D("4.50")), COUNTS, errors)
+    under = ms.half_count_estimate(("CORNERS_OU_1H", "Under", D("4.50")), COUNTS, errors)
+    other = ms.half_count_estimate(("CORNERS_OU_1H", "Over", D("5.50")), COUNTS, errors)
     assert over is not None and under is not None and other is not None
     assert (over.error, over.error_n, over.error_source) == (0.0384, 6338, "recorrido de la familia, sep a dic de 2026")
     assert under.error == 0.0384 and other.error is None, "one error per market and line, for its two outcomes; never made up"
@@ -177,11 +178,11 @@ def test_the_error_of_a_line_is_the_callers(halves_graded: None) -> None:
 def test_nothing_is_stated_while_no_rule_can_grade_the_half(monkeypatch: pytest.MonkeyPatch) -> None:
     """``FBI_CORNERS_BY_HALF`` off: the rule in force says the corners of a half do not exist, so a figure could never be checked."""
     monkeypatch.delenv(SWITCH, raising=False)
-    assert ms.corner_half_rule("CORNERS_OU_1H") is None and ms.own_status("CORNERS_OU_2H") is None
-    assert all(ms.corner_half_estimate(k, COUNTS) is None for k in ms.corner_half_keys(COUNTS))
+    assert ms.half_count_rule("CORNERS_OU_1H") is None and ms.own_status("CORNERS_OU_2H") is None
+    assert all(ms.half_count_estimate(k, COUNTS) is None for k in ms.half_count_keys(COUNTS))
     monkeypatch.setenv(SWITCH, "on")
-    assert ms.corner_half_rule("CORNERS_OU_1H") == "corners_1h@v2" and ms.corner_half_rule("CORNERS_OU_AWAY_2H") == "corners_2h@v2"
-    assert ms.corner_half_rule("CORNERS_OU") is None and ms.corner_half_rule("OU_1H") is None
+    assert ms.half_count_rule("CORNERS_OU_1H") == "corners_1h@v2" and ms.half_count_rule("CORNERS_OU_AWAY_2H") == "corners_2h@v2"
+    assert ms.half_count_rule("CORNERS_OU") is None and ms.half_count_rule("OU_1H") is None
 
 
 def test_a_market_nobody_prices_is_judged_by_the_catalogues_own_rules(halves_graded: None) -> None:
@@ -203,15 +204,15 @@ def test_a_market_nobody_prices_is_judged_by_the_catalogues_own_rules(halves_gra
 def test_the_rows_of_a_half_are_with_data_and_never_a_pick(halves_graded: None) -> None:
     cat = market_status.load_catalogue()
     estimates = dict(STATED)
-    for k in ms.corner_half_keys(COUNTS):
-        found = ms.corner_half_estimate(k, COUNTS, ms.Errors({(ms.FAMILY_ORIGIN, k[0], k[2]): ms.Measured(0.03, 6338, "medido")}))
+    for k in ms.half_count_keys(COUNTS):
+        found = ms.half_count_estimate(k, COUNTS, ms.Errors({(ms.FAMILY_ORIGIN, k[0], k[2]): ms.Measured(0.03, 6338, "medido")}))
         assert found is not None
         estimates[k] = found
     rows = {(r.unit, r.selection, r.line): r for r in ms.assemble(priced={}, estimates=estimates, cat=cat, data_fit=True)}
-    for unit, spec in ms.CORNER_HALVES.items():
+    for unit, spec in HALVES_OF_THE_CORNERS.items():
         if cat.status(unit).reason != ms.NOT_IN_CATALOGUE:
             continue  # the first half's total, once the catalogue holds the provider's bet 77: its state is the catalogue's
-        row = rows[(unit, "Over", spec.ladder[2])]
+        row = rows[(unit, "Over", ms.ladder_of(spec)[2])]
         assert (row.state, row.state_reason, row.rule_key) == ("no_ofrecer", "sin_cuotas", f"corners_{spec.period.lower()}@v2")
         assert (row.family, row.period, row.subject, row.kind) == ("corners", spec.period, spec.subject, "over_under")
         assert (row.verdict.klass, row.verdict.why, row.verdict.eligible, row.verdict.research) == (s.WITH_DATA, s.WHY_UNSEALED, False, False)
@@ -289,7 +290,7 @@ def test_the_command_reads_only_and_says_whether_the_number_in_use_holds(monkeyp
     code, _ = run(monkeypatch, [(3, 3, 2, 2)] * 2000, "--json")
     said = json.loads(capsys.readouterr().out)
     assert code == cli.DRIFTED and said["drift"] is True and said["share_pct"] == 60.0 and said["in_use_pct"] == 47.25
-    assert said["version"] == "half-corners-v1" and said["matches"] == 2000 and said["drift_pts"] == 0.5
+    assert (said["version"], said["count"]) == ("half-counts-v1", "corners") and said["matches"] == 2000 and said["drift_pts"] == 0.5
 
     code, _ = run(monkeypatch, [(3, 3, 2, 2)] * 10)
     assert code == cli.HOLDS and "no alcanza para comparar" in capsys.readouterr().out

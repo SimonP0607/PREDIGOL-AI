@@ -1,19 +1,508 @@
 {
-  "back": "Odds",
-  "compare": "Compare bookmakers",
-  "movement": "Movement",
-  "views": "View",
-  "markets": "Market",
-  "openMatch": "Open the match",
-  "bestTitle": "If you take the best of each bookmaker",
-  "bestLabel": "Combined margin",
-  "bestVs": "Against {from} – {to} if you stay with one bookmaker.",
-  "bestHint": "The lower the margin, the closer the price is to the real probability. Comparing bookmakers is the simplest way to pay less.",
-  "noMarket": "This match has no prices for this market right now.",
-  "openPage": "Compare bookmakers and movement",
+  "subtitle": "The best odds among {count} bookmakers",
+  "subtitleNone": "The best odds for each match",
+  "tap": "Tap a price to take it to your parlay",
+  "read": "Read {when}",
+  "refresh": "The odds update by themselves.",
+  "match": "Match",
+  "openMatch": "See all its odds",
+  "seeMatch": "See the match",
+  "seeAll": "See all {count}",
+  "seeFewer": "See fewer",
+  "more": "See more matches",
+  "noPrice": "No odds",
+  "noMarket": "No odds yet",
+  "lookupOnly": "It is only to look at: it does not go in your parlay.",
+  "day": {
+    "label": "Day",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "day_after": "Day after",
+    "count_one": ", {count} match",
+    "count_other": ", {count} matches",
+    "next": "See {day} ({count})"
+  },
   "market": {
-    "result": "1X2",
-    "goals": "Goals 2.5",
+    "label": "Which odds to see",
+    "main": "The main ones",
+    "result": "Who wins",
+    "goals": "Goals",
+    "btts": "Both score",
+    "total": "Over or under goals",
+    "more": "More markets",
+    "moreShort": "More"
+  },
+  "picker": {
+    "body": "Choose the one to see for every match.",
+    "search": "Find a market",
+    "placeholder": "Corners, handicap, goalscorer…",
+    "none": "No market with that name.",
+    "empty": "No odds for {day} yet.",
+    "chosen": "Market: {market}."
+  },
+  "line": {
+    "label": "Figure",
+    "own": "Each match's own",
+    "more": "More figures",
+    "fewer": "Fewer figures"
+  },
+  "note": {
+    "late": "Odds from {age}: they do not go in your parlay.",
+    "outlier": "{bookmaker}'s {odds} is far above the rest: it may be a mistake, and it does not go in your parlay.",
+    "quarter": "With .25 or .75 it does not go in a parlay: only half of it might win.",
+    "refused": "Your parlay does not take this price."
+  },
+  "above": {
+    "open_one": "{count} price pays more than fair",
+    "open_other": "{count} prices pay more than fair",
+    "title": "Paying more than fair",
+    "body": "The fair price is what would be left if bookmakers kept nothing. These pay more than that: some bookmaker moved away from what the rest offer. It compares bookmakers; it is not a pick and does not say what will happen.",
+    "figure": "Fair would be {fair} · pays {pct} more"
+  },
+  "empty": {
+    "dayTitle": "No odds for {day} yet",
+    "dayBody": "They show up as soon as the bookmakers publish them.",
+    "marketTitle": "{day} no bookmaker offers this market",
+    "marketBody": "Try another day or another market.",
+    "toMain": "See the main ones",
+    "toOwnLine": "See each match's own figure",
+    "filteredTitle": "No match fits",
+    "filteredBody": "Try another name or clear the filters.",
+    "market": "It is not a team or a league. Is this the market you want?"
+  },
+  "filters": {
+    "search": "Team or league",
+    "example": "Arsenal, Premier League…",
+    "order": "Order the matches",
+    "byLeague": "By league",
+    "byTime": "By time",
+    "bookmaker": "Where it pays the most",
+    "anyBookmaker": "Any bookmaker",
+    "range": "Odds",
+    "from": "From",
+    "to": "To",
+    "mine": "Only my teams and leagues",
+    "show_one": "See {count} match",
+    "show_other": "See {count} matches"
+  },
+  "tabs": {
+    "label": "What to see of the match",
+    "odds": "Odds",
+    "moves": "Ups and downs"
+  },
+  "sheet": {
+    "title": "Odds of {home} – {away}",
+    "noBook": "This match has no odds now.",
+    "search": "Find a market or a player",
+    "markets_one": "{count} market",
+    "markets_other": "{count} markets",
+    "tapHelp": "Tap a price to take it to your parlay. The ones with a dotted border are only to look at."
+  },
+  "compare": {
+    "open": "Compare the {count} bookmakers",
+    "region": "What each bookmaker pays: {market}",
+    "best": "(the highest)",
+    "margin": "Margin",
+    "fair": "Fair price",
+    "marginHelp": "Margin: of every 100 staked, what the bookmaker keeps.",
+    "fairHelp": "Fair price: what would be left if it kept nothing.",
+    "bestOfEach": "Taking the highest of each option, the margin drops to {combined}; at a single bookmaker it goes from {from} to {to}."
+  },
+  "moves": {
+    "market": "Market",
+    "up": "Up from {odds} ({change})",
+    "down": "Down from {odds} ({change})",
+    "flat": "Unchanged since {odds}",
+    "none": "We do not keep how this market has moved.",
+    "empty": "It is not known yet whether it went up or down.",
+    "time": "Time",
+    "help": "If a price drops, bookmakers see that result as more likely. It is information, not a reason to bet more.",
+    "single": "We have read it only once."
+  },
+  "sources": {
+    "subtitle": "We compare what these bookmakers pay and show you the highest price.",
+    "upToDate": "Odds up to date",
+    "someLate": "Some odds are late",
+    "none": "No odds yet",
+    "lastRead": "We last read them {when}, at {exact}.",
+    "neverRead": "We have not read the odds of the next three days yet.",
+    "priced": "{n} of the {total} matches of the next three days have odds.",
+    "late_one": "{count} match is late.",
+    "late_other": "{count} matches are late.",
+    "books": "The bookmakers we compare",
+    "matches_one": "in {count} match",
+    "matches_other": "in {count} matches",
+    "bookLate_one": "{count} late",
+    "bookLate_other": "{count} late",
+    "know": "Before you bet",
+    "clock": "A clock beside a match says that its odds have not been updated for a while: they do not go in the picks nor in your parlay.",
+    "change": "Odds change all the time. Check the price at your bookmaker before you bet.",
+    "own": "PrediGol is not a bookmaker and takes no bets: it only compares what bookmakers pay.",
+    "without_one": "{count} match of the next 24 hours still has no odds",
+    "without_other": "{count} matches of the next 24 hours still have no odds",
+    "withoutMore_one": "and {count} more",
+    "withoutMore_other": "and {count} more",
+    "closed": "This page is not available yet."
+  },
+  "update": {
+    "pause": "Pause",
+    "resume": "Resume",
+    "paused": "Updates are paused.",
+    "resumed": "The odds are updating again."
+  },
+  "price": {
+    "best": "Best odds",
+    "bookmaker": "Bookmaker",
+    "sr_one": "{selection}: {odds} at {bookmaker}, the only bookmaker offering it.",
+    "sr_other": "{selection}: {odds} at {bookmaker}, the highest among {count} bookmakers.",
+    "srFair": "Fair would be {fair}.",
+    "overFair": "Pays {pct} more than fair",
+    "underFair": "Pays {pct} less than fair",
+    "evenWithFair": "Pays the same as fair",
+    "moved": {
+      "up": "Went up in the last update",
+      "down": "Went down in the last update"
+    }
+  },
+  "slip": {
+    "legAt": "{label} at {odds}",
+    "count_one": "My parlay: {count} selection.",
+    "count_other": "My parlay: {count} selections.",
+    "added": "Added: {leg}.",
+    "replaced": "Added: {leg}, instead of the other selection of that match.",
+    "removed": "Removed: {leg}."
+  },
+  "tab": {
+    "main": "Most looked for",
+    "goals": "Goals",
+    "halves": "First and second half",
+    "handicaps": "Handicaps",
+    "corners": "Corners",
+    "cards": "Cards",
+    "players": "Players",
+    "more": "Others"
+  },
+  "family": {
+    "result": "Result",
+    "goals": "Goals",
+    "goals_half": "First and second half",
+    "corners": "Corners",
+    "cards": "Cards",
+    "shots": "Shots",
+    "players": "Players",
+    "saves": "Goalkeepers",
+    "offsides": "Offsides",
+    "tackles": "Tackles",
+    "fouls": "Fouls",
+    "special": "Specials",
+    "timing": "Who comes first and by minutes",
+    "advance": "Qualification",
+    "other": "Others"
+  },
+  "subject": {
+    "home": "Home",
+    "away": "Away"
+  },
+  "interval": "minutes {from} to {to}",
+  "period": {
+    "label": "Which part of the match",
+    "FT": "Whole match",
+    "1H": "1st half",
+    "2H": "2nd half",
+    "INTERVAL": "By minutes"
+  },
+  "sel": {
+    "home": "Home",
+    "away": "Away",
+    "draw": "Draw",
+    "over": "Over",
+    "under": "Under",
+    "exactly": "Exactly",
+    "yes": "Yes",
+    "no": "No",
+    "odd": "Odd",
+    "even": "Even",
+    "noGoal": "No goal",
+    "firstHalf": "1st half",
+    "secondHalf": "2nd half",
+    "scoreDraw": "Score draw",
+    "shot": "Open play",
+    "header": "Header",
+    "penalty": "Penalty",
+    "freeKick": "Free kick",
+    "ownGoal": "Own goal",
+    "noGoalscorer": "No goalscorer",
+    "noCard": "Neither",
+    "tie": "Equal",
+    "short1X": "Home or draw",
+    "short12": "Home or away",
+    "shortX2": "Draw or away",
+    "dc1X": "{home} or draw",
+    "dc12": "{home} or {away}",
+    "dcX2": "Draw or {away}",
+    "byGoals": "{team} by {n}",
+    "drawAt": "Draw ({line})",
+    "raceFirst": "{team} first to {n}",
+    "raceNone": "Neither reaches {n}",
+    "atLeast": "{name}: {n} or more",
+    "more": "Over",
+    "fewer": "Under"
+  },
+  "nameUnknown": "Another market",
+  "name": {
+    "result": {
+      "draw_no_bet": "Draw no bet",
+      "european_handicap": "European handicap"
+    },
+    "advance": {
+      "to_qualify": "To qualify"
+    },
+    "goals": {
+      "correct_score": "Correct score",
+      "odd_even": "Goals: odd or even",
+      "result_btts": "Who wins and both teams to score",
+      "result_total": "Who wins and how many goals",
+      "clean_sheet": "Clean sheet",
+      "win_to_nil": "Win without conceding",
+      "exact_total": "Exact number of goals",
+      "team_scores": "To score",
+      "winning_margin": "Winning by how many goals",
+      "total_btts": "How many goals and both teams to score",
+      "goal_line": "Goal line",
+      "score_draw": "Score draw",
+      "total_bands": "Goals in bands",
+      "first_team_to_score": "First team to score",
+      "last_team_to_score": "Last team to score"
+    },
+    "halves": {
+      "ht_ft": "Half time and full time",
+      "highest_scoring": "Half with more goals",
+      "win_both": "Win both halves",
+      "win_either": "Win either half",
+      "score_both": "Score in both halves",
+      "btts_both": "Both teams to score in both halves",
+      "goal_both": "A goal in both halves"
+    },
+    "corners": {
+      "total": "Corners: over or under",
+      "1x2": "Who gets more corners",
+      "asian_handicap": "Corners: Asian handicap",
+      "total_3way": "Corners: over, under or exact",
+      "european_handicap": "Corners: European handicap",
+      "total_bands": "Corners in bands",
+      "odd_even": "Corners: odd or even",
+      "double_chance": "Corners: double chance",
+      "multicorners": "Multicorners",
+      "race": "Race to corners"
+    },
+    "cards": {
+      "total": "Cards: over or under",
+      "asian_handicap": "Cards: Asian handicap",
+      "european_handicap": "Cards: European handicap",
+      "first_card": "First card"
+    },
+    "shots": {
+      "on_target": "Shots on target: over or under",
+      "total": "Shots: over or under",
+      "on_target_1x2": "Who has more shots on target",
+      "1x2": "Who has more shots"
+    },
+    "offsides": {
+      "total": "Offsides: over or under"
+    },
+    "tackles": {
+      "total": "Tackles: over or under"
+    },
+    "keeper": {
+      "saves": "Goalkeeper saves"
+    },
+    "player": {
+      "anytime_scorer": "To score a goal",
+      "first_scorer": "First goalscorer",
+      "last_scorer": "Last goalscorer",
+      "score_or_assist": "To score or assist",
+      "shots": "Player shots",
+      "fouls": "Player fouls",
+      "shots_on_target": "Player shots on target",
+      "header_goal": "Headed goal",
+      "outside_box_goal": "Goal from outside the box"
+    },
+    "special": {
+      "own_goal": "Own goal",
+      "first_goal_method": "How the first goal comes",
+      "penalty_scored": "To score a penalty",
+      "penalty_missed": "To miss a penalty",
+      "win_from_behind": "To win from behind",
+      "decided_by_penalties": "Decided on penalties",
+      "decided_in_extra_time": "Decided in extra time",
+      "method_of_victory": "How they win"
+    }
+  },
+  "about": {
+    "result": {
+      "1x2": "The home side wins, they draw or the away side wins.",
+      "draw_no_bet": "You choose who wins. If they draw, your stake comes back.",
+      "asian_handicap": "Goals are added to or taken from one team before the result is counted.",
+      "european_handicap": "Like the Asian one, but the draw can be chosen too.",
+      "double_chance": "Two of the three results in one selection."
+    },
+    "advance": {
+      "to_qualify": "Who goes on in the cup, even if it takes penalties."
+    },
+    "goals": {
+      "total": "Whether there will be more or fewer goals than the figure you choose.",
+      "btts": "Whether each team scores at least one goal.",
+      "correct_score": "The exact result of the match.",
+      "odd_even": "Whether the goals add up to an odd or an even number. No goals counts as even.",
+      "result_btts": "Who wins and, as well, whether both teams score.",
+      "result_total": "Who wins and, as well, whether there are more or fewer goals than the figure.",
+      "clean_sheet": "Whether they finish without conceding.",
+      "win_to_nil": "Whether they win without conceding.",
+      "exact_total": "How many goals there will be, not one more nor one less.",
+      "team_scores": "Whether they score at least one goal.",
+      "winning_margin": "Who wins and by how many goals.",
+      "total_btts": "More or fewer goals than the figure and, as well, whether both teams score.",
+      "goal_line": "More or fewer goals; with some figures all or half of your stake may come back.",
+      "score_draw": "Whether they draw, but not 0–0.",
+      "total_bands": "Which band the total number of goals falls in: 0 to 1, 2 to 3…",
+      "first_team_to_score": "Which team scores the first goal.",
+      "last_team_to_score": "Which team scores the last goal."
+    },
+    "halves": {
+      "ht_ft": "How it stands at half time and how the match ends.",
+      "highest_scoring": "Which half has more goals.",
+      "win_both": "Whether a team wins the first half and the second as well.",
+      "win_either": "Whether a team wins at least one of the halves.",
+      "score_both": "Whether a team scores in the first half and in the second as well.",
+      "btts_both": "Whether both teams score in each half.",
+      "goal_both": "Whether there is at least one goal in each half."
+    },
+    "corners": {
+      "total": "Whether there will be more or fewer corners than the figure you choose.",
+      "1x2": "Which team takes more corners, or whether they are level.",
+      "asian_handicap": "Corners are added to or taken from one team before counting.",
+      "total_3way": "More, fewer or exactly that many corners.",
+      "european_handicap": "Like the Asian one, but the draw can be chosen too.",
+      "total_bands": "Which band the total number of corners falls in.",
+      "odd_even": "Whether the corners add up to an odd or an even number.",
+      "double_chance": "Who takes more corners, with two of the three options at once.",
+      "multicorners": "The corners of the first half multiplied by those of the second.",
+      "race": "Which team reaches that many corners first."
+    },
+    "cards": {
+      "total": "Whether there will be more or fewer cards than the figure you choose.",
+      "asian_handicap": "Cards are added to or taken from one team before counting.",
+      "european_handicap": "Like the Asian one, but the draw can be chosen too.",
+      "first_card": "Which team is shown the first card."
+    },
+    "shots": {
+      "on_target": "Whether there will be more or fewer shots on target than the figure you choose.",
+      "total": "Whether there will be more or fewer shots than the figure you choose.",
+      "on_target_1x2": "Which team has more shots on target, or whether they are level.",
+      "1x2": "Which team has more shots, or whether they are level."
+    },
+    "offsides": {
+      "total": "Whether there will be more or fewer offsides than the figure you choose."
+    },
+    "tackles": {
+      "total": "Whether there will be more or fewer tackles than the figure you choose."
+    },
+    "keeper": {
+      "saves": "How many saves the goalkeeper makes: that many or more."
+    },
+    "player": {
+      "anytime_scorer": "Whether that player scores at any time in the match.",
+      "first_scorer": "Which player scores the first goal.",
+      "last_scorer": "Which player scores the last goal.",
+      "score_or_assist": "Whether that player scores a goal or gives the pass for one.",
+      "shots": "How many shots that player has: that many or more.",
+      "fouls": "How many fouls that player commits: that many or more.",
+      "shots_on_target": "How many shots on target that player has: that many or more.",
+      "header_goal": "Whether that player scores with his head.",
+      "outside_box_goal": "Whether that player scores from outside the box."
+    },
+    "special": {
+      "own_goal": "Whether someone scores in his own net.",
+      "first_goal_method": "How the first goal comes: a header, a penalty, a free kick…",
+      "penalty_scored": "Which team scores a penalty during the match.",
+      "penalty_missed": "Which team misses a penalty during the match.",
+      "win_from_behind": "Which team wins after being behind.",
+      "decided_by_penalties": "Whether the tie ends in penalties.",
+      "decided_in_extra_time": "Whether the tie is settled in extra time.",
+      "method_of_victory": "Who goes through and how: in the 90 minutes, in extra time or on penalties."
+    }
+  },
+  "aboutTeam": {
+    "goals": {
+      "total": "Whether that team scores more or fewer goals than the figure you choose.",
+      "exact_total": "How many goals that team scores, not one more nor one less.",
+      "odd_even": "Whether that team's goals are an odd or an even number."
+    },
+    "corners": {
+      "total": "Whether that team takes more or fewer corners than the figure you choose."
+    },
+    "cards": {
+      "total": "Whether that team is shown more or fewer cards than the figure you choose."
+    },
+    "offsides": {
+      "total": "Whether that team is caught offside more or fewer times than the figure you choose."
+    },
+    "halves": {
+      "highest_scoring": "In which half that team scores more goals."
+    }
+  },
+  "wide": {
+    "result": "Who wins",
+    "goals": "2.5 goals",
     "btts": "Both score"
+  },
+  "also": {
+    "result": {
+      "1x2": "1x2 winner full-time result",
+      "draw_no_bet": "dnb",
+      "double_chance": "1x x2 12"
+    },
+    "advance": {
+      "to_qualify": "advance progress"
+    },
+    "goals": {
+      "total": "over under totals",
+      "btts": "btts both teams to score",
+      "correct_score": "exact score",
+      "clean_sheet": "no goals conceded"
+    },
+    "halves": {
+      "ht_ft": "ht ft half time full time"
+    },
+    "corners": {
+      "total": "over under totals",
+      "1x2": "most corners",
+      "asian_handicap": "spread"
+    },
+    "cards": {
+      "total": "over under bookings yellow red"
+    },
+    "shots": {
+      "on_target": "sot",
+      "total": "attempts",
+      "on_target_1x2": "sot"
+    },
+    "offsides": {
+      "total": "offside"
+    },
+    "keeper": {
+      "saves": "goalkeeper"
+    },
+    "player": {
+      "anytime_scorer": "scorer goalscorer",
+      "first_scorer": "goalscorer",
+      "last_scorer": "goalscorer",
+      "shots_on_target": "sot",
+      "shots": "attempts"
+    },
+    "special": {
+      "own_goal": "own goal",
+      "decided_in_extra_time": "extra time"
+    }
   }
 }

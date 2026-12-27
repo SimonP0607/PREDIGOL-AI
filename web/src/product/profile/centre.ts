@@ -1,42 +1,44 @@
 /**
- * The account centre (plan UX, B1; section 21): the profile's eight blocks and the one line each says while folded,
- * in the reader's words - pure, so every line is tested without a page. The counts come from GET /me/account; never an
- * internal word (a role, a shadow state, a set's name).
+ * The profile's index (UX-515; plan UX, B1): its sections, in the order a reader looks for them, the addresses that lead to each
+ * and the one line each says, in the reader's words - pure, so every line is tested without a page. The counts come from
+ * GET /me/account; never an internal word (a role, a shadow state, a set's name).
  */
 import type { AccountSummary } from "@/lib/api/v1/types_account";
 import type { MembershipSummary } from "@/lib/api/v1/types_membership";
 import { t } from "@/lib/i18n";
 import { LOCALE_NAMES } from "@/lib/i18n/catalogs";
 import { formatDateLong, zoneName } from "@/lib/time";
-import { membershipLine } from "@/product/membership/membership";
+import { t as wellbeingText } from "@/product/wellbeing/wellbeingText";
 
-/** The eight blocks, in the plan's order. Each is also the address of its block: /profile#privacy opens Privacidad. */
+/** The sections, each also its own address: /profile/privacy, and /profile#privacy as the e-mails write it. */
 export const BLOCKS = [
   "account",
-  "football",
-  "region",
-  "notifications",
-  "privacy",
-  "security",
   "membership",
-  "help",
+  "football",
+  "notifications",
+  "region",
+  "wellbeing",
+  "privacy",
 ] as const;
 export type BlockKey = (typeof BLOCKS)[number];
 
 /**
- * Addresses of a place inside a block, and the block that holds it: the ones that already led into the profile before B1
- * (e-mails, Home, the console) and «Solo fútbol» (UX-461). Each is the id of its place on the block's screen.
+ * Addresses of a place inside a section, and the section that holds it: the ones that already led into the profile (e-mails, Home,
+ * the console) before they shared a screen. Each is the id of its place there. «Seguridad» is part of the account since UX-515.
  */
 export const PLACES: Readonly<Record<string, BlockKey>> = {
   language: "region",
   timezone: "region",
-  wellbeing: "region",
-  sessions: "security",
-  mfa: "security",
-  password: "security",
+  security: "account",
+  sessions: "account",
+  mfa: "account",
+  password: "account",
 };
 
-/** The block an address names (#privacy, #football, #language), or null. */
+/** Ayuda is a page of its own: the profile only leads to it, from its row and from its old addresses. */
+export const HELP = "help";
+
+/** The section an address names (#privacy, #football, #language), or null. */
 export function blockOfHash(hash: string): BlockKey | null {
   const id = hash.replace(/^#/, "");
   if ((BLOCKS as readonly string[]).includes(id)) return id as BlockKey;
@@ -53,8 +55,10 @@ export function accountState(admin: boolean, m: MembershipSummary | null): strin
   if (!m) return t("profile.centre.state.active");
   switch (m.state) {
     case "none":
+      // registered and without its first month: it opens only what a limited account does
+      return t(m.limited ? "profile.centre.state.none" : "profile.centre.state.active");
     case "active":
-      return m.state === "active" && m.ends_at
+      return m.ends_at
         ? t("profile.centre.state.activeUntil", { date: day(m.ends_at) })
         : t("profile.centre.state.active");
     case "renewed":
@@ -74,22 +78,29 @@ export function accountState(admin: boolean, m: MembershipSummary | null): strin
   }
 }
 
-/** The line a folded block says. */
-export function blockSummary(key: BlockKey, a: AccountSummary): string {
+/** What the reader sees or chose not to: from the account itself (GET /auth/me), not from the summary. */
+export interface WellbeingLine {
+  footballOnly: boolean;
+  pausedUntil: string | null;
+}
+
+/** The rows of the index: the account and the membership have cards of their own above them. */
+export type RowKey = Exclude<BlockKey, "account" | "membership"> | typeof HELP;
+
+/** The line a row says. */
+export function blockSummary(
+  key: RowKey,
+  a: AccountSummary,
+  wellbeing: WellbeingLine = { footballOnly: false, pausedUntil: null },
+): string {
   switch (key) {
-    case "account":
-      return t("profile.centre.summary.account", {
-        name: a.account.display_name,
-        state: accountState(a.account.admin, a.membership),
-      });
     case "football": {
       const { leagues, teams, suggested } = a.football;
-      if (suggested)
-        return t("profile.centre.summary.footballSuggested", { count: leagues, n: leagues });
+      if (suggested) return t("profile.centre.summary.footballSuggested");
       if (leagues === 0 && teams === 0) return t("profile.centre.summary.footballNone");
       const parts = [
-        leagues > 0 ? t("profile.centre.summary.leagues", { count: leagues, n: leagues }) : null,
         teams > 0 ? t("profile.centre.summary.teams", { count: teams, n: teams }) : null,
+        leagues > 0 ? t("profile.centre.summary.leagues", { count: leagues, n: leagues }) : null,
       ].filter((p): p is string => p !== null);
       return parts.join(" · ");
     }
@@ -102,8 +113,14 @@ export function blockSummary(key: BlockKey, a: AccountSummary): string {
       const n = a.notifications;
       if (n.email_status === "bounced") return t("profile.centre.summary.emailBounced");
       if (n.email_status === "complained") return t("profile.centre.summary.emailComplained");
-      return t("profile.centre.summary.email", { on: n.email_on, total: n.email_total });
+      return t("profile.centre.summary.notices");
     }
+    case "wellbeing":
+      if (wellbeing.pausedUntil)
+        return wellbeingText("wellbeing.summary.paused", { date: day(wellbeing.pausedUntil) });
+      return wellbeingText(
+        wellbeing.footballOnly ? "wellbeing.summary.on" : "wellbeing.summary.off",
+      );
     case "privacy": {
       const p = a.privacy;
       if (p.consents_due.length > 0)
@@ -121,16 +138,7 @@ export function blockSummary(key: BlockKey, a: AccountSummary): string {
           : t("profile.centre.summary.requests", { count: p.open_requests, n: p.open_requests });
       return t("profile.centre.summary.privacyOk");
     }
-    case "security": {
-      const s = a.security;
-      const mfa = s.mfa_enabled
-        ? t("profile.centre.summary.mfaOn")
-        : t("profile.centre.summary.mfaOff");
-      return `${mfa} · ${t("profile.centre.summary.sessions", { count: s.sessions, n: s.sessions })}`;
-    }
-    case "membership":
-      return a.membership ? membershipLine(a.membership) : t("profile.centre.summary.noMembership");
-    case "help": {
+    case HELP: {
       const h = a.help;
       if (h.answered > 0)
         return t("profile.centre.summary.answered", { count: h.answered, n: h.answered });
@@ -148,16 +156,5 @@ export function aliasProblem(raw: string): "empty" | "long" | null {
   const value = raw.trim();
   if (!value) return "empty";
   if (value.length > ALIAS_MAX) return "long";
-  return null;
-}
-
-/** What the reader's messages wait for, in words; null without open messages. */
-export function messagesHint(summary: AccountSummary | undefined): string | null {
-  const help = summary?.help;
-  if (!help) return null;
-  if (help.answered > 0)
-    return t("profile.centre.summary.answered", { count: help.answered, n: help.answered });
-  if (help.waiting > 0)
-    return t("profile.centre.summary.waiting", { count: help.waiting, n: help.waiting });
   return null;
 }

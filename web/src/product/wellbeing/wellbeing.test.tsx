@@ -107,24 +107,26 @@ describe("what is drawn", () => {
     expect(renderToStaticMarkup(<WellbeingSettings />)).toBe("");
   });
 
-  test("a running pause is only offered what makes it longer", () => {
-    const offered = (left: number | null) => {
+  test("a running pause is only offered what makes it longer", async () => {
+    const offered = async (left: number | null) => {
       const paused_until =
         left === null ? null : new Date(Date.now() + left * 86_400_000).toISOString();
       const user = { wellbeing: { available: true, active: left !== null, paused_until } };
-      const html = renderToStaticMarkup(
+      const html = await drawn(
         <QueryClientProvider client={new QueryClient()}>
           <AuthContextForTests.Provider value={{ user } as never}>
             <WellbeingSettings />
           </AuthContextForTests.Provider>
         </QueryClientProvider>,
       );
+      // where to ask for help is one tap away (UX-515)
+      expect(html).toContain('href="/legal/responsible-gaming"');
       return [...html.matchAll(/data-testid="wellbeing-pause-(\d+)"/g)].map((m) => Number(m[1]));
     };
-    expect(offered(null)).toEqual([1, 7, 30]);
-    expect(offered(0.5)).toEqual([1, 7, 30]);
-    expect(offered(6.5)).toEqual([7, 30]);
-    expect(offered(29)).toEqual([30]);
+    expect(await offered(null)).toEqual([1, 7, 30]);
+    expect(await offered(0.5)).toEqual([1, 7, 30]);
+    expect(await offered(6.5)).toEqual([7, 30]);
+    expect(await offered(29)).toEqual([30]);
   });
 
   test("the page says why, and where football and the choice are", async () => {
@@ -132,7 +134,7 @@ describe("what is drawn", () => {
     expect(html).toContain('data-testid="wellbeing-page"');
     expect(html).toContain('href="/matches"');
     // to the choice itself, not to the index of the profile (UX-461)
-    expect(html).toContain('href="/profile/region#wellbeing"');
+    expect(html).toContain('href="/profile/wellbeing"');
     expect(html.replace(/<[^>]+>/g, " ")).toContain("solo fútbol");
   });
 });

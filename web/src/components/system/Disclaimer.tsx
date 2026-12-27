@@ -22,7 +22,7 @@ export function Disclaimer({ className }: { className?: string | undefined }) {
               {i > 0 ? <span aria-hidden>·</span> : null}
               <a
                 href={l.href}
-                className="tap-y relative underline-offset-2 hover:text-foreground hover:underline"
+                className="tap-y relative min-w-11 text-center underline-offset-2 hover:text-foreground hover:underline"
               >
                 {l.label}
               </a>

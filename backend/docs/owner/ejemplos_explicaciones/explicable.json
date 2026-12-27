@@ -952,7 +952,7 @@
                 "12",
                 "1,4"
               ],
-              "text": "Alfa: tira a puerta 4,8 por partido (12 partidos; en su liga, 1,4). Su cifra supera a la de 60 de cada 100 equipos."
+              "text": "Alfa: tira al arco 4,8 por partido (12 partidos; en su liga, 1,4). Su cifra supera a la de 60 de cada 100 equipos."
             },
             {
               "cites": [
@@ -1006,7 +1006,7 @@
                 "12",
                 "1,4"
               ],
-              "text": "Beta: tira a puerta 4,8 por partido (12 partidos; en su liga, 1,4). Su cifra supera a la de 60 de cada 100 equipos."
+              "text": "Beta: tira al arco 4,8 por partido (12 partidos; en su liga, 1,4). Su cifra supera a la de 60 de cada 100 equipos."
             }
           ],
           "no_data": null,
@@ -1033,7 +1033,7 @@
                 "12",
                 "1,4"
               ],
-              "text": "Alfa: encaja 1,25 por partido (12 partidos; en su liga, 1,4). Su cifra supera a la de 60 de cada 100 equipos."
+              "text": "Alfa: recibe (goles) 1,25 por partido (12 partidos; en su liga, 1,4). Su cifra supera a la de 60 de cada 100 equipos."
             },
             {
               "cites": [
@@ -1069,7 +1069,7 @@
                 "12",
                 "1,4"
               ],
-              "text": "Alfa: recibe a puerta 3,9 por partido (12 partidos; en su liga, 1,4). Su cifra supera a la de 60 de cada 100 equipos."
+              "text": "Alfa: recibe (tiros al arco) 3,9 por partido (12 partidos; en su liga, 1,4). Su cifra supera a la de 60 de cada 100 equipos."
             },
             {
               "cites": [
@@ -1087,7 +1087,7 @@
                 "12",
                 "1,4"
               ],
-              "text": "Beta: encaja 1,25 por partido (12 partidos; en su liga, 1,4). Su cifra supera a la de 60 de cada 100 equipos."
+              "text": "Beta: recibe (goles) 1,25 por partido (12 partidos; en su liga, 1,4). Su cifra supera a la de 60 de cada 100 equipos."
             },
             {
               "cites": [
@@ -1123,7 +1123,7 @@
                 "12",
                 "1,4"
               ],
-              "text": "Beta: recibe a puerta 3,9 por partido (12 partidos; en su liga, 1,4). Su cifra supera a la de 60 de cada 100 equipos."
+              "text": "Beta: recibe (tiros al arco) 3,9 por partido (12 partidos; en su liga, 1,4). Su cifra supera a la de 60 de cada 100 equipos."
             }
           ],
           "no_data": null,
@@ -1223,7 +1223,7 @@
                 "12",
                 "1,25"
               ],
-              "text": "Alfa en casa: encaja 1,25 por partido (12 partidos en casa; en la temporada, 1,25)."
+              "text": "Alfa en casa: recibe (goles) 1,25 por partido (12 partidos en casa; en la temporada, 1,25)."
             },
             {
               "cites": [
@@ -1295,7 +1295,7 @@
                 "12",
                 "1,25"
               ],
-              "text": "Beta fuera: encaja 1,25 por partido (12 partidos fuera; en la temporada, 1,25)."
+              "text": "Beta fuera: recibe (goles) 1,25 por partido (12 partidos fuera; en la temporada, 1,25)."
             },
             {
               "cites": [
@@ -1379,7 +1379,7 @@
                 "12",
                 "49"
               ],
-              "text": "Alfa: dejó la portería a cero en 3 de 12 partidos (en su liga pasa en 49 de cada 100)."
+              "text": "Alfa: dejó el arco en cero en 3 de 12 partidos (en su liga pasa en 49 de cada 100)."
             },
             {
               "cites": [
@@ -1430,7 +1430,7 @@
                 "12",
                 "49"
               ],
-              "text": "Beta: dejó la portería a cero en 3 de 12 partidos (en su liga pasa en 49 de cada 100)."
+              "text": "Beta: dejó el arco en cero en 3 de 12 partidos (en su liga pasa en 49 de cada 100)."
             }
           ],
           "no_data": null,

@@ -439,6 +439,14 @@
   {
    "interruptor": "FBI_FAMILY_OWN",
    "motivo": "IA-567 (26-dic-2026): nace apagado; su modo shadow guarda, con la versión family-own-v1, los tiros y los tiros a puerta de cada partido (total, por equipo y quién hace más), que ninguna familia enuncia: un conteo por equipo con la media multiplicada por el nivel de la semana. Solo los lee la ficha del dueño (scripts/ia_market_sheet.py), como «con datos»: ninguna página, pick, parlay ni decisión pide esa versión. Se mide cada semana con scripts/ia_family_own.py score. Se registra aquí hasta que producción lo tenga en sombra"
+  },
+  {
+   "interruptor": "FBI_FAMILY_LEAGUE",
+   "motivo": "IA-575 (26-dic-2026): nace apagado; su modo shadow guarda, con la versión family-league-v2, las tarjetas, las amarillas y los tiros de cada partido con el nivel de su competición encima del de la semana y, en las tarjetas, el cara a cara de los dos equipos (IA-580). Las lee la probabilidad al lado de cada cuota (C-14, FBI_READER_LINES), solo en las líneas que pasaron su prueba dichas así; ningún pick, parlay ni decisión pide esa versión. Se registra aquí hasta que producción lo tenga en sombra"
+  },
+  {
+   "interruptor": "FBI_FAMILY_MATCH",
+   "motivo": "IA-578 e IA-582 (26-dic-2026): nace apagado; su modo shadow guarda, con la versión family-match-v1, los córners, las tarjetas, los tiros y las faltas de cada partido dichos con el partido entero: la fuerza de los dos equipos, sus otras cuentas y quién falta (la hoja oficial cuando sale y, antes, los que el proveedor da de baja). Con on, la probabilidad al lado de cada cuota (C-14, FBI_READER_LINES) los lee en lugar de los que no lo saben; ningún pick, parlay ni decisión pide esa versión. Se registra aquí hasta que producción lo tenga en sombra"
   }
  ]
 }

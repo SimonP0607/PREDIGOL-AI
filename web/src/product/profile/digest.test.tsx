@@ -16,7 +16,7 @@ import type { ConsentPurpose, ConsentRecord, ConsentState } from "@/lib/api/v1/t
 import { templateName } from "@/admin/messages";
 import { DigestView } from "./DigestSection";
 import { ConsentRow } from "./PrivacyPanel";
-import { digestOf, shownPurposes } from "./consents";
+import { digestOf, settledOn, shownPurposes } from "./consents";
 
 afterAll(() => setLocale("es"));
 
@@ -66,6 +66,41 @@ function view(s: ConsentState): string {
     <DigestView digest={digest} busy={false} failure={null} onToggle={() => undefined} />,
   );
 }
+
+describe("«Aceptaste todos los textos; el último, el…» (UX-515)", () => {
+  const all = REQUIRED.map((p, i) => decision(p.kind, true, `2026-10-2${i}T15:00:00Z`));
+
+  test("the day of the last of the texts the gate asks for, whatever the optional ones say", () => {
+    expect(settledOn(state({ history: all }))).toBe("2026-10-23T15:00:00Z");
+    const optional = decision("marketing_email", false, "2026-12-01T15:00:00Z");
+    expect(
+      settledOn(
+        state({
+          purposes: [...REQUIRED, purpose("marketing_email", false)],
+          history: [optional, ...all],
+        }),
+      ),
+    ).toBe("2026-10-23T15:00:00Z");
+  });
+
+  test("not while one is missing, was withdrawn or changed what it says since", () => {
+    expect(settledOn(state())).toBeNull();
+    expect(settledOn(state({ history: all.slice(1) }))).toBeNull();
+    // the newest answer to each comes first
+    expect(settledOn(state({ history: [decision("privacy", false), ...all] }))).toBeNull();
+    const later = REQUIRED.map((p) =>
+      p.kind === "terms" ? { ...p, version: "2026-12-20", changes: "Qué cambió" } : p,
+    );
+    expect(settledOn(state({ purposes: later, history: all }))).toBeNull();
+    // a new version that changes nothing for the reader is not asked again
+    const same = REQUIRED.map((p) => (p.kind === "terms" ? { ...p, version: "2026-12-20" } : p));
+    expect(settledOn(state({ purposes: same, history: all }))).toBe("2026-10-23T15:00:00Z");
+  });
+
+  test("nothing to ask for, nothing to say", () => {
+    expect(settledOn(state({ purposes: [], history: [] }))).toBeNull();
+  });
+});
 
 describe("the weekly summary in Notificaciones", () => {
   test("is not there while the API does not offer it", () => {

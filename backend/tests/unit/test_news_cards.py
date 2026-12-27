@@ -12,7 +12,7 @@ import pytest
 
 from fbi.ai import news_reader
 from fbi.api.contracts.news import NewsTeam
-from fbi.api.services import news
+from fbi.api.services import news, spanish
 
 NOW = datetime(2026, 10, 25, 18, 0, tzinfo=UTC)
 TEAMS = {1: NewsTeam(id=1, name="Tenerife", side="home"), 2: NewsTeam(id=2, name="Zaragoza", side="away")}
@@ -56,12 +56,26 @@ NOT_SPANISH = [
 
 @pytest.mark.parametrize("text", SPANISH)
 def test_a_spanish_summary_reads_as_spanish(text: str) -> None:
-    assert news.reads_as_spanish(text)
+    assert spanish.reads_as_spanish(text)
 
 
 @pytest.mark.parametrize("text", NOT_SPANISH)
 def test_a_summary_in_another_language_does_not(text: str) -> None:
-    assert not news.reads_as_spanish(text)
+    assert not spanish.reads_as_spanish(text)
+
+
+def test_a_confirmed_card_says_what_confirms_it() -> None:
+    """IA-589 (UX, 25-dic-2026): the web worked it out from the sources it could see. An official source needs nobody else; then the matchday list
+    of the match, which does not name the player; then the outlets that agree. No other status says anything."""
+    def by(*rows: news.Row) -> str | None:
+        (card,) = news.cards(rows, TEAMS)
+        return card.confirmed_by
+
+    one, two = row(story="s", status="CONFIRMED"), row(story="s", status="CONFIRMED", source="as.com", url="https://as.com/2")
+    assert by(one, two) == "media"
+    assert by(replace(one, listed=True)) == by(replace(one, listed=True), two) == "list"
+    assert by(replace(one, listed=True), replace(two, tier="official")) == by(replace(one, tier="official")) == "official"
+    assert [by(row(status=s)) for s in ("PROBABLE", "RUMOR", "CONTRADICTORY", "OUTDATED")] == [None] * 4
 
 
 def test_the_summary_sent_is_predigols_own_sentence_never_the_sources_words_or_a_link() -> None:
@@ -137,7 +151,7 @@ def test_one_card_per_story_with_every_source_newest_first() -> None:
                 published=NOW - timedelta(hours=8))]
     [item] = news.cards(rows, TEAMS)
     [claim] = item.claims
-    assert [s.name for s in claim.sources] == ["as.com", "sport.es", "marca.com", "relevo.com"], "four at most, one each"
+    assert [s.name for s in claim.sources] == ["Diario AS", "SPORT", "Marca", "Relevo"], "four at most, one each, by their names when they are known"
     assert claim.text == "Según As, Baba Diocou no estará ante el Zaragoza por una lesión muscular.", "the newest says it"
     assert item.team == TEAMS[1] and item.player == "Baba Diocou" and item.kind == "injury"
     assert item.published_at == NOW - timedelta(hours=3) and item.published_day_only is False
@@ -155,8 +169,8 @@ def test_a_contradiction_is_one_card_with_both_claims_and_their_sources() -> Non
     items = news.cards([out, back, other], TEAMS)
     assert [i.status for i in items] == ["PROBABLE", "CONTRADICTORY"]
     card = items[1]
-    assert [(c.assertion, [s.name for s in c.sources]) for c in card.claims] == [("available", ["as.com"]),
-                                                                                ("out", ["marca.com"])]
+    assert [(c.assertion, [s.name for s in c.sources]) for c in card.claims] == [("available", ["Diario AS"]),
+                                                                                ("out", ["Marca"])]
     assert card.team == TEAMS[2] and card.relevance == "high"
 
 
@@ -172,3 +186,20 @@ def test_a_summary_that_cannot_be_sent_keeps_its_card() -> None:
 def test_a_link_that_is_not_a_plain_web_address_is_never_sent() -> None:
     [item] = news.cards([row(url="javascript:alert(1)")], TEAMS)
     assert item.claims[0].sources[0].url is None
+
+
+# ── «Sin noticia nueva» (IA-572) ─────────────────────────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize(("kind", "missed", "es", "en"), [
+    ("injury", 2, "Fue baja por lesión el 19 de diciembre. Desde entonces no figura en ninguna de las 2 convocatorias conocidas de su equipo y no hay noticia nueva "
+                  "sobre su estado.", "Out injured on 19 December. Not in any of the team's 2 known matchday squads since, and no new word."),
+    ("injury", 1, "Fue baja por lesión el 19 de diciembre. Desde entonces no figura en la única convocatoria conocida de su equipo y no hay noticia nueva sobre su estado.",
+     "Out injured on 19 December. Not in the team's only known matchday squad since, and no new word."),
+    ("doubtful", 0, "Fue baja el 19 de diciembre. Desde entonces no hay noticia nueva sobre su estado.", "Out on 19 December. No new word since."),
+])
+def test_what_is_said_of_an_absence_nobody_has_spoken_of_again(kind: str, missed: int, es: str, en: str) -> None:
+    from datetime import date
+
+    from fbi.api.services.news import carried_text
+
+    assert carried_text(date(2026, 12, 19), kind, missed) == (es, en), "never «es baja», «él» nor «ella», and nothing of who has the data"

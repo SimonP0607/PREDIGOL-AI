@@ -48,10 +48,10 @@ FAMILIES: Final[tuple[PropFamily, ...]] = (
     PropFamily("player_goals", "goals", (0.5, 1.5), PLAYER, label="Goleador (anytime) / 2+ goles"),
     PropFamily("player_assists", "assists", (0.5,), PLAYER, label="Asistencia"),
     PropFamily("player_shots", "shots", (0.5, 1.5, 2.5), PLAYER, label="Tiros"),
-    PropFamily("player_shots_on", "shots_on", (0.5, 1.5), PLAYER, label="Tiros a puerta"),
+    PropFamily("player_shots_on", "shots_on", (0.5, 1.5), PLAYER, label="Tiros al arco"),
     PropFamily("player_fouls", "fouls", (0.5, 1.5), PLAYER, label="Faltas cometidas"),
     PropFamily("player_cards", "cards", (0.5,), PLAYER, label="Tarjeta del jugador"),
-    PropFamily("keeper_saves", "saves", (1.5, 2.5, 3.5), KEEPER, label="Atajadas del portero"),
+    PropFamily("keeper_saves", "saves", (1.5, 2.5, 3.5), KEEPER, label="Atajadas del arquero"),
 )
 BY_KEY: Final = {f.key: f for f in FAMILIES}
 

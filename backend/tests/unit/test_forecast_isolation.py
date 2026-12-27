@@ -31,6 +31,7 @@ NAMES_THE_TABLE = {
     "ai/packet.py": "the packet's `forecast` block: context a review or a brief may cite, never an input of a computation",
     "ai/package.py": "the `families` block of the `mcp-v1` package (IA phase 1): the forecasts of the counts (`family-v1`), read as of the pass's moment, that the Statistics Agent may cite in shadow - context, never an input of a computation",
     "intel/leakage.py": "the nightly proof (`forecast_known`) that no packet cited a forecast from after its moment",
+    "familylevel/match_job.py": "IA-578: which matches have both line-ups in and have not been stated with them yet (read-only: the rows are written by the writer), never an input",
     "families/score.py": "the scoreboard of the family forecasts (`family-v1`) after the matches: read-only, a measure of the research, never an input",
     "familydecisions/decide.py": "the decision layer for a family (F11, shadow): reads the last `family-v1` forecast of each selection to see which the model finds valuable; "
                           "the rows it writes are research under their own decision version, and the pipeline's decision layer does not import it",
@@ -69,10 +70,12 @@ IMPORTS_THE_WRITER = {
     "picks/pipeline.py": "runs the writer as a step of its own, in a savepoint, after the forecasts of the models",
     "families/forecast.py": "the counts of F10 (halves, corners, cards): same table, version `family-v1` that the forecast of the page of the match never reads (only the Admin Console's preview does, apart)",
     "familylevel/job.py": "IA-564 (shadow): each family with the mean of each side multiplied by the week's level, written through the writer under a version of its own "
-                          "(`family-level-v1`) that no reader asks for, and only beside a market the family has stated; a measure for the owner's decision, "
+                          "(`family-level-v1`) and only beside a market the family has stated; read by the prices board alone (C-14, IA-571), a line at a time and only once it was measured; "
                           "never an input of a pick or a decision",
     "familylevel/own.py": "IA-567 (shadow): the shots and the shots on target, which no family states, written through the writer under a version of its own "
-                         "(`family-own-v1`) that only the owner's sheet of a match asks for; never an input of a pick or a decision",
+                         "(`family-own-v1`) that the owner's sheet of a match and the prices board (C-14, IA-571: the measured lines) ask for; never an input of a pick or a decision",
+    "familylevel/match_job.py": "IA-578 and IA-582 (shadow): the corners, the cards, the shots and the fouls stated again with their match, written through the writer under a version "
+                                "of its own (`family-match-v1`) that the prices board alone asks for (C-14), and only with FBI_FAMILY_MATCH on; never an input of a pick or a decision",
 }
 """(``api/services/forecast.py``, ``ai/packet.py`` and ``ai/package.py`` do not import it: they duplicate its constants and a test holds
 them equal, so that neither the API nor the AI layer depends on the worker's package.)"""

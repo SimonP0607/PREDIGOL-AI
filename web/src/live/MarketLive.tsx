@@ -9,9 +9,11 @@ import { SegmentedTabs } from "@/components/system/Filters";
 import { MetricLabel } from "@/components/system/InfoTip";
 import { useLiveQuery } from "@/components/system/dataSourcesContext";
 import { ApiErrorNotice, Nullable, SectionView, StatusNotice } from "@/components/system/LiveState";
+import { spokenReason } from "@/components/system/sectionCode";
 import { live } from "@/lib/api/v1/queries";
 import type { MarketQuote, OddsSeries, PerformanceSlice } from "@/lib/api/v1/types";
 import { int } from "@/lib/format";
+import { marketName, selectionLabel } from "@/product/shared/markets";
 import { dec, decPct, relative, utcDate, utcDateTime } from "./format";
 import { bookLabel, seasonLabel } from "./labels";
 import { FixtureLink, StatusGroupBadge } from "./shared";
@@ -98,7 +100,11 @@ function CapturedOdds() {
             <ApiErrorNotice error={list.error} />
           </div>
         ) : list.data && list.data.status !== "ok" ? (
-          <StatusNotice status={list.data.status} reason={list.data.reason} />
+          <StatusNotice
+            status={list.data.status}
+            reason={list.data.reason}
+            reasonEs={list.data.reason_es}
+          />
         ) : (
           <TableShell>
             <THead>
@@ -202,8 +208,8 @@ function FixtureOddsPanel({ id }: { id: number }) {
                   <tbody>
                     {best.map((b) => (
                       <TRow key={`${b.market_key}-${b.selection}-${b.line}`}>
-                        <TD className="text-xs">{b.market_key}</TD>
-                        <TD className="text-sm">{b.selection}</TD>
+                        <TD className="text-xs">{marketName(b.market_key)}</TD>
+                        <TD className="text-sm">{selectionLabel(b, true)}</TD>
                         <TD align="right">
                           <Numeric>{dec(b.odds_decimal)}</Numeric>
                         </TD>
@@ -260,8 +266,8 @@ function FixtureOddsPanel({ id }: { id: number }) {
                   {rows.map((r) => (
                     <TRow key={`${r.bookmaker}-${r.market_key}-${r.selection}-${r.line}`}>
                       <TD className="text-xs">{r.bookmaker}</TD>
-                      <TD className="text-xs">{r.market_key}</TD>
-                      <TD className="text-sm">{r.selection}</TD>
+                      <TD className="text-xs">{marketName(r.market_key)}</TD>
+                      <TD className="text-sm">{selectionLabel(r, true)}</TD>
                       <TD align="right">
                         <Numeric>{dec(r.odds_decimal)}</Numeric>
                       </TD>
@@ -307,8 +313,8 @@ function FixtureOddsPanel({ id }: { id: number }) {
                 <tbody>
                   {rows.map((r) => (
                     <TRow key={`${r.market_key}-${r.selection}-${r.line}-${r.devig_method}`}>
-                      <TD className="text-xs">{r.market_key}</TD>
-                      <TD className="text-sm">{r.selection}</TD>
+                      <TD className="text-xs">{marketName(r.market_key)}</TD>
+                      <TD className="text-sm">{selectionLabel(r, true)}</TD>
                       <TD className="text-xs">{r.devig_method}</TD>
                       <TD align="right">
                         <Numeric>{decPct(r.p_fair)}</Numeric>
@@ -352,8 +358,8 @@ function MovementTable({ series }: { series: OddsSeries[] }) {
           return (
             <TRow key={`${s.bookmaker_id}-${s.market_key}-${s.selection}-${s.line}`}>
               <TD className="text-xs">{s.bookmaker}</TD>
-              <TD className="text-xs">{s.market_key}</TD>
-              <TD className="text-sm">{s.selection}</TD>
+              <TD className="text-xs">{marketName(s.market_key)}</TD>
+              <TD className="text-sm">{selectionLabel(s, true)}</TD>
               <TD align="right">
                 <Numeric>
                   {first ? `${dec(first.odds_decimal)} · T-${first.minutes_to_ko}` : null}
@@ -410,7 +416,7 @@ function HistoricalMarketLive() {
           hint={
             d.live.status === "ok"
               ? t("analytics.odds.historical.snapshots")
-              : (d.live.reason ?? "")
+              : (spokenReason(d.live.reason, d.live.reason_es) ?? t("admin.state.empty"))
           }
           tone={d.live.status === "ok" ? "default" : "muted"}
         />
@@ -447,7 +453,9 @@ function HistoricalMarketLive() {
                   <TRow key={`${r.bookmaker_code}-${r.market_key}-${r.price_kind}`}>
                     <TD className="text-sm">{bookLabel(r.bookmaker_code)}</TD>
                     <TD className="text-xs text-muted-foreground">
-                      {r.market_key === "OU" ? t("analytics.common.ou25") : r.market_key}
+                      {r.market_key === "OU"
+                        ? t("analytics.common.ou25")
+                        : marketName(r.market_key)}
                     </TD>
                     <TD className="text-xs text-muted-foreground">
                       {priceKindLabel(r.price_kind)}
@@ -546,7 +554,7 @@ function HistoricalMarketLive() {
 export function PerformanceLive() {
   const q = useLiveQuery(live.performance);
   const d = q.data?.data;
-  const reason = q.data?.reason ?? null;
+  const reason = spokenReason(q.data?.reason, q.data?.reason_es);
   const cards: Array<[string, string | null]> = [
     [t("analytics.performance.pnlUnits"), dec(d?.profit_units)],
     ["ROI", d?.roi_pct ? `${dec(d.roi_pct)}%` : null],
@@ -574,7 +582,13 @@ export function PerformanceLive() {
         <KeyValue label={t("analytics.performance.settledPicks")} value={int(d?.settled ?? null)} />
         <KeyValue label={t("analytics.performance.pendingPicks")} value={int(d?.pending ?? null)} />
         {q.data ? (
-          <StatusNotice status={q.data.status} reason={q.data.reason} compact className="mt-2" />
+          <StatusNotice
+            status={q.data.status}
+            reason={q.data.reason}
+            reasonEs={q.data.reason_es}
+            compact
+            className="mt-2"
+          />
         ) : null}
         {d?.fixtures ? (
           <KeyValue label={t("analytics.performance.fixtures")} value={int(d.fixtures)} />

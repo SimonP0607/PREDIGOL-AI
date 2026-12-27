@@ -1,5 +1,7 @@
 {
-  "label": "Secciones de esta página",
-  "summary": "Resumen",
-  "parlays": "Parlays"
+  "label": "Partes de esta página",
+  "picks": "Resumen",
+  "said": "Porcentajes",
+  "list": "Uno a uno",
+  "days": "Días sin picks"
 }

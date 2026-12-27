@@ -8,12 +8,12 @@
     "shadow": "En shadow",
     "off": "Apagado",
     "none": "Sin pasadas",
-    "offHelp": "El interruptor de las familias (FBI_FAMILY_DECISIONS) está apagado: el trabajador no decide, no liquida ni aprende para ellas. Lo que se ve abajo es lo que ya estaba escrito.",
-    "noneHelp": "El ciclo de las familias no ha corrido en los últimos 7 días. Su interruptor (FBI_FAMILY_DECISIONS) está apagado por defecto: se enciende en shadow solo cuando el dueño lo decide."
+    "offHelp": "El ciclo de las familias está apagado: no decide, no cierra resultados ni aprende. Lo de abajo ya estaba escrito.",
+    "noneHelp": "El ciclo de las familias no ha corrido en los últimos 7 días. Está apagado mientras no decidas encenderlo."
   },
   "cycle": {
     "title": "El ciclo",
-    "help": "Cuatro pasos del trabajador: decidir (una pasada por hora, dentro del trabajo que decide cada cuarto de hora) y, de noche, liquidar, hacer el post-mortem y recordar. Se muestra la última vez que cada uno trabajó de verdad: un cuarto de hora en que no tocaba pasada no cuenta."
+    "help": "Cuatro pasos: decidir (una vez por hora) y, de noche, cerrar resultados, hacer el post-mortem y recordar. Se muestra la última vez que cada uno trabajó de verdad."
   },
   "step": {
     "families": "Decidir",
@@ -46,7 +46,7 @@
     "unchanged": "Sin cambios"
   },
   "family": {
-    "GOALS_HALF": "Goles por mitad",
+    "GOALS_HALF": "Goles por tiempo",
     "CORNERS": "Córners",
     "CARDS": "Tarjetas",
     "YELLOW": "Amarillas"
@@ -90,7 +90,7 @@
   "reason": {
     "family_research": "Familia en investigación",
     "family_shadow_only": "La familia solo mide",
-    "not_calibrated": "Estimación preliminar",
+    "not_calibrated": "Pronóstico preliminar",
     "data": "Datos insuficientes",
     "model": "El modelo no pasa",
     "no_price": "Sin precio",
@@ -108,10 +108,10 @@
     "correlated_same_match": "Correlada con otra del partido"
   },
   "rule": {
-    "goals_1h": "Goles de la 1.ª parte: el marcador al descanso.",
-    "goals_2h": "Goles de la 2.ª parte: los goles a los 90 minutos menos el marcador al descanso.",
-    "goals_halves": "Las dos mitades: el marcador al descanso y los goles de la 2.ª parte (descanso/final, mitad con más goles).",
-    "corners_ft": "Córners del partido (sin dato tras la prórroga: no se sabe si el total incluye la media hora extra).",
+    "goals_1h": "Goles del 1.er tiempo: el marcador al descanso.",
+    "goals_2h": "Goles del 2.º tiempo: los goles a los 90 minutos menos el marcador al descanso.",
+    "goals_halves": "Los dos tiempos: el marcador al descanso y los goles del 2.º tiempo (descanso/final, tiempo con más goles).",
+    "corners_ft": "Córners del partido (sin dato tras el tiempo extra: no se sabe si el total incluye la media hora extra).",
     "cards_lines_ft": "Cada tarjeta mostrada cuenta uno: cada amarilla y cada roja, y la roja que sigue a una segunda amarilla cuenta como la roja que es.",
     "yellow_ft": "Solo tarjetas amarillas: cuenta la primera amarilla de un par; la roja que le sigue, no."
   },
@@ -142,14 +142,14 @@
     "OE": "par/impar"
   },
   "half": {
-    "1H": "1.ª parte",
-    "2H": "2.ª parte"
+    "1H": "1.er tiempo",
+    "2H": "2.º tiempo"
   },
   "special": {
     "HTFT": "Descanso/final",
-    "HSH": "Mitad con más goles",
-    "HSH_HOME": "Mitad con más goles del local",
-    "HSH_AWAY": "Mitad con más goles del visitante"
+    "HSH": "Tiempo con más goles",
+    "HSH_HOME": "Tiempo con más goles del local",
+    "HSH_AWAY": "Tiempo con más goles del visitante"
   },
   "pick": {
     "over": "Más de {line}",
@@ -167,8 +167,8 @@
     "odd": "Impar",
     "even": "Par",
     "handicap": "{team} {line}",
-    "half1": "1.ª parte",
-    "half2": "2.ª parte",
+    "half1": "1.er tiempo",
+    "half2": "2.º tiempo",
     "halfDraw": "Igual en las dos"
   },
   "filters": {

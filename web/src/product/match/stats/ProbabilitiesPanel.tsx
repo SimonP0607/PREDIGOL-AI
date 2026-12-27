@@ -220,6 +220,14 @@ function MarksTable({
   );
 }
 
+/**
+ * What the card says the market is: one with a probability of PrediGol when any of its selections carries a figure for the reader. Since
+ * C-14 1.5.0 (IA-571) that can be a market the catalogue still holds in calibration: each line was measured on its own.
+ */
+function shownState(m: MarketMarks): MarketMarks["state"] {
+  return m.selections.some((s) => present(s.model)) ? "evaluable" : m.state;
+}
+
 function readingKey(state: MarketMarks["state"], hasHistory: boolean): string {
   const base =
     state === "evaluable" ? "evaluable" : state === "en_calibracion" ? "validation" : "oddsOnly";
@@ -235,8 +243,9 @@ export function MarketCard({ m, sides, owner }: { m: MarketMarks; sides: Sides; 
   const main = lines.includes(2.5) ? 2.5 : (lines[Math.floor(lines.length / 2)] ?? 0);
   const [line, setLine] = useState<number>(main);
   const shown = withLines ? m.selections.filter((s) => s.line === line) : m.selections;
+  const state = shownState(m);
   const code = m.key.split(".")[0] ?? "";
-  const title = `${catalogTitle({ code, subject: m.subject }, sides)}${m.period !== "FT" ? ` · ${periodLabel(m.period)}` : ""}`;
+  const title = `${catalogTitle({ code, subject: m.subject, period: m.period }, sides)}${m.period !== "FT" ? ` · ${periodLabel(m.period)}` : ""}`;
   const samples = shown.map((s) => present(s.history)?.n ?? 0);
   const n = Math.max(0, ...samples);
   const rows = shown.map((s, i) => ({
@@ -253,12 +262,12 @@ export function MarketCard({ m, sides, owner }: { m: MarketMarks; sides: Sides; 
   return (
     <EvidenceChart
       title={title}
-      subtitle={t(`stats.stateNote.${m.state}`)}
+      subtitle={t(`stats.stateNote.${state}`)}
       testId={`probs-${m.unit}`}
       evidence="E1"
       reading={{
         kind: "text",
-        sentence: tv(readingKey(m.state, n >= MIN_HISTORY), { market: title, n }),
+        sentence: tv(readingKey(state, n >= MIN_HISTORY), { market: title, n }),
         n,
         minSample: MIN_HISTORY,
       }}
@@ -275,14 +284,14 @@ export function MarketCard({ m, sides, owner }: { m: MarketMarks; sides: Sides; 
         <span
           className={cn(
             "rounded-lg px-2 py-1 text-[12px] font-semibold",
-            m.state === "evaluable"
+            state === "evaluable"
               ? "bg-primary-soft text-primary"
-              : m.state === "en_calibracion"
+              : state === "en_calibracion"
                 ? "bg-warning-soft text-warning"
                 : "bg-elevated text-muted-foreground",
           )}
         >
-          {t(`stats.state.${m.state}`)}
+          {t(`stats.state.${state}`)}
         </span>
       }
     >

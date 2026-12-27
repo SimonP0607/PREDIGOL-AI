@@ -31,7 +31,7 @@
     "last": " y "
   },
   "notOffered": "Esta competición no ofrece {subjects}.",
-  "notSettled": "PrediGol no puede liquidar {subject} en esta competición: no se puede añadir a Mi parlay. La cuota sigue siendo informativa.",
+  "notSettled": "En esta competición no hay con qué comprobar {subject}, así que no va en Mi parlay. La cuota es solo para mirar.",
   "partial": {
     "pct": "Cobertura parcial de {subjects}: el dato está en el {pct} % de los partidos de esta competición. Las cifras usan solo los partidos que lo tienen.",
     "plain": "Cobertura parcial de {subjects} en esta competición. Las cifras usan solo los partidos que lo tienen."
@@ -39,19 +39,19 @@
   "thin": {
     "badge": "Pocos datos",
     "body": "Mostramos {subject} desde {min} partidos. Con {n}, la cifra no dice nada.",
-    "bodyCount": "Hay {n} partidos con {subject}: pocos para una cifra. Se enseña el recuento, no una tasa.",
+    "bodyCount": "Hay {n} partidos con {subject}: pocos para un porcentaje. Decimos cuántos.",
     "progress": "{n} de {min} partidos",
     "left": "faltan {k}",
-    "group": "Pocos datos de {subjects}: se enseña el recuento, no una tasa."
+    "group": "Pocos datos de {subjects}: decimos cuántos, no un porcentaje."
   },
   "pending": {
     "title": "{subject}: aún no disponible",
     "when": "Suele publicarse {when}.",
     "existe": "El dato aparecerá aquí en cuanto esté disponible.",
     "cobertura": "Esta competición aún no está medida; se mide cada noche.",
-    "cuota": "Todavía no hay precio de ninguna casa. Aparecerá en Cuotas y en Mi parlay cuando lo haya.",
+    "cuota": "Todavía no hay cuota de ninguna casa. Aparecerá en Cuotas y en Mi parlay cuando la haya.",
     "probabilidad": "PrediGol aún no calculó esta probabilidad. La cuota del mercado sigue valiendo.",
-    "reglas": "Todavía no hay un precio que este módulo pueda usar. Lo demás del partido sigue valiendo.",
+    "reglas": "Todavía no hay una cuota reciente. Lo demás del partido sigue ahí.",
     "group_one": "Aún no disponible: {subjects}. Llegará cuando se publique.",
     "group_other": "Aún no disponibles: {subjects}. Llegarán cuando se publiquen."
   },
@@ -79,7 +79,7 @@
     "corners": "Córners",
     "yellow_cards": "Tarjetas amarillas",
     "shots": "Tiros",
-    "shots_on_target": "Tiros a puerta",
+    "shots_on_target": "Tiros al arco",
     "fouls": "Faltas",
     "xg": "xG",
     "player_stats": "Estadísticas de jugador",
@@ -90,7 +90,7 @@
     "OU": "Goles más/menos",
     "BTTS": "Ambos marcan",
     "AH": "Hándicap asiático",
-    "goals_half": "Goles por mitad",
+    "goals_half": "Goles por tiempo",
     "corners": "Córners",
     "cards": "Tarjetas",
     "shots": "Tiros",
@@ -125,8 +125,7 @@
     "B": "cobertura suficiente",
     "C": "cobertura parcial",
     "D": "cobertura escasa",
-    "MI": "muestra insuficiente",
-    "chip": "Cobertura {level} · {meaning}"
+    "MI": "muestra insuficiente"
   },
   "console": {
     "tab": "Disponibilidad",
@@ -221,6 +220,6 @@
       "blocks": "Así lo vería un lector:",
       "allVisible": "Todo lo de este partido se puede enseñar."
     },
-    "off": "La matriz responde solo con FBI_AVAILABILITY encendido."
+    "off": "La matriz está apagada."
   }
 }

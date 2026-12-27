@@ -6,18 +6,27 @@
     "corners": "Corners",
     "cards": "Cards",
     "shots": "Shots",
+    "fouls": "Fouls",
     "result": "More"
   },
   "familiesLabel": "Market families",
-  "model": "PrediGol {pct}%",
-  "houses": "Bookmakers {pct}%",
-  "history_one": "Last {n}: {count} time",
-  "history_other": "Last {n}: {count} times",
+  "houses": "the bookmakers give it {pct} %",
+  "history_one": "it happened in {count} of the last {n} matches",
+  "history_other": "it happened in {count} of the last {n} matches",
   "preliminary": "Preliminary estimate",
   "compare": "Compare bookmakers",
   "hideBooks": "Hide bookmakers",
   "personalize": "Personalize markets",
-  "help": "Each price is the best among the bookmakers we read, with the time it was read. «Preliminary estimate»: PrediGol's figure for that market is not yet checked.",
-  "lookup": "Look-up only",
-  "lookupDefault": "This market is not part of My parlay."
+  "help": "The best odds of each option among the bookmakers we check.",
+  "lookup": "Only to look at",
+  "lookupDefault": "This market is not part of My parlay.",
+  "part": {
+    "who": "Whose count",
+    "both": "Both teams",
+    "when": "Which part of the match",
+    "FT": "Match",
+    "1H": "1st half",
+    "2H": "2nd half"
+  },
+  "scoreWins": "{team} win"
 }

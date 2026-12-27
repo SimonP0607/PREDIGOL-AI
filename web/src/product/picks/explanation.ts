@@ -1,11 +1,11 @@
 /**
- * «¿Por qué PrediGol eligió este pick?» (plan UX, B3; section 28): the lines of the five layers, written from the API's values
- * with the reader's templates - nothing here is prose that came from the server, but for the validated narrative (A11), which
- * is shown as it was checked.
+ * «¿Por qué este pick?» (plan UX, B3; section 28; in plain words and in the order a reader asks, UX-510): the lines of the five layers,
+ * written from the API's values with the reader's templates - nothing here is prose that came from the server, but for the validated
+ * narrative (A11), which is shown as it was checked.
  *
- *   1 conclusion  what PrediGol expects, in one sentence (PrediGol's probability against the market's)
- *   2 context     the chronicle's sides and head-to-head, or the reading's facts, each with its reference
- *   3 market      the price it was published at, the best price now and whether it still has value
+ *   1 conclusion  what PrediGol gives it and what the bookmakers do, in one sentence
+ *   2 market      why it has value: what its odds should be for PrediGol, what it paid when it was chosen and what it pays now
+ *   3 context     the chronicle's sides and head-to-head, or the reading's facts, each with its reference
  *   4 risks       how often a selection like this fails, the model's doubt, the reading's risks and, only while the AI's
  *                 review is applied, the review's own
  *   5 how         the steps of «Cómo se decide» - the same as Transparencia - and whether it is a pick of the day
@@ -25,7 +25,7 @@ import { failsInTen } from "@/product/match/intelligence";
 import { selectionLabel } from "@/product/shared/markets";
 import { factSubject, leaning, type FactSubject } from "./factSubject";
 
-export const LAYERS = ["conclusion", "context", "market", "risks", "how"] as const;
+export const LAYERS = ["conclusion", "market", "context", "risks", "how"] as const;
 export type Layer = (typeof LAYERS)[number];
 
 /** «Cómo se decide»: every pick of the day passes these, in this order - the same list Transparencia shows. */
@@ -64,7 +64,7 @@ export function narrativeSentences(
   return told(e, keys).map((s) => s.text);
 }
 
-/** Layer 2: the chronicle's two sides and head-to-head when there is one; otherwise the reading's facts. */
+/** The match's layer: the chronicle's two sides and head-to-head when there is one; otherwise the reading's facts. */
 export function contextLines(e: PickExplanation): string[] {
   const narrative = narrativeSentences(e, ["home", "away", "h2h"]);
   if (narrative.length) return narrative;
@@ -74,48 +74,54 @@ export function contextLines(e: PickExplanation): string[] {
   });
 }
 
-/** Why layer 2 is empty, when it is: the reading is hidden, or PrediGol has not gathered the match's context yet. */
+/** Why that layer is empty, when it is: the reading is hidden, or PrediGol has not gathered the match's context yet. */
 export function contextEmptyText(e: PickExplanation): string {
   if (!e.reading_shown) return t("picks.why.context.hidden");
   return e.reading_complete ? t("picks.why.context.none") : t("picks.why.context.notYet");
 }
 
-/** Layer 3, after the two probabilities: the published price, the best price now and whether it still has value. */
+/**
+ * Why it has value, after the two probabilities: the odds it should have for PrediGol (1 ÷ its probability, the glossary's «Cuota según
+ * PrediGol») against what it paid when it was chosen, and the best odds now with whether they still pay more than that.
+ */
 export function marketLines(e: PickExplanation): string[] {
   const m = e.market;
-  const published = m.published_bookmaker
-    ? t("picks.why.market.publishedAt", {
-        odds: formatOdds(m.published_odds),
-        bookmaker: m.published_bookmaker,
-        when: formatDateTime(m.published_at),
-      })
-    : t("picks.why.market.published", {
-        odds: formatOdds(m.published_odds),
-        when: formatDateTime(m.published_at),
-      });
-  const out = [published];
-  if (e.started) {
-    out.push(t("picks.why.market.started"));
-    return out;
-  }
-  if (m.odds_now !== null) {
+  const p = toNumber(m.p_model);
+  const out: string[] = [];
+  if (p !== null && p > 0) {
+    const vars = { worth: formatOdds(1 / p), odds: formatOdds(m.published_odds) };
     out.push(
-      m.bookmaker_now
-        ? t("picks.why.market.nowAt", { odds: formatOdds(m.odds_now), bookmaker: m.bookmaker_now })
-        : t("picks.why.market.now", { odds: formatOdds(m.odds_now) }),
+      m.published_bookmaker
+        ? t("picks.why.market.worthAt", { ...vars, bookmaker: m.published_bookmaker })
+        : t("picks.why.market.worth", vars),
     );
-  } else {
-    out.push(t("picks.why.market.noPriceNow"));
   }
-  out.push(m.value_now ? t("picks.why.market.valueNow") : t("picks.why.market.noValueNow"));
+  if (e.started) return [...out, t("picks.why.market.started")];
+  if (m.odds_now === null) return [...out, t("picks.why.market.noPriceNow")];
+  const now = {
+    odds: formatOdds(m.odds_now),
+    verdict: t(m.value_now ? "picks.why.market.valueNow" : "picks.why.market.noValueNow"),
+  };
+  out.push(
+    m.bookmaker_now
+      ? t("picks.why.market.nowAt", { ...now, bookmaker: m.bookmaker_now })
+      : t("picks.why.market.now", now),
+  );
   return out;
+}
+
+/** The expected value at the odds it was chosen at, by the glossary's own sum: probability × odds − 1. */
+export function chosenEv(e: PickExplanation): number | null {
+  const p = toNumber(e.market.p_model);
+  const odds = toNumber(e.market.published_odds);
+  return p === null || odds === null ? null : p * odds - 1;
 }
 
 /** Layer 4: how often it fails, the model's doubt, the chronicle's risks or the reading's facts, and what is not known of the match. */
 export function riskLines(e: PickExplanation): string[] {
   const out: string[] = [];
   const n = failsInTen(e.market.p_model);
-  if (n !== null) out.push(t("match.analysis.risk.variance", { n }));
+  if (n !== null) out.push(t("picks.why.risks.fails", { n }));
   const low = toNumber(e.market.p_low);
   const high = toNumber(e.market.p_high);
   if (low !== null && high !== null && high > low) {
@@ -138,12 +144,12 @@ export function riskLines(e: PickExplanation): string[] {
  */
 export function howText(e: PickExplanation): string {
   if (e.user_status === "EVALUATION") return t("picks.why.how.evaluation");
-  if (e.day) return t("picks.why.how.dayPick", { rank: e.day.rank });
+  if (e.day) return t("picks.why.how.dayPick");
   if (e.started) return t("picks.why.how.taken");
   return e.market.value_now ? t("picks.why.how.listPick") : t("picks.why.how.noValue");
 }
 
-/** The line of a pick of the day: its rank, when it was chosen and at what price (the evaluation set's, in the preview). */
+/** The line of a pick of the day: when it was chosen and what it paid (with its rank in the evaluation set's, in the preview). */
 export function dayText(e: PickExplanation): string | null {
   const day = e.day;
   if (!day) return null;
@@ -194,54 +200,6 @@ function narrativeRef(ref: string): string | null {
   const path = rest.join(":");
   if (kind === "packet") return `P:${path || "packet"}`;
   return kind === "forecast" ? `P:forecast${path ? `.${path}` : ""}` : null;
-}
-
-/**
- * The card's lines of why when it has room (Inicio, second audit): every reason the reading has in the pick's favour - the
- * reason written for a reader first, then the chronicle's sentences that do not rest on a fact against the pick, then the facts
- * that favour it - and every one that weighs against it, at most `max` of each. The same rule as {@link cardReasons} (no
- * fact against the pick in favour, nothing written here), only with more of it.
- */
-export function cardReasonLists(
-  e: PickExplanation,
-  max = 3,
-): { why: CardReason[]; against: CardReason[] } {
-  const facts = e.context.flatMap((f) => {
-    const text = factText(f);
-    if (!text) return [];
-    const subject = factSubject(e, f);
-    return [{ text, subject, lean: leaning(f.code, subject, f.params), ref: narrativeRef(f.ref) }];
-  });
-  const contraryRefs = facts.flatMap((f) => (f.lean === "against" && f.ref ? [f.ref] : []));
-  const restsOnContrary = (refs: readonly string[]) =>
-    refs.some((r) => contraryRefs.some((c) => r === c || r.startsWith(`${c}.`)));
-  const seen = new Set<string>();
-  const add = (list: CardReason[], r: CardReason | null) => {
-    if (!r || !r.text || seen.has(r.text) || list.length >= max) return;
-    seen.add(r.text);
-    list.push(r);
-  };
-  const why: CardReason[] = [];
-  const reason = serverReason(e);
-  if (reason) add(why, { text: reason, subject: null });
-  for (const s of told(e, ["home", "away", "h2h"])) {
-    if (!isUnknown(s) && !restsOnContrary(s.refs)) add(why, { text: s.text, subject: null });
-  }
-  // the facts in favour first, then the neutral ones (as the card's single reason does); never one that points against
-  for (const f of facts) if (f.lean === "for") add(why, { text: f.text, subject: f.subject });
-  for (const f of facts)
-    if (f.lean !== "for" && f.lean !== "against") add(why, { text: f.text, subject: f.subject });
-  const against: CardReason[] = [];
-  for (const f of facts) {
-    if (f.lean === "against") add(against, { text: f.text, subject: f.subject });
-  }
-  for (const s of told(e, ["risks"]))
-    if (!isUnknown(s)) add(against, { text: s.text, subject: null });
-  for (const f of e.risks) {
-    const text = factText(f);
-    if (text) add(against, { text, subject: factSubject(e, f) });
-  }
-  return { why, against: against.slice(0, 2) };
 }
 
 /**
@@ -300,7 +258,7 @@ export function cardReasons(e: PickExplanation): {
   }
   if (!against) {
     const n = failsInTen(e.market.p_model);
-    if (n !== null) against = { text: t("match.analysis.risk.variance", { n }), subject: null };
+    if (n !== null) against = { text: t("picks.why.risks.fails", { n }), subject: null };
   }
   const noneInFavour =
     !why && (facts.length > 0 || told(e, ["home", "away", "h2h"]).some((x) => !isUnknown(x)));

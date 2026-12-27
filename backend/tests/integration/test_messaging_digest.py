@@ -140,8 +140,9 @@ def fresh(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
             conn.execute(f"DELETE FROM {table}")
         conn.execute("DELETE FROM picks.user_picks")
     consents._clear.clear()
-    for name in (digest.ENV, "FBI_EMAIL_SEND", digest.FROM_ENV, digest.CAP_ENV, consents.GATE_ENV):
+    for name in (digest.ENV, "FBI_EMAIL_SEND", digest.FROM_ENV, digest.CAP_ENV):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv(consents.GATE_ENV, "0")
     monkeypatch.setenv("FBI_EMAIL_FROM", ACCOUNT_FROM)
     yield database
     consents._clear.clear()

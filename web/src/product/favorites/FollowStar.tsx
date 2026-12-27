@@ -81,7 +81,9 @@ export function FollowStar({
       <button
         type="button"
         aria-pressed={following}
-        aria-label={label}
+        // the word that is seen is in its name (WCAG 2.5.3); what a tap does when it is on, in its title
+        aria-label={following ? t("onboarding.follow.on", { team: team.name }) : label}
+        title={label}
         disabled={busy}
         onClick={() => void flip()}
         data-testid="follow-star"

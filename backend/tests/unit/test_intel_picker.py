@@ -1,24 +1,20 @@
-"""The two pure pieces of the admin's match picker and dossier (``fbi.api.services.intelligence``): the text of a search as a LIKE pattern that
-matches itself, and what a pass counted about the research a brief asked for. The queries themselves are held by
+"""The two pure pieces of the admin's match picker and dossier (``fbi.api.services.intelligence``): how the text of a search is compared with a
+name, and what a pass counted about the research a brief asked for. The queries themselves are held by
 ``tests/integration/test_intel_picker_and_dossier.py``."""
 
 from __future__ import annotations
 
-import pytest
+from fbi.api.repositories.names import holds
+from fbi.api.services import intelligence, match_memory, truth
+from fbi.api.services.intelligence import research_counts
 
-from fbi.api.services.intelligence import _like, research_counts
 
-
-@pytest.mark.parametrize(("text", "pattern"), [
-    ("madrid", "%madrid%"),
-    ("50%", "%50\\%%"),
-    ("a_b", "%a\\_b%"),
-    ("a\\b", "%a\\\\b%"),
-    ("%_\\", "%\\%\\_\\\\%"),
-    ("", "%%"),
-])
-def test_a_search_text_is_a_pattern_that_matches_itself(text: str, pattern: str) -> None:
-    assert _like(text) == pattern
+def test_a_name_is_looked_for_as_a_person_types_it() -> None:
+    """IA-589: «medellin» finds «Independiente Medellín» in the picker, in the list of results and in the memory of the matches too, by the one
+    normalisation of a name; a wildcard of LIKE is punctuation and has no key (``tests/integration/test_names_as_typed_ux428.py``)."""
+    assert holds("t.name") in intelligence.PICKER_FIND_SQL and holds("c.name") in intelligence.PICKER_FIND_SQL
+    for sql in (intelligence.PICKER_FIND_SQL, truth.SCORES_SQL, match_memory.SQL):
+        assert "core.search_key(" in sql and "ILIKE" not in sql
 
 
 def test_a_pass_that_asked_for_nothing_counts_nothing() -> None:

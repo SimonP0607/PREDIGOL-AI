@@ -61,9 +61,11 @@ describe("parlayBlock: the 'can add to parlay' rule", () => {
 
     // And when it cannot be added, the reader is told why (an outlier price, a quarter line, kicked off).
     setLocale("es");
-    expect(blockedText(state("outlier", false))).toBe("Los precios atípicos no van en un parlay");
+    expect(blockedText(state("outlier", false))).toBe(
+      "Está muy por encima de las demás: puede ser un error, y no entra en tu parlay",
+    );
     expect(blockedText(state("quarter", false))).toBe(
-      "Las líneas de cuarto (.25 / .75) no van en un parlay",
+      "Las líneas de cuarto, como 2,25 o 2,75, no van en un parlay",
     );
     expect(blockedText(state("started", false))).toBe("El partido ya empezó");
     expect(blockedText(state("started", true))).toBe(null);
@@ -73,7 +75,9 @@ describe("parlayBlock: the 'can add to parlay' rule", () => {
     expect(isToggleable(state("outlier", false))).toBe(false);
     expect(isToggleable(state("outlier", true))).toBe(true);
     setLocale("en");
-    expect(blockedText(state("outlier", false))).toBe("Unusual prices cannot go in a parlay");
+    expect(blockedText(state("outlier", false))).toBe(
+      "It is far above the rest: it may be a mistake, and it does not go into your parlay",
+    );
     setLocale("es");
   });
 

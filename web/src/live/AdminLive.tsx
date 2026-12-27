@@ -1,6 +1,10 @@
-/** System / Admin: the private operations view. Everything here is read; nothing is triggered. */
-import { t, translateOr } from "./texts/system";
-import { Link } from "@tanstack/react-router";
+/**
+ * «Estado del sistema» (UX-518): is everything working, which tasks ask for a look, when the last backup was made - and, folded, the figures
+ * and the versions that are read when something is wrong. Everything here is read; only the tests of the end cause something, an error.
+ */
+import { useMemo } from "react";
+import { hasKey, t, translateOr } from "./texts/system";
+import { Fold, LinkRow } from "@/admin/Fold";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { KeyValue, MetricCard, Panel } from "@/components/primitives/Panel";
 import { TableShell, THead, TH, TRow, TD, TableSkeleton } from "@/components/primitives/DataTable";
@@ -9,13 +13,20 @@ import { Numeric } from "@/components/primitives/Indicators";
 import { useLiveQuery } from "@/components/system/dataSourcesContext";
 import { ApiErrorNotice, SectionView } from "@/components/system/LiveState";
 import { live } from "@/lib/api/v1/queries";
-import type { ComponentStatus, Section } from "@/lib/api/v1/types";
-import type { AdminCount, BackfillProgress } from "@/lib/api/v1/types_center";
+import type { ComponentHealth, ComponentStatus, RunSummary, Section } from "@/lib/api/v1/types";
+import type {
+  AdminCount,
+  AdminOverview,
+  BackfillProgress,
+  BackupFile,
+} from "@/lib/api/v1/types_center";
 import { int } from "@/lib/format";
 import { relative, utcDateTime } from "./format";
 import { healthReason, jobLabel } from "./labels";
-import { ComponentStatusBadge } from "./shared";
 import { ObservabilityTestPanel, SyntheticPanel } from "./ObservabilityPanels";
+import { RunStatusBadge } from "./shared";
+import { TasksPanel } from "./TasksPanel";
+import { taskRows } from "./tasks";
 import { localFixed } from "@/lib/i18n/format";
 
 const FRONTEND_VERSION = (import.meta.env["VITE_APP_VERSION"] as string | undefined) ?? "dev";
@@ -33,8 +44,8 @@ function bytes(n: number | null | undefined): string {
 }
 
 /** A count from the API, named in the reader's language when its key is known (else the API's label). */
-function countLabel(group: "captures" | "quality", c: AdminCount): string {
-  return c.key ? translateOr(`system.${group}.labels.${c.key}`, c.label) : c.label;
+function countLabel(c: AdminCount): string {
+  return c.key ? translateOr(`system.captures.labels.${c.key}`, c.label) : c.label;
 }
 
 function countNote(c: AdminCount): string | undefined {
@@ -42,11 +53,204 @@ function countNote(c: AdminCount): string | undefined {
   return c.key ? translateOr(`system.captures.notes.${c.key}`, c.note) : c.note;
 }
 
+const TONE: Readonly<Record<ComponentStatus, "positive" | "warning" | "negative" | "muted">> = {
+  ok: "positive",
+  degraded: "warning",
+  down: "negative",
+  unknown: "muted",
+};
+
+/** How a part of the system is, in a word, and why. */
+function PartCard({ label, health }: { label: string; health: ComponentHealth }) {
+  const word = translateOr(`admin.status.component.${health.status}`, health.status);
+  return (
+    <MetricCard
+      label={label}
+      value={word.charAt(0).toUpperCase() + word.slice(1)}
+      tone={TONE[health.status]}
+      hint={healthReason(health)}
+    />
+  );
+}
+
+/** The backups by the day each was made, never by the path it is kept in; the last one is a card above. */
+function BackupsFold({ rows }: { rows: readonly BackupFile[] }) {
+  return (
+    <Fold title={t("system.backups.title")} count={rows.length} testId="system-backups">
+      <TableShell compact>
+        <THead>
+          <TH>{t("system.backups.headers.written")}</TH>
+          <TH align="right">{t("system.backups.headers.size")}</TH>
+        </THead>
+        <tbody>
+          {rows.map((b) => (
+            <TRow key={`${b.location}/${b.name}`}>
+              <TD className="text-sm">
+                <span title={b.name}>{utcDateTime(b.modified_at)}</span>
+              </TD>
+              <TD align="right">
+                <Numeric className={b.bytes === 0 ? "text-xs text-negative" : "text-xs"}>
+                  {bytes(b.bytes)}
+                </Numeric>
+              </TD>
+            </TRow>
+          ))}
+        </tbody>
+      </TableShell>
+    </Fold>
+  );
+}
+
+/** A day without a new backup is one to look at: one is made every night. */
+const BACKUP_HOURS = 30;
+
+function LastBackupCard({ section }: { section: Section<BackupFile[]> }) {
+  const last = section.data?.[0];
+  const old = last ? Date.now() - Date.parse(last.modified_at) > BACKUP_HOURS * 3_600_000 : true;
+  return (
+    <MetricCard
+      label={t("system.backups.last")}
+      value={last ? relative(last.modified_at) : t("system.backups.none")}
+      tone={!last || last.bytes === 0 ? "negative" : old ? "warning" : "positive"}
+      {...(last ? { hint: `${utcDateTime(last.modified_at)} · ${bytes(last.bytes)}` } : {})}
+    />
+  );
+}
+
+/** «6 errores · 5357 avisos · 153.751 para saber»: what is still to be reviewed in the data, and the way to each one. */
+function QualityRow({ counts }: { counts: readonly AdminCount[] }) {
+  const open = counts.filter((c) => (c.value ?? 0) > 0);
+  return (
+    <LinkRow
+      to="/admin/data-quality"
+      title={t("system.quality.title")}
+      note={
+        open.length
+          ? open
+              .map((c) =>
+                c.key && hasKey(`system.quality.labels.${c.key}_other`)
+                  ? t(`system.quality.labels.${c.key}`, { count: c.value ?? 0, n: int(c.value) })
+                  : `${int(c.value)} ${c.label}`,
+              )
+              .join(" · ")
+          : t("system.quality.empty")
+      }
+      testId="system-quality"
+    />
+  );
+}
+
+/** The same failure of the same task is one line, with its last time and how many there were: 28 equal rows hid the other two. */
+export function failuresOf<
+  T extends { job_type: string; status: string; started_at: string; error: string | null },
+>(rows: readonly T[]): Array<{ last: T; count: number }> {
+  const groups = new Map<string, { last: T; count: number }>();
+  for (const e of rows) {
+    // the numbers of a failure change from one time to the next («39 fixtures», «41 fixtures»): it is the same one
+    const key = `${e.job_type}|${e.status}|${(e.error ?? "").replace(/\d+/g, "#")}`;
+    const group = groups.get(key);
+    if (!group) groups.set(key, { last: e, count: 1 });
+    else {
+      group.count += 1;
+      if (Date.parse(e.started_at) > Date.parse(group.last.started_at)) group.last = e;
+    }
+  }
+  return [...groups.values()].sort(
+    (a, b) => Date.parse(b.last.started_at) - Date.parse(a.last.started_at),
+  );
+}
+
+function ErrorsFold({ section }: { section: AdminOverview["errors"] }) {
+  const rows = section.status === "ok" ? (section.data ?? []) : [];
+  if (rows.length === 0) return null;
+  return (
+    <Fold title={t("system.errors.title")} count={rows.length} testId="system-errors">
+      <ul className="divide-y divide-border">
+        {failuresOf(rows).map(({ last, count }) => (
+          <li key={last.run_id} className="px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <span className="min-w-0 break-words text-sm font-medium">
+                {jobLabel(last.job_type)}
+              </span>
+              <RunStatusBadge status={last.status as RunSummary["status"]} />
+            </div>
+            <p className="numeric mt-0.5 text-caption text-muted-foreground">
+              {t("system.errors.times", { count, date: utcDateTime(last.started_at) })}
+            </p>
+            {last.error ? (
+              <p className="mt-0.5 text-caption text-subtle-foreground [overflow-wrap:anywhere]">
+                {last.error}
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </Fold>
+  );
+}
+
+function CapturesFold({ counts }: { counts: readonly AdminCount[] }) {
+  return (
+    <Fold
+      title={t("system.captures.title")}
+      note={t("system.captures.subtitle")}
+      testId="system-captures"
+    >
+      <div className="grid gap-x-8 p-4 sm:grid-cols-2">
+        {counts.map((c) => (
+          <KeyValue
+            key={c.key ?? c.label}
+            label={countLabel(c)}
+            value={
+              <span title={countNote(c)}>
+                {int(c.value)}
+                {c.at ? (
+                  <span className="ml-1.5 font-normal text-subtle-foreground">
+                    · {relative(c.at)}
+                  </span>
+                ) : null}
+              </span>
+            }
+          />
+        ))}
+      </div>
+    </Fold>
+  );
+}
+
+/** The version of a part, or «—»: a server started by hand says «unknown». */
+function versionOf(value: unknown): string {
+  return typeof value === "string" && value && value !== "unknown" ? value : "—";
+}
+
+function VersionsFold({ data: d }: { data: AdminOverview }) {
+  const beat = d.worker.data["heartbeat"] as Record<string, unknown> | undefined;
+  return (
+    <Fold title={t("system.versions.title")} testId="system-versions">
+      <div className="grid gap-x-8 p-4 sm:grid-cols-2">
+        <KeyValue label={t("system.versions.frontend")} value={FRONTEND_VERSION} />
+        <KeyValue label={t("system.versions.backend")} value={d.backend_version} />
+        <KeyValue label={t("system.versions.backendCode")} value={versionOf(d.code_version)} />
+        <KeyValue
+          label={t("system.versions.workerBuild")}
+          value={versionOf(beat?.["code_version"])}
+        />
+        <KeyValue label={t("system.versions.schema")} value={d.schema_revision ?? "—"} />
+      </div>
+    </Fold>
+  );
+}
+
 export function AdminLive() {
   const q = useLiveQuery(live.admin);
+  const jobs = useLiveQuery(live.jobs);
   const d = q.data?.data;
+  const tasks = useMemo(
+    () => (d && jobs.data ? taskRows(jobs.data.data, d.jobs_next, Date.now()) : null),
+    [d, jobs.data],
+  );
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader
         title={t("admin.pages.system.title")}
         description={t("admin.pages.system.description")}
@@ -56,219 +260,35 @@ export function AdminLive() {
       {d ? (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <MetricCard
-              label={t("system.metrics.worker")}
-              value={d.worker.status.toUpperCase()}
-              tone={
-                d.worker.status === "ok"
-                  ? "positive"
-                  : d.worker.status === "down"
-                    ? "negative"
-                    : "warning"
-              }
-              hint={healthReason(d.worker)}
-            />
-            <MetricCard
-              label={t("system.metrics.apiFootball")}
-              value={`${int(d.quota.spent)} / ${int(d.quota.budget)}`}
-              hint={t("system.metrics.quotaHint", {
-                left: int(d.quota.remaining),
-                plan: int(d.quota.plan_limit_per_day),
-              })}
-              tone={d.quota.remaining < 3000 ? "warning" : "default"}
-            />
-            <MetricCard
-              label={t("system.metrics.provider")}
-              value={d.quota.provider_status.status.toUpperCase()}
-              tone={d.quota.provider_status.status === "ok" ? "positive" : "warning"}
-              hint={healthReason(d.quota.provider_status)}
-            />
+            <PartCard label={t("system.metrics.worker")} health={d.worker} />
+            <PartCard label={t("system.metrics.provider")} health={d.quota.provider_status} />
             <MetricCard
               label={t("system.metrics.database")}
               value={bytes(d.database_bytes)}
-              hint={t("system.metrics.schemaHint", { rev: d.schema_revision ?? "?" })}
+              hint={t("system.metrics.databaseHint")}
             />
+            <LastBackupCard section={d.backups} />
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <SyntheticPanel />
-            <ObservabilityTestPanel />
-          </div>
+          {jobs.isError ? <ApiErrorNotice error={jobs.error} /> : null}
+          {tasks ? (
+            <TasksPanel tasks={tasks} />
+          ) : jobs.isError ? null : (
+            <TableSkeleton rows={3} cols={2} />
+          )}
 
-          <div className="grid gap-4 lg:grid-cols-3">
-            <Panel
-              title={t("system.workerJobs.title")}
-              subtitle={t("system.workerJobs.subtitle")}
-              className="lg:col-span-1"
-              bodyClassName=""
-            >
-              <TableShell compact>
-                <THead>
-                  <TH>{t("system.workerJobs.job")}</TH>
-                  <TH>{t("system.workerJobs.nextRun")}</TH>
-                </THead>
-                <tbody>
-                  {Object.entries(d.jobs_next)
-                    .sort((a, b) => (a[1] ?? "").localeCompare(b[1] ?? ""))
-                    .map(([k, v]) => (
-                      <TRow key={k}>
-                        <TD className="text-sm">{jobLabel(k)}</TD>
-                        <TD className="text-xs text-muted-foreground">
-                          {v ? utcDateTime(v) : "—"}
-                        </TD>
-                      </TRow>
-                    ))}
-                </tbody>
-              </TableShell>
-              <div className="px-4 py-2 text-caption">
-                <Link to="/admin/data-quality" className="text-primary hover:underline">
-                  {t("system.workerJobs.ledgerLink")}
-                </Link>
+          <div className="space-y-3">
+            <QualityRow counts={d.quality} />
+            <ErrorsFold section={d.errors} />
+            {d.backups.data?.length ? <BackupsFold rows={d.backups.data} /> : null}
+            <CapturesFold counts={d.captures} />
+            <VersionsFold data={d} />
+            <Fold title={t("system.tests.title")} testId="system-tests" lazy>
+              <div className="grid items-start gap-4 p-4 lg:grid-cols-2">
+                <SyntheticPanel />
+                <ObservabilityTestPanel />
               </div>
-            </Panel>
-            <Panel
-              title={t("system.captures.title")}
-              subtitle={t("system.captures.subtitle")}
-              className="lg:col-span-2"
-            >
-              <div className="grid gap-x-6 sm:grid-cols-2">
-                {d.captures.map((c) => (
-                  <KeyValue
-                    key={c.key ?? c.label}
-                    label={countLabel("captures", c)}
-                    value={
-                      <span title={countNote(c)}>
-                        {int(c.value)}
-                        {c.at ? (
-                          <span className="ml-1.5 text-subtle-foreground">· {relative(c.at)}</span>
-                        ) : null}
-                      </span>
-                    }
-                  />
-                ))}
-              </div>
-            </Panel>
-          </div>
-
-          <BackfillPanel section={d.migration} />
-
-          <div className="grid gap-4 lg:grid-cols-3">
-            <Panel
-              title={t("system.errors.title")}
-              subtitle={t("system.errors.subtitle")}
-              className="lg:col-span-2"
-              bodyClassName=""
-            >
-              <SectionView section={d.errors}>
-                {(rows) => (
-                  <div className="max-h-[360px] overflow-auto">
-                    <TableShell compact>
-                      <THead>
-                        <TH>{t("system.errors.headers.when")}</TH>
-                        <TH>{t("system.errors.headers.job")}</TH>
-                        <TH>{t("system.errors.headers.status")}</TH>
-                        <TH>{t("system.errors.headers.error")}</TH>
-                      </THead>
-                      <tbody>
-                        {rows.map((e) => (
-                          <TRow key={e.run_id}>
-                            <TD className="whitespace-nowrap text-xs text-muted-foreground">
-                              {utcDateTime(e.started_at)}
-                            </TD>
-                            <TD className="text-xs">{jobLabel(e.job_type)}</TD>
-                            <TD>
-                              <StatusBadge tone={e.status === "failed" ? "negative" : "warning"}>
-                                {translateOr(`admin.status.run.${e.status}`, e.status)}
-                              </StatusBadge>
-                            </TD>
-                            <TD className="max-w-[28rem] truncate text-caption text-muted-foreground">
-                              <span title={e.error ?? undefined}>{e.error ?? "—"}</span>
-                            </TD>
-                          </TRow>
-                        ))}
-                      </tbody>
-                    </TableShell>
-                  </div>
-                )}
-              </SectionView>
-            </Panel>
-            <Panel title={t("system.quality.title")} subtitle={t("system.quality.subtitle")}>
-              {d.quality.length ? (
-                d.quality.map((c) => (
-                  <KeyValue
-                    key={c.key ?? c.label}
-                    label={countLabel("quality", c)}
-                    value={int(c.value)}
-                  />
-                ))
-              ) : (
-                <p className="text-xs text-muted-foreground">{t("system.quality.empty")}</p>
-              )}
-              <div className="mt-2 text-caption">
-                <Link to="/admin/data-quality" className="text-primary hover:underline">
-                  {t("system.quality.link")}
-                </Link>
-              </div>
-            </Panel>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-3">
-            <Panel
-              title={t("system.backups.title")}
-              subtitle={t("system.backups.subtitle")}
-              className="lg:col-span-2"
-              bodyClassName=""
-            >
-              <SectionView section={d.backups}>
-                {(rows) => (
-                  <TableShell compact>
-                    <THead>
-                      <TH>{t("system.backups.headers.file")}</TH>
-                      <TH align="right">{t("system.backups.headers.size")}</TH>
-                      <TH>{t("system.backups.headers.written")}</TH>
-                    </THead>
-                    <tbody>
-                      {rows.map((b) => (
-                        <TRow key={`${b.location}/${b.name}`}>
-                          <TD className="text-xs">
-                            {b.name}
-                            <div className="text-caption text-subtle-foreground">{b.location}</div>
-                          </TD>
-                          <TD align="right">
-                            <Numeric
-                              className={b.bytes === 0 ? "text-xs text-negative" : "text-xs"}
-                            >
-                              {bytes(b.bytes)}
-                            </Numeric>
-                          </TD>
-                          <TD className="whitespace-nowrap text-xs text-muted-foreground">
-                            {utcDateTime(b.modified_at)} · {relative(b.modified_at)}
-                          </TD>
-                        </TRow>
-                      ))}
-                    </tbody>
-                  </TableShell>
-                )}
-              </SectionView>
-            </Panel>
-            <Panel title={t("system.versions.title")}>
-              <KeyValue label={t("system.versions.backend")} value={d.backend_version} />
-              <KeyValue label={t("system.versions.backendCode")} value={d.code_version} />
-              <KeyValue label={t("system.versions.schema")} value={d.schema_revision ?? "—"} />
-              <KeyValue label={t("system.versions.frontend")} value={FRONTEND_VERSION} />
-              <KeyValue
-                label={t("system.versions.worker")}
-                value={<ComponentStatusBadge status={d.worker.status as ComponentStatus} />}
-              />
-              <KeyValue
-                label={t("system.versions.workerBuild")}
-                value={String(
-                  ((d.worker.data["heartbeat"] as Record<string, unknown> | undefined)?.[
-                    "code_version"
-                  ] as string | undefined) ?? "—",
-                )}
-              />
-            </Panel>
+            </Fold>
           </div>
         </>
       ) : null}
@@ -276,7 +296,12 @@ export function AdminLive() {
   );
 }
 
-/** Seeded backfill tasks by kind - shared by System and Migration. */
+/** What a kind of the history load brings in ("season_stats"), in the reader's language when it is known. */
+function backfillKind(kind: string): string {
+  return translateOr(`system.backfill.kinds.${kind}`, kind.replace(/_/g, " "));
+}
+
+/** The history load by what it brings in: the page «Carga del histórico». */
 export function BackfillPanel({ section }: { section: Section<BackfillProgress[]> }) {
   return (
     <Panel
@@ -318,7 +343,7 @@ export function BackfillPanel({ section }: { section: Section<BackfillProgress[]
                 <tbody>
                   {rows.map((r) => (
                     <TRow key={r.kind}>
-                      <TD className="text-sm">{r.kind.replace(/_/g, " ")}</TD>
+                      <TD className="text-sm">{backfillKind(r.kind)}</TD>
                       <TD align="right">
                         <Numeric className="text-xs">
                           {int(r.done)} / {int(r.total)}

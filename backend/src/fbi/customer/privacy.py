@@ -25,6 +25,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 from fbi.customer import (
+    challenge,
     consents,
     events,
     feedback,
@@ -33,6 +34,7 @@ from fbi.customer import (
     payment_requests,
     push,
     support,
+    votes,
     workdays,
 )
 from fbi.customer.db import CustomerError, write_connection
@@ -257,7 +259,8 @@ def export(conn: psycopg.Connection[Any], user_id: int, *, now: datetime | None 
         FROM customer.messages_outbox WHERE user_id = %s ORDER BY created_at DESC, id DESC
     """, (user_id,))
     notification_prefs = _all(conn, """
-        SELECT email_off AS email_switched_off, email_status, email_status_at, updated_at
+        SELECT email_off AS email_switched_off, push_off AS devices_switched_off, push_on AS devices_asked_for, email_status,
+               email_status_at, updated_at
         FROM customer.preferences WHERE user_id = %s
     """, (user_id,))
     # The leagues, teams, players and markets the reader follows, the houses they play at (BE-132), the welcome and the hints
@@ -302,6 +305,10 @@ def export(conn: psycopg.Connection[Any], user_id: int, *, now: datetime | None 
     """, (user_id,))
     # Their choice to see no prices (PM-14-07): the mode and the date a pause ends - nothing else is kept.
     wellbeing_rows = _all(conn, "SELECT football_only, paused_until, updated_at FROM customer.wellbeing WHERE user_id = %s", (user_id,))
+    # The games of «El reto del día» they played (UX-526): each day, the players tried and whether one was the right one.
+    challenge_rows = challenge.export_rows(conn, user_id)
+    # Who they said wins each match (UX-527).
+    vote_rows = votes.export_rows(conn, user_id)
     document: dict[str, Any] = _iso({
         "format": EXPORT_FORMAT,
         "generated_at": now or datetime.now(UTC),
@@ -329,6 +336,8 @@ def export(conn: psycopg.Connection[Any], user_id: int, *, now: datetime | None 
         "feedback": feedback_rows,
         "lifecycle": lifecycle_rows,
         "calendar_links": calendar_rows,
+        "daily_challenge": challenge_rows,
+        "match_votes": vote_rows,
         **push_rows,
     })
     return document

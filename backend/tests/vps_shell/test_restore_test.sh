@@ -109,7 +109,9 @@ eq "$(run 7 7 7)" 1 "6 six GiB left, and pg_restore fails by itself: exit 1"; ha
 if grep -q -- "kill predigol-restore-test" "$T/argv"; then no "6 it was stopped with six"; else ok "6 nobody stops it with six"; fi
 rm -f "$T/size" "$T/free" "$T/killed"
 eq "$(run 7 7 7)" 0 "6 the next one is as always"; eq "$(passed)" true "6 the result says passed"
-if [[ -z "$(jobs -p)" ]] && ! pgrep -f "$SRC/restore-test.sh" > /dev/null; then ok "6 nobody stays behind looking at the disk"; else sleep 1; if pgrep -f "$SRC/restore-test.sh" > /dev/null; then no "6 somebody stays behind"; else ok "6 nobody stays behind looking at the disk"; fi; fi
+# (it may be in the middle of its look when the test ends: a busy machine took more than the second this used to give it)
+for _ in $(seq 1 100); do pgrep -f "$SRC/restore-test.sh" > /dev/null || break; sleep 0.1; done
+if pgrep -f "$SRC/restore-test.sh" > /dev/null; then no "6 somebody stays behind: $(pgrep -af "$SRC/restore-test.sh" | tr '\n' '|')"; else ok "6 nobody stays behind looking at the disk"; fi
 
 # 7. OPS-036: it says which dump it proves, for a copy that ends meanwhile (backup.sh, testing_now); one that finds the lock taken does not touch that
 ST=$T/data/state

@@ -1,5 +1,5 @@
 /** Small building blocks of the Match Center: blocks, honest notes, bars, chips and icons. */
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useProfilesOpen } from "@/lib/auth/AuthProvider";
 import { ChevronDown, ChevronRight, Clock3 } from "lucide-react";
@@ -55,6 +55,51 @@ export function Block({
       </div>
       <div className={cn("px-4 pb-4 pt-2", bodyClassName)}>{children}</div>
     </Card>
+  );
+}
+
+/** A part of the page that opens on demand, as tall as its title until then: what is there for who looks for it, not on everybody's way. */
+export function Fold({
+  title,
+  subtitle,
+  children,
+  testId,
+}: {
+  title: string;
+  subtitle?: string | undefined;
+  children: ReactNode;
+  testId?: string | undefined;
+}) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <section aria-labelledby={id} data-testid={testId} data-open={open ? "true" : "false"}>
+      <h2 id={id} className="font-sans">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className="card-surface flex min-h-12 w-full items-center justify-between gap-3 rounded-card px-4 py-2.5 text-left transition-colors hover:bg-elevated/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        >
+          <span className="min-w-0">
+            <span className="block break-words font-display text-[0.95rem] font-semibold leading-tight tracking-tight">
+              {title}
+            </span>
+            {subtitle ? (
+              <span className="mt-0.5 block text-caption text-muted-foreground">{subtitle}</span>
+            ) : null}
+          </span>
+          <ChevronDown
+            aria-hidden
+            className={cn(
+              "h-4 w-4 shrink-0 text-subtle-foreground transition-transform",
+              open && "rotate-180",
+            )}
+          />
+        </button>
+      </h2>
+      {open ? <div className="mt-3">{children}</div> : null}
+    </section>
   );
 }
 
@@ -168,12 +213,14 @@ export function MoreButton({
   children,
   expanded,
   className,
+  testId,
 }: {
   onClick: () => void;
   children: ReactNode;
   /** Present for a show more / show less toggle. */
   expanded?: boolean | undefined;
   className?: string | undefined;
+  testId?: string | undefined;
 }) {
   const Icon = expanded === undefined ? ChevronRight : ChevronDown;
   return (
@@ -181,6 +228,7 @@ export function MoreButton({
       type="button"
       onClick={onClick}
       aria-expanded={expanded}
+      data-testid={testId}
       className={cn(
         "tap-y relative inline-flex min-h-9 items-center gap-0.5 rounded-md px-1 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
         className,

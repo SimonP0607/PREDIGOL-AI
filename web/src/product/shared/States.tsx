@@ -65,6 +65,7 @@ export function SectionHeader({
   subtitle,
   icon,
   action,
+  aside = null,
   titleTo,
   className,
 }: {
@@ -72,6 +73,8 @@ export function SectionHeader({
   subtitle?: string | undefined;
   icon?: ReactNode;
   action?: { label: string; to: NonNullable<LinkProps["to"]> } | undefined;
+  /** What sits where the way out goes when it is not a link: a button that opens a sheet (Inicio's «Editar favoritos»). */
+  aside?: ReactNode;
   /** The title is the way to its module, with an arrow beside it (second audit, Inicio's Noticias). */
   titleTo?: NonNullable<LinkProps["to"]> | undefined;
   className?: string | undefined;
@@ -114,7 +117,9 @@ export function SectionHeader({
           {action.label}
           <ChevronRight aria-hidden className="h-4 w-4" />
         </Link>
-      ) : null}
+      ) : (
+        aside
+      )}
     </div>
   );
 }
@@ -225,7 +230,7 @@ export function ErrorState({
           data-testid="error-report"
           className="tap-y relative mt-0.5 rounded-sm text-xs font-medium text-primary underline-offset-4 hover:underline"
         >
-          {t("support.report.title")}
+          {t("support.report.problem")}
         </button>
       ) : null}
       {report.available ? <StillFailing requestId={rid} /> : null}

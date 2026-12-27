@@ -45,6 +45,7 @@ from pydantic import ValidationError
 from fbi.ai import as_ended, news_certainty
 from fbi.ai import context as ctx
 from fbi.ai.context import PLACE_CODES
+from fbi.ai.outlet_sources import named
 from fbi.api.contracts.forecast import ForecastMarket
 from fbi.api.contracts.reading import (
     MatchReading,
@@ -59,11 +60,13 @@ from fbi.api.envelope import DataStatus, Envelope, ok, unavailable
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services import forecast as forecast_service
+from fbi.api.services.told_once import told_once
 from fbi.api.switches import ON, user_switch
 from fbi.competitions import rivalries, stages
 from fbi.competitions.confederation import names_europe_wrongly
 from fbi.core.clock import now
 from fbi.core.env import environment
+from fbi.core.said_here import said_here
 
 log = structlog.get_logger(__name__)
 
@@ -93,6 +96,11 @@ VOICE_SWITCH: Final = "FBI_NARRATIVE_VOICE"
 """IA-540 (the owner's fourth axis, 23-dic-2026): whether the readers' chronicle is written in the voice - the words football is told
 with (``fbi.narrative.job.VOICE``). Off while the line is absent: it has no line in ``deploy/vps/switches.conf`` until the owner has
 read its laboratory sample and said yes."""
+NEWS_SWITCH: Final = "FBI_NARRATIVE_NEWS"
+"""IA-569 (the owner's fifth axis, step 7: «que también influya a la hora de hacer las crónicas»): whether a chronicle tells the news
+of the match that PrediGol's reader of the news wrote (IA-555) and the absences a side's bank carries from an earlier match
+(IA-561), placed by the code (``fbi.narrative.job.news_placed``, ``carried_told``). Off while the line is absent. The owner read its
+sample on 26-dic-2026 and said yes («si claro, súper importante eso»): its line is in ``deploy/vps/switches.conf`` since."""
 OUTLOOK_SWITCH: Final = "FBI_NARRATIVE_OUTLOOK"
 """IA-546 (the owner's fourth axis, point 7.2: «Expectativa: qué escenario es razonable considerar, con su incertidumbre»): whether a
 chronicle closes with what may be expected (``fbi.narrative.job.outlook_told``) - the forecast the page already shows, said in
@@ -220,7 +228,7 @@ def _likely(m: ForecastMarket) -> tuple[str, float] | None:
     if best is None:
         return None
     outcome = OUTCOMES.get((m.market, best.selection))
-    p = _num(best.probability, 3)
+    p = _num(best.probability, 6)  # IA-589 (UX): as the forecast's own block gives it - 0.52496 rounded to 0.525 here was «53 %» beside its «52 %»
     return (outcome, p) if outcome is not None and p is not None else None
 
 
@@ -712,8 +720,8 @@ SELECT f.id, f.kickoff_at, f.status_group, f.home_team_id, f.away_team_id, th.na
 """
 
 PACKET_BLOCKS: Final = ("fixture", "phase", "stakes", "standings", "scenarios", "table_moves", "table_secured", "table_enough", "table_games",
-                        "table_record", "table_form", "market_form", "match_stakes", "form", "as_ended", "schedule", "calendar_notes", "h2h",
-                        "absences", "lineups", "market", "quality")
+                        "table_record", "table_form", "market_form", "count_form", "match_stakes", "form", "as_ended", "schedule", "calendar_notes", "h2h",
+                        "absences", "absence_causes", "lineups", "market", "quality")
 """The blocks of the packet a reading is built from. IA-352: ``standings`` too - each side's row of its table (``not_started`` reads
 its matches played and its points). IA-354: ``table_moves``, which no fact of the reading comes from - the chronicle's story reads it
 (``fbi.api.services.story.move_facts``), and the API tells the story's identity. IA-376: ``table_secured`` the same way
@@ -721,7 +729,8 @@ its matches played and its points). IA-354: ``table_moves``, which no fact of th
 (``fbi.api.services.story.games_facts``), IA-517 ``match_stakes`` (``fbi.api.services.story.stakes_facts``), IA-520
 ``calendar_notes`` (``fbi.api.services.story.calendar_facts``) and IA-521 ``table_record`` (``fbi.api.services.story.record_facts``).
 IA-529: ``as_ended``, the form, the record at a ground and the runs as the matches ended (``data``). IA-534: ``table_form``
-(``fbi.api.services.story.form_facts``). IA-538: ``market_form`` (``fbi.api.services.story.market_facts``)."""
+(``fbi.api.services.story.form_facts``). IA-538: ``market_form`` (``fbi.api.services.story.market_facts``). IA-590: ``count_form`` (``fbi.api.services.story.count_facts``).
+IA-587: ``absence_causes`` (``fbi.api.services.story.absence_facts``)."""
 PACKET_SQL = (
     "SELECT p.id AS packet_id, p.as_of, p.missing, "
     + ", ".join(f"p.content->'{b}' AS {b}" for b in PACKET_BLOCKS)
@@ -913,7 +922,7 @@ def leg_reasons(conn: Conn, legs: Sequence[tuple[Any, ...]], *, at: datetime | N
 
 def _forecast(conn: Conn, fixture_id: int, at: datetime | None) -> tuple[list[ForecastMarket], str | None, datetime | None]:
     """The forecast as a reader may see it (never the preview): its markets, or why there are none, and when it was said."""
-    env = forecast_service.match_forecast(conn, fixture_id, preview=False, at=at)
+    env = forecast_service.match_forecast(conn, fixture_id, preview=False, at=at, counts=False)
     if env.status is not DataStatus.OK or env.data is None:
         return [], "hidden", None
     section = env.data.forecast
@@ -1048,6 +1057,13 @@ def outlook_mode() -> Literal["off", "on"]:
     return "on" if (environment().get(OUTLOOK_SWITCH) or "").strip().lower() in ON else "off"
 
 
+def news_mode() -> Literal["off", "on"]:
+    """``FBI_NARRATIVE_NEWS`` (IA-569): ``on`` - the chronicles written from then on, and the ones a reader is shown once they are
+    judged again, tell the news of the match and the absences carried from an earlier one, placed by the code; anything else, the
+    line absent included - off: nothing of it is read or written."""
+    return "on" if (environment().get(NEWS_SWITCH) or "").strip().lower() in ON else "off"
+
+
 def voice_mode() -> Literal["off", "on"]:
     """``FBI_NARRATIVE_VOICE`` (IA-540): ``on`` - the chronicles written from then on are written in the voice; anything else, the
     line absent included - off: they are written as before."""
@@ -1063,13 +1079,30 @@ SELECT id, created_at, data_at, version, content FROM ai.user_narratives
 (``fbi.api.services.story``), whatever packet it was written from - the data of a match are rebuilt every few minutes and the
 story is not."""
 KEPT_SQL = """
-SELECT id, created_at, data_at, version, content FROM ai.user_narratives
+SELECT id, created_at, data_at, version, content, reading_hash FROM ai.user_narratives
  WHERE fixture_id = %(f)s AND status = 'ok' AND version = %(version)s AND created_at <= %(kickoff)s AND data_at <= %(kickoff)s
  ORDER BY created_at DESC, id DESC LIMIT 1
 """
 """IA-261: once the match has started, the newest chronicle written BEFORE kick-off from data of before kick-off, even when the
 last pre-match data told a slightly different story. PrediGol's pre-match analysis must never vanish when the whistle goes: it is
-kept as it was written, labelled as such (``kept_from_before_kickoff``), and nothing that happened after kick-off is ever in it."""
+kept as it was written, labelled as such (``kept_from_before_kickoff``), and nothing that happened after kick-off is ever in it. IA-589
+(UX, 24-dic-2026): it is the FIRST one looked for once the match has started - 28 matches of ten days were shown another one, written while
+they were played."""
+
+PREVIOUS_SQL = """
+WITH newest AS (
+    SELECT DISTINCT ON (version, reading_hash) id, created_at, data_at, version, reading_hash, status, content
+      FROM ai.user_narratives WHERE fixture_id = %(f)s AND version = ANY(%(versions)s)
+     ORDER BY version, reading_hash, created_at DESC, id DESC)
+SELECT id, created_at, data_at, version, content FROM newest n
+ WHERE n.status = 'ok' AND NOT (n.content ? 'withdrawn')
+   AND NOT EXISTS (SELECT 1 FROM newest x WHERE x.reading_hash = %(hash)s AND x.version = %(basic)s)
+ ORDER BY n.created_at DESC, (n.version = %(full)s) DESC, n.id DESC LIMIT 1
+"""
+"""IA-589 (UX, 24-dic-2026: «casi una hora sin crónica»): while the match has a story nothing has been written for yet, the chronicle of the
+story before it. The job reads the packets every ten minutes and a start of the worker takes it two or three passes to read them all: on
+27-dic-2026 at 05:17 UTC 9 of the 38 matches of the day had none, one of them 47 minutes from its kick-off. Not once the code has answered
+the new story - it refused it, or took its chronicle back: nothing else is coming - and never a chronicle the checks took back."""
 
 
 def started(fixture: Mapping[str, Any], at: datetime | None = None) -> bool:
@@ -1090,35 +1123,64 @@ def story_hash(conn: Conn, basis: Basis) -> str | None:
     return told.hash if told.caps or told.brief else None  # IA-532: a thin story with a brief chronicle has an identity too
 
 
+def _as_told(section: Any, *, spanish: bool) -> Any:
+    """A paragraph of a stored chronicle as a reader is told it: the outlets by their name and not by their address (IA-595), and in Spanish the words of
+    football of Colombia (``said_here``, IA-588), whoever wrote it and whenever; what is stored, and what the checks read, stays as it was written."""
+    if not isinstance(section, Mapping):
+        return section
+
+    def told(text: str) -> str:
+        return said_here(named(text)) if spanish else named(text)
+
+    return {**section, "sentences": [{**s, "text": told(str(s["text"]))} if isinstance(s, Mapping) and s.get("text") else s
+                                     for s in section.get("sentences") or []]}
+
+
+def _outlets(raw: Any) -> list[NarrativeSource]:
+    """The outlets a stored chronicle tells, each by its name and once (IA-595): two addresses of one outlet are one line of «Fuentes»."""
+    found = [NarrativeSource.model_validate(x) for x in raw or []]
+    return [NarrativeSource(name=n) for n in dict.fromkeys(named(s.name) for s in found)]
+
+
 def narrative_for(conn: Conn, basis: Basis, *, preview: bool) -> ReadingNarrative | None:
     """The validated chronicle of this very story, when the reader may see it: readers only with the switch ``on``, the Admin
     Console's preview whenever one exists. A stored narrative that does not read as the contract says is not shown (logged). It
-    is shown only while the story it was written from is the story the data tell now - a new absence, a new result or a new
-    piece of news makes the reader keep the facts until it is written again."""
+    is shown while the story it was written from is the story the data tell now; when a new absence, a new result or a new piece of
+    news has changed it, the one before is shown, and says so (``refreshing``), for the minutes the new one takes (IA-589)."""
     if basis.packet_id is None or not (preview or narrative_mode() == "on"):
         return None
     told = story_hash(conn, basis)
-    row, kept = None, False
+    row, kept, refreshing = None, False, False
     basic = preview or basic_mode() == "on"  # IA-343: the chronicle the code writes, when there is none of the model's to show
-    for version in (NARRATIVE_VERSION, BASIC_NARRATIVE_VERSION) if basic else (NARRATIVE_VERSION,):
-        if told is not None:
-            row = fetch_one(conn, NARRATIVE_SQL, {"f": int(basis.fixture["id"]), "version": version, "hash": told})
-        if row is None and started(basis.fixture):
+    versions = (NARRATIVE_VERSION, BASIC_NARRATIVE_VERSION) if basic else (NARRATIVE_VERSION,)
+    begun = started(basis.fixture)
+    for before, version in [*((True, v) for v in versions if begun), *((False, v) for v in versions if told is not None)]:
+        if before:
             row = fetch_one(conn, KEPT_SQL, {"f": int(basis.fixture["id"]), "version": version,
                                              "kickoff": basis.fixture["kickoff_at"]})
-            kept = row is not None
+            kept = row is not None and row["reading_hash"] != told
+        else:
+            row = fetch_one(conn, NARRATIVE_SQL, {"f": int(basis.fixture["id"]), "version": version, "hash": told})
         if row is not None and not (isinstance(row["content"], Mapping) and row["content"].get("withdrawn")):
             break
-        row, kept = None, False  # nothing of this version, or a chronicle the checks took back (IA-340): the next level
+        row, kept = None, False  # nothing of this version, or a chronicle the checks took back (IA-340): the next one
+    if row is None and told is not None and basic and not begun:
+        row = fetch_one(conn, PREVIOUS_SQL, {"f": int(basis.fixture["id"]), "versions": [NARRATIVE_VERSION, BASIC_NARRATIVE_VERSION],
+                                             "full": NARRATIVE_VERSION, "basic": BASIC_NARRATIVE_VERSION, "hash": told})
+        refreshing = row is not None
     if row is None:
         return None
     content = row["content"] if isinstance(row["content"], Mapping) else {}
     try:
+        nobody = [str(x) for x in (basis.fixture.get("home_name"), basis.fixture.get("away_name"), basis.fixture.get("competition")) if x]
+        nobody += [str(x["name"]) for x in content.get("sources") or [] if isinstance(x, Mapping) and x.get("name")]
+        es, en = told_once(content.get("es") or [], content.get("en") or [], nobody)  # IA-589: an absence is told once
         shown = ReadingNarrative(
             version=str(row["version"]), written_at=row["created_at"], data_at=row["data_at"],
-            es=[NarrativeSection.model_validate(x) for x in content.get("es") or [] if _known_paragraph(x)],
-            en=[NarrativeSection.model_validate(x) for x in content.get("en") or [] if _known_paragraph(x)],
-            sources=[NarrativeSource.model_validate(x) for x in content.get("sources") or []], kept_from_before_kickoff=kept,
+            es=[NarrativeSection.model_validate(_as_told(x, spanish=True)) for x in es if _known_paragraph(x)],
+            en=[NarrativeSection.model_validate(_as_told(x, spanish=False)) for x in en if _known_paragraph(x)],
+            sources=_outlets(content.get("sources")), kept_from_before_kickoff=kept,
+            refreshing=refreshing,
             level="basic" if row["version"] == BASIC_NARRATIVE_VERSION else "full")
     except ValidationError as exc:
         log.error("reading.narrative_unreadable", narrative_id=row["id"], errors=len(exc.errors()))
@@ -1159,7 +1221,7 @@ def _first_summary(content: Any) -> tuple[str, str] | None:
         return None
 
     es, en = first("es"), first("en")
-    return (es, en) if es and en else None
+    return (said_here(named(es)), named(en)) if es and en else None
 
 
 def first_summary_before_kickoff(conn: Conn, fixture_ids: Sequence[int]) -> dict[int, tuple[str, str]]:

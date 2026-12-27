@@ -80,8 +80,8 @@ const EMPTY: Choice = { leagues: [], teams: [], players: [], markets: [], catalo
 describe("the picker's rules", () => {
   test("who a player is, beside his name: the position in the reader's language and his team", () => {
     setLocale("es");
-    expect(playerDetail(player(1, "A"))).toBe("Centrocampista · Millonarios");
-    expect(playerDetail({ ...player(1, "A"), position: "G", team: null })).toBe("Portero");
+    expect(playerDetail(player(1, "A"))).toBe("Mediocampista · Millonarios");
+    expect(playerDetail({ ...player(1, "A"), position: "G", team: null })).toBe("Arquero");
     expect(playerDetail({ ...player(1, "A"), position: null })).toBe("Millonarios");
   });
 
@@ -532,13 +532,40 @@ describe("the picker shows players and markets", () => {
     expect(html.match(/data-testid="fav-market"/g)?.length).toBe(7);
     expect(html).toContain("Córners");
     expect(html).toContain("Tarjetas");
-    expect(html).toContain("Mercados que lees");
-    expect(html).toContain("no cambian ningún pick, probabilidad ni cuota");
+    expect(html).toContain("Mercados que más miras");
+    expect(html).toContain("No cambian ningún pick ni cuota");
     // two markets chosen, the limit: the other five cannot be added
     expect(html.match(/data-testid="fav-market"/g)?.length).toBe(7);
     expect((html.match(/aria-pressed="false" disabled=""/g) ?? []).length).toBeGreaterThanOrEqual(
       5,
     );
+  });
+
+  test("the countries: at first Colombia's leagues and those of what is followed, the rest on request (UX-515)", () => {
+    const qc = new QueryClient();
+    const of = (id: number, name: string, country: string) => ({ ...league(id, name), country });
+    const leagues = [
+      of(1, "Liga BetPlay", "Colombia"),
+      of(2, "La Liga", "Spain"),
+      of(3, "Serie A", "Italy"),
+      of(4, "Ligue 1", "France"),
+      of(5, "Serie A", "Brazil"),
+      of(6, "Eredivisie", "Netherlands"),
+    ];
+    qc.setQueryData(["me", "favorite-options", ""], { leagues, teams: [], players: [] });
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={qc}>
+        <FavoritesPicker
+          choice={{ ...EMPTY, leagues: [leagues[1]!] }}
+          limits={{ leagues: 10, teams: 20, players: 2, markets: 2, catalog: 10 }}
+          onChange={() => undefined}
+        />
+      </QueryClientProvider>,
+    );
+    const shown = [...html.matchAll(/data-country="([^"]*)"/g)].map((m) => m[1]);
+    expect(shown).toEqual(["Colombia", "Spain"]);
+    expect(html).toContain('data-testid="fav-countries-more"');
+    expect(html).toContain("Ver las ligas de otros 4 países");
   });
 
   test("a followed catalogue market is a chip that removes, named in the reader's words", () => {
@@ -550,14 +577,14 @@ describe("the picker shows players and markets", () => {
     expect(html).toContain('data-kind="catalog"');
     expect(html).toContain('data-id="corners_over_under.FT.match"');
     expect(html).toContain('aria-label="Quitar Más/menos córners"');
-    expect(html).toContain("1.ª parte");
+    expect(html).toContain("1.er tiempo");
     expect(html).toContain("local");
     expect(html).not.toContain("corners_over_under</span>");
   });
 
   test("with no league or team the reader is still told the suggested ones will show", () => {
     const html = render({ ...EMPTY, players: [player(50, "James Rodríguez")] });
-    expect(html).toContain("Aún no eliges ninguna liga ni equipo");
+    expect(html).toContain("Todavía no eliges nada");
     expect(html).toContain('data-kind="player"');
   });
 
@@ -572,7 +599,7 @@ describe("a catalogue market in the reader's words", () => {
     expect(catalogKeyName("corners_over_under.FT.match")).toBe("Más/menos córners");
     expect(catalogKeyName("yellow_cards_1x2.FT.home")).toContain("local");
     expect(catalogKeyName("yellow_cards_1x2.FT.away")).toContain("visitante");
-    expect(catalogKeyName("goals_btts.1H.match")).toContain("1.ª parte");
+    expect(catalogKeyName("goals_btts.1H.match")).toContain("1.er tiempo");
     const strange = catalogKeyName("bet_999.FT.match");
     expect(strange).not.toContain("bet_999");
   });

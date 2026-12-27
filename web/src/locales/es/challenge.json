@@ -1,0 +1,65 @@
+{
+  "title": "El reto del día",
+  "subtitle": "Un jugador escondido. El mismo para todos, uno nuevo cada día.",
+  "who": "¿Quién es?",
+  "age": "{count} años",
+  "path": "Por dónde ha pasado",
+  "today": "Hoy",
+  "before": "Antes",
+  "opens": {
+    "miss": "Se abre si fallas",
+    "last": "La última pista"
+  },
+  "input": {
+    "label": "Di quién es",
+    "placeholder": "Escribe un jugador",
+    "list": "Jugadores que puedes decir",
+    "found_one": "1 jugador",
+    "found_other": "{count} jugadores",
+    "none": "No encontramos a ese jugador. Prueba con su apellido.",
+    "said": "Ya lo dijiste"
+  },
+  "tries": {
+    "all": "Tienes {count} intentos",
+    "left_one": "Te queda uno",
+    "left_other": "Te quedan {count}",
+    "marks": "{used} de {of} intentos"
+  },
+  "missed": "Los que dijiste",
+  "notHim": "No es {name}.",
+  "won_one": "Lo sacaste a la primera",
+  "won_other": "Lo sacaste en {count}",
+  "wasHim": "Era {name}",
+  "lost": "No lo sacaste",
+  "page": "Ver su página",
+  "record": {
+    "label": "Cómo te va",
+    "streak_one": "día seguido",
+    "streak_other": "días seguidos",
+    "solved": "acertados",
+    "tries": "intentos"
+  },
+  "share": {
+    "title": "Lo que se comparte",
+    "button": "Compartir",
+    "copied": "Copiado",
+    "failed": "No pudimos copiarlo. El enlace es {link}",
+    "won": "El reto de PrediGol n.º {number}: lo saqué en {tries} de {of}. ¿Y tú?",
+    "lost": "El reto de PrediGol n.º {number}: no lo saqué. ¿Y tú?"
+  },
+  "next": {
+    "midnight": "Mañana, otro. Sale a la medianoche.",
+    "hour": "El próximo sale a las {time}."
+  },
+  "none": {
+    "title": "Hoy no hay reto",
+    "text": "Mañana sí."
+  },
+  "failed": "No pudimos enviar tu respuesta. Inténtalo otra vez.",
+  "over": "Ese ya se cerró: este es el de hoy.",
+  "homeLine": {
+    "title": "El reto de hoy: ¿quién es?",
+    "streak": "Llevas {count} días seguidos",
+    "tomorrow": "Mañana, otro"
+  }
+}

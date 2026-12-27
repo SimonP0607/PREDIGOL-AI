@@ -167,9 +167,14 @@ def levelled(fits: Sequence[Fitted], week: WeekLevel, home_id: int, away_id: int
     return out
 
 
-def digest_of(family_digest: str, week: WeekLevel) -> str:
-    """What the numbers of one match were computed from: what the family's were, the week and its factors."""
-    parts = [VERSION, family_digest, week.block.isoformat(), [[m, f.home, f.away] for m, f in sorted(week.factors.items())]]
+def digest_of(family_digest: str, week: WeekLevel, *, league: float | None = None, pair: float | None = None) -> str:
+    """What the numbers of one match were computed from: what the family's were, the week and its factors and, when it has them, the
+    factor of its competition (IA-575) and that of the past meetings of its teams (IA-580)."""
+    parts: list[Any] = [VERSION, family_digest, week.block.isoformat(), [[m, f.home, f.away] for m, f in sorted(week.factors.items())]]
+    if league is not None:
+        parts.append(["league", league])
+    if pair is not None:
+        parts.append(["pair", round(pair, 6)])
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:32]
 
 
@@ -207,6 +212,8 @@ class SpecReport:
     dispersion: dict[str, Any] = field(default_factory=dict)
     """The dispersion the week states with, when the week holds its own (the counts no family states, IA-567): a levelled family
     states with the family's and leaves this empty."""
+    leagues: dict[int, float] = field(default_factory=dict)
+    """The factor of each competition on top of the week's, when it is stated with one (IA-575)."""
     measured: bool = False
     """This pass measured the week's level and recorded it (the first of the week, or the first with a new code of the families)."""
     note: str = ""
@@ -221,7 +228,8 @@ class PassReport:
     not_fit: int = 0
     specs: dict[str, SpecReport] = field(default_factory=dict)
     version: str = VERSION
-    """The version the pass writes under: the levelled families' or, for the counts no family states, ``family-own-v1`` (IA-567)."""
+    """The version the pass writes under: the levelled families', ``family-own-v1`` for the counts no family states (IA-567) or
+    ``family-league-v2`` for those with the level of each competition (IA-575, IA-580)."""
 
     @property
     def rows_written(self) -> int:
@@ -242,6 +250,8 @@ class PassReport:
             out[f"{key}_level"] = {m: [f["home"], f["away"], f["matches"]] for m, f in r.level.items()}
             if r.dispersion:
                 out[f"{key}_dispersion"] = [r.dispersion.get(k) for k in ("home", "away", "total", "matches")]
+            if r.leagues:
+                out[f"{key}_leagues"] = [len(r.leagues), min(r.leagues.values()), max(r.leagues.values())]
             if r.measured:
                 out[f"{key}_measured"] = True
             if r.note:
@@ -260,6 +270,7 @@ class PassReport:
                          f" [{r.competitions_fitted} competitions fitted{', skipped: ' + skipped if skipped else ''}]"
                          f"{f', {r.without_family} without the family' if r.without_family else ''}"
                          f"{' - level' + (' measured' if r.measured else '') + ': ' + levels if levels else ''}"
+                         f"{f' - {len(r.leagues)} competitions, x{min(r.leagues.values()):.4f} to x{max(r.leagues.values()):.4f}' if r.leagues else ''}"
                          f"{' - ' + r.note if r.note else ''}{' - FAILED: ' + r.error if r.error else ''}")
         return (f"{self.version}, week of {self.block:%Y-%m-%d} ({self.targets} targets, {self.not_fit} not fit): " + "; ".join(parts))
 

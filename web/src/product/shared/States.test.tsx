@@ -53,12 +53,12 @@ describe("ErrorState", () => {
       "Demasiados intentos",
     );
     expect(errorMessage(new LiveApiError("", 500, "some_new_code", null))).toBe(
-      "No se pudo cargar esta información.",
+      "No pudimos cargar esta parte.",
     );
     expect(errorMessage(new LiveApiError("", 0, "network", null))).toBe(
       "No pudimos conectar con PrediGol.",
     );
     setLocale("en");
-    expect(errorMessage(new Error("x"))).toBe("This could not be loaded.");
+    expect(errorMessage(new Error("x"))).toBe("We could not load this part.");
   });
 });

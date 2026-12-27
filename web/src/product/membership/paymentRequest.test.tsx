@@ -5,6 +5,7 @@
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   createMemoryHistory,
@@ -12,15 +13,19 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
+import type { MyMembership } from "@/lib/api/v1/types_membership";
 import type { MyPaymentRequests, PaymentRequestView } from "@/lib/api/v1/types_payment_requests";
 import { setLocale, t } from "@/lib/i18n";
-import { PaymentRequestBody } from "./PaymentRequestPanel";
+import { ReportContext } from "@/product/support/report";
+import { MembershipView } from "./MembershipCard";
+import { PAYMENT_REQUEST_KEY, PaymentRequestBody } from "./PaymentRequestPanel";
 import {
   amountOf,
   bogotaDay,
   emptyForm,
   lastOutcome,
   mayPay,
+  methodsOf,
   problems,
   toBody,
   type PayForm,
@@ -97,7 +102,8 @@ describe("what the form sends", () => {
 
   test("it asks for the amount, a recent day and the terms before sending anything", () => {
     const base: PayForm = { ...emptyForm(view(), NOW), acceptTerms: true };
-    expect(base.amount).toBe("150000");
+    // as the step above writes it, which is also what the form reads back
+    expect(base.amount).toBe("150.000");
     expect(problems(base, NOW)).toEqual([]);
     expect(problems({ ...base, amount: "" }, NOW)).toEqual(["amount"]);
     expect(problems({ ...base, paidOn: "2026-11-11" }, NOW)).toEqual(["paidOn"]);
@@ -125,9 +131,13 @@ describe("what the form sends", () => {
     });
   });
 
-  test("with only the QR the method starts at Nequi", () => {
+  test("with only the QR the method starts at Nequi; without it, Nequi is not among the means (UX-515)", () => {
     const only = view({ pay: { holder: "T", breb_key: null, has_qr: true } });
     expect(emptyForm(only, NOW).method).toBe("nequi");
+    expect(methodsOf(only)).toEqual(["nequi", "transfer", "other"]);
+    const key = view({ pay: { holder: "T", breb_key: "@llave", has_qr: false } });
+    expect(emptyForm(key, NOW).method).toBe("transfer");
+    expect(methodsOf(key)).toEqual(["transfer", "other"]);
   });
 });
 
@@ -152,19 +162,33 @@ describe("when the page speaks", () => {
     expect(html).toContain("wa.me/573016355952");
   });
 
-  test("open: three steps - how to pay, telling us and the check by hand (sheet U07)", async () => {
+  test("closed and with no number to write to: a message from PrediGol itself, never a chat that is not there (UX-515)", async () => {
+    setLocale("es");
+    const html = await routed(
+      <ReportContext.Provider value={{ available: true, open: () => undefined }}>
+        <PaymentRequestBody
+          state="none"
+          data={view({ available: false, locks: ["terms_draft"], pay: null, whatsapp: null })}
+        />
+      </ReportContext.Provider>,
+    );
+    expect(html).toContain('data-testid="renew-message"');
+    expect(html).not.toContain("WhatsApp");
+  });
+
+  test("open: two steps - how to pay and telling us -, and what happens then (sheet U07)", async () => {
     setLocale("es");
     const html = await routed(<PaymentRequestBody state="expiring" data={view()} />);
     expect(html).toContain('data-testid="pay-open"');
-    expect(html).toContain(">Renovar</h2>");
-    expect(html).toContain("Paga por Nequi o con la llave Bre-B");
+    expect(html).toContain(">Renueva tu membresía</h2>");
+    expect(html).toContain("Paga con Nequi o con la llave Bre-B");
     expect(html).toContain("Titular de Prueba");
     expect(html).toContain("@predigol-prueba");
     expect(html).toContain('data-testid="pay-qr"');
     expect(html).toContain("/api/v1/me/payment-request/qr");
     expect(html).toContain("150.000 COP");
-    expect(html).toContain("Avísanos del pago");
-    expect(html).toContain("Lo verificamos a mano");
+    expect(html).toContain("Avísanos que pagaste");
+    expect(html).toContain("Una persona revisa que el dinero llegó");
     // the form waits behind its button
     expect(html).toContain('data-testid="pay-tell-open"');
     expect(html).not.toContain('data-testid="pay-form"');
@@ -173,9 +197,9 @@ describe("when the page speaks", () => {
   test("the form, once asked for, with the amount already filled", async () => {
     setLocale("es");
     const html = await routed(<PaymentRequestBody state="none" data={view()} formOpen />);
-    expect(html).toContain(">Solicitar acceso</h2>");
+    expect(html).toContain(">Activa tu acceso</h2>");
     expect(html).toContain('data-testid="pay-form"');
-    expect(html).toContain('value="150000"');
+    expect(html).toContain('value="150.000"');
     expect(html).not.toContain('data-testid="pay-tell-open"');
   });
 
@@ -205,7 +229,7 @@ describe("when the page speaks", () => {
     setLocale("es");
     const levels = (html: string) => [...html.matchAll(/<h(\d)/g)].map((m) => m[1]);
     const of = (data: MyPaymentRequests) => routed(<PaymentRequestBody state="none" data={data} />);
-    expect(levels(await of(view()))).toEqual(["2", "3", "3", "3"]);
+    expect(levels(await of(view()))).toEqual(["2", "3", "3"]);
     expect(levels(await of(view({ available: false, locks: ["terms_draft"], pay: null })))).toEqual(
       ["2"],
     );
@@ -218,14 +242,14 @@ describe("when the page speaks", () => {
     expect(html).toBe("");
   });
 
-  test("waiting: «pago en verificación», the day, what was declared and a way to cancel", async () => {
+  test("waiting: that it is being checked, the day, what was declared and a way to cancel", async () => {
     setLocale("es");
     const html = await routed(
       <PaymentRequestBody state="none" data={view({ open: request(), requests: [request()] })} />,
     );
     expect(html).toContain('data-testid="pay-waiting"');
-    expect(html).toContain("Pago en verificación");
-    expect(html).toContain("un día hábil");
+    expect(html).toContain("Estamos revisando tu pago");
+    expect(html).toContain("No pagues otra vez");
     expect(html).toContain("…4567");
     // the day it was paid, as every other date and not as the server writes it (UX-470)
     expect(html).toContain("10 nov 2026");
@@ -283,8 +307,8 @@ describe("both languages", () => {
       "step2",
       "step2Help",
       "step2Open",
-      "step3",
-      "step3Help",
+      "checked",
+      "moreFields",
       "copy",
       "copied",
       "qrAlt",
@@ -299,7 +323,6 @@ describe("both languages", () => {
       "fieldNote",
       "acceptTerms",
       "submit",
-      "noCharge",
       "waitingTitle",
       "waitingBody",
       "waitingNoRepay",
@@ -329,6 +352,60 @@ describe("both languages", () => {
         ).not.toContain("profile.membership.pay");
     }
     setLocale("en");
-    expect(t("profile.membership.pay.waitingTitle")).toBe("Payment being verified");
+    expect(t("profile.membership.pay.waitingTitle")).toBe("We are checking your payment");
+  });
+});
+
+describe("whom to write to about a payment, once on the page (UX-515)", () => {
+  const mine = (state: "active" | "expired"): MyMembership => ({
+    membership: {
+      state,
+      kind: "paid",
+      ends_at: "2026-11-13T05:00:00Z",
+      grace_until: "2026-11-16T05:00:00Z",
+      days_left: 3,
+      limited: false,
+      will_not_renew: false,
+    },
+    enforced: true,
+    periods: [],
+    renew: { whatsapp: "573000000000", email: null },
+    plan: { trial_days: 7, prices: [{ currency: "COP", amount: "150000" }] },
+    discounts: { offer: null, coupons: [], loyalty: null },
+  });
+  const page = (state: "active" | "expired", payments: MyPaymentRequests | null) => {
+    const qc = new QueryClient();
+    if (payments) qc.setQueryData(PAYMENT_REQUEST_KEY, payments);
+    return routed(
+      <QueryClientProvider client={qc}>
+        <MembershipView view={mine(state)} />
+      </QueryClientProvider>,
+    );
+  };
+  const times = (html: string) => html.split('data-testid="renew-options"').length - 1;
+
+  test("the card of the closed payments says it, and the foot of the page does not say it again", async () => {
+    setLocale("es");
+    const closed = view({ available: false, pay: null, price: null });
+    const html = await page("expired", closed);
+    expect(html).toContain('data-testid="pay-closed"');
+    expect(times(html)).toBe(1);
+    expect(html).not.toContain("¿Dudas con tu pago?");
+  });
+
+  test("where it can be paid, or there is nothing to pay yet, the foot of the page says it", async () => {
+    setLocale("es");
+    for (const html of [
+      await page("expired", view()),
+      await page("active", view({ available: false, pay: null, price: null })),
+    ]) {
+      expect(times(html)).toBe(1);
+      expect(html).toContain("¿Dudas con tu pago?");
+    }
+  });
+
+  test("not until the answer is read: nothing at the foot of the page comes and goes", async () => {
+    setLocale("es");
+    expect(times(await page("expired", null))).toBe(0);
   });
 });

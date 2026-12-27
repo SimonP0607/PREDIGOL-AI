@@ -12,6 +12,7 @@ Loaded when a category is opened, never in the match's 60-second poll; kept 60 s
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from collections.abc import Sequence
 from datetime import datetime
@@ -31,9 +32,9 @@ from fbi.api.contracts.market_catalog import (
 )
 from fbi.api.envelope import DataStatus, Envelope, ok, unavailable
 from fbi.api.repositories import Conn
-from fbi.core.config import settings
+from fbi.api.switches import score_markets_on
+from fbi.market.in_force import book as book_in_force
 from fbi.market.in_force import unify as unify
-from fbi.odds.book_catalog import read_book_in_force
 from fbi.odds.quote_current import (
     CATALOG_FAMILIES,
     CurrentQuote,
@@ -41,13 +42,17 @@ from fbi.odds.quote_current import (
     market_code,
     market_key,
     market_rank,
-    read_in_force,
 )
 
 CACHE_SECONDS = 60
 
-_SELECTION_ORDER = {s: i for i, s in enumerate(
-    ("Home", "Draw", "Away", "1X", "12", "X2", "Over", "Under", "Yes", "No", "Odd", "Even"))}
+_SELECTION_ORDER = {s: i for i, s in enumerate((
+    "Home", "Draw", "Away", "1X", "12", "X2", "Over", "Exactly", "Under", "Yes", "No", "Odd", "Even",
+    # two things at once (IA-577): the result, or the total, and whether both sides score
+    *(f"{a}/{b}" for a in ("Home", "Draw", "Away") for b in ("Yes", "No", "Over", "Under")),
+    *(f"{a}/{b}" for a in ("Over", "Under") for b in ("Yes", "No"))))}
+
+_NUMBER = re.compile(r"\d+")
 
 _REASONS = {
     "withdrawn": "The provider's newest answer before kick-off came back empty: no price is in force.",
@@ -59,6 +64,12 @@ _REASONS = {
 
 def _key(q: CurrentQuote) -> str:
     return market_key(q.bet_id, q.period, q.subject)
+
+
+def _rank(selection: str) -> tuple[int, int, str]:
+    """Where a selection comes in its market: the order above, and the ones that are a number by it («10+» goals after «9»)."""
+    number = _NUMBER.match(selection)
+    return _SELECTION_ORDER.get(selection, len(_SELECTION_ORDER)), int(number.group()) if number else 0, selection
 
 
 def _pair_line(q: CurrentQuote) -> Decimal:
@@ -81,8 +92,7 @@ def _market(key: str, rows: Sequence[CurrentQuote]) -> MarketCatalogMarket:
     by_selection: dict[tuple[str, Decimal], list[CurrentQuote]] = defaultdict(list)
     for q in rows:
         by_selection[(q.selection, q.line)].append(q)
-    groups = sorted(by_selection.values(), key=lambda g: (
-        _pair_line(g[0]), _SELECTION_ORDER.get(g[0].selection, len(_SELECTION_ORDER)), g[0].selection))
+    groups = sorted(by_selection.values(), key=lambda g: (_pair_line(g[0]), _rank(g[0].selection)))
     return MarketCatalogMarket(
         key=key, code=market_code(lead.bet_id), period=lead.period, subject=lead.subject, kind=lead.kind,
         has_line=lead.has_line, category=cast(CatalogCategory, lead.family),  # CATALOG_FAMILIES only (the SQL filter)
@@ -129,8 +139,9 @@ def build(fixture_id: int, kickoff_at: datetime, in_force: InForce, quotes: Sequ
 def match_market_catalog(conn: Conn, fixture_id: int, category: CatalogCategory | None = None) -> Envelope[MarketCatalog]:
     """GET /matches/{id}/markets/catalog: the categories with prices in force, and the markets of ``category``."""
     # With the book refreshes on, Cuotas shows the newer answer of the two tables (BE-011); this tab reads the book then, so the same
-    # match shows the same price on both screens (BE-020). No row in the book for the match: the reading it always had.
-    book = (read_book_in_force(conn, fixture_id) if settings.odds.book_refresh_enabled else None) or read_in_force(conn, fixture_id)
+    # match shows the same price on both screens (BE-020). No row in the book for the match: the reading it always had. The bets on the
+    # score (IA-574) are only in the book.
+    book = book_in_force(conn, fixture_id, shown=score_markets_on())
     if book is None:
         raise HTTPException(status_code=404, detail=f"fixture {fixture_id} not found")
     view = build(fixture_id, book.kickoff_at, book.in_force, book.quotes, category)

@@ -13,10 +13,16 @@ export function isCatalogueKey(key: string): key is CatalogueMarketKey {
   return CATALOGUE_KEY.test(key);
 }
 
+/** A catalogue market by its code: «Resultado final (1X2)», and of a half «Resultado (1X2)», which is not final (UX-524). */
+export function catalogueMarket(code: string, period: string): string {
+  const name = translateOr(`match.catalog.market.${code}`, t("match.catalog.market.other"));
+  return period === "FT" ? name : translateOr(`match.catalog.market.${code}_half`, name);
+}
+
 /** The name of a catalogue market read back without its page (a saved parlay): the catalogue's words, its half if not 90'. */
 function catalogueName(key: string): string {
   const [code = "", period = "FT", subject = "match"] = key.split(".");
-  const name = translateOr(`match.catalog.market.${code}`, t("match.catalog.market.other"));
+  const name = catalogueMarket(code, period);
   const half = period === "FT" ? "" : ` · ${translateOr(`match.catalog.period.${period}`, period)}`;
   const side = subject === "match" ? "" : ` · ${t(`common.${subject}`)}`;
   return `${name}${side}${half}`;
@@ -40,16 +46,37 @@ function lineText(market: string, line: string | number | null | undefined): str
   return "";
 }
 
-/** A selection of a catalogue market read back without its page: the plain words of the provider's few answers. */
-function catalogueWord(selection: string, home: string, away: string): string {
-  if (selection === "Over") return t("match.markets.over");
-  if (selection === "Under") return t("match.markets.under");
-  if (selection === "Home") return home;
-  if (selection === "Away") return away;
-  if (selection === "Draw") return t("common.draw");
-  if (selection === "Yes") return t("common.yes");
-  if (selection === "No") return t("common.no");
-  return selection;
+/** What the answers of a catalogue market mean, by how its code ends: the kinds of `match.catalog.selection`. */
+const ANSWERS: ReadonlyArray<readonly [end: string, kind: string]> = [
+  ["over_under", "over_under"],
+  ["1x2", "one_x_two"],
+  ["double_chance", "double_chance"],
+  ["handicap", "asian_handicap"],
+  ["draw_no_bet", "draw_no_bet"],
+  ["btts", "both_teams_score"],
+  ["odd_even", "odd_even"],
+  ["highest_scoring_half", "highest_scoring_half"],
+];
+
+/**
+ * A selection of a catalogue market read back without its page (a saved parlay), in the words of the match's own list: «Más de 9,5»,
+ * «Junior o empate», «Impar», «1.ª parte», «Junior / Empate» - the provider's «Odd», «1X» or «Home/Draw» until UX-499.
+ */
+function catalogueSelection(
+  key: string,
+  selection: string,
+  v: { line: string; home: string; away: string },
+): string {
+  const code = key.split(".")[0] ?? "";
+  if (code === "half_time_full_time") {
+    const side = (word: string | undefined) =>
+      word === "Home" ? v.home : word === "Away" ? v.away : word === "Draw" ? t("common.draw") : "";
+    const [ht, ft] = selection.split("/").map((word) => side(word.trim()));
+    if (ht && ft) return t("match.catalog.selection.htft", { ht, ft });
+  }
+  const kind = ANSWERS.find(([end]) => code.endsWith(end))?.[1];
+  const plain = v.line ? `${selection} ${v.line}` : selection;
+  return translateOr(`match.catalog.selection.${kind}.${selection}`, plain, v).trim();
 }
 
 /**
@@ -72,10 +99,7 @@ export function selectionLabel(
     home: q.home ?? t("common.home"),
     away: q.away ?? t("common.away"),
   };
-  if (isCatalogueKey(q.market_key)) {
-    const word = catalogueWord(q.selection, vars.home, vars.away);
-    return line ? `${word} ${line}` : word;
-  }
+  if (isCatalogueKey(q.market_key)) return catalogueSelection(q.market_key, q.selection, vars);
   // «Menos de 1 gol», not «1 goles» (UX-437)
   const one = !short && q.market_key === "OU" && toNumber(q.line) === 1 ? "One" : "";
   const key = `markets.${short ? "selectionShort" : "selection"}.${q.market_key}.${q.selection}${one}`;

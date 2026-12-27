@@ -16,11 +16,14 @@ import {
   catalogSelection,
   catalogTitle,
   catalogView,
+  europeanIn,
   featuredBoards,
   headerBooks,
   hiddenLines,
+  hiddenScores,
   later,
   periodLabel,
+  scoreColumns,
 } from "./marketCatalog";
 import type { BestPrice, MarketBoard } from "./model";
 
@@ -171,10 +174,165 @@ describe("a catalogue market as shown", () => {
       sides,
     );
     expect(v.lines).toBe("ah");
-    expect(v.period).toBe("1.ª parte");
+    expect(v.period).toBe("1.er tiempo");
     expect(v.columns.map((c) => c.label)).toEqual(["Valencia", "Real Madrid"]);
     expect(v.rows.map((r) => r.line)).toEqual([-0.5, 0]);
     expect(v.rows[0]!.cells.map((c: BestPrice | null) => c?.odds)).toEqual(["2.10", "1.75"]);
+  });
+});
+
+describe("the bets on the score (IA-574)", () => {
+  const european = () =>
+    catalogView(
+      market({
+        key: "result_european_handicap.FT.match",
+        code: "result_european_handicap",
+        kind: "european_handicap",
+        category: "result",
+        selections: [
+          sel("Home", "-1", [["Bet365", "4.10"]]),
+          sel("Draw", "-1", [["Bet365", "3.90"]]),
+          sel("Away", "-1", [["Bet365", "1.70"]]),
+          sel("Home", "1", [["Bet365", "1.30"]]),
+          sel("Draw", "1", [["Bet365", "5.50"]]),
+          sel("Away", "1", [["Bet365", "7.50"]]),
+        ],
+      }),
+      sides,
+    );
+
+  test("the three selections of a European handicap share a row and say whose goals they are", () => {
+    const v = european();
+    expect(v.title).toBe("Hándicap europeo");
+    expect(v.lines).toBe("eh");
+    expect(v.rows.map((r) => r.line)).toEqual([-1, 1]);
+    expect(v.rows[0]!.cells.map((c) => c?.odds)).toEqual(["4.10", "3.90", "1.70"]);
+    expect(v.main).toBe(0); // home and away closest, never home and draw
+    expect(hiddenLines(v)).toBe(1);
+    expect(["Home", "Draw", "Away"].map((s) => europeanIn(v, s, -1))).toEqual([
+      "Valencia −1",
+      "Empate (Valencia −1)",
+      "Real Madrid +1",
+    ]);
+    expect(catalogSelection("european_handicap", "Away", 2, sides, 2)).toBe("Real Madrid −2");
+  });
+
+  test("the exact scores, the likeliest first, in three columns by who wins with them", () => {
+    const odds = [
+      ["0:0", "9.00"],
+      ["1:0", "7.50"],
+      ["1:1", "6.50"],
+      ["2:1", "8.00"],
+    ] as const;
+    const rare = Array.from({ length: 8 }, (_, i) => [`${i}:5`, `${100 + i}.00`] as const);
+    const v = catalogView(
+      market({
+        key: "goals_exact_score.FT.match",
+        code: "goals_exact_score",
+        kind: "exact_score",
+        has_line: false,
+        category: "goals",
+        selections: [...odds, ...rare].map(([s, o]) => sel(s, "0", [["Bet365", o]])),
+      }),
+      sides,
+    );
+    expect(v.title).toBe("Marcador exacto");
+    expect(v.columns.slice(0, 5).map((c) => c.label)).toEqual(["1-1", "1-0", "2-1", "0-0", "0-5"]);
+    expect(v.rows[0]!.cells[0]?.odds).toBe("6.50");
+    expect(hiddenLines(v)).toBe(0);
+    // three columns, by who wins, each with its likeliest first (UX-524)
+    expect(scoreColumns(v).map((c) => [c.side, ...c.scores.map((x) => x.column.label)])).toEqual([
+      ["home", "1-0", "2-1", "6-5", "7-5"],
+      ["draw", "1-1", "0-0", "5-5"],
+      ["away", "0-5", "1-5", "2-5", "3-5", "4-5"],
+    ]);
+    expect(scoreColumns(v)[1]!.scores[0]!.at).toBe(0);
+    expect(hiddenScores(v)).toBe(3); // three of each column are on show
+    expect(hiddenScores({ scores: true, columns: v.columns.slice(0, 5) })).toBe(0);
+    expect(hiddenScores({ columns: v.columns })).toBe(0); // any other market shows them all
+  });
+});
+
+describe("the other bets the houses price on the goals (IA-577)", () => {
+  const say = (kind: string, ...selections: string[]) =>
+    selections.map((s, i) => catalogSelection(kind, s, null, sides, i));
+
+  test("two things at once, a number of goals, a stretch of them and by how many", () => {
+    expect(say("result_and_btts", "Home/Yes", "Draw/No", "Away/Yes")).toEqual([
+      "Valencia y ambos marcan",
+      "Empate y no marcan ambos",
+      "Real Madrid y ambos marcan",
+    ]);
+    expect(say("exact_count", "0", "1", "3", "7+")).toEqual([
+      "0 goles",
+      "1 gol",
+      "3 goles",
+      "7 goles o más",
+    ]);
+    expect(say("count_band", "0-1", "2-4", "5+")).toEqual([
+      "0 o 1 goles",
+      "De 2 a 4 goles",
+      "5 goles o más",
+    ]);
+    expect(say("winning_margin", "1 by 1", "2 by 4+", "Score Draw", "No goal")).toEqual([
+      "Valencia por 1",
+      "Real Madrid por 4 o más",
+      "Empate con goles",
+      "Sin goles (0-0)",
+    ]);
+    expect(say("win_to_nil", "Home", "Away")).toEqual(["Valencia", "Real Madrid"]);
+    expect(say("clean_sheet", "Yes", "No")).toEqual(["Sí", "No"]);
+  });
+
+  test("a key it does not know reads as an option, never as the key", () => {
+    expect(say("winning_margin", "3 by 1")).toEqual(["Opción 1"]);
+    expect(say("result_and_total", "Home/Maybe", "Home")).toEqual(["Opción 1", "Opción 2"]);
+    expect(say("total_and_btts", "Yes/Over")).toEqual(["Opción 1"]);
+  });
+
+  test("the total is a line of its own, and the row says it last", () => {
+    const v = catalogView(
+      market({
+        key: "goals_result_total.FT.match",
+        code: "goals_result_total",
+        kind: "result_and_total",
+        category: "goals",
+        selections: [
+          sel("Home/Over", "1.5", [["Bet365", "1.60"]]),
+          sel("Home/Under", "1.5", [["Bet365", "6.00"]]),
+          sel("Home/Over", "2.5", [["Bet365", "2.40"]]),
+          sel("Home/Under", "2.5", [["Bet365", "3.10"]]),
+        ],
+      }),
+      sides,
+    );
+    expect(v.title).toBe("Quién gana y cuántos goles");
+    expect(v.lines).toBe("ou");
+    expect(v.columns.map((c) => c.label)).toEqual(["Valencia y más de", "Valencia y menos de"]);
+    expect(v.rows[v.main]!.line).toBe(2.5);
+    expect(hiddenLines(v)).toBe(1);
+  });
+
+  test("three ways of a total: more, that number or fewer, on the line where the two ends are even", () => {
+    const v = catalogView(
+      market({
+        key: "corners_three_way.FT.match",
+        code: "corners_three_way",
+        kind: "three_way_total",
+        category: "corners",
+        selections: [
+          sel("Over", "9", [["Bet365", "1.72"]]),
+          sel("Exactly", "9", [["Bet365", "7.50"]]),
+          sel("Under", "9", [["Bet365", "2.62"]]),
+          sel("Over", "10", [["Bet365", "2.20"]]),
+          sel("Exactly", "10", [["Bet365", "7.40"]]),
+          sel("Under", "10", [["Bet365", "2.00"]]),
+        ],
+      }),
+      sides,
+    );
+    expect(v.columns.map((c) => c.label)).toEqual(["Más de", "Exactamente", "Menos de"]);
+    expect(v.rows[v.main]!.line).toBe(10);
   });
 });
 
@@ -186,11 +344,18 @@ describe("the words of the catalogue", () => {
     expect(catalogTitle({ code: "yellow_cards_1x2", subject: "match" }, sides)).toBe(
       "Más amarillas (1X2)",
     );
-    expect(periodLabel("2H")).toBe("2.ª parte");
+    // the result of a half is not the final one (UX-524)
+    expect(catalogTitle({ code: "result_1x2", subject: "match", period: "FT" }, sides)).toBe(
+      "Resultado final (1X2)",
+    );
+    expect(catalogTitle({ code: "result_1x2", subject: "match", period: "1H" }, sides)).toBe(
+      "Resultado (1X2)",
+    );
+    expect(periodLabel("2H")).toBe("2.º tiempo");
     expect(catalogSelection("double_chance", "1X", null, sides, 0)).toBe("Valencia o empate");
     expect(catalogSelection("odd_even", "Even", null, sides, 1)).toBe("Par");
     expect(catalogSelection("one_x_two", "Draw", null, sides, 1)).toBe("Empate");
-    expect(catalogSelection("highest_scoring_half", "2nd Half", null, sides, 1)).toBe("2.ª parte");
+    expect(catalogSelection("highest_scoring_half", "2nd Half", null, sides, 1)).toBe("2.º tiempo");
     expect(catalogSelection("half_time_full_time", "Home/Draw", null, sides, 0)).toBe(
       "Valencia / Empate",
     );

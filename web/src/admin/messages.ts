@@ -16,6 +16,29 @@ export function templateName(template: string): string {
   return translateOr(`admin.messages.template.${template}`, template);
 }
 
+/** Why a message did not leave, by the reason the queue keeps (fbi.messaging.outbox): the first that matches. */
+const FAILURES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/account was deleted/, "accountDeleted"],
+  [/^no address/, "noAddress"],
+  [/^too late/, "tooLate"],
+  [/bounced/, "bounced"],
+  [/complained/, "complained"],
+  [/^switched off by the reader/, "switchedOff"],
+  [/link no longer works/, "linkGone"],
+  [/left the weekly summary/, "leftDigest"],
+  [/weekly summary is switched off|no commercial sender/, "digestOff"],
+  [/server's key is missing/, "noKey"],
+  [/quota/, "quota"],
+  [/unreachable| 429| 5\d\d| without an id/, "retry"],
+  [/ 40[13]\b/, "refusedKey"],
+];
+
+/** The reason in words; one this page does not know says only that it did not leave, and the queue's own words go in its title. */
+export function failureText(reason: string): string {
+  const key = FAILURES.find(([pattern]) => pattern.test(reason))?.[1] ?? "other";
+  return translateOr(`admin.messages.why.${key}`, reason);
+}
+
 /** The templates the console can preview (AP-M02), as the backend's catalogue names them (fbi.messaging.templates.TEMPLATES). */
 export const PREVIEW_TEMPLATES: readonly string[] = [
   "welcome",

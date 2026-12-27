@@ -37,9 +37,10 @@ THE SIX CLASSES OF 9.4. Three steps one after the other, two flags, and what is 
     1  disponible ............ at least one of our houses prices it now
     2  con datos suficientes . PrediGol has a figure for it, its market has a settlement rule and the competition's data is fit for a model
     3  calibrada ............. that figure is sealed: a validated calibrator applied, or a line verified against results and signed
-    4  merece investigación .. a sealed figure with an OBJECTIVE reason to spend research on it: ``MIN_BOOKS`` houses, a consensus, and best odds
-                               at or above ``min_odds`` that are not an outlier (the houses disagree by more than our error). The reasons that
-                               come from the news are the axis' step 7; a difference between our figure and the market is never one
+    4  merece investigación .. a sealed figure priced by ``MIN_BOOKS`` houses with a consensus and no outlier, with at least one OBJECTIVE reason to
+                               spend research on it (``REASONS``, IA-583): best odds at or above ``min_odds``; a consensus that has moved
+                               ``MOVED_POINTS`` or more in a day; a side known to be without ``MEN_OUT`` of its usual minutes; or a change on a bench told
+                               by a source that counts - each in the markets it bears on. A difference between our figure and the market is never one
     5  elegible .............. a sealed figure in a market the catalogue holds ``evaluable`` (decision n.º 7 of 16 Nov 2026), priced by
                                ``MIN_BOOKS`` houses with a consensus, a fresh price and no outlier: it may be CONSIDERED for a pick. Which
                                of them becomes one, and with what argument, belongs to the seventh axis
@@ -54,8 +55,8 @@ keeps its own rules (``fbi.api.services.forecast``, IA-394), and what a pick rea
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Collection, Iterable, Mapping
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Final
 
@@ -82,6 +83,27 @@ MIN_P: Final = 0.01
 
 NO_OFFER: Final = "no_ofrecer"
 EVALUABLE: Final = "evaluable"
+
+BY_PRICE: Final = "cuota_con_valor"
+BY_MOVE: Final = "cuota_movida"
+BY_MEN: Final = "faltan_habituales"
+BY_BENCH: Final = "noticia_del_tecnico"
+REASONS: Final = (BY_PRICE, BY_MOVE, BY_MEN, BY_BENCH)
+"""Why a row is worth research (class 4), in the order they are said."""
+MOVED_POINTS: Final = 3.0
+"""How far the consensus of a line has to have moved in a day, in points. Measured on 17,642 lines of corners and cards of 3,718 matches (Oct to Dec 2026):
+one line in ten moves this much, and then what happened went 5.7 points further that way than the houses said a day before; under it the price of a
+day before is as good as the last one. Something was learnt in between: that is what research is for."""
+MEN_OUT: Final = 0.18
+"""The part of the usual minutes of a side that has to be known to be missing: two men who always play. One match in seven of those with a list of absences
+has as much a day before; in their official sheets a quarter of the minutes was missing in the end, against a sixth in the others (1,116 matches). Until those
+sheets are in, no figure knows it (IA-578)."""
+BEARS_ON: Final[Mapping[str, frozenset[str]]] = {
+    BY_MEN: frozenset({"result", "goals", "goals_half", "corners", "shots"}),
+    BY_BENCH: frozenset({"result", "goals", "goals_half"}),
+}
+"""The families of markets a reason of the whole match bears on: who plays, the counts it was measured to move (IA-578: not the cards nor the fouls), the
+result and the goals; who leads a team, the result and the goals."""
 NO_PRICES: Final = "sin_cuotas"
 """The one reason of ``no_ofrecer`` that speaks of our houses and not of the market: nobody priced it in the catalogue's window
 (``fbi.api.services.market_status.REASONS``). The owner's answer of 25 Dec 2026 is about exactly those markets - a probability and PrediGol's
@@ -175,6 +197,8 @@ class Verdict:
     why: str | None
     detail: str | None = None
     research_why: str | None = None
+    reasons: tuple[str, ...] = ()
+    """The objective reasons to research it, in the order of ``REASONS``; none, no research."""
 
     @property
     def name(self) -> str:
@@ -317,9 +341,13 @@ def classify(*, price: Price | None, estimate: Estimate | None, state: str, stat
     not_eligible = eligible_why(price, state)
     if not_eligible is None:
         passed.add(ELIGIBLE)
-    klass = ELIGIBLE if ELIGIBLE in passed else RESEARCH if RESEARCH in passed else CALIBRATED
     why, detail = not_eligible if not_eligible is not None else (None, None)
-    return Verdict(klass, frozenset(passed), why, detail, no_research)
+    return Verdict(_listed(passed), frozenset(passed), why, detail, no_research, (BY_PRICE,) if no_research is None else ())
+
+
+def _listed(passed: Collection[int]) -> int:
+    """The class a row with a sealed figure is listed under."""
+    return ELIGIBLE if ELIGIBLE in passed else RESEARCH if RESEARCH in passed else CALIBRATED
 
 
 def risks(*, line: Decimal, price: Price | None, estimate: Estimate | None, extra: Iterable[str] = ()) -> tuple[str, ...]:
@@ -398,6 +426,18 @@ def row(*, unit: str, family: str, period: str, subject: str, kind: str, line: D
                        data_fit=data_fit)
     return Row(unit, family, period, subject, kind, line, selection, price, estimate, state, state_reason, rule_key, verdict,
                risks(line=line, price=price, estimate=estimate, extra=market_risks))
+
+
+def researched(r: Row, found: Collection[str]) -> Row:
+    """The row with the reasons to research it that only its match says - the price moved, the men who are out, a new coach - beside the one its own price
+    gives. A row with no sealed figure, or without houses enough to lean on, is worth no research whatever happened."""
+    if CALIBRATED not in r.verdict.passed or _consensus_why(r.price) is not None:
+        return r
+    reasons = tuple(x for x in REASONS if x in found or x in r.verdict.reasons)
+    if reasons == r.verdict.reasons:
+        return r
+    passed = r.verdict.passed | {RESEARCH}
+    return replace(r, verdict=replace(r.verdict, klass=_listed(passed), passed=passed, research_why=None, reasons=reasons))
 
 
 def count_by_class(rows: Iterable[Row]) -> dict[int, int]:

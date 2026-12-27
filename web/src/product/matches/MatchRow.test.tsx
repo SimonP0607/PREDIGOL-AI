@@ -1,10 +1,9 @@
 /// <reference types="bun" />
 /**
- * A row of the list (plan Partidos, P6): the whole row opens the match, and «N casas» is a link of its own to the
- * match's Mercados - beside the row's link, never inside it (valid HTML) -, with its words written, not only in a
- * hover text. The applied filters and the empty states' buttons reach 44 px.
+ * A row of the list (plan Partidos, P6; UX-508): the whole row is one link, to the match, and says nothing of who prices it. The filters
+ * that are on, the row of chips and the competitions that open and close.
  */
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -17,7 +16,7 @@ import type { MatchSummary, RoundDecides } from "@/lib/api/v1/types";
 import { setDisplay } from "@/lib/display";
 import { setLocale } from "@/lib/i18n";
 import { getTimeZone, setTimeZone } from "@/lib/time";
-import { AppliedFilters } from "./Filters";
+import { AppliedFilters, StatusChips } from "./Filters";
 import { MatchRow } from "./MatchRow";
 import type { MatchItem } from "./model";
 
@@ -30,6 +29,26 @@ async function html(node: ReactNode): Promise<string> {
   });
   await router.load();
   return renderToStaticMarkup(<RouterProvider router={router} />);
+}
+
+/** As a reader's account with favourites on would get it (or another account): the star of a league asks who is there. */
+async function signed(node: ReactNode, role: "USER" | "ADMIN" = "USER"): Promise<string> {
+  const { renderPage } = await import("@/product/match/phaseFixtures");
+  return renderPage(node, (client) => {
+    client.setQueryData(["auth", "me"], { id: 1, role });
+    client.setQueryData(["me", "favorites"], {
+      leagues: [],
+      teams: [],
+      players: [],
+      markets: [],
+      suggested: true,
+      personalization: true,
+      max_leagues: 10,
+      max_teams: 20,
+      max_players: 20,
+      max_markets: 5,
+    });
+  });
 }
 
 function item(bookmakers: number, group: MatchItem["group"] = "scheduled"): MatchItem {
@@ -71,36 +90,31 @@ function item(bookmakers: number, group: MatchItem["group"] = "scheduled"): Matc
 }
 
 describe("a row of the list", () => {
-  test("«N casas» opens Mercados, beside the row's link: no link inside a link", async () => {
+  test("one link, the whole row, to the match; how many houses price it is said in the match (UX-508)", async () => {
     setLocale("es");
     const out = await html(<MatchRow item={item(8)} />);
     const anchors = out.match(/<a\b[^>]*>[\s\S]*?<\/a>/g) ?? [];
-    expect(anchors).toHaveLength(2);
-    for (const a of anchors) expect(a.slice(2)).not.toContain("<a ");
-    const [row, chip] = anchors as [string, string];
-    expect(row).toContain('href="/matches/70"');
-    expect(row).toContain('data-testid="match-row"');
-    expect(row).toContain("Real Betis");
-    expect(chip).toContain('href="/matches/70#markets"');
-    expect(chip).toContain('data-testid="match-odds"');
-    // its words in the page, the screen reader told what it counts and where it goes
-    expect(chip).toContain("8 casas");
-    expect(chip).toContain("Cuotas de 8 casas de apuestas");
-    expect(chip).toContain("Ver sus cuotas en Mercados");
-    expect(chip).toContain("tap ");
+    expect(anchors).toHaveLength(1);
+    expect(anchors[0]).toContain('href="/matches/70"');
+    expect(anchors[0]).toContain('data-testid="match-row"');
+    expect(anchors[0]).toContain("Real Betis");
+    expect(out).not.toMatch(/\d+ casas?/);
   });
 
-  test("the houses that price it now, as its page says them; the captured ones while nothing else is held (UX-502)", async () => {
+  test("«en 25 min» under the hour of a match that starts within the hour, and not before nor after", async () => {
     setLocale("es");
-    const says = async (captured: number, now: number | null) => {
-      const it = item(captured);
-      it.match.odds.books_now = now;
-      return (await html(<MatchRow item={it} />)).match(/\d+ casas?(?=<)/)?.[0] ?? null;
+    const kickoff = Date.parse("2026-11-07T18:00:00Z");
+    const soon = async (minutes: number) => {
+      setSystemTime(new Date(kickoff - minutes * 60_000));
+      const out = await html(<MatchRow item={item(0)} />);
+      return /data-testid="kickoff-soon"[^>]*>([^<]*)</.exec(out)?.[1] ?? null;
     };
-    expect(await says(4, 8)).toBe("8 casas");
-    expect(await says(0, 5)).toBe("5 casas");
-    expect(await says(6, null)).toBe("6 casas");
-    expect(await says(0, null)).toBeNull();
+    expect(await soon(25)).toBe("en 25 min");
+    expect(await soon(60)).toBe("en 60 min");
+    expect(await soon(61)).toBeNull();
+    expect(await soon(0)).toBeNull();
+    expect(await soon(-5)).toBeNull();
+    setSystemTime();
   });
 
   test("with the 12-hour clock the half of the day goes under the hour, inside its column (UX-419)", async () => {
@@ -120,33 +134,13 @@ describe("a row of the list", () => {
     }
   });
 
-  test("no chip without bookmakers; a postponed match still says so inside the row's link", async () => {
+  test("a postponed match says so under its teams, inside the row's link", async () => {
     setLocale("es");
     const out = await html(<MatchRow item={item(0, "postponed")} />);
-    expect(out.match(/<a\b/g)).toHaveLength(1);
-    expect(out).not.toContain("match-odds");
     const row = /<a\b[^>]*>[\s\S]*?<\/a>/.exec(out)?.[0] ?? "";
-    expect(row).toMatch(/sr-only">Aplazado</);
-  });
-
-  test("AP-P02: the side column keeps its width with or without bookmakers: the score is in the same place", async () => {
-    const withBooks = await html(<MatchRow item={item(7)} />);
-    const without = await html(<MatchRow item={item(0)} />);
-    for (const out of [withBooks, without]) {
-      // a fixed width beside the teams (its empty state included); hidden only where it would be an empty line of its own
-      expect(out).toContain("@min-[21rem]:w-[4.5rem]");
-      expect(out).toContain("sm:@min-[21rem]:w-28");
-      expect(out).toContain("@max-[21rem]:empty:hidden");
-      expect(out).not.toMatch(/(?:^|\s|")empty:hidden/);
-      expect(out).not.toContain("@min-[21rem]:max-w-[4.5rem]");
-    }
-  });
-
-  test("in English too", async () => {
-    setLocale("en");
-    const out = await html(<MatchRow item={item(1)} />);
-    expect(out).toContain("1 book");
-    expect(out).toContain("See its odds in Markets");
+    expect(row).toMatch(/data-testid="match-state"[^>]*>Aplazado</);
+    expect(row).toContain("line-through");
+    expect(await html(<MatchRow item={item(0)} />)).not.toContain("match-state");
   });
 });
 
@@ -249,7 +243,6 @@ describe("the filters on", () => {
           { key: "query", label: "«betis»", onRemove: () => {} },
         ]}
         onClear={() => {}}
-        showClear
       />,
     );
     expect(out).toContain('data-testid="applied-country"');
@@ -260,15 +253,44 @@ describe("the filters on", () => {
     expect(out.match(/tap-y/g)?.length).toBe(3);
   });
 
-  test("nothing while the list is the whole day", () => {
-    expect(
-      renderToStaticMarkup(<AppliedFilters filters={[]} onClear={() => {}} showClear={false} />),
-    ).toBe("");
+  test("nothing while none of the sheet's is on", () => {
+    expect(renderToStaticMarkup(<AppliedFilters filters={[]} onClear={() => {}} />)).toBe("");
   });
 });
 
-// ── lámina P01 (UX-263): the teams one above the other whatever the width, «Con pick», «Ver los N partidos» ─────────────
-describe("the list as lámina P01 draws it (UX-263)", () => {
+// ── the list: the teams one above the other whatever the width (lámina P01, UX-263), what opens and what waits closed (UX-508) ──────
+describe("a competition of the day", () => {
+  const many = (n: number, league = 140) =>
+    Array.from({ length: n }, (_, i) => {
+      const it = item(3);
+      const competition = {
+        ...it.match.competition,
+        id: league,
+        provider_league_id: league,
+        priority_group: 4,
+      };
+      return { ...it, match: { ...it.match, id: league * 1000 + i, competition } };
+    });
+  const group = (n: number, live = 0, league = 140) => {
+    const items = many(n, league);
+    return { id: league, competition: items[0]!.match.competition, items, live };
+  };
+  const drawn = async (
+    g: ReturnType<typeof group>,
+    props: { open?: boolean; limit?: number } = {},
+  ): Promise<string> => {
+    const { CompetitionSection } = await import("./CompetitionSection");
+    return signed(
+      <CompetitionSection
+        group={g}
+        open={props.open ?? true}
+        onToggle={() => {}}
+        limit={props.limit}
+      />,
+    );
+  };
+  const rows = (out: string) => out.match(/data-testid="match-row"/g)?.length ?? 0;
+
   test("the row stacks its teams at any width: no one-line layout from 30 rem", async () => {
     const out = await html(<MatchRow item={item(3)} />);
     expect(out).toContain("Real Betis");
@@ -276,99 +298,184 @@ describe("the list as lámina P01 draws it (UX-263)", () => {
     expect(out).not.toContain("@min-[30rem]:grid-cols");
   });
 
-  test("a competition longer than the limit shows the first matches and «Ver los N partidos»", async () => {
-    const { CompetitionSection } = await import("./CompetitionSection");
-    const many = Array.from({ length: 6 }, (_, i) => {
-      const it = item(3);
-      return { ...it, match: { ...it.match, id: 100 + i } };
-    });
-    const group = { id: 140, competition: many[0]!.match.competition, items: many, live: 0 };
-    const cut = await html(
-      <CompetitionSection group={group} collapsed={false} onToggle={() => {}} limit={3} />,
-    );
-    expect(cut.match(/data-testid="match-row"/g)).toHaveLength(3);
-    expect(cut).toContain("Ver los 6 partidos");
-    expect(cut).toContain("6 partidos");
-    // without a limit (a search or a filter) every match shows and no button
-    const all = await html(
-      <CompetitionSection group={group} collapsed={false} onToggle={() => {}} />,
-    );
-    expect(all.match(/data-testid="match-row"/g)).toHaveLength(6);
+  test("closed, one line: its name, how many matches it has and, in play, how many", async () => {
+    setLocale("es");
+    const closed = await drawn(group(12), { open: false });
+    expect(rows(closed)).toBe(0);
+    expect(closed).toContain("La Liga");
+    expect(closed).toContain("12 partidos");
+    expect(closed).toMatch(/aria-expanded="false" aria-controls="competition-140-matches"/);
+    const playing = await drawn(group(12, 3), { open: false });
+    expect(playing).toContain("3 en vivo");
+    // on a phone the header says what is in play; the whole number stays for a screen reader
+    expect(playing).toMatch(/class="[^"]*max-sm:sr-only[^"]*">12 partidos</);
+    expect(closed).not.toContain("max-sm:sr-only");
+  });
+
+  test("longer than its limit, the first matches and «Ver los N partidos»; one more than the limit, all of them", async () => {
+    setLocale("es");
+    const cut = await drawn(group(8), { limit: 6 });
+    expect(rows(cut)).toBe(6);
+    expect(cut).toContain("Ver los 8 partidos");
+    expect(rows(await drawn(group(7), { limit: 6 }))).toBe(7);
+    const all = await drawn(group(12));
+    expect(rows(all)).toBe(12);
     expect(all).not.toContain("competition-more");
-    // one match beyond the limit is not worth a button
-    const four = { ...group, items: many.slice(0, 4) };
-    const small = await html(
-      <CompetitionSection group={four} collapsed={false} onToggle={() => {}} limit={3} />,
+  });
+
+  test("the star is a button beside the header's own, never inside it, and only for a reader with favourites on", async () => {
+    setLocale("es");
+    const out = await drawn(group(2));
+    expect(out.replace(/<button\b[\s\S]*?<\/button>/g, "")).not.toContain("league-star");
+    const buttons = out.match(/<button\b[\s\S]*?<\/button>/g) ?? [];
+    expect(buttons).toHaveLength(2);
+    expect(buttons[1]).toContain('aria-label="Seguir La Liga"');
+    const { CompetitionSection } = await import("./CompetitionSection");
+    const admin = await signed(
+      <CompetitionSection group={group(2)} open onToggle={() => {}} />,
+      "ADMIN",
     );
-    expect(small.match(/data-testid="match-row"/g)).toHaveLength(4);
-    expect(small).not.toContain("competition-more");
+    expect(admin).not.toContain("league-star");
   });
 
   test("UX-489: every competition of the day is in the page, and only what is near the screen is drawn", async () => {
     const { DayList } = await import("./DayList");
-    const groups = Array.from({ length: 40 }, (_, k) => {
-      const it = item(3);
-      const competition = { ...it.match.competition, id: 500 + k, name: `Liga ${k}` };
-      return {
-        id: 500 + k,
-        competition,
-        items: [{ ...it, match: { ...it.match, id: 900 + k, competition } }],
-        live: 0,
-      };
-    });
-    const view = { groups, follow: null, limit: 3, key: "hoy" };
-    const out = await html(<DayList view={view} collapsed={new Set([503])} onToggle={() => {}} />);
+    const groups = Array.from({ length: 40 }, (_, k) => group(1, 0, 500 + k));
+    const view = { groups, follow: null, whole: false, key: "hoy" };
+    const folds = new Map([[503, false]]);
+    const out = await signed(<DayList view={view} folds={folds} onToggle={() => {}} />);
     expect(out.match(/data-testid="competition-group"/g)).toHaveLength(40);
-    expect(out.match(/data-testid="match-row"/g)).toHaveLength(39); // one is folded
+    expect(rows(out)).toBe(39); // one is closed
     expect(out.match(/\[content-visibility:auto\]/g)).toHaveLength(40);
-    expect(out).toContain('style="--size:144px;--size-sm:112px"');
-    expect(out).toContain('style="--size:45px;--size-sm:45px"');
+    expect(out).toContain('style="--size:112px"');
+    expect(out).toContain('style="--size:45px"');
     // while another list is being prepared this one dims, and says nothing else
     expect(out).not.toContain("opacity-60 delay-150");
     expect(
-      await html(<DayList view={view} collapsed={new Set()} onToggle={() => {}} behind />),
+      await signed(<DayList view={view} folds={new Map()} onToggle={() => {}} behind />),
     ).toContain("opacity-60 delay-150");
   });
 
-  test("a match in play is never hidden behind the button", async () => {
-    const { CompetitionSection } = await import("./CompetitionSection");
-    const many = Array.from({ length: 6 }, (_, i) => {
-      const it = item(3, i === 5 ? "live" : "scheduled");
-      return { ...it, match: { ...it.match, id: 200 + i } };
-    });
-    const group = { id: 140, competition: many[0]!.match.competition, items: many, live: 1 };
-    const out = await html(
-      <CompetitionSection group={group} collapsed={false} onToggle={() => {}} limit={3} />,
+  test("the whole day: the big ones open, the rest closed and joined in one card; what the reader opens is shown whole", async () => {
+    const { DayList } = await import("./DayList");
+    const groups = [group(9, 0, 39), group(12, 0, 601), group(12, 0, 602), group(12, 0, 603)];
+    const view = { groups, follow: null, whole: true, key: "hoy" };
+    const section = (out: string, id: number) =>
+      out.match(new RegExp(`<section[^>]*data-competition="${id}"[^>]*>`))?.[0] ?? "";
+    const out = await signed(<DayList view={view} folds={new Map()} onToggle={() => {}} />);
+    // nine of the Premier League and, short of ten, the next one's first six
+    expect(rows(out)).toBe(9 + 6);
+    expect(section(out, 39)).toContain('data-open="true"');
+    expect(section(out, 601)).toContain('data-open="true"');
+    expect(section(out, 602)).toContain('data-open="false"');
+    expect(section(out, 602)).toContain("rounded-b-none");
+    expect(section(out, 603)).toContain("rounded-t-none border-t-0");
+    const opened = await signed(
+      <DayList
+        view={view}
+        folds={
+          new Map([
+            [39, false],
+            [603, true],
+          ])
+        }
+        onToggle={() => {}}
+      />,
     );
-    expect(out.match(/data-testid="match-row"/g)).toHaveLength(4);
+    expect(section(opened, 39)).toContain('data-open="false"');
+    expect(rows(opened)).toBe(6 + 12);
+    expect(section(opened, 602)).not.toContain("rounded-b-none");
+  });
+});
+
+describe("the row of chips (UX-508)", () => {
+  afterEach(() => setLocale("es"));
+  const chips = (
+    over: Partial<Parameters<typeof StatusChips>[0]> & {
+      live?: number;
+      upcoming?: number;
+      finished?: number;
+    } = {},
+  ): string[] => {
+    const { live = 0, upcoming = 0, finished = 0, ...props } = over;
+    const out = renderToStaticMarkup(
+      <StatusChips
+        status="all"
+        counts={{ all: live + upcoming + finished, live, upcoming, finished }}
+        total={live + upcoming + finished}
+        mine={null}
+        scope="all"
+        picks={0}
+        onlyPick={false}
+        expected
+        onAll={() => {}}
+        onMine={() => {}}
+        onStatus={() => {}}
+        onPick={() => {}}
+        {...props}
+      />,
+    );
+    return [
+      ...out.matchAll(/<button[^>]*aria-pressed="(true|false)"[^>]*>([\s\S]*?)<\/button>/g),
+    ].map(
+      (m) =>
+        `${(m[2] ?? "")
+          .replace(/<svg[\s\S]*?<\/svg>/g, "")
+          .replace(/<[^>]*>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()}${m[1] === "true" ? " *" : ""}`,
+    );
+  };
+
+  test("only what has something that day", () => {
+    expect(chips({ live: 4, upcoming: 7, finished: 26 })).toEqual([
+      "Todos 37 *",
+      "En vivo 4",
+      "Próximos 7",
+      "Terminados 26",
+    ]);
+    expect(chips({ upcoming: 7, finished: 26 })).toEqual([
+      "Todos 33 *",
+      "Próximos 7",
+      "Terminados 26",
+    ]);
   });
 
-  test("«Con pick» is a chip of its own with its count, on or off", async () => {
-    const { StatusChips } = await import("./Filters");
-    const counts = { all: 5, live: 0, upcoming: 5, finished: 0 };
-    const off = await html(
-      <StatusChips
-        value="all"
-        counts={counts}
-        onChange={() => {}}
-        pick={{ on: false, count: 3, onToggle: () => {} }}
-      />,
-    );
-    expect(off).toContain("Con pick");
-    expect(off).toContain('data-testid="matches-only-pick"');
-    const on = await html(
-      <StatusChips
-        value="all"
-        counts={counts}
-        onChange={() => {}}
-        pick={{ on: true, count: 3, onToggle: () => {} }}
-      />,
-    );
-    expect(on).toMatch(
-      /data-testid="matches-only-pick"[^>]*>|aria-pressed="true"[^>]*data-testid="matches-only-pick"/,
-    );
-    expect(
-      await html(<StatusChips value="all" counts={counts} onChange={() => {}} />),
-    ).not.toContain("matches-only-pick");
+  test("a day with nothing to tell apart has no row: tomorrow, or a day that is over", () => {
+    expect(chips({ upcoming: 137 })).toEqual([]);
+    expect(chips({ finished: 137 })).toEqual([]);
+    // what is in play is always worth its chip
+    expect(chips({ live: 3 })).toEqual(["Todos 3 *", "En vivo 3"]);
+  });
+
+  test("the reader's own and the picks are chips too, and what is on says so", () => {
+    expect(chips({ upcoming: 137, mine: 7, picks: 2 })).toEqual([
+      "Todos 137 *",
+      "Mis favoritos 7",
+      "Con pick 2",
+    ]);
+    expect(chips({ live: 4, upcoming: 9, mine: 7, scope: "mine", status: "live" })).toEqual([
+      "Todos 13",
+      "Mis favoritos 7 *",
+      "En vivo 4 *",
+      "Próximos 9",
+    ]);
+    // the one that is on stays though nothing is left in it: it has to be possible to take it off
+    expect(chips({ upcoming: 9, status: "live" })).toEqual(["Todos 9", "En vivo 0 *"]);
+  });
+
+  test("while the day is read, today's row is there without numbers; another day's, only for a reader with favourites", () => {
+    expect(chips({ counts: null })).toEqual(["Todos *", "En vivo", "Próximos", "Terminados"]);
+    expect(chips({ counts: null, expected: false })).toEqual([]);
+  });
+
+  test("in English", () => {
+    setLocale("en");
+    expect(chips({ live: 1, finished: 2, mine: 3 })).toEqual([
+      "All 3 *",
+      "My favourites 3",
+      "Live 1",
+      "Finished 2",
+    ]);
   });
 });

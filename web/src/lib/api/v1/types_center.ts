@@ -25,7 +25,7 @@ export interface TeamStatLine {
   passes_accurate: number | null;
   expected_goals: Dec | null;
   fetched_at: Iso;
-  /** api-football, or football-data.co.uk when it is the only source. */
+  /** Always null since IA-592: whose the numbers are is not for a reader's page. */
   source?: string | null;
 }
 
@@ -164,6 +164,17 @@ export interface Absence {
   importance?: Array<"keeper" | "scorer" | "starter"> | null;
   /** BE-141: how long he had not played for the team; null when nothing tells it. Absent before that release. */
   idle?: IdleSpell | null;
+  /**
+   * IA-587: why he is out when `reason` says nothing («Inactive»), as a page read for this match told it: the reason in the same words as `reason`,
+   * with the outlet and its link. Null when nobody told it. Absent before that release.
+   */
+  cause?: AbsenceCause | null;
+}
+
+export interface AbsenceCause {
+  reason: string;
+  source_name: string;
+  source_url: string | null;
 }
 
 export interface StandingLine {

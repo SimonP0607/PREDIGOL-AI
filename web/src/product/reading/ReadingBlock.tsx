@@ -1,7 +1,7 @@
 /**
  * ANÁLISIS PREDIGOL, the structured reading (plan UX, A9; section 26): six sections - summary, context, data, market, risks
  * and PrediGol's conclusion - each a list of facts the API sends as codes with their references, written here in the reader's
- * language. No AI writes it and no visit calls one: «Lectura automática con los datos de PrediGol», with the time of its data.
+ * language. No AI writes it and no visit calls one: «Escrita con los datos de PrediGol de las 12:30».
  *
  * Every state shows: loading, an error with its reference and a retry, the owner having turned it off (said, not hidden) and a
  * partial reading when PrediGol has not gathered the match's context yet. The conclusion carries its caveat: a probability is
@@ -11,7 +11,8 @@
  * facts and verified news, and checked sentence by sentence before it was stored - the block shows it first, in the page's
  * language: the lead, a paragraph for each side under its name, the head-to-head and what could go wrong, then the outlets of
  * the news it tells («Fuentes»). It says nothing of the forecast, the market or a pick: those stay below it, written from the
- * reading's own templates («Mercado», «Conclusión de PrediGol»). Without a chronicle, the facts: never a text the server did
+ * reading's own templates («Lo que dicen las casas» and, only when the chronicle does not say what may be expected, «Conclusión de
+ * PrediGol»). Without a chronicle, the facts: never a text the server did
  * not validate.
  *
  * THE DERIVED SECTIONS (UX-011). Besides the six, the API sends key_points, value and factors, written from the same facts
@@ -80,24 +81,25 @@ function factsOf(reading: MatchReading, key: ReadingSection["key"]): ReadingFact
   return reading.sections.find((s) => s.key === key)?.facts ?? [];
 }
 
-/** The data's time: «Con datos de las 12:30», or of a day when it is not today's. */
-function dataAt(iso: string): string {
+/** «Escrita con los datos de PrediGol de las 12:30», or of a day when it is not today's (UX-505: how and when, in one line). */
+function writtenWith(how: "ai" | "data", iso: string | null | undefined): string {
+  if (!iso) return t(`match.readingBlock.written.${how}`);
   return relativeDay(iso) === "today"
-    ? t("match.readingBlock.dataAt", { time: formatTime(iso) })
-    : t("match.readingBlock.dataAtDay", { date: formatDateTime(iso) });
+    ? t(`match.readingBlock.written.${how}At`, { time: formatTime(iso) })
+    : t(`match.readingBlock.written.${how}AtDay`, { date: formatDateTime(iso) });
 }
 
 /**
- * How a chronicle was written, under the title. IA-343: one the code wrote from the match's data (`level: "basic"`) is a data
- * summary and says so, without the AI's spark: only the AI's own chronicle is «Redactado con IA».
+ * How a chronicle was written and with data of when, under the title. IA-343: one the code wrote from the match's data
+ * (`level: "basic"`) does not carry the AI's spark: only the AI's own chronicle is «Escrita con IA».
  */
 function NarrativeLabel({ narrative }: { narrative: ReadingNarrative }) {
   if (narrative.level === "basic")
-    return <span data-level="basic">{t("match.readingBlock.narrative.basicLabel")}</span>;
+    return <span data-level="basic">{whole(writtenWith("data", narrative.data_at))}</span>;
   return (
     <span className="inline-flex items-start gap-1" data-level="full">
       <Sparkles aria-hidden className="mt-0.5 h-3 w-3 shrink-0" />
-      {t("match.readingBlock.narrative.label")}
+      <span>{whole(writtenWith("ai", narrative.data_at))}</span>
     </span>
   );
 }
@@ -124,13 +126,6 @@ function InsufficientNote({
       {t(played ? "match.readingBlock.insufficientPlayed" : "match.readingBlock.insufficient")}
     </p>
   );
-}
-
-/** The narrative's time: «Escrito con datos de las 12:30», or of a day. */
-function writtenAt(iso: string): string {
-  return relativeDay(iso) === "today"
-    ? t("match.readingBlock.narrative.writtenAt", { time: formatTime(iso) })
-    : t("match.readingBlock.narrative.writtenAtDay", { date: formatDateTime(iso) });
 }
 
 function sentences(facts: ReadingFact[]): Array<{ fact: ReadingFact; text: string }> {
@@ -222,9 +217,6 @@ function SectionView({
             <SideFacts name={teams.away} logo={teams.awayLogo} facts={away} side="away" />
           ) : null}
         </div>
-      ) : null}
-      {section.facts.some((f) => f.code === "table_after") ? (
-        <Note>{t("match.facts.tableNote")}</Note>
       ) : null}
     </section>
   );
@@ -343,7 +335,6 @@ function Closing({ sections }: { sections: readonly ReadingSection[] }) {
             {s.key === "market" && s.facts.some((f) => f.code !== "market_unpriced") ? (
               <Note>{t("match.readingBlock.marketNote")}</Note>
             ) : null}
-            {s.key === "conclusion" ? <Caveat /> : null}
           </div>
         </Part>
       ))}
@@ -599,10 +590,6 @@ export function NarrativeBody({
   // as Noticias names them: an address without its «www.» (UX-458)
   const names = (narrative.sources ?? []).map((o) => o.name.replace(/^www\./, ""));
   const outlets = [...new Set(names)].filter(Boolean);
-  // UX-447: a chronicle that closes with the forecast in words cannot say that the forecast is told apart
-  const forecast = sections.some((s) => s.key === "outlook" && s.sentences.length > 0);
-  const apart = narrative.level === "basic" ? "apartBasic" : "apart";
-  const notes = useNoPrices() ? "football" : "narrative";
   const said = CHRONICLE_KEYS.flatMap(
     (key) => sections.find((s) => s.key === key && s.sentences.length > 0) ?? [],
   );
@@ -623,14 +610,17 @@ export function NarrativeBody({
           {t("match.readingBlock.narrative.sources", { names: outlets.join(", ") })}
         </Note>
       ) : null}
-      <Note testId="narrative-apart">
-        {t(`match.readingBlock.${notes}.${apart}${forecast ? "Outlook" : ""}`)}
-      </Note>
     </div>
   );
 }
 
-/** What a probability is not; for who sees no picks, without speaking of them (UX-456). */
+/** Whether the chronicle tells the forecast in words («Qué puede esperarse», IA-546), the most careful of its versions. */
+function tellsForecast(narrative: ReadingNarrative): boolean {
+  const sections = getLocale() === "es" ? narrative.es : narrative.en;
+  return sections.some((s) => s.key === "outlook" && s.sentences.length > 0);
+}
+
+/** What a probability is not, once, at the foot of the reading; for who sees no picks, without speaking of them (UX-456). */
 function Caveat() {
   const notes = useNoPrices() ? "football.caveat" : "caveat";
   return <Note testId="reading-caveat">{t(`match.readingBlock.${notes}`)}</Note>;
@@ -647,13 +637,11 @@ function Note({ children, testId }: { children: ReactNode; testId?: string }) {
 function Frame({
   titleId,
   children,
-  right,
   label,
 }: {
   titleId: string;
   children: ReactNode;
-  right?: ReactNode;
-  /** The line under the title: how the reading was written. */
+  /** The line under the title: how the reading was written, and with data of when. */
   label?: ReactNode;
 }) {
   return (
@@ -662,22 +650,20 @@ function Frame({
       data-testid="match-reading"
       className="min-w-0 rounded-xl border border-border bg-card"
     >
-      {/* Lámina P04: «ANÁLISIS PREDIGOL» as the section's overline, and when it was written under it on a phone (beside it
-          the title broke into two lines and the hour into three). */}
-      <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 px-4 pt-3.5 [&>*:last-child:not(:first-child)]:max-sm:basis-full [&>*:last-child:not(:first-child)]:max-sm:text-left">
-        <div className="min-w-0">
-          <h2
-            id={titleId}
-            className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-primary"
-          >
-            <BookOpenText aria-hidden className="h-3.5 w-3.5 shrink-0" />
-            <span className="min-w-0 break-words">{t("match.readingBlock.title")}</span>
-          </h2>
+      {/* Lámina P04: «ANÁLISIS PREDIGOL» as the section's overline, and under it how and when it was written */}
+      <header className="px-4 pt-3.5">
+        <h2
+          id={titleId}
+          className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-primary"
+        >
+          <BookOpenText aria-hidden className="h-3.5 w-3.5 shrink-0" />
+          <span className="min-w-0 break-words">{t("match.readingBlock.title")}</span>
+        </h2>
+        {label ? (
           <p className="mt-0.5 text-xs text-muted-foreground" data-testid="reading-label">
-            {label ?? t("match.readingBlock.label")}
+            {label}
           </p>
-        </div>
-        {right}
+        ) : null}
       </header>
       <div className="@container space-y-5 px-4 pb-4 pt-3">{children}</div>
     </section>
@@ -738,42 +724,30 @@ export function ReadingView({
   }
   const narrative = reading.narrative ?? null;
   if (narrative) {
-    const apart = reading.sections.filter((s) => s.key === "market" || s.key === "conclusion");
+    // UX-505: a chronicle that says what may be expected already told the forecast; the same three figures again were one card more
+    const told = tellsForecast(narrative);
+    const apart = reading.sections.filter(
+      (s) => s.key === "market" || (s.key === "conclusion" && !told),
+    );
     return (
-      <Frame
-        titleId={titleId}
-        label={<NarrativeLabel narrative={narrative} />}
-        right={
-          <span
-            className="shrink-0 text-right text-caption text-subtle-foreground"
-            data-testid="reading-data-at"
-          >
-            {writtenAt(narrative.data_at)}
-          </span>
-        }
-      >
+      <Frame titleId={titleId} label={<NarrativeLabel narrative={narrative} />}>
         <KeyFiguresView reading={reading} teams={teams} />
         <NarrativeBody narrative={narrative} teams={teams} />
         <Closing sections={apart} />
+        <Caveat />
         {footer}
       </Frame>
     );
   }
-  const when = reading.data_at ?? reading.forecast_at;
-  const sections = reading.sections.filter(isBase);
+  // «Cómo quedaría la tabla» is a table of its own above (`KeyFiguresView`): its three sentences would say it again
+  const sections = reading.sections.filter(isBase).map((s) => ({
+    ...s,
+    facts: s.facts.filter((f) => f.code !== "table_after"),
+  }));
   return (
     <Frame
       titleId={titleId}
-      right={
-        when ? (
-          <span
-            className="shrink-0 text-right text-caption text-subtle-foreground"
-            data-testid="reading-data-at"
-          >
-            {dataAt(when)}
-          </span>
-        ) : null
-      }
+      label={whole(writtenWith("data", reading.data_at ?? reading.forecast_at))}
     >
       <InsufficientNote reading={reading} played={played} />
       {!reading.complete ? (
@@ -792,6 +766,7 @@ export function ReadingView({
           <SectionView key={s.key} section={s} teams={teams} />
         ))}
       <Closing sections={sections} />
+      <Caveat />
       {footer}
     </Frame>
   );
@@ -941,6 +916,21 @@ function FactParagraph({ facts, lead }: { facts: ReadingFact[]; lead?: ReactNode
   );
 }
 
+/** The short version stops here: past this many letters it closes with the sentence it is in, two of them at least. */
+const SHORT = 230;
+
+/** The first sentences of the lead, as many as a glance takes; the rest is one tap away, in Análisis. */
+export function shortLead(sentences: readonly NarrativeSentence[]): NarrativeSentence[] {
+  const out: NarrativeSentence[] = [];
+  let letters = 0;
+  for (const s of sentences) {
+    if (out.length > 1 && letters + s.text.length > SHORT) break;
+    out.push(s);
+    letters += s.text.length;
+  }
+  return out;
+}
+
 /** The chronicle's first stretch: its lead, or the first section it has. */
 function chronicleLead(narrative: ReadingNarrative): NarrativeSection | null {
   const sections = getLocale() === "es" ? narrative.es : narrative.en;
@@ -1006,20 +996,18 @@ export function ReadingLeadView({
           <NarrativeLabel narrative={narrative} />
         </p>
         <div data-testid="reading-narrative-lead" data-section={lead.key}>
-          <Paragraph sentences={lead.sentences} />
+          <Paragraph sentences={compact ? shortLead(lead.sentences) : lead.sentences} />
         </div>
-        <Note testId="reading-data-at">{writtenAt(narrative.data_at)}</Note>
       </div>
     );
   }
   const paragraphs = leadParagraphs(reading).filter(
     (p) => !compact || p.key === "summary" || p.key === "risks",
   );
-  const when = reading.data_at ?? reading.forecast_at;
   return (
     <div className="space-y-2.5" data-testid="reading-lead" data-kind="facts">
       <p className="text-caption text-muted-foreground" data-testid="reading-label">
-        {t("match.readingBlock.label")}
+        {whole(writtenWith("data", reading.data_at ?? reading.forecast_at))}
       </p>
       <InsufficientNote reading={reading} />
       {!reading.complete ? (
@@ -1040,7 +1028,6 @@ export function ReadingLeadView({
         </div>
       ))}
       {!compact && paragraphs.some((p) => p.key === "conclusion") ? <Caveat /> : null}
-      {when ? <Note testId="reading-data-at">{dataAt(when)}</Note> : null}
     </div>
   );
 }

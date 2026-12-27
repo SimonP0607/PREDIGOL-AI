@@ -55,7 +55,7 @@ export function ExploreTable({
   const locale = intlTag();
   const all = COLUMNS.filter((c) => desk || c !== "yellow_cards");
   const columns = tablet ? all : [sort, ...all.filter((c) => c !== sort)];
-  const head = (c: SeasonSort) => t(`playershub.explore.${desk ? "long" : "short"}.${c}`);
+  const head = (c: SeasonSort) => t(`playershub.explore.head.${c}`);
   const grey = rows.some((r) => r.short_sample);
   return (
     <section aria-labelledby="hub-explore-title" className="space-y-3" data-testid="hub-explore">
@@ -70,7 +70,7 @@ export function ExploreTable({
           ].join(" · ")}
         </span>
       </div>
-      <Card as="div" className="overflow-x-auto p-0" data-testid="hub-explore-scroll">
+      <Card as="div" className="relative overflow-x-auto p-0" data-testid="hub-explore-scroll">
         <table
           className={cn(
             "w-full border-collapse text-[0.8125rem] transition-opacity",

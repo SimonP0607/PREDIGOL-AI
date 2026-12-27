@@ -49,7 +49,7 @@ import structlog
 from psycopg.rows import dict_row
 from psycopg.types.json import Json
 
-from fbi.customer import consents, discounts, events
+from fbi.customer import consents, contact, discounts, events
 from fbi.customer.db import CustomerError, write_connection
 
 log = structlog.get_logger(__name__)
@@ -129,17 +129,13 @@ def prices() -> list[dict[str, str]]:
 
 
 def whatsapp() -> str | None:
-    """The WhatsApp Business number readers write to for renewing (FBI_SUPPORT_WHATSAPP; P7 of the plan), digits
-    only with the country code; None until the owner gives it."""
-    digits = re.sub(r"[^0-9]", "", os.environ.get("FBI_SUPPORT_WHATSAPP", ""))
-    return digits if 8 <= len(digits) <= 15 else None
+    """The WhatsApp number readers write to for renewing (fbi.customer.contact)."""
+    return contact.whatsapp()
 
 
 def reply_address() -> str | None:
-    """The address a reader's answer to a membership e-mail reaches (FBI_EMAIL_REPLY_TO of A5), if any."""
-    raw = os.environ.get("FBI_EMAIL_REPLY_TO", "").strip()
-    match = re.search(r"[^<>\s]+@[^<>\s]+", raw)
-    return match.group(0) if match else None
+    """The address a reader's answer to a membership e-mail reaches (fbi.customer.contact), if any."""
+    return contact.email()
 
 
 # ── the state ─────────────────────────────────────────────────────────────────────────

@@ -16,6 +16,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { inflateRawSync } from "node:zlib";
 import {
   expect,
   request,
@@ -38,6 +39,7 @@ const DESK = { width: 1440, height: 900 };
 const FIRST = 97250000; // seed_b5.py's provider ids: 330 finished matches, then 8 to come
 const LAST = 97250337;
 const COPA = 97251; // «QA Copa Andina»
+const SETTLED = 660; // of reader A's 668: the ones of the 330 finished matches
 const t = L.es;
 
 function sql(query: string): string {
@@ -270,6 +272,35 @@ function expectTally(api: ApiTally, want: Tally, what: string): void {
   }
 }
 
+/**
+ * The rows of an .xlsx of one sheet, each by the letter of its column: the file is a zip of XML parts (UX-499), and here only what the
+ * test asks of it is read - a text as it is written, a number as it is stored.
+ */
+function sheetRows(file: Buffer): Array<Record<string, string>> {
+  let at = 0;
+  while (file.readUInt32LE(at) === 0x04034b50) {
+    const size = file.readUInt32LE(at + 18);
+    const name = at + 30;
+    const body = name + file.readUInt16LE(at + 26) + file.readUInt16LE(at + 28);
+    if (file.toString("utf8", name, name + file.readUInt16LE(at + 26)).endsWith("sheet1.xml")) {
+      const xml = inflateRawSync(file.subarray(body, body + size)).toString("utf8");
+      const plain = (t: string) =>
+        t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+      return [...xml.matchAll(/<row r="\d+">(.*?)<\/row>/gs)].map((row) =>
+        Object.fromEntries(
+          [
+            ...(row[1] ?? "").matchAll(
+              /<c r="([A-Z]+)\d+"[^>]*>.*?<(?:t|v)[^>]*>(.*?)<\/(?:t|v)>/gs,
+            ),
+          ].map((c) => [c[1] ?? "", plain(c[2] ?? "")]),
+        ),
+      );
+    }
+    at = body + size;
+  }
+  throw new Error("the file has no sheet");
+}
+
 /** A minimal CSV reader (RFC 4180: quoted fields, doubled quotes), without the BOM. */
 function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
@@ -298,6 +329,16 @@ function parseCsv(text: string): string[][] {
   }
   if (cell || row.length) rows.push([...row, cell]);
   return rows;
+}
+
+/** What a test chooses in the filters - in their sheet at every width (lámina K06) -, and «Ver N picks» to see it. */
+async function filterBy(page: Page, choose: (sheet: Locator) => Promise<void>): Promise<void> {
+  await page.getByTestId("mypicks-filters-sheet-open").click();
+  const sheet = page.getByTestId("mypicks-filters-sheet-sheet");
+  await expect(sheet).toBeVisible();
+  await choose(sheet);
+  await page.getByTestId("mypicks-filters-sheet-show").click();
+  await expect(sheet).toBeHidden();
 }
 
 function summaryOf(page: Page): Locator {
@@ -373,18 +414,22 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
     await page.goto("/my-picks");
     await settle(page);
     const list = page.getByTestId("saved-picks");
-    await expect(page.getByTestId("mypicks-summary-counts")).toContainText("668");
-    await expect(page.getByTestId("saved-picks-more-count")).toHaveText(/^25 de 668$/);
+    // the ones still to play open the page, on their own (UX-512); the list holds the ones that are over
+    const [over, toCome] = [SETTLED, 668 - SETTLED];
+    await expect(page.getByTestId("open-picks").getByTestId("saved-pick")).toHaveCount(toCome);
+    await expect(page.getByTestId("saved-picks-more-count")).toHaveText(`25 de ${over}`);
     const more = page.getByTestId("saved-picks-more");
     for (let i = 0; i < 40 && (await more.count()) > 0; i++) {
+      const held = await list.getByTestId("saved-pick").count();
       await more.click();
-      await expect(more.or(page.getByTestId("saved-picks-all"))).toBeEnabled();
+      // the next ones are in before another tap: with the last of them the button goes away
+      await expect.poll(() => list.getByTestId("saved-pick").count()).toBeGreaterThan(held);
     }
     await expect(page.getByTestId("saved-picks-all")).toHaveText(
-      t.records.mine.picks.allShown_other.replace("{n}", "668"),
+      t.records.mine.done.allPicks_other.replace("{n}", `${over}`),
       { useInnerText: true },
     );
-    await expect(list.getByTestId("saved-pick")).toHaveCount(668);
+    await expect(list.getByTestId("saved-pick")).toHaveCount(over);
     // the days go newest first, each once, under its own heading
     const days = await list
       .getByTestId("saved-picks-day")
@@ -393,7 +438,7 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
     expect([...days].sort().reverse()).toEqual(days);
     expect(days.length).toBe(
       num(
-        `SELECT count(DISTINCT (f.kickoff_at AT TIME ZONE 'America/Bogota')::date) FROM ${picksOf(a.id)}`,
+        `SELECT count(DISTINCT (f.kickoff_at AT TIME ZONE 'America/Bogota')::date) FROM ${picksOf(a.id)} AND u.status <> 'PENDING'`,
       ),
     );
     await assertClean(page, w);
@@ -476,16 +521,16 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
       );
     expect(all.bands.reduce((n, x) => n + x.total, 0)).toBe(668);
 
-    // and the page: the panel's filters narrow the list, its totals and its breakdown together
+    // and the page: the filters narrow the list, its totals and its breakdown together
     await page.goto("/my-picks");
     await settle(page);
-    const panel = page.getByTestId("mypicks-filters-panel");
-    await expect(panel).toBeVisible();
-    await panel
-      .getByTestId("mypicks-filter-result")
-      .getByRole("button", { name: t.records.mine.filters.result.lost })
-      .click();
-    await panel.getByTestId("mypicks-filter-market").selectOption("OU");
+    await filterBy(page, async (sheet) => {
+      await sheet
+        .getByTestId("mypicks-filter-result")
+        .getByRole("button", { name: t.records.mine.filters.result.lost })
+        .click();
+      await sheet.getByTestId("mypicks-filter-market").selectOption("OU");
+    });
     const lostOu = tally(a.id, "u.status IN ('LOSS', 'HALF_LOSS') AND u.market_key = 'OU'");
     const summary = summaryOf(page);
     await expect(page.getByTestId("mypicks-summary")).toContainText(
@@ -497,23 +542,30 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
     await expect(page.getByTestId("saved-picks-more-count")).toHaveText(
       new RegExp(`^25 de ${lostOu.total}$`),
     );
-    await expect(page.getByTestId("saved-pick").first()).toHaveAttribute("data-status", "LOSS");
+    await expect(page.getByTestId("saved-picks").getByTestId("saved-pick").first()).toHaveAttribute(
+      "data-status",
+      "LOSS",
+    );
     await summary.getByTestId("mypicks-breakdown").locator("summary").click();
     const rows = summary.getByTestId("mypicks-breakdown-market");
     await expect(rows).toHaveCount(1);
-    await expect(rows.first()).toContainText(`${lostOu.total} · ${lostOu.settled}`);
+    await expect(rows.first()).toContainText(`0 de ${lostOu.settled}`);
     await expect(summary.getByTestId("mypicks-breakdown-competition")).toHaveCount(2);
     // a filter nothing matches says so, and puts the list back with one tap
-    await panel
-      .getByTestId("mypicks-filter-origin")
-      .getByRole("button", { name: t.records.mine.filters.origin.predigol })
-      .click();
+    await filterBy(page, (sheet) =>
+      sheet
+        .getByTestId("mypicks-filter-origin")
+        .getByRole("button", { name: t.records.mine.filters.origin.predigol })
+        .click(),
+    );
     await expect(page.getByText(t.records.mine.filters.empty)).toBeVisible();
     await page.getByTestId("mypicks-empty-reset").click();
-    await expect(page.getByTestId("saved-picks-more-count")).toHaveText(/^25 de 668$/);
+    await expect(page.getByTestId("saved-picks-more-count")).toHaveText(`25 de ${SETTLED}`);
+    // and without one, what they add up to is «Cómo vas», not a second card
+    await expect(page.getByTestId("mypicks-summary")).toHaveCount(0);
     // the search goes without accents and finds the league and the teams
     await page.getByTestId("mypicks-search").fill("nandu");
-    const nandu = tally(a.id, `${lima} LIKE '%nandu%'`);
+    const nandu = tally(a.id, `${lima} LIKE '%nandu%' AND u.status <> 'PENDING'`);
     await expect(page.getByTestId("saved-picks-more-count")).toHaveText(
       new RegExp(`^25 de ${nandu.total}$`),
     );
@@ -528,21 +580,23 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
     await signIn(page, a.email);
     await page.goto("/my-picks");
     await settle(page);
-    const sample = page.getByTestId("mypicks-summary-sample");
+    // everything he has: «Cómo vas», over «Todo»
+    await page.getByTestId("history-period-all").click();
     const everything = tally(a.id);
-    await expect(sample).toHaveAttribute("data-sample", "conclusive");
-    await expect(sample).toHaveText(
+    await expect(page.getByTestId("history-my_picks-roi-sample")).toHaveText(
       t.records.sample.conclusive_other
         .replace("{pts}", `${Math.round(100 / Math.sqrt(everything.settled))}`)
         .replace("{n}", `${everything.settled}`),
     );
-    await expect(page.getByTestId("mypicks-summary-units")).toBeVisible();
+    await expect(page.getByTestId("history-my_picks-profit")).toBeVisible();
+    const sample = page.getByTestId("mypicks-summary-sample");
     // 5 or more: the 66 locals at 5,50 - a margin, and the sample does not allow a conclusion yet
-    const panel = page.getByTestId("mypicks-filters-panel");
-    await panel
-      .getByTestId("mypicks-filter-band")
-      .getByRole("button", { name: t.records.mine.filters.band["5+"] })
-      .click();
+    await filterBy(page, (sheet) =>
+      sheet
+        .getByTestId("mypicks-filter-band")
+        .getByRole("button", { name: t.records.mine.filters.band["5+"] })
+        .click(),
+    );
     const five = tally(a.id, "COALESCE(u.user_odds, u.odds) >= 5");
     expect(five.settled).toBeGreaterThanOrEqual(25);
     expect(five.settled).toBeLessThan(100);
@@ -555,7 +609,7 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
     await expect(page.getByTestId("mypicks-summary-roi")).toBeVisible();
     // and only the last 60 days of them: fewer than 25 - the counts, never a return
     const since = sql(`SELECT ((now() AT TIME ZONE 'America/Bogota')::date - 60)::text`);
-    await panel.getByTestId("mypicks-filter-since").fill(since);
+    await filterBy(page, (sheet) => sheet.getByTestId("mypicks-filter-since").fill(since));
     const few = tally(
       a.id,
       `COALESCE(u.user_odds, u.odds) >= 5 AND (f.kickoff_at AT TIME ZONE 'America/Bogota')::date >= '${since}'`,
@@ -570,7 +624,7 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
     );
     await expect(page.getByTestId("mypicks-summary-units")).toHaveCount(0);
     await expect(page.getByTestId("mypicks-summary-roi")).toHaveCount(0);
-    // never a streak, in the totals or in the recap
+    // never a streak, in the totals or in the charts
     await expect(page.locator("body")).not.toContainText(/racha/i);
     await assertClean(page, w);
   });
@@ -602,8 +656,8 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
     expect(Number(s.line_value.positive)).toBeCloseTo(positive!, 3);
     expect(s.line_value.version).toBe("clv-v1");
     // one pick's own: the first started pick with a close in the list's order (the newest kick-off, then the newest record)
-    const [fixture, value] = sql(
-      `SELECT u.fixture_id, COALESCE(u.user_odds, u.odds) * pc.p_fair - 1
+    const [fixture, fair] = sql(
+      `SELECT u.fixture_id, 1 / pc.p_fair
          FROM picks.user_picks u JOIN core.fixtures f ON f.id = u.fixture_id ${close}
         WHERE u.user_id = ${a.id} AND f.kickoff_at <= now()
         ORDER BY f.kickoff_at DESC, u.id DESC LIMIT 1`,
@@ -612,23 +666,34 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
       .map(Number);
     await page.goto("/my-picks");
     await settle(page);
+    // «Tus cuotas», one tap away in «Cómo vas»: better or worse than the fair ones, by how much and how often
+    await page.getByTestId("history-period-all").click();
+    await page
+      .getByTestId("history-my_picks")
+      .getByTestId("mypicks-breakdown")
+      .locator("summary")
+      .click();
     const block = page.getByTestId("mypicks-summary-line-value");
-    await expect(block).toContainText(t.records.mine.summary.lineValue.title);
-    await expect.poll(async () => digits(await block.innerText())).toContain(String(n));
-    await expect(block).toContainText("clv-v1");
+    await expect(block).toContainText(t.records.mine.summary.odds.title);
+    await expect(block).toContainText(
+      t.records.mine.summary.odds[mean! < 0 ? "worse" : "better"].split("{positive}")[1]!.trim(),
+    );
+    await expect
+      .poll(async () => (await block.innerText()).replace(/[\u00a0\u202f]/g, " "))
+      .toContain(
+        `${Math.abs(mean! * 100)
+          .toFixed(1)
+          .replace(".", ",")} %`,
+      );
+    await expect(block).toContainText(`En ${Math.round(positive! * 100)} de cada 100`);
     const row = page
       .locator(`[data-testid="saved-pick"][data-fixture-id="${fixture}"]`)
       .filter({ has: page.getByTestId("saved-pick-line-value") })
       .first();
-    // «Valor de línea −45,8 %»: the sign and one decimal, as the reader's language writes them
-    const shown = (await row.getByTestId("saved-pick-line-value").innerText()).replace(
-      /[\u00a0\u202f]/g,
-      " ",
-    );
-    const m = /([+−]?)(\d+),(\d) %/.exec(shown);
-    expect(m, `a share with its sign in «${shown}»`).not.toBeNull();
-    const read = (m![1] === "−" ? -1 : 1) * Number(`${m![2]}.${m![3]}`);
-    expect(Math.abs(read - value! * 100)).toBeLessThanOrEqual(0.051);
+    // «Al empezar valía 1,83»: the fair odds of its close, to read beside the ones he took
+    const shown = /(\d+),(\d\d)/.exec(await row.getByTestId("saved-pick-line-value").innerText());
+    expect(shown, "the fair odds at kick-off").not.toBeNull();
+    expect(Math.abs(Number(`${shown![1]}.${shown![2]}`) - fair!)).toBeLessThanOrEqual(0.0051);
     // a match still to be played has no close yet: no line value on its pick
     const upcoming = num(
       `SELECT f.id FROM core.fixtures f WHERE f.provider_fixture_id = ${LAST - 7}`,
@@ -641,7 +706,7 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
     await assertClean(page, w);
   });
 
-  test("the CSV is the reader's own, under the same filter, in their language - and another reader's records stay out of reach", async ({
+  test("the file is the reader's own, under the same filter, in the words of the page - and another reader's records stay out of reach", async ({
     page,
   }) => {
     await page.setViewportSize(DESK);
@@ -649,11 +714,12 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
     await signIn(page, a.email);
     await page.goto("/my-picks");
     await settle(page);
-    await page
-      .getByTestId("mypicks-filters-panel")
-      .getByTestId("mypicks-filter-result")
-      .getByRole("button", { name: t.records.mine.filters.result.won })
-      .click();
+    await filterBy(page, (sheet) =>
+      sheet
+        .getByTestId("mypicks-filter-result")
+        .getByRole("button", { name: t.records.mine.filters.result.won })
+        .click(),
+    );
     const won = tally(a.id, "u.status IN ('WIN', 'HALF_WIN')");
     await expect(page.getByTestId("saved-picks-more-count")).toHaveText(
       new RegExp(`^25 de ${won.total}$`),
@@ -662,39 +728,41 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
       page.waitForEvent("download"),
       page.getByTestId("mypicks-export").click(),
     ]);
-    expect(download.suggestedFilename()).toMatch(/^predigol-mis-picks-\d{4}-\d{2}-\d{2}\.csv$/);
-    const path = await download.path();
-    const rows = parseCsv(readFileSync(path, "utf8"));
-    expect(rows[0]).toEqual([
-      "guardado",
-      "inicio",
-      "liga",
-      "pais",
-      "local",
-      "visitante",
-      "mercado",
-      "seleccion",
-      "linea",
-      "origen",
-      "cuota_mostrada",
-      "casa",
-      "tu_cuota",
-      "resultado",
-      "unidades",
-      "liquidado",
-      "prob_cierre",
-      "valor_de_linea",
+    expect(download.suggestedFilename()).toMatch(/^predigol-mis-picks-\d{4}-\d{2}-\d{2}\.xlsx$/);
+    const [head, ...lines] = sheetRows(readFileSync(await download.path()));
+    expect(Object.values(head ?? {})).toEqual([
+      "Fecha del partido",
+      "Liga",
+      "País",
+      "Local",
+      "Visitante",
+      "Mercado",
+      "Selección",
+      "Quién lo eligió",
+      "Cuota mostrada",
+      "Casa",
+      "Tu cuota",
+      "Resultado",
+      "Unidades",
+      "Valor de línea",
+      "Guardado",
+      "Terminó",
     ]);
-    const lines = rows.slice(1).filter((r) => r.length > 1);
     expect(lines.length, "one line per won pick of the reader").toBe(won.total);
-    expect(new Set(lines.map((r) => r[13]))).toEqual(new Set(["Ganado"]));
-    // only A's selections: B's «visitante» on the same matches is not there
-    expect(lines.filter((r) => r[7] === "Away")).toEqual([]);
-    expect(new Set(lines.map((r) => `${r[6]}:${r[7]}`))).toEqual(new Set(["1X2:Home", "OU:Over"]));
-    const units = lines.reduce((sum, r) => sum + Number(r[14]), 0);
+    expect(new Set(lines.map((r) => r["L"]))).toEqual(new Set(["Ganado"]));
+    // only A's selections, as Mis picks says them: B's «Gana el visitante» on the same matches is not there
+    expect(new Set(lines.map((r) => r["F"]))).toEqual(
+      new Set(["Resultado final (1X2)", "Más/Menos goles"]),
+    );
+    expect(
+      lines.filter(
+        (r) => r["G"] !== `Gana ${r["D"]}` && !/^Más de \d+(,\d+)? goles$/.test(r["G"] ?? ""),
+      ),
+    ).toEqual([]);
+    const units = lines.reduce((sum, r) => sum + Number(r["M"]), 0);
     expect(units).toBeCloseTo(won.units, 2);
 
-    // reader B: their own CSV, and no hand on A's records
+    // reader B: their own file - the CSV a program reads, with its codes -, and no hand on A's records
     const other = await apiReader(b);
     const export_ = await other.get("/api/v1/me/picks/export");
     expect(export_.status(), "reader B's own CSV").toBe(200);
@@ -732,7 +800,6 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
     await signIn(page, a.email);
     await page.goto("/my-picks");
     await settle(page);
-    await expect(page.getByTestId("mypicks-filters-panel")).toBeHidden();
     await page.getByTestId("mypicks-filters-sheet-open").click();
     const sheet = page.getByTestId("mypicks-filters-sheet-sheet");
     await expect(sheet).toBeVisible();
@@ -756,8 +823,9 @@ test.describe("Mis picks completo (plan UX, B5)", () => {
     await expect(page.getByTestId("saved-picks-more-count")).toHaveText(
       new RegExp(`^25 de ${lost.total}$`),
     );
-    await expect(page.getByTestId("saved-picks-day").first()).toBeVisible();
+    // what the filter answers goes over the list
     await expect(page.getByTestId("mypicks-summary-sample")).toBeVisible();
+    await expect(page.getByTestId("saved-picks-day").first()).toBeVisible();
     await expect(page.locator("body")).not.toContainText(/racha/i);
     await assertClean(page, w);
   });

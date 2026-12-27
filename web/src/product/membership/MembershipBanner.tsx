@@ -13,9 +13,9 @@ import { bannerText } from "./membership";
 
 export function MembershipBanner() {
   const auth = useAuth();
-  // on the membership's own page the gold card says it, and «Cómo renovar» would lead where the reader already is
+  // on Perfil and on the membership's own page a gold card says it, with the same way to renew (UX-515: it was said twice)
   const here = useRouterState({
-    select: (s) => /^\/profile\/membership\/?$/.test(s.location.pathname),
+    select: (s) => /^\/profile(\/membership)?\/?$/.test(s.location.pathname),
   });
   const m = auth.user?.membership;
   const text = m ? bannerText(m) : null;
@@ -41,7 +41,7 @@ export function MembershipBanner() {
           to="/profile"
           hash="membership"
           data-testid="membership-banner-action"
-          className="tap-y relative font-medium text-primary underline-offset-2 hover:underline"
+          className="tap-y relative inline-flex min-w-11 justify-center font-medium text-primary underline-offset-2 hover:underline"
         >
           {m.state === "none"
             ? t("profile.membership.banner.noneAction")

@@ -102,6 +102,11 @@ class World:
                 "kickoff_at, status_group) VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
                 (self.n, self.season, self.ids[home], self.ids[away], kickoff, group))))
 
+    def result(self, fixture: int, home: int, away: int) -> None:
+        with psycopg.connect(self.dsn, autocommit=True) as conn:
+            conn.execute("INSERT INTO core.fixture_results (fixture_id, goals_home, goals_away, ft_goals_home, ft_goals_away) "
+                         "VALUES (%s, %s, %s, %s, %s)", (fixture, home, away, home, away))
+
     def lineups(self, fixture: int, sides: tuple[str, ...] = ("home", "away")) -> None:
         with psycopg.connect(self.dsn, autocommit=True) as conn:
             for side in sides:
@@ -218,7 +223,7 @@ def test_without_the_owners_key_or_with_the_switch_off_nothing_is_offered_nor_su
     state = reader.get("/api/v1/me/push").json()
     assert state["available"] is True and len(push.b64url_decode(state["public_key"])) == 65
     assert (state["quiet_start"], state["quiet_end"], state["daily_cap"]) == ("22:00", "08:00", 3)
-    assert state["categories"] == {"result": True, "lineup": True, "digest": True, "account": True}
+    assert state["categories"] == {"result": True, "lineup": True, "digest": True, "picks": True, "account": True}, "all of them, until the reader leaves one"
     monkeypatch.delenv(push.KEY_ENV)
     state = reader.get("/api/v1/me/push").json()
     assert (state["available"], state["public_key"]) == (False, None), "no key (P12): nothing offered"
@@ -277,8 +282,12 @@ def test_at_most_ten_live_browsers_the_oldest_gives_way(fresh: str) -> None:
 def test_categories_the_test_and_the_bell(fresh: str, world: World) -> None:
     reader = client(READER)
     r = reader.put("/api/v1/me/push/categories", json={"digest": False, "lineup": False})
-    assert r.json() == {"result": True, "lineup": False, "digest": False, "account": True}
+    assert r.json() == {"result": True, "lineup": False, "digest": False, "picks": True, "account": True}
     assert reader.put("/api/v1/me/push/categories", json={"lineup": True}).json()["lineup"] is True
+    left = {"result": True, "lineup": True, "digest": False, "picks": False, "account": True}
+    assert reader.put("/api/v1/me/push/categories", json={"picks": False}).json() == left == reader.get("/api/v1/me/push").json()["categories"]
+    assert reader.put("/api/v1/me/push/categories", json={"result": False}).json()["picks"] is False, "leaving one says nothing of another"
+    assert reader.put("/api/v1/me/push/categories", json={"picks": True}).json()["picks"] is True
     assert reader.put("/api/v1/me/push/categories", json={"spam": True}).status_code == 422
     r = reader.post("/api/v1/me/push/test")
     assert (r.status_code, code(r)) == (409, "no_device")
@@ -326,6 +335,7 @@ def test_a_settled_pick_and_parlay_are_told_once_to_a_reader_with_a_device_and_t
     # in which a notice waits for the morning instead of being closed - with «now» this test failed every night in Colombia
     at = (datetime.now(UTC) - timedelta(days=1)).replace(hour=17, minute=0, second=0, microsecond=0)
     played = world.match("nacional", "millonarios", at - timedelta(hours=3), "finished")
+    world.result(played, 2, 1)
     won = save(fresh, me, played, "WIN", at - timedelta(minutes=30))
     save(fresh, me, played, "PENDING", None, line=1)
     save(fresh, me, played, "LOSS", at - timedelta(days=2), line=2)  # settled long ago: not news any more
@@ -335,14 +345,21 @@ def test_a_settled_pick_and_parlay_are_told_once_to_a_reader_with_a_device_and_t
             "INSERT INTO picks.user_parlays (user_id, name, created_at, combined_odds, validation, status, profit_units, "
             "settled_at) VALUES (%s, 'Sábado', %s, 3.4, '{}', 'LOST', -1, %s) RETURNING id",
             (me, at - timedelta(hours=6), at - timedelta(minutes=20)))))
+        second = world.match("santafe", "junior", at - timedelta(hours=3), "finished")
+        for n, (fixture, status) in enumerate(((played, "WIN"), (second, "LOSS")), start=1):
+            conn.execute("INSERT INTO picks.user_parlay_legs (user_parlay_id, leg_no, fixture_id, market_key, selection, snapshot, status, "
+                         "settled_at) VALUES (%s, %s, %s, '1X2', 'Home', '{}', %s, %s)", (parlay, n, fixture, status, at - timedelta(minutes=20)))
     assert run_jobs(fresh, at).results == 0, "no device: nothing written"
     reader.post("/api/v1/me/push/devices", json=Browser().body())
     report = run_jobs(fresh, at)
     assert report.results == 2 and report.errors == []
     rows = notices(fresh, me)
-    assert [(n["category"], n["dedup_key"], n["title"], n["url"]) for n in rows] == [
-        ("result", f"result:pick:{won}", "Ganado: tu pick de Atlético Nacional\u2013Millonarios", f"/matches/{played}#postmatch"),
-        ("result", f"result:parlay:{parlay}", "Perdido: tu parlay «Sábado»", "/my-picks")]
+    # which of the reader's selections it was, and how the match ended (UX-517)
+    assert [(n["category"], n["dedup_key"], n["title"], n["body"], n["url"]) for n in rows] == [
+        ("result", f"result:pick:{won}", "Ganado · Gana Atlético Nacional", "Atlético Nacional 2\u20131 Millonarios.",
+         f"/matches/{played}#postmatch"),
+        ("result", f"result:parlay:{parlay}", "Perdido · Tu parlay «Sábado»", "Acertó 1 de 2 selecciones.",
+         f"/my-picks#parlay-{parlay}")]
     assert run_jobs(fresh, at).results == 0, "each once"
     assert notices(fresh, them) == []
     reader.put("/api/v1/me/push/categories", json={"result": False})
@@ -374,14 +391,60 @@ def test_line_ups_of_a_followed_teams_match_the_bells_reminder_and_the_days_summ
     assert rows["lineup"]["dedup_key"] == f"lineup:{soon}" and rows["lineup"]["url"] == f"/matches/{soon}#lineups"
     assert rows["lineup"]["body"] == "Empieza a las 11:30." and rows["lineup"]["expires_at"] == at + timedelta(hours=2)
     assert rows["digest"]["dedup_key"] == "digest:2026-11-03" and rows["digest"]["url"] == "/home"
-    assert rows["digest"]["body"] == "Millonarios\u2013Atlético Nacional y 1 partido más: mira su análisis."
+    assert rows["digest"]["title"] == "Hoy juega Atlético Nacional"
+    assert rows["digest"]["body"] == "Millonarios\u2013Atlético Nacional, a las 11:30. Y 1 partido más de lo que sigues."
     # the bell: queued ten minutes before its minute, to go at that minute
     lead = run_jobs(fresh, at + timedelta(minutes=22))
     assert lead.reminders == 1
     reminder = next(n for n in notices(fresh, me) if n["category"] == "reminder")
     assert (reminder["dedup_key"], reminder["not_before"], reminder["title"]) == (
-        f"reminder:{other}:30", at + timedelta(minutes=30), "Empieza en 30 minutos")
+        f"reminder:{other}:30", at + timedelta(minutes=30), f"En 30 minutos: {TEAMS['santafe'][1]}\u2013{TEAMS['junior'][1]}")
     assert run_jobs(fresh, at + timedelta(minutes=40)).total == 0, "each once, the summary once a day"
+
+
+def test_the_days_summary_opens_with_the_readers_teams_and_then_their_leagues(fresh: str, world: World) -> None:
+    """UX-517: the first match of a followed league at noon hid the reader's team, that played at night."""
+    reader = client(READER)
+    me = uid(fresh, READER)
+    reader.post("/api/v1/me/push/devices", json=Browser().body())
+    at = datetime(2026, 11, 5, 14, 30, tzinfo=UTC)
+    with psycopg.connect(fresh, autocommit=True) as conn:
+        conn.execute("INSERT INTO customer.favorites (user_id, kind, ref_id, league_id) VALUES (%s, 'league', %s, %s)",
+                     (me, world.league, world.league))
+        conn.execute("INSERT INTO customer.favorites (user_id, kind, ref_id, team_id) VALUES (%s, 'team', %s, %s)",
+                     (me, world.ids["junior"], world.ids["junior"]))
+    world.match("nacional", "santafe", at + timedelta(hours=1))
+    world.match("junior", "millonarios", at + timedelta(hours=9))
+    assert run_jobs(fresh, at).digests == 1
+    told = next(n for n in notices(fresh, me) if n["category"] == "digest")
+    names = {k: v[1] for k, v in TEAMS.items()}
+    assert told["title"] == f"Hoy juega {names['junior']}"
+    assert told["body"] == f"{names['junior']}\u2013{names['millonarios']}, a las 18:30. Y 1 partido más de lo que sigues."
+
+
+def test_a_notice_says_the_hour_with_the_readers_clock_and_a_national_side_in_their_language(fresh: str, world: World) -> None:
+    """UX-498: the page follows the twelve hours the reader chose and writes «Corea del Sur»; the notice said 24 and «South Korea»."""
+    reader = client(READER)
+    me = uid(fresh, READER)
+    reader.post("/api/v1/me/push/devices", json=Browser().body())
+    at = datetime(2026, 11, 4, 16, 30, tzinfo=UTC)
+    with psycopg.connect(fresh, autocommit=True) as conn:
+        conn.execute("INSERT INTO customer.favorites (user_id, kind, ref_id, team_id) VALUES (%s, 'team', %s, %s)",
+                     (me, world.ids["nacional"], world.ids["nacional"]))
+        conn.execute("INSERT INTO customer.preferences (user_id, time_format) VALUES (%s, '12h') "
+                     "ON CONFLICT (user_id) DO UPDATE SET time_format = '12h'", (me,))
+        conn.execute("UPDATE core.teams SET name = 'South Korea', is_national = true WHERE id = %s", (world.ids["junior"],))
+    try:
+        fixture = world.match("nacional", "junior", at + timedelta(hours=2))
+        world.lineups(fixture)
+        assert run_jobs(fresh, at).lineups == 1
+        told = next(n for n in notices(fresh, me) if n["category"] == "lineup")
+        assert told["title"] == "Ya hay alineaciones: Atlético Nacional\u2013Corea del Sur"
+        assert told["body"] == "Empieza a la 1:30\u00a0pm."
+    finally:
+        with psycopg.connect(fresh, autocommit=True) as conn:
+            conn.execute("UPDATE core.teams SET name = %s, is_national = false WHERE id = %s", (TEAMS["junior"][1], world.ids["junior"]))
+            conn.execute("UPDATE customer.preferences SET time_format = '24h' WHERE user_id = %s", (me,))
 
 
 def test_a_followed_team_with_its_bell_off_gets_no_line_up_notice_and_stays_out_of_the_summary(
@@ -429,7 +492,10 @@ def test_the_summary_waits_for_09_00_and_the_membership_and_a_new_sign_in_are_th
     assert run_jobs(fresh, at).membership == 1
     assert run_jobs(fresh, at).membership == 0, "once per period"
     notice = next(n for n in notices(fresh, me) if n["category"] == "account")
-    assert (notice["title"], notice["url"]) == ("Tu membresía vence mañana", "/profile#membership")
+    # the day it says is the one of the morning it arrives, for a notice decided inside the quiet hours
+    arrives, ends = (t.astimezone(rules.zone_of("America/Bogota")).date()
+                     for t in (rules.quiet_until(at, "America/Bogota") or at, at + timedelta(hours=12)))
+    assert (notice["title"], notice["url"]) == (f"Tu membresía termina {'hoy' if arrives >= ends else 'mañana'}", "/profile#membership")
     # a sign-in from a browser the account had not used: on its devices too (the e-mail needs FBI_SELF_SERVICE)
     with psycopg.connect(fresh, autocommit=True) as conn:
         conn.execute("UPDATE auth.sessions SET user_agent = 'Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0' "
@@ -441,8 +507,7 @@ def test_the_summary_waits_for_09_00_and_the_membership_and_a_new_sign_in_are_th
             session_id="s" * 40, user_agent="Mozilla/5.0 (Linux; Android 14) Chrome/130.0 Mobile Safari/537.36")
     assert told is True
     sign_in = next(n for n in notices(fresh, me) if n["dedup_key"].startswith("account:sign_in:"))
-    assert (sign_in["title"], sign_in["body"]) == ("Nuevo inicio de sesión en tu cuenta",
-                                                   "Desde Chrome en Android. ¿No fuiste tú? Revisa tu seguridad.")
+    assert (sign_in["title"], sign_in["body"]) == ("Entraron a tu cuenta desde Chrome en Android", "Si no fuiste tú, cambia tu contraseña.")
 
 
 # ── the dispatch ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -495,8 +560,9 @@ def test_the_inbox_is_off_until_its_switch_and_then_keeps_what_was_decided_even_
     assert box["total"] == len(mine) and box["unread"] == len(mine) and box["next_offset"] is None
     item = next(i for i in box["items"] if i["category"] == "result")
     assert (item["title"], item["url"], item["read"]) == (
-        "Ganado: tu pick de Atlético Nacional\u2013Millonarios", f"/matches/{played}#postmatch", False)
-    assert set(item) == {"id", "category", "title", "body", "url", "at", "read"}, "nothing else is kept of a notice"
+        "Ganado · Gana Atlético Nacional", f"/matches/{played}#postmatch", False)
+    assert item["outcome"] == "WIN", "read from its own title (UX-517)"
+    assert set(item) == {"id", "category", "title", "body", "outcome", "url", "at", "read"}, "nothing else is kept of a notice"
     assert reader.get("/api/v1/me/inbox/unread").json() == {"unread": len(mine)}
     assert reader.get("/api/v1/me/inbox", params={"filter": "matches"}).json()["total"] == 0
     assert reader.get("/api/v1/me/inbox", params={"filter": "picks"}).json()["total"] >= 1
@@ -556,8 +622,9 @@ def test_quiet_hours_postpone_the_expiry_and_a_category_off_drop_the_ceiling_spa
     report, seen = dispatch(fresh, night)
     assert report.sent == 1 and len(seen) == 1
     morning = datetime(2026, 11, 6, 13, 5, tzinfo=UTC)
-    reader.put("/api/v1/me/push/categories", json={"digest": False})
+    reader.put("/api/v1/me/push/categories", json={"digest": False, "picks": False})
     queue(fresh, me, "digest", "digest:2026-11-06", morning)
+    queue(fresh, me, "picks", "picks:2026-11-06", morning)
     for i in range(3):
         queue(fresh, me, "result", f"result:pick:{100 + i}", morning)
     queue(fresh, me, "account", "account:membership:9", morning)
@@ -565,6 +632,7 @@ def test_quiet_hours_postpone_the_expiry_and_a_category_off_drop_the_ceiling_spa
     report, seen = dispatch(fresh, morning)
     by_key = {n["dedup_key"]: n for n in notices(fresh, me)}
     assert by_key["digest:2026-11-06"]["dropped"] == "category_off"
+    assert by_key["picks:2026-11-06"]["dropped"] == "category_off", "left before it went (UX-535)"
     # three a day of results, line-ups and summaries - the line-ups waiting since the night first
     assert [by_key[k]["status"] for k in ("lineup:1", "result:pick:100", "result:pick:101", "result:pick:102")] == [
         "sent", "sent", "sent", "dropped"]

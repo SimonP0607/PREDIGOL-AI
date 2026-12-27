@@ -56,6 +56,15 @@ function ShadowPreviewStrip() {
   );
 }
 
+/** To the page itself: what follows with the Tab key is its first control. */
+function toContent() {
+  const main = document.querySelector("main");
+  if (!main) return;
+  main.tabIndex = -1;
+  main.focus();
+  main.addEventListener("blur", () => main.removeAttribute("tabindex"), { once: true });
+}
+
 export function UserShell({
   children,
   membershipNotice = true,
@@ -88,6 +97,16 @@ export function UserShell({
         <FeedbackProvider>
           <PushProvider>
             <div className="min-h-screen bg-background">
+              {/* Who goes with the keyboard need not pass the whole bar on every page (WCAG 2.2, 2.4.1; UX-500): it waits above the
+                  screen, whole, and comes down when it has the focus. A button, not a link to «#…»: a match writes its tab there. */}
+              <button
+                type="button"
+                data-testid="skip-to-content"
+                onClick={toContent}
+                className="fixed -top-24 left-4 z-50 min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:top-[calc(0.5rem+env(safe-area-inset-top))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+              >
+                {t("common.skipToContent")}
+              </button>
               {/* The page starts below the installed app's status bar: the notices above the bar too (UX-093). */}
               <StatusBarSpace />
               <PreviewBanner />
@@ -136,7 +155,7 @@ export function UserShell({
               {/* The membership's notice (plan UX, A8): in the page's flow, never over the tab bar. */}
               <AnnouncementBanner />
               {membershipNotice ? <MembershipBanner /> : null}
-              <main className="px-safe mx-auto w-full max-w-6xl pb-6 pt-5 lg:pb-12">
+              <main className="px-safe mx-auto w-full max-w-6xl pb-6 pt-5 focus:outline-none lg:pb-12">
                 {children}
               </main>
               {/* The disclaimer (+18, no guarantee) on every screen; on a phone it also keeps the page's end clear of

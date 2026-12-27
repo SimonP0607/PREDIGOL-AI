@@ -38,15 +38,17 @@ import "@/product/match/familyReaderText";
 import "@/product/teams/difficultyText";
 import "@/product/explain/probIconsText";
 import "@/product/transparency/indexText";
-import "@/product/odds/match/oddsPageText";
+import "@/product/odds/oddsText";
 import "@/product/parlays/parlayHistText";
-import "@/product/parlays/parlayWhyText";
 import "@/product/parlays/builderOptText";
 import "@/product/teams/teamTableText";
 import "@/product/picks/selectionsText";
 import "@/product/favorites/myBooksText";
 import "@/product/shared/matchSheetsText";
 import "@/product/players/hubText";
+import "@/product/challenge/text";
+import "@/product/streaks/text";
+import "@/product/votes/text";
 // The console's words travel with the console (UX-349).
 import "@/live/texts/ai";
 import "@/live/texts/analytics";
@@ -98,7 +100,7 @@ describe("catalogs", () => {
     expect(doubled).toEqual([]);
     expect(
       translate("catalog.players.detail.profile.clubFromSquad", { team: "Deportivo Pasto" }, "es"),
-    ).toBe("Deportivo Pasto (plantilla)");
+    ).toBe("Deportivo Pasto (nómina)");
   });
 
   test("no value is empty", () => {
@@ -148,14 +150,14 @@ describe("translate", () => {
 
   test("a figure and its «%» are one piece, written in the text or filled in (UX-421)", () => {
     expect(translate("stats.implied", { pct: 52 }, "es")).toBe("impl. 52\u00a0%");
-    expect(translate("transparency.estimate.subtitle", undefined, "es")).toStartWith(
-      "Si PrediGol dice 55\u00a0%, ",
+    expect(translate("transparency.said.intro", { days: 90 }, "es")).toStartWith(
+      "Un 55\u00a0% no es una promesa: ",
     );
   });
 
   test("a leaf whose own name has dots (an audit action) is found", () => {
     expect(translate("profile.securityPanel.action.login.succeeded", undefined, "es")).toBe(
-      "Inicio de sesión",
+      "Entrada a tu cuenta",
     );
     expect(translate("profile.securityPanel.action.mfa.enrolled", undefined, "en")).toBe(
       "Two-step verification turned on",

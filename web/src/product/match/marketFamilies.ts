@@ -1,6 +1,6 @@
 /**
- * AP-P08 (FBI_MARKETS_V3): Mercados by family, as a bookmaker lays them out - Populares, Goles, Mitades, Córners, Tarjetas,
- * Tiros and Más. The catalogue's categories keep their keys; only their order and their words change here, and a family
+ * AP-P08 (FBI_MARKETS_V3): Mercados by family, as a bookmaker lays them out - Populares, Goles, Por tiempos, Córners, Tarjetas,
+ * Tiros, Faltas and Más. The catalogue's categories keep their keys; only their order and their words change here, and a family
  * without prices in force is not offered. Pure.
  */
 import type { MarketsView } from "./marketCatalog";
@@ -13,6 +13,7 @@ export const FAMILY_ORDER: readonly MarketsView[] = [
   "corners",
   "cards",
   "shots",
+  "fouls",
   "result",
 ];
 

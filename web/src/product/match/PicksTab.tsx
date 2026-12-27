@@ -17,7 +17,6 @@ import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { PICK_GRID_HOST, ShadowBadge } from "@/product/shared/Bits";
 import { Carousel } from "@/product/shared/Carousel";
-import { PickCard } from "@/product/shared/PickCard";
 import type { PickCard as PickCardData, StartedPick } from "@/lib/api/v1/types_product";
 import { ErrorState, SkeletonBlock, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
@@ -208,21 +207,9 @@ function Upcoming({ ctx, band = false }: { ctx: MatchCtx; band?: boolean }) {
       load={load}
       focused={focused}
       band={band}
-      renderPick={(p, rank, shadow, isFocused, below) =>
-        band ? (
-          <MatchPickSlide pick={p} autoOpenWhy={isFocused} below={below} />
-        ) : (
-          <PickCard
-            pick={p}
-            rank={rank}
-            shadow={shadow}
-            autoOpenWhy={isFocused}
-            hideMatch
-            onMatch
-            className="h-full"
-          />
-        )
-      }
+      renderPick={(p, _rank, _shadow, isFocused, below) => (
+        <MatchPickSlide pick={p} autoOpenWhy={isFocused} below={below} />
+      )}
     />
   );
 }
@@ -234,6 +221,8 @@ function Taken({ ctx, why }: { ctx: MatchCtx; why?: ((pickId: number) => ReactNo
   const picks = (board?.started ?? []).filter((p) => p.fixture_id === Number(ctx.fixtureId));
   const focused = useFocusedPick();
   const { told, several, below, onView } = useToldPick(picks, focused);
+  // UX-505: a reader who opens a match that had none does not start by reading so; the owner's preview does say it
+  if (q.isSuccess && picks.length === 0 && !shadow) return null;
   const cards = (
     <Block
       title={t("match.picksTab.takenTitle")}
@@ -312,9 +301,5 @@ export function PicksTab({
   // «solo fútbol» or a pause (PM-14-07): the picks of the match are not shown (and not asked for: their route answers 403)
   if (useNoPrices()) return null;
   if (ctx.phase === "scheduled") return <UpcomingPicks ctx={ctx} />;
-  return (
-    <div className="space-y-4">
-      <Taken ctx={ctx} why={why} />
-    </div>
-  );
+  return <Taken ctx={ctx} why={why} />;
 }

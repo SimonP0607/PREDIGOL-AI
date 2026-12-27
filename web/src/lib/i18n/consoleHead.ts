@@ -24,25 +24,27 @@ export const CONSOLE_TITLES = {
   rankings: ["Rankings", "Rankings"],
   dataTruth: ["Verdad de datos", "Data truth"],
   dataQuality: ["Calidad de datos", "Data quality"],
-  system: ["Sistema", "System"],
-  migration: ["Migración", "Migration"],
+  system: ["Estado del sistema", "System status"],
+  migration: ["Carga del histórico", "History load"],
   users: ["Usuarios", "Users"],
-  messages: ["Mensajes", "Messages"],
-  product: ["Producto", "Product"],
-  audit: ["Auditoría", "Audit"],
+  messages: ["Correos", "E-mails"],
+  product: ["Uso", "Usage"],
+  audit: ["Actividad", "Activity"],
   settings: ["Ajustes", "Settings"],
   support: ["Soporte", "Support"],
-  storage: ["Almacenamiento", "Storage"],
-  announcements: ["Comunicados", "Communiqués"],
-  payments: ["Avisos de pago", "Payment notices"],
+  storage: ["Espacio en disco", "Disk space"],
+  announcements: ["Comunicados", "Announcements"],
+  payments: ["Pagos", "Payments"],
 } as const satisfies Record<string, readonly [string, string]>;
 
-/** The head of a console route: «Aprendizaje · PrediGol Admin». */
+/** The head of a console route: «Aprendizaje · Consola de PrediGol». */
 export function consoleTitled(page: keyof typeof CONSOLE_TITLES) {
   return ({ matches }: { matches: ReadonlyArray<{ loaderData?: unknown }> }) => {
     const [es, en] = CONSOLE_TITLES[page];
-    return {
-      meta: [{ title: `${localeOfMatches(matches) === "en" ? en : es} · PrediGol Admin` }],
-    };
+    const title =
+      localeOfMatches(matches) === "en"
+        ? `${en} · PrediGol console`
+        : `${es} · Consola de PrediGol`;
+    return { meta: [{ title }] };
   };
 }

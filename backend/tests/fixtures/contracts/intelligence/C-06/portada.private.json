@@ -1,6 +1,6 @@
 {
   "contract": "C-06",
-  "contract_version": "1.1.0",
+  "contract_version": "1.2.0",
   "projection": "private",
   "freshness": {
     "generated_at": "2026-11-21T19:00:00Z",
@@ -227,12 +227,8 @@
         },
         {
           "id": "st-ej-rumor-fichaje",
-          "headline_es": {
-            "missing_reason": "sin_datos"
-          },
-          "summary_es": {
-            "missing_reason": "sin_datos"
-          },
+          "headline_es": "El Club Ejemplo Sur estaría interesado en un delantero de la Liga Ficticia",
+          "summary_es": "El Club Ejemplo Sur podría buscar un delantero de la Liga Ficticia para enero.",
           "category": "fichajes",
           "level": "rumor",
           "warnings": [],
@@ -275,6 +271,10 @@
           "summary_en": {
             "missing_reason": "sin_datos"
           },
+          "news_type": "transfer",
+          "weight": "baja",
+          "first_at": "2026-11-21T09:55:00Z",
+          "highlight": false,
           "status": "activa",
           "status_reason": {
             "missing_reason": "sin_datos"
@@ -284,15 +284,9 @@
           "lang": "es",
           "country": "Colombia",
           "own_text": {
-            "headline_es": {
-              "missing_reason": "sin_datos"
-            },
-            "summary_es": {
-              "missing_reason": "sin_datos"
-            },
-            "text_version": {
-              "missing_reason": "sin_datos"
-            },
+            "headline_es": "El Club Ejemplo Sur estaría interesado en un delantero de la Liga Ficticia",
+            "summary_es": "El Club Ejemplo Sur podría buscar un delantero de la Liga Ficticia para enero.",
+            "text_version": "news-general-v1",
             "headline_en": {
               "missing_reason": "sin_datos"
             },
@@ -419,12 +413,8 @@
       "items": [
         {
           "id": "st-ej-sancion-sur",
-          "headline_es": {
-            "missing_reason": "sin_datos"
-          },
-          "summary_es": {
-            "missing_reason": "sin_datos"
-          },
+          "headline_es": "L. Ejemplo se pierde el próximo partido del Club Ejemplo Sur por sanción",
+          "summary_es": "El lateral L. Ejemplo no jugará el próximo partido del Club Ejemplo Sur por acumulación de tarjetas.",
           "category": "bajas_y_sanciones",
           "level": "un_medio",
           "warnings": [],
@@ -475,6 +465,10 @@
           "summary_en": {
             "missing_reason": "sin_datos"
           },
+          "news_type": "absence",
+          "weight": "alta",
+          "first_at": "2026-11-21T13:50:00Z",
+          "highlight": false,
           "status": "activa",
           "status_reason": {
             "missing_reason": "sin_datos"
@@ -484,15 +478,9 @@
           "lang": "es",
           "country": "Colombia",
           "own_text": {
-            "headline_es": {
-              "missing_reason": "sin_datos"
-            },
-            "summary_es": {
-              "missing_reason": "sin_datos"
-            },
-            "text_version": {
-              "missing_reason": "sin_datos"
-            },
+            "headline_es": "L. Ejemplo se pierde el próximo partido del Club Ejemplo Sur por sanción",
+            "summary_es": "El lateral L. Ejemplo no jugará el próximo partido del Club Ejemplo Sur por acumulación de tarjetas.",
+            "text_version": "news-general-v1",
             "headline_en": {
               "missing_reason": "sin_datos"
             },
@@ -504,12 +492,8 @@
         },
         {
           "id": "st-ej-rumor-fichaje",
-          "headline_es": {
-            "missing_reason": "sin_datos"
-          },
-          "summary_es": {
-            "missing_reason": "sin_datos"
-          },
+          "headline_es": "El Club Ejemplo Sur estaría interesado en un delantero de la Liga Ficticia",
+          "summary_es": "El Club Ejemplo Sur podría buscar un delantero de la Liga Ficticia para enero.",
           "category": "fichajes",
           "level": "rumor",
           "warnings": [],
@@ -552,6 +536,10 @@
           "summary_en": {
             "missing_reason": "sin_datos"
           },
+          "news_type": "transfer",
+          "weight": "baja",
+          "first_at": "2026-11-21T09:55:00Z",
+          "highlight": false,
           "status": "activa",
           "status_reason": {
             "missing_reason": "sin_datos"
@@ -561,15 +549,9 @@
           "lang": "es",
           "country": "Colombia",
           "own_text": {
-            "headline_es": {
-              "missing_reason": "sin_datos"
-            },
-            "summary_es": {
-              "missing_reason": "sin_datos"
-            },
-            "text_version": {
-              "missing_reason": "sin_datos"
-            },
+            "headline_es": "El Club Ejemplo Sur estaría interesado en un delantero de la Liga Ficticia",
+            "summary_es": "El Club Ejemplo Sur podría buscar un delantero de la Liga Ficticia para enero.",
+            "text_version": "news-general-v1",
             "headline_en": {
               "missing_reason": "sin_datos"
             },
@@ -596,13 +578,13 @@
       }
     ],
     "window_hours": 72,
-    "order_version": "front-v1",
+    "order_version": "front-v2",
     "queue": {
       "items": [
         {
           "id": "st-ej-lesion-en-cola",
-          "headline_es": "Club Ejemplo Norte espera a su portero",
-          "summary_es": "El club informó que su portero está en duda para el sábado.",
+          "headline_es": "Club Ejemplo Norte espera a su arquero",
+          "summary_es": "El club informó que su arquero está en duda para el sábado.",
           "category": "bajas_y_sanciones",
           "level": "un_medio",
           "warnings": [],
@@ -652,8 +634,8 @@
           "lang": "es",
           "country": "Colombia",
           "own_text": {
-            "headline_es": "Club Ejemplo Norte espera a su portero",
-            "summary_es": "El club informó que su portero está en duda para el sábado.",
+            "headline_es": "Club Ejemplo Norte espera a su arquero",
+            "summary_es": "El club informó que su arquero está en duda para el sábado.",
             "text_version": "news-text-v1",
             "headline_en": {
               "missing_reason": "sin_datos"

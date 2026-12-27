@@ -1,10 +1,10 @@
 /**
- * The profile's «Tu fútbol» (plan UX, A13 and section 21; inside its block of the account centre since B1): the
- * leagues and teams the reader follows - or the ones suggested for Colombia, labelled, while they chose none - and the
- * same picker as the welcome to change them. Saving replaces them exactly (the API refuses beyond the limits, it
+ * The profile's «Tus equipos y ligas» (UX-515; plan UX, A13 and section 21): the teams with their bells, the leagues, the players
+ * and the markets the reader follows - or the ones suggested for Colombia, labelled, while they chose none - and the same picker
+ * as the welcome to change them. Saving replaces them exactly (the API refuses beyond the limits, it
  * never trims). They order Inicio; they never change a pick, a probability or a price.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, Loader2, Pencil } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -15,83 +15,48 @@ import type { FavoritesView } from "@/lib/api/v1/types_favorites";
 import { t } from "@/lib/i18n";
 import { useNoPrices, useUxFixSwitches } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
-import { ErrorState, SkeletonCards } from "@/product/shared/States";
+import { marketName } from "@/product/shared/markets";
+import { Card, ErrorState, SkeletonCards } from "@/product/shared/States";
 import { CalendarFeed } from "./CalendarFeed";
 import { FavoritesPicker } from "./FavoritesPicker";
 import { trackChanges } from "./analytics";
+import { catalogKeyName } from "./catalogName";
 import { beforeOf, bodyOf, changes, choiceOf, limitsOf, withBooks, type Choice } from "./model";
 import { t as tb } from "./myBooksText";
 
-function Current({ view }: { view: FavoritesView }) {
-  return (
-    <div className="space-y-2" data-testid="football-current" data-suggested={view.suggested}>
-      {view.suggested ? (
-        <p className="text-sm text-muted-foreground">{t("onboarding.panel.suggested")}</p>
-      ) : null}
-      <ul className="flex flex-wrap gap-1.5">
-        {view.leagues.map((c) => (
-          <li
-            key={`l${c.id}`}
-            className="rounded-full border border-border bg-card px-2.5 py-1 text-caption"
-          >
-            <CompetitionTag
-              name={c.name}
-              logo={c.logo_url}
-              flag={c.flag_url}
-              country={c.country}
-              size={12}
-            />
-          </li>
-        ))}
-        {view.teams.map((tm) => (
-          <li
-            key={`t${tm.id}`}
-            className="flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-caption"
-          >
-            <span aria-hidden className="contents">
-              <TeamLogo src={tm.logo_url} name={tm.name} size={12} />
-            </span>
-            {tm.name}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
+const CHIP =
+  "inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs";
 
-/** «Mis casas» as the reader keeps them (BE-132, lámina U09), the ones that stopped pricing marked «sin cuotas». */
-function MyBooks({ view }: { view: FavoritesView }) {
-  const books = view.bookmakers ?? [];
-  if (books.length === 0) return null;
+/** What the reader follows of one kind: its name and its chips; nothing while there is none. */
+function Chips({
+  title,
+  testId,
+  children,
+}: {
+  title: string;
+  testId: string;
+  children: ReactNode[];
+}) {
+  if (children.length === 0) return null;
   return (
-    <section aria-labelledby="my-books" className="space-y-2" data-testid="my-books">
-      <h2 id="my-books" className="text-sm font-semibold">
-        {tb("mybooks.title")}
-      </h2>
-      <ul className="flex flex-wrap gap-1.5">
-        {books.map((b) => (
-          <li
-            key={b.id}
-            className="rounded-full border border-border bg-card px-2.5 py-1 text-caption"
-          >
-            {b.name}
-            {b.recent ? null : (
-              <span className="text-muted-foreground"> · {tb("mybooks.stale")}</span>
-            )}
-          </li>
-        ))}
-      </ul>
+    <section className="space-y-2" data-testid={testId}>
+      <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
+      <ul className="flex flex-wrap gap-1.5">{children}</ul>
     </section>
   );
 }
 
-/** A bell per followed team (decision 8; sheet U02): the reader's own teams only, never the suggested ones. */
-function TeamBells({ view }: { view: FavoritesView }) {
+/**
+ * The followed teams, a row each with its bell (decision 8; sheet U02) - they were chips and, under them, the same teams again
+ * with a bell. The suggested ones have none: nobody has followed them yet.
+ */
+function Teams({ view }: { view: FavoritesView }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
-  if (view.suggested || view.teams.length === 0 || view.muted_teams === undefined) return null;
-  const muted = new Set(view.muted_teams);
+  if (view.teams.length === 0) return null;
+  const bells = !view.suggested && view.muted_teams !== undefined;
+  const muted = new Set(view.muted_teams ?? []);
   async function toggle(teamId: number, notify: boolean) {
     setBusy(teamId);
     setFailed(false);
@@ -104,53 +69,110 @@ function TeamBells({ view }: { view: FavoritesView }) {
     }
   }
   return (
-    <section aria-labelledby="team-bells" className="space-y-2" data-testid="team-bells">
-      <h2 id="team-bells" className="text-sm font-semibold">
-        {t("onboarding.panel.bellsTitle")}
-      </h2>
-      <p className="text-xs text-muted-foreground">{t("onboarding.panel.bellsHelp")}</p>
+    <section className="space-y-2" data-testid="team-bells">
+      <h3 className="text-xs font-medium text-muted-foreground">{t("onboarding.picker.teams")}</h3>
       <ul className="divide-y divide-border rounded-control border border-border">
         {view.teams.map((tm) => {
           const on = !muted.has(tm.id);
           return (
-            <li key={tm.id} className="flex min-h-12 items-center gap-2.5 px-3 py-1.5">
+            <li key={tm.id} className="flex min-h-12 items-center gap-2.5 px-3 py-1">
               <span aria-hidden className="contents">
-                <TeamLogo src={tm.logo_url} name={tm.name} size={20} />
+                <TeamLogo src={tm.logo_url} name={tm.name} size={22} />
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm">{tm.name}</span>
-              <button
-                type="button"
-                aria-pressed={on}
-                aria-label={t(on ? "onboarding.panel.bellOn" : "onboarding.panel.bellOff", {
-                  name: tm.name,
-                })}
-                disabled={busy === tm.id}
-                onClick={() => void toggle(tm.id, !on)}
-                data-testid="team-bell"
-                data-team={tm.id}
-                className={cn(
-                  "flex h-11 w-11 shrink-0 items-center justify-center rounded-field border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
-                  on
-                    ? "border-primary/40 bg-primary-soft text-primary"
-                    : "border-border-strong bg-elevated text-muted-foreground",
-                )}
-              >
-                {on ? (
-                  <Bell aria-hidden className="h-[1.125rem] w-[1.125rem]" />
-                ) : (
-                  <BellOff aria-hidden className="h-[1.125rem] w-[1.125rem]" />
-                )}
-              </button>
+              <span className="min-w-0 flex-1 break-words text-sm font-medium">{tm.name}</span>
+              {bells ? (
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={t(on ? "onboarding.panel.bellOn" : "onboarding.panel.bellOff", {
+                    name: tm.name,
+                  })}
+                  disabled={busy === tm.id}
+                  onClick={() => void toggle(tm.id, !on)}
+                  data-testid="team-bell"
+                  data-team={tm.id}
+                  className={cn(
+                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-field transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                    on ? "text-primary" : "text-subtle-foreground",
+                  )}
+                >
+                  {on ? (
+                    <Bell aria-hidden className="h-5 w-5" />
+                  ) : (
+                    <BellOff aria-hidden className="h-5 w-5" />
+                  )}
+                </button>
+              ) : null}
             </li>
           );
         })}
       </ul>
+      {bells ? (
+        <p className="text-xs text-muted-foreground">{t("onboarding.panel.bellsHelp")}</p>
+      ) : null}
       {failed ? (
         <p role="alert" className="text-sm text-negative">
           {t("onboarding.panel.bellFailed")}
         </p>
       ) : null}
     </section>
+  );
+}
+
+/** Everything the reader follows, by kind: teams, leagues, players, the markets they read and their houses. */
+function Current({ view, books }: { view: FavoritesView; books: boolean }) {
+  const noPrices = useNoPrices();
+  const markets = noPrices
+    ? []
+    : [
+        ...view.markets.map((m) => ({ key: m, name: marketName(m) })),
+        ...(view.catalog_markets ?? []).map((k) => ({ key: k, name: catalogKeyName(k) })),
+      ];
+  return (
+    <div className="space-y-4" data-testid="football-current" data-suggested={view.suggested}>
+      {view.suggested ? (
+        <p className="text-sm text-muted-foreground">{t("onboarding.panel.suggested")}</p>
+      ) : null}
+      <Teams view={view} />
+      <Chips title={t("onboarding.picker.leagues")} testId="football-leagues">
+        {view.leagues.map((c) => (
+          <li key={c.id} className={CHIP}>
+            <CompetitionTag
+              name={c.name}
+              logo={c.logo_url}
+              flag={c.flag_url}
+              country={c.country}
+              size={14}
+            />
+          </li>
+        ))}
+      </Chips>
+      <Chips title={t("onboarding.picker.players")} testId="football-players">
+        {view.players.map((p) => (
+          <li key={p.id} className={CHIP}>
+            {p.name}
+          </li>
+        ))}
+      </Chips>
+      <Chips title={t("onboarding.picker.markets")} testId="football-markets">
+        {markets.map((m) => (
+          <li key={m.key} className={CHIP}>
+            {m.name}
+          </li>
+        ))}
+      </Chips>
+      {/* what the reader chose is kept, and back when the mode ends (PM-14-07) */}
+      <Chips title={tb("mybooks.title")} testId="my-books">
+        {(books && !noPrices ? (view.bookmakers ?? []) : []).map((b) => (
+          <li key={b.id} className={CHIP}>
+            {b.name}
+            {b.recent ? null : (
+              <span className="text-muted-foreground"> · {tb("mybooks.stale")}</span>
+            )}
+          </li>
+        ))}
+      </Chips>
+    </div>
   );
 }
 
@@ -189,8 +211,7 @@ export function FootballPanel() {
   }
 
   return (
-    <div data-testid="football-panel">
-      <p className="mb-3 text-xs text-muted-foreground">{t("onboarding.panel.help")}</p>
+    <div className="space-y-5" data-testid="football-panel">
       {favorites.isPending ? (
         <SkeletonCards count={2} />
       ) : favorites.isError || !view ? (
@@ -228,31 +249,33 @@ export function FootballPanel() {
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
-          <Current view={view} />
-          <TeamBells view={view} />
-          {/* what the reader chose is kept, and back when the mode ends (PM-14-07) */}
-          {myBooks && !noPrices ? <MyBooks view={view} /> : null}
-          {saved ? (
-            <p role="status" className="text-sm text-positive" data-testid="football-saved">
-              {t("onboarding.panel.saved")}
-            </p>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => {
-              setEditing(myBooks ? withBooks(choiceOf(view), view) : choiceOf(view));
-              setSaved(false);
-            }}
-            data-testid="football-edit"
-            className={buttonVariants({ variant: "secondary", size: "sm" })}
-          >
-            <Pencil aria-hidden className="h-4 w-4" />
-            {view.suggested ? t("onboarding.panel.choose") : t("onboarding.panel.edit")}
-          </button>
+        <>
+          <Card as="div" className="space-y-4 p-4">
+            <Current view={view} books={myBooks} />
+            {saved ? (
+              <p role="status" className="text-sm text-positive" data-testid="football-saved">
+                {t("onboarding.panel.saved")}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(myBooks ? withBooks(choiceOf(view), view) : choiceOf(view));
+                setSaved(false);
+              }}
+              data-testid="football-edit"
+              className={buttonVariants({
+                variant: view.suggested ? "primary" : "secondary",
+                block: true,
+              })}
+            >
+              <Pencil aria-hidden className="h-4 w-4" />
+              {view.suggested ? t("onboarding.panel.choose") : t("onboarding.panel.edit")}
+            </button>
+          </Card>
           {/* the followed teams' matches in the reader's own calendar (PM-14-06; FBI_CALENDAR_FEED) */}
           <CalendarFeed />
-        </div>
+        </>
       )}
     </div>
   );

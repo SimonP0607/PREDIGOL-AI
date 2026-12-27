@@ -1,5 +1,5 @@
 /**
- * «Córners, tarjetas y mitades» for a reader (IA-479, FBI_FAMILY_READERS; contract of 16-dic, section 6; lámina P17, approved by
+ * «Córners, tarjetas y tiempos» for a reader (IA-479, FBI_FAMILY_READERS; contract of 16-dic, section 6; lámina P17, approved by
  * the owner on 18-dic-2026; UX-334): what may be drawn of the families' section, and in which order. Only calibrated lines are ever
  * drawn (the API sends a reader nothing else; this keeps it so if it ever did). Three groups - corners, cards, halves -, each
  * market in a fixed order, its lines from the lowest; a market of over and under reads as a table, one of three outcomes as a line.

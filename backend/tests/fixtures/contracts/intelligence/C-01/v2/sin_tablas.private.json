@@ -408,8 +408,8 @@
       },
       {
         "market_key": "DC",
-        "state": "en_calibracion",
-        "reason": "sin_calibrador_validado",
+        "state": "evaluable",
+        "reason": "completo",
         "readers_see": false
       },
       {
@@ -726,7 +726,7 @@
         },
         "n": 1,
         "kind": "injury",
-        "text": "El club confirmó la baja del portero para el partido del sábado.",
+        "text": "El club confirmó la baja del arquero para el partido del sábado.",
         "confirmation": "oficial",
         "warnings": [],
         "relation": {

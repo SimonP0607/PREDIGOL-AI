@@ -64,7 +64,7 @@ describe("a second leg", () => {
   });
 
   test.each([
-    ["extra_time", "Pasa Juventus · tras la prórroga"],
+    ["extra_time", "Pasa Juventus · tras el tiempo extra"],
     ["penalties", "Pasa Juventus · en penaltis"],
     ["away_goals", "Pasa Juventus · por gol de visitante"],
     ["tiebreak", "Pasa Juventus · por desempate"],

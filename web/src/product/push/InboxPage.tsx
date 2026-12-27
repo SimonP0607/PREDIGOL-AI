@@ -1,82 +1,98 @@
 /**
- * «Avisos» (plan maestro UX/UI 2026, decision 1; sheet I05): what PrediGol told this reader in the last 30 days - the
- * result of what they saved, the line-ups of their teams, the day's summary, the reminders they asked for, their account -
- * whether a device received it or not. Filters Todos · Picks · Partidos · Cuenta; «Marcar leídos»; a notice opens its page
- * and is read. Only category, title, text, link and date are kept of a notice. GET /me/inbox, behind FBI_INBOX.
+ * «Avisos» (plan maestro UX/UI 2026, decision 1; sheet I05; UX-517): what PrediGol told this reader in the last 30 days - the result of
+ * what they saved, the line-ups of their teams, the day's summary, the reminders they asked for, their account - whether a device
+ * received it or not. A result wears its mark, as in Mis picks; a notice opens its page. Opening «Avisos» is having seen them: the bell
+ * goes to zero and the new ones keep their dot while the page is open. Where this device does not receive them yet, it says so first.
+ * GET /me/inbox, behind FBI_INBOX.
  */
-import { useState } from "react";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Bell, CalendarClock, CheckCheck, ListChecks, ShieldCheck, Trophy } from "lucide-react";
+import { Bell, ListChecks, Settings2, Shirt, ShieldCheck, Target, Trophy } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { ChipChoice } from "@/components/ui/ChipChoice";
 import { v1 } from "@/lib/api/v1/client";
-import type { InboxCategory, InboxFilter, InboxItem } from "@/lib/api/v1/types_inbox";
+import type {
+  Inbox,
+  InboxCategory,
+  InboxFilter,
+  InboxItem,
+  InboxUnread,
+} from "@/lib/api/v1/types_inbox";
 import { useAuth, useNoPrices } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
-import { formatRelative } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { EmptyState, ErrorState, PageTitle, SkeletonCards } from "@/product/shared/States";
+import { RESULT_MARK } from "@/product/records/mine/marks";
+import { SECTION_TITLE } from "@/product/shared/pageTitle";
+import { Card, EmptyState, ErrorState, PageTitle, SkeletonCards } from "@/product/shared/States";
 import { INBOX_UNREAD_KEY, noticeTarget } from "./inbox";
-import { groupByDay } from "./inboxDays";
+import { InboxDevice } from "./InboxDevice";
+import { FILTERS_FROM, groupByDay, noticeWhen } from "./inboxDays";
 
 const FILTERS: readonly InboxFilter[] = ["all", "picks", "matches", "account"];
+const LIST_KEY = ["me", "inbox", "list"] as const;
+
+const allRead = (list: InfiniteData<Inbox>): InfiniteData<Inbox> => ({
+  ...list,
+  pages: list.pages.map((page) => ({
+    ...page,
+    unread: 0,
+    items: page.items.map((item) => (item.read ? item : { ...item, read: true })),
+  })),
+});
 
 const ICON: Record<InboxCategory, typeof Bell> = {
   result: Trophy,
   digest: ListChecks,
-  lineup: CalendarClock,
+  picks: Target,
+  lineup: Shirt,
   reminder: Bell,
   account: ShieldCheck,
 };
 
-function Notice({ item, onOpen }: { item: InboxItem; onOpen: (id: number) => void }) {
-  const Icon = ICON[item.category];
+export function Notice({ item, isNew }: { item: InboxItem; isNew: boolean }) {
+  const mark = item.outcome ? RESULT_MARK[item.outcome] : undefined;
+  const Icon = mark?.icon ?? ICON[item.category];
   const target = noticeTarget(item.url);
   return (
-    <li data-testid="inbox-item" data-read={item.read} data-category={item.category}>
+    <li
+      data-testid="inbox-item"
+      data-new={isNew}
+      data-category={item.category}
+      data-outcome={item.outcome ?? undefined}
+    >
       <Link
         to={target.path as never}
         {...(target.hash ? { hash: target.hash } : {})}
-        onClick={() => (item.read ? undefined : onOpen(item.id))}
-        className={cn(
-          "flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-elevated/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-          !item.read && "bg-primary/[0.04]",
-        )}
+        className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-elevated/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <span
           aria-hidden
           className={cn(
-            "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
-            item.read ? "bg-elevated text-muted-foreground" : "bg-primary-soft text-primary",
+            "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
+            mark?.tone ?? "bg-elevated text-foreground-soft",
           )}
         >
-          <Icon className="h-[1.125rem] w-[1.125rem]" />
+          <Icon className="h-4 w-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <span
-              className={cn(
-                "min-w-0 flex-1 basis-28 break-words text-sm",
-                item.read ? "font-medium" : "font-semibold",
-              )}
-            >
+          <span className="flex items-start justify-between gap-3">
+            <span className="min-w-0 break-words text-sm font-semibold leading-snug">
               {item.title}
             </span>
-            <span className="numeric shrink-0 text-xs text-muted-foreground">
-              {formatRelative(item.at)}
+            <span className="mt-px flex shrink-0 items-center gap-1.5">
+              <span className="numeric text-xs text-subtle-foreground">{noticeWhen(item.at)}</span>
+              {isNew ? (
+                <span className="h-2 w-2 rounded-full bg-primary">
+                  <span className="sr-only">{t("push.inbox.newMark")}</span>
+                </span>
+              ) : null}
             </span>
           </span>
-          <span className="mt-0.5 block text-[0.8125rem] leading-snug text-muted-foreground">
+          <span className="mt-0.5 block break-words text-[0.8125rem] leading-snug text-muted-foreground">
             {item.body}
           </span>
-          <span className="mt-1 block text-xs text-subtle-foreground">
-            {t(`push.inbox.category.${item.category}`)}
-            {item.read ? null : <span className="sr-only"> · {t("push.inbox.unreadMark")}</span>}
-          </span>
         </span>
-        {item.read ? null : (
-          <span aria-hidden className="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary" />
-        )}
       </Link>
     </li>
   );
@@ -88,9 +104,8 @@ export function InboxPage() {
   const noPrices = useNoPrices();
   const qc = useQueryClient();
   const [filter, setFilter] = useState<InboxFilter>("all");
-  const [busy, setBusy] = useState(false);
   const q = useInfiniteQuery({
-    queryKey: ["me", "inbox", "list", filter],
+    queryKey: [...LIST_KEY, filter],
     queryFn: ({ pageParam }) => v1.inbox(filter, pageParam),
     initialPageParam: 0,
     getNextPageParam: (last) => last.next_offset ?? undefined,
@@ -98,21 +113,63 @@ export function InboxPage() {
     staleTime: 30_000,
   });
   const items = (q.data?.pages ?? []).flatMap((p) => p.items);
-  const unread = q.data?.pages[0]?.unread ?? 0;
-
-  async function markRead(ids?: number[]) {
-    try {
-      const left = await v1.markInboxRead(ids);
-      qc.setQueryData(INBOX_UNREAD_KEY, left);
-      await qc.invalidateQueries({ queryKey: ["me", "inbox", "list"] });
-    } catch {
-      // the next visit tries again: a notice left unread is never a lost one
-    }
-  }
+  const first = q.data?.pages[0];
+  const unread = first?.unread ?? 0;
+  // the ones that were new when they were first seen here: they keep their dot while the page is open
+  const [fresh, setFresh] = useState<ReadonlySet<number>>(() => new Set());
+  const arrived = items.filter((i) => !i.read && !fresh.has(i.id)).map((i) => i.id);
+  if (arrived.length > 0) setFresh(new Set([...fresh, ...arrived]));
+  useEffect(() => {
+    if (unread === 0) return;
+    let done = false;
+    const mark = () => {
+      // a page opened in a tab nobody is looking at has shown nothing yet
+      if (done || document.visibilityState !== "visible") return;
+      done = true;
+      v1.markInboxRead()
+        .then((left) => qc.setQueryData(INBOX_UNREAD_KEY, left))
+        .catch(() => {
+          // the next visit tries again: a notice left unread is never a lost one
+        });
+    };
+    mark();
+    document.addEventListener("visibilitychange", mark);
+    return () => document.removeEventListener("visibilitychange", mark);
+  }, [unread, qc]);
+  // on leaving, what this visit read is no longer new: coming back from a notice shows the list without its dots
+  useEffect(
+    () => () => {
+      if (qc.getQueryData<InboxUnread>(INBOX_UNREAD_KEY)?.unread !== 0) return;
+      qc.setQueriesData<InfiniteData<Inbox>>(
+        { queryKey: LIST_KEY },
+        (list) => list && allRead(list),
+      );
+    },
+    [qc],
+  );
+  // a handful of notices needs no filter; once there was one, it stays while the reader goes from one to another
+  const [many, setMany] = useState(false);
+  if (!many && filter === "all" && (first?.total ?? 0) >= FILTERS_FROM) setMany(true);
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4" data-testid="inbox">
-      <PageTitle title={t("push.inbox.title")} subtitle={t("push.inbox.subtitle")} />
+      <PageTitle
+        title={t("push.inbox.title")}
+        subtitle={t("push.inbox.subtitle")}
+        right={
+          open ? (
+            <Link
+              to="/profile"
+              hash="notifications"
+              data-testid="inbox-settings"
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
+              <Settings2 aria-hidden />
+              {t("push.inbox.toSettings")}
+            </Link>
+          ) : undefined
+        }
+      />
       {!open ? (
         <EmptyState
           icon={<Bell aria-hidden className="h-6 w-6" />}
@@ -120,49 +177,19 @@ export function InboxPage() {
         />
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div
-              role="radiogroup"
-              aria-label={t("push.inbox.filterLabel")}
-              className="scroll-strip -mx-1 flex min-w-0 gap-2 px-1 py-1"
-              data-testid="inbox-filters"
-            >
-              {FILTERS.filter((f) => !(noPrices && f === "picks")).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  role="radio"
-                  aria-checked={filter === f}
-                  onClick={() => setFilter(f)}
-                  data-testid={`inbox-filter-${f}`}
-                  className={cn(
-                    "tap-y relative inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-[0.8125rem] font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                    filter === f
-                      ? "border-primary/40 bg-primary-soft text-primary"
-                      : "border-transparent bg-elevated text-foreground-soft hover:text-foreground",
-                  )}
-                >
-                  {t(`push.inbox.filter.${f}`)}
-                </button>
-              ))}
-            </div>
-            {unread > 0 ? (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  setBusy(true);
-                  void markRead().finally(() => setBusy(false));
-                }}
-                data-testid="inbox-read-all"
-                // on a phone it has its own line: its words start where the page's do
-                className={cn(buttonVariants({ variant: "text", size: "sm" }), "max-sm:-ml-3.5")}
-              >
-                <CheckCheck aria-hidden />
-                {t("push.inbox.readAll")}
-              </button>
-            ) : null}
-          </div>
+          <InboxDevice />
+          {many ? (
+            <ChipChoice
+              value={filter}
+              onChange={setFilter}
+              label={t("push.inbox.filterLabel")}
+              testId="inbox-filter"
+              options={FILTERS.filter((f) => !(noPrices && f === "picks")).map((f) => ({
+                value: f,
+                label: t(`push.inbox.filter.${f}`),
+              }))}
+            />
+          ) : null}
           {q.isPending ? (
             <SkeletonCards count={3} />
           ) : q.isError ? (
@@ -171,7 +198,7 @@ export function InboxPage() {
             <EmptyState
               icon={<Bell aria-hidden className="h-6 w-6" />}
               title={t(filter === "all" ? "push.inbox.empty" : "push.inbox.emptyFilter")}
-              body={t("push.inbox.emptyBody")}
+              body={filter === "all" ? t("push.inbox.emptyBody") : undefined}
             />
           ) : (
             <>
@@ -184,17 +211,20 @@ export function InboxPage() {
                     data-day={day}
                     className="space-y-2"
                   >
-                    <h2
-                      id={`inbox-day-${day}`}
-                      className="px-1 text-caption font-semibold uppercase tracking-wide text-muted-foreground"
-                    >
+                    <h2 id={`inbox-day-${day}`} className={SECTION_TITLE}>
                       {t(`push.inbox.group.${day}`)}
                     </h2>
-                    <ul className="card-surface divide-y divide-border overflow-hidden rounded-card">
-                      {group.map((item) => (
-                        <Notice key={item.id} item={item} onOpen={(id) => void markRead([id])} />
-                      ))}
-                    </ul>
+                    <Card as="div" className="overflow-hidden p-0">
+                      <ul className="divide-y divide-border">
+                        {group.map((item) => (
+                          <Notice
+                            key={item.id}
+                            item={item}
+                            isNew={fresh.has(item.id) || !item.read}
+                          />
+                        ))}
+                      </ul>
+                    </Card>
                   </section>
                 ))}
               </div>
@@ -211,16 +241,6 @@ export function InboxPage() {
               ) : null}
             </>
           )}
-          <p className="text-caption text-subtle-foreground">
-            {t("push.inbox.note")}{" "}
-            <Link
-              to="/profile"
-              hash="notifications"
-              className="font-medium text-primary underline-offset-2 hover:underline"
-            >
-              {t("push.inbox.toSettings")}
-            </Link>
-          </p>
         </>
       )}
     </div>

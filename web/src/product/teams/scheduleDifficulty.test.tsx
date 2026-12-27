@@ -1,8 +1,8 @@
 /// <reference types="bun" />
 /**
- * UX-332 (plan PM, PM-08-05; BE-123; lámina I05): «Dificultad del calendario» draws only an index the API computed, reads it
- * against its league's mean (never with labels the contract does not have), says when it is uncertain and why, and always carries
- * the contract's note and formula.
+ * UX-332, UX-511 (plan PM, PM-08-05; BE-123; lámina I05): how strong a team's coming rivals are. In a sentence under its calendar, said
+ * only when the interval says so; one tap away, only an index the API computed, read against its league's mean (never with labels the
+ * contract does not have), with what makes it uncertain and always with the contract's note and formula.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ReactNode } from "react";
@@ -16,7 +16,7 @@ import {
 import { setLocale } from "@/lib/i18n";
 import type { Envelope } from "@/lib/api/v1/types";
 import type { DifficultyRival, ScheduleDifficultyOut } from "@/lib/api/v1/types_difficulty";
-import { DifficultyCard } from "./DifficultyBlock";
+import { DifficultyFigures, DifficultyLine } from "./DifficultyBlock";
 import { difficultyAxis, difficultyToShow, eloNumber, gapNumber } from "./scheduleDifficulty";
 
 afterAll(() => setLocale("es"));
@@ -142,10 +142,46 @@ describe("UX-332: what may be drawn", () => {
   });
 });
 
-describe("UX-332: the block", () => {
+describe("UX-511: the sentence under the calendar", () => {
+  const line = (over: Partial<ScheduleDifficultyOut> = {}) =>
+    html(<DifficultyLine v={difficultyToShow(ok(data(over)))!} />);
+
+  test("against the mean of its league, in words and without a figure; the figures are folded", async () => {
+    setLocale("es");
+    const out = await line();
+    expect(out).toContain("Le vienen rivales más fuertes de lo normal en su liga.");
+    expect(out).toContain("Qué tan fuertes son sus 5 próximos rivales");
+    expect(out).toContain("<details");
+    expect(out).not.toContain("<details open");
+    expect(out.slice(0, out.indexOf("<details"))).not.toMatch(/\d{4}|Elo|Intervalo/);
+    const below = await line({ league: { ...data().league!, mean: 1620, gap: -58.4 } });
+    expect(below).toContain("Le vienen rivales más flojos de lo normal en su liga.");
+    const inside = await line({ league: { ...data().league!, mean: 1560, gap: 1.6 } });
+    expect(inside).toContain("Le vienen rivales de un nivel normal en su liga.");
+  });
+
+  test("without an interval nobody can say so: only the way to the figures", async () => {
+    setLocale("es");
+    const d = data();
+    d.difficulty = { ...d.difficulty, margin95: null, interval95: null, state: "incierto" };
+    const out = await html(<DifficultyLine v={difficultyToShow(ok(d))!} />);
+    expect(out).not.toContain('data-testid="difficulty-words"');
+    expect(out).toContain("Qué tan fuertes son sus 5 próximos rivales");
+  });
+
+  test("in English", async () => {
+    setLocale("en");
+    const out = await line();
+    expect(out).toContain("Its next opponents are stronger than usual in its league.");
+    expect(out).toContain("How strong its next 5 opponents are");
+    setLocale("es");
+  });
+});
+
+describe("UX-332: the figures", () => {
   test("the index with its margin, the league, each side, each rival, the note and the formula", async () => {
     setLocale("es");
-    const out = await html(<DifficultyCard v={difficultyToShow(ok(data()))!} />);
+    const out = await html(<DifficultyFigures v={difficultyToShow(ok(data()))!} />);
     expect(out).toContain("1562");
     expect(out).toContain("± 18");
     expect(out).toContain("Fuerza media de los rivales, tal como se les enfrenta");
@@ -188,7 +224,7 @@ describe("UX-332: the block", () => {
       margin95: 24,
       interval95: [1537.6, 1585.6],
     };
-    const out = await html(<DifficultyCard v={difficultyToShow(ok(d))!} />);
+    const out = await html(<DifficultyFigures v={difficultyToShow(ok(d))!} />);
     expect(out).toContain("Incierto");
     expect(out).toContain(
       "Lagunas FC tiene pocos partidos valorados: su valoración aún está cerca del valor de partida.",
@@ -203,7 +239,7 @@ describe("UX-332: the block", () => {
     setLocale("es");
     const d = data();
     d.difficulty = { ...d.difficulty, margin95: null, interval95: null, state: "incierto" };
-    const out = await html(<DifficultyCard v={difficultyToShow(ok(d))!} />);
+    const out = await html(<DifficultyFigures v={difficultyToShow(ok(d))!} />);
     expect(out).toContain("Sin intervalo: falta cuánto se movió la valoración de algún rival.");
     expect(out).toContain("+50 puntos frente a la media de su liga.");
     expect(out).not.toContain("± ");
@@ -213,7 +249,7 @@ describe("UX-332: the block", () => {
 
   test("in English", async () => {
     setLocale("en");
-    const out = await html(<DifficultyCard v={difficultyToShow(ok(data()))!} />);
+    const out = await html(<DifficultyFigures v={difficultyToShow(ok(data()))!} />);
     expect(out).toContain("Mean strength of the rivals, as the team faces them");
     expect(out).toContain("Rivals rated above their league&#x27;s average: +50 points.");
     expect(out).toContain("Rating 1,648 · +65 away");

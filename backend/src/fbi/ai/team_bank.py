@@ -1,6 +1,8 @@
 """The bank of a team (IA-561: the owner's fifth axis «Noticias, investigación y fuentes», step 5 - 8.2 «procedencia y vigencia» and 8.3
 «banco permanente de conocimiento»): what is known of who can play for a team ACROSS its matches, read from what is already stored.
-``team-bank-v1``. IN SHADOW: nothing of it reaches a reader, a packet, a chronicle, a decision or a pick.
+``team-bank-v1``. Of all it knows, a reader is told ONE thing: the absences carried from an earlier match that nobody has spoken of again
+(``unheard``) - in the chronicle since IA-569, in the news of the match since IA-572, each behind its switch and by the owner's yes of 26
+Dec 2026 -, as what they are and never as an absence of the new match. Nothing of it reaches a packet, a probability, a decision or a pick.
 
 WHY. The research of production (v1, ``fbi.ai.collectors``) researches a MATCH: every fact it writes is tied to that match, and the
 next match of the same team starts from nothing. A player a club gave as injured for six weeks is known for the match the page was read
@@ -125,6 +127,8 @@ class Said:
     sources: tuple[str, ...]
     by_provider: bool
     evidence: tuple[int, ...]
+    web: tuple[tuple[int, str], ...] = ()
+    """(fact, outlet) of each word of the web, in the order they were read: ``sources`` says who, not which fact each one told."""
 
 
 @dataclass(slots=True)
@@ -165,6 +169,8 @@ class Entry:
     checked_at: datetime | None
     regular: Regular
     evidence: tuple[int, ...]
+    web: tuple[tuple[int, str], ...] = ()
+    """(fact, outlet) of each word of the web it rests on, the first one first (``Said.web``); empty when only the provider told it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,7 +194,8 @@ def said(words: Iterable[Word]) -> dict[int, Said]:
         mine = sorted((w for w in rows if w.state == state), key=lambda w: (w.retrieved_at, w.id))
         out[player] = Said(player, mine[-1].name, state, tuple(sorted({w.kind for w in mine})),
                            tuple(sorted({w.source for w in mine if w.origin == "web" and w.source})),
-                           any(w.origin == "provider" for w in mine), tuple(w.id for w in mine))
+                           any(w.origin == "provider" for w in mine), tuple(w.id for w in mine),
+                           tuple((w.id, w.source) for w in mine if w.origin == "web" and w.source))
     return out
 
 
@@ -265,14 +272,14 @@ def entries(step: Step) -> list[Entry]:
         absent = s.state == "out"
         out.append(Entry(player, s.name, s.state, s.kinds, "current", "said_for_this_match", (old.since if old else when) if absent else None,
                          when, here, s.sources, s.by_provider, old.missed if old and absent else 0, old.checked_at if old and absent else None,
-                         regular(old.before if old else step.before(player)), s.evidence))
+                         regular(old.before if old else step.before(player)), s.evidence, s.web))
     for player, a in carried.items():
         newer = own.get(player)
         if newer is not None and newer.state == "out":
             continue  # said again for this match: its line is the current one
         validity, reason = carries(a, when=when) if newer is None else ("superseded", "newer_word")
         out.append(Entry(player, a.said.name, "out", a.said.kinds, validity, reason, a.since, a.told_at, a.fixture_id, a.said.sources,
-                         a.said.by_provider, a.missed, a.checked_at, regular(a.before), a.said.evidence))
+                         a.said.by_provider, a.missed, a.checked_at, regular(a.before), a.said.evidence, a.said.web))
     return sorted(out, key=lambda e: (_VALIDITY[e.validity], ORDER.index(e.state), _REGULAR[e.regular], -e.missed, e.name, e.player))
 
 
@@ -475,6 +482,16 @@ def sheet(got: Read, team: int, *, fixture_id: int | None = None) -> Sheet:
     lists = [m.kickoff for m in scope if m.listed is not None]
     return Sheet(team, got.at, target if target.fixture_id else None, tuple(entries(last)),
                  {p: tuple(steps) for p, steps in history([*scope, target], words).items()}, max(lists) if lists else None)
+
+
+def unheard(got: Read, team: int, fixture_id: int, *, at: datetime) -> list[Entry]:
+    """The absences carried to a match that may be told to a reader (IA-569 in the chronicle, IA-572 in the news of the match): still out
+    for all the bank knows, nobody has spoken of him again, a player the team was naming before - never one it was not -, and the last
+    word is of a match that has been PLAYED: «fue baja el…» of a match still ahead is not true yet. The ones the team named most first,
+    then the newest word. Pure."""
+    found = [e for e in sheet(got, team, fixture_id=fixture_id).lines
+             if e.validity == "carried" and e.state == "out" and e.regular in ("usual", "sometimes") and e.evidence and e.told_at < at]
+    return sorted(found, key=lambda e: (e.regular != "usual", -e.told_at.timestamp()))
 
 
 def news(conn: psycopg.Connection[Any], team: int, fixtures: Sequence[int], *, at: datetime) -> list[dict[str, Any]]:

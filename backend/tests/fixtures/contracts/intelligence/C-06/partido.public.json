@@ -1,6 +1,6 @@
 {
   "contract": "C-06",
-  "contract_version": "1.1.0",
+  "contract_version": "1.2.0",
   "projection": "public",
   "freshness": {
     "generated_at": "2026-11-21T19:00:00Z",
@@ -91,12 +91,8 @@
         },
         {
           "id": "st-ej-sancion-sur",
-          "headline_es": {
-            "missing_reason": "sin_datos"
-          },
-          "summary_es": {
-            "missing_reason": "sin_datos"
-          },
+          "headline_es": "L. Ejemplo se pierde el próximo partido del Club Ejemplo Sur por sanción",
+          "summary_es": "El lateral L. Ejemplo no jugará el próximo partido del Club Ejemplo Sur por acumulación de tarjetas.",
           "category": "bajas_y_sanciones",
           "level": "un_medio",
           "warnings": [],
@@ -140,7 +136,11 @@
           },
           "summary_en": {
             "missing_reason": "sin_datos"
-          }
+          },
+          "news_type": "absence",
+          "weight": "alta",
+          "first_at": "2026-11-21T13:50:00Z",
+          "highlight": false
         }
       ]
     },

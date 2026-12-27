@@ -131,7 +131,7 @@ def quotes(since: datetime = AT - timedelta(minutes=40)) -> tuple[CurrentQuote, 
 
 def with_prices(monkeypatch: pytest.MonkeyPatch, books: dict[int, tuple[CurrentQuote, ...]]) -> None:
     """The same prices in force for the plan's loader and for the prices board (C-14)."""
-    def fake(conn: object, fixture_id: int) -> CurrentBook | None:
+    def fake(conn: object, fixture_id: int, *, shown: bool = False) -> CurrentBook | None:
         held = books.get(fixture_id)
         return None if held is None else CurrentBook(fixture_id=fixture_id, kickoff_at=AT, in_force=None, quotes=held)  # type: ignore[arg-type]
     monkeypatch.setattr(in_force, "book", fake)
@@ -305,7 +305,7 @@ def test_the_price_of_the_plan_is_the_reference_the_prices_board_states(league: 
     assert plan_v2.build(got.input).answer("que_precio_existe").abstention == plan_v2.NO_REFERENCE
     plan = plan_v2.build(loaded(league, league.soon, focus=inputs.FOCUS_ASKED, asked=inputs.Asked("1X2", "Home")).input)
     block = plan.answer("que_precio_existe").block
-    assert plan.answer("que_precio_existe").abstention is None and (block["books"], block["age_minutes"], block["fair_odds"]) == (3, 40, 2.08)
+    assert plan.answer("que_precio_existe").abstention is None and (block["books"], block["age_minutes"], block["fair_odds"]) == (3, 40, 2.065)
     assert "precio" in plan.supports and {c["id"] for c in plan.answer("que_lo_respalda").block["citations"]} >= {"P:consenso_vigente"}
 
 

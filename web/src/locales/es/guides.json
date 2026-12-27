@@ -12,11 +12,11 @@
     "no": "No, gracias"
   },
   "names": {
-    "general": "Recorrido de bienvenida",
+    "general": "La bienvenida",
     "home": "Inicio",
     "matches": "Partidos",
     "live": "En vivo",
-    "match": "Centro de partido",
+    "match": "La página de un partido",
     "picks": "Picks",
     "parlays": "Parlays",
     "odds": "Cuotas",
@@ -31,7 +31,7 @@
     },
     "home": {
       "title": "Inicio",
-      "body": "Lo de hoy para ti: tus partidos primero, los picks del día —o por qué no hay— y tus resultados."
+      "body": "Lo de hoy: los picks del día, o por qué no hay, y después tus partidos."
     },
     "matches": {
       "title": "Partidos",
@@ -43,7 +43,7 @@
     },
     "myPicks": {
       "title": "Mis picks",
-      "body": "Lo que guardas se liquida solo con el resultado oficial, y ves cómo te va."
+      "body": "Lo que guardas: lo que falta por jugar, cómo vas y lo que ya terminó."
     },
     "more": {
       "title": "Más",
@@ -51,35 +51,29 @@
     }
   },
   "panel": {
-    "title": "Guías",
-    "intro": "Recorridos cortos para conocer PrediGol. Puedes verlos de nuevo cuando quieras.",
-    "auto": "Mostrar la guía la primera vez que abro una pantalla",
+    "title": "Recorridos",
+    "intro": "Cortos, para conocer cada pantalla",
+    "auto": "Mostrarlos la primera vez que abro una pantalla",
     "autoFailed": "No pudimos guardar este ajuste. Inténtalo de nuevo.",
     "view": "Ver",
-    "repeat": "Repetir",
-    "state": {
-      "pending": "Sin ver",
-      "in_progress": "A medias",
-      "completed": "Completada",
-      "skipped": "Saltada"
-    }
+    "repeat": "Ver otra vez"
   },
   "more": "Más detalle",
   "help": {
     "label": "Ver la guía de esta pantalla"
   },
   "home": {
-    "layers": {
-      "title": "Tus partidos primero",
-      "body": "«Para ti» reúne tus ligas y equipos; «PrediGol» es igual para todos. Aquí empieza tu día."
+    "day": {
+      "title": "El día en PrediGol",
+      "body": "Cuántos picks recomendamos hoy. Si no hay ninguno, te decimos por qué."
     },
     "today": {
-      "title": "Hoy en tus ligas",
-      "body": "Toca un partido para ver su análisis: el pronóstico, el contexto y, cuando lo hay, el pick con su estado real."
+      "title": "Los partidos",
+      "body": "Primero los de tus equipos y ligas; después, los que vale la pena ver. Toca uno para ver su pronóstico y su análisis."
     },
     "results": {
-      "title": "Resultados",
-      "body": "Aquí ves cómo salieron los partidos y los picks recientes, siempre con el resultado oficial."
+      "title": "Últimos resultados",
+      "body": "Cómo terminaron los partidos de las últimas 24 horas."
     }
   },
   "matches": {
@@ -89,7 +83,7 @@
     },
     "list": {
       "title": "Por competición",
-      "body": "Primero van tus ligas y lo que se está jugando. Toca un partido para ver su análisis."
+      "body": "Tus ligas y las más seguidas salen abiertas; las demás, cerradas: tócalas para abrirlas. Toca un partido para ver su análisis."
     },
     "live": {
       "title": "Cuándo se juega",
@@ -113,92 +107,85 @@
     },
     "tabs": {
       "title": "Las pestañas",
-      "body": "Empieza por Resumen; luego Análisis, Estadísticas, Mercados, Alineaciones, Noticias y Postpartido."
+      "body": "El Resumen va a lo importante. El detalle está en Análisis, Estadísticas, Mercados, Alineaciones y Noticias."
     },
     "forecast": {
       "title": "El pronóstico",
-      "body": "Toca cualquier término para ver qué significa. Un pronóstico nunca garantiza un resultado."
+      "body": "Quién gana y cuántos goles, según PrediGol. Un pronóstico nunca garantiza un resultado."
     }
   },
   "picks": {
     "list": {
       "title": "Solo lo recomendado",
-      "body": "Un pick sale solo cuando medimos ventaja frente al precio del mercado. Si nada cumple, hoy no hay picks."
+      "body": "Un pick sale solo cuando su cuota paga más de lo que vale, según PrediGol. Si ninguna lo hace, ese día no hay picks."
     },
     "filters": {
       "title": "Filtros",
-      "body": "Filtra por competición o por los que ya empezaron hoy. En cada pick puedes guardarlo o agregarlo a tu parlay."
+      "body": "Elige una liga, un mercado, una cuota o cuándo empiezan. Toca una cuota para agregarla a tu parlay."
     }
   },
   "parlays": {
     "official": {
-      "title": "Parlays de PrediGol",
-      "body": "El del día y el multi-día solo llevan selecciones que pasan todas las reglas, y nunca se rellenan."
+      "title": "Los de PrediGol",
+      "body": "El del día y el de varios días se arman solo con picks. Si no hay con qué, no hay parlay."
     },
     "builder": {
-      "title": "Armador automático",
-      "body": "Dices qué buscas y PrediGol lo arma con sus reglas, o te dice que no hay uno que valga la pena."
+      "title": "Que lo arme PrediGol",
+      "body": "Dices cuántas selecciones y para cuándo, y PrediGol las elige. Si no sale uno que valga la pena, te lo dice."
     },
     "own": {
       "title": "Arma el tuyo",
-      "body": "Agrega selecciones desde Picks, Cuotas o un partido. Las cuotas se multiplican: basta una que falle para perderlo."
+      "body": "Toca las cuotas que te gusten y se juntan en Mi parlay, con la cuota total y qué tan probable es que acierten todas."
     }
   },
   "odds": {
     "tabs": {
-      "title": "Un mercado a la vez",
-      "body": "Cambia entre 1X2, goles, ambos marcan y más. Cada tablero muestra la mejor cuota de cada selección."
+      "title": "Elige qué cuotas ver",
+      "body": "Quién gana, los goles y si ambos marcan. En «Más» están todos los demás mercados: córners, tarjetas, goleadores…"
     },
-    "fair": {
-      "title": "¿Qué es la cuota justa?",
-      "body": "Es la cuota sin el margen de la casa. Sirve para ver si la mejor cuota paga más de lo que vale."
+    "match": {
+      "title": "Toca un partido",
+      "body": "Se abren todas sus cuotas: puedes comparar lo que paga cada casa y ver si subieron o bajaron."
+    },
+    "price": {
+      "title": "Toca una cuota",
+      "body": "Entra en tu parlay. Tócala otra vez para quitarla."
     }
   },
   "my_picks": {
     "results": {
-      "title": "Tus resultados",
-      "body": "Hoy, 7 y 30 días, en unidades: PrediGol no maneja dinero. Cuentan solo los picks con cuota."
+      "title": "Cómo vas",
+      "body": "Cuántos ganaste en 7 días, en 30 o en total. PrediGol no maneja dinero: contamos en unidades."
     },
     "saved": {
-      "title": "Picks guardados",
-      "body": "Se liquidan solos con el resultado oficial. En cada uno puedes anotar la cuota que tomaste."
+      "title": "Por jugar",
+      "body": "Tus picks y tus parlays que faltan por terminar, con el marcador mientras se juegan."
     },
     "parlays": {
-      "title": "Tus parlays",
-      "body": "Aquí quedan los parlays que armas; se liquidan igual, con el resultado oficial."
+      "title": "Terminados",
+      "body": "Cómo terminó cada uno. Toca un parlay para ver sus selecciones."
     }
   },
   "profile": {
     "account": {
       "title": "Tu cuenta",
-      "body": "Aquí están tu alias (así te saluda PrediGol), tu correo —que no se cambia aquí— y el estado de tu cuenta.",
-      "tap": "Toca un bloque para abrirlo."
+      "body": "Tu apodo, tu contraseña y quién ha entrado a tu cuenta.",
+      "membership": "Debajo, tu membresía: hasta cuándo va y cómo renovarla."
     },
     "football": {
-      "title": "Tu fútbol, idioma y zona",
-      "body": "Las ligas, equipos, jugadores y mercados que sigues ordenan lo que ves; nunca cambian un pick, una probabilidad ni una cuota.",
-      "region": "En Idioma y zona eliges español o inglés y tu zona horaria: todas las horas salen en tu zona."
+      "title": "Equipos y ligas",
+      "body": "Los que sigues salen primero en toda la página. No cambian ningún pick ni pronóstico."
     },
     "notifications": {
-      "title": "Notificaciones",
-      "body": "Los correos de cuenta, seguridad, privacidad y cambios legales llegan siempre. Los recordatorios de membresía, las respuestas de soporte y los avisos del servicio los eliges tú.",
-      "digest": "También puedes pedir el resumen semanal por correo.",
-      "device": "Y activar los avisos en este dispositivo."
-    },
-    "privacy": {
-      "title": "Privacidad",
-      "body": "Qué aceptaste y cuándo, las estadísticas de uso (apagadas salvo que las actives), una copia de tus datos y cómo hacer consultas, reclamos o borrar tu cuenta."
-    },
-    "security": {
-      "title": "Seguridad",
-      "body": "Cambia tu contraseña, activa la verificación en dos pasos, cierra las sesiones que no reconozcas y revisa tu actividad reciente."
+      "title": "Avisos y correos",
+      "body": "Qué te avisamos en tu dispositivo y qué correos te llegan.",
+      "digest": "También puedes pedir un resumen semanal por correo."
     },
     "last": {
-      "title": "Membresía y Ayuda",
-      "titleHelp": "Ayuda",
-      "membership": "Tu membresía: su estado, los días que quedan y cómo renovar.",
-      "help": "En Ayuda: las preguntas frecuentes, «Reportar un problema», tus mensajes y las guías.",
-      "whatsapp": "También hay un número de WhatsApp para escribirnos."
+      "title": "Tus datos y la ayuda",
+      "body": "En «Privacidad y datos» ves lo que aceptaste, descargas lo que guardamos de ti o pides borrarlo.",
+      "wellbeing": "Si prefieres no ver apuestas, está «Solo fútbol o una pausa».",
+      "help": "Y en «Ayuda», las preguntas frecuentes y cómo escribirnos."
     }
   }
 }

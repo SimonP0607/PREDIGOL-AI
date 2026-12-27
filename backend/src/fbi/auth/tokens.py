@@ -61,6 +61,9 @@ STATUS_FOR: dict[str, str] = {"invite": "invited", "reset": "active", "unlock": 
 """The state the account must be in for a link of each kind to leave and to work."""
 PER_HOUR = 3
 """Links of one kind an account may be sent in an hour (plan UX, section 19: «un límite de 3 por hora»)."""
+PER_DAY = 10
+"""And in 24 hours (SEG-042). Whoever knows one address could ask for three an hour the whole day, for a new password and to unlock the account: 144 e-mails
+to that person, and more than the 90 a day that everybody's e-mails share (``fbi.messaging.outbox``)."""
 KEEP_DAYS = 30
 """A row is kept this long after it was used, expired or replaced (plan UX, section 17)."""
 NONCE_BYTES = 32
@@ -98,20 +101,21 @@ def _lock_account(conn: psycopg.Connection[Any], user_id: int) -> None:
     conn.execute("SELECT pg_advisory_xact_lock(hashtextextended('account-tokens:' || %s::text, 7041))", (user_id,))
 
 
-def sent_last_hour(conn: psycopg.Connection[Any], user_id: int, purpose: str) -> int:
-    row = conn.execute("SELECT count(*) FROM auth.account_tokens WHERE user_id = %s AND purpose = %s "
-                       "AND created_at > now() - interval '1 hour'", (user_id, purpose)).fetchone()
-    return int(row[0]) if row else 0
+def _capped(conn: psycopg.Connection[Any], user_id: int, purpose: str) -> bool:
+    """Whether the account was already sent all the links of this kind it may get in an hour, or in a day."""
+    row = conn.execute("SELECT count(*) FILTER (WHERE created_at > now() - interval '1 hour'), count(*) FROM auth.account_tokens "
+                       "WHERE user_id = %s AND purpose = %s AND created_at > now() - interval '1 day'", (user_id, purpose)).fetchone()
+    return row is not None and (int(row[0]) >= PER_HOUR or int(row[1]) >= PER_DAY)
 
 
 def issue(conn: psycopg.Connection[Any], user_id: int, purpose: Purpose) -> int | None:
     """A new link of ``purpose`` for an account: its row - a nonce and no hash yet: the link is made when its e-mail
-    leaves - or None when the account was sent PER_HOUR links of this kind in the last hour. The earlier links of
-    the same kind stop working (replaced)."""
+    leaves - or None when the account was sent PER_HOUR links of this kind in the last hour, or PER_DAY in the last day.
+    The earlier links of the same kind stop working (replaced)."""
     if purpose not in LIFETIME:
         raise ValueError(f"no link of kind {purpose!r}")
     _lock_account(conn, user_id)
-    if sent_last_hour(conn, user_id, purpose) >= PER_HOUR:
+    if _capped(conn, user_id, purpose):
         return None
     revoke_open(conn, user_id, (purpose,), "superseded")
     row = conn.execute("INSERT INTO auth.account_tokens (user_id, purpose, nonce) VALUES (%s, %s, %s) RETURNING id",

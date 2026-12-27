@@ -87,7 +87,11 @@ describe("the registry", () => {
 
 describe("who is owed what", () => {
   const general = GUIDES.general;
-  const seen = (status: GuideState["status"], step = 0, version = 1) => ({ status, step, version });
+  const seen = (status: GuideState["status"], step = 0, version = general.version) => ({
+    status,
+    step,
+    version,
+  });
 
   test("never seen: start; completed or skipped: nothing; left half way: resume from the step", () => {
     expect(owed(general, undefined)).toBe("start");
@@ -363,8 +367,9 @@ describe("the guides of the screens", () => {
   test("every anchor a step rests on is drawn by the code (data-guide) on some screen", () => {
     const src = (file: string) => readFileSync(join(import.meta.dir, "..", file), "utf8");
     const code = [
+      "home/HomeHero.tsx",
       "home/TodayBlocks.tsx",
-      "home/ParaTi.tsx",
+      "home/UpcomingBlock.tsx",
       "home/ResultsBlock.tsx",
       "matches/Filters.tsx",
       "matches/MatchesPage.tsx",
@@ -374,15 +379,15 @@ describe("the guides of the screens", () => {
       "match/MatchPage.tsx",
       "match/ForecastBlock.tsx",
       "picks/PicksPage.tsx",
-      "parlays/Builder.tsx",
-      "parlays/ParlaysPage.tsx",
-      "records/ParlayRecordCard.tsx",
-      "odds/OddsScreen.tsx",
-      "odds/byMatch/ByMatchView.tsx",
-      "odds/explorer/Navigation.tsx",
-      "odds/explorer/MarketCard.tsx",
-      "odds/explorer/OddsExplorer.tsx",
-      "records/MyPicksPage.tsx",
+      "picks/MorePicks.tsx",
+      "parlays/OursBlock.tsx",
+      "parlays/OwnBlock.tsx",
+      "parlays/BuilderSheet.tsx",
+      "odds/board/OddsBoard.tsx",
+      "odds/board/OddsRows.tsx",
+      "records/mine/OpenRecords.tsx",
+      "records/mine/HowYouDo.tsx",
+      "records/mine/Finished.tsx",
       "../components/layout/Bars.tsx",
       "../components/layout/MoreSheet.tsx",
     ]
@@ -390,7 +395,7 @@ describe("the guides of the screens", () => {
       .join("\n");
     // the blocks of Perfil carry data-guide={`profile-${id}`}, one per block
     expect(src("profile/Block.tsx")).toContain("data-guide={`profile-${id}`}");
-    const dynamic = ["layer-for-you", "layer-predigol", "nav-home", "nav-matches", "nav-picks"];
+    const dynamic = ["nav-home", "nav-matches", "nav-picks"];
     for (const g of GUIDE_LIST.filter(launchable))
       for (const step of g.steps)
         for (const anchor of step.anchors) {
@@ -445,54 +450,43 @@ describe("the guides of the screens", () => {
 });
 
 describe("the guide of Perfil", () => {
-  const all: ProfileFacts = {
-    digest: true,
-    device: true,
-    whatsapp: true,
-    membership: true,
-    desk: false,
-  };
-  const none: ProfileFacts = {
-    digest: false,
-    device: false,
-    whatsapp: false,
-    membership: false,
-    desk: true,
-  };
+  const all: ProfileFacts = { digest: true, membership: true, wellbeing: true };
+  const none: ProfileFacts = { digest: false, membership: false, wellbeing: false };
 
-  test("six steps, owed, with no welcome, on the page's blocks", () => {
+  test("four steps, owed, with no welcome, on the page's blocks", () => {
     const g = GUIDES.profile;
     expect(g.mandatory).toBe(true);
     expect(g.welcome).toBe(false);
     expect(g.steps.map((s) => s.id)).toEqual([...PROFILE_STEPS]);
-    expect(stepCount(g)).toBe(6);
+    expect(stepCount(g)).toBe(4);
     expect(g.steps.flatMap((s) => s.anchors).every((a) => a.startsWith("profile-"))).toBe(true);
   });
 
-  test("it asks for no «¿Seguimos?» and cannot be skipped, only paused", () => {
+  test("it asks for no «¿Seguimos?» and cannot be skipped, only paused; begun before it was shorter, it starts over", () => {
     const g = GUIDES.profile;
-    expect(owed(g, { status: "in_progress", step: 3, version: 1 })).toBe("resume");
+    expect(owed(g, { status: "in_progress", step: 2, version: 2 })).toBe("resume");
+    expect(owed(g, { status: "in_progress", step: 5, version: 1 })).toBe("start");
+    expect(owed(g, { status: "completed", step: 5, version: 1 })).toBeNull();
     expect(blockedBy(g, { ...FREE, consentsDue: true })).toBe("consents-due");
     expect(blockedBy(g, { ...FREE, auto: false, skipsInARow: 5 })).toBeNull();
   });
 
   test("the words are built from what exists for the account, never naming what is off", () => {
+    expect(profileParts("account", none)).toEqual(["guides.profile.account.body"]);
+    expect(profileParts("account", all)).toEqual([
+      "guides.profile.account.body",
+      "guides.profile.account.membership",
+    ]);
     expect(profileParts("notifications", none)).toEqual(["guides.profile.notifications.body"]);
     expect(profileParts("notifications", all)).toEqual([
       "guides.profile.notifications.body",
       "guides.profile.notifications.digest",
-      "guides.profile.notifications.device",
     ]);
-    expect(profileParts("last", none)).toEqual(["guides.profile.last.help"]);
-    expect(profileParts("last", all)).toEqual([
-      "guides.profile.last.membership",
+    expect(profileParts("last", none)).toEqual([
+      "guides.profile.last.body",
       "guides.profile.last.help",
-      "guides.profile.last.whatsapp",
     ]);
-    expect(profileParts("account", all)).toContain("guides.profile.account.tap");
-    expect(profileParts("account", none)).not.toContain("guides.profile.account.tap");
-    expect(profileTitle("last", { membership: false })).toBe("guides.profile.last.titleHelp");
-    expect(profileTitle("last", { membership: true })).toBe("guides.profile.last.title");
+    expect(profileParts("last", all)).toContain("guides.profile.last.wellbeing");
   });
 
   test("every part of every step exists in both languages and stays short", () => {
@@ -504,7 +498,7 @@ describe("the guide of Perfil", () => {
           expect(text, `${lang} ${key}`).not.toBe(key);
           expect(text.length, `${lang} ${key}`).toBeLessThanOrEqual(190);
         }
-        expect(translate(profileTitle(step, none))).not.toContain("guides.profile");
+        expect(translate(profileTitle(step))).not.toContain("guides.profile");
       }
     }
     setLocale("es");

@@ -113,16 +113,16 @@ describe("what C-09 says, as the page reads it", () => {
 describe("the club's page (lámina 11)", () => {
   test("the coach and the foundation among its facts, who may miss the next match and the leagues won", async () => {
     const html = await page(answer());
-    expect(html).toContain("Entrenador");
+    expect(html).toContain("Técnico");
     expect(html).toContain("G. Moreno");
     expect(html).toContain("1947");
     const block = html.slice(html.indexOf('data-testid="profile-absences"'));
-    expect(block).toContain("Bajas y sancionados");
+    expect(block).toContain("Quién falta en el próximo partido");
     expect(block).toContain('href="/players/14"');
     expect(block).toContain("Sancionado");
-    expect(block).toContain("Centrocampista");
+    expect(block).toContain("Mediocampista");
     expect(block).toContain("Un medio · Diario Ejemplo · hace 20 h");
-    expect(block).toContain("revisado hace 10 h");
+    expect(block).toContain("Revisado hace 10 h.");
     expect(html).toContain("Ligas ganadas");
     expect(html).toContain("desde 2018");
     expect(html).toContain("2025, 2022");
@@ -133,22 +133,20 @@ describe("the club's page (lámina 11)", () => {
       report_checked_at: hoursAgo(10),
       unavailable: { items: [], missing_reason: "sin_resultados" },
     };
-    expect(await page(answer({ availability: report }))).toContain(
-      "Nadie figura en el parte de bajas para el próximo partido.",
-    );
+    expect(await page(answer({ availability: report }))).toContain("Por ahora no falta nadie.");
     const without = await page(answer({ availability: missing("sin_cobertura") }));
-    expect(without).not.toContain("Bajas y sancionados");
+    expect(without).not.toContain("Quién falta en el próximo partido");
   });
 
   test("while C-09 answers, its facts keep their place", async () => {
     const html = await page(null);
-    expect(html).toContain("Entrenador");
+    expect(html).toContain("Técnico");
     expect(html).toContain("Fundación");
-    expect(html).not.toContain("Bajas y sancionados");
+    expect(html).not.toContain("Quién falta en el próximo partido");
   });
 });
 
-describe("the tab «Plantilla»", () => {
+describe("the tab «Nómina»", () => {
   const squad = [
     player(14, { name: "B. Restrepo", position: "Midfielder", shirt_number: 14 }),
     player(9, { name: "J. Ramírez", shirt_number: 9, minutes: 1512, goals: 9 }),
@@ -159,13 +157,13 @@ describe("the tab «Plantilla»", () => {
   test("by position, most minutes first, each with his number and whether he may miss the next match", async () => {
     const html = await page(answer(), { tab: "squad", players: squad });
     const at = (text: string) => html.indexOf(text);
-    expect(at("Porteros")).toBeLessThan(at("Centrocampistas"));
-    expect(at("Centrocampistas")).toBeLessThan(at("Delanteros"));
+    expect(at("Arqueros")).toBeLessThan(at("Mediocampistas"));
+    expect(at("Mediocampistas")).toBeLessThan(at("Delanteros"));
     expect(at("J. Ramírez")).toBeLessThan(at("A. Torres"));
-    expect(html).toContain("Dorsal 9");
+    expect(html).toContain("Número 9");
     const row = html.slice(at("B. Restrepo"), at("Delanteros"));
     expect(row).toContain("Sancionado");
-    expect(html).toContain("Plantilla actual. Las cifras son de esta temporada");
+    expect(html).toContain("Nómina actual. Las cifras son de esta temporada");
     expect(html).toContain("Ordenar por goles");
   });
 

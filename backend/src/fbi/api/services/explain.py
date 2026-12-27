@@ -166,7 +166,7 @@ def _likely(m: ForecastMarket) -> tuple[str, Decimal] | None:
 
 
 def _forecast(conn: Conn, fixture_id: int, *, preview: bool, at: datetime | None) -> Explanation:
-    found = forecast_service.match_forecast(conn, fixture_id, preview=preview, at=at)
+    found = forecast_service.match_forecast(conn, fixture_id, preview=preview, at=at, counts=False)
     terms = ("forecast", "probability", "calibrated", "pick", "value")
     if found.status is not DataStatus.OK or found.data is None:
         return _answer("match", fixture_id, "forecast", [_say("forecast_hidden")], answered=False, terms=terms)

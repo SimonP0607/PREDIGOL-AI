@@ -103,7 +103,7 @@ def fresh(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     with psycopg.connect(database, autocommit=True) as conn:
         conn.execute("UPDATE auth.users SET display_name = %s WHERE email = %s", (READER_NAME, READER))
     consents._clear.clear()
-    monkeypatch.delenv(consents.GATE_ENV, raising=False)
+    monkeypatch.setenv(consents.GATE_ENV, "0")
     monkeypatch.delenv("FBI_EMAIL_SEND", raising=False)
     monkeypatch.delenv("FBI_RESEND_WEBHOOK_SECRET", raising=False)
     yield database
@@ -615,10 +615,11 @@ def test_the_owners_notices_carry_counts_and_a_link_never_a_readers_data(fresh: 
         assert "https://predigol.example/admin/" in d.body, d.kind
     by_kind = {d.kind: d for d in drafts}
     assert "2 solicitudes nuevas" in by_kind["ticket_new"].title
-    assert "falta la clave o el remitente" in by_kind["outbox_failing"].body
+    assert "falta conectar el servicio de correo" in by_kind["outbox_failing"].body and "FBI_" not in by_kind["outbox_failing"].body
     assert "1 correo falló" in by_kind["outbox_failing"].body and "1 correo espera" in by_kind["outbox_failing"].body
     assert "resend 422 validation_error" in by_kind["outbox_failing"].body
-    assert "2 veces seguidas" in by_kind["synthetic_failed"].title
+    assert by_kind["synthetic_failed"].title == "La visita de prueba falló 2 veces seguidas"
+    assert "UTC" not in by_kind["synthetic_failed"].body, "the owner's own hour (UX-518)"
     assert notices.write(conn, drafts) == 4
     assert notices.write(conn, notices.collect(conn, at=datetime.now(UTC), sending=True, provider=False)) == 0
     rows = conn.execute("SELECT kind, status FROM audit.notifications WHERE kind IN ('ticket_new', 'privacy_due', "
@@ -693,7 +694,7 @@ def test_a_published_material_change_is_one_message_per_reader_who_accepted_the_
     assert enqueue_legal_changes(conn) == 0, "a change that is not material asks no one"
     fake["terms"] = published(("2026-12-01", True))
     assert enqueue_legal_changes(conn) == 0, "the first published version is not a change"
-    monkeypatch.delenv(consents.GATE_ENV)
+    monkeypatch.setenv(consents.GATE_ENV, "0")
     fake["terms"] = published(("2026-11-01", True), ("2027-01-01", True))
     assert enqueue_legal_changes(conn) == 0, "without the gate the e-mail would promise what does not happen"
     conn.rollback()

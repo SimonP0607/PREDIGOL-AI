@@ -206,6 +206,9 @@ test("a full day of matches: a touch builds nothing it already had, and only wha
     if (inp > INP_MS) wrong.push(`${name} takes ${Math.round(inp)} ms`);
   }
   expect(wrong).toEqual([]);
+  // one state of the day: every competition open (the whole day opens only the big ones and the reader's own, UX-508)
+  await chips.nth(1).tap();
+  await page.waitForTimeout(1200);
   const drawn = await page.evaluate(() => {
     const rows = Array.from(document.querySelectorAll("[data-competition]"), (section) =>
       section.querySelector('a[href^="/matches/"]'),

@@ -56,13 +56,18 @@ function withHalves(part: string, halves: number): string {
   return halves > 0 ? `${part} ${t("records.dayNav.parts.halves", { count: halves })}` : part;
 }
 
-/** The day in words: every pick once, nulls and voids apart, half results beside their side (plan PICKS, D3). */
+/**
+ * The day in words: every pick once, nulls and voids apart, half results beside their side (plan PICKS, D3). Only what there is
+ * (UX-510): before the first match «3 picks», never «0 ganados · 0 perdidos · 3 por jugar».
+ */
 export function summaryText(sum: DaySummary): string {
-  return [
-    t("records.dayNav.parts.picks", { count: sum.count }),
-    withHalves(t("records.dayNav.parts.won", { count: sum.won }), sum.halfWon),
-    withHalves(t("records.dayNav.parts.lost", { count: sum.lost }), sum.halfLost),
-    ...(sum.voids > 0 ? [t("records.dayNav.parts.voids", { count: sum.voids })] : []),
-    t("records.dayNav.parts.open", { count: sum.open }),
-  ].join(" · ");
+  const parts = [t("records.dayNav.parts.picks", { count: sum.count })];
+  if (sum.open === sum.count) return parts[0]!;
+  if (sum.won > 0)
+    parts.push(withHalves(t("records.dayNav.parts.won", { count: sum.won }), sum.halfWon));
+  if (sum.lost > 0)
+    parts.push(withHalves(t("records.dayNav.parts.lost", { count: sum.lost }), sum.halfLost));
+  if (sum.voids > 0) parts.push(t("records.dayNav.parts.voids", { count: sum.voids }));
+  if (sum.open > 0) parts.push(t("records.dayNav.parts.open", { count: sum.open }));
+  return parts.join(" · ");
 }

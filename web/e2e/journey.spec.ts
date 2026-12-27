@@ -209,7 +209,38 @@ async function firstPrice(page: Page, fixtureId: number): Promise<Locator> {
   return price;
 }
 
-/** The day's set, or the honest sentence and its reason when it is empty (as Inicio and Picks both say it). */
+/** «El día en PrediGol» on Inicio (UX-506): the day's picks on their cards or, said once in the hero, what the day is like. */
+async function dayOnHome(page: Page): Promise<string> {
+  const daily = await getJson<{ data: { set: { items: unknown[] } | null } }>(
+    page.request,
+    "/api/v1/daily",
+  );
+  const items = daily.body.data.set?.items ?? [];
+  const hero = page.getByTestId("home-hero");
+  await expect(hero).toBeVisible();
+  if (items.length > 0) {
+    await expect(hero).toHaveAttribute("data-picks", String(items.length));
+    await expect(page.getByTestId("daily-set").getByTestId("daily-item")).toHaveCount(items.length);
+    return `${items.length} picks`;
+  }
+  const today = await getJson<Today>(page.request, "/api/v1/today");
+  const reason = today.body.data.no_pick.data;
+  const state =
+    reason.state === "reviewing"
+      ? "reviewing"
+      : reason.reason === "no_matches"
+        ? "noMatches"
+        : "none";
+  await expect(hero).toHaveAttribute("data-state", state);
+  await expect(hero.getByTestId("home-hero-title")).toHaveText(t.home.hero[state]);
+  await expect(page.getByTestId("daily-set")).toHaveCount(0);
+  expect(await hero.innerText(), "a day without picks promises no «valor»").not.toMatch(
+    /\bvalor\b/i,
+  );
+  return `no pick (${reason.state}, ${reason.reason ?? "-"})`;
+}
+
+/** The day's set on Picks, or the honest sentence and its reason when it is empty. */
 async function dayWithoutPicksOrPicks(page: Page, scope: Locator): Promise<string> {
   const daily = await getJson<{ data: { set: { items: unknown[] } | null } }>(
     page.request,
@@ -229,15 +260,17 @@ async function dayWithoutPicksOrPicks(page: Page, scope: Locator): Promise<strin
   } else if (reason.reason === "no_matches") {
     await expect(empty.getByTestId("no-pick-title")).toHaveText(t.records.noPick.noMatches);
   } else {
-    await expect(empty.getByTestId("no-pick-title")).toHaveText(t.records.noPick.honest);
+    await expect(empty.getByTestId("no-pick-title")).toHaveText(
+      t.records.daily.reason.no_qualified_picks,
+    );
     const known = reason.reason
       ? (t.records.noPick.reason as Record<string, string>)[reason.reason]
       : undefined;
     if (known) await expect(empty.getByTestId("no-pick-reason")).toContainText(known);
   }
-  // the sentence of an empty day is the owner's (UX-213): the one place that says «valor», and only to deny it
-  const said = (await empty.innerText()).replace(t.records.noPick.honest, "");
-  expect(said, "a day without picks promises no «valor»").not.toMatch(/\bvalor\b/i);
+  expect(await empty.innerText(), "a day without picks promises no «valor»").not.toMatch(
+    /\bvalor\b/i,
+  );
   return `no pick (${reason.state}, ${reason.reason ?? "-"})`;
 }
 
@@ -359,7 +392,7 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
       await expect(page.getByTestId("welcome-about").locator("li")).toHaveCount(3);
       await page.getByTestId("welcome-enter").click();
       await expect(page).toHaveURL(/\/home$/);
-      await expect(page.getByTestId("home-today")).toHaveAttribute("data-view", "mine");
+      await expect(page.getByTestId("home-today").locator("h2")).toHaveText(t.home.today.title);
       const elapsed = Date.now() - opened;
       note(`from the invitation's link to Inicio with its favourites: ${elapsed} ms`);
       expect(elapsed, "gate G8: under 90 seconds").toBeLessThan(ONBOARDING_LIMIT_MS);
@@ -382,7 +415,7 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
       await again.context().close();
     });
 
-    await test.step("5 · Inicio: «Hoy en tus ligas» con partidos reales y, si no hay picks, su motivo", async () => {
+    await test.step("5 · Inicio: «Tus partidos» con partidos reales y, si no hay picks, su motivo", async () => {
       // the welcome tour comes up over Inicio on the first visit (where the guides are on): the reader skips it. The other
       // pages' guides have their own tests, so this account has seen them
       const me = await getJson<{ guides_on?: boolean }>(page.request, "/api/v1/auth/me");
@@ -394,23 +427,23 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
         note("the welcome tour, skipped");
       }
       const block = page.getByTestId("home-today");
-      await expect(block.getByRole("heading", { name: t.home.today.titleMine })).toBeVisible();
-      await expect(block.getByTestId("mine-chips")).toContainText(team.name);
+      await expect(block.getByRole("heading", { name: t.home.today.title })).toBeVisible();
+      await expect(block).toContainText(team.name);
       await expect(block.getByTestId("today-row").first()).toBeVisible();
       await expect(block.getByTestId("today-why").first()).toBeVisible();
-      // two layers (closing plan 3.2): the reader's own matches sit in «Para ti», the day's picks in PrediGol
-      await expect(page.getByTestId("layer-for-you").getByTestId("home-today")).toBeVisible();
-      await expect(page.getByTestId("layer-predigol").getByTestId("daily-set")).toBeVisible();
       await expect(page.getByTestId("choose-prompt")).toHaveCount(0);
-      note(`Inicio: ${await dayWithoutPicksOrPicks(page, page.getByTestId("daily-set"))}`);
+      note(`Inicio: ${await dayOnHome(page)}`);
       await settle(page);
       await fits(page, "Inicio");
       await assertClean(page, w);
     });
 
     await test.step("6 · Partido: sus secciones con su estado y, en Noticias, tarjetas o la frase exacta; un resultado abre su Postpartido", async () => {
-      await page
-        .getByTestId("home-today")
+      const own = page.getByTestId("home-today");
+      // a phone keeps the first ones: the rest are a tap away
+      const more = own.getByTestId("fold-more");
+      if (await more.isVisible()) await more.click();
+      await own
         .locator(`[data-testid="today-row"][data-fixture="${team.fixture}"]`)
         .first()
         .click();
@@ -525,19 +558,20 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
       );
       const row = mine.first();
       await expect(row).toBeVisible();
-      await expect(row.getByTestId("origin-mine")).toHaveText(t.records.labels.mine);
-      await expect(row.getByTestId("result-badge")).toHaveAttribute("data-status", "PENDING");
-      await expect(page.getByTestId("my-parlay").filter({ hasText: parlayName })).toBeVisible();
-      // the summary, as the API counts it (the page opens on 7 days)
-      const history = await getJson<{ data: { groups: Record<string, { total: number }> } }>(
-        page.request,
-        "/api/v1/me/history?period=7d",
-      );
-      const fmt = new Intl.NumberFormat("es-ES");
-      for (const group of ["predigol_picks", "my_picks", "predigol_parlays", "my_parlays"])
-        await expect(page.getByTestId(`history-${group}-total`)).toHaveText(
-          fmt.format(history.body.data.groups[group]?.total ?? 0),
-        );
+      await expect(row).toHaveAttribute("data-status", "PENDING");
+      // both are among the ones still to play, which open the page (UX-512)
+      await expect(page.getByTestId("open-picks").locator(row)).toHaveCount(1);
+      await expect(
+        page.getByTestId("open-parlays").getByTestId("my-parlay").filter({ hasText: parlayName }),
+      ).toBeVisible();
+      // how he does, as the API counts it (the page opens on 30 days); a kind with nothing over is not drawn at zero
+      const history = await getJson<{
+        data: { groups: Record<string, { total: number; pending: number }> };
+      }>(page.request, "/api/v1/me/history?period=30d");
+      for (const group of ["my_parlays", "my_picks"]) {
+        const g = history.body.data.groups[group]!;
+        await expect(page.getByTestId(`history-${group}`)).toHaveCount(g.total > g.pending ? 1 : 0);
+      }
       // taking it out asks first: cancel keeps it, confirm removes it
       await row.getByTestId("saved-pick-remove").click();
       await expect(page.getByTestId("confirm-remove-pick")).toBeVisible();
@@ -553,17 +587,9 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
     await test.step("10 · Perfil: idioma y zona, la copia de los datos (solo los suyos), seguridad y membresía", async () => {
       await more(page, "more-profile");
       await expect(page).toHaveURL(/\/profile/);
-      // the account centre (plan UX, B1): on a phone, eight blocks folded, each with its line
-      for (const key of [
-        "account",
-        "football",
-        "region",
-        "notifications",
-        "privacy",
-        "security",
-        "membership",
-        "help",
-      ]) {
+      // the profile's index (UX-515): who the account is and its membership, then a row each, with its line
+      await expect(page.getByTestId("profile-identity")).not.toHaveText("");
+      for (const key of ["football", "notifications", "region", "privacy", "help"]) {
         await expect(page.getByTestId(`profile-block-${key}`)).toHaveAttribute(
           "data-open",
           "false",
@@ -581,8 +607,11 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
       };
       await section("region");
       await expect(page.getByTestId("profile-lang-es")).toHaveAttribute("aria-checked", "true");
-      await expect(page.getByTestId("current-timezone")).toContainText("America/Bogota");
-      await section("security");
+      await expect(page.getByTestId("current-timezone")).toHaveAttribute(
+        "data-zone",
+        "America/Bogota",
+      );
+      await section("account");
       await expect(page.getByTestId("sessions-panel")).toBeVisible();
       await section("membership");
       const membership = page.getByTestId("membership-card");
@@ -614,8 +643,8 @@ test("the real test's sixteen steps on one invited account, on a 390 px phone: f
       await page.getByTestId("help-report").first().click();
       const sheet = page.getByTestId("report-sheet");
       await expect(sheet).toBeVisible();
-      await expect(sheet.getByTestId("report-context")).toContainText("/help");
       await sheet.getByTestId("report-category-technical").click();
+      await expect(sheet.getByTestId("report-context")).toHaveAttribute("data-route", "/help");
       const words = `Recorrido de prueba: no se ve el partido de hoy (e2e ${Date.now()})`;
       const since = Date.now() - 5_000;
       await sheet.getByTestId("report-text").fill(words);

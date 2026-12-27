@@ -45,9 +45,9 @@ describe("marketLinks.json", () => {
     for (const l of links.links) {
       expect((CATALOG_CATEGORIES as readonly string[]).includes(l.category)).toBe(true);
       expect(l.catalog.startsWith(`${l.catalog.split(".")[0]}.${l.period}.`)).toBe(true);
-      expect(taxes.has(`${l.key}|${l.period}`)).toBe(false);
+      expect(taxes.has(`${l.market}|${l.period}`)).toBe(false);
       expect(keys.has(l.catalog)).toBe(false);
-      taxes.add(`${l.key}|${l.period}`);
+      taxes.add(`${l.market}|${l.period}`);
       keys.add(l.catalog);
     }
     expect(links.links.length).toBeGreaterThan(0);
@@ -55,7 +55,7 @@ describe("marketLinks.json", () => {
 
   test("both directions agree on every row", () => {
     for (const l of links.links) {
-      expect(catalogTarget(l.key, l.period)).toEqual(targetOfKey(l.catalog));
+      expect(catalogTarget(l.market, l.period)).toEqual(targetOfKey(l.catalog));
     }
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Product analytics (plan UX, A6 and section 39): activation, habit, usage by function, devices and errors, from the
+ * «Uso» (plan UX, A6 and section 39; before, «Producto»): activation, habit, usage by function, devices and errors, from the
  * readers' events of the closed catalog. Global figures only with enough readers active in 30 days (20 by default):
  * below that, the page says how many there are and nothing else. The owner and the synthetic account are never
  * counted. Anti-metrics - time in the app, picks saved per reader, notices sent - are not shown to be optimised. Under
@@ -130,11 +130,16 @@ export function GuidesCard({ o }: { o: ProductOverview }) {
       {o.guides.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("admin.product.guides.none")}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div
+          className="relative overflow-x-auto"
+          role="region"
+          aria-labelledby="product-guides"
+          tabIndex={0}
+        >
           <table className="w-full min-w-[34rem] text-sm">
             <thead>
               <tr className="text-left text-caption text-muted-foreground">
-                <th className="py-1 pr-3 font-medium">{t("admin.product.event")}</th>
+                <th className="py-1 pr-3 font-medium">{t("admin.product.guides.guide")}</th>
                 <th className="py-1 pr-3 text-right font-medium">
                   {t("admin.product.guides.started")}
                 </th>
@@ -260,7 +265,12 @@ function Body({ o }: { o: ProductOverview }) {
         <h3 id="product-usage" className="mb-2 text-sm font-semibold">
           {t("admin.product.usage")}
         </h3>
-        <div className="overflow-x-auto">
+        <div
+          className="relative overflow-x-auto"
+          role="region"
+          aria-labelledby="product-usage"
+          tabIndex={0}
+        >
           <table className="w-full min-w-[28rem] text-sm" data-testid="product-usage">
             <thead>
               <tr className="text-left text-caption text-muted-foreground">
@@ -274,7 +284,9 @@ function Body({ o }: { o: ProductOverview }) {
             <tbody>
               {o.usage.map((u) => (
                 <tr key={u.name} className="border-t border-border" data-event={u.name}>
-                  <td className="py-1 pr-3 font-mono text-xs">{u.name}</td>
+                  <td className="py-1 pr-3">
+                    {translateOr(`admin.product.events.${u.name}`, u.name.replaceAll("_", " "))}
+                  </td>
                   <td className="numeric py-1 pr-3 text-right">{fmtInt(u.events_7d)}</td>
                   <td className="numeric py-1 pr-3 text-right">{fmtInt(u.subjects_7d)}</td>
                   <td className="numeric py-1 pr-3 text-right">{fmtInt(u.events_30d)}</td>
@@ -310,6 +322,17 @@ export function ProductPage() {
           </button>
         }
       />
+      {/* The customers one by one add up to this first (plan UX, B11): it says something from the first customer on. */}
+      <Card className="space-y-4 p-4" as="div">
+        <h2 className="font-display text-base font-semibold">
+          {t("admin.product.lifecycle.title")}
+        </h2>
+        {q.isPending ? (
+          <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+        ) : q.data?.lifecycle ? (
+          <LifecycleView m={q.data.lifecycle} />
+        ) : null}
+      </Card>
       <Card className="space-y-4 p-4" as="div">
         <h2 className="flex items-center gap-2 font-display text-base font-semibold">
           <BarChart3 aria-hidden className="h-4 w-4 text-primary" />
@@ -325,17 +348,6 @@ export function ProductPage() {
             <Body o={q.data} />
           </>
         )}
-      </Card>
-      {/* The customers' lifecycle: states, renewal, activation and return (plan UX, B11). */}
-      <Card className="space-y-4 p-4" as="div">
-        <h2 className="font-display text-base font-semibold">
-          {t("admin.product.lifecycle.title")}
-        </h2>
-        {q.isPending ? (
-          <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
-        ) : q.data?.lifecycle ? (
-          <LifecycleView m={q.data.lifecycle} />
-        ) : null}
       </Card>
       {/* What readers think of PrediGol: the monthly survey, «¿Te sirvió?» and the comments (plan UX, B6). */}
       <FeedbackCard />

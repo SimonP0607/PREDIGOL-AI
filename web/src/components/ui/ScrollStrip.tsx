@@ -99,10 +99,11 @@ export function ScrollStrip({
       frame = requestAnimationFrame(reveal);
     };
     soon();
-    // a chip that is turned on (or a list that loads) changes the aria attributes or the children
+    // a chip that is turned on (or a list that loads) changes the aria attributes or the children; one that is on may get its name late
     const mutations = typeof MutationObserver === "undefined" ? null : new MutationObserver(soon);
     mutations?.observe(el, {
       childList: true,
+      characterData: true,
       subtree: true,
       attributes: true,
       attributeFilter: ["aria-pressed", "aria-selected", "aria-checked", "aria-current"],

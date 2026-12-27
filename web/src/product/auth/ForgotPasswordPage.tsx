@@ -11,6 +11,7 @@ import { v1 } from "@/lib/api/v1/client";
 import { t } from "@/lib/i18n";
 import { AccountShell, Notice, SideLink, accountButton, accountInput } from "./AccountShell";
 import { stepError } from "./stepError";
+import { LoginContact } from "@/product/support/LoginContact";
 
 export function ForgotPasswordPage() {
   const options = useQuery({
@@ -48,9 +49,12 @@ export function ForgotPasswordPage() {
       {options.isPending ? (
         <SkeletonCards count={1} />
       ) : off ? (
-        <Notice tone="info" testId="self-service-off">
-          {t("auth.account.forgotOff")}
-        </Notice>
+        <>
+          <Notice tone="info" testId="self-service-off">
+            {t("auth.account.forgotOff")}
+          </Notice>
+          <LoginContact />
+        </>
       ) : sent ? (
         <Notice tone="ok" testId="forgot-sent">
           {t("auth.account.forgotSent")}

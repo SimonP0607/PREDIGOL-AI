@@ -6,6 +6,7 @@
 import { ChevronDown, X } from "lucide-react";
 import { fieldVariants } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
+import { t as tg } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { NewsStatus } from "@/lib/api/v1/types_news";
 import { type Entry } from "./front";
@@ -18,7 +19,6 @@ import {
   RANGES,
   type Range,
   type Sort,
-  WARNINGS,
   type Widen,
   appliedChips,
   cleared,
@@ -72,7 +72,7 @@ function chipName(c: AppliedChip): string {
     case "range":
       return t(`newsfront.find.chip.${c.value}`);
     case "category":
-      return t(`newsfront.find.category.${c.value}`);
+      return tg(`match.news.topics.${c.value}`);
     case "level":
       return statusLabel(c.value);
   }
@@ -180,7 +180,7 @@ function Check({
   );
 }
 
-/** The filter sheet (maqueta 10): competition, team, player, date, category, level and warnings, each count with the others applied. */
+/** The filter sheet (maqueta 10): competition, team, player, date, topic and level, each count with the others applied. */
 export function FilterSheet({
   find,
   facets,
@@ -329,7 +329,7 @@ export function FilterSheet({
                     : "border-transparent bg-elevated text-foreground-soft hover:text-foreground",
                 )}
               >
-                {t(`newsfront.find.category.${c}`)}
+                {tg(`match.news.topics.${c}`)}
                 <span className="numeric text-xs opacity-80">{facets.categories[c]}</span>
               </button>
             );
@@ -342,22 +342,6 @@ export function FilterSheet({
           {t("newsfront.find.sheet.level")}
         </legend>
         {LEVELS.map((s: NewsStatus) => (
-          <Check
-            key={s}
-            testId={`news-f-level-${s}`}
-            checked={find.levels.includes(s)}
-            onChange={() => set({ levels: toggle(find.levels, s) })}
-            label={statusLabel(s)}
-            count={facets.levels[s]}
-          />
-        ))}
-      </fieldset>
-
-      <fieldset>
-        <legend className="mb-1 text-caption font-semibold text-muted-foreground">
-          {t("newsfront.find.sheet.warnings")}
-        </legend>
-        {WARNINGS.map((s: NewsStatus) => (
           <Check
             key={s}
             testId={`news-f-level-${s}`}
@@ -395,9 +379,6 @@ export function FilterSheet({
           {t("newsfront.find.sheet.apply", { count: shown })}
         </button>
       </div>
-      <p className="text-center text-caption text-muted-foreground">
-        {t("newsfront.find.sheet.live")}
-      </p>
     </section>
   );
 }

@@ -195,7 +195,7 @@
               {
                 "module": "picks",
                 "ok": false,
-                "reason": "MERCADO_NO_EVALUABLE"
+                "reason": "SIN_PROBABILIDAD"
               },
               {
                 "module": "cuotas",
@@ -438,7 +438,7 @@
               {
                 "module": "picks",
                 "ok": false,
-                "reason": "MERCADO_NO_EVALUABLE"
+                "reason": "SIN_PROBABILIDAD"
               },
               {
                 "module": "cuotas",
@@ -681,7 +681,7 @@
               {
                 "module": "picks",
                 "ok": false,
-                "reason": "MERCADO_NO_EVALUABLE"
+                "reason": "SIN_PROBABILIDAD"
               },
               {
                 "module": "cuotas",
@@ -924,7 +924,7 @@
               {
                 "module": "picks",
                 "ok": false,
-                "reason": "MERCADO_NO_EVALUABLE"
+                "reason": "SIN_PROBABILIDAD"
               },
               {
                 "module": "cuotas",

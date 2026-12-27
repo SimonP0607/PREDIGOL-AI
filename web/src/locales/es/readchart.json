@@ -1,9 +1,12 @@
 {
-  "thin": "Muestra pequeña ({n} partidos): tómalo como una anécdota, no como una tendencia.",
+  "thin": "Son pocos partidos ({n}): tómalo como una anécdota, no como una tendencia.",
   "words": {
     "better": "mejor que el {pct} % de su liga",
     "worse": "peor que el {pct} % de su liga",
-    "middle": "justo en la mitad de su liga"
+    "middle": "justo en la mitad de su liga",
+    "betterShort": "mejor que el {pct} %",
+    "worseShort": "peor que el {pct} %",
+    "middleShort": "en la mitad"
   },
   "slot": {
     "range": "los minutos {label}",
@@ -12,9 +15,9 @@
   },
   "perf": {
     "title": "¿Cómo rinde frente a su liga?",
-    "axis": "Cada barra dice en qué lugar de su liga está la cifra; la marca gris es la mitad de la liga. A la derecha, el lugar en palabras.",
-    "read": "{team}: lo mejor es {best} ({bestWords}) y lo más flojo, {worst} ({worstWords}). Se compara con {teams} equipos de su liga, en {n} partidos.",
-    "one": "{team}: en {fig}, {words}. Se compara con {teams} equipos de su liga, en {n} partidos.",
+    "axis": "La barra es su lugar en la liga; la raya gris, la mitad de la liga.",
+    "read": "Lo mejor de {team}: {best}, {bestWords}. Lo más flojo: {worst}, {worstWords}. Frente a {teams} equipos, en {n} partidos.",
+    "one": "{team}, en {fig}: {words}. Frente a {teams} equipos, en {n} partidos.",
     "none": "{team}: todavía no hay cifras suficientes para compararlo con su liga."
   },
   "states": {
@@ -24,51 +27,50 @@
   },
   "pulse": {
     "title": "¿En qué minutos marca más que su liga?",
-    "axis": "Horizontal: minuto del partido. Vertical: goles cada 90 minutos, 100 = la media de su liga. La banda clara marca cuánto podría cambiar la cifra con otros partidos.",
-    "readFor": "{team} marca un {pct} % más de goles que la media de su liga en {slot}, su mejor tramo, y es en {low} cuando menos marca. Hecho con {n} partidos.",
-    "readAgainst": "{team} encaja un {pct} % más de goles que la media de su liga en {slot}, su peor tramo. Hecho con {n} partidos.",
-    "flat": "{team} no supera a la media de su liga en ningún tramo del partido. Hecho con {n} partidos.",
-    "note": "Cuenta solo goles con minuto. Es historia del equipo, no lo que pasa ahora en el partido."
+    "axis": "La línea punteada es la media de su liga en cada minuto: por encima de ella, marca más.",
+    "readFor": "{team} marca más que la media de su liga entre los minutos {from} y {to}.",
+    "readAgainst": "{team} recibe más goles que la media de su liga entre los minutos {from} y {to}.",
+    "flat": "{team} va al ritmo de su liga todo el partido: ningún tramo se sale de lo normal."
   },
   "intervals": {
     "title": "¿Cuándo caen sus goles?",
-    "axis": "Horizontal: tramo de minutos. Vertical: goles; arriba los que marca, abajo los que encaja, y la marca gris es lo que sería la media de su liga.",
-    "read": "En {slot}, {team} marca {gf} goles y encaja {ga}; la media de su liga en ese tramo, con los mismos partidos, sería de {lf} a favor. En total, {tf} a favor y {ta} en contra en {n} partidos."
+    "axis": "Arriba, los goles que marca; abajo, los que recibe. La raya gris es la media de su liga.",
+    "read": "Su mejor tramo para marcar: {slot}, con {gf} a favor y {ga} en contra. En total, {tf} a favor y {ta} en contra en {n} partidos."
   },
   "survival": {
     "title": "¿Cuánto tarda en abrirse el partido?",
-    "axis": "Horizontal: minuto del partido. Vertical: partidos que siguen 0-0 en ese minuto (%). La línea discontinua es la media de su liga.",
+    "axis": "La línea baja cuando cae el primer gol.",
     "read": "En la mitad de los partidos de {team} ya hay un gol hacia el minuto {median}; el {half} % sigue 0-0 al descanso. Con {n} partidos.",
     "none": "Más de la mitad de los partidos de {team} no se abre: sigue 0-0 al terminar. Con {n} partidos."
   },
   "xg": {
-    "title": "¿Crea más ocasiones de las que concede?",
-    "axis": "Horizontal: partidos, del más antiguo al más reciente. Vertical: xG por partido (media de los últimos 5).",
-    "read": "En sus últimos partidos, {team} crea {xf} xG por partido y concede {xa}.",
-    "empty": "Sin datos de xG para esta liga."
+    "title": "¿Crea más ocasiones de las que permite?",
+    "axis": "Cada punto es la media de sus últimos 5 partidos, del más antiguo al más reciente.",
+    "read": "Últimamente, {team} crea ocasiones para {xf} goles por partido y permite {xa}."
   },
   "halves": {
     "title": "¿Marca más en el primer o en el segundo tiempo?",
     "axis": "Dos barras por tiempo: goles a favor y en contra.",
-    "read": "{team} ha marcado {f1} goles en el primer tiempo y {f2} en el segundo; ha encajado {a1} y {a2}. Datos de {n} partidos."
+    "read": "En el primer tiempo, {f1} goles a favor y {a1} en contra; en el segundo, {f2} y {a2}. Con {n} partidos."
   },
   "radar": {
     "title": "¿Cómo es su perfil frente a su liga?",
-    "axis": "Seis aspectos del juego, siempre en el mismo orden. Cada uno dice en qué lugar de su liga está el equipo (100 = el mejor).",
-    "read": "{team}: su aspecto más fuerte es {best} ({bestWords}) y el más bajo, {worst} ({worstWords}).",
-    "how": "Ataque = xG a favor por partido · Pegada = goles menos xG · Volumen = tiros por partido · Presencia = córners a favor menos en contra · Defensa = lo bien que concede pocas ocasiones · Disciplina = lo bien que evita tarjetas"
+    "axis": "El lugar que ocupa en su liga en cada aspecto: 100 es el mejor.",
+    "read": "Lo más fuerte de {team}: {best}, {bestWords}. Lo más bajo: {worst}, {worstWords}.",
+    "how": "Ataque: las ocasiones que crea · Pegada: lo que marca de lo que crea · Volumen: cuánto tira · Presencia: córners a favor menos en contra · Defensa: las pocas ocasiones que concede · Disciplina: las pocas tarjetas que recibe",
+    "even": "{team}, en todos los aspectos: {words}."
   },
   "trends": {
     "title": "¿Qué se repite en sus partidos?",
-    "axis": "Cada fila: en cuántos de sus partidos pasó. El tramo claro es lo que podría ser de verdad con esta muestra.",
-    "read": "{team}: lo que más se aleja de su liga es «{label}», en el {pct} % de {n} partidos; en su liga, el {league} %."
+    "axis": "En cuántos de sus partidos pasó. La parte clara: hasta dónde podría cambiar con más partidos.",
+    "read": "Lo que más separa a {team} de su liga: «{label}», en el {pct} % de sus {n} partidos; en la liga, en el {league} %."
   },
   "thinPlayer": "Pocos minutos jugados ({n} partidos completos): tómalo como una anécdota, no como una tendencia.",
   "player": {
-    "title": "¿Cómo rinde frente a los jugadores de su puesto?",
-    "axis": "Cada fila es una cifra por 90 minutos. La franja clara es donde está la mayoría de los jugadores de su puesto en la liga; la marca gris, la mitad de ellos. El punto es el jugador.",
-    "read": "{name}: lo mejor entre los jugadores de su puesto ({position}) es {best} ({bestWords}) y lo más flojo, {worst} ({worstWords}). Con {n} partidos completos jugados.",
-    "one": "{name}: en {best}, {bestWords}, entre los jugadores de su puesto ({position}). Con {n} partidos completos jugados.",
+    "title": "¿Cómo rinde frente a los de su puesto?",
+    "axis": "Cifras por 90 minutos. La franja clara es donde está la mayoría de los de su puesto; la raya gris, la mitad; el punto es él.",
+    "read": "Lo mejor de {name} entre los de su puesto ({position}): {best}, {bestWords}. Lo más flojo: {worst}, {worstWords}. Con {n} partidos completos.",
+    "one": "{name}, en {best}: {bestWords}, entre los de su puesto ({position}). Con {n} partidos completos.",
     "none": "{name}: todavía no hay cifras suficientes para compararlo con los de su puesto."
   },
   "last5": {
@@ -94,8 +96,8 @@
   },
   "scatter": {
     "title": "¿Quién tira más y quién acierta más?",
-    "axis": "Horizontal: tiros por 90 minutos. Vertical: tiros a puerta (%). Cada punto gris es otro jugador de su puesto.",
-    "read": "{a}: {pa} tiros por 90 minutos y {ta} % a puerta; {b}: {pb} y {tb} %."
+    "axis": "Horizontal: tiros por 90 minutos. Vertical: tiros al arco (%). Cada punto gris es otro jugador de su puesto.",
+    "read": "{a}: {pa} tiros por 90 minutos y {ta} % al arco; {b}: {pb} y {tb} %."
   },
   "compare": {
     "radarTitle": "¿En qué se parecen y en qué se diferencian?",
@@ -103,28 +105,25 @@
   },
   "movement": {
     "title": "¿Ha subido o bajado la cuota?",
-    "axis": "Horizontal: hora de la primera y de la última lectura. Vertical: la mejor cuota disponible en ese momento; cada gráfica tiene su propia escala.",
-    "line": "{title}: la mejor cuota pasó de {from} a {to} ({change}) en {n} lecturas.",
+    "axis": "Cada línea es la mejor cuota entre todas las casas. Cada gráfica tiene su propia escala.",
+    "line": "{title}: la mejor cuota pasó de {from} a {to} ({change}) en {n} actualizaciones.",
     "single": "{title}: la mejor cuota es {odds}.",
-    "thin": "Con una sola lectura todavía no hay movimiento que ver."
+    "thin": "Con una sola actualización todavía no se sabe si sube o baja."
   },
   "recap": {
     "cumulative": {
-      "title": "¿Cómo va tu resultado en total?",
-      "axis": "Horizontal: día. Vertical: unidades ganadas o perdidas, sumando día tras día (una unidad por registro).",
-      "read": "Tu resultado acumulado es de {total} tras {n} registros liquidados en {days} días."
+      "title": "¿Cómo vas en total?",
+      "axis": "La línea suma lo que ganas y lo que pierdes, día tras día. Una unidad por cada uno.",
+      "read": "Llevas {total} con {n} terminados, en {days} días."
     },
     "daily": {
       "title": "¿Qué días ganaste y cuáles perdiste?",
-      "axis": "Horizontal: día. Vertical: unidades de ese día, en verde si ganaste y en rojo si perdiste.",
-      "read": "Tu mejor día fue el {best} ({bestProfit}) y el peor, el {worst} ({worstProfit}), entre {days} días con registros liquidados.",
-      "one": "Hay {days} día con registros liquidados."
+      "axis": "Cada barra es un día: verde si ganaste, roja si perdiste.",
+      "read": "Tu mejor día fue el {best} ({bestProfit}) y el peor, el {worst} ({worstProfit}).",
+      "one": "Todos terminaron el mismo día."
     }
   },
-  "summary": {
-    "title": "En resumen",
-    "form": "Forma: {team} ha jugado {n} partidos con {won} ganados, {drawn} empatados y {lost} perdidos ({gf} goles a favor y {ga} en contra).",
-    "strength": "Punto fuerte: {fig}, {words}.",
-    "weakness": "Punto débil: {fig}, {words}."
-  }
+  "with": "Con {n} partidos.",
+  "form_one": "En {count} partido: {won} ganados, {drawn} empatados y {lost} perdidos; {gf} goles a favor y {ga} en contra.",
+  "form_other": "En {count} partidos: {won} ganados, {drawn} empatados y {lost} perdidos; {gf} goles a favor y {ga} en contra."
 }

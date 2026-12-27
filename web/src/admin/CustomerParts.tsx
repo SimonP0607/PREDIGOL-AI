@@ -19,7 +19,7 @@ export function MembershipBadge({ membership }: { membership: MembershipSummary 
     >
       <span
         className={cn(
-          "inline-flex rounded-full border px-1.5 py-0.5 text-[0.65rem] font-semibold",
+          "inline-flex rounded-full border px-1.5 py-0.5 text-caption font-semibold",
           ended
             ? "border-gold/45 text-gold-strong"
             : membership.state === "none"
@@ -32,7 +32,14 @@ export function MembershipBadge({ membership }: { membership: MembershipSummary 
           : t(`profile.membership.state.${membership.state}`)}
       </span>
       {date && membership.state !== "expired" && membership.state !== "none" ? (
-        <span className="numeric text-caption text-muted-foreground">{formatDateYear(date)}</span>
+        <span className="numeric text-caption text-muted-foreground">
+          {t(
+            membership.state === "grace" ? "admin.membership.graceUntil" : "admin.membership.until",
+            {
+              date: formatDateYear(date),
+            },
+          )}
+        </span>
       ) : null}
     </span>
   );
@@ -66,7 +73,7 @@ export function LifecycleBadge({
     >
       <span
         className={cn(
-          "inline-flex rounded-full border px-1.5 py-0.5 text-[0.65rem] font-semibold",
+          "inline-flex rounded-full border px-1.5 py-0.5 text-caption font-semibold",
           LIFECYCLE_TONE[state],
         )}
       >

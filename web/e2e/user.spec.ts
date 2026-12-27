@@ -104,21 +104,10 @@ test("navigation is the product's five destinations, in the account's language",
   await expect(page.getByTestId("go-admin")).toHaveCount(0);
 });
 
-/** A recorded parlay on screen says what the record says: legs, still being built, or none. */
-async function expectParlay(
-  card: ReturnType<Page["getByTestId"]>,
-  record: ParlayRecordBody | null,
-) {
-  if (record === null) {
-    await expect(card.getByTestId("parlay-none")).toBeVisible();
-  } else if (record.legs.length === 0) {
-    await expect(
-      card.getByTestId(record.status === "BUILDING" ? "parlay-building" : "parlay-void"),
-    ).toBeVisible();
-  } else {
-    await expect(card.getByTestId("parlay-leg")).toHaveCount(record.legs.length);
-    await expect(card.getByTestId("parlay-status")).toHaveAttribute("data-status", record.status);
-  }
+/** A recorded parlay on screen says what the record says: its selections and how it is going. */
+async function expectParlay(card: ReturnType<Page["getByTestId"]>, record: ParlayRecordBody) {
+  await expect(card.getByTestId("parlay-leg")).toHaveCount(record.legs.length);
+  await expect(card.getByTestId("parlay-status")).toHaveAttribute("data-status", record.status);
 }
 
 interface TodayBody {
@@ -148,6 +137,7 @@ interface NewsItemBody {
   /** The type of a piece of news that is not about who plays, and whom it names (UX-496). */
   news_type?: string | null;
   person?: string | null;
+  player?: string | null;
   team?: { side: "home" | "away" } | null;
   headline_es?: string | null;
   headline_en?: string | null;
@@ -162,6 +152,10 @@ interface NewsBody {
   status: string;
   data: { items: NewsItemBody[] } | null;
 }
+interface HomeBody {
+  relevant?: { data: unknown[] };
+  live: { data: unknown[] };
+}
 interface TodayNewsBody {
   items: Array<{
     match: { fixture_id: number; kickoff_at: string; status_group: string };
@@ -169,10 +163,10 @@ interface TodayNewsBody {
   }>;
 }
 
-test("Home: today in the suggested leagues, the day's picks or why there are none, the parlays, results, live", async ({
+test("Home: the day's picks or why there are none, the parlay, what is live, the next matches, the news and the results", async ({
   page,
 }) => {
-  // Plan UX, A9 (section 24): with or without picks, Inicio says what there is today - in that order.
+  // Plan UX, A9 (section 24) and UX-506: with or without picks, Inicio says what there is today - in that order, each thing once.
   const w = watch(page);
   const t = L[lang()];
   const { status, body } = await getJson<{ data: BoardBody }>(page.request, "/api/v1/daily");
@@ -183,36 +177,30 @@ test("Home: today in the suggested leagues, the day's picks or why there are non
   await open(page, w, "/home");
   await expect(page.getByTestId("home-date")).toBeVisible();
 
-  // «Hoy en las ligas sugeridas» is not in the general layer any more (plan de Inicio, D2): with no favourites there is no
-  // «Para ti», one discreet line to choose them, and the layer starts at the picks
+  // with no favourites nothing says «tuyo»: one discreet line to choose their teams
   await expect(page.getByTestId("home-today")).toHaveCount(0);
-  await expect(page.getByTestId("layer-for-you")).toHaveCount(0);
-  await expect(page.getByTestId("layer-predigol").getByTestId("choose-prompt")).toBeVisible();
+  await expect(page.getByTestId("choose-prompt")).toBeVisible();
 
-  // 2 · Picks del día: the recorded set, or the honest sentence and its reason
-  const daily = page.getByTestId("daily-set");
-  await expect(daily.getByRole("heading", { name: t.records.daily.title })).toBeVisible();
+  // 1 · El día en PrediGol: how many picks and their cards, or - once, in the hero - why there are none
+  const hero = page.getByTestId("home-hero");
+  await expect(hero).toBeVisible();
   const items = body.data.set?.items ?? [];
   if (items.length > 0) {
-    await expect(daily.getByTestId("daily-item")).toHaveCount(items.length);
+    await expect(hero).toHaveAttribute("data-state", "picks");
+    await expect(hero).toHaveAttribute("data-picks", String(items.length));
+    await expect(page.getByTestId("daily-set").getByTestId("daily-item")).toHaveCount(items.length);
   } else {
     const reason = today.body.data.no_pick.data;
-    const empty = daily.getByTestId("no-pick");
-    await expect(empty).toBeVisible();
-    if (reason.state === "reviewing") {
-      await expect(empty.getByTestId("no-pick-title")).toHaveText(t.records.noPick.reviewing);
-    } else if (reason.reason === "no_matches") {
-      await expect(empty.getByTestId("no-pick-title")).toHaveText(t.records.noPick.noMatches);
-    } else if (reason.state === "none") {
-      await expect(empty.getByTestId("no-pick-title")).toHaveText(t.records.noPick.honest);
-      const known = reason.reason
-        ? (t.records.noPick.reason as Record<string, string>)[reason.reason]
-        : undefined;
-      if (known) await expect(empty.getByTestId("no-pick-reason")).toContainText(known);
-    }
-    // the sentence of an empty day is the owner's (UX-213): it is the one place that says «valor», and only to deny it
-    const said = (await empty.innerText()).replace(t.records.noPick.honest, "");
-    expect(said, "an empty day promises nothing").not.toMatch(VETOED[lang()]);
+    const state =
+      reason.state === "reviewing"
+        ? "reviewing"
+        : reason.reason === "no_matches"
+          ? "noMatches"
+          : "none";
+    await expect(hero).toHaveAttribute("data-state", state);
+    await expect(hero.getByTestId("home-hero-title")).toHaveText(t.home.hero[state]);
+    await expect(page.getByTestId("daily-set")).toHaveCount(0);
+    expect(await hero.innerText(), "an empty day promises nothing").not.toMatch(VETOED[lang()]);
     note(
       test.info(),
       `no pick today (${reason.state}, ${reason.reason ?? "-"}): the honest empty state was checked`,
@@ -220,7 +208,8 @@ test("Home: today in the suggested leagues, the day's picks or why there are non
   }
   const built = (p: ParlayRecordBody | null) => Boolean(p && p.legs.length > 0);
   if (!built(body.data.daily_parlay) && !built(body.data.multiday_parlay)) {
-    await expect(page.getByTestId("home-parlays-none")).toBeVisible();
+    // a day without parlays is not a block: what they are lives in Parlays
+    await expect(page.locator('[data-testid^="home-parlay"]')).toHaveCount(0);
   } else {
     // láminas I01/I06/I07: one compact parlay, the day's (the multi-day one only when it is the only one built)
     const kind = built(body.data.daily_parlay) ? "daily" : "multiday";
@@ -230,15 +219,20 @@ test("Home: today in the suggested leagues, the day's picks or why there are non
     );
   }
 
-  // 6 · Resultados, then what is in play everywhere (Mejores cuotas left Inicio, plan Inicio 2.1)
+  // what is in play, only when something is (Mejores cuotas left Inicio, plan Inicio 2.1), and the results at the end
+  const board = await getJson<{ data: HomeBody }>(page.request, "/api/v1/home");
+  const inPlay = [...(board.body.data.relevant?.data ?? []), ...board.body.data.live.data].length;
+  const liveNow = page.getByTestId("home-live");
+  if (inPlay > 0)
+    await expect(liveNow.getByRole("heading", { name: t.home.live.title })).toBeVisible();
+  else await expect(liveNow).toHaveCount(0);
   const results = page.getByTestId("home-results");
   await expect(results.getByRole("heading", { name: t.home.results.title })).toBeVisible();
   await expect(
     results.getByTestId("results-list").or(results.getByTestId("results-empty")),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: t.home.live.title })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Mejores cuotas" })).toHaveCount(0);
-  // 4 · Noticias (plan de Inicio, 3.3): a summary of three at most - confirmed or probable, and one labelled rumour at most
+  // Noticias (plan de Inicio, 3.3): a summary of three at most - confirmed or probable, and one labelled rumour at most
   const news = await getJson<{ status: string; data: TodayNewsBody | null }>(
     page.request,
     "/api/v1/today/news",
@@ -250,7 +244,7 @@ test("Home: today in the suggested leagues, the day's picks or why there are non
   const block4 = page.getByTestId("home-news");
   if (news.body.status === "ok" && todays.length > 0) {
     await expect(block4.getByRole("heading", { name: t.home.news.title })).toBeVisible();
-    // a card on a phone; at a desk's side column (lámina I06) its status, its match and its headline
+    // each one: its status, its match, its headline and one sentence
     const rows = block4.getByTestId("home-news-list").locator(":scope > li");
     await expect(rows).toHaveCount(todays.length);
     const statuses = rows.getByTestId("news-status");
@@ -263,7 +257,7 @@ test("Home: today in the suggested leagues, the day's picks or why there are non
         "Inicio shows what is confirmed or probable, and one rumour at most - labelled",
       ).toContain(status);
     }
-    await expect(block4.getByTestId("home-news-match").first()).toHaveAttribute(
+    await expect(block4.getByTestId("home-news-row").first()).toHaveAttribute(
       "href",
       /\/matches\/\d+#news$/,
     );
@@ -274,16 +268,26 @@ test("Home: today in the suggested leagues, the day's picks or why there are non
       "no confirmed or probable news of today's suggested matches: the block stays out",
     );
   }
-  // the blocks in the order of section 24
-  const order = await page.$$eval(
-    '[data-testid="daily-set"], [data-testid="home-relevant"], [data-testid="home-news"], [data-testid="home-at-stake"], [data-testid="home-results"]',
-    (els) => els.map((e) => e.getAttribute("data-testid") ?? ""),
+  // the blocks, in the order of the page: at a desk they are two columns (sheet I06), the main one first
+  const ORDER = [
+    "home-hero",
+    "daily-set",
+    "home-live",
+    "home-upcoming",
+    "home-news",
+    "home-results",
+  ];
+  const order = await page.$$eval(ORDER.map((x) => `[data-testid="${x}"]`).join(", "), (els) =>
+    els.map((e) => e.getAttribute("data-testid") ?? ""),
   );
-  const seen = order.filter((x, i) => order.indexOf(x) === i);
-  // at a desk the page is two columns (sheet I06): the main one, then the side one with the news and the results
-  const SECTION_24 = ["daily-set", "home-relevant", "home-at-stake", "home-news", "home-results"];
-  expect(seen).toEqual(SECTION_24.filter((x) => seen.includes(x)));
-  expect(seen).toEqual(expect.arrayContaining(["daily-set", "home-results"]));
+  expect(order).toEqual(ORDER.filter((x) => order.includes(x)));
+  expect(order).toEqual(expect.arrayContaining(["home-hero", "home-results"]));
+  // and no match is said twice: in play, to come and over
+  const said = await page.$$eval(
+    '[data-testid="live-list"] [data-fixture], [data-testid="upcoming-list"] [data-fixture], [data-testid="results-list"] [data-fixture]',
+    (els) => els.map((e) => e.getAttribute("data-fixture")),
+  );
+  expect(new Set(said).size, "every match once").toBe(said.length);
   await assertClean(page, w);
 });
 
@@ -312,7 +316,7 @@ test("Picks: the day's recorded picks (kept after kick-off) and the qualified li
   }
 });
 
-test("Parlays: both recorded parlays, built or honestly absent, and how they are chosen", async ({
+test("Parlays: PrediGol's own as recorded, or why there is none; one's own, the builder and how they are chosen", async ({
   page,
 }) => {
   const w = watch(page);
@@ -320,13 +324,46 @@ test("Parlays: both recorded parlays, built or honestly absent, and how they are
   const { body } = await getJson<{ data: BoardBody }>(page.request, "/api/v1/daily");
   await open(page, w, "/parlays");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.nav.parlays);
-  await expectParlay(page.getByTestId("parlay-record-daily"), body.data.daily_parlay);
-  // one parlay at a time at every width (lámina L01): the switch brings the other
-  await page.getByTestId("parlay-kind-multiday").click();
-  await expectParlay(page.getByTestId("parlay-record-multiday"), body.data.multiday_parlay);
+  const built = (["daily", "multiday"] as const).flatMap((kind) => {
+    const record = kind === "daily" ? body.data.daily_parlay : body.data.multiday_parlay;
+    return record && record.legs.length > 0 ? [{ kind, record }] : [];
+  });
+  // the switch is there only while both are (UX-513): one alone is shown as it is, and with none a line says why
+  await expect(page.getByTestId("parlay-kind")).toHaveCount(built.length > 1 ? 1 : 0);
+  for (const { kind, record } of built) {
+    if (built.length > 1) await page.getByTestId(`parlay-kind-${kind}`).click();
+    await expectParlay(page.getByTestId(`parlay-record-${kind}`), record);
+  }
+  if (built.length === 0)
+    await expect(
+      page.getByTestId("parlays-cards").getByTestId(/^parlay-(none|building)$/),
+    ).toBeVisible();
+  // one's own is always there, with what a parlay risks in view
+  await expect(page.getByTestId("parlays-arma")).toBeVisible();
+  await expect(page.getByTestId("parlays-risk")).toBeVisible();
+  // the builder opens when there is something to build with; when there is not, it says so and opens nothing
+  const door = page.getByTestId(/^parlay-builder-(open|none)$/);
+  await expect(page.getByTestId("builder-available")).toBeVisible();
+  if ((await door.getAttribute("data-testid")) === "parlay-builder-open") {
+    await door.click();
+    const sheet = page.getByTestId("parlay-builder-sheet");
+    await sheet.getByTestId("builder-build").click();
+    await expect(sheet.getByTestId("builder-result")).toBeVisible();
+    await assertClean(page, w);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+  } else {
+    note(test.info(), `nothing to build with: ${await door.getAttribute("data-reason")}`);
+  }
   await page.getByTestId("parlays-how").locator("summary").click();
-  await expect(page.getByText(t.parlays.how.noPadding.title)).toBeVisible();
-  await expect(page.getByText(t.parlays.how.choice.title)).toBeVisible();
+  await expect(page.getByText(t.parlays.how.picks)).toBeVisible();
+  await expect(page.getByText(t.parlays.how.none)).toBeVisible();
+  // the ones of the last days, and the reader's own only as a way to Mis picks
+  await page.getByTestId("parlays-history-link").click();
+  await expect(page.getByTestId("parlays-history")).toBeVisible();
+  await expect(page.getByTestId("parlays-history-mine")).toHaveAttribute("href", "/my-picks");
+  await expect(page.getByTestId("parlays-history").getByTestId("open-records")).toHaveCount(0);
+  await assertClean(page, w);
 });
 
 /** Upcoming matches with pre-match prices, far enough from kick-off for a test to finish. */
@@ -400,16 +437,19 @@ test.describe.serial("a user's own records", () => {
     );
     const row = mine.first();
     await expect(row).toBeVisible();
-    // Plan UX, A1: the user's own selection says so ("Tu selección"), never mixed with PrediGol's picks.
-    await expect(row.getByTestId("origin-mine")).toHaveText(t.records.labels.mine);
-    await expect(row.getByTestId("result-badge")).toHaveAttribute("data-status", "PENDING");
+    // UX-512: it is among the ones still to play, and says no label for what everything there is: his, and pending
+    await expect(page.getByTestId("open-records")).toContainText(t.records.mine.open.title);
+    await expect(page.getByTestId("open-picks").locator(row)).toHaveCount(1);
+    await expect(row).toHaveAttribute("data-status", "PENDING");
+    await expect(row.getByTestId("origin-predigol")).toHaveCount(0);
+    await expect(row.getByTestId("result-badge")).toHaveCount(0);
 
     await row.getByTestId("saved-pick-odds").click();
     await row.getByTestId("user-odds-input").fill(lang() === "es" ? "2,35" : "2.35");
     await row.getByTestId("user-odds-save").click();
-    await expect(row.getByTestId("saved-pick-user-odds")).toContainText(
-      lang() === "es" ? "2,35" : "2.35",
-    );
+    // the odds that count are now his
+    await expect(row.getByTestId("saved-pick-user-odds")).toBeVisible();
+    await expect(row.getByTestId("saved-pick-price")).toHaveText(lang() === "es" ? "2,35" : "2.35");
 
     // Removing asks first: cancel keeps the pick, confirm removes it.
     await row.getByTestId("saved-pick-remove").click();
@@ -455,9 +495,15 @@ test.describe.serial("a user's own records", () => {
     await expect(page.getByTestId("slip-open")).toHaveCount(0);
 
     await open(page, w, "/my-picks");
-    const card = page.getByTestId("my-parlay").filter({ hasText: name });
+    const card = page
+      .getByTestId("open-parlays")
+      .getByTestId("my-parlay")
+      .filter({ hasText: name });
     await expect(card).toBeVisible();
-    await expect(card.getByTestId("parlay-status")).toHaveText(t.records.parlayStatus.READY);
+    await expect(card).toHaveAttribute("data-status", "READY");
+    await expect(card.getByTestId("my-parlay-going")).toContainText(
+      t.records.mine.open.starts.split("{when}")[0]!.trim(),
+    );
     // a selection opens its match, and the way back is to the same parlay (UX-490)
     const first = card.getByTestId("my-parlay-match").first();
     const to = await first.getAttribute("href");
@@ -473,66 +519,94 @@ test.describe.serial("a user's own records", () => {
     await assertClean(page, w);
   });
 
-  test("My results: today, 7 days, 30 days and everything, in four groups, as the API counts them", async ({
+  test("How you are doing: 7 days, 30 days and everything, as the API counts them; PrediGol's own in a line", async ({
     page,
   }) => {
     const w = watch(page);
     const t = L[lang()];
     await open(page, w, "/my-picks");
-    for (const period of ["today", "7d", "30d", "all"] as const) {
+    if ((await page.getByTestId("mine-nothing").count()) > 0) {
+      note(test.info(), "this account has kept nothing: the page says what it is for");
+      return;
+    }
+    const fmt = new Intl.NumberFormat(lang() === "es" ? "es-ES" : "en-GB");
+    for (const period of ["7d", "30d", "all"] as const) {
       await page.getByTestId(`history-period-${period}`).click();
       await settle(page);
-      const { body } = await getJson<{ data: { groups: Record<string, { total: number }> } }>(
+      const { body } = await getJson<{ data: { groups: Record<string, Group> } }>(
         page.request,
         `/api/v1/me/history?period=${period}`,
       );
-      const fmt = new Intl.NumberFormat(lang() === "es" ? "es-ES" : "en-GB");
-      for (const group of ["predigol_picks", "my_picks", "predigol_parlays", "my_parlays"]) {
-        await expect(page.getByTestId(`history-${group}-total`)).toHaveText(
-          fmt.format(body.data.groups[group]?.total ?? 0),
+      const groups = body.data.groups;
+      for (const group of ["my_parlays", "my_picks"]) {
+        const g = groups[group]!;
+        const record = page.getByTestId(`history-${group}-record`);
+        // a kind with nothing over in those days is not drawn at zero
+        if (g.total - g.pending === 0) {
+          await expect(record).toHaveCount(0);
+          continue;
+        }
+        const decided = g.won + g.lost;
+        await expect(record).toHaveText(
+          (decided === 1 ? t.records.mine.how.won_one : t.records.mine.how.won_other)
+            .replace("{won}", fmt.format(g.won))
+            .replace("{total}", fmt.format(decided)),
         );
       }
+      const ours = groups["predigol_picks"]!;
+      const decided = ours.won + ours.lost;
+      if (decided > 0)
+        await expect(page.getByTestId("history-ours")).toContainText(
+          t.records.mine.how.ours.picks
+            .replace("{won}", fmt.format(ours.won))
+            .replace("{total}", fmt.format(decided)),
+        );
     }
     await assertClean(page, w);
   });
 });
 
-test("One figure: over 30 days and over everything, the recap's profit and return are My results' own", async ({
+/** A group of GET /me/history. */
+interface Group {
+  total: number;
+  pending: number;
+  won: number;
+  lost: number;
+  profit_units: string | null;
+}
+
+test("One figure: over 30 days and over everything, the charts day by day end where «Cómo vas» says", async ({
   page,
 }) => {
-  // Plan UX, A1 (F53, F54): the recap counted its own "Rentabilidad" over the first 500 picks, with another formula
-  // and another window than "Tus resultados". Now both count every record, the same way, over the same days.
+  // Plan UX, A1 (F53, F54): the recap counted its own return over the first 500 picks, with another formula and another window. Now the
+  // charts read every record over the same days, and their total is the group's own units.
   const w = watch(page);
-  const t = L[lang()];
-  await page.emulateMedia({ reducedMotion: "reduce" }); // the recap's figures count up; without motion they are final
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, w, "/my-picks");
-  const recap = page.getByTestId("my-recap");
-  const results = page.getByTestId("my-results");
-  for (const [period, recapLabel] of [
-    ["30d", t.records.recap.days_other.replace("{count}", "30")],
-    ["all", t.records.recap.all],
-  ] as const) {
+  let seen = 0;
+  for (const period of ["30d", "all"] as const) {
     const { body } = await getJson<{
-      data: { groups: { my_picks: { won: number; lost: number } } };
+      data: { groups: { my_picks: Group }; min_sample: number };
     }>(page.request, `/api/v1/me/history?period=${period}`);
     const g = body.data.groups.my_picks;
-    if (g.won + g.lost === 0) {
-      note(test.info(), `no settled pick of this account in the period ${period}`);
+    if (g.profit_units === null) {
+      note(test.info(), `fewer settled picks than the sample asks for in the period ${period}`);
       continue;
     }
-    await results.getByTestId(`history-period-${period}`).click();
-    await recap.getByTestId("recap-period").getByRole("button", { name: recapLabel }).click();
+    seen++;
+    await page.getByTestId(`history-period-${period}`).click();
     await settle(page);
-    for (const [mine, theirs] of [
-      ["recap-kpi-profit", "history-my_picks-profit"],
-      ["recap-kpi-roi", "history-my_picks-roi"],
-      ["recap-roi-sample", "history-my_picks-roi-sample"],
-    ] as const) {
-      await expect(recap.getByTestId(mine), `${mine} over ${period}`).toHaveText(
-        (await results.getByTestId(theirs).innerText()).trim(),
-      );
-    }
+    const group = page.getByTestId("history-my_picks");
+    // the units, as the reader's language writes them: «+9,02 unidades» → «+9,02»
+    const units = (await group.getByTestId("history-my_picks-profit").innerText())
+      .trim()
+      .split(/\s/)[0]!;
+    await group.getByTestId("history-my_picks-days").locator("summary").click();
+    await expect(group.getByTestId("recap-odds")).toBeVisible();
+    // the chart says in words where its line ends
+    await expect(group.getByTestId("history-my_picks-days")).toContainText(units);
   }
+  if (seen === 0) note(test.info(), "no period of this account reaches the sample");
   await assertClean(page, w);
 });
 
@@ -555,50 +629,68 @@ test("the global search: the magnifier only while FBI_SEARCH is on; «/» opens 
   await assertClean(page, w);
 });
 
-test("Odds: by match, a market at a time, and the explorer by families one tap away", async ({
+test("Odds: one list for every market, a match opens all of its prices, and each has its address", async ({
   page,
 }) => {
   const w = watch(page);
   const t = L[lang()];
   await open(page, w, "/odds");
-  const { byMatch, explorer } = await barFlags(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.nav.odds);
-  if (byMatch) {
-    // UX-141 (FBI_ODDS_BY_MATCH): Cuotas opens by match - at a desk the three markets side by side -; its guide is guides.spec.ts's
-    await expect(page.getByTestId("odds-by-match")).toBeVisible();
-    await expect(page.getByTestId("odds-explorer")).toHaveCount(0);
-    await page.getByTestId("odds-view-mercado").click();
-    await expect(page).toHaveURL(/[?&]v=mercado/);
+  await expect(page.getByTestId("odds-page")).toBeVisible();
+  // the first day that has prices
+  for (const day of ["today", "tomorrow", "day_after"]) {
+    await page.getByTestId(`odds-day-${day}`).click();
+    await settle(page);
+    if ((await page.getByTestId("odds-row").count()) > 0) break;
   }
-  if (byMatch || explorer) {
-    // Plan Cuotas, UX-069 (FBI_ODDS_EXPLORER): the family tabs, the choice in the URL, the comparison of every bookmaker,
-    // and the product's own way back to the slip - never a second «Mi parlay» bar.
-    await expect(page.getByTestId("odds-explorer")).toBeVisible();
-    const families = page.getByTestId("explorer-tabs").getByRole("tab");
-    if ((await families.count()) === 0) {
-      note(test.info(), "no family with prices in the window");
-      return;
-    }
-    if ((await families.count()) > 1) {
-      await families.nth(1).click();
-      await expect(page).toHaveURL(/[?&]f=/);
-      await settle(page);
-      await assertClean(page, w);
-    }
-    const rows = page.getByTestId("explorer-row");
-    if ((await rows.count()) === 0) note(test.info(), "no match with prices for the market");
-    else {
-      // a match with one bookmaker has nothing to compare
-      const compare = page.getByTestId("explorer-compare-toggle");
-      if ((await compare.count()) === 0) note(test.info(), "one bookmaker per match");
-      else {
-        await compare.first().click();
-        await settle(page);
-        await assertClean(page, w);
-      }
-    }
-    await expect(page.getByTestId("explorer-parlay-bar")).toHaveCount(0);
+  if ((await page.getByTestId("odds-row").count()) === 0) {
+    note(test.info(), "no match with prices in three days");
+    await assertClean(page, w);
+    return;
   }
+  // a match opens every price it has, over the list
+  await page.getByTestId("odds-match").first().click();
+  const sheet = page.getByTestId("odds-match-sheet");
+  await expect(sheet.getByTestId("odds-match-market").first()).toBeVisible();
+  const compare = sheet.getByTestId("odds-compare-open");
+  // a match with one bookmaker has nothing to compare
+  if ((await compare.count()) === 0) note(test.info(), "one bookmaker per match");
+  else {
+    await compare.first().click();
+    await expect(sheet.getByTestId("odds-compare-row").first()).toBeVisible();
+  }
+  await settle(page);
+  await assertClean(page, w);
+  await sheet.getByTestId("odds-match-tab-moves").click();
+  await settle(page);
+  await assertClean(page, w);
+  const match = await sheet.getByTestId("odds-match-page").getAttribute("href");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+
+  // any other market takes the same list, and the address says which
+  await page.getByTestId("odds-market-more").click();
+  const markets = page.getByTestId("odds-markets-sheet");
+  const others = markets.locator('[data-testid="odds-market-option"][aria-pressed="false"]');
+  if ((await others.count()) === 0) {
+    note(test.info(), "the day has the main markets alone");
+    await page.keyboard.press("Escape");
+  } else {
+    await others.first().click();
+    await expect(markets).toHaveCount(0);
+    await expect(page).toHaveURL(/[?&]m=/);
+    await expect(page.getByTestId("odds-market-heading")).toBeVisible();
+    await settle(page);
+    await assertClean(page, w);
+  }
+
+  // and the same prices of a match, at its own address
+  const id = /\/matches\/(\d+)/.exec(match ?? "")?.[1];
+  expect(id, "the way from its prices to the match").toBeTruthy();
+  await page.goto(`/odds/${id}`);
+  await settle(page);
+  await expect(page.getByTestId("odds-match-market").first()).toBeVisible();
+  await assertClean(page, w);
 });
 
 test("Matches: today in the reader's zone, and a match opens its centre", async ({ page }) => {
@@ -634,16 +726,15 @@ test("Matches: today in the reader's zone, and a match opens its centre", async 
   }
 });
 
-test("a match opened by one of its tabs from far down the list opens at its top, and the way back is to the same row", async ({
+test("a match opened from far down the list opens at its top, and the way back is to the same row", async ({
   page,
 }) => {
-  // UX-493: the tab goes in the address where a page writes a place of its own, and the match opened as far down as the list was
   const w = watch(page);
   await page.setViewportSize({ width: 390, height: 600 });
   await open(page, w, "/matches");
-  const last = page.getByTestId("match-odds").last();
+  const last = page.getByTestId("match-row").last();
   if ((await last.count()) === 0) {
-    note(test.info(), "no match of today has prices: the list has no link to a match's Mercados");
+    note(test.info(), "no match today");
     return;
   }
   const scrolled = () => page.evaluate(() => Math.round(window.scrollY));
@@ -651,10 +742,10 @@ test("a match opened by one of its tabs from far down the list opens at its top,
   const from = await scrolled();
   expect(from, "the list is longer than the phone").toBeGreaterThan(100);
   await last.evaluate((a: HTMLElement) => a.click());
-  await expect(page).toHaveURL(/\/matches\/\d+#markets$/);
-  await expect(page.locator("#match-tab-markets")).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/\/matches\/\d+$/);
+  await expect(page.getByTestId("match-center")).toBeVisible();
   await settle(page);
-  expect(await scrolled()).toBe(0);
+  await expect.poll(scrolled).toBe(0);
   await page.goBack();
   await expect(last).toBeVisible();
   await expect.poll(scrolled).toBe(from);
@@ -905,7 +996,10 @@ test("A match's Análisis PrediGol: six sections of facts with their references,
   expect(words, "no certainty, no «valor»").not.toMatch(VETOED[lang()]);
   await expect(block.getByTestId("reading-caveat")).toHaveText(t.match.readingBlock.caveat);
   if (target.withPacket) {
-    await expect(block.getByTestId("reading-data-at")).toBeVisible();
+    // one line: what it is written from and of when (UX-505)
+    await expect(block.getByTestId("reading-label")).toContainText(
+      t.match.readingBlock.written.data,
+    );
     expect(reading.sections.map((x) => x.key)).toEqual(
       expect.arrayContaining(["summary", "context", "data", "risks", "conclusion"]),
     );
@@ -985,8 +1079,7 @@ test("A match's chronicle written with AI (A11, UX-025): a paragraph for each si
   const block = page.getByTestId("match-reading");
   const chronicle = block.getByTestId("reading-narrative");
   await expect(chronicle).toBeVisible();
-  await expect(block.getByTestId("reading-label")).toHaveText(t.match.readingBlock.narrative.label);
-  await expect(block.getByTestId("reading-data-at")).toBeVisible();
+  await expect(block.getByTestId("reading-label")).toContainText(t.match.readingBlock.written.ai);
   await expect(chronicle.getByTestId("reading-fact")).toHaveCount(0);
   // the lead, a paragraph for each side, the head-to-head and the risks - in that order, each only when it has something
   const order = await chronicle
@@ -1015,7 +1108,6 @@ test("A match's chronicle written with AI (A11, UX-025): a paragraph for each si
   } else {
     await expect(chronicle.getByTestId("narrative-sources")).toHaveCount(0);
   }
-  await expect(chronicle.getByTestId("narrative-apart")).toBeVisible();
   // the forecast and the market are not the chronicle's: they keep their own sections, from the reading's templates
   if (reading.sections.some((x) => x.key === "conclusion")) {
     await expect(block.getByTestId("reading-caveat")).toHaveText(t.match.readingBlock.caveat);
@@ -1035,7 +1127,9 @@ test("A match's chronicle written with AI (A11, UX-025): a paragraph for each si
     await open(page, w, `/matches/${withFacts}?s=analisis`);
     await expect(block.getByTestId("reading-fact").first()).toBeVisible();
     await expect(block.getByTestId("reading-narrative")).toHaveCount(0);
-    await expect(block.getByTestId("reading-label")).toHaveText(t.match.readingBlock.label);
+    await expect(block.getByTestId("reading-label")).toContainText(
+      t.match.readingBlock.written.data,
+    );
   }
   await assertClean(page, w);
 });
@@ -1065,7 +1159,7 @@ test("A finished match opens on its Postpartido: the result and what the forecas
   );
   await page.getByRole("tab", { name: t.match.tabs.analysis }).click();
   await expect(
-    page.getByRole("heading", { name: t.match.postmatch.title, exact: true }),
+    page.getByRole("heading", { name: t.match.expected.title, exact: true }),
   ).toBeVisible();
   // an old link to the picks opens the Resumen, where the picks of the match now live
   await page.goto(`/matches/${id}#picks`);
@@ -1096,7 +1190,7 @@ async function newsTargets(
 
 const NEWS_ORDER = ["CONFIRMED", "PROBABLE", "CONTRADICTORY", "RUMOR", "OUTDATED"];
 
-test("A match's Noticias: cards with their seven elements in the order of section 27, rumours last and labelled, the press's absences in Alineaciones, and the exact sentence without coverage", async ({
+test("A match's Noticias: who plays in one list and a card for each of the rest, rumours last and labelled, the way to an item with its sources, the press's absences in Alineaciones, and the sentence without coverage", async ({
   page,
 }) => {
   // Plan UX, A10 (sections 25 and 27): what PrediGol Intelligence verified in the press, never an article's text.
@@ -1155,7 +1249,7 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
   await expect(tab).toHaveAttribute("aria-selected", "true");
   const block = page.getByTestId("match-news");
   const cards = block.getByTestId("news-card");
-  await expect(cards).toHaveCount(items.length);
+  await expect(cards.first()).toBeAttached();
   // UX-496: each side's under its crest and, in it, who plays before what anybody says; nothing is lost on the way
   const drawn = await cards.evaluateAll((els) =>
     els.map((e) => [
@@ -1163,12 +1257,24 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
       e.closest('[data-testid^="news-side-"]')?.getAttribute("data-testid") ?? null,
     ]),
   );
-  expect(drawn.map(([id]) => id).sort()).toEqual(items.map((i) => i.id).sort());
+  // UX-509: each player once, in the surest version; an item that is not here is another version of one who is
+  const surname = (i: NewsItemBody) =>
+    (i.player ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().split(/\s+/).at(-1);
+  const shown = items.filter((i) => drawn.some(([id]) => id === i.id));
+  expect(drawn.length, "no item twice").toBe(shown.length);
+  for (const i of items.filter((x) => !shown.includes(x)))
+    expect(
+      surname(i) &&
+        shown.some((x) => x.team?.side === i.team?.side && surname(x) === surname(i)) &&
+        i.kind !== "news",
+      `${i.id} is another version of a player already told`,
+    ).toBe(true);
   const apart = (i: NewsItemBody) => i.status === "RUMOR" || i.status === "OUTDATED";
   for (const [id, side] of drawn) {
     const item = items.find((i) => i.id === id)!;
+    const at = item.team ? `news-side-${item.team.side}` : null;
     expect(side, `${id} is under its team`).toBe(
-      apart(item) ? null : `news-side-${item.team?.side ?? "match"}`,
+      apart(item) ? at && `${at}-${item.status.toLowerCase()}` : (at ?? "news-side-match"),
     );
   }
   const WHO_PLAYS = ["injury", "suspension", "doubtful", "lineup"];
@@ -1183,29 +1289,29 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
   const closed = block.locator("details:not([open]) > summary");
   while ((await closed.count()) > 0) await closed.first().click();
   const labels = t.match.news.status as Record<string, { label: string }>;
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i]!;
+  for (const item of shown) {
     const card = block.locator(`[data-testid="news-card"][data-item="${item.id}"]`);
+    // UX-509: who plays is a line of its team's list, which says its sources once; the rest, a card with its own
+    const line = (await card.getAttribute("data-form")) === "line";
+    // the status in words, not only a colour; a list of rumours says it in its title
+    const quiet = line && apart(item);
     for (const id of [
-      "news-status",
-      "news-relevance",
-      "news-time",
       "news-headline",
-      "news-summary",
-      "news-source",
-    ]) {
+      ...(quiet ? [] : ["news-status"]),
+      ...(line ? [] : ["news-time"]),
+    ])
       await expect(card.getByTestId(id).first(), id).toBeVisible();
-    }
-    // the status in words, not only a colour
-    await expect(card.getByTestId("news-status")).toContainText(labels[item.status]?.label ?? "?");
+    if (!quiet)
+      await expect(card.getByTestId("news-status")).toContainText(
+        labels[item.status]?.label ?? "?",
+      );
+    const told = line ? block.getByTestId("news-who-plays").filter({ has: card }) : card;
+    await expect(told.getByTestId("news-source").first()).toBeVisible();
     if (item.claims[0]?.sources.some((s) => s.url)) {
-      const link = card.getByTestId("news-link").first();
+      const link = told.getByTestId("news-link").first();
       await expect(link).toHaveAttribute("target", "_blank");
       await expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
-    expect(
-      (await card.getByTestId("news-summary").first().innerText()).trim().length,
-    ).toBeGreaterThan(10);
     if (item.claims.length > 1)
       await expect(card.getByTestId("news-claim")).toHaveCount(item.claims.length);
   }
@@ -1214,23 +1320,13 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
     await expect(block.getByTestId("news-rumor-note")).toBeVisible();
   }
   expect(await block.innerText(), "no certainty, no «valor»").not.toMatch(VETOED[lang()]);
-  // in English: a summary PrediGol translated (A11) is shown in English; one it did not, in Spanish and labelled
-  if (lang() === "en" && items.some((i) => i.claims.some((c) => c.text && !c.text_en)))
-    await expect(block.getByTestId("news-in-spanish").first()).toBeVisible();
-  const translated = items.flatMap((i) => i.claims).find((c) => c.text_en);
-  if (translated)
-    await expect(
-      block
-        .getByTestId("news-summary")
-        .filter({ hasText: lang() === "en" ? translated.text_en! : translated.text! })
-        .first(),
-    ).toBeVisible();
-  const headed = items.find((i) => (lang() === "es" ? i.headline_es : i.headline_en));
+  // PrediGol's own headline (A11), in the page's language, wherever it goes: the title of a card or the words under a name
+  const headed = shown.find((i) => (lang() === "es" ? i.headline_es : i.headline_en));
   if (headed)
     await expect(
       block
-        .getByTestId("news-headline")
-        .filter({ hasText: (lang() === "es" ? headed.headline_es : headed.headline_en)! })
+        .locator(`[data-item="${headed.id}"]`)
+        .getByText((lang() === "es" ? headed.headline_es : headed.headline_en)!)
         .first(),
     ).toBeVisible();
   // a topic: only its cards, of both sides; «Todas» brings them all back
@@ -1238,16 +1334,30 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
   if (items.some((i) => i.news_type === "statement")) {
     await topics.getByTestId("news-section-said").click();
     await expect(cards).toHaveCount(items.filter((i) => i.news_type === "statement").length);
-    for (const i of items.filter((x) => x.news_type === "statement" && x.person && !apart(x)))
-      await expect(
-        block.locator(`[data-item="${i.id}"]`).getByTestId("news-headline"),
-      ).toContainText(i.person!);
+    for (const i of items.filter((x) => x.news_type === "statement"))
+      await expect(block.locator(`[data-item="${i.id}"]`).getByTestId("news-kind")).toHaveText(
+        t.match.news.type.statement,
+      );
     await topics.getByTestId("news-section-all").click();
-    await expect(cards).toHaveCount(items.length);
+    await expect(cards).toHaveCount(shown.length);
   } else note(test.info(), "no statement among this match's news");
   await expect.poll(() => sent, { timeout: 20_000 }).toContain("news_opened");
+  // a line opens the item's page: the news as its title and every source once, with its link; and «Atrás» comes back to the match
+  const lines = block.locator('[data-form="line"] a');
+  if ((await lines.count()) > 0) {
+    const id = await block.locator('[data-form="line"]').first().getAttribute("data-item");
+    const item = items.find((i) => i.id === id)!;
+    await lines.first().click();
+    await expect(page).toHaveURL(new RegExp(`/news/item/${withNews}/${id}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByTestId("item-source")).toHaveCount(
+      new Set(item.claims.flatMap((c) => c.sources.map((s) => s.name))).size,
+    );
+    await page.goBack();
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+  }
   // Alineaciones: the press's absences with their status and source - never a rumour -, and the way to Noticias
-  const said = items.filter(
+  const said = shown.filter(
     (i) =>
       ["injury", "suspension", "doubtful"].includes(i.kind) &&
       ["CONFIRMED", "PROBABLE", "CONTRADICTORY"].includes(i.status) &&
@@ -1262,17 +1372,20 @@ test("A match's Noticias: cards with their seven elements in the order of sectio
   }
   await lineups.click();
   await settle(page);
-  if (said.length > 0) {
-    const press = page.getByTestId("press-absences");
-    await expect(press.getByTestId("press-absence")).toHaveCount(said.length);
+  // only who is not in the list of absences above, and only before the kick-off (UX-505): the ten of the list are not said twice
+  const press = page.getByTestId("press-absences");
+  if (said.length > 0 && (await press.count()) > 0) {
+    const named = await press.getByTestId("press-absence").count();
+    expect(named).toBeGreaterThan(0);
+    expect(named).toBeLessThanOrEqual(said.length);
     await press.getByTestId("press-absences-more").click();
     await expect(tab).toHaveAttribute("aria-selected", "true");
-  } else {
-    await expect(page.getByTestId("press-absences")).toHaveCount(0);
+  } else if (said.length === 0) {
+    await expect(press).toHaveCount(0);
   }
   note(
     test.info(),
-    `news of ${withNews}: ${items.length} cards, ${said.length} absences in the press`,
+    `news of ${withNews}: ${shown.length} of ${items.length} items, ${said.length} absences in the press`,
   );
   await assertClean(page, w);
 });
@@ -1386,10 +1499,13 @@ test("Profile shows the account's language and time zone", async ({ page }) => {
   // decision 7: each section on its own screen
   await open(page, w, "/profile/region");
   const tz = lang() === "es" ? "America/Bogota" : "Europe/Madrid";
-  await expect(page.getByTestId("current-timezone")).toContainText(tz);
+  await expect(page.getByTestId("current-timezone")).toHaveAttribute("data-zone", tz);
   await expect(page.getByTestId(`profile-lang-${lang()}`)).toHaveAttribute("aria-checked", "true");
-  // The time zones are a listbox that owns its options: every item is a wrapper, every option a button inside it (the
-  // three findings of axe on this page in the line base of A0).
+  // The time zones show when the reader asks to change theirs (UX-515), and are a listbox that owns its options: every item is a
+  // wrapper, every option a button inside it (the three findings of axe on this page in the line base of A0).
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await page.getByTestId("timezone-change").click();
+  await page.getByTestId("timezone-search").fill("madrid");
   const zones = page.getByRole("listbox");
   await expect(zones.getByRole("option").first()).toBeVisible();
   await expect(zones.locator("> li:not([role='presentation'])")).toHaveCount(0);
@@ -1455,7 +1571,7 @@ interface TransparencyBody {
     };
     markets: Array<{ market: string }>;
     line_value: { n: number; mean: string | null };
-    forecasts: Array<{ market: string; state: string; bins: unknown[] }>;
+    forecasts: Array<{ market: string; state: string; matches: number; bins: unknown[] }>;
     evaluation: { markets: number; pairs: number; passed_markets: number; qualified: number };
   };
 }
@@ -1472,11 +1588,11 @@ interface PublishedPicksBody {
   meta: { total?: number; next_cursor?: string | null };
 }
 
-test("«Cómo le va a PrediGol» (A12): the seven blocks, every figure as the API counted it with its sample, reached from the account menu and from a day without picks - only once readers can open it", async ({
+test("«Cómo le va a PrediGol» (A12, UX-516): every figure as the API counted it with its sample, a block only when it has something to show, reached from the account menu and from a day without picks - only once readers can open it", async ({
   page,
 }) => {
-  // Plan UX, A12 (section 31): what PrediGol published and how it went, the days without picks and why, the evaluation in
-  // counts - and, while the owner has not opened it (FBI_TRANSPARENCY off, as production starts), no way to it at all.
+  // Plan UX, A12 (section 31): what PrediGol said next to what happened, how its picks are going and the days without picks
+  // and why - and, while the owner has not opened it (FBI_TRANSPARENCY off, as production starts), no way to it at all.
   const w = watch(page);
   const t = L[lang()];
   const { body } = await getJson<TransparencyBody>(page.request, "/api/v1/transparency");
@@ -1504,99 +1620,82 @@ test("«Cómo le va a PrediGol» (A12): the seven blocks, every figure as the AP
   await assertClean(page, w);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.transparency.page.title);
   await expect(page.getByTestId("transparency-preview")).toHaveCount(0);
-  for (const block of [
-    "published",
-    "parlays",
-    "picks",
-    "days",
-    "markets",
-    "line-value",
-    "forecast",
-    "evaluation",
-    "how",
-    "what-is-a-pick",
-    "how-to-read",
-    "definitions",
-    "changes",
-  ])
-    await expect(page.getByTestId(`transparency-${block}`)).toBeVisible();
-  // plan de cierre UX, 1.5: with nothing published the page says so, as it is - and only then
-  await expect(page.getByTestId("transparency-zero")).toHaveCount(
-    data.periods.find((p) => p.period === "all")?.published === 0 ? 1 : 0,
+  const all = data.periods.find((p) => p.period === "all")?.published ?? 0;
+  await expect(page.getByTestId("transparency-body")).toHaveAttribute(
+    "data-picks",
+    all === 0 ? "none" : "some",
   );
-  // PrediGol's parlays, by kind, as the API counted them
-  for (const p of data.parlays)
-    await expect(page.getByTestId(`transparency-parlay-tally-${p.kind}`)).toHaveAttribute(
-      "data-settled",
-      String(p.settled),
+  await expect(page.getByTestId("transparency-picks")).toBeVisible();
+  // whether the percentages hold up: a table for each forecast with ranges to show, once it has been proven
+  const measured = data.forecasts.filter((f) => f.matches > 0);
+  await expect(page.getByTestId("transparency-said")).toHaveCount(measured.length > 0 ? 1 : 0);
+  const which = page.getByTestId("said-which");
+  for (const f of measured) {
+    if (await which.isVisible()) await which.getByTestId(`said-which-${f.market}`).click();
+    const proven = f.state === "CALIBRATED" && f.bins.length > 0;
+    await expect(page.getByTestId(`said-${f.market}`)).toHaveAttribute(
+      "data-state",
+      f.state !== "CALIBRATED" ? "off" : proven ? "ok" : "small",
     );
+    const table = page.getByTestId(`said-bins-${f.market}`);
+    await expect(table).toHaveCount(proven ? 1 : 0);
+    if (proven) await expect(table.locator("tbody tr")).toHaveCount(f.bins.length);
+  }
   // the published picks one by one: a page of them, as many as the counts say, and «ver más» only while there are more
   const listed = (
-    await getJson<PublishedPicksBody>(page.request, "/api/v1/transparency/picks?limit=20")
+    await getJson<PublishedPicksBody>(page.request, "/api/v1/transparency/picks?limit=10")
   ).body;
   expect(listed.status === "ok" || listed.status === "empty").toBe(true);
   const total = listed.meta.total ?? 0;
-  expect(total).toBe(data.periods.find((p) => p.period === "all")?.published);
-  if (total === 0) {
-    await expect(page.getByTestId("transparency-picks-none")).toBeVisible();
-  } else {
-    const rows = page.getByTestId("published-pick");
+  expect(total).toBe(all);
+  const rows = page.getByTestId("published-pick");
+  await expect(rows).toHaveCount(Math.min(10, total));
+  const more = page.getByTestId("transparency-list-more");
+  await expect(more).toHaveCount(total > 10 ? 1 : 0);
+  if (total > 10) {
+    await expect(page.getByTestId("transparency-list-shown")).toContainText(String(total));
+    expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    await more.click();
     await expect(rows).toHaveCount(Math.min(20, total));
-    await expect(page.getByTestId("transparency-picks-shown")).toContainText(String(total));
-    const more = page.getByTestId("transparency-picks-more");
-    await expect(more).toHaveCount(total > 20 ? 1 : 0);
-    if (total > 20) {
-      expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
-      await more.click();
-      await expect(rows).toHaveCount(Math.min(40, total));
+  }
+  // each period: what the API counted, and units only from the sample
+  if (all > 0)
+    for (const p of data.periods) {
+      await page.getByTestId(`transparency-period-${p.period}`).click();
+      await expect(page.getByTestId("transparency-published")).toHaveCount(p.published > 0 ? 1 : 0);
+      if (p.published > 0)
+        await expect(page.getByTestId("transparency-published")).toHaveText(String(p.published));
+      await expect(page.getByTestId("transparency-units-total")).toHaveCount(
+        p.units === null || p.published === 0 ? 0 : 1,
+      );
     }
-  }
-  // the periods: what the API counted, and units only from the sample
-  for (const p of data.periods) {
-    await expect(page.getByTestId(`transparency-tally-${p.period}`)).toHaveAttribute(
-      "data-settled",
-      String(p.settled),
+  // PrediGol's parlays, only the kinds there have been
+  for (const p of data.parlays)
+    await expect(page.getByTestId(`transparency-parlay-${p.kind}`)).toHaveCount(
+      all > 0 && p.published > 0 ? 1 : 0,
     );
-    await expect(page.getByTestId(`transparency-tally-${p.period}-units`)).toHaveCount(
-      p.units === null ? 0 : 1,
-    );
-  }
-  if (data.periods.every((p) => p.published === 0))
-    await expect(page.getByText(t.transparency.published.none).first()).toBeVisible();
-  // the days without picks, why, and the list of days under a finger
-  if (data.days.without > 0) {
-    await expect(page.getByTestId("transparency-days-summary")).toContainText(
-      String(data.days.without),
-    );
-    for (const [reason, n] of Object.entries(data.days.reasons))
-      if (n > 0) await expect(page.getByTestId(`transparency-reason-${reason}`)).toBeVisible();
+  // what was missing on the days without picks, and the list of days under a finger
+  if (data.days.items.length > 0) {
+    await expect(page.getByTestId("transparency-missing")).toBeVisible();
     const list = page.getByTestId("transparency-day-list");
     await list.locator("summary").click();
     await expect(list.getByTestId("transparency-day")).toHaveCount(data.days.items.length);
   }
-  if (data.markets.length === 0)
-    await expect(page.getByTestId("transparency-markets-none")).toBeVisible();
-  await expect(page.getByTestId("transparency-line-value-version")).toBeVisible();
-  if (data.line_value.n === 0)
-    await expect(page.getByTestId("transparency-line-value-none")).toBeVisible();
-  for (const f of data.forecasts) {
-    await expect(page.getByTestId(`transparency-forecast-state-${f.market}`)).toHaveText(
-      f.state === "CALIBRATED"
-        ? t.transparency.forecast.calibrated
-        : t.transparency.forecast.uncalibrated,
-    );
-    await expect(page.getByTestId(`transparency-bins-${f.market}`)).toHaveCount(
-      f.state === "CALIBRATED" && f.bins.length > 0 ? 1 : 0,
-    );
-  }
-  if (data.evaluation.pairs > 0)
-    await expect(page.getByTestId("transparency-evaluation-summary")).toContainText(
-      String(data.evaluation.pairs),
-    );
-  await expect(page.getByTestId("transparency-evaluation-qualified")).toContainText(
-    String(data.evaluation.qualified),
+  // nothing empty: the kinds of bet and the line value wait for their sample
+  await expect(page.getByTestId("transparency-markets")).toHaveCount(
+    data.markets.some((m) => m.market !== "other") ? 1 : 0,
+  );
+  await expect(page.getByTestId("transparency-line-value")).toHaveCount(
+    all > 0 && data.line_value.mean !== null ? 1 : 0,
   );
   expect(await page.getByTestId("transparency-page").innerText()).not.toMatch(NEVER_SAID[lang()]);
+  // how a pick is decided, one tap away: the five steps, the numbers and the rules with their day
+  await page.getByTestId("to-methodology").first().click();
+  await expect(page).toHaveURL(/\/transparency\/methodology$/);
+  await settle(page);
+  await expect(page.getByTestId("decision-steps").locator("li")).toHaveCount(5);
+  await expect(page.getByTestId("count-rules")).toBeVisible();
+  await assertClean(page, w);
   // a day without picks leads there (Picks, today) - once the day is decided, not while it is still being read
   await open(page, w, "/picks");
   const empty = page.getByTestId("no-pick");

@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from fbi.customer import contact
 from fbi.customer import membership as ms
 from fbi.customer.db import CustomerError
 from fbi.customer.membership import Event, Period, add_months, compute, due_notices
@@ -152,12 +153,17 @@ def test_the_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     assert ms.currency() == "COP"
     monkeypatch.setenv("FBI_MEMBERSHIP_CURRENCY", "usd")
     assert ms.currency() == "USD"
+    monkeypatch.delenv("FBI_SUPPORT_WHATSAPP", raising=False)
+    assert ms.whatsapp() == contact.WHATSAPP == "573016355952", "the owner's number is offered without a line on the server (UX-528)"
     monkeypatch.setenv("FBI_SUPPORT_WHATSAPP", "+57 300 123 4567")
     assert ms.whatsapp() == "573001234567"
-    monkeypatch.setenv("FBI_SUPPORT_WHATSAPP", "123")
-    assert ms.whatsapp() is None
+    for raw in ("123", "off", "0"):
+        monkeypatch.setenv("FBI_SUPPORT_WHATSAPP", raw)
+        assert ms.whatsapp() is None, raw
     monkeypatch.setenv("FBI_EMAIL_REPLY_TO", "PrediGol <hola@correo.example.com>")
-    assert ms.reply_address() == "hola@correo.example.com"
+    assert ms.reply_address() == "hola@correo.example.com" and contact.reply_to() == "PrediGol <hola@correo.example.com>"
+    monkeypatch.setenv("FBI_EMAIL_REPLY_TO", "off")
+    assert ms.reply_address() is None and contact.reply_to() is None
     monkeypatch.delenv(ms.SWITCH, raising=False)
     assert not ms.enforced()
     monkeypatch.setenv(ms.SWITCH, "1")

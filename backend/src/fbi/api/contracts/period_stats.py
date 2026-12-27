@@ -36,4 +36,5 @@ class MatchPeriodStats(BaseModel):
     asked: int = Field(description="Matches whose halves were asked in the season, or the phase, that decides ``built``.")
     periods: list[PeriodBlock]
     as_of: datetime | None = Field(default=None, description="When the halves were read from the provider.")
-    source: str = "api-football"
+    source: str = "PrediGol"
+    """IA-592: PrediGol answers for its data; the provider's name does not travel to a reader's page."""

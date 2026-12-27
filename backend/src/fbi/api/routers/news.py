@@ -41,6 +41,7 @@ from fbi.api.contracts.intelligence.sources import AnalysisSources, AnalysisSour
 from fbi.api.contracts.intelligence.stories import STORY_KEY, Category, News, NewsPrivate, SortOrder
 from fbi.api.contracts.intelligence.vocab import ConfirmationLevel
 from fbi.api.contracts.news import (
+    FeedBy,
     FeedStatus,
     MatchNews,
     NewsDiagnosis,
@@ -109,16 +110,18 @@ def get_news_feed(
     status: Annotated[FeedStatus | None, Query(description="One status: CONFIRMED, PROBABLE, CONTRADICTORY or RUMOR.")] = None,
     kind: Annotated[NewsKind | None, Query(description="One kind of news.")] = None,
     team: Annotated[int | None, Query(ge=1, le=2**62, description="A team id: the items of its matches.")] = None,
+    by: Annotated[FeedBy, Query(description="What ``limit`` and ``offset`` count: items, or matches - each with all its items.")] = "item",
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
     offset: Annotated[int, Query(ge=0, le=5000)] = 0,
 ) -> Envelope[NewsFeed | None]:
     """NOTICIAS as a section (plan maestro UX/UI 2026, decision 2): the items the matches' news already show, of the matches
     not yet over (three hours ago to 72 hours ahead), newest first, paged, with their sources and their status - a single
-    outlet's «confirmed» reads as probable, an outdated item is never listed. Read only. Behind ``FBI_NEWS_FEED`` (404 while
-    it is off); ``not_available`` while the owner keeps the news from readers."""
+    outlet's «confirmed» reads as probable, an outdated item is never listed. ``by=match`` pages over the matches, each with every item
+    of its own, the reader's first (UX-509). Read only. Behind ``FBI_NEWS_FEED`` (404 while it is off); ``not_available`` while the
+    owner keeps the news from readers."""
     if not news_feed_on():
         raise ApiError(404, "not_found", "not found")
-    return news.feed(conn, follows_of(conn, principal.user_id), mine=mine, status=status, kind=kind, team=team,
+    return news.feed(conn, follows_of(conn, principal.user_id), mine=mine, status=status, kind=kind, team=team, by=by,
                      limit=limit, offset=offset)
 
 

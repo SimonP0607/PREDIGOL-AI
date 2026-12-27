@@ -308,7 +308,7 @@ def test_the_rules_narrative_says_the_tactics_as_counts_with_their_size() -> Non
               "substitutions": {"with_substitutions": 7, "first_minute": {"median": 62.0}}}
     content = {"fixture": {"home": {"name": "Alfa"}, "away": {"name": "Beta"}}, "dossier": {"tactics": {"home": sample}}}
     assert narrative.tactic_notes(content, "home") == (
-        "Alfa: en 8 partidos con eventos marcó 3 goles y encajó 1 gol después del minuto 75; "
+        "Alfa: en 8 partidos con eventos marcó 3 goles y recibió 1 gol después del minuto 75; "
         "cuando marcó primero (5 partidos): 4 victorias, 1 empate y 0 derrotas; "
         "cuando recibió primero (1 partido): 0 victorias, 0 empates y 1 derrota; "
         "el primer cambio llega, en la mediana, en el minuto 62.")

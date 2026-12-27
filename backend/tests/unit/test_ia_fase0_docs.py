@@ -229,7 +229,7 @@ def test_the_envelopes_and_ceilings_of_the_guide_are_the_codes() -> None:
     said(r"\(producción más LAB\): (\d+) \(`FBI_AI_JOINT_CEILING_USD`\)", text, s.joint_ceiling)
     said(r"\*\*Reserva\*\*: (\d+) \(`FBI_AI_RESERVE_USD`\)", text, s.reserve)
     said(r"últimos (\d+) días del mes", text, budget_v3.RESERVE_RELEASE_DAYS)
-    said(r"US\$ (0,015) cada una", text, budget_v3.EXA_SEARCH_USD)
+    said(r"US\$ (0,007) cada una", text, budget_v3.EXA_SEARCH_USD)
     said(r"Su sobre es (\d+) en las fases 0 a 2", text, gate_a.EXPECTED_ENV["FBI_AI_LAB_MONTHLY_BUDGET_USD"])
     assert s.joint_ceiling == gate_a.JOINT_CEILING and s.exa_monthly_budget == envelopes["FBI_AI_EXA_MONTHLY_BUDGET_USD"]
     assert s.lab_monthly_budget == 0, "without the variable the LAB makes no call"

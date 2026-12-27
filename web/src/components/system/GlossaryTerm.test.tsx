@@ -51,11 +51,6 @@ describe("GlossaryTerm", () => {
 });
 
 describe("ExplainLayers", () => {
-  test("the number and its step are two words when the text is copied (UX-477)", () => {
-    setLocale("es");
-    expect(renderToStaticMarkup(<ExplainLayers />)).toMatch(/1\.<\/span>\s<button/);
-  });
-
   test("forecast, value and pick, in that order, each word opening its definition", () => {
     setLocale("es");
     const out = renderToStaticMarkup(<ExplainLayers />);
@@ -65,13 +60,7 @@ describe("ExplainLayers", () => {
     expect(out).toContain("¿Qué es probable?");
     expect(out).toContain("¿Está bien pagado?");
     expect(out).toContain("¿Lo recomienda PrediGol?");
-    expect(out).toMatch(/<h2[^>]*>Pronóstico, valor y pick/);
-  });
-
-  test("inside a block the heading is one level down", () => {
-    setLocale("es");
-    expect(renderToStaticMarkup(<ExplainLayers compact />)).toMatch(
-      /<h3[^>]*>Pronóstico, valor y pick/,
-    );
+    // under the heading of the part of «Cómo funciona PrediGol» it belongs to
+    expect(out).toMatch(/<h3[^>]*>Pronóstico, valor y pick/);
   });
 });

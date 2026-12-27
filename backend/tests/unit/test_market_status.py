@@ -262,3 +262,18 @@ def test_facts_from_an_export_and_from_rows_agree() -> None:
     [status] = ms.build(a)
     assert (status.key, status.state, status.reason) == ("CORNERS_OU", "en_calibracion", "sin_calibrador_validado")
     assert status.evidence.settleable_share == pytest.approx(30 / 35)
+
+
+def test_a_bet_that_is_shown_and_never_stored_is_judged_on_the_answers_of_the_provider() -> None:
+    """IA-574: nothing of the exact score is in the stored quotes, so counting them would say that no house prices it. Its matches and its houses
+    are those of the discovery run, and whether it can be settled is what the other markets of its rule say."""
+    raw = {"definitions": [[1, "Match Winner"], [10, "Exact Score"], [9, "Handicap Result"], [29, "Win to Nil - Home"]],
+           "prices": [{"key": "1X2", "priced": 60, "books_median": 9, "priced_3": 60, "books_max": 10, "finished": 45, "settleable": 45, "base": 60}],
+           "models": [], "champions": [], "rules": [{"rule_key": "goals_ft@v1", "liquidable": True}],
+           "discovery": [[1, 60.0, 6.0], [10, 59.0, 5.0], [9, 59.0, 2.0], [29, 59.0, 5.0]]}
+    found = {s.key: s for s in ms.build(ms.facts_from_rows(LAB_AT, raw))}
+    score = found["CS"]
+    assert (score.state, score.reason, score.entry.extracted, score.entry.rule_key) == ("necesita_datos", "sin_modelo", False, "goals_ft@v1")
+    assert (score.evidence.priced_fixtures, score.evidence.books_median, score.evidence.priced_finished, score.evidence.settleable) == (59, 5.0, 45, 45)
+    assert (found["EH"].state, found["EH"].reason) == ("necesita_datos", "menos_de_3_casas"), "two houses"
+    assert found["bet_29"].state == "no_ofrecer" and found["bet_29"].evidence.priced_fixtures == 0, "a parked bet is judged as before"

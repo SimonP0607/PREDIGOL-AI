@@ -304,7 +304,7 @@ describe("«Mercados» before kick-off", () => {
     );
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    for (const absent of ["Mitades", "Tarjetas", "Tiros"]) expect(chips).not.toContain(absent);
+    for (const absent of ["Por tiempos", "Tarjetas", "Tiros"]) expect(chips).not.toContain(absent);
     expect(chips).toContain('aria-pressed="true"');
   });
 

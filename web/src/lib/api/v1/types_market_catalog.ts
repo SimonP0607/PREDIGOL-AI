@@ -8,7 +8,8 @@
  */
 import type { Dec, Iso } from "./types";
 
-export type CatalogCategory = "result" | "goals" | "goals_half" | "corners" | "cards" | "shots";
+export type CatalogCategory =
+  "result" | "goals" | "goals_half" | "corners" | "cards" | "shots" | "fouls";
 
 /** Every category the route accepts, in the order the product lists them. */
 export const CATALOG_CATEGORIES: readonly CatalogCategory[] = [
@@ -18,6 +19,7 @@ export const CATALOG_CATEGORIES: readonly CatalogCategory[] = [
   "corners",
   "cards",
   "shots",
+  "fouls",
 ];
 
 /**

@@ -1,9 +1,8 @@
 /// <reference types="bun" />
 /**
- * Plan PM, PM-09-04 (UX-178): a competition's page shows each tab by the level of its own data in C-16 - at level A tables,
- * calendar, leaders and coverage; at level C the same with the partial level said; at level D only the calendar and the results,
- * saying once what it does not offer - and draws the season tables computed from the regulation (BE-082) with their zones, places
- * and the honesty notes (provisional, decisions not verified, «no es un pronóstico»).
+ * Plan PM, PM-09-04 (UX-178, UX-511): a competition's page shows each tab by its own data - the table, the matches by day, the leaders and
+ * how it is played -, says nothing of how much data it brings, and draws the season tables computed from the regulation (BE-082) with
+ * their zones, places and notes (provisional, decisions not checked).
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ReactNode } from "react";
@@ -16,26 +15,16 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { setLocale } from "@/lib/i18n";
-import type {
-  CompetitionAvailability,
-  CoverageFamily,
-  CoverageLevel,
-} from "@/lib/api/v1/types_availability";
 import type { CompetitionReference, CompetitionTable } from "@/lib/api/v1/types_center";
+import type { MatchSummary } from "@/lib/api/v1/types";
 import type { SeasonTables } from "@/lib/api/v1/types_season_tables";
 import { live } from "@/lib/api/v1/queries";
-import {
-  CoverageTab,
-  LastSeasonNote,
-  LeadersTab,
-  MatchItem,
-  ProviderTables,
-  TableTab,
-  competitionKind,
-} from "./CompetitionPage";
+import { LastSeasonNote, LeadersTab, OwnTables, ProviderTables, TableTab } from "./CompetitionPage";
+import { MatchDays } from "./CompetitionMatches";
+import { byDay, wholeDays } from "./matchDays";
 import { matchdayText } from "./matchday";
 import { hasCompleteSplits, rankedRows } from "@/product/shared/standings";
-import { chosenTab, competitionModules, familyLevel } from "./model";
+import { chosenTab, competitionKind, competitionTabs, familyLevel } from "./model";
 import { SeasonTablesBlock, tableViews } from "./SeasonTables";
 import { averageText, noZoneWord } from "./seasonZones";
 
@@ -54,78 +43,23 @@ async function html(node: ReactNode, client = new QueryClient()): Promise<string
   );
 }
 
-const FAMILIES: CoverageFamily[] = [
-  "base",
-  "team_stats",
-  "xg",
-  "player_stats",
-  "referee",
-  "main_odds",
-  "stat_odds",
-];
-
-function competition(level: CoverageLevel, base: CoverageLevel = level): CompetitionAvailability {
-  return {
-    competition_id: 16,
-    name: "Liga Ejemplo",
-    country: "Colombia",
-    tier: 1,
-    summary: level,
-    summary_label: level,
-    families: FAMILIES.map((f) => ({ family: f, level: f === "base" ? base : level })),
-    seasons: [],
-  };
-}
-
-describe("the tabs follow the level of their own data", () => {
-  const has = { table: true, leaders: true };
-
-  test("level A: tables, matches, leaders and coverage", () => {
-    const m = competitionModules(competition("A"), has);
-    expect(m.tabs).toEqual(["table", "calendar", "leaders", "coverage"]);
-    expect(m.notOffered).toEqual([]);
-    expect(m.level).toBe("A");
+describe("the tabs follow their own data", () => {
+  test("a league: its table, its matches, its leaders and how it is played", () => {
+    const tabs = competitionTabs({ table: true, leaders: true, format: true });
+    expect(tabs).toEqual(["table", "calendar", "leaders", "format"]);
+    expect(chosenTab(undefined, tabs)).toBe("table");
   });
 
-  test("level C (base B): the same tabs; the summary is only the header's", () => {
-    const m = competitionModules(competition("C", "B"), has);
-    expect(m.tabs).toEqual(["table", "calendar", "leaders", "coverage"]);
-    expect(m.level).toBe("C");
+  test("a cup without a table opens on its matches, and a tab it has not is never opened", () => {
+    const tabs = competitionTabs({ table: false, leaders: false, format: false });
+    expect(tabs).toEqual(["calendar"]);
+    expect(chosenTab("table", tabs)).toBe("calendar");
   });
 
-  test("level D with nothing: only the calendar and the results, and what it does not offer said once", () => {
-    const m = competitionModules(competition("D"), { table: false, leaders: false });
-    expect(m.tabs).toEqual(["calendar", "coverage"]);
-    expect(m.notOffered).toEqual(["table", "leaders"]);
-    expect(chosenTab(undefined, m.tabs)).toBe("calendar");
-    expect(chosenTab("table", m.tabs)).toBe("calendar");
-  });
-
-  test("IA-513: at level D too, the table and the leaders there are get their tab", () => {
-    // the National League North on 22-dec-2026: 24 clubs in its table and 262 matches counted, and «no ofrece la tabla ni los líderes»
-    const both = competitionModules(competition("D"), has);
-    expect(both.tabs).toEqual(["table", "calendar", "leaders", "coverage"]);
-    expect(both.notOffered).toEqual([]);
-    // the CAF Champions League: its four groups, and no leaders
-    const table = competitionModules(competition("D"), { table: true, leaders: false });
-    expect(table.tabs).toEqual(["table", "calendar", "coverage"]);
-    expect(table.notOffered).toEqual(["leaders"]);
-    // while the leaders are on their way nothing is said of them
-    expect(
-      competitionModules(competition("D"), { table: true, leaders: false, leadersPending: true })
-        .notOffered,
-    ).toEqual([]);
-  });
-
-  test("the summary never decides: a summary D with its base data at B keeps the tables", () => {
-    const m = competitionModules(competition("D", "B"), has);
-    expect(m.tabs).toContain("table");
-  });
-
-  test("without C-16 (FBI_AVAILABILITY off) the page shows what the routes have, and no level", () => {
-    const m = competitionModules(null, { table: false, leaders: true });
-    expect(m.tabs).toEqual(["calendar", "leaders"]);
-    expect(m.level).toBeNull();
+  test("UX-511: no tab says how much data it brings; an old link to it opens the first one", () => {
+    const tabs = competitionTabs({ table: true, leaders: false, format: true });
+    expect(tabs).toEqual(["table", "calendar", "format"]);
+    expect(chosenTab("coverage", tabs)).toBe("table");
     expect(familyLevel(null, "base")).toBeNull();
   });
 
@@ -284,14 +218,14 @@ describe("the season tables computed from the regulation", () => {
     ]);
   });
 
-  test("the reclasificación says it is provisional, what is not verified and that it is not a forecast", async () => {
+  test("the reclasificación says it is provisional, what is not checked yet and what it is worked out from", async () => {
     const out = await html(<SeasonTablesBlock data={TABLES} />);
     expect(out).toContain("Las tablas que deciden el año");
     expect(out).toContain("Unión Caribe");
     expect(out).toContain('href="/teams/101"');
     expect(out).toContain("faltan 13 partidos");
-    expect(out).toContain("1 resultados decididos fuera de la cancha");
-    expect(out).toContain("No es un pronóstico");
+    expect(out).toContain("un resultado que se decidió fuera de la cancha");
+    expect(out).toContain("La calculamos con los resultados y el reglamento de la competición.");
     expect(out).toContain("depende de los campeones");
   });
 
@@ -347,6 +281,18 @@ describe("the season tables computed from the regulation", () => {
     }
   });
 
+  test("FE-014: a competition whose only table of its own is the league's final one opens on no empty box", async () => {
+    const final = { ...TABLES.tables[0]!, key: "final", name: "Final league table", places: [] };
+    for (const key of ["final", "tabla_general", "supporters_shield"]) {
+      const only = { ...TABLES, tables: [{ ...final, key }] };
+      expect(tableViews(only)).toEqual([]);
+      expect(await html(<OwnTables data={only} current={2026} whatIf />)).toBe("");
+    }
+    const shown = await html(<OwnTables data={TABLES} current={2026} whatIf />);
+    expect(shown).toContain("Las tablas que deciden el año");
+    expect(shown).toContain("Tabla de reclasificación total 2026");
+  });
+
   test("a place that depends on a champion not known yet is pending, never guessed", async () => {
     const out = await html(<SeasonTablesBlock data={TABLES} view="reclasificacion:places" />);
     expect(out).toContain("El campeón de liga_ii");
@@ -355,7 +301,7 @@ describe("the season tables computed from the regulation", () => {
   });
 });
 
-describe("leaders and coverage", () => {
+describe("the leaders", () => {
   const reference: CompetitionReference = {
     competition_id: 16,
     season: 2026,
@@ -413,7 +359,7 @@ describe("leaders and coverage", () => {
       leaders: { ...reference.leaders, data: [{ ...list, matches: 294, unnamed }] },
     });
     const out = await html(<LeadersTab reference={counted(12)} />);
-    expect(out).toContain("Contados por PrediGol en los 294 partidos jugados de la temporada.");
+    expect(out).toContain("En los 294 partidos jugados de la temporada.");
     expect(out).toContain("12 goles no tienen autor registrado.");
     expect(await html(<LeadersTab reference={counted(0)} />)).not.toContain("autor registrado");
   });
@@ -431,38 +377,81 @@ describe("leaders and coverage", () => {
     );
     expect(await html(<LeadersTab reference={of(null)} />)).not.toContain("De la temporada");
   });
-
-  test("the coverage lists the seven families and says the level is not the league's quality", async () => {
-    const out = await html(<CoverageTab availability={competition("C", "B")} />);
-    expect(out).toContain("Eventos y alineaciones");
-    expect(out).toContain("Cuotas de córners y tarjetas");
-    expect(out).toContain("no la calidad de la liga");
-    expect(out.match(/data-slot|Nivel [ABCD]/g)?.length ?? 0).toBeGreaterThan(0);
-  });
 });
 
-describe("the calendar", () => {
-  test("a match says its round in the reader's words, never the provider's (UX-351)", async () => {
-    const side = (id: number, name: string) => ({ id, name, logo_url: null });
-    const match = (round: string, competition = "Premier League") =>
-      ({
-        id: 1,
-        kickoff_at: "2026-12-26T12:30:00Z",
-        competition: { id: 1, name: competition },
-        round,
-        home: side(1, "Aston Villa"),
-        away: side(2, "Leeds"),
-        score: null,
-      }) as never;
-    expect(await html(<MatchItem m={match("Regular Season - 17")} />)).toContain("Jornada 17");
-    const staged = await html(<MatchItem m={match("Clausura - Quadrangular - 5")} />);
-    expect(staged).toContain("Clausura · Cuadrangular · Jornada 5");
-    expect(staged).not.toContain("truncate");
+describe("the matches, by day (UX-511)", () => {
+  const side = (id: number, name: string) => ({
+    id,
+    name,
+    provider_team_id: id,
+    logo_url: null,
+  });
+  const match = (id: number, kickoff_at: string, round: string, over: object = {}) =>
+    ({
+      id,
+      kickoff_at,
+      status_short: "NS",
+      status_group: "scheduled",
+      competition: { id: 1, name: "Premier League" },
+      round,
+      home: side(id, `Local ${id}`),
+      away: side(id + 50, `Visita ${id}`),
+      score: null,
+      ...over,
+    }) as unknown as MatchSummary;
+  const days = (rows: MatchSummary[], name = "Premier League") =>
+    html(
+      <MatchDays
+        title="Próximos partidos"
+        rows={rows}
+        name={name}
+        none="No hay partidos programados."
+        more="Ver más partidos"
+        testId="competition-upcoming"
+      />,
+    );
+
+  test("each day once, with its round once in the reader's words, never the provider's (UX-351)", async () => {
+    const out = await days([
+      match(1, "2034-08-26T15:00:00Z", "Regular Season - 17"),
+      match(2, "2034-08-26T18:00:00Z", "Regular Season - 17"),
+      match(3, "2034-08-27T15:00:00Z", "Clausura - Quadrangular - 5"),
+    ]);
+    expect(out.match(/Fecha 17/g)).toHaveLength(1);
+    expect(out).toContain("Clausura · Cuadrangular · Fecha 5");
+    expect(out.match(/data-testid="match-row"/g)).toHaveLength(3);
+    expect(out).toContain('href="/matches/1"');
     // the provider's stage is the competition's own name: only the matchday (IA-510)
-    const caf = match("Caf Confederation Cup - 4", "CAF Confederation Cup");
-    const african = await html(<MatchItem m={caf} />);
-    expect(african).toContain("Jornada 4");
-    expect(african).not.toContain("Caf Confederation Cup");
+    const caf = await days(
+      [match(4, "2034-08-26T15:00:00Z", "Caf Confederation Cup - 4")],
+      "CAF Confederation Cup",
+    );
+    expect(caf).toContain("Fecha 4");
+    expect(caf).not.toContain("Caf Confederation Cup");
+  });
+
+  test("a day of two rounds names neither: a match played late is not of the others' matchday", async () => {
+    const out = await days([
+      match(1, "2034-08-26T15:00:00Z", "Regular Season - 17"),
+      match(2, "2034-08-26T18:00:00Z", "Regular Season - 12"),
+    ]);
+    expect(out).not.toContain("Fecha");
+  });
+
+  test("the first days whole, never one cut in two; the rest under its button", async () => {
+    const rows = [1, 2, 3, 4, 5].flatMap((d) =>
+      [0, 1, 2].map((i) => match(d * 10 + i, `2034-08-1${d}T1${i}:00:00Z`, "Regular Season - 1")),
+    );
+    const list = byDay(rows);
+    expect(list.map((d) => d.matches.length)).toEqual([3, 3, 3, 3, 3]);
+    expect(wholeDays(list, 8).map((d) => d.matches.length)).toEqual([3, 3, 3]);
+    const out = await days(rows);
+    expect(out.match(/data-testid="match-row"/g)).toHaveLength(9);
+    expect(out).toContain("Ver más partidos");
+  });
+
+  test("none: it says so", async () => {
+    expect(await days([])).toContain("No hay partidos programados.");
   });
 });
 
@@ -604,7 +593,7 @@ describe("IA-348: the cuadrangulares that come as one table", () => {
       reason,
     } as never);
     const out = await html(<TableTab id="16" season={undefined} current={2027} />, client);
-    expect(out).toContain("Esta competición no tiene tabla guardada");
+    expect(out).toContain("Esta competición no tiene tabla");
     expect(out).not.toContain("No league table");
   });
 
@@ -628,7 +617,7 @@ describe("IA-348: the cuadrangulares that come as one table", () => {
   });
 });
 
-describe("BE-121 (UX-330): «Jornada X de Y» in the table's head", () => {
+describe("BE-121 (UX-330): «Fecha X de Y» in the table's head", () => {
   const base = {
     key: "l",
     label: "Premier League",
@@ -652,11 +641,9 @@ describe("BE-121 (UX-330): «Jornada X de Y» in the table's head", () => {
     }) as never;
 
   test("the words, from the API's numbers only", () => {
-    expect(matchdayText({ current: 17, total: 38, basis: "current_round" })).toBe(
-      "Jornada 17 de 38",
-    );
+    expect(matchdayText({ current: 17, total: 38, basis: "current_round" })).toBe("Fecha 17 de 38");
     expect(matchdayText({ current: 38, total: 38, basis: "stage_finished" })).toBe(
-      "Fase terminada · 38 jornadas",
+      "Fase terminada · 38 fechas",
     );
     expect(matchdayText(null)).toBeNull();
     expect(matchdayText(undefined)).toBeNull();
@@ -671,10 +658,10 @@ describe("BE-121 (UX-330): «Jornada X de Y» in the table's head", () => {
       <ProviderTables table={tableWith({ current: 17, total: 38, basis: "current_round" })} />,
     );
     expect(out).toContain('data-testid="table-matchday"');
-    expect(out).toContain("Jornada 17 de 38");
+    expect(out).toContain("Fecha 17 de 38");
     const none = await html(<ProviderTables table={tableWith(null)} />);
     expect(none).not.toContain('data-testid="table-matchday"');
-    expect(none).not.toContain("Jornada");
+    expect(none).not.toContain("Fecha");
   });
 
   test("IA-514: a table PrediGol computes says so; any other says nothing of whose it is (UX-401)", async () => {
@@ -698,7 +685,7 @@ describe("BE-121 (UX-330): «Jornada X de Y» in the table's head", () => {
       />,
     );
     expect(out).toContain("Premier League · <span");
-    expect(out).toContain("Jornada 5 de 6");
+    expect(out).toContain("Fecha 5 de 6");
     expect(out).toContain("Grupo B");
   });
 });
@@ -822,8 +809,9 @@ describe("UX-331 (PM-05-08): «General · Local · Visitante» on the provider's
     expect(all).not.toContain('data-testid="table-venue-note"');
     const home = await html(<ProviderTables table={tableOf(rows)} initialSplit="home" />);
     expect(home).toContain('data-testid="table-venue-note"');
-    expect(home).toContain("Solo los partidos de local: 3 puntos por victoria y 1 por empate.");
-    expect(home).toContain("sin los desempates del reglamento");
+    expect(home).toContain(
+      "Solo los partidos de local. El orden: puntos, diferencia de goles y goles a favor.",
+    );
     expect(home).toContain("Liga · Local");
     expect(home.indexOf("Gamma")).toBeLessThan(home.indexOf("Alfa"));
     const none = await html(
@@ -841,7 +829,9 @@ describe("UX-331 (PM-05-08): «General · Local · Visitante» on the provider's
     setLocale("en");
     const home = await html(<ProviderTables table={tableOf(rows)} initialSplit="away" />);
     expect(home).toContain("Overall");
-    expect(home).toContain("Away games only: 3 points for a win and 1 for a draw.");
+    expect(home).toContain(
+      "Away matches only. The order: points, goal difference and goals scored.",
+    );
     setLocale("es");
   });
 });

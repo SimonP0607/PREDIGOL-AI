@@ -12,7 +12,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useScrollCue } from "@/lib/scrollCue";
 import { t } from "@/lib/i18n";
-import { fmtSignedPct, localFixed } from "@/lib/i18n/format";
+import { localFixed } from "@/lib/i18n/format";
 import {
   currentLocaleTag,
   formatDateLong,
@@ -29,11 +29,6 @@ const ZONE = "America/Bogota";
 function at(day: string): string {
   return `${day}T12:00:00Z`;
 }
-
-/**
- * «5 picks · 2 ganados · 2 perdidos · 1 nulo · 0 por jugar (1 a medias)»: every pick counts once, so the parts add up to
- * the total (plan PICKS, D3); voids and half results are said only when there are some.
- */
 
 /** «vie», «Sat»: the weekday of a picks' day, in Bogotá. */
 function weekday(day: string): string {
@@ -141,7 +136,17 @@ export function DayStrip({
   );
 }
 
-/** The chosen day's date (and Bogotá's zone when the reader's clock is elsewhere) and what its set came to. */
+/** «jueves»: a day whose date is already in the title of its set. */
+function longWeekday(day: string): string {
+  return new Intl.DateTimeFormat(currentLocaleTag(), { weekday: "long", timeZone: ZONE }).format(
+    new Date(at(day)),
+  );
+}
+
+/**
+ * The chosen day and what its set came to, on one line under its title (UX-510): the date of today and yesterday, whose title says the
+ * word; only the weekday of an older one, whose title says the date. Bogotá's zone when the reader's clock is elsewhere.
+ */
 export function DayFacts({
   day,
   today,
@@ -151,44 +156,43 @@ export function DayFacts({
   today: string;
   items: readonly DailyItem[];
 }) {
-  const relative = word(day, today);
   const sum = daySummary(items);
   return (
     <div className="space-y-1" data-testid="daily-facts">
-      <p className="text-caption text-muted-foreground" aria-live="polite">
-        <span className="font-semibold text-foreground first-letter:uppercase">
-          {relative ? `${relative} · ` : ""}
-          {formatDateLong(at(day), ZONE)}
+      <p
+        className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-caption tabular-nums text-muted-foreground"
+        aria-live="polite"
+      >
+        <span className="first-letter:uppercase">
+          {word(day, today) ? formatDateLong(at(day), ZONE) : longWeekday(day)}
         </span>
-        {/* The picks' day is Bogotá's (plan UX, A1, F09): said so to a reader whose clock is not on its time. */}
-        {offsetMinutes(Date.now(), getTimeZone()) !== offsetMinutes(Date.now(), ZONE) ? (
-          <span className="block" data-testid="daily-zone">
-            {t("records.dayNav.zone", { zone: zoneName(ZONE) })}
+        {sum.count > 0 ? (
+          <>
+            <span aria-hidden>·</span>
+            <span data-testid="daily-summary">{summaryText(sum)}</span>
+          </>
+        ) : null}
+        {sum.units !== null ? (
+          <span
+            className={cn(
+              "rounded-md px-1.5 py-0.5 font-semibold",
+              sum.units > 0
+                ? "bg-positive-soft text-positive"
+                : sum.units < 0
+                  ? "bg-negative-soft text-negative"
+                  : "bg-elevated text-foreground",
+            )}
+          >
+            {t("records.dayNav.units", {
+              units: `${sum.units > 0 ? "+" : ""}${localFixed(sum.units, 2)}`,
+            })}
           </span>
         ) : null}
       </p>
-      {sum.count > 0 ? (
-        <p
-          className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted-foreground"
-          data-testid="daily-summary"
-        >
-          <span>{summaryText(sum)}</span>
-          {sum.units !== null ? (
-            <span
-              className={cn(
-                "rounded-md px-1.5 py-0.5 font-semibold",
-                sum.units > 0
-                  ? "bg-positive-soft text-positive"
-                  : sum.units < 0
-                    ? "bg-negative-soft text-negative"
-                    : "bg-elevated text-foreground",
-              )}
-            >
-              {t("records.dayNav.units", {
-                units: `${sum.units > 0 ? "+" : ""}${localFixed(sum.units, 2)}`,
-              })}
-            </span>
-          ) : null}
+      {/* The picks' day is Bogotá's (plan UX, A1, F09): said so to a reader whose clock is not on its time. */}
+      {offsetMinutes(Date.now(), getTimeZone()) !== offsetMinutes(Date.now(), ZONE) ? (
+        <p className="text-caption text-muted-foreground" data-testid="daily-zone">
+          {t("records.dayNav.zone", { zone: zoneName(ZONE) })}
         </p>
       ) : null}
     </div>

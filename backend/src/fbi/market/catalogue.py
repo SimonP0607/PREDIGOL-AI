@@ -29,7 +29,11 @@ import psycopg
 from psycopg.rows import dict_row
 
 from fbi.market.rules import RULES, Rule, rule_for
+from fbi.market.score_events import NOT_EXCLUSIVE
 from fbi.odds.quote_taxonomy import PROVIDER, SCOPE, BetSpec, spec_for
+
+OPEN_OUTCOMES: Final = 0
+"""The outcomes of a market nobody can list whole: each house prices the exact scores it wants and none sells «any other»."""
 
 # kind of selection -> (key abbreviation, number of outcomes)
 KINDS: Final[dict[str, tuple[str, int]]] = {
@@ -42,6 +46,22 @@ KINDS: Final[dict[str, tuple[str, int]]] = {
     "odd_even": ("OE", 2),
     "half_time_full_time": ("HTFT", 9),
     "highest_scoring_half": ("HSH", 3),
+    "european_handicap": ("EH", 3),
+    "exact_score": ("CS", OPEN_OUTCOMES),
+    # IA-577
+    "three_way_total": ("OXU", 3),
+    "result_and_btts": ("1X2BTTS", 6),
+    "result_and_total": ("1X2OU", 6),
+    "total_and_btts": ("OUBTTS", 4),
+    "exact_count": ("EXACT", OPEN_OUTCOMES),
+    "count_band": ("BAND", OPEN_OUTCOMES),
+    "winning_margin": ("MARGIN", OPEN_OUTCOMES),
+    "clean_sheet": ("CLEAN", 2),
+    "win_to_nil": ("NIL", 2),
+    "win_both_halves": ("WINBOTH", 2),
+    "win_either_half": ("WINEITHER", 2),
+    "score_in_both_halves": ("GOALBOTH", 2),
+    "btts_in_both_halves": ("BTTSBOTH", 2),
 }
 # measure -> prefix of the key ("" for the goals, whose keys are the plain ones)
 _PREFIX: Final[dict[str, str]] = {
@@ -64,7 +84,7 @@ def market_key_for(spec: BetSpec) -> str | None:
     """The catalogue key of a priced bet that can be graded, or None. The five markets the pipeline reads keep their keys."""
     if spec.market_key:
         return spec.market_key
-    if not spec.extract or spec.kind not in KINDS:
+    if not (spec.extract or spec.shown) or spec.kind not in KINDS:
         return None
     rule = rule_for(spec)
     if rule is None:
@@ -102,7 +122,7 @@ def key_defs(specs: list[BetSpec]) -> dict[str, KeyDef]:
             continue
         seen[key] = ident
         out[key] = KeyDef(key=key, name=spec.name, n_outcomes=KINDS[spec.kind][1], has_line=spec.has_line,
-                          is_exclusive=spec.kind != "double_chance", provider_bet_id=spec.bet_id,
+                          is_exclusive=spec.kind not in ("double_chance", *NOT_EXCLUSIVE), provider_bet_id=spec.bet_id,
                           line_is_signed=spec.line_is_signed)
     return out
 
@@ -115,7 +135,8 @@ def spec_from_row(row: dict[str, Any]) -> BetSpec:
     return BetSpec(bet_id=bet_id, name=name, family=str(row["family"]), period=str(row["period"]),
                    subject=str(row["subject"]), kind=str(row["kind"]), schema=str(row["schema"]), has_line=bool(row["has_line"]),
                    line_is_signed=bool(row["line_is_signed"]), away_line_negated=bool(row["away_line_negated"]),
-                   status=str(row["status"]), extract=bool(row["extract"]), market_key=spec_for(bet_id, name).market_key)
+                   status=str(row["status"]), extract=bool(row["extract"]), market_key=spec_for(bet_id, name).market_key,
+                   shown=spec_for(bet_id, name).shown)
 
 
 DEFINITIONS_SQL = """

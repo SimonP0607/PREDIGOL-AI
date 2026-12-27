@@ -92,10 +92,24 @@ def test_the_own_text_waits_for_a_source_that_allows_a_summary() -> None:
                                    story_status=news_v2.NO_DATA), News)
     assert card.headline_es == Missing(missing_reason="pendiente_derechos") and card.own_text.headline_es == b.story.headline_es
     assert public.front is not None
-    lead = public.front.lead_story
-    assert not isinstance(lead, Missing) and lead.headline_es == Missing(missing_reason="pendiente_derechos")
+    assert public.front.lead_story == news_v2.NO_DATA and not public.front.featured.items, "with no headline to read, it is no card (IA-585)"
     nothing = replace(b, publish={i.id: "none" for i in b.items})
     assert not news_v2.public_ok(nothing), "a story none of whose sources may be shown is not shown at all"
+
+
+def test_a_story_of_the_sweep_shows_its_words_while_an_article_may_be_linked() -> None:
+    b = world.barrido()
+    assert {i.publish_level for i in b.items} == {"link"} and b.may_summarise(), "PrediGol's own sentence, the outlet's name and the link"
+    card = news_v2.card(b, world.AT)
+    assert card.headline_es == b.story.headline_es and (card.news_type, card.weight, card.highlight) == ("transfer", "media", True)
+    assert [e.image_url for e in card.entities] == ["https://escudos.ejemplo.invalid/sur.png"]
+    assert card.first_at == min(i.published_at for i in b.items if i.published_at is not None) and card.sources_count == 3
+    hidden = replace(b, publish={i.id: "none" for i in b.items})
+    assert not hidden.may_summarise() and not news_v2.public_ok(hidden), "with every source withdrawn, nothing of it"
+    other = replace(b, story=replace(b.story, text_version="news-text-v1"))
+    assert not other.may_summarise(), "the writer of IA-101 rests on the text of its sources: its rule stays"
+    plain = news_v2.card(world.convocatoria(), world.AT)
+    assert (plain.news_type, plain.weight, plain.first_at, plain.highlight) == (None, None, None, None)
 
 
 def test_a_withdrawn_story_says_so_and_carries_nothing() -> None:

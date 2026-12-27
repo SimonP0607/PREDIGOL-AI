@@ -34,6 +34,9 @@ class CompetitionSummary(Contract):
     current_season: int | None
     fixtures: int
     teams: int
+    today: int = Field(default=0, description="Its matches of the product's day (America/Bogota), those called off apart (UX-511).")
+    priority_group: int = Field(default=4, ge=1, le=4, description="The owner's order of the competitions in a list "
+                                                                   "(fbi.intel.day_priority), as in a match's competition.")
     logo_url: str | None = None
     flag_url: str | None = None
     country_code: str | None = None

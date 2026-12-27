@@ -91,10 +91,8 @@ function Thread({
           {t("support.ticket.title", { id: ticket.id })}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {t("support.ticket.about", {
-            category: t(`support.report.category.${ticket.category}.label`).toLowerCase(),
-          })}{" "}
-          · {t("support.ticket.opened", { date: formatDateTime(ticket.opened_at) })}
+          {t(`support.report.category.${ticket.category}.label`)} ·{" "}
+          {formatDateTime(ticket.opened_at)}
         </p>
         <p
           className={cn(

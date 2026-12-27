@@ -18,8 +18,14 @@ is and the six classes of the owner's point 9.4):
   (IA-560: every one our houses price); a whole or a quarter line that a house prices is read off its neighbours (``ladder_estimate``);
   the Asian handicap and odd/even of a HALF, which the family does not store, are read off the two means it does state (IA-562,
   ``half_estimate``);
-* the shots and the shots on target, which no family states, are the newest sets of ``family-own-v1`` (IA-567: a count per team with the
-  week's level, kept in shadow): the model's own number, never sealed - nobody has signed one - so a row of theirs stops at «con datos»;
+* the shots, the shots on target and the fouls, which no family states, are the newest sets of ``family-own-v1`` (IA-567, IA-568: a count per
+  team with the week's level, kept in shadow): the model's own number, unsealed, where their line did not pass its measurement;
+* the corners, the shots and the shots on target of each half are the match's thinned by the measured share of a half (IA-563, IA-568;
+  ``half_count_estimate``);
+* and over all of that, ONE FIGURE FOR THE WHOLE HOUSE (IA-576): what the page of the match tells a reader beside a price - the calibrated
+  forecast it states and every line that passed its measurement (``fbi.api.services.reader_lines``, IA-571) - is what the sheet says of it, with
+  the error measured for that very line. Two numbers for one bet, one for the reader and another for the owner and the picks, would be worse
+  than none. The sheet does not wait for the readers' switch; a line that did not pass keeps the model's own number, unsealed;
 * the state of each market is the catalogue's (``market-states-v1``, decision n.º 7), read and never edited;
 * the measured error of a sealed figure of the five core markets is its champion's own walk-forward error (``intel.calibration``); any
   other error is the caller's to give (``Errors``): the sheet never makes one up, and a figure without one has no ``min_odds``.
@@ -30,13 +36,14 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final
 
 from fbi.api.problem import ApiError
 from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services import forecast as forecast_service
+from fbi.api.services import reader_lines
 from fbi.api.services.family_rules import rule_of
 from fbi.api.services.market_status import (
     CatalogEntry,
@@ -47,17 +54,13 @@ from fbi.api.services.market_status import (
     load_catalogue,
 )
 from fbi.core.clock import now
-from fbi.core.errors import InvalidDistributionError, InvalidOddsError
-from fbi.domain.market_probability import DevigMethod, devig
-from fbi.domain.odds import DecimalOdds
 from fbi.forecasting import single_figure as sf
 from fbi.forecasting.market_reader import figures_at
 from fbi.forecasting.market_view import CALIBRATED
 from fbi.intel.calibration import CalibrationState, calibration_state
-from fbi.market import half_corners, half_goals, sheet
-from fbi.market.consensus import MAX_TWO_WAY_BOOK
+from fbi.market import half_corners, half_counts, half_goals, possession, sheet
 from fbi.market.in_force import book as book_in_force
-from fbi.market.in_force import group_key, unify
+from fbi.market.in_force import implied, unify
 from fbi.market.rule_text import TEXT_BY_KEY
 from fbi.market.rules import RULES_BY_MEASURE
 from fbi.models.lines import quarter_legs
@@ -81,7 +84,7 @@ TEAM_LADDER: Final = tuple(Decimal(n) + Decimal("0.5") for n in range(5))
 RISK_RULE_DIFFERS: Final = "regla_distinta_entre_casas"
 
 FIXTURE_SQL: Final = """
-SELECT f.id, f.kickoff_at, th.name AS home_name, ta.name AS away_name, c.name AS competition,
+SELECT f.id, f.kickoff_at, f.home_team_id, f.away_team_id, th.name AS home_name, ta.name AS away_name, c.name AS competition,
        (SELECT s.class FROM analytics.competition_data_scores s WHERE s.competition_season_id = f.competition_season_id) AS data_class,
        EXISTS (SELECT 1 FROM analytics.fixture_validation v WHERE v.fixture_id = f.id AND v.state = 'QUARANTINED') AS quarantined
   FROM core.fixtures f JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id
@@ -130,10 +133,33 @@ class Sheet:
     """The goal models whose score matrix was rebuilt for this match (none: no goal model forecasts it)."""
     catalog_version: str
     version: str = sheet.VERSION
+    ball: possession.Ball | None = None
+    """How much of the ball each side will have (IA-581): no market of ours, said beside them."""
 
     @property
     def data_fit(self) -> bool:
         return not self.quarantined and self.data_class not in forecast_service.NOT_FIT
+
+
+POSSESSION_SQL: Final = """
+SELECT f.kickoff_at, f.home_team_id, f.away_team_id, h.possession_pct::float8 AS share
+  FROM core.fixtures f
+  JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
+  JOIN core.fixture_team_stats h ON h.fixture_id = f.id AND h.team_side = 'home' AND h.source = 'api-football'
+  JOIN core.fixture_team_stats a ON a.fixture_id = f.id AND a.team_side = 'away' AND a.source = 'api-football'
+ WHERE cs.competition_id = (SELECT s.competition_id FROM core.fixtures x JOIN core.competition_seasons s ON s.id = x.competition_season_id WHERE x.id = %(f)s)
+   AND f.status_group = 'finished' AND f.kickoff_at > %(since)s AND f.kickoff_at < %(at)s
+   AND h.possession_pct + a.possession_pct BETWEEN 99 AND 101
+ ORDER BY f.kickoff_at, f.id
+"""
+"""The share of the ball of the home side in the matches of the competition whose two shares add up."""
+
+
+def ball_of(conn: Conn, fixture_id: int, home_id: int, away_id: int, *, at: datetime) -> possession.Ball | None:
+    """What is said of the possession of a match (``fbi.market.possession``)."""
+    played = fetch_all(conn, POSSESSION_SQL, {"f": fixture_id, "at": at, "since": at - timedelta(days=possession.HISTORY_DAYS)})
+    return possession.ball([possession.Shared(r["kickoff_at"], int(r["home_team_id"]), int(r["away_team_id"]), float(r["share"])) for r in played],
+                           home_id, away_id, at=at)
 
 
 # -- the prices -------------------------------------------------------------------------------------------------------------------------------
@@ -145,47 +171,8 @@ class _Priced:
     status: MarketStatus
 
 
-def consensus(quotes: Sequence[CurrentQuote]) -> dict[tuple[str, Decimal], tuple[float, int, datetime]]:
-    """Per (selection, line) of ONE market: the houses' consensus without the margin, the houses it is made of and the newest price's time.
-    Each house's prices of a whole line are de-vigged by Shin's method and the houses averaged, as ``fbi.market.consensus`` does for the five
-    core markets: a house that does not price every selection of the line, one whose prices carry no margin and a two-way book above
-    ``MAX_TWO_WAY_BOOK`` are left out, never guessed at. A double chance is three outcomes that add up to two, not an exclusive set: it
-    keeps the proportional share (``fbi.market.in_force.implied``)."""
-    by_line: dict[Decimal, dict[int, dict[str, CurrentQuote]]] = defaultdict(lambda: defaultdict(dict))
-    for q in quotes:
-        by_line[group_key(q)][q.bookmaker_id][q.selection] = q
-    out: dict[tuple[str, Decimal], tuple[float, int, datetime]] = {}
-    for books in by_line.values():
-        names = sorted(set().union(*(set(b) for b in books.values())))
-        if len(names) < 2:
-            continue
-        sums: dict[str, float] = defaultdict(float)
-        newest: dict[str, datetime] = {}
-        lines: dict[str, Decimal] = {}
-        n = 0
-        for prices in books.values():
-            if sorted(prices) != names:
-                continue
-            if next(iter(prices.values())).kind == "double_chance":
-                inv = {name: 1.0 / float(q.odds) for name, q in prices.items()}
-                fair = {name: 2.0 * v / sum(inv.values()) for name, v in inv.items()}
-            else:
-                try:
-                    found = devig({name: DecimalOdds(prices[name].odds) for name in names}, DevigMethod.SHIN)
-                except (InvalidOddsError, InvalidDistributionError):
-                    continue
-                if len(names) == 2 and found[names[0]].overround > MAX_TWO_WAY_BOOK:
-                    continue
-                fair = {name: float(found[name].probability.value) for name in names}
-            n += 1
-            for name, q in prices.items():
-                sums[name] += fair[name]
-                newest[name] = max(newest.get(name, q.since), q.since)
-                lines[name] = q.line
-        if n:
-            for name in names:
-                out[(name, lines[name])] = (min(1.0, sums[name] / n), n, newest[name])
-    return out
+consensus: Final = implied
+"""The houses' consensus without the margin, by Shin's method: the one of the board of prices since IA-573 (``fbi.market.in_force.implied``)."""
 
 
 def _prices(quotes: Sequence[CurrentQuote], cat: MarketCatalogue, moment: datetime) -> dict[Key, _Priced]:
@@ -386,95 +373,122 @@ def half_keys(estimates: Mapping[Key, sheet.Estimate]) -> list[Key]:
     return out
 
 
-# -- the corners of each half (IA-563) --------------------------------------------------------------------------------------------------------
-
-@dataclass(frozen=True, slots=True)
-class CornerHalf:
-    """A market of the corners of one half: the market of the match it is read off, the half, and whose corners."""
-
-    base: str
-    period: str
-    subject: str
-    ladder: tuple[Decimal, ...]
-
+# -- the corners and the shots of each half (IA-563, IA-568) ------------------------------------------------------------------------------------
 
 def _half_lines(first: int, last: int) -> tuple[Decimal, ...]:
     return tuple(Decimal(n) + Decimal("0.5") for n in range(first, last + 1))
 
 
-CORNER_HALVES: Final[Mapping[str, CornerHalf]] = {
-    f"CORNERS_OU{side}_{period}": CornerHalf(f"CORNERS_OU{side}", period, subject, _half_lines(*span))
-    for period, spans in (("1H", ((1, 8), (0, 5))), ("2H", ((1, 9), (0, 5))))
-    for side, subject, span in (("", "match", spans[0]), ("_HOME", "home", spans[1]), ("_AWAY", "away", spans[1]))}
-"""The six markets of the corners of a half the sheet states, under the key the catalogue gives such a bet (``fbi.market.catalogue``:
-``CORNERS_OU_1H`` is the provider's bet 77, the only one our houses price; the other five have no bet read), each with the half lines
-stated whether a house prices them or not: the total from 1.5 to 8.5 (first half) and to 9.5 (second), a side's from 0.5 to 5.5."""
-
-CornerCounts = Mapping[str, tuple[float, float, sheet.Estimate]]
+HALF_LADDERS: Final[Mapping[str, Mapping[str, tuple[tuple[int, int], tuple[int, int]]]]] = {
+    "CORNERS": {"1H": ((1, 8), (0, 5)), "2H": ((1, 9), (0, 5))}, "SHOTS": {"1H": ((6, 18), (2, 11)), "2H": ((8, 21), (2, 13))},
+    "SOT": {"1H": ((1, 7), (0, 4)), "2H": ((1, 8), (0, 5))}}
+"""The half lines the sheet states of each count of a half whether a house prices them or not - the first and the last ``n`` of ``n + 0.5`` -, of the
+total and of each side's. Bet 77 (the corners of the first half) is the only one of these markets our houses price; the rest have no bet read."""
 
 
-def corner_counts(estimates: Mapping[Key, sheet.Estimate]) -> CornerCounts:
-    """The mean and the dispersion of the corners of the match and of each side, read back off the half lines the family stores (the
-    model's own numbers: ``half_corners.recover``), with one of those lines to say whose figure it is. A market whose stored lines are
-    not those of such a count is left out: nothing is read off it."""
+def ladder_of(half: half_counts.HalfUnit) -> tuple[Decimal, ...]:
+    total, side = HALF_LADDERS[half.count][half.period]
+    return _half_lines(*(total if half.subject == "match" else side))
+
+
+MatchCounts = Mapping[str, tuple[float, float, sheet.Estimate]]
+
+
+def match_counts(estimates: Mapping[Key, sheet.Estimate]) -> MatchCounts:
+    """The mean and the dispersion of the corners, the shots and the shots on target of the match and of each side, read back off the half lines
+    that are stored (the model's own numbers: ``half_corners.recover``), with one of those lines to say whose figure it is. A market whose stored
+    lines are not those of such a count is left out: nothing is read off it."""
     out: dict[str, tuple[float, float, sheet.Estimate]] = {}
-    for base in sorted({unit.base for unit in CORNER_HALVES.values()}):
-        stated = {k[2]: e for k, e in estimates.items()
-                  if k[0] == base and k[1] == "Over" and k[2] % 1 == Decimal("0.5") and e.origin == FAMILY_ORIGIN and e.source == "family"}
+    for base in sorted({unit.base for unit in half_counts.UNITS.values()}):
+        stated = {k[2]: e for k, e in estimates.items() if k[0] == base and k[1] == "Over" and k[2] % 1 == Decimal("0.5")
+                  and e.origin in (FAMILY_ORIGIN, OWN_ORIGIN) and e.source == "family"}
         found = half_corners.recover({line: e.win_model for line, e in stated.items()})
         if found is not None:
             out[base] = (found[0], found[1], stated[min(stated)])
     return out
 
 
-def corner_half_rule(unit: str) -> str | None:
-    """The key of the settlement rule IN FORCE that grades the corners of that half, or None while none can (``FBI_CORNERS_BY_HALF``
-    off: the first version of the rule says the figure does not exist)."""
-    spec = CORNER_HALVES.get(unit)
-    rule = None if spec is None else RULES_BY_MEASURE.get(f"corners_{spec.period.lower()}")
+def half_count_rule(unit: str) -> str | None:
+    """The key of the settlement rule IN FORCE that grades that count of a half, or None while none can (of the corners, with
+    ``FBI_CORNERS_BY_HALF`` off: the first version of the rule says the figure does not exist)."""
+    half = half_counts.UNITS.get(unit)
+    rule = None if half is None else RULES_BY_MEASURE.get(half.measure)
     return rule.key if rule is not None and rule.liquidable else None
 
 
-def corner_half_estimate(key: Key, counts: CornerCounts, errors: Errors = NO_ERRORS) -> sheet.Estimate | None:
-    """«Over» or «under» a half line of the corners of one half (IA-563): the match's count the family states, thinned by the measured
-    share of the corners that falls in that half (``fbi.market.half_corners``). The model's own number, never sealed; its error is the
-    caller's, measured for that market and line. None for any other market or line (a whole line of a half is not read: the houses do
-    not settle it alike), and while no rule in force can grade the half."""
+def half_count_estimate(key: Key, counts: MatchCounts, errors: Errors = NO_ERRORS) -> sheet.Estimate | None:
+    """«Over» or «under» a half line of the corners or the shots of one half: the match's count as it is stated, thinned by the measured share that
+    falls in that half (``fbi.market.half_counts``). The model's own number, never sealed; its error is the caller's, measured for that market
+    and line. None for any other market or line (a whole line of a half is not read: the houses do not settle it alike), and while no rule
+    in force can grade the half."""
     unit, selection, line = key
-    spec = CORNER_HALVES.get(unit)
-    if spec is None or selection not in ("Over", "Under") or line % 1 != Decimal("0.5") or corner_half_rule(unit) is None:
+    half = half_counts.UNITS.get(unit)
+    if half is None or selection not in ("Over", "Under") or line % 1 != Decimal("0.5") or half_count_rule(unit) is None:
         return None
-    found = counts.get(spec.base)
+    found = counts.get(half.base)
     if found is None:
         return None
     mean, phi, stated = found
-    passes = half_corners.over(half_corners.of_half(mean, phi, spec.period), line)
+    passes = half_corners.over(half.cells(mean, phi), line)
     win = passes if selection == "Over" else 1.0 - passes
-    measured = errors.lookup(FAMILY_ORIGIN, unit, line)
+    measured = errors.lookup(stated.origin, unit, line)
     return sheet.Estimate(
-        win=win, push=0.0, win_model=win, sealed=False, basis=stated.basis, origin=FAMILY_ORIGIN, model=stated.model, source=LADDER_SOURCE,
+        win=win, push=0.0, win_model=win, sealed=False, basis=stated.basis, origin=stated.origin, model=stated.model, source=LADDER_SOURCE,
         error=None if measured is None else measured.error, error_n=None if measured is None else measured.n,
         error_source=None if measured is None else measured.source)
 
 
-def corner_half_keys(counts: CornerCounts) -> list[Key]:
-    """What the sheet states of the corners of each half whether a house prices it or not."""
-    return [(unit, word, sf.line_of(line)) for unit, spec in CORNER_HALVES.items() if spec.base in counts for line in spec.ladder
+def half_count_keys(counts: MatchCounts) -> list[Key]:
+    """What the sheet states of the corners and the shots of each half whether a house prices it or not."""
+    return [(unit, word, sf.line_of(line)) for unit, half in half_counts.UNITS.items() if half.base in counts for line in ladder_of(half)
             for word in ("Over", "Under")]
 
 
 def own_status(unit: str) -> MarketStatus | None:
-    """The state of a market PrediGol states and no provider bet of the catalogue carries (five of the six of ``CORNER_HALVES``): judged
-    by the catalogue's own rules (``market_status.judge``) with the facts of a market that has a rule in force and that nobody prices -
-    ``no_ofrecer``, ``sin_cuotas``. None for any other key, and while no rule in force grades it."""
-    spec, rule_key = CORNER_HALVES.get(unit), corner_half_rule(unit)
-    if spec is None or rule_key is None:
+    """The state of a market PrediGol states and no provider bet of the catalogue carries (the counts of a half but one): judged by the catalogue's
+    own rules (``market_status.judge``) with the facts of a market that has a rule in force and that nobody prices - ``no_ofrecer``,
+    ``sin_cuotas``. None for any other key, and while no rule in force grades it."""
+    half, rule_key = half_counts.UNITS.get(unit), half_count_rule(unit)
+    if half is None or rule_key is None:
         return None
-    entry = CatalogEntry(key=unit, name="", family="corners", period=spec.period, subject=spec.subject, kind="over_under", bet_ids=(),
-                         extracted=False, rule_key=rule_key, rule_reason="ok")
+    entry = CatalogEntry(key=unit, name="", family="corners" if half.count == "CORNERS" else "shots", period=half.period, subject=half.subject,
+                         kind="over_under", bet_ids=(), extracted=False, rule_key=rule_key, rule_reason="ok")
     evidence = Evidence(rule_registered=True)
     state, reason = judge(entry, evidence)
     return MarketStatus(entry, evidence, state, reason)
+
+
+# -- one figure for the whole house (IA-576) ----------------------------------------------------------------------------------------------------
+
+MEASURED: Final = "measured"
+"""What such a figure rests on (``Estimate.basis``): its line was measured against matches already played, and passed."""
+STATED: Final = "stated"
+"""And what the three figures the page states as its forecast rest on: their champion."""
+MEASUREMENT: Final = "medición de cada línea (reader_lines-v1)"
+
+
+def _told(key: Key, lines: reader_lines.ReaderLines, stated: Mapping[Key, Mapping[str, Any]], held: sheet.Estimate | None) -> sheet.Estimate | None:
+    """What the page of the match says of a price, as an estimate of the sheet; None where a reader is told nothing. What the sheet had
+    already of the selection stays in it: the chance that the stake comes back, the model's own number and, for a figure with no
+    measurement of its own, its error. A line the owner signed that nothing measured says (IA-579) is not touched: the page says that same number, and
+    its error is the signature's."""
+    unit, selection, line = key
+    if (unit, line) in lines.signed:
+        return None
+    row = stated.get(key)
+    figure = lines.figure(unit, selection, line) if row is None else None
+    p = float(row["p"]) if row is not None else None if figure is None else figure.p
+    if p is None:
+        return None
+    measured, push = lines.error(unit, selection, line) if row is None else None, 0.0 if held is None else held.push
+    win = p * (1.0 - push)
+    return sheet.Estimate(
+        win=win, push=push, win_model=win if held is None else held.win_model, sealed=True, basis=STATED if row is not None else MEASURED,
+        origin=forecast_service.VERSION if row is not None else reader_lines.ORIGIN,
+        model=str(row["model_name"]) if row is not None and row.get("model_name") else reader_lines.ORIGIN if held is None else held.model,
+        source="page", error=measured[0] if measured is not None else None if held is None else held.error,
+        error_n=measured[1] if measured is not None else None if held is None else held.error_n,
+        error_source=MEASUREMENT if measured is not None else None if held is None else held.error_source)
 
 
 # -- the sheet --------------------------------------------------------------------------------------------------------------------------------
@@ -520,7 +534,7 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, errors: Er
         raise ApiError(404, "not_found", "not found")
     cat = catalogue or load_catalogue()
     data_fit = not fx["quarantined"] and fx["data_class"] not in forecast_service.NOT_FIT
-    book = book_in_force(conn, fixture_id)
+    book = book_in_force(conn, fixture_id, shown=True)
     priced = _prices(unify(book.quotes) if book is not None else [], cat, moment)
 
     estimates: dict[Key, sheet.Estimate] = {}
@@ -549,20 +563,39 @@ def build(conn: Conn, fixture_id: int, *, at: datetime | None = None, errors: Er
                     of_half = half_estimate(k, estimates, errors)
                     if of_half is not None and cat.status(k[0]).state != sheet.NO_OFFER:
                         estimates[k] = of_half
-            counts_of_corners = corner_counts(estimates)
-            for k in (*priced, *corner_half_keys(counts_of_corners)):  # IA-563: the corners of each half, priced or not
-                if k not in estimates:
-                    of_corners = corner_half_estimate(k, counts_of_corners, errors)
-                    if of_corners is not None:
-                        estimates[k] = of_corners
         own_rows = fetch_all(conn, forecast_service.FORECAST_SQL, {"f": fixture_id, "version": OWN_ORIGIN, "at": moment})
-        for k, e in _family_estimates(own_rows, (), errors, version=OWN_ORIGIN).items():  # IA-567: the shots, which no family states
+        for k, e in _family_estimates(own_rows, (), errors, version=OWN_ORIGIN).items():  # IA-567, IA-568: the shots and the fouls
             estimates.setdefault(k, e)
+        counts_of_match = match_counts(estimates)
+        for k in (*priced, *half_count_keys(counts_of_match)):  # IA-563, IA-568: the corners and the shots of each half, priced or not
+            if k not in estimates:
+                of_count = half_count_estimate(k, counts_of_match, errors)
+                if of_count is not None:
+                    estimates[k] = of_count
+        stated = {(str(r["market_key"]), str(r["selection"]), sf.line_of(r["line"])): r
+                  for r in forecast_service.stated_rows(conn, fixture_id, at=moment) if r["calibration"] == CALIBRATED}
+        lines = reader_lines.read(conn, fixture_id, at=moment, stated=list(stated.values()))
+        if lines is not None:
+            for k in {**estimates, **priced, **stated}:
+                page = _told(k, lines, stated, estimates.get(k))
+                if page is not None:
+                    estimates[k] = page
     return Sheet(
         fixture_id=fixture_id, kickoff_at=fx["kickoff_at"], home=str(fx["home_name"]), away=str(fx["away_name"]),
         competition=str(fx["competition"]), data_class=fx["data_class"], quarantined=bool(fx["quarantined"]), moment=moment,
         rows=assemble(priced=priced, estimates=estimates, cat=cat, data_fit=data_fit), goal_models=goal_models,
-        catalog_version=cat.catalog_version)
+        catalog_version=cat.catalog_version, ball=ball_of(conn, fixture_id, int(fx["home_team_id"]), int(fx["away_team_id"]), at=moment) if data_fit else None)
+
+
+def _ball_json(b: possession.Ball | None) -> dict[str, Any] | None:
+    if b is None:
+        return None
+    low, high = b.between()
+    home, level, away = b.more
+    return {"home_pct": round(b.expected, 1), "between_pct": [round(low, 1), round(high, 1)], "in_ten": 8,
+            "more": {"home": round(100 * home, 1), "level": round(100 * level, 1), "away": round(100 * away, 1)},
+            "over": {str(line): round(100 * b.over(line), 1) for line in possession.LINES}, "seen": b.seen,
+            "error_pts": round(100 * possession.ERROR, 1), "error_n": possession.MEASURED_ON, "version": possession.VERSION}
 
 
 def as_json(s: Sheet) -> dict[str, Any]:
@@ -585,9 +618,9 @@ def as_json(s: Sheet) -> dict[str, Any]:
                 "error_source": e.error_source},
             "gap_pts": pct(r.gap), "cautious_pct": pct(r.cautious), "own_odds": r.own_odds, "min_odds": r.min_odds,
             "class": r.verdict.klass, "class_name": r.verdict.name, "passed": sorted(r.verdict.passed),
-            "research": r.verdict.research, "eligible": r.verdict.eligible, "why": r.verdict.why, "detail": r.verdict.detail,
+            "research": r.verdict.research, "reasons": list(r.verdict.reasons), "eligible": r.verdict.eligible, "why": r.verdict.why, "detail": r.verdict.detail,
             "research_why": r.verdict.research_why, "risks": list(r.risks)})
     return {"version": s.version, "fixture_id": s.fixture_id, "kickoff_at": s.kickoff_at.isoformat(), "home": s.home, "away": s.away,
             "competition": s.competition, "data_class": s.data_class, "quarantined": s.quarantined, "data_fit": s.data_fit,
             "moment": s.moment.isoformat(), "goal_models": list(s.goal_models), "catalog_version": s.catalog_version,
-            "classes": {sheet.CLASS_NAMES[k]: v for k, v in sheet.count_by_class(s.rows).items()}, "rows": rows}
+            "classes": {sheet.CLASS_NAMES[k]: v for k, v in sheet.count_by_class(s.rows).items()}, "possession": _ball_json(s.ball), "rows": rows}

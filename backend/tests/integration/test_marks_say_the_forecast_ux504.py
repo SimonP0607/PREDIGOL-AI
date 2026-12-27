@@ -13,7 +13,7 @@ import pytest
 from fbi.api.cache import clear as clear_cache
 from fbi.api.contracts.intelligence.base import Missing
 from fbi.api.services import forecast as forecast_service
-from fbi.api.services import market_probs
+from fbi.api.services import market_probs, match_intelligence
 from fbi.odds.quote_current import CurrentBook, CurrentQuote
 from fbi.outcomecal.store import Stored
 from tests.integration.conftest import Seed
@@ -49,7 +49,7 @@ def goals(w: World, seed: Seed, name: str, market: str, p: dict[str, str]) -> No
 
 @pytest.fixture()
 def marks(world: World, monkeypatch: pytest.MonkeyPatch):  # noqa: F811
-    monkeypatch.setattr(market_probs, "book_in_force", lambda conn, fixture_id: quotes(fixture_id))
+    monkeypatch.setattr(market_probs, "book_in_force", lambda conn, fixture_id, **_: quotes(fixture_id))
     monkeypatch.setenv(forecast_service.SEAL_SWITCH, "on")
     monkeypatch.setenv("FBI_MARKET_PROBS", "1")
 
@@ -70,6 +70,15 @@ def page(w: World, name: str) -> dict[tuple[str, str], tuple[float, str]]:
 
 def said(found: dict[Any, Any]) -> dict[Any, Any]:
     return {k: v for k, v in found.items() if v is not None}
+
+
+def test_the_contract_of_the_match_states_what_its_page_does(world: World, seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    """IA-592 (UX, 25-dic-2026): C-01 read ``forecast-v1`` alone too, so the day it opens it would have said nothing where the page gives the seal's."""
+    monkeypatch.setenv(forecast_service.SEAL_SWITCH, "on")
+    forecast(world, seed, "A", SEAL, version=forecast_service.SEAL_VERSION)
+    rows = match_intelligence.read(world.db, world.fixtures["A"], at=NOW).forecast_rows
+    stated = {(str(r["market_key"]), str(r["selection"])): float(r["p"]) for r in rows if r["calibration"] == forecast_service.CALIBRATED}
+    assert stated == {k: p for k, (p, _) in page(world, "A").items()} == {("1X2", s): float(p) for s, p in SEAL.items()}
 
 
 def test_where_the_page_states_the_seal_the_marks_do_too(world: World, seed: Seed, marks: Any,  # noqa: F811

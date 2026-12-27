@@ -324,7 +324,7 @@ test.describe("FBI_FEEDBACK on", () => {
     await page.setViewportSize(DESK);
     const reader = await account("error");
     await signIn(page, reader.email);
-    // Inicio's day fails once: the reader sees the error, with its reference and a retry
+    // Inicio's day fails: the page goes on with the rest and says it could not be updated
     await page.route("**/api/v1/today*", (route) =>
       route.fulfill({
         status: 500,
@@ -332,10 +332,10 @@ test.describe("FBI_FEEDBACK on", () => {
         body: '{"error":{"code":"internal","message":"x"},"request_id":"e2eB6err"}',
       }),
     );
+    const failed = page.waitForResponse((r) => r.url().endsWith("/today") && r.status() === 500);
     await page.goto("/home");
-    await expect(page.getByRole("alert").filter({ hasText: "e2eB6err" }).first()).toBeVisible({
-      timeout: 30_000,
-    });
+    await failed;
+    await expect(page.getByTestId("home-page")).toBeVisible();
     await page.unroute("**/api/v1/today*");
     const fixture = await matchToRead(page);
     await openTab(page, fixture, "analysis");
@@ -420,7 +420,8 @@ test.describe("FBI_FEEDBACK on", () => {
     await vote.getByTestId("helpful-tell-us").click();
     const sheet = page.getByTestId("report-sheet");
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByTestId("report-category-suggestion").locator("input")).toBeChecked();
+    // chosen already: only the text is missing (UX-516)
+    await expect(sheet.getByTestId("report-chosen")).toHaveAttribute("data-category", "suggestion");
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
     await page.reload();
@@ -431,27 +432,13 @@ test.describe("FBI_FEEDBACK on", () => {
     );
 
     // a published pick's explanation (QA's example picks: the stack with QA_PICK_STATES=1)
-    const board = await getJson<{
-      data: { picks: Array<{ pick_id: number; home: { name: string } }> };
-    }>(page.request, "/api/v1/picks?hours=24");
-    const pick = board.body.data.picks[0];
-    expect(pick, "a published pick to explain (seed_b3.py)").toBeTruthy();
     await page.goto("/picks");
-    // lámina K01: «Todas las selecciones» is a compact table; the pick's row opens in place to its card
-    await page
-      .getByTestId("picks-list")
-      .getByTestId("selections-row")
-      .filter({ hasText: pick!.home.name })
-      .first()
-      .getByTestId("selections-toggle")
-      .click();
-    await page
-      .getByTestId("picks-list")
-      .getByTestId("pick-card")
-      .filter({ hasText: pick!.home.name })
-      .first()
-      .getByTestId("why-pick")
-      .click();
+    // lámina K01: «Más picks con valor» is a compact table; a row opens in place to what it does not say
+    const listed = page.getByTestId("picks-list").getByTestId("selections-row").first();
+    await expect(listed, "a published pick to explain (seed_b3.py)").toBeVisible();
+    const pickId = await listed.getAttribute("data-pick");
+    await listed.getByTestId("selections-toggle").click();
+    await page.locator(`#selection-${pickId}`).getByTestId("why-pick").click();
     const why = page.getByTestId("why-sheet");
     await expect(why.getByTestId("why-explanation")).toBeVisible();
     const explained = why.getByTestId("helpful-vote");
@@ -471,7 +458,7 @@ test.describe("FBI_FEEDBACK on", () => {
     await expect(explained.getByTestId("helpful-yes")).toHaveAttribute("aria-pressed", "true");
     await expect
       .poll(() => feedbackRows(reader.id).filter((r) => r.includes("|explanation|")))
-      .toEqual([`helpful|||explanation|${pick!.pick_id}|true|{"route": "/picks"}`]);
+      .toEqual([`helpful|||explanation|${pickId}|true|{"route": "/picks"}`]);
     await accessible(page, "the explanation with its question", '[data-testid="why-sheet"]');
   });
 
@@ -492,7 +479,7 @@ test.describe("FBI_FEEDBACK on", () => {
     await row.click();
     await expect(page).toHaveURL(/\/updates$/);
     const entries = page.getByTestId("update");
-    expect(await entries.count()).toBeGreaterThan(0);
+    await expect(entries.first(), "the page is drawn after its address changes").toBeVisible();
     const newest = (await entries.first().getAttribute("data-update"))!;
     await expect(page.getByRole("heading", { level: 1 })).toContainText(t.support.updates.title);
     await expect(

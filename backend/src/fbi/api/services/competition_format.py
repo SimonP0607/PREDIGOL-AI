@@ -51,6 +51,8 @@ from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services.round_names import LEAGUE, NO_NAME, round_name
 from fbi.competitions import rules as rl
 from fbi.competitions import sheet as sh
+from fbi.competitions.document_notes import title_es
+from fbi.core.said_here import said_here
 
 CACHE_SECONDS: Final = 600
 
@@ -333,13 +335,19 @@ def main_source(sources: tuple[rl.Source, ...]) -> rl.Source:
     return max((s for s in sources if words(s) == words(sources[0])), key=lambda s: s.title)
 
 
+def _source(s: rl.Source) -> FormatSource:
+    """IA-592: the note PrediGol wrote beside a document's title, in Spanish; and the title as it was, when it said it in English."""
+    title = title_es(s.title)
+    return FormatSource(title=title, title_en=None if title == s.title else s.title, publisher=s.publisher, url=s.url, read_on=s.checked_at)
+
+
 def documents_of(sources: tuple[rl.Source, ...]) -> list[FormatSource]:
     """The documents read beside the regulation, each address once, in the file's order. Pure."""
     main, seen, out = main_source(sources), set[str](), list[FormatSource]()
     for s in sources:
         if s.url != main.url and s.url not in seen:
             seen.add(s.url)
-            out.append(FormatSource(title=s.title, publisher=s.publisher, url=s.url, read_on=s.checked_at))
+            out.append(_source(s))
     return out
 
 
@@ -363,13 +371,12 @@ def format_of(competition_id: int, current: int | None, entry: sh.CompetitionEnt
     source = None if entry is None or entry.source is None else FormatSource(
         title=None, publisher=entry.source.publisher, url=entry.source.url, read_on=None)
     if rules is not None:
-        s = main_source(rules.sources)
-        source = FormatSource(title=s.title, publisher=s.publisher, url=s.url, read_on=s.checked_at)
+        source = _source(main_source(rules.sources))
     official = None if entry is None or "official" in entry.unconfirmed or entry.official.casefold() in names else entry.official
     return CompetitionFormatOut(
         version="competition-format-v1", competition_id=competition_id, season=season, current_season=current,
         format=None if entry is None else entry.format, legs=None if entry is None else entry.legs,
-        aggregate=None if entry is None else entry.aggregate, text=None if entry is None or rules is not None else entry.final_phase,
+        aggregate=None if entry is None else entry.aggregate, text=None if entry is None or rules is not None or entry.final_phase is None else said_here(entry.final_phase),
         organiser=None if entry is None else entry.organiser, official=official,
         aka=[] if entry is None else [x for x in entry.aka if x.casefold() not in {*names, entry.official.casefold()}],
         confederation=None if entry is None else entry.confederation, division=None if entry is None else entry.division,
@@ -379,7 +386,7 @@ def format_of(competition_id: int, current: int | None, entry: sh.CompetitionEnt
         tournaments=[] if rules is None or season is None else [_tournament(t, rules, entry, followed, calendar, now, season)
                                                                 for t in rules.tournaments],
         tables=[] if rules is None else tables_of(rules, country, followed),
-        links=links, changes=[FormatChange(season=c.season, text=c.what, official=c.official, url=c.source)
+        links=links, changes=[FormatChange(season=c.season, text=said_here(c.what), text_en=c.what_en, official=c.official, url=c.source)
                               for c in sorted(changes, key=lambda c: c.season)], source=source,
         documents=[] if rules is None else documents_of(rules.sources))
 

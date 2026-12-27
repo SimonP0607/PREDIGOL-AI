@@ -9,7 +9,7 @@
   "profile": "Perfil",
   "glossary": "Glosario",
   "updates": "Novedades",
-  "adminConsole": "Admin Console",
+  "adminConsole": "Consola",
   "backToApp": "Volver a la app",
   "previewAsUser": "Ver como usuario",
   "previewing": "Estás viendo la experiencia de un usuario",
@@ -17,23 +17,25 @@
   "previewNote": "Solo cambia la presentación; tus permisos reales no cambian.",
   "signOut": "Cerrar sesión",
   "mainNavigation": "Navegación principal",
-  "adminNavigation": "Navegación del Admin Console",
+  "adminNavigation": "Menú de la consola",
   "help": "Ayuda",
   "more": "Más",
   "moreTitle": "Más",
   "moreDescription": "Lo que no cabe en la barra: a un toque desde cualquier pantalla.",
-  "transparency": "Transparencia",
+  "transparency": "Cómo le va a PrediGol",
   "moreHint": {
-    "parlays": "Combinadas con selecciones que tienen valor",
-    "odds": "La mejor cuota de cada selección",
-    "transparency": "Cómo le va a PrediGol",
-    "help": "Preguntas frecuentes, tus mensajes y contacto",
+    "parlays": "Varias selecciones en una sola cuota",
+    "odds": "La mejor cuota de cada partido",
+    "transparency": "Lo que dijimos, al lado de lo que pasó",
+    "help": "Respuestas, tus mensajes y cómo escribirnos",
     "profile": "Cuenta, membresía, avisos y privacidad",
     "glossary": "Qué significa cada palabra",
     "updates": "Lo que cambió en PrediGol",
-    "news": "Lo que dicen las fuentes de los próximos partidos",
+    "news": "Lo que dice la prensa de los próximos partidos",
     "myPicks": "Lo que guardaste y cómo te fue",
-    "teams": "Clubes, selecciones y jugadores"
+    "teams": "Clubes, selecciones y jugadores",
+    "streaks": "Equipos que repiten lo mismo",
+    "challenge": "Un jugador escondido, uno nuevo cada día"
   },
   "install": {
     "label": "Instalar PrediGol",
@@ -47,7 +49,7 @@
   "moreUnread": "hay novedades",
   "whatsapp": {
     "label": "Escríbenos por WhatsApp",
-    "hint": "Una persona te responde; con el código de dónde estabas"
+    "hint": "Te responde una persona"
   },
   "news": "Noticias",
   "teams": "Equipos",
@@ -61,7 +63,7 @@
     "open": "Buscar",
     "openHint": "Buscar ( / o Ctrl K )",
     "placeholder": "Equipos, competiciones o partidos",
-    "recent": "Recientes en este aparato",
+    "recent": "Recientes en este dispositivo",
     "forget": "Borrar los recientes",
     "goTo": "Ir a",
     "go": {
@@ -84,5 +86,7 @@
     "didYouMean": "¿Quisiste decir…?",
     "scope": "Busca equipos, selecciones, jugadores, competiciones y partidos.",
     "keys": "↑ ↓ para moverte · Intro para abrir · Esc para cerrar"
-  }
+  },
+  "streaks": "Rachas",
+  "challenge": "El reto del día"
 }

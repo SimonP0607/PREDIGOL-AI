@@ -87,6 +87,12 @@ IA-555 (the owner's fifth axis) - the reader of the NEWS (``fbi.ai.news_reader``
                                 the match's Noticias tab (the pass counts it: news_*). The packet does not carry it. Any other word is off.
                                 The owner's yes of 25 Dec 2026, after the sample. To go back: off and restart the worker.
 
+IA-593 (the owner's fifth axis) - the extractor of who plays tells its facts in Spanish (``extract-v6``):
+
+    FBI_AI_EXTRACT_SPANISH      off (default) | on. on: the pages are read by ``extract-v6`` instead of ``extract-v1``: the same facts, each with
+                                its sentence in Spanish whatever the language of the page, its player named and nothing about what the page does
+                                not say. Any other word is off. To go back: off and restart the worker.
+
 IA-087 (plan pieces AD-C05, AD-C06, AD-C07) - the unified deep research (``fbi.ai.unified_research``), in shadow:
 
     FBI_AI_RESEARCH_UNIFIED     off (default) | shadow. off: the cycle does not know it - production as it is. shadow: after the research of
@@ -407,6 +413,9 @@ class AiSettings:
     """IA-555: the reader of the news (``FBI_AI_NEWS_READER``, ``fbi.ai.news_reader``, ``extract-v5``). ``off`` (default): the web is read
     by ``extract-v1`` alone, as ever. ``on``: the same pages are read a second time, in the same pass, for the news that is not about who
     plays; what stands is stored beside v1's facts with its type and its level (``attributes.news_type``) and no packet carries it."""
+    extract_spanish: bool = False
+    """IA-593: ``extract-v6`` in the place of ``extract-v1`` (``FBI_AI_EXTRACT_SPANISH``): the facts of who plays told in Spanish whatever the language
+    of the page. Off by default: the extractor of today is a champion, and only the owner's word changes it."""
     research_unified: UnifiedMode = "off"
     """IA-087 (plan pieces AD-C05/C06/C07): the unified deep research (``FBI_AI_RESEARCH_UNIFIED``). ``off`` (default): the cycle does not know
     it. ``shadow``: it runs after the research of each pass, in the LAB, and writes nothing a packet, a gate or a reader looks at."""
@@ -485,6 +494,7 @@ class AiSettings:
             extractor=_extractor_mode(env.get("FBI_AI_EXTRACTOR")),
             extractor_shadow_max_per_day=max(0, _int("FBI_AI_EXTRACTOR_SHADOW_MAX_PER_DAY", 150, env)),
             news_reader=_news_reader_mode(env.get("FBI_AI_NEWS_READER")),
+            extract_spanish=_on(env.get("FBI_AI_EXTRACT_SPANISH")),
             research_unified=_unified_mode(env.get("FBI_AI_RESEARCH_UNIFIED")),
             unified_max_per_day=max(0, _int("FBI_AI_RESEARCH_UNIFIED_MAX_PER_DAY", 60, env)),
             output_guard=_output_guard(env.get("FBI_AI_OUTPUT_GUARD")),
@@ -575,6 +585,7 @@ class AiSettings:
             "research_v2": self.research_v2,
             "extractor": self.extractor,
             "news_reader": self.news_reader,
+            "extract_spanish": self.extract_spanish,
             "output_guard": self.output_guard,
             "readers": self.readers,
             "review_prefilter": self.review_prefilter,

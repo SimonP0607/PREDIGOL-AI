@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 /**
- * AP-T03: the team's statistics page draws every chart inside the evidence card, with a question as title, the axes named, the
- * «Cómo leerlo» sentence with the team's own figures and «¿Qué significa?»; a chart without data says why instead of drawing.
+ * AP-T03, UX-511: the team's statistics draw every chart inside the evidence card, with a question as title, how it is read in a sentence
+ * and what it says with the team's own figures; on a phone they go in parts, and a chart without data is not there.
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -17,22 +17,26 @@ const entity = profile.entities[0]!;
 const body = entity.team as TeamBody;
 
 describe("the team's charts in the reader's language", () => {
-  test("each chart is an evidence card with its reading sentence, its axes and a way to the glossary", () => {
+  test("each chart is an evidence card with its reading sentence and how it is read", () => {
     setLocale("es");
     const html = renderToStaticMarkup(<TeamSections entity={entity} body={body} />);
     for (const id of ["performance", "pulse", "intervals", "survival", "halves", "radar"])
       expect(html).toContain(`data-testid="stats-${id}"`);
     expect(html).toContain("data-evidence=");
     expect(html).toContain('data-review="completa"');
-    expect(html.match(/¿Qué significa\?/g)?.length).toBeGreaterThanOrEqual(3);
+    // the one word that asks for its definition: the expected goals (UX-511)
+    expect(html.match(/¿Qué significa\?/g)).toHaveLength(1);
+    expect(html.indexOf("¿Qué significa?")).toBeGreaterThan(html.indexOf('data-testid="stats-xg"'));
     expect(html).toContain(body.team.name);
     expect(html).toContain("¿En qué minutos marca más que su liga?");
-    expect(html).toContain("Horizontal: minuto del partido");
+    // how each one is read, in a sentence and not axis by axis (UX-505)
+    expect(html).toContain("La línea punteada es la media de su liga en cada minuto");
+    expect(html).not.toContain("Horizontal: minuto del partido. Vertical: goles");
     expect(html).not.toMatch(/>p\d{2}</);
     expect(html).not.toMatch(/bootstrap|Kaplan|pulso-v/i);
   });
 
-  test("the summary on top says form, strength and weak point with the contract's figures (AP-E03)", () => {
+  test("on top, how it did in the matches chosen; its best and its weakest are the first chart's (AP-E03, UX-511)", () => {
     setLocale("es");
     const first = body.figures.find((f) => typeof f.percentile === "number")!;
     const spread = {
@@ -45,14 +49,37 @@ describe("the team's charts in the reader's language", () => {
     } as TeamBody;
     const html = renderToStaticMarkup(<TeamSections entity={entity} body={spread} />);
     const at = html.indexOf('data-testid="stats-summary"');
+    const chart = html.indexOf('data-testid="stats-performance"');
     expect(at).toBeGreaterThan(-1);
-    expect(at).toBeLessThan(html.indexOf('data-testid="stats-performance"'));
-    expect(html).toContain(`Forma: ${body.team.name} ha jugado ${body.record.matches} partidos`);
-    expect(html).toContain("Punto fuerte: xG a favor, mejor que el 90\u00a0% de su liga.");
-    expect(html).toContain("Punto débil: xG en contra, peor que el 90\u00a0% de su liga.");
+    expect(at).toBeLessThan(chart);
+    const { matches, wins, draws, losses, goals_for, goals_against } = body.record;
+    expect(html.slice(at, chart)).toContain(
+      `En ${matches} partidos: ${wins} ganados, ${draws} empatados y ${losses} perdidos; ${goals_for} goles a favor y ${goals_against} en contra.`,
+    );
+    // said once: the summary no longer repeats what the chart under it says
+    expect(html.slice(at, chart)).not.toContain("90\u00a0%");
+    expect(html.slice(chart)).toContain("mejor que el 90\u00a0%");
+    expect(html.slice(chart)).toContain("peor que el 90\u00a0%");
   });
 
-  test("a chart with no figures is not drawn: the reason is said instead", () => {
+  test("on a phone the charts go in parts, the first one open; at the desk, all of them", () => {
+    setLocale("es");
+    const html = renderToStaticMarkup(<TeamSections entity={entity} body={body} />);
+    const parts = html.slice(html.indexOf('data-testid="stats-views"'));
+    for (const said of [
+      "Frente a su liga",
+      "Lo que se repite",
+      "Cuándo marca",
+      "El primer gol",
+      "Perfil",
+    ])
+      expect(parts).toContain(said);
+    // only the parts that are not open are hidden, and only under the desk's width
+    expect(html).toContain("max-lg:hidden");
+    expect(html).not.toMatch(/class="(?:[^"]* )?hidden(?: [^"]*)?"[^>]*data-testid="stats-/);
+  });
+
+  test("a chart with no figures is not there, nor a part without charts (UX-511)", () => {
     setLocale("es");
     const empty = {
       ...body,
@@ -61,8 +88,11 @@ describe("the team's charts in the reader's language", () => {
       series: body.series.map((p) => ({ ...p, xg_for_avg5: null, xg_against_avg5: null })),
     } as unknown as TeamBody;
     const html = renderToStaticMarkup(<TeamSections entity={entity} body={empty} />);
-    expect(html).toContain("Sin datos de xG para esta liga.");
-    expect(html).toContain("2 de 8");
+    expect(html).not.toContain('data-testid="stats-intervals"');
+    expect(html).not.toContain('data-testid="stats-pulse"');
+    expect(html).not.toContain('data-testid="stats-xg"');
+    expect(html).not.toContain("2 de 8");
+    expect(html).not.toContain("Sin datos");
     expect(html).not.toContain("<polygon");
   });
 

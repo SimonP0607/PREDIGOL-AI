@@ -10,20 +10,19 @@
   "excerpt": "Posiciones alrededor de {team}",
   "standing": "{competition} · {rank}.º en {stage}",
   "standingGroup": "{competition} · {rank}.º de su grupo en {stage}",
-  "matchday": "jornada {n}",
+  "matchday": "fecha {n}",
   "follow": "Seguir",
   "following": "Siguiendo",
   "club": "Club",
   "nation": "Selección",
   "stadium": "Estadio",
-  "country": "País",
   "capacity": "Aforo",
   "today": "Hoy",
   "tomorrow": "Mañana",
-  "tableTitle": "Clasificación",
+  "tableTitle": "Tabla de posiciones",
   "tableOf": "Clasificación · {phase}",
   "atStadium": "Estadio {name}",
-  "coach": "Entrenador",
+  "coach": "Técnico",
   "founded": "Fundación",
   "squad": {
     "player": "Jugador",
@@ -41,10 +40,10 @@
     },
     "sortBy": "Ordenar por {col}",
     "count": "{n} jugadores",
-    "shirt": "Dorsal {n}",
-    "none": "La plantilla de este equipo no está disponible.",
-    "note": "Plantilla actual. Las cifras son de esta temporada con el equipo, sin amistosos. La valoración es la media de sus partidos, de 1 a 10.",
-    "noteNames": "Plantilla actual. Cobertura limitada: no hay cifras por jugador de esta competición.",
+    "shirt": "Número {n}",
+    "none": "La nómina de este equipo no está disponible.",
+    "note": "Nómina actual. Las cifras son de esta temporada con el equipo, sin amistosos. La valoración es la media de sus partidos, de 1 a 10.",
+    "noteNames": "Nómina actual. Cobertura limitada: no hay cifras por jugador de esta competición.",
     "notePlayed": "Quienes han jugado con el equipo en los últimos 400 días, con sus cifras en esos partidos. La valoración es la media, de 1 a 10.",
     "wide": {
       "apps": "Partidos",
@@ -55,10 +54,10 @@
     }
   },
   "absences": {
-    "title": "Bajas y sancionados",
-    "none": "Nadie figura en el parte de bajas para el próximo partido.",
-    "source": "Parte de bajas para el próximo partido, revisado {when}.",
-    "hint": "Toca un jugador para ver el motivo en su perfil."
+    "title": "Quién falta en el próximo partido",
+    "none": "Por ahora no falta nadie.",
+    "source": "Revisado {when}.",
+    "hint": "Toca un jugador para ver el motivo."
   },
   "state": {
     "baja": "Baja",
@@ -74,5 +73,11 @@
     "title": "Ligas ganadas",
     "since": "desde {year}",
     "note": "Terminó primero en la tabla final de esas temporadas. Cada temporada lleva el año en que empezó."
-  }
+  },
+  "news": {
+    "none": "Todavía no hay noticias de {team}.",
+    "noneBody": "Salen aquí cuando la prensa habla de su próximo partido.",
+    "all": "Ver todas las noticias"
+  },
+  "standingOnly": "{competition} · {rank}.º"
 }
