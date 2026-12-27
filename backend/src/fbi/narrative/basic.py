@@ -501,9 +501,9 @@ def _out_voice(team: str, facts: Sequence[Fact]) -> Voiced | None:
     if scorer is not None and said is not None:  # IA-589: «A Leeds le falta O. McBurnie, que ha marcado 7 goles en 8 partidos recientes, baja por…»
         refs = [*refs, scorer.ref]
         if len(chosen) == 1:
-            es = f"e falta {names[0]}, que ha marcado {said[0]}{'' if causes[0] is None else f', baja {causes[0][0]}'}."
-            en = f"without {names[0]}, who has scored {said[1]}{'' if causes[0] is None else f', out {causes[0][1]}'}."
-            return (f"A {team} l{es}", f"{team} is {en}", refs), (f"L{es}", f"It is {en}", refs)
+            one_es = f"e falta {names[0]}, que ha marcado {said[0]}{'' if causes[0] is None else f', baja {causes[0][0]}'}."
+            one_en = f"without {names[0]}, who has scored {said[1]}{'' if causes[0] is None else f', out {causes[0][1]}'}."
+            return (f"A {team} l{one_es}", f"{team} is {one_en}", refs), (f"L{one_es}", f"It is {one_en}", refs)
         goals_es, goals_en = f"{said[0]}; ", f"{said[1]}; "
         es_all = [f"{name} ({goals_es if i == 0 else ''}{cause[0]})" if cause is not None else f"{name} ({said[0]})" if i == 0 else name
                   for i, (name, cause) in enumerate(zip(names, causes, strict=True))]

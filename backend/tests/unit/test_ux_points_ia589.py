@@ -11,11 +11,10 @@ from fbi.api.services import story, told_once
 from fbi.narrative import basic
 from fbi.narrative import job as un
 
-from .test_basic_narrative import FACTS, LIV, MU, F
 from .test_basic_voice_ia548 import told as basic_told
 from .test_outlook_ia546 import seen
 from .test_table_moves_ia354 import AWAY, HOME, SECOND, TOP, content, league
-from .test_user_narrative import inp
+from .test_user_narrative import FACTS, LIV, MU, F, inp
 
 # ── 3: the scorer who is out ────────────────────────────────────────────────────────────────────────────────────────
 

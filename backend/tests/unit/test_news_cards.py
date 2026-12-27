@@ -71,10 +71,10 @@ def test_a_confirmed_card_says_what_confirms_it() -> None:
         (card,) = news.cards(rows, TEAMS)
         return card.confirmed_by
 
-    one, two = {"story": "s", "status": "CONFIRMED"}, {"story": "s", "status": "CONFIRMED", "source": "as.com", "url": "https://as.com/2"}
-    assert by(row(**one), row(**two)) == "media"
-    assert by(replace(row(**one), listed=True)) == by(replace(row(**one), listed=True), row(**two)) == "list"
-    assert by(replace(row(**one), listed=True), row(**two, tier="official")) == by(row(**one, tier="official")) == "official"
+    one, two = row(story="s", status="CONFIRMED"), row(story="s", status="CONFIRMED", source="as.com", url="https://as.com/2")
+    assert by(one, two) == "media"
+    assert by(replace(one, listed=True)) == by(replace(one, listed=True), two) == "list"
+    assert by(replace(one, listed=True), replace(two, tier="official")) == by(replace(one, tier="official")) == "official"
     assert [by(row(status=s)) for s in ("PROBABLE", "RUMOR", "CONTRADICTORY", "OUTDATED")] == [None] * 4
 
 
