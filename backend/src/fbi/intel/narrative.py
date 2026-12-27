@@ -204,7 +204,7 @@ def tactic_notes(content: dict[str, Any], side: str) -> str | None:
     late = goals.get("late") or {}
     if goals.get("n") and late:
         parts.append(f"en {_count(int(goals['n']), 'partido', 'partidos')} con eventos marcó {_goals(int(late.get('for', 0)))} y "
-                     f"encajó {_goals(int(late.get('against', 0)))} después del minuto 75")
+                     f"recibió {_goals(int(late.get('against', 0)))} después del minuto 75")
     score = t.get("with_the_score") or {}
     for key, label in (("scored_first", "cuando marcó primero"), ("conceded_first", "cuando recibió primero")):
         r = score.get(key) or {}

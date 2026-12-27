@@ -36,6 +36,7 @@ from fbi.api.services import reading as reading_service
 from fbi.api.services import story as story_service
 from fbi.competitions import side_division
 from fbi.core.clock import FrozenClock, SystemClock, set_clock
+from fbi.core.said_here import said_here
 from fbi.narrative import basic
 from fbi.narrative import job as un
 from tests.integration.conftest import Seed
@@ -304,7 +305,8 @@ def test_a_validated_chronicle_is_stored_and_shown_only_while_its_story_is_the_s
     assert len(shown["es"][1]["sentences"]) == 5 and shown["es"][1]["sentences"][0]["refs"][0] == "P:results.home.1"
     lead = row[3]["es"][0]["sentences"]  # IA-351: the model's lead, then each side's place in the table, written by the code
     assert [x.get("by") for x in lead] == [None, "code", "code"] and [x["refs"] for x in lead[1:]] == [["P:stakes.home"], ["P:stakes.away"]]
-    assert [x["text"] for x in shown["es"][0]["sentences"]] == [x["text"] for x in lead], "… and the reader reads them as any sentence"
+    assert [x["text"] for x in shown["es"][0]["sentences"]] == [said_here(x["text"]) for x in lead], "… and the reader reads them as any sentence"
+    assert "jornada 9" in lead[0]["text"] and "fecha 9" in shown["es"][0]["sentences"][0]["text"], "IA-588: with the words of here, and what is stored as it was"
     assert [x["text"] for x in lead[1:]] == ["Manchester United es 4.º, en plazas internacionales.", "Liverpool es líder de la tabla."]
     assert [x["text"] for x in row[3]["en"][0]["sentences"][1:]] == ["Manchester United is 4th, in the international places.",
                                                                     "Liverpool leads the table."]
@@ -748,7 +750,7 @@ def test_a_chronicle_whose_model_told_the_table_gets_the_table_of_the_code_at_th
         assert "stakes_zone" in model.asked[0].user
     shown = narrative(db, monkeypatch, fid, mode="on")
     assert shown is not None and [x["text"] for x in shown["es"][0]["sentences"]] == [
-        "Partido de la Premier League, jornada 9: el Manchester United recibe al Liverpool.",
+        "Partido de la Premier League, fecha 9: el Manchester United recibe al Liverpool.",
         "El Manchester United se juega las plazas europeas y el Liverpool, el título."]
     spent = count(db, "ai.user_usage")
     again = run(db, Model(), later=timedelta(minutes=10))  # a model with no answer: asking it would fail the match
@@ -760,7 +762,7 @@ def test_a_chronicle_whose_model_told_the_table_gets_the_table_of_the_code_at_th
     assert sum("cites the table, which PrediGol writes itself" in p["why"] for p in rows[1][1]) == 2, rows[1][1]
     shown = narrative(db, monkeypatch, fid, mode="on")
     assert shown is not None and [x["text"] for x in shown["es"][0]["sentences"]] == [
-        "Partido de la Premier League, jornada 9: el Manchester United recibe al Liverpool.",
+        "Partido de la Premier League, fecha 9: el Manchester United recibe al Liverpool.",
         "Manchester United es 4.º, en plazas internacionales.", "Liverpool es líder de la tabla."]
     assert [x["text"] for x in shown["en"][0]["sentences"]][1:] == ["Manchester United is 4th, in the international places.",
                                                                   "Liverpool leads the table."]
@@ -804,7 +806,7 @@ def test_a_change_of_the_table_alone_does_not_write_the_chronicle_again_ia353(
     assert rows[1][3]["told"] == rows[0][3]["told"] and len(rows[0][3]["told"]) == 64, "what the model was sent, the same for both"
     shown = narrative(db, monkeypatch, fid, mode="on")
     assert shown is not None and [x["text"] for x in shown["es"][0]["sentences"]] == [
-        "Partido de la Premier League, jornada 9: el Manchester United recibe al Liverpool.",
+        "Partido de la Premier League, fecha 9: el Manchester United recibe al Liverpool.",
         "Manchester United es 5.º en la tabla, a 1 punto de las plazas internacionales.", "Liverpool es líder de la tabla."]
     assert [x["text"] for x in shown["en"][0]["sentences"]][1:] == [
         "Manchester United is 5th in the table, 1 point off the international places.", "Liverpool leads the table."]
@@ -905,7 +907,7 @@ def test_the_day_the_position_became_a_fact_the_chronicles_shown_are_kept_ia352(
     assert {f.code for f in inp.facts} >= {story_service.RANK_CODE, "stakes_zone"}
     shown = narrative(db, monkeypatch, fid, mode="on")
     assert shown is not None and [x["text"] for x in shown["es"][0]["sentences"]] == [
-        "Partido de la Premier League, jornada 9: el Manchester United recibe al Liverpool.",
+        "Partido de la Premier League, fecha 9: el Manchester United recibe al Liverpool.",
         "Manchester United es 4.º, en plazas internacionales.", "Liverpool es líder de la tabla."]
     assert [s["sentences"] for s in shown["es"][1:-1]] == [s["sentences"] for s in was["es"][1:-1]], "the rest as it was written"
     assert shown["es"][-1]["sentences"][:-1] == was["es"][-1]["sentences"], "… the risks too, and after them what is not known (IA-533)"
@@ -1478,7 +1480,7 @@ def test_the_voices_model_is_asked_for_the_name_of_its_competition_and_the_chron
     assert again.counts == {"due": 1, "already_answered": 1} and count(db, "ai.user_usage") == spent, "its turn again: nothing is paid"
     assert count(db, "ai.user_narratives") == 1, "judged again with the checks of a chronicle shown: it stands, lead and all"
     shown = narrative(db, monkeypatch, fid, mode="on")
-    assert shown is not None and shown["es"][0]["sentences"][0]["text"] == lead
+    assert shown is not None and shown["es"][0]["sentences"][0]["text"] == said_here(lead)
 
 
 def test_a_worker_tells_each_story_once_in_its_life_ia537(
@@ -1688,7 +1690,7 @@ def test_a_cup_tie_says_the_divisions_what_it_decides_and_what_a_draw_does_ia505
     assert shown is not None
     assert [s["text"] for s in shown["es"][0]["sentences"]][-2:] == [
         "Manchester United juega en la tercera categoría y Liverpool, en la primera.",
-        "El partido decide quién juega los cuartos de final; si termina empatado, habrá prórroga y, si hace falta, penaltis."]
+        "El partido decide quién juega los cuartos de final; si termina empatado, habrá tiempo extra y, si hace falta, penaltis."]
     monkeypatch.setattr(side_division, "of_sides", lambda *a, **k: (1, 1))
     same = un.build_input(db, fid, at=RUN_AT)
     assert not isinstance(same, str) and "divisions" not in same.tie, "two sides of the same division: nothing to tell"

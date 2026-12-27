@@ -90,7 +90,7 @@ EXISTS_SQL: Final = "SELECT to_regclass('intel.selection_lifecycle') IS NOT NULL
 REASON_TEXT: Final[dict[str, str]] = {
     "data": "Faltan datos del partido para decidir.",
     "model": "No hay modelo para este mercado.",
-    "no_price": "No hay precio en el mercado.",
+    "no_price": "No hay cuota en el mercado.",
     "thin_market": "Pocas casas cotizan este mercado.",
     "price_outlier": "La mejor cuota se aleja demasiado del consenso.",
     "context_stop": "El contexto del partido lo impide.",
@@ -98,8 +98,8 @@ REASON_TEXT: Final[dict[str, str]] = {
     "ev_cal_below": "El valor esperado no supera el mínimo.",
     "not_calibrated": "La probabilidad no está calibrada.",
     "ev_unknown": "No se puede calcular el valor esperado.",
-    "price_stale": "El precio es antiguo.",
-    "price_not_fresh": "El precio no es reciente en el último corte.",
+    "price_stale": "La cuota es antigua.",
+    "price_not_fresh": "La cuota no es reciente en el último corte.",
     "ai_reject": "La revisión en contra.",
     "ai_downgrade": "La revisión rebaja la selección.",
     "key_absence_reported": "Hay una baja clave por confirmar.",
@@ -165,7 +165,7 @@ def _reasons_for(d: dict[str, Any]) -> list[Reason]:
     p = d["p_cal"] if d["p_cal"] is not None else d["p_model"]
     if d["p_market"] is not None and p > d["p_market"]:
         out.append(Reason(code="probabilidad_sobre_mercado",
-                          text_es=f"PrediGol estima un {round(p * 100)} % frente al {round(d['p_market'] * 100)} % del mercado sin margen."))
+                          text_es=f"PrediGol le da un {round(p * 100)} %; el mercado, sin su margen, un {round(d['p_market'] * 100)} %."))
     if d["ev_cal"] is not None and d["ev_cal"] > 0 and d["odds"] is not None:
         out.append(Reason(code="valor_esperado_positivo",
                           text_es=f"Valor esperado de {f'{d['ev_cal'] * 100:+.1f}'.replace('.', ',')} % a la cuota {_num(d['odds'])}."))
@@ -186,7 +186,7 @@ def _reader_reason(d: dict[str, Any]) -> ReaderText | Missing:
     mine, market = round(float(p) * 100), round(float(d["p_market"]) * 100)
     if mine <= market:
         return Missing(missing_reason="sin_datos")
-    es = f"PrediGol estima un {mine} % para esta selección; el mercado, sin su margen, un {market} %."
+    es = f"PrediGol le da un {mine} % a esta selección; el mercado, sin su margen, un {market} %."
     en = f"PrediGol estimates {mine}% for this selection; the market, without its margin, {market}%."
     if d["ev_cal"] is not None and d["ev_cal"] > 0 and d["odds"] is not None:
         ev = float(d["ev_cal"]) * 100
@@ -207,8 +207,8 @@ def _highlight(d: dict[str, Any], p: float) -> Highlight | Missing:
         return Missing(missing_reason="sin_datos")
     books = d["n_bookmakers"]
     name = f"Cuotas de {int(books)} casas de apuestas" if books else "Cuotas de las casas de apuestas"
-    return Highlight(text_es=f"La mejor cuota disponible, {_odds(float(odds), 'es')}, paga más que la cuota justa de la "
-                             f"estimación de PrediGol, {_odds(fair, 'es')}.",
+    return Highlight(text_es=f"La mejor cuota disponible, {_odds(float(odds), 'es')}, paga más que la cuota justa del "
+                             f"pronóstico de PrediGol, {_odds(fair, 'es')}.",
                      text_en=f"The best available odds, {_odds(float(odds), 'en')}, pay more than the fair odds of PrediGol's "
                              f"estimate, {_odds(fair, 'en')}.",
                      source=Source(name=name, url=Missing(missing_reason="sin_datos")),
@@ -233,7 +233,7 @@ def _depends_on(d: dict[str, Any], lineup_at: datetime | None) -> list[Dependenc
     if d["context_status"] == "PENDING":
         out.append(Dependency(code="contexto_del_partido", text_es="Que se complete la lectura del contexto del partido."))
     if codes & {"price_stale", "price_not_fresh"}:
-        out.append(Dependency(code="precio_vigente", text_es="Que haya un precio vigente antes del saque."))
+        out.append(Dependency(code="precio_vigente", text_es="Que haya una cuota vigente antes del saque."))
     if codes & {"edge_not_validated", "family_shadow_only"}:
         out.append(Dependency(code="validacion_del_mercado", text_es="Que su mercado quede validado en el tablero (AD-K02)."))
     return out
@@ -241,7 +241,7 @@ def _depends_on(d: dict[str, Any], lineup_at: datetime | None) -> list[Dependenc
 
 def _settlement(market: str) -> SettlementRuleView:
     if market in CORE_MARKETS:
-        return SettlementRuleView(rule="settle-v4", text_es="Se liquida con el marcador de los 90 minutos y el añadido; la prórroga y "
+        return SettlementRuleView(rule="settle-v4", text_es="Se liquida con el marcador de los 90 minutos y el añadido; el tiempo extra y "
                                                            "los penaltis no cuentan. Las líneas de cuarto son dos medias apuestas.")
     rule = market_status.load_catalogue().status(market).entry.rule_key
     if rule is None:

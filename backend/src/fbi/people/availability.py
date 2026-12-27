@@ -36,7 +36,7 @@ Basis = Literal["oficial", "proveedor", "dos_origenes", "un_medio"]
 RANK: Final[dict[str, int]] = {"oficial": 0, "proveedor": 1, "dos_origenes": 2, "un_medio": 3}
 """Lower wins."""
 
-PROVIDER_SOURCE: Final = "API-Football (parte de bajas)"
+PROVIDER_SOURCE: Final = "Parte de bajas"
 
 _SUSPENSION: Final = re.compile(r"\b(red card|yellow cards?|suspend\w*|suspension|ban(ned)?|sanci\w+|tarjeta\w*)\b", re.IGNORECASE)
 """The provider's reasons that are a suspension, not an injury (``Red Card``, ``Yellow Cards``, ``Suspended``)."""

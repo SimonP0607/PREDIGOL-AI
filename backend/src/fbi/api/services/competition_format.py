@@ -51,6 +51,7 @@ from fbi.api.repositories import Conn, fetch_all, fetch_one
 from fbi.api.services.round_names import LEAGUE, NO_NAME, round_name
 from fbi.competitions import rules as rl
 from fbi.competitions import sheet as sh
+from fbi.core.said_here import said_here
 
 CACHE_SECONDS: Final = 600
 
@@ -369,7 +370,7 @@ def format_of(competition_id: int, current: int | None, entry: sh.CompetitionEnt
     return CompetitionFormatOut(
         version="competition-format-v1", competition_id=competition_id, season=season, current_season=current,
         format=None if entry is None else entry.format, legs=None if entry is None else entry.legs,
-        aggregate=None if entry is None else entry.aggregate, text=None if entry is None or rules is not None else entry.final_phase,
+        aggregate=None if entry is None else entry.aggregate, text=None if entry is None or rules is not None or entry.final_phase is None else said_here(entry.final_phase),
         organiser=None if entry is None else entry.organiser, official=official,
         aka=[] if entry is None else [x for x in entry.aka if x.casefold() not in {*names, entry.official.casefold()}],
         confederation=None if entry is None else entry.confederation, division=None if entry is None else entry.division,
@@ -379,7 +380,7 @@ def format_of(competition_id: int, current: int | None, entry: sh.CompetitionEnt
         tournaments=[] if rules is None or season is None else [_tournament(t, rules, entry, followed, calendar, now, season)
                                                                 for t in rules.tournaments],
         tables=[] if rules is None else tables_of(rules, country, followed),
-        links=links, changes=[FormatChange(season=c.season, text=c.what, official=c.official, url=c.source)
+        links=links, changes=[FormatChange(season=c.season, text=said_here(c.what), official=c.official, url=c.source)
                               for c in sorted(changes, key=lambda c: c.season)], source=source,
         documents=[] if rules is None else documents_of(rules.sources))
 

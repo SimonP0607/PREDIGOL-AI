@@ -38,6 +38,7 @@ from typing import Any, Final, Literal, get_args
 from fbi.competitions import rules as rl
 from fbi.competitions import sheet as sh
 from fbi.competitions.reserves import has_own_name
+from fbi.core.said_here import said_here
 
 VERSION: Final = "competition-card-v1"
 WINDOW_DAYS: Final = 60
@@ -124,7 +125,7 @@ STATS: Final = ("team_stats", "shots", "corners", "fouls", "cards", "player_stat
 STAT_NAMES: Final[dict[str, str]] = {
     "team_stats": "estadística de equipo", "shots": "tiros", "corners": "córners", "fouls": "faltas", "cards": "tarjetas",
     "player_stats": "estadística de jugadores", "lineups": "alineaciones", "form": "forma reciente", "home_away": "local y visitante",
-    "scorers": "goleadores", "assists": "asistentes", "clean_sheets": "porterías a cero", "table": "clasificación"}
+    "scorers": "goleadores", "assists": "asistentes", "clean_sheets": "arcos en cero", "table": "clasificación"}
 
 
 ZONES_TOLD: Final[dict[str, str]] = {
@@ -133,7 +134,7 @@ ZONES_TOLD: Final[dict[str, str]] = {
 """``provider_zones.why`` (IA-497) in the owner's words."""
 LEVEL_WORDS: Final[dict[str, str]] = {
     "points_over_legs": "los puntos de los dos partidos", "aggregate": "el marcador global", "away_goals": "los goles fuera de casa",
-    "extra_time": "la prórroga", "penalties": "los penaltis", "better_league_position": "el mejor clasificado", "replay": "la repetición"}
+    "extra_time": "el tiempo extra", "penalties": "los penaltis", "better_league_position": "el mejor clasificado", "replay": "la repetición"}
 """``Knockout.level`` in the owner's words."""
 
 
@@ -307,7 +308,7 @@ class Card:
                          + (f" · división {e.division}" if e.division else ""))
             lines.append(f"Formato: {FORMAT_WORDS[e.format] if e.format else 'sin dato'}"
                          + (f" · eliminatorias: {LEGS_WORDS[e.legs]}" if e.legs else "")
-                         + (f" · fase final: {e.final_phase}" if e.final_phase else "")
+                         + (f" · fase final: {said_here(e.final_phase)}" if e.final_phase else "")
                          + (f" · también deciden puestos: {AGGREGATE_WORDS[e.aggregate]}" if e.aggregate else "")
                          + (f" · filiales: {RESERVES_WORDS[e.reserves]}" if e.reserves else ""))
             if e.feeds:

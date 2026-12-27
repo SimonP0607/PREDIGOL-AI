@@ -68,7 +68,7 @@ ALL_OF: Final[dict[str, tuple[str, str]]] = {
     "draw": ("ha empatado sus {n} partidos", "has drawn all {n} of its matches"),
     "loss": ("ha perdido sus {n} partidos", "has lost all {n} of its matches"),
     "scores": ("ha marcado en sus {n} partidos", "has scored in all {n} of its matches"),
-    "clean_sheet": ("ha dejado su portería a cero en sus {n} partidos", "has kept a clean sheet in all {n} of its matches"),
+    "clean_sheet": ("ha dejado su arco en cero en sus {n} partidos", "has kept a clean sheet in all {n} of its matches"),
     "btts": ("ha visto marcar a los dos equipos en sus {n} partidos", "has seen both teams score in all {n} of its matches"),
     "over": ("ha visto más de {line} goles en sus {n} partidos", "has seen over {line} goals in all {n} of its matches"),
 }
@@ -80,7 +80,7 @@ VERB: Final[dict[str, tuple[str, str]]] = {
     "loss": ("ha perdido {hits} de sus {n} partidos", "has lost {hits} of its {n} matches"),
     "scores": ("ha marcado en {hits} de sus {n} partidos", "has scored in {hits} of its {n} matches"),
     "scores_first": ("ha marcado primero en {hits} de sus {n} partidos", "has scored first in {hits} of its {n} matches"),
-    "clean_sheet": ("ha dejado su portería a cero en {hits} de sus {n} partidos", "has kept a clean sheet in {hits} of its {n} matches"),
+    "clean_sheet": ("ha dejado su arco en cero en {hits} de sus {n} partidos", "has kept a clean sheet in {hits} of its {n} matches"),
     "btts": ("ha visto marcar a los dos equipos en {hits} de sus {n} partidos", "has seen both teams score in {hits} of its {n} matches"),
     "over": ("ha visto más de {line} goles en {hits} de sus {n} partidos", "has seen over {line} goals in {hits} of its {n} matches"),
     "ht_over": ("ha visto más de {line} goles en la primera parte en {hits} de sus {n} partidos",
@@ -262,7 +262,11 @@ NEEDS_GOALS: Final[dict[tuple[str, str], tuple[str, str]]] = {
                         "The selection needs the match to end with {k} goals at most."),
     ("Under", "line"): ("La selección pide menos de {line} goles en el partido.", "The selection needs under {line} goals in the match."),
 }
-"""A total: a half line is told as the goals it asks for (over 2.5 is three or more); any other line, as the line it is."""
+"""A total: a half line is told as the goals it asks for (over 2.5 is three or more); so is a line of quarters, with what happens on the one total just
+short of it (``GOALS_WITH``); any other, as the line it is."""
+GOALS_WITH: Final = (("sin goles", "con uno", "con {n}"), ("with none", "with one", "with {n}"))
+"""IA-588 (UX, 24-dic-2026: «menos de 1 goles» asks a reader to know how a whole line settles): «La selección pide que el partido termine sin goles; con uno,
+queda sin efecto.»; under 2.25, «... con un gol como mucho; con dos, sale a medias.»"""
 NEEDS_HANDICAP: Final[dict[float, tuple[str, str]]] = {-0.5: _WINS, 0.5: _NOT_LOSE}
 """The two Asian lines that are a result of the match: giving half a goal is winning it, receiving half a goal is not losing it."""
 _COUNT: Final = ({1: "uno", 2: "dos", 3: "tres", 4: "cuatro", 5: "cinco"}, {1: "one", 2: "two", 3: "three", 4: "four", 5: "five"})
@@ -346,15 +350,18 @@ def needs(market_key: str, selection: str, line: float, home: str, away: str) ->
     team = {"home": home, "away": away}.get(_SIDE.get((market_key, selection), ""), "")
     line = float(line)
     if market_key == "OU" and selection in ("Over", "Under"):
-        whole = int(line // 1)
-        if line - whole != 0.5 or line < 0:
-            case, k = "line", 0
-        elif selection == "Over":
-            case, k = ("one" if whole == 0 else "many"), whole + 1
-        else:
-            case, k = ("none" if whole == 0 else "one" if whole == 1 else "many"), whole
-        es, en = NEEDS_GOALS[(selection, case)]
-        return es.format(k=k, line=_num(line, "es")), en.format(k=k, line=_num(line, "en"))
+        rule = handicap_rule(-line if selection == "Over" else line)  # a total is the margin of the goals over the line, or of the line over the goals
+        k = 0 if rule is None else rule[0] if selection == "Over" else -rule[0]
+        if rule is None or k < (1 if selection == "Over" else 0):
+            es, en = NEEDS_GOALS[(selection, "line")]
+            return es.format(line=_num(line, "es")), en.format(line=_num(line, "en"))
+        case = "none" if k == 0 else "one" if k == 1 else "many"
+        es, en = (text.format(k=k) for text in NEEDS_GOALS[(selection, case)])
+        if rule[1] is None:
+            return es, en
+        short = k - 1 if selection == "Over" else k + 1
+        edge_es, edge_en = (f"; {GOALS_WITH[i][min(short, 2)].format(n=_count(short, i))}, {HANDICAP_HALF[rule[1]][i]}." for i in (0, 1))
+        return es[:-1] + edge_es, en[:-1] + edge_en
     if market_key == "AH" and team:
         said = _handicap(line, team)
         if said is not None:

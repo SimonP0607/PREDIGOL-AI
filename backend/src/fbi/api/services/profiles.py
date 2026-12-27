@@ -388,8 +388,8 @@ def _call_up(conn: Conn, team_id: int, squad: Squad | Missing, squad_rows: Seque
         players.append(CallUpPlayer(player_id=_or(r["player_id"]), name=str(r["player_name"] or r["provider_player_id"]),
                                     club=EntityRef(id=int(club["id"]), name=str(club["name"])) if club else _missing("sin_datos"),
                                     position=_or(r["position"])))
-    source = ("API-Football (convocados del último partido)" if chosen.basis == "convocados_ultimo_partido"
-              else "API-Football (plantilla)")
+    source = ("Convocados del último partido" if chosen.basis == "convocados_ultimo_partido"
+              else "Nómina")
     return CallUp(level="proveedor", basis=chosen.basis, source=source, published_at=_missing("sin_datos"),
                   known_at=chosen.seen_at, fixture_id=_or(chosen.fixture_id),
                   official_state=call_ups.official_state(permitted), permitted_official_sources=permitted,

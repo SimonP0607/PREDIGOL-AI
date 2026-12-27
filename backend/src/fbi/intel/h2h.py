@@ -64,10 +64,10 @@ COACH_WINDOW_DAYS: Final = 400
 """A side's coach NOW is the one on its newest bench sheet within this many days before the match."""
 
 NOTE_LOW: Final = "el historial directo pesa poco frente a la forma y el mercado"
-NOTE_HIGH: Final = "historial amplio; aun así, plantillas y entrenadores cambian"
+NOTE_HIGH: Final = "historial amplio; aun así, nóminas y técnicos cambian"
 NOTE_DESCRIPTIVE: Final = (
     "Pesos fijos y redondos, no ajustados a ningún dato: describen cuánto dice cada cruce sobre este partido (reciente, de la misma "
-    "competición, en el mismo campo, con los mismos entrenadores). Una descripción no es una señal: nadie ha probado que este registro "
+    "competición, en el mismo campo, con los mismos técnicos). Una descripción no es una señal: nadie ha probado que este registro "
     "ponderado prediga mejor que la forma y el mercado.")
 
 Side = Literal["home", "away"]
