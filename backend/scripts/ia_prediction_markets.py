@@ -24,6 +24,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final
 
+import numpy as np
 import psycopg
 from psycopg.rows import dict_row
 
@@ -32,7 +33,7 @@ from fbi.core.config import settings
 from fbi.core.errors import DomainError
 from fbi.domain.market_probability import DevigMethod, devig
 from fbi.domain.odds import DecimalOdds
-from fbi.evaluation.board import by_day_mean_ci
+from scripts.lab_pm_common import block_bootstrap_mean
 
 OK, NOTHING = 0, 2
 READ_ONLY: Final = "-c default_transaction_read_only=on -c statement_timeout=95000 -c TimeZone=UTC"
@@ -40,6 +41,7 @@ SIDES: Final = ("home", "draw", "away")
 HOUSES: Final = "houses"
 PREDIGOL: Final = "predigol"
 SEED: Final = 591
+REPLICATES: Final = 5000
 MIN_TOLD: Final = 30
 """Under so many matches a comparison is not printed: it would say nothing."""
 
@@ -134,12 +136,13 @@ def compared(rows: Sequence[Mapping[str, Any]], against: str = HOUSES) -> list[d
             out.append({"source": source, "matches": len(both), "told": False})
             continue
         mine, other = ([losses(r["p"][s], r["happened"]) for r in both] for s in (source, against))
-        days: list[date] = [r["day"] for r in both]
+        day_of: list[date] = [r["day"] for r in both]
+        days = np.array([d.toordinal() for d in day_of], dtype=np.int64)
         said: dict[str, Any] = {"source": source, "matches": len(both), "told": True, "against": against}
         for i, name in enumerate(("log_loss", "brier")):
-            gap, lo, hi = by_day_mean_ci([(d, m[i] - o[i]) for d, m, o in zip(days, mine, other, strict=True)], level=0.95, seed=SEED)
+            gap, lo, hi = block_bootstrap_mean(np.array([m[i] - o[i] for m, o in zip(mine, other, strict=True)]), days, reps=REPLICATES, seed=SEED)
             said[name] = {"source": round(statistics.fmean(m[i] for m in mine), 4), "against": round(statistics.fmean(o[i] for o in other), 4),
-                          "gap": None if gap is None else round(gap, 4), "low": None if lo is None else round(lo, 4), "high": None if hi is None else round(hi, 4)}
+                          "gap": round(gap, 4), "low": round(lo, 4), "high": round(hi, 4)}
         out.append(said)
     return out
 
