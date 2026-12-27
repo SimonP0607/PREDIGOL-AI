@@ -65,12 +65,23 @@ _WENT: Final[dict[bool, Pair]] = {
 }
 """What the matches whose two sides came like that went on to be, by whether the paragraph tells it for the first time (then with what it is worth)."""
 _WORTH: Final[tuple[tuple[int, Pair], ...]] = (
+    (10, (": el antecedente pesa, aunque no decide el partido", ": the precedent carries weight, though it settles nothing")),
     (4, (": el antecedente acompaña, pero no decide el partido", ": the precedent leans that way, but it settles nothing")),
     (1, (": la diferencia es pequeña", ": the difference is small")),
     (-100, (": el recuento, por sí solo, no inclina nada", ": the count alone tips nothing")))
-_APART: Final[Pair] = ("En {counts} no hay un patrón común: los últimos {n} partidos{only} de {home} dejaron de media {mine}, y los de {away}, {other}.",
-                       "On {counts} there is no common pattern: the last {n} matches{only} of {home} brought {mine} on average, and those of {away}, {other}.")
-"""Two sides that agree in none of the counts: which were looked at, and what the last matches of each brought in the first of them."""
+_APART: Final[tuple[Pair, ...]] = (
+    ("En {counts} no hay un patrón común: los últimos {n} partidos{only} de {home} dejaron de media {mine}, y los de {away}, {other}.",
+     "On {counts} there is no common pattern: the last {n} matches{only} of {home} brought {mine} on average, and those of {away}, {other}."),
+    ("Los últimos {n} partidos{only} de {home} dejaron de media {mine}, y los de {away}, {other}: {none}.",
+     "The last {n} matches{only} of {home} brought {mine} on average, and those of {away}, {other}: {none}."),
+)
+"""Two sides that agree in none of the counts: which were looked at, and what the last matches of each brought in the first of them. By the match, for
+two matches in three say it."""
+_NONE: Final[tuple[Pair, Pair]] = (("ahí no hay un patrón común", "there is no common pattern there"),
+                                   ("ni ahí ni en {rest} hay un patrón común", "neither there nor on {rest} is there a common pattern"))
+"""That there is none, after the figures: in those counts, and in the others that were looked at."""
+_EXPECTS: Final[tuple[Pair, ...]] = (("También espera {what}.", "It also expects {what}."), ("En otros mercados, espera {what}.", "In other markets, it expects {what}."),
+                                     ("Espera, además, {what}.", "It expects, besides, {what}."))
 _BROUGHT: Final[dict[str, Pair]] = {**NAMES, "goals_1h": ("goles antes del descanso", "goals before half-time")}
 """A count after its figure: «1,3 goles antes del descanso»."""
 _ONLY: Final[tuple[Pair, Pair]] = ((" con ese dato", " with that figure"), (" con esos datos", " with those figures"))
@@ -146,10 +157,10 @@ def seen_sentences(f: Fact, *, on: date, agreed: bool, went: bool, where: Pair =
     return said
 
 
-def apart_sentence(f: Fact) -> Pair | None:
-    """The sentence of two sides that agree in none of the counts, or None when its fact is not one it can be written from."""
+def apart_sentence(f: Fact, *, seed: int = 0) -> Pair | None:
+    """The sentence of two sides that agree in none of the counts, or None when its fact is not one it can be written from. ``seed``: the match."""
     p = f.params
-    looked = [NAMES[c] for c in p.get("counts") or [] if c in NAMES]
+    looked = [c for c in p.get("counts") or [] if c in NAMES]
     totals, n = p.get("totals"), p.get("n")
     home, away = p.get("home_team"), p.get("away_team")
     if not looked or not isinstance(totals, dict) or n != count_form.N or not home or not away:
@@ -161,12 +172,16 @@ def apart_sentence(f: Fact) -> Pair | None:
     for lang in (0, 1):
         mine = [f"{_number(t[0] / count_form.N, lang)} {_BROUGHT[c][lang]}" for c, t in each]
         other = [_number(t[1] / count_form.N, lang) for _, t in each]
-        said.append(_APART[lang].format(counts=_listed([names[lang] for names in looked], lang), n=n, home=home, away=away, mine=_listed(mine, lang),
-                                        other=_listed(other, lang), only="" if p.get("last") is True else _ONLY[len(each) > 1][lang]))
+        rest = [NAMES[c][lang] for c in looked if c not in dict(each)]
+        said.append(_APART[seed % len(_APART)][lang].format(
+            counts=_listed([NAMES[c][lang] for c in looked], lang), n=n, home=home, away=away, mine=_listed(mine, lang), other=_listed(other, lang),
+            only="" if p.get("last") is True else _ONLY[len(each) > 1][lang],
+            none=_NONE[bool(rest)][lang].format(rest=(" ni en " if lang == 0 else " or ").join(rest))))
     return said[0], said[1]
 
 
-def counts_seen(facts: Sequence[Fact], *, on: date, agreed: bool = False, went: bool = False, where: Pair = WHERE) -> list[tuple[Pair, list[str]]]:
+def counts_seen(facts: Sequence[Fact], *, on: date, agreed: bool = False, went: bool = False, where: Pair = WHERE,
+                seed: int = 0) -> list[tuple[Pair, list[str]]]:
     """The sentences of the counts, each with the reference it rests on, in the order of the facts. ``agreed``, ``went``: whether the goals or both sides
     scoring, told before them, are a market in which the two sides agree and whether what followed was told of it; ``where``: where the usual is counted,
     as the markets before them say it."""
@@ -177,7 +192,7 @@ def counts_seen(facts: Sequence[Fact], *, on: date, agreed: bool = False, went: 
             out += [(pair, [f.ref]) for pair in said]
             agreed, went = agreed or bool(said), went or len(said) > 1
         elif f.code == story_service.COUNTS_APART_CODE:
-            apart = apart_sentence(f)
+            apart = apart_sentence(f, seed=seed)
             if apart is not None:
                 out.append((apart, [f.ref]))
     return out
@@ -208,7 +223,8 @@ def _alike(e: Expected, seen: Mapping[str, Any] | None) -> bool | None:
     return False if (e.line >= line if e.over else e.line <= line) else None
 
 
-def counts_expected(expected: Sequence[Expected], times: Callable[[float], Pair], *, facts: Sequence[Fact] = ()) -> tuple[Pair, list[str]] | None:
+def counts_expected(expected: Sequence[Expected], times: Callable[[float], Pair], *, facts: Sequence[Fact] = (),
+                    seed: int = 0) -> tuple[Pair, list[str]] | None:
     """One sentence with what PrediGol expects of the counts, or None: it says nothing of them for this match. ``times``: how often a probability comes,
     in words (``job._times``). ``facts``: the ones of the chronicle, whose paragraph of the markets may have told what the last matches of the two sides
     were in a count (``story.count_facts``): the sentence says whether that is what is expected, as the one of the goals does."""
@@ -237,7 +253,8 @@ def counts_expected(expected: Sequence[Expected], times: Callable[[float], Pair]
         refs += [e.ref, *([] if alike is None else [f"P:markets.{e.count}"])]
     if not es:
         return None
-    return (f"También espera {_listed(es, 0)}.", f"It also expects {_listed(en, 1)}."), refs
+    opening = _EXPECTS[seed % len(_EXPECTS)]
+    return (opening[0].format(what=_listed(es, 0)), opening[1].format(what=_listed(en, 1))), refs
 
 
 _EXPECTED_HALF: Final[dict[tuple[float, bool], Pair]] = {

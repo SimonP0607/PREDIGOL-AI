@@ -4224,7 +4224,7 @@ def markets_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
         went = went or told_went
     if not told:
         return None
-    counted = count_words.counts_seen(inp.facts, on=inp.data_at.date(), agreed=behind, went=went, where=_MARKET_WHERE[friendly])  # IA-590
+    counted = count_words.counts_seen(inp.facts, on=inp.data_at.date(), agreed=behind, went=went, where=_MARKET_WHERE[friendly], seed=inp.fixture_id)  # IA-590
     refs = [f.ref for f in told]
     if not any(f.params.get("way") for f in told):  # a side with fewer than its ten matches: why nothing is said of the two together
         fewer = [str(f.params[f"{side}_team"]) for f in told[:1] for side in ("home", "away")
@@ -4546,7 +4546,7 @@ def outlook_told(inp: NarrativeInput) -> dict[str, list[dict[str, Any]]] | None:
                          [OUTLOOK_REF.format(market="BTTS"), *([played["btts"].ref] if with_it else [])]))
     if not said:
         return None
-    counts = count_words.counts_expected(inp.counts, _times, facts=inp.facts)  # IA-590
+    counts = count_words.counts_expected(inp.counts, _times, facts=inp.facts, seed=seed)  # IA-590
     if counts is not None:
         said.append((*counts[0], counts[1]))
     es, en = _variant(OUTLOOK_NOT_SURE, seed)

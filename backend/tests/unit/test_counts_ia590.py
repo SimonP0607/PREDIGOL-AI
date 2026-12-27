@@ -130,7 +130,7 @@ def measured(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(count_patterns, "patterns_file", lambda: FILE)
 
 
-def told(*facts: Any, lang: int = 0, **how: bool) -> list[str]:
+def told(*facts: Any, lang: int = 0, **how: Any) -> list[str]:
     return [pair[lang] for pair, _ in words.counts_seen(facts, on=ON, **how)]
 
 
@@ -149,6 +149,15 @@ def test_a_count_is_argued_with_its_figures_and_what_followed(measured: None) ->
     again = told(facts[0], agreed=True, went=True)
     assert again[0].startswith("Los córners también son un argumento: ") and again[1] == (
         "En partidos así volvió a pasar en 57 de cada 100 (1.600 desde julio de 2024), por 51 en general.")
+
+
+def test_a_precedent_that_weighs_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The shots of a side go on being many far more often than its corners: 68 of a hundred against 51, and 56 against 51."""
+    count_patterns.patterns_file.cache_clear()
+    monkeypatch.setattr(count_patterns, "MAX_AGE_DAYS", 10_000)
+    facts = story.count_facts(content(shots=count(24.5, 50, 8, 9), corners=count(9.5, 51, 8, 7)))
+    shots, corners = (next(x for x in told(f) if "llegaron así" in x) for f in sorted(facts, key=lambda f: f.params["count"], reverse=True))
+    assert shots.endswith(": el antecedente pesa, aunque no decide el partido.") and corners.endswith(": el antecedente acompaña, pero no decide el partido.")
 
 
 def test_a_friendly_has_no_competition_of_its_own(measured: None) -> None:
@@ -180,6 +189,13 @@ def test_counts_that_point_nowhere_are_said_in_one_sentence_with_what_each_side_
     assert told(*alone) == ["En goles del primer tiempo no hay un patrón común: los últimos 10 partidos con ese dato de Club Brugge dejaron de media 1,3 goles "
                             "antes del descanso, y los de Charleroi, 0,9."]
     (f,) = alone
+    (all_four,), one = story.count_facts(content(**APART)), words.apart_sentence(f, seed=1)
+    assert one is not None and one[0].endswith("y los de Charleroi, 0,9: ahí no hay un patrón común."), "two matches in three have it: it is said in two ways"
+    other = words.apart_sentence(all_four, seed=1)
+    assert other == ("Los últimos 10 partidos de Club Brugge dejaron de media 11,2 córners y 4,1 tarjetas, y los de Charleroi, 10,8 y 3,6: ni ahí ni en tiros ni en "
+                     "goles del primer tiempo hay un patrón común.",
+                     "The last 10 matches of Club Brugge brought 11.2 corners and 4.1 cards on average, and those of Charleroi, 10.8 and 3.6: neither there nor on "
+                     "shots or first-half goals is there a common pattern.")
     assert words.apart_sentence(replace(f, params={**f.params, "totals": {}})) is None and words.apart_sentence(replace(f, params={"counts": []})) is None
 
 
@@ -225,6 +241,8 @@ def test_the_paragraph_of_the_markets_tells_them_after_the_goals_and_before_its_
 def test_what_predigol_expects_of_them_closes_the_paragraph_of_what_may_be_expected(switched_on: None) -> None:
     expected = (words.Expected("corners", True, 8.5, 0.63), words.Expected("cards", False, 5.5, 0.68), words.Expected("goals_1h", True, 0.5, 0.73))
     out = un.outlook_told(inp(forecast=seen(), counts=expected, fixture_id=6))
+    assert {words.counts_expected(expected[:1], un._times, seed=i)[0][0].split(" más de")[0] for i in range(3)} == {  # type: ignore[index]
+        "También espera", "En otros mercados, espera", "Espera, además,"}
     assert out is not None and out["es"][-2]["text"] == (
         "También espera más de 8,5 córners (algo más de 6 de cada 10 veces), menos de 5,5 tarjetas (casi 7 de cada 10) y que haya gol antes del descanso "
         "(algo más de 7 de cada 10).")
