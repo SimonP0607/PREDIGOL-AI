@@ -40,7 +40,7 @@ competitions:
     evidence:
       - {field: aka, url: "https://www.ligaprofesional.ar/notas/institucional/2025/10/31/mercado-libre-nuevo-naming-sponsor-de-la-lpf/"}
     changes:
-      - {season: 2027, what: "Se acaban las dos zonas: una tabla de 30 clubes y 30 fechas; Apertura en las 15 primeras y Clausura en las 15 últimas, cada uno con octavos a partido único para los 16 primeros; campeón de liga, el que más puntos sume en las 30.", source: "https://www.ligaprofesional.ar/notas/institucional/2026/10/29/alternativa-superadora-anual/"}
+      - {season: 2027, what: "Se acaban las dos zonas: una tabla de 30 clubes y 30 fechas; Apertura en las 15 primeras y Clausura en las 15 últimas, cada uno con octavos a partido único para los 16 primeros; campeón de liga, el que más puntos sume en las 30.", what_en: "The two zones end: a single table of 30 clubs and 30 rounds; the Apertura in the first 15 and the Clausura in the last 15, each with a single-match round of 16 for the top 16; league champions, whoever has most points over the 30.", source: "https://www.ligaprofesional.ar/notas/institucional/2026/10/29/alternativa-superadora-anual/"}
     review_by: 2027-01-24
     note: "2026: un descenso por tabla anual y otro por promedios; 30 equipos."
   - league_id: 129
@@ -66,7 +66,7 @@ competitions:
     evidence:
       - {field: legs, url: "https://assets1.afa.com.ar/2026/Lau/Boletin-Especial-6823---Reglamento-del-Campeonato-de-Primera-Nacional-2026.pdf"}
     changes:
-      - {season: 2027, what: "Vuelve la promoción: el 16.º de cada zona juega a ida y vuelta contra un club de la categoría inferior; los dos últimos de cada zona siguen bajando directo.", source: "https://www.tycsports.com/primera-nacional/vuelve-la-promocion-como-sera-en-2027-y-las-series-que-marcaron-una-epoca-en-el-futbol-argentino-id775271.html", official: false}
+      - {season: 2027, what: "Vuelve la promoción: el 16.º de cada zona juega a ida y vuelta contra un club de la categoría inferior; los dos últimos de cada zona siguen bajando directo.", what_en: "The promotion play-off returns: the 16th of each zone plays a two-legged tie against a club from the division below; the bottom two of each zone still go down directly.", source: "https://www.tycsports.com/primera-nacional/vuelve-la-promocion-como-sera-en-2027-y-las-series-que-marcaron-una-epoca-en-el-futbol-argentino-id775271.html", official: false}
     review_by: 2027-02-06
     note: "36 equipos en dos zonas de 18."
   - league_id: 188
@@ -136,7 +136,7 @@ competitions:
     evidence:
       - {field: feeds, url: "https://hns.family/files/documents/33398/Glasnik_39-2026.pdf"}
     changes:
-      - {season: 2026, what: "Los puntos ya no se dividen por dos al partirse la tabla."}
+      - {season: 2026, what: "Los puntos ya no se dividen por dos al partirse la tabla.", what_en: "Points are no longer halved when the table splits."}
     review_by: 2027-04-02
     note: "Desde 2026-27 se elimina la división de puntos al formar los grupos; se mantiene el split 6+6."
   - league_id: 145
@@ -159,7 +159,7 @@ competitions:
       - {to: "Belgian Division 1", via: relegation}
     source: {publisher: "Pro League", url: "https://www.proleague.be"}
     changes:
-      - {season: 2026, what: "15 clubes; el campeón sube directo y del 2.º al 5.º juegan por el segundo ascenso; los equipos sub-23 pueden subir y bajar."}
+      - {season: 2026, what: "15 clubes; el campeón sube directo y del 2.º al 5.º juegan por el segundo ascenso; los equipos sub-23 pueden subir y bajar.", what_en: "15 clubs; the champions go up directly and 2nd to 5th play for the second promotion place; under-23 sides can go up and down."}
     review_by: 2027-04-28
     note: "2026-27: 15 clubes; sin cuota protegida para equipos U23, que ya pueden ascender y descender."
   - league_id: 144
@@ -184,7 +184,7 @@ competitions:
     evidence:
       - {field: official, url: "https://belgianfootball.s3.eu-central-1.amazonaws.com/s3fs-public/rbfa/docs/pdf/reglement/bondsreglement_reglement_federal/KBVB_bondsreglement_Boek_P_proleague.pdf"}
     changes:
-      - {season: 2026, what: "Pasa a 18 clubes y deja los play-offs: una liga simple con dos descensos directos."}
+      - {season: 2026, what: "Pasa a 18 clubes y deja los play-offs: una liga simple con dos descensos directos.", what_en: "It grows to 18 clubs and drops the play-offs: a simple league with two direct relegations."}
     review_by: 2027-07-30
     note: "Desde 2026-27: 18 clubes, sin play-offs; liga clásica con dos descensos directos."
   - league_id: 344
@@ -208,7 +208,7 @@ competitions:
     evidence:
       - {field: reserves, url: "https://fbf.com.bo/wp-content/uploads/2025/10/ESTATUTO-Y-REGLAMENTO-FBF.pdf"}
     changes:
-      - {season: 2027, what: "Dos torneos, uno de todos contra todos y otro por grupos, del 31 de enero al 12 de diciembre; el orden y los premios estaban por aprobar.", official: false}
+      - {season: 2027, what: "Dos torneos, uno de todos contra todos y otro por grupos, del 31 de enero al 12 de diciembre; el orden y los premios estaban por aprobar.", what_en: "Two tournaments, one round-robin and one in groups, from 31 January to 12 December; the order and the prizes were still to be approved.", official: false}
     review_by: 2027-01-31
     note: "2026: Liga de 30 fechas decide el campeón; la Copa de la División Profesional (grupos) es torneo aparte. Penúltimo juega repechaje."
   - league_id: 475
@@ -257,7 +257,7 @@ competitions:
       - {to: "Supercopa do Brasil", via: winner}
     source: {publisher: "Confederação Brasileira de Futebol", url: "https://www.cbf.com.br"}
     changes:
-      - {season: 2027, what: "Mismo formato y desempates; el enfrentamiento directo solo se salta si más de dos clubes siguen igualados tras victorias, diferencia y goles. Del 27 de enero al 1 de diciembre, con pausa del 24 de junio al 25 de julio.", source: "https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Brasileiro_Serie_A_2027_bf53ea2cb5.pdf"}
+      - {season: 2027, what: "Mismo formato y desempates; el enfrentamiento directo solo se salta si más de dos clubes siguen igualados tras victorias, diferencia y goles. Del 27 de enero al 1 de diciembre, con pausa del 24 de junio al 25 de julio.", what_en: "Same format and tie-breakers; head-to-head is only skipped when more than two clubs are still level after wins, goal difference and goals. From 27 January to 1 December, with a break from 24 June to 25 July.", source: "https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Brasileiro_Serie_A_2027_bf53ea2cb5.pdf"}
     review_by: 2027-01-27
   - league_id: 72
     name: "Serie B"
@@ -281,7 +281,7 @@ competitions:
     evidence:
       - {field: aka, url: "https://www.cbf.com.br/futebol-brasileiro/noticias/noticias/a/brasileirao-serie-b-comeca-com-novo-formato"}
     changes:
-      - {season: 2026, what: "Play-offs de ascenso por primera vez desde 2002."}
+      - {season: 2026, what: "Play-offs de ascenso por primera vez desde 2002.", what_en: "Promotion play-offs for the first time since 2002."}
     review_by: 2027-01-27
     note: "Novedad 2026: play-offs de ascenso por primera vez desde 2002."
   - league_id: 172
@@ -306,7 +306,7 @@ competitions:
       - {to: "Bulgarian Supercup", via: winner}
     source: {publisher: "Bulgarian Football Union", url: "https://www.bfunion.bg"}
     changes:
-      - {season: 2026, what: "Baja de 16 a 14 clubes; tras 26 fechas se parte en grupos de 4, 4 y 6."}
+      - {season: 2026, what: "Baja de 16 a 14 clubes; tras 26 fechas se parte en grupos de 4, 4 y 6.", what_en: "Down from 16 to 14 clubs; after 26 rounds it splits into groups of 4, 4 and 6."}
     review_by: 2027-04-02
     note: "2026-27: la liga se reduce de 16 a 14 equipos."
   - league_id: 479
@@ -330,7 +330,7 @@ competitions:
     evidence:
       - {field: reserves, url: "https://www.cplsoccer.com/competition-guidelines"}
     changes:
-      - {season: 2026, what: "Los play-offs bajan de cinco a cuatro equipos."}
+      - {season: 2026, what: "Los play-offs bajan de cinco a cuatro equipos.", what_en: "The play-offs go from five to four teams."}
     review_by: 2027-02-12
     note: "2026: play-offs reducidos de 5 a 4 equipos (formato de 2022)."
   - league_id: 266
@@ -378,7 +378,7 @@ competitions:
     evidence:
       - {field: aggregate, url: "https://www.anfp.cl/?jet_download=6c86212d3a9000b76f8ece68d7c8961d0a496904"}
     changes:
-      - {season: 2027, what: "Suben Cobreloa y San Luis; bajan Unión La Calera y Universidad de Concepción; la regla de juveniles pasa a sub-20.", source: "https://www.anfp.cl/comunicado-de-prensa-9/", official: false}
+      - {season: 2027, what: "Suben Cobreloa y San Luis; bajan Unión La Calera y Universidad de Concepción; la regla de juveniles pasa a sub-20.", what_en: "Cobreloa and San Luis come up; Unión La Calera and Universidad de Concepción go down; the youth rule moves to under-20.", source: "https://www.anfp.cl/comunicado-de-prensa-9/", official: false}
     review_by: 2027-01-29
     note: "La ronda 'Final' del proveedor corresponde al repechaje de promoción/descenso, no a una final por el título."
   - league_id: 169
@@ -447,7 +447,7 @@ competitions:
       - {to: "Superliga de Colombia", via: winner}
     source: {publisher: "DIMAYOR", url: "https://dimayor.com.co"}
     changes:
-      - {season: 2027, what: "Vuelve la fecha de clásicos: 20 por torneo; los dos torneos terminan en cuadrangulares y final de ida y vuelta. Suben Quindío y Real Cartagena.", source: "https://www.deportesrcn.com/futbol/liga-betplay/cuadrangulares-o-playoffs-definido-el-formato-de-la-liga-betplay-2027-160603", official: false}
+      - {season: 2027, what: "Vuelve la fecha de clásicos: 20 por torneo; los dos torneos terminan en cuadrangulares y final de ida y vuelta. Suben Quindío y Real Cartagena.", what_en: "The derby round returns: 20 per tournament; both tournaments end in groups of four and a two-legged final. Quindío and Real Cartagena come up.", source: "https://www.deportesrcn.com/futbol/liga-betplay/cuadrangulares-o-playoffs-definido-el-formato-de-la-liga-betplay-2027-160603", official: false}
     review_by: 2027-01-22
   - league_id: 240
     name: "Primera B"
@@ -602,7 +602,7 @@ competitions:
       - {to: "Supercopa de Ecuador", via: winner}
     source: {publisher: "LigaPro", url: "https://ligapro.ec"}
     changes:
-      - {season: 2027, what: "Tras 30 fechas, play-offs por el título del 1.º al 12.º (los cuatro primeros, directos a cuartos) y un cuadrangular por la permanencia del 13.º al 16.º con dos descensos; nace la Copa Intermedia de la Liga, que da una plaza de Sudamericana.", source: "https://ligapro.ec/wp-content/uploads/2024/07/Reglamento-Competiciones-ed.-2027.pdf"}
+      - {season: 2027, what: "Tras 30 fechas, play-offs por el título del 1.º al 12.º (los cuatro primeros, directos a cuartos) y un cuadrangular por la permanencia del 13.º al 16.º con dos descensos; nace la Copa Intermedia de la Liga, que da una plaza de Sudamericana.", what_en: "After 30 rounds, title play-offs for 1st to 12th (the top four straight to the quarter-finals) and a group of four for survival, 13th to 16th, with two relegations; the league's Copa Intermedia is born and gives a Sudamericana place.", source: "https://ligapro.ec/wp-content/uploads/2024/07/Reglamento-Competiciones-ed.-2027.pdf"}
     review_by: 2027-02-19
   - league_id: 233
     name: "Premier League"
@@ -672,7 +672,7 @@ competitions:
       - {to: "EFL League One", via: relegation}
     source: {publisher: "English Football League", url: "https://www.efl.com"}
     changes:
-      - {season: 2026, what: "Los play-offs de ascenso se amplían del 3.º al 8.º puesto."}
+      - {season: 2026, what: "Los play-offs de ascenso se amplían del 3.º al 8.º puesto.", what_en: "The promotion play-offs widen to 3rd to 8th place."}
     review_by: 2027-04-28
     note: "Desde 2026-27 los play-offs se amplían de 4 a 6 equipos (3º a 8º)."
   - league_id: 44
@@ -695,7 +695,7 @@ competitions:
       - {to: "UEFA Women's Champions League", via: qualification}
     source: {publisher: "WSL Football", url: "https://www.womensuperleague.co.uk"}
     changes:
-      - {season: 2026, what: "Pasa a 14 clubes; baja el último y el 13.º juega un play-off contra un club de la WSL2."}
+      - {season: 2026, what: "Pasa a 14 clubes; baja el último y el 13.º juega un play-off contra un club de la WSL2.", what_en: "It grows to 14 clubs; the bottom one goes down and the 13th plays a play-off against a WSL2 club."}
     review_by: 2027-04-28
     note: "Desde 2026-27: 14 equipos; el 14º desciende y el 13º juega play-off ante un equipo de WSL 2."
   - league_id: 41
@@ -956,7 +956,7 @@ competitions:
       - {field: format, url: "https://www.veikkausliiga.com/uutiset/2026/12/18/jalkapalloliigan-kausi-kayntiin-huhtikuun-alussa-nain-kausi-jatkuu-runkosarjan-jalkeen"}
       - {field: reserves, url: "https://www-assets.palloliitto.fi/62562/1772706761-kilpailumaaraykset-2026-jalkapallo.pdf"}
     changes:
-      - {season: 2027, what: "Deja el nombre de Veikkausliiga y pasa a llamarse Jalkapalloliiga. Empieza el 2 de abril; tras 22 jornadas, los seis primeros juegan diez más por el título y los seis últimos, cinco.", source: "https://www.veikkausliiga.com/uutiset/2026/12/18/jalkapalloliigan-kausi-kayntiin-huhtikuun-alussa-nain-kausi-jatkuu-runkosarjan-jalkeen"}
+      - {season: 2027, what: "Deja el nombre de Veikkausliiga y pasa a llamarse Jalkapalloliiga. Empieza el 2 de abril; tras 22 fechas, los seis primeros juegan diez más por el título y los seis últimos, cinco.", what_en: "It drops the name Veikkausliiga and becomes Jalkapalloliiga. It starts on 2 April; after 22 rounds, the top six play ten more for the title and the bottom six, five.", source: "https://www.veikkausliiga.com/uutiset/2026/12/18/jalkapalloliigan-kausi-kayntiin-huhtikuun-alussa-nain-kausi-jatkuu-runkosarjan-jalkeen"}
     review_by: 2027-03-27
     note: "Temporada 2027 aún sin calendario publicado por el proveedor (0 equipos)."
   - league_id: 64
@@ -1173,7 +1173,7 @@ competitions:
       - {field: feeds, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Indian_Football_League", official: false}
       - {field: reserves, url: "https://en.wikipedia.org/wiki/2026%E2%80%9327_Indian_Football_League", official: false}
     changes:
-      - {season: 2025, what: "La I-League pasa a llamarse Indian Football League (comité ejecutivo de la AIFF, 12-feb-2026).", source: "https://thebridge.in/football/i-league-rebranded-indian-football-league-official-55932", official: false}
+      - {season: 2025, what: "La I-League pasa a llamarse Indian Football League (comité ejecutivo de la AIFF, 12-feb-2026).", what_en: "The I-League is renamed Indian Football League (AIFF executive committee, 12 February 2026).", source: "https://thebridge.in/football/i-league-rebranded-indian-football-league-official-55932", official: false}
     review_by: 2027-02-28
     note: "Segunda categoría desde 2022-23; la Indian Super League es la primera. 2026-27: 11 equipos."
   - league_id: 323
@@ -1331,7 +1331,7 @@ competitions:
     evidence:
       - {field: reserves, url: "https://www.jleague.jp/corporate/assets/pdf/regulation/jleague/jleague_terms_and_conditions.pdf"}
     changes:
-      - {season: 2026, what: "Primera temporada de otoño a primavera, de agosto de 2026 a junio de 2027."}
+      - {season: 2026, what: "Primera temporada de otoño a primavera, de agosto de 2026 a junio de 2027.", what_en: "First autumn-to-spring season, from August 2026 to June 2027."}
     review_by: 2027-08-20
     note: "Primera temporada otoño-primavera (2026/27): 8-ago-2026 a 6-jun-2027, 38 jornadas; en ene-jun 2026 se jugó un torneo especial de transición."
   - league_id: 99
@@ -1356,7 +1356,7 @@ competitions:
     evidence:
       - {field: reserves, url: "https://www.jleague.jp/corporate/assets/pdf/regulation/jleague/jleague_terms_and_conditions.pdf"}
     changes:
-      - {season: 2026, what: "Primera temporada de otoño a primavera, de agosto de 2026 a junio de 2027."}
+      - {season: 2026, what: "Primera temporada de otoño a primavera, de agosto de 2026 a junio de 2027.", what_en: "First autumn-to-spring season, from August 2026 to June 2027."}
     review_by: 2027-08-20
     note: "Temporada 2026/27 otoño-primavera: 38 jornadas hasta 23-may-2027; play-off J1: semis 29-30 may y final 5-6 jun 2027."
   - league_id: 100
@@ -1381,7 +1381,7 @@ competitions:
     evidence:
       - {field: reserves, url: "https://www.jleague.jp/corporate/assets/pdf/regulation/jleague/jleague_terms_and_conditions.pdf"}
     changes:
-      - {season: 2026, what: "Primera temporada de otoño a primavera, de agosto de 2026 a junio de 2027."}
+      - {season: 2026, what: "Primera temporada de otoño a primavera, de agosto de 2026 a junio de 2027.", what_en: "First autumn-to-spring season, from August 2026 to June 2027."}
     review_by: 2027-08-20
     note: "Temporada 2026/27 otoño-primavera: hasta 23-may-2027; play-off J2 29-30 may y 5-6 jun 2027; ascenso sujeto a licencia."
   - league_id: 262
@@ -1408,7 +1408,7 @@ competitions:
     evidence:
       - {field: aggregate, url: "https://fmf.mx/docs/reglamentos/507.pdf"}
     changes:
-      - {season: 2026, what: "Desaparecen el play-in y el descenso: los ocho primeros van directos a la Liguilla, a ida y vuelta."}
+      - {season: 2026, what: "Desaparecen el play-in y el descenso: los ocho primeros van directos a la Liguilla, a ida y vuelta.", what_en: "The play-in and relegation disappear: the top eight go straight to the Liguilla, over two legs."}
     review_by: 2027-07-02
     note: "Desde el Apertura 2026 se elimina oficialmente el ascenso/descenso y el play-in; la tabla de cocientes se mantiene (multas)."
   - league_id: 263
@@ -1552,7 +1552,7 @@ competitions:
       - {field: final_phase, url: "https://www.apf.org.py/noticias/asi-se-jugara-la-copa-de-primera-2027"}
       - {field: reserves, url: "https://statics-maker.llt-services.com/apf/documents/2026/04/17/af578214-2401-4d2b-b0f9-537ad8e24dad-874.pdf"}
     changes:
-      - {season: 2027, what: "Apertura del 29 de enero al 27 de junio, 22 fechas; suben Deportivo Santaní y General Caballero JLM.", source: "https://www.apf.org.py/noticias/asi-se-jugara-la-copa-de-primera-2027"}
+      - {season: 2027, what: "Apertura del 29 de enero al 27 de junio, 22 fechas; suben Deportivo Santaní y General Caballero JLM.", what_en: "Apertura from 29 January to 27 June, 22 rounds; Deportivo Santaní and General Caballero JLM come up.", source: "https://www.apf.org.py/noticias/asi-se-jugara-la-copa-de-primera-2027"}
     review_by: 2027-01-29
     note: "Apertura de la primera división de Paraguay (el proveedor separa Apertura y Clausura). El proveedor separa Apertura (250) y Clausura (252). Apertura 2027: 29-ene a 27-jun, mismo formato; 2 ascensos y 2 descensos."
   - league_id: 252
@@ -1580,7 +1580,7 @@ competitions:
       - {field: final_phase, url: "https://www.apf.org.py/noticias/asi-se-jugara-la-copa-de-primera-2027"}
       - {field: reserves, url: "https://statics-maker.llt-services.com/apf/documents/2026/04/17/af578214-2401-4d2b-b0f9-537ad8e24dad-874.pdf"}
     changes:
-      - {season: 2027, what: "Clausura del 16 de julio al 5 de diciembre, 22 fechas.", source: "https://www.apf.org.py/noticias/asi-se-jugara-la-copa-de-primera-2027"}
+      - {season: 2027, what: "Clausura del 16 de julio al 5 de diciembre, 22 fechas.", what_en: "Clausura from 16 July to 5 December, 22 rounds.", source: "https://www.apf.org.py/noticias/asi-se-jugara-la-copa-de-primera-2027"}
     review_by: 2027-01-29
     note: "Clausura de la primera división de Paraguay (el proveedor separa Apertura y Clausura). Clausura 2026 (12 equipos) ya terminado; el descenso se decide por promedios y las plazas continentales por la tabla anual."
   - league_id: 281
@@ -1896,7 +1896,7 @@ competitions:
     evidence:
       - {field: feeds, url: "https://hns.family/files/documents/33398/Glasnik_39-2026.pdf"}
     changes:
-      - {season: 2026, what: "14 clubes con cuatro descensos, porque la liga baja a 12 en 2027-28."}
+      - {season: 2026, what: "14 clubes con cuatro descensos, porque la liga baja a 12 en 2027-28.", what_en: "14 clubs with four relegations, because the league goes down to 12 in 2027-28."}
     review_by: 2027-04-02
     note: "2026-27 con 14 equipos y cuatro descensos directos; la liga se reduce a 12 clubes desde 2027-28."
   - league_id: 506
@@ -1983,7 +1983,7 @@ competitions:
       - {to: "AFC Champions League Two", via: qualification}
     source: {publisher: "K League", url: "https://www.kleague.com"}
     changes:
-      - {season: 2027, what: "Pasa de 12 a 14 clubes."}
+      - {season: 2027, what: "Pasa de 12 a 14 clubes.", what_en: "It grows from 12 to 14 clubs."}
     review_by: 2027-02-27
     note: "2026: Gimcheon Sangmu desciende obligatoriamente (traslado del equipo militar); la K League 1 pasa a 14 equipos en 2027."
   - league_id: 293
@@ -2009,7 +2009,7 @@ competitions:
       - {field: legs, url: "https://www.kleague.com/news_view.do?orderBy=seq&seq=96926&viewOption=album"}
       - {field: reserves, url: "https://img.kfa.or.kr/data_rule/K_K3_promotion_and_relegation_regulations_20260127_01.pdf"}
     changes:
-      - {season: 2026, what: "17 clubes y hasta cuatro ascensos, por la ampliación de la primera división."}
+      - {season: 2026, what: "17 clubes y hasta cuatro ascensos, por la ampliación de la primera división.", what_en: "17 clubs and up to four promotions, because the top division is growing."}
     review_by: 2027-02-27
     note: "2026: 17 equipos (entran Gimhae, Yongin, Paju); hasta 4 ascensos por la ampliación de K1; el 17º juega play-off con el campeón de K3."
   - league_id: 140
@@ -2227,8 +2227,8 @@ competitions:
       - {to: "Campeones Cup", via: winner}
     source: {publisher: "Major League Soccer", url: "https://www.mlssoccer.com"}
     changes:
-      - {season: 2027, what: "Temporada corta: 14 partidos contra los de su conferencia, del 19-21 de febrero al 8 de mayo; pasan los ocho primeros de cada conferencia a eliminatorias a un partido, sin ronda wild card ni series al mejor de tres.", source: "https://www.mlssoccer.com/2027mlssprintseason/faq"}
-      - {season: 2028, what: "La temporada 2027-28 empieza en julio de 2027: cinco divisiones, una tabla única y play-offs de 16.", source: "https://www.mlssoccer.com/news/mls-announces-new-competition-format-for-the-2027-28-mls-season"}
+      - {season: 2027, what: "Temporada corta: 14 partidos contra los de su conferencia, del 19-21 de febrero al 8 de mayo; pasan los ocho primeros de cada conferencia a eliminatorias a un partido, sin ronda wild card ni series al mejor de tres.", what_en: "Short season: 14 matches within the conference, from 19-21 February to 8 May; the top eight of each conference go to single-match play-offs, with no wild card round or best-of-three series.", source: "https://www.mlssoccer.com/2027mlssprintseason/faq"}
+      - {season: 2028, what: "La temporada 2027-28 empieza en julio de 2027: cinco divisiones, una tabla única y play-offs de 16.", what_en: "The 2027-28 season starts in July 2027: five divisions, a single table and play-offs of 16.", source: "https://www.mlssoccer.com/news/mls-announces-new-competition-format-for-the-2027-28-mls-season"}
     review_by: 2027-02-19
     note: "Cambia a calendario de verano a primavera: 2027 es una temporada corta y 2027-28 empieza en julio. La clave de temporada del proveedor para 2027-28 puede chocar con la de 2027."
   - league_id: 254
@@ -2275,7 +2275,7 @@ competitions:
       - {field: feeds, url: "https://www.uslsoccer.com/news_article/show/1354227"}
       - {field: reserves, url: "https://www.uslchampionship.com/about"}
     changes:
-      - {season: 2028, what: "Nace la USL Premier, primera división, y con ella el ascenso y el descenso entre las ligas de la USL.", source: "https://www.uslsoccer.com/news_article/show/1354227"}
+      - {season: 2028, what: "Nace la USL Premier, primera división, y con ella el ascenso y el descenso entre las ligas de la USL.", what_en: "The USL Premier, a first division, is born, and with it promotion and relegation between the USL leagues.", source: "https://www.uslsoccer.com/news_article/show/1354227"}
     review_by: 2027-02-12
     note: "El proveedor archiva la fase regular como 'Group Stage' (375 partidos de 25 clubes en 2026): no mezcla la USL Cup."
   - league_id: 333
@@ -2369,7 +2369,7 @@ competitions:
       - {field: legs, url: "https://en.wikipedia.org/wiki/2026_Liga_AUF_Uruguaya", official: false}
       - {field: reserves, url: "https://auf.org.uy/historico-temporadas/3/13/"}
     changes:
-      - {season: 2027, what: "Sin Torneo Intermedio: lo reemplaza la Copa de la Liga AUF, dos series de ocho del 22 de enero al 14 de marzo, cuyos puntos cuentan en la tabla anual; Apertura del 20 de marzo al 4 de julio y Clausura del 7 de agosto al 14 de noviembre.", source: "https://www.espn.com.uy/futbol/uruguay/nota/_/id/17654183/calendario-temporada-2027-fechas-inicio-cuando-empieza", official: false}
+      - {season: 2027, what: "Sin Torneo Intermedio: lo reemplaza la Copa de la Liga AUF, dos series de ocho del 22 de enero al 14 de marzo, cuyos puntos cuentan en la tabla anual; Apertura del 20 de marzo al 4 de julio y Clausura del 7 de agosto al 14 de noviembre.", what_en: "No Torneo Intermedio: the Copa de la Liga AUF takes its place, two groups of eight from 22 January to 14 March whose points count in the annual table; Apertura from 20 March to 4 July and Clausura from 7 August to 14 November.", source: "https://www.espn.com.uy/futbol/uruguay/nota/_/id/17654183/calendario-temporada-2027-fechas-inicio-cuando-empieza", official: false}
     review_by: 2027-01-22
     note: "Nuevo nombre de la Primera División desde 2025 (16 equipos). La ronda 'Inicial' 2027 del proveedor es la Copa de la Liga AUF. La fase final descrita es la de 2026."
   - league_id: 269
@@ -2420,7 +2420,7 @@ competitions:
     evidence:
       - {field: reserves, url: "https://en.wikipedia.org/wiki/2026_Liga_FUTVE", official: false}
     changes:
-      - {season: 2027, what: "Desaparecen los dos cuadrangulares: los ocho mejores de cada torneo juegan llaves de ida y vuelta.", source: "https://ligafutve.org/clubes-aprueban-el-formato-de-competicion-de-la-temporada-2027-de-la-liga-futve/"}
+      - {season: 2027, what: "Desaparecen los dos cuadrangulares: los ocho mejores de cada torneo juegan llaves de ida y vuelta.", what_en: "The two groups of four disappear: the top eight of each tournament play two-legged ties.", source: "https://ligafutve.org/clubes-aprueban-el-formato-de-competicion-de-la-temporada-2027-de-la-liga-futve/"}
     review_by: 2027-01-21
     note: "2026: 14 equipos a una vuelta por torneo; la tabla acumulada define plazas continentales restantes y el descenso (último)."
   - league_id: 130
@@ -2584,7 +2584,7 @@ competitions:
       - {to: "Supercopa do Brasil", via: winner}
     source: {publisher: "Confederação Brasileira de Futebol", url: "https://www.cbf.com.br"}
     changes:
-      - {season: 2027, what: "128 clubes en vez de 126; las cuatro primeras fases, sorteadas por cercanía y a partido único con penales tras el empate; las semifinales tienen su propio sorteo.", source: "https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2027_2b7fe1f8f7.pdf"}
+      - {season: 2027, what: "128 clubes en vez de 126; las cuatro primeras fases, sorteadas por cercanía y a partido único con penales tras el empate; las semifinales tienen su propio sorteo.", what_en: "128 clubs instead of 126; the first four rounds, drawn by distance and played in a single match with penalties after a draw; the semi-finals have a draw of their own.", source: "https://stcbfsiteprdimgbrs.blob.core.windows.net/img-site/cdn/REC_Copa_do_Brasil_2027_2b7fe1f8f7.pdf"}
     review_by: 2027-01-27
     note: "Desde 2026: 126 clubes, fases iniciales a partido único, de la 5.ª fase a semis ida y vuelta y final única; 2027 arranca en enero."
   - league_id: 632
@@ -2599,7 +2599,7 @@ competitions:
     legs: single
     source: {publisher: "Confederação Brasileira de Futebol", url: "https://www.cbf.com.br"}
     changes:
-      - {season: 2027, what: "Flamengo, campeón de la Série A, contra Palmeiras, campeón de la Copa do Brasil, el 24 de enero, a partido único.", source: "https://www.cbf.com.br/futebol-brasileiro/noticias/supercopa-masculino/a/supercopa-rei-2027-esta-definida-flamengo-x-palmeiras"}
+      - {season: 2027, what: "Flamengo, campeón de la Série A, contra Palmeiras, campeón de la Copa do Brasil, el 24 de enero, a partido único.", what_en: "Flamengo, Série A champions, against Palmeiras, Copa do Brasil winners, on 24 January, in a single match.", source: "https://www.cbf.com.br/futebol-brasileiro/noticias/supercopa-masculino/a/supercopa-rei-2027-esta-definida-flamengo-x-palmeiras"}
     review_by: 2027-01-19
     note: "Campeón del Brasileirão contra campeón de la Copa do Brasil."
   - league_id: 267
@@ -2653,7 +2653,7 @@ competitions:
       - {to: "CONMEBOL Sudamericana", via: qualification}
     source: {publisher: "DIMAYOR", url: "https://dimayor.com.co/wp-content/uploads/2026/09/REGLAMENTO-COPA-2026-V1-1.pdf"}
     changes:
-      - {season: 2026, what: "Octavos y cuartos a partido único (decisión del 19 de agosto, tras el terremoto); el campeón va a la Sudamericana y ya no a la Libertadores."}
+      - {season: 2026, what: "Octavos y cuartos a partido único (decisión del 19 de agosto, tras el terremoto); el campeón va a la Sudamericana y ya no a la Libertadores.", what_en: "Round of 16 and quarter-finals in a single match (decided on 19 August, after the earthquake); the winners go to the Sudamericana and no longer to the Libertadores."}
     review_by: 2027-05-05
     note: "2026: 36 clubes; octavos y cuartos pasaron a partido único tras el terremoto (decisión del 19-ago); el campeón va a la Sudamericana 2027."
   - league_id: 713
@@ -3099,7 +3099,7 @@ competitions:
     evidence:
       - {field: feeds, url: "https://www.okaz.com.sa/sport/na/2246481", official: false}
     changes:
-      - {season: 2026, what: "Su campeón va a la AFC Champions League Two y ya no a la Elite (decisión de la federación saudí de abril de 2026).", source: "https://www.okaz.com.sa/sport/na/2246481", official: false}
+      - {season: 2026, what: "Su campeón va a la AFC Champions League Two y ya no a la Elite (decisión de la federación saudí de abril de 2026).", what_en: "Its winners go to the AFC Champions League Two and no longer to the Elite (a decision of the Saudi federation of April 2026).", source: "https://www.okaz.com.sa/sport/na/2246481", official: false}
     review_by: 2027-08-20
   - league_id: 826
     name: "Super Cup"
@@ -3242,7 +3242,7 @@ competitions:
     evidence:
       - {field: reserves, url: "https://www.tff.org/Resources/TFF/Documents/STATULER/2026-2027/Turkiye-Kupasi-Musabakalari-Statusu.pdf"}
     changes:
-      - {season: 2026, what: "Desaparece la fase de grupos de las dos ediciones anteriores: vuelve a ser toda de eliminatorias."}
+      - {season: 2026, what: "Desaparece la fase de grupos de las dos ediciones anteriores: vuelve a ser toda de eliminatorias.", what_en: "The group stage of the last two editions disappears: it is knockout throughout again."}
     review_by: 2027-08-14
     note: "2026-27: se elimina la fase de grupos de 2024-25 y 2025-26; vuelve a eliminación directa."
   - league_id: 257
@@ -3343,7 +3343,7 @@ competitions:
     evidence:
       - {field: final_phase, url: "https://www.elobservador.com.uy/futbol/el-comienzo-la-temporada-2027-del-futbol-uruguayo-ya-tiene-fecha-confirmada-la-supercopa-uruguaya-como-puntapie-inicial-n6067521", official: false}
     changes:
-      - {season: 2027, what: "Peñarol, campeón y ganador del Intermedio, contra Wanderers, segundo del Intermedio, el 20 de enero; el proveedor aún muestra el 24. En 2027 ya no hay Intermedio: hay que ver quién la juega en 2028.", source: "https://www.elobservador.com.uy/futbol/el-comienzo-la-temporada-2027-del-futbol-uruguayo-ya-tiene-fecha-confirmada-la-supercopa-uruguaya-como-puntapie-inicial-n6067521", official: false}
+      - {season: 2027, what: "Peñarol, campeón y ganador del Intermedio, contra Wanderers, segundo del Intermedio, el 20 de enero. En 2027 ya no hay Intermedio, así que cambiará quién la juega en 2028.", what_en: "Peñarol, champions and winners of the Intermedio, against Wanderers, its runners-up, on 20 January. There is no Intermedio in 2027, so who plays it in 2028 will change.", source: "https://www.elobservador.com.uy/futbol/el-comienzo-la-temporada-2027-del-futbol-uruguayo-ya-tiene-fecha-confirmada-la-supercopa-uruguaya-como-puntapie-inicial-n6067521", official: false}
     review_by: 2027-01-19
   - league_id: 1132
     name: "AFC Challenge League"
@@ -3378,7 +3378,7 @@ competitions:
       - {to: "AFC Champions League Elite", via: winner}
     source: {publisher: "Asian Football Confederation", url: "https://www.the-afc.com"}
     changes:
-      - {season: 2026, what: "Crece a 32 clubes en dos fases liga, Oeste y Este, de 16 cada una."}
+      - {season: 2026, what: "Crece a 32 clubes en dos fases liga, Oeste y Este, de 16 cada una.", what_en: "It grows to 32 clubs in two league phases, West and East, of 16 each."}
     review_by: 2027-08-10
     note: "2026-27: ampliada a 32 equipos en fase liga (dos ligas regionales Oeste/Este de 16); final el 1-may-2027."
   - league_id: 18
@@ -3477,7 +3477,7 @@ competitions:
       - {to: "FIFA Club World Cup", via: winner}
     source: {publisher: "CONMEBOL", url: "https://www.conmebol.com"}
     changes:
-      - {season: 2027, what: "Los clubes que compartieron grupo no pueden cruzarse en octavos; el resto, como en 2026.", source: "https://cdn.conmebol.com/wp-content/uploads/2026/12/CL-ES-Manual-de-Clubes-2027-Version-Digital.pdf"}
+      - {season: 2027, what: "Los clubes que compartieron grupo no pueden cruzarse en octavos; el resto, como en 2026.", what_en: "Clubs that shared a group cannot meet in the round of 16; the rest, as in 2026.", source: "https://cdn.conmebol.com/wp-content/uploads/2026/12/CL-ES-Manual-de-Clubes-2027-Version-Digital.pdf"}
     review_by: 2027-02-03
     note: "Tres fases previas; los eliminados en la fase 3 previa y terceros de grupo pasan a la Sudamericana."
   - league_id: 541
@@ -3492,7 +3492,7 @@ competitions:
     legs: two_legged
     source: {publisher: "CONMEBOL", url: "https://www.conmebol.com"}
     changes:
-      - {season: 2027, what: "Boca Juniors de local el jueves 18 de febrero y Palmeiras el 25; el proveedor aún muestra las fechas anteriores, 17 y 24.", source: "https://www.conmebol.com/noticias/agenda-definida-para-la-conmebol-recopa-2027/"}
+      - {season: 2027, what: "Boca Juniors de local el jueves 18 de febrero y Palmeiras el 25.", what_en: "Boca Juniors at home on Thursday 18 February and Palmeiras on the 25th.", source: "https://www.conmebol.com/noticias/agenda-definida-para-la-conmebol-recopa-2027/"}
     review_by: 2027-01-19
     note: "Campeón de la Libertadores 2026 (Palmeiras) contra campeón de la Sudamericana 2026 (Boca Juniors), a ida y vuelta."
   - league_id: 11
@@ -3511,7 +3511,7 @@ competitions:
       - {to: "CONMEBOL Libertadores", via: winner}
     source: {publisher: "CONMEBOL", url: "https://www.conmebol.com"}
     changes:
-      - {season: 2027, what: "La primera fase, entre clubes del mismo país, pasa a ida y vuelta: 173 partidos en vez de 157.", source: "https://cdn.conmebol.com/wp-content/uploads/2026/12/CS-ES-Manual-de-Clubes-2027-Version-Digital.pdf"}
+      - {season: 2027, what: "La primera fase, entre clubes del mismo país, pasa a ida y vuelta: 173 partidos en vez de 157.", what_en: "The first round, between clubs from the same country, becomes two-legged: 173 matches instead of 157.", source: "https://cdn.conmebol.com/wp-content/uploads/2026/12/CS-ES-Manual-de-Clubes-2027-Version-Digital.pdf"}
     review_by: 2027-03-03
     note: "Primera fase entre clubes del mismo país: a ida y vuelta desde 2027 (a partido único en 2026). El proveedor archivó los repechajes de 2026 como 'Round of 32'."
   - league_id: 15
@@ -3568,7 +3568,7 @@ competitions:
     evidence:
       - {field: format, url: "https://www.mlssoccer.com/news/leagues-cup-2027-every-mls-team-qualified"}
     changes:
-      - {season: 2027, what: "Cinco partidos de la primera fase en México, en casa de los cuatro mejores de la Liga MX; el resto del formato, como en 2025 y 2026.", source: "https://www.leaguescup.com"}
+      - {season: 2027, what: "Cinco partidos de la primera fase en México, en casa de los cuatro mejores de la Liga MX; el resto del formato, como en 2025 y 2026.", what_en: "Five matches of the first phase in Mexico, at the grounds of the four best Liga MX sides; the rest of the format, as in 2025 and 2026.", source: "https://www.leaguescup.com"}
     review_by: 2027-08-03
     note: "2027: 18 clubes de Liga MX y 18 de MLS, del 3-ago al 5-sep; los tres primeros van a la Champions Cup 2028."
   - league_id: 27

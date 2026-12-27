@@ -146,8 +146,8 @@ export interface CompetitionFormat {
   /** The ones that add up several tournaments or seasons. */
   tables: FormatTable[];
   links: Array<{ via: FormatVia; competition: FormatCompetition }>;
-  /** In Spanish. */
-  changes: Array<{ season: number; text: string; official: boolean; url: string | null }>;
+  /** `text` in Spanish; `text_en`, the same in English (IA-592; absent before that release). */
+  changes: Array<{ season: number; text: string; text_en?: string | null; official: boolean; url: string | null }>;
   source: FormatSource | null;
   /** The other documents read beside the regulation. */
   documents: FormatSource[];
@@ -155,6 +155,8 @@ export interface CompetitionFormat {
 
 export interface FormatSource {
   title: string | null;
+  /** IA-592: the title with what the document is in English, when `title` says it in Spanish. Absent before that release. */
+  title_en?: string | null;
   publisher: string | null;
   url: string;
   read_on: string | null;
