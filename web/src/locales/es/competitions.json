@@ -348,7 +348,8 @@
     "changes": {
       "next": "Qué cambia en {season}",
       "now": "Qué cambió en {season}",
-      "press": "Según la prensa"
+      "press": "Según la prensa",
+      "inSpanish": "(en español)"
     },
     "source": {
       "read": "Según su reglamento de {season}, leído el {date}.",
