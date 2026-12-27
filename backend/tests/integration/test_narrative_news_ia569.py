@@ -96,13 +96,13 @@ def test_a_chronicle_tells_the_news_of_the_match_with_their_english_only_with_it
     assert model.asked[0].schema_name == un.TRANSLATE_TOOL and len(model.asked) == 2, "the small call first, then the chronicle's"
     assert BENCH_ES not in model.asked[1].user and SAID_ES not in model.asked[1].user and f"E:{bench}" not in model.asked[1].user
     shown = narrative(db, monkeypatch, fid, mode="on")
-    assert "Según bbc.com, el Manchester United nombró a Michael Carrick técnico interino tras la salida de Ruben Amorim." in placed(
+    assert "Según BBC Sport, el Manchester United nombró a Michael Carrick técnico interino tras la salida de Ruben Amorim." in placed(
         shown, "es", "home")
-    assert "According to bbc.com, Manchester United appointed Michael Carrick as interim coach after the departure of Ruben Amorim." in placed(
+    assert "According to BBC Sport, Manchester United appointed Michael Carrick as interim coach after the departure of Ruben Amorim." in placed(
         shown, "en", "home")
-    assert "Arne Slot dijo que su equipo saldrá a presionar desde el primer minuto, según theathletic.com." in placed(shown, "es", "away")
-    assert "Arne Slot said his side will press from the first minute, according to theathletic.com." in placed(shown, "en", "away")
-    assert shown is not None and {"bbc.com", "www.theathletic.com"} <= {s["name"] for s in shown["sources"]}
+    assert "Arne Slot dijo que su equipo saldrá a presionar desde el primer minuto, según The Athletic." in placed(shown, "es", "away")
+    assert "Arne Slot said his side will press from the first minute, according to The Athletic." in placed(shown, "en", "away")
+    assert shown is not None and {"BBC Sport", "The Athletic"} <= {s["name"] for s in shown["sources"]}
     row = db.execute("SELECT id, cost_usd FROM ai.user_narratives WHERE fixture_id = %s AND status = 'ok'", (fid,)).fetchone()
     assert row is not None
     kept = db.execute("SELECT evidence_id, lang, claim, version, narrative_id FROM ai.evidence_translations WHERE evidence_id = ANY(%s) "
@@ -150,8 +150,8 @@ def test_news_that_come_after_the_chronicle_are_told_at_the_next_look_with_one_s
     assert db.execute("SELECT lang, claim, narrative_id FROM ai.evidence_translations WHERE evidence_id = %s", (bench,)).fetchall() == [
         ("en", BENCH_EN, first)], "kept with the row that was shown"
     shown = narrative(db, monkeypatch, fid, mode="on")
-    assert any(t.startswith("Según bbc.com, el Manchester United nombró a Michael Carrick") for t in placed(shown, "es", "home"))
-    assert any(t.startswith("According to bbc.com, Manchester United appointed Michael Carrick") for t in placed(shown, "en", "home"))
+    assert any(t.startswith("Según BBC Sport, el Manchester United nombró a Michael Carrick") for t in placed(shown, "es", "home"))
+    assert any(t.startswith("According to BBC Sport, Manchester United appointed Michael Carrick") for t in placed(shown, "en", "home"))
     calm = run(db, Model(), later=5 * TURN)
     assert calm.counts["rechecked"] == 0 and calm.counts["news_translation_calls"] == 0 and calm.counts["errors"] == 0, calm.counts
     assert count(db, "ai.user_usage") == spent + 2

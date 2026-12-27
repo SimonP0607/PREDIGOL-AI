@@ -163,7 +163,11 @@ export function PlayersLive() {
           query.data.status === "ok" ? (
             <PlayersTable rows={query.data.data} />
           ) : (
-            <StatusNotice status={query.data.status} reason={query.data.reason} />
+            <StatusNotice
+              status={query.data.status}
+              reason={query.data.reason}
+              reasonEs={query.data.reason_es}
+            />
           )
         ) : null}
       </Panel>
@@ -183,7 +187,9 @@ export function PlayerLive({ playerId }: { playerId: string }) {
           breadcrumb={[{ label: t("admin.nav.players"), to: "/admin/players" }]}
           title={t("catalog.players.detail.notFound")}
         />
-        {q.data ? <StatusNotice status={q.data.status} reason={q.data.reason} /> : null}
+        {q.data ? (
+          <StatusNotice status={q.data.status} reason={q.data.reason} reasonEs={q.data.reason_es} />
+        ) : null}
       </div>
     );
   }

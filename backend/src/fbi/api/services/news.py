@@ -58,6 +58,7 @@ import structlog
 from fbi.ai import claim_text, team_bank
 from fbi.ai.gates import STANDS_SQL, typed_visible
 from fbi.ai.news_certainty import NOT_LISTED
+from fbi.ai.outlet_sources import name_of, named, publisher_of
 from fbi.api.cache import shared
 from fbi.api.contracts.news import (
     Assertion,
@@ -128,14 +129,19 @@ PER_MATCH_MAX: Final = 2
 """A match fills no more than two of the summary's places, so one busy match does not become the whole block."""
 """Home's block 4 shows only what is confirmed or probable (plan section 24)."""
 
-def own_summary(claim: str | None, title: str | None) -> str | None:
+def own_summary(claim: str | None, title: str | None, *, info: bool = False, player: str | None = None, outlets: Sequence[str] = ()) -> str | None:
     """The summary a reader may get (pure): PrediGol's own sentence when it reads as Spanish, carries no link and does not
     repeat the source's title; otherwise nothing (the web words the card from its kind, player and team).
 
     IA-552: and it never names a search result by the number the server gave it («Según R4, ...») nor ends on what the page «does not
     say»: ``fbi.ai.claim_text.tidy`` takes both out of a sentence stored before the collector did it itself, and a sentence it cannot
     mend is not shown. The sentence is judged AS IT WAS WRITTEN - its language is not that of what is left of it («Según R5, Rahul
-    Bheke está lesionado» reads as Spanish; three words of it no longer say so) - so nothing is shown now that was not shown before."""
+    Bheke está lesionado» reads as Spanish; three words of it no longer say so) - so nothing is shown now that was not shown before.
+
+    IA-593: ``info``, a fact that does not say whether anybody plays, goes without the notes about it that its page did not have; ``player`` is named
+    when the sentence only points at him; and what ``outlets`` agree on does not open with the name of one of them.
+
+    IA-595: an outlet it does name is told by its name and not by its address («según La Nazione», never «según lanazione.it»)."""
     if not claim:
         return None
     written = " ".join(claim.split())
@@ -145,8 +151,9 @@ def own_summary(claim: str | None, title: str | None) -> str | None:
         heading = " ".join(title.split()).lower()
         if len(heading) >= TITLE_MIN and heading in written.lower():
             return None
-    text = claim_text.tidy(written) if reads_as_spanish(written) else None
-    return None if text is None else said_here(text)
+    text = claim_text.tidy(written, info=info) if reads_as_spanish(written) else None
+    text = claim_text.plainly(claim_text.naming(claim_text.unsourced(text, outlets), player))
+    return None if text is None else said_here(named(text))
 
 
 # ── one item as read, and its card ───────────────────────────────────────────────────────────────────────────────────
@@ -204,7 +211,7 @@ def _row(r: Mapping[str, Any], *, translated: bool = False) -> Row:
                tier=str(r["source_tier"]), published_at=r["published_at"], retrieved_at=r["retrieved_at"],
                last_seen_at=r["last_seen_at"], story_key=str(r["story_key"]), status=str(r["status"]),
                assertion=assertion if assertion in ASSERTIONS else "info", player=player, title=r.get("title"),
-               headline_es=said_here(_headline(r.get("headline_es")) or "") or None if translated else None,
+               headline_es=said_here(named(_headline(r.get("headline_es")) or "")) or None if translated else None,
                headline_en=_headline(r.get("headline_en")) if translated else None,
                claim_en=claim_text.tidy_en(_text(r.get("claim_en"))) if translated else None,
                listed=r.get("status_reason") == NOT_LISTED, news_type=_text(r.get("news_type")), level=_text(r.get("news_level")),
@@ -224,6 +231,10 @@ def day_only(moment: datetime | None) -> bool:
 
 
 def source_name(raw: str) -> str:
+    """What a reader is told the outlet is called: its name (``fbi.ai.outlet_sources.name_of``, IA-595), or its address without the «www.»."""
+    known = name_of(raw)
+    if known is not None:
+        return known
     name = raw.strip()
     if name.lower().startswith("www."):
         name = name[4:]
@@ -294,16 +305,38 @@ class Story:
         return max(self.chosen, key=lambda r: (r.when, r.id))
 
     def claim(self) -> NewsClaim:
-        text = None
+        text = text_en = None
         newest_first = sorted(self.chosen, key=lambda x: (x.when, x.id), reverse=True)
-        source = newest_first[0]
+        # what is confirmed is told by the item, not by the first of the outlets that agree (IA-593)
+        outlets = tuple({n for r in newest_first for n in (r.source_name, source_name(r.source_name))}) if self.status == "CONFIRMED" else ()
         for r in newest_first:
-            text = own_summary(r.claim, r.title)
+            text = own_summary(r.claim, r.title, info=r.assertion == "info" and r.news_type is None, player=r.player, outlets=outlets)
             if text:
-                source = r
+                text_en = r.claim_en
                 break
-        return NewsClaim(text=text, lang="es", text_en=source.claim_en, assertion=cast(Assertion, self.newest.assertion),
+        if text is None and self.status != "CONTRADICTORY":
+            # a sentence that cannot be shown - it came in the language of its page: the item's own headline (A11), which says the same in Spanish
+            lead = next((r for r in newest_first if r.headline_es), None)
+            if lead is not None and lead.headline_es is not None:
+                text, text_en = _sentence(lead.headline_es), lead.claim_en or _sentence(lead.headline_en)
+        return NewsClaim(text=text, lang="es", text_en=text_en or newest_first[0].claim_en, assertion=cast(Assertion, self.newest.assertion),
                          sources=_sources(self.chosen))
+
+
+def _sentence(headline: str | None) -> str | None:
+    return None if not headline else headline if headline[-1] in ".!?…»\"" else headline + "."
+
+
+def is_news(row: Row) -> bool:
+    """Whether an item is worth a line of a reader's page (pure; IA-593, what UX read on 26 Dec 2026: «a un lector no le dicen nada»). Whoever says that
+    somebody is out, in doubt, back or starting always is, and so is what the reader of the news wrote. A fact that says none of that (``info``)
+    is when its sentence tells something (``claim_text.tells_nothing``) or, when that sentence cannot be shown, when it has a headline of its own."""
+    if row.assertion != "info" or row.news_type is not None:
+        return True
+    written = " ".join(row.claim.split())
+    if reads_as_spanish(written):
+        return not claim_text.tells_nothing(written, row.kind)
+    return row.headline_es is not None
 
 
 def confirmed_by(rows: Sequence[Row], status: NewsStatus) -> Literal["official", "media", "list"] | None:
@@ -360,24 +393,17 @@ def cards(rows: Iterable[Row], teams: Mapping[int, NewsTeam]) -> list[NewsItem]:
 
 # ── Home's summary (plan de Inicio, 3.3) ─────────────────────────────────────────────────────────────────────────────
 
-COMPOUND: Final = frozenset({"com", "co", "org", "net", "gov", "edu", "ac"})
-"""Second-level labels that make a country's suffix two labels long (``marca.com.co``, ``bbc.co.uk``)."""
 OUTLETS: Final = frozenset({"official", "competition", "club", "journalist", "media"})
 """The standings that count as an outlet: an aggregator, a social post or an unknown site never corroborates."""
 
 
 def outlet_key(source: NewsSource) -> str:
-    """The outlet behind a source, so two pages of one site - or its subdomains - are one outlet (pure): the address's
-    registered name (``es.marca.com`` and ``www.marca.com`` are ``marca.com``), else the name the search gave."""
+    """The outlet behind a source, so two pages of one site - or its subdomains, or two papers of one house (IA-595) - are one outlet: who publishes
+    the address (``fbi.ai.outlet_sources.publisher_of``: ``es.marca.com`` is ``marca.com``'s), else the name the search gave."""
     host = source.name.lower()
     if source.url and URL.match(source.url):
         host = re.sub(r"^https?://", "", source.url).split("/", 1)[0].split(":", 1)[0].lower()
-    host = host.removeprefix("www.")
-    labels = [x for x in host.split(".") if x]
-    if len(labels) < 2:
-        return host
-    keep = 3 if len(labels) >= 3 and labels[-2] in COMPOUND and len(labels[-1]) == 2 else 2
-    return ".".join(labels[-keep:])
+    return publisher_of(host) or host
 
 
 def corroborated(item: NewsItem) -> bool:
@@ -588,7 +614,7 @@ def _read(conn: Conn, fixtures: Sequence[int], at: datetime, *, news: bool = Fal
     for r in fetch_all(conn, EVIDENCE_SQL, {"fixtures": list(fixtures), "at": at, "limit": MAX_READ,
                                             "translated": translated, "typed": typed_visible(conn)}):
         row = _row(r, translated=translated)
-        if news or row.news_type is None:
+        if (news or row.news_type is None) and is_news(row):
             found[int(r["fixture_id"])].append(row)
     return found
 

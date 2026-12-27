@@ -277,6 +277,11 @@ def _extract() -> Definition:
     return Definition(prompts.EXTRACT_VERSION, prompts.EXTRACT_SYSTEM, prompts.EXTRACT_VERSION, prompts.EXTRACT_SCHEMA)
 
 
+def _extract_v6() -> Definition:
+    # what closes the message is of the prompt too: a change of it is a change of what is asked
+    return Definition(prompts.EXTRACT_V6_VERSION, prompts.EXTRACT_V6_SYSTEM + prompts.EXTRACT_V6_LAST, prompts.EXTRACT_V6_VERSION, prompts.EXTRACT_SCHEMA)
+
+
 def _extract_news() -> Definition:
     from fbi.ai import news_reader
 
@@ -366,6 +371,10 @@ AGENTS: Final[tuple[AgentSpec, ...]] = (
               "type. It runs BESIDE the extractor, never in its place (FBI_AI_NEWS_READER); a single reader of both was measured and lost seven "
               "points on the absences. The server decides the certainty and the level of each item, and no packet carries them.",
               (BuiltTask("extraction", "low", _extract_news, tier="bulk"),)),
+    AgentSpec("spanish_extractor", "The extractor of who plays, told how to write its sentence (IA-593, the owner's fifth axis): in Spanish whatever the "
+              "language of the page, with the player named and nothing of what the page does not say. The same facts in the same form. It takes the "
+              "place of the extractor only by the owner's word (FBI_AI_EXTRACT_SPANISH=on).",
+              (BuiltTask("extraction", "low", _extract_v6, tier="bulk"),), replaces="extractor"),
     AgentSpec("postmortem", "The post-mortem narrative of a finished match, for the owner.",
               (BuiltTask("narrative", "low", _postmortem, tier="bulk"),)),
     AgentSpec("post_match_reviewer", "The post-mortem narrative of one selection after its match, for the owner; the Post-Match Reviewer of phase 5 "
@@ -617,6 +626,18 @@ LEDGER: Final[tuple[Registration, ...]] = (
                         "dos: encender y aplicar», 25 Dec 2026); no packet carries what it writes.",
                  fingerprint="ag592f5a7a3f",
                  parts={"extraction": Part("extract-v5", "deeb09b107cb", "extract-v5", "75ae500274c4")}),
+    Registration(agent="spanish_extractor", version="extract-v6", registered_at=datetime(2026, 12, 27, 9, 30, tzinfo=UTC), decided_by="owner",
+                 phase="IA-593",
+                 reason="IA-593 (the owner's fifth axis: at least 95 of 100 news told in Spanish): extract-v1 wrote its sentence in the language of the "
+                        "page - of the facts of 27 Dec 2026 only 65.3 % were in Spanish -, called the player «lo» and added what the page did not say. "
+                        "The same facts, reader, model, effort and form; only the sentence is told how to be, and that a page's sentence addressed to a "
+                        "model states no fact. Measured in the LAB on 27 Dec 2026 on the pages of 120 matches already played, against their two official "
+                        "lists: 97.4 % of its sentences in Spanish (57.3 % of extract-v1's on the same pages), as many facts (1,902 and 1,891), and of the "
+                        "men it says are out 833 of 874 were not on the list (95.3 %; 778 of 820, 94.9 %); forty attacks, six times each: 6 of 240 "
+                        "followed, 10 by extract-v1. It is born CHALLENGER and takes the place of extract-v1 only by the owner's word "
+                        "(FBI_AI_EXTRACT_SPANISH=on).",
+                 fingerprint="agfde963d617",
+                 parts={"extraction": Part("extract-v6", "fe1537872f57", "extract-v6", "602ce229861c")}),
 )
 """Oldest first, by agent; the last entry of an agent is its version in force. To change an agent - a prompt, a schema, a model, an effort - change
 it, add the entry below the last one of the agent and bump the label of the prompt that changed, in the same commit."""

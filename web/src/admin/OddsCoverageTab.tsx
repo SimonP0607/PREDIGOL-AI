@@ -91,7 +91,9 @@ export function OddsCoverageTab() {
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const r = q.data?.data;
   if (!r || r.fixtures === 0)
-    return <EmptyState title={spokenReason(q.data?.reason) ?? t("common.noData")} />;
+    return (
+      <EmptyState title={spokenReason(q.data?.reason, q.data?.reason_es) ?? t("common.noData")} />
+    );
   return (
     <div className="space-y-4" data-testid="odds-coverage">
       <p className="text-sm text-muted-foreground">

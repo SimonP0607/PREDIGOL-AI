@@ -171,6 +171,10 @@
   {
    "date": "2026-12-27",
    "reason": "IA-592: the provider's name no longer travels to a reader's page - the statistics of a match say no source and the ones by half say PrediGol"
+  },
+  {
+   "date": "2026-12-27",
+   "reason": "IA-594: reason_es beside the reason of every answer and section, additive"
   }
  ],
  "routes": {
@@ -729,6 +733,18 @@
         }
        ],
        "title": "Reason"
+      },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The reason in Spanish (IA-594). Null when there is none, when it is a code the web words itself, or when it is Spanish already.",
+       "title": "Reason Es"
       },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
@@ -1921,6 +1937,18 @@
         }
        ],
        "title": "Reason"
+      },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The reason in Spanish (IA-594). Null when there is none, when it is a code the web words itself, or when it is Spanish already.",
+       "title": "Reason Es"
       },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
@@ -3360,6 +3388,17 @@
        ],
        "title": "Reason"
       },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reason Es"
+      },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
       }
@@ -3401,6 +3440,17 @@
         }
        ],
        "title": "Reason"
+      },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reason Es"
       },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
@@ -3444,6 +3494,17 @@
        ],
        "title": "Reason"
       },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reason Es"
+      },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
       }
@@ -3485,6 +3546,17 @@
         }
        ],
        "title": "Reason"
+      },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reason Es"
       },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
@@ -4131,6 +4203,18 @@
         }
        ],
        "title": "Reason"
+      },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The reason in Spanish (IA-594). Null when there is none, when it is a code the web words itself, or when it is Spanish already.",
+       "title": "Reason Es"
       },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
@@ -5809,6 +5893,17 @@
        ],
        "title": "Reason"
       },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reason Es"
+      },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
       }
@@ -5850,6 +5945,17 @@
         }
        ],
        "title": "Reason"
+      },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reason Es"
       },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
@@ -5893,6 +5999,17 @@
        ],
        "title": "Reason"
       },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reason Es"
+      },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
       }
@@ -5934,6 +6051,17 @@
         }
        ],
        "title": "Reason"
+      },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reason Es"
       },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
@@ -5977,6 +6105,17 @@
        ],
        "title": "Reason"
       },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reason Es"
+      },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
       }
@@ -6018,6 +6157,17 @@
         }
        ],
        "title": "Reason"
+      },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reason Es"
       },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
@@ -6061,6 +6211,17 @@
        ],
        "title": "Reason"
       },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reason Es"
+      },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
       }
@@ -6102,6 +6263,17 @@
         }
        ],
        "title": "Reason"
+      },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reason Es"
       },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
@@ -6145,6 +6317,17 @@
        ],
        "title": "Reason"
       },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reason Es"
+      },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
       }
@@ -6187,6 +6370,17 @@
        ],
        "title": "Reason"
       },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reason Es"
+      },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
       }
@@ -6228,6 +6422,17 @@
         }
        ],
        "title": "Reason"
+      },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Reason Es"
       },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
@@ -7510,6 +7715,18 @@
        ],
        "title": "Reason"
       },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The reason in Spanish (IA-594). Null when there is none, when it is a code the web words itself, or when it is Spanish already.",
+       "title": "Reason Es"
+      },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
       }
@@ -7986,6 +8203,18 @@
         }
        ],
        "title": "Reason"
+      },
+      "reason_es": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "The reason in Spanish (IA-594). Null when there is none, when it is a code the web words itself, or when it is Spanish already.",
+       "title": "Reason Es"
       },
       "status": {
        "$ref": "#/components/schemas/DataStatus"
