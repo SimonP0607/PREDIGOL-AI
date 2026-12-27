@@ -1,5 +1,9 @@
 {
   "items": {
+    "whereToWatch": {
+      "title": "Where to watch each match",
+      "body": "The time and the channel in Colombia: ESPN, Disney+, DSports, Win Sports… Choose the day, a channel or only your teams. It is on each match's page too."
+    },
     "serves": {
       "title": "What helps your team",
       "body": "Where your team ends up if it wins, draws or loses, and what it needs from the other matches. It is in More, on every team's page and on every match's."
@@ -222,6 +226,7 @@
     }
   },
   "go": {
+    "whereToWatch": "See the channels",
     "serves": "See what helps them",
     "myPicks": "Go to My picks",
     "matches": "See the matches",

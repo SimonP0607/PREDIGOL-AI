@@ -431,7 +431,8 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
               })}
             >
               <ShieldCheck aria-hidden />
-              {t("match.tabs.advanced")}
+              {/* on a phone, the shield alone: with its words the row was 21 px wider than the screen (UX-534) */}
+              <span className="max-sm:sr-only">{t("match.tabs.advanced")}</span>
             </button>
           ) : null}
           <ShareMatch id={ctx.match.id} name={`${ctx.match.home.name} – ${ctx.match.away.name}`} />

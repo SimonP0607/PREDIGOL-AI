@@ -67,6 +67,7 @@ describe("the entries", () => {
       /^\/transparency$/,
       /^\/streaks$/,
       /^\/reto$/,
+      /^\/donde-verlo$/,
       /^\/que-le-sirve$/,
       /^\/odds$/,
       /^\/inbox$/,
