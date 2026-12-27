@@ -124,7 +124,8 @@ def test_the_houses_are_the_middle_of_three_or_more_whole_ones() -> None:
 
 def test_a_source_is_compared_on_the_matches_the_two_have() -> None:
     sure, even = {"home": 0.6, "draw": 0.25, "away": 0.15}, {"home": 0.4, "draw": 0.3, "away": 0.3}
-    rows = [{"day": date(2026, 12, 1) + timedelta(days=i % 12), "happened": "home", "p": {tool.HOUSES: even, "kalshi": sure}} for i in range(40)]
+    rows: list[dict[str, Any]] = [
+        {"day": date(2026, 12, 1) + timedelta(days=i % 12), "happened": "home", "p": {tool.HOUSES: even, "kalshi": sure}} for i in range(40)]
     rows += [{"day": date(2026, 12, 1), "happened": "away", "p": {"kalshi": sure, "polymarket": sure}}]
     rows[0]["p"]["polymarket"] = sure
     told = {x["source"]: x for x in tool.compared(rows)}
