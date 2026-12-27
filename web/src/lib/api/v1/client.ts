@@ -108,6 +108,7 @@ import type {
   StreakKey,
   StreakWindow,
 } from "./types_streaks";
+import type { Challenge, ChallengeName } from "./types_challenge";
 import type { ExpectedTableOut } from "./types_expected";
 import type { PlayerMatchesOut } from "./types_playermatches";
 import type {
@@ -924,6 +925,13 @@ export const v1 = {
     getJson<Envelope<StreakDetail>>(`/streaks/teams/${id}`, { key }),
   /** What the two teams of a match arrive with. */
   matchStreaks: (id: number | string) => getJson<Envelope<MatchStreaks>>(`/matches/${id}/streaks`),
+  /** El reto del día (UX-526): today's, as the reader has it; null on a day without one. */
+  challenge: () => getJson<Envelope<Challenge | null>>("/me/challenge"),
+  /** Says a player. 409 `challenge_over` when that game is no longer today's. */
+  challengeGuess: (day: string, player_id: number) =>
+    postJson<Envelope<Challenge | null>>("/me/challenge/guess", { day, player_id }),
+  /** The players whose name goes with what is typed. */
+  challengePlayers: (q: string) => getJson<Envelope<ChallengeName[]>>("/challenge/players", { q }),
   /** BE-124 (PM-09-06): a competition's expected table with the provider's xG. 404 while FBI_EXPECTED_TABLE is off; `not_available` without rows. */
   competitionExpectedTable: (id: number | string, season?: number) =>
     getJson<Envelope<ExpectedTableOut>>(

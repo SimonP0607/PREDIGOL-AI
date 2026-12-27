@@ -103,6 +103,20 @@
           "es": "6121926341abc4a8b4bc42f85175cb25df8db595043070502417df54977268ed",
           "en": "06986ad8f05d913e7dca50f58383ea0463f0f588b01aed47a866f80fb1e1da0e"
         }
+      },
+      {
+        "version": "2026-12-27-draft6",
+        "date": "2026-12-27",
+        "draft": true,
+        "material": false,
+        "changes": {
+          "es": "Se nombra lo que eliges y lo que respondes: favoritos, alertas, avisos, calendario, votos, El reto del día y encuestas. Sigue siendo un borrador.",
+          "en": "What you choose and what you answer are named: favourites, alerts, notices, calendar, votes, the Daily challenge and surveys. It is still a draft."
+        },
+        "sha256": {
+          "es": "e8f7cf084f809713514f064b002f5b20dd05e0e3af9ebf9dfa18e13631310cea",
+          "en": "1d2c3d8ef3af2a5a18cd93606af65f42a246c303b34719752a16d1b5f9e5b378"
+        }
       }
     ]
   },

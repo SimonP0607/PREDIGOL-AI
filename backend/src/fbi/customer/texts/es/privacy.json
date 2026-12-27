@@ -26,6 +26,8 @@
             "De tu cuenta: correo electrónico, nombre o alias, idioma, zona horaria y la contraseña guardada solo como huella (argon2id), nunca en claro.",
             "De la seguridad de tu cuenta: las sesiones abiertas (fecha, dispositivo y dirección IP), el historial de accesos y, si la activas, la verificación en dos pasos.",
             "De tu uso del producto: los picks y parlays que guardas (con la cuota que anotes, si la anotas) y sus resultados, y tus preferencias.",
+            "De lo que eliges: tus equipos y ligas favoritos, tus alertas de partido y, si los activas, los avisos en tu teléfono y el enlace de tu calendario.",
+            "De lo que respondes: tus votos en los partidos, lo que juegas en El reto del día y lo que contestas en las encuestas.",
             "De tu membresía: las fechas de tu prueba y de cada periodo, los pagos que PrediGol registra a mano (monto, moneda, fecha, medio y una referencia en palabras) y los avisos de vencimiento que te enviamos.",
             "Solo si lo aceptas, estadísticas de uso con un identificador seudónimo, de una lista cerrada: qué pantallas ves (por tipo: Inicio, partido, picks…; nunca la dirección ni lo que buscas), en qué mercado guardas un pick o añades una selección al parlay, y la liga y los equipos de los partidos que abres (los deducimos del partido, no los recogemos aparte). Nunca tu correo, tu dirección IP ni lo que escribes.",
             "Tus consentimientos (qué aceptaste, en qué versión y cuándo) y tus solicitudes de privacidad o soporte."

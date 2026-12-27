@@ -11,11 +11,12 @@
  *                               title / Europe / relegation / promotion, a comeback), then the others
  *   6  Próximos partidos        the next 36 hours: the matches with something at stake and the leagues most followed in Colombia
  *      Rachas                   one line: a team that plays today and what it has been repeating (UX-522)
+ *      El reto del día          one line: today's hidden player, or how it went (UX-526)
  *   7  Noticias                 the reader's first, then the ones that matter most (one labelled rumour at most)
  *   8  Tus avisos               the bells they rang, and whether the line-ups can reach them
  *   9  Últimos resultados       the last 24 hours
  *
- * At a desk they are two columns: 1, 2, 5, 6 and Rachas on the left; the parlay, the players, the news, the notices and the results in a
+ * At a desk they are two columns: 1, 2, 5, 6, Rachas and the challenge on the left; the parlay, the players, the news, the notices and the results in a
  * side column of 380 px (sheet I06). A match shown in «Tus partidos» is not said again by 5 or 6. A block with nothing to show stays
  * out of the page; a failure never reads as an empty list, and each block loads, fails and retries on its own. A reader's page is
  * painted at once: until /me/today, /today, /home and /daily answer (at most 1.5 s) it shows one block, so nothing pushes down what is
@@ -36,6 +37,7 @@ import { ParlayOfDayCompact } from "@/product/picks/ParlayOfDayCompact";
 import { SuggestionCard } from "@/product/favorites/SuggestionCard";
 import { useGuideScreen } from "@/product/guides/context";
 import { useNow } from "@/product/live/useNow";
+import { HomeChallenge } from "@/product/challenge/HomeChallenge";
 import { HomeStreak } from "@/product/streaks/HomeStreak";
 import { HomeHeader } from "./HomeHeader";
 import { heroFacts, HomeHero } from "./HomeHero";
@@ -254,6 +256,9 @@ export function HomePage() {
             </div>
             <div className="order-6 min-w-0 empty:hidden">
               <HomeStreak />
+            </div>
+            <div className="order-6 min-w-0 empty:hidden">
+              <HomeChallenge />
             </div>
           </div>
           <aside className={COLUMN} data-testid="home-side" aria-label={t("home.sideLabel")}>

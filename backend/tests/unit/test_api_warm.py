@@ -9,7 +9,16 @@ from typing import Any
 import pytest
 
 from fbi.api import cache, warm
-from fbi.api.services import analytics, center, explorer, odds, ops, streaks, transparency
+from fbi.api.services import (
+    analytics,
+    center,
+    challenge_choice,
+    explorer,
+    odds,
+    ops,
+    streaks,
+    transparency,
+)
 from fbi.competitions import rules
 
 
@@ -48,6 +57,7 @@ def test_the_jobs_are_the_heavy_reads_and_renew_before_they_expire() -> None:
         "analytics.competitions": explorer.CACHE_SECONDS, "analytics.coverage": explorer.CACHE_SECONDS,
         "performance": analytics.PERFORMANCE_CACHE_SECONDS, "odds.intelligence": odds.INTELLIGENCE_SECONDS,
         "players.active": center.ACTIVE_SECONDS, "transparency.common": transparency.COMMON_SECONDS, "streaks": streaks.KEPT_SECONDS,
+        "challenge": challenge_choice.KEPT_SECONDS,
     }
     assert {j.name for j in warm.JOBS} == set(kept)
     for job in warm.JOBS:
