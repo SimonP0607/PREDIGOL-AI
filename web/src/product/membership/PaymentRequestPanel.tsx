@@ -1,5 +1,5 @@
 /**
- * «Solicitar acceso» / «Ya pagué» (UX-091): how to pay (the owner's QR or key), the notice of a payment already made, and
+ * «Activa tu acceso» / «Renueva» (UX-091, UX-515): how to pay (the owner's QR or key), the notice of a payment already made, and
  * the wait while the owner verifies it. There is no payment gateway: the reader pays outside PrediGol and tells us; only
  * the owner's approval opens the access. The owner's data are shown only while the server says the notices are open, and
  * nothing here invents a holder, a key or a price. «Pago en verificación» is the open notice, not a state of the membership.
@@ -11,9 +11,8 @@ import { Check, Clock, Copy, Download, Loader2, Receipt } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { v1 } from "@/lib/api/v1/client";
-import type { MembershipState } from "@/lib/api/v1/types_membership";
+import type { MembershipState, RenewContact } from "@/lib/api/v1/types_membership";
 import type { MyPaymentRequests, RequestMethod } from "@/lib/api/v1/types_payment_requests";
-import { REQUEST_METHODS } from "@/lib/api/v1/types_payment_requests";
 import { t } from "@/lib/i18n";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
@@ -26,6 +25,7 @@ import {
   emptyForm,
   lastOutcome,
   mayPay,
+  methodsOf,
   moneyText,
   PAID_ON_WINDOW_DAYS,
   problems,
@@ -35,12 +35,14 @@ import {
   type PayForm,
 } from "./paymentRequest";
 import { Part, Row, Step } from "./pieces";
+import { RenewOptions } from "./RenewOptions";
 import { fieldVariants } from "@/components/ui/field";
 
 const field = fieldVariants();
 const secondary = buttonVariants({ variant: "secondary", size: "sm" });
 const QR_URL = "/api/v1/me/payment-request/qr";
 
+/** To whoever waits for a payment to be checked: the chat, with the question already begun. */
 function Contact({ whatsapp }: { whatsapp: string | null }) {
   if (!whatsapp) return null;
   return (
@@ -161,7 +163,7 @@ function HowToPay({ data }: { data: MyPaymentRequests }) {
   );
 }
 
-/** Step 2: the notice, whose form opens where it is asked for. */
+/** Step 2: the notice, whose form opens where it is asked for, and what happens then - there is nothing else for the reader to do. */
 function TellUs({
   data,
   busy,
@@ -192,6 +194,9 @@ function TellUs({
           {t("profile.membership.pay.step2Open")}
         </button>
       )}
+      <p className="text-xs text-muted-foreground" data-testid="pay-check">
+        {t("profile.membership.pay.checked")}
+      </p>
     </Step>
   );
 }
@@ -282,7 +287,7 @@ export function PayForm({
       <fieldset className="space-y-1">
         <legend className="text-xs font-medium">{t("profile.membership.pay.fieldMethod")}</legend>
         <div className="grid gap-2 sm:grid-cols-3">
-          {REQUEST_METHODS.map((m) => (
+          {methodsOf(data).map((m) => (
             <label
               key={m}
               className={cn(
@@ -320,34 +325,41 @@ export function PayForm({
           {t("profile.membership.pay.referenceHelp")}
         </p>
       </div>
-      <div className="space-y-1">
-        <label htmlFor="pay-payer" className="block text-xs font-medium">
-          {t("profile.membership.pay.fieldPayer")}
-        </label>
-        <input
-          id="pay-payer"
-          maxLength={100}
-          autoComplete="off"
-          value={form.payerName}
-          onChange={(e) => set("payerName", e.target.value)}
-          className={field}
-          data-testid="pay-payer"
-        />
-      </div>
-      <div className="space-y-1">
-        <label htmlFor="pay-note" className="block text-xs font-medium">
-          {t("profile.membership.pay.fieldNote")}
-        </label>
-        <input
-          id="pay-note"
-          maxLength={300}
-          autoComplete="off"
-          value={form.note}
-          onChange={(e) => set("note", e.target.value)}
-          className={field}
-          data-testid="pay-note"
-        />
-      </div>
+      <details className="group rounded-control border border-border">
+        <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium">
+          {t("profile.membership.pay.moreFields")}
+        </summary>
+        <div className="space-y-3 px-3 pb-3">
+          <div className="space-y-1">
+            <label htmlFor="pay-payer" className="block text-xs font-medium">
+              {t("profile.membership.pay.fieldPayer")}
+            </label>
+            <input
+              id="pay-payer"
+              maxLength={100}
+              autoComplete="off"
+              value={form.payerName}
+              onChange={(e) => set("payerName", e.target.value)}
+              className={field}
+              data-testid="pay-payer"
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="pay-note" className="block text-xs font-medium">
+              {t("profile.membership.pay.fieldNote")}
+            </label>
+            <input
+              id="pay-note"
+              maxLength={300}
+              autoComplete="off"
+              value={form.note}
+              onChange={(e) => set("note", e.target.value)}
+              className={field}
+              data-testid="pay-note"
+            />
+          </div>
+        </div>
+      </details>
       <div className="space-y-1">
         <label className="flex items-start gap-2 text-sm">
           <input
@@ -390,7 +402,6 @@ export function PayForm({
         {busy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
         {t("profile.membership.pay.submit")}
       </button>
-      <p className="text-caption text-subtle-foreground">{t("profile.membership.pay.noCharge")}</p>
     </form>
   );
 }
@@ -504,9 +515,12 @@ export function PaymentRequestBody({
   onSend = () => undefined,
   onCancel = () => undefined,
   formOpen = false,
+  contact,
 }: {
   data: MyPaymentRequests;
   state: MembershipState;
+  /** Whom to write to while it cannot be paid here; the chat of the payments when the page says no other. */
+  contact?: RenewContact | undefined;
   /** The form of step 2 drawn from the start (tests with static markup). */
   formOpen?: boolean;
   busy?: boolean;
@@ -521,7 +535,7 @@ export function PaymentRequestBody({
       <Card className="space-y-3 p-4" data-testid="pay-closed">
         <h2 className="text-title">{t("profile.membership.pay.closedTitle")}</h2>
         <p className="text-sm text-muted-foreground">{t("profile.membership.pay.closedBody")}</p>
-        <Contact whatsapp={data.whatsapp} />
+        <RenewOptions contact={contact ?? { whatsapp: data.whatsapp, email: null }} />
       </Card>
     );
   }
@@ -533,16 +547,29 @@ export function PaymentRequestBody({
       <Outcome data={data} />
       <HowToPay data={data} />
       <TellUs data={data} busy={busy} error={error} onSend={onSend} startOpen={formOpen} />
-      <Step n={3} title={t("profile.membership.pay.step3")} testId="pay-check">
-        <p className="text-sm text-muted-foreground">{t("profile.membership.pay.step3Help")}</p>
-      </Step>
     </Part>
   );
 }
 
 export const PAYMENT_REQUEST_KEY = ["v1", "me", "payment-request"] as const;
 
-export function PaymentRequestPanel({ state }: { state: MembershipState }) {
+/**
+ * Whether the page still has to say whom to write to: the card of the closed payments already does, with the same buttons. Not
+ * until the answer is read, so that nothing at the foot of the page comes and goes.
+ */
+export function useAsksWhom(state: MembershipState | undefined): boolean {
+  const q = useQuery({ queryKey: PAYMENT_REQUEST_KEY, queryFn: v1.myPaymentRequests });
+  if (!state || q.isPending) return false;
+  return !(q.data && !q.data.open && !q.data.available && mayPay(state));
+}
+
+export function PaymentRequestPanel({
+  state,
+  contact,
+}: {
+  state: MembershipState;
+  contact?: RenewContact | undefined;
+}) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: PAYMENT_REQUEST_KEY, queryFn: v1.myPaymentRequests });
   const [error, setError] = useState<string | null>(null);
@@ -569,6 +596,7 @@ export function PaymentRequestPanel({ state }: { state: MembershipState }) {
     <PaymentRequestBody
       data={q.data}
       state={state}
+      contact={contact}
       busy={send.isPending || cancel.isPending}
       error={error}
       onSend={(body) => send.mutate(body)}

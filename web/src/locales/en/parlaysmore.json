@@ -1,30 +1,24 @@
 {
-  "progress": "{done} of {total} played",
-  "closes": "closes on {day}",
   "notes": {
-    "title": "What to look at in a multi-day parlay",
+    "title": "In one over several days",
     "slow": {
-      "lead": "It takes longer to close.",
-      "body": "Until the last match you do not know the result."
+      "lead": "It takes longer.",
+      "body": "Until the last match you do not know whether you won."
     },
     "info": {
-      "lead": "There is less information.",
-      "body": "For the last days there may not be line-ups or late news yet."
-    },
-    "all": {
-      "lead": "If one fails, everything is lost,",
-      "body": "even if the others came in."
+      "lead": "Less is known.",
+      "body": "There may be no line-ups or news of the last matches yet."
     }
   },
   "copy": {
     "button": "Copy",
     "aria": "Copy the parlay as text",
     "done": "Parlay copied",
-    "failed": "Could not copy. Select the text by hand.",
-    "combined": "Combined odds {odds}"
+    "failed": "It could not be copied. Select the text by hand.",
+    "total": "Total odds {odds}"
   },
   "history": {
-    "title": "Parlay history",
-    "body": "PrediGol's parlays and yours, with their result."
+    "title": "PrediGol’s earlier parlays",
+    "body": "The ones of the last 7 days, with how they ended."
   }
 }

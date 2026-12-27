@@ -26,6 +26,7 @@ class PushCategories(BaseModel):
     result: bool = Field(description="The result of what the reader saved.")
     lineup: bool = Field(description="The line-ups of the teams the reader follows.")
     digest: bool = Field(description="The day's summary of their teams and leagues, once a day at most.")
+    picks: bool = Field(description="The day's picks, once a day and only on a day with picks (UX-521): off until they ask for it.")
     account: bool = Field(description="Their account: the membership's end, a new sign-in.")
 
 
@@ -36,7 +37,7 @@ class PushState(BaseModel):
     categories: PushCategories
     quiet_start: str = Field(description="The quiet hours, in the reader's zone: what falls inside waits.")
     quiet_end: str
-    daily_cap: int = Field(description="At most this many results, line-ups and summaries a day.")
+    daily_cap: int = Field(description="At most this many results, line-ups, summaries and days of picks a day.")
 
 
 class PushKeys(BaseModel):
@@ -73,6 +74,7 @@ class PushCategoriesIn(BaseModel):
     result: bool | None = None
     lineup: bool | None = None
     digest: bool | None = None
+    picks: bool | None = None
     account: bool | None = None
 
 
@@ -102,7 +104,7 @@ class PushFamilyCount(BaseModel):
 
 
 class PushCategoryCount(BaseModel):
-    category: Literal["result", "lineup", "digest", "reminder", "account", "test"]
+    category: Literal["result", "lineup", "digest", "picks", "reminder", "account", "test"]
     sent: int
     dropped: int
 
@@ -124,9 +126,11 @@ InboxFilter = Literal["all", "picks", "matches", "account"]
 
 class InboxItem(BaseModel):
     id: int
-    category: Literal["result", "lineup", "digest", "reminder", "account"]
+    category: Literal["result", "lineup", "digest", "picks", "reminder", "account"]
     title: str
     body: str
+    outcome: Literal["WIN", "HALF_WIN", "LOSS", "HALF_LOSS", "PUSH", "VOID"] | None = Field(
+        default=None, description="How what a «result» notice tells ended, read from its own title (UX-517); null for the others.")
     url: str = Field(description="The page of PrediGol it opens: a path, never another site.")
     at: datetime = Field(description="When it was due to reach the reader.")
     read: bool

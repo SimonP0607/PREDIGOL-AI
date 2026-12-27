@@ -16,19 +16,14 @@
   },
   "tabsLabel": "Secciones de la competición",
   "tabs": {
-    "table": "Tablas",
+    "table": "Tabla",
     "calendar": "Partidos",
     "leaders": "Líderes",
-    "format": "Formato",
-    "coverage": "Cobertura"
-  },
-  "notOffered": {
-    "table": "la tabla",
-    "leaders": "los líderes"
+    "format": "Formato"
   },
   "table": {
     "title": "Tabla",
-    "none": "Esta competición no tiene tabla guardada (las copas y los amistosos no suelen tenerla).",
+    "none": "Esta competición no tiene tabla: las copas y los amistosos no suelen tenerla.",
     "stage": "Fase de la temporada",
     "other": "Otras tablas",
     "computed": "Calculada por PrediGol con los resultados y el reglamento de la competición.",
@@ -44,37 +39,42 @@
       "home": "Local",
       "away": "Visitante",
       "note": {
-        "home": "Solo los partidos de local: 3 puntos por victoria y 1 por empate. El orden es por puntos, diferencia de goles y goles a favor (si siguen igualados, como en la tabla general), sin los desempates del reglamento.",
-        "away": "Solo los partidos de visitante: 3 puntos por victoria y 1 por empate. El orden es por puntos, diferencia de goles y goles a favor (si siguen igualados, como en la tabla general), sin los desempates del reglamento."
+        "home": "Solo los partidos de local. El orden: puntos, diferencia de goles y goles a favor.",
+        "away": "Solo los partidos de visitante. El orden: puntos, diferencia de goles y goles a favor."
       }
     }
   },
   "expected": {
-    "title": "Tabla esperada",
-    "intro": "Los puntos que daría el xG de los partidos ya jugados, junto a los que sumó cada equipo, de más a menos xPts.",
+    "title": "La tabla según las ocasiones",
+    "intro": "Cuántos puntos serían normales por las ocasiones que cada equipo creó y permitió. No es un pronóstico.",
+    "above": "Con más puntos de lo normal",
+    "below": "Con menos puntos de lo normal",
+    "nobody": "Ningún equipo se sale de lo normal: todos tienen los puntos que dan sus ocasiones.",
+    "has": "Tiene {points} puntos; lo normal serían {normal}.",
+    "open": "Ver la tabla entera",
+    "close": "Cerrar la tabla",
     "team": "Equipo",
-    "xpts": "xPts",
-    "xptsLong": "Puntos esperados con el xG de cada partido",
-    "margin": "±",
-    "marginLong": "Margen del 95 %: lo que puede separar los puntos reales de los esperados solo por azar",
     "points": "Pts",
-    "pointsLong": "Puntos reales en los mismos partidos",
+    "pointsLong": "Puntos que tiene en esos partidos",
+    "xpts": "Normal",
+    "xptsLong": "Puntos que serían normales por sus ocasiones",
     "diff": "Dif.",
-    "diffLong": "Puntos reales menos xPts",
-    "xg": "xG",
+    "diffLong": "Los puntos que tiene menos los normales",
+    "margin": "±",
+    "marginLong": "Lo que se pueden separar solo por suerte",
+    "xg": "GE",
     "xgLong": "Goles esperados a favor",
-    "xga": "xGC",
+    "xga": "GEC",
     "xgaLong": "Goles esperados en contra",
     "played": "PJ",
-    "playedLong": "Partidos con el xG de los dos equipos",
-    "caption": "Tabla esperada con el xG: puntos esperados, margen, puntos reales y diferencia",
-    "matches_one": "1 partido con el xG de los dos equipos",
-    "matches_other": "{count} partidos con el xG de los dos equipos",
-    "without_one": "; 1 sin xG queda fuera",
-    "without_other": "; {count} sin xG quedan fuera",
-    "hint": "xPts: puntos esperados con el xG de cada partido. ±: margen del 95 %. Dif.: puntos reales menos xPts; en negrita cuando se sale del margen. xG y xGC: goles esperados a favor y en contra.",
-    "swipe": "Desliza para ver más columnas.",
-    "outside": "fuera del margen",
+    "playedLong": "Partidos en los que se midieron las ocasiones de los dos",
+    "caption": "La tabla según las ocasiones: puntos que tiene, los normales, la diferencia y el margen",
+    "hint": "En negrita, quien se sale de lo que explica la suerte.",
+    "matches_one": "Con 1 partido",
+    "matches_other": "Con {count} partidos",
+    "without_one": "; 1 queda fuera porque no se midieron sus ocasiones.",
+    "without_other": "; {count} quedan fuera porque no se midieron sus ocasiones.",
+    "outside": "fuera de lo que explica la suerte",
     "how": "Cómo se calcula"
   },
   "tables": {
@@ -118,30 +118,33 @@
       "no_calculado": "Sin calcular"
     },
     "complete": "Tabla definitiva: todos sus partidos están decididos.",
-    "pending": "Tabla provisional: faltan {n} partidos que cuentan en ella.",
-    "averageNote": "El promedio se ordena por el cociente exacto; se muestra cortado a tres decimales, como en las tablas publicadas.",
-    "unverified": "Incluye {n} resultados decididos fuera de la cancha, aún sin verificar por PrediGol.",
-    "source": "Calculada por PrediGol con los resultados y el reglamento de la competición (versión {version} de sus reglas). No es un pronóstico."
+    "averageNote": "El promedio son los puntos divididos entre los partidos jugados.",
+    "source": "La calculamos con los resultados y el reglamento de la competición.",
+    "pending_one": "Tabla provisional: falta 1 partido que cuenta en ella.",
+    "pending_other": "Tabla provisional: faltan {count} partidos que cuentan en ella.",
+    "unverified_one": "Incluye un resultado que se decidió fuera de la cancha y que aún no hemos comprobado.",
+    "unverified_other": "Incluye {count} resultados que se decidieron fuera de la cancha y que aún no hemos comprobado."
   },
   "calendar": {
     "upcoming": "Próximos partidos",
     "results": "Últimos resultados",
-    "current": "Ahora se juega: {rounds}",
     "upcomingNone": "No hay partidos programados.",
-    "resultsNone": "Aún no hay resultados."
+    "resultsNone": "Aún no hay resultados.",
+    "more": "Ver más partidos",
+    "moreResults": "Ver más resultados"
   },
   "leaders": {
     "title": "Líderes",
     "choose": "Clasificación",
-    "none": "Cobertura limitada: esta competición no tiene datos completos para mostrar sus líderes.",
+    "none": "Cobertura limitada: no hay líderes de esta competición.",
     "kind": {
       "topscorers": "Goleadores",
       "topassists": "Asistencias",
       "topyellowcards": "Amarillas",
       "topredcards": "Rojas"
     },
-    "counted_one": "Contados por PrediGol en el partido jugado de la temporada.",
-    "counted_other": "Contados por PrediGol en los {count} partidos jugados de la temporada.",
+    "counted_one": "En el partido jugado de la temporada.",
+    "counted_other": "En los {count} partidos jugados de la temporada.",
     "unnamed_one": "{count} gol no tiene autor registrado.",
     "unnamed_other": "{count} goles no tienen autor registrado.",
     "allPlayers": "Más líderes en Jugadores: tiros, pases clave, regates y valoración"
@@ -429,48 +432,7 @@
       }
     }
   },
-  "coverage": {
-    "title": "Qué datos tiene PrediGol",
-    "intro": "El nivel mide los datos disponibles de la temporada, no la calidad de la liga. Cada sección se muestra según el nivel de su propio dato.",
-    "family": {
-      "base": "Eventos y alineaciones",
-      "team_stats": "Estadísticas de equipo",
-      "player_stats": "Estadísticas de jugador",
-      "xg": "Goles esperados (xG)",
-      "referee": "Árbitro",
-      "main_odds": "Cuotas principales",
-      "stat_odds": "Cuotas de córners y tarjetas"
-    },
-    "meaning": {
-      "A": "Cobertura completa",
-      "B": "Cobertura suficiente",
-      "C": "Cobertura parcial",
-      "D": "Cobertura escasa",
-      "MI": "Muestra insuficiente: menos de 10 partidos"
-    },
-    "unmeasured": "Sin medir todavía",
-    "note": "Se recalcula cada noche con los datos de la temporada actual."
-  },
   "directory": {
-    "closed": "El directorio de competiciones aún no está abierto.",
-    "noLevels": "Los niveles de cobertura todavía no se publican.",
-    "title": "Competiciones",
-    "subtitle": "{n} competiciones seguidas en {countries} países. Cada una dice cuántos datos ofrece.",
-    "search": "Buscar competición o país",
-    "levelsLabel": "Filtrar por nivel de cobertura",
-    "all": "Todas",
-    "thin": "Muestra corta",
-    "onlyFeatured": "Solo destacadas",
-    "onlyMine": "Las que sigo",
-    "featured": "Destacada",
-    "featuredMeaning": "prioridad editorial de PrediGol. Dice dónde ponemos más atención, no cuántos datos hay.",
-    "legendTitle": "Cómo leer las dos señales",
-    "offers": {
-      "A": "Estadísticas de partido y de jugador, alineaciones y eventos.",
-      "B": "Eventos y alineaciones; sin todas las estadísticas de partido.",
-      "C": "Goles con minuto; sin alineaciones ni estadísticas completas.",
-      "D": "Solo resultado final y calendario."
-    },
     "region": {
       "sudamerica": "Sudamérica",
       "europa": "Europa",
@@ -480,11 +442,25 @@
       "internacional": "Torneos internacionales",
       "otras": "Otras"
     },
-    "count": "{n} competiciones",
-    "seeAll": "Ver las {n} de {region}",
-    "none": "Ninguna competición coincide con lo que buscas.",
-    "clear": "Quitar filtros",
-    "note": "El nivel se mide con los datos disponibles de la temporada actual y se recalcula cada noche. Mide los datos, no la calidad de la liga."
+    "closed": "Las competiciones todavía no están abiertas.",
+    "title": "Competiciones",
+    "subtitle": "Elige una y mira su tabla, sus partidos y sus líderes.",
+    "search": "Busca una competición o un país",
+    "searchHint": "Competición o país",
+    "results": "Competiciones encontradas",
+    "none": "Ninguna competición ni país se llama «{q}».",
+    "mine": "Las que sigues",
+    "today": "Hoy se juega",
+    "todayAll": "Ver las {n} que juegan hoy",
+    "all": "Todas, por región",
+    "matches_one": "{count} partido",
+    "matches_other": "{count} partidos",
+    "matchesToday_one": "{count} hoy",
+    "matchesToday_other": "{count} hoy",
+    "count_one": "{count} competición",
+    "count_other": "{count} competiciones",
+    "countries_one": "{count} país",
+    "countries_other": "{count} países"
   },
   "whatIf": {
     "title": "¿Qué pasa si…?",

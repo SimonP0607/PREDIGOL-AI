@@ -37,6 +37,7 @@ from fbi.families import bets, forecast, history, versus
 from fbi.families.fit import OUTCOME_KNOWN_AFTER
 from fbi.market import coherence
 from fbi.market.catalogue import KINDS
+from fbi.market.judged_lines import judged
 from fbi.market.rules import RULES_BY_MEASURE
 from fbi.picks.count_settlement import settle_numbers
 from fbi.picks.settlement import Status
@@ -150,8 +151,23 @@ def _reliability(graded: Sequence[Graded]) -> list[dict[str, float]]:
              "observed": sum(g.won for g in b) / len(b)} for i, b in enumerate(bins) if b]
 
 
+def _totals(rows: Sequence[Graded], markets: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """The sums of a model over ``rows``, whose selections are ``markets``."""
+    n = len(rows)
+    reliability = _reliability(rows)
+    loss = sum(_log_loss(g.row.p, g.won) for g in rows) / n
+    constant = sum(m["log_loss_constant"] * m["n"] for m in markets) / n
+    return {"fixtures": len({g.row.fixture_id for g in rows}), "rows": n, "log_loss": loss, "log_loss_constant": constant,
+            "gain": constant - loss, "brier": sum((g.row.p - g.won) ** 2 for g in rows) / n,
+            "ece": sum(b["n"] * abs(b["mean_p"] - b["observed"]) for b in reliability) / n, "reliability": reliability}
+
+
 def summarise(graded: Sequence[Graded], left: Mapping[str, int] | None = None) -> dict[str, Any]:
-    """The scoreboard of the graded rows, model by model: calibration, log loss against the constant, Brier, and each selection of each market."""
+    """The scoreboard of the graded rows, model by model: calibration, log loss against the constant, Brier, and each selection of each market.
+
+    IA-560: the families state every half line since IA-560 (Dec 2026). The sums of a model go on being those of the lines it has always been read
+    on (``fbi.market.judged_lines``) - a far line is nearly certain, and counting it would make every model look better overnight without
+    any having changed; ``every_line`` has the same sums over all it states, and each entry of ``markets`` says with ``judged`` which it is."""
     by_model: dict[str, list[Graded]] = defaultdict(list)
     for g in graded:
         by_model[g.row.model].append(g)
@@ -161,24 +177,18 @@ def summarise(graded: Sequence[Graded], left: Mapping[str, int] | None = None) -
         for g in rows:
             groups[(g.row.key, g.row.line, g.row.selection)].append(g)
         markets = []
-        constant_loss = 0.0
         for (key, line, selection), members in sorted(groups.items()):
             n = len(members)
             observed = sum(g.won for g in members) / n
             model_loss = sum(_log_loss(g.row.p, g.won) for g in members) / n
             reference = _entropy(observed)
-            constant_loss += reference * n
-            markets.append({"key": key, "line": float(line), "selection": selection, "n": n,
+            markets.append({"key": key, "line": float(line), "selection": selection, "judged": judged(key, line), "n": n,
                             "mean_p": sum(g.row.p for g in members) / n, "observed": observed,
                             "log_loss": model_loss, "log_loss_constant": reference, "gain": reference - model_loss})
-        n = len(rows)
-        reliability = _reliability(rows)
-        loss = sum(_log_loss(g.row.p, g.won) for g in rows) / n
-        models[model] = {
-            "fixtures": len({g.row.fixture_id for g in rows}), "rows": n, "log_loss": loss, "log_loss_constant": constant_loss / n,
-            "gain": constant_loss / n - loss, "brier": sum((g.row.p - g.won) ** 2 for g in rows) / n,
-            "ece": sum(b["n"] * abs(b["mean_p"] - b["observed"]) for b in reliability) / n, "reliability": reliability, "markets": markets,
-        }
+        read = [g for g in rows if judged(g.row.key, g.row.line)] or rows
+        every = _totals(rows, markets)
+        models[model] = {**_totals(read, [m for m in markets if m["judged"]] if len(read) < len(rows) else markets), "markets": markets,
+                         "every_line": {k: v for k, v in every.items() if k != "reliability"}}
     return {"models": models, "left_out": dict(left or {})}
 
 
@@ -264,8 +274,9 @@ def score(conn: psycopg.Connection[Any], *, now: datetime, days: int = 14, wait_
     return report
 
 
-def render(report: Mapping[str, Any], *, top: int = 12, min_rows: int = 50) -> str:
-    """The scoreboard as text: for each model its sums and the selections that stray most from what happened."""
+def render(report: Mapping[str, Any], *, top: int = 12, min_rows: int = 50, by_line: bool = False) -> str:
+    """The scoreboard as text: for each model its sums and the selections that stray most from what happened; with ``by_line``, also every
+    line of every market against the books (IA-560)."""
     w = report["window"]
     lines = [f"family forecasts of the matches kicking off {w['since'][:16]} to {w['until'][:16]} UTC (results waited {w['wait_hours']:g} h), "
              f"{w['forecast_rows']} stored rows read; left out: {report['left_out']}"]
@@ -274,12 +285,17 @@ def render(report: Mapping[str, Any], *, top: int = 12, min_rows: int = 50) -> s
     for model, m in report["models"].items():
         lines.append(f"{model}: {m['fixtures']} matches, {m['rows']} rows - log loss {m['log_loss']:.4f} against {m['log_loss_constant']:.4f} for "
                      f"the best constant (gain {m['gain']:+.4f} a row), Brier {m['brier']:.4f}, calibration gap {m['ece'] * 100:.1f} points")
+        if (e := m.get("every_line")) and e["rows"] != m["rows"]:
+            lines.append(f"    every line it states: {e['rows']} rows - log loss {e['log_loss']:.4f} against {e['log_loss_constant']:.4f} "
+                         f"(gain {e['gain']:+.4f} a row), calibration gap {e['ece'] * 100:.1f} points; the sums above are of the lines it has always been read on")
         stray = sorted((x for x in m["markets"] if x["n"] >= min_rows), key=lambda x: -abs(x["mean_p"] - x["observed"]) * math.sqrt(x["n"]))
         for x in stray[:top]:
             lines.append(f"    {x['key']:<16} {x['line']:>5g} {x['selection']:<10} n {x['n']:>5}  said {x['mean_p'] * 100:5.1f} %  "
                          f"happened {x['observed'] * 100:5.1f} %  gain {x['gain']:+.4f}")
     if "versus" in report and report["models"]:
         lines.append(versus.render(report["versus"], min_rows=min_rows))
+        if by_line:
+            lines.append(versus.render_lines(report["versus"], min_rows=min_rows))
     if "bets" in report and report["models"]:
         lines.append(bets.render(report["bets"], min_rows=min_rows))
     return "\n".join(lines)

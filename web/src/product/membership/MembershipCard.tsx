@@ -1,21 +1,28 @@
 /**
- * The profile's Membership (plan UX, A8; sheet U07): the gold card with the state now in one sentence, its date, how much of it has
- * gone by and what a month costs; how to renew, step by step; the discounts; the payments before; the plan; and whom to ask. Read
- * from /me/membership, which no gate closes: a limited reader sees here why, and how to come back.
+ * The profile's Membership (UX-515; plan UX, A8; sheet U07): the gold card with the state now in one sentence, its date, how much of
+ * it has gone by and what a month costs, discount included; how to pay, step by step; the coupon; the payments before; what it
+ * includes, on request for whoever already pays; and whom to ask. Read from /me/membership, which no gate closes: a limited reader
+ * sees here why, and how to come back.
  */
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, CalendarClock } from "lucide-react";
 import { v1 } from "@/lib/api/v1/client";
 import type { MembershipSummary, MyMembership, MyPeriod } from "@/lib/api/v1/types_membership";
 import { t } from "@/lib/i18n";
-import { formatDateYear } from "@/lib/time";
+import { formatDateLong, formatDateYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { Card, ErrorState, SkeletonCards } from "@/product/shared/States";
 import { coverNow, graceDays } from "./cover";
-import { membershipLine, priceText, showsDaysLeft } from "./membership";
+import {
+  membershipLine,
+  membershipQuiet,
+  priceText,
+  renewsFrom,
+  showsDaysLeft,
+} from "./membership";
 import { MembershipDiscounts } from "./MembershipDiscounts";
 import { MembershipPlan } from "./MembershipPlan";
-import { PaymentRequestPanel } from "./PaymentRequestPanel";
+import { PaymentRequestPanel, useAsksWhom } from "./PaymentRequestPanel";
 import { Part, Row } from "./pieces";
 import { RenewOptions } from "./RenewOptions";
 
@@ -33,10 +40,11 @@ function kindText(m: MembershipSummary): string | null {
 export function StateCard({ view, now }: { view: MyMembership; now?: number }) {
   const { membership: m, periods, enforced, plan, discounts } = view;
   if (!m) return null;
-  const quiet = m.state === "active" || m.state === "renewed" || m.state === "trial";
+  const quiet = membershipQuiet(m);
   const cover = coverNow(m, periods, now);
   const grace = graceDays(m);
   const kind = kindText(m);
+  const from = renewsFrom(m);
   const prices = discounts.offer?.prices.length ? discounts.offer.prices : plan.prices;
   return (
     <Card premium className="space-y-3 p-4" data-testid="membership-now">
@@ -72,6 +80,11 @@ export function StateCard({ view, now }: { view: MyMembership; now?: number }) {
               : ""}
           </p>
         ) : null}
+        {from && !m.will_not_renew ? (
+          <p className="text-sm text-muted-foreground" data-testid="membership-renews-from">
+            {t("profile.membership.renewsFrom", { date: formatDateLong(from) })}
+          </p>
+        ) : null}
         {m.will_not_renew ? (
           <p className="text-sm text-muted-foreground">{t("profile.membership.willNotRenew")}</p>
         ) : null}
@@ -94,7 +107,7 @@ export function StateCard({ view, now }: { view: MyMembership; now?: number }) {
       {prices.length ? (
         <dl className="border-t border-gold/20 pt-1">
           <Row label={t("profile.membership.value")}>
-            <span className="numeric font-display font-bold" data-testid="membership-value">
+            <span className="numeric font-bold" data-testid="membership-value">
               {prices.map(priceText).join(` ${t("profile.membership.plan.or")} `)}
             </span>
             {discounts.offer ? (
@@ -162,17 +175,17 @@ export function PastPayments({ periods }: { periods: readonly MyPeriod[] }) {
 
 export function MembershipView({ view }: { view: MyMembership }) {
   const m = view.membership;
+  const doubts = useAsksWhom(m?.state);
   if (!m) return null;
   return (
     <div className="space-y-6" data-testid="membership-card" data-state={m.state}>
       <StateCard view={view} />
-      <PaymentRequestPanel state={m.state} />
+      <PaymentRequestPanel state={m.state} contact={view.renew} />
       <MembershipDiscounts discounts={view.discounts} />
       <PastPayments periods={view.periods} />
       <MembershipPlan plan={view.plan} member={m.kind === "paid"} />
-      {m.state !== "none" ? (
+      {doubts ? (
         <Part title={t("profile.membership.doubts")}>
-          <p className="text-sm text-muted-foreground">{t("profile.membership.renewHelp")}</p>
           <RenewOptions contact={view.renew} />
         </Part>
       ) : null}

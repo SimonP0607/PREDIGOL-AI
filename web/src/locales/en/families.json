@@ -8,12 +8,12 @@
     "shadow": "In shadow",
     "off": "Off",
     "none": "No passes",
-    "offHelp": "The switch of the families (FBI_FAMILY_DECISIONS) is off: the worker does not decide, settle or learn for them. What you see below is what had already been written.",
-    "noneHelp": "The cycle of the families has not run in the last 7 days. Its switch (FBI_FAMILY_DECISIONS) is off by default: it is turned to shadow only when the owner decides so."
+    "offHelp": "The cycle of the families is off: it does not decide, settle or learn. What is below was already written.",
+    "noneHelp": "The cycle of the families has not run in the last 7 days. It stays off until you decide to turn it on."
   },
   "cycle": {
     "title": "The cycle",
-    "help": "Four steps of the worker: deciding (one pass an hour, inside the job that decides every quarter of an hour) and, at night, settling, the post-mortem and remembering. It shows the last time each one really worked: a quarter of an hour in which no pass was due does not count."
+    "help": "Four steps: deciding (once an hour) and, at night, settling, the post-mortem and remembering. It shows the last time each one really worked."
   },
   "step": {
     "families": "Decide",

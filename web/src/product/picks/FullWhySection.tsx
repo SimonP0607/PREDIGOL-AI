@@ -80,15 +80,7 @@ export function FullWhySection({
               </p>
             </div>
           ) : null}
-          {market !== null ? (
-            <ProbCompare
-              model={model}
-              market={market}
-              modelLabel={t("records.card.modelLabel")}
-              marketLabel={t("records.card.marketLabel")}
-              digits={0}
-            />
-          ) : null}
+          {market !== null ? <ProbCompare model={model} market={market} /> : null}
           <WhyPickButton
             pickId={pickId}
             testId="full-why-how"

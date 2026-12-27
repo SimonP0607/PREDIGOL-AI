@@ -82,6 +82,7 @@ describe("a competition and its country (UX-475)", () => {
     const one = new Set([
       "components/football/Logos.tsx",
       "product/competitions/SeasonTables.tsx",
+      "product/match/CalendarBlock.tsx",
       "product/match/ContextBlocks.tsx",
       "product/match/calendar.ts",
       "product/parlays/BuilderControls.tsx",

@@ -12,9 +12,11 @@ markets, the contract). It is used only while ``FBI_ODDS_BOOK_REFRESH`` is on an
 the catalogue reads as it always did. ``since`` is the book's ``in_force_since``: like the extractor's, it belongs to the answer,
 not to each price.
 
-Only the types the catalogue structures are taken (the bets ``tax-v2`` extracts in ``CATALOG_FAMILIES``), with the family, period
-and subject of ``tax-v2``, so a market has the same key on both screens - and only the lines the extractor reads of them
-(``quote_parse.reads_line``: of the corners of the first half, the half lines).
+Only the types the catalogue structures are taken (the bets ``tax-v2`` extracts in ``CATALOG_FAMILIES``), with the family, period and subject of
+``tax-v2``, so a market has the same key on both screens - and only the lines the extractor reads of them (``quote_parse.reads_line``: of the
+corners of the first half, the half lines). The bets that are read here and nowhere else (``quote_taxonomy.SHOWN``, IA-574: the European
+handicap, odd or even, the exact score) come only when asked for (``shown``): the tab of the markets and the probability beside each price
+ask, and Mi parlay, the chronicle, the coverage and the reader's own odds read what they always did.
 """
 
 from __future__ import annotations
@@ -30,7 +32,7 @@ from psycopg.rows import dict_row
 
 from fbi.odds.quote_current import CATALOG_FAMILIES, CurrentBook, CurrentQuote, InForce
 from fbi.odds.quote_parse import reads_line
-from fbi.odds.quote_taxonomy import BetSpec, extracted_specs
+from fbi.odds.quote_taxonomy import BetSpec, catalogue_specs
 
 BOOK_ROWS_SQL = """
 SELECT d.provider_bet_id AS bet_id, b.captured_at, b.in_force_since, b.checked_at, b.newer_pending, b.summary
@@ -68,9 +70,10 @@ class Bookmaker:
     name: str
 
 
-def structured_specs() -> dict[int, BetSpec]:
-    """The bets the catalogue structures: those ``tax-v2`` extracts in the catalogue's families."""
-    return {s.bet_id: s for s in extracted_specs() if s.family in CATALOG_FAMILIES}
+def structured_specs(*, shown: bool = False) -> dict[int, BetSpec]:
+    """The bets the catalogue structures: those ``tax-v2`` extracts in the catalogue's families and, with ``shown``, those it reads off the book
+    alone."""
+    return {s.bet_id: s for s in catalogue_specs() if s.family in CATALOG_FAMILIES and (shown or not s.shown)}
 
 
 def provider_bookmakers(summary: Mapping[str, Any]) -> set[int]:
@@ -100,10 +103,10 @@ def quotes_of(spec: BetSpec, summary: Mapping[str, Any], bookmakers: Mapping[int
     return out
 
 
-def quotes_of_rows(rows: Iterable[tuple[int, Mapping[str, Any], datetime, datetime]],
-                   bookmakers: Mapping[int, Bookmaker]) -> list[CurrentQuote]:
+def quotes_of_rows(rows: Iterable[tuple[int, Mapping[str, Any], datetime, datetime]], bookmakers: Mapping[int, Bookmaker], *,
+                   shown: bool = False) -> list[CurrentQuote]:
     """Every price of the rows ``(bet_id, summary, captured_at, since)`` whose bet the catalogue structures."""
-    specs = structured_specs()
+    specs = structured_specs(shown=shown)
     quotes: list[CurrentQuote] = []
     for bet_id, summary, captured_at, since in rows:
         spec = specs.get(bet_id)
@@ -112,30 +115,32 @@ def quotes_of_rows(rows: Iterable[tuple[int, Mapping[str, Any], datetime, dateti
     return quotes
 
 
-def read_book_in_force(conn: psycopg.Connection[Any], fixture_id: int) -> CurrentBook | None:
+def read_book_in_force(conn: psycopg.Connection[Any], fixture_id: int, *, shown: bool = False) -> CurrentBook | None:
     """The match's prices in force as the book holds them, for the catalogue. None when the match does not exist or the book has
-    no row of a type the catalogue structures for it (not built yet, or nothing in force): the caller reads as it always did."""
+    no row of a type the catalogue structures for it (not built yet, or nothing in force): the caller reads as it always did.
+    ``shown``: with the bets that are read here alone (IA-574)."""
+    specs = structured_specs(shown=shown)
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(FIXTURE_SQL, {"f": fixture_id})
         fixture = cur.fetchone()
         if fixture is None:
             return None
         cur.execute(BOOK_ROWS_SQL, {"f": fixture_id})
-        rows = [r for r in cur.fetchall() if int(r["bet_id"]) in structured_specs()]
+        rows = [r for r in cur.fetchall() if int(r["bet_id"]) in specs]
         if not rows:
             return None
         ids = sorted({p for r in rows for p in provider_bookmakers(r["summary"])})
         cur.execute(BOOKMAKERS_SQL, {"ids": ids})
         bookmakers = {int(b["provider_bookmaker_id"]): Bookmaker(int(b["id"]), str(b["name"])) for b in cur.fetchall()}
-    return build_book(fixture_id, fixture["kickoff_at"], rows, bookmakers)
+    return build_book(fixture_id, fixture["kickoff_at"], rows, bookmakers, shown=shown)
 
 
-def build_book(fixture_id: int, kickoff_at: datetime, rows: Sequence[Mapping[str, Any]],
-               bookmakers: Mapping[int, Bookmaker]) -> CurrentBook:
+def build_book(fixture_id: int, kickoff_at: datetime, rows: Sequence[Mapping[str, Any]], bookmakers: Mapping[int, Bookmaker], *,
+               shown: bool = False) -> CurrentBook:
     """The ``CurrentBook`` of the book's rows (``bet_id``, ``captured_at``, ``in_force_since``, ``checked_at``,
     ``newer_pending``, ``summary``). Pure."""
     quotes = quotes_of_rows(
-        ((int(r["bet_id"]), r["summary"], r["captured_at"], r["in_force_since"] or r["captured_at"]) for r in rows), bookmakers)
+        ((int(r["bet_id"]), r["summary"], r["captured_at"], r["in_force_since"] or r["captured_at"]) for r in rows), bookmakers, shown=shown)
     head = rows[0]
     return CurrentBook(
         fixture_id=fixture_id, kickoff_at=kickoff_at,

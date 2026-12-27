@@ -1,4 +1,5 @@
 /** TanStack Query option factories for the live API. */
+import type { StreakKey, StreakWindow } from "./types_streaks";
 import { infiniteQueryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { filterParams, v1, type AuditFamily, type MatchQuery } from "./client";
 import type { StatsContext, StatsScope } from "./types_stats";
@@ -220,16 +221,26 @@ export const live = {
     queryFn: () => v1.myPicks(),
     refetchInterval: 2 * MINUTE,
   },
+  /** «Por jugar» of Mis picks (UX-512): the reader's picks and parlays still to be decided, the most the API serves at once. */
+  myOpenPicks: {
+    queryKey: ["v1", "me", "picks", "open"],
+    queryFn: () => v1.myPicks({ status: "open", limit: 200 }),
+    refetchInterval: MINUTE,
+  },
+  myOpenParlays: {
+    queryKey: ["v1", "me", "parlays", "open"],
+    queryFn: () => v1.myParlays({ status: "open", limit: 100 }),
+    refetchInterval: MINUTE,
+  },
   /**
-   * The saved picks a page at a time (plan UX, A1: "Todo" was cut at 500 and called everything): `size` per page,
-   * the next page from `meta.next_cursor`. Mis picks lists with pages of 25 (parlays: 10); the recap reads every
-   * page, of 500 (parlays: 200, the most the API serves).
+   * The saved picks a page at a time (plan UX, A1: "Todo" was cut at 500 and called everything), under the filter of Mis picks when one
+   * is given (plan UX, B5) and only the settled ones for «Terminados»: `size` per page, the next page from `meta.next_cursor`. The charts
+   * read every page, of 500 (parlays: 200, the most the API serves).
    */
-  /** The reader's saved picks a page at a time, under the filter of Mis picks when one is given (plan UX, B5). */
-  myPicksPages: (size: number, filter?: MyPicksFilter) =>
+  myPicksPages: (size: number, filter?: MyPicksFilter, status?: "open" | "settled") =>
     infiniteQueryOptions({
-      queryKey: ["v1", "me", "picks", "pages", size, filterParams(filter)],
-      queryFn: ({ pageParam }) => v1.myPicks({ limit: size, cursor: pageParam, filter }),
+      queryKey: ["v1", "me", "picks", "pages", size, filterParams(filter), status ?? "all"],
+      queryFn: ({ pageParam }) => v1.myPicks({ limit: size, cursor: pageParam, filter, status }),
       initialPageParam: undefined as string | undefined,
       getNextPageParam: (last) => last.meta.next_cursor ?? undefined,
       refetchInterval: 2 * MINUTE,
@@ -240,10 +251,10 @@ export const live = {
     queryFn: () => v1.myPicksSummary(filter),
     refetchInterval: 2 * MINUTE,
   }),
-  myParlaysPages: (size: number) =>
+  myParlaysPages: (size: number, status?: "open" | "settled") =>
     infiniteQueryOptions({
-      queryKey: ["v1", "me", "parlays", "pages", size],
-      queryFn: ({ pageParam }) => v1.myParlays({ limit: size, cursor: pageParam }),
+      queryKey: ["v1", "me", "parlays", "pages", size, status ?? "all"],
+      queryFn: ({ pageParam }) => v1.myParlays({ limit: size, cursor: pageParam, status }),
       initialPageParam: undefined as string | undefined,
       getNextPageParam: (last) => last.meta.next_cursor ?? undefined,
       refetchInterval: 2 * MINUTE,
@@ -496,6 +507,29 @@ export const live = {
     queryKey: ["v1", "team-schedule-difficulty", id],
     queryFn: () => v1.teamScheduleDifficulty(id),
     staleTime: MINUTE,
+    retry: false,
+  }),
+  /** Rachas (UX-522): the API keeps them ten minutes; they change when a match ends. */
+  streaks: (window: StreakWindow) => ({
+    queryKey: ["v1", "streaks", window],
+    queryFn: () => v1.streaks(window),
+    staleTime: 5 * MINUTE,
+  }),
+  streakHighlight: {
+    queryKey: ["v1", "streaks", "highlight"],
+    queryFn: v1.streakHighlight,
+    staleTime: 5 * MINUTE,
+    retry: false,
+  },
+  teamStreak: (id: number, key: StreakKey) => ({
+    queryKey: ["v1", "streaks", "team", id, key],
+    queryFn: () => v1.teamStreak(id, key),
+    staleTime: 5 * MINUTE,
+  }),
+  matchStreaks: (id: number | string) => ({
+    queryKey: ["v1", "streaks", "match", String(id)],
+    queryFn: () => v1.matchStreaks(id),
+    staleTime: 5 * MINUTE,
     retry: false,
   }),
   /** Recomputed once a night (08:00 UTC): ten minutes is as fresh as it gets. */

@@ -59,7 +59,13 @@ at worst, and a duplicated tick costs nothing at all.
   * ``family_forecasts``  every 3 hours (``FBI_FAMILY_FORECAST_MINUTES``): the goals of each half, the corners and the cards of the
     upcoming matches (``fbi.families``, plan F10), a negative binomial per team, written to the forecast table under ``family-v1``.
     Research: the forecast of a match reads none of it; only the Admin Console's preview of a match shows it, in a section of its own.
-    Database only; ``FBI_FAMILY_FORECASTS=0`` switches it off.
+    Database only; ``FBI_FAMILY_FORECASTS=0`` switches it off. While ``FBI_FAMILY_LEVEL`` is ``shadow`` (off by default) the same job
+    then runs the pass of ``fbi.familylevel`` (IA-564, ``family-level-v1``) with the same moment: each family with the mean of each
+    side multiplied by the week's level, written under a version no reader asks for, only beside a market the family has stated.
+  * ``family_match``  every 5 min, only while ``FBI_FAMILY_MATCH`` is not off (off by default): the corners, the cards, the shots and the fouls of the
+    matches whose two official line-ups have just come in, stated again with their match (``fbi.familylevel.match_job``, IA-578 and IA-582,
+    ``family-match-v1``); nothing to do, nothing written. ``family_forecasts`` states every upcoming match after its own passes, with how strong
+    each side is, the other counts of the match and the men the provider reports out. Database only.
   * ``odds_book_build``  every 10 min (``FBI_ODDS_BOOK_MINUTES``), only while ``FBI_ODDS_BOOK`` is on (off by default): the
     current-price book (``fbi.odds.book``, plan Cuotas BE-010) of the matches whose asks or extractions changed, read back from
     RAW for every bet type tax-v3 can read, and the rows of matches that kicked off more than 6 h ago deleted. Database and RAW
@@ -1144,8 +1150,101 @@ async def _match_knowledge() -> None:
 def _family_forecasts_now() -> None:
     from fbi.families.job import run_job
 
+    moment = now()
+    started = time.monotonic()
     with _connect() as conn:
-        run_job(conn, now=now(), code_version=code_version())
+        run_job(conn, now=moment, code_version=code_version())
+    _family_level_now(moment)
+    _family_own_now(moment, spent=time.monotonic() - started)
+    _family_league_now(moment, spent=lambda: time.monotonic() - started)
+    _family_match_now(moment)
+
+
+def _family_level_now(moment: datetime) -> None:
+    """The families with their level re-adjusted every week, kept beside them (IA-564, ``family-level-v1``): one pass right after the
+    families' own, with the same moment, only while ``FBI_FAMILY_LEVEL`` is ``shadow`` (off by default). Never raises; writes only the
+    forecast table under its own version and one model version a week and family; nothing a reader, a pick or a decision reads."""
+    from fbi.familylevel import job as family_level
+
+    if family_level.mode() != "shadow":
+        return
+    try:
+        with _connect() as conn:
+            report = family_level.run_pass(conn, now=moment, code_version=code_version())
+        log.info("family_level.pass", **report.as_log())
+    except Exception as exc:
+        log.error("family_level.pass_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+def _family_own_now(moment: datetime, *, spent: float = 0.0) -> None:
+    """The shots and the shots on target of each match, which no family states (IA-567, ``family-own-v1``): one pass after the families'
+    and the level's, with the same moment, only while ``FBI_FAMILY_OWN`` is ``shadow`` (off by default). Never raises; writes only the
+    forecast table under its own version and one model version a week and count; only the owner's sheet of a match reads it.
+    ``spent``: the seconds the job has run before it - a week is measured (minutes, once a week) only when they left the time for it."""
+    from fbi.familylevel import own
+
+    if own.mode() != "shadow":
+        return
+    try:
+        with _connect() as conn:
+            report = own.run_pass(conn, now=moment, code_version=code_version(), may_measure=spent <= own.MEASURE_WITHIN)
+        log.info("family_own.pass", **report.as_log())
+    except Exception as exc:
+        log.error("family_own.pass_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+def _family_league_now(moment: datetime, *, spent: Callable[[], float]) -> None:
+    """The cards, the yellow cards and the shots of each match with the level of its competition (IA-575, ``family-league-v2``): one pass
+    after the three before it, with the same moment, only while ``FBI_FAMILY_LEAGUE`` is ``shadow`` (off by default). Never raises; writes
+    only the forecast table under its own version and one model version a week and count; the board of prices reads the lines that passed
+    their test. ``spent``: the seconds the job has run, asked before each count - a week is measured only when there is time left for it."""
+    from fbi.familylevel import league, own
+
+    if own.mode(switch=league.SWITCH) != "shadow":
+        return
+    try:
+        with _connect() as conn:
+            report = own.run_pass(conn, now=moment, code_version=code_version(), specs=league.SPECS, edition=league.EDITION,
+                                  may_measure=lambda: spent() <= own.MEASURE_WITHIN)
+        log.info("family_league.pass", **report.as_log())
+    except Exception as exc:
+        log.error("family_league.pass_failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+def _family_match_now(moment: datetime, *, every: bool = True) -> dict[str, Any]:
+    """The corners, the cards, the shots and the fouls of each match stated with it (IA-582, IA-578, ``family-match-v1``), while ``FBI_FAMILY_MATCH``
+    is not ``off`` (its default): every upcoming match after the passes whose rows it starts from, or (``every`` false) only those whose two
+    line-ups have just come in. Never raises; writes only the forecast table under its own version and one model version per count, way of
+    knowing who plays and measurement; the board of prices reads it when the switch is ``on``."""
+    from fbi.familylevel import match_job
+
+    if match_job.mode() == "off":
+        return {}
+    try:
+        with _connect() as conn:
+            report = match_job.run_pass(conn, now=moment, code_version=code_version(), every=every)
+        if every or report.targets:
+            log.info("family_match.pass", every=every, **report.as_log())
+        return report.as_log()
+    except Exception as exc:
+        log.error("family_match.pass_failed", every=every, error=f"{type(exc).__name__}: {exc}"[:300])
+        return {}
+
+
+@_booked("family_match")
+def _family_match_due_now() -> None:
+    """The matches whose line-ups have just come in. A pass with nothing due leaves its row in the ledger and nothing else."""
+    from fbi.familylevel import match_job
+
+    if match_job.mode() == "off":
+        job_book.skip()
+        return
+    _family_match_now(now(), every=False)
+
+
+async def _family_match() -> None:
+    new_run_id()
+    await asyncio.to_thread(_family_match_due_now)
 
 
 @_booked("scenarios_shadow")
@@ -2610,7 +2709,7 @@ WORKER_JOB_TYPES = frozenset({
     "pick_pipeline", "quality_sweep", "context_refresh", "context_due", "results_repair", "final_prematch",
     "reference_refresh", "catalogue_refresh", "elo_refresh", "post_match_detail", "historical_validation",
     "research_monitor", "research_v2", "feature_build", "pick_settlement", "odds_quotes_extract",
-    "competition_structure", "referee_identity", "player_history", "match_knowledge", "family_forecasts",
+    "competition_structure", "referee_identity", "player_history", "match_knowledge", "family_forecasts", "family_match",
     "synthetic_journey", "user_narrative", "odds_book_build", "odds_book_refresh", "chronicle_review",
     "lineup_watch", "lifecycle_shadow", "scenarios_shadow", "signals_ingest", "decision_v2_shadow", "lineup_estimate_shadow",
     "player_forecast_shadow", "stats_documents", "stats_recalc", "image_mirror", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
@@ -2894,7 +2993,7 @@ def _exa_day_report_now() -> None:
                 report = replace(report, month=exa_cuts.month_view(conn, at=at, settings=AiSettings.from_env()))
             except Exception as exc:
                 log.warning("ai.exa_cuts.month_failed", error=f"{type(exc).__name__}: {exc}"[:300])
-        if _exa_send("Investigación web del día", exa_cuts.text_day(report)):
+        if _exa_send(exa_cuts.DAY_TITLE, exa_cuts.text_day(report)):
             job_book.count(1)
             log.info("ai.exa_cuts.day_sent", day=report.day.isoformat(), searched=report.searched, cut=len(report.cut),
                      refreshed=report.refreshed, no_refresh=len(report.no_refresh), version=exa_cuts.VERSION)
@@ -3253,6 +3352,13 @@ async def main() -> None:
     else:
         log.warning("worker.family_forecasts_off",
                     hint="FBI_FAMILY_FORECASTS=0: the goals of each half, the corners and the cards are not being forecast")
+    from fbi.familylevel import match_job
+
+    if match_job.mode() != "off":
+        scheduler.add_job(_deadline("family_match", "family_match", _family_match), "interval", minutes=match_job.EVERY_MINUTES, id="family_match",
+                          max_instances=1, coalesce=True, misfire_grace_time=match_job.EVERY_MINUTES * 60, next_run_time=moment + timedelta(minutes=5))
+    else:
+        log.info("worker.family_match_off", hint="FBI_FAMILY_MATCH off: no count is stated with its match (IA-578, IA-582)")
     scheduler.add_job(_outcome_cal_fit, "cron", hour=OUTCOME_CAL_HOUR, minute=OUTCOME_CAL_MINUTE, timezone="UTC", id="outcome_cal_fit",
                       max_instances=1, coalesce=True, misfire_grace_time=6 * 3600)
     from fbi.ops.synthetic import EVERY_MINUTES as SYNTHETIC_MINUTES

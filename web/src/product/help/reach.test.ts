@@ -80,9 +80,8 @@ describe("the answers name only the channels that are published", () => {
     const text = faqAnswer("renew", WITHOUT_WHATSAPP);
     expect(text).toContain("escríbenos por correo");
     const none = faqAnswer("renew", NO_REACH);
-    expect(none).toContain("Ayuda → «Hablar con una persona»");
-    expect(none).toContain(t("support.help.actions.person"));
-    expect(reachPhrase(NO_REACH)).toContain("Hablar con una persona");
+    expect(none).toContain("escríbenos desde Ayuda");
+    expect(reachPhrase(NO_REACH)).toBe("escríbenos desde Ayuda");
   });
 
   test("the e-mail is not named when it is not published", () => {
@@ -119,7 +118,6 @@ describe("the answers name only the channels that are published", () => {
         expect(text, key).not.toMatch(/whatsapp/i);
         expect(text, key).not.toContain("{reach}");
       }
-      expect(t("support.help.channels.telegramNote")).not.toMatch(/whatsapp/i);
       expect(t("errors.too_many_tickets")).not.toMatch(/whatsapp/i);
     }
   });

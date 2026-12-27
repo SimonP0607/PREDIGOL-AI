@@ -90,6 +90,25 @@ export function whatsappLink(digits: string, text: string): string {
   return `https://wa.me/${digits.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 }
 
+/** Nothing to do about it now: it runs, it was renewed or it is a trial that has days left. */
+export function membershipQuiet(m: Pick<MembershipSummary, "state" | "limited">): boolean {
+  return (
+    m.state === "active" ||
+    m.state === "renewed" ||
+    m.state === "trial" ||
+    (m.state === "none" && !m.limited)
+  );
+}
+
+/** From when it can be renewed here, for whoever wants to pay before being told: the days of notice of the server (membership.py). */
+export function renewsFrom(
+  m: Pick<MembershipSummary, "state" | "kind" | "ends_at">,
+): string | null {
+  if (!m.ends_at || !["trial", "active"].includes(m.state)) return null;
+  const notice = m.kind === "trial" ? 3 : 7;
+  return new Date(Date.parse(m.ends_at) - notice * 86_400_000).toISOString();
+}
+
 /** Days left are said while the cover runs. */
 export function showsDaysLeft(m: MembershipSummary): boolean {
   return (
@@ -99,14 +118,17 @@ export function showsDaysLeft(m: MembershipSummary): boolean {
   );
 }
 
-/** One price as the reader reads it: "150.000 COP" in Spanish, "150,000 COP" in English; cents only when there are. */
+/** An amount as the reader writes it: "150.000" in Spanish, "150,000" in English; cents only when there are. */
+export function localAmount(amount: string): string {
+  const value = Number(amount);
+  return Number.isFinite(value) && Number.isInteger(value)
+    ? localInt(value)
+    : localDecimalText(amount);
+}
+
+/** One price as the reader reads it: "150.000 COP" in Spanish, "150,000 COP" in English. */
 export function priceText(p: PlanPrice): string {
-  const value = Number(p.amount);
-  const number =
-    Number.isFinite(value) && Number.isInteger(value)
-      ? localInt(value)
-      : localDecimalText(p.amount);
-  return `${number} ${p.currency}`;
+  return `${localAmount(p.amount)} ${p.currency}`;
 }
 
 /** "150.000 COP o 50 USD al mes", or null while the owner has set no price - a price is never guessed. */

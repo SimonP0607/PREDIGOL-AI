@@ -18,10 +18,10 @@ describe("the titles of the console", () => {
     expect(column(1)).toEqual(words(en.nav));
   });
 
-  test("«Aprendizaje · PrediGol Admin», in the language the page is served in", () => {
+  test("«Aprendizaje · Consola de PrediGol», in the language the page is served in", () => {
     const head = consoleTitled("learning");
-    expect(head(at("es")).meta).toEqual([{ title: "Aprendizaje · PrediGol Admin" }]);
-    expect(head(at("en")).meta).toEqual([{ title: "Learning · PrediGol Admin" }]);
+    expect(head(at("es")).meta).toEqual([{ title: "Aprendizaje · Consola de PrediGol" }]);
+    expect(head(at("en")).meta).toEqual([{ title: "Learning · PrediGol console" }]);
   });
 
   test("every page of the console takes its title from here, with nothing else in its head", () => {

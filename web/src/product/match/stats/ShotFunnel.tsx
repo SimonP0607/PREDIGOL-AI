@@ -1,11 +1,10 @@
 /**
- * «Embudo de remate» and «Zona de remate · 2 zonas» (plan PM, PM-10-01, OP-22, lámina I01 «M01»; FE-005): what a team made of its
- * shots, and where it took them from - inside or outside the box, the provider's only two zones. Drawn only with
+ * «Qué hicieron con sus tiros» and «Desde dónde tiraron» (plan PM, PM-10-01, OP-22, lámina I01 «M01»; FE-005): what a team made of its
+ * shots, and where it took them from - inside or outside the box, the only two zones there are. Drawn only with
  * `FBI_MATCH_SHOT_FUNNEL` on and team statistics of level B or better (the page decides: `StatsTab`).
  *
- * Each card is an `EvidenceChart` (PM-10-06): its level (E1, descriptive: one match), its reading sentence with the sample (one
- * match) and the origin, its «ficha» and a table with the same figures one tap away. The bars are the system's `StatBars`; the two
- * zones are a box inside a box, the inner one the area. «2 zonas» is in the title: it is not a shot map.
+ * Each card is an `EvidenceChart` (PM-10-06): its level (E1, descriptive: one match) and its sentence for a screen reader, which also
+ * gets the figures as sentences. Every number of the drawing is written beside it, so it carries no table of its own (UX-505).
  */
 import type { ReactNode } from "react";
 import { EvidenceChart } from "@/components/analytics/EvidenceChart";
@@ -33,67 +32,8 @@ function pctText(v: number | null): string | null {
   return v === null ? null : `${localInt(v)}\u00a0%`;
 }
 
-/** The same figures as a table, folded: the chart's equivalent for a screen reader, a keyboard or a copy. */
-export function EquivalentTable({
-  caption,
-  teams,
-  rows,
-}: {
-  caption: string;
-  teams: FunnelTeams;
-  rows: { key: string; label: string; home: string; away: string }[];
-}) {
-  return (
-    <details className="group text-caption">
-      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-md px-1 font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-        {t("matchviz.table.show")}
-      </summary>
-      <table className="mt-1 w-full border-collapse text-left text-xs">
-        <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr className="border-b border-border text-muted-foreground">
-            <th scope="col" className="py-1.5 pr-2 font-medium">
-              {t("matchviz.table.datum")}
-            </th>
-            <th scope="col" className="py-1.5 pr-2 text-right font-medium">
-              {teams.home.name}
-            </th>
-            <th scope="col" className="py-1.5 text-right font-medium">
-              {teams.away.name}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key} data-row={r.key} className="border-b border-border/60 last:border-0">
-              <th scope="row" className="py-1.5 pr-2 font-normal text-muted-foreground">
-                {r.label}
-              </th>
-              <td className="numeric py-1.5 pr-2 text-right">{r.home}</td>
-              <td className="numeric py-1.5 text-right">{r.away}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </details>
-  );
-}
-
-function withPct(value: number, whole: number): string {
-  const p = share(value, whole);
-  return p === null ? localInt(value) : `${localInt(value)} (${localInt(p)}\u00a0%)`;
-}
-
 /** «Embudo de remate»: shots, on target and goals of each side, each step against the side's own shots. */
-export function ShotFunnelCard({
-  funnel,
-  teams,
-  source,
-}: {
-  funnel: Funnel;
-  teams: FunnelTeams;
-  source: string;
-}) {
+export function ShotFunnelCard({ funnel, teams }: { funnel: Funnel; teams: FunnelTeams }) {
   const steps = [
     { key: "shots", home: funnel.home.shots, away: funnel.away.shots },
     { key: "onTarget", home: funnel.home.onTarget, away: funnel.away.onTarget },
@@ -118,18 +58,14 @@ export function ShotFunnelCard({
     <EvidenceChart
       testId="shot-funnel"
       title={t("matchviz.funnel.title")}
-      subtitle={t("matchviz.funnel.subtitle")}
       evidence="E1"
       reading={{
         kind: "match",
         subject: t("matchviz.funnel.subject", { home: teams.home.name, away: teams.away.name }),
         n: 1,
-        source,
         minSample: 1,
       }}
       review={SHOT_FUNNEL_REVIEW}
-      method={t("matchviz.funnel.method")}
-      footer={t("matchviz.footer", { source, n: localInt(1) })}
     >
       <div className="space-y-4">
         <TeamsLegend home={teams.home} away={teams.away} />
@@ -156,16 +92,6 @@ export function ShotFunnelCard({
             {t("matchviz.funnel.goalsFromScore")}
           </p>
         ) : null}
-        <EquivalentTable
-          caption={t("matchviz.funnel.title")}
-          teams={teams}
-          rows={steps.map((s) => ({
-            key: s.key,
-            label: t(`matchviz.funnel.${s.key}`),
-            home: withPct(s.home, whole("home")),
-            away: withPct(s.away, whole("away")),
-          }))}
-        />
       </div>
     </EvidenceChart>
   );
@@ -251,12 +177,10 @@ function FigureRow({ label, home, away }: { label: string; home: string; away: s
 export function ShotZonesCard({
   zones,
   teams,
-  source,
   shots,
 }: {
   zones: ShotZones;
   teams: FunnelTeams;
-  source: string;
   /** The sides' shots, for xG per shot (from the funnel when it is drawn). */
   shots?: { home: number; away: number } | undefined;
 }) {
@@ -290,12 +214,6 @@ export function ShotZonesCard({
         away: fmtDecimal(pa, 2),
       });
   }
-  const zoneRows = (["inside", "outside"] as const).map((z) => ({
-    key: z,
-    label: t(z === "inside" ? "matchviz.zones.insideLong" : "matchviz.zones.outsideLong"),
-    home: withPct(home[z], home.inside + home.outside),
-    away: withPct(away[z], away.inside + away.outside),
-  }));
   const extra: ReactNode =
     figures.length > 0 ? (
       <ul className="rounded-xl border border-border px-3" data-testid="shot-zones-figures">
@@ -308,18 +226,14 @@ export function ShotZonesCard({
     <EvidenceChart
       testId="shot-zones"
       title={t("matchviz.zones.title")}
-      subtitle={t("matchviz.zones.subtitle")}
       evidence="E1"
       reading={{
         kind: "match",
         subject: t("matchviz.zones.subject", { home: teams.home.name, away: teams.away.name }),
         n: 1,
-        source,
         minSample: 1,
       }}
       review={SHOT_FUNNEL_REVIEW}
-      method={t("matchviz.zones.method")}
-      footer={t("matchviz.footer", { source, n: localInt(1) })}
     >
       <div className="space-y-3">
         <div className="grid grid-cols-2 gap-2">
@@ -327,15 +241,6 @@ export function ShotZonesCard({
           <ZoneBox side="away" team={teams.away} inside={away.inside} outside={away.outside} />
         </div>
         {extra}
-        <p className="text-caption text-muted-foreground" data-testid="shot-zones-honest">
-          {t("matchviz.zones.honest")}
-          {xg ? ` ${t("matchviz.zones.xgSource")}` : ""}
-        </p>
-        <EquivalentTable
-          caption={t("matchviz.zones.title")}
-          teams={teams}
-          rows={[...zoneRows, ...figures]}
-        />
       </div>
     </EvidenceChart>
   );

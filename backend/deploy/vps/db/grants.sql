@@ -716,6 +716,7 @@ DECLARE
     'news.story_texts                      interno     arwd  r',
     'picks.daily_set_items                 interno     arw   r',
     'picks.daily_sets                      interno     arw   r',
+    'picks.daily_shown                     interno     r     r',
     'picks.parlay_legs                     interno     arw   r',
     'picks.parlays                         interno     arw   r',
     'picks.pick_candidates                 interno     arw   r',
@@ -902,8 +903,13 @@ DECLARE
     'core.fixture_lineups: SELECT',
     'core.teams: SELECT',
     'core.competition_seasons: SELECT',
-    'picks.user_picks: SELECT (id, user_id, fixture_id, status, settled_at)',
+    -- (which selection it was and the score, UX-517: never its price, its bookmaker or what it paid)
+    'core.fixture_results: SELECT (fixture_id, reg_goals_home, reg_goals_away, et_goals_home)',
+    'picks.user_picks: SELECT (id, user_id, fixture_id, market_key, selection, line, status, settled_at)',
     'picks.user_parlays: SELECT (id, user_id, name, status, settled_at)',
+    'picks.user_parlay_legs: SELECT (user_parlay_id, leg_no, status)',
+    -- how many picks a day has and of which matches, for «Hoy hay picks» (UX-521): never which selection it is nor its price
+    'picks.daily_shown: SELECT',
     -- its cycles in the job ledger, and the synthetic journey's, which it watches
     'raw.ingestion_runs: SELECT, INSERT, UPDATE'
 -- messenger:end

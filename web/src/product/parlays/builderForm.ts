@@ -95,6 +95,16 @@ export function toBuilderQuery(f: BuilderForm): BuilderQuery {
   };
 }
 
+/** How many of the filters under «Más filtros» are on: the kinds of bet, the competitions, the odds of each and of the whole. */
+export function extraFilters(f: BuilderForm): number {
+  return [
+    f.markets.length > 0,
+    f.competitions.length > 0,
+    f.minOdds.trim() || f.maxOdds.trim(),
+    f.maxTotal.trim(),
+  ].filter(Boolean).length;
+}
+
 /** Changing the minimum pulls the maximum up with it, and the other way round: never an impossible pair. */
 export function withLegs(f: BuilderForm, which: "min" | "max", n: number): BuilderForm {
   const v = Math.max(BUILDER_MIN_LEGS, Math.min(BUILDER_MAX_LEGS, Math.round(n)));

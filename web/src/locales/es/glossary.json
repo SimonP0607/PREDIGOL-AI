@@ -1,19 +1,28 @@
 {
   "page": {
     "title": "Glosario",
-    "subtitle": "Una sola definición para cada palabra que PrediGol usa. Toca un término en cualquier pantalla y se abre aquí.",
-    "search": "Buscar un término",
+    "subtitle": "Qué quiere decir cada palabra. Toca una para leer más.",
+    "search": "Busca una palabra",
     "searchLabel": "Buscar en el glosario",
-    "noResults": "Ningún término coincide con «{query}».",
-    "count_one": "{count} término",
-    "count_other": "{count} términos",
-    "related": "Relacionado:",
+    "noResults": "Ninguna palabra coincide con «{query}».",
+    "count_one": "{count} palabra",
+    "count_other": "{count} palabras",
+    "related": "Lee también:",
     "categories": {
       "predigol": "Lo que dice PrediGol",
-      "prices": "Probabilidades y cuotas",
+      "prices": "Porcentajes y cuotas",
       "parlays": "Parlays",
       "results": "Resultados y cuentas",
-      "stats": "Estadísticas de equipos y jugadores"
+      "stats": "Estadísticas"
+    },
+    "groups": "Grupos de palabras",
+    "chips": {
+      "all": "Todas",
+      "predigol": "PrediGol",
+      "prices": "Cuotas",
+      "parlays": "Parlays",
+      "results": "Resultados",
+      "stats": "Estadísticas"
     }
   },
   "ui": {
@@ -22,233 +31,227 @@
   },
   "layers": {
     "title": "Pronóstico, valor y pick: tres cosas distintas",
-    "subtitle": "Que algo sea probable no significa que esté bien pagado, y que esté bien pagado no basta para que PrediGol lo recomiende.",
     "forecast": {
       "title": "Pronóstico",
       "question": "¿Qué es probable?",
-      "body": "La probabilidad que PrediGol da a cada resultado. No mira las cuotas."
+      "body": "La probabilidad que le damos a cada resultado. No mira las cuotas."
     },
     "value": {
       "title": "Valor",
       "question": "¿Está bien pagado?",
-      "body": "Compara esa probabilidad con la cuota: hay valor si paga más de lo que vale."
+      "body": "Hay valor si la cuota paga más de lo que vale según esa probabilidad."
     },
     "pick": {
       "title": "Pick",
       "question": "¿Lo recomienda PrediGol?",
-      "body": "Solo lo que tiene valor y pasa todas sus reglas. Si nada las pasa, no hay pick."
+      "body": "Solo lo que tiene valor y cumple todo lo que pedimos."
     }
   },
   "terms": {
     "forecast": {
       "name": "Pronóstico",
-      "short": "La probabilidad que PrediGol da a cada resultado de un partido. Dice qué es probable, no si está bien pagado.",
-      "long": "Sale del modelo de PrediGol, corregido con partidos ya jugados cuando hay una corrección comprobada. No es una recomendación ni una cuota: para saber si un resultado está bien pagado hay que compararlo con la cuota (eso es el valor), y lo que PrediGol recomienda es el pick."
+      "short": "La probabilidad que PrediGol le da a cada resultado de un partido. Dice qué es probable, no si está bien pagado.",
+      "long": "Sale de miles de partidos ya jugados y se comprueba con ellos. No es una recomendación: para eso hay que mirar también la cuota, y lo que recomendamos es el pick."
     },
     "range": {
       "name": "Rango",
-      "short": "Entre qué valores puede estar de verdad la probabilidad de PrediGol, según la incertidumbre medida. Cuanto más estrecho, más firme es el número.",
-      "long": "Un pronóstico del 55 % con rango entre 49 % y 61 % no puede presumir de más precisión que esa. Cuando no se ha podido medir, la pantalla dice «sin rango medido», y una probabilidad así no entra en los parlays de PrediGol."
+      "short": "Entre qué porcentajes puede estar de verdad un pronóstico. Cuanto más estrecho, más firme es el número.",
+      "long": "Un 55 % con rango de 49 % a 61 % no es más exacto que eso. Cuando no podemos medirlo, no lo mostramos."
     },
     "calibrated": {
       "name": "Calibrado",
-      "short": "Un pronóstico está calibrado cuando sus porcentajes se cumplen: de todo lo que dio con un 70 %, pasó más o menos el 70 %.",
-      "long": "PrediGol marca su pronóstico como «Calibrada» cuando corrigió la probabilidad del modelo con partidos ya jugados y esa corrección se comprobó. Solo publica cifras calibradas: un mercado cuya cifra no ha pasado la calibración no se muestra."
+      "short": "Un pronóstico está calibrado cuando sus porcentajes se cumplen: de todo lo que dio con 70 %, pasó más o menos el 70 %.",
+      "long": "Lo comprobamos con partidos ya jugados y solo publicamos los que pasan la prueba. Calibrado no quiere decir seguro: sigue siendo una probabilidad."
     },
     "value": {
       "name": "Valor",
-      "short": "Hay valor cuando la cuota paga más de lo que una opción vale según su probabilidad: a la larga ganaría más de lo que pierde.",
-      "long": "Una opción muy probable puede no tener valor si paga poco, y una poco probable puede tenerlo si paga mucho. El valor depende siempre del precio: sin cuota no hay valor que medir. Se mide con el valor esperado."
+      "short": "Hay valor cuando la cuota paga más de lo que algo vale según su probabilidad: a la larga, ganaría más de lo que pierde.",
+      "long": "Algo muy probable puede no tener valor si paga poco, y algo poco probable puede tenerlo si paga mucho. Depende siempre de la cuota."
     },
     "expectedValue": {
-      "name": "Valor esperado (VE)",
-      "short": "Lo que se ganaría o perdería de media por cada unidad apostada, a la larga: probabilidad × cuota − 1. Si es positivo, hay valor.",
-      "long": "Con una probabilidad del 50 % y una cuota de 2,20, el valor esperado es 0,5 × 2,2 − 1 = +0,10: diez céntimos por unidad de media en muchas apuestas, no en cada una. Es una cuenta con los números de hoy, no una promesa de ganancia."
+      "name": "Valor esperado",
+      "short": "Lo que ganarías o perderías en promedio por cada unidad apostada, a la larga. Si es positivo, hay valor.",
+      "long": "Es la probabilidad por la cuota, menos 1. Con 50 % y una cuota de 2,20 da +0,10: una décima de unidad en promedio, en muchas apuestas. No es una promesa."
     },
     "edge": {
       "name": "Ventaja",
-      "short": "Cuántos puntos porcentuales separan la probabilidad de PrediGol de la del mercado sin margen.",
-      "long": "Una ventaja de +4 pp significa que PrediGol ve la opción 4 puntos más probable que las casas. Necesita las dos probabilidades y, por sí sola, no dice si la cuota paga lo suficiente: eso lo dice el valor esperado."
+      "short": "Cuántos puntos más le da PrediGol a una opción que las casas.",
+      "long": "«9 puntos más que las casas» quiere decir, por ejemplo, que PrediGol le da 56 % y las casas, 47 %. Si la cuota paga lo suficiente lo dice el valor esperado."
     },
     "pick": {
       "name": "Pick",
-      "short": "La selección que PrediGol recomienda: la que tiene valor y pasa todas sus reglas a un precio que se puede tomar.",
-      "long": "No basta con que algo sea probable: el modelo tiene que haber superado al mercado sin margen en su propio histórico, la cuota tiene que ofrecerse en varias casas y dejar valor esperado positivo. Si ninguna selección lo cumple, ese día no hay pick: PrediGol nunca rellena."
+      "short": "Lo que PrediGol recomienda en un partido: una selección cuya cuota paga más de lo que vale y que cumple todo lo que pedimos.",
+      "long": "No basta con que algo sea probable. Si ninguna opción cumple los cinco pasos, ese día no hay picks: nunca rellenamos."
     },
     "probability": {
       "name": "Probabilidad",
-      "short": "Cuántas veces de cada cien pasaría algo. Un 60 % quiere decir que, en muchos partidos parecidos, ocurriría unas 60 veces de 100.",
-      "long": "Ninguna probabilidad garantiza un resultado: un 70 % falla tres veces de cada diez. PrediGol muestra su probabilidad y la del mercado por separado, para que se puedan comparar."
+      "short": "Cuántas veces de cada cien pasaría algo. Con 60 %, en muchos partidos parecidos pasaría unas 60 veces de 100.",
+      "long": "Ninguna garantiza un resultado: un 70 % falla tres de cada diez veces."
     },
     "impliedProbability": {
-      "name": "Probabilidad implícita",
-      "short": "La que se deduce de una cuota: 1 dividido entre la cuota. Todavía incluye el margen de la casa.",
-      "long": "Una cuota de 2,00 implica un 50 %. Si se suman las de todas las opciones de un mercado, el total pasa de 100 %: ese exceso es el margen."
+      "name": "Probabilidad de una cuota",
+      "short": "La que sale de dividir 1 entre la cuota. Todavía lleva dentro lo que se queda la casa.",
+      "long": "Una cuota de 2,00 da 50 %. Si sumas las de todas las opciones pasan de 100 %: lo que sobra es el margen."
     },
     "marketProbability": {
-      "name": "Probabilidad del mercado",
-      "short": "La probabilidad que dan las casas de apuestas en conjunto, una vez quitado su margen.",
-      "long": "Es la referencia que PrediGol tiene que superar. Se calcula con las cuotas de varias casas, quitando el margen para que las opciones de un mercado sumen 100 %."
+      "name": "Probabilidad según las casas",
+      "short": "La que dan las cuotas de varias casas juntas, sin lo que se quedan ellas.",
+      "long": "Es lo que PrediGol tiene que superar. Por eso ves las dos, una al lado de la otra."
     },
     "odds": {
       "name": "Cuota",
-      "short": "Lo que paga una casa por cada unidad apostada, contando la propia unidad: con una cuota de 2,50, una unidad acertada devuelve 2,50.",
-      "long": "PrediGol usa cuotas decimales. La ganancia neta es la cuota menos 1: 1,50 unidades con una cuota de 2,50. PrediGol no acepta apuestas ni maneja dinero: muestra las cuotas que publican las casas."
+      "short": "Lo que paga una casa por cada unidad apostada, contando la tuya: a 2,50, una unidad que acierta devuelve 2,50.",
+      "long": "Tu ganancia es la cuota menos 1: a 2,50 ganas 1,50. PrediGol no recibe apuestas: muestra las cuotas de las casas."
     },
     "bestOdds": {
       "name": "Mejor cuota",
-      "short": "La cuota más alta que PrediGol ha leído para una opción entre las casas que sigue, con la casa que la ofrece y cuándo se leyó.",
-      "long": "Las cuotas cambian: por eso cada una lleva la hora a la que se leyó. Un precio de una sola casa muy por encima de las demás se marca como atípico, porque suele estar desactualizado o ser un error."
+      "short": "La más alta que hay para una opción entre las casas que seguimos, con el nombre de la que la paga.",
+      "long": "Cambian a cada momento: arriba de la lista dice cuándo se leyeron. Si una casa paga muy por encima de las demás, lo avisamos: suele ser una cuota vieja o un error."
     },
     "margin": {
       "name": "Margen",
-      "short": "Lo que se queda la casa de apuestas: por eso las probabilidades implícitas de un mercado suman más de 100 %.",
-      "long": "Si un mercado de dos opciones paga 1,90 y 1,90, las implícitas suman 105,3 %: ese 5,3 % es el margen. Para comparar con justicia, PrediGol lo quita antes de calcular la probabilidad del mercado y la cuota justa."
+      "short": "Lo que se queda la casa. Por eso las probabilidades de todas las opciones suman más de 100 %.",
+      "long": "Si las dos opciones de una apuesta pagan 1,90, suman 105,3 %: ese 5,3 % es el margen. Lo quitamos antes de comparar."
     },
     "fairOdds": {
       "name": "Cuota justa",
-      "short": "La cuota que pagaría una opción si las casas no cobraran margen: 1 dividido entre la probabilidad del mercado sin margen.",
-      "long": "No es un precio que se pueda tomar: es una referencia. Si la mejor cuota está por encima de la justa, paga más de lo que el mercado cree que vale la opción. No es la cuota según PrediGol, que sale de la probabilidad de PrediGol."
+      "short": "La que pagaría una opción si las casas no se quedaran nada: 1 dividido entre la probabilidad según las casas.",
+      "long": "No se puede apostar a ella: sirve para comparar. Una cuota por encima de la justa paga más de lo que las casas creen que vale."
     },
     "predigolOdds": {
       "name": "Cuota según PrediGol",
-      "short": "La cuota con la que una opción no ganaría ni perdería a la larga según la probabilidad de PrediGol: 1 dividido entre esa probabilidad.",
-      "long": "Si una casa paga más que esta cuota, hay valor según PrediGol. No es un precio disponible ni es la cuota justa, que sale del mercado."
+      "short": "La cuota con la que no ganarías ni perderías a la larga, según nuestra probabilidad: 1 dividido entre ella.",
+      "long": "Si una casa paga más, hay valor. Ninguna casa la ofrece: sirve para comparar."
     },
     "bookmaker": {
       "name": "Casa de apuestas",
-      "short": "La empresa que publica las cuotas. PrediGol lee las de varias casas para compararlas; no es una casa ni acepta apuestas.",
-      "long": "Que una opción se ofrezca en varias casas es una de las condiciones de un pick: un precio que solo da una casa puede desaparecer o ser un error."
+      "short": "La empresa que recibe las apuestas y paga las cuotas. PrediGol compara las de varias; no es una casa.",
+      "long": "Para que algo sea pick tienen que ofrecerlo varias: una cuota que solo da una puede desaparecer o ser un error."
     },
     "market": {
       "name": "Mercado",
-      "short": "Un tipo de apuesta sobre un partido y sus opciones: 1X2 (local, empate, visitante), más o menos goles, ambos marcan, doble oportunidad…",
-      "long": "Cada mercado se liquida con sus propias reglas. PrediGol solo liquida los mercados que conoce: una opción de otro mercado no se puede guardar."
+      "short": "Un tipo de apuesta de un partido: quién gana, más o menos goles, ambos marcan, doble oportunidad…",
+      "long": "Cada uno tiene sus reglas. Solo se pueden guardar los que PrediGol sabe comprobar cuando termina el partido."
     },
     "line": {
       "name": "Línea",
-      "short": "El número que fija un mercado de más o menos o de hándicap: en «más de 2,5 goles», la línea es 2,5.",
-      "long": "Con una línea entera (2 o 3 goles) la apuesta se devuelve si el partido termina justo en ella. Con una de cuarto (2,25 o 2,75) se parte en dos mitades, y puede quedar medio ganada o medio perdida."
+      "short": "El número de una apuesta de más o menos, o de un hándicap: en «más de 2,5 goles», la línea es 2,5.",
+      "long": "Con una entera (2 o 3), si el partido termina justo ahí se devuelve. Con una de cuarto (2,25 o 2,75) se parte en dos mitades, y puede quedar medio ganado o medio perdido."
     },
     "parlay": {
       "name": "Parlay",
-      "short": "Una combinación de selecciones que solo gana si aciertan todas. Sus cuotas se multiplican, y también lo difícil que es acertarla.",
-      "long": "Una selección devuelta o anulada cuenta como cuota 1 y el parlay sigue con las demás; una perdida lo pierde entero. PrediGol solo arma parlays con selecciones que tienen valor una a una, y si no las hay no muestra ninguno."
+      "short": "Varias selecciones en una sola apuesta: ganas solo si aciertas todas. Las cuotas se multiplican, y lo difícil también.",
+      "long": "Con una que falle lo pierdes entero. Si una se devuelve o se anula, sigue con las demás, sin su cuota. PrediGol solo arma los suyos con picks."
     },
     "dependency": {
-      "name": "Dependencia",
-      "short": "Cuando los resultados de dos selecciones tienden a ir juntos, la probabilidad de acertar las dos no es simplemente la multiplicación de las dos.",
-      "long": "Pasa, por ejemplo, con selecciones del mismo partido o de la misma competición y día. PrediGol mide esa dependencia y, cuando la hay, solo la usa para bajar la probabilidad conjunta de un parlay, nunca para subirla."
+      "name": "Selecciones relacionadas",
+      "short": "Cuando lo que pasa en una influye en la otra. Entonces acertar las dos no es multiplicar sus probabilidades.",
+      "long": "Pasa, por ejemplo, con dos del mismo equipo. PrediGol lo cuenta en tu parlay, y solo para bajar la probabilidad, nunca para subirla."
     },
     "settlement": {
-      "name": "Liquidación",
-      "short": "Cuando termina el partido, PrediGol decide el resultado de cada pick con el marcador de los 90 minutos y la cuota que quedó registrada.",
-      "long": "Tu pick se liquida a la cuota que indicaste o, si no indicaste ninguna, a la que se mostraba al guardarlo. Si se corrige un marcador, se liquida de nuevo y queda constancia de lo que decía antes."
+      "name": "Resultado de un pick",
+      "short": "Se decide al terminar el partido, con el marcador de los 90 minutos y la cuota que quedó guardada.",
+      "long": "Cuenta la cuota que anotaste o, si no anotaste ninguna, la que mostrábamos al guardarlo. Si después corrigen el marcador, corregimos el pick."
     },
     "push": {
       "name": "Devuelto",
-      "short": "El resultado cae justo en la línea: no se gana ni se pierde, y la unidad vuelve entera.",
-      "long": "Ejemplo: «más de 2 goles» en un partido que termina con 2 goles. No suma ganancia; en la rentabilidad cuenta como apostado sin ganancia y, en un parlay, como cuota 1."
+      "short": "El resultado cae justo en la línea: no ganas ni pierdes, y recuperas la unidad.",
+      "long": "Por ejemplo, «más de 2 goles» en un partido que termina con 2. En un parlay, sigues con las demás selecciones."
     },
     "void": {
       "name": "Anulado",
-      "short": "El pick no cuenta: el partido se canceló o no tuvo resultado oficial en las 72 horas siguientes al inicio. La unidad vuelve entera.",
-      "long": "Un pick anulado no suma ni resta en la ganancia ni en la rentabilidad. En un parlay cuenta como cuota 1 y el parlay sigue con las demás selecciones."
+      "short": "El pick no cuenta: el partido se canceló o no tuvo resultado oficial en 72 horas. Recuperas la unidad.",
+      "long": "No suma ni resta en tus cifras. En un parlay, sigues con las demás selecciones."
     },
     "halfWon": {
       "name": "Medio ganado",
-      "short": "En una línea de cuarto, la mitad de la unidad gana a la cuota y la otra mitad se devuelve.",
-      "long": "Ejemplo: «más de 2,75 goles» en un partido de 3 goles. La mitad va a «más de 2,5» y gana; la otra mitad va a «más de 3» y se devuelve. Con una cuota de 2,00 deja +0,50 unidades."
+      "short": "En una línea de cuarto, la mitad gana y la otra mitad se devuelve.",
+      "long": "Por ejemplo, «más de 2,75 goles» en un partido con 3: la mitad va a «más de 2,5» y gana; la otra, a «más de 3», y se devuelve. A 2,00 ganas 0,50."
     },
     "halfLost": {
       "name": "Medio perdido",
-      "short": "En una línea de cuarto, la mitad de la unidad se pierde y la otra mitad se devuelve: deja −0,50 unidades.",
-      "long": "Ejemplo: «más de 2,25 goles» en un partido de 2 goles. La mitad va a «más de 2» y se devuelve; la otra mitad va a «más de 2,5» y pierde. En un parlay, una selección medio perdida reduce el pago a la mitad en vez de perderlo entero."
+      "short": "En una línea de cuarto, la mitad se pierde y la otra mitad se devuelve: pierdes media unidad.",
+      "long": "Por ejemplo, «más de 2,25 goles» en un partido con 2: la mitad va a «más de 2» y se devuelve; la otra, a «más de 2,5», y pierde. En un parlay, el pago baja a la mitad."
     },
     "units": {
       "name": "Unidades",
-      "short": "PrediGol cuenta cada pick como una apuesta de una unidad y da la ganancia en unidades, no en dinero.",
-      "long": "Así se pueden comparar resultados sin hablar de importes: +3,2 unidades significa que, apostando siempre lo mismo, se habría ganado 3,2 veces esa cantidad. PrediGol no maneja dinero ni acepta apuestas."
+      "short": "Contamos cada pick como si apostaras 1 unidad, y decimos la ganancia en unidades, no en dinero.",
+      "long": "+3,2 unidades quiere decir que, apostando siempre lo mismo, habrías ganado 3,2 veces esa cantidad."
     },
     "roi": {
-      "name": "Rentabilidad (ROI)",
-      "short": "La ganancia dividida entre lo apostado, sobre los picks ya liquidados: un 5 % quiere decir 5 unidades ganadas por cada 100 apostadas.",
-      "long": "Cuentan los picks liquidados: un devuelto cuenta como apostado sin ganancia y un anulado no cuenta. Con pocos picks puede subir o bajar mucho por suerte: mírala siempre junto a la muestra."
+      "name": "Rentabilidad",
+      "short": "Lo que ganas o pierdes por cada 100 apostados: +5 % son 5 unidades ganadas por cada 100.",
+      "long": "Cuentan los picks que ya terminaron, menos los anulados. Con pocos sube o baja mucho por suerte: mírala siempre con cuántos hay detrás."
     },
     "sample": {
       "name": "Muestra",
       "short": "Cuántos casos hay detrás de una cifra. Con pocos, la suerte pesa tanto como el acierto.",
-      "long": "Una rentabilidad del 20 % con 15 picks dice poco; con 500, mucho más. Por eso PrediGol muestra cuántos picks liquidados hay detrás de cada resultado."
+      "long": "Una rentabilidad de 20 % con 15 picks dice poco; con 500, mucho más."
     },
     "lineValue": {
       "name": "Valor de línea",
-      "short": "Lo que valía tu cuota frente al precio justo del cierre: la cuota por la probabilidad sin margen del consenso de las casas en la última lectura antes del inicio, menos uno.",
-      "long": "Positivo: tomaste una cuota mejor que la del cierre sin margen. Se calcula cuando el partido ya empezó, con tu cuota si la indicaste. Dice si el precio era bueno, no si el pick ganó: también tiene su muestra."
+      "short": "Si tu cuota pagaba más o menos que la cuota justa al empezar el partido.",
+      "long": "Dice si la cuota era buena, no si el pick ganó. Con pocos picks todavía dice poco."
     },
     "market1x2": {
       "name": "Resultado final (1X2)",
-      "short": "El mercado más simple: gana el local (1), empate (X) o gana el visitante (2), con el marcador de los 90 minutos.",
-      "long": "Tiene tres opciones y se cumple una sola. El empate es una opción más, no una devolución: si eliges al local y empatan, la selección se pierde."
+      "short": "Gana el local (1), empatan (X) o gana el visitante (2), con el marcador de los 90 minutos.",
+      "long": "Se cumple una sola de las tres. Si eliges al local y empatan, pierdes: el empate no se devuelve."
     },
     "overUnder": {
       "name": "Más/Menos goles",
       "short": "Si el partido tendrá más o menos goles que una línea, por ejemplo 2,5.",
-      "long": "Con «más de 2,5» ganan los partidos con tres goles o más; con «menos de 2,5», los de dos o menos. Con una línea entera, como 2, un partido que termina con 2 goles devuelve la unidad."
+      "long": "«Más de 2,5» gana con tres goles o más; «menos de 2,5», con dos o menos."
     },
     "btts": {
       "name": "Ambos marcan",
       "short": "Si los dos equipos marcan al menos un gol («Sí») o si alguno se queda sin marcar («No»).",
-      "long": "Cuenta el marcador de los 90 minutos. Si uno de los equipos no marca, gana el «No»."
+      "long": "Cuenta el marcador de los 90 minutos. Con que uno se quede sin marcar, gana el «No»."
     },
     "asianHandicap": {
       "name": "Hándicap asiático",
-      "short": "Le da a un equipo una ventaja o una desventaja de goles antes de empezar, para igualar el partido.",
-      "long": "Con −0,5, el equipo tiene que ganar el partido; con +0,5, le basta con empatar o ganar. Con una línea entera la unidad se devuelve si el resultado cae justo en ella, y con una de cuarto se parte en dos mitades (medio ganado o medio perdido)."
+      "short": "Le da a un equipo goles de ventaja o de desventaja antes de empezar.",
+      "long": "Con −0,5, el equipo tiene que ganar; con +0,5, le basta con empatar. Con una línea entera se devuelve si cae justo en ella, y con una de cuarto se parte en dos mitades."
     },
     "doubleChance": {
       "name": "Doble oportunidad",
-      "short": "Cubre dos de los tres resultados del 1X2: local o empate (1X), local o visitante (12), o empate o visitante (X2).",
-      "long": "Paga menos que elegir un solo resultado, porque gana en más casos. Solo pierde cuando sale el resultado que no cubre."
+      "short": "Cubre dos de los tres resultados: local o empate (1X), local o visitante (12), o empate o visitante (X2).",
+      "long": "Paga menos, porque gana en más casos. Solo pierde con el resultado que no cubre."
     },
     "recommended": {
       "name": "Recomendado",
-      "short": "El estado de un pick que PrediGol recomienda: tiene valor al mejor precio de ahora y pasa todas sus reglas.",
-      "long": "Es el único estado de pick que ve un lector: los que no se recomiendan no se muestran y la app dice cuántos quedaron fuera. Que un pick sea «Recomendado» no garantiza que gane."
+      "short": "Un pick que PrediGol recomienda ahora: con la cuota de este momento, todavía paga más de lo que vale.",
+      "long": "No garantiza que gane. Si la cuota baja y deja de valer la pena, el pick lo dice."
     },
     "pending": {
       "name": "Pendiente",
-      "short": "El partido todavía no terminó y el pick aún no tiene resultado.",
-      "long": "Cuando el partido termina y hay marcador oficial, el pick se liquida. Si no hay resultado oficial en las 72 horas siguientes al inicio, queda anulado."
+      "short": "El partido no ha terminado y el pick todavía no tiene resultado.",
+      "long": "Si 72 horas después del inicio no hay resultado oficial, queda anulado."
     },
     "inPlay": {
       "name": "En juego",
-      "short": "El partido ya empezó y todavía no termina.",
-      "long": "El pick conserva la cuota y la hora a las que se tomó: no se vuelve a calcular con las cuotas de ahora."
+      "short": "El partido ya empezó y no ha terminado.",
+      "long": "El pick conserva la cuota que tenía cuando lo guardaste."
     },
     "won": {
       "name": "Ganado",
-      "short": "La selección se cumplió: gana la cuota menos 1 por cada unidad.",
-      "long": "Con una cuota de 2,10 y una unidad, la ganancia es de 1,10 unidades. Un parlay solo se gana si aciertan todas sus selecciones (las devueltas o anuladas cuentan como cuota 1)."
+      "short": "Acertó: ganas la cuota menos 1 por cada unidad.",
+      "long": "A 2,10, con una unidad, ganas 1,10. Un parlay se gana solo si aciertan todas sus selecciones."
     },
     "lost": {
       "name": "Perdido",
-      "short": "La selección no se cumplió: se pierde la unidad entera.",
-      "long": "En un parlay, una sola selección perdida lo pierde entero. Una pérdida cuenta en la rentabilidad igual que una ganancia."
+      "short": "No acertó: pierdes la unidad entera.",
+      "long": "En un parlay, una sola selección perdida lo pierde entero."
     },
     "percentile": {
-      "name": "Lugar en su liga (percentil)",
-      "short": "Dónde queda un equipo o jugador entre los de su liga: «mejor que el 63 %» quiere decir que supera a 63 de cada 100.",
-      "long": "Se calcula con los equipos de la misma competición y temporada. 50 % es la mitad de la liga; cerca de 100 %, de los mejores; cerca de 0 %, de los últimos. En cifras donde menos es mejor (goles en contra), PrediGol le da la vuelta para que más siempre sea mejor."
+      "name": "Lugar en su liga",
+      "short": "Dónde queda un equipo o un jugador entre los de su liga: «mejor que el 63 %» quiere decir que supera a 63 de cada 100.",
+      "long": "50 % es la mitad de la liga. Donde menos es mejor, como los goles en contra, le damos la vuelta: más alto siempre es mejor."
     },
     "xg": {
-      "name": "xG (goles esperados)",
-      "short": "Los goles que se esperarían de las ocasiones que tuvo un equipo, según lo difícil que era cada tiro. Dice cuánto mereció marcar.",
-      "long": "Un penalti vale mucho más que un tiro de lejos. Sumar esos valores da el xG del partido: si un equipo marca mucho más que su xG, suele haber tenido suerte o acierto fuera de lo normal. Es una estimación, no un resultado."
-    },
-    "goalPulse": {
-      "name": "Pulso de goles",
-      "short": "Cuántos goles marca o encaja un equipo en cada tramo del partido, comparado con la media de su liga (100 = igual que la media).",
-      "long": "Se cuentan los goles por minuto en tramos de cinco, se suavizan para que un solo partido no mande y se dividen entre los de la liga en el mismo minuto. La banda clara marca cuánto cambiaría la cifra con otros partidos: cuanto más ancha, menos fiable. El tiempo añadido cuenta aparte."
+      "name": "Goles esperados (xG)",
+      "short": "Los goles que se esperarían de las ocasiones que tuvo un equipo, según lo difícil que era cada tiro.",
+      "long": "Un penalti vale mucho más que un tiro de lejos. Si un equipo marca mucho más que sus goles esperados, suele ser suerte o una puntería fuera de lo normal."
     }
   }
 }

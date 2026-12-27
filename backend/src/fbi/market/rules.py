@@ -23,6 +23,9 @@ The first version of those two rules is NOT edited - it still says what it said,
 second version (``corners_1h@v2``, ``corners_2h@v2``) reads the columns ``market.fixture_outcomes`` got in migration 0177, known only when the
 four figures came and the halves add up to the match total. ``RULES_BY_MEASURE`` answers with the version in force; ``RULES`` and
 ``RULES_BY_KEY`` hold every version, because a bet already linked to ``@v1`` keeps its key.
+
+The shots and the shots on target of a half (IA-568) come from the same answer and are known by the same proof (migration 0200). The provider's
+catalogue has no bet on them, so nobody was ever told they could not be graded: their rules begin at version 1.
 """
 
 from __future__ import annotations
@@ -32,6 +35,7 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Final
 
+from fbi.market.score_events import ON_BOTH_HALVES, ON_ONE_COUNT
 from fbi.odds.quote_taxonomy import BetSpec
 
 OUTCOMES_VIEW: Final = "market.fixture_outcomes"
@@ -53,9 +57,11 @@ OUT_OF_SCOPE: Final = "out_of_scope"  # timing, specials, other sports: outside 
 # The kinds of selection a grader can read (``fbi.odds.quote_taxonomy`` ``kind``).
 GRADABLE_KINDS: Final = frozenset({
     "over_under", "one_x_two", "double_chance", "draw_no_bet", "both_teams_score", "asian_handicap", "odd_even",
-    "half_time_full_time", "highest_scoring_half",
+    "half_time_full_time", "highest_scoring_half", "european_handicap", "exact_score", "three_way_total", *ON_ONE_COUNT, *ON_BOTH_HALVES,
 })
-_GOALS_ONLY_KINDS: Final = frozenset({"both_teams_score", "half_time_full_time", "highest_scoring_half"})
+_HALVES_KINDS: Final = frozenset({"half_time_full_time", "highest_scoring_half", *ON_BOTH_HALVES})
+"""The kinds graded on the goals of both halves, and on nothing else."""
+_GOALS_ONLY_KINDS: Final = frozenset({"both_teams_score", "exact_score", *_HALVES_KINDS, *ON_ONE_COUNT})
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +135,12 @@ RULES: Final[tuple[Rule, ...]] = (
     # ── shots, fouls, offsides, saves: totals of the match
     Rule("shots_ft", 1, "shots", "FT", "total shots of the match", _pair("shots_ft")),
     Rule("shots_on_target_ft", 1, "shots", "FT", "shots on target of the match", _pair("shots_on_target_ft")),
+    # ── the shots of a half (IA-568), read and proved like the corners of a half: ``core.fixture_team_stats_period``, migration 0200
+    *(Rule(f"{measure}_{period.lower()}", 1, "shots", period, f"{what} of the {half} half, as the provider gives them for that half; known only when "
+           "the four figures of the match came and the two halves add up to the match total"
+           + (", and never after extra time" if period == "2H" else ""), _pair(f"{measure}_{period.lower()}"),
+           note="NULL when a figure is missing or the halves do not add up to the total" + (", or after extra time." if period == "2H" else "."))
+      for measure, what in (("shots", "shots"), ("shots_on_target", "shots on target")) for period, half in (("1H", "first"), ("2H", "second"))),
     Rule("fouls_ft", 1, "fouls", "FT", "fouls committed", _pair("fouls_ft")),
     Rule("offsides_ft", 1, "offsides", "FT", "offsides", _pair("offsides_ft")),
     Rule("saves_ft", 1, "saves", "FT", "goalkeeper saves of the team", _pair("saves_ft")),
@@ -263,9 +275,7 @@ def explain(spec: BetSpec) -> Decision:
         return Decision(None, KIND_NOT_GRADED, measure)
     if spec.kind in _GOALS_ONLY_KINDS and rule.family not in ("goals", "goals_half"):
         return Decision(None, KIND_NOT_GRADED, measure)
-    if spec.kind in ("half_time_full_time", "highest_scoring_half") and measure != "goals_halves":
-        return Decision(None, KIND_NOT_GRADED, measure)
-    if measure == "goals_halves" and spec.kind not in ("half_time_full_time", "highest_scoring_half"):
+    if (spec.kind in _HALVES_KINDS) != (measure == "goals_halves"):
         return Decision(None, KIND_NOT_GRADED, measure)
     return Decision(rule, OK, measure)
 

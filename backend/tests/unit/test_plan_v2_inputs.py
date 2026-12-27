@@ -23,6 +23,7 @@ from fbi.forecasting.market_view import CALIBRATED
 from fbi.market import in_force, price_glossary
 from fbi.odds.quote_current import CurrentBook, CurrentQuote
 from fbi.stats import reading
+from tests import reader_odds_cases
 
 AT = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
 SRC = Path(inputs.__file__)
@@ -121,16 +122,21 @@ def book(*quotes: CurrentQuote) -> CurrentBook:
     return CurrentBook(fixture_id=7, kickoff_at=AT + timedelta(hours=6), in_force=None, quotes=tuple(quotes))  # type: ignore[arg-type]
 
 
+def without_margin(odds: tuple[str, ...], n: int) -> float:
+    """One outcome of a house's whole line without its margin, by Shin's definition solved by hand (IA-573)."""
+    return reader_odds_cases.without_margin({i: 1 / float(o) for i, o in enumerate(odds)}, 1.0)[n]
+
+
 def normalised(houses: tuple[int, ...], n: int) -> float:
     """The consensus of an outcome by hand: the mean over the houses of each house's price without its margin."""
-    return sum((1 / float(ODDS[h][n])) / sum(1 / float(o) for o in ODDS[h]) for h in houses) / len(houses)
+    return sum(without_margin(ODDS[h], n) for h in houses) / len(houses)
 
 
 def test_the_price_is_the_consensus_of_the_houses_without_margin_with_its_fair_odds_its_houses_and_its_age() -> None:
     price, why = inputs.price_of(book(*result()), HOME, at=AT)
     assert why is None and price is not None
     value = normalised((1, 2, 3), 0)
-    assert price.consensus == round(value, 4) == 0.4807 and price.books == 3 and price.fair_odds == round(1 / value, 3) == 2.08
+    assert price.consensus == round(value, 4) == 0.4842 and price.books == 3 and price.fair_odds == round(1 / value, 3) == 2.065
     assert (price.as_of, price.age_minutes) == (AT - timedelta(minutes=40), 40)
     assert (price.best_odds, price.bookmaker) == (2.1, "Casa 2"), "the best price in force and the house that gives it"
     away, _ = inputs.price_of(book(*result()), plan_v2.Focus("1X2", "Away"), at=AT)
@@ -176,7 +182,7 @@ def test_only_the_markets_own_full_time_prices_at_the_focus_line_make_the_refere
     totals = [quote(h, sel, o, market="OU", kind="over_under", bet=5, line=line) for h in (1, 2, 3)
               for line, pair in (("2.5", ("1.90", "1.95")), ("3.5", ("3.10", "1.36"))) for sel, o in zip(("Over", "Under"), pair, strict=True)]
     price, _ = inputs.price_of(book(*totals, *result()), OVER, at=AT)
-    assert price is not None and price.books == 3 and price.consensus == round((1 / 1.9) / (1 / 1.9 + 1 / 1.95), 4) and price.best_odds == 1.9
+    assert price is not None and price.books == 3 and price.consensus == round(without_margin(("1.90", "1.95"), 0), 4) and price.best_odds == 1.9
     assert inputs.price_of(book(*totals), plan_v2.Focus("OU", "Over", 4.5), at=AT) == (None, inputs.NOT_PRICED), "a line no house prices"
     assert inputs.price_of(book(*totals), plan_v2.Focus("OU", "Exact", 2.5), at=AT) == (None, inputs.NOT_PRICED)
     assert inputs.price_of(book(*totals), HOME, at=AT) == (None, inputs.NOT_PRICED) == (None, "seleccion_sin_precio")

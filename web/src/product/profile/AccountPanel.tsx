@@ -1,25 +1,30 @@
 /**
- * The account centre's Cuenta (plan UX, B1; section 21): the alias the reader chooses (PATCH /auth/me/preferences, 1 to
- * 80 characters), the address, the account's state in words, since when it exists and how long a session lasts. The
- * address cannot be changed here (there is no such flow); the owner's account says «Administrador», a reader's never a
- * role.
+ * «Cuenta y seguridad» (UX-515; plan UX, B1 and A7): the nickname the reader chooses (PATCH /auth/me/preferences, 1 to 80
+ * characters), the address and since when the account exists; then its password, the second step, where it is open and who came
+ * in. They were two screens, and the account's had only a name to change. The address cannot be changed here (there is no such
+ * flow); the owner's account says «Administrador», a reader's never a role.
  */
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2 } from "lucide-react";
+import { KeyRound, Loader2 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { fieldVariants } from "@/components/ui/field";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { passwordReady } from "@/lib/auth/passwordRule";
+import { LiveApiError, v1 } from "@/lib/api/v1/client";
 import type { Me } from "@/lib/api/v1/types_auth";
 import type { AccountSummary } from "@/lib/api/v1/types_account";
 import { t } from "@/lib/i18n";
 import { fmtInt } from "@/lib/i18n/format";
-import { formatDateLong, formatDateTime } from "@/lib/time";
-import { errorMessage } from "@/product/shared/States";
-import { ALIAS_MAX, accountState, aliasProblem } from "./centre";
-import { fieldVariants } from "@/components/ui/field";
+import { formatDateYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { NewPassword } from "@/product/auth/NewPassword";
+import { errorMessage } from "@/product/shared/States";
+import { Group } from "./Block";
+import { ALIAS_MAX, aliasProblem } from "./centre";
+import { AccessPanel, SessionsPanel, TwoFactorPanel, TwoFactorState } from "./SecurityPanels";
 
-/** "7 días", "8 horas": how long a session may go unused. */
+/** "14 días", "8 horas": how long a session may go unused. */
 function idleText(hours: number): string {
   return hours % 24 === 0
     ? t("profile.idleDays", { count: hours / 24, n: fmtInt(hours / 24) })
@@ -28,9 +33,9 @@ function idleText(hours: number): string {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 border-b border-border/70 py-3 last:border-0 sm:flex-row sm:items-center sm:justify-between">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="min-w-0 break-words text-sm">{children}</span>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2.5 text-sm">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words">{children}</dd>
     </div>
   );
 }
@@ -62,10 +67,13 @@ function AliasForm({ user }: { user: Me }) {
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="space-y-2" data-testid="alias-form">
-      <label className="block">
-        <span className="text-xs text-muted-foreground">{t("profile.centre.alias.label")}</span>
+    <form onSubmit={(e) => void submit(e)} className="space-y-1.5" data-testid="alias-form">
+      <label className="block text-xs font-medium text-muted-foreground" htmlFor="alias">
+        {t("profile.centre.alias.label")}
+      </label>
+      <div className="flex flex-wrap gap-2">
         <input
+          id="alias"
           type="text"
           value={value}
           maxLength={ALIAS_MAX + 20}
@@ -77,10 +85,22 @@ function AliasForm({ user }: { user: Me }) {
           aria-describedby="alias-help"
           aria-invalid={problem ? true : undefined}
           data-testid="alias-input"
-          className={cn(fieldVariants(), "mt-1")}
+          className={cn(fieldVariants(), "min-w-40 flex-1")}
         />
-      </label>
-      <p id="alias-help" className="text-caption text-subtle-foreground">
+        {/* the button comes with the change: until then there is nothing to save */}
+        {changed || busy ? (
+          <button
+            type="submit"
+            disabled={busy || Boolean(problem)}
+            data-testid="alias-save"
+            className={buttonVariants({ variant: "primary" })}
+          >
+            {busy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
+            {t("profile.centre.alias.save")}
+          </button>
+        ) : null}
+      </div>
+      <p id="alias-help" className="text-xs text-muted-foreground">
         {problem === "long"
           ? t("profile.centre.alias.long", { max: ALIAS_MAX })
           : problem === "empty"
@@ -96,19 +116,158 @@ function AliasForm({ user }: { user: Me }) {
           {message.text}
         </p>
       ) : null}
-      <button
-        type="submit"
-        disabled={busy || Boolean(problem) || !changed}
-        data-testid="alias-save"
-        className={buttonVariants({ variant: "primary", size: "sm" })}
-      >
-        {busy ? (
-          <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
-        ) : (
-          <Check aria-hidden className="h-4 w-4" />
-        )}
-        {t("profile.centre.alias.save")}
-      </button>
+    </form>
+  );
+}
+
+/**
+ * The password, changed in its place: the one it has now and the new one twice, with the same meter as the pages an e-mail opens
+ * (`NewPassword`) - this form asked for it once, and said the rules only when the server refused.
+ */
+function PasswordForm({ user, changedAt }: { user: Me; changedAt: string | null }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [again, setAgain] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string; problems?: string[] } | null>(
+    null,
+  );
+  const ready =
+    current !== "" &&
+    passwordReady(next, again, {
+      email: user.email,
+      name: user.display_name,
+      hasMfa: user.mfa_enabled,
+    });
+
+  function close() {
+    setOpen(false);
+    setCurrent("");
+    setNext("");
+    setAgain("");
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!ready || busy) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      await v1.changePassword(current, next);
+      close();
+      setMessage({ ok: true, text: t("profile.passwordChanged") });
+      void qc.invalidateQueries({ queryKey: ["me", "account"] });
+      void qc.invalidateQueries({ queryKey: ["auth", "sessions"] });
+    } catch (err) {
+      const problems =
+        err instanceof LiveApiError ? err.problems.map((p) => t(`errors.problem.${p}`)) : [];
+      setMessage({ ok: false, text: errorMessage(err), problems });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const said = message ? (
+    <div
+      role={message.ok ? "status" : "alert"}
+      className={cn("text-xs", message.ok ? "text-positive" : "text-negative")}
+      data-testid="password-message"
+    >
+      {message.text}
+      {message.problems?.length ? (
+        <ul className="mt-1 list-disc pl-4">
+          {message.problems.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  ) : null;
+
+  if (!open)
+    return (
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+          <p className="min-w-0 flex-1 basis-44 text-sm text-muted-foreground">
+            {changedAt
+              ? t("profile.passwordSince", { date: formatDateYear(changedAt) })
+              : t("profile.passwordHint")}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+              setMessage(null);
+            }}
+            data-testid="password-open"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
+          >
+            <KeyRound aria-hidden className="h-4 w-4" />
+            {t("profile.changePassword")}
+          </button>
+        </div>
+        {said}
+      </div>
+    );
+  return (
+    <form
+      onSubmit={(e) => void submit(e)}
+      className="space-y-4"
+      noValidate
+      data-testid="password-form"
+    >
+      {/* the address, for the password manager: it saves the new one under the right account */}
+      <input
+        type="email"
+        name="username"
+        autoComplete="username"
+        value={user.email}
+        readOnly
+        tabIndex={-1}
+        aria-hidden
+        className="sr-only"
+      />
+      <label className="block">
+        <span className="text-xs font-medium text-muted-foreground">
+          {t("profile.currentPassword")}
+        </span>
+        <input
+          type="password"
+          autoComplete="current-password"
+          autoFocus
+          value={current}
+          onChange={(e) => setCurrent(e.target.value)}
+          data-testid="password-current"
+          className={cn(fieldVariants(), "mt-1")}
+        />
+      </label>
+      <NewPassword
+        hideEmail
+        email={user.email}
+        name={user.display_name}
+        hasMfa={user.mfa_enabled}
+        value={next}
+        onChange={setNext}
+        repeat={again}
+        onRepeat={setAgain}
+      />
+      {said}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          disabled={busy || !ready}
+          data-testid="password-save"
+          className={buttonVariants({ variant: "primary" })}
+        >
+          {busy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
+          {t("profile.savePassword")}
+        </button>
+        <button type="button" onClick={close} className={buttonVariants({ variant: "secondary" })}>
+          {t("common.cancel")}
+        </button>
+      </div>
     </form>
   );
 }
@@ -116,45 +275,50 @@ function AliasForm({ user }: { user: Me }) {
 export function AccountPanel({ user, summary }: { user: Me; summary: AccountSummary | undefined }) {
   const admin = user.role === "SUPER_ADMIN";
   return (
-    <div className="space-y-4" data-testid="account-panel">
-      <AliasForm user={user} />
-      <div>
-        <Row label={t("profile.email")}>
-          <span data-testid="account-email-shown">{user.email}</span>
-        </Row>
-        {admin ? (
-          // plan UX, A1 (F07): the owner's account says «Administrador»; a reader never sees a role
-          <Row label={t("profile.role")}>
-            <span
-              className="rounded-full border border-gold/40 bg-gold-soft px-2 py-0.5 text-xs font-bold tracking-wider text-gold-strong"
-              data-testid="profile-role"
-            >
-              {t("common.roleAdmin")}
-            </span>
+    <div className="space-y-5" data-testid="account-panel">
+      <Group title={t("profile.centre.alias.title")}>
+        <AliasForm user={user} />
+        <dl className="divide-y divide-border border-t border-border">
+          <Row label={t("profile.email")}>
+            <span data-testid="account-email-shown">{user.email}</span>
           </Row>
-        ) : (
-          <Row label={t("profile.centre.stateLabel")}>
-            <span data-testid="account-state">{accountState(false, user.membership ?? null)}</span>
-          </Row>
-        )}
-        {summary?.account.created_at ? (
-          <Row label={t("profile.centre.sinceLabel")}>
-            <span data-testid="account-since">
-              {t("profile.centre.since", { date: formatDateLong(summary.account.created_at) })}
-            </span>
-          </Row>
-        ) : null}
-        <Row label={t("profile.sessionLabel")}>
-          {/* The session slides with use (plan UX, A1): open until this date at most, sooner if it goes unused. */}
-          <span className="text-xs" data-testid="profile-session">
-            {t("profile.sessionUntil", { date: formatDateTime(user.session_expires_at) })}
-            {user.session_idle_hours ? (
-              <span className="block text-caption text-muted-foreground">
-                {t("profile.sessionIdle", { idle: idleText(user.session_idle_hours) })}
-              </span>
-            ) : null}
-          </span>
-        </Row>
+          {admin ? (
+            // plan UX, A1 (F07): the owner's account says «Administrador»; a reader never sees a role
+            <Row label={t("profile.role")}>
+              <span data-testid="profile-role">{t("common.roleAdmin")}</span>
+            </Row>
+          ) : null}
+          {summary?.account.created_at ? (
+            <Row label={t("profile.centre.sinceLabel")}>
+              <span data-testid="account-since">{formatDateYear(summary.account.created_at)}</span>
+            </Row>
+          ) : null}
+        </dl>
+      </Group>
+      {/* the old address of «Seguridad» opens here (centre.ts, PLACES) */}
+      <div id="security" className="scroll-mt-20 space-y-5" data-guide="profile-security">
+        <Group id="password" title={t("profile.centre.password")}>
+          <PasswordForm user={user} changedAt={summary?.security.password_changed_at ?? null} />
+        </Group>
+        <Group
+          id="mfa"
+          title={t("profile.securityPanel.mfaTitle")}
+          aside={<TwoFactorState user={user} />}
+        >
+          <TwoFactorPanel user={user} />
+        </Group>
+        <Group
+          id="sessions"
+          title={t("profile.securityPanel.sessionsTitle")}
+          className="space-y-0 py-1"
+        >
+          <SessionsPanel
+            idle={user.session_idle_hours ? idleText(user.session_idle_hours) : undefined}
+          />
+        </Group>
+        <Group title={t("profile.securityPanel.accessTitle")} className="space-y-0 py-1">
+          <AccessPanel />
+        </Group>
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ import { OddsPill } from "@/product/shared/Bits";
 import { marketName } from "@/product/shared/markets";
 import { priceVariants } from "@/product/shared/price";
 import { priceChooser, type Choose } from "./choose";
+import { probText } from "./marketMarks";
 import type { MyHouse } from "./myBooks";
 import { t as tb } from "@/product/favorites/myBooksText";
 import type { MatchCtx } from "./context";
@@ -228,7 +229,8 @@ export function PriceRow({
             title={prob.preliminary ? t("match.prices.probPreliminary") : undefined}
           >
             <span className="text-sm font-semibold">
-              {prob.pct}&nbsp;%{prob.preliminary ? "*" : ""}
+              {probText(prob.pct)}
+              {prob.preliminary ? "*" : ""}
             </span>
             <span className="text-micro text-subtle-foreground">{t("match.prices.probLabel")}</span>
           </span>
@@ -323,7 +325,7 @@ export function QuickPricesBlock({ ctx }: { ctx: MatchCtx }) {
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border/70 pt-2">
             <span className="text-caption text-subtle-foreground">
               {t("match.prices.bestOf", { count: books })}
-              {choose ? ` · ${t("odds.parlay.help")}` : ""}
+              {choose ? ` ${t("odds.parlay.help")}` : ""}
             </span>
             <MoreButton onClick={() => ctx.goTo("markets")}>
               {t("match.prices.allMarkets")}

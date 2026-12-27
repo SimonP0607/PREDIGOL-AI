@@ -5,13 +5,13 @@
  */
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BarChart3, Loader2 } from "lucide-react";
 import { v1 } from "@/lib/api/v1/client";
 import { t, useI18n } from "@/lib/i18n";
-import { formatDateTime } from "@/lib/time";
-import { cn } from "@/lib/utils";
+import { formatDateYear } from "@/lib/time";
 import { errorMessage } from "@/product/shared/States";
+import { Group } from "./Block";
 import { analyticsOf, type OptionalState } from "./consents";
+import { SwitchRow } from "./SwitchRow";
 
 export function AnalyticsView({
   analytics,
@@ -27,64 +27,33 @@ export function AnalyticsView({
   const { purpose, latest } = analytics;
   const on = latest?.granted === true;
   return (
-    <section className="mt-3 space-y-2" data-testid="analytics">
-      <h2 className="flex items-center gap-2 text-sm font-semibold">
-        <BarChart3 aria-hidden className="h-4 w-4 text-primary" />
-        {t("legal.privacy.analytics.title")}
-      </h2>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        disabled={busy}
-        onClick={onToggle}
-        data-testid="analytics-switch"
-        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md py-2 text-left hover:bg-elevated/60 disabled:opacity-60"
-      >
-        <span className="min-w-0 space-y-0.5">
-          <span className="block text-sm">{purpose.statement}</span>
-          <span className="block text-xs text-muted-foreground">
+    <Group title={t("legal.privacy.analytics.title")} testId="analytics" className="py-1.5">
+      <SwitchRow
+        on={on}
+        busy={busy}
+        onToggle={onToggle}
+        testId="analytics-switch"
+        title={<span className="font-normal">{purpose.statement}</span>}
+        help={
+          <>
             {t("legal.privacy.analytics.help")}
-          </span>
-          {latest ? (
-            <span
-              className="block text-caption text-muted-foreground"
-              data-testid="analytics-since"
-            >
-              {t(
-                latest.granted ? "legal.privacy.analytics.since" : "legal.privacy.analytics.left",
-                { date: formatDateTime(latest.at) },
-              )}
-            </span>
-          ) : null}
-        </span>
-        <span className="flex shrink-0 items-center gap-2">
-          {busy ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : null}
-          <span className="sr-only">
-            {on ? t("profile.notifications.on") : t("profile.notifications.off")}
-          </span>
-          <span
-            aria-hidden
-            className={cn(
-              "relative inline-flex h-6 w-11 items-center rounded-full border-2 border-transparent transition-colors",
-              on ? "bg-primary" : "bg-input",
-            )}
-          >
-            <span
-              className={cn(
-                "block h-5 w-5 rounded-full bg-background shadow transition-transform",
-                on ? "translate-x-5" : "translate-x-0",
-              )}
-            />
-          </span>
-        </span>
-      </button>
+            {latest ? (
+              <span className="block" data-testid="analytics-since">
+                {t(
+                  latest.granted ? "legal.privacy.analytics.since" : "legal.privacy.analytics.left",
+                  { date: formatDateYear(latest.at) },
+                )}
+              </span>
+            ) : null}
+          </>
+        }
+      />
       {failure ? (
-        <p role="alert" className="text-xs text-negative">
+        <p role="alert" className="pb-2 text-xs text-negative">
           {failure}
         </p>
       ) : null}
-    </section>
+    </Group>
   );
 }
 

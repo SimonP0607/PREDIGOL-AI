@@ -90,7 +90,7 @@
     "OU": "Goles más/menos",
     "BTTS": "Ambos marcan",
     "AH": "Hándicap asiático",
-    "goals_half": "Goles por mitad",
+    "goals_half": "Goles por tiempo",
     "corners": "Córners",
     "cards": "Tarjetas",
     "shots": "Tiros",
@@ -125,8 +125,7 @@
     "B": "cobertura suficiente",
     "C": "cobertura parcial",
     "D": "cobertura escasa",
-    "MI": "muestra insuficiente",
-    "chip": "Cobertura {level} · {meaning}"
+    "MI": "muestra insuficiente"
   },
   "console": {
     "tab": "Disponibilidad",
@@ -221,6 +220,6 @@
       "blocks": "Así lo vería un lector:",
       "allVisible": "Todo lo de este partido se puede enseñar."
     },
-    "off": "La matriz responde solo con FBI_AVAILABILITY encendido."
+    "off": "La matriz está apagada."
   }
 }

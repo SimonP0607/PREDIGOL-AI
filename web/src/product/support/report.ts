@@ -1,6 +1,6 @@
 /** The sheet's shared pieces (plan UX, A14): the categories in their order, the limit, and the hook any page opens it with. */
 import { createContext, useContext } from "react";
-import type { SupportCategory } from "@/lib/api/v1/types_support";
+import type { SupportCategory, SupportTicket } from "@/lib/api/v1/types_support";
 
 /** The order the reader is offered them in (fbi.customer.support.CATEGORIES): the urgent one first. */
 export const CATEGORIES: readonly SupportCategory[] = [
@@ -15,6 +15,14 @@ export const CATEGORIES: readonly SupportCategory[] = [
 export const MAX_TEXT = 2000;
 /** Open tickets a reader may have at once (fbi.customer.support.MAX_OPEN). */
 export const MAX_OPEN = 3;
+
+const NEED: Record<SupportTicket["status"], number> = { answered: 0, open: 1, closed: 2 };
+/** A reader's messages by what they need: the answered ones, the ones still waiting, the closed ones; inside each, as the API sends them (newest first). */
+export function ticketsInOrder<T extends Pick<SupportTicket, "status">>(
+  tickets: readonly T[],
+): T[] {
+  return [...tickets].sort((a, b) => NEED[a.status] - NEED[b.status]);
+}
 
 export interface ReportOptions {
   category?: SupportCategory | undefined;

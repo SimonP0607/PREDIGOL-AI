@@ -34,24 +34,26 @@ function opened(page: Page): Locator {
 }
 
 /**
- * A term inside a card: the expected value of a pick card (Picks), or - when the QA data has no pick today - the
- * return of a group card in Mis picks, which is always there.
+ * A term inside a card: «9 puntos más que las casas» of a pick (Picks), or - when the QA data has no pick today - what a unit is,
+ * under how the reader is doing in Mis picks; without anything of his over, what a parlay is, which Parlays always says.
  */
 async function termInACard(page: Page): Promise<{ term: Locator; key: Term }> {
   await page.goto("/picks");
   await settle(page);
-  // lámina K01: a selection's card opens from its row of the compact table
+  // lámina K01: what a pick is opens from its row of the compact table
   const row = page.getByTestId("selections-toggle").first();
   if (await row.count()) await row.click();
-  const inPick = page
-    .getByTestId("pick-card-figures")
-    .locator('[data-glossary="expectedValue"]')
-    .first();
-  if (await inPick.count()) return { term: inPick, key: "expectedValue" };
+  const inPick = page.getByTestId("pick-card-figures").locator('[data-glossary="edge"]').first();
+  if (await inPick.count()) return { term: inPick, key: "edge" };
   note(test.info(), "no pick card today: the term of a Mis picks card instead");
   await page.goto("/my-picks");
   await settle(page);
-  return { term: page.locator('article [data-glossary="roi"]').first(), key: "roi" };
+  const unit = page.getByTestId("my-results").locator('[data-glossary="units"]').first();
+  if (await unit.count()) return { term: unit, key: "units" };
+  note(test.info(), "nothing of this account is over: what a parlay is instead");
+  await page.goto("/parlays");
+  await settle(page);
+  return { term: page.locator('main [data-glossary="parlay"]').first(), key: "parlay" };
 }
 
 test("a term inside a card opens its definition, by click and by keyboard, and leads to its entry", async ({
@@ -106,15 +108,17 @@ test("on a 320 px phone the definition is a sheet from the bottom that fits, and
   await expect(sheet.getByTestId("glossary-short")).toHaveText(G.terms[key].short);
   // The sheet slides up from the bottom: measured once it has arrived (A3's e2e caught it 3.6 px below the screen,
   // mid-slide, under load).
-  await expect
-    .poll(
-      async () => {
-        const b = await sheet.boundingBox();
-        return b ? b.y + b.height : Number.POSITIVE_INFINITY;
-      },
-      { message: "the sheet ends inside the screen" },
-    )
-    .toBeLessThanOrEqual(640 + 0.5);
+  const settled = () =>
+    expect
+      .poll(
+        async () => {
+          const b = await sheet.boundingBox();
+          return b ? b.y + b.height : Number.POSITIVE_INFINITY;
+        },
+        { message: "the sheet ends inside the screen" },
+      )
+      .toBeLessThanOrEqual(640 + 0.5);
+  await settled();
   const box = await sheet.boundingBox();
   expect(box, "the sheet is on the screen").not.toBeNull();
   if (box) {
@@ -137,7 +141,8 @@ test("on a 320 px phone the definition is a sheet from the bottom that fits, and
   // a tap outside it closes it too
   if (phone()) await term.tap();
   else await term.click();
-  await expect(page.getByTestId("glossary-sheet")).toBeVisible();
+  await expect(sheet).toBeVisible();
+  await settled();
   await page.mouse.click(160, 40);
   await expect(page.getByTestId("glossary-sheet")).toHaveCount(0);
   await expect(opened(page)).toHaveCount(0);
@@ -151,9 +156,13 @@ test("the glossary lists every term with its one definition, and a search narrow
   await page.goto("/help/glossary");
   await settle(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(G.page.title);
-  await expect(page.getByTestId("explain-layers")).toBeVisible();
   expect(await axeViolations(page), "axe on the glossary page").toEqual([]);
   const entries = page.getByTestId("glossary-entry");
+  await expect(entries).toHaveCount(TERMS.length);
+  // one group at a time, and all of them again
+  await page.getByTestId("glossary-group-parlays").click();
+  expect(await entries.count()).toBeLessThan(5);
+  await page.getByTestId("glossary-group-all").click();
   await expect(entries).toHaveCount(TERMS.length);
   for (const key of ["fairOdds", "predigolOdds", "push", "void", "halfWon"] as const) {
     const entry = page.locator(`#term-${key}`);
@@ -173,10 +182,12 @@ test("the glossary lists every term with its one definition, and a search narrow
   await expect(page.getByText(G.page.noResults.replace("{query}", "zzzz"))).toBeVisible();
   await page.getByTestId("glossary-search").fill("");
   await expect(entries).toHaveCount(TERMS.length);
-  // a related term is one tap away, at its own anchor
+  // a word opens with a tap, and one to read next is another away: at its own anchor, open
+  await page.locator("#term-fairOdds summary").click();
   await page.locator("#term-fairOdds").getByRole("link", { name: G.terms.margin.name }).click();
   await expect(page).toHaveURL(/#term-margin$/);
   await expect(page.locator("#term-margin")).toBeInViewport();
+  await expect(page.locator("#term-margin")).toHaveAttribute("open", "");
   if (phone()) {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),

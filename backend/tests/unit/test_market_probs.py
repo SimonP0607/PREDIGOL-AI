@@ -14,6 +14,7 @@ from fbi.market.eligibility import verdict
 from fbi.market.in_force import implied
 from fbi.odds.quote_current import CurrentQuote
 from fbi.odds.quote_taxonomy import spec_for
+from tests import reader_odds_cases
 
 AT = datetime(2034, 3, 1, 12, tzinfo=UTC)
 
@@ -25,17 +26,39 @@ def q(book: int, selection: str, odds: str, *, line: str = "0", kind: str = "one
                         line=Decimal(line), odds=Decimal(odds), captured_at=AT, since=AT)
 
 
-def test_implied_normalises_each_house_and_averages() -> None:
-    quotes = [q(1, "Home", "2.0"), q(1, "Draw", "3.0"), q(1, "Away", "6.0"),
-              q(2, "Home", "2.5"), q(2, "Draw", "2.5"), q(2, "Away", "5.0")]
+def test_implied_takes_each_houses_margin_out_and_averages() -> None:
+    quotes = [q(1, "Home", "1.9"), q(1, "Draw", "3.0"), q(1, "Away", "6.0"),
+              q(2, "Home", "2.4"), q(2, "Draw", "2.5"), q(2, "Away", "5.0")]
     out = implied(quotes)
-    p1 = (0.5 / (0.5 + 1 / 3 + 1 / 6)) / 2 + (0.4 / (0.4 + 0.4 + 0.2)) / 2
-    assert out[("Home", Decimal("0"))][0] == pytest.approx(p1)
-    assert out[("Home", Decimal("0"))][1] == 2
+    by_hand = [reader_odds_cases.without_margin({i: 1 / x for i, x in enumerate(odds)}, 1.0) for odds in ((1.9, 3.0, 6.0), (2.4, 2.5, 5.0))]
+    for n, selection in enumerate(("Home", "Draw", "Away")):
+        assert out[(selection, Decimal("0"))][0] == pytest.approx((by_hand[0][n] + by_hand[1][n]) / 2, abs=1e-6)
+        assert out[(selection, Decimal("0"))][1] == 2
+
+
+def test_more_of_the_margin_is_taken_from_what_hardly_ever_happens() -> None:
+    """IA-573: Shin's method and not the proportional share - of a 21.00 against a 1.01, some 3 % and not 4.6 %."""
+    out = implied([q(n, s, o, line="0.5", kind="over_under", bet=5) for n in (1, 2, 3) for s, o in (("Over", "1.01"), ("Under", "21.0"))])
+    under, share = out[("Under", Decimal("0.5"))][0], (1 / 21) / (1 / 21 + 1 / 1.01)
+    assert under < share - 0.01 and under + out[("Over", Decimal("0.5"))][0] == pytest.approx(1.0)
+
+
+def test_a_house_with_no_margin_or_an_impossible_one_makes_no_consensus() -> None:
+    fair = [q(1, "Over", "2.0", line="2.5", kind="over_under", bet=5), q(1, "Under", "2.0", line="2.5", kind="over_under", bet=5)]
+    broken = [q(2, "Over", "1.4", line="2.5", kind="over_under", bet=5), q(2, "Under", "1.4", line="2.5", kind="over_under", bet=5)]
+    real = [q(3, "Over", "1.9", line="2.5", kind="over_under", bet=5), q(3, "Under", "1.9", line="2.5", kind="over_under", bet=5)]
+    share, houses, _ = implied(fair + broken + real)[("Over", Decimal("2.5"))]
+    assert implied(fair + broken) == {} and share == pytest.approx(0.5) and houses == 1
+
+
+def test_a_double_chance_keeps_each_houses_share_of_two() -> None:
+    out = implied([q(1, s, o, kind="double_chance", bet=12) for s, o in (("1X", "1.30"), ("12", "1.25"), ("X2", "1.90"))])
+    total = 1 / 1.3 + 1 / 1.25 + 1 / 1.9
+    assert out[("1X", Decimal("0"))][0] == pytest.approx(2 * (1 / 1.3) / total) and sum(x[0] for x in out.values()) == pytest.approx(2.0)
 
 
 def test_a_house_that_misses_a_selection_is_left_out_of_its_line() -> None:
-    quotes = [q(1, "Home", "2.0"), q(1, "Draw", "3.0"), q(1, "Away", "6.0"), q(2, "Home", "1.5")]
+    quotes = [q(1, "Home", "1.9"), q(1, "Draw", "3.0"), q(1, "Away", "6.0"), q(2, "Home", "1.5")]
     assert implied(quotes)[("Home", Decimal("0"))][1] == 1
 
 

@@ -147,7 +147,7 @@
       "failed": "no se pudo leer ahora.",
       "loading": "Picks shadow: cargando…",
       "label": "Picks shadow",
-      "unavailable": "{reason} Ver Rendimiento.",
+      "unavailable": "{reason}. Ver Rendimiento.",
       "settled_one": "{count} liquidado al precio capturado: ROI",
       "settled_other": "{count} liquidados al precio capturado: ROI",
       "hitRate": "tasa de acierto {hitRate}%. No es un historial de apuestas; el desglose por modelo está en Rendimiento."
@@ -160,7 +160,7 @@
       "validationValue": "{season} — solo hiperparámetros",
       "testFixtures": "Partidos de prueba",
       "refit": "Reajuste",
-      "refitValue": "cada {days} día(s)",
+      "refitValue": "cada {days} d",
       "cutoff": "Corte",
       "cutoffValue": "{minutes} min antes del inicio del primer partido del bloque",
       "trainingWindow": "Ventana de entrenamiento",
@@ -186,45 +186,6 @@
       "decides": "Qué decide",
       "decidesBody": "Qué modelo puede generar picks: solo uno que supere al mercado en la temporada de prueba. Los resultados frente al mercado están en Modelos."
     }
-  },
-  "settings": {
-    "configured": "configurado",
-    "notConfigured": "sin configurar",
-    "competitions": {
-      "title": "Competiciones seguidas",
-      "subtitle": "config/competitions.yaml, aplicado con scripts.manage_competitions",
-      "league": "liga {id}",
-      "count": "{n} competiciones seguidas, con su país: dos ligas con el mismo nombre son ligas distintas"
-    },
-    "rule": {
-      "title": "Regla de decisión",
-      "subtitle": "Versionada; un cambio de umbral es una versión nueva",
-      "oddsRange": "Rango de cuotas",
-      "minEv": "VE mínimo",
-      "minEdge": "Ventaja mínima de probabilidad",
-      "publishing": "Publicación",
-      "publishingValue": "desactivada en el esquema"
-    },
-    "analyst": {
-      "title": "AI Analyst",
-      "subtitle": "FBI_ANALYST_API_KEY / FBI_ANALYST_MODEL en el servidor de la API",
-      "languageModel": "Modelo de lenguaje",
-      "unset": "Sin definir",
-      "tools": "Herramientas"
-    },
-    "notifications": {
-      "title": "Notificaciones (bot)",
-      "subtitle": "Solo informativo. FBI_TELEGRAM_BOT_TOKEN / FBI_TELEGRAM_CHAT_ID en el servidor"
-    },
-    "recent": {
-      "title": "Mensajes recientes",
-      "subtitle": "Lo que generó el bot y qué pasó con cada mensaje",
-      "created": "Creado",
-      "kind": "Tipo",
-      "message": "Mensaje",
-      "status": "Estado"
-    },
-    "secrets": "Las claves y los tokens solo están en el servidor. El navegador solo recibe si algo está configurado, nunca su valor."
   },
   "rankings": {
     "allCompetitions": "Todas las competiciones",

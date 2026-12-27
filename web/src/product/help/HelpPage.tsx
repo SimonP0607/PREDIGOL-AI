@@ -1,11 +1,11 @@
 /**
- * Ayuda (/help, plan UX, A14; section 32): the reader finds the answer alone or writes to PrediGol. 25 questions in ES
- * and EN by group with an accent-blind search (each one opens in place; /help#faq-renew opens that one), the reader's own
- * messages with their state, the glossary, the optional five-step tour (A13 started it from the glossary until this page
- * existed), «Juego responsable», «Privacidad y datos», and the contact: «Reportar un problema» and - once the owner has
- * given them - WhatsApp and an address. Reachable from the account menu (two taps from any screen), from every error and
- * with the membership ended or suspended (A8's limited paths). The two about the notices on the devices (B7) only while
- * the owner made notices available.
+ * Ayuda (/help, plan UX, A14; section 32; UX-516): the reader finds the answer alone or writes to PrediGol. The search first, with
+ * three common doubts one tap away; then the assistant and the way to write, side by side; the reader's own messages with their
+ * state; the questions by group, each one opening in place (/help#faq-renew opens that one); what explains PrediGol - how it works,
+ * the glossary, how it is doing, the short tours. The other channels (WhatsApp, an address, Telegram) only once the owner has
+ * published one. «Juego responsable» is one of the groups, and is in every page's foot. Reachable from the menu (two taps from any screen), from every error and with the membership
+ * ended or suspended (A8's limited paths). The two questions about the notices on the devices (B7) only while the owner made them
+ * available.
  */
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -16,10 +16,9 @@ import {
   ChevronRight,
   Compass,
   CreditCard,
+  Gauge,
   HeartHandshake,
-  Inbox,
   KeyRound,
-  LifeBuoy,
   Mail,
   MessageCircle,
   MessagesSquare,
@@ -35,17 +34,18 @@ import { buttonVariants } from "@/components/ui/button";
 import { fieldVariants } from "@/components/ui/field";
 import { live } from "@/lib/api/v1/queries";
 import type { ContactChannel, SupportContact, SupportTicket } from "@/lib/api/v1/types_support";
+import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { t } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { WhatsappLink } from "@/product/support/WhatsappLink";
-import { Card, ErrorState, LoadingBlock, PageTitle } from "@/product/shared/States";
+import { Card, LoadingBlock, PageTitle } from "@/product/shared/States";
 import { usePush } from "@/product/push/usePush";
-import { useReportProblem } from "@/product/support/report";
+import { ticketsInOrder, useReportProblem } from "@/product/support/report";
 import { GuidesPanel } from "@/product/guides/GuidesPanel";
+import { useTransparencyOpen } from "@/product/transparency/useTransparencyOpen";
 import { AssistantSheet } from "./HelpAssistant";
 import { reachOf, reachPhrase, type Reach } from "./reach";
-import { TERM_KEYS } from "@/lib/glossary";
 import { HOW_PATH } from "./howItWorks";
 import {
   FAQ_GROUPS,
@@ -81,6 +81,7 @@ function AppLink({
   );
 }
 
+/** «Escríbenos», wherever the help offers it: the sheet that writes to PrediGol. Nothing while messages are off. */
 export function ReportButton({ className }: { className?: string }) {
   const report = useReportProblem();
   if (!report.available) return null;
@@ -91,14 +92,15 @@ export function ReportButton({ className }: { className?: string }) {
       data-testid="help-report"
       className={cn(buttonVariants({ variant: "primary", size: "sm" }), className)}
     >
-      <LifeBuoy aria-hidden className="h-4 w-4" />
-      {t("support.help.contact.report")}
+      <MessagesSquare aria-hidden className="h-4 w-4" />
+      {t("support.help.write")}
     </button>
   );
 }
 
-/** Three common doubts, one tap from the search (sheet H01): each fills the search with its words. */
-const QUICK_QUERIES = ["mail", "renew", "ev"] as const;
+/** Three common doubts, one tap from the search (sheet H01): each fills the search with its words. The third is about picks:
+ * «Solo fútbol» and a pause do without it. */
+const QUICK_QUERIES = ["mail", "renew", "nopicks"] as const;
 
 const GROUP_ICON: Record<FaqGroup, LucideIcon> = {
   start: Compass,
@@ -134,12 +136,12 @@ export function HelpPage() {
   ).filter(([, items]) => items.length > 0);
   const enabled = state.data?.enabled ?? true;
   const tickets = state.data?.tickets ?? [];
-  const answered = tickets.filter((ticket) => ticket.status === "answered").length;
   const assistant = Boolean(state.data?.assistant);
   const whatsapp = state.data?.contact?.whatsapp ?? null;
+  const noPrices = useNoPrices();
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5" data-testid="help-page">
-      <PageTitle title={t("support.help.heading")} subtitle={t("support.help.subtitle")} />
+      <PageTitle title={t("support.help.heading")} />
       {/* sheet H01: the search first, with three common doubts one tap away */}
       <div className="sticky top-sticky z-10 -mx-1 -mt-2 bg-background/95 px-1 py-2 backdrop-blur">
         <label className="relative block">
@@ -167,7 +169,7 @@ export function HelpPage() {
       </div>
       {!searching ? (
         <div className="-mt-3 flex flex-wrap gap-2" data-testid="help-quick">
-          {QUICK_QUERIES.map((k) => (
+          {QUICK_QUERIES.filter((k) => k !== "nopicks" || !noPrices).map((k) => (
             <button
               key={k}
               type="button"
@@ -179,42 +181,17 @@ export function HelpPage() {
           ))}
         </div>
       ) : null}
-      {/* What a reader came to do (sheet H01): ask the assistant, talk to a person, report; then their messages. */}
-      <HelpActions
-        assistant={assistant}
-        onAssistant={() => setAssistantOpen(true)}
-        canReport={enabled}
-      />
-      {tickets.length > 0 ? (
-        <a
-          href="#tickets"
-          className="tap-y card-surface relative flex min-h-16 items-center gap-3 rounded-card px-4 py-3 hover:bg-elevated"
-          data-testid="help-action-tickets"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-field bg-elevated">
-            <Inbox aria-hidden className="h-5 w-5 text-primary" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">{t("support.help.tickets.title")}</span>
-            <span className="block text-caption text-muted-foreground">
-              {answered > 0
-                ? t("support.help.actions.answered", { count: answered })
-                : t("support.help.actions.tickets", { count: tickets.length })}
-            </span>
-          </span>
-          {answered > 0 ? (
-            <span className="numeric flex h-6 min-w-6 items-center justify-center rounded-full bg-gold px-1.5 text-xs font-bold text-gold-foreground">
-              {answered}
-            </span>
-          ) : null}
-          <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
-        </a>
-      ) : null}
-      {enabled ? (
-        <p className="-mt-2 text-caption text-muted-foreground">
-          {t("support.help.contact.urgent")}
-        </p>
-      ) : null}
+      {/* while the answer of what is on has not come, its place (UX-443): no tile appears under the finger */}
+      {state.isPending ? (
+        <LoadingBlock className="h-28 rounded-card" />
+      ) : (
+        <HelpActions
+          assistant={assistant}
+          onAssistant={() => setAssistantOpen(true)}
+          canWrite={enabled}
+          contact={state.data?.contact ?? null}
+        />
+      )}
       {assistant ? (
         <AssistantSheet
           open={assistantOpen}
@@ -224,11 +201,14 @@ export function HelpPage() {
           reach={reach}
         />
       ) : null}
-      <section aria-labelledby="help-faq" className="flex flex-col gap-2" data-testid="help-faq">
-        <h2 id="help-faq" className="text-title">
-          {t("support.help.faqTitle")}
-        </h2>
-        {groups.length === 0 ? null : (
+      {tickets.length > 0 && !searching ? (
+        <MyTickets tickets={tickets} readOnly={!enabled} />
+      ) : null}
+      {groups.length > 0 ? (
+        <section aria-labelledby="help-faq" className="flex flex-col gap-2" data-testid="help-faq">
+          <h2 id="help-faq" className="text-title">
+            {t("support.help.faqTitle")}
+          </h2>
           <div className="card-surface divide-y divide-border rounded-card">
             {groups.map(([group, items]) => {
               const Icon = GROUP_ICON[group];
@@ -242,15 +222,10 @@ export function HelpPage() {
                   data-group={group}
                 >
                   <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-field bg-elevated">
-                      <Icon aria-hidden className="h-[1.125rem] w-[1.125rem] text-primary" />
-                    </span>
+                    <Icon aria-hidden className="h-5 w-5 shrink-0 text-primary" />
                     <h3 id={`help-${group}`} className="min-w-0 flex-1 text-sm font-semibold">
                       {t(`support.help.groups.${group}`)}
                     </h3>
-                    <span className="numeric text-caption text-subtle-foreground">
-                      {items.length}
-                    </span>
                     <ChevronRight
                       aria-hidden
                       className="h-4 w-4 shrink-0 text-subtle-foreground transition-transform group-open/faq:rotate-90"
@@ -270,97 +245,100 @@ export function HelpPage() {
               );
             })}
           </div>
-        )}
-      </section>
-      {tickets.length > 0 ? <MyTickets tickets={tickets} readOnly={!enabled} /> : null}
-      <MoreHelp />
-      <Contact
-        contact={state.data?.contact ?? null}
-        enabled={enabled}
-        unknown={
-          state.data ? null : state.isError ? (
-            <ErrorState error={state.error} onRetry={() => void state.refetch()} />
-          ) : (
-            <LoadingBlock className="h-32 rounded-card" />
-          )
-        }
-      />
+        </section>
+      ) : null}
+      {searching ? null : (
+        <>
+          <MoreHelp />
+          <OtherChannels contact={state.data?.contact ?? null} />
+          <p
+            className="flex items-start gap-2 text-caption text-muted-foreground"
+            data-testid="help-never"
+          >
+            <ShieldCheck aria-hidden className="mt-px h-4 w-4 shrink-0 text-gold" />
+            {t("support.help.never")}
+          </p>
+        </>
+      )}
     </div>
   );
 }
 
 const ACTION_TILE =
-  "tap-y motion-press card-surface relative flex min-h-[7.5rem] flex-col items-center justify-center gap-2 rounded-card px-2 py-3 text-center text-[0.8125rem] font-semibold leading-snug hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-sm";
+  "tap-y motion-press card-surface relative flex min-h-24 min-w-0 flex-1 basis-40 flex-col justify-between gap-3 rounded-card p-4 text-left hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 /**
- * The three things a reader comes to Ayuda for, as tiles above everything else (sheet H01): the assistant (only while it
- * is on; it opens its conversation, sheet H02), a person (the channels, sheet H03) and a report (only while messages are
- * on; the sheet that already existed).
+ * The two things a reader comes to Ayuda for when the search is not enough, side by side (sheet H01; UX-516): the assistant, which
+ * answers at once with the help's own texts (only while it is on; sheet H02), and a person, who answers what they write (only while
+ * messages are on). With messages off, the page says how else to reach PrediGol, or that there is no way for now.
  */
 function HelpActions({
   assistant,
   onAssistant,
-  canReport,
+  canWrite,
+  contact,
 }: {
   assistant: boolean;
   onAssistant: () => void;
-  canReport: boolean;
+  canWrite: boolean;
+  contact: SupportContact | null;
 }) {
   const report = useReportProblem();
-  const icon = "flex h-11 w-11 shrink-0 items-center justify-center rounded-field";
-  const reportOn = canReport && report.available;
-  const count = 1 + (assistant ? 1 : 0) + (reportOn ? 1 : 0);
+  const writeOn = canWrite && report.available;
+  const reach = reachOf(contact);
+  const icon = "h-6 w-6 shrink-0";
+  const text = (title: string, note: string) => (
+    <span className="min-w-0">
+      <span className="block text-sm font-semibold">{title}</span>
+      <span className="block text-caption text-muted-foreground">{note}</span>
+    </span>
+  );
   return (
-    <nav
-      aria-label={t("support.help.actions.label")}
-      data-testid="help-actions"
-      className={cn(
-        "grid gap-2",
-        count === 3 ? "grid-cols-3" : count === 2 ? "grid-cols-2" : "grid-cols-1",
+    <div className="flex flex-col gap-2" data-testid="help-contact">
+      {assistant || writeOn ? (
+        <div className="flex flex-wrap gap-2" data-testid="help-actions">
+          {assistant ? (
+            <button
+              type="button"
+              onClick={onAssistant}
+              className={ACTION_TILE}
+              data-testid="help-action-assistant"
+              aria-haspopup="dialog"
+            >
+              <Sparkles aria-hidden className={cn(icon, "text-primary")} />
+              {text(t("support.help.actions.assistant"), t("support.help.actions.assistantNote"))}
+            </button>
+          ) : null}
+          {writeOn ? (
+            <button
+              type="button"
+              onClick={() => report.open()}
+              className={ACTION_TILE}
+              data-testid="help-report"
+              aria-haspopup="dialog"
+            >
+              <MessagesSquare aria-hidden className={cn(icon, "text-gold")} />
+              {text(t("support.help.write"), t("support.help.actions.writeNote"))}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {canWrite ? null : (
+        <p className="text-sm text-muted-foreground" data-testid="help-paused">
+          {reach.whatsapp || reach.email
+            ? t("support.help.contact.off", { reach: reachPhrase(reach) })
+            : t("support.help.contact.nothing")}
+        </p>
       )}
-    >
-      {assistant ? (
-        <button
-          type="button"
-          onClick={onAssistant}
-          className={ACTION_TILE}
-          data-testid="help-action-assistant"
-          aria-haspopup="dialog"
-        >
-          <span className={cn(icon, "bg-primary-soft")}>
-            <Sparkles aria-hidden className="h-5 w-5 text-primary" />
-          </span>
-          <span>{t("support.help.actions.assistant")}</span>
-          <span className="rounded-full bg-elevated px-2 py-0.5 text-micro font-bold uppercase tracking-wide text-muted-foreground">
-            {t("support.help.actions.new")}
-          </span>
-        </button>
-      ) : null}
-      <a href="#contact" className={ACTION_TILE} data-testid="help-action-person">
-        <span className={cn(icon, "bg-elevated")}>
-          <MessagesSquare aria-hidden className="h-5 w-5 text-primary" />
-        </span>
-        <span>{t("support.help.actions.person")}</span>
-      </a>
-      {reportOn ? (
-        <button
-          type="button"
-          onClick={() => report.open()}
-          className={ACTION_TILE}
-          data-testid="help-action-report"
-        >
-          <span className={cn(icon, "bg-gold-soft")}>
-            <LifeBuoy aria-hidden className="h-5 w-5 text-gold" />
-          </span>
-          <span>{t("support.help.contact.report")}</span>
-        </button>
-      ) : null}
-    </nav>
+    </div>
   );
 }
 
 function Question({ id, open, reach }: { id: FaqId; open: boolean; reach: Reach }) {
-  const link = FAQ_LINKS[id];
+  const transparency = useTransparencyOpen();
+  const to = FAQ_LINKS[id];
+  // the page of how PrediGol is doing is named as a link only where the reader can open it
+  const link = to?.to === "/transparency" && !transparency ? undefined : to;
   return (
     <details
       id={faqAnchor(id)}
@@ -392,177 +370,172 @@ function Question({ id, open, reach }: { id: FaqId; open: boolean; reach: Reach 
   );
 }
 
-function MyTickets({ tickets, readOnly }: { tickets: SupportTicket[]; readOnly: boolean }) {
-  return (
-    <Card className="p-4" id="tickets">
-      <section
-        aria-labelledby="help-tickets"
-        className="flex flex-col gap-3"
-        data-testid="help-tickets"
-      >
-        <h2 id="help-tickets" className="font-display text-base font-semibold">
-          {t("support.help.tickets.title")}
-        </h2>
-        {readOnly ? (
-          <p className="text-caption text-muted-foreground">{t("support.help.tickets.readOnly")}</p>
-        ) : null}
-        <ul className="flex flex-col divide-y divide-border">
-          {tickets.map((ticket) => (
-            <li key={ticket.id}>
-              <Link
-                to="/help/messages/$ticketId"
-                params={{ ticketId: String(ticket.id) }}
-                data-testid={`help-ticket-${ticket.id}`}
-                className="flex min-h-12 items-center justify-between gap-3 py-2 hover:text-primary"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium">
-                    {t(`support.report.category.${ticket.category}.label`)}
-                  </span>
-                  <span className="block text-caption text-muted-foreground">
-                    {t("support.help.tickets.number", { id: ticket.id })} ·{" "}
-                    {formatDateTime(ticket.opened_at)}
-                  </span>
-                </span>
-                <span
-                  className={cn(
-                    "shrink-0 rounded-full px-2 py-0.5 text-caption font-medium",
-                    ticket.status === "answered"
-                      ? "bg-primary/15 text-primary"
-                      : ticket.status === "open"
-                        ? "bg-warning/15 text-warning"
-                        : "bg-muted text-muted-foreground",
-                  )}
-                >
-                  {t(`support.help.tickets.status.${ticket.status}`)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </Card>
-  );
-}
+/** How many of the reader's messages are in sight; the rest open under them. */
+const TICKETS_SHOWN = 3;
 
-function MoreHelp() {
-  const tile =
-    "tap-y relative flex min-h-28 flex-col justify-between gap-3 rounded-card border border-border bg-card p-4 hover:bg-elevated";
-  const row = "flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-elevated";
+function MyTickets({ tickets, readOnly }: { tickets: SupportTicket[]; readOnly: boolean }) {
+  const row = (ticket: SupportTicket) => (
+    <li key={ticket.id}>
+      <Link
+        to="/help/messages/$ticketId"
+        params={{ ticketId: String(ticket.id) }}
+        data-testid={`help-ticket-${ticket.id}`}
+        className={ROW}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold leading-snug">
+            {t(`support.report.category.${ticket.category}.label`)}
+          </span>
+          <span className="block text-caption text-muted-foreground">
+            {t("support.help.tickets.number", { id: ticket.id })} ·{" "}
+            {formatDateTime(ticket.opened_at)}
+          </span>
+        </span>
+        <span
+          className={cn(
+            "shrink-0 rounded-full px-2 py-0.5 text-caption font-semibold",
+            ticket.status === "answered"
+              ? "bg-gold-soft text-gold-strong"
+              : ticket.status === "open"
+                ? "bg-warning/15 text-warning"
+                : "bg-muted text-muted-foreground",
+          )}
+        >
+          {t(`support.help.tickets.status.${ticket.status}`)}
+        </span>
+        <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
+      </Link>
+    </li>
+  );
+  const ordered = ticketsInOrder(tickets);
+  const rest = ordered.slice(TICKETS_SHOWN);
   return (
-    <section aria-labelledby="help-more" className="flex flex-col gap-3">
-      <h2 id="help-more" className="text-title">
-        {t("support.help.more.title")}
+    <section
+      id="tickets"
+      aria-labelledby="help-tickets"
+      className="flex scroll-mt-[calc(var(--app-sticky-top,4rem)+5.5rem)] flex-col gap-2"
+      data-testid="help-tickets"
+    >
+      <h2 id="help-tickets" className="text-title">
+        {t("support.help.tickets.title")}
       </h2>
-      <div className="grid grid-cols-2 gap-2">
-        <AppLink to={HOW_PATH} className={tile}>
-          <span className="flex h-10 w-10 items-center justify-center rounded-field bg-elevated">
-            <Compass aria-hidden className="h-5 w-5 text-primary" />
-          </span>
-          <span className="min-w-0" data-testid="help-how-it-works">
-            <span className="block text-sm font-semibold">{t("support.help.more.howItWorks")}</span>
-            <span className="block text-caption text-muted-foreground">
-              {t("support.help.more.howItWorksShort")}
-            </span>
-          </span>
-        </AppLink>
-        <AppLink to="/help/glossary" className={tile}>
-          <span className="flex h-10 w-10 items-center justify-center rounded-field bg-elevated">
-            <BookOpen aria-hidden className="h-5 w-5 text-primary" />
-          </span>
-          <span className="min-w-0" data-testid="help-glossary">
-            <span className="block text-sm font-semibold">{t("support.help.more.glossary")}</span>
-            <span className="block text-caption text-muted-foreground">
-              {t("support.help.more.glossaryCount", { count: TERM_KEYS.length })}
-            </span>
-          </span>
-        </AppLink>
-      </div>
-      <div className="card-surface divide-y divide-border rounded-card">
-        <AppLink to="/legal/responsible-gaming" className={row}>
-          <HeartHandshake aria-hidden className="h-5 w-5 shrink-0 text-primary" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">
-              {t("support.help.more.responsible")}
-            </span>
-            <span className="block text-caption text-muted-foreground">
-              {t("support.help.more.responsibleBody")}
-            </span>
-          </span>
-          <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
-        </AppLink>
-        <AppLink to="/profile#privacy" className={row}>
-          <ShieldCheck aria-hidden className="h-5 w-5 shrink-0 text-primary" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">{t("support.help.more.privacy")}</span>
-            <span className="block text-caption text-muted-foreground">
-              {t("support.help.more.privacyBody")}
-            </span>
-          </span>
-          <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
-        </AppLink>
-      </div>
-      {/* Plan UX-051: the guides (the welcome tour, the screens'), to see again, and the reader's own switch. */}
-      <GuidesPanel className="mt-2" />
+      {readOnly ? (
+        <p className="text-caption text-muted-foreground">{t("support.help.tickets.readOnly")}</p>
+      ) : null}
+      <Card as="div" className="overflow-hidden p-0">
+        <ul className="divide-y divide-border">{ordered.slice(0, TICKETS_SHOWN).map(row)}</ul>
+        {rest.length > 0 ? (
+          <details className="group border-t border-border" data-testid="help-tickets-more">
+            <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold text-primary group-open:hidden">
+              {t("support.help.tickets.more", { count: rest.length })}
+            </summary>
+            <ul className="divide-y divide-border">{rest.map(row)}</ul>
+          </details>
+        ) : null}
+      </Card>
     </section>
   );
 }
 
-const DEFAULT_ORDER: readonly ContactChannel[] = ["tickets", "whatsapp", "email"];
+const ROW =
+  "flex min-h-14 items-center gap-3.5 px-4 py-3 transition-colors hover:bg-elevated/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+
+function Row({
+  to,
+  icon: Icon,
+  title,
+  body,
+  testId,
+}: {
+  to: string;
+  icon: LucideIcon;
+  title: string;
+  body: string;
+  testId?: string;
+}) {
+  return (
+    <AppLink to={to} className={ROW}>
+      <Icon aria-hidden className="h-5 w-5 shrink-0 text-primary" />
+      <span className="min-w-0 flex-1" data-testid={testId}>
+        <span className="block text-sm font-semibold">{title}</span>
+        <span className="block text-caption text-muted-foreground">{body}</span>
+      </span>
+      <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
+    </AppLink>
+  );
+}
+
+/** What explains PrediGol, in one list: how it works, the glossary, how it is doing and the short tours. */
+function MoreHelp() {
+  const transparency = useTransparencyOpen();
+  return (
+    <section aria-labelledby="help-more" className="flex flex-col gap-2">
+      <h2 id="help-more" className="text-title">
+        {t("support.help.more.title")}
+      </h2>
+      <Card as="div" className="divide-y divide-border overflow-hidden p-0">
+        <Row
+          to={HOW_PATH}
+          icon={Compass}
+          title={t("support.help.more.howItWorks")}
+          body={t("support.help.more.howItWorksBody")}
+          testId="help-how-it-works"
+        />
+        <Row
+          to="/help/glossary"
+          icon={BookOpen}
+          title={t("support.help.more.glossary")}
+          body={t("support.help.more.glossaryBody")}
+          testId="help-glossary"
+        />
+        {transparency ? (
+          <Row
+            to="/transparency"
+            icon={Gauge}
+            title={t("transparency.page.link")}
+            body={t("transparency.page.linkHint")}
+            testId="help-transparency"
+          />
+        ) : null}
+        {/* Plan UX-051: the guides (the welcome tour, the screens'), to see again, and the reader's own switch. */}
+        <GuidesPanel />
+      </Card>
+    </section>
+  );
+}
+
+const DEFAULT_ORDER: readonly ContactChannel[] = ["whatsapp", "email", "telegram"];
 
 function Channel({
   icon,
-  tone,
   title,
   body,
-  note,
   action,
   testId,
 }: {
   icon: ReactNode;
-  tone: string;
-  title: ReactNode;
+  title: string;
   body: string;
-  note?: ReactNode;
   action: ReactNode;
   testId?: string;
 }) {
   return (
-    <li className="card-surface rounded-card p-4" data-testid={testId}>
-      <div className="flex items-start gap-3">
-        <span
-          className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-field", tone)}
-        >
-          {icon}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">{title}</p>
-          <p className="text-caption text-muted-foreground">{body}</p>
-        </div>
+    <li className="flex flex-wrap items-center gap-x-3.5 gap-y-2 px-4 py-3" data-testid={testId}>
+      <span className="shrink-0">{icon}</span>
+      <div className="min-w-0 flex-1 basis-32">
+        <p className="text-sm font-semibold">{title}</p>
+        <p className="break-words text-caption text-muted-foreground">{body}</p>
       </div>
-      {note ? <div className="mt-2.5 text-caption text-muted-foreground">{note}</div> : null}
-      <div className="mt-3 flex flex-wrap gap-2">{action}</div>
+      {action}
     </li>
   );
 }
 
 /**
- * «Hablar con una persona» (sheet H03): every channel the owner published, as a card that says what it is for - WhatsApp,
- * the Telegram channel (announcements only), the message in the app and the e-mail - then what to have at hand and the
- * warning that PrediGol never asks for a password. A channel the owner has not given is not drawn.
+ * The ways to PrediGol outside the app (sheet H03): WhatsApp, the address and the Telegram channel, each with what it is for, in the
+ * owner's order (FBI_SUPPORT_CHANNELS). A channel the owner has not given is not drawn; with none, neither is the block.
  */
-function Contact({
-  contact,
-  enabled,
-  unknown,
-}: {
-  contact: SupportContact | null;
-  enabled: boolean;
-  /** What stands for the channels until they are known: they are not «pausados» because nobody has answered yet (UX-443). */
-  unknown: ReactNode;
-}) {
-  const report = useReportProblem();
-  const canReport = enabled && report.available;
+function OtherChannels({ contact }: { contact: SupportContact | null }) {
   const whatsapp = contact?.whatsapp ?? null;
   const email = contact?.email ?? null;
   const hours = contact?.hours ?? null;
@@ -572,35 +545,21 @@ function Contact({
     contact?.telegram_url && contact.telegram_url.startsWith("https://t.me/")
       ? contact.telegram_url
       : null;
-  // The owner's order (FBI_SUPPORT_CHANNELS); an older answer without it keeps the old one: report, WhatsApp, e-mail.
   const order = contact?.channels?.length ? contact.channels : DEFAULT_ORDER;
   const icon = "h-5 w-5";
   const channels: Record<ContactChannel, ReactNode> = {
-    tickets: canReport ? (
-      <Channel
-        key="tickets"
-        icon={<Inbox aria-hidden className={cn(icon, "text-primary")} />}
-        tone="bg-elevated"
-        title={t("support.help.channels.app")}
-        body={t("support.help.channels.appBody")}
-        note={t("support.help.channels.appNote")}
-        action={<ReportButton />}
-      />
-    ) : null,
+    tickets: null,
     whatsapp: whatsapp ? (
       <Channel
         key="whatsapp"
         icon={<MessageCircle aria-hidden className={cn(icon, "text-positive")} />}
-        tone="bg-positive-soft"
         title={t("support.help.contact.whatsapp")}
-        body={t("support.help.channels.whatsappBody")}
-        note={
-          hours ? (
-            <span data-testid="help-hours">{t("support.help.contact.hours", { hours })}</span>
-          ) : (
-            t("support.help.channels.whatsappNote")
-          )
+        body={
+          hours
+            ? t("support.help.contact.hours", { hours })
+            : t("support.help.channels.whatsappBody")
         }
+        testId="help-channel-whatsapp"
         action={
           <WhatsappLink
             digits={whatsapp}
@@ -608,7 +567,6 @@ function Contact({
             className={linkClass}
             testId="help-whatsapp"
           >
-            <MessageCircle aria-hidden className="h-4 w-4" />
             {t("support.help.channels.whatsappOpen")}
           </WhatsappLink>
         }
@@ -618,13 +576,11 @@ function Contact({
       <Channel
         key="email"
         icon={<Mail aria-hidden className={cn(icon, "text-muted-foreground")} />}
-        tone="bg-elevated"
         title={t("support.help.contact.email")}
         body={email}
-        note={t("support.help.channels.emailNote")}
+        testId="help-channel-email"
         action={
           <a href={`mailto:${email}`} className={linkClass} data-testid="help-email">
-            <Mail aria-hidden className="h-4 w-4" />
             {t("support.help.channels.emailOpen")}
           </a>
         }
@@ -634,17 +590,9 @@ function Contact({
       <Channel
         key="telegram"
         icon={<Send aria-hidden className={cn(icon, "text-info")} />}
-        tone="bg-info-soft"
-        title={
-          <>
-            {t("support.help.contact.telegram")}
-            <span className="rounded-full bg-elevated px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-              {t("support.help.contact.telegramNote")}
-            </span>
-          </>
-        }
+        title={t("support.help.contact.telegram")}
         body={t("support.help.channels.telegramBody")}
-        note={t("support.help.channels.telegramNote")}
+        testId="help-channel-telegram"
         action={
           <a
             href={telegram}
@@ -653,7 +601,6 @@ function Contact({
             className={linkClass}
             data-testid="help-telegram"
           >
-            <Send aria-hidden className="h-4 w-4" />
             {t("support.help.channels.telegramOpen")}
           </a>
         }
@@ -661,45 +608,20 @@ function Contact({
     ) : null,
   };
   const shown = order.map((channel) => channels[channel]).filter(Boolean);
+  if (shown.length === 0) return null;
   return (
     <section
       id="contact"
-      aria-labelledby="help-contact"
-      className="flex scroll-mt-[calc(var(--app-sticky-top,4rem)+1rem)] flex-col gap-3"
-      data-testid="help-contact"
+      aria-labelledby="help-channels"
+      className="flex scroll-mt-[calc(var(--app-sticky-top,4rem)+1rem)] flex-col gap-2"
+      data-testid="help-channels"
     >
-      <div>
-        <h2 id="help-contact" className="text-title">
-          {t("support.help.channels.title")}
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {canReport || whatsapp || email || unknown
-            ? t("support.help.channels.subtitle")
-            : t("support.help.contact.nothing")}
-        </p>
-        {!canReport && (whatsapp || email) ? (
-          <p className="mt-1 text-caption text-muted-foreground">
-            {t("support.help.contact.off", { reach: reachPhrase(reachOf(contact)) })}
-          </p>
-        ) : null}
-      </div>
-      {shown.length > 0 ? <ul className="flex flex-col gap-2">{shown}</ul> : unknown}
-      {shown.length > 0 ? (
-        <div className="card-surface rounded-card p-4">
-          <h3 className="text-sm font-semibold">{t("support.help.channels.quickTitle")}</h3>
-          <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
-            <li>{t("support.help.channels.quick1")}</li>
-            <li>{t("support.help.channels.quick2")}</li>
-            <li>{t("support.help.channels.quick3")}</li>
-          </ul>
-        </div>
-      ) : null}
-      <p
-        className="rounded-card border border-gold/40 bg-gold-soft px-4 py-3 text-sm leading-relaxed"
-        data-testid="help-never"
-      >
-        <strong>{t("support.help.channels.neverStrong")}</strong> {t("support.help.channels.never")}
-      </p>
+      <h2 id="help-channels" className="text-title">
+        {t("support.help.channels.title")}
+      </h2>
+      <Card as="div" className="overflow-hidden p-0">
+        <ul className="divide-y divide-border">{shown}</ul>
+      </Card>
     </section>
   );
 }

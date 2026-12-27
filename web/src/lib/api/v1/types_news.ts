@@ -115,12 +115,38 @@ export interface NewsSearch {
   planned_from?: Iso | null;
 }
 
+/**
+ * «Sin noticia nueva» (IA-572): a player told out for an EARLIER match of his team whom nobody has spoken of again. Not news of this match:
+ * shown apart from the items, with this label and never «confirmed», «probable» or «rumour».
+ */
+export interface CarriedAbsence {
+  team: NewsTeam;
+  player: string;
+  /** injury: told out injured; doubtful: told out, with no cause told. */
+  kind: "injury" | "doubtful";
+  /** The day of the match of the last word about him (Colombia's), «2026-12-19». */
+  last_word_on: string;
+  rival: string;
+  /** The official matchday squads known since that did not name him. */
+  missed_squads: number;
+  /** Who told it then, newest first; empty when no outlet did: nothing is said of it. */
+  sources: NewsSource[];
+  /** The two sentences under the name, written by the server; the name and the team are not in them. */
+  text_es: string;
+  text_en: string;
+}
+
 export interface MatchNews {
   fixture_id: number;
   items: NewsItem[];
   counts: Record<NewsStatus, number>;
   /** Whether and when the web was searched (IA-016); absent from an older API. */
   search?: NewsSearch | null;
+  /**
+   * IA-572: who was out for an earlier match and has had no news since, also when there are no items. Absent or null while its switch is
+   * off, once the match has started or from an older API; empty when there is nobody.
+   */
+  carried?: CarriedAbsence[] | null;
 }
 
 export interface TodayNewsMatch {
@@ -160,10 +186,13 @@ export interface NewsFeed {
   items: TodayNewsItem[];
   /** How many items the filters leave. */
   total: number;
+  /** How many matches those items are of (UX-509). */
+  matches?: number;
   /** How many of each status before the status filter: the figures on the filters. */
   counts: Record<FeedStatus, number>;
+  /** In items or, with `by: "match"`, in matches. */
   next_offset: number | null;
-  /** With `mine`: the matches are the suggested ones for Colombia. */
+  /** With `mine` or by match: the reader chose nothing, so the matches told as theirs are the suggested ones for Colombia. */
   suggested?: boolean;
 }
 
@@ -172,7 +201,11 @@ export interface NewsFeedQuery {
   status?: FeedStatus | null;
   /** A team's id: the items of its matches (AP-P11: the latest news of each side when the match has none of its own). */
   team?: number;
+  /** What `offset` and `limit` count: items or, with «match», matches - each with every item of its own (UX-509). */
+  by?: "item" | "match";
   offset?: number;
+  /** Items of a page: 20 unless said, 50 at most. */
+  limit?: number;
 }
 
 // ── the owner's diagnosis of a match's news (IA-019; SUPER_ADMIN only) ───────────────────────────────────────────────

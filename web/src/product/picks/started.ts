@@ -1,6 +1,86 @@
-/** How a started pick reads in the "Ya empezaron hoy" filter (REVIEW point 14). */
+/** The picks of matches that already started, by match (plan PICKS, F6; REVIEW point 14): today's others and those of a day gone by. */
 import type { StartedPick } from "@/lib/api/v1/types_product";
+import type { DailyItem, ResultCorrection, ResultStatus } from "@/lib/api/v1/types_records";
 import { isLivePhase } from "@/product/matches/status";
+
+/** What a line of a match needs of its pick. */
+export type LinePick = Pick<
+  StartedPick,
+  | "pick_id"
+  | "fixture_id"
+  | "kickoff_at"
+  | "competition"
+  | "home"
+  | "away"
+  | "market_key"
+  | "selection"
+  | "line"
+  | "taken_at"
+  | "odds_taken"
+  | "p_model"
+  | "p_market"
+  | "phase"
+  | "status_short"
+  | "live_minute"
+  | "live_extra"
+  | "live_home"
+  | "live_away"
+  | "score_home"
+  | "score_away"
+  | "profit_units"
+  | "near_close_odds"
+  | "why"
+> & {
+  result: ResultStatus | null;
+  /** Settled again after the match was corrected; oldest first. */
+  corrections?: ResultCorrection[] | undefined;
+};
+
+const RESULTS: Record<string, ResultStatus> = {
+  win: "WIN",
+  loss: "LOSS",
+  push: "PUSH",
+  void: "VOID",
+  half_win: "HALF_WIN",
+  half_loss: "HALF_LOSS",
+};
+
+export function lineOfStarted(p: StartedPick): LinePick {
+  return { ...p, result: (p.result_status ? RESULTS[p.result_status] : undefined) ?? null };
+}
+
+/** A pick of the day as a line of its match: how a day gone by is read (UX-510). */
+export function lineOfItem(i: DailyItem): LinePick {
+  const m = i.match;
+  return {
+    pick_id: i.pick_id,
+    fixture_id: m.fixture_id,
+    kickoff_at: m.kickoff_at,
+    competition: m.competition,
+    home: m.home,
+    away: m.away,
+    market_key: i.market_key,
+    selection: i.selection,
+    line: i.line,
+    taken_at: i.selected_at,
+    odds_taken: i.odds,
+    p_model: i.p_model,
+    p_market: i.p_market,
+    phase: m.phase ?? "unknown",
+    status_short: m.status_short ?? null,
+    live_minute: m.live_minute ?? null,
+    live_extra: m.live_extra ?? null,
+    live_home: m.live_home ?? null,
+    live_away: m.live_away ?? null,
+    score_home: m.score_home,
+    score_away: m.score_away,
+    profit_units: i.profit_units,
+    near_close_odds: null,
+    why: i.why ?? null,
+    result: i.status === "PENDING" ? null : i.status,
+    corrections: i.corrections,
+  };
+}
 
 export type StartedState = "all" | "live" | "won" | "lost" | "other";
 
@@ -19,20 +99,20 @@ export function startedState(
   return "other";
 }
 
-/** One match with the started picks taken on it, in the order the list gave them. */
+/** One match with the picks taken on it, in the order the list gave them. */
 export interface StartedMatchGroup {
   fixtureId: number;
   /** The first pick of the match: the match's own fields (teams, score, phase) are the same on all. */
-  head: StartedPick;
-  picks: StartedPick[];
+  head: LinePick;
+  picks: LinePick[];
 }
 
 /**
- * The started picks grouped by match (plan PICKS, F6 / L2): a match with three picks reads as one match with
+ * The picks grouped by match (plan PICKS, F6 / L2): a match with three picks reads as one match with
  * three picks, not as three cards that repeat the teams. The order of the matches is the order in which each
  * first appears, so the list keeps the server's order; inside a match, the picks keep theirs.
  */
-export function groupByMatch(picks: readonly StartedPick[]): StartedMatchGroup[] {
+export function groupByMatch(picks: readonly LinePick[]): StartedMatchGroup[] {
   const groups = new Map<number, StartedMatchGroup>();
   for (const p of picks) {
     const g = groups.get(p.fixture_id);

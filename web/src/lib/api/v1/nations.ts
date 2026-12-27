@@ -43,8 +43,9 @@ const domesticName =
 const SIDES = [
   ["home", "away"],
   ["team", "opponent"],
+  ["team", "rival"],
 ] as const;
-const TEAMS = ["team", "opponent", "home", "away"] as const;
+const TEAMS = ["team", "opponent", "rival", "home", "away"] as const;
 const TITLES = ["competition", "competition_name", "last_competition"] as const;
 /**
  * The clubs that share their name with a country, their youth sides too. No other team of the provider does: its search was asked for

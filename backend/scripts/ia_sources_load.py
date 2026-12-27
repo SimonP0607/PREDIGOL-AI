@@ -12,11 +12,13 @@
     python -m scripts.ia_sources_load clubs                # IA-397: the club sites of the directory that ai.sources would get (a plan)
     python -m scripts.ia_sources_load clubs --apply --confirm-owner    # write them (the owner's decision of 15-dic-2026)
     python -m scripts.ia_sources_load clubs --revert --confirm-owner   # undo exactly what --apply wrote
+    python -m scripts.ia_sources_load clubs --supplement [--apply | --revert] [--confirm-owner]   # IA-570: the lots of sites found one by one
 
 ``load`` and the two ``sign`` commands write only to the append-only tables of migration 0139; ``sign`` refuses without ``--confirm-owner``
 (only the owner moves a source to authorised). ``clubs --apply`` and ``clubs --revert`` are the only ones that write ``ai.sources``, and
 refuse without ``--confirm-owner``: the verified official sites of the clubs of the directory in force go in as ``club`` (IA-397,
-``fbi.ai.club_sources``), a domain already there keeps its tier. Every other command opens the database read-only. Nothing here
+``fbi.ai.club_sources``) - with ``--supplement``, the ones of the lots the directory does not have (IA-570) - and a domain already there
+keeps its tier. Every other command opens the database read-only. Nothing here
 calls a model, Exa or a web page. Exit 0; 1 when a check fails (a file that is not the pinned one, a source not in the registry); 2 when it
 cannot run.
 """
@@ -55,6 +57,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--confirm-owner", action="store_true", help="sign, clubs: I am the owner and I sign it")
     ap.add_argument("--apply", action="store_true", help="clubs: write the plan (with --confirm-owner)")
     ap.add_argument("--revert", action="store_true", help="clubs: undo what --apply wrote (with --confirm-owner)")
+    ap.add_argument("--supplement", action="store_true", help="clubs: the lots of official sites the directory does not have (IA-570)")
     ap.add_argument("--days", type=int, default=14, help="shadow: the window (default 14)")
     ap.add_argument("--json", action="store_true", dest="as_json")
     ap.add_argument("--dsn", help="the database (default: the worker's own)")
@@ -190,9 +193,37 @@ def cmd_sign(conn: psycopg.Connection[Any], args: argparse.Namespace, at: dateti
     return {"signed": n, "decision": "revoke" if args.revoke else "authorize", "version": dir_v}, OK
 
 
+def cmd_supplement(conn: psycopg.Connection[Any], args: argparse.Namespace, at: datetime) -> tuple[dict[str, Any], int]:
+    """IA-570: the official sites of the lots (``source_registry.CLUB_SITES``) into ``ai.sources`` as ``club``. Without ``--apply``, the plan
+    only (nothing is written). ``--revert`` takes back the lots' sites and nothing of the directory's."""
+    if args.revert:
+        if not args.confirm_owner:
+            return {"error": "only the owner undoes it: add --confirm-owner"}, NO
+        done = club_sources.revert_supplement(conn)
+        conn.commit()
+        return {"version": club_sources.VERSION, "reverted": done}, OK
+    try:
+        sites = club_sources.supplement_sites()
+    except (OSError, registry.RegistryError) as exc:
+        return {"error": str(exc)}, NO
+    p = club_sources.plan_supplement(conn, sites)
+    out: dict[str, Any] = {"version": club_sources.VERSION, "lots": [pin.version for pin in registry.CLUB_SITES], "club_sites": len(sites),
+                           "planned": p.counts(), "other_tier": [list(x) for x in p.other_tier], "name": [[s.domain, s.name] for s in p.name],
+                           "insert": [[s.domain, s.name] for s in p.insert]}
+    if not args.apply:
+        return {**out, "dry_run": True}, OK
+    if not args.confirm_owner:
+        return {**out, "error": "only the owner signs it: add --confirm-owner"}, NO
+    out["done"] = club_sources.apply(conn, p, at=at, note=club_sources.SUPPLEMENT_NOTE)
+    conn.commit()
+    return out, OK
+
+
 def cmd_clubs(conn: psycopg.Connection[Any], args: argparse.Namespace, at: datetime) -> tuple[dict[str, Any], int]:
     """IA-397: the verified official sites of the clubs of the directory in force into ``ai.sources`` as ``club``. Without ``--apply``, the
-    plan only (nothing is written)."""
+    plan only (nothing is written). ``--supplement``: the lots of IA-570 instead."""
+    if args.supplement:
+        return cmd_supplement(conn, args, at)
     dir_v, _ = registry.current_versions(conn)
     if not dir_v:
         return {"error": "no directory loaded: run `load` first"}, NO

@@ -5,7 +5,7 @@
     "usage": "Data usage"
   },
   "title": "Data usage",
-  "description": "Data requests by day, lane, endpoint and competition, with the margin and the guards. It only reads what the worker already counts; it asks the source nothing.",
+  "description": "Data requests by day, by kind and by competition, and how much margin is left.",
   "window": {
     "label": "Window",
     "days": "{n} days",
@@ -14,7 +14,7 @@
   },
   "kpi": {
     "today": "Today",
-    "todayHint": "{n} counted by endpoint and lane",
+    "todayHint": "{n} counted by kind and lane",
     "projected": "Today's projection",
     "projectedHint": "Margin {margin} ({pct} %) on the budget of {budget}",
     "mean": "Window mean",
@@ -44,17 +44,17 @@
     "exhausted": "Budget spent"
   },
   "endpoints": {
-    "title": "By endpoint",
-    "subtitle": "The endpoints with most requests today and in the window.",
-    "endpoint": "Endpoint",
+    "title": "By kind of data",
+    "subtitle": "The most asked for today and in the window.",
+    "endpoint": "Kind of data",
     "lane": "Lane",
     "today": "Today",
     "window": "Window"
   },
   "competitions": {
     "title": "By competition",
-    "subtitle": "New answers stored that name a league (raw.ingestion_payloads).",
-    "note": "These are not requests: the request counter keeps endpoint, lane and job, not the competition, and an answer equal to one already stored is not stored again. It shows which leagues bring new data.",
+    "subtitle": "New answers of each league.",
+    "note": "These are not requests: an answer equal to one we already have is not kept again. It shows which leagues bring new data.",
     "competition": "Competition",
     "country": "Country",
     "responses": "Answers stored",
@@ -72,7 +72,7 @@
     "quietNone": "none today",
     "on": "on",
     "off": "off",
-    "note": "An account pause lives in the worker's memory and is not stored: here it shows as the silence since the last request counted.",
+    "note": "An account pause is not kept: here it shows as the time since the last request counted.",
     "mode": {
       "off": "off",
       "measure": "measuring",

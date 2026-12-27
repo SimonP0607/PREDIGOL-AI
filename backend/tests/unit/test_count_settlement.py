@@ -66,6 +66,29 @@ def test_both_teams_score_in_a_period_and_the_handicap_on_counts() -> None:
     assert count_outcome("asian_handicap", "match", "Away", D("2.5"), 7, 5) is Status.WIN
 
 
+def test_a_european_handicap_is_the_result_with_the_home_sides_goals_added_and_gives_nothing_back() -> None:
+    """IA-574: at -1 a home win by one is the draw of the three; the number is the home side's on the three selections."""
+    settled = {s: count_outcome("european_handicap", "match", s, D(-1), 2, 1) for s in ("Home", "Draw", "Away")}
+    assert settled == {"Home": Status.LOSS, "Draw": Status.WIN, "Away": Status.LOSS}
+    assert count_outcome("european_handicap", "match", "Home", D(-1), 3, 1) is Status.WIN
+    assert count_outcome("european_handicap", "match", "Away", D(1), 0, 2) is Status.WIN and count_outcome("european_handicap", "match", "Draw", D(1), 0, 1) is Status.WIN
+    assert count_outcome("european_handicap", "match", "Away", D(-3), 1, 0) is Status.WIN, "one goal ahead of a side that gives three"
+    with pytest.raises(ValueError, match="whole number"):
+        count_outcome("european_handicap", "match", "Home", D("-1.5"), 2, 1)
+    with pytest.raises(ValueError, match="1X2"):
+        count_outcome("european_handicap", "match", "1X", D(-1), 2, 1)
+
+
+def test_an_exact_score_wins_only_with_that_score() -> None:
+    assert count_outcome("exact_score", "match", "2:1", D(0), 2, 1) is Status.WIN
+    assert count_outcome("exact_score", "match", "1:2", D(0), 2, 1) is Status.LOSS and count_outcome("exact_score", "match", "2:0", D(0), 2, 1) is Status.LOSS
+    for unknown in ("2-1", "Any other", ":1", "2:"):
+        with pytest.raises(ValueError, match="exact score"):
+            count_outcome("exact_score", "match", unknown, D(0), 2, 1)
+    with pytest.raises(ValueError, match="its subject is the match"):
+        count_outcome("exact_score", "home", "2:1", D(0), 2, 1)
+
+
 def test_half_time_full_time_reads_the_two_halves() -> None:
     first, second = (1, 0), (0, 1)  # ahead at the break, level at the end
     assert halves_outcome("half_time_full_time", "match", "Home/Draw", first, second) is Status.WIN

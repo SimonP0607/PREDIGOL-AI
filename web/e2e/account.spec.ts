@@ -199,6 +199,9 @@ test.describe("self-service on, with the QA messenger", () => {
         "",
       );
       await expect(page.getByTestId("account-email")).toHaveValue(email);
+      // the language and the hour that were guessed are said in a line; changing them, on request (UX-515)
+      await expect(page.getByTestId("activate-language")).toBeHidden();
+      await page.locator("details > summary").click();
       await expect(page.getByTestId("activate-language")).toHaveValue("es");
       await expect(page.getByTestId("activate-timezone")).toHaveValue("America/Bogota");
       await sixteen(page, [
@@ -477,9 +480,9 @@ test.describe("self-service on, with the QA messenger", () => {
       await expect(ok).toBeDisabled();
       await dialog.getByTestId(`anonymise-confirm-${id}`).fill(email.toUpperCase());
       await ok.click();
-      await expect(ownerPage.getByTestId("users-notice")).toContainText("0 picks");
+      await expect(ownerPage.getByTestId("users-notice")).toContainText("Picks: 0");
       await expect(row).toHaveCount(0); // the deleted hide by default
-      await ownerPage.getByTestId("show-deleted").click();
+      await ownerPage.getByTestId("show-off").click();
       await expect(row).toContainText(L.en.admin.users.deleted);
       await expect(row).not.toContainText(email);
       await assertClean(ownerPage, w);

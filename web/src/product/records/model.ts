@@ -4,7 +4,6 @@
  * what it adds up to - arithmetic only: the user's own parlay is never sent to an AI.
  */
 import type {
-  HistoryGroupKey,
   LegMarketKey,
   MarketKey,
   ParlayProgress,
@@ -12,16 +11,11 @@ import type {
   ParlayValidation,
   ResultStatus,
 } from "@/lib/api/v1/types_records";
+import type { TermKey } from "@/lib/glossary";
 import { isCatalogueKey } from "@/product/shared/markets";
 
 export const MAX_SLIP_LEGS = 10;
 export const MIN_SLIP_LEGS = 2;
-export const HISTORY_GROUPS: readonly HistoryGroupKey[] = [
-  "predigol_picks",
-  "my_picks",
-  "predigol_parlays",
-  "my_parlays",
-] as const;
 
 /** "2.50" / 2.5 / "2.5" are one line: compare lines as numbers, never as text. */
 export function normLine(line: string | number | null | undefined): string {
@@ -54,6 +48,14 @@ export function resultTone(status: ResultStatus): Tone {
   if (status === "PUSH" || status === "VOID") return "neutral";
   return "pending";
 }
+
+/** The results a tick or a cross does not say by itself - given back, void, half won or half lost - with the term that explains each. */
+export const RESULT_TERM: Partial<Record<ResultStatus, TermKey>> = {
+  PUSH: "push",
+  VOID: "void",
+  HALF_WIN: "halfWon",
+  HALF_LOSS: "halfLost",
+};
 
 export type ParlayOutcome =
   "scheduled" | "playing" | "winning" | "won" | "lost" | "void" | "building";
@@ -97,14 +99,6 @@ export function countLegs(legs: ReadonlyArray<{ status: ResultStatus }>): LegsCo
     else c.pending += 1;
   }
   return c;
-}
-
-export function parlayTone(status: ParlayStatus): Tone {
-  if (status === "WON" || status === "PARTIAL_VOID") return "win";
-  if (status === "LOST") return "loss";
-  if (status === "VOID") return "neutral";
-  if (status === "ACTIVE") return "live";
-  return "pending";
 }
 
 /** A match that has kicked off cannot be saved, edited or added any more. */
@@ -369,11 +363,14 @@ export function dependencyOf(server: ServerCheck): DependencyView | null {
   return null;
 }
 
-/** The reasons worth saying: a measured dependence already says the legs share a competition and day. */
-export function explainedReasons(reasons: readonly DependencyReason[]): DependencyReason[] {
-  return reasons.includes("measured_dependence")
-    ? reasons.filter((r) => r !== "same_competition_day")
-    : [...reasons];
+/**
+ * A probability said in parlays: of every hundred like this, how many would be right - of every thousand when they are fewer than one in a
+ * hundred, and null when not even that: it is almost impossible.
+ */
+export function inHundreds(p: number): { of: 100 | 1000; count: number } | null {
+  if (p >= 0.01) return { of: 100, count: Math.round(p * 100) };
+  const count = Math.round(p * 1000);
+  return count >= 1 ? { of: 1000, count } : null;
 }
 
 export interface SlipEstimate {

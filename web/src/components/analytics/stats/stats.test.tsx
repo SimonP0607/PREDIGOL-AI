@@ -1,11 +1,12 @@
 /// <reference types="bun" />
 /**
  * Plan EA (EA-101): the statistics' components draw the contract's examples (the backend's own fixtures of C-13 and C-14, copied
- * here) without recomputing them, say why a value is missing, and never show a model's figure on a market that is not evaluable.
+ * here) without recomputing them, say why a value is missing, and show a model's figure only where the server sends one for the reader.
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setLocale } from "@/lib/i18n";
+import type { Probability } from "@/lib/api/v1/types_intelligence";
 import type { MarketProbs, StatsProfile, TeamBody, PlayerBody } from "@/lib/api/v1/types_stats";
 import preview from "./fixtures/c13_preview.json";
 import player from "./fixtures/c13_player.json";
@@ -39,7 +40,7 @@ const p = (player as unknown as StatsProfile).entities[0]!.player as PlayerBody;
 describe("C-13 drawn", () => {
   test("percentile bars: every figure, its value and its percentile", () => {
     const html = renderToStaticMarkup(<PercentileBars figures={home.figures} />);
-    expect(html).toContain("xG a favor");
+    expect(html).toContain("Goles esperados a favor");
     expect(html).toContain("Sin datos");
     expect(html.match(/<li/g)?.length).toBe(home.figures.length);
   });
@@ -71,7 +72,7 @@ describe("C-13 drawn", () => {
       />,
     );
     expect(html.match(/<li/g)?.length).toBe(2);
-    expect(html).toContain("xG a favor");
+    expect(html).toContain("Goles esperados a favor");
     // on a phone the name has the whole line: beside the two values it had no width at all
     expect(html).toMatch(/col-span-2[^>]*>Goles a favor</);
     expect(html).not.toContain("truncate");
@@ -87,6 +88,10 @@ describe("C-13 drawn", () => {
     expect(html).toContain("<polygon");
     expect(html).toContain("<table");
     expect(html).toContain("90+");
+    // our index is not a number a reader knows: neither up the side nor in the key; the table says what 100 is (UX-505)
+    expect(html).not.toMatch(/>(0|100|150|300)<\/text>|= 100/);
+    expect(html).toContain("Media de su liga");
+    expect(html).toContain("100 es la media de su liga");
   });
 
   test("the line of xG counts by round numbers: its axis cut «2,85» (UX-436)", () => {
@@ -107,6 +112,11 @@ describe("C-13 drawn", () => {
   test("goals by interval, survival, states and trends", () => {
     const intervals = home.intervals as Exclude<TeamBody["intervals"], { missing_reason: string }>;
     expect(renderToStaticMarkup(<MirrorBins intervals={intervals} />)).toContain("1-15");
+    // a match's page says it with the bars; the buttons with each goal are the team's (UX-505)
+    expect(renderToStaticMarkup(<MirrorBins intervals={intervals} />)).toContain("<button");
+    expect(renderToStaticMarkup(<MirrorBins intervals={intervals} list={false} />)).not.toContain(
+      "<button",
+    );
     const s = home.survival as Exclude<TeamBody["survival"], { missing_reason: string }>;
     expect(
       renderToStaticMarkup(
@@ -116,9 +126,10 @@ describe("C-13 drawn", () => {
     const st = home.states as Exclude<TeamBody["states"], { missing_reason: string }>;
     expect(renderToStaticMarkup(<StateBar states={st} />)).toContain("puntos rescatados");
     const row = home.trends.items[0]!;
-    expect(renderToStaticMarkup(<WilsonRow label="x" row={row} />)).toContain(
-      `${row.hits}/${row.n}`,
-    );
+    const drawn = renderToStaticMarkup(<WilsonRow label="x" row={row} />);
+    // «7 de 10», as it is said, and no «IC» (UX-511)
+    expect(drawn).toContain(`${row.hits} de ${row.n}`);
+    expect(drawn).not.toMatch(/IC|95/);
     const matrix = renderToStaticMarkup(
       <TrendMatrix
         columns={[{ context: "all", matches: 5, rows: home.trends.items }]}
@@ -195,6 +206,27 @@ describe("the probabilities of a market inside EvidenceChart (UX-231)", () => {
 
   test("a market in calibration says it has no published probability of PrediGol", () => {
     expect(draw("CORNERS_OU")).toContain("aún no tiene probabilidad de PrediGol publicada");
+  });
+
+  test("a market in calibration whose line was measured carries its figure and says so (C-14 1.5.0, IA-571)", () => {
+    const corners = reader.markets.items.find((m) => m.unit === "CORNERS_OU")!;
+    const figure = {
+      ...(reader.markets.items.find((m) => m.unit === "1X2")!.selections[0]!.model as Probability),
+      value: 0.52,
+      pct: 52,
+      calibration: "calibrada" as const,
+      origin: "reader_lines-v1",
+    };
+    const measured = {
+      ...corners,
+      selections: corners.selections.map((s) => ({ ...s, model: figure })),
+    };
+    const html = renderToStaticMarkup(<MarketCard m={measured} sides={sides} owner={false} />);
+    expect(measured.state).toBe("en_calibracion");
+    expect(html).toContain("52\u00a0%");
+    expect(html).toContain("la barra es la probabilidad de PrediGol");
+    expect(html).not.toContain("aún no tiene probabilidad de PrediGol publicada");
+    expect(html).not.toContain("En validación");
   });
 });
 

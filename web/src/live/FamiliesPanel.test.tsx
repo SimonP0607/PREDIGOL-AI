@@ -371,7 +371,7 @@ describe("a database where the families have never run", () => {
   test("shows the four families with nothing in them, and says why", () => {
     const html = render(data());
     const page = norm(text(html));
-    for (const name of ["Goles por mitad", "Córners", "Tarjetas", "Amarillas"]) {
+    for (const name of ["Goles por tiempo", "Córners", "Tarjetas", "Amarillas"]) {
       expect(page).toContain(name);
     }
     for (const family of ["GOALS_HALF", "CORNERS", "CARDS", "YELLOW"]) {
@@ -380,7 +380,7 @@ describe("a database where the families have never run", () => {
       expect(card).toContain("Aún no recuerda nada");
     }
     expect(text(block(html, "families-mode"))).toContain("Sin pasadas");
-    expect(text(block(html, "families-mode-help"))).toContain("FBI_FAMILY_DECISIONS");
+    expect(text(block(html, "families-mode-help"))).toContain("mientras no decidas encenderlo");
     for (const step of ["families", "family_outcomes", "family_postmortems", "family_memory"]) {
       expect(text(block(html, `families-step-${step}`))).toContain(
         "Sin pasadas en los últimos 7 días",

@@ -3,17 +3,19 @@
  * device, then refined by the server's deterministic check (POST /me/parlays/validate: rules and arithmetic) - and saving
  * it as a parlay of their own. Its sheet is SlipSheet.tsx, which brings this when it is needed (UX-367).
  *
- * The AI never analyses a user's own parlay: nothing here calls an AI endpoint, and the panel
- * says so ("Cálculo instantáneo · sin IA").
+ * Since UX-513 it says what the figures mean and not only the figures: of every hundred parlays like this, how many would be right, and
+ * what they leave in the long run. A row reads as the ones of Mis picks: what was chosen and its match, the odds and the hour.
+ *
+ * The AI never analyses a user's own parlay: nothing here calls an AI endpoint.
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { keepPreviousData, useIsMutating, useMutation, useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  Bookmark,
   CalendarDays,
   ChevronRight,
-  History,
   Layers,
   Target,
   Trash2,
@@ -25,30 +27,27 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { t, translateOr } from "@/lib/i18n";
-import { DASH, formatOdds, fmtPct, fmtSignedPct, localFixed, toNumber } from "@/lib/i18n/format";
-import { formatKickoff, formatRelative } from "@/lib/time";
+import { intlTag, t, translateOr } from "@/lib/i18n";
+import { DASH, fmtInt, formatOdds, fmtPct, toNumber } from "@/lib/i18n/format";
+import { formatDate, formatRelative, formatTime, relativeDay } from "@/lib/time";
 import { v1 } from "@/lib/api/v1/client";
 import type { ParlayValidation, ValidationIssue } from "@/lib/api/v1/types_records";
-import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import { ExplainButton } from "@/product/explain/ExplainSheet";
 import { keepable } from "@/product/odds/parlay";
-import { OddsPill } from "@/product/shared/Bits";
 import { errorMessage } from "@/product/shared/States";
-import { marketName, riskLabel, selectionLabel } from "@/product/shared/markets";
+import { selectionLabel } from "@/product/shared/markets";
+import { hundredsText, RiskPill } from "./chance";
 import { useRefreshMine } from "./hooks";
 import { KeepOne } from "./KeepOne";
 import {
   MAX_SLIP_LEGS,
   MIN_SLIP_LEGS,
-  explainedReasons,
   hasStarted,
   selectionKey,
   slipEstimate,
   savedBody,
   slipOdds,
   toProbability,
-  type DependencyLevel,
   type SlipEstimate,
   type SlipLeg,
 } from "./model";
@@ -57,28 +56,51 @@ import { track } from "@/lib/track";
 
 /** The server is asked once the legs stop changing for this long; the client's figures show at once. */
 const CHECK_DELAY_MS = 250;
-/** "Análisis PrediGol" on the match page (its block carries this id). */
-const ANALYSIS_HASH = "predigol-intelligence";
 /** The user's parlays in "Mis picks". */
 const HISTORY_HASH = "my-parlays";
 const SAVING = ["v1", "me", "parlays", "create"];
 
 type ServerLeg = ParlayValidation["legs"][number];
 
+/** «1, 3 y 4»: which selections, by their numbers. */
+const numbers = (legs: readonly (number | null | undefined)[]) =>
+  new Intl.ListFormat(intlTag(), { type: "conjunction" }).format(
+    legs.filter((n) => n !== null && n !== undefined).map(String),
+  );
+
 function issueText(kind: "error" | "warning", issue: ValidationIssue): string {
-  const code =
-    issue.code === "same_competition_day" && issue.significant
-      ? "same_competition_day_measured"
-      : issue.code;
-  return translateOr(`records.slip.${kind}.${code}`, issue.code, {
+  return translateOr(`records.slip.${kind}.${issue.code}`, issue.code, {
     leg: issue.leg,
     with: issue.with,
     min: issue.min ?? MIN_SLIP_LEGS,
     max: issue.max ?? MAX_SLIP_LEGS,
-    legs: (issue.legs ?? []).join(", "),
-    rho: issue.rho === null || issue.rho === undefined ? DASH : localFixed(issue.rho, 3),
-    probability: fmtPct(issue.probability, 2),
   });
+}
+
+/** What the figures above already say: which selections go together, and how unlikely all of them are. */
+const SAID: ReadonlySet<string> = new Set(["shared_team", "same_competition_day", "very_unlikely"]);
+
+/** Whether some selections depend on others, naming them once the server has: null while nobody knows. */
+function togetherText(
+  dep: SlipEstimate["dependency"],
+  warnings: readonly ValidationIssue[],
+  waiting: boolean,
+): string | null {
+  const named = warnings.flatMap((w) =>
+    w.code === "shared_team"
+      ? [t("records.slip.together.sharedTeam", { legs: numbers([w.with, w.leg]) })]
+      : w.code === "same_competition_day" && w.significant
+        ? [t("records.slip.together.sameDay", { legs: numbers(w.legs ?? []) })]
+        : [],
+  );
+  if (named.length > 0) return named.join(" ");
+  if (!dep) return waiting ? t("records.slip.together.pending") : null;
+  if (dep.level === "low") return t("records.slip.together.low");
+  return t(
+    dep.reasons.includes("shared_team")
+      ? "records.slip.together.team"
+      : "records.slip.together.some",
+  );
 }
 
 function legsBody(legs: readonly SlipLeg[]) {
@@ -107,14 +129,10 @@ function fmtProbability(p: number | null): string {
   return fmtPct(p, p < 0.01 ? 2 : 1);
 }
 
-const LEG_LINK =
-  "tap-y relative inline-flex min-h-8 items-center gap-0.5 rounded-md text-xs font-medium text-primary transition-colors hover:text-primary/80 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-
 function LegRow({
   leg,
   n,
   price,
-  priceAt,
   probability,
   onRemove,
   onLeave,
@@ -122,7 +140,6 @@ function LegRow({
   leg: SlipLeg;
   n: number;
   price: string | null;
-  priceAt: string | null;
   probability: number | null;
   onRemove: () => void;
   onLeave: () => void;
@@ -137,136 +154,97 @@ function LegRow({
       away: leg.away,
     });
   const match = `${leg.home} – ${leg.away}`;
-  const params = { fixtureId: String(leg.fixture_id) };
+  const rel = relativeDay(leg.kickoff_at);
   return (
-    <li className="py-3" data-testid="slip-leg" data-fixture-id={leg.fixture_id}>
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          className="numeric mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-gold-soft text-micro font-semibold text-gold-strong"
+    <li
+      className="flex items-start gap-3 py-3"
+      data-testid="slip-leg"
+      data-fixture-id={leg.fixture_id}
+    >
+      <span
+        aria-hidden
+        className="numeric mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border-strong text-micro font-semibold text-muted-foreground"
+      >
+        {n}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p
+          className="break-words text-sm font-semibold leading-snug"
+          data-testid="slip-leg-selection"
         >
-          {n}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p
-            className="break-words text-sm font-semibold leading-snug"
-            data-testid="slip-leg-match"
-          >
-            {match}
-          </p>
-          <p className="mt-0.5 text-caption text-muted-foreground">
-            <span className="numeric">{formatKickoff(leg.kickoff_at)}</span>
-            {hasStarted(leg) ? (
-              <span className="font-medium text-negative">
-                {" · "}
-                {t("records.actions.started")}
-              </span>
-            ) : null}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onRemove}
-          title={t("records.slip.remove")}
-          aria-label={t("records.slip.removeLeg", { selection, match })}
-          data-testid="slip-remove"
-          className="tap relative -mr-1.5 -mt-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-10 pointer-coarse:w-10"
-        >
-          <X aria-hidden className="h-4 w-4" />
-        </button>
-      </div>
-      <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 pl-8">
-        <p className="break-words text-sm leading-snug" data-testid="slip-leg-selection">
-          <span className="text-muted-foreground">
-            {leg.market_label ?? marketName(leg.market_key)}
-          </span>
-          <span className="text-subtle-foreground"> · </span>
-          <span className="font-semibold">{selection}</span>
+          {/* a market of the catalogue says its name too: «Córners · Más de 9,5» */}
+          {leg.market_label ? `${leg.market_label} · ${selection}` : selection}
         </p>
-        <div className="flex flex-col items-end gap-1">
-          {price ? (
-            <OddsPill odds={price} size="sm" />
-          ) : (
-            <span className="text-caption text-subtle-foreground">{t("records.slip.noPrice")}</span>
-          )}
-          {price && priceAt ? (
-            <span
-              className="numeric whitespace-nowrap text-micro text-subtle-foreground"
-              data-testid="slip-leg-price-at"
-              title={formatKickoff(priceAt)}
-            >
-              {t("records.slip.priceAt", { when: formatRelative(priceAt) })}
-            </span>
-          ) : null}
-          <span
-            className="inline-flex items-baseline gap-1 whitespace-nowrap"
-            title={t("records.slip.legProbabilityHelp")}
-            data-testid="slip-leg-probability"
-          >
-            <span className="text-caption text-subtle-foreground">
-              {t("records.slip.legProbability")}
-            </span>
-            <span className="numeric text-xs font-semibold">{fmtProbability(probability)}</span>
-          </span>
-        </div>
-      </div>
-      <div className="mt-0.5 flex flex-wrap gap-x-5 pl-8">
         <Link
           to="/matches/$fixtureId"
-          params={params}
+          params={{ fixtureId: String(leg.fixture_id) }}
           onClick={onLeave}
           data-testid="slip-open-match"
-          className={LEG_LINK}
+          className="tap-y relative block w-fit max-w-full break-words rounded-md text-caption text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
-          {/* its name starts with the words on it: who speaks to the phone says «Abrir partido» (WCAG 2.5.3) */}
-          {t("records.slip.openMatch")}
-          <span className="sr-only">: {match}</span>
-          <ChevronRight aria-hidden className="h-3.5 w-3.5" />
+          <span data-testid="slip-leg-match">{match}</span>
+          <span className="whitespace-nowrap">
+            {"\u2060"}
+            <ChevronRight aria-hidden className="ml-1 inline h-3.5 w-3.5 align-[-0.1875rem]" />
+          </span>
         </Link>
-        <Link
-          to="/matches/$fixtureId"
-          params={params}
-          hash={ANALYSIS_HASH}
-          onClick={onLeave}
-          data-testid="slip-view-analysis"
-          className={LEG_LINK}
+        <p
+          className="mt-0.5 text-caption text-subtle-foreground"
+          data-testid="slip-leg-probability"
         >
-          {t("records.slip.viewAnalysis")}
-          <span className="sr-only">: {match}</span>
-          <ChevronRight aria-hidden className="h-3.5 w-3.5" />
-        </Link>
+          {probability === null
+            ? t("records.slip.legNone")
+            : t("records.slip.legGives", { p: fmtPct(probability, 0) })}
+        </p>
       </div>
+      <div className="max-w-24 shrink-0 text-right">
+        <span
+          className={cn(
+            "numeric block text-sm font-semibold leading-snug",
+            price ? "text-gold-strong" : "text-subtle-foreground",
+          )}
+          data-testid="slip-leg-price"
+        >
+          {price ? formatOdds(price) : t("records.slip.noPrice")}
+        </span>
+        <span className="numeric block text-caption text-muted-foreground">
+          {hasStarted(leg) ? (
+            <span className="font-medium text-negative">{t("records.slip.begun")}</span>
+          ) : (
+            <>
+              {rel === "today" ? null : (
+                <span className="block whitespace-nowrap">
+                  {rel ? t(`common.day.${rel}`) : formatDate(leg.kickoff_at)}{" "}
+                </span>
+              )}
+              <span className="whitespace-nowrap">{formatTime(leg.kickoff_at)}</span>
+            </>
+          )}
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={onRemove}
+        title={t("records.slip.remove")}
+        aria-label={t("records.slip.removeLeg", { selection, match })}
+        data-testid="slip-remove"
+        className="tap relative -mr-2 -mt-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-10 pointer-coarse:w-10"
+      >
+        <X aria-hidden className="h-4 w-4" />
+      </button>
     </li>
   );
-}
-
-const DEPENDENCY_TONE: Record<DependencyLevel, string> = {
-  low: "border-positive/40 bg-positive-soft text-positive",
-  medium: "border-warning/40 bg-warning-soft text-warning",
-  high: "border-negative/40 bg-negative-soft text-negative",
-};
-
-function dependencyText(dependency: NonNullable<SlipEstimate["dependency"]>): string {
-  const reasons = explainedReasons(dependency.reasons);
-  if (reasons.length > 0) {
-    return reasons.map((r) => t(`records.slip.dependency.reason.${r}`)).join(" ");
-  }
-  return dependency.level === "low"
-    ? t("records.slip.measures.independent")
-    : t("records.slip.measures.dependent");
 }
 
 /** A figure of the summary: its value, or "calculando…" while the server works it out. */
 function Value({
   pending,
-  numeric = true,
   className,
   testId,
   source,
   children,
 }: {
   pending: boolean;
-  numeric?: boolean;
   className?: string | undefined;
   testId?: string | undefined;
   source?: string | undefined;
@@ -277,30 +255,35 @@ function Value({
       data-testid={testId}
       data-source={source}
       className={
-        pending
-          ? "text-sm italic text-muted-foreground"
-          : cn(numeric && "numeric", "font-semibold", className)
+        pending ? "text-sm italic text-muted-foreground" : cn("numeric font-semibold", className)
       }
     >
-      {pending ? t("records.slip.summary.calculating") : children}
+      {pending ? t("records.slip.sum.calculating") : children}
     </span>
   );
 }
 
+/** «A la larga, por cada 100 apostados perderían 12.» */
+function longRunText(ev: number): string {
+  const n = Math.round(Math.abs(ev) * 100);
+  if (n === 0) return t("records.slip.sum.even");
+  return t(`records.slip.sum.${ev > 0 ? "gain" : "loss"}`, { n: fmtInt(n) });
+}
+
 /**
- * What the parlay adds up to, by numbers already known: the combined odds, PrediGol's estimate that
- * every leg wins (adjusted for dependence by the server - never a blind product of dependent legs),
- * the market's fair probability, how much the legs depend on each other, the value and the risk.
+ * What the parlay adds up to, by numbers already known: the total odds; how likely it is that all of them are right, by PrediGol -
+ * adjusted by the server for the legs that depend on each other, never a blind product of them - and by the bookmakers; and, in words,
+ * what that means.
  */
 function Summary({
   legs,
-  combined,
+  total,
   estimate,
   validation,
   waiting,
 }: {
   legs: number;
-  combined: number | null;
+  total: number | null;
   estimate: SlipEstimate;
   validation: ParlayValidation | null;
   waiting: boolean;
@@ -310,164 +293,111 @@ function Summary({
   const fair = toProbability(validation?.fair_probability);
   const ev = toNumber(validation?.expected_value);
   const risk = validation?.risk ?? null;
-  // the server uses the market's probability for a selection PrediGol has no figure of its own for: the note says so
-  const market = (validation?.legs ?? []).some((l) => toProbability(l.p_model) === null);
-  const estimatedNote = p
-    ? p.source === "server"
-      ? t(market ? "records.slip.summary.estimatedMarket" : "records.slip.summary.estimatedServer")
-      : waiting
-        ? t("records.slip.summary.estimatedProvisional")
-        : t("records.slip.summary.estimatedIndependent")
-    : waiting
-      ? dep && dep.level !== "low"
-        ? t("records.slip.summary.estimatedWaiting")
-        : t("records.slip.summary.estimatedServer")
-      : validation
-        ? t("records.slip.summary.estimatedNone")
-        : null;
-  const dependencyNote = dep
-    ? dependencyText(dep)
-    : waiting
-      ? t("records.slip.dependency.pending")
-      : null;
+  // the server uses the market's probability for a selection PrediGol has no figure of its own for: it is said
+  const mixed = (validation?.legs ?? []).some((l) => toProbability(l.p_model) === null);
+  const known = p?.value ?? fair;
+  const together =
+    legs >= MIN_SLIP_LEGS ? togetherText(dep, validation?.warnings ?? [], waiting) : null;
   return (
     <section
       aria-labelledby="slip-summary-title"
       aria-busy={waiting}
       data-testid="slip-summary"
-      className="gold-ring rounded-xl border bg-card p-4"
+      className="gold-ring space-y-3 rounded-xl border bg-card p-4"
     >
       <h3 id="slip-summary-title" className="sr-only">
-        {t("records.slip.summary.title")}
+        {t("records.slip.sum.title")}
       </h3>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-4" data-testid="slip-measures">
+      <dl className="space-y-3" data-testid="slip-measures">
         <div
-          className="col-span-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-border/60 pb-3"
+          className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
           data-testid="slip-combined"
         >
-          <dt className="text-label text-subtle-foreground">{t("records.slip.combined")}</dt>
+          <dt className="text-sm font-semibold">{t("records.slip.total")}</dt>
           <dd className="ml-auto text-right">
-            {combined !== null ? (
+            {total !== null ? (
               <span
-                className="numeric text-2xl font-semibold text-gold-strong"
+                className="numeric font-display text-2xl font-bold leading-none text-gold-strong"
                 data-testid="slip-combined-odds"
               >
-                {formatOdds(combined)}
+                {formatOdds(total)}
               </span>
             ) : (
-              <Value
-                pending={waiting}
-                numeric={false}
-                testId="slip-combined-odds"
-                className="text-xs font-normal text-muted-foreground"
-              >
-                {t("records.slip.noCombined")}
-              </Value>
+              <span className="text-xs text-muted-foreground" data-testid="slip-combined-odds">
+                {t(waiting ? "records.slip.sum.calculating" : "records.slip.noTotal")}
+              </span>
             )}
           </dd>
         </div>
-
-        <div className="min-w-0">
-          <dt className="text-caption font-medium text-muted-foreground">
-            {t("records.slip.summary.estimated")}
-          </dt>
-          <dd className="mt-0.5">
-            <Value
-              pending={p === null && waiting}
-              testId="slip-estimated-probability"
-              source={p ? p.source : waiting ? "pending" : "none"}
-              className="text-lg text-foreground"
-            >
-              {fmtProbability(p ? p.value : null)}
-            </Value>
-            {estimatedNote ? (
-              <span className="mt-0.5 block text-caption text-subtle-foreground">
-                {estimatedNote}
+        <div className="border-t border-border/60 pt-3">
+          <dt className="text-sm font-semibold">{t("records.slip.sum.all")}</dt>
+          <dd className="mt-1.5 flex flex-wrap items-baseline gap-x-5 gap-y-1">
+            <span className="inline-flex items-baseline gap-1.5">
+              <Value
+                pending={p === null && waiting}
+                testId="slip-estimated-probability"
+                source={p ? p.source : waiting ? "pending" : "none"}
+                className="text-lg"
+              >
+                {fmtProbability(p ? p.value : null)}
+              </Value>
+              <span className="text-caption text-muted-foreground">
+                {t("records.slip.sum.ours")}
               </span>
-            ) : null}
-          </dd>
-        </div>
-
-        <div className="min-w-0">
-          <dt className="text-caption font-medium text-muted-foreground">
-            <GlossaryTerm term="marketProbability">{t("records.slip.summary.fair")}</GlossaryTerm>
-          </dt>
-          <dd className="mt-0.5">
-            <Value
-              pending={waiting}
-              testId="slip-fair-probability"
-              className="text-lg text-foreground"
-            >
-              {fmtProbability(fair)}
-            </Value>
-          </dd>
-        </div>
-
-        {legs >= MIN_SLIP_LEGS ? (
-          <div
-            className="col-span-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg bg-elevated/50 px-3 py-2.5"
-            data-testid="slip-dependency"
-            data-level={dep ? dep.level : waiting ? "pending" : "unknown"}
-            data-source={dep?.source}
-          >
-            <dt className="text-caption font-medium text-muted-foreground">
-              <GlossaryTerm term="dependency">{t("records.slip.summary.dependency")}</GlossaryTerm>
-            </dt>
-            <dd>
-              {dep ? (
-                <span
-                  className={cn(
-                    "inline-flex items-center rounded-full border px-2.5 py-0.5 text-micro font-bold uppercase tracking-wider",
-                    DEPENDENCY_TONE[dep.level],
-                  )}
-                >
-                  {t(`records.slip.dependency.level.${dep.level}`)}
-                </span>
-              ) : (
-                <Value pending={waiting}>{DASH}</Value>
-              )}
-            </dd>
-            {dependencyNote ? (
-              <dd className="col-span-2 text-caption text-muted-foreground">{dependencyNote}</dd>
-            ) : null}
-          </div>
-        ) : null}
-
-        <div className="min-w-0">
-          <dt className="text-caption font-medium text-muted-foreground">
-            <GlossaryTerm term="expectedValue">{t("records.slip.measures.ev")}</GlossaryTerm>
-          </dt>
-          <dd className="mt-0.5">
-            <Value
-              pending={waiting}
-              testId="slip-ev"
-              className={cn(
-                "text-sm",
-                ev !== null && ev !== 0 && (ev > 0 ? "text-positive" : "text-negative"),
-              )}
-            >
-              {ev === null ? DASH : fmtSignedPct(ev)}
-            </Value>
-          </dd>
-        </div>
-
-        <div className="min-w-0">
-          <dt className="text-caption font-medium text-muted-foreground">
-            {t("records.slip.measures.risk")}
-          </dt>
-          <dd className="mt-0.5">
-            <Value pending={waiting} numeric={false} testId="slip-risk" className="text-sm">
-              {risk ? translateOr(`records.slip.risk.${risk}`, riskLabel(risk)) : DASH}
-            </Value>
+            </span>
+            <span className="inline-flex items-baseline gap-1.5">
+              <Value pending={waiting} testId="slip-fair-probability" className="text-lg">
+                {fmtProbability(fair)}
+              </Value>
+              <span className="text-caption text-muted-foreground">
+                {t("records.slip.sum.market")}
+              </span>
+            </span>
           </dd>
         </div>
       </dl>
+      {waiting ? (
+        <p className="text-caption text-subtle-foreground" data-testid="slip-first">
+          {t("records.slip.sum.first")}
+        </p>
+      ) : known !== null ? (
+        <div className="space-y-2">
+          {risk ? <RiskPill risk={risk} testId="slip-risk" /> : null}
+          <p className="text-sm text-muted-foreground" data-testid="slip-means">
+            {hundredsText(known)}
+            {ev === null ? null : <span data-testid="slip-ev"> {longRunText(ev)}</span>}
+          </p>
+          {mixed && p ? (
+            <p className="text-caption text-subtle-foreground">{t("records.slip.sum.mixed")}</p>
+          ) : null}
+        </div>
+      ) : validation ? (
+        <p className="text-caption text-muted-foreground">{t("records.slip.sum.none")}</p>
+      ) : null}
+      {together ? (
+        <p
+          className={cn(
+            "flex items-start gap-2 border-t border-border/60 pt-3 text-caption",
+            dep && dep.level !== "low" ? "text-warning" : "text-muted-foreground",
+          )}
+          data-testid="slip-dependency"
+          data-level={dep ? dep.level : waiting ? "pending" : "unknown"}
+          data-source={dep?.source}
+        >
+          {dep && dep.level !== "low" ? (
+            <AlertTriangle aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          ) : null}
+          <span className="min-w-0">{together}</span>
+        </p>
+      ) : null}
     </section>
   );
 }
 
+/** What is wrong with a selection, and what is missing; what the figures already say is not said again. */
 function Issues({ validation }: { validation: ParlayValidation }) {
-  if (validation.errors.length === 0 && validation.warnings.length === 0) return null;
+  const warnings = validation.warnings.filter((w) => !SAID.has(w.code));
+  if (validation.errors.length === 0 && warnings.length === 0) return null;
   return (
     <ul className="space-y-1.5" data-testid="slip-issues">
       {validation.errors.map((e, i) => (
@@ -480,7 +410,7 @@ function Issues({ validation }: { validation: ParlayValidation }) {
           <span className="min-w-0 break-words">{issueText("error", e)}</span>
         </li>
       ))}
-      {validation.warnings.map((w, i) => (
+      {warnings.map((w, i) => (
         <li
           key={`w${i}`}
           data-testid="slip-warning"
@@ -495,18 +425,17 @@ function Issues({ validation }: { validation: ParlayValidation }) {
 }
 
 const SOURCES: ReadonlyArray<{
-  to: "/picks" | "/odds" | "/matches" | "/parlays";
+  to: "/picks" | "/odds" | "/matches";
   nav: string;
   what: string;
   icon: LucideIcon;
 }> = [
-  { to: "/picks", nav: "nav.picks", what: "records.slip.guide.picks", icon: Target },
   { to: "/odds", nav: "nav.odds", what: "records.slip.guide.odds", icon: TrendingUp },
   { to: "/matches", nav: "nav.matches", what: "records.slip.guide.match", icon: CalendarDays },
-  { to: "/parlays", nav: "nav.parlays", what: "records.slip.guide.parlays", icon: Layers },
+  { to: "/picks", nav: "nav.picks", what: "records.slip.guide.picks", icon: Target },
 ];
 
-/** Nothing in the slip yet: where selections come from, the rules, and how the numbers are worked out. */
+/** Nothing in the slip yet: how it is filled, from where, and its three rules. */
 function EmptySlip({ onLeave }: { onLeave: () => void }) {
   return (
     <div className="space-y-5 py-6" data-empty-state data-testid="slip-empty">
@@ -541,19 +470,9 @@ function EmptySlip({ onLeave }: { onLeave: () => void }) {
           </li>
         ))}
       </ul>
-      <section
-        aria-labelledby="slip-rules-title"
-        className="rounded-lg border border-border bg-elevated/40 p-3.5"
-      >
-        <h3 id="slip-rules-title" className="text-label text-subtle-foreground">
-          {t("records.slip.guide.rules")}
-        </h3>
-        <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-muted-foreground marker:text-gold">
-          <li>{t("records.slip.guide.ruleCount", { min: MIN_SLIP_LEGS, max: MAX_SLIP_LEGS })}</li>
-          <li>{t("records.slip.guide.ruleReplace")}</li>
-          <li>{t("records.slip.guide.ruleKickoff")}</li>
-        </ul>
-      </section>
+      <p className="text-caption text-subtle-foreground">
+        {t("records.slip.guide.rules", { min: MIN_SLIP_LEGS, max: MAX_SLIP_LEGS })}
+      </p>
     </div>
   );
 }
@@ -633,8 +552,6 @@ export function SlipContents({ name, onName }: { name: string; onName: (name: st
     return {
       leg,
       price: server?.odds ?? leg.odds,
-      // When that price was captured: the server's, else unknown (the price we showed when it was added has no time).
-      priceAt: server?.odds ? (server.odds_captured_at ?? null) : null,
       // PrediGol's probability: the one it carried when added, else the server's.
       probability: toProbability(leg.p_model) ?? toProbability(server?.p_model),
     };
@@ -644,7 +561,13 @@ export function SlipContents({ name, onName }: { name: string; onName: (name: st
     validation,
     failed,
   );
-  const combined = validation
+  // When the prices were captured, said once for all of them: the oldest the server gave.
+  const readAt =
+    [...serverLegs.values()]
+      .map((l) => (l.odds ? l.odds_captured_at : null))
+      .filter((x): x is string => Boolean(x))
+      .sort()[0] ?? null;
+  const total = validation
     ? toNumber(validation.combined_odds)
     : slipOdds(shown.map(({ leg, price }) => ({ ...leg, odds: price })));
 
@@ -689,13 +612,12 @@ export function SlipContents({ name, onName }: { name: string; onName: (name: st
         ) : (
           <>
             <ol className="divide-y divide-border/60">
-              {shown.map(({ leg, price, priceAt, probability }, i) => (
+              {shown.map(({ leg, price, probability }, i) => (
                 <LegRow
                   key={leg.key}
                   leg={leg}
                   n={i + 1}
                   price={price}
-                  priceAt={priceAt}
                   probability={probability}
                   onRemove={() => slip.remove(leg.key)}
                   onLeave={leave}
@@ -708,22 +630,25 @@ export function SlipContents({ name, onName }: { name: string; onName: (name: st
                   {t("records.slip.needMore", { count: missing })}
                 </p>
               ) : null}
-              <Summary
-                legs={legs.length}
-                combined={combined}
-                estimate={estimate}
-                validation={validation}
-                waiting={waiting}
-              />
-              {body.length > 0 ? (
-                <div className="flex">
-                  <ExplainButton
-                    entity="parlay"
-                    itemId={null}
-                    legs={body}
-                    testId="explain-parlay"
+              {/* one selection is not a parlay yet: its row already says its odds and how likely it is */}
+              {missing === 0 ? (
+                <>
+                  <Summary
+                    legs={legs.length}
+                    total={total}
+                    estimate={estimate}
+                    validation={validation}
+                    waiting={waiting}
                   />
-                </div>
+                  <div className="flex">
+                    <ExplainButton
+                      entity="parlay"
+                      itemId={null}
+                      legs={body}
+                      testId="explain-parlay"
+                    />
+                  </div>
+                </>
               ) : null}
               {issues ? <Issues validation={issues} /> : null}
               {failed ? (
@@ -731,8 +656,11 @@ export function SlipContents({ name, onName }: { name: string; onName: (name: st
                   {errorMessage(check.error)}
                 </p>
               ) : null}
-              {alone ? null : (
-                <p className="text-caption text-subtle-foreground">{t("records.slip.note")}</p>
+              {missing > 0 ? null : (
+                <p className="text-caption text-subtle-foreground" data-testid="slip-prices">
+                  {readAt ? `${t("records.slip.readAt", { when: formatRelative(readAt) })} ` : ""}
+                  {t("records.slip.note")}
+                </p>
               )}
             </div>
           </>
@@ -749,7 +677,7 @@ export function SlipContents({ name, onName }: { name: string; onName: (name: st
               if (canSave) create.mutate();
             }}
           >
-            <label htmlFor="slip-name" className="text-label text-subtle-foreground">
+            <label htmlFor="slip-name" className="text-caption text-muted-foreground">
               {t("records.slip.name")}
             </label>
             <div className="mt-1.5 flex gap-2">
@@ -786,7 +714,7 @@ export function SlipContents({ name, onName }: { name: string; onName: (name: st
             data-testid="slip-history"
             className={cn(SECONDARY, empty && "col-span-2")}
           >
-            <History aria-hidden className="h-4 w-4 shrink-0" />
+            <Bookmark aria-hidden className="h-4 w-4 shrink-0" />
             <span className="truncate">{t("records.slip.history")}</span>
           </Link>
           {empty ? null : (

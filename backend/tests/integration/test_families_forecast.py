@@ -18,6 +18,7 @@ from fbi.api.app import create_app
 from fbi.api.deps import get_db
 from fbi.api.services import forecast as page
 from fbi.families import forecast, versioning
+from fbi.families import rows as ladders
 from fbi.families.fit import OUTCOME_KNOWN_AFTER
 from tests.integration.conftest import Seed
 from tests.integration.signed_in import SAME_SITE, signed_in
@@ -130,7 +131,7 @@ def test_every_family_states_the_markets_the_catalogue_has_under_a_version_of_it
         assert 0 < p < 1
         by_market[(key, line)] = by_market.get((key, line), 0.0) + float(p)
     assert all(abs(total - 1.0) < 1e-4 for total in by_market.values()), "each market is stored whole and adds up to one"
-    assert {(k, float(ln)) for k, ln in by_market if k == "CORNERS_OU"} == {("CORNERS_OU", x) for x in (8.5, 9.5, 10.5, 11.5, 12.5)}
+    assert {(k, float(ln)) for k, ln in by_market if k == "CORNERS_OU"} == {("CORNERS_OU", x) for x in ladders.CORNERS_TOTAL_LINES}  # IA-560
     assert len({r[2] for r in rows if r[0] == "HTFT"}) == 9 and "Home/Draw" in {r[2] for r in rows if r[0] == "HTFT"}
 
     assert db.execute("SELECT count(*) FROM models.match_forecasts WHERE version <> %s", (forecast.VERSION,)).fetchone() == (0,)
@@ -169,7 +170,7 @@ def test_the_page_of_the_forecast_of_a_match_sees_none_of_it_and_the_preview_has
             assert sum(1 for o in ln.outcomes if o.likely) == 1
             assert all(o.low is None and o.high is None and o.model_probability is None for o in ln.outcomes), "no interval and no second number"
             assert all(o.fair_odds is not None and abs(float(o.fair_odds) - 1 / float(o.probability)) <= 0.005 for o in ln.outcomes)
-    assert {float(ln.line) for m in markets if m.market == "CORNERS_OU" for ln in m.lines} == {8.5, 9.5, 10.5, 11.5, 12.5}
+    assert {float(ln.line) for m in markets if m.market == "CORNERS_OU" for ln in m.lines} == set(ladders.CORNERS_TOTAL_LINES)
 
     # said at a moment: before the families said it there is nothing, and the section says so
     before = page.match_forecast(db, fid, preview=True, at=AT - timedelta(hours=1)).data
@@ -244,7 +245,7 @@ def test_the_route_gives_the_families_to_the_admin_preview_and_to_nobody_else(
     assert section["status"] == "ok" and {m["market"] for m in section["data"]} == WRITTEN
     corners = next(m for m in section["data"] if m["market"] == "CORNERS_OU")
     assert (corners["family"], corners["rule"], corners["calibration"]) == ("CORNERS", "corners_ft@v1", "UNCALIBRATED")
-    assert [float(ln["line"]) for ln in corners["lines"]] == [8.5, 9.5, 10.5, 11.5, 12.5]
+    assert [float(ln["line"]) for ln in corners["lines"]] == list(ladders.CORNERS_TOTAL_LINES), "the preview has every line stated (IA-560)"
     assert admin.json()["data"]["forecast"]["data"] == [], "and the forecast of the match, beside it, has none of it"
 
     for response in (get("USER", False), get("USER", True)):

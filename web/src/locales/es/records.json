@@ -3,7 +3,6 @@
     "predigolPick": "PrediGol Pick",
     "result": "Resultado",
     "mine": "Tu selección",
-    "mineParlay": "Tu parlay",
     "savedPredigol": "Guardado"
   },
   "status": {
@@ -26,12 +25,12 @@
   },
   "correction": {
     "title": "Resultado corregido",
-    "help": "Este registro cambió de resultado después de liquidarse: se liquidó de nuevo y aquí queda lo que decía antes.",
+    "help": "El resultado cambió después de terminar el partido; aquí queda lo que decía antes.",
     "step": "{when} · {from} → {to}",
     "cause": {
-      "result_corrected": "Se corrigió el marcador del partido y este registro se liquidó de nuevo.",
-      "status_changed": "Cambió el estado del partido y este registro se liquidó de nuevo.",
-      "audit": "Una revisión comprobó que el resultado guardado no correspondía al marcador del partido y se liquidó de nuevo."
+      "result_corrected": "Se corrigió el marcador del partido, y con él este resultado.",
+      "status_changed": "Cambió el estado del partido, y con él este resultado.",
+      "audit": "Una revisión encontró que el resultado guardado no correspondía al marcador del partido, y lo corregimos."
     },
     "leg": "Selección {n}",
     "more": "y {n} más"
@@ -43,6 +42,7 @@
     "T-3h": "Elegido ≈3 h antes"
   },
   "units": "{value} u",
+  "unitsLong": "{value} unidades",
   "profit": "Beneficio",
   "frozenHelp": "Cuota y probabilidades congeladas al elegirlo: no cambian después.",
   "score": "Final {home}–{away}",
@@ -55,15 +55,13 @@
     "title": "Picks del día",
     "subtitle": "Elegidos por PrediGol para {date}: se quedan después del inicio y se liquidan al terminar.",
     "count": "{count} de 5",
-    "partial_one": "Hoy solo {count} selección ha cumplido el criterio. Nunca rellenamos.",
-    "partial_other": "Hoy solo {count} selecciones han cumplido el criterio. Nunca rellenamos.",
-    "partialPast_one": "Ese día solo {count} selección cumplió el criterio. Nunca rellenamos.",
-    "partialPast_other": "Ese día solo {count} selecciones cumplieron el criterio. Nunca rellenamos.",
-    "emptyBody": "PrediGol solo publica un pick cuando encuentra valor de verdad; si no lo encuentra, el día queda sin picks.",
+    "partial_one": "Hoy solo {count} cumplió todo lo que pedimos. Nunca rellenamos.",
+    "partial_other": "Hoy solo {count} cumplieron todo lo que pedimos. Nunca rellenamos.",
+    "emptyBody": "Preferimos un día sin picks a publicar por publicar.",
     "list": "Picks del día",
     "reason": {
-      "no_qualified_picks": "Hoy no hay picks de PrediGol",
-      "no_qualified_picks_past": "Ese día no hubo picks de PrediGol",
+      "no_qualified_picks": "Hoy no hay picks",
+      "no_qualified_picks_past": "Ese día no hubo picks",
       "no_shadow_picks": "No hay registros de evaluación para este día"
     },
     "previous": "Día anterior",
@@ -80,30 +78,12 @@
     "orderShort": "Ordenar"
   },
   "parlay": {
-    "pAllLow": "Probabilidad de acertar todas",
-    "pAllLowHelp": "Producto de la probabilidad prudente de cada selección (el extremo bajo del intervalo del modelo): una estimación cauta, no una promesa.",
-    "builtAt": "Armado {when}",
-    "settledAt": "Liquidado {when}",
-    "legsWon_one": "{count} acertada",
-    "legsWon_other": "{count} acertadas",
-    "legsLost_one": "{count} fallada",
-    "legsLost_other": "{count} falladas",
-    "legsPending_one": "{count} pendiente",
-    "legsPending_other": "{count} pendientes",
-    "legsVoid_one": "{count} anulada",
-    "legsVoid_other": "{count} anuladas",
-    "building": {
-      "title": "Buscando el parlay",
-      "body": "Hay selecciones que pasan las reglas, pero ninguna combinación de {min} o más crece con su probabilidad prudente."
-    },
-    "none": {
-      "title": "Aún no hay parlay",
-      "body": "Se arma cuando al menos {min} selecciones de su ventana pasan todas las reglas de PrediGol."
-    },
-    "void": {
-      "title": "No hubo parlay este día",
-      "body": "Ninguna combinación cumplió el criterio antes de que terminara el día."
-    }
+    "pAllLow": "Que acierten todas",
+    "pAllLowHelp": "Siendo prudentes con nuestro pronóstico: es una estimación, no una promesa.",
+    "builtAt": "Lo armamos {when}",
+    "settledAt": "Terminó {when}",
+    "ends": "termina el {day}",
+    "oneIn": "Según las casas, pasa 1 de cada {n} veces."
   },
   "actions": {
     "save": "Guardar",
@@ -111,7 +91,7 @@
     "unsave": "Quitar de mis picks",
     "started": "El partido ya empezó",
     "priceAt": "{odds} en {bookmaker}",
-    "quarterLine": "Las líneas de cuarto (.25 / .75) no van en un parlay"
+    "quarterLine": "Las líneas de cuarto, como 2,25 o 2,75, no van en un parlay"
   },
   "toast": {
     "saved": "Guardado en Mis picks",
@@ -119,7 +99,7 @@
     "added": "Agregado a tu parlay",
     "replaced": "Cambiamos la selección de ese partido: una por partido",
     "removedLeg": "Quitado de tu parlay",
-    "full": "Un parlay admite como máximo {max} selecciones",
+    "full": "Un parlay lleva {max} selecciones como mucho",
     "parlaySaved": "Parlay guardado",
     "parlayRemoved": "Parlay eliminado",
     "oddsSaved": "Cuota guardada",
@@ -131,155 +111,159 @@
   },
   "slip": {
     "title": "Mi parlay",
-    "subtitle": "Una selección por partido, de {min} a {max}.",
+    "subtitle": "De {min} a {max} selecciones, una por partido.",
     "count": "{count} de {max} selecciones",
     "open_one": "Mi parlay · {count}",
     "open_other": "Mi parlay · {count}",
     "empty": "Tu parlay está vacío",
-    "name": "Nombre (opcional)",
-    "namePlaceholder": "Mi combinada",
+    "name": "Ponle nombre (si quieres)",
+    "namePlaceholder": "p. ej. El del domingo",
     "keepOne": "Guardar en Mis picks",
     "keepOneHelp": "Con dos o más selecciones armas un parlay.",
     "save": "Guardar parlay",
+    "review": "Ver y guardar",
     "saving": "Guardando…",
     "clear": "Vaciar",
-    "history": "Ver historial",
+    "history": "Mis picks",
     "remove": "Quitar",
     "removeLeg": "Quitar del parlay: {selection} · {match}",
     "openMatch": "Abrir partido",
-    "viewAnalysis": "Ver análisis",
-    "priceAt": "Cuota de {when}",
-    "legProbability": "PrediGol",
-    "legProbabilityHelp": "Probabilidad de PrediGol para esta selección",
-    "combined": "Cuota combinada",
-    "noCombined": "Sin cuota combinada: falta el precio de alguna selección",
+    "legGives": "PrediGol le da un {p}",
+    "legNone": "Sin pronóstico de PrediGol",
+    "total": "Cuota total",
+    "noTotal": "Falta la cuota de alguna selección",
     "checking": "Comprobando…",
-    "needMore_one": "Agrega al menos {count} selección más",
-    "needMore_other": "Agrega al menos {count} selecciones más",
-    "priceNow": "Precio actual",
-    "noPrice": "Sin precio",
-    "note": "La cuota de cada selección es el mejor precio actual que conocemos; la guardamos con el parlay.",
-    "summary": {
-      "title": "Resumen de tu parlay",
-      "estimated": "Probabilidad estimada",
-      "estimatedServer": "Estimación de PrediGol, ajustada por la dependencia entre selecciones.",
-      "estimatedMarket": "Usa la del mercado donde falta la de PrediGol, ajustada por la dependencia entre selecciones.",
-      "estimatedProvisional": "Provisional: producto de las probabilidades de PrediGol, aún sin ajustar.",
-      "estimatedIndependent": "Producto de las probabilidades de PrediGol: las selecciones son independientes.",
-      "estimatedWaiting": "Esperando el ajuste por dependencia.",
-      "estimatedNone": "Sin estimación: falta la probabilidad de alguna selección.",
-      "fair": "Probabilidad del mercado",
-      "dependency": "Nivel de dependencia",
-      "calculating": "calculando…"
+    "needMore_one": "Con {count} selección más, ya es un parlay.",
+    "needMore_other": "Con {count} selecciones más, ya es un parlay.",
+    "noPrice": "Sin cuota",
+    "note": "Cada cuota es la mejor que encontramos ahora, y queda guardada con el parlay.",
+    "readAt": "Cuotas leídas {when}.",
+    "sum": {
+      "title": "Lo que suma tu parlay",
+      "all": "Que acierten todas",
+      "ours": "según PrediGol",
+      "market": "según las casas",
+      "of100_other": "De cada 100 parlays así acertarían unos {count}.",
+      "rare": "Es casi imposible que acierten todas.",
+      "gain": "A la larga, por cada 100 apostados ganarían {n}, si nuestro pronóstico es bueno.",
+      "loss": "A la larga, por cada 100 apostados perderían {n}.",
+      "even": "A la larga, quedarían como empezaron.",
+      "mixed": "Donde PrediGol no tiene pronóstico, usamos el de las casas.",
+      "none": "No podemos decir qué tan probable es: falta el pronóstico de alguna selección.",
+      "first": "Primera cuenta: la afinamos en un momento.",
+      "calculating": "calculando…",
+      "of100_one": "De cada 100 parlays así acertaría 1.",
+      "of1000_one": "De cada mil parlays así acertaría 1.",
+      "of1000_other": "De cada mil parlays así acertarían unos {count}."
     },
-    "dependency": {
-      "level": {
-        "low": "Bajo",
-        "medium": "Medio",
-        "high": "Alto"
-      },
-      "reason": {
-        "shared_team": "Dos selecciones comparten equipo: sus resultados están ligados.",
-        "measured_dependence": "Resultados correlacionados: dependencia medida en la misma competición y día.",
-        "same_competition_day": "Hay selecciones de la misma competición y día."
-      },
-      "pending": "Comprobando si las selecciones dependen entre sí…"
+    "together": {
+      "low": "Las selecciones no dependen unas de otras.",
+      "sharedTeam": "Las selecciones {legs} comparten equipo: lo que pase en una pesa en la otra.",
+      "sameDay": "Las selecciones {legs} son de la misma competición y día, y esos resultados suelen ir juntos.",
+      "team": "Hay dos que comparten equipo: lo que pase en una pesa en la otra.",
+      "some": "Hay selecciones que pueden depender unas de otras.",
+      "pending": "Mirando si unas dependen de otras…"
     },
     "risk": {
-      "moderate": "Moderado",
-      "high": "Alto",
-      "very_high": "Muy alto"
+      "moderate": "Riesgo moderado",
+      "high": "Riesgo alto",
+      "very_high": "Riesgo muy alto"
     },
     "guide": {
-      "how": "Toca «Agregar a mi parlay +» en una selección de:",
-      "picks": "Los picks de PrediGol",
-      "odds": "Las mejores cuotas de cada mercado",
-      "match": "El análisis de un partido",
-      "parlays": "Los parlays de PrediGol",
-      "rules": "Reglas",
-      "ruleCount": "De {min} a {max} selecciones, una por partido.",
-      "ruleReplace": "Si agregas otra selección de un mismo partido, reemplaza a la anterior.",
-      "ruleKickoff": "Nada después del inicio del partido."
+      "how": "Toca las cuotas que te gusten y se juntan aquí.",
+      "odds": "Las mejores cuotas de cada partido",
+      "match": "Entra en uno y elige en «Mercados»",
+      "picks": "Lo que PrediGol recomienda hoy",
+      "rules": "Puedes sumar de {min} a {max} selecciones, una por partido. Si eliges otra de un mismo partido, cambia la anterior. Se puede guardar hasta que empiece el primero."
     },
     "error": {
-      "leg_count": "Un parlay necesita entre {min} y {max} selecciones.",
-      "invalid_selection": "Selección {leg}: no es una selección que liquidemos.",
-      "quarter_line": "Selección {leg}: las líneas de cuarto (.25 / .75) no se admiten en un parlay.",
-      "outlier_price": "Selección {leg}: su mejor precio es atípico (muy por encima del mercado) y no se admite en un parlay.",
-      "unknown_fixture": "Selección {leg}: ese partido no existe.",
-      "started": "Selección {leg}: el partido ya empezó.",
-      "same_fixture": "Selecciones {with} y {leg}: son del mismo partido."
+      "leg_count": "Un parlay lleva de {min} a {max} selecciones.",
+      "invalid_selection": "Selección {leg}: todavía no podemos comprobar su resultado, así que no va en un parlay.",
+      "quarter_line": "Selección {leg}: las líneas de cuarto, como 2,25 o 2,75, no van en un parlay.",
+      "outlier_price": "Selección {leg}: su cuota está muy por encima de las demás casas y puede ser un error. No va en un parlay.",
+      "unknown_fixture": "Selección {leg}: ese partido ya no está.",
+      "started": "Selección {leg}: su partido ya empezó.",
+      "same_fixture": "Selecciones {with} y {leg}: son del mismo partido, y solo va una."
     },
     "warning": {
-      "shared_team": "Selecciones {with} y {leg} comparten un equipo: sus resultados están relacionados.",
-      "no_price": "Selección {leg}: no tenemos un precio actual.",
-      "same_competition_day": "Selecciones {legs}: misma competición y mismo día; la dependencia medida no es significativa.",
-      "same_competition_day_measured": "Selecciones {legs}: misma competición y mismo día; sus resultados están correlacionados (ρ {rho}).",
-      "very_unlikely": "Que todas acierten es muy poco probable ({probability})."
-    },
-    "measures": {
-      "ev": "Valor esperado",
-      "risk": "Riesgo",
-      "independent": "Sin selecciones dependientes entre sí.",
-      "dependent": "Hay selecciones que pueden depender entre sí."
+      "no_price": "Selección {leg}: ahora no tenemos su cuota."
     },
     "undo": "Deshacer",
     "undoRemoved": "Selección quitada.",
-    "undoCleared": "Mi parlay quedó vacío."
+    "undoCleared": "Mi parlay quedó vacío.",
+    "begun": "Ya empezó"
   },
   "mine": {
     "title": "Mis picks",
-    "subtitle": "Lo que guardaste y cómo te fue, junto a lo que eligió PrediGol.",
-    "results": {
-      "title": "Mis resultados",
+    "subtitle": "Cómo van los que guardaste y cómo terminaron.",
+    "nothing": {
+      "title": "Guarda tus picks y mira cómo te va",
+      "how": "Toca una cuota en un partido, o «Guardar» en un pick de PrediGol. Con dos o más selecciones armas un parlay.",
+      "then": "Aquí ves cómo van mientras se juegan y, cuando terminan, si ganaste."
+    },
+    "open": {
+      "title": "Por jugar",
+      "none": "No tienes nada por jugar.",
+      "noneBody": "Guarda un pick o arma un parlay, y aquí ves cómo va.",
+      "seeMatches": "Ver los partidos",
+      "seePicks": "Ver los picks",
+      "more_one": "Ver {count} parlay más",
+      "more_other": "Ver {count} parlays más",
+      "starts": "Empieza {when}",
+      "playing": "En juego",
+      "waiting": "Por confirmar",
+      "goesOn": "sigue {when}",
+      "hit": "{won} de {total} acertadas",
+      "totalOdds": "cuota total",
+      "pricesAt": "Cuotas de {when}.",
+      "pricesBetween": "Cuotas leídas entre {from} y {to}."
+    },
+    "how": {
+      "title": "Cómo vas",
       "periods": "Periodo",
       "period": {
-        "today": "Hoy",
         "7d": "7 días",
         "30d": "30 días",
         "all": "Todo"
       },
-      "group": {
-        "predigol_picks": "Picks de PrediGol",
-        "my_picks": "Mis picks",
-        "predigol_parlays": "Parlays de PrediGol",
-        "my_parlays": "Mis parlays"
-      },
-      "total": "Total",
-      "pending": "Pendientes",
-      "record": "{won} G · {lost} P",
-      "hitRate": "Acierto",
-      "roi": "Rentabilidad (ROI)",
-      "empty": "Nada en este periodo.",
-      "note": "Por el día de inicio del partido en tu zona horaria: {zone}. Beneficio en unidades de una apuesta, a la cuota registrada. PrediGol no maneja dinero ni acepta apuestas.",
-      "roiShort": "ROI",
-      "pendingCount_one": "{count} pendiente",
-      "pendingCount_other": "{count} pendientes",
-      "nonePending": "Sin pendientes",
-      "totalWord_one": "pick",
-      "totalWord_other": "picks",
-      "totalParlays_one": "parlay",
-      "totalParlays_other": "parlays"
+      "picks": "Picks",
+      "parlays": "Parlays",
+      "won_one": "{won} de {total} ganado",
+      "won_other": "{won} de {total} ganados",
+      "hit": "{pct} de acierto",
+      "back_one": "{count} devuelto o anulado",
+      "back_other": "{count} devueltos o anulados",
+      "roi": "rentabilidad",
+      "losing": "Es normal perder varios parlays seguidos.",
+      "none": "No terminó ninguno en estos días.",
+      "noMoney": "PrediGol no maneja dinero.",
+      "days": "Ver día a día",
+      "avgOdds": "Cuota media: {odds}.",
+      "avgOddsWon": "En los que ganaste: {odds}.",
+      "ours": {
+        "sameDays": "PrediGol, en los mismos días:",
+        "sinceStart": "PrediGol, desde que empezó:",
+        "picks": "{won} de {total} picks",
+        "parlays": "{won} de {total} parlays",
+        "see": "Cómo le va a PrediGol"
+      }
+    },
+    "done": {
+      "title": "Terminados",
+      "kind": "Qué ver",
+      "hit": "Acertó {won} de {total}",
+      "missed": "Falló {lost} de {total}",
+      "oneIsEnough": "En un parlay, una sola selección perdida lo pierde completo. Toca uno para ver las suyas.",
+      "nonePicks": "Todavía no ha terminado ninguno de tus picks.",
+      "more": "Ver más",
+      "count": "{shown} de {total}",
+      "allPicks_one": "{n} pick, a la vista.",
+      "allPicks_other": "Los {n} picks, todos a la vista.",
+      "export": "Descargar en Excel"
     },
     "picks": {
-      "title": "Picks guardados",
-      "empty": "Aún no has guardado ningún pick",
-      "emptyBody": "Toca una cuota en un partido, o «Guardar» en un pick de PrediGol.",
-      "shown": "Cuota mostrada",
-      "yours": "Tu cuota",
-      "addYours": "Añadir tu cuota",
-      "editYours": "Cambiar",
-      "oddsLabel": "Cuota que conseguiste en tu casa",
-      "oddsPlaceholder": "p. ej. 2,10",
-      "oddsInvalid": "Escribe una cuota decimal mayor que 1.",
-      "saveOdds": "Guardar",
-      "clearOdds": "Quitar",
       "cancel": "Cancelar",
-      "savedAt": "Guardado {when}",
       "remove": "Quitar",
-      "settlesAt": "Se liquida a tu cuota si la indicas; si no, a la mostrada.",
-      "count": "{shown} de {total}",
-      "more": "Ver más",
       "confirmRemove": {
         "title": "¿Quitar este pick de tu lista?",
         "body": "Deja de verse aquí y de contar en tus resultados. No se puede deshacer.",
@@ -290,49 +274,29 @@
         "body": "El pick vuelve a contar con la cuota que te mostramos al guardarlo.",
         "ok": "Borrar"
       },
-      "lineValue": "Valor de línea {value}",
-      "allShown_one": "{n} pick: todos a la vista.",
-      "allShown_other": "Los {n} picks, todos a la vista."
+      "saveOdds": "Guardar",
+      "clearOdds": "Quitar",
+      "oddsPlaceholder": "p. ej. 2,10",
+      "oddsInvalid": "Escribe una cuota decimal mayor que 1.",
+      "yours": "A tu cuota",
+      "at": "En {bookmaker}",
+      "addYours": "Anotar mi cuota",
+      "editYours": "Cambiar mi cuota",
+      "oddsLabel": "¿A qué cuota lo tomaste?",
+      "countsYours": "Si anotas la cuota a la que lo tomaste, contamos con esa.",
+      "close": "Al empezar valía {fair}",
+      "ours": "Pick de PrediGol"
     },
     "parlays": {
-      "title": "Mis parlays",
-      "empty": "Aún no has armado ningún parlay",
-      "emptyBody": "Agrega selecciones a tu parlay desde los partidos o los picks.",
       "build": "Armar un parlay",
-      "remove": "Eliminar",
-      "oddsAt": "Cuota de {when}",
-      "createdAt": "Creado {when}",
-      "unnamed": "Parlay sin nombre",
-      "more": "Ver más",
-      "count": "{shown} de {total}",
       "confirmRemove": {
         "title": "¿Borrar este parlay?",
         "body": "Deja de verse en tu lista y no se puede deshacer.",
         "ok": "Borrar"
       },
-      "export": "Descargar CSV",
-      "progress": "{won} de {total}",
-      "lostNote": "Acertó {won} de {total}. En un parlay, una sola selección perdida lo pierde completo.",
-      "lostEarly": "Falló {lost} de {total}. En un parlay, una sola selección perdida lo pierde completo.",
-      "month": "Últimos 30 días",
-      "settledWord_one": "liquidado",
-      "settledWord_other": "liquidados",
-      "wonOf": "{won} de {total}",
-      "wonWord": "ganados",
-      "result": "resultado",
-      "noTrend_one": "Con {count} parlay todavía no hay tendencia: es normal perder varios seguidos.",
-      "noTrend_other": "Con {count} parlays todavía no hay tendencia: es normal perder varios seguidos.",
-      "filter": "Qué parlays ver",
-      "filters": {
-        "all": "Todos",
-        "pending": "Pendientes",
-        "settled": "Liquidados"
-      },
-      "none": {
-        "all": "Sin parlays.",
-        "pending": "Ningún parlay pendiente.",
-        "settled": "Todavía no hay parlays liquidados."
-      }
+      "unnamed_one": "Parlay de {count} selección",
+      "unnamed_other": "Parlay de {count} selecciones",
+      "remove": "Quitar"
     },
     "filters": {
       "title": "Filtrar tus picks",
@@ -340,7 +304,6 @@
       "clearSearch": "Borrar la búsqueda",
       "resultLabel": "Resultado",
       "result": {
-        "pending": "Pendientes",
         "won": "Ganados",
         "lost": "Perdidos",
         "push": "Devueltos",
@@ -370,10 +333,7 @@
       "empty": "Ningún pick guardado con estos filtros"
     },
     "summary": {
-      "all": "Todos tus picks guardados",
       "filtered": "Tus picks con estos filtros",
-      "total_one": "{n} pick:",
-      "total_other": "{n} picks:",
       "counts": {
         "won_one": "{n} ganado",
         "won_other": "{n} ganados",
@@ -386,30 +346,26 @@
         "push_one": "{n} devuelto",
         "push_other": "{n} devueltos",
         "void_one": "{n} anulado",
-        "void_other": "{n} anulados",
-        "pending_one": "{n} pendiente",
-        "pending_other": "{n} pendientes"
+        "void_other": "{n} anulados"
       },
-      "units": "Unidades",
-      "export": "Descargar CSV",
-      "lineValue": {
-        "title": "Valor de línea",
-        "none": "Todavía ningún pick tuyo empezado tiene su referencia de cierre.",
-        "small_one": "{n} pick con su referencia de cierre: la media se ve desde {min}.",
-        "small_other": "{n} picks con su referencia de cierre: la media se ve desde {min}.",
-        "mean_one": "De media {mean} frente al cierre, en {n} pick; {positive} por encima de cero.",
-        "mean_other": "De media {mean} frente al cierre, en {n} picks; {positive} por encima de cero.",
-        "minutes": "La referencia se tomó, de mediana, {minutes} minutos antes del inicio.",
-        "definition": "Tu cuota (la tuya si la indicaste) por la probabilidad sin margen del consenso de las casas en la última lectura antes del inicio, menos uno. Definición {version}, vigente desde el {since}."
-      },
-      "breakdown": "Ver el desglose",
-      "breakdownNote": "Cada fila con su muestra: las unidades y la rentabilidad, desde {min} liquidados en esa fila.",
       "byMarket": "Por mercado",
       "byCompetition": "Por liga",
       "byBand": "Por cuota",
-      "row": "{total} · {settled} liquidados · {won} G {lost} P",
-      "rowCounts": "solo conteos",
-      "rowRoi": "ROI {roi}"
+      "units": "Unidades",
+      "hitRate": "Acierto",
+      "roi": "Rentabilidad",
+      "odds": {
+        "title": "Tus cuotas",
+        "small": "Desde {min} picks te decimos si las tomas mejores o peores que la justa. Llevas {n}.",
+        "better": "Pagaban, de media, un {pct} más que la cuota justa al empezar el partido. En {positive} de cada 100 la tuya era mejor.",
+        "worse": "Pagaban, de media, un {pct} menos que la cuota justa al empezar el partido. En {positive} de cada 100 la tuya era mejor.",
+        "how": "La cuota justa es la que darían las casas sin su margen, en la última lectura antes del inicio."
+      },
+      "breakdown": "Ver por mercado, liga y cuota",
+      "breakdownNote": "Las unidades y la rentabilidad de una fila salen desde {min} terminados.",
+      "rowRoi": "rentabilidad {roi}",
+      "total_one": "{n} pick:",
+      "total_other": "{n} picks:"
     }
   },
   "ai": {
@@ -436,7 +392,7 @@
     "live": "En juego",
     "suspended": "Suspendido",
     "awaiting": "Esperando resultado",
-    "settling": "Terminado · liquidando",
+    "settling": "Terminado · por confirmar",
     "postponed": "Aplazado",
     "cancelled": "Cancelado",
     "abandoned": "Abandonado",
@@ -469,10 +425,10 @@
       "won_other": "{count} ganados",
       "lost_one": "{count} perdido",
       "lost_other": "{count} perdidos",
-      "voids_one": "{count} nulo o devuelto",
-      "voids_other": "{count} nulos o devueltos",
-      "open_one": "{count} por jugar o en juego",
-      "open_other": "{count} por jugar o en juego",
+      "voids_one": "{count} anulado o devuelto",
+      "voids_other": "{count} anulados o devueltos",
+      "open_one": "{count} por terminar",
+      "open_other": "{count} por terminar",
       "halves_one": "({count} a medias)",
       "halves_other": "({count} a medias)"
     },
@@ -489,112 +445,76 @@
     "building": "En construcción"
   },
   "recap": {
-    "title": "Tu recapitulación",
-    "subtitle": "Lo que llevan tus picks liquidados: cuántos, cómo fueron y, con muestra suficiente, sus unidades día a día.",
-    "scope": "Qué ver",
-    "scopePicks": "Mis picks",
-    "scopeParlays": "Mis parlays",
-    "period": "Periodo",
-    "days_one": "{count} día",
-    "days_other": "{count} días",
-    "all": "Todo",
-    "emptyPicks": "Cuando tus picks guardados se liquiden, aquí verás su evolución en gráficas.",
-    "emptyParlays": "Cuando tus parlays se liquiden, aquí verás su evolución en gráficas.",
-    "note": "Una unidad por pick o parlay, con la ganancia con que se liquidó cada uno. PrediGol no maneja dinero.",
-    "kpi": {
-      "settled": "Liquidados",
-      "record": "{won} G · {lost} P · {void} nulos",
-      "hitRate": "Acierto",
-      "profit": "Ganancia",
-      "roi": "Rentabilidad (ROI)",
-      "avgOdds": "Cuota media",
-      "avgOddsWon": "En aciertos: {odds}"
-    },
     "cumulative": {
       "title": "Ganancia acumulada",
-      "subtitle": "Cómo crece (o baja) tu saldo en unidades, día a día.",
       "total": "Acumulado"
     },
     "daily": {
       "title": "Ganancia por día",
-      "subtitle": "Mejor día: {best} ({bestProfit}) · peor: {worst} ({worstProfit})",
       "profit": "Ganancia",
-      "count_one": "{count} pick",
-      "count_other": "{count} picks"
-    },
-    "loading": "Leyendo tus registros: {loaded} de {total}…",
-    "chartsFrom": "Las gráficas aparecen con {min} liquidados",
-    "ofMin": "{n} de {min}",
-    "whySample": "Con menos picks, la suerte de unos pocos días parecería una tendencia."
+      "count_one": "{count} terminado",
+      "count_other": "{count} terminados"
+    }
   },
-  "roiSample_one": "sobre {n} liquidado",
-  "roiSample_other": "sobre {n} liquidados",
   "unitsLink": "¿Qué es una unidad?",
   "noPick": {
-    "honest": "Hoy no hay picks: no encontramos valor suficiente en el mercado.",
-    "reviewing": "Todavía estamos revisando los partidos de hoy",
-    "reviewingBody": "Los picks del día aparecen aquí cuando termina la revisión. Mientras tanto, los partidos de hoy ya tienen su pronóstico y su análisis.",
-    "noMatches": "Hoy no hay partidos de las competiciones que seguimos, así que tampoco hay picks.",
-    "why": "Motivo",
+    "reviewing": "Estamos revisando los partidos de hoy",
+    "reviewingBody": "Los picks salen aquí cuando terminemos. Mientras tanto, mira los pronósticos.",
+    "noMatches": "Hoy no hay partidos",
     "reasonError": "No pudimos cargar el motivo.",
     "reason": {
-      "no_qualified_candidates": "Ninguno de los modelos con los que PrediGol publica tenía selecciones para los partidos de hoy.",
-      "not_scheduled": "Los partidos con selecciones ya no estaban programados: empezaron, se aplazaron o se suspendieron.",
-      "too_close_to_kickoff": "Las selecciones llegaron demasiado cerca del inicio de su partido.",
-      "outside_window": "Los partidos con selecciones quedaban fuera de la ventana en la que elegimos los picks.",
-      "no_price": "Las selecciones no tenían cuota en las casas que seguimos.",
-      "stale_price": "Las cuotas de las selecciones no estaban al día.",
-      "no_consensus": "Las casas no coincidían lo suficiente en el precio de las selecciones.",
-      "few_bookmakers": "Muy pocas casas ofrecían las selecciones.",
-      "price_outlier": "La mejor cuota de las selecciones se alejaba demasiado del resto del mercado.",
-      "not_qualified": "Las selecciones venían de modelos que todavía no han superado al mercado en sus pruebas con partidos pasados.",
-      "model_retired": "Las selecciones venían de un modelo retirado.",
-      "no_interval": "El modelo no tenía medido el rango de su probabilidad para esas selecciones.",
-      "non_positive_ev": "Ningún mercado mostró ventaja frente al precio del mercado.",
-      "no_pessimistic_growth": "Con el extremo prudente de su probabilidad, ninguna selección compensaba su riesgo.",
-      "odds_above_cap": "Las selecciones que llegaron hasta ahí pagaban cuotas por encima de nuestro límite de riesgo: en nuestro histórico, las cuotas altas pierden dinero.",
-      "day_not_ready": "PrediGol Intelligence no terminó a tiempo de revisar el contexto de los partidos.",
-      "no_day_pass": "PrediGol Intelligence no terminó a tiempo de revisar el contexto de los partidos.",
-      "not_reviewed": "PrediGol Intelligence no terminó a tiempo de revisar el contexto de los partidos.",
-      "ai_rejected": "PrediGol Intelligence descartó las selecciones al revisar el contexto de sus partidos."
+      "no_qualified_candidates": "Solo publicamos picks de pronósticos que ya les ganaron a las casas en partidos pasados. Hoy no había ninguno.",
+      "not_scheduled": "Los partidos que mirábamos ya habían empezado, se aplazaron o se suspendieron.",
+      "too_close_to_kickoff": "Las que encontramos llegaron cuando su partido estaba por empezar.",
+      "outside_window": "Los partidos que mirábamos todavía están lejos: elegimos en las 24 horas antes de cada partido.",
+      "no_price": "Las casas no ofrecían cuota para lo que buscábamos.",
+      "stale_price": "Las cuotas que teníamos no eran recientes, y con una cuota vieja no publicamos.",
+      "no_consensus": "No había suficientes casas para comparar esas cuotas.",
+      "few_bookmakers": "Muy pocas casas ofrecían esas cuotas.",
+      "price_outlier": "Una casa pagaba mucho más que las demás, y eso suele ser un error.",
+      "not_qualified": "Solo publicamos picks de pronósticos que ya les ganaron a las casas en partidos pasados. Hoy no había ninguno.",
+      "model_retired": "Solo publicamos picks de pronósticos que ya les ganaron a las casas en partidos pasados. Hoy no había ninguno.",
+      "no_interval": "No sabíamos cuánto podía fallar nuestro pronóstico en esos partidos, y así no publicamos.",
+      "non_positive_ev": "Ninguna cuota pagaba más de lo que vale, según nuestro pronóstico.",
+      "no_pessimistic_growth": "Siendo prudentes con nuestro pronóstico, ninguna compensaba el riesgo.",
+      "odds_above_cap": "Las que quedaban tenían cuotas muy altas, y en nuestro historial las cuotas altas pierden dinero.",
+      "day_not_ready": "No alcanzamos a revisar las noticias de esos partidos, y sin revisarlas no publicamos.",
+      "no_day_pass": "No alcanzamos a revisar las noticias de esos partidos, y sin revisarlas no publicamos.",
+      "not_reviewed": "No alcanzamos a revisar las noticias de esos partidos, y sin revisarlas no publicamos.",
+      "ai_rejected": "Al revisar las noticias de esos partidos encontramos motivos en contra."
     },
     "stage": {
-      "data": "Los partidos de hoy no reunían los datos que pedimos para publicar.",
-      "market": "Los precios del mercado no cumplían nuestras condiciones.",
-      "model": "Los modelos no cumplían nuestras condiciones para publicar.",
-      "calibration": "El modelo no tenía medido el rango de su probabilidad.",
-      "value": "Ningún mercado mostró ventaja frente al precio del mercado.",
-      "risk": "Las selecciones pagaban cuotas por encima de nuestro límite de riesgo.",
-      "context": "PrediGol Intelligence no terminó a tiempo de revisar el contexto de los partidos."
+      "data": "No teníamos de esos partidos todo lo que pedimos para publicar.",
+      "market": "Las cuotas no cumplían lo que pedimos.",
+      "model": "Solo publicamos picks de pronósticos que ya les ganaron a las casas en partidos pasados. Hoy no había ninguno.",
+      "calibration": "No sabíamos cuánto podía fallar nuestro pronóstico en esos partidos, y así no publicamos.",
+      "value": "Ninguna cuota pagaba más de lo que vale, según nuestro pronóstico.",
+      "risk": "Las que quedaban tenían cuotas muy altas, y en nuestro historial las cuotas altas pierden dinero.",
+      "context": "No alcanzamos a revisar las noticias de esos partidos, y sin revisarlas no publicamos."
     },
-    "how": "¿Cómo elegimos?"
+    "how": "Cómo elegimos",
+    "noMatchesBody": "No juega ninguna de las ligas que seguimos, así que no hay picks.",
+    "seeMatches": "Ver los partidos"
   },
   "sample": {
-    "countsOnly_one": "{n} liquidado: los aciertos, las unidades y la rentabilidad se ven desde {min}.",
-    "countsOnly_other": "{n} liquidados: los aciertos, las unidades y la rentabilidad se ven desde {min}.",
-    "inconclusive_one": "±{pts} puntos sobre {n} liquidado: la muestra todavía no permite concluir.",
-    "inconclusive_other": "±{pts} puntos sobre {n} liquidados: la muestra todavía no permite concluir.",
-    "conclusive_one": "±{pts} puntos sobre {n} liquidado.",
-    "conclusive_other": "±{pts} puntos sobre {n} liquidados."
+    "countsOnly_one": "Con {n} terminado es pronto: las unidades, el acierto y la rentabilidad salen desde {min}.",
+    "countsOnly_other": "Con {n} terminados es pronto: las unidades, el acierto y la rentabilidad salen desde {min}.",
+    "inconclusive_one": "Con {n} terminado todavía no se puede concluir: solo por suerte, la rentabilidad se mueve ±{pts} puntos.",
+    "inconclusive_other": "Con {n} terminados todavía no se puede concluir: solo por suerte, la rentabilidad se mueve ±{pts} puntos.",
+    "conclusive_one": "Con {n} terminado, la rentabilidad se mueve ±{pts} puntos solo por suerte.",
+    "conclusive_other": "Con {n} terminados, la rentabilidad se mueve ±{pts} puntos solo por suerte."
   },
   "card": {
-    "referenceOdds": "Cuota de referencia",
-    "more": "Más sobre este pick",
     "audit": "Auditoría",
-    "priceCurrent": "Cuota actual",
-    "published": "Publicado a {odds}",
-    "up": "subió {delta}",
-    "down": "bajó {delta}",
-    "noValueNow": "A este precio ya no hay valor",
-    "whyLabel": "Por qué",
-    "oldPrice": "El precio de ahora es antiguo",
-    "modelLabel": "PrediGol le da",
-    "marketLabel": "el mercado",
-    "edge": "Ventaja +{pp} pp",
+    "priceCurrent": "la mejor de ahora",
+    "published": "Cuando lo elegimos pagaba {odds}.",
+    "noValueNow": "A {odds} ya no paga más de lo que vale.",
     "subject": {
       "chosen": "Equipo elegido:",
       "rival": "Rival:"
-    }
+    },
+    "at": "en {bookmaker}",
+    "readAt": "cuota de {when}"
   },
   "row": {
     "hint": "Toca una cuota para agregarla a tu parlay; el marcador la guarda en Mis picks."

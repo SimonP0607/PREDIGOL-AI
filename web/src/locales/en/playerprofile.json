@@ -64,7 +64,7 @@
   },
   "clubs": "Clubs",
   "transfers": "Transfers",
-  "transfersNone": "No transfers in the stored data.",
+  "transfersNone": "There are no transfers on record.",
   "transferLine": "From {from} to {to}",
   "transferType": {
     "loan": "Loan",
@@ -72,7 +72,7 @@
     "backFromLoan": "Back from loan"
   },
   "trophies": "Honours",
-  "trophiesNone": "No titles in the stored data.",
+  "trophiesNone": "There are no honours on record.",
   "trophyPlace": {
     "winner": "Winner",
     "second": "Runner-up"
@@ -203,13 +203,12 @@
     "inTotal": "{n} in total",
     "ofN": "{a} of {b}",
     "note": {
-      "total": "Each figure is the sum of the chosen matches. Cards and penalties are always counted in total.",
-      "match": "Big figure: the mean per match; below, the total. Cards and penalties are always counted in total.",
-      "p90": "Big figure: per 90 minutes; below, the total. Cards and penalties are always counted in total."
+      "match": "Average per match; below, the total. Cards and penalties, always in total.",
+      "p90": "Per 90 minutes; below, the total. Cards and penalties, always in total."
     },
-    "partly": "Line-ups are missing in this competition: of many matches we only know who scored, assisted, came on or went off.",
-    "shortNote": "Under {min} minutes the mean is in grey: a single match moves it a lot.",
-    "divisions": "Splits",
+    "partly": "Limited coverage: of many matches we only know who scored, assisted, came on or went off.",
+    "shortNote": "In grey, with fewer than {min} minutes: a single match moves the average a lot.",
+    "divisions": "By kind of match",
     "split": {
       "home": "Home",
       "away": "Away",
@@ -220,11 +219,20 @@
       "season": "Season"
     },
     "divCol": {
-      "split": "Split",
+      "split": "Matches",
       "minutes": "Min"
     },
-    "shortSample": "short sample",
-    "divNote": "Per 90 minutes. Under {min} minutes, in grey: a single match moves them a lot, so they are context, not for comparing.",
-    "empty": "Limited coverage: only the minutes are available in this competition."
+    "shortSample": "few minutes",
+    "divNote": "Per 90 minutes. In grey, with fewer than {min} minutes: a single match moves them a lot.",
+    "empty": "Limited coverage: only the minutes are available in this competition.",
+    "howCounted": "How these figures are counted"
+  },
+  "viewLabel": "What to see",
+  "view": {
+    "figures": "His figures",
+    "rank": "Against his position",
+    "splits": "Home and away",
+    "last": "Latest matches",
+    "seasons": "Seasons"
   }
 }

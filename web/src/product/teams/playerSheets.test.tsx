@@ -250,9 +250,9 @@ function sheet(matches: SheetMatch[], over: Partial<PlayerMatchesOut> = {}): Pla
       split("bench", 3, 85, true),
     ],
     min_minutes: 450,
-    rule: "Una cifra que el proveedor deja vacía en un partido con estadísticas por jugador cuenta como 0.",
+    rule: "Una cifra vacía en un partido con estadísticas por jugador cuenta como 0.",
     rating_label: "Valoración, de 1 a 10.",
-    source: "Datos del proveedor.",
+    source: "",
     ...over,
   };
 }
@@ -493,9 +493,38 @@ describe("UX-335 · lámina J03, Partidos", () => {
 });
 
 describe("UX-335 · lámina J04, Estadísticas", () => {
-  test("per 90 by default: the families of a forward, the total under each rate, percentages with their terms", async () => {
+  test("the season in total first: whole goals, the terms of each percentage and nothing said twice (UX-511)", async () => {
     const html = await renderPage(
       <SheetStats playerId="4168" position="Attacker" />,
+      seed(sheet(THREE)),
+    );
+    expect(html).toContain("19 partidos · 1512 minutos · 2 de titular");
+    expect(html).toMatch(/aria-checked="true"[^>]*>Total</);
+    expect(html).toMatch(/>Goles<\/dt><dd[^>]*><span[^>]*>9<\/span><\/dd>/);
+    expect(html).toContain("24 de 52");
+    expect(html).not.toContain("en total");
+    expect(html).not.toContain("Por 90 minutos; debajo");
+  });
+
+  test("a player who has nothing to do with penalties is not told four zeros of them (UX-511)", async () => {
+    const without = sheet(THREE);
+    without.splits = without.splits.map((s) => ({
+      ...s,
+      figures: s.figures.map((f) =>
+        f.key.startsWith("penalties") ? { ...f, total: 0, per_match: 0, per90: 0 } : f,
+      ),
+    }));
+    const html = await renderPage(
+      <SheetStats playerId="4168" position="Attacker" />,
+      seed(without),
+    );
+    expect(html).toContain("Disciplina");
+    expect(html).not.toContain("Penaltis");
+  });
+
+  test("per 90: the families of a forward, the total under each rate, percentages with their terms", async () => {
+    const html = await renderPage(
+      <SheetStats playerId="4168" position="Attacker" initialMode="p90" />,
       seed(sheet(THREE)),
     );
     expect(html).toContain('data-testid="sheet-mode"');
@@ -520,8 +549,10 @@ describe("UX-335 · lámina J04, Estadísticas", () => {
     expect(html).toContain("14 de 31");
     expect(html).toContain("3 en total");
     expect(html).not.toContain("Fueras de juego");
-    expect(html).toContain("Cifra grande: por 90 minutos");
-    expect(html).toContain("Una cifra que el proveedor deja vacía");
+    expect(html).toContain(
+      "Por 90 minutos; debajo, el total. Tarjetas y penaltis, siempre en total.",
+    );
+    expect(html).not.toContain("proveedor");
   });
 
   test("the splits: their order, minutes and per 90, the short samples in grey", async () => {
@@ -534,10 +565,10 @@ describe("UX-335 · lámina J04, Estadísticas", () => {
     expect(at("Visitante")).toBeLessThan(at("Titular"));
     expect(at("Titular")).toBeLessThan(at("Desde el banquillo"));
     expect(at("Desde el banquillo")).toBeLessThan(at("Últimos 10"));
-    expect(html).toContain("3 partidos · muestra corta");
+    expect(html).toContain("3 partidos · pocos minutos");
     expect(html).toContain('data-short="1"');
     expect(html).toContain("3,33");
-    expect(html).toContain("Con menos de 450 minutos");
+    expect(html).toContain("En gris, con menos de 450 minutos");
   });
 
   test("in total, for the last 5; a goalkeeper; a league without player figures", async () => {
@@ -546,7 +577,6 @@ describe("UX-335 · lámina J04, Estadísticas", () => {
       seed(sheet(THREE)),
     );
     expect(total).toContain("5 partidos · 363 minutos · 2 de titular");
-    expect(total).toContain("Cada cifra es la suma de los partidos elegidos.");
     const keeper = await renderPage(
       <SheetStats playerId="4168" position="Goalkeeper" />,
       seed(sheet(THREE)),
@@ -956,7 +986,7 @@ describe("UX-379 · a league whose matches come without the provider's sheets of
     minutes: null,
     figures: told({ goals: 2 }),
   }));
-  const partly = "Faltan alineaciones de esta competición";
+  const partly = "Cobertura limitada: de muchos partidos solo se sabe quién marcó";
   const totals: SheetSplit = {
     ...season,
     matches: null,

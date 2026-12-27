@@ -125,8 +125,7 @@
     "B": "enough coverage",
     "C": "partial coverage",
     "D": "scarce coverage",
-    "MI": "sample too small",
-    "chip": "Coverage {level} · {meaning}"
+    "MI": "sample too small"
   },
   "console": {
     "tab": "Availability",
@@ -221,6 +220,6 @@
       "blocks": "How a reader would see it:",
       "allVisible": "Everything in this match can be shown."
     },
-    "off": "The matrix answers only with FBI_AVAILABILITY on."
+    "off": "The matrix is off."
   }
 }

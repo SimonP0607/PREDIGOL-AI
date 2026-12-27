@@ -161,17 +161,10 @@
     "notAvailable": "Not available for this match"
   },
   "picks": {
-    "none": "No PrediGol picks for this match.",
     "noneShadow": "No shadow picks for this match.",
-    "prematchBadge": "PRE-MATCH PICK",
-    "takenAt": "Taken at {time}",
-    "stateNow": "Current state",
-    "evaluations": "Last of {count} evaluations before kick-off",
-    "closeOdds": "Last pre-match price {odds}",
-    "clv": "Line value {value}",
-    "seeAnalysis": "See the full analysis",
+    "takenAt": "We chose it at {time}",
     "noneStarted": "This match had no picks before kick-off.",
-    "prematchHelp": "What PrediGol decided before kick-off, with the odds and the time they were taken. Not recalculated during the match."
+    "prematchHelp": "What PrediGol decided before kick-off, with the odds and the time of that moment. It does not change during the match."
   },
   "prices": {
     "probLabel": "Probability",
@@ -180,8 +173,8 @@
     "none": "No odds for this match yet.",
     "noPrice": "No price",
     "ou25": "Over/Under {line} goals",
-    "bestOf_one": "Best price from the one bookmaker PrediGol checks; not the whole market",
-    "bestOf_other": "Best price among the {count} bookmakers PrediGol checks; not the whole market",
+    "bestOf_one": "The odds of a single bookmaker.",
+    "bestOf_other": "The best odds among {count} bookmakers.",
     "allMarkets": "All markets",
     "no1x2": "No match-result price for this match right now; the other markets are in Markets."
   },
@@ -202,7 +195,7 @@
     "lastCapture": "Last update: {when}",
     "bestHelp": "The best price for each option among every bookmaker offering it.",
     "none": "No odds for this match yet.",
-    "movement": "See price movement in Odds",
+    "movement": "See ups and downs",
     "chooseHelp": "Tap a price to add it to your parlay or take it out; the bookmark saves it to My picks.",
     "allError": "We could not load each bookmaker's odds: the match's best ones are still below.",
     "order": {
@@ -277,7 +270,7 @@
     },
     "showFull": "Show full table",
     "hideFull": "Hide full table",
-    "competitionTable": "Full table of the competition",
+    "competitionMore": "More on {competition}",
     "split": {
       "all": "All",
       "home": "Home",
@@ -297,7 +290,7 @@
   "absences": {
     "key": {
       "keeper": "Starting goalkeeper",
-      "scorer": "Top scorer among the absent",
+      "scorer": "Goalscorer",
       "starter": "Regular starter"
     },
     "title": "Absences",
@@ -315,21 +308,19 @@
       "illness": "Illness",
       "other": "Other reason"
     },
-    "seasonLine": "{apps} apps · {starts} starts",
-    "seasonApps_one": "{count} app",
-    "seasonApps_other": "{count} apps",
     "seasonShare": "Started {starts} of {team} matches",
     "idle": {
       "since_one": "Has not played since {day} ({count} match)",
       "since_other": "Has not played since {day} ({count} matches)",
-      "last": "Played the team's previous match, on {day}",
-      "known": "Last match on record: {day}",
-      "none_one": "Did not play the team's previous match",
-      "none_other": "Played none of the team's previous {count} matches",
-      "source": "How long each one has not played, counted in the team's matches."
+      "last": "Played the previous match, on {day}",
+      "known": "His last match on record: {day}",
+      "none_one": "Did not play the previous match",
+      "none_other": "Did not play any of the {count} previous matches"
     },
-    "source": "Absence report updated {when}.",
-    "sourceNoTime": "From the latest absence report."
+    "source": "Updated {when}.",
+    "seasonLine_one": "{count} match · {starts} starts",
+    "seasonLine_other": "{count} matches · {starts} starts",
+    "after": "Who was missing"
   },
   "lineups": {
     "title": "Line-ups",
@@ -346,7 +337,8 @@
       "D": "DEF",
       "M": "MID",
       "F": "FWD"
-    }
+    },
+    "chooseTeam": "Team"
   },
   "events": {
     "title": "Match events",
@@ -401,7 +393,6 @@
     "list": {
       "titleLive": "Minute by minute",
       "titleAfter": "How the match went",
-      "finished": "Full time",
       "kickoff": "Kick-off",
       "goal": "Goal by {name}",
       "penalty": "Penalty goal by {name}",
@@ -412,8 +403,12 @@
       "yellow": "Yellow card for {name}",
       "red": "Red card for {name}",
       "secondYellow": "Second yellow for {name}",
-      "subIn": "Substitution for {team}: {name} on",
-      "subOut": "{name} off"
+      "subIn": "{name} comes on",
+      "subOut": "{name} off",
+      "showAll": "See cards and substitutions too ({count})",
+      "showKey": "See only what matters most",
+      "showEarlier": "Show what happened before ({count})",
+      "showLatest": "Show only the latest"
     }
   },
   "stats": {
@@ -455,7 +450,15 @@
       "draws": "Draws",
       "losses": "Losses"
     },
-    "final": "Final statistics"
+    "final": "Final statistics",
+    "period": {
+      "total": "Match",
+      "1h": "1st half",
+      "2h": "2nd half",
+      "noMatch": "In some figure the two halves do not add up to the match: they are recorded separately."
+    },
+    "allOf": "See the {count} statistics",
+    "fewer": "See less"
   },
   "players": {
     "title": "Top rated",
@@ -479,14 +482,12 @@
     "title": "Result"
   },
   "context": {
-    "title": "Before the match",
-    "subtitle": "Recent form and head to head, as they were known before kick-off"
+    "title": "How the two teams arrived"
   },
   "deepen": {
     "rows": {
       "news": "Match news"
     },
-    "lineupsPending": "No official line-up yet: it usually comes an hour before.",
     "noNews": "No news for this match yet.",
     "seeNews": "See the news"
   },
@@ -624,7 +625,6 @@
     }
   },
   "intelligence": {
-    "subtitle": "PrediGol's reading of this match",
     "risksLead": "What could go wrong:",
     "picks": "Published picks",
     "picksShadow": "Picks in evaluation",
@@ -846,22 +846,37 @@
       "no_evaluation": "The decision layer has not evaluated any price of this match: without a price there is no value.",
       "no_pick": "No pick was frozen for this match: a forecast, however sure, is not one.",
       "no_family_forecast": "The families have forecast nothing for this match: they forecast the matches about to be played of the competitions whose data is fit for a model."
+    },
+    "short": {
+      "who": "Who wins?",
+      "goals": "And the goals?",
+      "icons": "See it in icons",
+      "bars": "See it in bars",
+      "preliminary": "preliminary",
+      "is": "It is what is most likely, not a recommendation.",
+      "picks": "What we recommend are the",
+      "picksWord": "picks",
+      "OU": {
+        "Over": "Over {line} goals",
+        "Under": "Under {line} goals"
+      },
+      "BTTS": {
+        "Yes": "Both teams score",
+        "No": "Not both score"
+      },
+      "basis": "PrediGol adjusts these figures with the results of matches already played.",
+      "preliminaryNote": "The ones marked «preliminary» have not been checked against results yet."
     }
   },
   "calendar": {
-    "title": "Schedule and rest",
-    "subtitle": "How much each team rested and what it plays next, in every competition and not just this one.",
-    "complete": "Complete",
-    "partial": "Partial",
-    "rest": "Rest",
+    "title": "Rest and next matches",
     "restNone": "No earlier match known",
-    "restExact": "{days} since its last match",
-    "restAtMost": "at most {days} since its last match",
-    "last14": "Last 14 days",
-    "matches_one": "{count} match",
-    "matches_other": "{count} matches",
-    "matchesAtLeast_one": "at least {count} match",
-    "matchesAtLeast_other": "at least {count} matches",
+    "restExact": "{days} of rest",
+    "restAtMost": "{days} of rest at most",
+    "matches_one": "{count} match in the last 14 days",
+    "matches_other": "{count} matches in the last 14 days",
+    "matchesAtLeast_one": "At least {count} match in the last 14 days",
+    "matchesAtLeast_other": "At least {count} matches in the last 14 days",
     "outside_one": "{count} in a competition PrediGol does not follow",
     "outside_other": "{count} in competitions PrediGol does not follow",
     "days_one": "{days} day",
@@ -870,34 +885,23 @@
     "before_other": "{days} days before",
     "after_one": "{days} day after",
     "after_other": "{days} days after",
-    "playedTitle": "Played before",
-    "nextTitle": "Plays after",
-    "playedNone": "No earlier match known.",
-    "nextNone": "Nothing in the next 7 days.",
+    "playedTitle": "Before, in another competition",
+    "nextTitle": "After this match",
+    "nextNone": "No match in the next 7 days.",
     "nextNoneUnknown": "Nothing known in the next 7 days.",
     "venue": {
       "home": "home",
       "away": "away"
     },
     "versus": "vs {opponent}",
-    "kind": {
-      "domestic_league": "League",
-      "domestic_cup": "Cup",
-      "continental": "Continental",
-      "international": "National teams"
-    },
     "note": {
-      "never_fetched": "PrediGol has not read the full calendar of {team} yet: its rest could be shorter and there could be more matches than shown.",
-      "stale": "The calendar of {team} was read {age} ago: a recent or announced match may be missing.",
-      "unconfirmed_match": "A recent match of {team} is not confirmed: we do not know whether it was played, so it does not count as rest."
-    },
-    "footnote": "This is context, not a recommendation: it counts days and matches, it does not say who will win.",
-    "footnotePartial": "When a team's calendar is not complete, its rest is a maximum and its matches a minimum. This is context, not a recommendation.",
-    "read": "Calendar read {when}"
+      "never_fetched": "We do not have {team}'s full calendar yet: it may have rested less.",
+      "stale": "{team}'s calendar is from {age} ago: a match may be missing.",
+      "unconfirmed_match": "A recent match of {team} is still to be confirmed, so it does not count as rest."
+    }
   },
   "knowledge": {
     "title": "After the match",
-    "subtitle": "What happened in this match, put together once its data have stopped changing. Facts, not a recommendation.",
     "updated": "Updated {when}",
     "teamMinute": "{team}, {minute}",
     "teamMinuteState": "{team}, {minute} ({state})",
@@ -926,8 +930,7 @@
       "hoursMinutes": "{h} h {m} min"
     },
     "story": {
-      "title": "How the score went",
-      "subtitle": "Who was ahead during the 90 minutes.",
+      "title": "The score, minute by minute",
       "aria": "Who was ahead during the 90 minutes: {summary}.",
       "ahead": "{team} ahead",
       "level": "Level",
@@ -1022,13 +1025,12 @@
     "scopeAll": "All competitions",
     "scopeCompetition": "This competition",
     "results": "Results",
-    "averages": "Average statistics",
+    "averages": "Average per match",
     "lastN_one": "Last match",
     "lastN_other": "Last {count} matches",
     "coverage": "{n} of {total} with data",
     "noData": "No data",
     "none": "Neither team has a finished match before this one.",
-    "note": "Not every league or season has corners, cards or xG.",
     "metric": {
       "wins": "Matches won",
       "draws": "Draws",
@@ -1054,7 +1056,9 @@
       "fouls": "Fouls",
       "possession": "Possession",
       "penalties": "Penalties scored / taken"
-    }
+    },
+    "more": "See the {count} figures",
+    "less": "See less"
   },
   "captures": {
     "title": "Price captures",
@@ -1068,6 +1072,8 @@
     "show_other": "See every bookmaker ({count})",
     "hide": "Hide the bookmakers",
     "lineLabel": "Line",
+    "optionLabel": "Option",
+    "scoreLabel": "Score",
     "bookmaker": "Bookmaker",
     "opened": "first seen {odds}",
     "movedUp": "Up from {odds}",
@@ -1091,31 +1097,32 @@
   },
   "readingBlock": {
     "title": "PrediGol analysis",
-    "label": "An automatic reading of PrediGol's data",
-    "dataAt": "Data as of {time}",
-    "dataAtDay": "Data as of {date}",
-    "incomplete": "A partial reading: we have not gathered this match's context yet.",
+    "written": {
+      "ai": "Written with AI and checked against PrediGol's data",
+      "aiAt": "Written with AI and checked against PrediGol's data from {time}",
+      "aiAtDay": "Written with AI and checked against PrediGol's data of {date}",
+      "data": "Written from PrediGol's data",
+      "dataAt": "Written from PrediGol's data from {time}",
+      "dataAtDay": "Written from PrediGol's data of {date}"
+    },
+    "incomplete": "We have not gathered all of this match's information yet.",
     "insufficient": "There is not enough data yet to tell this match.",
     "insufficientPlayed": "There is not enough data to tell this match.",
-    "caveat": "A probability, not a recommendation: a PrediGol pick is something else, and it is published apart.",
-    "marketNote": "The implied probability is the price without the bookmakers' margin.",
-    "unavailable": "This match's reading is not available.",
+    "caveat": "It is what is most likely, not a recommendation. What we recommend are the picks.",
+    "marketNote": "It comes from their odds, without the margin they keep.",
+    "unavailable": "The analysis of this match is not available.",
     "seeAll": "See the full chronicle",
     "seeAllBasic": "See the full summary",
     "seeAllAnalysis": "See the full analysis",
     "sections": {
       "summary": "Summary",
-      "context": "Context",
-      "data": "Data",
-      "market": "Market",
-      "risks": "Risks",
+      "context": "How they arrive",
+      "data": "In figures",
+      "market": "What the bookmakers say",
+      "risks": "What could go wrong",
       "conclusion": "PrediGol's conclusion"
     },
     "narrative": {
-      "label": "Written with AI and checked against PrediGol's data",
-      "basicLabel": "PrediGol data summary, not written by AI",
-      "writtenAt": "Written with data as of {time}",
-      "writtenAtDay": "Written with data as of {date}",
       "home": "Home side",
       "away": "Away side",
       "h2h": "Head to head",
@@ -1123,18 +1130,10 @@
       "outlook": "What may be expected",
       "risks": "What could go wrong",
       "unknown": "What is still unknown",
-      "sources": "Sources: {names}.",
-      "apart": "The chronicle tells the context of the match. PrediGol's forecast, the market and its picks are shown apart, with their own data.",
-      "apartOutlook": "The chronicle tells the context of the match and puts PrediGol's forecast in words. The odds and the picks are shown apart, with their own data.",
-      "apartBasic": "The summary tells what the match's data say. PrediGol's forecast, the market and its picks are shown apart, with their own data.",
-      "apartBasicOutlook": "The summary tells what the match's data say and puts PrediGol's forecast in words. The odds and the picks are shown apart, with their own data."
+      "sources": "Sources: {names}."
     },
     "football": {
-      "caveat": "A probability, not a recommendation.",
-      "apart": "The chronicle tells the context of the match. PrediGol's forecast is shown apart, with its own data.",
-      "apartOutlook": "The chronicle tells the context of the match and puts PrediGol's forecast in words.",
-      "apartBasic": "The summary tells what the match's data say. PrediGol's forecast is shown apart, with its own data.",
-      "apartBasicOutlook": "The summary tells what the match's data say and puts PrediGol's forecast in words."
+      "caveat": "It is what is most likely, not a recommendation."
     }
   },
   "understand": {
@@ -1290,7 +1289,6 @@
       "draw": "If it is a draw: {home} would have {home_points} ({home_places}) and {away} {away_points} ({away_places}).",
       "away_win": "If {away} win: {home} would have {home_points} ({home_places}) and {away} {away_points} ({away_places})."
     },
-    "tableNote": "With the other teams on today's points: a place is a range.",
     "days": {
       "exact_one": "{days} day",
       "exact_other": "{days} days",
@@ -1317,26 +1315,24 @@
       "books_one": "{count} bookmaker",
       "books_other": "{count} bookmakers",
       "days_one": "{days} day",
-      "days_other": "{days} days",
-      "last_matches_one": "in the last match",
-      "last_matches_other": "in the last {count} matches"
+      "days_other": "{days} days"
     },
     "rest_days": "{team} comes in with {days} of rest.",
     "rest_days_matches": "{team} comes in with {days} of rest and {matches} in the last 14 days.",
     "next_match": "{team} plays again in {days}.",
     "next_match_comp": "{team} plays again in {days} ({competition}).",
-    "form": "{team}: {sequence} {last} ({ppg} points a match; {gf} goals scored and {ga} conceded a match).",
+    "form": "{team} {record}: {gf} goals for and {ga} against per match.",
     "formLetters": {
       "W": "W",
       "D": "D",
       "L": "L"
     },
     "venue_record": {
-      "home": "{team} at home: {w}W {d}D {l}L in {matches}.",
-      "away": "{team} away: {w}W {d}D {l}L in {matches}."
+      "home": "At home, {team} {record}.",
+      "away": "Away, {team} {record}."
     },
-    "xg": "{team} creates {xg_for} xG and concedes {xg_against} (in {matches} with statistics).",
-    "xg_plain": "{team} creates {xg_for} xG and concedes {xg_against}.",
+    "xg": "{team} creates chances worth {xg_for} goals per match and allows {xg_against}, in {matches} with statistics.",
+    "xg_plain": "{team} creates chances worth {xg_for} goals per match and allows {xg_against}.",
     "streak_unbeaten": "{team} is unbeaten in {matches}.",
     "streak_winless": "{team} has gone {matches} without a win.",
     "streak_unbeaten_atLeast": "{team} is unbeaten in at least {matches}.",
@@ -1348,14 +1344,14 @@
     "key_absences": "Key absences for {team}: {players}.",
     "key_absences_more": "Key absences for {team}: {players} and {more} more.",
     "market_unpriced": "There are no odds for this match yet.",
-    "market_favourite": "The market gives {outcome} {pct}.",
-    "market_favourite_books": "The market gives {outcome} {pct} ({books}).",
-    "market_moved": "Since the opening, {outcome} has moved from {opening} to {now} in the market.",
+    "market_favourite": "For the bookmakers, the most likely is {outcome}: {pct}.",
+    "market_favourite_books": "For {books}, the most likely is {outcome}: {pct}.",
+    "market_moved": "Since the odds came out, {outcome} has moved from {opening} to {now}.",
     "total": {
       "over": "over {line} goals",
       "under": "under {line} goals"
     },
-    "market_total": "For goals, the market gives {pct} to {total}.",
+    "market_total": "In the total, {total}: {pct}.",
     "no_context_yet": "PrediGol has not gathered this match's context yet: this reading has only the forecast.",
     "lineups_unconfirmed": "The line-ups are not confirmed yet.",
     "short_rest": "{team} comes in with little rest.",
@@ -1397,17 +1393,30 @@
       "yes": "both score",
       "no": "not both score"
     },
-    "and": " and "
+    "and": " and ",
+    "record": {
+      "W": "won {count}",
+      "D": "drew {count}",
+      "L": "lost {count}"
+    },
+    "recordAll": {
+      "W": "won",
+      "D": "drew",
+      "L": "lost"
+    },
+    "last": {
+      "some": "{record} of their last {count} matches",
+      "all_one": "{record} their last match",
+      "all_other": "{record} their last {count} matches"
+    },
+    "played": {
+      "some": "{record} of their {count} matches",
+      "all_one": "{record} their only match",
+      "all_other": "{record} their {count} matches"
+    }
   },
   "postmatch": {
-    "title": "Forecast against result",
-    "line": "PrediGol saw «{outcome}» as the likeliest ({pct}{uncal}). It ended {score}: {actual}.",
-    "uncalibrated": ", preliminary estimate",
-    "hit": "It matched the result",
-    "miss": "It did not match the result",
-    "said": "Forecast of {date}",
     "none": "PrediGol had no result forecast for this match.",
-    "myPicks": "Your saved picks of this match and how they settled are in My picks.",
     "myPicksAction": "Go to My picks",
     "pending": "The result is not final yet: the post-match is put together once it is.",
     "saved": {
@@ -1455,37 +1464,30 @@
       "title": "After kick-off",
       "intro": "What was published once the match had started."
     },
-    "afterKickoff": "No picks published after kick-off: PrediGol only publishes before the match starts.",
     "trackBody": "Published picks count in the public track record."
   },
   "news": {
     "title": "News",
-    "note": "What PrediGol found in the press about this match, with its source and status. The summary is ours; the article is at the link.",
+    "note": "What the press says about this match, summed up by us.",
     "count_one": "{count} item",
     "count_other": "{count} items",
-    "empty": "We found no news relevant to this match.",
-    "emptyNotSearched": "This match has not been searched for news yet. We search on match day.",
+    "empty": "We found no news of this match.",
+    "emptyNotSearched": "There is no news of this match yet: we look for it on match day.",
     "plan": {
-      "scheduledAt": "No news has been searched for this match yet. The search starts on {date}.",
-      "outside_coverage": "No news has been searched for this match yet: it is not in PrediGol's daily news coverage today. The reading with the match's data is still there.",
-      "budget": "There is little news coverage for this match today. The reading with the match's data is still there.",
-      "no_market": "News is not searched for this match: it has no market today.",
-      "not_tracked": "News is not searched for this match: its competition is not followed.",
-      "kicked_off": "This match started without a news search."
+      "scheduledAt": "There is no news of this match yet: we start looking for it on {date}.",
+      "outside_coverage": "There is little news coverage of this match.",
+      "budget": "There is little news coverage of this match.",
+      "no_market": "There is little news coverage of this match.",
+      "not_tracked": "There is little news coverage of this match.",
+      "kicked_off": "This match started without news."
     },
-    "emptySearched": "We searched on {date} and found no news relevant to this match.",
+    "emptySearched": "We searched on {date} and found no news of this match.",
     "search": {
       "never": "Not searched yet",
       "last": "Last searched {when}",
       "read_one": "{count} source read",
       "read_other": "{count} sources read"
     },
-    "relation": {
-      "home": "{topic} · home side",
-      "away": "{topic} · away side",
-      "match": "{topic} · the match"
-    },
-    "relationHelp": "How it relates to the match: what it is about and which side it affects.",
     "unavailable": "The news are not available at the moment.",
     "group": {
       "rumor": "Rumours",
@@ -1500,6 +1502,10 @@
       "rest": "Other news"
     },
     "rumorNote": "Only social media, sources that have been wrong before or unchecked sites say these: do not take them as facts.",
+    "unheard": {
+      "title": "No new word",
+      "note": "They were out for an earlier match and nobody has said anything new about them since. Most are still out; some may be back."
+    },
     "status": {
       "CONFIRMED": {
         "label": "Confirmed",
@@ -1522,12 +1528,6 @@
         "help": "Something newer superseded it, it is too old for this match, or the player is in the squad after all."
       }
     },
-    "relevance": {
-      "high": "High relevance",
-      "medium": "Medium relevance",
-      "low": "Low relevance",
-      "help": "How much it bears on the match: high if it says who plays or the coach changes; medium if it is about the team or the coach without naming a player; low if it is context, such as a statement."
-    },
     "tier": {
       "official": "official source",
       "competition": "the competition",
@@ -1537,19 +1537,18 @@
       "media": "news outlet",
       "aggregator": "aggregator",
       "social": "social media",
-      "unknown": "unclassified source"
+      "unknown": "unchecked"
     },
     "time": {
       "published": "Published {when}",
       "day": "Published on {date}",
-      "seen": "Seen by PrediGol {when}"
+      "seen": "Seen by PrediGol {when}",
+      "dayBrief": "on {date}",
+      "seenBrief": "we saw it {when}"
     },
     "source": "Source:",
-    "sources": "Sources:",
     "someSource": "a source",
     "theTeam": "the team",
-    "read": "Read at the source",
-    "readDetail": "{source}, opens in a new tab",
     "noLink": "No public link",
     "inSpanish": "(in Spanish)",
     "kind": {
@@ -1624,6 +1623,38 @@
       "schedule": "Schedule",
       "other": "News"
     },
+    "told": {
+      "contradiction": "The sources do not agree about {who}",
+      "contradictionAlone": "The sources do not agree",
+      "injury": {
+        "out": "{who}, out injured",
+        "doubtful": "{who}, doubtful with an injury",
+        "available": "{who} is back from injury",
+        "starts": "{who} is back from injury",
+        "info": "{who}'s injury"
+      },
+      "suspension": {
+        "out": "{who}, suspended",
+        "doubtful": "{who}, waiting on a suspension",
+        "available": "{who} has served the suspension",
+        "starts": "{who} has served the suspension",
+        "info": "{who}'s suspension"
+      },
+      "doubtful": {
+        "out": "{who}, out",
+        "doubtful": "{who}, doubtful",
+        "available": "{who} can play",
+        "starts": "{who} can play",
+        "info": "{who}, doubtful"
+      },
+      "lineup": {
+        "out": "{who}, left out of the line-up",
+        "doubtful": "{who}, a doubt to start",
+        "available": "{who}, in the squad",
+        "starts": "{who}, starting",
+        "info": "The line-up: {who}"
+      }
+    },
     "fallback": {
       "out": {
         "player": "{who} will not play, according to {source}.",
@@ -1647,8 +1678,8 @@
       }
     },
     "press": {
-      "title": "Absences in the press",
-      "note": "What the outlets say about who will not play or is in doubt, with its status; the details and the link are in News.",
+      "title": "The press also says",
+      "note": "Who else may be missing, according to the media.",
       "more": "See in News"
     },
     "ofMatch": "About the match",
@@ -1656,7 +1687,23 @@
     "teamLatest": {
       "note": "This match has no news of its own yet. Here is the latest of each side, with its date.",
       "of": "Latest news of {team}"
-    }
+    },
+    "by": {
+      "line": "According to {names}",
+      "standing": "{name} ({tier})",
+      "more_one": "{count} more",
+      "more_other": "{count} more"
+    },
+    "who": {
+      "title": "Who plays",
+      "out": "Out",
+      "doubtful": "Doubtful",
+      "available": "Available",
+      "starts": "Starting",
+      "info": "Without saying if he plays"
+    },
+    "readAt": "Read at {source}",
+    "newTab": ", opens in a new tab"
   },
   "catalog": {
     "featured": "Highlights",
@@ -1667,7 +1714,8 @@
       "goals_half": "Halves",
       "corners": "Corners",
       "cards": "Cards",
-      "shots": "Shots"
+      "shots": "Shots",
+      "fouls": "Fouls"
     },
     "loading": "Loading the markets…",
     "error": "We could not load the markets in this category.",
@@ -1677,20 +1725,44 @@
     "moreLines_one": "See {count} more line",
     "moreLines_other": "See {count} more lines",
     "mainLineOnly": "Main line only",
+    "moreScores_one": "See {count} more score",
+    "moreScores_other": "See {count} more scores",
+    "likeliestOnly": "Likeliest only",
     "market": {
       "result_1x2": "Match result (1X2)",
+      "result_1x2_half": "Result (1X2)",
       "result_asian_handicap": "Asian handicap",
       "result_double_chance": "Double chance",
       "result_draw_no_bet": "Draw no bet",
+      "result_european_handicap": "European handicap",
       "goals_over_under": "Goals over/under",
       "goals_btts": "Both teams to score",
       "goals_odd_even": "Goals: odd or even",
+      "goals_exact_score": "Correct score",
+      "goals_result_btts": "Who wins and both teams to score",
+      "goals_result_total": "Who wins and how many goals",
+      "goals_total_btts": "How many goals and both teams to score",
+      "goals_win_to_nil": "Win without conceding",
+      "goals_clean_sheet": "Clean sheet",
+      "goals_winning_margin": "Winning by how many goals",
+      "goals_exact_total": "Exact number of goals",
+      "goals_total_bands": "Goals in bands",
+      "halves_win_both": "Win both halves",
+      "halves_win_either": "Win either half",
+      "halves_score_both": "A goal in both halves",
+      "halves_btts_both": "Both teams to score in both halves",
       "half_time_full_time": "Half time/full time",
       "highest_scoring_half": "Highest scoring half",
       "corners_over_under": "Corners over/under",
       "corners_1x2": "Most corners (1X2)",
       "corners_double_chance": "Most corners: double chance",
+      "corners_asian_handicap": "Corners: Asian handicap",
+      "corners_european_handicap": "Corners: European handicap",
+      "corners_three_way": "Corners: over, under or exact",
+      "corners_odd_even": "Corners: odd or even",
       "cards_over_under": "Cards over/under",
+      "cards_asian_handicap": "Cards: Asian handicap",
+      "cards_european_handicap": "Cards: European handicap",
       "yellow_cards_over_under": "Yellow cards over/under",
       "yellow_cards_double_chance": "Most yellow cards: double chance",
       "yellow_cards_1x2": "Most yellow cards (1X2)",
@@ -1699,6 +1771,8 @@
       "shots_on_target_over_under": "Shots on target over/under",
       "shots_1x2": "Most shots (1X2)",
       "shots_on_target_1x2": "Most shots on target (1X2)",
+      "fouls_over_under": "Fouls over/under",
+      "fouls_1x2": "Most fouls (1X2)",
       "other": "Other market"
     },
     "period": {
@@ -1738,6 +1812,11 @@
         "Over": "Over {line}",
         "Under": "Under {line}"
       },
+      "european_handicap": {
+        "Home": "{home}",
+        "Draw": "Draw",
+        "Away": "{away}"
+      },
       "asian_handicap": {
         "Home": "{home} {line}",
         "Away": "{away} {line}"
@@ -1748,38 +1827,110 @@
         "Draw": "Both the same",
         "X": "Both the same"
       },
+      "three_way_total": {
+        "Over": "Over {line}",
+        "Exactly": "Exactly {line}",
+        "Under": "Under {line}"
+      },
+      "win_to_nil": {
+        "Home": "{home}",
+        "Away": "{away}"
+      },
+      "win_both_halves": {
+        "Home": "{home}",
+        "Away": "{away}"
+      },
+      "win_either_half": {
+        "Home": "{home}",
+        "Away": "{away}"
+      },
+      "clean_sheet": {
+        "Yes": "Yes",
+        "No": "No"
+      },
+      "score_in_both_halves": {
+        "Yes": "Yes",
+        "No": "No"
+      },
+      "btts_in_both_halves": {
+        "Yes": "Yes",
+        "No": "No"
+      },
       "htft": "{ht} / {ft}",
       "other": "Option {n}"
+    },
+    "event": {
+      "resultAnd": {
+        "both": "{result} and both score",
+        "notBoth": "{result} and not both score",
+        "over": "{result} and over",
+        "under": "{result} and under"
+      },
+      "totalAnd": {
+        "both": {
+          "over": "Both score and over",
+          "under": "Both score and under"
+        },
+        "notBoth": {
+          "over": "Not both score and over",
+          "under": "Not both score and under"
+        }
+      },
+      "goals_one": "{count} goal",
+      "goals_other": "{count} goals",
+      "goalsOrMore": "{n} goals or more",
+      "goalsEither": "{from} or {to} goals",
+      "goalsBand": "{from} to {to} goals",
+      "noGoal": "No goals (0-0)",
+      "scoreDraw": "Draw with goals",
+      "winsBy": "{team} by {n}",
+      "winsByOrMore": "{team} by {n} or more"
     }
   },
   "newsFeed": {
     "title": "News",
-    "subtitle": "What the sources say about the coming matches: absences, doubts, returns and line-ups, each with its source and how certain it is.",
+    "subtitle": "What the press says about the coming matches, summed up by us.",
     "mineSuggested": "You follow no teams or leagues yet: these are the ones suggested for Colombia.",
-    "more": "See more news",
     "empty": "No news of the coming matches for now.",
     "emptyFilter": "No news with this filter.",
     "emptyBody": "PrediGol reads each match's press on the day it is played. With nothing confirmed, we fill nothing in.",
-    "closed": "This section is not available yet.",
-    "count_one": "{count} news item",
-    "count_other": "{count} news items",
-    "v2": {
-      "lead": "Top story",
-      "mine": "Your teams",
-      "recent": "Latest"
-    }
+    "closed": "This section is not available yet."
   },
   "keyFigures": {
     "title": "Key figures",
-    "note": "The analysis's own figures, at a glance. Nothing new is calculated.",
+    "note": "If the other teams stay on today's points.",
     "rank": "Position",
     "rankValue": "#{rank}",
-    "gap": "Points to the zone",
-    "gapUp": "{count} to {zone}",
-    "gapDown": "{count} from {zone}",
-    "gapTied": "Level with {zone}",
-    "zones": {
+    "gap": "Distance",
+    "gapUp_one": "{count} point off {from}",
+    "gapUp_other": "{count} points off {from}",
+    "gapDown_one": "{count} point above {from}",
+    "gapDown_other": "{count} points above {from}",
+    "gapTied": "level with {from}",
+    "fromName": "{name}",
+    "fromZone": {
+      "title": "the title",
+      "europe": "the international places",
+      "relegation": "relegation",
+      "promotion": "promotion",
       "playoff": "the next phase"
+    },
+    "fromPlace": {
+      "promotion": "automatic promotion",
+      "playoff_promotion": "promotion play-off",
+      "playoff_europe": "international play-off",
+      "relegation": "automatic relegation",
+      "relegation_playoff": "relegation play-off",
+      "ucl": "Champions League",
+      "uel": "Europa League",
+      "uecl": "Conference League",
+      "libertadores": "Copa Libertadores",
+      "sudamericana": "Copa Sudamericana",
+      "concacaf_cl": "Concacaf Champions Cup",
+      "leagues_cup": "Leagues Cup",
+      "afc_cl": "AFC Champions League",
+      "caf_cl": "CAF Champions League",
+      "continental": "international places"
     },
     "places": {
       "promotion": "automatic promotion",
@@ -1800,7 +1951,7 @@
     },
     "form": "Form",
     "formLast": "Last {count}",
-    "xg": "xG for / against",
+    "xg": "Expected goals, for / against",
     "rest": "Rest",
     "restAtMost": "up to {days}",
     "days_one": "{days} day",
@@ -1837,31 +1988,99 @@
     "provisionalAfter": "Provisional · it does not include this match yet"
   },
   "historicPrices": {
-    "title": "Reference odds",
-    "note": "Last odds before kick-off ({when}). They are history: they can no longer be bet on.",
+    "title": "The odds before the match",
+    "note": "The last ones before it started ({when}): they can no longer be taken.",
     "none": "No reference odds were kept from before kick-off."
   },
   "analysisTab": {
-    "contextTitle": "Competition context",
-    "contextBody": "Recent form and table, as they were known before kick-off.",
-    "priorBody": "Written with the data from before kick-off: the result does not change it.",
-    "duringBody": "PrediGol does not publish a new reading while the match is played. The confirmed facts - events and statistics - are in the Summary, apart from the original forecast.",
+    "priorBody": "The result does not change it.",
+    "duringBody": "While it is played we write nothing new: what happens is in the Summary.",
     "duringAction": "See the Summary",
-    "afterIntro": "What happened, against what PrediGol said before kick-off. The forecast and the picks are not rewritten with the result.",
-    "afterIntroFootball": "What happened, against what PrediGol said before kick-off. The forecast is not rewritten with the result.",
+    "afterIntro": "What happened, against what we said before. After the match we change nothing of what was said.",
     "pickWhyTitle": "Each pick and why it ended as it did",
-    "pickWhyNone": "PrediGol published no picks before this match started.",
-    "limits": "The reasons come from the match's own facts; if nothing out of the ordinary happened, it says so. The original forecast and picks do not change.",
+    "pickWhyNone": "PrediGol published no picks for this match.",
     "notPlayed": {
       "postponed": "Match postponed: this analysis was written before the postponement and may not reflect the new date.",
       "abandoned": "Match abandoned: this analysis was written before kick-off.",
       "cancelled": "Match cancelled: it will not be played, so its pre-match analysis is no longer shown.",
       "not_played": "This match will not be played: its pre-match analysis is no longer shown."
-    }
+    },
+    "priorTitle": "What we wrote before the match"
   },
   "picksBand": {
     "title": "PrediGol picks for this match",
     "subtitle": "Best value first. Each with its price and its state.",
-    "priceAt": "Reference price · {ago}"
+    "priceAt": "Odds from {ago}"
+  },
+  "brief": {
+    "title": "Before the match",
+    "and": "and",
+    "absences": {
+      "title": "Absences",
+      "line": "{team}: {names}",
+      "none": "{team}: nobody out",
+      "more_one": "{names} and {count} more",
+      "more_other": "{names} and {count} more",
+      "count_one": "{count} out",
+      "count_other": "{count} out"
+    },
+    "h2h": {
+      "title": "Head to head",
+      "line": "{home}, {homeWins} · {draws} · {away}, {awayWins}",
+      "last": "The last one: {home} {score} {away}, on {day}",
+      "draws": "Draws, {count}"
+    },
+    "rest": {
+      "title": "Rest",
+      "side": "{team}, {days}",
+      "atMost": "{team}, {days} at most"
+    },
+    "referee": {
+      "title": "Referee",
+      "cards": "{n} cards a match"
+    },
+    "lineups": {
+      "title": "Line-ups",
+      "pending": "They come out about an hour before the match"
+    }
+  },
+  "expected": {
+    "title": "What happened and what was expected",
+    "happened": "What happened",
+    "houses": "Bookmakers",
+    "hit": "PrediGol saw it as the most likely",
+    "instead": {
+      "1X2": {
+        "Home": "PrediGol saw a {home} win as likelier ({pct})",
+        "Draw": "PrediGol saw a draw as likelier ({pct})",
+        "Away": "PrediGol saw a {away} win as likelier ({pct})"
+      },
+      "OU": {
+        "Over": "PrediGol saw more than {line} goals as likelier ({pct})",
+        "Under": "PrediGol saw fewer than {line} goals as likelier ({pct})"
+      },
+      "BTTS": {
+        "Yes": "PrediGol saw both teams scoring as likelier ({pct})",
+        "No": "PrediGol saw it as likelier that not both would score ({pct})"
+      }
+    },
+    "note": "The chance each one gave it before the match.",
+    "noteFootball": "The chance PrediGol gave it before the match.",
+    "preliminary": "With ≈, the forecast was preliminary.",
+    "did": {
+      "1X2": {
+        "Home": "{home} won",
+        "Draw": "They drew",
+        "Away": "{away} won"
+      },
+      "OU": {
+        "Over": "Over {line} goals",
+        "Under": "Under {line} goals"
+      },
+      "BTTS": {
+        "Yes": "Both teams scored",
+        "No": "Not both scored"
+      }
+    }
   }
 }

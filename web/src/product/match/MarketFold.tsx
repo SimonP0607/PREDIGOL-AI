@@ -14,7 +14,13 @@ import { formatDateTime, formatRelative } from "@/lib/time";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
 import { Card } from "@/product/shared/States";
 import type { Choose } from "./choose";
-import { hiddenLines, type BookLine, type MarketView, type ViewRow } from "./marketCatalog";
+import {
+  hiddenLines,
+  optionLabel,
+  type BookLine,
+  type MarketView,
+  type ViewRow,
+} from "./marketCatalog";
 import { PriceInline, PriceTile } from "./prices";
 import { MoreButton } from "./ui";
 
@@ -74,12 +80,13 @@ function LinesTable({
   choose: Choose | undefined;
 }) {
   const mainKey = view.rows[view.main]?.key;
-  const isOU = view.lines === "ou";
+  // a total's line, or a European handicap's: one number for the whole row
+  const byRow = view.lines === "ou" || view.lines === "eh";
   return (
     <table className="w-full table-fixed">
       <thead>
         <tr className="text-caption text-subtle-foreground">
-          {isOU ? (
+          {byRow ? (
             <th scope="col" className="w-14 pb-1.5 text-left font-medium">
               <GlossaryTerm term="line">{t("match.markets.line")}</GlossaryTerm>
             </th>
@@ -101,10 +108,10 @@ function LinesTable({
               className={cn(isMain && "bg-elevated/50")}
               title={isMain ? t("match.markets.mainLineHelp") : undefined}
             >
-              {isOU ? (
+              {byRow ? (
                 <th scope="row" className="py-2 pl-1 text-left font-normal">
                   <span className={cn("numeric text-sm", isMain && "font-semibold text-primary")}>
-                    {fmtLine(line)}
+                    {fmtLine(line, view.lines === "eh")}
                   </span>
                   {isMain ? (
                     <span className="sr-only"> ({t("match.markets.mainLine")})</span>
@@ -118,7 +125,7 @@ function LinesTable({
                     <PriceInline
                       price={price}
                       prefix={
-                        isOU ? null : (
+                        byRow ? null : (
                           <LineTag value={c.selection === "Away" ? -line : line} main={isMain} />
                         )
                       }
@@ -167,45 +174,97 @@ function Tiles({ view, choose }: { view: MarketView; choose: Choose | undefined 
   );
 }
 
-/** Every bookmaker's price of a market (one line at a time for over/under and handicaps), the best in gold. */
+/** With more options than these a table with one column each does not fit a phone: the houses are compared option by option (UX-524). */
+const COLUMNS_THAT_FIT = 3;
+
+const SELECT =
+  "numeric h-8 min-w-0 rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring pointer-coarse:h-11 pointer-coarse:px-3";
+
+/** A house's price: the figure, how it moved and how old it is. */
+function BookCell({ cell }: { cell: BookLine["cells"][number] }) {
+  if (!cell) return <span className="text-subtle-foreground">—</span>;
+  return (
+    <span className="inline-flex flex-col items-end">
+      <span className={cn("numeric", cell.best && "font-bold text-primary")}>
+        {formatOdds(cell.odds)}
+      </span>
+      {cell.firstSeen ? <Moved now={cell.odds} first={cell.firstSeen} /> : null}
+      {cell.since ? (
+        <span className="text-micro text-subtle-foreground">
+          <Age at={cell.since} />
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** Every bookmaker's price of a market, the best in gold: one line at a time for a total or a handicap, one option at a time when they are many. */
 export function BooksTable({ view }: { view: MarketView }) {
   const [rowKey, setRowKey] = useState<string>(view.rows[view.main]?.key ?? "");
+  const [option, setOption] = useState(0);
   const row = view.rows.find((r) => r.key === rowKey) ?? view.rows[view.main];
   const table: BookLine[] = row?.books ?? [];
+  const many = view.columns.length > COLUMNS_THAT_FIT;
+  const columns = many ? view.columns.slice(option, option + 1) : view.columns;
+  const from = many ? option : 0;
+  const price = (r: BookLine) => toNumber(r.cells[option]?.odds) ?? 0;
+  const lines = many
+    ? table.filter((r) => r.cells[option]).sort((a, b) => price(b) - price(a))
+    : table;
   return (
     <div className="mt-2 space-y-2" data-testid="books-panel">
-      {view.lines !== null && view.rows.length > 1 ? (
-        <label className="flex items-center gap-2 text-caption text-muted-foreground">
-          {t("match.books.lineLabel")}
-          <select
-            value={row?.key ?? ""}
-            onChange={(e) => setRowKey(e.target.value)}
-            className="numeric h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring pointer-coarse:h-11 pointer-coarse:px-3"
-          >
-            {view.rows.map((r) => (
-              <option key={r.key} value={r.key}>
-                {fmtLine(r.line ?? 0, view.lines === "ah")}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-      <div className="overflow-x-auto">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 empty:hidden">
+        {view.lines !== null && view.rows.length > 1 ? (
+          <label className="flex items-center gap-2 text-caption text-muted-foreground">
+            {t("match.books.lineLabel")}
+            <select
+              value={row?.key ?? ""}
+              onChange={(e) => setRowKey(e.target.value)}
+              className={SELECT}
+            >
+              {view.rows.map((r) => (
+                <option key={r.key} value={r.key}>
+                  {fmtLine(r.line ?? 0, view.lines !== "ou")}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {many ? (
+          <label className="flex min-w-0 items-center gap-2 text-caption text-muted-foreground">
+            {t(view.scores ? "match.books.scoreLabel" : "match.books.optionLabel")}
+            <select
+              value={option}
+              onChange={(e) => setOption(Number(e.target.value))}
+              className={SELECT}
+            >
+              {view.columns.map((c, i) => (
+                <option key={c.selection} value={i}>
+                  {optionLabel(view, c, row?.line ?? null)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+      </div>
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-0 text-xs">
           <thead>
             <tr className="text-caption text-subtle-foreground">
               <th scope="col" className="pb-1 pr-2 text-left font-medium">
                 {t("match.books.bookmaker")}
               </th>
-              {view.columns.map((c) => (
+              {columns.map((c) => (
                 <th key={c.selection} scope="col" className="pb-1 pl-2 text-right font-medium">
-                  <span className="block break-words leading-tight">{c.label}</span>
+                  <span className="block break-words leading-tight">
+                    {many ? optionLabel(view, c, row?.line ?? null) : c.label}
+                  </span>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-border/50">
-            {table.map((r) => (
+            {lines.map((r) => (
               <tr key={r.bookmaker}>
                 <th
                   scope="row"
@@ -213,23 +272,9 @@ export function BooksTable({ view }: { view: MarketView }) {
                 >
                   {r.bookmaker}
                 </th>
-                {r.cells.map((c, i) => (
-                  <td key={view.columns[i]?.selection ?? i} className="py-1.5 pl-2 text-right">
-                    {c ? (
-                      <span className="inline-flex flex-col items-end">
-                        <span className={cn("numeric", c.best && "font-bold text-primary")}>
-                          {formatOdds(c.odds)}
-                        </span>
-                        {c.firstSeen ? <Moved now={c.odds} first={c.firstSeen} /> : null}
-                        {c.since ? (
-                          <span className="text-micro text-subtle-foreground">
-                            <Age at={c.since} />
-                          </span>
-                        ) : null}
-                      </span>
-                    ) : (
-                      <span className="text-subtle-foreground">—</span>
-                    )}
+                {columns.map((c, i) => (
+                  <td key={c.selection} className="py-1.5 pl-2 text-right">
+                    <BookCell cell={r.cells[from + i] ?? null} />
                   </td>
                 ))}
               </tr>

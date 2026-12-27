@@ -2,6 +2,132 @@
   "_comment": "Novedades (plan UX, B6 and B8): the entries of web/src/product/updates/updates.ts with their titles as the web's catalogues say them (updates.items.<key>.title, ES and EN), newest first - what the weekly summary by e-mail names (fbi.messaging.digest). A test of the web checks that both say the same; an entry is added in both in the same change.",
   "entries": [
     {
+      "id": "2026-12-26-rachas",
+      "key": "streaks",
+      "kind": "new",
+      "title": {
+        "es": "Rachas: quién lleva varios partidos igual",
+        "en": "Streaks: who has been repeating for several matches"
+      }
+    },
+    {
+      "id": "2026-12-26-hoy-hay-picks",
+      "key": "picksNotice",
+      "kind": "new",
+      "title": {
+        "es": "Un aviso los días con picks",
+        "en": "A notice on days with picks"
+      }
+    },
+    {
+      "id": "2026-12-26-avisos-que-dicen-que-paso",
+      "key": "noticesTell",
+      "kind": "improvement",
+      "title": {
+        "es": "Avisos que dicen qué pasó",
+        "en": "Notices that say what happened"
+      }
+    },
+    {
+      "id": "2026-12-26-se-cumplen-nuestros-porcentajes",
+      "key": "percentages",
+      "kind": "improvement",
+      "title": {
+        "es": "¿Se cumplen nuestros porcentajes?",
+        "en": "Do our percentages hold up?"
+      }
+    },
+    {
+      "id": "2026-12-26-perfil-mas-corto",
+      "key": "profileShort",
+      "kind": "improvement",
+      "title": {
+        "es": "Tu perfil, más corto",
+        "en": "Your profile, shorter"
+      }
+    },
+    {
+      "id": "2026-12-26-cuotas-mas-faciles",
+      "key": "oddsClear",
+      "kind": "improvement",
+      "title": {
+        "es": "Cuotas, más fáciles de comparar",
+        "en": "Odds, easier to compare"
+      }
+    },
+    {
+      "id": "2026-12-26-parlays-mas-claros",
+      "key": "parlaysClear",
+      "kind": "improvement",
+      "title": {
+        "es": "Parlays, más claros",
+        "en": "Parlays, clearer"
+      }
+    },
+    {
+      "id": "2026-12-26-mis-picks-mas-claro",
+      "key": "mineClear",
+      "kind": "improvement",
+      "title": {
+        "es": "Mis picks, más claro",
+        "en": "My picks, clearer"
+      }
+    },
+    {
+      "id": "2026-12-26-ligas-equipos-y-jugadores",
+      "key": "clubsClear",
+      "kind": "improvement",
+      "title": {
+        "es": "Ligas, equipos y jugadores, más claros",
+        "en": "Leagues, teams and players, clearer"
+      }
+    },
+    {
+      "id": "2026-12-26-picks-mas-claros",
+      "key": "picksClear",
+      "kind": "improvement",
+      "title": {
+        "es": "Picks, más claros",
+        "en": "Picks, clearer"
+      }
+    },
+    {
+      "id": "2026-12-26-noticias-por-partido",
+      "key": "newsByMatch",
+      "kind": "improvement",
+      "title": {
+        "es": "Noticias, por partido",
+        "en": "News, by match"
+      }
+    },
+    {
+      "id": "2026-12-26-la-pagina-de-un-partido",
+      "key": "matchPage",
+      "kind": "improvement",
+      "title": {
+        "es": "La página de un partido, más corta",
+        "en": "A match's page, shorter"
+      }
+    },
+    {
+      "id": "2026-12-26-partidos-de-un-vistazo",
+      "key": "matchList",
+      "kind": "improvement",
+      "title": {
+        "es": "Partidos, más fácil de leer",
+        "en": "Matches, easier to read"
+      }
+    },
+    {
+      "id": "2026-12-26-inicio-mas-corto",
+      "key": "homeShort",
+      "kind": "improvement",
+      "title": {
+        "es": "Inicio, más corto",
+        "en": "Home, shorter"
+      }
+    },
+    {
       "id": "2026-12-25-guarda-una-seleccion",
       "key": "keepOne",
       "kind": "new",

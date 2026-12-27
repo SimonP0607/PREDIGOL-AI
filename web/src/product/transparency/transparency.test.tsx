@@ -1,9 +1,9 @@
 /// <reference types="bun" />
 /**
- * PLAN UX A12, «Cómo le va a PrediGol» rendered: the page as production would show it today (nothing published, every day
- * without picks for want of a qualified model, the forecast calibrated only in total goals), and with a history (units and
- * the return only with their margin, the small sample said, never a conclusion below 100); the seven blocks, the figures
- * with their n, and never a streak, a star pick or a promise.
+ * PLAN UX A12, «Cómo le va a PrediGol» rendered (UX-516): the page while nothing has been published - whether the percentages hold
+ * up, how many options it went through and what was missing -, and with a history (units and the return only with their margin,
+ * the small sample said, never a conclusion below 100). A block with nothing to show is not drawn, every figure goes with its
+ * sample, no internal word reaches the reader, and never a streak, a star pick or a promise.
  */
 import { describe, expect, test } from "bun:test";
 import type { ReactNode } from "react";
@@ -14,7 +14,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { setLocale } from "@/lib/i18n";
+import { setLocale, t } from "@/lib/i18n";
 import { setTimeZone } from "@/lib/time";
 import type {
   PublishedPick,
@@ -23,11 +23,24 @@ import type {
   TransparencyPeriodTally,
   TransparencyTally,
 } from "@/lib/api/v1/types_transparency";
+import { HOW_STEPS } from "@/product/picks/explanation";
+import { DECISION_STEPS, Rules } from "./MethodologyPage";
 import { PickListView } from "./PickList";
+import { SaidBlock } from "./Said";
 import { geometry, unitTicks } from "./Insights";
 import { activePart, transparencyParts } from "./indexParts";
 import { TransparencyBody } from "./TransparencyPage";
-import { changesOf, dayText, reasonsOf, resultTone, sampleNote, scoreText, topStop } from "./model";
+import {
+  checkedOf,
+  countsText,
+  dayText,
+  leadBin,
+  matchesOf,
+  missingOf,
+  resultTone,
+  sampleNote,
+  scoreText,
+} from "./model";
 
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
@@ -90,9 +103,9 @@ const TODAY: Transparency = {
     days: 22,
     with_picks: 0,
     without: 22,
-    reasons: { no_qualified_candidates: 22 },
+    reasons: { no_qualified_candidates: 21, no_matches: 1 },
     measured: 37000,
-    stops: { calibration: 14, market: 8 },
+    stops: { calibration: 13, market: 8 },
     items: [
       {
         day: "2026-10-25",
@@ -100,6 +113,14 @@ const TODAY: Transparency = {
         matches: 199,
         measured: 4912,
         stop: "calibration",
+      },
+      { day: "2026-10-24", reason: "no_matches", matches: 0, measured: 0, stop: null },
+      {
+        day: "2026-10-23",
+        reason: "no_qualified_candidates",
+        matches: 1,
+        measured: 1,
+        stop: "market",
       },
     ],
   },
@@ -233,141 +254,270 @@ const NEVER = {
   en: /streak|star pick|guarantee|sure bet|you will win|recover your/i,
 };
 
-describe("«Cómo le va a PrediGol»", () => {
-  test("today in production: nothing published, every day without picks said why, counts only", async () => {
+/** What no reader should meet on this page: the words of the inside. */
+const INSIDE =
+  /modelo|muestra|calibra|liquid|mercado|evaluaci|clv-v1|flat-1u|edge-gate|candidat|reconstru|backtest/i;
+
+describe("«Cómo le va a PrediGol» while nothing has been published", () => {
+  test("first whether the percentages hold up, then what it went through and what was missing; nothing empty", async () => {
     setLocale("es");
     setTimeZone("America/Bogota");
-    const html = await render(<TransparencyBody data={TODAY} />);
+    const html = await render(<TransparencyBody data={TODAY} list={<p>lista</p>} />);
     const shown = text(html);
-    for (const block of [
-      "published",
-      "parlays",
-      "days",
-      "markets",
-      "line-value",
-      "forecast",
-      "evaluation",
-      "how",
-      "what-is-a-pick",
-      "how-to-read",
-      "definitions",
-      "changes",
-    ])
-      expect(html).toContain(`data-testid="transparency-${block}"`);
-    expect(html).toContain('data-testid="transparency-zero"');
-    expect(shown).toContain("Hasta hoy no hemos publicado ningún pick");
-    expect(shown).toContain("Preferimos no publicar a publicar por publicar");
-    expect(text(html.slice(html.indexOf('data-testid="transparency-zero-days"')))).toContain(
-      "22 de 22 días sin picks, del 4 oct 2026 al 25 oct 2026. El motivo más común: Ningún modelo había superado todavía",
+    expect(html).toContain('data-picks="none"');
+    expect(html.indexOf('data-testid="transparency-said"')).toBeLessThan(
+      html.indexOf('data-testid="transparency-picks"'),
     );
-    expect(html).toContain('data-testid="transparency-zero-forecast"');
-    expect(html).toContain('href="#transparency-days"');
-    expect(html).toContain('href="#transparency-forecast"');
-    expect(shown).toContain("Todavía no hemos creado ningún parlay de este tipo.");
-    expect(shown).toContain("Todavía no hemos publicado ningún pick.");
-    expect(shown).toContain("22 de 22 días sin picks, del 4 oct 2026 al 25 oct 2026.");
-    expect(shown).toContain("Ningún modelo había superado todavía al mercado en su prueba");
-    expect(shown).toContain("La parada más común: sin una calibración validada para ese mercado.");
-    expect(shown).toContain("Reconstruido con las decisiones guardadas de cada día.");
-    expect(shown).toContain("Sin picks publicados todavía.");
-    expect(shown).toContain("Todavía no hay picks publicados con su referencia de cierre.");
-    expect(shown).toContain("Definición clv-v1, vigente desde el 22 oct 2026.");
-    // UX-326 (IA-394): a market without its calibration is not published, and the page says so
-    expect(shown).toContain("No se publica todavía");
-    expect(shown).toContain("así que PrediGol no publica su cifra en los partidos");
-    expect(shown).not.toContain("Mostramos la cifra del modelo");
-    expect(html).toContain('data-testid="transparency-bins-OU"');
-    expect(html).not.toContain('data-testid="transparency-bins-1X2"');
+    for (const block of ["units", "markets", "parlays", "line-value", "days", "list", "index"])
+      expect(html).not.toContain(`data-testid="transparency-${block}"`);
+    expect(shown).not.toContain("lista");
+    expect(shown).toContain("Todavía no hemos publicado ningún pick");
     expect(shown).toContain(
-      "De 5 tipos de apuesta que medimos frente al mercado (11 combinaciones de modelo y mercado), 0",
+      "En los últimos 22 días revisamos 37.000 opciones de 200 partidos. Ninguna cumplió todo lo que pedimos",
     );
-    expect(shown).toContain("por eso hoy publicamos poco");
+    const missing = text(html.slice(html.indexOf('data-testid="transparency-missing"')));
+    expect(missing).toContain("Lo que más faltó cada día");
+    expect(missing).toMatch(
+      /El pronóstico no estaba comprobado 13 días Faltaba una cuota reciente de varias casas 8 días No hubo partidos de las ligas que seguimos 1 día/,
+    );
+    expect(shown).toContain(
+      "Medimos 5 tipos de apuesta y en ninguno les ganan todavía nuestros pronósticos a las casas. Por eso no hay picks.",
+    );
+    expect(shown).toContain("Ver los 3 días");
+    expect(shown).toContain("199 partidos · 4912 opciones");
+    expect(shown).toContain("1 partido · 1 opción");
+    expect(html).toContain('href="/transparency/methodology"');
     expect(shown).not.toMatch(/transparency\./);
     expect(shown).not.toMatch(NEVER.es);
+    expect(shown.replace(/Calibración/g, "")).not.toMatch(INSIDE);
   });
 
-  test("with a history there is no «nothing published» notice, and the parlays are counted", async () => {
+  test("a kind of bet that already beats the bookmakers is said; without counts, only the plain statement", async () => {
+    setLocale("es");
+    const some = { ...TODAY, evaluation: { ...TODAY.evaluation, passed_markets: 1 } };
+    expect(text(await render(<TransparencyBody data={some} />))).toContain(
+      "De 5 tipos de apuesta que medimos, en 1 nuestros pronósticos ya les ganan a las casas. Solo de ahí puede salir un pick.",
+    );
+    const bare = {
+      ...TODAY,
+      days: { ...TODAY.days, measured: 0, stops: {}, items: [] },
+      evaluation: { ...TODAY.evaluation, markets: 0 },
+    };
+    const html = await render(<TransparencyBody data={bare} />);
+    expect(text(html)).toContain("Ninguna opción ha cumplido todo lo que pedimos");
+    for (const id of ["transparency-missing", "transparency-day-list", "transparency-beat"])
+      expect(html).not.toContain(`data-testid="${id}"`);
+  });
+
+  test("in English", async () => {
+    setLocale("en");
+    const shown = text(await render(<TransparencyBody data={TODAY} />));
+    expect(shown).toContain("We have not published any pick yet");
+    expect(shown).toContain("Over the last 22 days we checked 37,000 options from 200 matches.");
+    expect(shown).toContain("The forecast had not been proven 13 days");
+    expect(shown).not.toMatch(/transparency\./);
+    expect(shown).not.toMatch(NEVER.en);
+    setLocale("es");
+  });
+});
+
+describe("«¿Se cumplen nuestros porcentajes?»", () => {
+  const bin = (low: string, predicted: string, observed: string, n: number) => ({
+    low,
+    high: (Number(low) + 0.1).toFixed(1),
+    predicted,
+    observed,
+    n,
+  });
+
+  test("each range with what was said, what happened and its cases; one of them as a sentence", async () => {
+    setLocale("es");
+    const html = await render(<SaidBlock data={TODAY} columns />);
+    const goals = html.slice(html.indexOf('data-testid="said-OU"'));
+    expect(text(goals)).toContain(
+      "Cuando le dimos 55 % a «más de 2,5 goles», los hubo 56 de cada 100 veces.",
+    );
+    const table = text(goals.slice(goals.indexOf('data-testid="said-bins-OU"')));
+    expect(table).toMatch(/Dijimos Pasó Casos/);
+    expect(table).toMatch(/45 % 44 % 220 55 % 56 % 250/);
+    expect(table).toContain("569 partidos terminados.");
+    expect(table).toContain("No salen los grupos con menos de 30 casos.");
+    // the bar is for the eyes: the figures beside it say it
+    expect(goals).toMatch(/<td aria-hidden="true"[^>]*><div/);
+    // a forecast that has not been proven gives no figure, and says it
+    expect(html).toMatch(/data-testid="said-1X2" data-state="off"/);
+    expect(text(html)).toContain(
+      "Este pronóstico todavía no se publica: no lo hemos comprobado con suficientes partidos.",
+    );
+    expect(html).not.toContain('data-testid="said-bins-1X2"');
+    expect(text(html)).toContain("La barra es lo que dijimos; la raya, lo que pasó.");
+  });
+
+  test("one forecast at a time without columns, the first of the page's order chosen", async () => {
+    setLocale("es");
+    const html = await render(<SaidBlock data={TODAY} />);
+    expect(html).toContain('data-testid="said-which"');
+    expect(html).toContain('data-testid="said-1X2"');
+    expect(html).not.toContain('data-testid="said-OU"');
+  });
+
+  test("the picks join once a range of them has enough cases; a forecast without matches is not offered", () => {
+    const data: Transparency = {
+      ...TODAY,
+      forecasts: TODAY.forecasts.map((f) => (f.market === "BTTS" ? { ...f, matches: 0 } : f)),
+      picks_calibration: { n: 40, bins: [bin("0.5", "0.55", "0.54", 31)], omitted: 9 },
+    };
+    expect(checkedOf(data).map((c) => [c.key, c.state, c.count])).toEqual([
+      ["1X2", "off", 0],
+      ["OU", "ok", 569],
+      ["picks", "ok", 40],
+    ]);
+    expect(checkedOf({ ...TODAY, picks_calibration: { n: 3, bins: [], omitted: 0 } })).toHaveLength(
+      3,
+    );
+    const few = TODAY.forecasts.map((f) => (f.market === "OU" ? { ...f, bins: [] } : f));
+    expect(checkedOf({ ...TODAY, forecasts: few })[1]?.state).toBe("small");
+  });
+
+  test("the sentence takes the fifties; without them, the range with most cases", () => {
+    const a = bin("0.2", "0.25", "0.25", 900);
+    const b = bin("0.5", "0.55", "0.54", 40);
+    expect(leadBin([a, b])).toBe(b);
+    expect(leadBin([bin("0.1", "0.15", "0.1", 40), a])).toBe(a);
+    expect(leadBin([])).toBeNull();
+  });
+});
+
+describe("«Cómo le va a PrediGol» with picks", () => {
+  test("the picks first, with how they ended and their figures; units and the return only with their margin", async () => {
+    setLocale("es");
+    const html = await render(<TransparencyBody data={HISTORY} list={<p>lista</p>} />);
+    const shown = text(html);
+    expect(html).toContain('data-picks="some"');
+    expect(shown).not.toContain("Todavía no hemos publicado ningún pick");
+    const picks = text(
+      html.slice(
+        html.indexOf('data-testid="transparency-picks"'),
+        html.indexOf('data-testid="transparency-columns"'),
+      ),
+    );
+    // thirty days first: 33 picks, how they ended, and each figure with what stands behind it
+    expect(picks).toMatch(/33 picks/);
+    expect(picks).toContain("15 ganados · 13 perdidos · 1 por jugar");
+    expect(picks).toMatch(/Acierto 54 % 15 de 28/);
+    expect(picks).toMatch(/Unidades \+0,75 u/);
+    expect(picks).toMatch(/Rentabilidad \+2,4 % ± 18 puntos/);
+    expect(picks).toContain("Con menos de 100 picks terminados, la suerte todavía pesa mucho.");
+    expect(shown).toContain("lista");
+    expect(shown).not.toMatch(NEVER.es);
+    expect(shown).not.toMatch(/transparency\./);
+  });
+
+  test("few picks: how they ended and why there are no units, said once", async () => {
+    setLocale("es");
+    const few = period("30d", { published: 7, pending: 1, won: 4, lost: 2, settled: 6 });
+    const data = {
+      ...HISTORY,
+      periods: [few, few, { ...few, period: "all" as const }],
+      markets: [{ ...ZERO, market: "other", published: 7 }],
+      line_value: TODAY.line_value,
+      parlays: TODAY.parlays,
+    };
+    const html = await render(<TransparencyBody data={data} />);
+    expect(html).not.toContain('data-testid="transparency-roi"');
+    expect(html).not.toContain('data-testid="transparency-units"');
+    expect(
+      text(html).match(/Con 6 picks terminados no damos unidades ni rentabilidad/g),
+    ).toHaveLength(1);
+    // «Otros» alone, a value nobody can average and parlays that were not: not drawn
+    for (const block of ["markets", "line-value", "parlays"])
+      expect(html).not.toContain(`data-testid="transparency-${block}"`);
+  });
+
+  test("a period without picks says so instead of a row of zeros", async () => {
+    setLocale("es");
+    const data = { ...HISTORY, periods: [HISTORY.periods[0]!, period("30d"), HISTORY.periods[2]!] };
+    const html = await render(<TransparencyBody data={data} />);
+    expect(html).toContain('data-testid="transparency-picks-none"');
+    expect(text(html)).toContain("Ningún pick en estos días.");
+    expect(html).not.toContain('data-testid="transparency-published"');
+  });
+
+  test("by kind of bet, the parlays there have been, the line value and the days without picks", async () => {
     setLocale("es");
     const html = await render(<TransparencyBody data={HISTORY} />);
     const shown = text(html);
-    expect(html).not.toContain('data-testid="transparency-zero"');
-    expect(shown).not.toContain("Hasta hoy no hemos publicado ningún pick");
+    expect(html).toContain('data-testid="transparency-markets-table"');
+    expect(shown).toContain("En «Otros», los que tienen menos de 25 picks terminados.");
     const daily = text(html.slice(html.indexOf('data-testid="transparency-parlay-daily"')));
-    expect(daily).toContain("Parlay del día");
-    expect(daily).toContain("4 parlays creados · 3 liquidados");
-    expect(daily).toContain("Con 3 parlays liquidados todavía no mostramos rentabilidad");
-    expect(daily).toContain("1 ganado con alguna selección anulada, devuelta o a medias.");
-    const multiday = text(html.slice(html.indexOf('data-testid="transparency-parlay-multiday"')));
-    expect(multiday).toContain("1 parlay creado · 0 liquidados");
-    expect(multiday).toContain("Anulados 1");
-    expect(html).not.toContain("transparency-parlay-tally-daily-roi");
+    expect(daily).toMatch(
+      /Parlay del día 4 2 ganados · 1 perdido · 1 por jugar 1 ganado con una selección devuelta o anulada\./,
+    );
+    expect(text(html.slice(html.indexOf('data-testid="transparency-parlay-multiday"')))).toMatch(
+      /De varios días 1 1 anulado/,
+    );
+    expect(shown).toMatch(/Valor de línea .*En promedio \+2,6 % 25 picks/);
+    expect(shown).toContain("La cuota justa se toma unos 176 minutos antes de empezar.");
+    expect(shown).toContain("22 de los últimos 22 días.");
+    expect(shown).toContain("Contado hasta el");
   });
 
-  test("the words that explain: what a pick is, how to read probabilities and odds, what has changed", async () => {
+  test("a stretch with picks every day has nothing missing to list", async () => {
     setLocale("es");
-    const shown = text(await render(<TransparencyBody data={HISTORY} />));
-    expect(shown).toContain("Qué es un pick");
-    expect(shown).toContain("la cuota paga más de lo que dice la probabilidad");
-    expect(shown).toContain("se queda como se publicó");
-    expect(shown).toContain("PrediGol no recibe dinero de apuestas");
-    expect(shown).toContain("Cómo leer probabilidades y cuotas");
-    for (const term of ["Cuota", "PrediGol dijo", "Mercado", "Valor", "Unidades", "Resultados"])
-      expect(shown).toContain(term);
-    expect(shown).toContain(
-      "Ejemplo ilustrativo: cuota 2,00, PrediGol dijo 55 %, el mercado 50 %.",
-    );
-    expect(shown).toContain("Qué ha cambiado");
-    expect(shown).toContain("Explícame, la respuesta a tu duda");
-    expect(shown).toContain("Valor de línea: versión clv-v1");
-    expect(shown).not.toMatch(NEVER.es);
-  });
-
-  test("with a history: units and the return only with their margin, the small sample and no conclusion below 100", async () => {
-    setLocale("es");
-    const html = await render(<TransparencyBody data={HISTORY} />);
-    const shown = text(html);
-    expect(html).not.toContain('data-testid="transparency-tally-7d-roi"');
-    expect(shown).toContain(
-      "Con 6 picks liquidados todavía no mostramos rentabilidad: la muestra es demasiado pequeña",
-    );
-    expect(shown).toContain("+2,4 % ± 18 puntos");
-    expect(shown).toContain(
-      "Con menos de 100 picks liquidados la muestra todavía no permite concluir.",
-    );
-    expect(shown).toContain("+4,0 % ± 9 puntos");
-    expect(shown).toContain("Otros");
-    expect(shown).toContain("+2,6 %");
-    expect(shown).toContain("176 minutos antes del inicio");
-    expect(shown).not.toMatch(NEVER.es);
-  });
-
-  test("published picks of qualified models while no kind of bet beat the market out of sample: no «por eso publicamos poco»", async () => {
-    setLocale("es");
-    const data = { ...TODAY, evaluation: { ...TODAY.evaluation, qualified: 25 } };
-    const shown = text(await render(<TransparencyBody data={data} />));
-    expect(shown).not.toContain("por eso hoy publicamos poco");
-    expect(shown).toContain("del 4 oct 2026 al 25 oct 2026: 25.");
+    const days = {
+      ...TODAY.days,
+      with_picks: 22,
+      without: 0,
+      reasons: {},
+      stops: {},
+      items: [],
+      measured: 0,
+    };
+    const html = await render(<TransparencyBody data={{ ...HISTORY, days }} />);
+    expect(text(html)).toContain("En los últimos 22 días hubo picks todos los días.");
+    expect(html).not.toContain('data-testid="transparency-missing"');
   });
 
   test("in English, the same page and the same guards", async () => {
     setLocale("en");
     const shown = text(await render(<TransparencyBody data={HISTORY} />));
-    expect(shown).toContain("How a pick is decided");
+    expect(shown).toContain("Our picks");
     expect(shown).toContain("+2.4% ± 18 points");
-    expect(shown).toContain("With 6 settled picks we do not show a return yet");
-    expect(shown).toContain("What a pick is");
-    expect(shown).toContain("How to read probabilities and odds");
-    expect(shown).toContain("Illustrative example: odds 2.00, PrediGol said 55%, the market 50%.");
+    expect(shown).toContain("With fewer than 100 finished picks, luck still weighs a lot.");
     expect(shown).toContain("Daily parlay");
-    expect(shown).toContain("4 parlays created · 3 settled");
-    expect(shown).toContain("What has changed");
-    expect(shown).toContain("Explain, the answer to your question");
-    expect(shown).not.toMatch(/transparency\.|support\.updates/);
+    expect(shown).not.toMatch(/transparency\./);
     expect(shown).not.toMatch(NEVER.en);
-    const empty = text(await render(<TransparencyBody data={TODAY} />));
-    expect(empty).toContain("So far we have not published a single pick");
-    expect(empty).not.toMatch(/transparency\./);
     setLocale("es");
+  });
+});
+
+describe("«Cómo se decide un pick»", () => {
+  test("how PrediGol counts: each rule in plain words with its day, and never the server's version", async () => {
+    setLocale("es");
+    const data: Transparency = {
+      ...TODAY,
+      definitions: [
+        ...TODAY.definitions,
+        { key: "sample", version: "se-v1", since: "2026-10-26" },
+        { key: "calibration", version: "calibration-v2", since: "2026-10-23" },
+        { key: "later" as never, version: "x", since: "2026-12-01" },
+      ],
+    };
+    const html = await render(<Rules data={data} />);
+    const shown = text(html);
+    expect(shown).toContain("Rentabilidad Desde el 4 oct 2026");
+    expect(shown).toContain("Con menos de 25 terminados no damos unidades ni rentabilidad.");
+    expect(shown).toContain("en los últimos 90 días.");
+    expect(html).not.toContain("rule-later");
+    expect(shown).not.toMatch(/-v1|flat-1u|transparency\./);
+    expect(await render(<Rules data={{ ...TODAY, definitions: [] }} />)).toBe("");
+  });
+
+  test("its steps are the ones a pick's own explanation lists, in the same order", () => {
+    expect([...DECISION_STEPS]).toEqual([...HOW_STEPS]);
+    setLocale("es");
+    for (const step of DECISION_STEPS)
+      expect(t(`transparency.how.steps.${step}`)).not.toContain("transparency.");
   });
 });
 
@@ -394,7 +544,7 @@ const PICK: PublishedPick = {
 describe("the published picks one by one", () => {
   const noop = () => undefined;
 
-  test("each pick with its price, the probability said, the market's and how it ended", async () => {
+  test("each pick with its odds, what each side gave it and how it ended, in three lines", async () => {
     setLocale("es");
     setTimeZone("America/Bogota");
     const items: PublishedPick[] = [
@@ -427,42 +577,31 @@ describe("the published picks one by one", () => {
     );
     const shown = text(html);
     expect(html.match(/data-testid="published-pick"/g)).toHaveLength(3);
-    expect(html).toContain('data-result="WIN"');
-    expect(html).toContain('data-result="LOSS"');
-    expect(html).toContain('data-result="PENDING"');
-    expect(shown).toContain("Equipo A – Equipo B");
+    for (const r of ["WIN", "LOSS", "PENDING"]) expect(html).toContain(`data-result="${r}"`);
+    expect(shown).toContain("Equipo A – Equipo B 2–1 Ganado");
+    expect(shown).toContain("Más de 2,5 goles a 2,00 +1,00 u");
+    expect(shown).toContain("PrediGol 55 % · casas 50 %");
     expect(shown).toContain("Liga Ejemplo");
-    expect(shown).toContain("Más de 2,5 goles");
-    expect(shown).toContain("Gana Equipo C");
-    expect(shown).toContain("Ganado");
+    expect(shown).toContain("Gana Equipo C a 3,00 −1,00 u");
     expect(shown).toContain("Perdido");
-    expect(shown).toContain("Pendiente");
-    expect(shown).toContain("Cuota 2,00");
-    expect(shown).toContain("PrediGol dijo 55 %");
-    expect(shown).toContain("Mercado 50 %");
-    expect(shown).toContain("+1,00 u");
-    expect(shown).toContain("−1,00 u");
-    expect(shown).toContain("Marcador 2–1");
-    expect(shown).toContain("Mostrando 3 de 36");
+    expect(shown).toContain("Equipo E – Equipo F Pendiente");
+    expect(shown).toContain("3 de 36");
     // the system's button: 44 px to a finger (tap-y)
-    expect(html).toMatch(/data-testid="transparency-picks-more"[^>]*tap-y/);
+    expect(html).toMatch(/data-testid="transparency-list-more"[^>]*tap-y/);
     expect(shown).not.toMatch(/transparency\.|records\.status/);
     expect(shown).not.toMatch(NEVER.es);
   });
 
-  test("the last page has no «ver más», and with nothing published it says so", async () => {
+  test("the last page has no «ver más»; without picks there is no list", async () => {
     setLocale("es");
     const last = await render(
       <PickListView items={[PICK]} total={1} hasMore={false} loadingMore={false} onMore={noop} />,
     );
-    expect(last).not.toContain('data-testid="transparency-picks-more"');
-    expect(text(last)).toContain("Mostrando 1 de 1");
+    expect(last).not.toContain('data-testid="transparency-list-more"');
     const none = await render(
       <PickListView items={[]} total={0} hasMore={false} loadingMore={false} onMore={noop} />,
     );
-    expect(none).toContain('data-testid="transparency-picks-none"');
-    expect(text(none)).toContain("Todavía no hay picks publicados que listar.");
-    expect(none).not.toContain('data-testid="published-pick"');
+    expect(none).toBe("");
   });
 
   test("in English", async () => {
@@ -472,12 +611,11 @@ describe("the published picks one by one", () => {
         <PickListView items={[PICK]} total={9} hasMore loadingMore={false} onMore={noop} />,
       ),
     );
-    expect(shown).toContain("Pick by pick");
-    expect(shown).toContain("Over 2.5 goals");
-    expect(shown).toContain("Odds 2.00");
-    expect(shown).toContain("PrediGol said 55%");
-    expect(shown).toContain("Showing 1 of 9");
-    expect(shown).toContain("Show more picks");
+    expect(shown).toContain("One by one");
+    expect(shown).toContain("Over 2.5 goals at 2.00");
+    expect(shown).toContain("PrediGol 55% · bookmakers 50%");
+    expect(shown).toContain("1 of 9");
+    expect(shown).toContain("See more picks");
     expect(shown).not.toMatch(/transparency\.|records\.status/);
     setLocale("es");
   });
@@ -500,30 +638,6 @@ describe("the published picks one by one", () => {
   });
 });
 
-describe("the history of changes", () => {
-  test("Novedades and the dated definitions together, the newest first, a Novedad before a definition of its day", () => {
-    const out = changesOf(
-      [
-        { key: "roi", version: "flat-1u", since: "2026-10-04" },
-        { key: "line_value", version: "clv-v1", since: "2026-10-27" },
-      ],
-      [
-        { id: "2026-11-04-explicame", key: "explain", kind: "new" },
-        { id: "2026-10-27-tu-opinion", key: "feedback", kind: "new" },
-      ],
-    );
-    expect(out.map((c) => `${c.day}:${c.kind}:${c.key}`)).toEqual([
-      "2026-11-04:novelty:explain",
-      "2026-10-27:novelty:feedback",
-      "2026-10-27:definition:line_value",
-      "2026-10-04:definition:roi",
-    ]);
-    const mine = changesOf([{ key: "sample", version: "se-v1", since: "2026-10-26" }]);
-    expect(mine.length).toBeGreaterThan(1);
-    expect(mine.map((c) => c.day)).toEqual([...mine.map((c) => c.day)].sort().reverse());
-  });
-});
-
 describe("the page's words", () => {
   test("a day is never moved by the reader's time zone", () => {
     setLocale("es");
@@ -534,77 +648,52 @@ describe("the page's words", () => {
     setTimeZone("America/Bogota");
   });
 
-  test("the commonest stop: a tie goes to the earlier filter", () => {
-    expect(topStop({ market: 3, calibration: 3 })).toBe("market");
-    expect(topStop({})).toBeNull();
+  test("what was missing: the commonest first, a tie to the earlier filter, and the reason of a day with nothing measured", () => {
+    expect(missingOf({ ...TODAY.days, stops: { market: 3, calibration: 3, ev: 5 } })).toEqual([
+      ["stops.ev", 5],
+      ["stops.market", 3],
+      ["stops.calibration", 3],
+      ["reasons.no_matches", 1],
+    ]);
+    expect(missingOf({ ...TODAY.days, stops: {}, items: [] })).toEqual([]);
+    expect(matchesOf(TODAY.days)).toBe(200);
   });
 
-  test("the reasons, the most telling first", () => {
-    expect(
-      reasonsOf({
-        ...TODAY.days,
-        reasons: { no_matches: 2, not_chosen: 1, no_qualified_candidates: 5 },
-      }),
-    ).toEqual([
-      ["no_qualified_candidates", 5],
-      ["not_chosen", 1],
-      ["no_matches", 2],
-    ]);
+  test("how a tally ended, only what there is", () => {
+    setLocale("es");
+    expect(countsText({ ...ZERO, published: 4, won: 1, half_won: 1, push: 2 })).toBe(
+      "1\u00a0ganado · 1\u00a0medio\u00a0ganado · 2\u00a0devueltos",
+    );
+    expect(countsText(ZERO)).toBe("");
   });
 
   test("the sample's note", () => {
     setLocale("es");
-    expect(sampleNote(ZERO, 25, 100)).toBe("Todavía no hemos publicado ningún pick.");
-    expect(sampleNote({ ...ZERO, published: 3, pending: 3 }, 25, 100)).toBeNull();
-    expect(sampleNote({ ...ZERO, published: 1, won: 1, settled: 1 }, 25, 100)).toContain(
-      "Con 1 pick liquidado",
+    expect(sampleNote(ZERO, 100)).toBeNull();
+    expect(sampleNote({ ...ZERO, published: 3, pending: 3 }, 100)).toBeNull();
+    expect(sampleNote({ ...ZERO, published: 1, won: 1, settled: 1 }, 100)).toContain(
+      "Con 1 pick terminado",
     );
-    expect(
-      sampleNote(
-        {
-          ...ZERO,
-          published: 200,
-          settled: 150,
-          units: "1",
-          roi: "0.0066",
-          margin: "0.0816",
-          conclusive: true,
-        },
-        25,
-        100,
-      ),
-    ).toBeNull();
+    const big = {
+      ...ZERO,
+      published: 200,
+      settled: 150,
+      units: "1",
+      roi: "0.0066",
+      margin: "0.0816",
+      conclusive: true,
+    };
+    expect(sampleNote(big, 100)).toBeNull();
+    expect(sampleNote({ ...big, conclusive: false }, 100)).toContain("Con menos de 100");
   });
 });
 
-describe("sheets T01 and T07: running units, «¿Estima bien?», by market (UX-144, BE-044)", () => {
+describe("«Unidades, día a día» (UX-144, BE-044)", () => {
   const SERIES = [
     { day: "2026-10-11", settled: 10, units: "1.20" },
     { day: "2026-10-18", settled: 18, units: "-1.10" },
     { day: "2026-11-09", settled: 42, units: "3.10" },
   ];
-  const FULL: Transparency = {
-    ...TODAY,
-    periods: [period("7d"), period("30d"), period("all", { published: 42, settled: 42, won: 22 })],
-    series: SERIES,
-    picks_calibration: {
-      n: 40,
-      bins: [{ low: "0.5", high: "0.6", predicted: "0.55", observed: "0.54", n: 31 }],
-      omitted: 9,
-    },
-    markets: [
-      {
-        ...ZERO,
-        market: "1X2",
-        published: 18,
-        won: 10,
-        lost: 8,
-        settled: 18,
-        units: "1.90",
-        roi: "0.105",
-      },
-    ],
-  };
 
   test("the axis keeps the zero and whole units; the points spread by date, the lowest one found", () => {
     expect(unitTicks(-1.1, 3.1)).toEqual([-2, 0, 2, 4]);
@@ -617,35 +706,17 @@ describe("sheets T01 and T07: running units, «¿Estima bien?», by market (UX-1
     expect(geometry([])).toBeNull();
   });
 
-  test("with the sample: the chart with its words and its table, the bars with their sample, the market table", async () => {
-    const html = await render(<TransparencyBody data={FULL} />);
+  test("the chart with its words and its table; without points, or with an older API, nothing", async () => {
+    setLocale("es");
+    const html = await render(<TransparencyBody data={{ ...HISTORY, series: SERIES }} />);
     expect(html).toContain('data-testid="transparency-units-chart"');
     expect(html).toContain('data-testid="transparency-units-table"');
-    expect(text(html)).toContain("+3,10 u");
-    expect(text(html)).toContain("Punto más bajo: −1,10 u");
-    expect(html).toContain('data-testid="transparency-estimate-bins"');
-    expect(text(html)).toContain("31 picks");
-    expect(html).toContain('data-testid="transparency-markets-table"');
-    expect(text(html)).toContain("10 – 8");
-    expect(html).toContain('data-testid="transparency-columns"');
-  });
-
-  test("below the sample: the sentence that says why, never a chart or a bar", async () => {
-    const html = await render(
-      <TransparencyBody
-        data={{ ...TODAY, series: [], picks_calibration: { n: 3, bins: [], omitted: 0 } }}
-      />,
-    );
-    expect(html).toContain('data-testid="transparency-units-small"');
-    expect(html).not.toContain('data-testid="transparency-units-chart"');
-    expect(html).toContain('data-testid="transparency-estimate-small"');
-    expect(html).not.toContain('data-testid="transparency-estimate-bins"');
-  });
-
-  test("an older API without the new fields: the blocks are simply not drawn", async () => {
-    const html = await render(<TransparencyBody data={TODAY} />);
-    expect(html).not.toContain('data-testid="transparency-units"');
-    expect(html).not.toContain('data-testid="transparency-estimate"');
+    expect(text(html)).toContain("Van +3,10 u");
+    expect(text(html)).toContain("Lo más bajo: −1,10 u, el 18 oct 2026");
+    for (const data of [HISTORY, { ...HISTORY, series: [] }])
+      expect(await render(<TransparencyBody data={data} />)).not.toContain(
+        'data-testid="transparency-units"',
+      );
   });
 });
 
@@ -667,11 +738,10 @@ describe("the page's index on a phone and a tablet (UX-253; canvas sheet T08, de
     setLocale("es");
     const html = await render(<TransparencyBody data={HISTORY} list={list} />);
     expect(links(html)).toEqual([
-      ["transparency-summary", "Resumen"],
-      ["transparency-parlays", "Parlays"],
-      ["transparency-picks", "Pick a pick"],
-      ["transparency-forecast", "Pronóstico"],
-      ["transparency-how", "Cómo se decide"],
+      ["transparency-picks", "Resumen"],
+      ["transparency-said", "Porcentajes"],
+      ["transparency-list", "Uno a uno"],
+      ["transparency-days", "Días sin picks"],
     ]);
     // each link leads somewhere, and the chips follow the page: a tap never jumps backwards past the next chip
     const at = links(html).map(([id]) => html.indexOf(` id="${id}"`));
@@ -679,31 +749,15 @@ describe("the page's index on a phone and a tablet (UX-253; canvas sheet T08, de
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     // the strip is the first thing of the body, above the summary
     expect(html.indexOf('data-testid="transparency-index"')).toBeLessThan(
-      html.indexOf('data-testid="transparency-summary"'),
+      html.indexOf('data-testid="transparency-picks"'),
     );
-    expect(strip(html)).toContain('aria-label="Secciones de esta página"');
-    expect(text(strip(html))).not.toMatch(/transparency/);
+    expect(strip(html)).toContain('aria-label="Partes de esta página"');
   });
 
-  test("while nothing is published the first chip leads to the plain statement of it", async () => {
-    setLocale("es");
-    const html = await render(<TransparencyBody data={TODAY} list={list} />);
-    expect(links(html)[0]).toEqual(["transparency-zero", "Resumen"]);
-    expect(html).toContain(' id="transparency-zero"');
-    expect(html).not.toContain(' id="transparency-summary"');
-    for (const [id] of links(html)) expect(html).toContain(` id="${id}"`);
-  });
-
-  test("«Pick a pick» is named only where the list is on the page", async () => {
-    setLocale("es");
-    const html = await render(<TransparencyBody data={HISTORY} />);
-    expect(links(html).map(([id]) => id)).toEqual([
-      "transparency-summary",
-      "transparency-parlays",
-      "transparency-forecast",
-      "transparency-how",
-    ]);
-    expect(html).not.toContain(' id="transparency-picks"');
+  test("with nothing published the page is two blocks: no index", async () => {
+    expect(await render(<TransparencyBody data={TODAY} list={list} />)).not.toContain(
+      'data-testid="transparency-index"',
+    );
   });
 
   test("the first part is the one marked before any scroll, and at a desk the strip is not drawn", async () => {
@@ -711,7 +765,7 @@ describe("the page's index on a phone and a tablet (UX-253; canvas sheet T08, de
     const html = await render(<TransparencyBody data={HISTORY} list={list} />);
     const marked = [...strip(html).matchAll(/<a [^>]*aria-current="true"[^>]*>/g)];
     expect(marked.length).toBe(1);
-    expect(marked[0]?.[0]).toContain('href="#transparency-summary"');
+    expect(marked[0]?.[0]).toContain('href="#transparency-picks"');
     const nav = /<nav [^>]*data-testid="transparency-index"[^>]*>/.exec(html)?.[0] ?? "";
     // below 1024 px only (the desk keeps the page as it was), stuck under the top bar
     expect(nav).toMatch(/class="[^"]*\blg:hidden\b/);
@@ -728,34 +782,20 @@ describe("the page's index on a phone and a tablet (UX-253; canvas sheet T08, de
     }
   });
 
-  test("in English", async () => {
+  test("in English, and without the list", async () => {
     setLocale("en");
     const html = await render(<TransparencyBody data={HISTORY} list={list} />);
     expect(links(html).map(([, label]) => label)).toEqual([
       "Summary",
-      "Parlays",
-      "Pick by pick",
-      "Forecast",
-      "How a pick is decided",
+      "Percentages",
+      "One by one",
+      "Days without picks",
     ]);
-    expect(strip(html)).toContain('aria-label="Sections of this page"');
     setLocale("es");
-  });
-
-  test("the parts of the index, with and without the list and the summary", () => {
-    setLocale("es");
-    expect(transparencyParts({ zero: false, picks: true }).map((p) => p.id)).toEqual([
-      "transparency-summary",
-      "transparency-parlays",
+    expect(transparencyParts({ list: false }).map((p) => p.id)).toEqual([
       "transparency-picks",
-      "transparency-forecast",
-      "transparency-how",
-    ]);
-    expect(transparencyParts({ zero: true, picks: false }).map((p) => p.id)).toEqual([
-      "transparency-zero",
-      "transparency-parlays",
-      "transparency-forecast",
-      "transparency-how",
+      "transparency-said",
+      "transparency-days",
     ]);
   });
 

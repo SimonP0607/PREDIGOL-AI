@@ -341,14 +341,14 @@ export function useUsageConsoleOn(): boolean {
 
 /**
  * The Match Center's new pieces of plan PM, block 10, each behind its own switch (off by default and outside the provider):
- * the shot funnel and its two zones (PM-10-01; FBI_MATCH_SHOT_FUNNEL), the balance and the strip of the score's state (PM-10-02;
- * FBI_MATCH_BALANCE), the data layers of the line-up pitch (PM-10-04; FBI_LINEUP_LAYERS), and the Match Center adapted to the
- * coverage levels of C-16 (PM-14-02; FBI_MATCH_COVERAGE, which needs FBI_AVAILABILITY to read C-16), and the result forecast in
- * 100 icons with «Mito o dato» (PM-10-07, lámina I09; FBI_PROB_ICONS).
+ * the shot funnel and its two zones (PM-10-01; FBI_MATCH_SHOT_FUNNEL), the data layers of the line-up pitch (PM-10-04;
+ * FBI_LINEUP_LAYERS), the Match Center adapted to the coverage levels of C-16 (PM-14-02; FBI_MATCH_COVERAGE, which needs
+ * FBI_AVAILABILITY to read C-16), the result forecast in 100 icons with «Mito o dato» (PM-10-07, lámina I09; FBI_PROB_ICONS) and the
+ * statistics of each half (PM-10-03; FBI_MATCH_HALVES). FBI_MATCH_BALANCE (PM-10-02) draws nothing since UX-505: its figures were the
+ * ones of «Estadísticas del partido» a second time.
  */
 export function useMatchVizSwitches(): {
   shotFunnel: boolean;
-  balance: boolean;
   lineupLayers: boolean;
   coverage: boolean;
   probIcons: boolean;
@@ -357,7 +357,6 @@ export function useMatchVizSwitches(): {
   const u = useContext(AuthContext)?.user;
   return {
     shotFunnel: u?.match_shot_funnel === true,
-    balance: u?.match_balance === true,
     lineupLayers: u?.lineup_layers === true,
     coverage: u?.match_coverage === true,
     probIcons: u?.prob_icons === true,
@@ -397,12 +396,11 @@ export function usePmReaderSwitches(): {
 }
 
 /**
- * The switches of the plan de correcciones UX (23-nov-2026), all born off: Inicio único, Mercados como casa de apuestas, «Lo más
- * interesante de hoy», «Mis casas», unidades y armador por tendencias. Safe outside the provider (a component drawn alone in a test):
- * everything off.
+ * The switches of the plan de correcciones UX (23-nov-2026), all born off: Mercados como casa de apuestas, «Lo más interesante de hoy»,
+ * «Mis casas», unidades y armador por tendencias. Safe outside the provider (a component drawn alone in a test): everything off.
+ * «Inicio único» (`home_unified`) is not one any more: since UX-506 there is only one Inicio.
  */
 export function useUxFixSwitches(): {
-  homeUnified: boolean;
   marketsV3: boolean;
   dayHighlights: boolean;
   myBooks: boolean;
@@ -412,7 +410,6 @@ export function useUxFixSwitches(): {
 } {
   const u = useContext(AuthContext)?.user;
   return {
-    homeUnified: u?.home_unified === true,
     marketsV3: u?.markets_v3 === true,
     dayHighlights: u?.day_highlights === true,
     myBooks: u?.my_books === true,

@@ -23,6 +23,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 from typing import Final
 
+from fbi.market import score_events
 from fbi.market.rules import Rule
 from fbi.picks.settlement import Status, market_outcome
 
@@ -33,8 +34,9 @@ SECOND_HALF: Final = "2nd Half"
 TIE: Final = "Draw"
 """The selections of the highest scoring half, in the words of the price tables."""
 
-KINDS: Final = frozenset({"over_under", "odd_even", "one_x_two", "double_chance", "draw_no_bet", "both_teams_score", "asian_handicap"})
-HALVES_KINDS: Final = frozenset({"half_time_full_time", "highest_scoring_half"})
+KINDS: Final = frozenset({"over_under", "odd_even", "one_x_two", "double_chance", "draw_no_bet", "both_teams_score", "asian_handicap",
+                          "european_handicap", "exact_score", "three_way_total", *score_events.ON_ONE_COUNT})
+HALVES_KINDS: Final = frozenset({"half_time_full_time", "highest_scoring_half", *score_events.ON_BOTH_HALVES})
 
 
 def _count(subject: str, home: int, away: int) -> int:
@@ -56,6 +58,15 @@ def count_outcome(kind: str, subject: str, selection: str, line: Decimal, home: 
         if selection not in ("Odd", "Even"):
             raise ValueError(f"unknown odd/even selection {selection!r}")
         return Status.WIN if (_count(subject, home, away) % 2 == 1) == (selection == "Odd") else Status.LOSS
+    if kind == "three_way_total":  # over, exactly or under a whole line: nothing comes back
+        if line % 1 != 0:
+            raise ValueError(f"a three-way total is on a whole line, not on {line}")
+        count = _count(subject, home, away)
+        if selection not in ("Over", "Exactly", "Under"):
+            raise ValueError(f"unknown three-way selection {selection!r}")
+        return Status.WIN if selection == ("Over" if count > line else "Under" if count < line else "Exactly") else Status.LOSS
+    if kind in score_events.ON_ONE_COUNT:
+        return Status.WIN if score_events.on_one_count(kind, subject, selection, line, home, away) else Status.LOSS
     if kind not in KINDS:
         raise ValueError(f"no settlement for the kind of bet {kind!r}")
     if subject != "match":
@@ -68,6 +79,12 @@ def count_outcome(kind: str, subject: str, selection: str, line: Decimal, home: 
         return market_outcome("BTTS", selection, line, home, away)
     if kind == "asian_handicap":
         return market_outcome("AH", selection, line, home, away)
+    if kind == "european_handicap":  # the result once the home side is given the line, the same line on its three selections; nothing comes back
+        if line % 1 != 0:
+            raise ValueError(f"a European handicap is a whole number of goals, not {line}")
+        return market_outcome("1X2", selection, Decimal(0), home + int(line), away)
+    if kind == "exact_score":
+        return Status.WIN if score_of(selection) == (home, away) else Status.LOSS
     # draw no bet: the stake comes back when the two counts are level
     if selection not in ("Home", "Away"):
         raise ValueError(f"unknown draw-no-bet selection {selection!r}")
@@ -76,12 +93,20 @@ def count_outcome(kind: str, subject: str, selection: str, line: Decimal, home: 
     return Status.WIN if (selection == "Home") == (home > away) else Status.LOSS
 
 
+def score_of(selection: str) -> tuple[int, int]:
+    """The two goals of an exact score as the price tables write it ("2:1", the home side first)."""
+    home, colon, away = selection.partition(":")
+    if not (colon and home.isdigit() and away.isdigit()):
+        raise ValueError(f"unknown exact score {selection!r}")
+    return int(home), int(away)
+
+
 def _result_word(home: int, away: int) -> str:
     return "Home" if home > away else "Away" if away > home else "Draw"
 
 
 def halves_outcome(kind: str, subject: str, selection: str, first: tuple[int, int], second: tuple[int, int]) -> Status:
-    """How HT/FT and the highest scoring half settle on the goals of the two halves, each as (home, away)."""
+    """How a bet on both halves - HT/FT, the highest scoring half, to win both... - settles on their goals, each as (home, away)."""
     if kind == "half_time_full_time":
         if subject != "match":
             raise ValueError(f"HT/FT is a bet on the match, not on {subject!r}")
@@ -96,6 +121,8 @@ def halves_outcome(kind: str, subject: str, selection: str, first: tuple[int, in
         before, after = _count(subject, *first), _count(subject, *second)
         actual = FIRST_HALF if before > after else SECOND_HALF if after > before else TIE
         return Status.WIN if selection == actual else Status.LOSS
+    if kind in score_events.ON_BOTH_HALVES:
+        return Status.WIN if score_events.on_both_halves(kind, subject, selection, first, second) else Status.LOSS
     raise ValueError(f"no settlement for the kind of bet {kind!r}")
 
 

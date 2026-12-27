@@ -46,18 +46,19 @@ export interface AdminNavGroup {
 
 /**
  * The console's menu in five groups (decision 12): the same destinations as before, less «Clientes» (a view of «Usuarios», AP-A03) - «Resumen» above them - with
- * the same routes and the same permissions. Only where each one is listed changes.
+ * the same routes and the same permissions. Only where each one is listed changes, and since UX-518 what a few are called: a page is named for what is
+ * done there («Pagos», «Correos», «Uso», «Actividad»), and the addresses stay.
  */
 export const adminNav: AdminNavGroup[] = [
   {
     key: "customers",
     label: "admin.groups.customers",
     items: [
+      { to: "/admin/users", label: "admin.nav.users", icon: UserRound },
       { to: "/admin/payments", label: "admin.nav.payments", icon: Banknote },
       { to: "/admin/support", label: "admin.nav.support", icon: LifeBuoy },
       { to: "/admin/announcements", label: "admin.nav.announcements", icon: Megaphone },
       { to: "/admin/messages", label: "admin.nav.messages", icon: Mail },
-      { to: "/admin/users", label: "admin.nav.users", icon: UserRound },
       { to: "/admin/product", label: "admin.nav.product", icon: BarChart3 },
     ],
   },

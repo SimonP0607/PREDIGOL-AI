@@ -44,7 +44,8 @@ describe("the texts of the customers' pages", () => {
   ] as const) {
     test(`every static text exists in ${lang}`, () => {
       for (const key of KEYS) {
-        const found = get(tree as Tree, key);
+        // a text with a count has its two forms, «_one» and «_other»
+        const found = get(tree as Tree, key) ?? get(tree as Tree, `${key}_other`);
         expect(typeof found, `${lang}: ${key}`).toBe("string");
       }
     });

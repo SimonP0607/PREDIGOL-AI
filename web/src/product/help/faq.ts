@@ -1,5 +1,5 @@
 /**
- * The help centre's questions (plan UX, A14; section 32): 25 in ES and EN, grouped as the plan lists them - getting
+ * The help centre's questions (plan UX, A14; section 32): in ES and EN, grouped as the plan lists them - getting
  * started, account and access, membership and payments, picks and parlays, my picks and settlement, notifications and
  * installing, privacy and data, responsible gambling. The words live in the catalogues (support.faq.<id>.q / .a);
  * some answers lead on to the page that does what they describe. Two answer for the notices on the devices (plan UX,
@@ -11,7 +11,7 @@ import { fold } from "@/lib/glossary";
 import { NO_REACH, reachPhrase, type Reach } from "./reach";
 
 export const FAQ_GROUPS = [
-  { id: "start", items: ["what_is", "no_pick", "forecast_pick", "guarantee"] },
+  { id: "start", items: ["what_is", "no_pick", "forecast_pick", "no_forecast", "guarantee"] },
   { id: "account", items: ["cant_sign_in", "two_steps", "language_zone"] },
   { id: "membership", items: ["renew", "membership_ends", "trial"] },
   { id: "picks", items: ["what_pick", "own_selection", "parlay"] },
@@ -28,9 +28,12 @@ export const FAQ_IDS: readonly FaqId[] = FAQ_GROUPS.flatMap((g) => [...g.items])
 
 /** Where an answer leads on: the page that does what it describes (a label key of support.help.go). */
 export const FAQ_LINKS: Partial<Record<FaqId, { to: string; label: string }>> = {
-  forecast_pick: { to: "/help/glossary", label: "glossary" },
-  two_steps: { to: "/profile", label: "profile" },
-  language_zone: { to: "/profile", label: "profile" },
+  what_is: { to: "/help/how-it-works", label: "how" },
+  no_pick: { to: "/picks", label: "picks" },
+  guarantee: { to: "/transparency", label: "transparency" },
+  what_pick: { to: "/help/how-it-works#card-picks", label: "how" },
+  two_steps: { to: "/profile#security", label: "profile" },
+  language_zone: { to: "/profile#region", label: "region" },
   renew: { to: "/profile#membership", label: "membership" },
   membership_ends: { to: "/profile#membership", label: "membership" },
   trial: { to: "/profile#membership", label: "membership" },
@@ -54,7 +57,7 @@ export function faqQuestion(id: FaqId): string {
 
 /**
  * The answer. The ones that send the reader to write to us (`{reach}`) name only the channels that are published
- * (AP-H01): without them, or while the contact has not arrived, «Ayuda → Hablar con una persona».
+ * (AP-H01): without them, or while the contact has not arrived, «escríbenos desde Ayuda».
  */
 export function faqAnswer(id: FaqId, reach: Reach = NO_REACH): string {
   return t(`support.faq.${id}.a`, { reach: reachPhrase(reach) });

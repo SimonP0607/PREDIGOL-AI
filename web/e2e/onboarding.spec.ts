@@ -27,7 +27,16 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, request, test, type APIRequestContext, type Page } from "@playwright/test";
 import { statePath } from "./accounts";
-import { account, consents, owner, remove, signIn, todaysTeam, PASSWORD } from "./readers";
+import {
+  account,
+  consents,
+  keepAPick,
+  owner,
+  remove,
+  signIn,
+  todaysTeam,
+  PASSWORD,
+} from "./readers";
 import {
   L,
   assertClean,
@@ -155,11 +164,10 @@ test("a new account: from its first entry to «Hoy en tus ligas» with its favou
     await page.getByTestId("welcome-enter").click();
     await expect(page).toHaveURL(/\/home$/);
     const block = page.getByTestId("home-today");
-    await expect(block).toHaveAttribute("data-view", "mine");
     // by its text, not by its role: the welcome tour comes up over Inicio on the first visit, and while it is open the page
     // behind it is out of the accessibility tree
-    await expect(block.locator("h2")).toHaveText(t.home.today.titleMine);
-    await expect(block.getByTestId("mine-chips")).toContainText(team.name);
+    await expect(block.locator("h2")).toHaveText(t.home.today.title);
+    await expect(block).toContainText(team.name);
     const elapsed = Date.now() - started;
     test
       .info()
@@ -226,17 +234,12 @@ test("an account from before: one screen of favourites; skipping keeps the sugge
     await expect(page.getByTestId("welcome")).toContainText(o.welcome.football.introOlder);
     await page.getByTestId("welcome-skip").click();
     await expect(page).toHaveURL(/\/home$/);
-    // two layers (closing plan 3.2): with no favourites there is no «Para ti», and «Hoy en las ligas sugeridas» is not in the
-    // general layer any more (plan de Inicio, D2): one discreet line to choose favourites, then PrediGol
-    await expect(page.getByTestId("layer-for-you")).toHaveCount(0);
+    // with no favourites nothing says «tuyo» (closing plan 3.2; UX-506): one discreet line that asks for their teams
     await expect(page.getByTestId("home-today")).toHaveCount(0);
     const prompt = page.getByTestId("choose-prompt");
-    // «Elige tus equipos» with the one Inicio of now (FBI_HOME_UNIFIED), «Elige tus favoritos» without it
-    await expect(prompt).toContainText(
-      new RegExp(`${t.home.choose.title}|${t.home.chooseTeams.title}`),
-    );
+    await expect(prompt).toContainText(t.home.choose.body);
     await prompt.getByTestId("choose-prompt-link").click();
-    await expect(page).toHaveURL(/\/profile#football$/);
+    await expect(page).toHaveURL(/\/profile\/football$/);
     await expect(page.getByTestId("football-current")).toHaveAttribute("data-suggested", "true");
     await settle(page);
     await assertClean(page, w);
@@ -308,7 +311,13 @@ test("the picker on a 320 px phone: nothing sideways, every control in a finger'
     // the keyboard alone: the search, a league's toggle (Space), the save (Enter)
     await page.getByTestId("fav-search").focus();
     await expect(page.getByTestId("fav-search")).toBeFocused();
-    // a folded country opens with Enter; a league's toggle changes with Space
+    // the other countries come on request (UX-515); a folded one opens with Enter; a league's toggle changes with Space
+    const more = page.getByTestId("fav-countries-more");
+    if (await more.count()) {
+      await more.focus();
+      await page.keyboard.press("Enter");
+      await expect(more).toHaveCount(0);
+    }
     const folded = await page
       .locator('[data-testid="fav-country"]:not([open])')
       .first()
@@ -337,7 +346,7 @@ test("the picker on a 320 px phone: nothing sideways, every control in a finger'
 });
 
 for (const width of [320, 1440]) {
-  test(`the search finds its results right under the field, and «Mercados que lees» comes after them: ${width} px (AP-B01)`, async ({
+  test(`the search finds its results right under the field, and «Mercados que más miras» comes after them: ${width} px (AP-B01)`, async ({
     page,
   }) => {
     test.setTimeout(150_000);
@@ -403,6 +412,13 @@ test("the guide of Picks, a match, the parlays and Mis picks: once on the first 
     await skipWelcome(page.request, { guides: "keep" });
     await consents(page);
     const team = await todaysTeam(page.request);
+    // with nothing kept, Mis picks explains itself: no guide, and no «?» that would answer nothing (UX-512)
+    await page.goto("/my-picks");
+    await expect(page.getByTestId("mine-nothing")).toBeVisible();
+    await settle(page);
+    await expect(page.getByTestId("guide-card")).toHaveCount(0);
+    await expect(page.getByTestId("guide-help")).toHaveCount(0);
+    await keepAPick(page.request, team.fixture);
     const pages: Array<[string, string]> = [
       ["/picks", "picks"],
       [`/matches/${team.fixture}`, "match"],
@@ -433,7 +449,7 @@ test("the guide of Picks, a match, the parlays and Mis picks: once on the first 
   }
 });
 
-test("the welcome tour from Ayuda > Guías: starts, goes through its steps, finishes and is remembered", async ({
+test("the welcome tour from Ayuda > Recorridos: starts, goes through its steps, finishes and is remembered", async ({
   page,
 }) => {
   test.setTimeout(150_000);
@@ -445,6 +461,7 @@ test("the welcome tour from Ayuda > Guías: starts, goes through its steps, fini
     await skipWelcome(page.request, { guides: "keep" });
     await consents(page);
     await page.goto("/help");
+    await page.getByTestId("guides-panel").locator("summary").click();
     await page.getByTestId("guide-open-general").click();
     await expect(page).toHaveURL(/\/home$/);
     const card = page.getByTestId("guide-card");
@@ -520,17 +537,17 @@ test("the guide of Perfil is owed: no Saltar and no cross, Escape pauses it, it 
     await page.goto("/profile");
     const card = page.getByTestId("guide-card");
     await expect(card).toHaveAttribute("data-guide-key", "profile");
-    await expect(card).toContainText(/1\D+6/);
+    await expect(card).toContainText(/1\D+4/);
     await expect(card.getByTestId("guide-skip")).toHaveCount(0);
     await expect(card.getByRole("button", { name: /cerrar|close/i })).toHaveCount(0);
     await card.getByTestId("guide-next").click();
-    await expect(card).toContainText(/2\D+6/);
+    await expect(card).toContainText(/2\D+4/);
     // Escape pauses it: the next entry to Perfil goes on from step 2
     await page.keyboard.press("Escape");
     await expect(card).toHaveCount(0);
     await settle(page);
     await page.reload();
-    await expect(page.getByTestId("guide-card")).toContainText(/2\D+6/);
+    await expect(page.getByTestId("guide-card")).toContainText(/2\D+4/);
     for (let i = 0; i < 6 && (await card.count()) > 0; i++) {
       const finish = card.getByTestId("guide-finish");
       if (await finish.count()) {
@@ -571,7 +588,7 @@ test("the star in a match's header follows the team, and Inicio says why its mat
     await expect(star).toHaveAttribute("aria-pressed", "true");
     await page.goto("/home");
     const block = page.getByTestId("home-today");
-    await expect(block).toHaveAttribute("data-view", "mine");
+    await expect(block.locator("h2")).toHaveText(t.home.today.title);
     const row = block.locator(`[data-testid="today-row"][data-fixture="${team.fixture}"]`);
     await expect(row.getByTestId("today-why")).toHaveText(
       t.home.today.whyTeam.replace("{team}", team.name),
@@ -628,15 +645,11 @@ test("the markets a reader reads are chosen in their profile, kept by a save tha
     expect((await put({ leagues: [], teams: [] })).status()).toBe(200);
     const kept = await getJson<{ markets: string[] }>(page.request, "/api/v1/me/favorites");
     expect(kept.body.markets).toEqual(["BTTS"]);
-    // Inicio in two layers (closing plan 3.2): a market alone makes «Para ti», with the day's picks that are theirs - or the
-    // sentence that none is -; the suggested leagues stay PrediGol's and nothing asks them to choose
+    // a market alone is a choice (closing plan 3.2; UX-506): nothing asks them to choose, the pick of theirs says so on its own card,
+    // and the suggested leagues are never told as «tus partidos»
     await page.goto("/home");
-    const forYou = page.getByTestId("layer-for-you");
-    await expect(forYou).toBeVisible();
-    await expect(forYou.getByTestId("home-related")).toBeVisible();
-    await expect(forYou.getByTestId("home-today")).toHaveCount(0);
-    // «Hoy en las ligas sugeridas» is not in the general layer any more (plan de Inicio, D2)
-    await expect(page.getByTestId("layer-predigol").getByTestId("home-today")).toHaveCount(0);
+    await expect(page.getByTestId("home-results")).toBeVisible();
+    await expect(page.getByTestId("home-today")).toHaveCount(0);
     await expect(page.getByTestId("choose-prompt")).toHaveCount(0);
     // a market PrediGol does not read, and an amount: never
     expect((await put({ leagues: [], teams: [], markets: ["CS"] })).status()).toBe(422);
@@ -645,11 +658,10 @@ test("the markets a reader reads are chosen in their profile, kept by a save tha
     expect((await put({ leagues: [], teams: [], markets: [] })).status()).toBe(200);
     const cleared = await getJson<{ markets: string[] }>(page.request, "/api/v1/me/favorites");
     expect(cleared.body.markets).toEqual([]);
-    // nothing chosen again: no «Para ti», and the discreet card to choose
+    // nothing chosen again: the discreet line to choose
     await page.goto("/home");
-    await expect(page.getByTestId("layer-predigol")).toBeVisible();
-    await expect(page.getByTestId("layer-for-you")).toHaveCount(0);
     await expect(page.getByTestId("choose-prompt")).toBeVisible();
+    await expect(page.getByTestId("home-today")).toHaveCount(0);
     await settle(page);
     await assertClean(page, w);
   } finally {

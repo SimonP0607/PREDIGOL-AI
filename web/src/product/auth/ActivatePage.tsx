@@ -20,6 +20,7 @@ import { AccountShell, Notice, SideLink, accountButton, accountInput } from "./A
 import { passwordReady } from "@/lib/auth/passwordRule";
 import { NewPassword } from "./NewPassword";
 import { stepError } from "./stepError";
+import { LoginContact } from "@/product/support/LoginContact";
 
 type LinkState = "checking" | "ready" | "invalid" | "off" | "failed";
 
@@ -127,6 +128,7 @@ export function ActivatePage() {
           {t("auth.account.off")}
         </Notice>
         <SideLink href="/login">{t("auth.account.toLogin")}</SideLink>
+        <LoginContact />
       </AccountShell>
     );
   }
@@ -184,48 +186,61 @@ export function ActivatePage() {
           repeat={repeat}
           onRepeat={setRepeat}
         />
-        <label className="block">
-          <span className="text-xs font-medium text-muted-foreground">
-            {t("auth.account.language")}
-          </span>
-          <select
-            value={language}
-            onChange={(e) => setLanguage(e.target.value as Language)}
-            className={accountInput}
-            data-testid="activate-language"
-          >
-            <option value="es">Español</option>
-            <option value="en">English</option>
-          </select>
-        </label>
-        <label className="block">
-          <span className="text-xs font-medium text-muted-foreground">
-            {t("auth.account.timezone")}
-          </span>
-          <select
-            value={zone}
-            onChange={(e) => setZone(e.target.value)}
-            className={accountInput}
-            data-testid="activate-timezone"
-          >
-            {zones.map((z) => (
-              <option key={z} value={z}>
-                {z.replace(/_/g, " ")}
-              </option>
-            ))}
-          </select>
-          <span className="mt-1 block text-xs text-muted-foreground">{zoneName(zone)}</span>
-        </label>
-        {device !== zone ? (
-          <button
-            type="button"
-            onClick={() => setZone(device)}
-            className="tap-y relative inline-flex items-center gap-1.5 text-xs font-medium text-primary"
-          >
-            <MapPin aria-hidden className="h-3.5 w-3.5" />
-            {t("auth.account.useDeviceZone", { zone: device.replace(/_/g, " ") })}
-          </button>
-        ) : null}
+        {/* the invitation already carries both: they are here for whoever needs other ones (UX-515) */}
+        <details className="group rounded-control border border-border">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0">
+              {language === "en" ? "English" : "Español"} · {zoneName(zone)}
+            </span>
+            <span className="shrink-0 text-xs font-medium text-primary">
+              {t("auth.account.change")}
+            </span>
+          </summary>
+          <div className="space-y-4 border-t border-border p-3.5">
+            <label className="block">
+              <span className="text-xs font-medium text-muted-foreground">
+                {t("auth.account.language")}
+              </span>
+              <select
+                value={language}
+                onChange={(e) => setLanguage(e.target.value as Language)}
+                className={accountInput}
+                data-testid="activate-language"
+              >
+                <option value="es">Español</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-muted-foreground">
+                {t("auth.account.timezone")}
+              </span>
+              <select
+                value={zone}
+                onChange={(e) => setZone(e.target.value)}
+                className={accountInput}
+                data-testid="activate-timezone"
+              >
+                {zones.map((z) => (
+                  <option key={z} value={z}>
+                    {z.replace(/_/g, " ")}
+                  </option>
+                ))}
+              </select>
+              <span className="mt-1 block text-xs text-muted-foreground">{zoneName(zone)}</span>
+            </label>
+            {device !== zone ? (
+              <button
+                type="button"
+                onClick={() => setZone(device)}
+                className="tap-y relative inline-flex items-center gap-1.5 text-xs font-medium text-primary"
+              >
+                <MapPin aria-hidden className="h-3.5 w-3.5" />
+                {t("auth.account.useDeviceZone", { zone: device.replace(/_/g, " ") })}
+              </button>
+            ) : null}
+          </div>
+        </details>
         {failure ? (
           <Notice tone="error" testId="activate-error">
             {failure}

@@ -153,6 +153,28 @@ def test_my_parlays_answer_the_real_total_and_a_cursor(world: dict[str, Any]) ->
     assert [m["count"] for m in metas] == [10, 10, 5]
 
 
+def test_the_open_parlays_apart_from_the_settled_ones(world: dict[str, Any], migrated_database: str) -> None:
+    """«Por jugar» and «Terminados» of Mis picks (UX-512): each with its own total and its own pages, none in both. A parlay with a
+    lost leg is over although others are still to play."""
+    over = {"WON": 3, "LOST": 5, "PARTIAL_VOID": 1, "VOID": 2}
+    with psycopg.connect(migrated_database, autocommit=True) as conn, conn.cursor() as cur:
+        cur.execute("SELECT id FROM picks.user_parlays WHERE user_id = %s ORDER BY id", (world["user"],))
+        ids = [int(r[0]) for r in cur.fetchall()]
+        for status in [s for s, n in over.items() for _ in range(n)]:
+            cur.execute("UPDATE picks.user_parlays SET status = %s WHERE id = %s", (status, ids.pop()))
+        cur.execute("UPDATE picks.user_parlays SET status = 'ACTIVE' WHERE id = %s", (ids.pop(),))
+    c = client_for(world["user"])
+    settled, metas = walk(c, "/api/v1/me/parlays", status="settled", limit=4)
+    assert {p["status"] for p in settled} == set(over) and len(settled) == 11
+    assert all(m["total"] == 11 for m in metas), "the total is of the ones asked for"
+    open_, metas = walk(c, "/api/v1/me/parlays", status="open", limit=4)
+    assert {p["status"] for p in open_} == {"READY", "ACTIVE"} and metas[0]["total"] == len(open_) == PARLAYS - 11
+    assert not {p["id"] for p in settled} & {p["id"] for p in open_}
+    assert c.get("/api/v1/me/parlays", params={"status": "lost"}).status_code == 422
+    none = client_for(world["other"]).get("/api/v1/me/parlays", params={"status": "open"}).json()
+    assert none["meta"]["total"] == 0 and "in this status" in none["reason"]
+
+
 def test_a_page_shows_only_the_accounts_own_records(world: dict[str, Any]) -> None:
     other = client_for(world["other"]).get("/api/v1/me/picks", params={"limit": 5}).json()
     assert other["meta"]["total"] == 1 and len(other["data"]) == 1 and other["meta"]["next_cursor"] is None

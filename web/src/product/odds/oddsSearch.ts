@@ -1,44 +1,27 @@
 /**
- * The URL of Cuotas (plan Cuotas, UX-069): the explorer's family, market, line, filters and order as short keys, written by
- * `serializeExplorerState` and read by `parseExplorerSearch` (explorer/state.ts). The route runs in the app's first bundle,
- * so this file stays free of the explorer's code; the old page reads none of it.
+ * The URL of Cuotas (plan Cuotas, UX-069; UX-514): the day, the market, its period and its line, the filters and the order as short keys,
+ * written by `serializeOddsState` and read by `parseOddsSearch` (board/state.ts). The route runs in the app's first bundle, so this file
+ * stays free of the page's code.
  */
 
-/** The explorer's keys, as `serializeExplorerState` writes them. */
+/** The page's keys, as `serializeOddsState` writes them. A link of the page before may carry others: they are dropped, its market stays. */
 export const ODDS_SEARCH_KEYS = [
-  "f",
   "m",
   "p",
   "l",
   "h",
+  "sort",
   "q",
-  "c",
-  "comp",
+  "mine",
   "bk",
   "min",
   "max",
-  "nb",
-  "fair",
-  "mine",
-  "sort",
-  // «Por partido | Por mercado» (plan maestro unificado, UX-141): "mercado" opens the explorer while the view by match is on.
-  "v",
 ] as const;
 
 export type OddsSearchKey = (typeof ODDS_SEARCH_KEYS)[number];
 export type OddsSearch = Partial<Record<OddsSearchKey, string | number>>;
 
-const NUMERIC: ReadonlySet<string> = new Set([
-  "l",
-  "h",
-  "comp",
-  "bk",
-  "min",
-  "max",
-  "nb",
-  "fair",
-  "mine",
-]);
+const NUMERIC: ReadonlySet<string> = new Set(["l", "mine", "bk", "min", "max"]);
 const MAX_TEXT = 120;
 
 function value(key: string, v: unknown): string | number | null {
@@ -50,9 +33,9 @@ function value(key: string, v: unknown): string | number | null {
 }
 
 /**
- * The explorer's keys and nothing else, each a word or a number: the router writes a number as `h=48`, a text that reads
- * as one as `h="48"`. Used both ways: the route's `validateSearch`, and what the explorer writes back. The explorer reads
- * the values again (`parseExplorerSearch`), so one it cannot read changes nothing, and its first choice writes a clean URL.
+ * The page's keys and nothing else, each a word or a number: the router writes a number as `l=2.5`, a text that reads as one as `q="48"`.
+ * Used both ways: the route's `validateSearch`, and what the page writes back. The page reads the values again (`parseOddsSearch`), so one
+ * it cannot read changes nothing, and its first choice writes a clean URL.
  */
 export function validateOddsSearch(search: Readonly<Record<string, unknown>>): OddsSearch {
   const out: OddsSearch = {};

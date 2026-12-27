@@ -4,7 +4,6 @@
   "starting_one": "{count} por empezar",
   "starting_other": "{count} por empezar",
   "updated": "actualizado {when}",
-  "autoRefresh": "Se actualiza cada 15 s",
   "refreshFailed": "No se pudo actualizar; mostramos los últimos datos recibidos.",
   "emptyBody": "Cuando empiece un partido de las competiciones que seguimos, lo verás aquí.",
   "seeMatches": "Ver partidos de hoy",

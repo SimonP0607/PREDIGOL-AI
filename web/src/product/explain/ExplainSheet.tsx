@@ -144,7 +144,7 @@ function ExplainContent({
                     type="button"
                     data-testid={`explain-q-${q}`}
                     onClick={() => setIntent(q)}
-                    className="tap-y flex min-h-11 w-full items-center rounded-lg border border-border px-3 text-left text-sm font-medium hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="tap-y relative flex min-h-11 w-full items-center rounded-lg border border-border px-3 text-left text-sm font-medium hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {questionText(entity, q)}
                   </button>
@@ -321,7 +321,11 @@ export function AnswerView({
           <ul className="space-y-0.5">
             {answer.links.includes("why_pick") && answer.entity === "pick" && answer.item_id ? (
               <li>
-                <WhyPickButton pickId={answer.item_id} testId="explain-why-pick" />
+                <WhyPickButton
+                  pickId={answer.item_id}
+                  testId="explain-why-pick"
+                  questions={false}
+                />
               </li>
             ) : null}
             {answer.links.includes("transparency") && transparency ? (

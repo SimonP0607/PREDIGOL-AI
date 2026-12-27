@@ -3,7 +3,7 @@
  * the zone has in their language. Apart from lib/time.ts because only that page needs it.
  */
 import { holds } from "@/lib/fold";
-import { intlTag } from "@/lib/i18n";
+import { getLocale, intlTag } from "@/lib/i18n";
 import { regionName } from "@/product/matches/country";
 
 const longNames = new Map<string, string>();
@@ -41,6 +41,46 @@ function countriesByZone(): Map<string, string[]> {
   return codes;
 }
 
+/** The cities whose name in Spanish is not the zone's own, which has no accents and is in English (UX-515). */
+const CIUDAD: Readonly<Record<string, string>> = {
+  "America/Asuncion": "Asunción",
+  "America/Bogota": "Bogotá",
+  "America/Cancun": "Cancún",
+  "America/Cayenne": "Cayena",
+  "America/Curacao": "Curazao",
+  "America/Havana": "La Habana",
+  "America/Los_Angeles": "Los Ángeles",
+  "America/Mazatlan": "Mazatlán",
+  "America/Merida": "Mérida",
+  "America/Mexico_City": "Ciudad de México",
+  "America/New_York": "Nueva York",
+  "America/Panama": "Panamá",
+  "America/Port_of_Spain": "Puerto España",
+  "America/Santo_Domingo": "Santo Domingo",
+  "America/Sao_Paulo": "São Paulo",
+  "Atlantic/Canary": "Canarias",
+  "Europe/Amsterdam": "Ámsterdam",
+  "Europe/Berlin": "Berlín",
+  "Europe/Brussels": "Bruselas",
+  "Europe/Istanbul": "Estambul",
+  "Europe/London": "Londres",
+  "Europe/Moscow": "Moscú",
+  "Europe/Paris": "París",
+  "Europe/Rome": "Roma",
+  "Europe/Stockholm": "Estocolmo",
+  "Europe/Vienna": "Viena",
+  "Europe/Warsaw": "Varsovia",
+  "Europe/Zurich": "Zúrich",
+  "Asia/Tokyo": "Tokio",
+  "Asia/Seoul": "Seúl",
+};
+
+/** The city a zone is named after, as the reader writes it: «Bogotá», «Nueva York», «Buenos Aires». */
+export function cityOf(tz: string): string {
+  const own = getLocale() === "es" ? CIUDAD[tz] : undefined;
+  return own ?? (tz.split("/").pop() ?? tz).replace(/_/g, " ");
+}
+
 /**
  * The zones that answer what was typed, with or without its accents: first by their city («Bogotá», «buenos aires»,
  * «America/Bogota»), then by their country («España», which is in no zone's name) and, when none of the two does, by the name the
@@ -49,7 +89,7 @@ function countriesByZone(): Map<string, string[]> {
 export function findTimeZones(zones: readonly string[], typed: string): readonly string[] {
   const words = typed.replace(/[/_]/g, " ");
   if (!words.trim()) return zones;
-  const byCity = zones.filter((z) => holds(z.replace(/[/_]/g, " "), words));
+  const byCity = zones.filter((z) => holds(`${z.replace(/[/_]/g, " ")} ${cityOf(z)}`, words));
   const countries = countriesByZone();
   const ofCountry = (z: string) =>
     (countries.get(z) ?? []).some((code) => holds(regionName(code) ?? "", words));

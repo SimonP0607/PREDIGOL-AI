@@ -33,6 +33,8 @@ from typing import TYPE_CHECKING, Any, Final
 import psycopg
 from psycopg.rows import dict_row
 
+from fbi.market.judged_lines import judged
+
 if TYPE_CHECKING:
     from fbi.families.score import Graded
 
@@ -187,12 +189,16 @@ class Pair:
     selection: str = ""
 
 
-def pairs(graded: Iterable[Graded], fair: Mapping[FairKey, tuple[float, int]], *, min_books: int = MIN_BOOKS) -> list[Pair]:
-    """The graded rows the market also has a consensus for, at each moment, on a line both can be read at."""
+def pairs(graded: Iterable[Graded], fair: Mapping[FairKey, tuple[float, int]], *, min_books: int = MIN_BOOKS,
+          every_line: bool = False) -> list[Pair]:
+    """The graded rows the market also has a consensus for, at each moment, on a line both can be read at - among the lines this comparison
+    has always read (IA-560, ``fbi.market.judged_lines``): the families state every half line since IA-560 (Dec 2026), and the figure of a family
+    against the books must go on saying what it said, not turn into another one the day the far lines come in. ``every_line`` reads them
+    all: what the line-by-line reading (``by_line``) is made of."""
     out: list[Pair] = []
     for g in graded:
         row = g.row
-        if not comparable(row.line):
+        if not comparable(row.line) or not (every_line or judged(row.key, row.line)):
             continue
         for ref, _ in REFERENCES:
             found = fair.get((ref, row.fixture_id, row.key, row.line, row.selection))
@@ -218,9 +224,21 @@ def block(members: Sequence[Pair]) -> dict[str, Any]:
             "market_minus_model": mean, "se": se, "mean_books": sum(m.books for m in members) / n}
 
 
+def by_line(graded: Iterable[Graded], fair: Mapping[FairKey, tuple[float, int]], *, min_books: int = MIN_BOOKS) -> list[dict[str, Any]]:
+    """IA-560 - every line of every market the family states and the books price, each on its own: what the model said, what the books
+    said, what happened and who was nearer, at each moment. ``judged`` says whether the line is one of those the totals are made of. A line
+    is a few hundred matches at most: its figure is read with its ``n`` and its ``se`` next to it, never alone."""
+    groups: dict[tuple[str, str, str, Decimal, str], list[Pair]] = defaultdict(list)
+    for p in pairs(graded, fair, min_books=min_books, every_line=True):
+        groups[(p.model, p.ref, p.key, p.line, p.selection)].append(p)
+    return [{"model": model, "ref": ref, "key": key, "line": float(line), "selection": selection, "judged": judged(key, line), **block(members)}
+            for (model, ref, key, line, selection), members in sorted(groups.items())]
+
+
 def versus(graded: Iterable[Graded], fair: Mapping[FairKey, tuple[float, int]], *, min_books: int = MIN_BOOKS) -> dict[str, Any]:
     """Model by model and moment by moment, the family against the market on the rows both have: log loss of each, their difference with its
-    standard error, and the same for each market key."""
+    standard error, and the same for each market key - and, apart, for each line of each market (``by_line``, every line stated)."""
+    graded = list(graded)
     found = pairs(graded, fair, min_books=min_books)
     by_model: dict[str, dict[str, list[Pair]]] = defaultdict(lambda: defaultdict(list))
     by_key: dict[tuple[str, str, str], list[Pair]] = defaultdict(list)
@@ -232,7 +250,23 @@ def versus(graded: Iterable[Graded], fair: Mapping[FairKey, tuple[float, int]], 
         entry: dict[str, Any] = {ref: block(members) for ref, members in sorted(refs.items())}
         entry["by_key"] = [{"key": key, "ref": ref, **block(members)} for (m, ref, key), members in sorted(by_key.items()) if m == model]
         models[model] = entry
-    return {"min_books": min_books, "references": [r for r, _ in REFERENCES], "models": models}
+    return {"min_books": min_books, "references": [r for r, _ in REFERENCES], "models": models, "by_line": by_line(graded, fair, min_books=min_books)}
+
+
+MIRRORED: Final = frozenset({"Under", "No", "Even"})
+"""The side of a two-way market the line-by-line text leaves out: it says the same as the other one (the JSON has both)."""
+
+
+def render_lines(report: Mapping[str, Any], *, min_rows: int = 50, ref: str = "close") -> str:
+    """The line-by-line reading as text: every line with ``min_rows`` rows or more at ``ref``; a line the totals are not made of is marked."""
+    lines = [f"line by line at {ref} (every line stated and priced, {report['min_books']}+ books; * = a line the totals above are not made of; "
+             "the other side of a two-way line is its mirror image and is not repeated):"]
+    for x in report.get("by_line", ()):
+        if x["ref"] == ref and x["n"] >= min_rows and x["selection"] not in MIRRORED:
+            lines.append(f"  {x['model']:<22} {x['key']:<16} {x['line']:>5g}{' ' if x['judged'] else '*'} {x['selection']:<8} n {x['n']:>5}  "
+                         f"model said {x['mean_p_model'] * 100:5.1f} %  market {x['mean_p_market'] * 100:5.1f} %  happened {x['observed'] * 100:5.1f} %  "
+                         f"market minus model {x['market_minus_model']:+.4f} ± {x['se']:.4f}")
+    return "\n".join(lines)
 
 
 def render(report: Mapping[str, Any], *, min_rows: int = 50) -> str:

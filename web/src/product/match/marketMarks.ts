@@ -21,6 +21,14 @@ export interface MarkLine {
   history: { hits: number; n: number } | null;
 }
 
+/**
+ * «52 %», and «<1 %» or «>99 %» at the ends: the API sends whole points, and a chance under half a point would read «0 %», as if it could
+ * not happen (UX-524).
+ */
+export function probText(pct: number): string {
+  return `${pct <= 0 ? "<1" : pct >= 100 ? ">99" : pct}\u00a0%`;
+}
+
 /** The marks of a view: the match's own highlights by the market they are, a catalogue market by its key. */
 export function marksOf(view: MarketView, marks: readonly MarketMarks[]): MarketMarks | null {
   if (view.key) return marks.find((m) => m.key === view.key) ?? null;

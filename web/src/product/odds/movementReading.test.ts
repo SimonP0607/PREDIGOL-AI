@@ -29,7 +29,7 @@ describe("movement, in words", () => {
     setLocale("es");
     const r = movementReading([{ title: "Local", points: [at(1, 2.1)] }])!;
     expect(r.sentence).toContain("Local: la mejor cuota es 2,10.");
-    expect(r.sentence).toContain("todavía no hay movimiento que ver");
+    expect(r.sentence).toContain("todavía no se sabe si sube o baja");
     expect(r.n).toBeLessThan(r.minSample);
     expect(movementReading([{ title: "Local", points: [] }])).toBeNull();
   });

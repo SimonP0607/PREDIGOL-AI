@@ -236,6 +236,8 @@ test("the consent gate: four separate boxes before the product, a withdrawal bri
     await expect(page.getByTestId("analytics-since")).toContainText(
       t.legal.privacy.analytics.left.split("{date}")[0]?.trim() ?? "",
     );
+    // the texts already accepted are one line; each one, on request (UX-515)
+    await page.getByTestId("privacy-consents-open").click();
     const consentRow = page.getByTestId("privacy-consent-privacy");
     await expect(consentRow).toContainText(
       t.legal.privacy.accepted.split("{date}")[0]?.trim() ?? "",
@@ -272,7 +274,7 @@ test("the consent gate: four separate boxes before the product, a withdrawal bri
 
     // 4. a deletion request: the password again, and its legal deadline in sight
     const requests = page.getByTestId("privacy-requests");
-    await requests.getByTestId("privacy-kind").selectOption("privacy_deletion");
+    await requests.getByTestId("privacy-kind-privacy_deletion").click();
     await requests.getByTestId("privacy-message").fill("Quiero que borren mis datos.");
     await requests.getByTestId("privacy-password").fill(PASSWORD);
     await requests.getByTestId("privacy-send").click();
@@ -288,17 +290,17 @@ test("the consent gate: four separate boxes before the product, a withdrawal bri
     const ownerPage = await (
       await browser.newContext({ storageState: statePath("admin"), locale: "en-GB" })
     ).newPage();
-    const list = ownerPage.getByTestId("admin-privacy-requests");
-    const item = list.locator("li", { hasText: email }).first();
-    // The accounts page is the console's heaviest beside the suite's other owner tests (A4's run: the card's read
-    // once came too late under that load): read again until the request is there.
+    // one inbox for every message of a reader, their privacy requests with it (UX-518: the accounts' page had a second list)
+    const item = ownerPage.locator('[data-testid^="support-ticket-"]', { hasText: email }).first();
     await expect(async () => {
-      await ownerPage.goto("/admin/users");
+      await ownerPage.goto("/admin/support");
       await expect(item).toBeVisible({ timeout: 15_000 });
     }).toPass({ timeout: 60_000 });
+    await expect(item).toContainText(L.en.legal.privacy.kind.privacy_deletion);
+    await item.getByRole("button").first().click();
     await item.locator("textarea").fill("Recibida: la atendemos dentro del plazo legal.");
     await item.getByRole("button", { name: L.en.legal.admin.send }).click();
-    await expect(item).toContainText(L.en.legal.privacy.status.answered);
+    await expect(item).toContainText(L.en.support.admin.status.answered);
     await ownerPage.context().close();
     await page.reload();
     await expect(requests.getByTestId("privacy-request").first()).toHaveAttribute(

@@ -26,10 +26,17 @@ Two pieces, and nothing else changes:
 
 A club's site, dated, about its own team, is CONFIRMED alone («an official source (club) with a date»); undated, it is PROBABLE - a page
 without a date may be an old statement - and never a rumour.
+
+THE CLUBS THE DIRECTORY DOES NOT HAVE (IA-570; the owner, 26-dic-2026: «Si añadir todas estas fuentes y entre mas mejor»). On Boxing Day 85
+of every 100 pieces of news came from sites of no known level: it is the English pyramid's day, the club's own site is where the news is,
+and the directory has none of League One, League Two or the National League. ``supplement_sites`` reads the lots of sites found one by one
+(``source_registry.CLUB_SITES``), each with two proofs that it is the club's; ``plan_supplement`` / ``apply(note=...)`` /
+``revert_supplement`` write them and take them back apart from the directory's.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -39,12 +46,22 @@ from typing import Any, Final
 import psycopg
 from psycopg.rows import tuple_row
 
-from fbi.ai.source_registry import Source
+from fbi.ai.source_registry import (
+    CLUB_SITES,
+    Pinned,
+    RegistryError,
+    Source,
+    normalize_domain,
+    read_pinned,
+)
 from fbi.people.identity.names import CLUB_WORDS, alias_key, names_compatible, tokens
 
 VERSION: Final = "club-sources-v1"
 NOTE: Final = "IA-397: sitio oficial del club (directorio v2); decisión del dueño del 15-dic-2026"
 """What ``apply`` writes in ``ai.sources.notes``: how ``--revert`` finds its rows."""
+SUPPLEMENT_NOTE: Final = "IA-570: sitio oficial del club, con dos pruebas; decisión del dueño del 26-dic-2026"
+"""...and what it writes beside a site of the lots: how ``revert_supplement`` finds its rows, whatever the lot."""
+PROOFS: Final = frozenset({"reference", "wikidata", "page_read", "redirect"})
 SEP: Final = ";"
 
 SEEDED_NAMES: Final[Mapping[str, tuple[str, ...]]] = {
@@ -117,6 +134,34 @@ def directory_sites(sources: Iterable[Source], *, verified_only: bool = True) ->
     return sites, shared
 
 
+def lot_sites(pin: Pinned, *, data: bytes | None = None) -> list[ClubSite]:
+    """The sites of one lot: only the bytes that were pinned, and every site a domain, a club and two proofs. A lot with one that lacks
+    them is refused whole (``RegistryError``): nobody else reads it before it is written."""
+    body = json.loads(read_pinned(pin, data=data))
+    rows = body.get("sites") or []
+    if body.get("format") != "predigol-club-sites/1" or body.get("count") != len(rows):
+        raise RegistryError(f"{pin.file}: not a lot of club sites, or its count is not its rows")
+    out: list[ClubSite] = []
+    for r in rows:
+        domain, names = str(r.get("domain") or ""), tuple(str(n).strip() for n in r.get("clubs") or [] if str(n).strip())
+        proofs = [p for p in r.get("proofs") or [] if p.get("kind") in PROOFS and (p.get("url") or p.get("says"))]
+        if normalize_domain(domain) != domain or not names or any(SEP in n for n in names) or len(proofs) < 2:
+            raise RegistryError(f"{pin.file}: {domain or '(no domain)'} needs a domain, its club and two proofs")
+        out.append(ClubSite(domain, names, str(r.get("country") or "") or None, pin.version))
+    if len({s.domain for s in out}) != len(out):
+        raise RegistryError(f"{pin.file}: a domain comes twice")
+    return out
+
+
+def supplement_sites(lots: Sequence[Pinned] = CLUB_SITES) -> list[ClubSite]:
+    """The sites of every lot, one per domain (the first lot that has it), sorted."""
+    by_domain: dict[str, ClubSite] = {}
+    for pin in lots:
+        for site in lot_sites(pin):
+            by_domain.setdefault(site.domain, site)
+    return [by_domain[d] for d in sorted(by_domain)]
+
+
 def split_names(raw: str | None) -> tuple[str, ...]:
     return tuple(n.strip() for n in str(raw or "").split(SEP) if n.strip())
 
@@ -179,31 +224,44 @@ def plan(conn: psycopg.Connection[Any], sites: Sequence[ClubSite], *, shared: Se
     return out
 
 
-def apply(conn: psycopg.Connection[Any], p: Plan, *, at: datetime) -> dict[str, int]:
+def plan_supplement(conn: psycopg.Connection[Any], sites: Sequence[ClubSite]) -> Plan:
+    """What ``apply`` would do with the lots, and with nothing else: a club site the lots do not have is not theirs to name."""
+    p = plan(conn, sites)
+    listed = {s.domain for s in sites}
+    return Plan(insert=p.insert, name=[s for s in p.name if s.domain in listed], other_tier=p.other_tier,
+                named=len(sites) - len(p.insert) - len(p.other_tier) - sum(s.domain in listed for s in p.name))
+
+
+def apply(conn: psycopg.Connection[Any], p: Plan, *, at: datetime, note: str = NOTE) -> dict[str, int]:
     """Write the plan in the caller's transaction: insert the new club sites, name the seeded ones. Never re-tiers a domain."""
     inserted = named = 0
     with conn.cursor() as cur:
         for site in p.insert:
             cur.execute("INSERT INTO ai.sources (domain, tier, name, country, notes, added_by, added_at) "
                         "VALUES (%s, 'club', %s, %s, %s, 'owner', %s) ON CONFLICT (domain) DO NOTHING",
-                        (site.domain, site.name, site.country, NOTE, at))
+                        (site.domain, site.name, site.country, note, at))
             inserted += max(cur.rowcount, 0)
         for site in p.name:
             cur.execute("UPDATE ai.sources SET name = %s, notes = %s WHERE domain = %s AND tier = 'club' AND COALESCE(name, '') = '' "
-                        "AND notes IS NULL", (site.name, NOTE, site.domain))
+                        "AND notes IS NULL", (site.name, note, site.domain))
             named += max(cur.rowcount, 0)
     return {"inserted": inserted, "named": named}
 
 
-def revert(conn: psycopg.Connection[Any]) -> dict[str, int]:
+def revert(conn: psycopg.Connection[Any], *, note: str = NOTE) -> dict[str, int]:
     """Undo exactly what ``apply`` wrote: the rows it inserted go, the names it gave are taken back. The items already stored keep the tier
     they were stored with."""
     with conn.cursor() as cur:
-        cur.execute("DELETE FROM ai.sources WHERE notes = %s AND added_by = 'owner'", (NOTE,))
+        cur.execute("DELETE FROM ai.sources WHERE notes = %s AND added_by = 'owner'", (note,))
         deleted = max(cur.rowcount, 0)
-        cur.execute("UPDATE ai.sources SET name = NULL, notes = NULL WHERE notes = %s AND added_by = 'seed'", (NOTE,))
+        cur.execute("UPDATE ai.sources SET name = NULL, notes = NULL WHERE notes = %s AND added_by = 'seed'", (note,))
         unnamed = max(cur.rowcount, 0)
     return {"deleted": deleted, "unnamed": unnamed}
+
+
+def revert_supplement(conn: psycopg.Connection[Any]) -> dict[str, int]:
+    """Take back the sites of the lots, and leave the directory's."""
+    return revert(conn, note=SUPPLEMENT_NOTE)
 
 
 # ── whose team: what the ladder reads ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -333,5 +391,6 @@ def foreign_ids(conn: psycopg.Connection[Any], raw: Sequence[Mapping[str, Any]],
     return out
 
 
-__all__ = ["CLUB_NAMES_SQL", "NOTE", "SEEDED_NAMES", "VERSION", "ClubSite", "Plan", "apply", "directory_sites", "foreign_ids", "owns",
-           "plan", "revert", "split_names", "suffixes_of", "team_names", "variants"]
+__all__ = ["CLUB_NAMES_SQL", "NOTE", "SEEDED_NAMES", "SUPPLEMENT_NOTE", "VERSION", "ClubSite", "Plan", "apply", "directory_sites",
+           "foreign_ids", "lot_sites", "owns", "plan", "plan_supplement", "revert", "revert_supplement", "split_names", "suffixes_of",
+           "supplement_sites", "team_names", "variants"]

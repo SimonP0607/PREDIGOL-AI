@@ -1,30 +1,25 @@
 /**
- * Which matches each block of Inicio shows (plan UX, A9 and A13; section 24), from GET /today - one board for every reader,
- * cut here in the reader's own day and time zone. The reader's own matches are the ones the API marks as theirs
- * (``followed``: a team or a league they follow - or, while they chose none, the ones suggested for Colombia, labelled).
+ * Which of the board's matches are the reader's own on Inicio, and in what order (plan UX, A9 and A13; UX-506), from GET /today - one
+ * board for every reader, cut here in the reader's own day and time zone. The reader's own matches are the ones the API marks as
+ * theirs (``followed``: a team or a league they follow - or, while they chose none, the ones suggested for Colombia).
  *
- *   1  Hoy en tus ligas       today's matches of the reader's leagues and teams still to finish, in play first; none:
- *                             the next match of each favourite
- *   3  Partidos relevantes    3 to 5 of today's matches of the other followed competitions with a reading
- *   5  Qué se juega           what is at stake in the reader's next matches: table or tie, rest, next match
+ *   Tus partidos de hoy      today's matches of the reader's leagues and teams: in play first, then the ones to come, then the ones
+ *                            that ended with their score
+ *   Tus próximos partidos    once none of them is left to play today: the next match of each favourite
  *
- * Pure: the clock and the zone are arguments, so a test fixes them.
+ * What is worth a look beyond their own is ./upcoming. Pure: the clock and the zone are arguments, so a test fixes them.
  */
 import type { MatchPhase } from "@/lib/api/v1/types";
-import type { ReadingFact } from "@/lib/api/v1/types_reading";
 import type { FollowReason, NextFixture, Today, TodayMatch } from "@/lib/api/v1/types_today";
 import { dayKey, todayKey } from "@/lib/time";
 import { matchPhaseOf } from "@/product/matches/status";
 
-/** Rows of block 1 before «Ver todos los partidos». */
+/** How many of the reader's matches of the day the block lists, and how many of them a phone keeps before «Ver N más». */
 export const TODAY_ROWS = 8;
-/** Block 5: the next matches with something at stake, and the lines told of each. */
-export const CONTEXT_MATCHES = 4;
-export const CONTEXT_FACTS = 3;
-/** When the suggested leagues do not play today: their next matches inside the API's window. */
-export const NEXT_ROWS = 3;
-/** When the reader's leagues do not play today: the next match of each favourite, at most this many. */
+export const TODAY_PHONE = 5;
+/** When the reader's leagues do not play today: the next match of each favourite, at most this many; after today's, fewer. */
 export const NEXT_FAVOURITES = 6;
+export const NEXT_AFTER = 3;
 
 /** The stored group, as a provider's code, for a match whose code is missing (the same rule then applies to both). */
 const GROUP_CODE: Readonly<Record<string, string>> = {
@@ -59,13 +54,17 @@ function byKickoff(a: TodayMatch, b: TodayMatch): number {
   return a.kickoff_at.localeCompare(b.kickoff_at) || a.fixture_id - b.fixture_id;
 }
 
-/** In play first, then by kick-off; a match postponed or waiting for its result after the ones to come. */
-function liveFirst(now: number) {
+/** In play first, then the ones to come, then one postponed or waiting for its result, then the ones that ended - the last one first. */
+function byState(now: number) {
   const rank = (m: TodayMatch) => {
     if (inPlay(m, now)) return 0;
+    if (played(m, now)) return 3;
     return phaseOf(m, now) === "scheduled" ? 1 : 2;
   };
-  return (a: TodayMatch, b: TodayMatch) => rank(a) - rank(b) || byKickoff(a, b);
+  return (a: TodayMatch, b: TodayMatch) => {
+    const [x, y] = [rank(a), rank(b)];
+    return x - y || (x === 3 ? byKickoff(b, a) : byKickoff(a, b));
+  };
 }
 
 /**
@@ -77,7 +76,7 @@ export function followedOf(m: TodayMatch): FollowReason | null {
   return m.suggested ? { kind: "league", names: [m.competition.name] } : null;
 }
 
-/** One of the reader's own matches (block 1, 5 and 6), as opposed to the rest of the board (block 3). */
+/** One of the reader's own matches, as opposed to the rest of the board. */
 export function isMine(m: TodayMatch): boolean {
   return followedOf(m) !== null;
 }
@@ -87,34 +86,16 @@ export function suggestedView(today: Today): boolean {
   return today.following ? today.following.suggested : true;
 }
 
-export interface MineToday {
-  /** Today's matches of the reader's leagues and teams still to finish (a match in play since yesterday included). */
-  rows: TodayMatch[];
-  /** How many of today's matches of theirs are already over: their results are in block 6. */
-  playedToday: number;
-  /** None today: their next matches inside the API's window (an API from before A13, without ``following``). */
-  next: TodayMatch[];
-}
-
-/** Block 1. */
-export function mineToday(matches: readonly TodayMatch[], tz: string, now: number): MineToday {
-  const mine = matches.filter(isMine);
-  const today = mine.filter((m) => isToday(m, tz, now) || inPlay(m, now));
-  const rows = today.filter((m) => !played(m, now)).sort(liveFirst(now));
-  const playedToday = today.filter((m) => played(m, now)).length;
-  const next =
-    today.length === 0
-      ? mine
-          .filter((m) => Date.parse(m.kickoff_at) > now && phaseOf(m, now) === "scheduled")
-          .sort(byKickoff)
-          .slice(0, NEXT_ROWS)
-      : [];
-  return { rows, playedToday, next };
+/** Today's matches of the reader's own, a match in play since last night included. */
+export function mineToday(matches: readonly TodayMatch[], tz: string, now: number): TodayMatch[] {
+  return matches
+    .filter((m) => isMine(m) && (isToday(m, tz, now) || inPlay(m, now)))
+    .sort(byState(now));
 }
 
 /**
- * Block 1 when the reader's leagues do not play today: the next match of each favourite (the API looks 120 days ahead),
- * the ones still to come, in kick-off order - one row per match even when two favourites share it.
+ * The next match of each favourite (the API looks 120 days ahead), the ones still to come, in kick-off order - one row per match even when
+ * two favourites share it.
  */
 export function nextOfFavourites(today: Today, now: number): NextFixture[] {
   const seen = new Set<number>();
@@ -125,53 +106,35 @@ export function nextOfFavourites(today: Today, now: number): NextFixture[] {
     .slice(0, NEXT_FAVOURITES);
 }
 
-/** Block 5: the reader's next matches with something to tell of their context, in kick-off order. */
-export function contextAhead(matches: readonly TodayMatch[], now: number): TodayMatch[] {
-  return matches
-    .filter(
-      (m) =>
-        isMine(m) &&
-        m.context.length > 0 &&
-        Date.parse(m.kickoff_at) > now &&
-        phaseOf(m, now) === "scheduled",
-    )
-    .sort(byKickoff)
-    .slice(0, CONTEXT_MATCHES);
+export interface MyMatches {
+  /** Today's, as `mineToday` orders them, up to `TODAY_ROWS`. */
+  today: TodayMatch[];
+  /** How many more of theirs play today. */
+  more: number;
+  /** Once nothing of theirs is left to play today: the next match of each favourite. */
+  next: NextFixture[];
 }
 
-const STAKES: ReadonlySet<string> = new Set([
-  "stakes_pressure",
-  "first_leg",
-  "tie_outlook",
-  "stakes_gap_up",
-  "stakes_gap_down",
-  "stakes_zone",
-]);
+/** «Tus partidos» (UX-506): today's and, when none of them is left to play, what comes next. */
+export function myMatches(today: Today, tz: string, now: number): MyMatches {
+  const rows = mineToday(today.matches.data, tz, now);
+  const left = rows.some((m) => !played(m, now));
+  return {
+    today: rows.slice(0, TODAY_ROWS),
+    more: Math.max(0, rows.length - TODAY_ROWS),
+    next: left
+      ? []
+      : nextOfFavourites(today, now).slice(0, rows.length > 0 ? NEXT_AFTER : undefined),
+  };
+}
 
-/**
- * The lines block 5 tells of a match (plan section 24: «tabla o eliminatoria, descanso y próximo partido»): what is at
- * stake first, then the rest, then the next match - one of each before a second of any - leaving out the line block 1
- * already shows (the headline). The facts come in the API's order (fbi.api.services.reading.GLANCE_CONTEXT).
- */
-export function pickContext(
-  facts: readonly ReadingFact[],
-  headline: ReadingFact | null,
-  max: number = CONTEXT_FACTS,
-): ReadingFact[] {
-  const fresh = facts.filter(
-    (f) => !(headline && f.code === headline.code && f.ref === headline.ref),
-  );
-  const groups = [
-    fresh.filter((f) => STAKES.has(f.code)),
-    fresh.filter((f) => f.code === "rest_days"),
-    fresh.filter((f) => f.code === "next_match"),
-  ];
-  const out: ReadingFact[] = [];
-  for (let round = 0; out.length < max && groups.some((g) => g.length > round); round++) {
-    for (const g of groups) {
-      const f = g[round];
-      if (f && out.length < max) out.push(f);
-    }
-  }
-  return out;
+/** The matches «Tus partidos» shows: no other block of the page says them again (UX-506). */
+export function idsOf(mine: MyMatches): ReadonlySet<number> {
+  return new Set([...mine.today, ...mine.next].map((m) => m.fixture_id));
+}
+
+/** Minutes to a kick-off inside the hour («en 25 min»); null further away, or once it should have begun. */
+export function minutesTo(at: string, now: number): number | null {
+  const left = Math.ceil((Date.parse(at) - now) / 60_000);
+  return left > 0 && left <= 60 ? left : null;
 }

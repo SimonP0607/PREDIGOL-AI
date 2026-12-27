@@ -30,7 +30,7 @@ import {
   type FormatBlock,
 } from "./formatModel";
 import { together } from "./formatPhases";
-import { competitionModules, hasFormat } from "./model";
+import { competitionTabs, hasFormat } from "./model";
 
 beforeEach(() => setLocale("es"));
 afterAll(() => setLocale("es"));
@@ -696,13 +696,13 @@ describe("the tab", () => {
 
   test("it goes after the leaders, and is not there for the friendlies", () => {
     const has = { table: true, leaders: true };
-    expect(competitionModules(null, { ...has, format: true }).tabs).toEqual([
+    expect(competitionTabs({ ...has, format: true })).toEqual([
       "table",
       "calendar",
       "leaders",
       "format",
     ]);
-    expect(competitionModules(null, has).tabs).not.toContain("format");
+    expect(competitionTabs({ ...has, format: false })).not.toContain("format");
     expect(hasFormat(format([], { format: "friendlies", tournaments: [] }))).toBe(false);
     expect(hasFormat(format([], { format: null, tournaments: [] }))).toBe(false);
     expect(hasFormat(null)).toBe(false);

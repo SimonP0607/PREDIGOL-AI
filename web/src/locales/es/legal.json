@@ -12,11 +12,10 @@
   },
   "page": {
     "draft": "Borrador: este texto está pendiente de la revisión legal y todavía no está en vigor.",
-    "version": "Versión {version} · {date}",
+    "version": "Versión del {date}",
     "fingerprint": "Huella (sha256) de este texto: {sha}",
     "contents": "Contenido",
     "history": "Versiones de este texto",
-    "historyRow": "{version} · {date}",
     "historyMaterial": "pidió aceptarla de nuevo",
     "historyDraft": "borrador",
     "others": "Otros textos",
@@ -24,24 +23,22 @@
   },
   "gate": {
     "title": "Antes de seguir",
-    "intro": "Para usar PrediGol necesitamos tu respuesta a cada uno de estos puntos, por separado.",
-    "changed": "Actualizamos «{document}». Qué cambió: {changes}",
+    "intro": "Para usar PrediGol, lee y marca cada punto.",
+    "changed": "Cambió «{document}»: {changes}",
     "read": "Leer «{document}»",
     "submit": "Aceptar y continuar",
     "submitting": "Guardando…",
-    "allRequired": "Marca cada casilla para continuar.",
+    "allRequired": "Marca todas las casillas para continuar.",
     "optional": "Opcional",
-    "optionalHelp": "No hace falta para entrar. Si la dejas sin marcar, no se registra nada de tu uso. La cambias cuando quieras en tu perfil.",
+    "optionalHelp": "Puedes dejarla sin marcar: entonces no guardamos nada de tu uso. Lo cambias cuando quieras en tu perfil.",
     "textChanged": "El texto cambió mientras lo leías: revisa la versión nueva y vuelve a marcar las casillas.",
-    "profile": "Ver mis datos y mis solicitudes",
+    "profile": "Ver mis datos",
     "signOut": "Cerrar sesión"
   },
   "privacy": {
     "title": "Privacidad y datos",
-    "help": "Qué aceptaste y cuándo, una copia de tus datos y tus solicitudes sobre ellos.",
-    "documents": "Los textos",
     "consentsTitle": "Lo que aceptaste",
-    "accepted": "Aceptado el {date} · versión {version}",
+    "accepted": "Aceptado el {date} · versión del {version}",
     "withdrawn": "Retirado el {date}",
     "pending": "Sin respuesta",
     "outdated": "Aceptaste una versión anterior: se te pedirá aceptar la nueva.",
@@ -52,71 +49,71 @@
     "history": "Historial completo",
     "historyGranted": "Aceptado",
     "historyWithdrawn": "Retirado",
-    "historyMeta": "{date} · versión {version} · {source}",
+    "historyMeta": "{date} · versión del {version} · {source}",
     "source": {
       "gate": "al entrar",
       "profile": "desde el perfil",
       "activation": "al activar la cuenta",
       "email": "desde un correo"
     },
-    "exportTitle": "Descargar mis datos",
-    "exportHelp": "Un archivo con todo lo que PrediGol guarda de ti: tu cuenta, tus sesiones y accesos, tus consentimientos, tus solicitudes y lo que guardaste. Hasta 3 veces al día.",
+    "exportTitle": "Una copia de tus datos",
+    "exportHelp": "Un archivo con todo lo que PrediGol guarda de ti. Puedes pedirlo hasta 3 veces al día.",
     "exportButton": "Descargar mis datos",
     "password": "Tu contraseña",
-    "code": "Código de tu app de verificación",
+    "code": "Código de tu app",
     "confirm": "Confirmar",
     "cancel": "Cancelar",
     "exported": "Listo: el archivo se descargó.",
-    "requestsTitle": "Consultas, reclamos y borrado",
-    "requestsHelp": "Respondemos las consultas en 10 días hábiles como máximo y los reclamos y el borrado en 15. La fecha límite queda a la vista aquí.",
-    "kindLabel": "Tipo de solicitud",
+    "requestsTitle": "Preguntar, corregir o borrar",
     "kind": {
       "privacy_query": "Consulta sobre mis datos",
       "privacy_claim": "Reclamo: corregir o actualizar mis datos",
       "privacy_deletion": "Borrar mis datos"
     },
-    "message": "Tu mensaje",
-    "deletionWarning": "Al borrar tus datos se cierra tu cuenta: se anonimiza y solo se conserva, sin identificarte, lo que la ley obliga a guardar. Confírmalo con tu contraseña.",
-    "send": "Enviar solicitud",
-    "sent": "Solicitud enviada. Te respondemos a más tardar el {date}.",
-    "none": "No tienes solicitudes.",
+    "message": "Cuéntanos",
+    "deletionWarning": "Tu cuenta se cierra. Solo queda, sin identificarte, lo que la ley obliga a guardar. Confírmalo con tu contraseña.",
+    "send": "Enviar",
+    "sent": "Enviada. Te respondemos a más tardar el {date}.",
     "status": {
-      "open": "Abierta",
+      "open": "En curso",
       "answered": "Respondida",
       "closed": "Cerrada"
     },
     "opened": "Enviada el {date}",
-    "deadline": "Respuesta a más tardar el {date}",
+    "deadline": "Respondemos a más tardar el {date}",
     "extended": "Plazo ampliado hasta el {date}",
     "author": {
       "customer": "Tú",
       "owner": "PrediGol",
       "system": "PrediGol"
     },
-    "optional": "Opcional: lo cambias en Notificaciones.",
-    "optionalLink": "Ir a Notificaciones",
+    "optional": "Opcional: lo cambias en «Avisos y correos».",
+    "optionalLink": "Ir a Avisos y correos",
     "analytics": {
       "title": "Estadísticas de uso",
-      "help": "Opcional. Sin marcar, no se registra nada de tu uso. Lo cambias cuando quieras, aquí.",
+      "help": "Es opcional. Apagado, no guardamos nada de tu uso.",
       "since": "Lo aceptaste el {date}.",
       "left": "Lo retiraste el {date}."
+    },
+    "allAccepted": "Aceptaste todos los textos; el último, el {date}.",
+    "toAnswer": "Falta tu respuesta en alguno de estos textos.",
+    "seeEach": "Ver cada uno",
+    "hideEach": "Ocultar",
+    "within": {
+      "privacy_query": "Te respondemos en 10 días hábiles como máximo.",
+      "privacy_claim": "Te respondemos en 15 días hábiles como máximo.",
+      "privacy_deletion": "Te respondemos en 15 días hábiles como máximo."
+    },
+    "ask": {
+      "privacy_query": "Preguntar por mis datos",
+      "privacy_claim": "Corregir o actualizar un dato",
+      "privacy_deletion": "Borrar mis datos y cerrar mi cuenta"
     }
   },
   "admin": {
-    "title": "Solicitudes de privacidad",
-    "help": "Consultas: 10 días hábiles (ampliables 5). Reclamos y borrado: 15 (ampliables 8). Una sola ampliación, diciendo en la respuesta por qué y hasta cuándo.",
-    "empty": "No hay solicitudes abiertas.",
-    "showAll": "Ver también las cerradas",
-    "showOpen": "Ver solo las abiertas",
-    "answerPlaceholder": "Tu respuesta al titular",
-    "status": "Estado tras responder",
-    "extend": "Usar la ampliación",
-    "send": "Enviar respuesta",
-    "overdue": "Vencida",
-    "author": {
-      "customer": "El titular",
-      "owner": "Tú (PrediGol)",
-      "system": "PrediGol"
-    }
+    "answerPlaceholder": "Escribe la respuesta…",
+    "status": "Dejarla",
+    "extend": "Ampliar el plazo",
+    "send": "Enviar respuesta"
   }
 }

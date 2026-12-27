@@ -38,7 +38,7 @@ describe("the console's Product page", () => {
     setLocale("es");
     const off = renderToStaticMarkup(<SwitchState o={base} />);
     expect(off).toContain("Medición apagada");
-    expect(off).toContain("Purga en ensayo");
+    expect(off).toContain("en ensayo");
     setLocale("en");
     expect(
       renderToStaticMarkup(<SwitchState o={{ ...base, mode: "on", purge: "on" }} />),
@@ -84,13 +84,13 @@ describe("the console's Product page", () => {
     expect(es).toContain("Mis picks");
     expect(es).toContain("Ambos marcan");
     expect(es).toContain("Liga BetPlay");
-    expect(es).toContain("al menos 20 lectores");
-    expect(es).toContain("Ninguna línea llega al mínimo de lectores.");
+    expect(es).toContain("desde 20 lectores");
+    expect(es).toContain("Ninguna llega a ese mínimo.");
     setLocale("en");
     const en = renderToStaticMarkup(<Breakdowns o={o} />);
     expect(en).toContain("My picks");
     expect(en).toContain("Both teams score");
-    expect(en).toContain("at least 20 readers");
+    expect(en).toContain("from 20 readers on");
     setLocale("es");
   });
 
@@ -131,16 +131,15 @@ describe("the console's Product page", () => {
     expect(es).toContain("Cuotas");
     expect(es).toContain("Más saltos: paso 1 (24 lectores)");
     expect(es).toContain("Nadie la saltó");
-    expect(es).toContain("al menos 20 lectores");
-    expect(es).toContain("no hay grupo de control");
+    expect(es).toContain("desde 20 lectores");
+    expect(es).toContain(">Guía<");
     expect(es.match(/>Revisar</g)?.length).toBe(1);
     setLocale("en");
     const en = renderToStaticMarkup(<GuidesCard o={o} />);
     expect(en).toContain("Most skips: step 1 (24 readers)");
-    expect(en).toContain("there is no control group");
     expect(en.match(/>Review</g)?.length).toBe(1);
     expect(renderToStaticMarkup(<GuidesCard o={{ ...o, guides: [] }} />)).toContain(
-      "No guide reaches the minimum of readers.",
+      "None reaches that minimum.",
     );
     setLocale("es");
   });
@@ -154,6 +153,14 @@ describe("the console's Product page", () => {
       for (const s of screens) expect(product["screen"]?.[s], `${lang} ${s}`).toBeTruthy();
       for (const m of ["1X2", "OU", "BTTS", "AH", "DC"])
         expect(product["market"]?.[m], `${lang} ${m}`).toBeTruthy();
+    }
+  });
+
+  test("every event of the catalog is told in words, in both languages (UX-518)", () => {
+    for (const lang of ["es", "en"] as const) {
+      const admin = CATALOGS[lang]["admin"] as Record<string, Record<string, unknown>>;
+      const words = (admin["product"] as Record<string, Record<string, string>>)["events"] ?? {};
+      expect(Object.keys(words).sort()).toEqual(Object.keys(EVENTS).sort());
     }
   });
 

@@ -176,6 +176,8 @@ def test_the_board_of_a_market_a_row_per_match_with_its_freshness(world: World) 
     assert {b["id"] for b in page["bookmakers"]} >= {s["bookmaker_id"] for r in page["rows"] for s in r["selections"]}
     assert all(b["name"] for b in page["bookmakers"])
     assert {x["id"] for x in page["competitions"]} == {world.competitions[n] for n in "ABC"}
+    # what a list of the day is ordered by, as in Partidos (UX-514)
+    assert all(isinstance(x["provider_league_id"], int) and x["priority_group"] in (1, 2, 3, 4) for x in page["competitions"])
 
 
 def test_the_board_is_paged_on_the_server_with_its_cursor(world: World) -> None:
@@ -253,7 +255,9 @@ def test_the_board_refuses_what_it_cannot_answer(world: World) -> None:
     assert get(c, "/api/v1/odds/board", 422, market="corners.everything")["error"]["code"] == "unknown_market"
     assert get(c, "/api/v1/odds/board", 422, market="result.1x2", period="INTERVAL")["error"]["code"] == "unknown_period"
     assert get(c, "/api/v1/odds/board", 422, market="goals.total", line="2.3")["error"]["code"] == "invalid_line"
-    assert c.get("/api/v1/odds/board", params={"market": "result.1x2", "limit": 51}).status_code == 422
+    # a whole day in one answer (UX-514), and no more
+    assert c.get("/api/v1/odds/board", params={"market": "result.1x2", "limit": 200}).status_code == 200
+    assert c.get("/api/v1/odds/board", params={"market": "result.1x2", "limit": 201}).status_code == 422
     assert c.get("/api/v1/odds/board", params={"market": "result.1x2", "sort": "price"}).status_code == 422
     assert c.get("/api/v1/odds/board", params={"market": "DROP TABLE"}).status_code == 422
 

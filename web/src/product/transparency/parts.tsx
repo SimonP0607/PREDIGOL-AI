@@ -1,6 +1,6 @@
 /**
  * The pieces every block of «Cómo le va a PrediGol» is made of (plan UX, A12; plan de cierre UX, 1.5): the card with its title,
- * a note in small type, and a figure beside what it counts. Shared by the page and by its blocks that live apart.
+ * a note in small type, and a figure with what it counts. Shared by the page and by its blocks that live apart.
  */
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -18,17 +18,19 @@ export function Block({
   title,
   subtitle,
   icon,
+  className,
   children,
 }: {
   id: string;
-  title: string;
-  subtitle?: string | undefined;
+  title: ReactNode;
+  subtitle?: ReactNode;
   icon: ReactNode;
+  className?: string | undefined;
   children: ReactNode;
 }) {
   const titleId = useId();
   return (
-    <Card className={cn("p-4 sm:p-5", ANCHOR)} id={`transparency-${id}`}>
+    <Card className={cn("p-4 sm:p-5", ANCHOR, className)} id={`transparency-${id}`}>
       <div
         aria-labelledby={titleId}
         data-testid={`transparency-${id}`}
@@ -61,22 +63,26 @@ export function Note({ children, testId }: { children: ReactNode; testId?: strin
   );
 }
 
-/** A figure and what it counts, together (plan: «la cifra y su n juntas»). */
+/** A figure and what it counts, together (plan: «la cifra y su n juntas»), in a tile. */
 export function Figure({
   label,
   value,
+  note,
   testId,
 }: {
-  label: string;
+  label: ReactNode;
   value: string;
+  /** What stands behind the figure: «14 de 25», «± 18 puntos». */
+  note?: string | null | undefined;
   testId?: string;
 }) {
   return (
-    <div className="min-w-0">
-      <dt className="text-caption text-muted-foreground">{label}</dt>
-      <dd className="numeric text-base font-semibold text-foreground" data-testid={testId}>
+    <div className="min-w-0 rounded-field bg-background/40 px-3 py-2.5 max-[389px]:px-2">
+      <dt className="break-words text-caption font-semibold text-muted-foreground">{label}</dt>
+      <dd className="numeric mt-1 font-display text-xl font-bold" data-testid={testId}>
         {value}
       </dd>
+      {note ? <dd className="text-caption text-subtle-foreground">{note}</dd> : null}
     </div>
   );
 }

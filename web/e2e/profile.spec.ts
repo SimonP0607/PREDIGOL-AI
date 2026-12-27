@@ -1,14 +1,13 @@
 /**
- * The account centre (plan UX, B1; section 21 and gates G5, G7 and G14), in the browser against the API, on accounts the
- * test makes and deletes at the end:
+ * Perfil (UX-515; plan UX, B1; section 21 and gates G5, G7 and G14), in the browser against the API, on accounts the test makes
+ * and deletes at the end:
  *
- * * on a 320 px phone: the eight blocks - Cuenta, Fútbol, Idioma y zona, Notificaciones, Privacidad, Seguridad, Membresía
- *   and Ayuda - folded, each with the line GET /me/account says, two taps from «Más»; each opens with a tap and folds
- *   again, 44 px headers, nothing sideways;
- * * by keyboard: Tab reaches each header, Enter and Space open and fold it;
- * * an address opens its block (an e-mail's /profile#privacy, #membership, the old #language);
- * * at a desk: the eight open, each with its own content; folding one shows its line;
- * * the alias changes in Cuenta and the account says its state in words; with every block open, never an internal word;
+ * * on a 320 px phone: who the account is, its membership and a row for each of the rest, with the line GET /me/account says, two
+ *   taps from «Más»; each opens on its own screen and comes back, 44 px rows, nothing sideways; Ayuda is its page;
+ * * by keyboard: Tab reaches each row, Enter opens it;
+ * * an address opens its section (an e-mail's /profile#privacy, #membership, #security, the old #language);
+ * * at a desk: the sections at the side, each with its own content; the nickname changes and the account says its state in words,
+ *   never an internal word;
  * * a sensitive change asks for the current password: a wrong one changes nothing, the right one does.
  */
 import { expect, request, test, type APIRequestContext, type Page } from "@playwright/test";
@@ -22,26 +21,27 @@ const PHONE = { width: 320, height: 720 };
 const DESK = { width: 1440, height: 900 };
 const t = L.es;
 const c = t.profile.centre;
+/** The sections with a screen of their own; the account and the membership have a card each on the index. */
 const BLOCKS = [
   "account",
-  "football",
-  "region",
-  "notifications",
-  "privacy",
-  "security",
   "membership",
-  "help",
+  "football",
+  "notifications",
+  "region",
+  "wellbeing",
+  "privacy",
 ] as const;
-/** The content each block mounts once open. */
+/** The rows of the list. */
+const ROWS = ["football", "notifications", "region", "wellbeing", "privacy", "help"] as const;
+/** What each section shows once it is open. */
 const CONTENT: Record<(typeof BLOCKS)[number], string> = {
   account: "account-panel",
-  football: "football-panel",
-  region: "region-panel",
-  notifications: "notifications",
-  privacy: "privacy-export",
-  security: "security-panel",
   membership: "membership-card",
-  help: "help-panel",
+  football: "football-panel",
+  notifications: "notifications",
+  region: "region-panel",
+  wellbeing: "wellbeing-settings",
+  privacy: "privacy-export",
 };
 const INTERNAL = /ROLE_|\bUSER\b|SUPER_ADMIN|SHADOW|QUALIFIED|\bshadow\b|\bqualified\b/;
 
@@ -105,7 +105,7 @@ async function fits(page: Page, where: string): Promise<void> {
   expect(over, `${where}: nothing sideways`).toBeLessThanOrEqual(1);
 }
 
-test("on a 320 px phone: the index lists the eight sections with their line, two taps from «Más», and each opens on its own screen", async ({
+test("on a 320 px phone: the account, its membership and a row for each of the rest with its line, two taps from «Más», and each opens on its own screen", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -121,10 +121,14 @@ test("on a 320 px phone: the index lists the eight sections with their line, two
     await expect(page.getByTestId("account-centre")).toBeVisible();
     const summary = await getJson<Summary>(page.request, "/api/v1/me/account");
     expect(summary.status).toBe(200);
-    for (const key of BLOCKS) {
-      const block = page.getByTestId(`profile-block-${key}`);
-      await expect(block, `${key}: a row of the index`).toHaveAttribute("data-open", "false");
+    for (const key of ROWS) {
+      await expect(page.getByTestId(`profile-block-${key}`), `${key}: a row`).toHaveAttribute(
+        "data-open",
+        "false",
+      );
       await expect(page.getByTestId(`profile-summary-${key}`)).not.toHaveText("");
+    }
+    for (const key of BLOCKS) {
       await expect(
         page.getByTestId(CONTENT[key]),
         `${key}: nothing of it mounted on the index`,
@@ -135,13 +139,14 @@ test("on a 320 px phone: the index lists the eight sections with their line, two
         `${key}: a finger's reach`,
       ).toBeGreaterThanOrEqual(44);
     }
-    await expect(page.getByTestId("profile-summary-account")).toContainText(
+    await expect(page.getByTestId("profile-identity")).toContainText(
       summary.body.account.display_name,
     );
-    await expect(page.getByTestId("profile-summary-account")).toContainText("En prueba hasta el");
-    await expect(page.getByTestId("profile-summary-security")).toContainText("1 sesión abierta");
+    await expect(page.getByTestId("profile-summary-membership")).toContainText(
+      "En prueba hasta el",
+    );
     await expect(page.getByTestId("profile-summary-region")).toContainText("Español");
-    await fits(page, "the folded centre");
+    await fits(page, "the index");
     for (const key of BLOCKS) {
       // decision 7: a section is a screen of its own, with its address and the way back to the index
       await page.getByTestId(`profile-toggle-${key}`).click();
@@ -154,6 +159,9 @@ test("on a 320 px phone: the index lists the eight sections with their line, two
       await expect(page).toHaveURL(/\/profile$/);
       await expect(page.getByTestId(CONTENT[key])).toHaveCount(0);
     }
+    // Ayuda has no screen in between: its row opens the page
+    await page.getByTestId("profile-toggle-help").click();
+    await expect(page).toHaveURL(/\/help$/);
     await assertClean(page, w);
   } finally {
     await remove(admin, id, email);
@@ -176,7 +184,7 @@ test("by keyboard: Tab reaches each row, Enter opens its screen and the way back
     await first.focus();
     // the next stop is the next section's row
     await page.keyboard.press("Tab");
-    await expect(page.getByTestId("profile-toggle-football")).toBeFocused();
+    await expect(page.getByTestId("profile-toggle-membership")).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     await expect(first).toBeFocused();
     await page.keyboard.press("Enter");
@@ -196,7 +204,7 @@ test("by keyboard: Tab reaches each row, Enter opens its screen and the way back
   }
 });
 
-test("an old address opens its section's screen: an e-mail's /profile#privacy, #membership and the old #language", async ({
+test("an old address opens its section's screen: an e-mail's /profile#privacy, #membership, #security and the old #language", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -209,6 +217,8 @@ test("an old address opens its section's screen: an e-mail's /profile#privacy, #
     for (const [hash, key] of [
       ["privacy", "privacy"],
       ["membership", "membership"],
+      ["security", "account"],
+      ["sessions", "account"],
       ["language", "region"],
     ] as const) {
       // from another page, as a link in an e-mail or in Inicio arrives (a fresh profile each time)
@@ -221,7 +231,15 @@ test("an old address opens its section's screen: an e-mail's /profile#privacy, #
       await expect(page, `#${hash} is sent to the section's own address`).toHaveURL(
         new RegExp(`/profile/${key}(#${hash})?$`),
       );
+      // a place inside the section is brought into view
+      if (hash !== key) await expect(page.locator(`#${hash}`)).toBeInViewport();
     }
+    // «Seguridad» and «Ayuda» were sections: their addresses still lead to what they held
+    await page.goto("/profile/security");
+    await expect(page).toHaveURL(/\/profile\/account#security$/);
+    await expect(page.locator("#security")).toBeInViewport();
+    await page.goto("/profile/help");
+    await expect(page).toHaveURL(/\/help$/);
     await assertClean(page, w);
   } finally {
     await remove(admin, id, email);
@@ -244,12 +262,20 @@ test("at a desk: each section on its screen with its content, the alias changes 
       await expect(page.getByTestId(`profile-block-${key}`)).toHaveAttribute("data-open", "true");
       await expect(page.getByTestId(CONTENT[key]).first()).toBeVisible();
       await settle(page);
+      // the sections at the side, the open one marked: from one to another without going back
+      await expect(page.getByTestId("profile-side").locator('[aria-current="page"]')).toHaveCount(
+        1,
+      );
       const text = await page.locator("main").innerText();
       expect(text, `${key}: no internal word`).not.toMatch(INTERNAL);
     }
-    await page.goto("/profile/account");
-    await expect(page.getByTestId("account-state")).toContainText("En prueba hasta el");
-    await expect(page.getByTestId("account-since")).toContainText("En PrediGol desde el");
+    await page
+      .getByTestId("profile-side")
+      .getByRole("link", { name: t.profile.account, exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/profile\/account$/);
+    await expect(page.getByTestId("account-email-shown")).toHaveText(email);
+    await expect(page.getByTestId("account-since")).toHaveText(/^\d{1,2} \p{L}+ \d{4}$/u);
     // the alias: never empty, saved, kept
     const input = page.getByTestId("alias-input");
     await input.fill("   ");
@@ -262,9 +288,12 @@ test("at a desk: each section on its screen with its content, the alias changes 
     await expect(page.getByTestId("alias-input")).toHaveValue("Hincha de prueba");
     const after = await getJson<Summary>(page.request, "/api/v1/me/account");
     expect(after.body.account.display_name).toBe("Hincha de prueba");
-    // the index says it in the section's line
-    await page.getByTestId("profile-back").click();
-    await expect(page.getByTestId("profile-summary-account")).toContainText("Hincha de prueba");
+    // the index says it, with the account's state
+    await page.goto("/profile");
+    await expect(page.getByTestId("profile-identity")).toContainText("Hincha de prueba");
+    await expect(page.getByTestId("profile-summary-membership")).toContainText(
+      "En prueba hasta el",
+    );
     await assertClean(page, w);
   } finally {
     await remove(admin, id, email);
@@ -284,13 +313,20 @@ test("a sensitive change asks for the current password: a wrong one changes noth
     const w = watch(page, { expect401: true, expectStatus: [403, 422] });
     await signIn(page, email);
     await page.goto("/profile#security");
-    const panel = page.getByTestId("security-panel");
-    const current = panel.locator('input[autocomplete="current-password"]');
-    const next = panel.locator('input[autocomplete="new-password"]');
-    await current.fill("No-es-la-clave-actual-2026");
-    await next.fill(RENEWED);
-    await panel.getByRole("button", { name: t.profile.changePassword }).click();
-    await expect(panel.getByRole("alert")).toBeVisible();
+    // the form comes when it is asked for (UX-515): the current one, the new one with its meter, and again
+    await page.getByTestId("password-open").click();
+    const form = page.getByTestId("password-form");
+    const change = async (current: string) => {
+      await form.getByTestId("password-current").fill(current);
+      await form.getByTestId("new-password").fill(RENEWED);
+      await form.getByTestId("new-password-repeat").fill(RENEWED);
+      await form.getByTestId("password-save").click();
+    };
+    await form.getByTestId("password-current").fill("No-es-la-clave-actual-2026");
+    await form.getByTestId("new-password").fill("corta");
+    await expect(form.getByTestId("password-save"), "the rule first").toBeDisabled();
+    await change("No-es-la-clave-actual-2026");
+    await expect(form.getByRole("alert")).toBeVisible();
     const api = await request.newContext({
       baseURL: BASE,
       extraHTTPHeaders: { "x-requested-with": "predigol" },
@@ -299,10 +335,9 @@ test("a sensitive change asks for the current password: a wrong one changes noth
       (await api.post("/api/v1/auth/login", { data: { email, password: PASSWORD } })).status(),
       "the old password still works after a refused change",
     ).toBe(200);
-    await current.fill(PASSWORD);
-    await next.fill(RENEWED);
-    await panel.getByRole("button", { name: t.profile.changePassword }).click();
-    await expect(panel.getByRole("status")).toHaveText(t.profile.passwordChanged);
+    await change(PASSWORD);
+    await expect(page.getByTestId("password-message")).toHaveText(t.profile.passwordChanged);
+    await expect(form).toHaveCount(0);
     expect(
       (await api.post("/api/v1/auth/login", { data: { email, password: RENEWED } })).status(),
     ).toBe(200);

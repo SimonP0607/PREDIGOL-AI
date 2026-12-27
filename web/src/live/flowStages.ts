@@ -65,6 +65,7 @@ export const STAGE_JOBS: Readonly<Record<Stage, readonly string[]>> = {
     "feature_build",
     "elo_refresh",
     "family_forecasts",
+    "family_match",
     "match_knowledge",
     "player_forecast_shadow",
     "lineup_estimate_shadow",

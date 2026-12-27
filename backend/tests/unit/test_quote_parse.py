@@ -18,7 +18,7 @@ from fbi.providers.api_football.normalize import _selection
 
 def spec(bet_id: int) -> BetSpec:
     found = spec_for(bet_id)
-    assert found.extract, bet_id
+    assert found.extract or found.shown, bet_id
     return found
 
 
@@ -51,6 +51,21 @@ def test_the_asian_handicap_away_row_is_negated() -> None:
     assert parse_selection(spec(4), "Home -0.25") == ("Home", D("-0.25"))
     assert parse_selection(spec(4), "Away -0.25") == ("Away", D("0.25"))
     assert parse_selection(spec(4), "Away +1.5") == ("Away", D("-1.5"))
+
+
+def test_the_three_rows_of_a_european_handicap_carry_the_home_sides_goals() -> None:
+    """IA-574: «Home -1», «Draw -1» and «Away -1» are one three-way market - the result with the home side a goal behind. Never negated, a whole
+    number of goals, and never zero (that is the result itself)."""
+    assert [parse_selection(spec(9), v) for v in ("Home -1", "Draw -1", "Away -1", "Away +2")] == [
+        ("Home", D(-1)), ("Draw", D(-1)), ("Away", D(-1)), ("Away", D(2))]
+    assert [parse_selection(spec(9), v) for v in ("Home -1.5", "Draw +0", "Home", "Over 1", 1)] == [None] * 5
+    assert reads_line(spec(9), D(-2)) and not reads_line(spec(9), D(0)) and not reads_line(spec(9), D("0.5"))
+
+
+def test_an_exact_score_is_written_home_goals_first() -> None:
+    assert [parse_selection(spec(10), v) for v in ("2:1", "0:0", " 10 : 2 ")] == [("2:1", D(0)), ("0:0", D(0)), ("10:2", D(0))]
+    assert [parse_selection(spec(10), v) for v in ("2-1", "Any other", "2:", 21, "1:2:3")] == [None] * 5
+    assert parse_selection(spec(21), "Odd") == ("Odd", D(0)) and parse_selection(spec(21), "Yes") is None
 
 
 # ── closed vocabularies ─────────────────────────────────────────────────────────────────────────────────────────

@@ -129,15 +129,35 @@ def across_halves_markets(first: Prediction, second: Prediction, *, available: C
     return out
 
 
-GOALS_TOTAL_LINES: Final = (0.5, 1.5, 2.5)
-GOALS_SIDE_LINES_1H: Final = (0.5,)
-GOALS_SIDE_LINES_2H: Final = (0.5, 1.5)
+def half_lines(first: float, last: float) -> tuple[float, ...]:
+    """Every half line from ``first`` to ``last``, both included: 3.5, 4.5, 5.5 for (3.5, 5.5)."""
+    if first % 1 != 0.5 or last % 1 != 0.5 or last < first:
+        raise ValueError(f"a ladder runs between two half lines, not from {first} to {last}")
+    return tuple(first + n for n in range(int(last - first) + 1))
+
+
+# THE LADDERS (IA-560, the owner's sixth axis: «calcular la probabilidad de todo», priced or not). Every HALF line our houses price for the
+# market - measured on 25 Dec 2026 over the prices of 14 days and a first-division match (Newcastle - Manchester City, 26 Dec): the goals of
+# a half up to 4.5 and those of a side in a half up to 3.5, corners from 4.5 to 18.5 (a side from 1.5 to 10.5), cards from 1.5 to 9.5 (a
+# side from 1.5 to 3.5: stated one line further each way). No house of ours prices the yellow cards: their ladder is PrediGol's own, the
+# cards' less the reds. Half lines alone: a whole or a quarter line is a stake on its neighbours and whoever needs one reads it off them
+# (``fbi.api.services.market_sheet.ladder_estimate``). Until IA-560 the ladders were the few lines of the plan F10
+# (``fbi.market.judged_lines.FIRST_LADDER``, which the rules that decide still read). Every line of a ladder is one more row per outcome
+# and per rewrite of a match in the forecast table: a ladder is widened with the lines the houses price, not with every number.
+GOALS_TOTAL_LINES: Final = half_lines(0.5, 4.5)
+GOALS_SIDE_LINES: Final = half_lines(0.5, 3.5)
+CORNERS_TOTAL_LINES: Final = half_lines(4.5, 18.5)
+CORNERS_SIDE_LINES: Final = half_lines(1.5, 10.5)
+CARDS_TOTAL_LINES: Final = half_lines(1.5, 9.5)
+CARDS_SIDE_LINES: Final = half_lines(0.5, 4.5)
+YELLOW_TOTAL_LINES: Final = half_lines(1.5, 8.5)
+YELLOW_SIDE_LINES: Final = half_lines(0.5, 4.5)
 
 
 def goals_by_half_markets(first: Prediction, second: Prediction, *, available: Collection[str]) -> list[MarketProbs]:
     """Every market of the goals of the halves that the catalogue has a key for."""
     return [
-        *half_markets(first, period="1H", total_lines=GOALS_TOTAL_LINES, side_lines=GOALS_SIDE_LINES_1H, available=available),
-        *half_markets(second, period="2H", total_lines=(*GOALS_TOTAL_LINES, 3.5), side_lines=GOALS_SIDE_LINES_2H, available=available),
+        *half_markets(first, period="1H", total_lines=GOALS_TOTAL_LINES, side_lines=GOALS_SIDE_LINES, available=available),
+        *half_markets(second, period="2H", total_lines=GOALS_TOTAL_LINES, side_lines=GOALS_SIDE_LINES, available=available),
         *across_halves_markets(first, second, available=available),
     ]

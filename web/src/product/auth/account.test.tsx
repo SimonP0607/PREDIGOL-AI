@@ -60,11 +60,11 @@ describe("deleting an account in the console", () => {
   test("says what went in counts, never in content", () => {
     setLocale("es");
     const es = anonymisedSummary(result);
-    for (const n of ["3 picks", "1 combinadas", "2 sesiones", "0 correos", "5 filas"]) {
+    for (const n of ["Picks: 3", "Parlays: 1", "Sesiones: 2", "saldrán: 0", "Actividad: 5"]) {
       expect(es).toContain(n);
     }
     setLocale("en");
-    expect(anonymisedSummary(result)).toContain("5 rows of the trail masked");
+    expect(anonymisedSummary(result)).toContain("Rows hidden in Activity: 5");
     setLocale("es");
   });
 
@@ -79,7 +79,7 @@ describe("deleting an account in the console", () => {
     expect(invited).toContain("Retirar invitación");
     expect(invited).not.toContain('data-testid="anonymise-dialog-7"');
     const active = withQueries(<AnonymiseAccount userId={8} email="bea@example.org" />);
-    expect(active).toContain("Borrar (anonimizar)");
+    expect(active).toContain("Borrar cuenta");
     expect(active).toContain('data-testid="anonymise-8"');
   });
 });

@@ -84,3 +84,36 @@ def test_what_comes_from_the_account_is_escaped(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setenv(layout.SWITCH, "1")
     out = made("welcome", "es", name_of_reader='<script>alert("x")</script>')
     assert "<script" not in out.html.lower() and "&lt;script&gt;" in out.html
+
+
+def luminance(colour: str) -> float:
+    parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    red, green, blue = (p / 12.92 if p <= 0.03928 else ((p + 0.055) / 1.055) ** 2.4 for p in parts)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def contrast(a: str, b: str) -> float:
+    dark, light = sorted((luminance(a), luminance(b)))
+    return (light + 0.05) / (dark + 0.05)
+
+
+def test_the_label_and_the_way_out_are_read_on_a_dark_screen_too(monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-498: in a mail app in dark, the small label read at 3.0 to 3.3 to one and «Darte de baja en un clic» at 2.6."""
+    monkeypatch.setenv(layout.SWITCH, "1")
+    for tone, light in layout.ACCENT.items():
+        assert contrast(light, "#ffffff") >= 4.5 and contrast(layout.ACCENT_DARK[light], "#111916") >= 4.5, tone
+    for name, t in TEMPLATES.items():
+        out = made(name, "es")
+        accent = layout.ACCENT[layout.tone_of(name, t.category)]
+        assert f".tone{{color:{layout.ACCENT_DARK[accent]} !important;}}" in out.html and '<p class="tone"' in out.html, name
+        if out.unsubscribe:
+            assert re.search(r'<a [^>]*class="soft"', out.html), name
+
+
+def test_a_button_whose_words_take_two_lines_is_still_a_button(monkeypatch: pytest.MonkeyPatch) -> None:
+    """UX-498: with lines of 44 px, «Elegir una contraseña nueva» on a narrow phone was two words far apart in a box of 88."""
+    for switch in ("0", "1"):
+        monkeypatch.setenv(layout.SWITCH, switch)
+        style = re.search(r'<a [^>]*style="([^"]*background:#0f7a4a[^"]*)"', made("password_reset", "es").html)
+        assert style and "line-height:20px" in style.group(1) and "padding:12px" in style.group(1)
+        assert "min-height:44px" in style.group(1) and "box-sizing:border-box" in style.group(1)

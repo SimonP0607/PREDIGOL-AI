@@ -145,7 +145,7 @@
   "migration": {
     "plan": {
       "title": "Plan",
-      "subtitle": "El plan de migración almacenado más reciente (python -m scripts.migration seed)",
+      "subtitle": "El plan más reciente.",
       "name": "Plan",
       "none": "Aún no hay plan almacenado: unidades creadas directamente",
       "created": "Creado",

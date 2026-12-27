@@ -79,14 +79,14 @@ const built = (
 export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
   general: {
     key: "general",
-    version: 1,
+    version: 2,
     reshowFrom: 1,
     mandatory: false,
     screen: "home",
     path: "/home",
     welcome: true,
     steps: [
-      { id: "home", anchors: ["layer-for-you", "layer-predigol", "nav-home"] },
+      { id: "home", anchors: ["home-day", "nav-home"] },
       { id: "matches", anchors: ["nav-matches"] },
       { id: "picks", anchors: ["nav-picks"] },
       { id: "myPicks", anchors: ["nav-my-picks"] },
@@ -98,48 +98,89 @@ export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
     "/home",
     "home",
     [
-      ["layers", "layer-for-you", "layer-predigol"],
-      ["today", "home-today"],
+      ["day", "home-day"],
+      // without teams or leagues of their own, the matches start at «Próximos partidos»
+      ["today", "home-today", "home-upcoming"],
       ["results", "home-results"],
     ],
-    { coveredBy: "general" },
+    { coveredBy: "general", version: 2 },
   ),
-  matches: built("matches", "/matches", "matches", [
-    ["days", "matches-days"],
-    ["list", "matches-list"],
-    ["live", "matches-status"],
-  ]),
+  matches: built(
+    "matches",
+    "/matches",
+    "matches",
+    [
+      ["days", "matches-days"],
+      ["list", "matches-list"],
+      ["live", "matches-status"],
+    ],
+    { version: 2 },
+  ),
   live: built("live", "/live", "matches", [
     ["filters", "live-filters"],
     ["cards", "live-cards", "live-rows"],
   ]),
-  match: built("match", "/matches", "analysis", [
-    ["header", "match-header"],
-    ["tabs", "match-tabs"],
-    ["forecast", "match-forecast"],
-  ]),
-  picks: built("picks", "/picks", "picks", [
-    ["list", "picks-list", "picks-empty"],
-    ["filters", "picks-filters"],
-  ]),
-  parlays: built("parlays", "/parlays", "parlays", [
-    ["official", "parlays-official"],
-    ["builder", "parlays-builder"],
-    ["own", "parlays-own"],
-  ]),
-  odds: built("odds", "/odds", "odds", [
-    // the markets to choose from; at a desk «Por partido» shows the three at once, and the step rests on the way to «Por mercado»
-    ["tabs", "odds-tabs", "odds-view"],
-    ["fair", "odds-fair"],
-  ]),
-  my_picks: built("my_picks", "/my-picks", "myPicks", [
-    ["results", "mine-results"],
-    ["saved", "mine-saved"],
-    ["parlays", "mine-parlays"],
-  ]),
+  match: built(
+    "match",
+    "/matches",
+    "analysis",
+    [
+      ["header", "match-header"],
+      ["tabs", "match-tabs"],
+      ["forecast", "match-forecast"],
+    ],
+    { version: 2 },
+  ),
+  picks: built(
+    "picks",
+    "/picks",
+    "picks",
+    [
+      // the day's picks, or why there are none; the filters come with a list long enough to need them (UX-510)
+      ["list", "picks-day"],
+      ["filters", "picks-filters"],
+    ],
+    { version: 2 },
+  ),
+  parlays: built(
+    "parlays",
+    "/parlays",
+    "parlays",
+    [
+      // the order of most days, when PrediGol has none of its own (UX-513)
+      ["own", "parlays-own"],
+      ["builder", "parlays-builder"],
+      ["official", "parlays-official"],
+    ],
+    { version: 2 },
+  ),
+  odds: built(
+    "odds",
+    "/odds",
+    "odds",
+    [
+      // what to see, a match and all of its prices, and a price into «Mi parlay» (UX-514)
+      ["tabs", "odds-tabs"],
+      ["match", "odds-match"],
+      ["price", "odds-price"],
+    ],
+    { version: 2 },
+  ),
+  my_picks: built(
+    "my_picks",
+    "/my-picks",
+    "myPicks",
+    [
+      // the order of the page (UX-512): what is still to play, how the reader does, what is over
+      ["saved", "mine-saved"],
+      ["results", "mine-results"],
+      ["parlays", "mine-parlays"],
+    ],
+    { version: 2 },
+  ),
   profile: {
     key: "profile",
-    version: 1,
+    version: 2,
     reshowFrom: 1,
     mandatory: true,
     screen: "profile",
@@ -147,11 +188,9 @@ export const GUIDES: Readonly<Record<GuideKey, GuideDef>> = {
     welcome: false,
     steps: [
       { id: "account", anchors: ["profile-account"] },
-      { id: "football", anchors: ["profile-football", "profile-region"] },
+      { id: "football", anchors: ["profile-football"] },
       { id: "notifications", anchors: ["profile-notifications"] },
-      { id: "privacy", anchors: ["profile-privacy"] },
-      { id: "security", anchors: ["profile-security"] },
-      { id: "last", anchors: ["profile-membership", "profile-help"] },
+      { id: "last", anchors: ["profile-privacy", "profile-help"] },
     ],
   },
 };

@@ -9,9 +9,12 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
+from scripts import ia_market_sheet as report
 
+from fbi.api.contracts.news import NewsItem
 from fbi.api.services import market_sheet as ms
 from fbi.api.services import market_status
+from fbi.families import versus
 from fbi.forecasting import figure_base
 from fbi.forecasting import single_figure as sf
 from fbi.intel import decision
@@ -340,15 +343,86 @@ def test_the_sheet_is_one_row_per_selection_that_has_a_price_or_a_figure() -> No
     cat = market_status.load_catalogue()
     estimates = {("OU", "Over", Decimal("7.50")): estimate(0.03, sealed=False, error=None, source="matrix", basis="needs_price"),
                  ("YELLOW_OU", "Over", Decimal("2.50")): estimate(0.80, error=0.03, basis="verified"),
-                 ("EH", "Home", Decimal("-1.00")): estimate(0.30, sealed=False, error=None, source="matrix", basis="no_champion")}
+                 ("EH", "Home", Decimal("-1.00")): estimate(0.30, sealed=False, error=None, source="matrix", basis="no_champion"),
+                 ("bet_100", "Over", Decimal("1.50")): estimate(0.30, sealed=False, error=None, source="matrix", basis="no_champion")}
     rows = ms.assemble(priced={}, estimates=estimates, cat=cat, data_fit=True)
     by_unit = {r.unit: r for r in rows}
-    assert [r.unit for r in rows] == ["EH", "OU", "YELLOW_OU"]
+    assert [r.unit for r in rows] == ["EH", "OU", "YELLOW_OU", "bet_100"]
     assert by_unit["OU"].verdict.klass == s.WITH_DATA and by_unit["OU"].own_odds == round(1 / 0.03, 3) and by_unit["OU"].min_odds is None
     assert by_unit["OU"].rule_key == "goals_ft@v1"
-    # the European handicap has no settlement rule: never evaluated, whatever the matrix says of it
-    assert (by_unit["EH"].verdict.klass, by_unit["EH"].verdict.why) == (s.NOT_RECOMMENDED, s.WHY_NOT_OFFERED)
+    # a bet with no settlement rule is never evaluated, whatever the matrix says of it; the European handicap has one since IA-574
+    assert (by_unit["bet_100"].verdict.klass, by_unit["bet_100"].verdict.why) == (s.NOT_RECOMMENDED, s.WHY_NOT_OFFERED)
+    assert (by_unit["EH"].rule_key, by_unit["EH"].verdict.klass, by_unit["EH"].verdict.why) == ("goals_ft@v1", s.WITH_DATA, s.WHY_UNSEALED)
     # the yellow cards: a rule, a signed line and no price in our houses - the odds PrediGol would set, and the lowest with value
     yellow = by_unit["YELLOW_OU"]
     assert yellow.rule_key == "yellow_ft@v1"
     assert (yellow.verdict.klass, yellow.verdict.why, yellow.own_odds, yellow.min_odds) == (s.CALIBRATED, s.WHY_NO_PRICE, 1.25, round(1 / 0.77, 3))
+
+
+# -- what is worth research (IA-583, class 4 of the owner's point 9.4) -------------------------------------------------------------------------------
+
+def line_of_a_market(unit: str = "CORNERS_OU", family: str = "corners", selection: str = "Over", line: str = "9.5", *, odds: float = 2.05, books: int = 5,
+                     market: float | None = 0.48, sealed: bool = True) -> s.Row:
+    return s.row(unit=unit, family=family, period="FT", subject="match", kind="over_under", line=Decimal(line), selection=selection,
+                 price=price(odds, books=books, market=market), estimate=estimate(0.50, sealed=sealed), state="en_calibracion", state_reason="sin_campeon",
+                 rule_key="corners_ft@v1", data_fit=True)
+
+
+def test_a_line_with_no_value_is_worth_research_when_its_match_gives_a_reason() -> None:
+    plain = line_of_a_market()
+    assert (plain.verdict.klass, plain.verdict.reasons, plain.verdict.research_why) == (s.CALIBRATED, (), s.WHY_BELOW_MIN)
+    told = s.researched(plain, {s.BY_BENCH, s.BY_MOVE})
+    assert told.verdict.reasons == (s.BY_MOVE, s.BY_BENCH) and told.verdict.research and told.verdict.klass == s.RESEARCH and told.verdict.research_why is None
+    assert told.verdict.why == plain.verdict.why == s.WHY_STATE, "a reason to research is no licence for a pick"
+    assert s.researched(plain, ()) is plain
+    value = line_of_a_market(odds=2.30)
+    assert value.verdict.reasons == (s.BY_PRICE,) and s.researched(value, {s.BY_MEN}).verdict.reasons == (s.BY_PRICE, s.BY_MEN)
+
+
+@pytest.mark.parametrize("over", [{"sealed": False}, {"books": 2}, {"market": None}])
+def test_nothing_is_worth_research_without_a_sealed_figure_or_houses_enough_to_lean_on(over: dict[str, Any]) -> None:
+    r = line_of_a_market(**over)
+    assert s.researched(r, set(s.REASONS)) is r and not r.verdict.research and r.verdict.reasons == ()
+
+
+def test_the_reasons_of_a_whole_match_bear_on_markets_the_catalogue_has() -> None:
+    families = {m.entry.family for m in market_status.load_catalogue().statuses.values()}
+    assert set(s.BEARS_ON) == {s.BY_MEN, s.BY_BENCH} and all(f <= families for f in s.BEARS_ON.values())
+    assert "cards" not in s.BEARS_ON[s.BY_MEN], "who is missing was measured to say nothing of the cards (IA-578)"
+
+
+def sheet_of(*rows: s.Row) -> ms.Sheet:
+    return ms.Sheet(fixture_id=7, kickoff_at=AT + timedelta(hours=20), home="Uno", away="Dos", competition="Liga", data_class="FULL_MODEL", quarantined=False, moment=AT,
+                    rows=rows, goal_models=(), catalog_version="v", ball=None)
+
+
+def test_a_price_that_moved_and_the_men_who_are_out_are_told_line_by_line() -> None:
+    corners, cards = line_of_a_market(), line_of_a_market("CARDS_OU", "cards", line="4.5")
+    under = line_of_a_market(selection="Under")
+    found = report.worth(sheet_of(corners, under, cards), moves={("CORNERS_OU", "Over", Decimal("9.5")): 3.4, ("CORNERS_OU", "Under", Decimal("9.5")): -2.9,
+                                                                 ("CARDS_OU", "Over", Decimal("4.5")): -5.0}, men=(0.02, 0.21), coach=False)
+    assert [r.verdict.reasons for r in found.match.rows] == [(s.BY_MOVE, s.BY_MEN), (s.BY_MEN,), (s.BY_MOVE,)], "either way it moves, three points are three points"
+    assert found.reasons == {s.BY_MOVE: 2, s.BY_MEN: 2}
+    said = report.worth_json(found)
+    assert said["research_rows"] == 3 and said["men_out"] == [0.02, 0.21] and said["markets"]["CARDS_OU"][0]["moved_pts"] == -5.0
+    text = report.render_worth([said, report.worth_json(report.worth(sheet_of(corners), moves={}, men=(0.1, 0.17), coach=True))])
+    assert "2 partidos leídos · 1 con algo que investigar" in text and "cuota_movida 2 · faltan_habituales 2 | 3 de 3 cuotas" in text and "Over 4.5 (-5.0)" in text
+    assert "Uno - Dos (Liga): nada" in text, "a coach bears on the result and the goals, and there is no line of them here"
+
+
+def test_a_move_is_read_between_two_consensus_of_three_houses() -> None:
+    def quotes(ref: str, over: float, under: float, houses: int) -> list[versus.Quote]:
+        return [versus.Quote(ref, 7, h, "CORNERS_OU", "over_under", sel, Decimal("9.5"), odds) for h in range(houses) for sel, odds in (("Over", over), ("Under", under))]
+
+    now, before = quotes("now", 1.80, 2.00, 3), quotes("before", 2.00, 1.80, 3)
+    moves = report.moved(report.fair([*now, *before]))
+    assert moves[("CORNERS_OU", "Over", Decimal("9.5"))] == pytest.approx(-moves[("CORNERS_OU", "Under", Decimal("9.5"))]) and moves[("CORNERS_OU", "Over", Decimal("9.5"))] > 4
+    assert report.moved(report.fair([*now, *quotes("before", 2.00, 1.80, 2)])) == {} and report.moved(report.fair(now)) == {}
+
+
+def test_a_new_coach_counts_when_a_source_that_counts_says_it() -> None:
+    def item(**over: Any) -> NewsItem:
+        return NewsItem.model_construct(**{"news_type": "coach", "relevance": "high", "status": "CONFIRMED", **over})
+
+    assert report.new_coach([item()]) and report.new_coach([item(news_type="statement"), item(status="PROBABLE")])
+    assert not report.new_coach([item(status="RUMOR"), item(relevance="medium"), item(news_type="transfer")])

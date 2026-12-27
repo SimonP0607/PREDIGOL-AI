@@ -1,6 +1,6 @@
 {
   "contract": "C-14",
-  "contract_version": "1.4.0",
+  "contract_version": "1.6.0",
   "projection": "private",
   "freshness": {
     "generated_at": "2034-03-01T12:00:00Z",
@@ -61,7 +61,7 @@
               "pct": 45,
               "books": 7,
               "as_of": "2034-03-01T12:00:00Z",
-              "method": "proporcional_media_casas",
+              "method": "shin_media_casas",
               "reference": "consenso_vigente",
               "fair_odds": 2.222,
               "age_minutes": 0
@@ -79,12 +79,12 @@
               "allowed": true,
               "reason": "ok"
             },
+            "best_implied": 0.4651,
+            "price_age_minutes": 0,
+            "figure_base": "calibrated_with_market",
             "model_shadow": {
               "missing_reason": "sin_datos"
-            },
-            "figure_base": "calibrated_with_market",
-            "best_implied": 0.4651,
-            "price_age_minutes": 0
+            }
           },
           {
             "selection": "Draw",
@@ -112,7 +112,7 @@
               "pct": 29,
               "books": 7,
               "as_of": "2034-03-01T12:00:00Z",
-              "method": "proporcional_media_casas",
+              "method": "shin_media_casas",
               "reference": "consenso_vigente",
               "fair_odds": 3.448,
               "age_minutes": 0
@@ -130,11 +130,11 @@
               "allowed": true,
               "reason": "ok"
             },
+            "best_implied": 0.2941,
+            "price_age_minutes": 0,
             "model_shadow": {
               "missing_reason": "sin_datos"
-            },
-            "best_implied": 0.2941,
-            "price_age_minutes": 0
+            }
           },
           {
             "selection": "Away",
@@ -162,7 +162,7 @@
               "pct": 26,
               "books": 7,
               "as_of": "2034-03-01T12:00:00Z",
-              "method": "proporcional_media_casas",
+              "method": "shin_media_casas",
               "reference": "consenso_vigente",
               "fair_odds": 3.846,
               "age_minutes": 0
@@ -180,21 +180,21 @@
               "allowed": true,
               "reason": "ok"
             },
+            "best_implied": 0.2778,
+            "price_age_minutes": 0,
             "model_shadow": {
               "missing_reason": "sin_datos"
-            },
-            "best_implied": 0.2778,
-            "price_age_minutes": 0
+            }
           }
         ],
-        "distribution_shadow": {
-          "missing_reason": "sin_datos"
-        },
         "settlement": {
           "rule": "goals_ft@v1",
           "text_es": "Goles a los 90 minutos. La prórroga y los penaltis no cuentan.",
           "text_en": "Goals after 90 minutes. Extra time and penalties never count.",
           "may_differ": false
+        },
+        "distribution_shadow": {
+          "missing_reason": "sin_datos"
         }
       },
       {
@@ -207,7 +207,7 @@
         "state": "en_calibracion",
         "state_reason": "sin_calibrador_validado",
         "rule_key": "corners_ft@v1",
-        "model_origin": "family-v1",
+        "model_origin": "reader_lines-v1",
         "distribution": {
           "missing_reason": "sin_datos"
         },
@@ -218,14 +218,27 @@
             "best_odds": 1.95,
             "bookmaker": "Casa A",
             "model": {
-              "missing_reason": "sin_datos"
+              "value": 0.48,
+              "pct": 48,
+              "interval_pct": {
+                "missing_reason": "sin_datos"
+              },
+              "calibration": "calibrada",
+              "as_of": "2034-03-01T12:00:00Z",
+              "evaluation": {
+                "missing_reason": "sin_datos"
+              },
+              "evaluation_version": {
+                "missing_reason": "sin_datos"
+              },
+              "origin": "reader_lines-v1"
             },
             "implied": {
               "value": 0.5,
               "pct": 50,
               "books": 7,
               "as_of": "2034-03-01T12:00:00Z",
-              "method": "proporcional_media_casas",
+              "method": "shin_media_casas",
               "reference": "consenso_vigente",
               "fair_odds": 2.0,
               "age_minutes": 0
@@ -237,6 +250,9 @@
               "allowed": false,
               "reason": "interruptor_apagado"
             },
+            "best_implied": 0.5128,
+            "price_age_minutes": 0,
+            "figure_base": "calibrated_no_market",
             "model_shadow": {
               "value": 0.46,
               "pct": 46,
@@ -252,9 +268,7 @@
                 "missing_reason": "sin_datos"
               },
               "origin": "family-v1"
-            },
-            "best_implied": 0.5128,
-            "price_age_minutes": 0
+            }
           },
           {
             "selection": "Under",
@@ -262,14 +276,27 @@
             "best_odds": 1.85,
             "bookmaker": "Casa A",
             "model": {
-              "missing_reason": "sin_datos"
+              "value": 0.52,
+              "pct": 52,
+              "interval_pct": {
+                "missing_reason": "sin_datos"
+              },
+              "calibration": "calibrada",
+              "as_of": "2034-03-01T12:00:00Z",
+              "evaluation": {
+                "missing_reason": "sin_datos"
+              },
+              "evaluation_version": {
+                "missing_reason": "sin_datos"
+              },
+              "origin": "reader_lines-v1"
             },
             "implied": {
               "value": 0.5,
               "pct": 50,
               "books": 7,
               "as_of": "2034-03-01T12:00:00Z",
-              "method": "proporcional_media_casas",
+              "method": "shin_media_casas",
               "reference": "consenso_vigente",
               "fair_odds": 2.0,
               "age_minutes": 0
@@ -281,6 +308,9 @@
               "allowed": false,
               "reason": "interruptor_apagado"
             },
+            "best_implied": 0.5405,
+            "price_age_minutes": 0,
+            "figure_base": "calibrated_no_market",
             "model_shadow": {
               "value": 0.54,
               "pct": 54,
@@ -296,14 +326,9 @@
                 "missing_reason": "sin_datos"
               },
               "origin": "family-v1"
-            },
-            "best_implied": 0.5405,
-            "price_age_minutes": 0
+            }
           }
         ],
-        "distribution_shadow": {
-          "missing_reason": "sin_datos"
-        },
         "settlement": {
           "rule": "corners_ft@v1",
           "text_es": "Córneres del partido. Si hubo prórroga no se liquida: el proveedor no dice si su total incluye la media hora extra.",
@@ -311,6 +336,9 @@
           "may_differ": true,
           "differ_es": "Algunas casas liquidan sobre los córneres de los 90 minutos y otras sobre el total con prórroga.",
           "differ_en": "Some houses settle on the corners of the 90 minutes and others on the total with extra time."
+        },
+        "distribution_shadow": {
+          "missing_reason": "sin_datos"
         }
       },
       {
@@ -343,7 +371,7 @@
               "pct": 5,
               "books": 7,
               "as_of": "2034-03-01T12:00:00Z",
-              "method": "proporcional_media_casas",
+              "method": "shin_media_casas",
               "reference": "consenso_vigente",
               "fair_odds": 20.0,
               "age_minutes": 0
@@ -355,11 +383,11 @@
               "allowed": false,
               "reason": "precio_atipico"
             },
+            "best_implied": 0.0385,
+            "price_age_minutes": 0,
             "model_shadow": {
               "missing_reason": "sin_datos"
-            },
-            "best_implied": 0.0385,
-            "price_age_minutes": 0
+            }
           },
           {
             "selection": "Under",
@@ -374,7 +402,7 @@
               "pct": 95,
               "books": 7,
               "as_of": "2034-03-01T12:00:00Z",
-              "method": "proporcional_media_casas",
+              "method": "shin_media_casas",
               "reference": "consenso_vigente",
               "fair_odds": 1.053,
               "age_minutes": 0
@@ -386,23 +414,27 @@
               "allowed": true,
               "reason": "ok"
             },
+            "best_implied": 0.9615,
+            "price_age_minutes": 0,
             "model_shadow": {
               "missing_reason": "sin_datos"
-            },
-            "best_implied": 0.9615,
-            "price_age_minutes": 0
+            }
           }
         ],
-        "distribution_shadow": {
-          "missing_reason": "sin_datos"
-        },
         "settlement": {
           "rule": "goals_ft@v1",
           "text_es": "Goles a los 90 minutos. La prórroga y los penaltis no cuentan.",
           "text_en": "Goals after 90 minutes. Extra time and penalties never count.",
           "may_differ": false
+        },
+        "distribution_shadow": {
+          "missing_reason": "sin_datos"
         }
       }
     ]
+  },
+  "who_plays": {
+    "basis": "bajas_conocidas",
+    "as_of": "2034-03-01T12:00:00Z"
   }
 }

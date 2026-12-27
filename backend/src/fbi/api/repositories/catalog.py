@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from fbi.api.repositories import Conn, Row, fetch_all
 from fbi.api.repositories.names import holds
 
@@ -29,21 +31,28 @@ WITH listed AS MATERIALIZED (
 ), sides AS (
     SELECT competition_id, count(*) AS teams
       FROM (SELECT competition_id, team_id FROM home UNION SELECT competition_id, team_id FROM away) s GROUP BY 1
+), today AS (
+    SELECT cs.competition_id, count(*) AS matches
+      FROM core.fixtures f JOIN core.competition_seasons cs ON cs.id = f.competition_season_id JOIN listed ON listed.id = cs.competition_id
+     WHERE f.kickoff_at >= %(since)s AND f.kickoff_at < %(until)s AND f.status_group NOT IN ('postponed', 'cancelled') GROUP BY 1
 )
 SELECT c.id, c.provider_league_id, c.name, c.country, c.type, c.competition_type, c.tier, c.is_tracked,
        c.logo_url, c.flag_url, c.country_code, COALESCE(seasons.seasons, 0) AS seasons, seasons.current_season,
-       COALESCE(played.fixtures, 0) AS fixtures, COALESCE(sides.teams, 0) AS teams
+       COALESCE(played.fixtures, 0) AS fixtures, COALESCE(sides.teams, 0) AS teams, COALESCE(today.matches, 0) AS today
 FROM listed JOIN core.competitions c ON c.id = listed.id
 LEFT JOIN seasons ON seasons.competition_id = c.id
 LEFT JOIN played ON played.competition_id = c.id
 LEFT JOIN sides ON sides.competition_id = c.id
+LEFT JOIN today ON today.competition_id = c.id
 ORDER BY c.is_tracked DESC, (COALESCE(played.fixtures, 0) > 0) DESC, c.tier NULLS LAST, c.country NULLS LAST, c.name
 """
 
 
-def list_competitions(conn: Conn, *, tracked: bool | None, q: str | None, competition_id: int | None = None) -> list[Row]:
-    """All of them: a page of the list is a slice."""
-    return fetch_all(conn, _COMPETITIONS, {"tracked": tracked, "q": q or None, "competition_id": competition_id}, prepare=False)
+def list_competitions(conn: Conn, *, tracked: bool | None, q: str | None, since: datetime, until: datetime,
+                      competition_id: int | None = None) -> list[Row]:
+    """All of them: a page of the list is a slice. ``since`` and ``until`` are the day whose matches ``today`` counts."""
+    return fetch_all(conn, _COMPETITIONS, {"tracked": tracked, "q": q or None, "competition_id": competition_id, "since": since,
+                                           "until": until}, prepare=False)
 
 
 def seasons_of(conn: Conn, competition_id: int) -> list[Row]:

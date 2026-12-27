@@ -1,19 +1,28 @@
 {
   "page": {
     "title": "Glossary",
-    "subtitle": "One definition for every word PrediGol uses. Tap a term on any screen and it opens here.",
-    "search": "Search a term",
+    "subtitle": "What each word means. Tap one to read more.",
+    "search": "Search for a word",
     "searchLabel": "Search the glossary",
-    "noResults": "No term matches “{query}”.",
-    "count_one": "{count} term",
-    "count_other": "{count} terms",
-    "related": "Related:",
+    "noResults": "No word matches “{query}”.",
+    "count_one": "{count} word",
+    "count_other": "{count} words",
+    "related": "Read also:",
     "categories": {
       "predigol": "What PrediGol says",
-      "prices": "Probabilities and odds",
+      "prices": "Percentages and odds",
       "parlays": "Parlays",
-      "results": "Results and accounts",
-      "stats": "Team and player statistics"
+      "results": "Results and sums",
+      "stats": "Statistics"
+    },
+    "groups": "Groups of words",
+    "chips": {
+      "all": "All",
+      "predigol": "PrediGol",
+      "prices": "Odds",
+      "parlays": "Parlays",
+      "results": "Results",
+      "stats": "Statistics"
     }
   },
   "ui": {
@@ -22,233 +31,227 @@
   },
   "layers": {
     "title": "Forecast, value and pick: three different things",
-    "subtitle": "Something being likely does not make it well paid, and being well paid is not enough for PrediGol to recommend it.",
     "forecast": {
       "title": "Forecast",
       "question": "What is likely?",
-      "body": "The probability PrediGol gives each result. It does not look at the odds."
+      "body": "The probability we give each result. It does not look at the odds."
     },
     "value": {
       "title": "Value",
       "question": "Is it well paid?",
-      "body": "That probability against the odds: there is value when they pay more than it is worth."
+      "body": "There is value if the odds pay more than it is worth by that probability."
     },
     "pick": {
       "title": "Pick",
       "question": "Does PrediGol recommend it?",
-      "body": "Only what has value and passes every rule. When nothing passes, there is no pick."
+      "body": "Only what has value and meets everything we ask for."
     }
   },
   "terms": {
     "forecast": {
       "name": "Forecast",
       "short": "The probability PrediGol gives each result of a match. It says what is likely, not whether it is well paid.",
-      "long": "It comes from PrediGol's model, corrected with matches already played when a correction has been proven. It is neither a recommendation nor a price: whether a result is well paid needs the odds (that is value), and what PrediGol recommends is the pick."
+      "long": "It comes from thousands of matches already played and is checked against them. It is not a recommendation: that also takes the odds, and what we recommend is the pick."
     },
     "range": {
       "name": "Range",
-      "short": "Where PrediGol's probability may truly lie, given the uncertainty measured. The narrower it is, the firmer the number.",
-      "long": "A forecast of 55% with a range between 49% and 61% cannot claim more precision than that. When it could not be measured, the screen says “no range measured”, and such a probability never goes into PrediGol's parlays."
+      "short": "Between which percentages a forecast may truly lie. The narrower it is, the firmer the number.",
+      "long": "55% with a range from 49% to 61% is no more exact than that. When we cannot measure it, we do not show it."
     },
     "calibrated": {
       "name": "Calibrated",
       "short": "A forecast is calibrated when its percentages come true: of everything it gave 70%, about 70% happened.",
-      "long": "PrediGol labels its forecast “Calibrated” when it corrected the model's probability with matches already played and that correction was proven. It only publishes calibrated figures: a market whose figure has not passed calibration is not shown."
+      "long": "We check it against matches already played and publish only the ones that pass. Calibrated does not mean certain: it is still a probability."
     },
     "value": {
       "name": "Value",
-      "short": "There is value when the odds pay more than an option is worth by its probability: over time it would win more than it loses.",
-      "long": "A very likely option can have no value if it pays little, and an unlikely one can have it if it pays a lot. Value always depends on the price: without odds there is no value to measure. It is measured by the expected value."
+      "short": "There is value when the odds pay more than something is worth by its probability: over time, it would win more than it loses.",
+      "long": "Something very likely can have no value if it pays little, and something unlikely can have it if it pays a lot. It always depends on the odds."
     },
     "expectedValue": {
-      "name": "Expected value (EV)",
-      "short": "What one unit staked would win or lose on average, over time: probability × odds − 1. Positive means value.",
-      "long": "With a probability of 50% and odds of 2.20, the expected value is 0.5 × 2.2 − 1 = +0.10: ten cents per unit on average over many bets, not on each one. It is arithmetic on today's numbers, not a promise of profit."
+      "name": "Expected value",
+      "short": "What you would win or lose on average for each unit staked, over time. If it is positive, there is value.",
+      "long": "It is the probability times the odds, minus 1. At 50% and odds of 2.20 it gives +0.10: a tenth of a unit on average, over many bets. It is not a promise."
     },
     "edge": {
       "name": "Edge",
-      "short": "How many percentage points separate PrediGol's probability from the market's, margin removed.",
-      "long": "An edge of +4 pp means PrediGol sees the option 4 points more likely than the bookmakers. It needs both probabilities and, on its own, does not say whether the odds pay enough: the expected value does."
+      "short": "How many points more PrediGol gives an option than the bookmakers.",
+      "long": "“9 points above the bookmakers” means, for example, that PrediGol gives it 56% and the bookmakers 47%. Whether the odds pay enough is for the expected value to say."
     },
     "pick": {
       "name": "Pick",
-      "short": "The selection PrediGol recommends: one with value that passes every rule at a price that can be taken.",
-      "long": "Being likely is not enough: the model must have beaten the margin-free market in its own history, and the price must be offered by several bookmakers and leave a positive expected value. When no selection passes, there is no pick that day: PrediGol never pads."
+      "short": "What PrediGol recommends in a match: a selection whose odds pay more than it is worth and that meets everything we ask for.",
+      "long": "It is not enough for something to be likely. If no option meets the five steps, there are no picks that day: we never fill in."
     },
     "probability": {
       "name": "Probability",
-      "short": "How many times in a hundred something would happen. 60% means that, over many similar matches, it would happen about 60 times in 100.",
-      "long": "No probability guarantees a result: 70% fails three times in ten. PrediGol shows its probability and the market's apart, so they can be compared."
+      "short": "How many times out of a hundred something would happen. At 60%, over many similar matches it would happen about 60 times out of 100.",
+      "long": "None guarantees a result: 70% fails three times out of ten."
     },
     "impliedProbability": {
       "name": "Implied probability",
-      "short": "The one a price implies: 1 divided by the odds. It still includes the bookmaker's margin.",
-      "long": "Odds of 2.00 imply 50%. Add those of every option in a market and the total goes over 100%: that excess is the margin."
+      "short": "The one you get by dividing 1 by the odds. It still holds what the bookmaker keeps.",
+      "long": "Odds of 2.00 give 50%. If you add up those of every option they go over 100%: what is left over is the margin."
     },
     "marketProbability": {
-      "name": "Market probability",
-      "short": "The probability the bookmakers give together, with their margin removed.",
-      "long": "It is the benchmark PrediGol has to beat. It is worked out from several bookmakers' odds, removing the margin so the options of a market add up to 100%."
+      "name": "Probability by the bookmakers",
+      "short": "The one the odds of several bookmakers give together, without what they keep.",
+      "long": "It is what PrediGol has to beat. That is why you see both, side by side."
     },
     "odds": {
       "name": "Odds",
-      "short": "What a bookmaker pays for each unit staked, the unit included: at odds of 2.50, a winning unit returns 2.50.",
-      "long": "PrediGol uses decimal odds. The net profit is the odds minus 1: 1.50 units at odds of 2.50. PrediGol takes no bets and handles no money: it shows the odds bookmakers publish."
+      "short": "What a bookmaker pays for each unit staked, yours included: at 2.50, a unit that wins returns 2.50.",
+      "long": "Your profit is the odds minus 1: at 2.50 you win 1.50. PrediGol takes no bets: it shows the bookmakers' odds."
     },
     "bestOdds": {
       "name": "Best odds",
-      "short": "The highest odds PrediGol has read for an option among the bookmakers it follows, with the bookmaker offering them and when they were read.",
-      "long": "Odds move: that is why each one carries the time it was read. A price from a single bookmaker far above the rest is marked as an outlier, since it is usually stale or a mistake."
+      "short": "The highest there are for an option among the bookmakers we follow, with the name of the one that pays them.",
+      "long": "They change all the time: above the list it says when they were read. If one bookmaker pays far above the rest, we say so: it is usually old odds or a mistake."
     },
     "margin": {
       "name": "Margin",
-      "short": "What the bookmaker keeps: that is why the implied probabilities of a market add up to more than 100%.",
-      "long": "If a two-way market pays 1.90 and 1.90, the implied probabilities add up to 105.3%: that 5.3% is the margin. To compare fairly, PrediGol removes it before working out the market probability and the fair odds."
+      "short": "What the bookmaker keeps. That is why the probabilities of all the options add up to more than 100%.",
+      "long": "If both options of a bet pay 1.90, they add up to 105.3%: that 5.3% is the margin. We take it off before comparing."
     },
     "fairOdds": {
       "name": "Fair odds",
-      "short": "The odds an option would pay if bookmakers charged no margin: 1 divided by the margin-free market probability.",
-      "long": "It is not a price that can be taken: it is a benchmark. When the best odds are above the fair odds, they pay more than the market thinks the option is worth. It is not PrediGol's odds, which come from PrediGol's probability."
+      "short": "What an option would pay if the bookmakers kept nothing: 1 divided by the probability by the bookmakers.",
+      "long": "You cannot bet at them: they are there to compare. Odds above the fair ones pay more than the bookmakers think it is worth."
     },
     "predigolOdds": {
       "name": "PrediGol's odds",
-      "short": "The odds at which an option would neither win nor lose over time by PrediGol's probability: 1 divided by that probability.",
-      "long": "If a bookmaker pays more than these odds, there is value by PrediGol's numbers. They are not an available price, and they are not the fair odds, which come from the market."
+      "short": "The odds at which you would neither win nor lose over time, by our probability: 1 divided by it.",
+      "long": "If a bookmaker pays more, there is value. No bookmaker offers them: they are there to compare."
     },
     "bookmaker": {
       "name": "Bookmaker",
-      "short": "The company that publishes the odds. PrediGol reads several to compare them; it is not a bookmaker and takes no bets.",
-      "long": "An option offered by several bookmakers is one of the conditions of a pick: a price only one bookmaker gives may vanish or be a mistake."
+      "short": "The company that takes the bets and pays the odds. PrediGol compares those of several; it is not a bookmaker.",
+      "long": "For something to be a pick, several have to offer it: odds that only one gives may vanish or be a mistake."
     },
     "market": {
       "name": "Market",
-      "short": "A kind of bet on a match and its options: 1X2 (home, draw, away), over/under goals, both teams to score, double chance…",
-      "long": "Each market settles by its own rules. PrediGol settles only the markets it knows: an option of another market cannot be saved."
+      "short": "A kind of bet on a match: who wins, total goals, both teams to score, double chance…",
+      "long": "Each one has its rules. You can save only the ones PrediGol can check when the match ends."
     },
     "line": {
       "name": "Line",
-      "short": "The number an over/under or handicap market is set at: in “over 2.5 goals”, the line is 2.5.",
-      "long": "With a whole line (2 or 3 goals) the stake comes back when the match ends exactly on it. With a quarter line (2.25 or 2.75) it is split in two halves, and it can end half won or half lost."
+      "short": "The number of an over/under bet, or of a handicap: in “over 2.5 goals”, the line is 2.5.",
+      "long": "With a whole one (2 or 3), if the match ends right there it is refunded. With a quarter one (2.25 or 2.75) it is split in two halves, and it can end half won or half lost."
     },
     "parlay": {
       "name": "Parlay",
-      "short": "A combination of selections that wins only if all of them win. Their odds multiply, and so does how hard it is to win.",
-      "long": "A refunded or void selection counts as odds of 1 and the parlay goes on with the rest; a lost one loses it all. PrediGol builds parlays only from selections that have value one by one, and shows none when there are not enough."
+      "short": "Several selections in one bet: you win only if you get them all right. The odds multiply, and so does the difficulty.",
+      "long": "One that fails loses it all. If one is refunded or void, it goes on with the others, without its odds. PrediGol builds its own only from picks."
     },
     "dependency": {
-      "name": "Dependence",
-      "short": "When the results of two selections tend to go together, the chance of winning both is not just one probability times the other.",
-      "long": "It happens, for instance, with selections from the same match, or from the same competition and day. PrediGol measures that dependence and, when there is some, uses it only to lower a parlay's joint probability, never to raise it."
+      "name": "Related selections",
+      "short": "When what happens in one weighs on the other. Then getting both right is not multiplying their probabilities.",
+      "long": "It happens, for example, with two on the same team. PrediGol counts it in your parlay, and only to lower the probability, never to raise it."
     },
     "settlement": {
-      "name": "Settlement",
-      "short": "When the match ends, PrediGol decides each pick's result from the 90-minute score and the odds on record.",
-      "long": "Your pick settles at the odds you gave or, if you gave none, at the ones shown when you saved it. If a score is corrected, it is settled again and what it said before is kept."
+      "name": "Result of a pick",
+      "short": "It is decided when the match ends, with the score after 90 minutes and the odds that were saved.",
+      "long": "The odds you wrote down count or, if you wrote none, the ones we showed when you saved it. If the score is corrected later, we correct the pick."
     },
     "push": {
       "name": "Refunded",
-      "short": "The result lands exactly on the line: nothing is won or lost, and the unit comes back whole.",
-      "long": "Example: “over 2 goals” in a match that ends with 2 goals. It adds no profit; in the return it counts as staked without profit and, in a parlay, as odds of 1."
+      "short": "The result lands right on the line: you neither win nor lose, and you get your unit back.",
+      "long": "For example, “over 2 goals” in a match that ends with 2. In a parlay, you go on with the other selections."
     },
     "void": {
       "name": "Void",
-      "short": "The pick does not count: the match was cancelled or had no official result within 72 hours of kick-off. The unit comes back whole.",
-      "long": "A void pick adds nothing to the profit or the return. In a parlay it counts as odds of 1 and the parlay goes on with the other selections."
+      "short": "The pick does not count: the match was cancelled or had no official result within 72 hours. You get your unit back.",
+      "long": "It neither adds nor takes away in your figures. In a parlay, you go on with the other selections."
     },
     "halfWon": {
       "name": "Half won",
-      "short": "On a quarter line, half the unit wins at the odds and the other half comes back.",
-      "long": "Example: “over 2.75 goals” in a match with 3 goals. Half goes on “over 2.5” and wins; the other half goes on “over 3” and comes back. At odds of 2.00 it leaves +0.50 units."
+      "short": "On a quarter line, half wins and the other half is refunded.",
+      "long": "For example, “over 2.75 goals” in a match with 3: half goes on “over 2.5” and wins; the other, on “over 3”, and is refunded. At 2.00 you win 0.50."
     },
     "halfLost": {
       "name": "Half lost",
-      "short": "On a quarter line, half the unit is lost and the other half comes back: it leaves −0.50 units.",
-      "long": "Example: “over 2.25 goals” in a match with 2 goals. Half goes on “over 2” and comes back; the other half goes on “over 2.5” and loses. In a parlay, a half-lost selection halves the payout instead of losing it all."
+      "short": "On a quarter line, half is lost and the other half is refunded: you lose half a unit.",
+      "long": "For example, “over 2.25 goals” in a match with 2: half goes on “over 2” and is refunded; the other, on “over 2.5”, and loses. In a parlay, the payout drops by half."
     },
     "units": {
       "name": "Units",
-      "short": "PrediGol counts each pick as a one-unit bet and gives the profit in units, not money.",
-      "long": "That way results can be compared without amounts: +3.2 units means that, always staking the same, you would have won 3.2 times that amount. PrediGol handles no money and takes no bets."
+      "short": "We count each pick as if you staked 1 unit, and we give the profit in units, not in money.",
+      "long": "+3.2 units means that, always staking the same, you would have won 3.2 times that amount."
     },
     "roi": {
-      "name": "Return (ROI)",
-      "short": "The profit divided by what was staked, over settled picks: 5% means 5 units won for every 100 staked.",
-      "long": "Settled picks count: a refunded one counts as staked without profit and a void one does not count. With few picks it can rise or fall a lot by luck: always read it with the sample."
+      "name": "Return",
+      "short": "What you win or lose for every 100 staked: +5% is 5 units won for every 100.",
+      "long": "The picks that have finished count, except the void ones. With few it moves a lot by luck: always read it with how many there are behind it."
     },
     "sample": {
       "name": "Sample",
-      "short": "How many cases stand behind a figure. With few, luck weighs as much as skill.",
-      "long": "A 20% return over 15 picks says little; over 500, far more. That is why PrediGol shows how many settled picks stand behind each result."
+      "short": "How many cases there are behind a figure. With few, luck weighs as much as skill.",
+      "long": "A return of 20% over 15 picks says little; over 500, much more."
     },
     "lineValue": {
       "name": "Line value",
-      "short": "What your odds were worth against the fair closing price: the odds times the bookmakers' consensus probability without margin at the last reading before kick-off, minus one.",
-      "long": "Positive: you took better odds than the close without margin. It is worked out once the match has started, with your own odds when you gave them. It says whether the price was good, not whether the pick won: it has its sample too."
+      "short": "Whether your odds paid more or less than the fair odds at kick-off.",
+      "long": "It says whether the odds were good, not whether the pick won. With few picks it still says little."
     },
     "market1x2": {
       "name": "Full-time result (1X2)",
-      "short": "The simplest market: home win (1), draw (X) or away win (2), by the 90-minute score.",
-      "long": "It has three options and only one comes true. The draw is one more option, not a refund: if you pick the home side and they draw, the selection is lost."
+      "short": "Home win (1), draw (X) or away win (2), by the score after 90 minutes.",
+      "long": "Only one of the three comes true. If you choose the home side and they draw, you lose: a draw is not refunded."
     },
     "overUnder": {
       "name": "Over/Under goals",
       "short": "Whether the match will have more or fewer goals than a line, for example 2.5.",
-      "long": "With “over 2.5” matches with three goals or more win; with “under 2.5”, the ones with two or fewer. With a whole line, like 2, a match that ends with 2 goals returns the unit."
+      "long": "“Over 2.5” wins with three goals or more; “under 2.5”, with two or fewer."
     },
     "btts": {
       "name": "Both teams to score",
       "short": "Whether both teams score at least one goal (“Yes”) or one of them is left without (“No”).",
-      "long": "The 90-minute score counts. If one of the teams does not score, “No” wins."
+      "long": "The score after 90 minutes counts. If one of them does not score, “No” wins."
     },
     "asianHandicap": {
       "name": "Asian handicap",
-      "short": "Gives one team a head start or a deficit of goals before kick-off, to level the match.",
-      "long": "With −0.5, the team has to win the match; with +0.5, a draw or a win is enough. With a whole line the unit is refunded if the result lands exactly on it, and with a quarter line it is split in two halves (half won or half lost)."
+      "short": "It gives one team goals of advantage or disadvantage before kick-off.",
+      "long": "At −0.5, the team has to win; at +0.5, a draw is enough. With a whole line it is refunded if it lands right on it, and with a quarter one it is split in two halves."
     },
     "doubleChance": {
       "name": "Double chance",
-      "short": "Covers two of the three results of the 1X2: home or draw (1X), home or away (12), or draw or away (X2).",
-      "long": "It pays less than picking a single result, because it wins in more cases. It only loses when the result it does not cover happens."
+      "short": "It covers two of the three results: home or draw (1X), home or away (12), or draw or away (X2).",
+      "long": "It pays less, because it wins in more cases. It only loses with the result it does not cover."
     },
     "recommended": {
       "name": "Recommended",
-      "short": "The state of a pick PrediGol recommends: it has value at the best price now and passes every rule.",
-      "long": "It is the only pick state a reader sees: picks that are not recommended are not shown and the app says how many were left out. A pick being “Recommended” does not guarantee it wins."
+      "short": "A pick PrediGol recommends now: with the odds of this moment, it still pays more than it is worth.",
+      "long": "It does not guarantee that it wins. If the odds drop and it is no longer worth it, the pick says so."
     },
     "pending": {
       "name": "Pending",
-      "short": "The match has not ended yet and the pick has no result.",
-      "long": "When the match ends and there is an official score, the pick settles. If there is no official result within 72 hours of the start, it is void."
+      "short": "The match has not finished and the pick has no result yet.",
+      "long": "If there is no official result 72 hours after kick-off, it is void."
     },
     "inPlay": {
       "name": "In play",
-      "short": "The match has started and has not ended yet.",
-      "long": "The pick keeps the odds and the time it was taken at: it is not recalculated with today's odds."
+      "short": "The match has started and has not finished.",
+      "long": "The pick keeps the odds it had when you saved it."
     },
     "won": {
       "name": "Won",
-      "short": "The selection came true: it wins the odds minus 1 for each unit.",
-      "long": "At odds of 2.10 and one unit, the profit is 1.10 units. A parlay is won only if all its selections win (refunded or void ones count as odds of 1)."
+      "short": "It was right: you win the odds minus 1 for each unit.",
+      "long": "At 2.10, with one unit, you win 1.10. A parlay is won only if all its selections are right."
     },
     "lost": {
       "name": "Lost",
-      "short": "The selection did not come true: the whole unit is lost.",
-      "long": "In a parlay, a single lost selection loses it all. A loss counts in the return the same as a win."
+      "short": "It was wrong: you lose the whole unit.",
+      "long": "In a parlay, a single lost selection loses it all."
     },
     "percentile": {
-      "name": "Place in its league (percentile)",
-      "short": "Where a team or player sits among those of its league: “better than 63 %” means it beats 63 out of every 100.",
-      "long": "It is worked out with the teams of the same competition and season. 50 % is the middle of the league; near 100 %, among the best; near 0 %, among the last. For figures where less is better (goals against), PrediGol turns it round so that more is always better."
+      "name": "Place in its league",
+      "short": "Where a team or a player sits among those of its league: “better than 63%” means it beats 63 out of every 100.",
+      "long": "50% is the middle of the league. Where less is better, like goals against, we turn it round: higher is always better."
     },
     "xg": {
-      "name": "xG (expected goals)",
-      "short": "The goals you would expect from the chances a team had, given how hard each shot was. It says how much it deserved to score.",
-      "long": "A penalty is worth far more than a shot from distance. Adding those values gives the match's xG: a team scoring far above its xG has usually been lucky or unusually sharp. It is an estimate, not a result."
-    },
-    "goalPulse": {
-      "name": "Goal pulse",
-      "short": "How many goals a team scores or concedes in each stretch of the match, against its league's average (100 = same as the average).",
-      "long": "Goals per minute are counted in five-minute stretches, smoothed so one match does not rule, and divided by the league's in the same minute. The light band shows how much the figure would change with other matches: the wider, the less reliable. Added time counts apart."
+      "name": "Expected goals (xG)",
+      "short": "The goals you would expect from the chances a team had, given how hard each shot was.",
+      "long": "A penalty is worth far more than a shot from distance. If a team scores far more than its expected goals, it is usually luck or unusually sharp finishing."
     }
   }
 }

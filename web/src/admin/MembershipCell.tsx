@@ -7,24 +7,34 @@ import { formatDateYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { MembershipDialog } from "./MembershipDialog";
 
-export function MembershipCell({ user }: { user: AdminUser }) {
+export function MembershipCell({
+  user,
+  inline = false,
+}: {
+  user: AdminUser;
+  /** In a card of the phone: in a line, and nothing when there is no membership to speak of. */
+  inline?: boolean | undefined;
+}) {
   const [open, setOpen] = useState(false);
   const m = user.membership;
   // The owner's accounts have none; an invited account gets its trial when activated; a deleted one changes no more.
   if (!m || user.status === "invited" || user.status === "deleted") {
-    return <span className="text-caption text-subtle-foreground">—</span>;
+    return inline ? null : <span className="text-caption text-subtle-foreground">—</span>;
   }
   const ended = ["expiring", "grace", "expired", "suspended"].includes(m.state);
   const date = m.state === "grace" ? m.grace_until : m.ends_at;
   return (
     <div
-      className="flex flex-col items-start gap-1"
+      className={cn(
+        "flex gap-1",
+        inline ? "flex-wrap items-center gap-x-3 gap-y-2" : "flex-col items-start",
+      )}
       data-testid={`membership-${user.id}`}
       data-state={m.state}
     >
       <span
         className={cn(
-          "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.65rem] font-semibold",
+          "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-caption font-semibold",
           ended
             ? "border-gold/45 text-gold-strong"
             : m.state === "none"

@@ -18,6 +18,8 @@ import {
   YAxis,
 } from "recharts";
 import { t } from "@/lib/i18n";
+import { localInt } from "@/lib/i18n/format";
+import { cn } from "@/lib/utils";
 import { isMissing } from "@/lib/api/v1/types_intelligence";
 import type { RadarAxis, RadarKey } from "@/lib/api/v1/types_stats";
 import { placeInWords } from "./howToRead";
@@ -126,22 +128,33 @@ export function RadarBars({ sides, testId }: { sides: RadarSide[]; testId?: stri
           )}
         </ResponsiveContainer>
       </div>
-      <ul className="grid gap-y-1 text-small">
+      {/* with two sides, the numbers of the bars, a line each (UX-505); the place in words is for one team's own page and a screen reader */}
+      <ul
+        className={cn("grid text-small", sides.length > 1 ? "divide-y divide-border" : "gap-y-1")}
+      >
         {rows.map((r) => (
-          <li key={String(r["axis"])} className="flex justify-between gap-2">
+          <li
+            key={String(r["axis"])}
+            className={cn("flex justify-between gap-2", sides.length > 1 && "py-1")}
+          >
             <span className="text-muted-foreground">{r["axis"]}</span>
-            <span className="numeric">
-              {sides
-                .map((_, i) => {
-                  const v = r[`s${i}`];
-                  return typeof v === "number" ? placeInWords(v) : "—";
-                })
-                .join(" · ")}
+            <span className={cn("numeric", sides.length > 1 && "flex gap-4 font-semibold")}>
+              {sides.map((s, i) => {
+                const v = r[`s${i}`];
+                const words = typeof v === "number" ? placeInWords(v) : "—";
+                return sides.length > 1 ? (
+                  <span key={s.name} className="min-w-6 text-right" style={{ color: s.color }}>
+                    <span aria-hidden>{typeof v === "number" ? localInt(Math.round(v)) : "—"}</span>
+                    <span className="sr-only">{`${s.name}: ${words}`}</span>
+                  </span>
+                ) : (
+                  <span key={s.name}>{words}</span>
+                );
+              })}
             </span>
           </li>
         ))}
       </ul>
-      <p className="text-small text-subtle-foreground">{t("stats.radarSame")}</p>
     </div>
   );
 }

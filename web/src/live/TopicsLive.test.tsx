@@ -495,10 +495,11 @@ describe("the switch", () => {
     expect(html).not.toContain("La puerta nunca se registró");
   });
 
-  test("with no verdict recorded it says how one is recorded", () => {
+  test("with no verdict recorded it says who gives one", () => {
     const html = render(quiet());
     expect(html).toContain("La puerta nunca se registró");
-    expect(html).toContain("python -m scripts.ia_research_gate evaluate --record");
+    expect(html).toContain("La evalúa Intelligence");
+    expect(html).not.toContain("python -m");
   });
 });
 
@@ -532,10 +533,10 @@ describe("the gate", () => {
     expect(html).toContain("Partidos con hechos de v1 14");
   });
 
-  test("it says the page only reads and how the gate is recorded", () => {
+  test("it says the page only reads and who records the gate", () => {
     const html = render(quiet());
     expect(html).toContain("Esta página solo lee");
-    expect(html).toContain("solo queda registrado un veredicto PASA o NO PASA");
+    expect(html).toContain("solo queda registrado un veredicto, PASA o NO PASA");
   });
 
   test("judged and passed: seven checks in the order the gate judges them, each in the reader's words with the gate's own title beneath", () => {

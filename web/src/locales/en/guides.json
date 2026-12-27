@@ -12,11 +12,11 @@
     "no": "No, thanks"
   },
   "names": {
-    "general": "Welcome tour",
+    "general": "The welcome",
     "home": "Home",
     "matches": "Matches",
     "live": "Live",
-    "match": "Match center",
+    "match": "A match's page",
     "picks": "Picks",
     "parlays": "Parlays",
     "odds": "Odds",
@@ -31,7 +31,7 @@
     },
     "home": {
       "title": "Home",
-      "body": "Today, for you: your matches first, the day's picks —or why there are none— and your results."
+      "body": "Today: the day's picks, or why there are none, and then your matches."
     },
     "matches": {
       "title": "Matches",
@@ -43,7 +43,7 @@
     },
     "myPicks": {
       "title": "My picks",
-      "body": "What you save is settled by the official result alone, and you see how you are doing."
+      "body": "What you save: what is still to play, how you are doing and what is over."
     },
     "more": {
       "title": "More",
@@ -51,35 +51,29 @@
     }
   },
   "panel": {
-    "title": "Guides",
-    "intro": "Short tours to get to know PrediGol. You can watch them again whenever you like.",
-    "auto": "Show the guide the first time I open a screen",
+    "title": "Tours",
+    "intro": "Short ones, to get to know each screen",
+    "auto": "Show them the first time I open a screen",
     "autoFailed": "We could not save this setting. Please try again.",
     "view": "View",
-    "repeat": "Repeat",
-    "state": {
-      "pending": "Not seen",
-      "in_progress": "Half way",
-      "completed": "Completed",
-      "skipped": "Skipped"
-    }
+    "repeat": "See again"
   },
   "more": "More detail",
   "help": {
     "label": "Show this screen's guide"
   },
   "home": {
-    "layers": {
-      "title": "Your matches first",
-      "body": "“For you” gathers your leagues and teams; “PrediGol” is the same for everyone. Your day starts here."
+    "day": {
+      "title": "The day in PrediGol",
+      "body": "How many picks we recommend today. If there are none, we tell you why."
     },
     "today": {
-      "title": "Today in your leagues",
-      "body": "Tap a match to see its analysis: the forecast, the context and, when there is one, the pick with its real status."
+      "title": "The matches",
+      "body": "First the ones of your teams and leagues; then, the ones worth watching. Tap one to see its forecast and its analysis."
     },
     "results": {
-      "title": "Results",
-      "body": "Here you see how recent matches and picks ended, always with the official result."
+      "title": "Latest results",
+      "body": "How the matches of the last 24 hours ended."
     }
   },
   "matches": {
@@ -89,7 +83,7 @@
     },
     "list": {
       "title": "By competition",
-      "body": "Your leagues come first, then what is being played. Tap a match to see its analysis."
+      "body": "Your leagues and the most followed ones come open; the rest, closed: tap one to open it. Tap a match to see its analysis."
     },
     "live": {
       "title": "When it is played",
@@ -113,92 +107,85 @@
     },
     "tabs": {
       "title": "The tabs",
-      "body": "Start with Summary; then Analysis, Statistics, Markets, Line-ups, News and Post-match."
+      "body": "Summary goes to what matters. The detail is in Analysis, Statistics, Markets, Line-ups and News."
     },
     "forecast": {
       "title": "The forecast",
-      "body": "Tap any term to see what it means. A forecast never guarantees a result."
+      "body": "Who wins and how many goals, as PrediGol sees it. A forecast never guarantees a result."
     }
   },
   "picks": {
     "list": {
       "title": "Only what is recommended",
-      "body": "A pick appears only when we measure an edge over the market price. If none qualifies, there are no picks today."
+      "body": "A pick comes out only when it pays more than it is worth, according to PrediGol. If none does, there are no picks that day."
     },
     "filters": {
       "title": "Filters",
-      "body": "Filter by competition or by those already started today. On each pick you can save it or add it to your parlay."
+      "body": "Choose a league, a market, odds or when they start. Tap odds to add them to your parlay."
     }
   },
   "parlays": {
     "official": {
-      "title": "PrediGol's parlays",
-      "body": "The daily and the multi-day parlay only hold selections that pass every rule, and are never padded."
+      "title": "PrediGol's own",
+      "body": "The one of the day and the one over several days are built from picks only. With nothing to build from, there is no parlay."
     },
     "builder": {
-      "title": "Automatic builder",
-      "body": "Tell it what you want and PrediGol builds it with its rules, or says there is none worth making."
+      "title": "Let PrediGol build it",
+      "body": "You say how many selections and for when, and PrediGol picks them. If none is worth it, it tells you."
     },
     "own": {
       "title": "Build your own",
-      "body": "Add selections from Picks, Odds or a match. Odds multiply: one selection failing is enough to lose it."
+      "body": "Tap the odds you like and they come together in My parlay, with the total odds and how likely it is that all of them win."
     }
   },
   "odds": {
     "tabs": {
-      "title": "One market at a time",
-      "body": "Switch between 1X2, goals, both teams to score and more. Each board shows the best odds for each selection."
+      "title": "Choose which odds to see",
+      "body": "Who wins, the goals and whether both score. «More» has every other market: corners, cards, goalscorers…"
     },
-    "fair": {
-      "title": "What are fair odds?",
-      "body": "They are the odds without the bookmaker's margin. They show whether the best odds pay more than they are worth."
+    "match": {
+      "title": "Tap a match",
+      "body": "All of its odds open: compare what each bookmaker pays and see whether they went up or down."
+    },
+    "price": {
+      "title": "Tap a price",
+      "body": "It goes into your parlay. Tap it again to take it out."
     }
   },
   "my_picks": {
     "results": {
-      "title": "Your results",
-      "body": "Today, 7 and 30 days, in units: PrediGol does not handle money. Only picks with odds count."
+      "title": "How you are doing",
+      "body": "How many you won in 7 days, in 30 or in all. PrediGol handles no money: we count in units."
     },
     "saved": {
-      "title": "Saved picks",
-      "body": "They settle by themselves with the official result. On each one you can note the odds you took."
+      "title": "Still to play",
+      "body": "Your picks and parlays that have not ended yet, with the score while they are played."
     },
     "parlays": {
-      "title": "Your parlays",
-      "body": "The parlays you build stay here; they settle the same way, with the official result."
+      "title": "Finished",
+      "body": "How each one ended. Tap a parlay to see its selections."
     }
   },
   "profile": {
     "account": {
       "title": "Your account",
-      "body": "Here are your alias (how PrediGol greets you), your e-mail —which is not changed here— and your account's status.",
-      "tap": "Tap a block to open it."
+      "body": "Your nickname, your password and who has signed in to your account.",
+      "membership": "Below it, your membership: until when it runs and how to renew it."
     },
     "football": {
-      "title": "Your football, language and zone",
-      "body": "The leagues, teams, players and markets you follow set what you see; they never change a pick, a probability or odds.",
-      "region": "In Language and zone you choose Spanish or English and your time zone: every time is shown in your zone."
+      "title": "Teams and leagues",
+      "body": "The ones you follow come first across the site. They never change a pick or a forecast."
     },
     "notifications": {
-      "title": "Notifications",
-      "body": "Account, security, privacy and legal-change e-mails always arrive. Membership reminders, support replies and service notices are up to you.",
-      "digest": "You can also ask for the weekly summary by e-mail.",
-      "device": "And turn on notices on this device."
-    },
-    "privacy": {
-      "title": "Privacy",
-      "body": "What you accepted and when, usage statistics (off unless you turn them on), a copy of your data and how to make enquiries, claims or delete your account."
-    },
-    "security": {
-      "title": "Security",
-      "body": "Change your password, turn on two-step verification, close sessions you do not recognise and check your recent activity."
+      "title": "Notices and e-mails",
+      "body": "What we tell you about on your device and which e-mails you get.",
+      "digest": "You can also ask for a weekly summary by e-mail."
     },
     "last": {
-      "title": "Membership and Help",
-      "titleHelp": "Help",
-      "membership": "Your membership: its status, the days left and how to renew.",
-      "help": "In Help: the frequent questions, “Report a problem”, your messages and the guides.",
-      "whatsapp": "There is also a WhatsApp number to write to us."
+      "title": "Your data and help",
+      "body": "In “Privacy and data” you see what you accepted, download what we keep about you or ask us to delete it.",
+      "wellbeing": "If you would rather not see betting, there is “Football only, or a break”.",
+      "help": "And in “Help”, the common questions and how to write to us."
     }
   }
 }

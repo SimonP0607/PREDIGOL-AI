@@ -1,10 +1,10 @@
 {
-  "title": "Solo fútbol y pausa",
-  "intro": "Si quieres seguir el fútbol sin precios, PrediGol puede ocultarlos: sin cuotas, sin picks y sin parlays en ninguna pantalla ni aviso. Es una decisión tuya.",
+  "title": "Solo fútbol o una pausa",
+  "intro": "Si prefieres no ver apuestas, ocultamos las cuotas, los picks y los parlays en todas las pantallas y avisos.",
   "mode": "Solo fútbol",
-  "modeHelp": "Hasta que lo apagues. Seguirás viendo partidos, noticias, equipos y estadísticas.",
-  "pause": "Pausa voluntaria",
-  "pauseHelp": "Lo mismo, hasta una fecha que eliges. Una pausa en marcha no se acorta.",
+  "modeHelp": "Hasta que lo apagues. Sigues viendo partidos, noticias, equipos y estadísticas.",
+  "pause": "Hacer una pausa",
+  "pauseHelp": "Lo mismo, durante los días que elijas.",
   "start_one": "Pausar {count} día",
   "start_other": "Pausar {count} días",
   "extend_one": "Alargar a {count} día",
@@ -20,5 +20,15 @@
   "pageTitle": "Elegiste ver solo fútbol",
   "pageBody": "Esta pantalla muestra cuotas, picks o parlays, y no la ves mientras dure tu elección. Todo el fútbol sigue aquí.",
   "toMatches": "Ver partidos",
-  "toChoice": "Cambiar mi elección en Perfil"
+  "toChoice": "Cambiarlo en mi perfil",
+  "noCutOnce": "Cuando empieza, no se puede acortar.",
+  "days_one": "{count} día",
+  "days_other": "{count} días",
+  "worry": "¿Te preocupa cómo estás apostando?",
+  "worryLink": "Las señales de alerta y dónde pedir ayuda",
+  "summary": {
+    "off": "Ves cuotas, picks y parlays",
+    "on": "Encendido: no ves cuotas, picks ni parlays",
+    "paused": "En pausa hasta el {date}"
+  }
 }

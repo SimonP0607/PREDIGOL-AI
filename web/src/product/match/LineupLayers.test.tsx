@@ -17,7 +17,6 @@ import {
   layerBadge,
   layerFigures,
   layersReady,
-  tableRows,
 } from "./layers";
 import { LineupLayers } from "./LineupLayers";
 import { Pitch } from "./Pitch";
@@ -168,16 +167,10 @@ describe("the layers (pure)", () => {
       }),
     ).toBe("—");
   });
-
-  test("the table: best rated first", () => {
-    expect(tableRows(HOME, figures).map((r) => r.player.provider_player_id)).toEqual([
-      109, 101, 110, 107,
-    ]);
-  });
 });
 
 describe("the card", () => {
-  test("rating by default, the label, the table, sample and origin, E1 and a complete review", () => {
+  test("rating by default, the four to choose from, and what the pitch is; the figures of each one are in the lists (UX-505)", () => {
     const ratings = new Map(PLAYERS.map((p) => [p.provider_player_id, Number(p.rating)]));
     const html = renderToStaticMarkup(
       <LineupLayers
@@ -189,17 +182,17 @@ describe("the card", () => {
         ratings={ratings}
       />,
     );
-    expect(html).toContain("Capas de la alineación");
+    expect(html).toContain("Las cifras de cada titular");
     for (const s of ["Valoración", "Minutos", "Tarjetas", "Goles y asistencias"])
       expect(html).toContain(s);
-    expect(html).toContain('role="radiogroup"');
-    expect(html).toContain('aria-checked="true"');
+    expect(html).toContain('role="group"');
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
     expect(html).toContain('data-layer="rating"');
     expect(html).toContain('data-badge="best"');
-    expect(html).toContain("Posición nominal de formación, no posición real en el campo");
-    expect(html).toContain("Las cuatro capas, en tabla");
+    expect(html).toContain("Cada titular, en su puesto de la alineación.");
+    expect(html).not.toContain("<table");
     expect(html).toContain("Cordillera · 2-1");
-    expect(html).toContain("1 partido; estadísticas por jugador y eventos del partido");
+    expect(html).not.toMatch(/descriptivo|estadísticas por jugador|Fuente/);
     expect(html).toContain('data-evidence="E1"');
     expect(html).toContain('data-review="completa"');
     expect(reviewProblems(LINEUP_LAYERS_REVIEW)).toEqual([]);
@@ -258,7 +251,7 @@ describe("the card", () => {
         ratings={new Map()}
       />,
     );
-    expect(html).toContain("Line-up layers");
-    expect(html).toContain("Nominal position of the formation");
+    expect(html).toContain("Each starter&#x27;s figures");
+    expect(html).toContain("Each starter, in his place in the line-up.");
   });
 });

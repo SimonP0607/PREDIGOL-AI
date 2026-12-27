@@ -5,8 +5,10 @@ computed from its definition, and every case carries the figures the definitions
 
 * the price of a house is the break-even odds of the selection UNDER ITS SETTLEMENT RULE (a whole line gives the stake back on the exact figure,
   a quarter line wins or loses half), shortened by the house's own margin and written with two decimals, as a house prints it;
-* the consensus of a line is, house by house, each inverse price over the sum of the house's inverse prices of that line (times two for a
-  double chance, whose three selections add up to two), averaged over the houses that price EVERY selection of the line;
+* the consensus of a line is, house by house, its prices without their margin by Shin's definition (IA-573): the inverse price of a
+  selection of probability p is ``sqrt(z p + (1 - z) p^2)`` times the same sum over the line, for the one z at which the probabilities add
+  up to one - averaged over the houses that price EVERY selection of the line. A double chance, whose three selections add up to two, is
+  each inverse price over the sum of the house's (times two);
 * of the reader's odds: the implied probability is one over them, the fair odds one over the consensus, the distance ``odds x consensus - 1`` in
   percent, the margin ``1 / odds - consensus`` in points; odds more than 25 % above the fair ones are an outlier (the product's own number).
 
@@ -122,14 +124,36 @@ class Group:
     shadow_bet: tuple[int, str] | None = None
 
 
+def _root(low: float, high: float, f: Any) -> float:
+    """Where a function that falls from above zero to below it crosses it."""
+    for _ in range(200):
+        mid = (low + high) / 2.0
+        low, high = (mid, high) if f(mid) > 0.0 else (low, mid)
+    return (low + high) / 2.0
+
+
+def _with_margin(fair: list[float], margin: float) -> list[float]:
+    """The inverse prices of a line whose probabilities are ``fair`` at a house whose prices add up to ``1 + margin``, by Shin's definition."""
+    def weights(z: float) -> list[float]:
+        return [math.sqrt(z * p + (1.0 - z) * p * p) for p in fair]
+
+    z = _root(0.0, 1.0, lambda x: (1.0 + margin) - sum(weights(x)) ** 2)
+    return [w * sum(weights(z)) for w in weights(z)]
+
+
 def _priced(kind: str, selections: tuple[tuple[str, float], ...], houses: tuple[str, ...],
             only: dict[str, tuple[int, ...]] | None = None, exact: bool = False) -> dict[str, tuple[str | None, ...]]:
-    """Each house's price of each selection: the break-even odds shortened by the house's margin, two decimals (``exact``: every decimal,
-    which no house prints and which lets a test see the break-even odds come back). ``only``: the selections (by position) a house prices,
-    for a house that does not price the whole line."""
+    """Each house's price of each selection: the break-even odds shortened by the house's margin, two decimals. ``exact``: every decimal and
+    the margin laid on the line as Shin's definition lays it (in equal parts on a double chance), which no house prints and which lets a
+    test see the break-even odds come back. ``only``: the selections (by position) a house prices, for a house that does not price the
+    whole line."""
     out: dict[str, tuple[str | None, ...]] = {}
     for house in houses:
         margin = HOUSES[house][1]
+        if exact and kind != "double_chance" and not (only is not None and house in only):
+            laid = _with_margin([1.0 / break_even(kind, selection, line) for selection, line in selections], margin)
+            out[house] = tuple(repr(1.0 / x) for x in laid)
+            continue
         row: list[str | None] = []
         for i, (selection, line) in enumerate(selections):
             if only is not None and house in only and i not in only[house]:
@@ -230,9 +254,21 @@ class Fair:
     books: int
 
 
+def without_margin(inverse: dict[int, float], total: float) -> dict[int, float]:
+    """The probabilities behind one house's inverse prices of a whole line: Shin's, or the share of ``total`` when the selections overlap."""
+    book = sum(inverse.values())
+    if total != 1.0:
+        return {i: total * x / book for i, x in inverse.items()}
+
+    def at(z: float) -> dict[int, float]:
+        return {i: (math.sqrt(z * z + 4.0 * (1.0 - z) * x * x / book) - z) / (2.0 * (1.0 - z)) for i, x in inverse.items()}
+
+    return at(_root(0.0, 1.0 - 1e-12, lambda z: sum(at(z).values()) - 1.0))
+
+
 def consensus(g: Group) -> dict[tuple[str, float], Fair]:
-    """Per selection of the line: the mean, over the houses that price every selection of it, of the house's inverse price over the sum of
-    its inverse prices (times ``total``). Empty when fewer than two selections are priced or no house prices them all."""
+    """Per selection of the line: the mean, over the houses that price every selection of it, of what the house says without its margin
+    (``without_margin``). Empty when fewer than two selections are priced or no house prices them all."""
     rows = in_force(g)
     priced = {i for row in rows.values() for i, odd in enumerate(row) if odd is not None}
     whole = [row for row in rows.values() if {i for i, odd in enumerate(row) if odd is not None} == priced]
@@ -242,8 +278,7 @@ def consensus(g: Group) -> dict[tuple[str, float], Fair]:
     for i in sorted(priced):
         shares = []
         for row in whole:
-            inverse = {j: 1.0 / float(odd) for j, odd in enumerate(row) if odd is not None}
-            shares.append(g.total * inverse[i] / sum(inverse.values()))
+            shares.append(without_margin({j: 1.0 / float(odd) for j, odd in enumerate(row) if odd is not None}, g.total)[i])
         out[g.selections[i]] = Fair(min(1.0, sum(shares) / len(shares)), len(shares))
     return out
 

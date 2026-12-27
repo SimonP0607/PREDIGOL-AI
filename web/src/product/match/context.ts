@@ -50,7 +50,8 @@ export interface MatchCtx {
   center: CenterState;
   /** SUPER_ADMIN, not previewing as a USER: player links and the advanced tab. */
   showAdmin: boolean;
-  goTo: (tab: TabKey) => void;
+  /** Opens a section; `block` is the piece of it to bring into sight (its `data-block`), for a line that leads to the whole of something. */
+  goTo: (tab: TabKey, block?: string) => void;
   /** The tabs this match shows this reader; without them, every one. */
   tabs?: readonly TabKey[];
 }

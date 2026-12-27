@@ -29,6 +29,7 @@ describe("market catalogue query (F4a)", () => {
       "corners",
       "cards",
       "shots",
+      "fouls",
     ]);
   });
 

@@ -1,9 +1,10 @@
 """The messenger's notices on devices (plan UX, B7; section 34): the jobs that write them and ``dispatch``, which sends them.
 
-    pick_result_alerts  a saved pick or parlay settled in the last day: «Ganado: tu pick de Local-Visitante»
+    pick_result_alerts  a saved pick or parlay settled in the last day: «Ganado · Más de 2,5 goles» over «Local 3-1 Visitante.»
     lineup_alerts       both line-ups of a match of a team the reader follows, in the three hours before it starts
     match_reminders     the bell the reader rang: «Empieza en 30 minutos», at that minute (quiet hours or not)
     digest              once a day, from 09:00 in the reader's zone: the matches of their teams and leagues today
+    picks_today         once a day, for whoever asked for it (UX-521): how many picks there are and the first match, as soon as there are
     membership          the cover ends within a day (the e-mails of A8 go on: the important never depends on push only)
     dispatch            every tick: what is due, to every live device of its reader, with the rules of
                         ``fbi.customer.push`` - quiet hours, the daily ceiling, the categories switched off - and the push
@@ -25,10 +26,12 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row
 
+from fbi.core import calendar, selection_words
 from fbi.customer import membership, wellbeing
 from fbi.customer import push as rules
 from fbi.messaging import push as protocol
 from fbi.messaging import push_texts as texts
+from fbi.messaging.clock import Locale, time_format_of
 
 log = structlog.get_logger("messaging.push")
 
@@ -46,6 +49,13 @@ TIMEOUT_S: Final = 10.0
 
 LIVE_DEVICE = ("EXISTS (SELECT 1 FROM customer.push_subscriptions s WHERE s.user_id = {u} AND s.revoked_at IS NULL)")
 CATEGORY_ON = ("NOT EXISTS (SELECT 1 FROM customer.preferences p WHERE p.user_id = {u} AND %(category)s = ANY(p.push_off))")
+ASKED_FOR = ("EXISTS (SELECT 1 FROM customer.preferences p WHERE p.user_id = {u} AND %(category)s = ANY(p.push_on))")
+
+
+def _sides(r: dict[str, Any], locale: Locale) -> tuple[str, str]:
+    """The two sides as the page names them: a national one by its country's name in the reader's language."""
+    return (texts.team(str(r["home"]), national=bool(r["home_national"]), locale=locale),
+            texts.team(str(r["away"]), national=bool(r["away_national"]), locale=locale))
 
 
 def _for(u: str) -> str:
@@ -61,21 +71,25 @@ class JobsReport:
     lineups: int = 0
     reminders: int = 0
     digests: int = 0
+    picks: int = 0
     membership: int = 0
     errors: list[str] = field(default_factory=list)
 
     @property
     def total(self) -> int:
-        return self.results + self.lineups + self.reminders + self.digests + self.membership
+        return self.results + self.lineups + self.reminders + self.digests + self.picks + self.membership
 
 
 RESULTS_SQL = f"""
-SELECT u.id, u.user_id, u.status, u.settled_at, th.name AS home, ta.name AS away, u.fixture_id, a.language, a.timezone
+SELECT u.id, u.user_id, u.status, u.settled_at, u.market_key, u.selection, u.line, th.name AS home, ta.name AS away,
+       th.is_national AS home_national, ta.is_national AS away_national, u.fixture_id, a.language, a.timezone,
+       r.reg_goals_home, r.reg_goals_away, r.et_goals_home IS NOT NULL AS extra
   FROM picks.user_picks u
   JOIN auth.users a ON a.id = u.user_id AND a.status = 'active'
   JOIN core.fixtures f ON f.id = u.fixture_id
   JOIN core.teams th ON th.id = f.home_team_id
   JOIN core.teams ta ON ta.id = f.away_team_id
+  LEFT JOIN core.fixture_results r ON r.fixture_id = u.fixture_id
  WHERE u.status <> 'PENDING' AND u.settled_at > %(since)s AND u.settled_at <= %(at)s AND {_for('u.user_id')}
    AND NOT EXISTS (SELECT 1 FROM customer.push_notices n WHERE n.user_id = u.user_id AND n.dedup_key = 'result:pick:' || u.id)
  ORDER BY u.settled_at, u.id
@@ -83,7 +97,8 @@ SELECT u.id, u.user_id, u.status, u.settled_at, th.name AS home, ta.name AS away
 """
 
 PARLAYS_SQL = f"""
-SELECT p.id, p.user_id, p.status, p.settled_at, p.name, a.language, a.timezone
+SELECT p.id, p.user_id, p.status, p.settled_at, p.name, a.language, a.timezone,
+       ARRAY(SELECT l.status FROM picks.user_parlay_legs l WHERE l.user_parlay_id = p.id ORDER BY l.leg_no) AS legs
   FROM picks.user_parlays p
   JOIN auth.users a ON a.id = p.user_id AND a.status = 'active'
  WHERE p.status IN ('WON', 'LOST', 'VOID', 'PARTIAL_VOID') AND p.settled_at > %(since)s AND p.settled_at <= %(at)s
@@ -92,6 +107,12 @@ SELECT p.id, p.user_id, p.status, p.settled_at, p.name, a.language, a.timezone
  ORDER BY p.settled_at, p.id
  LIMIT 500
 """
+
+
+def _score(r: dict[str, Any]) -> texts.Score | None:
+    if r["reg_goals_home"] is None or r["reg_goals_away"] is None:
+        return None
+    return texts.Score(int(r["reg_goals_home"]), int(r["reg_goals_away"]), extra=bool(r["extra"]))
 
 
 def pick_result_alerts(conn: psycopg.Connection[Any], *, at: datetime) -> int:
@@ -105,21 +126,27 @@ def pick_result_alerts(conn: psycopg.Connection[Any], *, at: datetime) -> int:
     picks = [r for r in picks if int(r["user_id"]) not in quiet]
     parlays = [r for r in parlays if int(r["user_id"]) not in quiet]
     for r in picks:
-        w = texts.pick_result(str(r["status"]), r["home"], r["away"], texts.locale_of(r["language"]))
+        locale = texts.locale_of(r["language"])
+        home, away = _sides(r, locale)
+        said = selection_words.whole(str(r["market_key"]), str(r["selection"]), r["line"], home=home, away=away, lang=locale)
+        w = texts.pick_result(str(r["status"]), said, home, away, _score(r), locale)
         if rules.queue(conn, user_id=int(r["user_id"]), category="result", key=f"result:pick:{r['id']}", title=w.title,
                        body=w.body, url=f"/matches/{r['fixture_id']}#postmatch", at=at,
                        expires_at=r["settled_at"] + RESULT_WINDOW, zone=r["timezone"]):
             done += 1
     for r in parlays:
-        w = texts.parlay_result(str(r["status"]), r["name"], texts.locale_of(r["language"]))
+        w = texts.parlay_result(str(r["status"]), r["name"], r["legs"], texts.locale_of(r["language"]))
         if rules.queue(conn, user_id=int(r["user_id"]), category="result", key=f"result:parlay:{r['id']}", title=w.title,
-                       body=w.body, url="/my-picks", at=at, expires_at=r["settled_at"] + RESULT_WINDOW, zone=r["timezone"]):
+                       body=w.body, url=f"/my-picks#parlay-{r['id']}", at=at, expires_at=r["settled_at"] + RESULT_WINDOW,
+                       zone=r["timezone"]):
             done += 1
     return done
 
 
 LINEUPS_SQL = f"""
-SELECT DISTINCT v.user_id, f.id AS fixture_id, f.kickoff_at, th.name AS home, ta.name AS away, a.language, a.timezone
+SELECT DISTINCT v.user_id, f.id AS fixture_id, f.kickoff_at, th.name AS home, ta.name AS away,
+       th.is_national AS home_national, ta.is_national AS away_national, a.language, a.timezone,
+       (SELECT p.time_format FROM customer.preferences p WHERE p.user_id = v.user_id) AS time_format
   FROM customer.favorites v
   JOIN core.fixtures f ON f.home_team_id = v.team_id OR f.away_team_id = v.team_id
   JOIN auth.users a ON a.id = v.user_id AND a.status = 'active'
@@ -139,7 +166,8 @@ def lineup_alerts(conn: psycopg.Connection[Any], *, at: datetime) -> int:
     with conn.cursor(row_factory=dict_row) as cur:
         rows = cur.execute(LINEUPS_SQL, {"at": at, "until": at + LINEUP_AHEAD, "category": "lineup", "inbox": rules.inbox_on()}).fetchall()
     for r in rows:
-        w = texts.lineups(r["home"], r["away"], r["kickoff_at"], r["timezone"], texts.locale_of(r["language"]))
+        locale = texts.locale_of(r["language"])
+        w = texts.lineups(*_sides(r, locale), r["kickoff_at"], r["timezone"], locale, time_format_of(r["time_format"]))
         if rules.queue(conn, user_id=int(r["user_id"]), category="lineup", key=f"lineup:{r['fixture_id']}", title=w.title,
                        body=w.body, url=f"/matches/{r['fixture_id']}#lineups", at=at, expires_at=r["kickoff_at"],
                        zone=r["timezone"]):
@@ -148,7 +176,8 @@ def lineup_alerts(conn: psycopg.Connection[Any], *, at: datetime) -> int:
 
 
 REMINDERS_SQL = f"""
-SELECT m.user_id, m.fixture_id, m.minutes_before, f.kickoff_at, th.name AS home, ta.name AS away, a.language, a.timezone
+SELECT m.user_id, m.fixture_id, m.minutes_before, f.kickoff_at, th.name AS home, ta.name AS away,
+       th.is_national AS home_national, ta.is_national AS away_national, a.language, a.timezone
   FROM customer.match_alerts m
   JOIN core.fixtures f ON f.id = m.fixture_id
   JOIN auth.users a ON a.id = m.user_id AND a.status = 'active'
@@ -168,7 +197,8 @@ def match_reminders(conn: psycopg.Connection[Any], *, at: datetime) -> int:
         rows = cur.execute(REMINDERS_SQL, {"at": at, "lead": at + REMINDER_LEAD}).fetchall()
     for r in rows:
         minutes = int(r["minutes_before"])
-        w = texts.reminder(minutes, r["home"], r["away"], texts.locale_of(r["language"]))
+        locale = texts.locale_of(r["language"])
+        w = texts.reminder(minutes, *_sides(r, locale), locale)
         if rules.queue(conn, user_id=int(r["user_id"]), category="reminder", key=f"reminder:{r['fixture_id']}:{minutes}",
                        title=w.title, body=w.body, url=f"/matches/{r['fixture_id']}", at=at, expires_at=r["kickoff_at"],
                        zone=r["timezone"], not_before=r["kickoff_at"] - timedelta(minutes=minutes)):
@@ -177,25 +207,41 @@ def match_reminders(conn: psycopg.Connection[Any], *, at: datetime) -> int:
 
 
 DIGEST_READERS_SQL = f"""
-SELECT a.id AS user_id, a.language, a.timezone FROM auth.users a
+SELECT a.id AS user_id, a.language, a.timezone,
+       (SELECT p.time_format FROM customer.preferences p WHERE p.user_id = a.id) AS time_format
+  FROM auth.users a
  WHERE a.status = 'active' AND {_for('a.id')}
    AND EXISTS (SELECT 1 FROM customer.favorites v WHERE v.user_id = a.id)
 """
 
 DIGEST_MATCHES_SQL = """
-SELECT f.id, f.kickoff_at, th.name AS home, ta.name AS away
+SELECT f.id, f.kickoff_at, th.name AS home, ta.name AS away,
+       th.is_national AS home_national, ta.is_national AS away_national,
+       f.home_team_id = ANY(mine.teams) AS home_mine, f.away_team_id = ANY(mine.teams) AS away_mine, count(*) OVER () AS total
   FROM core.fixtures f
+  CROSS JOIN (SELECT ARRAY(SELECT v.team_id FROM customer.favorites v
+                            WHERE v.user_id = %(u)s AND v.kind = 'team' AND v.notify) AS teams) mine
   JOIN core.competition_seasons cs ON cs.id = f.competition_season_id
   JOIN core.teams th ON th.id = f.home_team_id
   JOIN core.teams ta ON ta.id = f.away_team_id
  WHERE f.kickoff_at >= %(start)s AND f.kickoff_at < %(end)s AND f.kickoff_at > %(at)s AND f.status_group = 'scheduled'
-   AND (EXISTS (SELECT 1 FROM customer.favorites v WHERE v.user_id = %(u)s AND v.kind = 'team' AND v.notify
-                 AND v.team_id IN (f.home_team_id, f.away_team_id))
+   AND (f.home_team_id = ANY(mine.teams) OR f.away_team_id = ANY(mine.teams)
         OR EXISTS (SELECT 1 FROM customer.favorites v WHERE v.user_id = %(u)s AND v.kind = 'league'
                     AND v.league_id = cs.competition_id))
- ORDER BY f.kickoff_at, f.id
+ ORDER BY (f.home_team_id = ANY(mine.teams) OR f.away_team_id = ANY(mine.teams)) DESC, f.kickoff_at, f.id
  LIMIT 50
 """
+"""The day's matches of what the reader follows: their teams' first, then their leagues', each in the order they start."""
+
+
+def _teams_today(matches: list[dict[str, Any]], locale: Locale) -> list[str]:
+    """The reader's teams that play today, once each, in the order they start."""
+    names: list[str] = []
+    for m in matches:
+        for mine, name in zip((m["home_mine"], m["away_mine"]), _sides(m, locale), strict=True):
+            if mine and name not in names:
+                names.append(name)
+    return names
 
 
 def digest(conn: psycopg.Connection[Any], *, at: datetime) -> int:
@@ -220,10 +266,66 @@ def digest(conn: psycopg.Connection[Any], *, at: datetime) -> int:
         if not matches:
             continue
         first = matches[0]
-        w = texts.digest(first["home"], first["away"], len(matches) - 1, texts.locale_of(r["language"]))
+        locale = texts.locale_of(r["language"])
+        w = texts.digest(_teams_today(matches, locale), *_sides(first, locale), int(first["total"]) - 1, first["kickoff_at"], zone, locale,
+                         time_format_of(r["time_format"]))
         expires = datetime.combine(day, DIGEST_EXPIRES, tzinfo=rules.zone_of(zone)).astimezone(UTC)
         if rules.queue(conn, user_id=int(r["user_id"]), category="digest", key=key, title=w.title, body=w.body,
                        url="/home", at=at, expires_at=expires, zone=zone):
+            done += 1
+    return done
+
+
+PICKS_SQL = """
+SELECT d.fixture_id, f.kickoff_at, th.name AS home, ta.name AS away, th.is_national AS home_national, ta.is_national AS away_national
+  FROM picks.daily_shown d
+  JOIN core.fixtures f ON f.id = d.fixture_id
+  JOIN core.teams th ON th.id = f.home_team_id
+  JOIN core.teams ta ON ta.id = f.away_team_id
+ WHERE d.day = %(day)s AND f.kickoff_at > %(at)s AND f.status_group = 'scheduled'
+ ORDER BY f.kickoff_at, d.rank
+"""
+"""The day's picks a reader is shown whose match is still to start: the match and nothing of the pick (``picks.daily_shown``)."""
+
+PICKS_READERS_SQL = f"""
+SELECT a.id, a.email, a.role, a.language, a.timezone,
+       (SELECT p.time_format FROM customer.preferences p WHERE p.user_id = a.id) AS time_format
+  FROM auth.users a
+ WHERE a.status = 'active' AND ({LIVE_DEVICE.format(u='a.id')} OR %(inbox)s) AND {ASKED_FOR.format(u='a.id')}
+   AND NOT EXISTS (SELECT 1 FROM customer.push_notices n WHERE n.user_id = a.id AND n.dedup_key = %(key)s)
+"""
+
+
+def picks_today(conn: psycopg.Connection[Any], *, at: datetime) -> int:
+    """«Hoy hay picks» (UX-521): once a day to whoever asked for it, as soon as the day has a pick whose match is still to start. Not in
+    «solo fútbol» or a pause, nor to an account that cannot open Picks. A second pick of the day is not told again."""
+    day = calendar.local_day(at)
+    key = f"picks:{day.isoformat()}"
+    with conn.cursor(row_factory=dict_row) as cur:
+        picks = cur.execute(PICKS_SQL, {"day": day, "at": at}).fetchall()
+        if not picks:
+            return 0
+        readers = cur.execute(PICKS_READERS_SQL, {"category": "picks", "inbox": rules.inbox_on(), "key": key}).fetchall()
+    quiet = wellbeing.hidden_prices(conn, at)
+    readers = [r for r in readers if int(r["id"]) not in quiet]
+    if not readers:
+        return 0
+    accounts = membership.of_many(conn, readers, at)
+    done = 0
+    for r in readers:
+        user_id, zone = int(r["id"]), r["timezone"]
+        if user_id in accounts and accounts[user_id].limited:
+            continue
+        # told for the moment it arrives (the quiet hours): the ones still to start then, and that are today where the reader is
+        arrives = rules.quiet_until(at, zone) or at
+        today = rules.local_day(arrives, zone)
+        ahead = [p for p in picks if p["kickoff_at"] > arrives and rules.local_day(p["kickoff_at"], zone) == today]
+        if not ahead:
+            continue
+        locale = texts.locale_of(r["language"])
+        w = texts.picks_today(len(ahead), *_sides(ahead[0], locale), ahead[0]["kickoff_at"], zone, locale, time_format_of(r["time_format"]))
+        if rules.queue(conn, user_id=user_id, category="picks", key=key, title=w.title, body=w.body, url="/picks", at=at,
+                       expires_at=ahead[0]["kickoff_at"], zone=zone):
             done += 1
     return done
 
@@ -248,7 +350,10 @@ def membership_tomorrow(conn: psycopg.Connection[Any], *, at: datetime) -> int:
         if m.period_id is None or m.ends_at is None or m.state in ("suspended", "exempt", "none"):
             continue
         u = by_id[user_id]
-        w = texts.membership_tomorrow(texts.locale_of(u["language"]))
+        # said for the moment it arrives: one decided at night waits for the morning (the quiet hours)
+        arrives = rules.quiet_until(at, u["timezone"]) or at
+        w = texts.membership_ends(trial=m.kind == "trial", locale=texts.locale_of(u["language"]),
+                                  today=rules.local_day(arrives, u["timezone"]) >= rules.local_day(m.ends_at, u["timezone"]))
         if rules.queue(conn, user_id=user_id, category="account", key=f"account:membership:{m.period_id}",
                        title=w.title, body=w.body, url="/profile#membership", at=at, expires_at=m.ends_at,
                        zone=u["timezone"]):
@@ -257,7 +362,7 @@ def membership_tomorrow(conn: psycopg.Connection[Any], *, at: datetime) -> int:
 
 
 JOBS = (("results", pick_result_alerts), ("lineups", lineup_alerts), ("reminders", match_reminders),
-        ("digests", digest), ("membership", membership_tomorrow))
+        ("digests", digest), ("picks", picks_today), ("membership", membership_tomorrow))
 
 
 def collect(conn: psycopg.Connection[Any], *, at: datetime) -> JobsReport:
@@ -337,8 +442,9 @@ class DispatchReport:
 
 DUE_SQL = """
 SELECT n.id, n.user_id, n.category, n.dedup_key, n.title, n.body, n.url, n.expires_at, a.timezone,
-       COALESCE((SELECT p.push_off FROM customer.preferences p WHERE p.user_id = n.user_id), '{}') AS push_off
+       COALESCE(p.push_off, '{}') AS push_off, COALESCE(p.push_on, '{}') AS push_on
   FROM customer.push_notices n JOIN auth.users a ON a.id = n.user_id
+  LEFT JOIN customer.preferences p ON p.user_id = n.user_id
  WHERE n.status = 'queued' AND n.not_before <= %s
  ORDER BY n.not_before, n.id
  LIMIT %s
@@ -400,7 +506,7 @@ def _one(conn: psycopg.Connection[Any], http: httpx.Client, vapid: protocol.Vapi
         _drop(conn, n["id"], "expired")
         report.drop("expired")
         return
-    if category in rules.CATEGORIES and category in (n["push_off"] or ()):
+    if category in rules.CATEGORIES and not rules.wants(category, off=n["push_off"], on=n["push_on"]):
         _drop(conn, n["id"], "category_off")
         report.drop("category_off")
         return

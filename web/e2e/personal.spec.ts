@@ -206,18 +206,21 @@ test("two readers with different favourites: Partidos opens on each one's own, w
     ] as const) {
       await page.goto("/matches");
       await settle(page);
-      const scope = page.getByTestId("matches-scope");
-      await expect(scope, "chosen favourites: the reader's own first").toHaveAttribute(
-        "data-scope",
-        "mine",
+      const own = page.getByTestId("matches-mine");
+      await expect(own, "chosen favourites: the reader's own first").toHaveAttribute(
+        "aria-pressed",
+        "true",
       );
-      expect(count(await page.getByTestId("matches-scope-mine").textContent())).toBe(mine);
-      expect(count(await page.getByTestId("matches-scope-all").textContent())).toBe(today.length);
+      expect(count(await own.textContent())).toBe(mine);
+      expect(count(await page.getByTestId("matches-all").textContent())).toBe(today.length);
       const groups = page.getByTestId("competition-group");
       await expect(groups.first()).toBeVisible();
       await expect(page.getByTestId("match-row")).toHaveCount(mine);
       const head = groups.filter({ hasText: league }).first();
-      await expect(head.getByTestId("competition-why")).toHaveText(t.home.today.whyLeague);
+      await expect(head.getByTestId("league-star"), "their league, lit").toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
     }
     if (elsewhere) {
       const row = pageA.getByTestId("match-row").filter({ hasText: elsewhere.home.name }).first();
@@ -225,11 +228,14 @@ test("two readers with different favourites: Partidos opens on each one's own, w
         t.home.today.whyTeam.replace("{team}", elsewhere.home.name),
       );
     }
-    // «Todos»: every match of the day, for either reader
+    // «Todos»: every competition of the day, for either reader - open or closed, each says how many matches it has
     for (const page of [pageA, pageB]) {
-      await page.getByTestId("matches-scope-all").click();
-      await expect(page.getByTestId("matches-scope")).toHaveAttribute("data-scope", "all");
-      await expect(page.getByTestId("match-row")).toHaveCount(today.length, { timeout: 20_000 });
+      await page.getByTestId("matches-all").click();
+      await expect(page.getByTestId("matches-all")).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByTestId("matches-mine")).toHaveAttribute("aria-pressed", "false");
+      await expect(page.getByTestId("competition-group")).toHaveCount(byCompetition(today).size, {
+        timeout: 20_000,
+      });
     }
 
     // The picks: the same day's set and the same selections for both - personalisation never touches them
@@ -254,28 +260,39 @@ test("two readers with different favourites: Partidos opens on each one's own, w
       ((sameB.body as { data: { set: { items: unknown[] } | null } }).data.set?.items ?? []).length,
     );
     // the list as the page opens it: the next 24 hours (REVIEW point 13)
+    interface Selection {
+      market_key: string;
+      selection: string;
+      line: string;
+    }
+    type DayItem = Selection & { match: { fixture_id: number } };
     const shown = await getJson<{
-      data: { picks: Array<{ competition: Side; home: Side; away: Side }> };
+      data: { picks: Array<Selection & { fixture_id: number; competition: Side }> };
     }>(pageB.request, "/api/v1/picks?hours=24");
-    const all = shown.body.data.picks;
+    // the day's picks are on their cards, over it, and are not said again in the list (UX-510)
+    const key = (fixture: number, x: Selection) =>
+      [fixture, x.market_key, x.selection, Number(x.line)].join("|");
+    const ofDay = new Set(
+      ((sameB.body as { data: { set: { items: DayItem[] } | null } }).data.set?.items ?? []).map(
+        (i) => key(i.match.fixture_id, i),
+      ),
+    );
+    const all = shown.body.data.picks.filter((x) => !ofDay.has(key(x.fixture_id, x)));
     if (all.length > 0) {
-      await expect(pageB.getByTestId("picks-scope")).toHaveAttribute("data-scope", "mine");
       const theirs = all.filter((x) => x.competition.id === q[0]).length;
-      expect(count(await pageB.getByTestId("picks-scope-mine").textContent())).toBe(theirs);
-      expect(count(await pageB.getByTestId("picks-scope-all").textContent())).toBe(all.length);
-      if (theirs === 0) {
-        const empty = pageB.getByTestId("picks-mine-empty");
-        await expect(empty, "never «no picks» while there are some").toContainText(
-          String(all.length),
-        );
-        await empty.getByTestId("picks-mine-see-all").click();
+      const scope = pageB.getByTestId("picks-scope");
+      if (theirs === 0 || theirs === all.length) {
+        await expect(scope, "nothing to choose between").toHaveCount(0);
       } else {
+        await expect(scope).toHaveAttribute("data-scope", "mine");
+        expect(count(await pageB.getByTestId("picks-scope-mine").textContent())).toBe(theirs);
+        expect(count(await pageB.getByTestId("picks-scope-all").textContent())).toBe(all.length);
         await expect(pageB.getByTestId("pick-why").first()).toHaveText(t.home.today.whyLeague);
         await pageB.getByTestId("picks-scope-all").click();
+        await expect(scope).toHaveAttribute("data-scope", "all");
       }
-      await expect(pageB.getByTestId("picks-scope")).toHaveAttribute("data-scope", "all");
-      // lámina K01: «Todas las selecciones» is a compact table, one row per selection
-      await expect(pageB.getByTestId("selections-row").first()).toBeVisible();
+      // lámina K01: a compact table, one row per pick, in pages of 15
+      await expect(pageB.getByTestId("selections-row")).toHaveCount(Math.min(all.length, 15));
     } else {
       test.info().annotations.push({
         type: "data",
@@ -315,8 +332,8 @@ test("on a 320 px phone the reason fits on one line and nothing goes sideways", 
     await follow(page, [league[0]], team ? [team.id] : []);
     await page.goto("/matches");
     await settle(page);
-    const chips = page.locator('[data-testid="competition-why"], [data-testid="match-why"]');
-    await expect(chips.first()).toBeVisible();
+    const chips = page.getByTestId("match-why");
+    if (team) await expect(chips.first()).toBeVisible();
     for (const chip of await chips.all()) {
       const box = await chip.boundingBox();
       expect(box, "a chip on the page").not.toBeNull();

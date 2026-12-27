@@ -9,7 +9,7 @@
   "profile": "Profile",
   "glossary": "Glossary",
   "updates": "What's new",
-  "adminConsole": "Admin Console",
+  "adminConsole": "Console",
   "backToApp": "Back to the app",
   "previewAsUser": "Preview as a user",
   "previewing": "Previewing a user's experience",
@@ -17,23 +17,24 @@
   "previewNote": "Only the presentation changes; your real permissions do not.",
   "signOut": "Sign out",
   "mainNavigation": "Main navigation",
-  "adminNavigation": "Admin Console navigation",
+  "adminNavigation": "Console menu",
   "help": "Help",
   "more": "More",
   "moreTitle": "More",
   "moreDescription": "What does not fit in the bar: one tap away from any screen.",
-  "transparency": "Transparency",
+  "transparency": "How PrediGol is doing",
   "moreHint": {
-    "parlays": "Parlays built only from selections with value",
-    "odds": "The best price of every selection",
-    "transparency": "How PrediGol is doing",
-    "help": "Common questions, your messages and contact",
+    "parlays": "Several selections at one set of odds",
+    "odds": "The best odds of every match",
+    "transparency": "What we said, next to what happened",
+    "help": "Answers, your messages and how to write to us",
     "profile": "Account, membership, notices and privacy",
     "glossary": "What every word means",
     "updates": "What changed in PrediGol",
-    "news": "What the sources say about the coming matches",
+    "news": "What the press says about the next matches",
     "myPicks": "What you saved and how it went",
-    "teams": "Clubs, national teams and players"
+    "teams": "Clubs, national teams and players",
+    "streaks": "Teams repeating the same thing"
   },
   "install": {
     "label": "Install PrediGol",
@@ -47,7 +48,7 @@
   "moreUnread": "something new",
   "whatsapp": {
     "label": "Write to us on WhatsApp",
-    "hint": "A person answers; with a code of where you were"
+    "hint": "A person answers you"
   },
   "news": "News",
   "teams": "Teams",
@@ -84,5 +85,6 @@
     "didYouMean": "Did you mean…?",
     "scope": "It finds teams, national teams, players, competitions and matches.",
     "keys": "↑ ↓ to move · Enter to open · Esc to close"
-  }
+  },
+  "streaks": "Streaks"
 }

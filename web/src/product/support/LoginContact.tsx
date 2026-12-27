@@ -1,6 +1,6 @@
 /**
  * «¿No puedes entrar?» under the sign-in (plan UX, A14; section 32): the WhatsApp number and the reply address, read
- * from a public route, for whoever cannot sign in - the urgent «access» case. Nothing while the owner has given neither.
+ * from a public route, for whoever cannot sign in - the urgent «access» case. While the owner has given neither, whom to ask.
  */
 import { useQuery } from "@tanstack/react-query";
 import { Mail, MessageCircle } from "lucide-react";
@@ -15,7 +15,17 @@ export function LoginContact() {
   const q = useQuery(live.supportContact);
   const whatsapp = q.data?.whatsapp ?? null;
   const email = q.data?.email ?? null;
-  if (!whatsapp && !email) return null;
+  if (q.isPending) return null;
+  // no number and no address yet: whoever invited them can let them in again (the console gives a temporary password)
+  if (!whatsapp && !email)
+    return (
+      <p
+        className="mt-3 text-center text-xs text-muted-foreground"
+        data-testid="login-contact-none"
+      >
+        {t("support.login.none")}
+      </p>
+    );
   return (
     <div
       className="mt-3 flex flex-col items-center gap-0.5 text-center"

@@ -14,6 +14,7 @@ import {
   Bookmark,
   BrainCircuit,
   CalendarDays,
+  Flame,
   House,
   Layers,
   LifeBuoy,
@@ -202,6 +203,13 @@ export const moreNav: MoreItem[] = [
     hint: "nav.moreHint.odds",
     icon: TrendingUp,
     testId: "more-odds",
+  },
+  {
+    to: "/streaks",
+    label: "nav.streaks",
+    hint: "nav.moreHint.streaks",
+    icon: Flame,
+    testId: "more-streaks",
   },
   {
     to: "/transparency",

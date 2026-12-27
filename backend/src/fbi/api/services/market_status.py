@@ -48,8 +48,8 @@ from pydantic import Field, model_validator
 from fbi.api.contracts.intelligence.base import IntelligenceModel, UtcDatetime
 from fbi.api.contracts.intelligence.vocab import MarketState
 from fbi.market.catalogue import DEFINITIONS_SQL, market_key_for, spec_from_row
-from fbi.market.rules import RULES, RULES_BY_KEY, explain
-from fbi.odds.quote_taxonomy import PROVIDER, SCOPE, BetSpec, spec_for
+from fbi.market.rules import RULES, RULES_BY_KEY, explain, rule_for
+from fbi.odds.quote_taxonomy import PROVIDER, SCOPE, BetSpec, extracted_specs, spec_for
 
 CATALOG_VERSION: Final = "market-states-v1"
 """The version of the RULES below (checks, order, thresholds). A new threshold or check is a new version, never an edit."""
@@ -167,7 +167,9 @@ class Evidence:
     """The rule is in ``market.settlement_rules`` and liquidable there too (what settlement reads)."""
     discovery_fixtures: float | None = None
     discovery_books: float | None = None
-    """For a bet whose prices are not extracted: the newest discovery run (``intel.market_registry``). Reported, never judged."""
+    """For a bet whose prices are not extracted: the newest discovery run (``intel.market_registry``). Reported, never judged - but for the bets
+    the page reads off the book alone (``quote_taxonomy.SHOWN``, IA-574): nothing of theirs is stored to count, and the provider's own answers are
+    where their matches and their houses are."""
 
     @property
     def settleable_share(self) -> float | None:
@@ -327,11 +329,25 @@ def collect(conn: psycopg.Connection[Any], *, at: datetime | None = None) -> Fac
     return facts_from_rows(at, raw)
 
 
+def _read_off_the_book(entry: CatalogEntry, facts: Facts, fixtures: float | None, books: float | None) -> dict[str, Any]:
+    """The prices of a bet that is shown and never stored: its matches and houses are those of the discovery run, and whether it can be settled is
+    what its rule's other markets say (they read the same figure of the result)."""
+    if not any(spec_for(b).shown for b in entry.bet_ids) or not fixtures:
+        return {}
+    ruled = [facts.prices[k] for k in facts.prices if (s := _spec_of(k)) is not None and (r := rule_for(s)) is not None and r.key == entry.rule_key]
+    settled = max(ruled, key=lambda x: int(x["finished"]), default={"finished": 0, "settleable": 0})
+    return {"priced": int(fixtures), "books_median": books, "finished": settled["finished"], "settleable": settled["settleable"]}
+
+
+def _spec_of(key: str) -> BetSpec | None:
+    return next((s for s in extracted_specs() if unit_key(s) == key), None)
+
+
 def evidence_for(entry: CatalogEntry, facts: Facts) -> Evidence:
-    p = facts.prices.get(entry.key, {})
     disc = [facts.discovery[b] for b in entry.bet_ids if b in facts.discovery]
     disc_fixtures = [f for d in disc if (f := d.get("fixtures")) is not None]
     disc_books = [b for d in disc if (b := d.get("books")) is not None]
+    p = facts.prices.get(entry.key) or _read_off_the_book(entry, facts, max(disc_fixtures, default=None), max(disc_books, default=None))
     return Evidence(
         priced_fixtures=int(p.get("priced", 0)), books_median=p.get("books_median"), fixtures_3_books=int(p.get("priced_3", 0)),
         books_max=int(p.get("books_max", 0)), priced_finished=int(p.get("finished", 0)), settleable=int(p.get("settleable", 0)),

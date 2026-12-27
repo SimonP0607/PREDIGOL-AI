@@ -133,7 +133,7 @@ export interface Me {
   schedule_difficulty?: boolean;
   /** The expected table with the provider's xG on a competition's page (plan PM, PM-09-06; BE-124; FBI_EXPECTED_TABLE, off until its window). */
   expected_table?: boolean;
-  /** One Inicio for everyone, with the «Tus favoritos» strip (plan de correcciones UX, AP-I01, decision D1) (FBI_HOME_UNIFIED, off by default). */
+  /** One Inicio for everyone (plan de correcciones UX, AP-I01, decision D1; FBI_HOME_UNIFIED). Not read since UX-506: there is no other. */
   home_unified?: boolean;
   /** A match's markets as a bookmaker lays them out (plan de correcciones UX, AP-P08, decision D6) (FBI_MARKETS_V3, off by default). */
   markets_v3?: boolean;

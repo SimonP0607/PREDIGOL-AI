@@ -76,7 +76,7 @@ export function Markdown({ text, className }: { text: string; className?: string
         }
         if (b.kind === "table") {
           return (
-            <div key={i} className="overflow-x-auto rounded-md border border-border">
+            <div key={i} className="relative overflow-x-auto rounded-md border border-border">
               <table className="w-full text-caption">
                 <thead className="bg-muted/50 text-left text-subtle-foreground">
                   <tr>
