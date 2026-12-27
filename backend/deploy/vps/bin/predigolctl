@@ -126,6 +126,7 @@ cmd_deploy() {
   apply_grants || { log "GRANTS FAILED - the running services were not touched"; notify "despliegue $new_be: los permisos de la base FALLARON"; exit 1; }
   ops python -m scripts.db_maintenance partitions > /dev/null
   media_folder
+  readers_first
   compose up -d --remove-orphans
   if ! wait_healthy "api web caddy" 300; then
     log "deploy: not healthy - roll back with: predigolctl rollback"
@@ -152,6 +153,7 @@ cmd_rollback() {
   docker image inspect "predigol-backend:$be" "predigol-web:$web" > /dev/null || { log "the previous images are gone"; exit 1; }
   export PREDIGOL_VERSION="$be" PREDIGOL_WEB_VERSION="$web"
   log "rollback to backend $be, web $web (the database schema stays where it is: see README before downgrading)"
+  readers_first --no-build
   compose up -d --no-build --remove-orphans
   record_versions "$be" "$web"
   printf '%s\t%s\t%s\t%s\t%s\trollback\n' "$(date -u +%FT%TZ)" "$be" "$web" "-" "-" >> "$STATE/deploys.log"
