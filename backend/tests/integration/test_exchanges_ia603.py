@@ -215,6 +215,27 @@ async def test_a_reader_gets_them_only_with_the_switch_on(db: psycopg.Connection
     assert goals["key"] == "goals.total" and goals["lines"][0]["line"] == "2.5" and [s["selection"] for s in goals["lines"][0]["selections"]] == ["Over", "Under"]
 
 
+async def test_one_of_the_three_can_be_left_out_and_nothing_else_moves(db: psycopg.Connection[Any], seed: Seed, monkeypatch: pytest.MonkeyPatch) -> None:
+    """IA-609 (asked by UX): the owner may leave one out without touching the other two."""
+    ko = AT + timedelta(hours=3)
+    fid = match(db, LEAGUE, "Hearts", "Hibernian", ko)
+    kalshi = Theirs("kalshi", [of("kalshi", "K1", "Hearts", "Hibernian", ko)], {"K1": result("0.50", "0.27", "0.26")})
+    smarkets = Theirs("smarkets", [of("smarkets", "S1", "Hearts", "Hibernian", ko, "scotland-premiership")], {"S1": result("0.50", "0.27", "0.26")})
+    await job.run_pass(db, three(kalshi=kalshi, smarkets=smarkets), at=AT, cfg=CFG)
+    monkeypatch.setenv("FBI_EXCHANGES", "on")
+
+    def told() -> list[str]:
+        clear_shared()
+        return [e["key"] for e in client(db).get(ROUTE.format(f=fid)).json()["data"]["exchanges"]]
+
+    assert told() == ["kalshi", "smarkets"], "the three by default"
+    monkeypatch.setenv("FBI_EXCHANGE_KALSHI", "off")
+    assert told() == ["smarkets"] and len(rows(db, "SELECT 1 FROM market.exchange_book")) == 2, "left out of the page, and still kept"
+    monkeypatch.setenv("FBI_EXCHANGE_KALSHI", "on")
+    monkeypatch.setenv("FBI_EXCHANGE_POLYMARKET", "off")
+    assert told() == ["kalshi", "smarkets"]
+
+
 async def test_what_the_passes_brought_and_who_was_nearer(db: psycopg.Connection[Any], seed: Seed) -> None:
     ko = AT + timedelta(hours=1)
     fid = match(db, LEAGUE, "Hearts", "Hibernian", ko)

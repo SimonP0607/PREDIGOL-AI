@@ -456,6 +456,16 @@ def exchanges_on() -> bool:
     return (environment().get(EXCHANGES) or "").strip().lower() == "on"
 
 
+EXCHANGE_SHOWN: Final[dict[str, str]] = {"kalshi": "FBI_EXCHANGE_KALSHI", "polymarket": "FBI_EXCHANGE_POLYMARKET", "smarkets": "FBI_EXCHANGE_SMARKETS"}
+
+
+def exchange_shown(exchange: str) -> bool:
+    """Whether readers get the prices of ONE of the three (IA-609, asked by UX): ``FBI_EXCHANGE_KALSHI``, ``FBI_EXCHANGE_POLYMARKET`` and
+    ``FBI_EXCHANGE_SMARKETS``, on by default. ``off`` leaves that one out of ``GET /matches/{id}/exchanges`` and touches nothing else: it is still read
+    and kept, and the other two are served as ever."""
+    return user_switch(EXCHANGE_SHOWN[exchange], default=True)
+
+
 def markets_v3_on() -> bool:
     """Whether a match's markets as a bookmaker lays them out (plan de correcciones UX, AP-P08, decision D6) is on (``FBI_MARKETS_V3``, off by default)."""
     return user_switch(MARKETS_V3, default=False)
