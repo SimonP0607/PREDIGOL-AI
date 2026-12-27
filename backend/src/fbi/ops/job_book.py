@@ -56,14 +56,17 @@ fitted on every outcome, whose row counts the fits written; ``channel_daily`` (B
 row counts one when it left (that is how the next pass knows); and ``family_match`` (IA-578), the counts of the matches whose line-ups have just come
 in."""
 
-_ID_SUFFIX: Final = re.compile(r"(_sweep|_retry_\d{4}|_\d{4})$")
+_ID_SUFFIX: Final = re.compile(r"(_sweep|_retry_\d{4}|_\d{4}|_catch_up|_resume)$")
 _IN_PLAY: Final = {"live_odds": "live_odds_capture", "live_match": "live_match_capture"}
+_WHOLE: Final = frozenset({"quality_sweep"})
+"""The ids that end as a sweep and are their type whole."""
 
 
 def job_type_of(job_id: str) -> str:
     """A scheduled job's id in the worker's heartbeat -> the job type of its ledger rows. Most ids are their type; the in-play pair is
-    ``<id>_capture``, and the sweeps, the retries and the nightly fills (``x_sweep``, ``x_retry_0840``, ``x_0050``) write under ``x``."""
-    return _IN_PLAY.get(job_id) or _ID_SUFFIX.sub("", job_id)
+    ``<id>_capture``, and the sweeps, the retries, the nightly fills and what a start catches up on (``x_sweep``, ``x_retry_0840``, ``x_0050``,
+    ``x_catch_up``, ``x_resume``) write under ``x``. IA-589: ``quality_sweep`` is its own type, and the console called it «otra»."""
+    return _IN_PLAY.get(job_id) or (job_id if job_id in _WHOLE else _ID_SUFFIX.sub("", job_id))
 
 
 SKIPPED_SWITCH_OFF: Final = "interruptor_apagado"

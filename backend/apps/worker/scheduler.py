@@ -1404,6 +1404,24 @@ def _news_stories_now() -> None:
         log.info("news_stories.pass", **{k: v for k, v in r.as_json().items() if k not in ("errors", "at")}, errors=r.errors[:3])
     except Exception as exc:
         log.error("news_stories.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+    _news_sweep_now()
+
+
+def _news_sweep_now() -> None:
+    """The sweep of general news (IA-585, ``FBI_NEWS_SWEEP``), a step of the news pass on a connection of its own: when it is on and three hours have
+    gone by, it searches, reads and writes its stories. Never raises, and what the pipeline did stands whatever happens here."""
+    from fbi.news import sweep
+
+    if sweep.mode() != "on":
+        return
+    try:
+        with _connect() as conn:
+            done = sweep.run(conn, at=now())
+            conn.commit()
+        if done.skipped != "not_due":
+            log.info("news_sweep.run", **done.as_json())
+    except Exception as exc:
+        log.error("news_sweep.failed", error=f"{type(exc).__name__}: {exc}"[:300])
 
 
 async def _news_stories() -> None:

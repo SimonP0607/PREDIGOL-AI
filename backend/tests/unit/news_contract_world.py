@@ -8,6 +8,7 @@ Teams, players and outlets are fictitious; every address is under ``.invalid``. 
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -28,7 +29,7 @@ from fbi.api.contracts.news import NewsSearch
 from fbi.api.services import analysis_sources as c07
 from fbi.api.services import news_v2 as c06
 from fbi.factlinks import views
-from fbi.newsdesk.reads import Bundle, Entity, Item, Story, Version
+from fbi.newsdesk.reads import Bundle, Entity, Item, Labels, Story, Version
 
 AT = datetime(2026, 11, 21, 19, 0, tzinfo=UTC)
 NORTE, SUR = 770001, 770002
@@ -65,6 +66,11 @@ def ent(item_id: int, kind: str, eid: int, name: str | None, role: str = "protag
 
 # ── the stories of the window ────────────────────────────────────────────────────────────────────────────────────────
 
+def general_text(s: Story) -> Story:
+    """A story whose words are the general reader's (IA-585): shown while one of its articles may be linked."""
+    return replace(s, text_version="news-general-v1")
+
+
 def convocatoria() -> Bundle:
     key = "st-ej-convocatoria-norte"
     s = story(key, level="oficial", category="selecciones", at=AT - timedelta(minutes=34),
@@ -88,19 +94,24 @@ def convocatoria() -> Bundle:
 
 def sancion() -> Bundle:
     key = "st-ej-sancion-sur"
-    s = story(key, level="un_medio", category="bajas_y_sanciones", at=AT - timedelta(hours=5))
+    s = general_text(story(key, level="un_medio", category="bajas_y_sanciones", at=AT - timedelta(hours=5),
+                           headline="L. Ejemplo se pierde el próximo partido del Club Ejemplo Sur por sanción",
+                           summary="El lateral L. Ejemplo no jugará el próximo partido del Club Ejemplo Sur por acumulación de tarjetas."))
     items = [item(21, key, "Radio Ejemplo", "https://radio.ejemplo.invalid/deportes/lateral-sur", seen=AT - timedelta(hours=5),
                   published=AT - timedelta(hours=5, minutes=10), structured=False, level="link", state="verificada_pendiente_derechos")]
-    return bundle(s, items, [ent(21, "team", SUR, "Club Ejemplo Sur"), ent(21, "player", L_EJEMPLO, "L. Ejemplo", method="alias",
-                                                                          confidence="0.92")])
+    return replace(bundle(s, items, [ent(21, "team", SUR, "Club Ejemplo Sur"), ent(21, "player", L_EJEMPLO, "L. Ejemplo", method="alias",
+                                                                                   confidence="0.92")]), labels=Labels("absence", "alta"))
 
 
 def rumor() -> Bundle:
     key = "st-ej-rumor-fichaje"
-    s = story(key, level="rumor", category="fichajes", at=AT - timedelta(hours=9))
+    s = general_text(story(key, level="rumor", category="fichajes", at=AT - timedelta(hours=9),
+                           headline="El Club Ejemplo Sur estaría interesado en un delantero de la Liga Ficticia",
+                           summary="El Club Ejemplo Sur podría buscar un delantero de la Liga Ficticia para enero."))
     items = [item(31, key, "Portal Ejemplo", "https://portal.ejemplo.invalid/rumor-fichaje", seen=AT - timedelta(hours=9),
                   published=AT - timedelta(hours=9, minutes=5), level="link", state="verificada_pendiente_derechos")]
-    return bundle(s, items, [ent(31, "team", SUR, "Club Ejemplo Sur", role="mencionado", method="alias", confidence="0.7")])
+    return replace(bundle(s, items, [ent(31, "team", SUR, "Club Ejemplo Sur", role="mencionado", method="alias", confidence="0.7")]),
+                   labels=Labels("transfer", "baja"))
 
 
 def en_moderacion() -> Bundle:
@@ -185,6 +196,35 @@ def general() -> NewsPrivate:
     return NewsPrivate(freshness=Freshness(generated_at=AT, stale=False), view="busqueda", search=body, story_status=c06.NO_DATA)
 
 
+def barrido() -> Bundle:
+    """C-06 1.2 (IA-585): a story of the sweep of general news - three outlets tell it, two of them on their own, and none of them allows more than its
+    link; PrediGol's own headline is shown all the same, with what kind of news it is and how much it can weigh."""
+    key = "st-gen-3f1c9a5b7d2e4860ab12"
+    s = general_text(story(key, level="dos_origenes", category="fichajes", at=AT - timedelta(hours=2), claim_type="fichajes",
+                           headline="El Club Ejemplo Sur ficha a L. Ejemplo hasta 2029",
+                           summary="El Club Ejemplo Sur anunció el fichaje de L. Ejemplo, que firma por tres temporadas y llega libre.",
+                           headline_en="Club Ejemplo Sur sign L. Ejemplo until 2029",
+                           summary_en="Club Ejemplo Sur announced the signing of L. Ejemplo, who joins on a free transfer on a three-season deal."))
+    items = [item(61, key, "diario.ejemplo.invalid", "https://diario.ejemplo.invalid/fichajes/l-ejemplo", seen=AT - timedelta(hours=8),
+                  published=AT - timedelta(hours=11), level="link", state="verificada_pendiente_derechos"),
+             item(62, key, "radio.ejemplo.invalid", "https://radio.ejemplo.invalid/deportes/l-ejemplo", seen=AT - timedelta(hours=8),
+                  published=AT - timedelta(hours=9), level="link", state="desconocida"),
+             item(63, key, "portal.ejemplo.invalid", "https://portal.ejemplo.invalid/l-ejemplo", seen=AT - timedelta(hours=2),
+                  published=AT - timedelta(hours=3), level="link", state="desconocida")]
+    crest = replace(ent(61, "team", SUR, "Club Ejemplo Sur", method="alias", confidence="0.8"), image_url="https://escudos.ejemplo.invalid/sur.png")
+    return replace(bundle(s, items, [crest]),
+                   labels=Labels("transfer", "media", True))
+
+
+def portada_barrido() -> NewsPrivate:
+    """C-06 1.2: the front page the sweep fills - what three outlets tell leads -, beside a story with no headline of ours, which is not a card."""
+    untitled = bundle(story("st-ej-solo-enlaces", level="un_medio", category="fichajes", at=AT - timedelta(hours=1)),
+                      [item(71, "st-ej-solo-enlaces", "portal.ejemplo.invalid", "https://portal.ejemplo.invalid/otra", seen=AT - timedelta(hours=1),
+                            published=AT - timedelta(hours=1), level="link", state="desconocida")], [])
+    body = c06.front_of([rumor(), untitled, barrido()], [], at=AT, followed=None, upcoming={SUR: KICKOFF})
+    return NewsPrivate(freshness=Freshness(generated_at=AT, stale=False), view="portada", front=body, story_status=c06.NO_DATA)
+
+
 def partido_sin_busqueda() -> NewsPrivate:
     """C-06 1.1: a match the web was never searched for: «buscamos y no hubo nada» is not said - sin_datos and 0 pages."""
     searched_at, sources_checked = c06.search_fields(NewsSearch(searched="no", searches=0, sources_read=0))
@@ -197,7 +237,7 @@ def partido_sin_busqueda() -> NewsPrivate:
 def c06_cases() -> dict[str, NewsPrivate]:
     return {"portada": front(followed=c06.Followed(frozenset({NORTE}), frozenset())), "portada_vacia": front_empty(),
             "noticia": noticia(), "noticia_retirada": noticia_retirada(), "busqueda": busqueda(), "partido": partido(),
-            "general": general(), "partido_sin_busqueda": partido_sin_busqueda()}
+            "general": general(), "partido_sin_busqueda": partido_sin_busqueda(), "portada_barrido": portada_barrido()}
 
 
 # ── C-07 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────

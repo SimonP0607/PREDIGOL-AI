@@ -34,6 +34,8 @@ const PAGES = [
   "/parlays",
   "/odds",
   "/streaks",
+  "/donde-verlo",
+  "/que-le-sirve",
   "/reto",
   "/my-picks",
   "/profile",

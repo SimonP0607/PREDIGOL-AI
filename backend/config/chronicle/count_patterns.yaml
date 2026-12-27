@@ -1,0 +1,33 @@
+# What matches whose two sides came alike in the corners, the cards, the shots or the goals of the first half went on to be (IA-590;
+# fbi.api.services.count_patterns).
+#
+# Counted with `python -m scripts.count_patterns measure` on 27-dic-2026 over the 139,227 finished matches of the competitions PrediGol follows from
+# 20-dic-2022 to 26-dic-2026 (corners in 85,384 of them, cards in 84,038, shots in 84,712, goals of the first half in 139,209), as the packet's own block
+# counts them (fbi.ai.count_form): the line of each competition is the half line its matches of the `days` before fell on either side of most evenly, from
+# `league_min` matches; `many`, both sides with 7 or more of their last ten over it; `few`, both with 3 or fewer; and in both cases `apart` of a hundred, at
+# least, from what is usual there. `positive`: those that then went the same way; `usual`: how many would have at the pace of each match's competition. A
+# match that went to extra time counts for the first half alone.
+#
+# Each half of the time counted apart (earlier and later): every one of the eight holds in both.
+#   corners many: 54.1 % of 750 (usual 51.2) and 58.1 % of 872 (usual 51.3)
+#   corners few: 55.6 % of 937 (usual 51.3) and 57.0 % of 669 (usual 51.4)
+#   cards many: 59.5 % of 739 (usual 51.3) and 56.1 % of 531 (usual 52.1)
+#   cards few: 57.6 % of 877 (usual 52.4) and 61.7 % of 812 (usual 51.4)
+#   shots many: 64.9 % of 1071 (usual 50.7) and 69.5 % of 1801 (usual 50.5)
+#   shots few: 66.3 % of 1343 (usual 50.5) and 63.1 % of 719 (usual 50.7)
+#   goals_1h many: 62.4 % of 482 (usual 59.6) and 66.8 % of 464 (usual 59.9)
+#   goals_1h few: 64.1 % of 908 (usual 61.2) and 61.8 % of 1242 (usual 57.6)
+version: count-patterns/1
+measured_on: 2026-12-27
+since: 2024-07-01
+days: 365
+league_min: 50
+n: 10
+many: 7
+few: 3
+apart: 15
+counts:
+  corners: {many: {matches: 1622, positive: 913, usual: 831.5}, few: {matches: 1606, positive: 902, usual: 824.3}}
+  cards: {many: {matches: 1270, positive: 738, usual: 656.1}, few: {matches: 1689, positive: 1006, usual: 877.2}}
+  shots: {many: {matches: 2872, positive: 1947, usual: 1451.6}, few: {matches: 2062, positive: 1344, usual: 1043.0}}
+  goals_1h: {many: {matches: 946, positive: 611, usual: 564.8}, few: {matches: 2150, positive: 1350, usual: 1271.3}}

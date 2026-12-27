@@ -347,7 +347,7 @@ _NARRATIVE_SECTIONS: Final = ("como_llega_local", "como_llega_visitante", "que_e
                               "riesgos", "mercados_interesantes", "conclusion")
 
 SURFACES: Final[tuple[Surface, ...]] = (
-    Surface("extract-v1", ("extract-v1",), ("fbi.ai.collectors:extract_request", "fbi.ai.collectors:collect_web"),
+    Surface("extract-v1", ("extract-v1", "extract-v6"), ("fbi.ai.collectors:extract_request", "fbi.ai.collectors:collect_web"),
             _attr("fbi.ai.prompts", "EXTRACT_SCHEMA"), True, "evidence (the production packet reads it)",
             {"items[].result_id": "id", "items[].player": "id", "items[].claim": "shape", "items[].published_at": "date"},
             note="items[].claim is prose with no quote: the reason AD-A01 replaces it with extract-v4 (claim-v2, a checked quote)"),
@@ -426,6 +426,23 @@ SURFACES: Final[tuple[Surface, ...]] = (
             "nothing reads them before AD-G07 and FBI_NEWS_V2)",
             {f"{lang}.{part}": v for lang in ("es", "en") for part, v in _NEWS_TEXT.items()},
             note="every sentence checked against the facts it cites, the health filter and the anti-copy verifier (fbi.news.writer)"),
+    Surface("news-general-v1", ("news-general-v1",), ("fbi.news.general:request", "fbi.news.sweep:run.read"),
+            _attr("fbi.news.general", "SCHEMA"), True, "evidence with attributes.scope = general and the versions of news.stories the news page serves "
+            "(IA-585: FBI_NEWS_SWEEP; nobody sees them while FBI_NEWS_V2 is off, and no packet carries them)",
+            {"entries[].result_id": "id", "entries[].sport": "id", "entries[].person": "id", "entries[].speaker": "id", "entries[].teams[]": "id", "entries[].competition": "id",
+             "entries[].country": "id", "entries[].credited_to": "id", "entries[].day": "date", "entries[].claim": "shape", "entries[].headline": "shape",
+             "entries[].claim_en": "shape", "entries[].headline_en": "shape", "entries[].hook_why": "shape"},
+            note="claim and headline (and their English) are PrediGol's own prose, with no quote; the server keeps an entry only when the page writes its "
+                 "numbers and its names and it is Spanish, shows its words only when they are no copy, and drops a player said to be out who is in no squad "
+                 "of his team (fbi.news.general.problem and own_words, fbi.news.sweep). hook_why is for the reading by hand: nobody is shown it"),
+    Surface("news-general-check-v1", ("news-general-check-v1",), ("fbi.news.general:check_request", "fbi.news.sweep:run.look"),
+            _attr("fbi.news.general", "CHECK_SCHEMA"), True, "the second look of the general news (IA-585): it decides whether a page is kept and whether its "
+            "headline is ever shown, it puts right a wrong one and finds a page less striking than the reader did (fbi.news.general.after_look), and a story "
+            "whose pages contradict each other is not shown",
+            {"checks[].case_id": "id", "checks[].sport": "id", "checks[].news": "shape", "checks[].headline_fault": "shape", "checks[].sentence_fault": "shape",
+             "checks[].others_fault": "shape", "checks[].hook_why": "shape", "checks[].headline_fixed": "shape", "checks[].headline_fixed_en": "shape", "checks[].sentence_fixed": "shape", "checks[].sentence_fixed_en": "shape"},
+            note="the faults and hook_why are for the reading by hand and nobody is shown them; a correction is used only when it stands the checks of any other words of the "
+                 "reader (fbi.news.general.after_look)"),
     Surface("chronicle-v4", ("chronicle-v4",),
             ("fbi.chronicle.writer:request", "fbi.chronicle.v4_job:caller.call", "fbi.chronicle.v4_job:task_of"),
             _attr("fbi.chronicle.writer", "SCHEMA"), False, "ai.chronicles (IA-103/IA-104, shadow: FBI_CHRONICLE_V4; no reader reads it before "

@@ -53,7 +53,7 @@ import psycopg
 from psycopg.rows import dict_row, tuple_row
 from psycopg.types.json import Jsonb
 
-from fbi.ai import club_sources, factor_schema, news_reader
+from fbi.ai import club_sources, factor_schema, news_reader, outlet_sources
 from fbi.ai.contracts.mcp import source_class
 from fbi.ai.news_certainty import NOT_LISTED, ON_THE_BENCH, marked
 from fbi.analyst.provenance import OFFICIAL_DOMAINS, REPUTABLE_DOMAINS
@@ -403,6 +403,9 @@ class Row:
     outlet: str | None = None
     """Who published it, for the claims of research v2: the registered domain that vouches for the host (``outlets_of``), so that
     ``marca.com`` and ``amp.marca.com`` are one outlet. None for what v1 wrote - and then the host is the outlet, as it always was."""
+    publisher: str | None = None
+    """IA-595: who publishes the page (``fbi.ai.outlet_sources.publisher_of``): the house of its site - two papers of one group are one voice -, or the
+    site without its sections and editions."""
     foreign: bool = False
     """IA-397: a club's official site speaking of ANOTHER team (``fbi.ai.club_sources.foreign_ids``). It has the standing of a media outlet:
     it informs, it does not confirm. A club's site confirms only what it says of its own team («solo lo propio»)."""
@@ -513,8 +516,9 @@ def _by_sources(rows: list[Row], failing: Collection[str] | None = None) -> tupl
     by_record = failing is not None and all((r.kind in AVAILABILITY or r.news) and r.origin == "web" and not r.typed for r in rows)
     fails = {r.id for r in rows if by_record and failing is not None and (r.outlet or r.domain) in failing}
     dated_official = [r for r in rows if r.rank <= TIER_RANK["club"] and r.published_at is not None]
-    media_domains = {r.outlet or r.domain for r in rows
-                     if r.effective_tier in ("media", "journalist") and (r.outlet or r.domain) and r.id not in fails}
+    # IA-595: who tells it, for a reader, is who publishes it; what was decided before the record of the sources keeps counting addresses
+    tellers = {r.id: (r.publisher if failing is not None else None) or r.outlet or r.domain for r in rows}
+    media_domains = {tellers[r.id] for r in rows if r.effective_tier in ("media", "journalist") and tellers[r.id] and r.id not in fails}
     if any(r.kind == "lineup" and r.origin == "provider" for r in rows):
         return "CONFIRMED", "the confirmed line-up"
     if dated_official:
@@ -727,6 +731,7 @@ def rows_of(conn: psycopg.Connection[Any], raw: Sequence[Mapping[str, Any]], *, 
                 r["retrieved_at"], r["story_key"], r["status"], r["attributes"] or {},
                 typed=r.get("subject_type") is not None,
                 outlet=outlets.get(r["source_domain"]) if r.get("subject_type") is not None and r["source_domain"] else None,
+                publisher=outlet_sources.publisher_of(r["source_domain"]) if r["origin"] == "web" else None,
                 foreign=int(r["id"]) in foreign) for r in raw]
 
 

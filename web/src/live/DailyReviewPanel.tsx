@@ -339,7 +339,9 @@ export function DailyReviewPanel({
       {q.isError ? <ApiErrorNotice error={q.error} /> : null}
       {q.isLoading ? <TableSkeleton rows={3} cols={6} /> : null}
       {q.isSuccess && !r ? (
-        <Note>{spokenReason(q.data.reason) ?? t("ai.dailyReview.notClosed")}</Note>
+        <Note>
+          {spokenReason(q.data.reason, q.data.reason_es) ?? t("ai.dailyReview.notClosed")}
+        </Note>
       ) : null}
       {r ? <Body r={r} /> : null}
     </Panel>

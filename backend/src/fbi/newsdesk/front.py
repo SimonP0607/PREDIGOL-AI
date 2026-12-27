@@ -1,10 +1,14 @@
-"""The front page's order (IA-120, plan piece AD-G06): ``front-v1``. Pure: it orders what it is given and reads nothing.
+"""The front page's order (IA-120, plan piece AD-G06; IA-585): ``front-v2``. Pure: it orders what it is given and reads nothing.
 
-From the stories of the window (active, with at least one article that may be shown), four blocks, each empty when nothing fits it -
-never filled with something else:
+From the stories of the window (active, with a headline of PrediGol's own and at least one article that may be shown), four blocks, each empty
+when nothing fits it - never filled with something else:
 
-* **Destacadas** (``featured``): every story, by its level first (oficial, dos orígenes, declaración, un medio, rumor; none last), then by
-  the nearness of the next match of what it names (a match within ``UPCOMING``, the nearest first), then the newest; the key breaks ties.
+* **Destacadas** (``featured``): every story, by how much it is being told (``told``): how many outlets tell it (up to ``MANY``), more when it is sure
+  and less when it is a rumour (``SURE``), twice as much when it is news of a front page (``BIG``: what the reader of general news judged of it), a little
+  more when a team it names plays within ``UPCOMING`` (``SOON``), and less with every day since its newest article - what six outlets told two days ago weighs as much as what two tell now. Then by its level (oficial, dos orígenes, declaración, un
+  medio, rumor; none last), the nearest match and the newest; the key breaks ties. ``front-v1`` ordered by the level alone: it was written before
+  anything counted who tells a story, and the owner asked for «noticias que le están dando la vuelta prácticamente al mundo» (24 Dec 2026). The
+  factors are editorial: they order a page, they measure nothing.
 * **Principal** (``lead``): the first featured story whose level is ``oficial``, ``dos_origenes`` or ``declaracion`` - a single outlet
   or a rumour never leads. None when no story qualifies. It is not repeated in ``featured``.
 * **Última hora** (``breaking``): the stories with an article whose publication date came as structured data (feed, sitemap, page
@@ -22,11 +26,17 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Final
 
-VERSION: Final = "front-v1"
+VERSION: Final = "front-v2"
 LEVEL_RANK: Final[dict[str | None, int]] = {"oficial": 0, "dos_origenes": 1, "declaracion": 2, "un_medio": 3, "rumor": 4, None: 5}
 LEADS: Final = frozenset({"oficial", "dos_origenes", "declaracion"})
 UPCOMING: Final = timedelta(hours=72)
 BREAKING: Final = timedelta(hours=24)
+SURE: Final[dict[str | None, float]] = {"oficial": 1.5, "dos_origenes": 1.25, "declaracion": 1.0, "un_medio": 1.0, "rumor": 0.6, None: 0.5}
+SOON: Final = 1.2
+BIG: Final = 2.0
+MANY: Final = 6
+FADES: Final = timedelta(hours=24)
+"""Being told by many counts half as much a day later, a third two days later."""
 WINDOW: Final = timedelta(hours=72)
 """The stories the front page reads: a version written in the last 72 hours."""
 MAX_FEATURED: Final = 12
@@ -43,6 +53,10 @@ class Candidate:
     latest_at: datetime
     structured_at: datetime | None
     entities: frozenset[tuple[str, int]]
+    outlets: int = 1
+    """How many outlets tell it."""
+    highlight: bool = False
+    """Whether it is news of a front page (IA-585)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,10 +86,18 @@ def next_match(c: Candidate, upcoming: Mapping[int, datetime], now: datetime) ->
     return min(kicks, default=None)
 
 
-def featured_key(c: Candidate, upcoming: Mapping[int, datetime], now: datetime) -> tuple[int, float, float, str]:
+def told(c: Candidate, upcoming: Mapping[int, datetime], now: datetime) -> float:
+    """How much a story is being told (see the module): outlets x how sure x how big x a match near, over one more than the days since its newest
+    article."""
+    age = max(timedelta(0), now - c.latest_at) / FADES
+    soon = SOON if next_match(c, upcoming, now) is not None else 1.0
+    return min(max(c.outlets, 1), MANY) * SURE.get(c.level, SURE[None]) * (BIG if c.highlight else 1.0) * soon / (1 + age)
+
+
+def featured_key(c: Candidate, upcoming: Mapping[int, datetime], now: datetime) -> tuple[float, int, float, float, str]:
     nxt = next_match(c, upcoming, now)
     nearness = (nxt - now).total_seconds() if nxt is not None else float("inf")
-    return LEVEL_RANK.get(c.level, 5), nearness, -c.latest_at.timestamp(), c.key
+    return -round(told(c, upcoming, now), 2), LEVEL_RANK.get(c.level, 5), nearness, -c.latest_at.timestamp(), c.key
 
 
 def order(candidates: Sequence[Candidate], *, now: datetime, followed: Followed, upcoming: Mapping[int, datetime]) -> Front:
@@ -92,5 +114,5 @@ def order(candidates: Sequence[Candidate], *, now: datetime, followed: Followed,
     return Front(lead, featured, breaking, mine)
 
 
-__all__ = ["BREAKING", "LEADS", "LEVEL_RANK", "MAX_BREAKING", "MAX_FEATURED", "MAX_MINE", "UPCOMING", "VERSION", "WINDOW", "Candidate",
-           "Followed", "Front", "featured_key", "next_match", "order"]
+__all__ = ["BIG", "BREAKING", "FADES", "LEADS", "LEVEL_RANK", "MANY", "MAX_BREAKING", "MAX_FEATURED", "MAX_MINE", "SOON", "SURE", "UPCOMING", "VERSION", "WINDOW",
+           "Candidate", "Followed", "Front", "featured_key", "next_match", "order", "told"]

@@ -1042,10 +1042,9 @@ function ShadowPicksLine() {
         </span>{" "}
         —{" "}
         {t("research.models.shadow.unavailable", {
-          reason: (spokenReason(q.data.reason ?? d.note) ?? t("admin.state.insufficient")).replace(
-            /\.$/,
-            "",
-          ),
+          reason: (
+            spokenReason(q.data.reason ?? d.note, q.data.reason_es) ?? t("admin.state.insufficient")
+          ).replace(/\.$/, ""),
         })}
       </span>
     );

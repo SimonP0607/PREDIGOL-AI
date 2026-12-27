@@ -24,6 +24,8 @@ import { cn } from "@/lib/utils";
 import { ScrollStrip } from "@/components/ui/ScrollStrip";
 import { TeamLogo, TeamName } from "@/components/football/Logos";
 import { FollowStar } from "@/product/favorites/FollowStar";
+import { TeamServes } from "@/product/serves/blocks";
+import { t as st } from "@/product/serves/text";
 import { DifficultyLine } from "./DifficultyBlock";
 import { TeamNewsTab } from "./TeamNewsTab";
 import { useScheduleDifficulty } from "./useScheduleDifficulty";
@@ -638,6 +640,8 @@ function Body({
   const id = detail.team.id;
   // PM-08-05 (UX-332): asked only for the summary, while FBI_SCHEDULE_DIFFICULTY is on
   const difficulty = useScheduleDifficulty(id, tab === "summary");
+  // UX-532: what its next league match does to its place; nothing for a cup or a club whose league has not begun
+  const serves = useQuery({ ...live.teamNeeds(id), enabled: tab === "summary" }).data?.data ?? null;
   const next = detail.upcoming[0];
   const form = formOf(detail.recent, id);
   const competition = tableCompetition(detail);
@@ -704,8 +708,17 @@ function Body({
       ),
     },
     {
-      key: "absences",
+      key: "serves",
       order: 2,
+      node: serves ? (
+        <Section title={st("serves.of", { team: detail.team.name })} testId="profile-serves">
+          <TeamServes data={serves} />
+        </Section>
+      ) : null,
+    },
+    {
+      key: "absences",
+      order: 3,
       node: report ? (
         <Section
           title={tt("teamtable.absences.title")}
@@ -724,7 +737,7 @@ function Body({
     },
     {
       key: "form",
-      order: 3,
+      order: 4,
       node: (
         <Section
           title={t("profiles.formLast", { count: form.length })}
@@ -743,7 +756,7 @@ function Body({
     },
     {
       key: "season",
-      order: 6,
+      order: 7,
       node: (
         <Section title={t("profiles.stats")}>
           <Card className="p-4 sm:p-5">
@@ -756,7 +769,7 @@ function Body({
   const side: OrderedBlock[] = [
     {
       key: "table",
-      order: 4,
+      order: 5,
       node: competition ? (
         <TableExcerpt
           competitionId={competition}
@@ -768,7 +781,7 @@ function Body({
     },
     {
       key: "calendar",
-      order: 5,
+      order: 6,
       node:
         detail.upcoming.length > 1 ? (
           <Section
@@ -800,7 +813,7 @@ function Body({
     },
     {
       key: "honours",
-      order: 7,
+      order: 8,
       node:
         extras && extras.leagues.length > 0 ? (
           <Section

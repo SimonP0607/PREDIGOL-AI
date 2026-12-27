@@ -371,7 +371,8 @@ def test_the_prompt_explains_every_code_of_the_story_and_the_schema_has_no_bound
                           story.FACED_CODE, story.STANDOUT_CODE,  # IA-534: where a side's last rivals are in the table, and the figure it is alone in
                           # IA-535, IA-538: each side's count of a market next to what is usual in its competition, and the sides
                           # PrediGol has too few matches of to count one
-                          story.MARKET_CODE, story.MARKET_SHORT_CODE}
+                          story.MARKET_CODE, story.MARKET_SHORT_CODE,
+                          story.COUNT_CODE, story.COUNTS_APART_CODE}  # IA-590: the same of the corners, the cards, the shots and the first half
     # - no model is sent them, no prompt explains them
     assert never_sent <= un.NOT_SENT and never_sent <= un.TABLE_CODES and not never_sent & set(un.GLOSSARY)
     assert all(un.GLOSSARY[code] == un.TABLE_NOT_SENT for code in un.TABLE_CODES - never_sent), \

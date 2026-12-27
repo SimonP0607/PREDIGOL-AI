@@ -49,7 +49,8 @@ def test_one_statistics_source_per_match_api_football_first(db: psycopg.Connecti
     center = match_center(db, seed.fixture_id).data
     assert center is not None
     stats = center.statistics.data
-    assert [(s.side, s.shots, s.source) for s in stats] == [("home", 14, "api-football"), ("away", 9, "api-football")]
+    assert [(s.side, s.shots) for s in stats] == [("home", 14), ("away", 9)], "one line a side, of the same source: the other one has a shot more"
+    assert all(s.source is None for s in stats), "and whose they are is not told to a reader (IA-592)"
     assert all(s.possession_pct is not None for s in stats), "the source with possession, not the empty one"
 
 

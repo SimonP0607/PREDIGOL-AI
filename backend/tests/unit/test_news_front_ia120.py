@@ -1,9 +1,10 @@
-"""The front page's order ``front-v1`` (IA-120, AD-G06): reproducible, by level then the nearness of a match then the newest; a single outlet
-or a rumour never leads; «Última hora» only with a structured publication date; «Tus equipos» only from the reader's favourites; and every
+"""The front page's order ``front-v2`` (IA-120, AD-G06; IA-585): reproducible, by how much a story is being told - its outlets, how sure it is, a match
+near, its age -, then its level, the nearness of a match and the newest; a single outlet or a rumour never leads; «Última hora» only with a structured publication date; «Tus equipos» only from the reader's favourites; and every
 empty block says why instead of being filled."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 from fbi.newsdesk import front
@@ -14,9 +15,9 @@ NORTE, SUR, OTRO = 1, 2, 3
 
 
 def c(key: str, level: str | None, *, hours: float, structured: float | None = None, teams: tuple[int, ...] = (),
-      players: tuple[int, ...] = ()) -> Candidate:
+      players: tuple[int, ...] = (), outlets: int = 1) -> Candidate:
     ents = frozenset({("team", t) for t in teams} | {("player", p) for p in players})
-    return Candidate(key, level, NOW - timedelta(hours=hours), None if structured is None else NOW - timedelta(hours=structured), ents)
+    return Candidate(key, level, NOW - timedelta(hours=hours), None if structured is None else NOW - timedelta(hours=structured), ents, outlets)
 
 
 STORIES = [
@@ -29,11 +30,23 @@ STORIES = [
 UPCOMING = {SUR: NOW + timedelta(hours=20), NORTE: NOW + timedelta(hours=40), OTRO: NOW + timedelta(days=5)}
 
 
-def test_the_order_is_level_then_the_nearest_match_then_the_newest_and_the_lead_is_not_repeated() -> None:
+def test_told_alike_the_surest_and_the_nearest_match_come_first_and_the_lead_is_not_repeated() -> None:
     f = front.order(STORIES, now=NOW, followed=Followed(), upcoming=UPCOMING)
     assert f.lead == "st-c-oficial-cerca", "two official stories: the one whose team plays first leads (the other's match is too far)"
     assert f.featured == ["st-b-oficial-lejos", "st-a-un-medio", "st-d-rumor", "st-e-sin-nivel"]
     assert front.order(list(reversed(STORIES)), now=NOW, followed=Followed(), upcoming=UPCOMING) == f, "the same input, the same order"
+
+
+def test_what_many_outlets_tell_comes_first_and_fades_with_the_days() -> None:
+    many = c("st-m-muy-contada", "un_medio", hours=2, outlets=5)
+    old = c("st-o-de-hace-dos-dias", "dos_origenes", hours=60, outlets=5)
+    rumour = c("st-r-rumor-de-tres", "rumor", hours=2, outlets=3)
+    f = front.order([*STORIES, many, old, rumour], now=NOW, followed=Followed(), upcoming=UPCOMING)
+    assert f.lead == "st-o-de-hace-dos-dias", "the most told of those that may lead: one outlet's word never does, however many repeat it"
+    assert f.featured[:3] == ["st-m-muy-contada", "st-r-rumor-de-tres", "st-c-oficial-cerca"]
+    assert front.told(replace(old, outlets=40), UPCOMING, NOW) == front.told(replace(old, outlets=front.MANY), UPCOMING, NOW)
+    big = replace(c("st-g-de-portada", "un_medio", hours=2), highlight=True)
+    assert front.order([*STORIES, big], now=NOW, followed=Followed(), upcoming=UPCOMING).featured[0] == "st-g-de-portada", "news of a front page"
 
 
 def test_a_single_outlet_or_a_rumour_never_leads() -> None:

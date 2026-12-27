@@ -532,6 +532,24 @@ export const live = {
     staleTime: 5 * MINUTE,
     retry: false,
   }),
+  /** «Qué le sirve» (UX-532): the API keeps it a minute; it changes when a match of the round ends. */
+  teamNeeds: (id: number | string) => ({
+    queryKey: ["v1", "needs", "team", String(id)],
+    queryFn: () => v1.teamNeeds(id),
+    staleTime: MINUTE,
+    retry: false,
+  }),
+  matchNeeds: (id: number | string) => ({
+    queryKey: ["v1", "needs", "match", String(id)],
+    queryFn: () => v1.matchNeeds(id),
+    staleTime: MINUTE,
+    retry: false,
+  }),
+  myNeeds: {
+    queryKey: ["v1", "needs", "mine"],
+    queryFn: v1.myNeeds,
+    staleTime: MINUTE,
+  },
   /** El reto del día (UX-526): what the reader does changes it, and Colombia's midnight. */
   challenge: {
     queryKey: ["v1", "me", "challenge"],

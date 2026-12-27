@@ -162,12 +162,14 @@ class FormatLink(Contract):
 class FormatChange(Contract):
     season: int
     text: str = Field(description="In Spanish.")
+    text_en: str | None = Field(default=None, description="The same, in English (IA-592). Absent before that release.")
     official: bool = Field(description="False: the press says it.")
     url: str | None
 
 
 class FormatSource(Contract):
-    title: str | None = Field(description="The document's title; null when only the organiser's page was read.")
+    title: str | None = Field(description="The document's title, with what it is in Spanish; null when only the organiser's page was read.")
+    title_en: str | None = Field(default=None, description="IA-592: the title with what it is in English, when it says it. Absent before that release.")
     publisher: str | None
     url: str
     read_on: date | None

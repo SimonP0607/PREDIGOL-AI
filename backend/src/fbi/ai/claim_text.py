@@ -37,6 +37,18 @@ informa de bajas ni de alineación», «no contiene información sobre ...», «
 and «... citadas en el artículo» go; and a sentence that only says its page is for subscribers is not shown. Measured with this code
 over the 14,469 web facts of 14 days: 126 summaries lose a note or an attribution and keep their fact, 3 are no longer shown.
 
+IA-593 (27 Dec 2026: what UX and this session read of the news of 171 matches as a reader does). Three things more, for a fact that tells
+something of a player or a team but not whether he plays (``info``), and one for all of them:
+
+* ``tidy(..., info=True)`` takes out of it the notes about who plays that the page does not have: «; no dice nada sobre su disponibilidad», «, sin marca de
+  baja en el texto», «, sin confirmar su alineación». For any other fact those words are a hedge about the fact itself, and they stay.
+* ``tells_nothing``: the sentences of an ``info`` that are no news - the line-up of an earlier match, who the coach of a team is, a player the page only
+  mentions, that there is no information, a day and an hour the page of the match already has.
+* ``naming``: a sentence that points at the player without naming him («WhoScored lo marca como duda») names him.
+* ``plainly``: the words the extractor left in English («una preview», «un XI probable», «(hamstring)») in Spanish.
+* ``unsourced``: a fact two outlets agree on, or an official one, does not open with the name of one of them («Sports Mole indica que ...»): the card
+  lists them all. A fact only one outlet tells keeps it: who says it is part of what is known.
+
 WHAT IT NEVER DOES. It never touches a sentence that has nothing of this in it (it comes back to the letter). It never removes a hedge
 about the FACT («no es una alineación confirmada», «puede cambiar», «no se confirma su ausencia»): only a clause about what the text
 itself leaves unsaid. It never returns a sentence with a result number in it (each function ends on that check; a test holds it over
@@ -46,6 +58,7 @@ every case).
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from typing import Final
 
 ID: Final = r"(?:E:)?R[0-9]{1,2}"
@@ -91,7 +104,7 @@ _END: Final = re.compile(r"(;\s*|(?<=[a-záéíóúñü0-9)»\"']{2})[.!?]\s+(?=
 """The end of a clause: «;», or the end of a sentence - never the full stop of an initial («T. Bloxham») or of a short abbreviation."""
 
 _TEXT: Final = (r"(?:el|la|este|esta|dicho|dicha)\s+(?:texto|fuente|art[ií]culo|nota|p[aá]gina|publicaci[oó]n|informe|reporte|resultado|fragmento|"
-                r"previa|noticia)")
+                r"vista\s+previa|previa|noticia|preview|cr[oó]nica|transcripci[oó]n|extracto|ficha)")
 _LEAVES_OUT: Final = (r"(?:indica|especifica|precisa|aclara|detalla|concreta|menciona|dice|informa|se[ñn]ala|aporta|ofrece|muestra|da|contiene|"
                       r"incluye|trae|recoge)")
 _WHO_PLAYS: Final = (r"(?:bajas|lesiones|lesionados|sanciones|sancionados|suspensiones|disponibilidad|alineaci[oó]n|alineaciones|once|"
@@ -137,6 +150,65 @@ _UNSAID_EN: Final = re.compile(
     r"(?:\bthe\s+(?:text|source|article|page|report|piece)\s+(?:does|did)\s+not\s+(?:say|state|specify|indicate|mention|give|detail|clarify)\b"
     r"|\b(?:is|are|was|were)\s+not\s+(?:stated|specified|indicated|given|mentioned)\b"
     r"|^no\s+(?:date|reason|details?|further\s+details?|timeline)\s+(?:is|are|was|were)\s+(?:given|stated|specified|indicated|mentioned)\b)", re.I)
+
+_ABOUT_PLAYING: Final = (r"(?:(?:la|su|las|los|el|sus|ning[uú]n[a]?|un|una|de)\s+)*(?:(?:concret[oa]s?|actual(?:es)?|nuev[oa]s?|f[ií]sic[oa]s?)\s+)*"
+                         r"(?:disponibilidad|disponibles?|estado|situaci[oó]n|alineaci[oó]n(?:es)?|once|titular(?:es|idad)?|convocatoria|convocad[oa]s?|participaci[oó]n|"
+                         r"presencia|bajas?|lesi[oó]n(?:es)?|lesionad[oa]s?|sanci[oó]n(?:es)?|sancionad[oa]s?|suspensi[oó]n(?:es)?|ausencias?|ausentes?|"
+                         r"jugador(?:es)?|nombres?|datos?|detalles?)")
+_LEAD_IN: Final = r"^(?:(?:pero|aunque|y|as[ií]\s+que|por\s+lo\s+que|esto|eso|este\s+dato|es\s+anterior\s+y)\s+)*"
+_INFO_CLAUSE: Final = re.compile(
+    rf"(?:{_LEAD_IN}no\s+(?:es|constituye|son)\s+(?:(?:un|una)\s+)?(?:datos?|informaci[oó]n)\s+(?:de|sobre)\b"             # «no es un dato de disponibilidad»
+    rf"|{_LEAD_IN}no\s+(?:dice|informa|habla|aporta|da|ofrece|menciona|nombra|identifica|indica|concreta|confirma)\s+(?:(?:nada|datos?)\s+)?(?:(?:sobre|de|a|si|que)\s+)?"
+    rf"(?:{_ABOUT_PLAYING}|nadie|est[aá]|juega|jugar[aá]|vaya)\b"                                                         # «no dice nada sobre su disponibilidad»
+    rf"|{_LEAD_IN}no\s+se\s+(?:indican?|mencionan?|nombran?|identifican?|informa|aportan?|dan?|dice|confirma|sabe)\s+(?:(?:nada|datos?)\s+)?(?:(?:sobre|de|a|si|que)\s+)?"
+    rf"(?:{_ABOUT_PLAYING}|nadie|est[aá]|juegue|jugar[aá]|vaya)\b"                                                        # «no se nombran jugadores lesionados»
+    rf"|{_LEAD_IN}no\s+(?:consta|hay\s+(?:ning[uú]n\s+)?(?:datos?|informaci[oó]n|menci[oó]n|constancia))\b"               # «no consta su disponibilidad»
+    rf"|{_LEAD_IN}{_ABOUT_PLAYING}\b[^;.]*\b(?:desconocid[oa]|no\s+(?:queda|est[aá])\s+(?:aclarad|clar|confirmad)[oa]|no\s+aparece\s+en)\b"  # «su estado ... es desconocido»
+    rf"|\b{_TEXT}\s+(?:no\s+(?:lo\s+|la\s+|se\s+)?confirma|est[aá]\s+(?:parcialmente\s+)?(?:cortad|truncad|recortad)[oa]|es\s+contradictori[oa])\b"
+    rf"|^(?:la|esta)\s+(?:lista|p[aá]gina)\s+est[aá]\s+(?:parcialmente\s+)?(?:cortad|truncad|recortad)[oa]\b"
+    rf"|^ignorar$)", re.I)
+"""IA-593: a later clause of an ``info`` that only tells what the page does not say of who plays."""
+_INFO_TAIL: Final = re.compile(
+    rf"(?:,\s*|\s+)sin\s+(?:(?:que\s+{_TEXT}\s+)?confirm(?:ar|e|aci[oó]n)(?:\s+(?:oficial|que|si|de))*\s*(?:{_ABOUT_PLAYING}|sea|est[eé]|vaya|juegue|jugar[aá])?"
+    rf"|nombrar(?:l[oa]s?)?|identificar(?:l[oa]s?)?|dar(?:\s+m[aá]s)?|marca\s+de|datos?\s+(?:sobre|de)|informaci[oó]n\s+(?:sobre|de)|estado|tipo\s+de|"
+    rf"nombres?\s+(?:indicad|asociad)[oa]s?|indicar(?:l[oa]s?)?)\b[^;.,]*", re.I)
+"""...and the end of its first clause: «, sin marca de baja en el texto», «, sin confirmar su alineación para el partido del 26 de diciembre»."""
+_INFO_BUT: Final = re.compile(
+    rf",\s*(?:pero|aunque|y|as[ií]\s+que|por\s+lo\s+que)\s+(?:{_TEXT}\s+)?(?:(?:esto|eso)\s+)?(?:(?:indica|dice)\s+que\s+)?(?:no\s+(?:se\s+)?(?:consta|indican?|dicen?|informan?|nombran?|menciona[n]?|identifican?|"
+    rf"aportan?|da[n]?|detallan?|confirman?|hay\s+(?:datos?|informaci[oó]n))\b|{_ABOUT_PLAYING}\b[^;.,]*\bdesconocid[oa])[^;.]*", re.I)
+"""«..., pero no consta si estará disponible para el partido del 26 de diciembre»."""
+_INFO_NOTE: Final = re.compile(
+    r"\s*\((?:partido\s+(?:anterior|pasado)|no\s+informa)[^()]*\)|(?<!aparece)(?<!figura)\s+con\s+(?:motivo|estado)\s+(?:'?inconnu'?\s*)?(?:\()?desconocido\)?", re.I)
+
+_FACT_OF_PLAYING: Final = re.compile(
+    r"\b(?:lesi[oó]n|lesionad|molestia|golpe|enfermedad|enferm[oa]|gripe|fractura|rotura|esguince|operad|cirug|sanci|suspen|expuls|tarjeta|baja\b|duda\b|recuper|"
+    r"vuelve|volver|regres|entren|cedid|cesi[oó]n|fich|debut|convoc|descart|rotaci|reserv|minutos|aplaz|cambi|renov|contrat|renunci|destitu|despid|"
+    r"nombrad|interino|nuev[oa]|dej[oó]|dejar|rescind|incorpor|refuerz|titular\s+tras)", re.I)
+"""What makes a sentence a piece of news about who plays or about the squad, whatever else it says."""
+_OLD_ELEVEN: Final = re.compile(
+    r"\b(?:[uú]ltim[oa]s?\s+(?:once|alineaci[oó]n(?:es)?|11|xi)\b|alineaci[oó]n\s+(?:previa\s+(?:de|del|ante)|inicial\s+del\s+partido\s+(?:perdido|ganado|empatado|anterior|previo))\b)", re.I)
+_REPEATS: Final = re.compile(r"\b(?:repet|repit|mantendr|mantien)", re.I)
+_WHO_IS_COACH: Final = re.compile(
+    r"^[^,;.]{3,60}?\s+(?:es|aparece\s+(?:citado\s+)?como|figura\s+como)\s+(?:el\s+|la\s+)?(?:actual\s+)?(?:co-?)?(?:director(?:a)?\s+)?(?:t[eé]cnic[oa]|entrenador(?:a)?|manager)\s+(?:de|del)\b",
+    re.I)
+_ONLY_MENTIONED: Final = re.compile(
+    r"^[^,;]{2,70}?(?:\s*\([^()]*\))?\s+(?:(?:lo|la|los|las)\s+)?(?:menciona|mencionan|describe|cita|destaca|(?<!la )lista|presenta|se[ñn]ala|es\s+mencionad[oa])\b", re.I)
+_KEY_PLAYER: Final = re.compile(
+    r"\b(?:como\s+(?:(?:el|la|un|una)\s+)?(?:(?:jugador|elemento|pieza|hombre)(?:es|s)?\s+(?:a\s+seguir|clave|destacad[oa]|importante)|opci[oó]n|principal|destino|referencia|"
+    r"posible(?!\s+(?:titular|suplente|baja|alineaci|reemplazo|sustitut|relevo))|delantero|defensa|defensor|mediocampista|centrocampista|arquero|portero|internacional|goleador)"
+    r"|entre\s+(?:los\s+jugadores|las\s+piezas|las\s+opciones))\b", re.I)
+_ONLY_NAMED: Final = re.compile(
+    rf"^(?:{_TEXT}|la\s+(?:lista|web))\s+(?:menciona|lista|cita|incluye)\s+a\s+(?-i:[A-ZÁÉÍÓÚÑÖÜÇ][\w'\u2019.-]*(?:\s+(?:de|van|von|der|den|la|el|al|dos|da|do|del|bin|ben)?\s*[A-ZÁÉÍÓÚÑÖÜÇ][\w'\u2019.-]*){{0,4}})\.?$", re.I)
+"""«La ficha lista a Favour Fawunmi.»: what is left of a line that said nothing of him."""
+_NO_DATA: Final = re.compile(
+    r"(?:\bno\s+(?:hay|tiene|existe|consta|dispone\s+de|se\s+(?:dispone\s+de|encontr[oó]|encuentra))\s+(?:(?:m[aá]s|ning[uú]n[a]?)\s+)?(?:informaci[oó]n|datos?|menci[oó]n|noticias?)\b"
+    r"|\bsin\s+(?:informaci[oó]n|datos)\s+(?:de|sobre)\s+(?:lesion|baja|sanci)"
+    r"|\bno\s+hay\s+en\s+la\s+fuente\b|'No info'|\brequieren?\s+suscripci[oó]n|\bno\s+nombra\s+a\s+ning[uú]n\b|\ba[uú]n\s+no\s+ha\s+(?:anunciado|publicado|comunicado)\b)", re.I)
+_WITH_WHAT: Final = re.compile(_NO_DATA.pattern + r"[^;.,]*", re.I)
+"""...with what there is nothing of: «no hay datos de lesionados ni sancionados para Sukhothai FC» names nobody hurt."""
+_WHEN_IT_IS: Final = re.compile(
+    r"\b(?:se\s+(?:juega|jugar[aá]|disputa|disputar[aá]|mide|enfrenta)|visita|recibe|comienza|empieza|arranca|tiene\s+lugar)\b[^;.]*"
+    r"\b(?:a\s+las?\s+\d|\d{1,2}[:.h]\d{2}|\d{1,2}\s+(?:horas|h)\b)", re.I)
 
 MIN_WORDS: Final = 3
 """A sentence left with fewer words than this said nothing but the number or the tail: it is not shown."""
@@ -226,9 +298,19 @@ def _finish(text: str) -> str | None:
     return text if text[-1] in ".!?…»\"')" else text + "."
 
 
-def tidy(claim: str | None, *, own: str | None = None) -> str | None:
+def _info_first(clause: str) -> str:
+    """The first clause of an ``info`` without its notes about who plays that the page does not have, for as long as it still says something."""
+    for note in (_INFO_NOTE, _INFO_BUT, _INFO_TAIL):
+        left = note.sub("", clause).strip(" ,;:")
+        if len(_WORD.findall(left)) >= MIN_WORDS:
+            clause = left
+    return clause
+
+
+def tidy(claim: str | None, *, own: str | None = None, info: bool = False) -> str | None:
     """The sentence of a web fact without the numbers of the search results and without what the text «does not say», or None when what
-    is left may not be shown (see the module's docstring). ``own`` is the number of the result the item came from, when it is known."""
+    is left may not be shown (see the module's docstring). ``own`` is the number of the result the item came from, when it is known;
+    ``info``: the fact does not say whether anybody plays (its assertion), so a note of that kind is about the page and not about the fact."""
     written = " ".join((claim or "").split())
     if not written:
         return None
@@ -249,9 +331,13 @@ def tidy(claim: str | None, *, own: str | None = None) -> str | None:
     first = _CITED_IN_TEXT.sub("", _TAIL_BY_TEXT.sub("", _BUT_UNSAID.sub("", _WITHOUT_SAYING.sub("", first))))
     if _ONLY_UNSAID.match(first) or _PAYWALL.search(first):
         return None
+    if info:
+        first = _info_first(first)
     out = first.strip()
     for clause, next_mark in clauses[1:]:
         clause = _CITED_IN_TEXT.sub("", _TAIL_BY_TEXT.sub("", _WITHOUT_SAYING.sub("", clause)))
+        if info:
+            clause = "" if _INFO_CLAUSE.search(clause) else _info_first(clause)
         if clause and not RESULT.search(clause) and not _UNSAID.search(clause) and not (by_the_text and _TEXT_UNSAID.match(clause)):
             # IA-556: a later clause attributed to the text itself («; según el artículo, se perderá el partido», «; el artículo dice que
             # se mantiene el núcleo titular») keeps what it says and loses the attribution, as the first one always did
@@ -261,6 +347,89 @@ def tidy(claim: str | None, *, own: str | None = None) -> str | None:
     if out.rstrip(" .") == written.rstrip(" .") and not RESULT.search(written):
         return written  # nothing to take out: the sentence as it was written, to the letter
     return _finish(_capital(out))
+
+
+def tells_nothing(claim: str, kind: str) -> bool:
+    """Whether the sentence of an ``info`` - a fact that does not say whether anybody plays - is no news at all for a reader (pure): see the
+    module's docstring. Judged as it was written, before ``tidy``. A sentence with an injury, a card, a signing or a return in it always is one."""
+    text = " ".join(claim.split())
+    if _OLD_ELEVEN.search(text) and not _REPEATS.search(text):
+        return True
+    left = tidy(text, info=True)
+    if left is None or _ONLY_NAMED.match(left):
+        return True
+    first = _clauses(left)[0][0]
+    if _NO_DATA.search(first) and not _FACT_OF_PLAYING.search(_WITH_WHAT.sub("", first)):
+        return True
+    if _FACT_OF_PLAYING.search(text):
+        return False
+    if _WHO_IS_COACH.match(text) or (_ONLY_MENTIONED.match(text) and _KEY_PLAYER.search(text)):
+        return True
+    return kind not in ("lineup", "injury", "suspension", "doubtful") and _WHEN_IT_IS.search(text) is not None
+
+
+_POINTS: Final = re.compile(r"^(?P<who>[^,;]{2,40}?)\s+(?:lo|la)\s+(?P<does>marca|lista|da|se[ñn]ala|incluye|sit[uú]a|coloca|considera|pone|tiene)\s+(?P<rest>(?:como|en|entre|por)\s+.+)$",
+                            re.I)
+
+
+def naming(text: str | None, player: str | None) -> str | None:
+    """The sentence with the player's name when it only points at him - «WhoScored lo marca como duda.» -> «WhoScored marca a Craig Halkett como
+    duda.» - and as it is otherwise. Pure."""
+    who = " ".join((player or "").split())
+    if not text or not who or "," in who or len(who) > 40:
+        return text
+    m = _POINTS.match(text)
+    return f"{m.group('who')} {m.group('does')} a {who} {m.group('rest')}" if m else text
+
+
+_PARTS: Final[dict[str, str]] = {
+    "hamstring": "isquiotibiales", "calf": "pantorrilla", "knee": "rodilla", "thigh": "muslo", "ankle": "tobillo", "groin": "ingle", "shoulder": "hombro",
+    "back": "espalda", "foot": "pie", "hip": "cadera", "head": "cabeza", "illness": "enfermedad", "ill": "enfermedad", "concussion": "conmoción", "acl": "ligamento cruzado",
+    "achilles": "tendón de Aquiles", "muscle": "lesión muscular", "knock": "golpe", "wrist": "muñeca", "hand": "mano", "rib": "costilla", "ribs": "costillas",
+    "quad": "cuádriceps", "leg": "pierna", "arm": "brazo", "shin": "espinilla", "toe": "dedo del pie", "elbow": "codo", "neck": "cuello", "suspended": "suspendido", "suspension": "sanción"}
+"""What an outlet in English writes in brackets after a name, in Spanish."""
+_BRACKET: Final = re.compile(rf"\s*\((?:{'|'.join([*_PARTS, 'match fitness', 'fitness', 'injured', 'out', 'doubtful', 'absentees'])})\)", re.I)
+_WORDS: Final[tuple[tuple[re.Pattern[str], str], ...]] = tuple((re.compile(p), s) for p, s in (
+    (r"\b(?:[Dd]el|[Dd]e la) preview\b", "de la previa"), (r"\b(?:[Aa]l|[Aa] la) preview\b", "a la previa"), (r"\b(?:El|La) preview\b", "La previa"),
+    (r"\b(?:el|la) preview\b", "la previa"), (r"\bUna? preview\b", "Una previa"), (r"\buna? preview\b", "una previa"), (r"\bpreview\b", "previa"),
+    (r"\b[Dd]e la XI\b", "del once"), (r"\bla XI\b", "el once"), (r"\bLa XI\b", "El once"), (r"\buna XI\b", "un once"),
+    (r"(?<=[a-záéíóúñ] )(?:XI|11) (?=probable|titular|previst|esperad|predich|posible|conocid|inicial)", "once "), (r"\b((?:[Uu]n|[Ee]l|[Ss]u|[Úú]ltimo|mejor|del|al|posible)) XI\b", r"\1 once"),
+    (r"\b(previa [^.;,]{3,60}?) publicado\b", r"\1 publicada"), (r"\bliveticker\b", "minuto a minuto"), (r"\b(el|su) squad\b", r"\1 grupo"), (r"\bline-?up\b", "alineación")))
+
+
+def plainly(text: str | None) -> str | None:
+    """The sentence with the words an extractor leaves in English said in Spanish; one in brackets goes when the sentence has said it already. Pure."""
+    if not text:
+        return text
+
+    def part(m: re.Match[str]) -> str:
+        said = _PARTS.get(m.group(0).strip(" ()").lower())
+        if said is None or said.lower()[:6] in text[:m.start()].lower():
+            return ""
+        return f" ({said})"
+    out = _BRACKET.sub(part, text)
+    for word, ours in _WORDS:
+        out = word.sub(ours, out)
+    return out
+
+
+_OUTLET: Final = re.compile(rf"^(?:seg[uú]n\s+(?P<by>[^,;()]{{2,40}}?){_NOTE}\s*,\s+|(?P<who>[^,;()]{{2,40}}?){_NOTE}\s+{_SAYS}\s+que\s+)(?=\S)", re.I)
+
+
+def _letters(name: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", name.lower().removeprefix("www.").removeprefix("the "))
+
+
+def unsourced(text: str | None, outlets: Iterable[str]) -> str | None:
+    """The sentence without the name of the outlet that opens it, when it is one of ``outlets`` (as the web names them: «sportsmole.co.uk»). Pure."""
+    m = _OUTLET.match(text or "")
+    if not text or m is None:
+        return text
+    name = _letters(m.group("by") or m.group("who"))
+    if len(name) < 2 or not any(_letters(o).startswith(name) for o in outlets):
+        return text
+    rest = text[m.end():]
+    return _capital(rest) if len(_WORD.findall(rest)) >= MIN_WORDS else text
 
 
 def tidy_en(text: str | None) -> str | None:
@@ -291,4 +460,4 @@ def tidy_en(text: str | None) -> str | None:
     return _finish(_capital(first))
 
 
-__all__ = ["MIN_WORDS", "OTHER", "OTHERS", "RESULT", "SOURCE", "SOURCE_EN", "names_result", "tidy", "tidy_en"]
+__all__ = ["MIN_WORDS", "OTHER", "OTHERS", "RESULT", "SOURCE", "SOURCE_EN", "names_result", "naming", "plainly", "tells_nothing", "tidy", "tidy_en", "unsourced"]

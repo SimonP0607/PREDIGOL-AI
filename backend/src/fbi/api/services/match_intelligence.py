@@ -566,8 +566,7 @@ def read(conn: Conn, fixture_id: int, *, at: datetime | None = None, shadow: boo
     if fx is None:
         raise ApiError(404, "not_found", "no such fixture")
     moment = at or now()
-    rows = fetch_all(conn, forecast_service.FORECAST_SQL,
-                     {"f": fixture_id, "version": forecast_service.VERSION, "at": moment})
+    rows = forecast_service.stated_rows(conn, fixture_id, at=moment)  # IA-592: what the page of the match states, its seal and the figure without a price too
     basis = reading_service.reading_basis(conn, fixture_id, at=moment, fixture=fx)
     figures, figures_missing = read_figures(conn, fixture_id, at=moment) if shadow else (None, NO_DATA)
     return Inputs(

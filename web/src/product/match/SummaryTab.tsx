@@ -33,6 +33,7 @@ import { MatchFacts } from "./MatchFacts";
 import { MatchStreaksBlock } from "@/product/streaks/MatchStreaks";
 import { MatchVoteBlock } from "@/product/votes/MatchVote";
 import { MatchNeeds } from "./needs/MatchNeeds";
+import { MatchServesBlock } from "@/product/serves/blocks";
 import { usePicksPending } from "./picks";
 import { PicksTab, UpcomingPicks } from "./PicksTab";
 import { HistoricPricesBlock, LiveOddsBlock, QuickPricesBlock } from "./prices";
@@ -153,7 +154,8 @@ function VoteBlock({ ctx, coming = false }: { ctx: MatchCtx; coming?: boolean })
  * wins is what a reader comes for -, their own vote (UX-527) and the chronicle; on the right the best prices, «Antes del partido» - who is
  * missing, head to head, rest, the referee and the line-ups, a line each with the way to the whole of it - and the news. On a phone they
  * read in this order: the picks, the forecast, the vote, the chronicle, what each side needs of the other matches (UX-409, the last day of a
- * table), the best prices, «Antes del partido», what the two arrive repeating (UX-522) and the news.
+ * table), the best prices, «Antes del partido», where each result leaves the two in the table (UX-532), what they arrive repeating
+ * (UX-522) and the news.
  */
 function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
   return (
@@ -175,8 +177,9 @@ function BeforeKickoff({ ctx }: { ctx: MatchCtx }) {
         side={[
           { key: "prices", node: <QuickPricesBlock ctx={ctx} />, order: 6 },
           { key: "facts", node: <MatchFacts ctx={ctx} />, order: 7 },
-          { key: "streaks", node: <MatchStreaksBlock fixtureId={ctx.fixtureId} />, order: 8 },
-          { key: "news", node: <NewsPreview ctx={ctx} />, order: 9 },
+          { key: "serves", node: <MatchServesBlock ctx={ctx} />, order: 8 },
+          { key: "streaks", node: <MatchStreaksBlock fixtureId={ctx.fixtureId} />, order: 9 },
+          { key: "news", node: <NewsPreview ctx={ctx} />, order: 10 },
         ]}
       />
     </div>

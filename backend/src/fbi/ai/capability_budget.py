@@ -119,6 +119,13 @@ CAPABILITIES: Final[tuple[Capability, ...]] = (
                "ficha AD-C05: 210 páginas al día en tiempo real (2,2 por lotes)"),
     Capability("specialist_readers", "AD-D09", "production", Decimal("15.00"),
                "costes del plan: unos 15 al mes que pasan del LAB a producción (7,33 en 15 días)"),
+    Capability("news_general_search", "IA-585", "exa", Decimal("15.00"),
+               "decisión del dueño (26-dic-2026, Muestra 3): hasta 15 al mes; 8 búsquedas cada 3 horas a 0,007 son 13,4",
+               prompts=("news-sweep-v1",)),
+    Capability("news_general", "IA-585", "production", Decimal("9.00"),
+               "medido el 27-dic-2026: 0,00026 por página leída y 0,0049 por página con segunda mirada (3 de cada 10); unas 145 páginas al día son 7 al "
+               "mes; con margen, 9",
+               prompts=("news-general-v1", "news-general-check-v1")),
     Capability("page_bodies", "AD-C05", "exa", Decimal("9.00"),
                "ficha AD-C05 y costes del plan: de 6 a 9 al mes de cuerpos completos (se toma el alto)"),
     Capability("battery_v4", "AD-A03", "lab", Decimal("3.00"),
