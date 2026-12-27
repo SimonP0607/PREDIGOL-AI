@@ -18,6 +18,10 @@
   "hideBooks": "Ocultar casas",
   "personalize": "Personalizar mercados",
   "help": "La mejor cuota de cada opción entre las casas que miramos.",
+  "whoPlays": {
+    "alineaciones_oficiales": "Estos pronósticos ya cuentan con las alineaciones oficiales.",
+    "bajas_conocidas": "Estos pronósticos ya cuentan con las bajas que se conocen."
+  },
   "lookup": "Solo para consultar",
   "lookupDefault": "Este mercado no entra en Mi parlay.",
   "part": {
