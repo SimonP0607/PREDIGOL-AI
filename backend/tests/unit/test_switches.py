@@ -58,8 +58,7 @@ def test_the_list_holds_nothing_that_is_not_a_switch_of_the_sessions() -> None:
     }.items():  # fmt: skip
         assert not KNOWN[name].takes(word), f"{name}={word}"
     # pages that wait for the owner: their line comes with his decision
-    waiting = {"FBI_MATCH_INTELLIGENCE", "FBI_NEWS_V2", "FBI_PROB_BY_COMPETITION", "FBI_READER_ODDS", "FBI_STAKES", "FBI_STARTERS_READERS",
-               "FBI_TREND_BUILDER"}
+    waiting = {"FBI_MATCH_INTELLIGENCE", "FBI_NEWS_V2", "FBI_PROB_BY_COMPETITION", "FBI_READER_ODDS", "FBI_STAKES", "FBI_TREND_BUILDER"}
     assert not waiting & set(KNOWN)
 
 

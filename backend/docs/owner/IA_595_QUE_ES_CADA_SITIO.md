@@ -1,6 +1,6 @@
 # IA-595 · Qué es cada sitio del que salen las noticias, y cómo se llama
 
-**Estado (27-dic-2026): escrito y probado en local. Los puntos 1 y 2 cambian al desplegar. El punto 3, la lista con el nivel de cada sitio, entra con una orden y solo con el sí del dueño.**
+**Estado (27-dic-2026): escrito y probado en local. Los puntos 1 y 2 cambian al desplegar. El punto 3, la lista con el nivel de cada sitio, entra con una orden: el dueño dijo sí el 27-dic-2026.**
 
 ## 1. Cada medio, por su nombre
 

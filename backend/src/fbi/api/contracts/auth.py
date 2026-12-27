@@ -136,6 +136,8 @@ class Me(Contract):
                                                             "FBI_PLAYER_MARKETS, off by default).")
     starters: bool = Field(default=False, description="What each man of the official line-ups will do in the match, in percentages and without prices "
                                                       "(IA-600; FBI_STARTERS_READERS, off by default).")
+    exchanges: bool = Field(default=False, description="The prices of a match at Kalshi, Polymarket and Smarkets, after their fee and beside the houses "
+                                                       "(IA-603; FBI_EXCHANGES, off by default).")
     match_shot_funnel: bool = Field(default=False, description="The Match Center's shot funnel and its two shot zones (plan PM, "
                                                                "PM-10-01, lámina I01; FBI_MATCH_SHOT_FUNNEL, off by default).")
     match_balance: bool = Field(default=False, description="The Match Center's balance and strip of the score's state (plan PM, "

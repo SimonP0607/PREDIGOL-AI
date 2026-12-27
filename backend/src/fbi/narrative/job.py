@@ -1151,10 +1151,10 @@ def context_news(conn: psycopg.Connection[Any], fixture_id: int, *, home_id: int
         cur.execute(CONTEXT_SQL, {"fixture": fixture_id, "at": at, "v": VERSION, "typed": False})
         rows = sorted(cur.fetchall(), key=lambda r: (CONTEXT_LEVELS.index(str(r["level"])), r["status"] != "CONFIRMED", -int(r["id"])))
     out = [NewsItem(int(r["id"]), f"E:{int(r['id'])}", str(r["kind"]), str(r["status"]), side_of.get(r["team_id"]),
-                    " ".join(str(r["claim"]).split()), str(r["source_tier"]) if r["source_tier"] else None, str(r["content_hash"]),
-                    r["title"], bool(r["claim_en"]), " ".join(str(r["source_name"]).split())[:60] if r["source_name"] else None,
+                    claim_text.undated(" ".join(str(r["claim"]).split())) or "", str(r["source_tier"]) if r["source_tier"] else None,
+                    str(r["content_hash"]), r["title"], bool(r["claim_en"]), " ".join(str(r["source_name"]).split())[:60] if r["source_name"] else None,
                     news_type=str(r["news_type"]), level=str(r["level"]), speaker=r["speaker"], person=r["person"],
-                    claim_en=" ".join(str(r["claim_en"]).split()) if r["claim_en"] else None)
+                    claim_en=claim_text.undated(" ".join(str(r["claim_en"]).split())) if r["claim_en"] else None)
            for r in rows[:MAX_CONTEXT]]
     got = team_bank.read(conn, [home_id, away_id], at=at)
     for team in (home_id, away_id):

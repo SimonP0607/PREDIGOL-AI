@@ -1,6 +1,6 @@
 # IA-600 · Lo que hace cada titular, listo para su página
 
-**Estado (27-dic-2026): escrito y probado. Apagado: `FBI_STARTERS_READERS`. Ningún lector lo ve. Espera la decisión n.º 7 del dueño. Sin migración.**
+**Estado (27-dic-2026): escrito y probado. Apagado: `FBI_STARTERS_READERS`. El dueño dijo sí el 27-dic-2026 (camino A: solo el porcentaje). Se enciende cuando UX tenga la vista. Sin migración.**
 
 IA-584 dice y guarda lo que hará cada titular. Esto es la puerta para que lo lea la página, preparada antes de la respuesta para que un sí tarde horas y no días.
 
@@ -34,9 +34,9 @@ IA-584 dice y guarda lo que hará cada titular. Esto es la puerta para que lo le
 - **A.** Solo el porcentaje, en «Alineaciones». Esto es lo que hace esta ruta.
 - **B.** También al lado de su cuota, con más casas. Necesita el plan de pago de The Odds API.
 
-## Encenderlo, con su sí
+## Encenderlo (el dueño dijo sí el 27-dic-2026)
 
 1. `FBI_FAMILY_STARTERS=shadow` guardando desde al menos unos días antes, para mirar el marcador (`python -m scripts.ia_starters score --days 7`).
-2. Su línea en `deploy/vps/switches.conf`, con la fecha de su decisión.
+2. Su línea en `deploy/vps/switches.conf`, con la fecha de su decisión (IA-602, hecho).
 3. La vista de UX en «Alineaciones», desplegada.
 4. `predigolctl switch set FBI_STARTERS_READERS=on --why "…"`. Se apaga con `off`, al momento.
