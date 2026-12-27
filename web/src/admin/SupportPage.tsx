@@ -336,6 +336,8 @@ function SupportAnswer({ ticket }: { ticket: AdminTicket }) {
   const [failure, setFailure] = useState<string | null>(null);
   const [notice, setNotice] = useState(false);
   const textId = useId();
+  // what they asked PrediGol's bot is answered in their Telegram (UX-537); if they left it, by e-mail
+  const fromBot = ticket.messages.some((m) => m.author === "customer" && m.channel === "telegram");
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -382,7 +384,7 @@ function SupportAnswer({ ticket }: { ticket: AdminTicket }) {
           >
             {CHANNELS.map((c) => (
               <option key={c} value={c}>
-                {t(`support.admin.answer.channels.${c}`)}
+                {t(`support.admin.answer.channels.${c === "web" && fromBot ? "telegram" : c}`)}
               </option>
             ))}
           </select>

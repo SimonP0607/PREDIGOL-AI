@@ -1,0 +1,19 @@
+{
+  "title": "Telegram",
+  "offer": "Get your notices there and ask anything: it answers at once and, if that is not enough, a person does.",
+  "connect": "Link Telegram",
+  "waiting": "In Telegram, tap «Start» and come back here.",
+  "waitingHelp": "The link works once and lasts ten minutes. PrediGol never asks for your password there.",
+  "qr": "Is Telegram on your phone? Point its camera at this code.",
+  "qrAlt": "QR code to open the chat on your phone",
+  "open": "Open Telegram",
+  "linked": "Linked since {date}.",
+  "done": "Telegram linked.",
+  "notices": "Get my notices on Telegram",
+  "noticesHelp": "The same ones as on your devices, at the same hours.",
+  "stopped": "You stopped the bot, so nothing reaches you there. Open it and tap «Restart».",
+  "disconnect": "Unlink",
+  "disconnectTitle": "Unlink Telegram?",
+  "disconnectAsk": "Your notices and the answers to your questions will no longer arrive there. You can link it again whenever you like.",
+  "disconnected": "Telegram unlinked."
+}

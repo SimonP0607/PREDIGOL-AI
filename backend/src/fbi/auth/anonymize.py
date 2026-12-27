@@ -28,6 +28,7 @@ from fbi.customer import (
     challenge,
     lifecycle,
     push,
+    telegram,
     votes,
     wellbeing,
 )
@@ -80,6 +81,7 @@ def anonymise(actor: Principal, user_id: int, *, confirm: str, ip: str | None) -
         wellbeing.forget(conn, user_id)  # the choice to see no prices (PM-14-07)
         challenge.forget(conn, user_id)  # the games of «El reto del día» (UX-526)
         votes.forget(conn, user_id)  # who they said wins each match (UX-527)
+        telegram.forget(conn, user_id)  # their Telegram chat (UX-537)
         # Their support tickets still open (plan UX, A14): nobody is left to answer. The thread stays, as a privacy
         # request's does.
         tickets = conn.execute("UPDATE customer.support_tickets SET status = 'closed', closed_at = now() "

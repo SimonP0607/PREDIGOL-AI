@@ -37,6 +37,7 @@ export function PicksBellView({
   on,
   here,
   receives,
+  telegram = false,
   inbox,
   busy,
   note,
@@ -47,8 +48,10 @@ export function PicksBellView({
   on: boolean;
   /** This browser; null while it is being found out. */
   here: DeviceStatus | null;
-  /** Some device of the account receives notices. */
+  /** Some device of the account receives notices, or their Telegram. */
   receives: boolean;
+  /** Only their Telegram does (UX-537). */
+  telegram?: boolean;
   /** «Avisos» is open to the account: a notice waits there too. */
   inbox: boolean;
   busy: boolean;
@@ -71,7 +74,9 @@ export function PicksBellView({
         ) : !receives ? (
           <p className="text-sm">{t("push.bell.needsDevice")}</p>
         ) : here === "on" ? null : (
-          <p className="text-caption text-muted-foreground">{t("push.bell.elsewhere")}</p>
+          <p className="text-caption text-muted-foreground">
+            {t(telegram ? "push.bell.telegram" : "push.bell.elsewhere")}
+          </p>
         )}
         <p className="text-caption text-muted-foreground">{t("push.picks.hours", quiet)}</p>
         {note ? (
@@ -145,7 +150,7 @@ export function PicksBell({
   if (!signedIn || !push.available || !state || wanted === undefined) return null;
 
   const here = push.device?.status ?? null;
-  const receives = state.devices.length > 0 || here === "on";
+  const receives = push.receives;
   const inbox = auth.user?.inbox === true;
   const on = isOn({ wanted, here, receives, inbox });
 
@@ -235,6 +240,7 @@ export function PicksBell({
           on={on}
           here={here}
           receives={receives}
+          telegram={state.devices.length === 0 && state.telegram === true}
           inbox={inbox}
           busy={busy}
           note={note}

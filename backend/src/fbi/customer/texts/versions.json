@@ -145,6 +145,20 @@
           "es": "6af3b8edf671bbb3ce3992d1c81764c2685aeb939f7d09bece87c5346156d0fa",
           "en": "7091e676144c2d4ed23963aabc88200ce98aa150150e09f7c7b3e876ba722fad"
         }
+      },
+      {
+        "version": "2026-12-27-v2",
+        "date": "2026-12-27",
+        "draft": false,
+        "material": false,
+        "changes": {
+          "es": "Se añade Telegram, para quien conecte su cuenta o le escriba al bot de PrediGol. No cambia nada para los demás: no hay que aceptar de nuevo.",
+          "en": "Telegram is added, for whoever links their account or writes to PrediGol's bot. Nothing changes for anyone else: there is nothing to accept again."
+        },
+        "sha256": {
+          "es": "fd4cfffc2fa5698e5b084695c93875f00755efb36139994c4045be759dfcc271",
+          "en": "c11070a57772f94be72b27642a7bded79089628ed6914cce145ff458900098cc"
+        }
       }
     ]
   },

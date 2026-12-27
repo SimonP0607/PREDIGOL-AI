@@ -191,6 +191,7 @@ import type {
   PushUnsubscribeIn,
 } from "./types_push";
 import type { MatchReading } from "./types_reading";
+import type { TelegramLink, TelegramState } from "./types_telegram";
 import type { ExplainIntent, Explanation, SlipLegBody } from "./types_explain";
 import type { PickExplanation } from "./types_explanation";
 import type { Inbox, InboxFilter, InboxUnread } from "./types_inbox";
@@ -754,6 +755,14 @@ export const v1 = {
   setMatchAlert: (fixtureId: number, minutes: AlertMinutes) =>
     putJson<MatchAlert>(`/me/match-alerts/${fixtureId}`, { minutes_before: minutes }),
   clearMatchAlert: (fixtureId: number) => deleteJson<void>(`/me/match-alerts/${fixtureId}`),
+
+  // ── the reader's chat with PrediGol's bot in Telegram (UX-537) ─────────────
+  myTelegram: () => getJson<TelegramState>("/me/telegram"),
+  /** A link that works once, for ten minutes; the previous one stops working. 404 telegram_off while there is no bot. */
+  linkTelegram: () => postJson<TelegramLink>("/me/telegram/link", {}),
+  /** 409 not_linked without a chat. */
+  setTelegramNotices: (on: boolean) => putJson<TelegramState>("/me/telegram/notices", { on }),
+  unlinkTelegram: () => deleteJson<void>("/me/telegram"),
 
   // ── help and support (plan UX, A14) ───────────────────────────────────────
   /** Public: the WhatsApp number and the reply address, for whoever cannot sign in; nulls until the owner gives them. */

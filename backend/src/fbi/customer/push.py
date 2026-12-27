@@ -32,7 +32,7 @@ import structlog
 from psycopg.rows import dict_row
 
 from fbi.core.env import environment
-from fbi.customer import wellbeing
+from fbi.customer import telegram, wellbeing
 from fbi.customer.db import CustomerError, write_connection
 from fbi.messaging import push as protocol
 from fbi.messaging import push_texts as texts
@@ -183,6 +183,8 @@ class State:
     public_key: str | None
     devices: list[Device]
     categories: dict[str, bool]
+    telegram: bool
+    """They go to the reader's Telegram chat too (UX-537)."""
 
 
 DEVICES_SQL = """
@@ -209,7 +211,8 @@ def state(conn: psycopg.Connection[Any], user_id: int) -> State:
     vapid = protocol.vapid_from_env() if on else None
     with conn.cursor(row_factory=dict_row) as cur:
         devices = [Device(**r) for r in cur.execute(DEVICES_SQL, (user_id,)).fetchall()]
-    return State(available=on, public_key=vapid.public if vapid else None, devices=devices, categories=chosen(conn, user_id))
+    return State(available=on, public_key=vapid.public if vapid else None, devices=devices, categories=chosen(conn, user_id),
+                 telegram=telegram.receives(conn, user_id))
 
 
 def _off() -> CustomerError:
@@ -301,7 +304,7 @@ def send_test(user_id: int, *, title: str, body: str, at: datetime) -> int:
     with write_connection() as conn:
         live = conn.execute("SELECT count(*) FROM customer.push_subscriptions WHERE user_id = %s AND revoked_at IS NULL",
                             (user_id,)).fetchone()
-        if not live or not int(live[0]):
+        if (not live or not int(live[0])) and not telegram.receives(conn, user_id):
             raise CustomerError(409, "no_device", "no device receives notices")
         tests = conn.execute("SELECT count(*) FROM customer.push_notices WHERE user_id = %s AND category = 'test' "
                              "AND created_at > %s", (user_id, at - timedelta(days=1))).fetchone()

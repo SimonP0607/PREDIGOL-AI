@@ -19,6 +19,7 @@ from fbi.api.limits import BodyLimit, SlidingWindow
 from fbi.api.routers import (
     account,
     admin_customers,
+    admin_support,
     admin_users,
     ai_layer,
     analyst,
@@ -70,6 +71,8 @@ from fbi.api.routers import (
     support,
     system,
     team_needs,
+    telegram,
+    telegram_bot,
     today,
     transparency,
     truth,
@@ -250,6 +253,7 @@ def create_app() -> FastAPI:
     app.include_router(monitoring.router, prefix="/api/v1", dependencies=[Depends(same_site_only)])
     app.include_router(announcements.router, prefix="/api/v1", dependencies=[Depends(same_site_only)])
     app.include_router(announcements.bot_router, prefix="/api/v1")  # Telegram's own call: its secret is the key
+    app.include_router(telegram_bot.router, prefix="/api/v1")  # and that of the readers' bot (UX-537)
     # A reader's calendar link (PM-14-06): a calendar app carries no session - the secret in the path is the key (FBI_CALENDAR_FEED, off).
     app.include_router(calendar_feed.public_router, prefix="/api/v1")
     # The picture of a shared match (PM-14-09; DM-12): whoever draws the preview of a link carries no session (FBI_SHARE_CARD, off).
@@ -260,7 +264,8 @@ def create_app() -> FastAPI:
     # to renew, and reaches Ayuda. Novedades read (B6) is the reader's own state, like a dismissed hint; so are the reader's
     # devices and categories of notices (B7) - a limited reader is still told their membership ends.
     for r in (auth.router, customer.router, messaging.router, membership.router, payment_requests.router, favorites.router, guides.router,
-              support.router, feedback.updates_router, push.router, push.inbox_router, calendar_feed.router, wellbeing.router):
+              support.router, feedback.updates_router, push.router, push.inbox_router, calendar_feed.router, wellbeing.router,
+              telegram.router):
         app.include_router(r, prefix="/api/v1", dependencies=app_tier)
     # The product's own analytics (A6), behind the consent gate only: a reader who has not accepted the processing is
     # not measured; a limited one is (what they open while limited is part of renewing). What the reader's own use orders
@@ -285,7 +290,7 @@ def create_app() -> FastAPI:
               center.admin_router, explorer.router, analyst.router, admin_users.router, truth.router,
               evolution.router, ai_layer.admin_router, intelligence.router, referees.router,
               monitoring.admin_router, announcements.admin_router, admin_customers.router, admin_customers.audit_router, customer.admin_router, messaging.admin_router, events.admin_router,
-              membership.admin_router, membership.coupons_router, payment_requests.admin_router, support.admin_router, feedback.admin_router, push.admin_router,
+              membership.admin_router, membership.coupons_router, payment_requests.admin_router, support.admin_router, admin_support.router, feedback.admin_router, push.admin_router,
               news.admin_router, odds_explorer.admin_router, news_moderation.router, stats.admin_router, availability.admin_router):
         app.include_router(r, prefix="/api/v1/admin", dependencies=admin_tier)
     # The original unversioned health endpoint stays where monitors expect it.

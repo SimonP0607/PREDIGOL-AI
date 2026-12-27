@@ -82,6 +82,9 @@
     },
     "channels": {
       "title": "You can also reach us on",
+      "bot": "Telegram",
+      "botBody": "Answers at once and, if that is not enough, a person",
+      "botOpen": "Open Telegram",
       "whatsappBody": "The quickest for payments and the membership",
       "whatsappOpen": "Open WhatsApp",
       "emailOpen": "Write",
@@ -278,7 +281,8 @@
     },
     "channel": {
       "email": "by e-mail",
-      "whatsapp": "on WhatsApp"
+      "whatsapp": "on WhatsApp",
+      "telegram": "on Telegram"
     },
     "replyLabel": "Write your answer",
     "reply": "Send",
@@ -378,6 +382,7 @@
       "channel": "How",
       "channels": {
         "web": "Here, and we tell them by e-mail",
+        "telegram": "Here, and it reaches their Telegram",
         "whatsapp": "Note a WhatsApp talk",
         "email": "Note an e-mail already sent"
       },

@@ -52,7 +52,7 @@ from fbi.messaging import outbox
 Category = Literal["access", "account", "technical", "wrong_data", "suggestion", "complaint"]
 Priority = Literal["urgent", "high", "medium", "low"]
 Status = Literal["open", "answered", "closed"]
-Channel = Literal["web", "email", "whatsapp"]
+Channel = Literal["web", "email", "whatsapp", "telegram"]
 InboxStatus = Literal["open", "waiting", "answered", "closed", "all"]
 
 SWITCH: Final = "FBI_SUPPORT"
@@ -369,9 +369,9 @@ def _locked(conn: psycopg.Connection[Any], user_id: int, ticket_id: int) -> Tick
 
 
 def open_ticket(user_id: int, category: str, text: str, context: Mapping[str, object] | None = None, *,
-                now: datetime | None = None) -> Ticket:
+                now: datetime | None = None, channel: Channel = "web") -> Ticket:
     """A reader's ticket with its context, its first message, the receipt by e-mail and the product event - one
-    transaction."""
+    transaction. One asked to the bot (``telegram``, UX-537) gets its receipt there, not by e-mail."""
     if not support_on():
         raise _off()
     if category == "privacy":
@@ -399,16 +399,17 @@ def open_ticket(user_id: int, category: str, text: str, context: Mapping[str, ob
         assert created is not None
         ticket_id = int(created[0])
         conn.execute("INSERT INTO customer.ticket_messages (ticket_id, author, body, at, channel) "
-                     "VALUES (%s, 'customer', %s, %s, 'web')", (ticket_id, body, opened))
-        outbox.enqueue(conn, user_id=user_id, template="support_ticket_received",
-                       params={"ticket": str(ticket_id), "category": category,
-                               "by": respond_by(category, opened).isoformat()},
-                       dedup_key=f"support_ticket_received:{ticket_id}")
+                     "VALUES (%s, 'customer', %s, %s, %s)", (ticket_id, body, opened, channel))
+        if channel != "telegram":
+            outbox.enqueue(conn, user_id=user_id, template="support_ticket_received",
+                           params={"ticket": str(ticket_id), "category": category,
+                                   "by": respond_by(category, opened).isoformat()},
+                           dedup_key=f"support_ticket_received:{ticket_id}")
         events.record_server(conn, user_id, "ticket_created", {"kind": category})
         return ticket_of(conn, user_id, ticket_id)
 
 
-def reply(user_id: int, ticket_id: int, text: str, *, now: datetime | None = None) -> Ticket:
+def reply(user_id: int, ticket_id: int, text: str, *, now: datetime | None = None, channel: Channel = "web") -> Ticket:
     """The reader's message on their open ticket: it waits for PrediGol again."""
     if not support_on():
         raise _off()
@@ -421,7 +422,7 @@ def reply(user_id: int, ticket_id: int, text: str, *, now: datetime | None = Non
         if len(ticket.messages) >= MAX_MESSAGES:
             raise CustomerError(409, "thread_full", f"a ticket holds {MAX_MESSAGES} messages: open another one")
         conn.execute("INSERT INTO customer.ticket_messages (ticket_id, author, body, at, channel) "
-                     "VALUES (%s, 'customer', %s, %s, 'web')", (ticket_id, body, at))
+                     "VALUES (%s, 'customer', %s, %s, %s)", (ticket_id, body, at, channel))
         conn.execute("UPDATE customer.support_tickets SET status = 'open' WHERE id = %s AND status <> 'open'",
                      (ticket_id,))
         return ticket_of(conn, user_id, ticket_id)
@@ -519,16 +520,25 @@ def owner_ticket(conn: psycopg.Connection[Any], ticket_id: int) -> Ticket:
     return found[0]
 
 
+def tell_by_mail(conn: psycopg.Connection[Any], ticket: Ticket) -> None:
+    """«Tienes una respuesta», by e-mail, for the ticket's last answer: once for each one."""
+    last = next((m.id for m in reversed(ticket.messages) if m.author == "owner"), None)
+    if last is not None:
+        outbox.enqueue(conn, user_id=ticket.user_id, template="support_ticket_answered",
+                       params={"ticket": str(ticket.id), "category": ticket.category}, dedup_key=f"support_ticket_answered:{last}")
+
+
 def answer(ticket_id: int, *, body: str, status: Status, channel: Channel = "web",
-           now: datetime | None = None) -> Ticket:
-    """The owner's message on a support ticket - written in PrediGol (the reader is told by e-mail) or noted from a
-    talk on WhatsApp or an e-mail (no e-mail then: they talked already) - with its new status. A privacy request is
+           now: datetime | None = None, mail: bool = True) -> Ticket:
+    """The owner's message on a support ticket - written in PrediGol (the reader is told by e-mail, unless ``mail`` says it
+    goes to their Telegram, UX-537) or noted from a talk on WhatsApp or an e-mail (no e-mail then: they talked already) -
+    with its new status. A privacy request is
     answered with its own rules (``fbi.customer.privacy.answer``: the one extension the law allows)."""
     text = _text(body, MAX_OWNER_TEXT)
     if status not in ("open", "answered", "closed"):
         raise CustomerError(422, "invalid_status", "a status is open, answered or closed")
-    if channel not in ("web", "email", "whatsapp"):
-        raise CustomerError(422, "invalid_channel", "a channel is web, email or whatsapp")
+    if channel not in ("web", "email", "whatsapp", "telegram"):
+        raise CustomerError(422, "invalid_channel", "a channel is web, email, whatsapp or telegram")
     at = now or clock.now()
     with write_connection() as conn:
         row = conn.execute("SELECT kind, status FROM customer.support_tickets WHERE id = %s FOR UPDATE",
@@ -542,17 +552,15 @@ def answer(ticket_id: int, *, body: str, status: Status, channel: Channel = "web
             raise CustomerError(409, "ticket_closed", "the ticket is closed")
         if len(ticket.messages) >= MAX_MESSAGES:
             raise CustomerError(409, "thread_full", f"a ticket holds {MAX_MESSAGES} messages")
-        message = conn.execute("INSERT INTO customer.ticket_messages (ticket_id, author, body, at, channel) "
-                               "VALUES (%s, 'owner', %s, %s, %s) RETURNING id", (ticket_id, text, at, channel)).fetchone()
-        assert message is not None
-        if channel == "web":
-            outbox.enqueue(conn, user_id=ticket.user_id, template="support_ticket_answered",
-                           params={"ticket": str(ticket_id), "category": ticket.category},
-                           dedup_key=f"support_ticket_answered:{message[0]}")
+        conn.execute("INSERT INTO customer.ticket_messages (ticket_id, author, body, at, channel) "
+                     "VALUES (%s, 'owner', %s, %s, %s)", (ticket_id, text, at, channel))
         conn.execute("UPDATE customer.support_tickets SET status = %s, "
                      "closed_at = CASE WHEN %s = 'closed' THEN %s::timestamptz ELSE NULL END WHERE id = %s",
                      (status, status, at, ticket_id))
-        return owner_ticket(conn, ticket_id)
+        answered = owner_ticket(conn, ticket_id)
+        if channel == "web" and mail:
+            tell_by_mail(conn, answered)
+        return answered
 
 
 def export_rows(conn: psycopg.Connection[Any], user_id: int) -> list[dict[str, Any]]:

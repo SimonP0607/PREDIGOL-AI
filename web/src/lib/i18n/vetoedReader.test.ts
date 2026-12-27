@@ -20,6 +20,7 @@ import { CATALOGS, type Catalog, type Locale } from "./catalogs";
 import "@/product/shared/availabilityText";
 import "@/product/wellbeing/wellbeingText";
 import "@/product/favorites/calendarFeedText";
+import "@/product/profile/telegramText";
 import "@/components/analytics/evidenceText";
 import "@/components/analytics/stats/readText";
 import "@/product/competitions/text";
@@ -84,6 +85,7 @@ const READER = [
   "transparencyindex",
   "mybooks",
   "calendarfeed",
+  "telegram",
   "matchsheets",
   "playershub",
   "challenge",

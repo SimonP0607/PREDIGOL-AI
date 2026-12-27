@@ -182,8 +182,11 @@ def test_the_drafts_stay_in_the_register_and_the_final_texts_ask_everybody_to_ac
                     "privacy": ["2026-10-25-draft1", "2026-10-27-draft2", "2026-11-05-draft3", "2026-11-05-draft4", "2026-11-05-draft5",
                                 "2026-12-27-draft6"]}
     for name in legal.DOCUMENTS:
-        final = legal.current(name)
-        assert not final.draft and final.material and legal.valid_versions(name) == frozenset({final.version})
+        finals = [v for v in legal.register()[name] if not v.draft]
+        assert not legal.current(name).draft and finals[0].material
+        assert legal.valid_versions(name) == frozenset(v.version for v in finals), "and what was accepted of a final text still holds"
+    telegram = legal.current("privacy")
+    assert (telegram.version, telegram.material) == ("2026-12-27-v2", False), "UX-537: one more way to write to us, for whoever uses it: nobody accepts again"
 
 
 def test_the_usage_statistics_are_an_optional_box_of_their_own_never_part_of_the_general_authorisation() -> None:

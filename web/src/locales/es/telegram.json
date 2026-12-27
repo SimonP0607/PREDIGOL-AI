@@ -1,0 +1,19 @@
+{
+  "title": "Telegram",
+  "offer": "Recibe ahí tus avisos y pregunta lo que quieras: te contesta al momento y, si no basta, una persona.",
+  "connect": "Conectar Telegram",
+  "waiting": "En Telegram, toca «Empezar» y vuelve aquí.",
+  "waitingHelp": "El enlace sirve una sola vez y dura diez minutos. PrediGol nunca te pide tu contraseña por ahí.",
+  "qr": "¿Tienes Telegram en el teléfono? Apunta la cámara a este código.",
+  "qrAlt": "Código QR para abrir el chat en tu teléfono",
+  "open": "Abrir Telegram",
+  "linked": "Conectado desde el {date}.",
+  "done": "Telegram conectado.",
+  "notices": "Recibir mis avisos en Telegram",
+  "noticesHelp": "Los mismos de tus dispositivos, con las mismas horas.",
+  "stopped": "Detuviste el bot, así que ahí no te llega nada. Ábrelo y toca «Reiniciar».",
+  "disconnect": "Desconectar",
+  "disconnectTitle": "¿Desconectar Telegram?",
+  "disconnectAsk": "Ya no te llegarán ahí tus avisos ni las respuestas a tus preguntas. Puedes conectarlo otra vez cuando quieras.",
+  "disconnected": "Telegram desconectado."
+}

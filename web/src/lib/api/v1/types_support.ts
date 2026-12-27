@@ -10,7 +10,7 @@ export type SupportCategory =
 export type TicketCategory = SupportCategory | "privacy";
 export type SupportPriority = "urgent" | "high" | "medium" | "low";
 export type SupportStatus = "open" | "answered" | "closed";
-export type SupportChannel = "web" | "email" | "whatsapp";
+export type SupportChannel = "web" | "email" | "whatsapp" | "telegram";
 export type SupportAuthor = "customer" | "owner" | "system";
 export type SupportDevice = "phone" | "tablet" | "desktop";
 export type FirstAnswer = "same_day" | "24h" | "48h" | "week";
@@ -71,6 +71,8 @@ export interface SupportContact {
   hours: string | null;
   /** PrediGol's official Telegram channel, announcements only (https://t.me/...); null or absent until the owner gives it. */
   telegram_url?: string | null;
+  /** PrediGol's bot in Telegram (UX-537), its user name: the help at once, and a person; null or absent while there is none. */
+  telegram_bot?: string | null;
 }
 
 export type ContactChannel = "whatsapp" | "tickets" | "email" | "telegram";

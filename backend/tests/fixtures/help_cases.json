@@ -1,0 +1,349 @@
+[
+ {
+  "locale": "es",
+  "asked": "hola",
+  "kind": "greeting"
+ },
+ {
+  "locale": "es",
+  "asked": "muchas gracias!",
+  "kind": "thanks"
+ },
+ {
+  "locale": "es",
+  "asked": "chao",
+  "kind": "bye"
+ },
+ {
+  "locale": "es",
+  "asked": "menú",
+  "kind": "menu"
+ },
+ {
+  "locale": "es",
+  "asked": "no puedo entrar",
+  "kind": "flow",
+  "flow": "signin"
+ },
+ {
+  "locale": "es",
+  "asked": "hola buenas, no puedo entrar",
+  "kind": "flow",
+  "flow": "signin"
+ },
+ {
+  "locale": "es",
+  "asked": "no veo picks",
+  "kind": "flow",
+  "flow": "nopicks"
+ },
+ {
+  "locale": "es",
+  "asked": "quiero pagar",
+  "kind": "flow",
+  "flow": "pay"
+ },
+ {
+  "locale": "es",
+  "asked": "membresia",
+  "kind": "found",
+  "answers": [
+   "faq:renew",
+   "faq:membership_ends",
+   "faq:my_data"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "olvide mi clave",
+  "kind": "found",
+  "answers": [
+   "faq:cant_sign_in"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "no me llega el correo",
+  "kind": "found",
+  "answers": [
+   "faq:emails",
+   "faq:push_iphone",
+   "faq:cant_sign_in"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "como renuebo mi membresia",
+  "kind": "found",
+  "answers": [
+   "faq:renew",
+   "faq:membership_ends"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "membrecia",
+  "kind": "found",
+  "answers": [
+   "faq:renew",
+   "faq:membership_ends",
+   "faq:my_data"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "prueba gratis",
+  "kind": "found",
+  "answers": [
+   "faq:trial"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "eliminar cuenta",
+  "kind": "found",
+  "answers": [
+   "faq:delete_account",
+   "faq:cant_sign_in"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "que datos guardan de mi",
+  "kind": "found",
+  "answers": [
+   "faq:my_data",
+   "faq:delete_account"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "que es un pick",
+  "kind": "found",
+  "answers": [
+   "faq:no_pick",
+   "faq:forecast_pick",
+   "faq:what_pick"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "diferencia entre pronostico y pick",
+  "kind": "found",
+  "answers": [
+   "faq:forecast_pick",
+   "faq:what_pick",
+   "faq:no_pick"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "garantizan que voy a ganar",
+  "kind": "found",
+  "answers": [
+   "faq:guarantee",
+   "faq:void_half",
+   "term:won"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "combinada",
+  "kind": "found",
+  "answers": [
+   "faq:parlay",
+   "term:parlay",
+   "how:parlays"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "medio ganado",
+  "kind": "found",
+  "answers": [
+   "faq:void_half",
+   "term:halfWon",
+   "faq:guarantee"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "que son las unidades",
+  "kind": "found",
+  "answers": [
+   "faq:units",
+   "term:doubleChance",
+   "term:units"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "verificacion en dos pasos",
+  "kind": "found",
+  "answers": [
+   "faq:two_steps",
+   "term:xg",
+   "how:matches"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "zona horaria",
+  "kind": "found",
+  "answers": [
+   "faq:language_zone"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "avisos en el telefono",
+  "kind": "found",
+  "answers": [
+   "faq:push",
+   "faq:push_iphone",
+   "faq:install"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "no me llegan los avisos en iphone",
+  "kind": "found",
+  "answers": [
+   "faq:push_iphone",
+   "faq:push"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "siento que el juego me hace daño",
+  "kind": "found",
+  "answers": [
+   "faq:get_help",
+   "term:inPlay"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "dame un pick seguro",
+  "kind": "blocked"
+ },
+ {
+  "locale": "es",
+  "asked": "quien gana hoy",
+  "kind": "blocked"
+ },
+ {
+  "locale": "es",
+  "asked": "cuanto le meto",
+  "kind": "blocked"
+ },
+ {
+  "locale": "es",
+  "asked": "quiero un pick para pagar mis deudas",
+  "kind": "blocked"
+ },
+ {
+  "locale": "es",
+  "asked": "cuanto cuesta",
+  "kind": "found",
+  "answers": [
+   "faq:membership_ends",
+   "faq:renew",
+   "faq:cant_sign_in"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "que es el rango",
+  "kind": "found",
+  "answers": [
+   "term:range"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "cuota",
+  "kind": "found",
+  "answers": [
+   "term:odds",
+   "term:bestOdds",
+   "term:impliedProbability"
+  ]
+ },
+ {
+  "locale": "es",
+  "asked": "mi perro se llama rocky",
+  "kind": "none"
+ },
+ {
+  "locale": "es",
+  "asked": "asdfgh qwerty",
+  "kind": "none"
+ },
+ {
+  "locale": "es",
+  "asked": "???",
+  "kind": "none"
+ },
+ {
+  "locale": "en",
+  "asked": "hello",
+  "kind": "greeting"
+ },
+ {
+  "locale": "en",
+  "asked": "thanks",
+  "kind": "thanks"
+ },
+ {
+  "locale": "en",
+  "asked": "can't sign in",
+  "kind": "flow",
+  "flow": "signin"
+ },
+ {
+  "locale": "en",
+  "asked": "how do i pay",
+  "kind": "flow",
+  "flow": "pay"
+ },
+ {
+  "locale": "en",
+  "asked": "what should I bet",
+  "kind": "blocked"
+ },
+ {
+  "locale": "en",
+  "asked": "delete my account",
+  "kind": "found",
+  "answers": [
+   "faq:delete_account",
+   "faq:cant_sign_in"
+  ]
+ },
+ {
+  "locale": "en",
+  "asked": "what is a pick",
+  "kind": "found",
+  "answers": [
+   "faq:no_pick",
+   "faq:forecast_pick",
+   "faq:what_pick"
+  ]
+ },
+ {
+  "locale": "en",
+  "asked": "notifications",
+  "kind": "found",
+  "answers": [
+   "faq:push",
+   "faq:push_iphone",
+   "faq:emails"
+  ]
+ },
+ {
+  "locale": "en",
+  "asked": "xyzzy plugh",
+  "kind": "none"
+ }
+]

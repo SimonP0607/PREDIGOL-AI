@@ -272,6 +272,9 @@ BEGIN
     -- «¿Quién gana?» (UX-527, migration 0203): a reader's vote in a match, changed until it starts; deleted when the account is
     -- anonymised (A7)
     'customer.match_votes:INSERT, UPDATE, DELETE',
+    -- PrediGol on Telegram (UX-537, migration 0207): a reader's chat linked with a one-use code (its SHA-256 only), its notices switched, unlinked; deleted
+    -- when the account is anonymised (A7). Which bot it is, the messenger writes
+    'customer.telegram_links:INSERT, UPDATE, DELETE',
     -- a user's own records (fbi.userdata)
     'picks.user_picks:INSERT, UPDATE, DELETE', 'picks.user_parlays:INSERT, DELETE', 'picks.user_parlay_legs:INSERT',
     -- the AI layer and the owner's research decisions (fbi.analyst, fbi.research.evolution)
@@ -627,6 +630,8 @@ DECLARE
     'customer.push_notices                 cliente     -     arwd',
     'customer.push_subscriptions           cliente     -     arwd',
     'customer.support_tickets              cliente     -     arw',
+    'customer.telegram_bot                 cliente     -     r',
+    'customer.telegram_links               cliente     -     arwd',
     'customer.ticket_messages              cliente     -     ar',
     'customer.wellbeing                    cliente     -     arwd',
     'features.elo_ratings                  futbol      arwd  r',
@@ -898,6 +903,10 @@ DECLARE
     'customer.favorites: SELECT',
     'customer.match_alerts: SELECT',
     'customer.wellbeing: SELECT (user_id, football_only, paused_until)',
+    -- the readers' chat with the bot (UX-537): where to write to whom wants their notices there, and that they stopped it; and the bot it registers.
+    -- Never the code of a link
+    'customer.telegram_links: SELECT (user_id, chat_id, linked_at, notices, blocked_at), UPDATE (blocked_at)',
+    'customer.telegram_bot: SELECT, INSERT, UPDATE',
     -- the end of a membership: read, and the notice of it recorded
     'customer.live_membership_periods: SELECT',
     'customer.membership_events: SELECT, INSERT',

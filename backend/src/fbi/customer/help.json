@@ -1,0 +1,1579 @@
+{
+ "es": {
+  "answers": [
+   {
+    "id": "faq:what_is",
+    "title": "¿Qué es PrediGol?",
+    "text": "PrediGol analiza partidos de fútbol: da su pronóstico, compara las cuotas de las casas y recomienda un pick solo cuando la cuota paga más de lo que vale. Es información para mayores de 18 años: no recibe apuestas ni paga premios.",
+    "page": "/help/how-it-works",
+    "open": "Ver cómo funciona PrediGol"
+   },
+   {
+    "id": "faq:no_pick",
+    "title": "¿Por qué hoy no hay picks?",
+    "text": "Porque ninguna opción cumplió todo lo que pedimos. Lo más común es que la cuota no pague lo suficiente. Nunca llenamos el día por llenarlo: en Picks y en Inicio lees el motivo.",
+    "page": "/picks",
+    "open": "Ir a Picks"
+   },
+   {
+    "id": "faq:forecast_pick",
+    "title": "¿En qué se diferencian un pronóstico y un pick?",
+    "text": "El pronóstico dice qué es probable. Un pick es una recomendación: algo cuya cuota, además, paga más de lo que vale. Por eso un favorito puede tener pronóstico y no tener pick.",
+    "page": "/help#faq-forecast_pick"
+   },
+   {
+    "id": "faq:no_forecast",
+    "title": "¿Por qué un partido no tiene pronóstico?",
+    "text": "Porque de esa liga o de esos equipos todavía no hay suficientes partidos para darlo bien. Preferimos no ponerlo a inventarlo.",
+    "page": "/help#faq-no_forecast"
+   },
+   {
+    "id": "faq:guarantee",
+    "title": "¿PrediGol garantiza que voy a ganar?",
+    "text": "No. Ninguna probabilidad garantiza un resultado: un 70 % falla tres de cada diez veces. En «Cómo le va a PrediGol» ves si nuestros porcentajes se cumplen, también cuando no nos favorecen.",
+    "page": "/transparency",
+    "open": "Ver cómo le va a PrediGol"
+   },
+   {
+    "id": "faq:cant_sign_in",
+    "title": "No puedo entrar a mi cuenta",
+    "text": "Revisa que el correo esté bien escrito y que no tengas las mayúsculas activadas. Después de varios intentos hay que esperar unos minutos. Si ves «¿Olvidaste tu contraseña?», úsalo: te llega un enlace que sirve una sola vez. Si no te funciona, {reach}.",
+    "page": "/help#faq-cant_sign_in"
+   },
+   {
+    "id": "faq:two_steps",
+    "title": "¿Cómo activo la verificación en dos pasos?",
+    "text": "En tu perfil, en «Cuenta y seguridad»: escaneas un código con una app como Google Authenticator o Microsoft Authenticator y guardas tus códigos de recuperación en un lugar seguro. Desde entonces, al entrar te pedimos también el código de la app.",
+    "page": "/profile#security",
+    "open": "Ir a tu perfil"
+   },
+   {
+    "id": "faq:language_zone",
+    "title": "¿Cómo cambio el idioma o la hora?",
+    "text": "En tu perfil, en «Idioma, hora y cuotas». Todas las horas de PrediGol salen en la zona horaria que elijas.",
+    "page": "/profile#region",
+    "open": "Cambiar el idioma o la hora"
+   },
+   {
+    "id": "faq:renew",
+    "title": "¿Cómo renuevo mi membresía?",
+    "text": "En tu perfil, en «Membresía», ves hasta cuándo va y cómo renovarla. No hay cobros automáticos. Si algo no te cuadra, {reach}.",
+    "page": "/profile#membership",
+    "open": "Ver tu membresía"
+   },
+   {
+    "id": "faq:membership_ends",
+    "title": "¿Qué pasa cuando termina mi membresía?",
+    "text": "Te avisamos unos días antes. Al terminar tienes 3 días más con todo. Después sigues viendo tu perfil, tus picks guardados y la ayuda, y lo demás vuelve en cuanto renuevas.",
+    "page": "/profile#membership",
+    "open": "Ver tu membresía"
+   },
+   {
+    "id": "faq:trial",
+    "title": "¿Cómo funciona la prueba?",
+    "text": "Mientras dura la prueba entras a todo sin pagar. En tu perfil ves cuántos días te quedan, y te avisamos antes de que termine.",
+    "page": "/profile#membership",
+    "open": "Ver tu membresía"
+   },
+   {
+    "id": "faq:what_pick",
+    "title": "¿Qué es un pick de PrediGol?",
+    "text": "Una opción de un partido, por ejemplo «más de 2,5 goles», cuya cuota paga más de lo que vale según nuestro pronóstico y que cumple todo lo que pedimos. Cada pick dice por qué. Puede perder: cuenta el resultado de muchos, no el de uno.",
+    "page": "/help/how-it-works#card-picks",
+    "open": "Ver cómo funciona PrediGol"
+   },
+   {
+    "id": "faq:own_selection",
+    "title": "¿Qué es «Tu selección»?",
+    "text": "Algo que guardas por tu cuenta aunque no sea un pick nuestro. Lleva ese nombre para no confundirlo, y no cuenta en los resultados de PrediGol.",
+    "page": "/help#faq-own_selection"
+   },
+   {
+    "id": "faq:parlay",
+    "title": "¿Cómo funciona un parlay o combinada?",
+    "text": "Juntas varias selecciones en una sola cuota. Las cuotas se multiplican, pero basta con que una falle para perderlo. En «Mi parlay» ves cuánto paga y cuántos de cada 100 como ese acertarían.",
+    "page": "/help#faq-parlay"
+   },
+   {
+    "id": "faq:when_settled",
+    "title": "¿Cuándo sé si un pick ganó?",
+    "text": "Cuando el partido termina y el resultado es oficial, casi siempre a los pocos minutos. Si después corrigen el marcador, corregimos también tu pick.",
+    "page": "/my-picks",
+    "open": "Ir a Mis picks"
+   },
+   {
+    "id": "faq:void_half",
+    "title": "¿Qué quieren decir devuelto, anulado y medio ganado?",
+    "text": "Devuelto: el resultado cayó justo en la línea y no ganas ni pierdes. Anulado: el partido no se jugó y el pick no cuenta. Medio ganado o medio perdido: en líneas como 2,25 o 2,75, la mitad se gana o se pierde y la otra mitad se devuelve.",
+    "page": "/help/glossary#term-halfWon",
+    "open": "Abrir el glosario"
+   },
+   {
+    "id": "faq:units",
+    "title": "¿Qué son las unidades y la rentabilidad?",
+    "text": "Contamos cada pick como si apostaras 1 unidad: ganar a 2,10 suma 1,10 y perder resta 1. La rentabilidad es lo que ganas por cada 100 apostadas. Con pocos picks cambian mucho.",
+    "page": "/help#faq-units"
+   },
+   {
+    "id": "faq:emails",
+    "title": "¿Qué correos envía PrediGol y cómo los apago?",
+    "text": "Los de tu cuenta, su seguridad, tus datos y los cambios importantes de los textos legales llegan siempre. Los demás los eliges en tu perfil, en «Avisos y correos». Nunca enviamos publicidad sin tu permiso.",
+    "page": "/profile#notifications",
+    "open": "Elegir tus avisos"
+   },
+   {
+    "id": "faq:push",
+    "title": "¿Puedo recibir avisos en el teléfono?",
+    "text": "Sí: cómo terminó lo que guardas, las alineaciones de tus equipos, un resumen al día, tu cuenta y los recordatorios que pongas en la campana de un partido. Actívalos en tu perfil, en «Avisos y correos», o cuando PrediGol te lo ofrezca. De noche no te avisamos, salvo tus recordatorios, y los apagas en un toque.",
+    "page": "/profile#notifications",
+    "open": "Elegir tus avisos"
+   },
+   {
+    "id": "faq:push_iphone",
+    "title": "¿Por qué no me llegan los avisos en el iPhone?",
+    "text": "En iPhone y iPad los avisos llegan solo a PrediGol instalada en la pantalla de inicio (iOS 16.4 o posterior). En Safari, toca Compartir y luego «Agregar a Inicio», ábrela desde su icono y actívalos en tu perfil. Si los bloqueaste, permítelos en Ajustes → Notificaciones → PrediGol.",
+    "page": "/profile#notifications",
+    "open": "Elegir tus avisos"
+   },
+   {
+    "id": "faq:install",
+    "title": "¿Cómo instalo PrediGol en mi teléfono?",
+    "text": "En iPhone, abre PrediGol en Safari, toca Compartir y luego «Agregar a Inicio». En Android, ábrelo en Chrome, toca el menú y luego «Instalar app». Se abre como cualquier app y no pasa por la tienda.",
+    "page": "/help#faq-install"
+   },
+   {
+    "id": "faq:my_data",
+    "title": "¿Qué guarda PrediGol de mí?",
+    "text": "Los datos de tu cuenta, lo que aceptaste, lo que guardas (picks, parlays y lo que sigues), tus mensajes y tu membresía. En tu perfil, en «Privacidad y datos», puedes descargarlo todo o pedir que se corrija.",
+    "page": "/profile#privacy",
+    "open": "Ir a Privacidad y datos"
+   },
+   {
+    "id": "faq:delete_account",
+    "title": "¿Cómo borro mi cuenta?",
+    "text": "En tu perfil, en «Privacidad y datos», pide el borrado con tu contraseña. Lo hacemos en 15 días hábiles como máximo, y solo guardamos lo que la ley obliga.",
+    "page": "/profile#privacy",
+    "open": "Ir a Privacidad y datos"
+   },
+   {
+    "id": "faq:report_context",
+    "title": "¿Qué se envía cuando les escribo?",
+    "text": "Tu mensaje y lo justo para entenderlo: la pantalla en la que estabas, el último error, la versión de PrediGol, el tipo de dispositivo y si usas la app instalada. Nunca tu contraseña ni lo que escribiste en otros formularios.",
+    "page": "/help#faq-report_context"
+   },
+   {
+    "id": "faq:should_bet",
+    "title": "¿Debo apostar según los picks?",
+    "text": "PrediGol informa; la decisión es tuya. Si apuestas, decide antes cuánto puedes perder y no lo pases, no trates de recuperar lo perdido y usa solo casas autorizadas por Coljuegos.",
+    "page": "/legal/responsible-gaming",
+    "open": "Leer «Juego responsable»"
+   },
+   {
+    "id": "faq:get_help",
+    "title": "Siento que el juego me está haciendo daño",
+    "text": "Habla con alguien de confianza o con un profesional de la salud. En «Juego responsable» están las señales de alerta y las líneas de ayuda gratuitas de Colombia. En tu perfil también puedes dejar PrediGol en «Solo fútbol» o tomarte una pausa.",
+    "page": "/legal/responsible-gaming",
+    "open": "Leer «Juego responsable»"
+   },
+   {
+    "id": "term:forecast",
+    "title": "Pronóstico",
+    "text": "La probabilidad que PrediGol le da a cada resultado de un partido. Dice qué es probable, no si está bien pagado.",
+    "page": "/help/glossary#term-forecast"
+   },
+   {
+    "id": "term:value",
+    "title": "Valor",
+    "text": "Hay valor cuando la cuota paga más de lo que algo vale según su probabilidad: a la larga, ganaría más de lo que pierde.",
+    "page": "/help/glossary#term-value"
+   },
+   {
+    "id": "term:pick",
+    "title": "Pick",
+    "text": "Lo que PrediGol recomienda en un partido: una selección cuya cuota paga más de lo que vale y que cumple todo lo que pedimos.",
+    "page": "/help/glossary#term-pick"
+   },
+   {
+    "id": "term:recommended",
+    "title": "Recomendado",
+    "text": "Un pick que PrediGol recomienda ahora: con la cuota de este momento, todavía paga más de lo que vale.",
+    "page": "/help/glossary#term-recommended"
+   },
+   {
+    "id": "term:edge",
+    "title": "Ventaja",
+    "text": "Cuántos puntos más le da PrediGol a una opción que las casas.",
+    "page": "/help/glossary#term-edge"
+   },
+   {
+    "id": "term:expectedValue",
+    "title": "Valor esperado",
+    "text": "Lo que ganarías o perderías en promedio por cada unidad apostada, a la larga. Si es positivo, hay valor.",
+    "page": "/help/glossary#term-expectedValue"
+   },
+   {
+    "id": "term:calibrated",
+    "title": "Calibrado",
+    "text": "Un pronóstico está calibrado cuando sus porcentajes se cumplen: de todo lo que dio con 70 %, pasó más o menos el 70 %.",
+    "page": "/help/glossary#term-calibrated"
+   },
+   {
+    "id": "term:range",
+    "title": "Rango",
+    "text": "Entre qué porcentajes puede estar de verdad un pronóstico. Cuanto más estrecho, más firme es el número.",
+    "page": "/help/glossary#term-range"
+   },
+   {
+    "id": "term:odds",
+    "title": "Cuota",
+    "text": "Lo que paga una casa por cada unidad apostada, contando la tuya: a 2,50, una unidad que acierta devuelve 2,50.",
+    "page": "/help/glossary#term-odds"
+   },
+   {
+    "id": "term:bestOdds",
+    "title": "Mejor cuota",
+    "text": "La más alta que hay para una opción entre las casas que seguimos, con el nombre de la que la paga.",
+    "page": "/help/glossary#term-bestOdds"
+   },
+   {
+    "id": "term:bookmaker",
+    "title": "Casa de apuestas",
+    "text": "La empresa que recibe las apuestas y paga las cuotas. PrediGol compara las de varias; no es una casa.",
+    "page": "/help/glossary#term-bookmaker"
+   },
+   {
+    "id": "term:probability",
+    "title": "Probabilidad",
+    "text": "Cuántas veces de cada cien pasaría algo. Con 60 %, en muchos partidos parecidos pasaría unas 60 veces de 100.",
+    "page": "/help/glossary#term-probability"
+   },
+   {
+    "id": "term:marketProbability",
+    "title": "Probabilidad según las casas",
+    "text": "La que dan las cuotas de varias casas juntas, sin lo que se quedan ellas.",
+    "page": "/help/glossary#term-marketProbability"
+   },
+   {
+    "id": "term:impliedProbability",
+    "title": "Probabilidad de una cuota",
+    "text": "La que sale de dividir 1 entre la cuota. Todavía lleva dentro lo que se queda la casa.",
+    "page": "/help/glossary#term-impliedProbability"
+   },
+   {
+    "id": "term:margin",
+    "title": "Margen",
+    "text": "Lo que se queda la casa. Por eso las probabilidades de todas las opciones suman más de 100 %.",
+    "page": "/help/glossary#term-margin"
+   },
+   {
+    "id": "term:fairOdds",
+    "title": "Cuota justa",
+    "text": "La que pagaría una opción si las casas no se quedaran nada: 1 dividido entre la probabilidad según las casas.",
+    "page": "/help/glossary#term-fairOdds"
+   },
+   {
+    "id": "term:predigolOdds",
+    "title": "Cuota según PrediGol",
+    "text": "La cuota con la que no ganarías ni perderías a la larga, según nuestra probabilidad: 1 dividido entre ella.",
+    "page": "/help/glossary#term-predigolOdds"
+   },
+   {
+    "id": "term:market",
+    "title": "Mercado",
+    "text": "Un tipo de apuesta de un partido: quién gana, más o menos goles, ambos marcan, doble oportunidad…",
+    "page": "/help/glossary#term-market"
+   },
+   {
+    "id": "term:market1x2",
+    "title": "Resultado final (1X2)",
+    "text": "Gana el local (1), empatan (X) o gana el visitante (2), con el marcador de los 90 minutos.",
+    "page": "/help/glossary#term-market1x2"
+   },
+   {
+    "id": "term:overUnder",
+    "title": "Más/Menos goles",
+    "text": "Si el partido tendrá más o menos goles que una línea, por ejemplo 2,5.",
+    "page": "/help/glossary#term-overUnder"
+   },
+   {
+    "id": "term:btts",
+    "title": "Ambos marcan",
+    "text": "Si los dos equipos marcan al menos un gol («Sí») o si alguno se queda sin marcar («No»).",
+    "page": "/help/glossary#term-btts"
+   },
+   {
+    "id": "term:doubleChance",
+    "title": "Doble oportunidad",
+    "text": "Cubre dos de los tres resultados: local o empate (1X), local o visitante (12), o empate o visitante (X2).",
+    "page": "/help/glossary#term-doubleChance"
+   },
+   {
+    "id": "term:asianHandicap",
+    "title": "Hándicap asiático",
+    "text": "Le da a un equipo goles de ventaja o de desventaja antes de empezar.",
+    "page": "/help/glossary#term-asianHandicap"
+   },
+   {
+    "id": "term:line",
+    "title": "Línea",
+    "text": "El número de una apuesta de más o menos, o de un hándicap: en «más de 2,5 goles», la línea es 2,5.",
+    "page": "/help/glossary#term-line"
+   },
+   {
+    "id": "term:parlay",
+    "title": "Parlay",
+    "text": "Varias selecciones en una sola apuesta: ganas solo si aciertas todas. Las cuotas se multiplican, y lo difícil también.",
+    "page": "/help/glossary#term-parlay"
+   },
+   {
+    "id": "term:dependency",
+    "title": "Selecciones relacionadas",
+    "text": "Cuando lo que pasa en una influye en la otra. Entonces acertar las dos no es multiplicar sus probabilidades.",
+    "page": "/help/glossary#term-dependency"
+   },
+   {
+    "id": "term:settlement",
+    "title": "Resultado de un pick",
+    "text": "Se decide al terminar el partido, con el marcador de los 90 minutos y la cuota que quedó guardada.",
+    "page": "/help/glossary#term-settlement"
+   },
+   {
+    "id": "term:pending",
+    "title": "Pendiente",
+    "text": "El partido no ha terminado y el pick todavía no tiene resultado.",
+    "page": "/help/glossary#term-pending"
+   },
+   {
+    "id": "term:inPlay",
+    "title": "En juego",
+    "text": "El partido ya empezó y no ha terminado.",
+    "page": "/help/glossary#term-inPlay"
+   },
+   {
+    "id": "term:won",
+    "title": "Ganado",
+    "text": "Acertó: ganas la cuota menos 1 por cada unidad.",
+    "page": "/help/glossary#term-won"
+   },
+   {
+    "id": "term:lost",
+    "title": "Perdido",
+    "text": "No acertó: pierdes la unidad entera.",
+    "page": "/help/glossary#term-lost"
+   },
+   {
+    "id": "term:push",
+    "title": "Devuelto",
+    "text": "El resultado cae justo en la línea: no ganas ni pierdes, y recuperas la unidad.",
+    "page": "/help/glossary#term-push"
+   },
+   {
+    "id": "term:void",
+    "title": "Anulado",
+    "text": "El pick no cuenta: el partido se canceló o no tuvo resultado oficial en 72 horas. Recuperas la unidad.",
+    "page": "/help/glossary#term-void"
+   },
+   {
+    "id": "term:halfWon",
+    "title": "Medio ganado",
+    "text": "En una línea de cuarto, la mitad gana y la otra mitad se devuelve.",
+    "page": "/help/glossary#term-halfWon"
+   },
+   {
+    "id": "term:halfLost",
+    "title": "Medio perdido",
+    "text": "En una línea de cuarto, la mitad se pierde y la otra mitad se devuelve: pierdes media unidad.",
+    "page": "/help/glossary#term-halfLost"
+   },
+   {
+    "id": "term:units",
+    "title": "Unidades",
+    "text": "Contamos cada pick como si apostaras 1 unidad, y decimos la ganancia en unidades, no en dinero.",
+    "page": "/help/glossary#term-units"
+   },
+   {
+    "id": "term:roi",
+    "title": "Rentabilidad",
+    "text": "Lo que ganas o pierdes por cada 100 apostados: +5 % son 5 unidades ganadas por cada 100.",
+    "page": "/help/glossary#term-roi"
+   },
+   {
+    "id": "term:sample",
+    "title": "Muestra",
+    "text": "Cuántos casos hay detrás de una cifra. Con pocos, la suerte pesa tanto como el acierto.",
+    "page": "/help/glossary#term-sample"
+   },
+   {
+    "id": "term:lineValue",
+    "title": "Valor de línea",
+    "text": "Si tu cuota pagaba más o menos que la cuota justa al empezar el partido.",
+    "page": "/help/glossary#term-lineValue"
+   },
+   {
+    "id": "term:percentile",
+    "title": "Lugar en su liga",
+    "text": "Dónde queda un equipo o un jugador entre los de su liga: «mejor que el 63 %» quiere decir que supera a 63 de cada 100.",
+    "page": "/help/glossary#term-percentile"
+   },
+   {
+    "id": "term:xg",
+    "title": "Goles esperados (xG)",
+    "text": "Los goles que se esperarían de las ocasiones que tuvo un equipo, según lo difícil que era cada tiro.",
+    "page": "/help/glossary#term-xg"
+   },
+   {
+    "id": "how:home",
+    "title": "Inicio",
+    "text": "Tu resumen de hoy: los picks o por qué no hay, los partidos de tus equipos, lo que está en vivo y las noticias.",
+    "page": "/help/how-it-works#card-home"
+   },
+   {
+    "id": "how:matches",
+    "title": "Partidos",
+    "text": "Los partidos de cada día, por liga. Los que se están jugando salen también en «En vivo».",
+    "page": "/help/how-it-works#card-matches"
+   },
+   {
+    "id": "how:analysis",
+    "title": "La página de un partido",
+    "text": "Todo lo de un partido: el pronóstico, cómo llegan los dos, las cuotas, las alineaciones y las noticias.",
+    "page": "/help/how-it-works#card-analysis"
+   },
+   {
+    "id": "how:news",
+    "title": "Noticias",
+    "text": "Lo que dice la prensa de los próximos partidos: bajas, dudas, alineaciones y técnicos.",
+    "page": "/help/how-it-works#card-news"
+   },
+   {
+    "id": "how:picks",
+    "title": "Picks",
+    "text": "Lo que recomendamos: opciones cuya cuota paga más de lo que vale. Si ninguna cumple todo, ese día no hay.",
+    "page": "/help/how-it-works#card-picks"
+   },
+   {
+    "id": "how:parlays",
+    "title": "Parlays",
+    "text": "Varias selecciones en una sola cuota. Armas el tuyo o miras los de PrediGol, que solo llevan picks.",
+    "page": "/help/how-it-works#card-parlays"
+   },
+   {
+    "id": "how:odds",
+    "title": "Cuotas",
+    "text": "La mejor cuota de cada partido y qué casa la paga.",
+    "page": "/help/how-it-works#card-odds"
+   },
+   {
+    "id": "how:myPicks",
+    "title": "Mis picks",
+    "text": "Lo que guardas: lo que falta por jugar, cómo vas y lo que ya terminó.",
+    "page": "/help/how-it-works#card-myPicks"
+   },
+   {
+    "id": "how:stats",
+    "title": "Equipos y jugadores",
+    "text": "Cómo juega cada equipo y cada jugador, comparado con los de su liga.",
+    "page": "/help/how-it-works#card-stats"
+   },
+   {
+    "id": "how:streaks",
+    "title": "Rachas",
+    "text": "Los equipos que llevan varios partidos repitiendo lo mismo: ganar, marcar, no recibir goles.",
+    "page": "/help/how-it-works#card-streaks"
+   },
+   {
+    "id": "how:favorites",
+    "title": "Perfil",
+    "text": "Tu cuenta, tu membresía, los equipos y ligas que sigues, los avisos, el idioma y la hora.",
+    "page": "/help/how-it-works#card-favorites"
+   },
+   {
+    "id": "how:probabilities",
+    "title": "Los porcentajes",
+    "text": "Cuántas veces de cada cien pasaría algo. Ninguno garantiza un resultado: un 70 % falla tres de cada diez.",
+    "page": "/help/how-it-works#card-probabilities"
+   },
+   {
+    "id": "how:markets",
+    "title": "Los tipos de apuesta",
+    "text": "Nuestros picks salen de cinco: quién gana, más o menos goles, ambos marcan, hándicap asiático y doble oportunidad.",
+    "page": "/help/how-it-works#card-markets"
+   },
+   {
+    "id": "how:states",
+    "title": "Cómo termina un pick",
+    "text": "Ganado, perdido, devuelto o anulado. Con algunas líneas, medio ganado o medio perdido.",
+    "page": "/help/how-it-works#card-states"
+   }
+  ],
+  "topics": [
+   {
+    "id": "account",
+    "label": "Cuenta y acceso",
+    "intro": "Sobre tu cuenta. ¿Cuál es tu duda?",
+    "answers": [
+     "faq:cant_sign_in",
+     "faq:two_steps",
+     "faq:language_zone"
+    ]
+   },
+   {
+    "id": "membership",
+    "label": "Membresía y pagos",
+    "intro": "Sobre la membresía y los pagos. ¿Cuál es tu duda?",
+    "answers": [
+     "faq:renew",
+     "faq:membership_ends",
+     "faq:trial"
+    ]
+   },
+   {
+    "id": "picks",
+    "label": "Picks",
+    "intro": "Sobre los picks. ¿Cuál es tu duda?",
+    "answers": [
+     "faq:what_pick",
+     "faq:no_pick",
+     "faq:forecast_pick",
+     "faq:no_forecast",
+     "faq:own_selection"
+    ]
+   },
+   {
+    "id": "parlays",
+    "label": "Parlays y resultados",
+    "intro": "Sobre los parlays y cómo termina cada pick. ¿Cuál es tu duda?",
+    "answers": [
+     "faq:parlay",
+     "faq:when_settled",
+     "faq:void_half",
+     "faq:units"
+    ]
+   },
+   {
+    "id": "odds",
+    "label": "Ganar y perder",
+    "intro": "Sobre ganar y perder. ¿Cuál es tu duda?",
+    "answers": [
+     "faq:guarantee",
+     "faq:should_bet"
+    ]
+   },
+   {
+    "id": "notices",
+    "label": "Avisos",
+    "intro": "Sobre los correos y los avisos. ¿Cuál es tu duda?",
+    "answers": [
+     "faq:emails",
+     "faq:push",
+     "faq:push_iphone",
+     "faq:install"
+    ]
+   },
+   {
+    "id": "privacy",
+    "label": "Privacidad",
+    "intro": "Sobre tus datos. ¿Cuál es tu duda?",
+    "answers": [
+     "faq:my_data",
+     "faq:delete_account",
+     "faq:report_context"
+    ]
+   }
+  ],
+  "flows": {
+   "signin": {
+    "start": {
+     "ask": "Lamento que no puedas entrar. ¿Qué te pasa?",
+     "options": [
+      [
+       "Olvidé mi contraseña",
+       "faq:cant_sign_in"
+      ],
+      [
+       "Me dice que espere unos minutos",
+       "faq:cant_sign_in"
+      ],
+      [
+       "Me pide un código de verificación",
+       "faq:two_steps"
+      ],
+      [
+       "No me llega el correo",
+       "faq:emails"
+      ],
+      [
+       "Es otra cosa",
+       "person"
+      ]
+     ]
+    }
+   },
+   "nopicks": {
+    "start": {
+     "ask": "¿Qué ves en Picks?",
+     "options": [
+      [
+       "Dice que hoy no hay picks",
+       "faq:no_pick"
+      ],
+      [
+       "Veo picks, pero no puedo abrirlos",
+       "step:locked"
+      ],
+      [
+       "No carga nada",
+       "person"
+      ]
+     ]
+    },
+    "locked": {
+     "ask": "¿Tu membresía sigue activa?",
+     "options": [
+      [
+       "Ya terminó",
+       "faq:membership_ends"
+      ],
+      [
+       "No lo sé",
+       "faq:renew"
+      ],
+      [
+       "Sí, está activa",
+       "person"
+      ]
+     ]
+    }
+   },
+   "pay": {
+    "start": {
+     "ask": "¿Qué quieres hacer con tu membresía?",
+     "options": [
+      [
+       "Renovarla o pagarla",
+       "faq:renew"
+      ],
+      [
+       "Probarla primero",
+       "faq:trial"
+      ],
+      [
+       "Saber qué pasa cuando termina",
+       "faq:membership_ends"
+      ],
+      [
+       "Es otra cosa",
+       "person"
+      ]
+     ]
+    }
+   }
+  },
+  "talk": {
+   "greeting": "¡Hola! ¿En qué te ayudo?",
+   "thanks": "¡Con gusto! Si necesitas algo más, aquí estoy.",
+   "bye": "¡Hasta pronto! Cuando quieras volver, aquí estaré."
+  },
+  "blocked": "No doy pronósticos ni consejos de apuesta. Los picks de PrediGol están en Picks, y son los mismos para todos."
+ },
+ "en": {
+  "answers": [
+   {
+    "id": "faq:what_is",
+    "title": "What is PrediGol?",
+    "text": "PrediGol analyses football matches: it gives its forecast, compares the bookmakers' odds and recommends a pick only when the odds pay more than it is worth. It is information for people over 18: it takes no bets and pays no prizes.",
+    "page": "/help/how-it-works",
+    "open": "See how PrediGol works"
+   },
+   {
+    "id": "faq:no_pick",
+    "title": "Why are there no picks today?",
+    "text": "Because no option met everything we ask for. The most common reason is that the odds do not pay enough. We never fill the day for the sake of it: in Picks and on Home you can read the reason.",
+    "page": "/picks",
+    "open": "Go to Picks"
+   },
+   {
+    "id": "faq:forecast_pick",
+    "title": "What is the difference between a forecast and a pick?",
+    "text": "The forecast says what is likely. A pick is a recommendation: something whose odds, on top of that, pay more than it is worth. That is why a favourite can have a forecast and no pick.",
+    "page": "/help#faq-forecast_pick"
+   },
+   {
+    "id": "faq:no_forecast",
+    "title": "Why does a match have no forecast?",
+    "text": "Because there are not enough matches from that league or those teams yet to give it properly. We would rather leave it out than make it up.",
+    "page": "/help#faq-no_forecast"
+   },
+   {
+    "id": "faq:guarantee",
+    "title": "Does PrediGol guarantee that I will win?",
+    "text": "No. No probability guarantees a result: 70% fails three times out of ten. In “How PrediGol is doing” you can see whether our percentages hold up, also when it does not favour us.",
+    "page": "/transparency",
+    "open": "See how PrediGol is doing"
+   },
+   {
+    "id": "faq:cant_sign_in",
+    "title": "I cannot sign in to my account",
+    "text": "Check that the e-mail is spelt right and that caps lock is off. After several attempts you have to wait a few minutes. If you see “Forgot your password?”, use it: you get a link that works once. If it does not work for you, {reach}.",
+    "page": "/help#faq-cant_sign_in"
+   },
+   {
+    "id": "faq:two_steps",
+    "title": "How do I turn on two-step verification?",
+    "text": "In your profile, in “Account and security”: you scan a code with an app such as Google Authenticator or Microsoft Authenticator and keep your recovery codes somewhere safe. From then on, we also ask for the code from the app when you sign in.",
+    "page": "/profile#security",
+    "open": "Go to your profile"
+   },
+   {
+    "id": "faq:language_zone",
+    "title": "How do I change the language or the time?",
+    "text": "In your profile, under “Language, time and odds”. Every time on PrediGol shows in the time zone you choose.",
+    "page": "/profile#region",
+    "open": "Change the language or the time"
+   },
+   {
+    "id": "faq:renew",
+    "title": "How do I renew my membership?",
+    "text": "In your profile, under “Membership”, you see until when it runs and how to renew it. There are no automatic charges. If something does not add up, {reach}.",
+    "page": "/profile#membership",
+    "open": "See your membership"
+   },
+   {
+    "id": "faq:membership_ends",
+    "title": "What happens when my membership ends?",
+    "text": "We tell you a few days before. When it ends you have 3 more days with everything. After that you can still see your profile, your saved picks and the help, and the rest comes back as soon as you renew.",
+    "page": "/profile#membership",
+    "open": "See your membership"
+   },
+   {
+    "id": "faq:trial",
+    "title": "How does the trial work?",
+    "text": "While the trial lasts you get everything without paying. In your profile you see how many days are left, and we tell you before it ends.",
+    "page": "/profile#membership",
+    "open": "See your membership"
+   },
+   {
+    "id": "faq:what_pick",
+    "title": "What is a PrediGol pick?",
+    "text": "An option in a match, for example “over 2.5 goals”, whose odds pay more than it is worth according to our forecast and that meets everything we ask for. Every pick says why. It can lose: what counts is how many of them do, not one.",
+    "page": "/help/how-it-works#card-picks",
+    "open": "See how PrediGol works"
+   },
+   {
+    "id": "faq:own_selection",
+    "title": "What is “Your selection”?",
+    "text": "Something you save yourself even if it is not one of our picks. It has that name so it is not mistaken for one, and it does not count in PrediGol's results.",
+    "page": "/help#faq-own_selection"
+   },
+   {
+    "id": "faq:parlay",
+    "title": "How does a parlay work?",
+    "text": "You put several selections together in one set of odds. The odds multiply, but one wrong selection is enough to lose it. In “My parlay” you see how much it pays and how many out of 100 like it would win.",
+    "page": "/help#faq-parlay"
+   },
+   {
+    "id": "faq:when_settled",
+    "title": "When do I know if a pick won?",
+    "text": "When the match ends and the result is official, nearly always within a few minutes. If the score is corrected later, we correct your pick too.",
+    "page": "/my-picks",
+    "open": "Go to My picks"
+   },
+   {
+    "id": "faq:void_half",
+    "title": "What do refunded, void and half won mean?",
+    "text": "Refunded: the result landed right on the line and you neither win nor lose. Void: the match was not played and the pick does not count. Half won or half lost: on lines like 2.25 or 2.75, half is won or lost and the other half is refunded.",
+    "page": "/help/glossary#term-halfWon",
+    "open": "Open the glossary"
+   },
+   {
+    "id": "faq:units",
+    "title": "What are units and return?",
+    "text": "We count every pick as if you staked 1 unit: winning at 2.10 adds 1.10 and losing takes away 1. The return is what you win for every 100 staked. With few picks they change a lot.",
+    "page": "/help#faq-units"
+   },
+   {
+    "id": "faq:emails",
+    "title": "Which e-mails does PrediGol send, and how do I turn them off?",
+    "text": "The ones about your account, its security, your data and important changes to the legal texts always arrive. You choose the rest in your profile, in “Notices and e-mails”. We never send advertising without your permission.",
+    "page": "/profile#notifications",
+    "open": "Choose your notices"
+   },
+   {
+    "id": "faq:push",
+    "title": "Can I get notices on my phone?",
+    "text": "Yes: how what you save ended, your teams' line-ups, one summary a day, your account and the reminders you set on a match's bell. Turn them on in your profile, in “Notices and e-mails”, or when PrediGol offers it. We do not notify you at night, except for your reminders, and you turn them off in one tap.",
+    "page": "/profile#notifications",
+    "open": "Choose your notices"
+   },
+   {
+    "id": "faq:push_iphone",
+    "title": "Why don't notices reach my iPhone?",
+    "text": "On an iPhone or iPad, notices only reach PrediGol installed on the home screen (iOS 16.4 or later). In Safari, tap Share and then «Add to Home Screen», open it from its icon and turn them on in your profile. If you blocked them, allow them in Settings → Notifications → PrediGol.",
+    "page": "/profile#notifications",
+    "open": "Choose your notices"
+   },
+   {
+    "id": "faq:install",
+    "title": "How do I install PrediGol on my phone?",
+    "text": "On iPhone, open PrediGol in Safari, tap Share and then “Add to Home Screen”. On Android, open it in Chrome, tap the menu and then “Install app”. It opens like any app and does not go through the store.",
+    "page": "/help#faq-install"
+   },
+   {
+    "id": "faq:my_data",
+    "title": "What does PrediGol keep about me?",
+    "text": "Your account data, what you accepted, what you save (picks, parlays and what you follow), your messages and your membership. In your profile, under “Privacy and data”, you can download it all or ask for it to be corrected.",
+    "page": "/profile#privacy",
+    "open": "Go to Privacy and data"
+   },
+   {
+    "id": "faq:delete_account",
+    "title": "How do I delete my account?",
+    "text": "In your profile, under “Privacy and data”, ask for it with your password. We do it within 15 working days, and we keep only what the law requires.",
+    "page": "/profile#privacy",
+    "open": "Go to Privacy and data"
+   },
+   {
+    "id": "faq:report_context",
+    "title": "What is sent when I write to you?",
+    "text": "Your message and just enough to understand it: the screen you were on, the last error, PrediGol's version, the type of device and whether you use the installed app. Never your password or what you typed in other forms.",
+    "page": "/help#faq-report_context"
+   },
+   {
+    "id": "faq:should_bet",
+    "title": "Should I bet based on the picks?",
+    "text": "PrediGol informs; the decision is yours. If you bet, decide beforehand how much you can lose and do not go past it, do not try to win back what you lost and use only bookmakers authorised by Coljuegos.",
+    "page": "/legal/responsible-gaming",
+    "open": "Read “Responsible gambling”"
+   },
+   {
+    "id": "faq:get_help",
+    "title": "I feel that gambling is hurting me",
+    "text": "Talk to someone you trust or to a health professional. In “Responsible gambling” you will find the warning signs and Colombia's free help lines. In your profile you can also set PrediGol to “Football only” or take a break.",
+    "page": "/legal/responsible-gaming",
+    "open": "Read “Responsible gambling”"
+   },
+   {
+    "id": "term:forecast",
+    "title": "Forecast",
+    "text": "The probability PrediGol gives each result of a match. It says what is likely, not whether it is well paid.",
+    "page": "/help/glossary#term-forecast"
+   },
+   {
+    "id": "term:value",
+    "title": "Value",
+    "text": "There is value when the odds pay more than something is worth by its probability: over time, it would win more than it loses.",
+    "page": "/help/glossary#term-value"
+   },
+   {
+    "id": "term:pick",
+    "title": "Pick",
+    "text": "What PrediGol recommends in a match: a selection whose odds pay more than it is worth and that meets everything we ask for.",
+    "page": "/help/glossary#term-pick"
+   },
+   {
+    "id": "term:recommended",
+    "title": "Recommended",
+    "text": "A pick PrediGol recommends now: with the odds of this moment, it still pays more than it is worth.",
+    "page": "/help/glossary#term-recommended"
+   },
+   {
+    "id": "term:edge",
+    "title": "Edge",
+    "text": "How many points more PrediGol gives an option than the bookmakers.",
+    "page": "/help/glossary#term-edge"
+   },
+   {
+    "id": "term:expectedValue",
+    "title": "Expected value",
+    "text": "What you would win or lose on average for each unit staked, over time. If it is positive, there is value.",
+    "page": "/help/glossary#term-expectedValue"
+   },
+   {
+    "id": "term:calibrated",
+    "title": "Calibrated",
+    "text": "A forecast is calibrated when its percentages come true: of everything it gave 70%, about 70% happened.",
+    "page": "/help/glossary#term-calibrated"
+   },
+   {
+    "id": "term:range",
+    "title": "Range",
+    "text": "Between which percentages a forecast may truly lie. The narrower it is, the firmer the number.",
+    "page": "/help/glossary#term-range"
+   },
+   {
+    "id": "term:odds",
+    "title": "Odds",
+    "text": "What a bookmaker pays for each unit staked, yours included: at 2.50, a unit that wins returns 2.50.",
+    "page": "/help/glossary#term-odds"
+   },
+   {
+    "id": "term:bestOdds",
+    "title": "Best odds",
+    "text": "The highest there are for an option among the bookmakers we follow, with the name of the one that pays them.",
+    "page": "/help/glossary#term-bestOdds"
+   },
+   {
+    "id": "term:bookmaker",
+    "title": "Bookmaker",
+    "text": "The company that takes the bets and pays the odds. PrediGol compares those of several; it is not a bookmaker.",
+    "page": "/help/glossary#term-bookmaker"
+   },
+   {
+    "id": "term:probability",
+    "title": "Probability",
+    "text": "How many times out of a hundred something would happen. At 60%, over many similar matches it would happen about 60 times out of 100.",
+    "page": "/help/glossary#term-probability"
+   },
+   {
+    "id": "term:marketProbability",
+    "title": "Probability by the bookmakers",
+    "text": "The one the odds of several bookmakers give together, without what they keep.",
+    "page": "/help/glossary#term-marketProbability"
+   },
+   {
+    "id": "term:impliedProbability",
+    "title": "Implied probability",
+    "text": "The one you get by dividing 1 by the odds. It still holds what the bookmaker keeps.",
+    "page": "/help/glossary#term-impliedProbability"
+   },
+   {
+    "id": "term:margin",
+    "title": "Margin",
+    "text": "What the bookmaker keeps. That is why the probabilities of all the options add up to more than 100%.",
+    "page": "/help/glossary#term-margin"
+   },
+   {
+    "id": "term:fairOdds",
+    "title": "Fair odds",
+    "text": "What an option would pay if the bookmakers kept nothing: 1 divided by the probability by the bookmakers.",
+    "page": "/help/glossary#term-fairOdds"
+   },
+   {
+    "id": "term:predigolOdds",
+    "title": "PrediGol's odds",
+    "text": "The odds at which you would neither win nor lose over time, by our probability: 1 divided by it.",
+    "page": "/help/glossary#term-predigolOdds"
+   },
+   {
+    "id": "term:market",
+    "title": "Market",
+    "text": "A kind of bet on a match: who wins, total goals, both teams to score, double chance…",
+    "page": "/help/glossary#term-market"
+   },
+   {
+    "id": "term:market1x2",
+    "title": "Full-time result (1X2)",
+    "text": "Home win (1), draw (X) or away win (2), by the score after 90 minutes.",
+    "page": "/help/glossary#term-market1x2"
+   },
+   {
+    "id": "term:overUnder",
+    "title": "Over/Under goals",
+    "text": "Whether the match will have more or fewer goals than a line, for example 2.5.",
+    "page": "/help/glossary#term-overUnder"
+   },
+   {
+    "id": "term:btts",
+    "title": "Both teams to score",
+    "text": "Whether both teams score at least one goal (“Yes”) or one of them is left without (“No”).",
+    "page": "/help/glossary#term-btts"
+   },
+   {
+    "id": "term:doubleChance",
+    "title": "Double chance",
+    "text": "It covers two of the three results: home or draw (1X), home or away (12), or draw or away (X2).",
+    "page": "/help/glossary#term-doubleChance"
+   },
+   {
+    "id": "term:asianHandicap",
+    "title": "Asian handicap",
+    "text": "It gives one team goals of advantage or disadvantage before kick-off.",
+    "page": "/help/glossary#term-asianHandicap"
+   },
+   {
+    "id": "term:line",
+    "title": "Line",
+    "text": "The number of an over/under bet, or of a handicap: in “over 2.5 goals”, the line is 2.5.",
+    "page": "/help/glossary#term-line"
+   },
+   {
+    "id": "term:parlay",
+    "title": "Parlay",
+    "text": "Several selections in one bet: you win only if you get them all right. The odds multiply, and so does the difficulty.",
+    "page": "/help/glossary#term-parlay"
+   },
+   {
+    "id": "term:dependency",
+    "title": "Related selections",
+    "text": "When what happens in one weighs on the other. Then getting both right is not multiplying their probabilities.",
+    "page": "/help/glossary#term-dependency"
+   },
+   {
+    "id": "term:settlement",
+    "title": "Result of a pick",
+    "text": "It is decided when the match ends, with the score after 90 minutes and the odds that were saved.",
+    "page": "/help/glossary#term-settlement"
+   },
+   {
+    "id": "term:pending",
+    "title": "Pending",
+    "text": "The match has not finished and the pick has no result yet.",
+    "page": "/help/glossary#term-pending"
+   },
+   {
+    "id": "term:inPlay",
+    "title": "In play",
+    "text": "The match has started and has not finished.",
+    "page": "/help/glossary#term-inPlay"
+   },
+   {
+    "id": "term:won",
+    "title": "Won",
+    "text": "It was right: you win the odds minus 1 for each unit.",
+    "page": "/help/glossary#term-won"
+   },
+   {
+    "id": "term:lost",
+    "title": "Lost",
+    "text": "It was wrong: you lose the whole unit.",
+    "page": "/help/glossary#term-lost"
+   },
+   {
+    "id": "term:push",
+    "title": "Refunded",
+    "text": "The result lands right on the line: you neither win nor lose, and you get your unit back.",
+    "page": "/help/glossary#term-push"
+   },
+   {
+    "id": "term:void",
+    "title": "Void",
+    "text": "The pick does not count: the match was cancelled or had no official result within 72 hours. You get your unit back.",
+    "page": "/help/glossary#term-void"
+   },
+   {
+    "id": "term:halfWon",
+    "title": "Half won",
+    "text": "On a quarter line, half wins and the other half is refunded.",
+    "page": "/help/glossary#term-halfWon"
+   },
+   {
+    "id": "term:halfLost",
+    "title": "Half lost",
+    "text": "On a quarter line, half is lost and the other half is refunded: you lose half a unit.",
+    "page": "/help/glossary#term-halfLost"
+   },
+   {
+    "id": "term:units",
+    "title": "Units",
+    "text": "We count each pick as if you staked 1 unit, and we give the profit in units, not in money.",
+    "page": "/help/glossary#term-units"
+   },
+   {
+    "id": "term:roi",
+    "title": "Return",
+    "text": "What you win or lose for every 100 staked: +5% is 5 units won for every 100.",
+    "page": "/help/glossary#term-roi"
+   },
+   {
+    "id": "term:sample",
+    "title": "Sample",
+    "text": "How many cases there are behind a figure. With few, luck weighs as much as skill.",
+    "page": "/help/glossary#term-sample"
+   },
+   {
+    "id": "term:lineValue",
+    "title": "Line value",
+    "text": "Whether your odds paid more or less than the fair odds at kick-off.",
+    "page": "/help/glossary#term-lineValue"
+   },
+   {
+    "id": "term:percentile",
+    "title": "Place in its league",
+    "text": "Where a team or a player sits among those of its league: “better than 63%” means it beats 63 out of every 100.",
+    "page": "/help/glossary#term-percentile"
+   },
+   {
+    "id": "term:xg",
+    "title": "Expected goals (xG)",
+    "text": "The goals you would expect from the chances a team had, given how hard each shot was.",
+    "page": "/help/glossary#term-xg"
+   },
+   {
+    "id": "how:home",
+    "title": "Home",
+    "text": "Your summary of today: the picks or why there are none, your teams' matches, what is live and the news.",
+    "page": "/help/how-it-works#card-home"
+   },
+   {
+    "id": "how:matches",
+    "title": "Matches",
+    "text": "The matches of each day, by league. The ones being played are also in “Live”.",
+    "page": "/help/how-it-works#card-matches"
+   },
+   {
+    "id": "how:analysis",
+    "title": "A match's page",
+    "text": "Everything about a match: the forecast, how both arrive, the odds, the line-ups and the news.",
+    "page": "/help/how-it-works#card-analysis"
+   },
+   {
+    "id": "how:news",
+    "title": "News",
+    "text": "What the press says about the next matches: absences, doubts, line-ups and coaches.",
+    "page": "/help/how-it-works#card-news"
+   },
+   {
+    "id": "how:picks",
+    "title": "Picks",
+    "text": "What we recommend: options whose odds pay more than they are worth. If none meets everything, there are none that day.",
+    "page": "/help/how-it-works#card-picks"
+   },
+   {
+    "id": "how:parlays",
+    "title": "Parlays",
+    "text": "Several selections in one set of odds. You build yours or look at PrediGol's, which only have picks.",
+    "page": "/help/how-it-works#card-parlays"
+   },
+   {
+    "id": "how:odds",
+    "title": "Odds",
+    "text": "The best odds of each match and which bookmaker pays them.",
+    "page": "/help/how-it-works#card-odds"
+   },
+   {
+    "id": "how:myPicks",
+    "title": "My picks",
+    "text": "What you save: what is still to play, how you are doing and what has finished.",
+    "page": "/help/how-it-works#card-myPicks"
+   },
+   {
+    "id": "how:stats",
+    "title": "Teams and players",
+    "text": "How each team and each player plays, compared with those of its league.",
+    "page": "/help/how-it-works#card-stats"
+   },
+   {
+    "id": "how:streaks",
+    "title": "Streaks",
+    "text": "The teams that have been repeating the same thing for several matches: winning, scoring, keeping a clean sheet.",
+    "page": "/help/how-it-works#card-streaks"
+   },
+   {
+    "id": "how:favorites",
+    "title": "Profile",
+    "text": "Your account, your membership, the teams and leagues you follow, the notices, the language and the time.",
+    "page": "/help/how-it-works#card-favorites"
+   },
+   {
+    "id": "how:probabilities",
+    "title": "The percentages",
+    "text": "How many times out of a hundred something would happen. None guarantees a result: 70% fails three out of ten.",
+    "page": "/help/how-it-works#card-probabilities"
+   },
+   {
+    "id": "how:markets",
+    "title": "The kinds of bet",
+    "text": "Our picks come from five: who wins, total goals, both teams to score, Asian handicap and double chance.",
+    "page": "/help/how-it-works#card-markets"
+   },
+   {
+    "id": "how:states",
+    "title": "How a pick ends",
+    "text": "Won, lost, refunded or void. With some lines, half won or half lost.",
+    "page": "/help/how-it-works#card-states"
+   }
+  ],
+  "topics": [
+   {
+    "id": "account",
+    "label": "Account and sign-in",
+    "intro": "About your account. What is your question?",
+    "answers": [
+     "faq:cant_sign_in",
+     "faq:two_steps",
+     "faq:language_zone"
+    ]
+   },
+   {
+    "id": "membership",
+    "label": "Membership and payments",
+    "intro": "About the membership and payments. What is your question?",
+    "answers": [
+     "faq:renew",
+     "faq:membership_ends",
+     "faq:trial"
+    ]
+   },
+   {
+    "id": "picks",
+    "label": "Picks",
+    "intro": "About the picks. What is your question?",
+    "answers": [
+     "faq:what_pick",
+     "faq:no_pick",
+     "faq:forecast_pick",
+     "faq:no_forecast",
+     "faq:own_selection"
+    ]
+   },
+   {
+    "id": "parlays",
+    "label": "Parlays and results",
+    "intro": "About parlays and how each pick ends. What is your question?",
+    "answers": [
+     "faq:parlay",
+     "faq:when_settled",
+     "faq:void_half",
+     "faq:units"
+    ]
+   },
+   {
+    "id": "odds",
+    "label": "Winning and losing",
+    "intro": "About winning and losing. What is your question?",
+    "answers": [
+     "faq:guarantee",
+     "faq:should_bet"
+    ]
+   },
+   {
+    "id": "notices",
+    "label": "Notices",
+    "intro": "About the e-mails and the notices. What is your question?",
+    "answers": [
+     "faq:emails",
+     "faq:push",
+     "faq:push_iphone",
+     "faq:install"
+    ]
+   },
+   {
+    "id": "privacy",
+    "label": "Privacy",
+    "intro": "About your data. What is your question?",
+    "answers": [
+     "faq:my_data",
+     "faq:delete_account",
+     "faq:report_context"
+    ]
+   }
+  ],
+  "flows": {
+   "signin": {
+    "start": {
+     "ask": "Sorry you can't sign in. What is happening?",
+     "options": [
+      [
+       "I forgot my password",
+       "faq:cant_sign_in"
+      ],
+      [
+       "It tells me to wait a few minutes",
+       "faq:cant_sign_in"
+      ],
+      [
+       "It asks for a verification code",
+       "faq:two_steps"
+      ],
+      [
+       "The email doesn't arrive",
+       "faq:emails"
+      ],
+      [
+       "Something else",
+       "person"
+      ]
+     ]
+    }
+   },
+   "nopicks": {
+    "start": {
+     "ask": "What do you see in Picks?",
+     "options": [
+      [
+       "It says there are no picks today",
+       "faq:no_pick"
+      ],
+      [
+       "I see picks but can't open them",
+       "step:locked"
+      ],
+      [
+       "Nothing loads",
+       "person"
+      ]
+     ]
+    },
+    "locked": {
+     "ask": "Is your membership still active?",
+     "options": [
+      [
+       "It has ended",
+       "faq:membership_ends"
+      ],
+      [
+       "I don't know",
+       "faq:renew"
+      ],
+      [
+       "Yes, it is active",
+       "person"
+      ]
+     ]
+    }
+   },
+   "pay": {
+    "start": {
+     "ask": "What do you want to do with your membership?",
+     "options": [
+      [
+       "Renew or pay for it",
+       "faq:renew"
+      ],
+      [
+       "Try it first",
+       "faq:trial"
+      ],
+      [
+       "Know what happens when it ends",
+       "faq:membership_ends"
+      ],
+      [
+       "Something else",
+       "person"
+      ]
+     ]
+    }
+   }
+  },
+  "talk": {
+   "greeting": "Hi! How can I help?",
+   "thanks": "My pleasure! If you need anything else, I'm here.",
+   "bye": "See you soon! Come back whenever you like."
+  },
+  "blocked": "I give no forecasts or betting advice. PrediGol's picks are in Picks, and they are the same for everyone."
+ },
+ "understands": {
+  "stop": [
+   "como",
+   "que",
+   "cual",
+   "para",
+   "por",
+   "con",
+   "sin",
+   "los",
+   "las",
+   "una",
+   "uno",
+   "unos",
+   "del",
+   "mis",
+   "the",
+   "and",
+   "how",
+   "what",
+   "can",
+   "does",
+   "for",
+   "with",
+   "you",
+   "are",
+   "puedo",
+   "hago",
+   "hacer",
+   "esta",
+   "este",
+   "eso",
+   "cuando",
+   "donde",
+   "porque",
+   "why",
+   "when",
+   "where"
+  ],
+  "synonyms": {
+   "clave": [
+    "contrasena",
+    "password"
+   ],
+   "contrasena": [
+    "clave",
+    "password"
+   ],
+   "password": [
+    "contrasena",
+    "clave"
+   ],
+   "plata": [
+    "pago",
+    "pagar"
+   ],
+   "dinero": [
+    "pago",
+    "pagar"
+   ],
+   "cobran": [
+    "pago",
+    "pagar"
+   ],
+   "cobrar": [
+    "pago",
+    "pagar"
+   ],
+   "cuesta": [
+    "membresia",
+    "pago"
+   ],
+   "precio": [
+    "membresia",
+    "pago"
+   ],
+   "vale": [
+    "membresia",
+    "pago"
+   ],
+   "suscripcion": [
+    "membresia"
+   ],
+   "subscription": [
+    "membership"
+   ],
+   "ingresar": [
+    "entrar",
+    "acceso"
+   ],
+   "loguear": [
+    "entrar",
+    "acceso"
+   ],
+   "login": [
+    "entrar",
+    "acceso"
+   ],
+   "celular": [
+    "telefono",
+    "movil"
+   ],
+   "movil": [
+    "telefono",
+    "celular"
+   ],
+   "email": [
+    "correo",
+    "correos"
+   ],
+   "mail": [
+    "correo",
+    "correos"
+   ],
+   "mails": [
+    "correos"
+   ],
+   "notificaciones": [
+    "avisos"
+   ],
+   "notificacion": [
+    "avisos"
+   ],
+   "notifications": [
+    "notices",
+    "alerts"
+   ],
+   "borrar": [
+    "eliminar"
+   ],
+   "eliminar": [
+    "borrar"
+   ],
+   "combinada": [
+    "parlay"
+   ],
+   "combinadas": [
+    "parlay"
+   ],
+   "apuesta": [
+    "pick"
+   ]
+  },
+  "blocked": [
+   "\\b(quien|cual) (va a ganar|gana|ganara)\\b",
+   "\\bque (apuesto|juego|me recomiendas apostar)\\b",
+   "\\b(a que|a quien|a cual|por quien|por cual) (le )?(apuesto|voy|juego)\\b",
+   "\\b(dame|damelo|quiero|recomiendame|sugiereme|pasame) (un |el |los |unos )?(pick|picks|pronostico|pronosticos|parlay|fijo|fijos)\\b",
+   "\\b(apuesta|pick|parlay) segur[ao]\\b",
+   "\\bfij[oa]s? (de|para) (hoy|manana)\\b",
+   "\\b(cuanto|cuanta plata|cuanto dinero) (apuesto|debo apostar|le meto)\\b",
+   "\\b(who|which team) (wins|will win|is going to win)\\b",
+   "\\bwhat (should|do) i bet\\b",
+   "\\b(give|send) me (a |the |some )?(pick|picks|tip|tips|parlay)\\b",
+   "\\bsure (bet|pick|thing)\\b",
+   "\\bhow much should i (bet|stake)\\b"
+  ],
+  "menu": "^(ayuda|ayudame|help|menu|temas|opciones|topics|options|que puedes hacer|what can you do)$",
+  "talk": {
+   "greeting": [
+    "hola",
+    "holaa",
+    "holi",
+    "buenas",
+    "buenos dias",
+    "buenas tardes",
+    "buenas noches",
+    "buen dia",
+    "hey",
+    "hello",
+    "hi",
+    "good morning",
+    "good afternoon",
+    "good evening",
+    "saludos"
+   ],
+   "thanks": [
+    "gracias",
+    "muchas gracias",
+    "mil gracias",
+    "gracias por todo",
+    "thanks",
+    "thank you",
+    "thanks a lot",
+    "ty"
+   ],
+   "bye": [
+    "chao",
+    "chau",
+    "adios",
+    "hasta luego",
+    "nos vemos",
+    "bye",
+    "goodbye",
+    "see you"
+   ]
+  },
+  "flows": {
+   "signin": [
+    "\\bno (puedo|logro|consigo|me deja) (entrar|ingresar|iniciar|acceder|abrir)\\b",
+    "\\bno me deja (entrar|ingresar|iniciar)\\b",
+    "\\b(can t|cannot|can not|unable to) (log|sign) ?in\\b",
+    "\\b(problemas?|error) (para |al |con )?(entrar|ingresar|iniciar sesion|el acceso)\\b"
+   ],
+   "nopicks": [
+    "\\bno (veo|me salen|me aparecen|aparecen|hay|salen) (ningun )?(picks?|pronosticos?)\\b",
+    "\\b(donde|d\\u00F3nde) (estan|est\\u00E1n) (los )?picks\\b",
+    "\\bwhere (are|is) (the |my )?picks?\\b",
+    "\\b(i )?(can t|cannot|don t) (see|find) (the |any )?picks?\\b"
+   ],
+   "pay": [
+    "\\b(quiero|necesito|puedo|como|donde) (pagar|renovar|suscribirme|comprar)\\b",
+    "\\b(how|where) (do i|can i|to) (pay|renew|subscribe)\\b",
+    "\\bi want to (pay|renew|subscribe)\\b",
+    "\\b(pagar|pago) (la )?(membresia|suscripcion|plan)\\b"
+   ]
+  },
+  "suggested": [
+   "faq:no_pick",
+   "faq:renew",
+   "faq:what_pick"
+  ]
+ }
+}

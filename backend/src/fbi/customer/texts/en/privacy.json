@@ -26,7 +26,7 @@
             "Of your account: e-mail address, name or alias, language, time zone and the password, stored only as a fingerprint (argon2id), never in clear.",
             "Of your account's security: the open sessions (date, device and IP address), the sign-in history and, if you turn it on, two-step verification.",
             "Of your use of the product: the picks and parlays you save (with the price you note, if you note it) and their results, and your preferences.",
-            "Of what you choose: your favourite teams and leagues, your match alerts and, if you turn them on, the notices on your phone and your calendar link.",
+            "Of what you choose: your favourite teams and leagues, your match alerts and, if you turn them on, the notices on your phone, your calendar link and your Telegram chat with PrediGol.",
             "Of what you answer: your votes on matches, what you play in the Daily challenge and what you answer in surveys.",
             "Of your membership: the dates of your trial and of each period, the payments PrediGol records by hand (amount, currency, date, means and a reference in words) and the expiry notices we send you.",
             "Only if you accept it, usage statistics under a pseudonymous identifier, from a closed list: which screens you see (by kind: Home, a match, picks…; never the address or what you search for), in which market you save a pick or add a selection to a parlay, and the league and teams of the matches you open (we work them out from the match, we do not collect them separately). Never your e-mail, your IP address or what you write.",
@@ -72,7 +72,8 @@
             "Sentry (error logging): a pseudonymous identifier, the error's reference, the version and the browser; never your e-mail, passwords, tokens or cookies.",
             "Resend (e-mail): your e-mail address, your language and the notice's content.",
             "Your browser's notification service (Google, Mozilla or Apple), if you turn notices on: the address your browser gives and the notice, encrypted.",
-            "Meta's WhatsApp, if you write to us there: your number and what you write."
+            "Meta's WhatsApp, if you write to us there: your number and what you write.",
+            "Telegram, if you link your account or write to our bot: the number of your chat, what you write and what we answer."
           ]
         },
         {

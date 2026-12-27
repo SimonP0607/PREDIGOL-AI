@@ -61,7 +61,7 @@ export function MatchBell({
   if (!signedIn || !push.available || !soon) return null;
 
   const on = alert.data?.on === true;
-  const receives = (push.state?.devices.length ?? 0) > 0 || push.device?.status === "on";
+  const receives = push.receives;
   const here = push.device?.status ?? null;
   const label = on
     ? t("push.bell.on", { minutes: t(`push.bell.minutes.${alert.data?.minutes_before ?? 30}`) })
@@ -218,7 +218,9 @@ export function MatchBell({
               {!receives ? (
                 <p className="text-sm">{t("push.bell.needsDevice")}</p>
               ) : here === "on" ? null : (
-                <p className="text-caption text-muted-foreground">{t("push.bell.elsewhere")}</p>
+                <p className="text-caption text-muted-foreground">
+                  {t(push.state?.devices.length ? "push.bell.elsewhere" : "push.bell.telegram")}
+                </p>
               )}
               <p id={`${groupId}-night`} className="text-caption text-muted-foreground">
                 {t("push.bell.night")}

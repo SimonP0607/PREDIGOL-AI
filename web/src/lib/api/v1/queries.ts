@@ -57,6 +57,8 @@ export const live = {
    * their devices and categories. Read again after any change of theirs.
    */
   push: { queryKey: ["me", "push"], queryFn: v1.myPush, staleTime: 5 * MINUTE },
+  /** The reader's chat with PrediGol's bot (UX-537): read when their notices open; while a link waits, every few seconds. */
+  telegram: { queryKey: ["me", "telegram"], queryFn: v1.myTelegram, staleTime: 0 },
   /** The bell of one match. */
   matchAlert: (fixtureId: number) => ({
     queryKey: ["me", "match-alert", fixtureId],

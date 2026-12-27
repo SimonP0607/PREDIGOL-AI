@@ -39,7 +39,7 @@ from fbi.customer import events, feedback, membership
 from fbi.customer import lifecycle as lifecycle_rules
 from fbi.customer import push as push_rules
 from fbi.ingestion.ledger import RunCounters, RunLedger
-from fbi.messaging import digest, notices, push_jobs, reminders
+from fbi.messaging import digest, notices, push_jobs, reminders, telegram
 from fbi.messaging.email import client_from_env
 from fbi.messaging.legal_change import enqueue_legal_changes
 from fbi.messaging.outbox import DispatchReport, dispatch, sending_enabled
@@ -225,6 +225,14 @@ def start_of_cycle(conn: psycopg.Connection[Any], totals: CycleTotals, *, sendin
         conn.rollback()
         totals.errors.append(f"signup: {error_summary(exc)}"[:300])
         log.error("messenger.signup_purge_failed", error=error_summary(exc))
+    try:
+        # the readers' bot (UX-537): Telegram is told where it answers, once for each start and only with its key on the server
+        telegram.keep_registered(conn, at=now())
+        conn.commit()
+    except Exception as exc:
+        conn.rollback()
+        totals.errors.append(f"telegram: {error_summary(exc)}"[:300])
+        log.error("messenger.telegram_failed", error=error_summary(exc))
     # the notices on devices (plan UX, B7): the jobs write what is owed; the ticks send it
     jobs = push_jobs.collect(conn, at=now())
     totals.push_queued += jobs.total

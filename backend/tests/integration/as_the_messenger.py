@@ -28,6 +28,7 @@ JOBS: dict[str, tuple[str, ...]] = {
     "fbi.auth.signup": ("purge_unconfirmed",),
     "fbi.customer.push": ("purge",),
     "fbi.messaging.push_jobs": ("collect", "dispatch"),
+    "fbi.messaging.telegram": ("keep_registered",),
     "fbi.messaging.outbox": ("dispatch",),
 }
 """Every step of the messenger's loop, by module (tests/unit/test_messenger_jobs_seg020.py fails when the loop has one more)."""

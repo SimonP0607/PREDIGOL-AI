@@ -34,6 +34,7 @@ from fbi.customer import (
     payment_requests,
     push,
     support,
+    telegram,
     votes,
     workdays,
 )
@@ -309,6 +310,8 @@ def export(conn: psycopg.Connection[Any], user_id: int, *, now: datetime | None 
     challenge_rows = challenge.export_rows(conn, user_id)
     # Who they said wins each match (UX-527).
     vote_rows = votes.export_rows(conn, user_id)
+    # Their Telegram chat with PrediGol's bot (UX-537).
+    telegram_rows = telegram.export_rows(conn, user_id)
     document: dict[str, Any] = _iso({
         "format": EXPORT_FORMAT,
         "generated_at": now or datetime.now(UTC),
@@ -338,6 +341,7 @@ def export(conn: psycopg.Connection[Any], user_id: int, *, now: datetime | None 
         "calendar_links": calendar_rows,
         "daily_challenge": challenge_rows,
         "match_votes": vote_rows,
+        "telegram": telegram_rows[0] if telegram_rows else None,
         **push_rows,
     })
     return document

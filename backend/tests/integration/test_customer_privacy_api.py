@@ -480,7 +480,10 @@ def test_no_table_of_the_customer_schema_has_room_for_an_ip_a_card_a_token_or_an
                                        # UX-526 (0202): the player of each day, and a reader's game: the players they said and when
                                        "daily_challenges", "challenge_plays",
                                        # UX-527 (0203): who a reader thinks will win a match, and when they said it
-                                       "match_votes"}
+                                       "match_votes",
+                                       # UX-537 (0207): the number of a reader's private chat with PrediGol's bot, the SHA-256 of a link's one-use
+                                       # code, whether notices go there - never their name, user name or phone in Telegram; and the bot's own name
+                                       "telegram_links", "telegram_bot"}
     offending = [(t, c) for t, c in columns if any(c == f or c.startswith(f + "_") or c.endswith("_" + f)
                                                    for f in forbidden)]
     assert not offending, offending

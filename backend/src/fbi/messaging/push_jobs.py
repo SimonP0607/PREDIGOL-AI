@@ -8,9 +8,10 @@
     membership          the cover ends within a day (the e-mails of A8 go on: the important never depends on push only)
     dispatch            every tick: what is due, to every live device of its reader, with the rules of
                         ``fbi.customer.push`` - quiet hours, the daily ceiling, the categories switched off - and the push
-                        services' answers (404 or 410: the device is gone)
+                        services' answers (404 or 410: the device is gone); and to their Telegram chat, if they linked it
+                        and want their notices there (UX-537): one more place, with the same rules
 
-A job writes only for readers with a live device and the category on, and each notice once (``dedup_key``). Nothing
+A job writes only for readers with a live device or chat and the category on, and each notice once (``dedup_key``). Nothing
 here reads PrediGol Intelligence: what the reader saved, what they follow, the match's public facts.
 """
 
@@ -19,6 +20,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, time, timedelta
+from html import escape
 from typing import Any, Final, Literal
 
 import httpx
@@ -29,8 +31,12 @@ from psycopg.rows import dict_row
 from fbi.core import calendar, selection_words
 from fbi.customer import membership, wellbeing
 from fbi.customer import push as rules
+from fbi.customer import telegram as links
+from fbi.customer.bot import Key, Say
+from fbi.customer.bot_texts import words
 from fbi.messaging import push as protocol
 from fbi.messaging import push_texts as texts
+from fbi.messaging import telegram
 from fbi.messaging.clock import Locale, time_format_of
 
 log = structlog.get_logger("messaging.push")
@@ -47,7 +53,9 @@ RETRY_IN: Final = timedelta(minutes=5)
 BATCH: Final = 50
 TIMEOUT_S: Final = 10.0
 
-LIVE_DEVICE = ("EXISTS (SELECT 1 FROM customer.push_subscriptions s WHERE s.user_id = {u} AND s.revoked_at IS NULL)")
+LIVE_DEVICE = ("(EXISTS (SELECT 1 FROM customer.push_subscriptions s WHERE s.user_id = {u} AND s.revoked_at IS NULL) "
+               "OR EXISTS (SELECT 1 FROM customer.telegram_links g WHERE g.user_id = {u} AND g.chat_id IS NOT NULL AND g.notices AND g.blocked_at IS NULL))")
+"""Somewhere to receive it: a browser they allowed, or their Telegram chat."""
 CATEGORY_ON = ("NOT EXISTS (SELECT 1 FROM customer.preferences p WHERE p.user_id = {u} AND %(category)s = ANY(p.push_off))")
 
 
@@ -369,7 +377,7 @@ def collect(conn: psycopg.Connection[Any], *, at: datetime) -> JobsReport:
     """Every job once (the start of a messenger cycle). Each one's failure is recorded and the others go on; nothing is
     written while push is not available."""
     report = JobsReport()
-    if not (rules.available() or rules.inbox_on()):
+    if not (rules.available() or rules.inbox_on() or links.token() is not None):
         return report
     for name, job in JOBS:
         try:
@@ -441,10 +449,11 @@ class DispatchReport:
 
 
 DUE_SQL = """
-SELECT n.id, n.user_id, n.category, n.dedup_key, n.title, n.body, n.url, n.expires_at, a.timezone,
-       COALESCE(p.push_off, '{}') AS push_off
+SELECT n.id, n.user_id, n.category, n.dedup_key, n.title, n.body, n.url, n.expires_at, a.timezone, a.language,
+       COALESCE(p.push_off, '{}') AS push_off, g.chat_id
   FROM customer.push_notices n JOIN auth.users a ON a.id = n.user_id
   LEFT JOIN customer.preferences p ON p.user_id = n.user_id
+  LEFT JOIN customer.telegram_links g ON g.user_id = n.user_id AND g.notices AND g.blocked_at IS NULL
  WHERE n.status = 'queued' AND n.not_before <= %s
  ORDER BY n.not_before, n.id
  LIMIT %s
@@ -464,11 +473,33 @@ def _drop(conn: psycopg.Connection[Any], notice_id: int, why: str) -> None:
     conn.execute("UPDATE customer.push_notices SET status = 'dropped', dropped = %s WHERE id = %s", (why, notice_id))
 
 
+OPENS: Final[dict[str, str]] = {"picks": "k_see_picks", "result": "k_see_mine", "lineup": "k_see_match", "reminder": "k_see_match", "digest": "k_see_matches",
+                                "account": "k_profile", "test": "k_open"}
+"""What the button of a notice says in Telegram, by its category: on a device the whole notice is the button."""
+
+
+def in_chat(n: dict[str, Any]) -> Say:
+    """A notice as the reader's chat gets it: the same words, and the page it opens as a button."""
+    t = words(texts.locale_of(n["language"]))
+    return Say(int(n["chat_id"]), f"<b>{escape(n['title'], quote=False)}</b>\n{escape(n['body'], quote=False)}",
+               [[Key(t[OPENS.get(str(n["category"]), "k_open")], page=n["url"], main=True)]])
+
+
 def dispatch(conn: psycopg.Connection[Any], *, at: datetime, client: httpx.Client | None = None,
-             vapid: protocol.Vapid | None = None, limit: int = BATCH) -> DispatchReport:
-    """What is due, notice by notice (each committed on its own). Nothing while push is not available."""
+             vapid: protocol.Vapid | None = None, bot: telegram.Telegram | None = None, limit: int = BATCH) -> DispatchReport:
+    """What is due, notice by notice (each committed on its own). Nothing while neither a device nor a chat can be reached."""
     report = DispatchReport()
-    if not rules.available():
+    chats = bot or telegram.from_env()
+    try:
+        return _dispatch(conn, report, at=at, client=client, vapid=vapid, chats=chats, limit=limit)
+    finally:
+        if bot is None and chats is not None:
+            chats.close()
+
+
+def _dispatch(conn: psycopg.Connection[Any], report: DispatchReport, *, at: datetime, client: httpx.Client | None, vapid: protocol.Vapid | None,
+              chats: telegram.Telegram | None, limit: int) -> DispatchReport:
+    if not rules.available() and chats is None:
         # no device can be reached at all (no key, or FBI_PUSH=0): while the inbox is on, what was decided is kept for
         # «Avisos» and closed as it would be for a reader without a device
         if rules.inbox_on():
@@ -479,8 +510,8 @@ def dispatch(conn: psycopg.Connection[Any], *, at: datetime, client: httpx.Clien
                 report.drop("no_device")
             conn.commit()
         return report
-    key = vapid or protocol.vapid_from_env()
-    if key is None:
+    key = (vapid or protocol.vapid_from_env()) if rules.available() else None
+    if key is None and chats is None:
         return report
     with conn.cursor(row_factory=dict_row) as cur:
         due = cur.execute(DUE_SQL, (at, limit)).fetchall()
@@ -491,7 +522,7 @@ def dispatch(conn: psycopg.Connection[Any], *, at: datetime, client: httpx.Clien
     http = client or httpx.Client(timeout=TIMEOUT_S, follow_redirects=False)
     try:
         for n in due:
-            _one(conn, http, key, n, at, report)
+            _one(conn, http, key, n, at, report, chats)
             conn.commit()
     finally:
         if own:
@@ -499,8 +530,18 @@ def dispatch(conn: psycopg.Connection[Any], *, at: datetime, client: httpx.Clien
     return report
 
 
-def _one(conn: psycopg.Connection[Any], http: httpx.Client, vapid: protocol.Vapid, n: dict[str, Any], at: datetime,
-         report: DispatchReport) -> None:
+def _to_chat(conn: psycopg.Connection[Any], chats: telegram.Telegram | None, n: dict[str, Any], at: datetime) -> telegram.Sent | None:
+    """The same notice in the reader's chat; None without one. A reader who stopped the bot is noted, and nothing more goes there until they come back."""
+    if chats is None or n["chat_id"] is None:
+        return None
+    sent = chats.send(in_chat(n))
+    if sent == "stopped":
+        conn.execute("UPDATE customer.telegram_links SET blocked_at = %s WHERE chat_id = %s", (at, n["chat_id"]))
+    return sent
+
+
+def _one(conn: psycopg.Connection[Any], http: httpx.Client, vapid: protocol.Vapid | None, n: dict[str, Any], at: datetime,
+         report: DispatchReport, chats: telegram.Telegram | None = None) -> None:
     category, zone = str(n["category"]), n["timezone"]
     if at >= n["expires_at"]:
         _drop(conn, n["id"], "expired")
@@ -524,17 +565,19 @@ def _one(conn: psycopg.Connection[Any], http: httpx.Client, vapid: protocol.Vapi
         report.drop("daily_cap")
         return
     with conn.cursor(row_factory=dict_row) as cur:
-        devices = cur.execute("SELECT id, endpoint, p256dh, auth FROM customer.push_subscriptions "
-                              "WHERE user_id = %s AND revoked_at IS NULL ORDER BY id", (n["user_id"],)).fetchall()
-    if not devices:
+        devices = [] if vapid is None else cur.execute("SELECT id, endpoint, p256dh, auth FROM customer.push_subscriptions "
+                                                       "WHERE user_id = %s AND revoked_at IS NULL ORDER BY id", (n["user_id"],)).fetchall()
+    chat = _to_chat(conn, chats, n, at)
+    if not devices and chat in (None, "stopped"):
         _drop(conn, n["id"], "no_device")
         report.drop("no_device")
         return
     payload = {"title": n["title"], "body": n["body"], "url": n["url"], "tag": n["dedup_key"], "category": category}
     ttl = int(max(60, min((n["expires_at"] - at).total_seconds(), 86_400)))
     urgency: Literal["low", "normal", "high"] = "high" if category in ("reminder", "account", "test") else "normal"
-    sent = later = 0
+    sent, later = int(chat == "sent"), int(chat == "later")
     for d in devices:
+        assert vapid is not None  # without PrediGol's key no device was read
         result = send(http, endpoint=d["endpoint"], device_key=d["p256dh"], auth_secret=d["auth"],
                       payload=payload, vapid=vapid, ttl=ttl, urgency=urgency)
         if result.outcome == "sent":

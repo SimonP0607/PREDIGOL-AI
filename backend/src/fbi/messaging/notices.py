@@ -5,8 +5,8 @@ The messenger drafts them every cycle into ``audit.notifications`` (its role may
 notifier sends every queued row to the owner's channel, as it does with its own (fbi.notify.service). A notice is
 keyed so that drafting it again is free. At once, what needs him now:
 
-    ticket_new        a privacy request or an urgent support ticket (access) opened since the  - per newest one
-                      last notice (A14: section 32, «aviso inmediato al dueño»)
+    ticket_new        a privacy request, an urgent support ticket (access) or a question to the - per newest one
+                      readers' bot opened since the last notice (A14: section 32, «aviso inmediato al dueño»; UX-537)
     outbox_failing    messages that failed in 24 h, or waiting over an hour while sending is on - once a day (UTC)
                       (also: sending switched on without a provider)
     synthetic_failed  the synthetic journey failed twice in a row or more                       - once per streak
@@ -30,7 +30,7 @@ import psycopg
 import structlog
 from psycopg.rows import dict_row, tuple_row
 
-from fbi.customer import events, lifecycle, membership, support, updates, workdays
+from fbi.customer import events, lifecycle, membership, support, telegram, updates, workdays
 from fbi.customer.privacy import bogota_today
 from fbi.messaging.templates import long_date
 from fbi.notify import morning as summary
@@ -50,6 +50,7 @@ KIND_WORDS: dict[str, tuple[str, str]] = {
     "privacy_claim": ("reclamo sobre sus datos", "reclamos sobre sus datos"),
     "privacy_deletion": ("solicitud de borrar sus datos", "solicitudes de borrar sus datos"),
     "support": ("aviso de que no puede entrar", "avisos de que no pueden entrar"),
+    "telegram": ("pregunta por Telegram", "preguntas por Telegram"),
 }
 NEWS_WORDS: Final[dict[str, str]] = {"new": "Nuevo", "improvement": "Mejora", "fix": "Arreglo"}
 """What an entry of Novedades is, as the page calls it; a notice to the readers is not told to who wrote it."""
@@ -66,18 +67,24 @@ def ticket_new(conn: psycopg.Connection[Any]) -> list[Draft]:
         cur.execute("SELECT coalesce(max((payload->>'last_id')::bigint), 0) AS last FROM audit.notifications "
                     "WHERE kind = 'ticket_new'")
         last = int((cur.fetchone() or {"last": 0})["last"])
-        cur.execute("SELECT id, kind, category, coalesce(extended_to, due_on) AS deadline "
-                    "FROM customer.support_tickets WHERE id > %s AND status = 'open' "
-                    "AND (kind <> 'support' OR category = ANY(%s)) ORDER BY id", (last, sorted(support.URGENT)))
-        rows = cur.fetchall()
+        cur.execute("SELECT t.id, t.kind, t.category, coalesce(t.extended_to, t.due_on) AS deadline, "
+                    "EXISTS (SELECT 1 FROM customer.ticket_messages m WHERE m.ticket_id = t.id AND m.channel = 'telegram') AS by_bot "
+                    "FROM customer.support_tickets t WHERE t.id > %s AND t.status = 'open' ORDER BY t.id", (last,))
+        # A question to the readers' bot is told at once, whatever it is: they are waiting in a chat. In that bot, if he linked his own chat (UX-537: there
+        # he reads it and answers), and here if he did not.
+        there = telegram.owner_chat(conn) is not None
+        rows = [r for r in cur.fetchall() if (r["kind"] != "support" or r["category"] in support.URGENT or r["by_bot"]) and not (r["by_bot"] and there)]
     if not rows:
         return []
-    kinds = Counter(str(r["kind"]) for r in rows)
+    kinds = Counter("telegram" if r["kind"] == "support" and r["category"] not in support.URGENT else str(r["kind"]) for r in rows)
     parts = [_n(n, *KIND_WORDS.get(k, ("solicitud", "solicitudes"))) for k, n in sorted(kinds.items(), key=lambda k: k[0] != "support")]
     deadlines = [r["deadline"] for r in rows if r["deadline"] is not None]
     if set(kinds) == {"support"}:
         title = "Un lector no puede entrar a su cuenta" if len(rows) == 1 else f"{len(rows)} avisos de lectores que no pueden entrar"
         body = "Escribió desde la ayuda: respóndele hoy mismo." if len(rows) == 1 else "Escribieron desde la ayuda: respóndeles hoy mismo."
+    elif set(kinds) == {"telegram"}:
+        title = "Un lector te escribió por Telegram" if len(rows) == 1 else f"{len(rows)} lectores te escribieron por Telegram"
+        body = "Le prometimos respuesta en menos de 24 horas." if len(rows) == 1 else "Les prometimos respuesta en menos de 24 horas."
     else:
         title = "Un lector te escribió sobre sus datos" if len(rows) == 1 else f"{len(rows)} mensajes nuevos de lectores"
         body = f"{listed(parts)}." + (f" La ley te da plazo hasta el {_day(min(deadlines))}." if deadlines else "")

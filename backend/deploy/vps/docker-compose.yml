@@ -73,6 +73,7 @@ x-readers-only: &readers-only
   FBI_RESEND_WEBHOOK_SECRET: not-here
   FBI_TELEGRAM_BOT_TOKEN: not-here
   FBI_TELEGRAM_WEBHOOK_SECRET: not-here
+  FBI_TELEGRAM_READERS_TOKEN: not-here
   FBI_VAPID_PRIVATE_KEY: not-here
 
 services:

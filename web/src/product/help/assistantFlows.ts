@@ -13,7 +13,7 @@ import type { FaqId } from "./faq";
 
 export type Smalltalk = "greeting" | "thanks" | "bye";
 
-const SMALLTALK: Record<Smalltalk, readonly string[]> = {
+export const SMALLTALK: Record<Smalltalk, readonly string[]> = {
   greeting: [
     "hola",
     "holaa",
@@ -78,10 +78,11 @@ export type TopicId = (typeof TOPICS)[number]["id"];
 export const PERSON_TOPIC = "person";
 
 /** Whether the reader asked for the menu itself: «ayuda», «menú», «temas», «opciones». */
+export const MENU_WORDS =
+  /^(ayuda|ayudame|help|menu|temas|opciones|topics|options|que puedes hacer|what can you do)$/;
+
 export function wantsMenu(query: string): boolean {
-  return /^(ayuda|ayudame|help|menu|temas|opciones|topics|options|que puedes hacer|what can you do)$/.test(
-    plain(query),
-  );
+  return MENU_WORDS.test(plain(query));
 }
 
 export type FlowId = "signin" | "nopicks" | "pay";

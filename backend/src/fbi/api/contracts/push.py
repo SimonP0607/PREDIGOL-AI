@@ -38,6 +38,7 @@ class PushState(BaseModel):
     quiet_start: str = Field(description="The quiet hours, in the reader's zone: what falls inside waits.")
     quiet_end: str
     daily_cap: int = Field(description="At most this many results, line-ups, summaries and days of picks a day.")
+    telegram: bool = Field(default=False, description="They go to the reader's Telegram chat too (UX-537): one more device, with the same rules.")
 
 
 class PushKeys(BaseModel):

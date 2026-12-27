@@ -43,6 +43,7 @@ Este documento nombra los secretos y dice cómo se reponen; **nunca lleva un val
 | `FBI_THEODDSAPI_KEY` | `app.env` | worker, una vez al día y solo con `FBI_PREDICTION_MARKETS=shadow` (IA-591; `docs/proyecto/GUIA_THE_ODDS_API.md`) | gasto de los 500 créditos gratuitos del mes | «The Odds API» |
 | `FBI_TELEGRAM_BOT_TOKEN`, `FBI_TELEGRAM_CHAT_ID` | `app.env` | los avisos al dueño (los del servidor también, si no tiene bot propio) y el canal de comunicados | mandar mensajes como el bot (falsos avisos) y leer lo que alguien le escriba | «Bot de avisos» |
 | `FBI_TELEGRAM_WEBHOOK_SECRET` | `app.env`, vacío hasta que el dueño abre el canal de comunicados (plan UX, 4.3) | la API: Telegram lo manda en una cabecera con cada aviso y solo pasa quien lo conozca | mandar a la API falsos mensajes del bot, que solo provocan el saludo de bienvenida; no lee nada ni publica nada | «Bot de avisos» |
+| `FBI_TELEGRAM_READERS_TOKEN` | `app.env`, vacía hasta que el dueño crea el bot de los lectores (UX-537) | la API contesta con ella a los lectores y comprueba que quien llama es Telegram (el secreto de la cabecera sale de la clave); el messenger registra el bot y manda los avisos | escribir a los lectores que conectaron su Telegram como si fuera PrediGol y leer lo que le escriban; no abre cuentas ni la base | «Bot de los lectores» |
 | `POSTGRES_ADMIN_PASSWORD` | `predigol.env` | solo el operador, dentro del contenedor de la base | control total de la base (no tiene puerto público) | «Contraseñas de la base» |
 | `POSTGRES_PASSWORD` (el dueño de la base, `fbi`) | `predigol.env` | migraciones, copias y mantenimiento | escribir y cambiar el esquema | «Contraseñas de la base» |
 | `POSTGRES_WORKER_PASSWORD`, `POSTGRES_API_PASSWORD`, `POSTGRES_MESSENGER_PASSWORD` | `predigol.env` | el worker, la API y el mensajero, cada uno la suya | lo que puede hacer ese rol (`db/grants.sql`) | «Contraseñas de la base» |
@@ -196,6 +197,11 @@ siguiente pasada. **En producción los avisos salen con el de la aplicación** (
 
 Los avisos que se quedaron esperando salen en la siguiente pasada. Con el token se pueden mandar mensajes como el bot y leer lo que alguien le
 escriba, pero no los mensajes que el bot ya envió.
+
+**Bot de los lectores (Telegram).** `FBI_TELEGRAM_READERS_TOKEN`, en `app.env`: otro bot, con otra clave (UX-537). Si se filtra, primero @BotFather →
+`/revoke` → el bot de los lectores (el viejo muere en el momento: nadie más puede escribir como PrediGol) y después
+`predigolctl secret set FBI_TELEGRAM_READERS_TOKEN`. No hay que hacer nada más: al arrancar, el mensajero vuelve a decirle a Telegram dónde contesta, y
+el secreto de la cabecera cambia solo porque sale de la clave. Los lectores siguen conectados.
 
 El secreto del webhook del canal de comunicados (`FBI_TELEGRAM_WEBHOOK_SECRET`, en `app.env`) se cambia aparte: pon otro de 24 caracteres
 aleatorios o más en `app.env`, reinicia la API y registra de nuevo el webhook del bot con el secreto nuevo en `secret_token` (la guía

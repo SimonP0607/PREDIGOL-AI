@@ -82,6 +82,9 @@
     },
     "channels": {
       "title": "También puedes escribirnos por",
+      "bot": "Telegram",
+      "botBody": "Respuestas al momento y, si no basta, una persona",
+      "botOpen": "Abrir Telegram",
       "whatsappBody": "Lo más rápido para los pagos y la membresía",
       "whatsappOpen": "Abrir WhatsApp",
       "emailOpen": "Escribir",
@@ -278,7 +281,8 @@
     },
     "channel": {
       "email": "por correo",
-      "whatsapp": "por WhatsApp"
+      "whatsapp": "por WhatsApp",
+      "telegram": "por Telegram"
     },
     "replyLabel": "Escribe tu respuesta",
     "reply": "Enviar",
@@ -378,6 +382,7 @@
       "channel": "Cómo",
       "channels": {
         "web": "Aquí, y le avisamos por correo",
+        "telegram": "Aquí, y le llega a su Telegram",
         "whatsapp": "Anotar lo hablado por WhatsApp",
         "email": "Anotar un correo ya enviado"
       },
