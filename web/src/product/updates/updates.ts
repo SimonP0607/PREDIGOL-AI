@@ -60,6 +60,21 @@ export const UPDATES: readonly UpdateEntry[] = [
     go: "challenge",
   },
   {
+    id: "2026-12-27-mas-mercados",
+    key: "moreMarkets",
+    kind: "new",
+    to: "/matches",
+    go: "matches",
+    priced: true,
+  },
+  {
+    id: "2026-12-27-sin-noticia-nueva",
+    key: "unheard",
+    kind: "new",
+    to: "/matches",
+    go: "matches",
+  },
+  {
     id: "2026-12-26-rachas",
     key: "streaks",
     kind: "new",

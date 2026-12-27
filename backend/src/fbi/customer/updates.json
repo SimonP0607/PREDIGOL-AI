@@ -20,6 +20,24 @@
       }
     },
     {
+      "id": "2026-12-27-mas-mercados",
+      "key": "moreMarkets",
+      "kind": "new",
+      "title": {
+        "es": "Más mercados en cada partido",
+        "en": "More markets in every match"
+      }
+    },
+    {
+      "id": "2026-12-27-sin-noticia-nueva",
+      "key": "unheard",
+      "kind": "new",
+      "title": {
+        "es": "De quién no hay noticia nueva",
+        "en": "Who there is no fresh news of"
+      }
+    },
+    {
       "id": "2026-12-26-rachas",
       "key": "streaks",
       "kind": "new",
