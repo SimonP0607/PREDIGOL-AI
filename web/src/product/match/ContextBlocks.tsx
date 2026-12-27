@@ -10,6 +10,7 @@ import { tableLabel } from "@/product/shared/rounds";
 import { groupRows, mixedGroups } from "@/product/teams/phaseTable";
 import { fmtLine } from "@/lib/i18n/format";
 import { formatDateYear, formatDay, formatRelative } from "@/lib/time";
+import { track } from "@/lib/track";
 import type { TeamRef } from "@/lib/api/v1/types";
 import type { Absence, H2HMatch, Side, StandingLine, TableRow } from "@/lib/api/v1/types_center";
 import { PlayerPhoto, TeamName } from "@/components/football/Logos";
@@ -609,6 +610,42 @@ export function idleText(idle: Absence["idle"], kickoff: string | null | undefin
     : t("match.absences.idle.since", { day, count: idle.missed });
 }
 
+/**
+ * Why he is out, in the reader's words (owner, 21-dic; UX-342). When the list of absences does not say it and a page read for this match did (IA-587), what
+ * that page told goes in its place, with who told it and the way there: «Lesión de rodilla, según AS» (UX-539).
+ */
+export function AbsenceReason({ absence }: { absence: Absence }) {
+  const { cause } = absence;
+  const reason = cause?.reason ?? absence.reason;
+  return (
+    <span data-testid="absence-reason">
+      {injuryLabel(reason) ?? t(`match.absences.reason.${absenceReason(reason)}`)}
+      {cause ? (
+        <>
+          {", "}
+          {cause.source_url ? (
+            <a
+              href={cause.source_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => track("news_link_clicked")}
+              className="tap-y relative text-foreground/90 underline decoration-border-strong underline-offset-2 hover:decoration-current"
+              data-testid="absence-told-by"
+            >
+              {t("match.absences.toldBy", { source: cause.source_name })}
+              <span className="sr-only">{t("match.news.newTab")}</span>
+            </a>
+          ) : (
+            <span data-testid="absence-told-by">
+              {t("match.absences.toldBy", { source: cause.source_name })}
+            </span>
+          )}
+        </>
+      ) : null}
+    </span>
+  );
+}
+
 function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
   const groups: Array<{ side: Side | null; rows: Absence[] }> = [
     { side: "home", rows: rows.filter((a) => a.side === "home") },
@@ -686,11 +723,7 @@ function AbsenceList({ ctx, rows }: { ctx: MatchCtx; rows: Absence[] }) {
                           </span>
                         </div>
                         <p className="flex flex-wrap gap-x-2 text-caption leading-snug text-muted-foreground">
-                          {/* the reason as the provider gives it, in the reader's words (owner, 21-dic; UX-342) */}
-                          <span>
-                            {injuryLabel(a.reason) ??
-                              t(`match.absences.reason.${absenceReason(a.reason)}`)}
-                          </span>
+                          <AbsenceReason absence={a} />
                           {weight ? (
                             <span className="font-semibold text-warning">
                               {t(`match.absences.key.${weight}`)}

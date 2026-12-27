@@ -320,7 +320,8 @@
     "source": "Updated {when}.",
     "seasonLine_one": "{count} match · {starts} starts",
     "seasonLine_other": "{count} matches · {starts} starts",
-    "after": "Who was missing"
+    "after": "Who was missing",
+    "toldBy": "according to {source}"
   },
   "lineups": {
     "title": "Line-ups",
@@ -1134,7 +1135,8 @@
     },
     "football": {
       "caveat": "It is what is most likely, not a recommendation."
-    }
+    },
+    "refreshing": "It is being updated with the latest."
   },
   "understand": {
     "pick": "{selection}: PrediGol gives it a {model} probability and the market, {market}{gap}.",
@@ -1703,7 +1705,17 @@
       "info": "Without saying if he plays"
     },
     "readAt": "Read at {source}",
-    "newTab": ", opens in a new tab"
+    "newTab": ", opens in a new tab",
+    "confirmedBy": {
+      "official": "by an official source",
+      "list": "by the match list",
+      "media": "by two outlets or more"
+    },
+    "confirmedWhy": {
+      "official": "An official source says so, with its date, or the official line-up of the match.",
+      "list": "The official list of the match does not name him.",
+      "media": "Two independent outlets or more tell it."
+    }
   },
   "catalog": {
     "featured": "Highlights",

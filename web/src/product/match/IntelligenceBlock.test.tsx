@@ -183,6 +183,17 @@ describe("PrediGol Intelligence, before kick-off", () => {
     expect(html).toContain("Ver la crónica completa");
   });
 
+  test("a chronicle whose match already knows something more says that the next one is on its way (IA-589, UX-539)", () => {
+    const NEXT = ". Se está actualizando con lo último.";
+    for (const level of ["full", "basic"] as const) {
+      const being = { ...NARRATIVE!, level, refreshing: true };
+      expect(render(NONE, reading({ ...READING, narrative: being }))).toContain(NEXT);
+      const done = { ...NARRATIVE!, level, refreshing: false };
+      expect(render(NONE, reading({ ...READING, narrative: done }))).not.toContain(NEXT);
+    }
+    expect(render(NONE, reading({ ...READING, narrative: NARRATIVE }))).not.toContain(NEXT);
+  });
+
   test("IA-343: a data summary the code wrote is never presented as the AI's chronicle", () => {
     const basic = { ...NARRATIVE!, version: "user-narrative-v0", level: "basic" as const };
     const html = render(NONE, reading({ ...READING, narrative: basic }));

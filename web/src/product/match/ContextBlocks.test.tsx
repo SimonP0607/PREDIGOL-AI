@@ -385,6 +385,28 @@ describe("how long an absent player has not played for the team (BE-141)", () =>
     expect(at).toEqual([...at].sort((x, y) => x - y));
   });
 
+  test("a reason the list does not give, as a page told it: with who told it and the way there (IA-587, UX-539)", async () => {
+    const cause = { reason: "Knee Injury", source_name: "AS", source_url: "https://as.example/1" };
+    const told = await html(
+      <AbsencesBlock ctx={page([absence("Ana", { reason: "Inactive", cause })])} />,
+    );
+    expect(told).toMatch(
+      /Lesión de rodilla, <a href="https:\/\/as\.example\/1" target="_blank" rel="noopener noreferrer"[^>]*>según AS<span class="sr-only">/,
+    );
+    expect(told).not.toContain("Inactivo");
+    const noPage = await html(
+      <AbsencesBlock
+        ctx={page([absence("Ana", { reason: null, cause: { ...cause, source_url: null } })])}
+      />,
+    );
+    expect(noPage).toContain('<span data-testid="absence-told-by">según AS</span>');
+    const before = await html(
+      <AbsencesBlock ctx={page([absence("Ana", { reason: "Inactive", cause: null })])} />,
+    );
+    expect(before).toContain("Inactivo");
+    expect(before).not.toContain("absence-told-by");
+  });
+
   test("each side has its own column, headed by its crest and with how many it misses (UX-454)", async () => {
     const out = await html(
       <AbsencesBlock

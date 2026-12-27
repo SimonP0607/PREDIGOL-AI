@@ -93,13 +93,25 @@ function writtenWith(how: "ai" | "data", iso: string | null | undefined): string
  * How a chronicle was written and with data of when, under the title. IA-343: one the code wrote from the match's data
  * (`level: "basic"`) does not carry the AI's spark: only the AI's own chronicle is «Escrita con IA».
  */
-function NarrativeLabel({ narrative }: { narrative: ReadingNarrative }) {
+export function NarrativeLabel({ narrative }: { narrative: ReadingNarrative }) {
+  // IA-589: for the minutes in which the match already knows something this chronicle does not tell, it says that the next one is on its way (UX-539)
+  const next = narrative.refreshing ? (
+    <span data-testid="narrative-refreshing">. {t("match.readingBlock.refreshing")}</span>
+  ) : null;
   if (narrative.level === "basic")
-    return <span data-level="basic">{whole(writtenWith("data", narrative.data_at))}</span>;
+    return (
+      <span data-level="basic">
+        {whole(writtenWith("data", narrative.data_at))}
+        {next}
+      </span>
+    );
   return (
     <span className="inline-flex items-start gap-1" data-level="full">
       <Sparkles aria-hidden className="mt-0.5 h-3 w-3 shrink-0" />
-      <span>{whole(writtenWith("ai", narrative.data_at))}</span>
+      <span>
+        {whole(writtenWith("ai", narrative.data_at))}
+        {next}
+      </span>
     </span>
   );
 }

@@ -9,6 +9,7 @@
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { NewsCard } from "./NewsCard";
 import { setLocale } from "@/lib/i18n";
 import { setTimeZone } from "@/lib/time";
 import esMatch from "@/locales/es/match.json";
@@ -121,6 +122,38 @@ function ok(items: NewsItem[], search?: NewsSearch | null): Envelope<MatchNews |
     meta: {},
   } as unknown as Envelope<MatchNews | null>;
 }
+
+test("a confirmed item says by whom; the others, and one that does not tell it, only their level (UX-539)", () => {
+  const card = (over: Partial<NewsItem>) =>
+    renderToStaticMarkup(
+      <NewsCard item={item({ kind: "coach", player: null, ...over })} now={NOW} />,
+    );
+  const said = (by: NewsItem["confirmed_by"]) =>
+    text(card({ status: "CONFIRMED", confirmed_by: by ?? null }));
+  expect(said("official")).toContain(
+    "con fecha, o la alineación oficial del partido. por una fuente oficial",
+  );
+  expect(said("list")).toContain(
+    "Confirmado : La lista oficial del partido no lo nombra. por la lista del partido",
+  );
+  expect(said("media")).toContain("por dos medios o más");
+  for (const html of [
+    card({ status: "CONFIRMED" }),
+    card({ status: "PROBABLE", confirmed_by: null }),
+  ])
+    expect(html).not.toContain("news-confirmed-by");
+  // in the list of who plays, a name and its level: by whom is what the level answers when it is asked
+  const row = renderToStaticMarkup(
+    <NewsView
+      load={{
+        status: "success",
+        envelope: ok([item({ status: "CONFIRMED", confirmed_by: "list" })]),
+      }}
+      now={NOW}
+    />,
+  );
+  expect(row).toContain('data-hint="La lista oficial del partido no lo nombra."');
+});
 
 test("a kind or a relevance this page has no word for yet leaves the card whole (UX-495)", () => {
   const odd = item({ kind: "statement" as never, relevance: "none" as never });

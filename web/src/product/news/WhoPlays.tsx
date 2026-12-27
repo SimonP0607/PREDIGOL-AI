@@ -16,7 +16,15 @@ import { cn } from "@/lib/utils";
 import { plainName } from "@/lib/plainName";
 import { whole } from "@/product/shared/whole";
 import { InSpanish, SourcesFoot, StatusChip } from "./NewsCard";
-import { kindLabel, ownHeadline, summary, summaryLang, whenBrief, type Standing } from "./news";
+import {
+  kindLabel,
+  levelHelp,
+  ownHeadline,
+  summary,
+  summaryLang,
+  whenBrief,
+  type Standing,
+} from "./news";
 
 const LINE = "flex w-full items-start gap-2 px-3.5 py-2.5 text-left";
 
@@ -45,7 +53,9 @@ function Player({
           >
             {plainName(item.player) ?? item.player}
           </span>
-          {item.status === told ? null : <StatusChip status={item.status} bare={to !== null} />}
+          {item.status === told ? null : (
+            <StatusChip status={item.status} bare={to !== null} help={levelHelp(item)} />
+          )}
         </span>
         <span
           className="block break-words text-caption leading-snug text-muted-foreground"

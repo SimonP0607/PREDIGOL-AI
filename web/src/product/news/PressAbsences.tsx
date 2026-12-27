@@ -15,7 +15,7 @@ import { Block } from "@/product/match/ui";
 import type { MatchCtx } from "@/product/match/context";
 import { whole } from "@/product/shared/whole";
 import { StatusChip } from "./NewsCard";
-import { headline, pressAbsences, sourceLine } from "./news";
+import { headline, levelHelp, pressAbsences, sourceLine } from "./news";
 import { useNews } from "./useNews";
 
 /** «Viktor Lund» of the press and «V. Lund» of the list: the same side, the same surname and the same first letter. */
@@ -60,7 +60,7 @@ export function PressAbsencesView({
                 data-status={item.status}
               >
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <StatusChip status={item.status} />
+                  <StatusChip status={item.status} help={levelHelp(item)} />
                   <span className="min-w-0 break-words text-sm font-medium">
                     {whole(headline(item))}
                   </span>

@@ -15,7 +15,7 @@ import { plainName } from "@/lib/plainName";
 import { TeamLogo } from "@/components/football/Logos";
 import { buttonVariants } from "@/components/ui/button";
 import type { NewsStatus, TodayNewsMatch } from "@/lib/api/v1/types_news";
-import { InSpanish, SourcesFoot, StatusChip } from "./NewsCard";
+import { InSpanish, ItemLevel, SourcesFoot, StatusChip } from "./NewsCard";
 import { type Entry, type MatchGroup, type Missing, competitionOf, hueOf, monogram } from "./front";
 import { t } from "./frontText";
 import { headline, kindBeside, statusHelp, summaryLang, told, whenBrief } from "./news";
@@ -215,7 +215,7 @@ export function LeadCard({ entry, now }: { entry: Entry; now: number }) {
         </p>
       ) : null}
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
-        <StatusChip status={item.status} />
+        <ItemLevel item={item} />
         {kind ? <span>{kind}</span> : null}
         <span className="text-subtle-foreground">{whenBrief(item, now)}</span>
       </p>
@@ -354,7 +354,7 @@ export function NewsLine({
             </span>
           ) : null}
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
-            <StatusChip status={item.status} bare />
+            <ItemLevel item={item} bare />
             {kind ? <span>{kind}</span> : null}
             <span className="text-subtle-foreground">{whenBrief(item, now)}</span>
           </span>

@@ -23,8 +23,10 @@ import { cn } from "@/lib/utils";
 import type { NewsClaim, NewsItem, NewsSource, NewsStatus } from "@/lib/api/v1/types_news";
 import {
   byStanding,
+  confirmedBy,
   kindBeside,
   kindLabel,
+  levelHelp,
   shownInSpanish,
   sourcesLine,
   statusHelp,
@@ -53,11 +55,19 @@ const STATUS_ICON: Readonly<Partial<Record<NewsStatus, LucideIcon>>> = {
   OUTDATED: History,
 };
 
-export function StatusChip({ status, bare = false }: { status: NewsStatus; bare?: boolean }) {
+export function StatusChip({
+  status,
+  bare = false,
+  help = statusHelp(status),
+}: {
+  status: NewsStatus;
+  bare?: boolean;
+  /** What this item's level rests on, when it is known (UX-539); the level's own otherwise. */
+  help?: string;
+}) {
   const Icon = STATUS_ICON[status];
   // a state this page does not know yet is left out: without its icon the whole tab failed (UX-495)
   if (!Icon) return null;
-  const help = statusHelp(status);
   return (
     <span
       {...(bare ? {} : hintProps(help))}
@@ -72,6 +82,17 @@ export function StatusChip({ status, bare = false }: { status: NewsStatus; bare?
       {statusLabel(status)}
       {bare ? null : <span className="sr-only">: {help}</span>}
     </span>
+  );
+}
+
+/** How sure an item is and, of a confirmed one, by whom, side by side: «Confirmado» «por la lista del partido» (UX-539). For a line that wraps. */
+export function ItemLevel({ item, bare = false }: { item: NewsItem; bare?: boolean }) {
+  const by = confirmedBy(item);
+  return (
+    <>
+      <StatusChip status={item.status} bare={bare} help={levelHelp(item)} />
+      {by ? <span data-testid="news-confirmed-by">{by}</span> : null}
+    </>
   );
 }
 
@@ -206,7 +227,7 @@ export function NewsCard({
         </p>
       ) : null}
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
-        {noStatus ? null : <StatusChip status={item.status} />}
+        {noStatus ? null : <ItemLevel item={item} />}
         {kind ? <span data-testid="news-kind">{kind}</span> : null}
         <time
           dateTime={item.published_at ?? item.seen_at}
