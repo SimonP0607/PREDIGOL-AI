@@ -62,12 +62,13 @@ at worst, and a duplicated tick costs nothing at all.
     Database only; ``FBI_FAMILY_FORECASTS=0`` switches it off. While ``FBI_FAMILY_LEVEL`` is ``shadow`` (off by default) the same job
     then runs the pass of ``fbi.familylevel`` (IA-564, ``family-level-v1``) with the same moment: each family with the mean of each
     side multiplied by the week's level, written under a version no reader asks for, only beside a market the family has stated.
+  * ``family_match`` has a second part, only while ``FBI_FAMILY_STARTERS`` is ``shadow`` (off by default): what each man who starts those matches will
+    do in them (``fbi.familylevel.starters_job``, IA-584, ``starters-v1``), in a table of its own that no reader, no pick and no parlay reads;
+    ``family_forecasts`` learns its correction once a week. Database only.
   * ``family_match``  every 5 min, only while ``FBI_FAMILY_MATCH`` is not off (off by default): the corners, the cards, the shots and the fouls of the
     matches whose two official line-ups have just come in, stated again with their match (``fbi.familylevel.match_job``, IA-578 and IA-582,
     ``family-match-v1``); nothing to do, nothing written. ``family_forecasts`` states every upcoming match after its own passes, with how strong
-    each side is, the other counts of the match and the men the provider reports out. Database only. While ``FBI_FAMILY_STARTERS`` is ``shadow``
-    (off by default) the same job then says what each man who starts those matches will do in them (``fbi.familylevel.starters_job``, IA-584,
-    ``starters-v1``), in a table of its own that no reader, no pick and no parlay reads; ``family_forecasts`` learns its correction once a week.
+    each side is, the other counts of the match and the men the provider reports out. Database only.
   * ``prediction_markets``  every day at 10:37 UTC, only while ``FBI_PREDICTION_MARKETS`` is ``shadow`` (off by default): the 1X2 of the prediction
     markets and the exchanges for the matches of eleven competitions (``fbi.ingestion.prediction_markets``, IA-591), through The Odds API and
     within its free plan, a call a competition, written in two tables of its own that no reader, no pick and no parlay reads.
