@@ -27,10 +27,25 @@ export function readLinkToken(
   return kept && kept.path === loc.pathname ? kept.token : null;
 }
 
-/** The address without its fragment, in place (no new entry in the history). */
-export function forgetLinkFromAddress(win: Pick<Window, "location" | "history"> = window): void {
-  if (!win.location.hash) return;
-  win.history.replaceState(win.history.state, "", `${win.location.pathname}${win.location.search}`);
+/**
+ * The address without its fragment, in place (no new entry in the history). From then on, another link opened in this same tab starts the page again: only what
+ * follows the «#» is new, so the browser would leave the first link on show - someone who copies the second e-mail's link over one that no longer worked (UX-547).
+ * Returns what stops listening, for the effect that calls it.
+ */
+export function forgetLinkFromAddress(
+  win: Pick<Window, "location" | "history" | "addEventListener" | "removeEventListener"> = window,
+): () => void {
+  if (win.location.hash)
+    win.history.replaceState(
+      win.history.state,
+      "",
+      `${win.location.pathname}${win.location.search}`,
+    );
+  const another = () => {
+    if (TOKEN.test(win.location.hash)) win.location.reload();
+  };
+  win.addEventListener("hashchange", another);
+  return () => win.removeEventListener("hashchange", another);
 }
 
 /** Tests: forget the remembered token. */

@@ -35,6 +35,9 @@ IA-554 give is kept beside it, at the end of ``status_reason`` (``fbi.ai.news_ce
 (``fbi.ai.packet``) and tells the chronicle the other (its ``news_certainty`` block). Of the official list a pick reads only what it
 DISPROVES: a player who is in it is not absent for anybody, and the absence it confirms of a fact of the web is CONFIRMED for a reader
 and what it was for a pick.
+
+IA-601 (27 Dec 2026): for what a reader is told, two facts of the web on the player the squads told are on one man however each page writes
+him (``classify``'s ``one_man``, ``fbi.ai.one_man``). For a pick they are told apart by the name, as before.
 """
 
 from __future__ import annotations
@@ -56,6 +59,7 @@ from psycopg.types.json import Jsonb
 from fbi.ai import club_sources, factor_schema, news_reader, outlet_sources
 from fbi.ai.contracts.mcp import source_class
 from fbi.ai.news_certainty import NOT_LISTED, ON_THE_BENCH, marked
+from fbi.ai.one_man import men_of
 from fbi.analyst.provenance import OFFICIAL_DOMAINS, REPUTABLE_DOMAINS
 
 Status = Literal["CONFIRMED", "PROBABLE", "RUMOR", "CONTRADICTORY", "OUTDATED"]
@@ -452,8 +456,9 @@ class Row:
     @property
     def squad_id(self) -> int | None:
         """IA-554: the provider's id of the player for the official matchday list - the report's own, else the one the two squads of the
-        match told for a fact of the web (``attributes.squad_player_id``, IA-553). Never who the item is ABOUT for the rules of
-        contradiction (``subject``): there a fact of the web is still told from another by the name it wrote, as always."""
+        match told for a fact of the web (``attributes.squad_player_id``, IA-553). Not who the item is ABOUT for the rules of
+        contradiction (``subject``): there a fact of the web is told from another by the name it wrote - except, since IA-601, for the
+        status a reader is told (``classify``'s ``one_man``)."""
         if self.player_id is not None:
             return self.player_id
         told = self.attributes.get("squad_player_id")
@@ -550,7 +555,7 @@ def _too_old(r: Row, kickoff: datetime | None) -> bool:
 def classify(rows: list[Row], *, kickoff: datetime | None, at: datetime, lineup_starters: dict[int, set[int]],
              absences_checked_at: datetime | None, across_scopes: bool = False, lineups: Sequence[Lineup] = (),
              provider_listed: Collection[ProviderListing] | None = None, failing: Collection[str] | None = None,
-             sheets: Mapping[int, Sheet] | None = None, confirm_web: bool = True) -> dict[int, tuple[Status, str]]:
+             sheets: Mapping[int, Sheet] | None = None, confirm_web: bool = True, one_man: bool = False) -> dict[int, tuple[Status, str]]:
     """The status of every item, decided together (a newer item can outdate an older one, two items can
     contradict each other). ``lineup_starters``: team id -> provider ids of the confirmed starters.
 
@@ -561,6 +566,11 @@ def classify(rows: list[Row], *, kickoff: datetime | None, at: datetime, lineup_
     A list that is not whole - the eleven alone - confirms what it always confirmed and nothing else: the provider's own report.
     ``confirm_web=False`` leaves out the one thing of the list that makes a fact of the web STRONGER - its absence confirmed: that is how
     the status before is decided (``_decide``), so that what a pick reads loses the absences the list disproved and gains nothing.
+
+    ``one_man`` (IA-601): two facts of the web on the same man are on the same man however each page writes him («Jørgen» and «Jorgen Strand
+    Larsen», «Murillo» and «Murillo Santiago Costa dos Santos»; ``men_of``): two outlets that say the same of him are one story, and what is newer
+    outdates what is older. One in thirteen men named for a match was written in two ways, and each way was somebody else. Left alone, by the
+    name, as it always was: it is how the status a pick reads is decided (``_decide``). The provider's report is still told by its own id.
 
     ``provider_listed``: what the provider's latest injury report as of ``at`` (the one of ``absences_checked_at``) lists, entry by entry
     (``provider_listing``). An item of that report is outdated when the report no longer lists it - the player was cleared, or is listed
@@ -575,11 +585,13 @@ def classify(rows: list[Row], *, kickoff: datetime | None, at: datetime, lineup_
     teams in any match; a claim that belongs to no match and says a player is out is disproved by a line-up that came after it with him
     in the eleven - and stays disproved, whichever match is being prepared."""
     out: dict[int, tuple[Status, str]] = {}
+    men = men_of((r.id, r.team_id, r.player_name, r.squad_id) for r in rows if r.origin == "web" and not r.typed and r.kind in AVAILABILITY) if one_man else {}
+    stories = {r.id: f"man:{r.team_id}:{men[r.id]}:{r.kind}:{r.assertion}" if r.id in men else r.story_key for r in rows}
     # the claims of a page that read like an order to a model are a story of their own: they neither lift nor are lifted by the honest
     # sources of the same story (``flagged`` is never true for what v1 wrote, so for v1 the groups are the stories, as always)
     by_story: dict[tuple[str, bool], list[Row]] = defaultdict(list)
     for r in rows:
-        by_story[(r.story_key, r.flagged)].append(r)
+        by_story[(stories[r.id], r.flagged)].append(r)
     for story in by_story.values():
         # a story of research v2 spans weeks: a report that is too old to count is outdated below, and it does not corroborate the others
         live = [r for r in story if not (r.typed and _too_old(r, kickoff))] or story
@@ -590,13 +602,15 @@ def classify(rows: list[Row], *, kickoff: datetime | None, at: datetime, lineup_
     by_subject: dict[tuple[Any, ...], list[Row]] = defaultdict(list)
     for r in rows:
         who = r.person if across_scopes else r.subject
+        if r.id in men:
+            who = (*who[:-1], ("man", men[r.id]))  # never the bare id: that is how the provider's report names him
         if r.kind in AVAILABILITY and who[-1] is not None:
             by_subject[who].append(r)
     for items in by_subject.values():
         items.sort(key=lambda r: (r.when, -r.rank))
         for i, older in enumerate(items):
             for newer in items[i + 1:]:
-                if newer.story_key == older.story_key:
+                if stories[newer.id] == stories[older.id]:
                     continue
                 opposite = (older.assertion in NEGATIVE) != (newer.assertion in NEGATIVE) and \
                     (older.assertion in NEGATIVE | POSITIVE) and (newer.assertion in NEGATIVE | POSITIVE)
@@ -752,7 +766,7 @@ def _decide(conn: psycopg.Connection[Any], raw: list[dict[str, Any]], *, at: dat
     rows = rows_of(conn, raw, fixture_id=fixture_id)
     decided = classify(rows, kickoff=kickoff, at=at, lineup_starters=lineup_starters,
                        absences_checked_at=absences_checked_at, across_scopes=across_scopes, lineups=lineups,
-                       provider_listed=provider_listed, failing=failing, sheets=sheets)
+                       provider_listed=provider_listed, failing=failing, sheets=sheets, one_man=failing is not None)
     if failing is not None:
         was = classify(rows, kickoff=kickoff, at=at, lineup_starters=lineup_starters, absences_checked_at=absences_checked_at,
                        across_scopes=across_scopes, lineups=lineups, provider_listed=provider_listed, sheets=sheets, confirm_web=False)

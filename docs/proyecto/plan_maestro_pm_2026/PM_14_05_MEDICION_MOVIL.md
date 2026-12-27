@@ -37,3 +37,22 @@ Plan Maestro PM, tarea PM-14-05 (OP-44). Regla de la tarea: medir primero y camb
 2. **JS de arranque (640 / 642 KB):** está al límite del presupuesto; el siguiente paso es sacar del arranque lo que solo usan pantallas con sesión.
 3. **`Cache-Control` en `/brand/`:** cabecera en Caddy (zona de la sesión de seguridad); propuesta, no tocado.
 4. **INP de campo:** leer en Sentry el p75 de la etiqueta `inp` de los eventos `web-vitals` (pendiente del dueño). Si supera 200 ms, medir esa pantalla con sesión antes de cambiar nada.
+
+## Segunda medición: el plan de corrección, un mes después (24-dic-2026)
+
+Mismas páginas, mismo Lighthouse (12.6.1), mismo perfil móvil y el mismo navegador, contra producción, entre las 08:42 y las 08:45 UTC.
+
+| Página | Puntuación | LCP | TBT | CLS | Peso |
+|---|---|---|---|---|---|
+| `/login` (3 pasadas) | 0,49–0,51 → **0,61–0,78** | 6,9 s → **4,1–4,8 s** | 1,3–1,7 s → **0,4–0,9 s** | 0,001 → 0,001 | 1.152 KB → **604–740 KB** |
+| `/forgot-password` (2) | 0,52–0,60 → **0,77–0,78** | 6,3–6,8 s → **4,1–4,2 s** | 0,7–1,1 s → **0,3 s** | 0,05–0,08 → 0,03–0,07 | 1.150 KB → **738 KB** |
+| `/legal/terms` (2) | 0,52 → **0,75** | 6,2–6,5 s → **4,4 s** | 0,9–1,0 s → **0,4 s** | 0,125 → **0** | 1.081 KB → **613–650 KB** |
+
+De los cuatro puntos del plan:
+
+1. **LCP de las páginas sin sesión:** baja unos 2,3 s sin tocar el `__root`. Sigue por encima de 4 s porque el servidor aún pinta el logo de espera. Pintar esas pantallas en el servidor queda como mejora posible, para UX.
+2. **JS de arranque:** hecho por la sesión de UX (UX-360, UX-366, UX-367 y UX-370, entre otros): el arranque común pasó de 640 a 342 KB comprimidos.
+3. **`Cache-Control` en `/brand/`:** sigue pendiente. Las imágenes salen solo con `ETag`. Es una cabecera de Caddy, de la sesión de seguridad; el logo que se ve en `/login` pesa menos de 50 KB.
+4. **INP:** el del laboratorio está dentro de «bueno» (112–120 ms). El de campo llega a Sentry (3 % de las visitas) y solo lo puede leer el dueño.
+
+**Cierre de PM-14-05.** El criterio pide el INP medido y bueno, **o un plan de corrección**. Se cierra por lo segundo: el plan está escrito y su parte principal, hecha y medida. FE-007 lleva desde el 21-nov en producción sin incidentes, y el dueño recorrió la página en su iPhone el 17-dic.

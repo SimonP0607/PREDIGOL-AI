@@ -231,9 +231,11 @@ def places_mode(env: Mapping[str, str] | None = None) -> PlacesMode:
     return "on" if word == "on" else "shadow" if word == "shadow" else "off"
 
 
-_REGIONAL = re.compile(r"\b(?:gulf|arab club|asean|cosafa|cecafa|uncaf|caribbean club)\b|\bafc champions league 2\b|\bacl ?2\b")
+_REGIONAL = re.compile(r"\b(?:gulf|arab club|asean|cosafa|cecafa|uncaf|caribbean (?:club|cup)|central american)\b|\bafc champions league 2\b|\bacl ?2\b"
+                       r"|\bafc (?:challenge league|cup)\b|\bconfederation cup\b")
 """IA-289: a regional cup («Gulf Club Champions League», «Arab Club Champions Cup») or the AFC's second competition («AFC Champions League
-2») is a place abroad, but not the Champions League it shares words with: ``continental``."""
+2») is a place abroad, but not the Champions League it shares words with: ``continental``. IA-605: nor is a confederation's second or third
+one - the 3rd of Morocco, Algeria and Tunisia («CAF Confederation Cup (Qualification)») read as a place of the CAF Champions League."""
 _OWN_CL: Final[dict[str, str]] = {"AFC": "afc_cl", "CAF": "caf_cl", "CONCACAF": "concacaf_cl"}
 
 
@@ -288,10 +290,11 @@ def place_of(description: str | None, kind: str | None, *, named_in_table: froze
     return None
 
 
-_SPLIT: Final = re.compile(r"\b(?:championship|relegation|title)\s+(?:group|round)\b|\bplacement\s+(?:group|round|matches)\b")
+_SPLIT: Final = re.compile(r"\b(?:championship|relegation|promotion|title)\s+(?:group|round)\b|\bplacement\s+(?:group|round|matches)\b")
 """IA-297: the provider's words for the two halves of a table that splits («Promotion - Premiership (Championship Group)», «Premiership
 (Relegation Group)», «Bundesliga (Championship Round)»). IA-356: and for the part between them when it splits in three - Ecuador's 7th
-to 10th («Promotion - Liga Pro (Placement Group)»), the Czech Liga's («Placement Matches»)."""
+to 10th («Promotion - Liga Pro (Placement Group)»), the Czech Liga's («Placement Matches»). IA-605: and for the upper half of a second
+division, Israel's («Promotion - Leumit League (Promotion Group)», the 1st to the 8th: two go up)."""
 _PLAY_OUT: Final = re.compile(r"\bplay[\s-]?outs?\b")
 """IA-303: Italy's «Play Out» - the relegation play-off between the 16th and the 17th."""
 _GROUP: Final = re.compile(r"\bgroup\b")
@@ -398,6 +401,20 @@ def reserve_team(name: str | None) -> bool:
     name carries, or by the name when it carries none («FC Liefering», IA-510: ``fbi.competitions.reserves``). Pure."""
     n = " ".join((name or "").lower().split())
     return bool(n) and n not in NOT_RESERVES and (_RESERVE.search(n) is not None or has_own_name(n))
+
+
+RESERVES_GO_UP: Final[frozenset[tuple[int, int]]] = frozenset({(435, 2026), (436, 2026), (138, 2026), (942, 2026), (943, 2026)})
+"""IA-605: the league seasons whose reserve sides take a promotion place as any other side: a third division whose reserve sides are all of
+clubs of the first, so that going up still leaves them below their first team. Primera Federación 2026-27 (RFEF, rules of the competition,
+art. 11: a reserve side does not go up when its first team is in the Segunda or falling to it; the first teams of its five are in LaLiga)
+and Serie C 2026-27 (FIGC, C.U. 222/A: a second team may go up to Serie B and never to its first team's division; the three are of Serie A
+clubs). Read on 27-dic-2026; the first teams' divisions, from their matches of the season."""
+
+
+def cannot_go_up(name: str | None, league_season: tuple[int, int]) -> bool:
+    """Whether a side takes no promotion place in that league season: a reserve side (``reserve_team``), except where it may go up
+    (``RESERVES_GO_UP``). Pure."""
+    return league_season not in RESERVES_GO_UP and reserve_team(name)
 
 
 def without_promotion(st: Stakes) -> Stakes:
@@ -666,6 +683,12 @@ WITHHELD_ZONES: Final[dict[tuple[int, int], frozenset[str]]] = {
     (242, 2026): frozenset({"europe"}),
     (887, 2026): frozenset({"relegation"}),
     (100, 2026): frozenset({"relegation"}),
+    (588, 2026): frozenset({"europe"}),
+    (699, 2026): frozenset({"promotion"}),
+    (322, 2026): frozenset({"relegation"}),
+    (387, 2026): frozenset({"europe"}),
+    (492, 2026): frozenset({"relegation"}),
+    (589, 2026): frozenset({"playoff"}),
 }
 """IA-358: the zones the provider words in a competition's table that the competition does not have that season, by (the provider's
 league id, season) - read in public sources and the day they were read. Nothing of such a zone is told: not the zone, not the distance to
@@ -741,7 +764,21 @@ not by the provider's words (``provider_zones``): the Danish Superliga and 1st D
 IA-499, the same day: six more, all told by their rulebooks. Three say who goes abroad, from the source that fixes it: Croatia (UEFA's list for
 2027/28: the 2nd and the 3rd to the Conference League), the J1 League (J.League, 20-ago-2026: the first five to the AFC Champions League Elite)
 and the Saudi Pro League (its federation's decision of 29-abr-2026: the first five too). Three say only the title and the relegation, because
-how the federation shares the places of 2027/28 is not published: the UAE, Qatar and Thailand."""
+how the federation shares the places of 2027/28 is not published: the UAE, Qatar and Thailand.
+
+IA-605, on 27-dic-2026: six of the 43 leagues of the first batch of the prediction markets, read that day against their 2026-27 season.
+
+* M-League of Myanmar (588, 2026): the 1st is worded «AFC Challenge League»; no source read gives Myanmar's places of 2027/28, and in 2026/27
+  the 2nd had one too.
+* Women's Super League 2 (699, 2026): the 2nd is worded «WSL (Promotion)» and the 3rd nothing. The 2nd and the 3rd play each other, and the
+  winner plays the 13th of the WSL (the league's regulations and fixture dates of 2026-27): a distance from below would skip the 3rd.
+* Jamaica Premier League (322, 2026): the 13th and the 14th are worded «Relegation», as in 2025-26; no page of 2026-27 says how many go down.
+* Jordanian Pro League (387, 2026): the 2nd is worded «AFC Champions League 2 (Qualification)». That place is the cup winner's, and the
+  runner-up's only when the champion won the cup too (the federation's regulation of 2026-27).
+* Tweede Divisie (492, 2026): the 16th to the 18th are worded as a play-off and a relegation. They are counted among the 16 first teams alone
+  (KNVB, «Promotie- en degradatieregeling 2026/'27»): each Jong side that ends down there moves the places up one.
+* Taiwan Football Premier League (589, 2026): the 1st and the 2nd are worded «AFC Challenge League Playoff», which reads as the league's own
+  play-off. It has none, and the champion alone goes."""
 
 
 def without_zones(rows: Sequence[TableRow], kinds: frozenset[str]) -> list[TableRow]:
@@ -757,6 +794,9 @@ def without_zones(rows: Sequence[TableRow], kinds: frozenset[str]) -> list[Table
 ZONE_PLACES: Final[dict[tuple[int, int], dict[str, int]]] = {
     (219, 2026): {"relegation": 2},
     (89, 2026): {"promotion": 2},
+    (278, 2026): {"europe": 1},
+    (368, 2026): {"europe": 1},
+    (702, 2026): {"playoff": 16},
 }
 """IA-362: how many places a zone has in a competition's season when the provider words more rows for it than the regulations give, by
 (the provider's league id, season) - read in public sources and the day they were read. Only the zone's own places keep its words,
@@ -772,7 +812,11 @@ nothing is told of them: not the zone, not a distance to it from a side above. A
   «Promotion - Eredivisie (Promotion)». The top two go up straight («De kampioen en de nummer 2 promoveren rechtstreeks, voor zover ze
   mogen promoveren»); the play-off is the four period winners and the two best-placed sides with no period title and no Jong side, not
   the 3rd to the 8th (voetbalnederland.com and sparenti.nl, read on 13-dic-2026). The measurement of that day told «Emmen es 7.º, en
-  puestos de playoff de ascenso». The two straight places keep their words."""
+  puestos de playoff de ascenso». The two straight places keep their words.
+* Malaysia Super League and Singapore Premier League 2026-27 (278 and 368, 2026), IA-605: the provider words the 2nd «AFC Champions League 2».
+  That place is the cup winner's, and passes to the league only when the champion won the cup too (read on 27-dic-2026): the 1st alone.
+* Premier League 2 of England 2026-27 (702, 2026), IA-606: the 17th to the 24th are worded with a play-off, the Professional Development
+  League's and not its own (premierleague.com, the competition's page of 2026-27; read on 27-dic-2026): the first 16 alone."""
 
 
 def with_zone_places(rows: Sequence[TableRow], places: Mapping[str, int]) -> list[TableRow]:
@@ -880,6 +924,47 @@ REVIEWED_ZONES: Final[dict[tuple[int, int], str]] = {
     (288, 2026): "Premier Soccer League (South-Africa)",
     (306, 2026): "Second Division (Qatar)",
     (506, 2026): "2. liga (Slovakia)",
+    (310, 2026): "Superliga (Albania)",
+    (186, 2026): "Ligue 1 (Algeria)",
+    (190, 2026): "A-League Women (Australia)",
+    (419, 2026): "Premyer Liqa (Azerbaijan)",
+    (418, 2026): "Birinci Dasta (Azerbaijan)",
+    (417, 2026): "Premier League (Bahrain)",
+    (588, 2026): "National League (Myanmar)",
+    (146, 2026): "Super League Women (Belgium)",
+    (162, 2026): "Primera División (Costa-Rica)",
+    (370, 2026): "Primera Division (El-Salvador)",
+    (184, 2026): "League Two (Scotland)",
+    (373, 2026): "1. SNL (Slovenia)",
+    (142, 2026): "Primera División Femenina (Spain)",
+    (435, 2026): "Primera División RFEF - Group 1 (Spain)",
+    (436, 2026): "Primera División RFEF - Group 2 (Spain)",
+    (110, 2026): "Premier League (Wales)",
+    (494, 2026): "Super League 2 (Greece)",
+    (339, 2026): "Liga Nacional (Guatemala)",
+    (234, 2026): "Liga Nacional (Honduras)",
+    (274, 2026): "Liga 1 (Indonesia)",
+    (699, 2026): "Women's Championship (England)",
+    (408, 2026): "Premiership (Northern-Ireland)",
+    (382, 2026): "Liga Leumit (Israel)",
+    (138, 2026): "Serie C - Girone A (Italy)",
+    (942, 2026): "Serie C - Girone B (Italy)",
+    (943, 2026): "Serie C - Girone C (Italy)",
+    (322, 2026): "Premier League (Jamaica)",
+    (387, 2026): "League (Jordan)",
+    (278, 2026): "Super League (Malaysia)",
+    (200, 2026): "Botola Pro (Morocco)",
+    (91, 2026): "Eredivisie Women (Netherlands)",
+    (492, 2026): "Tweede Divisie (Netherlands)",
+    (368, 2026): "Premier League (Singapore)",
+    (208, 2026): "Challenge League (Switzerland)",
+    (297, 2026): "Thai League 2 (Thailand)",
+    (589, 2026): "Taiwan Football Premier League (Chinese-Taipei)",
+    (202, 2026): "Ligue 1 (Tunisia)",
+    (340, 2027): "V.League 1 (Vietnam)",
+    (702, 2026): "Premier League 2 Division One (England)",
+    (703, 2026): "Professional Development League (England)",
+    (1254, 2026): "Premier League 2 (Singapore)",
 }
 """IA-375: the league seasons whose table zones someone read against that season's rules - by (the provider's league id, season), with
 the competition's name. A season not here tells NO zone (``zones_reviewed``): not the zone, not a distance to it, not a fight for it, not
@@ -931,7 +1016,16 @@ three down). Mended (``WITHHELD_ZONES``): the Qatar Stars League, the J3 League,
 League. Nine tables carry no words at all - the four step-3 leagues of England (champion up, 2nd to 7th play-off, 19th to 22nd down), the
 I-League (Mohammedan withdrawn on 1-dic-2026, its matches annulled), the Saudi First Division, South Africa's Premiership, Qatar's second
 tier (replaced by the QSL 2 in 2026-27) and the Slovak 2. liga: reviewed with no words, so a word the provider adds later is not told
-until it is read (``fbi.ai.reviewed_words``)."""
+until it is read (``fbi.ai.reviewed_words``).
+
+IA-605, on 27-dic-2026: 38 of the 43 leagues of the first batch of the prediction markets (``config/expansion.yaml``, batch 10), each against
+its 2026-27 season (``backend/docs/owner/IA_605_LAS_FICHAS_DE_LA_PRIMERA_TANDA.md`` gives every source). Six tables carry no words. Left out:
+Bangladesh (the provider still gives last season's table), Hong Kong (an empty one) and Indonesia's Championship, the Liga MX Femenil and
+the Czech second division (none).
+
+IA-606, the same day: the three of the second batch that have a table. The Premier League 2 (the first 16 of 31 play for the title; the 17th to
+the 24th go into the final phase of the Professional Development League), the Professional Development League (the first eight, with them) and
+the Singapore Premier League 2 (no words, nothing after the table)."""
 
 
 def zone_review_of(league_season: tuple[int, int]) -> bool:

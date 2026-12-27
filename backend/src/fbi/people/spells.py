@@ -46,7 +46,8 @@ THE EDGES
   streak (``against``) counts for the open streak and opens nothing. It is decided on the day of the match, never by what comes later:
   a transfer that took him to the other club is dated on or before that day and has already opened its streak, so it is never undone,
   and a move nobody recorded shows at his next match for the new club.
-* **A transfer with no date cannot be placed in time** and is left out by the reader of the database, not here.
+* **A transfer with no date cannot be placed in time** and is left out by the reader of the database, not here; so is one with a date that
+  cannot be true (``POSSIBLE_DATE_SQL``).
 
 Because every rule looks only at the events up to the day in question, ``club_at(build(events), D)`` is the same as
 ``club_at(build(events up to D), D)``: reading the history as of a past day never uses anything that happened later, which is what
@@ -67,6 +68,10 @@ VERSION: Final = "spells-v2"
 COMPATIBLE: Final = ("spells-v1", VERSION)
 """The versions whose rows this rule writes again only when it changes what they say: a row of ``spells-v1`` that ``spells-v2`` gives
 unchanged keeps its version and the day it was built (``fbi.people.player_history``), so a new version does not re-date the history."""
+
+POSSIBLE_DATE_SQL: Final = "{day} >= GREATEST(DATE '1950-01-01', ({born} + INTERVAL '10 years')::date)"
+"""Whether the day of a transfer can be true, for the two that read them from the database: false before the player was ten or, when nobody knows
+his birthday, before 1950. It is a date typed wrong: on 27-dic-2026 a man born in 2002 was «since 1926» at a club he joined in 2026 (UX-541)."""
 
 KINDS: Final = ("squad", "left", "joined", "seen")
 """The kinds of event, in the order in which they act within one day (the later one has the last word)."""

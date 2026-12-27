@@ -28,14 +28,15 @@ def row(league: int, **data: Any) -> dict[str, Any]:
 
 
 def test_only_two_fields_of_two_hundred_sheets_are_left_unconfirmed() -> None:
-    left = {e.league_id: e.unconfirmed for e in BASE.sheets.competitions if e.unconfirmed}
+    left = {e.league_id: e.unconfirmed for e in BASE.sheets.competitions if e.unconfirmed and e.research is None}  # IA-605's new ones apart
     assert left == {475: ("legs",), 667: ("source",)}, "the final of the Paulistao is still to be agreed; club friendlies have no organiser"
     assert BASE.sheets.version >= 4
 
 
 def test_every_league_says_whether_reserve_sides_play_in_it() -> None:
     leagues = [e for e in BASE.sheets.competitions if e.kind == "league"]
-    assert len(leagues) == 104 and all(e.reserves is not None for e in leagues)
+    silent = {e.league_id for e in leagues if e.reserves is None}
+    assert len(leagues) == 104 + 43 + 5 and silent == {297, 322}, "IA-605: no page read says it of Thailand's second division nor of Jamaica's league"
     said = {e.league_id: e.reserves for e in leagues}
     assert (said[263], said[303], said[99], said[307]) == ("allowed", "allowed", "barred", "none_playing")
 

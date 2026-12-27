@@ -137,7 +137,7 @@ publica términos que lo permitan, se contestan otra vez las preguntas de la sec
 | WhoScored (R-0395) y Understat (R-0081) | Prohíben copiar o descargar; Understat no tiene API ni licencia | No usar |
 | Transfermarkt, Flashscore y football-data.co.uk | Documentados en el proyecto: prohíben bots, IA, minería o uso comercial | No usar |
 | TheStatsAPI, PitchAPI y OpenFoot | Mapas de tiros y de calor sin declarar de dónde sale el dato | No usar hasta que acrediten su licencia por escrito |
-| Kalshi y Polymarket | Licencias personales; prohíben robots, minería o cualquier uso en IA | No usar |
+| Kalshi, Polymarket y Smarkets | Estaban aquí por sus licencias personales (Kalshi y Polymarket). El dueño decidió el 27-dic-2026 conectarlos directamente | En uso: solo sus cuotas de fútbol, por su API pública y sin que las lea un modelo de lenguaje (IA-603, con sus diez respuestas en `backend/docs/owner/IA_603_KALSHI_POLYMARKET_Y_SMARKETS_DIRECTO.md`) |
 | ScoreBat Video API (R-0071) | La alternativa con condiciones claras es el reproductor oficial de vídeos de canales oficiales | No usar |
 | IFAB, texto de las Reglas (R-0626) | Prohíbe reproducir; licencia no comercial | No ingerir; redacción propia revisada por una persona |
 | RSSSF (R-0387) | Todos los derechos reservados | Solo consulta puntual con cita; nunca en bloque |

@@ -1110,17 +1110,17 @@ class PacketBuilder:
                 members = {x.team_id for x in table}
                 # IA-316: a reserve side of the table takes no promotion place; it goes to the next side that can go up
                 ineligible = frozenset(int(x["team_id"]) for x in rows if x["group_key"] == group and int(x["team_id"]) in members
-                                       and ctx.reserve_team(x.get("team_name")))
+                                       and ctx.cannot_go_up(x.get("team_name"), league_season))
                 whole = ctx.whole_calendar(*_stage_size([x for x in of_stage if x["now"]]),
                                            *_stage_size([x for x in of_stage if not x["now"]]))  # IA-347
                 still = sum(1 for x in left if stage_of(x) == stage)
                 st = ctx.stakes(table, team, still, with_places=places_on,
                                 uefa=conf == "UEFA", confederation=conf, ineligible=ineligible, whole=whole)
-                if st is not None and ctx.reserve_team(f.get(f"{side}_name")):
+                if st is not None and ctx.cannot_go_up(f.get(f"{side}_name"), league_season):
                     st = ctx.without_promotion(st)  # IA-312: a reserve side cannot go up to its first team's league
                 if st is not None:
                     read[side] = {"remaining": still, "confederation": conf, "ineligible": ineligible,
-                                  "reserve": ctx.reserve_team(f.get(f"{side}_name")),
+                                  "reserve": ctx.cannot_go_up(f.get(f"{side}_name"), league_season),
                                   "three": three_points_a_win([x for x in rows if x["group_key"] == group])}
                     counted = _stage_matches([x for x in of_stage if x["now"]], at) if whole else None
                     games[side] = {**st.games(away if side == "home" else home),  # IA-515

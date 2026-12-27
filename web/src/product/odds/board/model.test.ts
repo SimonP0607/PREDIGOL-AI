@@ -161,6 +161,18 @@ describe("what a search and the filters leave", () => {
     expect(left({ q: "zzz" })).toEqual([]);
   });
 
+  test("a women's side by the words of the reader, though it is stored as «W» (UX-549)", () => {
+    const [first, ...rest] = day.lines;
+    const women = { ...first!, home: { ...first!.home, name: "Arsenal W" } };
+    const found = filterLines(
+      [women, ...rest],
+      { ...NO_FILTERS, q: "arsenal femenino" },
+      null,
+      KEYS,
+    );
+    expect(ids(found)).toEqual([women.id]);
+  });
+
   test("a range of prices and the bookmaker that pays the most, both of the same price", () => {
     const [first] = day.lines;
     const price = first!.cells["result.1x2"]!.prices[0]!;

@@ -29,7 +29,7 @@ def row(league: int, kind: str = "domestic_league", season: int | None = 2026, *
 
 def test_every_entry_of_the_base_is_a_whole_sheet() -> None:
     s = BASE.sheets
-    assert s.schema_ == "competition-sheets/2" and len(s.competitions) == 200, "the 200 competitions tracked on 21-dic-2026"
+    assert s.schema_ == "competition-sheets/2" and len(s.competitions) == 200 + 43 + 28, "the 200 competitions tracked on 21-dic-2026, the 43 of IA-605 and the 28 of IA-606"
     kinds = {e.kind for e in s.competitions}
     assert {"league", "cup", "supercup", "continental_clubs", "national_teams", "friendlies"} <= kinds
     for e in s.competitions:

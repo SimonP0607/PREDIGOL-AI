@@ -133,6 +133,8 @@ def worker(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
     monkeypatch.setattr("fbi.notify.service.channel_from_env", lambda: Channel(seen["sent"]))
     monkeypatch.setattr("fbi.ops.job_book.count", seen["counted"].append)
     monkeypatch.setattr("fbi.ops.job_book.skip", seen["skipped"].append)
+    # what the same job says of the competitions reads a database of its own: with one at hand (a session's), its message came between (IA-601)
+    monkeypatch.setattr(scheduler, "_competition_watch_now", lambda: None)
     return seen
 
 

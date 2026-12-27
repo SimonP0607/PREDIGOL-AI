@@ -172,6 +172,7 @@ describe("country", () => {
     // what football calls them, not what Intl does («Côte d’Ivoire», «RAE de Hong Kong (China)»)
     expect(countryLabel("Ivory-Coast", "CI")).toBe("Costa de Marfil");
     expect(countryLabel("Congo-DR", "CD")).toBe("RD del Congo");
+    expect(countryLabel("Myanmar", "MM")).toBe("Myanmar");
     expect(countryLabel("Hong-Kong", "HK")).toBe("Hong Kong");
     expect(countryLabel("Antigua-And-Barbuda", null)).toBe("Antigua y Barbuda");
     setLocale("en");
