@@ -254,7 +254,8 @@ Desde el portátil, una orden: `deploy/release.sh --host predigol` (un host de `
 
 `predigolctl deploy`:
 
-* hace una copia `pre-deploy`;
+* se asegura de poder volver: con la copia que la cadena acaba de hacer y de probar; si además trae una migración, apunta un momento de la copia continua
+  (`pre-deploy-<commit>-<fecha>`, OPS-044), que tiene lo escrito desde entonces. Con cualquier duda, un volcado propio, `pre-deploy`;
 * migra con 5 intentos. Si falla, no toca lo que está en marcha;
 * recrea solo lo que cambió. La base solo se reinicia si cambió su imagen;
 * espera a que todo esté sano y pasa el monitor.
@@ -269,8 +270,9 @@ como mucho, en vez de recibir un error; `/health` no espera, para que quien vigi
 responde con error hasta que la base vuelve.
 
 `predigolctl rollback` arranca la versión anterior en segundos (sus imágenes se conservan). La base **no** se baja
-de versión sola; si la versión anterior necesita el esquema anterior, se decide con el dueño (`alembic downgrade` o
-la copia `pre-deploy`).
+de versión sola; si la versión anterior necesita el esquema anterior, se decide con el dueño: `alembic downgrade`, o volver al momento de antes de la
+migración con `predigolctl pitr recover --confirm --name pre-deploy-…` (el nombre está en `deploy.log` y en `state/pitr-moments.jsonl`) y perder lo escrito
+después. Si aquel despliegue hizo un volcado propio, ese es el de antes.
 
 ## 7. Copias y desastres
 
