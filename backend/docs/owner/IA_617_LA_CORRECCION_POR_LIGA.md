@@ -44,7 +44,7 @@ El año anterior se usó para elegir la forma, así que no sirve para darla por 
 
 En el año que se miró primero, «ambos marcan» mejora 0,8 milésimas, con un margen que llega a cero. Es el que menos gana.
 
-**Lo que no pasa.** Quién gana solo con el Elo, en los partidos que no tienen modelo de goles (copas y amistosos): se desajusta más de 3 puntos. Ahí sigue sin decirse.
+**Lo que no pasa.** Quién gana solo con el Elo, en los partidos que no tienen modelo de goles (copas y amistosos): se desajusta más de 3 puntos. Ahí sigue sin decirse. Desde [IA-619](IA_619_QUIEN_GANA_SIN_CUOTA_SOLO_EN_LIGAS.md), quién gana sin cuota se dice solo en partidos de liga.
 
 ## Las que se quedan sin una cifra
 

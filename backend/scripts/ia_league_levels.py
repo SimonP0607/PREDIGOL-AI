@@ -8,7 +8,8 @@
 time-weighted Poisson of ``fbi.models.goals``, one league at a time, and who wins with the Elo of every match and its ordered logit. ``judge`` corrects what
 they said week by week with the calibrators as production fits them - ``fbi.research.outcome_cal`` (v1) and ``fbi.outcomecal.levels`` (v2) -, gives the
 verdict of AD-B15 and tells each league apart; ``--write AT`` puts the leagues that are off, of either version, in ``fbi/outcomecal/leagues.json``, which is
-what keeps a figure from being said in them. A year that judges is never the one a shape was chosen on: AD-B15 says which is which.
+what keeps a figure from being said in them. A year that judges is never the one a shape was chosen on: AD-B15 says which is which. Who wins is judged
+where it is said, in the matches of a league (``levels.LEAGUES_ONLY``, IA-619).
 """
 
 from __future__ import annotations
@@ -200,6 +201,14 @@ class Said:
         for name, p in figures.items():
             self.figures[name].append(p)
 
+    def within(self, competitions: set[int]) -> Said:
+        """The same, of the matches of these competitions alone."""
+        out = Said(self.market)
+        for i, r in enumerate(self.rows):
+            if int(r[COMP]) in competitions:
+                out.add(r, {name: figures[i] for name, figures in self.figures.items()})
+        return out
+
 
 def corrected(rows: Rows, said: Mapping[str, Mapping[int, Any]], market: str, first: date, last: date) -> Said:
     """Week by week, the model's own figure (``raw``), ``outcome-cal-v1``'s (``v1``; not in who wins), ``outcome-cal-v2``'s (``v2``) and the league's own
@@ -309,8 +318,11 @@ def judge(args: argparse.Namespace) -> int:
     report: dict[str, Any] = {"protocol": protocol.stamp(p.key), "window": [args.first.isoformat(), args.last.isoformat()], "markets": {}}
     table: dict[int, dict[str, Any]] = {}
     quiet: list[dict[str, Any]] = []
+    of_a_league = {i for i, c in comps.items() if levels.is_league(int(c["liga"]))}
     for market in MARKETS:
         found = corrected(rows, said, market, args.first, args.last)
+        if market in levels.LEAGUES_ONLY:
+            found = found.within(of_a_league)
         report["markets"][market] = verdict(found, first_batch=batch, seed=p.seed)
         line = store.target(market, 2.5 if market == "OU" else 0.0, store.VERSION_LEVELS).line
         for version, name in ((store.VERSION, "v1"), (store.VERSION_LEVELS, "v2")):

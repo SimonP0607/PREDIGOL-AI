@@ -96,6 +96,15 @@ def test_the_leagues_kept_quiet_are_the_ones_the_rule_finds(monkeypatch: pytest.
     assert not levels.quiet(store.VERSION_LEVELS, "OU", 2.5, -1)
 
 
+def test_a_league_is_what_its_sheet_says_it_is() -> None:
+    """IA-619: who wins is said with no price only in the matches of a league."""
+    assert levels.LEAGUES_ONLY == {"1X2"} <= set(levels.MODELS)
+    premier_league, tunisia, minas_gerais, reserves = 39, 202, 629, 702
+    assert all(levels.is_league(i) for i in (premier_league, tunisia, minas_gerais, reserves))
+    copa_del_rey, league_cup, champions_league, qsl_cup, friendlies, nations_league, no_sheet = 143, 48, 2, 677, 667, 5, 999_999
+    assert not any(levels.is_league(i) for i in (copa_del_rey, league_cup, champions_league, qsl_cup, friendlies, nations_league, no_sheet))
+
+
 def test_its_markets_are_the_ones_a_reader_may_get_with_no_price_and_its_protocol_is_registered() -> None:
     assert {(t.market, Decimal(str(t.line))) for t in store.TARGETS_LEVELS} == set(service.NOMARKET_LEVELS)
     assert {t.stamp["protocol"] for t in store.TARGETS_LEVELS} == {"AD-B15"} and set(levels.MODELS) == {t.market for t in store.TARGETS_LEVELS}
@@ -161,5 +170,8 @@ def test_a_league_off_what_was_said_is_told_apart_and_the_verdict_asks_for_the_t
     assert off[FEW] is True and not any(v["off"] for v in measure.by_league(said, "v2").values())
     found = measure.verdict(said, first_batch={FEW}, seed=1)
     assert found["PASA"] is True and found["all"]["leagues_off_v2"] == [0, 2] and found["all"]["against_today"][2] < 0
+    alone = said.within({FEW})
+    assert len(alone.rows) == 200 and {int(r[measure.COMP]) for r in alone.rows} == {FEW}
+    assert set(alone.figures) == set(said.figures) and {p["Over"] for p in alone.figures["v2"]} == {0.2}
     said.figures["v2"] = list(said.figures["v1"])
     assert measure.verdict(said, first_batch={FEW}, seed=1)["PASA"] is False

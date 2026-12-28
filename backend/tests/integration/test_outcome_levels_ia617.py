@@ -105,6 +105,26 @@ def test_who_wins_needs_the_two_models_and_a_league_that_is_off_is_told_nothing(
     assert said == {"1X2", "BTTS"}, "more than 2.5 is off in this league under the version that speaks; the other version's list says nothing here"
 
 
+def test_who_wins_is_said_only_in_a_league_and_the_goals_in_a_cup_too(
+        db: psycopg.Connection[Any], world: World, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    monkeypatch.setenv(service.NOMARKET_SWITCH, "1")
+    fid = with_no_price(world)
+    signed(db, league(db, fid))
+    assert set(service.result_forecasts(db, [fid], at=AT)) == {fid}
+
+    asked: list[int] = []
+
+    def a_cup(competition: int) -> bool:
+        asked.append(competition)
+        return False
+
+    monkeypatch.setattr(levels, "kind", a_cup)
+    assert service.result_forecasts(db, [fid], at=AT) == {} and service.likely_results(db, [fid], at=AT) == {}
+    assert set(markets_of(client(db, "USER", monkeypatch, users=True).get(url(fid)).json())) == {"OU", "BTTS"}
+    of_the_provider = db.execute("SELECT provider_league_id FROM core.competitions WHERE id = %s", (league(db, fid),))
+    assert set(asked) == {int(scalar(of_the_provider))}, "asked by the provider's number"
+
+
 def test_while_it_is_not_signed_the_old_correction_speaks_but_in_the_leagues_where_it_is_off(
         db: psycopg.Connection[Any], world: World, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
     monkeypatch.setenv(service.NOMARKET_SWITCH, "1")
