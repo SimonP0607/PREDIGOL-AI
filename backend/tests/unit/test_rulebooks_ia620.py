@@ -43,7 +43,7 @@ def test_each_one_was_read_in_a_document_of_its_season_and_says_what_it_does_not
     assert set(found) == SHADOW
     for league, f in found.items():
         hosts = {urlsplit(s.url).hostname or "" for s in f.rules.sources}
-        assert hosts and not any(h.endswith("wikipedia.org") for h in hosts), league
+        assert hosts and all(h.split(".")[-2:] != ["wikipedia", "org"] for h in hosts), league
         assert f.rules.seasons == ((2027,) if league in BY_THE_YEAR else (2026,)), league
         assert f.rules.gaps, f"{league}: every one of these leaves something unsaid"
 
