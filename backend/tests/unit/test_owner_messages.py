@@ -12,8 +12,9 @@ import pytest
 
 from tests.unit._vps_sandbox import BIN
 
-# `notify "..."`, up to the quote that closes it: a \" inside is part of the text, and so is what a $( ) says between its own quotes
-CALL = re.compile(r"\bnotify(?:_ok)? \"((?:\\.|\$\((?:[^()]|\([^()]*\))*\)|[^\"\\])*)\"")
+# `notify "..."`, up to the quote that closes it: a \" inside is part of the text, and so is what a $( ) says between its own quotes. A «$(» is only read as that:
+# with a second way to read it, a line of many would take for ever (CodeQL, py/redos)
+CALL = re.compile(r"\bnotify(?:_ok)? \"((?:\\.|\$\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|\$(?!\()|[^\"\\$])*)\"")
 # words of the machine, and the shouting it did with them
 OURS = re.compile(r"FALL[ÓO]|FALLARON|CRÍTICO|DESHECHO|\bSEV\d|\bPITR\b|\bR2\b|\bRAW\b|\bWAL\b|\bCaddy\b|\bworker\b|\broot\b|predigolctl|despliegue|interruptor|laboratorio|\bMB\b|\.sh\b|PrediGol")
 
