@@ -276,7 +276,7 @@ def test_only_what_is_decided_on_the_pitch_at_ninety_minutes_counts(world: World
 
 def test_the_sums_of_the_database_are_the_rule_of_the_code(world: World) -> None:
     """Every score of up to three goals against every other: ``TALLY_SQL`` and ``score_game.worth`` say the same."""
-    scores = list(itertools.product(range(4), repeat=2))
+    scores = [(home, away) for home in range(4) for away in range(4)]
     laura = client()
     world.match(AT + HOUR)
     pool = make(laura, world)
