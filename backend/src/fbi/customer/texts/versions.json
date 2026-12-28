@@ -187,6 +187,20 @@
           "es": "8c1a5d56460769ca7e29c9f55b8f65f625b3dec10971696f81031817daf6d3b3",
           "en": "ebc6d1815bb24218d311379a885ba9310d92d72987d47b34c24614a274f734e2"
         }
+      },
+      {
+        "version": "2026-12-28-v4",
+        "date": "2026-12-28",
+        "draft": false,
+        "material": false,
+        "changes": {
+          "es": "Se dice que también guardamos si te sacamos del grupo de Telegram. No cambia nada para los demás: no hay que aceptar de nuevo.",
+          "en": "It says that we also keep whether we took you out of the Telegram group. Nothing changes for anyone else: there is nothing to accept again."
+        },
+        "sha256": {
+          "es": "fe48cbc3b8a24ae78e424384cc932a2bddf51e6e0b31f2b5f1cf08ea3b3926e0",
+          "en": "ea188ec01caa8a4633389cc75ad5db62a6c733c060b014a01ac25ab761248b3e"
+        }
       }
     ]
   },
