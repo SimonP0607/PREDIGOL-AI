@@ -232,26 +232,31 @@ def publisher_of(host: str | None) -> str | None:
 # ── what it is called ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 NAMES: Final[Mapping[str, str]] = {
-    "163.com": "NetEase", "365scores.com": "365Scores", "90min.com": "90min", "africasoccer.com": "Africa Soccer", "agimeg.it": "Agimeg",
-    "antena2.com": "Antena 2", "arriyadiyah.com": "Arriyadiyah", "banburyguardian.co.uk": "Banbury Guardian", "besoccer.com": "BeSoccer",
-    "bucksfreepress.co.uk": "Bucks Free Press", "cambridgeindependent.co.uk": "Cambridge Independent", "canalrcn.com": "Canal RCN",
-    "corrieredellacalabria.it": "Corriere della Calabria", "corriereromagna.it": "Corriere Romagna", "csl-china.com": "Chinese Super League",
-    "diadejogo.pt": "Dia de Jogo", "doncasterfreepress.co.uk": "Doncaster Free Press", "espn.co.uk": "ESPN", "espndeportes.com": "ESPN Deportes",
+    "163.com": "NetEase", "2026campeones.com": "2026 Campeones", "365scores.com": "365Scores", "90min.com": "90min",
+    "africasoccer.com": "Africa Soccer", "agimeg.it": "Agimeg", "antena2.com": "Antena 2", "arriyadiyah.com": "Arriyadiyah",
+    "banburyguardian.co.uk": "Banbury Guardian", "besoccer.com": "BeSoccer", "bucksfreepress.co.uk": "Bucks Free Press",
+    "cambridgeindependent.co.uk": "Cambridge Independent", "canalrcn.com": "Canal RCN", "caughtoffside.com": "CaughtOffside",
+    "colombia.com": "Colombia.com", "corrieredellacalabria.it": "Corriere della Calabria", "corriereromagna.it": "Corriere Romagna",
+    "csl-china.com": "Chinese Super League", "dailystar.co.za": "Daily Star (Sudáfrica)", "diadejogo.pt": "Dia de Jogo", "diarionotia.com": "Notia",
+    "diez.bo": "Diez (Bolivia)", "directvsports.com": "DIRECTV Sports", "doncasterfreepress.co.uk": "Doncaster Free Press",
+    "elfutbolero.com.co": "El Futbolero Colombia", "elgoldigital.com": "ElGOLdigital", "espn.co.uk": "ESPN", "espndeportes.com": "ESPN Deportes",
     "eurosport.com": "Eurosport", "eurosport.es": "Eurosport", "fabrizioromano.com": "Fabrizio Romano", "facebook.com": "Facebook",
     "flashscore.com": "Flashscore", "foot01.com": "Foot01", "footystats.org": "FootyStats", "fotmob.com": "FotMob", "globo.com": "Globo",
     "globoesporte.globo.com": "ge", "goal.com": "Goal", "golcaracol.com": "Gol Caracol", "harboroughmail.co.uk": "Harborough Mail",
-    "ilgiornaledivicenza.it": "Il Giornale di Vicenza", "injuriesandsuspensions.com": "Injuries and Suspensions",
-    "instagram.com": "Instagram", "jarayid.com": "Jarayid", "leccezionale.it": "Leccezionale",
-    "ovacion.com.uy": "Ovación", "quotidiano.net": "Quotidiano Nazionale", "rcnradio.com": "RCN Radio", "readingchronicle.co.uk": "Reading Chronicle",
-    "reddit.com": "Reddit", "rotowire.com": "RotoWire", "sapo.pt": "SAPO", "sky.it": "Sky",
-    "sloughexpress.co.uk": "Slough Express", "soccerway.com": "Soccerway", "sofascore.com": "Sofascore", "southwalesargus.co.uk": "South Wales Argus",
-    "sportbild.de": "Sport Bild", "squawka.com": "Squawka", "stratford-herald.com": "Stratford Herald", "stroudtimes.com": "Stroud Times",
-    "suffolknews.co.uk": "Suffolk News", "t.me": "Telegram",
-    "theathletic.co.uk": "The Athletic", "theathletic.com": "The Athletic", "thefalse9.com": "The False 9",
-    "thetimes.co.uk": "The Times", "threads.net": "Threads", "tiktok.com": "TikTok", "transfermarkt.de": "Transfermarkt",
+    "ilgiornaledivicenza.it": "Il Giornale di Vicenza", "injuriesandsuspensions.com": "Injuries and Suspensions", "injurywire.com": "Injury Wire",
+    "instagram.com": "Instagram", "jarayid.com": "Jarayid", "jornada.com.pe": "Diario Jornada", "leccezionale.it": "Leccezionale",
+    "lentedesportiva.com": "Lente Desportiva", "minuto60.com": "Minuto60", "ovacion.com.uy": "Ovación", "quotidiano.net": "Quotidiano Nazionale",
+    "rcnradio.com": "RCN Radio", "readingchronicle.co.uk": "Reading Chronicle", "reddit.com": "Reddit", "rotowire.com": "RotoWire",
+    "sapo.pt": "SAPO", "sky.it": "Sky", "sloughexpress.co.uk": "Slough Express", "soccerway.com": "Soccerway", "sofascore.com": "Sofascore",
+    "southwalesargus.co.uk": "South Wales Argus", "sportbild.de": "Sport Bild", "sportscapemagazine.com": "Sportscape Magazine",
+    "squawka.com": "Squawka", "stratford-herald.com": "Stratford Herald", "stroudtimes.com": "Stroud Times", "suffolknews.co.uk": "Suffolk News",
+    "t.me": "Telegram", "teamtalk.com": "TEAMtalk", "theathletic.co.uk": "The Athletic", "theathletic.com": "The Athletic",
+    "theeurotimes.com": "The Euro Times", "thefalse9.com": "The False 9", "thegoalstorm.com": "TheGoalStorm", "thetimes.co.uk": "The Times",
+    "theweek.in": "The Week", "threads.net": "Threads", "tiktok.com": "TikTok", "transfermarkt.de": "Transfermarkt",
     "transfermarkt.es": "Transfermarkt", "tuttoatalanta.com": "TuttoAtalanta", "twitter.com": "X", "vavel.com": "VAVEL",
-    "vicenzareport.it": "Vicenza Report", "watfordobserver.co.uk": "Watford Observer", "wirralglobe.co.uk": "Wirral Globe",
-    "voetbalinternational.nl": "Voetbal International", "whoscored.com": "WhoScored", "x.com": "X", "youtube.com": "YouTube"}
+    "vicenzareport.it": "Vicenza Report", "voetbalinternational.nl": "Voetbal International", "watfordobserver.co.uk": "Watford Observer",
+    "whoscored.com": "WhoScored", "wirralglobe.co.uk": "Wirral Globe", "world-today-news.com": "World Today News", "x.com": "X",
+    "youtube.com": "YouTube"}
 """Outlets PrediGol reads that neither the directory nor the lots name, or that they name by one of their desks («Goal Brasil»)."""
 _FOREIGN: Final = re.compile(r"[^\W\d_a-zA-Z\u00c0-\u024f\u1e00-\u1eff]")
 """A letter of an alphabet that is not ours: an outlet whose name is written in one is told by its address."""

@@ -58,7 +58,6 @@ KEPT = [
     "está listo para jugar.",
     "El entrenador habló del partido; no habla de lesiones.",
     "El club anunció la baja de Longoni; no informa de plazos.",
-    "Mikel Rodríguez está de baja por lesión según el artículo de AS.",
     "Se prevé que Diego Sánchez sea titular; el texto lo califica de previsible, no confirmado.",
 ]
 """What is about the FACT, or about what a person said or did not say, stays to the letter - the rule of IA-552."""

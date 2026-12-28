@@ -3,9 +3,8 @@ verified outside the numbers (``ai.evidence``, read only), as cards - PrediGol's
 the time, the relevance for the match, the status the server decided and the link to the original.
 
 Reading only: no search is made for a reader, no model is called, nothing is written and no status is raised here - the status of
-every item is the one ``fbi.ai.evidence`` decided (that module is neither imported nor touched). The one exception is Home's summary
-(``digest``, plan de Inicio 3.3): a «confirmed» there needs an official source or two distinct outlets, and shows as «probable»
-when it has neither. Only the
+every item is the one ``fbi.ai.evidence`` decided (that module is neither imported nor touched), and it is the same on the page of
+the match, on the front page of the news and on Home (IA-631). Only the
 match's own items reach a reader: ``fixture_id`` is the match, never another one of the same teams, and never generic news to
 fill the space. (IA-585: what the sweep of general news learnt of a club in the days before is stored as an item of its next match, in the
 form of the match's own reader; it leaves the match with its story, ``STANDS_SQL``.)
@@ -57,7 +56,7 @@ import structlog
 
 from fbi.ai import claim_text, team_bank
 from fbi.ai.gates import STANDS_SQL, typed_visible
-from fbi.ai.news_certainty import NOT_LISTED
+from fbi.ai.news_certainty import NOT_LISTED, OFFICIAL_SOURCE, why
 from fbi.ai.one_man import OTHER_ALPHABET, called, men_of, one_name
 from fbi.ai.outlet_sources import name_of, named, publisher_of
 from fbi.api.cache import shared
@@ -189,6 +188,9 @@ class Row:
     listed: bool = False
     """IA-554: the official matchday list of the match confirms it - the player it says is out is not in a whole list
     (``fbi.ai.news_certainty.NOT_LISTED``)."""
+    official: bool = False
+    """IA-631: what confirms it is an official source with a date - the player's own club, the competition, a federation
+    (``fbi.ai.news_certainty.OFFICIAL_SOURCE``)."""
     news_type: str | None = None
     """IA-555: the reader of the news wrote it (``fbi.ai.news_reader``) and this is its type - a statement, a change on the bench, a
     signing. None for everything else. Only the match's own news carry these rows (``_read``)."""
@@ -225,7 +227,7 @@ def _row(r: Mapping[str, Any], *, translated: bool = False) -> Row:
                headline_es=said_here(named(_headline(r.get("headline_es")) or "")) or None if translated else None,
                headline_en=_headline(r.get("headline_en")) if translated else None,
                claim_en=claim_text.tidy_en(_text(r.get("claim_en"))) if translated else None,
-               listed=r.get("status_reason") == NOT_LISTED, news_type=_text(r.get("news_type")), level=_text(r.get("news_level")),
+               listed=why(r.get("status_reason")) == NOT_LISTED, official=why(r.get("status_reason")).startswith(OFFICIAL_SOURCE), news_type=_text(r.get("news_type")), level=_text(r.get("news_level")),
                person=(_text(r.get("speaker")) or _text(r.get("person")) or "")[:80] or None,
                man=int(r["told"]) if r.get("told") else None, unread=player is None and _text(r.get("player")) is not None)
 
@@ -382,10 +384,11 @@ def _names_somebody(claim: str) -> bool:
 
 def confirmed_by(rows: Sequence[Row], status: NewsStatus) -> Literal["official", "media", "list"] | None:
     """What confirms a CONFIRMED item (pure; UX, 25-dic-2026: the web was working it out from the sources it could see): an official source
-    first - it needs nobody else -, then the official matchday list of the match (``Row.listed``), then the outlets that agree."""
+    first - it needs nobody else -, then the official matchday list of the match (``Row.listed``), then the outlets that agree. IA-631: the
+    statement of the player's own club is one («siempre va a ser oficial», the owner, 15-dic-2026), and it read «two outlets»."""
     if status != "CONFIRMED":
         return None
-    if any(r.tier == "official" for r in rows):
+    if any(r.official or r.tier == "official" for r in rows):
         return "official"
     return "list" if any(r.listed for r in rows) else "media"
 
@@ -519,27 +522,15 @@ def outlet_key(source: NewsSource) -> str:
     return publisher_of(host) or host
 
 
-def corroborated(item: NewsItem) -> bool:
-    """Whether Home may say «confirmed» (pure): an official source, or two distinct outlets - never one outlet twice, an
-    aggregator or a social post. Each claim of the item is read on its own (a contradiction is never confirmed here)."""
-    if item.status != "CONFIRMED" or len(item.claims) != 1:
-        return False
-    sources = [s for s in item.claims[0].sources if s.tier in OUTLETS]
-    return any(s.tier == "official" for s in sources) or len({outlet_key(s) for s in sources}) >= 2
-
-
-def for_home(item: NewsItem) -> NewsItem:
-    """The item as Home shows it: a «confirmed» nobody corroborated reads as «probable»."""
-    if item.status == "CONFIRMED" and not corroborated(item):
-        return item.model_copy(update={"status": "PROBABLE"})
-    return item
-
-
 def digest(items: Sequence[TodayNewsItem], limit: int) -> list[TodayNewsItem]:
-    """Home's summary of the news of several matches (pure), at most ``limit``: confirmed - by the rule above - first, then
-    probable, each the most relevant and the newest first; at most two from one match; and, only if there is room left, one
-    rumour (never one of low relevance) - the web labels it «Rumor»."""
-    shaped = [TodayNewsItem(match=i.match, item=for_home(i.item)) for i in items if i.item.status in HOME_STATUSES]
+    """Home's summary of the news of several matches (pure), at most ``limit``: confirmed first, then probable, each the most
+    relevant and the newest first; at most two from one match; and, only if there is room left, one rumour (never one of low
+    relevance) - the web labels it «Rumor».
+
+    IA-631: «confirmed» is the one of the match's own page, decided once (``fbi.ai.evidence``). Home and the front page had a rule of
+    their own from before that ladder - an official source or two outlets IN SIGHT -, and of the 52 confirmed items of 28-dic-2026 it
+    called 28 «Probable»: 25 were a club's own statement."""
+    shaped = [i for i in items if i.item.status in HOME_STATUSES]
 
     def rank(i: TodayNewsItem) -> tuple[int, int, float, int, str]:
         moment = i.item.published_at or i.item.seen_at
@@ -886,8 +877,7 @@ def _feed_items(conn: Conn, *, at: datetime) -> list[tuple[Mapping[str, Any], Ne
     for f in fixtures:
         for card in cards(rows.get(int(f["id"]), []), _teams(f)):
             if card.status in FEED_STATUSES:
-                # a single outlet's «confirmed» reads as probable, as on Inicio (one rule of what «confirmed» means)
-                found.append((f, for_home(card)))
+                found.append((f, card))
     found.sort(key=lambda pair: (-(pair[1].published_at or pair[1].seen_at).timestamp(), pair[1].id))
     return found
 

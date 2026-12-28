@@ -7,7 +7,7 @@
 * ``GET /today/news`` (product) - Home's «Noticias» as a summary (plan de Inicio, 3.3): the best few confirmed or probable news
   not yet over - and, with room left, one rumour - of the reader's own leagues and teams (two at most; the suggested ones,
   three, while they chose none) or, with ``scope=general``, of the suggested matches whatever they follow (three at most, the
-  same for everyone). «Confirmed» needs an official source or two distinct outlets. Kept two minutes per set of favourites.
+  same for everyone). Each with the status it has on the page of its match (IA-631). Kept two minutes per set of favourites.
 
 Both answer ``not_available`` while the owner keeps them off (``FBI_NEWS_USERS=0``). No route here searches the web, calls an
 AI, sends an article's text or changes an item.
@@ -95,8 +95,8 @@ def get_match_news(conn: Db, _: App, fixture_id: FixtureId) -> Envelope[MatchNew
 def get_today_news(
     conn: Db, principal: App, scope: Annotated[Literal["mine", "general"], Query()] = "mine"
 ) -> Envelope[TodayNews | None]:
-    """Home's NOTICIAS as a summary: confirmed - with an official source or two distinct outlets - or probable news, and at
-    most one labelled rumour, of the matches not over from three hours ago to 36 hours ahead. ``scope=mine`` (default): the
+    """Home's NOTICIAS as a summary: confirmed or probable news - each as on the page of its match -, and at most one
+    labelled rumour, of the matches not over from three hours ago to 36 hours ahead. ``scope=mine`` (default): the
     reader's leagues and teams, two at most, each match saying why it is theirs (the suggested ones, three, while they chose
     none or FBI_PERSONALIZATION=0). ``scope=general``: the suggested matches, three at most, the same for everyone."""
     follows = general_follows(conn) if scope == "general" else follows_of(conn, principal.user_id)

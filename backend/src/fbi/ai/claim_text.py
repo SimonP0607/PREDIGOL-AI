@@ -108,7 +108,9 @@ _END: Final = re.compile(r"(;\s*|(?<=[a-záéíóúñü0-9)»\"']{2})[.!?]\s+(?=
 """The end of a clause: «;», or the end of a sentence - never the full stop of an initial («T. Bloxham») or of a short abbreviation."""
 
 _TEXT: Final = (r"(?:el|la|este|esta|dicho|dicha)\s+(?:texto|fuente|art[ií]culo|nota|p[aá]gina|publicaci[oó]n|informe|reporte|resultado|fragmento|"
-                r"vista\s+previa|previa|noticia|preview|cr[oó]nica|transcripci[oó]n|extracto|ficha)")
+                r"vista\s+previa|previa|noticia|preview|cr[oó]nica|transcripci[oó]n|extracto|ficha)"
+                r"(?:\s+(?:que\s+(?:hemos\s+recibido|recibimos|tenemos)|recibid[oa]|disponible|extra[ií]d[oa]|recuperad[oa]|visible|le[ií]d[oa]|cortad[oa]|truncad[oa]|citad[oa])\b)?")
+"""IA-631: and the text we were given is that text too («el texto que recibimos no indica quiénes son titulares»)."""
 _LEAVES_OUT: Final = (r"(?:indica|especifica|precisa|aclara|detalla|concreta|menciona|dice|informa|se[ñn]ala|aporta|ofrece|muestra|da|contiene|"
                       r"incluye|trae|recoge)")
 _WHO_PLAYS: Final = (r"(?:bajas|lesiones|lesionados|sanciones|sancionados|suspensiones|disponibilidad|alineaci[oó]n|alineaciones|once|"
@@ -129,7 +131,12 @@ _UNSAID: Final = re.compile(
 _ONLY_UNSAID: Final = re.compile(
     rf"^(?:{_TEXT}\s+no\s+(?:se\s+)?{_LEAVES_OUT}\b|no\s+se\s+(?:indica|especifica|precisa|aclara|detalla|concreta|menciona)\b)", re.I)
 """A sentence that OPENS by what the text does not say tells nothing that happened."""
-_WITHOUT_SAYING: Final = re.compile(r",\s*sin\s+(?:detallar|precisar|indicar|especificar|concretar|aclarar|mencionar)\b[^;.]*", re.I)
+_WITHOUT_SAYING: Final = re.compile(
+    rf",\s*sin\s+(?:detallar|precisar|indicar|especificar|concretar|aclarar|mencionar)\b[^;.]*"
+    rf"|\s+sin\s+(?:detallar|precisar|indicar|especificar|concretar|mencionar)\s+(?:los\s+|sus\s+|m[aá]s\s+)?(?:nombres?|detalles|jugadores|datos)\b[^;.,]*"
+    rf"|,\s*sin\s+que\s+{_TEXT}\s+(?:lo\s+)?(?:diga|indique|precise|aclare|especifique|detalle|mencione)\b[^;.,]*"                        # IA-631
+    rf"|,\s*(?:pero|aunque|y)\s+{_TEXT}\s+no\s+(?:l[oa]s?\s+)?(?:dice|menciona|informa|se[ñn]ala|aporta|indica|precisa|aclara|especifica|detalla|concreta|nombra)\b[^;.]*",
+    re.I)
 _BUT_UNSAID: Final = re.compile(r"(?:,\s*|(?<=\))\s+)pero\s+no\s+(?:indica|precisa|aclara|especifica|detalla|concreta|contiene|incluye|trae)\b[^;.]*",
                                 re.I)
 """IA-556: also «... pero no contiene información sobre bajas ni alineaciones», and after a bracket: only a text «contains» or «brings»."""
@@ -140,9 +147,34 @@ _TEXT_UNSAID: Final = re.compile(r"^(?:pero\s+|aunque\s+|y\s+)?no\s+(?:dice|menc
 """...and so is the one of a later clause: «El artículo dice que el equipo tiene entrenador nuevo; no informa de bajas»."""
 _LEAD_TEXT: Final = re.compile(rf"^seg[uú]n\s+{_TEXT}\s*,\s*", re.I)
 _LEAD_TEXT_SAYS: Final = re.compile(rf"^{_TEXT}\s+{_SAYS}\s+que\s+", re.I)
-_TAIL_BY_TEXT: Final = re.compile(rf",?\s+seg[uú]n\s+{_TEXT}(?=\s*[.;,]|\s*$)", re.I)
+_TAIL_BY_TEXT: Final = re.compile(
+    rf",?\s+seg[uú]n\s+(?:{_TEXT}|una?\s+(?:texto|art[ií]culo|nota|p[aá]gina|publicaci[oó]n|informe|noticia|cr[oó]nica))(?:\s+(?:que\s+no|sobre)\s+[^.;,]*)?(?=\s*[.;,]|\s*$)", re.I)
+"""IA-631: also «, según un artículo» and «, según un artículo que no confirma su disponibilidad»: which one is the card's source."""
+_ARTICLE_OF: Final = re.compile(r"(?<=\bseg[uú]n )(?:el|un|la|una)\s+(?:art[ií]culo|nota|cr[oó]nica|informe)\s+de\s+(?=(?:The\s+)?[A-Z\u00c0-\u00de])")
+"""IA-631: «según el artículo de Play Non League» is «según Play Non League»."""
+_AND_TEXT_SAYS: Final = re.compile(rf"(?<=,\s)(y|pero|aunque)\s+{_TEXT}\s+{_SAYS}\s+que\s+", re.I)
+"""IA-631: «, y el texto dice que sentarlo en el centro del campo será una prioridad»: it says it, and that is all."""
 _CITED_IN_TEXT: Final = re.compile(rf"\s+citad[oa]s?\s+en\s+{_TEXT}(?=\s*[.;,]|\s*$)", re.I)
 """IA-556: «Stroud está entre las bajas de Hull citadas en el artículo» - where the absences are cited is the card's source."""
+_READ: Final = (r"(?:el|la|este|esta|dicho|dicha)\s+(?:texto|fuente|fragmento|extracto|transcripci[oó]n)"
+                r"(?:\s+(?:que\s+(?:hemos\s+recibido|recibimos|tenemos)|recibid[oa]|disponible|extra[ií]d[oa]|recuperad[oa]|visible|le[ií]d[oa]|citad[oa])\b)?")
+"""What was read, and nothing else a reader may know by that name («habló en la previa»)."""
+_IN_TEXT: Final = re.compile(
+    rf"\s+en\s+{_READ}(?=\s*[.;,)]|\s*$)|\s*\((?:nombre\s+)?(?:escrito\s+as[ií]|tal\s+como\s+aparece|sin\s+apellido(?:\s+completo)?)(?:\s+en\s+{_READ})?\)", re.I)
+"""...and a note on how the text writes a name: «(nombre escrito así en la fuente)»."""
+_CUT_SHORT: Final = re.compile(
+    rf"(?:{_TEXT}|el\s+resto\s+del?\s+(?:la\s+)?(?:texto|fragmento|extracto|art[ií]culo|nota))\s+(?:est[aá]|se|queda)\s+(?:parcialmente\s+)?(?:cort(?:ad[oa]|a)|truncad[oa]|recortad[oa])"
+    rf"(?:\s+antes\s+de[^;.,]*)?(?:\s+y\s+|(?=\s*[.;,]|\s*$))", re.I)
+_IS_NOT: Final = r"\bno\s+(?:aparecen?|constan?|figuran?|quedan?\s+\w+|se\s+(?:muestran?|incluyen?|detallan?|precisan?|indican?))\b"
+_NOT_THERE: Final = re.compile(
+    rf"(?:,\s*(?:cuy[oa]s?|aunque|pero|y)\s[^;.,()]*?|^(?:[^\s;.,()]+\s+){{0,7}}?){_IS_NOT}[^;.()]*?\ben\s+{_READ}[^;.()]*"
+    rf"|\s*\([^()]*{_IS_NOT}[^()]*\ben\s+{_READ}[^()]*\)", re.I)
+"""IA-631: «; los nombres completos no aparecen en el texto disponible», «, cuyo detalle no aparece en el texto»."""
+_DATED: Final = r"(?:\s+del?\s+\d[\w./]*(?:\s+de\s+[a-z]+(?:\s+de\s+\d{4})?)?)?"
+_TEXT_HEDGES: Final = re.compile(rf"(?:\b{_TEXT}{_DATED}\s+|^(?P<but>(?:pero|aunque|y)\s+)?)no\s+confirma\s+(?P<what>si\s+|(?=(?:las|los|sus)\s))?", re.I)
+"""IA-631: a hedge about the fact stays, said of the fact and not of the text: «el texto no confirma si jugará» is «no se sabe si jugará», and «la fuente
+no confirma su baja», «no se confirma su baja». What a coach or a club does not confirm is told as it was."""
+_TEXT_NAMED: Final = re.compile(_TEXT, re.I)
 _PAYWALL: Final = re.compile(r"\b(?:reservad[oa]s?|restringid[oa]s?|disponibles?)\s+(?:solo\s+)?(?:a|para)\s+(?:los\s+)?suscriptores\b", re.I)
 """IA-556: «El informe de lesiones de ... está reservado a suscriptores, por lo que no hay nombres disponibles» tells nothing that
 happened: the page could not be read."""
@@ -213,6 +245,16 @@ _WITH_WHAT: Final = re.compile(_NO_DATA.pattern + r"[^;.,]*", re.I)
 _WHEN_IT_IS: Final = re.compile(
     r"\b(?:se\s+(?:juega|jugar[aá]|disputa|disputar[aá]|mide|enfrenta)|visita|recibe|comienza|empieza|arranca|tiene\s+lugar)\b[^;.]*"
     r"\b(?:a\s+las?\s+\d|\d{1,2}[:.h]\d{2}|\d{1,2}\s+(?:horas|h)\b)", re.I)
+
+_NAMES_NOBODY: Final = re.compile(
+    r"\bno\s+(?:muestra|incluye|contiene|ofrece|da|aporta|detalla|trae|menciona)\b[^;.]{0,60}?\b(?:nombres?|detalles|datos|bajas?|alineaci[oó]n|alineaciones)\b", re.I)
+_A_LIST_OF_NOBODY: Final = re.compile(
+    r"\b(?:anunci[oó]|public[oó]|comunic[oó]|difundi[oó]|present[oó]|dio\s+a\s+conocer|ha\s+(?:anunciado|publicado|comunicado|convocado)|convoc[oó]|publica|anuncia)\s+"
+    r"(?:a\s+\d+\s+(?:jugadores|futbolistas)|(?:una|un|la|su|el)\s+(?:posible\s+|probable\s+)?(?:lista|convocatoria|n[oó]mina|alineaci[oó]n|once|11|xi)\b)(?![^;.]*(?::|\b(?:con|incluy\w+|entre\s+ell[oa]s|sin|novedad\w*|"
+    r"regres\w+|vuelv\w+|debut\w*|sorpresa|baja)\b))", re.I)
+"""IA-631: «El técnico anunció una lista oficial de jugadores de Ghazl El Mehalla para el partido»: that there is a list, and nobody of it."""
+_LISTS_NAMES: Final = re.compile(r"\([^()]*[A-Z\u00c0-\u00de][^()]*[,;][^()]*[,;][^()]*\)")
+"""...unless it writes them: «publica un XI probable de Ratchaburi (Pathomakkakul; Curran, Khemdee, ...)»."""
 
 MIN_WORDS: Final = 3
 """A sentence left with fewer words than this said nothing but the number or the tail: it is not shown."""
@@ -302,6 +344,22 @@ def _finish(text: str) -> str | None:
     return text if text[-1] in ".!?…»\"')" else text + "."
 
 
+def _said_of_the_fact(clause: str, *, own_subject: bool = False, hedge: bool = True) -> str:
+    """A clause that does not talk of the text it comes from (IA-631): what the text has not, or that it is cut short, goes; a hedge about the fact is said of
+    the fact (``_TEXT_HEDGES``; ``own_subject``: the first clause, where «no confirma» has the subject of its sentence)."""
+    clause = _IN_TEXT.sub("", _NOT_THERE.sub("", _CUT_SHORT.sub("", clause)))
+    if not hedge:
+        return clause
+
+    def said(m: re.Match[str]) -> str:
+        if own_subject and m["but"] is None and _TEXT_NAMED.match(m.group(0)) is None:
+            return m.group(0)
+        what = m["what"]
+        return f"{m['but'] or ''}{'no se confirman ' if what == '' else 'no se sabe si ' if what else 'no se confirma '}"
+
+    return _TEXT_HEDGES.sub(said, clause)
+
+
 def _info_first(clause: str) -> str:
     """The first clause of an ``info`` without its notes about who plays that the page does not have, for as long as it still says something."""
     for note in (_INFO_NOTE, _INFO_BUT, _INFO_TAIL):
@@ -330,23 +388,26 @@ def tidy(claim: str | None, *, own: str | None = None, info: bool = False) -> st
         first = _inside(first, whose)
     by_the_text = _LEAD_TEXT_SAYS.match(first) is not None
     first = _LEAD_TEXT_SAYS.sub("", _LEAD_TEXT.sub("", first, count=1), count=1)
-    if by_the_text:
-        first = _BUT_TEXT_UNSAID.sub("", first)
+    first = _CUT_SHORT.sub("", first)
+    if by_the_text:  # the one who «no confirma» there is the text, too
+        first = re.sub(r"(,\s*(?:pero|aunque|y)\s+)no\s+confirma\s+(si\s+)?", lambda m: f"{m[1]}{'no se sabe si ' if m[2] else 'no se confirma '}", _BUT_TEXT_UNSAID.sub("", first))
     first = _CITED_IN_TEXT.sub("", _TAIL_BY_TEXT.sub("", _BUT_UNSAID.sub("", _WITHOUT_SAYING.sub("", first))))
+    first = _said_of_the_fact(_AND_TEXT_SAYS.sub(r"\1 ", _ARTICLE_OF.sub("", first)), own_subject=True)
     if _ONLY_UNSAID.match(first) or _PAYWALL.search(first):
         return None
     if info:
         first = _info_first(first)
     out = first.strip()
     for clause, next_mark in clauses[1:]:
-        clause = _CITED_IN_TEXT.sub("", _TAIL_BY_TEXT.sub("", _WITHOUT_SAYING.sub("", clause)))
+        unsaid = _UNSAID.search(clause) is not None  # judged as it was written: what goes below never makes a clause of the text one of the fact
+        clause = _said_of_the_fact(_CITED_IN_TEXT.sub("", _TAIL_BY_TEXT.sub("", _WITHOUT_SAYING.sub("", _CUT_SHORT.sub("", clause)))), hedge=False)
         if info:
             clause = "" if _INFO_CLAUSE.search(clause) else _info_first(clause)
-        if clause and not RESULT.search(clause) and not _UNSAID.search(clause) and not (by_the_text and _TEXT_UNSAID.match(clause)):
+        if clause and not unsaid and not RESULT.search(clause) and not _UNSAID.search(clause) and not (by_the_text and _TEXT_UNSAID.match(clause)):
             # IA-556: a later clause attributed to the text itself («; según el artículo, se perderá el partido», «; el artículo dice que
             # se mantiene el núcleo titular») keeps what it says and loses the attribution, as the first one always did
-            clause = _LEAD_TEXT_SAYS.sub("", _LEAD_TEXT.sub("", clause, count=1), count=1)
-            out = f"{out.rstrip(' .;')}{'; ' if mark.startswith(';') else '. '}{clause}"
+            clause = _said_of_the_fact(_LEAD_TEXT_SAYS.sub("", _LEAD_TEXT.sub("", clause, count=1), count=1))
+            out = f"{out.rstrip(' .;')}{'; ' if mark.startswith(';') else '. '}{clause if mark.startswith(';') else _capital(clause)}"
         mark = next_mark
     if out.rstrip(" .") == written.rstrip(" .") and not RESULT.search(written):
         return written  # nothing to take out: the sentence as it was written, to the letter
@@ -363,6 +424,8 @@ def tells_nothing(claim: str, kind: str) -> bool:
     if left is None or _ONLY_NAMED.match(left):
         return True
     first = _clauses(left)[0][0]
+    if (_A_LIST_OF_NOBODY.search(first) and not _LISTS_NAMES.search(text)) or _NAMES_NOBODY.search(first):
+        return True
     if _NO_DATA.search(first) and not _FACT_OF_PLAYING.search(_WITH_WHAT.sub("", first)):
         return True
     if _FACT_OF_PLAYING.search(text):
