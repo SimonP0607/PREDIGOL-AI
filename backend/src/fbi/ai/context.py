@@ -939,6 +939,7 @@ REVIEWED_ZONES: Final[dict[tuple[int, int], str]] = {
     (494, 2026): "Super League 2 (Greece)",
     (339, 2026): "Liga Nacional (Guatemala)",
     (234, 2026): "Liga Nacional (Honduras)",
+    (380, 2026): "Premier League (Hong-Kong)",
     (274, 2026): "Liga 1 (Indonesia)",
     (699, 2026): "Women's Championship (England)",
     (408, 2026): "Premiership (Northern-Ireland)",

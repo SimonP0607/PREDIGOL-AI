@@ -1,0 +1,15 @@
+# Points a disciplinary body took from a club, Botola Pro D1 2026/27 (provider league 200, season 2026) - IA-618.
+schema: competition-decisions/1
+league_id: 200
+season: 2026
+adjustments:
+  - team: 3458
+    points: -4
+    phase: season.league
+    source: https://snrtnews.com/article/161914
+    decided_on: 2026-11-06
+    evidence: >-
+      Widad Témara: the LNFP's Central Disciplinary Committee gave its 3-1 win over Wydad AC (round 1) as lost 0-3 and took one point more,
+      four in all, for fielding a suspended player (FRMF Disciplinary Code, arts. 93 and 109; SNRT News, 07-11-2026). Wydad AC gets no
+      points: the score is left as played, as the provider has it. The club appealed; no ruling was found on 28-dec-2026. The provider's
+      table of 27-dec-2026 gives it 9 points, its results 13.

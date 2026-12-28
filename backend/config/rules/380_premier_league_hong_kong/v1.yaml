@@ -1,0 +1,54 @@
+# Hong Kong Premier League (provider league 380), season 2026/27 (provider season 2026) - IA-618. HKFA, BOC Life Hong Kong Premier League -
+# Competition Regulations 2026-27, arts. 8.1, 13.1, 14.1, 14.2 and 15.1. Parameters only; the text is not reproduced.
+# No sha256 in `sources`: the document was read on 28-dec-2026 as text, by article (up to art. 16), and its file was not kept.
+# THE PROVIDER'S TABLE COUNTS NOTHING: on 28-dec-2026 it gives the eleven clubs no match and no point, with 53 matches played. Readers see the
+# one these rules give (fbi.ingestion.own_table) until the provider opens its own.
+schema: competition-rules/1
+league_id: 380
+competition: Premier League
+country: Hong-Kong
+version: 1
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+provider_zones:
+  checked_at: 2026-12-28
+  why: none
+  note: "The provider writes no words on its table of 2026/27."
+  tables:
+    - {labels: ["Premier League"], teams: 11, places: {"1": title, "11": relegation}}
+sources:
+  - publisher: The Football Association of Hong Kong, China (HKFA)
+    title: 2026-27 BOC Life Hong Kong Premier League - Competition Regulations
+    url: https://resource.hkfa.com/upload/rules/2026-27%E4%B8%AD%E9%8A%80%E4%BA%BA%E5%A3%BD%E9%A6%99%E6%B8%AF%E8%B6%85%E7%B4%9A%E8%81%AF%E8%B3%BD%20-%20%E8%B3%BD%E4%BA%8B%E7%AB%A0%E5%89%87%20BOC%20Life%20Hong%20Kong%20Premier%20League%20-%20Competition%20Regulations.pdf
+    checked_at: 2026-12-28
+    applies_to: season 2026/27
+    articles: arts. 8.1, 13.1, 13.2, 14.1-14.3, 15.1, 15.2
+tournaments:
+  - key: season
+    name: Hong Kong Premier League
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 11
+        schedule: double_round_robin
+        matches_per_team: 20
+        ranking:
+          tiebreakers:
+            - {criterion: h2h_points, note: "art. 14.2.1, the matches between the level clubs"}
+            - {criterion: h2h_goal_difference, note: "art. 14.2.2"}
+            - {criterion: h2h_goals_for, note: "art. 14.2.3"}
+            - {criterion: goal_difference, note: "art. 14.2.5, all matches of the league"}
+            - {criterion: goals_for, note: "art. 14.2.6"}
+            - {criterion: disciplinary_points, note: "art. 14.2.7: yellow 1, second yellow 3, direct red 3, yellow then direct red 4; fewest first"}
+            - {criterion: lots, note: "art. 14.2.8; a play-off match instead when the title or a place of promotion or relegation depends on it"}
+          h2h: {mode: reapply}
+          note: "Art. 14.2 speaks of clubs level on points in the league table, with no word of the end of the season; art. 14.2.4 applies the first three again among the ones still level."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "art. 14"}
+          - {kind: relegation, from: 11, to: 11, target: Hong Kong First Division League, note: "art. 15.1: the club that finishes bottom"}
+        note: "Art. 8.1: eleven clubs at most, and eleven play; art. 13.1: every club meets every other twice, 20 matches a club in 22 rounds with one club resting in each."
+gaps:
+  - topic: continental
+    reason: "The articles read (up to 16) say nothing of the places in the AFC's competitions, and the provider writes none."

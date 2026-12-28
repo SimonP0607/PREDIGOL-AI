@@ -1,0 +1,19 @@
+# A match annulled, Ligue 1 of Tunisia 2026/27 (provider league 202, season 2026) - IA-618. Matchday 4.
+schema: competition-decisions/1
+league_id: 202
+season: 2026
+decisions:
+  - fixture: 1607435
+    round: Regular Season - 4
+    home: 10368
+    away: 990
+    kind: annulled
+    stored: {home: 1, away: 0}
+    evidence: >-
+      AS Marsa 1-0 ES Sahel, 12-sep-2026: the LNFP ordered on 7-oct-2026 that it be played again, as a player of Marsa came on without the
+      referee's leave, and the FTF's appeals commission turned down Marsa's appeal on 2-nov-2026 (Webdo,
+      https://www.webdo.tn/fr/actualite/sport/asm-ess-la-commission-dappel-confirme-le-verdict-de-la-ligue/406483/). Marsa went to the Court of
+      Arbitration for Sport and on 25-dec-2026 the match had no new date (Kawarji,
+      https://www.kawarji.com/actu-104940-ligue-1-la-date-du-match-as-marsa-etoile-du-sahel-toujours-inconnue.html). The provider's table leaves it
+      out for both clubs; its match keeps 1-0.
+    verified: false

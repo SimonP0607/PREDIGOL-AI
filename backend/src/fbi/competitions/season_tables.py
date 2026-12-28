@@ -67,6 +67,8 @@ DECISIONS_SCHEMA: Final = "competition-decisions/1"
 DECISIONS_DIR: Final = "decisions"
 DECIDED: Final = frozenset({"FT", "AET", "PEN", "AWD", "WO"})
 """Statuses of a match that counts: played to the end, or decided off the pitch (as ``fbi.competitions.tables.DECIDED``)."""
+TO_REPLAY: Final = "PST"
+"""IA-618: the status of a match annulled and not played again yet: put off, one more to play."""
 OFF_PITCH: Final = frozenset({"AWD", "WO"})
 ROUNDINGS: Final = ((2, "half_up"), (3, "half_up"), (2, "down"), (3, "down"))
 """The roundings whose effect on the zones is measured: the regulation states none (art. 32: «Excel»), and the published tables
@@ -128,13 +130,21 @@ class Decision(_Model):
     round: str = Field(min_length=2, max_length=80)
     home: int = Field(ge=1)
     away: int = Field(ge=1)
-    kind: Literal["awarded", "result_changed"]
-    result: Score
+    kind: Literal["awarded", "result_changed", "annulled"]
+    """``annulled`` (IA-618): a match played that counts for nothing and has to be played again. It is one more to play until its score is
+    another one than the one annulled."""
+    result: Score | None = None
     stored: Score | None = None
     """The score ``core.fixture_results`` keeps when it was read (None: no row, as for a match the provider marks AWD)."""
     evidence: str = Field(min_length=20, max_length=1200)
     verified: bool = False
     """True only when the owner confirmed the change; his words go beside it, in the file (BE-129: the four of 2024 to 2026, 18-dic-2026)."""
+
+    @model_validator(mode="after")
+    def _a_result_or_none(self) -> Decision:
+        if (self.result is None) != (self.kind == "annulled"):
+            raise ValueError("a decision gives a result, and an annulled match has none")
+        return self
 
 
 class Adjustment(_Model):
@@ -223,10 +233,14 @@ def apply_decisions(matches: Sequence[Match], decisions: Mapping[int, Decisions]
                 problems.append(f"decision {season}/{x.fixture}: the stored score is now {now}, the decision was written over "
                                 f"{then}: not applied")
                 continue
-            changed[x.fixture] = replace(m, status="AWD" if x.kind == "awarded" else m.status, home_goals=x.result.home,
-                                         away_goals=x.result.away, decision="verified" if x.verified else "unverified")
+            word: Literal["verified", "unverified"] = "verified" if x.verified else "unverified"
+            if x.result is None:
+                changed[x.fixture] = replace(m, status=TO_REPLAY, home_goals=None, away_goals=None, pen_home=None, pen_away=None, decision=word)
+            else:
+                changed[x.fixture] = replace(m, status="AWD" if x.kind == "awarded" else m.status, home_goals=x.result.home,
+                                             away_goals=x.result.away, decision=word)
             applied.append({"season": season, "fixture": x.fixture, "round": x.round, "home": x.home, "away": x.away,
-                            "kind": x.kind, "result": [x.result.home, x.result.away],
+                            "kind": x.kind, "result": None if x.result is None else [x.result.home, x.result.away],
                             "stored": None if then is None else list(then),
                             "verified": x.verified})
     out = tuple(changed.get(m.fixture, m) for m in matches)
