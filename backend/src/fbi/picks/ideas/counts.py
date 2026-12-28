@@ -113,10 +113,9 @@ def _referee(s: Sheet) -> Iterator[Signal]:
 
 def _heat(s: Sheet) -> Iterator[Signal]:
     """What is at stake between the two, for the cards: a match that has a name of its own, two sides in the same fight, or two with nothing left to play for."""
-    if s.kind in ("derby", "classic"):
-        kind = s.fact("match_kind")
-        assert kind is not None
-        yield Signal("cards", "more", "formato", "rivalry", 1, kind.ref, None, {"es": kind.params.get("rivalry_es"), "en": kind.params.get("rivalry_en")})
+    kind = s.fact("match_kind")
+    if kind is not None and kind.params.get("rivalry_es") and kind.params.get("rivalry_en"):  # a knockout tie may be a derby too
+        yield Signal("cards", "more", "formato", "rivalry", 1, kind.ref, None, {"es": kind.params["rivalry_es"], "en": kind.params["rivalry_en"]})
     pressure = {side: pressure_of(s, side) for side in SIDES}
     if pressure["home"] is not None and pressure["home"] == pressure["away"]:
         told = {"home_team": s.home, "away_team": s.away, "pressure": pressure["home"]}

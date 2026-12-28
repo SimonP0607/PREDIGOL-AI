@@ -106,6 +106,11 @@ def test_the_referee_the_rivalry_and_what_is_at_stake_speak_of_the_cards() -> No
         for side in ("home", "away"):
             c["stakes"][side] |= {"zone": "relegation", "pressure": "relegation"}
 
+    def cup_derby(c: dict[str, Any]) -> None:
+        derby(c)
+        c["dossier"]["context"]["knockout"] = True
+
+    assert [s.params["es"] for s in signals(sheet_of(cup_derby), "rivalry")] == ["el derbi del Miño"] and sheet_of(cup_derby).kind == "knockout"
     hard, soft, new = Referee("Soares Dias", 6.4, 31), Referee("Soares Dias", 3.2, 31), Referee("Soares Dias", 6.4, 9)
     assert [(s.points, s.weight) for s in signals(sheet_of(referee=hard), "referee")] == [("more", 2)]
     assert [(s.points, s.weight) for s in signals(sheet_of(referee=soft), "referee")] == [("fewer", 1)]
