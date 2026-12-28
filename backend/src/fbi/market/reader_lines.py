@@ -22,7 +22,8 @@ two and by three or more are beside winning by one). It is fitted on the scores 
 what the other part taught.
 
 THE DIFFERENCE OF CORNERS OR OF CARDS (IA-577) is made of the count of each side, and the two do not go their own way: how much they go together
-is one number per count (``Gate.together``, ``fbi.market.count_difference``), learnt and judged like the home side's wins.
+is one number per count (``Gate.together``, ``fbi.market.count_difference``) and how much likelier the same count of both is another (``Gate.level``),
+learnt and judged like the home side's wins. Who takes more and the handicaps are read off it (IA-629).
 
 THE GOALS OF A HALF are read off that same distribution, falling in the two halves as they were measured to (``Gate.first_half`` and ``Gate.halves``,
 six numbers learnt on every match with its half-time score; IA-628): the halves are more alike than one goal after another would make them, a second
@@ -183,7 +184,7 @@ class Gate:
     home_by: tuple[float, float] = (0.0, 0.0)
     first_half: float = FIRST_HALF
     together: Mapping[str, float] = field(default_factory=dict)
-    """How much the two sides' counts go together, by count (``CORNERS``, ``CARDS``); nought where it was not measured."""
+    """How much the two sides' counts go together, by count (``CORNERS``, ``CARDS``, ``YELLOW``); nought where it was not measured."""
     quiet: frozenset[tuple[str, int]] = frozenset()
     """(count, competition): what is not said there, by the word its units begin with (``CARDS``, ``SHOTS``)."""
     ones: frozenset[tuple[str, Decimal, str]] = frozenset()
@@ -195,11 +196,13 @@ class Gate:
     (error, matches) those figures were found at: the larger distance of the two bands."""
     halves: Mapping[str, float] = field(default_factory=dict)
     """The rest of how the goals fall in the two halves, by its name in ``score_matrix.Split``; empty where it was not measured (each goal on its own)."""
+    level: Mapping[str, float] = field(default_factory=dict)
+    """How much likelier than its two counts say the same count of both sides is, on the log scale, by count; nought where it was not measured."""
 
     def every_line(self) -> Gate:
         """The same corrections with every line let through: what a figure at an end is read off, a line of its own or not."""
         return _Every(self.shapes, self.passed, self.home_by, self.first_half, self.together, self.quiet, self.ones, self.errors, self.ends,
-                      self.halves)
+                      self.halves, self.level)
 
     def allows(self, unit: str, line: Decimal) -> bool:
         return (unit, line) in self.passed
@@ -261,7 +264,7 @@ def parse(body: Mapping[str, Any]) -> Gate:
                 frozenset((str(x["count"]), int(x["competition"])) for x in body.get("quiet") or ()), frozenset(ones), errors,
                 {str(unit): (max(abs(float(b["said"]) - float(b["happened"])) for b in m["bands"]), int(m["matches"]))
                  for unit, m in (body.get("ends") or {}).items() if ends_hold(m)},
-                {str(name): float(x) for name, x in (body.get("halves") or {}).items()})
+                {str(name): float(x) for name, x in (body.get("halves") or {}).items()}, {str(count): float(x) for count, x in (body.get("level") or {}).items()})
 
 
 @lru_cache(maxsize=1)
