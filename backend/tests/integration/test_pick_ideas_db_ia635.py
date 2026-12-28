@@ -11,19 +11,25 @@ from typing import Any
 
 import psycopg
 import pytest
+from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from fbi.api.app import create_app
+from fbi.api.cache import clear as clear_cache
 from fbi.api.contracts.intelligence.base import Probability
+from fbi.api.deps import get_db
 from fbi.api.services import forecast as forecast_service
-from fbi.api.services import market_probs
+from fbi.api.services import market_probs, product, records
 from fbi.api.switches import READER_LINES
 from fbi.market import in_force
 from fbi.odds.quote_current import CurrentBook, CurrentQuote, InForce
+from fbi.picks.daily import DAY_TZ
 from fbi.picks.ideas import job, reviews, store
 from fbi.picks.ideas import sheet as sheet_module
 from tests.integration.conftest import Seed
 from tests.integration.helpers import scalar
+from tests.integration.signed_in import SAME_SITE, signed_in
 from tests.integration.test_match_forecast import AT, KO, World, world  # noqa: F401  (the fixture and the data)
 from tests.integration.test_reading_api import match_with_forecast
 from tests.integration.test_user_narrative import history
@@ -120,7 +126,7 @@ def test_a_pass_keeps_the_reading_and_gives_a_pick_an_idea_with_the_page_s_own_f
     for p in picks.values():
         figure = page[p["market_key"], p["selection"]]
         assert isinstance(figure, Probability) and float(p["p_page"]) == pytest.approx(figure.value) and p["content"]["pick"]["pct"] == figure.pct
-        assert len(p["content"]["answers"]) == 10 and 4 <= len(p["content"]["text"]["es"]) <= 6 and p["content"]["against"] == []
+        assert len(p["content"]["answers"]) == 10 and 4 <= len(p["content"]["text"]) <= 6 and p["content"]["against"] == []
     reading = match.rows("pick_readings")[0]
     assert reading["outcome"] == "pick" and [i["idea"] for i in reading["ideas"]] == ["superior:home", "superior:away", "abierto", "cerrado"]
     assert {p["reading_id"] for p in picks.values()} == {reading["id"]}
@@ -128,11 +134,15 @@ def test_a_pass_keeps_the_reading_and_gives_a_pick_an_idea_with_the_page_s_own_f
     assert int(scalar(match.db.execute("SELECT count(*) FROM picks.picks"))) == 0, "the method of before is not touched"
 
 
-def test_a_look_that_finds_nothing_new_writes_nothing(match: Match) -> None:
+def test_a_look_that_finds_nothing_new_keeps_nothing_but_the_price_of_now(match: Match) -> None:
     match.run(AT)
+    match.houses.odds[("1X2", "Home")] = ("2.10", "2.00", "1.95")
     report = match.run(AT + LATER)
     assert report.looked == 1 and report.rows == 0
     assert len(match.rows("pick_readings")) == 1 and len(match.rows("idea_pick_events")) == 2
+    names = {r["id"]: r["idea"] for r in match.rows("idea_picks")}
+    assert {(names[r["pick_id"]], str(r["odds"]), str(r["p_page"]), r["at"]) for r in match.rows("idea_pick_now", "pick_id")} == {
+        ("superior:home", "2.100", "0.500000", AT + LATER), ("abierto", "1.660", "0.620000", AT + LATER)}
 
 
 def test_a_price_under_the_least_withdraws_a_pick_and_one_that_is_back_confirms_it(match: Match) -> None:
@@ -217,12 +227,18 @@ def test_a_match_with_no_packet_has_nothing_to_read(match: Match, world: World) 
 def test_the_matches_of_the_next_two_days_are_looked_at_by_how_near_they_are(match: Match, world: World, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
     assert job.due(match.db, AT) == [match.fid]
     match.run(AT)
+    assert job.due(match.db, AT + timedelta(minutes=15)) == [match.fid], "it has a pick: its figure and its price are never older than a pass"
+    assert job.due(match.db, KO + timedelta(minutes=1)) == [] and job.due(match.db, KO - timedelta(hours=49)) == []
+
+
+def test_a_match_without_a_pick_waits_by_how_near_it_is(match: Match) -> None:
+    match.houses.odds[("1X2", "Home")] = ("1.90", "1.88", "1.87")
+    match.houses.odds[("OU", "Over")] = ("1.50", "1.48", "1.47")
+    assert match.run(AT).given == 0
     assert job.due(match.db, AT + timedelta(hours=1)) == [], "a match of tomorrow, four hours later at the soonest"
     assert job.due(match.db, AT + timedelta(hours=4)) == [match.fid]
-    assert job.due(match.db, KO - timedelta(hours=2)) == [match.fid]
     match.run(KO - timedelta(hours=2))
     assert job.due(match.db, KO - timedelta(hours=2) + timedelta(minutes=15)) == [match.fid], "in its last three hours, on every pass"
-    assert job.due(match.db, KO + timedelta(minutes=1)) == [] and job.due(match.db, KO - timedelta(hours=49)) == []
 
 
 @pytest.mark.parametrize(("word", "is_"), [("", "off"), ("off", "off"), ("1", "off"), ("shadow", "shadow"), (" ON ", "on")])
@@ -235,7 +251,7 @@ def test_a_pick_of_a_number_that_is_not_in_its_data_is_not_given(match: Match, m
 
     def wrong(*a: Any, **k: Any) -> dict[str, Any]:
         kept = copy.deepcopy(real(*a, **k))
-        kept["text"]["es"][0] = "Vemos superior al local: ganó 77 partidos."
+        kept["text"][0]["es"] = "Vemos superior al local: ganó 77 partidos."
         return kept
     monkeypatch.setattr(job.answers, "content", wrong)
     report = match.run(AT)
@@ -249,3 +265,64 @@ def test_what_is_kept_of_an_event_is_what_the_next_look_compares_with(match: Mat
         "superior:home": ("publicado", True, False, []), "abierto": ("publicado", True, False, [])}
     seen = job.look(match.db, match.fid, at=AT, priced=True)
     assert seen is not None and [reviews.review(h, seen.choices, seen.sheet, seen.board, at=AT) for h in held] == [None, None]
+
+
+# ── the owner's view ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+def asked(match: Match, monkeypatch: pytest.MonkeyPatch, path: str, *, at: datetime = AT + timedelta(minutes=30), role: str = "SUPER_ADMIN", mode: str = "on", **q: Any) -> dict[str, Any]:
+    """What the API answers at a moment to the owner's preview (or to a reader, without it)."""
+    monkeypatch.setenv(job.SWITCH, mode)
+    monkeypatch.setattr(product, "clock_now", lambda: at)
+    monkeypatch.setattr(records, "clock_now", lambda: at)
+    clear_cache()
+    app = signed_in(create_app(), role)
+    app.dependency_overrides[get_db] = lambda: match.db
+    params = {**q, **({"preview": "shadow"} if role == "SUPER_ADMIN" else {})}
+    r = TestClient(app, headers=SAME_SITE).get(f"/api/v1{path}", params=params)
+    assert r.status_code == 200, r.text
+    return dict(r.json()["data"]) if isinstance(r.json()["data"], dict) else {"items": r.json()["data"]}
+
+
+def test_the_owner_sees_the_picks_born_from_a_reading_and_a_reader_none(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:
+    match.run(AT)
+    board = asked(match, monkeypatch, "/picks")
+    assert board["source"] == "shadow_preview" and [(p["market_key"], p["selection"], p["model"], p["user_status"]) for p in board["picks"]] == [
+        ("1X2", "Home", "ideas-v1", "EVALUATION"), ("OU", "Over", "ideas-v1", "EVALUATION")], "in the order of their reasons"
+    win = board["picks"][0]
+    assert (float(win["p_model"]), float(win["best_odds"]), win["bookmaker"], win["value_now"], win["freshness"]) == (0.5, 2.05, "Casa 1", True, "fresh")
+    assert win["why"]["es"].startswith("Liverpool") and "full" not in win["why"] and win["why"]["has_full"] is True
+    one = asked(match, monkeypatch, "/picks", fixture_id=match.fid)["picks"][0]["why"]["full"]["sentences"]
+    assert 4 <= len(one) <= 6 and [s["side"] for s in one].count("against") == 1 and one[0]["side"] == "for" and all(s["refs"] for s in one[:2])
+    assert asked(match, monkeypatch, "/picks", role="USER")["picks"] == [], "the owner's ninth decision"
+    assert asked(match, monkeypatch, "/picks", mode="shadow")["picks"] == [], "kept, and shown to nobody"
+
+
+def test_a_withdrawn_pick_leaves_the_board_and_the_filters_are_the_page_s(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:
+    match.run(AT)
+    assert [p["market_key"] for p in asked(match, monkeypatch, "/picks", market="OU")["picks"]] == ["OU"]
+    assert [p["market_key"] for p in asked(match, monkeypatch, "/picks", min_odds="1.8")["picks"]] == ["1X2"]
+    match.houses.odds[("1X2", "Home")] = ("1.90", "1.88", "1.87")
+    match.run(AT + LATER)
+    left = asked(match, monkeypatch, "/picks", at=AT + LATER + timedelta(minutes=5))
+    assert [p["market_key"] for p in left["picks"]] == ["OU"] and left["markets"] == ["OU"]
+
+
+def test_the_day_s_five_are_the_ones_with_most_behind_them(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:
+    match.run(AT)
+    day = KO.astimezone(DAY_TZ).date().isoformat()
+    the_set = asked(match, monkeypatch, "/daily", day=day)["set"]
+    assert the_set["rule_version"] == "ideas-v1" and the_set["status"] == "BUILDING"
+    assert [(i["rank"], i["market_key"], i["status"], i["why"]["es"] is not None) for i in the_set["items"]] == [(1, "1X2", "PENDING", True), (2, "OU", "PENDING", True)]
+    assert asked(match, monkeypatch, "/daily", day=day, role="USER")["set"] is None
+
+
+def test_a_pick_whose_match_started_stays_as_it_was_taken_with_its_result(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:
+    match.run(AT)
+    match.db.execute("UPDATE core.fixtures SET status_short = 'FT', status_group = 'finished' WHERE id = %s", (match.fid,))
+    match.db.execute("INSERT INTO core.fixture_results (fixture_id, goals_home, goals_away, settled_at) VALUES (%s, 2, 0, %s)", (match.fid, KO + timedelta(hours=2)))
+    job.run_pass(match.db, at=KO + timedelta(hours=3), code_version="test", fixture_ids=[], commit=False)
+    after = KO + timedelta(hours=3, minutes=5)
+    found = asked(match, monkeypatch, "/picks/started", at=after)["items"]
+    assert [(p["market_key"], float(p["odds_taken"]), float(p["p_model"]), p["result_status"], float(p["profit_units"])) for p in found] == [
+        ("1X2", 2.05, 0.5, "win", 1.05), ("OU", 1.66, 0.62, "loss", -1.0)]
+    assert asked(match, monkeypatch, "/picks", at=after, fixture_id=match.fid)["started"][0]["why"]["full"] is not None

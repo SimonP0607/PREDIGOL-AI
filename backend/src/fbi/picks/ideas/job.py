@@ -5,8 +5,8 @@
     on      the same, and the owner's preview of the picks reads these and no longer the ones of before (his eighth decision). A reader sees none in any of the
             three: that is the owner's ninth decision, with the numbers before him.
 
-The nearer a match, the more often it is looked at: every pass in its last three hours, when the line-ups come in; every hour of its last day; every four before. A
-match is one transaction: one that fails leaves nothing half done and does not stop the others. Its pass reads the packet and the prices already stored: no
+The nearer a match, the more often it is looked at: every pass in its last three hours, when the line-ups come in; every hour of its last day; every four before;
+and on every pass while it has a pick, whose figure and price are then never older than a quarter of an hour. A match is one transaction: one that fails leaves nothing half done and does not stop the others. Its pass reads the packet and the prices already stored: no
 provider is asked, and no language model.
 """
 
@@ -45,7 +45,8 @@ LOCK: Final = 635_2026
 
 DUE_SQL: Final = """
 SELECT f.id, f.kickoff_at,
-       (SELECT max(r.known_at) FROM intel.pick_readings r WHERE r.fixture_id = f.id AND r.version = %(v)s) AS read_at
+       (SELECT max(r.known_at) FROM intel.pick_readings r WHERE r.fixture_id = f.id AND r.version = %(v)s) AS read_at,
+       EXISTS (SELECT 1 FROM intel.idea_picks p WHERE p.fixture_id = f.id AND p.version = %(v)s AND p.scope = 'pick') AS given
   FROM core.fixtures f
  WHERE f.status_group = 'scheduled' AND f.kickoff_at > %(at)s AND f.kickoff_at <= %(until)s
    AND EXISTS (SELECT 1 FROM ai.match_packets p WHERE p.fixture_id = f.id)
@@ -86,18 +87,19 @@ class Report:
 
 
 def due(conn: psycopg.Connection[Any], at: datetime) -> list[int]:
-    """The matches to look at on this pass, the nearest first."""
+    """The matches to look at on this pass: the ones with a pick, and then the nearest first."""
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(DUE_SQL, {"at": at, "until": at + cat.HORIZON, "v": cat.VERSION})
         rows = cur.fetchall()
-    out: list[int] = []
+    given = [int(r["id"]) for r in rows if r["given"]]
+    others: list[int] = []
     for r in rows:
         fid, away = int(r["id"]), r["kickoff_at"] - at
         wait = next((gap for limit, gap in GAPS if away <= limit), GAPS[-1][1])
         last = max((x for x in (_looked.get(fid), r["read_at"]) if x is not None), default=None)
-        if last is None or at - last >= wait:
-            out.append(fid)
-    return out[:MATCHES_A_PASS]
+        if not r["given"] and (last is None or at - last >= wait):
+            others.append(fid)
+    return [*given, *others][:MATCHES_A_PASS]
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,9 +152,11 @@ def _keep(conn: psycopg.Connection[Any], seen: Look, held: Sequence[store.Held],
         if pick_id is None:
             continue
         given[c.idea.family] = pick_id
+        store.say_now(conn, pick_id, c.price, at=at)
         report.given += c.outcome == "pick"
         report.studied += c.outcome == "estudio"
     for h in held:
+        store.say_now(conn, h.id, seen.board.get(h.market, h.selection, h.line), at=at)
         step = steps.get(h.id)
         if step is None:
             continue

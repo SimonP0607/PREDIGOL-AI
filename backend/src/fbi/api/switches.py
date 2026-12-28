@@ -565,6 +565,16 @@ def player_markets_on() -> bool:
     return user_switch(PLAYER_MARKETS, default=False)
 
 
+PICK_IDEAS: Final = "FBI_PICK_IDEAS"
+"""The picks that are born from the reading of their match (IA-635, the owner's seventh axis; the same line the worker reads): ``on`` puts them in the owner's preview in
+the place of the ones of before - his picks in evaluation, the ones already started and the five of the day. A reader's pages never ask for it."""
+
+
+def pick_ideas_on() -> bool:
+    """Whether the owner's preview shows the picks born from a reading (``FBI_PICK_IDEAS=on``, off by default; ``shadow`` only keeps them)."""
+    return (environment().get(PICK_IDEAS) or "").strip().lower() == "on"
+
+
 WELLBEING: Final = "FBI_WELLBEING"
 """The reader's «solo fútbol» mode and voluntary pause (plan PM, PM-14-07): OFF while the line is absent - nothing is read, nothing is
 hidden, ``/me/wellbeing`` answers 404 - and ``=1`` lets a reader choose to see no price, pick or parlay anywhere (the routes that carry

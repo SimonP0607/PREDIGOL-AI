@@ -11,9 +11,11 @@ intel.pick_readings       one row each time a look at a match says something new
 intel.idea_picks          one row a pick: the idea, the market, the figure of the page, the price, and everything it was justified with (``content``). Its ids start
                           at 1,000,000,000,000 so that none is ever one of ``picks.picks``. ``scope`` tells a pick from a price over 3,00, kept to be studied.
 intel.idea_pick_events    what each later look found, when, and what made it look.
+intel.idea_pick_now       the figure of the page and the price of each pick at the last look, written over on every look: what a board shows without asking again.
+                          It says nothing the other tables do not say of what happened, and is the only one of the five that is not kept.
 intel.idea_pick_results   how it ended, and what its price was worth at the close.
 
-Additive only: four new tables, append-only by trigger as the others of Intelligence are. No row written, no existing table changed. Privileges:
+Additive only: five new tables; the four that are kept, append-only by trigger as the others of Intelligence are. No row written, no existing table changed. Privileges:
 ``deploy/vps/db/grants.sql`` (the worker writes, the API reads). Downgrade drops them only while they are empty.
 
 Revision ID: 0215
@@ -29,7 +31,8 @@ down_revision = "0213"
 branch_labels = None
 depends_on = None
 
-TABLES = ("idea_pick_results", "idea_pick_events", "idea_picks", "pick_readings")
+KEPT = ("idea_pick_results", "idea_pick_events", "idea_picks", "pick_readings")
+TABLES = ("idea_pick_now", *KEPT)
 
 
 def upgrade() -> None:
@@ -115,6 +118,20 @@ def upgrade() -> None:
           'IA-635: the life of a pick, step by step: given, confirmed, changed for another or withdrawn; when, why and what made it be looked at. The last one says how '
           'it stands. Append-only.';
 
+        CREATE TABLE intel.idea_pick_now (
+            pick_id   BIGINT       PRIMARY KEY REFERENCES intel.idea_picks(id),
+            at        TIMESTAMPTZ  NOT NULL,
+            p_page    NUMERIC(7,6),
+            p_houses  NUMERIC(7,6),
+            odds      NUMERIC(8,3) CHECK (odds > 1),
+            bookmaker TEXT,
+            houses    SMALLINT,
+            price_at  TIMESTAMPTZ
+        );
+        COMMENT ON TABLE intel.idea_pick_now IS
+          'IA-635: the page''s figure and the best price of a pick at the last look (every 15 minutes until its match starts); written over. Null odds: nobody prices '
+          'it now.';
+
         CREATE TABLE intel.idea_pick_results (
             id           BIGSERIAL     PRIMARY KEY,
             pick_id      BIGINT        NOT NULL REFERENCES intel.idea_picks(id),
@@ -132,14 +149,14 @@ def upgrade() -> None:
           'IA-635: how a pick ended, by the settlement rules of every other pick, and what the houses gave it at the close. A corrected result is a later row. '
           'Append-only.';
     """)
-    for table in reversed(TABLES):
+    for table in reversed(KEPT):
         op.execute(f"CREATE TRIGGER {table}_append_only BEFORE UPDATE OR DELETE ON intel.{table} FOR EACH ROW EXECUTE FUNCTION ai.refuse_change()")
 
 
 def downgrade() -> None:
     op.execute("SET LOCAL lock_timeout = '10s'")
     # Never deletes what was gathered: empty tables are dropped; one with rows stops the downgrade (the code goes back, the tables stay).
-    for table in TABLES:
+    for table in KEPT:
         op.execute(
             "DO $refuse$\nBEGIN\n"
             f"  IF to_regclass('intel.{table}') IS NOT NULL THEN\n"

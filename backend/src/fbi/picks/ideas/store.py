@@ -1,7 +1,10 @@
-"""What is kept of the picks born from a reading (IA-635): append-only, in the four tables of migration 0215.
+"""What is kept of the picks born from a reading (IA-635): append-only, in four tables of migration 0215.
 
 A pick is one row, as it was given, and is never touched again: what a later look finds is an event after it, and how it ended is a result after that. How a pick
 stands is what its last event says. So a page can tell its whole life with its hours, and nothing that was known after the match can slip into what was said before.
+
+A fifth, ``intel.idea_pick_now``, is written over on every look: the page's figure and the price of each pick as of a quarter of an hour ago at most, for a board to
+show without asking the page's figures of twenty matches again. Nothing is decided nor measured with it.
 """
 
 from __future__ import annotations
@@ -49,6 +52,12 @@ ON CONFLICT ON CONSTRAINT idea_picks_once DO NOTHING RETURNING id
 INSERT_EVENT_SQL: Final = """
 INSERT INTO intel.idea_pick_events (pick_id, at, event, moved_by, reason, p_page, p_houses, odds, houses, price_at, detail, replaced_by)
 VALUES (%(pick)s, %(at)s, %(event)s, %(moved_by)s, %(reason)s, %(page)s, %(p_houses)s, %(odds)s, %(houses)s, %(price_at)s, %(detail)s, %(replaced_by)s)
+"""
+NOW_SQL: Final = """
+INSERT INTO intel.idea_pick_now (pick_id, at, p_page, p_houses, odds, bookmaker, houses, price_at)
+VALUES (%(pick)s, %(at)s, %(page)s, %(p_houses)s, %(odds)s, %(bookmaker)s, %(houses)s, %(price_at)s)
+ON CONFLICT (pick_id) DO UPDATE SET at = EXCLUDED.at, p_page = EXCLUDED.p_page, p_houses = EXCLUDED.p_houses, odds = EXCLUDED.odds, bookmaker = EXCLUDED.bookmaker,
+                                    houses = EXCLUDED.houses, price_at = EXCLUDED.price_at
 """
 HELD_SQL: Final = """
 SELECT p.id, p.fixture_id, p.idea, p.family, p.scope, p.known_at, p.kickoff_at, p.market_key, p.selection, p.line, p.odds, p.min_odds, p.p_page,
@@ -164,6 +173,14 @@ def add_event(conn: Conn, pick_id: int, *, at: datetime, event: Event, moved_by:
         "p_houses": None if price is None or price.houses is None else round(price.houses, 6), "odds": None if price is None else price.odds,
         "houses": None if price is None else price.books, "price_at": None if price is None else price.asked_at, "detail": Jsonb(dict(detail or {})),
         "replaced_by": replaced_by})
+
+
+def say_now(conn: Conn, pick_id: int, price: Price | None, *, at: datetime) -> None:
+    """The figure and the price of a pick at this look, over those of the last one. Without a price: nobody prices it now."""
+    conn.execute(NOW_SQL, {
+        "pick": pick_id, "at": at, "page": None if price is None or price.page is None else round(price.page, 6),
+        "p_houses": None if price is None or price.houses is None else round(price.houses, 6), "odds": None if price is None else price.odds,
+        "bookmaker": None if price is None else price.bookmaker, "houses": None if price is None else price.books, "price_at": None if price is None else price.asked_at})
 
 
 def held(conn: Conn, fixture_id: int) -> list[Held]:

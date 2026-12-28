@@ -387,6 +387,7 @@ def test_a_pick_answers_the_ten_questions_and_every_number_is_one_of_its_data() 
     assert [a["key"] for a in body["answers"]] == list(answers.QUESTIONS) and all(a["es"] and a["en"] and len(a["es"]) == len(a["en"]) for a in body["answers"])
     assert answers.unbacked(body) == []
     assert [n["id"] for n in body["news"]] == ["n1", "n3"], "a rumour is no news of a pick"
+    assert body["answers"][3]["es"] == ["Otro Jugador se pierde el partido (confirmada, CS Marítimo).", "El técnico espera un partido difícil (probable, CS Marítimo)."]
     assert body["answers"][5]["es"] == ["55 %, y las casas dicen 55 %."] and body["answers"][0]["es"][1] == "Cuota mínima: 1,82."
     assert len(body["reasons"]) >= 2 and len({r["layer"] for r in body["reasons"]}) >= 2 and all(r["ref"] for r in body["reasons"])
     assert body["unknown"] == ["lineups", "news"] or body["unknown"][0] == "lineups"
@@ -398,9 +399,10 @@ def test_a_pick_answers_the_ten_questions_and_every_number_is_one_of_its_data() 
     (tight_match, board_of(*goals(0.42, odds=(2.3, 1.75)), *goals(0.22, 3.5, odds=(4.2, 1.27)), *goals(0.7, 1.5, odds=(1.4, 3.4))), "cerrado")])
 def test_the_justification_is_of_four_to_six_sentences_in_the_two_languages(change: Change, board: Board | None, name: str) -> None:
     body = kept(change, board=board, name=name)
-    for lang in ("es", "en"):
-        text = body["text"][lang]
-        assert answers.SENTENCES[0] <= len(text) <= answers.SENTENCES[1] and all(s.endswith(".") and s[0].isupper() and "{" not in s for s in text)
+    text = body["text"]
+    assert answers.SENTENCES[0] <= len(text) <= answers.SENTENCES[1]
+    assert text[0]["role"] == "idea" and [s["role"] for s in text][-3:] == ["against", "figure", "depends"] and {s["role"] for s in text[1:-3]} <= {"reason"}
+    assert all(s[lang].endswith(".") and s[lang][0].isupper() and "{" not in s[lang] for s in text for lang in ("es", "en"))
     assert answers.unbacked(body) == []
 
 
@@ -411,9 +413,9 @@ def test_what_goes_against_it_is_always_said() -> None:
 
     body = kept(tired_and_poor_away)
     assert [a["code"] for a in body["against"]] == ["ground_bad"]
-    assert "En contra: Braga ganó solo 1 de sus 8 partidos como visitante esta temporada." in body["text"]["es"]
+    assert "En contra: Braga ganó solo 1 de sus 8 partidos como visitante esta temporada." in [s["es"] for s in body["text"]]
     clean = kept(better_away)
-    assert clean["against"] == [] and any(s.startswith("En contra no encontramos nada: miramos ") for s in clean["text"]["es"])
+    assert clean["against"] == [] and any(s["es"].startswith("En contra no encontramos nada: miramos ") for s in clean["text"])
 
 
 def test_the_houses_that_say_less_are_told_as_a_risk() -> None:
@@ -431,15 +433,15 @@ def test_the_houses_that_say_less_are_told_as_a_risk() -> None:
 
 def test_a_number_that_is_not_one_of_the_data_is_found() -> None:
     body = kept(better_away)
-    body["text"]["es"][0] = "Vemos a Braga superior: ganó 9 de sus últimos 10 partidos con 2,47 goles."
-    assert answers.unbacked(body) == ["2.47"] or "9" in answers.unbacked(body)
+    body["text"][0]["es"] = "Vemos a Braga superior: ganó 10 partidos con 2,47 goles."
+    assert answers.unbacked(body) == ["2.47"], "ten is in the data: the matches of his scorer"
 
 
 def test_no_reader_is_told_whose_the_data_is_nor_promised_anything() -> None:
     forbidden = ("proveedor", "provider", "segur", "garant", "sure", "guarantee", "modelo", "model", "valor", "value")
     for change, board, name in ((better_away, None, "superior:away"), (open_match, board_of(*goals(0.58, odds=(1.75, 2.1))), "abierto")):
         body = kept(change, board=board, name=name)
-        told = " ".join([*body["text"]["es"], *body["text"]["en"], *(s for a in body["answers"] for s in (*a["es"], *a["en"]))]).lower()
+        told = " ".join([*(s[lang] for s in body["text"] for lang in ("es", "en")), *(s for a in body["answers"] for s in (*a["es"], *a["en"]))]).lower()
         assert not [w for w in forbidden if w in told]
 
 

@@ -682,6 +682,7 @@ DECLARE
     'intel.family_memory_latest            interno     r     r',
     'intel.family_postmortems              interno     arwd  r',
     'intel.idea_pick_events                interno     ar    r',
+    'intel.idea_pick_now                   interno     arw   r',
     'intel.idea_pick_results               interno     ar    r',
     'intel.idea_picks                      interno     ar    r',
     'intel.ladder_shadow                   interno     arwd  r',

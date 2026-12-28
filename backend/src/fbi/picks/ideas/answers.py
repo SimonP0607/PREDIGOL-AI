@@ -93,15 +93,20 @@ def touching(sheet: Sheet, i: Idea) -> list[NewsLine]:
 
 
 def _told(n: NewsLine, sheet: Sheet) -> dict[str, Any]:
+    """One item of news as it is kept: PrediGol's own sentence, with its level, its outlet and its hour beside it."""
     team = None if n.side not in SIDES else sheet.team("home" if n.side == "home" else "away")
     word = {"out": ("baja", "out"), "doubtful": ("en duda", "doubt"), "available": ("disponible", "available"), "starts": ("titular", "starts")}.get(str(n.assertion))
-    head = n.player if team is None else f"{n.player} ({team})"
+    head = str(n.player) if team is None else f"{n.player} ({team})"
     es = n.es or (f"{head}: {word[0]}" if word else head)
     en = n.en or (f"{head}: {word[1]}" if word and n.player else es)
-    level = words.STATUS[n.status]
-    return {"id": n.id, "kind": n.kind, "news_type": n.news_type, "status": n.status, "side": n.side, "player": n.player, "outlet": n.outlet, "tier": n.tier,
-            "seen_at": n.seen_at.isoformat(), "es": f"{es.rstrip('.')} ({level[0]}{'' if n.outlet is None else f', {n.outlet}'}).",
-            "en": f"{en.rstrip('.')} ({level[1]}{'' if n.outlet is None else f', {n.outlet}'})."}
+    return {"id": n.id, "kind": n.kind, "news_type": n.news_type, "status": n.status, "assertion": n.assertion, "side": n.side, "player": n.player, "outlet": n.outlet,
+            "tier": n.tier, "seen_at": n.seen_at.isoformat(), "es": sentence(es), "en": sentence(en)}
+
+
+def _with_level(n: Mapping[str, Any], i: int) -> str:
+    """«Lucas França se pierde el partido (confirmada, CS Marítimo).»"""
+    level = words.STATUS[str(n["status"])][i]
+    return f"{_clean(str(n['es' if i == 0 else 'en']))} ({level}{'' if n['outlet'] is None else ', ' + str(n['outlet'])})."
 
 
 def of_the_market(p: Price, sheet: Sheet) -> list[Note]:
@@ -209,27 +214,32 @@ def _clean(text: str) -> str:
     return text[:-1] if text.endswith(".") else text
 
 
-def justification(c: Choice, sheet: Sheet, against: Sequence[Mapping[str, Any]], dangers: Sequence[Mapping[str, Any]], seed: int) -> tuple[list[str], list[str]]:
-    """Four to six sentences: the idea and its first reason, the next one or two, what goes against it, the figure and the price, what it depends on."""
+def justification(c: Choice, sheet: Sheet, against: Sequence[Mapping[str, Any]], dangers: Sequence[Mapping[str, Any]], seed: int) -> list[dict[str, Any]]:
+    """Four to six sentences, each with what it is and what it rests on: the idea with its first reason, the next one or two, what goes against it, the figure and
+    the price, and what it depends on."""
     price = c.price
     assert price is not None and price.pct is not None and price.least is not None
     told = c.reading.ordered()[:3]
     team = "" if c.idea.side is None else sheet.team(c.idea.side)
-    pairs = [_both(_LEAD[c.idea.key], seed, words.clause(told[0], seed), team=team)]
-    pairs += [_both(o, seed, words.clause(s, seed + i)) for i, (o, s) in enumerate(zip((_NEXT, _THIRD), told[1:], strict=False), start=1)]
+    out = [_said("idea", _both(_LEAD[c.idea.key], seed, words.clause(told[0], seed), team=team), told[0].ref)]
+    out += [_said("reason", _both(o, seed, words.clause(s, seed + i)), s.ref) for i, (o, s) in enumerate(zip((_NEXT, _THIRD), told[1:], strict=False), start=1)]
     if against:
-        pairs.append((f"En contra: {_lower(against[0], 'es')}.", f"Against it: {_lower(against[0], 'en')}."))
+        out.append(_said("against", (f"En contra: {_lower(against[0], 'es')}.", f"Against it: {_lower(against[0], 'en')}."), str(against[0]["ref"])))
     elif dangers:
-        pairs.append((f"El riesgo: {_lower(dangers[0], 'es')}.", f"The risk: {_lower(dangers[0], 'en')}."))
+        out.append(_said("against", (f"El riesgo: {_lower(dangers[0], 'es')}.", f"The risk: {_lower(dangers[0], 'en')}."), str(dangers[0]["ref"])))
     else:
         names = words.layers([x for x in LAYERS if x in c.reading.looked])
-        pairs.append((f"En contra no encontramos nada: miramos {names[0]}.", f"We found nothing against it: we looked at {names[1]}."))
+        out.append(_said("against", (f"En contra no encontramos nada: miramos {names[0]}.", f"We found nothing against it: we looked at {names[1]}.")))
     houses = ("", "") if price.houses_pct is None else (", lo mismo que las casas", ", the same as the houses") if price.houses_pct == price.pct else \
         (f" y las casas, {pct(price.houses_pct, True)}", f" and the houses {pct(price.houses_pct, False)}")
-    pairs.append((f"Le damos {pct(price.pct, True)}{houses[0]}; la mejor cuota es {odds(price.odds, True)} y lo justo es {odds(price.least, True)}.",
-                  f"We give it {pct(price.pct, False)}{houses[1]}; the best price is {odds(price.odds, False)} and the fair one {odds(price.least, False)}."))
-    pairs.append(_last(sheet, dangers))
-    return [p[0] for p in pairs], [p[1] for p in pairs]
+    out.append(_said("figure", (
+        f"Le damos {pct(price.pct, True)}{houses[0]}; la mejor cuota es {odds(price.odds, True)} y lo justo es {odds(price.least, True)}.",
+        f"We give it {pct(price.pct, False)}{houses[1]}; the best price is {odds(price.odds, False)} and the fair one {odds(price.least, False)}."), "P:page"))
+    return [*out, _said("depends", _last(sheet, dangers), "P:lineups")]
+
+
+def _said(role: str, told: Pair, *refs: str) -> dict[str, Any]:
+    return {"role": role, "es": told[0], "en": told[1], "refs": list(refs)}
 
 
 def _lower(of: Mapping[str, Any], lang: str) -> str:
@@ -281,7 +291,7 @@ def content(c: Choice, sheet: Sheet) -> dict[str, Any]:
           f"Least price: {odds(price.least, False)}."]),
         _why_market(c, sheet, c.said_as),
         ([str(r["es"]) for r in reasons], [str(r["en"]) for r in reasons]),
-        ([str(n["es"]) for n in news], [str(n["en"]) for n in news]) if news else
+        ([_with_level(n, 0) for n in news], [_with_level(n, 1) for n in news]) if news else
         ("No hay noticias confirmadas ni probables que toquen esta idea.", "There is no confirmed or probable news that touches this idea."),
         contrary, figure, risk, changes,
         ("El análisis lleva la hora de los datos del partido, de la cifra y de la cuota.", "The analysis carries the time of the match's data, of the figure and of the price."),
@@ -296,7 +306,7 @@ def content(c: Choice, sheet: Sheet) -> dict[str, Any]:
         "times": {"data_at": sheet.data_at.isoformat(), "figure_at": None if price.page_at is None else price.page_at.isoformat(), "price_at": price.asked_at.isoformat()},
         "answers": [{"n": i, "key": k, "es": [a[0]] if isinstance(a[0], str) else list(a[0]), "en": [a[1]] if isinstance(a[1], str) else list(a[1])}
                     for i, (k, a) in enumerate(zip(QUESTIONS, answers, strict=True), start=1)],
-        "text": {"es": text[0], "en": text[1]}}
+        "text": text}
 
 
 # ── every number of the words is one of the data ───────────────────────────────────────────────────────────────────────────────────────
@@ -343,5 +353,5 @@ def unbacked(kept: Mapping[str, Any]) -> list[str]:
             has.update(_canonical(t) for t in _NUMBER.findall(str(n.get(lang) or "")))
     if (price := kept.get("pick")) and price.get("page"):
         has.add(str(round((price["odds"] * price["page"] - 1) * 100)))
-    told = [*(s for a in kept["answers"] for lang in ("es", "en") for s in a[lang]), *kept["text"]["es"], *kept["text"]["en"]]
+    told = [*(s for a in kept["answers"] for lang in ("es", "en") for s in a[lang]), *(s[lang] for s in kept["text"] for lang in ("es", "en"))]
     return sorted({t for s in told for raw in _NUMBER.findall(s) if (t := _canonical(raw)) not in has})

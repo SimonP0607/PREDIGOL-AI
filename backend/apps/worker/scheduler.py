@@ -69,6 +69,9 @@ at worst, and a duplicated tick costs nothing at all.
     matches whose two official line-ups have just come in, stated again with their match (``fbi.familylevel.match_job``, IA-578 and IA-582,
     ``family-match-v1``); nothing to do, nothing written. ``family_forecasts`` states every upcoming match after its own passes, with how strong
     each side is, the other counts of the match and the men the provider reports out. Database only.
+  * ``pick_ideas``  every 15 min, only while ``FBI_PICK_IDEAS`` is not off (off by default): the matches of the next two days, the nearest ones more often, read
+    from the packet and the prices already stored; the picks their reading gives, what each later look does to them and how they ended
+    (``fbi.picks.ideas.job``, IA-635, ``ideas-v1``), in four tables of their own. No reader is shown them. Database only, and no language model.
   * ``prediction_markets``  every day at 10:37 UTC, only while ``FBI_PREDICTION_MARKETS`` is ``shadow`` (off by default): the 1X2 of the prediction
     markets and the exchanges for the matches of eleven competitions (``fbi.ingestion.prediction_markets``, IA-591), through The Odds API and
     within its free plan, a call a competition, written in two tables of its own that no reader, no pick and no parlay reads.
@@ -1334,6 +1337,34 @@ def _family_match_due_now() -> None:
 async def _family_match() -> None:
     new_run_id()
     await asyncio.to_thread(_family_match_due_now)
+
+
+@_booked("pick_ideas")
+def _pick_ideas_now() -> None:
+    """A pass of the picks that are born from the reading of their match (IA-635), while ``FBI_PICK_IDEAS`` is not off. Never raises; a match that fails is
+    counted and does not stop the others."""
+    from fbi.picks.ideas import job as ideas
+
+    if ideas.mode() == "off":
+        job_book.skip()
+        return
+    try:
+        with _connect() as conn:
+            done = ideas.run_pass(conn, at=now(), code_version=code_version())
+        job_book.count(done.rows)
+        if done.skipped is not None:
+            job_book.skip("ya hay una pasada en marcha")
+        elif done.failed or done.unbacked:
+            log.error("pick_ideas.incomplete", **done.as_log())
+        else:
+            log.info("pick_ideas.pass", **done.as_log())
+    except Exception as exc:
+        log.error("pick_ideas.failed", error=f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def _pick_ideas() -> None:
+    new_run_id()
+    await asyncio.to_thread(_pick_ideas_now)
 
 
 @_booked("prediction_markets")
@@ -2924,7 +2955,7 @@ WORKER_JOB_TYPES = frozenset({
     "reference_refresh", "catalogue_refresh", "elo_refresh", "post_match_detail", "historical_validation",
     "research_monitor", "research_v2", "feature_build", "pick_settlement", "odds_quotes_extract",
     "competition_structure", "referee_identity", "player_history", "match_knowledge", "family_forecasts", "family_match", "prediction_markets",
-    "exchange_prices",
+    "exchange_prices", "pick_ideas",
     "synthetic_journey", "user_narrative", "odds_book_build", "odds_book_refresh", "chronicle_review",
     "lineup_watch", "lifecycle_shadow", "scenarios_shadow", "signals_ingest", "decision_v2_shadow", "lineup_estimate_shadow",
     "player_forecast_shadow", "stats_documents", "stats_recalc", "image_mirror", "availability_refresh", "availability_shadow", "period_stats", "period_backfill",
@@ -3574,6 +3605,13 @@ async def main() -> None:
                           max_instances=1, coalesce=True, misfire_grace_time=match_job.EVERY_MINUTES * 60, next_run_time=moment + timedelta(minutes=5))
     else:
         log.info("worker.family_match_off", hint="FBI_FAMILY_MATCH off: no count is stated with its match (IA-578, IA-582)")
+    from fbi.picks.ideas import job as ideas_job
+
+    if ideas_job.mode() != "off":
+        scheduler.add_job(_deadline("pick_ideas", "pick_ideas", _pick_ideas), "interval", minutes=ideas_job.EVERY_MINUTES, id="pick_ideas",
+                          max_instances=1, coalesce=True, misfire_grace_time=ideas_job.EVERY_MINUTES * 60, next_run_time=moment + timedelta(minutes=8))
+    else:
+        log.info("worker.pick_ideas_off", hint="FBI_PICK_IDEAS off: no pick is born from the reading of its match (IA-635)")
     from fbi.ingestion import prediction_markets as pm_job
 
     if pm_job.mode() != "off":

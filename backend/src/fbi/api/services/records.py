@@ -37,7 +37,8 @@ from fbi.api.contracts.records import (
 )
 from fbi.api.envelope import DataStatus, Envelope, listing, ok, unavailable
 from fbi.api.repositories import Conn, Row, fetch_all, fetch_one
-from fbi.api.services import pick_filter, pick_why, price_now, reading, transparency
+from fbi.api.services import idea_board, pick_filter, pick_why, price_now, reading, transparency
+from fbi.api.switches import pick_ideas_on
 from fbi.core import match_state
 from fbi.core.clock import now as clock_now
 from fbi.market import closing_value
@@ -295,8 +296,9 @@ def daily_board(conn: Conn, *, day: date | None, include_shadow: bool, at: datet
     moment = at or clock_now()
     the_day = day or product_day(moment)
     source: SetSource = "evaluation" if include_shadow else "qualified"
-    s = fetch_one(conn, SET_SQL, {"day": the_day, "source": source})
-    daily_set = None
+    ideas = include_shadow and pick_ideas_on()  # IA-635: the owner's picks of the day are the ones with most behind them of those born from a reading
+    s = None if ideas else fetch_one(conn, SET_SQL, {"day": the_day, "source": source})
+    daily_set = idea_board.day_set(conn, the_day, moment=moment) if ideas else None
     if s is not None:
         rows = fetch_all(conn, ITEMS_SQL, {"set": s["id"]})
         # «Solo verde» (UX-002): a reader sees the picks of the day that entered RECOMMENDED; one the applied review downgraded
