@@ -182,6 +182,20 @@ export function statusHelp(status: NewsStatus): string {
   return t(`match.news.status.${status}.help`);
 }
 
+/** What confirms an item (IA-589, UX-539): «por una fuente oficial». Null for one that is not confirmed, or that does not tell. */
+export function confirmedBy(item: NewsItem): string | null {
+  return item.status === "CONFIRMED" && item.confirmed_by
+    ? t(`match.news.confirmedBy.${item.confirmed_by}`)
+    : null;
+}
+
+/** What its level rests on: of a confirmed item, the one thing that confirms it instead of the three that could. */
+export function levelHelp(item: NewsItem): string {
+  return item.status === "CONFIRMED" && item.confirmed_by
+    ? t(`match.news.confirmedWhy.${item.confirmed_by}`)
+    : statusHelp(item.status);
+}
+
 /** «sport.es · medio de comunicación». */
 export function sourceLine(source: NewsSource): string {
   return `${source.name} · ${t(`match.news.tier.${source.tier}`)}`;
