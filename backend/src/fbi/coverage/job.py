@@ -81,7 +81,9 @@ POOLED_EDITIONS: Final = 5
 ONE_MATCH_MAX: Final = 2
 """A competition whose editions have at most this many matches (a final, a two-legged super cup) pools its last editions (rule 3)."""
 ODDS_WINDOW_START: Final = date(2026, 10, 5)
-"""PrediGol captures prices at scale since 4-5 Oct 2026 (plan PM, annex B): before it a missing price says nothing about the market."""
+"""PrediGol captures prices at scale since 4-5 Oct 2026 (plan PM, annex B): before it a missing price says nothing about the market. Nor does
+it before the day a competition began to be followed (IA-623, ``window_of``)."""
+OPENS: Final = datetime.combine(ODDS_WINDOW_START, datetime.min.time(), UTC)
 BATCH: Final = 400
 MAX_SECONDS: Final = 15 * 60
 SHADOW_SECONDS: Final = 25 * 60
@@ -288,6 +290,15 @@ class Season:
     """Every match of the season, whatever its status (rule 3)."""
     cup: bool = False
     """A cup (``core.competitions.type = 'cup'``): its phases get cells of their own (PM-02-07)."""
+    window: datetime = OPENS
+    """When its odds window opens (``window_of``)."""
+
+
+def window_of(followed: datetime | None) -> datetime:
+    """When the odds window of a competition opens: ``ODDS_WINDOW_START`` or, when that came later, the moment PrediGol began to follow it - the
+    first of its matches was stored (``followed``). IA-623: the 43 competitions followed since 27-dic-2026 came out ``D`` in every market,
+    «0 of 111 matches priced», for matches played before anybody looked; and a ``D`` asks the reference for the least."""
+    return OPENS if followed is None else max(OPENS, followed.astimezone(UTC))
 
 
 LATE_DATA_SQL: Final = " OR ".join(
@@ -298,8 +309,11 @@ listed, so the first pass measured them empty and only the Sunday's full pass re
 for a night with events in every match (28-nov-2026). ``fetched_at`` is when the row was stored; ``measured_at`` when it was read."""
 
 SCOPE_SQL: Final = f"""
-WITH comp AS (
-    SELECT c.id, c.provider_league_id, lower(coalesce(c.type, '')) = 'cup' AS cup FROM core.competitions c
+WITH comp AS MATERIALIZED (
+    SELECT c.id, c.provider_league_id, lower(coalesce(c.type, '')) = 'cup' AS cup,
+           (SELECT min(f.created_at) FROM core.competition_seasons s JOIN core.fixtures f ON f.competition_season_id = s.id
+             WHERE s.competition_id = c.id) AS followed
+      FROM core.competitions c
      WHERE c.is_tracked
        AND (%(all)s OR EXISTS (SELECT 1 FROM core.fixtures f JOIN core.competition_seasons s ON s.id = f.competition_season_id
                                 WHERE s.competition_id = c.id AND f.status_group = 'finished' AND f.kickoff_at >= %(since)s
@@ -312,7 +326,7 @@ WITH comp AS (
                           AND f.kickoff_at <= %(now)s AND ({LATE_DATA_SQL})))
 )
 SELECT s.id, comp.id, comp.provider_league_id, s.season,
-       (SELECT count(*) FROM core.fixtures f WHERE f.competition_season_id = s.id) AS fixtures, comp.cup
+       (SELECT count(*) FROM core.fixtures f WHERE f.competition_season_id = s.id) AS fixtures, comp.cup, comp.followed
   FROM comp JOIN core.competition_seasons s ON s.competition_id = comp.id
  WHERE EXISTS (SELECT 1 FROM core.fixtures f WHERE f.competition_season_id = s.id AND f.status_group = 'finished')
  ORDER BY comp.id, s.season DESC
@@ -328,8 +342,8 @@ def scope(conn: psycopg.Connection[Any], *, now: datetime, full: bool, only: set
                                    "late_since": now - timedelta(days=DATA_REFRESH_DAYS)})
         rows = cur.fetchall()
     by_comp: dict[int, list[Season]] = {}
-    for sid, cid, league, season, fixtures, cup in rows:
-        by_comp.setdefault(int(cid), []).append(Season(int(sid), int(cid), int(league), int(season), int(fixtures), bool(cup)))
+    for sid, cid, league, season, fixtures, cup, followed in rows:
+        by_comp.setdefault(int(cid), []).append(Season(int(sid), int(cid), int(league), int(season), int(fixtures), bool(cup), window_of(followed)))
     out: list[Season] = []
     for seasons in by_comp.values():
         pooled = one_match(s.fixtures for s in seasons[:POOLED_EDITIONS])
@@ -343,12 +357,13 @@ def scope(conn: psycopg.Connection[Any], *, now: datetime, full: bool, only: set
 TO_MEASURE_SQL: Final = f"""
 SELECT f.id, f.competition_season_id, f.kickoff_at,
        (x.fixture_id IS NULL OR %(full)s OR f.kickoff_at >= %(data_since)s OR ({LATE_DATA_SQL})) AS data_due,
-       (f.kickoff_at >= %(window)s AND (x.fixture_id IS NULL OR x.odds_measured_at IS NULL)) AS odds_due
+       (f.kickoff_at >= w.opens AND (x.fixture_id IS NULL OR x.odds_measured_at IS NULL)) AS odds_due
   FROM core.fixtures f
+  JOIN unnest(%(seasons)s::bigint[], %(opens)s::timestamptz[]) AS w(season, opens) ON w.season = f.competition_season_id
   LEFT JOIN analytics.coverage_fixture_facts x ON x.fixture_id = f.id
  WHERE f.competition_season_id = ANY(%(seasons)s) AND f.status_group = 'finished' AND f.kickoff_at <= %(now)s
    AND (x.fixture_id IS NULL OR %(full)s OR f.kickoff_at >= %(data_since)s OR ({LATE_DATA_SQL})
-        OR (f.kickoff_at >= %(window)s AND x.odds_measured_at IS NULL))
+        OR (f.kickoff_at >= w.opens AND x.odds_measured_at IS NULL))
  ORDER BY f.id
 """
 
@@ -450,10 +465,11 @@ def measure_books(conn: psycopg.Connection[Any], ids: list[int]) -> dict[int, di
 
 COMPLETE_SQL: Final = """
 SELECT f.competition_season_id
-  FROM core.fixtures f LEFT JOIN analytics.coverage_fixture_facts x ON x.fixture_id = f.id
+  FROM core.fixtures f JOIN unnest(%(seasons)s::bigint[], %(opens)s::timestamptz[]) AS w(season, opens) ON w.season = f.competition_season_id
+  LEFT JOIN analytics.coverage_fixture_facts x ON x.fixture_id = f.id
  WHERE f.competition_season_id = ANY(%(seasons)s) AND f.status_group = 'finished' AND f.kickoff_at <= %(now)s
  GROUP BY 1
-HAVING bool_and(x.fixture_id IS NOT NULL AND (f.kickoff_at < %(window)s OR x.odds_measured_at IS NOT NULL))
+HAVING bool_and(x.fixture_id IS NOT NULL AND (f.kickoff_at < w.opens OR x.odds_measured_at IS NOT NULL))
 """
 
 COUNT_DATA_SQL: Final = ("SELECT x.competition_season_id, count(*), " + ", ".join(
@@ -489,14 +505,15 @@ SELECT s.competition_id, s.season, c.phase_key, c.datum, """ + INHERITABLE + """
 
 COUNT_MARKETS_SQL: Final = """
 SELECT x.competition_season_id, m.key,
-       count(*) FILTER (WHERE x.kickoff_at >= %(window)s AND x.books IS NOT NULL) AS n_window,
-       count(*) FILTER (WHERE x.kickoff_at >= %(window)s AND COALESCE((x.books ->> m.key)::int, 0) > 0) AS n_priced,
+       count(*) FILTER (WHERE x.kickoff_at >= w.opens AND x.books IS NOT NULL) AS n_window,
+       count(*) FILTER (WHERE x.kickoff_at >= w.opens AND COALESCE((x.books ->> m.key)::int, 0) > 0) AS n_priced,
        percentile_cont(0.5) WITHIN GROUP (ORDER BY (x.books ->> m.key)::int)
-           FILTER (WHERE x.kickoff_at >= %(window)s AND COALESCE((x.books ->> m.key)::int, 0) > 0) AS books,
+           FILTER (WHERE x.kickoff_at >= w.opens AND COALESCE((x.books ->> m.key)::int, 0) > 0) AS books,
        count(*) AS n_settle,
        count(*) FILTER (WHERE m.measure IS NOT NULL AND m.measure = ANY(x.settles)) AS n_settleable
   FROM analytics.coverage_fixture_facts x
   JOIN core.fixtures f ON f.id = x.fixture_id
+  JOIN unnest(%(seasons)s::bigint[], %(opens)s::timestamptz[]) AS w(season, opens) ON w.season = x.competition_season_id
  CROSS JOIN unnest(%(keys)s::text[], %(measures)s::text[]) AS m(key, measure)
  WHERE x.competition_season_id = ANY(%(seasons)s) AND f.status_group = 'finished'
  GROUP BY 1, 2
@@ -604,11 +621,10 @@ def grade_seasons(conn: psycopg.Connection[Any], seasons: list[Season], *, now: 
         return
     ids = [s.id for s in seasons]
     states = catalogue_states()
-    window_days = max((now.date() - ODDS_WINDOW_START).days, 0)
     with conn.cursor(row_factory=tuple_row) as cur:
         cur.execute(COUNT_DATA_SQL, (ids,))
         data_counts = {int(r[0]): (int(r[1]), [int(v) for v in r[2:]]) for r in cur.fetchall()}
-        cur.execute(COUNT_MARKETS_SQL, {"window": ODDS_WINDOW_START, "keys": list(levels.MARKETS),
+        cur.execute(COUNT_MARKETS_SQL, {"opens": [s.window for s in seasons], "keys": list(levels.MARKETS),
                                         "measures": [SETTLE_MEASURE[m] for m in levels.MARKETS], "seasons": ids})
         market_counts: dict[tuple[int, str], tuple[int, int, float | None, int, int]] = {
             (int(r[0]), str(r[1])): (int(r[2]), int(r[3]), None if r[4] is None else float(r[4]), int(r[5]), int(r[6]))
@@ -670,7 +686,7 @@ def grade_seasons(conn: psycopg.Connection[Any], seasons: list[Season], *, now: 
                     result = publish(grade, held.get((s.id, "m:" + market)))
                     catalogue = CATALOGUE_KEY[market]
                     _record(cur, UPSERT_MARKET_SQL, "market", s.id, market, result, priced,
-                            {**base, "window": ODDS_WINDOW_START, "days": window_days, "n": priced.finished, "k": priced.with_data,
+                            {**base, "window": s.window.date(), "days": max((now - s.window).days, 0), "n": priced.finished, "k": priced.with_data,
                              "share": share(priced), "books": None if books is None else round(books, 1),
                              "n_settle": settle.finished, "n_settleable": settle.with_data, "settle_share": share(settle),
                              "state": states.get(catalogue) if catalogue else None}, report)
@@ -755,7 +771,7 @@ def measure_facts(conn: psycopg.Connection[Any], seasons: list[Season], *, now: 
     """Measure the facts due of the matches of ``seasons``, one committed batch at a time. False when it stopped at the deadline."""
     with conn.cursor(row_factory=tuple_row) as cur:
         cur.execute(TO_MEASURE_SQL, {"seasons": [s.id for s in seasons], "full": full, "now": now,
-                                     "data_since": now - timedelta(days=DATA_REFRESH_DAYS), "window": ODDS_WINDOW_START})
+                                     "data_since": now - timedelta(days=DATA_REFRESH_DAYS), "opens": [s.window for s in seasons]})
         due = [(int(r[0]), int(r[1]), r[2], bool(r[3]), bool(r[4])) for r in cur.fetchall()]
     conn.commit()
     for start in range(0, len(due), BATCH):
@@ -780,7 +796,7 @@ def measure_facts(conn: psycopg.Connection[Any], seasons: list[Season], *, now: 
 
 def complete(conn: psycopg.Connection[Any], seasons: list[Season], *, now: datetime) -> set[int]:
     with conn.cursor(row_factory=tuple_row) as cur:
-        cur.execute(COMPLETE_SQL, {"seasons": [s.id for s in seasons], "now": now, "window": ODDS_WINDOW_START})
+        cur.execute(COMPLETE_SQL, {"seasons": [s.id for s in seasons], "now": now, "opens": [s.window for s in seasons]})
         done = {int(r[0]) for r in cur.fetchall()}
     conn.commit()
     return done

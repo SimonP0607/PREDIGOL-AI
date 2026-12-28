@@ -5,6 +5,7 @@ them, the memory room of the container) and the worker's side, which only STARTS
 from __future__ import annotations
 
 import subprocess
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -272,3 +273,11 @@ def test_the_peak_is_this_process_not_the_worker_it_was_forked_from(tmp_path: Pa
     status.write_text("Name:\tpython\nVmPeak:\t  300000 kB\nVmHWM:\t   92160 kB\nVmRSS:\t   80000 kB\n", encoding="ascii")
     assert peak_mib(str(status)) == 90.0
     assert peak_mib(str(tmp_path / "none")) > 0                                    # no /proc: ru_maxrss
+
+
+def test_the_odds_window_of_a_competition_opens_when_it_begins_to_be_followed() -> None:
+    """IA-623: before anybody looked, a missing price says nothing of the market."""
+    opens = datetime(2026, 10, 5, tzinfo=UTC)
+    assert opens == job.OPENS == job.window_of(None) == job.window_of(datetime(2026, 9, 29, 18, 51, tzinfo=UTC)), "followed since before the window"
+    later = datetime(2026, 12, 27, 22, 19, 2, tzinfo=UTC)
+    assert job.window_of(later) == later == job.window_of(later.astimezone(timezone(timedelta(hours=-5))))
