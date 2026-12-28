@@ -338,6 +338,10 @@ def test_the_limits_and_the_name_others_see(world: World, monkeypatch: pytest.Mo
     unnamed = client(JULI)
     assert read(unnamed, "")["must_name"] is True, "what goes before the @ of her address"
     assert refused(unnamed.post("/api/v1/pools", json=body)) == (409, "name_needed") == refused(unnamed.post(f"/api/v1/pools/invites/{code}"))
+    world.run("UPDATE auth.users SET display_name = %s WHERE email = %s", ("Soporte PrediGol", JULI))
+    passing = client(JULI)
+    assert read(passing, "")["must_name"] is True and refused(passing.post(f"/api/v1/pools/invites/{code}")) == (409, "name_needed"), "nor one nobody may take (SEG-044)"
+    world.run("UPDATE auth.users SET display_name = %s WHERE email = %s", ("juli.ux563-2", JULI))
     anybody = TestClient(create_app())
     assert [anybody.get(f"/api/v1/pools/invites/{code}").status_code for _ in range(61)][-2:] == [200, 429], "sixty links in five minutes"
 

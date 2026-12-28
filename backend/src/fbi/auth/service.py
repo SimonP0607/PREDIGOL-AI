@@ -39,7 +39,7 @@ from zoneinfo import available_timezones
 import psycopg
 import structlog
 
-from fbi.auth import account_mail, crypto, passwords, store, throttle, tokens, totp
+from fbi.auth import account_mail, crypto, names, passwords, store, throttle, tokens, totp
 from fbi.auth.db import write_connection
 from fbi.auth.roles import Permission, Role, is_role, permissions_for
 from fbi.auth.settings import auth_settings, session_settings
@@ -636,8 +636,9 @@ def update_preferences(principal: Principal, *, language: str | None = None, tim
             raise AuthError(422, "invalid_timezone")
         fields["timezone"] = timezone
     if display_name is not None:
-        name = display_name.strip()
-        if not 1 <= len(name) <= 80:
+        # other readers may read it (UX-563): the rule of whoever signs up (SEG-044). The owner's own is the house's
+        name = display_name.strip() if principal.role == "SUPER_ADMIN" else names.clean(display_name)
+        if name is None or not 1 <= len(name) <= 80:
             raise AuthError(422, "invalid_display_name")
         fields["display_name"] = name
     with write_connection() as conn:

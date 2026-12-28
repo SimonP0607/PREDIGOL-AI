@@ -38,7 +38,7 @@ from typing import Any, Literal, cast
 
 import structlog
 
-from fbi.auth import account_mail, passwords, store, throttle, tokens
+from fbi.auth import account_mail, names, passwords, store, throttle, tokens
 from fbi.auth.db import write_connection
 from fbi.auth.recovery import accept_link, client_key, link_invalid
 from fbi.auth.service import (
@@ -72,15 +72,7 @@ SIGNUPS = throttle.FailureWindow(max_failures=5, window_s=3600)
 """Registrations one client may attempt in an hour, whatever the addresses (every attempt counts)."""
 
 DEFAULT_TIMEZONE = "America/Bogota"
-RESERVED_NICKNAMES = frozenset({
-    "admin", "administrador", "administrator", "soporte", "support", "ayuda", "help", "predigol", "predigolai",
-    "root", "owner", "dueno", "moderador", "moderator", "staff", "equipo", "team", "oficial", "official", "sistema",
-    "system", "bot", "ia", "ai", "null", "undefined", "picks", "pronosticos", "tipster", "servicio", "service",
-})
-"""Nicknames nobody can take (compared without case, accents, spaces, dots or hyphens): they would pass for the house."""
-
 NAME_RE = re.compile(r"^[^\W\d_]+(?:[ '\u2019\-][^\W\d_]+)*$")
-NICKNAME_RE = re.compile(r"^\w[\w .\-]{1,22}\w$")
 COLOMBIAN_MOBILE_RE = re.compile(r"^\+573[0-9]{9}$")
 E164_RE = re.compile(r"^\+[1-9][0-9]{7,14}$")
 
@@ -171,20 +163,6 @@ def normalize_phone(raw: str) -> str | None:
     return text if E164_RE.match(text) else None
 
 
-def _fold(text: str) -> str:
-    import unicodedata
-
-    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
-    return re.sub(r"[\s.\-_]", "", plain).casefold()
-
-
-def clean_nickname(raw: str) -> str | None:
-    nick = raw.strip()
-    if not NICKNAME_RE.match(nick) or "@" in nick or _fold(nick) in RESERVED_NICKNAMES:
-        return None
-    return nick
-
-
 @dataclass(frozen=True, slots=True)
 class Registration:
     first_name: str
@@ -213,7 +191,7 @@ def validate(*, first_name: str, last_name: str, email: str, phone: str, nicknam
     number = normalize_phone(phone)
     if number is None:
         raise AuthError(422, "invalid_phone")
-    nick = clean_nickname(nickname)
+    nick = names.clean(nickname)
     if nick is None:
         raise AuthError(422, "invalid_nickname")
     if language not in LANGUAGES:

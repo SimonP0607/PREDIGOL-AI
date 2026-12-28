@@ -255,7 +255,7 @@ def of_reader(conn: Conn, principal: Principal, at: datetime) -> Envelope[Pools]
         row = fetch_one(conn, "SELECT round FROM core.fixtures WHERE id = %(id)s", {"id": first.fixture_id})
         asked = PoolMissing(count=len({x.fixture_id for x in gone}), first_at=first.kickoff_at, pool_id=first.pool_id, round=row["round"] if row else None)
     return ok(Pools(
-        seen_as=principal.display_name, must_name=store.shows_address(principal.display_name, principal.email), missing=asked, pools=cards,
+        seen_as=principal.display_name, must_name=store.must_name(principal.display_name, principal.email, principal.role), missing=asked, pools=cards,
         official=None if offer is None else PoolOffer(**_head(offer[0], offer[1], seasons[offer[0].season_id], user_id), code=offer[0].code)))
 
 
@@ -355,17 +355,17 @@ def options(conn: Conn, principal: Principal, at: datetime) -> Envelope[PoolOpti
     said = [PoolOption(competition=_badge(r), tournament=tournament_of(r["round"]), round=r["round"], round_name=_name(r, r["round"]),
                        starts_at=r["kickoff_at"], followed=int(r["id"]) in leagues) for r in _options(conn, at)]
     said.sort(key=lambda o: (not o.followed, leagues.index(o.competition.id) if o.followed else 0, o.competition.country or "", o.competition.name))
-    return ok(PoolOptions(seen_as=principal.display_name, must_name=store.shows_address(principal.display_name, principal.email), options=said))
+    return ok(PoolOptions(seen_as=principal.display_name, must_name=store.must_name(principal.display_name, principal.email, principal.role), options=said))
 
 
 def _named(principal: Principal) -> None:
-    if store.shows_address(principal.display_name, principal.email):
-        raise ApiError(409, "name_needed", "the others would see part of this reader's address: they choose a name first")
+    if store.must_name(principal.display_name, principal.email, principal.role):
+        raise ApiError(409, "name_needed", "the others would see part of this reader's address, or a name nobody may take: they choose one first")
 
 
 def make(conn: Conn, principal: Principal, said: PoolIn, at: datetime) -> Envelope[PoolMade]:
     """A group of the reader's. 409 ``nothing_to_play`` for a competition without a match to be played, ``name_needed`` while the name they are
-    seen by says part of their address."""
+    seen by says part of their address, or is one nobody may take (SEG-044)."""
     _named(principal)
     found = _options(conn, at, said.competition_id)
     if not found:
