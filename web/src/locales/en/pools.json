@@ -1,0 +1,260 @@
+{
+  "title": "Score pool",
+  "subtitle": "Give your scores and measure yourself against your friends.",
+  "money": "No money and no prizes: only points.",
+  "official": "PrediGol's pool",
+  "openToAll": "open to everyone",
+  "me": "You",
+  "back": "Score pool",
+  "missing": {
+    "title_one": "You have 1 score left to give",
+    "title_other": "You have {count} scores left to give",
+    "only": "It closes {when}.",
+    "first": "The first closes {when}.",
+    "go_one": "Give it",
+    "go_other": "Give them"
+  },
+  "list": {
+    "title": "Your pools",
+    "toAll": "Open to everyone",
+    "of": "of {count}",
+    "people_one": "1 person",
+    "people_other": "{count} people",
+    "over": "Finished",
+    "closed": "Closed",
+    "make": "Start a pool",
+    "join": "Join",
+    "none": {
+      "title": "You are not in any yet",
+      "text": "Start yours and invite your friends, or join with the link they send you."
+    },
+    "rules": "How it works"
+  },
+  "tabs": {
+    "label": "Parts of the pool",
+    "scores": "Scores",
+    "table": "Table",
+    "group": "Group"
+  },
+  "until": {
+    "round": "{round} only"
+  },
+  "rounds": {
+    "previous": "The one before",
+    "next": "The next one",
+    "played_one": "1 round so far",
+    "played_other": "{count} rounds so far",
+    "none": {
+      "title": "No matches yet",
+      "text": "They appear here as soon as they are known."
+    }
+  },
+  "score": {
+    "saved": "Saved",
+    "saving": "Saving…",
+    "missing": "Yours is missing",
+    "failed": "Not saved",
+    "retry": "Try again",
+    "closed": "Closed",
+    "live": "In play",
+    "finished": "Full time",
+    "postponed": "Postponed",
+    "void": "Doesn't count",
+    "less": "One goal fewer for {team}",
+    "more": "One goal more for {team}",
+    "goals": "{team} goals",
+    "unsaid": "not given",
+    "yours": "Yours: {score}",
+    "none": "You gave no score",
+    "points": "+{count}",
+    "kept": "Yours is kept: it counts the day the match is played.",
+    "each": "How everyone did",
+    "eachNow": "What everyone said"
+  },
+  "others": {
+    "title": "PrediGol plays too.",
+    "with": "Its scores and everyone else's are shown when each match starts.",
+    "text": "Everyone else's scores are shown when each match starts."
+  },
+  "closes": "Each score closes when its match starts. The one at 90 minutes counts.",
+  "table": {
+    "exact_one": "1 exact",
+    "exact_other": "{count} exact",
+    "up": "Went up",
+    "down": "Went down",
+    "none": "No match has finished yet. The table starts with the first one.",
+    "last": "Your {round}",
+    "points_one": "point",
+    "points_other": "points",
+    "exacts_one": "exact",
+    "exacts_other": "exact",
+    "ofRound": "in the round",
+    "share": "Share my place",
+    "how": "3 points for the exact score and 1 for the result.",
+    "label": "Table of {name}",
+    "place": "Place",
+    "who": "Who",
+    "pointsHead": "Points"
+  },
+  "ended": {
+    "won": "It's over, and you won it.",
+    "place": "It's over. You finished {place} of {count}.",
+    "over": "It's over.",
+    "closed": "Whoever started it closed it. The table stays as it is."
+  },
+  "game": {
+    "finished": "Full time · how everyone did",
+    "live": "In play · what everyone said",
+    "none": "Gave none",
+    "split": "What the group said most",
+    "draw": "Draw",
+    "page": "See the match page",
+    "notYet": {
+      "title": "It hasn't started yet",
+      "text": "Everyone else's scores are shown when the match starts."
+    }
+  },
+  "group": {
+    "invite": "Invite with this link",
+    "inviteText": "Anyone with an active membership can join.",
+    "copy": "Copy the link",
+    "copied": "Link copied",
+    "copyFailed": "We couldn't copy it. The link is {link}",
+    "whatsapp": "Send on WhatsApp",
+    "message": "I'm inviting you to “{name}”, the {competition} score pool on PrediGol. Join with this link:",
+    "people": "Who is in it",
+    "count": "{count} of {most}",
+    "owner": "Started it",
+    "outTitle": "The ones you removed",
+    "putOut": "Remove",
+    "putOutTitle": "Remove {name}?",
+    "putOutText": "They stop seeing this pool and the link no longer works for them. You can let them back whenever you want.",
+    "letBack": "Let them back",
+    "rename": "Change the name",
+    "renameTitle": "What it is called",
+    "save": "Save",
+    "close": "Close the pool",
+    "closeTitle": "Close “{name}”?",
+    "closeText": "The table stays as it is and nobody can join or give scores any more. It can't be opened again.",
+    "leave": "Leave the pool",
+    "leaveTitle": "Leave “{name}”?",
+    "leaveText": "You stop seeing it and leave the table. The link brings you back.",
+    "leaveOverText": "You stop seeing it and leave the table. As it is over, you will not be able to come back.",
+    "official": "It is open to everyone with an active membership."
+  },
+  "seen": {
+    "as": "The others see you as “{name}”.",
+    "change": "Change",
+    "label": "How the others will see you",
+    "need": "Your current name shows part of your e-mail. Choose another one.",
+    "taken": "Somebody else already has that name.",
+    "only": "Only the people in your pools see it."
+  },
+  "make": {
+    "title": "Start a pool",
+    "subtitle": "Two details and you invite.",
+    "name": "What it is called",
+    "placeholder": "The office pool",
+    "competition": "Which competition",
+    "other": "Find another",
+    "search": "Type a competition or a country",
+    "nothing": "None with matches to play is called that.",
+    "until": "Until when",
+    "end": "To the end",
+    "round": "This round only",
+    "starts": "Starts {when} · {round}",
+    "predigol": "Let PrediGol play too",
+    "submit": "Start it and invite",
+    "after": "When you start it we give you the link, for WhatsApp or to copy.",
+    "limits": "Up to 50 people in a pool. Whoever starts it can change its name, remove somebody or close it.",
+    "none": {
+      "title": "There are no matches to play",
+      "text": "You can start one as soon as the next fixtures are out."
+    }
+  },
+  "invited": {
+    "title": "You are invited to a pool",
+    "official": "A pool open to everyone",
+    "with_one": "Give your scores and measure yourself against 1 more",
+    "with_other": "Give your scores and measure yourself against {count} more",
+    "first": "Give your scores and measure yourself against your friends",
+    "predigol": "And against PrediGol, which plays too.",
+    "enter": "Join the pool",
+    "account": "Sign in and join",
+    "noAccount": "To play you need a PrediGol account with an active membership.",
+    "member": "To play you need an active membership.",
+    "membership": "See my membership",
+    "over": "This pool is over.",
+    "full": "This pool is full: it holds 50 people.",
+    "gone": {
+      "title": "This link leads to no pool",
+      "text": "Ask whoever invited you to send it again."
+    },
+    "adults": "No money and no prizes: only points. Over 18s only."
+  },
+  "how": {
+    "title": "How it works",
+    "one": "You give the score of each match before it starts.",
+    "two": "3 points if it is exact, 1 if you get the winner or the draw right.",
+    "three": "The table moves by itself when each match ends."
+  },
+  "rules": {
+    "title": "The rules of the pool",
+    "points": {
+      "title": "Points",
+      "text": "3 for the exact score. 1 for getting the winner, or the draw, right."
+    },
+    "score": {
+      "title": "Which score counts",
+      "text": "The one at 90 minutes with stoppage time, without extra time or penalties."
+    },
+    "closes": {
+      "title": "When it closes",
+      "text": "Each score, when its match starts. After that it can't be changed."
+    },
+    "level": {
+      "title": "Level on points",
+      "text": "Whoever has more exact scores goes first. If still level, they share the place."
+    },
+    "postponed": {
+      "title": "If a match is postponed",
+      "text": "Your score is kept and counts the day it is played."
+    },
+    "predigol": {
+      "title": "PrediGol",
+      "text": "Plays the score it sees as most likely. It gives it before the match, like everyone."
+    },
+    "seen": {
+      "title": "Who sees you",
+      "text": "Only your visible name and your scores, and only the people in your pool. Never your e-mail."
+    },
+    "notices": {
+      "title": "Notices",
+      "text": "One per round if a score of yours is missing, and one at the end with your place. You turn them off in Profile."
+    }
+  },
+  "share": {
+    "text": "I'm {place} of {count} in “{name}”, the {competition} score pool on PrediGol.",
+    "ended": "I finished {place} of {count} in “{name}”, the {competition} score pool on PrediGol.",
+    "copied": "Copied",
+    "failed": "We couldn't copy it. The link is {link}"
+  },
+  "errors": {
+    "invalid_name": "Give it a name of 3 to 40 letters.",
+    "name_goes_elsewhere": "The name can't have links, e-mails or phone numbers.",
+    "nothing_to_play": "That competition has no matches to play.",
+    "too_many_made": "You can have 10 pools of your own at once. Close one to start another.",
+    "too_many_in": "You can be in 30 pools at once. Leave one to join another.",
+    "pool_full": "This pool is full: it holds 50 people.",
+    "pool_over": "This pool is over.",
+    "put_out": "Whoever started this pool removed you. Ask them to let you back.",
+    "match_started": "That match has already started.",
+    "failed": "We couldn't do it. Try again."
+  },
+  "home": {
+    "title_one": "You have 1 score left to give in the pool",
+    "title_other": "You have {count} scores left to give in the pool",
+    "only": "It closes {when}",
+    "first": "The first closes {when}"
+  }
+}

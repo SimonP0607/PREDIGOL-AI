@@ -11,7 +11,10 @@ import { fold } from "@/lib/glossary";
 import { NO_REACH, reachPhrase, type Reach } from "./reach";
 
 export const FAQ_GROUPS = [
-  { id: "start", items: ["what_is", "no_pick", "forecast_pick", "no_forecast", "guarantee"] },
+  {
+    id: "start",
+    items: ["what_is", "no_pick", "forecast_pick", "no_forecast", "guarantee", "pool"],
+  },
   { id: "account", items: ["cant_sign_in", "change_email", "two_steps", "language_zone"] },
   { id: "membership", items: ["renew", "membership_ends", "trial"] },
   { id: "picks", items: ["what_pick", "own_selection", "parlay"] },
@@ -31,6 +34,7 @@ export const FAQ_LINKS: Partial<Record<FaqId, { to: string; label: string }>> = 
   what_is: { to: "/help/how-it-works", label: "how" },
   no_pick: { to: "/picks", label: "picks" },
   guarantee: { to: "/transparency", label: "transparency" },
+  pool: { to: "/polla/reglas", label: "poolRules" },
   what_pick: { to: "/help/how-it-works#card-picks", label: "how" },
   two_steps: { to: "/profile#security", label: "profile" },
   language_zone: { to: "/profile#region", label: "region" },

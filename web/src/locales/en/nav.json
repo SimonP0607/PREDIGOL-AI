@@ -37,6 +37,7 @@
     "streaks": "Teams repeating the same thing",
     "tv": "The time and the channel, in Colombia",
     "serves": "Where it ends up with each result",
+    "pool": "Your scores against your friends and PrediGol",
     "challenge": "A hidden player, a new one every day"
   },
   "install": {
@@ -92,5 +93,6 @@
   "streaks": "Streaks",
   "tv": "Where to watch",
   "serves": "What helps your team",
+  "pool": "Score pool",
   "challenge": "Daily challenge"
 }

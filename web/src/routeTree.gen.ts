@@ -83,6 +83,9 @@ import { Route as ParlaysHistoryRouteImport } from './routes/parlays_.history'
 import { Route as PicksIndexRouteImport } from './routes/picks.index'
 import { Route as PicksPickIdRouteImport } from './routes/picks.$pickId'
 import { Route as PlayersPlayerIdRouteImport } from './routes/players.$playerId'
+import { Route as PollaIndexRouteImport } from './routes/polla.index'
+import { Route as PollaCrearRouteImport } from './routes/polla.crear'
+import { Route as PollaReglasRouteImport } from './routes/polla.reglas'
 import { Route as ProfileIndexRouteImport } from './routes/profile.index'
 import { Route as ProfileSectionRouteImport } from './routes/profile.$section'
 import { Route as TeamsIndexRouteImport } from './routes/teams.index'
@@ -98,6 +101,9 @@ import { Route as AdminRefereesRefereeIdRouteImport } from './routes/admin.refer
 import { Route as AdminUsersIndexRouteImport } from './routes/admin.users.index'
 import { Route as AdminUsersUserIdRouteImport } from './routes/admin.users.$userId'
 import { Route as HelpMessagesTicketIdRouteImport } from './routes/help.messages.$ticketId'
+import { Route as PollaIdIndexRouteImport } from './routes/polla.$id.index'
+import { Route as PollaIdFixtureIdRouteImport } from './routes/polla.$id.$fixtureId'
+import { Route as PollaICodeRouteImport } from './routes/polla.i.$code'
 import { Route as NewsItemFixtureIdItemIdRouteImport } from './routes/news.item.$fixtureId.$itemId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -471,6 +477,21 @@ const PlayersPlayerIdRoute = PlayersPlayerIdRouteImport.update({
   path: '/players/$playerId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PollaIndexRoute = PollaIndexRouteImport.update({
+  id: '/polla/',
+  path: '/polla/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PollaCrearRoute = PollaCrearRouteImport.update({
+  id: '/polla/crear',
+  path: '/polla/crear',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PollaReglasRoute = PollaReglasRouteImport.update({
+  id: '/polla/reglas',
+  path: '/polla/reglas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileIndexRoute = ProfileIndexRouteImport.update({
   id: '/profile/',
   path: '/profile/',
@@ -544,6 +565,21 @@ const AdminUsersUserIdRoute = AdminUsersUserIdRouteImport.update({
 const HelpMessagesTicketIdRoute = HelpMessagesTicketIdRouteImport.update({
   id: '/help/messages/$ticketId',
   path: '/help/messages/$ticketId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PollaIdIndexRoute = PollaIdIndexRouteImport.update({
+  id: '/polla/$id/',
+  path: '/polla/$id/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PollaIdFixtureIdRoute = PollaIdFixtureIdRouteImport.update({
+  id: '/polla/$id/$fixtureId',
+  path: '/polla/$id/$fixtureId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PollaICodeRoute = PollaICodeRouteImport.update({
+  id: '/polla/i/$code',
+  path: '/polla/i/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewsItemFixtureIdItemIdRoute = NewsItemFixtureIdItemIdRouteImport.update({
@@ -620,6 +656,8 @@ export interface FileRoutesByFullPath {
   '/parlays/history': typeof ParlaysHistoryRoute
   '/picks/$pickId': typeof PicksPickIdRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
+  '/polla/crear': typeof PollaCrearRoute
+  '/polla/reglas': typeof PollaReglasRoute
   '/profile/$section': typeof ProfileSectionRoute
   '/teams/$teamId': typeof TeamsTeamIdRoute
   '/transparency/methodology': typeof TransparencyMethodologyRoute
@@ -630,6 +668,7 @@ export interface FileRoutesByFullPath {
   '/news/': typeof NewsIndexRoute
   '/odds/': typeof OddsIndexRoute
   '/picks/': typeof PicksIndexRoute
+  '/polla/': typeof PollaIndexRoute
   '/profile/': typeof ProfileIndexRoute
   '/teams/': typeof TeamsIndexRoute
   '/transparency/': typeof TransparencyIndexRoute
@@ -638,10 +677,13 @@ export interface FileRoutesByFullPath {
   '/admin/referees/$refereeId': typeof AdminRefereesRefereeIdRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/help/messages/$ticketId': typeof HelpMessagesTicketIdRoute
+  '/polla/$id/$fixtureId': typeof PollaIdFixtureIdRoute
+  '/polla/i/$code': typeof PollaICodeRoute
   '/admin/customers/': typeof AdminCustomersIndexRoute
   '/admin/players/': typeof AdminPlayersIndexRoute
   '/admin/referees/': typeof AdminRefereesIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
+  '/polla/$id/': typeof PollaIdIndexRoute
   '/news/item/$fixtureId/$itemId': typeof NewsItemFixtureIdItemIdRoute
 }
 export interface FileRoutesByTo {
@@ -711,6 +753,8 @@ export interface FileRoutesByTo {
   '/parlays/history': typeof ParlaysHistoryRoute
   '/picks/$pickId': typeof PicksPickIdRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
+  '/polla/crear': typeof PollaCrearRoute
+  '/polla/reglas': typeof PollaReglasRoute
   '/profile/$section': typeof ProfileSectionRoute
   '/teams/$teamId': typeof TeamsTeamIdRoute
   '/transparency/methodology': typeof TransparencyMethodologyRoute
@@ -721,6 +765,7 @@ export interface FileRoutesByTo {
   '/news': typeof NewsIndexRoute
   '/odds': typeof OddsIndexRoute
   '/picks': typeof PicksIndexRoute
+  '/polla': typeof PollaIndexRoute
   '/profile': typeof ProfileIndexRoute
   '/teams': typeof TeamsIndexRoute
   '/transparency': typeof TransparencyIndexRoute
@@ -729,10 +774,13 @@ export interface FileRoutesByTo {
   '/admin/referees/$refereeId': typeof AdminRefereesRefereeIdRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/help/messages/$ticketId': typeof HelpMessagesTicketIdRoute
+  '/polla/$id/$fixtureId': typeof PollaIdFixtureIdRoute
+  '/polla/i/$code': typeof PollaICodeRoute
   '/admin/customers': typeof AdminCustomersIndexRoute
   '/admin/players': typeof AdminPlayersIndexRoute
   '/admin/referees': typeof AdminRefereesIndexRoute
   '/admin/users': typeof AdminUsersIndexRoute
+  '/polla/$id': typeof PollaIdIndexRoute
   '/news/item/$fixtureId/$itemId': typeof NewsItemFixtureIdItemIdRoute
 }
 export interface FileRoutesById {
@@ -804,6 +852,8 @@ export interface FileRoutesById {
   '/parlays_/history': typeof ParlaysHistoryRoute
   '/picks/$pickId': typeof PicksPickIdRoute
   '/players/$playerId': typeof PlayersPlayerIdRoute
+  '/polla/crear': typeof PollaCrearRoute
+  '/polla/reglas': typeof PollaReglasRoute
   '/profile/$section': typeof ProfileSectionRoute
   '/teams/$teamId': typeof TeamsTeamIdRoute
   '/transparency/methodology': typeof TransparencyMethodologyRoute
@@ -814,6 +864,7 @@ export interface FileRoutesById {
   '/news/': typeof NewsIndexRoute
   '/odds/': typeof OddsIndexRoute
   '/picks/': typeof PicksIndexRoute
+  '/polla/': typeof PollaIndexRoute
   '/profile/': typeof ProfileIndexRoute
   '/teams/': typeof TeamsIndexRoute
   '/transparency/': typeof TransparencyIndexRoute
@@ -822,10 +873,13 @@ export interface FileRoutesById {
   '/admin/referees/$refereeId': typeof AdminRefereesRefereeIdRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
   '/help/messages/$ticketId': typeof HelpMessagesTicketIdRoute
+  '/polla/$id/$fixtureId': typeof PollaIdFixtureIdRoute
+  '/polla/i/$code': typeof PollaICodeRoute
   '/admin/customers/': typeof AdminCustomersIndexRoute
   '/admin/players/': typeof AdminPlayersIndexRoute
   '/admin/referees/': typeof AdminRefereesIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
+  '/polla/$id/': typeof PollaIdIndexRoute
   '/news/item/$fixtureId/$itemId': typeof NewsItemFixtureIdItemIdRoute
 }
 export interface FileRouteTypes {
@@ -898,6 +952,8 @@ export interface FileRouteTypes {
     | '/parlays/history'
     | '/picks/$pickId'
     | '/players/$playerId'
+    | '/polla/crear'
+    | '/polla/reglas'
     | '/profile/$section'
     | '/teams/$teamId'
     | '/transparency/methodology'
@@ -908,6 +964,7 @@ export interface FileRouteTypes {
     | '/news/'
     | '/odds/'
     | '/picks/'
+    | '/polla/'
     | '/profile/'
     | '/teams/'
     | '/transparency/'
@@ -916,10 +973,13 @@ export interface FileRouteTypes {
     | '/admin/referees/$refereeId'
     | '/admin/users/$userId'
     | '/help/messages/$ticketId'
+    | '/polla/$id/$fixtureId'
+    | '/polla/i/$code'
     | '/admin/customers/'
     | '/admin/players/'
     | '/admin/referees/'
     | '/admin/users/'
+    | '/polla/$id/'
     | '/news/item/$fixtureId/$itemId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -989,6 +1049,8 @@ export interface FileRouteTypes {
     | '/parlays/history'
     | '/picks/$pickId'
     | '/players/$playerId'
+    | '/polla/crear'
+    | '/polla/reglas'
     | '/profile/$section'
     | '/teams/$teamId'
     | '/transparency/methodology'
@@ -999,6 +1061,7 @@ export interface FileRouteTypes {
     | '/news'
     | '/odds'
     | '/picks'
+    | '/polla'
     | '/profile'
     | '/teams'
     | '/transparency'
@@ -1007,10 +1070,13 @@ export interface FileRouteTypes {
     | '/admin/referees/$refereeId'
     | '/admin/users/$userId'
     | '/help/messages/$ticketId'
+    | '/polla/$id/$fixtureId'
+    | '/polla/i/$code'
     | '/admin/customers'
     | '/admin/players'
     | '/admin/referees'
     | '/admin/users'
+    | '/polla/$id'
     | '/news/item/$fixtureId/$itemId'
   id:
     | '__root__'
@@ -1081,6 +1147,8 @@ export interface FileRouteTypes {
     | '/parlays_/history'
     | '/picks/$pickId'
     | '/players/$playerId'
+    | '/polla/crear'
+    | '/polla/reglas'
     | '/profile/$section'
     | '/teams/$teamId'
     | '/transparency/methodology'
@@ -1091,6 +1159,7 @@ export interface FileRouteTypes {
     | '/news/'
     | '/odds/'
     | '/picks/'
+    | '/polla/'
     | '/profile/'
     | '/teams/'
     | '/transparency/'
@@ -1099,10 +1168,13 @@ export interface FileRouteTypes {
     | '/admin/referees/$refereeId'
     | '/admin/users/$userId'
     | '/help/messages/$ticketId'
+    | '/polla/$id/$fixtureId'
+    | '/polla/i/$code'
     | '/admin/customers/'
     | '/admin/players/'
     | '/admin/referees/'
     | '/admin/users/'
+    | '/polla/$id/'
     | '/news/item/$fixtureId/$itemId'
   fileRoutesById: FileRoutesById
 }
@@ -1144,6 +1216,8 @@ export interface RootRouteChildren {
   ParlaysHistoryRoute: typeof ParlaysHistoryRoute
   PicksPickIdRoute: typeof PicksPickIdRoute
   PlayersPlayerIdRoute: typeof PlayersPlayerIdRoute
+  PollaCrearRoute: typeof PollaCrearRoute
+  PollaReglasRoute: typeof PollaReglasRoute
   ProfileSectionRoute: typeof ProfileSectionRoute
   TeamsTeamIdRoute: typeof TeamsTeamIdRoute
   TransparencyMethodologyRoute: typeof TransparencyMethodologyRoute
@@ -1153,10 +1227,14 @@ export interface RootRouteChildren {
   NewsIndexRoute: typeof NewsIndexRoute
   OddsIndexRoute: typeof OddsIndexRoute
   PicksIndexRoute: typeof PicksIndexRoute
+  PollaIndexRoute: typeof PollaIndexRoute
   ProfileIndexRoute: typeof ProfileIndexRoute
   TeamsIndexRoute: typeof TeamsIndexRoute
   TransparencyIndexRoute: typeof TransparencyIndexRoute
   HelpMessagesTicketIdRoute: typeof HelpMessagesTicketIdRoute
+  PollaIdFixtureIdRoute: typeof PollaIdFixtureIdRoute
+  PollaICodeRoute: typeof PollaICodeRoute
+  PollaIdIndexRoute: typeof PollaIdIndexRoute
   NewsItemFixtureIdItemIdRoute: typeof NewsItemFixtureIdItemIdRoute
 }
 
@@ -1680,6 +1758,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlayersPlayerIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/polla/': {
+      id: '/polla/'
+      path: '/polla'
+      fullPath: '/polla/'
+      preLoaderRoute: typeof PollaIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/polla/crear': {
+      id: '/polla/crear'
+      path: '/polla/crear'
+      fullPath: '/polla/crear'
+      preLoaderRoute: typeof PollaCrearRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/polla/reglas': {
+      id: '/polla/reglas'
+      path: '/polla/reglas'
+      fullPath: '/polla/reglas'
+      preLoaderRoute: typeof PollaReglasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile/': {
       id: '/profile/'
       path: '/profile'
@@ -1783,6 +1882,27 @@ declare module '@tanstack/react-router' {
       path: '/help/messages/$ticketId'
       fullPath: '/help/messages/$ticketId'
       preLoaderRoute: typeof HelpMessagesTicketIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/polla/$id/': {
+      id: '/polla/$id/'
+      path: '/polla/$id'
+      fullPath: '/polla/$id/'
+      preLoaderRoute: typeof PollaIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/polla/$id/$fixtureId': {
+      id: '/polla/$id/$fixtureId'
+      path: '/polla/$id/$fixtureId'
+      fullPath: '/polla/$id/$fixtureId'
+      preLoaderRoute: typeof PollaIdFixtureIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/polla/i/$code': {
+      id: '/polla/i/$code'
+      path: '/polla/i/$code'
+      fullPath: '/polla/i/$code'
+      preLoaderRoute: typeof PollaICodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/news/item/$fixtureId/$itemId': {
@@ -1919,6 +2039,8 @@ const rootRouteChildren: RootRouteChildren = {
   ParlaysHistoryRoute: ParlaysHistoryRoute,
   PicksPickIdRoute: PicksPickIdRoute,
   PlayersPlayerIdRoute: PlayersPlayerIdRoute,
+  PollaCrearRoute: PollaCrearRoute,
+  PollaReglasRoute: PollaReglasRoute,
   ProfileSectionRoute: ProfileSectionRoute,
   TeamsTeamIdRoute: TeamsTeamIdRoute,
   TransparencyMethodologyRoute: TransparencyMethodologyRoute,
@@ -1928,10 +2050,14 @@ const rootRouteChildren: RootRouteChildren = {
   NewsIndexRoute: NewsIndexRoute,
   OddsIndexRoute: OddsIndexRoute,
   PicksIndexRoute: PicksIndexRoute,
+  PollaIndexRoute: PollaIndexRoute,
   ProfileIndexRoute: ProfileIndexRoute,
   TeamsIndexRoute: TeamsIndexRoute,
   TransparencyIndexRoute: TransparencyIndexRoute,
   HelpMessagesTicketIdRoute: HelpMessagesTicketIdRoute,
+  PollaIdFixtureIdRoute: PollaIdFixtureIdRoute,
+  PollaICodeRoute: PollaICodeRoute,
+  PollaIdIndexRoute: PollaIdIndexRoute,
   NewsItemFixtureIdItemIdRoute: NewsItemFixtureIdItemIdRoute,
 }
 export const routeTree = rootRouteImport

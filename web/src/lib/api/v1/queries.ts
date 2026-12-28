@@ -565,6 +565,42 @@ export const live = {
     staleTime: MINUTE,
     retry: false,
   }),
+  /** La polla (UX-563): the reader's groups. What they do changes it, and each match that ends. */
+  pools: { queryKey: ["v1", "pools"], queryFn: v1.pools, staleTime: MINUTE },
+  pool: (id: number | string, round?: string) => ({
+    queryKey: ["v1", "pools", String(id), "round", round ?? "now"],
+    queryFn: () => v1.pool(id, round),
+    staleTime: MINUTE,
+    refetchInterval: 2 * MINUTE,
+  }),
+  poolTable: (id: number | string) => ({
+    queryKey: ["v1", "pools", String(id), "table"],
+    queryFn: () => v1.poolTable(id),
+    staleTime: MINUTE,
+    refetchInterval: 2 * MINUTE,
+  }),
+  poolPeople: (id: number | string) => ({
+    queryKey: ["v1", "pools", String(id), "people"],
+    queryFn: () => v1.poolPeople(id),
+    staleTime: MINUTE,
+  }),
+  poolGame: (id: number | string, fixtureId: number | string) => ({
+    queryKey: ["v1", "pools", String(id), "match", String(fixtureId)],
+    queryFn: () => v1.poolGame(id, fixtureId),
+    staleTime: MINUTE,
+    refetchInterval: 2 * MINUTE,
+  }),
+  poolOptions: {
+    queryKey: ["v1", "pool-options"],
+    queryFn: v1.poolOptions,
+    staleTime: 10 * MINUTE,
+  },
+  poolInvite: (code: string) => ({
+    queryKey: ["v1", "pool-invite", code],
+    queryFn: () => v1.poolInvite(code),
+    staleTime: MINUTE,
+    retry: false,
+  }),
   challengePlayers: (q: string) => ({
     queryKey: ["v1", "challenge", "players", q],
     queryFn: () => v1.challengePlayers(q),

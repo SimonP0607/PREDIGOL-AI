@@ -111,6 +111,17 @@ import type {
 import type { MatchNeedsOut, TeamNeeds } from "./types_team_needs";
 import type { Challenge, ChallengeName } from "./types_challenge";
 import type { MatchVote, VoteChoice } from "./types_votes";
+import type {
+  PoolGame,
+  PoolIn,
+  PoolInvite,
+  PoolOptions,
+  PoolPeople,
+  Pools,
+  PoolScore,
+  PoolSheet,
+  PoolTable,
+} from "./types_pools";
 import type { ExpectedTableOut } from "./types_expected";
 import type { PlayerMatchesOut } from "./types_playermatches";
 import type {
@@ -967,6 +978,35 @@ export const v1 = {
   /** Votes, or changes the vote. 409 `match_started` once it started. */
   castVote: (id: number | string, choice: VoteChoice) =>
     putJson<Envelope<MatchVote>>(`/matches/${id}/vote`, { choice }),
+  /** La polla (UX-563): the reader's groups, the scores they have still to say and PrediGol's own while they are not in it. */
+  pools: () => getJson<Envelope<Pools>>("/pools"),
+  /** A round of a group with the reader's scores; without `round`, the one that asks for something. */
+  pool: (id: number | string, round?: string) =>
+    getJson<Envelope<PoolSheet>>(`/pools/${id}`, { round }),
+  poolTable: (id: number | string) => getJson<Envelope<PoolTable>>(`/pools/${id}/table`),
+  poolPeople: (id: number | string) => getJson<Envelope<PoolPeople>>(`/pools/${id}/people`),
+  /** What each one said of a match, once it started: 409 `match_not_started` until then. */
+  poolGame: (id: number | string, fixtureId: number | string) =>
+    getJson<Envelope<PoolGame>>(`/pools/${id}/matches/${fixtureId}`),
+  /** The competitions a group may be of, the reader's before. */
+  poolOptions: () => getJson<Envelope<PoolOptions>>("/pools/options"),
+  /** Makes one. 409 `name_needed`, `nothing_to_play`, `too_many_made`, `too_many_in`; 422 `invalid_name`, `name_goes_elsewhere`. */
+  makePool: (body: PoolIn) => postJson<Envelope<{ id: number }>>("/pools", body),
+  /** Says the score of a match, or changes it. 409 `match_started`, `not_in_a_pool`. */
+  poolScore: (fixtureId: number, said: PoolScore) =>
+    putJson<Envelope<{ fixture_id: number; said: PoolScore }>>(`/pools/scores/${fixtureId}`, said),
+  /** What a link says, without a session: nobody's name. */
+  poolInvite: (code: string) =>
+    getJson<Envelope<PoolInvite>>(`/pools/invites/${encodeURIComponent(code)}`),
+  /** Enters the group of a link. 403 `put_out`; 409 `name_needed`, `pool_over`, `pool_full`, `too_many_in`. */
+  joinPool: (code: string) =>
+    postJson<Envelope<{ id: number }>>(`/pools/invites/${encodeURIComponent(code)}`, {}),
+  renamePool: (id: number, name: string) => patchJson<void>(`/pools/${id}`, { name }),
+  closePool: (id: number) => postJson<void>(`/pools/${id}/close`, {}),
+  /** Puts somebody out, or lets them back. */
+  putOutOfPool: (id: number, member: number, out: boolean) =>
+    patchJson<void>(`/pools/${id}/people/${member}`, { out }),
+  leavePool: (id: number) => deleteJson<void>(`/pools/${id}/people/me`),
   /** The players whose name goes with what is typed. */
   challengePlayers: (q: string) => getJson<Envelope<ChallengeName[]>>("/challenge/players", { q }),
   /** BE-124 (PM-09-06): a competition's expected table with the provider's xG. 404 while FBI_EXPECTED_TABLE is off; `not_available` without rows. */

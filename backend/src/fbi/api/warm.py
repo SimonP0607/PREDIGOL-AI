@@ -12,6 +12,7 @@ The rules of the competitions are some 150 files that each process reads once an
 waited for them too (that table took 3.8 s on 22-dic-2026, and 0.2 s the next time). They are read as soon as the process starts (UX-361).
 So are the names of the competitions' sheets, before them: the first search after a deploy waited nine seconds for them that day (IA-514).
 The hidden player of the next days (UX-526) is chosen here too: he is looked for among thousands, and each day begins during the backup.
+And what «La polla» does with nobody asking (UX-563): PrediGol's own group, PrediGol's score of each match that starts, the end of a group.
 The rivalries, the words of the rounds and the names of the outlets are three more files of the same kind: the first match and the first news
 opened after a deploy waited a second and a half for them (IA-599).
 
@@ -45,6 +46,7 @@ from fbi.api.services import (
     explorer,
     odds,
     ops,
+    pool_keeper,
     search_v2,
     streaks,
     transparency,
@@ -74,6 +76,7 @@ JOBS: tuple[Job, ...] = (
     Job("players.active", center.most_active, every_s=center.ACTIVE_SECONDS * 2 / 3),
     Job("streaks", streaks.everything, every_s=streaks.KEPT_SECONDS * 2 / 3),
     Job("challenge", challenge_choice.ready, every_s=challenge_choice.KEPT_SECONDS * 2 / 3),
+    Job("pools", pool_keeper.ready, every_s=pool_keeper.KEPT_SECONDS * 2 / 3),
     Job("transparency.common", transparency.common_now, every_s=transparency.COMMON_SECONDS * 2 / 3),
     Job("analytics.competitions", explorer.competitions, every_s=explorer.CACHE_SECONDS * 2 / 3),
     Job("analytics.coverage", explorer.coverage, every_s=explorer.CACHE_SECONDS * 2 / 3),

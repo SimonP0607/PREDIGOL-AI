@@ -157,6 +157,10 @@ export const SYNONYMS: Record<string, readonly string[]> = {
   combinada: ["parlay"],
   combinadas: ["parlay"],
   apuesta: ["pick"],
+  quiniela: ["polla", "pool"],
+  porra: ["polla", "pool"],
+  prode: ["polla", "pool"],
+  penca: ["polla", "pool"],
 };
 
 /** The words of a text, folded. */

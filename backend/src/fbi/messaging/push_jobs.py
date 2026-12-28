@@ -5,6 +5,7 @@
     match_reminders     the bell the reader rang: «Empieza en 30 minutos», at that minute (quiet hours or not)
     digest              once a day, from 09:00 in the reader's zone: the matches of their teams and leagues today
     picks_today         once a day (UX-521): how many picks there are and the first match, as soon as there are
+    pool_notices        «La polla» (UX-563): the scores a reader has still to say, once a round and at most once a day, and where they ended
     membership          the cover ends within a day (the e-mails of A8 go on: the important never depends on push only)
     dispatch            every tick: what is due, to every live device of its reader, with the rules of
                         ``fbi.customer.push`` - quiet hours, the daily ceiling, the categories switched off - and the push
@@ -17,6 +18,7 @@ here reads PrediGol Intelligence: what the reader saved, what they follow, the m
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, time, timedelta
@@ -29,7 +31,7 @@ import structlog
 from psycopg.rows import dict_row
 
 from fbi.core import calendar, selection_words
-from fbi.customer import membership, wellbeing
+from fbi.customer import membership, pools, wellbeing
 from fbi.customer import push as rules
 from fbi.customer import telegram as links
 from fbi.customer.bot_say import Key, Say
@@ -79,12 +81,13 @@ class JobsReport:
     reminders: int = 0
     digests: int = 0
     picks: int = 0
+    pools: int = 0
     membership: int = 0
     errors: list[str] = field(default_factory=list)
 
     @property
     def total(self) -> int:
-        return self.results + self.lineups + self.reminders + self.digests + self.picks + self.membership
+        return self.results + self.lineups + self.reminders + self.digests + self.picks + self.pools + self.membership
 
 
 RESULTS_SQL = f"""
@@ -338,6 +341,93 @@ def picks_today(conn: psycopg.Connection[Any], *, at: datetime) -> int:
     return done
 
 
+POOL_LEAD: Final = timedelta(hours=6)
+"""How long before the first match without a score a reader is told of it."""
+POOL_EVENING: Final = time(20, 0)
+"""When they are told instead, the evening before, of one whose hour falls in the quiet hours."""
+POOL_LOOK: Final = timedelta(hours=18)
+"""How far to look for that match: from the evening before to one that starts just before two in the afternoon."""
+POOL_READERS_SQL = f"""
+SELECT a.id, a.email, a.role, a.language, a.timezone,
+       (SELECT p.time_format FROM customer.preferences p WHERE p.user_id = a.id) AS time_format
+  FROM auth.users a
+ WHERE a.status = 'active' AND a.id = ANY(%(users)s) AND {_for('a.id')}
+   AND NOT EXISTS (SELECT 1 FROM customer.wellbeing w WHERE w.user_id = a.id AND w.paused_until > %(at)s)
+"""
+"""Nobody is asked to say a score in the pause they asked for."""
+POOL_MATCH_SQL = """
+SELECT th.name AS home, ta.name AS away, th.is_national AS home_national, ta.is_national AS away_national
+  FROM core.fixtures f JOIN core.teams th ON th.id = f.home_team_id JOIN core.teams ta ON ta.id = f.away_team_id WHERE f.id = %s
+"""
+POOL_TOLD_SQL = """
+SELECT 1 FROM customer.push_notices WHERE user_id = %(u)s AND category = 'pools'
+   AND (dedup_key = %(key)s OR (dedup_key LIKE 'pools:missing:%%' AND created_at >= %(start)s AND created_at < %(end)s)) LIMIT 1
+"""
+POOL_ENDS_SQL = f"""
+SELECT p.id, p.name, m.user_id, m.place, a.email, a.role, a.language, a.timezone, p.ended_at,
+       (SELECT count(*) FROM customer.pool_members o WHERE o.pool_id = p.id AND o.out_at IS NULL) + p.predigol::int AS players
+  FROM customer.pools p
+  JOIN customer.pool_members m ON m.pool_id = p.id AND m.out_at IS NULL AND m.place IS NOT NULL
+  JOIN auth.users a ON a.id = m.user_id AND a.status = 'active'
+ WHERE p.ended_at > %(since)s AND p.ended_at <= %(at)s AND {_for('m.user_id')}
+   AND NOT EXISTS (SELECT 1 FROM customer.push_notices n WHERE n.user_id = m.user_id AND n.dedup_key = 'pools:end:' || p.id)
+"""
+
+
+def pool_hour(first: datetime, zone: str | None) -> datetime:
+    """When a reader is told of the scores they have still to say, by when the first match starts: ``POOL_LEAD`` before, or the evening before the
+    quiet hours that moment falls in - what waited for their end would arrive too late, or to a match that started."""
+    tz = rules.zone_of(zone)
+    local = (first - POOL_LEAD).astimezone(tz)
+    if rules.QUIET_END <= local.time() < rules.QUIET_START:
+        return first - POOL_LEAD
+    day = local.date() if local.time() >= rules.QUIET_START else local.date() - timedelta(days=1)
+    return datetime.combine(day, POOL_EVENING, tzinfo=tz).astimezone(UTC)
+
+
+def pool_notices(conn: psycopg.Connection[Any], *, at: datetime) -> int:
+    """«La polla» (UX-563): the scores a reader has still to say of the next seven days, once for each round and at most once a day; and, once a group
+    ends, where they ended. Not to an account that cannot open it, nor in a pause."""
+    params: dict[str, Any] = {"at": at, "category": "pools", "inbox": rules.inbox_on()}
+    with conn.cursor(row_factory=dict_row) as cur:
+        soon = {int(r["user_id"]) for r in cur.execute(pools.MISSING_SQL, {"user": None, "at": at, "until": at + POOL_LOOK}).fetchall()}
+        readers = cur.execute(POOL_READERS_SQL, {**params, "users": sorted(soon)}).fetchall() if soon else []
+        ends = cur.execute(POOL_ENDS_SQL, {**params, "since": at - RESULT_WINDOW}).fetchall()
+    limited = {u for u, m in membership.of_many(conn, [*readers, *({**r, "id": r["user_id"]} for r in ends)], at).items() if m.limited} if readers or ends else set()
+    done = 0
+    for r in readers:
+        user_id, zone = int(r["id"]), r["timezone"]
+        if user_id in limited:
+            continue
+        with conn.cursor(row_factory=dict_row) as cur:
+            rows = cur.execute(pools.MISSING_SQL, {"user": user_id, "at": at, "until": at + pools.AHEAD}).fetchall()
+        if not rows or at < pool_hour(rows[0]["kickoff_at"], zone):
+            continue
+        first = rows[0]
+        key = f"pools:missing:{first['competition_season_id']}:{hashlib.sha256(str(first['round']).encode()).hexdigest()[:12]}"
+        start, end = rules.day_bounds(rules.local_day(at, zone), zone)
+        if conn.execute(POOL_TOLD_SQL, {"u": user_id, "key": key, "start": start, "end": end}).fetchone() is not None:
+            continue
+        with conn.cursor(row_factory=dict_row) as cur:
+            match = cur.execute(POOL_MATCH_SQL, (first["fixture_id"],)).fetchone()
+        assert match is not None
+        locale = texts.locale_of(r["language"])
+        arrives = rules.quiet_until(at, zone) or at
+        w = texts.pool_missing(len({m["fixture_id"] for m in rows}), *_sides(match, locale), first["kickoff_at"], zone, locale, time_format_of(r["time_format"]),
+                               today=rules.local_day(first["kickoff_at"], zone) == rules.local_day(arrives, zone))
+        if rules.queue(conn, user_id=user_id, category="pools", key=key, title=w.title, body=w.body, url=f"/polla/{first['pool_id']}", at=at,
+                       expires_at=first["kickoff_at"], zone=zone):
+            done += 1
+    for r in ends:
+        if int(r["user_id"]) in limited or int(r["players"]) < 2:
+            continue
+        w = texts.pool_ended(str(r["name"]), int(r["place"]), int(r["players"]), texts.locale_of(r["language"]))
+        if rules.queue(conn, user_id=int(r["user_id"]), category="pools", key=f"pools:end:{r['id']}", title=w.title, body=w.body, url=f"/polla/{r['id']}#tab=tabla", at=at,
+                       expires_at=r["ended_at"] + timedelta(days=2), zone=r["timezone"]):
+            done += 1
+    return done
+
+
 MEMBERSHIP_SQL = f"""
 SELECT a.id, a.email, a.role, a.language, a.timezone FROM auth.users a
  WHERE a.status = 'active' AND {_for('a.id')}
@@ -370,7 +460,7 @@ def membership_tomorrow(conn: psycopg.Connection[Any], *, at: datetime) -> int:
 
 
 JOBS = (("results", pick_result_alerts), ("lineups", lineup_alerts), ("reminders", match_reminders),
-        ("digests", digest), ("picks", picks_today), ("membership", membership_tomorrow))
+        ("digests", digest), ("picks", picks_today), ("pools", pool_notices), ("membership", membership_tomorrow))
 
 
 def collect(conn: psycopg.Connection[Any], *, at: datetime) -> JobsReport:
@@ -473,7 +563,7 @@ def _drop(conn: psycopg.Connection[Any], notice_id: int, why: str) -> None:
     conn.execute("UPDATE customer.push_notices SET status = 'dropped', dropped = %s WHERE id = %s", (why, notice_id))
 
 
-OPENS: Final[dict[str, str]] = {"picks": "k_see_picks", "result": "k_see_mine", "lineup": "k_see_match", "reminder": "k_see_match", "digest": "k_see_matches",
+OPENS: Final[dict[str, str]] = {"picks": "k_see_picks", "result": "k_see_mine", "lineup": "k_see_match", "reminder": "k_see_match", "digest": "k_see_matches", "pools": "k_see_pool",
                                 "account": "k_profile", "test": "k_open"}
 """What the button of a notice says in Telegram, by its category: on a device the whole notice is the button."""
 

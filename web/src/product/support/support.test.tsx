@@ -160,6 +160,7 @@ describe("the help centre", () => {
       /^\/transparency$/,
       /^\/my-picks$/,
       /^\/legal\/responsible-gaming$/,
+      /^\/polla\/reglas$/,
     ];
     for (const [id, link] of Object.entries(FAQ_LINKS)) {
       expect(pages.some((p) => p.test(link.to))).toBe(true);

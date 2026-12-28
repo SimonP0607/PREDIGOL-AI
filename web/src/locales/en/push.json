@@ -82,6 +82,7 @@
     "category": {
       "result": "How what you save ended",
       "picks": "Picks today",
+      "pools": "Score pool",
       "lineup": "Your teams' line-ups",
       "digest": "Summary of the day",
       "account": "Your account"
@@ -89,6 +90,7 @@
     "categoryHelp": {
       "result": "Whether your pick or your parlay won or lost, as soon as the result is official.",
       "picks": "One notice a day, when PrediGol publishes the picks. On days without picks nothing arrives.",
+      "pools": "One per round if a score of yours is missing, and one at the end with your place.",
       "lineup": "As soon as the ones of your teams' match are confirmed.",
       "digest": "In the morning: today's matches of your teams and leagues.",
       "account": "A day before your membership ends and when you sign in from a new device."

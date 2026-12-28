@@ -57,7 +57,8 @@
       "picks": "Go to Picks",
       "transparency": "See how PrediGol is doing",
       "region": "Change the language or the time",
-      "how": "See how PrediGol works"
+      "how": "See how PrediGol works",
+      "poolRules": "Read the rules of the pool"
     },
     "actions": {
       "assistant": "Ask the assistant",
@@ -110,6 +111,10 @@
     "guarantee": {
       "q": "Does PrediGol guarantee that I will win?",
       "a": "No. No probability guarantees a result: 70% fails three times out of ten. In “How PrediGol is doing” you can see whether our percentages hold up, also when it does not favour us."
+    },
+    "pool": {
+      "q": "How does the score pool work?",
+      "a": "You start a group, invite your friends with a link and each of you gives the score of the matches before they start. The exact one is worth 3 points; getting the winner, or the draw, right, 1. Everyone needs an active membership. No money and no prizes: only points."
     },
     "cant_sign_in": {
       "q": "I cannot sign in to my account",

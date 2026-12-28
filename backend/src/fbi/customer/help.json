@@ -35,6 +35,13 @@
     "open": "Ver cómo le va a PrediGol"
    },
    {
+    "id": "faq:pool",
+    "title": "¿Cómo funciona La polla?",
+    "text": "Creas un grupo, invitas a tus amigos con un enlace y cada uno pone el marcador de los partidos antes de que empiecen. El exacto vale 3 puntos; acertar quién gana, o el empate, 1. Todos necesitan la membresía activa. Sin plata y sin premios: solo puntos.",
+    "page": "/polla/reglas",
+    "open": "Leer las reglas de la polla"
+   },
+   {
     "id": "faq:cant_sign_in",
     "title": "No puedo entrar a mi cuenta",
     "text": "Revisa que el correo esté bien escrito y que no tengas las mayúsculas activadas. Después de varios intentos hay que esperar unos minutos. Si ves «¿Olvidaste tu contraseña?», úsalo: te llega un enlace que sirve una sola vez. Si no te funciona, {reach}.",
@@ -717,6 +724,13 @@
     "text": "No. No probability guarantees a result: 70% fails three times out of ten. In “How PrediGol is doing” you can see whether our percentages hold up, also when it does not favour us.",
     "page": "/transparency",
     "open": "See how PrediGol is doing"
+   },
+   {
+    "id": "faq:pool",
+    "title": "How does the score pool work?",
+    "text": "You start a group, invite your friends with a link and each of you gives the score of the matches before they start. The exact one is worth 3 points; getting the winner, or the draw, right, 1. Everyone needs an active membership. No money and no prizes: only points.",
+    "page": "/polla/reglas",
+    "open": "Read the rules of the pool"
    },
    {
     "id": "faq:cant_sign_in",
@@ -1508,6 +1522,22 @@
    ],
    "apuesta": [
     "pick"
+   ],
+   "quiniela": [
+    "polla",
+    "pool"
+   ],
+   "porra": [
+    "polla",
+    "pool"
+   ],
+   "prode": [
+    "polla",
+    "pool"
+   ],
+   "penca": [
+    "polla",
+    "pool"
    ]
   },
   "blocked": [

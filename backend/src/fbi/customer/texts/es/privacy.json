@@ -27,7 +27,7 @@
             "De la seguridad de tu cuenta: las sesiones abiertas (fecha, dispositivo y dirección IP), el historial de accesos y, si la activas, la verificación en dos pasos.",
             "De tu uso del producto: los picks y parlays que guardas (con la cuota que anotes, si la anotas) y sus resultados, y tus preferencias.",
             "De lo que eliges: tus equipos y ligas favoritos, tus alertas de partido y, si los activas, los avisos en tu teléfono, el enlace de tu calendario, tu chat de Telegram con PrediGol y si estás en nuestro grupo.",
-            "De lo que respondes: tus votos en los partidos, lo que juegas en El reto del día y lo que contestas en las encuestas.",
+            "De lo que respondes: tus votos en los partidos, lo que juegas en El reto del día, los marcadores que pones en La polla y en cuáles estás, y lo que contestas en las encuestas.",
             "De tu membresía: las fechas de tu prueba y de cada periodo, los pagos que PrediGol registra a mano (monto, moneda, fecha, medio y una referencia en palabras) y los avisos de vencimiento que te enviamos.",
             "Solo si lo aceptas, estadísticas de uso con un identificador seudónimo, de una lista cerrada: qué pantallas ves (por tipo: Inicio, partido, picks…; nunca la dirección ni lo que buscas), en qué mercado guardas un pick o añades una selección al parlay, y la liga y los equipos de los partidos que abres (los deducimos del partido, no los recogemos aparte). Nunca tu correo, tu dirección IP ni lo que escribes.",
             "Tus consentimientos (qué aceptaste, en qué versión y cuándo) y tus solicitudes de privacidad o soporte."
@@ -78,6 +78,9 @@
         },
         {
           "p": "Estos proveedores tratan tus datos por encargo de PrediGol, solo para prestarnos su servicio y según las condiciones de tratamiento de datos de cada uno. Algunos están fuera de Colombia. No vendemos tus datos ni los cedemos a nadie."
+        },
+        {
+          "p": "Si entras a una polla, solo te ven, por tu nombre visible, quienes están en tu polla: tus puntos y, desde que empieza cada partido, tus marcadores. Nunca tu correo."
         }
       ]
     },
@@ -161,7 +164,7 @@
       "title": "11. Vigencia y cambios",
       "blocks": [
         {
-          "p": "Esta política rige desde el 28 de diciembre de 2026. La base de datos se mantiene mientras dure la finalidad para la que se recogieron los datos. Si cambiamos algo importante, te pediremos aceptar la nueva versión; cada versión queda fechada y con su huella (sha256)."
+          "p": "Esta política rige desde el 29 de diciembre de 2026. La base de datos se mantiene mientras dure la finalidad para la que se recogieron los datos. Si cambiamos algo importante, te pediremos aceptar la nueva versión; cada versión queda fechada y con su huella (sha256)."
         }
       ]
     }

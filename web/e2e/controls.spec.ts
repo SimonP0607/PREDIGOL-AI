@@ -71,6 +71,7 @@ async function pagesToSurvey(page: Page): Promise<string[]> {
     "/donde-verlo",
     "/que-le-sirve",
     "/reto",
+    "/polla",
     "/my-picks",
     "/teams",
     "/news",

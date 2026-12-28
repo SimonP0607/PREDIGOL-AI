@@ -37,7 +37,7 @@ class PushState(BaseModel):
     categories: PushCategories
     quiet_start: str = Field(description="The quiet hours, in the reader's zone: what falls inside waits.")
     quiet_end: str
-    daily_cap: int = Field(description="At most this many results, line-ups, summaries and days of picks a day.")
+    daily_cap: int = Field(description="At most this many results, line-ups, summaries, days of picks and notices of «La polla» a day.")
     telegram: bool = Field(default=False, description="They go to the reader's Telegram chat too (UX-537): one more device, with the same rules.")
 
 
@@ -76,6 +76,7 @@ class PushCategoriesIn(BaseModel):
     lineup: bool | None = None
     digest: bool | None = None
     picks: bool | None = None
+    pools: bool | None = None
     account: bool | None = None
 
 
@@ -105,7 +106,7 @@ class PushFamilyCount(BaseModel):
 
 
 class PushCategoryCount(BaseModel):
-    category: Literal["result", "lineup", "digest", "picks", "reminder", "account", "test"]
+    category: Literal["result", "lineup", "digest", "picks", "pools", "reminder", "account", "test"]
     sent: int
     dropped: int
 
@@ -127,7 +128,7 @@ InboxFilter = Literal["all", "picks", "matches", "account"]
 
 class InboxItem(BaseModel):
     id: int
-    category: Literal["result", "lineup", "digest", "picks", "reminder", "account"]
+    category: Literal["result", "lineup", "digest", "picks", "pools", "reminder", "account"]
     title: str
     body: str
     outcome: Literal["WIN", "HALF_WIN", "LOSS", "HALF_LOSS", "PUSH", "VOID"] | None = Field(

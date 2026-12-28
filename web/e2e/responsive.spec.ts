@@ -37,6 +37,7 @@ const PAGES = [
   "/donde-verlo",
   "/que-le-sirve",
   "/reto",
+  "/polla",
   "/my-picks",
   "/profile",
   "/help",
