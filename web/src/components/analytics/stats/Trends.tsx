@@ -7,6 +7,7 @@ import { t } from "@/lib/i18n";
 import { isMissing } from "@/lib/api/v1/types_intelligence";
 import type { TrendColumn, TrendRow } from "@/lib/api/v1/types_stats";
 import { cn } from "@/lib/utils";
+import { matrixTitle } from "./format";
 
 /** Points of deviation from the league that colour a cell. */
 const DEVIATION = 10;
@@ -35,7 +36,7 @@ export function TrendMatrix({
         <thead>
           <tr>
             <th scope="col" className="sr-only">
-              {t("stats.matrixTitle")}
+              {matrixTitle(columns)}
             </th>
             {columns.map((c) => (
               <th

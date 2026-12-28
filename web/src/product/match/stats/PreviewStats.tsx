@@ -28,7 +28,7 @@ import { PulseChart } from "@/components/analytics/stats/PulseChart";
 import { MirrorBins } from "@/components/analytics/stats/MirrorBins";
 import { SurvivalCurve } from "@/components/analytics/stats/SurvivalCurve";
 import { FigurePairs } from "@/components/analytics/stats/FigurePairs";
-import { toldAxes } from "@/components/analytics/stats/format";
+import { repeats, toldAxes } from "@/components/analytics/stats/format";
 import { RadarBars } from "@/components/analytics/stats/RadarBars";
 import { StatsFooter } from "@/product/teams/stats/TeamStatsHub";
 import { teamColor } from "@/product/teams/stats/shared";
@@ -149,7 +149,12 @@ export function PreviewStats({ fixtureId }: { fixtureId: string }) {
             {CROSS_TRENDS.map((k) => {
               const rh = home.trends.items.find((x) => x.key === k);
               const ra = away.trends.items.find((x) => x.key === k);
-              if (!rh && !ra) return null;
+              // the league hardly counts it: one match of eight is not what repeats (UX-559)
+              if (
+                !(rh && repeats(rh, home.record.matches)) &&
+                !(ra && repeats(ra, away.record.matches))
+              )
+                return null;
               return (
                 <li key={k} className="flex items-center justify-between gap-3 py-2">
                   <span className="min-w-0 text-foreground-soft">{t(`stats.trend.${k}`)}</span>

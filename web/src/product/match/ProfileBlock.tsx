@@ -109,7 +109,7 @@ function Table({
   kinds: string[];
   all: boolean;
 }) {
-  const rows = toldMetrics(scope.metrics).filter(
+  const rows = toldMetrics(scope).filter(
     (m) => kinds.includes(m.kind) && (all || FIRST.has(m.key)),
   );
   if (rows.length === 0) return null;
@@ -156,7 +156,7 @@ export function ProfileBlock({ ctx }: { ctx: MatchCtx }) {
   const [all, setAll] = useState(false);
   const profile = q.data?.data ?? null;
   const scope = profile?.scopes.find((s) => s.scope === scopeName) ?? profile?.scopes[0] ?? null;
-  const told = toldMetrics(scope?.metrics ?? []);
+  const told = scope ? toldMetrics(scope) : [];
   const { home, away } = ctx.match;
   const choices: Array<{ key: "all" | "competition"; label: string }> = [
     { key: "all", label: t("match.profile.scopeAll") },

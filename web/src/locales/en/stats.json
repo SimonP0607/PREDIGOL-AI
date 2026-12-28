@@ -90,6 +90,7 @@
   "survivalSub": "How many of its matches are still 0-0 at each minute",
   "survivalLeague": "League",
   "matrixTitle": "At home, away and as favourite",
+  "matrixTitlePlaces": "At home and away",
   "aboveLeague": "above the league",
   "belowLeague": "below",
   "inLeague": "in line",
