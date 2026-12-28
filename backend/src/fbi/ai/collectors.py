@@ -59,6 +59,7 @@ from fbi.ai.providers.base import JsonRequest, LlmProvider
 from fbi.ai.usage import UsageLedger, call_json, effective_tier
 from fbi.ai.usage import budget as budget_of
 from fbi.analyst.search import DEFAULT_PLAN, Priced, SearchPlan, SearchResult
+from fbi.core import sided
 from fbi.core.env import environment
 
 SUSPENSION_WORDS = ("suspen", "red card", "yellow card", "sancion", "expuls")
@@ -723,8 +724,8 @@ def collect_web(conn: psycopg.Connection[Any], settings: AiSettings, fixture_id:
     return out
 
 
-NEWS_COACH_SQL: Final = """
-SELECT l.coach_name FROM core.fixture_lineups l JOIN core.fixtures f ON f.id = l.fixture_id
+NEWS_COACH_SQL: Final = f"""
+SELECT l.coach_name FROM {sided.as_of(sided.LINEUPS, "at")} l JOIN core.fixtures f ON f.id = l.fixture_id
  WHERE ((l.team_side = 'home' AND f.home_team_id = %(team)s) OR (l.team_side = 'away' AND f.away_team_id = %(team)s))
    AND l.coach_name IS NOT NULL AND l.fetched_at <= %(at)s AND f.kickoff_at > %(since)s
  ORDER BY f.kickoff_at DESC LIMIT 1

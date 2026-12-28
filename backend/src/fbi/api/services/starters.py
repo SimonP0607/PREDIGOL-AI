@@ -26,16 +26,18 @@ SELECT f.id, f.status_group,
   FROM core.fixtures f WHERE f.id = %(f)s
 """
 SAID_SQL: Final = """
-SELECT s.side, s.provider_player_id, coalesce(nullif(p.player_name, ''), pl.name, '') AS player_name, pl.id AS player_id, s.position, s.stat, s.p_over, s.known_at
+SELECT p.team_side AS side, s.provider_player_id, coalesce(nullif(p.player_name, ''), pl.name, '') AS player_name, pl.id AS player_id, s.position, s.stat, s.p_over,
+       s.known_at
   FROM intel.starter_forecasts s
-  JOIN core.fixture_lineup_players p ON p.fixture_id = s.fixture_id AND p.team_side = s.side AND p.provider_player_id = s.provider_player_id
+  JOIN core.fixture_lineup_players_sided p ON p.fixture_id = s.fixture_id AND p.provider_player_id = s.provider_player_id
    AND p.source = 'api-football' AND p.is_starter
   LEFT JOIN core.players pl ON pl.provider_player_id = s.provider_player_id
  WHERE s.fixture_id = %(f)s AND s.version = %(version)s
    AND s.known_at = (SELECT max(known_at) FROM intel.starter_forecasts WHERE fixture_id = %(f)s AND version = %(version)s)
  ORDER BY s.provider_player_id, s.stat
 """
-"""The last pass of the match, of the men the line-up still has from the start: one who fell out of it warming up is not said."""
+"""The last pass of the match, of the men the line-up still has from the start: one who fell out of it warming up is not said. Each on the side the line-up of
+the page has him on now (IA-634), whatever the provider said when it was written: a man starts for one team only."""
 
 
 def match(conn: Conn, fixture_id: int) -> Envelope[MatchStarters]:

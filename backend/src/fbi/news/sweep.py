@@ -77,6 +77,7 @@ from fbi.ai.pricing import search_cost
 from fbi.ai.usage import CallOutcome, UsageLedger, call_json
 from fbi.analyst import search as web
 from fbi.competitions import country_names as countries
+from fbi.core import sided
 from fbi.news import canonical, classify, general, store, vocab
 from fbi.people.identity.names import alias_key
 
@@ -246,7 +247,7 @@ SELECT m.team_id, m.provider_player_id, coalesce(m.player_id, p.id) AS player_id
  WHERE m.team_id = ANY(%(teams)s) AND m.provider_player_id IS NOT NULL
  ORDER BY m.team_id, m.provider_player_id
 """
-STARTS_SQL: Final = """
+STARTS_SQL: Final = f"""
 WITH lists AS (
     SELECT f.id, CASE WHEN f.home_team_id = %(team)s THEN 'home' ELSE 'away' END AS side
       FROM core.fixtures f
@@ -255,7 +256,7 @@ WITH lists AS (
                       AND x.team_side = CASE WHEN f.home_team_id = %(team)s THEN 'home' ELSE 'away' END)
      ORDER BY f.kickoff_at DESC LIMIT %(lists)s)
 SELECT count(*) AS lists,
-       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM core.fixture_lineup_players x WHERE x.fixture_id = l.id AND x.team_side = l.side
+       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM {sided.as_of(sided.PLAYERS, "at")} x WHERE x.fixture_id = l.id AND x.team_side = l.side
                                          AND x.provider_player_id = %(player)s AND x.is_starter)) AS started
   FROM lists l
 """
@@ -433,9 +434,9 @@ def meeting(conn: psycopg.Connection[Any], teams: Sequence[int], *, at: datetime
     return None if row is None else int(tuple_of(row)[0])
 
 
-LED_SQL: Final = """
+LED_SQL: Final = f"""
 SELECT DISTINCT ON (f.id) f.kickoff_at, l.coach_name
-  FROM core.fixture_lineups l JOIN core.fixtures f ON f.id = l.fixture_id
+  FROM {sided.as_of(sided.LINEUPS, "at")} l JOIN core.fixtures f ON f.id = l.fixture_id
  WHERE ((l.team_side = 'home' AND f.home_team_id = %(team)s) OR (l.team_side = 'away' AND f.away_team_id = %(team)s))
    AND l.coach_name IS NOT NULL AND f.kickoff_at > %(since)s AND f.kickoff_at <= %(at)s
  ORDER BY f.id, l.fetched_at DESC

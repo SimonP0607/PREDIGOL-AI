@@ -102,10 +102,10 @@ WITH teams AS (SELECT id, provider_team_id FROM core.teams WHERE id = ANY(%(team
     SELECT g.team_id, w.id, w.called, count(*) AS times, max(g.kickoff_at) AS last_seen
       FROM games g CROSS JOIN LATERAL (
             SELECT p.provider_player_id AS id, p.player_name AS called
-              FROM core.fixture_lineup_players p WHERE p.fixture_id = g.fixture_id AND p.team_side = g.side
+              FROM core.fixture_lineup_players_sided p WHERE p.fixture_id = g.fixture_id AND p.team_side = g.side
             UNION ALL
             SELECT who.id, who.called
-              FROM core.fixture_events e
+              FROM core.fixture_events_sided e
              CROSS JOIN LATERAL (VALUES (e.provider_player_id, e.player_name), (e.provider_assist_id, e.assist_name)) AS who(id, called)
              WHERE e.fixture_id = g.fixture_id AND e.team_side = g.side AND e.detail IS DISTINCT FROM 'Own Goal') AS w
      WHERE w.id IS NOT NULL AND w.called IS NOT NULL

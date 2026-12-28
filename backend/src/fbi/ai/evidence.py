@@ -61,6 +61,7 @@ from fbi.ai.contracts.mcp import source_class
 from fbi.ai.news_certainty import NOT_LISTED, OFFICIAL_SOURCE, ON_THE_BENCH, marked
 from fbi.ai.one_man import men_of
 from fbi.analyst.provenance import OFFICIAL_DOMAINS, REPUTABLE_DOMAINS
+from fbi.core import sided
 
 Status = Literal["CONFIRMED", "PROBABLE", "RUMOR", "CONTRADICTORY", "OUTDATED"]
 Assertion = Literal["out", "doubtful", "available", "starts", "info"]
@@ -717,11 +718,11 @@ SELECT e.id, e.fixture_id, e.team_id, e.provider_player_id, e.kind, e.origin, e.
 """
 """What v1 and the provider say about who plays in the match, read — and only read — when the claims of research v2 are decided: a newer
 report of the provider settles an older claim of the web, as it does among the items of v1. Nothing here is ever written."""
-TEAM_LINEUPS_SQL = """
+TEAM_LINEUPS_SQL = f"""
 SELECT CASE l.team_side WHEN 'home' THEN f.home_team_id ELSE f.away_team_id END AS team_id, l.fetched_at,
-       COALESCE(array_agg(lp.provider_player_id) FILTER (WHERE lp.is_starter), '{}') AS starters
-  FROM core.fixture_lineups l JOIN core.fixtures f ON f.id = l.fixture_id
-  LEFT JOIN core.fixture_lineup_players lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side AND lp.source = l.source
+       COALESCE(array_agg(lp.provider_player_id) FILTER (WHERE lp.is_starter), '{{}}') AS starters
+  FROM {sided.as_of(sided.LINEUPS, "at")} l JOIN core.fixtures f ON f.id = l.fixture_id
+  LEFT JOIN {sided.as_of(sided.PLAYERS, "at")} lp ON lp.fixture_id = l.fixture_id AND lp.team_side = l.team_side AND lp.source = l.source
  WHERE (f.home_team_id = ANY(%(teams)s) OR f.away_team_id = ANY(%(teams)s)) AND l.fetched_at <= %(at)s AND l.fetched_at > %(since)s
  GROUP BY l.fixture_id, l.team_side, l.source, l.fetched_at, f.home_team_id, f.away_team_id
 """
