@@ -23,7 +23,7 @@ from typing import Any, Final
 import psycopg
 from psycopg.rows import tuple_row
 
-from fbi.people.identity import localized, rules
+from fbi.people.identity import localized, rules, wrong_names
 from fbi.people.identity import names as nm
 from fbi.people.identity.reep import LICENSE, ReepData
 from fbi.people.identity.rules import AliasRow, IdRow, Ours, QueueItem
@@ -235,7 +235,7 @@ def load_reep(conn: psycopg.Connection[Any], data: ReepData, *, release: str, re
             entities = [e for etype in LINKABLE for e in our_entities(conn, etype)]
         plan = rules.plan_links(entities, data, as_of=as_of)
         _stage_ids(cur, plan.ids)
-        _stage_aliases(cur, plan.aliases)
+        _stage_aliases(cur, wrong_names.without(plan.aliases, _wrong(cur)))
         _stage_queue(cur, plan.queue)
         counts = _differences(cur, "reep")
         load_id = _new_load(cur, source="reep", release=release, release_sha256=release_sha256, files=files,
@@ -312,9 +312,25 @@ def localized_aliases(conn: psycopg.Connection[Any]) -> Iterator[AliasRow]:
         yield from rows("competition", int(competition_id), str(name), localized.competition_names(str(name), str(country)))
 
 
+def _wrong(cur: psycopg.Cursor[Any]) -> wrong_names.Keys:
+    """The names of ``config/identity/wrong_names.yaml``, by our own ids."""
+    cur.execute("SELECT provider_team_id, id FROM core.teams WHERE provider_team_id = ANY(%s)",
+                ([n.provider_team_id for n in wrong_names.loaded()],))
+    return wrong_names.keys({int(p): int(i) for p, i in cur.fetchall()})
+
+
+def _wrong_in_force(cur: psycopg.Cursor[Any]) -> list[int]:
+    """The rows in force, of any load, that are one of them (IA-612)."""
+    wrong = _wrong(cur)
+    cur.execute("SELECT id, entity_type, entity_id, source, alias_key FROM core.entity_aliases_live WHERE entity_type = 'team' AND entity_id = ANY(%s)",
+                (sorted({k[0] for k in wrong}),))
+    return [int(i) for i, kind, eid, source, key in cur.fetchall() if wrong_names.is_wrong(str(kind), int(eid), str(source), str(key), wrong)]
+
+
 def sync_core(conn: psycopg.Connection[Any], *, actor: str, at: datetime | None = None) -> LoadReport:
     """Our names, the old alias tables and the homonym queue, as a load of source ``core``: written only when something
-    changed, so a second run writes nothing."""
+    changed, so a second run writes nothing. The same load hides the names a register gives to a club that is not it
+    (``wrong_names``, IA-612), whoever brought them: taking it back (``retire_load``) shows them again."""
     at = at or datetime.now(UTC)
     release = "sync-" + at.strftime("%Y%m%dT%H%M%S.%fZ")
     with conn.cursor(row_factory=tuple_row) as cur:
@@ -323,11 +339,15 @@ def sync_core(conn: psycopg.Connection[Any], *, actor: str, at: datetime | None 
         homonyms, stats = rules.plan_homonyms(our_entities(conn, "player"))
         _stage_queue(cur, homonyms)
         counts = _differences(cur, "core")
-        if not (counts["aliases_added"] or counts["aliases_retired"] or counts["queue_changes"]):
+        hidden = _wrong_in_force(cur)
+        counts["wrong_names_hidden"] = len(hidden)
+        if not (counts["aliases_added"] or counts["aliases_retired"] or counts["queue_changes"] or hidden):
             return LoadReport(None, "core", release, already_loaded=True, counts=counts, stats=stats)
         load_id = _new_load(cur, source="core", release=release, release_sha256=None, files={}, license_=None,
                             actor=actor)
         _apply(cur, "core", load_id)
+        cur.executemany("INSERT INTO core.entity_identity_retirements (load_id, kind, row_id) VALUES (%s, 'alias', %s)",
+                        [(load_id, i) for i in hidden])
         cur.execute("UPDATE core.entity_id_loads SET counts = %s WHERE id = %s",
                     (json.dumps({**counts, **stats}, sort_keys=True), load_id))
     return LoadReport(load_id, "core", release, counts=counts, stats=stats)
