@@ -5,6 +5,7 @@
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
+import { live } from "@/lib/api/v1/queries";
 import type { MarketQuote } from "@/lib/api/v1/types";
 import type {
   Absence,
@@ -16,6 +17,7 @@ import type {
 } from "@/lib/api/v1/types_center";
 import {
   absenceReason,
+  askAgainFor,
   bestPrices,
   currentQuotes,
   eventKind,
@@ -742,4 +744,14 @@ describe("a player's name on the pitch (lámina P07)", () => {
     expect(pitchName("A. N&apos;Diaye")).toBe("A. N'Diaye");
     expect(pitchName("Wilfred N&apos;Didi")).toBe("W. N'Didi");
   });
+});
+
+test("a match in play is asked for as often as the live board, and one that is over is not (UX-565)", () => {
+  const minute = 60_000;
+  expect(askAgainFor("live", -30 * minute)).toBe(live.liveBoard.refetchInterval);
+  expect(live.liveBoard.refetchInterval).toBeLessThan(20_000); // it is read every 20 seconds
+  expect(askAgainFor("finished", -120 * minute)).toBe(false);
+  expect(askAgainFor("scheduled", 74 * minute)).toBe(minute); // the line-ups are on their way
+  expect(askAgainFor("scheduled", 300 * minute)).toBe(2 * minute);
+  expect(askAgainFor(undefined, NaN)).toBe(2 * minute); // nothing is known yet
 });

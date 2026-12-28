@@ -23,7 +23,7 @@ import type { MatchCtx, TabKey } from "./context";
 import { MatchHeader } from "./MatchHeader";
 import { ShareMatch } from "./ShareMatch";
 import { ReportWrongData } from "@/product/support/ReportWrongData";
-import { liveSnapshot, matchPhase, shownScore } from "./model";
+import { askAgainFor, liveSnapshot, matchPhase, shownScore } from "./model";
 import { SummaryTab } from "./SummaryTab";
 import { useNews } from "@/product/news/useNews";
 import { useAvailabilityPending, useMatchAvailability } from "./stats/coverage";
@@ -304,14 +304,11 @@ export function MatchPage({ fixtureId }: { fixtureId: string }) {
   const center = useQuery({
     ...live.center(fixtureId),
     enabled: valid,
-    refetchInterval: (q) => {
-      const group = q.state.data?.data?.status_group;
-      if (group === "live") return 30_000;
-      if (group === "finished") return false;
-      // The last 75 minutes before kick-off: line-ups and absences land then (REVIEW point 7).
-      const kickoff = view.data ? Date.parse(view.data.data.match.kickoff_at) : NaN;
-      return kickoff - Date.now() < 75 * 60_000 ? 60_000 : 120_000;
-    },
+    refetchInterval: (q) =>
+      askAgainFor(
+        q.state.data?.data?.status_group,
+        (view.data ? Date.parse(view.data.data.match.kickoff_at) : NaN) - Date.now(),
+      ),
   });
   const knownPhase = view.data ? matchPhase(view.data.data.match) : null;
   // plan PM, PM-14-02 (láminas I01 and I04): with FBI_MATCH_COVERAGE on, the tabs C-16 leaves - the same order, none that would
