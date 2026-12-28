@@ -350,15 +350,20 @@ def test_only_a_line_that_passed_has_a_figure_and_a_quarter_line_needs_both() ->
 def test_the_shape_of_a_market_is_put_right_and_its_outcomes_still_add_up() -> None:
     shape = rl.Shape(0.1, 1.2)
     three = {"Home": (0.1, 1.2), "Draw": (0.0, 1.0), "Away": (0.05, 0.9)}
+    even = dict.fromkeys(coherence.DC_SELECTIONS, (0, 1))
     gate = gate_of(("CORNERS_OU", 9.5, True, {"Over": (0.1, 1.2)}), ("CORNERS_OU", 10.0, True, {"Over": (0, 1)}), ("CORNERS_1X2", 0, True, three),
-                   ("CORNERS_DC", 0, True, dict.fromkeys(coherence.DC_SELECTIONS, (0, 1))))
-    r = reader(gate=gate, level_sets=corners())
+                   ("CORNERS_DC", 0, True, even), ("SHOTS_1X2", 0, True, three), ("SHOTS_DC", 0, True, even))
+    shots = sets_of(rows.count_markets(CORNERS, prefix="SHOTS", total_lines=(9.5,), side_lines=(4.5,), available=KEYS_OF_THE_COUNTS))
+    r = reader(gate=gate, level_sets=corners() | shots)
     raw = float(CORNERS.pmf_total[10:].sum())
     assert said(r, "CORNERS_OU", "Over", "9.5") == pytest.approx(shape(raw), abs=1e-5) and shape(0.5) > 0.5
     assert said(r, "CORNERS_OU", "Under", "9.5") == pytest.approx(1 - shape(raw), abs=1e-5)
-    outcomes = [said(r, "CORNERS_1X2", s) for s in ("Home", "Draw", "Away")]
+    outcomes = [said(r, "SHOTS_1X2", s) for s in ("Home", "Draw", "Away")]
     assert sum(x or 0 for x in outcomes) == pytest.approx(1.0) and outcomes[0] != pytest.approx(derive.result(CORNERS)[0], abs=1e-3)
-    assert said(r, "CORNERS_DC", "1X") == pytest.approx((outcomes[0] or 0) + (outcomes[1] or 0)), "the double chance is the corrected result's"
+    assert said(r, "SHOTS_DC", "1X") == pytest.approx((outcomes[0] or 0) + (outcomes[1] or 0)), "the double chance is the corrected result's"
+    corner = [said(r, "CORNERS_1X2", s) for s in ("Home", "Draw", "Away")]
+    assert corner == pytest.approx(derive.result(CORNERS), abs=1e-3) and said(r, "CORNERS_DC", "1X") == pytest.approx((corner[0] or 0) + (corner[1] or 0))
+    assert corner != pytest.approx(outcomes, abs=1e-3), "who takes more corners is read off their difference, not off a shape of its own (IA-629)"
 
 
 def test_a_line_the_owner_signed_keeps_its_number_where_nothing_measured_says_it_and_the_others_make_room() -> None:

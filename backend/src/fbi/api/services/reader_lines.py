@@ -99,6 +99,8 @@ EVENTS: Final[Mapping[str, BetSpec]] = {
 """The bets that are a condition of their own on the goals (IA-577): unit -> what the provider's bet asks."""
 COUNT_MARGINS: Final[Mapping[str, tuple[str, str]]] = {f"{count}_{kind}": (count, kind) for count in ("CORNERS", "CARDS") for kind in ("AH", "EH")}
 """The handicaps of corners and of cards: (count, kind of handicap)."""
+COUNT_RESULTS: Final[Mapping[str, str]] = {f"{count}_1X2": count for count in ("CORNERS", "CARDS", "YELLOW")}
+"""Who takes more of a count, read off the difference between its two sides (IA-629), and the count."""
 COUNT_MARGIN_LINES: Final = tuple(Decimal(n) + HALF for n in range(-16, 16))
 """-15.5 ... 15.5: the half lines of the difference of corners or of cards."""
 
@@ -370,6 +372,10 @@ class ReaderLines:
             return self._double_chance_of_a_count(unit, selection)
         if unit.endswith("_OE"):
             return self._parity_of_a_count(unit, selection)
+        if unit in COUNT_RESULTS:
+            read = self._result(unit)
+            p = None if read is None else read[0].one(selection)
+            return None if read is None or p is None else Figure(p, read[1])
         found = self._set(unit)
         return None if found is None or selection not in found[0] else Figure(found[0][selection], found[1])
 
@@ -454,7 +460,13 @@ class ReaderLines:
         return self.gate.corrected(unit, ZERO, b.p), b.at
 
     def _result(self, unit: str) -> tuple[Result, datetime] | None:
+        """Who takes more of a count: off the difference between its two sides, unless a line the owner signed says it (``COUNT_RESULTS``)."""
         if unit not in self._results:
+            count = COUNT_RESULTS.get(unit)
+            if count is not None and (unit, ZERO) not in self.signed:
+                apart = self._margin(count) if self.gate.allows(unit, ZERO) else None
+                self._results[unit] = None if apart is None else (Result(*(float(p[0]) for p in count_difference.result(apart[0]))), apart[1])
+                return self._results[unit]
             found = self._set(unit)
             result = None if found is None else Result.of(found[0])
             self._results[unit] = None if found is None or result is None else (result, found[1])
@@ -469,18 +481,23 @@ class ReaderLines:
             self._counts[unit] = None if found is None else (np.array(half_corners.cells(*found)), max(times))
         return self._counts[unit]
 
+    def _margin(self, count: str) -> tuple[NDArray[np.float64], datetime] | None:
+        """The distribution of the difference between the two sides' counts: each as the family states it, with how much the two go together."""
+        home, away = self._cells(f"{count}_OU_HOME"), self._cells(f"{count}_OU_AWAY")
+        if home is None or away is None:
+            return None
+        apart, more = count_difference.apart_and_together(home[0][None, :], away[0][None, :])
+        return count_difference.told(apart, more, self.gate.together.get(count, 0.0), self.gate.level.get(count, 0.0)), max(home[1], away[1])
+
     def _difference(self, count: str) -> tuple[Ladder, datetime] | None:
-        """The difference between the corners or the cards of the two sides (``count_difference``): the count of each as the family states it, how
-        much the two go together, and who takes more as a reader sees it, so a handicap of half a corner is the same bet as the result of
-        the corners."""
+        """The ladder of the difference between the corners or the cards of the two sides (``count_difference``), saying who takes more as a reader sees it,
+        so a handicap of half a corner is the same bet as the result of the corners."""
         if count not in self._differences:
-            home, away, result = self._cells(f"{count}_OU_HOME"), self._cells(f"{count}_OU_AWAY"), self._result(f"{count}_1X2")
+            margin, result = self._margin(count), self._result(f"{count}_1X2")
             found = None
-            if home is not None and away is not None and result is not None:
-                apart, more = count_difference.apart_and_together(home[0][None, :], away[0][None, :])
-                told = [np.array([p]) for p in (result[0].home, result[0].draw, result[0].away)]
-                margin = count_difference.as_told(apart + self.gate.together.get(count, 0.0) * more, *told)[0]
-                found = _tail(margin, COUNT_MARGIN_LINES, zero=margin.size // 2), max(home[1], away[1], result[1])
+            if margin is not None and result is not None:
+                told = count_difference.as_told(margin[0], *(np.array([p]) for p in (result[0].home, result[0].draw, result[0].away)))[0]
+                found = _tail(told, COUNT_MARGIN_LINES, zero=told.size // 2), max(margin[1], result[1])
             self._differences[count] = found
         return self._differences[count]
 
