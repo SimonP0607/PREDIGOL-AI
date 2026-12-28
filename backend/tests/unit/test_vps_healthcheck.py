@@ -457,11 +457,12 @@ GB = 1024 * 1024
 SIZE = 200 * GB
 
 
-def _storage_report(state: Path, *, database: float, a_day: float, raw_a_day: float = 0.07, days: int = 20) -> None:
-    """What bin/storage-report.sh keeps: a line a day, up to today, of a database that grows `a_day` GB (the first ones, of before the two weeks that count, at another pace)."""
+def _storage_report(state: Path, *, database: float, a_day: float, raw_a_day: float = 0.07, days: int = 20, emptied: tuple[int, float] = (0, 0)) -> None:
+    """What bin/storage-report.sh keeps: a line a day, up to today, of a database that grows `a_day` GB (the first ones, of before the two weeks that count, at another pace)
+    and that so many days ago gave some GB back (`emptied`)."""
     lines = []
     for ago in range(days, -1, -1):
-        size = database - a_day * ago if ago <= 14 else 1
+        size = database - a_day * ago + (emptied[1] if ago >= emptied[0] else 0) if ago <= 14 else 1
         lines.append(json.dumps({"date": (datetime.now(UTC) - timedelta(days=ago)).strftime("%Y-%m-%d"), "used_bytes": 1, "db_bytes": int(size * GB * 1024),
                                  "raw_bytes": int((8 - raw_a_day * ago) * GB * 1024)}))
     (state / "storage").mkdir(parents=True, exist_ok=True)
@@ -545,6 +546,10 @@ def test_what_a_restore_test_needs_grows_with_the_database_and_its_room_goes_twi
     lines = _disk_verdict(sb, tmp_path, used=128, history=[129, 130, 131, 131, 130, 129, 129], database=58)
     assert _alerts(lines) == ["disk.forecast SEV2 el disco del servidor se queda corto: en unos 12 días ya no se podrán probar las copias de seguridad, y sin esa prueba no sale ningún cambio grande"], (
         "a week in which the disk went down is told all the same")
+    for month_emptied in ((1, 7.3), (9, 3.1)):
+        _storage_report(sb.state, database=58, a_day=0.4, emptied=month_emptied)
+        lines = _disk_verdict(sb, tmp_path, used=100, history=flat, database=58)
+        assert _says(lines, "ok:", "no room for a restore test in about 44 days"), "the night a month of prices is emptied (OPS-042) is not its pace"
     _storage_report(sb.state, database=58, a_day=0.4, days=5)
     lines = _disk_verdict(sb, tmp_path, used=128, history=[121, 122, 123, 124, 125, 126, 127], database=58)
     assert _says(lines, "warning", "no room for a restore test in about 5 days"), "five days of report are not a pace: twice what the disk grows"

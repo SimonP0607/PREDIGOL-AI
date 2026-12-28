@@ -301,7 +301,7 @@ que borran después. Las pone el dueño (quitarlas exige un token de administrac
 `bin/offsite-tiers.sh` decide los niveles de un volcado solo por su nombre. `backup.sh` cifra con la clave **pública**
 `age`, sube a cada nivel, comprueba el tamaño allí y solo entonces marca la copia como verificada
 (`offsite.verified_at` en su `.json`, y `state/offsite.json`, que es la prueba que queda cuando el volcado rota: con varios
-despliegues al día, el del temporizador sale del disco en unas horas, SEG-013); **nunca borra nada fuera** (el candado lo
+despliegues al día, el del temporizador sale del disco en unas horas, SEG-013; la de la copia del día 1, que se guarda un año, queda aparte en `state/offsite-monthly.json`); **nunca borra nada fuera** (el candado lo
 rechazaría) y avisa si encuentra una copia mucho más vieja que su nivel (falta la regla de caducidad). El `.json` que viaja
 con el volcado lleva el sha256 del fichero cifrado: quien lo baja lo prueba antes de descifrar.
 

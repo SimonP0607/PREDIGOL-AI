@@ -78,7 +78,8 @@ NAME="predigol-${STAMP}${LABEL}"
 PARTIAL="$DB_BACKUPS/$NAME.dump.partial"
 AGE_FILE="$DB_BACKUPS/$NAME.dump.age"
 # The encrypted copy is removed on failure too: it is as big as the dump and would otherwise stay until the next disk cleanup.
-trap 'rm -f "$PARTIAL" "$AGE_FILE" "$DB_BACKUPS/$NAME.json.up" "$DB_BACKUPS/$NAME.json.new" "$STATE/offsite.json.new"; log "backup FAILED"; ping_hc "${HC_PING_BACKUP:-}" fail; say_it_failed' ERR
+# By the script itself and not by the subshell of a pipeline or of a $(...), where `set -E` fires it too: one message, and nothing removed under whoever still writes it.
+trap '(( BASHPID != $$ )) || { rm -f "$PARTIAL" "$AGE_FILE" "$DB_BACKUPS/$NAME.json.up" "$DB_BACKUPS/$NAME.json.new" "$STATE"/offsite*.json.new; log "backup FAILED"; ping_hc "${HC_PING_BACKUP:-}" fail; say_it_failed; }' ERR
 
 ping_hc "${HC_PING_BACKUP:-}" start
 log "backup $NAME: counting and dumping, in one snapshot"
@@ -157,6 +158,8 @@ elif (( offsite )); then
   # The proof outlives the dump (SEG-013): this manifest rotates out with it, state/offsite.json stays until the next copy replaces it.
   jq '{dump: .name} + .offsite + {dump_sha256: .sha256, alembic_revision}' "$DB_BACKUPS/$NAME.json" > "$STATE/offsite.json.new"
   mv "$STATE/offsite.json.new" "$STATE/offsite.json"
+  # And the one kept for a year, until the next: what is emptied once a month has to be in it (BE-156, bin/maint.sh).
+  if [[ " ${tiers[*]} " == *" monthly "* ]]; then cp "$STATE/offsite.json" "$STATE/offsite-monthly.json.new"; mv "$STATE/offsite-monthly.json.new" "$STATE/offsite-monthly.json"; fi
   rm -f "$AGE_FILE" "$DB_BACKUPS/$NAME.json.up"
 else
   log "NOTE: no off-server copy configured (BACKUP_RCLONE_REMOTE + BACKUP_AGE_RECIPIENT): this dump exists only here"
