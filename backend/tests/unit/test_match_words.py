@@ -50,7 +50,7 @@ def test_the_words_are_the_ones_of_the_page() -> None:
 def test_a_competition_goes_by_the_name_the_page_and_the_chronicles_give_it() -> None:
     assert words.competition("Cup", "Belgium") == "Copa de Bélgica" and words.competition("Premier League", "Egypt") == "Premier League de Egipto"
     assert words.competition("World Cup - Qualification South America", "World") == "Eliminatorias Sudamericanas"
-    assert words.competition("Primera A", "Colombia") == "Primera A" and words.competition("Algo", None) == "Algo"
+    assert words.competition("Primera A", "Colombia") == "Liga BetPlay" and words.competition("Algo", None) == "Algo", "the owner's name for it (UX-567)"
 
 
 def test_national_sides() -> None:

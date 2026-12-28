@@ -175,8 +175,8 @@
         }
       },
       {
-        "version": "2026-12-29-v1",
-        "date": "2026-12-29",
+        "version": "2026-12-28-v3",
+        "date": "2026-12-28",
         "draft": false,
         "material": false,
         "changes": {
@@ -184,8 +184,8 @@
           "en": "The score pool is added, for whoever wants to play. Nothing changes for anyone else: there is nothing to accept again."
         },
         "sha256": {
-          "es": "f9726a46dabb7d233c4dd1798ea162d8040bb846b04180a9c701d58e924c3810",
-          "en": "27f0d938444d8ad1b9511258edbc24986f7ad04c3b9447c26d5389f578f9b01f"
+          "es": "8c1a5d56460769ca7e29c9f55b8f65f625b3dec10971696f81031817daf6d3b3",
+          "en": "ebc6d1815bb24218d311379a885ba9310d92d72987d47b34c24614a274f734e2"
         }
       }
     ]

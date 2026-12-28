@@ -123,6 +123,9 @@ DOMESTIC: Final[dict[str, dict[str, tuple[str, str]]]] = {
     "chinese_taipei": {
         "taiwan_football_premier_league": ("Premier League de Taiwán", "Taiwan Football Premier League"),
     },
+    "colombia": {
+        "primera_a": ("Liga BetPlay", "Liga BetPlay"),
+    },
     "czech_republic": {
         "fnl": ("Segunda División", "National League"),
     },
