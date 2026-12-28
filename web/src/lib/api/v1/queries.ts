@@ -407,6 +407,13 @@ export const live = {
     staleTime: 5 * MINUTE,
     retry: false,
   }),
+  /** BE-152: his seasons, one by one. The API keeps an answer for ten minutes. */
+  playerCareer: (id: string) => ({
+    queryKey: ["v1", "player-career", id],
+    queryFn: () => v1.playerCareer(id),
+    staleTime: 10 * MINUTE,
+    retry: false,
+  }),
   /** BE-133: his latest matches of every competition. */
   playerMatchesAll: (id: string, limit: number) => ({
     queryKey: ["v1", "player-matches-all", id, limit],
