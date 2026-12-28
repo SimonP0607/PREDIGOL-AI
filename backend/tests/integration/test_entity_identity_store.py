@@ -14,7 +14,7 @@ from typing import Any
 import psycopg
 import pytest
 
-from fbi.people.identity import store
+from fbi.people.identity import store, wrong_names
 from fbi.people.identity.reep import Alias, Bridge, ExternalRef, ReepData
 from fbi.people.identity.rules import Ours
 from fbi.players.positions import position_group
@@ -264,3 +264,33 @@ def test_national_teams_and_competitions_get_their_spanish_and_english_names(db:
     assert localized("team", teams["England"]) == set(), "only a national team gets a country's names"
     assert {("Mundial", ("es",)), ("Copa del Mundo", ("es",)), ("FIFA World Cup", ("en",))} <= localized("competition", cup)
     assert store.sync_core(db, actor="test").already_loaded
+
+
+def test_a_name_that_is_another_club_s_is_hidden_whoever_brought_it_and_never_comes_back(db: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """IA-612: «Manchester City» was also Enisey, of Russia."""
+    club = int(one(db, "INSERT INTO core.teams (provider_team_id, name, country) VALUES (7_200_001, 'Enisey Prueba', 'Russia') RETURNING id"))
+    listed = wrong_names.WrongName.model_validate({"provider_team_id": 7_200_001, "club": "Enisey Prueba", "register": "reep", "alias": "Manchester City",
+                                                   "why": "Another club, of England.", "checked_on": "2026-12-27"})
+
+    def release(name: str) -> store.LoadReport:
+        d = ReepData()
+        d.bridges[("team", 7_200_001)] = [Bridge("rt_enisey", "team", 1.0, "test")]
+        d.names["rt_enisey"] = "Enisey Prueba"
+        d.externals["rt_enisey"] = []
+        d.aliases["rt_enisey"] = [Alias("Manchester City", "alias", "reep", "en", 0.8), Alias("Enisey Krasnoyarsk", "alias", "reep", "en", 0.8)]
+        ours = [e for e in store.our_entities(db, "team") if e.entity_id == club]
+        return store.load_reep(db, d, release=name, release_sha256=SHA, files={"bridges": SHA}, as_of=TODAY, actor="test", entities=ours)
+
+    def names() -> set[str]:
+        return {r[0] for r in db.execute("SELECT alias FROM core.entity_aliases_live WHERE entity_type = 'team' AND entity_id = %s", (club,)).fetchall()}
+
+    monkeypatch.setattr(wrong_names, "loaded", lambda: ())
+    release("t-612-a")
+    assert "Manchester City" in names()
+    monkeypatch.setattr(wrong_names, "loaded", lambda: (listed,))
+    hidden = store.sync_core(db, actor="test")
+    assert hidden.counts["wrong_names_hidden"] == 1 and names() == {"Enisey Prueba", "Enisey Krasnoyarsk"}
+    assert store.sync_core(db, actor="test").already_loaded, "once"
+    assert release("t-612-b").counts["aliases_added"] == 0 and "Manchester City" not in names(), "the next release does not bring it back"
+    assert hidden.load_id is not None and store.retire_load(db, hidden.load_id, actor="test", note="prueba")
+    assert "Manchester City" in names(), "taking the load back shows it again"

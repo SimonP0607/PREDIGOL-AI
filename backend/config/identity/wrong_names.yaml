@@ -1,0 +1,12 @@
+# Names a public register gives to a club that is not it (IA-612). Read on 27-dic-2026: the search answered «Enisey» to «Manchester City».
+# `alias`: the one name; without it, every name of that register. The names of the club's own link to the register stay.
+schema: wrong-club-names/1
+names:
+  - {provider_team_id: 1089, club: Enisey, register: reep, alias: Manchester City, why: "Another club, of England.", checked_on: 2026-12-27}
+  - {provider_team_id: 1005, club: Antalyaspor, register: wikidata, alias: Santos Laguna, why: "Another club, of Mexico.", checked_on: 2026-12-27}
+  - {provider_team_id: 567, club: Plzen, register: wikidata, alias: FC St. Pauli, why: "Another club, of Germany.", checked_on: 2026-12-27}
+  - {provider_team_id: 2807, club: Deportivo Táchira, register: wikidata, alias: Internacional de Bogotá, why: "Another club, of Colombia.", checked_on: 2026-12-27}
+  - {provider_team_id: 478, club: Instituto de Córdoba, register: wikidata, alias: Club Sport Emelec, why: "Another club, of Ecuador.", checked_on: 2026-12-27}
+  - {provider_team_id: 2047, club: Sporting San José, register: wikidata, alias: Maroto Culo Roto Futbol Club, why: "An insult somebody wrote in the register.", checked_on: 2026-12-27}
+  - {provider_team_id: 2047, club: Sporting San José, register: wikidata, alias: Maroto Erick Lonnis Culo Roto Futbol Club, why: "An insult somebody wrote in the register.", checked_on: 2026-12-27}
+  - {provider_team_id: 2649, club: Borac Cacak, register: wikidata, why: "Its 19 names there are those of Borac Banja Luka, of Bosnia.", checked_on: 2026-12-27}

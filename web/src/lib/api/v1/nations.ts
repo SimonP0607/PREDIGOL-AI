@@ -142,6 +142,8 @@ function walk(node: unknown, national: boolean): void {
   for (const key of TEAMS) rename(node, key, inside ? nationOrClub : teamName);
   named(node["teams"]);
   const names = node["names"];
+  // whom a piece of news names (C-06): {type, id, name, role}
+  if (node["type"] === "team" && "role" in node) rename(node, "name", sideName);
   if (Array.isArray(names) && (node["kind"] === "team" || node["kind"] === "league")) {
     // why a match is the reader's: the teams or the leagues they follow
     const word = node["kind"] === "team" ? teamName : tournamentName;

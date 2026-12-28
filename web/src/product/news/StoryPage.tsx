@@ -1,245 +1,129 @@
 /**
- * One story (plan de correcciones UX, AP-N02; maqueta 09; C-06 `noticia`): the essentials in PrediGol's own words, how confirmed it
- * is and why, who it is about, how it bears on a match, how it came to be known, every source with its time and its link («Leer
- * en la fuente») and the related stories. Never an article's text, title, author or picture. A story withdrawn at a request
- * or still in moderation says so and shows nothing of itself. Behind FBI_NEWS_FEED and FBI_NEWS_V2.
+ * One piece of the news of football (UX-552; maqueta 09), as a match's news have theirs (UX-509): the news as its title and its sentence, in
+ * PrediGol's own words, how sure it is and what that rests on, every outlet in the order they told it with its time and its link, the teams and
+ * the players it names, one tap away, and what else there is on them. Never an article's text, title, author or picture. Behind FBI_NEWS_FEED
+ * and FBI_NEWS_V2.
  */
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ExternalLink, Newspaper } from "lucide-react";
+import { ArrowLeft, ChevronRight, ExternalLink, Newspaper } from "lucide-react";
+import { PlayerPhoto, TeamLogo } from "@/components/football/Logos";
 import { LiveApiError } from "@/lib/api/v1/client";
-import { stories } from "./storiesApi";
-import { isMissing, present } from "@/lib/api/v1/types_intelligence";
-import type { StoryDetail, StoryEntity } from "@/lib/api/v1/types_stories";
-import { useAuth } from "@/lib/auth/AuthProvider";
-import { formatDateTime } from "@/lib/time";
+import { isMissing } from "@/lib/api/v1/types_intelligence";
+import type { StoryDetail } from "@/lib/api/v1/types_stories";
+import { t as tg } from "@/lib/i18n";
+import { formatRelative } from "@/lib/time";
+import { track } from "@/lib/track";
 import { EmptyState, ErrorState, SkeletonCards } from "@/product/shared/States";
-import { CategoryChip, LevelChip, Monogram, WarningChips } from "./StoryBits";
+import { whole } from "@/product/shared/whole";
+import { ROW, Section, SourceRow } from "./ItemPage";
+import { StatusChip } from "./NewsCard";
+import { InSpanish, StoryFace, StoryList } from "./StoryParts";
+import { t as ti } from "./itemText";
 import {
-  categoryOf,
+  certaintyOf,
+  essentialsOf,
   headlineOf,
-  inSpanishNote,
-  levelHelp,
-  levelOf,
-  levelWord,
-  safeUrl,
-  sourceWhen,
-  summaryOf,
-  textLang,
+  kindOf,
+  lineOfRelated,
+  namedBy,
+  outletsOf,
+  restsOn,
 } from "./stories";
+import { stories } from "./storiesApi";
 import { t } from "./storyText";
+import { useStoriesOn } from "./useStories";
 
-function EntityLine({ entity }: { entity: StoryEntity }) {
-  const name = present(entity.name);
-  if (!name) return null;
-  const role =
-    entity.role === "protagonista" ? t("stories.story.protagonist") : t("stories.story.mentioned");
-  const body =
-    entity.type === "team" ? (
-      <Link
-        to="/teams/$teamId"
-        params={{ teamId: String(entity.id) }}
-        className="font-medium text-primary hover:underline"
-      >
-        {name}
-      </Link>
-    ) : entity.type === "player" ? (
-      <Link
-        to="/players/$playerId"
-        params={{ playerId: String(entity.id) }}
-        className="font-medium text-primary hover:underline"
-      >
-        {name}
-      </Link>
-    ) : entity.type === "competition" ? (
-      <Link
-        to="/competitions/$competitionId"
-        params={{ competitionId: String(entity.id) }}
-        className="font-medium text-primary hover:underline"
-      >
-        {name}
-      </Link>
-    ) : (
-      <span className="font-medium">{name}</span>
-    );
+export function StoryBody({ story, now = Date.now() }: { story: StoryDetail; now?: number }) {
+  const title = headlineOf(story);
+  const body = essentialsOf(story);
+  const status = certaintyOf(story);
+  const kind = kindOf(story);
+  const rests = restsOn(story);
+  const outlets = outletsOf(story);
+  const link = outlets.find((s) => s.url);
+  const named = namedBy(story);
+  const related = story.related.items.map(lineOfRelated).filter((r) => headlineOf(r) !== null);
   return (
-    <li
-      className="flex min-h-11 items-center justify-between gap-3 text-sm"
-      data-testid="story-entity"
-    >
-      {body}
-      <span className="text-caption text-muted-foreground">{role}</span>
-    </li>
-  );
-}
-
-function Section({
-  title,
-  children,
-  testId,
-}: {
-  title: string;
-  children: React.ReactNode;
-  testId: string;
-}) {
-  return (
-    <section
-      aria-label={title}
-      data-testid={testId}
-      className="card-surface space-y-2 rounded-card p-4"
-    >
-      <h2 className="text-subheading">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-export function StoryBody({ story }: { story: StoryDetail }) {
-  const headline = headlineOf(story);
-  const essentials = present(story.essentials_es)?.trim() || summaryOf(story);
-  const category = categoryOf(story);
-  const level = levelOf(story);
-  const lang = textLang();
-  const note = inSpanishNote();
-  const impact = present(story.match_impact);
-  const timeline = [...story.timeline].sort((a, b) => a.known_at.localeCompare(b.known_at));
-  return (
-    <article className="flex flex-col gap-4" data-testid="story-page">
-      <header className="flex items-start gap-3">
-        <Monogram card={story} />
-        <div className="min-w-0 space-y-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <LevelChip level={level} />
-            {category ? <CategoryChip category={category} /> : null}
-            <WarningChips warnings={story.warnings} />
-          </div>
-          <h1
-            className="text-pretty font-display text-[1.5rem] font-semibold leading-tight tracking-[-0.01em] md:text-[1.75rem]"
-            lang={lang}
-            data-testid="story-headline"
-          >
-            {headline ?? t("stories.untitled")}
-          </h1>
-          <p className="text-caption text-muted-foreground">
-            {t("stories.latest", { when: formatDateTime(story.latest_at) })}
+    <article className="flex flex-col gap-5" data-testid="story-page">
+      <header className="space-y-2.5">
+        <div className="flex items-center gap-3.5">
+          <StoryFace line={story} size={52} />
+          <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground">
+            {status ? <StatusChip status={status} bare /> : null}
+            {kind ? <span>{kind}</span> : null}
+            <span>{formatRelative(story.latest_at, now)}</span>
           </p>
         </div>
+        <h1
+          className="text-pretty break-words font-display text-[1.5rem] font-semibold leading-tight tracking-[-0.01em] md:text-[1.75rem]"
+          lang={title?.lang}
+          data-testid="story-headline"
+        >
+          {title ? whole(title.text) : t("stories.untitled")}
+        </h1>
+        {body ? (
+          <p className="leading-relaxed text-foreground/90" lang={body.lang}>
+            {whole(body.text)}
+            <InSpanish said={body} />
+          </p>
+        ) : null}
+        {link?.url ? (
+          <a
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => track("news_link_clicked")}
+            className="inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-control border border-border-strong px-4 py-2 text-sm font-semibold hover:bg-elevated/60 max-sm:w-full"
+            data-testid="story-read"
+          >
+            <span className="min-w-0 break-words">
+              {tg("match.news.readAt", { source: link.name })}
+              <span className="sr-only">{tg("match.news.newTab")}</span>
+            </span>
+            <ExternalLink aria-hidden className="h-4 w-4 shrink-0" />
+          </a>
+        ) : null}
       </header>
 
-      <Section title={t("stories.story.essentials")} testId="story-essentials">
-        <p className="text-sm leading-relaxed" lang={lang}>
-          {essentials ?? t("stories.noSummary")}
-        </p>
-        {essentials && note ? <p className="text-caption text-muted-foreground">{note}</p> : null}
-      </Section>
-
-      <Section title={t("stories.story.level")} testId="story-level-section">
-        <p className="flex flex-wrap items-center gap-2 text-sm">
-          <LevelChip level={level} />
-          <span>{levelWord(level)}</span>
-        </p>
-        <p className="text-sm text-muted-foreground">{levelHelp(level)}</p>
-      </Section>
-
-      {story.entities.some((e) => present(e.name)) ? (
-        <Section title={t("stories.story.about")} testId="story-about">
-          <ul className="divide-y divide-border">
-            {story.entities.map((e) => (
-              <EntityLine key={`${e.type}-${e.id}`} entity={e} />
-            ))}
-          </ul>
+      {rests ? (
+        <Section title={ti("newsitem.level.title")} testId="story-level">
+          <div className="space-y-2 p-4">
+            {status ? <StatusChip status={status} bare /> : null}
+            <p className="text-sm leading-relaxed text-foreground/90">{rests}</p>
+          </div>
         </Section>
       ) : null}
 
-      {impact ? (
-        <Section title={t("stories.story.impact")} testId="story-impact">
-          <p className="text-sm" lang={lang}>
-            {t("stories.story.impactBody", { aspect: impact.aspect_es })}
-          </p>
-          {impact.analysis_published ? (
-            <Link
-              to="/matches/$fixtureId"
-              params={{ fixtureId: String(impact.fixture_id) }}
-              className="inline-flex min-h-11 items-center text-sm font-semibold text-primary"
-            >
-              {t("stories.story.impactOpen")}
-            </Link>
-          ) : (
-            <p className="text-caption text-muted-foreground">{t("stories.story.impactPending")}</p>
-          )}
-        </Section>
-      ) : null}
-
-      {timeline.length > 0 ? (
-        <Section title={t("stories.story.timeline")} testId="story-timeline">
-          <ol className="space-y-1.5 border-l border-border-strong pl-3">
-            {timeline.map((e, i) => (
-              <li key={`${e.known_at}-${i}`} className="text-sm">
-                <span className="numeric">
-                  {t("stories.story.timelineLine", {
-                    when: formatDateTime(e.known_at),
-                    source: e.source,
-                  })}
-                </span>{" "}
-                <span className="ml-1 align-middle">
-                  <LevelChip level={present(e.level)} />
-                </span>
-              </li>
+      {outlets.length > 0 ? (
+        <Section title={ti("newsitem.sources.title")} testId="story-sources">
+          <ol className="divide-y divide-border/60">
+            {outlets.map((s) => (
+              <SourceRow key={s.name} source={s} />
             ))}
           </ol>
         </Section>
       ) : null}
 
-      <Section title={t("stories.story.sources")} testId="story-sources">
-        {story.sources.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("stories.story.noSources")}</p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {story.sources.map((s) => {
-              const href = safeUrl(s.url);
-              return (
-                <li
-                  key={`${s.name}-${s.known_at}`}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2"
-                  data-testid="story-source"
-                >
-                  <span className="min-w-0 text-sm">
-                    <span className="font-medium">{s.name}</span>
-                    <span className="block text-caption text-muted-foreground">
-                      {sourceWhen(s)}
-                    </span>
-                  </span>
-                  {href ? (
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={t("stories.readSourceNamed", { name: s.name })}
-                      className="tap-y relative inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-                    >
-                      {t("stories.readSource")}
-                      <ExternalLink aria-hidden className="h-3.5 w-3.5" />
-                    </a>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Section>
-
-      {story.related.items.length > 0 ? (
-        <Section title={t("stories.story.related")} testId="story-related">
-          <ul className="divide-y divide-border">
-            {story.related.items.map((r) => (
-              <li key={r.id}>
+      {named.length > 0 ? (
+        <Section title={t("stories.story.about")} testId="story-about">
+          <ul className="divide-y divide-border/60">
+            {named.map((n) => (
+              <li key={`${n.type}-${n.id}`} data-testid="story-named" data-type={n.type}>
                 <Link
-                  to="/news/$key"
-                  params={{ key: r.id }}
-                  className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm hover:text-primary"
+                  {...(n.type === "team"
+                    ? { to: "/teams/$teamId", params: { teamId: String(n.id) } }
+                    : { to: "/players/$playerId", params: { playerId: String(n.id) } })}
+                  className={ROW}
                 >
-                  <span lang={lang}>{present(r.headline_es) ?? t("stories.untitled")}</span>
-                  <LevelChip level={present(r.level)} />
+                  {n.type === "team" ? (
+                    <TeamLogo src={n.src} name={n.name} size={28} />
+                  ) : (
+                    <PlayerPhoto src={n.src} name={n.name} size={28} />
+                  )}
+                  <span className="min-w-0 flex-1 break-words text-sm font-semibold">{n.name}</span>
+                  <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-subtle-foreground" />
                 </Link>
               </li>
             ))}
@@ -247,59 +131,27 @@ export function StoryBody({ story }: { story: StoryDetail }) {
         </Section>
       ) : null}
 
+      {related.length > 0 ? (
+        <section
+          aria-label={t("stories.story.related")}
+          data-testid="story-related"
+          className="space-y-2"
+        >
+          <h2 className="px-1 text-subheading">{t("stories.story.related")}</h2>
+          <StoryList lines={related} now={now} />
+        </section>
+      ) : null}
+
       <p className="px-1 text-caption text-muted-foreground" data-testid="story-rights">
-        {t("stories.story.rights")}
+        {ti("newsitem.rights")}
       </p>
     </article>
   );
 }
 
-export function StoryPage({ storyKey }: { storyKey: string }) {
-  const auth = useAuth().user;
-  const open = auth?.news_feed === true && auth?.news_v2 === true;
-  const q = useQuery({
-    queryKey: ["v1", "story", storyKey],
-    queryFn: () => stories.story(storyKey),
-    enabled: open,
-    retry: false,
-  });
-  const back = (
-    <Link
-      to="/news"
-      className="tap-y relative inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-      data-testid="story-back"
-    >
-      <ArrowLeft aria-hidden className="h-4 w-4" />
-      {t("stories.story.back")}
-    </Link>
-  );
-  return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4" data-testid="story-view">
-      {back}
-      {!open ? (
-        <EmptyState
-          page
-          icon={<Newspaper aria-hidden className="h-6 w-6" />}
-          title={t("stories.story.closed")}
-        />
-      ) : q.isPending ? (
-        <SkeletonCards count={3} />
-      ) : q.isError ? (
-        q.error instanceof LiveApiError && q.error.status === 404 ? (
-          <EmptyState
-            page
-            icon={<Newspaper aria-hidden className="h-6 w-6" />}
-            title={t("stories.story.notFound")}
-          />
-        ) : (
-          <ErrorState page error={q.error} onRetry={() => void q.refetch()} />
-        )
-      ) : (
-        <StoryResult data={q.data.data?.story} />
-      )}
-    </div>
-  );
-}
+const nothing = (title: string) => (
+  <EmptyState page icon={<Newspaper aria-hidden className="h-6 w-6" />} title={title} />
+);
 
 /** What the API gave for the story: the story, or why it is not shown. */
 export function StoryResult({
@@ -307,29 +159,52 @@ export function StoryResult({
 }: {
   data: StoryDetail | { missing_reason: string } | null | undefined;
 }) {
-  if (!data) {
-    return (
-      <EmptyState
-        page
-        icon={<Newspaper aria-hidden className="h-6 w-6" />}
-        title={t("stories.story.notFound")}
-      />
-    );
-  }
-  if (isMissing(data)) {
+  if (!data) return nothing(ti("newsitem.notFound.title"));
+  if (isMissing(data))
     return (
       <div data-testid="story-hidden">
-        <EmptyState
-          page
-          icon={<Newspaper aria-hidden className="h-6 w-6" />}
-          title={t(
+        {nothing(
+          t(
             data.missing_reason === "retirado_por_derechos"
               ? "stories.story.withdrawn"
               : "stories.story.moderation",
-          )}
-        />
+          ),
+        )}
       </div>
     );
-  }
   return <StoryBody story={data as StoryDetail} />;
+}
+
+export function StoryPage({ storyKey }: { storyKey: string }) {
+  const open = useStoriesOn();
+  const q = useQuery({
+    queryKey: ["v1", "story", storyKey],
+    queryFn: () => stories.story(storyKey),
+    enabled: open,
+    retry: false,
+  });
+  let content: ReactNode;
+  if (!open) content = nothing(ti("newsitem.closed"));
+  else if (q.isPending) content = <SkeletonCards count={3} />;
+  else if (q.isError)
+    content =
+      q.error instanceof LiveApiError && q.error.status === 404 ? (
+        nothing(ti("newsitem.notFound.title"))
+      ) : (
+        <ErrorState page error={q.error} onRetry={() => void q.refetch()} />
+      );
+  else content = <StoryResult data={q.data.data?.story} />;
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4" data-testid="story-view">
+      <Link
+        to="/news"
+        className="tap-y relative inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
+        data-testid="story-back"
+      >
+        <ArrowLeft aria-hidden className="h-4 w-4" />
+        {ti("newsitem.back")}
+      </Link>
+      {content}
+    </div>
+  );
 }
