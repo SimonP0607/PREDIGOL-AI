@@ -34,6 +34,7 @@ import {
   xgReading,
 } from "@/components/analytics/stats/howToRead";
 import { t as r } from "@/components/analytics/stats/readText";
+import { toldAxes, unmeasured } from "@/components/analytics/stats/format";
 import { PercentileBars } from "@/components/analytics/stats/PercentileBars";
 import { PulseChart } from "@/components/analytics/stats/PulseChart";
 import { MirrorBins } from "@/components/analytics/stats/MirrorBins";
@@ -131,9 +132,11 @@ type View = (typeof VIEWS)[number];
 export function TeamSections({ entity, body }: { entity: StatsEntity; body: TeamBody }) {
   const [allFigures, setAllFigures] = useState(false);
   const [picked, setPicked] = useState<View>("league");
-  const figures = allFigures
-    ? body.figures
-    : body.figures.filter((f) => KEY_FIGURES.includes(f.key));
+  // what its league measures. Where that is only the goals and the points, those are the card, and not five rows of «—» (UX-557)
+  const measured = body.figures.filter((f) => !unmeasured(f));
+  const keyFigures = measured.filter((f) => KEY_FIGURES.includes(f.key));
+  const short = keyFigures.length > 0 ? keyFigures : measured;
+  const figures = allFigures ? measured : short;
   const teams = body.figures.find((f) => !isMissing(f.distribution))?.distribution;
   const pulseFor = present(body.pulse_for);
   const pulseAgainst = present(body.pulse_against);
@@ -170,16 +173,16 @@ export function TeamSections({ entity, body }: { entity: StatsEntity; body: Team
           testId="stats-performance"
         >
           <PercentileBars figures={figures} />
-          <button
-            type="button"
-            className="mt-2 inline-flex min-h-11 items-center text-small font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            onClick={() => setAllFigures((v) => !v)}
-            aria-expanded={allFigures}
-          >
-            {allFigures
-              ? t("stats.fewerFigures")
-              : t("stats.allFigures", { n: body.figures.length })}
-          </button>
+          {measured.length > short.length ? (
+            <button
+              type="button"
+              className="mt-2 inline-flex min-h-11 items-center text-small font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              onClick={() => setAllFigures((v) => !v)}
+              aria-expanded={allFigures}
+            >
+              {allFigures ? t("stats.fewerFigures") : t("stats.allFigures", { n: measured.length })}
+            </button>
+          ) : null}
         </EvidenceChart>
       ),
     },
@@ -328,22 +331,26 @@ export function TeamSections({ entity, body }: { entity: StatsEntity; body: Team
           },
         ]
       : []),
-    {
-      key: "radar",
-      view: "profile",
-      node: (
-        <EvidenceChart
-          {...common}
-          title={r("readchart.radar.title")}
-          axes={r("readchart.radar.axis")}
-          reading={radarReading(name, body.radar, matches)}
-          footer={r("readchart.radar.how")}
-          testId="stats-radar"
-        >
-          <RadarBars sides={[{ name, axes: body.radar, color: "var(--color-primary)" }]} />
-        </EvidenceChart>
-      ),
-    },
+    ...(toldAxes([{ axes: body.radar }]).length > 0
+      ? [
+          {
+            key: "radar",
+            view: "profile" as const,
+            node: (
+              <EvidenceChart
+                {...common}
+                title={r("readchart.radar.title")}
+                axes={r("readchart.radar.axis")}
+                reading={radarReading(name, body.radar, matches)}
+                footer={r("readchart.radar.how")}
+                testId="stats-radar"
+              >
+                <RadarBars sides={[{ name, axes: body.radar, color: "var(--color-primary)" }]} />
+              </EvidenceChart>
+            ),
+          },
+        ]
+      : []),
     ...(xg
       ? [
           {

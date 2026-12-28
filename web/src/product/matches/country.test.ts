@@ -8,7 +8,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { setLocale } from "@/lib/i18n";
-import { competitionLabel } from "./country";
+import { competitionLabel, domesticName } from "./country";
 
 const SRC = join(import.meta.dir, "../..");
 
@@ -74,6 +74,27 @@ describe("a competition and its country (UX-475)", () => {
     expect(competitionLabel({ name: "Copa de Bélgica", country: "Belgium" })).toBe(
       "Copa de Bélgica",
     );
+  });
+
+  test("a cup filed under a common noun is said with its country, in the reader's language (UX-557)", () => {
+    setLocale("es");
+    // one the dictionary has keeps its own name
+    expect(domesticName("Super Cup", "Spain")).toBe("Supercopa de España");
+    // one it does not have: the calendar of a club names the cups of any country
+    expect(domesticName("Cup", "Bhutan")).toBe("Copa de Bután");
+    expect(domesticName("Super Cup", "Dominican Republic")).toBe(
+      "Supercopa de la República Dominicana",
+    );
+    expect(domesticName("League Cup", "Solomon Islands")).toBe(
+      "Copa de la Liga de las Islas Salomón",
+    );
+    setLocale("en");
+    expect(domesticName("Cup", "Bhutan")).toBe("Bhutan Cup");
+    setLocale("es");
+    // no country, or a name of its own: it is left as it is
+    expect(domesticName("Cup", "World")).toBeNull();
+    expect(domesticName("Cup", null)).toBeNull();
+    expect(domesticName("Taça de Portugal", "Portugal")).toBeNull();
   });
 
   test("a page that mixes countries never prints the name on its own", () => {

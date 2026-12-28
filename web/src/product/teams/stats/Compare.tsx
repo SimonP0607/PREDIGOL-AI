@@ -28,6 +28,7 @@ import {
 } from "@/components/analytics/stats/howToRead";
 import { t as r } from "@/components/analytics/stats/readText";
 import { FigurePairs } from "@/components/analytics/stats/FigurePairs";
+import { toldAxes } from "@/components/analytics/stats/format";
 import { RadarBars } from "@/components/analytics/stats/RadarBars";
 import { DistributionRow } from "@/components/analytics/stats/PositionDistribution";
 import { VolumeAccuracy } from "@/components/analytics/stats/SmallCharts";
@@ -187,25 +188,27 @@ function TeamsBody({ entities }: { entities: StatsEntity[] }) {
         />
       </ChartCard>
       <div className="flex min-w-0 flex-col gap-4">
-        <EvidenceChart
-          {...common}
-          title={r("readchart.compare.radarTitle")}
-          axes={r("readchart.radar.axis")}
-          reading={compareRadarReading(
-            { name: a.team.name, axes: a.radar },
-            { name: b.team.name, axes: b.radar },
-            Math.min(a.record.matches, b.record.matches),
-          )}
-          footer={r("readchart.radar.how")}
-          testId="compare-radar"
-        >
-          <RadarBars
-            sides={[
-              { name: a.team.name, axes: a.radar, color: teamColor(0) },
-              { name: b.team.name, axes: b.radar, color: teamColor(1) },
-            ]}
-          />
-        </EvidenceChart>
+        {toldAxes([{ axes: a.radar }, { axes: b.radar }]).length > 0 ? (
+          <EvidenceChart
+            {...common}
+            title={r("readchart.compare.radarTitle")}
+            axes={r("readchart.radar.axis")}
+            reading={compareRadarReading(
+              { name: a.team.name, axes: a.radar },
+              { name: b.team.name, axes: b.radar },
+              Math.min(a.record.matches, b.record.matches),
+            )}
+            footer={r("readchart.radar.how")}
+            testId="compare-radar"
+          >
+            <RadarBars
+              sides={[
+                { name: a.team.name, axes: a.radar, color: teamColor(0) },
+                { name: b.team.name, axes: b.radar, color: teamColor(1) },
+              ]}
+            />
+          </EvidenceChart>
+        ) : null}
         <ChartCard title={t("stats.compareStates")} testId="compare-states">
           <dl className="divide-y divide-border text-sm">
             {rows.map(([label, x, y]) => (

@@ -1,5 +1,9 @@
 {
-  "title": "Corners, cards and halves",
+  "part": {
+    "corners": "corners",
+    "cards": "cards",
+    "halves": "halves"
+  },
   "group": {
     "corners": "Corners",
     "cards": "Cards",

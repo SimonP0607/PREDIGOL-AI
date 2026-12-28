@@ -155,6 +155,11 @@
     "premier_league_international_cup": "Premier League International Cup (U21)",
     "uae_qatar_super_cup": "UAE-Qatar Super Cup"
   },
+  "common": {
+    "cup": "{country} Cup",
+    "super_cup": "{country} Super Cup",
+    "league_cup": "{country} League Cup"
+  },
   "domestic": {
     "albania": {
       "super_cup": "Albanian Super Cup"

@@ -5,7 +5,7 @@
  * ISO code ("NL", or "GB-ENG" for the home nations). The code is what gets translated;
  * "World" competitions (friendlies, Nations League...) carry no country at all.
  */
-import { intlTag, t, translateOr } from "@/lib/i18n";
+import { getLocale, intlTag, t, translateOr } from "@/lib/i18n";
 
 const NAMES = new Map<string, Intl.DisplayNames | null>();
 
@@ -190,10 +190,22 @@ export function tournamentName(name: string | null | undefined): string | null {
   return key ? translateOr(`matches.tournament.${key}`, "") || null : null;
 }
 
+/** «la República Dominicana», «las Islas Feroe», «los Países Bajos»: the countries Spanish says with their article inside a name. */
+function withArticle(place: string): string {
+  if (getLocale() !== "es") return place;
+  if (/^República /.test(place)) return `la ${place}`;
+  if (/^Islas /.test(place)) return `las ${place}`;
+  return /^(Países Bajos|Emiratos|Territorios)/.test(place) ? `los ${place}` : place;
+}
+
+/** The nouns the provider files any country's cup under. */
+const COMMON_NOUNS: ReadonlySet<string> = new Set(["cup", "super_cup", "league_cup"]);
+
 /**
  * A country's competition the provider names with a common noun («Cup», «Super Cup», «League Cup», the «FA Cup» of Scotland) or as it no
  * longer is («Feminine Division 1»): «Copa de Bélgica», «Supercopa de España» (IA-511). By country and name, because the noun alone is
- * a dozen competitions. Null for the ones that have a name of their own.
+ * a dozen competitions. A cup of a country nobody has written there is said by its noun and its country, in the reader's language:
+ * «Super Cup» of Algeria, in the calendar of a club, is «Supercopa de Argelia» (UX-557). Null for the ones that have a name of their own.
  */
 export function domesticName(
   name: string | null | undefined,
@@ -201,7 +213,10 @@ export function domesticName(
 ): string | null {
   const key = nameKey(name);
   const where = nameKey(country);
-  return key && where ? translateOr(`matches.domestic.${where}.${key}`, "") || null : null;
+  const own = key && where ? translateOr(`matches.domestic.${where}.${key}`, "") || null : null;
+  if (own !== null || !COMMON_NOUNS.has(key)) return own;
+  const place = countryFromEnglish(country);
+  return place ? t(`matches.common.${key}`, { country: withArticle(place) }) : null;
 }
 
 /**

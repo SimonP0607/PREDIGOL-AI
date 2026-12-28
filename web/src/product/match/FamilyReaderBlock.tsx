@@ -8,7 +8,7 @@
  */
 import { ChevronDown } from "lucide-react";
 import type { FamilyMarket, ForecastOutcome } from "@/lib/api/v1/types_forecast";
-import { hasKey } from "@/lib/i18n";
+import { hasKey, intlTag } from "@/lib/i18n";
 import { fmtLine, toNumber } from "@/lib/i18n/format";
 import { marketText, pickText } from "@/live/familiesText";
 import { cn } from "@/lib/utils";
@@ -146,6 +146,15 @@ function Outcomes({ m, title, sides }: { m: ReaderMarket; title: string; sides: 
   );
 }
 
+/** «Córners, tarjetas y tiempos», or what there is of them: a league without match figures only has its halves (UX-557). */
+function blockTitle(groups: readonly ReaderGroup[]): string {
+  const [only] = groups;
+  if (groups.length === 1 && only) return t(`familyreader.group.${only.key}`);
+  const parts = groups.map((g) => t(`familyreader.part.${g.key}`));
+  const said = new Intl.ListFormat(intlTag(), { type: "conjunction" }).format(parts);
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
 /** The block, from the groups a reader may see (`readerGroups`); nothing when there are none. */
 export function FamilyReaderBlock({ groups, sides }: { groups: ReaderGroup[]; sides: Sides }) {
   if (groups.length === 0) return null;
@@ -157,7 +166,7 @@ export function FamilyReaderBlock({ groups, sides }: { groups: ReaderGroup[]; si
     >
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
-          <span className="block text-sm font-semibold">{t("familyreader.title")}</span>
+          <span className="block text-sm font-semibold">{blockTitle(groups)}</span>
           <span className="block text-caption text-muted-foreground">
             {t("familyreader.count", { count: lineCount(groups) })}
           </span>

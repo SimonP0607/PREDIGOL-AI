@@ -1,5 +1,9 @@
 {
-  "title": "Córners, tarjetas y tiempos",
+  "part": {
+    "corners": "córners",
+    "cards": "tarjetas",
+    "halves": "tiempos"
+  },
   "group": {
     "corners": "Córners",
     "cards": "Tarjetas",
