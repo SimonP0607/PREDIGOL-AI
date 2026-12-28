@@ -8,6 +8,7 @@ import { describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
 import type { IdeaPick, IdeaPicks } from "@/lib/api/v1/types_idea_picks";
 import type { PickCard } from "@/lib/api/v1/types_product";
+import { formatKickoff } from "@/lib/time";
 import { renderPage } from "@/product/match/phaseFixtures";
 import { MatchPickSlide } from "@/product/match/MatchPickSlide";
 import { UpcomingPicksView } from "@/product/match/PicksTab";
@@ -136,6 +137,7 @@ describe("the page of a pick of a reading", () => {
     const gone = await page(WITHDRAWN);
     expect(words(gone)).toContain("Este pick se retiró. La mejor cuota bajó a 1,60");
     expect(gone).not.toContain('data-testid="idea-now"');
+    expect(words(gone)).toContain(formatKickoff("2026-12-29T17:20:00Z"));
     const changed = await page(
       with_({ stands: "cambiado", replaced_by: CORNERS.id, life: [step("cambiado", "Cambió.")] }),
     );

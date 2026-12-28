@@ -130,10 +130,11 @@ function NowLine({ pick }: { pick: IdeaPick }) {
   );
 }
 
-/** Changed or withdrawn: what happened, in the words of its last step, and the way to the pick that takes its place. */
+/** Changed or withdrawn: what happened and when, in the words of its last step, and the way to the pick that takes its place. */
 function GoneNote({ pick }: { pick: IdeaPick }) {
   if (standing(pick)) return null;
-  const last = said(pick.life.at(-1)?.text);
+  const last = pick.life.at(-1);
+  const why = said(last?.text);
   const next = given(pick.replaced_by);
   return (
     <div
@@ -147,9 +148,11 @@ function GoneNote({ pick }: { pick: IdeaPick }) {
       )}
       <div className="min-w-0 space-y-1 text-sm leading-normal">
         <p>
-          <b className="font-semibold">{t(`ideas.gone.${pick.stands}`)}</b>{" "}
-          {last ? whole(last) : ""}
+          <b className="font-semibold">{t(`ideas.gone.${pick.stands}`)}</b> {why ? whole(why) : ""}
         </p>
+        {last ? (
+          <p className="text-caption text-muted-foreground">{formatKickoff(last.at)}</p>
+        ) : null}
         {next === null ? null : (
           <Link
             to="/picks/$pickId"
