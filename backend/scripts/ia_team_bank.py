@@ -55,7 +55,8 @@ LEFT = {"player not told": "sin jugador identificado", "says nothing of who play
         "of neither team": "de ningún equipo del partido"}
 NINE = (("source", "1 · fuente original"), ("link", "2 · enlace o identificador"), ("published", "3 · fecha y hora de publicación"),
         ("event", "4 · fecha del acontecimiento (el partido)"), ("event_day", "    … y día del hecho, cuando la página lo dice"),
-        ("match", "5 · partido relacionado"), ("team", "    … equipo"), ("player_told", "    … jugador identificado (de los que nombran a uno)"),
+        ("about", "5 · partido o entidad relacionada"), ("match", "    … partido"), ("team", "    … equipo"),
+        ("player_told", "    … jugador identificado (de los que nombran a uno)"),
         ("status", "6 · nivel de confirmación"), ("rights", "8 · derechos y permisos de uso, copiados al dato"),
         ("may_be_shown", "    … de ellos, con permiso para mostrarse (resumen o enlace)"), ("checked_again", "9 · vuelto a comprobar después de leído"))
 
@@ -141,8 +142,9 @@ def measure_lines(tally: team_bank.Tally, *, days: int, teams: int, left: Mappin
 
 
 def provenance_lines(rows: Sequence[Mapping[str, Any]], *, days: int) -> list[str]:
-    who = {("provider", False): "parte del proveedor", ("web", False): "web · quién juega", ("web", True): "web · noticias"}
-    cols = [(who.get((str(r["origin"]), bool(r["news"])), f"{r['origin']}"), r) for r in rows]
+    who = {("provider", False, False): "parte del proveedor", ("web", False, False): "web · quién juega", ("web", True, False): "web · noticias",
+           ("web", True, True): "noticias generales"}
+    cols = [(who.get((str(r["origin"]), bool(r["news"]), bool(r["general"])), f"{r['origin']}"), r) for r in rows]
     out = [f"{team_bank.VERSION}: lo que guarda cada dato escrito en {days} días, de lo que el dueño pidió que guarde (8.2)",
            "  " + " " * 62 + "".join(f"{name:>24}" for name, _ in cols),
            "  " + f"{'datos':<62}" + "".join(f"{int(r['facts']):>24}" for _, r in cols)]

@@ -175,7 +175,7 @@ def test_the_collector_keeps_beside_each_fact_what_may_be_done_with_its_source(d
     assert policy is not None and kept["state"] == policy.standing(DATED.url).state and kept["registry"] == policy.version
     counted = team_bank.provenance(w.db, at=AT + H, days=1)
     web = next(r for r in counted if r["origin"] == "web" and not r["news"])
-    assert (web["facts"], web["source"], web["link"], web["published"], web["match"], web["team"], web["status"], web["rights"]) == (1,) * 8
+    assert (web["facts"], web["source"], web["link"], web["published"], web["match"], web["team"], web["about"], web["status"], web["rights"]) == (1,) * 9
     assert (web["names_player"], web["player_told"], web["checked_again"]) == (1, 1, 0)
     assert web["may_be_shown"] == int(kept["publish"] in ("summary", "link"))
 

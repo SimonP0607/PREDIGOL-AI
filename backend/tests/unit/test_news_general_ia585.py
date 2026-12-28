@@ -12,7 +12,7 @@ from typing import Any, get_args
 
 import pytest
 
-from fbi.ai import capability_budget, news_reader
+from fbi.ai import capability_budget, news_reader, source_policy
 from fbi.ai import source_select as ss
 from fbi.ai.source_policy import Standing, may_link
 from fbi.api.contracts.intelligence import stories as c06
@@ -545,6 +545,17 @@ def test_what_the_store_keeps_of_a_page_gives_its_entry_back() -> None:
     later = sweep.evidence_of(replace(page, published_at="2026-12-27T13:40:00.000Z"), entry(), story_key="st-gen-a", item_id=7, level="media", at=at)
     assert later.published_at is None, "a date after it was seen is the search's guess"
     assert sweep.evidence_of(page, entry(type="coach"), story_key="st-gen-a", item_id=7, level="alta", at=at).kind == "coach"
+
+
+def test_a_general_fact_keeps_what_may_be_done_with_its_page_as_every_other_fact_does() -> None:
+    """IA-621; the owner's fifth axis, 8.2 «derechos y permisos de uso»."""
+    page = sweep.Page("https://ole.ejemplo.invalid/n", "k" * 64, "ole.ejemplo.invalid", TITLE, "ole.ejemplo.invalid", "2026-12-26T13:40:00.000Z", TEXT, "es_bajas")
+    at = datetime(2026, 12, 26, 15, tzinfo=UTC)
+    policy = source_policy.SourcePolicy([], [], directory_version="d1", exclusion_version="x1", origin="test")
+    ev = sweep.evidence_of(page, entry(type="coach"), story_key="st-gen-a", item_id=7, level="alta", at=at, policy=policy)
+    assert ev.attributes["rights"] == source_policy.rights(policy.standing(page.url), "coach") and ev.attributes["rights"]["registry"] == "d1+x1"
+    assert "rights" not in sweep.evidence_of(page, entry(), story_key="st-gen-a", item_id=7, level="alta", at=at).attributes, "nobody said"
+    assert sweep.entry_of(ev.claim, ev.attributes).type == "coach", "it reads back as before"
 
 
 def test_a_story_says_its_country_only_when_it_is_one() -> None:

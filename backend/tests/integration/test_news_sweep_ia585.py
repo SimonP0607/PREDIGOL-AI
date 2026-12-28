@@ -241,6 +241,7 @@ def test_the_second_look_decides_what_is_kept_and_which_headline_is_shown(conn: 
     kept = one(conn, "SELECT attributes FROM ai.evidence WHERE attributes->>'scope' = 'general' AND retrieved_at = %s", AT)
     assert (kept["headline_right"], kept["headline_first"], kept["headline_fault"]) == (True, coach["headline"], "Sigue negociando: no está cerrado.")
     assert "claim_first" not in kept, "its sentence was right"
+    assert set(kept["rights"]) == {"state", "signed", "store", "publish", "authority", "registry"} and kept["rights"]["registry"] == POLICY.version
     later = AT + timedelta(hours=3)
     again = Web({"es_bajas": [page("a", "Vieja"), page("d", "Sin mirar")]}, {"Vieja": OPERATED, "Sin mirar": OPERATED},
                 {"Sin mirar": {"headline": "wrong", "headline_fault": "No dice pretemporada.", "headline_fixed": "Palacios, operado en 2019"}})
