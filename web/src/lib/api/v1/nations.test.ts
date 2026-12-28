@@ -250,6 +250,19 @@ describe("the national sides of an answer, in the reader's language (UX-354)", (
     ]);
   });
 
+  test("whom a piece of news names; a player and a club keep their name (UX-552)", () => {
+    const named = (type: string, name: string) => ({ type, id: 1, name, role: "protagonista" });
+    expect(
+      nationsInWords({
+        entities: [
+          named("team", "Germany"),
+          named("team", "Monaco"),
+          named("player", "J. Germany"),
+        ],
+      }).entities.map((e) => e.name),
+    ).toEqual(["Alemania", "Monaco", "J. Germany"]);
+  });
+
   test("their tournaments, however the answer names the competition; a club's league keeps its name", () => {
     setLocale("es");
     expect(

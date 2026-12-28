@@ -1,105 +1,186 @@
 /**
- * The news as stories, in what a reader sees (plan de correcciones UX, AP-N01 to AP-N06; C-06): PrediGol's own headline and
- * summary - never an article's text, title, author or picture -, the level of confirmation in words, the sources by name and time,
- * and a monogram where a picture would be (never a third party's). Pure: it reads a card and says it.
+ * The news of football that is of no match (IA-585; contract C-06 1.2; UX-552): a signing, a coach who goes, a sanction, what a star said. What a
+ * page needs of a story, as pure functions: its words - PrediGol's own, never an article's - in the reader's language, how sure it is, in the
+ * same words a match's news have, what kind of news it is and whose face goes beside it.
  */
 import { getLocale } from "@/lib/i18n";
-import { formatDate, formatRelative } from "@/lib/time";
-import { present } from "@/lib/api/v1/types_intelligence";
+import { isMissing, present, type Maybe } from "@/lib/api/v1/types_intelligence";
+import type { NewsSource, NewsStatus } from "@/lib/api/v1/types_news";
 import type {
+  SearchHit,
   StoryCard,
-  StoryCategory,
+  StoryDetail,
   StoryEntity,
+  StoryFront,
   StoryLevel,
+  StoryNewsType,
+  StoryRelated,
   StorySource,
 } from "@/lib/api/v1/types_stories";
 import { t } from "./storyText";
 
-/** Whole keys, so a catalog key never goes unused or unseen. */
-const LEVEL_WORD: Readonly<Record<StoryLevel | "none", string>> = {
-  oficial: "stories.level.oficial",
-  dos_origenes: "stories.level.dos_origenes",
-  declaracion: "stories.level.declaracion",
-  un_medio: "stories.level.un_medio",
-  rumor: "stories.level.rumor",
-  none: "stories.level.none",
+/** PrediGol's words, and «es» when they are the Spanish ones on a page in another language: they say so there. */
+export interface Said {
+  text: string;
+  lang: "es" | undefined;
+}
+
+function said(es: Maybe<string>, en: Maybe<string> | undefined): Said | null {
+  const here = getLocale() === "es";
+  const own = here ? null : present(en)?.trim();
+  if (own) return { text: own, lang: undefined };
+  const text = present(es)?.trim();
+  return text ? { text, lang: here ? undefined : "es" } : null;
+}
+
+type Titled = Pick<StoryCard, "headline_es" | "headline_en">;
+
+export const headlineOf = (card: Titled): Said | null => said(card.headline_es, card.headline_en);
+
+export const summaryOf = (card: Pick<StoryCard, "summary_es" | "summary_en">): Said | null =>
+  said(card.summary_es, card.summary_en);
+
+export const essentialsOf = (story: StoryDetail): Said | null =>
+  said(story.essentials_es, story.essentials_en) ?? summaryOf(story);
+
+/**
+ * How sure it is, in the words of the page (`NewsStatus`): official or of two origins is confirmed, a single origin is probable. What somebody
+ * said is neither: its kind says it, «Declaración».
+ */
+const CERTAINTY: Readonly<Record<StoryLevel, NewsStatus | null>> = {
+  oficial: "CONFIRMED",
+  dos_origenes: "CONFIRMED",
+  un_medio: "PROBABLE",
+  rumor: "RUMOR",
+  declaracion: null,
 };
-const LEVEL_HELP: Readonly<Record<StoryLevel | "none", string>> = {
-  oficial: "stories.levelHelp.oficial",
-  dos_origenes: "stories.levelHelp.dos_origenes",
-  declaracion: "stories.levelHelp.declaracion",
-  un_medio: "stories.levelHelp.un_medio",
-  rumor: "stories.levelHelp.rumor",
-  none: "stories.levelHelp.none",
+
+export function certaintyOf(card: { level: Maybe<StoryLevel> }): NewsStatus | null {
+  const level = present(card.level);
+  return level ? (CERTAINTY[level] ?? null) : null;
+}
+
+/** What that certainty rests on, in a sentence. Several outlets that tell what one of them found are still one origin. */
+export function restsOn(story: Pick<StoryCard, "level" | "sources_count">): string | null {
+  const level = present(story.level);
+  if (!level || !(level in CERTAINTY)) return null;
+  return level === "un_medio"
+    ? t("stories.rests.un_medio", { count: story.sources_count })
+    : t(`stories.rests.${level}`);
+}
+
+/** Whole keys, so a word of the catalogue never goes unused or unseen. */
+const KIND: Readonly<Partial<Record<StoryNewsType, string>>> = {
+  transfer: "stories.kind.transfer",
+  absence: "stories.kind.absence",
+  coach: "stories.kind.coach",
+  discipline: "stories.kind.discipline",
+  statement: "stories.kind.statement",
+  stakes: "stories.kind.stakes",
+  institutional: "stories.kind.institutional",
+  schedule: "stories.kind.schedule",
+  opinion: "stories.kind.opinion",
 };
-const CATEGORY_WORD: Readonly<Record<StoryCategory, string>> = {
-  fichajes: "stories.category.fichajes",
-  bajas_y_sanciones: "stories.category.bajas_y_sanciones",
-  declaraciones: "stories.category.declaraciones",
-  resultados_y_proximos: "stories.category.resultados_y_proximos",
-  selecciones: "stories.category.selecciones",
-  colombia: "stories.category.colombia",
-  internacional: "stories.category.internacional",
-  competiciones: "stories.category.competiciones",
-  premios: "stories.category.premios",
-  ceremonias: "stories.category.ceremonias",
-  polemicas: "stories.category.polemicas",
-  actualidad: "stories.category.actualidad",
-};
 
-export { CATEGORY_ORDER } from "./storyKinds";
-
-export function levelWord(level: StoryLevel | null): string {
-  return t(LEVEL_WORD[level ?? "none"]);
+/** «Fichajes», «Técnicos», «Declaración»; null for the ones nobody could tell. */
+export function kindOf(card: {
+  news_type?: StoryNewsType;
+  level: Maybe<StoryLevel>;
+}): string | null {
+  const key = card.news_type ? KIND[card.news_type] : undefined;
+  if (key) return t(key);
+  return present(card.level) === "declaracion" ? t("stories.kind.statement") : null;
 }
 
-export function levelHelp(level: StoryLevel | null): string {
-  return t(LEVEL_HELP[level ?? "none"]);
+export interface Face {
+  id: number;
+  name: string;
+  src: string | null;
 }
 
-export function categoryWord(category: StoryCategory): string {
-  return t(CATEGORY_WORD[category]);
+function first(card: Pick<StoryCard, "entities">, type: StoryEntity["type"]): Face | null {
+  const named = card.entities.filter((e) => e.type === type && present(e.name));
+  const e = named.find((x) => x.role === "protagonista") ?? named[0];
+  return e ? { id: e.id, name: present(e.name)!, src: e.image_url ?? null } : null;
 }
 
-export function levelOf(card: Pick<StoryCard, "level">): StoryLevel | null {
-  return present(card.level);
+/** Whose face goes beside the news: the player it is about and his club, or the club alone. */
+export function facesOf(card: Pick<StoryCard, "entities">): {
+  player: Face | null;
+  team: Face | null;
+} {
+  const player = card.entities.some((e) => e.type === "player" && e.role === "protagonista")
+    ? first(card, "player")
+    : null;
+  return { player, team: first(card, "team") };
 }
 
-export function categoryOf(card: Pick<StoryCard, "category">): StoryCategory | null {
-  return present(card.category);
+/** The teams and the players it names, each with a page of its own; who it is about first, as they come. */
+export function namedBy(
+  story: Pick<StoryCard, "entities">,
+): Array<Face & { type: "team" | "player" }> {
+  return story.entities.flatMap((e) => {
+    const name = present(e.name);
+    return name && (e.type === "team" || e.type === "player")
+      ? [{ type: e.type, id: e.id, name, src: e.image_url ?? null }]
+      : [];
+  });
 }
 
-/** PrediGol's own headline, or null while no source allows a summary (the story then shows `untitled`, never a source's title). */
-export function headlineOf(card: Pick<StoryCard, "headline_es">): string | null {
-  const h = present(card.headline_es)?.trim();
-  return h ? h : null;
-}
-
-export function summaryOf(card: Pick<StoryCard, "summary_es">): string | null {
-  const s = present(card.summary_es)?.trim();
-  return s ? s : null;
-}
-
-/** The text is PrediGol's Spanish: on a page in another language it says so (the translation arrives with C-06 1.1, AP-N06). */
-export function textLang(): "es" | undefined {
-  return getLocale() === "es" ? undefined : "es";
-}
-
-export function inSpanishNote(): string | null {
-  return getLocale() === "es" ? null : t("stories.inSpanish");
-}
-
-/** The entity a story is mainly about: its protagonist (a team before a player), else the first one named. */
-export function protagonist(card: Pick<StoryCard, "entities">): StoryEntity | null {
-  const named = card.entities.filter((e) => present(e.name));
-  const main = named.filter((e) => e.role === "protagonista");
-  return (
-    main.find((e) => e.type === "team") ??
-    main[0] ??
-    named.find((e) => e.type === "team") ??
-    named[0] ??
-    null
+/** The front page: what opens it - the server never opens with a rumour nor with a single outlet - and the rest, each once and with a title. */
+export function newsOfFront(front: Maybe<StoryFront> | null | undefined): {
+  lead: StoryCard | null;
+  rest: StoryCard[];
+  mine: StoryCard[];
+} {
+  if (!front || isMissing(front)) return { lead: null, rest: [], mine: [] };
+  const titled = (list: readonly StoryCard[]) => list.filter((c) => headlineOf(c) !== null);
+  const lead = present(front.lead_story);
+  const opens = lead && headlineOf(lead) ? lead : null;
+  const seen = new Set(opens ? [opens.id] : []);
+  const rest = titled([...front.featured.items, ...front.breaking.items]).filter(
+    (c) => !seen.has(c.id) && seen.add(c.id),
   );
+  return { lead: opens, rest, mine: titled(front.mine.items) };
+}
+
+/** One line of a list, whichever of the contract's shapes it comes from. */
+export type StoryLine = Titled &
+  Pick<StoryCard, "level"> & {
+    id: string;
+    news_type?: StoryNewsType;
+    latest_at?: string;
+    entities?: StoryEntity[];
+  };
+
+export const lineOfHit = (hit: SearchHit): StoryLine => ({ ...hit, id: hit.story_id });
+export const lineOfRelated = (r: StoryRelated): StoryLine => r;
+
+/** The outlets as the page's lines of sources write them (`sourcesLine`), each once: C-06 tells no outlet's standing. */
+export function outletsOf(story: Pick<StoryCard, "sources">): NewsSource[] {
+  const seen = new Set<string>();
+  return [...story.sources]
+    .sort((a, b) => whenOf(a) - whenOf(b))
+    .filter((s) => !seen.has(s.name) && seen.add(s.name))
+    .map((s) => ({
+      name: s.name,
+      tier: "media",
+      url: safeUrl(s.url),
+      published_at: present(s.published_at),
+      published_day_only: s.published_day_only,
+    }));
+}
+
+const whenOf = (s: StorySource): number => Date.parse(present(s.published_at) ?? s.known_at) || 0;
+
+/** The address of an outlet's page, only when it is a plain web address: nothing else is ever made a link. */
+export function safeUrl(url: string): string | null {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 const SKIP = new Set([
@@ -132,42 +213,3 @@ export function initials(name: string): string {
   if (words.length >= 2) return `${first.charAt(0)}${words[1]?.charAt(0) ?? ""}`.toUpperCase();
   return first.slice(0, 2).toUpperCase();
 }
-
-/** The letters of a story's monogram: its protagonist's, or «PG» when it names nobody. */
-export function monogramOf(card: Pick<StoryCard, "entities">): string {
-  const who = protagonist(card);
-  const name = who ? present(who.name) : null;
-  return (name ? initials(name) : "") || "PG";
-}
-
-/** The outlets of a story, each once, newest first, at most `max` of them. */
-export function sourceNames(card: Pick<StoryCard, "sources">, max = 3): string[] {
-  return [...new Set(card.sources.map((s) => s.name))].slice(0, max);
-}
-
-/** «1 fuente» / «3 fuentes». */
-export function sourcesCount(n: number): string {
-  return t("stories.sources", { count: n });
-}
-
-/** When a source published, in the reader's own words: relative, the day only when that is all the source gave, else when PrediGol saw it. */
-export function sourceWhen(s: StorySource, now: number = Date.now()): string {
-  const at = present(s.published_at);
-  if (at && s.published_day_only)
-    return t("stories.story.sourceDay", { date: formatDate(at, "UTC") });
-  if (at) return t("stories.story.sourceTime", { when: formatRelative(at, now) });
-  return t("stories.story.sourceSeen", { when: formatRelative(s.known_at, now) });
-}
-
-/** The address of an outlet's page, only when it is a plain web address: nothing else is ever made a link. */
-export function safeUrl(url: string): string | null {
-  try {
-    const u = new URL(url);
-    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The story's own page. */
-export const storyPath = (id: string): string => `/news/${id}`;
