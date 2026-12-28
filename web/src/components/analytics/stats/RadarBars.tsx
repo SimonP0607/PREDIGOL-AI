@@ -1,7 +1,7 @@
 /**
  * Six fixed axes in percentile (plan EA, catalogue n.º 7; V2·3): a radar or bars, the SAME numbers either way - the reader picks the
  * shape. The axes never move (Ataque, Pegada, Volumen, Presencia, Defensa, Disciplina) and are oriented so that more is better; the
- * league's median (p50) is the grey ring. Recharts 3 with its accessibility layer.
+ * league's median (p50) is the grey ring. An axis nobody has is not an empty line (UX-557). Recharts 3 with its accessibility layer.
  */
 import { useState } from "react";
 import {
@@ -21,7 +21,8 @@ import { t } from "@/lib/i18n";
 import { localInt } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import { isMissing } from "@/lib/api/v1/types_intelligence";
-import type { RadarAxis, RadarKey } from "@/lib/api/v1/types_stats";
+import type { RadarAxis } from "@/lib/api/v1/types_stats";
+import { toldAxes } from "./format";
 import { placeInWords } from "./howToRead";
 import { ChipChoice } from "./ChartCard";
 
@@ -31,18 +32,13 @@ export interface RadarSide {
   color: string;
 }
 
-const ORDER: readonly RadarKey[] = [
-  "ataque",
-  "pegada",
-  "volumen",
-  "presencia",
-  "defensa",
-  "disciplina",
-];
-
 export function RadarBars({ sides, testId }: { sides: RadarSide[]; testId?: string }) {
-  const [view, setView] = useState<"radar" | "bars">("bars");
-  const rows = ORDER.map((key) => {
+  const [picked, setPicked] = useState<"radar" | "bars">("bars");
+  const axes = toldAxes(sides);
+  // two axes make a line, not a shape
+  const shaped = axes.length > 2;
+  const view = shaped ? picked : "bars";
+  const rows = axes.map((key) => {
     const row: Record<string, string | number | null> = {
       axis: t(`stats.axis.${key}`),
       league: 50,
@@ -55,15 +51,17 @@ export function RadarBars({ sides, testId }: { sides: RadarSide[]; testId?: stri
   });
   return (
     <div className="space-y-2" data-testid={testId}>
-      <ChipChoice
-        value={view}
-        onChange={setView}
-        label={t("stats.radarTitle")}
-        options={[
-          { value: "radar", label: t("stats.radarView") },
-          { value: "bars", label: t("stats.barsView") },
-        ]}
-      />
+      {shaped ? (
+        <ChipChoice
+          value={view}
+          onChange={setPicked}
+          label={t("stats.radarTitle")}
+          options={[
+            { value: "radar", label: t("stats.radarView") },
+            { value: "bars", label: t("stats.barsView") },
+          ]}
+        />
+      ) : null}
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
           {view === "radar" ? (

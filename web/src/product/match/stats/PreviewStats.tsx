@@ -28,6 +28,7 @@ import { PulseChart } from "@/components/analytics/stats/PulseChart";
 import { MirrorBins } from "@/components/analytics/stats/MirrorBins";
 import { SurvivalCurve } from "@/components/analytics/stats/SurvivalCurve";
 import { FigurePairs } from "@/components/analytics/stats/FigurePairs";
+import { toldAxes } from "@/components/analytics/stats/format";
 import { RadarBars } from "@/components/analytics/stats/RadarBars";
 import { StatsFooter } from "@/product/teams/stats/TeamStatsHub";
 import { teamColor } from "@/product/teams/stats/shared";
@@ -80,7 +81,7 @@ export function PreviewStats({ fixtureId }: { fixtureId: string }) {
     trends: true,
     goals: pulses.length > 0 || intervals !== null,
     first: sh !== null && sa !== null,
-    profile: true,
+    profile: toldAxes([{ axes: home.radar }, { axes: away.radar }]).length > 0,
   };
   const views = VIEWS.filter((v) => there[v]);
   const view = there[picked] ? picked : "figures";
@@ -220,25 +221,27 @@ export function PreviewStats({ fixtureId }: { fixtureId: string }) {
             />
           </EvidenceChart>
         ) : null}
-        <EvidenceChart
-          {...common}
-          title={r("readchart.compare.radarTitle")}
-          axes={r("readchart.radar.axis")}
-          reading={compareRadarReading(
-            { name: home.team.name, axes: home.radar },
-            { name: away.team.name, axes: away.radar },
-            Math.min(home.record.matches, away.record.matches),
-          )}
-          footer={r("readchart.radar.how")}
-          className={only("profile")}
-        >
-          <RadarBars
-            sides={[
-              { name: home.team.name, axes: home.radar, color: teamColor(0) },
-              { name: away.team.name, axes: away.radar, color: teamColor(1) },
-            ]}
-          />
-        </EvidenceChart>
+        {there.profile ? (
+          <EvidenceChart
+            {...common}
+            title={r("readchart.compare.radarTitle")}
+            axes={r("readchart.radar.axis")}
+            reading={compareRadarReading(
+              { name: home.team.name, axes: home.radar },
+              { name: away.team.name, axes: away.radar },
+              Math.min(home.record.matches, away.record.matches),
+            )}
+            footer={r("readchart.radar.how")}
+            className={only("profile")}
+          >
+            <RadarBars
+              sides={[
+                { name: home.team.name, axes: home.radar, color: teamColor(0) },
+                { name: away.team.name, axes: away.radar, color: teamColor(1) },
+              ]}
+            />
+          </EvidenceChart>
+        ) : null}
       </div>
       {entities[0] ? <StatsFooter entity={entities[0]} /> : null}
     </section>

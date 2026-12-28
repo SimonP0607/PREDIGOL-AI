@@ -2,6 +2,7 @@
  * Two teams figure by figure: what is measured and, per team, its number and its place in its league in words. On a phone the name of
  * the figure has its own line: beside the two values there was no room for it, and the list was numbers without a name (UX-351).
  */
+import { isMissing } from "@/lib/api/v1/types_intelligence";
 import type { StatFigure } from "@/lib/api/v1/types_stats";
 import { figName, figValue } from "./format";
 import { figurePlace } from "./howToRead";
@@ -26,7 +27,8 @@ export function FigurePairs({
     <ul className="@container divide-y divide-border">
       {keys.map((key) => {
         const pair = sides.map((side) => side.figures.find((f) => f.key === key));
-        if (!pair.some(Boolean)) return null;
+        // a figure neither has is not a row of dashes: the league has no such figure (UX-557)
+        if (!pair.some((figure) => figure && !isMissing(figure.value))) return null;
         return (
           <li
             key={key}

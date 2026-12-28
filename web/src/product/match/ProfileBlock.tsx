@@ -13,7 +13,7 @@ import type { ProfileMetric, ProfileScope, ProfileValue } from "@/lib/api/v1/typ
 import { TeamName } from "@/components/football/Logos";
 import { ErrorState, LoadingBlock } from "@/product/shared/States";
 import type { MatchCtx } from "./context";
-import { profileText } from "./profile";
+import { profileText, toldMetrics } from "./profile";
 import { Block, MoreButton, SectionNote } from "./ui";
 
 function Cell({
@@ -109,7 +109,9 @@ function Table({
   kinds: string[];
   all: boolean;
 }) {
-  const rows = scope.metrics.filter((m) => kinds.includes(m.kind) && (all || FIRST.has(m.key)));
+  const rows = toldMetrics(scope.metrics).filter(
+    (m) => kinds.includes(m.kind) && (all || FIRST.has(m.key)),
+  );
   if (rows.length === 0) return null;
   return (
     <div className="min-w-0">
@@ -154,6 +156,7 @@ export function ProfileBlock({ ctx }: { ctx: MatchCtx }) {
   const [all, setAll] = useState(false);
   const profile = q.data?.data ?? null;
   const scope = profile?.scopes.find((s) => s.scope === scopeName) ?? profile?.scopes[0] ?? null;
+  const told = toldMetrics(scope?.metrics ?? []);
   const { home, away } = ctx.match;
   const choices: Array<{ key: "all" | "competition"; label: string }> = [
     { key: "all", label: t("match.profile.scopeAll") },
@@ -225,11 +228,9 @@ export function ProfileBlock({ ctx }: { ctx: MatchCtx }) {
               all={all}
             />
           </div>
-          {scope.metrics.some((m) => !FIRST.has(m.key)) ? (
+          {told.some((m) => !FIRST.has(m.key)) ? (
             <MoreButton expanded={all} onClick={() => setAll((v) => !v)}>
-              {all
-                ? t("match.profile.less")
-                : t("match.profile.more", { count: scope.metrics.length })}
+              {all ? t("match.profile.less") : t("match.profile.more", { count: told.length })}
             </MoreButton>
           ) : null}
         </div>

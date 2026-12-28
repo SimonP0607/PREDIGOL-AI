@@ -15,3 +15,8 @@ export function profileText(
   if (m.key === "possession") return fmtPct(value / 100, 0);
   return fmtDecimal(value, 2);
 }
+
+/** The figures at least one side has. «Sin dato» twice in a row told nothing, and a league without match figures had one for each (UX-557). */
+export function toldMetrics(metrics: readonly ProfileMetric[]): ProfileMetric[] {
+  return metrics.filter((m) => profileText(m, m.home) !== null || profileText(m, m.away) !== null);
+}

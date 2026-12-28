@@ -988,6 +988,25 @@ describe("UX-334: «Córners, tarjetas y tiempos» for a reader", () => {
     expect(block).not.toContain("Modelo:");
   });
 
+  test("its heading says what is inside: a league without corners or cards has only its halves (UX-557)", () => {
+    const heading = (families: string[]) => {
+      const some = markets().filter((m) => families.includes(m.family));
+      const out = render(
+        loaded(withFamilies(forecast(threeMarkets(), false), familiesSection(some))),
+        false,
+      );
+      const at = out.indexOf('data-testid="forecast-families-reader"');
+      return /<span[^>]*font-semibold[^>]*>([^<]*)</.exec(out.slice(at))?.[1];
+    };
+    setLocale("es");
+    expect(heading(["GOALS_HALF", "CORNERS", "YELLOW"])).toBe("Córners, tarjetas y tiempos");
+    expect(heading(["GOALS_HALF"])).toBe("Por tiempos");
+    expect(heading(["CORNERS", "YELLOW"])).toBe("Córners y tarjetas");
+    setLocale("en");
+    expect(heading(["GOALS_HALF", "CORNERS", "YELLOW"])).toBe("Corners, cards and halves");
+    setLocale("es");
+  });
+
   test("the console's preview keeps its research block and never gets the reader's", () => {
     const out = render(
       loaded(

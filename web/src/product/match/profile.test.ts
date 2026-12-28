@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { afterAll, describe, expect, test } from "bun:test";
 import { setLocale } from "@/lib/i18n";
-import { profileText } from "./profile";
+import { profileText, toldMetrics } from "./profile";
 
 describe("pre-match profile figures (REVIEW point 5)", () => {
   afterAll(() => setLocale("es"));
@@ -27,6 +27,17 @@ describe("pre-match profile figures (REVIEW point 5)", () => {
     expect(
       profileText({ key: "penalties", kind: "ratio" }, { value: null, count: 5, total: 7, n: 8 }),
     ).toBe("5/7");
+  });
+
+  test("a figure neither team has is not a row; with one of the two, it is (UX-557)", () => {
+    const m = (key: string, home: number, away: number) => ({
+      key,
+      kind: "average" as const,
+      home: { value: home ? "4.0000" : null, n: home },
+      away: { value: away ? "3.0000" : null, n: away },
+    });
+    const rows = [m("goals_for", 10, 10), m("xg_for", 0, 0), m("shots", 1, 0)];
+    expect(toldMetrics(rows as never).map((x) => x.key)).toEqual(["goals_for", "shots"]);
   });
 
   test("no match with the data is no figure - never a zero", () => {
