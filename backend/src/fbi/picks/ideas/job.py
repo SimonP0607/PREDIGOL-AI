@@ -1,0 +1,206 @@
+"""The pass that reads the matches of the next two days and gives, looks at again and settles their picks (IA-635). In the worker, by ``FBI_PICK_IDEAS``.
+
+    off     nothing runs (the default).
+    shadow  it runs and keeps what it finds; nobody is shown it.
+    on      the same, and the owner's preview of the picks reads these and no longer the ones of before (his eighth decision). A reader sees none in any of the
+            three: that is the owner's ninth decision, with the numbers before him.
+
+The nearer a match, the more often it is looked at: every pass in its last three hours, when the line-ups come in; every hour of its last day; every four before. A
+match is one transaction: one that fails leaves nothing half done and does not stop the others. Its pass reads the packet and the prices already stored: no
+provider is asked, and no language model.
+"""
+
+from __future__ import annotations
+
+import os
+from collections import Counter
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Any, Final
+
+import psycopg
+import structlog
+from psycopg.rows import dict_row
+
+from fbi.api.problem import ApiError
+from fbi.api.repositories import Conn as ApiConn
+from fbi.picks.ideas import answers, choose, prices, reasons, reviews, settle, sheet, store
+from fbi.picks.ideas import catalogue as cat
+from fbi.picks.ideas.choose import Choice
+from fbi.picks.ideas.prices import Board
+
+log = structlog.get_logger(__name__)
+
+SWITCH: Final = "FBI_PICK_IDEAS"
+EVERY_MINUTES: Final = 15
+MATCHES_A_PASS: Final = 60
+LEAST_NOTICE: Final = timedelta(minutes=20)
+"""A pick is not given when there is no time left to take it."""
+SOON: Final = timedelta(hours=3)
+GAPS: Final = ((SOON, timedelta(0)), (timedelta(hours=24), timedelta(hours=1)), (cat.HORIZON, timedelta(hours=4)))
+"""How long a match waits between two looks, by how near it is."""
+LOCK: Final = 635_2026
+"""The advisory lock of the pass: a second one leaves it to the first."""
+
+DUE_SQL: Final = """
+SELECT f.id, f.kickoff_at,
+       (SELECT max(r.known_at) FROM intel.pick_readings r WHERE r.fixture_id = f.id AND r.version = %(v)s) AS read_at
+  FROM core.fixtures f
+ WHERE f.status_group = 'scheduled' AND f.kickoff_at > %(at)s AND f.kickoff_at <= %(until)s
+   AND EXISTS (SELECT 1 FROM ai.match_packets p WHERE p.fixture_id = f.id)
+ ORDER BY f.kickoff_at, f.id
+"""
+
+_looked: dict[int, datetime] = {}
+"""When each match was last looked at by this process, whatever it found: a look that finds nothing new writes nothing."""
+
+
+def mode(env: Mapping[str, str] | None = None) -> str:
+    word = (os.environ if env is None else env).get(SWITCH, "off").strip().lower()
+    return word if word in ("shadow", "on") else "off"
+
+
+@dataclass
+class Report:
+    due: int = 0
+    looked: int = 0
+    readings: int = 0
+    given: int = 0
+    studied: int = 0
+    settled: int = 0
+    failed: int = 0
+    skipped: str | None = None
+    events: Counter[str] = field(default_factory=Counter)
+    why_not: Counter[str] = field(default_factory=Counter)
+    unbacked: list[str] = field(default_factory=list)
+
+    @property
+    def rows(self) -> int:
+        return self.readings + self.given + self.studied + self.settled + sum(self.events.values())
+
+    def as_log(self) -> dict[str, Any]:
+        return {"due": self.due, "looked": self.looked, "readings": self.readings, "given": self.given, "studied": self.studied, "settled": self.settled,
+                "failed": self.failed, "events": dict(self.events), "why_not": dict(self.why_not), "unbacked": self.unbacked[:5],
+                **({} if self.skipped is None else {"skipped": self.skipped})}
+
+
+def due(conn: psycopg.Connection[Any], at: datetime) -> list[int]:
+    """The matches to look at on this pass, the nearest first."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(DUE_SQL, {"at": at, "until": at + cat.HORIZON, "v": cat.VERSION})
+        rows = cur.fetchall()
+    out: list[int] = []
+    for r in rows:
+        fid, away = int(r["id"]), r["kickoff_at"] - at
+        wait = next((gap for limit, gap in GAPS if away <= limit), GAPS[-1][1])
+        last = max((x for x in (_looked.get(fid), r["read_at"]) if x is not None), default=None)
+        if last is None or at - last >= wait:
+            out.append(fid)
+    return out[:MATCHES_A_PASS]
+
+
+@dataclass(frozen=True, slots=True)
+class Look:
+    """A match read whole: its sheet, its prices and what becomes of each idea."""
+
+    sheet: sheet.Sheet
+    board: Board
+    choices: tuple[Choice, ...]
+
+
+def look(conn: ApiConn, fixture_id: int, *, at: datetime, priced: bool = False) -> Look | None:
+    """Reads a match at ``at``: None when it has no story to tell yet. The prices are read only where a reading holds, or when they are asked for (``priced``)."""
+    page = sheet.read(conn, fixture_id, at=at)
+    if page is None:
+        return None
+    found = reasons.readings(page)
+    holds = page.has_stats and page.kind != "friendly" and any(r.why_not is None for r in found)
+    board = prices.read(conn, fixture_id, at=at) if holds or priced else Board()
+    return Look(page, board, choose.decide(found, page, board, at=at))
+
+
+def _keep(conn: psycopg.Connection[Any], seen: Look, held: Sequence[store.Held], report: Report, *, at: datetime, code_version: str) -> None:
+    """What a look leaves: each pick already given as it stands now, the reading when it says something new, and the new picks."""
+    steps = {h.id: s for h in held if (s := reviews.review(h, seen.choices, seen.sheet, seen.board, at=at)) is not None}
+    standing = {h.id: h for h in held if h.stands and (h.id not in steps or steps[h.id].event in store.STANDING)}
+    known = {(h.idea, h.scope) for h in held}
+    new: list[tuple[Choice, dict[str, Any]]] = []
+    if seen.sheet.kickoff_at - at >= LEAST_NOTICE:
+        families = {h.family for h in standing.values()}
+        room = cat.PER_MATCH - len(standing)
+        for c in sorted((c for c in seen.choices if c.outcome != "sin_pick" and (c.idea.name, c.outcome) not in known), key=lambda c: -c.strength):
+            if c.outcome == "pick" and (room <= 0 or c.idea.family in families):
+                continue
+            kept = answers.content(c, seen.sheet)
+            if lacking := answers.unbacked(kept):  # a number of the words its data does not have: it is not given
+                report.unbacked.append(f"{seen.sheet.fixture_id}:{c.idea.name}:{','.join(lacking)}")
+                continue
+            new.append((c, kept))
+            if c.outcome == "pick":
+                room -= 1
+                families.add(c.idea.family)
+    reading_id = store.save_reading(conn, seen.sheet, seen.choices, code_version=code_version, force=bool(new))
+    report.readings += reading_id is not None
+    given: dict[str, int] = {}
+    for c, kept in new:
+        assert reading_id is not None
+        detail = reviews.state_of(c.reading, seen.sheet)
+        pick_id = store.give(conn, reading_id, c, seen.sheet, kept, code_version=code_version, detail=detail)
+        if pick_id is None:
+            continue
+        given[c.idea.family] = pick_id
+        report.given += c.outcome == "pick"
+        report.studied += c.outcome == "estudio"
+    for h in held:
+        step = steps.get(h.id)
+        if step is None:
+            continue
+        replaced = given.get(h.family) if step.event == "retirado" and h.stands else None  # another pick of the same family takes its place
+        event: store.Event = "cambiado" if replaced is not None else step.event
+        store.add_event(conn, h.id, at=at, event=event, moved_by=step.moved_by, reason=step.reason, price=step.price, detail=step.detail, replaced_by=replaced)
+        report.events[event] += 1
+
+
+def run_pass(conn: psycopg.Connection[Any], *, at: datetime, code_version: str, fixture_ids: Sequence[int] | None = None, commit: bool = True) -> Report:
+    """One pass: the matches whose turn it is, each whole or not at all, and the picks whose match is over. ``commit``: False leaves the caller's transaction as
+    its own (the tests)."""
+    report = Report()
+    got = conn.execute("SELECT pg_try_advisory_lock(%s)", (LOCK,)).fetchone()
+    if not got or not got[0]:
+        report.skipped = "another pass is running"
+        return report
+    try:
+        ids = list(fixture_ids) if fixture_ids is not None else due(conn, at)
+        if commit:
+            conn.commit()  # each match is a transaction of its own
+        report.due = len(ids)
+        for fid in ids:
+            try:
+                with conn.transaction():
+                    _one(conn, fid, report, at=at, code_version=code_version)
+                _looked[fid] = at
+            except (psycopg.Error, ApiError, ValueError, KeyError, ArithmeticError) as exc:
+                report.failed += 1
+                log.warning("pick_ideas.match_failed", fixture_id=fid, error=f"{type(exc).__name__}: {exc}"[:300])
+        with conn.transaction():
+            report.settled = settle.settle_pass(conn, at=at)
+    finally:
+        if commit:
+            conn.rollback()  # what was left half done; what was written is already committed
+        conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK,))
+        if commit:
+            conn.commit()
+    for fid in [f for f, when in _looked.items() if at - when > cat.HORIZON]:
+        del _looked[fid]
+    return report
+
+
+def _one(conn: psycopg.Connection[Any], fixture_id: int, report: Report, *, at: datetime, code_version: str) -> None:
+    held = store.held(conn, fixture_id)
+    seen = look(conn, fixture_id, at=at, priced=bool(held))
+    if seen is None:
+        return
+    report.looked += 1
+    report.why_not.update(c.why_not for c in seen.choices if c.why_not is not None and len(c.reading.layers_for) >= cat.MIN_LAYERS)
+    _keep(conn, seen, held, report, at=at, code_version=code_version)
