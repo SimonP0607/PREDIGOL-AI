@@ -350,7 +350,7 @@ def test_only_a_line_that_passed_has_a_figure_and_a_quarter_line_needs_both() ->
 def test_the_shape_of_a_market_is_put_right_and_its_outcomes_still_add_up() -> None:
     shape = rl.Shape(0.1, 1.2)
     three = {"Home": (0.1, 1.2), "Draw": (0.0, 1.0), "Away": (0.05, 0.9)}
-    even = dict.fromkeys(coherence.DC_SELECTIONS, (0, 1))
+    even = dict.fromkeys(coherence.DC_SELECTIONS, (0.0, 1.0))
     gate = gate_of(("CORNERS_OU", 9.5, True, {"Over": (0.1, 1.2)}), ("CORNERS_OU", 10.0, True, {"Over": (0, 1)}), ("CORNERS_1X2", 0, True, three),
                    ("CORNERS_DC", 0, True, even), ("SHOTS_1X2", 0, True, three), ("SHOTS_DC", 0, True, even))
     shots = sets_of(rows.count_markets(CORNERS, prefix="SHOTS", total_lines=(9.5,), side_lines=(4.5,), available=KEYS_OF_THE_COUNTS))
