@@ -323,6 +323,7 @@ def test_a_rule_that_changes_reaches_the_stories_of_these_days(conn: psycopg.Con
     key = key_of(conn)
     asked = "SELECT version, headline_es, summary_es FROM news.stories WHERE story_key = %s ORDER BY version DESC LIMIT 1"
     first = conn.execute(asked, (key,)).fetchone()
+    assert first is not None
     empty = Web({}, {})
     quiet = go(conn, empty, at=AT + timedelta(hours=3))
     assert not [k for k in quiet.counts if k.startswith("said_again")] and conn.execute(asked, (key,)).fetchone() == first, "the same words: no version"
