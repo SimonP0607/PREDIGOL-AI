@@ -26,6 +26,10 @@ AN OUTLET HAS A NAME, and the reader is told it: «según La Nazione» and not �
 sites, the lots and a short list written by hand -, and ``named`` puts it in a sentence that says the address. Neither needs a yes: nothing stored
 changes, no level either, only what a page writes on its way out.
 
+AND A LANGUAGE (IA-633): ``lang_of`` gives the one language the directory says an outlet writes in («idiomas»), for the page that sends a reader
+first to an article they can read (``fbi.ai.page_lang``). An outlet with several, or one nobody listed, has none: nothing is guessed. A desk that
+writes in another language than its house, on an address of its own inside the house's, is told by hand (``EDITIONS``).
+
 WHAT CHANGES, for what is read from then on (a fact keeps the level it was stored with): the outlet reads as what it is, and the same story told by
 two outlets is confirmed - the rule there always was, which could not count a paper nobody had listed. A site whose record on who plays fails
 (``source_record``) confirms nothing, whatever its level. No pick, probability or budget reads any of it.
@@ -287,6 +291,34 @@ def name_of(host: str | None) -> str | None:
     pinned files."""
     name = (host or "").strip().lower().removeprefix("www.").strip(".")
     known = _names()
+    return next((known[d] for d in suffixes_of(name) if d in known), None) if name else None
+
+
+EDITIONS: Final[Mapping[str, str]] = {"espndeportes.espn.com": "es"}
+"""A desk on its house's address that writes in another language than the house's one in the directory (IA-633)."""
+_LANG: Final = re.compile(r"^[a-z]{2,3}$")
+
+
+@lru_cache(maxsize=1)
+def _langs() -> Mapping[str, str]:
+    """Domain -> the one language its outlet writes in, by the directory. A domain whose desks write in more than one has none. A file that cannot be
+    read tells nobody's, as ``_names``."""
+    told: dict[str, set[str]] = {}
+    try:
+        for s in bundled_directory().sources:
+            if s.domain:
+                told.setdefault(s.domain, set()).update(w for w in re.split(r"[,;/\s]+", str(s.record.get("idiomas") or "").lower()) if w)
+    except (OSError, ValueError, KeyError):
+        return {}
+    one = {d: next(iter(words)) for d, words in told.items() if len(words) == 1}
+    return {d: w for d, w in one.items() if _LANG.match(w)} | dict(EDITIONS)
+
+
+def lang_of(host: str | None) -> str | None:
+    """The one language an outlet writes in, by the address of its page («es» for ``colombia.as.com``); None when the directory gives it several
+    or does not know it. Pure but for the pinned files."""
+    name = (host or "").strip().lower().removeprefix("www.").strip(".")
+    known = _langs()
     return next((known[d] for d in suffixes_of(name) if d in known), None) if name else None
 
 

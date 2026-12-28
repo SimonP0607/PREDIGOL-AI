@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Final, Literal, cast, get_args
 
-from fbi.ai import source_policy
+from fbi.ai import page_lang, source_policy
 from fbi.ai.outlet_sources import name_of
 from fbi.api.contracts.intelligence.base import Freshness, ItemList, Missing
 from fbi.api.contracts.intelligence.projection import to_public
@@ -186,7 +186,8 @@ def _source(i: Item, level: str) -> StorySourcePrivate:
     return StorySourcePrivate(name=outlet(i.source_name), author=NO_RIGHTS, published_at=i.published_at or NO_DATA,
                               published_day_only=i.published_at is not None and i.published_day_only, known_at=i.seen_at,
                               url=i.canonical_url, publish_level=cast(Literal["summary", "link", "none"], level),
-                              source_state=i.source_state, author_seen=i.author or NO_DATA, item_id=i.id)
+                              source_state=i.source_state, author_seen=i.author or NO_DATA, item_id=i.id,
+                              lang=page_lang.of_article(stored=i.lang, url=i.canonical_url))
 
 
 def entities(b: Bundle) -> list[EntityLink]:

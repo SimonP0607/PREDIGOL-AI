@@ -53,6 +53,8 @@ export interface StorySource {
   /** When PrediGol first saw it. */
   known_at: string;
   url: string;
+  /** C-06 1.3 (IA-633): the language the article is written in («es», «en», «pt»); absent when nothing says it. */
+  lang?: string;
 }
 
 export interface StoryEntity {
