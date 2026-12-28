@@ -4,6 +4,7 @@ import { ownWords } from "@/lib/i18n/ownWords";
 import { keeperFiguresHeld } from "./keeperFigures";
 import { markTrouble } from "@/lib/feedback/session";
 import type { KeptExplanation } from "./types_kept_explanation";
+import type { IdeaPicks } from "./types_idea_picks";
 import type { MatchMarkets, MatchProfile } from "./types_profile";
 import type { CatalogCategory, MarketCatalog } from "./types_market_catalog";
 import type {
@@ -1328,6 +1329,12 @@ export const v1 = {
   intelMatches: (
     q: { day?: string | undefined; q?: string | undefined; limit?: number | undefined } = {},
   ) => getJson<Envelope<IntelPicker>>("/admin/intelligence/matches", q as Params),
+  /** The picks that come out of a match's reading (C-19): of the next hours and the last 36. 404 while they are not made. */
+  ideaPicks: (hours = 48) =>
+    getJson<Envelope<IdeaPicks>>("/admin/intelligence/idea-picks", { hours }),
+  /** Those of one match, with what its reading said of each idea and why there was no pick. */
+  matchIdeaPicks: (fixtureId: number) =>
+    getJson<Envelope<IdeaPicks>>(`/admin/intelligence/matches/${fixtureId}/idea-picks`),
   /** The registry of context factors as it stands. */
   intelFactors: () => getJson<Envelope<IntelFactorsRegistry>>("/admin/intelligence/factors"),
   intelCalibration: () => getJson<Envelope<IntelCalibration>>("/admin/intelligence/calibration"),

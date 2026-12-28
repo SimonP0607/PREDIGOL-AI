@@ -1,0 +1,728 @@
+{
+  "contract": "C-19",
+  "contract_version": "1.0",
+  "projection": "private",
+  "freshness": {
+    "generated_at": "2026-12-29T19:00:00Z",
+    "stale": false,
+    "stale_reason": null
+  },
+  "catalogue": "ideas-v1",
+  "picks": {
+    "items": [
+      {
+        "id": 1000000000102,
+        "match": {
+          "fixture_id": 9101,
+          "kickoff_at": "2026-12-30T20:00:00Z",
+          "competition": {
+            "id": 990,
+            "name": "Liga Andina"
+          },
+          "home": {
+            "id": 701,
+            "name": "Costa Verde"
+          },
+          "away": {
+            "id": 702,
+            "name": "Puerto Azul"
+          }
+        },
+        "idea": {
+          "key": "superior",
+          "family": "resultado",
+          "side": "away",
+          "apart": false,
+          "label": {
+            "es": "Puerto Azul es superior",
+            "en": "Puerto Azul are the better side"
+          }
+        },
+        "stands": "a_la_espera",
+        "band": "prioridad",
+        "evidence": "alta",
+        "selection": {
+          "market_key": "1X2",
+          "selection": "Away",
+          "line": 0,
+          "label": {
+            "es": "gana Puerto Azul",
+            "en": "Puerto Azul win"
+          },
+          "figure": {
+            "value": 0.5512,
+            "pct": 55,
+            "as_of": "2026-12-29T14:40:00Z"
+          },
+          "houses": {
+            "pct": 55,
+            "books": 8
+          },
+          "odds": 1.86,
+          "bookmaker": "Casa Uno",
+          "books": 8,
+          "price_at": "2026-12-29T15:05:00Z",
+          "least_odds": 1.82,
+          "second_odds": 1.83
+        },
+        "now": {
+          "at": "2026-12-29T18:55:00Z",
+          "pct": 55,
+          "odds": 1.84,
+          "bookmaker": "Casa Dos",
+          "pays": true
+        },
+        "text": [
+          {
+            "role": "idea",
+            "es": "Vemos a Puerto Azul superior: Costa Verde sumó apenas 1 de los últimos 18 puntos.",
+            "en": "We see Puerto Azul as the better side: Costa Verde have taken just 1 of the last 18 points.",
+            "refs": []
+          },
+          {
+            "role": "reason",
+            "es": "Además, Puerto Azul crea ocasiones para 2,2 goles por partido y concede para 1,2; Costa Verde, para 1,1 y 2,4.",
+            "en": "Besides, Puerto Azul create chances for 2.2 goals a match and concede for 1.2; Costa Verde, for 1.1 and 2.4.",
+            "refs": []
+          },
+          {
+            "role": "reason",
+            "es": "También cuenta que Costa Verde no tendrá a su arquero titular, Lucas Prado (sanción).",
+            "en": "It also counts that Costa Verde will be without their first-choice goalkeeper, Lucas Prado (suspended).",
+            "refs": []
+          },
+          {
+            "role": "against",
+            "es": "En contra: Puerto Azul ganó solo 1 de sus 8 partidos como visitante esta temporada.",
+            "en": "Against it: Puerto Azul have won only 1 of their 8 away matches this season.",
+            "refs": []
+          },
+          {
+            "role": "figure",
+            "es": "Le damos 55 %, lo mismo que las casas; la mejor cuota es 1,86 y lo justo es 1,82.",
+            "en": "We give it 55%, the same as the bookmakers; the best odds are 1.86 and a fair price is 1.82.",
+            "refs": []
+          },
+          {
+            "role": "depends",
+            "es": "Falta la alineación oficial y Mario Soto está en duda: cuando salga, lo volvemos a mirar.",
+            "en": "The official line-ups are missing and Mario Soto is a doubt: once they are out, we look at it again.",
+            "refs": []
+          }
+        ],
+        "answers": [
+          {
+            "n": 1,
+            "key": "market",
+            "lines": [
+              {
+                "es": "Gana Puerto Azul, a 1,86 en Casa Uno. La cotizan ocho casas y vale desde 1,82.",
+                "en": "Puerto Azul win, at 1.86 with Casa Uno. Eight bookmakers price it and it is worth it from 1.82."
+              }
+            ]
+          },
+          {
+            "n": 2,
+            "key": "why_market",
+            "lines": [
+              {
+                "es": "La idea es que Puerto Azul es superior, y que gane la dice entera.",
+                "en": "The idea is that Puerto Azul are the better side, and a win says all of it."
+              },
+              {
+                "es": "Un hándicap de −1,5 pediría ganar por dos goles, y de eso no hay razones.",
+                "en": "A handicap of −1.5 would ask for a two-goal win, and there are no reasons for that."
+              }
+            ]
+          },
+          {
+            "n": 3,
+            "key": "data",
+            "lines": [
+              {
+                "es": "Costa Verde sumó 1 de los últimos 18 puntos.",
+                "en": "Costa Verde have taken 1 of the last 18 points."
+              },
+              {
+                "es": "Puerto Azul crea ocasiones para 2,2 goles por partido y concede para 1,2; Costa Verde, para 1,1 y 2,4. Son 15 partidos de cada uno en esta liga.",
+                "en": "Puerto Azul create chances for 2.2 goals a match and concede for 1.2; Costa Verde, for 1.1 and 2.4. That is 15 matches each in this league."
+              }
+            ]
+          },
+          {
+            "n": 4,
+            "key": "news",
+            "lines": [
+              {
+                "es": "Lucas Prado, arquero titular de Costa Verde, está sancionado.",
+                "en": "Lucas Prado, Costa Verde's first-choice goalkeeper, is suspended."
+              },
+              {
+                "es": "Mario Soto se entrenó aparte y es duda en Puerto Azul.",
+                "en": "Mario Soto trained on his own and is a doubt for Puerto Azul."
+              }
+            ]
+          },
+          {
+            "n": 5,
+            "key": "against",
+            "lines": [
+              {
+                "es": "Puerto Azul ganó solo 1 de sus 8 partidos como visitante esta temporada.",
+                "en": "Puerto Azul have won only 1 of their 8 away matches this season."
+              },
+              {
+                "es": "Juega a 900 km de su estadio y descansó dos días menos que Costa Verde.",
+                "en": "They play 900 km from home and had two days less rest than Costa Verde."
+              }
+            ]
+          },
+          {
+            "n": 6,
+            "key": "probability",
+            "lines": [
+              {
+                "es": "55 %, y las casas dicen 55 %.",
+                "en": "55%, and the bookmakers say 55%."
+              }
+            ]
+          },
+          {
+            "n": 7,
+            "key": "risk",
+            "lines": [
+              {
+                "es": "Las razones son fuertes: vienen de tres partes distintas del partido.",
+                "en": "The reasons are strong: they come from three different parts of the match."
+              },
+              {
+                "es": "La cuota está cerca de lo justo: 1,86 frente a 1,82.",
+                "en": "The odds are close to a fair price: 1.86 against 1.82."
+              }
+            ]
+          },
+          {
+            "n": 8,
+            "key": "changes",
+            "lines": [
+              {
+                "es": "Que la mejor cuota baje de 1,82.",
+                "en": "The best odds going below 1.82."
+              },
+              {
+                "es": "Que Mario Soto no esté en la alineación.",
+                "en": "Mario Soto not being in the line-up."
+              }
+            ]
+          },
+          {
+            "n": 9,
+            "key": "when",
+            "lines": [
+              {
+                "es": "Publicado el 29 de diciembre a las 10:12 a. m., con los datos de las 9:40 a. m. y las cuotas de las 10:05 a. m.",
+                "en": "Published on 29 December at 10:12 am, with data from 9:40 am and odds from 10:05 am."
+              }
+            ]
+          },
+          {
+            "n": 10,
+            "key": "unknown",
+            "lines": [
+              {
+                "es": "La alineación oficial de los dos equipos.",
+                "en": "The official line-ups of both sides."
+              },
+              {
+                "es": "Si Mario Soto llega a tiempo.",
+                "en": "Whether Mario Soto makes it in time."
+              }
+            ]
+          }
+        ],
+        "reasons": [
+          {
+            "layer": "llegada",
+            "text": {
+              "es": "Costa Verde sumó 1 de los últimos 18 puntos.",
+              "en": "Costa Verde have taken 1 of the last 18 points."
+            },
+            "confirmed": false,
+            "came_true": {
+              "missing_reason": "sin_datos"
+            }
+          },
+          {
+            "layer": "estadistica",
+            "text": {
+              "es": "Puerto Azul crea ocasiones para 2,2 goles por partido y concede para 1,2; Costa Verde, para 1,1 y 2,4.",
+              "en": "Puerto Azul create chances for 2.2 goals a match and concede for 1.2; Costa Verde, for 1.1 and 2.4."
+            },
+            "confirmed": false,
+            "came_true": {
+              "missing_reason": "sin_datos"
+            }
+          },
+          {
+            "layer": "noticias",
+            "text": {
+              "es": "Costa Verde no tendrá a su arquero titular, Lucas Prado (sanción).",
+              "en": "Costa Verde will be without their first-choice goalkeeper, Lucas Prado (suspended)."
+            },
+            "confirmed": true,
+            "came_true": {
+              "missing_reason": "sin_datos"
+            }
+          }
+        ],
+        "against": {
+          "items": [
+            {
+              "layer": "llegada",
+              "text": {
+                "es": "Puerto Azul ganó solo 1 de sus 8 partidos como visitante esta temporada.",
+                "en": "Puerto Azul have won only 1 of their 8 away matches this season."
+              },
+              "confirmed": false,
+              "came_true": {
+                "missing_reason": "sin_datos"
+              }
+            }
+          ]
+        },
+        "risks": {
+          "items": [
+            {
+              "code": "viaje",
+              "text": {
+                "es": "Juega a 900 km de su estadio y descansó dos días menos que Costa Verde.",
+                "en": "They play 900 km from home and had two days less rest than Costa Verde."
+              }
+            }
+          ]
+        },
+        "news": {
+          "items": [
+            {
+              "level": "confirmada",
+              "side": "home",
+              "text": {
+                "es": "Lucas Prado, arquero titular de Costa Verde, cumple una sanción y no juega.",
+                "en": "Lucas Prado, Costa Verde's first-choice goalkeeper, is suspended and does not play."
+              },
+              "outlet": "Diario del Puerto",
+              "seen_at": "2026-12-29T13:20:00Z"
+            },
+            {
+              "level": "probable",
+              "side": "away",
+              "text": {
+                "es": "Mario Soto se entrenó aparte y es duda para mañana.",
+                "en": "Mario Soto trained on his own and is a doubt for tomorrow."
+              },
+              "outlet": "La Tribuna Andina",
+              "seen_at": "2026-12-29T11:05:00Z"
+            }
+          ]
+        },
+        "alternatives": {
+          "items": [
+            {
+              "role": "prudente",
+              "label": {
+                "es": "Puerto Azul, y si empatan se devuelve",
+                "en": "Puerto Azul, money back if they draw"
+              },
+              "pct": 71,
+              "odds": 1.43
+            },
+            {
+              "role": "arriesgada",
+              "label": {
+                "es": "Puerto Azul gana por dos o más",
+                "en": "Puerto Azul win by two or more"
+              },
+              "pct": 29,
+              "odds": 3.3
+            }
+          ]
+        },
+        "times": {
+          "given_at": "2026-12-29T15:12:00Z",
+          "data_at": "2026-12-29T14:40:00Z",
+          "figure_at": "2026-12-29T14:40:00Z",
+          "price_at": "2026-12-29T15:05:00Z"
+        },
+        "life": [
+          {
+            "at": "2026-12-29T15:12:00Z",
+            "event": "publicado",
+            "moved_by": "pase",
+            "text": {
+              "es": "Publicado, a la espera de la alineación oficial.",
+              "en": "Published, waiting for the official line-ups."
+            },
+            "pct": 55,
+            "odds": 1.86
+          }
+        ],
+        "replaced_by": {
+          "missing_reason": "sin_datos"
+        },
+        "related": {
+          "items": [1000000000103]
+        },
+        "result": {
+          "missing_reason": "sin_datos"
+        },
+        "strength": 8.5,
+        "layers_for": ["llegada", "estadistica", "noticias"],
+        "layers_against": ["llegada"],
+        "closing_value_pct": {
+          "missing_reason": "sin_datos"
+        }
+      },
+      {
+        "id": 1000000000103,
+        "match": {
+          "fixture_id": 9101,
+          "kickoff_at": "2026-12-30T20:00:00Z",
+          "competition": {
+            "id": 990,
+            "name": "Liga Andina"
+          },
+          "home": {
+            "id": 701,
+            "name": "Costa Verde"
+          },
+          "away": {
+            "id": 702,
+            "name": "Puerto Azul"
+          }
+        },
+        "idea": {
+          "key": "muchos_corners",
+          "family": "corners",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "partido de muchos córners",
+            "en": "a match of many corners"
+          }
+        },
+        "stands": "a_la_espera",
+        "band": "prioridad",
+        "evidence": "media",
+        "selection": {
+          "market_key": "corners_over_under.FT.match",
+          "selection": "Over",
+          "line": 9.5,
+          "label": {
+            "es": "más de 9,5 córners",
+            "en": "over 9.5 corners"
+          },
+          "figure": {
+            "value": 0.5711999999999999,
+            "pct": 57,
+            "as_of": "2026-12-29T14:40:00Z"
+          },
+          "houses": {
+            "missing_reason": "sin_datos"
+          },
+          "odds": 1.83,
+          "bookmaker": "Casa Tres",
+          "books": 1,
+          "price_at": "2026-12-29T15:05:00Z",
+          "least_odds": 1.76,
+          "second_odds": {
+            "missing_reason": "sin_datos"
+          }
+        },
+        "now": {
+          "at": "2026-12-29T18:55:00Z",
+          "pct": 57,
+          "odds": 1.71,
+          "bookmaker": "Casa Tres",
+          "pays": false
+        },
+        "text": [
+          {
+            "role": "idea",
+            "es": "Esperamos muchos córners: entre los dos suman 11,2 por partido.",
+            "en": "We expect many corners: between them they average 11.2 a match.",
+            "refs": []
+          },
+          {
+            "role": "reason",
+            "es": "Además, Puerto Azul ataca por fuera: 6,4 córners por partido, el que más de la liga.",
+            "en": "Besides, Puerto Azul attack down the sides: 6.4 corners a match, the most in the league.",
+            "refs": []
+          },
+          {
+            "role": "against",
+            "es": "En contra: el árbitro no está confirmado y con marcador corto Costa Verde se cierra.",
+            "en": "Against it: the referee is not confirmed and with a tight score Costa Verde sit back.",
+            "refs": []
+          },
+          {
+            "role": "figure",
+            "es": "Le damos 57 %; la única casa que la cotiza paga 1,83 y lo justo es 1,76.",
+            "en": "We give it 57%; the only bookmaker that prices it pays 1.83 and a fair price is 1.76.",
+            "refs": []
+          }
+        ],
+        "answers": [
+          {
+            "n": 1,
+            "key": "market",
+            "lines": [
+              {
+                "es": "Más de 9,5 córners, a 1,83 en Casa Tres.",
+                "en": "Over 9.5 corners, at 1.83 with Casa Tres."
+              }
+            ]
+          },
+          {
+            "n": 2,
+            "key": "why_market",
+            "lines": [
+              {
+                "es": "Más de 9,5 córners, a 1,83 en Casa Tres.",
+                "en": "Over 9.5 corners, at 1.83 with Casa Tres."
+              }
+            ]
+          },
+          {
+            "n": 3,
+            "key": "data",
+            "lines": [
+              {
+                "es": "Más de 9,5 córners, a 1,83 en Casa Tres.",
+                "en": "Over 9.5 corners, at 1.83 with Casa Tres."
+              }
+            ]
+          },
+          {
+            "n": 4,
+            "key": "news",
+            "lines": [
+              {
+                "es": "Más de 9,5 córners, a 1,83 en Casa Tres.",
+                "en": "Over 9.5 corners, at 1.83 with Casa Tres."
+              }
+            ]
+          },
+          {
+            "n": 5,
+            "key": "against",
+            "lines": [
+              {
+                "es": "Más de 9,5 córners, a 1,83 en Casa Tres.",
+                "en": "Over 9.5 corners, at 1.83 with Casa Tres."
+              }
+            ]
+          },
+          {
+            "n": 6,
+            "key": "probability",
+            "lines": [
+              {
+                "es": "Más de 9,5 córners, a 1,83 en Casa Tres.",
+                "en": "Over 9.5 corners, at 1.83 with Casa Tres."
+              }
+            ]
+          },
+          {
+            "n": 7,
+            "key": "risk",
+            "lines": [
+              {
+                "es": "Más de 9,5 córners, a 1,83 en Casa Tres.",
+                "en": "Over 9.5 corners, at 1.83 with Casa Tres."
+              }
+            ]
+          },
+          {
+            "n": 8,
+            "key": "changes",
+            "lines": [
+              {
+                "es": "Más de 9,5 córners, a 1,83 en Casa Tres.",
+                "en": "Over 9.5 corners, at 1.83 with Casa Tres."
+              }
+            ]
+          },
+          {
+            "n": 9,
+            "key": "when",
+            "lines": [
+              {
+                "es": "Más de 9,5 córners, a 1,83 en Casa Tres.",
+                "en": "Over 9.5 corners, at 1.83 with Casa Tres."
+              }
+            ]
+          },
+          {
+            "n": 10,
+            "key": "unknown",
+            "lines": [
+              {
+                "es": "Más de 9,5 córners, a 1,83 en Casa Tres.",
+                "en": "Over 9.5 corners, at 1.83 with Casa Tres."
+              }
+            ]
+          }
+        ],
+        "reasons": [
+          {
+            "layer": "estadistica",
+            "text": {
+              "es": "Entre los dos suman 11,2 córners por partido.",
+              "en": "Between them they average 11.2 corners a match."
+            },
+            "confirmed": false,
+            "came_true": {
+              "missing_reason": "sin_datos"
+            }
+          },
+          {
+            "layer": "llegada",
+            "text": {
+              "es": "Puerto Azul ganó el balón parado en sus últimos cinco.",
+              "en": "Puerto Azul won the set pieces in their last five."
+            },
+            "confirmed": false,
+            "came_true": {
+              "missing_reason": "sin_datos"
+            }
+          }
+        ],
+        "against": {
+          "items": [
+            {
+              "layer": "llegada",
+              "text": {
+                "es": "Con marcador corto Costa Verde se cierra.",
+                "en": "With a tight score Costa Verde sit back."
+              },
+              "confirmed": false,
+              "came_true": {
+                "missing_reason": "sin_datos"
+              }
+            }
+          ]
+        },
+        "risks": {
+          "items": [],
+          "missing_reason": "sin_riesgos"
+        },
+        "news": {
+          "items": [],
+          "missing_reason": "sin_noticias"
+        },
+        "alternatives": {
+          "items": [],
+          "missing_reason": "sin_otras"
+        },
+        "times": {
+          "given_at": "2026-12-29T15:12:00Z",
+          "data_at": "2026-12-29T14:40:00Z",
+          "figure_at": "2026-12-29T14:40:00Z",
+          "price_at": "2026-12-29T15:05:00Z"
+        },
+        "life": [
+          {
+            "at": "2026-12-29T15:12:00Z",
+            "event": "publicado",
+            "moved_by": "pase",
+            "text": {
+              "es": "Publicado, a la espera de la alineación oficial.",
+              "en": "Published, waiting for the official line-ups."
+            },
+            "pct": 57,
+            "odds": 1.83
+          }
+        ],
+        "replaced_by": {
+          "missing_reason": "sin_datos"
+        },
+        "related": {
+          "items": [1000000000102]
+        },
+        "result": {
+          "missing_reason": "sin_datos"
+        },
+        "strength": 5.0,
+        "layers_for": ["llegada", "estadistica", "noticias"],
+        "layers_against": ["llegada"],
+        "closing_value_pct": {
+          "missing_reason": "sin_datos"
+        }
+      }
+    ]
+  },
+  "front": [],
+  "reading": {
+    "read_at": "2026-12-29T14:40:00Z",
+    "ideas": [
+      {
+        "idea": {
+          "key": "superior",
+          "family": "resultado",
+          "side": "away",
+          "apart": false,
+          "label": {
+            "es": "Puerto Azul es superior",
+            "en": "Puerto Azul are the better side"
+          }
+        },
+        "outcome": "pick",
+        "why_not": null,
+        "why_text": null,
+        "reasons": 3,
+        "contrary": 1
+      },
+      {
+        "idea": {
+          "key": "muchos_corners",
+          "family": "corners",
+          "side": null,
+          "apart": true,
+          "label": {
+            "es": "partido de muchos córners",
+            "en": "a match of many corners"
+          }
+        },
+        "outcome": "pick",
+        "why_not": null,
+        "why_text": null,
+        "reasons": 2,
+        "contrary": 1
+      },
+      {
+        "idea": {
+          "key": "cerrado",
+          "family": "goles",
+          "side": null,
+          "apart": false,
+          "label": {
+            "es": "partido cerrado",
+            "en": "a tight match"
+          }
+        },
+        "outcome": "sin_pick",
+        "why_not": "sin_razones",
+        "why_text": {
+          "es": "No hay dos razones de partes distintas.",
+          "en": "There are not two reasons from different parts."
+        },
+        "reasons": 0,
+        "contrary": 2
+      }
+    ]
+  },
+  "studied": {
+    "items": [],
+    "missing_reason": "sin_picks"
+  }
+}

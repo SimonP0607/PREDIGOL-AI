@@ -38,6 +38,7 @@ import { Loading } from "@/components/system/Loading";
 import { useNoPrices } from "@/lib/auth/AuthProvider";
 import { getLocale, t } from "@/lib/i18n";
 import { formatDateTime, formatTime, relativeDay } from "@/lib/time";
+import { onDemand } from "@/lib/onDemand";
 import { cn } from "@/lib/utils";
 import type {
   BaseSectionKey,
@@ -54,6 +55,7 @@ import { whole } from "@/product/shared/whole";
 import { useUsefulMoment } from "@/product/feedback/moments";
 import { ExplainButton } from "@/product/explain/ExplainSheet";
 import { HelpfulVote } from "@/product/feedback/HelpfulVote";
+import { useIdeasOn } from "@/product/ideas/useIdeasOn";
 import type { MatchCtx } from "@/product/match/context";
 import { TeamLogo } from "@/components/football/Logos";
 import { factText } from "./text";
@@ -61,6 +63,12 @@ import { KeyFiguresView } from "./KeyFigures";
 import { spotMapOfMatch, type SpotMap } from "./spots";
 import { isUnknown } from "./unknown";
 import { useReading, type ReadingLoad } from "./useReading";
+
+/** The pick that comes out of the chronicle (UX-581): the owner's alone for now, so no reader brings its code. */
+const IdeaAtReading = onDemand(
+  () => import("@/product/ideas/IdeaAtReading").then((m) => m.IdeaAtReading),
+  null,
+);
 
 /** The six sections of the structured reading: the ones the full analysis shows. */
 const BASE_KEYS: readonly BaseSectionKey[] = [
@@ -793,6 +801,7 @@ export function ReadingBlock({ ctx }: { ctx: MatchCtx }) {
   const reading =
     load.status === "success" && load.envelope.status === "ok" ? load.envelope.data : null;
   useUsefulMoment("analysis_opened", reading !== null);
+  const ideas = useIdeasOn();
   const fixtureId = Number(ctx.fixtureId);
   return (
     <div className="space-y-2">
@@ -811,10 +820,13 @@ export function ReadingBlock({ ctx }: { ctx: MatchCtx }) {
         }}
         footer={
           reading ? (
-            <HelpfulVote
-              subject={reading.narrative ? "narrative" : "reading"}
-              subjectId={reading.fixture_id}
-            />
+            <>
+              {ideas ? <IdeaAtReading fixtureId={fixtureId} /> : null}
+              <HelpfulVote
+                subject={reading.narrative ? "narrative" : "reading"}
+                subjectId={reading.fixture_id}
+              />
+            </>
           ) : null
         }
       />

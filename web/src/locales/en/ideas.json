@@ -1,0 +1,111 @@
+{
+  "stands": {
+    "a_la_espera": "Waiting for the line-ups",
+    "confirmado": "Confirmed with the line-ups",
+    "cambiado": "Changed",
+    "retirado": "Withdrawn"
+  },
+  "moreRisk": "More risk",
+  "probability": "Probability",
+  "books_one": "{count} bookmaker prices it",
+  "books_other": "{count} bookmakers price it",
+  "least": {
+    "label": "Lowest odds",
+    "note": "Below this, it is no longer worth it",
+    "from": "Worth it from {odds}"
+  },
+  "evidence": {
+    "label": "The reasons",
+    "alta": "Strong",
+    "media": "Good",
+    "justa": "Enough"
+  },
+  "layer": {
+    "formato": "The competition",
+    "en_juego": "What is at stake",
+    "llegada": "How they arrive",
+    "estadistica": "The statistics",
+    "noticias": "The news"
+  },
+  "now": {
+    "line": "Now: {pct}, and the best odds are {odds}, at {bookmaker}.",
+    "lineOdds": "The best odds now are {odds}, at {bookmaker}.",
+    "none": "No bookmaker prices it right now.",
+    "pays": "Still worth it.",
+    "short": "That is below the lowest odds: it is no longer worth it."
+  },
+  "gone": {
+    "cambiado": "This pick changed.",
+    "retirado": "This pick was withdrawn.",
+    "next": "See the one that replaces it"
+  },
+  "ten": {
+    "title": "Ten questions about this pick",
+    "openAll": "Open all",
+    "closeAll": "Close all",
+    "question": {
+      "market": "Which market did we choose?",
+      "why_market": "Why that market?",
+      "data": "What data back it?",
+      "news": "Which news count?",
+      "against": "What goes against it?",
+      "probability": "What probability do we give it?",
+      "risk": "What is the risk?",
+      "changes": "What would make us change?",
+      "when": "When did we look at it?",
+      "unknown": "What is still unknown?"
+    }
+  },
+  "came": {
+    "title": "What came true",
+    "yes": "It came true",
+    "no": "It did not",
+    "unknown": "The match does not say",
+    "against": "What went against it"
+  },
+  "life": {
+    "title": "Its story",
+    "publicado": "Published",
+    "confirmado": "Confirmed",
+    "cambiado": "Changed",
+    "retirado": "Withdrawn"
+  },
+  "lines": {
+    "title": "The same idea, another line",
+    "prudente": "Safer",
+    "arriesgada": "Bolder"
+  },
+  "related": {
+    "title_one": "Another pick of this match",
+    "title_other": "Other picks of this match",
+    "note": "They hang on the same match: together in a parlay they are not separate bets."
+  },
+  "owner": {
+    "title": "Only you see this",
+    "strength": "Strength of the reasons",
+    "for": "Parts in favour",
+    "against": "Parts against",
+    "nothing": "None",
+    "second": "Second best odds",
+    "closing": "Against the last odds"
+  },
+  "reading": {
+    "title_one": "The pick of this reading",
+    "title_other": "The picks of this reading",
+    "why": "See why",
+    "whyOf": "See why: {selection}",
+    "none": "There is no pick in this match",
+    "looked_one": "We looked at {count} idea of the match.",
+    "looked_other": "We looked at {count} ideas of the match.",
+    "noReasons": "None had reasons enough.",
+    "withdrawn": "It was withdrawn before the match"
+  },
+  "apart": {
+    "title": "Off the list",
+    "subtitle": "What is not shown as a pick, for you to review.",
+    "studied": "Under study",
+    "studiedBody": "They pay more than {odds}: kept to learn from them.",
+    "gone": "Changed and withdrawn",
+    "goneBody": "They stopped being worth it before the match."
+  }
+}

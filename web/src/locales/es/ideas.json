@@ -1,0 +1,111 @@
+{
+  "stands": {
+    "a_la_espera": "A la espera de la alineación",
+    "confirmado": "Confirmado con la alineación",
+    "cambiado": "Cambiado",
+    "retirado": "Retirado"
+  },
+  "moreRisk": "Más riesgo",
+  "probability": "Probabilidad",
+  "books_one": "{count} casa la cotiza",
+  "books_other": "{count} casas la cotizan",
+  "least": {
+    "label": "Cuota mínima",
+    "note": "Por debajo, ya no vale la pena",
+    "from": "Vale desde {odds}"
+  },
+  "evidence": {
+    "label": "Las razones",
+    "alta": "Fuertes",
+    "media": "Buenas",
+    "justa": "Suficientes"
+  },
+  "layer": {
+    "formato": "El torneo",
+    "en_juego": "Lo que se juega",
+    "llegada": "Cómo llegan",
+    "estadistica": "Las estadísticas",
+    "noticias": "Las noticias"
+  },
+  "now": {
+    "line": "Ahora: {pct}, y la mejor cuota es {odds}, en {bookmaker}.",
+    "lineOdds": "Ahora la mejor cuota es {odds}, en {bookmaker}.",
+    "none": "Ahora mismo ninguna casa la cotiza.",
+    "pays": "Sigue valiendo la pena.",
+    "short": "Está por debajo de la mínima: ya no vale la pena."
+  },
+  "gone": {
+    "cambiado": "Este pick cambió.",
+    "retirado": "Este pick se retiró.",
+    "next": "Ver el que lo reemplaza"
+  },
+  "ten": {
+    "title": "Diez preguntas sobre este pick",
+    "openAll": "Abrir todas",
+    "closeAll": "Cerrar todas",
+    "question": {
+      "market": "¿Qué mercado elegimos?",
+      "why_market": "¿Por qué ese mercado?",
+      "data": "¿Qué datos lo respaldan?",
+      "news": "¿Qué noticias cuentan?",
+      "against": "¿Qué va en contra?",
+      "probability": "¿Qué probabilidad le damos?",
+      "risk": "¿Qué riesgo tiene?",
+      "changes": "¿Qué nos haría cambiar?",
+      "when": "¿Cuándo lo miramos?",
+      "unknown": "¿Qué falta por saber?"
+    }
+  },
+  "came": {
+    "title": "Qué se cumplió",
+    "yes": "Se cumplió",
+    "no": "No se cumplió",
+    "unknown": "El partido no lo dice",
+    "against": "Lo que iba en contra"
+  },
+  "life": {
+    "title": "Su historia",
+    "publicado": "Publicado",
+    "confirmado": "Confirmado",
+    "cambiado": "Cambiado",
+    "retirado": "Retirado"
+  },
+  "lines": {
+    "title": "La misma idea, con otra línea",
+    "prudente": "Más prudente",
+    "arriesgada": "Más arriesgada"
+  },
+  "related": {
+    "title_one": "Otro pick de este partido",
+    "title_other": "Otros picks de este partido",
+    "note": "Dependen del mismo partido: juntos en un parlay no son apuestas separadas."
+  },
+  "owner": {
+    "title": "Solo lo ves tú",
+    "strength": "Fuerza de las razones",
+    "for": "Partes a favor",
+    "against": "Partes en contra",
+    "nothing": "Ninguna",
+    "second": "Segunda mejor cuota",
+    "closing": "Frente a la última cuota"
+  },
+  "reading": {
+    "title_one": "El pick de esta lectura",
+    "title_other": "Los picks de esta lectura",
+    "why": "Ver por qué",
+    "whyOf": "Ver por qué: {selection}",
+    "none": "No hay pick en este partido",
+    "looked_one": "Miramos {count} idea del partido.",
+    "looked_other": "Miramos {count} ideas del partido.",
+    "noReasons": "Ninguna tuvo razones suficientes.",
+    "withdrawn": "Se retiró antes del partido"
+  },
+  "apart": {
+    "title": "Fuera de la lista",
+    "subtitle": "Lo que no se enseña como pick, para que lo revises.",
+    "studied": "En estudio",
+    "studiedBody": "Pagan más de {odds}: se guardan para aprender de ellos.",
+    "gone": "Cambiados y retirados",
+    "goneBody": "Dejaron de valer antes del partido."
+  }
+}

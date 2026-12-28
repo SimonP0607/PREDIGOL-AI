@@ -8,14 +8,15 @@ import { Fragment, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { TeamLogo } from "@/components/football/Logos";
 import { GlossaryTerm } from "@/components/system/GlossaryTerm";
-import { fmtSignedPct } from "@/lib/i18n/format";
+import { fmtPct, fmtSignedPct } from "@/lib/i18n/format";
 import { formatKickoff } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import type { PickCard as PickCardData } from "@/lib/api/v1/types_product";
+import { isIdeaPick } from "@/product/ideas/ideaId";
 import { SelectablePrice } from "@/product/odds/SelectablePrice";
 import { pickableOfCard } from "@/product/records/pickable";
-import { selectionLabel } from "@/product/shared/markets";
+import { selectionAlone } from "@/product/shared/markets";
 import { PickDetails } from "./PickDetails";
 import { t as ts } from "./selectionsText";
 
@@ -30,6 +31,8 @@ export function SelectionsTable({
   why?: ((p: PickCardData) => ReactNode) | undefined;
 }) {
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set());
+  // a pick of its match's reading (UX-581) has one number, its probability: what it pays over its worth does not order them
+  const reading = picks.length > 0 && picks.every((p) => isIdeaPick(p.pick_id));
   const flip = (id: number) =>
     setOpen((now) => {
       const next = new Set(now);
@@ -58,13 +61,17 @@ export function SelectionsTable({
               scope="col"
               className="h-11 pl-2 pr-4 text-right font-medium max-[339px]:pl-0 max-[339px]:pr-3"
             >
-              <GlossaryTerm term="expectedValue">{ts("selections.ev")}</GlossaryTerm>
+              {reading ? (
+                ts("selections.probability")
+              ) : (
+                <GlossaryTerm term="expectedValue">{ts("selections.ev")}</GlossaryTerm>
+              )}
             </th>
           </tr>
         </thead>
         <tbody>
           {picks.map((p) => {
-            const label = selectionLabel({
+            const label = selectionAlone({
               market_key: p.market_key,
               selection: p.selection,
               line: p.line,
@@ -135,10 +142,14 @@ export function SelectionsTable({
                   <td
                     className={cn(
                       "numeric py-2.5 pl-2 pr-4 text-right font-semibold max-[339px]:pl-1 max-[339px]:pr-3",
-                      ev !== null && Number(ev) > 0 ? "text-positive" : "text-muted-foreground",
+                      reading
+                        ? "text-foreground"
+                        : ev !== null && Number(ev) > 0
+                          ? "text-positive"
+                          : "text-muted-foreground",
                     )}
                   >
-                    {ev !== null ? fmtSignedPct(ev, 0) : "—"}
+                    {reading ? fmtPct(p.p_model, 0) : ev !== null ? fmtSignedPct(ev, 0) : "—"}
                   </td>
                 </tr>
                 {expanded ? (

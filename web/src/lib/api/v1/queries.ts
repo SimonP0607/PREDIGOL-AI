@@ -130,6 +130,21 @@ export const live = {
     staleTime: MINUTE,
     retry: false,
   }),
+  /** The picks of a match's reading (C-19): the owner's, looked at again every fifteen minutes. A 404 is that they are not made yet. */
+  ideaPicks: {
+    queryKey: ["v1", "idea-picks"],
+    queryFn: () => v1.ideaPicks(),
+    staleTime: MINUTE,
+    refetchInterval: 2 * MINUTE,
+    retry: false,
+  },
+  matchIdeaPicks: (fixtureId: number) => ({
+    queryKey: ["v1", "match-idea-picks", fixtureId],
+    queryFn: () => v1.matchIdeaPicks(fixtureId),
+    staleTime: MINUTE,
+    refetchInterval: 2 * MINUTE,
+    retry: false,
+  }),
   /**
    * «Explícame» (plan UX, B9): asked for when the reader picks a question (the sheet sets `enabled`); the same answer for every
    * reader of a match or a pick, kept a minute.
