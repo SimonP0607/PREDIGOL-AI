@@ -32,6 +32,7 @@ S3_SCRIPTS = (
     "security-alerts.sh",
     "security_alerts_sql.sh",
     "security_alerts_ssh.sh",
+    "security_alerts_bots.sh",
     "weekly-summary.sh",
 )
 needs_bash = pytest.mark.skipif(shutil.which("bash") is None, reason="bash is needed")

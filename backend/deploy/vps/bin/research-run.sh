@@ -17,7 +17,7 @@ set -Eeuo pipefail
 exclusive research
 
 JOB=research_v2
-trap 'log "research run FAILED"; notify "Falló la investigación de la semana. La página sigue igual. Díselo a Intelligence."' ERR
+trap '(( BASHPID != $$ )) || { log "research run FAILED"; notify "Falló la investigación de la semana. La página sigue igual. Díselo a Intelligence."; }' ERR
 rc=0
 experiments python -m scripts.experiment_run "$JOB" --memory-mb 1536 "$@" | tee "$STATE/research.log" || rc=$?
 trap - ERR

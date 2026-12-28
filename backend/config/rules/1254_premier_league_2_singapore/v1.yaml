@@ -1,0 +1,60 @@
+# Singapore Premier League 2, SPL2, the reserve league (provider league 1254 «Premier League 2»), season 2026/27 (provider season key
+# 2026). FAS, Singapore Premier League 2026/27 Regulations, Section B, rules 6-9: the same document, points and order of level clubs as
+# the first division (368_singapore_premier_league). Parameters only; the text is not reproduced.
+# No sha256 in `sources`: the document was read as text through a page reader and its file was not kept.
+schema: competition-rules/1
+league_id: 1254
+competition: Premier League 2
+country: Singapore
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: Football Association of Singapore (FAS)
+    title: Singapore Premier League 2026/27 Regulations
+    url: https://spl.sg/wp-content/uploads/2026/07/Singapore-Premier-League-26-27-Regulations.pdf
+    checked_at: 2026-12-28
+    applies_to: season 2026/27, its competitions the SPL, the Singapore Cup and SPL2
+    articles: "definitions (Competition/League, Season); rules 1.1, 5.4, 6.2(c), 6.3, 6.5-6.9, 7.1-7.9, 8.1-8.9, 9.1, 9.3, 22.2"
+  - publisher: Singapore Premier League
+    title: 2026/27 SPL season returns on 11 September
+    url: https://spl.sg/news/2026-27-spl-season-returns-on-11-september/
+    published: 2026-07-24
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (SPL2 for the clubs' developmental squads, first match on 24 August 2026)
+tournaments:
+  - key: season
+    name: Singapore Premier League 2
+    phases:
+      - key: league
+        name: League
+        format: league
+        rounds: ["Regular Season - *"]
+        teams: 8
+        schedule: other
+        matches_per_team: 21
+        ranking:
+          tiebreakers:
+            - {criterion: goal_difference, note: "rule 7.1"}
+            - goals_for
+            - {criterion: wins, note: "rule 7.3"}
+            - {criterion: h2h_points, note: "rule 7.4, matches between the tied clubs"}
+            - h2h_goal_difference
+            - h2h_goals_for
+            - {criterion: h2h_wins, note: "rule 7.7"}
+            - {criterion: fair_play, note: "rule 7.8: higher in the fair play table, by yellow and red cards"}
+            - {criterion: playoff, note: "rule 7.9: a play-off match, its format set by the FAS"}
+          h2h: {mode: once}
+          note: "Rule 6.9 sends clubs level on points to rule 7, which does not set the table during the season apart from the final one, nor says whether the head-to-head is run again among clubs still level."
+        zones:
+          - {kind: champion, from: 1, to: 1, note: "rules 6.8 and 9.1"}
+        note: "Rule 6.5: every club plays the others three times, in SPL2 as in the SPL. Eight sides by rule 1.1, seven clubs and the Young Lions. Label expected, not yet used by the provider."
+gaps:
+  - topic: format
+    reason: "Rule 1.1 counts the sides of the League as a whole; no rule lists those of SPL2, and rules 6.5-6.6 let the FAS change the number of clubs and of matches. The FAS page with the SPL2 fixtures could not be read: check the 8 sides and the 21 matches with the provider's."
+notes:
+  - "Rule 8 gives the AFC and AFF places to the champions of the SPL and of the Singapore Cup only: SPL2 gives none."
+  - "No promotion or relegation by place: a club leaves or is relegated only by decision of the FAS (rule 5.4)."
+  - "Rule 22.2: a player keeps one shirt number in the SPL and SPL2; the sides of SPL2 are the reserves of the clubs of the SPL."

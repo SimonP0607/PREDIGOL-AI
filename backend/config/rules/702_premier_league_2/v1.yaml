@@ -1,0 +1,113 @@
+# Premier League 2 (provider league 702, named "Premier League 2 Division One" there), season 2026/27 (provider season key 2026). Read: the
+# Premier League's own format page, brought up to 2026/27. Parameters only; the text is not reproduced.
+# The rules are in the Youth Development Rules, Season 2026/27 (rules 178-191; p. 498 of the Premier League Handbook 2026/27, by its index).
+# The page reader stops both at 120,000 characters (rule 146), and the format page does not say how clubs level on points are ranked, who is
+# at home in the play-offs or what settles a level play-off: those three are in gaps, nothing is assumed.
+# One table of 31 under-21 teams, 20 matches each. Places 1-16 play for the title; 17-24 go to the play-offs of the Professional
+# Development League (provider league 703). There is no relegation: a club enters by the category of its academy.
+schema: competition-rules/1
+league_id: 702
+competition: Premier League 2 Division One
+country: England
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2026]
+points: {win: 3, draw: 1, loss: 0}
+sources:
+  - publisher: The Football Association Premier League Limited
+    title: "Premier League 2: Competition format explained"
+    url: https://www.premierleague.com/en/news/58764/premier-league-2-competition-format-explained
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (clubs, matches, three pots, points, places 1-16 and 17-24, single matches)
+  - publisher: The Football Association Premier League Limited
+    title: Professional Development League, Competition Format & History
+    url: https://www.premierleague.com/ar/youth-competitions/u21/professional-development-league-explained
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (the ties of places 17-24 with the Professional Development League)
+  - publisher: The Football Association Premier League Limited
+    title: Youth Development Rules, Season 2026/27
+    url: https://resources.premierleague.pulselive.com/premierleague/document/2026/08/04/ed027f9c-8d75-4693-adc2-89342cbb09c5/Handbook_2026-27_PL-Youth-Rules_Digital.pdf
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (read up to rule 146; rules 178-191, on this league, were not reached)
+    articles: rules 1.25, 1.87, 1.91, 1.93, 30
+  - publisher: The Football Association Premier League Limited
+    title: Premier League 2 playoffs start, what you need to know
+    url: https://www.premierleague.com/en/news/4292605/premier-league-2-playoffs-start-what-you-need-to-know
+    published: 2025-04-24
+    checked_at: 2026-12-28
+    applies_to: season 2024/25, an earlier edition (used in gaps only; no parameter comes from it)
+tournaments:
+  - key: season
+    name: Premier League 2 2026/27
+    note: "31 clubs with a Category One academy (rule 1.87 and the format page), after AFC Bournemouth and Brentford came in. The title is decided by the play-offs."
+    phases:
+      - key: league
+        name: League stage
+        format: league_phase
+        rounds: ["Regular Season - *"]
+        teams: 31
+        schedule: swiss
+        matches_per_team: 20
+        ranking:
+          tiebreakers:
+            - {criterion: official_decision, note: "the format page gives no criterion for clubs level on points and the rules on this league were not reached: the order between them is left open"}
+          note: "Only points are stated: three for a win and one for a draw. See gaps."
+        zones:
+          - {kind: next_phase, from: 1, to: 16, target: Elimination Play-Offs, note: "these places are also invited to the next Premier League International Cup"}
+          - {kind: playoff_place, from: 17, to: 24, target: play-offs with the Professional Development League, note: "against its first eight; the provider may file them in its league 703"}
+          - {kind: eliminated, from: 25, to: 31}
+        note: "Opponents drawn from three pots by the last three seasons (places 1-10, 11-21, 22-31), six to eight from each; ten matches at home and ten away. Label expected."
+      - key: round_of_16
+        name: Elimination Play-Offs, round of 16
+        format: knockout
+        rounds: ["Round of 16", "Play-offs - Round of 16", "8th Finals"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: by_rank
+          level: []
+          seeding: "By place in the table: 1st v 16th, 2nd v 15th and so on"
+        note: "One match. Home side and level match not stated for 2026/27: see gaps. Labels expected, not seen yet."
+      - key: quarter_finals
+        name: Elimination Play-Offs, quarter-finals
+        format: knockout
+        rounds: ["Quarter-finals", "Play-offs - Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          level: []
+        note: "One match. Pairings, home side and level match not stated for 2026/27: see gaps. Labels expected, not seen yet."
+      - key: semi_finals
+        name: Elimination Play-Offs, semi-finals
+        format: knockout
+        rounds: ["Semi-finals", "Play-offs - Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          level: []
+        note: "One match. Pairings, home side and level match not stated for 2026/27: see gaps. Labels expected, not seen yet."
+      - key: final
+        name: Elimination Play-Offs, final
+        format: knockout
+        rounds: ["Final", "Play-offs - Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          level: []
+        note: "One match. Ground and level match not stated for 2026/27: see gaps. Labels expected, not seen yet."
+gaps:
+  - topic: tiebreak
+    reason: "How clubs level on points are ranked is not on the format page; the Youth Development Rules 2026/27 deal with this league in rules 178-191 (p. 498 of the Handbook 2026/27), which the page reader did not reach. The places 16, 17 and 24 must not be read from a tie."
+  - topic: playoff
+    reason: "The page for 2026/27 does not say what settles a level play-off. The Premier League's page of 24 April 2025, on the 2024/25 play-offs, gave extra time and then penalties; nothing read repeats it for this edition, so it is not coded."
+  - topic: seeding
+    reason: "The home side and the path after the round of 16 are not stated for 2026/27. In 2024/25 the better placed club was at home and the bracket was fixed (1/16 v 2/15, 3/14 v 4/13 and so on, page of 24 April 2025): an earlier edition, not coded."
+  - topic: format
+    reason: "The provider's labels are expected, not seen. The ties of places 17-24 with the Professional Development League are written in the file of league 703; if the provider files them here, under the same labels as the title play-offs, the two have to be told apart by their clubs."
+notes:
+  - "No relegation or promotion: which of the two under-21 leagues a club plays in depends on the category of its academy."

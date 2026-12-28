@@ -1238,6 +1238,9 @@ REVIEWED_WORDS: Final[dict[tuple[int, int], dict[str, Words]]] = {
     (234, 2026): {  # Liga Nacional (Honduras)
         "Apertura": (),
     },
+    (380, 2026): {  # Premier League (Hong-Kong)
+        "Premier League": (),
+    },
     (274, 2026): {  # Liga 1 (Indonesia)
         "Liga 1": (
             (1, "AFC Champions League 2 Group Stage"),

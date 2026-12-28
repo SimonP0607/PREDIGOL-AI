@@ -59,7 +59,8 @@ cmd_backup() {  # [full]
       || ! pgbr info --output=json | jq -e '.[0].backup | map(select(.type == "full")) | length > 0' > /dev/null; then
     type=full
   fi
-  trap 'log "pitr backup FAILED"; ping_hc "${HC_PING_PITR:-}" fail; notify "Falló la copia continua, la que permite volver a un minuto exacto. La copia diaria va aparte. Díselo a Seguridad."' ERR
+  # (once: under `set -E` the subshell of a pipeline fires it too)
+  trap '(( BASHPID != $$ )) || { log "pitr backup FAILED"; ping_hc "${HC_PING_PITR:-}" fail; notify "Falló la copia continua, la que permite volver a un minuto exacto. La copia diaria va aparte. Díselo a Seguridad."; }' ERR
   ping_hc "${HC_PING_PITR:-}" start
   local started=$SECONDS
   log "pitr: $type backup"
@@ -234,7 +235,7 @@ cmd_recover() {
   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
   aside=""
   # A recovery is what one does at the worst moment: if it stops half way, ONE message says where everything is.
-  trap 'rc=$?; trap - ERR
+  trap 'rc=$?; trap - ERR; (( BASHPID == $$ )) || exit "$rc"
     log "recover FAILED (exit $rc). Nothing was deleted. The stack was stopped for this: predigolctl up starts it again."
     [[ -z "$aside" ]] || log "recover: the database folder that was here is $aside; to go back to it: rm -rf $PREDIGOL_DATA/pgdata && mv $aside $PREDIGOL_DATA/pgdata && predigolctl up"
     LOUD=1 notify "La recuperación de la base no acabó y la página está parada. No se borró nada. Díselo a Seguridad ahora."

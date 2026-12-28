@@ -231,6 +231,7 @@ def test_summary_reports_coverage_and_what_production_tracks_that_is_missing() -
     assert s["leagues"] == len(listed) and s["leagues_coded"] == sum(c.status == "coded" for c in listed) >= 72  # IA-493; 40 since IA-491
     assert s["tracked_missing_from_coverage"] == [777777]
     # Greece, India's second division and the OFC Champions League of 2027: nothing published. IA-499: Romania and the ISL have their league's page
-    # IA-610: and eight of the 43 leagues of the first batch of the prediction markets; three more publish theirs where it cannot be read
-    assert s["not_coded_by_reason"]["no_official_source_read"] == 3 + 8 and s["not_coded_by_reason"]["source_unreachable"] == 3
+    # IA-610: and eight of the 43 leagues of the first batch of the prediction markets, six since IA-618; three more publish theirs where it cannot be read
+    # IA-620: and four of the 28 of the second one, one with nothing published and three where it cannot be read
+    assert s["not_coded_by_reason"]["no_official_source_read"] == 3 + 6 + 1 and s["not_coded_by_reason"]["source_unreachable"] == 3 + 3
     assert s["leagues_coded"] >= 102, "IA-610: twenty-five of the 43"

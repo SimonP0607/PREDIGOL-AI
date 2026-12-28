@@ -14,14 +14,15 @@ of the match beyond that level. ``fbi.research.protocol.B15`` asks for the proof
 
 ``fit_day`` runs with the daily fit of ``outcome-cal-v1`` and writes under ``VERSION``; ``champion`` is what the owner signed, as there; ``bind`` ties
 it to one match. A league whose last twelve months are off what is said there (``leagues.json``, ``quiet``) gets no figure, of either version, until it
-passes. The weights are numbers of numpy; applying them needs none: the API reads this module.
+passes, and who wins is said only in the matches of a league (``LEAGUES_ONLY``). The weights are numbers of numpy; applying them needs none: the API
+reads this module.
 """
 
 from __future__ import annotations
 
 import json
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import lru_cache
@@ -33,6 +34,7 @@ import psycopg
 from numpy.typing import NDArray
 from psycopg.rows import dict_row
 
+from fbi.competitions import sheet
 from fbi.outcomecal import store
 from fbi.research import outcome_cal as oc
 
@@ -44,6 +46,12 @@ FILE: Final = Path(__file__).with_name("leagues.json")
 REFERENCE: Final[Mapping[str, str]] = {"OU": "Under", "BTTS": "No", "1X2": "Draw"}
 MODELS: Final[Mapping[str, tuple[str, ...]]] = {"OU": ("poisson",), "BTTS": ("poisson",), "1X2": ("elo_ologit", "poisson")}
 """The models each market is said with, the one of the page's own reading first."""
+LEAGUES_ONLY: Final = frozenset({"1X2"})
+"""The markets said only in the matches of a league (IA-619). In a cup, a continental tournament or a friendly the figure of who wins is right for all of
+them together and off for what a reader knows of the two clubs. The Elo starts every club at the same number, so it does not know what a league is worth:
+in 443 cup ties between clubs of different divisions (the year to 27-dec-2026) the one of the higher division was said to win 52 in 100 and won 63; in
+those between two clubs of one league, a home side said above one half was said 61 in 100 and won 40. In the 37,416 matches of a league the
+favourite was said 50.6 and won 50.3."""
 _CLIP: Final = 1e-6
 _P_CLIP: Final = 1e-4
 Vector = tuple[float, ...]
@@ -353,11 +361,30 @@ SELECT p.fixture_id, p.selection, p.p_raw::float8 AS p
 """
 
 
+def is_league(provider_league_id: int) -> bool:
+    """Whether a competition is a league, by its sheet (``config/competitions/sheets.yaml``). One with no sheet is not taken for one."""
+    entry = sheet.loaded().by_id.get(provider_league_id)
+    return entry is not None and entry.kind == "league"
+
+
+kind: Callable[[int], bool] = is_league
+"""What ``leagues`` asks. The competitions of the tests are made up and have no sheet."""
+
+
+def leagues(conn: psycopg.Connection[Any], competitions_: Iterable[int]) -> frozenset[int]:
+    """The ones of these competitions that are leagues (reading only)."""
+    rows = conn.execute("SELECT id, provider_league_id FROM core.competitions WHERE id = ANY(%s)", (sorted(set(competitions_)),)).fetchall()
+    return frozenset(int(i) for i, league in rows if kind(int(league)))
+
+
 def bind(conn: psycopg.Connection[Any], stored: Stored, ids: Sequence[int], *, at: datetime) -> dict[int, Bound]:
-    """The fit tied to each match (reading only). Without the matches of a league that is off (``quiet``) and, in who wins, without the ones the
-    goals model says nothing of."""
+    """The fit tied to each match (reading only). Without the matches of a league that is off (``quiet``) and, in who wins, without the ones that are
+    not of a league (``LEAGUES_ONLY``) and the ones the goals model says nothing of."""
     where = competitions(conn, ids)
     loud = {fid: c for fid, c in where.items() if not quiet(VERSION, stored.market, stored.line, c)}
+    if loud and stored.market in LEAGUES_ONLY:
+        known = leagues(conn, loud.values())
+        loud = {fid: c for fid, c in loud.items() if c in known}
     if len(MODELS[stored.market]) == 1:
         return {fid: Bound(stored, c) for fid, c in loud.items()}
     said: dict[int, dict[str, float]] = {}
@@ -388,6 +415,6 @@ def quiet(version: str, market: str, line: float, competition: int) -> bool:
     return (version, market, float(line), competition) in off()
 
 
-__all__ = ["DAYS", "FILE", "MODELS", "PRIOR", "REFERENCE", "VERSION", "Bound", "Fitted", "Levels", "Match", "Stored", "Weights", "bind", "champion",
-           "competitions", "fit_day", "fit_one", "fit_weights", "levels_of", "log_odds", "measured_off", "off", "quiet", "save", "say", "seen_in", "told",
-           "training"]
+__all__ = ["DAYS", "FILE", "LEAGUES_ONLY", "MODELS", "PRIOR", "REFERENCE", "VERSION", "Bound", "Fitted", "Levels", "Match", "Stored", "Weights",
+           "bind", "champion", "competitions", "fit_day", "fit_one", "fit_weights", "is_league", "kind", "leagues", "levels_of", "log_odds",
+           "measured_off", "off", "quiet", "save", "say", "seen_in", "told", "training"]

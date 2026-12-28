@@ -25,7 +25,7 @@ set -Eeuo pipefail
 . "$(dirname "$0")/alerts_lib.sh"
 
 # One line per (key, severity) that the scripts can raise, with the text they would send and sample values in place of the counts. tests/unit/test_owner_simulacros_doc.py
-# keeps this table in step with the alert_set calls of healthcheck.sh, alerts_checks.sh, security-alerts.sh (and its ssh part) and incident-dump.sh: a key or a severity that the scripts
+# keeps this table in step with the alert_set calls of healthcheck.sh, alerts_checks.sh, security-alerts.sh (and its ssh and bots parts) and incident-dump.sh: a key or a severity that the scripts
 # raise and this table lacks, or a text that the scripts would not send, fails that test. "<nombre>" and "{nombre}" are the five services.
 drill_table() {
   cat << 'TABLE'
@@ -43,6 +43,9 @@ backup.locks|SEV3|hace 12 días que no se comprueba el candado de las copias de 
 backup.offsite|SEV1|la última copia de seguridad fuera del servidor tiene más de 3 días
 backup.offsite|SEV2|la última copia de seguridad fuera del servidor tiene 30 horas
 backup.offsite|SEV3|todavía no hay ninguna copia de seguridad comprobada fuera del servidor
+bot.deaf|SEV2|lo que los lectores escriben al bot no llega a la página (12 sin entregar)
+bot.owner|SEV1|alguien más tiene la clave del bot de tus avisos: no abras enlaces ni hagas lo que te pida. Cámbiala en @BotFather (/revoke) y díselo a Seguridad ahora.
+bot.readers|SEV1|alguien más tiene la clave del bot de los lectores y puede leer lo que le escriben. Cámbiala en @BotFather (/revoke) y díselo a Seguridad ahora.
 config.drift|SEV2|alguien cambió ajustes del servidor a mano: Caddyfile
 db.connections|SEV2|la base de datos está muy ocupada: usa el 85 % de sus conexiones
 disk.forecast|SEV2|a este ritmo, el disco del servidor llega al 90 % en unos 9 días (crece 4600 MB al día)
@@ -83,7 +86,7 @@ HC_NAMES=(health backup restore-test raw-sync pitr pitr-test maint)
 # tests/unit/test_owner_simulacros_doc.py keeps the two in step. The rows left out are the other severities of an alert: bin/alert-drill.sh KEY SEV sends any of them.
 RECORD=(
   admin.denied:SEV2 api.login:SEV1 auth.bruteforce:SEV2 auth.locked:SEV3 auth.newdevice:SEV2 auth.privileged:SEV1 auth.privileged:SEV2
-  backup.local:SEV2 backup.locks:SEV1 backup.offsite:SEV2 config.drift:SEV2 db.connections:SEV2 disk.forecast:SEV2 disk.usage:SEV1 disk.usage:SEV2
+  backup.local:SEV2 backup.locks:SEV1 backup.offsite:SEV2 bot.deaf:SEV2 bot.owner:SEV1 bot.readers:SEV1 config.drift:SEV2 db.connections:SEV2 disk.forecast:SEV2 disk.usage:SEV1 disk.usage:SEV2
   host.resources:SEV2 incidents.dump:SEV3 ingest.live:SEV2 ingest.runs:SEV2 picks.review:SEV3 picks.unsettled:SEV2 pitr.backup:SEV2 pitr.test:SEV2
   pitr.wal:SEV1 provider.quota:SEV2 provider.subscription:SEV2 raw.full:SEV2 raw.sync:SEV2 restore.test:SEV2 ssh.login:SEV1 svc.api:SEV1 svc.api.loop:SEV1
   tls.origin:SEV2 web.degraded:SEV2 web.errors5xx:SEV2 web.health:SEV1 web.login:SEV1 worker.heartbeat:SEV1

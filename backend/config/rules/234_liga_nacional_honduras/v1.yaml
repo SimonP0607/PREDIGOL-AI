@@ -2,13 +2,15 @@
 # Bases del Torneo de Apertura y Clausura 2026-2027 (San Pedro Sula, 20-06-2026), arts. 2-13 and 34. Parameters only; the text is not
 # reproduced. 12 clubs, one table, 16 matches each per tournament (ten against the five of its geographic group, six against the other);
 # six go on. The PDF was read as text through a page reader that does not keep the file, so there is no SHA-256.
+# THE PROVIDER'S TABLE ADDS THE TIES: its only one, «Apertura», counts the ten matches of the final phase with the 96 of the classification (20 played by the
+# four best), and neither the result nor the points of decisions/2026.yaml. What these rules give is the table published, club by club (ESPN, 3-dec-2026;
+# Diez, 28-nov-2026), and the one readers see (fbi.ingestion.own_table, IA-618).
 schema: competition-rules/1
 league_id: 234
 competition: Liga Nacional
 country: Honduras
 version: 1
-state: shadow
-pending: "The provider's only table, «Apertura», adds the ten matches of the final phase to the 96 of the classification (20 played by the four best) and keeps the 1-1 of Olimpia v Olancho the league counts as a win of Olimpia: no table to compare with. With that match changed (decisions/2026.yaml) the points and the six qualified are the ones of the league's own articles (20, 28 and 29-nov-2026). Compare with the provider's Clausura from January."
+state: coded
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 provider_zones:

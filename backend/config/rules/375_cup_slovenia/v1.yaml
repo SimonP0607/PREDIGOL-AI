@@ -1,0 +1,159 @@
+# Pokal Pivovarna Union, the cup of the Nogometna zveza Slovenije (provider league 375, named "Cup" there), season 2026/27 (provider season
+# key 2026). NZS, Navodila za tekmovanje v Pokalu Pivovarna Union 2026/2027 (V1.0, 31 July 2026), read in the copies of two regional
+# associations (MNZ Koper and MNZ Nova Gorica), which say the same; with the NZS Tekmovalni pravilnik V2.12 (14 July 2026) behind it.
+# Parameters only; the text is not reproduced.
+# Every round is one match with no replay. In the rounds of the regional associations (preliminary, 1st, 2nd) a draw goes straight to
+# penalties; from the 3rd round (1/16 finala), run by the NZS, there is extra time first.
+# Read as text through a page reader that does not keep the files, so there is no SHA-256.
+schema: competition-rules/1
+league_id: 375
+competition: Cup
+country: Slovenia
+version: 1
+state: shadow
+pending: "Written from the document before its matches came in (28-dec-2026): compare its rounds and its table with the provider's."
+seasons: [2026]
+sources:
+  - publisher: Nogometna zveza Slovenije (NZS), copy of MNZ Koper
+    title: Navodila za tekmovanje v Pokalu Pivovarna Union za tekmovalno leto 2026/2027
+    url: https://www.mnzkoper.com/wp-content/uploads/2026/08/Navodila_26_27_Pokal-Pivovarna-Union.pdf
+    published: 2026-07-31
+    checked_at: 2026-12-28
+    applies_to: season 2026/27
+    articles: "1.2, 2.1-2.4, 5.4, 12"
+    edition: V1.0, 31. 7. 2026
+  - publisher: Nogometna zveza Slovenije (NZS), copy of MNZ Nova Gorica
+    title: Navodila za tekmovanje v Pokalu Pivovarna Union za tekmovalno leto 2026/2027
+    url: https://wp.mnzgorica.si/wp-content/uploads/2026/08/Navodila_2627_Pokal-Pivovarna-Union.pdf
+    published: 2026-07-31
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (a second copy, compared)
+    articles: "1.2, 2.2-2.4, 12"
+    edition: V1.0, 31. 7. 2026
+  - publisher: Nogometna zveza Slovenije (NZS), copy of MNZ Celje
+    title: Tekmovalni pravilnik NZS
+    url: https://www.mnzcelje.com/source/dokument%202026/Tekmovalni%20pravilnik%20NZS_V2-12.pdf
+    published: 2026-07-14
+    checked_at: 2026-12-28
+    applies_to: NZS competitions from 14 July 2026 (standing regulation behind the instructions)
+    articles: arts. 5, 6, 7, 12, 51, 52
+    edition: V2.12
+  - publisher: Nogometna zveza Slovenije (NZS)
+    title: Pokal Pivovarna Union, competition page
+    url: https://www.nzs.si/klubi/moski/pokal-pivovarna-union
+    checked_at: 2026-12-28
+    applies_to: season 2026/27 (the four ties of the 5th round, the quarter-finals)
+tournaments:
+  - key: cup
+    name: Pokal Pivovarna Union 2026/27
+    note: "Clubs of the NZS and regional leagues have to enter, others may; B teams may not (2.1). The regional associations run the preliminary round and rounds 1 and 2, the NZS everything from the 3rd round on (2.3). The provider's season opens on 23 October 2026: it seems to start at the 3rd round."
+    phases:
+      - key: preliminary
+        name: Preliminary round (predkrog)
+        format: knockout
+        rounds: ["Preliminary Round"]
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: lower_division
+          level: [penalties]
+          seeding: "2.2, 2.4: drawn inside each regional association; between clubs of two leagues the one of the lower league is at home"
+        note: "12: no extra time. The number of clubs depends on the entries of each regional association (2.3). Label expected."
+      - key: first_round
+        name: 1st round
+        format: knockout
+        rounds: ["1st Round"]
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: lower_division
+          level: [penalties]
+          seeding: "2.2, 2.4: drawn inside each regional association; between clubs of two leagues the one of the lower league is at home"
+        note: "2.2: 120 clubs, more than the schema's limit of 80 for a phase: the winners of the preliminary round and 6 of the 1. SNL. 12: no extra time. Label expected."
+      - key: second_round
+        name: 2nd round
+        format: knockout
+        rounds: ["2nd Round", "Round of 64"]
+        teams: 64
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: lower_division
+          level: [penalties]
+          seeding: "2.2, 2.4: drawn inside each regional association; between clubs of two leagues the one of the lower league is at home"
+        note: "2.2: the 60 winners of the 1st round and the 4 clubs in UEFA competitions. 12: no extra time. Labels expected."
+      - key: third_round
+        name: 3rd round (1/16 finala)
+        format: knockout
+        rounds: ["3rd Round", "Round of 32"]
+        teams: 32
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          home: lower_division
+          level: [extra_time, penalties]
+          seeding: "2.2, 2.4: drawn by the NZS; between clubs of two leagues the one of the lower league is at home, unless it gives that up within 72 hours of the draw"
+        note: "12: two periods of 15 minutes, then penalties. Labels expected."
+      - key: fourth_round
+        name: 4th round (1/8 finala)
+        format: knockout
+        rounds: ["4th Round", "Round of 16"]
+        teams: 16
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          level: [extra_time, penalties]
+          seeding: "2.4: drawn by the NZS; the rule of the lower league at home ends with the 3rd round (2.2) and no other is given"
+        note: "12: two periods of 15 minutes, then penalties. Labels expected."
+      - key: quarter_finals
+        name: 5th round (1/4 finala)
+        format: knockout
+        rounds: ["Quarter-finals"]
+        teams: 8
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          level: [extra_time, penalties]
+          seeding: "2.4: drawn by the NZS. The NZS page lists Radomlje v Celje, Brinje-Grosuplje v Bravo, Dob v Šenčur and Brežice v Tabor Sežana"
+        note: "12: two periods of 15 minutes, then penalties. Label expected, not seen yet."
+      - key: semi_finals
+        name: 6th round (1/2 finala)
+        format: knockout
+        rounds: ["Semi-finals"]
+        teams: 4
+        schedule: ties
+        knockout:
+          legs: 1
+          pairing: draw
+          level: [extra_time, penalties]
+          seeding: "2.4: drawn by the NZS"
+        note: "2.2: one match too. 12: two periods of 15 minutes, then penalties. Label expected, not seen yet."
+      - key: final
+        name: 7th round (finale)
+        format: knockout
+        rounds: ["Final"]
+        teams: 2
+        schedule: ties
+        knockout:
+          legs: 1
+          home: neutral
+          level: [extra_time, penalties]
+          seeding: "The two semi-final winners, at a ground set by the NZS Executive Committee: as a rule a neutral one, though it may give the match to a finalist (1.2, 2.2)"
+        note: "12: two periods of 15 minutes, then penalties. Label expected, not seen yet."
+gaps:
+  - topic: seeding
+    reason: "2.2 puts the club of the lower league at home up to the 3rd round only. Who is at home between two clubs of the same league, and in every tie from the 4th round to the semi-finals, is not stated: left empty."
+  - topic: playoff
+    reason: "Art. 51 of the pravilnik gives extra time and then penalties for every senior cup match, and its art. 6 puts it above instructions that contradict it; section 12 of the instructions sends the preliminary round and rounds 1 and 2 straight to penalties. Coded as the instructions of this cup say. From the 3rd round both agree."
+  - topic: continental
+    reason: "The instructions give the winner no place in a UEFA competition; none is coded."
+  - topic: format
+    reason: "The provider's labels are expected, not seen. The instructions give no dates (2.4: Wednesdays, the pairs published 15 days before): those of the quarter-finals, the semi-finals and the final were not found."
+notes:
+  - "No points are awarded in this competition: the schema's default points decide nothing here."

@@ -77,6 +77,38 @@ restore_need_kb() {
   [[ "$bytes" =~ ^[0-9]+$ ]] || return 1
   echo $(( bytes / 1024 + 3 * 1024 * 1024 ))
 }
+# What a restore test (or a PITR one) that is running now holds on this disk, in KiB: a whole database for about an hour, which goes away when it ends (SEG-024).
+restore_tests_kb() {
+  local box dir kb total=0
+  for box in predigol-restore-test predigol-pitr-test; do
+    dir="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Source}}{{end}}{{end}}' "$box" 2> /dev/null || true)"
+    [[ -n "$dir" ]] || continue
+    kb="$(du -skx "$dir" 2> /dev/null | cut -f1 || true)"   # (files come and go while it restores)
+    total=$(( total + ${kb:-0} ))
+  done
+  echo "$total"
+}
+# The room a restore test loses each day, in KiB (OPS-041): what grows for good here - the database and RAW; the copies, the images and the logs rotate - and the
+# database once more, because the test puts a second one beside it. Over the last two weeks of the storage report; nothing at all while it knows less than one.
+# Only the days it grew (OPS-042): once a month the database gives several gigabytes back (BE-156), and for two weeks that would hide the pace it goes on growing at.
+restore_eats_kb() {
+  jq -nRr --arg since "$(date -u -d '14 days ago' +%F)" '
+    def day: .date | strptime("%Y-%m-%d") | mktime / 86400;
+    [inputs | fromjson? | select(type == "object" and (.db_bytes // 0) > 0 and (.date // "") >= $since)] | sort_by(.date)
+    | select(length > 1) | select((.[-1] | day) - (.[0] | day) >= 7)
+    | [range(1; length) as $i | {days: ((.[$i] | day) - (.[$i - 1] | day)), more: (2 * (.[$i].db_bytes - .[$i - 1].db_bytes) + (.[$i].raw_bytes // 0) - (.[$i - 1].raw_bytes // 0))}]
+    | map(select(.more >= 0 and .days > 0)) | if length > 0 then (map(.more) | add) / 1024 / (map(.days) | add) | floor else 0 end' "$STATE/storage/history.jsonl" 2> /dev/null
+}
+# In how many days a restore test does not fit any more (0: today it does not): restore_days_left <KiB free, with what a running test holds> [KiB it loses a day, for when
+# the storage report does not know yet]. Fails, and says nothing, when it cannot tell or when nothing grows.
+restore_days_left() {
+  local need eats fits
+  need="$(restore_need_kb 2> /dev/null)" || return 1
+  fits=$(( $1 - need )); if (( fits <= 0 )); then echo 0; return 0; fi
+  eats="$(restore_eats_kb || true)"; [[ "$eats" =~ ^[0-9]+$ ]] || eats=${2:-0}
+  (( eats > 0 )) || return 1
+  echo $(( fits / eats ))
+}
 
 # What the worker and the API may do in the database (db/grants.sql), applied as the owner. Idempotent.
 # The file travels through stdin, from the checkout: the container's copy is a bind mount of ONE file, which keeps pointing at the

@@ -33,8 +33,8 @@ EXPECTED = {
         63,
     ),
     "test_security_alerts.sh": (
-        "security-alerts.sh: sign-in records, Caddy's log and the server's own door (SEG-016)",
-        96,
+        "security-alerts.sh: sign-in records, Caddy's log, the server's own door (SEG-016) and whose our bots are (SEG-045)",
+        126,
     ),
     "test_weekly_summary.sh": ("weekly-summary.sh: the Monday message", 9),
     "test_notify.sh": (

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Logic of security-alerts.sh with a fake lib.sh (fake psql_q, fake channel), a fake Caddy log and a fake journal of sshd. No Docker, no network.
+# Logic of security-alerts.sh with a fake lib.sh (fake psql_q, fake channel), a fake Caddy log, a fake journal of sshd and a fake Telegram. No Docker, no network.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 SRC=$(cd "$HERE/../../deploy/vps/bin" && pwd)   # the scripts under test: backend/deploy/vps/bin
@@ -10,7 +10,7 @@ eq() { if [[ "$1" == "$2" ]]; then ok "$3"; else no "$3: got '$1', expected '$2'
 
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 BIN="$T/bin"; mkdir -p "$BIN" "$T/state" "$T/data/caddy/data"
-cp "$SRC/security-alerts.sh" "$SRC/alerts_lib.sh" "$SRC/security_alerts_sql.sh" "$SRC/security_alerts_ssh.sh" "$BIN/"
+cp "$SRC/security-alerts.sh" "$SRC/alerts_lib.sh" "$SRC/security_alerts_sql.sh" "$SRC/security_alerts_ssh.sh" "$SRC/security_alerts_bots.sh" "$BIN/"
 cat > "$BIN/lib.sh" <<'FAKELIB'
 STATE=$FAKE_STATE; PREDIGOL_DATA=$FAKE_DATA
 log() { echo "LOG $*" >> "$FAKE_LOG"; }
@@ -20,6 +20,7 @@ psql_q() {
   [[ "${FAKE_DB_DOWN:-0}" == 1 ]] && return 1
   case "$1" in
     *"min(id)"*) echo "${FAKE_OWNER_Q:-1}" ;;
+    *"telegram_bot"*) echo "${FAKE_BOT_Q:-1}" ;;
     *"user.role_changed"*) echo "${FAKE_PRIV:-0|0||}" ;;
     *"NOT EXISTS"*) echo "${FAKE_NEWDEV:-0|}" ;;
     *"login.locked"*) echo "${FAKE_LOCKED:-0|}" ;;
@@ -240,6 +241,59 @@ seeded; keyfile 'command="x" ssh-ed25519 %%%'; door 100 192.0.2.44; at 300; eq "
 seeded; door 100 192.0.2.44; cp -R "$T/state" "$T/before"; at 300 --dry-run > "$T/dry.out"
 grep -q 'WOULD SEND: Grave: entraron al servidor desde una red nueva .* · ssh.login · ' "$T/dry.out" && ok "13 dry run prints it" || no "13 dry run: $(cat "$T/dry.out")"
 diff -r "$T/state" "$T/before" > /dev/null && ok "13 and writes nothing" || no "13 the dry run wrote: $(diff -r "$T/state" "$T/before")"; rm -rf "$T/before"
+
+# 14. whose our bots are (bot.readers, bot.owner, bot.deaf; SEG-045). A fake Telegram answers what $T/tg/<key> has: its status on the first line, its words on the second
+cat > "$T/fakes/curl" <<'FAKE'
+#!/usr/bin/env bash
+echo "$*" >> "$FAKE_TG/argv"
+key="$(sed -nE 's#^url = "https://api\.telegram\.org/bot(.*)/getWebhookInfo"$#\1#p')"   # (its config, on stdin)
+[[ -n "$key" && -r "$FAKE_TG/$key" ]] || exit 28   # nobody answers
+sed -n 2p "$FAKE_TG/$key"; sed -n 1p "$FAKE_TG/$key" | tr -d '\n'
+FAKE
+chmod +x "$T/fakes/curl"; export FAKE_TG="$T/tg"; mkdir -p "$FAKE_TG"
+export PREDIGOL_DOMAIN=example.test OURS=https://example.test/api/v1/telegram/readers
+tg() { # tg <key> <url> [messages waiting] [how many seconds ago the last one failed]
+  printf '200\n%s\n' "$(jq -cn --arg url "$2" --argjson n "${3:-0}" --argjson at "$(( NOW - ${4:-99999} ))" '{ok: true, result: ({url: $url, pending_update_count: $n} + (if $n > 0 then {last_error_date: $at} else {} end))}')" > "$FAKE_TG/$1"; }
+bots() { reset; rm -f "${FAKE_TG:?}"/*; NOW=$(date +%s); }
+look() { ALERTS_NOW=$(( NOW + $1 )) run; }
+export FBI_TELEGRAM_READERS_TOKEN=11:readers FBI_TELEGRAM_BOT_TOKEN=22:owner PREDIGOL_ALERT_BOT_TOKEN=33:server
+quiet() { tg 11:readers "$OURS"; tg 22:owner ""; tg 33:server ""; }
+
+bots; quiet; look 0; look 300; eq "$(keys):$(sent)" ":0" "14 each one where it should be: nothing"
+grep -qE '11:|22:|33:' "$FAKE_TG/argv" && no "14 a key on a command line: $(cat "$FAKE_TG/argv")" || ok "14 the keys are on no command line"
+bots; (unset FBI_TELEGRAM_READERS_TOKEN FBI_TELEGRAM_BOT_TOKEN PREDIGOL_ALERT_BOT_TOKEN; look 0); eq "$(keys):$([[ -e "$FAKE_TG/argv" ]] && echo asked)" ":" "14 without bots nobody is asked"
+
+bots; quiet; tg 11:readers "https://malo.example/x?y=1"; look 0; eq "$(keys)" "bot.readers" "14 the readers' bot listens for somebody else: at once"
+case "$(tail -n 1 "$T/sent")" in "Grave: alguien más tiene la clave del bot de los lectores y puede leer lo que le escriben. Cámbiala en @BotFather (/revoke) y díselo a Seguridad ahora. · bot.readers · INC-"*) ok "14 message text" ;; *) no "14 message: $(tail -n 1 "$T/sent")" ;; esac
+grep -q 'bot.readers: the bot of the readers takes what it hears to malo.example$' "$T/log" && ok "14 the log says to which server" || no "14 log: $(cat "$T/log")"
+quiet; look 300; eq "$(keys):$(sent)" "bot.readers:1" "14 he puts it back and still has the key: it stays open"
+rm "$FAKE_TG/11:readers"; look 600; eq "$(keys):$(sent)" "bot.readers:1" "14 Telegram does not answer: it stays open"
+tg 44:new "$OURS"; FBI_TELEGRAM_READERS_TOKEN=44:new look 900; eq "$(keys):$(sent)" ":2" "14 with another key it is over"
+case "$(tail -n 1 "$T/sent")" in "Resuelto: «alguien más tiene la clave del bot de los lectores y puede leer lo que le escriben». Duró 15 minutos. · bot.readers · INC-"*) ok "14 and it is said" ;; *) no "14 recovery: $(tail -n 1 "$T/sent")" ;; esac
+grep -rqE '11:readers|22:owner|33:server|44:new' "$T/state" "$T/sent" "$T/log" && no "14 a key is written somewhere" || ok "14 no key in the state, the messages or the log"
+
+bots; quiet; tg 11:readers ""; look 0; eq "$(keys)" "" "14 it listens nowhere, first look: its key may have just been written"
+look 300; eq "$(keys)" "bot.readers" "14 second look, and it had been registered: somebody took that away to read it"
+bots; quiet; tg 11:readers ""; look 0; FAKE_BOT_Q=0 look 300; eq "$(keys)" "bot.deaf" "14 it never was registered: nobody took anything"
+case "$(tail -n 1 "$T/sent")" in "Importante: el bot de los lectores no recibe lo que le escriben: Telegram no aceptó conectarlo con la página. Díselo a Seguridad. · bot.deaf · INC-"*) ok "14 and it says that" ;; *) no "14 message: $(tail -n 1 "$T/sent")" ;; esac
+bots; quiet; tg 11:readers ""; look 0; FAKE_DB_DOWN=1 look 300; eq "$(keys)" "" "14 the database does not say whether it was: not guessed"
+look 600; eq "$(keys)" "bot.readers" "14 and told when it does"
+bots; quiet; tg 11:readers ""; look 0; quiet; look 300; tg 11:readers ""; look 600; eq "$(keys)" "" "14 two looks, but not in a row: nothing"
+
+bots; quiet; tg 22:owner https://malo.example/; look 0; eq "$(keys)" "bot.owner" "14 the owner's bot listens: it never should"
+case "$(tail -n 1 "$T/sent")" in "Grave: alguien más tiene la clave del bot de tus avisos: no abras enlaces ni hagas lo que te pida. Cámbiala en @BotFather (/revoke) y díselo a Seguridad ahora. · bot.owner · INC-"*) ok "14 message text" ;; *) no "14 message: $(tail -n 1 "$T/sent")" ;; esac
+bots; quiet; tg 33:server https://malo.example/; look 0; eq "$(keys)" "bot.owner" "14 and so with the server's"
+
+bots; quiet; tg 11:readers "$OURS" 12 60; look 0; eq "$(keys)" "" "14 twelve messages that did not arrive, first look: a deploy"
+look 300; eq "$(keys)" "bot.deaf" "14 second look: they do not arrive"
+case "$(tail -n 1 "$T/sent")" in "Importante: lo que los lectores escriben al bot no llega a la página (12 sin entregar). Díselo a Seguridad. · bot.deaf · INC-"*) ok "14 message text" ;; *) no "14 message: $(tail -n 1 "$T/sent")" ;; esac
+quiet; look 600; eq "$(keys)" "" "14 they arrive: it is over"
+bots; quiet; tg 11:readers "$OURS" 3 4000; look 0; look 300; eq "$(keys)" "" "14 messages waiting and an error of an hour ago: nothing"
+bots; quiet; printf '401\n%s\n' '{"ok":false,"error_code":401,"description":"Unauthorized"}' > "$FAKE_TG/11:readers"; look 0; eq "$(keys)" "bot.deaf" "14 a key that is no longer good"
+case "$(tail -n 1 "$T/sent")" in "Importante: la clave del bot de los lectores ya no vale, y nadie puede escribirle. Díselo a Seguridad. · bot.deaf · INC-"*) ok "14 message text" ;; *) no "14 message: $(tail -n 1 "$T/sent")" ;; esac
+bots; quiet; printf '502\nbad gateway\n' > "$FAKE_TG/11:readers"; printf '200\n<html>\n' > "$FAKE_TG/22:owner"; look 0; look 300; eq "$(keys)" "" "14 an answer that says nothing: not guessed"
+bots; quiet; tg 11:readers https://malo.example/; look 0 > /dev/null; cp -R "$T/state" "$T/before"; ALERTS_NOW=$(( NOW + 300 )) run --dry-run > "$T/dry.out"
+diff -r "$T/state" "$T/before" > /dev/null && ok "14 a dry run writes nothing" || no "14 the dry run wrote: $(diff -r "$T/state" "$T/before")"; rm -rf "$T/before"
 
 echo; echo "RESULT: $PASS ok, $FAIL failed"
 exit $(( FAIL > 0 ))

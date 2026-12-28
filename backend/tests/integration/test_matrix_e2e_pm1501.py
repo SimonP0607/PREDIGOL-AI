@@ -110,8 +110,8 @@ def _seed_case(c: psycopg.Connection, case: Case, k: int, seed: Seed) -> tuple[i
     for i in range(N):
         kickoff = FIRST + timedelta(days=i)
         fid = one(c, "INSERT INTO core.fixtures (provider_fixture_id, competition_season_id, home_team_id, away_team_id, kickoff_at, "
-                     "status_short, status_group) VALUES (%s, %s, %s, %s, %s, 'FT', 'finished') RETURNING id",
-                  (881_000_000 + k * 1000 + i, cs, seed.home_team_id, seed.away_team_id, kickoff))
+                     "status_short, status_group, created_at) VALUES (%s, %s, %s, %s, %s, 'FT', 'finished', %s) RETURNING id",
+                  (881_000_000 + k * 1000 + i, cs, seed.home_team_id, seed.away_team_id, kickoff, FIRST - timedelta(days=30)))
         has = {d: i < case.carried[d] for d in DATA}
         c.execute("INSERT INTO core.fixture_results (fixture_id, goals_home, goals_away, ht_goals_home, ht_goals_away) "
                   "VALUES (%s, 2, 1, 1, 0)", (fid,))

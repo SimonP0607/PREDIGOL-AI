@@ -41,6 +41,7 @@ from psycopg.rows import tuple_row
 from fbi.core.clock import now
 from fbi.core.errors import ProviderError, QuotaExhaustedError
 from fbi.core.logging import get_logger
+from fbi.ingestion import own_table
 from fbi.ingestion.availability import record_answer
 from fbi.ingestion.details import apply_injuries, apply_standings_outcome
 from fbi.ingestion.fixtures import ActiveSeason, active_seasons
@@ -140,6 +141,12 @@ async def _refresh_one(conn: psycopg.Connection, provider: Any, ledger: RunLedge
         record_check(conn, competition_season_id=season.competition_season_id, dataset="standings",
                      checked_at=raw.fetched_at, payload_hash=raw.payload_hash, rows_seen=len(refs),
                      rows_skipped=len(outcome.unknown_teams))
+        try:  # IA-618: a table that counts nothing, or that leaves a club out, gets one more snapshot from the season's matches
+            with conn.transaction():
+                righted = own_table.complete(conn, season.competition_season_id, league=season.provider_league_id, season=season.season, at=raw.fetched_at)
+            n += 0 if righted is None else len(righted.rows)
+        except Exception as exc:  # the provider's table is stored; what is ours waits for the next time
+            log.error("own_table.failed", season=season.competition_season_id, error=f"{type(exc).__name__}: {exc}"[:300])
     else:
         n = apply_injuries(conn, absences, payload_hash=raw.payload_hash, fetched_at=observed)
         totals.injuries += n

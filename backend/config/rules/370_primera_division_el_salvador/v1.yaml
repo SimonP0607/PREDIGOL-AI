@@ -10,8 +10,7 @@ league_id: 370
 competition: Primera División
 country: El-Salvador
 version: 1
-state: shadow
-pending: "One match differs: Atlético Balboa 3-1 Platense (matchday 10, fixture 1600594, home 28018, away 19763). The provider's table counts it 0-3 (Platense 28 points and 6th, Balboa 27 and 9th), what arts. 63 and 65 give for an ineligible player, and Platense, not Balboa, played the Play In; its match keeps 3-1. Counted 0-3 the check says IGUAL: points, goals and order. No decision of the FESFUT or of the league, nor press, was found: with one, write decisions/2026.yaml and make it coded."
+state: coded
 seasons: [2026]
 points: {win: 3, draw: 1, loss: 0}
 sources:

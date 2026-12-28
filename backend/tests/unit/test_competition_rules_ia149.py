@@ -51,10 +51,12 @@ def test_a_coded_answer_of_another_competition_is_unchanged() -> None:
     assert set(answer.as_json()) == {"status", "league_id", "season", "version", "file", "sha256", "gaps", "reader"}
 
 
-IN_SHADOW = {714, 887, 200, 234, 370, 589}
+SECOND_BATCH = {199, 298, 375, 384, 385, 420, 544, 629, 659, 680, 697, 702, 703, 708, 716, 720, 732, 871, 1039, 1123, 1129, 1171, 1191, 1254}
+IN_SHADOW = {714, 887, 589} | SECOND_BATCH
 """IA-489 (21-dic-2026): rules coded in shadow until their computed table matches the official one (a sanction not read, a tie-break order
 during the season not written, a table not compared). IA-492 made the fourteen of that day active; what is left is Egypt's second division,
-whose regulation was read in a scanned copy. IA-610 (27-dic-2026): and seven of the first batch of the prediction markets, each with what it waits for."""
+whose regulation was read in a scanned copy. IA-610 (27-dic-2026): and one of the first batch of the prediction markets, with what it waits for. IA-620
+(28-dic-2026): and the 24 of the second batch, written before their matches came in."""
 
 
 def test_the_scenarios_and_the_profiles_read_them_and_the_shadow_versions_are_known() -> None:

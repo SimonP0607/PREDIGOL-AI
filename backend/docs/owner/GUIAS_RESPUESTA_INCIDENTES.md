@@ -63,6 +63,8 @@ hora hasta que se arregle.
 | `auth.newdevice` (SEV2) | Un administrador entró desde un navegador nuevo | 4 si no fuiste tú |
 | `admin.denied` (SEV2) | Más de 20 respuestas 401/403 en rutas de administrador en 10 min | 7; si llega con `auth.newdevice` o `auth.privileged`: 4 |
 | `auth.bruteforce` (SEV2), `auth.locked` (SEV3) | Muchos inicios de sesión fallidos; cuentas en espera | 7 |
+| `bot.readers`, `bot.owner` (SEV1) | Alguien más tiene la clave de un bot de Telegram: el de los lectores, y puede leer lo que le escriben; o el de tus avisos, y puede escribirte como si fuera PrediGol. Sigue abierto hasta que la clave sea otra, aunque todo parezca en su sitio | **6**, ya |
+| `bot.deaf` (SEV2) | Lo que los lectores escriben al bot no llega a la página, o su clave ya no vale | 1; si acabas de cambiar la clave: 6, paso 3 |
 | `config.drift` (SEV2) | Cambió la configuración sin un despliegue | 5 (si fue un cambio tuyo, ver la guía) |
 | `ssh.login` (SEV1) | Alguien entró al servidor (a la máquina, no a la web) desde una red que nunca se había usado, sin llave o con un usuario que no es root; o cambió la lista de llaves que pueden entrar | **5** si no fuiste tú ni una sesión que trabaja para ti (con una VPN nueva o desde otra ciudad es normal que llegue una vez) |
 | `host.resources` (SEV2) | CPU «robada» por el proveedor, o memoria agotada | 1; si es sostenido y no lo explica nada: 5 |
@@ -262,8 +264,8 @@ página sigue igual, pero no sale ningún despliegue que lleve su copia (una mig
 
 **Si sigue lleno**
 
-* Ritmo de crecimiento: el aviso `disk.forecast` y `/srv/predigol/state/disk.history` (una línea por día: fecha y KB
-  usados).
+* Ritmo de crecimiento: el aviso `disk.forecast`, el resumen de los lunes (hasta qué día alcanza) y
+  `/srv/predigol/state/disk.history` (una línea por día: fecha y KB usados).
 * Ampliar el disco en Contabo (un plan mayor o almacenamiento adicional) es una decisión de dinero, y a veces de
   reinicio: no es cuestión de minutos.
 * Los volúmenes huérfanos de ensayos anteriores los limpia el paso R06 de S2. No los borres por tu cuenta:
@@ -409,7 +411,7 @@ servidor se atacó a terceros o si recibes un aviso de abuso.
 
 ## Guía 6 · Un secreto se ha filtrado
 
-**Avisos:** el aviso de Gitleaks (un secreto en un commit) · lo ves tú: pegado en un chat, en una captura, en un log,
+**Avisos:** `bot.readers` y `bot.owner` (SEV1) · el aviso de Gitleaks (un secreto en un commit) · lo ves tú: pegado en un chat, en una captura, en un log,
 en un README público · un uso extraño en el panel de un proveedor (cuota gastada que no explicas, accesos que no
 reconoces).
 
@@ -430,7 +432,8 @@ momento, y hay que ponerlo enseguida o te quedas sin avisos.
 
 | Secreto | Revocar en | Qué se rompe mientras tanto | Cómo se repone | Dónde ver el uso |
 | --- | --- | --- | --- | --- |
-| Token del bot de Telegram | @BotFather → `/revoke` y eliges el bot | Los avisos | `predigolctl secret set FBI_TELEGRAM_BOT_TOKEN` y `predigolctl alert-test` (SECRETS_AND_ROTATION.md, «Bot de avisos») | No se ve; mira el chat por mensajes que no enviaste |
+| Token del bot de Telegram | @BotFather → `/revoke` y eliges el bot | Los avisos | `predigolctl secret set FBI_TELEGRAM_BOT_TOKEN` y `predigolctl alert-test` (SECRETS_AND_ROTATION.md, «Bot de avisos») | El aviso `bot.owner`, si lo escucha; el chat, por mensajes que no enviaste |
+| Token del bot de los lectores | @BotFather → `/revoke` y eliges el bot | El bot: nadie le puede escribir | `predigolctl secret set FBI_TELEGRAM_READERS_TOKEN`. Se conecta solo en un minuto y nadie tiene que volver a conectar su Telegram | El aviso `bot.readers`; el registro del servidor dice a qué dirección iba |
 | Clave de API-Football | Panel del proveedor → Account → My Access → Regenerate (la vieja muere al instante) | La ingesta, unos 3 min | `predigolctl secret set FBI_APIFOOTBALL_KEY`, y se lanza **antes** de regenerarla (SECRETS_AND_ROTATION.md, «API-Football») | El mismo panel (peticiones por día) |
 | Claves de Anthropic y de Exa | Su consola → API keys → desactivar la de Claude (Disable; nunca Delete) y revocar la de Exa | La IA | `predigolctl secret set` con su nombre (SECRETS_AND_ROTATION.md, «Claves de Anthropic y de Exa») | Su consola de uso y costes |
 | DSN de Sentry | Sentry → Settings → Projects → el proyecto → Client Keys → desactivar esa clave | Los avisos de errores de la aplicación | SECRETS_AND_ROTATION.md, «Sentry» | Sentry: el proyecto, por eventos que no esperabas |

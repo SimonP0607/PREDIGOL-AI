@@ -37,17 +37,17 @@ reviews:
   - id: tanda-1-mercados-de-prediccion
     since: 2026-12-29
     before: 2027-01-05
-    leagues: [186, 417, 398, 588, 494, 408, 322, 380, 278, 202, 673, 234, 370, 589, 200]
-    title: "Las 15 de la primera tanda sin reglamento activo"
-    read: "Las cuatro escritas en sombra: ver si el proveedor ya corrigió lo que las separa de su tabla (El Salvador, Honduras y Taiwán) y la circular de descensos de Marruecos. Las once sin documento: volver a buscarlo. Y leer las zonas de Bangladés, Hong Kong y la Liga Femenil BBVA cuando tengan tabla de esta temporada."
-    known: "Leído el 27-dic-2026 (IA-610): 28 de las 43 tienen su reglamento activo, con Costa Rica, Guatemala y Vietnam desde el 28-dic (IA-615). Irlanda del Norte y la Liga Femenil BBVA lo publican, pero sus sitios no dejan leerlo de forma automática. Sin confirmar para 2026-27: los descensos de Túnez, Bangladés, Baréin, Myanmar y Jamaica, y cuántos bajan en Hong Kong y Malasia."
+    leagues: [186, 417, 398, 588, 494, 408, 322, 278, 673, 589, 200, 202, 887]
+    title: "Lo que falta de los reglamentos de la primera tanda"
+    read: "Las nueve sin documento (Argelia, Baréin, Bangladés, Myanmar, Grecia, Irlanda del Norte, Jamaica, Malasia y la Liga Femenil BBVA): volver a buscarlo. Taiwán, en sombra: si el proveedor ya cerró el AC Taipei - Hang Yuen del 26-nov (1-1). Cuántos bajan en Marruecos y en Túnez. Egipto, segunda división: si los tres puntos de El Mansura siguen descontados (unas fuentes le dan 28 y otras 31). Y leer las zonas de Bangladés y de la Liga Femenil BBVA cuando tengan tabla de esta temporada."
+    known: "Leído el 28-dic-2026: 33 de las 43 tienen su reglamento activo (IA-610, IA-615 e IA-618). Irlanda del Norte y la Liga Femenil BBVA lo publican, pero sus sitios no dejan leerlo de forma automática; los de Argelia no contestan (el suyo se aprobó el 23-abr-2026); Jamaica solo publica el de 2025-26. En Túnez se espera al TAS para repetir el AS Marsa - ES Sahel de la 4.ª jornada. Sin confirmar para 2026-27: los descensos de Túnez, Marruecos, Bangladés, Baréin, Myanmar, Jamaica y Malasia."
   - id: tanda-2-mercados-de-prediccion
     since: 2026-12-31
     before: 2027-01-12
     leagues: [708, 421, 1129, 420, 811, 1049, 629, 1123, 680, 375, 1191, 199, 544, 716, 1039, 871, 697, 703, 702, 385, 384, 659, 891, 1171, 720, 732, 1254, 298]
     title: "Las 28 de la segunda tanda"
-    read: "Con sus partidos ya en el sistema: ver que las rondas son las de su ficha; el reglamento del Mineiro 2027 (cuántos bajan y cómo se desempata); qué decide un empate en los cuartos de la Players Cup femenina (13 de enero), y las fases que faltan de Aruba."
-    known: "Fichas leídas el 27-dic-2026 (IA-606). Muchas reglas de empate son las de 2025-26: semifinales y final de Grecia y Serbia, final de la Coppa Italia Serie C, ASEAN y Bangladés."
+    read: "Con sus partidos ya en el sistema: comparar con las rondas y las tablas los 24 reglamentos escritos, y activar los que coincidan. Buscar otra vez los cuatro que faltan: Coppa Italia Serie C, Copa de la Federación de Bangladés, Aruba y Copa del Rey de Baréin. Y qué decide un empate en los cuartos de la Players Cup femenina (13 de enero)."
+    known: "Leído el 28-dic-2026 (IA-620): 24 reglamentos en su documento oficial, en sombra. Los de las cuatro competiciones juveniles inglesas salen de las páginas del organizador, no del reglamento, y no dicen cómo se desempata."
   - id: copa-emperador-2026-final
     since: 2027-01-02
     before: 2027-01-31
@@ -340,7 +340,7 @@ reviews:
     before: 2027-04-16
     leagues: [110, 202, 310, 408, 322, 340, 589, 673, 380, 234, 275, 297, 91, 699, 387]
     title: "Finales de temporada de la primera tanda: abril"
-    read: "Los grupos de Albania, Gales e Irlanda del Norte; la fase final de Jamaica y de la Liga Femenil BBVA; los play-offs de ascenso de Indonesia, Tailandia y la WSL2; el repechaje de Honduras; y si ya se sabe quién baja en Hong Kong, Túnez y Jordania."
+    read: "Los grupos de Albania, Gales e Irlanda del Norte; la fase final de Jamaica y de la Liga Femenil BBVA; los play-offs de ascenso de Indonesia, Tailandia y la WSL2; el repechaje de Honduras; y si ya se sabe quién baja en Túnez y Jordania."
   - id: copa-colombia-2027
     since: 2027-04-05
     before: 2027-05-05

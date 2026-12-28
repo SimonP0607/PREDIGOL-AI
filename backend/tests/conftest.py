@@ -42,10 +42,10 @@ def _every_test_league_reviewed() -> Iterator[None]:
 @pytest.fixture(autouse=True)
 def _no_test_league_kept_quiet() -> Iterator[None]:
     """IA-617: a test's league takes the next number of its database, which may be the one of a real league whose figure with no price is off
-    (``fbi/outcomecal/leagues.json``). Here none is; the tests of that list put it back."""
+    (``fbi/outcomecal/leagues.json``). Here none is; the tests of that list put it back. IA-619: and it has no sheet, so here every one is a league."""
     from fbi.outcomecal import levels
 
-    kept = levels.off
-    levels.off = frozenset
+    kept, kind = levels.off, levels.kind
+    levels.off, levels.kind = frozenset, lambda league: True
     yield
-    levels.off = kept
+    levels.off, levels.kind = kept, kind

@@ -1,0 +1,21 @@
+# A result decided off the pitch, Primera División de El Salvador 2026/27 (provider league 370, season 2026) - IA-618. Matchday 10 of the Apertura.
+schema: competition-decisions/1
+league_id: 370
+season: 2026
+decisions:
+  - fixture: 1600594
+    round: Apertura - 10
+    home: 28018
+    away: 19763
+    kind: awarded
+    result: {home: 0, away: 3}
+    stored: {home: 3, away: 1}
+    evidence: >-
+      Atlético Balboa v Platense, 12-sep-2026, 3-1 on the pitch: FESFUT's Comité Disciplinario gave it 0-3 to Platense, as an ineligible line-up,
+      because Balboa's coach, Roberto Gamarra, took part in it when he was not allowed to (TCS, 2-oct-2026,
+      https://www.tcsahora.com/dura-sancion-de-la-fesfut-a-balboa-por-alineacion-indebida/). Its Comité de Apelaciones turned down Balboa's appeal
+      (El Metropolitano Digital, 9-nov-2026,
+      https://www.elmetropolitanodigital.com/2026/11/fesfut-desestima-apelacion-de-atletico-balboa-y-confirma-perdida-de-puntos-a-favor-de-platense/).
+      The federation's own notice was not found. The provider's table counts it (Platense 28 points, 27-26, 6th; Balboa 27, 28-34, 9th); its match
+      keeps 3-1.
+    verified: false

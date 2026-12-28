@@ -100,16 +100,6 @@ fi
 
 # 5. Disk. A restore test holds the whole database once more for about an hour and takes it away when it ends: that is told apart, so that a deploy does not send the
 #    owner an alarm about a disk that is fine (SEG-024: three of them on 22 Dec 2026). The 90 % looks at everything: there PostgreSQL is close to stopping, whoever fills it.
-restore_tests_kb() {
-  local box dir kb total=0
-  for box in predigol-restore-test predigol-pitr-test; do
-    dir="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Source}}{{end}}{{end}}' "$box" 2> /dev/null || true)"
-    [[ -n "$dir" ]] || continue
-    kb="$(du -skx "$dir" 2> /dev/null | cut -f1 || true)"   # (files come and go while it restores)
-    total=$(( total + ${kb:-0} ))
-  done
-  echo "$total"
-}
 read -r size_kb used_kb avail_kb used < <(df -Pk "$PREDIGOL_DATA" | awk 'NR==2 {gsub("%",""); print $2, $3, $4, $5}')
 passing_kb="$(restore_tests_kb)"
 steady_kb=$(( used_kb - passing_kb )); steady=$used aside=""
@@ -285,25 +275,28 @@ if [[ -r "$ACCESS" ]]; then
   fi
 fi
 
-# 12. Disk forecast: one sample a day; warn when what comes first is under 30 days away at the last week's pace: 90%, or the day a restore test does not fit. That one comes
-#     long before, and with it every release that brings a copy of its own stops (OPS-034). Without what a restore test has there now (5).
+# 12. Disk forecast: one sample a day; warn when what comes first is under 30 days away: 90% at the last week's pace, or the day a restore test does not fit. That one comes
+#     long before, and with it every release that brings a copy of its own stops (OPS-034). It comes twice as fast as the disk fills, because what the test needs grows with
+#     the database (OPS-041: it said 70 days when there were 37). Without what a restore test has there now (5).
 today="$(date -u +%F)"
 grep -q "^$today " "$STATE/disk.history" 2> /dev/null || echo "$today $steady_kb" >> "$STATE/disk.history"
+per_day=0 days_left="" first="" pace="" forecast=""
 if (( $(wc -l < "$STATE/disk.history") >= 8 )); then
   read -r d0 u0 < <(tail -n 8 "$STATE/disk.history" | head -n 1)
   per_day=$(( (steady_kb - u0) / 7 ))
   if (( per_day > 0 )); then
-    days_left=$(( (size_kb * 9 / 10 - steady_kb) / per_day )); first="disk at 90%" forecast="el disco del servidor llega al 90 % en unos $days_left días"
-    if need_kb="$(restore_need_kb 2> /dev/null)"; then
-      fits_kb=$(( avail_kb + passing_kb - need_kb )); fits_days=$(( fits_kb > 0 ? fits_kb / per_day : 0 ))
-      if (( fits_days < days_left )); then
-        days_left=$fits_days first="no room for a restore test" forecast="las copias de seguridad dejan de poder probarse en el servidor en unos $days_left días, y sin esa prueba no sale ningún cambio grande"
-      fi
-    fi
-    if (( days_left < 30 )); then warning "$first in about $days_left days (+$(( per_day / 1024 )) MB/day since $d0)"
-    else say "ok   $first in about $days_left days"; fi
-    if (( days_left < 14 )); then alert_set disk.forecast SEV2 "a este ritmo, $forecast (crece $(( per_day / 1024 )) MB al día)"; fi
+    days_left=$(( (size_kb * 9 / 10 - steady_kb) / per_day )); first="disk at 90%" pace=" (+$(( per_day / 1024 )) MB/day since $d0)"
+    forecast="a este ritmo, el disco del servidor llega al 90 % en unos $days_left días (crece $(( per_day / 1024 )) MB al día)"
   fi
+fi
+if fits_days="$(restore_days_left $(( avail_kb + passing_kb )) $(( per_day > 0 ? 2 * per_day : 0 )))" && { [[ -z "$days_left" ]] || (( fits_days < days_left )); }; then
+  days_left=$fits_days first="no room for a restore test" pace=""
+  if (( days_left == 0 )); then forecast="el disco del servidor se quedó corto: ya no se pueden probar las copias de seguridad, y sin esa prueba no sale ningún cambio grande"
+  else forecast="el disco del servidor se queda corto: en unos $days_left días ya no se podrán probar las copias de seguridad, y sin esa prueba no sale ningún cambio grande"; fi
+fi
+if [[ -n "$days_left" ]]; then
+  if (( days_left < 30 )); then warning "$first in about $days_left days$pace"; else say "ok   $first in about $days_left days"; fi
+  if (( days_left < 14 )); then alert_set disk.forecast SEV2 "$forecast"; fi
 fi
 
 # 13. What the plan of section 20 adds: restart loops, sign-in enforced, configuration against its baseline.

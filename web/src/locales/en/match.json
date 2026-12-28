@@ -1063,7 +1063,7 @@
   "captures": {
     "title": "Price captures",
     "summary": "{captures} captures · {quotes} quotes from {books} bookmakers",
-    "help": "Each capture stores every bookmaker's price for every selection and line at that moment. All of them are shown here, whether or not they pass the pick filters.",
+    "help": "Each capture stores every bookmaker's price for every selection and line at that moment, whether or not it passes the pick filters. Of a match played more than a month ago, only each bookmaker's last one is kept.",
     "chip": "{when} · {quotes}",
     "none": "No price has been captured for this match yet."
   },

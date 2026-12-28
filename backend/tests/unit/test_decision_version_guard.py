@@ -62,6 +62,8 @@ READS_ALL: dict[tuple[str, str], str] = {
         "counts the outcomes built on the result of a match that was corrected: those of every layer are as stale as each other",
     ("intel/leakage.py", "FROM intel.decisions d WHERE d.known_at"):
         "the audit of leakage reads every layer on purpose: it is the check that none of them wrote what it could not have known",
+    ("odds/settled_prices.py", "FROM intel.decisions d JOIN market.market_definitions m"):
+        "the clean-up of the prices of the matches already played (BE-156) keeps the price every decision was taken at, whichever layer took it",
 }
 """Statements that read every layer, with why."""
 

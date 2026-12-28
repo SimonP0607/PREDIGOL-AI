@@ -45,9 +45,31 @@ Ensayo de solo lectura con este código sobre las noticias de 14 días que habla
 
 Comprobación de las corregidas contra la convocatoria oficial, en partidos ya jugados: de 93 que decían «es baja», ningún jugador estaba en la convocatoria del equipo en el que se había escrito, y 82 tampoco estaban en la de su propio equipo: eran baja. Leídas a mano 42 corregidas: las 40 de bajas, dudas, sanciones y alineaciones estaban bien llevadas según su propia frase; las 2 que no (un entrenador y un fichaje reciente) eran noticias generales, y por eso el código no pregunta por ellas.
 
+## 28-dic-2026 (IA-622): una letra de diferencia y el historial de clubes
+
+El 28-dic, en Sydney – Macarthur, el lector vio la misma baja dos veces: «D. Bosnjak» en Bajas y «Dean Bosjnak» en «También dice la prensa». La web de la liga y la página que la copió lo escribieron con dos letras cambiadas, y el nombre no era de nadie. De las noticias de 14 días que hablan de quién juega (14.136), 1.873 no decían quién era el jugador.
+
+| Qué se añade | Regla | Ejemplo |
+|---|---|---|
+| Un apellido con **una letra** de más, de menos, cambiada o dos seguidas al revés (`spelt`) | Solo si hay un único jugador así entre los dos equipos, es del equipo en el que se escribió, el nombre de pila es el suyo, el apellido empieza igual y tiene cinco letras o más. Nunca mueve la noticia al otro equipo | «Yehor Yarmoliuk» es Yarmolyuk; «Lucas Copaldo», Copado; «Tim Akintola», Akinola |
+| Quien nuestro historial de clubes tiene hoy en el equipo (`seen`) | Una etapa sin cerrar, con una prueba de los dos últimos años. Se pregunta después de las dos plantillas | Farnham Town no tiene plantilla en el proveedor, pero sí el traspaso que llevó allí a Josh Tobin |
+
+Medido en producción, solo lectura, con este código sobre esas 14.136 noticias:
+
+| | Antes | Ahora |
+|---|---:|---:|
+| Sin saber quién es el jugador (nadie, o sin plantilla) | 1.935 | 1.827 |
+| Con una letra de diferencia | — | 78 |
+| Por lo que el proveedor o el historial ponen en el equipo | 465 | 495 |
+
+- Los 54 nombres que gana la letra, leídos uno por uno: los 54 son quien dice la regla. De los que decían «es baja» en un partido con lista oficial, ninguno estaba en ella: 0 de 35 con la letra y 0 de 15 con el historial (de los que ya se sabían, 6 de cada 100).
+- Con más nombres donde buscar, cinco noticias cambian de jugador (antes se quedaban con otro del mismo apellido) y cuatro dejan de decir uno porque hay dos.
+- No tarda más: 125 milésimas por partido, como antes.
+- **Lo que queda** son, sobre todo, nombres en otro alfabeto (787: griego, árabe, hebreo, tailandés, japonés), clubes de la sexta a la octava división inglesa, cuya plantilla no da el proveedor, y nombres de una sola palabra. Ahí la noticia sale igual, con el nombre como lo escribe la página.
+
 ## Dónde está
 
 - `backend/src/fbi/ai/web_players.py`: `load`, `squads`, `place`.
 - `backend/src/fbi/ai/collectors.py`: al guardar cada noticia; la pasada cuenta `web_identified` y `web_moved`.
-- Pruebas: `tests/unit/test_web_players_ia553.py`, `tests/integration/test_web_players_stored_ia553.py`.
+- Pruebas: `tests/unit/test_web_players_ia553.py`, `tests/unit/test_web_players_ia622.py`, `tests/integration/test_web_players_stored_ia553.py`, `tests/integration/test_official_sites_ia570.py`.
 - Revisión del eje: `claude/REVISION_EJE_5_NOTICIAS_20261224.md` (proyecto).

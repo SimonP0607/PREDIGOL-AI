@@ -23,7 +23,7 @@ if deploying; then
 fi
 
 JOB=experiments_due
-trap 'log "experiments run FAILED"; notify "Fallaron los experimentos de hoy. La página sigue igual. Díselo a Intelligence."' ERR
+trap '(( BASHPID != $$ )) || { log "experiments run FAILED"; notify "Fallaron los experimentos de hoy. La página sigue igual. Díselo a Intelligence."; }' ERR
 rc=0
 experiments python -m scripts.experiment_run "$JOB" --allow-match-hours "$@" | tee "$STATE/experiments.log" || rc=$?
 trap - ERR

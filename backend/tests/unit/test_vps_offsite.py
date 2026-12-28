@@ -168,6 +168,16 @@ def test_the_proof_of_the_copy_is_kept_apart_from_the_dump(sb: Sandbox) -> None:
     assert _proof(sb)["verified_at"].endswith("Z") and _proof(sb)["tiers"] == ["daily", "weekly"]
 
 
+def test_the_copy_kept_for_a_year_has_a_proof_of_its_own(sb: Sandbox) -> None:
+    """OPS-042: the month whose prices are emptied (BE-156) has to be in one, and the proof of the day is written over every night."""
+    assert _backup(sb, "2026-11-01T04:19:00Z").returncode == 0
+    yearly = sb.state / "offsite-monthly.json"
+    assert json.loads(yearly.read_text()) == _proof(sb) and _proof(sb)["dump"] == "predigol-20261101T041900Z"
+    assert _backup(sb, "2026-11-02T04:19:00Z").returncode == 0
+    assert _proof(sb)["dump"] == "predigol-20261102T041900Z" and json.loads(yearly.read_text())["dump"] == "predigol-20261101T041900Z"
+    assert not list(sb.state.glob("*.new"))
+
+
 def test_a_day_of_deploys_rotates_the_timers_dump_out_and_the_proof_stays(sb: Sandbox) -> None:
     """Regression (18-22 Dec 2026, the server's own settings since the 18th): two or three deploys were enough."""
     sb.set_env(BACKUP_KEEP_DAILY="2", BACKUP_KEEP_WEEKLY="1")

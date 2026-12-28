@@ -40,6 +40,8 @@ PROVIDER_SQL: Final = """
 WITH cs AS (SELECT s.id FROM core.competitions c JOIN core.competition_seasons s ON s.competition_id = c.id
              WHERE c.provider_league_id = %(league)s AND s.season = %(season)s),
      last AS (SELECT st.group_key, max(st.snapshot_at) AS at FROM core.standings st JOIN cs ON cs.id = st.competition_season_id
+               WHERE st.payload_hash IS NOT NULL
+                  OR NOT EXISTS (SELECT 1 FROM core.standings x WHERE x.competition_season_id = st.competition_season_id AND x.payload_hash IS NOT NULL)
                GROUP BY 1)
 SELECT st.group_key, st.snapshot_at, st.rank, t.provider_team_id, st.points, st.played, st.goals_for, st.goals_against
   FROM core.standings st JOIN cs ON cs.id = st.competition_season_id
@@ -91,7 +93,8 @@ def names(conn: psycopg.Connection[Any], league: int, season: int) -> dict[int, 
 
 
 def provider_tables(conn: psycopg.Connection[Any], league: int, season: int) -> dict[str, list[dict[str, Any]]]:
-    """The provider's newest table of each group, its rows in the provider's order."""
+    """The provider's newest table of each group, its rows in the provider's order. Never one of ours (``fbi.ingestion.own_table``, no payload): the watch
+    compares the rulebook with what the provider says, or a table put right would agree with itself for ever."""
     out: dict[str, list[dict[str, Any]]] = {}
     with conn.cursor(row_factory=tuple_row) as cur:
         cur.execute(PROVIDER_SQL, {"league": league, "season": season})

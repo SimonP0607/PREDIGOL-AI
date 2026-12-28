@@ -146,7 +146,7 @@
     "as": "Los demás te ven como «{name}».",
     "change": "Cambiar",
     "label": "Cómo te verán los demás",
-    "need": "Tu nombre de ahora muestra parte de tu correo. Elige otro.",
+    "need": "Elige con qué nombre te verán. El de ahora no se puede enseñar a los demás.",
     "taken": "Ese nombre ya lo tiene otra persona.",
     "only": "Solo lo ven quienes están en tus pollas."
   },

@@ -178,7 +178,7 @@ devuelve el DNS. El servidor se vacía y se repite.
 |---|---|
 | `predigolctl status` / `health` | contenedores, versiones y veredicto del monitor / el monitor, ahora |
 | `predigolctl logs worker` | logs en vivo de un servicio |
-| `predigolctl backup` / `restore-test` | copia / prueba de restauración, ahora |
+| `predigolctl backup` / `restore-test` | copia / prueba de restauración, ahora; si la última copia ya pasó hoy no la repite: con su nombre, sí |
 | `predigolctl pitr status\|backup [full]\|verify\|test` | el repositorio PITR |
 | `predigolctl pitr-enable /root/r2.env [--check-only]` / `--revert` | activa (o desactiva) el PITR en un servidor que ya corre; reinicia PostgreSQL una vez |
 | `predigolctl rotate-db-passwords [--check-only]` / `--from-file` | contraseñas nuevas para los cinco roles de la base; reinicia PostgreSQL una vez y después la API, el worker y el messenger; no enseña ninguna. `--from-file`: tras una recuperación, les da a los roles las que tiene el fichero |
@@ -194,7 +194,7 @@ devuelve el DNS. El servidor se vacía y se repite.
 | `predigolctl pgstat status\|enable\|top [N]\|reset` | las consultas que más cuestan, de `pg_stat_statements`: `enable` crea la extensión una vez (tras el reinicio de PostgreSQL que carga la biblioteca), `top` lista las N de mayor tiempo total (solo la forma de la consulta, nunca los valores), `reset` pone los contadores a cero; `status` dice qué falta |
 | `predigolctl incident list\|show\|note\|severity\|open\|close …` | el registro de incidentes: la causa, los usuarios afectados, el cierre (`docs/owner/GUIAS_RESPUESTA_INCIDENTES.md`) |
 | `predigolctl accounts list\|unlock\|mfa-reset\|revoke-sessions …` | cuentas, desde la terminal |
-| `predigolctl maint` | particiones por delante, retención de restos (con copia verificada) y el índice del buscador al día |
+| `predigolctl maint` | particiones por delante, retención de restos (con copia verificada) y el índice del buscador al día; aparte y al final, la noche del 2 de cada mes, solo la última cuota de los partidos ya jugados (BE-156) |
 | `predigolctl psql` | consola de la base en solo lectura |
 | `predigolctl stop` / `up` | parar o levantar el conjunto; no se pierde nada |
 
@@ -234,7 +234,8 @@ minutos copia a `audit.incident_events`, para que viaje en las copias de la base
 auditoría de la aplicación y del registro de Caddy: picos de inicios de sesión fallidos, cuentas en espera, un administrador
 desde un dispositivo nuevo, cambios de rol o de contraseña de otra cuenta y picos de 401 y 403 en las rutas de administración; y
 lo que sale del diario de `sshd`: una entrada al servidor desde una red que nunca se había usado, sin llave o con un usuario que
-no es root, y un cambio en la lista de llaves que pueden entrar (las llaves con orden propia, las de GitHub, no cuentan).
+no es root, y un cambio en la lista de llaves que pueden entrar (las llaves con orden propia, las de GitHub, no cuentan). Y le
+pregunta a Telegram adónde lleva lo que oyen nuestros bots: si no es a la página, alguien más tiene su clave (SEG-045).
 Lo que escriben los demás guiones (una copia que falla, un interruptor, un reinicio) son frases que cualquiera entiende: qué pasó y a quién decírselo, y el nombre
 técnico, si hace falta, en la línea de abajo (OPS-039; `tests/unit/test_owner_messages.py` lo mantiene).
 Un aviso que no puede evaluarse (la base no contesta) no cierra los que ya estaban abiertos. La lista completa y qué hacer
@@ -301,7 +302,7 @@ que borran después. Las pone el dueño (quitarlas exige un token de administrac
 `bin/offsite-tiers.sh` decide los niveles de un volcado solo por su nombre. `backup.sh` cifra con la clave **pública**
 `age`, sube a cada nivel, comprueba el tamaño allí y solo entonces marca la copia como verificada
 (`offsite.verified_at` en su `.json`, y `state/offsite.json`, que es la prueba que queda cuando el volcado rota: con varios
-despliegues al día, el del temporizador sale del disco en unas horas, SEG-013); **nunca borra nada fuera** (el candado lo
+despliegues al día, el del temporizador sale del disco en unas horas, SEG-013; la de la copia del día 1, que se guarda un año, queda aparte en `state/offsite-monthly.json`); **nunca borra nada fuera** (el candado lo
 rechazaría) y avisa si encuentra una copia mucho más vieja que su nivel (falta la regla de caducidad). El `.json` que viaja
 con el volcado lleva el sha256 del fichero cifrado: quien lo baja lo prueba antes de descifrar.
 
@@ -724,8 +725,8 @@ Resultados completos: `docs/owner/BETA_DEPLOY_REPORT_2026-10-07.md`.
 | `bin/root-door.sh` | cierra la entrada directa como root y la abre otra vez (SEG-027); la vuelta atrás queda lista antes de cerrar nada |
 | `bin/config-baseline.sh` | la línea base del aviso «cambió la configuración»: la toman el despliegue y la vuelta atrás; también `predigolctl config-baseline` |
 | `bin/pgstat.sh` | `predigolctl pgstat`: las consultas más costosas (`pg_stat_statements`); el plan de las que pasan de 5 s lo escribe `auto_explain` en el registro de PostgreSQL |
-| `bin/security-alerts.sh`, `security_alerts_sql.sh`, `security_alerts_ssh.sh` | avisos de seguridad que salen de la auditoría de la aplicación, del registro de Caddy y del diario de `sshd`; las consultas solo cuentan y listan ids, nunca correos ni direcciones, y de una entrada al servidor solo se nombra la red |
-| `bin/weekly-summary.sh` | el resumen de los lunes: incidentes de 7 días por gravedad, el más largo, lo que sigue abierto |
+| `bin/security-alerts.sh`, `security_alerts_sql.sh`, `security_alerts_ssh.sh`, `security_alerts_bots.sh` | avisos de seguridad que salen de la auditoría de la aplicación, del registro de Caddy, del diario de `sshd` y de lo que Telegram dice de nuestros bots; las consultas solo cuentan y listan ids, nunca correos ni direcciones, y de una entrada al servidor solo se nombra la red |
+| `bin/weekly-summary.sh` | el resumen de los lunes: incidentes de 7 días por gravedad, el más largo, lo que sigue abierto y hasta qué día alcanza el disco |
 | `bin/incident.sh`, `incident-dump.sh` | el registro de incidentes: la pluma del dueño (`predigolctl incident`) y su copia a la base cada 10 minutos |
 | `bin/alert-test.sh`, `alert-drill.sh`, `../../scripts/sentry_drill.py` | probar el camino de los avisos: un mensaje de prueba, los simulacros de cada aviso y el error inventado a Sentry |
 | `bin/import.sh` | el corte, en el servidor |
