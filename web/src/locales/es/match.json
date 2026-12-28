@@ -635,7 +635,7 @@
   },
   "priceStatus": {
     "title": "Sin cuota de casas",
-    "PRICE_PENDING": "Aún no hay cuotas: salen desde 3 días antes del partido.",
+    "PRICE_PENDING": "Aún no hay cuotas de este partido: salen en los días anteriores.",
     "PRICE_UNAVAILABLE": "Ninguna casa cotiza este mercado por ahora.",
     "NOT_COVERED": "No hay cuotas disponibles de esta competición."
   },

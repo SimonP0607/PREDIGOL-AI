@@ -112,10 +112,11 @@ USES: dict[str, Use] = {
                             ("competition page: round calendar and current round",),
                             notes="lets the phase calendar be known before the fixtures of a later phase exist."),
     "/fixtures": Use("FULL", "high", ("fixtures_sync", "results_sync", "historical_backfill", "results_repair",
-                                      "live_match (ids)", "detail backfill (ids)", "truth audit"),
-                     ("league,season", "league,season,from,to", "date", "ids (20 per call)", "id"),
-                     "every 6-12 h (calendar), every 6 h (results), every minute for live matches (ids), "
-                     "hourly backfill (documented: 1 per minute while in progress, else 1 per day)",
+                                      "live_match (ids)", "live_match (live=all, only while FBI_LIVE_SCORE is on)",
+                                      "detail backfill (ids)", "truth audit"),
+                     ("league,season", "league,season,from,to", "date", "ids (20 per call)", "id", "live"),
+                     "every 6-12 h (calendar), every 6 h (results), every minute for live matches (ids; with FBI_LIVE_SCORE, "
+                     "every 20 s one list of what is in play and the matches where something moved), hourly backfill (documented: 1 per minute while in progress, else 1 per day)",
                      ("core.fixtures", "core.fixture_results", "core.fixture_events", "core.fixture_lineups",
                       "core.fixture_lineup_players", "core.fixture_team_stats", "core.fixture_player_stats",
                       "core.fixture_live_states", "core.venues"),

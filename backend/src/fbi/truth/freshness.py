@@ -36,7 +36,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
@@ -464,11 +464,14 @@ def price_state(*, kickoff: datetime, at: datetime, last_capture: datetime | Non
     provider's three-hourly update; between two windows nothing newer exists to ask for. So a
     price is FRESH when it was captured at or after the most recent window the match has
     reached (with the planner's tolerance), and a match no window has reached yet is not due.
-    Asked and answered with nothing is the provider not pricing it: UNAVAILABLE.
+    Asked and answered with nothing is the provider not pricing it: UNAVAILABLE. An ask from before the
+    first window is of no window: it is the current-price book's (from T-14 d, BE-154), and only for the book.
     """
     from fbi.core.config import settings
 
     windows = windows if windows is not None else settings.odds.prematch_windows
+    if last_asked is not None and last_asked < kickoff - timedelta(minutes=max(windows, default=0)):
+        last_asked = None
     tolerance = tolerance if tolerance is not None else settings.odds.odds_window_tolerance
     minutes = (kickoff - at).total_seconds() / 60
     reached = [w for w in windows if w >= minutes]

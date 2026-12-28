@@ -49,6 +49,9 @@ from psycopg.rows import dict_row
 
 LOOKBACK = timedelta(days=4)
 """Asks and bodies older than this before kick-off are not read (the widest capture window is 72 h)."""
+BOOK_LOOKBACK = timedelta(days=15)
+"""The same for the current-price book, whose refreshes may ask from T-14 d (``FBI_ODDS_EARLY``, BE-154). The capture asks nothing that early, so
+for a match of the next days both read the same asks."""
 PAGE_SPREAD = timedelta(minutes=2)
 """A later page first fetched within this time after an ask was fetched by that ask (pages follow each other in seconds)."""
 MAX_ASKS = 200
