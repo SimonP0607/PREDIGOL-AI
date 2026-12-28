@@ -27,6 +27,7 @@ import {
   countedLists,
   filterPlayers,
   formatValue,
+  hubChoices,
   hubCompetitions,
   hubLists,
   nationalityChoices,
@@ -36,6 +37,7 @@ import {
   type LeaderKind,
 } from "./hubModel";
 import { LeaderCard, LeadersBlock } from "./Leaders";
+import { PillSelect } from "./pieces";
 import { PlayerRows } from "./PlayersHub";
 import "./hubText";
 
@@ -514,6 +516,49 @@ describe("the competitions, the address and the switch", () => {
       c(8, { provider_league_id: 10 }),
     ]).map((x) => x.id);
     expect(ids).toEqual([2, 3, 1, 4]);
+  });
+
+  test("the most followed open the list, and the rest go by region and country (UX-560)", () => {
+    const c = (id: number, name: string, country: string | null, country_code: string | null) => ({
+      id,
+      name,
+      country,
+      country_code,
+    });
+    const all = [
+      c(1, "Serie A", "Italy", "IT"),
+      c(2, "Primera A", "Colombia", "CO"),
+      c(3, "Liga Nacional", "Guatemala", "GT"),
+      c(4, "Primera B", "Colombia", "CO"),
+      c(5, "Copa Oro", null, null),
+      c(6, "Super League", "Greece", null),
+      c(7, "Serie B", "Bolivia", "BO"),
+      c(8, "Liga", "Belgium", "BE"),
+    ];
+    const label = (x: (typeof all)[number]) => [x.country, x.name].filter(Boolean).join(" · ");
+    const { first, regions } = hubChoices(all, label, 2);
+    expect(first.map((x) => x.id)).toEqual([1, 2]);
+    expect(regions.map((g) => [g.region, g.items.map((x) => x.id)])).toEqual([
+      ["sudamerica", [7, 4]],
+      ["europa", [8, 6]],
+      ["norte", [3]],
+      ["internacional", [5]],
+    ]);
+    expect(hubChoices(all.slice(0, 2), label)).toEqual({ first: all.slice(0, 2), regions: [] });
+    const list = renderToStaticMarkup(
+      <PillSelect
+        label="Competición"
+        text="Italia · Serie A"
+        value="1"
+        on
+        options={[{ value: "1", label: "Italia · Serie A" }]}
+        groups={[{ label: "Sudamérica", options: [{ value: "4", label: "Colombia · Primera B" }] }]}
+        onChange={() => {}}
+        testId="hub-competition"
+      />,
+    );
+    expect(list).toContain('<optgroup label="Sudamérica"><option value="4">Colombia · Primera B<');
+    expect(list).toMatch(/<option value="1" selected="">Italia · Serie A<\/option><optgroup/);
   });
 
   test("the address keeps the tab, the competition and the team, and nothing else", () => {
