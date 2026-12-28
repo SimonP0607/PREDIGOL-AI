@@ -41,6 +41,12 @@ def before(status: str, reason: str | None) -> str:
     return found.group(1) if found else status
 
 
+def why(reason: str | None) -> str:
+    """The reason of a status alone, without the status before at its end (``marked``). IA-631: the news compared the whole reason with ``NOT_LISTED``, and
+    an absence of the web the official list confirms always keeps the status it had before it: 191 of 303 of a week read as told by «two outlets»."""
+    return _BEFORE.sub("", reason or "")
+
+
 def before_sql(alias: str = "e") -> str:
     """``before`` in SQL, for the readers that count the items of ``ai.evidence`` by status on the way to a pick."""
     return f"COALESCE(substring({alias}.status_reason from ' \\[before IA-554: ([A-Z]+)\\]$'), {alias}.status)"
@@ -51,6 +57,10 @@ NOT_LISTED: Final = "absent from the official matchday list"
 """The reasons (``ai.evidence.status_reason``) of the two things the official matchday list decides (``fbi.ai.evidence.classify``): the
 absence of a player who is on its bench is OUTDATED, the absence of one a whole list does not name is CONFIRMED. Here, and not with the
 rules, because a reader of the news tells an absence the list confirms as an official fact (``fbi.api.services.match_intelligence``)."""
+
+OFFICIAL_SOURCE: Final = "an official source"
+"""How the reason of what a federation, a competition or the player's own club says with a date begins (``fbi.ai.evidence``). A club's site speaking of
+another team is not one («solo lo propio», IA-397), and only the ladder knows which it is: a reader of the news asks the reason, not the level."""
 
 BLOCK: Final = "news_certainty"
 TOLD_SQL: Final = "COALESCE({packet}.content->'" + BLOCK + "'->({item}->>'id'), {item}->'status')"
@@ -70,4 +80,4 @@ def told(item: Mapping[str, Any], certainty: Any) -> Any:
     return item.get("status")
 
 
-__all__ = ["BLOCK", "NOT_LISTED", "ON_THE_BENCH", "TOLD_SQL", "TOLD_TEXT_SQL", "before", "before_sql", "marked", "told"]
+__all__ = ["BLOCK", "NOT_LISTED", "OFFICIAL_SOURCE", "ON_THE_BENCH", "TOLD_SQL", "TOLD_TEXT_SQL", "before", "before_sql", "marked", "told", "why"]
