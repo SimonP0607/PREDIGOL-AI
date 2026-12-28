@@ -82,7 +82,7 @@ Hay tres formularios: **Cambio** (algo nuevo o a mejorar), **Error** y **Decisi�
 ## 9. Qué hace cumplir esto
 
 - El flujo **«Título, rama y descripción del PR»** rechaza un PR cuyo título o rama no sigan el formato, cuyo código en la rama no coincida con el del título, o cuya descripción no traiga las secciones mínimas. Además pone las etiquetas `area:` y `tipo:`.
-- El mismo flujo rechaza un PR con una migración cuyo número ya lo trae **otro PR abierto que llegó antes**, o `main`, en un fichero con otro nombre (CI-028). Git no ve ese choque. El arreglo: traer la rama del otro (o esperar a que esté en `main`) y poner la propia detrás.
+- El mismo flujo rechaza un PR con una migración cuyo número ya lo trae **otro PR abierto que llegó antes**, o `main`, en un fichero con otro nombre (CI-028). Git no ve ese choque. El arreglo: traer la rama del otro (o esperar a que esté en `main`) y poner la propia detrás. Una rama que ya contiene a la otra no choca con ella.
 - `main` está protegido: solo se entra por PR, sin forzar ni borrar, y ese flujo es una comprobación obligatoria.
 - Solo se permite fusionar con squash; la rama se borra al fusionar.
 - Las pruebas de `backend/tests/unit/test_github_conventions.py` fijan el formato, para que nadie lo debilite sin que el CI lo note.

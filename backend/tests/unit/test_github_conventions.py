@@ -215,9 +215,14 @@ def _run_numbers(tmp_path: Path, gh: str, number: str = "1237") -> subprocess.Co
 
 
 ANSWERS = """case "$*" in
-  *"pulls?state=open"*) echo '[[{"number":1237,"head":{"ref":"feat/BE-152-x"}},{"number":1203,"head":{"ref":"feat/UX-544-x"}},{"number":986,"head":{"ref":"dependabot/pip/x"}}]]' ;;
+  *"pulls?state=open"*) echo '[[{"number":1237,"head":{"ref":"feat/BE-152-x","sha":"cccc"}},{"number":1235,"head":{"ref":"feat/OPS-039-x","sha":"bbbb"}}],
+    [{"number":1203,"head":{"ref":"feat/UX-544-x","sha":"aaaa"}},{"number":986,"head":{"ref":"dependabot/pip/x","sha":"dddd"}}]]' ;;
+  *compare/aaaa...bbbb*) echo "4 0" ;;
+  *compare/bbbb...aaaa*) echo "0 4" ;;
+  *compare/*) echo "12 30" ;;
   *pulls/1237/files*) echo '[[{"filename":"backend/migrations/versions/0209_player_careers.py","status":"added"}]]' ;;
   *pulls/1203/files*) echo '[[{"filename":"backend/x.py","status":"modified"}],[{"filename":"backend/migrations/versions/0209_telegram_links.py","status":"added"}]]' ;;
+  *pulls/1235/files*) echo '[[{"filename":"backend/migrations/versions/0209_otro_nombre.py","status":"renamed"}]]' ;;
   *) exit 9 ;;
 esac
 """
@@ -225,8 +230,9 @@ esac
 
 def test_the_script_stops_the_newer_one_and_never_anybody_when_github_does_not_answer(tmp_path: Path) -> None:
     for name, gh, number, code, says in (
-        ("choque", ANSWERS, "1237", 1, "::error::La migración 0209 también la trae #1203"),
-        ("la-de-antes", ANSWERS, "1203", 0, "::warning::Ojo: la migración 0209 también la trae #1237"),
+        ("choque", ANSWERS, "1237", 1, "::error::La migración 0209 también la trae #1203, #1235"),
+        ("la-de-antes", ANSWERS, "1203", 0, "::warning::Ojo: la migración 0209 también la trae #1237 ("),
+        ("la-apilada", ANSWERS, "1235", 0, "::warning::Ojo: la migración 0209 también la trae #1237 ("),  # it holds #1203 whole and gave its file another name
         ("sin-github", "exit 1\n", "1237", 0, "::warning::No se pudo mirar qué migraciones traen las demás PR"),
     ):
         folder = tmp_path / name
