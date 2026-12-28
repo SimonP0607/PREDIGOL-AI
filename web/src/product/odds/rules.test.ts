@@ -106,7 +106,7 @@ describe("the code of Cuotas", () => {
       expect(text, name).not.toMatch(/import [^(]*from "\.\/MovementChart"/);
     }
     expect(sources.find((s) => s.name === "MatchOdds.tsx")?.text).toContain(
-      'lazy(() => import("./MovementChart"))',
+      'lazily(() => import("./MovementChart"))',
     );
   });
 

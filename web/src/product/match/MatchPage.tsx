@@ -3,7 +3,7 @@
  * during and after the match: UX-275), Análisis PrediGol (the chronicle before, the reading kept apart during, what happened
  * and the forecast against the result after), Estadísticas, Mercados, Alineaciones and Noticias. SUPER_ADMIN also gets "Avanzado / Auditoría", the research view.
  */
-import { lazy, Suspense, useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useParams, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, SearchX, ShieldCheck } from "lucide-react";
@@ -13,7 +13,7 @@ import { t } from "@/lib/i18n";
 import { live } from "@/lib/api/v1/queries";
 import { LiveApiError } from "@/lib/api/v1/client";
 import { useAuth, useMatchVizSwitches, useNoPrices } from "@/lib/auth/AuthProvider";
-import { bringAhead, onDemand, type OnDemand } from "@/lib/onDemand";
+import { bringAhead, lazily, onDemand, type OnDemand } from "@/lib/onDemand";
 import { useScrollCue } from "@/lib/scrollCue";
 import { useHold } from "@/lib/useHold";
 import { useNamedTab } from "@/lib/useNamedTab";
@@ -37,7 +37,7 @@ import { BACK_LINK } from "@/components/layout/nav";
 import { OfSide } from "@/product/shared/Women";
 
 // the research view of the match, for the admin alone: a reader does not download it (UX-349)
-const AdvancedTab = lazy(() => import("./AdvancedTab").then((m) => ({ default: m.AdvancedTab })));
+const AdvancedTab = lazily(() => import("./AdvancedTab").then((m) => ({ default: m.AdvancedTab })));
 
 /** What a section shows while its code comes, the first time it is opened. */
 function SectionSkeleton() {
