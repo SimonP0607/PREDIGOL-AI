@@ -125,3 +125,25 @@ def test_who_our_own_history_of_clubs_has_there_today_is_told_too(world: World) 
     assert known.seen[world.alfa] == frozenset({9829901}), "not who left, nor who was there last seen six years ago"
     assert web_players.place("Josh Tobin", "Josh Tobin es baja.", side="home", known=known).how == "seen"
     assert web_players.place("Josh Tobyn", "Josh Tobyn es baja.", side="home", known=known) == web_players.Placed("home", world.alfa, 9829901, "spelt")
+
+
+def test_who_scored_or_was_booked_for_it_and_the_names_its_lists_write(world: World) -> None:
+    """IA-625: of a club with no lists, the events of its matches are all there is of its players; and in the lists a player of the squad has other names."""
+    db = world.db
+    scorer, booked, assisted, unlucky = 9829911, 9829912, 9829913, 9829914
+    _listed(db, world, home=world.alfa, away=world.gama, days_ago=40, side="home", player=ONCE_THERE, name="Zaguero Antiguo")
+    row = db.execute("SELECT id FROM core.fixtures WHERE provider_fixture_id = %s", (9829000 + 40,)).fetchone()
+    assert row is not None
+    for seq, (side, who, name, helper, helper_name, kind, detail) in enumerate((
+            ("home", scorer, "Tye Barton", assisted, "Musa Ceesay", "Goal", "Normal Goal"), ("home", booked, "Jack Wood", None, None, "Card", "Yellow Card"),
+            ("home", unlucky, "Del Otro Equipo", None, None, "Goal", "Own Goal"))):  # fmt: skip
+        db.execute("INSERT INTO core.fixture_events (fixture_id, source, seq, team_side, provider_player_id, player_name, provider_assist_id, assist_name, "
+                   "event_type, detail, minute, payload_hash, fetched_at) VALUES (%s, 'api-football', %s, %s, %s, %s, %s, %s, %s, %s, 10, %s, %s)",
+                   (row[0], seq, side, who, name, helper, helper_name, kind, detail, _payload(db), NOW))
+    for days in (41, 42):
+        _listed(db, world, home=world.gama, away=world.beta, days_ago=days, side="away", player=WINGER, name="Yellu Extremo")
+    known = web_players.load(db, home=(world.alfa, "Alfa FC"), away=(world.beta, "Beta FC"), at=NOW)
+    assert known.seen[world.alfa] == frozenset({ONCE_THERE, scorer, booked, assisted}), "an own goal is of a player of the other team"
+    for name, player in (("Tye Barton", scorer), ("Jack Wood", booked), ("Musa Ceesay", assisted)):
+        assert web_players.place(name, f"{name} es baja.", side="home", known=known) == web_players.Placed("home", world.alfa, player, "seen")
+    assert web_players.place("Yellu Extremo", "Yellu Extremo es baja.", side="away", known=known) == web_players.Placed("away", world.beta, WINGER, "own")

@@ -67,9 +67,39 @@ Medido en producción, solo lectura, con este código sobre esas 14.136 noticias
 - No tarda más: 125 milésimas por partido, como antes.
 - **Lo que queda** son, sobre todo, nombres en otro alfabeto (787: griego, árabe, hebreo, tailandés, japonés), clubes de la sexta a la octava división inglesa, cuya plantilla no da el proveedor, y nombres de una sola palabra. Ahí la noticia sale igual, con el nombre como lo escribe la página.
 
+## 28-dic-2026 (IA-625): el nombre es un nombre, y el nombre de pila también cuenta
+
+Dos fallos, uno a cada lado:
+
+- **Había noticias de jugadores que conocemos y salían sin jugador.** El código buscaba el nombre como quien busca en una frase, y en una frase «Paz», «King» o «Neto» no nombran a nadie. Escrito como el jugador de una noticia, «Nico Paz» es N. Paz, del Como.
+- **Y las había con otro jugador.** Bastaba con que el apellido fuera el único de los dos equipos: «Dylan Jones», del Chippenham, salía como Eddie Jones, del Taunton, y la noticia se iba al otro equipo. En la portada de Noticias, Johan Rojas (Monterrey) salió unos minutos con el enlace de Simon Rojas, de Atlético Nacional.
+
+| Qué cambia | Regla | Ejemplo |
+|---|---|---|
+| El nombre se lee como un nombre (`called`) | El mismo apellido y un nombre de pila que puede ser el suyo. De una sola palabra, que nadie más de los dos equipos la tenga | «Perry Ng» es P. Ng; «Alisson», el del Liverpool |
+| Se conocen los nombres con que sale en las alineaciones | Si el proveedor lo ha escrito así dos veces o más | En la plantilla del Marítimo es «Jesús Santiago»; en las alineaciones y en la prensa, «Yellu Santiago» |
+| Quien ha marcado o visto tarjeta con el club | En los dos últimos años; un gol en propia puerta no cuenta | Los clubes de la sexta a la octava división inglesa, de los que no hay plantilla |
+| **Un nombre de pila que dice otro no es él** | Tiene que parecerse en algo: la inicial, una letra de diferencia, uno dentro del otro o las mismas consonantes. También en las noticias generales, y cada barrido suelta los enlaces que no la cumplen | «Ali Fawzi» ya no es Mohamed Samir Saad Ali |
+| Antes de llevar una noticia al otro equipo se pregunta por el suyo | Si en su equipo hay alguien con ese nombre, es él | Dylan Jones, del Chippenham |
+| Una lista de nombres no es un jugador | «Ugrinic o Pepelu», «Kamous, Richter» | No se dice ninguno |
+| El mismo jugador con dos números en el proveedor es uno | Con el nombre completo igual y una de las dos fichas vacía, vale el último visto | Jaze Kabia, del Leyton Orient |
+
+Medido en producción, solo lectura, sobre las mismas 14.136 noticias de 14 días:
+
+| | Antes | Ahora |
+|---|---:|---:|
+| Sin saber quién es el jugador | 1.943 | 1.559 |
+| Pasan a decir quién es | — | 422 |
+| Cambian de jugador: antes decían otro | — | 20 |
+| Dejan de decir un jugador | — | 38 |
+
+- Leídas una por una las 242 parejas de nombre y jugador nuevas, las 14 que cambian y las 33 que se retiran. Las que cambian estaban mal y ahora están bien. De las retiradas, unas dos de cada tres decían a otro; las demás eran apodos sin parecido con el nombre («Mani» por Emmanuel) y salen con el nombre como lo escribe la página.
+- Tarda lo mismo: 121 milésimas por partido; antes, 125.
+- **Lo que queda**: nombres en otro alfabeto (787), jugadores que el proveedor no tiene y entrenadores o técnicos en el campo del jugador.
+
 ## Dónde está
 
-- `backend/src/fbi/ai/web_players.py`: `load`, `squads`, `place`.
+- `backend/src/fbi/ai/web_players.py`: `load`, `squads`, `place`, `may_be`; en las noticias generales, `backend/src/fbi/news/sweep.py`: `player_in`, `tied_to_another`.
 - `backend/src/fbi/ai/collectors.py`: al guardar cada noticia; la pasada cuenta `web_identified` y `web_moved`.
-- Pruebas: `tests/unit/test_web_players_ia553.py`, `tests/unit/test_web_players_ia622.py`, `tests/integration/test_web_players_stored_ia553.py`, `tests/integration/test_official_sites_ia570.py`.
+- Pruebas: `tests/unit/test_web_players_ia553.py`, `tests/unit/test_web_players_ia622.py`, `tests/unit/test_web_players_ia625.py`, `tests/integration/test_web_players_stored_ia553.py`, `tests/integration/test_official_sites_ia570.py`.
 - Revisión del eje: `claude/REVISION_EJE_5_NOTICIAS_20261224.md` (proyecto).

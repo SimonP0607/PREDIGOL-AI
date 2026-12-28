@@ -37,6 +37,8 @@ El titular también cambia: abre con lo más fuerte (el nombre, el giro, la cifr
 
 *Desde IA-611 sale también una noticia de otro tipo si es de Colombia y la cuentan dos medios, y la de un jugador colombiano es de Colombia, juegue donde juegue.*
 
+*Desde IA-626 (28-dic-2026), una página que nuestra propia frase cuenta en condicional («usaría la 10», «habría presentado una oferta») cuenta como rumor, la llame como la llame el lector: con ella no se llega a «Confirmado». El primer día, «James Rodríguez heredaría la 10 de Nacional» salió «Confirmado» porque dos páginas la daban como dicha, y una de ellas en condicional. Solo se mira la frase principal: «fue operado, por lo que no llegaría al debut» sigue siendo un hecho. La certeza de las historias abiertas se revisa en cada barrido, como su titular. Y desde IA-625 el jugador de una noticia tiene que serlo también por el nombre de pila: Johan Rojas no es Simon Rojas.*
+
 ## La segunda mirada
 
 *Desde IA-596 escribe primero qué deja abierto la página, y nunca nombra a una persona privada.*

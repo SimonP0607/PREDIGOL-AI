@@ -27,12 +27,12 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, LiteralString
 
 import numpy as np
 import psycopg
 from numpy.typing import NDArray
-from psycopg.rows import dict_row
+from psycopg.rows import dict_row, tuple_row
 
 from fbi.competitions import sheet
 from fbi.outcomecal import store
@@ -231,9 +231,16 @@ def seen_in(conn: psycopg.Connection[Any], *, known_at: datetime) -> dict[str, d
     return {market: {int(r["c"]): {s: int(r[column]) for s, column in columns.items()} for r in rows} for market, columns in _COLUMNS.items()}
 
 
+def _tuples(conn: psycopg.Connection[Any], query: LiteralString, params: Mapping[str, Any]) -> list[tuple[Any, ...]]:
+    """The rows of a question as tuples, whatever the rows of the connection are: who asks may read in dictionaries (IA-625)."""
+    with conn.cursor(row_factory=tuple_row) as cur:
+        cur.execute(query, params)
+        return cur.fetchall()
+
+
 def competitions(conn: psycopg.Connection[Any], ids: Sequence[int]) -> dict[int, int]:
     """The competition of each match (reading only)."""
-    return {int(i): int(c) for i, c in conn.execute(COMPETITION_SQL, {"ids": list(ids)}).fetchall()} if ids else {}
+    return {int(i): int(c) for i, c in _tuples(conn, COMPETITION_SQL, {"ids": list(ids)})} if ids else {}
 
 
 def training(conn: psycopg.Connection[Any], t: store.Target, *, known_at: datetime) -> list[Match]:
@@ -373,7 +380,7 @@ kind: Callable[[int], bool] = is_league
 
 def leagues(conn: psycopg.Connection[Any], competitions_: Iterable[int]) -> frozenset[int]:
     """The ones of these competitions that are leagues (reading only)."""
-    rows = conn.execute("SELECT id, provider_league_id FROM core.competitions WHERE id = ANY(%s)", (sorted(set(competitions_)),)).fetchall()
+    rows = _tuples(conn, "SELECT id, provider_league_id FROM core.competitions WHERE id = ANY(%(ids)s)", {"ids": sorted(set(competitions_))})
     return frozenset(int(i) for i, league in rows if kind(int(league)))
 
 
@@ -389,7 +396,7 @@ def bind(conn: psycopg.Connection[Any], stored: Stored, ids: Sequence[int], *, a
         return {fid: Bound(stored, c) for fid, c in loud.items()}
     said: dict[int, dict[str, float]] = {}
     if loud:
-        for fid, selection, p in conn.execute(OTHERS_SQL, {"ids": list(loud), "at": at, "model": MODELS[stored.market][1]}).fetchall():
+        for fid, selection, p in _tuples(conn, OTHERS_SQL, {"ids": list(loud), "at": at, "model": MODELS[stored.market][1]}):
             said.setdefault(int(fid), {})[str(selection)] = float(p)
     whole = set(store.target(stored.market, stored.line, VERSION).spec.selections)
     return {fid: Bound(stored, c, (log_odds(stored.market, said[fid]),)) for fid, c in loud.items() if set(said.get(fid, ())) == whole}
