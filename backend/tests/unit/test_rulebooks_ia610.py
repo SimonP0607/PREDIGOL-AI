@@ -24,8 +24,9 @@ from fbi.competitions import table_check as tc
 ROOT = Path(__file__).resolve().parents[2]
 SEASONS: dict[str, Any] = json.loads((ROOT / "tests" / "fixtures" / "competitions" / "ia610_five_leagues.json").read_text(encoding="utf-8"))["seasons"]
 BATCH = {int(b["batch"]): b for b in yaml.safe_load((ROOT / "config" / "expansion.yaml").read_text(encoding="utf-8"))["batches"]}[10]
-CODED = {91, 110, 138, 142, 146, 184, 190, 208, 274, 275, 297, 310, 346, 368, 373, 382, 387, 418, 419, 435, 436, 492, 699, 942, 943}
-SHADOW = {162, 200, 234, 339, 340, 370, 589}
+CODED = {91, 110, 138, 142, 146, 162, 184, 190, 208, 274, 275, 297, 310, 339, 340, 346, 368, 373, 382, 387, 418, 419, 435, 436, 492, 699, 942, 943}
+"""162, 339 and 340 since IA-615."""
+SHADOW = {200, 234, 370, 589}
 UNREAD = {186, 202, 278, 322, 380, 398, 408, 417, 494, 588, 673}
 
 
@@ -33,9 +34,9 @@ def test_every_league_of_the_batch_is_active_in_shadow_or_says_why_it_is_not() -
     lib = rl.library()
     assert set(BATCH["leagues"]) == CODED | SHADOW | UNREAD and len(CODED) + len(SHADOW) + len(UNREAD) == 43
     for league in CODED:
-        assert isinstance(lib.rules_for(league, 2026), rl.Coded), league
+        assert isinstance(lib.rules_for(league, 2027 if league == 340 else 2026), rl.Coded), league
     for league in SHADOW:
-        answer = lib.rules_for(league, 2027 if league == 340 else 2026)
+        answer = lib.rules_for(league, 2026)
         assert isinstance(answer, rl.NotCoded) and answer.reason == "pending_review", league
     for league in UNREAD:
         entry = lib.coverage.entry(league)
