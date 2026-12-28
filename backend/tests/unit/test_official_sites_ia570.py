@@ -12,7 +12,7 @@ from fbi.ai import club_sources, source_registry
 from fbi.ai.club_sources import SUPPLEMENT_NOTE, lot_sites, supplement_sites
 from fbi.ai.source_registry import CLUB_SITES, Pinned, RegistryError, normalize_domain, sha256_of
 
-(LOT_1, *_) = CLUB_SITES
+(LOT_1, LOT_2, *_) = CLUB_SITES
 
 
 def body(*sites: dict[str, Any], **extra: Any) -> bytes:
@@ -41,6 +41,15 @@ def test_the_first_lot_is_the_one_the_owner_approved_each_with_its_two_proofs() 
     assert LOT_1.version.endswith(LOT_1.sha256[:12]) and "26-dic-2026" in SUPPLEMENT_NOTE
 
 
+def test_the_second_lot_has_eight_clubs_and_the_leagues_that_tell_their_own_matches() -> None:
+    sites = lot_sites(LOT_2)
+    assert len(sites) == 12 and [s.domain for s in sites if s.tier == "competition"] == ["ileague.id", "isthmian.co.uk", "southern-football-league.co.uk", "thenpl.co.uk"]
+    assert {s.tier for s in lot_sites(LOT_1)} == {"club"} and {s.tier for s in sites} == {"club", "competition"}
+    for r in json.loads(LOT_2.path.read_bytes())["sites"]:
+        assert len(r["proofs"]) == 2 and r["proofs"][0]["kind"] == "reference" and not any(r["domain"] in p.get("url", "") for p in r["proofs"]), r["domain"]
+    assert not {s.domain for s in sites} & {s.domain for s in lot_sites(LOT_1)}
+
+
 def test_the_lots_have_no_site_the_directory_blocks_nor_one_it_gives_already() -> None:
     sites = {s.domain for s in supplement_sites()}
     blocked = {r.domain for r in source_registry.bundled_exclusion() if r.domain_class in source_registry.BLOCKED_CLASSES}
@@ -56,7 +65,7 @@ def test_a_lot_that_is_not_the_pinned_one_or_lacks_a_proof_is_refused_whole() ->
         lot_sites(pinned(good), data=body(a_site("otro.co")))
     for bad in (body(a_site(proofs=[{"kind": "reference", "url": "https://enciclopedia.org/Club_Uno"}])),
                 body(a_site(proofs=[{"kind": "reference", "url": "https://a.org"}, {"kind": "me lo dijeron", "url": "https://b.org"}])),
-                body(a_site(clubs=[])), body(a_site("www.ClubUno.co")), body(a_site(clubs=["Uno; Dos"])), body(a_site(), a_site()),
+                body(a_site(clubs=[])), body(a_site(tier="media")), body(a_site("www.ClubUno.co")), body(a_site(clubs=["Uno; Dos"])), body(a_site(), a_site()),
                 body(a_site(), count=2), body(a_site(), format="otro/1")):
         with pytest.raises(RegistryError):
             lot_sites(pinned(bad), data=bad)

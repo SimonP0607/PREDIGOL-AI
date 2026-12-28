@@ -97,6 +97,15 @@ def test_the_lots_in_force_keep_the_rule_and_name_nobody_twice() -> None:
     assert not any(ch in o.name for o in found for ch in "<>{}|")
 
 
+def test_the_second_lot_is_what_was_left_without_a_level() -> None:
+    first, second = ({o.domain: o for o in outlets.lot_outlets(pin)} for pin in OUTLETS[:2])
+    assert len(second) == 46 and not set(first) & set(second) and sum(o.tier == "media" for o in second.values()) == 24
+    assert second["thethao247.vn"].tier == second["xemketqua.net"].tier == "aggregator", "what they write of a match is a prediction"
+    assert {second[d].tier for d in ("dartfordonline.co.uk", "chesteronline.co.uk", "enfieldtoday.co.uk", "barrowafcnews.co.uk")} == {"aggregator"}, "written from the clubs' own pages"
+    assert outlets.publisher_of("dulwichtoday.co.uk") == outlets.publisher_of("stalbansdaily.co.uk") != "dulwichtoday.co.uk", "one house, one voice"
+    assert outlets.name_of("worcestercitizen.substack.com") == "The Worcester Citizen" and "worcestercitizen.substack.com" not in second, "a name, and no level: nobody else describes it"
+
+
 def test_no_site_of_betting_is_press() -> None:
     """The owner's word of 16 Dec 2026 on the sites that write to sell bets: none of the list he signed comes back as an outlet."""
     betting = {r.domain for r in bundled_exclusion() if r.domain_class == "apuestas_o_pronosticos"}
