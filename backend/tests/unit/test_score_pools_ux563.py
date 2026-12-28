@@ -59,9 +59,9 @@ def test_a_name_takes_nobody_elsewhere(raw: str, code: str) -> None:
 
 
 def test_a_name_that_says_the_address_is_not_one_they_chose() -> None:
-    address = "simon.p1506@example.org"
-    assert all(store.shows_address(n, address) for n in ("simon.p1506", "Simon.P1506", " simon.p1506-2 ", address, "otra@cosa"))
-    assert not any(store.shows_address(n, address) for n in ("Simón", "simon", "Simon P.", "simon.p15061"))
+    address = "lector.p1234@example.org"
+    assert all(store.shows_address(n, address) for n in ("lector.p1234", "Lector.P1234", " lector.p1234-2 ", address, "otra@cosa"))
+    assert not any(store.shows_address(n, address) for n in ("Léctor", "lector", "Lector P.", "lector.p12341"))
 
 
 def _m(hours: float, group: str = "finished", label: str = "Regular Season - 38") -> dict[str, Any]:

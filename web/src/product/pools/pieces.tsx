@@ -252,7 +252,7 @@ export function SeenAs({ name, must }: { name: string; must: boolean }) {
               e.preventDefault();
               void save();
             }}
-            maxLength={40}
+            maxLength={24}
             autoComplete="nickname"
             enterKeyHint="done"
             className={fieldVariants()}

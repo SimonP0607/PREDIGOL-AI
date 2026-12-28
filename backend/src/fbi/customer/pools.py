@@ -26,6 +26,7 @@ from typing import Any, Final, Literal
 import psycopg
 from psycopg.rows import dict_row
 
+from fbi.auth import names as readers
 from fbi.customer.db import CustomerError, write_connection
 from fbi.statmath.score_game import EXACT, OUTCOME, Score, Tally
 
@@ -45,10 +46,6 @@ PREDIGOL: Final = 0
 """PrediGol's place among the members of a group: no row has this number."""
 
 State = Literal["open", "ended", "closed"]
-
-ELSEWHERE: Final = re.compile(
-    r"https?:|www\.|@|\b[\w-]+\.(?:com|co|net|org|io|me|app|bet|info|xyz|link|ly|site|online|club|shop|gg|tv)\b|(?:\d[\s.()-]{0,2}){9,}", re.IGNORECASE)
-"""An address, a mobile or a page in a name others will read."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,7 +175,7 @@ def clean_name(raw: str) -> str:
     name = " ".join(seen.split())
     if not SHORTEST <= len(name) <= LONGEST:
         raise CustomerError(422, "invalid_name", f"a name of {SHORTEST} to {LONGEST} characters")
-    if ELSEWHERE.search(name):
+    if readers.ELSEWHERE.search(name):
         raise CustomerError(422, "name_goes_elsewhere", "no addresses, pages or phone numbers in a name")
     return name
 
@@ -188,6 +185,12 @@ def shows_address(name: str, email: str) -> bool:
     (``fbi.auth.store.free_display_name``). A group shows it to others: they choose one first."""
     said, local = name.strip().lower(), email.split("@", 1)[0].strip().lower()
     return "@" in said or re.fullmatch(re.escape(local[:80]) + r"(?:-\d+)?", said) is not None
+
+
+def must_name(name: str, email: str, role: str) -> bool:
+    """Whether a reader chooses another name before others read theirs: it says part of their address, or it is one they could not take today, with a page or a phone
+    number in it (SEG-044). The owner's own is the house's."""
+    return shows_address(name, email) or (role != "SUPER_ADMIN" and readers.clean(name) is None)
 
 
 # ── the groups ────────────────────────────────────────────────────────────────────────
@@ -527,5 +530,5 @@ def forget(conn: psycopg.Connection[Any], user_id: int) -> None:
 
 
 __all__ = ["AHEAD", "IN_POOL", "MISSING_SQL", "MOST_IN", "MOST_MADE", "MOST_PEOPLE", "PREDIGOL", "Call", "Mine", "Missing", "Person", "Pool", "State",
-           "by_code", "calls", "clean_name", "close", "end", "export_rows", "forget", "going", "join", "leave", "make", "members", "mine", "missing", "names", "of",
+           "by_code", "calls", "clean_name", "close", "end", "export_rows", "forget", "going", "join", "leave", "make", "members", "mine", "missing", "must_name", "names", "of",
            "official", "open_official", "people", "put_out", "rename", "said_by", "said_of", "say", "shows_address", "tallies", "without_call", "write_call"]

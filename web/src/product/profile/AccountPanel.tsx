@@ -47,8 +47,9 @@ function AliasForm({ user }: { user: Me }) {
   const [value, setValue] = useState(user.display_name);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const problem = aliasProblem(value);
   const changed = value.trim() !== user.display_name;
+  // one kept from before the rule may be longer: it is not told off until it is changed
+  const problem = changed ? aliasProblem(value) : null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();

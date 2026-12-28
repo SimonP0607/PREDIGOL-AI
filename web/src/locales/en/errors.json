@@ -39,7 +39,7 @@
     "invalid_credentials": "Wrong email or password.",
     "invalid_currency": "Type a three-letter currency, like COP or USD.",
     "invalid_days": "A number of days outside what is allowed.",
-    "invalid_display_name": "The name must be 1 to 80 characters.",
+    "invalid_display_name": "Use 3 to 24 letters or numbers. No links or phone numbers, and nothing that looks like PrediGol's own.",
     "invalid_effort": "Choose an answer from 1 to 5.",
     "invalid_email": "That email is not valid.",
     "invalid_idempotency_key": "The payment could not be recorded: open the form again.",

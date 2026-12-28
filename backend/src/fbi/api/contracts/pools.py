@@ -53,7 +53,7 @@ class PoolOffer(PoolHead):
 
 class Pools(Contract):
     seen_as: str = Field(description="The name the others of a group see of the reader.")
-    must_name: bool = Field(description="It says part of their address: they choose another before they make a group or enter one.")
+    must_name: bool = Field(description="It says part of their address, or is one nobody may take: they choose another before they make a group or enter one.")
     missing: PoolMissing | None
     pools: list[PoolCard]
     official: PoolOffer | None = Field(description="PrediGol's own while it is going, for a reader who is not in it.")

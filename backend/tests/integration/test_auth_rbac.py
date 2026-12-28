@@ -183,6 +183,25 @@ def test_preferences_are_validated_and_stored(app_client: TestClient) -> None:
     app_client.patch("/api/v1/auth/me/preferences", json={"language": "en", "timezone": "America/Bogota"})
 
 
+def test_the_name_others_read_is_the_same_rule_when_it_is_changed_as_when_one_signs_up(app_client: TestClient) -> None:
+    """SEG-044: it took anything of up to 80 characters - a link, a mobile, «Soporte PrediGol» -, and other readers read it since «La polla» (UX-563)."""
+    login(app_client, USER_EMAIL, USER_PW)
+    before = app_client.get("/api/v1/auth/me").json()["display_name"]
+
+    def change(name: str) -> tuple[int, str]:
+        r = app_client.patch("/api/v1/auth/me/preferences", json={"display_name": name})
+        return r.status_code, r.json()["display_name"] if r.status_code == 200 else r.json()["error"]["code"]
+
+    for name in ("Soporte PrediGol", "Gana en bit.ly", "Nequi 3001234567", "\u202eloGiderP", "ya"):
+        assert change(name) == (422, "invalid_display_name"), name
+    assert app_client.get("/api/v1/auth/me").json()["display_name"] == before
+    assert change("  La  Lectora 9 ") == (200, "La Lectora 9")
+    login(app_client, ADMIN_EMAIL, ADMIN_PW)
+    mine = app_client.get("/api/v1/auth/me").json()["display_name"]
+    assert change("PrediGol") == (200, "PrediGol"), "the owner's is the house's"
+    assert change(mine)[0] == 200
+
+
 def test_changing_the_password_ends_the_other_sessions(accounts: dict[str, int]) -> None:
     from fbi.api.app import create_app
 

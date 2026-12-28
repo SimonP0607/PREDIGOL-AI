@@ -146,7 +146,7 @@
     "as": "The others see you as “{name}”.",
     "change": "Change",
     "label": "How the others will see you",
-    "need": "Your current name shows part of your e-mail. Choose another one.",
+    "need": "Choose the name others will see. Your current one cannot be shown to them.",
     "taken": "Somebody else already has that name.",
     "only": "Only the people in your pools see it."
   },
