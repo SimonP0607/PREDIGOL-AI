@@ -25,7 +25,7 @@ from fbi.api.switches import READER_LINES
 from fbi.market import in_force
 from fbi.odds.quote_current import CurrentBook, CurrentQuote, InForce
 from fbi.picks.daily import DAY_TZ
-from fbi.picks.ideas import job, reviews, store
+from fbi.picks.ideas import answers, job, reviews, store
 from fbi.picks.ideas import sheet as sheet_module
 from tests.integration.conftest import Seed
 from tests.integration.helpers import scalar
@@ -247,13 +247,13 @@ def test_the_switch(word: str, is_: str) -> None:
 
 
 def test_a_pick_of_a_number_that_is_not_in_its_data_is_not_given(match: Match, monkeypatch: pytest.MonkeyPatch) -> None:
-    real: Callable[..., dict[str, Any]] = job.answers.content
+    real: Callable[..., dict[str, Any]] = answers.content
 
     def wrong(*a: Any, **k: Any) -> dict[str, Any]:
         kept = copy.deepcopy(real(*a, **k))
         kept["text"][0]["es"] = "Vemos superior al local: ganó 77 partidos."
         return kept
-    monkeypatch.setattr(job.answers, "content", wrong)
+    monkeypatch.setattr(answers, "content", wrong)
     report = match.run(AT)
     assert report.given == 0 and len(report.unbacked) == 2 and report.unbacked[0].endswith(":77") and match.rows("idea_picks") == []
 

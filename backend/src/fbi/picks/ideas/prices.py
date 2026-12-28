@@ -20,6 +20,7 @@ from decimal import Decimal
 from typing import Final
 
 from fbi.api.contracts.intelligence.base import Missing
+from fbi.api.contracts.intelligence.market_probs import MarketProbsPrivate
 from fbi.api.repositories import Conn
 from fbi.api.services import market_probs
 from fbi.market import in_force
@@ -107,7 +108,7 @@ class Board:
         return None if home is None or draw is None or away is None else (home, draw, away)
 
 
-def board_of(quotes: list[CurrentQuote], marks: market_probs.MarketProbsPrivate, *, asked_at: datetime | None) -> Board:
+def board_of(quotes: list[CurrentQuote], marks: MarketProbsPrivate, *, asked_at: datetime | None) -> Board:
     """The houses' prices and the page's figures of the same selections, joined. Pure."""
     held: dict[tuple[str, str, Decimal], list[CurrentQuote]] = defaultdict(list)
     for q in quotes:

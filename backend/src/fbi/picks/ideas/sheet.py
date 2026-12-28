@@ -203,7 +203,7 @@ def read(conn: Conn, fixture_id: int, *, at: datetime) -> Sheet | None:
                                   kickoff=fixture["kickoff_at"], data_at=basis.data_at)
     if told.thin:
         return None
-    news = news_service.match_news(conn, fixture_id, at=at).data
+    shown = news_service.match_news(conn, fixture_id, at=at).data
     return Sheet(fixture_id=fixture_id, kickoff_at=fixture["kickoff_at"], home=str(fixture["home_name"]), away=str(fixture["away_name"]),
                  competition=str(fixture["competition"]), national=bool(fixture.get("home_is_national")), facts=told.facts, content=basis.content,
-                 news=() if news is None else news_lines(news.items), packet_id=basis.packet_id, data_at=basis.data_at, at=at)
+                 news=() if shown is None else news_lines(shown.items), packet_id=basis.packet_id, data_at=basis.data_at, at=at)

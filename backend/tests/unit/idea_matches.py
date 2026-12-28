@@ -103,7 +103,7 @@ def sheet_of(*changes: Callable[[dict[str, Any]], None], news: Sequence[NewsLine
 
 
 def news_item(key: str = "n1", **changes: Any) -> NewsLine:
-    given = {"id": key, "kind": "injury", "news_type": None, "status": "CONFIRMED", "confirmed_by": "official", "relevance": "high", "assertion": "out", "side": "home",
+    given: dict[str, Any] = {"id": key, "kind": "injury", "news_type": None, "status": "CONFIRMED", "confirmed_by": "official", "relevance": "high", "assertion": "out", "side": "home",
              "player": "Otro Jugador", "person": None, "es": "Otro Jugador se pierde el partido", "en": "Otro Jugador misses the match", "outlet": "CS Marítimo",
              "tier": "club", "seen_at": AT - timedelta(hours=3)} | changes
     return NewsLine(**given)

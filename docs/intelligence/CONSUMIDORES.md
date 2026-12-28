@@ -11,7 +11,7 @@ Quién lee o escribe cada tabla y cada versión que el plan conserva, consolida 
 | decisiones de familias (decision-fam-v1) (`decision_families`) | consolidar | 69 | 36 | 2 | 7 | 1 | 5 | 1 |
 | ciclo de evaluación E1 a E4 (`eval_cycle`) | consolidar | 21 | 14 | 1 | 4 | 2 | 0 | 0 |
 | ciclo de estados de la selección (`lifecycle`) | consolidar | 25 | 16 | 1 | 4 | 1 | 0 | 2 |
-| forecast-v1 (cifra por modelo) (`forecast_v1`) | consolidar | 100 | 44 | 1 | 10 | 1 | 0 | 8 |
+| forecast-v1 (cifra por modelo) (`forecast_v1`) | consolidar | 101 | 44 | 1 | 10 | 1 | 0 | 8 |
 | forecast-v2 (cifra única) (`forecast_v2`) | conservar | 51 | 29 | 0 | 7 | 1 | 0 | 5 |
 | circuito de noticias: news.items (`news_items`) | consolidar | 40 | 25 | 2 | 3 | 1 | 1 | 3 |
 | almacén de evidencia: ai.evidence (`evidence`) | conservar | 240 | 133 | 2 | 19 | 4 | 1 | 7 |
